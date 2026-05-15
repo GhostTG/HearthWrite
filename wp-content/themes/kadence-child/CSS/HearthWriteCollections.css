@@ -1,0 +1,711 @@
+/* Hearthwrite Collections — scoped to .hw-collections-page / [data-hw-collections-shell]. Reuses homepage card + strip markup. */
+
+/* Collections shell: ember page canvas + hide theme title band (Kadence / Astra / block) */
+body.hw-collections-page{
+  background:
+    radial-gradient(120% 88% at 8% 0%, rgba(249,115,22,.14), transparent 56%),
+    radial-gradient(95% 70% at 92% 10%, rgba(180,60,20,.12), transparent 52%),
+    linear-gradient(180deg, #1a100b 0%, #120b08 32%, #0f0906 100%);
+  background-color:#0f0906;
+  background-attachment:fixed;
+}
+body.hw-collections-page .site-content,
+body.hw-collections-page #content,
+body.hw-collections-page .site-main,
+body.hw-collections-page #primary,
+body.hw-collections-page .content-area,
+body.hw-collections-page .site-container,
+body.hw-collections-page .content-container,
+body.hw-collections-page article.page,
+body.hw-collections-page .entry-content{
+  background:transparent !important;
+}
+
+/*
+ * Default title band = theme page hero / entry header above .entry-content.
+ * Kadence: .entry-hero-container, .entry-hero-layout-wrap, article > header.entry-header
+ * Astra: .ast-single-entry-banner, .ast-page-title-section
+ * Block themes: .wp-block-post-title in flow (when title duplicated in content)
+ */
+body.hw-collections-page .entry-hero-container,
+body.hw-collections-page .entry-hero-layout-wrap,
+body.hw-collections-page .entry-hero,
+body.hw-collections-page .kadence-entry-header,
+body.hw-collections-page .kadence-below-title-meta,
+body.hw-collections-page article.page > header.entry-header,
+body.hw-collections-page article.type-page > header.entry-header,
+body.hw-collections-page .entry-header-wrap,
+body.hw-collections-page .page-header,
+body.hw-collections-page .ast-single-entry-banner,
+body.hw-collections-page .ast-page-title-section,
+body.hw-collections-page .ast-archive-title,
+body.hw-collections-page .entry-title-wrap,
+body.hw-collections-page .content-title-style-above,
+body.hw-collections-page .alignfull.entry-hero,
+body.hw-collections-page .wp-block-post-title{
+  display:none !important;
+  visibility:hidden !important;
+  height:0 !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:none !important;
+  overflow:hidden !important;
+  clip:rect(0,0,0,0) !important;
+  clip-path:inset(50%) !important;
+  position:absolute !important;
+  width:1px !important;
+  max-width:1px !important;
+}
+
+/* Remove gap where the hidden title band sat */
+body.hw-collections-page #inner-wrap,
+body.hw-collections-page .content-wrap,
+body.hw-collections-page .content-container.site-container,
+body.hw-collections-page #primary.site-main{
+  padding-top:0 !important;
+  margin-top:0 !important;
+}
+body.hw-collections-page article.page,
+body.hw-collections-page article.type-page{
+  padding-top:0 !important;
+  margin-top:0 !important;
+}
+
+/* Seamless site header into body (no seam) */
+body.hw-collections-page #masthead,
+body.hw-collections-page .site-header,
+body.hw-collections-page header.site-header,
+body.hw-collections-page .kadence-header,
+body.hw-collections-page #mobile-header{
+  background:transparent !important;
+  border-bottom:none !important;
+  box-shadow:none !important;
+}
+body.hw-collections-page .site,
+body.hw-collections-page #wrapper{
+  background:transparent !important;
+}
+
+/* Shortcode hero: first paint below masthead */
+.hw-collections-page-hero{
+  position:relative;
+  margin:0 calc(-1 * min(24px, 4vw)) 0;
+  padding:clamp(28px, 5vw, 52px) min(24px, 4vw) clamp(22px, 4vw, 40px);
+  border-radius:0 0 18px 18px;
+  border:none;
+  background:transparent;
+  color:#f5e6d4;
+  box-shadow:none;
+}
+.hw-collections-page-hero__glow{
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:radial-gradient(ellipse 70% 40% at 50% 0%, rgba(253,186,116,.06), transparent 65%);
+  opacity:1;
+}
+.hw-collections-page-hero__inner{
+  position:relative;
+  z-index:1;
+  max-width:min(1120px, 100%);
+  margin:0 auto;
+}
+.hw-collections-page-hero__title{
+  margin:0 0 10px;
+  font-size:clamp(1.65rem, 4.2vw, 2.35rem);
+  font-weight:750;
+  letter-spacing:.04em;
+  color:#fff8ef;
+  text-shadow:0 2px 14px rgba(0,0,0,.45);
+}
+.hw-collections-page-hero__desc{
+  margin:0;
+  max-width:52ch;
+  font-size:clamp(.88rem, 2vw, 1rem);
+  line-height:1.55;
+  color:rgba(253,230,200,.82);
+}
+.hw-collections-page-hero__stats{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
+  gap:14px 22px;
+  margin:clamp(20px, 3.5vw, 32px) 0 0;
+  padding:0;
+}
+.hw-collections-page-hero__stat{
+  margin:0;
+  padding:12px 14px;
+  border-radius:12px;
+  border:1px solid rgba(253,186,116,.22);
+  background:rgba(8,5,4,.45);
+}
+.hw-collections-page-hero__stat dt{
+  margin:0 0 4px;
+  font-size:.65rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  font-weight:750;
+  color:rgba(253,230,200,.58);
+}
+.hw-collections-page-hero__stat dd{
+  margin:0;
+  font-size:1.05rem;
+  font-weight:800;
+  color:#ffedd5;
+}
+
+/* Tier 1 + Genre: ranked wrapper + tiered shield badges */
+.hw-collections-ranked-card{
+  position:relative;
+  flex-shrink:0;
+}
+.hw-collections-rank-badge{
+  position:absolute;
+  top:6px;
+  left:6px;
+  z-index:4;
+  min-width:32px;
+  height:38px;
+  padding:2px 6px 6px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:11px;
+  font-weight:900;
+  line-height:1;
+  text-align:center;
+  letter-spacing:.02em;
+  pointer-events:none;
+  clip-path:polygon(50% 0%, 100% 12%, 100% 62%, 50% 100%, 0 62%, 0 12%);
+  border:1px solid rgba(254,243,199,.55);
+  box-shadow:
+    0 4px 14px rgba(0,0,0,.55),
+    inset 0 1px 0 rgba(255,255,255,.22);
+  color:#1a0f08;
+  background:linear-gradient(165deg,#fde68a,#f59e0b);
+}
+.hw-collections-rank-badge__inner{
+  position:relative;
+  z-index:1;
+  margin-top:-2px;
+}
+.hw-collections-rank-badge--gold{
+  background:linear-gradient(165deg,#fff7d6,#fbbf24 45%,#b45309);
+  border-color:rgba(255,250,220,.85);
+  color:#1a0f08;
+}
+.hw-collections-rank-badge--silver{
+  background:linear-gradient(165deg,#f8fafc,#cbd5e1 50%,#64748b);
+  border-color:rgba(248,250,252,.9);
+  color:#0f172a;
+}
+.hw-collections-rank-badge--bronze{
+  background:linear-gradient(165deg,#ffedd5,#fdba74 50%,#9a3412);
+  border-color:rgba(255,237,213,.85);
+  color:#1c0a04;
+}
+.hw-collections-rank-badge--ember{
+  background:linear-gradient(165deg,#3f2a1f,#2a1810 55%,#1a0f0a);
+  border-color:rgba(253,186,116,.45);
+  color:#fff4e8;
+  box-shadow:
+    0 3px 12px rgba(0,0,0,.5),
+    inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+.hw-collections-outer.hw-homepage-outer{
+  margin-top:0;
+  padding-top:0;
+  padding-bottom:48px;
+}
+
+.hw-collections-shell .hw-collections-tier1{
+  overflow-x:clip;
+  padding-top:40px;
+}
+
+.hw-collections-shell .hw-collections-tier1:first-of-type{
+  padding-top:8px;
+}
+
+.hw-collections-shell .hw-collections-section-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:16px;
+  flex-wrap:wrap;
+  margin-bottom:14px;
+}
+
+.hw-collections-shell .hw-collections-section-head h2{
+  margin:0;
+  font-size:clamp(1.05rem,2.2vw,1.35rem);
+  color:#fff8ef;
+  letter-spacing:.03em;
+  font-weight:650;
+}
+
+.hw-collections-shell .hw-collections-head-link{
+  font-size:.82rem;
+  font-weight:600;
+  color:#f6dcc0;
+  text-decoration:none;
+  white-space:nowrap;
+  border-bottom:1px solid rgba(253,186,116,.35);
+  padding-bottom:2px;
+  transition:color .2s ease, border-color .2s ease;
+}
+
+.hw-collections-shell .hw-collections-head-link:hover{
+  color:#fff4e8;
+  border-color:rgba(249,115,22,.55);
+}
+
+/* Tier 1: full-width strip — mirror trending/popular rail sizing */
+.hw-collections-page .hw-collections-tier1 .hw-home-card-strip{
+  margin-left:calc(-1 * min(16px,3.5vw));
+  margin-right:calc(-1 * min(16px,3.5vw));
+  width:calc(100% + 2 * min(16px,3.5vw));
+  max-width:100%;
+  box-sizing:border-box;
+}
+
+.hw-collections-page .hw-collections-tier1 .hw-home-card-grid--scroll > .hw-collections-ranked-card{
+  flex:0 0 170px;
+  max-width:170px;
+  width:170px;
+}
+.hw-collections-page .hw-collections-tier1 .hw-collections-ranked-card .hw-home-card{
+  width:100%;
+  max-width:100%;
+  flex:none;
+}
+
+.hw-collections-page .hw-collections-tier1 .hw-home-card-strip .hw-home-card-cover,
+.hw-collections-page .hw-collections-tier1 .hw-home-card-strip .hw-home-card-cover img{
+  display:block;
+  position:relative;
+  aspect-ratio:2/3;
+  overflow:hidden;
+}
+
+.hw-collections-page .hw-collections-tier1 .hw-home-card-strip .hw-home-card-cover img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:0;
+}
+
+/* Tier 2: discovery category cards (not story cards) */
+.hw-collections-discover{
+  margin-top:36px;
+  padding-top:28px;
+  border-top:1px solid rgba(253,186,116,.12);
+}
+
+.hw-collections-discover__title{
+  margin:0 0 6px;
+  font-size:1.05rem;
+  color:#fff8ef;
+  letter-spacing:.02em;
+}
+
+.hw-collections-discover__sub{
+  margin:0 0 18px;
+  font-size:.8rem;
+  color:var(--hw-muted, rgba(234,214,194,.72));
+  max-width:52ch;
+}
+
+/* Tier 2: fixed columns — 3 desktop / 2 tablet / 1 mobile */
+.hw-collections-discover-grid{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:14px;
+}
+@media (min-width:640px){
+  .hw-collections-discover-grid{
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width:1024px){
+  .hw-collections-discover-grid{
+    grid-template-columns:repeat(3, minmax(0, 1fr));
+  }
+}
+
+.hw-collections-discover-card{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:16px 16px 14px;
+  border-radius:14px;
+  border:1px solid rgba(253,186,116,.22);
+  background:linear-gradient(180deg, rgba(35,23,17,.82), rgba(22,14,10,.94));
+  box-shadow:0 10px 26px rgba(0,0,0,.22);
+  text-decoration:none;
+  color:#fdecd4;
+  transition:transform .28s cubic-bezier(.22,.61,.36,1), box-shadow .28s ease, border-color .28s ease;
+  min-height:168px;
+}
+
+.hw-collections-discover-card:hover{
+  transform:translateY(-3px);
+  box-shadow:0 14px 32px rgba(249,115,22,.14);
+  border-color:rgba(249,115,22,.38);
+}
+
+.hw-collections-discover-card__icon{
+  width:38px;
+  height:38px;
+  border-radius:10px;
+  display:grid;
+  place-items:center;
+  background:rgba(249,115,22,.1);
+  border:1px solid rgba(253,186,116,.28);
+  color:#f6dcc0;
+}
+
+.hw-collections-discover-card__icon .hw-home-metric-svg{
+  width:20px;
+  height:20px;
+}
+.hw-collections-discover-card__icon .hw-icon,
+.hw-collections-discover-card__icon .hw-collections-discover-card__hw-icon{
+  width:22px;
+  height:22px;
+  color:#fdba74;
+}
+.hw-collections-discover-card__icon .hw-icon svg{
+  stroke-width:1.75;
+}
+
+.hw-collections-discover-card h3{
+  margin:0;
+  font-size:.95rem;
+  color:#fff8ef;
+  line-height:1.2;
+}
+
+.hw-collections-discover-card p{
+  margin:0;
+  font-size:.76rem;
+  line-height:1.45;
+  color:rgba(234,214,194,.78);
+  flex:1;
+}
+
+.hw-collections-discover-card__covers{
+  display:flex;
+  gap:6px;
+  margin-top:4px;
+}
+
+.hw-collections-discover-card__covers img{
+  width:44px;
+  height:64px;
+  object-fit:cover;
+  border-radius:6px;
+  border:1px solid rgba(253,186,116,.2);
+  box-shadow:0 4px 10px rgba(0,0,0,.25);
+}
+
+/* Tier 3: genre spotlight */
+.hw-collections-genre{
+  margin-top:48px;
+  padding-top:36px;
+  border-top:1px solid rgba(253,186,116,.14);
+}
+
+.hw-collections-genre__head{
+  margin-bottom:22px;
+}
+
+.hw-collections-genre__head h2{
+  margin:0 0 8px;
+  font-size:clamp(1.12rem, 2.4vw, 1.35rem);
+  color:#fff8ef;
+  letter-spacing:.04em;
+}
+
+.hw-collections-genre__head p{
+  margin:0;
+  font-size:.82rem;
+  line-height:1.55;
+  color:rgba(234,214,194,.76);
+  max-width:58ch;
+}
+
+.hw-collections-genre__toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:18px 20px;
+  margin-bottom:26px;
+}
+
+.hw-collections-genre-tabs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:0;
+  flex:1 1 280px;
+}
+
+.hw-collections-genre-shuffle{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  flex-shrink:0;
+  appearance:none;
+  cursor:pointer;
+  border:1px solid rgba(251,146,60,.42);
+  border-radius:999px;
+  padding:11px 18px 11px 16px;
+  font-size:.8rem;
+  font-weight:650;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:#ffedd5;
+  background:linear-gradient(180deg, rgba(249,115,22,.18), rgba(24,14,10,.75));
+  box-shadow:0 8px 24px rgba(249,115,22,.12);
+  transition:transform .2s ease, border-color .2s ease, box-shadow .2s ease, color .2s ease;
+}
+.hw-collections-genre-shuffle:hover{
+  color:#fffaf0;
+  border-color:rgba(253,186,116,.65);
+  box-shadow:0 10px 28px rgba(249,115,22,.22);
+  transform:translateY(-1px);
+}
+.hw-collections-genre-shuffle__icon{
+  display:flex;
+  color:#fdba74;
+}
+.hw-collections-genre-shuffle__icon svg{
+  display:block;
+}
+
+.hw-collections-genre-tab{
+  appearance:none;
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  border:1px solid rgba(253,186,116,.32);
+  background:rgba(10,6,4,.55);
+  color:#f0dcc8;
+  font-size:.86rem;
+  font-weight:650;
+  letter-spacing:.02em;
+  padding:12px 20px 12px 16px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:background .25s ease, border-color .25s ease, color .25s ease, transform .2s ease, box-shadow .25s ease;
+}
+.hw-collections-genre-tab__icon{
+  display:flex;
+  color:#fdba74;
+  opacity:.95;
+}
+.hw-collections-genre-tab__icon .hw-icon{
+  width:1.35em;
+  height:1.35em;
+}
+.hw-collections-genre-tab__svg{
+  display:block;
+}
+.hw-collections-genre-tab__label{
+  white-space:nowrap;
+}
+
+.hw-collections-genre-tab:hover{
+  border-color:rgba(249,115,22,.5);
+  color:#fff8ef;
+  background:rgba(18,10,6,.72);
+}
+
+.hw-collections-genre-tab.is-active{
+  background:linear-gradient(180deg, rgba(249,115,22,.26), rgba(120,40,12,.2));
+  border-color:rgba(249,115,22,.78);
+  color:#fffaf2;
+  box-shadow:
+    0 0 0 1px rgba(249,115,22,.35),
+    0 0 22px rgba(249,115,22,.28),
+    0 10px 32px rgba(0,0,0,.35);
+}
+.hw-collections-genre-tab.is-active .hw-collections-genre-tab__icon{
+  color:#fed7aa;
+}
+
+.hw-collections-genre-panels{
+  position:relative;
+  min-height:min(560px, 62vh);
+}
+
+.hw-collections-genre-panel{
+  position:absolute;
+  left:0;
+  right:0;
+  top:0;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .38s cubic-bezier(.22,.61,.36,1);
+  z-index:0;
+}
+
+.hw-collections-genre-panel.is-active{
+  opacity:1;
+  pointer-events:auto;
+  z-index:2;
+}
+
+.hw-collections-genre-stage{
+  display:flex;
+  flex-wrap:wrap;
+  gap:22px 28px;
+  align-items:stretch;
+  margin-bottom:20px;
+}
+.hw-collections-genre-aside{
+  flex:1 1 220px;
+  max-width:320px;
+  padding:18px 20px;
+  border-radius:16px;
+  border:1px solid rgba(253,186,116,.22);
+  background:linear-gradient(165deg, rgba(40,24,16,.72), rgba(14,9,6,.88));
+  box-shadow:0 12px 36px rgba(0,0,0,.28);
+}
+.hw-collections-genre-kicker{
+  margin:0 0 6px;
+  font-size:.72rem;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:rgba(253,230,200,.72);
+  font-weight:800;
+}
+.hw-collections-genre-active-name{
+  margin:0 0 10px;
+  font-size:1.35rem;
+  font-weight:750;
+  color:#fff8ef;
+  letter-spacing:.03em;
+}
+.hw-collections-genre-desc{
+  margin:0 0 16px;
+  font-size:.84rem;
+  line-height:1.55;
+  color:rgba(234,214,194,.82);
+}
+.hw-collections-genre-cta{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:11px 18px;
+  border-radius:999px;
+  font-size:.82rem;
+  font-weight:700;
+  letter-spacing:.04em;
+  text-decoration:none;
+  color:#1a0f08;
+  background:linear-gradient(145deg,#fde68a,#f59e0b);
+  border:1px solid rgba(254,243,199,.9);
+  box-shadow:0 8px 22px rgba(249,115,22,.22);
+  transition:transform .2s ease, box-shadow .2s ease;
+}
+.hw-collections-genre-cta:hover{
+  transform:translateY(-1px);
+  box-shadow:0 10px 28px rgba(249,115,22,.32);
+  color:#120804;
+}
+.hw-collections-genre-rail-wrap{
+  flex:2 1 280px;
+  min-width:0;
+}
+.hw-collections-page .hw-collections-genre-rail-wrap .hw-home-card-strip{
+  margin-left:calc(-1 * min(16px,3.5vw));
+  margin-right:calc(-1 * min(16px,3.5vw));
+  width:calc(100% + 2 * min(16px,3.5vw));
+  max-width:100%;
+  box-sizing:border-box;
+}
+.hw-collections-genre-stats{
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0,1fr));
+  gap:12px 18px;
+  padding:16px 18px;
+  border-radius:14px;
+  border:1px solid rgba(253,186,116,.18);
+  background:linear-gradient(180deg, rgba(28,16,10,.55), rgba(10,6,4,.75));
+}
+@media (min-width:900px){
+  .hw-collections-genre-stats{
+    grid-template-columns:repeat(4, minmax(0,1fr));
+  }
+}
+.hw-collections-genre-stat{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.hw-collections-genre-stat__label{
+  font-size:.68rem;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:rgba(253,230,200,.62);
+  font-weight:750;
+}
+.hw-collections-genre-stat__value{
+  font-size:1.05rem;
+  font-weight:800;
+  color:#fff4e8;
+}
+.hw-collections-genre-stats[data-hw-genre-stats-placeholder="1"] .hw-collections-genre-stat__value{
+  opacity:.88;
+}
+
+/* Genre rail: slightly wider + taller cover, gentler crop */
+.hw-collections-page .hw-collections-genre-panel .hw-collections-genre-strip .hw-home-card-grid--scroll > .hw-collections-ranked-card{
+  flex:0 0 184px;
+  max-width:184px;
+  width:184px;
+}
+.hw-collections-page .hw-collections-genre-panel .hw-collections-genre-strip .hw-collections-ranked-card .hw-home-card{
+  width:100%;
+  max-width:100%;
+  flex:none;
+}
+
+.hw-collections-page .hw-collections-genre-panel .hw-collections-genre-strip .hw-home-card-cover{
+  display:block;
+  position:relative;
+  overflow:hidden;
+  min-height:220px;
+  aspect-ratio:2 / 3.12;
+}
+.hw-collections-page .hw-collections-genre-panel .hw-collections-genre-strip .hw-home-card-cover img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center 16%;
+}
+
+/* Visual-only dummy preview cards (WP_DEBUG or HW_COLLECTIONS_LOW_DATA_MODE) */
+.hw-collections-page .hw-home-card.hw-collections-card--dummy-preview{
+  outline:1px dashed rgba(253,186,116,.35);
+  opacity:.96;
+}
+.hw-collections-page .hw-collections-cover-dummy{
+  display:block;
+  width:44px;
+  height:64px;
+  border-radius:6px;
+  border:1px solid rgba(253,186,116,.28);
+  background:linear-gradient(145deg, rgba(249,115,22,.22), rgba(40,22,14,.75));
+  box-shadow:0 4px 10px rgba(0,0,0,.25);
+}
+.hw-collections-page [data-hw-collections-dummy-card="1"]{
+  scroll-snap-align:none;
+}

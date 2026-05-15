@@ -1,0 +1,174 @@
+.hw-collection-archive{
+  width: min(1180px, calc(100% - 48px));
+  margin: 0 auto;
+  padding-top: clamp(96px, 10vw, 132px);
+  padding-bottom: 64px;
+  box-sizing: border-box;
+}
+.hw-collection-archive__head{
+  margin: 0 0 18px;
+  padding: 0 2px;
+}
+.hw-collection-archive__head h2{
+  margin: 0 0 8px;
+  font-size: clamp(1.35rem, 2.8vw, 2rem);
+  line-height: 1.12;
+  color: #fff8ef;
+}
+.hw-collection-archive__head p{
+  margin: 0 0 8px;
+  max-width: 74ch;
+  color: rgba(253,230,200,.86);
+}
+.hw-collection-archive__toolbar{
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 260px;
+  gap: 12px 14px;
+  align-items: end;
+  margin: 12px 0 18px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(253,186,116,.28);
+  background: linear-gradient(180deg, rgba(33,21,14,.78), rgba(16,10,7,.7));
+  box-shadow: 0 8px 20px rgba(0,0,0,.22);
+}
+.hw-collection-archive__toolbar label{
+  display: grid;
+  gap: 5px;
+}
+.hw-collection-archive__toolbar span{
+  font-size: .68rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  font-weight: 750;
+  color: rgba(247,217,180,.84);
+}
+.hw-collection-archive__toolbar input,
+.hw-collection-archive__toolbar select{
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(252,186,116,.42);
+  background: rgba(20,13,9,.96);
+  color: #fdf3e5;
+  font: inherit;
+}
+.hw-collection-archive__toolbar input::placeholder{
+  color: rgba(247,217,180,.6);
+}
+.hw-collection-archive__toolbar select,
+.hw-collection-archive__toolbar select[name="sort"]{
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23fbbf24' d='M1 1.5L6 6l5-4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px;
+  color: #fff4e8;
+  background-color: rgba(20,13,9,.96);
+  border-color: rgba(252,186,116,.52);
+}
+.hw-collection-archive__toolbar select option{
+  color: #fff4e8;
+  background: #1a110c;
+}
+.hw-collection-archive__toolbar input:hover,
+.hw-collection-archive__toolbar select:hover{
+  border-color: rgba(252,186,116,.6);
+}
+.hw-collection-archive__toolbar input:focus,
+.hw-collection-archive__toolbar select:focus{
+  outline: none;
+  border-color: rgba(254,215,170,.95);
+  box-shadow: 0 0 0 2px rgba(251,191,36,.22);
+}
+.hw-collection-archive__grid{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 260px));
+  justify-content: start;
+  gap: 12px;
+  align-items: start;
+}
+
+/* Keep archive cards aligned with Hearthwrite rail card proportions. */
+.hw-collection-archive__grid .hw-home-card{
+  width: 100%;
+  max-width: 260px;
+}
+.hw-collection-archive__grid .hw-home-card-cover{
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+}
+.hw-collection-archive__grid .hw-home-card-cover img{
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hw-collection-archive__grid .hw-home-card-meta--icons{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.hw-collection-archive__grid .hw-home-card-stat{
+  display: inline-flex;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.hw-collection-archive__grid .hw-home-card-stat-value{
+  display: inline-block;
+  line-height: 1;
+}
+.hw-collection-archive__grid .hw-home-metric-svg{
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+}
+.hw-collection-archive__pagination{
+  margin: 16px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hw-collection-archive__page-link{
+  min-width: 34px;
+  text-align: center;
+  text-decoration: none;
+  color: #fdecd4;
+  border-radius: 9px;
+  border: 1px solid rgba(253,186,116,.34);
+  background: rgba(14,9,6,.72);
+  padding: 7px 10px;
+}
+.hw-collection-archive__page-link.is-active{
+  background: linear-gradient(165deg,#fde68a,#f59e0b);
+  color: #1a0f08;
+  border-color: rgba(254,243,199,.65);
+}
+.hw-collection-archive__page-link.is-disabled{
+  opacity: .45;
+  pointer-events: none;
+}
+@media (max-width: 900px){
+  .hw-collection-archive{
+    width: min(100%, calc(100% - 28px));
+    padding-top: clamp(76px, 9vw, 104px);
+    padding-bottom: 46px;
+  }
+  .hw-collection-archive__toolbar{
+    grid-template-columns: 1fr;
+  }
+  .hw-collection-archive__grid{
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+}
+@media (max-width: 560px){
+  .hw-collection-archive__grid{
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

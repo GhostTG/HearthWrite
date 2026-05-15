@@ -1,0 +1,253 @@
+/*
+Theme Name: NewsCom
+Theme URI:  https://afthemes.com/products/newscom/
+Author:     AF themes
+Author URI: https://afthemes.com/
+Description: NewsCom is a WordPress theme designed for news websites, online magazines, blogs, and other content-focused sites. Built on the ReviewNews theme framework, it uses a dark color scheme and includes customizable header and footer layouts compatible with the Block Editor (Gutenberg) and popular page builders such as Elementor, Divi, and Brizy. The theme provides multiple layout options, built-in widgets, block patterns, and starter site designs, and supports WooCommerce, AMP, responsive layouts, multilingual and RTL languages. NewsCom is developed following WordPress coding standards with consideration for accessibility, SEO structure, and performance compatibility. Explore all features at https://afthemes.com/products/newscom/
+Template: reviewnews
+Version: 1.0.7
+Requires at least: 4.0
+Requires PHP: 5.0
+Tested up to: 6.9
+License: GNU General Public License v2 or later
+License URI: http://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: newscom
+Tags: news, blog, entertainment, one-column, two-columns, three-columns, four-columns, grid-layout, block-patterns, block-styles, left-sidebar, right-sidebar, custom-header, flexible-header, custom-background, custom-logo, custom-menu, custom-colors, featured-images, full-width-template, post-formats, rtl-language-support, footer-widgets, translation-ready, theme-options, threaded-comments, wide-blocks
+
+This theme, like WordPress, is licensed under the GPL.
+Use it to make something cool, have fun, and share what you've learned with others.
+
+NewsCom WordPress Theme, Copyright 2026 AF themes
+NewsCom is distributed under the terms of the GNU GPL v2 or later.
+*/
+
+
+.reviewnews-header .top-header {
+    background-color: #252525;
+}
+
+div#main-navigation-bar {
+    background: #00FFBB;
+}
+
+body.aft-dark-mode.single span.tags-links a,
+body.aft-dark-mode .main-navigation .menu .menu-mobile li a,
+body.aft-dark-mode .widget ul ul li,
+body.aft-dark-mode .widget ul.menu>li,
+body.aft-dark-mode .widget>ul>li {
+    border-bottom-color: rgba(255, 255, 255, 0.2);
+}
+.reviewnews-header div.custom-menu-link>a,
+.read-img .trending-no, .trending-posts-vertical .trending-no,
+.exclusive-posts .exclusive-now {
+    background: #E11D48;
+}
+
+#aft-dark-light-mode-wrap a {    
+    background: rgb(0 0 0 / 25%);
+}
+
+
+.main-navigation .menu-description {
+    background-color: #252525;
+}
+
+.main-navigation .menu-description:after {
+    border-top: 5px solid #252525;
+}
+
+.af-cat-widget-carousel a.reviewnews-categories.category-color-1 {
+    background-color: #e11d48;
+
+}
+
+.af-cat-widget-carousel a.reviewnews-categories.category-color-2 {
+    background-color: #00FFBB;
+}
+
+.categories-inside-image a.reviewnews-categories.category-color-2 {
+    color: #111111;
+}
+
+a.reviewnews-categories.category-color-2 {
+    color: #111111;
+}
+
+.site-info {
+    background-color: #252525;
+}
+
+.entry-content li>ol,
+.entry-content li>ul,
+.comments-area li>ol,
+.comments-area li>ul {
+    margin: 5px 0 5px 20px !important;
+    padding-left: 0;
+}
+
+.entry-content li [class^="wp-block-"] {
+    margin-bottom: 5px;
+}
+
+
+
+body:not(.home) .header-layout-compressed-full .full-width.af-transparent-head .af-for-transparent .main-navigation .menu>ul>li>a,
+body .header-layout-compressed .compress-bar-mid .date-bar-mid,
+body #main-navigation-bar #primary-menu>ul:not(.menu-mobile)>li>a,
+body #main-navigation-bar .search-icon:visited,
+body #main-navigation-bar .search-icon:hover,
+body #main-navigation-bar .search-icon:focus,
+body #main-navigation-bar .search-icon:active,
+body #main-navigation-bar .search-icon {
+    color: #111111;
+}
+
+body .header-layout-side #main-navigation-bar .offcanvas-menu span,
+body .header-layout-centered #main-navigation-bar .offcanvas-menu span,
+body #main-navigation-bar .ham:before,
+body #main-navigation-bar .ham:after,
+body #main-navigation-bar .ham {
+    background-color: #111111;
+}
+
+article.sticky .read-single.no-post-image > div.read-img::before{
+    top: 0;
+}
+
+@media screen and (max-width: 990px) {
+    body .reviewnews-header.header-layout-centered .search-watch.aft-show-on-mobile .search-icon {
+        color: #111111;
+    }
+
+    .header-layout-centered .main-navigation .toggle-menu a,
+    .header-layout-side .main-navigation .toggle-menu a,
+    .header-layout-compressed-full .main-navigation .toggle-menu a {
+        outline-color: #111111;
+    }
+}
+
+@media screen and (min-width: 993px) {
+
+    #main-navigation-bar .main-navigation .menu-desktop>.menu>li>a,
+    #main-navigation-bar .main-navigation .menu-desktop>li>a {
+        color: #111111;
+    }
+}
+
+
+.woocommerce #respond input#submit.disabled,
+.woocommerce #respond input#submit:disabled,
+.woocommerce #respond input#submit:disabled[disabled],
+.woocommerce a.button.disabled,
+.woocommerce a.button:disabled,
+.woocommerce a.button:disabled[disabled],
+.woocommerce button.button.disabled,
+.woocommerce button.button:disabled,
+.woocommerce button.button:disabled[disabled],
+.woocommerce input.button.disabled,
+.woocommerce input.button:disabled,
+.woocommerce input.button:disabled[disabled],
+.woocommerce #respond input#submit,
+.woocommerce a.button,
+body .entry-content>[class*="wp-block-"] .woocommerce a:not(.has-text-color).button,
+.woocommerce button.button,
+.woocommerce input.button,
+.woocommerce #respond input#submit.alt,
+.woocommerce a.button.alt,
+.woocommerce button.button.alt,
+.woocommerce input.button.alt,
+.woocommerce-account .addresses .title .edit,
+.wp-block-button.wc-block-components-product-button .wp-block-button__link,
+.wc-block-grid__product-add-to-cart.wp-block-button .wp-block-button__link,
+.wc-block-grid .wp-block-button__link,
+.wc-block-grid .wp-block-button__link:visited,
+.wc-block-grid .wp-block-button__link:hover,
+body.aft-default-mode .woocommerce-notices-wrapper .button:hover,
+body.aft-dark-mode .woocommerce-notices-wrapper .button:hover,
+.woocommerce-notices-wrapper .button,
+.aft-dark-mode .entry-content a.woocommerce-button.view,
+.aft-dark-mode .entry-content a.woocommerce-button.view:hover,
+body.woocommerce a.button.add_to_cart_button:hover,
+:root .wc-block-featured-product__link :where(.wp-element-button, .wp-block-button__link),
+:root .wc-block-featured-product__link :where(.wp-element-button:hover, .wp-block-button__link:hover),
+:root .wc-block-featured-category__link :where(.wp-element-button, .wp-block-button__link),
+:root .wc-block-featured-category__link :where(.wp-element-button:hover, .wp-block-button__link:hover),
+body .hustle-button,
+body .hustle-button:hover,
+body span.post-page-numbers.current,
+body .reviewnews-pagination .nav-links .page-numbers.current,
+body.aft-default-mode .grid-design-texts-over-image .aft-readmore-wrapper a.aft-readmore:hover,
+.grid-design-texts-over-image .aft-readmore-wrapper a.aft-readmore:hover,
+body.aft-dark-mode .grid-design-texts-over-image .aft-readmore-wrapper a.aft-readmore:hover,
+.aft-readmore-wrapper a.aft-readmore:hover,
+body.aft-dark-mode .aft-readmore-wrapper a.aft-readmore:hover,
+body.aft-default-mode .aft-readmore-wrapper a.aft-readmore:hover,
+footer.site-footer .aft-readmore-wrapper a.aft-readmore:hover,
+body.aft-default-mode .reply a,
+body.aft-dark-mode .reply a,
+.widget-title-fill-and-border .reviewnews-widget .wp-block-search__label,
+.widget-title-fill-and-border .reviewnews-widget .wp-block-group .wp-block-heading,
+.widget-title-fill-and-no-border .reviewnews-widget .wp-block-search__label,
+.widget-title-fill-and-no-border .reviewnews-widget .wp-block-group .wp-block-heading,
+.widget-title-fill-and-border .wp_post_author_widget .widget-title .header-after,
+.widget-title-fill-and-border .widget-title .heading-line,
+.widget-title-fill-and-border .aft-posts-tabs-panel .nav-tabs>li>a.active,
+.widget-title-fill-and-border .aft-main-banner-wrapper .widget-title .heading-line,
+.widget-title-fill-and-no-border .wp_post_author_widget .widget-title .header-after,
+.widget-title-fill-and-no-border .widget-title .heading-line,
+.widget-title-fill-and-no-border .aft-posts-tabs-panel .nav-tabs>li>a.active,
+.widget-title-fill-and-no-border .aft-main-banner-wrapper .widget-title .heading-line,
+.aft-dark-mode .is-style-fill a.wp-block-button__link:not(.has-text-color),
+.aft-default-mode .is-style-fill a.wp-block-button__link:not(.has-text-color),
+div.wpforms-container-full button[type=submit]:hover,
+div.wpforms-container-full button[type=submit]:not(:hover):not(:active),
+body.aft-dark-mode .aft-popular-taxonomies-lists span,
+body.aft-default-mode .aft-popular-taxonomies-lists span,
+.reviewnews-reaction-button .reaction-percentage,
+a.author-button.primary,
+body.aft-dark-mode a.author-button.primary,
+body.aft-dark-mode .aft-affiliate-button,
+body.aft-default-mode .aft-affiliate-button,
+.af-post-format i,
+.read-img .af-post-format i,
+.af-youtube-slider .af-video-wrap .af-bg-play,
+.af-youtube-slider .af-video-wrap .af-hide-iframe i,
+.af-youtube-video-list .entry-header-yt-video-wrapper .af-yt-video-play i,
+.woocommerce-product-search button[type="submit"],
+input.search-submit,
+body.aft-default-mode button,
+body.aft-default-mode input[type="button"],
+body.aft-default-mode input[type="reset"],
+body.aft-default-mode input[type="submit"],
+body.aft-dark-mode button,
+body.aft-dark-mode input[type="button"],
+body.aft-dark-mode input[type="reset"],
+body.aft-dark-mode input[type="submit"],
+body .trending-posts-vertical .trending-no,
+body.aft-dark-mode .btn-style1 a,
+body.aft-default-mode .btn-style1 a,
+body.aft-dark-mode #scroll-up {
+    color: #111111;
+}
+
+body.aft-default-mode #scroll-up::before,
+body.aft-dark-mode #scroll-up::before {
+    border-bottom-color: #111111;
+}
+
+a.sidr-class-sidr-button-close::before,
+a.sidr-class-sidr-button-close::after {
+    background-color: #111111;
+}
+
+body.aft-dark-mode.single span.tags-links a, 
+body.aft-dark-mode .main-navigation .menu .menu-mobile li a, 
+body.aft-dark-mode .widget ul ul li, 
+body.aft-dark-mode .widget ul.menu>li, 
+body.aft-dark-mode .widget>ul>li {
+    border-top-color: rgba(255, 255, 255, 0.2);
+}
+
+#main-navigation-bar .main-navigation .menu-desktop > .menu > li > a{
+    color: #fff;
+}

@@ -1,0 +1,6 @@
+== 1.0.1 - 2025-02-16 ==
+    -Fix: Underline issue fixed.
+	-New: Missing screenshot image license added.
+	
+== 1.0.0 - 2025-02-09 ==
+    -New: Submit theme on wordpress.org trac.
