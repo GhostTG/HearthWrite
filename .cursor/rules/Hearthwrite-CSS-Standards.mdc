@@ -1,0 +1,18 @@
+---
+alwaysApply: true
+---
+
+CSS standards for Hearthwrite:
+
+- Prefer scoped component CSS.
+- Avoid global overrides unless necessary.
+- Do not use !important unless unavoidable.
+- Preserve theme consistency.
+- Maintain responsive layouts.
+- Avoid introducing bright white backgrounds.
+- Preserve spacing consistency.
+- Minimize visual regressions.
+- Avoid excessive nesting.
+- Prefer additive polish over drastic redesigns.
+- Preserve readability and accessibility.
+- Keep transitions subtle and performant.

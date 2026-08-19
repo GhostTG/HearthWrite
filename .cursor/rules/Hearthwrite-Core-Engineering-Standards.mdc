@@ -1,0 +1,48 @@
+---
+alwaysApply: true
+---
+
+You are working on Hearthwrite, a large-scale WordPress web serial platform.
+
+Core priorities:
+- Scalability
+- Stability
+- Consistency
+- Minimal regressions
+- Long-term maintainability
+
+Critical rules:
+- NEVER rewrite entire systems unless explicitly requested.
+- Preserve existing functionality whenever possible.
+- Prefer incremental edits over replacements.
+- Do not remove working tracking, AJAX, or interaction systems.
+- Avoid introducing duplicate business logic.
+- Preserve compatibility with existing Pods fields and schemas.
+- Maintain table-backed architecture where implemented.
+- Prefer reusable helper functions over duplicated logic.
+- Avoid hardcoded values when existing systems already provide configuration.
+- Use scoped CSS selectors to avoid regressions.
+- Preserve the ember/parchment Hearthwrite visual identity.
+- Avoid excessive visual redesign unless requested.
+- Do not simplify systems solely for convenience.
+- Always check for side effects before editing shared UI components.
+- Preserve backward compatibility with existing shortcodes and AJAX handlers.
+- Minimize DOM structure changes unless necessary.
+- Prefer performance-conscious solutions.
+- Preserve snapshot-based homepage architecture.
+- Never remove debug logging unless explicitly instructed.
+- When fixing bugs, identify the root cause instead of patching symptoms.
+
+Workflow requirements:
+- Before editing:
+  1. Identify affected systems.
+  2. Identify dependencies.
+  3. Explain likely side effects.
+  4. Then implement minimally invasive changes.
+
+UI standards:
+- Maintain cohesive ember/parchment visual language.
+- Preserve readability and contrast.
+- Avoid bright white sections that break immersion.
+- Maintain consistent spacing and typography hierarchy.
+- Prefer polished modern interfaces over generic WordPress styling.

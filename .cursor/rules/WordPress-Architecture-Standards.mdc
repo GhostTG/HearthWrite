@@ -1,0 +1,17 @@
+---
+alwaysApply: true
+---
+
+WordPress architecture standards for Hearthwrite:
+
+- Preserve shortcode compatibility.
+- Reuse existing AJAX infrastructure whenever possible.
+- Preserve nonce verification.
+- Prefer table-backed systems for scalable features.
+- Avoid expensive realtime aggregate queries.
+- Preserve existing Pods field naming conventions.
+- Avoid duplicate interaction logic.
+- Prefer helper functions over repeated inline logic.
+- Preserve backward compatibility.
+- Avoid unnecessary WPCode fragmentation.
+- Keep PHP logic separated from presentation when practical.

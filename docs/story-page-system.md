@@ -1,0 +1,329 @@
+# Hearthwrite story page architecture
+
+Engineering reference for the **singular `story` experience**: hero shell, tabbed panels, chapter TOC, reviews, stats, and client-side interaction wiring. The story **reading** experience on singular `chapter` is a separate stack (chapter reader + discussion).
+
+| Concern | Primary implementation |
+|---------|-------------------------|
+| Hero + tabs + server HTML | [`HearthWriteStoryHeroShortcode.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroShortcode.php) |
+| Story interactions (AJAX) | [`HearthWriteCoreSystems.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCoreSystems.php) |
+| Story / chapter assets | [`functions.php`](../wp-content/themes/kadence-child/functions.php) (`HearthWriteStoryPageCSS.css`, `HearthWriteStoryFrontendJS.js`) |
+| Chapter read + discussion | [`HearthWriteChapterReader.js`](../wp-content/themes/kadence-child/JS/HearthWriteChapterReader.js), [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) |
+
+Related docs: [`interaction-system.md`](interaction-system.md), [`tracking-system.md`](tracking-system.md), [`database-schema.md`](database-schema.md).
+
+---
+
+## Story page philosophy
+
+1. **Server-first shell:** The story landing page is mostly **PHP-rendered HTML** from `hw_story_hero_shortcode()` so SEO and first paint do not depend on a heavy JS bootstrap.
+2. **Progressive enhancement:** `HearthWriteStoryFrontendJS.js` attaches to `[data-hw-story-root]` and uses **`fetch` + `FormData`** to `admin-ajax.php` for toggles, lists, reviews, and chapter likes. If `window.HearthwriteCore` is missing, AJAX paths fail gracefully (guard in JS).
+3. **Single root contract:** All interactive UI lives under **`.hw-story-page`** with **`data-hw-story-root`** and **`data-story-id`** so one script instance can scope queries and POST the correct `story_id`.
+4. **Pods-backed truth for reviews:** Published **`story_interaction`** posts with `interaction_type = review` hold review text and star breakdowns; **`hw_review_votes`** stores per-reader helpfulness votes (see interaction doc).
+5. **Tracking-backed progress bar:** “Chapters completed” for the progress ring prefers **`hw_tracking_marks`** (`mark_type = hw_chapter_completed_reader_keys`) and falls back to **`completed_chapters`** meta on the `chapter_progress` interaction when marks are unavailable.
+6. **Separation from chapter reader:** The story page **lists** chapters and handles social/reviews; the **chapter** template runs the inline reader, scroll tracking, and per-chapter discussion (different CSS/JS enqueue in `functions.php`).
+
+---
+
+## Hero architecture
+
+### Shortcode and auto-injection
+
+- **Shortcode:** `[hearthwrite_story_hero]` → `hw_story_hero_shortcode` (registered in [`functions.php`](../wp-content/themes/kadence-child/functions.php) on `wp_loaded` priority 1).
+- **Optional `id`:** Defaults to **`get_the_ID()`** when omitted; must resolve to `post_type === 'story'`.
+- **Auto-hero:** `hw_auto_render_story_hero` filters `the_content` at priority **20** on singular `story` main query when the post body **does not** already contain the shortcode—so editors can omit the shortcode and still get the full layout.
+
+### Layout regions
+
+- **`<section class="hw-story-page" data-hw-story-root data-story-id="…">`** wraps everything.
+- **Hero (`.hw-hero`):** Cover (zoom modal), inline **cover metrics** (views / follows / “reviews” count uses `rating_count` in current markup), title, author, genre/tag pills, **star display** from `rating_weighted` + aggregates, **Read** CTA (`hw_get_continue_reading_url`), **progress** (percent + time-left estimate from `hw_story_word_count_cached` ÷ 225 wpm).
+- **Achievement strip:** `hw_hero_build_achievements()` uses story meta + **`hw_discovery_benchmarks`** transient for threshold badges (momentum, hidden gem, retention, etc.).
+- **Featured reviews carousel** (when data exists): pulls from the same review query surface as the Reviews tab.
+
+### Story polish CSS
+
+Chapter-grid, review-card, and shimmer polish lives in **`HearthWriteStoryPageCSS.css`** (POLISH PASS), scoped under `.hw-story-page`. The shortcode no longer inlines `#hw-inline-polish-v2`.
+
+### Icons dependency
+
+`hw_story_hero_safe_icon()` calls **`hw_icon()`** when the Icons Pack loads first; otherwise logs once and returns empty string. **`functions.php`** documents load order: Core → Icons → Story Hero when using child PHP; WPCode deployments must preserve that order.
+
+---
+
+## Tab system
+
+### Markup
+
+- **Nav:** `<nav class="hw-tabs" data-hw-tabs>` with buttons targeting panels (implementation detail in CSS/JS—panels use `data-panel`).
+- **Panels:** `<div class="hw-tab-panels">` containing `<section class="hw-tab-panel …" data-panel="…">`.
+- **Default active:** `overview` panel has **`is-active`** in PHP.
+
+### Panel keys
+
+| `data-panel` | Role |
+|----------------|------|
+| `overview` | Synopsis, read CTA, featured reviews, “top fans” style blocks when populated. |
+| `stats` | Discovery / engagement metrics, charts, percentile-flavored copy. |
+| `chapters` | TOC: search, sort controls, optional **volume** tabs, chapter rows with like + link. |
+| `reviews` | Review list, filter/sort, compose modal, vote buttons. |
+| `art` | Placeholder card (“later”). |
+| `community` | Placeholder card (“later”). |
+
+### Loading behavior
+
+- **No lazy HTTP tab fetch:** All tab HTML is **rendered in the initial shortcode output**. Switching tabs is **client-side** (class toggles / visibility)—no per-tab REST loads in the current story frontend bundle.
+- **Exception:** **Custom lists** populate via **`hw_get_custom_lists`** when the list UI initializes (`renderCustomLists()` in `HearthWriteStoryFrontendJS.js`).
+
+---
+
+## Review system
+
+### Data model
+
+- Each reader’s review is a **`story_interaction`** post (`interaction_type = review`, `interaction_story` = story id) with Pods/meta fields: `interaction_rating_*`, `interaction_recommend`, `interaction_review` (HTML), `hw_user_id`, etc.
+- **Helpfulness:** `hw_ajax_vote_review` writes **`hw_review_votes`** (`vote_value` ±1) and updates review post meta **`hw_review_upvote_count`**, **`hw_review_downvote_count`**, **`hw_review_net_score`**.
+- **Legacy path:** `hw_toggle_review_upvote` still exists; new UI should prefer **`hw_vote_review`** (signed vote).
+
+### Story hero listing
+
+- `hw_hero_get_reviews($story_id)` — `WP_Query` for up to **10** recent reviews (not full catalog).
+- Cards expose **`data-review-*`** attributes for client sort/filter (score, date, helpful, written flag).
+
+### Submit flow
+
+- Modal form: star sliders (`data-hw-star-slider`), optional advanced dimensions, textarea `interaction_review`, recommend toggle.
+- **`hw_ajax_submit_review`** — creates/updates interaction post, adjusts **`rating_count`** when overall rating crosses validity threshold, updates weighted story meta, fires `hw_metrics_after_interaction_change` when present.
+
+### Client-side list behavior
+
+- **`HearthWriteStoryFrontendJS.js`:** `sortAndFilterReviews()` mirrors the small inline script on `DOMContentLoaded` (filter/sort). Both reorder DOM nodes; keep behavior in sync if editing one path.
+
+---
+
+## TOC system (Chapters tab)
+
+### Server output
+
+- **`hw_hero_get_chapters($story_id)`** — `WP_Query` chapters by `story` meta, **orderby date ASC** (initial order).
+- **Volumes:** `hw_hero_get_story_volumes` + per-chapter `volume` association can produce **grouped** markup (`data-hw-toc-volumes`, `data-hw-volume-group`, `data-hw-volume-chapter-list`) when volumes exist; otherwise a flat **`[data-hw-chapter-list]`** list.
+- Each **`.hw-chapter-item`** carries **`data-*`** for client sort/search: `data-date`, `data-title`, `data-number`, `data-likes`, read-state classes.
+
+### Client behavior (`HearthWriteStoryFrontendJS.js`)
+
+- **`sortChapters()`** — reorders nodes in the DOM; supports `asc` / `desc` / `chapter-asc` / `chapter-desc` / `title` / `likes`.
+- **`[data-hw-chapter-search]`** — filters by title substring (case-insensitive).
+- **Volume tabs** — `setupTocVolumeTabs()` shows/hides volume groups then re-sorts within visible groups.
+
+### Chapter likes
+
+- Buttons use **`data-hw-action="toggle-chapter-like"`** with chapter id.
+- **`hw_ajax_toggle_chapter_like`** — `INSERT IGNORE` / `DELETE` on **`hw_chapter_likes`**, returns count; hero UI should update `data-likes` if displayed (sort uses it).
+
+---
+
+## Stats system
+
+- **Stats tab** renders from **story post meta** populated by tracking + metrics + snapshot-adjacent systems: unique readers, follow/favorite counts, completion, bounce, return rates, fan scores, momentum/hidden gem/bingeability, etc.
+- **Benchmark context:** `hw_hero_build_achievements` and some stats copy read **`get_transient('hw_discovery_benchmarks')`** for site-relative callouts.
+- **No live aggregate SQL** on story page view for the tab—numbers are **denormalized meta** (see [`discovery-ranking.md`](discovery-ranking.md)).
+
+---
+
+## Progress systems
+
+| Signal | Source on story page |
+|--------|------------------------|
+| **Read URL** | `hw_get_continue_reading_url($story_id)` (chapter progress interaction + chapter query fallback). |
+| **Last read chapter id** | `hw_get_last_read_chapter_id` for badges in TOC when implemented in markup. |
+| **Progress %** | `hw_hero_reader_completed_chapters_for_story` ÷ chapter count × 100. |
+| **Completed chapter count** | **Primary:** SQL `COUNT(DISTINCT chapter_id)` on `hw_tracking_marks` for `hw_chapter_completed_reader_keys` for this reader. **Fallback:** `completed_chapters` array meta on `chapter_progress` interaction. |
+| **Time remaining** | `hw_story_word_count_cached` (recomputed on chapter save via the chapter catalog) × (100 − progress%) / reading speed assumption. |
+
+**Logged-in vs guest:** Progress uses **`hw_tracking_reader_key()`** when available so it aligns with chapter completion marks from the reader.
+
+---
+
+## Community / discussion systems
+
+- **Story page `community` tab:** Placeholder only in current PHP.
+- **Real discussion:** Lives on **singular `chapter`** via **`HearthWriteChapterDiscussion`** (comments / comment votes / emoji tables) and **`HearthWriteChapterDiscussionReader.js`**. Do not conflate with the story hero placeholder tab.
+
+---
+
+## Reader state systems
+
+| State | Storage | Story surface |
+|-------|---------|----------------|
+| **Follow / favorite** | `story_interaction` CPT + **`hw_reader_interactions`** row | Hero buttons; counts from meta. |
+| **Reader shelf** | `story_interaction` + table row `reader_status` | Dropdown + `hw_set_reader_status`. |
+| **Chapter progress** | `story_interaction` type `chapter_progress` | Continue reading URL; optional fallback for completed set. |
+| **Guest → user** | `hw_merge_reader_identity` on login | Merges table rows + tracking; story hero reads new key on next load. |
+
+**`hw_find_interaction()`** prefers the **table** row (`hw_db_get_interaction`) then falls back to **`WP_Query`** on `story_interaction` for legacy rows—hero buttons rely on this.
+
+---
+
+## Interaction buttons (`data-hw-action`)
+
+Handled centrally in **`HearthWriteStoryFrontendJS.js`** (delegated clicks inside `[data-hw-story-root]` and portaled modals):
+
+| Action | AJAX `action` | Notes |
+|--------|----------------|--------|
+| `toggle-interaction` | `hw_toggle_interaction` | `type`: `follow` \| `favorite`. |
+| `set-reader-status` | `hw_set_reader_status` | `status`: `want_to_read` … `none`. |
+| `toggle-chapter-like` | `hw_toggle_chapter_like` | `chapter_id`. |
+| `vote-review` | `hw_vote_review` | `review_id`, `value` ±1. |
+| `toggle-custom-list-story` | `hw_toggle_custom_list_story` | `list_id`. |
+| Custom list create / fetch | `hw_create_custom_list`, `hw_get_custom_lists` | From list menu UI. |
+| Modals / dropdowns | (no AJAX) | Cover + review modals moved to `body` for stacking context. |
+
+All authenticated and **nopriv** handlers use **`check_ajax_referer('hw_story_nonce', 'nonce')`**.
+
+---
+
+## Data flow (high level)
+
+```mermaid
+flowchart TB
+  subgraph server [PHP shortcode]
+    H[hw_story_hero_shortcode]
+    M[Post meta + WP_Query chapters/reviews]
+    T[hw_reader_interactions via hw_find_interaction]
+  end
+  subgraph browser [Story frontend JS]
+    J[HearthWriteStoryFrontendJS]
+    F[fetch admin-ajax.php]
+  end
+  subgraph wp [WordPress]
+    A[AJAX handlers CoreSystems]
+    DB[(hw_* tables + postmeta)]
+    CPT[story_interaction posts]
+  end
+  H --> M
+  H --> T
+  J --> F --> A --> DB
+  A --> CPT
+```
+
+---
+
+## Frontend behavior (summary)
+
+- **Tabs:** Click handlers toggle `is-active` on tab buttons and matching panels (see JS—single source for tab logic).
+- **Dropdowns:** Positioned fixed under trigger; reparented to `document.body` with **`hw-body-dropdown`** for overflow escape.
+- **Modals:** Review + cover modals portaled to `body`, **`hw-modal-open`** on body while open.
+- **Stars:** `data-hw-star-slider` syncs hidden inputs for review submit payload.
+- **Story view:** Initial track call if present in JS (`hw_track_story_view`) for total/unique view meta.
+
+---
+
+## Backend rendering
+
+- **One function output:** `hw_story_hero_shortcode` builds the entire `.hw-story-page` tree (hero + tabs + modals + inline assets).
+- **Heavy queries:** Chapter list and review list capped or bounded (`reviews` query `posts_per_page` = 10 in `hw_hero_get_reviews`—note: “all reviews” UX may need pagination if extended).
+- **Word count:** `hw_story_word_count_cached` plus per-chapter `hw_chapter_word_count` and ordered `hw_story_chapter_ids` refreshed on chapter save (`hw_story_refresh_chapter_catalog`); hero/TOC/reader minutes use meta instead of scanning `post_content`.
+
+---
+
+## AJAX dependencies
+
+| `action` | Handler | Used on story page |
+|----------|---------|-------------------|
+| `hw_toggle_interaction` | `hw_ajax_toggle_interaction` | Follow / favorite |
+| `hw_set_reader_status` | `hw_ajax_set_reader_status` | Shelf |
+| `hw_track_story_view` | `hw_ajax_track_story_view` | Views (if wired in JS) |
+| `hw_submit_review` | `hw_ajax_submit_review` | Review modal submit |
+| `hw_vote_review` | `hw_ajax_vote_review` | Helpful votes |
+| `hw_toggle_chapter_like` | `hw_ajax_toggle_chapter_like` | TOC hearts |
+| `hw_get_custom_lists` | `hw_ajax_get_custom_lists` | List picker |
+| `hw_create_custom_list` | `hw_ajax_create_custom_list` | New list |
+| `hw_toggle_custom_list_story` | `hw_ajax_toggle_custom_list_story` | Add/remove story in list |
+
+**Shared nonce:** `hw_story_nonce` in POST as `nonce`, mirrored in `window.HearthwriteCore` from `functions.php` inline merge.
+
+---
+
+## Important shortcodes
+
+| Tag | Callback | Notes |
+|-----|----------|--------|
+| `hearthwrite_story_hero` | `hw_story_hero_shortcode` | Primary story UI. |
+| *(chapter layout v1)* | `hw_chapter_layout_v1_render` (same file) | **Chapter** cinematic shell—not the story CPT page. |
+
+---
+
+## Important functions
+
+| Function | Role |
+|----------|------|
+| `hw_story_hero_shortcode` | Full story page markup. |
+| `hw_auto_render_story_hero` | Prepends hero when shortcode absent. |
+| `hw_hero_get_story_id` | Resolves story id from atts / global post. |
+| `hw_hero_get_chapters` / `hw_hero_get_reviews` | Queries backing lists. |
+| `hw_hero_reader_completed_chapters_for_story` | Progress count (marks + fallback). |
+| `hw_hero_build_achievements` | Badge strip from meta + benchmarks. |
+| `hw_find_interaction` / `hw_create_interaction` / `hw_db_upsert_interaction` | Reader state + scalability (Core Systems). |
+| `hw_get_continue_reading_url` / `hw_get_last_read_chapter_id` | Progress deep links (Tracking1). |
+| `hw_chapter_reader_resolve_*` | Asset path resolution when hero also loads reader snippets from WPCode. |
+
+---
+
+## Important CSS systems
+
+| Asset | Enqueued when | Notes |
+|-------|----------------|--------|
+| [`HearthWriteStoryPageCSS.css`](../wp-content/themes/kadence-child/CSS/HearthWriteStoryPageCSS.css) | `is_singular('story')` | Main story chrome, tabs, cards, variables (`--hw-gold`, etc.), including polish-pass chapter/review rules. |
+| *(not on story CPT)* | `HearthWriteChapterReader.css` | Chapter reader only. |
+
+---
+
+## Dependencies
+
+- **WordPress:** shortcodes, `the_content` filter, `WP_Query`, AJAX API, post meta, transients.
+- **Pods / CPT:** `story`, `chapter`, `story_interaction`, `story_volume`, taxonomies `genre`, `story_tag`, `story_status`.
+- **Child theme JS:** `HearthWriteStoryFrontendJS.js` requires **`HearthwriteCore`** (inlined in `functions.php` when CoreSystems is not loaded—minimal `{ ajaxUrl, nonce }`).
+- **Optional:** `hw_icon()` from Icons Pack; WPCode snippet ordering per `functions.php` comments.
+
+---
+
+## Architectural principles
+
+1. **Do not duplicate interaction business rules in JS** — buttons send minimal payloads; authoritative toggles live in PHP + tables.
+2. **Preserve shortcode contract** — `[hearthwrite_story_hero]` remains the explicit integration point for non-auto pages.
+3. **Table + CPT dual write** where `hw_db_upsert_interaction` mirrors reader status for counts without scanning all interaction posts.
+4. **Scoped CSS** — prefer `.hw-story-page` descendants; avoid global `body` overrides except modal open state already namespaced.
+
+---
+
+## UI consistency principles
+
+- **Ember / parchment palette** — story CSS uses dark warm surfaces, gold accents, serif display for titles.
+- **Iconography** — single `hw_icon` system for hero, chapter reader, homepage for visual parity.
+- **Motion** — short pulse classes (`hw-action-pulse`, `hw-action-pulse-inline`) for feedback; keep subtle per Hearthwrite CSS standards.
+
+---
+
+## Scalability considerations
+
+1. **Chapter query loads all published chapters** for the story into the TOC—acceptable for typical serial lengths; very long works may need virtualized lists or pagination in a future iteration.
+2. **Review query default limit (10)** in `hw_hero_get_reviews` may not match “show all reviews” UX; increasing it raises HTML weight and DOM sort cost.
+3. **Progress SQL** in `hw_hero_reader_completed_chapters_for_story` runs a **`COUNT(DISTINCT chapter_id)`** over marks—indexed, but still O(chapters) parameter list; monitor on huge backlists.
+4. **Inline CSS/JS size** in shortcode increases TTFB/HTML payload—prefer migrating stable rules into `HearthWriteStoryPageCSS.css` when polish stabilizes.
+5. **Dual review sort implementations** (inline script + main JS)—risk of drift; consolidate if extending filters.
+
+---
+
+## WPCode vs child theme loading
+
+[`functions.php`](../wp-content/themes/kadence-child/functions.php) defines **`KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP`** (default `false`) so production can run PHP from WPCode snippets without duplicate function definitions. **`kchw_hw_bootstrap_hearthwrite_hero_php`** loads `HearthWriteStoryHeroShortcode.php` from disk when the hero function is missing. **`wpcode_snippet_output` filter** strips snippet **434** on singular story when the child theme serves story JS to avoid duplicates.
+
+---
+
+## Related documentation
+
+- [`interaction-system.md`](interaction-system.md) — reader keys, interaction types, review vote schema.
+- [`tracking-system.md`](tracking-system.md) — marks, progress, chapter AJAX (not on story CPT but feeds progress bar).
+- [`database-schema.md`](database-schema.md) — `hw_reader_interactions`, `hw_review_votes`, `hw_chapter_likes`.
+
+---
+
+*Last reviewed against `HearthWriteStoryHeroShortcode.php` (shortcode, tabs, inline polish), `HearthWriteStoryFrontendJS.js` (TOC/sort/reviews/actions), `functions.php` (enqueue + HearthwriteCore shim), and `HearthWriteCoreSystems.php` (AJAX action names).*

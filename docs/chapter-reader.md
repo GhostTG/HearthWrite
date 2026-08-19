@@ -1,0 +1,258 @@
+# Hearthwrite chapter reader system
+
+Engineering reference for the **singular `chapter` reading experience**: cinematic layout v1, optional **multi-chapter streaming**, **scroll/time tracking**, **session state**, **typography tools**, and **per-chapter discussion / reactions**.
+
+| Layer | Primary files |
+|--------|----------------|
+| Reader UI + streaming + progress chrome | [`HearthWriteChapterReader.js`](../wp-content/themes/kadence-child/JS/HearthWriteChapterReader.js) |
+| Reader + layout shell (PHP, REST payload) | [`HearthWriteStoryHeroShortcode.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroShortcode.php) (`hw_chapter_layout_v1_*`, `hw_chapter_reader_payload_for_id`, REST route) |
+| Scoped CSS | [`HearthWriteChapterReader.css`](../wp-content/themes/kadence-child/CSS/HearthWriteChapterReader.css) |
+| **First-party tracking** (opens, milestones, time, complete) | [`HearthWriteTracking1.php`](../wp-content/themes/kadence-child/PHP/HearthWriteTracking1.php) (AJAX handlers + **inline** `hw-chapter-tracking` bootstrap) |
+| Discussion drawer (lightweight client + AJAX) | [`HearthWriteChapterDiscussionReader.js`](../wp-content/themes/kadence-child/JS/HearthWriteChapterDiscussionReader.js), [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) |
+| Enqueues / config merge | [`functions.php`](../wp-content/themes/kadence-child/functions.php) |
+
+Related: [`tracking-system.md`](tracking-system.md), [`interaction-system.md`](interaction-system.md), [`database-schema.md`](database-schema.md), [`story-page-system.md`](story-page-system.md).
+
+---
+
+## Reader philosophy
+
+1. **Immersive, low-chrome reading:** Layout v1 wraps chapter content in a **`.hw-chapter-reader[data-hw-chapter-layout-v1]`** shell with side TOC, tools, book-level progress, and bottom navigation—scoped CSS avoids polluting non-reader templates (`body.single-chapter` patterns in CSS).
+2. **Server-rendered first chapter:** Initial HTML comes from PHP (`hw_chapter_layout_v1_render`); subsequent chapters can be **hydrated from REST** for seamless reading without full page loads.
+3. **Truth on the server for engagement:** Opens, scroll milestones, dwell time, and completion hit **WordPress AJAX** (`admin-ajax.php`) so tracking tables and post meta stay authoritative.
+4. **Client conveniences:** Typography, distraction-free mode, auto-advance, and **scroll position bookmarks** are **localStorage/sessionStorage**–backed UX—**not** the canonical substitute for `chapter_progress` Pods meta (but `hw:readingProgress:{storyId}` tracks farthest chapter for TOC chrome).
+
+---
+
+## Immersive reading design
+
+- **Distraction-free:** `hw:readerDistractionFree` in `localStorage` toggles `body` / reader classes; wider column presets apply (`FOCUS_WIDTH_PRESETS`).
+- **Themes:** `hw:readerTheme` stores optional class names (`hw-reader-theme-ember`, `hw-reader-theme-light`).
+- **Typography:** CSS variables `--hw-reader-font-scale`, `--hw-reader-line-height`, `--hw-reader-width` driven from tool controls; persisted under `hw:readerFontScale`, `hw:readerLineHeight`, `hw:readerWidth`, `hw:readerWidthPreset`.
+- **Modals / drawers:** Discussion can open in animated panels (`toggleDiscussion`); emoji picker uses a shared modal (`HearthWriteChapterDiscussionReader.js`).
+
+---
+
+## Chapter navigation flow
+
+1. **Initial load:** `the_content` filter `hw_chapter_layout_v1_filter_content` replaces raw chapter post content with **`hw_chapter_layout_v1_render()`** when the body does not already include `data-hw-chapter-layout-v1`.
+2. **In-page stream:** `[data-hw-reader-stream]` holds one or more **`[data-hw-stream-chapter]`** sections (`.hw-reader-chapter`). The first section matches the requested chapter; **Continue** / scroll prefetch can **append** more sections.
+3. **Active chapter:** `IntersectionObserver` + viewport-center heuristics pick the dominant section; **`updateActiveChapter`** updates TOC highlight, footer prev/next `href`s, **`history.replaceState`** to the active chapter permalink, `document.title`, and `data-hw-active-chapter-id`.
+4. **Bottom nav:** `[data-hw-footer-prev]` / `[data-hw-footer-next]` stay in sync with the **active section’s** `data-prev-permalink` / `data-next-permalink`.
+
+---
+
+## Tracking integration (two client layers)
+
+### A) Inline chapter tracking (`HearthwriteChapter`)
+
+Loaded from **`hw_enqueue_chapter_tracking_script()`** in `HearthWriteTracking1.php` as an **inline script** on `hw-chapter-tracking` (empty handle), localized as `HearthwriteChapter`:
+
+| Behavior | Mechanism |
+|----------|-----------|
+| **Session id** | `localStorage` key `hw_story_session_{storyId}` — JSON `{ id, last_activity, chapters_opened_this_session, seconds_spent_this_session }`; 30 min idle → new id. |
+| **Open** | On bootstrap: `post('hw_track_chapter_open', { session_id })`. |
+| **Scroll milestones** | **Document-level** progress: `scrollY / (scrollHeight - innerHeight)`; at 25/50/75/90% posts `hw_track_scroll_milestone`; at 90% also `hw_complete_chapter`. |
+| **Time** | Every 5s: accumulate seconds; flush batches ≥15s via `hw_track_chapter_time` (capped 300s server-side). |
+| **Short chapters** | If `scrollHeight` is small (`hasMeaningfulScroll()` false), **auto-complete** after `autoCompleteDelaySeconds` (from word-count estimate). |
+
+### B) Reader stream JS (`HearthWriteChapterReader.js`)
+
+| Behavior | Mechanism |
+|----------|-----------|
+| **Per-section progress** | `sectionProgressPct` / `getChapterProgress` measure read position **inside the active chapter DOM**, not necessarily the whole document—supports **tall multi-chapter** pages. |
+| **Completion** | `COMPLETE_THRESHOLD` **99.4%** section progress **or** **dwell path**: if `meaningfulScrollChapter` is false, an **8–15s random** timer can mark completed and reveal end-of-chapter UI. |
+| **Prefetch** | At **76%** (`PREFETCH_THRESHOLD`) begins `fetchChapterPayload` for `next_chapter_id`; at **90%** (`PRELOAD_NEXT_AT`) may **append** the next section into the stream. |
+
+**Engineering note:** On layout v1 pages, **both** scripts can run. The inline tracker’s milestones are tied to **window scroll vs entire `document` height** (grows as chapters append), while the reader’s **UI completion** is section-scoped. Operators should treat **server-side** `hw_track_*` handlers as source of truth for analytics; if duplicate or skewed milestone behavior is observed in long streams, consider gating the inline tracker when `data-hw-reader-stream` is present (future change).
+
+**Server handlers** (all `check_ajax_referer('hw_story_nonce', 'nonce')`, logged-in + `nopriv`): `hw_track_chapter_open`, `hw_track_scroll_milestone`, `hw_complete_chapter`, `hw_track_chapter_time` — see [`tracking-system.md`](tracking-system.md).
+
+---
+
+## Progress systems
+
+| Concern | Client | Server / meta |
+|---------|--------|----------------|
+| **Scroll % in chrome** | `sectionProgressPct`, `updateAllReaderProgress`, `[data-hw-focus-progress-status]` | — |
+| **“Farthest chapter” for TOC** | `hw:readingProgress:{storyId}` JSON `{ id, index }` — only moves forward (`updateReadingProgress`) | Does not replace `chapter_progress` interaction |
+| **Scroll bookmark** | `hw:scrollBookmark:{storyId}` — `{ chapterId, scrollY, index, savedAt }`; resume prompt uses **`sessionStorage`** dismiss key | — |
+| **Book bar** | `[data-hw-book-progress]` fill width from computed chapter index / total | Initial value from PHP |
+| **Canonical last read** | — | `chapter_progress` interaction + `hw_get_last_read_chapter_id` (updated on open in tracking handlers) |
+
+---
+
+## Session behavior
+
+- **Tracking session:** `HearthwriteChapter` localStorage session id passed to every `hw_track_*` POST as `session_id`.
+- **Reader session timer:** `sessionStorage` key **`hw:readerSessionStart:{storyId}`** stores session start epoch ms for the sidebar **`[data-hw-time-spent]`** label (`initSessionTimeSpent`).
+- **Server session rows:** `hw_tracking_sessions` updated from PHP when chapter open/time handlers run (`hw_tracking_session()`).
+
+---
+
+## Discussion / reaction systems
+
+### Split responsibilities
+
+- **Rich drawer (stream):** `HearthWriteChapterDiscussionReader.js` injects **`[data-chapter-discussion]`** into `[data-hw-discussion-drawer]` when a section is appended or opened; uses **`discussionActions`** map from `HearthWriteChapterReader` localized config (`hw_get_chapter_comments`, `hw_submit_chapter_comment`, `hw_vote_chapter_comment`, emoji actions).
+- **Inline discussion in reader markup:** `HearthWriteChapterReader.js` also contains substantial **discussion UI** (forms, replies, votes, optimistic local comments when AJAX fails, `pendingCommentVotes` dedupe). Same nonce/ajax surface.
+
+### Backend
+
+- Custom tables: `hw_chapter_comments`, `hw_chapter_comment_votes`, `hw_chapter_emoji_reactions` — see [`database-schema.md`](database-schema.md).
+- **Emoji:** Server allow-list `hw_chapter_discussion_allowed_emojis()`; one reaction per reader per chapter (toggle removes row).
+
+### Reactions UI
+
+- Inline emoji row + “more” modal; counts from `hw_get_chapter_emoji_reactions`.
+
+---
+
+## Scroll behavior
+
+- **Passive listener:** `window.addEventListener('scroll', requestProgressTick, { passive: true })` batches work in `requestAnimationFrame`.
+- **IntersectionObserver** on each `[data-hw-stream-chapter]` with thresholds `[0.1, 0.25, 0.4, 0.6, 0.8]` maintains `state.visibleRatios` for dominant chapter resolution.
+- **Chrome flash:** `flashChrome` briefly shows top progress when chapter changes.
+
+---
+
+## localStorage usage (reader JS)
+
+| Key | Purpose |
+|-----|---------|
+| `hw_reader_auto_advance` | `'1'` / absent — auto-append next chapter when section completes. |
+| `hw:readerDistractionFree` | Distraction-free toggle. |
+| `hw:readerTheme` | Theme class string. |
+| `hw:readerFontScale` | Typography. |
+| `hw:readerLineHeight` | Typography. |
+| `hw:readerWidth` | Pixel width (snapped). |
+| `hw:readerWidthPreset` | `narrow` / `comfortable` / `wide`. |
+| `hw:readingProgress:{storyId}` | Farthest `{ id, index }` for TOC completed styling. |
+| `hw:scrollBookmark:{storyId}` | Optional deep return point. |
+
+**Tracking script (separate):** `hw_story_session_{storyId}` — session blob for AJAX `session_id`.
+
+All `localStorage` writes are wrapped in `try/catch` where implemented (auto-advance read/write pattern).
+
+---
+
+## Frontend JS behavior (summary)
+
+- **Entry:** DOM ready initializer finds `.hw-chapter-reader[data-hw-chapter-layout-v1]`, resolves `restBase` + `storyId` from `window.HearthWriteChapterReader`, wires tools, bookmarks, TOC, scroll observer, click delegation (likes, theme, auto-advance, distraction, width presets, **stream continue** button). If the first `[data-hw-stream-chapter]` already has article HTML, it **skips** `renderChapterSection` and only wires observers / `setActiveChapter`.
+- **`fetchChapterPayload`:** `GET {restBase}{chapter_id}` → JSON must match `story_id` or rejected.
+- **`appendChapter`:** Inserts new section, registers observer, updates `state.loadedChapters`, calls **`HearthWriteChapterDiscussionReader.mountDiscussionInDrawer`** when present.
+- **Chapter like:** `POST` `hw_toggle_chapter_like` with `likeNonce` / `ajaxUrl` from localized config (merged with `HearthwriteCore` when available in `functions.php`).
+
+---
+
+## Backend dependencies
+
+- **WordPress:** `register_rest_route('hearthwrite/v1', '/chapter-reader/(?P<chapter_id>\\d+)', …)` — **`permission_callback` => `__return_true`** (public read of published chapter payload—ensure only safe fields in JSON).
+- **`hw_chapter_reader_payload_for_id`:** Builds title, filtered HTML (`apply_filters('the_content', …)`), prev/next ids, TOC rows via `hw_chapter_layout_v1_get_toc_rows` (prefers stored `hw_story_chapter_ids`), like counts, `liked` via `hw_find_chapter_like`. Read time uses `hw_chapter_word_count` meta.
+- **Layout filter:** `hw_chapter_layout_v1_filter_content` on `the_content` priority 21.
+
+---
+
+## AJAX dependencies (reader-facing)
+
+| Action | Role |
+|--------|------|
+| `hw_toggle_chapter_like` | Heart button / meta like. |
+| `hw_track_chapter_open` | Tracking bootstrap. |
+| `hw_track_scroll_milestone` | 25 / 50 / 75 / 90 % document milestones (inline tracker). |
+| `hw_track_chapter_time` | Dwell seconds batches. |
+| `hw_complete_chapter` | Completion mark + discovery recalc. |
+| `hw_get_chapter_comments` / `hw_submit_chapter_comment` / `hw_vote_chapter_comment` | Threaded discussion. |
+| `hw_get_chapter_emoji_reactions` / `hw_set_chapter_emoji_reaction` | Emoji rail + modal. |
+
+Shared nonce: **`hw_story_nonce`** (localized as `likeNonce` / `discussionNonce` on chapter singular).
+
+---
+
+## REST dependencies
+
+- **`GET /wp-json/hearthwrite/v1/chapter-reader/{id}`** — JSON payload for streaming; consumed by `fetch(restBase + chapterId)`.
+
+---
+
+## Important functions (PHP)
+
+| Function | Role |
+|----------|------|
+| `hw_chapter_layout_v1_render` | Full reader HTML shell for current chapter. |
+| `hw_chapter_layout_v1_filter_content` | Auto-wrap post content. |
+| `hw_chapter_reader_payload_for_id` | REST JSON builder. |
+| `hw_chapter_reader_register_rest_routes` | Registers REST endpoint. |
+| `hw_chapter_reader_enqueue_frontend_script` | Alternate enqueue path from hero PHP (priority 19). |
+| `hw_ajax_track_chapter_open` / `_scroll_milestone` / `_complete_chapter` / `_time` | Tracking pipeline. |
+
+---
+
+## Important functions / concepts (JS)
+
+| Symbol | Role |
+|--------|------|
+| `initReaderStream` (internal init block) | Observer, scroll wiring, initial `renderChapterSection`. |
+| `updateProgress` | Section %, prefetch, dwell completion, `updateReadingProgress`. |
+| `appendChapter` / `fetchChapterPayload` | Streaming. |
+| `updateActiveChapter` / `setActiveChapter` | URL bar + TOC + progress. |
+| `sectionProgressPct` / `meaningfulScrollChapter` | Completion gating. |
+| `readToolSettings` / `saveToolSettings` | localStorage persistence. |
+| `mountDiscussionInDrawer` (discussion reader) | Lazy inject discussion panel into appended chapters. |
+
+---
+
+## Important CSS systems
+
+| Asset | Notes |
+|-------|--------|
+| `HearthWriteChapterReader.css` | Large scoped sheet; **ember** default, **light** variant class on reader root; distraction-free overrides `body.hw-distraction-free`. |
+| Inline `<style id="hw-chapter-reader-css">` | Fallback only when child handle `kchw-hw-chapter-reader` is not already enqueued. |
+
+---
+
+## Dependencies (ecosystem)
+
+- **Pods / CPT:** `chapter` posts, `story` relationship meta, `chapter_progress` interactions.
+- **Tables:** `hw_tracking_*`, `hw_chapter_likes`, discussion tables.
+- **Theme enqueue:** `is_singular('chapter')` loads `kchw-hw-chapter-reader` + `kchw-hw-chapter-discussion`; **`window.HearthwriteCore`** merged inline for `ajaxUrl` + `nonce` when CoreSystems is not loaded via WPCode.
+- **Icons:** `hw_icon()` in localized payload for meta row glyphs.
+
+---
+
+## Architectural principles
+
+1. **Do not strip tracking nonces** from localized scripts—guest readers rely on `nopriv` hooks.
+2. **REST payload must stay cache-friendly** — avoid per-user secrets in JSON; `liked` is resolved server-side per request.
+3. **Prefer `fetch` + `FormData` / `URLSearchParams`** over jQuery for new code paths in reader bundles.
+4. **Scope DOM queries** under `.hw-chapter-reader[data-hw-chapter-layout-v1]` when adding features to avoid colliding with admin or other shortcodes.
+
+---
+
+## Mobile / responsive considerations
+
+- Bottom nav and TOC collapse patterns live in CSS (reader-specific breakpoints).
+- Touch: passive scroll listeners help main-thread jank; large tap targets for like / discussion toggles.
+- **Viewport-based chapter detection** uses ~45% vertical center—tuned for phone portrait; very short chapters rely on dwell completion path.
+
+---
+
+## Future scalability considerations
+
+1. **DOM weight:** Each appended chapter duplicates chrome (meta header, discussion shell)—for very long serials consider **virtualizing** off-screen sections or unloading distant chapters while preserving scroll height (not implemented).
+2. **REST caching:** Public GET endpoint may need **`Cache-Control` / CDN rules** if traffic spikes; `liked` state is per-user—caching whole JSON at edge can be wrong unless split into static + client patch.
+3. **Dual tracker harmonization:** Unify milestone math under one coordinator when `data-hw-reader-stream` is active to prevent ambiguous analytics on streamed pages.
+4. **Discussion volume:** Comment lists load in full for a chapter—pagination / “load more” for hot chapters would reduce payload.
+5. **Word count in REST:** Per-chapter `hw_chapter_word_count` and story TOC IDs are materialized on save. Filtered HTML (`the_content`) still runs on prefetch; cached sanitized HTML remains a future option for megachapters.
+
+---
+
+## Related documentation
+
+- [`tracking-system.md`](tracking-system.md) — marks, sessions, events, `hw_tracking_recent`.
+- [`story-page-system.md`](story-page-system.md) — story hero vs chapter reader split.
+- [`database-schema.md`](database-schema.md) — physical tables touched by tracking and discussion.
+
+---
+
+*Last reviewed against `HearthWriteChapterReader.js`, `HearthWriteChapterDiscussionReader.js`, `HearthWriteTracking1.php` (`hw_enqueue_chapter_tracking_script`), `HearthWriteStoryHeroShortcode.php` (REST + layout v1), and `functions.php` chapter enqueues.*

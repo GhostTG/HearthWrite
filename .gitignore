@@ -1,0 +1,53 @@
+# WordPress core
+/wp-admin/
+/wp-includes/
+/wp-activate.php
+/wp-blog-header.php
+/wp-comments-post.php
+/wp-cron.php
+/wp-links-opml.php
+/wp-load.php
+/wp-login.php
+/wp-mail.php
+/wp-settings.php
+/wp-signup.php
+/wp-trackback.php
+/xmlrpc.php
+/index.php
+/license.txt
+/readme.html
+/wp-config.php
+/.htaccess
+
+# All plugins (third-party, installable)
+/wp-content/plugins/
+
+# All themes except kadence-child
+/wp-content/themes/kadence/
+/wp-content/themes/twentytwentythree/
+/wp-content/themes/twentytwentyfour/
+/wp-content/themes/twentytwentyfive/
+/wp-content/themes/blogtimes/
+/wp-content/themes/blogus/
+/wp-content/themes/newscom/
+/wp-content/themes/newsmatic/
+/wp-content/themes/newsmemo/
+/wp-content/themes/newsmunch/
+/wp-content/themes/newstack/
+/wp-content/themes/newsup/
+/wp-content/themes/ogma-blog/
+/wp-content/themes/ogma-blogster/
+/wp-content/themes/reviewnews/
+/wp-content/themes/index.php
+
+# Uploads, fonts, logs, runtime
+/wp-content/uploads/
+/wp-content/fonts/
+/wp-content/wflogs/
+/wp-content/debug.log
+/wp-content/index.php
+
+# OS / editor
+Thumbs.db
+.DS_Store
+*.log

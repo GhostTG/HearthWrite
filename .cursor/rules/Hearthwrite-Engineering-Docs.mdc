@@ -1,0 +1,76 @@
+---
+description: Hearthwrite context — docs/, rules, skills, and subagents
+alwaysApply: true
+---
+
+# Hearthwrite project context
+
+Use **all** of the following when working on this codebase. Read `docs/` and applicable rules/skills before implementing; delegate to subagents when the task fits.
+
+## 1. Engineering docs (`docs/`)
+
+Source of truth for behavior. **Read relevant files** (Read tool) before changing code—do not guess.
+
+| File | Use when |
+|------|----------|
+| `docs/HEARTHWRITE_SYSTEM_OVERVIEW.md` | Orientation |
+| `docs/wordpress-architecture.md` | Modules, WPCode, enqueue, Core vs Tracking |
+| `docs/database-schema.md` | Custom tables, meta |
+| `docs/pods-schema.md` | Pods fields, taxonomies |
+| `docs/ajax-endpoints.md` | Any `admin-ajax.php` action |
+| `docs/interaction-system.md` | Follows, favorites, status, reviews, lists |
+| `docs/tracking-system.md` | Chapter tracking, marks, sessions |
+| `docs/discovery-ranking.md` | Scores, snapshots, ranking |
+| `docs/homepage-architecture.md` | Homepage snapshot |
+| `docs/story-page-system.md` | Story hero, tabs |
+| `docs/chapter-reader.md` | Chapter reader, REST stream |
+| `docs/css-system.md` | CSS files, enqueue |
+| `docs/monetization-system.md` | Monetization |
+| `docs/author-dashboard.md` | Author dashboard |
+| `docs/writing-tree.md` | Writing tree |
+| `docs/future-roadmap.md` | **Planned only** — not shipped |
+
+Preserve contracts in docs: shortcodes, AJAX `action` names, meta keys, `hw_story_nonce`.
+
+Code: `wp-content/themes/kadence-child/PHP/`, `functions.php`, `CSS/`, `JS/`.
+
+## 2. Rules (always apply + this file)
+
+These `.cursor/rules/*.mdc` files are active—follow them on every task:
+
+| Rule | Focus |
+|------|--------|
+| `Hearthwrite-Core-Engineering-Standards.mdc` | Scale, stability, incremental edits, ember identity |
+| `WordPress-Architecture-Standards.mdc` | Shortcodes, AJAX, tables, Pods, helpers |
+| `Hearthwrite-CSS-Standards.mdc` | Scoped CSS, theme, responsiveness |
+| `Hearthwrite-Engineering-Docs.mdc` | This index (docs + skills + subagents) |
+
+## 3. Skills (read when the task matches)
+
+| Skill | Path | Use when |
+|-------|------|----------|
+| **Debug WordPress interactions** | `.cursor/skills/debug-wordpress-interaction-issues/SKILL.md` | Clicks/AJAX fail, `-1`/403/500, nonces, data not persisting, duplicate handlers. Also read `hearthwrite-reference.md` in that folder. Cross-check `docs/ajax-endpoints.md`, `docs/interaction-system.md`. |
+| **Review UI regressions** | `.cursor/skills/review-ui-regressions/SKILL.md` | CSS/UI diffs, polish, layout fixes, “looks wrong” or mobile breakage. Cross-check `docs/css-system.md`. |
+
+Read the full `SKILL.md` at the start of matching work—do not improvise the workflow.
+
+## 4. Subagents (delegate when appropriate)
+
+Launch via Task tool when a dedicated review is needed (large diffs, pre-merge, explicit review request):
+
+| Subagent | Path / type | Use when |
+|----------|-------------|----------|
+| **Architecture reviewer** | `.cursor/agents/hearthwrite-architecture-reviewer.md` → `hearthwrite-architecture-reviewer` | New tables/AJAX, core refactors, scalability/maintainability/duplicate-system risk, “architecture review”. |
+| **UI consistency reviewer** | `.cursor/agents/hearthwrite-ui-consistency-reviewer.md` → `hearthwrite-ui-consistency-reviewer` | CSS/markup changes, ember/parchment cohesion, spacing/contrast/responsive review, “UI review”. |
+
+Subagents should also use `docs/` and the rules above. Parent agent synthesizes their output for the user.
+
+## 5. Quick routing
+
+| Situation | Use |
+|-----------|-----|
+| Implement feature | `docs/` + architecture rules |
+| Bug: button/AJAX | Debug skill + `docs/ajax-endpoints.md` |
+| CSS change | CSS rules + UI regression skill; optional UI subagent |
+| Large PHP/system change | Core + WP architecture rules + `docs/`; optional architecture subagent |
+| Before merge / big PR | Both subagents if scope spans backend and UI |

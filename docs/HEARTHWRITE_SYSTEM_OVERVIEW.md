@@ -1,0 +1,233 @@
+# Hearthwrite System Overview
+
+# Project Summary
+
+Hearthwrite is a large-scale WordPress-based web serial platform focused on:
+- advanced discovery
+- fair monetization
+- deep reader analytics
+- strong author visibility
+- immersive UI/UX
+- scalable architecture
+
+Core philosophy:
+- scalable systems
+- minimal regressions
+- long-term maintainability
+- immersive ember/parchment visual identity
+- incremental improvements over rewrites
+
+---
+
+# Tech Stack
+
+## Core Stack
+- WordPress.org
+- Kadence Theme
+- Pods Framework
+- WPCode
+- Custom PHP systems
+- Custom AJAX systems
+- Table-backed interaction storage
+
+## Local Development
+- XAMPP
+- Localhost WordPress environment
+
+---
+
+# Core Architectural Principles
+
+- Preserve backward compatibility whenever possible.
+- Prefer incremental edits over full rewrites.
+- Avoid duplicate business logic.
+- Prefer scalable database-backed systems.
+- Preserve existing interaction systems.
+- Prefer offline/snapshot calculations for expensive rankings.
+- Use scoped CSS selectors.
+- Preserve immersive ember/parchment design language.
+
+---
+
+# Major Systems
+
+# Story System
+
+Core features:
+- story hero
+- chapter system
+- reviews
+- follows
+- favorites
+- reader lists
+- stats
+- community/discussion
+- reading progress
+- recommendations
+
+Key shortcode:
+- [hearthwrite_story_hero]
+
+---
+
+# Tracking System
+
+Tracks:
+- chapter opens
+- unique readers
+- reading sessions
+- scroll milestones
+- completion tracking
+- time spent reading
+- interaction engagement
+
+Important behaviors:
+- completion triggered at 90% scroll
+- tracking uses AJAX requests
+- tracking includes nonce validation
+
+Important tables:
+- hw_tracking_events
+- hw_tracking_sessions
+- hw_tracking_state
+
+---
+
+# Interaction System
+
+Supports:
+- follows
+- favorites
+- likes
+- review votes
+- chapter reactions
+- reader lists
+
+Architecture:
+- table-backed storage
+- incremental updates preferred
+- avoid expensive recounts
+
+Important tables:
+- hw_reader_interactions
+- hw_review_votes
+- hw_chapter_likes
+- hw_reader_lists
+- hw_reader_list_items
+
+---
+
+# Homepage Discovery System
+
+Architecture:
+- snapshot-driven homepage
+- offline-generated rankings
+- homepage reads only snapshot data
+
+Sections:
+- Featured
+- Trending Now
+- Most Popular
+- Recently Updated
+
+Snapshot key:
+- hw_home_snapshot_v1
+
+Refresh cadence:
+- approximately every 15 minutes
+
+---
+
+# Ranking Systems
+
+## Trending
+Uses:
+- hw_momentum_score
+
+Goals:
+- medium volatility
+- confidence dampening
+- anti-noise thresholds
+
+## Popular
+Uses:
+- unique readers
+- follows
+- ratings
+- rating confidence
+
+Stored score:
+- hw_popularity_score
+
+---
+
+# UI / Design Standards
+
+Theme:
+- ember/parchment aesthetic
+- immersive reading environment
+- warm cinematic styling
+
+Rules:
+- avoid harsh white sections
+- maintain readability
+- maintain spacing hierarchy
+- preserve responsive layouts
+- avoid generic WordPress appearance
+
+---
+
+# CSS Standards
+
+- prefer scoped CSS
+- avoid global overrides
+- avoid !important unless necessary
+- preserve component isolation
+- minimize regressions
+
+---
+
+# WordPress Standards
+
+- preserve shortcode compatibility
+- preserve nonce validation
+- preserve AJAX infrastructure
+- avoid WPCode fragmentation
+- prefer reusable helper functions
+
+---
+
+# Current Major Features
+
+- story pages
+- chapter reader
+- homepage discovery
+- tracking systems
+- reactions
+- reviews
+- favorites
+- follows
+- reader lists
+- analytics systems
+
+---
+
+# Planned Features
+
+- advanced author dashboard
+- monetization systems
+- digital currency
+- internal promotions
+- writing tree system
+- advanced analytics
+- collections/discovery expansion
+
+---
+
+# Important Development Rules
+
+- Never rewrite large systems unnecessarily.
+- Preserve existing functionality.
+- Explain likely regressions before editing.
+- Prefer minimally invasive fixes.
+- Always inspect dependencies before changing shared systems.
