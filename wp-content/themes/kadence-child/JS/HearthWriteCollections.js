@@ -62,6 +62,14 @@
     var panels = shell.querySelectorAll('[data-hw-collections-genre-panel]');
     if (!tabs.length || !panels.length) return;
 
+    function inflateGenrePanel(panel) {
+      if (!panel) return;
+      var tpl = panel.querySelector('template[data-hw-genre-lazy]');
+      if (!tpl) return;
+      panel.appendChild(tpl.content.cloneNode(true));
+      tpl.remove();
+    }
+
     function show(slug) {
       slug = String(slug || '');
       tabs.forEach(function (el) {
@@ -73,8 +81,9 @@
         var s = el.getAttribute('data-hw-collections-genre-panel') || '';
         el.classList.toggle('is-active', s === slug);
       });
-      window.dispatchEvent(new Event('resize'));
       var panel = shell.querySelector('[data-hw-collections-genre-panel="' + slug + '"]');
+      inflateGenrePanel(panel);
+      window.dispatchEvent(new Event('resize'));
       var gstrip = panel ? panel.querySelector('[data-hw-card-strip]') : null;
       if (gstrip) bindStrip(gstrip);
     }

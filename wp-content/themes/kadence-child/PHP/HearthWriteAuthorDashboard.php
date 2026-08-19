@@ -1,0 +1,1353 @@
+<?php
+/**
+ * Hearthwrite Author Dashboard â€” /studio/ shell (V1 layout).
+ */
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+/* ============================================================
+   ROUTE / PAGE DETECTION
+============================================================ */
+
+if (!function_exists('hw_author_dashboard_is_studio_page')) {
+    function hw_author_dashboard_is_studio_page() {
+        if (is_admin()) {
+            return false;
+        }
+        if (function_exists('hw_collections_is_bleed_page')) {
+            /* no-op â€” avoid coupling */
+        }
+        if (!is_page()) {
+            return false;
+        }
+        $post = get_queried_object();
+        if (!$post instanceof WP_Post) {
+            return false;
+        }
+        if (has_shortcode((string) $post->post_content, 'hearthwrite_author_dashboard')) {
+            return true;
+        }
+        return $post->post_name === 'studio';
+    }
+}
+
+if (!function_exists('hw_author_dashboard_body_class')) {
+    function hw_author_dashboard_body_class($classes) {
+        if (hw_author_dashboard_is_studio_page()) {
+            $classes[] = 'hw-author-dashboard-page';
+        }
+        return $classes;
+    }
+}
+add_filter('body_class', 'hw_author_dashboard_body_class');
+
+/* ============================================================
+   ACCESS CONTROL
+============================================================ */
+
+if (!function_exists('hw_author_dashboard_guard')) {
+    /**
+     * @return true|WP_Error True when access allowed; WP_Error when blocked (redirect handled).
+     */
+    function hw_author_dashboard_guard() {
+        if (!is_user_logged_in()) {
+            $login = function_exists('hw_get_page_url_by_path')
+                ? hw_get_page_url_by_path('login', '/login/')
+                : wp_login_url(hw_author_dashboard_current_url());
+            wp_safe_redirect($login);
+            exit;
+        }
+        if (!function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
+            $onboarding = function_exists('hw_get_page_url_by_path')
+                ? hw_get_page_url_by_path('creator-onboarding', '/creator-onboarding/')
+                : home_url('/creator-onboarding/');
+            wp_safe_redirect($onboarding);
+            exit;
+        }
+        return true;
+    }
+}
+
+if (!function_exists('hw_author_dashboard_current_url')) {
+    function hw_author_dashboard_current_url() {
+        $request = isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '/studio/';
+        return home_url($request);
+    }
+}
+
+add_action('template_redirect', static function () {
+    if (!hw_author_dashboard_is_studio_page()) {
+        return;
+    }
+    hw_author_dashboard_guard();
+}, 5);
+
+/* ============================================================
+   DATA HELPERS
+============================================================ */
+
+if (!function_exists('hw_author_dashboard_format_number')) {
+    function hw_author_dashboard_format_number($value) {
+        return number_format_i18n(max(0, (int) $value));
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_author_story_ids')) {
+    /**
+     * @return int[]
+     */
+    function hw_author_dashboard_get_author_story_ids($user_id) {
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return [];
+        }
+        $ids = get_posts([
+            'post_type' => 'story',
+            'post_status' => ['publish', 'draft', 'pending', 'private', 'future'],
+            'author' => $user_id,
+            'posts_per_page' => -1,
+            'fields' => 'ids',
+            'orderby' => 'modified',
+            'order' => 'DESC',
+            'no_found_rows' => true,
+        ]);
+        return array_values(array_filter(array_map('absint', (array) $ids)));
+    }
+}
+
+if (!function_exists('hw_author_dashboard_story_chapter_count')) {
+    function hw_author_dashboard_story_chapter_count($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return 0;
+        }
+        $q = new WP_Query([
+            'post_type' => 'chapter',
+            'post_status' => ['publish', 'draft', 'pending', 'private'],
+            'posts_per_page' => 1,
+            'fields' => 'ids',
+            'no_found_rows' => false,
+            'meta_query' => [
+                [
+                    'key' => 'story',
+                    'value' => $story_id,
+                    'compare' => '=',
+                ],
+            ],
+        ]);
+        $count = (int) $q->found_posts;
+        wp_reset_postdata();
+        return $count;
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_author_content_post_ids')) {
+    /**
+     * Story + chapter post IDs for comments / activity queries.
+     *
+     * @param int[] $story_ids
+     * @return int[]
+     */
+    function hw_author_dashboard_get_author_content_post_ids(array $story_ids) {
+        $story_ids = array_values(array_filter(array_map('absint', $story_ids)));
+        if (empty($story_ids)) {
+            return [];
+        }
+        $post_ids = $story_ids;
+        $chapter_q = new WP_Query([
+            'post_type' => 'chapter',
+            'post_status' => ['publish', 'private'],
+            'posts_per_page' => -1,
+            'fields' => 'ids',
+            'no_found_rows' => true,
+            'meta_query' => [
+                [
+                    'key' => 'story',
+                    'value' => $story_ids,
+                    'compare' => 'IN',
+                ],
+            ],
+        ]);
+        if (!empty($chapter_q->posts)) {
+            $post_ids = array_merge($post_ids, array_map('absint', $chapter_q->posts));
+        }
+        wp_reset_postdata();
+        return array_values(array_unique($post_ids));
+    }
+}
+
+if (!function_exists('hw_author_dashboard_story_reads')) {
+    function hw_author_dashboard_story_reads($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return 0;
+        }
+        $views = function_exists('hw_get_int_meta')
+            ? (int) hw_get_int_meta($story_id, 'total_views')
+            : max(0, (int) get_post_meta($story_id, 'total_views', true));
+        if ($views > 0) {
+            return $views;
+        }
+        return max(0, (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true));
+    }
+}
+
+if (!function_exists('hw_author_dashboard_story_followers')) {
+    function hw_author_dashboard_story_followers($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return 0;
+        }
+        return function_exists('hw_get_int_meta')
+            ? (int) hw_get_int_meta($story_id, 'follow_count')
+            : max(0, (int) get_post_meta($story_id, 'follow_count', true));
+    }
+}
+
+if (!function_exists('hw_author_dashboard_story_rating')) {
+    function hw_author_dashboard_story_rating($story_id) {
+        $story_id = absint($story_id);
+        foreach (['hw_weighted_rating_overall', 'rating_weighted', 'rating'] as $key) {
+            $val = get_post_meta($story_id, $key, true);
+            if ($val !== '' && $val !== null && is_numeric($val)) {
+                return round((float) $val, 1);
+            }
+        }
+        return 0.0;
+    }
+}
+
+if (!function_exists('hw_author_dashboard_story_momentum_label')) {
+    function hw_author_dashboard_story_momentum_label($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return __('â€”', 'default');
+        }
+        $modified = (int) get_post_modified_time('U', false, $story_id);
+        if ($modified <= 0) {
+            return __('â€”', 'default');
+        }
+        $days = (current_time('timestamp') - $modified) / DAY_IN_SECONDS;
+        if ($days <= 7) {
+            return __('Active', 'default');
+        }
+        if ($days <= 14) {
+            return __('Stable', 'default');
+        }
+        return __('Cooling', 'default');
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_total_reads')) {
+    function hw_author_dashboard_get_total_reads(array $story_ids) {
+        $total = 0;
+        foreach ($story_ids as $story_id) {
+            $total += hw_author_dashboard_story_reads($story_id);
+        }
+        return (int) apply_filters('hw_author_dashboard_total_reads', $total, $story_ids);
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_total_followers')) {
+    function hw_author_dashboard_get_total_followers(array $story_ids) {
+        $total = 0;
+        foreach ($story_ids as $story_id) {
+            $total += hw_author_dashboard_story_followers($story_id);
+        }
+        return (int) apply_filters('hw_author_dashboard_total_followers', $total, $story_ids);
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_total_comments')) {
+    function hw_author_dashboard_get_total_comments(array $story_ids) {
+        $post_ids = hw_author_dashboard_get_author_content_post_ids($story_ids);
+        if (empty($post_ids)) {
+            return 0;
+        }
+        $count = (int) get_comments([
+            'post__in' => $post_ids,
+            'status' => 'approve',
+            'count' => true,
+        ]);
+        return (int) apply_filters('hw_author_dashboard_total_comments', $count, $story_ids);
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_total_revenue')) {
+    /**
+     * Monetization not wired â€” placeholder raw cents/dollars for filters.
+     */
+    function hw_author_dashboard_get_total_revenue(array $story_ids) {
+        $total = 0.0;
+        foreach ($story_ids as $story_id) {
+            $val = get_post_meta((int) $story_id, 'hw_author_revenue_total', true);
+            if (is_numeric($val)) {
+                $total += (float) $val;
+            }
+        }
+        return (float) apply_filters('hw_author_dashboard_total_revenue', $total, $story_ids);
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_kpis')) {
+    function hw_author_dashboard_get_kpis($user_id) {
+        $user_id = absint($user_id);
+        $story_ids = hw_author_dashboard_get_author_story_ids($user_id);
+        $reads = hw_author_dashboard_get_total_reads($story_ids);
+        $followers = hw_author_dashboard_get_total_followers($story_ids);
+        $comments = hw_author_dashboard_get_total_comments($story_ids);
+        $revenue = hw_author_dashboard_get_total_revenue($story_ids);
+
+        $kpis = [
+            'reads' => [
+                'value' => hw_author_dashboard_format_number($reads),
+                'raw' => $reads,
+                'trend' => '',
+                'up' => null,
+                'has_trend' => false,
+            ],
+            'followers' => [
+                'value' => hw_author_dashboard_format_number($followers),
+                'raw' => $followers,
+                'trend' => '',
+                'up' => null,
+                'has_trend' => false,
+            ],
+            'comments' => [
+                'value' => hw_author_dashboard_format_number($comments),
+                'raw' => $comments,
+                'trend' => '',
+                'up' => null,
+                'has_trend' => false,
+            ],
+            'revenue' => [
+                'value' => $revenue > 0 ? '$' . number_format_i18n($revenue, 2) : 'â€”',
+                'raw' => $revenue,
+                'trend' => '',
+                'up' => null,
+                'has_trend' => false,
+                'is_placeholder' => $revenue <= 0,
+            ],
+        ];
+
+        return apply_filters('hw_author_dashboard_kpis', $kpis, $user_id, $story_ids);
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_story_rows')) {
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    function hw_author_dashboard_get_story_rows($user_id) {
+        $user_id = absint($user_id);
+        $rows = [];
+        foreach (hw_author_dashboard_get_author_story_ids($user_id) as $story_id) {
+            $story = get_post($story_id);
+            if (!$story instanceof WP_Post || (int) $story->post_author !== $user_id) {
+                continue;
+            }
+            $thumb = get_the_post_thumbnail_url($story_id, 'thumbnail');
+            $rows[] = [
+                'id' => $story_id,
+                'title' => get_the_title($story_id),
+                'url' => get_permalink($story_id),
+                'edit_url' => get_edit_post_link($story_id, 'raw'),
+                'thumb' => $thumb ? (string) $thumb : '',
+                'status' => get_post_status($story_id),
+                'chapters' => hw_author_dashboard_story_chapter_count($story_id),
+                'reads' => hw_author_dashboard_story_reads($story_id),
+                'followers' => hw_author_dashboard_story_followers($story_id),
+                'rating' => hw_author_dashboard_story_rating($story_id),
+                'momentum' => hw_author_dashboard_story_momentum_label($story_id),
+                'modified' => (int) get_post_modified_time('U', false, $story_id),
+                'modified_human' => human_time_diff(
+                    (int) get_post_modified_time('U', false, $story_id),
+                    current_time('timestamp')
+                ) . ' ' . __('ago', 'default'),
+            ];
+        }
+        return apply_filters('hw_author_dashboard_story_rows', $rows, $user_id);
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_recent_activity')) {
+    function hw_author_dashboard_get_recent_activity($user_id) {
+        $user_id = absint($user_id);
+        $story_ids = hw_author_dashboard_get_author_story_ids($user_id);
+        $post_ids = hw_author_dashboard_get_author_content_post_ids($story_ids);
+        $items = [];
+
+        if (!empty($post_ids)) {
+            $comments = get_comments([
+                'post__in' => $post_ids,
+                'status' => 'approve',
+                'number' => 6,
+                'orderby' => 'comment_date_gmt',
+                'order' => 'DESC',
+            ]);
+            foreach ((array) $comments as $comment) {
+                if (!$comment instanceof WP_Comment) {
+                    continue;
+                }
+                $post = get_post((int) $comment->comment_post_ID);
+                $post_title = $post ? get_the_title($post) : __('your content', 'default');
+                $excerpt = wp_trim_words(wp_strip_all_tags((string) $comment->comment_content), 12, 'â€¦');
+                $items[] = [
+                    'type' => 'comment',
+                    'text' => sprintf(
+                        /* translators: 1: comment excerpt, 2: post title */
+                        __('Comment on %2$s: â€œ%1$sâ€', 'default'),
+                        $excerpt,
+                        $post_title
+                    ),
+                    'time' => human_time_diff(strtotime($comment->comment_date_gmt), current_time('timestamp', true)) . ' ' . __('ago', 'default'),
+                    'url' => get_comment_link($comment),
+                ];
+            }
+        }
+
+        /**
+         * Future event types (followers, reviews, milestones) can be merged here.
+         */
+        $items = apply_filters('hw_author_dashboard_recent_activity', $items, $user_id, $story_ids);
+
+        return array_slice($items, 0, 6);
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_momentum')) {
+    /**
+     * V1 heuristic author health chips â€” replace with analytics later.
+     *
+     * @return array<int, array<string, string>>
+     */
+    function hw_author_dashboard_get_momentum($user_id, array $kpis, array $story_rows) {
+        $user_id = absint($user_id);
+        $now = current_time('timestamp');
+        $recent_update = false;
+        $has_publish = false;
+        $stale_story = false;
+
+        foreach ($story_rows as $row) {
+            if (($row['status'] ?? '') === 'publish') {
+                $has_publish = true;
+            }
+            $modified = (int) ($row['modified'] ?? 0);
+            if ($modified > 0 && ($now - $modified) <= 14 * DAY_IN_SECONDS) {
+                $recent_update = true;
+            }
+            if ($modified > 0 && ($now - $modified) > 14 * DAY_IN_SECONDS) {
+                $stale_story = true;
+            }
+        }
+
+        $reads = (int) ($kpis['reads']['raw'] ?? 0);
+        $followers = (int) ($kpis['followers']['raw'] ?? 0);
+        $comments = (int) ($kpis['comments']['raw'] ?? 0);
+
+        $momentum_label = __('Stable', 'default');
+        $momentum_state = 'neutral';
+        if ($recent_update && ($reads > 0 || $followers > 0 || $comments > 0)) {
+            $momentum_label = __('Rising', 'default');
+            $momentum_state = 'positive';
+        } elseif (!$recent_update && !empty($story_rows)) {
+            $momentum_label = __('Cooling', 'default');
+            $momentum_state = 'warn';
+        }
+
+        $publishing_label = $recent_update ? __('On Track', 'default') : __('Needs Update', 'default');
+        $publishing_state = $recent_update ? 'positive' : 'warn';
+
+        $engagement_label = ($comments > 0 || $followers > 0) ? __('Active', 'default') : __('Developing', 'default');
+        $engagement_state = ($comments > 0 || $followers > 0) ? 'positive' : 'neutral';
+
+        $discovery_label = __('Building', 'default');
+        $discovery_state = 'neutral';
+        if ($has_publish) {
+            foreach ($story_rows as $row) {
+                if ((int) ($row['chapters'] ?? 0) >= 5) {
+                    $discovery_label = __('Eligible', 'default');
+                    $discovery_state = 'positive';
+                    break;
+                }
+            }
+        }
+
+        $chips = [
+            [
+                'key' => 'momentum',
+                'label' => __('Momentum', 'default'),
+                'value' => $momentum_label,
+                'state' => $momentum_state,
+            ],
+            [
+                'key' => 'publishing',
+                'label' => __('Publishing Consistency', 'default'),
+                'value' => $publishing_label,
+                'state' => $publishing_state,
+            ],
+            [
+                'key' => 'engagement',
+                'label' => __('Audience Engagement', 'default'),
+                'value' => $engagement_label,
+                'state' => $engagement_state,
+            ],
+            [
+                'key' => 'discovery',
+                'label' => __('Discovery Visibility', 'default'),
+                'value' => $discovery_label,
+                'state' => $discovery_state,
+            ],
+        ];
+
+        return apply_filters('hw_author_dashboard_momentum', $chips, $user_id, $kpis, $story_rows);
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_action_items')) {
+    /**
+     * @return array<int, array<string, string>>
+     */
+    function hw_author_dashboard_get_action_items($user_id, array $story_rows) {
+        $user_id = absint($user_id);
+        $items = [];
+        $studio_url = function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('studio', '/studio/')
+            : home_url('/studio/');
+        $new_story_url = function_exists('hw_author_dashboard_new_story_url')
+            ? hw_author_dashboard_new_story_url($user_id)
+            : hw_author_dashboard_panel_url('create-story');
+        $new_chapter_url = apply_filters(
+            'hw_author_dashboard_new_chapter_url',
+            home_url('/studio/new-chapter/'),
+            $user_id
+        );
+
+        if (empty($story_rows)) {
+            $items[] = [
+                'icon' => 'quill',
+                'title' => __('Start your first story', 'default'),
+                'text' => __('Your command center is ready â€” publish a story to unlock performance tracking.', 'default'),
+                'url' => $new_story_url,
+                'cta' => __('Start Your First Story', 'default'),
+            ];
+        } else {
+            $now = current_time('timestamp');
+            foreach ($story_rows as $row) {
+                $sid = (int) ($row['id'] ?? 0);
+                if ($sid <= 0) {
+                    continue;
+                }
+                if (empty($row['thumb'])) {
+                    $items[] = [
+                        'icon' => 'book',
+                        'title' => sprintf(
+                            /* translators: %s: story title */
+                            __('Add a cover to â€œ%sâ€', 'default'),
+                            $row['title']
+                        ),
+                        'text' => __('Covers improve discovery and first impressions in Collections.', 'default'),
+                        'url' => !empty($row['edit_url']) ? (string) $row['edit_url'] : (string) $row['url'],
+                        'cta' => __('Add Cover', 'default'),
+                    ];
+                    break;
+                }
+            }
+
+            foreach ($story_rows as $row) {
+                $modified = (int) ($row['modified'] ?? 0);
+                if ($modified > 0 && ($now - $modified) > 14 * DAY_IN_SECONDS) {
+                    $items[] = [
+                        'icon' => 'clock',
+                        'title' => sprintf(
+                            /* translators: %s: story title */
+                            __('%s has not updated recently', 'default'),
+                            $row['title']
+                        ),
+                        'text' => __('Readers return when chapters keep arriving â€” even a small update helps momentum.', 'default'),
+                        'url' => (string) ($row['url'] ?? $studio_url),
+                        'cta' => __('Update Story', 'default'),
+                    ];
+                    break;
+                }
+            }
+
+            foreach ($story_rows as $row) {
+                if (($row['status'] ?? '') === 'draft') {
+                    $items[] = [
+                        'icon' => 'document',
+                        'title' => sprintf(
+                            /* translators: %s: story title */
+                            __('Continue editing â€œ%sâ€', 'default'),
+                            $row['title']
+                        ),
+                        'text' => __('Your draft is waiting â€” pick up where you left off.', 'default'),
+                        'url' => !empty($row['edit_url']) ? (string) $row['edit_url'] : $new_story_url,
+                        'cta' => __('Continue Draft', 'default'),
+                    ];
+                    break;
+                }
+            }
+
+            foreach ($story_rows as $row) {
+                if ((int) ($row['chapters'] ?? 0) === 0) {
+                    $items[] = [
+                        'icon' => 'layers',
+                        'title' => sprintf(
+                            /* translators: %s: story title */
+                            __('â€œ%sâ€ has no chapters yet', 'default'),
+                            $row['title']
+                        ),
+                        'text' => __('Add your opening chapter so readers can begin the journey.', 'default'),
+                        'url' => $new_chapter_url,
+                        'cta' => __('New Chapter', 'default'),
+                    ];
+                    break;
+                }
+            }
+
+            $comments_total = hw_author_dashboard_get_total_comments(
+                hw_author_dashboard_get_author_story_ids($user_id)
+            );
+            if ($comments_total > 0) {
+                $items[] = [
+                    'icon' => 'comment',
+                    'title' => __('Respond to recent comments', 'default'),
+                    'text' => __('Engaging with readers builds loyalty and signals an active author.', 'default'),
+                    'url' => $studio_url . '#comments',
+                    'cta' => __('View Comments', 'default'),
+                ];
+            }
+
+            foreach ($story_rows as $row) {
+                $chapters = (int) ($row['chapters'] ?? 0);
+                if ($chapters > 0 && $chapters < 5 && ($row['status'] ?? '') === 'publish') {
+                    $items[] = [
+                        'icon' => 'target',
+                        'title' => sprintf(
+                            /* translators: 1: story title, 2: chapter count */
+                            __('â€œ%1$sâ€ is at %2$d chapters', 'default'),
+                            $row['title'],
+                            $chapters
+                        ),
+                        'text' => __('Stories often gain more visibility after reaching five published chapters.', 'default'),
+                        'url' => $new_chapter_url,
+                        'cta' => __('Add Chapter', 'default'),
+                    ];
+                    break;
+                }
+            }
+        }
+
+        $items = array_slice($items, 0, 5);
+        return apply_filters('hw_author_dashboard_action_items', $items, $user_id, $story_rows);
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_continue_draft_url')) {
+    function hw_author_dashboard_get_continue_draft_url($user_id, array $story_rows) {
+        foreach ($story_rows as $row) {
+            if (($row['status'] ?? '') === 'draft' && !empty($row['edit_url'])) {
+                return (string) $row['edit_url'];
+            }
+        }
+        $new_chapter_url = apply_filters(
+            'hw_author_dashboard_new_chapter_url',
+            home_url('/studio/new-chapter/'),
+            $user_id
+        );
+        return $new_chapter_url;
+    }
+}
+
+/** @deprecated Use hw_author_dashboard_get_kpis() */
+if (!function_exists('hw_author_dashboard_metric_cards')) {
+    function hw_author_dashboard_metric_cards($user_id) {
+        return hw_author_dashboard_get_kpis($user_id);
+    }
+}
+
+if (!function_exists('hw_author_dashboard_format_compact')) {
+    function hw_author_dashboard_format_compact($value) {
+        $value = max(0, (float) $value);
+        if ($value >= 1000000) {
+            return rtrim(rtrim(number_format_i18n($value / 1000000, 1), '0'), '.') . 'M';
+        }
+        if ($value >= 1000) {
+            return rtrim(rtrim(number_format_i18n($value / 1000, 1), '0'), '.') . 'K';
+        }
+        return hw_author_dashboard_format_number((int) $value);
+    }
+}
+
+if (!function_exists('hw_author_dashboard_story_momentum_score')) {
+    function hw_author_dashboard_story_momentum_score($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return ['label' => '—', 'score' => 0, 'tier' => 'low'];
+        }
+        $reads = hw_author_dashboard_story_reads($story_id);
+        $modified = (int) get_post_modified_time('U', false, $story_id);
+        $days = $modified > 0 ? (current_time('timestamp') - $modified) / DAY_IN_SECONDS : 99;
+        $recency = max(0, min(40, 40 - ($days * 2)));
+        $read_score = min(60, (int) round(log10(max(1, $reads) + 1) * 18));
+        $score = min(100, max(0, $recency + $read_score));
+        if ($score >= 75) {
+            $label = __('High', 'default');
+            $tier = 'high';
+        } elseif ($score >= 55) {
+            $label = __('Medium', 'default');
+            $tier = 'medium';
+        } elseif ($score >= 40) {
+            $label = __('Rising', 'default');
+            $tier = 'rising';
+        } else {
+            $label = __('Low', 'default');
+            $tier = 'low';
+        }
+        return ['label' => $label, 'score' => $score, 'tier' => $tier];
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_overview_mock')) {
+    function hw_author_dashboard_get_overview_mock() {
+        return [
+            'date_range' => 'May 20 – Jun 20, 2026',
+            'profile' => [
+                'name' => 'Elarion Moonshade',
+                'since' => 'Feb 2026',
+                'stories' => 12,
+                'chapters' => 87,
+                'streak' => 14,
+            ],
+            'hero_stats' => [
+                ['key' => 'views', 'label' => 'Total Views', 'value' => '312,540', 'delta' => '+16%', 'up' => true],
+                ['key' => 'readers', 'label' => 'Total Readers', 'value' => '48,240', 'delta' => '+12%', 'up' => true],
+                ['key' => 'hours', 'label' => 'Reading Hours', 'value' => '82,114', 'delta' => '+18%', 'up' => true],
+                ['key' => 'retention', 'label' => 'Avg. Reader Retention', 'value' => '71%', 'delta' => '+4%', 'up' => true],
+                ['key' => 'momentum', 'label' => 'Momentum Score', 'value' => 'High', 'sub' => '88 / 100', 'delta' => '', 'up' => true, 'momentum' => true],
+            ],
+            'insight' => 'Your stories are connecting deeply. Keep building the world only you can create.',
+            'secondary_kpis' => [
+                ['key' => 'new_readers', 'label' => 'New Readers', 'value' => '3,241', 'sub' => 'In selected timeframe', 'delta' => 'Audience growing', 'accent' => 'ember', 'icon' => 'users'],
+                ['key' => 'follow_conversion', 'label' => 'Follower Conversion', 'value' => '12.4%', 'sub' => 'Follows per reader reach', 'delta' => 'Strong commitment', 'accent' => 'gold', 'icon' => 'heart'],
+                ['key' => 'avg_chapters', 'label' => 'Avg. Chapters per Reader', 'value' => '3.2', 'sub' => 'Continuation depth', 'delta' => 'Readers continuing', 'accent' => 'teal', 'icon' => 'layers'],
+                ['key' => 'reviews', 'label' => 'Review Activity', 'value' => '18', 'sub' => 'Last 30 days', 'delta' => 'Public response', 'accent' => 'purple', 'icon' => 'star'],
+                ['key' => 'fan_score', 'label' => 'Fan Score', 'value' => '72 / 100', 'sub' => 'Devoted', 'delta' => '0–100 devotion composite', 'accent' => 'gold', 'icon' => 'fire'],
+            ],
+            'momentum_chart' => [
+                'points' => [42, 48, 52, 55, 58, 62, 65, 68, 72, 75, 78, 82, 85, 88, 86, 88, 90, 89, 88, 87, 88, 89, 90, 88, 87, 88, 89, 90, 88, 88],
+                'labels' => ['May 20', 'May 24', 'May 28', 'Jun 1', 'Jun 4', 'Jun 8', 'Jun 12', 'Jun 16', 'Jun 20'],
+                'events' => [
+                    ['index' => 6, 'type' => 'chapter'],
+                    ['index' => 14, 'type' => 'review'],
+                    ['index' => 22, 'type' => 'follower'],
+                ],
+            ],
+            'top_stories' => [
+                ['title' => 'Shadows of Aethel', 'genre' => 'Fantasy', 'momentum' => 'High', 'score' => 87, 'retention' => '73%', 'readers' => '4,812', 'views' => '32.4K', 'thumb' => '', 'url' => '#'],
+                ['title' => 'Ashborne Heir', 'genre' => 'Fantasy', 'momentum' => 'Medium', 'score' => 62, 'retention' => '68%', 'readers' => '2,341', 'views' => '18.7K', 'thumb' => '', 'url' => '#'],
+                ['title' => 'The Last Lumen', 'genre' => 'Fantasy', 'momentum' => 'High', 'score' => 81, 'retention' => '76%', 'readers' => '1,932', 'views' => '15.2K', 'thumb' => '', 'url' => '#'],
+                ['title' => 'Whispers in Winterford', 'genre' => 'Fantasy', 'momentum' => 'Rising', 'score' => 49, 'retention' => '61%', 'readers' => '756', 'views' => '6.8K', 'thumb' => '', 'url' => '#'],
+            ],
+            'revenue' => [
+                'total' => '$1,482',
+                'delta' => '+16% vs prev 30d',
+                'breakdown' => [
+                    ['label' => 'Unlock Revenue', 'value' => '$642', 'delta' => '+18%'],
+                    ['label' => 'Tip Revenue', 'value' => '$386', 'delta' => '+12%'],
+                    ['label' => 'Ad Revenue', 'value' => '$264', 'delta' => '+22%'],
+                    ['label' => 'Memberships', 'value' => '$190', 'delta' => '+15%'],
+                ],
+                'chart' => [120, 135, 128, 142, 155, 148, 162, 175, 168, 182, 195, 188, 210, 225, 218, 240, 255, 248, 265, 280, 272, 290, 305, 298, 315, 330, 322, 340, 355, 348],
+            ],
+            'insights' => [
+                'Readers who finish Chapter 3 are 72% more likely to follow.',
+                'Your retention increased 18% after shorter chapter lengths.',
+                'Tuesday uploads perform 18% better for your audience.',
+            ],
+            'activity' => [
+                ['text' => 'New review on Shadows of Aethel', 'time' => '2 min ago', 'icon' => 'star'],
+                ['text' => 'You hit 50,000 total reading hours!', 'time' => '32 min ago', 'icon' => 'fire'],
+                ['text' => '+120 new followers', 'time' => '1 hr ago', 'icon' => 'users'],
+                ['text' => 'Chapter 24 of Ashborne Heir is trending', 'time' => '3 hrs ago', 'icon' => 'chart'],
+                ['text' => 'New comment on The Last Lumen', 'time' => '5 hrs ago', 'icon' => 'comment'],
+            ],
+            'milestones' => [
+                ['title' => '10K Readers', 'date' => 'Achieved May 5, 2026', 'locked' => false],
+                ['title' => '25K Readers', 'date' => 'Achieved May 18, 2026', 'locked' => false],
+                ['title' => '50K Reading Hours', 'date' => 'Achieved Jun 12, 2026', 'locked' => false],
+                ['title' => '100 Followers', 'date' => 'Achieved Apr 28, 2026', 'locked' => false],
+                ['title' => 'First $100 Earned', 'date' => 'Keep going!', 'locked' => true],
+            ],
+            'tier' => [
+                'name' => 'Rising',
+                'xp' => 620,
+                'xp_max' => 1000,
+                'next' => 'Established',
+            ],
+        ];
+    }
+}
+
+if (!function_exists('hw_author_dashboard_get_top_stories_glance')) {
+    /** @deprecated Use hw_ad_build_top_stories_glance() */
+    function hw_author_dashboard_get_top_stories_glance($user_id, array $story_rows) {
+        return hw_ad_build_top_stories_glance($user_id, $story_rows);
+    }
+}
+
+$hw_dash_overview_data = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardOverviewData.php';
+if (is_readable($hw_dash_overview_data)) {
+    require_once $hw_dash_overview_data;
+}
+
+$hw_dash_overview_extended = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardOverviewExtended.php';
+if (is_readable($hw_dash_overview_extended)) {
+    require_once $hw_dash_overview_extended;
+}
+
+$hw_dash_reliability = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardReliability.php';
+if (is_readable($hw_dash_reliability)) {
+    require_once $hw_dash_reliability;
+}
+
+$hw_dash_stories_cover = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardStoriesCover.php';
+if (is_readable($hw_dash_stories_cover)) {
+    require_once $hw_dash_stories_cover;
+}
+
+$hw_dash_stories_data = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardStoriesData.php';
+if (is_readable($hw_dash_stories_data)) {
+    require_once $hw_dash_stories_data;
+}
+
+$hw_dash_stories_render = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardStoriesRender.php';
+if (is_readable($hw_dash_stories_render)) {
+    require_once $hw_dash_stories_render;
+}
+
+$hw_dash_analytics_data = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardAnalyticsData.php';
+if (is_readable($hw_dash_analytics_data)) {
+    require_once $hw_dash_analytics_data;
+}
+
+$hw_dash_audience_data = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardAudienceData.php';
+if (is_readable($hw_dash_audience_data)) {
+    require_once $hw_dash_audience_data;
+}
+
+$hw_dash_analytics_render = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardAnalyticsRender.php';
+if (is_readable($hw_dash_analytics_render)) {
+    require_once $hw_dash_analytics_render;
+}
+
+$hw_dash_audience_render = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardAudienceRender.php';
+if (is_readable($hw_dash_audience_render)) {
+    require_once $hw_dash_audience_render;
+}
+
+$hw_dash_create_story = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardCreateStory.php';
+if (is_readable($hw_dash_create_story)) {
+    require_once $hw_dash_create_story;
+}
+
+if (!function_exists('hw_author_dashboard_get_active_panel')) {
+    function hw_author_dashboard_get_active_panel($forced = null) {
+        if ($forced !== null && $forced !== '') {
+            return sanitize_key((string) $forced);
+        }
+        $panel = 'overview';
+        if (isset($_GET['hw_dashboard'])) {
+            $panel = sanitize_key(wp_unslash($_GET['hw_dashboard']));
+        }
+        $valid = array_column(hw_author_dashboard_nav_items(), 'slug');
+        $valid[] = 'create-story';
+        return in_array($panel, $valid, true) ? $panel : 'overview';
+    }
+}
+
+if (!function_exists('hw_author_dashboard_panel_url')) {
+    function hw_author_dashboard_panel_url($slug, array $query = []) {
+        $studio_url = function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('studio', '/studio/')
+            : home_url('/studio/');
+        $slug = sanitize_key((string) $slug);
+        if ($slug === 'overview') {
+            return !empty($query) ? add_query_arg($query, $studio_url) : $studio_url;
+        }
+        return add_query_arg(array_merge(['hw_dashboard' => $slug], $query), $studio_url);
+    }
+}
+
+if (!function_exists('hw_author_dashboard_render_panel')) {
+    function hw_author_dashboard_render_panel($user_id, $panel = null) {
+        $user_id = absint($user_id);
+        $panel = hw_author_dashboard_get_active_panel($panel);
+
+        switch ($panel) {
+            case 'stories':
+                if (function_exists('hw_author_dashboard_render_stories')) {
+                    return hw_author_dashboard_render_stories($user_id);
+                }
+                break;
+            case 'overview':
+                if (function_exists('hw_author_dashboard_render_overview')) {
+                    return hw_author_dashboard_render_overview($user_id);
+                }
+                break;
+            case 'analytics':
+                if (function_exists('hw_author_dashboard_render_analytics')) {
+                    return hw_author_dashboard_render_analytics($user_id);
+                }
+                break;
+            case 'create-story':
+                if (function_exists('hw_author_dashboard_render_create_story')) {
+                    return hw_author_dashboard_render_create_story($user_id);
+                }
+                break;
+            case 'community':
+            case 'monetization':
+            case 'settings':
+                if (function_exists('hw_author_dashboard_render_workspace_placeholder')) {
+                    return hw_author_dashboard_render_workspace_placeholder($panel);
+                }
+                break;
+            default:
+                return hw_author_dashboard_render_coming_soon($panel);
+        }
+
+        return hw_author_dashboard_render_coming_soon($panel);
+    }
+}
+
+if (!function_exists('hw_author_dashboard_render_workspace_placeholder')) {
+    function hw_author_dashboard_render_workspace_placeholder($panel) {
+        $panel = sanitize_key((string) $panel);
+        $defs = [
+            'community' => [
+                'title' => __('Community', 'default'),
+                'subtitle' => __('Reader interaction, moderation, and community tools.', 'default'),
+                'tabs' => [
+                    __('Comments', 'default'),
+                    __('Discussions', 'default'),
+                    __('Announcements', 'default'),
+                    __('Fan Activity', 'default'),
+                    __('Notifications', 'default'),
+                    __('Moderation', 'default'),
+                ],
+            ],
+            'monetization' => [
+                'title' => __('Monetization', 'default'),
+                'subtitle' => __('Author business center for revenue, payouts, and promotions.', 'default'),
+                'tabs' => [
+                    __('Revenue Overview', 'default'),
+                    __('Earnings', 'default'),
+                    __('Promotions', 'default'),
+                    __('Payouts', 'default'),
+                    __('Paid Chapters', 'default'),
+                    __('Tips/Donations', 'default'),
+                    __('Internal Ad Campaigns / Boosts', 'default'),
+                ],
+            ],
+            'settings' => [
+                'title' => __('Settings', 'default'),
+                'subtitle' => __('Author profile, account preferences, and platform configuration.', 'default'),
+                'tabs' => [
+                    __('Author Profile', 'default'),
+                    __('Social Links', 'default'),
+                    __('Notifications', 'default'),
+                    __('Privacy', 'default'),
+                    __('Payment Settings', 'default'),
+                    __('Platform Preferences', 'default'),
+                ],
+            ],
+        ];
+        $cfg = $defs[$panel] ?? null;
+        if (!$cfg) {
+            return hw_author_dashboard_render_coming_soon($panel);
+        }
+
+        ob_start();
+        ?>
+        <section class="hw-ad-coming-soon hw-ad-card">
+            <span class="hw-ad-coming-soon__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('fire'); // phpcs:ignore ?></span>
+            <h1><?php echo esc_html((string) $cfg['title']); ?></h1>
+            <p><?php echo esc_html((string) $cfg['subtitle']); ?></p>
+            <div class="hw-ad-coming-soon__chips" aria-label="<?php esc_attr_e('Planned workspace sections', 'default'); ?>">
+                <?php foreach ((array) ($cfg['tabs'] ?? []) as $tab) : ?>
+                    <span class="hw-ad-coming-soon__chip"><?php echo esc_html((string) $tab); ?></span>
+                <?php endforeach; ?>
+            </div>
+            <a class="hw-ad-btn hw-ad-btn--primary" href="<?php echo esc_url(hw_author_dashboard_panel_url('overview')); ?>">
+                <?php esc_html_e('Back to Author Overview', 'default'); ?>
+            </a>
+        </section>
+        <?php
+        return ob_get_clean();
+    }
+}
+
+if (!function_exists('hw_author_dashboard_render_coming_soon')) {
+    function hw_author_dashboard_render_coming_soon($panel) {
+        $items = hw_author_dashboard_nav_items();
+        $label = $panel;
+        foreach ($items as $item) {
+            if (($item['slug'] ?? '') === $panel) {
+                $label = (string) ($item['label'] ?? $panel);
+                break;
+            }
+        }
+        ob_start();
+        ?>
+        <div class="hw-ad-coming-soon hw-ad-card">
+            <span class="hw-ad-coming-soon__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('fire'); // phpcs:ignore ?></span>
+            <h1><?php echo esc_html($label); ?></h1>
+            <p><?php esc_html_e('This studio section is coming soon. Continue in Author Overview, Stories, or Analytics while this workspace is being expanded.', 'default'); ?></p>
+            <a class="hw-ad-btn hw-ad-btn--primary" href="<?php echo esc_url(hw_author_dashboard_panel_url('overview')); ?>">
+                <?php esc_html_e('Back to Author Overview', 'default'); ?>
+            </a>
+        </div>
+        <?php
+        return ob_get_clean();
+    }
+}
+
+if (!function_exists('hw_author_dashboard_nav_items')) {
+    function hw_author_dashboard_nav_items() {
+        return [
+            ['slug' => 'overview', 'label' => __('Overview', 'default'), 'icon' => 'fire'],
+            ['slug' => 'stories', 'label' => __('Stories', 'default'), 'icon' => 'book'],
+            ['slug' => 'analytics', 'label' => __('Analytics', 'default'), 'icon' => 'chart'],
+            ['slug' => 'community', 'label' => __('Community', 'default'), 'icon' => 'users'],
+            ['slug' => 'monetization', 'label' => __('Monetization', 'default'), 'icon' => 'wallet'],
+            ['slug' => 'settings', 'label' => __('Settings', 'default'), 'icon' => 'gear'],
+        ];
+    }
+}
+
+if (!function_exists('hw_author_dashboard_icon')) {
+    function hw_author_dashboard_icon($name) {
+        if (function_exists('hw_icon')) {
+            return hw_icon($name, 'hw-author-dash__icon');
+        }
+        if (function_exists('hw_global_nav_icon')) {
+            return hw_global_nav_icon($name, 'hw-author-dash__icon');
+        }
+        return '';
+    }
+}
+
+/* ============================================================
+   ASSETS
+============================================================ */
+
+function hw_author_dashboard_enqueue_assets() {
+    if (!hw_author_dashboard_is_studio_page()) {
+        return;
+    }
+    $css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboard.css';
+    $js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteAuthorDashboard.js';
+    if (is_readable($css)) {
+        wp_enqueue_style(
+            'kchw-hw-author-dashboard',
+            trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboard.css',
+            [],
+            (string) filemtime($css)
+        );
+    }
+    $stories_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardLibrary.css';
+    if (is_readable($stories_css)) {
+        wp_enqueue_style(
+            'kchw-hw-author-dashboard-stories',
+            trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardLibrary.css',
+            ['kchw-hw-author-dashboard'],
+            (string) filemtime($stories_css)
+        );
+    }
+    if (is_readable($js)) {
+        wp_enqueue_script(
+            'kchw-hw-author-dashboard',
+            trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteAuthorDashboard.js',
+            [],
+            (string) filemtime($js),
+            true
+        );
+    }
+    $analytics_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardAnalytics.css';
+    if (is_readable($analytics_css)) {
+        wp_enqueue_style(
+            'kchw-hw-author-dashboard-analytics',
+            trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardAnalytics.css',
+            ['kchw-hw-author-dashboard'],
+            (string) filemtime($analytics_css)
+        );
+    }
+    $analytics_js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteAuthorDashboardAnalytics.js';
+    if (is_readable($analytics_js)) {
+        wp_enqueue_script(
+            'kchw-hw-author-dashboard-analytics',
+            trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteAuthorDashboardAnalytics.js',
+            ['kchw-hw-author-dashboard'],
+            (string) filemtime($analytics_js),
+            true
+        );
+    }
+
+    if (function_exists('hw_ad_analytics_active_tab_slug') && hw_ad_analytics_active_tab_slug() === 'audience') {
+        $audience_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardAudience.css';
+        if (is_readable($audience_css)) {
+            wp_enqueue_style(
+                'kchw-hw-author-dashboard-audience',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardAudience.css',
+                ['kchw-hw-author-dashboard-analytics'],
+                (string) filemtime($audience_css)
+            );
+        }
+        wp_enqueue_script(
+            'chartjs',
+            'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
+            [],
+            '4.4.1',
+            true
+        );
+        wp_enqueue_style(
+            'jsvectormap-css',
+            'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/css/jsvectormap.min.css',
+            [],
+            '1.5.3'
+        );
+        wp_enqueue_script(
+            'jsvectormap',
+            'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/js/jsvectormap.min.js',
+            [],
+            '1.5.3',
+            true
+        );
+        wp_enqueue_script(
+            'jsvectormap-world',
+            'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js',
+            ['jsvectormap'],
+            '1.5.3',
+            true
+        );
+        $audience_js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteAuthorDashboardAudience.js';
+        if (is_readable($audience_js)) {
+            wp_enqueue_script(
+                'kchw-hw-author-dashboard-audience',
+                trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteAuthorDashboardAudience.js',
+                ['chartjs', 'jsvectormap-world'],
+                (string) filemtime($audience_js),
+                true
+            );
+        }
+    }
+}
+add_action('wp_enqueue_scripts', 'hw_author_dashboard_enqueue_assets', 25);
+
+/* ============================================================
+   RENDER
+============================================================ */
+
+if (!function_exists('hw_author_dashboard_render_sidebar')) {
+    function hw_author_dashboard_render_sidebar($active = 'overview') {
+        $items = hw_author_dashboard_nav_items();
+        $studio_url = function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('studio', '/studio/')
+            : home_url('/studio/');
+        ob_start();
+        ?>
+        <aside id="hw-author-dash-sidebar" class="hw-author-dash__sidebar" data-hw-author-dash-sidebar>
+            <a class="hw-author-dash__brand" href="<?php echo esc_url($studio_url); ?>">
+                <span class="hw-author-dash__brand-mark" aria-hidden="true"><?php echo hw_author_dashboard_icon('fire'); // phpcs:ignore ?></span>
+                <span class="hw-author-dash__brand-text">
+                    <strong>Hearthwrite</strong>
+                    <small><?php esc_html_e('Studio', 'default'); ?></small>
+                </span>
+            </a>
+            <nav class="hw-author-dash__nav" aria-label="<?php esc_attr_e('Author dashboard', 'default'); ?>">
+                <ul>
+                    <?php foreach ($items as $item) :
+                        $is_active = ($item['slug'] === $active);
+                        ?>
+                        <li>
+                            <a
+                                class="hw-author-dash__nav-link<?php echo $is_active ? ' is-active' : ''; ?>"
+                                href="<?php echo esc_url(hw_author_dashboard_panel_url((string) $item['slug'])); ?>"
+                                <?php echo $is_active ? 'aria-current="page"' : ''; ?>
+                            >
+                                <span class="hw-author-dash__nav-icon" aria-hidden="true"><?php echo hw_author_dashboard_icon($item['icon']); // phpcs:ignore ?></span>
+                                <span><?php echo esc_html($item['label']); ?></span>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </nav>
+            <?php
+            $tier_data = hw_author_dashboard_get_overview_data(get_current_user_id());
+            $tier = $tier_data['tier'] ?? hw_author_dashboard_get_overview_mock()['tier'];
+            $tier = apply_filters('hw_author_dashboard_tier_card', $tier, get_current_user_id());
+            $xp_pct = $tier['xp_max'] > 0 ? min(100, round(100 * ($tier['xp'] / $tier['xp_max']))) : 0;
+            ?>
+            <div class="hw-ad-tier" aria-labelledby="hw-ad-tier-title">
+                <h3 id="hw-ad-tier-title" class="hw-ad-tier__title"><?php esc_html_e('Author Tier', 'default'); ?></h3>
+                <div class="hw-ad-tier__badge" aria-hidden="true">
+                    <span class="hw-ad-tier__emblem"><?php echo hw_author_dashboard_icon('quill'); // phpcs:ignore ?></span>
+                </div>
+                <p class="hw-ad-tier__name"><?php echo esc_html((string) ($tier['name'] ?? 'Rising')); ?></p>
+                <div class="hw-ad-tier__bar" aria-hidden="true">
+                    <span class="hw-ad-tier__bar-fill" style="width:<?php echo esc_attr((string) $xp_pct); ?>%"></span>
+                </div>
+                <p class="hw-ad-tier__xp">
+                    <?php
+                    echo esc_html(
+                        sprintf(
+                            '%1$s / %2$s XP',
+                            number_format_i18n((int) ($tier['xp'] ?? 0)),
+                            number_format_i18n((int) ($tier['xp_max'] ?? 1000))
+                        )
+                    );
+                    ?>
+                </p>
+                <p class="hw-ad-tier__next">
+                    <?php
+                    echo esc_html(
+                        sprintf(
+                            /* translators: %s: next tier name */
+                            __('Next tier: %s', 'default'),
+                            (string) ($tier['next'] ?? 'Established')
+                        )
+                    );
+                    ?>
+                </p>
+                <p class="hw-ad-tier__encourage"><?php esc_html_e('Keep writing, keep growing. Your story matters.', 'default'); ?></p>
+            </div>
+        </aside>
+        <?php
+        return ob_get_clean();
+    }
+}
+
+if (!function_exists('hw_author_dashboard_render_metrics')) {
+    function hw_author_dashboard_render_metrics(array $metrics) {
+        $defs = [
+            'reads' => ['label' => __('Total Reads', 'default'), 'icon' => 'eye'],
+            'followers' => ['label' => __('Followers', 'default'), 'icon' => 'users'],
+            'comments' => ['label' => __('Comments', 'default'), 'icon' => 'comment'],
+            'revenue' => ['label' => __('Revenue', 'default'), 'icon' => 'wallet'],
+        ];
+        ob_start();
+        ?>
+        <div class="hw-author-dash__metrics" role="list">
+            <?php foreach ($defs as $key => $def) :
+                $card = isset($metrics[$key]) ? $metrics[$key] : [];
+                $value = isset($card['value']) ? (string) $card['value'] : 'â€”';
+                $trend = isset($card['trend']) ? (string) $card['trend'] : '';
+                $has_trend = !empty($card['has_trend']) && $trend !== '';
+                $up = isset($card['up']) ? (bool) $card['up'] : true;
+                ?>
+                <article class="hw-author-dash__metric-card" role="listitem">
+                    <div class="hw-author-dash__metric-icon" aria-hidden="true"><?php echo hw_author_dashboard_icon($def['icon']); // phpcs:ignore ?></div>
+                    <div class="hw-author-dash__metric-body">
+                        <span class="hw-author-dash__metric-label"><?php echo esc_html($def['label']); ?></span>
+                        <strong class="hw-author-dash__metric-value"><?php echo esc_html($value); ?></strong>
+                        <?php if ($has_trend) : ?>
+                            <span class="hw-author-dash__metric-trend<?php echo $up ? ' is-up' : ' is-down'; ?>">
+                                <?php echo esc_html($trend); ?>
+                                <span class="hw-author-dash__metric-trend-note"><?php esc_html_e('vs previous 30 days', 'default'); ?></span>
+                            </span>
+                        <?php elseif (!empty($card['is_placeholder']) && $key === 'revenue') : ?>
+                            <span class="hw-author-dash__metric-note"><?php esc_html_e('Monetization coming soon', 'default'); ?></span>
+                        <?php endif; ?>
+                    </div>
+                </article>
+            <?php endforeach; ?>
+        </div>
+        <?php
+        return ob_get_clean();
+    }
+}
+
+$hw_dash_overview_render = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardOverviewRender.php';
+if (is_readable($hw_dash_overview_render)) {
+    require_once $hw_dash_overview_render;
+}
+
+if (!function_exists('hw_author_dashboard_shortcode')) {
+    function hw_author_dashboard_shortcode($atts = []) {
+        $atts = shortcode_atts(['panel' => ''], (array) $atts, 'hearthwrite_author_dashboard');
+        return hw_author_dashboard_render($atts['panel'] !== '' ? $atts['panel'] : null);
+    }
+}
+
+add_shortcode('hearthwrite_author_dashboard', 'hw_author_dashboard_shortcode');
+
+if (!function_exists('hw_author_dashboard_stories_shortcode')) {
+    function hw_author_dashboard_stories_shortcode() {
+        return hw_author_dashboard_render('stories');
+    }
+}
+
+add_shortcode('hearthwrite_author_dashboard_stories', 'hw_author_dashboard_stories_shortcode');
+
+/**
+ * Ensure /studio/ exists (published page with dashboard shortcode).
+ */
+if (!function_exists('hw_author_dashboard_ensure_studio_page')) {
+    function hw_author_dashboard_ensure_studio_page() {
+        if (is_admin() && !wp_doing_ajax()) {
+            return;
+        }
+
+        $stored_id = (int) get_option('hw_studio_page_id', 0);
+        if ($stored_id > 0) {
+            $stored = get_post($stored_id);
+            if ($stored instanceof WP_Post && $stored->post_type === 'page' && $stored->post_status === 'publish') {
+                return;
+            }
+        }
+
+        $existing = get_page_by_path('studio', OBJECT, 'page');
+        if ($existing instanceof WP_Post) {
+            if ($existing->post_status !== 'publish') {
+                wp_update_post([
+                    'ID' => $existing->ID,
+                    'post_status' => 'publish',
+                ]);
+            }
+            if (!has_shortcode((string) $existing->post_content, 'hearthwrite_author_dashboard')) {
+                wp_update_post([
+                    'ID' => $existing->ID,
+                    'post_content' => '[hearthwrite_author_dashboard]',
+                ]);
+            }
+            update_option('hw_studio_page_id', $existing->ID);
+            return;
+        }
+
+        $page_id = wp_insert_post([
+            'post_title' => 'Writing Studio',
+            'post_name' => 'studio',
+            'post_status' => 'publish',
+            'post_type' => 'page',
+            'post_content' => '[hearthwrite_author_dashboard]',
+        ], true);
+
+        if (!is_wp_error($page_id) && $page_id) {
+            update_option('hw_studio_page_id', (int) $page_id);
+            flush_rewrite_rules(false);
+        }
+    }
+}
+add_action('init', 'hw_author_dashboard_ensure_studio_page', 12);
+
+add_filter('the_content', static function ($content) {
+    if (!hw_author_dashboard_is_studio_page()) {
+        return $content;
+    }
+    if (has_shortcode((string) $content, 'hearthwrite_author_dashboard')) {
+        return $content;
+    }
+    return do_shortcode('[hearthwrite_author_dashboard]');
+}, 8);

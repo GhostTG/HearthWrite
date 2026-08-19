@@ -1,3 +1,4 @@
+<?php
 /**
  * Hearthwrite Metrics Engine
  * Calculates Fan Strength, Fan Loyalty, Community Activity, and Hidden Gem Score.
@@ -337,10 +338,6 @@ function hw_metrics_debug_shortcode($atts = []) {
         'hidden_gem' => hw_metric_num($story_id, 'hw_hidden_gem_score'),
     ];
 
-    ob_start();
-    ?>
-    <pre class="hw-metrics-debug"><?php echo esc_html(print_r($metrics, true)); ?></pre>
-    <?php
-    return ob_get_clean();
+    return '<pre class="hw-metrics-debug">' . esc_html(print_r($metrics, true)) . '</pre>';
 }
 add_shortcode('hw_metrics_debug', 'hw_metrics_debug_shortcode');

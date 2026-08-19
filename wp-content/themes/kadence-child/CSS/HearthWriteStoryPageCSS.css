@@ -1123,6 +1123,22 @@ button.hw-cover-wrap {
   font-weight: 750;
 }
 
+.hw-rating-review-count.is-low-confidence {
+  color: var(--hw-text-soft);
+  font-style: italic;
+}
+
+.hw-rating-bar-row.is-muted > span,
+.hw-rating-bar-row.is-muted > strong {
+  color: rgba(255, 255, 255, 0.38);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.hw-rating-bar-row.is-muted .hw-rating-bar {
+  opacity: 0.45;
+}
+
 .hw-star-text {
   display: inline-flex;
   align-items: center;

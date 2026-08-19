@@ -164,7 +164,7 @@ function hw_chapter_discussion_reader_fan_profile($story_id, $user_id, $reader_k
     $comments_t = hw_table_name('hw_chapter_comments');
     $votes_t = hw_table_name('hw_chapter_comment_votes');
     $likes_t = hw_table_name('hw_chapter_likes');
-    $interactions_t = hw_table_name('hw_interactions');
+    $interactions_t = hw_table_name('hw_reader_interactions');
 
     $comments_posted = (int) $wpdb->get_var($wpdb->prepare(
         "SELECT COUNT(*) FROM {$comments_t} WHERE story_id = %d AND reader_key = %s",

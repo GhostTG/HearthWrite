@@ -39,11 +39,20 @@ if (KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP && !defined('KCHW_HEARTHWRITE_PHP_BOOTSTR
     if (!function_exists('hw_table_name')) {
         $kchw_hw_require_child_php('HearthWriteCoreSystems.php');
     }
+    if (!function_exists('hw_recalculate_story_ratings')) {
+        $kchw_hw_require_child_php('HearthWriteRatings.php');
+    }
     if (!function_exists('hw_ajax_get_chapter_comments')) {
         $kchw_hw_require_child_php('HearthWriteChapterDiscussion.php');
     }
     if (!function_exists('hw_story_hero_shortcode')) {
         $kchw_hw_require_child_php('HearthWriteStoryHeroShortcode.php');
+    }
+    if (!function_exists('hw_ajax_track_chapter_open')) {
+        $kchw_hw_require_child_php('HearthWriteTracking1.php');
+    }
+    if (!function_exists('hw_calculate_story_metrics')) {
+        $kchw_hw_require_child_php('HearthWriteMetricsEngine.php');
     }
 }
 
@@ -76,6 +85,125 @@ if (!function_exists('kchw_hw_bootstrap_hearthwrite_hero_php')) {
 }
 add_action('plugins_loaded', 'kchw_hw_bootstrap_hearthwrite_hero_php', 6);
 add_action('after_setup_theme', 'kchw_hw_bootstrap_hearthwrite_hero_php', 1);
+
+/**
+ * Core Systems (homepage shortcode, tables, AJAX) from child when WPCode #432 is draft or eval fails.
+ */
+if (!function_exists('kchw_hw_bootstrap_hearthwrite_core_php')) {
+    function kchw_hw_bootstrap_hearthwrite_core_php() {
+        if (defined('KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP') && KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP) {
+            return;
+        }
+        if (function_exists('hw_table_name')) {
+            return;
+        }
+        $dir = trailingslashit(get_stylesheet_directory()) . 'PHP' . DIRECTORY_SEPARATOR;
+        $icons = $dir . 'HearthWriteIconsPack.php';
+        $core = $dir . 'HearthWriteCoreSystems.php';
+        if (!function_exists('hw_icon') && is_readable($icons)) {
+            require_once $icons;
+        }
+        if (!function_exists('hw_table_name') && is_readable($core)) {
+            require_once $core;
+        }
+        $ratings = $dir . 'HearthWriteRatings.php';
+        if (!function_exists('hw_recalculate_story_ratings') && is_readable($ratings)) {
+            require_once $ratings;
+        }
+    }
+}
+add_action('plugins_loaded', 'kchw_hw_bootstrap_hearthwrite_core_php', 5);
+add_action('after_setup_theme', 'kchw_hw_bootstrap_hearthwrite_core_php', 0);
+
+/**
+ * Chapter tracking (opens, milestones, state) from child when WPCode tracking snippet is absent.
+ */
+if (!function_exists('kchw_hw_bootstrap_hearthwrite_tracking_php')) {
+    function kchw_hw_bootstrap_hearthwrite_tracking_php() {
+        if (function_exists('hw_ajax_track_chapter_open')) {
+            return;
+        }
+        $tracking = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteTracking1.php';
+        if (is_readable($tracking)) {
+            require_once $tracking;
+        }
+    }
+}
+add_action('plugins_loaded', 'kchw_hw_bootstrap_hearthwrite_tracking_php', 7);
+add_action('after_setup_theme', 'kchw_hw_bootstrap_hearthwrite_tracking_php', 2);
+
+/**
+ * Sitewide global navigation (always from child theme — independent of WPCode Core toggle).
+ */
+if (!function_exists('hw_render_global_nav')) {
+    $kchw_global_nav = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteGlobalNav.php';
+    if (is_readable($kchw_global_nav)) {
+        require_once $kchw_global_nav;
+    }
+}
+
+/**
+ * Author Dashboard shell (/studio/) — always from child theme.
+ *
+ * Low-data visual mode: seeded dummy metrics for admin authors only (never written to DB).
+ * Override in wp-config.php: define('HW_AUTHOR_DASHBOARD_LOW_DATA_MODE', true|false);
+ */
+if (!defined('HW_AUTHOR_DASHBOARD_LOW_DATA_MODE')) {
+    define('HW_AUTHOR_DASHBOARD_LOW_DATA_MODE', defined('WP_DEBUG') && WP_DEBUG);
+}
+if (!function_exists('hw_author_dashboard_shortcode')) {
+    $kchw_author_dashboard = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboard.php';
+    if (is_readable($kchw_author_dashboard)) {
+        require_once $kchw_author_dashboard;
+    }
+}
+
+/**
+ * Kadence boxed layout forces white .content-bg — unbox Hearthwrite shell pages.
+ */
+add_filter('body_class', static function ($classes) {
+    if (is_admin()) {
+        return $classes;
+    }
+
+    $unbox = false;
+
+    if (is_404()) {
+        $unbox = true;
+        $classes[] = 'hw-error-page';
+    }
+
+    if (is_singular('page')) {
+        $post = get_queried_object();
+        if ($post instanceof WP_Post) {
+            $content = (string) $post->post_content;
+            if (
+                $post->post_name === 'studio'
+                || has_shortcode($content, 'hearthwrite_author_dashboard')
+                || has_shortcode($content, 'hearthwrite_collections')
+                || $post->post_name === 'collections'
+            ) {
+                $unbox = true;
+            }
+        }
+    }
+
+    if (function_exists('kchw_hw_is_hearthwrite_collection_archive_route') && kchw_hw_is_hearthwrite_collection_archive_route()) {
+        $unbox = true;
+        if (!in_array('hw-collections-page', $classes, true)) {
+            $classes[] = 'hw-collections-page';
+        }
+    }
+
+    if ($unbox) {
+        $classes = array_values(array_diff($classes, ['content-style-boxed']));
+        if (!in_array('content-style-unboxed', $classes, true)) {
+            $classes[] = 'content-style-unboxed';
+        }
+    }
+
+    return $classes;
+}, 99);
 
 add_action('wp_loaded', static function () {
     if (!function_exists('hw_story_hero_shortcode')) {
@@ -186,14 +314,11 @@ add_action('wp_enqueue_scripts', static function () {
             kchw_hw_child_asset_ver('JS/HearthWriteExplore.js'),
             true
         );
-        $env = function_exists('wp_get_environment_type') ? (string) wp_get_environment_type() : 'production';
-        $visual_dummy = (defined('WP_DEBUG') && WP_DEBUG)
-            || (defined('HW_COLLECTIONS_LOW_DATA_MODE') && HW_COLLECTIONS_LOW_DATA_MODE)
-            || (defined('HW_EXPLORE_VISUAL_DUMMY') && HW_EXPLORE_VISUAL_DUMMY)
-            || in_array($env, ['local', 'development'], true);
+        $visual_dummy = (defined('HW_EXPLORE_VISUAL_DUMMY') && HW_EXPLORE_VISUAL_DUMMY)
+            || (isset($_GET['hw_explore_dummy']) && (string) $_GET['hw_explore_dummy'] === '1');
         $pad_empty = $visual_dummy
-            || (defined('WP_DEBUG') && WP_DEBUG)
-            || (defined('HW_EXPLORE_PAD_EMPTY') && HW_EXPLORE_PAD_EMPTY);
+            || (defined('HW_EXPLORE_PAD_EMPTY') && HW_EXPLORE_PAD_EMPTY)
+            || (isset($_GET['hw_explore_pad']) && (string) $_GET['hw_explore_pad'] === '1');
         wp_localize_script('kchw-hw-explore', 'HearthwriteExplore', [
             'storiesEndpoint' => esc_url_raw(rest_url('hw/v1/explore/stories')),
             'filtersEndpoint' => esc_url_raw(rest_url('hw/v1/explore/filters')),
@@ -308,12 +433,17 @@ add_action('wp_enqueue_scripts', static function () {
                     'setEmoji' => 'hw_set_chapter_emoji_reaction',
                 ],
                 'icons' => [
-                    'clock' => '◷',
-                    'calendar' => '◉',
-                    'heart' => '♡',
-                    'comment' => '💬',
-                    'bookmark' => '⟡',
+                    'clock' => function_exists('hw_icon') ? hw_icon('clock', 'hw-chapter-main__meta-icon') : '◷',
+                    'calendar' => function_exists('hw_icon') ? hw_icon('calendar', 'hw-chapter-main__meta-icon') : '◉',
+                    'heart' => function_exists('hw_icon') ? hw_icon('heart', 'hw-chapter-main__meta-icon') : '♡',
+                    'comment' => function_exists('hw_icon') ? hw_icon('comment', 'hw-chapter-main__meta-icon') : '💬',
+                    'bookmark' => function_exists('hw_icon') ? hw_icon('bookmark', 'hw-chapter-main__meta-icon') : '⟡',
                 ],
+                'bookmarkSavedLabel' => __('Bookmark saved', 'default'),
+                'bookmarkPlaceLabel' => __('Place bookmark here', 'default'),
+                'bookmarkResumePrompt' => __('Resume from bookmarked location?', 'default'),
+                'bookmarkResumeYes' => __('Resume', 'default'),
+                'bookmarkResumeDismiss' => __('Dismiss', 'default'),
             ]);
     }
 }, 100);
@@ -325,6 +455,10 @@ add_action('wp_enqueue_scripts', static function () {
 add_action('wp_print_styles', static function () {
     if (is_admin()) {
         return;
+    }
+    if (!class_exists('WooCommerce')) {
+        wp_dequeue_style('kadence-woocommerce');
+        wp_deregister_style('kadence-woocommerce');
     }
     if (wp_style_is('kchw-hw-homepage', 'enqueued')) {
         wp_dequeue_style('hw-homepage-style');
@@ -384,82 +518,3 @@ add_filter('wpcode_snippet_output', static function ($output, $snippet) {
     }
     return $output;
 }, 10, 2);
-
-/**
- * Temporary chapter-reader source probe (remove after confirming live render path).
- * Injects HTML comment + visible banner immediately inside .hw-chapter-reader root.
- */
-add_filter('the_content', static function ($content) {
-    if (!is_singular('chapter') || strpos((string) $content, 'data-hw-chapter-layout-v1') === false) {
-        return $content;
-    }
-
-    $child_php_active = defined('KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP') && KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP;
-    $snippet_433_live = get_post_status(433) === 'publish';
-    if ($child_php_active) {
-        $php_source = 'child-theme:PHP/HearthWriteStoryHeroShortcode.php (KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP=true)';
-    } elseif ($snippet_433_live) {
-        $php_source = 'wpcode:snippet-433 (published; verify wpcode_snippets cache matches post_content)';
-    } else {
-        $php_source = 'child-theme:PHP/HearthWriteStoryHeroShortcode.php (WPCode #433 draft — functions.php bootstrap)';
-    }
-
-    $html_only = (string) $content;
-    if (preg_match('/<style id="hw-chapter-reader-css">[\s\S]*?<\/style>/', $html_only)) {
-        $html_only = preg_replace('/<style id="hw-chapter-reader-css">[\s\S]*?<\/style>/', '', $html_only, 1);
-    }
-    $has_polish_css = (bool) preg_match('/<style id="hw-chapter-reader-css">[\s\S]*Reader polish v2/', (string) $content);
-    $has_progress_head = strpos($html_only, 'hw-chapter-progress-chrome__head') !== false;
-    $has_distraction = strpos($html_only, 'data-hw-distraction-toggle') !== false;
-    $has_reading_progress_label = strpos($html_only, 'READING PROGRESS') !== false;
-    $inline_css_len = 0;
-    if (preg_match('/<style id="hw-chapter-reader-css">([\s\S]*?)<\/style>/', (string) $content, $m)) {
-        $inline_css_len = strlen($m[1]);
-    }
-
-    $enqueued_css = wp_style_is('kchw-hw-chapter-reader', 'enqueued') || wp_style_is('kchw-hw-chapter-reader', 'done');
-    $enqueued_js = wp_script_is('kchw-hw-chapter-reader', 'enqueued') || wp_script_is('kchw-hw-chapter-reader', 'done');
-    $wpcode_js = wp_script_is('hw-chapter-reader', 'enqueued') || wp_script_is('hw-chapter-reader', 'done');
-
-    $css_handle_ver = '';
-    if (wp_style_is('kchw-hw-chapter-reader', 'registered') || wp_style_is('kchw-hw-chapter-reader', 'enqueued')) {
-        global $wp_styles;
-        if (isset($wp_styles->registered['kchw-hw-chapter-reader'])) {
-            $css_handle_ver = (string) $wp_styles->registered['kchw-hw-chapter-reader']->ver;
-        }
-    }
-
-    $comment = sprintf(
-        '<!-- HW CHAPTER READER SOURCE: %s | markup_progress_head=%s | markup_reading_progress=%s | markup_distraction=%s | inline_polish_v2=%s | inline_css_bytes=%d | enqueue_kchw_css=%s ver=%s | enqueue_kchw_js=%s | enqueue_wpcode_hw-chapter-reader_js=%s -->',
-        $php_source,
-        $has_progress_head ? 'yes' : 'no',
-        $has_reading_progress_label ? 'yes' : 'no',
-        $has_distraction ? 'yes' : 'no',
-        $has_polish_css ? 'yes' : 'no',
-        $inline_css_len,
-        $enqueued_css ? 'yes' : 'no',
-        $css_handle_ver,
-        $enqueued_js ? 'yes' : 'no',
-        $wpcode_js ? 'yes' : 'no'
-    );
-
-    $banner = sprintf(
-        '<p class="hw-reader-source-probe" data-hw-reader-source-probe style="margin:0 0 14px;padding:10px 14px;border:2px dashed #f59e0b;border-radius:8px;background:rgba(120,53,15,0.35);color:#fff7ed;font:600 11px/1.45 ui-monospace,Consolas,monospace;">%s<br>progress_head=%s | reading_progress=%s | distraction=%s | inline_polish_v2=%s | inline_css=%s bytes | kchw CSS ver=%s<br><small>View page source for &lt;!-- HW CHAPTER READER SOURCE --&gt; comment.</small></p>',
-        esc_html($php_source),
-        $has_progress_head ? 'yes' : 'no',
-        $has_distraction ? 'yes' : 'no',
-        $has_reading_progress_label ? 'yes' : 'no',
-        $has_polish_css ? 'yes' : 'no',
-        (string) $inline_css_len,
-        esc_html($css_handle_ver !== '' ? $css_handle_ver : 'n/a')
-    );
-
-    $replaced = preg_replace(
-        '/(<div class="hw-chapter-reader"[^>]*>)/',
-        $comment . '$1' . $banner,
-        (string) $content,
-        1
-    );
-
-    return is_string($replaced) ? $replaced : $content;
-}, 99);

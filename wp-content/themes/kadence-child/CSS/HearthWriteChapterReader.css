@@ -123,7 +123,7 @@ body.single-chapter .site-main-header-wrap {
 .hw-chapter-reader {
   --hw-reader-font-scale: 1;
   --hw-reader-line-height: 1.75;
-  --hw-reader-width: 760px;
+  --hw-reader-width: 820px;
   width: 100%;
   max-width: 100%;
   margin: 0;
@@ -928,16 +928,22 @@ body.single-chapter .site-main-header-wrap {
   stroke: currentColor;
 }
 
-.hw-chapter-main__meta-icon {
+.hw-chapter-main__meta-icon,
+.hw-chapter-main__meta .hw-icon.hw-chapter-main__meta-icon {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   width: 15px;
   height: 15px;
   color: #f0c995;
 }
 
-.hw-chapter-main__meta-icon svg {
+.hw-chapter-main__meta-icon svg,
+.hw-chapter-main__meta .hw-icon.hw-chapter-main__meta-icon svg {
   width: 100%;
   height: 100%;
+  display: block;
 }
 
 .hw-chapter-main__meta-bookmark {
@@ -2068,6 +2074,13 @@ body.single-chapter .site-main-header-wrap {
   background: rgba(234, 88, 12, 0.12);
 }
 
+.hw-chapter-sidebar__bookmark-hint {
+  margin: 6px 0 0;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  color: rgba(196, 169, 144, 0.78);
+}
+
 .hw-chapter-main__meta-bookmark.hw-reader-bookmark {
   appearance: none;
   border: 0;
@@ -2077,7 +2090,8 @@ body.single-chapter .site-main-header-wrap {
   color: inherit;
 }
 
-.hw-chapter-main__meta-bookmark.hw-reader-bookmark.is-active .hw-chapter-main__meta-icon {
+.hw-chapter-main__meta-bookmark.is-active .hw-chapter-main__meta-icon,
+.hw-chapter-main__meta-bookmark.is-active .hw-icon {
   color: #fbbf24;
 }
 
@@ -2132,6 +2146,47 @@ body.single-chapter .site-main-header-wrap {
   background: rgba(8, 5, 4, 0.92);
   backdrop-filter: blur(10px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.hw-reader-focus-chrome.hw-focus-toolbar-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -120%);
+}
+
+.hw-reader-focus-chrome.hw-focus-toolbar-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%);
+}
+
+.hw-reader-focus-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hw-reader-focus-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+  border-right: 1px solid rgba(212, 165, 116, 0.2);
+  margin-right: 2px;
+}
+
+.hw-reader-focus-group:last-of-type {
+  border-right: 0;
+  margin-right: 0;
+}
+
+.hw-reader-focus-quick-btn.is-active {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(234, 88, 12, 0.14);
+  color: #fde68a;
 }
 
 .hw-reader-focus-exit {
@@ -2188,7 +2243,7 @@ body.hw-distraction-free #masthead {
 
 body.hw-distraction-free .hw-chapter-layout {
   grid-template-columns: minmax(0, 1fr);
-  max-width: 920px;
+  max-width: min(100%, 1100px);
 }
 
 body.hw-distraction-free .hw-chapter-main {
@@ -2263,4 +2318,76 @@ body.hw-distraction-free .hw-chapter-reader {
   body.hw-distraction-free .hw-chapter-sidebar--right {
     display: none !important;
   }
+}
+
+.hw-chapter-bookmark-resume {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1002;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  max-width: min(92vw, 520px);
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(12, 7, 5, 0.94);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  font-size: 0.82rem;
+  color: #f4dec0;
+}
+
+.hw-chapter-bookmark-resume[hidden] {
+  display: none !important;
+}
+
+.hw-chapter-bookmark-resume__actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.hw-chapter-bookmark-resume__btn {
+  appearance: none;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 8px;
+  background: rgba(234, 88, 12, 0.2);
+  color: #fde68a;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.hw-chapter-bookmark-resume__btn--ghost {
+  background: transparent;
+  border-color: rgba(212, 165, 116, 0.35);
+  color: #c4a990;
+}
+
+.hw-chapter-bookmark-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  z-index: 1003;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: rgba(12, 7, 5, 0.92);
+  color: #fde68a;
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.hw-chapter-bookmark-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }

@@ -4,7 +4,7 @@
   window.HearthWriteChapterReader = Object.assign(
     {},
     window.HearthWriteChapterReader || {},
-    { assetVersion: '2026_05_15_reader_polish_v2' }
+    { assetVersion: '2026_05_15_reader_polish_v3' }
   );
 
   function debugLog() {
@@ -48,18 +48,22 @@
   var TOOL_DEFAULTS = {
     fontScale: 1,
     lineHeight: 1.75,
-    width: 760
+    width: 820
   };
   var STORAGE_KEYS = {
     fontScale: 'hw:readerFontScale',
     lineHeight: 'hw:readerLineHeight',
-    width: 'hw:readerWidth'
+    width: 'hw:readerWidth',
+    widthPreset: 'hw:readerWidthPreset'
   };
+  var WIDTH_PRESETS = { narrow: 720, comfortable: 820, wide: 980 };
+  var FOCUS_WIDTH_PRESETS = { narrow: 900, comfortable: 1000, wide: 1100 };
+  var WIDTH_PRESET_DEFAULT = 'comfortable';
 
-  /** Reading width: incremental steps (px). Default 760 is included between step rungs. */
+  /** Reading width: incremental steps (px). Default 820 is included between step rungs. */
   var READER_WIDTH_MIN = 560;
-  var READER_WIDTH_MAX = 1040;
-  var READER_WIDTH_DEFAULT = 760;
+  var READER_WIDTH_MAX = 1100;
+  var READER_WIDTH_DEFAULT = 820;
   var READER_WIDTH_STEP = 80;
 
   /** Line height: incremental steps. */
@@ -248,22 +252,107 @@
     applyReaderTheme(root, next);
   }
 
-  function applyDistractionMode(root, on) {
+  function readWidthPreset() {
+    var preset = String(window.localStorage.getItem(STORAGE_KEYS.widthPreset) || WIDTH_PRESET_DEFAULT);
+    if (!WIDTH_PRESETS[preset]) preset = WIDTH_PRESET_DEFAULT;
+    return preset;
+  }
+
+  function widthPxForPreset(preset, inFocus) {
+    var map = inFocus ? FOCUS_WIDTH_PRESETS : WIDTH_PRESETS;
+    return map[preset] || WIDTH_PRESETS.comfortable;
+  }
+
+  function applyWidthPreset(root, vals, preset) {
+    var p = preset || readWidthPreset();
+    var inFocus = document.body.classList.contains('hw-distraction-free');
+    vals.width = widthPxForPreset(p, inFocus);
+    window.localStorage.setItem(STORAGE_KEYS.widthPreset, p);
+    applyReaderVars(root, vals);
+    saveToolSettings(vals);
+    syncFocusWidthButtons(root, p);
+    syncToolButtonState(root, vals);
+  }
+
+  function syncFocusWidthButtons(root, preset) {
+    root.querySelectorAll('[data-hw-focus-width]').forEach(function (btn) {
+      var mode = String(btn.getAttribute('data-hw-focus-width') || '');
+      var active = mode === preset;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function applyDistractionMode(root, on, toolSettings) {
     document.body.classList.toggle('hw-distraction-free', !!on);
     root.classList.toggle('hw-reader--focus-mode', !!on);
     var chrome = root.querySelector('[data-hw-focus-chrome]');
     var foot = root.querySelector('[data-hw-focus-foot]');
     var topProgress = root.querySelector('[data-reader-top-progress], .hw-chapter-progress-chrome');
-    if (chrome) chrome.hidden = !on;
+    if (chrome) {
+      chrome.hidden = !on;
+      if (on) {
+        chrome.classList.add('hw-focus-toolbar-visible');
+        chrome.classList.remove('hw-focus-toolbar-hidden');
+      }
+    }
     if (foot) foot.hidden = !on;
     if (topProgress) topProgress.hidden = !!on;
     root.querySelectorAll('[data-hw-distraction-toggle]').forEach(function (btn) {
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    if (toolSettings) applyWidthPreset(root, toolSettings, readWidthPreset());
+    if (on) initFocusToolbarAutoHide(root);
   }
 
-  function initDistractionMode(root) {
-    applyDistractionMode(root, readDistraction());
+  function initFocusToolbarAutoHide(root) {
+    var chrome = root.querySelector('[data-hw-focus-chrome]');
+    if (!chrome || chrome._hwFocusToolbarWired) return;
+    chrome._hwFocusToolbarWired = true;
+    var lastScrollY = window.scrollY || 0;
+    var ticking = false;
+
+    function showToolbar() {
+      chrome.classList.add('hw-focus-toolbar-visible');
+      chrome.classList.remove('hw-focus-toolbar-hidden');
+    }
+
+    function hideToolbar() {
+      if ((window.scrollY || 0) < 100) return;
+      chrome.classList.add('hw-focus-toolbar-hidden');
+      chrome.classList.remove('hw-focus-toolbar-visible');
+    }
+
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(function () {
+        var y = window.scrollY || 0;
+        var delta = y - lastScrollY;
+        if (y < 100) showToolbar();
+        else if (delta > 8) hideToolbar();
+        else if (delta < -8) showToolbar();
+        lastScrollY = y;
+        ticking = false;
+      });
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('mousemove', function (event) {
+      if (event && event.clientY < 90) showToolbar();
+    }, { passive: true });
+    window.addEventListener(
+      'touchstart',
+      function (event) {
+        var touch = event.touches && event.touches[0];
+        if (touch && touch.clientY < 120) showToolbar();
+      },
+      { passive: true }
+    );
+  }
+
+  function initDistractionMode(root, toolSettings) {
+    applyDistractionMode(root, readDistraction(), toolSettings);
     applyReaderTheme(root, readReaderTheme());
   }
 
@@ -358,8 +447,8 @@
   }
 
   function updateTocCompletedStates(root, storyId, activeChapterId) {
-    var farthest = getStoredFarthest(storyId);
-    var farthestIndex = farthest ? Number(farthest.index) || 0 : 0;
+    var progress = getReadingProgress(storyId);
+    var farthestIndex = progress ? Number(progress.index) || 0 : 0;
     var activeOrd = 0;
     root.querySelectorAll('.hw-chapter-sidebar__toc-item').forEach(function (li) {
       var link = li.querySelector('[data-hw-toc-link]');
@@ -666,7 +755,7 @@
 
     var streamEl = root.querySelector('[data-hw-reader-stream]');
     var sid = Number(root.getAttribute('data-hw-story-id') || 0) || 0;
-    storeFarthest(chapterSection, streamEl, sid);
+    updateReadingProgress(chapterSection, streamEl, sid);
     updateAllReaderProgress(root, streamEl);
     syncLikeUIForChapter(root, chapterSection);
 
@@ -802,18 +891,19 @@
     var iconBookmark = String(icons.bookmark || '⟡');
     var bookmarkOn = !!payload.bookmark_state;
     var bookmarkClass = bookmarkOn ? ' is-active' : '';
+    var placeLabel = String(cfg.bookmarkPlaceLabel || 'Place bookmark here');
     return (
       '<p class="hw-chapter-main__kicker">CHAPTER ' + chapterNo + '</p>' +
       '<h1 class="hw-chapter-main__title"></h1>' +
       '<div class="hw-chapter-main__meta">' +
-      '  <span><span class="hw-chapter-main__meta-icon" aria-hidden="true">' + iconClock + '</span>' + readTime + ' min read</span>' +
-      '  <span><span class="hw-chapter-main__meta-icon" aria-hidden="true">' + iconCalendar + '</span>' + publishDate + '</span>' +
+      '  <span>' + metaIconHtml(iconClock) + readTime + ' min read</span>' +
+      '  <span>' + metaIconHtml(iconCalendar) + publishDate + '</span>' +
       '  <span class="hw-chapter-main__meta-like-wrap">' +
       '    <button type="button" class="hw-chapter-main__meta-like hw-chapter-like-button' + (likedOn ? ' is-active' : '') + '" data-chapter-like-button data-chapter-id="' + String(payload.chapter_id || 0) + '" aria-pressed="' + (likedOn ? 'true' : 'false') + '" title="Like chapter">' +
       '      <span class="hw-chapter-main__meta-icon" aria-hidden="true">' + iconHeart + '</span></button>' +
       '    <span data-chapter-like-count>' + likeCount + '</span></span>' +
-      '  <span><span class="hw-chapter-main__meta-icon" aria-hidden="true">' + iconComment + '</span>' + commentCount + '</span>' +
-      '  <button type="button" class="hw-chapter-main__meta-bookmark hw-reader-bookmark' + bookmarkClass + '" data-reader-bookmark data-chapter-id="' + String(payload.chapter_id || 0) + '" aria-pressed="' + (bookmarkOn ? 'true' : 'false') + '" title="Mark this chapter as last read"><span class="hw-chapter-main__meta-icon" aria-hidden="true">' + iconBookmark + '</span></button>' +
+      '  <span>' + metaIconHtml(iconComment) + commentCount + '</span>' +
+      '  <button type="button" class="hw-chapter-main__meta-bookmark' + bookmarkClass + '" data-chapter-scroll-bookmark data-chapter-id="' + String(payload.chapter_id || 0) + '" aria-pressed="' + (bookmarkOn ? 'true' : 'false') + '" title="' + placeLabel + '">' + metaIconHtml(iconBookmark) + '</button>' +
       '</div>' +
       '<div class="hw-chapter-main__ornament" aria-hidden="true"><span></span><span class="hw-chapter-main__ornament-icon">✦</span><span></span></div>' +
       '<article class="hw-reader-chapter-body hw-chapter-body hw-reader-content" data-hw-reader-article></article>' +
@@ -1024,7 +1114,7 @@
     var chapters = getChapters(stream);
     var sid = Number(root.getAttribute('data-hw-story-id') || 0) || 0;
     if (clampPct(state.currentChapterProgress) / 100 >= 0.1) {
-      storeFarthest(activeSection, stream, sid);
+      updateReadingProgress(activeSection, stream, sid);
     }
     updateAllReaderProgress(root, stream);
   }
@@ -1038,11 +1128,17 @@
   function readToolSettings() {
     var fontScale = Number(window.localStorage.getItem(STORAGE_KEYS.fontScale) || TOOL_DEFAULTS.fontScale);
     var lineHeight = Number(window.localStorage.getItem(STORAGE_KEYS.lineHeight) || TOOL_DEFAULTS.lineHeight);
-    var width = Number(window.localStorage.getItem(STORAGE_KEYS.width) || TOOL_DEFAULTS.width);
+    var preset = readWidthPreset();
+    var inFocus = document.body.classList.contains('hw-distraction-free');
+    var width = widthPxForPreset(preset, inFocus);
+    var storedWidth = Number(window.localStorage.getItem(STORAGE_KEYS.width) || 0);
+    if (!window.localStorage.getItem(STORAGE_KEYS.widthPreset) && storedWidth) {
+      width = snapReaderWidth(storedWidth);
+    }
     return {
       fontScale: Math.min(1.25, Math.max(0.85, isFinite(fontScale) ? fontScale : TOOL_DEFAULTS.fontScale)),
       lineHeight: snapReaderLineHeight(lineHeight),
-      width: snapReaderWidth(width)
+      width: width
     };
   }
 
@@ -1071,13 +1167,25 @@
     });
   }
 
-  function farthestStorageKey(storyId) {
-    return 'hw:farthestChapter:' + String(storyId || 'default');
+  function scrollBookmarkKey(storyId) {
+    return 'hw:scrollBookmark:' + String(storyId || 'default');
   }
 
-  function getStoredFarthest(storyId) {
+  function readingProgressKey(storyId) {
+    return 'hw:readingProgress:' + String(storyId || 'default');
+  }
+
+  function getScrollBookmark(storyId) {
     try {
-      return JSON.parse(window.localStorage.getItem(farthestStorageKey(storyId)) || 'null');
+      return JSON.parse(window.localStorage.getItem(scrollBookmarkKey(storyId)) || 'null');
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function getReadingProgress(storyId) {
+    try {
+      return JSON.parse(window.localStorage.getItem(readingProgressKey(storyId)) || 'null');
     } catch (_e) {
       return null;
     }
@@ -1091,31 +1199,104 @@
     return i >= 0 ? i + 1 : 0;
   }
 
-  function storeFarthest(chapter, stream, storyId) {
+  function updateReadingProgress(chapter, stream, storyId) {
     if (!chapter) return;
     var id = String(chapter.getAttribute('data-chapter-id') || '');
     var index = chapterOrdinalForStore(chapter, stream);
     if (!id || !index) return;
-    var current = getStoredFarthest(storyId);
+    var current = getReadingProgress(storyId);
     if (current && Number(current.index) > index) return;
-    window.localStorage.setItem(farthestStorageKey(storyId), JSON.stringify({ id: id, index: index }));
-    updateBookmarkUI(id);
+    window.localStorage.setItem(readingProgressKey(storyId), JSON.stringify({ id: id, index: index }));
     var root = document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
     if (root) updateTocCompletedStates(root, storyId, id);
   }
 
-  function updateBookmarkUI(chapterId) {
-    var id = String(chapterId || '');
-    document.querySelectorAll('[data-reader-bookmark], .hw-reader-bookmark').forEach(function (btn) {
-      var active = String(btn.getAttribute('data-chapter-id') || '') === id;
+  function metaIconHtml(iconHtml) {
+    var html = String(iconHtml || '');
+    if (html.indexOf('hw-chapter-main__meta-icon') !== -1) return html;
+    return '<span class="hw-chapter-main__meta-icon" aria-hidden="true">' + html + '</span>';
+  }
+
+  function updateScrollBookmarkUI(storyId) {
+    var stored = getScrollBookmark(storyId);
+    var id = stored && stored.chapterId ? String(stored.chapterId) : '';
+    document.querySelectorAll('[data-chapter-scroll-bookmark]').forEach(function (btn) {
+      var active = id && String(btn.getAttribute('data-chapter-id') || '') === id;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
   }
 
-  function initFarthestBookmarkRestore(storyId) {
-    var stored = getStoredFarthest(storyId);
-    if (stored && stored.id) updateBookmarkUI(String(stored.id));
+  function showBookmarkToast(root, message) {
+    var toast = root.querySelector('[data-hw-bookmark-toast]');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.className = 'hw-chapter-bookmark-toast';
+      toast.setAttribute('data-hw-bookmark-toast', '');
+      toast.setAttribute('role', 'status');
+      root.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add('is-visible');
+    window.clearTimeout(toast._hwHideTimer);
+    toast._hwHideTimer = window.setTimeout(function () {
+      toast.classList.remove('is-visible');
+    }, 2400);
+  }
+
+  function getActiveChapterForBookmark(stream) {
+    var chapters = getChapters(stream);
+    return getChapterAtViewportCenter(chapters) || getActiveChapterByViewport(chapters) || chapters[0] || null;
+  }
+
+  function placeScrollBookmark(root, stream, storyId, cfg) {
+    var chapter = getActiveChapterForBookmark(stream);
+    if (!chapter) return;
+    var chapterId = String(chapter.getAttribute('data-chapter-id') || '');
+    if (!chapterId) return;
+    var payload = {
+      chapterId: chapterId,
+      scrollY: window.scrollY || document.documentElement.scrollTop || 0,
+      index: chapterOrdinalForStore(chapter, stream),
+      savedAt: Date.now()
+    };
+    window.localStorage.setItem(scrollBookmarkKey(storyId), JSON.stringify(payload));
+    try {
+      window.sessionStorage.removeItem('hw:bookmarkResumeDismiss:' + scrollBookmarkKey(storyId));
+    } catch (_e) {}
+    updateScrollBookmarkUI(storyId);
+    showBookmarkToast(root, String(cfg.bookmarkSavedLabel || 'Bookmark saved'));
+  }
+
+  function resumeScrollBookmark(root, stream, storyId) {
+    var stored = getScrollBookmark(storyId);
+    if (!stored || !stored.chapterId) return;
+    var section = stream.querySelector('[data-chapter-id="' + escapeChapterIdForSelector(stored.chapterId) + '"]');
+    if (section) {
+      section.scrollIntoView({ behavior: 'auto', block: 'start' });
+    }
+    window.requestAnimationFrame(function () {
+      window.scrollTo({ top: Number(stored.scrollY) || 0, behavior: 'smooth' });
+    });
+    var resume = root.querySelector('[data-hw-bookmark-resume]');
+    if (resume) resume.hidden = true;
+  }
+
+  function initScrollBookmarkResume(root, stream, storyId, cfg) {
+    updateScrollBookmarkUI(storyId);
+    var stored = getScrollBookmark(storyId);
+    if (!stored || !stored.chapterId) return;
+    var dismissKey = 'hw:bookmarkResumeDismiss:' + scrollBookmarkKey(storyId);
+    try {
+      if (window.sessionStorage.getItem(dismissKey) === String(stored.savedAt || '')) return;
+    } catch (_e) {}
+    var resume = root.querySelector('[data-hw-bookmark-resume]');
+    if (!resume) return;
+    var text = resume.querySelector('[data-hw-bookmark-resume-text]');
+    if (text) text.textContent = String(cfg.bookmarkResumePrompt || 'Resume from bookmarked location?');
+    resume.hidden = false;
+    resume._hwStored = stored;
+    resume._hwDismissKey = dismissKey;
   }
 
   function escapeChapterIdForSelector(id) {
@@ -2051,30 +2232,6 @@
     }, { passive: true });
   }
 
-  document.addEventListener('click', function (event) {
-    var btn = event.target.closest('[data-reader-bookmark], .hw-reader-bookmark');
-    if (!btn) return;
-    var readerRoot = document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
-    if (!readerRoot || !readerRoot.contains(btn)) return;
-    event.preventDefault();
-    var stream = readerRoot.querySelector('[data-hw-reader-stream]');
-    if (!stream) return;
-    var chapters = getChapters(stream);
-    var bid = String(btn.getAttribute('data-chapter-id') || '');
-    var chapter = null;
-    chapters.forEach(function (c) {
-      if (String(c.getAttribute('data-chapter-id')) === bid) chapter = c;
-    });
-    if (!chapter) return;
-    var sid = Number(readerRoot.getAttribute('data-hw-story-id') || 0) || 0;
-    var ord = chapterOrdinalForStore(chapter, stream);
-    window.localStorage.setItem(farthestStorageKey(sid), JSON.stringify({
-      id: String(chapter.getAttribute('data-chapter-id')),
-      index: ord
-    }));
-    updateBookmarkUI(chapter.getAttribute('data-chapter-id'));
-  }, true);
-
   document.addEventListener('click', async function (event) {
     var btn = event.target.closest('[data-reader-bottom-like]');
     if (!btn) return;
@@ -2395,17 +2552,15 @@
     state.autoAdvanceEnabled = readAutoAdvance();
     wireReaderToolControlAttributes(root);
     var toolSettings = readToolSettings();
-    applyReaderVars(root, toolSettings);
-    saveToolSettings(toolSettings);
-    syncToolButtonState(root, toolSettings);
+    applyWidthPreset(root, toolSettings, readWidthPreset());
     initTopProgressChrome(root, topProgress);
     if (topProgress) topProgress.classList.add('hw-reader-progress-sticky');
     hydrateBottomLikeBar(root, cfg);
-    initFarthestBookmarkRestore(storyId);
-    initDistractionMode(root);
+    initScrollBookmarkResume(root, stream, storyId, cfg);
+    initDistractionMode(root, toolSettings);
     initSessionTimeSpent(root);
-    var farthestStored = getStoredFarthest(storyId);
-    updateTocCompletedStates(root, storyId, farthestStored ? String(farthestStored.id || '') : '');
+    var progressStored = getReadingProgress(storyId);
+    updateTocCompletedStates(root, storyId, progressStored ? String(progressStored.id || '') : '');
 
     stream.querySelectorAll('[data-hw-stream-chapter]').forEach(function (section) {
       var id = Number(section.getAttribute('data-chapter-id') || 0) || 0;
@@ -2414,37 +2569,47 @@
 
     var initial = stream.querySelector('[data-hw-stream-chapter]');
     if (initial) {
-      var initialPayload = {
-        chapter_id: Number(initial.getAttribute('data-chapter-id') || 0) || 0,
-        current_chapter_index: Number(initial.getAttribute('data-chapter-index') || 1) || 1,
-        prev_chapter_id: Number(initial.getAttribute('data-prev-chapter-id') || 0) || 0,
-        next_chapter_id: Number(initial.getAttribute('data-next-chapter-id') || 0) || 0,
-        prev_permalink: String(initial.getAttribute('data-prev-permalink') || ''),
-        next_permalink: String(initial.getAttribute('data-next-permalink') || ''),
-        permalink: String(initial.getAttribute('data-permalink') || ''),
-        comment_count: Number(initial.getAttribute('data-comment-count') || 0) || 0,
-        like_count: Number(initial.getAttribute('data-like-count') || 0) || 0,
-        liked: initial.getAttribute('data-liked') === '1',
-        read_time: Number(initial.getAttribute('data-read-time') || 1) || 1,
-        publish_date: String(initial.getAttribute('data-publish-date') || ''),
-        story_id: Number(initial.getAttribute('data-story-id') || 0) || 0,
-        total_chapters: Number(initial.getAttribute('data-total-chapters') || 1) || 1,
-        bookmark_state: initial.getAttribute('data-bookmark-state') === '1',
-        title: (initial.querySelector('.hw-chapter-main__title') || {}).textContent || '',
-        chapter_html: ''
-      };
-      var replacedInitial = renderChapterSection(initial, initialPayload, cfg, true);
-      var oldId = initialPayload.chapter_id;
-      if (oldId) {
-        delete state.loadedChapters[oldId];
-        state.loadedChapters[oldId] = replacedInitial;
-      }
+      var article = initial.querySelector('.hw-chapter-body, [data-hw-reader-article], .hw-chapter-main__article, article');
+      var hasServerHtml = !!(article && String(article.innerHTML || '').replace(/\s+/g, '').length > 40);
       var initialId = Number(initial.getAttribute('data-chapter-id') || 0) || 0;
-      state.activeChapterId = initialId;
-      state.currentChapterProgress = 0;
-      setActiveChapter(replacedInitial, root);
-      populateChapterLikeMapFromDom(stream);
-      syncLikeUIForChapter(root, replacedInitial);
+      if (hasServerHtml) {
+        state.activeChapterId = initialId;
+        state.currentChapterProgress = 0;
+        setActiveChapter(initial, root);
+        populateChapterLikeMapFromDom(stream);
+        syncLikeUIForChapter(root, initial);
+      } else {
+        var initialPayload = {
+          chapter_id: initialId,
+          current_chapter_index: Number(initial.getAttribute('data-chapter-index') || 1) || 1,
+          prev_chapter_id: Number(initial.getAttribute('data-prev-chapter-id') || 0) || 0,
+          next_chapter_id: Number(initial.getAttribute('data-next-chapter-id') || 0) || 0,
+          prev_permalink: String(initial.getAttribute('data-prev-permalink') || ''),
+          next_permalink: String(initial.getAttribute('data-next-permalink') || ''),
+          permalink: String(initial.getAttribute('data-permalink') || ''),
+          comment_count: Number(initial.getAttribute('data-comment-count') || 0) || 0,
+          like_count: Number(initial.getAttribute('data-like-count') || 0) || 0,
+          liked: initial.getAttribute('data-liked') === '1',
+          read_time: Number(initial.getAttribute('data-read-time') || 1) || 1,
+          publish_date: String(initial.getAttribute('data-publish-date') || ''),
+          story_id: Number(initial.getAttribute('data-story-id') || 0) || 0,
+          total_chapters: Number(initial.getAttribute('data-total-chapters') || 1) || 1,
+          bookmark_state: initial.getAttribute('data-bookmark-state') === '1',
+          title: (initial.querySelector('.hw-chapter-main__title') || {}).textContent || '',
+          chapter_html: ''
+        };
+        var replacedInitial = renderChapterSection(initial, initialPayload, cfg, true);
+        var oldId = initialPayload.chapter_id;
+        if (oldId) {
+          delete state.loadedChapters[oldId];
+          state.loadedChapters[oldId] = replacedInitial;
+        }
+        state.activeChapterId = Number(replacedInitial.getAttribute('data-chapter-id') || 0) || initialId;
+        state.currentChapterProgress = 0;
+        setActiveChapter(replacedInitial, root);
+        populateChapterLikeMapFromDom(stream);
+        syncLikeUIForChapter(root, replacedInitial);
+      }
     } else {
       populateChapterLikeMapFromDom(stream);
     }
@@ -2535,17 +2700,53 @@
         return;
       }
 
+      var scrollBookmarkBtn = event.target.closest('[data-chapter-scroll-bookmark]');
+      if (scrollBookmarkBtn) {
+        event.preventDefault();
+        placeScrollBookmark(root, stream, storyId, cfg);
+        return;
+      }
+
+      var resumeGo = event.target.closest('[data-hw-bookmark-resume-go]');
+      if (resumeGo) {
+        event.preventDefault();
+        resumeScrollBookmark(root, stream, storyId);
+        return;
+      }
+
+      var resumeDismiss = event.target.closest('[data-hw-bookmark-resume-dismiss]');
+      if (resumeDismiss) {
+        event.preventDefault();
+        var resumeEl = root.querySelector('[data-hw-bookmark-resume]');
+        if (resumeEl && resumeEl._hwStored && resumeEl._hwDismissKey) {
+          try {
+            window.sessionStorage.setItem(resumeEl._hwDismissKey, String(resumeEl._hwStored.savedAt || ''));
+          } catch (_e) {}
+          resumeEl.hidden = true;
+        }
+        return;
+      }
+
       var distractionToggle = event.target.closest('[data-hw-distraction-toggle]');
       if (distractionToggle) {
         var nextDistraction = !readDistraction();
         writeDistraction(nextDistraction);
-        applyDistractionMode(root, nextDistraction);
+        applyDistractionMode(root, nextDistraction, toolSettings);
         return;
       }
 
       var focusFontDown = event.target.closest('[data-hw-focus-font-down]');
       if (focusFontDown) {
         toolSettings.fontScale = Math.max(0.85, Math.round((toolSettings.fontScale - 0.05) * 100) / 100);
+        applyReaderVars(root, toolSettings);
+        saveToolSettings(toolSettings);
+        syncToolButtonState(root, toolSettings);
+        return;
+      }
+
+      var focusFontReset = event.target.closest('[data-hw-focus-font-reset]');
+      if (focusFontReset) {
+        toolSettings.fontScale = 1;
         applyReaderVars(root, toolSettings);
         saveToolSettings(toolSettings);
         syncToolButtonState(root, toolSettings);
@@ -2563,10 +2764,8 @@
 
       var focusWidth = event.target.closest('[data-hw-focus-width]');
       if (focusWidth) {
-        toolSettings.width = stepReaderWidth(toolSettings.width, 1);
-        applyReaderVars(root, toolSettings);
-        saveToolSettings(toolSettings);
-        syncToolButtonState(root, toolSettings);
+        var preset = String(focusWidth.getAttribute('data-hw-focus-width') || WIDTH_PRESET_DEFAULT);
+        applyWidthPreset(root, toolSettings, preset);
         return;
       }
 

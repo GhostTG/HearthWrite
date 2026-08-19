@@ -174,6 +174,59 @@ function hw_hero_number($story_id, $key) {
 }
 }
 
+if (!function_exists('hw_hero_ratings_public')) {
+function hw_hero_ratings_public($story_id) {
+    if (function_exists('hw_ratings_public_display')) {
+        return hw_ratings_public_display($story_id);
+    }
+    return [
+        'score' => (float) hw_hero_meta($story_id, 'rating_weighted', 0),
+        'count' => (int) hw_hero_meta($story_id, 'rating_count', 0),
+        'confidence' => 0,
+        'raw' => 0,
+        'subtitle' => '',
+        'breakdown' => [],
+        'is_low_confidence' => false,
+    ];
+}
+}
+
+if (!function_exists('hw_hero_rating_category_score')) {
+function hw_hero_rating_category_score($story_id, $slug, $breakdown) {
+    $min = defined('HW_RATINGS_CATEGORY_MIN_DISPLAY') ? (int) HW_RATINGS_CATEGORY_MIN_DISPLAY : 5;
+    if (!empty($breakdown[$slug]) && (int) ($breakdown[$slug]['count'] ?? 0) >= $min) {
+        $w = (float) ($breakdown[$slug]['weighted'] ?? 0);
+        if ($w > 0) {
+            return $w;
+        }
+        return (float) ($breakdown[$slug]['raw'] ?? 0);
+    }
+    if ($slug === 'overall') {
+        $pub = hw_hero_ratings_public($story_id);
+        return (float) ($pub['score'] ?? 0);
+    }
+    $legacy_key = 'rating_' . $slug . '_average';
+    $legacy = (float) hw_hero_meta($story_id, $legacy_key, 0);
+    if ($legacy > 0) {
+        return $legacy;
+    }
+    $meta_map = [
+        'story' => 'interaction_rating_story',
+        'characters' => 'interaction_rating_characters',
+        'worldbuilding' => 'interaction_rating_worldbuilding',
+        'writing' => 'interaction_rating_writing',
+        'pacing' => 'interaction_rating_pacing',
+    ];
+    if (isset($meta_map[$slug])) {
+        $live = (float) hw_hero_review_average($story_id, $meta_map[$slug]);
+        if ($live > 0) {
+            return $live;
+        }
+    }
+    return -1;
+}
+}
+
 if (!function_exists('hw_hero_float')) {
 function hw_hero_float($story_id, $key, $decimals = 1) {
     return number_format_i18n((float) hw_hero_meta($story_id, $key, 0), $decimals);
@@ -661,29 +714,143 @@ function hw_hero_reader_completed_chapters_for_story($story_id) {
 }
 }
 
-if (!function_exists('hw_story_recalculate_cached_word_count')) {
-function hw_story_recalculate_cached_word_count($story_id) {
+if (!function_exists('hw_chapter_word_count')) {
+function hw_chapter_word_count($chapter_id, $content = null) {
+    $chapter_id = (int) $chapter_id;
+    if ($chapter_id <= 0) {
+        return 0;
+    }
+    $cached = get_post_meta($chapter_id, 'hw_chapter_word_count', true);
+    if ($cached !== '' && $cached !== false && is_numeric($cached) && (int) $cached >= 0) {
+        return (int) $cached;
+    }
+    if ($content === null) {
+        $content = (string) get_post_field('post_content', $chapter_id);
+    }
+    $n = str_word_count(wp_strip_all_tags((string) $content));
+    update_post_meta($chapter_id, 'hw_chapter_word_count', $n);
+    return $n;
+}
+}
+
+if (!function_exists('hw_story_query_published_chapter_ids')) {
+function hw_story_query_published_chapter_ids($story_id) {
     $story_id = (int) $story_id;
-    if ($story_id <= 0 || get_post_type($story_id) !== 'story') return 0;
+    if ($story_id <= 0) {
+        return [];
+    }
+    $story_match = '"' . (string) $story_id . '"';
     $q = new WP_Query([
         'post_type' => 'chapter',
         'post_status' => 'publish',
         'posts_per_page' => -1,
         'fields' => 'ids',
         'no_found_rows' => true,
-        'meta_query' => [[
-            'key' => 'story',
-            'value' => $story_id,
-            'compare' => '='
-        ]]
+        'orderby' => [
+            'meta_value_num' => 'ASC',
+            'date' => 'ASC',
+            'ID' => 'ASC',
+        ],
+        'meta_key' => 'chapter_number',
+        'meta_query' => [
+            'relation' => 'OR',
+            [
+                'key' => 'story',
+                'value' => $story_id,
+                'compare' => '=',
+            ],
+            [
+                'key' => 'story',
+                'value' => (string) $story_id,
+                'compare' => '=',
+            ],
+            [
+                'key' => 'story',
+                'value' => $story_match,
+                'compare' => 'LIKE',
+            ],
+        ],
     ]);
-    $total = 0;
-    foreach (($q->posts ?: []) as $chapter_id) {
-        $content = (string) get_post_field('post_content', (int) $chapter_id);
-        $total += str_word_count(wp_strip_all_tags($content));
+    $ids = array_values(array_filter(array_map('absint', $q->posts ?: [])));
+    if (!empty($ids)) {
+        return $ids;
     }
+    $q2 = new WP_Query([
+        'post_type' => 'chapter',
+        'post_status' => 'publish',
+        'posts_per_page' => -1,
+        'fields' => 'ids',
+        'no_found_rows' => true,
+        'post_parent' => $story_id,
+        'orderby' => 'menu_order date',
+        'order' => 'ASC',
+    ]);
+    return array_values(array_filter(array_map('absint', $q2->posts ?: [])));
+}
+}
+
+if (!function_exists('hw_story_refresh_chapter_catalog')) {
+function hw_story_refresh_chapter_catalog($story_id) {
+    $story_id = (int) $story_id;
+    if ($story_id <= 0 || get_post_type($story_id) !== 'story') {
+        return ['ids' => [], 'count' => 0, 'word_total' => 0, 'latest_id' => 0, 'first_id' => 0];
+    }
+    $ids = hw_story_query_published_chapter_ids($story_id);
+    $total = 0;
+    $latest_id = 0;
+    $latest_ts = 0;
+    foreach ($ids as $chapter_id) {
+        $total += hw_chapter_word_count((int) $chapter_id);
+        $ts = (int) get_post_time('U', true, $chapter_id);
+        if ($ts >= $latest_ts) {
+            $latest_ts = $ts;
+            $latest_id = (int) $chapter_id;
+        }
+    }
+    $first_id = !empty($ids) ? (int) $ids[0] : 0;
+    update_post_meta($story_id, 'hw_story_chapter_ids', $ids);
+    update_post_meta($story_id, 'hw_story_published_chapter_count', count($ids));
     update_post_meta($story_id, 'hw_story_word_count_cached', (int) $total);
-    return (int) $total;
+    update_post_meta($story_id, 'hw_latest_chapter_id', (int) $latest_id);
+    update_post_meta($story_id, 'hw_first_chapter_id', (int) $first_id);
+    return [
+        'ids' => $ids,
+        'count' => count($ids),
+        'word_total' => (int) $total,
+        'latest_id' => (int) $latest_id,
+        'first_id' => (int) $first_id,
+    ];
+}
+}
+
+if (!function_exists('hw_story_get_published_chapter_ids')) {
+function hw_story_get_published_chapter_ids($story_id) {
+    $story_id = (int) $story_id;
+    if ($story_id <= 0) {
+        return [];
+    }
+    $raw = get_post_meta($story_id, 'hw_story_chapter_ids', true);
+    $ids = [];
+    if (is_array($raw)) {
+        $ids = array_values(array_filter(array_map('absint', $raw)));
+    } elseif (is_string($raw) && $raw !== '') {
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) {
+            $ids = array_values(array_filter(array_map('absint', $decoded)));
+        }
+    }
+    if (!empty($ids)) {
+        return $ids;
+    }
+    $catalog = hw_story_refresh_chapter_catalog($story_id);
+    return isset($catalog['ids']) && is_array($catalog['ids']) ? $catalog['ids'] : [];
+}
+}
+
+if (!function_exists('hw_story_recalculate_cached_word_count')) {
+function hw_story_recalculate_cached_word_count($story_id) {
+    $catalog = hw_story_refresh_chapter_catalog($story_id);
+    return (int) ($catalog['word_total'] ?? 0);
 }
 }
 
@@ -691,10 +858,28 @@ if (!function_exists('hw_story_update_cached_word_count_on_chapter_save')) {
 function hw_story_update_cached_word_count_on_chapter_save($post_id) {
     if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;
     if (get_post_type($post_id) !== 'chapter') return;
+    $content = (string) get_post_field('post_content', (int) $post_id);
+    update_post_meta((int) $post_id, 'hw_chapter_word_count', str_word_count(wp_strip_all_tags($content)));
     $story_id = (int) get_post_meta((int) $post_id, 'story', true);
-    if ($story_id > 0) hw_story_recalculate_cached_word_count($story_id);
+    if ($story_id > 0) hw_story_refresh_chapter_catalog($story_id);
 }
 add_action('save_post_chapter', 'hw_story_update_cached_word_count_on_chapter_save', 30);
+}
+
+if (!function_exists('hw_story_refresh_chapter_catalog_on_status')) {
+function hw_story_refresh_chapter_catalog_on_status($new_status, $old_status, $post) {
+    if (!$post instanceof WP_Post || $post->post_type !== 'chapter') {
+        return;
+    }
+    if ($new_status === $old_status) {
+        return;
+    }
+    $story_id = (int) get_post_meta((int) $post->ID, 'story', true);
+    if ($story_id > 0 && function_exists('hw_story_refresh_chapter_catalog')) {
+        hw_story_refresh_chapter_catalog($story_id);
+    }
+}
+add_action('transition_post_status', 'hw_story_refresh_chapter_catalog_on_status', 30, 3);
 }
 
 if (!function_exists('hw_hero_build_achievements')) {
@@ -712,8 +897,10 @@ function hw_hero_build_achievements($story_id) {
     $completion = (float) hw_hero_meta($story_id, 'hw_story_completion_rate', 0);
     $ret3 = (float) hw_hero_meta($story_id, 'hw_retention_chapter_3_rate', 0);
     $ret5 = (float) hw_hero_meta($story_id, 'hw_retention_chapter_5_rate', 0);
-    $rating = (float) hw_hero_meta($story_id, 'rating_weighted', 0);
-    $rating_count = (int) hw_hero_meta($story_id, 'rating_count', 0);
+    $rating_pub = hw_hero_ratings_public($story_id);
+    $rating = (float) ($rating_pub['score'] ?? hw_hero_meta($story_id, 'rating_weighted', 0));
+    $rating_count = (int) ($rating_pub['count'] ?? hw_hero_meta($story_id, 'rating_count', 0));
+    $rating_confidence = (float) ($rating_pub['confidence'] ?? 0);
     $recommend = (float) hw_hero_meta($story_id, 'recommend_percent', 0);
     $return7 = (float) hw_hero_meta($story_id, 'hw_return_7d_rate', 0);
     $bounce = (float) hw_hero_meta($story_id, 'hw_story_bounce_rate', 0);
@@ -734,7 +921,9 @@ function hw_hero_build_achievements($story_id) {
     }
     if ($completion >= 0.5) $add('Page Turner', 'High completion ratio');
     if (max($ret3, $ret5) >= 0.45) $add('Strong Retention', 'Readers keep returning across chapters');
-    if ($rating_count >= 10 && $rating >= 4.2) $add('Crowd Favorite', 'High rating with confidence');
+    if ($rating_count >= 10 && $rating >= 4.2 && ($rating_confidence <= 0 || $rating_confidence >= 0.45)) {
+        $add('Crowd Favorite', 'High rating with confidence');
+    }
 
     if (!empty($bench['recommend_percent_p75']) && $recommend >= (float) $bench['recommend_percent_p75']) {
         $add('Highly Recommended', 'Readers strongly recommend this story');
@@ -800,8 +989,11 @@ function hw_story_hero_shortcode($atts = []) {
     $is_favorited = hw_hero_find_interaction_safe($story_id, 'favorite') ? true : false;
     $reader_status = hw_hero_reader_status($story_id);
 
-    $rating_weighted = (float) hw_hero_meta($story_id, 'rating_weighted', 0);
-    $rating_count = hw_hero_number($story_id, 'rating_count');
+    $hw_rating_public = hw_hero_ratings_public($story_id);
+    $rating_weighted = (float) ($hw_rating_public['score'] ?? hw_hero_meta($story_id, 'rating_weighted', 0));
+    $rating_count = (int) ($hw_rating_public['count'] ?? hw_hero_meta($story_id, 'rating_count', 0));
+    $rating_subtitle = (string) ($hw_rating_public['subtitle'] ?? '');
+    $rating_breakdown = is_array($hw_rating_public['breakdown'] ?? null) ? $hw_rating_public['breakdown'] : [];
     $recommend_percent = (float) hw_hero_meta($story_id, 'recommend_percent', 0);
 
     $follow_count = hw_hero_number($story_id, 'follow_count');
@@ -854,75 +1046,6 @@ function hw_story_hero_shortcode($atts = []) {
     data-story-id="<?php echo esc_attr($story_id); ?>"
     data-hw-story-root
 >
-    <?php echo <<<'HWINLINE_POLISH_STYLE'
-<style id="hw-inline-polish-v2">
-      .hw-story-page .hw-hero-progress-fill{position:relative;overflow:hidden}
-      .hw-story-page .hw-hero-progress-fill::before{content:"";position:absolute;inset:0 auto 0 -25%;width:24%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:hwShimmerInline 2.8s ease-in-out infinite}
-      .hw-story-page .hw-hero-progress-fill::after{content:"";position:absolute;top:-2px;right:-3px;width:10px;height:calc(100% + 4px);border-radius:999px;background:rgba(253,186,116,.92);filter:blur(1px);box-shadow:0 0 14px rgba(249,115,22,.45)}
-
-      /* CHAPTERS: layout repair (number bubble left, title beside it, equal-width rows) */
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-list,
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-volume-chapter-list{display:grid;gap:10px}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-item{display:grid!important;grid-template-columns:minmax(0,1fr) 96px 80px 18px!important;align-items:center!important;column-gap:14px!important;width:100%!important;min-height:74px!important;padding:12px 18px!important;border-radius:12px!important;position:relative;overflow:hidden!important}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-item::after{content:"";position:absolute;inset:0 auto 0 -28%;width:26%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);animation:hwShimmerInline 3.4s ease-in-out infinite;pointer-events:none}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-main{grid-column:1!important;display:grid!important;grid-template-columns:36px minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-items:center!important;align-content:center!important;justify-items:start!important;justify-self:stretch!important;column-gap:12px!important;row-gap:2px!important;width:100%!important;min-width:0!important;text-align:left!important;padding:0!important;margin:0!important}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-number{grid-column:1!important;grid-row:1 / span 2!important;width:36px!important;height:36px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:999px!important;border:1px solid rgba(253,186,116,.42)!important;background:rgba(31,20,14,.55)!important;color:var(--hw-gold)!important;font-size:.95rem!important;font-weight:900!important;letter-spacing:0!important;text-transform:none!important;justify-self:start!important;align-self:center!important;margin:0!important;padding:0!important}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-main strong{grid-column:2!important;grid-row:1!important;font-family:"Playfair Display",Georgia,serif!important;font-size:1.08rem!important;line-height:1.2!important;color:var(--hw-text-strong)!important;margin:0!important;padding:0!important;text-align:left!important;justify-self:start!important;width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-main small{grid-column:2!important;grid-row:2!important;display:inline-flex!important;align-items:center!important;gap:8px!important;color:var(--hw-muted)!important;font-size:.82rem!important;line-height:1.2!important;margin:0!important;padding:0!important;text-align:left!important;justify-self:start!important;width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-main small .hw-icon{font-size:.9em!important;color:var(--hw-muted)!important}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-badge-new{grid-column:2!important;grid-row:1!important;justify-self:end!important;align-self:center!important;margin-left:auto!important}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-read-state{grid-column:2!important;justify-self:center!important;text-align:center!important;color:var(--hw-muted)!important;font-size:.78rem!important;font-weight:800!important;letter-spacing:.5px!important;text-transform:uppercase!important}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-read-state-last_read{color:var(--hw-gold)!important}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-read-state-read{color:var(--hw-gold)!important;opacity:.85}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-like-btn{grid-column:3!important;justify-self:end!important;min-width:64px!important;height:34px!important;padding:0 10px!important}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-go{grid-column:4!important;color:var(--hw-gold)!important;font-size:1.2rem!important;line-height:1!important;text-align:right!important}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-badge-last-read{display:none!important}
-
-      /* REVIEWS: card composition closer to mockup */
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-card{display:grid!important;gap:14px!important;padding:18px 22px!important;border-radius:14px!important;border:1px solid rgba(253,186,116,.18)!important;background:radial-gradient(circle at 92% 0%,rgba(249,115,22,.12),transparent 36%),linear-gradient(180deg,rgba(31,20,14,.96),rgba(13,8,6,.98))!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-head{display:flex!important;align-items:flex-start!important;justify-content:flex-start!important;gap:18px!important;padding:0 0 12px!important;border-bottom:1px solid rgba(253,186,116,.12)!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini{display:flex!important;align-items:flex-start!important;gap:14px!important;min-width:0!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini img,.hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini > span{width:54px!important;height:54px!important;flex:0 0 54px!important;border-radius:999px!important;overflow:hidden!important;border:1px solid rgba(253,186,116,.22)!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini > div{min-width:0!important;display:grid!important;gap:2px!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini strong{font-family:"Playfair Display",Georgia,serif!important;font-size:1.05rem!important;line-height:1.15!important;color:var(--hw-text-strong)!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini em{display:block!important;color:var(--hw-muted)!important;font-style:normal!important;font-size:.78rem!important;line-height:1.25!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini small{display:block!important;color:var(--hw-muted)!important;font-size:.78rem!important;line-height:1.25!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-score{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;text-align:left!important;min-width:0!important;order:0!important;color:var(--hw-gold)!important;margin-top:8px!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-score .hw-star-text{justify-content:flex-start!important;letter-spacing:1px!important;font-size:.95rem!important;order:2!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-score strong{color:var(--hw-gold)!important;font-family:"Playfair Display",Georgia,serif!important;font-size:1.95rem!important;line-height:1!important;font-weight:900!important;order:1!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-card p{margin:0!important;padding:2px 0!important;color:#ead6c2!important;font-size:.96rem!important;line-height:1.65!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer{display:flex!important;align-items:center!important;gap:12px!important;margin:0!important;padding:10px 0 0!important;border-top:1px solid rgba(253,186,116,.12)!important;background:transparent!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer > span{color:var(--hw-muted)!important;font-size:.78rem!important;font-weight:700!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer .hw-review-votes{display:inline-flex!important;align-items:center!important;gap:14px!important;padding:0!important;margin:0!important;color:var(--hw-muted)!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer .hw-review-votes button{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:28px!important;height:28px!important;padding:0!important;border:1px solid rgba(253,186,116,.18)!important;border-radius:999px!important;background:rgba(255,255,255,.02)!important;color:var(--hw-text-soft)!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer .hw-review-votes button:hover,
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer .hw-review-votes button.is-active{color:var(--hw-flame-light)!important;border-color:rgba(249,115,22,.5)!important;background:rgba(249,115,22,.12)!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer .hw-review-votes strong{font-weight:900!important;color:var(--hw-text-strong)!important;min-width:14px!important;text-align:center!important}
-
-      /* dropdowns smaller and themed */
-      .hw-story-page .hw-review-dropdown-btn{min-height:32px;padding:0 10px;font-size:.78rem;border-radius:9px}
-      .hw-story-page .hw-review-dropdown-menu{min-width:160px;padding:6px;border-radius:10px}
-      .hw-story-page .hw-review-dropdown-menu button{padding:8px 9px;font-size:.8rem;border-radius:8px}
-
-      /* featured */
-      .hw-story-page .hw-featured-kicker span,.hw-story-page .hw-featured-view-all{white-space:nowrap!important;writing-mode:horizontal-tb!important}
-      .hw-story-page .hw-featured-layout{grid-template-columns:220px minmax(0,1fr) 220px!important}
-      .hw-story-page .hw-featured-review-footer{display:flex!important;flex-wrap:wrap!important;justify-content:space-between!important}
-
-      .hw-story-page .hw-action-pulse-inline{animation:hwActionPopInline .18s ease-out}
-      .hw-story-page .hw-inline-feedback{margin-left:8px;color:var(--hw-gold);font-size:.75rem;font-weight:800}
-      @keyframes hwShimmerInline{0%{transform:translateX(-120%);opacity:0}20%{opacity:.65}100%{transform:translateX(220%);opacity:0}}
-      @keyframes hwActionPopInline{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-1px) scale(1.04)}100%{transform:translateY(0) scale(1)}}
-      @media (max-width:1120px){.hw-story-page .hw-featured-layout{grid-template-columns:1fr!important}}
-      @media (max-width:760px){
-        .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-item{grid-template-columns:36px minmax(0,1fr) auto!important}
-        .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-read-state,.hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-go{display:none!important}
-        .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-like-btn{grid-column:3!important}
-      }
-    </style>
-HWINLINE_POLISH_STYLE;
-?>
-
     <div class="hw-hero" style="--hw-cover-image:url('<?php echo esc_url($cover_url); ?>');">
         <div class="hw-hero-bg"></div>
         <div class="hw-hero-overlay"></div>
@@ -1148,8 +1271,20 @@ HWINLINE_POLISH_STYLE;
 
                         <?php echo hw_hero_star_text($rating_weighted); ?>
 
-                        <span class="hw-rating-review-count">
-                            <?php echo esc_html($rating_count); ?> reviews
+                        <span class="hw-rating-review-count<?php echo !empty($hw_rating_public['is_low_confidence']) ? ' is-low-confidence' : ''; ?>">
+                            <?php
+                            if ($rating_subtitle !== '') {
+                                echo esc_html($rating_subtitle);
+                            } else {
+                                echo esc_html(
+                                    sprintf(
+                                        /* translators: %d: number of ratings */
+                                        _n('Based on %d rating', 'Based on %d ratings', $rating_count, 'default'),
+                                        $rating_count
+                                    )
+                                );
+                            }
+                            ?>
                         </span>
 
                     </div>
@@ -1158,19 +1293,22 @@ HWINLINE_POLISH_STYLE;
 
                         <?php
                         $bar_rows = [
-                            'Overall'       => (float) hw_hero_meta($story_id, 'rating_weighted', hw_hero_review_average($story_id, 'interaction_rating_overall')),
-                            'Story'         => hw_hero_review_average($story_id, 'interaction_rating_story'),
-                            'Characters'    => hw_hero_review_average($story_id, 'interaction_rating_characters'),
-                            'Worldbuilding' => hw_hero_review_average($story_id, 'interaction_rating_worldbuilding'),
-                            'Writing'       => hw_hero_review_average($story_id, 'interaction_rating_writing'),
-                            'Pacing'        => hw_hero_review_average($story_id, 'interaction_rating_pacing'),
+                            'Overall' => hw_hero_rating_category_score($story_id, 'overall', $rating_breakdown),
+                            'Story' => hw_hero_rating_category_score($story_id, 'story', $rating_breakdown),
+                            'Characters' => hw_hero_rating_category_score($story_id, 'characters', $rating_breakdown),
+                            'Worldbuilding' => hw_hero_rating_category_score($story_id, 'worldbuilding', $rating_breakdown),
+                            'Writing' => hw_hero_rating_category_score($story_id, 'writing', $rating_breakdown),
+                            'Pacing' => hw_hero_rating_category_score($story_id, 'pacing', $rating_breakdown),
                         ];
 
                         foreach ($bar_rows as $label => $score):
-                            $percent = max(0, min(100, ($score / 5) * 100));
+                            $score = (float) $score;
+                            $has_score = $score >= 0;
+                            $display_score = $has_score ? $score : 0;
+                            $percent = max(0, min(100, ($display_score / 5) * 100));
                         ?>
 
-                            <div class="hw-rating-bar-row">
+                            <div class="hw-rating-bar-row<?php echo $has_score ? '' : ' is-muted'; ?>">
 
                                 <span><?php echo esc_html($label); ?></span>
 
@@ -1179,7 +1317,13 @@ HWINLINE_POLISH_STYLE;
                                 </div>
 
                                 <strong>
-                                    <?php echo esc_html(hw_hero_clean_score($score)); ?>
+                                    <?php
+                                    if ($has_score) {
+                                        echo esc_html(hw_hero_clean_score($display_score));
+                                    } else {
+                                        esc_html_e('Not enough ratings yet', 'default');
+                                    }
+                                    ?>
                                 </strong>
 
                             </div>
@@ -1810,7 +1954,9 @@ HWINLINE_POLISH_STYLE;
                         $chapter_id = get_the_ID();
                         $chapter_title = get_the_title();
                         $chapter_likes = (int) get_post_meta($chapter_id, 'hw_chapter_like_count', true);
-                        $chapter_words = str_word_count(wp_strip_all_tags((string) get_post_field('post_content', $chapter_id)));
+                        $chapter_words = function_exists('hw_chapter_word_count')
+                            ? hw_chapter_word_count($chapter_id)
+                            : str_word_count(wp_strip_all_tags((string) get_post_field('post_content', $chapter_id)));
                         $chapter_minutes = max(1, (int) ceil($chapter_words / 225));
                         $chapter_rows[] = [
                             'id' => $chapter_id,
@@ -1859,6 +2005,10 @@ HWINLINE_POLISH_STYLE;
                     }
 
                     $has_volume_groups = !empty($groups);
+                    $opened_chapter_ids = function_exists('hw_get_reader_opened_chapter_ids')
+                        ? hw_get_reader_opened_chapter_ids($story_id)
+                        : [];
+                    $opened_chapter_lookup = array_fill_keys(array_map('absint', $opened_chapter_ids), true);
                     $last_read_number = 0;
                     foreach ($chapter_rows as $row) {
                         if (!empty($row['is_last_read'])) {
@@ -1867,9 +2017,10 @@ HWINLINE_POLISH_STYLE;
                         }
                     }
                     foreach ($chapter_rows as &$row) {
+                        $chapter_id_for_state = (int) ($row['id'] ?? 0);
                         if (!empty($row['is_last_read'])) {
                             $row['read_state'] = 'last_read';
-                        } elseif ($last_read_number > 0 && (int) $row['number'] <= $last_read_number) {
+                        } elseif (!empty($opened_chapter_lookup[$chapter_id_for_state]) || ($last_read_number > 0 && (int) $row['number'] <= $last_read_number)) {
                             $row['read_state'] = 'read';
                         } else {
                             $row['read_state'] = 'unread';
@@ -2385,38 +2536,53 @@ if (!function_exists('hw_chapter_layout_v1_get_toc_rows')) {
             return [];
         }
         $posts = [];
-        $story_match = '"' . (string) $story_id . '"';
-        $chapter_query = new WP_Query([
-            'post_type' => 'chapter',
-            'post_status' => 'publish',
-            'posts_per_page' => -1,
-            'orderby' => [
-                'meta_value_num' => 'ASC',
-                'date' => 'ASC',
-                'ID' => 'ASC',
-            ],
-            'meta_key' => 'chapter_number',
-            'meta_query' => [
-                'relation' => 'OR',
-                [
-                    'key' => 'story',
-                    'value' => $story_id,
-                    'compare' => '=',
+        $cached_ids = function_exists('hw_story_get_published_chapter_ids')
+            ? hw_story_get_published_chapter_ids($story_id)
+            : [];
+        if (!empty($cached_ids)) {
+            $posts = get_posts([
+                'post_type' => 'chapter',
+                'post_status' => 'publish',
+                'post__in' => $cached_ids,
+                'orderby' => 'post__in',
+                'numberposts' => count($cached_ids),
+                'suppress_filters' => false,
+            ]);
+        }
+        if (empty($posts)) {
+            $story_match = '"' . (string) $story_id . '"';
+            $chapter_query = new WP_Query([
+                'post_type' => 'chapter',
+                'post_status' => 'publish',
+                'posts_per_page' => -1,
+                'orderby' => [
+                    'meta_value_num' => 'ASC',
+                    'date' => 'ASC',
+                    'ID' => 'ASC',
                 ],
-                [
-                    'key' => 'story',
-                    'value' => (string) $story_id,
-                    'compare' => '=',
+                'meta_key' => 'chapter_number',
+                'meta_query' => [
+                    'relation' => 'OR',
+                    [
+                        'key' => 'story',
+                        'value' => $story_id,
+                        'compare' => '=',
+                    ],
+                    [
+                        'key' => 'story',
+                        'value' => (string) $story_id,
+                        'compare' => '=',
+                    ],
+                    [
+                        'key' => 'story',
+                        'value' => $story_match,
+                        'compare' => 'LIKE',
+                    ],
                 ],
-                [
-                    'key' => 'story',
-                    'value' => $story_match,
-                    'compare' => 'LIKE',
-                ],
-            ],
-        ]);
-        if ($chapter_query instanceof WP_Query && !empty($chapter_query->posts)) {
-            $posts = (array) $chapter_query->posts;
+            ]);
+            if ($chapter_query instanceof WP_Query && !empty($chapter_query->posts)) {
+                $posts = (array) $chapter_query->posts;
+            }
         }
         if (empty($posts) && function_exists('hw_hero_get_chapters')) {
             $fallback_query = hw_hero_get_chapters($story_id);
@@ -2517,13 +2683,17 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
             if ($toc_cid <= 0) {
                 continue;
             }
-            $wc = str_word_count(wp_strip_all_tags((string) get_post_field('post_content', $toc_cid)));
+            $wc = function_exists('hw_chapter_word_count')
+                ? hw_chapter_word_count($toc_cid)
+                : str_word_count(wp_strip_all_tags((string) get_post_field('post_content', $toc_cid)));
             $story_total_read_min += max(1, (int) ceil($wc / 225));
         }
 
         $toc_slice = $rows;
 
-        $word_count = str_word_count(wp_strip_all_tags((string) $chapter_content));
+        $word_count = function_exists('hw_chapter_word_count')
+            ? hw_chapter_word_count($chapter_id, $chapter_content)
+            : str_word_count(wp_strip_all_tags((string) $chapter_content));
         $read_min = max(1, (int) ceil($word_count / 225));
         $date = get_the_date(get_option('date_format'), $chapter_id);
         $comment_count = (int) get_comments_number($chapter_id);
@@ -2531,13 +2701,17 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
         $chapter_liked = function_exists('hw_find_chapter_like') ? (bool) hw_find_chapter_like($chapter_id) : false;
 
         $css_path = hw_chapter_reader_resolve_theme_asset_path('css/HearthWriteChapterReader.css');
-        $css = ($css_path !== '' && is_readable($css_path)) ? (string) file_get_contents($css_path) : '';
+        $child_css_enqueued = wp_style_is('kchw-hw-chapter-reader', 'enqueued') || wp_style_is('kchw-hw-chapter-reader', 'queue');
+        $css = '';
+        if (!$child_css_enqueued && $css_path !== '' && is_readable($css_path)) {
+            $css = (string) file_get_contents($css_path);
+        }
 
-        $icon_clock = function_exists('hw_icon') ? hw_icon('clock') : '◷';
-        $icon_cal = function_exists('hw_icon') ? hw_icon('calendar') : '◉';
-        $icon_chat = function_exists('hw_icon') ? hw_icon('comment') : '💬';
-        $icon_heart = function_exists('hw_icon') ? hw_icon('heart') : '♡';
-        $icon_bookmark = function_exists('hw_icon') ? hw_icon('bookmark') : '⟡';
+        $icon_clock = function_exists('hw_icon') ? hw_icon('clock', 'hw-chapter-main__meta-icon') : '◷';
+        $icon_cal = function_exists('hw_icon') ? hw_icon('calendar', 'hw-chapter-main__meta-icon') : '◉';
+        $icon_chat = function_exists('hw_icon') ? hw_icon('comment', 'hw-chapter-main__meta-icon') : '💬';
+        $icon_heart = function_exists('hw_icon') ? hw_icon('heart', 'hw-chapter-main__meta-icon') : '♡';
+        $icon_bookmark = function_exists('hw_icon') ? hw_icon('bookmark', 'hw-chapter-main__meta-icon') : '⟡';
 
         $svg_line_compact = '<svg class="hw-reader-tool-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 11h16M4 15h16"/></svg>';
         $svg_line_comfort = '<svg class="hw-reader-tool-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 5.5h16M4 10h16M4 14.5h16M4 19h16"/></svg>';
@@ -2548,7 +2722,6 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
 
         ob_start();
         ?>
-<!-- HW CHAPTER READER RENDER-BUILD: HearthWriteStoryHeroShortcode.php polish-v2 -->
 <div class="hw-chapter-reader" id="hw-chapter-layout-top" data-hw-chapter-layout-v1 data-hw-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" data-hw-story-id="<?php echo esc_attr((string) $story_id); ?>" data-hw-total-chapters="<?php echo esc_attr((string) max(1, $total_chapters)); ?>" data-hw-next-chapter-id="<?php echo esc_attr((string) $next_id); ?>" data-hw-next-chapter-url="<?php echo esc_url($next_url); ?>">
         <?php if ($css !== ''): ?>
 <style id="hw-chapter-reader-css"><?php echo $css; ?></style>
@@ -2569,13 +2742,27 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 <span class="hw-chapter-progress-chrome__note" data-hw-chapter-progress-note hidden></span>
             </div>
         </div>
-        <div class="hw-reader-focus-chrome" data-hw-focus-chrome hidden>
+        <div class="hw-reader-focus-chrome hw-focus-toolbar-visible" data-hw-focus-chrome data-hw-focus-toolbar hidden>
             <button type="button" class="hw-reader-focus-exit" data-hw-distraction-toggle data-hw-distraction-exit><?php echo esc_html__('Exit Distraction-free Mode', 'default'); ?></button>
-            <div class="hw-reader-focus-quick" role="toolbar" aria-label="<?php echo esc_attr__('Quick reading controls', 'default'); ?>">
-                <button type="button" class="hw-reader-focus-quick-btn" data-hw-focus-font-down title="<?php echo esc_attr__('Smaller text', 'default'); ?>">A-</button>
-                <button type="button" class="hw-reader-focus-quick-btn" data-hw-focus-font-up title="<?php echo esc_attr__('Larger text', 'default'); ?>">A+</button>
-                <button type="button" class="hw-reader-focus-quick-btn" data-hw-focus-width title="<?php echo esc_attr__('Reading width', 'default'); ?>">↔</button>
-                <button type="button" class="hw-reader-focus-quick-btn" data-hw-focus-theme title="<?php echo esc_attr__('Theme', 'default'); ?>">☽</button>
+            <div class="hw-reader-focus-toolbar" role="toolbar" aria-label="<?php echo esc_attr__('Quick reading controls', 'default'); ?>">
+                <div class="hw-reader-focus-group" role="group" aria-label="<?php echo esc_attr__('Font size', 'default'); ?>">
+                    <button type="button" class="hw-reader-focus-quick-btn" data-hw-focus-font-down title="<?php echo esc_attr__('Smaller text', 'default'); ?>">A-</button>
+                    <button type="button" class="hw-reader-focus-quick-btn" data-hw-focus-font-reset title="<?php echo esc_attr__('Default text size', 'default'); ?>">A</button>
+                    <button type="button" class="hw-reader-focus-quick-btn" data-hw-focus-font-up title="<?php echo esc_attr__('Larger text', 'default'); ?>">A+</button>
+                </div>
+                <div class="hw-reader-focus-group" role="group" aria-label="<?php echo esc_attr__('Reading width', 'default'); ?>">
+                    <button type="button" class="hw-reader-focus-quick-btn" data-hw-focus-width="narrow" title="<?php echo esc_attr__('Narrow', 'default'); ?>">‖</button>
+                    <button type="button" class="hw-reader-focus-quick-btn is-active" data-hw-focus-width="comfortable" title="<?php echo esc_attr__('Comfortable', 'default'); ?>">≡</button>
+                    <button type="button" class="hw-reader-focus-quick-btn" data-hw-focus-width="wide" title="<?php echo esc_attr__('Wide', 'default'); ?>">☰</button>
+                </div>
+                <button type="button" class="hw-reader-focus-quick-btn hw-reader-focus-quick-btn--theme" data-hw-focus-theme title="<?php echo esc_attr__('Theme', 'default'); ?>">☽</button>
+            </div>
+        </div>
+        <div class="hw-chapter-bookmark-resume" data-hw-bookmark-resume hidden role="status">
+            <p data-hw-bookmark-resume-text><?php echo esc_html__('Resume from bookmarked location?', 'default'); ?></p>
+            <div class="hw-chapter-bookmark-resume__actions">
+                <button type="button" class="hw-chapter-bookmark-resume__btn" data-hw-bookmark-resume-go><?php echo esc_html__('Resume', 'default'); ?></button>
+                <button type="button" class="hw-chapter-bookmark-resume__btn hw-chapter-bookmark-resume__btn--ghost" data-hw-bookmark-resume-dismiss><?php echo esc_html__('Dismiss', 'default'); ?></button>
             </div>
         </div>
         <div class="hw-reader-focus-foot" data-hw-focus-foot hidden>
@@ -2624,9 +2811,10 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                             <li class="hw-chapter-sidebar__toc-item"><span><?php echo esc_html__('No published chapters yet.', 'default'); ?></span></li>
                         <?php endif; ?>
                     </ul>
-                    <button type="button" class="hw-chapter-sidebar__bookmark" data-reader-bookmark data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" aria-pressed="false">
-                        <?php echo esc_html__('+ Add Chapter to Bookmark', 'default'); ?>
+                    <button type="button" class="hw-chapter-sidebar__bookmark" data-chapter-scroll-bookmark data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" aria-pressed="false">
+                        <?php echo esc_html__('Place bookmark here', 'default'); ?>
                     </button>
+                    <p class="hw-chapter-sidebar__bookmark-hint"><?php echo esc_html__('Saves your scroll position in this chapter on this device.', 'default'); ?></p>
                 </div>
             </aside>
 
@@ -2636,16 +2824,16 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 <p class="hw-chapter-main__kicker"><?php echo esc_html(sprintf(/* translators: %d: chapter ordinal */ __('CHAPTER %d', 'default'), $chapter_ord)); ?></p>
                 <h1 class="hw-chapter-main__title"><?php echo esc_html(get_the_title($chapter_id)); ?></h1>
                 <div class="hw-chapter-main__meta">
-                    <span><span class="hw-chapter-main__meta-icon" aria-hidden="true"><?php echo $icon_clock; ?></span><?php echo esc_html(sprintf(__('%d min read', 'default'), $read_min)); ?></span>
-                    <span><span class="hw-chapter-main__meta-icon" aria-hidden="true"><?php echo $icon_cal; ?></span><?php echo esc_html($date); ?></span>
+                    <span><?php echo $icon_clock; ?><?php echo esc_html(sprintf(__('%d min read', 'default'), $read_min)); ?></span>
+                    <span><?php echo $icon_cal; ?><?php echo esc_html($date); ?></span>
                     <span class="hw-chapter-main__meta-like-wrap">
                         <button type="button" class="hw-chapter-main__meta-like hw-chapter-like-button" data-chapter-like-button data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" aria-pressed="<?php echo $chapter_liked ? 'true' : 'false'; ?>" title="<?php echo esc_attr__('Like chapter', 'default'); ?>">
-                            <span class="hw-chapter-main__meta-icon" aria-hidden="true"><?php echo $icon_heart; ?></span>
+                            <?php echo $icon_heart; ?>
                         </button>
                         <span data-chapter-like-count><?php echo esc_html(number_format_i18n($chapter_likes)); ?></span>
                     </span>
-                    <span><span class="hw-chapter-main__meta-icon" aria-hidden="true"><?php echo $icon_chat; ?></span><?php echo esc_html(number_format_i18n($comment_count)); ?></span>
-                    <button type="button" class="hw-chapter-main__meta-bookmark hw-reader-bookmark" data-reader-bookmark data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" aria-pressed="false" title="<?php echo esc_attr__('Mark this chapter as last read', 'default'); ?>"><span class="hw-chapter-main__meta-icon" aria-hidden="true"><?php echo $icon_bookmark; ?></span></button>
+                    <span><?php echo $icon_chat; ?><?php echo esc_html(number_format_i18n($comment_count)); ?></span>
+                    <button type="button" class="hw-chapter-main__meta-bookmark" data-chapter-scroll-bookmark data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" aria-pressed="false" title="<?php echo esc_attr__('Place bookmark here', 'default'); ?>"><?php echo $icon_bookmark; ?></button>
                 </div>
                 <div class="hw-chapter-main__ornament" aria-hidden="true"><span></span><span class="hw-chapter-main__ornament-icon">✦</span><span></span></div>
                 <div class="hw-chapter-body hw-reader-content" data-hw-reader-article>
@@ -2825,7 +3013,9 @@ if (!function_exists('hw_chapter_reader_payload_for_id')) {
         }
         $raw_content = (string) get_post_field('post_content', $chapter_id);
         $chapter_html = wp_kses_post((string) apply_filters('the_content', $raw_content));
-        $word_count = str_word_count(wp_strip_all_tags($raw_content));
+        $word_count = function_exists('hw_chapter_word_count')
+            ? hw_chapter_word_count($chapter_id, $raw_content)
+            : str_word_count(wp_strip_all_tags($raw_content));
         $read_min = max(1, (int) ceil($word_count / 225));
         $comment_count = (int) get_comments_number($chapter_id);
         $like_count = (int) get_post_meta($chapter_id, 'hw_chapter_like_count', true);
@@ -2923,12 +3113,17 @@ if (!function_exists('hw_chapter_reader_enqueue_frontend_script')) {
             'discussionLabel' => __('Discussion', 'default'),
             'discussionCta' => __('Join the conversation', 'default'),
             'icons' => [
-                'clock' => function_exists('hw_icon') ? hw_icon('clock') : '◷',
-                'calendar' => function_exists('hw_icon') ? hw_icon('calendar') : '◉',
-                'heart' => function_exists('hw_icon') ? hw_icon('heart') : '♡',
-                'comment' => function_exists('hw_icon') ? hw_icon('comment') : '💬',
-                'bookmark' => function_exists('hw_icon') ? hw_icon('bookmark') : '⟡',
+                'clock' => function_exists('hw_icon') ? hw_icon('clock', 'hw-chapter-main__meta-icon') : '◷',
+                'calendar' => function_exists('hw_icon') ? hw_icon('calendar', 'hw-chapter-main__meta-icon') : '◉',
+                'heart' => function_exists('hw_icon') ? hw_icon('heart', 'hw-chapter-main__meta-icon') : '♡',
+                'comment' => function_exists('hw_icon') ? hw_icon('comment', 'hw-chapter-main__meta-icon') : '💬',
+                'bookmark' => function_exists('hw_icon') ? hw_icon('bookmark', 'hw-chapter-main__meta-icon') : '⟡',
             ],
+            'bookmarkSavedLabel' => __('Bookmark saved', 'default'),
+            'bookmarkPlaceLabel' => __('Place bookmark here', 'default'),
+            'bookmarkResumePrompt' => __('Resume from bookmarked location?', 'default'),
+            'bookmarkResumeYes' => __('Resume', 'default'),
+            'bookmarkResumeDismiss' => __('Dismiss', 'default'),
         ]);
     }
 }

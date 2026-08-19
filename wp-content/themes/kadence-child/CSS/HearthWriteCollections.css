@@ -1,14 +1,25 @@
 /* Hearthwrite Collections — scoped to .hw-collections-page / [data-hw-collections-shell]. Reuses homepage card + strip markup. */
 
-/* Collections shell: ember page canvas + hide theme title band (Kadence / Astra / block) */
-body.hw-collections-page{
-  background:
-    radial-gradient(120% 88% at 8% 0%, rgba(249,115,22,.14), transparent 56%),
-    radial-gradient(95% 70% at 92% 10%, rgba(180,60,20,.12), transparent 52%),
+/*
+ * Single Collections canvas on html + body so it paints behind absolute nav
+ * (fixed header + body padding-top left a darker 68px band vs hero glow below).
+ */
+html:has(body.hw-collections-page),
+body.hw-collections-page {
+  --hw-collections-canvas:
+    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(253, 186, 116, 0.06), transparent 65%),
+    radial-gradient(120% 88% at 8% 0%, rgba(249, 115, 22, 0.14), transparent 56%),
+    radial-gradient(95% 70% at 92% 10%, rgba(180, 60, 20, 0.12), transparent 52%),
     linear-gradient(180deg, #1a100b 0%, #120b08 32%, #0f0906 100%);
-  background-color:#0f0906;
-  background-attachment:fixed;
+  --hw-collections-surface: #0f0906;
+  background: var(--hw-collections-canvas);
+  background-color: var(--hw-collections-surface);
+  background-attachment: fixed;
+  color: #fff4e8;
 }
+
+body.hw-collections-page .site,
+body.hw-collections-page #wrapper,
 body.hw-collections-page .site-content,
 body.hw-collections-page #content,
 body.hw-collections-page .site-main,
@@ -16,9 +27,42 @@ body.hw-collections-page #primary,
 body.hw-collections-page .content-area,
 body.hw-collections-page .site-container,
 body.hw-collections-page .content-container,
+body.hw-collections-page .content-bg,
+body.hw-collections-page .content-wrap,
+body.hw-collections-page #inner-wrap,
 body.hw-collections-page article.page,
-body.hw-collections-page .entry-content{
-  background:transparent !important;
+body.hw-collections-page .entry-content,
+body.hw-collections-page .entry-content-wrap,
+body.hw-collections-page .hw-homepage-shell.hw-collections-shell,
+body.hw-collections-page .hw-collections-outer,
+body.hw-collections-page .hw-collections-shell,
+body.hw-collections-page .hw-collections-page-hero,
+body.hw-collections-page .hw-collections-tier1,
+body.hw-collections-page .hw-collections-discover,
+body.hw-collections-page .hw-collections-genre {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* Remove Kadence white boxed article shell */
+body.hw-collections-page.content-style-boxed .content-bg,
+body.hw-collections-page.content-style-unboxed .content-bg,
+body.hw-collections-page.content-style-unboxed .site {
+  background: transparent !important;
+}
+
+body.hw-collections-page .entry.single-entry,
+body.hw-collections-page .entry-content-wrap {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+body.hw-collections-page .content-area {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
 }
 
 /*
@@ -79,6 +123,7 @@ body.hw-collections-page header.site-header,
 body.hw-collections-page .kadence-header,
 body.hw-collections-page #mobile-header{
   background:transparent !important;
+  background-image:none !important;
   border-bottom:none !important;
   box-shadow:none !important;
 }
@@ -87,24 +132,71 @@ body.hw-collections-page #wrapper{
   background:transparent !important;
 }
 
-/* Shortcode hero: first paint below masthead */
-.hw-collections-page-hero{
+/* No body padding reserve — nav is absolute; hero supplies top inset (GlobalNav.css) */
+body.hw-collections-page.hw-global-nav-active {
+  padding-top: 0 !important;
+}
+
+/* Hearthwrite global nav: absolute header over shared canvas (override legacy hw-homepage-bleed if present) */
+/* Override dual-gradient bleed if legacy hw-homepage-bleed class remains cached */
+body.hw-collections-page.hw-homepage-bleed{
+  background:
+    radial-gradient(120% 88% at 8% 0%, rgba(249,115,22,.14), transparent 56%),
+    radial-gradient(95% 70% at 92% 10%, rgba(180,60,20,.12), transparent 52%),
+    linear-gradient(180deg, #1a100b 0%, #120b08 32%, #0f0906 100%) !important;
+  background-color:#0f0906 !important;
+}
+/*
+ * Header: transparent over html/body fixed canvas (same as Explore).
+ * Do NOT paint --hw-collections-canvas on .hw-site-header — duplicate fixed layers misalign.
+ */
+body.hw-collections-page.hw-global-nav-active .hw-site-header,
+body.hw-collections-page.hw-global-nav-active .hw-global-nav,
+body.hw-collections-page.hw-global-nav-active .hw-site-header__inner,
+body.hw-collections-page.hw-global-nav-active .hw-global-nav__inner,
+body.hw-collections-page.hw-global-nav-active .hw-global-nav__search-mobile-row {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.hw-collections-page.hw-global-nav-active .hw-site-header::before,
+body.hw-collections-page.hw-global-nav-active .hw-site-header::after,
+body.hw-collections-page.hw-global-nav-active .hw-global-nav::before,
+body.hw-collections-page.hw-global-nav-active .hw-global-nav::after {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+}
+
+/* Kadence unboxed .site is #wrapper — must stay clear behind fixed Hearthwrite nav */
+body.hw-collections-page.hw-global-nav-active #wrapper.site,
+body.hw-collections-page.hw-global-nav-active #wrapper {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+/* Hero: clear absolute nav; top glow lives on html/body canvas (no second layer) */
+body.hw-collections-page .hw-collections-page-hero{
   position:relative;
   margin:0 calc(-1 * min(24px, 4vw)) 0;
-  padding:clamp(28px, 5vw, 52px) min(24px, 4vw) clamp(22px, 4vw, 40px);
+  padding:
+    calc(var(--hw-global-nav-h, 68px) + clamp(28px, 5vw, 52px))
+    min(24px, 4vw)
+    clamp(22px, 4vw, 40px);
   border-radius:0 0 18px 18px;
   border:none;
   background:transparent;
   color:#f5e6d4;
   box-shadow:none;
 }
-.hw-collections-page-hero__glow{
-  position:absolute;
-  inset:0;
-  border-radius:inherit;
-  pointer-events:none;
-  background:radial-gradient(ellipse 70% 40% at 50% 0%, rgba(253,186,116,.06), transparent 65%);
-  opacity:1;
+body.hw-collections-page .hw-collections-page-hero__glow{
+  display:none !important;
 }
 .hw-collections-page-hero__inner{
   position:relative;

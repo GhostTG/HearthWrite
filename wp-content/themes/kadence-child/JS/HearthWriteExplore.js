@@ -26,7 +26,6 @@
 
     var storiesUrl = apiUrl('stories');
     var filtersUrl = apiUrl('filters');
-    var padVisual = !!(cfg.visualDummyMode || cfg.padEmptyGrid || /[?&]hw_explore_dummy=1\b/.test(String(location.search || '')));
 
     var els = {
       results: root.querySelector('[data-hw-results]'),
@@ -233,19 +232,6 @@
       return pick((state.schema.tag_categories && state.schema.tag_categories[cat]) || []);
     }
 
-    function dummyCardHtml(i) {
-      var ph = '<span class="hw-explore-metric-ph" aria-hidden="true"></span>';
-      return '<article class="hw-home-card hw-home-card--rail hw-explore-card--dummy" aria-hidden="true">'
-        + '<a class="hw-home-card-cover hw-explore-dummy-cover" href="#" aria-hidden="true"><span>Preview</span></a>'
-        + '<div class="hw-home-card-body"><small class="hw-home-chip">Preview</small><h3><a href="#">Preview Story ' + i + '</a></h3>'
-        + '<div class="hw-home-card-meta hw-home-card-meta--icons hw-home-card-meta--explore-stats"><span class="hw-home-card-author">Sample Author</span>'
-        + '<div class="hw-explore-card-statline" role="group">'
-        + '<span class="hw-home-card-stat hw-home-card-stat--views">' + ph + '<span class="hw-home-card-stat-value">1.2k</span></span>'
-        + '<span class="hw-home-card-stat hw-home-card-stat--readers">' + ph + '<span class="hw-home-card-stat-value">980</span></span>'
-        + '<span class="hw-home-card-stat hw-home-card-stat--rating">' + ph + '<span class="hw-home-card-stat-value">4.2</span></span>'
-        + '</div></div></div></article>';
-    }
-
     function cardMarkup(item) {
       if (item._dummy) return '<div class="hw-explore-card-wrap hw-explore-card-wrap--dummy">' + (item.card_html || '') + '</div>';
       var active = item.is_want_to_read ? ' is-active' : '';
@@ -259,15 +245,18 @@
         + '</article>';
     }
 
-    function desiredDummyCount() {
-      return window.matchMedia('(min-width:1200px)').matches ? 24 : 18;
-    }
-
-    function ensureDummies() {
-      if (!padVisual || !els.results || els.results.children.length > 0) return;
-      var n = desiredDummyCount();
+    function renderStorySkeletons(count) {
+      if (!els.results) return;
+      var n = Math.max(3, parseInt(count || 12, 10) || 12);
       var html = '';
-      for (var i = 1; i <= n; i++) html += cardMarkup({ _dummy: true, card_html: dummyCardHtml(i) });
+      for (var i = 0; i < n; i++) {
+        html += '<article class="hw-explore-skel-card" aria-hidden="true">'
+          + '<div class="hw-explore-skel hw-explore-skel--cover"></div>'
+          + '<div class="hw-explore-skel-row"><div class="hw-explore-skel hw-explore-skel--line"></div></div>'
+          + '<div class="hw-explore-skel-row"><div class="hw-explore-skel hw-explore-skel--line short"></div></div>'
+          + '<div class="hw-explore-skel-row stats"><div class="hw-explore-skel hw-explore-skel--dot"></div><div class="hw-explore-skel hw-explore-skel--dot"></div><div class="hw-explore-skel hw-explore-skel--dot"></div></div>'
+          + '</article>';
+      }
       els.results.innerHTML = html;
     }
 
@@ -306,15 +295,10 @@
 
     function renderResults(items) {
       var arr = (items || []).slice();
-      var target = desiredDummyCount();
-      if (padVisual && arr.length < target) {
-        for (var i = arr.length; i < target; i++) arr.push({ _dummy: true, card_html: dummyCardHtml(i + 1), id: -700 - i });
-      }
       var html = arr.map(cardMarkup).join('');
       els.results.innerHTML = html;
       els.results.classList.toggle('hw-explore-results--list', state.view === 'list');
       bindBookmarks();
-      ensureDummies();
     }
 
     function pageListWindow(cur, total) {
@@ -362,9 +346,35 @@
       els.pagination.innerHTML = parts.join('');
     }
 
+    function renderFilterGroupSkeleton(selector, cards) {
+      var container = root.querySelector(selector);
+      if (!container) return;
+      var count = Math.max(4, parseInt(cards || 8, 10) || 8);
+      var html = '<div class="hw-explore-tag-grid hw-explore-tag-grid--skeleton">';
+      for (var i = 0; i < count; i++) {
+        html += '<span class="hw-explore-tag-card hw-explore-tag-card--skeleton" aria-hidden="true"><span class="hw-explore-skel hw-explore-skel--chip"></span></span>';
+      }
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    function renderFilterSkeletons() {
+      renderFilterGroupSkeleton('[data-hw-filter-group="genre"]', 12);
+      renderFilterGroupSkeleton('[data-hw-filter-group="trope"]', 10);
+      renderFilterGroupSkeleton('[data-hw-filter-group="setting"]', 8);
+      renderFilterGroupSkeleton('[data-hw-filter-group="protagonist"]', 8);
+      renderFilterGroupSkeleton('[data-hw-filter-group="theme"]', 8);
+      renderFilterGroupSkeleton('[data-hw-filter-group="tone"]', 8);
+      renderFilterGroupSkeleton('[data-hw-filter-group="narrative_style"]', 6);
+      renderFilterGroupSkeleton('[data-hw-filter-group="content_flag"]', 6);
+      renderFilterGroupSkeleton('[data-hw-filter-group="mechanic"]', 6);
+    }
+
     function fetchStories() {
       if (state.loading) return;
       setLoading(true);
+      renderStorySkeletons(state.perPage || 12);
+      if (els.empty) els.empty.hidden = true;
       var url = storiesUrl + (storiesUrl.indexOf('?') >= 0 ? '&' : '?') + buildParams(state.page).toString();
       fetch(url, { credentials: 'same-origin' })
         .then(parseJson)
@@ -388,12 +398,19 @@
           state.totalPages = totalPages;
           state.page = respPage;
           renderPagination(pg);
-          if (els.empty) els.empty.hidden = (els.results.children.length > 0) || padVisual;
+          if (els.empty) {
+            var emptyP = els.empty.querySelector('p');
+            if (items.length === 0 && data.empty_message && emptyP) {
+              emptyP.textContent = String(data.empty_message);
+            } else if (emptyP) {
+              emptyP.textContent = 'No stories match your filters';
+            }
+            els.empty.hidden = (els.results.children.length > 0);
+          }
         })
         .catch(function () {
           els.results.innerHTML = '';
-          ensureDummies();
-          if (els.empty) els.empty.hidden = padVisual;
+          if (els.empty) els.empty.hidden = false;
           updateCounts(0);
           state.totalPages = 1;
           state.totalItems = 0;
@@ -402,11 +419,19 @@
         .finally(function () { setLoading(false); });
     }
 
-    function renderTagGroup(container, key, options) {
+    function renderTagGroup(container, key, options, emptyMessage) {
       if (!container) return;
+      options = Array.isArray(options) ? options : [];
+      if (!options.length) {
+        container.innerHTML = '<p class="hw-explore-empty-inline">' + esc(emptyMessage || 'No options available yet.') + '</p>';
+        return;
+      }
+      var chipClass = 'hw-explore-tag-card';
+      if (key === 'genre') chipClass += ' hw-explore-genre-chip';
+      else chipClass += ' hw-explore-tag-chip';
       var html = '<div class="hw-explore-tag-grid">';
-      (options || []).forEach(function (o) {
-        html += '<button type="button" class="hw-explore-tag-card" data-hw-tri-key="' + esc(key) + '" data-hw-tri-value="' + esc(o.slug) + '" data-state="neutral">'
+      options.forEach(function (o) {
+        html += '<button type="button" class="' + chipClass + '" data-hw-tri-key="' + esc(key) + '" data-hw-tri-value="' + esc(o.slug) + '" data-state="neutral">'
           + '<span class="hw-explore-tag-card__label">' + esc(o.name) + '</span>'
           + '<span class="hw-explore-tag-card__state" aria-hidden="true"></span>'
           + '</button>';
@@ -462,15 +487,15 @@
 
       renderStatus(schema);
       renderStoryCategory(schema);
-      renderTagGroup(root.querySelector('[data-hw-filter-group="genre"]'), 'genre', schema.genre_terms || []);
-      renderTagGroup(root.querySelector('[data-hw-filter-group="trope"]'), 'trope', (schema.tag_categories && schema.tag_categories.trope) || []);
-      renderTagGroup(root.querySelector('[data-hw-filter-group="setting"]'), 'setting', (schema.tag_categories && schema.tag_categories.setting) || []);
-      renderTagGroup(root.querySelector('[data-hw-filter-group="protagonist"]'), 'protagonist', (schema.tag_categories && schema.tag_categories.protagonist) || []);
-      renderTagGroup(root.querySelector('[data-hw-filter-group="theme"]'), 'theme', (schema.tag_categories && schema.tag_categories.theme) || []);
-      renderTagGroup(root.querySelector('[data-hw-filter-group="tone"]'), 'tone', (schema.tag_categories && schema.tag_categories.tone) || []);
-      renderTagGroup(root.querySelector('[data-hw-filter-group="narrative_style"]'), 'narrative_style', (schema.tag_categories && schema.tag_categories.narrative_style) || []);
-      renderTagGroup(root.querySelector('[data-hw-filter-group="content_flag"]'), 'content_flag', (schema.tag_categories && schema.tag_categories.content_flag) || []);
-      renderTagGroup(root.querySelector('[data-hw-filter-group="mechanic"]'), 'mechanic', (schema.tag_categories && schema.tag_categories.mechanic) || []);
+      renderTagGroup(root.querySelector('[data-hw-filter-group="genre"]'), 'genre', schema.genre_terms || [], 'No curated genres found.');
+      renderTagGroup(root.querySelector('[data-hw-filter-group="trope"]'), 'trope', (schema.tag_categories && schema.tag_categories.trope) || [], 'No tags found yet.');
+      renderTagGroup(root.querySelector('[data-hw-filter-group="setting"]'), 'setting', (schema.tag_categories && schema.tag_categories.setting) || [], 'No tags found yet.');
+      renderTagGroup(root.querySelector('[data-hw-filter-group="protagonist"]'), 'protagonist', (schema.tag_categories && schema.tag_categories.protagonist) || [], 'No tags found yet.');
+      renderTagGroup(root.querySelector('[data-hw-filter-group="theme"]'), 'theme', (schema.tag_categories && schema.tag_categories.theme) || [], 'No tags found yet.');
+      renderTagGroup(root.querySelector('[data-hw-filter-group="tone"]'), 'tone', (schema.tag_categories && schema.tag_categories.tone) || [], 'No tags found yet.');
+      renderTagGroup(root.querySelector('[data-hw-filter-group="narrative_style"]'), 'narrative_style', (schema.tag_categories && schema.tag_categories.narrative_style) || [], 'No tags found yet.');
+      renderTagGroup(root.querySelector('[data-hw-filter-group="content_flag"]'), 'content_flag', (schema.tag_categories && schema.tag_categories.content_flag) || [], 'No tags found yet.');
+      renderTagGroup(root.querySelector('[data-hw-filter-group="mechanic"]'), 'mechanic', (schema.tag_categories && schema.tag_categories.mechanic) || [], 'No tags found yet.');
       syncControls();
       updatePreviews();
     }
@@ -870,11 +895,6 @@
       toggle.setAttribute('aria-expanded', 'true');
       toggle.innerHTML = '<svg class="hw-explore-section-toggle__icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>';
       title.appendChild(toggle);
-      var defaultCollapsed = /tags/i.test(String(title.textContent || ''));
-      if (defaultCollapsed) {
-        block.classList.add('is-collapsed');
-        toggle.setAttribute('aria-expanded', 'false');
-      }
       toggle.addEventListener('click', function (ev) {
         ev.preventDefault();
         ev.stopPropagation();
@@ -898,6 +918,7 @@
 
     if (els.perPage) els.perPage.value = String(state.perPage);
 
+    renderFilterSkeletons();
     fetch(filtersUrl, { credentials: 'same-origin' })
       .then(parseJson)
       .then(function (res) {
