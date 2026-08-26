@@ -30,6 +30,12 @@ if (!function_exists('hw_score_to_stored')) {
 if (is_readable(__DIR__ . '/HearthWriteRankingBenchmarks.php')) {
     require_once __DIR__ . '/HearthWriteRankingBenchmarks.php';
 }
+if (is_readable(__DIR__ . '/HearthWriteRateLimit.php')) {
+    require_once __DIR__ . '/HearthWriteRateLimit.php';
+}
+if (is_readable(__DIR__ . '/HearthWriteStoryTrust.php')) {
+    require_once __DIR__ . '/HearthWriteStoryTrust.php';
+}
 if (is_readable(__DIR__ . '/HearthWriteRatings.php')) {
     require_once __DIR__ . '/HearthWriteRatings.php';
 }
@@ -607,15 +613,20 @@ function hw_merge_reader_identity($guest_key, $user_key) {
 
     $merged = ['merged' => 0];
 
+    // MySQL: INSERT…SELECT from the same table needs a derived table or the SELECT can return 0 rows
+    // and the subsequent DELETE permanently drops guest data.
     $interactions = hw_table_name('hw_reader_interactions');
     $wpdb->query($wpdb->prepare(
         "INSERT INTO {$interactions} (story_id,reader_key,interaction_type,interaction_value,interaction_post_id,user_id,created_at,updated_at)
          SELECT story_id,%s,interaction_type,interaction_value,interaction_post_id,user_id,created_at,updated_at
-         FROM {$interactions} WHERE reader_key=%s
+         FROM (
+           SELECT story_id,interaction_type,interaction_value,interaction_post_id,user_id,created_at,updated_at
+           FROM {$interactions} WHERE reader_key=%s
+         ) AS _hw_merge_src
          ON DUPLICATE KEY UPDATE
            interaction_value = VALUES(interaction_value),
-           interaction_post_id = IF(VALUES(interaction_post_id)>0, VALUES(interaction_post_id), interaction_post_id),
-           user_id = IF(VALUES(user_id)>0, VALUES(user_id), user_id),
+           interaction_post_id = IF(VALUES(interaction_post_id)>0, VALUES(interaction_post_id), {$interactions}.interaction_post_id),
+           user_id = IF(VALUES(user_id)>0, VALUES(user_id), {$interactions}.user_id),
            updated_at = VALUES(updated_at)",
         $user_key,
         $guest_key
@@ -626,10 +637,13 @@ function hw_merge_reader_identity($guest_key, $user_key) {
     $wpdb->query($wpdb->prepare(
         "INSERT INTO {$votes} (review_id,reader_key,vote_value,user_id,created_at,updated_at)
          SELECT review_id,%s,vote_value,user_id,created_at,updated_at
-         FROM {$votes} WHERE reader_key=%s
+         FROM (
+           SELECT review_id,vote_value,user_id,created_at,updated_at
+           FROM {$votes} WHERE reader_key=%s
+         ) AS _hw_merge_src
          ON DUPLICATE KEY UPDATE
            vote_value=VALUES(vote_value),
-           user_id=IF(VALUES(user_id)>0,VALUES(user_id),user_id),
+           user_id=IF(VALUES(user_id)>0,VALUES(user_id),{$votes}.user_id),
            updated_at=VALUES(updated_at)",
         $user_key,
         $guest_key
@@ -640,9 +654,12 @@ function hw_merge_reader_identity($guest_key, $user_key) {
     $wpdb->query($wpdb->prepare(
         "INSERT INTO {$likes} (chapter_id,reader_key,user_id,created_at,updated_at)
          SELECT chapter_id,%s,user_id,created_at,updated_at
-         FROM {$likes} WHERE reader_key=%s
+         FROM (
+           SELECT chapter_id,user_id,created_at,updated_at
+           FROM {$likes} WHERE reader_key=%s
+         ) AS _hw_merge_src
          ON DUPLICATE KEY UPDATE
-           user_id=IF(VALUES(user_id)>0,VALUES(user_id),user_id),
+           user_id=IF(VALUES(user_id)>0,VALUES(user_id),{$likes}.user_id),
            updated_at=VALUES(updated_at)",
         $user_key,
         $guest_key
@@ -655,24 +672,29 @@ function hw_merge_reader_identity($guest_key, $user_key) {
             if ($tbl_name === 'hw_tracking_marks') {
                 $wpdb->query($wpdb->prepare(
                     "INSERT IGNORE INTO {$tbl} (story_id,chapter_id,reader_key,mark_type,created_at)
-                     SELECT story_id,chapter_id,%s,mark_type,created_at FROM {$tbl} WHERE reader_key=%s",
+                     SELECT story_id,chapter_id,%s,mark_type,created_at FROM (
+                       SELECT story_id,chapter_id,mark_type,created_at FROM {$tbl} WHERE reader_key=%s
+                     ) AS _hw_merge_src",
                     $user_key,
                     $guest_key
                 ));
             } elseif ($tbl_name === 'hw_tracking_state') {
                 $wpdb->query($wpdb->prepare(
                     "INSERT INTO {$tbl} (story_id,chapter_id,reader_key,opened_at,last_opened_at,active_seconds,milestone_reached,completed,bounce_counted,last_read_at,last_completed_at,return_24h,return_3d,return_7d,updated_at)
-                     SELECT story_id,chapter_id,%s,opened_at,last_opened_at,active_seconds,milestone_reached,completed,bounce_counted,last_read_at,last_completed_at,return_24h,return_3d,return_7d,updated_at FROM {$tbl} WHERE reader_key=%s
+                     SELECT story_id,chapter_id,%s,opened_at,last_opened_at,active_seconds,milestone_reached,completed,bounce_counted,last_read_at,last_completed_at,return_24h,return_3d,return_7d,updated_at FROM (
+                       SELECT story_id,chapter_id,opened_at,last_opened_at,active_seconds,milestone_reached,completed,bounce_counted,last_read_at,last_completed_at,return_24h,return_3d,return_7d,updated_at
+                       FROM {$tbl} WHERE reader_key=%s
+                     ) AS _hw_merge_src
                      ON DUPLICATE KEY UPDATE
-                       active_seconds=GREATEST(active_seconds,VALUES(active_seconds)),
-                       milestone_reached=GREATEST(milestone_reached,VALUES(milestone_reached)),
-                       completed=GREATEST(completed,VALUES(completed)),
-                       bounce_counted=GREATEST(bounce_counted,VALUES(bounce_counted)),
-                       last_read_at=GREATEST(COALESCE(last_read_at,'1970-01-01 00:00:00'),COALESCE(VALUES(last_read_at),'1970-01-01 00:00:00')),
-                       last_completed_at=GREATEST(COALESCE(last_completed_at,'1970-01-01 00:00:00'),COALESCE(VALUES(last_completed_at),'1970-01-01 00:00:00')),
-                       return_24h=GREATEST(return_24h,VALUES(return_24h)),
-                       return_3d=GREATEST(return_3d,VALUES(return_3d)),
-                       return_7d=GREATEST(return_7d,VALUES(return_7d)),
+                       active_seconds=GREATEST({$tbl}.active_seconds,VALUES(active_seconds)),
+                       milestone_reached=GREATEST({$tbl}.milestone_reached,VALUES(milestone_reached)),
+                       completed=GREATEST({$tbl}.completed,VALUES(completed)),
+                       bounce_counted=GREATEST({$tbl}.bounce_counted,VALUES(bounce_counted)),
+                       last_read_at=GREATEST(COALESCE({$tbl}.last_read_at,'1970-01-01 00:00:00'),COALESCE(VALUES(last_read_at),'1970-01-01 00:00:00')),
+                       last_completed_at=GREATEST(COALESCE({$tbl}.last_completed_at,'1970-01-01 00:00:00'),COALESCE(VALUES(last_completed_at),'1970-01-01 00:00:00')),
+                       return_24h=GREATEST({$tbl}.return_24h,VALUES(return_24h)),
+                       return_3d=GREATEST({$tbl}.return_3d,VALUES(return_3d)),
+                       return_7d=GREATEST({$tbl}.return_7d,VALUES(return_7d)),
                        updated_at=VALUES(updated_at)",
                     $user_key,
                     $guest_key
@@ -680,11 +702,14 @@ function hw_merge_reader_identity($guest_key, $user_key) {
             } else {
                 $wpdb->query($wpdb->prepare(
                     "INSERT INTO {$tbl} (story_id,reader_key,session_id,started_at,last_activity_at,chapters_opened,seconds_spent)
-                     SELECT story_id,%s,session_id,started_at,last_activity_at,chapters_opened,seconds_spent FROM {$tbl} WHERE reader_key=%s
+                     SELECT story_id,%s,session_id,started_at,last_activity_at,chapters_opened,seconds_spent FROM (
+                       SELECT story_id,session_id,started_at,last_activity_at,chapters_opened,seconds_spent
+                       FROM {$tbl} WHERE reader_key=%s
+                     ) AS _hw_merge_src
                      ON DUPLICATE KEY UPDATE
-                       last_activity_at=GREATEST(last_activity_at,VALUES(last_activity_at)),
-                       chapters_opened=GREATEST(chapters_opened,VALUES(chapters_opened)),
-                       seconds_spent=GREATEST(seconds_spent,VALUES(seconds_spent))",
+                       last_activity_at=GREATEST({$tbl}.last_activity_at,VALUES(last_activity_at)),
+                       chapters_opened=GREATEST({$tbl}.chapters_opened,VALUES(chapters_opened)),
+                       seconds_spent=GREATEST({$tbl}.seconds_spent,VALUES(seconds_spent))",
                     $user_key,
                     $guest_key
                 ));
@@ -693,6 +718,80 @@ function hw_merge_reader_identity($guest_key, $user_key) {
         }
         $events = hw_tracking_table('hw_tracking_events');
         $wpdb->query($wpdb->prepare("UPDATE {$events} SET reader_key=%s WHERE reader_key=%s", $user_key, $guest_key));
+
+        // Guest→user merge can leave unique meta inflated; resync from marks.
+        if (function_exists('hw_tracking_recount_story_unique_readers')) {
+            $marks_tbl = hw_tracking_table('hw_tracking_marks');
+            $affected = $wpdb->get_col($wpdb->prepare(
+                "SELECT DISTINCT story_id FROM {$marks_tbl} WHERE reader_key = %s AND story_id > 0",
+                $user_key
+            ));
+            foreach ((array) $affected as $sid) {
+                hw_tracking_recount_story_unique_readers((int) $sid);
+            }
+        }
+    }
+
+    // Chapter discussion tables (logical FKs; votes/emoji have uniq on reader_key).
+    if (function_exists('hw_table_name')) {
+        $user_id = 0;
+        if (preg_match('/^user_(\d+)$/', $user_key, $m)) {
+            $user_id = (int) $m[1];
+        }
+
+        $comments = hw_table_name('hw_chapter_comments');
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $comments)) === $comments) {
+            $wpdb->query($wpdb->prepare(
+                "UPDATE {$comments} SET reader_key=%s, user_id=IF(%d>0,%d,user_id) WHERE reader_key=%s",
+                $user_key,
+                $user_id,
+                $user_id,
+                $guest_key
+            ));
+            $merged['merged'] += (int) $wpdb->rows_affected;
+        }
+
+        $c_votes = hw_table_name('hw_chapter_comment_votes');
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $c_votes)) === $c_votes) {
+            $wpdb->query($wpdb->prepare(
+                "INSERT INTO {$c_votes} (comment_id,chapter_id,user_id,reader_key,vote,created_at,updated_at)
+                 SELECT comment_id,chapter_id,IF(%d>0,%d,user_id),%s,vote,created_at,updated_at
+                 FROM (
+                   SELECT comment_id,chapter_id,user_id,vote,created_at,updated_at
+                   FROM {$c_votes} WHERE reader_key=%s
+                 ) AS _hw_merge_src
+                 ON DUPLICATE KEY UPDATE
+                   vote=VALUES(vote),
+                   user_id=IF(VALUES(user_id)>0,VALUES(user_id),{$c_votes}.user_id),
+                   updated_at=VALUES(updated_at)",
+                $user_id,
+                $user_id,
+                $user_key,
+                $guest_key
+            ));
+            $merged['merged'] += (int) $wpdb->delete($c_votes, ['reader_key' => $guest_key], ['%s']);
+        }
+
+        $emoji = hw_table_name('hw_chapter_emoji_reactions');
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $emoji)) === $emoji) {
+            $wpdb->query($wpdb->prepare(
+                "INSERT INTO {$emoji} (chapter_id,story_id,user_id,reader_key,emoji,created_at,updated_at)
+                 SELECT chapter_id,story_id,IF(%d>0,%d,user_id),%s,emoji,created_at,updated_at
+                 FROM (
+                   SELECT chapter_id,story_id,user_id,emoji,created_at,updated_at
+                   FROM {$emoji} WHERE reader_key=%s
+                 ) AS _hw_merge_src
+                 ON DUPLICATE KEY UPDATE
+                   emoji=VALUES(emoji),
+                   user_id=IF(VALUES(user_id)>0,VALUES(user_id),{$emoji}.user_id),
+                   updated_at=VALUES(updated_at)",
+                $user_id,
+                $user_id,
+                $user_key,
+                $guest_key
+            ));
+            $merged['merged'] += (int) $wpdb->delete($emoji, ['reader_key' => $guest_key], ['%s']);
+        }
     }
 
     $legacy = new WP_Query([
@@ -1060,36 +1159,68 @@ function hw_recalculate_all_story_aggregates($story_id) {
    FOLLOW / FAVORITE AJAX
 ============================================================ */
 
+function hw_reader_follows_story($story_id, $reader_key = '') {
+    $story_id = (int) $story_id;
+    if ($story_id <= 0) {
+        return false;
+    }
+    if ($reader_key === '') {
+        $reader_key = hw_current_user_or_guest_key();
+    }
+    if (hw_find_interaction($story_id, 'follow', $reader_key)) {
+        return true;
+    }
+    return (bool) hw_find_interaction($story_id, 'favorite', $reader_key);
+}
+
+function hw_story_public_follow_count($story_id) {
+    $story_id = (int) $story_id;
+    if ($story_id <= 0) {
+        return 0;
+    }
+    $follow = hw_get_int_meta($story_id, 'follow_count');
+    $legacy_favorite = hw_get_int_meta($story_id, 'favorite_count');
+    return $follow + $legacy_favorite;
+}
+
 function hw_ajax_toggle_interaction() {
     check_ajax_referer('hw_story_nonce', 'nonce');
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('toggle_interaction', 40, 60);
+    }
 
     $story_id = hw_get_story_id_from_request();
-    $type = isset($_POST['type']) ? sanitize_text_field($_POST['type']) : '';
+    $type = isset($_POST['type']) ? sanitize_text_field($_POST['type']) : 'follow';
 
     if (!$story_id) hw_json_fail('Invalid story.');
-    if (!in_array($type, ['follow', 'favorite'], true)) hw_json_fail('Invalid interaction.');
+    if ($type !== 'follow') {
+        hw_json_fail('Invalid interaction.');
+    }
 
     $reader_key = hw_current_user_or_guest_key();
-    $existing = hw_find_interaction($story_id, $type, $reader_key);
+    $existing_follow = hw_find_interaction($story_id, 'follow', $reader_key);
+    $existing_favorite = hw_find_interaction($story_id, 'favorite', $reader_key);
 
-    if ($existing) {
-        wp_delete_post($existing, true);
+    if ($existing_follow || $existing_favorite) {
+        if ($existing_follow) {
+            wp_delete_post($existing_follow, true);
+        }
+        if ($existing_favorite) {
+            wp_delete_post($existing_favorite, true);
+        }
         $active = false;
     } else {
-        hw_create_interaction($story_id, $type, $reader_key);
+        hw_create_interaction($story_id, 'follow', $reader_key);
         $active = true;
     }
-    if ($type === 'follow') {
-        hw_set_int_meta($story_id, 'follow_count', hw_db_count_interactions($story_id, 'follow'));
-    } else {
-        hw_set_int_meta($story_id, 'favorite_count', hw_db_count_interactions($story_id, 'favorite'));
-    }
+
+    hw_set_int_meta($story_id, 'follow_count', hw_db_count_interactions($story_id, 'follow'));
+    hw_set_int_meta($story_id, 'favorite_count', hw_db_count_interactions($story_id, 'favorite'));
 
     hw_json_success([
         'active' => $active,
-        'type' => $type,
-        'follow_count' => hw_get_int_meta($story_id, 'follow_count'),
-        'favorite_count' => hw_get_int_meta($story_id, 'favorite_count')
+        'type' => 'follow',
+        'follow_count' => hw_story_public_follow_count($story_id),
     ]);
 }
 add_action('wp_ajax_hw_toggle_interaction', 'hw_ajax_toggle_interaction');
@@ -1131,6 +1262,14 @@ function hw_ajax_set_reader_status() {
             hw_set_int_meta($story_id, $new_key, hw_get_int_meta($story_id, $new_key) + 1);
         }
     }
+
+    /**
+     * @param int    $story_id
+     * @param string $status
+     * @param string $old_status
+     * @param string $reader_key
+     */
+    do_action('hw_reader_status_changed', (int) $story_id, (string) $status, (string) $old_status, (string) $reader_key);
 
     hw_json_success([
         'status' => $status,
@@ -1195,6 +1334,9 @@ function hw_clean_rating($value) {
 
 function hw_ajax_submit_review() {
     check_ajax_referer('hw_story_nonce', 'nonce');
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('submit_review', 12, 300);
+    }
 
     $story_id = hw_get_story_id_from_request();
     if (!$story_id) hw_json_fail('Invalid story.');
@@ -1240,6 +1382,14 @@ function hw_ajax_submit_review() {
     } else {
         hw_recalculate_rating_aggregates($story_id);
     }
+
+    /**
+     * @param int    $story_id
+     * @param int    $interaction_id
+     * @param string $reader_key
+     * @param bool   $is_new_review
+     */
+    do_action('hw_review_submitted', (int) $story_id, (int) $interaction_id, (string) $reader_key, (bool) $is_new_review);
 
     $display = function_exists('hw_ratings_public_display')
         ? hw_ratings_public_display($story_id)
@@ -1534,6 +1684,9 @@ add_action('wp_ajax_nopriv_hw_get_custom_lists', 'hw_ajax_get_custom_lists');
 
 function hw_ajax_create_custom_list() {
     check_ajax_referer('hw_story_nonce', 'nonce');
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('create_list', 15, 300);
+    }
 
     $name = isset($_POST['name']) ? sanitize_text_field($_POST['name']) : '';
 
@@ -1629,6 +1782,9 @@ function hw_find_chapter_like($chapter_id) {
 
 function hw_ajax_toggle_chapter_like() {
     check_ajax_referer('hw_story_nonce', 'nonce');
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('chapter_like', 40, 60);
+    }
 
     $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
 
@@ -1651,6 +1807,16 @@ function hw_ajax_toggle_chapter_like() {
         $new_exists = hw_find_chapter_like($chapter_id) ? true : false;
         if ($inserted > 0 && $new_exists) {
             hw_set_int_meta($chapter_id, 'hw_chapter_like_count', hw_get_int_meta($chapter_id, 'hw_chapter_like_count') + 1);
+            $story_id = (int) wp_get_post_parent_id($chapter_id);
+            /**
+             * Fires when a reader likes a chapter (not on unlike).
+             *
+             * @param int    $chapter_id
+             * @param int    $story_id
+             * @param string $reader_key
+             * @param array  $context
+             */
+            do_action('hw_chapter_liked', $chapter_id, $story_id, $reader_key, ['active' => true]);
         }
         $active = $new_exists;
     }
@@ -1678,6 +1844,9 @@ function hw_find_review_upvote($review_id) {
 
 function hw_ajax_toggle_review_upvote() {
     check_ajax_referer('hw_story_nonce', 'nonce');
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('review_upvote', 40, 60);
+    }
 
     $review_id = isset($_POST['review_id']) ? absint($_POST['review_id']) : 0;
 
@@ -1748,6 +1917,9 @@ function hw_recalculate_review_vote_score($review_id) {
 
 function hw_ajax_vote_review() {
     check_ajax_referer('hw_story_nonce', 'nonce');
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('vote_review', 40, 60);
+    }
 
     $review_id = isset($_POST['review_id']) ? absint($_POST['review_id']) : 0;
     $vote_value = isset($_POST['vote_value']) ? intval($_POST['vote_value']) : 0;
@@ -2512,14 +2684,21 @@ function hw_explore_resolve_tag_term_ids($category_slug, $selected_slugs) {
 }
 
 function hw_explore_sort_map() {
+    // Public score family (Wave S / Wave 4) + legacy catalog sorts.
     return [
+        'momentum' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_momentum_score', 'order' => 'DESC'],
+        'consistency' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_consistency_score', 'order' => 'DESC'],
+        'popularity' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_popularity_score', 'order' => 'DESC'],
+        'hidden_gem' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_hidden_gem_score', 'order' => 'DESC'],
+        'bingeability' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_bingeability_score', 'order' => 'DESC'],
+        'critical' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_critical_score', 'order' => 'DESC'],
+        'acclaim' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_critical_score', 'order' => 'DESC'],
         'most_readers' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_story_unique_reader_count', 'order' => 'DESC'],
         'most_views' => ['orderby' => 'meta_value_num', 'meta_key' => 'total_views', 'order' => 'DESC'],
         'highest_rated' => ['orderby' => 'meta_value_num', 'meta_key' => 'rating_weighted', 'order' => 'DESC'],
         'most_followed' => ['orderby' => 'meta_value_num', 'meta_key' => 'follow_count', 'order' => 'DESC'],
         'recently_updated' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_last_updated_ts', 'order' => 'DESC'],
         'new' => ['orderby' => 'date', 'order' => 'DESC'],
-        'strongest_fandom' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_fandom_score', 'order' => 'DESC'],
     ];
 }
 
@@ -2961,6 +3140,7 @@ function hw_explore_build_story_query_args(WP_REST_Request $request) {
             $meta_query = array_merge(['relation' => 'AND'], $meta_query);
         }
     }
+    $search = sanitize_text_field((string) $request->get_param('search'));
     $args = hw_explore_query_stories([
         'sort_by' => $sort_by,
         'page' => $page,
@@ -2974,6 +3154,9 @@ function hw_explore_build_story_query_args(WP_REST_Request $request) {
     if (!empty($meta_query)) {
         $args['meta_query'] = $meta_query;
     }
+    if ($search !== '') {
+        $args['s'] = $search;
+    }
     return $args;
 }
 
@@ -2985,8 +3168,11 @@ function hw_explore_count_published_chapters($story_id) {
     if ($story_id <= 0) {
         return 0;
     }
-    if (metadata_exists('post', $story_id, 'hw_story_published_chapter_count')) {
-        return max(0, (int) get_post_meta($story_id, 'hw_story_published_chapter_count', true));
+    $cached = metadata_exists('post', $story_id, 'hw_story_published_chapter_count')
+        ? max(0, (int) get_post_meta($story_id, 'hw_story_published_chapter_count', true))
+        : null;
+    if ($cached !== null && $cached > 0) {
+        return $cached;
     }
     if (function_exists('hw_story_refresh_chapter_catalog')) {
         $catalog = hw_story_refresh_chapter_catalog($story_id);
@@ -3117,7 +3303,19 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
         ];
     }
     if ((int) $q->found_posts <= 0) {
-        $response['empty_message'] = sprintf(__('No published stories found for post type: %s', 'default'), $story_post_type);
+        $search_q = sanitize_text_field((string) $request->get_param('search'));
+        if ($search_q !== '') {
+            $response['empty_message'] = sprintf(
+                /* translators: %s: search query */
+                __('No stories match “%s”. Try fewer filters or a shorter search.', 'default'),
+                $search_q
+            );
+        } else {
+            $response['empty_message'] = __('No stories match your filters. Try removing a tag or widening length.', 'default');
+        }
+        if (hw_explore_diag_enabled()) {
+            $response['empty_message'] = sprintf(__('No published stories found for post type: %s', 'default'), $story_post_type);
+        }
     }
     return rest_ensure_response($response);
 }
@@ -3151,15 +3349,7 @@ function hw_explore_rest_get_filter_schema(WP_REST_Request $request) {
         'advanced_filters' => ['trope', 'setting', 'protagonist', 'theme', 'tone', 'narrative_style', 'content_flag', 'mechanic'],
         'excluded_filters' => [],
         'sort_options' => array_keys(hw_explore_sort_map()),
-        'sort_labels' => [
-            'most_readers' => __('Most Readers', 'default'),
-            'most_views' => __('Most Views', 'default'),
-            'highest_rated' => __('Highest Rated', 'default'),
-            'most_followed' => __('Most Followed', 'default'),
-            'recently_updated' => __('Recently Updated', 'default'),
-            'new' => __('New', 'default'),
-            'strongest_fandom' => __('Strongest Fandom', 'default'),
-        ],
+        'sort_labels' => hw_explore_sort_labels(),
         'genre_terms' => $genres,
         'status_terms' => $statuses,
         'story_category_terms' => $story_categories,
@@ -3637,6 +3827,9 @@ function hw_home_build_snapshot_v1($force = false) {
             'update_post_term_cache' => false,
         ]);
         $story_ids = array_values(array_filter(array_map('absint', ($q->posts ?: []))));
+        if (function_exists('hw_story_trust_filter_ids')) {
+            $story_ids = hw_story_trust_filter_ids($story_ids);
+        }
         $rows = [];
         $all_unique = [];
         $all_follow = [];
@@ -3800,9 +3993,11 @@ function hw_home_build_snapshot_v1($force = false) {
         $recent_ids = array_values(array_map('absint', wp_list_pluck($recent_candidates, 'id')));
 
         $env = function_exists('wp_get_environment_type') ? (string) wp_get_environment_type() : 'production';
+        $sparse_catalog = hw_home_catalog_is_sparse(8);
         $low_data_mode = (defined('HW_HOME_LOW_DATA_MODE') && HW_HOME_LOW_DATA_MODE)
             || (defined('HW_HOME_SNAPSHOT_LOW_DATA_MODE') && HW_HOME_SNAPSHOT_LOW_DATA_MODE)
             || (defined('HW_HOME_POPULAR_LOW_DATA_MODE') && HW_HOME_POPULAR_LOW_DATA_MODE)
+            || $sparse_catalog
             || (in_array($env, ['local', 'development'], true) && defined('WP_DEBUG') && WP_DEBUG);
         $trending_fallback_applied = false;
         $popular_fallback_applied = false;
@@ -4728,13 +4923,6 @@ function hw_collections_build_snapshot_v1($force = false) {
     }
 }
 
-function hw_collections_schedule_snapshot_rebuild() {
-    if (!wp_next_scheduled(HW_COLLECTIONS_SNAPSHOT_CRON_HOOK)) {
-        wp_schedule_event(time() + 120, 'fifteen_minutes', HW_COLLECTIONS_SNAPSHOT_CRON_HOOK);
-    }
-}
-add_action('init', 'hw_collections_schedule_snapshot_rebuild');
-
 function hw_collections_cron_rebuild_snapshot() {
     hw_collections_build_snapshot_v1(false);
 }
@@ -4977,14 +5165,15 @@ add_action('init', 'hw_collection_archive_maybe_flush_rewrite', 99);
 function hw_collections_route_slug_map() {
     return [
         'critically-acclaimed' => 'critically-acclaimed',
-        'rising' => 'rising-stories',
-        'rising-stories' => 'rising-stories',
+        'rising-stories' => 'consistently-updated',
+        'consistency' => 'consistently-updated',
+        'consistency-stories' => 'consistently-updated',
         'hidden-gems' => 'hidden-gems',
         'popular' => 'most-popular',
         'most-popular' => 'most-popular',
         'bingeable' => 'bingeable',
-        'fandom' => 'strongest-fandoms',
-        'strongest-fandoms' => 'strongest-fandoms',
+        'fandom' => 'trending',
+        'strongest-fandoms' => 'trending',
         'consistent' => 'consistently-updated',
         'consistently-updated' => 'consistently-updated',
         'new' => 'new-noteworthy',
@@ -5037,14 +5226,14 @@ function hw_collections_enqueue_assets() {
     }
     $loaded = true;
     $base = dirname(__DIR__);
-    $css_path = $base . DIRECTORY_SEPARATOR . 'css' . DIRECTORY_SEPARATOR . 'HearthWriteCollections.css';
+    $css_path = $base . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR . 'HearthWriteCollections.css';
     if (file_exists($css_path) && is_readable($css_path)) {
         $css = file_get_contents($css_path);
         if (is_string($css) && $css !== '') {
             wp_add_inline_style('hw-homepage-style', $css);
         }
     }
-    $js_path = $base . DIRECTORY_SEPARATOR . 'js' . DIRECTORY_SEPARATOR . 'HearthWriteCollections.js';
+    $js_path = $base . DIRECTORY_SEPARATOR . 'JS' . DIRECTORY_SEPARATOR . 'HearthWriteCollections.js';
     $js_ver = file_exists($js_path) ? (string) filemtime($js_path) : HW_CORE_VERSION;
     wp_register_script('hw-collections', '', [], $js_ver, true);
     wp_enqueue_script('hw-collections');
@@ -5215,12 +5404,12 @@ function hw_collections_pad_gallery_for_ui(array $rows, $target) {
 
 function hw_collections_render_ranked_card($story, $display_rank, $for_rail = true) {
     $dummy = !empty($story['_hw_collections_dummy']);
-    echo '<div class="hw-collections-ranked-card"' . ($dummy ? ' data-hw-collections-dummy-card="1"' : '') . '>';
+    $rank = 0;
     if ($display_rank > 0 && empty($story['_hw_placeholder']) && !$dummy) {
-        $tier = $display_rank === 1 ? 'gold' : ($display_rank === 2 ? 'silver' : ($display_rank === 3 ? 'bronze' : 'ember'));
-        echo '<span class="hw-collections-rank-badge hw-collections-rank-badge--' . esc_attr($tier) . '" aria-hidden="true"><span class="hw-collections-rank-badge__inner">' . esc_html((string) (int) $display_rank) . '</span></span>';
+        $rank = (int) $display_rank;
     }
-    hw_home_render_card($story, $for_rail);
+    echo '<div class="hw-collections-ranked-card"' . ($dummy ? ' data-hw-collections-dummy-card="1"' : '') . '>';
+    hw_home_render_card($story, $for_rail, '', $rank);
     echo '</div>';
 }
 
@@ -5262,18 +5451,28 @@ function hw_collections_render_tier1_carousel($heading, $anchor_slug, array $sto
         $display = array_values($stories);
     }
     $has_cards = !empty($display);
+    $anchor_slug = sanitize_key((string) $anchor_slug);
+    $rank_map = [
+        'critically-acclaimed' => 'acclaim',
+        'consistent' => 'consistency',
+        'hidden-gems' => 'hidden_gem',
+    ];
+    $rank_cat = $rank_map[$anchor_slug] ?? '';
+    $head_href = ($rank_cat !== '' && function_exists('hw_home_rankings_url'))
+        ? hw_home_rankings_url($rank_cat)
+        : hw_collections_full_archive_url($anchor_slug);
     ob_start();
     ?>
-    <section class="hw-home-section hw-collections-tier1 hw-collections-tier1--<?php echo esc_attr(sanitize_key($anchor_slug)); ?>">
+    <section class="hw-home-section hw-collections-tier1 hw-collections-tier1--<?php echo esc_attr($anchor_slug); ?>">
         <div class="hw-home-section-head hw-collections-section-head">
             <h2><?php echo esc_html($heading); ?></h2>
-            <a class="hw-collections-head-link" href="<?php echo esc_url(hw_collections_full_archive_url((string) $anchor_slug)); ?>" data-hw-collections-rankings="<?php echo esc_attr(sanitize_key($anchor_slug)); ?>"><?php echo esc_html__('View Full Rankings →', 'default'); ?></a>
+            <a class="hw-collections-head-link" href="<?php echo esc_url($head_href); ?>" data-hw-collections-rankings="<?php echo esc_attr($anchor_slug); ?>"><?php echo esc_html__('Open rankings →', 'default'); ?></a>
         </div>
         <?php if ($has_cards) : ?>
             <div class="hw-home-card-strip" data-hw-card-strip>
                 <button type="button" class="hw-home-strip-nav hw-home-strip-prev" data-hw-strip-prev aria-label="<?php echo esc_attr(sprintf(__('Scroll %s left', 'default'), $heading)); ?>">‹</button>
                 <div class="hw-home-card-strip-viewport">
-                    <div class="hw-home-card-grid hw-home-card-grid--scroll"><?php
+                    <div class="hw-home-card-grid hw-home-card-grid--scroll hw-home-card-grid--ranked"><?php
                     $rank = 0;
                     foreach ($display as $story) {
                         if (!empty($story['_hw_placeholder'])) {
@@ -5303,41 +5502,7 @@ function hw_collections_render_tier1_carousel($heading, $anchor_slug, array $sto
  * Page hero for [hearthwrite_collections] only (visual shell; does not alter snapshot build).
  */
 function hw_collections_render_page_hero(array $snapshot) {
-    $list_keys = [
-        'critically_acclaimed_ids',
-        'rising_ids',
-        'hidden_gem_ids',
-        'popular_ids',
-        'bingeable_ids',
-        'strongest_fandom_ids',
-        'consistently_updated_ids',
-        'new_noteworthy_ids',
-        'trending_ids',
-    ];
-    $unique = [];
-    foreach ($list_keys as $k) {
-        if (empty($snapshot[$k]) || !is_array($snapshot[$k])) {
-            continue;
-        }
-        foreach ($snapshot[$k] as $id) {
-            $id = absint($id);
-            if ($id > 0) {
-                $unique[$id] = true;
-            }
-        }
-    }
-    $indexed = count($unique);
-    $genres = isset($snapshot['genre_spotlight']['genres']) && is_array($snapshot['genre_spotlight']['genres'])
-        ? $snapshot['genre_spotlight']['genres']
-        : [];
-    $genre_shelves = 0;
-    foreach ($genres as $ids) {
-        if (!empty($ids) && is_array($ids)) {
-            $genre_shelves++;
-        }
-    }
-    $gen = isset($snapshot['generated_at']) ? (string) $snapshot['generated_at'] : '';
-    $updated = $gen !== '' ? mysql2date(get_option('date_format') . ' ' . get_option('time_format'), $gen, true) : '—';
+    unset($snapshot); // Snapshot drives shelves below; hero is title/desc only.
     ob_start();
     ?>
     <header class="hw-collections-page-hero" aria-labelledby="hw-collections-page-hero-title">
@@ -5345,22 +5510,8 @@ function hw_collections_render_page_hero(array $snapshot) {
         <div class="hw-collections-page-hero__inner">
             <div class="hw-collections-page-hero__text">
                 <h1 id="hw-collections-page-hero-title" class="hw-collections-page-hero__title"><?php echo esc_html__('Collections', 'default'); ?></h1>
-                <p class="hw-collections-page-hero__desc"><?php echo esc_html__('Ranked shelves and genre spotlight from the nightly snapshot—ember-lit, same story cards as the homepage.', 'default'); ?></p>
+                <p class="hw-collections-page-hero__desc"><?php echo esc_html__('A few strong shelves — curated from the nightly snapshot. More ranking lanes live on Explore.', 'default'); ?></p>
             </div>
-            <dl class="hw-collections-page-hero__stats">
-                <div class="hw-collections-page-hero__stat">
-                    <dt><?php echo esc_html__('Stories indexed', 'default'); ?></dt>
-                    <dd><?php echo esc_html(number_format_i18n($indexed)); ?></dd>
-                </div>
-                <div class="hw-collections-page-hero__stat">
-                    <dt><?php echo esc_html__('Genre shelves', 'default'); ?></dt>
-                    <dd><?php echo esc_html(number_format_i18n($genre_shelves)); ?></dd>
-                </div>
-                <div class="hw-collections-page-hero__stat">
-                    <dt><?php echo esc_html__('Snapshot', 'default'); ?></dt>
-                    <dd><?php echo esc_html($updated); ?></dd>
-                </div>
-            </dl>
         </div>
     </header>
     <?php
@@ -5375,53 +5526,7 @@ function hw_collections_shortcode($atts = []) {
     $genre_lim = max(1, (int) ($limits['genre'] ?? 10));
 
     $crit = hw_home_hydrate_snapshot_ids($snapshot['critically_acclaimed_ids'] ?? [], $tier1);
-    $rising = hw_home_hydrate_snapshot_ids($snapshot['rising_ids'] ?? [], $tier1);
     $gems = hw_home_hydrate_snapshot_ids($snapshot['hidden_gem_ids'] ?? [], $tier1);
-
-    $tier2_defs = [
-        [
-            'snap' => 'popular_ids',
-            'slug' => 'popular',
-            'title' => __('Most Popular', 'default'),
-            'desc' => __('Crowd favorites with strong reach and ratings.', 'default'),
-            'icon' => 'collection-popular',
-        ],
-        [
-            'snap' => 'bingeable_ids',
-            'slug' => 'bingeable',
-            'title' => __('Bingeable', 'default'),
-            'desc' => __('Stories readers finish in deep sessions.', 'default'),
-            'icon' => 'collection-binge',
-        ],
-        [
-            'snap' => 'strongest_fandom_ids',
-            'slug' => 'fandom',
-            'title' => __('Strongest Fandoms', 'default'),
-            'desc' => __('Vocal communities and loyal followings.', 'default'),
-            'icon' => 'collection-fandom',
-        ],
-        [
-            'snap' => 'consistently_updated_ids',
-            'slug' => 'consistent',
-            'title' => __('Consistently Updated', 'default'),
-            'desc' => __('Reliable cadence and fresh chapters.', 'default'),
-            'icon' => 'collection-updated',
-        ],
-        [
-            'snap' => 'new_noteworthy_ids',
-            'slug' => 'new',
-            'title' => __('New & Noteworthy', 'default'),
-            'desc' => __('Fresh voices earning early momentum.', 'default'),
-            'icon' => 'collection-new',
-        ],
-        [
-            'snap' => 'trending_ids',
-            'slug' => 'trending',
-            'title' => __('Trending', 'default'),
-            'desc' => __('Heating up this week across the ember field.', 'default'),
-            'icon' => 'collection-trending',
-        ],
-    ];
 
     $genres_raw = isset($snapshot['genre_spotlight']['genres']) && is_array($snapshot['genre_spotlight']['genres'])
         ? $snapshot['genre_spotlight']['genres']
@@ -5440,32 +5545,13 @@ function hw_collections_shortcode($atts = []) {
         <div class="hw-homepage-shell hw-collections-shell" data-hw-collections-shell>
             <?php
             echo hw_collections_render_tier1_carousel(__('Critically Acclaimed', 'default'), 'critically-acclaimed', $crit, $tier1);
-            echo hw_collections_render_tier1_carousel(__('Rising Stories', 'default'), 'rising', $rising, $tier1);
             echo hw_collections_render_tier1_carousel(__('Hidden Gems', 'default'), 'hidden-gems', $gems, $tier1);
             ?>
-            <section class="hw-collections-discover" aria-labelledby="hw-collections-discover-heading">
-                <h2 class="hw-collections-discover__title" id="hw-collections-discover-heading"><?php echo esc_html__('More Ways to Discover', 'default'); ?></h2>
-                <p class="hw-collections-discover__sub"><?php echo esc_html__('Pick a lane—each opens a ranked shelf (coming soon).', 'default'); ?></p>
-                <div class="hw-collections-discover-grid">
-                    <?php foreach ($tier2_defs as $def) :
-                        $raw_ids = isset($snapshot[$def['snap']]) && is_array($snapshot[$def['snap']]) ? $snapshot[$def['snap']] : [];
-                        $prev_ids = array_slice(array_values(array_filter(array_map('absint', $raw_ids))), 0, 3);
-                        $prev_ids = hw_collections_pad_discover_cover_ids($prev_ids, 3);
-                        ?>
-                        <a class="hw-collections-discover-card" href="<?php echo esc_url(hw_collections_full_archive_url((string) $def['slug'])); ?>" data-hw-collections-list="<?php echo esc_attr($def['slug']); ?>">
-                            <div class="hw-collections-discover-card__icon" aria-hidden="true"><?php echo function_exists('hw_icon') ? hw_icon((string) ($def['icon'] ?? 'star'), 'hw-collections-discover-card__hw-icon') : hw_home_metric_svg('star'); ?></div>
-                            <h3><?php echo esc_html($def['title']); ?></h3>
-                            <p><?php echo esc_html($def['desc']); ?></p>
-                            <?php echo hw_collections_mini_covers_html($prev_ids, 3); ?>
-                        </a>
-                    <?php endforeach; ?>
-                </div>
-            </section>
 
             <section class="hw-collections-genre" aria-labelledby="hw-collections-genre-heading">
                 <div class="hw-collections-genre__head">
                     <h2 id="hw-collections-genre-heading"><?php echo esc_html__('Genre Spotlight', 'default'); ?></h2>
-                    <p><?php echo esc_html__('Curated snapshot shelves—ember palette, premium layout, same story cards as the homepage.', 'default'); ?></p>
+                    <p><?php echo esc_html__('One rich band per genre — same story cards as the homepage.', 'default'); ?></p>
                 </div>
                 <div class="hw-collections-genre__toolbar">
                     <div class="hw-collections-genre-tabs" role="tablist" aria-label="<?php echo esc_attr__('Genres', 'default'); ?>">
@@ -5511,7 +5597,7 @@ function hw_collections_shortcode($atts = []) {
                         $rows = hw_home_hydrate_snapshot_ids($ids, $genre_lim);
                         if (hw_collections_visual_dummy_cards_allowed()) {
                             $rows = hw_collections_pad_rail_dummy_preview_cards($rows, $genre_lim);
-                        } else {
+                        } elseif ($genre_ui_low) {
                             $rows = hw_collections_pad_gallery_for_ui($rows, $genre_lim);
                         }
                         $is_active = ($slug === $active_genre);
@@ -5533,7 +5619,7 @@ function hw_collections_shortcode($atts = []) {
                                         <div class="hw-home-card-strip hw-collections-genre-strip" data-hw-card-strip>
                                             <button type="button" class="hw-home-strip-nav hw-home-strip-prev" data-hw-strip-prev aria-label="<?php echo esc_attr(sprintf(__('Scroll %s left', 'default'), hw_collections_genre_label($slug))); ?>">‹</button>
                                             <div class="hw-home-card-strip-viewport">
-                                                <div class="hw-home-card-grid hw-home-card-grid--scroll"><?php
+                                                <div class="hw-home-card-grid hw-home-card-grid--scroll hw-home-card-grid--ranked"><?php
                                                 $gr = 0;
                                                 foreach ($rows as $story) {
                                                     if (!empty($story['_hw_placeholder'])) {
@@ -5589,38 +5675,38 @@ function hw_collection_archive_config_map() {
         'critically-acclaimed' => [
             'snapshot_key' => 'critically_acclaimed_ids',
             'title' => __('Critically Acclaimed', 'default'),
-            'description' => __('Stories consistently loved by readers for quality and impact.', 'default'),
-            'explanation' => __('Standout stories with strong reader trust and lasting praise.', 'default'),
+            'description' => __('Stories with strong ratings and recommend rates (public Critically Acclaimed score).', 'default'),
+            'explanation' => __('Public score family: Critically Acclaimed (critical).', 'default'),
         ],
         'rising-stories' => [
-            'snapshot_key' => 'rising_ids',
-            'title' => __('Rising Stories', 'default'),
-            'description' => __('Fast movers gaining traction in readers and ratings.', 'default'),
-            'explanation' => __('Stories gaining strong recent attention from readers.', 'default'),
+            'snapshot_key' => 'consistently_updated_ids',
+            'title' => __('Consistency', 'default'),
+            'description' => __('Stories with reliable update cadence and publishing rhythm.', 'default'),
+            'explanation' => __('Public score family: Consistency (hw_consistency_score).', 'default'),
         ],
         'hidden-gems' => [
             'snapshot_key' => 'hidden_gem_ids',
             'title' => __('Hidden Gems', 'default'),
             'description' => __('High-quality stories with room to be discovered.', 'default'),
-            'explanation' => __('Underrated stories worth discovering.', 'default'),
+            'explanation' => __('Public score family: Hidden Gem.', 'default'),
         ],
         'most-popular' => [
             'snapshot_key' => 'popular_ids',
-            'title' => __('Most Popular', 'default'),
+            'title' => __('Popular', 'default'),
             'description' => __('Crowd favorites with strong reach and engagement.', 'default'),
-            'explanation' => __('Popular stories with lasting reader interest.', 'default'),
+            'explanation' => __('Public score family: Popular.', 'default'),
         ],
         'bingeable' => [
             'snapshot_key' => 'bingeable_ids',
             'title' => __('Bingeable', 'default'),
             'description' => __('Stories readers consume in deep sessions.', 'default'),
-            'explanation' => __('High-momentum reads that keep readers turning pages.', 'default'),
+            'explanation' => __('Public score family: Bingeable.', 'default'),
         ],
         'strongest-fandoms' => [
-            'snapshot_key' => 'strongest_fandom_ids',
-            'title' => __('Strongest Fandoms', 'default'),
-            'description' => __('Stories with highly active and loyal communities.', 'default'),
-            'explanation' => __('Community-powered stories with deeply engaged audiences.', 'default'),
+            'snapshot_key' => 'trending_ids',
+            'title' => __('Trending', 'default'),
+            'description' => __('Stories heating up right now.', 'default'),
+            'explanation' => __('Legacy Strongest Fans URL — redirected to Trending. Fan devotion lives in Studio Fan Score and community dedication badges.', 'default'),
         ],
         'consistently-updated' => [
             'snapshot_key' => 'consistently_updated_ids',
@@ -5673,12 +5759,12 @@ function hw_collection_archive_enqueue_assets() {
     if ($loaded) return;
     $loaded = true;
     $base = dirname(__DIR__);
-    $css_path = $base . DIRECTORY_SEPARATOR . 'css' . DIRECTORY_SEPARATOR . 'HearthWriteCollectionArchive.css';
+    $css_path = $base . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR . 'HearthWriteCollectionArchive.css';
     if (file_exists($css_path) && is_readable($css_path)) {
         $css = file_get_contents($css_path);
         if (is_string($css) && $css !== '') wp_add_inline_style('hw-homepage-style', $css);
     }
-    $js_path = $base . DIRECTORY_SEPARATOR . 'js' . DIRECTORY_SEPARATOR . 'HearthWriteCollectionArchive.js';
+    $js_path = $base . DIRECTORY_SEPARATOR . 'JS' . DIRECTORY_SEPARATOR . 'HearthWriteCollectionArchive.js';
     $ver = file_exists($js_path) ? (string) filemtime($js_path) : HW_CORE_VERSION;
     wp_register_script('hw-collection-archive', '', [], $ver, true);
     wp_enqueue_script('hw-collection-archive');
@@ -5810,10 +5896,14 @@ function hw_collection_archive_render($slug, array $args = []) {
         <?php if (empty($stories)) : ?>
             <p class="hw-home-empty"><?php echo esc_html__('No stories found in this collection.', 'default'); ?></p>
         <?php else : ?>
-            <div class="hw-home-card-grid hw-collection-archive__grid">
-                <?php foreach ($stories as $story) {
-                    hw_home_render_card($story, true);
-                } ?>
+            <div class="hw-home-card-grid hw-home-card-grid--ranked hw-collection-archive__grid">
+                <?php
+                $rank_offset = ($sort === 'default') ? (($page - 1) * $per_page) : 0;
+                foreach ($stories as $i => $story) {
+                    $rank = ($sort === 'default') ? ($rank_offset + $i + 1) : 0;
+                    hw_home_render_card($story, true, '', $rank);
+                }
+                ?>
             </div>
         <?php endif; ?>
 
@@ -5898,6 +5988,72 @@ function hw_collection_archive_template_controller() {
 }
 add_action('template_redirect', 'hw_collection_archive_template_controller', 1);
 
+/**
+ * Explore polish pass (wash, search, presets, empty art). Revert:
+ *   define('HW_EXPLORE_POLISH', false);
+ * or add_filter('hw_explore_polish_enabled', '__return_false');
+ */
+function hw_explore_polish_enabled() {
+    if (defined('HW_EXPLORE_POLISH')) {
+        return (bool) HW_EXPLORE_POLISH;
+    }
+    return (bool) apply_filters('hw_explore_polish_enabled', true);
+}
+
+function hw_explore_wash_urls() {
+    $theme_uri = get_stylesheet_directory_uri();
+    $candidates = [
+        'assets/backgrounds/hw-hearth-atmosphere.webp',
+        'assets/backgrounds/hw-hearth-quiet-atmosphere.png',
+    ];
+    foreach ($candidates as $rel) {
+        $path = get_stylesheet_directory() . '/' . ltrim($rel, '/');
+        if (is_readable($path)) {
+            return [
+                'atmosphere' => trailingslashit($theme_uri) . ltrim($rel, '/'),
+                'mtime' => (string) filemtime($path),
+            ];
+        }
+    }
+    return ['atmosphere' => '', 'mtime' => ''];
+}
+
+function hw_explore_sort_labels() {
+    return [
+        'momentum' => __('Trending', 'default'),
+        'consistency' => __('Steady updates', 'default'),
+        'popularity' => __('Popular', 'default'),
+        'hidden_gem' => __('Hidden gems', 'default'),
+        'bingeability' => __('Bingeable', 'default'),
+        'critical' => __('Critically acclaimed', 'default'),
+        'acclaim' => __('Critically acclaimed', 'default'),
+        'most_readers' => __('Most readers', 'default'),
+        'most_views' => __('Most views', 'default'),
+        'highest_rated' => __('Highest rated', 'default'),
+        'most_followed' => __('Most followed', 'default'),
+        'recently_updated' => __('Recently updated', 'default'),
+        'new' => __('New stories', 'default'),
+    ];
+}
+
+/**
+ * Suggested ranking lanes under Explore search (absorb Collections “More Ways to Discover”).
+ * Each `sort` key must exist in hw_explore_sort_map().
+ *
+ * @return list<array{sort:string,label:string}>
+ */
+function hw_explore_suggested_lanes() {
+    return [
+        ['sort' => 'momentum', 'label' => __('Trending', 'default')],
+        ['sort' => 'popularity', 'label' => __('Popular', 'default')],
+        ['sort' => 'bingeability', 'label' => __('Bingeable', 'default')],
+        ['sort' => 'hidden_gem', 'label' => __('Hidden Gems', 'default')],
+        ['sort' => 'new', 'label' => __('New & Noteworthy', 'default')],
+        ['sort' => 'critical', 'label' => __('Critically Acclaimed', 'default')],
+        ['sort' => 'consistency', 'label' => __('Consistency', 'default')],
+    ];
+}
+
 function hw_explore_is_page() {
     static $cached = null;
     if ($cached !== null) return $cached;
@@ -5928,8 +6084,8 @@ function hw_explore_enqueue_assets() {
     static $loaded = false;
     if ($loaded) return;
     $loaded = true;
-    $css_file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'css' . DIRECTORY_SEPARATOR . 'HearthWriteExplore.css';
-    $js_file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'js' . DIRECTORY_SEPARATOR . 'HearthWriteExplore.js';
+    $css_file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR . 'HearthWriteExplore.css';
+    $js_file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'JS' . DIRECTORY_SEPARATOR . 'HearthWriteExplore.js';
     $style_ver = file_exists($css_file) ? (string) filemtime($css_file) : HW_CORE_VERSION;
     $script_ver = file_exists($js_file) ? (string) filemtime($js_file) : HW_CORE_VERSION;
     wp_register_style('hw-explore-style', false, ['hw-homepage-style'], $style_ver);
@@ -5954,36 +6110,80 @@ function hw_explore_enqueue_assets() {
         'filtersEndpoint' => esc_url_raw(rest_url('hw/v1/explore/filters')),
         'ajaxUrl' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('hw_story_nonce'),
+        'restNonce' => wp_create_nonce('wp_rest'),
         'loggedIn' => is_user_logged_in() ? 1 : 0,
         'visualDummyMode' => $visual_dummy ? 1 : 0,
         'padEmptyGrid' => $pad_empty_grid ? 1 : 0,
+        'polishEnabled' => hw_explore_polish_enabled() ? 1 : 0,
+        'defaultSort' => hw_explore_polish_enabled() ? 'momentum' : 'most_readers',
         'debug' => (defined('WP_DEBUG') && WP_DEBUG) ? 1 : 0,
     ]);
 }
 
 function hw_explore_shortcode($atts = []) {
     hw_explore_enqueue_assets();
+    $polish = hw_explore_polish_enabled();
+    $lanes = hw_explore_suggested_lanes();
     ob_start(); ?>
     <div class="hw-explore-page hw-explore-outer" data-hw-explore>
         <section class="hw-explore-shell">
-            <header class="hw-explore-topbar">
-                <div class="hw-explore-topbar-left">
-                    <h2 class="hw-explore-title"><?php echo esc_html__('Explore Stories', 'default'); ?></h2>
-                    <p class="hw-explore-subtitle"><?php echo esc_html__('Find your next obsession. Filter, explore, and lose yourself in stories you love.', 'default'); ?></p>
+            <header class="hw-explore-toolbar" aria-label="<?php echo esc_attr__('Search and discover', 'default'); ?>">
+                <div class="hw-explore-toolbar__row">
+                    <h1 class="hw-explore-title"><?php echo esc_html__('Explore', 'default'); ?></h1>
+                    <div class="hw-explore-search-row">
+                        <label class="hw-explore-keyword hw-explore-keyword--hero">
+                            <span class="screen-reader-text"><?php echo esc_html__('Search stories', 'default'); ?></span>
+                            <input type="search" class="hw-explore-keyword__input" data-hw-keyword placeholder="<?php echo esc_attr__('Search title, author, or trope…', 'default'); ?>" autocomplete="off" />
+                        </label>
+                        <button type="button" class="hw-explore-filters-btn" data-hw-open-filters aria-expanded="false" aria-controls="hw-explore-filters">
+                            <?php echo esc_html__('Filters', 'default'); ?>
+                            <span class="hw-explore-filters-btn__count" data-hw-filter-count hidden>0</span>
+                        </button>
+                        <button type="button" class="hw-explore-run-search" data-hw-run-search><?php echo esc_html__('Search', 'default'); ?></button>
+                    </div>
                 </div>
-                <div class="hw-explore-topbar-right">
-                    <label class="hw-explore-top-sort">
-                        <span class="hw-explore-top-sort__label"><?php echo esc_html__('Sort by', 'default'); ?></span>
-                        <select class="hw-explore-select hw-explore-select--compact" data-hw-sort></select>
-                    </label>
+                <div class="hw-explore-suggest" data-hw-suggest-lanes>
+                    <span class="screen-reader-text"><?php echo esc_html__('Suggested ranking lanes', 'default'); ?></span>
+                    <div class="hw-explore-suggest__row" role="list">
+                        <?php foreach ($lanes as $lane) :
+                            $sort_key = sanitize_key((string) ($lane['sort'] ?? ''));
+                            if ($sort_key === '') {
+                                continue;
+                            }
+                            ?>
+                            <button type="button" class="hw-explore-lane" role="listitem" data-hw-rank-lane="<?php echo esc_attr($sort_key); ?>">
+                                <?php echo esc_html((string) ($lane['label'] ?? $sort_key)); ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="hw-explore-suggest__meta">
+                        <label class="hw-explore-top-sort">
+                            <span class="hw-explore-top-sort__label"><?php echo esc_html__('Sort by', 'default'); ?></span>
+                            <select class="hw-explore-select hw-explore-select--compact" data-hw-sort></select>
+                        </label>
+                        <label class="hw-explore-per-page">
+                            <span class="hw-explore-per-page__label"><?php echo esc_html__('Per page', 'default'); ?></span>
+                            <select class="hw-explore-select hw-explore-select--per-page" data-hw-per-page aria-label="<?php echo esc_attr__('Results per page', 'default'); ?>">
+                                <option value="24" selected>24</option>
+                                <option value="30">30</option>
+                                <option value="36">36</option>
+                                <option value="42">42</option>
+                                <option value="48">48</option>
+                            </select>
+                        </label>
+                    </div>
                 </div>
             </header>
             <div class="hw-explore-layout">
-                <aside class="hw-explore-sidebar" data-hw-filter-sidebar>
+                <div class="hw-explore-filters-backdrop" data-hw-filters-backdrop hidden></div>
+                <aside class="hw-explore-sidebar" data-hw-filter-sidebar id="hw-explore-filters" aria-hidden="true" aria-label="<?php echo esc_attr__('Story filters', 'default'); ?>">
                     <div class="hw-explore-sidebar-card">
                     <div class="hw-explore-sidebar-head">
-                        <h2 class="hw-explore-filters-title"><?php echo esc_html__('Filters', 'default'); ?></h2>
-                        <button type="button" class="hw-explore-reset-all" data-hw-reset><?php echo esc_html__('Reset all', 'default'); ?></button>
+                        <h2 class="hw-explore-filters-title"><?php echo esc_html__('All filters', 'default'); ?></h2>
+                        <div class="hw-explore-sidebar-head__actions">
+                            <button type="button" class="hw-explore-reset-all" data-hw-reset><?php echo esc_html__('Reset all', 'default'); ?></button>
+                            <button type="button" class="hw-explore-filters-close" data-hw-close-filters aria-label="<?php echo esc_attr__('Close filters', 'default'); ?>">×</button>
+                        </div>
                     </div>
                     <div class="hw-explore-sidebar-sections">
                     <div class="hw-explore-filter-block">
@@ -6048,7 +6248,8 @@ function hw_explore_shortcode($atts = []) {
                     </div>
                 </aside>
                 <main class="hw-explore-results-wrap">
-                    <div class="hw-explore-chip-strip">
+                    <div class="hw-explore-chip-strip" aria-label="<?php echo esc_attr__('Active filters', 'default'); ?>">
+                        <span class="hw-explore-chip-strip__lab"><?php echo esc_html__('Active', 'default'); ?></span>
                         <div class="hw-explore-active-chips" data-hw-active-chips></div>
                         <button type="button" class="hw-explore-clear-all" data-hw-clear-all hidden><?php echo esc_html__('Clear all', 'default'); ?></button>
                     </div>
@@ -6057,26 +6258,28 @@ function hw_explore_shortcode($atts = []) {
                             <strong data-hw-results-count>0</strong>
                             <span><?php echo esc_html__('results found', 'default'); ?></span>
                         </div>
-                        <div class="hw-explore-controls-bar__right">
-                        <label class="hw-explore-per-page">
-                            <span class="hw-explore-per-page__label"><?php echo esc_html__('Per page', 'default'); ?></span>
-                            <select class="hw-explore-select hw-explore-select--per-page" data-hw-per-page aria-label="<?php echo esc_attr__('Results per page', 'default'); ?>">
-                                <option value="24" selected>24</option>
-                                <option value="30">30</option>
-                                <option value="36">36</option>
-                                <option value="42">42</option>
-                                <option value="48">48</option>
-                            </select>
-                        </label>
-                        <div class="hw-explore-view-toggle" role="group" aria-label="<?php echo esc_attr__('View mode', 'default'); ?>">
-                            <button type="button" class="is-active" data-hw-view="grid"><?php echo esc_html__('Grid', 'default'); ?></button>
-                            <button type="button" data-hw-view="list"><?php echo esc_html__('List', 'default'); ?></button>
-                        </div>
-                        </div>
                     </div>
                     <div class="hw-explore-loading" data-hw-loading hidden><?php echo esc_html__('Loading stories…', 'default'); ?></div>
                     <div class="hw-explore-results hw-home-card-grid" data-hw-results></div>
-                    <div class="hw-explore-empty" data-hw-empty hidden><p><?php echo esc_html__('No stories match your filters', 'default'); ?></p><button type="button" class="hw-home-btn hw-home-btn-small" data-hw-reset><?php echo esc_html__('Reset filters', 'default'); ?></button></div>
+                    <div class="hw-explore-empty" data-hw-empty hidden>
+                        <?php if ($polish) : ?>
+                        <div class="hw-explore-empty__art" aria-hidden="true">
+                            <svg viewBox="0 0 120 96" focusable="false" role="presentation">
+                                <rect x="18" y="28" width="52" height="56" rx="4" fill="#8b1a1a" stroke="#d4a35a" stroke-width="1.2"/>
+                                <rect x="22" y="32" width="44" height="6" rx="1" fill="#f6e3c9" opacity="0.85"/>
+                                <rect x="50" y="36" width="38" height="48" rx="3" fill="#6b1414" stroke="#c4924a" stroke-width="1"/>
+                                <path d="M8 84h104" stroke="#f97316" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+                                <circle cx="96" cy="22" r="10" fill="#f97316" opacity="0.35"/>
+                                <circle cx="96" cy="22" r="5" fill="#fde68a" opacity="0.7"/>
+                            </svg>
+                        </div>
+                        <?php endif; ?>
+                        <p><?php echo esc_html__('No stories match your filters', 'default'); ?></p>
+                        <?php if ($polish) : ?>
+                        <p class="hw-explore-empty__hint"><?php echo esc_html__('Try removing a tag or widening length.', 'default'); ?></p>
+                        <?php endif; ?>
+                        <button type="button" class="hw-home-btn hw-home-btn-small" data-hw-reset><?php echo esc_html__('Reset filters', 'default'); ?></button>
+                    </div>
                     <nav class="hw-explore-pagination" data-hw-pagination aria-label="<?php echo esc_attr__('Results pages', 'default'); ?>" hidden></nav>
                 </main>
             </div>
@@ -6169,13 +6372,6 @@ function hw_explore_shortcode($atts = []) {
 }
 add_shortcode('hearthwrite_explore', 'hw_explore_shortcode');
 
-function hw_home_schedule_snapshot_rebuild() {
-    if (!wp_next_scheduled(HW_HOME_SNAPSHOT_CRON_HOOK)) {
-        wp_schedule_event(time() + 60, 'fifteen_minutes', HW_HOME_SNAPSHOT_CRON_HOOK);
-    }
-}
-add_action('init', 'hw_home_schedule_snapshot_rebuild');
-
 function hw_home_add_cron_intervals($schedules) {
     if (!isset($schedules['fifteen_minutes'])) {
         $schedules['fifteen_minutes'] = [
@@ -6185,7 +6381,21 @@ function hw_home_add_cron_intervals($schedules) {
     }
     return $schedules;
 }
-add_filter('cron_schedules', 'hw_home_add_cron_intervals');
+add_filter('cron_schedules', 'hw_home_add_cron_intervals', 1);
+
+function hw_home_schedule_snapshot_rebuild() {
+    if (!wp_next_scheduled(HW_HOME_SNAPSHOT_CRON_HOOK)) {
+        wp_schedule_event(time() + 60, 'fifteen_minutes', HW_HOME_SNAPSHOT_CRON_HOOK);
+    }
+}
+add_action('init', 'hw_home_schedule_snapshot_rebuild', 20);
+
+function hw_collections_schedule_snapshot_rebuild() {
+    if (!wp_next_scheduled(HW_COLLECTIONS_SNAPSHOT_CRON_HOOK)) {
+        wp_schedule_event(time() + 120, 'fifteen_minutes', HW_COLLECTIONS_SNAPSHOT_CRON_HOOK);
+    }
+}
+add_action('init', 'hw_collections_schedule_snapshot_rebuild', 20);
 
 function hw_home_cron_rebuild_snapshot() {
     hw_home_build_snapshot_v1(false);
@@ -6238,6 +6448,11 @@ function hw_homepage_is_bleed_page() {
 function hw_homepage_body_class_bleed($classes) {
     if (hw_homepage_is_bleed_page()) {
         $classes[] = 'hw-homepage-bleed';
+        if (hw_homepage_hearth_wash_enabled()) {
+            $classes[] = 'hw-hearth-wash-home';
+        } elseif (function_exists('hw_homepage_hearth_flanks_enabled') && hw_homepage_hearth_flanks_enabled()) {
+            $classes[] = 'hw-hearth-flanks-home';
+        }
     }
     return $classes;
 }
@@ -6245,6 +6460,100 @@ add_filter('body_class', 'hw_homepage_body_class_bleed');
 add_action('wp', static function () {
     hw_homepage_is_bleed_page();
 }, 0);
+
+/**
+ * Homepage D2 Quiet hearth flanks (shelves L / fireplace R) — on by default for bleed homepage.
+ * Off: define HW_HOME_HEARTH_FLANKS as false, or:
+ *   add_filter( 'hw_homepage_hearth_flanks_enabled', '__return_false' );
+ * Skipped when full Hearth Wash is enabled.
+ */
+function hw_homepage_hearth_flanks_enabled() {
+    if (defined('HW_HOME_HEARTH_FLANKS')) {
+        return (bool) HW_HOME_HEARTH_FLANKS;
+    }
+    return (bool) apply_filters('hw_homepage_hearth_flanks_enabled', true);
+}
+
+/**
+ * Asset URLs for D2 Quiet full-bleed room atmosphere.
+ *
+ * @return array{atmosphere:string}
+ */
+function hw_homepage_hearth_flanks_urls() {
+    static $cached = null;
+    if ($cached !== null) {
+        return $cached;
+    }
+    $cached = ['atmosphere' => ''];
+    if (!function_exists('get_stylesheet_directory') || !function_exists('get_stylesheet_directory_uri')) {
+        return $cached;
+    }
+    $dir = trailingslashit(get_stylesheet_directory());
+    $uri = trailingslashit(get_stylesheet_directory_uri());
+    $candidates = [
+        'assets/backgrounds/hw-hearth-quiet-atmosphere.png',
+        'assets/backgrounds/hw-hearth-quiet-atmosphere-alt.png',
+    ];
+    foreach ($candidates as $rel) {
+        if (!is_readable($dir . $rel)) {
+            continue;
+        }
+        $ver = (string) filemtime($dir . $rel);
+        $cached['atmosphere'] = $uri . $rel . '?v=' . rawurlencode($ver);
+        break;
+    }
+    return $cached;
+}
+
+/**
+ * Homepage Hearth Wash atmosphere experiment (off by default).
+ * Enable: define HW_HOME_HEARTH_WASH as true in wp-config.php, or:
+ *   add_filter( 'hw_homepage_hearth_wash_enabled', '__return_true' );
+ * See docs/art-direction.md.
+ */
+function hw_homepage_hearth_wash_enabled() {
+    if (defined('HW_HOME_HEARTH_WASH')) {
+        return (bool) HW_HOME_HEARTH_WASH;
+    }
+    return (bool) apply_filters('hw_homepage_hearth_wash_enabled', false);
+}
+
+/**
+ * Resolved atmosphere + grain URLs for homepage wash layers (empty if missing).
+ *
+ * @return array{atmosphere:string,grain:string}
+ */
+function hw_homepage_hearth_wash_urls() {
+    static $cached = null;
+    if ($cached !== null) {
+        return $cached;
+    }
+    $base = trailingslashit(get_stylesheet_directory());
+    $uri_base = trailingslashit(get_stylesheet_directory_uri());
+    $pick = static function (array $rels) use ($base, $uri_base) {
+        foreach ($rels as $rel) {
+            $rel = ltrim((string) $rel, '/');
+            $path = $base . $rel;
+            if (!is_readable($path)) {
+                continue;
+            }
+            return $uri_base . $rel . '?v=' . rawurlencode((string) filemtime($path));
+        }
+        return '';
+    };
+    $cached = [
+        'atmosphere' => $pick([
+            'assets/backgrounds/hw-hearth-wash-hero-v15.png',
+            'assets/backgrounds/hw-hearth-wash-hero-v14.png',
+            'assets/backgrounds/hw-home-atmosphere-watercolor-v13b-ember-a.webp',
+            'assets/backgrounds/hw-home-atmosphere-watercolor-v12-wide.png',
+        ]),
+        'grain' => $pick([
+            'assets/backgrounds/hw-home-watercolor-grain-ember-v13c.webp',
+        ]),
+    ];
+    return $cached;
+}
 
 function hw_homepage_enqueue_assets() {
     static $loaded = false;
@@ -6254,7 +6563,7 @@ function hw_homepage_enqueue_assets() {
         return;
     }
     $loaded = true;
-    $css_file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'css' . DIRECTORY_SEPARATOR . 'HearthWriteHomepage.css';
+    $css_file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR . 'HearthWriteHomepage.css';
     $style_ver = file_exists($css_file) ? (string) filemtime($css_file) : HW_CORE_VERSION;
     wp_register_style('hw-homepage-style', false, [], $style_ver);
     wp_enqueue_style('hw-homepage-style');
@@ -6305,6 +6614,476 @@ function hw_home_hydrate_snapshot_ids($ids, $limit = 6) {
     return $rows;
 }
 
+function hw_home_format_relative_ago($timestamp) {
+    $ts = (int) $timestamp;
+    if ($ts <= 0) {
+        return '';
+    }
+    $now = (int) current_time('timestamp');
+    if ($now < $ts) {
+        $now = $ts;
+    }
+    $delta = $now - $ts;
+    if ($delta < 60) {
+        return __('just now', 'default');
+    }
+    return sprintf(
+        /* translators: %s: human time difference, e.g. "3 hours" */
+        __('%s ago', 'default'),
+        human_time_diff($ts, $now)
+    );
+}
+
+function hw_home_explore_url($sort = '', $genre = '') {
+    $base = function_exists('hw_get_page_url_by_path')
+        ? hw_get_page_url_by_path('explore', '/explore/')
+        : home_url('/explore/');
+    $args = [];
+    $sort = sanitize_key((string) $sort);
+    $genre = sanitize_title((string) $genre);
+    if ($sort !== '') {
+        $args['sort_by'] = $sort;
+    }
+    if ($genre !== '') {
+        $args['genre'] = $genre;
+    }
+    return empty($args) ? $base : add_query_arg($args, $base);
+}
+
+function hw_home_rankings_url($category = '') {
+    $base = function_exists('hw_get_page_url_by_path')
+        ? hw_get_page_url_by_path('rankings', '/rankings/')
+        : home_url('/rankings/');
+    $category = sanitize_key((string) $category);
+    $valid = ['momentum', 'popular', 'consistency', 'hidden_gem', 'bingeable', 'acclaim'];
+    if ($category !== '' && in_array($category, $valid, true)) {
+        return add_query_arg('hw_rank', $category, $base);
+    }
+    return $base;
+}
+
+/**
+ * Prefix IDs from collections snapshot, falling back to the homepage option.
+ *
+ * @param list<string> $keys
+ * @return list<int>
+ */
+function hw_home_discovery_pool_ids(array $keys, $per_key = 8) {
+    $per_key = max(1, min(16, (int) $per_key));
+    $collections = function_exists('hw_collections_get_snapshot') ? hw_collections_get_snapshot() : [];
+    $home = hw_home_get_snapshot();
+    $out = [];
+    $seen = [];
+    foreach ($keys as $key) {
+        $key = sanitize_key((string) $key);
+        if ($key === '') {
+            continue;
+        }
+        $ids = (array) ($collections[$key] ?? []);
+        if (empty($ids)) {
+            $ids = (array) ($home[$key] ?? []);
+        }
+        $taken = 0;
+        foreach ($ids as $id) {
+            $id = absint($id);
+            if ($id <= 0 || isset($seen[$id])) {
+                continue;
+            }
+            $seen[$id] = true;
+            $out[] = $id;
+            $taken++;
+            if ($taken >= $per_key) {
+                break;
+            }
+        }
+    }
+    return $out;
+}
+
+/**
+ * Stories this reader already follows, favorites, or has progress on.
+ *
+ * @return list<int>
+ */
+function hw_home_reader_affinity_story_ids($limit = 16) {
+    $limit = max(1, min(40, (int) $limit));
+    if (!function_exists('hw_current_user_or_guest_key')) {
+        return [];
+    }
+    $reader_key = sanitize_text_field((string) hw_current_user_or_guest_key());
+    if ($reader_key === '') {
+        return [];
+    }
+    static $memo = [];
+    if (!isset($memo[$reader_key])) {
+        global $wpdb;
+        $table = hw_table_name('hw_reader_interactions');
+        $ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT story_id FROM {$table}
+             WHERE reader_key=%s AND interaction_type IN ('follow','chapter_progress','favorite')
+             ORDER BY updated_at DESC LIMIT 40",
+            $reader_key
+        ));
+        $memo[$reader_key] = array_values(array_unique(array_filter(array_map('absint', (array) $ids))));
+    }
+    return array_slice($memo[$reader_key], 0, $limit);
+}
+
+/**
+ * Top genres from affinity stories. Empty when the reader has no genre signal.
+ *
+ * @return list<array{slug:string,name:string,count:int}>
+ */
+function hw_home_reader_affinity_genres($limit = 3) {
+    $limit = max(1, min(6, (int) $limit));
+    $ids = hw_home_reader_affinity_story_ids(16);
+    if (empty($ids) || !taxonomy_exists('genre')) {
+        return [];
+    }
+    $counts = [];
+    foreach ($ids as $sid) {
+        $terms = get_the_terms($sid, 'genre');
+        if (empty($terms) || is_wp_error($terms)) {
+            continue;
+        }
+        foreach ($terms as $term) {
+            if (!$term instanceof WP_Term || $term->slug === '') {
+                continue;
+            }
+            $slug = (string) $term->slug;
+            if (!isset($counts[$slug])) {
+                $counts[$slug] = [
+                    'slug' => $slug,
+                    'name' => (string) $term->name,
+                    'count' => 0,
+                ];
+            }
+            $counts[$slug]['count']++;
+        }
+    }
+    if (empty($counts)) {
+        return [];
+    }
+    usort($counts, static function ($a, $b) {
+        return (int) $b['count'] <=> (int) $a['count'];
+    });
+    return array_slice(array_values($counts), 0, $limit);
+}
+
+/**
+ * One returning-reader score rail: personalized reorder when genres exist,
+ * otherwise Consistency (public replacement for Rising). IDs stay global.
+ *
+ * @param list<int> $exclude_ids
+ * @return array{mode:string,genre:string,genre_slug:string,stories:list<array<string,mixed>>}
+ */
+function hw_home_pick_score_rail(array $exclude_ids, $limit = 6) {
+    $limit = max(2, min(8, (int) $limit));
+    $exclude = [];
+    foreach ($exclude_ids as $id) {
+        $id = absint($id);
+        if ($id > 0) {
+            $exclude[$id] = true;
+        }
+    }
+    foreach (hw_home_reader_affinity_story_ids(20) as $id) {
+        $exclude[$id] = true;
+    }
+
+    $empty = [
+        'mode' => '',
+        'genre' => '',
+        'genre_slug' => '',
+        'stories' => [],
+    ];
+
+    $filter_pool = static function (array $ids) use ($exclude) {
+        $out = [];
+        foreach ($ids as $id) {
+            $id = absint($id);
+            if ($id > 0 && !isset($exclude[$id])) {
+                $out[] = $id;
+            }
+        }
+        return $out;
+    };
+
+    $genres = hw_home_reader_affinity_genres(3);
+    $top = $genres[0] ?? null;
+    if (is_array($top) && ($top['slug'] ?? '') !== '') {
+        $slugs = [];
+        foreach ($genres as $g) {
+            if (!empty($g['slug'])) {
+                $slugs[] = (string) $g['slug'];
+            }
+        }
+        $candidates = $filter_pool(hw_home_discovery_pool_ids([
+            'consistently_updated_ids',
+            'bingeable_ids',
+            'new_noteworthy_ids',
+            'hidden_gem_ids',
+        ], 8));
+        $matched = [];
+        $rest = [];
+        foreach ($candidates as $id) {
+            $terms = get_the_terms($id, 'genre');
+            $story_slugs = [];
+            if (!empty($terms) && !is_wp_error($terms)) {
+                foreach ($terms as $term) {
+                    if ($term instanceof WP_Term && $term->slug !== '') {
+                        $story_slugs[] = (string) $term->slug;
+                    }
+                }
+            }
+            $hits = count(array_intersect($slugs, $story_slugs));
+            if ($hits > 0) {
+                $matched[] = ['id' => $id, 'hits' => $hits];
+            } else {
+                $rest[] = $id;
+            }
+        }
+        usort($matched, static function ($a, $b) {
+            return (int) $b['hits'] <=> (int) $a['hits'];
+        });
+        $ordered = array_merge(array_column($matched, 'id'), $rest);
+        $stories = hw_home_hydrate_snapshot_ids($ordered, $limit);
+        if (count($matched) >= 2 && count($stories) >= 2) {
+            return [
+                'mode' => 'for_you',
+                'genre' => (string) $top['name'],
+                'genre_slug' => (string) $top['slug'],
+                'stories' => $stories,
+            ];
+        }
+    }
+
+    $cons = $filter_pool(hw_home_discovery_pool_ids([
+        'consistently_updated_ids',
+        'bingeable_ids',
+        'new_noteworthy_ids',
+    ], 8));
+    if (count($cons) < 2) {
+        $affinity_only = [];
+        foreach (hw_home_reader_affinity_story_ids(20) as $id) {
+            $affinity_only[$id] = true;
+        }
+        foreach (hw_home_discovery_pool_ids([
+            'consistently_updated_ids',
+            'bingeable_ids',
+            'new_noteworthy_ids',
+        ], 8) as $id) {
+            $id = absint($id);
+            if ($id > 0 && !isset($affinity_only[$id]) && !in_array($id, $cons, true)) {
+                $cons[] = $id;
+            }
+        }
+    }
+    $stories = hw_home_hydrate_snapshot_ids($cons, $limit);
+    if (empty($stories)) {
+        return $empty;
+    }
+    return [
+        'mode' => 'consistency',
+        'genre' => '',
+        'genre_slug' => '',
+        'stories' => $stories,
+    ];
+}
+
+function hw_home_register_url() {
+    if (function_exists('hw_global_nav_urls')) {
+        $urls = hw_global_nav_urls();
+        if (!empty($urls['register'])) {
+            return (string) $urls['register'];
+        }
+    }
+    return function_exists('wp_registration_url') ? wp_registration_url() : wp_login_url();
+}
+
+/**
+ * Pick up to $limit already-hydrated story cards for the guest Start here slot.
+ *
+ * @param array<int,array<int,array<string,mixed>>> $pools
+ * @param array<string,mixed>|null                  $featured
+ * @return array<int,array<string,mixed>>
+ */
+function hw_home_pick_start_here_stories(array $pools, $featured = null, $limit = 3) {
+    $limit = max(1, (int) $limit);
+    $out = [];
+    $seen = [];
+    $push = static function ($story) use (&$out, &$seen, $limit) {
+        if (count($out) >= $limit || !is_array($story)) {
+            return;
+        }
+        if (!empty($story['_hw_placeholder']) || !empty($story['_hw_update_placeholder'])) {
+            return;
+        }
+        $id = (int) ($story['id'] ?? 0);
+        if ($id <= 0 || isset($seen[$id])) {
+            return;
+        }
+        if ((string) ($story['cover'] ?? '') === '' || (string) ($story['url'] ?? '') === '') {
+            return;
+        }
+        $seen[$id] = true;
+        $out[] = $story;
+    };
+    if (is_array($featured)) {
+        $push($featured);
+    }
+    foreach ($pools as $pool) {
+        foreach ((array) $pool as $story) {
+            $push($story);
+            if (count($out) >= $limit) {
+                return $out;
+            }
+        }
+    }
+    return $out;
+}
+
+function hw_home_reader_followed_story_ids($limit = 20) {
+    $limit = max(1, min(40, (int) $limit));
+    if (!function_exists('hw_current_user_or_guest_key')) {
+        return [];
+    }
+    $reader_key = sanitize_text_field((string) hw_current_user_or_guest_key());
+    if ($reader_key === '') {
+        return [];
+    }
+    global $wpdb;
+    $table = hw_table_name('hw_reader_interactions');
+    $ids = $wpdb->get_col($wpdb->prepare(
+        "SELECT story_id FROM {$table} WHERE reader_key=%s AND interaction_type='follow' ORDER BY updated_at DESC LIMIT %d",
+        $reader_key,
+        $limit
+    ));
+    return array_values(array_filter(array_map('absint', (array) $ids)));
+}
+
+function hw_home_story_update_ts($story_id) {
+    $story_id = absint($story_id);
+    if ($story_id <= 0) {
+        return 0;
+    }
+    $last_meta = (string) get_post_meta($story_id, 'last_updated', true);
+    $last_ts = $last_meta !== '' ? (int) strtotime($last_meta) : 0;
+    $mod_ts = (int) get_post_modified_time('U', true, $story_id);
+    $chapter = hw_home_get_latest_published_chapter_row($story_id);
+    $ch_ts = $chapter ? (int) ($chapter['ts'] ?? 0) : 0;
+    return max($last_ts, $ch_ts, $mod_ts);
+}
+
+/**
+ * Followed stories ordered by latest chapter / update. Empty when the reader follows nothing.
+ *
+ * @return array<int,array<string,mixed>>
+ */
+function hw_home_get_followed_update_stories($limit = 5) {
+    $limit = max(1, (int) $limit);
+    $ids = hw_home_reader_followed_story_ids(20);
+    if (empty($ids)) {
+        return [];
+    }
+    $stories = hw_home_hydrate_snapshot_ids($ids, 20);
+    usort($stories, static function ($a, $b) {
+        $tb = hw_home_story_update_ts((int) ($b['id'] ?? 0));
+        $ta = hw_home_story_update_ts((int) ($a['id'] ?? 0));
+        return $tb <=> $ta;
+    });
+    return array_slice(array_values($stories), 0, $limit);
+}
+
+function hw_home_get_mood_genres($limit = 6) {
+    $limit = max(1, min(8, (int) $limit));
+    if (!taxonomy_exists('genre')) {
+        return [];
+    }
+    $terms = get_terms([
+        'taxonomy' => 'genre',
+        'hide_empty' => true,
+        'number' => $limit,
+        'orderby' => 'count',
+        'order' => 'DESC',
+    ]);
+    if (empty($terms) || is_wp_error($terms)) {
+        return [];
+    }
+    $out = [];
+    foreach ($terms as $term) {
+        if (!$term instanceof WP_Term || $term->slug === '') {
+            continue;
+        }
+        $out[] = [
+            'name' => (string) $term->name,
+            'slug' => (string) $term->slug,
+            'url' => hw_home_explore_url('', (string) $term->slug),
+        ];
+    }
+    return $out;
+}
+
+/**
+ * Three first-session picks from existing snapshot families (no new ranking queries).
+ *
+ * @return array<int,array<string,mixed>>
+ */
+function hw_home_pick_start_tonight_stories(array $hidden_gems, $featured, array $trending, array $recent) {
+    $collections = function_exists('hw_collections_get_snapshot') ? hw_collections_get_snapshot() : [];
+    $consistency = hw_home_hydrate_snapshot_ids((array) ($collections['consistently_updated_ids'] ?? []), 4);
+    $newnw = hw_home_hydrate_snapshot_ids((array) ($collections['new_noteworthy_ids'] ?? []), 4);
+    $binge = hw_home_hydrate_snapshot_ids((array) ($collections['bingeable_ids'] ?? []), 4);
+    $slots = [
+        ['label' => __('Hidden Gem', 'default'), 'pool' => $hidden_gems],
+        ['label' => __('Consistency', 'default'), 'pool' => $consistency],
+        ['label' => __('Bingeable', 'default'), 'pool' => $binge],
+    ];
+    $seen = [];
+    $out = [];
+    $take = static function ($pool) use (&$seen) {
+        foreach ((array) $pool as $story) {
+            if (!is_array($story) || !empty($story['_hw_placeholder'])) {
+                continue;
+            }
+            $id = (int) ($story['id'] ?? 0);
+            if ($id <= 0 || isset($seen[$id])) {
+                continue;
+            }
+            if ((string) ($story['cover'] ?? '') === '' || (string) ($story['url'] ?? '') === '') {
+                continue;
+            }
+            $seen[$id] = true;
+            return $story;
+        }
+        return null;
+    };
+    foreach ($slots as $slot) {
+        $story = $take($slot['pool']);
+        $label = (string) $slot['label'];
+        if (!$story && $slot['label'] === __('Consistency', 'default')) {
+            $story = $take($newnw);
+            $label = __('New & noteworthy', 'default');
+        }
+        if (!$story) {
+            continue;
+        }
+        $story['_hw_tonight_label'] = $label;
+        $out[] = $story;
+    }
+    foreach ([$featured, $trending, $recent] as $fallback_pool) {
+        if (count($out) >= 3) {
+            break;
+        }
+        $pool = is_array($fallback_pool) && isset($fallback_pool['id']) ? [$fallback_pool] : (array) $fallback_pool;
+        $story = $take($pool);
+        if ($story) {
+            $story['_hw_tonight_label'] = __('Start tonight', 'default');
+            $out[] = $story;
+        }
+    }
+    return array_slice($out, 0, 3);
+}
+
 function hw_home_get_continue_reading_card() {
     global $wpdb;
     $story_id = 0;
@@ -6351,11 +7130,30 @@ function hw_home_get_continue_reading_card() {
     }
     $last_read_chapter_id = function_exists('hw_get_last_read_chapter_id') ? (int) hw_get_last_read_chapter_id((int) $story['id']) : 0;
     $last_chapter_title = '';
+    $chapter_preview = '';
+    $preview_chapter_id = 0;
     if ($last_read_chapter_id > 0 && get_post_status($last_read_chapter_id) === 'publish') {
         $last_chapter_title = (string) get_the_title($last_read_chapter_id);
+        $preview_chapter_id = $last_read_chapter_id;
     } else {
         $latest = hw_home_get_latest_published_chapter_row((int) $story['id']);
-        if ($latest) $last_chapter_title = (string) ($latest['display'] ?? $latest['title'] ?? '');
+        if ($latest) {
+            $last_chapter_title = (string) ($latest['display'] ?? $latest['title'] ?? '');
+            $preview_chapter_id = !empty($latest['id']) ? (int) $latest['id'] : 0;
+        }
+    }
+    if ($preview_chapter_id <= 0) {
+        $first_chapter = hw_home_get_first_published_chapter_row((int) $story['id']);
+        if ($first_chapter && !empty($first_chapter['id'])) {
+            $preview_chapter_id = (int) $first_chapter['id'];
+            if ($last_chapter_title === '') {
+                $last_chapter_title = (string) ($first_chapter['display'] ?? $first_chapter['title'] ?? get_the_title($preview_chapter_id));
+            }
+        }
+    }
+    if ($preview_chapter_id > 0) {
+        $raw = (string) get_post_field('post_content', $preview_chapter_id);
+        $chapter_preview = (string) wp_trim_words(wp_strip_all_tags($raw), 14, '…');
     }
     $last_read_hours = 0;
     if (function_exists('hw_find_interaction') && function_exists('hw_current_user_or_guest_key')) {
@@ -6380,15 +7178,46 @@ function hw_home_get_continue_reading_card() {
         'title' => $story['title'],
         'cover' => $story['cover'],
         'url' => $continue_url,
+        'author' => (string) ($story['author'] ?? ''),
         'last_chapter' => $last_chapter_title,
+        'chapter_preview' => $chapter_preview,
         'last_hours' => $last_read_hours,
         'progress' => $progress_percent,
     ];
 }
 
 /**
+ * Compact “LAST READ … AGO” badge for homepage Continue Reading.
+ * Hours → days (24h+) → weeks (7d+) → months (30d+) → years (365d+).
+ *
+ * @param int $hours Hours since last read (minimum 1).
+ * @return string
+ */
+function hw_home_format_continue_last_read_label($hours) {
+    $hours = max(1, (int) $hours);
+    if ($hours < 24) {
+        return sprintf(__('LAST READ %dH AGO', 'default'), $hours);
+    }
+    $days = max(1, (int) floor($hours / 24));
+    if ($days < 7) {
+        return sprintf(__('LAST READ %dD AGO', 'default'), $days);
+    }
+    if ($days < 30) {
+        $weeks = max(1, (int) floor($days / 7));
+        return sprintf(__('LAST READ %dW AGO', 'default'), $weeks);
+    }
+    if ($days < 365) {
+        $months = max(1, (int) floor($days / 30));
+        return sprintf(__('LAST READ %dMO AGO', 'default'), $months);
+    }
+    $years = max(1, (int) floor($days / 365));
+    return sprintf(__('LAST READ %dY AGO', 'default'), $years);
+}
+
+/**
  * Latest published chapter for homepage “Latest Updates” row (cover uses story thumbnail, not this).
  */
+
 function hw_home_get_latest_published_chapter_row($story_id) {
     $story_id = absint($story_id);
     if ($story_id <= 0) return null;
@@ -6513,7 +7342,32 @@ function hw_home_get_first_published_chapter_row($story_id) {
 
 /** Inline SVG for Latest Updates metrics (stroke icons, currentColor). */
 /**
+ * True when the published catalog is too small for full ranking rails (dev / early launch).
+ */
+function hw_home_catalog_is_sparse($threshold = 8) {
+    $threshold = max(1, (int) $threshold);
+    $published = (int) (wp_count_posts('story')->publish ?? 0);
+    return $published > 0 && $published < $threshold;
+}
+
+/**
+ * Dummy / placeholder cards for density preview only.
+ * Public production never pads rails or hero with fake stories — even on a small catalog.
+ */
+function hw_home_dev_placeholders_allowed() {
+    if (defined('HW_HOME_LOW_DATA_MODE') && HW_HOME_LOW_DATA_MODE) {
+        return true;
+    }
+    $env = function_exists('wp_get_environment_type') ? (string) wp_get_environment_type() : 'production';
+    $is_dev = in_array($env, ['local', 'development'], true) && defined('WP_DEBUG') && WP_DEBUG;
+    $default = $is_dev;
+    return (bool) apply_filters('hw_home_enable_carousel_placeholders', $default);
+}
+
+/**
  * Visual-only carousel placeholders (Trending / Popular). Never affects snapshot IDs or scores.
+ *
+ * @param array<string,mixed> $snapshot Kept for callers; flags no longer enable public placeholders.
  */
 function hw_home_strip_placeholders_allowed(array $snapshot) {
     $env = function_exists('wp_get_environment_type') ? (string) wp_get_environment_type() : 'production';
@@ -6538,6 +7392,7 @@ function hw_home_strip_placeholders_allowed(array $snapshot) {
  * @param array<int,array<string,mixed>> $rows
  * @return array<int,array<string,mixed>>
  */
+
 function hw_home_pad_recent_rows(array $rows, array $snapshot, $target = 5) {
     $target = max(0, (int) $target);
     if (!hw_home_strip_placeholders_allowed($snapshot) || $target <= 0) {
@@ -6593,13 +7448,29 @@ function hw_home_pad_strip_rows(array $rows, array $snapshot, $target = 6) {
     return $out;
 }
 
+function hw_home_render_placeholder_rising_card($slot) {
+    ?>
+    <article class="hw-home-card hw-home-card--rising hw-home-card--placeholder" aria-hidden="true">
+        <div class="hw-home-card-cover hw-home-card-cover--placeholder" role="presentation"></div>
+        <div class="hw-home-card-body">
+            <span class="hw-home-chip"><?php esc_html_e('Rising', 'default'); ?></span>
+            <h3><span class="hw-home-card-dummy-title"><?php echo esc_html(sprintf(__('Story slot %d', 'default'), (int) $slot)); ?></span></h3>
+            <p class="hw-home-card-excerpt hw-home-card-excerpt--dummy"><?php esc_html_e('More stories will appear here as the catalog grows.', 'default'); ?></p>
+            <div class="hw-home-card-meta">
+                <span class="hw-home-card-author">—</span>
+            </div>
+        </div>
+    </article>
+    <?php
+}
+
 function hw_home_render_placeholder_strip_card($slot) {
     ?>
     <article class="hw-home-card hw-home-card--rail hw-home-card--placeholder" aria-hidden="true">
         <div class="hw-home-card-cover hw-home-card-cover--placeholder" role="presentation"></div>
         <div class="hw-home-card-body">
-            <span class="hw-home-chip">Layout preview</span>
-            <h3><span class="hw-home-card-dummy-title">Story slot <?php echo (int) $slot; ?></span></h3>
+            <span class="hw-home-chip"><?php esc_html_e('Spotlight', 'default'); ?></span>
+            <h3><span class="hw-home-card-dummy-title"><?php echo esc_html(sprintf(__('Story slot %d', 'default'), (int) $slot)); ?></span></h3>
             <div class="hw-home-card-meta hw-home-card-meta--icons">
                 <span class="hw-home-card-author">—</span>
                 <span class="hw-home-card-stat hw-home-card-stat--readers" aria-hidden="true">
@@ -6613,7 +7484,7 @@ function hw_home_render_placeholder_strip_card($slot) {
             </div>
         </div>
         <div class="hw-home-card-blurb" aria-hidden="true">
-            <p class="hw-home-card-excerpt hw-home-card-excerpt--dummy">Placeholder card for local layout tests. Not a live story.</p>
+            <p class="hw-home-card-excerpt hw-home-card-excerpt--dummy"><?php esc_html_e('More stories will appear here as the catalog grows.', 'default'); ?></p>
         </div>
     </article>
     <?php
@@ -6636,6 +7507,20 @@ function hw_home_metric_svg($which) {
     return '';
 }
 
+function hw_home_card_rank_markup($rank) {
+    $rank = max(0, (int) $rank);
+    if ($rank <= 0) {
+        return '';
+    }
+    if ($rank <= 3 && function_exists('hw_rank_icon_name') && function_exists('hw_icon')) {
+        $icon_name = hw_rank_icon_name($rank);
+        if ($icon_name !== '') {
+            return '<span class="hw-home-card-rank hw-home-card-rank--medal" aria-hidden="true">' . hw_icon($icon_name, 'hw-home-card-rank__medal') . '</span>';
+        }
+    }
+    return '<span class="hw-home-card-rank" aria-hidden="true">' . esc_html((string) $rank) . '</span>';
+}
+
 function hw_home_render_card($story, $for_rail = false, $variant = '', $rank = 0) {
     if (!empty($story['_hw_placeholder'])) {
         hw_home_render_placeholder_strip_card((int) ($story['_slot'] ?? 0));
@@ -6645,15 +7530,20 @@ function hw_home_render_card($story, $for_rail = false, $variant = '', $rank = 0
     $extra_class = !empty($story['_hw_card_class']) ? ' ' . sanitize_html_class((string) $story['_hw_card_class']) : '';
     $variant_key = sanitize_key((string) $variant);
     $explore_rail = $for_rail && $variant_key === 'explore';
+    $rising_card = $variant_key === 'rising';
     $rank = max(0, (int) $rank);
+    $genre_label = (string) ($story['genre'] ?? '');
+    $genre_slug = sanitize_title($genre_label);
     ?>
-    <article class="hw-home-card<?php echo $rail . ($extra_class !== '' ? esc_attr($extra_class) : ''); ?><?php echo $rank > 0 ? ' hw-home-card--ranked' : ''; ?>">
+    <article class="hw-home-card<?php echo $rail . ($rising_card ? ' hw-home-card--rising' : '') . ($extra_class !== '' ? esc_attr($extra_class) : ''); ?><?php echo $rank > 0 ? ' hw-home-card--ranked' : ''; ?>">
         <a class="hw-home-card-cover" href="<?php echo esc_url($story['url']); ?>">
-            <?php if ($rank > 0): ?><span class="hw-home-card-rank" aria-hidden="true"><?php echo esc_html((string) $rank); ?></span><?php endif; ?>
+            <?php if ($rank > 0): ?><?php echo hw_home_card_rank_markup($rank); ?><?php endif; ?>
             <img src="<?php echo esc_url($story['cover']); ?>" alt="<?php echo esc_attr($story['title']); ?>" loading="<?php echo $rank === 1 ? 'eager' : 'lazy'; ?>" decoding="async">
         </a>
         <div class="hw-home-card-body">
-            <small class="hw-home-chip"><?php echo esc_html($story['genre']); ?></small>
+            <?php if ($genre_label !== ''): ?>
+            <small class="hw-home-chip hw-genre-chip" data-genre="<?php echo esc_attr($genre_slug); ?>"><?php echo esc_html($genre_label); ?></small>
+            <?php endif; ?>
             <h3><a href="<?php echo esc_url($story['url']); ?>"><?php echo esc_html($story['title']); ?></a></h3>
             <?php if (!$for_rail): ?>
             <p class="hw-home-card-excerpt"><?php echo esc_html($story['excerpt']); ?></p>
@@ -6765,7 +7655,7 @@ function hw_home_render_latest_update_row($story) {
 function hw_home_get_weekly_prompt_url() {
     $url = (string) apply_filters('hw_home_weekly_prompt_url', '');
     if ($url !== '') return $url;
-    $paths = ['weekly-prompt', 'writing-prompt'];
+    $paths = ['writing-arena', 'weekly-prompt', 'writing-prompt', 'contests'];
     foreach ($paths as $slug) {
         $p = get_page_by_path($slug, OBJECT, 'page');
         if ($p instanceof WP_Post && $p->post_status === 'publish') {
@@ -6777,9 +7667,15 @@ function hw_home_get_weekly_prompt_url() {
 
 function hw_home_get_story_chapter_count($story_id) {
     $story_id = absint($story_id);
-    if ($story_id <= 0) return 0;
-    if (metadata_exists('post', $story_id, 'hw_story_published_chapter_count')) {
-        return max(0, (int) get_post_meta($story_id, 'hw_story_published_chapter_count', true));
+    if ($story_id <= 0) {
+        return 0;
+    }
+    $cached = metadata_exists('post', $story_id, 'hw_story_published_chapter_count')
+        ? max(0, (int) get_post_meta($story_id, 'hw_story_published_chapter_count', true))
+        : null;
+    // Positive cache is trusted; zero/missing may be stale after chapters were added.
+    if ($cached !== null && $cached > 0) {
+        return $cached;
     }
     if (function_exists('hw_story_refresh_chapter_catalog')) {
         $catalog = hw_story_refresh_chapter_catalog($story_id);
@@ -6841,6 +7737,7 @@ function hw_home_build_hero_dummy_slide($slot) {
         'status' => 'Preview',
         'chapter_count' => 0,
         'read_now_url' => $home,
+        'updated_rel' => '',
     ];
 }
 
@@ -7009,7 +7906,7 @@ function hw_home_get_story_genre_chips($story_id, $max = 4) {
 }
 
 function hw_home_get_platform_stats_row() {
-    $cache_key = 'hw_home_platform_stats_v2';
+    $cache_key = 'hw_home_platform_stats_v3';
     $cached = get_transient($cache_key);
     if (is_array($cached) && !empty($cached)) {
         return $cached;
@@ -7017,37 +7914,55 @@ function hw_home_get_platform_stats_row() {
 
     global $wpdb;
     $stories_published = (int) (wp_count_posts('story')->publish ?? 0);
+    $chapters_published = (int) (wp_count_posts('chapter')->publish ?? 0);
     $week_ago = gmdate('Y-m-d H:i:s', strtotime('-7 days', current_time('timestamp')));
     $chapters_week = (int) $wpdb->get_var($wpdb->prepare(
         "SELECT COUNT(ID) FROM {$wpdb->posts} WHERE post_type = 'chapter' AND post_status = 'publish' AND post_date_gmt >= %s",
         $week_ago
     ));
 
-    $active_readers = (int) $wpdb->get_var(
-        "SELECT COALESCE(SUM(CAST(pm.meta_value AS UNSIGNED)), 0) FROM {$wpdb->postmeta} pm
-         INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
-         WHERE p.post_type = 'story' AND p.post_status = 'publish' AND pm.meta_key = 'hw_story_unique_reader_count'"
-    );
-
+    $active_readers = 0;
     $new_today = 0;
-    if (function_exists('hw_table_name')) {
-        $table = hw_table_name('hw_reader_interactions');
+    $events_table = function_exists('hw_tracking_table')
+        ? hw_tracking_table('hw_tracking_events')
+        : hw_table_name('hw_tracking_events');
+    $table_exists = ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $events_table)) === $events_table);
+    if ($table_exists) {
+        $month_ago = gmdate('Y-m-d H:i:s', strtotime('-30 days', current_time('timestamp')));
+        $today = gmdate('Y-m-d', current_time('timestamp'));
+        $active_readers = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(DISTINCT reader_key) FROM {$events_table}
+             WHERE reader_key != '' AND created_at >= %s",
+            $month_ago
+        ));
         $new_today = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT reader_key) FROM {$table} WHERE reader_key != '' AND DATE(updated_at) = %s",
-            gmdate('Y-m-d', current_time('timestamp'))
+            "SELECT COUNT(DISTINCT reader_key) FROM {$events_table}
+             WHERE reader_key != '' AND DATE(created_at) = %s",
+            $today
         ));
     }
-    if ($new_today <= 0) {
-        $new_today = max(8, (int) round($active_readers * 0.015));
+
+    $row = [];
+    if ($stories_published > 0) {
+        $row[] = ['label' => __('Stories Published', 'default'), 'value' => hw_home_format_stat_number($stories_published)];
+    }
+    if ($chapters_published > 0) {
+        $row[] = ['label' => __('Chapters Live', 'default'), 'value' => hw_home_format_stat_number($chapters_published)];
+    }
+    if ($chapters_week > 0) {
+        $row[] = ['label' => __('Chapters This Week', 'default'), 'value' => hw_home_format_stat_number($chapters_week)];
+    }
+    if ($active_readers > 0) {
+        $row[] = ['label' => __('Active Readers', 'default'), 'value' => hw_home_format_stat_number($active_readers)];
+    }
+    if ($new_today > 0) {
+        $row[] = ['label' => __('New Readers Today', 'default'), 'value' => hw_home_format_stat_number($new_today)];
     }
 
-    $row = [
-        ['label' => __('Active Readers', 'default'), 'value' => hw_home_format_stat_number($active_readers)],
-        ['label' => __('Stories Published', 'default'), 'value' => hw_home_format_stat_number($stories_published)],
-        ['label' => __('Chapters This Week', 'default'), 'value' => hw_home_format_stat_number($chapters_week)],
-        ['label' => __('New Readers Today', 'default'), 'value' => hw_home_format_stat_number($new_today)],
-        ['label' => __('Hot Streak', 'default'), 'value' => '12 ' . __('days', 'default')],
-    ];
+    if (empty($row) && $stories_published > 0) {
+        $row[] = ['label' => __('Stories Published', 'default'), 'value' => hw_home_format_stat_number($stories_published)];
+    }
+
     set_transient($cache_key, $row, 15 * MINUTE_IN_SECONDS);
     return $row;
 }
@@ -7064,7 +7979,41 @@ function hw_homepage_shortcode($atts = []) {
     $continue = hw_home_get_continue_reading_card();
     $continue_progress = $continue ? max(0, min(100, (int) ($continue['progress'] ?? 0))) : 0;
     $continue_last_hours = $continue ? max(1, (int) ($continue['last_hours'] ?? 2)) : 2;
+    $continue_last_label = function_exists('hw_home_format_continue_last_read_label')
+        ? hw_home_format_continue_last_read_label($continue_last_hours)
+        : sprintf(__('LAST READ %dH AGO', 'default'), $continue_last_hours);
     $prompt_url = hw_home_get_weekly_prompt_url();
+    $prompt_card = function_exists('hw_arena_get_homepage_card') ? hw_arena_get_homepage_card() : null;
+    if (!is_array($prompt_card)) {
+        $prompt_card = [
+            'has_active' => false,
+            'title' => __('This week’s invitation', 'default'),
+            'excerpt' => __('A fresh spark each week—use it for a warm-up scene, a POV shift, or the hinge of your next chapter.', 'default'),
+            'participants' => 0,
+            'url' => $prompt_url,
+            'time_remaining' => '',
+        ];
+    }
+    if (!empty($prompt_card['url'])) {
+        $prompt_url = (string) $prompt_card['url'];
+    }
+    $prompt_participants = max(0, (int) ($prompt_card['participants'] ?? 0));
+    $prompt_has_active = !empty($prompt_card['has_active']);
+    $prompt_title = trim((string) ($prompt_card['title'] ?? ''));
+    $prompt_excerpt = trim((string) ($prompt_card['excerpt'] ?? ''));
+    $prompt_remain = trim((string) ($prompt_card['time_remaining'] ?? ''));
+    $prompt_quote = $prompt_has_active && $prompt_title !== ''
+        ? '"' . $prompt_title . '"'
+        : ($prompt_title !== '' ? $prompt_title : __('This week’s invitation', 'default'));
+    $prompt_desc = $prompt_excerpt !== ''
+        ? $prompt_excerpt
+        : __('Visit Weekly Prompts for the next weekly invitation.', 'default');
+    if ($prompt_remain !== '') {
+        $prompt_desc .= ($prompt_desc !== '' ? ' · ' : '') . $prompt_remain;
+    }
+    $prompt_cta = $prompt_has_active
+        ? __('Join the Prompt', 'default')
+        : __('Visit Weekly Prompts', 'default');
     $popular_low_data = !empty($snapshot['popular_low_data']);
     $trending_low_data = !empty($snapshot['trending_low_data']);
     $hidden_gem_low_data = !empty($snapshot['hidden_gem_low_data']);
@@ -7072,8 +8021,6 @@ function hw_homepage_shortcode($atts = []) {
     $trending_display = hw_home_pad_strip_rows($trending, $snapshot, 6);
     $popular_display = hw_home_pad_strip_rows($popular, $snapshot, 6);
     $hero_slides = hw_home_build_hero_slides($snapshot, $featured, $trending, $popular, $hidden_gems, $recent, $random_story, 5);
-    $platform_stats = hw_home_get_platform_stats_row();
-    $prompt_participants = max(32, (int) apply_filters('hw_home_weekly_prompt_participants', 168));
     $continue_read_mins = $continue ? max(5, (int) round((100 - $continue_progress) / 8)) : 0;
     $hidden_gem_details = array_values(array_map('hw_home_hidden_gem_detail', $hidden_gems));
     if (!$random_story && !empty($hidden_gem_details[0]['story'])) $random_story = $hidden_gem_details[0]['story'];
@@ -7127,10 +8074,14 @@ function hw_homepage_shortcode($atts = []) {
         }
     }
 
+    $hearth_wash = hw_homepage_hearth_wash_enabled();
+    $hearth_wash_urls = $hearth_wash ? hw_homepage_hearth_wash_urls() : ['atmosphere' => '', 'grain' => ''];
+    $hearth_wash_active = $hearth_wash && $hearth_wash_urls['atmosphere'] !== '';
+
     ob_start(); ?>
-    <div class="hw-homepage-outer" data-hw-homepage-outer>
-    <section class="hw-homepage-shell" data-hw-homepage>
-        <header class="hw-featured-final hw-featured-final--cinematic<?php echo empty($hero_slides) ? ' hw-featured-final--empty' : ''; ?>" data-hw-featured-final-carousel="1">
+    <div class="hw-homepage-outer<?php echo $hearth_wash_active ? ' hw-homepage-outer--hearth-wash' : ''; ?>" data-hw-homepage-outer>
+    <section class="hw-homepage-shell hw-homepage-shell--v11" data-hw-homepage>
+        <header class="hw-featured-final hw-featured-final--cinematic hw-featured-final--soft-stack<?php echo empty($hero_slides) ? ' hw-featured-final--empty' : ''; ?>" data-hw-featured-final-carousel="1">
             <div class="hw-featured-final-glow" aria-hidden="true"></div>
             <?php if (!empty($hero_slides)): ?>
                 <div class="hw-featured-final-stage">
@@ -7148,11 +8099,29 @@ function hw_homepage_shortcode($atts = []) {
                         <article class="hw-featured-final-card<?php echo $index === 0 ? ' is-active' : ''; ?>" data-hw-featured-slide="<?php echo esc_attr($index); ?>">
                             <div class="hw-featured-final-card__inner">
                                 <a class="hw-featured-final-cover" href="<?php echo esc_url($story['url']); ?>">
-                                    <img src="<?php echo esc_url($story['cover']); ?>" alt="<?php echo esc_attr($story['title']); ?>" loading="<?php echo $index === 0 ? 'eager' : 'lazy'; ?>" decoding="async">
+                                    <img src="<?php echo esc_url($story['cover']); ?>" alt="<?php echo esc_attr($story['title']); ?>" width="480" height="720" loading="<?php echo $index === 0 ? 'eager' : 'lazy'; ?>" decoding="async">
                                 </a>
+                                <div class="hw-featured-final-divider" aria-hidden="true">
+                                    <span class="hw-featured-final-divider__line"></span>
+                                    <span class="hw-featured-final-divider__gem">
+                                        <svg viewBox="0 0 28 52" width="28" height="52" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                                            <path d="M14 2v10M14 40v10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+                                            <path d="M14 12.5c.55 3.1 2.2 5.2 4.9 7.1-2.7 1.1-4.35 3-4.9 6.6-.55-3.6-2.2-5.5-4.9-6.6 2.7-1.9 4.35-4 4.9-7.1Z" fill="#f97316"/>
+                                            <path d="M14 18.2c.3 1.7 1.15 2.85 2.55 3.85-1.4.55-2.25 1.55-2.55 3.35-.3-1.8-1.15-2.8-2.55-3.35 1.4-1 2.25-2.15 2.55-3.85Z" fill="#fff4e8" opacity=".92"/>
+                                            <circle cx="14" cy="33.5" r="1.35" fill="#fdba74"/>
+                                            <path d="M10.2 26.2h7.6M11.4 28.8h5.2" stroke="#fdba74" stroke-width="1" stroke-linecap="round" opacity=".55"/>
+                                        </svg>
+                                    </span>
+                                </div>
                                 <div class="hw-featured-final-info">
                                     <span class="hw-home-kicker"><?php echo esc_html($slide['label']); ?></span>
                                     <h2><a href="<?php echo esc_url($story['url']); ?>"><?php echo esc_html($story['title']); ?></a></h2>
+                                    <?php if (!empty($story['author'])): ?>
+                                        <p class="hw-featured-final-author">
+                                            <span class="hw-featured-final-author__by"><?php echo esc_html__('by', 'default'); ?></span>
+                                            <?php echo esc_html((string) $story['author']); ?>
+                                        </p>
+                                    <?php endif; ?>
                                     <p class="hw-featured-final-hook"><?php echo esc_html(wp_trim_words((string) $story['excerpt'], 22, '…')); ?></p>
                                     <?php if (!empty($genre_chips)): ?>
                                         <div class="hw-featured-final-genres">
@@ -7175,24 +8144,34 @@ function hw_homepage_shortcode($atts = []) {
                                         <span class="hw-featured-final-meta-dot" aria-hidden="true">·</span>
                                         <span><?php echo esc_html__('Updated recently', 'default'); ?></span>
                                     </p>
+                                    <div class="hw-featured-final-rule" aria-hidden="true">
+                                        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                                            <path d="M8 2.5c.2 1.3.9 2.2 2 3-1.1.45-1.8 1.25-2 2.7-.2-1.45-.9-2.25-2-2.7 1.1-.8 1.8-1.7 2-3Z" fill="currentColor"/>
+                                        </svg>
+                                    </div>
                                     <div class="hw-featured-final-actions">
-                                        <a class="hw-home-btn hw-home-btn-small" href="<?php echo esc_url($slide['read_now_url']); ?>"><?php echo esc_html__('Read Now', 'default'); ?></a>
-                                        <a class="hw-home-btn hw-home-btn-small hw-home-btn-ghost" href="<?php echo esc_url($story['url']); ?>"><?php echo esc_html__('View Story', 'default'); ?></a>
+                                        <a class="hw-home-btn hw-featured-final-cta hw-featured-final-cta--primary" href="<?php echo esc_url($slide['read_now_url']); ?>">
+                                            <?php if (function_exists('hw_icon')) { echo hw_icon('book', 'hw-featured-final-cta__icon'); } ?>
+                                            <span><?php echo esc_html__('Read Now', 'default'); ?></span>
+                                        </a>
+                                        <a class="hw-home-btn hw-home-btn-ghost hw-featured-final-cta hw-featured-final-cta--ghost" href="<?php echo esc_url($story['url']); ?>">
+                                            <span><?php echo esc_html__('View Story', 'default'); ?></span>
+                                        </a>
                                     </div>
                                 </div>
                             </div>
                         </article>
                     <?php endforeach; ?>
-                </div>
-                <?php if (count($hero_slides) > 1): ?>
-                    <div class="hw-featured-final-dock" aria-label="<?php echo esc_attr__('Featured story slides', 'default'); ?>">
-                        <div class="hw-featured-final-dots">
-                            <?php foreach ($hero_slides as $index => $slide): ?>
-                                <button type="button" class="hw-featured-final-dot<?php echo $index === 0 ? ' is-active' : ''; ?>" data-hw-featured-dot="<?php echo esc_attr($index); ?>" aria-label="<?php echo esc_attr(sprintf(__('Go to slide %d', 'default'), $index + 1)); ?>"></button>
-                            <?php endforeach; ?>
+                    <?php if (count($hero_slides) > 1): ?>
+                        <div class="hw-featured-final-dock" aria-label="<?php echo esc_attr__('Featured story slides', 'default'); ?>">
+                            <div class="hw-featured-final-dots">
+                                <?php foreach ($hero_slides as $index => $slide): ?>
+                                    <button type="button" class="hw-featured-final-dot<?php echo $index === 0 ? ' is-active' : ''; ?>" data-hw-featured-dot="<?php echo esc_attr($index); ?>" aria-label="<?php echo esc_attr(sprintf(__('Go to slide %d', 'default'), $index + 1)); ?>"></button>
+                                <?php endforeach; ?>
+                            </div>
                         </div>
-                    </div>
-                <?php endif; ?>
+                    <?php endif; ?>
+                </div>
             <?php else: ?>
                 <div class="hw-featured-final-stage">
                     <div class="hw-featured-final-empty">
@@ -7204,27 +8183,30 @@ function hw_homepage_shortcode($atts = []) {
             <?php endif; ?>
         </header>
 
-        <?php if (!empty($platform_stats)): ?>
-        <section class="hw-home-platform-stats" aria-label="<?php echo esc_attr__('Platform stats', 'default'); ?>">
-            <div class="hw-home-platform-stats__inner">
-                <?php foreach ($platform_stats as $i => $stat): ?>
-                    <?php if ($i > 0): ?><span class="hw-home-platform-stats__sep" aria-hidden="true"></span><?php endif; ?>
-                    <div class="hw-home-platform-stat">
-                        <strong class="hw-home-platform-stat__value"><?php echo esc_html((string) ($stat['value'] ?? '')); ?></strong>
-                        <span class="hw-home-platform-stat__label"><?php echo esc_html((string) ($stat['label'] ?? '')); ?></span>
-                    </div>
-                <?php endforeach; ?>
+        <section class="hw-home-prompt-band" aria-label="<?php echo esc_attr__('Weekly writing prompt', 'default'); ?>">
+            <div class="hw-home-prompt-band__inner">
+                <div class="hw-home-prompt-band__copy">
+                    <span class="hw-home-prompt-band__kicker"><?php echo esc_html__('Weekly Prompt', 'default'); ?></span>
+                    <p class="hw-home-prompt-band__quote"><?php echo esc_html($prompt_quote); ?></p>
+                    <p class="hw-home-prompt-band__desc"><?php echo esc_html($prompt_desc); ?></p>
+                </div>
+                <div class="hw-home-prompt-band__action">
+                    <?php if ($prompt_participants > 0): ?>
+                        <p class="hw-home-prompt-band__joined"><?php echo esc_html(sprintf(_n('%s writer joined', '%s writers joined', $prompt_participants, 'default'), number_format_i18n($prompt_participants))); ?></p>
+                    <?php endif; ?>
+                    <?php if ($prompt_url !== ''): ?>
+                        <a class="hw-home-btn hw-home-prompt-band__cta" href="<?php echo esc_url($prompt_url); ?>"><?php echo esc_html($prompt_cta); ?></a>
+                    <?php else: ?>
+                        <span class="hw-home-prompt-badge" role="status"><?php echo esc_html__('Prompt Coming Soon', 'default'); ?></span>
+                    <?php endif; ?>
+                </div>
             </div>
         </section>
-        <?php endif; ?>
 
-        <section class="hw-home-feature-grid hw-home-feature-grid--wide">
+        <section class="hw-home-mid-row" aria-label="<?php echo esc_attr__('Continue reading and latest chapters', 'default'); ?>">
             <article class="hw-home-feature-card hw-home-continue-card">
                 <div class="hw-home-continue-head">
                     <h3><?php echo esc_html__('Continue Reading', 'default'); ?></h3>
-                    <?php if ($continue): ?>
-                        <button type="button" class="hw-home-continue-menu" aria-label="<?php echo esc_attr__('Story options', 'default'); ?>">⋯</button>
-                    <?php endif; ?>
                 </div>
                 <?php if ($continue): ?>
                     <div class="hw-home-continue-inner">
@@ -7232,9 +8214,15 @@ function hw_homepage_shortcode($atts = []) {
                             <img src="<?php echo esc_url($continue['cover']); ?>" alt="<?php echo esc_attr($continue['title']); ?>" loading="eager" decoding="async">
                         </a>
                         <div class="hw-home-continue-main">
-                            <span class="hw-home-continue-badge"><?php echo esc_html(sprintf(__('LAST READ %dH AGO', 'default'), $continue_last_hours)); ?></span>
                             <strong class="hw-home-continue-title"><a href="<?php echo esc_url($continue['url']); ?>"><?php echo esc_html($continue['title']); ?></a></strong>
+                            <?php if (!empty($continue['author'])): ?>
+                                <span class="hw-home-continue-author"><?php echo esc_html($continue['author']); ?></span>
+                            <?php endif; ?>
+                            <span class="hw-home-continue-badge"><?php echo esc_html($continue_last_label); ?></span>
                             <?php if (!empty($continue['last_chapter'])): ?><span class="hw-home-continue-chapter"><?php echo esc_html($continue['last_chapter']); ?></span><?php endif; ?>
+                            <?php if (!empty($continue['chapter_preview'])): ?>
+                                <p class="hw-home-continue-preview"><?php echo esc_html($continue['chapter_preview']); ?></p>
+                            <?php endif; ?>
                             <div class="hw-home-continue-progress">
                                 <div class="hw-home-continue-progress-row">
                                     <div class="hw-home-continue-progress-track"><span style="width:<?php echo esc_attr($continue_progress); ?>%;"></span></div>
@@ -7244,196 +8232,63 @@ function hw_homepage_shortcode($atts = []) {
                             <?php if ($continue_read_mins > 0): ?>
                                 <span class="hw-home-continue-readtime"><?php echo esc_html(sprintf(_n('~%d min left', '~%d mins left', $continue_read_mins, 'default'), $continue_read_mins)); ?></span>
                             <?php endif; ?>
-                        </div>
-                        <div class="hw-home-continue-action">
-                            <a class="hw-home-btn hw-home-btn-continue" href="<?php echo esc_url($continue['url']); ?>"><?php echo esc_html__('Continue Reading', 'default'); ?></a>
+                            <div class="hw-home-continue-action">
+                                <a class="hw-home-btn hw-home-btn-continue" href="<?php echo esc_url($continue['url']); ?>"><?php echo esc_html__('Continue Reading', 'default'); ?></a>
+                            </div>
                         </div>
                     </div>
                 <?php else: ?>
-                    <p class="hw-home-empty">Start reading a story and your progress will appear here.</p>
+                    <p class="hw-home-empty"><?php echo esc_html__('Start reading a story and your progress will appear here.', 'default'); ?></p>
                 <?php endif; ?>
             </article>
-            <article class="hw-home-feature-card hw-home-feature-card--prompt hw-home-prompt-card">
-                <div class="hw-home-prompt-placeholder-inner">
-                    <div class="hw-home-prompt-deco" aria-hidden="true">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                            <path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8l-4 2V5a2 2 0 0 1 2-2z"/>
-                            <line x1="10" y1="8" x2="16" y2="8"/><line x1="10" y1="12" x2="16" y2="12"/><line x1="10" y1="16" x2="14" y2="16"/>
-                        </svg>
-                    </div>
-                    <div class="hw-home-prompt-body">
-                        <h3><?php echo esc_html__('Weekly Writing Prompt', 'default'); ?></h3>
-                        <p class="hw-home-prompt-sample"><?php echo esc_html__('"A letter arrives that changes everything."', 'default'); ?></p>
-                        <p class="hw-home-prompt-desc"><?php echo esc_html__('A fresh spark each week—use it for a warm-up scene, a POV shift, or the hinge of your next chapter.', 'default'); ?></p>
-                        <p class="hw-home-prompt-participants"><?php echo esc_html(sprintf(_n('%s writer joined', '%s writers joined', $prompt_participants, 'default'), number_format_i18n($prompt_participants))); ?></p>
-                        <div class="hw-home-prompt-footer">
-                            <?php if ($prompt_url !== ''): ?>
-                                <a class="hw-home-btn hw-home-btn-small" href="<?php echo esc_url($prompt_url); ?>"><?php echo esc_html__('Join the Prompt', 'default'); ?></a>
-                            <?php else: ?>
-                                <span class="hw-home-prompt-badge" role="status"><?php echo esc_html__('Prompt Coming Soon', 'default'); ?></span>
-                            <?php endif; ?>
-                        </div>
-                    </div>
+
+            <section class="hw-home-feature-card hw-home-latest-card">
+                <div class="hw-home-updates-head-inner">
+                    <h3><?php echo esc_html__('Latest Chapters', 'default'); ?></h3>
+                    <a class="hw-home-updates-all" href="<?php echo esc_url(home_url('/explore/')); ?>"><?php echo esc_html__('View all →', 'default'); ?></a>
                 </div>
-            </article>
+                <?php if (!empty($recent_display)): ?>
+                    <div class="hw-home-updates-list hw-home-updates-list--dense">
+                        <?php
+                        foreach ($recent_display as $story) {
+                            if (!empty($story['_hw_update_placeholder'])) {
+                                hw_home_render_placeholder_update_row((int) ($story['_slot'] ?? 0));
+                            } else {
+                                hw_home_render_latest_update_row($story);
+                            }
+                        }
+                        ?>
+                    </div>
+                <?php else: ?>
+                    <p class="hw-home-empty"><?php echo esc_html__('No recent updates yet.', 'default'); ?></p>
+                <?php endif; ?>
+            </section>
         </section>
 
         <section class="hw-home-section hw-home-section-trending">
             <div class="hw-home-section-head hw-home-section-head--split">
-                <h2><?php echo esc_html__('Trending This Week', 'default'); ?></h2>
+                <h2><?php echo esc_html__('Rising This Week', 'default'); ?></h2>
                 <a class="hw-home-section-viewall" href="<?php echo esc_url(home_url('/explore/')); ?>"><?php echo esc_html__('View All', 'default'); ?> →</a>
                 <?php if ($trending_low_data): ?><span class="hw-home-section-note">Dev preview: thresholds relaxed in snapshot only.</span><?php endif; ?>
             </div>
             <?php if (!empty($trending_display)): ?>
                 <div class="hw-home-card-strip" data-hw-card-strip>
-                    <button type="button" class="hw-home-strip-nav hw-home-strip-prev" data-hw-strip-prev aria-label="<?php echo esc_attr__('Scroll trending left', 'default'); ?>">‹</button>
+                    <button type="button" class="hw-home-strip-nav hw-home-strip-prev" data-hw-strip-prev aria-label="<?php echo esc_attr__('Scroll rising stories left', 'default'); ?>">‹</button>
                     <div class="hw-home-card-strip-viewport">
-                        <div class="hw-home-card-grid hw-home-card-grid--scroll hw-home-card-grid--ranked"><?php foreach ($trending_display as $ti => $story) { hw_home_render_card($story, true, '', $ti + 1); } ?></div>
-                    </div>
-                    <button type="button" class="hw-home-strip-nav hw-home-strip-next" data-hw-strip-next aria-label="<?php echo esc_attr__('Scroll trending right', 'default'); ?>">›</button>
-                </div>
-            <?php else: ?>
-                <div class="hw-home-empty-cta">
-                    <p>Be the first to trend on Hearthwrite.</p>
-                    <a class="hw-home-btn hw-home-btn-small" href="<?php echo esc_url(home_url('/')); ?>">Start writing</a>
-                </div>
-            <?php endif; ?>
-        </section>
-
-        <section class="hw-home-section hw-home-section-popular">
-            <div class="hw-home-section-head">
-                <h2>Most Popular</h2>
-                <?php if ($popular_low_data): ?><span class="hw-home-section-note">Dev preview: thresholds relaxed in snapshot only.</span><?php endif; ?>
-            </div>
-            <?php if (!empty($popular_display)): ?>
-                <div class="hw-home-card-strip" data-hw-card-strip>
-                    <button type="button" class="hw-home-strip-nav hw-home-strip-prev" data-hw-strip-prev aria-label="<?php echo esc_attr__('Scroll popular left', 'default'); ?>">‹</button>
-                    <div class="hw-home-card-strip-viewport">
-                        <div class="hw-home-card-grid hw-home-card-grid--scroll"><?php foreach ($popular_display as $story) { hw_home_render_card($story, true); } ?></div>
-                    </div>
-                    <button type="button" class="hw-home-strip-nav hw-home-strip-next" data-hw-strip-next aria-label="<?php echo esc_attr__('Scroll popular right', 'default'); ?>">›</button>
-                </div>
-            <?php else: ?>
-                <div class="hw-home-empty-cta">
-                    <p>Help a story climb the charts.</p>
-                    <a class="hw-home-btn hw-home-btn-small" href="<?php echo esc_url(home_url('/')); ?>">Discover stories</a>
-                </div>
-            <?php endif; ?>
-        </section>
-
-        <section class="hw-home-section hw-home-section-updates">
-            <div class="hw-home-section-head hw-home-updates-head">
-                <h2>Latest Updates</h2>
-            </div>
-            <div class="hw-home-discovery-columns">
-            <?php if (!empty($recent_display)): ?>
-                <div class="hw-home-updates-column">
-                <div class="hw-home-updates-head-inner">
-                    <h3>Latest Updates</h3>
-                    <a class="hw-home-updates-all" href="<?php echo esc_url(home_url('/')); ?>">View all updates →</a>
-                </div>
-                <div class="hw-home-updates-list hw-home-updates-list--dense">
-                    <?php
-                    foreach ($recent_display as $story) {
-                        if (!empty($story['_hw_update_placeholder'])) {
-                            hw_home_render_placeholder_update_row((int) ($story['_slot'] ?? 0));
-                        } else {
-                            hw_home_render_latest_update_row($story);
+                        <div class="hw-home-card-grid hw-home-card-grid--scroll hw-home-card-grid--ranked"><?php
+                        foreach ($trending_display as $ti => $story) {
+                            hw_home_render_card($story, true, '', !empty($story['_hw_placeholder']) ? 0 : $ti + 1);
                         }
-                    }
-                    ?>
-                </div>
-                <div class="hw-home-updates-subscribe" role="note">
-                    <div class="hw-home-subscribe-copy">
-                        <strong>Stay in the loop</strong>
-                        <span>Get notified about new chapters and community updates.</span>
+                        ?></div>
                     </div>
-                    <form class="hw-home-subscribe-form" action="#" method="post" onsubmit="return false;">
-                        <label class="screen-reader-text" for="hw-home-subscribe-email">Email</label>
-                        <input id="hw-home-subscribe-email" type="email" name="email" placeholder="Enter your email" autocomplete="email">
-                        <button type="button" class="hw-home-btn hw-home-btn-subscribe">Subscribe</button>
-                    </form>
+                    <button type="button" class="hw-home-strip-nav hw-home-strip-next" data-hw-strip-next aria-label="<?php echo esc_attr__('Scroll rising stories right', 'default'); ?>">›</button>
                 </div>
+            <?php else: ?>
+                <div class="hw-home-empty-cta">
+                    <p><?php echo esc_html__('Be the first to rise on Hearthwrite.', 'default'); ?></p>
+                    <a class="hw-home-btn hw-home-btn-small" href="<?php echo esc_url(home_url('/')); ?>"><?php echo esc_html__('Start writing', 'default'); ?></a>
                 </div>
-            <?php else: ?><p class="hw-home-empty">No recent updates yet.</p><?php endif; ?>
-            <div class="hw-home-right-rail">
-                <aside class="hw-home-hidden-gems">
-                    <div class="hw-home-updates-head-inner">
-                        <svg class="hw-home-gem-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
-                            <path fill="currentColor" d="M12 2l2.2 5.1L19 8.3l-4 3.5 1.2 5.2L12 15.1 5.8 17l1.2-5.2-4-3.5 5.8-1.2L12 2z"/>
-                        </svg>
-                        <h3>Hidden Gems</h3>
-                    </div>
-                    <?php if (!empty($hidden_gem_details)): ?>
-                        <div class="hw-home-gems-strip" data-hw-gems>
-                            <?php foreach ($hidden_gem_details as $idx => $gem): $gstory = $gem['story']; ?>
-                                <button type="button" class="hw-home-gem-thumb<?php echo $idx === 0 ? ' is-active' : ''; ?>" data-hw-gem-tab="<?php echo esc_attr($idx); ?>" aria-label="<?php echo esc_attr($gstory['title']); ?>">
-                                    <img src="<?php echo esc_url($gstory['cover']); ?>" alt="<?php echo esc_attr($gstory['title']); ?>" loading="<?php echo $idx === 0 ? 'eager' : 'lazy'; ?>" decoding="async">
-                                </button>
-                            <?php endforeach; ?>
-                        </div>
-                        <div class="hw-home-gems-panels">
-                            <?php foreach ($hidden_gem_details as $idx => $gem): $gstory = $gem['story']; ?>
-                                <article class="hw-home-gem-panel<?php echo $idx === 0 ? ' is-active' : ''; ?>" data-hw-gem-panel="<?php echo esc_attr($idx); ?>">
-                                    <img class="hw-home-gem-cover" src="<?php echo esc_url($gstory['cover']); ?>" alt="<?php echo esc_attr($gstory['title']); ?>" loading="<?php echo $idx === 0 ? 'eager' : 'lazy'; ?>" decoding="async">
-                                    <div class="hw-home-gem-body">
-                                        <h4><a href="<?php echo esc_url($gstory['url']); ?>"><?php echo esc_html($gstory['title']); ?></a></h4>
-                                        <div class="hw-home-gem-sub"><?php echo esc_html($gstory['genre']); ?><?php if (!empty($gem['chapter_title'])): ?> · <?php echo esc_html($gem['chapter_title']); ?><?php endif; ?></div>
-                                        <div class="hw-home-update-metrics">
-                                            <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('eye'); ?><span class="hw-home-metric-value"><?php echo esc_html(number_format_i18n(max(0, (int) ($gstory['views'] ?? 0)))); ?></span></span>
-                                            <span class="hw-home-metric-sep" aria-hidden="true">|</span>
-                                            <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('readers'); ?><span class="hw-home-metric-value"><?php echo esc_html(number_format_i18n(max(0, (int) ($gstory['readers'] ?? 0)))); ?></span></span>
-                                            <span class="hw-home-metric-sep" aria-hidden="true">|</span>
-                                            <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('star'); ?><span class="hw-home-metric-value"><?php echo esc_html(number_format_i18n((float) ($gstory['rating'] ?? 0), 1)); ?></span></span>
-                                        </div>
-                                        <p><?php echo esc_html($gstory['excerpt']); ?></p>
-                                        <div class="hw-home-cine-actions">
-                                            <a class="hw-home-btn hw-home-btn-small" href="<?php echo esc_url($gem['read_now_url']); ?>">Read Now</a>
-                                            <a class="hw-home-btn hw-home-btn-small hw-home-btn-ghost" href="<?php echo esc_url($gstory['url']); ?>">View Story</a>
-                                        </div>
-                                    </div>
-                                </article>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php else: ?>
-                        <p class="hw-home-empty">Hidden gems will appear after snapshot rebuild.</p>
-                    <?php endif; ?>
-                </aside>
-                <section class="hw-home-v2-random<?php echo $random_story_detail ? ' hw-home-v2-random--has-story' : ''; ?>" data-hw-random-section<?php echo $random_story_detail ? ' data-hw-random-current="' . esc_attr((string) $random_shuffle_current) . '" data-hw-random-card' : ''; ?>>
-                    <div class="hw-home-updates-head-inner hw-home-v2-random-head">
-                        <h3><?php echo esc_html__('Random Story', 'default'); ?></h3>
-                        <?php if ($random_story_detail): ?>
-                            <div class="hw-home-v2-random-shuffle-wrap">
-                                <button type="button" class="hw-home-v2-random-shuffle" data-hw-random-shuffle<?php echo count($random_shuffle_pool) < 2 ? ' disabled' : ''; ?> aria-label="<?php echo esc_attr__('Shuffle to another story', 'default'); ?>">
-                                    <svg class="hw-home-v2-random-shuffle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                                        <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>
-                                    </svg>
-                                </button>
-                                <span class="hw-home-v2-random-shuffle-note" data-hw-random-shuffle-note<?php echo count($random_shuffle_pool) >= 2 ? ' hidden' : ''; ?>><?php echo esc_html__('More stories coming soon.', 'default'); ?></span>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                    <?php if ($random_story_detail): $rstory = $random_story_detail['story']; ?>
-                            <a class="hw-home-v2-random-cover" data-hw-random-cover href="<?php echo esc_url($random_story_detail['read_now_url']); ?>">
-                                <img src="<?php echo esc_url($rstory['cover']); ?>" alt="<?php echo esc_attr($rstory['title']); ?>" loading="lazy" decoding="async">
-                            </a>
-                            <div class="hw-home-v2-random-content">
-                                <h4 data-hw-random-title><a href="<?php echo esc_url($rstory['url']); ?>"><?php echo esc_html($rstory['title']); ?></a></h4>
-                                <p class="hw-home-v2-random-synopsis" data-hw-random-synopsis><?php echo esc_html($rstory['excerpt']); ?></p>
-                                <div class="hw-home-update-metrics hw-home-v2-random-metrics" data-hw-random-metrics>
-                                    <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('eye'); ?><span class="hw-home-metric-value"><?php echo esc_html(number_format_i18n(max(0, (int) ($rstory['views'] ?? 0)))); ?></span></span>
-                                    <span class="hw-home-metric-sep" aria-hidden="true">|</span>
-                                    <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('star'); ?><span class="hw-home-metric-value"><?php echo esc_html(number_format_i18n((float) ($rstory['rating'] ?? 0), 1)); ?></span></span>
-                                </div>
-                                <a class="hw-home-btn hw-home-btn-small hw-home-v2-random-cta" data-hw-random-cta href="<?php echo esc_url($random_story_detail['read_now_url']); ?>"><?php echo esc_html__('Discover Story', 'default'); ?></a>
-                            </div>
-                        <script type="application/json" id="hw-home-random-pool-json"><?php echo $random_shuffle_pool_json; ?></script>
-                    <?php else: ?>
-                        <p class="hw-home-empty">Random story will appear after snapshot rebuild.</p>
-                    <?php endif; ?>
-                </section>
-            </div>
-            </div>
+            <?php endif; ?>
         </section>
 
         <section class="hw-home-community-cta">
@@ -7718,4 +8573,5 @@ function hw_homepage_shortcode($atts = []) {
     <?php
     return ob_get_clean();
 }
+
 add_shortcode('hearthwrite_homepage', 'hw_homepage_shortcode');

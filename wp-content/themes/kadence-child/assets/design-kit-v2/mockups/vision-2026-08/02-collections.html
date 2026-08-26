@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vision — Collections</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c0907; --panel: rgba(26,20,15,0.9); --line: rgba(212,163,90,0.2);
+      --cream: #fff4e8; --muted: rgba(210,180,150,0.78); --gold: #e8c48a; --flame: #f97316;
+      --display: "Playfair Display", Georgia, serif; --ui: "DM Sans", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: var(--ui); color: var(--cream);
+      background:
+        radial-gradient(ellipse 50% 42% at 50% -5%, rgba(249,115,22,0.12), transparent 62%),
+        radial-gradient(ellipse 40% 55% at 100% 40%, rgba(60,40,25,0.4), transparent 50%),
+        linear-gradient(180deg, #140a05, #0c0907 50%, #0a0806);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.85rem 2rem; border-bottom: 1px solid rgba(212,163,90,0.12);
+      background: rgba(10,8,6,0.65); backdrop-filter: blur(10px);
+    }
+    .brand { font-family: var(--display); font-size: 1.35rem; }
+    .brand span { color: var(--flame); margin-right: 0.35rem; }
+    .nav-links { display: flex; gap: 1.4rem; color: var(--muted); font-size: 0.92rem; }
+    .nav-links b { color: var(--cream); border-bottom: 2px solid var(--flame); padding-bottom: 0.15rem; }
+    .write {
+      background: linear-gradient(180deg, #fb923c, #ea580c); color: #1a1008;
+      border: 0; border-radius: 999px; padding: 0.55rem 1.1rem; font-weight: 700; font-size: 0.88rem;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 2.25rem 1.5rem 3rem; }
+    .hero { position: relative; margin-bottom: 2.5rem; max-width: 40rem; }
+    .hero::after {
+      content: ""; position: absolute; right: -12rem; top: -2rem; width: 14rem; height: 14rem;
+      background: radial-gradient(circle, rgba(120,140,90,0.18), transparent 70%);
+      pointer-events: none; filter: blur(2px);
+    }
+    .hero h1 {
+      margin: 0 0 0.55rem; font-family: var(--display);
+      font-size: clamp(2.6rem, 5vw, 3.6rem); font-weight: 600; line-height: 1.05;
+    }
+    .hero p { margin: 0; color: var(--muted); font-size: 1.05rem; line-height: 1.55; }
+    .shelf { margin-bottom: 2.75rem; }
+    .shelf-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1rem; }
+    .shelf-head h2 { margin: 0; font-family: var(--display); font-size: 1.65rem; font-weight: 600; }
+    .shelf-head p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.92rem; max-width: 28rem; }
+    .shelf-head a { color: var(--gold); text-decoration: none; font-size: 0.88rem; font-weight: 650; white-space: nowrap; }
+    .rail { display: grid; grid-auto-flow: column; grid-auto-columns: 9.5rem; gap: 1rem; overflow: hidden; }
+    .card {
+      border-radius: 12px; border: 1px solid rgba(212,163,90,0.16);
+      background: rgba(22,16,12,0.92); overflow: hidden;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.3);
+    }
+    .cover { aspect-ratio: 2 / 3; display: grid; place-items: end start; padding: 0.7rem; position: relative; }
+    .cover em { font-family: var(--display); font-style: normal; font-size: 0.92rem; font-weight: 600; color: #fff8ef; text-shadow: 0 2px 8px #000; }
+    .medal {
+      position: absolute; top: 0.45rem; left: 0.45rem; width: 1.55rem; height: 1.55rem;
+      border-radius: 50%; display: grid; place-items: center; font-size: 0.72rem; font-weight: 700;
+      background: linear-gradient(180deg, #f0d2a0, #b8863a); color: #1a120c;
+    }
+    .medal.s { background: linear-gradient(180deg, #e8eef4, #9aa6b5); }
+    .medal.b { background: linear-gradient(180deg, #e0b090, #9a6a40); }
+    .c1 { background: linear-gradient(160deg,#4a2418,#1a100c); }
+    .c2 { background: linear-gradient(160deg,#243040,#0e1218); }
+    .c3 { background: linear-gradient(160deg,#2c2418,#120e0a); }
+    .c4 { background: linear-gradient(160deg,#2a1820,#100a0c); }
+    .c5 { background: linear-gradient(160deg,#1a2820,#0a100c); }
+    .meta { padding: 0.65rem 0.7rem 0.8rem; }
+    .meta .t { font-family: var(--display); font-size: 0.92rem; font-weight: 600; margin-bottom: 0.15rem; }
+    .meta .a { color: var(--muted); font-size: 0.75rem; margin-bottom: 0.35rem; }
+    .meta .s { color: var(--gold); font-size: 0.75rem; font-weight: 650; }
+    .spotlight {
+      margin-top: 0.5rem; padding: 1.5rem 1.4rem 1.6rem; border-radius: 18px;
+      border: 1px solid rgba(212,163,90,0.22);
+      background:
+        radial-gradient(ellipse 70% 80% at 90% 20%, rgba(249,115,22,0.14), transparent 55%),
+        linear-gradient(165deg, rgba(40,28,18,0.95), rgba(14,10,8,0.98));
+    }
+    .spotlight .label { color: var(--gold); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.35rem; }
+    .spotlight h2 { margin: 0 0 0.35rem; font-family: var(--display); font-size: 1.85rem; }
+    .spotlight > p { margin: 0 0 1.15rem; color: var(--muted); max-width: 34rem; }
+    .note {
+      margin-top: 1.5rem; padding: 1rem 1.15rem; border-left: 3px solid var(--flame);
+      background: rgba(249,115,22,0.06); color: var(--muted); font-size: 0.88rem; line-height: 1.5;
+    }
+    .note strong { color: var(--gold); }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="brand"><span>✦</span>Hearthwrite</div>
+    <div class="nav-links"><span>Discovery</span><span>Explore</span><b>Collections</b><span>Communities</span><span>Guidebook</span></div>
+    <button class="write" type="button">Write</button>
+  </header>
+  <main class="wrap">
+    <header class="hero">
+      <h1>Collections</h1>
+      <p>A few strong shelves — curated from the nightly snapshot. Atmosphere first, rails second. No empty dashed cards.</p>
+    </header>
+
+    <section class="shelf">
+      <div class="shelf-head">
+        <div>
+          <h2>Critically Acclaimed</h2>
+          <p>Ratings strength and recommendations that stick.</p>
+        </div>
+        <a href="#">Open rankings →</a>
+      </div>
+      <div class="rail">
+        <article class="card"><div class="cover c1"><span class="medal">1</span><em>Beneath Amber Skies</em></div><div class="meta"><div class="t">Beneath Amber Skies</div><div class="a">Mira Elwood</div><div class="s">★ 9.6 · 210K</div></div></article>
+        <article class="card"><div class="cover c2"><span class="medal s">2</span><em>Quiet Circuits</em></div><div class="meta"><div class="t">Quiet Circuits</div><div class="a">J. Hale</div><div class="s">★ 9.1 · 88K</div></div></article>
+        <article class="card"><div class="cover c3"><span class="medal b">3</span><em>Last Moonrise</em></div><div class="meta"><div class="t">The Last Moonrise</div><div class="a">Jayen Horth</div><div class="s">★ 9.4 · 120K</div></div></article>
+        <article class="card"><div class="cover c4"><em>Vale Shadows</em></div><div class="meta"><div class="t">Shadows of the Vale</div><div class="a">L. E. Duncan</div><div class="s">★ 8.9 · 74K</div></div></article>
+        <article class="card"><div class="cover c5"><em>Emberlight</em></div><div class="meta"><div class="t">Emberlight</div><div class="a">R. Voss</div><div class="s">★ 9.0 · 61K</div></div></article>
+        <article class="card"><div class="cover c1"><em>Ash &amp; Ink</em></div><div class="meta"><div class="t">Ash &amp; Ink</div><div class="a">N. Pare</div><div class="s">★ 8.8 · 55K</div></div></article>
+      </div>
+    </section>
+
+    <section class="shelf">
+      <div class="shelf-head">
+        <div>
+          <h2>Hidden Gems</h2>
+          <p>Strong craft with quieter reach — stories worth seeking.</p>
+        </div>
+        <a href="#">Open rankings →</a>
+      </div>
+      <div class="rail">
+        <article class="card"><div class="cover c5"><em>Salt Road</em></div><div class="meta"><div class="t">The Salt Road</div><div class="a">I. Maren</div><div class="s">★ 9.3 · 12K</div></div></article>
+        <article class="card"><div class="cover c2"><em>Glass Choir</em></div><div class="meta"><div class="t">Glass Choir</div><div class="a">K. Wren</div><div class="s">★ 9.0 · 9K</div></div></article>
+        <article class="card"><div class="cover c3"><em>Soft Iron</em></div><div class="meta"><div class="t">Soft Iron</div><div class="a">T. Quinn</div><div class="s">★ 8.7 · 15K</div></div></article>
+        <article class="card"><div class="cover c4"><em>Night Ledger</em></div><div class="meta"><div class="t">Night Ledger</div><div class="a">S. Vale</div><div class="s">★ 9.1 · 11K</div></div></article>
+        <article class="card"><div class="cover c1"><em>Pine Smoke</em></div><div class="meta"><div class="t">Pine Smoke</div><div class="a">A. Rook</div><div class="s">★ 8.9 · 8K</div></div></article>
+      </div>
+    </section>
+
+    <section class="spotlight">
+      <div class="label">Genre spotlight</div>
+      <h2>Romance</h2>
+      <p>Heart-first journeys — tension, tenderness, and slow-burn heat. One rich band instead of ten thin rails.</p>
+      <div class="rail">
+        <article class="card"><div class="cover c3"><em>Moonrise</em></div><div class="meta"><div class="t">The Last Moonrise</div><div class="a">Jayen Horth</div><div class="s">★ 9.5</div></div></article>
+        <article class="card"><div class="cover c4"><em>Letterfire</em></div><div class="meta"><div class="t">Letterfire</div><div class="a">C. Dune</div><div class="s">★ 9.2</div></div></article>
+        <article class="card"><div class="cover c1"><em>Hearthbound</em></div><div class="meta"><div class="t">Hearthbound</div><div class="a">M. Sol</div><div class="s">★ 9.0</div></div></article>
+        <article class="card"><div class="cover c2"><em>Winter Tide</em></div><div class="meta"><div class="t">Winter Tide</div><div class="a">P. Ash</div><div class="s">★ 8.8</div></div></article>
+        <article class="card"><div class="cover c5"><em>Gold Thread</em></div><div class="meta"><div class="t">Gold Thread</div><div class="a">E. Lin</div><div class="s">★ 9.1</div></div></article>
+      </div>
+    </section>
+
+    <p class="note"><strong>Critique fix:</strong> Fewer shelves, finished covers only, one atmospheric Genre Spotlight. Collections should feel curated — not a dump of empty preview rails.</p>
+  </main>
+</body>
+</html>

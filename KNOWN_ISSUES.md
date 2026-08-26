@@ -8,20 +8,18 @@ Issues below are grounded in **repository code** and/or **`wp-content/debug.log`
 
 **Symptom:** Fixes in `kadence-child/PHP/*.php` do not change runtime; or logs reference unexpected paths.
 
-**Cause:** Hearthwrite PHP is not bootstrapped from committed `functions.php`; WPCode snippets can load **different** copies or partial copies.
+**Cause:** WPCode can paste overlapping PHP while child theme also defines the same symbols.
 
-**Mitigation:** Single loader in theme; deactivate overlapping snippets; document in `ACTIVE_SNIPPETS.md`.
+**Mitigation (2026-08-20):** Canonical loader list in `functions.php` (`kchw_hw_canonical_php_modules`); set `KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP=true`; run `php infra/bin/hw-infra.php drift`; deactivate overlapping WPCode pastes manually. See `docs/backend-platform.md`.
 
 ---
 
 ## 2. Chapter reader asset path confusion
 
 **Log evidence (`debug.log`, 2026-05-09):**  
-`[HW Reader Enqueue]` reported `js_path=...\plugins\insert-headers-and-footers\js\HearthWriteChapterReader.js` with `file_exists=no`, while still registering that URL.
+`[HW Reader Enqueue]` reported `js_path=...\plugins\insert-headers-and-footers\js\HearthWriteChapterReader.js` with `file_exists=no`.
 
-**Theme intent:** `hw_chapter_reader_resolve_js_asset()` resolves under **child** `js/HearthWriteChapterReader.js` (then parent `js/...`). See `HearthWriteStoryHeroShortcode.php`.
-
-**Impact:** Browsers may request a **404** script while the rest of the page renders; progressive reader features silently fail.
+**Mitigation:** Child theme is canonical. `hw_chapter_reader_resolve_js_asset()` tries `JS/` then `js/`. Do not point assets at the WPCode plugin folder.
 
 ---
 
@@ -29,62 +27,50 @@ Issues below are grounded in **repository code** and/or **`wp-content/debug.log`
 
 On disk under `kadence-child`, directories are **`CSS`** and **`JS`** (uppercase).
 
-`HearthWriteCoreSystems.php` builds paths like:
-
-- `dirname(__DIR__) . '/css/HearthWriteCollections.css'`
-- `... '/js/HearthWriteExplore.js'`
-
-**Windows (typical XAMPP):** case-insensitive — `file_exists` often succeeds.  
-**Linux production:** case-sensitive — **inline asset reads can fail**, empty CSS/JS injected, silent UI breakage.
-
-Same pattern affects `hw_chapter_reader_resolve_theme_asset_path('css/HearthWriteChapterReader.css')`.
+**Mitigation (2026-08-20):** CoreSystems enqueue paths and chapter-reader resolvers prefer uppercase. Drift check flags remaining lowercase `DIRECTORY_SEPARATOR . 'css'` literals. Linux hosts should use uppercase paths only.
 
 ---
 
-## 4. Guest → user merge SQL (ambiguous columns)
+## 4. Guest → user merge SQL — FIXED in theme (re-verified 2026-08-21)
 
-**Log evidence (`debug.log`, 2026-05-09):** MySQL errors on `hw_merge_reader_identity` upserts into `wp_hw_tracking_state` and `wp_hw_tracking_sessions`:
+**Was:** MySQL 8 ambiguous columns in `hw_merge_reader_identity()` upserts; same-table `INSERT…SELECT` could insert 0 rows then `DELETE` guest data (data loss on login merge).
 
-- `Column 'active_seconds' in field list is ambiguous`
-- `Column 'last_activity_at' in field list is ambiguous`
+**Fix:** Qualify `ON DUPLICATE KEY UPDATE` columns with table name; wrap same-table selects in derived `_hw_merge_src`. Discussion tables included.
 
-**Code location:** `hw_merge_reader_identity()` in `HearthWriteCoreSystems.php` — `ON DUPLICATE KEY UPDATE` clauses reference columns like `active_seconds` without table qualifier; MySQL 8+ can reject as ambiguous vs `VALUES(active_seconds)`.
-
-**Impact:** Incomplete merge of anonymous tracking into logged-in user rows.
+**Verify:** `php infra/bin/hw-merge-smoke.php` (PASS required before deploy).
 
 ---
 
-## 5. Cron: `fifteen_minutes` schedule ordering
+## 5. Cron: `fifteen_minutes` schedule ordering — FIXED in theme
 
-**Log evidence (`debug.log`, 2026-05-01):**  
-`Cron reschedule event error for hook: hw_home_rebuild_snapshot_event ... invalid_schedule ... "schedule":"fifteen_minutes"`
+**Was:** Snapshot schedule on `init` before custom interval registered.
 
-**Code:** `hw_home_schedule_snapshot_rebuild()` schedules on `init` **before** `hw_home_add_cron_intervals` registers the custom schedule via `cron_schedules` filter (same `init` priority default).
-
-**Impact:** Intermittent failure to register recurring snapshot rebuild until hook order changes or schedule already exists from a prior correct registration.
+**Fix (2026-08-20):** `cron_schedules` filter priority 1; snapshot schedule on `init` priority 20. Confirm with `php infra/bin/hw-infra.php perf` (`cron_fifteen_minutes`, `cron_home`).
 
 ---
 
 ## 6. Duplicate `hw_score_to_stored` definitions
 
-Multiple PHP modules define the same function behind `function_exists`. If implementations ever diverge, ranking/clamping becomes **non-deterministic** based on include order.
+Multiple PHP modules define the same function behind `function_exists`. Drift check reports this as WARNING. Prefer a single shared helper long-term; do not diverge implementations.
 
 ---
 
 ## 7. Parent theme duplicate chapter reader files
 
-`kadence/js/HearthWriteChapterReader.js` and `kadence/css/HearthWriteChapterReader.css` exist **in addition** to child copies. Risk: editing one copy while runtime serves the other.
+`kadence/js|css/HearthWriteChapterReader.*` may exist beside child copies. **Child is canonical** — do not edit parent copies.
 
 ---
 
 ## 8. Historical / transient errors observed in logs
 
-- **PHP parse errors** on `HearthWriteIconsPack.php` (2026-05-09) — repeated “Unmatched `}`” lines. Current file in workspace ends cleanly; treat as **editor drift / deploy mismatch** if it recurs; confirm with syntax check on deploy host.
-- **PHP Deprecated:** `htmlspecialchars(): Passing null` from core `formatting.php` (2026-04-30) — likely upstream data returning null into escaping; trace with stack if recurring.
-- **Fatal:** max execution time 120s (2026-05-02) — generic; correlate with snapshot/cron or heavy admin screen.
+- **PHP parse errors** on IconsPack (2026-05-09) — confirm with `php -l` on deploy host.
+- **PHP Deprecated:** `htmlspecialchars(): Passing null` — upstream/data.
+- **Fatal:** max execution time — correlate with snapshot/cron.
 
 ---
 
 ## 9. `debug.log` retention
 
-`wp-content/debug.log` is a **runtime** artifact; rotate or scrub PII before sharing. It is nonetheless valuable for proving which code path executed (e.g. reader enqueue path).
+`wp-content/debug.log` is a **runtime** artifact; rotate or scrub PII before sharing.
+
+_Last updated: 2026-08-20 (platform hardening)._

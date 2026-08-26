@@ -80,10 +80,21 @@ if (!function_exists('hw_author_dashboard_create_story_enqueue_assets')) {
                     'identityAutosave' => 'hw_cs_identity_autosave',
                     'identitySaveDraft' => 'hw_cs_identity_save_draft',
                     'identityNextStep' => 'hw_cs_identity_next_step',
+                    'genreNextStep' => 'hw_cs_genre_next_step',
+                    'brandingNextStep' => 'hw_cs_branding_next_step',
+                    'readerExperienceSave' => 'hw_cs_reader_experience_save',
+                    'monetizationSave' => 'hw_cs_monetization_save',
                     'importUpload' => 'hw_import_upload_file',
                     'importParsePaste' => 'hw_import_parse_paste',
+                    'importParseUrl' => 'hw_import_parse_url',
+                    'importFetchUrlChunk' => 'hw_import_fetch_url_chunk',
+                    'importSaveReview' => 'hw_import_save_review',
+                    'importAttestRights' => 'hw_import_attest_rights',
+                    'importStartVerification' => 'hw_import_start_verification',
+                    'importCheckVerification' => 'hw_import_check_verification',
                     'importCommitDraft' => 'hw_import_commit_draft',
                     'importCheckDuplicate' => 'hw_import_check_duplicate',
+                    'importCheckPublishGate' => 'hw_import_check_publish_gate',
                 ],
                 'urls' => [
                     'entry' => hw_author_dashboard_create_story_url(),
@@ -107,6 +118,20 @@ if (!function_exists('hw_author_dashboard_create_story_enqueue_assets')) {
                     'importPlaceholder' => __('Hearthwrite will detect chapters and create an import draft for review.', 'default'),
                     'stepComingSoon' => __('This step is coming soon. You can still save a draft from Core Identity.', 'default'),
                 ],
+                'importConfig' => [
+                    'verificationEnabled' => (bool) apply_filters(
+                        'hw_import_verification_enabled',
+                        defined('HW_IMPORT_VERIFICATION_ENABLED') ? (bool) HW_IMPORT_VERIFICATION_ENABLED : true
+                    ),
+                    'publishGateMode' => (string) apply_filters(
+                        'hw_import_publish_gate_mode',
+                        defined('HW_IMPORT_PUBLISH_GATE_MODE') ? (string) HW_IMPORT_PUBLISH_GATE_MODE : 'monitor'
+                    ),
+                    'allowedVerificationPlatforms' => (array) apply_filters(
+                        'hw_import_allowed_verification_platforms',
+                        ['wordpress', 'royalroad', 'scribblehub']
+                    ),
+                ],
             ]);
         }
     }
@@ -117,11 +142,23 @@ add_action('wp_ajax_hw_ad_create_story_save_draft', 'hw_cs_ajax_save_draft');
 add_action('wp_ajax_hw_cs_identity_autosave', 'hw_cs_ajax_identity_autosave');
 add_action('wp_ajax_hw_cs_identity_save_draft', 'hw_cs_ajax_identity_save_draft');
 add_action('wp_ajax_hw_cs_identity_next_step', 'hw_cs_ajax_identity_next_step');
+add_action('wp_ajax_hw_cs_genre_next_step', 'hw_cs_ajax_genre_next_step');
+add_action('wp_ajax_hw_cs_branding_next_step', 'hw_cs_ajax_branding_next_step');
+add_action('wp_ajax_hw_cs_reader_experience_save', 'hw_cs_ajax_reader_experience_save');
+add_action('wp_ajax_hw_cs_monetization_save', 'hw_cs_ajax_monetization_save');
 
 add_action('wp_ajax_hw_import_upload_file', 'hw_import_ajax_upload_file');
 add_action('wp_ajax_hw_import_parse_paste', 'hw_import_ajax_parse_paste');
+add_action('wp_ajax_hw_import_parse_url', 'hw_import_ajax_parse_url');
+add_action('wp_ajax_hw_import_fetch_url_chunk', 'hw_import_ajax_fetch_url_chunk');
+add_action('wp_ajax_hw_import_save_review', 'hw_import_ajax_save_review');
+add_action('wp_ajax_hw_import_attest_rights', 'hw_import_ajax_attest_rights');
+add_action('wp_ajax_hw_import_start_verification', 'hw_import_ajax_start_verification');
+add_action('wp_ajax_hw_import_check_verification', 'hw_import_ajax_check_verification');
 add_action('wp_ajax_hw_import_commit_draft', 'hw_import_ajax_commit_draft');
 add_action('wp_ajax_hw_import_check_duplicate', 'hw_import_ajax_check_duplicate');
+add_action('wp_ajax_hw_import_check_publish_gate', 'hw_import_ajax_check_publish_gate');
+add_action('wp_ajax_hw_import_metrics_summary', 'hw_import_ajax_metrics_summary');
 
 if (!function_exists('hw_author_dashboard_render_create_story')) {
     function hw_author_dashboard_render_create_story($user_id) {

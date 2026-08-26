@@ -796,16 +796,18 @@ function hw_story_hero_shortcode($atts = []) {
     $chapters = hw_hero_get_chapters($story_id);
     $chapter_count = (int) $chapters->found_posts;
 
-    $is_following = hw_hero_find_interaction_safe($story_id, 'follow') ? true : false;
-    $is_favorited = hw_hero_find_interaction_safe($story_id, 'favorite') ? true : false;
+    $is_following = function_exists('hw_reader_follows_story')
+        ? hw_reader_follows_story($story_id)
+        : (hw_hero_find_interaction_safe($story_id, 'follow') || hw_hero_find_interaction_safe($story_id, 'favorite'));
     $reader_status = hw_hero_reader_status($story_id);
 
     $rating_weighted = (float) hw_hero_meta($story_id, 'rating_weighted', 0);
     $rating_count = hw_hero_number($story_id, 'rating_count');
     $recommend_percent = (float) hw_hero_meta($story_id, 'recommend_percent', 0);
 
-    $follow_count = hw_hero_number($story_id, 'follow_count');
-    $favorite_count = hw_hero_number($story_id, 'favorite_count');
+    $follow_count = function_exists('hw_story_public_follow_count')
+        ? (int) hw_story_public_follow_count($story_id)
+        : hw_hero_number($story_id, 'follow_count');
     $total_views = hw_hero_number($story_id, 'total_views');
     $unique_views = hw_hero_number($story_id, 'unique_views');
 
@@ -857,16 +859,16 @@ function hw_story_hero_shortcode($atts = []) {
     <?php echo <<<'HWINLINE_POLISH_STYLE'
 <style id="hw-inline-polish-v2">
       .hw-story-page .hw-hero-progress-fill{position:relative;overflow:hidden}
-      .hw-story-page .hw-hero-progress-fill::before{content:"";position:absolute;inset:0 auto 0 -25%;width:24%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:hwShimmerInline 2.8s ease-in-out infinite}
-      .hw-story-page .hw-hero-progress-fill::after{content:"";position:absolute;top:-2px;right:-3px;width:10px;height:calc(100% + 4px);border-radius:999px;background:rgba(253,186,116,.92);filter:blur(1px);box-shadow:0 0 14px rgba(249,115,22,.45)}
+      .hw-story-page .hw-hero-progress-fill::before{content:"";position:absolute;inset:0 auto 0 -25%;width:24%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);animation:hwShimmerInline 2.8s ease-in-out infinite}
+      .hw-story-page .hw-hero-progress-fill::after{content:"";position:absolute;top:0;right:0;width:2px;height:100%;background:rgba(217,168,91,.55);filter:none;box-shadow:none}
 
       /* CHAPTERS: layout repair (number bubble left, title beside it, equal-width rows) */
       .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-list,
       .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-volume-chapter-list{display:grid;gap:10px}
       .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-item{display:grid!important;grid-template-columns:minmax(0,1fr) 96px 80px 18px!important;align-items:center!important;column-gap:14px!important;width:100%!important;min-height:74px!important;padding:12px 18px!important;border-radius:12px!important;position:relative;overflow:hidden!important}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-item::after{content:"";position:absolute;inset:0 auto 0 -28%;width:26%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);animation:hwShimmerInline 3.4s ease-in-out infinite;pointer-events:none}
+      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-item::after{content:"";position:absolute;inset:0 auto 0 -28%;width:26%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);animation:hwShimmerInline 3.4s ease-in-out infinite;pointer-events:none}
       .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-main{grid-column:1!important;display:grid!important;grid-template-columns:36px minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-items:center!important;align-content:center!important;justify-items:start!important;justify-self:stretch!important;column-gap:12px!important;row-gap:2px!important;width:100%!important;min-width:0!important;text-align:left!important;padding:0!important;margin:0!important}
-      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-number{grid-column:1!important;grid-row:1 / span 2!important;width:36px!important;height:36px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:999px!important;border:1px solid rgba(253,186,116,.42)!important;background:rgba(31,20,14,.55)!important;color:var(--hw-gold)!important;font-size:.95rem!important;font-weight:900!important;letter-spacing:0!important;text-transform:none!important;justify-self:start!important;align-self:center!important;margin:0!important;padding:0!important}
+      .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-number{grid-column:1!important;grid-row:1 / span 2!important;width:36px!important;height:36px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:999px!important;border:1px solid rgba(48,56,60,.9)!important;background:rgba(21,28,32,.85)!important;color:var(--hw-gold)!important;font-size:.95rem!important;font-weight:900!important;letter-spacing:0!important;text-transform:none!important;justify-self:start!important;align-self:center!important;margin:0!important;padding:0!important}
       .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-main strong{grid-column:2!important;grid-row:1!important;font-family:"Playfair Display",Georgia,serif!important;font-size:1.08rem!important;line-height:1.2!important;color:var(--hw-text-strong)!important;margin:0!important;padding:0!important;text-align:left!important;justify-self:start!important;width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}
       .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-main small{grid-column:2!important;grid-row:2!important;display:inline-flex!important;align-items:center!important;gap:8px!important;color:var(--hw-muted)!important;font-size:.82rem!important;line-height:1.2!important;margin:0!important;padding:0!important;text-align:left!important;justify-self:start!important;width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}
       .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-main small .hw-icon{font-size:.9em!important;color:var(--hw-muted)!important}
@@ -879,10 +881,10 @@ function hw_story_hero_shortcode($atts = []) {
       .hw-story-page .hw-tab-panel[data-panel="chapters"] .hw-chapter-badge-last-read{display:none!important}
 
       /* REVIEWS: card composition closer to mockup */
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-card{display:grid!important;gap:14px!important;padding:18px 22px!important;border-radius:14px!important;border:1px solid rgba(253,186,116,.18)!important;background:radial-gradient(circle at 92% 0%,rgba(249,115,22,.12),transparent 36%),linear-gradient(180deg,rgba(31,20,14,.96),rgba(13,8,6,.98))!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-head{display:flex!important;align-items:flex-start!important;justify-content:flex-start!important;gap:18px!important;padding:0 0 12px!important;border-bottom:1px solid rgba(253,186,116,.12)!important}
+      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-card{display:grid!important;gap:14px!important;padding:18px 22px!important;border-radius:14px!important;border:1px solid #30383c!important;background:linear-gradient(180deg,rgba(27,35,40,.96),rgba(21,28,32,.98))!important}
+      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-head{display:flex!important;align-items:flex-start!important;justify-content:flex-start!important;gap:18px!important;padding:0 0 12px!important;border-bottom:1px solid #30383c!important}
       .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini{display:flex!important;align-items:flex-start!important;gap:14px!important;min-width:0!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini img,.hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini > span{width:54px!important;height:54px!important;flex:0 0 54px!important;border-radius:999px!important;overflow:hidden!important;border:1px solid rgba(253,186,116,.22)!important}
+      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini img,.hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini > span{width:54px!important;height:54px!important;flex:0 0 54px!important;border-radius:999px!important;overflow:hidden!important;border:1px solid #30383c!important}
       .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini > div{min-width:0!important;display:grid!important;gap:2px!important}
       .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini strong{font-family:"Playfair Display",Georgia,serif!important;font-size:1.05rem!important;line-height:1.15!important;color:var(--hw-text-strong)!important}
       .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-reviewer-mini em{display:block!important;color:var(--hw-muted)!important;font-style:normal!important;font-size:.78rem!important;line-height:1.25!important}
@@ -890,13 +892,13 @@ function hw_story_hero_shortcode($atts = []) {
       .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-score{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;text-align:left!important;min-width:0!important;order:0!important;color:var(--hw-gold)!important;margin-top:8px!important}
       .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-score .hw-star-text{justify-content:flex-start!important;letter-spacing:1px!important;font-size:.95rem!important;order:2!important}
       .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-score strong{color:var(--hw-gold)!important;font-family:"Playfair Display",Georgia,serif!important;font-size:1.95rem!important;line-height:1!important;font-weight:900!important;order:1!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-card p{margin:0!important;padding:2px 0!important;color:#ead6c2!important;font-size:.96rem!important;line-height:1.65!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer{display:flex!important;align-items:center!important;gap:12px!important;margin:0!important;padding:10px 0 0!important;border-top:1px solid rgba(253,186,116,.12)!important;background:transparent!important}
+      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-card p{margin:0!important;padding:2px 0!important;color:#f1ede4!important;font-size:.96rem!important;line-height:1.65!important}
+      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer{display:flex!important;align-items:center!important;gap:12px!important;margin:0!important;padding:10px 0 0!important;border-top:1px solid #30383c!important;background:transparent!important}
       .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer > span{color:var(--hw-muted)!important;font-size:.78rem!important;font-weight:700!important}
       .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer .hw-review-votes{display:inline-flex!important;align-items:center!important;gap:14px!important;padding:0!important;margin:0!important;color:var(--hw-muted)!important}
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer .hw-review-votes button{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:28px!important;height:28px!important;padding:0!important;border:1px solid rgba(253,186,116,.18)!important;border-radius:999px!important;background:rgba(255,255,255,.02)!important;color:var(--hw-text-soft)!important}
+      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer .hw-review-votes button{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:28px!important;height:28px!important;padding:0!important;border:1px solid #30383c!important;border-radius:999px!important;background:rgba(255,255,255,.02)!important;color:var(--hw-text-soft)!important}
       .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer .hw-review-votes button:hover,
-      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer .hw-review-votes button.is-active{color:var(--hw-flame-light)!important;border-color:rgba(249,115,22,.5)!important;background:rgba(249,115,22,.12)!important}
+      .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer .hw-review-votes button.is-active{color:var(--hw-flame-light)!important;border-color:rgba(217,168,91,.45)!important;background:rgba(217,168,91,.12)!important}
       .hw-story-page .hw-tab-panel[data-panel="reviews"] .hw-review-footer .hw-review-votes strong{font-weight:900!important;color:var(--hw-text-strong)!important;min-width:14px!important;text-align:center!important}
 
       /* dropdowns smaller and themed */
@@ -1022,21 +1024,6 @@ HWINLINE_POLISH_STYLE;
 
                         <span class="hw-action-label">
                             <?php echo $is_following ? 'Following' : 'Follow'; ?>
-                        </span>
-                    </button>
-
-                    <button
-                        class="hw-action-btn <?php echo $is_favorited ? 'is-active' : ''; ?>"
-                        type="button"
-                        data-hw-action="toggle-interaction"
-                        data-type="favorite"
-                    >
-                        <span class="hw-action-icon">
-                            <?php echo hw_story_hero_safe_icon('heart'); ?>
-                        </span>
-
-                        <span class="hw-action-label">
-                            <?php echo $is_favorited ? 'Favorited' : 'Favorite'; ?>
                         </span>
                     </button>
 
@@ -1620,15 +1607,6 @@ HWINLINE_POLISH_STYLE;
                         <span class="hw-stat-label">Followers</span>
                         <strong><?php echo esc_html($follow_count); ?></strong>
                         <small>Tracking Story</small>
-                    </div>
-
-                    <div class="hw-stat-card">
-                        <span class="hw-stat-icon">
-                            <?php echo hw_story_hero_safe_icon('heart'); ?>
-                        </span>
-                        <span class="hw-stat-label">Favorites</span>
-                        <strong><?php echo esc_html($favorite_count); ?></strong>
-                        <small>Saved by Readers</small>
                     </div>
 
                     <div class="hw-stat-card">
@@ -2279,9 +2257,15 @@ HWINLINE_POLISH_STYLE;
         <!-- COMMUNITY -->
         <section class="hw-tab-panel" data-panel="community">
 
-            <div class="hw-card">
-                <h2>Community</h2>
-                <p class="hw-empty">Community discussion and reader activity can be added here later.</p>
+            <div class="hw-community-host">
+                <?php
+                if (function_exists('hw_community_render_topics_panel')) {
+                    echo hw_community_render_topics_panel('story', (int) $story_id, ['compact' => true]); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                } else {
+                    echo '<h2>' . esc_html__('Community', 'default') . '</h2>';
+                    echo '<p class="hw-empty">' . esc_html__('Community discussion will appear here.', 'default') . '</p>';
+                }
+                ?>
             </div>
 
         </section>

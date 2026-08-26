@@ -1,0 +1,212 @@
+{
+  "version": "1.0.0",
+  "description": "HearthWrite import parser fixture expectations. Run via tools/hw-test-import-suite.php",
+  "fixtures": [
+    {
+      "id": "title-before-ch1",
+      "file": "title-before-ch1.txt",
+      "source": "paste",
+      "tags": ["regression", "zero-word-title"],
+      "expect": {
+        "ok": true,
+        "chapter_count": 2,
+        "chapter_titles": ["Chapter 1: First Light", "Chapter 2: The Storm"],
+        "zero_word_chapters": 0,
+        "min_word_count": 40,
+        "warnings_contains": "No story title"
+      }
+    },
+    {
+      "id": "markdown-headings",
+      "file": "markdown-headings.txt",
+      "source": "paste",
+      "tags": ["markdown"],
+      "expect": {
+        "ok": true,
+        "chapter_count": 2,
+        "chapter_titles_contains": ["Chapter One", "Chapter Two"],
+        "zero_word_chapters": 0
+      }
+    },
+    {
+      "id": "numbered-chapters",
+      "file": "numbered-chapters.txt",
+      "source": "paste",
+      "tags": ["numbered"],
+      "expect": {
+        "ok": true,
+        "chapter_count": 2,
+        "zero_word_chapters": 0
+      }
+    },
+    {
+      "id": "prologue-epilogue",
+      "file": "prologue-epilogue.txt",
+      "source": "paste",
+      "tags": ["named-sections", "known-gap"],
+      "expect": {
+        "ok": true,
+        "title": "The Last Cartographer",
+        "chapter_count_min": 1,
+        "chapter_titles_contains": ["Chapter 1"],
+        "zero_word_chapters": 0
+      },
+      "notes": "Prologue/Epilogue split detection is a known parser gap tracked for future improvement."
+    },
+    {
+      "id": "single-chapter-long",
+      "file": "single-chapter-long.txt",
+      "source": "paste",
+      "tags": ["fallback"],
+      "expect": {
+        "ok": true,
+        "chapter_count": 1,
+        "warnings_contains": "No chapter headings",
+        "zero_word_chapters": 0
+      }
+    },
+    {
+      "id": "script-injection",
+      "file": "script-injection.txt",
+      "source": "paste",
+      "tags": ["security", "sanitization"],
+      "expect": {
+        "ok": true,
+        "chapter_count": 1,
+        "content_must_not_contain": ["<script", "<p onclick"],
+        "content_must_contain": ["&lt;script"],
+        "zero_word_chapters": 0
+      }
+    },
+    {
+      "id": "empty-file",
+      "file": "empty.txt",
+      "source": "txt",
+      "tags": ["validation"],
+      "expect": {
+        "ok": false,
+        "warnings_contains": "empty"
+      }
+    }
+  ],
+  "url_adapters": [
+    {
+      "id": "url-royalroad-fiction",
+      "platform": "royalroad",
+      "tier": "certified",
+      "file": "url-royalroad-fiction.html",
+      "source_url": "https://www.royalroad.com/fiction/999001/ember-trail",
+      "tags": ["url", "royalroad", "certified"],
+      "expect": {
+        "ok": true,
+        "title": "Ember Trail",
+        "author": "Ash Writer",
+        "quality_tier": "certified",
+        "platform": "royalroad",
+        "chapter_count": 3,
+        "chapter_titles": [
+          "Chapter 1: First Spark",
+          "Chapter 2: The Road",
+          "Chapter 3: Hearthlight"
+        ],
+        "bodies_pending": 3,
+        "description_contains": "ember path"
+      }
+    },
+    {
+      "id": "url-royalroad-chapter",
+      "platform": "royalroad",
+      "kind": "chapter",
+      "file": "url-royalroad-chapter.html",
+      "tags": ["url", "royalroad", "chapter-body"],
+      "expect": {
+        "title_contains": "First Spark",
+        "content_must_contain": ["ember", "valley lights"],
+        "content_must_not_contain": ["<nav", "Site chrome"]
+      }
+    },
+    {
+      "id": "url-scribblehub-series",
+      "platform": "scribblehub",
+      "tier": "certified",
+      "file": "url-scribblehub-series.html",
+      "source_url": "https://www.scribblehub.com/series/999002/quill-cascade/",
+      "tags": ["url", "scribblehub", "certified"],
+      "expect": {
+        "ok": true,
+        "title": "Quill & Cascade",
+        "author": "River Scribe",
+        "quality_tier": "certified",
+        "platform": "scribblehub",
+        "chapter_count": 2,
+        "chapter_titles_contains": ["Floodmarks", "Paper Boats"],
+        "bodies_pending": 2
+      }
+    },
+    {
+      "id": "url-scribblehub-chapter",
+      "platform": "scribblehub",
+      "kind": "chapter",
+      "file": "url-scribblehub-chapter.html",
+      "tags": ["url", "scribblehub", "chapter-body"],
+      "expect": {
+        "title_contains": "Floodmarks",
+        "content_must_contain": ["river wrote", "quill"],
+        "content_must_not_contain": ["<script"]
+      }
+    },
+    {
+      "id": "url-generic-toc",
+      "platform": "generic",
+      "tier": "best_effort",
+      "file": "url-generic-toc.html",
+      "source_url": "https://example.com/story/1/",
+      "tags": ["url", "generic", "best-effort"],
+      "expect": {
+        "ok": true,
+        "quality_tier": "best_effort",
+        "platform": "generic",
+        "chapter_count": 2,
+        "chapter_titles_contains": ["Opening", "Middle"],
+        "all_needs_review": true,
+        "bodies_pending": 2,
+        "warnings_contains": "Best-effort"
+      }
+    }
+  ],
+  "publish_gate_cases": [
+    {
+      "id": "verified-allows",
+      "ownership_status": "proof_verified",
+      "expect_gate": "allow"
+    },
+    {
+      "id": "oauth-allows",
+      "ownership_status": "oauth_verified",
+      "expect_gate": "allow"
+    },
+    {
+      "id": "rejected-blocks",
+      "ownership_status": "rejected",
+      "expect_gate": "blocked"
+    },
+    {
+      "id": "unverified-monitor-allows",
+      "ownership_status": "unverified",
+      "gate_mode": "monitor",
+      "expect_gate": "allow"
+    },
+    {
+      "id": "unverified-enforce-review",
+      "ownership_status": "unverified",
+      "gate_mode": "enforce",
+      "expect_gate": "review_required"
+    },
+    {
+      "id": "pending-enforce-review",
+      "ownership_status": "proof_pending",
+      "gate_mode": "enforce",
+      "expect_gate": "review_required"
+    }
+  ]
+}

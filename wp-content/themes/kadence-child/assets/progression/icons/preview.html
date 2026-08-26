@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite — Progression motif icons</title>
+  <style>
+    :root {
+      --bg: #0a0705;
+      --text: #fff4e8;
+      --muted: #b89c84;
+      --line: rgba(232, 196, 150, 0.18);
+      --bronze: #e8b888;
+      --silver: #d5dde8;
+      --gold: #f3cb5c;
+      --ember: #ffb070;
+      --locked: rgba(232, 196, 150, 0.55);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(ellipse at 50% 0%, rgba(249, 115, 22, 0.12), transparent 50%), var(--bg);
+      color: var(--text);
+      padding: 2rem clamp(1rem, 4vw, 2.5rem) 3rem;
+    }
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      margin: 0 0 0.35rem;
+    }
+    .lede {
+      color: var(--muted);
+      max-width: 42rem;
+      line-height: 1.5;
+      margin: 0 0 1.5rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 1rem;
+      max-width: 960px;
+    }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 1rem 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: linear-gradient(165deg, rgba(24, 18, 14, 0.92), rgba(10, 7, 5, 0.96));
+    }
+    .seal {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 35% 28%, rgba(48, 34, 24, 0.98), rgba(12, 8, 6, 0.98) 70%);
+      box-shadow: inset 0 0 0 5px rgba(180, 140, 90, 0.5);
+      color: #fff4e8;
+    }
+    .seal svg {
+      width: 2rem;
+      height: 2rem;
+      display: block;
+      color: inherit;
+    }
+    .seal svg :is(path, circle, rect, ellipse, line, polyline, polygon) {
+      stroke: currentColor;
+      fill: none;
+    }
+    .seal svg [fill]:not([fill="none"]):not([fill="transparent"]) {
+      fill: currentColor;
+      stroke: none;
+    }
+    .seal--bronze { color: var(--bronze); box-shadow: inset 0 0 0 5px rgba(160, 90, 50, 0.75); }
+    .seal--silver { color: var(--silver); box-shadow: inset 0 0 0 5px rgba(150, 165, 185, 0.8); }
+    .seal--gold { color: var(--gold); box-shadow: inset 0 0 0 5px rgba(212, 163, 90, 0.9); }
+    .seal--ember { color: var(--ember); box-shadow: inset 0 0 0 5px rgba(249, 115, 22, 0.9); }
+    .seal--locked { color: var(--locked); box-shadow: inset 0 0 0 5px rgba(74, 63, 54, 0.7); }
+    .name {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .file {
+      font-size: 0.62rem;
+      color: var(--muted);
+      text-align: center;
+      word-break: break-all;
+    }
+    .links { margin-top: 1.5rem; font-size: 0.85rem; }
+    .links a { color: #c4783a; }
+  </style>
+</head>
+<body>
+  <h1>Progression motif icons</h1>
+  <p class="lede">
+    Cream stroke SVGs for badge seals — open this page in a browser (not the editor).
+    Each motif inherits its seal metal color (bronze / silver / gold / ember), not black.
+  </p>
+
+  <div class="grid" id="grid"></div>
+
+  <p class="links">
+    <a href="../mockups/effects-demo.html">Badge effect ladder</a>
+    ·
+    <a href="../../design-kit-v2/mockups/mockup-badges-effects.html">Design kit effects demo</a>
+  </p>
+
+  <script>
+    const icons = [
+      ['book', 'bronze'], ['quill', 'silver'], ['star', 'gold'], ['fire', 'ember'], ['lock', 'locked'],
+      ['bookmark', 'bronze'], ['compass', 'silver'], ['heart', 'gold'], ['users', 'ember'],
+      ['chat', 'bronze'], ['calendar', 'silver'], ['campfire', 'ember'], ['chart', 'gold'],
+      ['eye', 'silver'], ['feather', 'bronze'], ['moon', 'locked'], ['sunrise', 'gold'],
+      ['sparkles', 'ember'], ['tree', 'bronze'], ['trophy', 'gold']
+    ];
+    const grid = document.getElementById('grid');
+
+    Promise.all(icons.map(async function (row) {
+      const name = row[0];
+      const metal = row[1];
+      const res = await fetch('motif-' + name + '.svg');
+      const svg = await res.text();
+      const tile = document.createElement('article');
+      tile.className = 'tile';
+      tile.innerHTML =
+        '<div class="seal seal--' + metal + '">' + svg + '</div>' +
+        '<span class="name">' + name + '</span>' +
+        '<span class="file">motif-' + name + '.svg · ' + metal + '</span>';
+      return tile;
+    })).then(function (tiles) {
+      tiles.forEach(function (tile) { grid.appendChild(tile); });
+    });
+  </script>
+</body>
+</html>

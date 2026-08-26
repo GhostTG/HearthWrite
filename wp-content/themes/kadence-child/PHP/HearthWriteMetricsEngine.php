@@ -1,7 +1,8 @@
 <?php
 /**
  * Hearthwrite Metrics Engine
- * Calculates Fan Strength, Fan Loyalty, Community Activity, and Hidden Gem Score.
+ * Calculates Fan Strength, Fan Loyalty, and Community Activity.
+ * Hidden Gem is owned solely by hw_tracking_recalc_discovery() (see docs/stats-taxonomy.md).
  */
 
 if (!defined('ABSPATH')) exit;

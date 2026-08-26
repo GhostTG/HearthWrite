@@ -1,0 +1,274 @@
+/**
+ * HearthWrite Feature Promo — ember strip + contextual discovery blocks.
+ * Matches hw-home-empty-cta / hw-home-prompt-band visual language.
+ */
+
+:root {
+  --hw-feature-promo-h: 52px;
+}
+
+/* ── Sitewide strip (fixed under global nav) ── */
+.hw-feature-promo-strip {
+  position: fixed;
+  top: var(--hw-global-nav-h, 68px);
+  left: 0;
+  right: 0;
+  z-index: 11990;
+  border-bottom: 1px solid rgba(232, 196, 150, 0.16);
+  background:
+    radial-gradient(120% 180% at 4% 0%, rgba(196, 120, 58, 0.14), transparent 58%),
+    linear-gradient(180deg, rgba(28, 20, 14, 0.97), rgba(12, 8, 6, 0.98));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(8px);
+}
+
+.hw-feature-promo-strip.is-dismissed {
+  display: none;
+}
+
+.hw-feature-promo-strip__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  max-width: var(--hw-site-header-max, 1560px);
+  margin: 0 auto;
+  padding: 0.55rem clamp(0.85rem, 2.5vw, 1.35rem);
+  min-height: var(--hw-feature-promo-h);
+  box-sizing: border-box;
+}
+
+.hw-feature-promo-strip__copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+}
+
+.hw-feature-promo-strip__kicker {
+  flex: 0 0 auto;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e8a05a;
+}
+
+.hw-feature-promo-strip__title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--hw-text-strong, #fff8ef);
+}
+
+.hw-feature-promo-strip__desc {
+  display: none;
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--hw-text-soft, #ead6c2);
+}
+
+.hw-feature-promo-strip__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 0 0 auto;
+}
+
+.hw-feature-promo-strip__meta {
+  font-size: 0.76rem;
+  color: rgba(232, 196, 150, 0.72);
+  white-space: nowrap;
+}
+
+.hw-feature-promo-strip__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0.35rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(249, 115, 22, 0.55);
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.62), rgba(196, 88, 28, 0.48));
+  box-shadow:
+    0 0 0 1px rgba(249, 115, 22, 0.22),
+    0 6px 16px rgba(249, 115, 22, 0.18);
+  color: #fff8ef;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.hw-feature-promo-strip__cta:hover {
+  border-color: rgba(255, 184, 120, 0.75);
+  box-shadow:
+    0 0 0 1px rgba(249, 115, 22, 0.35),
+    0 8px 20px rgba(249, 115, 22, 0.26);
+  color: #fff8ef;
+  transform: translateY(-1px);
+}
+
+.hw-feature-promo-strip__dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(253, 186, 116, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--hw-muted, #b89c84);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.hw-feature-promo-strip__dismiss:hover {
+  color: #fff4e8;
+  border-color: rgba(253, 186, 116, 0.28);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* Reserve space below fixed nav when strip is visible */
+body.hw-feature-promo-active:not(.hw-homepage-bleed):not(.hw-collections-page):not(.hw-communities-page) {
+  padding-top: calc(var(--hw-global-nav-h, 68px) + var(--hw-feature-promo-h));
+}
+
+body.admin-bar.hw-feature-promo-active .hw-feature-promo-strip {
+  top: calc(var(--hw-global-nav-h, 68px) + 32px);
+}
+
+@media screen and (max-width: 782px) {
+  body.admin-bar.hw-feature-promo-active .hw-feature-promo-strip {
+    top: calc(var(--hw-global-nav-h, 68px) + 46px);
+  }
+}
+
+@media (min-width: 900px) {
+  .hw-feature-promo-strip__desc {
+    display: block;
+    flex: 1 1 100%;
+    max-width: 42rem;
+  }
+
+  .hw-feature-promo-strip__copy {
+    row-gap: 0.15rem;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --hw-feature-promo-h: 56px;
+  }
+
+  .hw-feature-promo-strip__inner {
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
+  }
+
+  .hw-feature-promo-strip__meta {
+    display: none;
+  }
+
+  .hw-feature-promo-strip__cta {
+    min-height: 32px;
+    padding-inline: 0.75rem;
+    font-size: 0.78rem;
+  }
+}
+
+/* ── Contextual empty-state blocks ── */
+.hw-feature-promo-context {
+  margin: 0.35rem 0 0;
+  padding: 1rem 1.05rem;
+  border: 1px solid rgba(255, 140, 0, 0.22);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(35, 23, 17, 0.78), rgba(27, 18, 13, 0.94));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+}
+
+.hw-feature-promo-context__kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e8a05a;
+}
+
+.hw-feature-promo-context__title {
+  margin: 0 0 0.4rem;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--hw-text-strong, #fff8ef);
+}
+
+.hw-feature-promo-context__desc {
+  margin: 0 0 0.75rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--hw-text-soft, #ead6c2);
+  max-width: 52ch;
+}
+
+.hw-feature-promo-context__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.65rem;
+  align-items: center;
+}
+
+.hw-feature-promo-context__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(253, 186, 116, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--hw-text-soft, #ead6c2);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.hw-feature-promo-context__link:hover {
+  border-color: rgba(253, 186, 116, 0.32);
+  color: #fff4e8;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hw-feature-promo-context__link.is-primary {
+  border-color: rgba(249, 115, 22, 0.55);
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.62), rgba(196, 88, 28, 0.48));
+  box-shadow:
+    0 0 0 1px rgba(249, 115, 22, 0.22),
+    0 6px 16px rgba(249, 115, 22, 0.18);
+  color: #fff8ef;
+}
+
+.hw-feature-promo-context__link.is-primary:hover {
+  border-color: rgba(255, 184, 120, 0.75);
+  color: #fff8ef;
+}
+
+/* Library continue row: contextual block spans full width when empty */
+.hw-lib-continue__row .hw-feature-promo-context {
+  grid-column: 1 / -1;
+}
+
+/* Author dashboard: contextual promo inside empty catalog shelf */
+.hw-ad-top-stories .hw-feature-promo-context {
+  margin-top: 0.5rem;
+}

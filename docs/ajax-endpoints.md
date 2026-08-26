@@ -409,6 +409,46 @@ Review **edits** via `hw_submit_review` do **not** re-fire this hook (only first
 4. **Sanitization** — IDs `absint`; ratings bounded; review HTML `wp_kses_post`; comments `sanitize_textarea_field`.
 5. **Metrics AJAX** — Treat as sensitive if nopriv remains enabled.
 
+### Rate-limit coverage (`hw_rate_limit_*`)
+
+Shared helper: [`PHP/HearthWriteRateLimit.php`](../wp-content/themes/kadence-child/PHP/HearthWriteRateLimit.php).
+
+| Action / bucket | Endpoint area | Covered? |
+|-----------------|---------------|----------|
+| `toggle_interaction` | follow / favorite | yes |
+| `submit_review` | reviews | yes |
+| `create_list` | custom lists | yes |
+| `chapter_comment` | chapter discussion | yes |
+| `chapter_comment_vote` | chapter comment votes | yes |
+| `chapter_like` | chapter likes | yes |
+| `chapter_emoji` | chapter emoji reactions | yes |
+| `review_upvote` / `vote_review` | review votes | yes |
+| `community_*` | topic / reply / vote / react / report | yes |
+| `profile_save` | profile RPG save | yes |
+| `save_support_url` | monetization scaffold | yes |
+| `ad_chapter_*` | studio chapter save/import | yes |
+| `hw_import_parse_url` / `hw_import_fetch_url_chunk` | Create Story URL import | yes (6/hour · 20/min) |
+| `ad_chapter_import_chunk` | Chapters panel URL body chunks | yes |
+| `ad_community_report` | studio community | yes |
+| `arena_save_draft` / `arena_submit` / `arena_vote` | Weekly Prompts | yes |
+| chapter track / open | tracking | **no** (high volume; server idempotent) |
+| story view | view tracking | **no** |
+
+---
+
+## Weekly Prompts
+
+| Action | Auth | Nonce | Notes |
+|--------|------|-------|-------|
+| `hw_arena_save_draft` | Logged-in | `hw_arena_nonce` | Draft save; fails if published/frozen |
+| `hw_arena_submit` | Logged-in | `hw_arena_nonce` | Publish response; word + spam gates |
+| `hw_arena_vote` | Logged-in | `hw_arena_nonce` | Toggle vote; budget; no self-vote |
+| `hw_arena_leaderboard` | Public | `hw_arena_nonce` | Transient-cached ranks |
+| `hw_arena_report` | Logged-in | `hw_arena_nonce` | Report published entry |
+| `hw_arena_admin_mod` | `edit_posts` | `hw_arena_nonce` | Hide / restore / feature / resolve reports |
+
+See [`writing-arena.md`](writing-arena.md).
+
 ---
 
 ## Scaling summary
@@ -424,4 +464,46 @@ Review **edits** via `hw_submit_review` do **not** re-fire this hook (only first
 
 ---
 
-*Last reviewed against registered `wp_ajax_*` / `wp_ajax_nopriv_*` handlers in child theme PHP (22 actions). REST chapter-reader documented separately.*
+## Launch roadmap endpoints (Waves 1–5)
+
+| Action | Auth | Nonce | Notes |
+|--------|------|-------|-------|
+| `hw_ad_chapters_*` (list/get/save/reorder/delete) | Logged-in author | `hw_ad_chapters` | Chapter studio CRUD |
+| `hw_notifications_mark_read` | Logged-in | `hw_story_nonce` | Marks all unread for `user_{id}` |
+| `hw_save_support_url` | Logged-in author | `hw_story_nonce` | Meta `hw_support_url` only — no payments |
+| `hw_community_create_topic` | Logged-in | `hw_story_nonce` | Story/genre community topic (`tag` optional) |
+| `hw_community_create_reply` | Logged-in | `hw_story_nonce` | Reply to community topic (optional `parent_reply_id`) |
+| `hw_community_vote` | Logged-in | `hw_story_nonce` | Up/down vote topic or reply |
+| `hw_community_react` | Logged-in | `hw_story_nonce` | Toggle emoji reaction |
+| `hw_community_report` | Logged-in | `hw_story_nonce` | Report topic/reply |
+| `hw_community_join` | Logged-in (nopriv returns login) | `hw_story_nonce` | Join/leave community (`scope_type`, `scope_id`, optional `leave`) |
+| `hw_community_list_members` | Public | `hw_story_nonce` | Paginated member roster (`limit`≤50, `offset`≤500); returns `members`, `total`, `has_more` |
+| `hw_community_moderate` | Story author / admin | `hw_story_nonce` | Soft-hide or unhide topic/reply |
+| `hw_ad_community_report_resolve` | Story author / admin | `hw_ad_community` | Studio: dismiss or hide+resolve report |
+| `hw_profile_save` | Logged-in | `hw_story_nonce` | Save bio + digest opt-in (legacy) |
+| `hw_profile_save_featured` | Logged-in | `hw_story_nonce` | Save bio, digest, showcase toggles, and featured badge pins (RPG profile) |
+| `hw_profile_set_display_mode` | Logged-in | `hw_story_nonce` | Switch public profile display between `reader` and `author` |
+
+### Create Story / Chapters import (URL)
+
+| Action | Auth | Nonce | Notes |
+|--------|------|-------|-------|
+| `hw_import_parse_url` | Logged-in | `hw_create_story` | Story/TOC URL → session; certified RR/SH or best-effort generic; bodies may be pending |
+| `hw_import_fetch_url_chunk` | Logged-in | `hw_create_story` | Fill next N chapter bodies on Create Story import session |
+| `hw_import_parse_paste` / `hw_import_upload_file` | Logged-in | `hw_create_story` | Existing paste/file path (unchanged) |
+| `hw_import_attest_rights` | Logged-in | `hw_create_story` | Rights attestation on import session |
+| `hw_import_start_verification` / `hw_import_check_verification` | Logged-in | `hw_create_story` | Token challenge against evidence URL |
+| `hw_import_check_publish_gate` | Story author | `hw_create_story` | Recompute ownership/discovery gate for a story |
+| `hw_import_commit_draft` | Logged-in | `hw_create_story` | Create draft story + chapter drafts; persists provenance + verification meta |
+| `hw_ad_chapter_import_parse` | Story author | `hw_ad_chapters` | Accepts `url` **or** paste/file; same adapter core |
+| `hw_ad_chapter_import_fetch_chunk` | Story author | `hw_ad_chapters` | Chunked body fill for chapter-panel URL imports |
+| `hw_ad_chapter_import_commit` | Story author | `hw_ad_chapters` | Append drafts; stamps fingerprints + story provenance when missing |
+| `hw_story_reverify_start` / `hw_story_reverify_check` | Story author | `hw_ad_chapters` or `hw_story_nonce` | Post-commit ownership re-verify from Manage/Chapters |
+| `hw_story_trust_report` | Public (logged-in preferred) | `hw_story_nonce` | Report stolen work with evidence URL |
+| `hw_story_trust_staff_lookup` | `edit_others_posts` | `hw_story_nonce` | Lookup by source URL / content hash / title |
+
+Shared module: `PHP/HearthWriteImportUrl.php`. Validator: `hw_import_validate_result($parsed, 'certified'|'best_effort')`. Trust: `PHP/HearthWriteStoryTrust.php`.
+
+**REST:** `GET hearthwrite/v1/library/continue` — continue-reading items for current reader key (guest/user).
+
+*Last reviewed against registered `wp_ajax_*` / `wp_ajax_nopriv_*` handlers in child theme PHP (22+ actions). REST chapter-reader documented separately.*

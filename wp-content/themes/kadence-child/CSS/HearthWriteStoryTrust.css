@@ -1,0 +1,57 @@
+/* Story trust banners + report form */
+.hw-story-trust-banner {
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 234, 215, 0.18);
+  background: rgba(20, 16, 14, 0.55);
+  color: #f3ead7;
+}
+.hw-story-trust-banner.is-ok {
+  border-color: rgba(120, 180, 120, 0.45);
+}
+.hw-story-trust-banner.is-attention {
+  border-color: rgba(232, 168, 86, 0.45);
+  background: rgba(232, 168, 86, 0.08);
+}
+.hw-story-trust-banner p {
+  margin: 0.35rem 0 0;
+  font-size: 0.92rem;
+}
+.hw-story-trust-banner__verify {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.55rem;
+}
+.hw-story-trust-banner__verify label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+.hw-story-trust-banner__verify input,
+.hw-story-trust-banner__verify select {
+  max-width: 28rem;
+}
+.hw-story-trust-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.hw-story-trust-banner__msg.is-error {
+  color: #f0b4a8;
+}
+.hw-trust-report {
+  margin: 1rem 0;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 234, 215, 0.15);
+}
+.hw-trust-report label {
+  display: block;
+  margin: 0.4rem 0;
+}
+.hw-trust-report input,
+.hw-trust-report textarea {
+  width: 100%;
+  max-width: 28rem;
+}

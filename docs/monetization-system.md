@@ -377,6 +377,41 @@ The platform should feel premium even while monetized.
 Long-term success depends more on:
 - retention
 - ecosystem quality
+
+---
+
+## Shipped scaffold (Wave 5)
+
+**No payment processor.** External support links only:
+
+| Item | Detail |
+|------|--------|
+| Meta | `hw_support_url` on `story` posts (https URLs) |
+| Code | [`HearthWriteMonetizationScaffold.php`](../wp-content/themes/kadence-child/PHP/HearthWriteMonetizationScaffold.php) |
+| Public | “Support the author” link on story hero when meta set |
+| Studio | Support URL field on Chapters panel (`hw_save_support_url` AJAX) |
+| Opt-out | Empty URL deletes meta |
+
+Paywalls, tips, and platform checkout remain **planned only** (see above).
+
+---
+
+## Future HearthCoin touchpoints (design-only — no ledger)
+
+When a platform currency ships, evolve **`HearthWriteMonetizationScaffold.php`** into the single port — do **not** add parallel point wallets.
+
+| May consume HearthCoins (future) | Must never be purchasable |
+|----------------------------------|---------------------------|
+| Quest reward bonuses | Commons Trust |
+| Community prize pools / tips | Dual-track XP / tiers |
+| Discovery boost slots (capped) | Arena votes / placement |
+| Author support checkout | Review helpfulness / star ratings |
+| Cosmetic profile frames (optional) | Fake reviews or vote bundles |
+
+**Identity firewall:** Trust, XP, Arena applause, Studio Fan Score, and Dedication stay separate products (see [`progression-system.md`](progression-system.md), [`stats-taxonomy.md`](stats-taxonomy.md)). Any future ledger write must go through scaffold helpers with explicit guards — no grants from progression or community recalc paths.
+
+**Audit tools (dev):** `tools/hw-snapshot-progression-state.php`, `tools/hw-audit-trust-scores.php`.
+
 - creator loyalty
 - reader trust
 

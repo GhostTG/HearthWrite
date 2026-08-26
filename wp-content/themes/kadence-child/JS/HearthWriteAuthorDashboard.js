@@ -178,6 +178,7 @@
       if (key === "views") return Number(card.getAttribute("data-views")) || 0;
       if (key === "momentum") return Number(card.getAttribute("data-momentum")) || 0;
       if (key === "rating") return Number(card.getAttribute("data-rating")) || 0;
+      if (key === "attention") return Number(card.getAttribute("data-attention")) || 0;
       return 0;
     }
 

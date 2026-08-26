@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 760 380" role="img" aria-label="Emberwright circular badge motifs">
+  <defs>
+    <linearGradient id="gCore" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2a1c14"/><stop offset="100%" stop-color="#0e0907"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <g id="sealEmber">
+      <circle cx="0" cy="0" r="48" fill="none" stroke="#f97316" stroke-width="9"/>
+      <circle cx="0" cy="0" r="41" fill="url(#gCore)"/>
+      <circle cx="0" cy="0" r="35" fill="none" stroke="#f97316" stroke-width="1" opacity="0.4"/>
+    </g>
+  </defs>
+  <rect width="760" height="380" fill="#0a0705"/>
+  <text x="36" y="36" fill="#e8c49a" font-family="Georgia, serif" font-size="18" font-weight="700">Emberwright motifs - circular seals</text>
+  <text x="36" y="56" fill="#8f735c" font-family="Segoe UI, sans-serif" font-size="12">Author families - ember rim</text>
+
+  <g font-family="Segoe UI,sans-serif" font-size="11" fill="#b89c84">
+    <g transform="translate(100 150)" filter="url(#glow)">
+      <use xlink:href="#sealEmber"/>
+      <g fill="none" stroke="#ffb070" stroke-width="2.1" stroke-linecap="round">
+        <path d="M-10 11 L8 -9"/><path d="M4 -11 L12 -3"/><path d="M-12 7 L-6 13"/>
+      </g>
+      <text x="0" y="78" text-anchor="middle" fill="#fff4e8" font-size="12">Serial Cadence</text>
+      <text x="0" y="94" text-anchor="middle">author_chapters</text>
+    </g>
+    <g transform="translate(280 150)" filter="url(#glow)">
+      <use xlink:href="#sealEmber"/>
+      <g fill="none" stroke="#ffb070" stroke-width="1.9">
+        <circle cx="-9" cy="-5" r="4.5"/><circle cx="9" cy="-5" r="4.5"/><circle cx="0" cy="-8" r="4.5"/>
+        <path d="M-15 12 C-15 6 -12 3 -9 3 S-2 6 -2 12" stroke-linecap="round"/>
+        <path d="M2 12 C2 6 6 3 9 3 S15 6 15 12" stroke-linecap="round"/>
+      </g>
+      <text x="0" y="78" text-anchor="middle" fill="#fff4e8" font-size="12">Gathered Flames</text>
+      <text x="0" y="94" text-anchor="middle">author_readers</text>
+    </g>
+    <g transform="translate(460 150)" filter="url(#glow)">
+      <use xlink:href="#sealEmber"/>
+      <path d="M0 11 L-11 0 C-15 -5 -9 -13 0 -5 C9 -13 15 -5 11 0 Z" fill="none" stroke="#ffb070" stroke-width="2.1"/>
+      <text x="0" y="78" text-anchor="middle" fill="#fff4e8" font-size="12">Loyal Circle</text>
+      <text x="0" y="94" text-anchor="middle">author_followers</text>
+    </g>
+    <g transform="translate(640 150)" filter="url(#glow)">
+      <use xlink:href="#sealEmber"/>
+      <g fill="none" stroke="#ffb070" stroke-width="2">
+        <rect x="-11" y="-9" width="22" height="20" rx="2"/>
+        <path d="M-11 -3 H11 M-5 -13 V-7 M5 -13 V-7" stroke-linecap="round"/>
+      </g>
+      <text x="0" y="78" text-anchor="middle" fill="#fff4e8" font-size="12">Publish Rhythm</text>
+      <text x="0" y="94" text-anchor="middle">author_cadence</text>
+    </g>
+    <g transform="translate(190 310)" filter="url(#glow)">
+      <use xlink:href="#sealEmber"/>
+      <g fill="none" stroke="#ffb070" stroke-width="1.9" stroke-linejoin="round">
+        <path d="M-13 9 H13"/><path d="M-9 9 L-5 2 L0 7 L5 0 L9 9"/>
+        <path d="M0 1 C-3 -4 -1 -9 0 -11 C1 -9 3 -4 0 1 Z"/>
+      </g>
+      <text x="0" y="78" text-anchor="middle" fill="#fff4e8" font-size="12">Hearth Keeper</text>
+      <text x="0" y="94" text-anchor="middle">author_community</text>
+    </g>
+    <g transform="translate(460 310)" filter="url(#glow)">
+      <use xlink:href="#sealEmber"/>
+      <g fill="none" stroke="#ffb070" stroke-width="2.1" stroke-linejoin="round">
+        <path d="M-11 -11 H7 A5 5 0 0 1 7 11 H-11 Z"/><path d="M-11 -11 V11"/>
+      </g>
+      <text x="0" y="78" text-anchor="middle" fill="#fff4e8" font-size="12">Worldsmith</text>
+      <text x="0" y="94" text-anchor="middle">author_stories</text>
+    </g>
+  </g>
+</svg>

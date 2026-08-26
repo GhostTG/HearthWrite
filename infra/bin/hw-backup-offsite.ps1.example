@@ -1,0 +1,33 @@
+# EXAMPLE — copy to hw-backup-offsite.ps1 (gitignored) and set OffsiteDir.
+# 1) Creates a local dump via hw-backup-verify.php --create
+# 2) Copies the newest dump to an off-machine folder (USB, synced drive, NAS share)
+#
+# Usage:
+#   powershell -File infra\bin\hw-backup-offsite.ps1
+
+param(
+    [string]$OffsiteDir = "D:\HearthWriteBackups",
+    [string]$PhpExe = "C:\xampp\php\php.exe"
+)
+
+$ErrorActionPreference = "Stop"
+$repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$backupDir = Join-Path $repo "infra\backups"
+
+& $PhpExe (Join-Path $repo "infra\bin\hw-backup-verify.php") --create
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+$latest = Get-ChildItem $backupDir -Filter "hw-db-*.sql" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not $latest) {
+    Write-Host "No dump found in $backupDir"
+    exit 1
+}
+
+New-Item -ItemType Directory -Force -Path $OffsiteDir | Out-Null
+$dest = Join-Path $OffsiteDir $latest.Name
+Copy-Item $latest.FullName $dest -Force
+Write-Host "Copied $($latest.Name) -> $dest"
+
+# Optional restore drill (manual):
+#   mysql -u USER -p DB_NAME < path\to\hw-db-....sql
+# Document date of last successful restore in docs/ops-runbook.md checklist notes.

@@ -1,0 +1,7 @@
+Safe Import Test
+
+Chapter 1
+
+Normal paragraph text here with enough words to count as a real chapter body for parser testing purposes.
+
+<script>alert('xss')</script><p onclick="evil()">Click bait sentence with enough words to remain valid chapter content.</p>

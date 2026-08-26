@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="crownFill" x1="12" y1="8" x2="88" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff6d4"/>
+      <stop offset="38%" stop-color="#e8b45a"/>
+      <stop offset="100%" stop-color="#8a5520"/>
+    </linearGradient>
+    <linearGradient id="crownBand" x1="50" y1="54" x2="50" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffe9b8"/>
+      <stop offset="100%" stop-color="#a86a28"/>
+    </linearGradient>
+  </defs>
+  <!-- Simple, balanced 3-peak crown (mockup silhouette) -->
+  <path
+    fill="url(#crownFill)"
+    stroke="#6a4014"
+    stroke-width="1.4"
+    stroke-linejoin="round"
+    d="M14 56 L26 22 L38 48 L50 14 L62 48 L74 22 L86 56 Z"
+  />
+  <rect x="14" y="54" width="72" height="16" rx="2" fill="url(#crownBand)" stroke="#6a4014" stroke-width="1.4"/>
+  <path fill="#fff1cc" opacity="0.5" d="M18 60h64v3H18z"/>
+  <circle cx="26" cy="30" r="2.8" fill="#fff8e0" stroke="#8a5520" stroke-width="0.7"/>
+  <circle cx="50" cy="22" r="3.4" fill="#fffaf0" stroke="#8a5520" stroke-width="0.7"/>
+  <circle cx="74" cy="30" r="2.8" fill="#fff8e0" stroke="#8a5520" stroke-width="0.7"/>
+  <circle cx="50" cy="62" r="2.8" fill="#ffe2a8" stroke="#8a5520" stroke-width="0.7"/>
+</svg>

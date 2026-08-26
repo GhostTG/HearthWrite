@@ -1,0 +1,17 @@
+{
+  "base_url": "http://localhost/WordPressWebsite",
+  "paths": {
+    "home": "/",
+    "explore": "/explore/",
+    "collections": "/collections/",
+    "studio": "/studio/"
+  },
+  "sample_story_id": 0,
+  "sample_chapter_id": 0,
+  "expected_assets": [
+    "wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css",
+    "wp-content/themes/kadence-child/JS/HearthWriteExplore.js",
+    "wp-content/themes/kadence-child/CSS/HearthWriteChapterReader.css",
+    "wp-content/themes/kadence-child/JS/HearthWriteChapterReader.js"
+  ]
+}

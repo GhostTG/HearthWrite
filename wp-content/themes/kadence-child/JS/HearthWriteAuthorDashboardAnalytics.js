@@ -324,11 +324,31 @@
     });
   }
 
+  function initAnalyticsReviewsToggle(page) {
+    var btn = page.querySelector("[data-hw-analytics-reviews-toggle]");
+    var list = page.querySelector("[data-hw-analytics-reviews]");
+    if (!btn || !list) return;
+    btn.addEventListener("click", function () {
+      var expanded = btn.getAttribute("aria-expanded") === "true";
+      var next = !expanded;
+      btn.setAttribute("aria-expanded", next ? "true" : "false");
+      btn.textContent = next ? "Show fewer reviews" : "View all reviews";
+      Array.prototype.forEach.call(list.querySelectorAll(".is-extra"), function (item) {
+        if (next) {
+          item.removeAttribute("hidden");
+        } else {
+          item.setAttribute("hidden", "");
+        }
+      });
+    });
+  }
+
   function initAnalyticsPage(root) {
     var page = root.querySelector("[data-hw-analytics-page]");
     if (!page) return;
     var chartApi = initAnalyticsChart(page);
     initAnalyticsMetricToggles(page, chartApi);
+    initAnalyticsReviewsToggle(page);
   }
 
   document.addEventListener("DOMContentLoaded", function () {

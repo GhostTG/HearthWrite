@@ -104,6 +104,7 @@ All chapter endpoints verify `check_ajax_referer('hw_story_nonce', 'nonce')` and
 |----------|------|
 | `hw_tracking_mark($id, $map_key, $key, $ts)` | **INSERT IGNORE** into `hw_tracking_marks` for idempotent per-reader facts (`mark_type` + composite unique key) |
 | `hw_tracking_unique()` | First-seen reader for chapter + story; increments `hw_chapter_unique_reader_count`, `hw_story_unique_reader_count` |
+| `hw_tracking_recount_story_unique_readers()` | Rebuilds story (and optionally chapter) unique meta from `hw_tracking_marks`; refreshes `hw_recent_unique_reader_count_7d`. Used after identity merge and to correct meta drift. |
 | `hw_tracking_retention()` | Marks retention buckets for chapter order 1/2/3/5/10; updates `hw_retention_chapter_*_rate` |
 | `hw_tracking_return()` | Marks 24h / 3d / 7d returns from prior `last_read_at` |
 | `hw_tracking_milestone()` | Scroll milestone marks + `hw_scroll_*_count` / `hw_story_scroll_*_count` |

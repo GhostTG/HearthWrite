@@ -1,0 +1,123 @@
+/**
+ * HearthWrite Design Tokens — classic ember / parchment
+ * Restored to the pillar-era visual identity (warm brown voids + flame orange).
+ * Surface sheets (Homepage, Story, Nav, etc.) remain the primary paint source.
+ */
+
+:root {
+  /* Canvas */
+  --hw-bg: #0f0a08;
+  --hw-bg-soft: #140a05;
+  --hw-bg-deep: #080504;
+  --hw-card: #1b120d;
+  --hw-card-2: #23150f;
+  --hw-elevated: #23150f;
+  --hw-panel: rgba(24, 16, 12, 0.88);
+  --hw-panel-solid: #1b120d;
+  --hw-panel-soft: rgba(35, 21, 15, 0.82);
+  --hw-panel-light: rgba(255, 244, 232, 0.04);
+
+  /* Text */
+  --hw-text: #fff4e8;
+  --hw-text-strong: #fff8ef;
+  --hw-text-soft: #ead6c2;
+  --hw-text-muted: #b89c84;
+  --hw-muted: #b89c84;
+  --hw-muted-2: #8f735c;
+
+  /* Accent — flame / ember */
+  --hw-gold: #fdba74;
+  --hw-gold-hover: #ff8a1f;
+  --hw-cta: #f97316;
+  --hw-flame: #f97316;
+  --hw-flame-light: #ff8a1f;
+  --hw-accent: #f97316;
+  --hw-accent-light: #ff8a1f;
+  --hw-red: #dc2626;
+  --hw-cinder: #5c4a32;
+
+  /* Borders / shadows */
+  --hw-border: rgba(253, 186, 116, 0.14);
+  --hw-border-strong: rgba(249, 115, 22, 0.35);
+  --hw-border-subtle: rgba(253, 186, 116, 0.1);
+  --hw-shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.28);
+  --hw-shadow-md: 0 16px 40px rgba(0, 0, 0, 0.36);
+  --hw-shadow-lg: 0 28px 72px rgba(0, 0, 0, 0.48);
+  --hw-shadow-fire: 0 12px 28px rgba(249, 115, 22, 0.22);
+
+  /* Radii */
+  --hw-radius-sm: 8px;
+  --hw-radius-md: 12px;
+  --hw-radius-lg: 16px;
+  --hw-radius-xl: 20px;
+  --hw-radius-2xl: 24px;
+
+  /* Layout */
+  --hw-content-width: 1500px;
+  --hw-page-pad: clamp(16px, 5vw, 72px);
+  --hw-global-nav-h: 68px;
+
+  /* Typography */
+  --hw-font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --hw-font-body: Lora, Georgia, "Times New Roman", serif;
+  --hw-font-ui: "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  /* Atmosphere — shared Home / GlobalNav / nav-page canvas */
+  --hw-canvas-bg:
+    radial-gradient(circle at 68% 8%, rgba(249, 115, 22, 0.2), transparent 34%),
+    radial-gradient(circle at 12% 12%, rgba(220, 38, 38, 0.12), transparent 30%),
+    linear-gradient(180deg, #0a0a0a 0%, #140a05 52%, #120b08 100%);
+  --hw-canvas-surface: #0a0a0a;
+  --hw-ember-bg: var(--hw-canvas-bg);
+
+  /* Genre accents — badges/chips only */
+  --hw-genre-fantasy: #6b8f71;
+  --hw-genre-scifi: #5b7fa5;
+  --hw-genre-romance: #c47a8a;
+  --hw-genre-mystery: #8b7aad;
+  --hw-genre-thriller: #b05454;
+  --hw-genre-horror: #8a3d3d;
+  --hw-genre-contemporary: #4f8f8a;
+  --hw-genre-historical: #b08a4a;
+  --hw-genre-comedy: #c4a84a;
+  --hw-genre-adventure: #c4924a;
+  --hw-genre-literary: #d4cfc4;
+  --hw-genre-default: #b89c84;
+
+  /* Nav aliases */
+  --hw-nav-text: var(--hw-text);
+  --hw-nav-text-soft: var(--hw-text-soft);
+  --hw-nav-muted: var(--hw-muted);
+  --hw-nav-flame: var(--hw-flame);
+  --hw-nav-flame-light: var(--hw-flame-light);
+  --hw-nav-gold: var(--hw-gold);
+  --hw-nav-border: rgba(253, 186, 116, 0.14);
+  --hw-nav-glow: 0 0 12px rgba(249, 115, 22, 0.22);
+  --hw-nav-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+}
+
+/* Scrollbars hidden by default — scroll still works. Opt in with .hw-show-scrollbar */
+*,
+*::before,
+*::after {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+.hw-show-scrollbar {
+  scrollbar-width: thin;
+  -ms-overflow-style: auto;
+}
+.hw-show-scrollbar::-webkit-scrollbar {
+  width: 6px !important;
+  height: 6px !important;
+  display: block !important;
+}
+.hw-show-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(249, 115, 22, 0.4);
+  border-radius: 999px;
+}

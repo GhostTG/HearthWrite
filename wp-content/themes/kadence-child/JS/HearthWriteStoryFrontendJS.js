@@ -540,7 +540,6 @@ document.addEventListener("DOMContentLoaded", function () {
         const label = btn.querySelector(".hw-action-label");
         if (label) {
           if (type === "follow") label.textContent = res.data.active ? "Following" : "Follow";
-          if (type === "favorite") label.textContent = res.data.active ? "Favorited" : "Favorite";
         }
         pulseAction(btn);
         showInlineFeedback(btn, res.data.active ? "Added" : "Removed");

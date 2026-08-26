@@ -2,32 +2,49 @@
 /**
  * HearthWrite Story Import — Parser infrastructure.
  *
- * Provider-pattern parsers that normalize uploaded documents into a common
- * HearthWrite story structure.  Each parser returns an array:
+ * Provider-pattern parsers that normalize uploaded documents / URL adapters
+ * into a common HearthWrite story structure.  Each parser returns an array:
  *
  *   [
  *     'ok'       => bool,
  *     'title'    => string,
- *     'author'   => string,
+ *     'author'   => string,               // source display name (not WP author)
  *     'description' => string,
- *     'cover'    => string|null,          // base64 data-uri or null
+ *     'cover'    => string|null,          // URL or data-uri
+ *     'cover_url'=> string,               // remote cover candidate (URL import)
+ *     'tags'     => list<string>,
+ *     'genres'   => list<string>,
+ *     'status'   => string,               // ongoing|complete|hiatus|''
  *     'chapters' => [
  *         [ 'title' => string, 'content' => string, 'order' => int,
- *           'word_count' => int, 'needs_review' => bool, 'review_reason' => string ],
+ *           'word_count' => int, 'needs_review' => bool, 'review_reason' => string,
+ *           'source_url' => string, 'source_id' => string, 'body_fetched' => bool ],
  *         ...
  *     ],
  *     'word_count'    => int,
  *     'warnings'      => [ string, ... ],
- *     'source_type'   => string,          // txt|docx|epub|md|paste
+ *     'source_type'   => string,          // txt|docx|epub|md|paste|url|url_generic|royalroad|scribblehub
  *     'parser_version'=> string,
+ *     'quality_tier'  => string,          // certified|best_effort|''
+ *     'platform'      => string,
+ *     'source_url'    => string,
+ *     'fetched_at'    => int,
+ *     'adapter_version'=> string,
+ *     'bodies_pending'=> int,             // chapters still missing body (chunked URL fetch)
  *   ]
  */
 if (!defined('ABSPATH')) {
     exit;
 }
 
-define('HW_IMPORT_PARSER_VERSION', '1.0.0');
+define('HW_IMPORT_PARSER_VERSION', '1.1.0');
 define('HW_IMPORT_MAX_FILE_BYTES', 20 * 1024 * 1024);
+if (!defined('HW_IMPORT_CERTIFIED_MIN_WORDS')) {
+    define('HW_IMPORT_CERTIFIED_MIN_WORDS', 10);
+}
+if (!defined('HW_IMPORT_CERTIFIED_MAX_WEAK_RATIO')) {
+    define('HW_IMPORT_CERTIFIED_MAX_WEAK_RATIO', 0.25);
+}
 
 /* ─── helpers ─────────────────────────────────────────────────────── */
 
@@ -73,23 +90,36 @@ if (!function_exists('hw_import_word_count')) {
 if (!function_exists('hw_import_empty_result')) {
     function hw_import_empty_result($source_type = 'unknown') {
         return [
-            'ok'             => false,
-            'title'          => '',
-            'author'         => '',
-            'description'    => '',
-            'cover'          => null,
-            'chapters'       => [],
-            'word_count'     => 0,
-            'warnings'       => [],
-            'source_type'    => $source_type,
-            'parser_version' => HW_IMPORT_PARSER_VERSION,
+            'ok'              => false,
+            'title'           => '',
+            'author'          => '',
+            'description'     => '',
+            'cover'           => null,
+            'cover_url'       => '',
+            'tags'            => [],
+            'genres'          => [],
+            'status'          => '',
+            'chapters'        => [],
+            'word_count'      => 0,
+            'warnings'        => [],
+            'source_type'     => $source_type,
+            'parser_version'  => HW_IMPORT_PARSER_VERSION,
+            'quality_tier'    => '',
+            'platform'        => '',
+            'source_url'      => '',
+            'fetched_at'      => 0,
+            'adapter_version' => '',
+            'bodies_pending'  => 0,
         ];
     }
 }
 
 if (!function_exists('hw_import_make_chapter')) {
-    function hw_import_make_chapter($title, $content, $order, $needs_review = false, $review_reason = '') {
+    function hw_import_make_chapter($title, $content, $order, $needs_review = false, $review_reason = '', array $extra = []) {
         $clean = hw_import_sanitize_html($content);
+        $body_fetched = array_key_exists('body_fetched', $extra)
+            ? (bool) $extra['body_fetched']
+            : (trim(wp_strip_all_tags($clean)) !== '');
         return [
             'title'         => sanitize_text_field($title),
             'content'       => $clean,
@@ -97,7 +127,252 @@ if (!function_exists('hw_import_make_chapter')) {
             'word_count'    => hw_import_word_count($clean),
             'needs_review'  => (bool) $needs_review,
             'review_reason' => sanitize_text_field($review_reason),
+            'source_url'    => esc_url_raw((string) ($extra['source_url'] ?? '')),
+            'source_id'     => sanitize_text_field((string) ($extra['source_id'] ?? '')),
+            'body_fetched'  => $body_fetched,
         ];
+    }
+}
+
+if (!function_exists('hw_import_validate_result')) {
+    /**
+     * Validate a normalized import result.
+     *
+     * @param array<string,mixed> $parsed
+     * @param string              $strictness certified|best_effort
+     * @return array{ok:bool,parsed:array<string,mixed>,errors:list<string>}
+     */
+    function hw_import_validate_result(array $parsed, $strictness = 'certified') {
+        $strictness = $strictness === 'best_effort' ? 'best_effort' : 'certified';
+        $errors = [];
+        $warnings = isset($parsed['warnings']) && is_array($parsed['warnings']) ? $parsed['warnings'] : [];
+        $chapters = isset($parsed['chapters']) && is_array($parsed['chapters']) ? $parsed['chapters'] : [];
+        $title = trim((string) ($parsed['title'] ?? ''));
+        $min_words = (int) HW_IMPORT_CERTIFIED_MIN_WORDS;
+
+        if ($title === '') {
+            if ($strictness === 'certified') {
+                $errors[] = __('Story title is required.', 'default');
+            } else {
+                $warnings[] = __('No story title detected — please add one during review.', 'default');
+                $parsed['title'] = __('Untitled import', 'default');
+            }
+        }
+
+        if (!$chapters) {
+            $errors[] = __('No chapters were detected.', 'default');
+        }
+
+        $weak = 0;
+        $with_content = 0;
+        $pending = 0;
+        foreach ($chapters as $i => $ch) {
+            if (!is_array($ch)) {
+                continue;
+            }
+            $ch_title = trim((string) ($ch['title'] ?? ''));
+            $wc = (int) ($ch['word_count'] ?? 0);
+            $fetched = !empty($ch['body_fetched']) || $wc > 0;
+            if (!$fetched) {
+                $pending++;
+            }
+            if ($ch_title === '') {
+                $chapters[$i]['title'] = sprintf(__('Chapter %d', 'default'), $i + 1);
+                $chapters[$i]['needs_review'] = true;
+                $chapters[$i]['review_reason'] = __('Missing chapter title', 'default');
+                if ($strictness === 'certified') {
+                    $weak++;
+                }
+            }
+            if ($fetched && $wc < $min_words) {
+                $chapters[$i]['needs_review'] = true;
+                if (empty($chapters[$i]['review_reason'])) {
+                    $chapters[$i]['review_reason'] = __('Chapter body is very short', 'default');
+                }
+                $weak++;
+            }
+            if ($fetched && $wc >= $min_words) {
+                $with_content++;
+            }
+        }
+
+        $parsed['chapters'] = array_values($chapters);
+        $parsed['bodies_pending'] = $pending;
+        $total = count($parsed['chapters']);
+        $word_total = 0;
+        foreach ($parsed['chapters'] as $ch) {
+            $word_total += (int) ($ch['word_count'] ?? 0);
+        }
+        $parsed['word_count'] = $word_total;
+
+        if ($strictness === 'certified') {
+            if ($pending > 0 && $with_content === 0 && $total > 0) {
+                // TOC-only sessions are allowed; bodies filled via chunk fetch.
+            } elseif ($total > 0 && $with_content > 0) {
+                $ratio = $weak / max(1, $with_content);
+                if ($ratio > (float) HW_IMPORT_CERTIFIED_MAX_WEAK_RATIO) {
+                    $errors[] = __('Too many chapters failed content quality checks.', 'default');
+                }
+            }
+            if (trim((string) ($parsed['description'] ?? '')) === '') {
+                $warnings[] = __('No synopsis detected — consider adding one during review.', 'default');
+            }
+        } else {
+            if ($with_content < 1 && $pending < 1) {
+                $errors[] = __('Could not extract any chapter content.', 'default');
+            } else {
+                $warnings[] = __('Best-effort URL import — please verify every chapter before publishing.', 'default');
+            }
+            $parsed['quality_tier'] = 'best_effort';
+            foreach ($parsed['chapters'] as $i => $ch) {
+                $parsed['chapters'][$i]['needs_review'] = true;
+                if (empty($parsed['chapters'][$i]['review_reason'])) {
+                    $parsed['chapters'][$i]['review_reason'] = __('Best-effort import', 'default');
+                }
+            }
+        }
+
+        $parsed['warnings'] = array_values(array_unique(array_filter(array_map('strval', $warnings))));
+        $ok = empty($errors) && $total > 0;
+        $parsed['ok'] = $ok;
+
+        return [
+            'ok' => $ok,
+            'parsed' => $parsed,
+            'errors' => $errors,
+        ];
+    }
+}
+
+if (!function_exists('hw_import_clean_heading_title')) {
+    /**
+     * Normalize a detected heading into a readable chapter title.
+     */
+    function hw_import_clean_heading_title($raw) {
+        $title = trim((string) $raw);
+        $title = preg_replace('/^#{1,6}\s+/', '', $title);
+        $title = trim($title, " \t\n\r\0\x0B\"'“”");
+        $title = preg_replace('/\s+/', ' ', $title);
+        return sanitize_text_field($title);
+    }
+}
+
+if (!function_exists('hw_import_is_subtitle_line')) {
+    /**
+     * Short standalone line after a chapter heading — treat as title continuation.
+     * Must stay strict so opening body sentences are not absorbed into the title.
+     */
+    function hw_import_is_subtitle_line($line) {
+        $line = trim((string) $line);
+        if ($line === '' || mb_strlen($line) > 70 || mb_strlen($line) < 2) {
+            return false;
+        }
+        if (preg_match('/^(chapter|part|act|book|scene|episode|prologue|epilogue)\b/i', $line)) {
+            return false;
+        }
+        if (preg_match('/^(?:\*{3,}|\* \* \*|-{3,}|_{3,}|={3,}|end of chapter\b|fin\b)/i', $line)) {
+            return false;
+        }
+        // Body prose heuristics.
+        if (preg_match('/[.!?]["\')\]]*$/u', $line)) {
+            return false;
+        }
+        if (preg_match('/\.\s+[A-Za-z]/', $line)) {
+            return false;
+        }
+        if (substr_count($line, ' ') > 8) {
+            return false;
+        }
+        // Prefer title-case / short labels over sentence openings.
+        $words = preg_split('/\s+/', $line) ?: [];
+        if (count($words) >= 2) {
+            $lower_starts = 0;
+            foreach ($words as $w) {
+                if ($w !== '' && preg_match('/^[a-z]/', $w)) {
+                    $lower_starts++;
+                }
+            }
+            // "The Quiet Road" ok; "Three days later the road" not.
+            if ($lower_starts >= 2) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+
+if (!function_exists('hw_import_split_body_on_end_markers')) {
+    /**
+     * Split body text on explicit end-of-chapter markers when headings are sparse.
+     * Returns list of body segments (markers discarded).
+     *
+     * @return list<string>
+     */
+    function hw_import_split_body_on_end_markers($body) {
+        $body = (string) $body;
+        if ($body === '') {
+            return [''];
+        }
+        $parts = preg_split(
+            '/\n(?:\s*\n)?(?:\*{3,}|\* \* \*|-{3,}|_{3,}|={3,}|end of chapter\.?|—{2,}|–{2,})\s*(?:\n\s*)+/iu',
+            $body
+        );
+        if (!is_array($parts) || count($parts) <= 1) {
+            return [trim($body)];
+        }
+        $out = [];
+        foreach ($parts as $p) {
+            $p = trim($p);
+            if ($p !== '') {
+                $out[] = $p;
+            }
+        }
+        return $out ?: [trim($body)];
+    }
+}
+
+if (!function_exists('hw_import_extract_title_and_body')) {
+    /**
+     * From heading + following text, derive title (optional subtitle line) and body.
+     *
+     * @return array{title:string,body:string}
+     */
+    function hw_import_extract_title_and_body($heading, $after) {
+        $title = hw_import_clean_heading_title($heading);
+        $after = ltrim((string) $after, "\n");
+        $lines = preg_split("/\n/", $after);
+        if (!is_array($lines)) {
+            return ['title' => $title, 'body' => trim($after)];
+        }
+        // Skip blank lines right after heading.
+        $i = 0;
+        while ($i < count($lines) && trim($lines[$i]) === '') {
+            $i++;
+        }
+        if ($i < count($lines) && hw_import_is_subtitle_line($lines[$i])) {
+            $sub = trim($lines[$i]);
+            // Prefer "Chapter 1: Subtitle" when heading is bare "Chapter 1".
+            if (preg_match('/^(chapter|part|act|book|scene|episode)\s+[\w]+\s*$/i', $title)
+                || preg_match('/^(prologue|epilogue|interlude)\s*$/i', $title)
+            ) {
+                $title = $title . ': ' . $sub;
+            } elseif (!preg_match('/[:\-—–]\s*.+$/u', $title)) {
+                $title = $title . ' — ' . $sub;
+            }
+            $i++;
+            while ($i < count($lines) && trim($lines[$i]) === '') {
+                $i++;
+            }
+        }
+        $body = trim(implode("\n", array_slice($lines, $i)));
+        // Strip trailing end markers from body.
+        $body = preg_replace(
+            '/\n?(?:\*{3,}|\* \* \*|-{3,}|_{3,}|={3,}|end of chapter\.?|—{2,}|–{2,})\s*$/iu',
+            '',
+            $body
+        );
+        $body = trim((string) $body);
+        return ['title' => $title, 'body' => $body];
     }
 }
 
@@ -139,12 +414,23 @@ if (!function_exists('hw_import_parse_file')) {
     }
 }
 
+if (!function_exists('hw_import_temp_file')) {
+    /**
+     * Create a temporary file for parse staging (WP 7+ has no wp_tempnam()).
+     */
+    function hw_import_temp_file($prefix = 'hw_import_') {
+        $dir = function_exists('get_temp_dir') ? get_temp_dir() : sys_get_temp_dir();
+        $file = @tempnam($dir, $prefix);
+        return $file ?: false;
+    }
+}
+
 if (!function_exists('hw_import_parse_text')) {
     /**
      * Parse raw pasted text using the TXT parser logic.
      */
     function hw_import_parse_text($text) {
-        $tmp = wp_tempnam('hw_paste_');
+        $tmp = hw_import_temp_file('hw_paste_');
         if (!$tmp) {
             $r = hw_import_empty_result('paste');
             $r['warnings'][] = __('Could not create a temporary file for parsing.', 'default');
@@ -171,43 +457,157 @@ if (!function_exists('hw_import_parse_txt')) {
         $raw = mb_convert_encoding($raw, 'UTF-8', mb_detect_encoding($raw, 'UTF-8,ISO-8859-1,Windows-1252', true) ?: 'UTF-8');
         $raw = str_replace(["\r\n", "\r"], "\n", $raw);
 
-        $chapter_pattern = '/^(?:#{1,3}\s+.+|chapter\s+\d+[.:)!\s].*|part\s+\d+[.:)!\s].*|prologue|epilogue|interlude|afterword|foreword|preface)$/mi';
+        // Multi-pass chapter detection: try strict patterns first, then relaxed ones.
+        // Use [ \t] (not \s) after the chapter token so a newline cannot pull the next line into the heading.
+        $strict_patterns = [
+            // Markdown headings: # Title, ## Title, ### Title
+            '/^#{1,3}[ \t]+.+$/m',
+            // "Chapter" with number or title: Chapter 1, Chapter 1: Title, Chapter One, CHAPTER IV
+            '/^chapter[ \t]+(?:\d+|[IVXLCDM]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
+            // "Part" with number: Part 1, Part One, PART III
+            '/^part[ \t]+(?:\d+|[IVXLCDM]+|one|two|three|four|five|six|seven|eight|nine|ten)\b(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
+            // Named sections
+            '/^(?:prologue|epilogue|interlude|afterword|foreword|preface|introduction|author\'?s?[ \t]+note|appendix|acknowledgements?|dedication)(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
+            // "Act" with number
+            '/^act[ \t]+(?:\d+|[IVXLCDM]+|one|two|three|four|five)\b(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
+            // Numbered titles: "1. Title", "1 - Title", "01.", "1)", "1:"
+            '/^\d{1,4}[ \t]*[.:)\-—–][ \t]*.+$/m',
+            // Roman numeral standalone or with title: "IV", "IV. Title", "IV — Title"
+            '/^[IVXLCDM]{1,8}[ \t]*[.:)\-—–][ \t]*.+$/m',
+            // "Book" with number
+            '/^book[ \t]+(?:\d+|[IVXLCDM]+|one|two|three|four|five|six|seven|eight|nine|ten)\b(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
+            // "Scene" with number
+            '/^scene[ \t]+\d+(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
+            // "Episode" with number
+            '/^episode[ \t]+\d+(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
+        ];
 
-        preg_match_all($chapter_pattern, $raw, $matches, PREG_OFFSET_CAPTURE);
+        // Relaxed: short standalone lines surrounded by blank lines (likely titles)
+        // Only used if strict patterns find nothing.
+        $relaxed_pattern = '/(?:^|\n)\n([^\n]{3,80})\n\n/';
+
+        $matches = [0 => []];
+        foreach ($strict_patterns as $pattern) {
+            preg_match_all($pattern, $raw, $m, PREG_OFFSET_CAPTURE);
+            if (!empty($m[0])) {
+                foreach ($m[0] as $hit) {
+                    $matches[0][] = $hit;
+                }
+            }
+        }
+
+        // Deduplicate by offset and sort
+        $seen_offsets = [];
+        $unique = [];
+        foreach ($matches[0] as $hit) {
+            $off = $hit[1];
+            if (!isset($seen_offsets[$off])) {
+                $seen_offsets[$off] = true;
+                $unique[] = $hit;
+            }
+        }
+        usort($unique, function ($a, $b) { return $a[1] - $b[1]; });
+        $matches[0] = $unique;
+
+        // If strict patterns found nothing, try relaxed detection
+        if (empty($matches[0])) {
+            preg_match_all($relaxed_pattern, $raw, $relaxed_m, PREG_OFFSET_CAPTURE);
+            if (!empty($relaxed_m[1])) {
+                $candidates = [];
+                foreach ($relaxed_m[1] as $rm) {
+                    $line = trim($rm[0]);
+                    // Skip lines that look like body text (too long, starts lowercase, contains periods mid-sentence)
+                    if (mb_strlen($line) > 80) continue;
+                    if (preg_match('/\.\s+[a-z]/', $line)) continue;
+                    if (preg_match('/^[a-z]/', $line)) continue;
+                    $candidates[] = [$rm[0], $rm[1]];
+                }
+                if (count($candidates) >= 2) {
+                    $matches[0] = $candidates;
+                }
+            }
+        }
 
         if (empty($matches[0])) {
+            // No headings — try end-marker splits, else single-chapter fallback (handled below via empty $splits).
+            $matches[0] = [];
+        }
+
+        $splits = [];
+        foreach ($matches[0] as $m) {
+            $raw_title = trim($m[0], "# \t");
+            // Ignore pure separator lines accidentally captured by loose patterns.
+            if (preg_match('/^(?:\*{3,}|\* \* \*|-{3,}|_{3,}|={3,}|end of chapter\.?)$/i', $raw_title)) {
+                continue;
+            }
+            $splits[] = [
+                'title' => $raw_title,
+                'offset' => $m[1],
+                'raw_len' => strlen($m[0]),
+            ];
+        }
+
+        if (empty($splits)) {
             $wc = hw_import_word_count($raw);
             if ($wc < 50) {
                 $result['warnings'][] = __('The file contains very little text and no detectable chapters.', 'default');
                 return $result;
             }
-            $lines = explode("\n", $raw);
-            $first_line = '';
-            foreach ($lines as $l) {
-                $l = trim($l);
-                if ($l !== '') {
-                    $first_line = $l;
-                    break;
+            // Fallback: split only on end markers when headings are missing.
+            $segments = hw_import_split_body_on_end_markers($raw);
+            if (count($segments) === 1) {
+                $lines = explode("\n", $raw);
+                $first_line = '';
+                foreach ($lines as $l) {
+                    $l = trim($l);
+                    if ($l !== '') {
+                        $first_line = $l;
+                        break;
+                    }
                 }
+                $title = mb_strlen($first_line) <= 120 ? $first_line : '';
+                $result['ok'] = true;
+                $result['title'] = sanitize_text_field($title);
+                $result['chapters'][] = hw_import_make_chapter(
+                    $title ?: __('Chapter 1', 'default'),
+                    nl2br(esc_html($raw)),
+                    1,
+                    true,
+                    __('No chapter headings detected — entire file imported as one chapter.', 'default')
+                );
+                $result['word_count'] = $wc;
+                $result['warnings'][] = __('No chapter headings were detected. The entire file was imported as a single chapter. You can split it manually.', 'default');
+                return $result;
             }
-            $title = mb_strlen($first_line) <= 120 ? $first_line : '';
+            $order = 0;
+            $total_wc = 0;
+            foreach ($segments as $seg) {
+                $body = $seg;
+                $title = '';
+                $first = trim(strtok($seg, "\n") ?: '');
+                if ($first !== '' && mb_strlen($first) <= 90 && hw_import_is_subtitle_line($first)) {
+                    $title = hw_import_clean_heading_title($first);
+                    $body = trim(substr($seg, strlen($first)));
+                } elseif ($first !== '' && preg_match('/^(chapter|part|act|book)\b/i', $first)) {
+                    $extracted = hw_import_extract_title_and_body($first, substr($seg, strlen($first)));
+                    $title = $extracted['title'];
+                    $body = $extracted['body'];
+                }
+                $order++;
+                $ch = hw_import_make_chapter(
+                    $title !== '' ? $title : sprintf(__('Chapter %d', 'default'), $order),
+                    nl2br(esc_html($body)),
+                    $order,
+                    true,
+                    __('Split on end-of-chapter markers; review titles.', 'default')
+                );
+                $result['chapters'][] = $ch;
+                $total_wc += $ch['word_count'];
+            }
             $result['ok'] = true;
-            $result['title'] = sanitize_text_field($title);
-            $result['chapters'][] = hw_import_make_chapter(
-                $title ?: __('Chapter 1', 'default'),
-                nl2br(esc_html($raw)),
-                1,
-                true,
-                __('No chapter headings detected — entire file imported as one chapter.', 'default')
-            );
-            $result['word_count'] = $wc;
-            $result['warnings'][] = __('No chapter headings were detected. The entire file was imported as a single chapter. You can split it manually.', 'default');
+            $result['word_count'] = $total_wc;
+            $result['warnings'][] = __('No chapter headings were detected. Content was split using end markers (*** / --- / END OF CHAPTER).', 'default');
             return $result;
-        }
-
-        $splits = [];
-        foreach ($matches[0] as $m) {
-            $splits[] = ['title' => trim($m[0], "# \t"), 'offset' => $m[1]];
         }
 
         $preamble = trim(substr($raw, 0, $splits[0]['offset']));
@@ -227,24 +627,51 @@ if (!function_exists('hw_import_parse_txt')) {
         }
 
         $total_wc = 0;
+        $chapter_order = 0;
         for ($i = 0, $len = count($splits); $i < $len; $i++) {
             $start = $splits[$i]['offset'];
-            $heading_end = $start + strlen($matches[0][$i][0]);
+            $heading_end = $start + $splits[$i]['raw_len'];
             $end = ($i + 1 < $len) ? $splits[$i + 1]['offset'] : strlen($raw);
-            $body = trim(substr($raw, $heading_end, $end - $heading_end));
+            $after = substr($raw, $heading_end, $end - $heading_end);
+            $extracted = hw_import_extract_title_and_body($splits[$i]['title'], $after);
+            $segments = hw_import_split_body_on_end_markers($extracted['body']);
 
-            $needs_review = false;
-            $review_reason = '';
-            $wc = hw_import_word_count($body);
-            if ($wc < 10) {
-                $needs_review = true;
-                $review_reason = __('Very short chapter — may be a section break or formatting artifact.', 'default');
+            foreach ($segments as $seg_idx => $body) {
+                $wc = hw_import_word_count($body);
+                if ($wc === 0) {
+                    if ($seg_idx === 0 && empty($result['title'])) {
+                        $result['title'] = sanitize_text_field($extracted['title']);
+                    }
+                    continue;
+                }
+
+                $chapter_order++;
+                $needs_review = false;
+                $review_reason = '';
+                if ($wc < 10) {
+                    $needs_review = true;
+                    $review_reason = __('Very short chapter — may be a section break or formatting artifact.', 'default');
+                }
+
+                $ch_title = $extracted['title'];
+                if ($seg_idx > 0) {
+                    $ch_title = sprintf(
+                        /* translators: 1: base title, 2: segment index */
+                        __('%1$s (part %2$d)', 'default'),
+                        $extracted['title'],
+                        $seg_idx + 1
+                    );
+                    $needs_review = true;
+                    if ($review_reason === '') {
+                        $review_reason = __('Split on an end-of-chapter marker inside this section.', 'default');
+                    }
+                }
+
+                $html_body = nl2br(esc_html($body));
+                $ch = hw_import_make_chapter($ch_title, $html_body, $chapter_order, $needs_review, $review_reason);
+                $result['chapters'][] = $ch;
+                $total_wc += $ch['word_count'];
             }
-
-            $html_body = nl2br(esc_html($body));
-            $ch = hw_import_make_chapter($splits[$i]['title'], $html_body, $i + 1, $needs_review, $review_reason);
-            $result['chapters'][] = $ch;
-            $total_wc += $ch['word_count'];
         }
 
         $result['ok'] = true;
@@ -252,6 +679,11 @@ if (!function_exists('hw_import_parse_txt')) {
 
         if (empty($result['title']) && !empty($result['chapters'])) {
             $result['warnings'][] = __('No story title was detected. Please enter one during review.', 'default');
+        }
+
+        if (empty($result['chapters'])) {
+            $result['ok'] = false;
+            $result['warnings'][] = __('Headings were found but no chapter content could be extracted. The document may only contain titles without body text.', 'default');
         }
 
         return $result;

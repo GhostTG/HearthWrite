@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="480" viewBox="0 0 300 480" aria-hidden="true">
+  <defs>
+    <linearGradient id="hw-shaft-stone" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1a100b"/>
+      <stop offset="22%" stop-color="#2a1810"/>
+      <stop offset="50%" stop-color="#23150f"/>
+      <stop offset="78%" stop-color="#2e1c14"/>
+      <stop offset="100%" stop-color="#140a05"/>
+    </linearGradient>
+    <linearGradient id="hw-shaft-glow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.2"/>
+      <stop offset="40%" stop-color="#b45309" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#dc2626" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+  <!-- Seamless top/bottom: fluted shaft only -->
+  <rect x="128" y="0" width="44" height="480" fill="url(#hw-shaft-stone)"/>
+  <rect x="128" y="0" width="44" height="480" fill="url(#hw-shaft-glow)"/>
+  <g opacity="0.24" stroke="#140a05" stroke-width="1.5" fill="none">
+    <line x1="136" y1="0" x2="136" y2="480"/>
+    <line x1="150" y1="0" x2="150" y2="480"/>
+    <line x1="164" y1="0" x2="164" y2="480"/>
+  </g>
+  <!-- Subtle ember veins -->
+  <path d="M140 40 C142 120 138 200 141 280 C143 360 139 420 141 480" fill="none" stroke="#f97316" stroke-opacity="0.1" stroke-width="0.9"/>
+  <path d="M158 0 C156 80 160 160 157 240 C155 320 159 400 157 480" fill="none" stroke="#fdba74" stroke-opacity="0.07" stroke-width="0.7"/>
+  <!-- Faint creature silhouette (varies by y  dragon coil hint) -->
+  <path d="M48 120 C32 180 36 240 58 300 C72 340 64 380 48 420" fill="none" stroke="#23150f" stroke-opacity="0.35" stroke-width="8"/>
+  <path d="M220 200 C236 260 232 320 210 380" fill="none" stroke="#1a100b" stroke-opacity="0.28" stroke-width="6"/>
+</svg>

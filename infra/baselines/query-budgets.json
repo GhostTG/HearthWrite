@@ -1,0 +1,4 @@
+{
+  "homepage_shortcode": { "max_queries": 250 },
+  "explore_shortcode": { "max_queries": 200 }
+}

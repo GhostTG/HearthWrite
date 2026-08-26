@@ -54,14 +54,12 @@ Engineering reference for the **snapshot-driven homepage**, how it stays decoupl
 | Section | Data source | Notes |
 |---------|-------------|--------|
 | **Cinematic featured carousel** | `hw_home_build_hero_slides()` | Slide order: **Featured** → **Trending** (hydrated) → **Popular** (hydrated). In low-data / dev preview, may add hidden gems, recent, random, and **SVG dummy slides** (visual only). |
-| **Platform stats** | Transient-backed aggregate query | Sum of `hw_story_unique_reader_count` across stories, chapter counts, etc. |
-| **Continue reading / Weekly prompt** | Reader-specific + filters | Prompt URL from `hw_home_weekly_prompt_url` filter or page slug heuristics. |
-| **Trending This Week** | `snapshot['trending_ids']` | Hydrate limit **6**; ranked strip (1…n). Shows low-data note if `trending_low_data`. |
-| **Most Popular** | `snapshot['popular_ids']` | Hydrate limit **6**; uses `popular_low_data` flag for dev note. |
-| **Latest Updates** | `snapshot['recent_ids']` | Hydrate limit **6**, pad to **5** rows with **placeholders** in dev/low-data (`hw_home_pad_recent_rows`). Each row calls `hw_home_render_latest_update_row()` → **`hw_home_get_latest_published_chapter_row()`** (reads `hw_latest_chapter_id` meta; queries only on cache miss). |
-| **Hidden Gems** | `snapshot['hidden_gem_ids']` | Up to **8** cards; tabbed detail panel. |
-| **Random Story** | `snapshot['random_story_id']` + shuffle pool JSON | Pool built only from **already-hydrated** snapshot rows (`hw_home_build_random_shuffle_pool`) — **no extra ranking queries** on shuffle. |
+| **Weekly prompt band** | `hw_arena_get_homepage_card()` | Live title / excerpt / countdown / real participant count. `0` participants hides the joined line. Fallback copy only when no active prompt. |
+| **Continue reading \| Latest chapters** | Reader-specific + `recent_ids` | Side-by-side mid-row (`.hw-home-mid-row`). |
+| **Rising This Week** | `snapshot['trending_ids']` | Hydrate limit **6**; ranked strip (1…n). Shows low-data note if `trending_low_data`. |
 | **Admin footer** (capability) | Rebuild link + diagnostics | `admin_post` `hw_home_rebuild_snapshot`. |
+
+> **v11 layout note:** Platform stats, Most Popular rail, Hidden Gems, Random Story, and Latest placeholder rows are not rendered in the primary homepage stack. Snapshot still builds those ID lists for Explore / Collections / hero slides.
 
 ---
 
@@ -138,7 +136,7 @@ Custom cron interval: `fifteen_minutes` registered via `hw_home_add_cron_interva
 
 1. **Event-driven meta:** Reads, interactions, and tracking events update story post meta used as **inputs** to gates and scores.
 2. **Snapshot output:** Homepage (and collections) snapshots **consume** that meta once per interval and output **ordered ID lists**.
-3. **Explore shortcode** (`[hearthwrite_explore]`) and **collections** page use separate query/UI patterns; collections snapshot powers `[hearthwrite_collections]` style shelves (`critically_acclaimed_ids`, `rising_ids`, `trending_ids`, genre spotlight, …). Inactive collections genre panels wrap inner HTML in `<template data-hw-genre-lazy>` so covers are not decoded until the tab is shown. Explore REST (`hw_explore_rest_get_stories`) batches story meta and reader-status lookups.
+3. **Explore shortcode** (`[hearthwrite_explore]`) and **collections** page use separate query/UI patterns. Collections hub (`[hearthwrite_collections]`) shows **Critically Acclaimed**, **Hidden Gems**, and **Genre Spotlight** from `hw_collections_snapshot_v1`. Ranking lanes formerly under Collections “More Ways to Discover” (Popular, Bingeable, New & Noteworthy, Trending, etc.) are **Explore suggested lanes** that set `sort_by` via the existing Explore REST map. Inactive collections genre panels wrap inner HTML in `<template data-hw-genre-lazy>` so covers are not decoded until the tab is shown. Explore REST (`hw_explore_rest_get_stories`) batches story meta and reader-status lookups.
 4. **Low-data / dev fallbacks:** `HW_HOME_LOW_DATA_MODE`, `HW_HOME_SNAPSHOT_LOW_DATA_MODE`, `HW_HOME_POPULAR_LOW_DATA_MODE`, or `local|development` + `WP_DEBUG` enable **relaxed trending/popular/hidden-gem fallbacks** inside `hw_home_build_snapshot_v1` so empty rails are unlikely on small datasets.
 
 ---
@@ -201,7 +199,7 @@ flowchart TB
 | `hw_home_compute_popularity_score()` | Popularity scalar for gates + `hw_popularity_score` meta. |
 | `hw_home_hydrate_snapshot_ids()` / `hw_home_get_story_card_data()` | ID → card DTO. |
 | `hw_home_build_hero_slides()` | Carousel composition + dummy slides in preview. |
-| `hw_home_get_continue_reading_card()` | Personalized rail (DB + interactions). |
+| `hw_home_get_continue_reading_card()` | Personalized rail **only** when this reader has `chapter_progress`. |
 | `hw_home_get_platform_stats_row()` | Transient-cached aggregate stats. |
 | `hw_home_schedule_snapshot_rebuild()` / `hw_home_cron_rebuild_snapshot()` | Cron wiring. |
 | `hw_homepage_shortcode()` | Full page assembly. |
@@ -266,7 +264,7 @@ flowchart TB
 ## Future extensibility considerations
 
 - **New rails:** Add candidate arrays in `hw_home_build_snapshot_v1`, extend snapshot schema, hydrate in `hw_homepage_shortcode`, render section + CSS in `HearthWriteHomepage.css`.
-- **Filters:** `hw_home_debug_logs`, `hw_home_weekly_prompt_url`, `hw_home_weekly_prompt_participants`, `hw_home_enable_carousel_placeholders`, and low-data constants allow environment-specific behavior without fork.
+- **Filters:** `hw_home_debug_logs`, `hw_home_weekly_prompt_url`, `hw_home_weekly_prompt_participants` (Arena still filters the URL/participants for other consumers; the v11 band reads `hw_arena_get_homepage_card()` directly), `hw_home_enable_carousel_placeholders` (dummy cards; default on only for local/development + `WP_DEBUG` or `HW_HOME_LOW_DATA_MODE`).
 - **A/B ranking:** Swap `hw_ranking_composite_for_metric_slug` inputs or gate thresholds behind filters/constants.
 - **Stronger personalization:** Keep list IDs global in snapshot; layer **per-reader reordering** in PHP or JS using lightweight signals (risk: cache fragmentation).
 - **Reduce option bloat:** Persist only **top-K** IDs per list while keeping diagnostics in a separate store or logging pipeline.

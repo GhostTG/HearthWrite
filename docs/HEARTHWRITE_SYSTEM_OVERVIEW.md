@@ -197,6 +197,19 @@ Rules:
 
 ---
 
+# Platform identity unification (shipped)
+
+Engagement, progression, and profile surfaces share a **hook-first contract** (see [`progression-system.md`](progression-system.md), [`interaction-system.md`](interaction-system.md)):
+
+- **One authoritative record per action** — domain modules write SoT tables/meta, then emit hooks.
+- **Separate dimensions** — Commons Trust ≠ dual-track XP ≠ Arena applause ≠ Studio Fan Score ≠ Dedication.
+- **Profile is a consumer** — no XP grants or trust recalc in profile PHP.
+- **Phases 0–7 complete:** discussion hooks, progression SoT repair, Dedication fix, Trust quality policy, composed activity feed, profile Activity tab, expanded quest catalog, HearthCoin touchpoint docs.
+
+Dev tools: `tools/hw-snapshot-progression-state.php` (`--reconcile` for behavior XP backfill); `tools/hw-audit-trust-scores.php` (`--recalc` for trust policy preview).
+
+---
+
 # Current Major Features
 
 - story pages

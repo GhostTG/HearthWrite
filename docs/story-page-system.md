@@ -144,8 +144,15 @@ Chapter-grid, review-card, and shimmer polish lives in **`HearthWriteStoryPageCS
 
 ## Community / discussion systems
 
-- **Story page `community` tab:** Placeholder only in current PHP.
-- **Real discussion:** Lives on **singular `chapter`** via **`HearthWriteChapterDiscussion`** (comments / comment votes / emoji tables) and **`HearthWriteChapterDiscussionReader.js`**. Do not conflate with the story hero placeholder tab.
+Three separate talk products — do not conflate:
+
+| Channel | Job | Code |
+|---------|-----|------|
+| **Community** (story tab + `/communities/`) | Long-form story/genre topics | [`HearthWriteCommunity.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCommunity.php) — `hw_community_render_topics_panel` (compact pulse on story tab); full rooms use a right rail for capped members + room rules (`hw_community_list_members` / `hw_community_rules`); polished charcoal panels + watercolor heroes (`assets/communities/`) via `HearthWriteCommunity.css` |
+| **Discussion** (chapter reader) | Chapter-local comments | [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) + reader JS |
+| **Reviews** (story tab) | Ratings + written judgment | Ratings / review AJAX |
+
+Story tab Community is live (not a placeholder). Chapter Discussion stays chapter-scoped. Visual language: watercolor atmosphere art + polished product UI (not aged parchment).
 
 ---
 

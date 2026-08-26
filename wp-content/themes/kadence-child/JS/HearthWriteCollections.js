@@ -5,6 +5,31 @@
 (function () {
   'use strict';
 
+  var TITLE_MAX_REM = 0.86;
+  var TITLE_MIN_REM = 0.58;
+  var TITLE_STEP = 0.02;
+
+  function fitCardTitles(root) {
+    var scope = root || document;
+    var links = scope.querySelectorAll('.hw-collections-ranked-card .hw-home-card-body h3 a');
+    Array.prototype.forEach.call(links, function (link) {
+      var h3 = link.parentElement;
+      if (!h3) return;
+      var maxRem = TITLE_MAX_REM;
+      if (link.closest('.hw-collections-genre-panel')) {
+        maxRem = 0.88;
+      }
+      h3.style.fontSize = maxRem + 'rem';
+      link.style.fontSize = '';
+      var size = maxRem;
+      var guard = 0;
+      while (guard++ < 40 && size > TITLE_MIN_REM && link.scrollWidth > link.clientWidth + 1) {
+        size = Math.max(TITLE_MIN_REM, size - TITLE_STEP);
+        h3.style.fontSize = size.toFixed(2) + 'rem';
+      }
+    });
+  }
+
   function stepMove(strip, dir) {
     var viewport = strip.querySelector('.hw-home-card-strip-viewport');
     var track = strip.querySelector('.hw-home-card-grid--scroll');
@@ -53,7 +78,11 @@
     }
     if (prev) prev.addEventListener('click', function () { stepMove(strip, -1); });
     if (next) next.addEventListener('click', function () { stepMove(strip, 1); });
-    window.addEventListener('resize', function () { clamp(); });
+    window.addEventListener('resize', function () {
+      fitCardTitles(strip);
+      clamp();
+    });
+    fitCardTitles(strip);
     clamp();
   }
 
@@ -86,6 +115,7 @@
       window.dispatchEvent(new Event('resize'));
       var gstrip = panel ? panel.querySelector('[data-hw-card-strip]') : null;
       if (gstrip) bindStrip(gstrip);
+      if (panel) fitCardTitles(panel);
     }
 
     tabs.forEach(function (el) {
@@ -131,6 +161,7 @@
     if (!shell) return;
     Array.prototype.forEach.call(shell.querySelectorAll('[data-hw-card-strip]'), bindStrip);
     bindGenreTabs(shell);
+    fitCardTitles(shell);
   }
 
   if (document.readyState === 'loading') {

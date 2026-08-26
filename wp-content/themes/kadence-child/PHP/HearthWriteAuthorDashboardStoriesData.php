@@ -89,6 +89,166 @@ if (!function_exists('hw_ad_get_author_story_counts')) {
     }
 }
 
+if (!function_exists('hw_ad_story_card_attention')) {
+    /**
+     * Publishing / cadence attention for Stories shelf + Manage reasons.
+     * Shelf shows a single “Need care” flag; detailed reasons live on Manage.
+     *
+     * @return array{
+     *   needs_cover:bool,
+     *   no_chapters:bool,
+     *   few_chapters:bool,
+     *   quiet:bool,
+     *   score:int,
+     *   label:string,
+     *   key:string,
+     *   reasons:list<string>
+     * }
+     */
+    function hw_ad_story_card_attention($story_id, array $card = []) {
+        $story_id = absint($story_id);
+        $has_cover = array_key_exists('has_cover_art', $card)
+            ? (bool) $card['has_cover_art']
+            : (function_exists('hw_ad_story_has_cover_art') ? hw_ad_story_has_cover_art($story_id) : false);
+        $chapter_count = isset($card['chapter_count'])
+            ? (int) $card['chapter_count']
+            : (function_exists('hw_author_dashboard_story_chapter_count') ? (int) hw_author_dashboard_story_chapter_count($story_id) : 0);
+        $status = (string) ($card['status'] ?? hw_ad_get_story_display_status($story_id));
+        $updated_ts = isset($card['last_updated_ts'])
+            ? (int) $card['last_updated_ts']
+            : (int) get_post_modified_time('U', false, $story_id);
+        $quiet_after = (int) apply_filters('hw_ad_stories_quiet_after_days', 14, $story_id);
+        $now = (int) current_time('timestamp');
+        $is_live = in_array($status, ['published', 'completed', 'paused'], true);
+        $quiet = $is_live && $updated_ts > 0 && ($now - $updated_ts) >= ($quiet_after * DAY_IN_SECONDS);
+        $needs_cover = !$has_cover;
+        $no_chapters = $chapter_count <= 0;
+        $few_chapters = !$no_chapters && $chapter_count < 5 && $status === 'published';
+
+        $reasons = [];
+        $score = 0;
+        if ($no_chapters) {
+            $score = max($score, 40);
+            $reasons[] = __('Add at least one chapter so readers have somewhere to begin.', 'default');
+        }
+        if ($needs_cover) {
+            $score = max($score, 30);
+            $reasons[] = __('Upload cover art — it is the first thing readers see on shelves and cards.', 'default');
+        }
+        if ($few_chapters) {
+            $score = max($score, 20);
+            $reasons[] = __('Build a fuller early chapter run (aim for 5+) to help retention and discovery.', 'default');
+        }
+        if ($quiet) {
+            $score = max($score, 10);
+            $reasons[] = sprintf(
+                /* translators: %d: quiet threshold in days */
+                __('No updates in %d+ days — a fresh chapter or note rekindles momentum.', 'default'),
+                $quiet_after
+            );
+        }
+
+        return [
+            'needs_cover' => $needs_cover,
+            'no_chapters' => $no_chapters,
+            'few_chapters' => $few_chapters,
+            'quiet' => $quiet,
+            'score' => $score,
+            'key' => $score > 0 ? 'need_care' : '',
+            'label' => $score > 0 ? __('Need care', 'default') : '',
+            'reasons' => $reasons,
+        ];
+    }
+}
+
+if (!function_exists('hw_ad_story_card_health')) {
+    /**
+     * Lightweight shelf health for backlight glow (aligned with analytics keys).
+     *
+     * @param array<string,mixed> $card
+     * @return array{status_key:string,label:string}
+     */
+    function hw_ad_story_card_health(array $card) {
+        $attention = is_array($card['attention'] ?? null) ? $card['attention'] : [];
+        $attention_score = (int) ($attention['score'] ?? 0);
+
+        // Publishing blockers trump performance signals.
+        if ($attention_score >= 30) {
+            return [
+                'status_key' => 'at_risk',
+                'label' => (string) ($attention['label'] ?? __('Needs care', 'default')),
+            ];
+        }
+
+        $momentum = isset($card['momentum_score']) && $card['momentum_score'] !== null
+            ? (float) $card['momentum_score']
+            : null;
+        $retention = isset($card['retention']) && $card['retention'] !== null
+            ? (float) $card['retention']
+            : null;
+
+        $signals = [];
+        if ($momentum !== null) {
+            $signals[] = min(100.0, $momentum);
+        }
+        if ($retention !== null) {
+            $signals[] = min(100.0, $retention);
+        }
+
+        if ($signals === []) {
+            return [
+                'status_key' => 'building',
+                'label' => __('Building', 'default'),
+            ];
+        }
+
+        $avg = array_sum($signals) / count($signals);
+        if ($avg >= 70) {
+            return [
+                'status_key' => 'strong',
+                'label' => __('Strong', 'default'),
+            ];
+        }
+        if ($avg >= 45) {
+            return [
+                'status_key' => 'stable',
+                'label' => __('Stable', 'default'),
+            ];
+        }
+
+        return [
+            'status_key' => 'at_risk',
+            'label' => __('At risk', 'default'),
+        ];
+    }
+}
+
+if (!function_exists('hw_ad_stories_library_pulse')) {
+    /**
+     * @param list<array<string,mixed>> $stories
+     * @return array{published:int,draft:int,attention:int}
+     */
+    function hw_ad_stories_library_pulse(array $stories) {
+        $pulse = [
+            'published' => 0,
+            'draft' => 0,
+            'attention' => 0,
+        ];
+        foreach ($stories as $story) {
+            $status = (string) ($story['status'] ?? '');
+            if ($status === 'draft') {
+                $pulse['draft']++;
+            } elseif (in_array($status, ['published', 'completed', 'paused'], true)) {
+                $pulse['published']++;
+            }
+            if ((int) ($story['attention']['score'] ?? 0) > 0) {
+                $pulse['attention']++;
+            }
+        }
+        return $pulse;
+    }
+}
+
 if (!function_exists('hw_ad_seed_story_card_metrics')) {
     function hw_ad_seed_story_card_metrics($story_id, array $range) {
         $story_id = absint($story_id);
@@ -161,13 +321,31 @@ if (!function_exists('hw_ad_get_story_dashboard_card_data')) {
             : wp_trim_words(wp_strip_all_tags($story->post_content), 28, '…');
 
         $edit_link = get_edit_post_link($story_id, 'raw');
+        $chapters_panel = function_exists('hw_author_dashboard_panel_url')
+            ? hw_author_dashboard_panel_url('chapters', ['story_id' => $story_id])
+            : add_query_arg(['hw_dashboard' => 'chapters', 'story_id' => $story_id], home_url('/studio/'));
         $new_chapter_base = apply_filters(
             'hw_author_dashboard_new_chapter_url',
-            home_url('/studio/new-chapter/'),
+            $chapters_panel,
             (int) $story->post_author
         );
+        $manage_url = function_exists('hw_author_dashboard_panel_url')
+            ? hw_author_dashboard_panel_url('manage', ['story_id' => $story_id])
+            : add_query_arg(['hw_dashboard' => 'manage', 'story_id' => $story_id], home_url('/studio/'));
+        $analytics_url = function_exists('hw_ad_analytics_panel_url')
+            ? hw_ad_analytics_panel_url(['hw_story' => $story_id, 'hw_analytics_tab' => 'chapters'])
+            : (function_exists('hw_author_dashboard_panel_url')
+                ? hw_author_dashboard_panel_url('analytics', ['hw_story' => $story_id, 'hw_analytics_tab' => 'chapters'])
+                : add_query_arg(
+                    ['hw_dashboard' => 'analytics', 'hw_story' => $story_id, 'hw_analytics_tab' => 'chapters'],
+                    home_url('/studio/')
+                ));
 
         $cover_resolved = hw_ad_resolve_story_cover($story_id);
+        $chapter_count = function_exists('hw_author_dashboard_story_chapter_count')
+            ? (int) hw_author_dashboard_story_chapter_count($story_id)
+            : 0;
+        $updated_ts = (int) get_post_modified_time('U', false, $story_id);
 
         $card = [
             'id' => $story_id,
@@ -183,12 +361,9 @@ if (!function_exists('hw_ad_get_story_dashboard_card_data')) {
             'genres' => $genre_names,
             'tags' => $tag_names,
             'excerpt' => (string) $excerpt,
-            'last_updated' => human_time_diff(
-                (int) get_post_modified_time('U', false, $story_id),
-                current_time('timestamp')
-            ) . ' ' . __('ago', 'default'),
-            'last_updated_ts' => (int) get_post_modified_time('U', false, $story_id),
-            'chapter_count' => hw_author_dashboard_story_chapter_count($story_id),
+            'last_updated' => human_time_diff($updated_ts, current_time('timestamp')) . ' ' . __('ago', 'default'),
+            'last_updated_ts' => $updated_ts,
+            'chapter_count' => $chapter_count,
             'views' => $reads > 0 ? $reads : null,
             'views_label' => $reads > 0 ? hw_author_dashboard_format_compact($reads) : __('N/A', 'default'),
             'readers' => $readers,
@@ -199,28 +374,18 @@ if (!function_exists('hw_ad_get_story_dashboard_card_data')) {
             'momentum_score' => $momentum_score !== null ? (int) round($momentum_score) : null,
             'rating' => $rating_value,
             'rating_label' => $rating_label,
-            'chapters_url' => add_query_arg('story_id', $story_id, $new_chapter_base),
-            'add_chapter_url' => add_query_arg('story_id', $story_id, $new_chapter_base),
+            'manage_url' => $manage_url,
+            'chapters_url' => $chapters_panel,
+            'add_chapter_url' => $new_chapter_base,
+            'analytics_url' => $analytics_url,
             'is_dummy' => false,
         ];
 
-        if ($is_low_data && hw_ad_is_low_data_mode((int) $story->post_author)) {
-            $needs_dummy = ($card['views'] === null && $readers === null && ($retention['value'] ?? null) === null && $momentum_score === null && $rating_value === null);
-            if ($needs_dummy) {
-                $dummy = hw_ad_seed_story_card_metrics($story_id, $range);
-                $card['views'] = (int) $dummy['views'];
-                $card['views_label'] = hw_author_dashboard_format_compact($dummy['views']);
-                $card['readers'] = (int) $dummy['readers'];
-                $card['readers_label'] = hw_ad_format_number_or_na($dummy['readers'], true);
-                $card['retention'] = (float) $dummy['retention'];
-                $card['retention_label'] = hw_ad_format_percent_or_na($dummy['retention'], 0);
-                $card['momentum'] = (string) $dummy['momentum'];
-                $card['momentum_score'] = (int) round($dummy['momentum_score']);
-                $card['rating'] = (float) $dummy['rating'];
-                $card['rating_label'] = number_format_i18n((float) $dummy['rating'], 1);
-                $card['is_dummy'] = true;
-            }
-        }
+        $card['attention'] = hw_ad_story_card_attention($story_id, $card);
+        $card['health'] = hw_ad_story_card_health($card);
+
+        // Low-data mode only surfaces N/A banners — never invent story-card metrics.
+        // Explicit demo mode (hw_author_dashboard_is_demo_mode) owns seeded previews elsewhere.
 
         return apply_filters('hw_ad_story_dashboard_card_data', $card, $story_id, $range);
     }
@@ -252,6 +417,7 @@ if (!function_exists('hw_ad_get_author_stories_dashboard_data')) {
             'is_low_data_mode' => $is_low_data,
             'timeframe' => $range,
             'counts' => hw_ad_get_author_story_counts($author_id),
+            'pulse' => hw_ad_stories_library_pulse($cards),
             'stories' => $cards,
         ];
     }

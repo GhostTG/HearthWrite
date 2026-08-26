@@ -9,7 +9,11 @@ Engineering reference for **how Hearthwrite looks and how styles are organized**
 | Story hero + tabs | [`HearthWriteStoryPageCSS.css`](../wp-content/themes/kadence-child/CSS/HearthWriteStoryPageCSS.css) | `.hw-story-page`, `body.single-story` bleed |
 | Chapter reader | [`HearthWriteChapterReader.css`](../wp-content/themes/kadence-child/CSS/HearthWriteChapterReader.css) | `body.single-chapter`, `.hw-chapter-reader` |
 | Homepage / discovery chrome | [`HearthWriteHomepage.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css) | `.hw-homepage-shell` (often inlined from PHP) |
-| Other | `HearthWriteExplore.css`, `HearthWriteCollections.css`, … | Feature-specific shells |
+| Rankings board | [`HearthWriteRankings.css`](../wp-content/themes/kadence-child/CSS/HearthWriteRankings.css) | `.hw-rk`, `/rankings/` |
+| RPG Profile | [`HearthWriteProfile.css`](../wp-content/themes/kadence-child/CSS/HearthWriteProfile.css) | `.hw-profile-shell`, `/profile/` |
+| Notifications inbox | [`HearthWriteNotifications.css`](../wp-content/themes/kadence-child/CSS/HearthWriteNotifications.css) | `body.hw-notifications-page`, `/notifications/` |
+| Progression v2 | [`HearthWriteProgression.css`](../wp-content/themes/kadence-child/CSS/HearthWriteProgression.css) | `.hw-prog-*`, profile Progress tab when v2 enabled |
+| Other | `HearthWriteExplore.css`, `HearthWriteCollections.css`, `HearthWriteGuidebook.css`, `HearthWriteCommunity.css`, … | Feature-specific shells |
 
 **Inline / dynamic CSS**
 
@@ -20,10 +24,10 @@ Engineering reference for **how Hearthwrite looks and how styles are organized**
 
 ## Visual philosophy
 
-1. **Immersive, warm, cinematic** — UI reads as **embers on parchment**: deep brown/black voids, soft cream text, amber/orange **flame** accents—not clinical white cards or flat Material gray.
-2. **Layered depth** — Backgrounds stack **radial hotspots + vertical washes** so pages feel lit from within (hearth glow) rather than flat `#222`.
+1. **Immersive, warm, cinematic** — UI reads as **embers on parchment**: deep brown/black voids, soft cream text, amber/orange **flame** accents—not clinical white cards or flat Material gray. (“Parchment” here is **color warmth**, not aged-paper chrome on cards.)
+2. **Layered depth** — Backgrounds stack **radial hotspots + vertical washes** so pages feel lit from within (hearth glow) rather than flat `#222`. Illustration atmosphere follows **Hearth Wash** — see [`art-direction.md`](art-direction.md).
 3. **Typography-led hierarchy** — Display moments use **Playfair**; long reading and body UI use **Lora** (or system serif fallbacks). Scale with **`clamp()`** so hero titles survive phones without separate HTML per breakpoint.
-4. **Restraint on chrome** — Borders are often **low-alpha gold** (`rgba(253,186,116,0.14)`); shadows deepen space (`--hw-shadow-*`) instead of hard outlines.
+4. **Restraint on chrome** — Borders are often **low-alpha gold** (`rgba(253,186,116,0.14)`); shadows deepen space (`--hw-shadow-*`) instead of hard outlines. Interactive panels stay **modern glass**; watercolor is atmosphere behind UI.
 5. **Additive polish** — Prefer small motion (fade-lift, shimmer) and token tweaks over redesigns that churn selectors.
 
 ---

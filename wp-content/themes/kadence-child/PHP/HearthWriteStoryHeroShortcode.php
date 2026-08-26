@@ -80,14 +80,27 @@ if (!function_exists('hw_chapter_reader_resolve_theme_asset_path')) {
         }
 
         $candidates = [];
+        $case_variants = [$rel_fs];
+        // Prefer uppercase CSS/JS (on-disk dirs) when callers pass lowercase css/js.
+        if (preg_match('#^(css|js)([/\\\\])#i', $relative_file, $m)) {
+            $alt = (strtolower($m[1]) === 'css' ? 'CSS' : 'JS') . substr($relative_file, strlen($m[1]));
+            $alt_fs = str_replace('/', DIRECTORY_SEPARATOR, $alt);
+            if ($alt_fs !== $rel_fs) {
+                array_unshift($case_variants, $alt_fs);
+            }
+        }
         if (function_exists('get_stylesheet_directory')) {
-            $candidates[] = trailingslashit(get_stylesheet_directory()) . $rel_fs;
+            foreach ($case_variants as $variant) {
+                $candidates[] = trailingslashit(get_stylesheet_directory()) . $variant;
+            }
         }
         if (function_exists('get_template_directory') && function_exists('get_stylesheet_directory')) {
             $child = wp_normalize_path((string) get_stylesheet_directory());
             $parent = wp_normalize_path((string) get_template_directory());
             if ($child !== $parent) {
-                $candidates[] = trailingslashit(get_template_directory()) . $rel_fs;
+                foreach ($case_variants as $variant) {
+                    $candidates[] = trailingslashit(get_template_directory()) . $variant;
+                }
             }
         }
         foreach ($candidates as $path) {
@@ -105,8 +118,10 @@ if (!function_exists('hw_chapter_reader_resolve_js_asset')) {
      * @return array{path:string,url:string}|null
      */
     function hw_chapter_reader_resolve_js_asset() {
-        $relative_url = 'js/HearthWriteChapterReader.js';
-        $relative_file = hw_chapter_reader_normalize_rel_path($relative_url);
+        $relative_candidates = [
+            'JS/HearthWriteChapterReader.js',
+            'js/HearthWriteChapterReader.js',
+        ];
 
         $filtered = apply_filters('hw_chapter_reader_js_asset', null);
         if (is_array($filtered) && !empty($filtered['path']) && !empty($filtered['url'])) {
@@ -117,25 +132,28 @@ if (!function_exists('hw_chapter_reader_resolve_js_asset')) {
             }
         }
 
-        if (function_exists('get_stylesheet_directory') && function_exists('get_stylesheet_directory_uri')) {
-            $path = trailingslashit(get_stylesheet_directory()) . str_replace('/', DIRECTORY_SEPARATOR, $relative_file);
-            if (file_exists($path)) {
-                return [
-                    'path' => $path,
-                    'url' => trailingslashit(get_stylesheet_directory_uri()) . $relative_url,
-                ];
-            }
-        }
-        if (function_exists('get_template_directory') && function_exists('get_template_directory_uri') && function_exists('get_stylesheet_directory')) {
-            $child = wp_normalize_path((string) get_stylesheet_directory());
-            $parent = wp_normalize_path((string) get_template_directory());
-            if ($child !== $parent) {
-                $path = trailingslashit(get_template_directory()) . str_replace('/', DIRECTORY_SEPARATOR, $relative_file);
+        foreach ($relative_candidates as $relative_url) {
+            $relative_file = hw_chapter_reader_normalize_rel_path($relative_url);
+            if (function_exists('get_stylesheet_directory') && function_exists('get_stylesheet_directory_uri')) {
+                $path = trailingslashit(get_stylesheet_directory()) . str_replace('/', DIRECTORY_SEPARATOR, $relative_file);
                 if (file_exists($path)) {
                     return [
                         'path' => $path,
-                        'url' => trailingslashit(get_template_directory_uri()) . $relative_url,
+                        'url' => trailingslashit(get_stylesheet_directory_uri()) . $relative_url,
                     ];
+                }
+            }
+            if (function_exists('get_template_directory') && function_exists('get_template_directory_uri') && function_exists('get_stylesheet_directory')) {
+                $child = wp_normalize_path((string) get_stylesheet_directory());
+                $parent = wp_normalize_path((string) get_template_directory());
+                if ($child !== $parent) {
+                    $path = trailingslashit(get_template_directory()) . str_replace('/', DIRECTORY_SEPARATOR, $relative_file);
+                    if (file_exists($path)) {
+                        return [
+                            'path' => $path,
+                            'url' => trailingslashit(get_template_directory_uri()) . $relative_url,
+                        ];
+                    }
                 }
             }
         }
@@ -740,18 +758,16 @@ function hw_story_query_published_chapter_ids($story_id) {
         return [];
     }
     $story_match = '"' . (string) $story_id . '"';
+    // Do not set meta_key=chapter_number on the query — WP treats that as required
+    // and excludes chapters that have story linked but no chapter_number yet.
     $q = new WP_Query([
         'post_type' => 'chapter',
         'post_status' => 'publish',
         'posts_per_page' => -1,
         'fields' => 'ids',
         'no_found_rows' => true,
-        'orderby' => [
-            'meta_value_num' => 'ASC',
-            'date' => 'ASC',
-            'ID' => 'ASC',
-        ],
-        'meta_key' => 'chapter_number',
+        'orderby' => 'date',
+        'order' => 'ASC',
         'meta_query' => [
             'relation' => 'OR',
             [
@@ -772,20 +788,42 @@ function hw_story_query_published_chapter_ids($story_id) {
         ],
     ]);
     $ids = array_values(array_filter(array_map('absint', $q->posts ?: [])));
-    if (!empty($ids)) {
-        return $ids;
+    if (empty($ids)) {
+        $q2 = new WP_Query([
+            'post_type' => 'chapter',
+            'post_status' => 'publish',
+            'posts_per_page' => -1,
+            'fields' => 'ids',
+            'no_found_rows' => true,
+            'post_parent' => $story_id,
+            'orderby' => 'menu_order date',
+            'order' => 'ASC',
+        ]);
+        $ids = array_values(array_filter(array_map('absint', $q2->posts ?: [])));
     }
-    $q2 = new WP_Query([
-        'post_type' => 'chapter',
-        'post_status' => 'publish',
-        'posts_per_page' => -1,
-        'fields' => 'ids',
-        'no_found_rows' => true,
-        'post_parent' => $story_id,
-        'orderby' => 'menu_order date',
-        'order' => 'ASC',
-    ]);
-    return array_values(array_filter(array_map('absint', $q2->posts ?: [])));
+    if (count($ids) > 1) {
+        usort($ids, static function ($a, $b) {
+            $na = get_post_meta($a, 'chapter_number', true);
+            $nb = get_post_meta($b, 'chapter_number', true);
+            $ha = ($na !== '' && $na !== null && is_numeric($na));
+            $hb = ($nb !== '' && $nb !== null && is_numeric($nb));
+            if ($ha && $hb) {
+                $cmp = (int) $na <=> (int) $nb;
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+            } elseif ($ha !== $hb) {
+                return $ha ? -1 : 1;
+            }
+            $da = (int) get_post_time('U', true, $a);
+            $db = (int) get_post_time('U', true, $b);
+            if ($da !== $db) {
+                return $da <=> $db;
+            }
+            return $a <=> $b;
+        });
+    }
+    return $ids;
 }
 }
 
@@ -959,7 +997,9 @@ function hw_story_hero_shortcode($atts = []) {
 
     $author_id = (int) get_post_field('post_author', $story_id);
     $author_name = get_the_author_meta('display_name', $author_id);
-    $author_url = get_author_posts_url($author_id);
+    $author_url = function_exists('hw_profile_url_for_user')
+        ? hw_profile_url_for_user((int) $author_id)
+        : get_author_posts_url($author_id);
 
     $excerpt = has_excerpt($story_id)
         ? get_the_excerpt($story_id)
@@ -985,8 +1025,9 @@ function hw_story_hero_shortcode($atts = []) {
     $chapters = hw_hero_get_chapters($story_id);
     $chapter_count = (int) $chapters->found_posts;
 
-    $is_following = hw_hero_find_interaction_safe($story_id, 'follow') ? true : false;
-    $is_favorited = hw_hero_find_interaction_safe($story_id, 'favorite') ? true : false;
+    $is_following = function_exists('hw_reader_follows_story')
+        ? hw_reader_follows_story($story_id)
+        : (hw_hero_find_interaction_safe($story_id, 'follow') || hw_hero_find_interaction_safe($story_id, 'favorite'));
     $reader_status = hw_hero_reader_status($story_id);
 
     $hw_rating_public = hw_hero_ratings_public($story_id);
@@ -996,8 +1037,9 @@ function hw_story_hero_shortcode($atts = []) {
     $rating_breakdown = is_array($hw_rating_public['breakdown'] ?? null) ? $hw_rating_public['breakdown'] : [];
     $recommend_percent = (float) hw_hero_meta($story_id, 'recommend_percent', 0);
 
-    $follow_count = hw_hero_number($story_id, 'follow_count');
-    $favorite_count = hw_hero_number($story_id, 'favorite_count');
+    $follow_count = function_exists('hw_story_public_follow_count')
+        ? (int) hw_story_public_follow_count($story_id)
+        : hw_hero_number($story_id, 'follow_count');
     $total_views = hw_hero_number($story_id, 'total_views');
     $unique_views = hw_hero_number($story_id, 'unique_views');
 
@@ -1148,20 +1190,30 @@ function hw_story_hero_shortcode($atts = []) {
                         </span>
                     </button>
 
-                    <button
-                        class="hw-action-btn <?php echo $is_favorited ? 'is-active' : ''; ?>"
-                        type="button"
-                        data-hw-action="toggle-interaction"
-                        data-type="favorite"
-                    >
-                        <span class="hw-action-icon">
-                            <?php echo hw_story_hero_safe_icon('heart'); ?>
-                        </span>
+                    <?php
+                    $hw_support_html = function_exists('hw_story_support_link_html')
+                        ? hw_story_support_link_html((int) $story_id, 'hw-action-btn hw-support-link')
+                        : '';
+                    if ($hw_support_html !== '') {
+                        echo $hw_support_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper
+                    }
+                    ?>
 
-                        <span class="hw-action-label">
-                            <?php echo $is_favorited ? 'Favorited' : 'Favorite'; ?>
-                        </span>
-                    </button>
+                    <details class="hw-trust-report" data-hw-trust-report>
+                        <summary><?php esc_html_e('Report stolen work', 'default'); ?></summary>
+                        <form data-hw-trust-report-form data-story-id="<?php echo esc_attr((string) $story_id); ?>">
+                            <label>
+                                <span><?php esc_html_e('Evidence URL', 'default'); ?></span>
+                                <input type="url" name="evidence_url" required placeholder="https://" />
+                            </label>
+                            <label>
+                                <span><?php esc_html_e('Notes (optional)', 'default'); ?></span>
+                                <textarea name="notes" rows="3" maxlength="2000"></textarea>
+                            </label>
+                            <button type="submit" class="hw-action-btn"><?php esc_html_e('Submit report', 'default'); ?></button>
+                            <p data-hw-trust-report-msg hidden></p>
+                        </form>
+                    </details>
 
                     <div class="hw-list-dropdown" data-hw-custom-lists>
 
@@ -1300,10 +1352,22 @@ function hw_story_hero_shortcode($atts = []) {
                             'Writing' => hw_hero_rating_category_score($story_id, 'writing', $rating_breakdown),
                             'Pacing' => hw_hero_rating_category_score($story_id, 'pacing', $rating_breakdown),
                         ];
+                        $any_bar_score = false;
+                        foreach ($bar_rows as $score_check) {
+                            if ((float) $score_check > 0) {
+                                $any_bar_score = true;
+                                break;
+                            }
+                        }
+                        if (!$any_bar_score) :
+                            ?>
+                            <p class="hw-rating-bars__empty"><?php esc_html_e('Not enough ratings yet', 'default'); ?></p>
+                        <?php endif; ?>
 
+                        <?php
                         foreach ($bar_rows as $label => $score):
                             $score = (float) $score;
-                            $has_score = $score >= 0;
+                            $has_score = $score > 0;
                             $display_score = $has_score ? $score : 0;
                             $percent = max(0, min(100, ($display_score / 5) * 100));
                         ?>
@@ -1321,7 +1385,7 @@ function hw_story_hero_shortcode($atts = []) {
                                     if ($has_score) {
                                         echo esc_html(hw_hero_clean_score($display_score));
                                     } else {
-                                        esc_html_e('Not enough ratings yet', 'default');
+                                        echo '—';
                                     }
                                     ?>
                                 </strong>
@@ -1768,15 +1832,6 @@ function hw_story_hero_shortcode($atts = []) {
 
                     <div class="hw-stat-card">
                         <span class="hw-stat-icon">
-                            <?php echo hw_story_hero_safe_icon('heart'); ?>
-                        </span>
-                        <span class="hw-stat-label">Favorites</span>
-                        <strong><?php echo esc_html($favorite_count); ?></strong>
-                        <small>Saved by Readers</small>
-                    </div>
-
-                    <div class="hw-stat-card">
-                        <span class="hw-stat-icon">
                             <?php echo hw_story_hero_safe_icon('clock'); ?>
                         </span>
                         <span class="hw-stat-label">Update Frequency</span>
@@ -2030,7 +2085,7 @@ function hw_story_hero_shortcode($atts = []) {
 
                     $toc_total_chapters = count($chapter_rows);
                     ?>
-                    <p class="hw-toc-total-line"><strong data-hw-toc-chapter-total><?php echo esc_html(number_format_i18n($toc_total_chapters)); ?></strong> <?php echo esc_html__('chapters', 'default'); ?></p>
+                    <p class="hw-toc-total-line"><strong data-hw-toc-chapter-total><?php echo esc_html(number_format_i18n($toc_total_chapters)); ?></strong> <?php echo esc_html(_n('chapter', 'chapters', $toc_total_chapters, 'default')); ?></p>
                     <?php
 
                     $render_chapter = function ($row) { ?>
@@ -2044,13 +2099,14 @@ function hw_story_hero_shortcode($atts = []) {
                         >
                             <a class="hw-chapter-main" href="<?php echo esc_url($row['url']); ?>">
                                 <span class="hw-chapter-number"><?php echo esc_html($row['number']); ?></span>
-                                <?php if ($row['is_new']): ?><span class="hw-chapter-badge hw-chapter-badge-new">New</span><?php endif; ?>
-                                <strong><?php echo esc_html($row['title']); ?></strong>
-                                <small>
-                                    <span><?php echo hw_story_hero_safe_icon('calendar'); ?> <?php echo esc_html($row['date_human']); ?></span>
-                                    <span>&middot;</span>
-                                    <span><?php echo hw_story_hero_safe_icon('clock'); ?> <?php echo esc_html(hw_format_minutes_label($row['minutes'])); ?> read</span>
-                                </small>
+                                <span class="hw-chapter-copy">
+                                    <?php if ($row['is_new']): ?><span class="hw-chapter-badge hw-chapter-badge-new">New</span><?php endif; ?>
+                                    <strong class="hw-chapter-title"><?php echo esc_html($row['title']); ?></strong>
+                                    <span class="hw-chapter-meta">
+                                        <span class="hw-chapter-meta__item"><?php echo hw_story_hero_safe_icon('calendar'); ?> <?php echo esc_html($row['date_human']); ?></span>
+                                        <span class="hw-chapter-meta__item"><?php echo hw_story_hero_safe_icon('clock'); ?> <?php echo esc_html(hw_format_minutes_label($row['minutes'])); ?> read</span>
+                                    </span>
+                                </span>
                             </a>
                             <span class="hw-chapter-read-state hw-chapter-read-state-<?php echo esc_attr($row['read_state']); ?>">
                                 <?php
@@ -2059,15 +2115,14 @@ function hw_story_hero_shortcode($atts = []) {
                                     : ($row['read_state'] === 'read' ? 'Read' : 'Unread');
                                 ?>
                             </span>
-                            <button
-                                type="button"
-                                class="hw-chapter-like-btn"
-                                data-hw-action="toggle-chapter-like"
-                                data-chapter-id="<?php echo esc_attr($row['id']); ?>"
+                            <span
+                                class="hw-chapter-heart-count"
+                                title="<?php echo esc_attr__('Chapter likes', 'default'); ?>"
+                                aria-label="<?php echo esc_attr(sprintf(__('%s chapter likes', 'default'), (string) $row['likes'])); ?>"
                             >
-                                <?php echo hw_story_hero_safe_icon('thumbs-up'); ?>
+                                <?php echo hw_story_hero_safe_icon('heart'); ?>
                                 <span data-hw-chapter-like-count="<?php echo esc_attr($row['id']); ?>"><?php echo esc_html($row['likes']); ?></span>
-                            </button>
+                            </span>
                             <span class="hw-chapter-go" aria-hidden="true">&rsaquo;</span>
                         </article>
                     <?php };
@@ -2430,9 +2485,15 @@ function hw_story_hero_shortcode($atts = []) {
         <!-- COMMUNITY -->
         <section class="hw-tab-panel" data-panel="community">
 
-            <div class="hw-card">
-                <h2>Community</h2>
-                <p class="hw-empty">Community discussion and reader activity can be added here later.</p>
+            <div class="hw-community-host">
+                <?php
+                if (function_exists('hw_community_render_topics_panel')) {
+                    echo hw_community_render_topics_panel('story', (int) $story_id, ['compact' => true]); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                } else {
+                    echo '<h2>' . esc_html__('Community', 'default') . '</h2>';
+                    echo '<p class="hw-empty">' . esc_html__('Community discussion will appear here.', 'default') . '</p>';
+                }
+                ?>
             </div>
 
         </section>
@@ -2700,7 +2761,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
         $chapter_likes = (int) get_post_meta($chapter_id, 'hw_chapter_like_count', true);
         $chapter_liked = function_exists('hw_find_chapter_like') ? (bool) hw_find_chapter_like($chapter_id) : false;
 
-        $css_path = hw_chapter_reader_resolve_theme_asset_path('css/HearthWriteChapterReader.css');
+        $css_path = hw_chapter_reader_resolve_theme_asset_path('CSS/HearthWriteChapterReader.css');
         $child_css_enqueued = wp_style_is('kchw-hw-chapter-reader', 'enqueued') || wp_style_is('kchw-hw-chapter-reader', 'queue');
         $css = '';
         if (!$child_css_enqueued && $css_path !== '' && is_readable($css_path)) {
@@ -2742,7 +2803,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 <span class="hw-chapter-progress-chrome__note" data-hw-chapter-progress-note hidden></span>
             </div>
         </div>
-        <div class="hw-reader-focus-chrome hw-focus-toolbar-visible" data-hw-focus-chrome data-hw-focus-toolbar hidden>
+        <div class="hw-reader-focus-chrome" data-hw-focus-chrome data-hw-focus-toolbar hidden>
             <button type="button" class="hw-reader-focus-exit" data-hw-distraction-toggle data-hw-distraction-exit><?php echo esc_html__('Exit Distraction-free Mode', 'default'); ?></button>
             <div class="hw-reader-focus-toolbar" role="toolbar" aria-label="<?php echo esc_attr__('Quick reading controls', 'default'); ?>">
                 <div class="hw-reader-focus-group" role="group" aria-label="<?php echo esc_attr__('Font size', 'default'); ?>">
@@ -2833,7 +2894,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                         <span data-chapter-like-count><?php echo esc_html(number_format_i18n($chapter_likes)); ?></span>
                     </span>
                     <span><?php echo $icon_chat; ?><?php echo esc_html(number_format_i18n($comment_count)); ?></span>
-                    <button type="button" class="hw-chapter-main__meta-bookmark" data-chapter-scroll-bookmark data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" aria-pressed="false" title="<?php echo esc_attr__('Place bookmark here', 'default'); ?>"><?php echo $icon_bookmark; ?></button>
+                    <button type="button" class="hw-chapter-main__meta-bookmark hw-reader-bookmark" data-chapter-scroll-bookmark data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" aria-pressed="false" title="<?php echo esc_attr__('Place bookmark here', 'default'); ?>"><?php echo $icon_bookmark; ?></button>
                 </div>
                 <div class="hw-chapter-main__ornament" aria-hidden="true"><span></span><span class="hw-chapter-main__ornament-icon">✦</span><span></span></div>
                 <div class="hw-chapter-body hw-reader-content" data-hw-reader-article>
@@ -2846,7 +2907,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                             <span class="hw-chapter-discussion-tab__label"><?php echo esc_html__('Discussion', 'default'); ?></span>
                             <span class="hw-chapter-discussion-tab__count"><?php echo esc_html(number_format_i18n($comment_count)); ?></span>
                         </span>
-                        <span class="hw-chapter-discussion-tab__hint"><?php echo esc_html__('Join the conversation', 'default'); ?></span>
+                        <span class="hw-chapter-discussion-tab__hint"><?php echo esc_html__('Talk about this chapter', 'default'); ?></span>
                         <span class="hw-chapter-discussion-tab__chevron" aria-hidden="true">▾</span>
                     </button>
                     <div class="hw-chapter-discussion-tab__drawer" data-hw-discussion-drawer>
@@ -2865,33 +2926,33 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                         <div class="hw-reader-tools__block">
                             <div class="hw-reader-tools__legend"><?php echo esc_html__('Typography', 'default'); ?></div>
                             <div class="hw-reader-tools__group" role="group" aria-label="<?php echo esc_attr__('Font size', 'default'); ?>">
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--text" aria-pressed="false" tabindex="-1"><span class="hw-reader-tool-btn__text">A-</span></button>
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--text is-selected" aria-pressed="true" tabindex="-1"><span class="hw-reader-tool-btn__text">A</span></button>
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--text" aria-pressed="false" tabindex="-1"><span class="hw-reader-tool-btn__text">A+</span></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--text" data-reader-font="decrease" aria-pressed="false"><span class="hw-reader-tool-btn__text">A-</span></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--text is-selected" data-reader-font="default" aria-pressed="true"><span class="hw-reader-tool-btn__text">A</span></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--text" data-reader-font="increase" aria-pressed="false"><span class="hw-reader-tool-btn__text">A+</span></button>
                             </div>
                         </div>
                         <div class="hw-reader-tools__block">
                             <div class="hw-reader-tools__legend"><?php echo esc_html__('Theme', 'default'); ?></div>
                             <div class="hw-reader-tools__group" role="group" aria-label="<?php echo esc_attr__('Theme', 'default'); ?>">
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon is-selected" aria-pressed="true" title="<?php echo esc_attr__('Light', 'default'); ?>" tabindex="-1"><span class="hw-reader-tool-btn__glyph" aria-hidden="true">☀</span></button>
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" aria-pressed="false" title="<?php echo esc_attr__('Ember', 'default'); ?>" tabindex="-1"><span class="hw-reader-tool-btn__glyph" aria-hidden="true">✦</span></button>
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" aria-pressed="false" title="<?php echo esc_attr__('Dark', 'default'); ?>" tabindex="-1"><span class="hw-reader-tool-btn__glyph" aria-hidden="true">☽</span></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon is-selected" data-hw-reader-theme="" aria-pressed="true" title="<?php echo esc_attr__('Default', 'default'); ?>"><span class="hw-reader-tool-btn__glyph" aria-hidden="true">☀</span></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" data-hw-reader-theme="hw-reader-theme-ember" aria-pressed="false" title="<?php echo esc_attr__('Ember', 'default'); ?>"><span class="hw-reader-tool-btn__glyph" aria-hidden="true">✦</span></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" data-hw-reader-theme="hw-reader-theme-light" aria-pressed="false" title="<?php echo esc_attr__('Light', 'default'); ?>"><span class="hw-reader-tool-btn__glyph" aria-hidden="true">☽</span></button>
                             </div>
                         </div>
                         <div class="hw-reader-tools__block">
                             <div class="hw-reader-tools__legend"><?php echo esc_html__('Line spacing', 'default'); ?></div>
                             <div class="hw-reader-tools__group" role="group" aria-label="<?php echo esc_attr__('Line spacing', 'default'); ?>">
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" aria-pressed="false" title="<?php echo esc_attr__('Compact', 'default'); ?>" tabindex="-1"><?php echo $svg_line_compact; ?></button>
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon is-selected" aria-pressed="true" title="<?php echo esc_attr__('Comfortable', 'default'); ?>" tabindex="-1"><?php echo $svg_line_comfort; ?></button>
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" aria-pressed="false" title="<?php echo esc_attr__('Spacious', 'default'); ?>" tabindex="-1"><?php echo $svg_line_spacious; ?></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" data-reader-line-height="decrease" aria-pressed="false" title="<?php echo esc_attr__('Compact', 'default'); ?>"><?php echo $svg_line_compact; ?></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon is-selected" data-reader-line-height="default" aria-pressed="true" title="<?php echo esc_attr__('Comfortable', 'default'); ?>"><?php echo $svg_line_comfort; ?></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" data-reader-line-height="increase" aria-pressed="false" title="<?php echo esc_attr__('Spacious', 'default'); ?>"><?php echo $svg_line_spacious; ?></button>
                             </div>
                         </div>
                         <div class="hw-reader-tools__block">
                             <div class="hw-reader-tools__legend"><?php echo esc_html__('Reading width', 'default'); ?></div>
                             <div class="hw-reader-tools__group" role="group" aria-label="<?php echo esc_attr__('Reading width', 'default'); ?>">
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" aria-pressed="false" title="<?php echo esc_attr__('Narrow', 'default'); ?>" tabindex="-1"><?php echo $svg_col_narrow; ?></button>
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon is-selected" aria-pressed="true" title="<?php echo esc_attr__('Standard', 'default'); ?>" tabindex="-1"><?php echo $svg_col_standard; ?></button>
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" aria-pressed="false" title="<?php echo esc_attr__('Wide', 'default'); ?>" tabindex="-1"><?php echo $svg_col_wide; ?></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" data-hw-reader-width-preset="narrow" aria-pressed="false" title="<?php echo esc_attr__('Narrow', 'default'); ?>"><?php echo $svg_col_narrow; ?></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon is-selected" data-hw-reader-width-preset="comfortable" aria-pressed="true" title="<?php echo esc_attr__('Standard', 'default'); ?>"><?php echo $svg_col_standard; ?></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" data-hw-reader-width-preset="wide" aria-pressed="false" title="<?php echo esc_attr__('Wide', 'default'); ?>"><?php echo $svg_col_wide; ?></button>
                             </div>
                         </div>
                         <div class="hw-reader-tools__block hw-reader-tools__block--switch">
@@ -2927,9 +2988,11 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
             <a data-hw-footer-prev href="<?php echo esc_url($prev_url !== '' ? $prev_url : '#'); ?>"<?php echo $prev_url === '' ? ' aria-disabled="true"' : ''; ?>><?php echo esc_html__('Previous Chapter', 'default'); ?></a>
             <a href="#hw-chapter-layout-top"><?php echo esc_html__('Back to top', 'default'); ?></a>
             <span class="hw-chapter-bottom__static"><?php echo esc_html__('Add to Library', 'default'); ?></span>
-            <span class="hw-chapter-bottom__likes hw-chapter-bottom__static">
-                <button type="button" class="hw-reader-bottom-heart" data-reader-bottom-like aria-pressed="<?php echo $chapter_liked ? 'true' : 'false'; ?>" title="<?php echo esc_attr__('Like chapter', 'default'); ?>"><?php echo $icon_heart; ?></button>
-                <span class="hw-reader-bottom-heart-count" data-reader-bottom-like-count><?php echo esc_html(number_format_i18n($chapter_likes)); ?></span>
+            <span class="hw-chapter-bottom__likes">
+                <button type="button" class="hw-reader-bottom-action hw-reader-bottom-like-action" data-reader-bottom-like aria-pressed="<?php echo $chapter_liked ? 'true' : 'false'; ?>" title="<?php echo esc_attr__('Like chapter', 'default'); ?>">
+                    <?php echo $icon_heart; ?>
+                    <span class="hw-reader-bottom-heart-count" data-reader-bottom-like-count><?php echo esc_html(number_format_i18n($chapter_likes)); ?></span>
+                </button>
             </span>
             <a data-hw-footer-next class="hw-chapter-bottom__primary" href="<?php echo esc_url($next_url !== '' ? $next_url : '#'); ?>"<?php echo $next_url === '' ? ' aria-disabled="true"' : ''; ?>><?php echo esc_html__('Continue to Next Chapter', 'default'); ?></a>
         </nav>
@@ -3111,7 +3174,7 @@ if (!function_exists('hw_chapter_reader_enqueue_frontend_script')) {
             'restBase' => esc_url_raw(rest_url('hearthwrite/v1/chapter-reader/')),
             'nextLabel' => __('Continue to Next Chapter', 'default'),
             'discussionLabel' => __('Discussion', 'default'),
-            'discussionCta' => __('Join the conversation', 'default'),
+            'discussionCta' => __('Talk about this chapter', 'default'),
             'icons' => [
                 'clock' => function_exists('hw_icon') ? hw_icon('clock', 'hw-chapter-main__meta-icon') : '◷',
                 'calendar' => function_exists('hw_icon') ? hw_icon('calendar', 'hw-chapter-main__meta-icon') : '◉',

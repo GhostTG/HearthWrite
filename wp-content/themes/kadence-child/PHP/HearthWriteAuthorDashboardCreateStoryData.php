@@ -501,6 +501,7 @@ if (!function_exists('hw_cs_sanitize_identity_payload')) {
             }, (array) ($source['content_warnings'] ?? []))))),
             'original_language' => sanitize_text_field((string) ($source['original_language'] ?? '')),
             'alternate_title' => sanitize_text_field((string) ($source['alternate_title'] ?? '')),
+            'story_id' => absint($source['story_id'] ?? 0),
         ];
 
         if (!in_array($data['language'], $allowed_lang, true)) {
@@ -562,7 +563,10 @@ if (!function_exists('hw_cs_identity_post_from_state')) {
         }
 
         $existing = hw_cs_get_identity_wizard_state($user_id);
-        $story_id = absint($existing['story_id'] ?? 0);
+        $story_id = absint($data['story_id'] ?? ($existing['story_id'] ?? 0));
+        if ($story_id > 0 && !hw_cs_user_owns_story($user_id, $story_id)) {
+            $story_id = 0;
+        }
         $post_title = $data['title'] !== '' ? $data['title'] : __('Untitled Story Draft', 'default');
         $post_excerpt = $data['pitch'] !== '' ? $data['pitch'] : '';
 
@@ -626,6 +630,7 @@ if (!function_exists('hw_cs_ajax_identity_autosave')) {
             wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
         }
         $payload = [
+            'story_id' => isset($_POST['story_id']) ? absint($_POST['story_id']) : 0,
             'title' => isset($_POST['title']) ? wp_unslash($_POST['title']) : '',
             'subtitle' => isset($_POST['subtitle']) ? wp_unslash($_POST['subtitle']) : '',
             'pitch' => isset($_POST['pitch']) ? wp_unslash($_POST['pitch']) : '',
@@ -651,6 +656,7 @@ if (!function_exists('hw_cs_ajax_identity_save_draft')) {
             wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
         }
         $payload = [
+            'story_id' => isset($_POST['story_id']) ? absint($_POST['story_id']) : 0,
             'title' => isset($_POST['title']) ? wp_unslash($_POST['title']) : '',
             'subtitle' => isset($_POST['subtitle']) ? wp_unslash($_POST['subtitle']) : '',
             'pitch' => isset($_POST['pitch']) ? wp_unslash($_POST['pitch']) : '',
@@ -681,6 +687,7 @@ if (!function_exists('hw_cs_ajax_identity_next_step')) {
             wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
         }
         $payload = [
+            'story_id' => isset($_POST['story_id']) ? absint($_POST['story_id']) : 0,
             'title' => isset($_POST['title']) ? wp_unslash($_POST['title']) : '',
             'subtitle' => isset($_POST['subtitle']) ? wp_unslash($_POST['subtitle']) : '',
             'pitch' => isset($_POST['pitch']) ? wp_unslash($_POST['pitch']) : '',
@@ -716,15 +723,227 @@ if (!function_exists('hw_cs_ajax_identity_next_step')) {
     }
 }
 
+if (!function_exists('hw_cs_user_owns_story')) {
+    function hw_cs_user_owns_story($user_id, $story_id) {
+        $user_id = absint($user_id);
+        $story_id = absint($story_id);
+        if ($user_id <= 0 || $story_id <= 0) {
+            return false;
+        }
+        $post = get_post($story_id);
+        if (!$post || $post->post_type !== 'story') {
+            return false;
+        }
+        if ((int) $post->post_author === $user_id) {
+            return true;
+        }
+        return current_user_can('edit_post', $story_id);
+    }
+}
+
+if (!function_exists('hw_cs_apply_genre_discovery')) {
+    /**
+     * @param int   $story_id
+     * @param array $payload
+     * @return array{ok:bool,errors?:array<string,string>,message?:string}
+     */
+    function hw_cs_apply_genre_discovery($story_id, array $payload) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return ['ok' => false, 'message' => __('Missing story draft.', 'default')];
+        }
+
+        $errors = [];
+        $primary = absint($payload['primary_genre'] ?? 0);
+        $secondary = array_values(array_unique(array_filter(array_map('absint', (array) ($payload['secondary_genres'] ?? [])))));
+        $secondary = array_values(array_filter($secondary, static function ($id) use ($primary) {
+            return $id > 0 && $id !== $primary;
+        }));
+        if (count($secondary) > 3) {
+            $errors['secondary_genres'] = __('You can select up to 3 secondary genres.', 'default');
+            $secondary = array_slice($secondary, 0, 3);
+        }
+
+        $has_genres = taxonomy_exists('genre') && !empty(hw_cs_get_genre_terms());
+        if ($has_genres && $primary <= 0) {
+            $errors['primary_genre'] = __('Primary genre is required.', 'default');
+        }
+        if (!empty($errors)) {
+            return ['ok' => false, 'errors' => $errors, 'message' => __('Please complete required fields.', 'default')];
+        }
+
+        if (taxonomy_exists('genre')) {
+            $genre_ids = [];
+            if ($primary > 0) {
+                $genre_ids[] = $primary;
+            }
+            foreach ($secondary as $gid) {
+                $genre_ids[] = $gid;
+            }
+            wp_set_object_terms($story_id, array_values(array_unique($genre_ids)), 'genre', false);
+        }
+
+        $tag_ids = array_values(array_unique(array_filter(array_map('absint', (array) ($payload['tag_ids'] ?? [])))));
+        if (taxonomy_exists('story_tag')) {
+            wp_set_object_terms($story_id, $tag_ids, 'story_tag', false);
+        }
+
+        update_post_meta($story_id, 'hw_create_story_step', 3);
+        return ['ok' => true];
+    }
+}
+
+if (!function_exists('hw_cs_ajax_genre_next_step')) {
+    function hw_cs_ajax_genre_next_step() {
+        check_ajax_referer('hw_create_story', 'nonce');
+        if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
+            wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
+        }
+        $user_id = get_current_user_id();
+        $story_id = absint($_POST['story_id'] ?? 0);
+        if ($story_id <= 0) {
+            $state = hw_cs_get_identity_wizard_state($user_id);
+            $story_id = absint($state['story_id'] ?? 0);
+        }
+        if (!hw_cs_user_owns_story($user_id, $story_id)) {
+            wp_send_json_error(['message' => __('You cannot edit this story draft.', 'default')], 403);
+        }
+
+        $payload = [
+            'primary_genre' => absint($_POST['primary_genre'] ?? 0),
+            'secondary_genres' => isset($_POST['secondary_genres']) ? (array) wp_unslash($_POST['secondary_genres']) : [],
+            'tag_ids' => isset($_POST['tag_ids']) ? (array) wp_unslash($_POST['tag_ids']) : [],
+        ];
+        $result = hw_cs_apply_genre_discovery($story_id, $payload);
+        if (!$result['ok']) {
+            wp_send_json_error([
+                'message' => $result['message'] ?? __('Could not save genres.', 'default'),
+                'errors' => $result['errors'] ?? [],
+            ]);
+        }
+
+        $redirect = hw_author_dashboard_create_story_url([
+            'hw_cs_flow' => 'fresh',
+            'hw_cs_step' => 'branding',
+            'story_id' => $story_id,
+        ]);
+        wp_send_json_success([
+            'message' => __('Discovery details saved.', 'default'),
+            'story_id' => $story_id,
+            'redirect' => $redirect,
+        ]);
+    }
+}
+
+if (!function_exists('hw_cs_ajax_branding_next_step')) {
+    function hw_cs_ajax_branding_next_step() {
+        check_ajax_referer('hw_create_story', 'nonce');
+        if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
+            wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
+        }
+        $user_id = get_current_user_id();
+        $story_id = absint($_POST['story_id'] ?? 0);
+        if ($story_id <= 0) {
+            $state = hw_cs_get_identity_wizard_state($user_id);
+            $story_id = absint($state['story_id'] ?? 0);
+        }
+        if (!hw_cs_user_owns_story($user_id, $story_id)) {
+            wp_send_json_error(['message' => __('You cannot edit this story draft.', 'default')], 403);
+        }
+
+        if (!empty($_FILES['cover']['tmp_name'])) {
+            $upload = hw_cs_handle_cover_upload();
+            if (empty($upload['ok'])) {
+                wp_send_json_error(['message' => $upload['error'] ?? __('Cover upload failed.', 'default')]);
+            }
+            $aid = (int) ($upload['attachment_id'] ?? 0);
+            if ($aid > 0) {
+                set_post_thumbnail($story_id, $aid);
+            }
+        }
+
+        update_post_meta($story_id, 'hw_create_story_step', 4);
+        $redirect = hw_author_dashboard_create_story_url([
+            'hw_cs_flow' => 'fresh',
+            'hw_cs_step' => 'chapters',
+            'story_id' => $story_id,
+        ]);
+        $thumb = get_the_post_thumbnail_url($story_id, 'medium');
+        wp_send_json_success([
+            'message' => __('Cover saved.', 'default'),
+            'story_id' => $story_id,
+            'cover_url' => $thumb ? (string) $thumb : '',
+            'redirect' => $redirect,
+        ]);
+    }
+}
+
+if (!function_exists('hw_cs_ajax_reader_experience_save')) {
+    function hw_cs_ajax_reader_experience_save() {
+        check_ajax_referer('hw_create_story', 'nonce');
+        if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
+            wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
+        }
+        $user_id = get_current_user_id();
+        $story_id = absint($_POST['story_id'] ?? 0);
+        if (!hw_cs_user_owns_story($user_id, $story_id)) {
+            wp_send_json_error(['message' => __('You cannot edit this story draft.', 'default')], 403);
+        }
+        $comments = !empty($_POST['comments_enabled']) ? '1' : '0';
+        $ratings = !empty($_POST['ratings_enabled']) ? '1' : '0';
+        update_post_meta($story_id, 'hw_story_comments_enabled', $comments);
+        update_post_meta($story_id, 'hw_story_ratings_enabled', $ratings);
+        update_post_meta($story_id, 'hw_create_story_step', 5);
+        $redirect = hw_author_dashboard_create_story_url([
+            'hw_cs_flow' => 'fresh',
+            'hw_cs_step' => 'monetization',
+            'story_id' => $story_id,
+        ]);
+        wp_send_json_success(['redirect' => $redirect, 'story_id' => $story_id]);
+    }
+}
+
+if (!function_exists('hw_cs_ajax_monetization_save')) {
+    function hw_cs_ajax_monetization_save() {
+        check_ajax_referer('hw_create_story', 'nonce');
+        if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
+            wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
+        }
+        $user_id = get_current_user_id();
+        $story_id = absint($_POST['story_id'] ?? 0);
+        if (!hw_cs_user_owns_story($user_id, $story_id)) {
+            wp_send_json_error(['message' => __('You cannot edit this story draft.', 'default')], 403);
+        }
+        $url = isset($_POST['support_url']) ? esc_url_raw(wp_unslash((string) $_POST['support_url'])) : '';
+        if ($url === '' || !preg_match('#^https?://#i', $url)) {
+            delete_post_meta($story_id, 'hw_support_url');
+        } else {
+            update_post_meta($story_id, 'hw_support_url', $url);
+        }
+        update_post_meta($story_id, 'hw_create_story_step', 6);
+        $redirect = hw_author_dashboard_create_story_url([
+            'hw_cs_flow' => 'fresh',
+            'hw_cs_step' => 'publishing',
+            'story_id' => $story_id,
+        ]);
+        wp_send_json_success(['redirect' => $redirect, 'story_id' => $story_id]);
+    }
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    Story Import — AJAX Handlers
    ═══════════════════════════════════════════════════════════════════ */
 
 if (!function_exists('hw_import_ensure_parsers')) {
     function hw_import_ensure_parsers() {
-        $path = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteImportParsers.php';
-        if (is_readable($path)) {
-            require_once $path;
+        $base = trailingslashit(get_stylesheet_directory()) . 'PHP/';
+        $parsers = $base . 'HearthWriteImportParsers.php';
+        if (is_readable($parsers)) {
+            require_once $parsers;
+        }
+        $url = $base . 'HearthWriteImportUrl.php';
+        if (is_readable($url)) {
+            require_once $url;
         }
     }
 }
@@ -817,6 +1036,7 @@ if (!function_exists('hw_import_ajax_upload_file')) {
 
         wp_send_json_success([
             'token'          => $token,
+            'import_status'  => !empty($parsed['warnings']) ? 'needs_review' : 'completed',
             'title'          => $parsed['title'],
             'author'         => $parsed['author'],
             'description'    => $parsed['description'],
@@ -872,6 +1092,7 @@ if (!function_exists('hw_import_ajax_parse_paste')) {
 
         wp_send_json_success([
             'token'          => $token,
+            'import_status'  => !empty($parsed['warnings']) ? 'needs_review' : 'completed',
             'title'          => $parsed['title'],
             'author'         => $parsed['author'],
             'description'    => $parsed['description'],
@@ -890,6 +1111,166 @@ if (!function_exists('hw_import_ajax_parse_paste')) {
             }, $parsed['chapters']),
             'duplicate'      => null,
             'source_type'    => 'paste',
+        ]);
+    }
+}
+
+if (!function_exists('hw_import_ajax_chapter_preview_map')) {
+    /**
+     * @param list<array<string,mixed>> $chapters
+     * @return list<array<string,mixed>>
+     */
+    function hw_import_ajax_chapter_preview_map(array $chapters) {
+        return array_map(static function ($ch) {
+            $preview = (string) ($ch['preview'] ?? '');
+            if ($preview === '') {
+                $preview = mb_substr(wp_strip_all_tags((string) ($ch['content'] ?? '')), 0, 200);
+            }
+            return [
+                'title'         => (string) ($ch['title'] ?? ''),
+                'order'         => (int) ($ch['order'] ?? 0),
+                'word_count'    => (int) ($ch['word_count'] ?? 0),
+                'needs_review'  => !empty($ch['needs_review']),
+                'review_reason' => (string) ($ch['review_reason'] ?? ''),
+                'preview'       => $preview,
+                'body_fetched'  => !empty($ch['body_fetched']) || (int) ($ch['word_count'] ?? 0) > 0,
+                'source_url'    => (string) ($ch['source_url'] ?? ''),
+            ];
+        }, $chapters);
+    }
+}
+
+if (!function_exists('hw_import_ajax_parse_url')) {
+    function hw_import_ajax_parse_url() {
+        hw_import_check_auth();
+        hw_import_ensure_parsers();
+        if (function_exists('hw_rate_limit_fail_json')) {
+            hw_rate_limit_fail_json('hw_import_parse_url', 6, HOUR_IN_SECONDS);
+        }
+        if (!function_exists('hw_import_parse_url')) {
+            wp_send_json_error(['message' => __('URL import is unavailable.', 'default')]);
+        }
+
+        $url = isset($_POST['url']) ? esc_url_raw(wp_unslash((string) $_POST['url'])) : '';
+        if ($url === '' || !preg_match('#^https?://#i', $url)) {
+            wp_send_json_error(['message' => __('Enter a valid story URL.', 'default')]);
+        }
+
+        $platform = function_exists('hw_import_detect_platform') ? hw_import_detect_platform($url) : 'generic';
+        if ($platform === 'unsupported') {
+            wp_send_json_error(['message' => __('That URL is not supported for import.', 'default')]);
+        }
+
+        $parsed = hw_import_parse_url($url, ['fill_bodies' => false]);
+        if (empty($parsed['chapters']) || !is_array($parsed['chapters'])) {
+            wp_send_json_error([
+                'message' => !empty($parsed['warnings'][0])
+                    ? (string) $parsed['warnings'][0]
+                    : __('Could not detect chapters from that URL.', 'default'),
+                'warnings' => $parsed['warnings'] ?? [],
+            ]);
+        }
+
+        $user_id = get_current_user_id();
+        $file_hash = function_exists('hw_import_url_source_hash')
+            ? hw_import_url_source_hash($url, (string) ($parsed['adapter_version'] ?? ''))
+            : hash('sha256', $url);
+        $duplicate = function_exists('hw_import_find_duplicate')
+            ? hw_import_find_duplicate($user_id, $file_hash)
+            : null;
+        if (!$duplicate && function_exists('hw_import_find_duplicate_cross_user')) {
+            $cross = hw_import_find_duplicate_cross_user($file_hash, $user_id);
+            if (is_array($cross)) {
+                $duplicate = $cross;
+            }
+        }
+
+        $token = wp_generate_password(32, false);
+        set_transient('hw_import_' . $token, [
+            'user_id'       => $user_id,
+            'file_path'     => '',
+            'file_hash'     => $file_hash,
+            'original_name' => '',
+            'source_type'   => (string) ($parsed['source_type'] ?? 'url'),
+            'source_url'    => (string) ($parsed['source_url'] ?? $url),
+            'platform'      => (string) ($parsed['platform'] ?? $platform),
+            'quality_tier'  => (string) ($parsed['quality_tier'] ?? ''),
+            'parsed'        => $parsed,
+        ], 2 * HOUR_IN_SECONDS);
+
+        $pending = (int) ($parsed['bodies_pending'] ?? 0);
+        wp_send_json_success([
+            'token'           => $token,
+            'import_status'   => ($pending > 0 || !empty($parsed['warnings'])) ? 'needs_review' : 'completed',
+            'title'           => $parsed['title'] ?? '',
+            'author'          => $parsed['author'] ?? '',
+            'description'     => $parsed['description'] ?? '',
+            'chapter_count'   => count($parsed['chapters']),
+            'word_count'      => (int) ($parsed['word_count'] ?? 0),
+            'warnings'        => $parsed['warnings'] ?? [],
+            'chapters'        => hw_import_ajax_chapter_preview_map($parsed['chapters']),
+            'duplicate'       => $duplicate,
+            'source_type'     => (string) ($parsed['source_type'] ?? 'url'),
+            'platform'        => (string) ($parsed['platform'] ?? $platform),
+            'quality_tier'    => (string) ($parsed['quality_tier'] ?? ''),
+            'source_url'      => (string) ($parsed['source_url'] ?? $url),
+            'bodies_pending'  => $pending,
+            'bodies_total'    => count($parsed['chapters']),
+            'chunk_size'      => function_exists('hw_import_url_chunk_size') ? hw_import_url_chunk_size() : 15,
+        ]);
+    }
+}
+
+if (!function_exists('hw_import_ajax_fetch_url_chunk')) {
+    function hw_import_ajax_fetch_url_chunk() {
+        hw_import_check_auth();
+        hw_import_ensure_parsers();
+        if (function_exists('hw_rate_limit_fail_json')) {
+            hw_rate_limit_fail_json('hw_import_url_chunk', 60, 60);
+        }
+        if (!function_exists('hw_import_url_fill_bodies')) {
+            wp_send_json_error(['message' => __('URL import is unavailable.', 'default')]);
+        }
+
+        $token = isset($_POST['token']) ? sanitize_text_field(wp_unslash($_POST['token'])) : '';
+        [$session, $error] = hw_import_get_session($token);
+        if ($error || !is_array($session)) {
+            wp_send_json_error(['message' => is_string($error) ? $error : __('Import session expired.', 'default')]);
+        }
+
+        $parsed = isset($session['parsed']) && is_array($session['parsed']) ? $session['parsed'] : [];
+        $chunk = isset($_POST['chunk_size']) ? absint($_POST['chunk_size']) : 0;
+        if ($chunk <= 0 && function_exists('hw_import_url_chunk_size')) {
+            $chunk = hw_import_url_chunk_size();
+        }
+        $parsed = hw_import_url_fill_bodies($parsed, $chunk);
+        if (function_exists('hw_import_url_persist_bodies')) {
+            $parsed = hw_import_url_persist_bodies($parsed, (int) ($session['user_id'] ?? get_current_user_id()), $token);
+        }
+        $strict = (($parsed['quality_tier'] ?? '') === 'best_effort') ? 'best_effort' : 'certified';
+        if (function_exists('hw_import_validate_result')) {
+            $v = hw_import_validate_result($parsed, $strict);
+            $parsed = $v['parsed'];
+            $parsed['ok'] = !empty($v['ok']) || ((int) ($parsed['bodies_pending'] ?? 0) > 0 && !empty($parsed['chapters']));
+        }
+        $session['parsed'] = $parsed;
+        if (function_exists('hw_import_save_session')) {
+            hw_import_save_session($token, $session);
+        } else {
+            set_transient('hw_import_' . $token, $session, 2 * HOUR_IN_SECONDS);
+        }
+
+        $pending = (int) ($parsed['bodies_pending'] ?? 0);
+        $total = count($parsed['chapters'] ?? []);
+        wp_send_json_success([
+            'token'          => $token,
+            'bodies_pending' => $pending,
+            'bodies_total'   => $total,
+            'bodies_done'    => max(0, $total - $pending),
+            'word_count'     => (int) ($parsed['word_count'] ?? 0),
+            'warnings'       => $parsed['warnings'] ?? [],
+            'chapters'       => hw_import_ajax_chapter_preview_map($parsed['chapters'] ?? []),
+            'complete'       => $pending <= 0,
         ]);
     }
 }
@@ -917,6 +1298,17 @@ if (!function_exists('hw_import_ajax_commit_draft')) {
         }
 
         $parsed = $import_data['parsed'];
+        if (function_exists('hw_import_url_hydrate_bodies') && is_array($parsed)) {
+            $parsed = hw_import_url_hydrate_bodies($parsed);
+            $import_data['parsed'] = $parsed;
+        }
+        $attestation = (array) ($import_data['attestation'] ?? []);
+        if (empty($attestation['accepted'])) {
+            wp_send_json_error([
+                'code' => 'ownership_required',
+                'message' => __('You must complete the rights attestation before creating a draft.', 'default'),
+            ], 400);
+        }
 
         $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : '';
         if ($title === '') {
@@ -936,6 +1328,13 @@ if (!function_exists('hw_import_ajax_commit_draft')) {
                     'title'   => isset($ch_edit['title']) ? sanitize_text_field(wp_unslash($ch_edit['title'])) : null,
                     'include' => !isset($ch_edit['include']) || !empty($ch_edit['include']),
                 ];
+            }
+        }
+
+        if (function_exists('hw_story_trust_rate_limit_action')) {
+            $rl = hw_story_trust_rate_limit_action($user_id, 'import_commit');
+            if (is_wp_error($rl)) {
+                wp_send_json_error(['message' => $rl->get_error_message(), 'code' => $rl->get_error_code()]);
             }
         }
 
@@ -961,11 +1360,67 @@ if (!function_exists('hw_import_ajax_commit_draft')) {
         update_post_meta($story_id, 'hw_import_chapter_count', count($parsed['chapters']));
         update_post_meta($story_id, 'hw_import_word_count', (int) ($parsed['word_count'] ?? 0));
         update_post_meta($story_id, 'hw_import_warnings', (array) ($parsed['warnings'] ?? []));
+        $ownership_status = sanitize_key((string) ($import_data['ownership_status'] ?? 'unverified'));
+        if ($ownership_status === '') {
+            $ownership_status = 'unverified';
+        }
+        // Imports always store enforce-oriented gate for publishing.
+        $gate = function_exists('hw_publish_gate_import_ownership')
+            ? null
+            : hw_import_compute_publish_gate($ownership_status);
         update_post_meta($story_id, 'hw_import_ownership_confirmed', $ownership ? '1' : '0');
+        update_post_meta($story_id, 'hw_import_ownership_status', $ownership_status);
+        update_post_meta($story_id, 'hw_import_attestation_accepted', !empty($attestation['accepted']) ? '1' : '0');
+        update_post_meta($story_id, 'hw_import_attestation_version', sanitize_text_field((string) ($attestation['version'] ?? 'v1.0')));
+        update_post_meta($story_id, 'hw_import_attestation_at', absint($attestation['timestamp'] ?? time()));
         update_post_meta($story_id, 'hw_import_parser_version', defined('HW_IMPORT_PARSER_VERSION') ? HW_IMPORT_PARSER_VERSION : '1.0.0');
         update_post_meta($story_id, 'hw_create_story_mode', 'import');
         update_post_meta($story_id, 'hw_create_story_step', 1);
         update_post_meta($story_id, 'story_status', 'ongoing');
+        if (!empty($description)) {
+            update_post_meta($story_id, 'hw_story_synopsis', $description);
+        }
+        if (!empty($import_data['verification']) && is_array($import_data['verification']) && function_exists('hw_story_persist_verification_meta')) {
+            hw_story_persist_verification_meta($story_id, (array) $import_data['verification'], $ownership_status);
+        } elseif (function_exists('hw_publish_gate_import_ownership')) {
+            // Ensure mode=import is set before recomputing.
+            $own = hw_publish_gate_import_ownership($story_id);
+            update_post_meta($story_id, 'hw_import_publish_gate', (string) ($own['gate'] ?? 'review_required'));
+        } elseif (is_array($gate)) {
+            update_post_meta($story_id, 'hw_import_publish_gate', (string) $gate['gate']);
+        }
+
+        $cross = function_exists('hw_import_find_duplicate_cross_user')
+            ? hw_import_find_duplicate_cross_user((string) ($import_data['file_hash'] ?? ''), $user_id)
+            : null;
+        if (is_array($cross)) {
+            update_post_meta($story_id, 'hw_import_cross_user_dup', '1');
+            update_post_meta($story_id, 'hw_import_cross_user_dup_story', (int) ($cross['story_id'] ?? 0));
+            $warnings = (array) ($parsed['warnings'] ?? []);
+            $warnings[] = (string) ($cross['message'] ?? __('Possible cross-account duplicate source.', 'default'));
+            $parsed['warnings'] = $warnings;
+            update_post_meta($story_id, 'hw_import_warnings', $warnings);
+        }
+        if (!empty($import_data['source_url']) || !empty($parsed['source_url'])) {
+            update_post_meta(
+                $story_id,
+                'hw_import_source_url',
+                esc_url_raw((string) ($import_data['source_url'] ?? $parsed['source_url'] ?? ''))
+            );
+        }
+        if (!empty($import_data['platform']) || !empty($parsed['platform'])) {
+            update_post_meta(
+                $story_id,
+                'hw_import_platform',
+                sanitize_key((string) ($import_data['platform'] ?? $parsed['platform'] ?? ''))
+            );
+        }
+        if (!empty($parsed['quality_tier'])) {
+            update_post_meta($story_id, 'hw_import_quality_tier', sanitize_key((string) $parsed['quality_tier']));
+        }
+        if (!empty($parsed['adapter_version'])) {
+            update_post_meta($story_id, 'hw_import_adapter_version', sanitize_text_field((string) $parsed['adapter_version']));
+        }
 
         if (taxonomy_exists('story_status')) {
             $term = term_exists('ongoing', 'story_status');
@@ -979,6 +1434,10 @@ if (!function_exists('hw_import_ajax_commit_draft')) {
         $chapters_created = 0;
         foreach ($parsed['chapters'] as $idx => $ch) {
             if (isset($chapter_edits[$idx]) && empty($chapter_edits[$idx]['include'])) {
+                continue;
+            }
+            $has_body = trim(wp_strip_all_tags((string) ($ch['content'] ?? ''))) !== '';
+            if (!$has_body) {
                 continue;
             }
 
@@ -1006,8 +1465,14 @@ if (!function_exists('hw_import_ajax_commit_draft')) {
             update_post_meta($ch_id, 'hw_chapter_word_count', (int) $ch['word_count']);
             update_post_meta($ch_id, 'hw_import_original_order', (int) $ch['order']);
             update_post_meta($ch_id, 'hw_import_source_title', sanitize_text_field($ch['title']));
+            if (!empty($ch['source_url'])) {
+                update_post_meta($ch_id, 'hw_import_source_url', esc_url_raw((string) $ch['source_url']));
+            }
             if (!empty($ch['needs_review'])) {
                 update_post_meta($ch_id, 'hw_import_needs_review', '1');
+            }
+            if (function_exists('hw_story_trust_update_chapter_fingerprint')) {
+                hw_story_trust_update_chapter_fingerprint($ch_id);
             }
             $chapters_created++;
         }
@@ -1020,10 +1485,34 @@ if (!function_exists('hw_import_ajax_commit_draft')) {
         }
         delete_transient('hw_import_' . $token);
 
+        $gate_slug = 'allow';
+        if (function_exists('hw_publish_gate_import_ownership')) {
+            $own_final = hw_publish_gate_import_ownership($story_id);
+            $gate_slug = (string) ($own_final['gate'] ?? 'review_required');
+            update_post_meta($story_id, 'hw_import_publish_gate', $gate_slug);
+        } elseif (is_array($gate) && isset($gate['gate'])) {
+            $gate_slug = (string) $gate['gate'];
+        }
+
+        hw_import_record_metric('draft_committed');
+        if ($gate_slug === 'review_required') {
+            hw_import_record_metric('publish_gate_review_required');
+        } elseif ($gate_slug === 'blocked') {
+            hw_import_record_metric('publish_gate_blocked');
+        } else {
+            hw_import_record_metric('publish_gate_allow');
+        }
+
         wp_send_json_success([
             'ok'              => true,
             'story_id'        => $story_id,
             'chapters_created' => $chapters_created,
+            'ownership_status' => $ownership_status,
+            'publish_gate'    => $gate_slug,
+            'publish_gate_mode' => 'enforce',
+            'publish_gate_reasons' => function_exists('hw_publish_gate_import_ownership')
+                ? (array) (hw_publish_gate_import_ownership($story_id)['reasons'] ?? [])
+                : [],
             'message'         => sprintf(
                 __('Story draft created with %d chapters. You can now edit it from your dashboard.', 'default'),
                 $chapters_created
@@ -1070,5 +1559,383 @@ if (!function_exists('hw_import_ajax_check_duplicate')) {
         $hash = isset($_POST['file_hash']) ? sanitize_text_field(wp_unslash($_POST['file_hash'])) : '';
         $dup = hw_import_find_duplicate(get_current_user_id(), $hash);
         wp_send_json_success(['duplicate' => $dup]);
+    }
+}
+
+/* ─── Ownership / Verification / Publish Gate ─────────────────────── */
+
+if (!function_exists('hw_import_publish_gate_mode')) {
+    function hw_import_publish_gate_mode() {
+        $mode = (string) apply_filters(
+            'hw_import_publish_gate_mode',
+            defined('HW_IMPORT_PUBLISH_GATE_MODE') ? (string) HW_IMPORT_PUBLISH_GATE_MODE : 'monitor'
+        );
+        return in_array($mode, ['monitor', 'enforce'], true) ? $mode : 'monitor';
+    }
+}
+
+if (!function_exists('hw_import_verification_enabled')) {
+    function hw_import_verification_enabled() {
+        return (bool) apply_filters(
+            'hw_import_verification_enabled',
+            defined('HW_IMPORT_VERIFICATION_ENABLED') ? (bool) HW_IMPORT_VERIFICATION_ENABLED : true
+        );
+    }
+}
+
+if (!function_exists('hw_import_allowed_verification_platforms')) {
+    function hw_import_allowed_verification_platforms() {
+        $platforms = (array) apply_filters(
+            'hw_import_allowed_verification_platforms',
+            ['wordpress', 'royalroad', 'scribblehub']
+        );
+        return array_values(array_unique(array_filter(array_map('sanitize_key', $platforms))));
+    }
+}
+
+if (!function_exists('hw_import_get_session')) {
+    function hw_import_get_session($token) {
+        $token = sanitize_text_field((string) $token);
+        if ($token === '') {
+            return [null, __('Import session expired. Please try again.', 'default')];
+        }
+        $session = get_transient('hw_import_' . $token);
+        if (!$session || !is_array($session)) {
+            return [null, __('Import session expired or not found. Please upload your file again.', 'default')];
+        }
+        if ((int) ($session['user_id'] ?? 0) !== get_current_user_id()) {
+            return [null, __('Unauthorized.', 'default')];
+        }
+        return [$session, null];
+    }
+}
+
+if (!function_exists('hw_import_save_session')) {
+    function hw_import_save_session($token, array $session) {
+        set_transient('hw_import_' . sanitize_text_field((string) $token), $session, 2 * HOUR_IN_SECONDS);
+    }
+}
+
+if (!function_exists('hw_import_record_metric')) {
+    function hw_import_record_metric($key) {
+        $key = sanitize_key((string) $key);
+        if ($key === '') {
+            return;
+        }
+        $metrics = (array) get_option('hw_import_metrics_v1', []);
+        if (!isset($metrics[$key])) {
+            $metrics[$key] = 0;
+        }
+        $metrics[$key] = (int) $metrics[$key] + 1;
+        $metrics['last_updated'] = time();
+        update_option('hw_import_metrics_v1', $metrics, false);
+    }
+}
+
+if (!function_exists('hw_import_rate_limit_key')) {
+    function hw_import_rate_limit_key($suffix) {
+        return 'hw_imp_rl_' . sanitize_key((string) $suffix) . '_' . get_current_user_id();
+    }
+}
+
+if (!function_exists('hw_import_rate_limit_check')) {
+    function hw_import_rate_limit_check($suffix, $max_attempts = 5, $window_seconds = DAY_IN_SECONDS) {
+        $key = hw_import_rate_limit_key($suffix);
+        $attempts = (int) get_transient($key);
+        if ($attempts >= $max_attempts) {
+            return false;
+        }
+        set_transient($key, $attempts + 1, $window_seconds);
+        return true;
+    }
+}
+
+if (!function_exists('hw_import_compute_publish_gate')) {
+    function hw_import_compute_publish_gate($ownership_status) {
+        $ownership_status = sanitize_key((string) $ownership_status);
+        $verification_enabled = hw_import_verification_enabled();
+        $mode = hw_import_publish_gate_mode();
+
+        if ($ownership_status === 'rejected') {
+            return ['gate' => 'blocked', 'reasons' => ['verification_rejected']];
+        }
+        if (!$verification_enabled) {
+            return ['gate' => 'allow', 'reasons' => ['verification_disabled']];
+        }
+        if (in_array($ownership_status, ['proof_verified', 'oauth_verified'], true)) {
+            return ['gate' => 'allow', 'reasons' => ['ownership_verified']];
+        }
+        if ($mode === 'enforce') {
+            return ['gate' => 'review_required', 'reasons' => ['ownership_unverified']];
+        }
+        return ['gate' => 'allow', 'reasons' => ['monitor_mode_unverified']];
+    }
+}
+
+if (!function_exists('hw_import_ajax_save_review')) {
+    function hw_import_ajax_save_review() {
+        hw_import_check_auth();
+        $token = isset($_POST['token']) ? wp_unslash($_POST['token']) : '';
+        [$session, $error] = hw_import_get_session($token);
+        if (!$session) {
+            wp_send_json_error(['code' => 'session_expired', 'message' => $error], 400);
+        }
+
+        $parsed = (array) ($session['parsed'] ?? []);
+        $chapters = (array) ($parsed['chapters'] ?? []);
+        $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : (string) ($parsed['title'] ?? '');
+        $description = isset($_POST['description']) ? sanitize_textarea_field(wp_unslash($_POST['description'])) : (string) ($parsed['description'] ?? '');
+
+        if (!empty($_POST['chapters']) && is_array($_POST['chapters'])) {
+            foreach ((array) $_POST['chapters'] as $idx => $edit) {
+                $idx = (int) $idx;
+                if (!isset($chapters[$idx])) {
+                    continue;
+                }
+                if (isset($edit['title'])) {
+                    $new_title = sanitize_text_field(wp_unslash((string) $edit['title']));
+                    if ($new_title !== '') {
+                        $chapters[$idx]['title'] = $new_title;
+                    }
+                }
+                if (isset($edit['include']) && empty($edit['include'])) {
+                    $chapters[$idx]['excluded'] = true;
+                }
+            }
+        }
+
+        $parsed['title'] = $title;
+        $parsed['description'] = $description;
+        $parsed['chapters'] = $chapters;
+        $session['parsed'] = $parsed;
+        hw_import_save_session($token, $session);
+
+        wp_send_json_success([
+            'token' => sanitize_text_field((string) $token),
+            'import_status' => !empty($parsed['warnings']) ? 'needs_review' : 'completed',
+            'chapter_count' => count($chapters),
+            'warnings' => (array) ($parsed['warnings'] ?? []),
+        ]);
+    }
+}
+
+if (!function_exists('hw_import_ajax_attest_rights')) {
+    function hw_import_ajax_attest_rights() {
+        hw_import_check_auth();
+        $token = isset($_POST['token']) ? wp_unslash($_POST['token']) : '';
+        [$session, $error] = hw_import_get_session($token);
+        if (!$session) {
+            wp_send_json_error(['code' => 'session_expired', 'message' => $error], 400);
+        }
+        $accepted = !empty($_POST['attestation_accepted']);
+        if (!$accepted) {
+            wp_send_json_error([
+                'code' => 'ownership_required',
+                'message' => __('You must accept the rights attestation to continue.', 'default'),
+            ], 400);
+        }
+        $version = sanitize_text_field((string) (wp_unslash($_POST['attestation_version'] ?? 'v1.0')));
+        $session['attestation'] = [
+            'accepted' => true,
+            'version' => $version,
+            'timestamp' => time(),
+        ];
+        if (empty($session['ownership_status'])) {
+            $session['ownership_status'] = 'unverified';
+        }
+        hw_import_save_session($token, $session);
+        hw_import_record_metric('attestation_recorded');
+
+        wp_send_json_success([
+            'ownership_status' => (string) $session['ownership_status'],
+            'attestation_recorded_at' => (int) $session['attestation']['timestamp'],
+            'next_allowed_steps' => ['start_verification', 'commit_draft'],
+        ]);
+    }
+}
+
+if (!function_exists('hw_import_ajax_start_verification')) {
+    function hw_import_ajax_start_verification() {
+        hw_import_check_auth();
+        if (!hw_import_verification_enabled()) {
+            wp_send_json_error([
+                'code' => 'verification_disabled',
+                'message' => __('Ownership verification is currently disabled in this environment.', 'default'),
+            ], 400);
+        }
+        if (!hw_import_rate_limit_check('verify_start', 5, DAY_IN_SECONDS)) {
+            wp_send_json_error(['code' => 'rate_limited', 'message' => __('Too many verification attempts. Please try again later.', 'default')], 429);
+        }
+
+        $token = isset($_POST['token']) ? wp_unslash($_POST['token']) : '';
+        [$session, $error] = hw_import_get_session($token);
+        if (!$session) {
+            wp_send_json_error(['code' => 'session_expired', 'message' => $error], 400);
+        }
+
+        $platform = sanitize_key((string) (wp_unslash($_POST['platform'] ?? '')));
+        $method = sanitize_key((string) (wp_unslash($_POST['method'] ?? 'profile_token')));
+        if (!in_array($platform, hw_import_allowed_verification_platforms(), true)) {
+            wp_send_json_error(['code' => 'unsupported_platform', 'message' => __('Verification platform is not supported.', 'default')], 400);
+        }
+        if (!in_array($method, ['profile_token', 'chapter_token'], true)) {
+            wp_send_json_error(['code' => 'unsupported_method', 'message' => __('Verification method is not supported.', 'default')], 400);
+        }
+
+        $url_field = $method === 'chapter_token' ? 'chapter_url' : 'profile_url';
+        $evidence_url = esc_url_raw((string) wp_unslash($_POST[$url_field] ?? ''));
+        if ($evidence_url === '') {
+            wp_send_json_error(['code' => 'invalid_url', 'message' => __('A valid verification URL is required.', 'default')], 400);
+        }
+
+        $challenge_id = wp_generate_password(24, false);
+        $token_text = 'HW-VERIFY-' . strtoupper(substr(wp_hash($challenge_id . get_current_user_id()), 0, 8));
+        $expires_at = time() + HOUR_IN_SECONDS;
+        $session['verification'] = [
+            'challenge_id' => $challenge_id,
+            'platform' => $platform,
+            'method' => $method,
+            'evidence_url' => $evidence_url,
+            'token_text' => $token_text,
+            'expires_at' => $expires_at,
+            'checked_at' => 0,
+        ];
+        $session['ownership_status'] = 'proof_pending';
+        hw_import_save_session($token, $session);
+
+        wp_send_json_success([
+            'challenge_id' => $challenge_id,
+            'ownership_status' => 'proof_pending',
+            'token_text' => $token_text,
+            'instructions' => __('Add this token to the source page, then click Check Verification.', 'default'),
+            'expires_at' => $expires_at,
+        ]);
+    }
+}
+
+if (!function_exists('hw_import_ajax_check_verification')) {
+    function hw_import_ajax_check_verification() {
+        hw_import_check_auth();
+        if (!hw_import_rate_limit_check('verify_check', 10, DAY_IN_SECONDS)) {
+            wp_send_json_error(['code' => 'rate_limited', 'message' => __('Too many verification checks. Please try again later.', 'default')], 429);
+        }
+        $token = isset($_POST['token']) ? wp_unslash($_POST['token']) : '';
+        [$session, $error] = hw_import_get_session($token);
+        if (!$session) {
+            wp_send_json_error(['code' => 'session_expired', 'message' => $error], 400);
+        }
+        $challenge_id = sanitize_text_field((string) wp_unslash($_POST['challenge_id'] ?? ''));
+        $verification = (array) ($session['verification'] ?? []);
+        if (empty($verification) || (string) ($verification['challenge_id'] ?? '') !== $challenge_id) {
+            wp_send_json_error(['code' => 'verification_not_found', 'message' => __('Verification challenge not found.', 'default')], 400);
+        }
+        if ((int) ($verification['expires_at'] ?? 0) < time()) {
+            $session['ownership_status'] = 'rejected';
+            hw_import_save_session($token, $session);
+            wp_send_json_error(['code' => 'verification_expired', 'message' => __('Verification challenge expired. Start a new challenge.', 'default')], 400);
+        }
+
+        $url = esc_url_raw((string) ($verification['evidence_url'] ?? ''));
+        $response = wp_remote_get($url, [
+            'timeout' => 12,
+            'redirection' => 3,
+            'user-agent' => 'HearthWrite-Import-Verification/1.0',
+        ]);
+        if (is_wp_error($response)) {
+            wp_send_json_error(['code' => 'platform_unreachable', 'message' => __('Could not reach the source URL for verification.', 'default'), 'retry_allowed' => true], 400);
+        }
+        $body = (string) wp_remote_retrieve_body($response);
+        $needle = (string) ($verification['token_text'] ?? '');
+        if ($needle === '' || stripos($body, $needle) === false) {
+            wp_send_json_error([
+                'code' => 'token_not_found',
+                'message' => __('Verification token not found at source URL yet.', 'default'),
+                'retry_allowed' => true,
+            ], 400);
+        }
+
+        $verified_at = time();
+        $session['ownership_status'] = 'proof_verified';
+        $session['verification']['checked_at'] = $verified_at;
+        hw_import_save_session($token, $session);
+        hw_import_record_metric('verification_success');
+
+        // If session already bound to a story, persist immediately.
+        $bound_story = absint($session['story_id'] ?? 0);
+        if ($bound_story > 0 && function_exists('hw_story_persist_verification_meta')) {
+            hw_story_persist_verification_meta($bound_story, (array) $session['verification'], 'proof_verified');
+        }
+
+        wp_send_json_success([
+            'ownership_status' => 'proof_verified',
+            'verification_method' => (string) ($verification['method'] ?? 'profile_token'),
+            'verification_platform' => (string) ($verification['platform'] ?? ''),
+            'verified_at' => $verified_at,
+            'evidence_url' => $url,
+        ]);
+    }
+}
+
+if (!function_exists('hw_import_ajax_check_publish_gate')) {
+    function hw_import_ajax_check_publish_gate() {
+        hw_import_check_auth();
+        $story_id = absint($_POST['story_id'] ?? 0);
+        if ($story_id <= 0 || get_post_type($story_id) !== 'story') {
+            wp_send_json_error(['code' => 'invalid_story_id', 'message' => __('Invalid story id.', 'default')], 400);
+        }
+        $story = get_post($story_id);
+        if (!$story || (int) $story->post_author !== get_current_user_id()) {
+            wp_send_json_error(['code' => 'unauthorized_story_access', 'message' => __('Unauthorized story access.', 'default')], 403);
+        }
+        $ownership_status = (string) get_post_meta($story_id, 'hw_import_ownership_status', true);
+        if ($ownership_status === '') {
+            $ownership_status = 'unverified';
+        }
+        if (function_exists('hw_story_is_import') && hw_story_is_import($story_id) && function_exists('hw_publish_gate_import_ownership')) {
+            $own = hw_publish_gate_import_ownership($story_id);
+            $gate = [
+                'gate' => (string) ($own['gate'] ?? 'review_required'),
+                'reasons' => (array) ($own['reasons'] ?? []),
+            ];
+        } else {
+            $gate = hw_import_compute_publish_gate($ownership_status);
+        }
+        $required_actions = [];
+        if ($gate['gate'] === 'review_required') {
+            $required_actions[] = 'complete_ownership_verification';
+        }
+        if ($gate['gate'] === 'blocked') {
+            $required_actions[] = 'contact_support';
+        }
+        $discovery = function_exists('hw_story_discovery_eligible')
+            ? hw_story_discovery_eligible($story_id)
+            : ['ok' => true, 'reasons' => []];
+        wp_send_json_success([
+            'publish_gate' => (string) $gate['gate'],
+            'reasons' => (array) $gate['reasons'],
+            'required_actions' => $required_actions,
+            'discovery_eligible' => !empty($discovery['ok']),
+            'discovery_reasons' => (array) ($discovery['reasons'] ?? []),
+        ]);
+    }
+}
+
+if (!function_exists('hw_import_ajax_metrics_summary')) {
+    function hw_import_ajax_metrics_summary() {
+        hw_import_check_auth();
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['code' => 'forbidden', 'message' => __('Admin access required.', 'default')], 403);
+        }
+        $metrics = (array) get_option('hw_import_metrics_v1', []);
+        $defaults = [
+            'attestation_recorded' => 0,
+            'verification_success' => 0,
+            'draft_committed' => 0,
+            'publish_gate_allow' => 0,
+            'publish_gate_review_required' => 0,
+            'publish_gate_blocked' => 0,
+            'last_updated' => 0,
+        ];
+        wp_send_json_success(['metrics' => array_merge($defaults, $metrics)]);
     }
 }

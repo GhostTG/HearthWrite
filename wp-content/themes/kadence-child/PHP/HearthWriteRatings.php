@@ -279,6 +279,11 @@ function hw_get_reviewer_trust_score($user_id) {
         $trust += min(0.15, ($help - 0.5) * 0.3);
     }
 
+    $community_rep = (int) get_user_meta($user_id, 'hw_community_reputation', true);
+    if ($community_rep >= 10) {
+        $trust += min(0.20, log10(max(10, $community_rep)) * 0.06);
+    }
+
     $variance = isset($row['rating_variance']) ? (float) $row['rating_variance'] : null;
     $rating_count = (int) ($row['rating_count'] ?? 0);
     if ($rating_count >= 10 && $variance !== null && $variance < 0.05) {
@@ -714,6 +719,11 @@ function hw_recalculate_reviewer_profile($user_id) {
     }
     if ($helpfulness > 0.55) {
         $trust += min(0.15, ($helpfulness - 0.5) * 0.3);
+    }
+    // Community reputation (topics/replies + received upvotes/reactions) boosts review weight.
+    $community_rep = (int) get_user_meta($user_id, 'hw_community_reputation', true);
+    if ($community_rep >= 10) {
+        $trust += min(0.20, log10(max(10, $community_rep)) * 0.06);
     }
     if ($count >= 10 && $variance !== null && $variance < 0.05) {
         $trust -= 0.10;

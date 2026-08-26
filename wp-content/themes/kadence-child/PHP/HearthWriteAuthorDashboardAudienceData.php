@@ -752,7 +752,7 @@ if (!function_exists('hw_ad_get_audience_tab_data')) {
             return $cached;
         }
 
-        $metric_keys = ['total_readers', 'new_readers', 'returning_readers', 'followers', 'fans', 'favorites', 'lists', 'views'];
+        $metric_keys = ['total_readers', 'new_readers', 'returning_readers', 'followers', 'fans', 'lists', 'views'];
         $series_by_metric = [];
         foreach ($metric_keys as $key) {
             $series_by_metric[$key] = hw_get_audience_metric_timeseries(
@@ -768,7 +768,6 @@ if (!function_exists('hw_ad_get_audience_tab_data')) {
             'total_readers' => ['label' => __('Total Readers', 'default'), 'icon' => 'users'],
             'followers' => ['label' => __('Followers', 'default'), 'icon' => 'users'],
             'fans' => ['label' => __('Fans', 'default'), 'icon' => 'fire'],
-            'favorites' => ['label' => __('Favorites', 'default'), 'icon' => 'heart'],
             'lists' => ['label' => __('Added to Lists', 'default'), 'icon' => 'layers'],
         ];
 
@@ -825,8 +824,6 @@ if (!function_exists('hw_ad_get_audience_tab_data')) {
         $comments_prev = hw_ad_analytics_count_story_comments($story_id, $prev_range);
         $likes = hw_ad_analytics_count_chapter_likes($story_id, $range);
         $likes_prev = hw_ad_analytics_count_chapter_likes($story_id, $prev_range);
-        $favorites_period = hw_audience_metric_value_for_range($story_id, 'favorites', $range);
-        $favorites_prev = hw_audience_metric_value_for_range($story_id, 'favorites', $prev_range);
         $lists_period = hw_audience_count_lists_in_range($story_id, (string) $range['start_mysql'], (string) $range['end_mysql']);
         $lists_prev = hw_audience_count_lists_in_range($story_id, (string) $prev_range['start_mysql'], (string) $prev_range['end_mysql']);
 
@@ -839,15 +836,9 @@ if (!function_exists('hw_ad_get_audience_tab_data')) {
             ],
             [
                 'key' => 'reactions',
-                'label' => __('Reactions Given', 'default'),
+                'label' => __('Chapter Likes', 'default'),
                 'count' => $likes,
                 'delta' => hw_ad_analytics_trend_delta($likes, $likes_prev, '%'),
-            ],
-            [
-                'key' => 'favorites',
-                'label' => __('Bookmarks Added', 'default'),
-                'count' => $favorites_period,
-                'delta' => hw_ad_analytics_trend_delta($favorites_period, $favorites_prev, '%'),
             ],
             [
                 'key' => 'lists',
@@ -856,6 +847,10 @@ if (!function_exists('hw_ad_get_audience_tab_data')) {
                 'delta' => hw_ad_analytics_trend_delta($lists_period, $lists_prev, '%'),
             ],
         ];
+
+        $chapter_community = function_exists('hw_ad_analytics_chapter_interaction_rows')
+            ? hw_ad_analytics_chapter_interaction_rows($story_id, 8)
+            : [];
 
         $has_data = false;
         foreach ($kpis as $kpi) {
@@ -872,7 +867,6 @@ if (!function_exists('hw_ad_get_audience_tab_data')) {
             ['key' => 'returning_readers', 'label' => __('Returning Readers', 'default')],
             ['key' => 'followers', 'label' => __('Followers', 'default')],
             ['key' => 'fans', 'label' => __('Fans', 'default')],
-            ['key' => 'favorites', 'label' => __('Favorites', 'default')],
             ['key' => 'lists', 'label' => __('List Adds', 'default')],
         ];
         if ($views_available) {
@@ -902,6 +896,7 @@ if (!function_exists('hw_ad_get_audience_tab_data')) {
             'device' => $device,
             'heatmap' => $heatmap,
             'community' => $community,
+            'chapter_community' => $chapter_community,
         ];
 
         set_transient($cache_key, $payload, 15 * MINUTE_IN_SECONDS);
@@ -920,6 +915,247 @@ if (!function_exists('hw_ad_analytics_audience_data')) {
         }
         $range['story_id'] = absint($story_id);
         return hw_ad_get_audience_tab_data($story_id, $range, $prev_range);
+    }
+}
+
+if (!function_exists('hw_ad_analytics_demo_audience_data')) {
+    /**
+     * Visual-only Readers tab payload for admin demo mode — never persisted.
+     *
+     * @param array<string,mixed> $range
+     * @return array<string,mixed>
+     */
+    function hw_ad_analytics_demo_audience_data($story_id, array $range = []) {
+        $story_id = absint($story_id);
+        $days = (int) ($range['days'] ?? 30);
+        if ($days <= 0) {
+            $days = 30;
+        }
+        $seed = 'hw_audience_demo_' . $story_id . '_' . $days;
+        $points = min(14, max(7, $days === 7 ? 7 : 14));
+
+        $mk_delta = static function ($label, $direction = 'up', $value = 8.0) {
+            return [
+                'value' => (float) $value,
+                'label' => (string) $label,
+                'direction' => (string) $direction,
+            ];
+        };
+
+        $series_by_metric = [];
+        $metric_keys = ['total_readers', 'new_readers', 'returning_readers', 'followers', 'fans', 'lists', 'views'];
+        foreach ($metric_keys as $metric) {
+            $series = [];
+            for ($i = 0; $i < $points; $i++) {
+                $ts = time() - (($points - 1 - $i) * DAY_IN_SECONDS);
+                $base = [
+                    'total_readers' => [120, 420],
+                    'new_readers' => [18, 95],
+                    'returning_readers' => [40, 210],
+                    'followers' => [1, 12],
+                    'fans' => [4, 28],
+                    'lists' => [2, 16],
+                    'views' => [180, 780],
+                ];
+                $span = $base[$metric] ?? [10, 100];
+                $val = function_exists('hw_ad_seeded_float')
+                    ? (int) hw_ad_seeded_float($seed . '_' . $metric . '_' . $i, $span[0], $span[1])
+                    : (int) ($span[0] + (($span[1] - $span[0]) * ($i / max(1, $points - 1))));
+                $series[] = [
+                    'date' => gmdate('Y-m-d', $ts),
+                    'label' => mysql2date('M j', gmdate('Y-m-d H:i:s', $ts)),
+                    'value' => $val,
+                ];
+            }
+            $series_by_metric[$metric] = $series;
+        }
+
+        $nvr = [];
+        for ($i = 0; $i < $points; $i++) {
+            $ts = time() - (($points - 1 - $i) * DAY_IN_SECONDS);
+            $new = function_exists('hw_ad_seeded_float')
+                ? (int) hw_ad_seeded_float($seed . '_nvr_n' . $i, 20, 90)
+                : 40 + $i;
+            $ret = function_exists('hw_ad_seeded_float')
+                ? (int) hw_ad_seeded_float($seed . '_nvr_r' . $i, 50, 180)
+                : 80 + $i;
+            $total = max(1, $new + $ret);
+            $nvr[] = [
+                'date' => gmdate('Y-m-d', $ts),
+                'label' => mysql2date('M j', gmdate('Y-m-d H:i:s', $ts)),
+                'new_readers' => $new,
+                'returning_readers' => $ret,
+                'new_share' => round(($new / $total) * 100, 1),
+                'returning_share' => round(($ret / $total) * 100, 1),
+            ];
+        }
+
+        $heatmap_cells = [];
+        $heatmap_max = 0;
+        for ($dow = 0; $dow < 7; $dow++) {
+            for ($hr = 0; $hr < 24; $hr++) {
+                $boost = ($dow >= 5 ? 1.35 : 1.0) * (($hr >= 18 && $hr <= 22) ? 1.8 : (($hr >= 12 && $hr <= 14) ? 1.25 : 0.55));
+                $cnt = function_exists('hw_ad_seeded_float')
+                    ? (int) round(hw_ad_seeded_float($seed . '_hm_' . $dow . '_' . $hr, 2, 40) * $boost / 1.4)
+                    : (int) round(8 * $boost);
+                $heatmap_cells[] = ['day' => $dow, 'hour' => $hr, 'count' => $cnt];
+                if ($cnt > $heatmap_max) {
+                    $heatmap_max = $cnt;
+                }
+            }
+        }
+        $peak = [
+            'label' => '20:00 – 21:00',
+            'day' => 'Sat',
+            'day_index' => 5,
+            'hour' => 20,
+        ];
+
+        $range_out = array_merge($range, [
+            'days' => $days,
+            'label' => (string) ($range['label'] ?? sprintf(
+                /* translators: %d: day count */
+                __('Last %d days', 'default'),
+                $days
+            )),
+            'story_id' => $story_id,
+        ]);
+
+        return [
+            'has_data' => true,
+            'demo' => true,
+            'range' => $range_out,
+            'kpis' => [
+                'total_readers' => [
+                    'key' => 'total_readers',
+                    'label' => __('Total Readers', 'default'),
+                    'icon' => 'users',
+                    'value' => 1842,
+                    'delta' => $mk_delta('+12.4%', 'up', 12.4),
+                    'has_data' => true,
+                ],
+                'followers' => [
+                    'key' => 'followers',
+                    'label' => __('Followers', 'default'),
+                    'icon' => 'users',
+                    'value' => 86,
+                    'delta' => $mk_delta('+6.2%', 'up', 6.2),
+                    'has_data' => true,
+                ],
+                'fans' => [
+                    'key' => 'fans',
+                    'label' => __('Fans', 'default'),
+                    'icon' => 'fire',
+                    'value' => 214,
+                    'delta' => $mk_delta('+9.1%', 'up', 9.1),
+                    'has_data' => true,
+                ],
+                'lists' => [
+                    'key' => 'lists',
+                    'label' => __('Added to Lists', 'default'),
+                    'icon' => 'layers',
+                    'value' => 48,
+                    'delta' => $mk_delta('+5.0%', 'up', 5.0),
+                    'has_data' => true,
+                ],
+            ],
+            'growth' => [
+                'default_metric' => 'total_readers',
+                'metrics' => [
+                    ['key' => 'total_readers', 'label' => __('Total Readers', 'default')],
+                    ['key' => 'new_readers', 'label' => __('New Readers', 'default')],
+                    ['key' => 'returning_readers', 'label' => __('Returning Readers', 'default')],
+                    ['key' => 'followers', 'label' => __('Followers', 'default')],
+                    ['key' => 'fans', 'label' => __('Fans', 'default')],
+                    ['key' => 'lists', 'label' => __('List Adds', 'default')],
+                    ['key' => 'views', 'label' => __('Views', 'default')],
+                ],
+                'series_by_metric' => $series_by_metric,
+            ],
+            'new_vs_returning' => [
+                'series' => $nvr,
+                'avg_new_share' => 34.2,
+                'avg_returning_share' => 65.8,
+                'has_data' => true,
+            ],
+            'composition' => [
+                'total' => 1206,
+                'has_data' => true,
+                'segments' => [
+                    ['key' => 'casual', 'label' => __('Casual Readers', 'default'), 'count' => 482, 'percent' => 40.0],
+                    ['key' => 'loyal', 'label' => __('Loyal Readers', 'default'), 'count' => 362, 'percent' => 30.0],
+                    ['key' => 'core_fan', 'label' => __('Core Fans', 'default'), 'count' => 241, 'percent' => 20.0],
+                    ['key' => 'super_fan', 'label' => __('Super Fans', 'default'), 'count' => 121, 'percent' => 10.0],
+                ],
+            ],
+            'sources' => [
+                'has_data' => true,
+                'tracking_enabled' => true,
+                'rows' => [
+                    ['key' => 'internal', 'label' => __('Internal Discovery', 'default'), 'count' => 312, 'percent' => 34.0],
+                    ['key' => 'direct', 'label' => __('Direct / Bookmark', 'default'), 'count' => 220, 'percent' => 24.0],
+                    ['key' => 'search', 'label' => __('Search Engines', 'default'), 'count' => 147, 'percent' => 16.0],
+                    ['key' => 'recommendations', 'label' => __('Recommendations', 'default'), 'count' => 110, 'percent' => 12.0],
+                    ['key' => 'social', 'label' => __('Social Media', 'default'), 'count' => 73, 'percent' => 8.0],
+                    ['key' => 'external', 'label' => __('External Links', 'default'), 'count' => 37, 'percent' => 4.0],
+                    ['key' => 'unknown', 'label' => __('Unknown', 'default'), 'count' => 18, 'percent' => 2.0],
+                ],
+            ],
+            'countries' => [
+                'available' => true,
+                'message' => '',
+                'rows' => [
+                    ['country_code' => 'US', 'country_name' => __('United States', 'default'), 'readers' => 642, 'share' => 38.2, 'rank' => 1],
+                    ['country_code' => 'GB', 'country_name' => __('United Kingdom', 'default'), 'readers' => 286, 'share' => 17.0, 'rank' => 2],
+                    ['country_code' => 'CA', 'country_name' => __('Canada', 'default'), 'readers' => 198, 'share' => 11.8, 'rank' => 3],
+                    ['country_code' => 'AU', 'country_name' => __('Australia', 'default'), 'readers' => 154, 'share' => 9.2, 'rank' => 4],
+                    ['country_code' => 'DE', 'country_name' => __('Germany', 'default'), 'readers' => 121, 'share' => 7.2, 'rank' => 5],
+                ],
+            ],
+            'device' => [
+                'available' => true,
+                'message' => '',
+                'rows' => [
+                    ['key' => 'mobile', 'label' => __('Mobile', 'default'), 'count' => 1084, 'percent' => 58.0],
+                    ['key' => 'desktop', 'label' => __('Desktop', 'default'), 'count' => 598, 'percent' => 32.0],
+                    ['key' => 'tablet', 'label' => __('Tablet', 'default'), 'count' => 131, 'percent' => 7.0],
+                    ['key' => 'unknown', 'label' => __('Unknown', 'default'), 'count' => 56, 'percent' => 3.0],
+                ],
+            ],
+            'heatmap' => [
+                'cells' => $heatmap_cells,
+                'peak' => $peak,
+                'has_data' => true,
+                'max' => $heatmap_max,
+            ],
+            'community' => [
+                [
+                    'key' => 'comments',
+                    'label' => __('Comments Made', 'default'),
+                    'count' => 64,
+                    'delta' => $mk_delta('+12.0%', 'up', 12.0),
+                ],
+                [
+                    'key' => 'reactions',
+                    'label' => __('Chapter Likes', 'default'),
+                    'count' => 312,
+                    'delta' => $mk_delta('+8.4%', 'up', 8.4),
+                ],
+                [
+                    'key' => 'lists',
+                    'label' => __('List Adds', 'default'),
+                    'count' => 48,
+                    'delta' => $mk_delta('+5.0%', 'up', 5.0),
+                ],
+            ],
+            'chapter_community' => [
+                ['id' => 0, 'number' => 1, 'title' => __('Chapter 1', 'default'), 'likes' => 86, 'comments' => 22, 'total' => 108],
+                ['id' => 0, 'number' => 3, 'title' => __('Chapter 3', 'default'), 'likes' => 64, 'comments' => 18, 'total' => 82],
+                ['id' => 0, 'number' => 7, 'title' => __('Chapter 7', 'default'), 'likes' => 51, 'comments' => 11, 'total' => 62],
+                ['id' => 0, 'number' => 11, 'title' => __('Chapter 11', 'default'), 'likes' => 38, 'comments' => 9, 'total' => 47],
+                ['id' => 0, 'number' => 5, 'title' => __('Chapter 5', 'default'), 'likes' => 29, 'comments' => 7, 'total' => 36],
+            ],
+        ];
     }
 }
 
@@ -1064,7 +1300,6 @@ if (!function_exists('hw_ad_build_audience_js_payload')) {
             'total_readers' => 'total_readers',
             'followers' => 'followers',
             'fans' => 'fans',
-            'favorites' => 'favorites',
             'lists' => 'list_adds',
         ];
         $kpis = [];
@@ -1147,12 +1382,14 @@ if (!function_exists('hw_ad_build_audience_js_payload')) {
             'activityHeatmapMax' => (int) ($audience['heatmap']['max'] ?? 0),
             'activityHeatmapPeak' => $audience['heatmap']['peak'] ?? null,
             'communityInteraction' => $community_out,
+            'chapterCommunity' => (array) ($audience['chapter_community'] ?? []),
             'flags' => [
                 'has_data' => !empty($audience['has_data']),
                 'nvr_has_data' => !empty($audience['new_vs_returning']['has_data']),
                 'composition_has_data' => !empty($audience['composition']['has_data']),
                 'heatmap_has_data' => !empty($audience['heatmap']['has_data']),
                 'sources_tracking_enabled' => !empty($audience['sources']['tracking_enabled']),
+                'demo' => !empty($audience['demo']),
             ],
             'peakDebug' => (
                 current_user_can('manage_options')

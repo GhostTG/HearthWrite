@@ -1,0 +1,79 @@
+{
+  "name": "HearthWrite Design Kit v2 — Ink + Gold",
+  "generated": "2026-08-20",
+  "tool": "Recraft Design Agent",
+  "chat_id": "77ed9e58-56df-4f27-b481-7d8cdd8ccbb0",
+  "direction": {
+    "selected": "Ink + Gold (high-contrast reading room)",
+    "rejected": [
+      "v6 Hearth Room (washed out, weak hierarchy)",
+      "Ember Community flame-orange",
+      "Board 1 Charcoal SaaS",
+      "mockup v1–v5 as homepage target"
+    ],
+    "identity": "Deep bookstore evening + cozy author/reader community",
+    "not": "Washed taupe / fantasy tavern / neon ember / corporate SaaS"
+  },
+  "palette": {
+    "background": "#12100E",
+    "secondary": "#1A1612",
+    "card": "#262019",
+    "elevated": "#322A21",
+    "primary_text": "#FFF6E8",
+    "secondary_text": "#C9B59A",
+    "border": "#5A4A38",
+    "accent": "#D4A35A",
+    "cta": "#E0B56E",
+    "community_clay": "#9A7B68",
+    "soft_rose": "#B87979"
+  },
+  "typography": {
+    "display": "Playfair Display",
+    "body": "Source Serif 4 / Lora",
+    "ui": "DM Sans"
+  },
+  "assets": [
+    "mockups/mockup-v7-homepage-ink-gold.webp",
+    "mockups/mockup-v6-homepage-hearth-room.webp",
+    "mockups/mockup-v5-homepage-ember.webp",
+    "mockups/mockup-v5-story-ember.webp",
+    "mockups/mockup-v5-studio-ember.webp",
+    "mockups/README.md"
+  ],
+  "mockups": {
+    "preferred": [
+      "mockups/mockup-v7-homepage-ink-gold.webp"
+    ],
+    "archive": [
+      "mockups/mockup-v6-homepage-hearth-room.webp",
+      "mockups/mockup-v5-homepage-ember.webp",
+      "mockups/mockup-v5-story-ember.webp",
+      "mockups/mockup-v5-studio-ember.webp",
+      "mockups/mockup-v4-homepage-cozy.webp",
+      "mockups/mockup-v4-story-cozy.webp",
+      "mockups/mockup-v4-studio-cozy.webp",
+      "mockups/mockup-v1-homepage.webp",
+      "mockups/mockup-v1-story.webp",
+      "mockups/mockup-v1-studio.webp",
+      "mockups/mockup-v2-homepage.webp",
+      "mockups/mockup-v2-story.webp",
+      "mockups/mockup-v2-studio.webp",
+      "mockups/mockup-v3-homepage.webp",
+      "mockups/mockup-v3-story.webp",
+      "mockups/mockup-v3-studio.webp"
+    ],
+    "homepage_ia": [
+      "Hero: featured carousel + side CTA panel",
+      "Most Popular rail",
+      "Recommendations for you rail",
+      "Collections on shelves",
+      "Latest Updates",
+      "Random Story / Surprise me"
+    ]
+  },
+  "notes": [
+    "v7 preferred after v6 washed-out rejection.",
+    "Hero keeps cinematic carousel pattern; adds equal-height CTA companion.",
+    "Live CSS tokens may still lag until remap to Ink + Gold."
+  ]
+}

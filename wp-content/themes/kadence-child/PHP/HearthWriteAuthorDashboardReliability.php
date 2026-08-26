@@ -295,7 +295,7 @@ if (!function_exists('hw_ad_validate_dashboard_data_sources')) {
         $author_id = absint($author_id);
         $timeframe = hw_ad_parse_timeframe($args);
         $story_ids = hw_ad_get_author_story_ids($author_id);
-        $metrics = hw_ad_aggregate_author_metrics($story_ids);
+        $metrics = hw_ad_aggregate_author_metrics($story_ids, $author_id);
         $retention = hw_ad_aggregate_author_retention($story_ids);
         $momentum = hw_ad_calculate_author_momentum($story_ids, $timeframe);
         $fan = hw_ad_resolve_fan_score($story_ids);
@@ -314,7 +314,7 @@ if (!function_exists('hw_ad_validate_dashboard_data_sources')) {
             ],
             'total_readers' => [
                 'value' => $metrics['total_readers'],
-                'source' => 'post_meta:hw_story_unique_reader_count',
+                'source' => 'hw_tracking_marks:COUNT(DISTINCT reader_key)',
                 'confidence' => $readers_conf,
                 'reason' => $readers_conf === 'unavailable' ? __('No unique reader counts yet', 'default') : '',
             ],
