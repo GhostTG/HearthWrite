@@ -63,6 +63,43 @@ if (!function_exists('hw_rankings_category_defs')) {
     }
 }
 
+if (!function_exists('hw_rankings_board_filter_ids')) {
+    /**
+     * Rankings board uses a softer bar than homepage/explore discovery shelves:
+     * published stories with a title, while still blocking import/originality gates.
+     *
+     * @param list<int> $ids
+     * @return list<int>
+     */
+    function hw_rankings_board_filter_ids(array $ids) {
+        $out = [];
+        foreach ($ids as $id) {
+            $id = absint($id);
+            if ($id <= 0 || get_post_type($id) !== 'story' || get_post_status($id) !== 'publish') {
+                continue;
+            }
+            $title = get_the_title($id);
+            if ($title === '' || $title === __('(no title)')) {
+                continue;
+            }
+            if (function_exists('hw_story_is_import') && hw_story_is_import($id)) {
+                $own = function_exists('hw_publish_gate_import_ownership')
+                    ? hw_publish_gate_import_ownership($id)
+                    : ['ok' => true];
+                if (empty($own['ok'])) {
+                    continue;
+                }
+            }
+            $orig = sanitize_key((string) get_post_meta($id, 'hw_originality_status', true));
+            if ($orig === 'blocked') {
+                continue;
+            }
+            $out[] = $id;
+        }
+        return apply_filters('hw_rankings_board_filter_ids', $out, $ids);
+    }
+}
+
 if (!function_exists('hw_rankings_resolve_ids_for_category')) {
     /**
      * Snapshot-first ID list; always fill up to $limit via meta (so ranks 4+ exist).
@@ -100,8 +137,8 @@ if (!function_exists('hw_rankings_resolve_ids_for_category')) {
         }
 
         $ids = array_values(array_unique(array_filter(array_map('absint', $ids))));
-        if (function_exists('hw_story_trust_filter_ids')) {
-            $ids = hw_story_trust_filter_ids($ids);
+        if (function_exists('hw_rankings_board_filter_ids')) {
+            $ids = hw_rankings_board_filter_ids($ids);
         }
         if (count($ids) >= $limit) {
             return array_slice($ids, 0, $limit);
@@ -114,7 +151,7 @@ if (!function_exists('hw_rankings_resolve_ids_for_category')) {
             return array_slice($ids, 0, $limit);
         }
 
-        $cache_key = 'hw_rankings_meta_fill_' . $cat . '_v2';
+        $cache_key = 'hw_rankings_meta_fill_' . $cat . '_v3';
         $cached = get_transient($cache_key);
         $fill = [];
         if (is_array($cached) && !empty($cached)) {
@@ -123,7 +160,7 @@ if (!function_exists('hw_rankings_resolve_ids_for_category')) {
             $q = new WP_Query([
                 'post_type' => 'story',
                 'post_status' => 'publish',
-                'posts_per_page' => $limit,
+                'posts_per_page' => $limit * 2,
                 'orderby' => 'meta_value_num',
                 'meta_key' => $meta,
                 'order' => 'DESC',
@@ -131,18 +168,10 @@ if (!function_exists('hw_rankings_resolve_ids_for_category')) {
                 'no_found_rows' => true,
                 'update_post_meta_cache' => false,
                 'update_post_term_cache' => false,
-                'meta_query' => [
-                    [
-                        'key' => $meta,
-                        'value' => 0,
-                        'compare' => '>',
-                        'type' => 'NUMERIC',
-                    ],
-                ],
             ]);
             $fill = array_values(array_filter(array_map('absint', $q->posts ?: [])));
-            if (function_exists('hw_story_trust_filter_ids')) {
-                $fill = hw_story_trust_filter_ids($fill);
+            if (function_exists('hw_rankings_board_filter_ids')) {
+                $fill = hw_rankings_board_filter_ids($fill);
             }
             // Secondary fill: any published stories if meta shelf is thin.
             if (count($fill) < $limit) {
@@ -159,8 +188,8 @@ if (!function_exists('hw_rankings_resolve_ids_for_category')) {
                     'post__not_in' => $fill,
                 ]);
                 $extra = array_values(array_filter(array_map('absint', $q2->posts ?: [])));
-                if (function_exists('hw_story_trust_filter_ids')) {
-                    $extra = hw_story_trust_filter_ids($extra);
+                if (function_exists('hw_rankings_board_filter_ids')) {
+                    $extra = hw_rankings_board_filter_ids($extra);
                 }
                 $fill = array_values(array_unique(array_merge($fill, $extra)));
             }
@@ -348,6 +377,16 @@ if (!function_exists('hw_rankings_enqueue_assets')) {
                 (string) filemtime($js),
                 true
             );
+            $titles = function_exists('hw_seo_rankings_title_map')
+                ? hw_seo_rankings_title_map()
+                : [];
+            wp_localize_script('hw-rankings', 'hwRankingsSeo', function_exists('hw_seo_client_payload')
+                ? hw_seo_client_payload($titles)
+                : [
+                    'siteName' => (string) get_bloginfo('name', 'display'),
+                    'sep' => '-',
+                    'titles' => $titles,
+                ]);
         }
     }
 }
@@ -753,21 +792,46 @@ if (!function_exists('hw_rankings_render_list_card')) {
         $genres = isset($row['genres']) && is_array($row['genres']) ? $row['genres'] : [];
         $delta = isset($row['delta']) ? (int) $row['delta'] : null;
         $is_new = !empty($row['is_new']);
-        $crown = ($rank === 1 && !$is_dummy) ? hw_rankings_asset_url('rk-crown-champ.svg') : '';
+        $is_top = (!$is_dummy && $rank >= 1 && $rank <= 3);
+        $card_class = 'hw-rk__card';
+        if ($is_top) {
+            $card_class .= ' hw-rk__card--top hw-rk__card--rank-' . $rank;
+        }
+        if ($rank === 1) {
+            $card_class .= ' hw-rk__card--champ';
+        }
+        if ($is_dummy) {
+            $card_class .= ' is-dummy';
+        }
+        $crown = '';
+        if ($is_top) {
+            if ($rank === 1) {
+                $crown = hw_rankings_asset_url('rk-crown-champ.svg');
+                if (!$crown) {
+                    $crown = hw_rankings_asset_url('rk-crown-2d-gold.svg');
+                }
+            } elseif ($rank === 2) {
+                $crown = hw_rankings_asset_url('rk-crown-2d-silver.svg');
+            } elseif ($rank === 3) {
+                $crown = hw_rankings_asset_url('rk-crown-2d-bronze.svg');
+            }
+        }
+        $cover_size = ($rank === 1 && !$is_dummy) ? '140' : (($rank <= 3 && !$is_dummy) ? '128' : '120');
         ob_start();
         ?>
         <article
-            class="hw-rk__card<?php echo $rank === 1 ? ' hw-rk__card--champ' : ''; ?><?php echo $is_dummy ? ' is-dummy' : ''; ?>"
+            class="<?php echo esc_attr($card_class); ?>"
             role="listitem"
             style="--hw-rk-i:<?php echo esc_attr((string) (int) $index); ?>"
         >
             <div class="hw-rk__card-rank">
-                <?php if ($rank === 1 && !$is_dummy) : ?>
-                    <?php if ($crown) : ?>
-                        <img class="hw-rk__card-crown" src="<?php echo esc_url($crown); ?>" alt="" width="28" height="20" decoding="async" />
-                    <?php else : ?>
-                        <span class="hw-rk__card-crown hw-rk__card-crown--svg"><?php echo hw_rankings_icon_svg('crown'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                    <?php endif; ?>
+                <?php if ($crown) : ?>
+                    <img class="hw-rk__card-crown" src="<?php echo esc_url($crown); ?>" alt="" width="28" height="20" decoding="async" />
+                <?php elseif ($rank === 1 && !$is_dummy) : ?>
+                    <span class="hw-rk__card-crown hw-rk__card-crown--svg"><?php echo hw_rankings_icon_svg('crown'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                <?php endif; ?>
+                <?php if ($is_top) : ?>
+                    <span class="hw-rk__card-rank-kicker"><?php echo esc_html($rank === 1 ? __('1st', 'default') : ($rank === 2 ? __('2nd', 'default') : __('3rd', 'default'))); ?></span>
                 <?php endif; ?>
                 <span class="hw-rk__card-rank-num" aria-hidden="true"><?php echo esc_html((string) $rank); ?></span>
                 <span class="screen-reader-text"><?php echo esc_html(sprintf(/* translators: %d: rank */ __('Rank %d', 'default'), $rank)); ?></span>
@@ -786,7 +850,7 @@ if (!function_exists('hw_rankings_render_list_card')) {
                     $row,
                     'hw-rk__card-cover',
                     'hw-rk__card-cover-img',
-                    '120'
+                    $cover_size
                 );
                 ?>
             </div>
@@ -930,6 +994,7 @@ if (!function_exists('hw_rankings_render_board')) {
                 <?php endforeach; ?>
             </div>
 
+            <div class="hw-rk__panel-stack">
             <?php foreach ($boards as $cat_id => $board) :
                 $def = $board['def'];
                 $rows = $board['rows'];
@@ -951,6 +1016,7 @@ if (!function_exists('hw_rankings_render_board')) {
                     </div>
                 </div>
             <?php endforeach; ?>
+            </div>
 
             <footer class="hw-rk__cta">
                 <span class="hw-rk__cta-icon" aria-hidden="true"><?php echo hw_rankings_icon_svg('trophy'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>

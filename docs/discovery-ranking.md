@@ -12,6 +12,20 @@ Related: [`tracking-system.md`](tracking-system.md) (event → meta pipeline), [
 
 **Public discovery policy:** Consistency replaces Rising on rankings/Collections/Explore. Strongest Fans is retired as a public shelf (legacy URLs → Trending). `hw_fandom_score` / `hw_rising_score` may remain computed for internal benchmarks. Story **Fan Score** (Studio) and reader **Dedication** badges (community) are documented in stats-taxonomy.md.
 
+## Document titles (SEO)
+
+Unique `<title>` parts for discovery facets — see [`HearthWriteSeoTitles.php`](../wp-content/themes/kadence-child/PHP/HearthWriteSeoTitles.php). Site name stays the WordPress `site` title segment.
+
+| Surface | Identity in URL | Example title part |
+|---------|-----------------|--------------------|
+| Rankings | `?hw_rank=` | `Momentum Rankings`, `Popular Web Serials` |
+| Explore | `?genre=` + `?sort_by=` (+ optional `?search=`) | `Horror Trending Web Serials`, `Explore Web Serials` |
+| Communities | `?hw_genre=` | `Horror Communities` |
+| Collections hub | `/collections/` | `Story Collections` |
+| Collection shelf | `/collections/{slug}/` | `Hidden Gem Web Serials` |
+
+Explore syncs **shareable** params (`genre`, `sort_by`, `search`) to the address bar via `history.replaceState` when filters run (not every tag). Rankings and Communities already sync facet params; JS also updates `document.title` on tab/genre change without reload.
+
 ---
 
 ## Ranking philosophy

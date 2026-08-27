@@ -62,6 +62,8 @@ if (!function_exists('hw_ad_chapter_list_for_story')) {
                 'edit_url' => get_edit_post_link($p->ID, 'raw'),
                 'view_url' => get_permalink($p),
                 'gate' => function_exists('hw_publish_gate_chapter') ? hw_publish_gate_chapter($p->ID) : null,
+                'volume_id' => function_exists('hw_story_chapter_volume_id') ? hw_story_chapter_volume_id((int) $p->ID) : 0,
+                'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id((int) $p->ID) : 0,
             ];
         }
         return $out;
@@ -86,6 +88,8 @@ function hw_ad_ajax_chapter_get() {
         'status' => $p->post_status,
         'chapter_number' => (int) get_post_meta($p->ID, 'chapter_number', true) ?: (int) $p->menu_order,
         'scheduled' => $p->post_status === 'future' ? get_date_from_gmt($p->post_date_gmt, 'Y-m-d\TH:i') : '',
+        'volume_id' => function_exists('hw_story_chapter_volume_id') ? hw_story_chapter_volume_id((int) $p->ID) : 0,
+        'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id((int) $p->ID) : 0,
     ]);
 }
 
@@ -161,6 +165,15 @@ function hw_ad_ajax_chapter_save() {
     if ($num > 0) {
         update_post_meta($chapter_id, 'chapter_number', $num);
         wp_update_post(['ID' => $chapter_id, 'menu_order' => $num]);
+    }
+
+    if (function_exists('hw_story_assign_chapter_structure') && (array_key_exists('volume_id', $_POST) || array_key_exists('arc_id', $_POST))) {
+        $volume_id = isset($_POST['volume_id']) ? absint($_POST['volume_id']) : 0;
+        $arc_id = isset($_POST['arc_id']) ? absint($_POST['arc_id']) : 0;
+        $struct = hw_story_assign_chapter_structure($chapter_id, $story_id, $volume_id, $arc_id);
+        if (is_wp_error($struct)) {
+            wp_send_json_error(['message' => $struct->get_error_message()]);
+        }
     }
 
     if ($status === 'publish') {
@@ -526,5 +539,131 @@ function hw_ad_ajax_chapter_import_commit() {
             _n('%d chapter imported as draft.', '%d chapters imported as drafts.', $created, 'default'),
             $created
         ),
+    ]);
+}
+
+function hw_ad_ajax_structure_list() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    if (!function_exists('hw_story_structure_tree_for_studio')) {
+        wp_send_json_error(['message' => 'Structure module unavailable.']);
+    }
+    wp_send_json_success([
+        'structure' => hw_story_structure_tree_for_studio($story_id),
+        'chapters' => hw_ad_chapter_list_for_story($story_id),
+    ]);
+}
+
+function hw_ad_ajax_volume_save() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    if (!function_exists('hw_story_save_volume')) {
+        wp_send_json_error(['message' => 'Structure module unavailable.']);
+    }
+    $result = hw_story_save_volume($story_id, [
+        'id' => isset($_POST['volume_id']) ? absint($_POST['volume_id']) : 0,
+        'title' => isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '',
+        'number' => isset($_POST['number']) ? absint($_POST['number']) : 1,
+        'description' => isset($_POST['description']) ? wp_unslash((string) $_POST['description']) : '',
+    ]);
+    if (is_wp_error($result)) {
+        wp_send_json_error(['message' => $result->get_error_message()]);
+    }
+    wp_send_json_success([
+        'volume' => $result,
+        'structure' => hw_story_structure_tree_for_studio($story_id),
+    ]);
+}
+
+function hw_ad_ajax_volume_delete() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    $volume_id = isset($_POST['volume_id']) ? absint($_POST['volume_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    if (!function_exists('hw_story_delete_volume')) {
+        wp_send_json_error(['message' => 'Structure module unavailable.']);
+    }
+    $result = hw_story_delete_volume($story_id, $volume_id);
+    if (is_wp_error($result)) {
+        wp_send_json_error(['message' => $result->get_error_message()]);
+    }
+    wp_send_json_success([
+        'structure' => hw_story_structure_tree_for_studio($story_id),
+        'chapters' => hw_ad_chapter_list_for_story($story_id),
+    ]);
+}
+
+function hw_ad_ajax_arc_save() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    if (!function_exists('hw_story_save_arc')) {
+        wp_send_json_error(['message' => 'Structure module unavailable.']);
+    }
+    $result = hw_story_save_arc($story_id, [
+        'id' => isset($_POST['arc_id']) ? absint($_POST['arc_id']) : 0,
+        'volume_id' => isset($_POST['volume_id']) ? absint($_POST['volume_id']) : 0,
+        'title' => isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '',
+        'number' => isset($_POST['number']) ? absint($_POST['number']) : 1,
+        'description' => isset($_POST['description']) ? wp_unslash((string) $_POST['description']) : '',
+    ]);
+    if (is_wp_error($result)) {
+        wp_send_json_error(['message' => $result->get_error_message()]);
+    }
+    wp_send_json_success([
+        'arc' => $result,
+        'structure' => hw_story_structure_tree_for_studio($story_id),
+    ]);
+}
+
+function hw_ad_ajax_arc_delete() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    $arc_id = isset($_POST['arc_id']) ? absint($_POST['arc_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    if (!function_exists('hw_story_delete_arc')) {
+        wp_send_json_error(['message' => 'Structure module unavailable.']);
+    }
+    $result = hw_story_delete_arc($story_id, $arc_id);
+    if (is_wp_error($result)) {
+        wp_send_json_error(['message' => $result->get_error_message()]);
+    }
+    wp_send_json_success([
+        'structure' => hw_story_structure_tree_for_studio($story_id),
+        'chapters' => hw_ad_chapter_list_for_story($story_id),
+    ]);
+}
+
+function hw_ad_ajax_chapter_assign_structure() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    if (!function_exists('hw_story_assign_chapter_structure')) {
+        wp_send_json_error(['message' => 'Structure module unavailable.']);
+    }
+    $volume_id = isset($_POST['volume_id']) ? absint($_POST['volume_id']) : 0;
+    $arc_id = isset($_POST['arc_id']) ? absint($_POST['arc_id']) : 0;
+    $result = hw_story_assign_chapter_structure($chapter_id, $story_id, $volume_id, $arc_id);
+    if (is_wp_error($result)) {
+        wp_send_json_error(['message' => $result->get_error_message()]);
+    }
+    wp_send_json_success([
+        'structure' => hw_story_structure_tree_for_studio($story_id),
+        'chapters' => hw_ad_chapter_list_for_story($story_id),
     ]);
 }

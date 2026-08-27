@@ -468,10 +468,15 @@ See [`writing-arena.md`](writing-arena.md).
 
 | Action | Auth | Nonce | Notes |
 |--------|------|-------|-------|
-| `hw_ad_chapters_*` (list/get/save/reorder/delete) | Logged-in author | `hw_ad_chapters` | Chapter studio CRUD |
+| `hw_ad_chapters_*` (list/get/save/reorder/delete) | Logged-in author | `hw_ad_chapters` | Chapter studio CRUD; save accepts optional `volume_id` / `arc_id` |
+| `hw_ad_structure_list` | Story author | `hw_ad_chapters` | Nested volume → arc → chapter tree for studio rail |
+| `hw_ad_volume_save` / `hw_ad_volume_delete` | Story author | `hw_ad_chapters` | Create/update/delete `story_volume`; delete moves chapters to Uncollected |
+| `hw_ad_arc_save` / `hw_ad_arc_delete` | Story author | `hw_ad_chapters` | Create/update/delete `story_arc` under a volume |
+| `hw_ad_chapter_assign_structure` | Story author | `hw_ad_chapters` | Set `chapter_volume_id` / `chapter_arc_id` on a chapter |
 | `hw_notifications_mark_read` | Logged-in | `hw_story_nonce` | Marks all unread for `user_{id}` |
+| `hw_notifications_save_prefs` | Logged-in | `hw_story_nonce` | Save in-app + email notification toggles (`prefs` JSON or per-key POST fields) |
 | `hw_save_support_url` | Logged-in author | `hw_story_nonce` | Meta `hw_support_url` only — no payments |
-| `hw_community_create_topic` | Logged-in | `hw_story_nonce` | Story/genre community topic (`tag` optional) |
+| `hw_community_create_topic` | Logged-in | `hw_story_nonce` | Story/genre community topic (`tag` optional); **platform** suggestions via `scope_type=platform`, `scope_id=0` |
 | `hw_community_create_reply` | Logged-in | `hw_story_nonce` | Reply to community topic (optional `parent_reply_id`) |
 | `hw_community_vote` | Logged-in | `hw_story_nonce` | Up/down vote topic or reply |
 | `hw_community_react` | Logged-in | `hw_story_nonce` | Toggle emoji reaction |

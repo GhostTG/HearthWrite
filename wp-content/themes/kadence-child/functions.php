@@ -45,6 +45,7 @@ function kchw_hw_canonical_php_modules(): array {
         ['file' => 'HearthWriteCoreSystems.php', 'guard' => 'hw_table_name'],
         ['file' => 'HearthWriteRatings.php', 'guard' => 'hw_recalculate_story_ratings'],
         ['file' => 'HearthWriteChapterDiscussion.php', 'guard' => 'hw_ajax_get_chapter_comments'],
+        ['file' => 'HearthWriteStoryStructure.php', 'guard' => 'hw_story_get_volumes'],
         ['file' => 'HearthWriteStoryHeroShortcode.php', 'guard' => 'hw_story_hero_shortcode'],
         ['file' => 'HearthWriteTracking1.php', 'guard' => 'hw_ajax_track_chapter_open'],
         ['file' => 'HearthWriteMetricsEngine.php', 'guard' => 'hw_calculate_story_metrics'],
@@ -80,6 +81,10 @@ if (!function_exists('kchw_hw_bootstrap_hearthwrite_hero_php')) {
             return;
         }
         $hero_php = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStoryHeroShortcode.php';
+        $structure_php = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStoryStructure.php';
+        if (!function_exists('hw_story_get_volumes') && is_readable($structure_php)) {
+            require_once $structure_php;
+        }
         if (is_readable($hero_php)) {
             require_once $hero_php;
         }
@@ -159,6 +164,11 @@ if (!function_exists('hw_community_install')) {
     kchw_hw_require_child_php('HearthWriteCommunity.php');
 }
 
+// Platform suggestions board (/suggestions/).
+if (!function_exists('hw_suggestions_shortcode')) {
+    kchw_hw_require_child_php('HearthWriteSuggestions.php');
+}
+
 // Dual-track RPG progression + profile (after Community so shortcode can take over).
 if (!function_exists('hw_progression_install')) {
     kchw_hw_require_child_php('HearthWriteProgression.php');
@@ -186,6 +196,11 @@ if (!function_exists('hw_rankings_shortcode')) {
     kchw_hw_require_child_php('HearthWriteRankings.php');
 }
 
+// Discovery SEO document titles (Rankings / Explore / Communities / Collections).
+if (!function_exists('hw_seo_title_parts_filter')) {
+    kchw_hw_require_child_php('HearthWriteSeoTitles.php');
+}
+
 // Sitewide feature discovery strip + contextual empty-state promos.
 if (!function_exists('hw_feature_promo_render_strip')) {
     kchw_hw_require_child_php('HearthWriteFeaturePromo.php');
@@ -199,6 +214,10 @@ if (!function_exists('hw_render_global_nav')) {
     if (is_readable($kchw_global_nav)) {
         require_once $kchw_global_nav;
     }
+}
+
+if (!function_exists('hw_story_get_volumes')) {
+    kchw_hw_require_child_php('HearthWriteStoryStructure.php');
 }
 
 /**
@@ -255,7 +274,7 @@ add_filter('body_class', static function ($classes) {
     $hw_page_slugs = [
         'studio', 'explore', 'collections', 'library', 'notifications',
         'communities', 'profile', 'guidebook', 'rankings', 'contests', 'writing-arena',
-        'creators', 'premium', 'creator-onboarding', 'settings',
+        'creators', 'premium', 'creator-onboarding', 'settings', 'suggestions',
     ];
 
     if (is_singular('page')) {
@@ -270,6 +289,7 @@ add_filter('body_class', static function ($classes) {
                 || has_shortcode($content, 'hearthwrite_library')
                 || has_shortcode($content, 'hearthwrite_notifications')
                 || has_shortcode($content, 'hearthwrite_communities')
+                || has_shortcode($content, 'hearthwrite_suggestions')
                 || has_shortcode($content, 'hearthwrite_rankings')
                 || has_shortcode($content, 'hearthwrite_profile')
                 || has_shortcode($content, 'hearthwrite_guidebook')

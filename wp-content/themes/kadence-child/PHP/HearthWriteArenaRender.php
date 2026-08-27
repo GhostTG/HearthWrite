@@ -118,14 +118,13 @@ function hw_arena_shortcode($atts = []) {
     $mine = ($prompt_id && $uid) ? hw_arena_get_user_submission($prompt_id, $uid) : null;
     $progress = $uid ? hw_arena_user_progress_summary($uid) : null;
     $entry_id = isset($_GET['hw_arena_entry']) ? absint($_GET['hw_arena_entry']) : 0;
-    $atm = get_stylesheet_directory_uri() . '/assets/arena/hw-arena-hero-atmosphere.webp';
     $lb_url = add_query_arg('hw_arena_view', 'leaderboard', hw_arena_url());
     $write_url = add_query_arg('hw_arena_view', 'write', hw_arena_url());
     $archive_url = add_query_arg('hw_arena_view', 'archive', hw_arena_url());
 
     ob_start();
     ?>
-    <div class="hw-arena" data-hw-arena data-view="<?php echo esc_attr($view); ?>" style="--hw-arena-atm:url('<?php echo esc_url($atm); ?>')">
+    <div class="hw-arena" data-hw-arena data-view="<?php echo esc_attr($view); ?>">
         <header class="hw-arena__hero">
             <h1 class="hw-arena__title"><?php esc_html_e('Weekly Prompt', 'default'); ?></h1>
             <p class="hw-arena__lede"><?php esc_html_e('Answer the week’s invitation. Vote on fellow writers. Earn Wanderer XP and Weekly Prompt badges.', 'default'); ?></p>

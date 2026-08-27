@@ -55,7 +55,7 @@
           btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
         var visible = 0;
-        activityFeed.querySelectorAll('.hw-profile__activity-item').forEach(function (item) {
+        activityFeed.querySelectorAll('.hw-notifications__item[data-activity-group]').forEach(function (item) {
           var group = item.getAttribute('data-activity-group') || '';
           var show = val === 'all' || group === val;
           item.classList.toggle('is-filter-hidden', !show);

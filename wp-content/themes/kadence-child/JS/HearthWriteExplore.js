@@ -37,6 +37,7 @@
       perPage: root.querySelector('[data-hw-per-page]'),
       chips: root.querySelector('[data-hw-active-chips]'),
       clearAll: root.querySelector('[data-hw-clear-all]'),
+      editFilters: root.querySelector('[data-hw-edit-filters]'),
       resultsCount: root.querySelector('[data-hw-results-count]'),
       resultsCountSidebar: root.querySelector('[data-hw-results-count-sidebar]'),
       ratingOut: root.querySelector('[data-hw-rating-out]'),
@@ -57,6 +58,7 @@
       genresSearch: root.querySelector('[data-hw-genres-search]'),
       keyword: root.querySelector('[data-hw-keyword]'),
       filterCount: root.querySelector('[data-hw-filter-count]'),
+      filtersModal: root.querySelector('[data-hw-filters-modal]'),
       filterSidebar: root.querySelector('[data-hw-filter-sidebar]'),
       filtersBackdrop: root.querySelector('[data-hw-filters-backdrop]')
     };
@@ -278,6 +280,74 @@
       if (parseFloat(f.rating_min) > 0) p.set('rating_min', String(f.rating_min));
       if (f.updates_per_week_min !== '') p.set('updates_per_week_min', String(f.updates_per_week_min));
       return p;
+    }
+
+    var seoCfg = cfg.seo || {};
+
+    function seoFullTitle(part) {
+      part = String(part || '').trim();
+      var site = String(seoCfg.siteName || '').trim();
+      var sep = String(seoCfg.sep || '-').trim() || '-';
+      if (!part) return site;
+      if (!site) return part;
+      return part + ' ' + sep + ' ' + site;
+    }
+
+    function exploreTitlePart() {
+      var search = state.searchQuery ? String(state.searchQuery).trim() : '';
+      if (search) {
+        var prefix = String(seoCfg.searchPrefix || 'Search: %s');
+        return prefix.indexOf('%s') >= 0 ? prefix.replace('%s', search) : ('Search: ' + search);
+      }
+      var genreSlug = (state.applied.genre && state.applied.genre[0]) ? String(state.applied.genre[0]) : '';
+      var genreName = genreSlug ? getTermName('genre', genreSlug) : '';
+      var sort = String(state.sortBy || defaultSort);
+      var sortLabels = seoCfg.titles || {};
+      var sortLabel = sortLabels[sort] || '';
+      var webSerials = String(seoCfg.webSerials || 'Web Serials');
+      var base = String(seoCfg.baseTitle || 'Explore Web Serials');
+
+      if (!genreName && (!sort || sort === defaultSort)) {
+        return base;
+      }
+      if (genreName && sortLabel && sort === 'momentum') {
+        return genreName + ' Trending ' + webSerials;
+      }
+      if (genreName && sortLabel && sort !== defaultSort) {
+        return genreName + ' ' + sortLabel + ' ' + webSerials;
+      }
+      if (genreName) {
+        return genreName + ' ' + webSerials;
+      }
+      if (sortLabel) {
+        return sortLabel + ' ' + webSerials;
+      }
+      return base;
+    }
+
+    function syncShareableUrlAndTitle() {
+      try {
+        var url = new URL(window.location.href);
+        ['genre', 'hw_genre', 'sort_by', 'sort', 'search', 'q'].forEach(function (k) {
+          url.searchParams.delete(k);
+        });
+        var sort = String(state.sortBy || defaultSort);
+        if (sort) {
+          url.searchParams.set('sort_by', sort);
+        }
+        if (state.applied.genre && state.applied.genre.length) {
+          url.searchParams.set('genre', state.applied.genre.join(','));
+        }
+        if (state.searchQuery && String(state.searchQuery).trim()) {
+          url.searchParams.set('search', String(state.searchQuery).trim());
+        }
+        var next = url.pathname + url.search + url.hash;
+        var cur = window.location.pathname + window.location.search + window.location.hash;
+        if (next !== cur) {
+          window.history.replaceState({}, '', next);
+        }
+      } catch (e) { /* ignore */ }
+      document.title = seoFullTitle(exploreTitlePart());
     }
 
     function getTermName(cat, slug) {
@@ -504,7 +574,10 @@
           state.totalItems = 0;
           renderPagination({ page: 1, total_pages: 1, total: 0 });
         })
-        .finally(function () { setLoading(false); });
+        .finally(function () {
+          setLoading(false);
+          syncShareableUrlAndTitle();
+        });
     }
 
     function renderTagGroup(container, key, options, emptyMessage) {
@@ -621,7 +694,7 @@
       }
       if (els.updatesEdit) els.updatesEdit.textContent = (!uvRaw || isNaN(uv)) ? 'Any' : (uv >= 14 ? '14+' : String(uv));
 
-      root.querySelectorAll('[data-hw-tri-key]').forEach(function (el) {
+      forEachExplore('[data-hw-tri-key]', function (el) {
         var k = el.getAttribute('data-hw-tri-key') || '';
         var v = el.getAttribute('data-hw-tri-value') || '';
         var stateName = 'neutral';
@@ -630,10 +703,10 @@
         el.setAttribute('data-state', stateName);
       });
       root.querySelectorAll('[data-hw-sort]').forEach(function (sel) { sel.value = state.sortBy; });
-      root.querySelectorAll('[data-hw-genre-match]').forEach(function (btn) {
+      forEachExplore('[data-hw-genre-match]', function (btn) {
         btn.classList.toggle('is-active', (btn.getAttribute('data-hw-genre-match') || 'any') === (state.draft.genre_match_mode || 'any'));
       });
-      root.querySelectorAll('[data-hw-tag-match]').forEach(function (btn) {
+      forEachExplore('[data-hw-tag-match]', function (btn) {
         btn.classList.toggle('is-active', (btn.getAttribute('data-hw-tag-match') || 'any') === (state.draft.tag_match_mode || 'any'));
       });
     }
@@ -689,6 +762,7 @@
       if (f.updates_per_week_min !== '') defs.push({ key: 'updates_per_week_min', slug: '', label: 'Updates: ' + f.updates_per_week_min + '+' });
       if (state.searchQuery) defs.push({ key: 'search', slug: '', label: 'Search: ' + state.searchQuery });
       if (els.clearAll) els.clearAll.hidden = defs.length === 0;
+      if (els.editFilters) els.editFilters.hidden = defs.length === 0;
       els.chips.innerHTML = defs.map(function (d) {
         return '<span class="hw-explore-chip" data-hw-chip-key="' + esc(d.key) + '" data-hw-chip-slug="' + esc(d.slug) + '">' + esc(d.label)
           + '<button type="button" class="hw-explore-chip-remove" aria-label="Remove">\u00d7</button></span>';
@@ -738,18 +812,104 @@
       });
     }
 
+    function parkOverlay(modal, homeRef) {
+      if (!modal || !homeRef) return;
+      if (!homeRef.parent) {
+        homeRef.parent = modal.parentNode;
+        homeRef.next = modal.nextSibling;
+      }
+      document.body.appendChild(modal);
+    }
+
+    function restoreOverlay(modal, homeRef) {
+      if (!modal || !homeRef || !homeRef.parent) return;
+      if (homeRef.next && homeRef.next.parentNode === homeRef.parent) {
+        homeRef.parent.insertBefore(modal, homeRef.next);
+      } else {
+        homeRef.parent.appendChild(modal);
+      }
+    }
+
+    function isExploreEventTarget(t) {
+      if (!t) return false;
+      if (t.nodeType !== 1) t = t.parentElement;
+      if (!t || typeof t.closest !== 'function') return false;
+      if (root.contains(t)) return true;
+      if (els.filtersModal && els.filtersModal.contains(t)) return true;
+      if (els.tagsModal && els.tagsModal.contains(t)) return true;
+      if (els.genresModal && els.genresModal.contains(t)) return true;
+      return false;
+    }
+
+    function forEachExplore(selector, fn) {
+      var seen = [];
+      function walk(scope) {
+        if (!scope) return;
+        scope.querySelectorAll(selector).forEach(function (el) {
+          if (seen.indexOf(el) !== -1) return;
+          seen.push(el);
+          fn(el);
+        });
+      }
+      walk(root);
+      walk(els.filtersModal);
+      walk(els.tagsModal);
+      walk(els.genresModal);
+    }
+
+    function syncOverlayOpenClass() {
+      var filtersOpen = els.filtersModal && !els.filtersModal.hidden;
+      var tagsOpen = els.tagsModal && !els.tagsModal.hidden;
+      var genresOpen = els.genresModal && !els.genresModal.hidden;
+      document.documentElement.classList.toggle('hw-explore-overlay-open', !!(filtersOpen || tagsOpen || genresOpen));
+      document.body.classList.toggle('hw-explore-filters-open', !!filtersOpen);
+    }
+
+    var tagsModalHome = { parent: null, next: null };
+    var genresModalHome = { parent: null, next: null };
+    var filtersModalHome = { parent: null, next: null };
+
+    function setTagsModalOpen(open) {
+      if (!els.tagsModal) return;
+      if (open) {
+        parkOverlay(els.tagsModal, tagsModalHome);
+        els.tagsModal.hidden = false;
+      } else {
+        els.tagsModal.hidden = true;
+        restoreOverlay(els.tagsModal, tagsModalHome);
+      }
+      syncOverlayOpenClass();
+    }
+
+    function setGenresModalOpen(open) {
+      if (!els.genresModal) return;
+      if (open) {
+        parkOverlay(els.genresModal, genresModalHome);
+        els.genresModal.hidden = false;
+      } else {
+        els.genresModal.hidden = true;
+        restoreOverlay(els.genresModal, genresModalHome);
+      }
+      syncOverlayOpenClass();
+    }
+
     function setFiltersOpen(open) {
+      if (!els.filtersModal) return;
       open = !!open;
+      if (open) {
+        parkOverlay(els.filtersModal, filtersModalHome);
+        els.filtersModal.hidden = false;
+      } else {
+        els.filtersModal.hidden = true;
+        restoreOverlay(els.filtersModal, filtersModalHome);
+      }
       root.classList.toggle('is-filters-open', open);
-      document.body.classList.toggle('hw-explore-filters-open', open);
       var btn = root.querySelector('[data-hw-open-filters]');
       if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (els.filterSidebar) {
         els.filterSidebar.setAttribute('aria-hidden', open ? 'false' : 'true');
       }
-      if (els.filtersBackdrop) {
-        els.filtersBackdrop.hidden = !open;
-      }
+      syncOverlayOpenClass();
     }
 
     function applySortBy(sortKey, fetchNow) {
@@ -806,7 +966,8 @@
       return '';
     }
 
-    root.addEventListener('click', function (e) {
+    document.addEventListener('click', function (e) {
+      if (!isExploreEventTarget(e.target)) return;
       var chipBtn = e.target.closest('.hw-explore-chip-remove');
       if (chipBtn) {
         var chip = chipBtn.closest('[data-hw-chip-key]');
@@ -815,7 +976,7 @@
       }
       if (e.target.closest('[data-hw-search-stories]')) { applyDraftToResults(); setFiltersOpen(false); return; }
       if (e.target.closest('[data-hw-run-search]')) { runKeywordSearch(); return; }
-      if (e.target.closest('[data-hw-open-filters]')) {
+      if (e.target.closest('[data-hw-open-filters]') || e.target.closest('[data-hw-edit-filters]')) {
         setFiltersOpen(!root.classList.contains('is-filters-open'));
         return;
       }
@@ -852,9 +1013,9 @@
         fetchStories();
         return;
       }
-      if (e.target.closest('[data-hw-open-tags]') && els.tagsModal) { els.tagsModal.hidden = false; return; }
-      if (e.target.closest('[data-hw-close-tags]') && els.tagsModal) { els.tagsModal.hidden = true; return; }
-      if (e.target.closest('[data-hw-apply-tags]') && els.tagsModal) { els.tagsModal.hidden = true; updatePreviews(); return; }
+      if (e.target.closest('[data-hw-open-tags]') && els.tagsModal) { setTagsModalOpen(true); return; }
+      if (e.target.closest('[data-hw-close-tags]') && els.tagsModal) { setTagsModalOpen(false); return; }
+      if (e.target.closest('[data-hw-apply-tags]') && els.tagsModal) { setTagsModalOpen(false); updatePreviews(); return; }
       var tagMatchBtn = e.target.closest('[data-hw-tag-match]');
       if (tagMatchBtn) {
         state.draft.tag_match_mode = (tagMatchBtn.getAttribute('data-hw-tag-match') || 'any') === 'all' ? 'all' : 'any';
@@ -867,9 +1028,9 @@
         state.draft.tag_match_mode = 'any';
         syncControls(); updatePreviews(); return;
       }
-      if (e.target.closest('[data-hw-open-genres]') && els.genresModal) { els.genresModal.hidden = false; return; }
-      if (e.target.closest('[data-hw-close-genres]') && els.genresModal) { els.genresModal.hidden = true; return; }
-      if (e.target.closest('[data-hw-apply-genres]') && els.genresModal) { els.genresModal.hidden = true; updatePreviews(); return; }
+      if (e.target.closest('[data-hw-open-genres]') && els.genresModal) { setGenresModalOpen(true); return; }
+      if (e.target.closest('[data-hw-close-genres]') && els.genresModal) { setGenresModalOpen(false); return; }
+      if (e.target.closest('[data-hw-apply-genres]') && els.genresModal) { setGenresModalOpen(false); updatePreviews(); return; }
       var genreMatchBtn = e.target.closest('[data-hw-genre-match]');
       if (genreMatchBtn) {
         state.draft.genre_match_mode = (genreMatchBtn.getAttribute('data-hw-genre-match') || 'any') === 'all' ? 'all' : 'any';
@@ -942,10 +1103,11 @@
 
       var jump = e.target.closest('[data-hw-tags-jump]');
       if (jump) {
-        root.querySelectorAll('[data-hw-tags-jump]').forEach(function (b) { b.classList.remove('is-active'); });
+        var tagsRoot = els.tagsModal || root;
+        tagsRoot.querySelectorAll('[data-hw-tags-jump]').forEach(function (b) { b.classList.remove('is-active'); });
         jump.classList.add('is-active');
         var k = jump.getAttribute('data-hw-tags-jump');
-        root.querySelectorAll('[data-hw-tags-section]').forEach(function (sec) {
+        tagsRoot.querySelectorAll('[data-hw-tags-section]').forEach(function (sec) {
           if (!k || k === 'all') sec.hidden = false;
           else sec.hidden = (sec.getAttribute('data-hw-tags-section') !== k);
         });
@@ -968,7 +1130,8 @@
       if (t.matches('input[data-hw-check]')) return;
     });
 
-    root.addEventListener('input', function (e) {
+    document.addEventListener('input', function (e) {
+      if (!isExploreEventTarget(e.target)) return;
       var t = e.target;
       if (t.matches('[data-hw-rating-slider]')) {
         state.draft.rating_min = String(Math.max(0, Math.min(5, toNum(t.value, 0))).toFixed(1));
@@ -1098,7 +1261,16 @@
     });
 
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && root.classList.contains('is-filters-open')) {
+      if (e.key !== 'Escape') return;
+      if (els.tagsModal && !els.tagsModal.hidden) {
+        setTagsModalOpen(false);
+        return;
+      }
+      if (els.genresModal && !els.genresModal.hidden) {
+        setGenresModalOpen(false);
+        return;
+      }
+      if (els.filtersModal && !els.filtersModal.hidden) {
         setFiltersOpen(false);
       }
     });

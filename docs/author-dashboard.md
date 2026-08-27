@@ -38,6 +38,8 @@ The dashboard should answer:
 
 Story-scoped: Manage, Chapters, Create Story.
 
+**Chapters (Studio):** Nested **Story structure** rail — volumes contain arcs; chapters drag to reorder globally or drop onto an arc to assign. Chapter editor includes Volume / Arc selects. Public story page mirrors grouping in the Chapters tab TOC (`HearthWriteStoryStructure.php`).
+
 **Community (Studio):** Topics / Replies / Reports only — pulse (hot + unanswered topics) above the report queue; deep links to public story hearths. Vocabulary: **Community** = story/genre topic spaces; **Discussion** = chapter-local only; **Reviews** = ratings. Audience “Chapter engagement” is not forum topics. Reception Fan Score meter uses **Topic activity** (not “Community heat”).
 
 **Stories (Creator Library):** signaled bookshelf — pulse (live / drafts / need care), health backlight glow on each book, titles under the shelf plank, hover Manage · View (stacked), care details on Manage.

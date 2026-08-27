@@ -91,14 +91,14 @@
 }
 .hw-ad-community__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 1rem;
-  align-items: stretch;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.85rem;
+  align-items: start;
 }
 .hw-ad-community-card {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  min-height: 0;
   padding: 0;
   overflow: hidden;
   border-radius: 14px;
@@ -113,7 +113,7 @@
 }
 .hw-ad-community-card__media {
   flex: 0 0 auto;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 3 / 4;
   background: rgba(0, 0, 0, 0.35);
   overflow: hidden;
 }
@@ -141,18 +141,18 @@
 .hw-ad-community-card__body {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-  gap: 0.55rem;
-  padding: 0.9rem 0.95rem 1rem;
+  flex: 0 0 auto;
+  gap: 0.35rem;
+  padding: 0.55rem 0.7rem 0.65rem;
   min-width: 0;
 }
 .hw-ad-community-card__title {
   margin: 0;
-  min-height: 2.5em;
+  min-height: 0;
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 1.08rem;
+  font-size: 0.98rem;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.2;
   color: #fff7ed;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -161,19 +161,19 @@
 }
 .hw-ad-community-card__last {
   display: grid;
-  gap: 0.12rem;
+  gap: 0.08rem;
   margin: 0;
-  min-height: 2.4em;
+  min-height: 0;
 }
 .hw-ad-community-card__last-label {
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-weight: 700;
   color: rgba(253, 230, 200, 0.45);
 }
 .hw-ad-community-card__last-value {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: rgba(253, 230, 200, 0.7);
   white-space: nowrap;
   overflow: hidden;
@@ -181,12 +181,14 @@
 }
 .hw-ad-community-card__stats {
   list-style: none;
-  margin: 0.15rem 0 0;
-  padding: 0.55rem 0.35rem;
+  margin: 0;
+  padding: 0.4rem 0.2rem;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.35rem;
-  border-radius: 10px;
+  gap: 0;
+  align-items: stretch;
+  justify-items: stretch;
+  border-radius: 9px;
   background: rgba(0, 0, 0, 0.28);
   border: 1px solid rgba(255, 244, 232, 0.06);
 }
@@ -195,15 +197,19 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.2rem;
+  gap: 0.12rem;
   text-align: center;
   min-width: 0;
-  padding: 0.15rem 0.1rem;
+  margin: 0;
+  padding: 0.2rem 0.15rem;
+  box-sizing: border-box;
 }
 .hw-ad-community-card__stats strong {
   display: block;
+  width: 100%;
+  text-align: center;
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 600;
   line-height: 1;
   color: #ffedd5;
@@ -211,15 +217,16 @@
 .hw-ad-community-card__stats span {
   display: block;
   width: 100%;
-  font-size: 0.62rem;
+  text-align: center;
+  font-size: 0.56rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   color: rgba(253, 230, 200, 0.55);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.2;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.15;
 }
 .hw-ad-community-card__stats li.is-alert strong {
   color: #fb923c;
@@ -227,22 +234,22 @@
 .hw-ad-community-card__actions {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  margin-top: auto;
-  padding-top: 0.35rem;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+  padding-top: 0;
 }
 .hw-ad-community-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 34px;
-  padding: 0 0.7rem;
-  border-radius: 9px;
+  min-height: 30px;
+  padding: 0 0.6rem;
+  border-radius: 8px;
   border: 1px solid rgba(253, 186, 116, 0.22);
   background: rgba(255, 255, 255, 0.04);
   color: #ffe8c8;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;

@@ -43,6 +43,12 @@ if (!function_exists('hw_ad_chapters_enqueue')) {
                 'importCommit' => 'hw_ad_chapter_import_commit',
                 'reverifyStart' => 'hw_story_reverify_start',
                 'reverifyCheck' => 'hw_story_reverify_check',
+                'structureList' => 'hw_ad_structure_list',
+                'volumeSave' => 'hw_ad_volume_save',
+                'volumeDelete' => 'hw_ad_volume_delete',
+                'arcSave' => 'hw_ad_arc_save',
+                'arcDelete' => 'hw_ad_arc_delete',
+                'assignStructure' => 'hw_ad_chapter_assign_structure',
             ],
             'i18n' => [
                 'saved' => __('Chapter saved.', 'default'),
@@ -56,6 +62,8 @@ if (!function_exists('hw_ad_chapters_enqueue')) {
                 'created' => __('Created %s', 'default'),
                 'importOk' => __('Chapters imported as drafts.', 'default'),
                 'importNone' => __('No chapters detected.', 'default'),
+                'uncollected' => __('Uncollected', 'default'),
+                'noArc' => __('No arc', 'default'),
             ],
         ]);
 
@@ -100,3 +108,9 @@ add_action('wp_ajax_hw_ad_chapter_delete', 'hw_ad_ajax_chapter_delete');
 add_action('wp_ajax_hw_ad_chapter_import_parse', 'hw_ad_ajax_chapter_import_parse');
 add_action('wp_ajax_hw_ad_chapter_import_fetch_chunk', 'hw_ad_ajax_chapter_import_fetch_chunk');
 add_action('wp_ajax_hw_ad_chapter_import_commit', 'hw_ad_ajax_chapter_import_commit');
+add_action('wp_ajax_hw_ad_structure_list', 'hw_ad_ajax_structure_list');
+add_action('wp_ajax_hw_ad_volume_save', 'hw_ad_ajax_volume_save');
+add_action('wp_ajax_hw_ad_volume_delete', 'hw_ad_ajax_volume_delete');
+add_action('wp_ajax_hw_ad_arc_save', 'hw_ad_ajax_arc_save');
+add_action('wp_ajax_hw_ad_arc_delete', 'hw_ad_ajax_arc_delete');
+add_action('wp_ajax_hw_ad_chapter_assign_structure', 'hw_ad_ajax_chapter_assign_structure');

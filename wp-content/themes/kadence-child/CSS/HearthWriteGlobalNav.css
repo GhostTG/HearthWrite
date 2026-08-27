@@ -134,7 +134,7 @@ body.hw-global-nav-active .site-header {
 }
 
 /* Reserve space for fixed header (admin bar handled separately on the header element) */
-body.hw-global-nav-active:not(.hw-homepage-bleed):not(.hw-collections-page):not(.hw-communities-page) {
+body.hw-global-nav-active:not(.hw-homepage-bleed):not(.hw-collections-page):not(.hw-communities-page):not(.single-story) {
   padding-top: var(--hw-global-nav-h);
 }
 
@@ -257,6 +257,53 @@ body.hw-communities-page.admin-bar.hw-global-nav-active .hw-global-nav {
   body.hw-communities-page.admin-bar.hw-global-nav-active .hw-site-header,
   body.hw-communities-page.admin-bar.hw-global-nav-active .hw-global-nav {
     top: 46px;
+  }
+}
+
+/* Singular story — keep Hearthwrite nav fixed and fully visible over hero */
+body.single-story.hw-global-nav-active {
+  padding-top: 0 !important;
+}
+
+body.single-story.hw-global-nav-active .hw-site-header,
+body.single-story.hw-global-nav-active .hw-global-nav {
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 12000 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.single-story.admin-bar.hw-global-nav-active .hw-site-header,
+body.single-story.admin-bar.hw-global-nav-active .hw-global-nav {
+  top: 32px !important;
+}
+
+@media screen and (max-width: 782px) {
+  body.single-story.admin-bar.hw-global-nav-active .hw-site-header,
+  body.single-story.admin-bar.hw-global-nav-active .hw-global-nav {
+    top: 46px !important;
+  }
+}
+
+body.single-story #wrapper {
+  overflow: visible !important;
+}
+
+body.single-story .hw-hero {
+  padding-top: calc(var(--hw-global-nav-h, 68px) + 96px);
+}
+
+body.admin-bar.single-story .hw-hero {
+  padding-top: calc(var(--hw-global-nav-h, 68px) + 96px + 32px);
+}
+
+@media screen and (max-width: 782px) {
+  body.admin-bar.single-story .hw-hero {
+    padding-top: calc(var(--hw-global-nav-h, 68px) + 96px + 46px);
   }
 }
 

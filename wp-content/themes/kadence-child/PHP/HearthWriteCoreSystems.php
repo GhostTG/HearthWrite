@@ -6117,6 +6117,13 @@ function hw_explore_enqueue_assets() {
         'polishEnabled' => hw_explore_polish_enabled() ? 1 : 0,
         'defaultSort' => hw_explore_polish_enabled() ? 'momentum' : 'most_readers',
         'debug' => (defined('WP_DEBUG') && WP_DEBUG) ? 1 : 0,
+        'seo' => function_exists('hw_seo_client_payload')
+            ? array_merge(hw_seo_client_payload(hw_seo_explore_sort_title_labels()), [
+                'baseTitle' => __('Explore Web Serials', 'default'),
+                'searchPrefix' => __('Search: %s', 'default'),
+                'webSerials' => __('Web Serials', 'default'),
+            ])
+            : [],
     ]);
 }
 
@@ -6175,17 +6182,66 @@ function hw_explore_shortcode($atts = []) {
                 </div>
             </header>
             <div class="hw-explore-layout">
-                <div class="hw-explore-filters-backdrop" data-hw-filters-backdrop hidden></div>
-                <aside class="hw-explore-sidebar" data-hw-filter-sidebar id="hw-explore-filters" aria-hidden="true" aria-label="<?php echo esc_attr__('Story filters', 'default'); ?>">
-                    <div class="hw-explore-sidebar-card">
-                    <div class="hw-explore-sidebar-head">
-                        <h2 class="hw-explore-filters-title"><?php echo esc_html__('All filters', 'default'); ?></h2>
-                        <div class="hw-explore-sidebar-head__actions">
-                            <button type="button" class="hw-explore-reset-all" data-hw-reset><?php echo esc_html__('Reset all', 'default'); ?></button>
-                            <button type="button" class="hw-explore-filters-close" data-hw-close-filters aria-label="<?php echo esc_attr__('Close filters', 'default'); ?>">×</button>
+                <main class="hw-explore-results-wrap">
+                    <div class="hw-explore-chip-strip" aria-label="<?php echo esc_attr__('Active filters', 'default'); ?>">
+                        <span class="hw-explore-chip-strip__lab"><?php echo esc_html__('Active', 'default'); ?></span>
+                        <div class="hw-explore-active-chips" data-hw-active-chips></div>
+                        <button type="button" class="hw-explore-edit-filters" data-hw-edit-filters hidden><?php echo esc_html__('Edit filters', 'default'); ?></button>
+                        <button type="button" class="hw-explore-clear-all" data-hw-clear-all hidden><?php echo esc_html__('Clear all', 'default'); ?></button>
+                    </div>
+                    <div class="hw-explore-controls-bar">
+                        <div class="hw-explore-count-line">
+                            <strong data-hw-results-count>0</strong>
+                            <span><?php echo esc_html__('results found', 'default'); ?></span>
                         </div>
                     </div>
-                    <div class="hw-explore-sidebar-sections">
+                    <div class="hw-explore-loading" data-hw-loading hidden><?php echo esc_html__('Loading stories…', 'default'); ?></div>
+                    <div class="hw-explore-results hw-home-card-grid" data-hw-results></div>
+                    <div class="hw-explore-empty" data-hw-empty hidden>
+                        <?php if ($polish) : ?>
+                        <div class="hw-explore-empty__art" aria-hidden="true">
+                            <svg viewBox="0 0 120 96" focusable="false" role="presentation">
+                                <rect x="18" y="28" width="52" height="56" rx="4" fill="#8b1a1a" stroke="#d4a35a" stroke-width="1.2"/>
+                                <rect x="22" y="32" width="44" height="6" rx="1" fill="#f6e3c9" opacity="0.85"/>
+                                <rect x="50" y="36" width="38" height="48" rx="3" fill="#6b1414" stroke="#c4924a" stroke-width="1"/>
+                                <path d="M8 84h104" stroke="#f97316" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+                                <circle cx="96" cy="22" r="10" fill="#f97316" opacity="0.35"/>
+                                <circle cx="96" cy="22" r="5" fill="#fde68a" opacity="0.7"/>
+                            </svg>
+                        </div>
+                        <?php endif; ?>
+                        <p><?php echo esc_html__('No stories match your filters', 'default'); ?></p>
+                        <?php if ($polish) : ?>
+                        <p class="hw-explore-empty__hint"><?php echo esc_html__('Try removing a tag or widening length.', 'default'); ?></p>
+                        <?php endif; ?>
+                        <button type="button" class="hw-home-btn hw-home-btn-small" data-hw-reset><?php echo esc_html__('Reset filters', 'default'); ?></button>
+                    </div>
+                    <nav class="hw-explore-pagination" data-hw-pagination aria-label="<?php echo esc_attr__('Results pages', 'default'); ?>" hidden></nav>
+                </main>
+            </div>
+        </section>
+        <div class="hw-explore-filters-modal" data-hw-filters-modal hidden>
+            <div class="hw-explore-filters-modal__backdrop" data-hw-filters-backdrop></div>
+            <div
+                class="hw-explore-filters-modal__panel"
+                id="hw-explore-filters"
+                data-hw-filter-sidebar
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="hw-explore-filters-title"
+                aria-hidden="true"
+            >
+                <header class="hw-explore-filters-modal__head">
+                    <div>
+                        <h2 id="hw-explore-filters-title" class="hw-explore-filters-title"><?php echo esc_html__('Refine search', 'default'); ?></h2>
+                        <p class="hw-explore-filters-subtitle"><?php echo esc_html__('Narrow by genre, tags, length, rating, and update pace.', 'default'); ?></p>
+                    </div>
+                    <div class="hw-explore-sidebar-head__actions">
+                        <button type="button" class="hw-explore-reset-all" data-hw-reset><?php echo esc_html__('Reset all', 'default'); ?></button>
+                        <button type="button" class="hw-explore-filters-close" data-hw-close-filters aria-label="<?php echo esc_attr__('Close filters', 'default'); ?>">×</button>
+                    </div>
+                </header>
+                <div class="hw-explore-filters-modal__body hw-explore-sidebar-sections">
                     <div class="hw-explore-filter-block">
                         <h3><span class="hw-explore-section-title"><span class="hw-explore-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1" fill="currentColor"/><circle cx="15" cy="12" r="2.1" fill="currentColor"/><circle cx="11" cy="17" r="2.1" fill="currentColor"/></svg></span><?php echo esc_html__('Basics', 'default'); ?></span></h3>
                         <div class="hw-explore-filter-group">
@@ -6239,51 +6295,16 @@ function hw_explore_shortcode($atts = []) {
                         <button type="button" class="hw-explore-tags-open" data-hw-open-tags><?php echo esc_html__('Open Tag Filters', 'default'); ?></button>
                         <div class="hw-explore-tag-preview" data-hw-tag-preview></div>
                     </div>
-                    <button type="button" class="hw-home-btn hw-explore-search-btn" data-hw-search-stories><?php echo esc_html__('Search stories', 'default'); ?></button>
+                    </div>
+                <footer class="hw-explore-filters-modal__foot hw-explore-sidebar-cta">
+                    <button type="button" class="hw-home-btn hw-explore-search-btn" data-hw-search-stories><?php echo esc_html__('Apply filters', 'default'); ?></button>
                     <p class="hw-explore-sidebar-foot" aria-live="polite">
                         <strong data-hw-results-count-sidebar>0</strong>
                         <span><?php echo esc_html__('results match', 'default'); ?></span>
                     </p>
-                    </div>
-                    </div>
-                </aside>
-                <main class="hw-explore-results-wrap">
-                    <div class="hw-explore-chip-strip" aria-label="<?php echo esc_attr__('Active filters', 'default'); ?>">
-                        <span class="hw-explore-chip-strip__lab"><?php echo esc_html__('Active', 'default'); ?></span>
-                        <div class="hw-explore-active-chips" data-hw-active-chips></div>
-                        <button type="button" class="hw-explore-clear-all" data-hw-clear-all hidden><?php echo esc_html__('Clear all', 'default'); ?></button>
-                    </div>
-                    <div class="hw-explore-controls-bar">
-                        <div class="hw-explore-count-line">
-                            <strong data-hw-results-count>0</strong>
-                            <span><?php echo esc_html__('results found', 'default'); ?></span>
-                        </div>
-                    </div>
-                    <div class="hw-explore-loading" data-hw-loading hidden><?php echo esc_html__('Loading stories…', 'default'); ?></div>
-                    <div class="hw-explore-results hw-home-card-grid" data-hw-results></div>
-                    <div class="hw-explore-empty" data-hw-empty hidden>
-                        <?php if ($polish) : ?>
-                        <div class="hw-explore-empty__art" aria-hidden="true">
-                            <svg viewBox="0 0 120 96" focusable="false" role="presentation">
-                                <rect x="18" y="28" width="52" height="56" rx="4" fill="#8b1a1a" stroke="#d4a35a" stroke-width="1.2"/>
-                                <rect x="22" y="32" width="44" height="6" rx="1" fill="#f6e3c9" opacity="0.85"/>
-                                <rect x="50" y="36" width="38" height="48" rx="3" fill="#6b1414" stroke="#c4924a" stroke-width="1"/>
-                                <path d="M8 84h104" stroke="#f97316" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
-                                <circle cx="96" cy="22" r="10" fill="#f97316" opacity="0.35"/>
-                                <circle cx="96" cy="22" r="5" fill="#fde68a" opacity="0.7"/>
-                            </svg>
-                        </div>
-                        <?php endif; ?>
-                        <p><?php echo esc_html__('No stories match your filters', 'default'); ?></p>
-                        <?php if ($polish) : ?>
-                        <p class="hw-explore-empty__hint"><?php echo esc_html__('Try removing a tag or widening length.', 'default'); ?></p>
-                        <?php endif; ?>
-                        <button type="button" class="hw-home-btn hw-home-btn-small" data-hw-reset><?php echo esc_html__('Reset filters', 'default'); ?></button>
-                    </div>
-                    <nav class="hw-explore-pagination" data-hw-pagination aria-label="<?php echo esc_attr__('Results pages', 'default'); ?>" hidden></nav>
-                </main>
+                </footer>
             </div>
-        </section>
+        </div>
         <div class="hw-explore-tags-modal" data-hw-tags-modal hidden>
             <div class="hw-explore-tags-modal__backdrop" data-hw-close-tags></div>
             <div class="hw-explore-tags-modal__panel" role="dialog" aria-modal="true" aria-label="<?php echo esc_attr__('Tag Filters', 'default'); ?>">

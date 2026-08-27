@@ -541,58 +541,42 @@ if (!function_exists('hw_profile_render_activity_items')) {
         if (!$items) {
             return '';
         }
+        if (function_exists('hw_notifications_enqueue_card_styles')) {
+            hw_notifications_enqueue_card_styles();
+        }
         $layout = (($args['layout'] ?? 'grid') === 'timeline') ? 'timeline' : 'grid';
-        $linkable = !empty($args['linkable']);
-        $show_time = !empty($args['show_time']);
-        $show_kind = !empty($args['show_kind']);
+        $linkable = !array_key_exists('linkable', $args) || !empty($args['linkable']);
+        $show_time = !array_key_exists('show_time', $args) || !empty($args['show_time']);
         $max_items = isset($args['max_items']) ? max(1, (int) $args['max_items']) : 0;
         if ($max_items > 0) {
             $items = array_slice($items, 0, $max_items);
         }
-        $groups = hw_profile_activity_filter_groups(true);
 
         ob_start();
-        $feed_attrs = 'class="hw-profile__activity-feed hw-profile__activity-feed--' . esc_attr($layout) . '"';
+        $feed_classes = [
+            'hw-notifications__feed',
+            'hw-notifications__feed--activity',
+            'hw-profile__activity-feed',
+            'hw-profile__activity-feed--' . $layout,
+        ];
+        $feed_attrs = 'class="' . esc_attr(implode(' ', $feed_classes)) . '"';
         if ($layout === 'timeline') {
             $feed_attrs .= ' data-hw-activity-feed';
         }
-        echo '<div ' . $feed_attrs . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo '<ul ' . $feed_attrs . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         foreach ($items as $row) {
-            $icon = (string) ($row['icon'] ?? 'spark');
-            $title = (string) ($row['title'] ?? '');
-            $detail = (string) ($row['detail'] ?? '');
-            $url = (string) ($row['url'] ?? '');
-            $group = sanitize_key((string) ($row['filter_group'] ?? 'achievements'));
-            $time_label = $show_time ? hw_profile_format_activity_time((int) ($row['at'] ?? 0)) : '';
-            $tag = ($linkable && $url !== '') ? 'a' : 'article';
-            $class = 'hw-profile__activity-item' . ($tag === 'a' ? ' hw-profile__activity-item--link' : '');
-            $attrs = ' class="' . esc_attr($class) . '" data-activity-group="' . esc_attr($group) . '"';
-            if ($tag === 'a') {
-                $attrs .= ' href="' . esc_url($url) . '"';
+            if (!$linkable) {
+                $row['url'] = '';
             }
-            echo '<' . $tag . $attrs . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            echo '<span class="hw-profile__activity-item-icon" aria-hidden="true">';
-            echo hw_profile_icon($icon); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            echo '</span>';
-            echo '<div class="hw-profile__activity-item-copy">';
-            echo '<strong>' . esc_html($title) . '</strong>';
-            if ($detail !== '') {
-                echo '<span>' . esc_html($detail) . '</span>';
+            if (function_exists('hw_notifications_card_args_from_row') && function_exists('hw_notifications_render_feed_item')) {
+                $card_args = hw_notifications_card_args_from_row($row, [
+                    'show_time' => $show_time,
+                    'activity' => true,
+                ]);
+                echo hw_notifications_render_feed_item($card_args); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             }
-            if ($show_time || $show_kind) {
-                echo '<span class="hw-profile__activity-item-meta">';
-                if ($show_kind && isset($groups[$group])) {
-                    echo '<em class="hw-profile__activity-item-kind">' . esc_html((string) $groups[$group]) . '</em>';
-                }
-                if ($show_time && $time_label !== '') {
-                    echo '<time class="hw-profile__activity-item-time" datetime="' . esc_attr(gmdate('c', (int) ($row['at'] ?? 0))) . '">' . esc_html($time_label) . '</time>';
-                }
-                echo '</span>';
-            }
-            echo '</div>';
-            echo '</' . $tag . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         }
-        echo '</div>';
+        echo '</ul>';
         return (string) ob_get_clean();
     }
 }
@@ -686,7 +670,7 @@ if (!function_exists('hw_profile_activity_feed')) {
             $nt = hw_notifications_table();
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $nt)) === $nt) {
                 $rows = $wpdb->get_results($wpdb->prepare(
-                    "SELECT type, payload, created_at FROM {$nt} WHERE reader_key=%s ORDER BY created_at DESC LIMIT %d",
+                    "SELECT type, story_id, payload, read_at, created_at FROM {$nt} WHERE reader_key=%s ORDER BY created_at DESC LIMIT %d",
                     'user_' . $user_id,
                     min(10, $limit)
                 ), ARRAY_A) ?: [];
@@ -705,6 +689,10 @@ if (!function_exists('hw_profile_activity_feed')) {
                         'at' => strtotime((string) ($row['created_at'] ?? '')) ?: 0,
                         'kind' => 'notification',
                         'filter_group' => 'notifications',
+                        'notification_type' => $type,
+                        'notification_payload' => $payload,
+                        'story_id' => (int) ($row['story_id'] ?? 0),
+                        'unread' => empty($row['read_at']),
                     ];
                 }
             }
@@ -2003,6 +1991,10 @@ if (!function_exists('hw_profile_enqueue_assets')) {
                 );
                 $deps[] = 'hw-progression';
             }
+        }
+        if (function_exists('hw_notifications_enqueue_card_styles')) {
+            hw_notifications_enqueue_card_styles();
+            $deps[] = 'hw-notifications';
         }
         if (is_readable($css)) {
             wp_enqueue_style(

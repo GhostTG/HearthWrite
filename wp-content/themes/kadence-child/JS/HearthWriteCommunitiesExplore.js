@@ -4,6 +4,7 @@
   if (!root) return;
 
   var cfg = window.hwCommunitiesExplore || {};
+  var seo = cfg.seo || {};
   var search = root.querySelector('[data-hw-cex-search]');
   var grid = root.querySelector('[data-hw-cex-grid]');
   var result = root.querySelector('[data-hw-cex-result]');
@@ -14,6 +15,37 @@
 
   function cards() {
     return Array.prototype.slice.call(root.querySelectorAll('[data-hw-cex-card]'));
+  }
+
+  function seoFullTitle(part) {
+    part = String(part || '').trim();
+    var site = String(seo.siteName || '').trim();
+    var sep = String(seo.sep || '-').trim() || '-';
+    if (!part) return site;
+    if (!site) return part;
+    return part + ' ' + sep + ' ' + site;
+  }
+
+  function genreLabel(slug) {
+    if (!slug) return '';
+    var btn = root.querySelector('[data-hw-cex-genre="' + slug + '"]');
+    if (btn) {
+      var t = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t) return t;
+    }
+    return slug.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+
+  function setDocumentTitleForGenre(genre) {
+    var hub = String(seo.hubTitle || 'Communities');
+    if (!genre) {
+      document.title = seoFullTitle(hub);
+      return;
+    }
+    var name = genreLabel(genre);
+    var tpl = String(seo.genreTitle || '%s Communities');
+    var part = tpl.indexOf('%s') >= 0 ? tpl.replace('%s', name) : (name + ' Communities');
+    document.title = seoFullTitle(part);
   }
 
   function setGenre(genre) {
@@ -30,6 +62,7 @@
       else url.searchParams.delete('hw_genre');
       window.history.replaceState({}, '', url.toString());
     } catch (e) {}
+    setDocumentTitleForGenre(activeGenre);
   }
 
   function apply() {
@@ -181,4 +214,5 @@
     activeGenre = seed.getAttribute('data-hw-cex-genre') || '';
   }
   apply();
+  setDocumentTitleForGenre(activeGenre);
 })();

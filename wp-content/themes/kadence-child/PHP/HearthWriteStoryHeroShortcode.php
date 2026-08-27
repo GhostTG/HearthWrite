@@ -27,25 +27,6 @@ if (!function_exists('hw_story_hero_safe_icon')) {
     }
 }
 
-if (!function_exists('hw_register_story_volume_cpt')) {
-function hw_register_story_volume_cpt() {
-    register_post_type('story_volume', [
-        'labels' => [
-            'name' => 'Volumes',
-            'singular_name' => 'Volume',
-            'add_new_item' => 'Add New Volume',
-            'edit_item' => 'Edit Volume',
-        ],
-        'public' => false,
-        'show_ui' => true,
-        'show_in_menu' => true,
-        'supports' => ['title', 'editor', 'excerpt', 'page-attributes'],
-        'menu_icon' => 'dashicons-book-alt',
-    ]);
-}
-add_action('init', 'hw_register_story_volume_cpt');
-}
-
 /* ============================================================
    CHAPTER READER ASSETS (no __FILE__ / __DIR__ — safe under WPCode eval)
 ============================================================ */
@@ -366,42 +347,6 @@ function hw_hero_get_chapters($story_id) {
             ]
         ]
     ]);
-}
-}
-
-if (!function_exists('hw_hero_get_story_volumes')) {
-function hw_hero_get_story_volumes($story_id) {
-    return new WP_Query([
-        'post_type' => 'story_volume',
-        'post_status' => 'publish',
-        'posts_per_page' => -1,
-        'orderby' => [
-            'meta_value_num' => 'ASC',
-            'menu_order' => 'ASC',
-            'date' => 'ASC'
-        ],
-        'meta_key' => 'volume_number',
-        'meta_query' => [
-            [
-                'key' => 'volume_story',
-                'value' => $story_id,
-                'compare' => '='
-            ]
-        ]
-    ]);
-}
-}
-
-if (!function_exists('hw_hero_get_chapter_volume_id')) {
-function hw_hero_get_chapter_volume_id($chapter_id) {
-    $keys = ['chapter_volume_id', 'chapter_volume', 'volume_id', 'volume'];
-    foreach ($keys as $key) {
-        $value = (int) get_post_meta($chapter_id, $key, true);
-        if ($value > 0) {
-            return $value;
-        }
-    }
-    return 0;
 }
 }
 
@@ -1004,6 +949,8 @@ function hw_story_hero_shortcode($atts = []) {
     $excerpt = has_excerpt($story_id)
         ? get_the_excerpt($story_id)
         : wp_trim_words(wp_strip_all_tags(get_post_field('post_content', $story_id)), 55);
+    $summary_full = trim(wp_strip_all_tags($excerpt));
+    $summary_is_long = mb_strlen($summary_full) > 160;
 
     $cover_url = get_the_post_thumbnail_url($story_id, 'large');
     if (!$cover_url) {
@@ -1162,9 +1109,23 @@ function hw_story_hero_shortcode($atts = []) {
                     <?php echo $genre_terms; ?>
                 </div>
 
-                <p class="hw-story-summary">
-                    <?php echo esc_html($excerpt); ?>
-                </p>
+                <div class="hw-story-summary-wrap">
+                    <?php if ($summary_full !== '') : ?>
+                        <p class="hw-story-summary<?php echo $summary_is_long ? ' hw-story-summary--clamped' : ''; ?>">
+                            <?php echo esc_html($summary_full); ?>
+                        </p>
+
+                        <?php if ($summary_is_long) : ?>
+                            <button
+                                type="button"
+                                class="hw-story-summary-more"
+                                data-hw-action="open-description-modal"
+                            >
+                                <?php esc_html_e('Read full description', 'default'); ?>
+                            </button>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
 
                 <div class="hw-action-row">
 
@@ -1199,8 +1160,8 @@ function hw_story_hero_shortcode($atts = []) {
                     }
                     ?>
 
-                    <details class="hw-trust-report" data-hw-trust-report>
-                        <summary><?php esc_html_e('Report stolen work', 'default'); ?></summary>
+                    <details class="hw-trust-report hw-trust-report--action" data-hw-trust-report>
+                        <summary class="hw-action-btn"><?php esc_html_e('Report', 'default'); ?></summary>
                         <form data-hw-trust-report-form data-story-id="<?php echo esc_attr((string) $story_id); ?>">
                             <label>
                                 <span><?php esc_html_e('Evidence URL', 'default'); ?></span>
@@ -1311,118 +1272,75 @@ function hw_story_hero_shortcode($atts = []) {
 
             <aside class="hw-hero-side">
 
-                <div class="hw-side-card">
+                <?php
+                $bar_rows = [
+                    'Overall' => hw_hero_rating_category_score($story_id, 'overall', $rating_breakdown),
+                    'Story' => hw_hero_rating_category_score($story_id, 'story', $rating_breakdown),
+                    'Characters' => hw_hero_rating_category_score($story_id, 'characters', $rating_breakdown),
+                    'Worldbuilding' => hw_hero_rating_category_score($story_id, 'worldbuilding', $rating_breakdown),
+                    'Writing' => hw_hero_rating_category_score($story_id, 'writing', $rating_breakdown),
+                    'Pacing' => hw_hero_rating_category_score($story_id, 'pacing', $rating_breakdown),
+                ];
+                $any_bar_score = false;
+                foreach ($bar_rows as $score_check) {
+                    if ((float) $score_check > 0) {
+                        $any_bar_score = true;
+                        break;
+                    }
+                }
+                ?>
 
-                    <h3 class="hw-side-title">Rating</h3>
+                <div class="hw-side-card hw-side-card--hero-rating">
 
-                    <div class="hw-side-rating">
-
-                        <strong>
+                    <div class="hw-side-rating-stack">
+                        <strong class="hw-side-rating-score">
                             <?php echo esc_html(hw_hero_clean_score($rating_weighted)); ?>
                         </strong>
 
-                        <?php echo hw_hero_star_text($rating_weighted); ?>
+                        <div class="hw-side-rating-stars">
+                            <?php echo hw_hero_star_text($rating_weighted); ?>
+                        </div>
 
                         <span class="hw-rating-review-count<?php echo !empty($hw_rating_public['is_low_confidence']) ? ' is-low-confidence' : ''; ?>">
                             <?php
-                            if ($rating_subtitle !== '') {
-                                echo esc_html($rating_subtitle);
-                            } else {
-                                echo esc_html(
-                                    sprintf(
-                                        /* translators: %d: number of ratings */
-                                        _n('Based on %d rating', 'Based on %d ratings', $rating_count, 'default'),
-                                        $rating_count
-                                    )
-                                );
-                            }
+                            echo esc_html(
+                                sprintf(
+                                    /* translators: %s: formatted rating count */
+                                    _n('%s rating', '%s ratings', $rating_count, 'default'),
+                                    number_format_i18n($rating_count)
+                                )
+                            );
                             ?>
                         </span>
-
                     </div>
 
-                    <div class="hw-rating-bars">
+                    <div class="hw-side-card-divider" aria-hidden="true"></div>
 
-                        <?php
-                        $bar_rows = [
-                            'Overall' => hw_hero_rating_category_score($story_id, 'overall', $rating_breakdown),
-                            'Story' => hw_hero_rating_category_score($story_id, 'story', $rating_breakdown),
-                            'Characters' => hw_hero_rating_category_score($story_id, 'characters', $rating_breakdown),
-                            'Worldbuilding' => hw_hero_rating_category_score($story_id, 'worldbuilding', $rating_breakdown),
-                            'Writing' => hw_hero_rating_category_score($story_id, 'writing', $rating_breakdown),
-                            'Pacing' => hw_hero_rating_category_score($story_id, 'pacing', $rating_breakdown),
-                        ];
-                        $any_bar_score = false;
-                        foreach ($bar_rows as $score_check) {
-                            if ((float) $score_check > 0) {
-                                $any_bar_score = true;
-                                break;
-                            }
-                        }
-                        if (!$any_bar_score) :
+                    <div class="hw-side-recommend-stack">
+                        <strong class="hw-side-recommend-pct">
+                            <?php
+                            echo esc_html(
+                                sprintf(
+                                    /* translators: %s: recommend percentage */
+                                    __('%s%% recommend', 'default'),
+                                    hw_hero_clean_score($recommend_percent, 1)
+                                )
+                            );
                             ?>
-                            <p class="hw-rating-bars__empty"><?php esc_html_e('Not enough ratings yet', 'default'); ?></p>
-                        <?php endif; ?>
+                        </strong>
 
-                        <?php
-                        foreach ($bar_rows as $label => $score):
-                            $score = (float) $score;
-                            $has_score = $score > 0;
-                            $display_score = $has_score ? $score : 0;
-                            $percent = max(0, min(100, ($display_score / 5) * 100));
-                        ?>
-
-                            <div class="hw-rating-bar-row<?php echo $has_score ? '' : ' is-muted'; ?>">
-
-                                <span><?php echo esc_html($label); ?></span>
-
-                                <div class="hw-rating-bar">
-                                    <i style="width: <?php echo esc_attr($percent); ?>%;"></i>
-                                </div>
-
-                                <strong>
-                                    <?php
-                                    if ($has_score) {
-                                        echo esc_html(hw_hero_clean_score($display_score));
-                                    } else {
-                                        echo '—';
-                                    }
-                                    ?>
-                                </strong>
-
-                            </div>
-
-                        <?php endforeach; ?>
-
+                        <p class="hw-side-recommend-copy">
+                            <?php esc_html_e('Readers who finished would suggest it', 'default'); ?>
+                        </p>
                     </div>
 
-                    <div class="hw-recommend-meter">
-
-                        <div class="hw-recommend-head">
-
-                            <span>
-                                <?php echo hw_story_hero_safe_icon('thumbs-up'); ?>
-                                Recommended
-                            </span>
-
-                            <strong>
-                                <?php echo esc_html(hw_hero_clean_score($recommend_percent, 1)); ?>%
-                            </strong>
-
-                        </div>
-
-                        <div class="hw-recommend-bar">
-                            <i style="width: <?php echo esc_attr($recommend_percent); ?>%;"></i>
-                        </div>
-
-                        <small>
-                            <?php echo esc_html(hw_hero_number($story_id, 'recommend_count')); ?>
-                            recommend /
-                            <?php echo esc_html(hw_hero_number($story_id, 'not_recommend_count')); ?>
-                            do not
-                        </small>
-
-                    </div>
+                    <button
+                        type="button"
+                        class="hw-side-card-footnote"
+                        data-hw-action="open-rating-modal"
+                    >
+                        <?php esc_html_e('View full breakdown', 'default'); ?>
+                    </button>
 
                 </div>
 
@@ -1465,166 +1383,118 @@ function hw_story_hero_shortcode($atts = []) {
             <img src="<?php echo esc_url($cover_url); ?>" alt="<?php echo esc_attr($title); ?> cover enlarged">
         </div>
     </div>
-	    <?php
-    $top_reviews = new WP_Query([
-        'post_type' => 'story_interaction',
-        'post_status' => 'publish',
-        'posts_per_page' => 5,
-        'meta_key' => 'hw_review_net_score',
-        'orderby' => 'meta_value_num',
-        'order' => 'DESC',
-        'meta_query' => [
-            [
-                'key' => 'interaction_story',
-                'value' => $story_id,
-                'compare' => '='
-            ],
-            [
-                'key' => 'interaction_type',
-                'value' => 'review',
-                'compare' => '='
-            ]
-        ]
-    ]);
-    ?>
 
-    <?php if ($top_reviews->have_posts()): ?>
-        <section class="hw-featured-reviews" data-hw-featured-reviews>
-            <div class="hw-featured-reviews-inner">
+    <?php if ($summary_is_long) : ?>
+    <div class="hw-review-modal" data-hw-description-modal aria-hidden="true">
+        <div class="hw-review-modal-backdrop" data-hw-action="close-description-modal"></div>
 
-                <div class="hw-featured-head">
-                    <span><?php echo hw_story_hero_safe_icon('comment'); ?></span>
+        <div class="hw-review-modal-panel hw-story-detail-modal-panel">
+            <div class="hw-review-modal-head">
+                <h2><?php esc_html_e('About this story', 'default'); ?></h2>
 
-                    <div>
-                        <h2>Top Reader Reviews</h2>
-                        <p>Reviews ranked by reader votes.</p>
-                    </div>
-                </div>
-
-                <div class="hw-featured-review-track">
-
-                    <?php
-                    $review_index = 0;
-
-                    while ($top_reviews->have_posts()):
-                        $top_reviews->the_post();
-
-                        $review_id = get_the_ID();
-                        $overall = (float) get_post_meta($review_id, 'interaction_rating_overall', true);
-                        $rating_story = hw_hero_review_subrating($review_id, 'interaction_rating_story', $overall);
-                        $rating_characters = hw_hero_review_subrating($review_id, 'interaction_rating_characters', $overall);
-                        $rating_worldbuilding = hw_hero_review_subrating($review_id, 'interaction_rating_worldbuilding', $overall);
-                        $rating_writing = hw_hero_review_subrating($review_id, 'interaction_rating_writing', $overall);
-                        $rating_pacing = hw_hero_review_subrating($review_id, 'interaction_rating_pacing', $overall);
-                        $review_text = get_post_meta($review_id, 'interaction_review', true);
-                        $net_score = (int) get_post_meta($review_id, 'hw_review_net_score', true);
-                        $reader_vote = function_exists('hw_find_review_vote') ? (int) hw_find_review_vote($review_id) : 0;
-                        $user_id = (int) get_post_meta($review_id, 'hw_user_id', true);
-
-                        $reviewer_name = $user_id ? get_the_author_meta('display_name', $user_id) : 'Hearthwrite Reader';
-                        $avatar_url = $user_id ? get_avatar_url($user_id, ['size' => 96]) : '';
-                        $reviewer_stats = hw_hero_user_review_stats($user_id);
-                    ?>
-
-                        <article class="hw-featured-review-card <?php echo $review_index === 0 ? 'is-active' : ''; ?>" data-featured-review-card>
-                            <div class="hw-featured-kicker">
-                                <?php echo hw_story_hero_safe_icon('star'); ?>
-                                <span>Featured Review</span>
-                            </div>
-
-                            <div class="hw-featured-layout">
-                                <aside class="hw-featured-profile">
-                                    <?php if ($avatar_url): ?>
-                                        <img src="<?php echo esc_url($avatar_url); ?>" alt="<?php echo esc_attr($reviewer_name); ?>">
-                                    <?php else: ?>
-                                        <span class="hw-featured-profile-fallback"><?php echo hw_story_hero_safe_icon('top-fans'); ?></span>
-                                    <?php endif; ?>
-
-                                    <strong><?php echo esc_html($reviewer_name); ?></strong>
-                                    <em>
-                                        <?php echo esc_html(number_format_i18n($reviewer_stats['count'])); ?> reviews
-                                        &middot;
-                                        <?php echo esc_html(number_format_i18n($reviewer_stats['helpful'])); ?> helpful votes
-                                    </em>
-                                    <small>Reviewed <?php echo esc_html(get_the_date()); ?></small>
-                                </aside>
-
-                                <div class="hw-featured-main">
-                                    <div class="hw-featured-stars"><?php echo hw_hero_star_text($overall); ?></div>
-                                    <p class="hw-featured-quote">
-                                        <?php
-                                        echo $review_text
-                                            ? wp_kses_post(wp_trim_words($review_text, 44))
-                                            : 'This reader left a rating without a written review.';
-                                        ?>
-                                    </p>
-                                    <p class="hw-featured-detail">
-                                        <?php
-                                        echo $review_text
-                                            ? wp_kses_post(wp_trim_words($review_text, 72))
-                                            : 'No additional written feedback was provided.';
-                                        ?>
-                                    </p>
-                                </div>
-
-                                <aside class="hw-featured-breakdown">
-                                    <h4>Rating Breakdown</h4>
-                                    <div><span>Story</span><?php echo hw_hero_star_text($rating_story); ?></div>
-                                    <div><span>Characters</span><?php echo hw_hero_star_text($rating_characters); ?></div>
-                                    <div><span>Worldbuilding</span><?php echo hw_hero_star_text($rating_worldbuilding); ?></div>
-                                    <div><span>Writing</span><?php echo hw_hero_star_text($rating_writing); ?></div>
-                                    <div><span>Pacing</span><?php echo hw_hero_star_text($rating_pacing); ?></div>
-                                </aside>
-                            </div>
-
-                            <footer class="hw-featured-review-footer">
-                                <div class="hw-featured-helpful">
-                                    <span>Was this review helpful?</span>
-                                    <div class="hw-review-votes">
-                                        <button
-                                            type="button"
-                                            class="<?php echo $reader_vote === 1 ? 'is-active' : ''; ?>"
-                                            data-hw-action="vote-review"
-                                            data-review-id="<?php echo esc_attr($review_id); ?>"
-                                            data-vote-value="1"
-                                        >
-                                            <?php echo hw_story_hero_safe_icon('arrow-up'); ?>
-                                        </button>
-                                        <strong data-hw-review-net-score="<?php echo esc_attr($review_id); ?>">
-                                            <?php echo esc_html($net_score); ?>
-                                        </strong>
-                                        <button
-                                            type="button"
-                                            class="<?php echo $reader_vote === -1 ? 'is-active' : ''; ?>"
-                                            data-hw-action="vote-review"
-                                            data-review-id="<?php echo esc_attr($review_id); ?>"
-                                            data-vote-value="-1"
-                                        >
-                                            <?php echo hw_story_hero_safe_icon('arrow-down'); ?>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <button type="button" class="hw-featured-view-all" data-tab="reviews">
-                                    View all reviews
-                                </button>
-                            </footer>
-                        </article>
-
-                    <?php
-                        $review_index++;
-                    endwhile;
-
-                    wp_reset_postdata();
-                    ?>
-
-                </div>
-
-                <div class="hw-featured-dots" data-hw-featured-dots></div>
-
+                <button type="button" data-hw-action="close-description-modal" aria-label="<?php esc_attr_e('Close', 'default'); ?>">
+                    <?php echo hw_story_hero_safe_icon('close'); ?>
+                </button>
             </div>
-        </section>
+
+            <div class="hw-story-detail-modal-body">
+                <p><?php echo esc_html($summary_full); ?></p>
+            </div>
+        </div>
+    </div>
     <?php endif; ?>
+
+    <div class="hw-review-modal" data-hw-rating-modal aria-hidden="true">
+        <div class="hw-review-modal-backdrop" data-hw-action="close-rating-modal"></div>
+
+        <div class="hw-review-modal-panel hw-story-detail-modal-panel">
+            <div class="hw-review-modal-head">
+                <h2><?php esc_html_e('Rating breakdown', 'default'); ?></h2>
+
+                <button type="button" data-hw-action="close-rating-modal" aria-label="<?php esc_attr_e('Close', 'default'); ?>">
+                    <?php echo hw_story_hero_safe_icon('close'); ?>
+                </button>
+            </div>
+
+            <div class="hw-story-detail-modal-body">
+                <div class="hw-rating-modal-summary">
+                    <strong><?php echo esc_html(hw_hero_clean_score($rating_weighted)); ?></strong>
+                    <?php echo hw_hero_star_text($rating_weighted); ?>
+                    <span class="hw-rating-review-count<?php echo !empty($hw_rating_public['is_low_confidence']) ? ' is-low-confidence' : ''; ?>">
+                        <?php
+                        if ($rating_subtitle !== '') {
+                            echo esc_html($rating_subtitle);
+                        } else {
+                            echo esc_html(
+                                sprintf(
+                                    _n('Based on %d rating', 'Based on %d ratings', $rating_count, 'default'),
+                                    $rating_count
+                                )
+                            );
+                        }
+                        ?>
+                    </span>
+                </div>
+
+                <div class="hw-rating-bars">
+                    <?php if (!$any_bar_score) : ?>
+                        <p class="hw-rating-bars__empty"><?php esc_html_e('Not enough ratings yet', 'default'); ?></p>
+                    <?php endif; ?>
+
+                    <?php
+                    foreach ($bar_rows as $label => $score) :
+                        $score = (float) $score;
+                        $has_score = $score > 0;
+                        $display_score = $has_score ? $score : 0;
+                        $percent = max(0, min(100, ($display_score / 5) * 100));
+                        ?>
+
+                        <div class="hw-rating-bar-row<?php echo $has_score ? '' : ' is-muted'; ?>">
+                            <span><?php echo esc_html($label); ?></span>
+
+                            <div class="hw-rating-bar">
+                                <i style="width: <?php echo esc_attr($percent); ?>%;"></i>
+                            </div>
+
+                            <strong>
+                                <?php
+                                if ($has_score) {
+                                    echo esc_html(hw_hero_clean_score($display_score));
+                                } else {
+                                    echo '—';
+                                }
+                                ?>
+                            </strong>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <div class="hw-recommend-meter">
+                    <div class="hw-recommend-head">
+                        <span>
+                            <?php echo hw_story_hero_safe_icon('thumbs-up'); ?>
+                            Recommended
+                        </span>
+
+                        <strong>
+                            <?php echo esc_html(hw_hero_clean_score($recommend_percent, 1)); ?>%
+                        </strong>
+                    </div>
+
+                    <div class="hw-recommend-bar">
+                        <i style="width: <?php echo esc_attr($recommend_percent); ?>%;"></i>
+                    </div>
+
+                    <small>
+                        <?php echo esc_html(hw_hero_number($story_id, 'recommend_count')); ?>
+                        recommend /
+                        <?php echo esc_html(hw_hero_number($story_id, 'not_recommend_count')); ?>
+                        do not
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- TABS -->
     <nav class="hw-tabs" data-hw-tabs>
@@ -2025,57 +1895,52 @@ function hw_story_hero_shortcode($atts = []) {
                             'is_new' => (time() - (int) get_the_time('U', $chapter_id)) <= WEEK_IN_SECONDS,
                             'is_last_read' => $last_read_chapter_id > 0 && $last_read_chapter_id === $chapter_id,
                             'minutes' => $chapter_minutes,
-                            'volume_id' => hw_hero_get_chapter_volume_id($chapter_id),
+                            'volume_id' => function_exists('hw_story_chapter_volume_id') ? hw_story_chapter_volume_id($chapter_id) : hw_hero_get_chapter_volume_id($chapter_id),
+                            'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id($chapter_id) : 0,
                         ];
                         $chapter_number++;
                     endwhile;
                     wp_reset_postdata();
 
-                    $volume_query = hw_hero_get_story_volumes($story_id);
-                    $volumes = [];
-                    if ($volume_query->have_posts()) {
-                        while ($volume_query->have_posts()) {
-                            $volume_query->the_post();
-                            $vid = get_the_ID();
-                            $volumes[$vid] = [
-                                'id' => $vid,
-                                'title' => get_the_title(),
-                                'number' => (int) get_post_meta($vid, 'volume_number', true),
-                                'description' => get_post_meta($vid, 'volume_description', true),
-                            ];
+                    $structure = function_exists('hw_story_structure_for_story')
+                        ? hw_story_structure_for_story($story_id, $chapter_rows, 'publish')
+                        : ['volumes' => [], 'ungrouped' => $chapter_rows, 'has_volumes' => false, 'has_arcs' => false];
+                    $volumes = $structure['volumes'];
+                    $ungrouped = $structure['ungrouped'];
+                    $hw_story_volume_chapter_count = static function ($volume) {
+                        $count = count($volume['volume_only'] ?? []);
+                        foreach ($volume['arcs'] ?? [] as $arc) {
+                            $count += count($arc['chapters'] ?? []);
                         }
-                        wp_reset_postdata();
-                    }
-
-                    $groups = [];
-                    $ungrouped = [];
-                    foreach ($chapter_rows as $row) {
-                        $vid = (int) $row['volume_id'];
-                        if ($vid > 0 && isset($volumes[$vid])) {
-                            if (!isset($groups[$vid])) $groups[$vid] = [];
-                            $groups[$vid][] = $row;
-                        } else {
-                            $ungrouped[] = $row;
-                        }
-                    }
-
-                    $has_volume_groups = !empty($groups);
-                    $opened_chapter_ids = function_exists('hw_get_reader_opened_chapter_ids')
-                        ? hw_get_reader_opened_chapter_ids($story_id)
-                        : [];
-                    $opened_chapter_lookup = array_fill_keys(array_map('absint', $opened_chapter_ids), true);
-                    $last_read_number = 0;
-                    foreach ($chapter_rows as $row) {
-                        if (!empty($row['is_last_read'])) {
-                            $last_read_number = (int) $row['number'];
+                        return $count;
+                    };
+                    $has_volume_groups = false;
+                    foreach ($volumes as $volume) {
+                        if ($hw_story_volume_chapter_count($volume) > 0) {
+                            $has_volume_groups = true;
                             break;
                         }
                     }
+                    $has_arc_groups = !empty($structure['has_arcs']);
+
+                    $reader_key_for_progress = function_exists('hw_tracking_reader_key')
+                        ? hw_tracking_reader_key()
+                        : hw_hero_get_reader_key_safe();
+                    $opened_chapter_ids = function_exists('hw_get_reader_opened_chapter_ids')
+                        ? hw_get_reader_opened_chapter_ids($story_id, $reader_key_for_progress)
+                        : [];
+                    $completed_chapter_ids = function_exists('hw_get_reader_completed_chapter_ids')
+                        ? hw_get_reader_completed_chapter_ids($story_id, $reader_key_for_progress)
+                        : [];
+                    $read_chapter_lookup = array_fill_keys(
+                        array_map('absint', array_merge($opened_chapter_ids, $completed_chapter_ids)),
+                        true
+                    );
                     foreach ($chapter_rows as &$row) {
                         $chapter_id_for_state = (int) ($row['id'] ?? 0);
                         if (!empty($row['is_last_read'])) {
                             $row['read_state'] = 'last_read';
-                        } elseif (!empty($opened_chapter_lookup[$chapter_id_for_state]) || ($last_read_number > 0 && (int) $row['number'] <= $last_read_number)) {
+                        } elseif (!empty($read_chapter_lookup[$chapter_id_for_state])) {
                             $row['read_state'] = 'read';
                         } else {
                             $row['read_state'] = 'unread';
@@ -2136,15 +2001,15 @@ function hw_story_hero_shortcode($atts = []) {
                                     <span class="hw-toc-tab-count">(<?php echo esc_html(number_format_i18n($toc_total_chapters)); ?>)</span>
                                 </button>
                                 <?php foreach ($volumes as $volume) :
-                                    $volume_rows = $groups[$volume['id']] ?? [];
-                                    if (empty($volume_rows)) {
+                                    $volume_rows_count = $hw_story_volume_chapter_count($volume);
+                                    if ($volume_rows_count <= 0) {
                                         continue;
                                     }
                                     $vn = (int) ($volume['number'] ?? 0);
                                     ?>
                                     <button type="button" class="hw-toc-volume-tab" role="tab" aria-selected="false" data-hw-toc-volume-tab="<?php echo esc_attr((string) (int) $volume['id']); ?>">
                                         <?php echo esc_html(sprintf(/* translators: %d: volume number */ __('Volume %d', 'default'), $vn > 0 ? $vn : 1)); ?>
-                                        <span class="hw-toc-tab-count">(<?php echo esc_html(number_format_i18n(count($volume_rows))); ?>)</span>
+                                        <span class="hw-toc-tab-count">(<?php echo esc_html(number_format_i18n($volume_rows_count)); ?>)</span>
                                     </button>
                                 <?php endforeach; ?>
                                 <?php if (!empty($ungrouped)) : ?>
@@ -2154,20 +2019,59 @@ function hw_story_hero_shortcode($atts = []) {
                                     </button>
                                 <?php endif; ?>
                             </div>
-                            <div class="hw-chapter-list hw-chapter-list-volumes" data-hw-chapter-list data-volume-grouped="1">
+                            <div class="hw-chapter-list hw-chapter-list-volumes" data-hw-chapter-list data-volume-grouped="1" data-arc-grouped="<?php echo $has_arc_groups ? '1' : '0'; ?>">
                                 <?php foreach ($volumes as $volume) : ?>
-                                    <?php $volume_rows = $groups[$volume['id']] ?? []; if (empty($volume_rows)) continue; ?>
+                                    <?php
+                                    $volume_rows_count = $hw_story_volume_chapter_count($volume);
+                                    if ($volume_rows_count <= 0) {
+                                        continue;
+                                    }
+                                    ?>
                                     <details class="hw-volume-group" data-hw-volume-group data-hw-toc-volume-slug="<?php echo esc_attr((string) (int) $volume['id']); ?>" open>
                                         <summary class="hw-volume-head">
                                             <span class="hw-volume-pill"><?php echo esc_html(sprintf(/* translators: %d: volume number */ __('Volume %d', 'default'), (int) ($volume['number'] ?: 0) ?: 1)); ?></span>
                                             <strong><?php echo esc_html($volume['title']); ?></strong>
-                                            <em><?php echo esc_html(sprintf(_n('%d chapter', '%d chapters', count($volume_rows), 'default'), count($volume_rows))); ?></em>
+                                            <em><?php echo esc_html(sprintf(_n('%d chapter', '%d chapters', $volume_rows_count, 'default'), $volume_rows_count)); ?></em>
                                         </summary>
                                         <?php if (!empty($volume['description'])): ?>
                                             <p class="hw-volume-description"><?php echo esc_html($volume['description']); ?></p>
                                         <?php endif; ?>
                                         <div class="hw-volume-chapter-list" data-hw-volume-chapter-list>
-                                            <?php foreach ($volume_rows as $row) { $render_chapter($row); } ?>
+                                            <?php if ($has_arc_groups) : ?>
+                                                <?php foreach ($volume['arcs'] ?? [] as $arc) :
+                                                    $arc_rows = $arc['chapters'] ?? [];
+                                                    if (empty($arc_rows)) {
+                                                        continue;
+                                                    }
+                                                    $arc_count = count($arc_rows);
+                                                    ?>
+                                                    <details class="hw-arc-group" data-hw-arc-group data-hw-toc-arc-slug="<?php echo esc_attr((string) (int) $arc['id']); ?>" open>
+                                                        <summary class="hw-arc-head">
+                                                            <span class="hw-arc-pill"><?php echo esc_html((string) $arc['title']); ?></span>
+                                                            <em><?php echo esc_html(sprintf(_n('%d chapter', '%d chapters', $arc_count, 'default'), $arc_count)); ?></em>
+                                                        </summary>
+                                                        <?php if (!empty($arc['description'])) : ?>
+                                                            <p class="hw-arc-description"><?php echo esc_html($arc['description']); ?></p>
+                                                        <?php endif; ?>
+                                                        <div class="hw-arc-chapter-list" data-hw-arc-chapter-list>
+                                                            <?php foreach ($arc_rows as $row) { $render_chapter($row); } ?>
+                                                        </div>
+                                                    </details>
+                                                <?php endforeach; ?>
+                                                <?php if (!empty($volume['volume_only'])) : ?>
+                                                    <details class="hw-arc-group hw-arc-group--interlude" data-hw-arc-group data-hw-toc-arc-slug="interlude-<?php echo esc_attr((string) (int) $volume['id']); ?>" open>
+                                                        <summary class="hw-arc-head">
+                                                            <span class="hw-arc-pill"><?php echo esc_html__('Interludes', 'default'); ?></span>
+                                                            <em><?php echo esc_html(sprintf(_n('%d chapter', '%d chapters', count($volume['volume_only']), 'default'), count($volume['volume_only']))); ?></em>
+                                                        </summary>
+                                                        <div class="hw-arc-chapter-list" data-hw-arc-chapter-list>
+                                                            <?php foreach ($volume['volume_only'] as $row) { $render_chapter($row); } ?>
+                                                        </div>
+                                                    </details>
+                                                <?php endif; ?>
+                                            <?php else : ?>
+                                                <?php foreach ($volume['volume_only'] as $row) { $render_chapter($row); } ?>
+                                            <?php endif; ?>
                                         </div>
                                     </details>
                                 <?php endforeach; ?>
@@ -2204,6 +2108,166 @@ function hw_story_hero_shortcode($atts = []) {
 
         <!-- REVIEWS -->
         <section class="hw-tab-panel" data-panel="reviews">
+
+            <?php
+            $top_reviews = new WP_Query([
+                'post_type' => 'story_interaction',
+                'post_status' => 'publish',
+                'posts_per_page' => 5,
+                'meta_key' => 'hw_review_net_score',
+                'orderby' => 'meta_value_num',
+                'order' => 'DESC',
+                'meta_query' => [
+                    [
+                        'key' => 'interaction_story',
+                        'value' => $story_id,
+                        'compare' => '=',
+                    ],
+                    [
+                        'key' => 'interaction_type',
+                        'value' => 'review',
+                        'compare' => '=',
+                    ],
+                ],
+            ]);
+            $featured_review_ids = $top_reviews->have_posts()
+                ? wp_list_pluck($top_reviews->posts, 'ID')
+                : [];
+            ?>
+
+            <?php if ($top_reviews->have_posts()) : ?>
+                <section class="hw-featured-reviews hw-featured-reviews--in-tab" data-hw-featured-reviews>
+                    <div class="hw-featured-reviews-inner">
+
+                        <div class="hw-featured-head">
+                            <span><?php echo hw_story_hero_safe_icon('comment'); ?></span>
+
+                            <div>
+                                <h2>Top Reader Reviews</h2>
+                                <p>Reviews ranked by reader votes.</p>
+                            </div>
+                        </div>
+
+                        <div class="hw-featured-review-track">
+
+                            <?php
+                            $review_index = 0;
+
+                            while ($top_reviews->have_posts()) :
+                                $top_reviews->the_post();
+
+                                $review_id = get_the_ID();
+                                $overall = (float) get_post_meta($review_id, 'interaction_rating_overall', true);
+                                $rating_story = hw_hero_review_subrating($review_id, 'interaction_rating_story', $overall);
+                                $rating_characters = hw_hero_review_subrating($review_id, 'interaction_rating_characters', $overall);
+                                $rating_worldbuilding = hw_hero_review_subrating($review_id, 'interaction_rating_worldbuilding', $overall);
+                                $rating_writing = hw_hero_review_subrating($review_id, 'interaction_rating_writing', $overall);
+                                $rating_pacing = hw_hero_review_subrating($review_id, 'interaction_rating_pacing', $overall);
+                                $review_text = get_post_meta($review_id, 'interaction_review', true);
+                                $net_score = (int) get_post_meta($review_id, 'hw_review_net_score', true);
+                                $reader_vote = function_exists('hw_find_review_vote') ? (int) hw_find_review_vote($review_id) : 0;
+                                $user_id = (int) get_post_meta($review_id, 'hw_user_id', true);
+
+                                $reviewer_name = $user_id ? get_the_author_meta('display_name', $user_id) : 'Hearthwrite Reader';
+                                $avatar_url = $user_id ? get_avatar_url($user_id, ['size' => 96]) : '';
+                                $reviewer_stats = hw_hero_user_review_stats($user_id);
+                                ?>
+
+                                <article class="hw-featured-review-card <?php echo $review_index === 0 ? 'is-active' : ''; ?>" data-featured-review-card>
+                                    <div class="hw-featured-kicker">
+                                        <?php echo hw_story_hero_safe_icon('star'); ?>
+                                        <span>Featured Review</span>
+                                    </div>
+
+                                    <div class="hw-featured-layout">
+                                        <aside class="hw-featured-profile">
+                                            <?php if ($avatar_url) : ?>
+                                                <img src="<?php echo esc_url($avatar_url); ?>" alt="<?php echo esc_attr($reviewer_name); ?>">
+                                            <?php else : ?>
+                                                <span class="hw-featured-profile-fallback"><?php echo hw_story_hero_safe_icon('top-fans'); ?></span>
+                                            <?php endif; ?>
+
+                                            <strong><?php echo esc_html($reviewer_name); ?></strong>
+                                            <em>
+                                                <?php echo esc_html(number_format_i18n($reviewer_stats['count'])); ?> reviews
+                                                &middot;
+                                                <?php echo esc_html(number_format_i18n($reviewer_stats['helpful'])); ?> helpful votes
+                                            </em>
+                                            <small>Reviewed <?php echo esc_html(get_the_date()); ?></small>
+                                        </aside>
+
+                                        <div class="hw-featured-main">
+                                            <div class="hw-featured-stars"><?php echo hw_hero_star_text($overall); ?></div>
+                                            <p class="hw-featured-quote">
+                                                <?php
+                                                echo $review_text
+                                                    ? wp_kses_post(wp_trim_words($review_text, 44))
+                                                    : 'This reader left a rating without a written review.';
+                                                ?>
+                                            </p>
+                                            <p class="hw-featured-detail">
+                                                <?php
+                                                echo $review_text
+                                                    ? wp_kses_post(wp_trim_words($review_text, 72))
+                                                    : 'No additional written feedback was provided.';
+                                                ?>
+                                            </p>
+                                        </div>
+
+                                        <aside class="hw-featured-breakdown">
+                                            <h4>Rating Breakdown</h4>
+                                            <div><span>Story</span><?php echo hw_hero_star_text($rating_story); ?></div>
+                                            <div><span>Characters</span><?php echo hw_hero_star_text($rating_characters); ?></div>
+                                            <div><span>Worldbuilding</span><?php echo hw_hero_star_text($rating_worldbuilding); ?></div>
+                                            <div><span>Writing</span><?php echo hw_hero_star_text($rating_writing); ?></div>
+                                            <div><span>Pacing</span><?php echo hw_hero_star_text($rating_pacing); ?></div>
+                                        </aside>
+                                    </div>
+
+                                    <footer class="hw-featured-review-footer">
+                                        <div class="hw-featured-helpful">
+                                            <span>Was this review helpful?</span>
+                                            <div class="hw-review-votes">
+                                                <button
+                                                    type="button"
+                                                    class="<?php echo $reader_vote === 1 ? 'is-active' : ''; ?>"
+                                                    data-hw-action="vote-review"
+                                                    data-review-id="<?php echo esc_attr($review_id); ?>"
+                                                    data-vote-value="1"
+                                                >
+                                                    <?php echo hw_story_hero_safe_icon('arrow-up'); ?>
+                                                </button>
+                                                <strong data-hw-review-net-score="<?php echo esc_attr($review_id); ?>">
+                                                    <?php echo esc_html($net_score); ?>
+                                                </strong>
+                                                <button
+                                                    type="button"
+                                                    class="<?php echo $reader_vote === -1 ? 'is-active' : ''; ?>"
+                                                    data-hw-action="vote-review"
+                                                    data-review-id="<?php echo esc_attr($review_id); ?>"
+                                                    data-vote-value="-1"
+                                                >
+                                                    <?php echo hw_story_hero_safe_icon('arrow-down'); ?>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </footer>
+                                </article>
+
+                                <?php
+                                $review_index++;
+                            endwhile;
+
+                            wp_reset_postdata();
+                            ?>
+
+                        </div>
+
+                        <div class="hw-featured-dots" data-hw-featured-dots></div>
+
+                    </div>
+                </section>
+            <?php endif; ?>
 
             <div class="hw-card">
 
@@ -2252,12 +2316,20 @@ function hw_story_hero_shortcode($atts = []) {
 
                     <?php
                     $reviews = hw_hero_get_reviews($story_id);
+                    $has_list_reviews = false;
 
-                    if ($reviews->have_posts()):
-                        while ($reviews->have_posts()):
+                    if ($reviews->have_posts()) :
+                        while ($reviews->have_posts()) :
                             $reviews->the_post();
 
                             $review_id = get_the_ID();
+
+                            if (in_array($review_id, $featured_review_ids, true)) {
+                                continue;
+                            }
+
+                            $has_list_reviews = true;
+
                             $overall = (float) get_post_meta($review_id, 'interaction_rating_overall', true);
                             $review_text = get_post_meta($review_id, 'interaction_review', true);
                             $net_score = (int) get_post_meta($review_id, 'hw_review_net_score', true);
@@ -2339,12 +2411,24 @@ function hw_story_hero_shortcode($atts = []) {
                     <?php
                         endwhile;
                         wp_reset_postdata();
-                    else:
+                    endif;
+
+                    if (!$has_list_reviews) :
+                        if (!empty($featured_review_ids)) :
+                    ?>
+
+                        <p class="hw-empty">No other reviews yet.</p>
+
+                    <?php
+                        else :
                     ?>
 
                         <p class="hw-empty">No reviews yet.</p>
 
-                    <?php endif; ?>
+                    <?php
+                        endif;
+                    endif;
+                    ?>
 
                 </div>
 
@@ -2666,12 +2750,20 @@ if (!function_exists('hw_chapter_layout_v1_get_toc_rows')) {
                 continue;
             }
             $idx++;
+            $display_number = (string) get_post_meta($cid, 'chapter_number', true);
+            if ($display_number === '') {
+                $display_number = (string) $idx;
+            }
+            $structure_label = function_exists('hw_story_chapter_structure_label')
+                ? hw_story_chapter_structure_label($cid, $display_number)
+                : '';
             $rows[] = [
                 'id' => $cid,
                 'index' => $idx,
                 'title' => get_the_title($cid),
                 'url' => get_permalink($cid),
                 'active' => $cid === $current_chapter_id,
+                'structure_label' => $structure_label,
             ];
         }
         return $rows;
@@ -2733,6 +2825,12 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
             if ($chapter_number === '') {
                 $chapter_number = (string) $chapter_ord;
             }
+        }
+        $structure_label = function_exists('hw_story_chapter_structure_label')
+            ? hw_story_chapter_structure_label($chapter_id, $chapter_number)
+            : sprintf(/* translators: %s: chapter number */ __('Chapter %s', 'default'), $chapter_number);
+        if ($structure_label === '') {
+            $structure_label = sprintf(/* translators: %s: chapter number */ __('Chapter %s', 'default'), $chapter_number);
         }
         $book_progress = $total_chapters > 0 ? (int) round(($chapter_ord / $total_chapters) * 100) : 0;
         $book_progress = max(0, min(100, $book_progress));
@@ -2833,7 +2931,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
             <aside class="hw-chapter-sidebar hw-chapter-sidebar--left" aria-label="<?php echo esc_attr__('Story and chapters', 'default'); ?>">
                 <div class="hw-reader-panel">
                     <img class="hw-chapter-sidebar__cover" src="<?php echo esc_url($cover); ?>" alt="">
-                    <p class="hw-chapter-sidebar__vol"><?php echo esc_html(sprintf(/* translators: %s: chapter or volume label */ __('Book %s', 'default'), $chapter_number)); ?></p>
+                    <p class="hw-chapter-sidebar__vol"><?php echo esc_html($structure_label); ?></p>
                     <h2 class="hw-chapter-sidebar__story-title"><?php echo esc_html($story_title !== '' ? $story_title : __('Untitled story', 'default')); ?></h2>
                     <p class="hw-chapter-sidebar__author"><?php echo esc_html($author_name !== '' ? $author_name : __('Unknown author', 'default')); ?></p>
                     <p class="hw-chapter-sidebar__stats">
@@ -2860,6 +2958,9 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                                 <li class="<?php echo esc_attr($toc_classes); ?>" data-chapter-index="<?php echo esc_attr((string) $toc_index); ?>">
                                     <a data-hw-toc-link data-chapter-id="<?php echo esc_attr((string) ($r['id'] ?? 0)); ?>" href="<?php echo esc_url((string) $r['url']); ?>">
                                         <span class="hw-toc-item__label"><?php echo esc_html((string) $r['index'] . '. ' . $r['title']); ?></span>
+                                        <?php if (!empty($r['structure_label'])) : ?>
+                                            <span class="hw-toc-item__structure"><?php echo esc_html((string) $r['structure_label']); ?></span>
+                                        <?php endif; ?>
                                         <?php if (!empty($r['active'])) : ?>
                                             <span class="hw-toc-item__status"><?php echo esc_html__('Current', 'default'); ?></span>
                                         <?php elseif ($toc_index > 0 && $toc_index < $chapter_ord) : ?>

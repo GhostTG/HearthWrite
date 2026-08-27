@@ -52,6 +52,18 @@ See [`writing-arena.md`](writing-arena.md). Phase 2 (guest voting, Story promoti
 - Soft moderation (report + hide/unhide)
 - Profile reputation surface
 
+## Platform suggestions (shipped)
+
+| Surface | Behavior |
+|---------|----------|
+| `/suggestions/` | `[hearthwrite_suggestions]` — public feedback board (post, upvote, reply) |
+| Data | Reuses `hw_community_topics` with `scope_type=platform`, `scope_id=0` |
+| Categories | Feature, Bug, UI/UX, Discovery, General (`hw_cat` filter) |
+| Sort | Top (score) / New (`hw_sort`) |
+| Code | `HearthWriteSuggestions.php`; UI via `hw_community_render_topics_panel()` platform variant |
+
+**Later (P2):** staff status chips (Planned / Shipped), duplicate detection, email notify on high-score items.
+
 ## Community Wave C (shipped)
 
 | Item | Behavior |

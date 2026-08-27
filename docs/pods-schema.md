@@ -20,9 +20,10 @@ Engineering reference for **Pods-backed content types**, **taxonomies**, and **p
 
 | Post type | Role |
 |-----------|------|
-| **`story_volume`** | Optional grouping for chapters; registered in [`HearthWriteStoryHeroShortcode.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroShortcode.php) with meta **`volume_number`**, **`volume_description`**, relationship **`story`**. |
+| **`story_volume`** | Optional top-level grouping; registered in [`HearthWriteStoryStructure.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryStructure.php) with meta **`volume_story`**, **`volume_number`**, **`volume_description`**. |
+| **`story_arc`** | Nested arc inside a volume; meta **`arc_volume_id`**, **`arc_story`**, **`arc_number`**, **`arc_description`**. |
 
-If `story_volume` is also defined in Pods, avoid conflicting field slugs or duplicate registration.
+If `story_volume` / `story_arc` are also defined in Pods, avoid conflicting field slugs or duplicate registration.
 
 ---
 
@@ -75,7 +76,8 @@ If `story_volume` is also defined in Pods, avoid conflicting field slugs or dupl
 | **Relationship** | **`story`** — required for tracking, hero, and integrity; may be Pods relationship field. |
 | **Ordering / UX** | **`chapter_number`** (display ordering string/number), **`hw_chapter_word_count`** (materialized on chapter save; used by TOC minutes and reader totals) |
 | **Engagement** | `hw_chapter_open_count`, `hw_chapter_unique_reader_count`, `hw_chapter_completion_count`, `hw_chapter_bounce_count`, `hw_total_time_spent_seconds`, **`hw_chapter_like_count`** (denormalized from `hw_chapter_likes` table) |
-| **Volume** | Chapters may associate with **`story_volume`** posts per hero queries (volume meta on volume CPT). |
+| **Volume** | Chapters associate via **`chapter_volume_id`** (canonical write key; legacy read keys: `chapter_volume`, `volume_id`, `volume`). |
+| **Arc** | Chapters associate via **`chapter_arc_id`**; must belong to the arc’s parent volume when set. |
 
 Chapter **discussion** lives in **custom tables**, not Pods (`hw_chapter_comments`, etc.)—see [`database-schema.md`](database-schema.md).
 
@@ -100,7 +102,9 @@ Chapter **discussion** lives in **custom tables**, not Pods (`hw_chapter_comment
 story (1) ──< chapter          [meta: chapter.story → story.ID]
 story (1) ──< story_interaction [meta: interaction_story → story.ID]
 story (N) ──< genre, story_tag, story_status, story_category [taxonomies]
-chapter (N) ──? story_volume   [hero/volume queries]
+chapter (N) ──? story_volume   [meta: chapter_volume_id]
+chapter (N) ──? story_arc      [meta: chapter_arc_id → arc_volume_id]
+story_volume (1) ──< story_arc [meta: arc_volume_id]
 story_interaction (chapter_progress) ──> tracking tables + marks [reader_key, story_id, chapter_id]
 ```
 

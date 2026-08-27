@@ -142,46 +142,51 @@ if (!function_exists('hw_author_dashboard_render_chapters')) {
                 <div class="hw-ad-chapters__layout">
                     <aside class="hw-ad-chapters__rail">
                         <div class="hw-ad-chapters__rail-head">
-                            <h2><?php esc_html_e('Chapter List', 'default'); ?></h2>
+                            <h2><?php esc_html_e('Story structure', 'default'); ?></h2>
                             <div class="hw-ad-chapters__rail-actions">
+                                <button type="button" class="hw-ad-chapters__btn hw-ad-chapters__btn--ghost" data-hw-ad-volume-new>
+                                    <?php esc_html_e('+ Volume', 'default'); ?>
+                                </button>
                                 <button type="button" class="hw-ad-chapters__btn hw-ad-chapters__btn--ghost" data-hw-ad-chapter-import-open>
                                     <?php esc_html_e('Import', 'default'); ?>
                                 </button>
                                 <button type="button" class="hw-ad-chapters__btn hw-ad-chapters__btn--primary" data-hw-ad-chapter-new>
-                                    <?php esc_html_e('+ New Chapter', 'default'); ?>
+                                    <?php esc_html_e('+ Chapter', 'default'); ?>
                                 </button>
                             </div>
                         </div>
                         <div class="hw-ad-chapters__rail-tools">
                             <label class="hw-ad-chapters__search">
                                 <span class="screen-reader-text"><?php esc_html_e('Search chapters', 'default'); ?></span>
-                                <input type="search" data-hw-ad-chapter-search placeholder="<?php esc_attr_e('Search for chapters', 'default'); ?>" autocomplete="off" />
+                                <input type="search" data-hw-ad-chapter-search placeholder="<?php esc_attr_e('Search chapters', 'default'); ?>" autocomplete="off" />
                             </label>
                         </div>
-                        <ol class="hw-ad-chapters__list" data-hw-ad-chapter-list>
-                            <?php if (!$chapters) : ?>
-                                <li class="hw-ad-chapters__list-empty"><?php esc_html_e('No chapters yet — create or import your first.', 'default'); ?></li>
-                            <?php endif; ?>
-                            <?php foreach ($chapters as $ch) :
-                                $st = (string) ($ch['status'] ?? 'draft');
-                                $created = !empty($ch['created']) ? (string) $ch['created'] : '';
-                                ?>
-                                <li class="hw-ad-chapters__item" data-id="<?php echo esc_attr((string) $ch['id']); ?>" draggable="true">
-                                    <span class="hw-ad-chapters__drag" aria-hidden="true" title="<?php esc_attr_e('Drag to reorder', 'default'); ?>">⋮⋮</span>
-                                    <span class="hw-ad-chapters__num">CH <?php echo esc_html((string) ($ch['chapter_number'] ?? '')); ?></span>
-                                    <button type="button" class="hw-ad-chapters__pick" data-hw-ad-chapter-pick="<?php echo esc_attr((string) $ch['id']); ?>">
-                                        <span class="hw-ad-chapters__pick-title"><?php echo esc_html($ch['title']); ?></span>
-                                        <span class="hw-ad-chapters__pick-meta">
-                                            <em class="hw-ad-chapters__pick-status hw-ad-chapters__pick-status--<?php echo esc_attr(sanitize_key($st)); ?>"><?php echo esc_html(hw_ad_chapters_status_label($st)); ?></em>
-                                            <?php if ($created !== '') : ?>
-                                                <span class="hw-ad-chapters__pick-date"><?php echo esc_html(sprintf(__('Created %s', 'default'), $created)); ?></span>
-                                            <?php endif; ?>
-                                        </span>
-                                    </button>
-                                </li>
-                            <?php endforeach; ?>
-                        </ol>
-                        <p class="hw-ad-chapters__rail-note"><?php esc_html_e('Drag to reorder · order saves automatically', 'default'); ?></p>
+                        <div class="hw-ad-chapters__structure" data-hw-ad-structure-rail>
+                            <ol class="hw-ad-chapters__list hw-ad-chapters__list--flat" data-hw-ad-chapter-list>
+                                <?php if (!$chapters) : ?>
+                                    <li class="hw-ad-chapters__list-empty"><?php esc_html_e('No chapters yet — create or import your first.', 'default'); ?></li>
+                                <?php endif; ?>
+                                <?php foreach ($chapters as $ch) :
+                                    $st = (string) ($ch['status'] ?? 'draft');
+                                    $created = !empty($ch['created']) ? (string) $ch['created'] : '';
+                                    ?>
+                                    <li class="hw-ad-chapters__item" data-id="<?php echo esc_attr((string) $ch['id']); ?>" data-volume-id="<?php echo esc_attr((string) ($ch['volume_id'] ?? 0)); ?>" data-arc-id="<?php echo esc_attr((string) ($ch['arc_id'] ?? 0)); ?>" draggable="true">
+                                        <span class="hw-ad-chapters__drag" aria-hidden="true" title="<?php esc_attr_e('Drag to reorder', 'default'); ?>">⋮⋮</span>
+                                        <span class="hw-ad-chapters__num">CH <?php echo esc_html((string) ($ch['chapter_number'] ?? '')); ?></span>
+                                        <button type="button" class="hw-ad-chapters__pick" data-hw-ad-chapter-pick="<?php echo esc_attr((string) $ch['id']); ?>">
+                                            <span class="hw-ad-chapters__pick-title"><?php echo esc_html($ch['title']); ?></span>
+                                            <span class="hw-ad-chapters__pick-meta">
+                                                <em class="hw-ad-chapters__pick-status hw-ad-chapters__pick-status--<?php echo esc_attr(sanitize_key($st)); ?>"><?php echo esc_html(hw_ad_chapters_status_label($st)); ?></em>
+                                                <?php if ($created !== '') : ?>
+                                                    <span class="hw-ad-chapters__pick-date"><?php echo esc_html(sprintf(__('Created %s', 'default'), $created)); ?></span>
+                                                <?php endif; ?>
+                                            </span>
+                                        </button>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ol>
+                        </div>
+                        <p class="hw-ad-chapters__rail-note"><?php esc_html_e('Drag chapters to reorder · drop on an arc to assign', 'default'); ?></p>
                         <button type="button" class="hw-ad-chapters__reorder" data-hw-ad-chapter-reorder hidden><?php esc_html_e('Save list order', 'default'); ?></button>
                     </aside>
 
@@ -233,6 +238,21 @@ if (!function_exists('hw_author_dashboard_render_chapters')) {
                             <label class="hw-ad-chapters__field hw-ad-chapters__field--title">
                                 <span><?php esc_html_e('Title', 'default'); ?></span>
                                 <input type="text" name="title" data-hw-ad-chapter-title required placeholder="<?php esc_attr_e('Chapter title', 'default'); ?>" />
+                            </label>
+                        </div>
+
+                        <div class="hw-ad-chapters__structure-fields">
+                            <label class="hw-ad-chapters__field">
+                                <span><?php esc_html_e('Volume', 'default'); ?></span>
+                                <select data-hw-ad-chapter-volume>
+                                    <option value="0"><?php esc_html_e('Uncollected', 'default'); ?></option>
+                                </select>
+                            </label>
+                            <label class="hw-ad-chapters__field">
+                                <span><?php esc_html_e('Arc', 'default'); ?></span>
+                                <select data-hw-ad-chapter-arc disabled>
+                                    <option value="0"><?php esc_html_e('No arc', 'default'); ?></option>
+                                </select>
                             </label>
                         </div>
 
@@ -289,6 +309,35 @@ if (!function_exists('hw_author_dashboard_render_chapters')) {
                             <button type="button" class="hw-ad-chapters__btn hw-ad-chapters__btn--primary" data-hw-ad-chapter-import-commit disabled><?php esc_html_e('Add as drafts', 'default'); ?></button>
                         </div>
                         <p class="hw-ad-chapters__msg" data-hw-ad-chapter-import-msg hidden></p>
+                    </div>
+                </div>
+
+                <div class="hw-ad-chapters__structure-modal" data-hw-ad-structure-modal hidden>
+                    <div class="hw-ad-chapters__import-dialog" role="dialog" aria-modal="true" aria-labelledby="hw-ad-structure-modal-title">
+                        <header class="hw-ad-chapters__import-head">
+                            <h2 id="hw-ad-structure-modal-title" data-hw-ad-structure-modal-title><?php esc_html_e('Edit structure', 'default'); ?></h2>
+                            <button type="button" class="hw-ad-chapters__btn hw-ad-chapters__btn--text" data-hw-ad-structure-modal-close><?php esc_html_e('Close', 'default'); ?></button>
+                        </header>
+                        <input type="hidden" data-hw-ad-structure-kind value="" />
+                        <input type="hidden" data-hw-ad-structure-id value="0" />
+                        <input type="hidden" data-hw-ad-structure-volume-id value="0" />
+                        <label class="hw-ad-chapters__field">
+                            <span><?php esc_html_e('Title', 'default'); ?></span>
+                            <input type="text" data-hw-ad-structure-title required />
+                        </label>
+                        <label class="hw-ad-chapters__field">
+                            <span><?php esc_html_e('Number', 'default'); ?></span>
+                            <input type="number" min="1" step="1" data-hw-ad-structure-number value="1" />
+                        </label>
+                        <label class="hw-ad-chapters__field">
+                            <span><?php esc_html_e('Description', 'default'); ?></span>
+                            <textarea rows="3" data-hw-ad-structure-description placeholder="<?php esc_attr_e('Optional blurb for readers', 'default'); ?>"></textarea>
+                        </label>
+                        <div class="hw-ad-chapters__import-actions">
+                            <button type="button" class="hw-ad-chapters__btn hw-ad-chapters__btn--danger" data-hw-ad-structure-delete hidden><?php esc_html_e('Delete', 'default'); ?></button>
+                            <button type="button" class="hw-ad-chapters__btn hw-ad-chapters__btn--primary" data-hw-ad-structure-save><?php esc_html_e('Save', 'default'); ?></button>
+                        </div>
+                        <p class="hw-ad-chapters__msg" data-hw-ad-structure-msg hidden></p>
                     </div>
                 </div>
             <?php endif; ?>

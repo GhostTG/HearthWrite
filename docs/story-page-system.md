@@ -104,14 +104,14 @@ Chapter-grid, review-card, and shimmer polish lives in **`HearthWriteStoryPageCS
 ### Server output
 
 - **`hw_hero_get_chapters($story_id)`** — `WP_Query` chapters by `story` meta, **orderby date ASC** (initial order).
-- **Volumes:** `hw_hero_get_story_volumes` + per-chapter `volume` association can produce **grouped** markup (`data-hw-toc-volumes`, `data-hw-volume-group`, `data-hw-volume-chapter-list`) when volumes exist; otherwise a flat **`[data-hw-chapter-list]`** list.
+- **Volumes:** `hw_story_get_volumes` + per-chapter `chapter_volume_id` / `chapter_arc_id` produce grouped markup (`data-hw-toc-volumes`, `data-hw-volume-group`, `data-hw-arc-group`, `data-hw-arc-chapter-list`) when volumes exist; otherwise a flat **`[data-hw-chapter-list]`** list.
 - Each **`.hw-chapter-item`** carries **`data-*`** for client sort/search: `data-date`, `data-title`, `data-number`, `data-likes`, read-state classes.
 
 ### Client behavior (`HearthWriteStoryFrontendJS.js`)
 
 - **`sortChapters()`** — reorders nodes in the DOM; supports `asc` / `desc` / `chapter-asc` / `chapter-desc` / `title` / `likes`.
 - **`[data-hw-chapter-search]`** — filters by title substring (case-insensitive).
-- **Volume tabs** — `setupTocVolumeTabs()` shows/hides volume groups then re-sorts within visible groups.
+- **Volume tabs** — `setupTocVolumeTabs()` shows/hides volume groups then re-sorts within visible groups (including arc sub-lists when `data-arc-grouped="1"`).
 
 ### Chapter likes
 

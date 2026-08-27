@@ -80,6 +80,7 @@ if (!function_exists('hw_global_nav_urls')) {
             'library' => ['path' => 'library', 'fallback' => '/library/'],
             'notifications' => ['path' => 'notifications', 'fallback' => '/notifications/'],
             'communities' => ['path' => 'communities', 'fallback' => '/communities/'],
+            'suggestions' => ['path' => 'suggestions', 'fallback' => '/suggestions/'],
             'settings' => ['path' => 'settings', 'fallback' => '/settings/'],
             'appearance' => ['path' => 'settings/appearance', 'fallback' => '/settings/appearance/'],
             'search' => ['path' => 'search', 'fallback' => '/search/'],
@@ -574,6 +575,10 @@ function hw_render_global_nav() {
         ['label' => __('Weekly Prompts', 'default'), 'path' => '/writing-arena/', 'slug' => 'contests', 'url' => $urls['contests']],
         ['label' => __('Writing Arena', 'default'), 'path' => '/creators/', 'slug' => 'creators', 'url' => $urls['creators']],
     ];
+    $support_items = [
+        ['label' => __('Guidebook', 'default'), 'path' => '/guidebook/', 'slug' => 'guidebook', 'url' => $urls['guidebook']],
+        ['label' => __('Suggestions', 'default'), 'path' => '/suggestions/', 'slug' => 'suggestions', 'url' => $urls['suggestions']],
+    ];
     $communities_item = [
         'label' => __('Communities', 'default'),
         'path' => '/communities/',
@@ -583,6 +588,7 @@ function hw_render_global_nav() {
 
     $discovery_active = hw_global_nav_any_active($discovery_items);
     $challenges_active = hw_global_nav_any_active($challenges_items);
+    $support_active = hw_global_nav_any_active($support_items);
     $communities_active = hw_global_nav_is_active($communities_item['path'], $communities_item['slug']);
 
     $display_name = $logged_in ? wp_get_current_user()->display_name : __('Guest', 'default');
@@ -676,12 +682,30 @@ function hw_render_global_nav() {
                         </div>
                     </li>
 
-                    <li>
-                        <a
-                            class="hw-global-nav__link<?php echo hw_global_nav_is_active('/guidebook/', 'guidebook') ? ' is-active' : ''; ?>"
-                            href="<?php echo esc_url($urls['guidebook']); ?>"
-                            <?php echo hw_global_nav_is_active('/guidebook/', 'guidebook') ? 'aria-current="page"' : ''; ?>
-                        ><?php esc_html_e('Guidebook', 'default'); ?></a>
+                    <li class="hw-global-nav__item hw-global-nav__item--menu" data-hw-nav-menu data-hw-nav-menu-mode="toggle">
+                        <button
+                            type="button"
+                            class="hw-global-nav__link hw-global-nav__link--menu<?php echo $support_active ? ' is-active' : ''; ?>"
+                            data-hw-nav-menu-trigger
+                            aria-expanded="false"
+                            aria-haspopup="true"
+                            aria-controls="hw-global-nav-support-menu"
+                        >
+                            <?php esc_html_e('Support', 'default'); ?>
+                            <span class="hw-global-nav__caret" aria-hidden="true"><?php echo hw_global_nav_icon('arrow-down', 'hw-global-nav__icon hw-global-nav__icon--caret'); ?></span>
+                        </button>
+                        <div
+                            id="hw-global-nav-support-menu"
+                            class="hw-global-nav__flyout"
+                            data-hw-nav-menu-panel
+                            role="menu"
+                            aria-label="<?php esc_attr_e('Support', 'default'); ?>"
+                            hidden
+                        >
+                            <?php foreach ($support_items as $item) :
+                                hw_global_nav_render_flyout_link($item);
+                            endforeach; ?>
+                        </div>
                     </li>
 
                     <li>
@@ -831,25 +855,7 @@ function hw_render_global_nav() {
                                     <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('gear', 'hw-global-nav__icon'); ?></span>
                                     <span class="hw-global-nav__dropdown-copy">
                                         <strong><?php esc_html_e('Settings', 'default'); ?></strong>
-                                        <small><?php esc_html_e('Account, privacy & preferences', 'default'); ?></small>
-                                    </span>
-                                </a>
-                            </li>
-                            <li role="none">
-                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url($urls['appearance']); ?>" role="menuitem">
-                                    <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('moon', 'hw-global-nav__icon'); ?></span>
-                                    <span class="hw-global-nav__dropdown-copy">
-                                        <strong><?php esc_html_e('Appearance', 'default'); ?></strong>
-                                        <small><?php esc_html_e('Theme, reading mode & font', 'default'); ?></small>
-                                    </span>
-                                </a>
-                            </li>
-                            <li role="none">
-                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url($urls['guidebook']); ?>" role="menuitem">
-                                    <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('book', 'hw-global-nav__icon'); ?></span>
-                                    <span class="hw-global-nav__dropdown-copy">
-                                        <strong><?php esc_html_e('Guidebook', 'default'); ?></strong>
-                                        <small><?php esc_html_e('How HearthWrite works', 'default'); ?></small>
+                                        <small><?php esc_html_e('Account, privacy, appearance & preferences', 'default'); ?></small>
                                     </span>
                                 </a>
                             </li>
@@ -943,12 +949,23 @@ function hw_render_global_nav() {
                         </ul>
                     </div>
 
+                    <div class="hw-global-nav__mobile-group">
+                        <p class="hw-global-nav__mobile-group-label"><?php esc_html_e('Support', 'default'); ?></p>
+                        <ul>
+                            <?php foreach ($support_items as $item) :
+                                $active = hw_global_nav_is_active($item['path'], $item['slug']);
+                                $item_url = !empty($item['url']) ? $item['url'] : home_url($item['path']);
+                                ?>
+                                <li>
+                                    <a class="hw-global-nav__mobile-link<?php echo $active ? ' is-active' : ''; ?>" href="<?php echo esc_url($item_url); ?>">
+                                        <?php echo esc_html($item['label']); ?>
+                                    </a>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+
                     <ul class="hw-global-nav__mobile-solo">
-                        <li>
-                            <a class="hw-global-nav__mobile-link<?php echo hw_global_nav_is_active('/guidebook/', 'guidebook') ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['guidebook']); ?>">
-                                <?php esc_html_e('Guidebook', 'default'); ?>
-                            </a>
-                        </li>
                         <li>
                             <a class="hw-global-nav__mobile-link<?php echo hw_global_nav_is_active('/premium/', 'premium') ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['premium']); ?>">
                                 <?php esc_html_e('Premium', 'default'); ?>

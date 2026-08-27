@@ -1,5 +1,5 @@
 /**
- * Notifications inbox interactions — filter chips + mark all read.
+ * Notifications inbox — filter chips, mark all read, preference toggles.
  */
 (function () {
   var root = document.querySelector('[data-hw-notifications]');
@@ -14,7 +14,12 @@
   var unreadPill = root.querySelector('[data-hw-notif-unread-pill]');
   var unreadCountEl = root.querySelector('[data-hw-notif-unread-count]');
   var filters = root.querySelectorAll('[data-hw-notif-filter]');
+  var settingsForm = root.querySelector('[data-hw-notif-settings-form]');
+  var settingsStatus = root.querySelector('[data-hw-notif-settings-status]');
+  var prefInputs = root.querySelectorAll('[data-hw-notif-pref]');
   var activeFilter = 'all';
+  var saveTimer = null;
+  var saveRequest = null;
 
   function items() {
     return feed ? Array.prototype.slice.call(feed.querySelectorAll('[data-hw-notif-item]')) : [];
@@ -47,12 +52,72 @@
       if (show) visible += 1;
     });
     if (empty) {
-      // Keep the static "no notifications" empty visible when the feed is absent.
       empty.hidden = list.length > 0 ? visible > 0 : false;
     }
     filters.forEach(function (btn) {
       btn.classList.toggle('is-active', (btn.getAttribute('data-hw-notif-filter') || '') === activeFilter);
     });
+  }
+
+  function setSettingsStatus(text, state) {
+    if (!settingsStatus) return;
+    settingsStatus.textContent = text || '';
+    settingsStatus.classList.remove('is-saving', 'is-saved', 'is-error');
+    if (state) settingsStatus.classList.add(state);
+  }
+
+  function collectPrefs() {
+    var prefs = {};
+    prefInputs.forEach(function (input) {
+      var key = input.getAttribute('data-hw-notif-pref') || input.name;
+      if (!key) return;
+      prefs[key] = input.checked;
+    });
+    return prefs;
+  }
+
+  function savePrefs() {
+    if (!settingsForm || !prefInputs.length) return;
+    if (saveRequest && saveRequest.abort) {
+      saveRequest.abort();
+    }
+    setSettingsStatus('Saving…', 'is-saving');
+    var fd = new FormData();
+    fd.append('action', 'hw_notifications_save_prefs');
+    fd.append('nonce', nonce);
+    fd.append('prefs', JSON.stringify(collectPrefs()));
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    saveRequest = controller;
+    fetch(ajax, {
+      method: 'POST',
+      credentials: 'same-origin',
+      body: fd,
+      signal: controller ? controller.signal : undefined
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (json) {
+        saveRequest = null;
+        if (json && json.success) {
+          setSettingsStatus('Preferences saved', 'is-saved');
+          window.setTimeout(function () {
+            if (settingsStatus && settingsStatus.classList.contains('is-saved')) {
+              setSettingsStatus('');
+            }
+          }, 2200);
+        } else {
+          setSettingsStatus('Could not save preferences', 'is-error');
+        }
+      })
+      .catch(function (err) {
+        saveRequest = null;
+        if (err && err.name === 'AbortError') return;
+        setSettingsStatus('Could not save preferences', 'is-error');
+      });
+  }
+
+  function scheduleSavePrefs() {
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(savePrefs, 320);
   }
 
   filters.forEach(function (btn) {
@@ -72,7 +137,9 @@
         .then(function (r) { return r.json(); })
         .then(function (json) {
           if (json && json.success) {
-            items().forEach(function (li) { li.classList.remove('is-unread'); });
+            items().forEach(function (li) {
+              li.classList.remove('is-unread');
+            });
             updateUnreadChrome();
             applyFilter(activeFilter);
           } else {
@@ -82,6 +149,18 @@
         .catch(function () {
           updateUnreadChrome();
         });
+    });
+  }
+
+  prefInputs.forEach(function (input) {
+    input.addEventListener('change', scheduleSavePrefs);
+  });
+
+  if (settingsForm) {
+    settingsForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      window.clearTimeout(saveTimer);
+      savePrefs();
     });
   }
 

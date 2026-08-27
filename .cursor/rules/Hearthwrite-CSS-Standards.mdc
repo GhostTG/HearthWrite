@@ -13,6 +13,7 @@ CSS standards for Hearthwrite:
 - Preserve spacing consistency.
 - Minimize visual regressions.
 - Avoid excessive nesting.
-- Prefer additive polish over drastic redesigns.
+- Prefer additive polish over drastic redesigns — **except design overhauls**: replace the prior layout/chrome for that surface; do not layer a new hero/grid/stacking scheme on top of old absolute/`!important` layout hacks.
+- When a redesign ships behind a feature class (e.g. `.hw-story-page--cinematic`), scope legacy layout rules with `:not(.…)` so old and new never fight in the same viewport.
 - Preserve readability and accessibility.
 - Keep transitions subtle and performant.

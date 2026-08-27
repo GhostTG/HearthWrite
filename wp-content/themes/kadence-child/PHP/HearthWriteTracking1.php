@@ -940,7 +940,14 @@ if (!function_exists('hw_get_reader_opened_chapter_ids')) {
         if ($story_id <= 0 || !function_exists('hw_tracking_table')) {
             return [];
         }
-        $reader_key = $reader_key !== '' ? sanitize_text_field((string) $reader_key) : hw_current_user_or_guest_key();
+        if ($reader_key === '') {
+            if (function_exists('hw_tracking_reader_key')) {
+                $reader_key = hw_tracking_reader_key();
+            } elseif (function_exists('hw_current_user_or_guest_key')) {
+                $reader_key = hw_current_user_or_guest_key();
+            }
+        }
+        $reader_key = sanitize_text_field((string) $reader_key);
         if ($reader_key === '') {
             return [];
         }
@@ -951,6 +958,54 @@ if (!function_exists('hw_get_reader_opened_chapter_ids')) {
             $reader_key
         ));
         return array_values(array_filter(array_map('absint', (array) $ids)));
+    }
+}
+
+if (!function_exists('hw_get_reader_completed_chapter_ids')) {
+    /**
+     * Chapter IDs the current reader has finished for a story.
+     *
+     * @return list<int>
+     */
+    function hw_get_reader_completed_chapter_ids($story_id, $reader_key = '') {
+        global $wpdb;
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return [];
+        }
+        if ($reader_key === '') {
+            if (function_exists('hw_tracking_reader_key')) {
+                $reader_key = hw_tracking_reader_key();
+            } elseif (function_exists('hw_current_user_or_guest_key')) {
+                $reader_key = hw_current_user_or_guest_key();
+            }
+        }
+        $reader_key = sanitize_text_field((string) $reader_key);
+        if ($reader_key === '') {
+            return [];
+        }
+
+        $ids = [];
+        if (function_exists('hw_tracking_table')) {
+            $tbl = hw_tracking_table('hw_tracking_state');
+            $from_state = $wpdb->get_col($wpdb->prepare(
+                "SELECT chapter_id FROM {$tbl} WHERE story_id = %d AND reader_key = %s AND chapter_id > 0 AND completed = 1",
+                $story_id,
+                $reader_key
+            ));
+            $ids = array_merge($ids, array_map('absint', (array) $from_state));
+        }
+
+        $marks = $wpdb->prefix . 'hw_tracking_marks';
+        $from_marks = $wpdb->get_col($wpdb->prepare(
+            "SELECT chapter_id FROM {$marks} WHERE story_id = %d AND reader_key = %s AND mark_type = %s AND chapter_id > 0",
+            $story_id,
+            $reader_key,
+            'hw_chapter_completed_reader_keys'
+        ));
+        $ids = array_merge($ids, array_map('absint', (array) $from_marks));
+
+        return array_values(array_unique(array_filter($ids)));
     }
 }
 
