@@ -1,0 +1,109 @@
+/* Story trust banners + report form */
+.hw-story-trust-banner {
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 234, 215, 0.18);
+  background: rgba(20, 16, 14, 0.55);
+  color: #f3ead7;
+}
+.hw-story-trust-banner.is-ok {
+  border-color: rgba(120, 180, 120, 0.45);
+}
+.hw-story-trust-banner.is-attention {
+  border-color: rgba(232, 168, 86, 0.45);
+  background: rgba(232, 168, 86, 0.08);
+}
+.hw-story-trust-banner p {
+  margin: 0.35rem 0 0;
+  font-size: 0.92rem;
+}
+.hw-story-trust-banner__verify {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.55rem;
+}
+.hw-story-trust-banner__verify label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+.hw-story-trust-banner__verify input,
+.hw-story-trust-banner__verify select {
+  max-width: 28rem;
+}
+.hw-story-trust-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.hw-story-trust-banner__msg.is-error {
+  color: #f0b4a8;
+}
+.hw-trust-report {
+  margin: 1rem 0;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 234, 215, 0.15);
+}
+
+/* Hero action row — match other CTAs */
+.hw-action-row .hw-trust-report--action {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.hw-action-row .hw-trust-report--action > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.hw-action-row .hw-trust-report--action > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hw-action-row .hw-trust-report--action > summary.hw-action-btn {
+  color: var(--hw-text);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012)),
+    rgba(18, 12, 9, 0.62);
+  border: 1px solid rgba(253, 186, 116, 0.16);
+}
+
+.hw-action-row .hw-trust-report--action > summary.hw-action-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(253, 186, 116, 0.28);
+  color: var(--hw-text-strong);
+}
+
+.hw-action-row .hw-trust-report--action[open] > summary.hw-action-btn {
+  border-color: rgba(249, 115, 22, 0.42);
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.12);
+}
+
+.hw-action-row .hw-trust-report--action > form {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: min(320px, calc(100vw - 32px));
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(253, 186, 116, 0.22);
+  background: rgba(15, 10, 8, 0.98);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.hw-trust-report label {
+  display: block;
+  margin: 0.4rem 0;
+}
+.hw-trust-report input,
+.hw-trust-report textarea {
+  width: 100%;
+  max-width: 28rem;
+}

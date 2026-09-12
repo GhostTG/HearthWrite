@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Weekly Prompt response display — design drafts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #fff8ef;
+      --soft: #ead6c2;
+      --muted: #b89c84;
+      --line: rgba(253, 186, 116, 0.16);
+      --flame: #f97316;
+      --gold: #fdba74;
+      --panel: rgba(24, 16, 12, 0.92);
+      --bg: #120c09;
+      --card: #1b120d;
+      --ui: "DM Sans", "Segoe UI", system-ui, sans-serif;
+      --display: "Playfair Display", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--ui);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    .page {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    .intro h1 {
+      font-family: var(--display);
+      font-weight: 600;
+      font-size: 1.85rem;
+      margin: 0 0 0.4rem;
+    }
+    .intro p {
+      margin: 0 0 1.75rem;
+      color: var(--muted);
+      max-width: 40rem;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      padding: 0.65rem 0;
+      background: linear-gradient(180deg, var(--bg) 70%, transparent);
+    }
+    .tabs a {
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .tabs a:hover, .tabs a.is-active {
+      color: var(--ink);
+      border-color: var(--line);
+      background: rgba(253, 186, 116, 0.08);
+    }
+    section.design {
+      margin-bottom: 3.5rem;
+      scroll-margin-top: 3.5rem;
+    }
+    .design__label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .design__label h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .design__label span {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 650;
+      padding: 0.35rem 0.85rem;
+      cursor: default;
+      text-decoration: none;
+    }
+    .btn--vote {
+      border-color: rgba(249, 115, 22, 0.45);
+      color: var(--gold);
+    }
+    .btn--vote.is-on {
+      background: rgba(249, 115, 22, 0.18);
+      color: var(--ink);
+    }
+    .meta { color: var(--muted); font-size: 0.78rem; }
+    .avatar {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3a2418, #6b3d22);
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    /* A — Correspondence */
+    .a-list { display: flex; flex-direction: column; gap: 0.85rem; }
+    .a-card {
+      background: var(--card);
+      border: 1px solid rgba(255, 244, 232, 0.08);
+      border-radius: 14px;
+      padding: 1.15rem 1.2rem 1rem;
+      border-left: 3px solid rgba(249, 115, 22, 0.55);
+    }
+    .a-card__kicker {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin: 0 0 0.35rem;
+      font-weight: 700;
+    }
+    .a-card h3 {
+      margin: 0 0 0.25rem;
+      font-family: var(--display);
+      font-size: 1.28rem;
+      font-weight: 600;
+    }
+    .a-card .by { margin: 0 0 0.65rem; color: var(--muted); font-size: 0.88rem; }
+    .a-card .excerpt {
+      margin: 0 0 0.9rem;
+      color: var(--soft);
+      font-size: 0.95rem;
+      line-height: 1.55;
+      max-width: 42rem;
+    }
+    .a-card__foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem 0.85rem;
+    }
+    .a-card__foot .spacer { flex: 1; }
+
+    /* B — Editorial */
+    .b-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 0.85rem;
+    }
+    @media (max-width: 720px) {
+      .b-grid { grid-template-columns: 1fr; }
+    }
+    .b-feature, .b-side {
+      background: var(--card);
+      border: 1px solid rgba(255, 244, 232, 0.08);
+      border-radius: 14px;
+      padding: 1.15rem 1.2rem;
+    }
+    .b-feature {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+      background:
+        linear-gradient(180deg, rgba(249, 115, 22, 0.08), transparent 42%),
+        var(--card);
+    }
+    .b-feature .tag {
+      align-self: flex-start;
+      font-size: 0.68rem;
+      font-weight: 750;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--flame);
+      margin-bottom: 0.55rem;
+    }
+    .b-feature h3 {
+      margin: 0 0 0.45rem;
+      font-family: var(--display);
+      font-size: 1.55rem;
+      line-height: 1.2;
+      font-weight: 600;
+    }
+    .b-feature .excerpt {
+      margin: 0 0 1rem;
+      color: var(--soft);
+      font-size: 0.98rem;
+      line-height: 1.55;
+      flex: 1;
+    }
+    .b-side-stack { display: flex; flex-direction: column; gap: 0.85rem; }
+    .b-side h3 {
+      margin: 0 0 0.3rem;
+      font-family: var(--display);
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+    .b-side .excerpt {
+      margin: 0 0 0.75rem;
+      color: var(--muted);
+      font-size: 0.86rem;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .b-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+      margin-top: auto;
+    }
+
+    /* C — Stream */
+    .c-stream {
+      background: rgba(24, 16, 12, 0.55);
+      border: 1px solid rgba(255, 244, 232, 0.06);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .c-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 0.85rem;
+      align-items: start;
+      padding: 0.95rem 1.05rem;
+      border-bottom: 1px solid rgba(255, 244, 232, 0.06);
+    }
+    .c-row:last-child { border-bottom: 0; }
+    .c-row:hover { background: rgba(253, 186, 116, 0.04); }
+    .c-main h3 {
+      margin: 0 0 0.2rem;
+      font-family: var(--display);
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+    .c-main .excerpt {
+      margin: 0 0 0.25rem;
+      color: var(--muted);
+      font-size: 0.86rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .c-main .by { margin: 0; color: var(--muted); font-size: 0.78rem; }
+    .c-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.4rem;
+      min-width: 5.5rem;
+    }
+    .c-actions .votes {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    /* D — Opening line focus (bonus) */
+    .d-list { display: flex; flex-direction: column; gap: 0; }
+    .d-item {
+      padding: 1.25rem 0.15rem 1.35rem;
+      border-bottom: 1px solid rgba(255, 244, 232, 0.08);
+    }
+    .d-item:first-child { padding-top: 0.25rem; }
+    .d-quote {
+      margin: 0 0 0.75rem;
+      font-family: var(--display);
+      font-size: 1.35rem;
+      font-weight: 500;
+      line-height: 1.35;
+      color: var(--ink);
+      max-width: 38rem;
+    }
+    .d-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 1rem;
+    }
+    .d-meta-row .title {
+      font-size: 0.85rem;
+      font-weight: 650;
+      color: var(--soft);
+    }
+    .notes {
+      margin-top: 2rem;
+      padding: 1rem 1.1rem;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(35, 21, 15, 0.45);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .notes strong { color: var(--soft); }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="intro">
+      <h1>Weekly Prompt responses — design drafts</h1>
+      <p><strong style="color:var(--soft)">Chosen:</strong> D opening line + A correspondence chrome (shipped on hub). Older options kept below for reference.</p>
+    </header>
+
+    <nav class="tabs">
+      <a href="#chosen" class="is-active">Chosen · A+D</a>
+      <a href="#a">A · Correspondence</a>
+      <a href="#b">B · Editorial</a>
+      <a href="#c">C · Compact stream</a>
+      <a href="#d">D · Opening line</a>
+    </nav>
+
+    <section class="design" id="chosen">
+      <div class="design__label">
+        <h2>Chosen — Opening line × Correspondence</h2>
+        <span>Quote leads · letter panel · title secondary</span>
+      </div>
+      <div class="a-list">
+        <article class="a-card">
+          <p class="a-card__kicker">Featured</p>
+          <p class="d-quote" style="margin-bottom:0.85rem">“I tried the hearth three times. The paper curled, blackened at the edges, then unfolded again.”</p>
+          <div class="a-card__foot">
+            <span class="meta" style="color:var(--soft);font-weight:650">The letter that would not burn</span>
+            <span class="meta">by Mara Quinn</span>
+            <span class="meta">18 votes · 412 words</span>
+            <span class="spacer"></span>
+            <a class="btn" href="#">Read</a>
+            <button type="button" class="btn btn--vote is-on">Voted</button>
+          </div>
+        </article>
+        <article class="a-card">
+          <p class="d-quote" style="margin-bottom:0.85rem">“She wrote him the truth in the condensation, then wiped it away before the kettle whistled.”</p>
+          <div class="a-card__foot">
+            <span class="meta" style="color:var(--soft);font-weight:650">Window rain, Tuesday</span>
+            <span class="meta">by Ellis Rowe</span>
+            <span class="meta">9 votes · 286 words</span>
+            <span class="spacer"></span>
+            <a class="btn" href="#">Read</a>
+            <button type="button" class="btn btn--vote">Vote</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="design" id="a">
+      <div class="design__label">
+        <h2>A — Correspondence stack</h2>
+        <span>Letter-like · full-width · excerpt-first</span>
+      </div>
+      <div class="a-list">
+        <article class="a-card">
+          <p class="a-card__kicker">Featured</p>
+          <h3>The letter that would not burn</h3>
+          <p class="by">by Mara Quinn</p>
+          <p class="excerpt">I tried the hearth three times. The paper curled, blackened at the edges, then unfolded again as if the ink itself refused the flame. By morning the ash tray held only the seal.</p>
+          <div class="a-card__foot">
+            <span class="meta">18 votes · 412 words</span>
+            <span class="spacer"></span>
+            <a class="btn" href="#">Read</a>
+            <button type="button" class="btn btn--vote is-on">Voted</button>
+          </div>
+        </article>
+        <article class="a-card">
+          <h3>Window rain, Tuesday</h3>
+          <p class="by">by Ellis Rowe</p>
+          <p class="excerpt">She wrote him the truth in the condensation, then wiped it away before the kettle whistled. The glass kept a faint ghost of the words anyway.</p>
+          <div class="a-card__foot">
+            <span class="meta">9 votes · 286 words</span>
+            <span class="spacer"></span>
+            <a class="btn" href="#">Read</a>
+            <button type="button" class="btn btn--vote">Vote</button>
+          </div>
+        </article>
+        <article class="a-card">
+          <h3>Return address unknown</h3>
+          <p class="by">by Jun Park</p>
+          <p class="excerpt">Every envelope came back stamped with a town that did not exist on any map I owned. The third time, I stopped putting a return address of my own.</p>
+          <div class="a-card__foot">
+            <span class="meta">4 votes · 501 words</span>
+            <span class="spacer"></span>
+            <a class="btn" href="#">Read</a>
+            <button type="button" class="btn btn--vote">Vote</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="design" id="b">
+      <div class="design__label">
+        <h2>B — Editorial magazine</h2>
+        <span>Featured hero + compact stack · browsing energy</span>
+      </div>
+      <div class="b-grid">
+        <article class="b-feature">
+          <span class="tag">Top this week</span>
+          <h3>The letter that would not burn</h3>
+          <p class="by meta" style="margin:0 0 0.65rem">by Mara Quinn</p>
+          <p class="excerpt">I tried the hearth three times. The paper curled, blackened at the edges, then unfolded again as if the ink itself refused the flame. By morning the ash tray held only the seal — and a second, unsigned page I did not remember writing.</p>
+          <div class="b-row">
+            <span class="meta">18 votes · 412 words</span>
+            <span style="flex:1"></span>
+            <a class="btn" href="#">Read</a>
+            <button type="button" class="btn btn--vote is-on">Voted</button>
+          </div>
+        </article>
+        <div class="b-side-stack">
+          <article class="b-side">
+            <h3>Window rain, Tuesday</h3>
+            <p class="excerpt">She wrote him the truth in the condensation, then wiped it away before the kettle whistled.</p>
+            <div class="b-row">
+              <span class="meta">9 · Ellis Rowe</span>
+              <span style="flex:1"></span>
+              <button type="button" class="btn btn--vote">Vote</button>
+            </div>
+          </article>
+          <article class="b-side">
+            <h3>Return address unknown</h3>
+            <p class="excerpt">Every envelope came back stamped with a town that did not exist on any map I owned.</p>
+            <div class="b-row">
+              <span class="meta">4 · Jun Park</span>
+              <span style="flex:1"></span>
+              <button type="button" class="btn btn--vote">Vote</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="design" id="c">
+      <div class="design__label">
+        <h2>C — Compact stream</h2>
+        <span>Scan many · vote fast · less chrome</span>
+      </div>
+      <div class="c-stream">
+        <article class="c-row">
+          <div class="avatar">MQ</div>
+          <div class="c-main">
+            <h3>The letter that would not burn</h3>
+            <p class="excerpt">I tried the hearth three times. The paper curled, blackened at the edges…</p>
+            <p class="by">Mara Quinn · 412 words</p>
+          </div>
+          <div class="c-actions">
+            <span class="votes">18</span>
+            <button type="button" class="btn btn--vote is-on">Voted</button>
+          </div>
+        </article>
+        <article class="c-row">
+          <div class="avatar">ER</div>
+          <div class="c-main">
+            <h3>Window rain, Tuesday</h3>
+            <p class="excerpt">She wrote him the truth in the condensation, then wiped it away…</p>
+            <p class="by">Ellis Rowe · 286 words</p>
+          </div>
+          <div class="c-actions">
+            <span class="votes">9</span>
+            <button type="button" class="btn btn--vote">Vote</button>
+          </div>
+        </article>
+        <article class="c-row">
+          <div class="avatar">JP</div>
+          <div class="c-main">
+            <h3>Return address unknown</h3>
+            <p class="excerpt">Every envelope came back stamped with a town that did not exist…</p>
+            <p class="by">Jun Park · 501 words</p>
+          </div>
+          <div class="c-actions">
+            <span class="votes">4</span>
+            <button type="button" class="btn btn--vote">Vote</button>
+          </div>
+        </article>
+        <article class="c-row">
+          <div class="avatar">SL</div>
+          <div class="c-main">
+            <h3>Second draft of goodbye</h3>
+            <p class="excerpt">I crossed out every kind word until only the necessary ones remained.</p>
+            <p class="by">Sera Lang · 198 words</p>
+          </div>
+          <div class="c-actions">
+            <span class="votes">2</span>
+            <button type="button" class="btn btn--vote">Vote</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="design" id="d">
+      <div class="design__label">
+        <h2>D — Opening line</h2>
+        <span>Lead with voice · title secondary · literary shelf</span>
+      </div>
+      <div class="d-list">
+        <article class="d-item">
+          <p class="d-quote">“I tried the hearth three times. The paper curled, blackened at the edges, then unfolded again.”</p>
+          <div class="d-meta-row">
+            <span class="title">The letter that would not burn</span>
+            <span class="meta">Mara Quinn</span>
+            <span class="meta">18 votes</span>
+            <span style="flex:1"></span>
+            <a class="btn" href="#">Read</a>
+            <button type="button" class="btn btn--vote is-on">Voted</button>
+          </div>
+        </article>
+        <article class="d-item">
+          <p class="d-quote">“She wrote him the truth in the condensation, then wiped it away before the kettle whistled.”</p>
+          <div class="d-meta-row">
+            <span class="title">Window rain, Tuesday</span>
+            <span class="meta">Ellis Rowe</span>
+            <span class="meta">9 votes</span>
+            <span style="flex:1"></span>
+            <a class="btn" href="#">Read</a>
+            <button type="button" class="btn btn--vote">Vote</button>
+          </div>
+        </article>
+        <article class="d-item">
+          <p class="d-quote">“Every envelope came back stamped with a town that did not exist on any map I owned.”</p>
+          <div class="d-meta-row">
+            <span class="title">Return address unknown</span>
+            <span class="meta">Jun Park</span>
+            <span class="meta">4 votes</span>
+            <span style="flex:1"></span>
+            <a class="btn" href="#">Read</a>
+            <button type="button" class="btn btn--vote">Vote</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <div class="notes">
+      <strong>Current problem:</strong> equal small cards in a multi-column grid make every entry feel like a product tile — titles compete, excerpts starve, and voting feels bolted on.<br /><br />
+      <strong>Pick a direction</strong> (or mix: e.g. A body + C density on mobile). I’ll implement the winner in the live Weekly Prompt CSS/markup next.
+    </div>
+  </div>
+  <script>
+    const links = document.querySelectorAll('.tabs a');
+    const setActive = () => {
+      const id = location.hash.replace('#', '') || 'a';
+      links.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === '#' + id));
+    };
+    links.forEach((a) => a.addEventListener('click', () => setTimeout(setActive, 0)));
+    setActive();
+  </script>
+</body>
+</html>

@@ -51,6 +51,21 @@ Related narrative docs: [`tracking-system.md`](tracking-system.md), [`interactio
 | `hw_chapter_comments` | Threaded chapter discussion comments. |
 | `hw_chapter_comment_votes` | Up/down per reader on a **comment**. |
 | `hw_chapter_emoji_reactions` | One allowed emoji reaction per reader per chapter. |
+| `hw_notifications` | In-app notifications (e.g. follow → chapter publish fanout). |
+| `hw_community_topics` | Story/genre community discussion topics (score / up / down / status / **tag**). |
+| `hw_community_replies` | Replies under community topics (score / up / down / status). |
+| `hw_community_votes` | Reddit-style up/down votes on topics/replies. |
+| `hw_community_reactions` | Emoji reactions on topics/replies. |
+| `hw_community_reputation` | Per-user **per-community** reputation rows (`user_id` + `scope_type` + `scope_id`). Profile total is user meta `hw_community_reputation` (sum). |
+| `hw_community_reports` | User reports on topics/replies (`status`: open/…). |
+| `hw_community_members` | Community membership (`scope_type` + `scope_id` + `user_id`). |
+| `hw_user_badges` | Dual-track RPG badge awards (`user_id`, `track`, `family`, `tier`). See [`progression-system.md`](progression-system.md). |
+| `hw_progression_log` | Idempotent XP grant log (`user_id`, `track`, `amount`, `reason`, `ref_key`). |
+| `hw_prompt_submissions` | Weekly Prompt responses (draft/published/hidden) per weekly prompt — UNIQUE(`user_id`,`prompt_id`). |
+| `hw_prompt_votes` | Logged-in votes on Weekly Prompt submissions — UNIQUE(`submission_id`,`user_id`). |
+| `hw_prompt_event_log` | Idempotent Arena award keys (submit/vote/placement/streak). |
+| `hw_prompt_reports` | Weekly Prompt entry reports (open / resolved / dismissed). |
+| `hw_trust_reports` | Stolen-work reports on stories (evidence URL, notes, status). |
 
 ---
 
@@ -671,11 +686,10 @@ Hearthwrite uses **Pods** (and custom post types) for rich content types:
 | Chapter like | `hw_chapter_likes` | `hw_chapter_like_count` |
 | Custom list toggle | `hw_reader_list_items` | optional `hw_custom_list_add_count` on story |
 | Discussion comment / vote / emoji | comments / comment_votes / emoji | counts on comment row |
-| Guest → user login | interactions, votes, likes, tracking\* | `hw_merge_reader_identity`; updates `reader_key` everywhere listed |
+| Guest → user login | interactions, votes, likes, tracking\*, discussion\* | `hw_merge_reader_identity`; updates `reader_key` everywhere listed |
 
-\* **`hw_tracking_events`** receives `UPDATE reader_key`; marks use `INSERT IGNORE` merge for guest→user.
-
-**Gap:** `hw_merge_reader_identity` **does not** currently merge **`hw_chapter_comments`**, **`hw_chapter_comment_votes`**, or **`hw_chapter_emoji_reactions`**—guest discussion identity may remain split until a future migration adds those tables to the merge.
+\* **`hw_tracking_events`** receives `UPDATE reader_key`; marks use `INSERT IGNORE` merge for guest→user.  
+\* **Discussion:** `hw_chapter_comments` (UPDATE), `hw_chapter_comment_votes` / `hw_chapter_emoji_reactions` (upsert then delete guest rows).
 
 ---
 
@@ -686,6 +700,7 @@ On `wp_login`, guest cookie keys are merged into `user_{id}` keys for:
 - `hw_reader_interactions`, `hw_review_votes`, `hw_chapter_likes`
 - `hw_tracking_marks` (INSERT IGNORE copy), `hw_tracking_state` (GREATEST merge), `hw_tracking_sessions` (GREATEST merge)
 - `hw_tracking_events` (bulk `UPDATE reader_key`)
+- `hw_chapter_comments`, `hw_chapter_comment_votes`, `hw_chapter_emoji_reactions`
 - Legacy `story_interaction` post meta `hw_reader_key`
 
 Operators should understand **marks** may retain duplicate logical facts under old keys if merge semantics and mark uniqueness interact—`INSERT IGNORE` merge path is designed to **avoid** duplicate mark rows for the same composite key.
@@ -696,7 +711,7 @@ Operators should understand **marks** may retain duplicate logical facts under o
 
 1. **`hw_tracking_events` growth:** Plan archival or partitioning for high-traffic catalogs.
 2. **Windowed aggregates on write:** Recent 7d meta uses **live COUNT** queries—already indexed per `story_id`, but spikes on viral stories still cost DB time.
-3. **Guest merge coverage:** `hw_merge_reader_identity` does not yet rewrite chapter discussion rows—guest discussion history may stay under `guest_*` keys until extended.
+3. **Guest merge coverage:** Discussion tables are included in `hw_merge_reader_identity` (2026-08-20). Re-verify if a stale WPCode Core paste is still active.
 
 ---
 

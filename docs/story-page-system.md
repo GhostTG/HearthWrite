@@ -104,14 +104,14 @@ Chapter-grid, review-card, and shimmer polish lives in **`HearthWriteStoryPageCS
 ### Server output
 
 - **`hw_hero_get_chapters($story_id)`** — `WP_Query` chapters by `story` meta, **orderby date ASC** (initial order).
-- **Volumes:** `hw_hero_get_story_volumes` + per-chapter `volume` association can produce **grouped** markup (`data-hw-toc-volumes`, `data-hw-volume-group`, `data-hw-volume-chapter-list`) when volumes exist; otherwise a flat **`[data-hw-chapter-list]`** list.
+- **Volumes:** `hw_story_get_volumes` + per-chapter `chapter_volume_id` / `chapter_arc_id` produce grouped markup (`data-hw-toc-volumes`, `data-hw-volume-group`, `data-hw-arc-group`, `data-hw-arc-chapter-list`) when volumes exist; otherwise a flat **`[data-hw-chapter-list]`** list.
 - Each **`.hw-chapter-item`** carries **`data-*`** for client sort/search: `data-date`, `data-title`, `data-number`, `data-likes`, read-state classes.
 
 ### Client behavior (`HearthWriteStoryFrontendJS.js`)
 
 - **`sortChapters()`** — reorders nodes in the DOM; supports `asc` / `desc` / `chapter-asc` / `chapter-desc` / `title` / `likes`.
 - **`[data-hw-chapter-search]`** — filters by title substring (case-insensitive).
-- **Volume tabs** — `setupTocVolumeTabs()` shows/hides volume groups then re-sorts within visible groups.
+- **Volume tabs** — `setupTocVolumeTabs()` shows/hides volume groups then re-sorts within visible groups (including arc sub-lists when `data-arc-grouped="1"`).
 
 ### Chapter likes
 
@@ -144,8 +144,15 @@ Chapter-grid, review-card, and shimmer polish lives in **`HearthWriteStoryPageCS
 
 ## Community / discussion systems
 
-- **Story page `community` tab:** Placeholder only in current PHP.
-- **Real discussion:** Lives on **singular `chapter`** via **`HearthWriteChapterDiscussion`** (comments / comment votes / emoji tables) and **`HearthWriteChapterDiscussionReader.js`**. Do not conflate with the story hero placeholder tab.
+Three separate talk products — do not conflate:
+
+| Channel | Job | Code |
+|---------|-----|------|
+| **Community** (story tab + `/communities/`) | Long-form story/genre topics | [`HearthWriteCommunity.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCommunity.php) — `hw_community_render_topics_panel` (compact pulse on story tab); full rooms use a right rail for capped members + room rules (`hw_community_list_members` / `hw_community_rules`); polished charcoal panels + watercolor heroes (`assets/communities/`) via `HearthWriteCommunity.css` |
+| **Discussion** (chapter reader) | Chapter-local comments | [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) + reader JS |
+| **Reviews** (story tab) | Ratings + written judgment | Ratings / review AJAX |
+
+Story tab Community is live (not a placeholder). Chapter Discussion stays chapter-scoped. Visual language: watercolor atmosphere art + polished product UI (not aged parchment).
 
 ---
 

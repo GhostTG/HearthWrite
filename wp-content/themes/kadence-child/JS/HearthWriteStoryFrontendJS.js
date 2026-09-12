@@ -34,17 +34,21 @@ document.addEventListener("DOMContentLoaded", function () {
     }).then(res => res.json());
   }
 
+  const STORY_MODAL_SELECTOR = "[data-hw-review-modal], [data-hw-cover-modal], [data-hw-description-modal], [data-hw-rating-modal]";
+
   function isInsideStorySystem(el) {
     return (
       root.contains(el) ||
       el.closest(".hw-body-dropdown") ||
       el.closest("[data-hw-review-modal]") ||
-      el.closest("[data-hw-cover-modal]")
+      el.closest("[data-hw-cover-modal]") ||
+      el.closest("[data-hw-description-modal]") ||
+      el.closest("[data-hw-rating-modal]")
     );
   }
 
   function portalModals() {
-    document.querySelectorAll("[data-hw-review-modal], [data-hw-cover-modal]").forEach(modal => {
+    document.querySelectorAll(STORY_MODAL_SELECTOR).forEach(modal => {
       if (!modal.classList.contains("hw-body-modal")) {
         modal.classList.add("hw-body-modal");
         document.body.appendChild(modal);
@@ -103,7 +107,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function closeModals() {
-    document.querySelectorAll("[data-hw-review-modal], [data-hw-cover-modal]").forEach(modal => {
+    document.querySelectorAll(STORY_MODAL_SELECTOR).forEach(modal => {
       modal.classList.remove("is-open");
       modal.setAttribute("aria-hidden", "true");
     });
@@ -248,6 +252,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const chapterList = group.querySelector("[data-hw-volume-chapter-list]");
       if (!chapterList) return;
+
+      const arcGroups = Array.from(chapterList.querySelectorAll("[data-hw-arc-group]"));
+      if (arcGroups.length) {
+        arcGroups.forEach(arcGroup => {
+          const arcList = arcGroup.querySelector("[data-hw-arc-chapter-list]");
+          if (!arcList) return;
+          const chapters = Array.from(arcList.querySelectorAll(".hw-chapter-item"));
+          chapters.forEach(ch => {
+            ch.hidden = query && !(ch.dataset.title || "").includes(query);
+          });
+          chapters.filter(ch => !ch.hidden).sort(sortFn).forEach(ch => arcList.appendChild(ch));
+          const visibleCount = chapters.filter(ch => !ch.hidden).length;
+          arcGroup.hidden = visibleCount === 0;
+        });
+        group.hidden = arcGroups.every(arcGroup => arcGroup.hidden);
+        return;
+      }
 
       const chapters = Array.from(chapterList.querySelectorAll(".hw-chapter-item"));
       chapters.forEach(ch => {
@@ -540,7 +561,6 @@ document.addEventListener("DOMContentLoaded", function () {
         const label = btn.querySelector(".hw-action-label");
         if (label) {
           if (type === "follow") label.textContent = res.data.active ? "Following" : "Follow";
-          if (type === "favorite") label.textContent = res.data.active ? "Favorited" : "Favorite";
         }
         pulseAction(btn);
         showInlineFeedback(btn, res.data.active ? "Added" : "Removed");
@@ -727,6 +747,32 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     if (action === "close-cover-modal") {
+      e.preventDefault();
+      closeModals();
+      return;
+    }
+
+    if (action === "open-description-modal") {
+      e.preventDefault();
+      closeDropdowns();
+      openModal("[data-hw-description-modal]");
+      return;
+    }
+
+    if (action === "close-description-modal") {
+      e.preventDefault();
+      closeModals();
+      return;
+    }
+
+    if (action === "open-rating-modal") {
+      e.preventDefault();
+      closeDropdowns();
+      openModal("[data-hw-rating-modal]");
+      return;
+    }
+
+    if (action === "close-rating-modal") {
       e.preventDefault();
       closeModals();
       return;

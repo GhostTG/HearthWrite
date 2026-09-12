@@ -1,0 +1,31 @@
+---
+description: Use Recraft for graphic design on visually intensive Hearthwrite UI work
+alwaysApply: true
+---
+
+# Recraft for visual-intensive work
+
+When a task is **visually intensive** (new page chrome, podium/trophy art, ornate frames, atmospheric panels, badges, shelf ornaments, mockup drafts, or any UI that needs custom illustration beyond CSS gradients), **use the Recraft MCP (`user-recraft`) before approximating with CSS alone**.
+
+## Required workflow
+
+1. **Draft with Recraft** — generate mockups and/or isolated assets (transparent PNGs via `remove_background` when overlays are needed).
+2. **Save into the theme** — typically `wp-content/themes/kadence-child/assets/` (e.g. `assets/rankings/`, `assets/design-kit-v2/mockups/`).
+3. **Compose in PHP/CSS** — wire the Recraft files as `background-image` / `<img>` overlays; keep layout and interaction in code.
+4. **Do not** ship CSS-only stand-ins (fake laurels, flat “frames”, emoji medals) when Recraft assets are expected for that surface.
+
+## Art direction (primary)
+
+Canonical brief + Recraft prompt pack: [`docs/art-direction.md`](../../docs/art-direction.md) (**Hearth Wash**).
+
+Lean into this for **all new site art** (heroes, banners, atmospheres, mockups), not only Communities:
+
+1. **Watercolor-first** — soft washes, gentle pigment blooms, painterly edges **in the illustration**. Prefer watercolor / ink-wash over hard concept-art fantasy rendering.
+2. **Less high fantasy** — cozy contemporary reading rooms, studies, cafés, windows, hearths, bookshelves, weather/landscape mood. Avoid dragons, runes, armor, ornate medieval chrome unless the surface explicitly needs it.
+3. **Polished UI chrome** — cards, lists, composers, and panels are modern product UI: soft rounded corners, clean borders, matte charcoal / glass surfaces, ember accents. **Do not** style interactive UI as rugged aged parchment, torn paper, deckled edges, wax seals, or brass filigree frames.
+4. **Split the roles** — watercolor = atmosphere & hero art; CSS/UI = refined structure. Keep Hearthwrite charcoal + cream + ember amber; avoid purple and neon orange.
+
+## Scope
+
+- Applies to redesigns and polish of branded surfaces (rankings, library shelves ornaments, hero atmosphere, badges, etc.).
+- Does **not** require Recraft for pure logic bugs, AJAX, or minor spacing tweaks on already-final art.

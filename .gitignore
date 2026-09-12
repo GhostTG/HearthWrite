@@ -51,3 +51,13 @@
 Thumbs.db
 .DS_Store
 *.log
+
+# Infra local config + generated reports
+/infra/config/urls.local.json
+/infra/reports/
+/infra/browser/node_modules/
+/infra/browser/test-results/
+/infra/browser/playwright-report/
+/infra/backups/
+/infra/bin/hw-backup-offsite.ps1
+

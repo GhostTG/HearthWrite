@@ -4,7 +4,7 @@ WordPress web-serial platform (Kadence child theme + Pods + custom PHP/JS).
 
 ## Engineering docs (`docs/`)
 
-Read relevant files before implementing or debugging (16 markdown files).
+Read relevant files before implementing or debugging.
 
 | Doc | Topic |
 |-----|--------|
@@ -20,10 +20,21 @@ Read relevant files before implementing or debugging (16 markdown files).
 | [docs/story-page-system.md](docs/story-page-system.md) | Story page |
 | [docs/chapter-reader.md](docs/chapter-reader.md) | Chapter reader |
 | [docs/css-system.md](docs/css-system.md) | CSS |
+| [docs/art-direction.md](docs/art-direction.md) | Hearth Wash art style + Recraft prompt pack |
 | [docs/monetization-system.md](docs/monetization-system.md) | Monetization |
 | [docs/author-dashboard.md](docs/author-dashboard.md) | Author dashboard |
 | [docs/writing-tree.md](docs/writing-tree.md) | Writing tree |
 | [docs/future-roadmap.md](docs/future-roadmap.md) | Roadmap (planned only) |
+| [docs/backend-platform.md](docs/backend-platform.md) | Loader contract, infra CLI, performance rules |
+| [docs/engineering-infrastructure-audit.md](docs/engineering-infrastructure-audit.md) | Infra inventory, gaps, unsafe automation |
+| [docs/discovery-event-catalog.md](docs/discovery-event-catalog.md) | Existing analytics/discovery signal map |
+| [docs/stats-taxonomy.md](docs/stats-taxonomy.md) | L0/L1/L2 stats; public score family |
+| [docs/ops-runbook.md](docs/ops-runbook.md) | How to run health, drift, backups, smoke |
+| [docs/guidebook-system.md](docs/guidebook-system.md) | User Guidebook CPT, hub, seed |
+| [docs/writing-arena.md](docs/writing-arena.md) | Weekly Prompts |
+| [docs/progression-system.md](docs/progression-system.md) | Dual-track RPG profile (Wanderer / Emberwright) |
+
+Also: root `PROJECT_STATE.md`, `ARCHITECTURE.md`, `ACTIVE_SNIPPETS.md`, `KNOWN_ISSUES.md`, `MIGRATION_STATUS.md`.
 
 ## Rules (`.cursor/rules/`)
 

@@ -137,8 +137,10 @@ Types stored in `interaction_type` / CPT `interaction_type` meta (most toggles u
 
 ### Chapter reactions (emoji)
 
+> **Disabled by design (2026):** Chapter emoji AJAX handlers are stubbed. Communities use `hw_community_reacts` instead. Do not re-enable without an explicit product decision — parallel reaction systems confuse UX and docs.
+
 - **Table:** `hw_chapter_emoji_reactions` — **one row per reader per chapter** (`UNIQUE(chapter_id, reader_key)`); changing emoji updates row; picking same emoji again **removes** reaction (toggle off).
-- **AJAX:** `hw_get_chapter_emoji_reactions`, `hw_set_chapter_emoji_reaction` (`chapter_id`, `story_id`, `emoji` validated against allowlist).
+- **AJAX:** `hw_get_chapter_emoji_reactions`, `hw_set_chapter_emoji_reaction` (`chapter_id`, `story_id`, `emoji` validated against allowlist) — **stubbed; returns empty/no-op until re-enabled.**
 
 ### Chapter likes
 
@@ -357,10 +359,42 @@ Full **O(n)** over reviews for a story is isolated to **repair** paths (`hw_reca
 
 1. **`hw_interaction_event` for reviews** fires only when the interaction CPT is **created**, not on every edit — downstream “review activity” metrics that only listen for `added` miss edits unless separately triggered.
 2. **`hw_custom_list_add_count`** increments on add but is **not decremented** when a story is removed from lists — interpret as “historical adds” not membership.
-3. **`hw_chapter_discussion_reader_fan_profile()`** (in `HearthWriteChapterDiscussion.php`) references a table name `hw_interactions` in one query path; the installed table is **`hw_reader_interactions`** — verify/fix before relying on that profile for analytics.
-4. **Legacy dual storage:** Mis-sync between deleted CPT and orphan table rows should be rare but possible if code bypasses `wp_delete_post`; use `hw_run_integrity_repair` patterns for cleanup.
-5. **Emoji reactions:** One reaction per reader per chapter — “multi-reaction” would require schema change.
-6. **Nopriv AJAX:** Guest-accessible endpoints must keep strict validation (story/chapter ids, nonce, allowlists) to mitigate abuse; rate limiting is out of scope here.
+3. **Legacy dual storage:** Mis-sync between deleted CPT and orphan table rows should be rare but possible if code bypasses `wp_delete_post`; use `hw_run_integrity_repair` patterns for cleanup.
+4. **Emoji reactions:** Disabled by design; table exists but UI/AJAX stubbed.
+5. **Nopriv AJAX:** Guest-accessible endpoints must keep strict validation (story/chapter ids, nonce, allowlists) to mitigate abuse; rate limiting is out of scope here.
+
+---
+
+## Chapter discussion hooks (Phase 1)
+
+Fired **after** successful DB writes in `HearthWriteChapterDiscussion.php`:
+
+```php
+do_action('hw_chapter_comment_created', $comment_id, $chapter_id, $story_id, $user_id, $reader_key, $context);
+do_action('hw_chapter_comment_voted', $comment_id, $chapter_id, $story_id, $reader_key, $vote_value, $context);
+```
+
+Chapter likes (CoreSystems, on like only):
+
+```php
+do_action('hw_chapter_liked', $chapter_id, $story_id, $reader_key, $context);
+```
+
+Phase 1: emitters only — no XP, Trust, or quest listeners on these hooks.
+
+---
+
+## Dedication badge (reader × story)
+
+**Not** Studio Fan Score. Formula in `hw_chapter_discussion_reader_fan_profile()`:
+
+`round(0.50×activity + 0.35×progress + 0.15×patronage)` where:
+
+- **activity** — comments, votes, likes, reviews, story-community replies on that serial
+- **progress** — chapter completion marks vs published chapter count (or shelf `completed`)
+- **patronage** — follow/favorite on that story
+
+Tiers via `hw_reader_dedication_tier_from_score()`. See [`stats-taxonomy.md`](stats-taxonomy.md).
 
 ---
 

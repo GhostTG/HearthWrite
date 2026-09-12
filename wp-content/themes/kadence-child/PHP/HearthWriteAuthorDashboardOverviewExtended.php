@@ -324,11 +324,54 @@ if (!function_exists('hw_ad_calculate_author_momentum')) {
     }
 }
 
+if (!function_exists('hw_story_strong_fan_share')) {
+    /**
+     * Share of unique readers who count as "strong fans" (0–100).
+     * Gate: fewer than 10 unique readers ⇒ null (avoid tiny-sample inflation).
+     *
+     * @return float|null
+     */
+    function hw_story_strong_fan_share($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return null;
+        }
+        $readers = (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true);
+        if ($readers < 10) {
+            if (metadata_exists('post', $story_id, 'unique_views')) {
+                $readers = max($readers, (int) get_post_meta($story_id, 'unique_views', true));
+            }
+        }
+        if ($readers < 10) {
+            return null;
+        }
+        $strong = 0;
+        if (metadata_exists('post', $story_id, 'hw_strong_fan_count')) {
+            $strong = max(0, (int) get_post_meta($story_id, 'hw_strong_fan_count', true));
+        } elseif (metadata_exists('post', $story_id, 'hw_fan_counter')) {
+            $strong = max(0, (int) get_post_meta($story_id, 'hw_fan_counter', true));
+        }
+        if ($strong <= 0) {
+            $follows = max(0, (int) get_post_meta($story_id, 'follow_count', true));
+            $completed = max(0, (int) get_post_meta($story_id, 'hw_story_completed_reader_count', true));
+            $strong = max($follows, (int) round(0.5 * $follows + 0.5 * $completed));
+        }
+        $share = min(100.0, max(0.0, 100.0 * ($strong / max(1, $readers))));
+        update_post_meta($story_id, 'hw_strong_fan_share', round($share, 2));
+        return round($share, 2);
+    }
+}
+
 if (!function_exists('hw_ad_calculate_fan_score_composite')) {
+    /**
+     * Story Fan Score (0–100): loyalty, strength, engagement, strong-fan share.
+     * Strong-fan share rewards devotion density over raw traffic.
+     */
     function hw_ad_calculate_fan_score_composite(array $story_ids) {
         $loyalty_sum = 0.0;
         $strength_sum = 0.0;
         $engagement_sum = 0.0;
+        $share_sum = 0.0;
         $weight = 0.0;
 
         foreach ($story_ids as $story_id) {
@@ -354,15 +397,13 @@ if (!function_exists('hw_ad_calculate_fan_score_composite')) {
             }
 
             $engagement = hw_ad_normalize_log_score($followers + $comments, 500);
-            $composite = (
-                0.40 * ($loyalty ?? 0)
-                + 0.35 * ($strength ?? 0)
-                + 0.25 * $engagement
-            );
+            $share = hw_story_strong_fan_share($story_id);
+            $share_val = $share !== null ? (float) $share : 0.0;
 
             $loyalty_sum += ($loyalty ?? 0) * $readers;
             $strength_sum += ($strength ?? 0) * $readers;
             $engagement_sum += $engagement * $readers;
+            $share_sum += $share_val * $readers;
             $weight += $readers;
         }
 
@@ -371,9 +412,10 @@ if (!function_exists('hw_ad_calculate_fan_score_composite')) {
         }
 
         $score = (
-            0.40 * ($loyalty_sum / $weight)
-            + 0.35 * ($strength_sum / $weight)
-            + 0.25 * ($engagement_sum / $weight)
+            0.35 * ($loyalty_sum / $weight)
+            + 0.30 * ($strength_sum / $weight)
+            + 0.20 * ($engagement_sum / $weight)
+            + 0.15 * ($share_sum / $weight)
         );
 
         return round(min(100.0, max(0.0, $score)), 1);
@@ -685,6 +727,414 @@ if (!function_exists('hw_ad_avg_chapters_per_reader')) {
     }
 }
 
+if (!function_exists('hw_ad_aggregate_follow_count')) {
+    /**
+     * @param list<int> $story_ids
+     */
+    function hw_ad_aggregate_follow_count(array $story_ids) {
+        $story_ids = array_values(array_filter(array_map('absint', $story_ids)));
+        if (empty($story_ids)) {
+            return null;
+        }
+        $total = 0;
+        $has = false;
+        foreach ($story_ids as $story_id) {
+            if (metadata_exists('post', $story_id, 'follow_count')) {
+                $has = true;
+                $total += max(0, (int) get_post_meta($story_id, 'follow_count', true));
+            }
+        }
+        return $has ? $total : null;
+    }
+}
+
+if (!function_exists('hw_ad_format_hour_window')) {
+    /**
+     * @return string e.g. "7 PM – 9 PM"
+     */
+    function hw_ad_format_hour_window($hour) {
+        $hour = max(0, min(23, (int) $hour));
+        $end = ($hour + 2) % 24;
+        $fmt = static function ($h) {
+            $ampm = $h >= 12 ? 'PM' : 'AM';
+            $h12 = $h % 12;
+            if ($h12 === 0) {
+                $h12 = 12;
+            }
+            return $h12 . ' ' . $ampm;
+        };
+        return $fmt($hour) . ' – ' . $fmt($end);
+    }
+}
+
+if (!function_exists('hw_ad_insight_analytics_url')) {
+    /**
+     * Deep-link into Analytics for a story + workspace tab.
+     *
+     * @param int    $story_id
+     * @param string $tab overview|audience|retention|engagement|discovery|ratings-reviews|content-performance
+     * @return string
+     */
+    function hw_ad_insight_analytics_url($story_id, $tab = 'overview') {
+        $story_id = absint($story_id);
+        $tab = sanitize_key((string) $tab);
+        $valid = ['overview', 'audience', 'retention', 'engagement', 'discovery', 'ratings-reviews', 'content-performance'];
+        if (!in_array($tab, $valid, true)) {
+            $tab = 'overview';
+        }
+        $query = ['hw_analytics_tab' => $tab];
+        if ($story_id > 0) {
+            $query['hw_story'] = $story_id;
+        }
+        if (function_exists('hw_ad_analytics_panel_url')) {
+            return hw_ad_analytics_panel_url($query);
+        }
+        if (function_exists('hw_author_dashboard_panel_url')) {
+            return hw_author_dashboard_panel_url('analytics', $query);
+        }
+        return home_url('/studio/');
+    }
+}
+
+if (!function_exists('hw_ad_insight_fallback_story_id')) {
+    /**
+     * Prefer the author's strongest catalog story when an insight lacks a sharper target.
+     *
+     * @param list<int> $story_ids
+     * @return int
+     */
+    function hw_ad_insight_fallback_story_id(array $story_ids) {
+        $story_ids = array_values(array_filter(array_map('absint', $story_ids)));
+        if (empty($story_ids)) {
+            return 0;
+        }
+        $best_id = (int) $story_ids[0];
+        $best_readers = -1;
+        foreach ($story_ids as $sid) {
+            $readers = metadata_exists('post', $sid, 'hw_story_unique_reader_count')
+                ? (int) get_post_meta($sid, 'hw_story_unique_reader_count', true)
+                : 0;
+            if ($readers > $best_readers) {
+                $best_readers = $readers;
+                $best_id = (int) $sid;
+            }
+        }
+        return $best_id;
+    }
+}
+
+if (!function_exists('hw_ad_build_engagement_zone_cards')) {
+    /**
+     * Unique Insights panel items (replaces A1 Next Actions slot).
+     * One container, 3–4 rows — peak window, opportunity, plus catalog signals.
+     * Each row deep-links to Analytics for the story that best explains the signal.
+     *
+     * @param list<int> $story_ids
+     * @param array<string,mixed> $range
+     * @param array<string,mixed> $metrics
+     * @return list<array<string,mixed>>
+     */
+    function hw_ad_build_engagement_zone_cards(array $story_ids, array $range, array $metrics = []) {
+        global $wpdb;
+        $story_ids = array_values(array_filter(array_map('absint', $story_ids)));
+        $fallback_story = hw_ad_insight_fallback_story_id($story_ids);
+
+        $items = [];
+
+        $peak_item = [
+            'key' => 'peak_engagement',
+            'icon' => 'clock',
+            'title' => __('Peak Engagement', 'default'),
+            'value' => __('Building…', 'default'),
+            'note' => __('Not enough reading sessions yet to spot a peak window.', 'default'),
+            'available' => false,
+            'story_id' => $fallback_story,
+            'analytics_tab' => 'engagement',
+            'href' => hw_ad_insight_analytics_url($fallback_story, 'engagement'),
+        ];
+        $opp_item = [
+            'key' => 'opportunity_zone',
+            'icon' => 'chart',
+            'title' => __('Opportunity Zone', 'default'),
+            'value' => __('Building…', 'default'),
+            'note' => __('Weekend vs weekday patterns unlock as more readers visit.', 'default'),
+            'available' => false,
+            'story_id' => $fallback_story,
+            'analytics_tab' => 'content-performance',
+            'href' => hw_ad_insight_analytics_url($fallback_story, 'content-performance'),
+        ];
+
+        if (!empty($story_ids) && function_exists('hw_tracking_table')) {
+            $table = hw_tracking_table('hw_tracking_sessions');
+            $start = (string) ($range['start_mysql'] ?? '');
+            $end = (string) ($range['end_mysql'] ?? '');
+            $table_ok = $table !== '' && (!function_exists('hw_tracking_table_exists') || hw_tracking_table_exists('hw_tracking_sessions'));
+
+            if ($table_ok && $start !== '' && $end !== '') {
+                $cache_key = 'hw_ad_engage_zones_v4_' . md5(implode(',', $story_ids) . '|' . $start . '|' . $end);
+                $cached = get_transient($cache_key);
+                if (is_array($cached) && count($cached) >= 2) {
+                    $peak_item = $cached[0];
+                    $opp_item = $cached[1];
+                    $peak_sid = absint($peak_item['story_id'] ?? $fallback_story);
+                    $opp_sid = absint($opp_item['story_id'] ?? $fallback_story);
+                    $peak_item['story_id'] = $peak_sid;
+                    $opp_item['story_id'] = $opp_sid;
+                    $peak_item['analytics_tab'] = 'engagement';
+                    $opp_item['analytics_tab'] = 'content-performance';
+                    $peak_item['href'] = hw_ad_insight_analytics_url($peak_sid, 'engagement');
+                    $opp_item['href'] = hw_ad_insight_analytics_url($opp_sid, 'content-performance');
+                } else {
+                    $placeholders = implode(',', array_fill(0, count($story_ids), '%d'));
+                    $sql = "SELECT story_id,
+                                   HOUR(last_activity_at) AS hr,
+                                   CASE WHEN DAYOFWEEK(last_activity_at) IN (1,7) THEN 'weekend' ELSE 'weekday' END AS bucket,
+                                   SUM(GREATEST(0, seconds_spent)) AS secs,
+                                   COUNT(*) AS sessions
+                            FROM {$table}
+                            WHERE story_id IN ({$placeholders})
+                              AND last_activity_at BETWEEN %s AND %s
+                            GROUP BY story_id, hr, bucket";
+                    $params = array_merge($story_ids, [$start, $end]);
+                    // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+                    $rows = (array) $wpdb->get_results($wpdb->prepare($sql, $params), ARRAY_A);
+
+                    $hour_secs = [];
+                    $hour_story_secs = [];
+                    $bucket_secs = ['weekday' => 0.0, 'weekend' => 0.0];
+                    $story_bucket_secs = [];
+                    $story_sessions = [];
+                    $total_sessions = 0;
+                    foreach ($rows as $row) {
+                        $sid = absint($row['story_id'] ?? 0);
+                        $hr = (int) ($row['hr'] ?? 0);
+                        $bucket = ((string) ($row['bucket'] ?? 'weekday') === 'weekend') ? 'weekend' : 'weekday';
+                        $secs = (float) ($row['secs'] ?? 0);
+                        $sessions = (int) ($row['sessions'] ?? 0);
+                        $hour_secs[$hr] = ($hour_secs[$hr] ?? 0) + $secs;
+                        if ($sid > 0) {
+                            if (!isset($hour_story_secs[$hr])) {
+                                $hour_story_secs[$hr] = [];
+                            }
+                            $hour_story_secs[$hr][$sid] = ($hour_story_secs[$hr][$sid] ?? 0) + $secs;
+                            if (!isset($story_bucket_secs[$sid])) {
+                                $story_bucket_secs[$sid] = ['weekday' => 0.0, 'weekend' => 0.0];
+                            }
+                            $story_bucket_secs[$sid][$bucket] += $secs;
+                            $story_sessions[$sid] = ($story_sessions[$sid] ?? 0) + $sessions;
+                        }
+                        $bucket_secs[$bucket] += $secs;
+                        $total_sessions += $sessions;
+                    }
+
+                    if ($total_sessions >= 8 && !empty($hour_secs)) {
+                        arsort($hour_secs);
+                        reset($hour_secs);
+                        $peak_hr = (int) key($hour_secs);
+                        $peak_secs = (float) $hour_secs[$peak_hr];
+                        $avg_secs = array_sum($hour_secs) / max(1, count($hour_secs));
+                        $ratio = $avg_secs > 0 ? ($peak_secs / $avg_secs) : 1;
+                        $peak_story = $fallback_story;
+                        if (!empty($hour_story_secs[$peak_hr])) {
+                            arsort($hour_story_secs[$peak_hr]);
+                            reset($hour_story_secs[$peak_hr]);
+                            $peak_story = absint(key($hour_story_secs[$peak_hr])) ?: $fallback_story;
+                        }
+                        $peak_item = [
+                            'key' => 'peak_engagement',
+                            'icon' => 'clock',
+                            'title' => __('Peak Engagement', 'default'),
+                            'value' => hw_ad_format_hour_window($peak_hr),
+                            'note' => $ratio >= 1.4
+                                ? sprintf(
+                                    /* translators: %s: multiplier like 1.8x */
+                                    __('Readers spend about %s longer in this window.', 'default'),
+                                    number_format_i18n($ratio, 1) . '×'
+                                )
+                                : __('Your busiest reading window in the selected range.', 'default'),
+                            'available' => true,
+                            'story_id' => $peak_story,
+                            'analytics_tab' => 'engagement',
+                            'href' => hw_ad_insight_analytics_url($peak_story, 'engagement'),
+                        ];
+                    }
+
+                    if ($total_sessions >= 8) {
+                        $wd_avg = ((float) $bucket_secs['weekday']) / 5;
+                        $we_avg = ((float) $bucket_secs['weekend']) / 2;
+                        $opp_story = $fallback_story;
+                        $best_gap = -1.0;
+                        foreach ($story_bucket_secs as $sid => $buckets) {
+                            $sid = absint($sid);
+                            if ($sid <= 0 || ($story_sessions[$sid] ?? 0) < 4) {
+                                continue;
+                            }
+                            $s_wd = ((float) ($buckets['weekday'] ?? 0)) / 5;
+                            $s_we = ((float) ($buckets['weekend'] ?? 0)) / 2;
+                            $gap = abs($s_wd - $s_we);
+                            if ($gap > $best_gap) {
+                                $best_gap = $gap;
+                                $opp_story = $sid;
+                            }
+                        }
+
+                        if ($we_avg < $wd_avg * 0.85 && $wd_avg > 0) {
+                            $drop = (int) round((1 - ($we_avg / $wd_avg)) * 100);
+                            $opp_item = [
+                                'key' => 'opportunity_zone',
+                                'icon' => 'chart',
+                                'title' => __('Opportunity Zone', 'default'),
+                                'value' => __('Weekends', 'default'),
+                                'note' => sprintf(
+                                    /* translators: %d: percent lower */
+                                    __('About %d%% quieter — a strong publish window.', 'default'),
+                                    max(1, $drop)
+                                ),
+                                'available' => true,
+                                'story_id' => $opp_story,
+                                'analytics_tab' => 'content-performance',
+                                'href' => hw_ad_insight_analytics_url($opp_story, 'content-performance'),
+                            ];
+                        } elseif ($we_avg > $wd_avg * 1.15 && $we_avg > 0) {
+                            $lift = (int) round((($we_avg / max(0.01, $wd_avg)) - 1) * 100);
+                            $opp_item = [
+                                'key' => 'opportunity_zone',
+                                'icon' => 'chart',
+                                'title' => __('Opportunity Zone', 'default'),
+                                'value' => __('Weekends', 'default'),
+                                'note' => sprintf(
+                                    /* translators: %d: percent higher */
+                                    __('Already ~%d%% stronger than weekdays.', 'default'),
+                                    max(1, $lift)
+                                ),
+                                'available' => true,
+                                'story_id' => $opp_story,
+                                'analytics_tab' => 'content-performance',
+                                'href' => hw_ad_insight_analytics_url($opp_story, 'content-performance'),
+                            ];
+                        } else {
+                            $opp_item = [
+                                'key' => 'opportunity_zone',
+                                'icon' => 'chart',
+                                'title' => __('Opportunity Zone', 'default'),
+                                'value' => __('Midweek', 'default'),
+                                'note' => __('Weekday and weekend traffic are close — consistency wins.', 'default'),
+                                'available' => true,
+                                'story_id' => $opp_story,
+                                'analytics_tab' => 'content-performance',
+                                'href' => hw_ad_insight_analytics_url($opp_story, 'content-performance'),
+                            ];
+                        }
+                    }
+
+                    set_transient($cache_key, [$peak_item, $opp_item], 20 * MINUTE_IN_SECONDS);
+                }
+            }
+        }
+
+        $items[] = $peak_item;
+        $items[] = $opp_item;
+
+        $retention = $metrics['avg_retention'] ?? null;
+        $retention_story = $fallback_story;
+        $retention_pick = null;
+        foreach ($story_ids as $sid) {
+            if (!metadata_exists('post', $sid, 'hw_story_completion_rate') && !metadata_exists('post', $sid, 'hw_retention_chapter_2_rate')) {
+                continue;
+            }
+            $rate = metadata_exists('post', $sid, 'hw_retention_chapter_2_rate')
+                ? (float) get_post_meta($sid, 'hw_retention_chapter_2_rate', true)
+                : (float) get_post_meta($sid, 'hw_story_completion_rate', true);
+            if ($retention_pick === null) {
+                $retention_pick = $rate;
+                $retention_story = (int) $sid;
+                continue;
+            }
+            // Prefer the story that most needs (or most exemplifies) the hold signal.
+            if ($retention !== null && (float) $retention < 60) {
+                if ($rate < $retention_pick) {
+                    $retention_pick = $rate;
+                    $retention_story = (int) $sid;
+                }
+            } elseif ($rate > $retention_pick) {
+                $retention_pick = $rate;
+                $retention_story = (int) $sid;
+            }
+        }
+
+        if ($retention !== null) {
+            $items[] = [
+                'key' => 'retention_signal',
+                'icon' => 'refresh',
+                'title' => __('Reader Hold', 'default'),
+                'value' => hw_ad_format_percent_or_na($retention, 0),
+                'note' => (float) $retention >= 60
+                    ? __('Retention is holding strong across your catalog.', 'default')
+                    : __('Room to improve multi-chapter hold.', 'default'),
+                'available' => true,
+                'story_id' => $retention_story,
+                'analytics_tab' => 'retention',
+                'href' => hw_ad_insight_analytics_url($retention_story, 'retention'),
+            ];
+        } else {
+            $items[] = [
+                'key' => 'retention_signal',
+                'icon' => 'refresh',
+                'title' => __('Reader Hold', 'default'),
+                'value' => __('Building…', 'default'),
+                'note' => __('Retention unlocks once readers progress through chapters.', 'default'),
+                'available' => false,
+                'story_id' => $retention_story,
+                'analytics_tab' => 'retention',
+                'href' => hw_ad_insight_analytics_url($retention_story, 'retention'),
+            ];
+        }
+
+        $growth = $metrics['recent_unique_7d'] ?? null;
+        if ($growth !== null && (int) $growth > 0) {
+            $growth_story = $fallback_story;
+            $best_growth = -1;
+            foreach ($story_ids as $sid) {
+                $g = metadata_exists('post', $sid, 'hw_recent_unique_reader_count_7d')
+                    ? (int) get_post_meta($sid, 'hw_recent_unique_reader_count_7d', true)
+                    : 0;
+                if ($g > $best_growth) {
+                    $best_growth = $g;
+                    $growth_story = (int) $sid;
+                }
+            }
+            $items[] = [
+                'key' => 'weekly_growth',
+                'icon' => 'users',
+                'title' => __('This Week', 'default'),
+                'value' => '+' . hw_ad_format_number_or_na($growth, true),
+                'note' => __('New unique readers in the last 7 days.', 'default'),
+                'available' => true,
+                'story_id' => $growth_story,
+                'analytics_tab' => 'audience',
+                'href' => hw_ad_insight_analytics_url($growth_story, 'audience'),
+            ];
+        } else {
+            $fan = $metrics['fan_score'] ?? null;
+            $items[] = [
+                'key' => 'fan_pulse',
+                'icon' => 'fire',
+                'title' => __('Fan Pulse', 'default'),
+                'value' => $fan !== null ? (string) (int) round((float) $fan) . ' / 100' : __('Building…', 'default'),
+                'note' => $fan !== null
+                    ? (string) (hw_ad_fan_score_label($fan) ?: __('Devotion composite across your catalog.', 'default'))
+                    : __('Fan score calibrates as loyalty signals accumulate.', 'default'),
+                'available' => $fan !== null,
+                'story_id' => $fallback_story,
+                'analytics_tab' => 'engagement',
+                'href' => hw_ad_insight_analytics_url($fallback_story, 'engagement'),
+            ];
+        }
+
+        return array_slice($items, 0, 4);
+    }
+}
+
 if (!function_exists('hw_ad_count_reviews_in_range')) {
     function hw_ad_count_reviews_in_range(array $story_ids, array $range) {
         global $wpdb;
@@ -848,7 +1298,7 @@ if (!function_exists('hw_ad_generate_low_data_metrics')) {
         }
 
         $pulse_sparklines = [];
-        foreach (['views', 'readers', 'hours', 'retention', 'momentum'] as $pulse_key) {
+        foreach (['readers', 'follows', 'fan_score', 'earnings'] as $pulse_key) {
             $points = [];
             $prev = hw_ad_seeded_float($seed_base . '_ps_' . $pulse_key . '_0', 8, 18);
             for ($i = 0; $i < 12; $i++) {
@@ -863,6 +1313,7 @@ if (!function_exists('hw_ad_generate_low_data_metrics')) {
             $sid = absint($sid);
             $sseed = $seed_base . '_story_' . $sid;
             $top_stories[] = [
+                'id' => $sid,
                 'title' => get_the_title($sid) ?: sprintf(__('Story %d', 'default'), $idx + 1),
                 'genre' => __('Fantasy', 'default'),
                 'momentum' => hw_ad_momentum_label_from_score(hw_ad_seeded_float($sseed . '_mom', 35, 92)),
@@ -894,6 +1345,8 @@ if (!function_exists('hw_ad_generate_low_data_metrics')) {
             'avg_retention' => $avg_retention,
             'momentum_score' => $momentum_score,
             'fan_score' => $fan_score,
+            'total_follows' => hw_ad_seeded_float($seed_base . '_follows', 200, 8000),
+            'avg_chapters_per_reader' => hw_ad_seeded_float($seed_base . '_cpr', 1.4, 4.2, 1),
             'recent_unique_7d' => $recent_unique,
             'revenue_total' => $revenue_total,
             'revenue' => hw_ad_generate_dummy_revenue($author_id, $range, $seed_base),
@@ -944,75 +1397,15 @@ if (!function_exists('hw_ad_build_achievements_placeholder')) {
 }
 
 if (!function_exists('hw_ad_merge_low_data_gaps')) {
+    /**
+     * Flag low-data mode for UI banners only.
+     * Never invent metrics — missing values stay null / N/A (demo toggle owns fake data).
+     */
     function hw_ad_merge_low_data_gaps(array $data, $author_id, array $story_ids, array $range) {
         if (!hw_ad_is_low_data_mode($author_id)) {
             return $data;
         }
-
-        $seed_story_ids = !empty($story_ids) ? $story_ids : [absint($author_id)];
-        $dummy = hw_ad_generate_low_data_metrics($author_id, $seed_story_ids, $range);
-        $metrics = [
-            'total_views' => $data['stats']['total_views'] ?? null,
-            'total_readers' => $data['stats']['total_readers'] ?? null,
-            'reading_hours' => $data['stats']['reading_hours'] ?? null,
-            'avg_retention' => $data['stats']['avg_retention'] ?? null,
-            'momentum_score' => $data['stats']['momentum_score'] ?? null,
-            'fan_score' => $data['stats']['fan_score'] ?? null,
-            'recent_unique_7d' => null,
-        ];
-
-        foreach ($metrics as $key => $val) {
-            if ($val === null || $val === '') {
-                $metrics[$key] = $dummy[$key] ?? null;
-            }
-        }
-
         $data['is_low_data_mode'] = true;
-        $data['stats'] = [
-            'total_views' => $metrics['total_views'],
-            'total_readers' => $metrics['total_readers'],
-            'reading_hours' => $metrics['reading_hours'],
-            'avg_retention' => $metrics['avg_retention'],
-            'momentum_score' => $metrics['momentum_score'],
-            'fan_score' => $metrics['fan_score'],
-        ];
-        $data['pulse_stats'] = hw_ad_build_pulse_stats(
-            array_merge($metrics, ['recent_unique_7d' => $dummy['recent_unique_7d'] ?? null]),
-            (array) ($dummy['pulse_sparklines'] ?? [])
-        );
-
-        if (empty($data['momentum_chart']['series'])) {
-            $data['momentum_chart'] = $dummy['momentum_chart'];
-            $data['momentum_chart']['empty_message'] = '';
-        }
-        if (empty($data['top_stories'])) {
-            $data['top_stories'] = $dummy['top_stories'];
-        }
-        if (empty($data['insights'])) {
-            $data['insights'] = $dummy['insights'];
-        }
-        if (empty($data['recent_activity'])) {
-            $data['recent_activity'] = $dummy['recent_activity'];
-        }
-
-        $rev_total = $data['revenue']['total'] ?? null;
-        if ($rev_total === null || (float) $rev_total <= 0) {
-            $data['revenue'] = hw_ad_generate_dummy_revenue($author_id, $range);
-        }
-
-        $data['kpis'] = hw_ad_build_secondary_kpis(
-            $author_id,
-            $story_ids,
-            $range,
-            $data['data_audit'] ?? hw_ad_validate_dashboard_data_sources($author_id, $range),
-            [
-                'is_low_data' => true,
-                'dummy_kpis' => (array) ($dummy['kpi_metrics'] ?? []),
-                'dummy_sparklines' => (array) ($dummy['kpi_sparklines'] ?? []),
-                'fan_score' => $metrics['fan_score'] ?? null,
-            ]
-        );
-
         return $data;
     }
 }

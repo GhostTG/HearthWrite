@@ -25,6 +25,10 @@ Source of truth for behavior. **Read relevant files** (Read tool) before changin
 | `docs/story-page-system.md` | Story hero, tabs |
 | `docs/chapter-reader.md` | Chapter reader, REST stream |
 | `docs/css-system.md` | CSS files, enqueue |
+| `docs/art-direction.md` | Hearth Wash atmosphere style + Recraft prompt pack |
+| `docs/guidebook-system.md` | User Guidebook CPT / hub |
+| `docs/writing-arena.md` | Weekly Prompts |
+| `docs/progression-system.md` | Dual-track RPG profile (Wanderer / Emberwright) |
 | `docs/monetization-system.md` | Monetization |
 | `docs/author-dashboard.md` | Author dashboard |
 | `docs/writing-tree.md` | Writing tree |

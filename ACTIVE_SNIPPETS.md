@@ -2,74 +2,65 @@
 
 ## Important limitation
 
-WPCode (plugin directory: `wp-content/plugins/insert-headers-and-footers`) stores **active/inactive snippet code and settings in the WordPress database**, not in this Git/workspace tree. There is **no** exported snippet manifest in the repo that lists toggles.
+WPCode stores **active/inactive snippet code in the WordPress database**, not in this Git tree. Treat **WPCode → Code Snippets** in wp-admin as the activation source of truth. Run `php infra/bin/hw-infra.php drift` (with WP loaded) for an automated overlap inventory.
 
-Therefore this file cannot honestly enumerate “Snippet #7 ON / OFF” from files alone. Treat **WPCode → Code Snippets** in wp-admin as the source of truth for activation.
+## Evidence WPCode can still interfere
 
----
+1. Plugin folder: `wp-content/plugins/insert-headers-and-footers`.
+2. Historical `debug.log` paths under the plugin for chapter-reader JS that do not exist on disk.
+3. Large “everywhere” PHP snippets can fail silently; child fallbacks in `functions.php` then load theme files.
 
-## Evidence that WPCode is driving (or duplicating) Hearthwrite
+## Manual inventory table (keep updated)
 
-1. **Plugin present:** `insert-headers-and-footers` contains WPCode branding in `uninstall.php` and WPCode-specific options/table cleanup.
-2. **Cache artifacts:** `wp-content/uploads/wpcode/cache/` exists (library/docs JSON caches).
-3. **`debug.log` (2026-05-09):** Reader enqueue diagnostics reference  
-   `.../wp-content/plugins/insert-headers-and-footers/js/HearthWriteChapterReader.js`  
-   with `file_exists=no` — indicating a **snippet or customization expected the reader script inside the plugin folder**, which is **not** where the canonical theme files live (`kadence-child/JS/...` or parent `kadence/js/...`).
+Generated via `php wp-content/themes/kadence-child/tools/hw-wpcode-inventory.php` — **2026-08-21**.  
+Runtime: `KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP=true` (set in local `wp-config.php`). All overlapping PHP snippets below are **draft** (safe). Do not re-publish pasted duplicates.
 
----
+| ID | Title | Status | Overlaps theme file? | Last verified |
+|----|-------|--------|----------------------|---------------|
+| 432 | HearthWrite Core Systems | draft | hw_table_name → CoreSystems | 2026-08-21 |
+| 433 | Hearthwrite Story Hero Shortcode 2.0 | draft | hw_story_hero_shortcode → StoryHero | 2026-08-21 |
+| 434 | Hearthwrite Story Frontend JS | draft | — (asset; prefer child enqueue) | 2026-08-21 |
+| 441 | Hearthwrite Tracking 1 | draft | hw_ajax_track_chapter_open → Tracking1 | 2026-08-21 |
+| 443 | Hearthwrite Metrics Engine | draft | hw_calculate_story_metrics → MetricsEngine | 2026-08-21 |
+| 444 | HearthWrite Icons Pack | draft | hw_icon → IconsPack | 2026-08-21 |
+| 445 | Hearthwrite Story Page CSS v2 | draft | — | 2026-08-21 |
+| 568 | HearthWrite Homepage | draft | — | 2026-08-21 |
+| 574–589 | Collections / Explore / Reader CSS+JS / Ranking | draft | — prefer child theme files | 2026-08-21 |
 
-## What to record manually (recommended)
+**Human action (optional cleanup):** delete or keep draft for history; never set overlapping PHP snippets to publish while child loader is true.
 
-For each WPCode PHP snippet that touches Hearthwrite, log:
+## What `functions.php` loads today
 
-| Column | Notes |
-|--------|------|
-| Title | Human name in WPCode |
-| Auto-insert location | e.g. “Run Everywhere”, “Frontend only” |
-| Active? | Yes / No |
-| Overlaps theme file? | Path of canonical theme module |
-| Last verified date | |
+**When `KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP` is true:**
 
-Keep this table **in Git** (update this markdown when you change WPCode) so Cursor sessions stay aligned.
-
----
-
-## Systems that *only* exist as theme files today (repository)
-
-These have **no** auto-loader in `kadence-child/functions.php` in the committed tree — if they run, something external (typically WPCode `require` / pasted PHP) loads them:
-
-- `PHP/HearthWriteCoreSystems.php`
-- `PHP/HearthWriteStoryHeroShortcode.php`
-- `PHP/HearthWriteTracking1.php`
-- `PHP/HearthWriteMetricsEngine.php`
-- `PHP/HearthWriteRankingBenchmarks.php` (normally required from Core Systems when present)
-- `PHP/HearthWriteIconsPack.php`
-
-**Update:** `functions.php` now `require_once`s **IconsPack**, **CoreSystems**, and **HearthWriteStoryHeroShortcode** from the child theme at bootstrap. Deactivate any WPCode snippet that **pastes** duplicate definitions from those files (not a thin `require_once` of the same paths). Remaining modules above are still optional via WPCode until migrated the same way.
-
----
-
-## Duplicate-definition pattern (snippet vs file hazard)
-
-Several files define the same guarded helper, e.g. `hw_score_to_stored()` inside:
-
+- `HearthWriteIconsPack.php`
 - `HearthWriteCoreSystems.php`
-- `HearthWriteMetricsEngine.php`
+- `HearthWriteRatings.php`
+- `HearthWriteChapterDiscussion.php`
+- `HearthWriteStoryHeroShortcode.php`
 - `HearthWriteTracking1.php`
-- `HearthWriteStoryHeroShortcode.php` (via chapter reader / shared utilities region)
+- `HearthWriteMetricsEngine.php`
 
-Whichever copy loads **first** wins. If WPCode and theme both define overlapping functions or hooks, **load order** determines behavior — a primary cause of “it works on my machine” debugging pain.
+**Always from child:**
 
----
+- `HearthWriteGlobalNav.php`
+- `HearthWriteAuthorDashboard.php`
+
+**Fallback when flag is false** (if symbols missing): Core (+ Icons), Hero, Tracking, Discussion.
+
+Deactivate any WPCode snippet that **pastes** duplicate definitions of those modules. Thin `require_once` of the same theme paths is acceptable glue.
+
+## Duplicate-definition hazard
+
+Guarded helpers (e.g. `hw_score_to_stored`) appear in multiple PHP files. Whichever loads first wins. WPCode + theme both defining hooks → load-order bugs.
 
 ## Snippet hygiene checklist
 
-1. **One loader snippet** (or zero, if everything moves to `functions.php`) that `require_once` the theme PHP files in a documented order — not multiple snippets each defining hooks.
-2. **No asset paths under `plugins/insert-headers-and-footers/`** unless you intentionally ship files there; prefer `get_stylesheet_directory()` / `get_stylesheet_directory_uri()`.
-3. After deactivating a snippet that duplicated theme code, **flush opcode cache** (if any) and retest `story`, `chapter`, explore page, and `/collections/{slug}/`.
+1. Prefer zero duplicated HearthWrite PHP in WPCode once child loader is canonical.
+2. No asset paths under `plugins/insert-headers-and-footers/` for HearthWrite JS/CSS.
+3. After deactivating a snippet: flush opcode cache; smoke story, chapter, explore, collections, login merge.
+4. Re-run architecture drift check.
 
----
+## CSS / JS in WPCode
 
-## CSS / JS “snippet files” inside WPCode
-
-WPCode supports attaching snippet-owned assets. This repo does not include their exports. If used, document URLs/handles here the same way as PHP snippets.
+If WPCode attaches snippet-owned assets, document handles/URLs in the table above. Prefer child `CSS/` and `JS/` enqueue from theme PHP.

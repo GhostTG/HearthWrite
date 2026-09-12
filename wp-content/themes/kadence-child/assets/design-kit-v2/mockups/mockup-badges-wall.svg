@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 420" role="img" aria-label="Circular badge wall sample">
+  <defs>
+    <linearGradient id="gCore" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2a1c14"/><stop offset="100%" stop-color="#0e0907"/>
+    </linearGradient>
+    <g id="sB"><circle cx="0" cy="0" r="36" fill="none" stroke="#a05a32" stroke-width="7"/><circle cx="0" cy="0" r="31" fill="url(#gCore)"/><circle cx="0" cy="0" r="26" fill="none" stroke="#a05a32" stroke-width="0.8" opacity="0.35"/></g>
+    <g id="sS"><circle cx="0" cy="0" r="36" fill="none" stroke="#8a96a8" stroke-width="7"/><circle cx="0" cy="0" r="31" fill="url(#gCore)"/><circle cx="0" cy="0" r="26" fill="none" stroke="#8a96a8" stroke-width="0.8" opacity="0.35"/></g>
+    <g id="sG"><circle cx="0" cy="0" r="36" fill="none" stroke="#d4a35a" stroke-width="7"/><circle cx="0" cy="0" r="31" fill="url(#gCore)"/><circle cx="0" cy="0" r="26" fill="none" stroke="#d4a35a" stroke-width="0.8" opacity="0.35"/></g>
+    <g id="sE"><circle cx="0" cy="0" r="36" fill="none" stroke="#f97316" stroke-width="7"/><circle cx="0" cy="0" r="31" fill="url(#gCore)"/><circle cx="0" cy="0" r="26" fill="none" stroke="#f97316" stroke-width="0.8" opacity="0.4"/></g>
+    <g id="sL"><circle cx="0" cy="0" r="36" fill="none" stroke="#4a3f36" stroke-width="6"/><circle cx="0" cy="0" r="31" fill="#12100e"/></g>
+  </defs>
+  <rect width="900" height="420" fill="#0a0705"/>
+  <text x="36" y="34" fill="#e8c49a" font-family="Georgia, serif" font-size="18" font-weight="700">Badge wall sample - circular</text>
+  <text x="36" y="54" fill="#8f735c" font-family="Segoe UI, sans-serif" font-size="12">Earned / in progress / locked - Progress tab density</text>
+
+  <g font-family="Segoe UI,sans-serif">
+    <g transform="translate(36 80)">
+      <rect width="150" height="150" rx="14" fill="#120c09" stroke="rgba(232,196,150,0.18)"/>
+      <g transform="translate(75 58)"><use xlink:href="#sE"/><path d="M0 10 C-7 3 -6 -4 -2 -8 C-3 0 1 1 0 -12 C5 -2 8 4 0 10 Z" fill="none" stroke="#ffb070" stroke-width="1.8"/></g>
+      <text x="75" y="118" text-anchor="middle" fill="#fff4e8" font-size="12" font-weight="650">Ember Streak</text>
+      <text x="75" y="134" text-anchor="middle" fill="#e8a05a" font-size="9" letter-spacing="0.1em">EMBER</text>
+    </g>
+    <g transform="translate(204 80)">
+      <rect width="150" height="150" rx="14" fill="#120c09" stroke="rgba(232,196,150,0.18)"/>
+      <g transform="translate(75 58)"><use xlink:href="#sG"/><g fill="none" stroke="#f0c14b" stroke-width="1.8" stroke-linejoin="round"><path d="M-9 -8 L0 -11 L0 9 L-9 6 Z"/><path d="M9 -8 L0 -11 L0 9 L9 6 Z"/></g></g>
+      <text x="75" y="118" text-anchor="middle" fill="#fff4e8" font-size="12" font-weight="650">Chapter Path</text>
+      <text x="75" y="134" text-anchor="middle" fill="#f0c14b" font-size="9" letter-spacing="0.1em">GOLD</text>
+    </g>
+    <g transform="translate(372 80)">
+      <rect width="150" height="150" rx="14" fill="#0e0a08" stroke="rgba(232,196,150,0.1)"/>
+      <g transform="translate(75 54)"><use xlink:href="#sS"/><g fill="none" stroke="#c8d0dc" stroke-width="1.8" stroke-linecap="round"><path d="M-7 8 L6 -7"/><path d="M3 -9 L9 -3"/></g></g>
+      <text x="75" y="112" text-anchor="middle" fill="#fff4e8" font-size="12" font-weight="650">Prompt Quill</text>
+      <text x="75" y="126" text-anchor="middle" fill="#a8b4c4" font-size="9" letter-spacing="0.1em">SILVER - 3/5</text>
+      <rect x="24" y="134" width="102" height="4" rx="2" fill="rgba(255,244,232,0.08)"/>
+      <rect x="24" y="134" width="61" height="4" rx="2" fill="#c4783a"/>
+    </g>
+    <g transform="translate(540 80)">
+      <rect width="150" height="150" rx="14" fill="#120c09" stroke="rgba(232,196,150,0.18)"/>
+      <g transform="translate(75 58)"><use xlink:href="#sB"/><path d="M0 9 L-9 0 C-12 -4 -8 -11 0 -5 C8 -11 12 -4 9 0 Z" fill="none" stroke="#d4a574" stroke-width="1.8"/></g>
+      <text x="75" y="118" text-anchor="middle" fill="#fff4e8" font-size="12" font-weight="650">Loyal Circle</text>
+      <text x="75" y="134" text-anchor="middle" fill="#d4a574" font-size="9" letter-spacing="0.1em">BRONZE</text>
+    </g>
+    <g transform="translate(708 80)" opacity="0.78">
+      <rect width="150" height="150" rx="14" fill="#0c0907" stroke="rgba(232,196,150,0.08)"/>
+      <g transform="translate(75 58)"><use xlink:href="#sL"/><g fill="none" stroke="#5c5046" stroke-width="1.7"><circle r="9"/><path d="M0 -9 V9 M-9 0 H9" opacity="0.55"/></g></g>
+      <text x="75" y="118" text-anchor="middle" fill="#8f735c" font-size="12" font-weight="650">Genre Wanderer</text>
+      <text x="75" y="134" text-anchor="middle" fill="#6a5e52" font-size="9" letter-spacing="0.1em">LOCKED</text>
+    </g>
+
+    <g transform="translate(36 260)">
+      <rect width="150" height="130" rx="14" fill="#120c09" stroke="rgba(232,196,150,0.18)"/>
+      <g transform="translate(75 48)"><use xlink:href="#sG"/><path d="M0 -9 L2.2 -2.2 H9 L3.6 1.8 L5.4 8.5 L0 4.5 L-5.4 8.5 L-3.6 1.8 L-9 -2.2 H-2.2 Z" fill="#f0c14b"/></g>
+      <text x="75" y="108" text-anchor="middle" fill="#fff4e8" font-size="11">Thoughtful Critic</text>
+    </g>
+    <g transform="translate(204 260)">
+      <rect width="150" height="130" rx="14" fill="#120c09" stroke="rgba(232,196,150,0.18)"/>
+      <g transform="translate(75 48)"><use xlink:href="#sE"/><g fill="none" stroke="#ffb070" stroke-width="1.6" stroke-linejoin="round"><path d="M-10 7 H10"/><path d="M-7 7 L-4 1 L0 5 L4 -1 L7 7"/><path d="M0 0 C-2.5 -3.5 -1 -8 0 -9 C1 -8 2.5 -3.5 0 0 Z"/></g></g>
+      <text x="75" y="108" text-anchor="middle" fill="#fff4e8" font-size="11">Hearth Keeper</text>
+    </g>
+    <g transform="translate(372 260)">
+      <rect width="150" height="130" rx="14" fill="#120c09" stroke="rgba(232,196,150,0.18)"/>
+      <g transform="translate(75 48)"><use xlink:href="#sB"/><g fill="none" stroke="#d4a574" stroke-width="1.8" stroke-linejoin="round"><path d="M-9 -9 H6 A4 4 0 0 1 6 9 H-9 Z"/><path d="M-9 -9 V9"/></g></g>
+      <text x="75" y="108" text-anchor="middle" fill="#fff4e8" font-size="11">Worldsmith</text>
+    </g>
+    <g transform="translate(540 260)" opacity="0.75">
+      <rect width="150" height="130" rx="14" fill="#0c0907" stroke="rgba(232,196,150,0.08)"/>
+      <g transform="translate(75 48)"><use xlink:href="#sL"/><g fill="none" stroke="#5c5046" stroke-width="1.5"><path d="M-10 6 C-7 -2 -2 -7 0 -6"/><path d="M10 6 C7 -2 2 -7 0 -6"/></g></g>
+      <text x="75" y="108" text-anchor="middle" fill="#8f735c" font-size="11">Prompt Laurels</text>
+    </g>
+    <g transform="translate(708 260)">
+      <rect width="150" height="130" rx="14" fill="#0e0a08" stroke="rgba(232,196,150,0.1)"/>
+      <g transform="translate(75 44)"><use xlink:href="#sS"/><g fill="none" stroke="#c8d0dc" stroke-width="1.7"><rect x="-9" y="-7" width="18" height="16" rx="2"/><path d="M-9 -2 H9"/></g></g>
+      <text x="75" y="100" text-anchor="middle" fill="#fff4e8" font-size="11">Publish Rhythm</text>
+      <rect x="24" y="108" width="102" height="3" rx="1.5" fill="rgba(255,244,232,0.08)"/>
+      <rect x="24" y="108" width="40" height="3" rx="1.5" fill="#c4783a"/>
+    </g>
+  </g>
+</svg>

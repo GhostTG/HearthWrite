@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vision — Explore v2 (filters + suggested lanes)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --panel: rgba(26, 20, 15, 0.9);
+      --panel-hi: rgba(38, 28, 20, 0.96);
+      --line: rgba(212, 163, 90, 0.22);
+      --cream: #fff4e8;
+      --muted: rgba(210, 180, 150, 0.78);
+      --gold: #e8c48a;
+      --flame: #f97316;
+      --display: "Playfair Display", Georgia, serif;
+      --ui: "DM Sans", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--ui);
+      color: var(--cream);
+      background:
+        radial-gradient(ellipse 55% 40% at 12% 8%, rgba(249, 115, 22, 0.1), transparent 60%),
+        radial-gradient(ellipse 45% 50% at 92% 18%, rgba(80, 55, 30, 0.35), transparent 55%),
+        linear-gradient(180deg, #120b08 0%, #0c0907 45%, #0a0806 100%);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.85rem 2rem; border-bottom: 1px solid rgba(212,163,90,0.12);
+      background: rgba(10,8,6,0.65); backdrop-filter: blur(10px);
+    }
+    .brand { font-family: var(--display); font-size: 1.35rem; }
+    .brand span { color: var(--flame); margin-right: 0.35rem; }
+    .nav-links { display: flex; gap: 1.4rem; color: var(--muted); font-size: 0.92rem; }
+    .nav-links b { color: var(--cream); border-bottom: 2px solid var(--flame); padding-bottom: 0.15rem; }
+    .write {
+      background: linear-gradient(180deg, #fb923c, #ea580c);
+      color: #1a1008; border: 0; border-radius: 999px; padding: 0.55rem 1.1rem;
+      font-weight: 700; font-size: 0.88rem;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 1.75rem 1.5rem 3rem; }
+
+    /* —— Search command surface (always obvious) —— */
+    .search-shell {
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: linear-gradient(165deg, var(--panel-hi), var(--panel));
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+      padding: 1.35rem 1.4rem 1.25rem;
+      margin-bottom: 1.35rem;
+    }
+    .search-shell h1 {
+      margin: 0 0 0.35rem;
+      font-family: var(--display);
+      font-size: clamp(2rem, 3.8vw, 2.75rem);
+      font-weight: 600;
+      line-height: 1.1;
+    }
+    .search-shell .lede {
+      margin: 0 0 1.1rem;
+      color: var(--muted);
+      font-size: 0.98rem;
+      max-width: 36rem;
+    }
+    .search-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 0.55rem;
+      align-items: stretch;
+    }
+    .search-row input {
+      border: 1px solid rgba(212,163,90,0.28);
+      border-radius: 12px;
+      background: rgba(10,8,6,0.55);
+      color: var(--cream);
+      font: inherit;
+      font-size: 1rem;
+      padding: 0.85rem 1rem;
+      outline: none;
+    }
+    .search-row input:focus {
+      border-color: rgba(249,115,22,0.55);
+      box-shadow: 0 0 0 3px rgba(249,115,22,0.15);
+    }
+    .btn-primary {
+      border: 0; border-radius: 12px; padding: 0 1.25rem;
+      background: linear-gradient(180deg, #f0d2a0, #d4a054);
+      color: #1a120c; font-weight: 700; font-size: 0.92rem; white-space: nowrap;
+    }
+    .btn-filters {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      border: 1px solid rgba(232,196,138,0.45);
+      border-radius: 12px; padding: 0 1.1rem;
+      background: rgba(249,115,22,0.12);
+      color: var(--gold-hi, #ffe8c4); font-weight: 700; font-size: 0.9rem;
+      white-space: nowrap;
+    }
+    .btn-filters .count {
+      min-width: 1.35rem; height: 1.35rem; border-radius: 999px;
+      display: inline-grid; place-items: center;
+      background: var(--flame); color: #1a1008; font-size: 0.72rem; font-weight: 800;
+    }
+
+    /* Suggested discovery lanes — absorb Collections “More Ways” */
+    .suggest {
+      margin-top: 1.15rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(212,163,90,0.12);
+    }
+    .suggest-label {
+      margin: 0 0 0.55rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .suggest-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .lane {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      border-radius: 999px;
+      border: 1px solid rgba(212,163,90,0.22);
+      background: rgba(18,12,8,0.65);
+      color: var(--cream);
+      padding: 0.48rem 0.9rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .lane:hover { border-color: rgba(249,115,22,0.5); background: rgba(40,26,14,0.85); }
+    .lane.on {
+      border-color: rgba(232,196,138,0.55);
+      background: rgba(52,32,16,0.9);
+      box-shadow: 0 0 14px rgba(249,115,22,0.14);
+    }
+    .lane .ico { color: var(--flame); font-size: 0.85rem; }
+
+    /* Active filter strip — always visible when anything is on */
+    .active-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;
+      margin: 0 0 1.25rem;
+      min-height: 2rem;
+    }
+    .active-bar .lab {
+      font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--muted); margin-right: 0.25rem;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      border-radius: 999px; border: 1px solid rgba(212,163,90,0.28);
+      background: rgba(40,28,18,0.7); color: var(--cream);
+      padding: 0.35rem 0.7rem; font-size: 0.8rem; font-weight: 600;
+    }
+    .pill button {
+      border: 0; background: transparent; color: var(--muted);
+      cursor: pointer; font-size: 0.95rem; line-height: 1; padding: 0;
+    }
+    .clear { margin-left: auto; color: var(--gold); font-size: 0.82rem; font-weight: 650; background: none; border: 0; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    /* Filter panel — persistent, not buried; mobile becomes sheet */
+    .filters {
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(32,24,16,0.96), rgba(14,10,8,0.98));
+      padding: 1rem 1rem 1.1rem;
+      position: sticky;
+      top: 1rem;
+    }
+    .filters h2 {
+      margin: 0 0 0.85rem;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.78rem; font-weight: 750; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--gold);
+    }
+    .filters h2 span { color: var(--muted); font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 0.8rem; }
+    .fg { margin-bottom: 0.95rem; }
+    .fg h3 {
+      margin: 0 0 0.45rem;
+      font-size: 0.82rem; font-weight: 650; color: var(--cream);
+    }
+    .opts { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .opt {
+      border: 1px solid rgba(212,163,90,0.16);
+      background: rgba(18,12,8,0.5);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 0.35rem 0.7rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .opt.on {
+      border-color: rgba(249,115,22,0.45);
+      color: var(--cream);
+      background: rgba(249,115,22,0.12);
+    }
+    .slider {
+      height: 4px; border-radius: 999px; margin: 0.65rem 0 0.35rem;
+      background: linear-gradient(90deg, var(--flame) 0%, var(--flame) 55%, rgba(80,60,40,0.5) 55%);
+    }
+    .filters .apply {
+      width: 100%; margin-top: 0.35rem;
+      border: 0; border-radius: 10px; padding: 0.7rem;
+      background: linear-gradient(180deg, #f0d2a0, #d4a054);
+      color: #1a120c; font-weight: 700; font-size: 0.88rem;
+    }
+
+    .results-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin-bottom: 0.85rem; color: var(--muted); font-size: 0.9rem;
+    }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .card {
+      border-radius: 14px; border: 1px solid rgba(212,163,90,0.14);
+      background: linear-gradient(165deg, var(--panel-hi), var(--panel));
+      overflow: hidden; box-shadow: 0 12px 24px rgba(0,0,0,0.28);
+    }
+    .cover {
+      aspect-ratio: 2 / 3; display: grid; place-items: end start; padding: 0.85rem;
+      position: relative;
+    }
+    .c1 { background: linear-gradient(180deg, transparent 40%, rgba(8,6,4,0.85)), radial-gradient(ellipse 80% 50% at 30% 25%, rgba(255,180,100,0.45), transparent 55%), linear-gradient(160deg, #6b2e18, #2a140e 45%, #100a08); }
+    .c2 { background: linear-gradient(180deg, transparent 45%, rgba(6,8,12,0.9)), radial-gradient(ellipse 70% 45% at 70% 20%, rgba(160,190,210,0.28), transparent 50%), linear-gradient(160deg, #2a4050, #121820 50%, #080c10); }
+    .c3 { background: linear-gradient(180deg, transparent 40%, rgba(8,6,4,0.88)), radial-gradient(ellipse 75% 50% at 50% 15%, rgba(255,200,150,0.35), transparent 55%), linear-gradient(160deg, #5a4030, #241810 50%, #100c08); }
+    .cover em {
+      font-family: var(--display); font-style: normal; font-size: 1.1rem; font-weight: 600;
+      color: #fff8ef; text-shadow: 0 2px 12px rgba(0,0,0,0.85); line-height: 1.2;
+    }
+    .body { padding: 0.8rem 0.85rem 0.95rem; }
+    .genre { color: var(--gold); font-size: 0.7rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; }
+    .title { margin: 0.2rem 0 0.1rem; font-family: var(--display); font-size: 1.02rem; font-weight: 600; }
+    .author { color: var(--muted); font-size: 0.82rem; margin-bottom: 0.5rem; }
+    .stats { display: flex; gap: 0.75rem; color: var(--muted); font-size: 0.76rem; }
+    .stats b { color: var(--cream); }
+
+    .callout {
+      margin-top: 1.75rem; padding: 1rem 1.15rem; border-left: 3px solid var(--flame);
+      background: rgba(249,115,22,0.06); color: var(--muted); font-size: 0.88rem; line-height: 1.55;
+    }
+    .callout strong { color: var(--gold); }
+    .callout code { color: #ffe8c4; font-size: 0.84rem; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .filters { position: static; }
+      .grid { grid-template-columns: repeat(2, 1fr); }
+      .search-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="brand"><span>✦</span>Hearthwrite</div>
+    <div class="nav-links"><span>Discovery</span><b>Explore</b><span>Collections</span><span>Communities</span><span>Guidebook</span></div>
+    <button class="write" type="button">Write</button>
+  </header>
+
+  <main class="wrap">
+    <!-- Always-visible search + filters entry + suggested ranking lanes -->
+    <section class="search-shell" aria-label="Search and discover">
+      <h1>Find your next obsession</h1>
+      <p class="lede">Search is the front door. Ranking lanes and full filters stay one click away — never hidden in a buried accordion.</p>
+
+      <div class="search-row">
+        <input type="search" placeholder="Search title, author, or trope…" value="" aria-label="Search stories" />
+        <button class="btn-filters" type="button" title="Open full filters">
+          Filters
+          <span class="count" aria-label="3 filters active">3</span>
+        </button>
+        <button class="btn-primary" type="button">Search</button>
+      </div>
+
+      <div class="suggest">
+        <p class="suggest-label">Suggested · ranking lanes</p>
+        <div class="suggest-row">
+          <a class="lane on" href="#"><span class="ico">↑</span> Trending</a>
+          <a class="lane" href="#"><span class="ico">★</span> Popular</a>
+          <a class="lane" href="#"><span class="ico">▸</span> Bingeable</a>
+          <a class="lane" href="#"><span class="ico">◇</span> Hidden Gems</a>
+          <a class="lane" href="#"><span class="ico">✦</span> New &amp; Noteworthy</a>
+          <a class="lane" href="#"><span class="ico">◆</span> Critically Acclaimed</a>
+          <a class="lane" href="#"><span class="ico">↻</span> Consistency</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="active-bar" aria-label="Active filters">
+      <span class="lab">Active</span>
+      <span class="pill">Trending <button type="button" aria-label="Remove">×</button></span>
+      <span class="pill">Fantasy <button type="button" aria-label="Remove">×</button></span>
+      <span class="pill">Ongoing <button type="button" aria-label="Remove">×</button></span>
+      <button class="clear" type="button">Clear all</button>
+    </div>
+
+    <div class="layout">
+      <!-- Full filter system stays visible on desktop; same panel becomes a sheet on mobile -->
+      <aside class="filters" aria-label="Story filters">
+        <h2>All filters <span>same power as today</span></h2>
+
+        <div class="fg">
+          <h3>Genre</h3>
+          <div class="opts">
+            <span class="opt on">Fantasy</span>
+            <span class="opt">Sci‑Fi</span>
+            <span class="opt">Romance</span>
+            <span class="opt">+ Select…</span>
+          </div>
+        </div>
+        <div class="fg">
+          <h3>Category</h3>
+          <div class="opts">
+            <span class="opt on">Original</span>
+            <span class="opt">Fanfiction</span>
+            <span class="opt">Short Story</span>
+          </div>
+        </div>
+        <div class="fg">
+          <h3>Status</h3>
+          <div class="opts">
+            <span class="opt on">Ongoing</span>
+            <span class="opt">Completed</span>
+            <span class="opt">Hiatus</span>
+          </div>
+        </div>
+        <div class="fg">
+          <h3>Length</h3>
+          <div class="opts">
+            <span class="opt">Any</span>
+            <span class="opt">Short</span>
+            <span class="opt on">Medium</span>
+            <span class="opt">Long</span>
+          </div>
+        </div>
+        <div class="fg">
+          <h3>Minimum rating</h3>
+          <div class="slider" aria-hidden="true"></div>
+          <div class="opts"><span class="opt on">4.0+</span></div>
+        </div>
+        <div class="fg">
+          <h3>Tags</h3>
+          <div class="opts">
+            <span class="opt">Open tag picker…</span>
+          </div>
+        </div>
+        <button class="apply" type="button">Apply filters</button>
+      </aside>
+
+      <section>
+        <div class="results-head">
+          <span>24 stories · Trending + Fantasy + Ongoing</span>
+          <span>Grid</span>
+        </div>
+        <div class="grid">
+          <article class="card">
+            <div class="cover c1"><em>Ashes of the Realms</em></div>
+            <div class="body">
+              <div class="genre">Fantasy</div>
+              <div class="title">Ashes of the Realms</div>
+              <div class="author">by Mira Elwood</div>
+              <div class="stats"><span><b>128K</b> views</span><span><b>9.2</b> ★</span></div>
+            </div>
+          </article>
+          <article class="card">
+            <div class="cover c2"><em>Quiet Circuits</em></div>
+            <div class="body">
+              <div class="genre">Sci‑Fi</div>
+              <div class="title">Quiet Circuits</div>
+              <div class="author">by J. Hale</div>
+              <div class="stats"><span><b>64K</b> views</span><span><b>8.9</b> ★</span></div>
+            </div>
+          </article>
+          <article class="card">
+            <div class="cover c3"><em>The Last Moonrise</em></div>
+            <div class="body">
+              <div class="genre">Romance</div>
+              <div class="title">The Last Moonrise</div>
+              <div class="author">by Jayen Horth</div>
+              <div class="stats"><span><b>91K</b> views</span><span><b>9.5</b> ★</span></div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <div class="callout">
+      <strong>How filters move (not disappear)</strong><br />
+      1) <strong>Search bar</strong> stays the hero — always first.<br />
+      2) <strong>Filters</strong> button sits beside Search with an active count badge (obvious entry).<br />
+      3) On desktop, the full filter panel stays in a sticky left column (genre, status, length, rating, tags — same power as today).<br />
+      4) On mobile, that same panel opens as a sheet from the Filters button.<br />
+      5) <strong>Suggested · ranking lanes</strong> under search absorb Collections’ “More Ways to Discover” (Popular, Bingeable, Hidden Gems, New &amp; Noteworthy, etc.). Tapping a lane sets Explore’s sort — same snapshot IDs Rankings already uses.<br />
+      Studio (#3) stays out of scope.
+    </div>
+  </main>
+</body>
+</html>

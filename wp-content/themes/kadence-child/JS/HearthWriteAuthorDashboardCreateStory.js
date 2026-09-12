@@ -2,7 +2,7 @@
   "use strict";
 
   var cfg = window.hwCreateStory || {};
-  var identityRoot = document.querySelector("[data-hw-new-story-wizard]");
+  var identityRoot = document.querySelector("[data-hw-new-story-wizard][data-hw-cs-wizard-step='identity']");
   var onboardRoot = document.querySelector("[data-hw-cs-onboarding]");
   var workflowRoot = document.querySelector("[data-hw-create-story]");
 
@@ -44,7 +44,9 @@
       if (autosaveLabel) autosaveLabel.textContent = text;
     }
     function getState() {
+      var wizard = document.querySelector("[data-hw-new-story-wizard]");
       return {
+        story_id: wizard ? (wizard.getAttribute("data-hw-new-story-id") || "0") : "0",
         title: val("[data-hw-new-story-title]"),
         subtitle: val("[data-hw-new-story-subtitle]"),
         pitch: val("[data-hw-new-story-pitch]"),
@@ -268,6 +270,250 @@
     refreshCounters();
   }
 
+  /* Genre & Discovery step */
+  var genreRoot = document.querySelector("[data-hw-new-story-genre]");
+  if (genreRoot && cfg.ajaxUrl) {
+    (function () {
+      var wizard = document.querySelector("[data-hw-new-story-wizard]");
+      var autosaveLabel = wizard ? wizard.querySelector("[data-hw-new-story-autosave]") : null;
+      var primaryInput = genreRoot.querySelector("[data-hw-new-story-primary-genre-input]");
+
+      function setError(key, msg) {
+        var el = genreRoot.querySelector('[data-hw-new-story-error="' + key + '"]');
+        if (!el) return;
+        el.textContent = msg || "";
+        el.hidden = !msg;
+      }
+      function clearErrors() {
+        Array.prototype.forEach.call(genreRoot.querySelectorAll("[data-hw-new-story-error]"), function (el) {
+          el.textContent = "";
+          el.hidden = true;
+        });
+      }
+      function setStatus(text) {
+        if (autosaveLabel) autosaveLabel.textContent = text;
+      }
+      function getPrimary() {
+        return primaryInput ? parseInt(primaryInput.value || "0", 10) || 0 : 0;
+      }
+      function getSecondary() {
+        return Array.prototype.map.call(
+          genreRoot.querySelectorAll("[data-hw-new-story-secondary-genre].is-active"),
+          function (btn) { return parseInt(btn.getAttribute("data-hw-new-story-secondary-genre") || "0", 10) || 0; }
+        ).filter(Boolean);
+      }
+      function getTags() {
+        return Array.prototype.map.call(
+          genreRoot.querySelectorAll("[data-hw-new-story-tag].is-active"),
+          function (btn) { return parseInt(btn.getAttribute("data-hw-new-story-tag") || "0", 10) || 0; }
+        ).filter(Boolean);
+      }
+      function syncSecondaryDisabled() {
+        var primary = getPrimary();
+        Array.prototype.forEach.call(genreRoot.querySelectorAll("[data-hw-new-story-secondary-genre]"), function (btn) {
+          var id = parseInt(btn.getAttribute("data-hw-new-story-secondary-genre") || "0", 10) || 0;
+          var isPrimary = id === primary && primary > 0;
+          btn.disabled = isPrimary;
+          if (isPrimary) btn.classList.remove("is-active");
+        });
+      }
+
+      Array.prototype.forEach.call(genreRoot.querySelectorAll("[data-hw-new-story-primary-genre]"), function (btn) {
+        btn.addEventListener("click", function () {
+          var id = parseInt(btn.getAttribute("data-hw-new-story-primary-genre") || "0", 10) || 0;
+          Array.prototype.forEach.call(genreRoot.querySelectorAll("[data-hw-new-story-primary-genre]"), function (b) {
+            b.classList.toggle("is-active", b === btn);
+          });
+          if (primaryInput) primaryInput.value = String(id);
+          clearErrors();
+          syncSecondaryDisabled();
+        });
+      });
+
+      Array.prototype.forEach.call(genreRoot.querySelectorAll("[data-hw-new-story-secondary-genre]"), function (btn) {
+        btn.addEventListener("click", function () {
+          if (btn.disabled) return;
+          var active = genreRoot.querySelectorAll("[data-hw-new-story-secondary-genre].is-active");
+          if (!btn.classList.contains("is-active") && active.length >= 3) {
+            setError("secondary_genres", "You can select up to 3 secondary genres.");
+            return;
+          }
+          btn.classList.toggle("is-active");
+          clearErrors();
+        });
+      });
+
+      Array.prototype.forEach.call(genreRoot.querySelectorAll("[data-hw-new-story-tag]"), function (btn) {
+        btn.addEventListener("click", function () {
+          btn.classList.toggle("is-active");
+        });
+      });
+
+      function saveGenreNext() {
+        clearErrors();
+        var primary = getPrimary();
+        var hasGenreButtons = !!genreRoot.querySelector("[data-hw-new-story-primary-genre]");
+        if (hasGenreButtons && !primary) {
+          setError("primary_genre", "Primary genre is required.");
+          setStatus("Fix required fields");
+          return;
+        }
+        setStatus("Saving...");
+        var fd = new FormData();
+        fd.append("action", (cfg.actions && cfg.actions.genreNextStep) || "hw_cs_genre_next_step");
+        fd.append("nonce", cfg.nonce || "");
+        fd.append("story_id", wizard ? (wizard.getAttribute("data-hw-new-story-id") || "0") : "0");
+        fd.append("primary_genre", String(primary));
+        getSecondary().forEach(function (id) { fd.append("secondary_genres[]", String(id)); });
+        getTags().forEach(function (id) { fd.append("tag_ids[]", String(id)); });
+        fetch(cfg.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            if (!json || !json.success) {
+              if (json && json.data && json.data.errors) {
+                Object.keys(json.data.errors).forEach(function (key) { setError(key, json.data.errors[key]); });
+              }
+              setStatus("Fix required fields");
+              return;
+            }
+            if (json.data && json.data.redirect) {
+              window.location.href = json.data.redirect;
+              return;
+            }
+            setStatus("Saved");
+          })
+          .catch(function () { setStatus("Navigation failed"); });
+      }
+
+      Array.prototype.forEach.call(document.querySelectorAll("[data-hw-new-story-genre-next]"), function (btn) {
+        btn.addEventListener("click", saveGenreNext);
+      });
+      syncSecondaryDisabled();
+    })();
+  }
+
+  /* Branding / cover step */
+  (function () {
+    var branding = document.querySelector("[data-hw-cs-branding]");
+    if (!branding || !cfg.ajaxUrl) return;
+    var wizard = document.querySelector("[data-hw-new-story-wizard]");
+    var coverBlob = null;
+    var coverFile = branding.querySelector("[data-hw-cs-cover-file]");
+    var coverDrop = branding.querySelector("[data-hw-cs-cover-drop]");
+    var statusEl = branding.querySelector("[data-hw-cs-branding-status]");
+    function setStatus(t) { if (statusEl) statusEl.textContent = t; }
+    function setCover(file) {
+      if (!file) return;
+      var okType = /image\/(jpeg|png|webp)/i.test(file.type || "");
+      if (!okType) {
+        setStatus((cfg.i18n && cfg.i18n.coverType) || "Cover must be JPG, PNG, or WebP.");
+        return;
+      }
+      if (file.size > ((cfg.limits && cfg.limits.coverMaxBytes) || 5242880)) {
+        setStatus((cfg.i18n && cfg.i18n.coverTooLarge) || "Cover must be 5MB or smaller.");
+        return;
+      }
+      coverBlob = file;
+      var img = branding.querySelector("[data-hw-cs-cover-img]");
+      var ph = branding.querySelector("[data-hw-cs-cover-placeholder]");
+      if (img) {
+        img.src = URL.createObjectURL(file);
+        img.hidden = false;
+      }
+      if (ph) ph.hidden = true;
+      setStatus("Cover ready — click Save & Continue.");
+    }
+    var choose = branding.querySelector("[data-hw-cs-cover-choose]");
+    if (choose && coverFile) choose.addEventListener("click", function () { coverFile.click(); });
+    if (coverFile) {
+      coverFile.addEventListener("change", function () {
+        if (coverFile.files && coverFile.files[0]) setCover(coverFile.files[0]);
+      });
+    }
+    if (coverDrop) {
+      coverDrop.addEventListener("dragover", function (e) { e.preventDefault(); coverDrop.classList.add("is-dragover"); });
+      coverDrop.addEventListener("dragleave", function () { coverDrop.classList.remove("is-dragover"); });
+      coverDrop.addEventListener("drop", function (e) {
+        e.preventDefault();
+        coverDrop.classList.remove("is-dragover");
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) setCover(e.dataTransfer.files[0]);
+      });
+    }
+    var nextBtn = document.querySelector("[data-hw-cs-branding-next]");
+    if (nextBtn) {
+      nextBtn.addEventListener("click", function () {
+        setStatus("Saving...");
+        var fd = new FormData();
+        fd.append("action", (cfg.actions && cfg.actions.brandingNextStep) || "hw_cs_branding_next_step");
+        fd.append("nonce", cfg.nonce || "");
+        fd.append("story_id", wizard ? (wizard.getAttribute("data-hw-new-story-id") || "0") : "0");
+        if (coverBlob) fd.append("cover", coverBlob, coverBlob.name || "cover.jpg");
+        fetch(cfg.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            if (!json || !json.success) {
+              setStatus((json && json.data && json.data.message) || "Save failed");
+              return;
+            }
+            if (json.data && json.data.redirect) {
+              window.location.href = json.data.redirect;
+            }
+          })
+          .catch(function () { setStatus("Save failed"); });
+      });
+    }
+  })();
+
+  /* Reader experience step */
+  (function () {
+    var root = document.querySelector("[data-hw-cs-reader-exp]");
+    if (!root || !cfg.ajaxUrl) return;
+    var wizard = document.querySelector("[data-hw-new-story-wizard]");
+    var btn = root.querySelector("[data-hw-cs-reader-save]");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var fd = new FormData();
+      fd.append("action", (cfg.actions && cfg.actions.readerExperienceSave) || "hw_cs_reader_experience_save");
+      fd.append("nonce", cfg.nonce || "");
+      fd.append("story_id", wizard ? (wizard.getAttribute("data-hw-new-story-id") || "0") : "0");
+      var c = root.querySelector("[data-hw-cs-opt-comments]");
+      var r = root.querySelector("[data-hw-cs-opt-ratings]");
+      if (c && c.checked) fd.append("comments_enabled", "1");
+      if (r && r.checked) fd.append("ratings_enabled", "1");
+      fetch(cfg.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd })
+        .then(function (res) { return res.json(); })
+        .then(function (json) {
+          if (json && json.success && json.data && json.data.redirect) {
+            window.location.href = json.data.redirect;
+          }
+        });
+    });
+  })();
+
+  /* Monetization step */
+  (function () {
+    var root = document.querySelector("[data-hw-cs-monetization]");
+    if (!root || !cfg.ajaxUrl) return;
+    var wizard = document.querySelector("[data-hw-new-story-wizard]");
+    var btn = root.querySelector("[data-hw-cs-monetization-save]");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var fd = new FormData();
+      fd.append("action", (cfg.actions && cfg.actions.monetizationSave) || "hw_cs_monetization_save");
+      fd.append("nonce", cfg.nonce || "");
+      fd.append("story_id", wizard ? (wizard.getAttribute("data-hw-new-story-id") || "0") : "0");
+      var input = root.querySelector("[data-hw-cs-support-url]");
+      fd.append("support_url", input ? input.value : "");
+      fetch(cfg.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd })
+        .then(function (res) { return res.json(); })
+        .then(function (json) {
+          if (json && json.success && json.data && json.data.redirect) {
+            window.location.href = json.data.redirect;
+          }
+        });
+    });
+  })();
+
   if (onboardRoot) {
     onboardRoot.querySelectorAll("[data-hw-cs-onboard-card]").forEach(function (card) {
       var link = card.querySelector(".hw-cs-btn--primary, .hw-cs-btn--secondary");
@@ -299,7 +545,11 @@
         file: null,
         token: null,
         parsed: null,
-        busy: false
+        busy: false,
+        attested: false,
+        ownershipStatus: "unverified",
+        verificationChallengeId: "",
+        verificationToken: ""
       };
 
       function q(s) { return importRoot.querySelector(s); }
@@ -379,6 +629,46 @@
         fd.append("nonce", cfg.nonce || "");
         return fetch(cfg.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd })
           .then(function (r) { return r.json(); });
+      }
+
+      function setOwnershipStatus(status, note) {
+        importState.ownershipStatus = status || "unverified";
+        var badge = q("[data-hw-import-status-badge]");
+        var text = q("[data-hw-import-status-note]");
+        if (badge) {
+          badge.classList.remove("is-unverified", "is-pending", "is-verified");
+          if (status === "proof_verified" || status === "oauth_verified") {
+            badge.classList.add("is-verified");
+            badge.textContent = "Verified";
+          } else if (status === "proof_pending") {
+            badge.classList.add("is-pending");
+            badge.textContent = "Pending";
+          } else {
+            badge.classList.add("is-unverified");
+            badge.textContent = "Unverified";
+          }
+        }
+        if (text) {
+          text.textContent = note || (status === "proof_verified" || status === "oauth_verified"
+            ? "Ownership verified."
+            : "Complete attestation, then verify ownership to improve publishing trust.");
+        }
+      }
+
+      function attestRightsIfNeeded() {
+        if (importState.attested) return Promise.resolve(true);
+        var ownershipCheck = q("[data-hw-import-ownership]");
+        if (!ownershipCheck || !ownershipCheck.checked) return Promise.resolve(false);
+        var fd = new FormData();
+        fd.append("token", importState.token || "");
+        fd.append("attestation_accepted", "1");
+        fd.append("attestation_version", "v1.0");
+        return postAjax(cfg.actions.importAttestRights, fd).then(function (json) {
+          if (!json || !json.success) return false;
+          importState.attested = true;
+          setOwnershipStatus(json.data && json.data.ownership_status ? json.data.ownership_status : "unverified");
+          return true;
+        }).catch(function () { return false; });
       }
 
       /* ─── Source selection ────────────────────────────────────── */
@@ -548,6 +838,212 @@
         });
       }
 
+      /* ─── URL import ──────────────────────────────────────────── */
+
+      var urlInput = q("[data-hw-import-url-input]");
+      var urlBtn = q("[data-hw-import-url-start]");
+      var urlProgress = q("[data-hw-import-url-progress]");
+      var urlProgressFill = q("[data-hw-import-url-progress-fill]");
+      var urlProgressLabel = q("[data-hw-import-url-progress-label]");
+      var bodyFetchBanner = q("[data-hw-import-body-fetch]");
+      var bodyFetchLabel = q("[data-hw-import-body-fetch-label]");
+      var bodyFetchFill = q("[data-hw-import-body-fetch-fill]");
+      var bodyFetchSkip = q("[data-hw-import-body-fetch-skip]");
+      var extractStageLabel = q("[data-hw-import-stage-extract-label]");
+      var urlBodyFetchAbort = false;
+
+      function updateUrlProgress(done, total) {
+        var pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+        if (urlProgressFill) urlProgressFill.style.width = pct + "%";
+        if (urlProgressLabel) {
+          urlProgressLabel.textContent = total > 0
+            ? ("Fetching chapter bodies… " + done + " / " + total)
+            : "Fetching chapter bodies…";
+        }
+        if (extractStageLabel) {
+          extractStageLabel.textContent = total > 0
+            ? ("Downloading chapter text… " + done + " / " + total)
+            : "Downloading chapter text…";
+        }
+        setProgress(70 + Math.min(25, pct * 0.25));
+        if (bodyFetchBanner) bodyFetchBanner.hidden = false;
+        if (bodyFetchFill) bodyFetchFill.style.width = pct + "%";
+        if (bodyFetchLabel) {
+          bodyFetchLabel.textContent = total > 0
+            ? ("Downloading chapter text… " + done + " / " + total)
+            : "Downloading chapter text…";
+        }
+        if (bodyFetchSkip) bodyFetchSkip.hidden = false;
+        var wordsEl = q('[data-hw-import-stat="words"]');
+        if (wordsEl && importState.parsed) {
+          wordsEl.textContent = fmt(importState.parsed.word_count || 0);
+        }
+        var list = q("[data-hw-import-chapter-list]");
+        if (list && importState.parsed && Array.isArray(importState.parsed.chapters)) {
+          Array.prototype.forEach.call(list.querySelectorAll(".hw-import__chapter-wc"), function (el, idx) {
+            var ch = importState.parsed.chapters[idx];
+            if (ch) el.textContent = fmt(ch.word_count || 0) + " words";
+          });
+        }
+      }
+
+      function hideBodyFetchBanner() {
+        if (bodyFetchBanner) bodyFetchBanner.hidden = true;
+        if (bodyFetchSkip) bodyFetchSkip.hidden = true;
+        if (urlProgress) urlProgress.hidden = true;
+      }
+
+      function fetchUrlChunks(token, total, doneSoFar) {
+        var action = cfg.actions.importFetchUrlChunk;
+        if (!action || urlBodyFetchAbort) {
+          return Promise.resolve({ success: true, data: { complete: true, chapters: (importState.parsed && importState.parsed.chapters) || [] } });
+        }
+        var prevDone = Number(doneSoFar || 0);
+        var fd = new FormData();
+        fd.append("token", token);
+        return postAjax(action, fd).then(function (json) {
+          if (urlBodyFetchAbort) {
+            return { complete: true, chapters: (importState.parsed && importState.parsed.chapters) || [] };
+          }
+          if (!json || !json.success) {
+            // Soft-fail: keep going to review with whatever we have.
+            return {
+              complete: true,
+              soft_error: (json && json.data && json.data.message) || "Could not fetch all chapter bodies.",
+              chapters: (importState.parsed && importState.parsed.chapters) || [],
+            };
+          }
+          var data = json.data || {};
+          var pending = Number(data.bodies_pending || 0);
+          var tot = Number(data.bodies_total || total || 0);
+          var done = Number(data.bodies_done != null ? data.bodies_done : (tot - pending));
+          updateUrlProgress(done, tot);
+          if (importState.parsed) {
+            importState.parsed.chapters = data.chapters || importState.parsed.chapters;
+            importState.parsed.word_count = data.word_count || importState.parsed.word_count;
+            importState.parsed.warnings = data.warnings || importState.parsed.warnings;
+            importState.parsed.bodies_pending = pending;
+            importState.parsed.chapter_count = tot || importState.parsed.chapter_count;
+          }
+          if (data.complete || pending <= 0) {
+            return data;
+          }
+          // Stagnation guard: if a chunk made no progress, stop looping.
+          if (done <= prevDone) {
+            return Object.assign({}, data, { complete: true, soft_error: "Chapter download stalled; continuing with titles for remaining chapters." });
+          }
+          return fetchUrlChunks(token, tot, done);
+        }).catch(function () {
+          return {
+            complete: true,
+            soft_error: "Network error while downloading chapter text. Continuing with what we have.",
+            chapters: (importState.parsed && importState.parsed.chapters) || [],
+          };
+        });
+      }
+
+      if (bodyFetchSkip) {
+        bodyFetchSkip.addEventListener("click", function () {
+          urlBodyFetchAbort = true;
+          hideBodyFetchBanner();
+        });
+      }
+
+      if (urlInput) {
+        urlInput.addEventListener("input", function () {
+          var v = (urlInput.value || "").trim();
+          if (urlBtn) urlBtn.disabled = !/^https?:\/\//i.test(v);
+        });
+      }
+      if (urlBtn) {
+        urlBtn.addEventListener("click", function () {
+          if (importState.busy) return;
+          var url = urlInput ? (urlInput.value || "").trim() : "";
+          if (!/^https?:\/\//i.test(url)) {
+            showError("Enter a valid http(s) story URL.");
+            return;
+          }
+          if (!cfg.actions.importParseUrl) {
+            showError("URL import is not available.");
+            return;
+          }
+          importState.busy = true;
+          urlBodyFetchAbort = false;
+          urlBtn.disabled = true;
+          showError("");
+          if (urlProgress) urlProgress.hidden = true;
+          hideBodyFetchBanner();
+          if (extractStageLabel) extractStageLabel.textContent = "Extracting chapters";
+
+          runProgressSequence(function () {
+            var fd = new FormData();
+            fd.append("url", url);
+            postAjax(cfg.actions.importParseUrl, fd)
+              .then(function (json) {
+                if (!json || !json.success) {
+                  importState.busy = false;
+                  showStep("source");
+                  showError((json && json.data && json.data.message) || "Could not analyze that URL.");
+                  urlBtn.disabled = false;
+                  return null;
+                }
+                importState.token = json.data.token;
+                importState.parsed = json.data;
+                var pending = Number(json.data.bodies_pending || 0);
+                var total = Number(json.data.bodies_total || json.data.chapter_count || 0);
+
+                // Unblock review as soon as the TOC is ready.
+                finishProgress();
+                renderReview(json.data);
+                importState.busy = false;
+                urlBtn.disabled = false;
+
+                if (pending > 0 && cfg.actions.importFetchUrlChunk) {
+                  updateUrlProgress(Math.max(0, total - pending), total);
+                  return fetchUrlChunks(json.data.token, total, Math.max(0, total - pending)).then(function (chunkData) {
+                    if (importState.parsed && chunkData) {
+                      if (chunkData.chapters) importState.parsed.chapters = chunkData.chapters;
+                      if (chunkData.word_count != null) importState.parsed.word_count = chunkData.word_count;
+                      if (chunkData.warnings) importState.parsed.warnings = chunkData.warnings;
+                      importState.parsed.bodies_pending = Number(chunkData.bodies_pending || 0);
+                    }
+                    hideBodyFetchBanner();
+                    if (extractStageLabel) extractStageLabel.textContent = "Extracting chapters";
+                    // Refresh stats / flags after body download.
+                    if (importState.parsed) {
+                      q('[data-hw-import-stat="words"]').textContent = fmt(importState.parsed.word_count || 0);
+                      var reviewCount = 0;
+                      (importState.parsed.chapters || []).forEach(function (ch) {
+                        if (ch.needs_review) reviewCount++;
+                      });
+                      q('[data-hw-import-stat="warnings"]').textContent = String(reviewCount);
+                      if (chunkData && chunkData.soft_error) {
+                        var warnList = q("[data-hw-import-warnings-list]");
+                        var warnWrap = q("[data-hw-import-warnings]");
+                        if (warnWrap && warnList) {
+                          warnWrap.hidden = false;
+                          var li = document.createElement("li");
+                          li.textContent = chunkData.soft_error;
+                          warnList.appendChild(li);
+                        }
+                      }
+                    }
+                    return importState.parsed;
+                  });
+                }
+                return json.data;
+              })
+              .catch(function (err) {
+                importState.busy = false;
+                showStep("source");
+                showError(typeof err === "string" ? err : "Network error. Please try again.");
+                urlBtn.disabled = false;
+                hideBodyFetchBanner();
+              });
+          });
+        });
+      }
+
       /* ─── Review screen ───────────────────────────────────────── */
 
       function renderReview(data) {
@@ -564,6 +1060,32 @@
         (data.chapters || []).forEach(function (ch) { if (ch.needs_review) reviewCount++; });
         q('[data-hw-import-stat="warnings"]').textContent = String(reviewCount);
         q('[data-hw-import-stat="source"]').textContent = (data.source_type || "file").toUpperCase();
+
+        var prov = q("[data-hw-import-provenance]");
+        if (prov) {
+          var hasProv = !!(data.platform || data.source_url || data.quality_tier);
+          prov.hidden = !hasProv;
+          if (hasProv) {
+            var platEl = q('[data-hw-import-stat="platform"]');
+            var qualEl = q('[data-hw-import-stat="quality"]');
+            var srcEl = q('[data-hw-import-stat="source-url"]');
+            if (platEl) platEl.textContent = (data.platform || "url").toUpperCase();
+            if (qualEl) {
+              qualEl.textContent = data.quality_tier === "best_effort"
+                ? "Best effort — verify every chapter"
+                : (data.quality_tier === "certified" ? "Certified adapter" : "");
+            }
+            if (srcEl) {
+              if (data.source_url) {
+                srcEl.hidden = false;
+                srcEl.href = data.source_url;
+                srcEl.textContent = data.source_url;
+              } else {
+                srcEl.hidden = true;
+              }
+            }
+          }
+        }
 
         var warningsWrap = q("[data-hw-import-warnings]");
         var warningsList = q("[data-hw-import-warnings-list]");
@@ -623,13 +1145,111 @@
           });
         }
 
+        setOwnershipStatus("unverified");
+
         var ownershipCheck = q("[data-hw-import-ownership]");
         var commitBtn = q("[data-hw-import-commit]");
         if (ownershipCheck && commitBtn) {
           ownershipCheck.addEventListener("change", function () {
-            commitBtn.disabled = !ownershipCheck.checked;
+            if (!ownershipCheck.checked) {
+              commitBtn.disabled = true;
+              importState.attested = false;
+              return;
+            }
+            attestRightsIfNeeded().then(function (ok) {
+              commitBtn.disabled = !ok;
+            });
           });
         }
+      }
+
+      /* ─── Verification challenge ─────────────────────────────── */
+      var verifyMethod = q("[data-hw-import-verify-method]");
+      var verifyUrlLabel = q("[data-hw-import-verify-url-label]");
+      var verifyStartBtn = q("[data-hw-import-verify-start]");
+      var verifyCheckBtn = q("[data-hw-import-verify-check]");
+      var verifyTokenWrap = q("[data-hw-import-verify-token-wrap]");
+      var verifyTokenText = q("[data-hw-import-verify-token]");
+      var verifyTokenHelp = q("[data-hw-import-verify-token-help]");
+      var verifyErr = q("[data-hw-import-error-verification]");
+      var verifyWrap = q("[data-hw-import-verification]");
+
+      if (verifyWrap && cfg.importConfig && cfg.importConfig.verificationEnabled === false) {
+        verifyWrap.hidden = true;
+      }
+
+      if (verifyMethod && verifyUrlLabel) {
+        verifyMethod.addEventListener("change", function () {
+          verifyUrlLabel.textContent = verifyMethod.value === "chapter_token" ? "Chapter URL" : "Profile URL";
+        });
+      }
+
+      if (verifyStartBtn) {
+        verifyStartBtn.addEventListener("click", function () {
+          if (!importState.token) return;
+          var platform = (q("[data-hw-import-verify-platform]") || {}).value || "wordpress";
+          var method = (q("[data-hw-import-verify-method]") || {}).value || "profile_token";
+          var url = (q("[data-hw-import-verify-url]") || {}).value || "";
+          if (!/^https?:\/\//i.test(url)) {
+            if (verifyErr) {
+              verifyErr.textContent = "Enter a valid verification URL.";
+              verifyErr.hidden = false;
+            }
+            return;
+          }
+          if (verifyErr) verifyErr.hidden = true;
+          var fd = new FormData();
+          fd.append("token", importState.token);
+          fd.append("platform", platform);
+          fd.append("method", method);
+          fd.append(method === "chapter_token" ? "chapter_url" : "profile_url", url);
+          postAjax(cfg.actions.importStartVerification, fd).then(function (json) {
+            if (!json || !json.success) {
+              if (verifyErr) {
+                verifyErr.textContent = (json && json.data && json.data.message) || "Could not start verification.";
+                verifyErr.hidden = false;
+              }
+              return;
+            }
+            importState.verificationChallengeId = json.data.challenge_id || "";
+            importState.verificationToken = json.data.token_text || "";
+            setOwnershipStatus("proof_pending", "Verification challenge started. Add the token to source, then check.");
+            if (verifyTokenWrap) verifyTokenWrap.hidden = false;
+            if (verifyTokenText) verifyTokenText.textContent = importState.verificationToken;
+            if (verifyTokenHelp) verifyTokenHelp.textContent = json.data.instructions || "";
+            if (verifyCheckBtn) verifyCheckBtn.disabled = !importState.verificationChallengeId;
+          }).catch(function () {
+            if (verifyErr) {
+              verifyErr.textContent = "Network error while starting verification.";
+              verifyErr.hidden = false;
+            }
+          });
+        });
+      }
+
+      if (verifyCheckBtn) {
+        verifyCheckBtn.addEventListener("click", function () {
+          if (!importState.token || !importState.verificationChallengeId) return;
+          var fd = new FormData();
+          fd.append("token", importState.token);
+          fd.append("challenge_id", importState.verificationChallengeId);
+          postAjax(cfg.actions.importCheckVerification, fd).then(function (json) {
+            if (!json || !json.success) {
+              if (verifyErr) {
+                verifyErr.textContent = (json && json.data && json.data.message) || "Verification did not pass yet.";
+                verifyErr.hidden = false;
+              }
+              return;
+            }
+            if (verifyErr) verifyErr.hidden = true;
+            setOwnershipStatus(json.data && json.data.ownership_status ? json.data.ownership_status : "proof_verified");
+          }).catch(function () {
+            if (verifyErr) {
+              verifyErr.textContent = "Network error while checking verification.";
+              verifyErr.hidden = false;
+            }
+          });
+        });
       }
 
       /* ─── Commit to draft ─────────────────────────────────────── */
@@ -649,47 +1269,67 @@
             return;
           }
           if (ownershipErr) ownershipErr.hidden = true;
-
-          importState.busy = true;
-          commitBtn.disabled = true;
-          commitBtn.textContent = "Creating draft...";
-
-          var fd = new FormData();
-          fd.append("token", importState.token);
-          fd.append("title", (q("[data-hw-import-title]") && q("[data-hw-import-title]").value.trim()) || "");
-          fd.append("description", (q("[data-hw-import-description]") && q("[data-hw-import-description]").value.trim()) || "");
-          fd.append("ownership_confirmed", "1");
-
-          qa("[data-hw-import-ch-include]").forEach(function (cb) {
-            var idx = cb.getAttribute("data-hw-import-ch-include");
-            fd.append("chapters[" + idx + "][include]", cb.checked ? "1" : "0");
-            var titleInput = q('[data-hw-import-ch-title="' + idx + '"]');
-            if (titleInput) {
-              fd.append("chapters[" + idx + "][title]", titleInput.value.trim());
-            }
-          });
-
-          postAjax(cfg.actions.importCommitDraft, fd)
-            .then(function (json) {
-              importState.busy = false;
-              if (!json || !json.success) {
-                commitBtn.disabled = false;
-                commitBtn.textContent = "Create HearthWrite Draft";
-                showError((json && json.data && json.data.message) || "Could not create the draft.");
-                return;
-              }
-              showStep("complete");
-              var msg = q("[data-hw-import-complete-msg]");
-              if (msg) msg.textContent = json.data.message || "Story draft created.";
-              var link = q("[data-hw-import-complete-link]");
-              if (link && json.data.redirect) link.href = json.data.redirect;
-            })
-            .catch(function () {
+          attestRightsIfNeeded().then(function (attestedOk) {
+            if (!attestedOk) {
               importState.busy = false;
               commitBtn.disabled = false;
               commitBtn.textContent = "Create HearthWrite Draft";
-              showError("Network error. Please try again.");
+              if (ownershipErr) {
+                ownershipErr.textContent = "Could not record rights attestation. Please try again.";
+                ownershipErr.hidden = false;
+              }
+              return;
+            }
+
+            importState.busy = true;
+            commitBtn.disabled = true;
+            commitBtn.textContent = "Creating draft...";
+
+            var fd = new FormData();
+            fd.append("token", importState.token);
+            fd.append("title", (q("[data-hw-import-title]") && q("[data-hw-import-title]").value.trim()) || "");
+            fd.append("description", (q("[data-hw-import-description]") && q("[data-hw-import-description]").value.trim()) || "");
+            fd.append("ownership_confirmed", "1");
+
+            qa("[data-hw-import-ch-include]").forEach(function (cb) {
+              var idx = cb.getAttribute("data-hw-import-ch-include");
+              fd.append("chapters[" + idx + "][include]", cb.checked ? "1" : "0");
+              var titleInput = q('[data-hw-import-ch-title="' + idx + '"]');
+              if (titleInput) {
+                fd.append("chapters[" + idx + "][title]", titleInput.value.trim());
+              }
             });
+
+            postAjax(cfg.actions.importCommitDraft, fd)
+              .then(function (json) {
+                importState.busy = false;
+                if (!json || !json.success) {
+                  commitBtn.disabled = false;
+                  commitBtn.textContent = "Create HearthWrite Draft";
+                  showError((json && json.data && json.data.message) || "Could not create the draft.");
+                  return;
+                }
+                showStep("complete");
+                var msg = q("[data-hw-import-complete-msg]");
+                if (msg) {
+                  var baseMsg = json.data.message || "Story draft created.";
+                  if (json.data.publish_gate === "review_required") {
+                    baseMsg += " Publishing review is required before public release.";
+                  } else if (json.data.publish_gate === "blocked") {
+                    baseMsg += " Publishing is temporarily blocked pending ownership review.";
+                  }
+                  msg.textContent = baseMsg;
+                }
+                var link = q("[data-hw-import-complete-link]");
+                if (link && json.data.redirect) link.href = json.data.redirect;
+              })
+              .catch(function () {
+                importState.busy = false;
+                commitBtn.disabled = false;
+                commitBtn.textContent = "Create HearthWrite Draft";
+                showError("Network error. Please try again.");
+              });
+          });
         });
       }
 

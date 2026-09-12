@@ -1,0 +1,15 @@
+{
+  "name": "HearthWrite Rankings — Ember Stage v2",
+  "revised": "2026-08-26",
+  "notes": [
+    "Stage platform: rk-ember-stage-platform-v5-cutout.png (Recraft, mockup-derived metal disk)",
+    "Glass slab tiles + rim captions; no CSS oval fallback",
+    "Standings: 6-column grid (# | cover | title | author | rating | views)"
+  ],
+  "live_assets": [
+    "rk-crown-champ.svg",
+    "rk-ember-stage-platform-v5-cutout.png",
+    "rk-ember-stage-platform-v5.png"
+  ],
+  "mockup_reference": "../design-kit-v2/mockups/mockup-rankings-v4-04-ember-stage-recraft.png"
+}

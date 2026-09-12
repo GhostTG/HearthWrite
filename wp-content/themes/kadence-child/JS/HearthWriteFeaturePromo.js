@@ -1,0 +1,62 @@
+(function () {
+  'use strict';
+
+  var cfg = window.hwFeaturePromo || {};
+  var prefix = cfg.storagePrefix || 'hw_feature_promo_dismiss_';
+  var dismissDays = Math.max(1, parseInt(cfg.dismissDays, 10) || 14);
+  var ttlMs = dismissDays * 24 * 60 * 60 * 1000;
+
+  function readDismissed(id) {
+    try {
+      var raw = localStorage.getItem(prefix + id);
+      if (!raw) {
+        return false;
+      }
+      var ts = parseInt(raw, 10);
+      if (!ts || Number.isNaN(ts)) {
+        return false;
+      }
+      return Date.now() - ts < ttlMs;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function writeDismissed(id) {
+    try {
+      localStorage.setItem(prefix + id, String(Date.now()));
+    } catch (e) {
+      /* ignore quota / private mode */
+    }
+  }
+
+  function hideStrip(strip) {
+    strip.classList.add('is-dismissed');
+    document.body.classList.remove('hw-feature-promo-active');
+  }
+
+  function initStrip(strip) {
+    var id = strip.getAttribute('data-hw-feature-promo-id') || 'feature';
+    if (readDismissed(id)) {
+      hideStrip(strip);
+      return;
+    }
+
+    var btn = strip.querySelector('[data-hw-feature-promo-dismiss]');
+    if (!btn) {
+      return;
+    }
+
+    btn.addEventListener('click', function () {
+      writeDismissed(id);
+      hideStrip(strip);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var strip = document.querySelector('[data-hw-feature-promo-strip]');
+    if (strip) {
+      initStrip(strip);
+    }
+  });
+})();

@@ -61,7 +61,7 @@ Loaded from **`hw_enqueue_chapter_tracking_script()`** in `HearthWriteTracking1.
 | Behavior | Mechanism |
 |----------|-----------|
 | **Per-section progress** | `sectionProgressPct` / `getChapterProgress` measure read position **inside the active chapter DOM**, not necessarily the whole document—supports **tall multi-chapter** pages. |
-| **Completion** | `COMPLETE_THRESHOLD` **99.4%** section progress **or** **dwell path**: if `meaningfulScrollChapter` is false, an **8–15s random** timer can mark completed and reveal end-of-chapter UI. |
+| **Completion** | `COMPLETE_THRESHOLD` **99.4%** section progress **or** **dwell path**: if `meaningfulScrollChapter` is false, a fixed **15s** timer marks completed, reveals end-of-chapter UI, and **appends the next chapter** into the stream when available. |
 | **Prefetch** | At **76%** (`PREFETCH_THRESHOLD`) begins `fetchChapterPayload` for `next_chapter_id`; at **90%** (`PRELOAD_NEXT_AT`) may **append** the next section into the stream. |
 
 **Engineering note:** On layout v1 pages, **both** scripts can run. The inline tracker’s milestones are tied to **window scroll vs entire `document` height** (grows as chapters append), while the reader’s **UI completion** is section-scoped. Operators should treat **server-side** `hw_track_*` handlers as source of truth for analytics; if duplicate or skewed milestone behavior is observed in long streams, consider gating the inline tracker when `data-hw-reader-stream` is present (future change).
@@ -233,7 +233,7 @@ Shared nonce: **`hw_story_nonce`** (localized as `likeNonce` / `discussionNonce`
 
 - Bottom nav and TOC collapse patterns live in CSS (reader-specific breakpoints).
 - Touch: passive scroll listeners help main-thread jank; large tap targets for like / discussion toggles.
-- **Viewport-based chapter detection** uses ~45% vertical center—tuned for phone portrait; very short chapters rely on dwell completion path.
+- **Viewport-based chapter detection** uses a ~28% reading line from the top of the viewport so scrolling up into a prior chapter updates TOC/progress promptly; very short chapters rely on the 15s dwell completion path.
 
 ---
 

@@ -100,7 +100,7 @@ if (!function_exists('hw_ad_analytics_unique_readers_chart')) {
             $ratio = $scale_max > 0 ? ($tick_val / $scale_max) : 0;
             $gy = round($pad_top + $plot_h - ($ratio * $plot_h), 1);
             $grid .= sprintf(
-                '<line x1="%1$d" y1="%2$s" x2="%3$d" y2="%2$s" stroke="rgba(249,115,22,0.12)"/>',
+                '<line x1="%1$d" y1="%2$s" x2="%3$d" y2="%2$s" stroke="rgba(217, 168, 91,0.12)"/>',
                 $pad_left,
                 esc_attr((string) $gy),
                 $pad_left + $plot_w
@@ -155,7 +155,7 @@ if (!function_exists('hw_ad_analytics_unique_readers_chart')) {
                 continue;
             }
             $type = (string) ($row['event_type'] ?? 'chapter');
-            $color = $type === 'placement' ? '#fbbf24' : ($type === 'chapter' ? '#f97316' : '#fb923c');
+            $color = $type === 'placement' ? '#fbbf24' : ($type === 'chapter' ? '#d9a85b' : '#fb923c');
             $markers .= sprintf(
                 '<circle class="hw-analytics-chart__event" cx="%1$s" cy="%2$s" r="5" fill="%3$s" stroke="#0c0a12" stroke-width="2"/>',
                 esc_attr((string) $coords[$i][0]),
@@ -183,7 +183,7 @@ if (!function_exists('hw_ad_analytics_unique_readers_chart')) {
 
         $json = wp_json_encode($series);
         $svg = sprintf(
-            '<svg class="hw-analytics-chart__svg" viewBox="0 0 %1$d %2$d" preserveAspectRatio="xMidYMid meet" role="img" aria-label="%3$s"><defs><linearGradient id="hw-analytics-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%%" stop-color="#f97316" stop-opacity="0.32"/><stop offset="100%%" stop-color="#f97316" stop-opacity="0"/></linearGradient></defs><g class="hw-analytics-chart__grid">%4$s</g>%9$s%10$s<g class="hw-analytics-chart__axes-labels" data-hw-analytics-y-labels>%11$s%12$s</g><polygon class="hw-analytics-chart__area" points="%5$s" fill="url(#hw-analytics-grad)"/><polyline class="hw-analytics-chart__line" points="%6$s" fill="none" stroke="#f97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-hw-analytics-line/>%7$s%8$s</svg>',
+            '<svg class="hw-analytics-chart__svg" viewBox="0 0 %1$d %2$d" preserveAspectRatio="xMidYMid meet" role="img" aria-label="%3$s"><defs><linearGradient id="hw-analytics-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%%" stop-color="#d9a85b" stop-opacity="0.32"/><stop offset="100%%" stop-color="#d9a85b" stop-opacity="0"/></linearGradient></defs><g class="hw-analytics-chart__grid">%4$s</g>%9$s%10$s<g class="hw-analytics-chart__axes-labels" data-hw-analytics-y-labels>%11$s%12$s</g><polygon class="hw-analytics-chart__area" points="%5$s" fill="url(#hw-analytics-grad)"/><polyline class="hw-analytics-chart__line" points="%6$s" fill="none" stroke="#d9a85b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-hw-analytics-line/>%7$s%8$s</svg>',
             $w,
             $h,
             esc_attr($labels[$metric] ?? $labels['readers']),
@@ -221,19 +221,192 @@ if (!function_exists('hw_ad_analytics_delta_class')) {
 }
 
 if (!function_exists('hw_ad_analytics_section_head')) {
-    function hw_ad_analytics_section_head($icon, $title, $subtitle = '') {
+    function hw_ad_analytics_section_head($icon, $title, $subtitle = '', $title_html = false) {
         ob_start();
         ?>
         <header class="hw-analytics-section-head">
             <span class="hw-analytics-section-head__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon($icon); // phpcs:ignore ?></span>
             <div class="hw-analytics-section-head__copy">
-                <h3 class="hw-analytics-section-head__title"><?php echo esc_html($title); ?></h3>
+                <h3 class="hw-analytics-section-head__title">
+                    <?php
+                    if ($title_html) {
+                        echo wp_kses(
+                            (string) $title,
+                            [
+                                'a' => [
+                                    'class' => true,
+                                    'href' => true,
+                                    'data-hw-almanac-term' => true,
+                                    'data-blurb' => true,
+                                    'title' => true,
+                                ],
+                            ]
+                        );
+                    } else {
+                        echo esc_html((string) $title);
+                    }
+                    ?>
+                </h3>
                 <?php if ($subtitle !== '') : ?>
                     <p class="hw-analytics-section-head__subtitle"><?php echo esc_html($subtitle); ?></p>
                 <?php endif; ?>
             </div>
         </header>
         <?php
+        return ob_get_clean();
+    }
+}
+
+if (!function_exists('hw_ad_analytics_rankings_public_url')) {
+    /**
+     * Public rankings board URL, optionally switched to a category.
+     */
+    function hw_ad_analytics_rankings_public_url($category = '') {
+        $base = function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('rankings', '/rankings/')
+            : home_url('/rankings/');
+        $category = sanitize_key((string) $category);
+        if ($category === '') {
+            return $base;
+        }
+        return add_query_arg(['hw_rank' => $category], $base);
+    }
+}
+
+if (!function_exists('hw_ad_analytics_score_almanac_key')) {
+    /**
+     * Map L2 score id → Almanac term key (empty if none).
+     */
+    function hw_ad_analytics_score_almanac_key($score_id) {
+        $map = [
+            'momentum' => 'momentum',
+            'popular' => 'popular',
+            'consistency' => 'consistency',
+            'hidden_gem' => 'hidden-gem',
+            'bingeable' => 'bingeable',
+        ];
+        $score_id = sanitize_key((string) $score_id);
+        return $map[$score_id] ?? '';
+    }
+}
+
+if (!function_exists('hw_ad_analytics_render_visibility_card')) {
+    /**
+     * Overview “visibility pulse”: shelf chips + L2 bars + public rankings link.
+     *
+     * @param array<string,mixed> $rankings From hw_ad_analytics_rankings_snapshot().
+     */
+    function hw_ad_analytics_render_visibility_card(array $rankings, $story_id = 0) {
+        $placements = (array) ($rankings['placements'] ?? []);
+        $scores = (array) ($rankings['scores'] ?? []);
+        $highlight = sanitize_key((string) ($rankings['highlight_id'] ?? 'momentum'));
+        if ($highlight === '') {
+            $highlight = 'momentum';
+        }
+        $public_url = hw_ad_analytics_rankings_public_url($highlight);
+        $almanac_url = function_exists('hw_almanac_topic_url')
+            ? hw_almanac_topic_url('discovery-and-shelves')
+            : '';
+
+        // Normalize legacy string placements.
+        $chips = [];
+        foreach ($placements as $p) {
+            if (is_string($p) && $p !== '') {
+                $chips[] = [
+                    'id' => sanitize_title($p),
+                    'label' => $p,
+                    'rank_cat' => '',
+                    'position' => null,
+                    'of' => null,
+                ];
+                continue;
+            }
+            if (!is_array($p) || empty($p['label'])) {
+                continue;
+            }
+            $chips[] = [
+                'id' => (string) ($p['id'] ?? ''),
+                'label' => (string) $p['label'],
+                'rank_cat' => (string) ($p['rank_cat'] ?? ''),
+                'position' => isset($p['position']) ? (int) $p['position'] : null,
+                'of' => isset($p['of']) ? (int) $p['of'] : null,
+            ];
+        }
+
+        ob_start();
+        ?>
+        <article class="hw-analytics-panel hw-analytics-card hw-analytics-panel--visibility">
+            <?php echo hw_ad_analytics_section_head('target', __('Visibility', 'default'), __('Where this story appears — and how strong its discovery scores are.', 'default')); // phpcs:ignore ?>
+
+            <?php if (!empty($chips)) : ?>
+                <p class="hw-analytics-visibility__eyebrow"><?php esc_html_e('On shelves now', 'default'); ?></p>
+                <ul class="hw-analytics-visibility__chips">
+                    <?php foreach ($chips as $chip) :
+                        $cat = sanitize_key((string) ($chip['rank_cat'] ?? ''));
+                        $href = $cat !== '' ? hw_ad_analytics_rankings_public_url($cat) : $public_url;
+                        $pos = $chip['position'];
+                        $of = $chip['of'];
+                        $title = (string) $chip['label'];
+                        if ($pos !== null && $of !== null && $of > 0) {
+                            $title = sprintf(
+                                /* translators: 1: shelf name, 2: position, 3: shelf size */
+                                __('%1$s — #%2$d of %3$d on this shelf snapshot', 'default'),
+                                (string) $chip['label'],
+                                (int) $pos,
+                                (int) $of
+                            );
+                        }
+                        ?>
+                        <li>
+                            <a class="hw-analytics-visibility__chip" href="<?php echo esc_url($href); ?>" title="<?php echo esc_attr($title); ?>">
+                                <span class="hw-analytics-visibility__chip-label"><?php echo esc_html((string) $chip['label']); ?></span>
+                                <?php if ($pos !== null) : ?>
+                                    <span class="hw-analytics-visibility__chip-pos">#<?php echo esc_html((string) (int) $pos); ?></span>
+                                <?php endif; ?>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else : ?>
+                <p class="hw-analytics-ws-low-data"><?php esc_html_e('Not currently featured on a public shelf.', 'default'); ?></p>
+            <?php endif; ?>
+
+            <?php if (!empty($scores)) : ?>
+                <p class="hw-analytics-visibility__eyebrow"><?php esc_html_e('Discovery scores', 'default'); ?></p>
+                <ul class="hw-analytics-visibility__scores">
+                    <?php foreach ($scores as $score_row) :
+                        $sid = sanitize_key((string) ($score_row['id'] ?? ''));
+                        $name = (string) ($score_row['name'] ?? '');
+                        $val = (float) ($score_row['value'] ?? 0);
+                        $pct = max(0, min(100, (int) round($val)));
+                        $on_shelf = !empty($score_row['on_shelf']);
+                        $term_key = hw_ad_analytics_score_almanac_key($sid);
+                        $label_html = ($term_key !== '' && function_exists('hw_almanac_term'))
+                            ? hw_almanac_term($term_key, $name)
+                            : esc_html($name);
+                        ?>
+                        <li class="hw-analytics-visibility__score<?php echo $on_shelf ? ' is-on-shelf' : ''; ?><?php echo $sid === $highlight ? ' is-highlight' : ''; ?>">
+                            <div class="hw-analytics-visibility__score-meta">
+                                <span class="hw-analytics-visibility__score-name"><?php echo $label_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                                <span class="hw-analytics-visibility__score-val"><?php echo esc_html(number_format_i18n($val, 0)); ?></span>
+                            </div>
+                            <div class="hw-analytics-visibility__bar" aria-hidden="true">
+                                <span style="width:<?php echo esc_attr((string) $pct); ?>%"></span>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+
+            <div class="hw-analytics-visibility__actions">
+                <a class="hw-analytics-link" href="<?php echo esc_url($public_url); ?>"><?php esc_html_e('View public rankings', 'default'); ?></a>
+                <?php if ($almanac_url !== '') : ?>
+                    <a class="hw-analytics-link" href="<?php echo esc_url($almanac_url); ?>"><?php esc_html_e('How shelves work', 'default'); ?></a>
+                <?php endif; ?>
+            </div>
+        </article>
+        <?php
+        unset($story_id);
         return ob_get_clean();
     }
 }
@@ -332,7 +505,7 @@ if (!function_exists('hw_ad_analytics_svg_line_chart')) {
 
         return '<div class="hw-analytics-viz hw-analytics-viz--line ' . esc_attr($modifier) . '">'
             . '<svg viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="' . esc_attr__('Analytics line chart', 'default') . '">'
-            . '<defs><linearGradient id="hw-ws-line-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f97316" stop-opacity="0.35"/><stop offset="100%" stop-color="#f97316" stop-opacity="0"/></linearGradient></defs>'
+            . '<defs><linearGradient id="hw-ws-line-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d9a85b" stop-opacity="0.35"/><stop offset="100%" stop-color="#d9a85b" stop-opacity="0"/></linearGradient></defs>'
             . '<g>' . $grid . '</g>'
             . '<line x1="' . $pl . '" y1="' . $pt . '" x2="' . $pl . '" y2="' . ($pt + $plot_h) . '" class="hw-analytics-viz-axis"/>'
             . '<line x1="' . $pl . '" y1="' . ($pt + $plot_h) . '" x2="' . ($pl + $plot_w) . '" y2="' . ($pt + $plot_h) . '" class="hw-analytics-viz-axis"/>'
@@ -398,25 +571,576 @@ if (!function_exists('hw_ad_analytics_heatmap_cells')) {
     }
 }
 
+if (!function_exists('hw_ad_analytics_rating_star_buckets')) {
+    /**
+     * Bucket overall interaction ratings into 1–5 stars for histogram.
+     *
+     * @return array{buckets:array<int,int>,total:int}|null
+     */
+    function hw_ad_analytics_rating_star_buckets($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return null;
+        }
+        $ids = get_posts([
+            'post_type' => 'story_interaction',
+            'post_status' => 'publish',
+            'posts_per_page' => 500,
+            'fields' => 'ids',
+            'meta_query' => [
+                [
+                    'key' => 'interaction_story',
+                    'value' => $story_id,
+                    'compare' => '=',
+                    'type' => 'NUMERIC',
+                ],
+            ],
+            'no_found_rows' => true,
+        ]);
+        if (empty($ids)) {
+            return null;
+        }
+        $buckets = [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0];
+        $total = 0;
+        foreach ($ids as $iid) {
+            $v = (float) get_post_meta((int) $iid, 'interaction_rating_overall', true);
+            if ($v <= 0) {
+                continue;
+            }
+            $star = (int) max(1, min(5, (int) round($v)));
+            $buckets[$star]++;
+            $total++;
+        }
+        if ($total <= 0) {
+            return null;
+        }
+        return ['buckets' => $buckets, 'total' => $total];
+    }
+}
+
+if (!function_exists('hw_ad_analytics_chapter_performance_rows')) {
+    /**
+     * Real chapter rows for content performance (likes / opens / completions).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    function hw_ad_analytics_chapter_performance_rows($story_id, $limit = 12) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return [];
+        }
+        $limit = max(1, min(40, (int) $limit));
+        $chapters = get_posts([
+            'post_type' => 'chapter',
+            'post_status' => ['publish', 'future', 'draft'],
+            'posts_per_page' => $limit,
+            'meta_key' => 'chapter_number',
+            'orderby' => 'meta_value_num',
+            'order' => 'ASC',
+            'meta_query' => [
+                [
+                    'key' => 'story',
+                    'value' => $story_id,
+                    'compare' => '=',
+                    'type' => 'NUMERIC',
+                ],
+            ],
+            'no_found_rows' => true,
+        ]);
+        $rows = [];
+        foreach ($chapters as $ch) {
+            $cid = (int) $ch->ID;
+            $num = (int) get_post_meta($cid, 'chapter_number', true);
+            if ($num <= 0) {
+                $num = (int) $ch->menu_order;
+            }
+            $likes = (int) get_post_meta($cid, 'hw_chapter_like_count', true);
+            $opens = (int) get_post_meta($cid, 'hw_chapter_open_count', true);
+            $completions = (int) get_post_meta($cid, 'hw_chapter_completion_count', true);
+            $comment_count = (int) get_comments_number($cid);
+            $seconds = (int) get_post_meta($cid, 'hw_total_time_spent_seconds', true);
+            $avg_read = null;
+            if ($opens > 0 && $seconds > 0) {
+                $avg_read = (int) round($seconds / $opens / 60);
+            }
+            $completion_pct = null;
+            if ($opens > 0 && $completions >= 0) {
+                $completion_pct = (int) round(min(100, ($completions / max(1, $opens)) * 100));
+            }
+            $rows[] = [
+                'id' => $cid,
+                'number' => $num > 0 ? $num : count($rows) + 1,
+                'title' => get_the_title($cid),
+                'likes' => $likes,
+                'opens' => $opens > 0 ? $opens : null,
+                'comments' => $comment_count,
+                'avg_read_min' => $avg_read,
+                'completion_pct' => $completion_pct,
+                'score' => ($likes * 3) + $comment_count + (int) round(($completions > 0 ? $completions : 0) * 0.5),
+            ];
+        }
+        return $rows;
+    }
+}
+
+if (!function_exists('hw_ad_analytics_chapter_dropoff_rows')) {
+    /**
+     * Rank chapters by continuation weakness (higher drop = weaker).
+     *
+     * @return list<array{id:int,number:int,title:string,opens:int,completions:int,drop_pct:float,score:float}>
+     */
+    function hw_ad_analytics_chapter_dropoff_rows($story_id, $limit = 12) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return [];
+        }
+        $perf = function_exists('hw_ad_analytics_chapter_performance_rows')
+            ? hw_ad_analytics_chapter_performance_rows($story_id, max(12, (int) $limit))
+            : [];
+        $rows = [];
+        foreach ($perf as $row) {
+            $opens = (int) ($row['opens'] ?? 0);
+            if ($opens < 3) {
+                continue;
+            }
+            $completion_pct = $row['completion_pct'];
+            if ($completion_pct === null) {
+                continue;
+            }
+            $drop = max(0.0, 100.0 - (float) $completion_pct);
+            $rows[] = [
+                'id' => (int) $row['id'],
+                'number' => (int) $row['number'],
+                'title' => (string) $row['title'],
+                'opens' => $opens,
+                'completions' => (int) round($opens * ((float) $completion_pct / 100.0)),
+                'drop_pct' => round($drop, 1),
+                'score' => $drop,
+            ];
+        }
+        usort($rows, static function ($a, $b) {
+            return ($b['score'] <=> $a['score']);
+        });
+        return array_slice($rows, 0, max(1, min(40, (int) $limit)));
+    }
+}
+
+if (!function_exists('hw_ad_analytics_chapter_ledger_rows')) {
+    /**
+     * Full ordered chapter ledger for Studio Analytics (lifetime chapter meta).
+     *
+     * @return list<array<string,mixed>>
+     */
+    function hw_ad_analytics_chapter_ledger_rows($story_id, $max = 200) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return [];
+        }
+        $max = max(1, min(250, (int) $max));
+        $min_sample = (int) apply_filters('hw_ad_analytics_chapter_ledger_min_opens', 3, $story_id);
+
+        $chapters = get_posts([
+            'post_type' => 'chapter',
+            'post_status' => ['publish'],
+            'posts_per_page' => $max,
+            'meta_key' => 'chapter_number',
+            'orderby' => 'meta_value_num',
+            'order' => 'ASC',
+            'meta_query' => [
+                [
+                    'key' => 'story',
+                    'value' => $story_id,
+                    'compare' => '=',
+                    'type' => 'NUMERIC',
+                ],
+            ],
+            'no_found_rows' => true,
+        ]);
+
+        $raw = [];
+        foreach ($chapters as $idx => $ch) {
+            $cid = (int) $ch->ID;
+            $num = (int) get_post_meta($cid, 'chapter_number', true);
+            if ($num <= 0) {
+                $num = (int) $ch->menu_order;
+            }
+            if ($num <= 0) {
+                $num = $idx + 1;
+            }
+            $likes = (int) get_post_meta($cid, 'hw_chapter_like_count', true);
+            $opens = (int) get_post_meta($cid, 'hw_chapter_open_count', true);
+            $completions = (int) get_post_meta($cid, 'hw_chapter_completion_count', true);
+            $comments = (int) get_comments_number($cid);
+            $seconds = (int) get_post_meta($cid, 'hw_total_time_spent_seconds', true);
+            $avg_read = null;
+            if ($opens >= $min_sample && $seconds > 0) {
+                $avg_read = (int) round($seconds / $opens / 60);
+            }
+            $completion_pct = null;
+            $drop_pct = null;
+            if ($opens >= $min_sample) {
+                $completion_pct = round(min(100.0, ($completions / max(1, $opens)) * 100), 1);
+                $drop_pct = round(max(0.0, 100.0 - $completion_pct), 1);
+            }
+            $raw[] = [
+                'id' => $cid,
+                'number' => $num,
+                'title' => get_the_title($cid),
+                'status' => get_post_status($cid),
+                'permalink' => get_permalink($cid),
+                'edit_url' => get_edit_post_link($cid, 'raw') ?: '',
+                'likes' => $likes,
+                'opens' => $opens > 0 ? $opens : null,
+                'completions' => $completions > 0 ? $completions : null,
+                'comments' => $comments,
+                'avg_read_min' => $avg_read,
+                'completion_pct' => $completion_pct,
+                'drop_pct' => $drop_pct,
+                'continue_pct' => null,
+                'flag' => '',
+                'low_sample' => $opens < $min_sample,
+            ];
+        }
+
+        $count = count($raw);
+        for ($i = 0; $i < $count; $i++) {
+            $opens = (int) ($raw[$i]['opens'] ?? 0);
+            $next_opens = ($i + 1 < $count) ? (int) ($raw[$i + 1]['opens'] ?? 0) : 0;
+            if ($opens >= $min_sample && $i + 1 < $count) {
+                $raw[$i]['continue_pct'] = round(min(100.0, ($next_opens / max(1, $opens)) * 100), 1);
+            }
+            if (!$raw[$i]['low_sample'] && $raw[$i]['drop_pct'] !== null) {
+                if ((float) $raw[$i]['drop_pct'] >= 25.0 && $opens >= 5) {
+                    $raw[$i]['flag'] = 'hot_drop';
+                } elseif ($raw[$i]['completion_pct'] !== null && (float) $raw[$i]['completion_pct'] >= 85.0 && $opens >= 5) {
+                    $raw[$i]['flag'] = 'strong_hold';
+                }
+            }
+        }
+
+        return $raw;
+    }
+}
+
+if (!function_exists('hw_ad_analytics_session_snapshot')) {
+    /**
+     * @return array{avg_seconds:float|null,avg_chapters:float|null,total_sessions:int|null}
+     */
+    function hw_ad_analytics_session_snapshot($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return ['avg_seconds' => null, 'avg_chapters' => null, 'total_sessions' => null];
+        }
+        $avg_seconds = metadata_exists('post', $story_id, 'hw_avg_session_seconds')
+            ? (float) get_post_meta($story_id, 'hw_avg_session_seconds', true) : null;
+        $avg_chapters = metadata_exists('post', $story_id, 'hw_avg_chapters_per_session')
+            ? (float) get_post_meta($story_id, 'hw_avg_chapters_per_session', true) : null;
+        $total = metadata_exists('post', $story_id, 'hw_total_sessions')
+            ? (int) get_post_meta($story_id, 'hw_total_sessions', true) : null;
+        if ($avg_seconds !== null && $avg_seconds <= 0) {
+            $avg_seconds = null;
+        }
+        if ($avg_chapters !== null && $avg_chapters <= 0) {
+            $avg_chapters = null;
+        }
+        if ($total !== null && $total <= 0) {
+            $total = null;
+        }
+        return [
+            'avg_seconds' => $avg_seconds,
+            'avg_chapters' => $avg_chapters,
+            'total_sessions' => $total,
+        ];
+    }
+}
+
+if (!function_exists('hw_ad_analytics_update_timing_snapshot')) {
+    /**
+     * Weekday vs weekend session depth for one story.
+     *
+     * @return array{weekday_avg_min:float|null,weekend_avg_min:float|null,stronger:string|null}
+     */
+    function hw_ad_analytics_update_timing_snapshot($story_id) {
+        global $wpdb;
+        $story_id = absint($story_id);
+        if ($story_id <= 0 || !function_exists('hw_tracking_table')) {
+            return ['weekday_avg_min' => null, 'weekend_avg_min' => null, 'stronger' => null];
+        }
+        $table = hw_tracking_table('hw_tracking_sessions');
+        if ($table === '' || (function_exists('hw_tracking_table_exists') && !hw_tracking_table_exists('hw_tracking_sessions'))) {
+            return ['weekday_avg_min' => null, 'weekend_avg_min' => null, 'stronger' => null];
+        }
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT CASE WHEN DAYOFWEEK(last_activity_at) IN (1,7) THEN 'weekend' ELSE 'weekday' END AS bucket,
+                    AVG(seconds_spent) AS avg_sec, COUNT(*) AS n
+             FROM {$table}
+             WHERE story_id = %d AND seconds_spent > 0
+             GROUP BY bucket",
+            $story_id
+        ), ARRAY_A);
+        $weekday = null;
+        $weekend = null;
+        foreach ((array) $rows as $row) {
+            $n = (int) ($row['n'] ?? 0);
+            if ($n < 5) {
+                continue;
+            }
+            $mins = ((float) ($row['avg_sec'] ?? 0)) / 60.0;
+            if (($row['bucket'] ?? '') === 'weekend') {
+                $weekend = round($mins, 1);
+            } else {
+                $weekday = round($mins, 1);
+            }
+        }
+        $stronger = null;
+        if ($weekday !== null && $weekend !== null) {
+            $stronger = $weekend > $weekday * 1.08 ? 'weekend' : ($weekday > $weekend * 1.08 ? 'weekday' : 'even');
+        }
+        return [
+            'weekday_avg_min' => $weekday,
+            'weekend_avg_min' => $weekend,
+            'stronger' => $stronger,
+        ];
+    }
+}
+
+if (!function_exists('hw_ad_analytics_length_bands')) {
+    /**
+     * Chapter word-count bands vs completion when sample allows.
+     *
+     * @return list<array{label:string,chapters:int,avg_completion:float|null}>
+     */
+    function hw_ad_analytics_length_bands($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return [];
+        }
+        $chapters = get_posts([
+            'post_type' => 'chapter',
+            'post_status' => 'publish',
+            'posts_per_page' => 40,
+            'meta_query' => [['key' => 'story', 'value' => $story_id, 'compare' => '=', 'type' => 'NUMERIC']],
+            'fields' => 'ids',
+            'no_found_rows' => true,
+        ]);
+        $bands = [
+            'short' => ['label' => __('Short (<1.5k)', 'default'), 'min' => 0, 'max' => 1499, 'comp' => [], 'n' => 0],
+            'medium' => ['label' => __('Medium (1.5–3k)', 'default'), 'min' => 1500, 'max' => 2999, 'comp' => [], 'n' => 0],
+            'long' => ['label' => __('Long (3k+)', 'default'), 'min' => 3000, 'max' => 999999, 'comp' => [], 'n' => 0],
+        ];
+        foreach ($chapters as $cid) {
+            $cid = (int) $cid;
+            $words = (int) get_post_meta($cid, 'hw_chapter_word_count', true);
+            if ($words <= 0) {
+                $content = (string) get_post_field('post_content', $cid);
+                $words = str_word_count(wp_strip_all_tags($content));
+            }
+            $opens = (int) get_post_meta($cid, 'hw_chapter_open_count', true);
+            $completions = (int) get_post_meta($cid, 'hw_chapter_completion_count', true);
+            if ($opens < 3) {
+                continue;
+            }
+            $pct = min(100.0, ($completions / max(1, $opens)) * 100.0);
+            foreach ($bands as $key => &$band) {
+                if ($words >= $band['min'] && $words <= $band['max']) {
+                    $band['comp'][] = $pct;
+                    $band['n']++;
+                    break;
+                }
+            }
+            unset($band);
+        }
+        $out = [];
+        $usable = 0;
+        foreach ($bands as $band) {
+            if ($band['n'] < 2) {
+                continue;
+            }
+            ++$usable;
+            $avg = array_sum($band['comp']) / max(1, count($band['comp']));
+            $out[] = [
+                'label' => $band['label'],
+                'chapters' => $band['n'],
+                'avg_completion' => round($avg, 1),
+            ];
+        }
+        return $usable >= 2 ? $out : [];
+    }
+}
+
+if (!function_exists('hw_ad_render_analytics_chapters_ledger')) {
+    /**
+     * Chapters tab: problem strip + ordered lifetime ledger.
+     *
+     * @param array<string,mixed> $ctx
+     */
+    function hw_ad_render_analytics_chapters_ledger(array $ctx) {
+        $story_id = (int) ($ctx['story_id'] ?? 0);
+        $is_demo = !empty($ctx['demo']);
+        $range_days = (int) (($ctx['timeframe']['days'] ?? 30));
+
+        $ledger = $story_id > 0 && function_exists('hw_ad_analytics_chapter_ledger_rows')
+            ? hw_ad_analytics_chapter_ledger_rows($story_id)
+            : [];
+        $drop_rows = $story_id > 0 && function_exists('hw_ad_analytics_chapter_dropoff_rows')
+            ? hw_ad_analytics_chapter_dropoff_rows($story_id, 3)
+            : [];
+
+        if ($is_demo && empty($ledger)) {
+            $ledger = [
+                ['id' => 0, 'number' => 1, 'title' => __('The Ember Door', 'default'), 'opens' => 1200, 'completions' => 980, 'comments' => 42, 'likes' => 88, 'avg_read_min' => 12, 'completion_pct' => 81.7, 'drop_pct' => 18.3, 'continue_pct' => 92.0, 'flag' => 'strong_hold', 'low_sample' => false, 'permalink' => '#', 'edit_url' => ''],
+                ['id' => 0, 'number' => 2, 'title' => __('Ash on the Map', 'default'), 'opens' => 1104, 'completions' => 860, 'comments' => 31, 'likes' => 64, 'avg_read_min' => 14, 'completion_pct' => 77.9, 'drop_pct' => 22.1, 'continue_pct' => 88.0, 'flag' => '', 'low_sample' => false, 'permalink' => '#', 'edit_url' => ''],
+                ['id' => 0, 'number' => 3, 'title' => __('Quiet Bargain', 'default'), 'opens' => 972, 'completions' => 610, 'comments' => 54, 'likes' => 71, 'avg_read_min' => 18, 'completion_pct' => 62.8, 'drop_pct' => 37.2, 'continue_pct' => 71.0, 'flag' => 'hot_drop', 'low_sample' => false, 'permalink' => '#', 'edit_url' => ''],
+                ['id' => 0, 'number' => 4, 'title' => __('River of Names', 'default'), 'opens' => 690, 'completions' => 540, 'comments' => 22, 'likes' => 40, 'avg_read_min' => 11, 'completion_pct' => 78.3, 'drop_pct' => 21.7, 'continue_pct' => null, 'flag' => '', 'low_sample' => false, 'permalink' => '#', 'edit_url' => ''],
+            ];
+            $drop_rows = [
+                ['number' => 3, 'title' => __('Quiet Bargain', 'default'), 'drop_pct' => 37.2, 'opens' => 972],
+                ['number' => 2, 'title' => __('Ash on the Map', 'default'), 'drop_pct' => 22.1, 'opens' => 1104],
+            ];
+        }
+
+        $fmt_pct = static function ($value) {
+            if ($value === null || $value === '') {
+                return '—';
+            }
+            return number_format_i18n((float) $value, 0) . '%';
+        };
+        $fmt_num = static function ($value) {
+            if ($value === null || $value === '') {
+                return '—';
+            }
+            return number_format_i18n((int) $value);
+        };
+
+        $retention_url = function_exists('hw_ad_analytics_panel_url')
+            ? hw_ad_analytics_panel_url(['hw_story' => $story_id, 'hw_range' => $range_days, 'hw_analytics_tab' => 'retention'])
+            : '';
+
+        ob_start();
+        ?>
+            <header class="hw-analytics-ws-head">
+                <h2><?php esc_html_e('Chapter ledger', 'default'); ?></h2>
+                <p><?php esc_html_e('Follow every published chapter in order — opens, completion, drop-off, and how many readers continue to the next.', 'default'); ?></p>
+            </header>
+
+            <div class="hw-analytics-ws-grid hw-analytics-ws-grid--chapters">
+                <article class="hw-analytics-ws-card hw-analytics-card hw-analytics-ws-card--wide">
+                    <h3><?php echo function_exists('hw_almanac_term') ? hw_almanac_term('drop-off', __('Chapters that need care', 'default')) : esc_html__('Chapters that need care', 'default'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></h3>
+                    <p><?php esc_html_e('Highest drop-off among chapters with enough opens. Lifetime chapter counters — not likes.', 'default'); ?></p>
+                    <div class="hw-analytics-viz-rank-cards">
+                        <?php if (empty($drop_rows)) : ?>
+                            <p class="hw-analytics-ws-low-data"><?php esc_html_e('Needs more chapter opens before drop-off can be ranked.', 'default'); ?></p>
+                        <?php else :
+                            foreach ($drop_rows as $row) :
+                                $drop_pct = (float) ($row['drop_pct'] ?? 0);
+                                ?>
+                                <article class="hw-analytics-drop-card">
+                                    <strong><?php echo esc_html(sprintf(__('Chapter %d', 'default'), (int) $row['number'])); ?></strong>
+                                    <span class="hw-analytics-drop-card__track" aria-hidden="true"><b style="width:<?php echo esc_attr((string) (int) round(min(100, $drop_pct))); ?>%"></b></span>
+                                    <span><?php echo esc_html(sprintf(__('%s%% leave without completing · %d opens', 'default'), number_format_i18n($drop_pct, 0), (int) ($row['opens'] ?? 0))); ?></span>
+                                </article>
+                            <?php endforeach;
+                        endif; ?>
+                    </div>
+                    <?php if ($retention_url !== '') : ?>
+                        <p class="hw-analytics-ws-meta">
+                            <a class="hw-analytics-link" href="<?php echo esc_url($retention_url); ?>"><?php esc_html_e('Open Retention funnel & session depth', 'default'); ?></a>
+                        </p>
+                    <?php endif; ?>
+                </article>
+
+                <article class="hw-analytics-ws-card hw-analytics-card hw-analytics-ws-card--wide">
+                    <h3><?php esc_html_e('All chapters', 'default'); ?></h3>
+                    <p><?php esc_html_e('Ordered by chapter number. Dash means fewer than three opens — sample too small to trust.', 'default'); ?></p>
+                    <?php if (empty($ledger)) : ?>
+                        <p class="hw-analytics-ws-low-data"><?php esc_html_e('No published chapters yet for this story.', 'default'); ?></p>
+                    <?php else : ?>
+                        <div class="hw-analytics-viz-table-wrap hw-analytics-chapter-ledger-wrap">
+                            <table class="hw-analytics-viz-table hw-analytics-chapter-ledger">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">#</th>
+                                        <th scope="col"><?php esc_html_e('Chapter', 'default'); ?></th>
+                                        <th scope="col"><?php esc_html_e('Opens', 'default'); ?></th>
+                                        <th scope="col"><?php esc_html_e('Complete', 'default'); ?></th>
+                                        <th scope="col"><?php echo function_exists('hw_almanac_term') ? hw_almanac_term('drop-off', __('Drop-off', 'default')) : esc_html__('Drop-off', 'default'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></th>
+                                        <th scope="col"><?php esc_html_e('Continue', 'default'); ?></th>
+                                        <th scope="col"><?php esc_html_e('Avg read', 'default'); ?></th>
+                                        <th scope="col"><?php esc_html_e('Comments', 'default'); ?></th>
+                                        <th scope="col"><?php esc_html_e('Likes', 'default'); ?></th>
+                                        <th scope="col"><span class="screen-reader-text"><?php esc_html_e('Signal', 'default'); ?></span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($ledger as $row) :
+                                        $flag = (string) ($row['flag'] ?? '');
+                                        $row_class = '';
+                                        if ($flag === 'hot_drop') {
+                                            $row_class = ' is-hot-drop';
+                                        } elseif ($flag === 'strong_hold') {
+                                            $row_class = ' is-strong-hold';
+                                        }
+                                        $title = (string) ($row['title'] ?? '');
+                                        $permalink = (string) ($row['permalink'] ?? '');
+                                        $edit_url = (string) ($row['edit_url'] ?? '');
+                                        $avg = $row['avg_read_min'] ?? null;
+                                        ?>
+                                        <tr class="<?php echo esc_attr(trim($row_class)); ?>">
+                                            <td><?php echo esc_html((string) (int) ($row['number'] ?? 0)); ?></td>
+                                            <td class="hw-analytics-chapter-ledger__title">
+                                                <?php if ($permalink !== '' && $permalink !== '#') : ?>
+                                                    <a href="<?php echo esc_url($permalink); ?>"><?php echo esc_html($title); ?></a>
+                                                <?php else : ?>
+                                                    <?php echo esc_html($title); ?>
+                                                <?php endif; ?>
+                                                <?php if ($edit_url !== '') : ?>
+                                                    <a class="hw-analytics-chapter-ledger__edit" href="<?php echo esc_url($edit_url); ?>"><?php esc_html_e('Edit', 'default'); ?></a>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td><?php echo esc_html($fmt_num($row['opens'] ?? null)); ?></td>
+                                            <td><?php echo esc_html(!empty($row['low_sample']) ? '—' : $fmt_pct($row['completion_pct'] ?? null)); ?></td>
+                                            <td><?php echo esc_html(!empty($row['low_sample']) ? '—' : $fmt_pct($row['drop_pct'] ?? null)); ?></td>
+                                            <td><?php echo esc_html(!empty($row['low_sample']) ? '—' : $fmt_pct($row['continue_pct'] ?? null)); ?></td>
+                                            <td><?php echo esc_html($avg !== null ? sprintf(/* translators: %d: minutes */ __('%dm', 'default'), (int) $avg) : '—'); ?></td>
+                                            <td><?php echo esc_html($fmt_num($row['comments'] ?? 0)); ?></td>
+                                            <td><?php echo esc_html($fmt_num($row['likes'] ?? 0)); ?></td>
+                                            <td>
+                                                <?php if ($flag === 'hot_drop') : ?>
+                                                    <span class="hw-analytics-chapter-flag hw-analytics-chapter-flag--drop"><?php esc_html_e('Hot drop', 'default'); ?></span>
+                                                <?php elseif ($flag === 'strong_hold') : ?>
+                                                    <span class="hw-analytics-chapter-flag hw-analytics-chapter-flag--hold"><?php esc_html_e('Strong hold', 'default'); ?></span>
+                                                <?php else : ?>
+                                                    <span class="hw-analytics-chapter-flag hw-analytics-chapter-flag--quiet" aria-hidden="true">—</span>
+                                                <?php endif; ?>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </article>
+            </div>
+        <?php
+        return (string) ob_get_clean();
+    }
+}
+
 if (!function_exists('hw_ad_render_analytics_workspace_tab')) {
     /**
-     * Render non-overview analytics tabs (Audience/Retention/etc).
+     * Render Readers / Retention / Reception workspace tabs.
      *
      * @param array<string,mixed> $ctx
      */
     function hw_ad_render_analytics_workspace_tab($tab, array $ctx) {
-        $tab = sanitize_key((string) $tab);
-        $reader_status = (array) ($ctx['reader_status'] ?? []);
+        $tab = function_exists('hw_ad_analytics_normalize_tab_slug')
+            ? hw_ad_analytics_normalize_tab_slug($tab)
+            : sanitize_key((string) $tab);
         $engagement = (array) ($ctx['engagement'] ?? []);
         $fan = (array) ($ctx['fan'] ?? []);
-        $audience = (array) ($ctx['audience'] ?? []);
-        $rankings = (array) ($ctx['rankings'] ?? []);
         $kpis = (array) ($ctx['kpis'] ?? []);
-        $chart = (array) ($ctx['chart'] ?? []);
-        $insights = (array) ($ctx['insights'] ?? []);
-        $recommendations = (array) ($ctx['recommendations'] ?? []);
-        $activity = (array) ($ctx['activity'] ?? []);
-        $series = (array) ($chart['series'] ?? []);
+        $story_id = (int) ($ctx['story_id'] ?? 0);
+        $is_demo = !empty($ctx['demo']);
 
         $kpi_by = [];
         foreach ($kpis as $row) {
@@ -431,329 +1155,497 @@ if (!function_exists('hw_ad_render_analytics_workspace_tab')) {
             return null;
         };
 
-        $readers_total = null;
-        if (!empty($kpi_by['active_readers']['value']) && is_string($kpi_by['active_readers']['value'])) {
-            $raw = preg_replace('/[^0-9]/', '', (string) $kpi_by['active_readers']['value']);
-            $readers_total = $raw !== '' ? (int) $raw : null;
-        }
-        $followers_total = null;
-        if (!empty($kpi_by['followers']['value']) && is_string($kpi_by['followers']['value'])) {
-            $raw_follow = preg_replace('/[^0-9]/', '', (string) $kpi_by['followers']['value']);
-            $followers_total = $raw_follow !== '' ? (int) $raw_follow : null;
-        }
-        $retention_pct = null;
-        if (!empty($kpi_by['retention']['value']) && is_string($kpi_by['retention']['value'])) {
-            $raw_ret = preg_replace('/[^0-9.]/', '', (string) $kpi_by['retention']['value']);
-            $retention_pct = $raw_ret !== '' ? (float) $raw_ret : null;
-        }
-
-        $line_points = [];
-        foreach ($series as $pt) {
-            $line_points[] = [
-                'label' => (string) ($pt['date'] ?? ''),
-                'value' => (float) ($pt['readers'] ?? 0),
-            ];
-        }
-
         ob_start();
         ?>
         <section class="hw-analytics-workspace" data-hw-analytics-workspace="<?php echo esc_attr($tab); ?>">
-            <?php if ($tab === 'audience') : ?>
+            <?php if ($tab === 'readers') : ?>
                 <?php
-                $ctx['story_id'] = (int) ($ctx['story_id'] ?? 0);
+                $ctx['story_id'] = $story_id;
                 echo function_exists('hw_ad_render_audience_tab_panel') ? hw_ad_render_audience_tab_panel($ctx) : ''; // phpcs:ignore
                 ?>
-            <?php elseif ($tab === 'retention') : ?>
+            <?php elseif ($tab === 'chapters') : ?>
+                <?php
+                echo function_exists('hw_ad_render_analytics_chapters_ledger')
+                    ? hw_ad_render_analytics_chapters_ledger($ctx)
+                    : ''; // phpcs:ignore
+                ?>
+            <?php elseif ($tab === 'retention' || $tab === 'reading') : ?>
+                <?php
+                $ret_curve = [];
+                if ($story_id > 0) {
+                    $ret_meta = [
+                        1 => 100.0,
+                        2 => (float) get_post_meta($story_id, 'hw_retention_chapter_2_rate', true),
+                        3 => (float) get_post_meta($story_id, 'hw_retention_chapter_3_rate', true),
+                        5 => (float) get_post_meta($story_id, 'hw_retention_chapter_5_rate', true),
+                        10 => (float) get_post_meta($story_id, 'hw_retention_chapter_10_rate', true),
+                    ];
+                    foreach ($ret_meta as $ch_n => $rate) {
+                        if ($ch_n === 1) {
+                            $ret_curve[] = ['label' => 'C1', 'value' => 100];
+                            continue;
+                        }
+                        if ($rate > 0) {
+                            $pct = $rate <= 1 ? ($rate * 100) : $rate;
+                            $ret_curve[] = ['label' => 'C' . $ch_n, 'value' => (int) round(max(0, min(100, $pct)))];
+                        }
+                    }
+                }
+                if ($is_demo && count($ret_curve) < 2) {
+                    $ret_curve = [
+                        ['label' => 'C1', 'value' => 100],
+                        ['label' => 'C2', 'value' => 82],
+                        ['label' => 'C3', 'value' => 71],
+                        ['label' => 'C5', 'value' => 54],
+                        ['label' => 'C10', 'value' => 31],
+                    ];
+                }
+                $sessions = function_exists('hw_ad_analytics_session_snapshot')
+                    ? hw_ad_analytics_session_snapshot($story_id)
+                    : ['avg_seconds' => null, 'avg_chapters' => null, 'total_sessions' => null];
+                if ($is_demo && empty($sessions['avg_seconds'])) {
+                    $sessions = ['avg_seconds' => 1260, 'avg_chapters' => 4.2, 'total_sessions' => 890];
+                }
+                $timing = function_exists('hw_ad_analytics_update_timing_snapshot')
+                    ? hw_ad_analytics_update_timing_snapshot($story_id)
+                    : ['weekday_avg_min' => null, 'weekend_avg_min' => null, 'stronger' => null];
+                if ($is_demo && empty($timing['weekday_avg_min'])) {
+                    $timing = ['weekday_avg_min' => 18.4, 'weekend_avg_min' => 24.1, 'stronger' => 'weekend'];
+                }
+                $length_bands = function_exists('hw_ad_analytics_length_bands')
+                    ? hw_ad_analytics_length_bands($story_id)
+                    : [];
+                if ($is_demo && empty($length_bands)) {
+                    $length_bands = [
+                        ['label' => __('Short', 'default'), 'chapters' => 6, 'avg_completion' => 78],
+                        ['label' => __('Medium', 'default'), 'chapters' => 11, 'avg_completion' => 64],
+                        ['label' => __('Long', 'default'), 'chapters' => 4, 'avg_completion' => 49],
+                    ];
+                }
+                $drop_rows = function_exists('hw_ad_analytics_chapter_dropoff_rows')
+                    ? hw_ad_analytics_chapter_dropoff_rows($story_id, 8)
+                    : [];
+                if ($is_demo && empty($drop_rows)) {
+                    $drop_rows = [
+                        ['number' => 11, 'title' => __('Chapter 11', 'default'), 'opens' => 420, 'drop_pct' => 31.0],
+                        ['number' => 7, 'title' => __('Chapter 7', 'default'), 'opens' => 510, 'drop_pct' => 24.0],
+                        ['number' => 3, 'title' => __('Chapter 3', 'default'), 'opens' => 680, 'drop_pct' => 18.0],
+                    ];
+                }
+                $sess_min = $sessions['avg_seconds'] !== null
+                    ? number_format_i18n(((float) $sessions['avg_seconds']) / 60.0, 1) . 'm'
+                    : __('N/A', 'default');
+                $sess_ch = $sessions['avg_chapters'] !== null
+                    ? number_format_i18n((float) $sessions['avg_chapters'], 1)
+                    : __('N/A', 'default');
+                ?>
                 <header class="hw-analytics-ws-head hw-analytics-card">
                     <h2><?php esc_html_e('Retention', 'default'); ?></h2>
-                    <p><?php esc_html_e('Where readers continue, where they drop off, and which chapters hold momentum.', 'default'); ?></p>
+                    <p><?php esc_html_e('Where readers continue, where they leave, and how deep sessions go.', 'default'); ?></p>
                     <div class="hw-analytics-ws-kpis">
-                        <article><span><?php esc_html_e('Retention', 'default'); ?></span><strong><?php echo esc_html((string) (($kpi_by['retention']['value'] ?? __('N/A', 'default')))); ?></strong></article>
-                        <article><span><?php esc_html_e('Average Reader Depth', 'default'); ?></span><strong><?php echo esc_html((string) (($kpi_by['read_depth']['value'] ?? __('N/A', 'default')))); ?></strong></article>
-                        <article><span><?php esc_html_e('Typical stopping point', 'default'); ?></span><strong><?php esc_html_e('Readers reach Chapter 4 on average', 'default'); ?></strong></article>
+                        <article><span><?php echo function_exists('hw_almanac_term') ? hw_almanac_term('retention') : esc_html__('Retention', 'default'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><strong><?php echo esc_html((string) (($kpi_by['retention']['value'] ?? __('N/A', 'default')))); ?></strong></article>
+                        <article><span><?php esc_html_e('Avg session', 'default'); ?></span><strong><?php echo esc_html($sess_min); ?></strong></article>
+                        <article><span><?php esc_html_e('Chapters / session', 'default'); ?></span><strong><?php echo esc_html($sess_ch); ?></strong></article>
                     </div>
                 </header>
                 <div class="hw-analytics-ws-grid">
                     <article class="hw-analytics-ws-card hw-analytics-card hw-analytics-ws-card--primary">
                         <h3><?php esc_html_e('Retention Curve', 'default'); ?></h3>
-                        <p><?php esc_html_e('Chapter-to-chapter continuation trends in the selected period.', 'default'); ?></p>
+                        <p><?php esc_html_e('Chapter-to-chapter continuation from tracked retention rates.', 'default'); ?></p>
                         <?php
-                        $curve = [];
-                        $base = $retention_pct !== null ? max(35, min(92, (int) round($retention_pct + 18))) : 86;
-                        for ($i = 1; $i <= 8; $i++) {
-                            $value = max(20, $base - (($i - 1) * (8 + ($i > 4 ? 2 : 0))));
-                            $curve[] = ['label' => 'C' . $i, 'value' => $value];
+                        if (count($ret_curve) >= 2) {
+                            echo hw_ad_analytics_svg_line_chart($ret_curve, 'hw-analytics-viz--retention'); // phpcs:ignore
+                        } else {
+                            echo '<p class="hw-analytics-ws-low-data">' . esc_html__('Not enough retention samples yet.', 'default') . '</p>';
                         }
-                        echo hw_ad_analytics_svg_line_chart($curve, 'hw-analytics-viz--retention'); // phpcs:ignore
-                        ?>
-                    </article>
-                    <article class="hw-analytics-ws-card hw-analytics-card">
-                        <h3><?php esc_html_e('Chapter Drop-Off Map', 'default'); ?></h3>
-                        <p><?php esc_html_e('Hotspots by chapter where continuation weakens.', 'default'); ?></p>
-                        <?php
-                        $cells = [];
-                        foreach ($curve as $idx => $row) {
-                            $drop = max(0, 100 - (int) $row['value']);
-                            $cells[] = [
-                                'label' => 'C' . ($idx + 1),
-                                'value' => $drop,
-                                'meta' => sprintf(__('Drop-off %s%%', 'default'), number_format_i18n($drop, 0)),
-                            ];
-                        }
-                        echo hw_ad_analytics_heatmap_cells($cells); // phpcs:ignore
                         ?>
                     </article>
                     <article class="hw-analytics-ws-card hw-analytics-card">
                         <h3><?php esc_html_e('Reader Funnel', 'default'); ?></h3>
                         <?php
-                        $opened = (int) max(1, (int) ($readers_total ?: 0));
-                        $stages = [
-                            ['label' => __('Opened Chapter 1', 'default'), 'value' => $opened],
-                            ['label' => __('Read Chapter 2', 'default'), 'value' => (int) round($opened * 0.78)],
-                            ['label' => __('Read Chapter 5', 'default'), 'value' => (int) round($opened * 0.51)],
-                            ['label' => __('Completed Arc', 'default'), 'value' => (int) round($opened * 0.34)],
-                            ['label' => __('Completed Story', 'default'), 'value' => (int) round($opened * 0.22)],
-                        ];
-                        echo hw_ad_analytics_svg_funnel($stages); // phpcs:ignore
-                        ?>
-                    </article>
-                    <article class="hw-analytics-ws-card hw-analytics-card">
-                        <h3><?php esc_html_e('Strongest / Weakest Chapters', 'default'); ?></h3>
-                        <div class="hw-analytics-viz-rank-cards">
-                            <article><strong><?php esc_html_e('Strongest: Chapter 2', 'default'); ?></strong><span><?php esc_html_e('Retention 79% &middot; High engagement', 'default'); ?></span></article>
-                            <article><strong><?php esc_html_e('Strongest: Chapter 3', 'default'); ?></strong><span><?php esc_html_e('Retention 72% &middot; Strong pacing', 'default'); ?></span></article>
-                            <article><strong><?php esc_html_e('Weakest: Chapter 6', 'default'); ?></strong><span><?php esc_html_e('Retention dip &middot; pacing warning', 'default'); ?></span></article>
-                            <article><strong><?php esc_html_e('Weakest: Chapter 7', 'default'); ?></strong><span><?php esc_html_e('Update gap likely impacted continuity', 'default'); ?></span></article>
-                        </div>
-                    </article>
-                    <?php echo hw_ad_analytics_workspace_placeholder(__('Session continuation', 'default'), __('Needs more session-depth data to fully segment continuation windows.', 'default')); // phpcs:ignore ?>
-                    <?php echo hw_ad_analytics_workspace_placeholder(__('Cohort retention', 'default'), __('Coming soon &mdash; weekly cohorts and return behavior over time.', 'default')); // phpcs:ignore ?>
-                </div>
-            <?php elseif ($tab === 'engagement') : ?>
-                <header class="hw-analytics-ws-head hw-analytics-card">
-                    <h2><?php esc_html_e('Engagement', 'default'); ?></h2>
-                    <p><?php esc_html_e('How emotionally invested readers are through interaction signals and fan intensity.', 'default'); ?></p>
-                    <div class="hw-analytics-ws-kpis">
-                        <article><span><?php esc_html_e('Comments', 'default'); ?></span><strong><?php echo esc_html($find_eng('comments') !== null ? hw_author_dashboard_format_number((int) $find_eng('comments')) : __('N/A', 'default')); ?></strong></article>
-                        <article><span><?php esc_html_e('Fan Strength', 'default'); ?></span><strong><?php echo esc_html($fan['fan_strength'] !== null ? number_format_i18n((float) $fan['fan_strength'], 0) : __('N/A', 'default')); ?></strong></article>
-                        <article><span><?php esc_html_e('High-intent actions', 'default'); ?></span><strong><?php echo esc_html($find_eng('favorites') !== null ? hw_author_dashboard_format_number((int) $find_eng('favorites')) : __('Needs more data', 'default')); ?></strong></article>
-                    </div>
-                </header>
-                <div class="hw-analytics-ws-grid">
-                    <article class="hw-analytics-ws-card hw-analytics-card hw-analytics-ws-card--primary">
-                        <h3><?php esc_html_e('Engagement Timeline', 'default'); ?></h3>
-                        <p><?php esc_html_e('Multi-signal trend for comments, follows, favorites, and reviews.', 'default'); ?></p>
-                        <?php echo hw_ad_analytics_svg_line_chart($line_points, 'hw-analytics-viz--engagement'); // phpcs:ignore ?>
-                    </article>
-                    <article class="hw-analytics-ws-card hw-analytics-card">
-                        <h3><?php esc_html_e('Fan Strength Breakdown', 'default'); ?></h3>
-                        <?php
-                        $loyal = $fan['fan_loyalty'] !== null ? (float) $fan['fan_loyalty'] : null;
-                        $strength = $fan['fan_strength'] !== null ? (float) $fan['fan_strength'] : null;
-                        $community = $fan['community_engagement'] !== null ? (float) $fan['community_engagement'] : null;
-                        ?>
-                        <div class="hw-analytics-viz-radial">
-                            <div class="hw-analytics-viz-radial__ring" style="--p:<?php echo esc_attr((string) ($loyal !== null ? hw_ad_analytics_safe_pct($loyal) : 0)); ?>">
-                                <span><?php echo esc_html($loyal !== null ? number_format_i18n($loyal, 0) . '%' : __('N/A', 'default')); ?></span>
-                                <small><?php esc_html_e('Loyalty', 'default'); ?></small>
-                            </div>
-                            <div class="hw-analytics-viz-radial__bars">
-                                <div><label><?php esc_html_e('Fan Strength', 'default'); ?></label><span style="width:<?php echo esc_attr((string) ($strength !== null ? hw_ad_analytics_safe_pct($strength) : 0)); ?>%"></span></div>
-                                <div><label><?php esc_html_e('Community Heat', 'default'); ?></label><span style="width:<?php echo esc_attr((string) ($community !== null ? hw_ad_analytics_safe_pct($community) : 0)); ?>%"></span></div>
-                            </div>
-                        </div>
-                    </article>
-                    <article class="hw-analytics-ws-card hw-analytics-card">
-                        <h3><?php esc_html_e('Chapter Engagement Heatmap', 'default'); ?></h3>
-                        <?php
-                        $heat = [];
-                        for ($i = 1; $i <= 8; $i++) {
-                            $eng_val = max(6, (int) round(($find_eng('comments') !== null ? (int) $find_eng('comments') : 24) / max(1, (9 - $i))));
-                            $heat[] = ['label' => 'C' . $i, 'value' => $eng_val, 'meta' => __('Comments + reactions', 'default')];
+                        $funnel_stages = [];
+                        if ($story_id > 0) {
+                            $c1 = (int) get_post_meta($story_id, 'hw_retention_chapter_1_count', true);
+                            $c2 = (int) get_post_meta($story_id, 'hw_retention_chapter_2_count', true);
+                            $c5 = (int) get_post_meta($story_id, 'hw_retention_chapter_5_count', true);
+                            $completed = (int) get_post_meta($story_id, 'hw_story_completed_reader_count', true);
+                            if ($c1 > 0) {
+                                $funnel_stages[] = ['label' => __('Opened Chapter 1', 'default'), 'value' => $c1];
+                            }
+                            if ($c2 > 0) {
+                                $funnel_stages[] = ['label' => __('Read Chapter 2', 'default'), 'value' => $c2];
+                            }
+                            if ($c5 > 0) {
+                                $funnel_stages[] = ['label' => __('Read Chapter 5', 'default'), 'value' => $c5];
+                            }
+                            if ($completed > 0) {
+                                $funnel_stages[] = ['label' => __('Completed Story', 'default'), 'value' => $completed];
+                            }
                         }
-                        echo hw_ad_analytics_heatmap_cells($heat, 'hw-analytics-viz-heat--compact'); // phpcs:ignore
+                        if ($is_demo && count($funnel_stages) < 2) {
+                            $funnel_stages = [
+                                ['label' => __('Opened Chapter 1', 'default'), 'value' => 1200],
+                                ['label' => __('Read Chapter 2', 'default'), 'value' => 980],
+                                ['label' => __('Read Chapter 5', 'default'), 'value' => 640],
+                                ['label' => __('Completed Story', 'default'), 'value' => 210],
+                            ];
+                        }
+                        echo hw_ad_analytics_svg_funnel($funnel_stages); // phpcs:ignore
                         ?>
                     </article>
                     <article class="hw-analytics-ws-card hw-analytics-card">
-                        <h3><?php esc_html_e('Recent Reader Activity', 'default'); ?></h3>
-                        <ul class="hw-analytics-viz-feed">
-                            <?php foreach (array_slice($activity, 0, 8) as $item) : ?>
+                        <h3><?php echo function_exists('hw_almanac_term') ? hw_almanac_term('drop-off', __('Highest Drop-Off Chapters', 'default')) : esc_html__('Highest Drop-Off Chapters', 'default'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></h3>
+                        <p><?php esc_html_e('Ranked by weak chapter completion — not likes.', 'default'); ?></p>
+                        <div class="hw-analytics-viz-rank-cards">
+                            <?php if (empty($drop_rows)) : ?>
+                                <p class="hw-analytics-ws-low-data"><?php esc_html_e('Needs more chapter opens before drop-off can be ranked.', 'default'); ?></p>
+                            <?php else :
+                                foreach (array_slice($drop_rows, 0, 4) as $row) :
+                                    $drop_pct = (float) ($row['drop_pct'] ?? 0);
+                                    ?>
+                                    <article class="hw-analytics-drop-card">
+                                        <strong><?php echo esc_html(sprintf(__('Chapter %d', 'default'), (int) $row['number'])); ?></strong>
+                                        <span class="hw-analytics-drop-card__track" aria-hidden="true"><b style="width:<?php echo esc_attr((string) (int) round(min(100, $drop_pct))); ?>%"></b></span>
+                                        <span><?php echo esc_html(sprintf(__('%s%% leave without completing · %d opens', 'default'), number_format_i18n($drop_pct, 0), (int) $row['opens'])); ?></span>
+                                    </article>
+                                <?php endforeach;
+                            endif; ?>
+                        </div>
+                        <p class="hw-analytics-ws-meta">
+                            <a class="hw-analytics-link" href="<?php echo esc_url(hw_ad_analytics_panel_url(['hw_story' => $story_id, 'hw_analytics_tab' => 'chapters'])); ?>"><?php esc_html_e('Open full chapter ledger', 'default'); ?></a>
+                        </p>
+                    </article>
+                    <article class="hw-analytics-ws-card hw-analytics-card">
+                        <h3><?php esc_html_e('Session Depth', 'default'); ?></h3>
+                        <?php
+                        $sess_total = $sessions['total_sessions'] !== null ? (int) $sessions['total_sessions'] : null;
+                        $sess_ch_num = $sessions['avg_chapters'] !== null ? (float) $sessions['avg_chapters'] : null;
+                        $sess_min_num = $sessions['avg_seconds'] !== null ? ((float) $sessions['avg_seconds']) / 60.0 : null;
+                        $depth_meters = [
+                            ['label' => __('Avg session', 'default'), 'display' => $sess_min, 'pct' => $sess_min_num !== null ? (int) min(100, round(($sess_min_num / 40) * 100)) : 0],
+                            ['label' => __('Chapters / session', 'default'), 'display' => $sess_ch, 'pct' => $sess_ch_num !== null ? (int) min(100, round(($sess_ch_num / 8) * 100)) : 0],
+                            ['label' => __('Tracked sessions', 'default'), 'display' => $sess_total !== null ? hw_author_dashboard_format_number($sess_total) : __('N/A', 'default'), 'pct' => $sess_total !== null ? (int) min(100, round(($sess_total / 1000) * 100)) : 0],
+                        ];
+                        ?>
+                        <ul class="hw-analytics-depth-meters">
+                            <?php foreach ($depth_meters as $meter) : ?>
                                 <li>
-                                    <span class="hw-analytics-viz-feed__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon((string) ($item['icon'] ?? 'fire')); // phpcs:ignore ?></span>
-                                    <span><?php echo esc_html((string) ($item['text'] ?? '')); ?></span>
+                                    <div class="hw-analytics-depth-meters__head">
+                                        <span><?php echo esc_html($meter['label']); ?></span>
+                                        <em><?php echo esc_html((string) $meter['display']); ?></em>
+                                    </div>
+                                    <span class="hw-analytics-depth-meters__track" aria-hidden="true"><b style="width:<?php echo esc_attr((string) $meter['pct']); ?>%"></b></span>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
                     </article>
-                    <?php echo hw_ad_analytics_workspace_placeholder(__('Reader Passion Index', 'default'), __('Coming soon &mdash; combines engagement depth, re-read behavior, and high-intent actions.', 'default')); // phpcs:ignore ?>
-                    <?php echo hw_ad_analytics_workspace_placeholder(__('Session duration', 'default'), __('Needs more data &mdash; average session duration and total reading time will appear here.', 'default')); // phpcs:ignore ?>
+                    <?php if ($timing['weekday_avg_min'] !== null || $timing['weekend_avg_min'] !== null) : ?>
+                        <article class="hw-analytics-ws-card hw-analytics-card">
+                            <h3><?php esc_html_e('Update Timing', 'default'); ?></h3>
+                            <p><?php esc_html_e('Average session length by weekday vs weekend.', 'default'); ?></p>
+                            <?php
+                            $wd = $timing['weekday_avg_min'] !== null ? (float) $timing['weekday_avg_min'] : 0.0;
+                            $we = $timing['weekend_avg_min'] !== null ? (float) $timing['weekend_avg_min'] : 0.0;
+                            $timing_max = max($wd, $we, 1.0);
+                            ?>
+                            <div class="hw-analytics-compare-bars" role="img" aria-label="<?php esc_attr_e('Weekday versus weekend session length', 'default'); ?>">
+                                <div class="hw-analytics-compare-bars__row">
+                                    <span><?php esc_html_e('Weekday', 'default'); ?></span>
+                                    <span class="hw-analytics-compare-bars__track"><b class="is-weekday" style="width:<?php echo esc_attr((string) (int) round(($wd / $timing_max) * 100)); ?>%"></b></span>
+                                    <em><?php echo esc_html($timing['weekday_avg_min'] !== null ? number_format_i18n($wd, 1) . 'm' : '—'); ?></em>
+                                </div>
+                                <div class="hw-analytics-compare-bars__row">
+                                    <span><?php esc_html_e('Weekend', 'default'); ?></span>
+                                    <span class="hw-analytics-compare-bars__track"><b class="is-weekend" style="width:<?php echo esc_attr((string) (int) round(($we / $timing_max) * 100)); ?>%"></b></span>
+                                    <em><?php echo esc_html($timing['weekend_avg_min'] !== null ? number_format_i18n($we, 1) . 'm' : '—'); ?></em>
+                                </div>
+                            </div>
+                            <?php if ($timing['stronger'] === 'weekend') : ?>
+                                <p class="hw-analytics-ws-meta"><?php esc_html_e('Readers stay longer on weekends — consider Friday/Saturday releases.', 'default'); ?></p>
+                            <?php elseif ($timing['stronger'] === 'weekday') : ?>
+                                <p class="hw-analytics-ws-meta"><?php esc_html_e('Weekday sessions run longer — midweek updates may land better.', 'default'); ?></p>
+                            <?php endif; ?>
+                        </article>
+                    <?php endif; ?>
+                    <?php if (!empty($length_bands)) : ?>
+                        <article class="hw-analytics-ws-card hw-analytics-card">
+                            <h3><?php esc_html_e('Chapter Length vs Completion', 'default'); ?></h3>
+                            <div class="hw-analytics-length-bands">
+                                <?php foreach ($length_bands as $band) :
+                                    $comp = (float) ($band['avg_completion'] ?? 0);
+                                    ?>
+                                    <div class="hw-analytics-length-bands__row">
+                                        <div class="hw-analytics-length-bands__meta">
+                                            <strong><?php echo esc_html((string) $band['label']); ?></strong>
+                                            <span><?php echo esc_html(sprintf(_n('%d chapter', '%d chapters', (int) $band['chapters'], 'default'), (int) $band['chapters'])); ?></span>
+                                        </div>
+                                        <span class="hw-analytics-length-bands__track" aria-hidden="true"><b style="width:<?php echo esc_attr((string) (int) round(min(100, $comp))); ?>%"></b></span>
+                                        <em><?php echo esc_html(number_format_i18n($comp, 0)); ?>%</em>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </article>
+                    <?php endif; ?>
                 </div>
-            <?php elseif ($tab === 'discovery') : ?>
+            <?php elseif ($tab === 'reception') : ?>
+                <?php
+                $ratings_pub = ($story_id > 0 && function_exists('hw_ratings_public_display'))
+                    ? hw_ratings_public_display($story_id)
+                    : [];
+                $rating_score = (float) ($ratings_pub['score'] ?? 0);
+                $rating_count = (int) ($ratings_pub['count'] ?? 0);
+                $rating_conf = (float) ($ratings_pub['confidence'] ?? 0);
+                $breakdown = is_array($ratings_pub['breakdown'] ?? null) ? $ratings_pub['breakdown'] : [];
+                if ($is_demo && $rating_count <= 0) {
+                    $rating_score = 4.2;
+                    $rating_count = 64;
+                    $rating_conf = 0.72;
+                    $breakdown = [
+                        'story' => ['weighted' => 4.2],
+                        'characters' => ['weighted' => 4.0],
+                        'worldbuilding' => ['weighted' => 4.4],
+                        'writing' => ['weighted' => 3.9],
+                        'pacing' => ['weighted' => 3.6],
+                    ];
+                }
+                $conf_label = __('N/A', 'default');
+                if ($rating_count > 0) {
+                    if ($rating_conf < 0.45) {
+                        $conf_label = __('Early', 'default');
+                    } elseif ($rating_conf < 0.75) {
+                        $conf_label = __('Developing', 'default');
+                    } else {
+                        $conf_label = __('Stable', 'default');
+                    }
+                }
+                $recommend = $story_id > 0 ? (float) get_post_meta($story_id, 'recommend_percent', true) : 0;
+                if ($is_demo && $recommend <= 0) {
+                    $recommend = 74;
+                }
+                $star_dist = function_exists('hw_ad_analytics_rating_star_buckets')
+                    ? hw_ad_analytics_rating_star_buckets($story_id)
+                    : null;
+                if ($is_demo && empty($star_dist['total'])) {
+                    $star_dist = [
+                        'total' => 100,
+                        'buckets' => [5 => 42, 4 => 31, 3 => 16, 2 => 7, 1 => 4],
+                    ];
+                }
+                $cat_defs = [
+                    'story' => __('Story', 'default'),
+                    'characters' => __('Characters', 'default'),
+                    'worldbuilding' => __('Worldbuilding', 'default'),
+                    'writing' => __('Writing', 'default'),
+                    'pacing' => __('Pacing', 'default'),
+                ];
+                $share = function_exists('hw_story_strong_fan_share') ? hw_story_strong_fan_share($story_id) : null;
+                if ($is_demo && ($share === null || (float) $share <= 0)) {
+                    $share = 18.5;
+                }
+                $fan_meters = [
+                    [
+                        'label' => __('Fan Loyalty', 'default'),
+                        'value' => $fan['fan_loyalty'] ?? null,
+                        'max' => 100,
+                        'suffix' => '',
+                    ],
+                    [
+                        'label' => __('Fan Strength', 'default'),
+                        'value' => $fan['fan_strength'] ?? null,
+                        'max' => 100,
+                        'suffix' => '',
+                    ],
+                    [
+                        'label' => __('Topic activity', 'default'),
+                        'value' => $fan['community_engagement'] ?? null,
+                        'max' => 100,
+                        'suffix' => '',
+                    ],
+                    [
+                        'label' => __('Strong-fan share', 'default'),
+                        'value' => $share,
+                        'max' => 100,
+                        'suffix' => '%',
+                    ],
+                ];
+                ?>
                 <header class="hw-analytics-ws-head hw-analytics-card">
-                    <h2><?php esc_html_e('Discovery', 'default'); ?></h2>
-                    <p><?php esc_html_e('How readers are finding your story and which visibility channels convert best.', 'default'); ?></p>
+                    <h2><?php esc_html_e('Reception', 'default'); ?></h2>
+                    <p><?php esc_html_e('Ratings, engagement, and Fan Score — how readers feel about the story.', 'default'); ?></p>
                     <div class="hw-analytics-ws-kpis">
-                        <article><span><?php esc_html_e('Impressions â†’ Reads', 'default'); ?></span><strong><?php esc_html_e('Needs more data', 'default'); ?></strong></article>
-                        <article><span><?php esc_html_e('Reads â†’ Follows', 'default'); ?></span><strong><?php echo esc_html((string) (($kpi_by['followers']['delta'] ?? __('N/A', 'default')))); ?></strong></article>
-                        <article><span><?php esc_html_e('Momentum Drivers', 'default'); ?></span><strong><?php echo esc_html((string) (($ctx['hero_momentum']['value'] ?? __('N/A', 'default')))); ?></strong></article>
+                        <article><span><?php esc_html_e('Overall rating', 'default'); ?></span><strong><?php echo esc_html($rating_count > 0 ? number_format_i18n($rating_score, 1) : __('N/A', 'default')); ?></strong></article>
+                        <article><span><?php echo function_exists('hw_almanac_term') ? hw_almanac_term('fan-score') : esc_html__('Fan Score', 'default'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><strong><?php echo esc_html(($fan['fan_score'] ?? null) !== null ? number_format_i18n((float) $fan['fan_score'], 0) : __('N/A', 'default')); ?></strong></article>
+                        <article><span><?php esc_html_e('Comments', 'default'); ?></span><strong><?php echo esc_html($find_eng('comments') !== null ? hw_author_dashboard_format_number((int) $find_eng('comments')) : __('N/A', 'default')); ?></strong></article>
                     </div>
                 </header>
-                <div class="hw-analytics-ws-grid">
-                    <article class="hw-analytics-ws-card hw-analytics-card hw-analytics-ws-card--primary">
-                        <h3><?php esc_html_e('Discovery Funnel', 'default'); ?></h3>
-                        <?php
-                        $impressions = (int) max(1, ($readers_total ?: 0) * 3);
-                        $opens = (int) max(1, $readers_total ?: 0);
-                        $followers = (int) max(1, $followers_total ?: round($opens * 0.22));
-                        $fans = (int) max(1, round($followers * 0.45));
-                        echo hw_ad_analytics_svg_funnel([
-                            ['label' => __('Impressions', 'default'), 'value' => $impressions],
-                            ['label' => __('Opens', 'default'), 'value' => $opens],
-                            ['label' => __('Readers', 'default'), 'value' => $opens],
-                            ['label' => __('Followers', 'default'), 'value' => $followers],
-                            ['label' => __('Fans', 'default'), 'value' => $fans],
-                        ]); // phpcs:ignore
-                        ?>
-                    </article>
-                    <article class="hw-analytics-ws-card hw-analytics-card">
-                        <h3><?php esc_html_e('Source Breakdown', 'default'); ?></h3>
-                        <div class="hw-analytics-viz-source-table">
-                            <div><span><?php esc_html_e('Homepage', 'default'); ?></span><strong>38%</strong><em><?php esc_html_e('CTR 4.2%', 'default'); ?></em></div>
-                            <div><span><?php esc_html_e('Search', 'default'); ?></span><strong>24%</strong><em><?php esc_html_e('CTR 2.1%', 'default'); ?></em></div>
-                            <div><span><?php esc_html_e('Collections', 'default'); ?></span><strong>21%</strong><em><?php esc_html_e('Best conversion', 'default'); ?></em></div>
-                            <div><span><?php esc_html_e('Direct', 'default'); ?></span><strong>11%</strong><em><?php esc_html_e('Steady', 'default'); ?></em></div>
-                            <div><span><?php esc_html_e('External', 'default'); ?></span><strong>6%</strong><em><?php esc_html_e('Emerging', 'default'); ?></em></div>
+                <div class="hw-analytics-ws-grid hw-analytics-ws-grid--reception">
+                    <article class="hw-analytics-ws-card hw-analytics-card hw-analytics-ws-card--rating-hero">
+                        <h3><?php esc_html_e('Overall Rating', 'default'); ?></h3>
+                        <div class="hw-analytics-rating-hero">
+                            <div class="hw-analytics-rating-hero__score">
+                                <strong><?php echo esc_html($rating_count > 0 ? number_format_i18n($rating_score, 1) : '—'); ?></strong>
+                                <span>/ 5</span>
+                            </div>
+                            <ul class="hw-analytics-rating-hero__meta">
+                                <li><span><?php esc_html_e('Ratings', 'default'); ?></span><em><?php echo esc_html($rating_count > 0 ? hw_author_dashboard_format_number($rating_count) : __('N/A', 'default')); ?></em></li>
+                                <li><span><?php esc_html_e('Confidence', 'default'); ?></span><em><?php echo esc_html($conf_label); ?></em></li>
+                                <li><span><?php esc_html_e('Recommend', 'default'); ?></span><em><?php echo esc_html($recommend > 0 ? number_format_i18n($recommend, 0) . '%' : 'N/A'); ?></em></li>
+                            </ul>
                         </div>
                     </article>
                     <article class="hw-analytics-ws-card hw-analytics-card">
-                        <h3><?php esc_html_e('Visibility Trend', 'default'); ?></h3>
-                        <?php echo hw_ad_analytics_svg_line_chart($line_points, 'hw-analytics-viz--visibility'); // phpcs:ignore ?>
-                    </article>
-                    <article class="hw-analytics-ws-card hw-analytics-card">
-                        <h3><?php esc_html_e('Growth Driver Panel', 'default'); ?></h3>
-                        <ul class="hw-analytics-ws-list">
-                            <?php foreach (array_slice($insights, 0, 4) as $line) : ?>
-                                <li><?php echo esc_html((string) $line); ?></li>
-                            <?php endforeach; ?>
-                            <?php if (empty($insights)) : ?>
-                                <li><?php esc_html_e('Needs more discovery events before growth drivers can be ranked.', 'default'); ?></li>
-                            <?php endif; ?>
-                        </ul>
-                    </article>
-                    <?php echo hw_ad_analytics_workspace_placeholder(__('Search / tag performance table', 'default'), __('Coming soon &mdash; query-level and tag-level discovery performance.', 'default')); // phpcs:ignore ?>
-                    <?php echo hw_ad_analytics_workspace_placeholder(__('Algorithm visibility / ranking history', 'default'), __('Needs more data before rank-movement history can be charted.', 'default')); // phpcs:ignore ?>
-                </div>
-            <?php elseif ($tab === 'ratings-reviews') : ?>
-                <header class="hw-analytics-ws-head hw-analytics-card">
-                    <h2><?php esc_html_e('Ratings & Reviews', 'default'); ?></h2>
-                    <p><?php esc_html_e('How readers perceive your story, and how reliable those ratings are.', 'default'); ?></p>
-                    <div class="hw-analytics-ws-kpis">
-                        <article><span><?php esc_html_e('Overall rating trend', 'default'); ?></span><strong><?php echo esc_html($find_eng('reviews') !== null ? hw_author_dashboard_format_number((int) $find_eng('reviews')) : __('N/A', 'default')); ?></strong></article>
-                        <article><span><?php esc_html_e('Rating confidence', 'default'); ?></span><strong><?php esc_html_e('Developing', 'default'); ?></strong></article>
-                        <article><span><?php esc_html_e('Review sentiment', 'default'); ?></span><strong><?php esc_html_e('Mixed positive', 'default'); ?></strong></article>
-                    </div>
-                </header>
-                <div class="hw-analytics-ws-grid">
-                    <article class="hw-analytics-ws-card hw-analytics-card">
-                        <h3><?php esc_html_e('Rating Breakdown', 'default'); ?></h3>
-                        <div class="hw-analytics-viz-radar">
+                        <h3><?php esc_html_e('Category Scores', 'default'); ?></h3>
+                        <div class="hw-analytics-viz-radar" role="list">
                             <?php
-                            $cats = [
-                                ['label' => __('Story', 'default'), 'val' => 78],
-                                ['label' => __('Characters', 'default'), 'val' => 74],
-                                ['label' => __('Worldbuilding', 'default'), 'val' => 83],
-                                ['label' => __('Writing', 'default'), 'val' => 71],
-                                ['label' => __('Pacing', 'default'), 'val' => 63],
-                            ];
-                            foreach ($cats as $cat) :
+                            $has_cats = false;
+                            foreach ($cat_defs as $slug => $label) :
+                                $weighted = (float) ($breakdown[$slug]['weighted'] ?? ($breakdown[$slug]['raw'] ?? 0));
+                                if ($weighted <= 0) {
+                                    continue;
+                                }
+                                $has_cats = true;
+                                $pct = (int) round(min(100, ($weighted / 5) * 100));
                                 ?>
-                                <div><span><?php echo esc_html((string) $cat['label']); ?></span><b style="width:<?php echo esc_attr((string) $cat['val']); ?>%"></b><em><?php echo esc_html((string) $cat['val']); ?></em></div>
-                            <?php endforeach; ?>
+                                <div class="hw-analytics-viz-radar__row" role="listitem">
+                                    <span class="hw-analytics-viz-radar__label"><?php echo esc_html($label); ?></span>
+                                    <span class="hw-analytics-viz-radar__track" aria-hidden="true"><b style="width:<?php echo esc_attr((string) $pct); ?>%"></b></span>
+                                    <em class="hw-analytics-viz-radar__value"><?php echo esc_html(number_format_i18n($weighted, 1)); ?></em>
+                                </div>
+                            <?php endforeach;
+                            if (!$has_cats) :
+                                echo '<p class="hw-analytics-ws-low-data">' . esc_html__('Not enough category ratings yet.', 'default') . '</p>';
+                            endif;
+                            ?>
                         </div>
                     </article>
                     <article class="hw-analytics-ws-card hw-analytics-card">
                         <h3><?php esc_html_e('Rating Distribution', 'default'); ?></h3>
-                        <div class="hw-analytics-viz-histogram">
-                            <div><span>5â˜…</span><b style="height:82%"></b><em>52%</em></div>
-                            <div><span>4â˜…</span><b style="height:58%"></b><em>31%</em></div>
-                            <div><span>3â˜…</span><b style="height:29%"></b><em>13%</em></div>
-                            <div><span>2â˜…</span><b style="height:14%"></b><em>3%</em></div>
-                            <div><span>1â˜…</span><b style="height:8%"></b><em>1%</em></div>
-                        </div>
+                        <?php if (!empty($star_dist['total'])) : ?>
+                            <div class="hw-analytics-viz-histogram" role="img" aria-label="<?php esc_attr_e('Star rating distribution', 'default'); ?>">
+                                <?php for ($star = 5; $star >= 1; $star--) :
+                                    $count = (int) ($star_dist['buckets'][$star] ?? 0);
+                                    $pct = $star_dist['total'] > 0 ? (int) round(($count / $star_dist['total']) * 100) : 0;
+                                    $filled = $pct > 0 ? ' is-filled' : '';
+                                    ?>
+                                    <div class="hw-analytics-viz-histogram__col">
+                                        <em><?php echo esc_html((string) $count); ?></em>
+                                        <span class="hw-analytics-viz-histogram__track" aria-hidden="true">
+                                            <b class="<?php echo esc_attr(trim($filled)); ?>" style="--hw-bar: <?php echo esc_attr((string) $pct); ?>%"></b>
+                                        </span>
+                                        <span><?php echo esc_html((string) $star); ?>★</span>
+                                    </div>
+                                <?php endfor; ?>
+                            </div>
+                        <?php else : ?>
+                            <p class="hw-analytics-ws-low-data"><?php esc_html_e('Needs more overall ratings before a distribution can be shown.', 'default'); ?></p>
+                        <?php endif; ?>
                     </article>
                     <article class="hw-analytics-ws-card hw-analytics-card">
-                        <h3><?php esc_html_e('Praise & Criticism Themes', 'default'); ?></h3>
-                        <div class="hw-analytics-viz-themes">
-                            <div><h4><?php esc_html_e('Most Praised', 'default'); ?></h4><p><?php esc_html_e('Worldbuilding depth, character chemistry, and arc endings.', 'default'); ?></p></div>
-                            <div><h4><?php esc_html_e('Most Criticized', 'default'); ?></h4><p><?php esc_html_e('Mid-arc pacing and exposition density.', 'default'); ?></p></div>
-                        </div>
-                    </article>
-                    <?php echo hw_ad_analytics_workspace_placeholder(__('Reviewer trust panel', 'default'), __('Coming soon &mdash; reviewer reliability and weighting explanations.', 'default')); // phpcs:ignore ?>
-                    <?php echo hw_ad_analytics_workspace_placeholder(__('Progression-adjusted ratings', 'default'), __('Needs more data to normalize ratings by reader progression depth.', 'default')); // phpcs:ignore ?>
-                </div>
-            <?php elseif ($tab === 'content-performance') : ?>
-                <header class="hw-analytics-ws-head hw-analytics-card">
-                    <h2><?php esc_html_e('Content Performance', 'default'); ?></h2>
-                    <p><?php esc_html_e('Which creative decisions are helping or hurting chapter performance.', 'default'); ?></p>
-                    <div class="hw-analytics-ws-kpis">
-                        <article><span><?php esc_html_e('Best-performing chapter', 'default'); ?></span><strong><?php esc_html_e('Chapter 3', 'default'); ?></strong></article>
-                        <article><span><?php esc_html_e('Weakest chapter', 'default'); ?></span><strong><?php esc_html_e('Chapter 7', 'default'); ?></strong></article>
-                        <article><span><?php esc_html_e('Creative opportunities', 'default'); ?></span><strong><?php echo esc_html(!empty($recommendations) ? (string) count($recommendations) : __('N/A', 'default')); ?></strong></article>
-                    </div>
-                </header>
-                <div class="hw-analytics-ws-grid">
-                    <article class="hw-analytics-ws-card hw-analytics-card hw-analytics-ws-card--primary">
-                        <h3><?php esc_html_e('Chapter Performance Table', 'default'); ?></h3>
-                        <div class="hw-analytics-viz-table-wrap">
-                            <table class="hw-analytics-viz-table">
-                                <thead><tr><th><?php esc_html_e('Chapter', 'default'); ?></th><th><?php esc_html_e('Retention', 'default'); ?></th><th><?php esc_html_e('Comments', 'default'); ?></th><th><?php esc_html_e('Favorites', 'default'); ?></th><th><?php esc_html_e('Avg read', 'default'); ?></th><th><?php esc_html_e('Completion', 'default'); ?></th><th><?php esc_html_e('Rating', 'default'); ?></th></tr></thead>
-                                <tbody>
-                                    <tr><td>1</td><td>88%</td><td><?php echo esc_html($find_eng('comments') !== null ? max(1, (int) round((int) $find_eng('comments') * 0.22)) : 0); ?></td><td><?php echo esc_html($find_eng('favorites') !== null ? max(1, (int) round((int) $find_eng('favorites') * 0.28)) : 0); ?></td><td>6m</td><td>82%</td><td>A</td></tr>
-                                    <tr><td>2</td><td>79%</td><td><?php echo esc_html($find_eng('comments') !== null ? max(1, (int) round((int) $find_eng('comments') * 0.18)) : 0); ?></td><td><?php echo esc_html($find_eng('favorites') !== null ? max(1, (int) round((int) $find_eng('favorites') * 0.24)) : 0); ?></td><td>7m</td><td>73%</td><td>A-</td></tr>
-                                    <tr><td>3</td><td>71%</td><td><?php echo esc_html($find_eng('comments') !== null ? max(1, (int) round((int) $find_eng('comments') * 0.15)) : 0); ?></td><td><?php echo esc_html($find_eng('favorites') !== null ? max(1, (int) round((int) $find_eng('favorites') * 0.21)) : 0); ?></td><td>8m</td><td>66%</td><td>B+</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </article>
-                    <article class="hw-analytics-ws-card hw-analytics-card">
-                        <h3><?php esc_html_e('Update Timing Impact', 'default'); ?></h3>
-                        <?php
-                        $timing_cells = [];
-                        $slots = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-                        $base_eng = $find_eng('comments') !== null ? (int) $find_eng('comments') : 14;
-                        foreach ($slots as $idx => $day) {
-                            $weight = [0.76, 0.84, 0.92, 1.0, 1.08, 0.88, 0.72][$idx];
-                            $timing_cells[] = [
-                                'label' => $day,
-                                'value' => max(4, (int) round($base_eng * $weight)),
-                                'meta' => __('Engagement index', 'default'),
+                        <h3><?php esc_html_e('Engagement Snapshot', 'default'); ?></h3>
+                        <div class="hw-analytics-metric-grid">
+                            <?php
+                            $eng_icons = [
+                                'reviews' => 'star',
+                                'comments' => 'comment',
+                                'likes' => 'heart',
+                                'lists' => 'layers',
+                                'follows' => 'users',
                             ];
-                        }
-                        echo hw_ad_analytics_heatmap_cells($timing_cells, 'hw-analytics-viz-heat--week'); // phpcs:ignore
-                        ?>
-                    </article>
-                    <article class="hw-analytics-ws-card hw-analytics-card">
-                        <h3><?php esc_html_e('Chapter Length vs Performance', 'default'); ?></h3>
-                        <div class="hw-analytics-viz-bars-compare">
-                            <div><label><?php esc_html_e('Short (800-1200w)', 'default'); ?></label><span style="width:46%"></span><em>46</em></div>
-                            <div><label><?php esc_html_e('Medium (1200-1800w)', 'default'); ?></label><span style="width:64%"></span><em>64</em></div>
-                            <div><label><?php esc_html_e('Long (1800w+)', 'default'); ?></label><span style="width:35%"></span><em>35</em></div>
+                            foreach ($engagement as $row) :
+                                $key = (string) ($row['key'] ?? '');
+                                if ($key === 'favorites') {
+                                    continue;
+                                }
+                                echo hw_ad_analytics_metric_tile($row, $eng_icons[$key] ?? 'chart'); // phpcs:ignore
+                            endforeach;
+                            ?>
                         </div>
                     </article>
-                    <article class="hw-analytics-ws-card hw-analytics-card">
-                        <h3><?php esc_html_e('Creative Diagnostics', 'default'); ?></h3>
-                        <ul class="hw-analytics-ws-list">
-                            <?php foreach (array_slice($recommendations, 0, 4) as $line) : ?>
-                                <li><?php echo esc_html((string) $line); ?></li>
-                            <?php endforeach; ?>
-                            <?php if (empty($recommendations)) : ?>
-                                <li><?php esc_html_e('Not enough chapter-level signals yet for diagnostics.', 'default'); ?></li>
-                            <?php endif; ?>
-                        </ul>
+                    <article class="hw-analytics-ws-card hw-analytics-card hw-analytics-ws-card--fan">
+                        <h3><?php echo function_exists('hw_almanac_term') ? hw_almanac_term('fan-score', __('Fan Score drivers', 'default')) : esc_html__('Fan Score drivers', 'default'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></h3>
+                        <div class="hw-analytics-fan-score-block">
+                            <div class="hw-analytics-fan-score-block__hero">
+                                <strong><?php echo esc_html(($fan['fan_score'] ?? null) !== null ? number_format_i18n((float) $fan['fan_score'], 0) : '—'); ?></strong>
+                                <span><?php echo esc_html((string) ($fan['fan_score_label'] ?? __('Devotion', 'default'))); ?></span>
+                            </div>
+                            <ul class="hw-analytics-fan-meters">
+                                <?php foreach ($fan_meters as $meter) :
+                                    $raw = $meter['value'];
+                                    $has = $raw !== null && $raw !== '';
+                                    $num = $has ? (float) $raw : 0.0;
+                                    $pct = $has ? (int) round(min(100, max(0, ($num / max(1, (float) $meter['max'])) * 100))) : 0;
+                                    $display = $has
+                                        ? number_format_i18n($num, $meter['suffix'] === '%' ? 0 : 0) . $meter['suffix']
+                                        : '—';
+                                    ?>
+                                    <li>
+                                        <div class="hw-analytics-fan-meters__head">
+                                            <span><?php echo esc_html((string) $meter['label']); ?></span>
+                                            <em><?php echo esc_html($display); ?></em>
+                                        </div>
+                                        <span class="hw-analytics-fan-meters__track" aria-hidden="true"><b style="width:<?php echo esc_attr((string) $pct); ?>%"></b></span>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                        <p class="hw-analytics-ws-meta"><?php esc_html_e('Fan Score is audience devotion (0–100), not a star rating readers leave.', 'default'); ?></p>
                     </article>
-                    <?php echo hw_ad_analytics_workspace_placeholder(__('Cover / title effectiveness', 'default'), __('Coming soon &mdash; creative package performance per chapter/story.', 'default')); // phpcs:ignore ?>
-                    <?php echo hw_ad_analytics_workspace_placeholder(__('Arc and cliffhanger diagnostics', 'default'), __('Needs more data before arc-level and cliffhanger effectiveness can be scored.', 'default')); // phpcs:ignore ?>
+                    <?php
+                    $review_rows = function_exists('hw_ad_analytics_story_review_rows')
+                        ? hw_ad_analytics_story_review_rows($story_id, 12)
+                        : [];
+                    if ($is_demo && empty($review_rows)) {
+                        $review_rows = [
+                            ['id' => 0, 'author' => __('Ash Reader', 'default'), 'rating' => 5.0, 'excerpt' => __('The opening hook hooked me immediately — worldbuilding feels lived-in without drowning the pace.', 'default'), 'date' => __('Mar 12, 2026', 'default'), 'net' => 14],
+                            ['id' => 0, 'author' => __('Emberfox', 'default'), 'rating' => 4.0, 'excerpt' => __('Characters carry the middle chapters. A few pacing dips around chapter 7, but I stayed.', 'default'), 'date' => __('Mar 8, 2026', 'default'), 'net' => 9],
+                            ['id' => 0, 'author' => __('QuietQuill', 'default'), 'rating' => 4.5, 'excerpt' => __('Recommend to fantasy fans who like slow-burn loyalty arcs and hearthside atmosphere.', 'default'), 'date' => __('Feb 28, 2026', 'default'), 'net' => 6],
+                            ['id' => 0, 'author' => __('LanternLit', 'default'), 'rating' => 3.5, 'excerpt' => __('Solid writing with occasional info dumps. Still finishing because the cast is strong.', 'default'), 'date' => __('Feb 19, 2026', 'default'), 'net' => 2],
+                        ];
+                    }
+                    $story_reviews_url = $story_id > 0 ? get_permalink($story_id) : '';
+                    ?>
+                    <article class="hw-analytics-ws-card hw-analytics-card hw-analytics-ws-card--reviews hw-analytics-ws-card--wide">
+                        <div class="hw-analytics-reviews-head">
+                            <div>
+                                <h3><?php esc_html_e('Reader Reviews', 'default'); ?></h3>
+                                <p><?php esc_html_e('Written reviews left on this story, newest first.', 'default'); ?></p>
+                            </div>
+                            <?php if ($story_reviews_url) : ?>
+                                <a class="hw-analytics-link" href="<?php echo esc_url($story_reviews_url); ?>"><?php esc_html_e('Open on story page', 'default'); ?></a>
+                            <?php endif; ?>
+                        </div>
+                        <?php if (empty($review_rows)) : ?>
+                            <p class="hw-analytics-ws-low-data"><?php esc_html_e('No written reviews yet.', 'default'); ?></p>
+                        <?php else : ?>
+                            <ul class="hw-analytics-reviews-list" data-hw-analytics-reviews>
+                                <?php foreach ($review_rows as $idx => $rev) :
+                                    $extra = $idx >= 3 ? ' is-extra' : '';
+                                    $rating = (float) ($rev['rating'] ?? 0);
+                                    ?>
+                                    <li class="hw-analytics-reviews-list__item<?php echo esc_attr($extra); ?>" <?php echo $idx >= 3 ? 'hidden' : ''; ?>>
+                                        <div class="hw-analytics-reviews-list__meta">
+                                            <strong><?php echo esc_html((string) ($rev['author'] ?? '')); ?></strong>
+                                            <span class="hw-analytics-reviews-list__rating"><?php echo esc_html($rating > 0 ? number_format_i18n($rating, 1) . '★' : '—'); ?></span>
+                                            <em><?php echo esc_html((string) ($rev['date'] ?? '')); ?></em>
+                                        </div>
+                                        <?php if (!empty($rev['excerpt'])) : ?>
+                                            <p><?php echo esc_html((string) $rev['excerpt']); ?></p>
+                                        <?php else : ?>
+                                            <p class="hw-analytics-ws-meta"><?php esc_html_e('Rating only — no written review text.', 'default'); ?></p>
+                                        <?php endif; ?>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                            <?php if (count($review_rows) > 3) : ?>
+                                <button type="button" class="hw-analytics-btn hw-analytics-btn--ghost" data-hw-analytics-reviews-toggle aria-expanded="false">
+                                    <?php esc_html_e('View all reviews', 'default'); ?>
+                                </button>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </article>
                 </div>
+            <?php else : ?>
+                <p class="hw-analytics-ws-low-data"><?php esc_html_e('Unknown analytics section.', 'default'); ?></p>
             <?php endif; ?>
         </section>
         <?php
@@ -814,10 +1706,38 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                 <p class="hw-analytics-page__low-data" role="status"><?php echo esc_html((string) ($data['low_data_message'] ?? '')); ?></p>
             <?php endif; ?>
 
+            <?php if (function_exists('hw_ad_demo_is_admin_preview') && hw_ad_demo_is_admin_preview()) :
+                $seed_url = wp_nonce_url(
+                    add_query_arg(['hw_seed_demo' => '1'], function_exists('hw_author_dashboard_panel_url') ? hw_author_dashboard_panel_url('analytics') : home_url('/studio/?hw_dashboard=analytics')),
+                    'hw_seed_demo'
+                );
+                $demo_url = function_exists('hw_ad_analytics_panel_url')
+                    ? hw_ad_analytics_panel_url([
+                        'hw_demo' => '1',
+                        'hw_story' => $story_id,
+                        'hw_analytics_tab' => $active_tab,
+                        'hw_range' => $range_days,
+                    ])
+                    : add_query_arg(['hw_demo' => '1', 'hw_analytics_tab' => $active_tab], home_url('/studio/?hw_dashboard=analytics'));
+                ?>
+                <p class="hw-analytics-page__demo-tools" role="note">
+                    <a href="<?php echo esc_url($seed_url); ?>"><?php esc_html_e('Create / refresh demo story with populated stats', 'default'); ?></a>
+                    ·
+                    <a href="<?php echo esc_url($demo_url); ?>"><?php esc_html_e('Force demo charts (hw_demo=1)', 'default'); ?></a>
+                </p>
+            <?php endif; ?>
+
             <header class="hw-analytics-page__header">
                 <div class="hw-analytics-page__header-copy">
                     <h1 class="hw-analytics-page__title"><?php esc_html_e('Analytics', 'default'); ?></h1>
-                    <p class="hw-analytics-page__subtitle"><?php esc_html_e('Understand how readers discover, read, and return to your stories.', 'default'); ?></p>
+                    <p class="hw-analytics-page__subtitle">
+                        <?php esc_html_e('Understand how readers discover, read, and return to your stories.', 'default'); ?>
+                        <?php if (function_exists('hw_almanac_topic_url')) : ?>
+                            <a class="hw-gb-link" href="<?php echo esc_url(hw_almanac_topic_url('understanding-analytics')); ?>"><?php esc_html_e('Author’s Almanac', 'default'); ?></a>
+                        <?php elseif (function_exists('hw_guidebook_learn_more_link')) : ?>
+                            <?php echo hw_guidebook_learn_more_link('understanding-analytics', __('Guidebook', 'default')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                        <?php endif; ?>
+                    </p>
                 </div>
                 <div class="hw-analytics-page__header-actions">
                     <?php if (!empty($stories)) : ?>
@@ -829,6 +1749,7 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                                     $url = hw_ad_analytics_panel_url([
                                         'hw_story' => $sid,
                                         'hw_range' => $range_days,
+                                        'hw_analytics_tab' => $active_tab,
                                     ]);
                                     ?>
                                     <option value="<?php echo esc_url($url); ?>" <?php selected($sid, $story_id); ?>>
@@ -846,6 +1767,7 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                                 $url = hw_ad_analytics_panel_url([
                                     'hw_story' => $story_id,
                                     'hw_range' => $days,
+                                    'hw_analytics_tab' => $active_tab,
                                 ]);
                                 ?>
                                 <option value="<?php echo esc_url($url); ?>" <?php selected($range_days, $days); ?>>
@@ -889,6 +1811,7 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                 <?php
                 echo hw_ad_render_analytics_workspace_tab($active_tab, [
                     'story_id' => $story_id,
+                    'demo' => !empty($data['demo']),
                     'timeframe' => $timeframe,
                     'reader_status' => $reader_status,
                     'engagement' => $engagement,
@@ -938,17 +1861,35 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                     </div>
                 </div>
                 <div class="hw-analytics-hero__center">
-                    <p class="hw-analytics-hero__health-label"><?php esc_html_e('Story Health', 'default'); ?></p>
+                    <p class="hw-analytics-hero__health-label"><?php echo function_exists('hw_almanac_term') ? hw_almanac_term('story-health') : esc_html__('Story Health', 'default'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
                     <p class="hw-analytics-hero__health-status hw-analytics-hero__health-status--<?php echo esc_attr(sanitize_html_class(strtolower((string) ($health['status_key'] ?? 'building')))); ?>">
                         <?php echo esc_html((string) ($health['status'] ?? __('BUILDING', 'default'))); ?>
                     </p>
                     <p class="hw-analytics-hero__summary"><?php echo esc_html((string) ($health['summary'] ?? '')); ?></p>
+                    <?php
+                    $signal_lines = !empty($recommendations) ? $recommendations : $insights;
+                    $primary_signal = '';
+                    foreach ((array) $signal_lines as $line) {
+                        $line = trim((string) $line);
+                        if ($line !== '') {
+                            $primary_signal = $line;
+                            break;
+                        }
+                    }
+                    if ($primary_signal !== '') :
+                        ?>
+                        <div class="hw-analytics-hero__next">
+                            <span class="hw-analytics-hero__next-label"><?php esc_html_e('Signals', 'default'); ?></span>
+                            <p class="hw-analytics-hero__next-text"><?php echo esc_html($primary_signal); ?></p>
+                            <a class="hw-analytics-link" href="<?php echo esc_url(hw_ad_analytics_panel_url(['hw_story' => $story_id, 'hw_range' => $range_days, 'hw_analytics_tab' => 'retention'])); ?>"><?php esc_html_e('Open Retention diagnostics', 'default'); ?></a>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 <div class="hw-analytics-hero__side">
                     <div class="hw-analytics-hero__momentum">
                         <span class="hw-analytics-hero__momentum-crest" aria-hidden="true"><?php echo hw_author_dashboard_icon('fire'); // phpcs:ignore ?></span>
                         <div class="hw-analytics-hero__momentum-copy">
-                            <span class="hw-analytics-hero__mini-label"><?php esc_html_e('Momentum', 'default'); ?></span>
+                            <span class="hw-analytics-hero__mini-label"><?php echo function_exists('hw_almanac_term') ? hw_almanac_term('momentum') : esc_html__('Momentum', 'default'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                             <strong class="hw-analytics-hero__momentum-value"><?php echo esc_html($momentum_display); ?></strong>
                             <small><?php echo esc_html((string) ($hero_momentum['period'] ?? __('Discovery velocity', 'default'))); ?></small>
                         </div>
@@ -1081,12 +2022,12 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                             <strong data-hw-analytics-summary-source-label><?php esc_html_e('Strongest growth source', 'default'); ?></strong><br />
                             <span data-hw-analytics-summary-source-text><?php echo esc_html((string) ($chart_summary['source'] ?? '')); ?></span>
                         </p>
-                        <span class="hw-analytics-link hw-analytics-link--disabled" data-hw-analytics-summary-action><?php esc_html_e('View full growth analytics', 'default'); ?></span>
+                        <a class="hw-analytics-link" data-hw-analytics-summary-action href="<?php echo esc_url(hw_ad_analytics_panel_url(['hw_story' => $story_id, 'hw_range' => $range_days, 'hw_analytics_tab' => 'readers'])); ?>"><?php esc_html_e('Open Readers', 'default'); ?></a>
                     </aside>
                 </div>
             </section>
 
-            <div class="hw-analytics-grid">
+            <div class="hw-analytics-grid hw-analytics-grid--overview">
                 <article class="hw-analytics-panel hw-analytics-card">
                     <?php echo hw_ad_analytics_section_head('users', __('Reader Status Snapshot', 'default'), __('How readers are tracking your story.', 'default')); // phpcs:ignore ?>
                     <?php
@@ -1122,111 +2063,43 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                             </li>
                         <?php endforeach; ?>
                     </ul>
-                    <span class="hw-analytics-link hw-analytics-link--disabled"><?php esc_html_e('View full reader breakdown', 'default'); ?></span>
+                    <a class="hw-analytics-link" href="<?php echo esc_url(hw_ad_analytics_panel_url(['hw_story' => $story_id, 'hw_range' => $range_days, 'hw_analytics_tab' => 'readers'])); ?>"><?php esc_html_e('Open Readers', 'default'); ?></a>
                 </article>
 
-                <article class="hw-analytics-panel hw-analytics-card">
-                    <?php echo hw_ad_analytics_section_head('heart', __('Engagement Snapshot', 'default'), __('How readers interact with your story.', 'default')); // phpcs:ignore ?>
-                    <div class="hw-analytics-metric-grid">
+                <div class="hw-analytics-fan-rail">
+                    <article class="hw-analytics-panel hw-analytics-card hw-analytics-panel--fan">
                         <?php
-                        $eng_icons = [
-                            'reviews' => 'star',
-                            'comments' => 'comment',
-                            'likes' => 'heart',
-                            'favorites' => 'heart',
-                            'lists' => 'layers',
-                            'follows' => 'users',
-                        ];
-                        foreach ($engagement as $row) :
-                            $key = (string) ($row['key'] ?? '');
-                            echo hw_ad_analytics_metric_tile($row, $eng_icons[$key] ?? 'chart'); // phpcs:ignore
-                        endforeach;
+                        $fan_score_title = function_exists('hw_almanac_term')
+                            ? hw_almanac_term('fan-score')
+                            : __('Fan Score', 'default');
+                        echo hw_ad_analytics_section_head('fire', $fan_score_title, __('Audience devotion — not a star rating.', 'default'), function_exists('hw_almanac_term')); // phpcs:ignore
                         ?>
-                    </div>
-                    <span class="hw-analytics-link hw-analytics-link--disabled"><?php esc_html_e('View full engagement', 'default'); ?></span>
-                </article>
+                        <div class="hw-analytics-fan-score">
+                            <strong class="hw-analytics-fan-score__value"><?php echo esc_html($fan['fan_score'] !== null ? number_format_i18n((float) $fan['fan_score'], 0) : __('N/A', 'default')); ?></strong>
+                            <span class="hw-analytics-fan-score__label"><?php echo esc_html((string) ($fan['fan_score_label'] ?? '')); ?></span>
+                        </div>
+                        <a class="hw-analytics-link" href="<?php echo esc_url(hw_ad_analytics_panel_url(['hw_story' => $story_id, 'hw_range' => $range_days, 'hw_analytics_tab' => 'reception'])); ?>"><?php esc_html_e('See how Fan Score is calculated', 'default'); ?></a>
+                    </article>
 
-                <article class="hw-analytics-panel hw-analytics-card hw-analytics-panel--fan">
-                    <?php echo hw_ad_analytics_section_head('fire', __('Fan Intelligence Snapshot', 'default'), __('Audience health &mdash; not a user rating.', 'default')); // phpcs:ignore ?>
-                    <div class="hw-analytics-fan-crest" aria-hidden="true"><?php echo hw_author_dashboard_icon('fire'); // phpcs:ignore ?></div>
-                    <div class="hw-analytics-fan-score">
-                        <span class="hw-analytics-fan-score__eyebrow"><?php esc_html_e('Fan Score', 'default'); ?></span>
-                        <strong class="hw-analytics-fan-score__value"><?php echo esc_html($fan['fan_score'] !== null ? number_format_i18n((float) $fan['fan_score'], 0) : __('N/A', 'default')); ?></strong>
-                        <span class="hw-analytics-fan-score__label"><?php echo esc_html((string) ($fan['fan_score_label'] ?? '')); ?></span>
-                        <p class="hw-analytics-fan-score__disclaimer"><?php esc_html_e('Audience Health &mdash; Not a user rating.', 'default'); ?></p>
-                    </div>
-                    <ul class="hw-analytics-list hw-analytics-list--compact hw-analytics-list--fan">
-                        <li><span><?php esc_html_e('Fan Loyalty', 'default'); ?></span><span><?php echo esc_html($fan['fan_loyalty'] !== null ? number_format_i18n((float) $fan['fan_loyalty'], 0) : __('N/A', 'default')); ?></span></li>
-                        <li><span><?php esc_html_e('Fan Strength', 'default'); ?></span><span><?php echo esc_html($fan['fan_strength'] !== null ? number_format_i18n((float) $fan['fan_strength'], 0) : __('N/A', 'default')); ?></span></li>
-                        <li><span><?php esc_html_e('Community Engagement', 'default'); ?></span><span><?php echo esc_html($fan['community_engagement'] !== null ? number_format_i18n((float) $fan['community_engagement'], 0) : __('N/A', 'default')); ?></span></li>
-                        <li><span><?php esc_html_e('Strong Fans', 'default'); ?></span><span><?php echo esc_html($fan['strong_fans'] !== null ? hw_author_dashboard_format_number((int) $fan['strong_fans']) : __('N/A', 'default')); ?></span></li>
-                        <li><span><?php esc_html_e('Returning Readers', 'default'); ?></span><span><?php echo esc_html($fan['returning_readers'] !== null ? hw_author_dashboard_format_number((int) $fan['returning_readers']) : __('N/A', 'default')); ?></span></li>
-                        <li><span><?php esc_html_e('Readers Active After Updates', 'default'); ?></span><span><?php echo esc_html($fan['active_after_updates'] !== null ? hw_author_dashboard_format_number((int) $fan['active_after_updates']) : __('N/A', 'default')); ?></span></li>
-                    </ul>
-                    <span class="hw-analytics-link hw-analytics-link--disabled"><?php esc_html_e('View full fan intelligence', 'default'); ?></span>
-                </article>
+                    <article class="hw-analytics-panel hw-analytics-card hw-analytics-panel--activity" aria-label="<?php esc_attr_e('Recent activity', 'default'); ?>">
+                        <?php echo hw_ad_analytics_section_head('fire', __('Recent Activity', 'default'), __('Latest reader and platform signals.', 'default')); // phpcs:ignore ?>
+                        <?php if (!empty($activity)) : ?>
+                            <ul class="hw-analytics-activity__list">
+                                <?php foreach (array_slice($activity, 0, 5) as $item) : ?>
+                                    <li>
+                                        <span class="hw-analytics-activity__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon((string) ($item['icon'] ?? 'fire')); // phpcs:ignore ?></span>
+                                        <span><?php echo esc_html((string) ($item['text'] ?? '')); ?></span>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php else : ?>
+                            <p class="hw-analytics-empty"><?php esc_html_e('No recent activity yet.', 'default'); ?></p>
+                        <?php endif; ?>
+                    </article>
+                </div>
 
-                <article class="hw-analytics-panel hw-analytics-card">
-                    <?php echo hw_ad_analytics_section_head('target', __('Rankings & Placements', 'default'), __('Where your story appears across Hearthwrite.', 'default')); // phpcs:ignore ?>
-                    <ul class="hw-analytics-list hw-analytics-list--rank">
-                        <?php foreach ((array) ($rankings['rankings'] ?? []) as $row) : ?>
-                            <li>
-                                <span><?php echo esc_html((string) ($row['name'] ?? '')); ?></span>
-                                <span>
-                                    <?php
-                                    echo $row['rank'] !== null ? '#' . esc_html((string) $row['rank']) : esc_html__('N/A', 'default');
-                                    ?>
-                                    <em class="hw-analytics-rank-move hw-analytics-rank-move--<?php echo esc_attr((string) ($row['movement'] ?? 'flat')); ?>"><?php echo esc_html((string) ($row['movement_label'] ?? '')); ?></em>
-                                </span>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                    <?php if (!empty($rankings['placements'])) : ?>
-                        <p class="hw-analytics-placements"><strong><?php esc_html_e('Collection placements', 'default'); ?></strong><br /><?php echo esc_html(implode(', ', (array) $rankings['placements'])); ?></p>
-                    <?php endif; ?>
-                    <span class="hw-analytics-link hw-analytics-link--disabled"><?php esc_html_e('View placement impact', 'default'); ?></span>
-                </article>
-
-                <article class="hw-analytics-panel hw-analytics-card">
-                    <?php echo hw_ad_analytics_section_head('chart', __('Top Insights', 'default'), __('The most important patterns to review.', 'default')); // phpcs:ignore ?>
-                    <ul class="hw-analytics-signal-list hw-analytics-signal-list--insights">
-                        <?php foreach ($insights as $line) : ?>
-                            <li class="hw-analytics-signal-list__item">
-                                <span class="hw-analytics-signal-list__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('chart'); // phpcs:ignore ?></span>
-                                <span><?php echo esc_html((string) $line); ?></span>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                    <span class="hw-analytics-link hw-analytics-link--disabled"><?php esc_html_e('View all insights', 'default'); ?></span>
-                </article>
-
-                <article class="hw-analytics-panel hw-analytics-card">
-                    <?php echo hw_ad_analytics_section_head('quill', __('Recommended Next Actions', 'default'), __('Concrete actions to improve performance.', 'default')); // phpcs:ignore ?>
-                    <ul class="hw-analytics-signal-list hw-analytics-signal-list--actions">
-                        <?php foreach ($recommendations as $line) : ?>
-                            <li class="hw-analytics-signal-list__item">
-                                <span class="hw-analytics-signal-list__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('quill'); // phpcs:ignore ?></span>
-                                <span><?php echo esc_html((string) $line); ?></span>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                    <span class="hw-analytics-link hw-analytics-link--disabled"><?php esc_html_e('View all recommendations', 'default'); ?></span>
-                </article>
+                <?php echo hw_ad_analytics_render_visibility_card($rankings, $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             </div>
-
-            <?php if (!empty($activity)) : ?>
-                <section class="hw-analytics-activity hw-analytics-card" aria-label="<?php esc_attr_e('Recent activity', 'default'); ?>">
-                    <?php echo hw_ad_analytics_section_head('fire', __('Recent Activity', 'default'), __('Latest signals from readers and the platform.', 'default')); // phpcs:ignore ?>
-                    <ul class="hw-analytics-activity__list">
-                        <?php foreach ($activity as $item) : ?>
-                            <li>
-                                <span class="hw-analytics-activity__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon((string) ($item['icon'] ?? 'fire')); // phpcs:ignore ?></span>
-                                <span><?php echo esc_html((string) ($item['text'] ?? '')); ?></span>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                </section>
-            <?php endif; ?>
             <?php endif; ?>
         </section>
         <?php

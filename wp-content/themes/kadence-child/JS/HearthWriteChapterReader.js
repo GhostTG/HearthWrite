@@ -159,7 +159,7 @@
     }
   }
 
-  /** Shortcode markup omits data-* hooks; wire first font row + line/width rows by block order. */
+  /** Shortcode markup may omit data-* hooks; wire font/line rows by block order. Width uses presets. */
   function wireReaderToolControlAttributes(root) {
     var toolRoot = root.querySelector('.hw-reader-panel--tools .hw-reader-tools');
     if (!toolRoot || toolRoot.getAttribute('data-hw-reader-tools-wired') === '1') return;
@@ -172,7 +172,11 @@
     if (groups.length >= 4) {
       setTripletControlAttrs(groups[0], 'data-reader-font', ['decrease', 'default', 'increase']);
       setTripletControlAttrs(groups[2], 'data-reader-line-height', ['decrease', 'default', 'increase']);
-      setTripletControlAttrs(groups[3], 'data-reader-width', ['decrease', 'default', 'increase']);
+      var widthGroup = groups[3];
+      var presetBtns = widthGroup.querySelectorAll('[data-hw-reader-width-preset]');
+      if (presetBtns.length < 3) {
+        setTripletControlAttrs(widthGroup, 'data-hw-reader-width-preset', ['narrow', 'comfortable', 'wide']);
+      }
     }
     toolRoot.setAttribute('data-hw-reader-tools-wired', '1');
   }
@@ -275,10 +279,15 @@
   }
 
   function syncFocusWidthButtons(root, preset) {
-    root.querySelectorAll('[data-hw-focus-width]').forEach(function (btn) {
-      var mode = String(btn.getAttribute('data-hw-focus-width') || '');
+    root.querySelectorAll('[data-hw-focus-width], [data-hw-reader-width-preset]').forEach(function (btn) {
+      var mode = String(
+        btn.getAttribute('data-hw-focus-width') ||
+        btn.getAttribute('data-hw-reader-width-preset') ||
+        ''
+      );
       var active = mode === preset;
       btn.classList.toggle('is-active', active);
+      btn.classList.toggle('is-selected', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
   }
@@ -294,6 +303,9 @@
       if (on) {
         chrome.classList.add('hw-focus-toolbar-visible');
         chrome.classList.remove('hw-focus-toolbar-hidden');
+      } else {
+        chrome.classList.remove('hw-focus-toolbar-visible');
+        chrome.classList.add('hw-focus-toolbar-hidden');
       }
     }
     if (foot) foot.hidden = !on;
@@ -538,20 +550,23 @@
   }
 
   function getChapterAtViewportCenter(chapters) {
-    var y = (window.innerHeight || 0) * 0.45;
+    // Prefer the reading line (~28% from top) so scrolling up into a prior chapter updates promptly.
+    var y = (window.innerHeight || 0) * 0.28;
+    var containing = null;
+    chapters.forEach(function (chapter) {
+      var rect = chapter.getBoundingClientRect();
+      if (rect.top <= y && rect.bottom >= y) {
+        containing = chapter;
+      }
+    });
+    if (containing) return containing;
+
     var best = null;
     var bestDistance = Infinity;
     chapters.forEach(function (chapter) {
       var rect = chapter.getBoundingClientRect();
-      if (rect.top <= y && rect.bottom >= y) {
-        best = chapter;
-        bestDistance = 0;
-        return;
-      }
-      var distance = Math.min(
-        Math.abs(rect.top - y),
-        Math.abs(rect.bottom - y)
-      );
+      var mid = (rect.top + rect.bottom) / 2;
+      var distance = Math.abs(mid - y);
       if (distance < bestDistance) {
         best = chapter;
         bestDistance = distance;
@@ -589,7 +604,7 @@
     var scrolled = Math.min(Math.max(-rect.top, 0), scrollable);
 
     if (rect.height <= viewportH) {
-      var center = viewportH * 0.45;
+      var center = viewportH * 0.28;
       return rect.top <= center ? 1 : 0;
     }
 
@@ -599,24 +614,31 @@
   function getCurrentActiveChapter(stream) {
     if (!stream) return null;
     collectReaderChapters(stream);
-    var a = null;
-    if (state.activeChapterId && state.loadedChapters[state.activeChapterId]) {
-      a = state.loadedChapters[state.activeChapterId];
-    }
-    if (!a) {
-      a = getChapterAtViewportCenter(chapters) || getActiveChapterByViewport(chapters) || resolveDominantChapterSection(stream);
-    }
+    var a =
+      getChapterAtViewportCenter(chapters) ||
+      getActiveChapterByViewport(chapters) ||
+      resolveDominantChapterSection(stream);
     if (a) return a;
+    if (state.activeChapterId && state.loadedChapters[state.activeChapterId]) {
+      return state.loadedChapters[state.activeChapterId];
+    }
     return stream.querySelector('.hw-reader-chapter[data-chapter-id]');
+  }
+
+  function resolveActiveChapterSection(stream) {
+    collectReaderChapters(stream);
+    return (
+      getChapterAtViewportCenter(chapters) ||
+      getActiveChapterByViewport(chapters) ||
+      resolveDominantChapterSection(stream) ||
+      (state.activeChapterId ? state.loadedChapters[state.activeChapterId] : null) ||
+      null
+    );
   }
 
   function updateAllReaderProgress(root, stream) {
     if (!root || !stream) return;
-    collectReaderChapters(stream);
-    var chapter =
-      getChapterAtViewportCenter(chapters) ||
-      getActiveChapterByViewport(chapters) ||
-      resolveDominantChapterSection(stream);
+    var chapter = resolveActiveChapterSection(stream);
     if (!chapter) return;
     var chapterProgress = getChapterProgress(chapter);
     updateReaderProgressUI(root, chapter, chapterProgress);
@@ -881,7 +903,7 @@
     var likedOn = !!payload.liked;
     var commentCount = String(payload.comment_count || 0);
     var discussionLabel = String(cfg.discussionLabel || 'Discussion');
-    var discussionCta = String(cfg.discussionCta || 'Join the conversation');
+    var discussionCta = String(cfg.discussionCta || 'Talk about this chapter');
     var nextLabel = String(cfg.nextLabel || 'Continue to Next Chapter');
     var icons = (cfg && cfg.icons) || {};
     var iconClock = String(icons.clock || '◷');
@@ -903,7 +925,7 @@
       '      <span class="hw-chapter-main__meta-icon" aria-hidden="true">' + iconHeart + '</span></button>' +
       '    <span data-chapter-like-count>' + likeCount + '</span></span>' +
       '  <span>' + metaIconHtml(iconComment) + commentCount + '</span>' +
-      '  <button type="button" class="hw-chapter-main__meta-bookmark' + bookmarkClass + '" data-chapter-scroll-bookmark data-chapter-id="' + String(payload.chapter_id || 0) + '" aria-pressed="' + (bookmarkOn ? 'true' : 'false') + '" title="' + placeLabel + '">' + metaIconHtml(iconBookmark) + '</button>' +
+      '  <button type="button" class="hw-chapter-main__meta-bookmark hw-reader-bookmark' + bookmarkClass + '" data-chapter-scroll-bookmark data-chapter-id="' + String(payload.chapter_id || 0) + '" aria-pressed="' + (bookmarkOn ? 'true' : 'false') + '" title="' + placeLabel + '">' + metaIconHtml(iconBookmark) + '</button>' +
       '</div>' +
       '<div class="hw-chapter-main__ornament" aria-hidden="true"><span></span><span class="hw-chapter-main__ornament-icon">✦</span><span></span></div>' +
       '<article class="hw-reader-chapter-body hw-chapter-body hw-reader-content" data-hw-reader-article></article>' +
@@ -912,18 +934,11 @@
       '    <button type="button" class="hw-discussion-toggle" data-discussion-toggle aria-expanded="false">' +
       '      <span class="hw-discussion-title-wrap">' +
       '        <span class="hw-discussion-icon" aria-hidden="true">' + iconComment + '</span>' +
-      '        <strong>Discussion</strong>' +
+      '        <strong>' + discussionLabel + '</strong>' +
       '        <span class="hw-discussion-count" data-discussion-count>' + commentCount + '</span>' +
       '      </span>' +
+      '      <span class="hw-discussion-cta">' + discussionCta + '</span>' +
       '    </button>' +
-      '    <div class="hw-discussion-reaction-strip" data-discussion-reaction-summary role="group" aria-label="Chapter reactions">' +
-      '      <span class="hw-discussion-summary-pills" data-discussion-summary-pills></span>' +
-      '      <button type="button" class="hw-reaction-pill hw-reaction-more" data-emoji-more aria-label="All reactions">…</button>' +
-      '      <button type="button" class="hw-reaction-pill hw-reaction-add" data-open-reaction-picker title="Add reaction">' +
-      '        <span aria-hidden="true">＋</span>' +
-      '        <span>React</span>' +
-      '      </button>' +
-      '    </div>' +
       '    <button type="button" class="hw-discussion-chevron-toggle" data-discussion-toggle aria-expanded="false" aria-label="Show or hide discussion">' +
       '      <span class="hw-discussion-chevron" aria-hidden="true">⌄</span>' +
       '    </button>' +
@@ -933,7 +948,7 @@
       '      <div class="hw-discussion-composer">' +
       '        <div class="hw-discussion-form-avatar"><img src="https://www.gravatar.com/avatar/?d=mp&s=64" alt=""></div>' +
       '        <div class="hw-discussion-composer-main">' +
-      '          <textarea name="comment" placeholder="Join the conversation..."></textarea>' +
+      '          <textarea name="comment" placeholder="' + String(discussionCta).replace(/"/g, '&quot;') + '..."></textarea>' +
       '          <div class="hw-discussion-form-actions">' +
       '            <button type="submit" class="hw-discussion-submit">Post Comment</button>' +
       '          </div>' +
@@ -989,7 +1004,7 @@
     if (articleEl) articleEl.innerHTML = String(payload.chapter_html || '');
     refreshLikeStateFromSection(section);
     var discInit = section.querySelector('[data-reader-discussion]');
-    if (discInit) renderDiscussionSummaryPills(discInit, {});
+    if (discInit) { /* emoji reactions removed */ }
     return section;
   }
 
@@ -1057,9 +1072,22 @@
   }
 
   function updateProgress(root, stream, restBase, storyId, cfg, observer) {
-    var activeSection = state.loadedChapters[state.activeChapterId] || resolveDominantChapterSection(stream);
+    var activeSection = resolveActiveChapterSection(stream);
     if (!activeSection) return;
-    var chapterId = state.activeChapterId;
+    var chapterId = Number(activeSection.getAttribute('data-chapter-id') || 0) || 0;
+    if (!chapterId) return;
+    if (chapterId !== state.activeChapterId) {
+      // Cancel dwell timers on chapters we leave so short-chapter reveal does not fire late.
+      if (state.activeChapterId) {
+        var prevState = getChapterState(state.activeChapterId);
+        if (prevState.dwellTimer) {
+          clearTimeout(prevState.dwellTimer);
+          prevState.dwellTimer = null;
+        }
+      }
+      state.currentChapterProgress = 0;
+      setActiveChapter(activeSection, root);
+    }
     var chapterIndex = Math.max(1, Number(activeSection.getAttribute('data-chapter-index') || 1) || 1);
     var chapterState = getChapterState(chapterId);
     var pct = sectionProgressPct(activeSection);
@@ -1079,20 +1107,18 @@
           state.currentChapterProgress = 100;
           revealDiscussion(activeSection);
           refreshEndActions(root);
-          if (state.autoAdvanceEnabled) {
-            var nextIdForDwell = Number(activeSection.getAttribute('data-next-chapter-id') || 0) || 0;
-            if (nextIdForDwell && !state.loadedChapters[nextIdForDwell]) {
-              fetchChapterPayload(nextIdForDwell, restBase, storyId).then(function (payload) {
-                appendChapter(payload, stream, cfg, observer);
-              });
-            }
+          var nextIdForDwell = Number(activeSection.getAttribute('data-next-chapter-id') || 0) || 0;
+          if (nextIdForDwell && !state.loadedChapters[nextIdForDwell]) {
+            fetchChapterPayload(nextIdForDwell, restBase, storyId).then(function (payload) {
+              appendChapter(payload, stream, cfg, observer);
+            });
           }
           if (state.pendingRaf) return;
           state.pendingRaf = requestAnimationFrame(function () {
             state.pendingRaf = 0;
             updateActiveChapter(activeSection, root);
           });
-        }, 8000 + Math.floor(Math.random() * 7000));
+        }, 15000);
       }
     }
 
@@ -1149,6 +1175,7 @@
   }
 
   function syncToolButtonState(root, vals) {
+    var preset = readWidthPreset();
     root.querySelectorAll('[data-reader-font],[data-reader-line-height],[data-reader-width]').forEach(function (btn) {
       var active = false;
       var fontMode = btn.getAttribute('data-reader-font');
@@ -1165,6 +1192,7 @@
       btn.classList.toggle('is-selected', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    syncFocusWidthButtons(root, preset);
   }
 
   function scrollBookmarkKey(storyId) {
@@ -1334,7 +1362,13 @@
     if (!st) return;
 
     var bottomBtn = root.querySelector('[data-reader-bottom-like], .hw-reader-bottom-heart');
-    var bottomCount = root.querySelector('[data-reader-bottom-like-count], .hw-reader-bottom-heart-count');
+    var bottomCount = null;
+    if (bottomBtn) {
+      bottomCount = bottomBtn.querySelector('[data-reader-bottom-like-count], .hw-reader-bottom-heart-count');
+    }
+    if (!bottomCount) {
+      bottomCount = root.querySelector('[data-reader-bottom-like-count], .hw-reader-bottom-heart-count');
+    }
 
     if (bottomBtn) {
       bottomBtn.classList.toggle('is-active', !!st.liked);
@@ -1370,23 +1404,33 @@
   function hydrateBottomLikeBar(root, cfg) {
     var nav = root.querySelector('.hw-chapter-bottom');
     if (!nav) return;
+    var wrap = nav.querySelector('.hw-chapter-bottom__likes') || nav;
     var existing = nav.querySelector('[data-reader-bottom-like]');
     if (existing) {
       existing.classList.add('hw-reader-bottom-action', 'hw-reader-bottom-like-action');
       existing.classList.remove('hw-reader-bottom-heart');
       existing.setAttribute('title', 'Like this chapter');
       var innerCnt = existing.querySelector('[data-reader-bottom-like-count], .hw-reader-bottom-heart-count');
+      var countText = innerCnt ? String(innerCnt.textContent || '0') : '0';
       if (!innerCnt) {
+        var siblingCnt = wrap.querySelector('[data-reader-bottom-like-count], .hw-reader-bottom-heart-count');
+        if (siblingCnt && !existing.contains(siblingCnt)) {
+          countText = String(siblingCnt.textContent || '0');
+        }
         innerCnt = document.createElement('span');
         innerCnt.className = 'hw-reader-bottom-heart-count';
         innerCnt.setAttribute('data-reader-bottom-like-count', '');
-        innerCnt.textContent = '0';
+        innerCnt.textContent = countText;
       } else {
         innerCnt.classList.add('hw-reader-bottom-heart-count');
         innerCnt.setAttribute('data-reader-bottom-like-count', '');
       }
       existing.innerHTML = bottomHeartIconHtml(cfg);
       existing.appendChild(innerCnt);
+      // Remove orphan sibling counters outside the button (legacy markup).
+      wrap.querySelectorAll('[data-reader-bottom-like-count], .hw-reader-bottom-heart-count').forEach(function (el) {
+        if (!existing.contains(el)) el.parentNode.removeChild(el);
+      });
       return;
     }
     var statics = nav.querySelectorAll('.hw-chapter-bottom__static');
@@ -1547,75 +1591,9 @@
     return root ? String(root.getAttribute('data-hw-story-id') || '0') : '0';
   }
 
-  /** Preset order to fill summary pill slots when fewer than four emojis have counts. */
-  var DISCUSSION_REACTION_PRESET = ['🔥', '❤️', '💡', '👏', '😂', '👀', '😮', '😭'];
+  function renderDiscussionSummaryPills() {}
 
-  function computeTopFourChapterReactionEmojis(map) {
-    var rows = Object.keys(map || {}).map(function (em) {
-      return { emoji: em, count: Number(map[em]) || 0 };
-    });
-    rows.sort(function (a, b) {
-      if (b.count !== a.count) return b.count - a.count;
-      return a.emoji > b.emoji ? 1 : -1;
-    });
-    var chosen = [];
-    var used = {};
-    rows.forEach(function (r) {
-      if (chosen.length >= 4) return;
-      if (r.count <= 0) return;
-      if (used[r.emoji]) return;
-      used[r.emoji] = true;
-      chosen.push(r.emoji);
-    });
-    var pi = 0;
-    while (chosen.length < 4 && pi < DISCUSSION_REACTION_PRESET.length) {
-      var em = DISCUSSION_REACTION_PRESET[pi++];
-      if (!used[em]) {
-        used[em] = true;
-        chosen.push(em);
-      }
-    }
-    return chosen;
-  }
-
-  function renderDiscussionSummaryPills(section, map) {
-    var wrap = section.querySelector('[data-discussion-summary-pills]');
-    if (!wrap) return;
-    var mine = String(section.getAttribute('data-my-chapter-emoji') || '');
-    var four = computeTopFourChapterReactionEmojis(map || {});
-    wrap.textContent = '';
-    four.forEach(function (em) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'hw-reaction-pill' + (mine && mine === em ? ' is-active' : '');
-      btn.setAttribute('data-emoji-choice', '');
-      btn.setAttribute('data-emoji', em);
-      btn.appendChild(document.createTextNode(em + ' '));
-      var span = document.createElement('span');
-      span.setAttribute('data-emoji-count', '');
-      span.textContent = String(Number(map && map[em] != null ? map[em] : 0) || 0);
-      btn.appendChild(span);
-      wrap.appendChild(btn);
-    });
-  }
-
-  function applyEmojiPayloadToSection(section, payload) {
-    if (!section || !payload) return;
-    var map = {};
-    (payload.counts || []).forEach(function (row) {
-      if (row && row.emoji) map[row.emoji] = Number(row.count) || 0;
-    });
-    section._hwEmojiCounts = map;
-    var mine = String(payload.mine || '');
-    section.setAttribute('data-my-chapter-emoji', mine);
-    renderDiscussionSummaryPills(section, map);
-    var four = computeTopFourChapterReactionEmojis(map);
-    var picker = section.querySelector('[data-open-reaction-picker]');
-    if (picker) {
-      var onPill = four.indexOf(mine) !== -1;
-      picker.classList.toggle('is-active', !!(mine && !onPill));
-    }
-  }
+  function applyEmojiPayloadToSection() {}
 
   function updateDiscussionCommentCount(section) {
     if (!section) return;
@@ -1962,11 +1940,6 @@
 
   function hydrateDiscussionOnOpen(section, cfg) {
     if (!section) return;
-    var chapterId = section.dataset ? String(section.dataset.chapterId || '') : '';
-    if (!chapterId) return;
-    postDiscussionAction(cfg, 'hw_get_chapter_emoji_reactions', { chapter_id: chapterId }).then(function (emRes) {
-      if (emRes && emRes.success && emRes.data) applyEmojiPayloadToSection(section, emRes.data);
-    });
     reloadDiscussionCommentsList(section, cfg);
   }
 
@@ -2386,28 +2359,6 @@
   });
 
   document.addEventListener('click', function (event) {
-    var moreBtn = event.target.closest('[data-emoji-more]');
-    if (moreBtn) {
-      var moreSection = moreBtn.closest('[data-reader-discussion]');
-      if (!moreSection) return;
-      event.preventDefault();
-      event.stopPropagation();
-      console.log('[HW Discussion] all emoji modal clicked');
-      openAllEmojiModal(moreSection);
-      return;
-    }
-
-    var addBtn = event.target.closest('[data-open-reaction-picker]');
-    if (addBtn) {
-      var addSection = addBtn.closest('[data-reader-discussion]');
-      if (!addSection) return;
-      event.preventDefault();
-      event.stopPropagation();
-      console.log('[HW Discussion] add reaction clicked');
-      openEmojiPickerModal(addSection);
-      return;
-    }
-
     var toggle = event.target.closest('[data-discussion-toggle]');
     if (toggle) {
       console.log('[HW Discussion] toggle clicked');
@@ -2485,18 +2436,11 @@
       if (commentElR) toggleReplyComposer(commentElR);
       return;
     }
-
-    var modalClose = event.target.closest('[data-emoji-modal-close]');
-    if (modalClose) {
-      var modal = document.querySelector('[data-discussion-emoji-modal]');
-      if (modal) modal.hidden = true;
-      return;
-    }
   });
 
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Enter' && event.key !== ' ') return;
-    var pill = event.target.closest('[data-emoji-more], [data-open-reaction-picker], .hw-discussion-chevron-toggle');
+    var pill = event.target.closest('.hw-discussion-chevron-toggle');
     if (!pill) return;
     event.preventDefault();
     pill.click();
@@ -2526,17 +2470,6 @@
     threads.forEach(function (item) {
       list.appendChild(item);
     });
-  });
-
-  document.addEventListener('input', function (event) {
-    var search = event.target.closest('[data-emoji-search]');
-    if (!search) return;
-    var modal = search.closest('[data-discussion-emoji-modal], [data-emoji-modal]');
-    if (!modal) return;
-    var chapterId = String(modal.getAttribute('data-modal-chapter-id') || '');
-    var mode = String(modal.getAttribute('data-modal-mode') || 'react');
-    var section = chapterId ? document.querySelector('[data-reader-discussion][data-chapter-id="' + chapterId + '"]') : null;
-    renderDiscussionEmojiGrid(section, mode, search.value || '');
   });
 
   function init() {
@@ -2624,7 +2557,7 @@
         state.visibleRatios[id] = entry.isIntersecting ? entry.intersectionRatio : 0;
       });
       collectReaderChapters(stream);
-      var section = getChapterAtViewportCenter(chapters) || getActiveChapterByViewport(chapters) || resolveDominantChapterSection(stream);
+      var section = resolveActiveChapterSection(stream);
       if (!section) return;
       var bestId = Number(section.getAttribute('data-chapter-id') || 0) || 0;
       if (!bestId) return;
@@ -2690,6 +2623,24 @@
         applyReaderVars(root, toolSettings);
         saveToolSettings(toolSettings);
         syncToolButtonState(root, toolSettings);
+        return;
+      }
+
+      var widthPresetBtn = event.target.closest('[data-hw-reader-width-preset]');
+      if (widthPresetBtn) {
+        var widthPreset = String(widthPresetBtn.getAttribute('data-hw-reader-width-preset') || WIDTH_PRESET_DEFAULT);
+        applyWidthPreset(root, toolSettings, widthPreset);
+        return;
+      }
+
+      var themeBtn = event.target.closest('[data-hw-reader-theme]');
+      if (themeBtn) {
+        applyReaderTheme(root, String(themeBtn.getAttribute('data-hw-reader-theme') || ''));
+        root.querySelectorAll('[data-hw-reader-theme]').forEach(function (btn) {
+          var active = String(btn.getAttribute('data-hw-reader-theme') || '') === String(themeBtn.getAttribute('data-hw-reader-theme') || '');
+          btn.classList.toggle('is-selected', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
         return;
       }
 
@@ -2804,7 +2755,7 @@
       state.pendingRaf = requestAnimationFrame(function () {
         state.pendingRaf = 0;
         collectReaderChapters(stream);
-        var dominant = getChapterAtViewportCenter(chapters) || getActiveChapterByViewport(chapters) || resolveDominantChapterSection(stream);
+        var dominant = resolveActiveChapterSection(stream);
         if (dominant) {
           var dominantId = Number(dominant.getAttribute('data-chapter-id') || 0) || 0;
           if (dominantId && dominantId !== state.activeChapterId) {
@@ -2832,49 +2783,6 @@
 
     requestProgressTick();
   }
-
-  document.addEventListener(
-    'click',
-    function (event) {
-      var probe = event.target.closest('[data-emoji-choice], [data-emoji], .hw-reaction-pill');
-      if (!probe) return;
-      var discussion = probe.closest('[data-reader-discussion]');
-      if (!discussion) return;
-      console.log('[HW Reaction Click]', {
-        target: event.target,
-        button: probe,
-        emoji: probe.dataset.emoji || probe.getAttribute('data-emoji'),
-        chapterId: discussion.dataset.chapterId
-      });
-    },
-    true
-  );
-
-  document.addEventListener('click', async function (event) {
-    var btn = event.target.closest('[data-emoji-choice]');
-    if (!btn) return;
-    var discussion = btn.closest('[data-reader-discussion]');
-    if (!discussion) return;
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    var emoji = btn.dataset.emoji || btn.getAttribute('data-emoji');
-    var chapter = discussion.closest('.hw-reader-chapter');
-    var chapterId = discussion.dataset.chapterId || (chapter && chapter.dataset.chapterId);
-
-    console.log('[HW Reaction] selected', { emoji: emoji, chapterId: chapterId });
-
-    if (!emoji || !chapterId) {
-      console.warn('[HW Reaction] missing emoji or chapterId');
-      return;
-    }
-
-    var modalEl = btn.closest('[data-emoji-modal], [data-discussion-emoji-modal]');
-    if (modalEl) modalEl.hidden = true;
-
-    await setChapterEmojiReaction(chapterId, emoji, discussion);
-  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

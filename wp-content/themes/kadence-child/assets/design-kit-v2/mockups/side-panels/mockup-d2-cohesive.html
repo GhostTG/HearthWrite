@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite — Option D cohesive polish</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f0a08;
+      --cream: #fff4e8;
+      --cream-soft: rgba(255, 244, 232, 0.78);
+      --muted: rgba(214, 184, 156, 0.72);
+      --ember: #f97316;
+      --ember-deep: #e85d04;
+      --line: rgba(253, 186, 116, 0.22);
+      --panel: rgba(20, 12, 9, 0.88);
+      --font-ui: "DM Sans", system-ui, sans-serif;
+      --font-display: "Playfair Display", Georgia, serif;
+      /* Live homepage field */
+      --hw-ember-bg:
+        radial-gradient(circle at 68% 8%, rgba(249, 115, 22, 0.2), transparent 34%),
+        radial-gradient(circle at 12% 12%, rgba(220, 38, 38, 0.12), transparent 30%),
+        linear-gradient(180deg, #0a0a0a 0%, #140a05 52%, #120b08 100%);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-ui);
+      color: var(--cream);
+      background:
+        radial-gradient(900px 420px at 50% 8%, rgba(249, 115, 22, 0.16), transparent 60%),
+        radial-gradient(1200px 700px at 50% -20%, #2a1810 0%, var(--bg) 55%);
+      padding: 28px 18px 72px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 1.7rem;
+    }
+    .lede {
+      max-width: 52rem;
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 0.95rem;
+    }
+    .fix {
+      max-width: 52rem;
+      margin: 0 0 20px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(20, 12, 9, 0.65);
+      font-size: 0.86rem;
+      color: var(--cream-soft);
+      line-height: 1.45;
+    }
+    .fix strong { color: var(--cream); }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: rgba(12, 8, 6, 0.55);
+      color: var(--cream-soft);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font: 600 0.8rem/1 var(--font-ui);
+      cursor: pointer;
+    }
+    .tab.is-active {
+      color: #1a0f0a;
+      border-color: rgba(255, 200, 140, 0.7);
+      background: linear-gradient(180deg, #ff9a3a, var(--ember) 55%, var(--ember-deep));
+      box-shadow: 0 8px 20px rgba(249, 115, 22, 0.28);
+    }
+    .panel { display: none; animation: fade .28s ease; }
+    .panel.is-active { display: block; }
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: none; }
+    }
+    .note {
+      margin: 0 0 12px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      max-width: 52rem;
+      line-height: 1.45;
+    }
+    .note strong { color: var(--cream-soft); }
+    .frame {
+      max-width: 1280px;
+      margin: 0 auto;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0a0705;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .frame > img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .stage {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: var(--hw-ember-bg);
+      background-attachment: local;
+    }
+    .stage__base {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      /* Dim the live shot slightly so flanks share one field */
+      filter: brightness(0.96) contrast(0.98);
+    }
+    .flank {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: clamp(160px, 20vw, 300px);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .flank--left { left: 0; }
+    .flank--right { right: 0; }
+    .flank img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Harsh original D overlay */
+    .ov-harsh .flank { opacity: 0.95; }
+    .ov-harsh .flank--left {
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 55%, transparent 100%);
+      mask-image: linear-gradient(to right, #000 0%, #000 55%, transparent 100%);
+    }
+    .ov-harsh .flank--right {
+      -webkit-mask-image: linear-gradient(to left, #000 0%, #000 55%, transparent 100%);
+      mask-image: linear-gradient(to left, #000 0%, #000 55%, transparent 100%);
+    }
+
+    /* Cohesive CSS compose */
+    .ov-cohesive .flank {
+      opacity: 0.72;
+      mix-blend-mode: soft-light;
+      filter: saturate(0.72) brightness(0.88) contrast(0.92);
+    }
+    .ov-cohesive .flank--left {
+      width: clamp(170px, 21vw, 310px);
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 38%, rgba(0,0,0,.45) 68%, transparent 100%);
+      mask-image: linear-gradient(to right, #000 0%, #000 38%, rgba(0,0,0,.45) 68%, transparent 100%);
+    }
+    .ov-cohesive .flank--right {
+      width: clamp(170px, 21vw, 310px);
+      -webkit-mask-image: linear-gradient(to left, #000 0%, #000 38%, rgba(0,0,0,.45) 68%, transparent 100%);
+      mask-image: linear-gradient(to left, #000 0%, #000 38%, rgba(0,0,0,.45) 68%, transparent 100%);
+    }
+    .ov-cohesive::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      background:
+        linear-gradient(90deg, rgba(10,10,10,.35) 0%, transparent 18%, transparent 82%, rgba(10,10,10,.35) 100%),
+        radial-gradient(ellipse 70% 80% at 50% 40%, rgba(8,5,3,.22), transparent 70%);
+    }
+
+    /* Remapped plates — already charcoal-pulled */
+    .ov-remap .flank {
+      opacity: 0.88;
+      mix-blend-mode: normal;
+      filter: none;
+    }
+    .ov-remap .flank--left {
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 42%, rgba(0,0,0,.4) 70%, transparent 100%);
+      mask-image: linear-gradient(to right, #000 0%, #000 42%, rgba(0,0,0,.4) 70%, transparent 100%);
+    }
+    .ov-remap .flank--right {
+      -webkit-mask-image: linear-gradient(to left, #000 0%, #000 42%, rgba(0,0,0,.4) 70%, transparent 100%);
+      mask-image: linear-gradient(to left, #000 0%, #000 42%, rgba(0,0,0,.4) 70%, transparent 100%);
+    }
+    .ov-remap::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: var(--hw-ember-bg);
+      opacity: 0.55;
+    }
+    .ov-remap .stage__base { z-index: 0; opacity: 0.92; }
+    .ov-remap .flank { z-index: 2; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      max-width: 1280px;
+      margin: 24px auto 0;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      padding: 0;
+      color: inherit;
+      font: inherit;
+    }
+    .card.is-active {
+      border-color: rgba(255, 180, 100, 0.55);
+      box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35);
+    }
+    .card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      object-position: center top;
+    }
+    .card .meta { padding: 10px 12px 12px; }
+    .card .meta h2 {
+      margin: 0 0 4px;
+      font-family: var(--font-display);
+      font-size: 0.98rem;
+    }
+    .card .meta p {
+      margin: 0;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .sub {
+      max-width: 1280px;
+      margin: 18px auto 0;
+    }
+    .sub h3 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Option D — cohesive polish</h1>
+  <p class="lede">
+    Same fireplace + shelves idea, tuned so gutters share the homepage charcoal / soft-ember field
+    instead of sitting as a separate bright painting.
+  </p>
+  <div class="fix">
+    <strong>What changed:</strong> crush pale stone &amp; neon fire into deep ember; longer soft dissolve;
+    lower opacity / soft-light blend; optional charcoal veil so flanks feel continuous with
+    <code>#0a0a0a → #140a05</code>.
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab is-active" data-tab="ember">D2 · Ember field</button>
+    <button type="button" class="tab" data-tab="quiet">D2 · Quiet</button>
+    <button type="button" class="tab" data-tab="soft">D2 · Soft</button>
+    <button type="button" class="tab" data-tab="remap">Live remap plates</button>
+    <button type="button" class="tab" data-tab="css">Live CSS blend</button>
+    <button type="button" class="tab" data-tab="orig">D original (clash)</button>
+  </div>
+
+  <section class="panel is-active" id="panel-ember">
+    <p class="note"><strong>D2 · Ember field</strong> — Best cohesion candidate. Firelight as atmosphere inside one continuous charcoal field.</p>
+    <div class="frame"><img src="mockup-side-panels-d2-cohesive-emberfield.png" alt="D2 ember field cohesive mockup" /></div>
+  </section>
+
+  <section class="panel" id="panel-quiet">
+    <p class="note"><strong>D2 · Quiet</strong> — Lower contrast ink-wash; hearth + shelves still readable but subdued.</p>
+    <div class="frame"><img src="mockup-side-panels-d2-cohesive-quiet.png" alt="D2 quiet cohesive mockup" /></div>
+  </section>
+
+  <section class="panel" id="panel-soft">
+    <p class="note"><strong>D2 · Soft</strong> — Softer dissolve; still narrative shelves / fireplace, less spotlight fire.</p>
+    <div class="frame"><img src="mockup-side-panels-d2-cohesive-soft.png" alt="D2 soft cohesive mockup" /></div>
+  </section>
+
+  <section class="panel" id="panel-remap">
+    <p class="note"><strong>Live remap</strong> — Original Recraft D plates color-pulled toward charcoal + deep ember, overlaid on the real homepage screenshot.</p>
+    <div class="frame"><div class="stage ov-remap">
+      <img class="stage__base" src="hw-homepage-current-viewport.png" alt="" />
+      <div class="flank flank--left" aria-hidden="true"><img src="hw-flank-d2-shelves-left-cohesive.png" alt="" /></div>
+      <div class="flank flank--right" aria-hidden="true"><img src="hw-flank-d2-fireplace-right-cohesive.png" alt="" /></div>
+    </div></div>
+  </section>
+
+  <section class="panel" id="panel-css">
+    <p class="note"><strong>Live CSS blend</strong> — Same original D plates, but soft-light + desaturate + long mask + charcoal edge veil (implementable without new art).</p>
+    <div class="frame"><div class="stage ov-cohesive">
+      <img class="stage__base" src="hw-homepage-current-viewport.png" alt="" />
+      <div class="flank flank--left" aria-hidden="true"><img src="hw-recraft-flank-d-shelves-left-v1.png" alt="" /></div>
+      <div class="flank flank--right" aria-hidden="true"><img src="hw-recraft-flank-d-fireplace-close-v2.png" alt="" /></div>
+    </div></div>
+  </section>
+
+  <section class="panel" id="panel-orig">
+    <p class="note"><strong>D original</strong> — Harsh contrast reference (bright fire / pale stone vs charcoal UI).</p>
+    <div class="frame"><img src="mockup-side-panels-d-fireplace-shelves.png" alt="Original D mockup" /></div>
+    <div class="sub">
+      <h3>Harsh overlay on live shot</h3>
+      <div class="frame"><div class="stage ov-harsh">
+        <img class="stage__base" src="hw-homepage-current-viewport.png" alt="" />
+        <div class="flank flank--left" aria-hidden="true"><img src="hw-recraft-flank-d-shelves-left-v1.png" alt="" /></div>
+        <div class="flank flank--right" aria-hidden="true"><img src="hw-recraft-flank-d-fireplace-close-v2.png" alt="" /></div>
+      </div></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <button type="button" class="card is-active" data-jump="ember">
+      <img src="mockup-side-panels-d2-cohesive-emberfield.png" alt="" />
+      <div class="meta"><h2>Ember field</h2><p>Most continuous with page void</p></div>
+    </button>
+    <button type="button" class="card" data-jump="quiet">
+      <img src="mockup-side-panels-d2-cohesive-quiet.png" alt="" />
+      <div class="meta"><h2>Quiet</h2><p>Low-contrast wash</p></div>
+    </button>
+    <button type="button" class="card" data-jump="soft">
+      <img src="mockup-side-panels-d2-cohesive-soft.png" alt="" />
+      <div class="meta"><h2>Soft</h2><p>Softer fire, same story</p></div>
+    </button>
+    <button type="button" class="card" data-jump="orig">
+      <img src="mockup-side-panels-d-fireplace-shelves.png" alt="" />
+      <div class="meta"><h2>Original D</h2><p>Clash reference</p></div>
+    </button>
+  </div>
+
+  <script>
+    const tabs = [...document.querySelectorAll('.tab')];
+    const cards = [...document.querySelectorAll('.card')];
+    const panels = Object.fromEntries(
+      ['ember','quiet','soft','remap','css','orig'].map((k) => [k, document.getElementById('panel-' + k)])
+    );
+    function show(key) {
+      tabs.forEach((t) => t.classList.toggle('is-active', t.dataset.tab === key));
+      cards.forEach((c) => c.classList.toggle('is-active', c.dataset.jump === key));
+      Object.entries(panels).forEach(([k, el]) => el.classList.toggle('is-active', k === key));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab)));
+    cards.forEach((c) => c.addEventListener('click', () => show(c.dataset.jump)));
+  </script>
+</body>
+</html>

@@ -30,15 +30,81 @@ The dashboard should answer:
 
 - Overview
 - Stories
-- Analytics
-- Readers
-- Comments
-- Revenue
-- Discovery
-- Scheduling
+- Analytics (Overview · Readers · Reading · Chapters · Reception)
+- **Almanac** (Author’s Almanac — Studio score literacy over the same Guidebook CPT)
 - Community
-- Customization
+- Monetization
 - Settings
+
+Story-scoped: Manage, Chapters, Create Story.
+
+**Chapters (Studio):** Nested **Story structure** rail — volumes contain arcs; chapters drag to reorder globally or drop onto an arc to assign. Chapter editor includes Volume / Arc selects. Public story page mirrors grouping in the Chapters tab TOC (`HearthWriteStoryStructure.php`).
+
+**Community (Studio):** Topics / Replies / Reports only — pulse (hot + unanswered topics) above the report queue; deep links to public story hearths. Vocabulary: **Community** = story/genre topic spaces; **Discussion** = chapter-local only; **Reviews** = ratings. Audience “Chapter engagement” is not forum topics. Reception Fan Score meter uses **Topic activity** (not “Community heat”).
+
+**Stories (Creator Library):** signaled bookshelf — pulse (live / drafts / need care), health backlight glow on each book, titles under the shelf plank, hover Manage · View (stacked), care details on Manage.
+
+**Overview desk KPIs:** Readers · Follows · Fan Score · **Earnings** (lifetime revenue via `hw_author_dashboard_get_total_revenue`).
+
+**Readers KPI validity:** Catalog “Unique readers” is **`COUNT(DISTINCT reader_key)`** across the author’s stories from `hw_tracking_marks` — **not** a sum of per-story `hw_story_unique_reader_count` (which double-counts the same person across titles). Authors reading their own work still count.
+
+---
+
+# Story & chapter URL import
+
+Create Story and Chapters share one URL core (`HearthWriteImportUrl.php` + `hw_import_validate_result`).
+
+| Tier | Platforms | Behavior |
+|------|-----------|----------|
+| **Certified** | Royal Road, Scribble Hub | TOC + chunked chapter body fetch; fail hard on empty TOC / missing titles |
+| **Best-effort** | Other public HTML | Always `needs_review`; UI warns to verify every chapter |
+
+**Flow:** detect platform → fetch TOC (SSRF-safe) → session token → `hw_import_fetch_url_chunk` / `hw_ad_chapter_import_fetch_chunk` fills bodies in batches → review → attest/commit (Create Story) or append drafts (Chapters).
+
+**Provenance meta:** `hw_import_source_url`, platform, quality tier, adapter version (story + per-chapter source URL when known).
+
+**Caps:** filterable max chapters (default 300); parse URL rate ~6/hour; chunk ~20/min. Offline fixture gate: `tools/hw-test-import-suite.php --section=url`.
+
+**Non-goals (Wave 1):** Wattpad/AO3 adapters, login/CAPTCHA scraping, cover download, live re-sync.
+
+---
+
+# Story creation validity & trust checklist
+
+Canonical readiness / originality contract. Code: `HearthWriteRateLimit.php` (`hw_publish_gate_story` / `hw_publish_gate_chapter`), `HearthWriteStoryTrust.php` (discovery, import ownership enforce, fingerprints, reports).
+
+## Every story (fresh + import)
+
+| Check | Gate | Enforcement |
+|-------|------|-------------|
+| Title | Block readiness | `hw_publish_gate_story` |
+| Synopsis (`hw_story_synopsis` / excerpt) | Block readiness | `hw_publish_gate_story` |
+| Cover | Discovery blocker (warn on health) | `hw_story_discovery_eligible` |
+| ≥1 **live** chapter with body | Discovery blocker | `hw_story_live_chapter_count` |
+| Chapter title + body | Hard block chapter→`publish` | `hw_publish_gate_chapter` + `hw_ad_ajax_chapter_save` |
+| Content rating | Discovery blocker | `hw_story_content_rating` |
+| Young-account daily caps | Soft limit | create/import/publish caps for accounts &lt; 24h |
+
+## Imported stories (stricter)
+
+| Check | Gate | Enforcement |
+|-------|------|-------------|
+| Rights attestation | Required before draft commit | Create Story import commit |
+| Ownership verification (RR/SH/WP token) | Required for public chapter publish | `hw_publish_gate_import_ownership` (enforce) |
+| Publish gate meta | `allow` / `review_required` / `blocked` | Wired on chapter save + discovery |
+| Provenance | Audit | `hw_import_source_url`, platform, hash, adapter |
+| Cross-user source-hash | Soft flag | `hw_import_find_duplicate_cross_user` |
+| Content fingerprints | Quarantine on near-dup | `hw_content_sha256` / `hw_content_simhash` on publish |
+
+## Fraud / ops
+
+| Check | Notes |
+|-------|--------|
+| Report stolen work | Story page form → `wp_hw_trust_reports` |
+| Staff lookup | AJAX `hw_story_trust_staff_lookup` (editors+) by URL / hash / title |
+| New-account discovery delay | Young accounts off shelves until aged or import verified |
+
+**Explicit non-goal:** whole-internet plagiarism APIs.
 
 ---
 
@@ -50,15 +116,30 @@ Analytics should be:
 - creator-friendly
 - emotionally motivating
 
-Key metrics:
-- completion rates
-- retention
-- bingeability
-- momentum
-- strongest chapters
-- drop-off points
-- return readers
-- fan loyalty
+## Information architecture (5 tabs)
+
+| Tab | Purpose |
+|-----|---------|
+| **Overview (Pulse)** | Story Health (with Signals), Momentum, Fan Score, KPIs, unique-readers chart, Recent Activity beside Fan Score, **Visibility** card (shelf chips + L2 score bars + public rankings link) |
+| **Readers** | Audience composition, followers, new vs returning — no Favorites KPI |
+| **Reading** (`retention` slug) | Retention curve, funnel, drop-off by weak completion, session duration / chapters-per-session, update timing, length bands when sample allows; link to full chapter ledger |
+| **Chapters** | Ordered lifetime chapter ledger (opens, completion %, drop-off, continue-to-next, avg read, comments, likes) plus top drop-off strip |
+| **Reception** | Ratings & reviews, engagement counts, Fan Score breakdown (loyalty / strength / **topic activity** / strong-fan share) |
+
+Legacy query params (`audience`, `retention`, `engagement`, `content-performance`, `discovery`, `ratings-reviews`) normalize onto the closest new tab via `hw_ad_analytics_normalize_tab_slug()` (`content-performance` → Chapters).
+
+Unfinished / noisy candidates (cohorts, Passion Index, ranking history, search A/B, NLP themes) stay **out of the DOM** — never “Coming soon” cards on default paths.
+
+## Key metrics (author-facing)
+
+- Fan Score (story devotion) + strong-fan share
+- Retention / drop-off / session depth
+- **Per-chapter ledger** (lifetime `hw_chapter_*` meta; low-sample gate at &lt;3 opens)
+- Momentum and public L2 placements (real snapshot membership)
+- Return readers, follows, ratings
+- Update timing (weekday vs weekend session length)
+
+Code: `HearthWriteAuthorDashboardAnalyticsData.php`, `HearthWriteAuthorDashboardAnalyticsRender.php` (`hw_ad_analytics_chapter_ledger_rows`, `hw_ad_render_analytics_chapters_ledger`), Audience Data/Render for Readers tab. Stories: `HearthWriteAuthorDashboardStoriesData.php` / `…StoriesRender.php`.
 
 ---
 

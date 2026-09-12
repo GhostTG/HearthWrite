@@ -8,7 +8,23 @@ Engineering reference for **how stories get scored**, **how those scores are nor
 | **Site benchmarks + list composites** | [`HearthWriteRankingBenchmarks.php`](../wp-content/themes/kadence-child/PHP/HearthWriteRankingBenchmarks.php) |
 | **Popularity recompute in snapshots** | [`HearthWriteCoreSystems.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCoreSystems.php) — `hw_home_compute_popularity_score()`, `hw_collections_build_snapshot_v1()` |
 
-Related: [`tracking-system.md`](tracking-system.md) (event → meta pipeline), [`homepage-architecture.md`](homepage-architecture.md) (snapshot consumption, gates).
+Related: [`tracking-system.md`](tracking-system.md) (event → meta pipeline), [`homepage-architecture.md`](homepage-architecture.md) (snapshot consumption, gates), [`stats-taxonomy.md`](stats-taxonomy.md) (public score family vs raw facts).
+
+**Public discovery policy:** Consistency replaces Rising on rankings/Collections/Explore. Strongest Fans is retired as a public shelf (legacy URLs → Trending). `hw_fandom_score` / `hw_rising_score` may remain computed for internal benchmarks. Story **Fan Score** (Studio) and reader **Dedication** badges (community) are documented in stats-taxonomy.md.
+
+## Document titles (SEO)
+
+Unique `<title>` parts for discovery facets — see [`HearthWriteSeoTitles.php`](../wp-content/themes/kadence-child/PHP/HearthWriteSeoTitles.php). Site name stays the WordPress `site` title segment.
+
+| Surface | Identity in URL | Example title part |
+|---------|-----------------|--------------------|
+| Rankings | `?hw_rank=` | `Momentum Rankings`, `Popular Web Serials` |
+| Explore | `?genre=` + `?sort_by=` (+ optional `?search=`) | `Horror Trending Web Serials`, `Explore Web Serials` |
+| Communities | `?hw_genre=` | `Horror Communities` |
+| Collections hub | `/collections/` | `Story Collections` |
+| Collection shelf | `/collections/{slug}/` | `Hidden Gem Web Serials` |
+
+Explore syncs **shareable** params (`genre`, `sort_by`, `search`) to the address bar via `history.replaceState` when filters run (not every tag). Rankings and Communities already sync facet params; JS also updates `document.title` on tab/genre change without reload.
 
 ---
 
@@ -19,6 +35,7 @@ Related: [`tracking-system.md`](tracking-system.md) (event → meta pipeline), [
 3. **Site-relative baselines:** Two mechanisms provide **p50…p99 style baselines**: (a) transient **`hw_discovery_benchmarks`** from **`hw_tracking_recompute_discovery_benchmarks()`** (hourly), and (b) option **`hw_ranking_site_benchmarks_v1`** from snapshot jobs via **`hw_ranking_persist_site_benchmarks_option()`**.
 4. **Confidence dampening:** Several headline scores multiply a **base formula** by a **confidence factor** derived from how the story compares to site p75 unique readers and recent-readership baselines—reducing **noise from tiny samples**.
 5. **Popularity is snapshot-owned:** **`hw_popularity_score`** is written during **homepage / collections snapshot builds** (`hw_home_compute_popularity_score`), blending empirical percentile ranks—distinct from tracking’s momentum/hidden/binge scores.
+6. **Explore REST sorts:** `hw_explore_sort_map()` exposes public-family keys: `momentum`, `consistency`, `popularity`, `hidden_gem`, `bingeability`, `critical`/`acclaim` (plus legacy catalog sorts). Public `rising` / `fandom` sorts are retired. No new score inventors at query time — meta only. Explore UI surfaces these as **suggested ranking lanes** under search (`hw_explore_suggested_lanes()` → `sort_by`).
 
 ---
 
@@ -35,9 +52,9 @@ Related: [`tracking-system.md`](tracking-system.md) (event → meta pipeline), [
 | `hidden_gem` | `hw_hidden_gem_score` |
 | `bingeability` | `hw_bingeability_score` |
 | `critical` | `hw_critical_score` |
-| `rising` | `hw_rising_score` |
-| `fandom` | `hw_fandom_score` |
-| `consistency` | `hw_consistency_score` |
+| `rising` | `hw_rising_score` (internal / benchmarks; not a public Explore sort) |
+| `fandom` | `hw_fandom_score` (internal signal; Strongest Fans shelf retired) |
+| `consistency` | `hw_consistency_score` (public cadence surface) |
 | `new_noteworthy` | `hw_new_noteworthy_score` |
 
 Other slugs still participate in **distribution profiles** and **optional percentile meta** (`hw_ranking_row_percentile_ranks`) even when they do not have a dedicated list-composite slug.

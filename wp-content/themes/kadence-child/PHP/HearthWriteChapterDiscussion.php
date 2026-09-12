@@ -137,28 +137,50 @@ function hw_chapter_discussion_can_access_chapter($chapter_id) {
 }
 
 /**
- * Compute a holistic reader fan score for a specific story.
- * Formula:
- * fan_score = round(0.35*fan_strength + 0.30*fan_loyalty + 0.20*activity_score + 0.15*patronage_score)
- * All components normalized to 0..100.
+ * Map a 0–100 dedication score to a public badge tier.
  *
- * @param int $story_id
- * @param int $user_id
- * @param string $reader_key
- * @return array{available:bool,label:string,value:int|null,components:array<string,float>}
+ * @return array{slug:string,label:string}
+ */
+function hw_reader_dedication_tier_from_score($score) {
+    $score = (int) $score;
+    if ($score >= 80) {
+        return ['slug' => 'chronicle', 'label' => __('Chronicle', 'default')];
+    }
+    if ($score >= 60) {
+        return ['slug' => 'hearthbound', 'label' => __('Hearthbound', 'default')];
+    }
+    if ($score >= 40) {
+        return ['slug' => 'ember', 'label' => __('Ember', 'default')];
+    }
+    if ($score >= 15) {
+        return ['slug' => 'kindling', 'label' => __('Kindling', 'default')];
+    }
+    return ['slug' => 'new-reader', 'label' => __('New Reader', 'default')];
+}
+
+/**
+ * Per-reader dedication for a story (community / chapter discussion badges).
+ * Not the story-level Studio Fan Score.
+ *
+ * dedication = round(0.50*activity + 0.35*progress + 0.15*patronage)
+ * Activity/progress/patronage are reader×story signals only (never story Fan Score meta).
+ *
+ * @return array{available:bool,label:string,tier:string,value:int|null,components:array<string,float>}
  */
 function hw_chapter_discussion_reader_fan_profile($story_id, $user_id, $reader_key) {
     $story_id = (int) $story_id;
     $user_id = (int) $user_id;
     $reader_key = (string) $reader_key;
+    $new = hw_reader_dedication_tier_from_score(0);
     if ($story_id <= 0 || $reader_key === '') {
-        return ['available' => false, 'label' => 'New Reader', 'value' => null, 'components' => []];
+        return [
+            'available' => false,
+            'label' => $new['label'],
+            'tier' => $new['slug'],
+            'value' => null,
+            'components' => [],
+        ];
     }
-
-    $strength = (float) get_post_meta($story_id, 'hw_fan_strength_score', true);
-    $loyalty = (float) get_post_meta($story_id, 'hw_fan_loyalty_score', true);
-    $strength = max(0.0, min(100.0, $strength));
-    $loyalty = max(0.0, min(100.0, $loyalty));
 
     global $wpdb;
     $comments_t = hw_table_name('hw_chapter_comments');
@@ -196,43 +218,97 @@ function hw_chapter_discussion_reader_fan_profile($story_id, $user_id, $reader_k
         $story_id,
         $reader_key
     ));
-    $progress = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$interactions_t} WHERE story_id = %d AND reader_key = %s AND interaction_type = 'chapter_progress'",
-        $story_id,
-        $reader_key
-    ));
     $follows = (int) $wpdb->get_var($wpdb->prepare(
         "SELECT COUNT(*) FROM {$interactions_t} WHERE story_id = %d AND reader_key = %s AND interaction_type = 'follow'",
         $story_id,
         $reader_key
     ));
+    // Legacy favorites still count as follow-equivalent patronage for badge scoring.
     $favorites = (int) $wpdb->get_var($wpdb->prepare(
         "SELECT COUNT(*) FROM {$interactions_t} WHERE story_id = %d AND reader_key = %s AND interaction_type = 'favorite'",
         $story_id,
         $reader_key
     ));
+    $is_following = $follows > 0 || $favorites > 0 ? 1 : 0;
 
-    $activity_raw = (12 * $comments_posted) + (2 * $votes_cast) + (1.5 * $votes_received) + (8 * $chapter_likes) + (10 * $reviews) + (8 * $progress);
+    $community_replies = 0;
+    if ($user_id > 0 && function_exists('hw_community_table')) {
+        $topics_t = hw_community_table('hw_community_topics');
+        $replies_t = hw_community_table('hw_community_replies');
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $replies_t)) === $replies_t) {
+            $community_replies = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$replies_t} r
+                 INNER JOIN {$topics_t} t ON t.id = r.topic_id
+                 WHERE r.author_user_id = %d AND t.scope_type = 'story' AND t.scope_id = %d AND r.status <> 'hidden'",
+                $user_id,
+                $story_id
+            ));
+        }
+    }
+
+    $chapters_completed = 0;
+    if (function_exists('hw_tracking_table')) {
+        $marks_t = hw_tracking_table('hw_tracking_marks');
+        $chapters_completed = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(DISTINCT chapter_id) FROM {$marks_t}
+             WHERE story_id = %d AND reader_key = %s AND mark_type = %s AND chapter_id > 0",
+            $story_id,
+            $reader_key,
+            'hw_chapter_completed_reader_keys'
+        ));
+    }
+    $published_chapters = 0;
+    if (function_exists('hw_home_get_story_chapter_count')) {
+        $published_chapters = max(0, (int) hw_home_get_story_chapter_count($story_id));
+    }
+    $reader_status = (string) $wpdb->get_var($wpdb->prepare(
+        "SELECT interaction_value FROM {$interactions_t}
+         WHERE story_id = %d AND reader_key = %s AND interaction_type = %s LIMIT 1",
+        $story_id,
+        $reader_key,
+        'reader_status'
+    ));
+    if ($reader_status === 'completed') {
+        $chapters_completed = max($chapters_completed, $published_chapters);
+    }
+    $progress = max(0.0, min(100.0, $published_chapters > 0
+        ? (100.0 * $chapters_completed / $published_chapters)
+        : ($chapters_completed > 0 ? 100.0 : 0.0)));
+
+    $activity_raw = (12 * $comments_posted) + (2 * $votes_cast) + (1.5 * $votes_received)
+        + (8 * $chapter_likes) + (10 * $reviews) + (6 * $community_replies);
     $activity = max(0.0, min(100.0, $activity_raw));
-    $patronage_raw = (20 * $follows) + (15 * $favorites);
-    $patronage = max(0.0, min(100.0, $patronage_raw));
-    $score = (int) round((0.35 * $strength) + (0.30 * $loyalty) + (0.20 * $activity) + (0.15 * $patronage));
+    $patronage = max(0.0, min(100.0, 35.0 * $is_following + 10.0 * min(3.0, (float) $chapters_completed)));
+    $score = (int) round((0.50 * $activity) + (0.35 * $progress) + (0.15 * $patronage));
     $score = max(0, min(100, $score));
 
-    if ($user_id <= 0 || ($score <= 0 && $comments_posted <= 0 && $votes_cast <= 0 && $chapter_likes <= 0 && $reviews <= 0 && $progress <= 0 && $follows <= 0 && $favorites <= 0)) {
+    $inactive = ($score <= 0 && $comments_posted <= 0 && $votes_cast <= 0 && $chapter_likes <= 0
+        && $reviews <= 0 && $chapters_completed <= 0 && !$is_following && $community_replies <= 0);
+    if ($user_id <= 0 || $inactive) {
         return [
             'available' => false,
-            'label' => 'New Reader',
+            'label' => $new['label'],
+            'tier' => $new['slug'],
             'value' => null,
-            'components' => ['fan_strength_score' => $strength, 'fan_loyalty_score' => $loyalty, 'activity_score' => $activity, 'patronage_score' => $patronage]
+            'components' => [
+                'activity_score' => $activity,
+                'progress_score' => $progress,
+                'patronage_score' => $patronage,
+            ],
         ];
     }
 
+    $tier = hw_reader_dedication_tier_from_score($score);
     return [
         'available' => true,
-        'label' => 'Fan Score ' . $score,
+        'label' => $tier['label'],
+        'tier' => $tier['slug'],
         'value' => $score,
-        'components' => ['fan_strength_score' => $strength, 'fan_loyalty_score' => $loyalty, 'activity_score' => $activity, 'patronage_score' => $patronage]
+        'components' => [
+            'activity_score' => $activity,
+            'progress_score' => $progress,
+            'patronage_score' => $patronage,
+        ],
     ];
 }
 
@@ -258,6 +334,7 @@ function hw_chapter_discussion_author_payload($story_id, $user_id, $reader_key, 
         'name' => $name !== '' ? $name : 'Reader',
         'avatar' => $avatar ? esc_url_raw($avatar) : '',
         'fan_label' => (string) $fan['label'],
+        'dedication_tier' => (string) ($fan['tier'] ?? 'new-reader'),
         'fan_score' => $fan['value'],
         'fan_components' => $fan['components'],
         'time_ago' => $time_ago,
@@ -389,12 +466,18 @@ function hw_ajax_submit_chapter_comment() {
     $uid = hw_chapter_discussion_reader_user_id();
     $store_uid = $uid > 0 ? $uid : (int) hw_chapter_discussion_user_id_for_storage($reader_key);
 
-    $transient_key = 'hw_cd_submit_' . md5($reader_key);
-    $burst = (int) get_transient($transient_key);
-    if ($burst > 8) {
-        wp_send_json_error(['message' => 'Slow down; try again in a minute.']);
+    if (function_exists('hw_rate_limit_allow')) {
+        if (!hw_rate_limit_allow('chapter_comment', 8, 60)) {
+            wp_send_json_error(['message' => 'Slow down; try again in a minute.', 'code' => 'rate_limited']);
+        }
+    } else {
+        $transient_key = 'hw_cd_submit_' . md5($reader_key);
+        $burst = (int) get_transient($transient_key);
+        if ($burst > 8) {
+            wp_send_json_error(['message' => 'Slow down; try again in a minute.']);
+        }
+        set_transient($transient_key, $burst + 1, 60);
     }
-    set_transient($transient_key, $burst + 1, 60);
 
     global $wpdb;
     $table = hw_table_name('hw_chapter_comments');
@@ -422,6 +505,19 @@ function hw_ajax_submit_chapter_comment() {
     }
 
     $new_id = (int) $wpdb->insert_id;
+    /**
+     * Fires after a chapter discussion comment is stored.
+     *
+     * @param int    $comment_id
+     * @param int    $chapter_id
+     * @param int    $story_id
+     * @param int    $user_id Stored user id (0 for guests).
+     * @param string $reader_key
+     * @param array  $context parent_id, content length, etc.
+     */
+    do_action('hw_chapter_comment_created', $new_id, $chapter_id, $story_id, $store_uid, $reader_key, [
+        'parent_id' => $parent_id,
+    ]);
     $author = hw_chapter_discussion_author_payload($story_id, $store_uid, $reader_key, $now);
     wp_send_json_success([
         'comment' => [
@@ -442,6 +538,9 @@ add_action('wp_ajax_nopriv_hw_submit_chapter_comment', 'hw_ajax_submit_chapter_c
 
 function hw_ajax_vote_chapter_comment() {
     check_ajax_referer('hw_story_nonce', 'nonce');
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('chapter_comment_vote', 40, 60);
+    }
 
     $comment_id = isset($_POST['comment_id']) ? absint($_POST['comment_id']) : 0;
     $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
@@ -501,9 +600,29 @@ function hw_ajax_vote_chapter_comment() {
     }
 
     hw_chapter_discussion_recount_comment_votes($comment_id);
-    $r2 = $wpdb->get_row($wpdb->prepare("SELECT up_count, down_count FROM {$ctable} WHERE id = %d", $comment_id), ARRAY_A);
+    $r2 = $wpdb->get_row($wpdb->prepare("SELECT up_count, down_count, story_id FROM {$ctable} WHERE id = %d", $comment_id), ARRAY_A);
     $new_row = $wpdb->get_row($wpdb->prepare("SELECT vote FROM {$vtable} WHERE comment_id = %d AND reader_key = %s LIMIT 1", $comment_id, $reader_key), ARRAY_A);
     $active = !empty($new_row) ? (int) $new_row['vote'] : 0;
+
+    /**
+     * Fires after a chapter comment vote is stored or cleared.
+     *
+     * @param int    $comment_id
+     * @param int    $chapter_id
+     * @param int    $story_id
+     * @param string $reader_key
+     * @param int    $vote_value Active vote: 1, -1, or 0 when cleared.
+     * @param array  $context previous_vote, etc.
+     */
+    do_action(
+        'hw_chapter_comment_voted',
+        $comment_id,
+        $chapter_id,
+        (int) ($r2['story_id'] ?? 0),
+        $reader_key,
+        $active,
+        ['previous_vote' => $old_vote]
+    );
 
     $net = (int) ($r2['up_count'] ?? 0) - (int) ($r2['down_count'] ?? 0);
     wp_send_json_success([
@@ -552,13 +671,7 @@ function hw_chapter_discussion_emoji_payload($chapter_id) {
 
 function hw_ajax_get_chapter_emoji_reactions() {
     check_ajax_referer('hw_story_nonce', 'nonce');
-
-    $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
-    if (!hw_chapter_discussion_can_access_chapter($chapter_id)) {
-        wp_send_json_error(['message' => 'Invalid chapter.']);
-    }
-
-    wp_send_json_success(hw_chapter_discussion_emoji_payload($chapter_id));
+    wp_send_json_success(['counts' => [], 'mine' => '']);
 }
 add_action('wp_ajax_hw_get_chapter_emoji_reactions', 'hw_ajax_get_chapter_emoji_reactions');
 add_action('wp_ajax_nopriv_hw_get_chapter_emoji_reactions', 'hw_ajax_get_chapter_emoji_reactions');
@@ -579,69 +692,7 @@ function hw_chapter_discussion_allowed_emojis() {
 
 function hw_ajax_set_chapter_emoji_reaction() {
     check_ajax_referer('hw_story_nonce', 'nonce');
-
-    $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
-    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
-    $emoji = isset($_POST['emoji']) ? wp_unslash((string) $_POST['emoji']) : '';
-
-    if (!hw_chapter_discussion_can_access_chapter($chapter_id)) {
-        wp_send_json_error(['message' => 'Invalid chapter.']);
-    }
-
-    $expected_story = hw_chapter_discussion_story_id_for_chapter($chapter_id);
-    if ($expected_story > 0) {
-        if ($story_id > 0 && $story_id !== $expected_story) {
-            wp_send_json_error(['message' => 'Invalid story for chapter.']);
-        }
-        $story_id = $expected_story;
-    } elseif ($story_id <= 0) {
-        wp_send_json_error(['message' => 'Invalid story for chapter.']);
-    }
-
-    $allowed = hw_chapter_discussion_allowed_emojis();
-    if (!in_array($emoji, $allowed, true)) {
-        wp_send_json_error(['message' => 'Invalid emoji.']);
-    }
-
-    $reader_key = hw_current_user_or_guest_key();
-    $uid = hw_chapter_discussion_reader_user_id();
-    $store_uid = $uid > 0 ? $uid : hw_chapter_discussion_user_id_for_storage($reader_key);
-    $etable = hw_table_name('hw_chapter_emoji_reactions');
-    $now = hw_now_mysql();
-
-    global $wpdb;
-    $existing = $wpdb->get_row(
-        $wpdb->prepare("SELECT id, emoji FROM {$etable} WHERE chapter_id = %d AND reader_key = %s LIMIT 1", $chapter_id, $reader_key),
-        ARRAY_A
-    );
-
-    if (!empty($existing['id']) && (string) $existing['emoji'] === $emoji) {
-        $wpdb->delete($etable, ['id' => (int) $existing['id']], ['%d']);
-    } elseif (!empty($existing['id'])) {
-        $wpdb->update(
-            $etable,
-            ['emoji' => $emoji, 'updated_at' => $now],
-            ['id' => (int) $existing['id']],
-            ['%s', '%s'],
-            ['%d']
-        );
-    } else {
-        $wpdb->insert(
-            $etable,
-            [
-                'chapter_id' => $chapter_id,
-                'story_id' => $story_id,
-                'user_id' => $store_uid > 0 ? $store_uid : 0,
-                'reader_key' => $reader_key,
-                'emoji' => $emoji,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-            ['%d', '%d', '%d', '%s', '%s', '%s', '%s']
-        );
-    }
-
-    wp_send_json_success(hw_chapter_discussion_emoji_payload($chapter_id));
+    wp_send_json_error(['message' => 'Chapter emoji reactions are no longer available.']);
 }
 add_action('wp_ajax_hw_set_chapter_emoji_reaction', 'hw_ajax_set_chapter_emoji_reaction');
 add_action('wp_ajax_nopriv_hw_set_chapter_emoji_reaction', 'hw_ajax_set_chapter_emoji_reaction');

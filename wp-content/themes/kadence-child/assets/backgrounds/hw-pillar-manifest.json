@@ -1,0 +1,16 @@
+{
+    "left": {
+        "cap_h": 757,
+        "base_h": 131,
+        "tile_h": 116,
+        "src_w": 720,
+        "src_h": 1456
+    },
+    "right": {
+        "cap_h": 696,
+        "base_h": 184,
+        "tile_h": 164,
+        "src_w": 330,
+        "src_h": 2048
+    }
+}

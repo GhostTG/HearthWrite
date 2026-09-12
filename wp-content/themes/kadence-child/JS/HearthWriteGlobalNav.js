@@ -82,10 +82,40 @@
       setBodyState("hw-nav-account-open", false);
     }
 
+    function closeNavMenus(except) {
+      root.querySelectorAll("[data-hw-nav-menu]").forEach(function (item) {
+        if (except && item === except) return;
+        var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
+        var panel = item.querySelector("[data-hw-nav-menu-panel]");
+        item.classList.remove("is-open");
+        if (panel) panel.hidden = true;
+        if (trigger) trigger.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    function openNavMenu(item) {
+      if (!item) return;
+      closeAccount();
+      closeSearch(true);
+      closeNavMenus(item);
+      var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
+      var panel = item.querySelector("[data-hw-nav-menu-panel]");
+      item.classList.add("is-open");
+      if (panel) panel.hidden = false;
+      if (trigger) trigger.setAttribute("aria-expanded", "true");
+    }
+
+    function toggleNavMenu(item) {
+      if (!item) return;
+      if (item.classList.contains("is-open")) closeNavMenus();
+      else openNavMenu(item);
+    }
+
     function openAccount() {
       if (!accountMenu || !accountBtn) return;
       closeSearch(true);
       closeMobile();
+      closeNavMenus();
       accountMenu.hidden = false;
       accountBtn.setAttribute("aria-expanded", "true");
       if (accountWrap) accountWrap.classList.add("is-open");
@@ -314,6 +344,7 @@
       if (!mobilePanel || !menuToggle) return;
       closeAccount();
       closeSearch(true);
+      closeNavMenus();
       mobilePanel.hidden = false;
       menuToggle.setAttribute("aria-expanded", "true");
       setBodyState("hw-nav-menu-open", true);
@@ -325,6 +356,7 @@
       closeAccount();
       dismissSearch(false);
       closeMobile();
+      closeNavMenus();
     }
 
     function highlightPreviewItem(index) {
@@ -357,10 +389,64 @@
       });
     }
 
+    root.querySelectorAll("[data-hw-nav-menu]").forEach(function (item) {
+      var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
+      var panel = item.querySelector("[data-hw-nav-menu-panel]");
+      var mode = item.getAttribute("data-hw-nav-menu-mode") || "link";
+      var hoverTimer = null;
+
+      if (!trigger || !panel) return;
+
+      function clearHoverTimer() {
+        if (hoverTimer) {
+          clearTimeout(hoverTimer);
+          hoverTimer = null;
+        }
+      }
+
+      item.addEventListener("mouseenter", function () {
+        if (isMobile()) return;
+        clearHoverTimer();
+        openNavMenu(item);
+      });
+
+      item.addEventListener("mouseleave", function () {
+        if (isMobile()) return;
+        clearHoverTimer();
+        hoverTimer = setTimeout(function () {
+          if (!item.contains(document.activeElement)) closeNavMenus();
+        }, 180);
+      });
+
+      trigger.addEventListener("click", function (e) {
+        if (mode === "toggle") {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleNavMenu(item);
+          return;
+        }
+        // Discovery: allow navigation to Explore; still open menu for keyboard users via focus.
+        if (isMobile()) return;
+        openNavMenu(item);
+      });
+
+      trigger.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
+          if (mode === "toggle" || e.key === "ArrowDown") {
+            e.preventDefault();
+            openNavMenu(item);
+            var first = panel.querySelector("a, button");
+            if (first) first.focus();
+          }
+        }
+      });
+    });
+
     searchToggles().forEach(function (toggleBtn) {
       toggleBtn.addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
+        closeNavMenus();
         if (!isSearchOpen()) openSearch();
         else dismissSearch(queryValue() === "");
       });
@@ -446,9 +532,15 @@
         dismissSearch(false);
       }
 
+      var menuItem = e.target.closest ? e.target.closest("[data-hw-nav-menu]") : null;
+      if (!menuItem) {
+        closeNavMenus();
+      }
+
       if (!root.contains(e.target)) {
         closeAccount();
         closeMobile();
+        closeNavMenus();
       }
     });
 
@@ -460,6 +552,7 @@
           if (toggles.length) toggles[0].focus();
           return;
         }
+        closeNavMenus();
         closeAccount();
         closeMobile();
         return;

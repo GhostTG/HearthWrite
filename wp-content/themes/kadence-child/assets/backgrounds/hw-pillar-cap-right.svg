@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200" aria-hidden="true">
+  <defs>
+    <linearGradient id="hw-cap-stone-r" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2a1810"/>
+      <stop offset="45%" stop-color="#23150f"/>
+      <stop offset="100%" stop-color="#1a100b"/>
+    </linearGradient>
+    <linearGradient id="hw-cap-warm-r" x1="100%" y1="0%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#140a05" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#b45309" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0.22"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="248" cy="88" rx="14" ry="9" fill="#140a05" opacity="0.28" transform="rotate(18 248 88)"/>
+  <path d="M182 18 C182 8 118 8 118 18 L118 42 C108 42 102 48 102 58 L102 72 L198 72 L198 58 C198 48 192 42 182 42 Z" fill="url(#hw-cap-stone-r)"/>
+  <path d="M182 18 C182 8 118 8 118 18 L118 42 C108 42 102 48 102 58 L102 72 L198 72 L198 58 C198 48 192 42 182 42 Z" fill="url(#hw-cap-warm-r)"/>
+  <path d="M192 72 H108 L104 88 H196 Z" fill="#1a100b" opacity="0.9"/>
+  <path d="M178 24 C170 20 130 20 122 24" fill="none" stroke="#f97316" stroke-opacity="0.18" stroke-width="1.2"/>
+  <rect x="128" y="88" width="44" height="112" fill="#23150f"/>
+  <rect x="128" y="88" width="44" height="112" fill="url(#hw-cap-warm-r)" opacity="0.55"/>
+  <g opacity="0.22" stroke="#140a05" stroke-width="1.6" fill="none">
+    <line x1="164" y1="92" x2="164" y2="198"/>
+    <line x1="150" y1="92" x2="150" y2="198"/>
+    <line x1="136" y1="92" x2="136" y2="198"/>
+  </g>
+</svg>

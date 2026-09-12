@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 320" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="ws" x1="10" y1="20" x2="70" y2="300" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f4f7fc"/>
+      <stop offset=".5" stop-color="#b8c4d4"/>
+      <stop offset="1" stop-color="#5a6578"/>
+    </linearGradient>
+  </defs>
+  <!-- Rank 2: silver oak  lobed leaves, more open spacing -->
+  <path d="M42 20 C34 90, 34 160, 42 300" stroke="url(#ws)" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+  <g fill="url(#ws)" stroke="#4a5564" stroke-width="0.6" opacity="0.95">
+    <path d="M42 36 C28 30, 16 38, 18 48 C22 54, 32 52, 42 48 Z"/>
+    <path d="M42 36 C56 30, 68 38, 66 48 C62 54, 52 52, 42 48 Z"/>
+    <path d="M42 78 C26 70, 12 82, 16 94 C22 102, 34 98, 42 92 Z"/>
+    <path d="M42 78 C58 70, 72 82, 68 94 C62 102, 50 98, 42 92 Z"/>
+    <path d="M42 124 C26 116, 12 128, 16 140 C22 148, 34 144, 42 138 Z"/>
+    <path d="M42 124 C58 116, 72 128, 68 140 C62 148, 50 144, 42 138 Z"/>
+    <path d="M42 170 C28 162, 14 174, 18 186 C24 194, 34 190, 42 184 Z"/>
+    <path d="M42 170 C56 162, 70 174, 66 186 C60 194, 50 190, 42 184 Z"/>
+    <path d="M42 216 C30 208, 16 220, 20 232 C26 240, 36 236, 42 230 Z"/>
+    <path d="M42 216 C54 208, 68 220, 64 232 C58 240, 48 236, 42 230 Z"/>
+    <path d="M42 260 C32 254, 20 264, 24 274 C28 280, 36 278, 42 272 Z"/>
+    <path d="M42 260 C52 254, 64 264, 60 274 C56 280, 48 278, 42 272 Z"/>
+  </g>
+</svg>

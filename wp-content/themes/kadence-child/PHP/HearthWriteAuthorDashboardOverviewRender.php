@@ -27,7 +27,7 @@ if (!function_exists('hw_ad_sparkline_svg')) {
             $y = round($h - (($val - $min) / $range) * ($h - 4) - 2, 1);
             $coords[] = $x . ',' . $y;
         }
-        $stroke = $variant === 'green' ? '#d8a84f' : ($variant === 'purple' ? '#c084fc' : ($variant === 'teal' ? '#5eead4' : ($variant === 'blue' ? '#60a5fa' : '#f97316')));
+        $stroke = $variant === 'green' ? '#d8a84f' : ($variant === 'purple' ? '#c084fc' : ($variant === 'teal' ? '#5eead4' : ($variant === 'blue' ? '#60a5fa' : '#d9a85b')));
         $fill_id = 'hw-ad-spark-' . sanitize_html_class($variant) . '-' . wp_rand(1000, 9999);
         $poly = implode(' ', $coords);
         $area = '0,' . $h . ' ' . $poly . ' ' . $w . ',' . $h;
@@ -70,7 +70,7 @@ if (!function_exists('hw_ad_line_chart_svg')) {
             $y = round($pad + ($h - $pad * 2) - (($val - $min) / $range) * ($h - $pad * 2), 1);
             $coords[] = [$x, $y];
         }
-        $stroke = $variant === 'green' ? '#d8a84f' : '#f97316';
+        $stroke = $variant === 'green' ? '#d8a84f' : '#d9a85b';
         $poly = implode(' ', array_map(static function ($c) {
             return $c[0] . ',' . $c[1];
         }, $coords));
@@ -95,7 +95,7 @@ if (!function_exists('hw_ad_line_chart_svg')) {
         $grid = '';
         for ($g = 0; $g <= 100; $g += 25) {
             $gy = round($pad + ($h - $pad * 2) - ($g / 100) * ($h - $pad * 2), 1);
-            $grid .= sprintf('<line x1="%1$d" y1="%2$s" x2="%3$d" y2="%2$s" stroke="rgba(253,186,116,0.08)"/>', $pad, esc_attr((string) $gy), $w - $pad);
+            $grid .= sprintf('<line x1="%1$d" y1="%2$s" x2="%3$d" y2="%2$s" stroke="rgba(48, 56, 60,0.08)"/>', $pad, esc_attr((string) $gy), $w - $pad);
         }
         return sprintf(
             '<svg class="hw-ad-chart hw-ad-chart--%1$s" viewBox="0 0 %2$d %3$d" preserveAspectRatio="none" role="img" aria-label="%4$s"><g class="hw-ad-chart__grid">%5$s</g><polygon class="hw-ad-chart__area" points="%6$s" fill="url(#hw-ad-chart-grad-%1$s)"/><polyline class="hw-ad-chart__line" points="%7$s" fill="none" stroke="%8$s" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>%9$s</svg>',
@@ -147,7 +147,7 @@ if (!function_exists('hw_ad_interactive_momentum_chart')) {
         $grid = '';
         for ($g = 0; $g <= 100; $g += 25) {
             $gy = round($pad + ($h - $pad * 2) - ($g / 100) * ($h - $pad * 2), 1);
-            $grid .= sprintf('<line x1="%1$d" y1="%2$s" x2="%3$d" y2="%2$s" stroke="rgba(253,186,116,0.08)"/>', $pad, esc_attr((string) $gy), $w - $pad);
+            $grid .= sprintf('<line x1="%1$d" y1="%2$s" x2="%3$d" y2="%2$s" stroke="rgba(48, 56, 60,0.08)"/>', $pad, esc_attr((string) $gy), $w - $pad);
         }
 
         $hit_points = '';
@@ -176,7 +176,7 @@ if (!function_exists('hw_ad_interactive_momentum_chart')) {
 
         $json = wp_json_encode($series);
         $svg = sprintf(
-            '<svg class="hw-ad-chart hw-ad-chart--ember hw-ad-chart--interactive" viewBox="0 0 %1$d %2$d" preserveAspectRatio="none" role="img" aria-label="%3$s"><g class="hw-ad-chart__grid">%4$s</g><polygon class="hw-ad-chart__area" points="%5$s" fill="rgba(249,115,22,0.12)"/><polyline class="hw-ad-chart__line" points="%6$s" fill="none" stroke="#f97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>%7$s%8$s</svg>',
+            '<svg class="hw-ad-chart hw-ad-chart--studio hw-ad-chart--interactive" viewBox="0 0 %1$d %2$d" preserveAspectRatio="none" role="img" aria-label="%3$s"><g class="hw-ad-chart__grid">%4$s</g><polygon class="hw-ad-chart__area" points="%5$s" fill="rgba(217, 168, 91,0.12)"/><polyline class="hw-ad-chart__line" points="%6$s" fill="none" stroke="#d9a85b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>%7$s%8$s</svg>',
             $w,
             $h,
             esc_attr__('Momentum trend chart', 'default'),
@@ -232,24 +232,21 @@ if (!function_exists('hw_author_dashboard_render_overview')) {
         $display_name = (string) ($author['name'] ?? ($user ? $user->display_name : __('Author', 'default')));
         $avatar = get_avatar($user_id, 88, '', $display_name, ['class' => 'hw-ad-profile__avatar-img']);
         $pulse_stats = (array) ($data['pulse_stats'] ?? []);
-        $kpis = (array) ($data['kpis'] ?? []);
         $top_stories = (array) ($data['top_stories'] ?? []);
-        $insights = (array) ($data['insights'] ?? []);
-        $activity = array_slice((array) ($data['recent_activity'] ?? []), 0, 20);
-        $milestones = (array) ($data['milestones'] ?? []);
-        $achievements = (array) ($data['achievements'] ?? hw_ad_build_achievements_placeholder());
+        $insight_cards = (array) ($data['insight_cards'] ?? []);
         $timeframe = (array) ($data['timeframe'] ?? hw_ad_parse_timeframe());
         $range_days = (int) ($timeframe['days'] ?? 30);
-        $revenue = (array) ($data['revenue'] ?? []);
         $momentum_chart = (array) ($data['momentum_chart'] ?? []);
-        $streak = $author['streak'] ?? null;
-        $tier = (array) ($data['tier'] ?? []);
-        $tier_name = (string) ($tier['name'] ?? __('Rising', 'default'));
-        $tier_label = sprintf(
-            /* translators: %s: author tier label */
-            __('%s Author', 'default'),
-            $tier_name
-        );
+        $stories_url = hw_author_dashboard_panel_url('stories');
+        $chapters_url = hw_author_dashboard_panel_url('chapters');
+        $analytics_url = hw_author_dashboard_panel_url('analytics');
+        $continue_url = $chapters_url;
+        if (!empty($top_stories[0]['url'])) {
+            $first_id = absint($top_stories[0]['id'] ?? 0);
+            if ($first_id > 0) {
+                $continue_url = hw_author_dashboard_panel_url('manage', ['story_id' => $first_id]);
+            }
+        }
 
         ob_start();
         ?>
@@ -299,427 +296,316 @@ if (!function_exists('hw_author_dashboard_render_overview')) {
                 </div>
             </header>
 
-            <section class="hw-ad-hero-grid" aria-label="<?php esc_attr_e('Author summary', 'default'); ?>">
-                <article class="hw-ad-card hw-ad-pulse-card">
-                    <div class="hw-ad-author-band">
-                        <div class="hw-ad-author-band__avatar-wrap">
-                            <span class="hw-ad-author-band__avatar-glow" aria-hidden="true"></span>
-                            <div class="hw-ad-author-band__avatar-ring">
-                                <div class="hw-ad-author-band__avatar"><?php echo $avatar; // phpcs:ignore ?></div>
-                            </div>
-                        </div>
-                        <div class="hw-ad-author-band__identity">
-                            <div class="hw-ad-author-band__headline">
-                                <h2 class="hw-ad-author-band__name"><?php echo esc_html($display_name); ?></h2>
-                                <span class="hw-ad-author-band__tier"><?php echo esc_html($tier_label); ?></span>
-                            </div>
-                            <div class="hw-ad-author-band__meta-row">
-                                <?php if (!empty($author['since'])) : ?>
-                                    <span class="hw-ad-author-band__meta-item">
-                                        <?php echo hw_author_dashboard_icon('calendar'); // phpcs:ignore ?>
-                                        <?php
-                                        echo esc_html(
-                                            sprintf(
-                                                /* translators: %s: month year */
-                                                __('Author since %s', 'default'),
-                                                (string) $author['since']
-                                            )
-                                        );
-                                        ?>
-                                    </span>
-                                <?php endif; ?>
-                                <span class="hw-ad-author-band__meta-item">
-                                    <?php echo hw_author_dashboard_icon('book'); // phpcs:ignore ?>
-                                    <?php
-                                    echo esc_html(
-                                        sprintf(
-                                            _n('%d story published', '%d stories published', (int) ($author['stories'] ?? 0), 'default'),
-                                            (int) ($author['stories'] ?? 0)
-                                        )
-                                    );
-                                    ?>
-                                </span>
-                                <span class="hw-ad-author-band__meta-item">
-                                    <?php echo hw_author_dashboard_icon('layers'); // phpcs:ignore ?>
-                                    <?php
-                                    echo esc_html(
-                                        sprintf(
-                                            _n('%d chapter published', '%d chapters published', (int) ($author['chapters'] ?? 0), 'default'),
-                                            (int) ($author['chapters'] ?? 0)
-                                        )
-                                    );
-                                    ?>
-                                </span>
-                                <span class="hw-ad-author-band__meta-item<?php echo $streak === null || (int) $streak <= 0 ? ' is-muted' : ''; ?>">
-                                    <?php echo hw_author_dashboard_icon('fire'); // phpcs:ignore ?>
-                                    <?php
-                                    if ($streak !== null && (int) $streak > 0) {
-                                        echo esc_html(sprintf(_n('%d-day streak', '%d-day streak', (int) $streak, 'default'), (int) $streak));
-                                    } else {
-                                        esc_html_e('No streak yet', 'default');
-                                    }
-                                    ?>
-                                </span>
-                            </div>
-                            <p class="hw-ad-author-band__footer"><?php esc_html_e('Keep the flame alive.', 'default'); ?></p>
-                        </div>
-                    </div>
-
-                    <div class="hw-ad-pulse-stats" role="list">
-                        <?php foreach ($pulse_stats as $stat) :
-                            $stat_key = sanitize_html_class((string) ($stat['key'] ?? 'stat'));
-                            $spark = (array) ($stat['sparkline'] ?? []);
-                            $is_unavailable = !empty($stat['unavailable']);
-                            ?>
-                            <article class="hw-ad-pulse-stat hw-ad-pulse-stat--<?php echo esc_attr($stat_key); ?><?php echo $is_unavailable ? ' is-unavailable' : ''; ?>" role="listitem">
-                                <div class="hw-ad-pulse-stat__top">
-                                    <span class="hw-ad-pulse-stat__badge" aria-hidden="true">
-                                        <?php echo hw_author_dashboard_icon((string) ($stat['icon'] ?? 'chart')); // phpcs:ignore ?>
-                                    </span>
-                                    <?php if (!empty($stat['delta'])) : ?>
-                                        <span class="hw-ad-pulse-stat__delta is-up"><?php echo esc_html((string) $stat['delta']); ?></span>
-                                    <?php endif; ?>
-                                </div>
-                                <span class="hw-ad-pulse-stat__label"><?php echo esc_html((string) ($stat['label'] ?? '')); ?></span>
-                                <strong class="hw-ad-pulse-stat__value<?php echo !empty($stat['momentum']) ? ' hw-ad-pulse-stat__value--momentum' : ''; ?>">
-                                    <?php echo esc_html((string) ($stat['value'] ?? __('N/A', 'default'))); ?>
-                                </strong>
-                                <?php if (!empty($stat['sub'])) : ?>
-                                    <span class="hw-ad-pulse-stat__sub"><?php echo esc_html((string) $stat['sub']); ?></span>
-                                <?php endif; ?>
-                                <div class="hw-ad-pulse-stat__viz">
-                                    <?php
-                                    if (!empty($stat['momentum']) && ($stat['raw'] ?? null) !== null) {
-                                        $mom_pct = min(100, max(0, (int) round((float) $stat['raw'])));
-                                        echo '<div class="hw-ad-pulse-stat__progress" role="presentation"><span style="width:' . esc_attr((string) $mom_pct) . '%"></span></div>'; // phpcs:ignore
-                                    } elseif (!empty($spark)) {
-                                        echo hw_ad_sparkline_svg($spark, 'ember'); // phpcs:ignore
-                                    } elseif ($is_unavailable) {
-                                        echo '<span class="hw-ad-pulse-stat__empty-viz" aria-hidden="true"></span>'; // phpcs:ignore
-                                    }
-                                    ?>
-                                </div>
-                            </article>
-                        <?php endforeach; ?>
-                    </div>
-
-                    <p class="hw-ad-pulse-insight">
-                        <span class="hw-ad-pulse-insight__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('quill'); // phpcs:ignore ?></span>
-                        <?php echo esc_html((string) ($data['insight'] ?? '')); ?>
-                    </p>
-                </article>
-
-                <article class="hw-ad-card hw-ad-create-card">
-                    <div class="hw-ad-create-card__bg" aria-hidden="true"></div>
-                    <span class="hw-ad-create-card__deco" aria-hidden="true"><?php echo hw_author_dashboard_icon('quill'); // phpcs:ignore ?></span>
-                    <div class="hw-ad-create-card__content">
-                        <div>
-                            <h2 class="hw-ad-create-card__title"><?php esc_html_e('Create a New Story', 'default'); ?></h2>
-                            <p class="hw-ad-create-card__subtitle"><?php esc_html_e('Start a new serial, draft a premise, or bring another world to life.', 'default'); ?></p>
-                        </div>
-                        <div class="hw-ad-create-card__actions">
-                            <a class="hw-ad-create-card__btn" href="<?php echo esc_url($new_story_url); ?>">
-                                <span aria-hidden="true">+</span>
-                                <?php esc_html_e('Create New Story', 'default'); ?>
-                            </a>
-                            <p class="hw-ad-create-card__note"><?php esc_html_e('You can save it as draft before publishing.', 'default'); ?></p>
-                        </div>
-                    </div>
-                </article>
+            <section class="hw-ad-focus hw-ad-focus--a1" aria-label="<?php echo esc_attr__('Today\'s focus', 'default'); ?>">
+                <h2 class="hw-ad-focus__title"><?php echo esc_html__('Today\'s Focus', 'default'); ?></h2>
+                <p class="hw-ad-focus__text"><?php echo esc_html((string) ($data['insight'] ?? __('Keep writing — insights appear as readers engage.', 'default'))); ?></p>
+                <div class="hw-ad-focus__actions">
+                    <a class="hw-ad-focus__btn hw-ad-focus__btn--primary" href="<?php echo esc_url($continue_url); ?>">
+                        <?php esc_html_e('Continue Writing', 'default'); ?> →
+                    </a>
+                    <a class="hw-ad-focus__btn hw-ad-focus__btn--ghost" href="<?php echo esc_url($new_story_url); ?>">
+                        <?php esc_html_e('New Story', 'default'); ?>
+                    </a>
+                </div>
             </section>
 
-            <section class="hw-ad-kpi-row" aria-label="<?php esc_attr_e('Key metrics', 'default'); ?>">
-                <?php
-                $kpi_icon_map = [
-                    'new_readers' => 'users',
-                    'follow_conversion' => 'heart',
-                    'avg_chapters' => 'layers',
-                    'reviews' => 'star',
-                    'fan_score' => 'fire',
-                ];
-                foreach ($kpis as $kpi) :
-                    $kpi_key = (string) ($kpi['key'] ?? '');
-                    $accent = (string) ($kpi['accent'] ?? 'ember');
-                    $confidence = (string) ($kpi['confidence'] ?? 'unavailable');
-                    $is_unavailable = !empty($kpi['unavailable']);
-                    $confidence_tip = $confidence !== 'high' && $confidence !== 'unavailable'
-                        ? hw_ad_confidence_label($confidence)
-                        : ($confidence === 'unavailable' ? __('Not enough data yet', 'default') : '');
-                    $kpi_icon = (string) ($kpi['icon'] ?? ($kpi_icon_map[$kpi_key] ?? 'chart'));
-                    ?>
-                    <article class="hw-ad-card hw-ad-kpi hw-ad-kpi--<?php echo esc_attr($accent); ?><?php echo $is_unavailable ? ' is-unavailable' : ''; ?><?php echo $confidence !== 'high' && $confidence !== 'unavailable' ? ' is-estimated' : ''; ?>">
-                        <div class="hw-ad-kpi__glow" aria-hidden="true"></div>
-                        <div class="hw-ad-kpi__top">
-                            <span class="hw-ad-kpi__icon-wrap" aria-hidden="true">
-                                <?php echo hw_author_dashboard_icon($kpi_icon); // phpcs:ignore ?>
-                            </span>
-                            <?php if ($confidence_tip !== '' && !$is_unavailable) : ?>
-                                <span class="hw-ad-kpi__confidence" title="<?php echo esc_attr($confidence_tip); ?>"><?php echo esc_html($confidence_tip); ?></span>
-                            <?php endif; ?>
-                        </div>
-                        <span class="hw-ad-kpi__label"><?php echo esc_html((string) ($kpi['label'] ?? '')); ?></span>
-                        <strong class="hw-ad-kpi__value"><?php echo esc_html((string) ($kpi['value'] ?? __('N/A', 'default'))); ?></strong>
-                        <span class="hw-ad-kpi__sub"><?php echo esc_html((string) ($kpi['sub'] ?? '')); ?></span>
-                        <?php if (!empty($kpi['delta'])) : ?>
-                            <span class="hw-ad-kpi__delta<?php echo !empty($kpi['delta_is_label']) ? ' is-label' : ' is-up'; ?>">
-                                <?php echo esc_html((string) $kpi['delta']); ?>
-                            </span>
+            <?php
+            $lead_story_id = absint($top_stories[0]['id'] ?? 0);
+            $lead_vis = ($lead_story_id > 0 && function_exists('hw_ad_analytics_rankings_snapshot'))
+                ? hw_ad_analytics_rankings_snapshot($lead_story_id)
+                : null;
+            if (is_array($lead_vis)) :
+                $vis_summary = (string) ($lead_vis['summary'] ?? '');
+                $vis_analytics = hw_author_dashboard_panel_url('analytics', [
+                    'hw_story' => $lead_story_id,
+                    'hw_analytics_tab' => 'overview',
+                ]);
+                $vis_rank = function_exists('hw_ad_analytics_rankings_public_url')
+                    ? hw_ad_analytics_rankings_public_url((string) ($lead_vis['highlight_id'] ?? 'momentum'))
+                    : home_url('/rankings/');
+                $lead_title = (string) ($top_stories[0]['title'] ?? '');
+                ?>
+                <section class="hw-ad-visibility" aria-label="<?php esc_attr_e('Discovery visibility', 'default'); ?>">
+                    <div class="hw-ad-visibility__copy">
+                        <p class="hw-ad-visibility__eyebrow"><?php esc_html_e('Visibility', 'default'); ?></p>
+                        <?php if ($vis_summary !== '') : ?>
+                            <p class="hw-ad-visibility__text">
+                                <?php
+                                if ($lead_title !== '') {
+                                    printf(
+                                        /* translators: 1: story title, 2: shelf list */
+                                        esc_html__('%1$s is on %2$s', 'default'),
+                                        esc_html($lead_title),
+                                        esc_html($vis_summary)
+                                    );
+                                } else {
+                                    echo esc_html(sprintf(
+                                        /* translators: %s: shelf list */
+                                        __('On shelves: %s', 'default'),
+                                        $vis_summary
+                                    ));
+                                }
+                                ?>
+                            </p>
+                        <?php else : ?>
+                            <p class="hw-ad-visibility__text">
+                                <?php
+                                echo $lead_title !== ''
+                                    ? esc_html(sprintf(
+                                        /* translators: %s: story title */
+                                        __('%s is not on a public shelf yet', 'default'),
+                                        $lead_title
+                                    ))
+                                    : esc_html__('Not on a public shelf yet', 'default');
+                                ?>
+                            </p>
                         <?php endif; ?>
-                        <div class="hw-ad-kpi__spark-wrap">
+                    </div>
+                    <div class="hw-ad-visibility__actions">
+                        <a class="hw-ad-focus__btn hw-ad-focus__btn--ghost" href="<?php echo esc_url($vis_analytics); ?>"><?php esc_html_e('Analytics visibility', 'default'); ?></a>
+                        <a class="hw-ad-focus__btn hw-ad-focus__btn--ghost" href="<?php echo esc_url($vis_rank); ?>"><?php esc_html_e('Public rankings', 'default'); ?></a>
+                    </div>
+                </section>
+            <?php endif; ?>
+
+            <?php
+            /* Accent ideas (same treatment on every KPI): rail | crown | wash — change data-hw-kpi-accent to preview. */
+            $kpi_accent = apply_filters('hw_ad_overview_kpi_accent', 'rail');
+            $kpi_accent = in_array($kpi_accent, ['rail', 'crown', 'wash'], true) ? $kpi_accent : 'rail';
+            ?>
+            <section class="hw-ad-desk-kpis" data-hw-kpi-accent="<?php echo esc_attr($kpi_accent); ?>" aria-label="<?php esc_attr_e('Key metrics', 'default'); ?>">
+                <?php foreach ($pulse_stats as $stat) :
+                    $stat_key = sanitize_html_class((string) ($stat['key'] ?? 'stat'));
+                    $spark = (array) ($stat['sparkline'] ?? []);
+                    $is_unavailable = !empty($stat['unavailable']);
+                    ?>
+                    <article class="hw-ad-card hw-ad-desk-kpi hw-ad-desk-kpi--<?php echo esc_attr($stat_key); ?><?php echo $is_unavailable ? ' is-unavailable' : ''; ?>">
+                        <span class="hw-ad-desk-kpi__label"><?php echo esc_html((string) ($stat['label'] ?? '')); ?></span>
+                        <strong class="hw-ad-desk-kpi__value"><?php echo esc_html((string) ($stat['value'] ?? __('N/A', 'default'))); ?></strong>
+                        <div class="hw-ad-desk-kpi__spark">
                             <?php
-                            $kpi_spark = (array) ($kpi['sparkline'] ?? []);
-                            if (!empty($kpi_spark)) {
-                                echo hw_ad_sparkline_svg($kpi_spark, $accent); // phpcs:ignore
+                            if (!empty($spark)) {
+                                echo hw_ad_sparkline_svg($spark, 'ember'); // phpcs:ignore
                             } elseif ($is_unavailable) {
-                                echo '<span class="hw-ad-kpi__empty-viz" aria-hidden="true"></span>'; // phpcs:ignore
+                                echo '<span class="hw-ad-desk-kpi__empty" aria-hidden="true"></span>'; // phpcs:ignore
                             }
                             ?>
                         </div>
+                        <?php if (!empty($stat['delta'])) : ?>
+                            <span class="hw-ad-desk-kpi__delta"><?php echo esc_html((string) $stat['delta']); ?></span>
+                        <?php elseif (!empty($stat['sub'])) : ?>
+                            <span class="hw-ad-desk-kpi__delta is-muted"><?php echo esc_html((string) $stat['sub']); ?></span>
+                        <?php endif; ?>
                     </article>
                 <?php endforeach; ?>
             </section>
 
-            <section class="hw-ad-analytics hw-ad-main-grid" aria-label="<?php esc_attr_e('Analytics', 'default'); ?>">
-                <div class="hw-ad-analytics__main">
-                    <article class="hw-ad-card hw-ad-panel hw-ad-momentum-chart">
-                        <header class="hw-ad-panel__head hw-ad-panel__head--split">
-                            <h2><?php esc_html_e('Momentum Over Time', 'default'); ?></h2>
-                            <span class="hw-ad-panel__filter-label"><?php echo esc_html(sprintf(/* translators: %d days */ __('Last %d days', 'default'), $range_days)); ?></span>
-                        </header>
-                        <div class="hw-ad-momentum-chart__body">
-                            <div class="hw-ad-momentum-chart__y" aria-hidden="true">
-                                <span>100</span><span>75</span><span>50</span><span>25</span><span>0</span>
-                            </div>
-                            <div class="hw-ad-momentum-chart__plot">
-                                <?php
-                                $chart_series = (array) ($momentum_chart['series'] ?? []);
-                                if (count($chart_series) >= 3) {
-                                    echo hw_ad_interactive_momentum_chart($chart_series); // phpcs:ignore
-                                    ?>
-                                    <div class="hw-ad-momentum-chart__x" aria-hidden="true">
-                                        <?php
-                                        $x_labels = (array) ($momentum_chart['labels'] ?? []);
-                                        $x_step = max(1, (int) floor(count($x_labels) / 6));
-                                        foreach ($x_labels as $idx => $label) {
-                                            if ($idx % $x_step !== 0 && $idx !== count($x_labels) - 1) {
-                                                continue;
-                                            }
-                                            echo '<span>' . esc_html((string) $label) . '</span>';
-                                        }
-                                        ?>
-                                    </div>
+            <section class="hw-ad-command hw-ad-command--a1" aria-label="<?php esc_attr_e('Momentum and unique insights', 'default'); ?>">
+                <article class="hw-ad-card hw-ad-panel hw-ad-momentum-chart">
+                    <header class="hw-ad-panel__head hw-ad-panel__head--split">
+                        <h2><?php esc_html_e('Momentum', 'default'); ?></h2>
+                        <span class="hw-ad-panel__filter-label"><?php echo esc_html(sprintf(/* translators: %d days */ __('Last %d days', 'default'), $range_days)); ?></span>
+                    </header>
+                    <div class="hw-ad-momentum-chart__body">
+                        <div class="hw-ad-momentum-chart__y" aria-hidden="true">
+                            <span>100</span><span>75</span><span>50</span><span>25</span><span>0</span>
+                        </div>
+                        <div class="hw-ad-momentum-chart__plot">
+                            <?php
+                            $chart_series = (array) ($momentum_chart['series'] ?? []);
+                            if (count($chart_series) >= 3) {
+                                echo hw_ad_interactive_momentum_chart($chart_series); // phpcs:ignore
+                                ?>
+                                <div class="hw-ad-momentum-chart__x" aria-hidden="true">
                                     <?php
-                                } else {
-                                    echo hw_ad_render_empty_state( // phpcs:ignore
-                                        (string) ($momentum_chart['empty_message'] ?? __('Not enough momentum data yet.', 'default')),
-                                        'hw-ad-empty-state--chart'
-                                    );
+                                    $x_labels = (array) ($momentum_chart['labels'] ?? []);
+                                    $x_step = max(1, (int) floor(count($x_labels) / 6));
+                                    foreach ($x_labels as $idx => $label) {
+                                        if ($idx % $x_step !== 0 && $idx !== count($x_labels) - 1) {
+                                            continue;
+                                        }
+                                        echo '<span>' . esc_html((string) $label) . '</span>';
+                                    }
+                                    ?>
+                                </div>
+                                <?php
+                            } else {
+                                echo hw_ad_render_empty_state( // phpcs:ignore
+                                    (string) ($momentum_chart['empty_message'] ?? __('Not enough momentum data yet.', 'default')),
+                                    'hw-ad-empty-state--chart'
+                                );
+                            }
+                            ?>
+                        </div>
+                    </div>
+                    <ul class="hw-ad-momentum-chart__legend">
+                        <li><span class="hw-ad-legend-dot hw-ad-legend-dot--momentum"></span><?php esc_html_e('Momentum Score', 'default'); ?></li>
+                        <li><span class="hw-ad-legend-dot hw-ad-legend-dot--chapter"></span><?php esc_html_e('Chapter Release', 'default'); ?></li>
+                        <li><span class="hw-ad-legend-dot hw-ad-legend-dot--review"></span><?php esc_html_e('Review Surge', 'default'); ?></li>
+                        <li><span class="hw-ad-legend-dot hw-ad-legend-dot--follower"></span><?php esc_html_e('Follower Surge', 'default'); ?></li>
+                    </ul>
+                </article>
+
+                <article class="hw-ad-card hw-ad-panel hw-ad-unique-insights">
+                    <header class="hw-ad-panel__head">
+                        <h2><?php esc_html_e('Unique Insights', 'default'); ?></h2>
+                    </header>
+                    <ul class="hw-ad-unique-insights__list">
+                        <?php
+                        if (empty($insight_cards)) {
+                            $insight_cards = [
+                                [
+                                    'key' => 'peak_engagement',
+                                    'icon' => 'clock',
+                                    'title' => __('Peak Engagement', 'default'),
+                                    'value' => __('Building…', 'default'),
+                                    'note' => __('Not enough reading sessions yet to spot a peak window.', 'default'),
+                                    'available' => false,
+                                    'href' => hw_ad_insight_analytics_url(0, 'engagement'),
+                                ],
+                                [
+                                    'key' => 'opportunity_zone',
+                                    'icon' => 'chart',
+                                    'title' => __('Opportunity Zone', 'default'),
+                                    'value' => __('Building…', 'default'),
+                                    'note' => __('Weekend vs weekday patterns unlock as more readers visit.', 'default'),
+                                    'available' => false,
+                                    'href' => hw_ad_insight_analytics_url(0, 'content-performance'),
+                                ],
+                            ];
+                        }
+                        foreach ($insight_cards as $card) :
+                            $avail = !empty($card['available']);
+                            $card_key = sanitize_html_class((string) ($card['key'] ?? 'insight'));
+                            $card_tab = sanitize_key((string) ($card['analytics_tab'] ?? 'overview'));
+                            $card_story = absint($card['story_id'] ?? 0);
+                            $card_href = (string) ($card['href'] ?? '');
+                            if ($card_href === '' && function_exists('hw_ad_insight_analytics_url')) {
+                                $card_href = hw_ad_insight_analytics_url($card_story, $card_tab !== '' ? $card_tab : 'overview');
+                            }
+                            if ($card_href === '') {
+                                $card_href = $analytics_url;
+                            }
+                            ?>
+                            <li>
+                                <a
+                                    class="hw-ad-unique-insights__item hw-ad-unique-insights__item--<?php echo esc_attr($card_key); ?><?php echo $avail ? '' : ' is-empty'; ?>"
+                                    href="<?php echo esc_url($card_href); ?>"
+                                    <?php echo $card_story > 0 ? 'data-hw-insight-story="' . esc_attr((string) $card_story) . '"' : ''; ?>
+                                    <?php echo $card_tab !== '' ? 'data-hw-insight-tab="' . esc_attr($card_tab) . '"' : ''; ?>
+                                >
+                                    <span class="hw-ad-unique-insights__mark" aria-hidden="true">
+                                        <?php echo hw_author_dashboard_icon((string) ($card['icon'] ?? 'info')); // phpcs:ignore ?>
+                                    </span>
+                                    <div class="hw-ad-unique-insights__body">
+                                        <span class="hw-ad-unique-insights__label"><?php echo esc_html((string) ($card['title'] ?? '')); ?></span>
+                                        <strong class="hw-ad-unique-insights__value"><?php echo esc_html((string) ($card['value'] ?? '')); ?></strong>
+                                        <span class="hw-ad-unique-insights__note"><?php echo esc_html((string) ($card['note'] ?? '')); ?></span>
+                                    </div>
+                                    <span class="hw-ad-unique-insights__go" aria-hidden="true">→</span>
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </article>
+            </section>
+
+            <section class="hw-ad-top-stories hw-author-dashboard-stories" aria-label="<?php esc_attr_e('Your top stories', 'default'); ?>">
+                <header class="hw-ad-top-stories__head hw-ad-top-stories__head--a1">
+                    <div class="hw-ad-top-stories__heading">
+                        <p class="hw-ad-top-stories__eyebrow"><?php esc_html_e('Catalog', 'default'); ?></p>
+                        <h2 class="hw-ad-top-stories__title"><?php esc_html_e('Your Top Stories', 'default'); ?></h2>
+                    </div>
+                    <a class="hw-ad-top-stories__view-all" href="<?php echo esc_url($stories_url); ?>"><?php esc_html_e('View all', 'default'); ?></a>
+                </header>
+                <?php if (empty($top_stories)) : ?>
+                    <?php
+                    if (function_exists('hw_feature_promo_render_contextual')) {
+                        echo hw_feature_promo_render_contextual('author_no_stories'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    } else {
+                        echo hw_ad_render_empty_state( // phpcs:ignore
+                            __('No stories yet. Create your first story to begin tracking performance.', 'default')
+                        );
+                    }
+                    ?>
+                <?php else :
+                    $shelf_stories = array_slice($top_stories, 0, 3);
+                    ?>
+                    <div class="hw-ad-top-stories__stage">
+                        <div class="hw-ad-top-stories__shelf hw-stories-shelf-row" data-hw-stories-shelf>
+                            <div class="hw-stories-shelf-books">
+                                <?php foreach ($shelf_stories as $story) :
+                                    $sid = absint($story['id'] ?? 0);
+                                    $title = (string) ($story['title'] ?? '');
+                                    $thumb = (string) ($story['thumb'] ?? '');
+                                    $url = (string) ($story['url'] ?? '#');
+                                    $manage = $sid > 0
+                                        ? hw_author_dashboard_panel_url('manage', ['story_id' => $sid])
+                                        : $url;
+                                    ?>
+                                    <article class="hw-story-book hw-ad-top-stories__book">
+                                        <div class="hw-story-book-shadow" aria-hidden="true"></div>
+                                        <div class="hw-story-book-body">
+                                            <div class="hw-story-book-spine" aria-hidden="true">
+                                                <span class="hw-story-book-spine__line" aria-hidden="true"></span>
+                                            </div>
+                                            <a class="hw-story-book-cover" href="<?php echo esc_url($manage); ?>" aria-label="<?php echo esc_attr($title); ?>">
+                                                <?php if ($thumb !== '') : ?>
+                                                    <img class="hw-story-book-image" src="<?php echo esc_url($thumb); ?>" alt="" loading="lazy" width="200" height="300" />
+                                                <?php else : ?>
+                                                    <div class="hw-story-book-placeholder" aria-hidden="true">
+                                                        <span class="hw-story-book-placeholder__icon"><?php echo hw_author_dashboard_icon('fire'); // phpcs:ignore ?></span>
+                                                        <span class="hw-story-book-placeholder__label"><?php esc_html_e('No Cover', 'default'); ?></span>
+                                                    </div>
+                                                <?php endif; ?>
+                                                <span class="hw-story-book-overlay" aria-hidden="true"></span>
+                                                <span class="hw-story-book-frame" aria-hidden="true"></span>
+                                            </a>
+                                            <div class="hw-story-book-pages" aria-hidden="true"></div>
+                                        </div>
+                                    </article>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="hw-stories-shelf-contact" aria-hidden="true"></div>
+                            <div class="hw-stories-shelf-top" aria-hidden="true"></div>
+                            <div class="hw-stories-shelf-front" aria-hidden="true"></div>
+                            <div class="hw-stories-shelf-shadow" aria-hidden="true"></div>
+                        </div>
+
+                        <div class="hw-ad-top-stories__captions" style="--hw-ad-shelf-count: <?php echo esc_attr((string) count($shelf_stories)); ?>">
+                            <?php foreach ($shelf_stories as $story) :
+                                $sid = absint($story['id'] ?? 0);
+                                $title = (string) ($story['title'] ?? '');
+                                $genre = (string) ($story['genre'] ?? '');
+                                $url = (string) ($story['url'] ?? '#');
+                                $readers = (string) ($story['readers'] ?? '');
+                                $momentum = (string) ($story['momentum'] ?? '');
+                                $manage = $sid > 0
+                                    ? hw_author_dashboard_panel_url('manage', ['story_id' => $sid])
+                                    : $url;
+                                $meta_bits = [];
+                                if ($readers !== '' && $readers !== __('N/A', 'default')) {
+                                    $meta_bits[] = sprintf(/* translators: %s: reader count */ __('%s readers', 'default'), $readers);
+                                }
+                                if ($momentum !== '' && $momentum !== __('N/A', 'default')) {
+                                    $meta_bits[] = $momentum;
                                 }
                                 ?>
-                            </div>
-                        </div>
-                        <ul class="hw-ad-momentum-chart__legend">
-                            <li><span class="hw-ad-legend-dot hw-ad-legend-dot--momentum"></span><?php esc_html_e('Momentum Score', 'default'); ?></li>
-                            <li><span class="hw-ad-legend-dot hw-ad-legend-dot--chapter"></span><?php esc_html_e('Chapter Release', 'default'); ?></li>
-                            <li><span class="hw-ad-legend-dot hw-ad-legend-dot--review"></span><?php esc_html_e('Review Surge', 'default'); ?></li>
-                            <li><span class="hw-ad-legend-dot hw-ad-legend-dot--follower"></span><?php esc_html_e('Follower Surge', 'default'); ?></li>
-                        </ul>
-                    </article>
-
-                    <article class="hw-ad-card hw-ad-panel hw-ad-stories-table">
-                        <header class="hw-ad-panel__head">
-                            <h2><?php esc_html_e('Top Stories at a Glance', 'default'); ?></h2>
-                        </header>
-                        <div class="hw-ad-stories-table__wrap">
-                            <?php if (empty($top_stories)) : ?>
-                                <?php echo hw_ad_render_empty_state( // phpcs:ignore
-                                    __('No stories yet. Create your first story to begin tracking performance.', 'default')
-                                ); ?>
-                            <?php else : ?>
-                            <table class="hw-ad-stories-table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col"><?php esc_html_e('Story', 'default'); ?></th>
-                                        <th scope="col"><?php esc_html_e('Momentum', 'default'); ?></th>
-                                        <th scope="col"><?php esc_html_e('Retention', 'default'); ?></th>
-                                        <th scope="col"><?php esc_html_e('Readers', 'default'); ?></th>
-                                        <th scope="col"><?php esc_html_e('Views', 'default'); ?></th>
-                                        <th scope="col"><?php esc_html_e('Trend', 'default'); ?></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php foreach ($top_stories as $story) : ?>
-                                        <tr>
-                                            <td>
-                                                <a class="hw-ad-stories-table__story" href="<?php echo esc_url((string) ($story['url'] ?? '#')); ?>">
-                                                    <span class="hw-ad-stories-table__thumb<?php echo empty($story['thumb']) ? ' is-empty' : ''; ?>">
-                                                        <?php if (!empty($story['thumb'])) : ?>
-                                                            <img src="<?php echo esc_url((string) $story['thumb']); ?>" alt="" loading="lazy" width="32" height="44" />
-                                                        <?php endif; ?>
-                                                    </span>
-                                                    <span>
-                                                        <strong><?php echo esc_html((string) ($story['title'] ?? '')); ?></strong>
-                                                        <small><?php echo esc_html((string) ($story['genre'] ?? '')); ?></small>
-                                                    </span>
-                                                </a>
-                                            </td>
-                                            <td>
-                                                <?php if (($story['score'] ?? null) !== null) : ?>
-                                                <span class="hw-ad-momentum-pill hw-ad-momentum-pill--<?php echo esc_attr(sanitize_html_class(strtolower((string) ($story['momentum'] ?? 'medium')))); ?>">
-                                                    <?php echo esc_html((string) ($story['momentum'] ?? '')); ?>
-                                                    <em><?php echo esc_html((string) (int) $story['score']); ?></em>
-                                                </span>
-                                                <?php else : ?>
-                                                    <?php echo esc_html((string) ($story['momentum'] ?? __('N/A', 'default'))); ?>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td><?php echo esc_html((string) ($story['retention'] ?? __('N/A', 'default'))); ?></td>
-                                            <td><?php echo esc_html((string) ($story['readers'] ?? __('N/A', 'default'))); ?></td>
-                                            <td><?php echo esc_html((string) ($story['views'] ?? __('N/A', 'default'))); ?></td>
-                                            <td class="hw-ad-stories-table__trend">
-                                                <?php
-                                                $story_spark = (array) ($story['sparkline'] ?? []);
-                                                if (!empty($story_spark)) {
-                                                    echo hw_ad_sparkline_svg($story_spark, 'ember'); // phpcs:ignore
-                                                } else {
-                                                    echo esc_html('—');
-                                                }
-                                                ?>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
-                            <?php endif; ?>
-                        </div>
-                    </article>
-                </div>
-
-                <aside class="hw-ad-analytics__side">
-                    <article class="hw-ad-card hw-ad-panel hw-ad-revenue">
-                        <header class="hw-ad-panel__head hw-ad-panel__head--split">
-                            <div class="hw-ad-panel__head-copy">
-                                <h2><?php esc_html_e('Revenue Snapshot', 'default'); ?></h2>
-                                <?php if (!empty($revenue['is_dummy'])) : ?>
-                                    <span class="hw-ad-panel__demo-pill"><?php esc_html_e('Demo data', 'default'); ?></span>
-                                <?php endif; ?>
-                            </div>
-                            <a class="hw-ad-panel__link" href="<?php echo esc_url(hw_author_dashboard_panel_url('monetization')); ?>"><?php esc_html_e('View monetization →', 'default'); ?></a>
-                        </header>
-                        <?php
-                        $rev_total = $revenue['total'] ?? null;
-                        $rev_available = !empty($revenue['available']) || (is_numeric($rev_total) && (float) $rev_total > 0);
-                        ?>
-                        <div class="hw-ad-revenue__total">
-                            <span class="hw-ad-revenue__label"><?php esc_html_e('Total Estimated Earnings', 'default'); ?></span>
-                            <strong><?php
-                            if ($rev_available) {
-                                echo esc_html('$' . number_format_i18n((float) $rev_total, 2));
-                            } else {
-                                echo esc_html((string) ($revenue['empty_message'] ?? __('No revenue data yet.', 'default')));
-                            }
-                            ?></strong>
-                            <?php if ($rev_available && !empty($revenue['delta'])) : ?>
-                                <span class="hw-ad-revenue__delta is-up"><?php echo esc_html((string) $revenue['delta']); ?></span>
-                            <?php endif; ?>
-                        </div>
-                        <?php if ($rev_available && !empty($revenue['breakdown'])) : ?>
-                        <div class="hw-ad-revenue__breakdown">
-                            <?php foreach ((array) $revenue['breakdown'] as $row) : ?>
-                                <div class="hw-ad-revenue__item">
-                                    <span><?php echo esc_html((string) ($row['label'] ?? '')); ?></span>
-                                    <strong><?php echo esc_html((string) ($row['value'] ?? '')); ?></strong>
-                                    <?php if (!empty($row['delta'])) : ?>
-                                        <em class="is-up"><?php echo esc_html((string) $row['delta']); ?></em>
+                                <div class="hw-ad-top-stories__caption">
+                                    <h3 class="hw-ad-top-stories__book-title">
+                                        <a href="<?php echo esc_url($manage); ?>"><?php echo esc_html($title); ?></a>
+                                    </h3>
+                                    <?php if ($genre !== '' && $genre !== '—') : ?>
+                                        <p class="hw-ad-top-stories__book-genre"><?php echo esc_html($genre); ?></p>
+                                    <?php endif; ?>
+                                    <?php if ($meta_bits) : ?>
+                                        <p class="hw-ad-top-stories__book-meta"><?php echo esc_html(implode(' · ', $meta_bits)); ?></p>
                                     <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
                         </div>
-                        <?php endif; ?>
-                        <div class="hw-ad-revenue__chart">
-                            <?php
-                            $rev_chart_values = hw_ad_revenue_chart_values($revenue);
-                            if (hw_ad_has_enough_series_data($rev_chart_values)) {
-                                echo hw_ad_line_chart_svg(array_map('intval', $rev_chart_values), 'green'); // phpcs:ignore
-                            } elseif (!$rev_available) {
-                                echo hw_ad_render_empty_state(__('No revenue data yet.', 'default'), 'hw-ad-empty-state--chart'); // phpcs:ignore
-                            }
-                            ?>
-                        </div>
-                    </article>
-
-                    <div class="hw-ad-side-duo">
-                        <article class="hw-ad-card hw-ad-panel hw-ad-insights">
-                            <header class="hw-ad-panel__head hw-ad-panel__head--split">
-                                <h2><?php esc_html_e('Insights', 'default'); ?></h2>
-                                <a class="hw-ad-panel__link" href="<?php echo esc_url($studio_url . '#insights'); ?>"><?php esc_html_e('View all insights', 'default'); ?></a>
-                            </header>
-                            <ul class="hw-ad-insights__list">
-                                <?php if (empty($insights)) : ?>
-                                    <li class="hw-ad-insight-row">
-                                        <span class="hw-ad-insight-row__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('info'); // phpcs:ignore ?></span>
-                                        <span class="hw-ad-insight-text"><?php esc_html_e('No insights yet. Hearthwrite will generate recommendations once your stories receive more reader activity.', 'default'); ?></span>
-                                    </li>
-                                <?php else : ?>
-                                    <?php foreach ($insights as $insight) : ?>
-                                        <li class="hw-ad-insight-row">
-                                            <span class="hw-ad-insight-row__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('info'); // phpcs:ignore ?></span>
-                                            <span class="hw-ad-insight-text"><?php echo esc_html((string) $insight); ?></span>
-                                        </li>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                            </ul>
-                        </article>
-
-                        <article class="hw-ad-card hw-ad-panel hw-ad-activity">
-                            <header class="hw-ad-panel__head">
-                                <h2><?php esc_html_e('Recent Activity', 'default'); ?></h2>
-                            </header>
-                            <div class="hw-ad-activity__scroll">
-                                <ul class="hw-ad-activity__list hw-ad-recent-activity-list">
-                                <?php if (empty($activity)) : ?>
-                                    <li class="hw-ad-activity-row">
-                                        <span class="hw-ad-activity-row__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('comment'); // phpcs:ignore ?></span>
-                                        <div class="hw-ad-activity-row__body">
-                                            <p class="hw-ad-activity-text"><?php esc_html_e('No recent activity yet.', 'default'); ?></p>
-                                        </div>
-                                    </li>
-                                <?php else : ?>
-                                    <?php foreach ($activity as $item) : ?>
-                                        <li class="hw-ad-activity-row">
-                                            <span class="hw-ad-activity-row__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon((string) ($item['icon'] ?? 'comment')); // phpcs:ignore ?></span>
-                                            <div class="hw-ad-activity-row__body">
-                                                <p class="hw-ad-activity-text"><?php echo esc_html((string) ($item['text'] ?? '')); ?></p>
-                                                <?php if (!empty($item['time'])) : ?>
-                                                    <time class="hw-ad-activity-row__time"><?php echo esc_html((string) $item['time']); ?></time>
-                                                <?php endif; ?>
-                                            </div>
-                                        </li>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                                </ul>
-                            </div>
-                            <footer class="hw-ad-activity__footer">
-                                <a class="hw-ad-panel__link" href="<?php echo esc_url(hw_author_dashboard_panel_url('community')); ?>"><?php esc_html_e('View all activity →', 'default'); ?></a>
-                            </footer>
-                        </article>
                     </div>
-                </aside>
-            </section>
-
-            <section class="hw-ad-card hw-ad-achievements" aria-label="<?php esc_attr_e('Achievements', 'default'); ?>">
-                <header class="hw-ad-achievements__head">
-                    <h2><?php echo esc_html((string) ($achievements['title'] ?? __('Achievements', 'default'))); ?></h2>
-                    <p><?php echo esc_html((string) ($achievements['subtitle'] ?? __('Milestones will unlock as your stories grow.', 'default'))); ?></p>
-                </header>
-                <div class="hw-ad-achievements__path">
-                    <?php foreach ((array) ($achievements['slots'] ?? []) as $slot) : ?>
-                        <article class="hw-ad-achievement-slot<?php echo !empty($slot['next']) ? ' is-next' : ''; ?>">
-                            <span class="hw-ad-achievement-slot__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('lock'); // phpcs:ignore ?></span>
-                            <span class="hw-ad-achievement-slot__label"><?php echo esc_html((string) ($slot['label'] ?? '')); ?></span>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
+                <?php endif; ?>
             </section>
         </div>
         <?php

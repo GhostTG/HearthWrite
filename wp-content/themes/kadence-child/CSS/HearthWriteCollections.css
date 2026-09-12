@@ -6,16 +6,12 @@
  */
 html:has(body.hw-collections-page),
 body.hw-collections-page {
-  --hw-collections-canvas:
-    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(253, 186, 116, 0.06), transparent 65%),
-    radial-gradient(120% 88% at 8% 0%, rgba(249, 115, 22, 0.14), transparent 56%),
-    radial-gradient(95% 70% at 92% 10%, rgba(180, 60, 20, 0.12), transparent 52%),
-    linear-gradient(180deg, #1a100b 0%, #120b08 32%, #0f0906 100%);
-  --hw-collections-surface: #0f0906;
+  --hw-collections-canvas: var(--hw-canvas-bg);
+  --hw-collections-surface: var(--hw-canvas-surface, var(--hw-bg-deep, #0a0a0a));
   background: var(--hw-collections-canvas);
   background-color: var(--hw-collections-surface);
   background-attachment: fixed;
-  color: #fff4e8;
+  color: var(--hw-text, #fff4e8);
 }
 
 body.hw-collections-page .site,
@@ -140,11 +136,8 @@ body.hw-collections-page.hw-global-nav-active {
 /* Hearthwrite global nav: absolute header over shared canvas (override legacy hw-homepage-bleed if present) */
 /* Override dual-gradient bleed if legacy hw-homepage-bleed class remains cached */
 body.hw-collections-page.hw-homepage-bleed{
-  background:
-    radial-gradient(120% 88% at 8% 0%, rgba(249,115,22,.14), transparent 56%),
-    radial-gradient(95% 70% at 92% 10%, rgba(180,60,20,.12), transparent 52%),
-    linear-gradient(180deg, #1a100b 0%, #120b08 32%, #0f0906 100%) !important;
-  background-color:#0f0906 !important;
+  background: var(--hw-canvas-bg) !important;
+  background-color: var(--hw-canvas-surface, #0a0a0a) !important;
 }
 /*
  * Header: transparent over html/body fixed canvas (same as Explore).
@@ -219,34 +212,7 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   line-height:1.55;
   color:rgba(253,230,200,.82);
 }
-.hw-collections-page-hero__stats{
-  display:grid;
-  grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
-  gap:14px 22px;
-  margin:clamp(20px, 3.5vw, 32px) 0 0;
-  padding:0;
-}
-.hw-collections-page-hero__stat{
-  margin:0;
-  padding:12px 14px;
-  border-radius:12px;
-  border:1px solid rgba(253,186,116,.22);
-  background:rgba(8,5,4,.45);
-}
-.hw-collections-page-hero__stat dt{
-  margin:0 0 4px;
-  font-size:.65rem;
-  letter-spacing:.16em;
-  text-transform:uppercase;
-  font-weight:750;
-  color:rgba(253,230,200,.58);
-}
-.hw-collections-page-hero__stat dd{
-  margin:0;
-  font-size:1.05rem;
-  font-weight:800;
-  color:#ffedd5;
-}
+/* Snapshot metric cards removed from public Collections hero (kept off for aesthetics). */
 
 /* Tier 1 + Genre: ranked wrapper + tiered shield badges */
 .hw-collections-ranked-card{
@@ -388,6 +354,40 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   height:100%;
   object-fit:cover;
   border-radius:0;
+}
+
+/* Keep story cards equal height — long titles shrink instead of wrapping */
+.hw-collections-page .hw-collections-ranked-card .hw-home-card.hw-home-card--rail{
+  display:flex;
+  flex-direction:column;
+  height:100%;
+}
+.hw-collections-page .hw-collections-ranked-card .hw-home-card-body{
+  display:flex;
+  flex-direction:column;
+  flex:1 1 auto;
+  min-height:0;
+}
+.hw-collections-page .hw-collections-ranked-card .hw-home-card-body h3{
+  margin:4px 0;
+  line-height:1.2;
+  height:1.2em;
+  max-height:1.2em;
+  overflow:hidden;
+  white-space:nowrap;
+  font-size:.86rem;
+}
+.hw-collections-page .hw-collections-ranked-card .hw-home-card-body h3 a{
+  display:block;
+  max-width:100%;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:clip;
+  color:var(--hw-text, #fff4e8);
+  text-decoration:none;
+}
+.hw-collections-page .hw-collections-ranked-card .hw-home-card-body h3 a:hover{
+  color:var(--hw-accent-light, #ff8a1f);
 }
 
 /* Tier 2: discovery category cards (not story cards) */
@@ -782,6 +782,10 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   height:100%;
   object-fit:cover;
   object-position:center 16%;
+}
+
+.hw-collections-page .hw-collections-genre-panel .hw-collections-ranked-card .hw-home-card-body h3{
+  font-size:.88rem;
 }
 
 /* Visual-only dummy preview cards (WP_DEBUG or HW_COLLECTIONS_LOW_DATA_MODE) */

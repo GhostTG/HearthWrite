@@ -1,0 +1,59 @@
+name: HearthWrite Browser Smoke
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Nightly 06:15 UTC — requires repo secret HW_BASE_URL (reachable staging/prod).
+    - cron: '15 6 * * *'
+  pull_request:
+    paths:
+      - 'infra/browser/**'
+      - '.github/workflows/infra-browser-smoke.yml'
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve base URL
+        id: url
+        env:
+          HW_BASE_URL: ${{ secrets.HW_BASE_URL }}
+        run: |
+          if [ -z "${HW_BASE_URL:-}" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "No HW_BASE_URL secret — smoke skipped (set secret for nightly/manual runs)."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "base=$HW_BASE_URL" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node
+        if: steps.url.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright
+        if: steps.url.outputs.skip != 'true'
+        working-directory: infra/browser
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Run smoke (@smoke, desktop)
+        if: steps.url.outputs.skip != 'true'
+        working-directory: infra/browser
+        env:
+          HW_BASE_URL: ${{ steps.url.outputs.base }}
+          CI: '1'
+        run: npx playwright test --grep @smoke --project=desktop
+
+      - name: Upload report on failure
+        if: failure() && steps.url.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-smoke-report
+          path: infra/browser/playwright-report/
+          if-no-files-found: ignore

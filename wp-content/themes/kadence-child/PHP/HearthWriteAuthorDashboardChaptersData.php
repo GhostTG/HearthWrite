@@ -1,0 +1,669 @@
+<?php
+/**
+ * Chapter studio AJAX + queries.
+ */
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+if (!function_exists('hw_ad_chapter_require_author')) {
+    function hw_ad_chapter_require_author() {
+        if (!is_user_logged_in()) {
+            wp_send_json_error(['message' => 'Login required.'], 401);
+        }
+        if (!function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
+            wp_send_json_error(['message' => 'Creators only.'], 403);
+        }
+        check_ajax_referer('hw_ad_chapters', 'nonce');
+    }
+}
+
+if (!function_exists('hw_ad_chapter_user_can_edit_story')) {
+    function hw_ad_chapter_user_can_edit_story($story_id) {
+        $story_id = (int) $story_id;
+        if ($story_id <= 0 || get_post_type($story_id) !== 'story') {
+            return false;
+        }
+        $post = get_post($story_id);
+        if (!$post) {
+            return false;
+        }
+        $uid = get_current_user_id();
+        return ((int) $post->post_author === $uid) || current_user_can('edit_post', $story_id);
+    }
+}
+
+if (!function_exists('hw_ad_chapter_list_for_story')) {
+    /**
+     * @return list<array<string,mixed>>
+     */
+    function hw_ad_chapter_list_for_story($story_id) {
+        $q = new WP_Query([
+            'post_type' => 'chapter',
+            'post_status' => ['publish', 'draft', 'future', 'private'],
+            'posts_per_page' => 500,
+            'orderby' => 'menu_order title',
+            'order' => 'ASC',
+            'meta_query' => [['key' => 'story', 'value' => (int) $story_id]],
+            'no_found_rows' => true,
+        ]);
+        $out = [];
+        foreach ($q->posts ?: [] as $p) {
+            $num = (int) get_post_meta($p->ID, 'chapter_number', true);
+            $out[] = [
+                'id' => (int) $p->ID,
+                'title' => get_the_title($p),
+                'status' => $p->post_status,
+                'menu_order' => (int) $p->menu_order,
+                'chapter_number' => $num > 0 ? $num : (int) $p->menu_order,
+                'excerpt' => wp_trim_words(wp_strip_all_tags((string) $p->post_content), 24),
+                'scheduled' => $p->post_status === 'future' ? get_date_from_gmt($p->post_date_gmt, 'c') : '',
+                'created' => get_the_date('M j', $p),
+                'edit_url' => get_edit_post_link($p->ID, 'raw'),
+                'view_url' => get_permalink($p),
+                'gate' => function_exists('hw_publish_gate_chapter') ? hw_publish_gate_chapter($p->ID) : null,
+                'volume_id' => function_exists('hw_story_chapter_volume_id') ? hw_story_chapter_volume_id((int) $p->ID) : 0,
+                'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id((int) $p->ID) : 0,
+            ];
+        }
+        return $out;
+    }
+}
+
+function hw_ad_ajax_chapter_get() {
+    hw_ad_chapter_require_author();
+    $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
+    $story_id = (int) get_post_meta($chapter_id, 'story', true);
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid chapter.'], 403);
+    }
+    $p = get_post($chapter_id);
+    if (!$p || $p->post_type !== 'chapter') {
+        wp_send_json_error(['message' => 'Invalid chapter.']);
+    }
+    wp_send_json_success([
+        'id' => (int) $p->ID,
+        'title' => get_the_title($p),
+        'content' => (string) $p->post_content,
+        'status' => $p->post_status,
+        'chapter_number' => (int) get_post_meta($p->ID, 'chapter_number', true) ?: (int) $p->menu_order,
+        'scheduled' => $p->post_status === 'future' ? get_date_from_gmt($p->post_date_gmt, 'Y-m-d\TH:i') : '',
+        'volume_id' => function_exists('hw_story_chapter_volume_id') ? hw_story_chapter_volume_id((int) $p->ID) : 0,
+        'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id((int) $p->ID) : 0,
+    ]);
+}
+
+function hw_ad_ajax_chapter_list() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    $health = function_exists('hw_publish_gate_story') ? hw_publish_gate_story($story_id) : null;
+    wp_send_json_success([
+        'story_id' => $story_id,
+        'chapters' => hw_ad_chapter_list_for_story($story_id),
+        'story_health' => $health,
+    ]);
+}
+
+function hw_ad_ajax_chapter_save() {
+    hw_ad_chapter_require_author();
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('ad_chapter_save', 30, 60);
+    }
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+
+    $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '';
+    $content = isset($_POST['content']) ? wp_kses_post(wp_unslash((string) $_POST['content'])) : '';
+    $status = isset($_POST['status']) ? sanitize_key((string) $_POST['status']) : 'draft';
+    if (!in_array($status, ['draft', 'publish', 'future'], true)) {
+        $status = 'draft';
+    }
+    $schedule = isset($_POST['schedule']) ? sanitize_text_field(wp_unslash((string) $_POST['schedule'])) : '';
+
+    $postarr = [
+        'post_type' => 'chapter',
+        'post_title' => $title !== '' ? $title : __('Untitled chapter', 'default'),
+        'post_content' => $content,
+        'post_status' => $status === 'future' ? 'future' : $status,
+        'post_author' => get_current_user_id(),
+    ];
+
+    if ($status === 'future') {
+        $ts = $schedule !== '' ? strtotime($schedule) : false;
+        if (!$ts || $ts <= time()) {
+            wp_send_json_error(['message' => 'Schedule a future date/time for scheduled chapters.']);
+        }
+        $postarr['post_date'] = wp_date('Y-m-d H:i:s', $ts);
+        $postarr['post_date_gmt'] = get_gmt_from_date($postarr['post_date']);
+    }
+
+    if ($chapter_id > 0) {
+        $existing = get_post($chapter_id);
+        if (!$existing || $existing->post_type !== 'chapter' || !hw_ad_chapter_user_can_edit_story((int) get_post_meta($chapter_id, 'story', true))) {
+            wp_send_json_error(['message' => 'Invalid chapter.'], 403);
+        }
+        $postarr['ID'] = $chapter_id;
+        $result = wp_update_post($postarr, true);
+    } else {
+        $count = count(hw_ad_chapter_list_for_story($story_id));
+        $postarr['menu_order'] = $count + 1;
+        $result = wp_insert_post($postarr, true);
+    }
+
+    if (is_wp_error($result)) {
+        wp_send_json_error(['message' => $result->get_error_message()]);
+    }
+    $chapter_id = (int) $result;
+    update_post_meta($chapter_id, 'story', $story_id);
+    $num = isset($_POST['chapter_number']) ? absint($_POST['chapter_number']) : (int) get_post_field('menu_order', $chapter_id);
+    if ($num > 0) {
+        update_post_meta($chapter_id, 'chapter_number', $num);
+        wp_update_post(['ID' => $chapter_id, 'menu_order' => $num]);
+    }
+
+    if (function_exists('hw_story_assign_chapter_structure') && (array_key_exists('volume_id', $_POST) || array_key_exists('arc_id', $_POST))) {
+        $volume_id = isset($_POST['volume_id']) ? absint($_POST['volume_id']) : 0;
+        $arc_id = isset($_POST['arc_id']) ? absint($_POST['arc_id']) : 0;
+        $struct = hw_story_assign_chapter_structure($chapter_id, $story_id, $volume_id, $arc_id);
+        if (is_wp_error($struct)) {
+            wp_send_json_error(['message' => $struct->get_error_message()]);
+        }
+    }
+
+    if ($status === 'publish') {
+        if (function_exists('hw_story_trust_rate_limit_action')) {
+            $rl = hw_story_trust_rate_limit_action(get_current_user_id(), 'chapter_publish');
+            if (is_wp_error($rl)) {
+                wp_update_post(['ID' => $chapter_id, 'post_status' => 'draft']);
+                wp_send_json_error(['message' => $rl->get_error_message(), 'code' => $rl->get_error_code()]);
+            }
+        }
+        if (function_exists('hw_publish_gate_import_ownership')) {
+            $own = hw_publish_gate_import_ownership($story_id);
+            if (empty($own['ok'])) {
+                wp_update_post(['ID' => $chapter_id, 'post_status' => 'draft']);
+                wp_send_json_error([
+                    'message' => implode(' ', $own['blockers']),
+                    'gate' => $own,
+                    'code' => 'import_ownership_required',
+                ]);
+            }
+        }
+        if (function_exists('hw_publish_gate_chapter')) {
+            $gate = hw_publish_gate_chapter($chapter_id);
+            if (!$gate['ok']) {
+                wp_update_post(['ID' => $chapter_id, 'post_status' => 'draft']);
+                wp_send_json_error(['message' => implode(' ', $gate['blockers']), 'gate' => $gate]);
+            }
+        }
+        if (function_exists('hw_story_trust_update_chapter_fingerprint')) {
+            hw_story_trust_update_chapter_fingerprint($chapter_id);
+            $dup = function_exists('hw_story_trust_check_near_duplicate')
+                ? hw_story_trust_check_near_duplicate($chapter_id)
+                : ['hit' => false];
+            if (!empty($dup['hit'])) {
+                wp_update_post(['ID' => $chapter_id, 'post_status' => 'draft']);
+                wp_send_json_error([
+                    'message' => __('Possible duplicate content detected. This chapter was saved as a draft pending review.', 'default'),
+                    'code' => 'originality_review_required',
+                    'duplicate' => $dup,
+                ]);
+            }
+        }
+    } elseif (function_exists('hw_story_trust_update_chapter_fingerprint')) {
+        hw_story_trust_update_chapter_fingerprint($chapter_id);
+    }
+
+    wp_send_json_success([
+        'chapter_id' => $chapter_id,
+        'chapters' => hw_ad_chapter_list_for_story($story_id),
+        'gate' => function_exists('hw_publish_gate_chapter') ? hw_publish_gate_chapter($chapter_id) : null,
+        'ownership_gate' => function_exists('hw_publish_gate_import_ownership') ? hw_publish_gate_import_ownership($story_id) : null,
+    ]);
+}
+
+function hw_ad_ajax_chapter_reorder() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    $order = isset($_POST['order']) ? (array) $_POST['order'] : [];
+    $i = 1;
+    foreach ($order as $cid) {
+        $cid = absint($cid);
+        if ($cid <= 0) {
+            continue;
+        }
+        if ((int) get_post_meta($cid, 'story', true) !== $story_id) {
+            continue;
+        }
+        wp_update_post(['ID' => $cid, 'menu_order' => $i]);
+        update_post_meta($cid, 'chapter_number', $i);
+        $i++;
+    }
+    wp_send_json_success(['chapters' => hw_ad_chapter_list_for_story($story_id)]);
+}
+
+function hw_ad_ajax_chapter_delete() {
+    hw_ad_chapter_require_author();
+    $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
+    $story_id = (int) get_post_meta($chapter_id, 'story', true);
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid chapter.'], 403);
+    }
+    wp_trash_post($chapter_id);
+    wp_send_json_success(['chapters' => hw_ad_chapter_list_for_story($story_id)]);
+}
+
+/**
+ * Parse paste/file into chapter candidates for an existing story (does not write yet).
+ */
+function hw_ad_ajax_chapter_import_parse() {
+    hw_ad_chapter_require_author();
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('ad_chapter_import_parse', 12, 60);
+    }
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+
+    if (function_exists('hw_import_ensure_parsers')) {
+        hw_import_ensure_parsers();
+    } elseif (is_readable(__DIR__ . '/HearthWriteImportParsers.php')) {
+        require_once __DIR__ . '/HearthWriteImportParsers.php';
+    }
+    if (!function_exists('hw_import_parse_text') || !function_exists('hw_import_parse_file')) {
+        wp_send_json_error(['message' => 'Import parsers unavailable.']);
+    }
+
+    $parsed = null;
+    $url = isset($_POST['url']) ? esc_url_raw(wp_unslash((string) $_POST['url'])) : '';
+    if ($url !== '' && preg_match('#^https?://#i', $url)) {
+        if (!function_exists('hw_import_parse_url')) {
+            $url_mod = __DIR__ . '/HearthWriteImportUrl.php';
+            if (is_readable($url_mod)) {
+                require_once $url_mod;
+            }
+        }
+        if (!function_exists('hw_import_parse_url')) {
+            wp_send_json_error(['message' => 'URL import unavailable.']);
+        }
+        $parsed = hw_import_parse_url($url, ['fill_bodies' => false]);
+    } elseif (!empty($_FILES['file']['tmp_name']) && is_uploaded_file($_FILES['file']['tmp_name'])) {
+        $name = isset($_FILES['file']['name']) ? (string) $_FILES['file']['name'] : 'upload.txt';
+        $parsed = hw_import_parse_file($_FILES['file']['tmp_name'], $name);
+    } else {
+        $text = isset($_POST['text']) ? (string) wp_unslash($_POST['text']) : '';
+        $text = trim($text);
+        if ($text === '') {
+            wp_send_json_error(['message' => 'Paste text, upload a file, or enter a URL.']);
+        }
+        $parsed = hw_import_parse_text($text);
+    }
+
+    if (!is_array($parsed) || empty($parsed['chapters']) || !is_array($parsed['chapters'])) {
+        wp_send_json_error([
+            'message' => 'No chapters detected. Try a clearer URL, headings like “Chapter 1”, or another file.',
+            'warnings' => is_array($parsed) ? ($parsed['warnings'] ?? []) : [],
+        ]);
+    }
+
+    $preview = [];
+    foreach ($parsed['chapters'] as $ch) {
+        $preview[] = [
+            'title' => (string) ($ch['title'] ?? 'Untitled'),
+            'word_count' => (int) ($ch['word_count'] ?? 0),
+            'order' => (int) ($ch['order'] ?? 0),
+            'body_fetched' => !empty($ch['body_fetched']) || (int) ($ch['word_count'] ?? 0) > 0,
+            'needs_review' => !empty($ch['needs_review']),
+        ];
+    }
+
+    $token = wp_generate_password(20, false, false);
+    set_transient('hw_ad_chapter_import_' . $token, [
+        'user_id' => get_current_user_id(),
+        'story_id' => $story_id,
+        'chapters' => $parsed['chapters'],
+        'warnings' => $parsed['warnings'] ?? [],
+        'source_type' => $parsed['source_type'] ?? 'paste',
+        'platform' => $parsed['platform'] ?? '',
+        'source_url' => $parsed['source_url'] ?? $url,
+        'quality_tier' => $parsed['quality_tier'] ?? '',
+        'parsed' => $parsed,
+    ], 30 * MINUTE_IN_SECONDS);
+
+    $pending = (int) ($parsed['bodies_pending'] ?? 0);
+    wp_send_json_success([
+        'token' => $token,
+        'chapters' => $preview,
+        'count' => count($preview),
+        'warnings' => $parsed['warnings'] ?? [],
+        'bodies_pending' => $pending,
+        'bodies_total' => count($preview),
+        'platform' => $parsed['platform'] ?? '',
+        'quality_tier' => $parsed['quality_tier'] ?? '',
+        'source_url' => $parsed['source_url'] ?? $url,
+        'source_type' => $parsed['source_type'] ?? '',
+    ]);
+}
+
+/**
+ * Commit parsed chapters onto the current story as drafts.
+ */
+function hw_ad_ajax_chapter_import_fetch_chunk() {
+    hw_ad_chapter_require_author();
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('ad_chapter_import_chunk', 60, 60);
+    }
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    $token = isset($_POST['token']) ? sanitize_text_field(wp_unslash((string) $_POST['token'])) : '';
+    if (!hw_ad_chapter_user_can_edit_story($story_id) || $token === '') {
+        wp_send_json_error(['message' => 'Invalid import.'], 403);
+    }
+    if (function_exists('hw_import_ensure_parsers')) {
+        hw_import_ensure_parsers();
+    }
+    if (!function_exists('hw_import_url_fill_bodies')) {
+        wp_send_json_error(['message' => 'URL import unavailable.']);
+    }
+    $payload = get_transient('hw_ad_chapter_import_' . $token);
+    if (!is_array($payload)
+        || (int) ($payload['user_id'] ?? 0) !== get_current_user_id()
+        || (int) ($payload['story_id'] ?? 0) !== $story_id
+    ) {
+        wp_send_json_error(['message' => 'Import expired. Detect chapters again.']);
+    }
+    $parsed = isset($payload['parsed']) && is_array($payload['parsed'])
+        ? $payload['parsed']
+        : [
+            'chapters' => $payload['chapters'] ?? [],
+            'platform' => $payload['platform'] ?? '',
+            'quality_tier' => $payload['quality_tier'] ?? '',
+            'warnings' => $payload['warnings'] ?? [],
+        ];
+    $parsed = hw_import_url_fill_bodies($parsed, function_exists('hw_import_url_chunk_size') ? hw_import_url_chunk_size() : 5);
+    if (function_exists('hw_import_url_persist_bodies')) {
+        $parsed = hw_import_url_persist_bodies($parsed, get_current_user_id(), $token);
+    }
+    $payload['parsed'] = $parsed;
+    $payload['chapters'] = $parsed['chapters'] ?? [];
+    $payload['warnings'] = $parsed['warnings'] ?? [];
+    set_transient('hw_ad_chapter_import_' . $token, $payload, 30 * MINUTE_IN_SECONDS);
+
+    $pending = (int) ($parsed['bodies_pending'] ?? 0);
+    $total = count($payload['chapters']);
+    $preview = [];
+    foreach ($payload['chapters'] as $ch) {
+        $preview[] = [
+            'title' => (string) ($ch['title'] ?? 'Untitled'),
+            'word_count' => (int) ($ch['word_count'] ?? 0),
+            'order' => (int) ($ch['order'] ?? 0),
+            'body_fetched' => !empty($ch['body_fetched']) || (int) ($ch['word_count'] ?? 0) > 0,
+            'needs_review' => !empty($ch['needs_review']),
+        ];
+    }
+    wp_send_json_success([
+        'token' => $token,
+        'chapters' => $preview,
+        'bodies_pending' => $pending,
+        'bodies_total' => $total,
+        'bodies_done' => max(0, $total - $pending),
+        'complete' => $pending <= 0,
+        'warnings' => $payload['warnings'],
+    ]);
+}
+
+/**
+ * Commit parsed chapters onto the current story as drafts.
+ */
+function hw_ad_ajax_chapter_import_commit() {
+    hw_ad_chapter_require_author();
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('ad_chapter_import_commit', 8, 60);
+    }
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    $token = isset($_POST['token']) ? sanitize_text_field(wp_unslash((string) $_POST['token'])) : '';
+    if (!hw_ad_chapter_user_can_edit_story($story_id) || $token === '') {
+        wp_send_json_error(['message' => 'Invalid import.'], 403);
+    }
+
+    $payload = get_transient('hw_ad_chapter_import_' . $token);
+    if (!is_array($payload)
+        || (int) ($payload['user_id'] ?? 0) !== get_current_user_id()
+        || (int) ($payload['story_id'] ?? 0) !== $story_id
+        || empty($payload['chapters'])
+        || !is_array($payload['chapters'])
+    ) {
+        wp_send_json_error(['message' => 'Import expired. Detect chapters again.']);
+    }
+
+    if (function_exists('hw_import_ensure_parsers')) {
+        hw_import_ensure_parsers();
+    } elseif (is_readable(__DIR__ . '/HearthWriteImportParsers.php')) {
+        require_once __DIR__ . '/HearthWriteImportParsers.php';
+    }
+
+    if (!empty($payload['parsed']) && is_array($payload['parsed']) && function_exists('hw_import_url_hydrate_bodies')) {
+        $payload['parsed'] = hw_import_url_hydrate_bodies($payload['parsed']);
+        $payload['chapters'] = $payload['parsed']['chapters'] ?? $payload['chapters'];
+    }
+
+    $existing = hw_ad_chapter_list_for_story($story_id);
+    $next_num = count($existing) + 1;
+    $created = 0;
+    $user_id = get_current_user_id();
+
+    foreach ($payload['chapters'] as $ch) {
+        $title = sanitize_text_field((string) ($ch['title'] ?? ''));
+        $content = function_exists('hw_import_sanitize_html')
+            ? hw_import_sanitize_html((string) ($ch['content'] ?? ''))
+            : wp_kses_post((string) ($ch['content'] ?? ''));
+        if (trim(wp_strip_all_tags($content)) === '') {
+            continue;
+        }
+        if ($title === '' && $content === '') {
+            continue;
+        }
+        $ch_id = wp_insert_post([
+            'post_type' => 'chapter',
+            'post_status' => 'draft',
+            'post_title' => $title !== '' ? $title : sprintf(__('Imported chapter %d', 'default'), $next_num),
+            'post_content' => $content,
+            'post_author' => $user_id,
+            'menu_order' => $next_num,
+        ], true);
+        if (is_wp_error($ch_id) || !$ch_id) {
+            continue;
+        }
+        $ch_id = (int) $ch_id;
+        update_post_meta($ch_id, 'story', $story_id);
+        update_post_meta($ch_id, 'chapter_number', $next_num);
+        if (!empty($ch['word_count'])) {
+            update_post_meta($ch_id, 'hw_chapter_word_count', (int) $ch['word_count']);
+        }
+        update_post_meta($ch_id, 'hw_import_source_title', $title);
+        if (!empty($ch['source_url'])) {
+            update_post_meta($ch_id, 'hw_import_source_url', esc_url_raw((string) $ch['source_url']));
+        }
+        if (!empty($ch['needs_review'])) {
+            update_post_meta($ch_id, 'hw_import_needs_review', '1');
+        }
+        if (function_exists('hw_story_trust_update_chapter_fingerprint')) {
+            hw_story_trust_update_chapter_fingerprint($ch_id);
+        }
+        $next_num++;
+        $created++;
+    }
+
+    // Stamp story-level provenance when chapters-panel URL import runs.
+    if ($created > 0) {
+        if (!get_post_meta($story_id, 'hw_import_source_type', true) && !empty($payload['source_type'])) {
+            update_post_meta($story_id, 'hw_import_source_type', sanitize_key((string) $payload['source_type']));
+        }
+        if (!empty($payload['source_url']) && !get_post_meta($story_id, 'hw_import_source_url', true)) {
+            update_post_meta($story_id, 'hw_import_source_url', esc_url_raw((string) $payload['source_url']));
+        }
+        if (!empty($payload['platform']) && !get_post_meta($story_id, 'hw_import_platform', true)) {
+            update_post_meta($story_id, 'hw_import_platform', sanitize_key((string) $payload['platform']));
+        }
+        if (!empty($payload['quality_tier'])) {
+            update_post_meta($story_id, 'hw_import_quality_tier', sanitize_key((string) $payload['quality_tier']));
+        }
+        if (!get_post_meta($story_id, 'hw_create_story_mode', true) && !empty($payload['source_type'])) {
+            update_post_meta($story_id, 'hw_create_story_mode', 'import');
+            if (!get_post_meta($story_id, 'hw_import_ownership_status', true)) {
+                update_post_meta($story_id, 'hw_import_ownership_status', 'unverified');
+            }
+            if (function_exists('hw_publish_gate_import_ownership')) {
+                $own = hw_publish_gate_import_ownership($story_id);
+                update_post_meta($story_id, 'hw_import_publish_gate', (string) ($own['gate'] ?? 'review_required'));
+            }
+        }
+    }
+
+    delete_transient('hw_ad_chapter_import_' . $token);
+
+    wp_send_json_success([
+        'created' => $created,
+        'chapters' => hw_ad_chapter_list_for_story($story_id),
+        'message' => sprintf(
+            /* translators: %d: number of chapters */
+            _n('%d chapter imported as draft.', '%d chapters imported as drafts.', $created, 'default'),
+            $created
+        ),
+    ]);
+}
+
+function hw_ad_ajax_structure_list() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    if (!function_exists('hw_story_structure_tree_for_studio')) {
+        wp_send_json_error(['message' => 'Structure module unavailable.']);
+    }
+    wp_send_json_success([
+        'structure' => hw_story_structure_tree_for_studio($story_id),
+        'chapters' => hw_ad_chapter_list_for_story($story_id),
+    ]);
+}
+
+function hw_ad_ajax_volume_save() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    if (!function_exists('hw_story_save_volume')) {
+        wp_send_json_error(['message' => 'Structure module unavailable.']);
+    }
+    $result = hw_story_save_volume($story_id, [
+        'id' => isset($_POST['volume_id']) ? absint($_POST['volume_id']) : 0,
+        'title' => isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '',
+        'number' => isset($_POST['number']) ? absint($_POST['number']) : 1,
+        'description' => isset($_POST['description']) ? wp_unslash((string) $_POST['description']) : '',
+    ]);
+    if (is_wp_error($result)) {
+        wp_send_json_error(['message' => $result->get_error_message()]);
+    }
+    wp_send_json_success([
+        'volume' => $result,
+        'structure' => hw_story_structure_tree_for_studio($story_id),
+    ]);
+}
+
+function hw_ad_ajax_volume_delete() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    $volume_id = isset($_POST['volume_id']) ? absint($_POST['volume_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    if (!function_exists('hw_story_delete_volume')) {
+        wp_send_json_error(['message' => 'Structure module unavailable.']);
+    }
+    $result = hw_story_delete_volume($story_id, $volume_id);
+    if (is_wp_error($result)) {
+        wp_send_json_error(['message' => $result->get_error_message()]);
+    }
+    wp_send_json_success([
+        'structure' => hw_story_structure_tree_for_studio($story_id),
+        'chapters' => hw_ad_chapter_list_for_story($story_id),
+    ]);
+}
+
+function hw_ad_ajax_arc_save() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    if (!function_exists('hw_story_save_arc')) {
+        wp_send_json_error(['message' => 'Structure module unavailable.']);
+    }
+    $result = hw_story_save_arc($story_id, [
+        'id' => isset($_POST['arc_id']) ? absint($_POST['arc_id']) : 0,
+        'volume_id' => isset($_POST['volume_id']) ? absint($_POST['volume_id']) : 0,
+        'title' => isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '',
+        'number' => isset($_POST['number']) ? absint($_POST['number']) : 1,
+        'description' => isset($_POST['description']) ? wp_unslash((string) $_POST['description']) : '',
+    ]);
+    if (is_wp_error($result)) {
+        wp_send_json_error(['message' => $result->get_error_message()]);
+    }
+    wp_send_json_success([
+        'arc' => $result,
+        'structure' => hw_story_structure_tree_for_studio($story_id),
+    ]);
+}
+
+function hw_ad_ajax_arc_delete() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    $arc_id = isset($_POST['arc_id']) ? absint($_POST['arc_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    if (!function_exists('hw_story_delete_arc')) {
+        wp_send_json_error(['message' => 'Structure module unavailable.']);
+    }
+    $result = hw_story_delete_arc($story_id, $arc_id);
+    if (is_wp_error($result)) {
+        wp_send_json_error(['message' => $result->get_error_message()]);
+    }
+    wp_send_json_success([
+        'structure' => hw_story_structure_tree_for_studio($story_id),
+        'chapters' => hw_ad_chapter_list_for_story($story_id),
+    ]);
+}
+
+function hw_ad_ajax_chapter_assign_structure() {
+    hw_ad_chapter_require_author();
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
+    if (!hw_ad_chapter_user_can_edit_story($story_id)) {
+        wp_send_json_error(['message' => 'Invalid story.'], 403);
+    }
+    if (!function_exists('hw_story_assign_chapter_structure')) {
+        wp_send_json_error(['message' => 'Structure module unavailable.']);
+    }
+    $volume_id = isset($_POST['volume_id']) ? absint($_POST['volume_id']) : 0;
+    $arc_id = isset($_POST['arc_id']) ? absint($_POST['arc_id']) : 0;
+    $result = hw_story_assign_chapter_structure($chapter_id, $story_id, $volume_id, $arc_id);
+    if (is_wp_error($result)) {
+        wp_send_json_error(['message' => $result->get_error_message()]);
+    }
+    wp_send_json_success([
+        'structure' => hw_story_structure_tree_for_studio($story_id),
+        'chapters' => hw_ad_chapter_list_for_story($story_id),
+    ]);
+}

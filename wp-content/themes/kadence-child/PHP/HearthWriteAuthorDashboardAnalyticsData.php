@@ -15,9 +15,9 @@
  * - fan_score: Fan Intelligence panel only â€” hw_ad_resolve_fan_score
  *
  * Reader status: post meta *_count (Pods aggregates) | N/A per row if meta missing
- * Engagement: reviews (hw_reader_interactions), comments (WP comments), likes (hw_chapter_likes), favorites/follows/lists (post meta)
- * Fan intelligence: hw_fan_* / hw_community_* post meta | N/A per field
- * Rankings: post meta hw_rank_* / hw_collection_placements | N/A until ranking system writes meta
+ * Engagement: reviews (hw_reader_interactions), comments (WP comments), likes (hw_chapter_likes), follows/lists (post meta)
+ * Fan Score: hw_fan_* / strong-fan share | N/A per field when missing
+ * Rankings: public L2 meta + collections snapshot placements (no invented list ranks)
  * Growth chart: hw_tracking_events (open/follow by bucket) | low-data empty state if <2 buckets with signal
  * Recent activity: hw_ad_get_recent_author_activity | empty strip if none
  *
@@ -29,6 +29,12 @@ if (!defined('ABSPATH')) {
 
 if (!function_exists('hw_ad_analytics_panel_url')) {
     function hw_ad_analytics_panel_url(array $query = []) {
+        if (!array_key_exists('hw_demo', $query)
+            && isset($_GET['hw_demo'])
+            && (string) wp_unslash($_GET['hw_demo']) === '1'
+        ) {
+            $query['hw_demo'] = '1';
+        }
         return hw_author_dashboard_panel_url('analytics', $query);
     }
 }
@@ -176,6 +182,132 @@ if (!function_exists('hw_ad_analytics_count_chapter_likes')) {
             WHERE chapter_id IN ({$placeholders}) AND created_at BETWEEN %s AND %s";
 
         return (int) $wpdb->get_var($wpdb->prepare($sql, array_merge($chapter_ids, [$start, $end])));
+    }
+}
+
+if (!function_exists('hw_ad_analytics_chapter_interaction_rows')) {
+    /**
+     * Per-chapter likes + comments for community diagnostics.
+     *
+     * @return list<array{id:int,number:int,title:string,likes:int,comments:int,total:int}>
+     */
+    function hw_ad_analytics_chapter_interaction_rows($story_id, $limit = 10) {
+        global $wpdb;
+        $story_id = absint($story_id);
+        $limit = max(1, min(40, (int) $limit));
+        if ($story_id <= 0 || !function_exists('hw_ad_get_story_chapter_ids_ordered')) {
+            return [];
+        }
+
+        $chapter_ids = hw_ad_get_story_chapter_ids_ordered($story_id);
+        if (empty($chapter_ids)) {
+            return [];
+        }
+
+        $likes_map = [];
+        $likes_table = function_exists('hw_table_name') ? hw_table_name('hw_chapter_likes') : '';
+        if ($likes_table) {
+            $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
+            $rows = (array) $wpdb->get_results($wpdb->prepare(
+                "SELECT chapter_id, COUNT(*) AS cnt
+                 FROM {$likes_table}
+                 WHERE chapter_id IN ({$placeholders})
+                 GROUP BY chapter_id",
+                $chapter_ids
+            ), ARRAY_A);
+            foreach ($rows as $row) {
+                $likes_map[(int) ($row['chapter_id'] ?? 0)] = (int) ($row['cnt'] ?? 0);
+            }
+        }
+
+        $comments_map = [];
+        $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
+        $c_rows = (array) $wpdb->get_results($wpdb->prepare(
+            "SELECT comment_post_ID AS chapter_id, COUNT(*) AS cnt
+             FROM {$wpdb->comments}
+             WHERE comment_approved = '1' AND comment_post_ID IN ({$placeholders})
+             GROUP BY comment_post_ID",
+            $chapter_ids
+        ), ARRAY_A);
+        foreach ($c_rows as $row) {
+            $comments_map[(int) ($row['chapter_id'] ?? 0)] = (int) ($row['cnt'] ?? 0);
+        }
+
+        $out = [];
+        $num = 0;
+        foreach ($chapter_ids as $cid) {
+            ++$num;
+            $cid = (int) $cid;
+            $likes = (int) ($likes_map[$cid] ?? 0);
+            $comments = (int) ($comments_map[$cid] ?? 0);
+            $total = $likes + $comments;
+            if ($total <= 0) {
+                continue;
+            }
+            $out[] = [
+                'id' => $cid,
+                'number' => $num,
+                'title' => get_the_title($cid) ?: sprintf(__('Chapter %d', 'default'), $num),
+                'likes' => $likes,
+                'comments' => $comments,
+                'total' => $total,
+            ];
+        }
+
+        usort($out, static function ($a, $b) {
+            return ((int) $b['total'] <=> (int) $a['total']);
+        });
+
+        return array_slice($out, 0, $limit);
+    }
+}
+
+if (!function_exists('hw_ad_analytics_story_review_rows')) {
+    /**
+     * Recent/helpful reviews for Reception tab.
+     *
+     * @return list<array{id:int,author:string,rating:float,excerpt:string,date:string,net:int}>
+     */
+    function hw_ad_analytics_story_review_rows($story_id, $limit = 12) {
+        $story_id = absint($story_id);
+        $limit = max(1, min(40, (int) $limit));
+        if ($story_id <= 0) {
+            return [];
+        }
+
+        $q = new WP_Query([
+            'post_type' => 'story_interaction',
+            'post_status' => 'publish',
+            'posts_per_page' => $limit,
+            'orderby' => 'date',
+            'order' => 'DESC',
+            'no_found_rows' => true,
+            'meta_query' => [
+                ['key' => 'interaction_story', 'value' => $story_id, 'compare' => '='],
+                ['key' => 'interaction_type', 'value' => 'review', 'compare' => '='],
+            ],
+        ]);
+
+        $rows = [];
+        foreach ((array) $q->posts as $post) {
+            $rid = (int) $post->ID;
+            $user_id = (int) get_post_meta($rid, 'hw_user_id', true);
+            $text = (string) get_post_meta($rid, 'interaction_review', true);
+            $text = trim(wp_strip_all_tags($text));
+            $excerpt = $text !== '' ? wp_html_excerpt($text, 160, '…') : '';
+            $rows[] = [
+                'id' => $rid,
+                'author' => $user_id > 0
+                    ? (string) get_the_author_meta('display_name', $user_id)
+                    : __('Hearthwrite Reader', 'default'),
+                'rating' => (float) get_post_meta($rid, 'interaction_rating_overall', true),
+                'excerpt' => $excerpt,
+                'date' => get_the_date('', $rid),
+                'net' => (int) get_post_meta($rid, 'hw_review_net_score', true),
+            ];
+        }
+        wp_reset_postdata();
+        return $rows;
     }
 }
 
@@ -635,8 +767,6 @@ if (!function_exists('hw_ad_analytics_engagement_snapshot')) {
         $comments = $story_id > 0 ? hw_ad_analytics_count_story_comments($story_id, $range) : null;
         $likes = $story_id > 0 ? hw_ad_analytics_count_chapter_likes($story_id, $range) : null;
 
-        $favorites = $story_id > 0 && metadata_exists('post', $story_id, 'favorite_count')
-            ? (int) get_post_meta($story_id, 'favorite_count', true) : null;
         $lists = null;
         if ($story_id > 0) {
             if (metadata_exists('post', $story_id, 'hw_custom_list_add_count')) {
@@ -645,14 +775,18 @@ if (!function_exists('hw_ad_analytics_engagement_snapshot')) {
                 $lists = (int) get_post_meta($story_id, 'list_add_count', true);
             }
         }
-        $follows = $story_id > 0 && metadata_exists('post', $story_id, 'follow_count')
-            ? (int) get_post_meta($story_id, 'follow_count', true) : null;
+
+        $follows = $story_id > 0
+            ? (function_exists('hw_story_public_follow_count') ? (int) hw_story_public_follow_count($story_id) : null)
+            : null;
+        if ($follows === null && $story_id > 0 && metadata_exists('post', $story_id, 'follow_count')) {
+            $follows = (int) get_post_meta($story_id, 'follow_count', true);
+        }
 
         $items = [
             ['key' => 'reviews', 'label' => __('Reviews', 'default'), 'count' => $reviews, 'delta' => null],
             ['key' => 'comments', 'label' => __('Comments', 'default'), 'count' => $comments, 'delta' => null],
             ['key' => 'likes', 'label' => __('Chapter Likes', 'default'), 'count' => $likes, 'delta' => null],
-            ['key' => 'favorites', 'label' => __('Favorites', 'default'), 'count' => $favorites, 'delta' => null],
             ['key' => 'lists', 'label' => __('List Adds', 'default'), 'count' => $lists, 'delta' => null],
             ['key' => 'follows', 'label' => __('Follows', 'default'), 'count' => $follows, 'delta' => null],
         ];
@@ -736,51 +870,158 @@ if (!function_exists('hw_ad_analytics_fan_snapshot')) {
 }
 
 if (!function_exists('hw_ad_analytics_rankings_snapshot')) {
+    /**
+     * Real discovery placements from public L2 scores + collection snapshot membership.
+     *
+     * @return array{
+     *   scores:list<array<string,mixed>>,
+     *   placements:list<array{id:string,label:string,rank_cat:string,position:?int,of:?int}>,
+     *   highlight_id:string,
+     *   summary:string,
+     *   rankings:list
+     * }
+     */
     function hw_ad_analytics_rankings_snapshot($story_id) {
-        $lists = [
-            'Trending Fantasy',
-            'Strongest Fans',
-            'Hidden Gems',
-            'Rising Stories',
-            'Most Popular Action',
-            'Best Worldbuilding',
-        ];
-        $rankings = [];
-        foreach ($lists as $list_name) {
-            $slug = sanitize_title($list_name);
-            $meta_key = 'hw_rank_' . str_replace('-', '_', $slug);
-            $rank = null;
-            $movement = null;
-            if ($story_id > 0 && metadata_exists('post', $story_id, $meta_key)) {
-                $rank = (int) get_post_meta($story_id, $meta_key, true);
-                $delta_meta = get_post_meta($story_id, $meta_key . '_delta', true);
-                if ($delta_meta !== '' && is_numeric($delta_meta)) {
-                    $d = (int) $delta_meta;
-                    $movement = $d > 0 ? 'up' : ($d < 0 ? 'down' : 'flat');
-                }
-            }
-            $rankings[] = [
-                'name' => $list_name,
-                'rank' => $rank,
-                'movement' => $movement,
-                'movement_label' => $movement === 'up' ? __('Up', 'default') : ($movement === 'down' ? __('Down', 'default') : ($rank !== null ? '&mdash;' : __('N/A', 'default'))),
+        $story_id = (int) $story_id;
+        $defs = function_exists('hw_stats_public_family_defs') ? hw_stats_public_family_defs() : [];
+        $scores = [];
+        foreach ($defs as $def) {
+            $meta = (string) ($def['meta'] ?? '');
+            $val = ($story_id > 0 && $meta !== '') ? (float) get_post_meta($story_id, $meta, true) : 0.0;
+            $scores[] = [
+                'id' => (string) ($def['id'] ?? ''),
+                'name' => (string) ($def['label'] ?? ''),
+                'value' => round($val, 1),
+                'blurb' => (string) ($def['blurb'] ?? ''),
+                'on_shelf' => false,
+            ];
+        }
+        if ($story_id > 0) {
+            $scores[] = [
+                'id' => 'consistency',
+                'name' => __('Consistency', 'default'),
+                'value' => round((float) get_post_meta($story_id, 'hw_consistency_score', true), 1),
+                'blurb' => __('Reliable update cadence and publishing rhythm.', 'default'),
+                'on_shelf' => false,
             ];
         }
 
         $placements = [];
-        if ($story_id > 0) {
-            $placement_meta = get_post_meta($story_id, 'hw_collection_placements', true);
-            if (is_array($placement_meta)) {
-                $placements = array_values(array_filter(array_map('strval', $placement_meta)));
+        $map = [
+            'trending_ids' => [
+                'id' => 'momentum',
+                'label' => __('Trending', 'default'),
+                'rank_cat' => 'momentum',
+            ],
+            'popular_ids' => [
+                'id' => 'popular',
+                'label' => __('Popular', 'default'),
+                'rank_cat' => 'popular',
+            ],
+            'hidden_gem_ids' => [
+                'id' => 'hidden_gem',
+                'label' => __('Hidden Gems', 'default'),
+                'rank_cat' => 'hidden_gem',
+            ],
+            'bingeable_ids' => [
+                'id' => 'bingeable',
+                'label' => __('Bingeable', 'default'),
+                'rank_cat' => 'bingeable',
+            ],
+            'critically_acclaimed_ids' => [
+                'id' => 'acclaim',
+                'label' => __('Critically Acclaimed', 'default'),
+                'rank_cat' => 'acclaim',
+            ],
+            'consistently_updated_ids' => [
+                'id' => 'consistency',
+                'label' => __('Consistency', 'default'),
+                'rank_cat' => 'consistency',
+            ],
+        ];
+
+        if ($story_id > 0 && function_exists('hw_collections_get_snapshot')) {
+            $snap = hw_collections_get_snapshot();
+            if (is_array($snap)) {
+                foreach ($map as $key => $meta_row) {
+                    $ids = array_values(array_filter(array_map('absint', (array) ($snap[$key] ?? []))));
+                    $pos = array_search($story_id, $ids, true);
+                    if ($pos === false) {
+                        continue;
+                    }
+                    $placements[] = [
+                        'id' => (string) $meta_row['id'],
+                        'label' => (string) $meta_row['label'],
+                        'rank_cat' => (string) $meta_row['rank_cat'],
+                        'position' => (int) $pos + 1,
+                        'of' => count($ids),
+                    ];
+                }
             }
         }
 
-        return ['rankings' => $rankings, 'placements' => $placements];
+        $placed_ids = [];
+        foreach ($placements as $p) {
+            $placed_ids[(string) ($p['id'] ?? '')] = true;
+        }
+        foreach ($scores as &$score_row) {
+            $sid = (string) ($score_row['id'] ?? '');
+            $score_row['on_shelf'] = !empty($placed_ids[$sid]);
+        }
+        unset($score_row);
+
+        // Prefer a shelf the story is on; else strongest L2 score.
+        $highlight_id = 'momentum';
+        if (!empty($placements[0]['id'])) {
+            $highlight_id = (string) $placements[0]['id'];
+        } elseif (!empty($scores)) {
+            $best_val = -1.0;
+            foreach ($scores as $score_row) {
+                $v = (float) ($score_row['value'] ?? 0);
+                if ($v > $best_val) {
+                    $best_val = $v;
+                    $highlight_id = (string) ($score_row['id'] ?? 'momentum');
+                }
+            }
+        }
+
+        $summary = '';
+        if (!empty($placements)) {
+            $summary = implode(
+                ' · ',
+                array_map(static function ($p) {
+                    return (string) ($p['label'] ?? '');
+                }, $placements)
+            );
+        }
+
+        return [
+            'scores' => $scores,
+            'placements' => $placements,
+            'highlight_id' => $highlight_id,
+            'summary' => $summary,
+            'rankings' => [],
+        ];
     }
 }
 
 if (!function_exists('hw_ad_analytics_story_health')) {
     function hw_ad_analytics_story_health($story_id, array $metrics) {
+        $story_id = (int) $story_id;
+        $publish = function_exists('hw_publish_gate_story') ? hw_publish_gate_story($story_id) : null;
+        $checklist = [];
+        if (is_array($publish)) {
+            foreach (($publish['blockers'] ?? []) as $b) {
+                $checklist[] = ['level' => 'blocker', 'text' => $b];
+            }
+            foreach (($publish['warnings'] ?? []) as $w) {
+                $checklist[] = ['level' => 'warning', 'text' => $w];
+            }
+            if (empty($checklist)) {
+                $checklist[] = ['level' => 'ok', 'text' => __('Publishing checklist clear.', 'default')];
+            }
+        }
+
         $momentum = $metrics['momentum_score'] ?? null;
         $retention = $metrics['retention'] ?? null;
         $fan = $metrics['fan_score'] ?? null;
@@ -807,6 +1048,7 @@ if (!function_exists('hw_ad_analytics_story_health')) {
                 'status_key' => 'building',
                 'summary' => __('Reader data is still accumulating. Keep publishing to unlock a fuller health picture.', 'default'),
                 'signals' => [__('Publish chapters to gather reader signals', 'default')],
+                'publishing_checklist' => $checklist,
             ];
         }
 
@@ -843,6 +1085,7 @@ if (!function_exists('hw_ad_analytics_story_health')) {
             'status_key' => $key,
             'summary' => $summary,
             'signals' => array_slice($top_signals, 0, 3),
+            'publishing_checklist' => $checklist,
         ];
     }
 }
@@ -861,48 +1104,47 @@ if (!function_exists('hw_ad_analytics_build_insights')) {
             $insights[] = __('Momentum improved during this period.', 'default');
         }
         if ($fan !== null && $fan >= 55) {
-            $insights[] = __('Fan loyalty improved this period.', 'default');
-        }
-
-        $chapter_count = $story_id > 0 ? count(hw_ad_get_story_chapter_ids_ordered($story_id)) : 0;
-        if ($chapter_count >= 3) {
-            $insights[] = sprintf(
-                /* translators: %d: chapter number */
-                __('Chapter %d may be worth reviewing for pacing &mdash; check the Chapters tab when available.', 'default'),
-                max(2, (int) floor($chapter_count * 0.7))
-            );
-        }
-
-        $lists = $ctx['list_adds'] ?? null;
-        if ($lists !== null && $lists > 0) {
-            $insights[] = __('Readers are adding your story to lists more often.', 'default');
+            $insights[] = __('Fan Score shows a healthy devoted core.', 'default');
         }
 
         if (empty($insights)) {
-            $insights[] = __('Not enough activity yet for detailed insights. Publish and promote to unlock more.', 'default');
+            $insights[] = __('Not enough activity yet for detailed signals. Keep publishing to unlock more.', 'default');
         }
 
-        return array_slice($insights, 0, 5);
+        return array_slice($insights, 0, 3);
     }
 }
 
 if (!function_exists('hw_ad_analytics_build_recommendations')) {
     function hw_ad_analytics_build_recommendations($story_id, array $ctx) {
         $recs = [];
-        $momentum = $ctx['momentum_score'] ?? null;
         $retention = $ctx['retention'] ?? null;
+        $momentum = $ctx['momentum_score'] ?? null;
+        $story_id = (int) $story_id;
 
         if ($retention !== null && $retention < 50) {
-            $recs[] = __('Review chapter pacing where readers drop off.', 'default');
+            $drop_chapter = null;
+            if ($story_id > 0 && function_exists('hw_ad_analytics_chapter_dropoff_rows')) {
+                $rows = hw_ad_analytics_chapter_dropoff_rows($story_id, 8);
+                if (!empty($rows[0]['number'])) {
+                    $drop_chapter = (int) $rows[0]['number'];
+                }
+            }
+            if ($drop_chapter) {
+                $recs[] = sprintf(
+                    /* translators: %d: chapter number */
+                    __('Review pacing around Chapter %d — that is where continuation weakens most.', 'default'),
+                    $drop_chapter
+                );
+            } else {
+                $recs[] = __('Review chapter pacing where readers drop off.', 'default');
+            }
         }
-        $recs[] = __('Add an author note asking readers what they think.', 'default');
         if ($momentum !== null && $momentum < 60) {
-            $recs[] = __('Update again within 7 days to maintain momentum.', 'default');
+            $recs[] = __('Publish another chapter within 7 days to protect Momentum.', 'default');
         }
-        $recs[] = __('Improve chapter titles to increase click-through.', 'default');
-        $recs[] = __('Respond to recent comments to boost engagement.', 'default');
 
-        return array_slice(array_values(array_unique($recs)), 0, 5);
+        return array_slice(array_values(array_unique($recs)), 0, 1);
     }
 }
 
@@ -992,7 +1234,6 @@ if (!function_exists('hw_ad_analytics_demo_overview_data')) {
                 ['key' => 'reviews', 'label' => __('Reviews', 'default'), 'count' => 18, 'delta' => '+3'],
                 ['key' => 'comments', 'label' => __('Comments', 'default'), 'count' => 64, 'delta' => '+12'],
                 ['key' => 'likes', 'label' => __('Chapter Likes', 'default'), 'count' => 312, 'delta' => '+28'],
-                ['key' => 'favorites', 'label' => __('Favorites', 'default'), 'count' => 102, 'delta' => '+8'],
                 ['key' => 'lists', 'label' => __('List Adds', 'default'), 'count' => 48, 'delta' => '+5'],
                 ['key' => 'follows', 'label' => __('Follows', 'default'), 'count' => 86, 'delta' => '+6'],
             ],
@@ -1007,29 +1248,41 @@ if (!function_exists('hw_ad_analytics_demo_overview_data')) {
                 'active_after_updates' => 96,
             ],
             'rankings' => [
-                'rankings' => [
-                    ['name' => 'Trending Fantasy', 'rank' => 14, 'movement' => 'up', 'movement_label' => __('Up', 'default')],
-                    ['name' => 'Strongest Fans', 'rank' => 22, 'movement' => 'up', 'movement_label' => __('Up', 'default')],
-                    ['name' => 'Hidden Gems', 'rank' => 3, 'movement' => 'new', 'movement_label' => __('New', 'default')],
-                    ['name' => 'Rising Stories', 'rank' => 8, 'movement' => 'up', 'movement_label' => __('Up', 'default')],
-                    ['name' => 'Most Popular Action', 'rank' => null, 'movement' => null, 'movement_label' => __('N/A', 'default')],
-                    ['name' => 'Best Worldbuilding', 'rank' => 31, 'movement' => 'down', 'movement_label' => __('Down', 'default')],
+                'scores' => [
+                    ['id' => 'momentum', 'name' => __('Momentum', 'default'), 'value' => 74, 'on_shelf' => false],
+                    ['id' => 'popular', 'name' => __('Popular', 'default'), 'value' => 61, 'on_shelf' => false],
+                    ['id' => 'hidden_gem', 'name' => __('Hidden Gem', 'default'), 'value' => 82, 'on_shelf' => true],
+                    ['id' => 'bingeable', 'name' => __('Bingeable', 'default'), 'value' => 69, 'on_shelf' => false],
+                    ['id' => 'acclaim', 'name' => __('Critically Acclaimed', 'default'), 'value' => 71, 'on_shelf' => false],
+                    ['id' => 'consistency', 'name' => __('Consistency', 'default'), 'value' => 66, 'on_shelf' => true],
                 ],
-                'placements' => [__('Hidden Gems', 'default'), __('Rising Stories', 'default'), __('Editor Picks', 'default')],
+                'placements' => [
+                    [
+                        'id' => 'hidden_gem',
+                        'label' => __('Hidden Gems', 'default'),
+                        'rank_cat' => 'hidden_gem',
+                        'position' => 3,
+                        'of' => 12,
+                    ],
+                    [
+                        'id' => 'consistency',
+                        'label' => __('Consistency', 'default'),
+                        'rank_cat' => 'consistency',
+                        'position' => 8,
+                        'of' => 18,
+                    ],
+                ],
+                'highlight_id' => 'hidden_gem',
+                'summary' => __('Hidden Gems · Consistency', 'default'),
+                'rankings' => [],
             ],
             'insights' => [
                 __('Chapter 11 has the highest drop-off rate.', 'default'),
-                __('Your latest chapter received above-average likes.', 'default'),
-                __('Fan loyalty improved this period.', 'default'),
-                __('You gained ranking positions across 3 lists.', 'default'),
-                __('Readers are adding your story to lists more often.', 'default'),
+                __('Fan Score shows a healthy devoted core.', 'default'),
+                __('Momentum improved during this period.', 'default'),
             ],
             'recommendations' => [
-                __('Review Chapter 11 pacing.', 'default'),
-                __('Add an author note asking readers what they think.', 'default'),
-                __('Update again within 7 days to maintain momentum.', 'default'),
-                __('Improve chapter titles to increase click-through.', 'default'),
-                __('Respond to recent comments to boost engagement.', 'default'),
+                __('Review pacing around Chapter 11 — that is where continuation weakens most.', 'default'),
             ],
             'activity' => [
                 ['text' => __('+312 Readers from Hidden Gems placement', 'default'), 'icon' => 'chart'],
@@ -1051,7 +1304,7 @@ if (!function_exists('hw_ad_get_analytics_overview_data')) {
         $active_tab = hw_ad_analytics_active_tab_slug();
         $story_ids = hw_ad_get_author_story_ids($author_id);
         $selected_id = hw_ad_analytics_selected_story_id($author_id, $story_ids);
-        $demo = hw_author_dashboard_is_demo_mode($author_id, $args);
+        $demo = hw_author_dashboard_is_demo_mode($author_id, array_merge($args, ['story_id' => $selected_id]));
         $low_data_mode = hw_ad_is_low_data_mode($author_id);
 
         $stories = [];
@@ -1062,6 +1315,9 @@ if (!function_exists('hw_ad_get_analytics_overview_data')) {
 
         if ($demo && $selected_id > 0) {
             $demo_data = hw_ad_analytics_demo_overview_data($selected_id);
+            $audience_demo = function_exists('hw_ad_analytics_demo_audience_data')
+                ? hw_ad_analytics_demo_audience_data($selected_id, $timeframe)
+                : ['has_data' => false];
             return array_merge($demo_data, [
                 'author_id' => $author_id,
                 'story_id' => $selected_id,
@@ -1069,6 +1325,7 @@ if (!function_exists('hw_ad_get_analytics_overview_data')) {
                 'timeframe' => $timeframe,
                 'active_tab' => $active_tab,
                 'tabs' => hw_ad_analytics_tab_definitions($active_tab),
+                'audience' => $audience_demo,
             ]);
         }
 
@@ -1289,6 +1546,8 @@ if (!function_exists('hw_ad_get_analytics_overview_data')) {
             'active_tab' => $active_tab,
             'tabs' => hw_ad_analytics_tab_definitions($active_tab),
             'health' => $health,
+            'stats_public' => function_exists('hw_stats_public_summary') ? hw_stats_public_summary($selected_id) : null,
+            'stats_reflect' => function_exists('hw_stats_author_reflect') ? hw_stats_author_reflect($selected_id) : null,
             'hero_momentum' => [
                 'value' => $momentum !== null ? number_format_i18n($momentum, 0) : __('N/A', 'default'),
                 'period' => __('0&ndash;100 discovery velocity', 'default'),
@@ -1321,6 +1580,28 @@ if (!function_exists('hw_ad_get_analytics_overview_data')) {
     }
 }
 
+if (!function_exists('hw_ad_analytics_normalize_tab_slug')) {
+    /**
+     * Map legacy Analytics tab slugs onto the 4-tab IA.
+     */
+    function hw_ad_analytics_normalize_tab_slug($tab) {
+        $tab = sanitize_key((string) $tab);
+        $map = [
+            'audience' => 'readers',
+            'reading' => 'retention',
+            'engagement' => 'retention',
+            'content-performance' => 'chapters',
+            'discovery' => 'overview',
+            'ratings-reviews' => 'reception',
+        ];
+        if (isset($map[$tab])) {
+            return $map[$tab];
+        }
+        $valid = ['overview', 'readers', 'retention', 'chapters', 'reception'];
+        return in_array($tab, $valid, true) ? $tab : 'overview';
+    }
+}
+
 if (!function_exists('hw_ad_analytics_active_tab_slug')) {
     function hw_ad_analytics_active_tab_slug() {
         $raw = null;
@@ -1330,22 +1611,19 @@ if (!function_exists('hw_ad_analytics_active_tab_slug')) {
             $raw = sanitize_key(wp_unslash($_GET['hw_tab']));
         }
         $tab = $raw !== null && $raw !== '' ? $raw : 'overview';
-        $valid = ['overview', 'audience', 'retention', 'engagement', 'discovery', 'ratings-reviews', 'content-performance'];
-        return in_array($tab, $valid, true) ? $tab : 'overview';
+        return hw_ad_analytics_normalize_tab_slug($tab);
     }
 }
 
 if (!function_exists('hw_ad_analytics_tab_definitions')) {
     function hw_ad_analytics_tab_definitions($active = 'overview') {
+        $active = hw_ad_analytics_normalize_tab_slug($active);
         $tabs = [
-            // NOTE: This is Analytics Overview (not sidebar Author Overview).
             ['slug' => 'overview', 'label' => __('Overview', 'default')],
-            ['slug' => 'audience', 'label' => __('Audience', 'default')],
-            ['slug' => 'retention', 'label' => __('Retention', 'default')],
-            ['slug' => 'engagement', 'label' => __('Engagement', 'default')],
-            ['slug' => 'discovery', 'label' => __('Discovery', 'default')],
-            ['slug' => 'ratings-reviews', 'label' => __('Ratings & Reviews', 'default')],
-            ['slug' => 'content-performance', 'label' => __('Content Performance', 'default')],
+            ['slug' => 'readers', 'label' => __('Readers', 'default')],
+            ['slug' => 'retention', 'label' => __('Reading', 'default')],
+            ['slug' => 'chapters', 'label' => __('Chapters', 'default')],
+            ['slug' => 'reception', 'label' => __('Reception', 'default')],
         ];
 
         foreach ($tabs as &$tab) {

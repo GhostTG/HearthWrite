@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200" aria-hidden="true">
+  <defs>
+    <linearGradient id="hw-cap-stone" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a1810"/>
+      <stop offset="45%" stop-color="#23150f"/>
+      <stop offset="100%" stop-color="#1a100b"/>
+    </linearGradient>
+    <linearGradient id="hw-cap-warm" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#b45309" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#140a05" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Faint moth -->
+  <ellipse cx="52" cy="88" rx="14" ry="9" fill="#140a05" opacity="0.28" transform="rotate(-18 52 88)"/>
+  <ellipse cx="68" cy="78" rx="10" ry="7" fill="#23150f" opacity="0.22" transform="rotate(12 68 78)"/>
+  <!-- Capital -->
+  <path d="M118 18 C118 8 182 8 182 18 L182 42 C192 42 198 48 198 58 L198 72 L102 72 L102 58 C102 48 108 42 118 42 Z" fill="url(#hw-cap-stone)"/>
+  <path d="M118 18 C118 8 182 8 182 18 L182 42 C192 42 198 48 198 58 L198 72 L102 72 L102 58 C102 48 108 42 118 42 Z" fill="url(#hw-cap-warm)"/>
+  <path d="M108 72 H192 L196 88 H104 Z" fill="#1a100b" opacity="0.9"/>
+  <path d="M122 24 C130 20 170 20 178 24" fill="none" stroke="#f97316" stroke-opacity="0.18" stroke-width="1.2"/>
+  <path d="M126 32 C138 28 162 28 174 32" fill="none" stroke="#fdba74" stroke-opacity="0.12" stroke-width="0.9"/>
+  <!-- Shaft start -->
+  <rect x="128" y="88" width="44" height="112" fill="#23150f"/>
+  <rect x="128" y="88" width="44" height="112" fill="url(#hw-cap-warm)" opacity="0.55"/>
+  <g opacity="0.22" stroke="#140a05" stroke-width="1.6" fill="none">
+    <line x1="136" y1="92" x2="136" y2="198"/>
+    <line x1="150" y1="92" x2="150" y2="198"/>
+    <line x1="164" y1="92" x2="164" y2="198"/>
+  </g>
+</svg>

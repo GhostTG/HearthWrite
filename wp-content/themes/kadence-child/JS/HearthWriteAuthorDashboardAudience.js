@@ -8,6 +8,10 @@
     orangeFill: "rgba(249, 115, 22, 0.24)",
     copper: "#b45309",
     copperFill: "rgba(154, 52, 18, 0.36)",
+    nvrNew: "#fb923c",
+    nvrNewFill: "rgba(251, 146, 60, 0.55)",
+    nvrReturning: "#2dd4bf",
+    nvrReturningFill: "rgba(45, 212, 191, 0.42)",
     seg: {
       casual: "#f97316",
       loyal: "#c67b2b",
@@ -250,8 +254,8 @@
     container.innerHTML =
       "<svg class='hw-audience-nvr-svg' viewBox='0 0 " + width + " " + height + "' preserveAspectRatio='none'>" +
         gridLines +
-        "<path d='" + totalPath + "' fill='rgba(180, 83, 9, 0.36)'></path>" +
-        "<path d='" + newPath + "' fill='rgba(249, 115, 22, 0.32)'></path>" +
+        "<path d='" + totalPath + "' fill='" + AUDIENCE_COLORS.nvrReturningFill + "'></path>" +
+        "<path d='" + newPath + "' fill='" + AUDIENCE_COLORS.nvrNewFill + "'></path>" +
         "<line class='hw-audience-nvr-axis' x1='" + pad.left + "' y1='" + (pad.top + chartH) + "' x2='" + (pad.left + chartW) + "' y2='" + (pad.top + chartH) + "'></line>" +
         "<line class='hw-audience-nvr-axis' x1='" + pad.left + "' y1='" + pad.top + "' x2='" + pad.left + "' y2='" + (pad.top + chartH) + "'></line>" +
         tickLabels +
@@ -346,7 +350,6 @@
     var canvas = document.getElementById("hwAudienceDeviceChart");
     var list = document.getElementById("hwAudienceDeviceList");
     var shell = document.getElementById("hwAudienceDeviceShell");
-    var chartShell = document.getElementById("hwAudienceDeviceChartShell");
     var empty = document.getElementById("hwAudienceDeviceEmpty");
     if (!canvas || !list) return;
     var device = payload.deviceBreakdown || {};
@@ -356,7 +359,6 @@
     canvas.hidden = !hasData;
     list.hidden = !hasData;
     if (shell) shell.hidden = hasData;
-    if (chartShell) chartShell.hidden = hasData;
     toggleEmpty(empty, !hasData);
     if (!hasData) {
       destroyChart("device");
@@ -393,7 +395,6 @@
     var empty = document.getElementById("hwReaderSourcesEmpty");
     var legend = document.getElementById("hwReaderSourcesLegend");
     var shell = document.getElementById("hwReaderSourcesShell");
-    var chartShell = document.getElementById("hwReaderSourcesChartShell");
     if (!canvas) return;
 
     var rows = payload.readerSources || [];
@@ -416,10 +417,14 @@
             );
           })
           .join("");
+      } else {
+        legend.innerHTML = "";
       }
     }
-    if (shell) shell.hidden = hasData;
-    if (chartShell) chartShell.hidden = hasData;
+    if (shell) {
+      shell.hidden = hasData;
+      shell.setAttribute("aria-hidden", hasData ? "true" : "false");
+    }
     if (!hasData) {
       destroyChart("sources");
       return;
@@ -643,12 +648,7 @@
         var count = Number(r.count || 0);
         var w = max > 0 ? Math.round((count / max) * 100) : 0;
         if (!isFinite(w) || w < 0) w = 0;
-        var degrees = Math.round((w / 100) * 360);
-        var meterWrap = meterEl.parentElement;
-        if (meterWrap) {
-          meterWrap.style.background = "conic-gradient(rgba(255,122,24,0.82) " + degrees + "deg, rgba(255,122,24,0.16) " + degrees + "deg)";
-          meterWrap.classList.toggle("is-empty", max <= 0 || count <= 0);
-        }
+        meterEl.style.width = w + "%";
       }
     });
   }
@@ -658,7 +658,6 @@
       total_readers: "total_readers",
       followers: "followers",
       fans: "fans",
-      favorites: "favorites",
       lists: "list_adds",
     };
     Object.keys(map).forEach(function (k) {
@@ -687,6 +686,9 @@
   function fetchAudience(rangeValue, metricValue) {
     var payload = getPayload();
     if (!payload || !payload.api || !payload.storyId) return Promise.resolve();
+    if (payload.flags && payload.flags.demo) {
+      return Promise.resolve();
+    }
     setControlsLoading(true);
     var url = new URL(payload.api.restUrl, window.location.origin);
     url.searchParams.set("story_id", String(payload.storyId));
@@ -717,7 +719,7 @@
         renderCommunity(next);
         try {
           var currentUrl = new URL(window.location.href);
-          currentUrl.searchParams.set("hw_analytics_tab", "audience");
+          currentUrl.searchParams.set("hw_analytics_tab", "readers");
           currentUrl.searchParams.set("hw_range", String(next.range && next.range.days ? next.range.days : (rangeValue || 30)));
           window.history.replaceState({}, "", currentUrl.toString());
           window.scrollTo(0, scrollY);

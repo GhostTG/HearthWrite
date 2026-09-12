@@ -47,13 +47,13 @@ if (!function_exists('hw_ad_render_audience_tab_panel')) {
         <div class="hw-audience-analytics-page" data-hw-audience-analytics>
             <header class="hw-audience-page__header">
                 <div class="hw-audience-page__header-copy">
-                    <h2 class="hw-audience-page__title"><?php esc_html_e('Audience', 'default'); ?></h2>
-                    <p class="hw-audience-page__subtitle"><?php esc_html_e('Understand who your readers are, where they come from, and how your audience is changing.', 'default'); ?></p>
+                    <h2 class="hw-audience-page__title"><?php esc_html_e('Readers', 'default'); ?></h2>
+                    <p class="hw-audience-page__subtitle"><?php esc_html_e('Who your readers are, where they come from, and how the audience is changing.', 'default'); ?></p>
                 </div>
                 <div class="hw-audience-page__header-actions">
                     <label class="hw-audience-page__range hw-audience-control-group">
                         <span class="screen-reader-text"><?php esc_html_e('Date range', 'default'); ?></span>
-                        <select class="hw-audience-select hw-audience-control hw-audience-range-select" data-hw-audience-range>
+                        <select class="hw-audience-select hw-audience-control hw-audience-range-select" data-hw-audience-range<?php echo !empty($audience['demo']) ? ' disabled' : ''; ?>>
                             <?php
                             foreach ([7 => __('Last 7 days', 'default'), 30 => __('Last 30 days', 'default'), 90 => __('Last 90 days', 'default'), 0 => __('All time', 'default')] as $days => $label) :
                                 $value = $days === 0 ? 'all' : (string) $days;
@@ -66,14 +66,44 @@ if (!function_exists('hw_ad_render_audience_tab_panel')) {
                 </div>
             </header>
 
+            <?php
+            $reader_status = (array) ($ctx['reader_status'] ?? []);
+            $status_rows = (array) ($reader_status['rows'] ?? []);
+            if (!empty($status_rows)) :
+                ?>
+                <section class="hw-audience-status-strip" aria-label="<?php esc_attr_e('Reader status snapshot', 'default'); ?>">
+                    <?php foreach ($status_rows as $row) :
+                        $count = isset($row['count']) ? (int) $row['count'] : null;
+                        $pct = isset($row['percent']) ? (float) $row['percent'] : null;
+                        $status_key = sanitize_html_class((string) ($row['key'] ?? 'status'));
+                        ?>
+                        <article class="hw-audience-status-strip__card hw-audience-status-strip__card--<?php echo esc_attr($status_key); ?>" data-hw-status="<?php echo esc_attr($status_key); ?>">
+                            <span class="hw-audience-status-strip__swatch" aria-hidden="true"></span>
+                            <span class="hw-audience-status-strip__label"><?php echo esc_html((string) ($row['label'] ?? '')); ?></span>
+                            <strong class="hw-audience-status-strip__value"><?php echo esc_html($count !== null ? number_format_i18n($count) : '—'); ?></strong>
+                            <?php if ($pct !== null) : ?>
+                                <em class="hw-audience-status-strip__pct"><?php echo esc_html(number_format_i18n($pct, 1)); ?>%</em>
+                            <?php endif; ?>
+                        </article>
+                    <?php endforeach; ?>
+                </section>
+            <?php endif; ?>
+
             <div class="hw-audience-kpis" role="list">
                 <?php
-                $kpi_order = ['total_readers', 'followers', 'fans', 'favorites', 'lists'];
+                $kpi_order = ['total_readers', 'followers', 'fans', 'lists'];
+                $kpi_accents = [
+                    'total_readers' => 'ember',
+                    'followers' => 'copper',
+                    'fans' => 'gold',
+                    'lists' => 'sage',
+                ];
                 foreach ($kpi_order as $key) :
                     $kpi = (array) (($audience['kpis'][$key] ?? []));
                     $val = hw_audience_format_count($kpi['value'] ?? null);
+                    $accent = $kpi_accents[$key] ?? 'ember';
                     ?>
-                    <article class="hw-audience-kpi hw-audience-card" role="listitem">
+                    <article class="hw-audience-kpi hw-audience-card hw-audience-kpi--<?php echo esc_attr($accent); ?>" role="listitem" data-hw-kpi-accent="<?php echo esc_attr($accent); ?>">
                         <span class="hw-audience-kpi__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon((string) ($kpi['icon'] ?? 'chart')); // phpcs:ignore ?></span>
                         <span class="hw-audience-kpi__label"><?php echo esc_html((string) ($kpi['label'] ?? '')); ?></span>
                         <strong class="hw-audience-kpi__value" data-hw-audience-kpi-value="<?php echo esc_attr($key); ?>"><?php echo esc_html($val !== null ? $val : '—'); ?></strong>
@@ -127,11 +157,11 @@ if (!function_exists('hw_ad_render_audience_tab_panel')) {
                             </p>
                         </div>
                         <div class="hw-audience-nvr__stats">
-                            <div>
+                            <div class="hw-audience-nvr__stat hw-audience-nvr__stat--new">
                                 <span><?php esc_html_e('New Readers', 'default'); ?></span>
                                 <strong data-hw-audience-avg-new><?php echo esc_html(number_format_i18n((float) ($audience['new_vs_returning']['avg_new_share'] ?? 0), 1)); ?>%</strong>
                             </div>
-                            <div>
+                            <div class="hw-audience-nvr__stat hw-audience-nvr__stat--returning">
                                 <span><?php esc_html_e('Returning Readers', 'default'); ?></span>
                                 <strong data-hw-audience-avg-returning><?php echo esc_html(number_format_i18n((float) ($audience['new_vs_returning']['avg_returning_share'] ?? 0), 1)); ?>%</strong>
                             </div>
@@ -174,20 +204,23 @@ if (!function_exists('hw_ad_render_audience_tab_panel')) {
                     </header>
                     <div class="hw-audience-sources__body">
                         <div class="hw-audience-sources__rank-wrap">
-                            <ul class="hw-audience-sources-legend" id="hwReaderSourcesLegend" hidden></ul>
-                            <ul class="hw-audience-sources-shell" id="hwReaderSourcesShell" <?php echo !empty($audience['sources']['has_data']) ? 'hidden' : ''; ?>>
-                                <li><span><?php esc_html_e('Direct / Bookmark', 'default'); ?></span><i></i></li>
-                                <li><span><?php esc_html_e('Search Engines', 'default'); ?></span><i></i></li>
-                                <li><span><?php esc_html_e('Internal Discovery', 'default'); ?></span><i></i></li>
-                                <li><span><?php esc_html_e('Recommendations', 'default'); ?></span><i></i></li>
-                                <li><span><?php esc_html_e('Social Media', 'default'); ?></span><i></i></li>
-                                <li><span><?php esc_html_e('External Links', 'default'); ?></span><i></i></li>
-                                <li><span><?php esc_html_e('Unknown', 'default'); ?></span><i></i></li>
-                            </ul>
+                            <ul class="hw-audience-sources-legend" id="hwReaderSourcesLegend" <?php echo !empty($audience['sources']['has_data']) ? '' : 'hidden'; ?>></ul>
+                            <?php if (empty($audience['sources']['has_data'])) : ?>
+                                <ul class="hw-audience-sources-shell" id="hwReaderSourcesShell" aria-hidden="true">
+                                    <li><span><?php esc_html_e('Direct / Bookmark', 'default'); ?></span><i></i></li>
+                                    <li><span><?php esc_html_e('Search Engines', 'default'); ?></span><i></i></li>
+                                    <li><span><?php esc_html_e('Internal Discovery', 'default'); ?></span><i></i></li>
+                                    <li><span><?php esc_html_e('Recommendations', 'default'); ?></span><i></i></li>
+                                    <li><span><?php esc_html_e('Social Media', 'default'); ?></span><i></i></li>
+                                    <li><span><?php esc_html_e('External Links', 'default'); ?></span><i></i></li>
+                                    <li><span><?php esc_html_e('Unknown', 'default'); ?></span><i></i></li>
+                                </ul>
+                            <?php else : ?>
+                                <ul class="hw-audience-sources-shell" id="hwReaderSourcesShell" hidden></ul>
+                            <?php endif; ?>
                         </div>
                         <div class="hw-audience-sources__chart-wrap" id="hwReaderSourcesChartWrap">
                             <canvas id="hwReaderSourcesChart" class="hw-audience-chart-canvas" aria-label="<?php esc_attr_e('New reader sources chart', 'default'); ?>"></canvas>
-                            <div class="hw-audience-sources__chart-shell" id="hwReaderSourcesChartShell" <?php echo !empty($audience['sources']['has_data']) ? 'hidden' : ''; ?> aria-hidden="true"><span></span></div>
                         </div>
                         <p class="hw-audience-empty-state" id="hwReaderSourcesEmpty" <?php echo !empty($audience['sources']['has_data']) ? 'hidden' : ''; ?>>
                             <?php
@@ -225,33 +258,77 @@ if (!function_exists('hw_ad_render_audience_tab_panel')) {
             <div class="hw-audience-row hw-audience-row--split">
                 <article class="hw-audience-card hw-audience-community">
                     <header class="hw-audience-card__head">
-                        <h3><?php esc_html_e('Community Interaction', 'default'); ?></h3>
+                        <h3><?php esc_html_e('Chapter engagement', 'default'); ?></h3>
+                        <p><?php esc_html_e('Chapter comments, likes, and list adds — not story Community topics.', 'default'); ?></p>
                     </header>
-                    <ul class="hw-audience-community__tiles" data-hw-audience-community-tiles>
-                        <?php
-                        $community_icons = [
-                            'comments' => 'comment',
-                            'reactions' => 'heart',
-                            'favorites' => 'book',
-                            'lists' => 'layers',
-                        ];
-                        foreach ((array) ($audience['community'] ?? []) as $row) :
-                            $count = hw_audience_format_count($row['count'] ?? null);
+                    <?php
+                    $community_rows = (array) ($audience['community'] ?? []);
+                    $community_max = 0;
+                    foreach ($community_rows as $crow) {
+                        $community_max = max($community_max, (int) ($crow['count'] ?? 0));
+                    }
+                    $community_icons = [
+                        'comments' => 'comment',
+                        'reactions' => 'heart',
+                        'lists' => 'layers',
+                    ];
+                    $community_tones = [
+                        'comments' => 'amber',
+                        'reactions' => 'ember',
+                        'lists' => 'gold',
+                    ];
+                    ?>
+                    <ul class="hw-audience-community__bars" data-hw-audience-community-bars>
+                        <?php foreach ($community_rows as $row) :
                             $metric_key = (string) ($row['key'] ?? '');
+                            $count = (int) ($row['count'] ?? 0);
+                            $pct = $community_max > 0 ? (int) round(($count / $community_max) * 100) : 0;
+                            $tone = $community_tones[$metric_key] ?? 'ember';
                             ?>
-                            <li class="hw-audience-community__tile" data-hw-audience-community-tile="<?php echo esc_attr($metric_key); ?>">
-                                <div class="hw-audience-community__tile-head">
+                            <li class="hw-audience-community__bar-row hw-audience-community__bar-row--<?php echo esc_attr($tone); ?>" data-hw-audience-community-tile="<?php echo esc_attr($metric_key); ?>">
+                                <div class="hw-audience-community__bar-meta">
                                     <span class="hw-audience-community__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon((string) ($community_icons[$metric_key] ?? 'chart')); // phpcs:ignore ?></span>
                                     <span class="hw-audience-community__label"><?php echo esc_html((string) ($row['label'] ?? '')); ?></span>
-                                </div>
-                                <div class="hw-audience-community__tile-value">
-                                    <strong data-hw-audience-community-count="<?php echo esc_attr($metric_key); ?>"><?php echo esc_html($count !== null ? $count : '—'); ?></strong>
+                                    <strong data-hw-audience-community-count="<?php echo esc_attr($metric_key); ?>"><?php echo esc_html(hw_audience_format_count($count) ?? '—'); ?></strong>
                                     <small data-hw-audience-community-delta="<?php echo esc_attr($metric_key); ?>"><?php echo wp_kses_post(hw_audience_render_delta((array) ($row['delta'] ?? []))); ?></small>
                                 </div>
-                                <div class="hw-audience-community__meter"><i data-hw-audience-community-meter="<?php echo esc_attr($metric_key); ?>"></i></div>
+                                <span class="hw-audience-community__hbar" aria-hidden="true">
+                                    <i data-hw-audience-community-meter="<?php echo esc_attr($metric_key); ?>" style="width:<?php echo esc_attr((string) $pct); ?>%"></i>
+                                </span>
                             </li>
                         <?php endforeach; ?>
                     </ul>
+                    <?php
+                    $chapter_rows = (array) ($audience['chapter_community'] ?? []);
+                    if (!empty($chapter_rows)) :
+                        $ch_max = max(array_map(static function ($r) {
+                            return (int) ($r['total'] ?? 0);
+                        }, $chapter_rows));
+                        ?>
+                        <div class="hw-audience-community__chapters">
+                            <h4><?php esc_html_e('By chapter', 'default'); ?></h4>
+                            <p class="hw-audience-community__chapters-note"><?php esc_html_e('Where likes and comments concentrate across chapters.', 'default'); ?></p>
+                            <ul class="hw-audience-community__chapter-list">
+                                <?php foreach ($chapter_rows as $ch) :
+                                    $total = (int) ($ch['total'] ?? 0);
+                                    $w = $ch_max > 0 ? (int) round(($total / $ch_max) * 100) : 0;
+                                    ?>
+                                    <li>
+                                        <div class="hw-audience-community__chapter-head">
+                                            <strong><?php echo esc_html(sprintf(__('Ch. %d', 'default'), (int) ($ch['number'] ?? 0))); ?></strong>
+                                            <span><?php echo esc_html((string) ($ch['title'] ?? '')); ?></span>
+                                            <em><?php echo esc_html(sprintf(
+                                                __('%1$s likes · %2$s comments', 'default'),
+                                                number_format_i18n((int) ($ch['likes'] ?? 0)),
+                                                number_format_i18n((int) ($ch['comments'] ?? 0))
+                                            )); ?></em>
+                                        </div>
+                                        <span class="hw-audience-community__chapter-track" aria-hidden="true"><i style="width:<?php echo esc_attr((string) $w); ?>%"></i></span>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                    <?php endif; ?>
                 </article>
 
                 <article class="hw-audience-card hw-audience-device">
@@ -261,7 +338,6 @@ if (!function_exists('hw_ad_render_audience_tab_panel')) {
                     <div class="hw-audience-device__body">
                         <div class="hw-audience-device__chart-wrap">
                             <canvas id="hwAudienceDeviceChart" class="hw-audience-chart-canvas" aria-label="<?php esc_attr_e('Device breakdown chart', 'default'); ?>"></canvas>
-                            <div class="hw-audience-device__chart-shell" id="hwAudienceDeviceChartShell" <?php echo !empty($audience['device']['available']) ? 'hidden' : ''; ?> aria-hidden="true"><span></span></div>
                         </div>
                         <ul class="hw-audience-device__list" id="hwAudienceDeviceList" <?php echo !empty($audience['device']['available']) ? '' : 'hidden'; ?>></ul>
                         <ul class="hw-audience-device__shell" id="hwAudienceDeviceShell" <?php echo !empty($audience['device']['available']) ? 'hidden' : ''; ?>>

@@ -7,18 +7,18 @@
 :root {
   --hw-global-nav-h: 68px;
   --hw-site-header-max: 1560px;
-  /* Canonical Hearthwrite ember field (matches body.hw-homepage-bleed / story shell) */
-  --hw-ember-bg:
+  /* Alias DesignTokens — single canvas for all nav destinations */
+  --hw-ember-bg: var(--hw-canvas-bg,
     radial-gradient(circle at 68% 8%, rgba(249, 115, 22, 0.2), transparent 34%),
     radial-gradient(circle at 12% 12%, rgba(220, 38, 38, 0.12), transparent 30%),
-    linear-gradient(180deg, #0a0a0a 0%, #140a05 52%, #120b08 100%);
-  --hw-nav-border: rgba(253, 186, 116, 0.1); /* dropdown/search panels only — not header seam */
-  --hw-nav-text: #fff4e8;
-  --hw-nav-text-soft: #d9c4b0;
-  --hw-nav-muted: #9a8270;
-  --hw-nav-flame: #f97316;
-  --hw-nav-flame-light: #ff8a1f;
-  --hw-nav-gold: #fdba74;
+    linear-gradient(180deg, #0a0a0a 0%, #140a05 52%, #120b08 100%));
+  --hw-nav-border: var(--hw-border-subtle, rgba(253, 186, 116, 0.1)); /* dropdown/search panels only — not header seam */
+  --hw-nav-text: var(--hw-text, #fff4e8);
+  --hw-nav-text-soft: var(--hw-text-soft, #ead6c2);
+  --hw-nav-muted: var(--hw-muted, #b89c84);
+  --hw-nav-flame: var(--hw-flame, #f97316);
+  --hw-nav-flame-light: var(--hw-flame-light, #ff8a1f);
+  --hw-nav-gold: var(--hw-gold, #fdba74);
   --hw-nav-glow: 0 0 16px rgba(249, 115, 22, 0.2);
   --hw-nav-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
   /* Navbar search — codex field tokens */
@@ -54,9 +54,25 @@
 /* Default pages: ember canvas (Explore/Collections/Homepage set their own body bg) */
 body.hw-global-nav-active:not(.hw-explore-page):not(.hw-collections-page):not(.hw-homepage-bleed):not(.hw-author-dashboard-page) {
   background: var(--hw-ember-bg);
-  background-color: #0a0a0a;
+  background-color: var(--hw-canvas-surface, #0a0a0a);
   background-attachment: fixed;
   color: var(--hw-nav-text);
+}
+
+/* Thin nav destinations — Premium / Writing Arena landing (no surface sheet) */
+body.hw-global-nav-active.hw-premium-page,
+body.hw-global-nav-active.hw-creators-page {
+  background: var(--hw-canvas-bg, var(--hw-ember-bg));
+  background-color: var(--hw-canvas-surface, #0a0a0a);
+  background-attachment: fixed;
+  color: var(--hw-text, #fff4e8);
+}
+
+body.hw-premium-page .content-bg,
+body.hw-creators-page .content-bg,
+body.hw-premium-page .entry-content-wrap,
+body.hw-creators-page .entry-content-wrap {
+  background: transparent !important;
 }
 
 body.hw-global-nav-active .site,
@@ -72,6 +88,42 @@ body.hw-global-nav-active .entry-content {
   background: transparent !important;
 }
 
+/*
+ * Sitewide: hide Kadence "title above content" white banner on Hearthwrite shells.
+ * Applied via body.hw-hide-entry-title (functions.php / feature body classes).
+ * Also mirrored in Guidebook.css for guidebook CPT routes.
+ */
+body.hw-hide-entry-title .entry-hero-container,
+body.hw-hide-entry-title .entry-hero-layout-wrap,
+body.hw-hide-entry-title .entry-hero,
+body.hw-hide-entry-title .entry-hero.page-hero-section,
+body.hw-hide-entry-title .kadence-entry-header,
+body.hw-hide-entry-title .kadence-below-title-meta,
+body.hw-hide-entry-title .kadence-title-bar,
+body.hw-hide-entry-title article.page > header.entry-header,
+body.hw-hide-entry-title article.type-page > header.entry-header,
+body.hw-hide-entry-title .entry-header-wrap,
+body.hw-hide-entry-title .page-header,
+body.hw-hide-entry-title .entry-title-wrap,
+body.hw-hide-entry-title .alignfull.entry-hero,
+body.hw-hide-entry-title .wp-block-post-title,
+body.hw-hide-entry-title main.site-main > header.entry-header,
+body.hw-hide-entry-title .ast-single-entry-banner,
+body.hw-hide-entry-title .ast-page-title-section {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  position: absolute !important;
+  width: 1px !important;
+  max-width: 1px !important;
+}
+
 /* Hide Kadence masthead when Hearthwrite nav is active */
 body.hw-global-nav-active #masthead,
 body.hw-global-nav-active .mobile-header,
@@ -82,7 +134,7 @@ body.hw-global-nav-active .site-header {
 }
 
 /* Reserve space for fixed header (admin bar handled separately on the header element) */
-body.hw-global-nav-active:not(.hw-homepage-bleed):not(.hw-collections-page) {
+body.hw-global-nav-active:not(.hw-homepage-bleed):not(.hw-collections-page):not(.hw-communities-page):not(.single-story) {
   padding-top: var(--hw-global-nav-h);
 }
 
@@ -163,7 +215,7 @@ body.hw-homepage-bleed.admin-bar.hw-global-nav-active .hw-global-nav {
   }
 }
 
-/* Collections immersive bleed — absolute nav over shared page canvas (no body padding seam) */
+/* Collections immersive bleed — absolute nav over shared page canvas */
 body.hw-collections-page.hw-global-nav-active .hw-site-header,
 body.hw-collections-page.hw-global-nav-active .hw-global-nav {
   position: absolute;
@@ -181,6 +233,77 @@ body.hw-collections-page.admin-bar.hw-global-nav-active .hw-global-nav {
   body.hw-collections-page.admin-bar.hw-global-nav-active .hw-site-header,
   body.hw-collections-page.admin-bar.hw-global-nav-active .hw-global-nav {
     top: 46px;
+  }
+}
+
+/* Communities — fixed transparent nav; hero art bleeds under the chrome */
+body.hw-communities-page.hw-global-nav-active .hw-site-header,
+body.hw-communities-page.hw-global-nav-active .hw-global-nav {
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: transparent !important;
+  border: none;
+  box-shadow: none;
+}
+
+body.hw-communities-page.admin-bar.hw-global-nav-active .hw-site-header,
+body.hw-communities-page.admin-bar.hw-global-nav-active .hw-global-nav {
+  top: 32px;
+}
+
+@media screen and (max-width: 782px) {
+  body.hw-communities-page.admin-bar.hw-global-nav-active .hw-site-header,
+  body.hw-communities-page.admin-bar.hw-global-nav-active .hw-global-nav {
+    top: 46px;
+  }
+}
+
+/* Singular story — keep Hearthwrite nav fixed and fully visible over hero */
+body.single-story.hw-global-nav-active {
+  padding-top: 0 !important;
+}
+
+body.single-story.hw-global-nav-active .hw-site-header,
+body.single-story.hw-global-nav-active .hw-global-nav {
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 12000 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.single-story.admin-bar.hw-global-nav-active .hw-site-header,
+body.single-story.admin-bar.hw-global-nav-active .hw-global-nav {
+  top: 32px !important;
+}
+
+@media screen and (max-width: 782px) {
+  body.single-story.admin-bar.hw-global-nav-active .hw-site-header,
+  body.single-story.admin-bar.hw-global-nav-active .hw-global-nav {
+    top: 46px !important;
+  }
+}
+
+body.single-story #wrapper {
+  overflow: visible !important;
+}
+
+body.single-story .hw-hero {
+  padding-top: calc(var(--hw-global-nav-h, 68px) + 96px);
+}
+
+body.admin-bar.single-story .hw-hero {
+  padding-top: calc(var(--hw-global-nav-h, 68px) + 96px + 32px);
+}
+
+@media screen and (max-width: 782px) {
+  body.admin-bar.single-story .hw-hero {
+    padding-top: calc(var(--hw-global-nav-h, 68px) + 96px + 46px);
   }
 }
 
@@ -227,30 +350,44 @@ body.hw-collections-page.admin-bar.hw-global-nav-active .hw-global-nav {
 .hw-global-nav__brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   color: var(--hw-nav-text);
   text-decoration: none;
   font-weight: 800;
-  font-size: 1.12rem;
-  letter-spacing: 0.02em;
+  font-size: 1.32rem;
+  letter-spacing: 0.015em;
+  line-height: 1;
   transition: color 0.2s ease, text-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .hw-global-nav__brand:hover,
 .hw-global-nav__brand:focus-visible {
   color: var(--hw-nav-flame-light);
-  text-shadow: var(--hw-nav-glow);
+  text-shadow: 0 0 18px rgba(249, 115, 22, 0.35);
 }
 
 .hw-global-nav__brand-mark {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 1.35em;
+  height: 1.35em;
   color: var(--hw-nav-flame);
-  filter: drop-shadow(0 0 10px rgba(249, 115, 22, 0.35));
+  filter: drop-shadow(0 0 12px rgba(249, 115, 22, 0.5));
+}
+
+.hw-global-nav__brand-mark .hw-global-nav__icon,
+.hw-global-nav__brand-mark svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .hw-global-nav__brand-text {
   font-family: Lora, Georgia, serif;
   font-weight: 700;
+  font-size: 1em;
 }
 
 /* Center links */
@@ -314,6 +451,100 @@ body.hw-collections-page.admin-bar.hw-global-nav-active .hw-global-nav {
 .hw-global-nav__link.is-active {
   color: var(--hw-nav-gold);
   text-shadow: 0 0 16px rgba(249, 115, 22, 0.2);
+}
+
+/* Primary nav menus (Discovery / Challenges) — compact, quiet flyouts */
+.hw-global-nav__item--menu {
+  position: relative;
+}
+
+.hw-global-nav__link--menu {
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--hw-nav-text-soft);
+  appearance: none;
+}
+
+button.hw-global-nav__link--menu {
+  font-family: inherit;
+}
+
+.hw-global-nav__caret {
+  display: inline-flex;
+  opacity: 0.55;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.hw-global-nav__icon--caret {
+  width: 0.72em;
+  height: 0.72em;
+}
+
+.hw-global-nav__item--menu.is-open > .hw-global-nav__link--menu .hw-global-nav__caret,
+.hw-global-nav__item--menu:hover > .hw-global-nav__link--menu .hw-global-nav__caret {
+  transform: rotate(180deg);
+  opacity: 0.85;
+}
+
+.hw-global-nav__flyout {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  z-index: 12005;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 9.5rem;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(253, 186, 116, 0.12);
+  background: rgba(16, 13, 11, 0.96);
+  box-shadow:
+    0 1px 0 rgba(255, 244, 232, 0.04) inset,
+    0 8px 20px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: hwNavFlyoutIn 0.14s ease;
+}
+
+.hw-global-nav__flyout[hidden] {
+  display: none !important;
+}
+
+.hw-global-nav__flyout-link {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 7px;
+  color: var(--hw-nav-text-soft);
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  line-height: 1.25;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.hw-global-nav__flyout-link:hover,
+.hw-global-nav__flyout-link:focus-visible {
+  color: var(--hw-nav-text);
+  background: rgba(255, 244, 232, 0.05);
+  outline: none;
+}
+
+.hw-global-nav__flyout-link.is-active {
+  color: var(--hw-nav-gold);
+  background: rgba(249, 115, 22, 0.08);
+}
+
+.hw-global-nav__flyout-link.is-active:hover,
+.hw-global-nav__flyout-link.is-active:focus-visible {
+  background: rgba(249, 115, 22, 0.12);
 }
 
 /* Write CTA */
@@ -859,10 +1090,8 @@ body.hw-collections-page.admin-bar.hw-global-nav-active .hw-global-nav {
   padding: 14px;
   border-radius: 22px;
   border: 1px solid rgba(253, 186, 116, 0.22);
-  background:
-    radial-gradient(circle at 100% 0%, rgba(249, 115, 22, 0.12), transparent 42%),
-    linear-gradient(180deg, rgba(22, 15, 11, 0.98) 0%, rgba(12, 9, 7, 0.98) 100%);
-  box-shadow: var(--hw-nav-shadow), var(--hw-nav-glow);
+  background: linear-gradient(180deg, #23150f 0%, #160f0b 100%);
+  box-shadow: var(--hw-nav-shadow), 0 18px 48px rgba(0, 0, 0, 0.55);
   transform-origin: top right;
   animation: hwNavDropIn 0.2s ease;
 }
@@ -1097,6 +1326,28 @@ body.admin-bar .hw-global-nav__mobile {
   gap: 6px;
 }
 
+.hw-global-nav__mobile-group {
+  margin-bottom: 14px;
+}
+
+.hw-global-nav__mobile-group-label {
+  margin: 0 0 8px;
+  padding: 0 14px;
+  color: rgba(255, 244, 232, 0.55);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hw-global-nav__mobile-solo {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
 .hw-global-nav__mobile-link {
   display: flex;
   align-items: center;
@@ -1159,6 +1410,17 @@ body.admin-bar .hw-global-nav__mobile {
   }
 }
 
+@keyframes hwNavFlyoutIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes hwNavFadeDown {
   from {
     opacity: 0;
@@ -1206,8 +1468,12 @@ body.admin-bar .hw-global-nav__mobile {
     --hw-global-nav-h: 62px;
   }
 
+  .hw-global-nav__brand {
+    font-size: 1.18rem;
+  }
+
   .hw-global-nav__brand-text {
-    font-size: 1rem;
+    font-size: 1em;
   }
 
   .hw-global-nav__mobile-sheet {
@@ -1224,7 +1490,17 @@ body.hw-collections-page.hw-global-nav-active .hw-site-header,
 body.hw-collections-page.hw-global-nav-active .hw-global-nav,
 body.hw-collections-page.hw-global-nav-active .hw-site-header__inner,
 body.hw-collections-page.hw-global-nav-active .hw-global-nav__inner,
-body.hw-collections-page.hw-global-nav-active .hw-global-nav__search-mobile-row {
+body.hw-collections-page.hw-global-nav-active .hw-global-nav__search-mobile-row,
+body.hw-communities-page.hw-global-nav-active .hw-site-header,
+body.hw-communities-page.hw-global-nav-active .hw-global-nav,
+body.hw-communities-page.hw-global-nav-active .hw-site-header__inner,
+body.hw-communities-page.hw-global-nav-active .hw-global-nav__inner,
+body.hw-communities-page.hw-global-nav-active .hw-global-nav__search-mobile-row,
+body.hw-notifications-page.hw-global-nav-active .hw-site-header,
+body.hw-notifications-page.hw-global-nav-active .hw-global-nav,
+body.hw-notifications-page.hw-global-nav-active .hw-site-header__inner,
+body.hw-notifications-page.hw-global-nav-active .hw-global-nav__inner,
+body.hw-notifications-page.hw-global-nav-active .hw-global-nav__search-mobile-row {
   background: transparent !important;
   background-color: transparent !important;
   background-image: none !important;

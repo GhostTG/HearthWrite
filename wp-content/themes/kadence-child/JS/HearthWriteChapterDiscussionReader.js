@@ -1,7 +1,6 @@
 (function () {
   'use strict';
 
-  var DISCUSSION_EMOJI_ALL = ['🔥', '❤️', '😂', '😮', '😢', '👀', '😡', '🤯', '👏', '💀'];
   var VOTE_SVG_UP =
     '<span class="hw-icon hw-icon-arrow-up" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><circle cx="12" cy="12" r="9"/><path d="M12 17V7M8 11l4-4 4 4"/></svg></span>';
   var VOTE_SVG_DOWN =
@@ -12,9 +11,7 @@
     return {
       getComments: d.getComments || 'hw_get_chapter_comments',
       submitComment: d.submitComment || 'hw_submit_chapter_comment',
-      voteComment: d.voteComment || 'hw_vote_chapter_comment',
-      getEmoji: d.getEmoji || 'hw_get_chapter_emoji_reactions',
-      setEmoji: d.setEmoji || 'hw_set_chapter_emoji_reaction'
+      voteComment: d.voteComment || 'hw_vote_chapter_comment'
     };
   }
 
@@ -50,20 +47,6 @@
     return d.innerHTML.replace(/\n/g, '<br/>');
   }
 
-  function pickInlineEmojis(counts, mine) {
-    var sorted = (counts || []).slice().sort(function (a, b) {
-      return (b.count - a.count) || (a.emoji > b.emoji ? 1 : -1);
-    });
-    var out = sorted.slice(0, 4).map(function (x) {
-      return x.emoji;
-    });
-    if (mine && out.indexOf(mine) === -1) {
-      if (out.length >= 4) out[3] = mine;
-      else out.push(mine);
-    }
-    return out.slice(0, 4);
-  }
-
   function buildDiscussionPanelHtml(chapterId, storyId, cfg) {
     var cid = String(parseInt(String(chapterId), 10) || 0);
     var sid = String(parseInt(String(storyId), 10) || 0);
@@ -76,7 +59,6 @@
       '<h3>' +
       escHtml(label) +
       '</h3>' +
-      '<div class="hw-chapter-emoji-row" data-chapter-emoji-row></div>' +
       '</header>' +
       '<form class="hw-chapter-comment-form" data-chapter-comment-form data-chapter-id="' +
       cid +
@@ -132,42 +114,10 @@
     });
   }
 
-  function hydrateDiscussionEmojiRow(row, payload, chapterId, storyId, cfg) {
-    if (!row) return;
-    var counts = (payload && payload.counts) || [];
-    var mine = (payload && payload.mine) || '';
-    var show = pickInlineEmojis(counts, mine);
-    row.innerHTML = '';
-    show.forEach(function (em) {
-      var c = 0;
-      counts.forEach(function (x) {
-        if (x.emoji === em) c = x.count;
-      });
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('data-emoji-choice', '');
-      b.setAttribute('data-emoji', em);
-      b.setAttribute('data-chapter-id', String(chapterId));
-      b.setAttribute('data-story-id', String(storyId));
-      if (mine === em) b.classList.add('is-active');
-      b.innerHTML = em + ' <span data-emoji-count>' + c + '</span>';
-      row.appendChild(b);
-    });
-    var more = document.createElement('button');
-    more.type = 'button';
-    more.setAttribute('data-emoji-more', '');
-    more.setAttribute('data-chapter-id', String(chapterId));
-    more.setAttribute('data-story-id', String(storyId));
-    more.setAttribute('aria-label', 'More reactions');
-    more.textContent = '…';
-    row.appendChild(more);
-  }
-
   function refreshDiscussionFromServer(section, cfg) {
     var disc = section.querySelector('[data-chapter-discussion]');
     if (!disc) return;
     var chapterId = disc.getAttribute('data-chapter-id');
-    var storyId = section.getAttribute('data-story-id') || '';
     var act = cfgActions(cfg);
     postDiscussionAjax(cfg, act.getComments, { chapter_id: chapterId }).then(function (res) {
       if (!res || !res.success) return;
@@ -175,75 +125,6 @@
       var host = disc.querySelector('[data-chapter-comments]');
       renderDiscussionComments(host, list, chapterId);
     });
-    postDiscussionAjax(cfg, act.getEmoji, { chapter_id: chapterId }).then(function (res) {
-      if (!res || !res.success) return;
-      var row = disc.querySelector('[data-chapter-emoji-row]');
-      hydrateDiscussionEmojiRow(row, res.data, chapterId, storyId, cfg);
-    });
-  }
-
-  function ensureEmojiModal() {
-    if (document.querySelector('[data-emoji-modal]')) return;
-    var m = document.createElement('div');
-    m.className = 'hw-emoji-modal';
-    m.setAttribute('data-emoji-modal', '');
-    m.setAttribute('hidden', '');
-    m.innerHTML =
-      '<div class="hw-emoji-modal__backdrop" data-emoji-modal-close tabindex="-1"></div>' +
-      '<div class="hw-emoji-modal__dialog" role="dialog" aria-modal="true" aria-label="Emoji reactions">' +
-      '<div class="hw-emoji-modal__head">' +
-      '<span>Reactions</span>' +
-      '<button type="button" class="hw-emoji-modal__x" data-emoji-modal-close aria-label="Close">×</button>' +
-      '</div>' +
-      '<div class="hw-emoji-modal__grid" data-emoji-modal-grid></div>' +
-      '</div>';
-    document.body.appendChild(m);
-  }
-
-  function openEmojiModal(chapterId, storyId, cfg) {
-    ensureEmojiModal();
-    var modal = document.querySelector('[data-emoji-modal]');
-    var grid = modal.querySelector('[data-emoji-modal-grid]');
-    if (!modal || !grid) return;
-    modal.dataset.activeChapterId = String(chapterId);
-    modal.dataset.activeStoryId = String(storyId);
-    grid.innerHTML = '';
-    DISCUSSION_EMOJI_ALL.forEach(function (em) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'hw-emoji-modal__choice';
-      b.setAttribute('data-emoji-choice', '');
-      b.setAttribute('data-emoji', em);
-      b.setAttribute('data-chapter-id', String(chapterId));
-      b.setAttribute('data-story-id', String(storyId));
-      b.textContent = em + ' —';
-      grid.appendChild(b);
-    });
-    var act = cfgActions(cfg);
-    postDiscussionAjax(cfg, act.getEmoji, { chapter_id: chapterId }).then(function (res) {
-      if (!res || !res.success) return;
-      var counts = res.data.counts || [];
-      var mine = res.data.mine || '';
-      var map = {};
-      counts.forEach(function (x) {
-        map[x.emoji] = x.count;
-      });
-      grid.querySelectorAll('.hw-emoji-modal__choice').forEach(function (btn) {
-        var em = btn.getAttribute('data-emoji');
-        var c = map[em] != null ? map[em] : 0;
-        btn.textContent = em + ' ' + c;
-        if (mine === em) btn.classList.add('is-active');
-      });
-    });
-    modal.removeAttribute('hidden');
-  }
-
-  function closeEmojiModal() {
-    var modal = document.querySelector('[data-emoji-modal]');
-    if (!modal) return;
-    modal.setAttribute('hidden', '');
-    delete modal.dataset.activeChapterId;
-    delete modal.dataset.activeStoryId;
   }
 
   function mountDiscussionInDrawer(section, cfg) {
@@ -272,70 +153,7 @@
     return el && el.closest ? el.closest('.hw-chapter-reader[data-hw-chapter-layout-v1]') : null;
   }
 
-  ensureEmojiModal();
-
   document.addEventListener('click', function (event) {
-    if (event.target.closest('[data-reader-discussion] [data-emoji-choice]')) {
-      return;
-    }
-    var modalClose = event.target.closest('[data-emoji-modal-close], .hw-emoji-modal__backdrop');
-    if (modalClose) {
-      event.preventDefault();
-      closeEmojiModal();
-      return;
-    }
-    var more = event.target.closest('[data-emoji-more]');
-    if (more) {
-      if (more.closest('[data-reader-discussion]')) return;
-      var root = findReaderRoot(more);
-      if (!root) return;
-      event.preventDefault();
-      openEmojiModal(more.getAttribute('data-chapter-id'), more.getAttribute('data-story-id'), readerCfg());
-      return;
-    }
-    var emBtn = event.target.closest('[data-emoji-modal] [data-emoji]');
-    if (emBtn && emBtn.closest('[data-discussion-emoji-modal], [data-reader-discussion]')) {
-      return;
-    }
-    if (emBtn && emBtn.closest('[data-emoji-modal]')) {
-      event.preventDefault();
-      var modal = document.querySelector('[data-emoji-modal]');
-      var cfg = readerCfg();
-      var act = cfgActions(cfg);
-      var cid = emBtn.getAttribute('data-chapter-id');
-      var sid = emBtn.getAttribute('data-story-id');
-      var emoji = emBtn.getAttribute('data-emoji');
-      postDiscussionAjax(cfg, act.setEmoji, {
-        chapter_id: cid,
-        story_id: sid,
-        emoji: emoji
-      }).then(function () {
-        closeEmojiModal();
-        var readerRoot = document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
-        var sec = readerRoot ? readerRoot.querySelector('[data-hw-stream-chapter][data-chapter-id="' + cid + '"]') : null;
-        if (sec) refreshDiscussionFromServer(sec, cfg);
-      });
-      return;
-    }
-    var rowEm = event.target.closest('[data-chapter-emoji-row] [data-emoji]');
-    if (rowEm) {
-      var root2 = findReaderRoot(rowEm);
-      if (!root2) return;
-      event.preventDefault();
-      var cfg2 = readerCfg();
-      var act2 = cfgActions(cfg2);
-      postDiscussionAjax(cfg2, act2.setEmoji, {
-        chapter_id: rowEm.getAttribute('data-chapter-id'),
-        story_id: rowEm.getAttribute('data-story-id'),
-        emoji: rowEm.getAttribute('data-emoji')
-      }).then(function () {
-        var sec2 = root2.querySelector(
-          '[data-hw-stream-chapter][data-chapter-id="' + rowEm.getAttribute('data-chapter-id') + '"]'
-        );
-        if (sec2) refreshDiscussionFromServer(sec2, cfg2);
-      });
-      return;
-    }
     var voteBtn = event.target.closest('[data-comment-vote]');
     if (voteBtn) {
       if (voteBtn.closest('[data-reader-discussion]')) return;
@@ -382,10 +200,6 @@
       );
       if (sec) refreshDiscussionFromServer(sec, cfg);
     });
-  });
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeEmojiModal();
   });
 
   window.HearthWriteChapterDiscussionReader = {

@@ -1,0 +1,48 @@
+name: HearthWrite Infra Static
+
+on:
+  push:
+    branches: [main, infra/**]
+  pull_request:
+
+jobs:
+  php-lint-and-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+
+      - name: PHP syntax lint (kadence-child)
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' f; do
+            case "$f" in
+              *.wpcode-snippet.php) continue ;;
+            esac
+            php -l "$f"
+          done < <(find wp-content/themes/kadence-child/PHP -name '*.php' -print0)
+          while IFS= read -r -d '' f; do
+            php -l "$f"
+          done < <(find infra -name '*.php' -print0)
+
+      - name: Architecture drift (static CI gate)
+        run: php infra/bin/hw-infra.php drift --ci --json
+        # Without WP: WPCode overlap is SKIP. path_case WARNING → FAIL via --ci.
+        # Full active-paste FAIL requires local: php infra/bin/hw-infra.php drift --ci
+
+      - name: Secret scan (blocking)
+        run: |
+          set -euo pipefail
+          hits=$(grep -RInE 'AKIA[0-9A-Z]{16}|sk_live_[0-9a-zA-Z]+|sk_test_[0-9a-zA-Z]+|BEGIN (RSA |OPENSSH )?PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}' \
+            wp-content/themes/kadence-child docs infra AGENTS.md PROJECT_STATE.md 2>/dev/null || true)
+          if [ -n "$hits" ]; then
+            echo "$hits"
+            echo "::error::Secret-like patterns found. Remove credentials from the tree."
+            exit 1
+          fi
+          echo "Secret pattern scan clean."

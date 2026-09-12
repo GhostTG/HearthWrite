@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite — Fireplace side panel mockups</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f0a08;
+      --cream: #fff4e8;
+      --cream-soft: rgba(255, 244, 232, 0.78);
+      --muted: rgba(214, 184, 156, 0.72);
+      --ember: #f97316;
+      --ember-deep: #e85d04;
+      --line: rgba(253, 186, 116, 0.22);
+      --panel: rgba(20, 12, 9, 0.88);
+      --font-ui: "DM Sans", system-ui, sans-serif;
+      --font-display: "Playfair Display", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-ui);
+      color: var(--cream);
+      background:
+        radial-gradient(900px 420px at 50% 8%, rgba(249, 115, 22, 0.16), transparent 60%),
+        radial-gradient(1200px 700px at 50% -20%, #2a1810 0%, var(--bg) 55%);
+      padding: 28px 18px 72px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 700;
+    }
+    .lede {
+      max-width: 50rem;
+      margin: 0 0 22px;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 0.95rem;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: rgba(12, 8, 6, 0.55);
+      color: var(--cream-soft);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font: 600 0.82rem/1 var(--font-ui);
+      letter-spacing: 0.02em;
+      cursor: pointer;
+    }
+    .tab.is-active {
+      color: #1a0f0a;
+      border-color: rgba(255, 200, 140, 0.7);
+      background: linear-gradient(180deg, #ff9a3a, var(--ember) 55%, var(--ember-deep));
+      box-shadow: 0 8px 20px rgba(249, 115, 22, 0.28);
+    }
+    .panel { display: none; animation: fade .28s ease; }
+    .panel.is-active { display: block; }
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: none; }
+    }
+    .note {
+      margin: 0 0 14px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.45;
+      max-width: 52rem;
+    }
+    .note strong { color: var(--cream-soft); }
+    .frame {
+      max-width: 1280px;
+      margin: 0 auto;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0a0705;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .plates {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      max-width: 1280px;
+      margin: 16px auto 0;
+    }
+    .plates figure {
+      margin: 0;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+      padding: 8px;
+      text-align: center;
+    }
+    .plates img {
+      width: 100%;
+      max-height: 240px;
+      object-fit: contain;
+      background: #080604;
+      border-radius: 8px;
+    }
+    .plates figcaption {
+      margin-top: 8px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      max-width: 1280px;
+      margin: 28px auto 0;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      padding: 0;
+      color: inherit;
+      font: inherit;
+    }
+    .card.is-active {
+      border-color: rgba(255, 180, 100, 0.55);
+      box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35);
+    }
+    .card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      object-position: center top;
+      background: #080604;
+    }
+    .card .meta { padding: 12px 14px 14px; }
+    .card .meta h2 {
+      margin: 0 0 4px;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+    }
+    .card .meta p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .css-stage {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #0a0705;
+    }
+    .css-stage__base {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+    .flank {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: clamp(150px, 19vw, 280px);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .flank--left { left: 0; }
+    .flank--right { right: 0; }
+    .flank img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .css-warm .flank--left {
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 45%, rgba(0,0,0,.5) 72%, transparent 100%);
+      mask-image: linear-gradient(to right, #000 0%, #000 45%, rgba(0,0,0,.5) 72%, transparent 100%);
+    }
+    .css-warm .flank--right {
+      -webkit-mask-image: linear-gradient(to left, #000 0%, #000 45%, rgba(0,0,0,.5) 72%, transparent 100%);
+      mask-image: linear-gradient(to left, #000 0%, #000 45%, rgba(0,0,0,.5) 72%, transparent 100%);
+    }
+    .sub { margin-top: 22px; max-width: 1280px; margin-left: auto; margin-right: auto; }
+    .sub h3 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+    }
+    .sub p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Fireplace side panel mockups</h1>
+  <p class="lede">
+    Hearthwrite-identity round — warm firelight, hearths, shelves, reading nooks only.
+    Cool rain / botanical / abstract pigment parked. Nothing live yet.
+  </p>
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab is-active" data-tab="d">D · Fireplace + shelves</button>
+    <button type="button" class="tab" data-tab="e">E · Reading nook</button>
+    <button type="button" class="tab" data-tab="f">F · Dual hearth glow</button>
+    <button type="button" class="tab" data-tab="a">A · Earlier room flanks</button>
+    <button type="button" class="tab" data-tab="0">0 · Current</button>
+  </div>
+
+  <section class="panel is-active" id="panel-d">
+    <p class="note"><strong>D · Fireplace + shelves</strong> — Left candlelit bookshelves / right stone hearth with mantel books. Strongest brand match (hearth + write).</p>
+    <div class="frame"><img src="mockup-side-panels-d-fireplace-shelves.png" alt="Mockup D — fireplace and shelves" /></div>
+    <div class="sub">
+      <h3>Layout-true CSS overlay</h3>
+      <p>Recraft plates on the live screenshot.</p>
+      <div class="frame"><div class="css-stage css-warm">
+        <img class="css-stage__base" src="hw-homepage-current-viewport.png" alt="" />
+        <div class="flank flank--left" aria-hidden="true"><img src="hw-recraft-flank-d-shelves-left-v1.png" alt="" /></div>
+        <div class="flank flank--right" aria-hidden="true"><img src="hw-recraft-flank-d-fireplace-close-v2.png" alt="" /></div>
+      </div></div>
+      <div class="plates">
+        <figure><img src="hw-recraft-flank-d-shelves-left-v1.png" alt="" /><figcaption>Left shelves v1</figcaption></figure>
+        <figure><img src="hw-recraft-flank-d-shelves-left-v2.png" alt="" /><figcaption>Left shelves v2</figcaption></figure>
+        <figure><img src="hw-recraft-flank-d-fireplace-close-v1.png" alt="" /><figcaption>Fireplace close v1</figcaption></figure>
+        <figure><img src="hw-recraft-flank-d-fireplace-close-v2.png" alt="" /><figcaption>Fireplace close v2</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-e">
+    <p class="note"><strong>E · Reading nook</strong> — Right: armchair, mug, open book by the fire. Left: warm shelf edge. Most “story night” narrative.</p>
+    <div class="frame"><img src="mockup-side-panels-e-fireplace-nook.png" alt="Mockup E — fireplace reading nook" /></div>
+    <div class="sub">
+      <h3>Layout-true CSS overlay</h3>
+      <div class="frame"><div class="css-stage css-warm">
+        <img class="css-stage__base" src="hw-homepage-current-viewport.png" alt="" />
+        <div class="flank flank--left" aria-hidden="true"><img src="hw-recraft-flank-d-shelves-left-v2.png" alt="" /></div>
+        <div class="flank flank--right" aria-hidden="true"><img src="hw-recraft-flank-e-nook-v2.png" alt="" /></div>
+      </div></div>
+      <div class="plates">
+        <figure><img src="hw-recraft-flank-e-nook-v1.png" alt="" /><figcaption>Nook v1</figcaption></figure>
+        <figure><img src="hw-recraft-flank-e-nook-v2.png" alt="" /><figcaption>Nook v2</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-f">
+    <p class="note"><strong>F · Dual hearth glow</strong> — Soft fireplaces on both gutters. Quieter than D/E; more atmosphere, less scene.</p>
+    <div class="frame"><img src="mockup-side-panels-f-dual-hearth.png" alt="Mockup F — dual hearth glow" /></div>
+  </section>
+
+  <section class="panel" id="panel-a">
+    <p class="note"><strong>A · Earlier room flanks</strong> — Previous Recraft pass (window + hearth). Kept for comparison; cooler left side is less on-brand than D–F.</p>
+    <div class="frame"><img src="mockup-side-panels-a-room-flanks.png" alt="Earlier mockup A" /></div>
+  </section>
+
+  <section class="panel" id="panel-0">
+    <p class="note"><strong>0 · Current</strong> — Live baseline, empty gutters.</p>
+    <div class="frame"><img src="hw-homepage-current-viewport.png" alt="Current homepage" /></div>
+  </section>
+
+  <div class="grid" aria-label="Quick compare">
+    <button type="button" class="card is-active" data-jump="d">
+      <img src="mockup-side-panels-d-fireplace-shelves.png" alt="" />
+      <div class="meta"><h2>D · Fireplace + shelves</h2><p>Hearth + books — brand core</p></div>
+    </button>
+    <button type="button" class="card" data-jump="e">
+      <img src="mockup-side-panels-e-fireplace-nook.png" alt="" />
+      <div class="meta"><h2>E · Reading nook</h2><p>Chair, mug, fire</p></div>
+    </button>
+    <button type="button" class="card" data-jump="f">
+      <img src="mockup-side-panels-f-dual-hearth.png" alt="" />
+      <div class="meta"><h2>F · Dual hearth</h2><p>Soft fire both sides</p></div>
+    </button>
+  </div>
+
+  <script>
+    const tabs = [...document.querySelectorAll('.tab')];
+    const cards = [...document.querySelectorAll('.card')];
+    const panels = {
+      d: document.getElementById('panel-d'),
+      e: document.getElementById('panel-e'),
+      f: document.getElementById('panel-f'),
+      a: document.getElementById('panel-a'),
+      '0': document.getElementById('panel-0'),
+    };
+    function show(key) {
+      tabs.forEach((t) => t.classList.toggle('is-active', t.dataset.tab === key));
+      cards.forEach((c) => c.classList.toggle('is-active', c.dataset.jump === key));
+      Object.entries(panels).forEach(([k, el]) => el.classList.toggle('is-active', k === key));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    tabs.forEach((tab) => tab.addEventListener('click', () => show(tab.dataset.tab)));
+    cards.forEach((card) => card.addEventListener('click', () => show(card.dataset.jump)));
+  </script>
+</body>
+</html>
