@@ -167,10 +167,13 @@ if (!function_exists('hw_author_dashboard_render_stories')) {
         $new_story_url = function_exists('hw_author_dashboard_new_story_url')
             ? hw_author_dashboard_new_story_url($user_id)
             : hw_author_dashboard_panel_url('create-story');
+        $initial_status = function_exists('hw_ad_get_stories_status_filter_from_request')
+            ? hw_ad_get_stories_status_filter_from_request()
+            : 'all';
 
         ob_start();
         ?>
-        <div class="hw-ad-stories hw-author-dashboard-stories" data-hw-ad-stories>
+        <div class="hw-ad-stories hw-author-dashboard-stories" data-hw-ad-stories data-hw-ad-stories-initial-status="<?php echo esc_attr($initial_status); ?>">
             <section class="hw-stories-library" data-hw-ad-stories-library>
                 <header class="hw-stories-library-header">
                     <div class="hw-stories-library-header__copy">
@@ -228,11 +231,11 @@ if (!function_exists('hw_author_dashboard_render_stories')) {
                     <div class="hw-ad-select-wrap hw-ad-select-wrap--status">
                         <label class="screen-reader-text" for="hw-ad-stories-status"><?php esc_html_e('Status', 'default'); ?></label>
                         <select id="hw-ad-stories-status" class="hw-ad-select" data-hw-ad-stories-status>
-                            <option value="all"><?php esc_html_e('All Status', 'default'); ?></option>
-                            <option value="published"><?php esc_html_e('Published', 'default'); ?></option>
-                            <option value="draft"><?php esc_html_e('Draft', 'default'); ?></option>
-                            <option value="paused"><?php esc_html_e('Paused', 'default'); ?></option>
-                            <option value="completed"><?php esc_html_e('Completed', 'default'); ?></option>
+                            <option value="all"<?php selected($initial_status, 'all'); ?>><?php esc_html_e('All Status', 'default'); ?></option>
+                            <option value="published"<?php selected($initial_status, 'published'); ?>><?php esc_html_e('Published', 'default'); ?></option>
+                            <option value="draft"<?php selected($initial_status, 'draft'); ?>><?php esc_html_e('Draft', 'default'); ?></option>
+                            <option value="paused"<?php selected($initial_status, 'paused'); ?>><?php esc_html_e('Paused', 'default'); ?></option>
+                            <option value="completed"<?php selected($initial_status, 'completed'); ?>><?php esc_html_e('Completed', 'default'); ?></option>
                         </select>
                     </div>
                     <div class="hw-ad-select-wrap hw-ad-select-wrap--sort">

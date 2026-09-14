@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quest Board mockups — index</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { margin: 0; font-family: "DM Sans", system-ui, sans-serif; background: #0c0907; color: #fff4e8; padding: 2rem; }
+    h1 { font-family: "Playfair Display", Georgia, serif; font-size: 2rem; margin: 0 0 0.5rem; }
+    p, li { color: rgba(210,180,150,0.85); line-height: 1.55; max-width: 44rem; }
+    .grid { display: grid; gap: 0.85rem; margin-top: 1.35rem; max-width: 44rem; }
+    a {
+      display: block; padding: 1rem 1.15rem; border-radius: 12px;
+      border: 1px solid rgba(212,163,90,0.22); background: rgba(28,20,14,0.9);
+      color: #ffe8c4; text-decoration: none; font-weight: 600;
+    }
+    a:hover { border-color: rgba(249,115,22,0.5); }
+    a span { display: block; font-weight: 400; color: rgba(210,180,150,0.8); font-size: 0.88rem; margin-top: 0.25rem; }
+    .png { margin-top: 1.5rem; font-size: 0.88rem; opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <h1>Quest Board / Callings mockups</h1>
+  <p>Interactive HTML composition targets for the peer-first jobs board. Phase 1 official callings are live; peer posting waits on HearthCoin.</p>
+  <ul>
+    <li><strong>Concept A (doorways)</strong> — preferred v1 shell; mosaic claim cards.</li>
+    <li><strong>Concept B (board list)</strong> — denser feed + tonight’s official rail.</li>
+    <li><strong>Detail + My callings</strong> — claim flow and active progress.</li>
+    <li><strong>Post a calling</strong> — future peer market composer (gated).</li>
+  </ul>
+  <div class="grid">
+    <a href="01-board-doorways.html">01 · Board — Doorways (A)<span>Masthead · Your callings rail · Orbit filters · Mosaic cards</span></a>
+    <a href="02-board-list.html">02 · Board — List (B)<span>Vertical rows · Featured official · Progress sidebar</span></a>
+    <a href="03-calling-detail.html">03 · Calling detail<span>Scope, verify mode, steps, claim CTA</span></a>
+    <a href="04-my-callings.html">04 · My callings<span>Active claims dashboard + history</span></a>
+    <a href="05-post-calling.html">05 · Post a calling (future)<span>Peer composer + escrow preview — HearthCoin gated</span></a>
+  </div>
+  <p class="png">Static PNG comps (parent folder): <code>mockup-quest-board-a-doorways.png</code>, <code>mockup-quest-board-b-board-list.png</code>, plus new detail / my-callings PNGs when generated.</p>
+  <p style="margin-top:1rem;font-size:0.82rem;opacity:0.7">Architecture: <code>docs/quest-board-system.md</code></p>
+</body>
+</html>

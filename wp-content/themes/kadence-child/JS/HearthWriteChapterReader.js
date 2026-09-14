@@ -4,7 +4,7 @@
   window.HearthWriteChapterReader = Object.assign(
     {},
     window.HearthWriteChapterReader || {},
-    { assetVersion: '2026_05_15_reader_polish_v3' }
+    { assetVersion: '2026_09_10_reader_polish_v1' }
   );
 
   function debugLog() {
@@ -20,10 +20,13 @@
   var READER_THEME_KEY = 'hw:readerTheme';
   var READER_THEMES = ['', 'hw-reader-theme-ember', 'hw-reader-theme-light'];
   var COMPLETE_THRESHOLD = 99.4;
-  var PREFETCH_THRESHOLD = 76;
-  /** Next chapter body loads once current chapter scroll reaches this % (0–100). */
-  var PRELOAD_NEXT_AT = 90;
+  /** Prefetch payload early so append is instant when the reader nears the end. */
+  var PREFETCH_THRESHOLD = 42;
+  /** Append next chapter into the stream well before the end for seamless scroll. */
+  var PRELOAD_NEXT_AT = 58;
   var preloadRequested = new Set();
+  /** Short chapters: brief dwell then append (was 15s — felt like a stall). */
+  var SHORT_CHAPTER_DWELL_MS = 2800;
 
   var state = {
     activeChapterId: 0,
@@ -40,10 +43,8 @@
   /** Blocks duplicate vote POSTs per comment until the prior request settles. */
   var pendingCommentVotes = new Set();
 
-  var VOTE_SVG_UP =
-    '<span class="hw-icon hw-icon-arrow-up" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><circle cx="12" cy="12" r="9"/><path d="M12 17V7M8 11l4-4 4 4"/></svg></span>';
-  var VOTE_SVG_DOWN =
-    '<span class="hw-icon hw-icon-arrow-down" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M8 13l4 4 4-4"/></svg></span>';
+  var VOTE_GLYPH_UP = '▲';
+  var VOTE_GLYPH_DOWN = '▼';
 
   var TOOL_DEFAULTS = {
     fontScale: 1,
@@ -56,21 +57,35 @@
     width: 'hw:readerWidth',
     widthPreset: 'hw:readerWidthPreset'
   };
-  var WIDTH_PRESETS = { narrow: 720, comfortable: 820, wide: 980 };
-  var FOCUS_WIDTH_PRESETS = { narrow: 900, comfortable: 1000, wide: 1100 };
   var WIDTH_PRESET_DEFAULT = 'comfortable';
 
-  /** Reading width: incremental steps (px). Default 820 is included between step rungs. */
-  var READER_WIDTH_MIN = 560;
-  var READER_WIDTH_MAX = 1100;
+  /** Reading width: named presets (center column tracks --hw-reader-width). */
+  var READER_WIDTH_MIN = 520;
+  var READER_WIDTH_MAX = 1400;
   var READER_WIDTH_DEFAULT = 820;
-  var READER_WIDTH_STEP = 80;
+  var READER_WIDTH_STEP = 100;
+  var READER_WIDTH_PRESETS = {
+    narrow: 640,
+    comfortable: 820,
+    wide: 1200
+  };
 
-  /** Line height: incremental steps. */
-  var READER_LH_MIN = 1.35;
-  var READER_LH_MAX = 2.35;
+  /** Typography scale: incremental steps. */
+  var READER_FONT_MIN = 0.75;
+  var READER_FONT_MAX = 1.65;
+  var READER_FONT_STEP = 0.1;
+  var READER_FONT_DEFAULT = 1;
+
+  /** Line height: compact / default / spacious presets (larger steps). */
+  var READER_LH_MIN = 1.15;
+  var READER_LH_MAX = 2.4;
   var READER_LH_DEFAULT = 1.75;
-  var READER_LH_STEP = 0.1;
+  var READER_LH_STEP = 0.2;
+  var READER_LH_PRESETS = {
+    decrease: 1.2,
+    default: 1.75,
+    increase: 2.25
+  };
 
   function discreteReaderWidthsList() {
     var out = [];
@@ -78,12 +93,17 @@
     for (w = READER_WIDTH_MIN; w <= READER_WIDTH_MAX; w += READER_WIDTH_STEP) {
       out.push(w);
     }
+    /* Named presets must snap exactly (not nearest 80px neighbor). */
+    Object.keys(READER_WIDTH_PRESETS).forEach(function (key) {
+      var px = READER_WIDTH_PRESETS[key];
+      if (out.indexOf(px) === -1) out.push(px);
+    });
     if (out.indexOf(READER_WIDTH_DEFAULT) === -1) {
       out.push(READER_WIDTH_DEFAULT);
-      out.sort(function (a, b) {
-        return a - b;
-      });
     }
+    out.sort(function (a, b) {
+      return a - b;
+    });
     return out;
   }
 
@@ -148,6 +168,30 @@
     if (i < 0) i = 0;
     var j = Math.max(0, Math.min(list.length - 1, i + delta));
     return list[j];
+  }
+
+  function stepReaderFontScale(current, delta) {
+    var n = Math.round((Number(current) + delta * READER_FONT_STEP) * 100) / 100;
+    if (!isFinite(n)) n = READER_FONT_DEFAULT;
+    return Math.max(READER_FONT_MIN, Math.min(READER_FONT_MAX, n));
+  }
+
+  function widthStepForPresetButton(preset, currentWidth) {
+    var p = String(preset || '');
+    if (READER_WIDTH_PRESETS[p]) {
+      return snapReaderWidth(READER_WIDTH_PRESETS[p]);
+    }
+    /* Focus chrome ± may still pass decrease/increase semantics via aliases */
+    if (p === 'narrow') return snapReaderWidth(READER_WIDTH_PRESETS.narrow);
+    if (p === 'wide') return snapReaderWidth(READER_WIDTH_PRESETS.wide);
+    return snapReaderWidth(currentWidth > 0 ? currentWidth : READER_WIDTH_DEFAULT);
+  }
+
+  function widthPresetForPx(widthPx) {
+    var w = snapReaderWidth(widthPx);
+    if (w <= (READER_WIDTH_PRESETS.narrow + READER_WIDTH_PRESETS.comfortable) / 2) return 'narrow';
+    if (w >= (READER_WIDTH_PRESETS.comfortable + READER_WIDTH_PRESETS.wide) / 2) return 'wide';
+    return 'comfortable';
   }
 
   function setTripletControlAttrs(group, attrName, values) {
@@ -247,6 +291,19 @@
     });
     if (themeClass) root.classList.add(themeClass);
     writeReaderTheme(themeClass);
+    syncReaderThemeButtons(root);
+  }
+
+  function syncReaderThemeButtons(root) {
+    if (!root) return;
+    var current = readReaderTheme();
+    root.querySelectorAll('[data-hw-reader-theme]').forEach(function (btn) {
+      var cls = String(btn.getAttribute('data-hw-reader-theme') || '');
+      var active = cls === current;
+      btn.classList.toggle('is-selected', active);
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
   }
 
   function cycleReaderTheme(root) {
@@ -257,35 +314,30 @@
   }
 
   function readWidthPreset() {
-    var preset = String(window.localStorage.getItem(STORAGE_KEYS.widthPreset) || WIDTH_PRESET_DEFAULT);
-    if (!WIDTH_PRESETS[preset]) preset = WIDTH_PRESET_DEFAULT;
-    return preset;
+    return WIDTH_PRESET_DEFAULT;
   }
 
-  function widthPxForPreset(preset, inFocus) {
-    var map = inFocus ? FOCUS_WIDTH_PRESETS : WIDTH_PRESETS;
-    return map[preset] || WIDTH_PRESETS.comfortable;
-  }
-
-  function applyWidthPreset(root, vals, preset) {
-    var p = preset || readWidthPreset();
-    var inFocus = document.body.classList.contains('hw-distraction-free');
-    vals.width = widthPxForPreset(p, inFocus);
-    window.localStorage.setItem(STORAGE_KEYS.widthPreset, p);
+  function applyReaderWidth(root, vals, presetHint) {
+    vals.width = snapReaderWidth(vals.width);
+    if (presetHint) {
+      window.localStorage.setItem(STORAGE_KEYS.widthPreset, String(presetHint));
+    }
     applyReaderVars(root, vals);
     saveToolSettings(vals);
-    syncFocusWidthButtons(root, p);
+    syncWidthButtonHints(root, vals.width);
     syncToolButtonState(root, vals);
   }
 
-  function syncFocusWidthButtons(root, preset) {
+  function syncWidthButtonHints(root, widthPx) {
+    var w = snapReaderWidth(widthPx);
+    var activePreset = widthPresetForPx(w);
     root.querySelectorAll('[data-hw-focus-width], [data-hw-reader-width-preset]').forEach(function (btn) {
       var mode = String(
         btn.getAttribute('data-hw-focus-width') ||
         btn.getAttribute('data-hw-reader-width-preset') ||
         ''
       );
-      var active = mode === preset;
+      var active = mode === activePreset;
       btn.classList.toggle('is-active', active);
       btn.classList.toggle('is-selected', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -313,7 +365,7 @@
     root.querySelectorAll('[data-hw-distraction-toggle]').forEach(function (btn) {
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    if (toolSettings) applyWidthPreset(root, toolSettings, readWidthPreset());
+    if (toolSettings) applyReaderWidth(root, toolSettings, null);
     if (on) initFocusToolbarAutoHide(root);
   }
 
@@ -321,7 +373,7 @@
     var chrome = root.querySelector('[data-hw-focus-chrome]');
     if (!chrome || chrome._hwFocusToolbarWired) return;
     chrome._hwFocusToolbarWired = true;
-    var lastScrollY = window.scrollY || 0;
+    var lastScrollY = getDocumentScrollY();
     var ticking = false;
 
     function showToolbar() {
@@ -330,7 +382,7 @@
     }
 
     function hideToolbar() {
-      if ((window.scrollY || 0) < 100) return;
+      if (getDocumentScrollY() < 100) return;
       chrome.classList.add('hw-focus-toolbar-hidden');
       chrome.classList.remove('hw-focus-toolbar-visible');
     }
@@ -339,7 +391,7 @@
       if (ticking) return;
       ticking = true;
       window.requestAnimationFrame(function () {
-        var y = window.scrollY || 0;
+        var y = getDocumentScrollY();
         var delta = y - lastScrollY;
         if (y < 100) showToolbar();
         else if (delta > 8) hideToolbar();
@@ -403,32 +455,15 @@
   }
 
   function sectionProgressPct(section) {
-    var article = section.querySelector('[data-hw-reader-article], .hw-reader-chapter-body, .hw-chapter-body');
-    if (!article) return 0;
-    var st = window.scrollY || document.documentElement.scrollTop || 0;
-    var vh = window.innerHeight || 1;
-    var rect = article.getBoundingClientRect();
-    var topDoc = st + rect.top;
-    var h = article.scrollHeight || rect.height || 1;
-    var bottomDoc = topDoc + h;
-    var readY = st + vh * 0.32;
-    var span = (bottomDoc - vh * 0.12) - topDoc;
-    if (span <= 8) return 0;
-    return clampPct(((readY - topDoc) / span) * 100);
+    return clampPct(getChapterProgress(section) * 100);
   }
 
   function meaningfulScrollChapter(section) {
     var article = section.querySelector('[data-hw-reader-article], .hw-reader-chapter-body, .hw-chapter-body');
     if (!article) return false;
-    var doc = document.documentElement;
-    var body = document.body;
     var winH = window.innerHeight || 1;
-    var docH = Math.max(doc.scrollHeight, body ? body.scrollHeight : 0);
-    var scrollRange = docH - winH;
-    var ah = article.scrollHeight || 0;
-    if (scrollRange <= 48) return false;
-    if (ah <= winH * 0.42) return false;
-    return true;
+    var ah = article.scrollHeight || article.getBoundingClientRect().height || 0;
+    return ah > winH * 0.55;
   }
 
   function getChapterState(chapterId) {
@@ -501,6 +536,7 @@
     });
 
     var matched = 0;
+    var activeLink = null;
     items.forEach(function (item) {
       var itemId = String(
         item.getAttribute('data-chapter-id') ||
@@ -511,9 +547,11 @@
         matched++;
         item.classList.add('is-active');
         item.setAttribute('aria-current', 'true');
+        activeLink = item;
         var li = item.closest('.hw-chapter-sidebar__toc-item');
         if (li) {
           li.classList.add('is-active', 'is-current');
+          li.classList.remove('is-completed');
           var status = ensureTocStatus(item);
           if (status) status.textContent = 'Current';
         }
@@ -521,6 +559,20 @@
     });
     var storyId = Number(root.getAttribute('data-hw-story-id') || 0) || 0;
     updateTocCompletedStates(root, storyId, id);
+    if (activeLink) {
+      try {
+        var list = activeLink.closest('.hw-chapter-sidebar__toc-list');
+        if (list && typeof activeLink.scrollIntoView === 'function') {
+          var linkRect = activeLink.getBoundingClientRect();
+          var listRect = list.getBoundingClientRect();
+          if (linkRect.top < listRect.top || linkRect.bottom > listRect.bottom) {
+            activeLink.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          }
+        }
+      } catch (_e) {
+        /* ignore */
+      }
+    }
     debugLog('[HW Reader] TOC active update', { chapterId: id, matched: matched });
   }
 
@@ -550,29 +602,45 @@
   }
 
   function getChapterAtViewportCenter(chapters) {
-    // Prefer the reading line (~28% from top) so scrolling up into a prior chapter updates promptly.
-    var y = (window.innerHeight || 0) * 0.28;
-    var containing = null;
-    chapters.forEach(function (chapter) {
-      var rect = chapter.getBoundingClientRect();
-      if (rect.top <= y && rect.bottom >= y) {
-        containing = chapter;
+    if (!chapters || !chapters.length) return null;
+    /*
+     * Pure scrollspy: current chapter = last chapter whose title crossed the
+     * reading line (mid-viewport). Auto-append must NOT change active chapter —
+     * the user scrolls into the next chapter. Scroll back past a prior title and
+     * it becomes current again. No discussion-panel dependency.
+     */
+    var line = getReadingLineY();
+    var active = chapters[0];
+    var i;
+    for (i = 0; i < chapters.length; i++) {
+      if (getChapterStartTop(chapters[i]) <= line) {
+        active = chapters[i];
       }
-    });
-    if (containing) return containing;
+    }
+    return active;
+  }
 
-    var best = null;
-    var bestDistance = Infinity;
-    chapters.forEach(function (chapter) {
-      var rect = chapter.getBoundingClientRect();
-      var mid = (rect.top + rect.bottom) / 2;
-      var distance = Math.abs(mid - y);
-      if (distance < bestDistance) {
-        best = chapter;
-        bestDistance = distance;
-      }
-    });
-    return best;
+  /** Top edge used to decide when a chapter becomes current (title, else article, else section). */
+  function getChapterStartTop(chapter) {
+    if (!chapter) return 0;
+    var el =
+      chapter.querySelector('.hw-chapter-main__title') ||
+      chapter.querySelector('.hw-chapter-main__kicker') ||
+      chapter.querySelector('[data-hw-reader-article]') ||
+      chapter.querySelector('.hw-chapter-body, .hw-reader-chapter-body') ||
+      chapter;
+    return el.getBoundingClientRect().top;
+  }
+
+  /** Rect used for in-chapter progress (article body only — excludes discussion). */
+  function getChapterSenseRect(chapter) {
+    if (!chapter) return { top: 0, bottom: 0, height: 0 };
+    var sense =
+      chapter.querySelector('[data-hw-reader-article]') ||
+      chapter.querySelector('.hw-chapter-body, .hw-reader-chapter-body') ||
+      chapter.querySelector('.hw-chapter-main__title') ||
+      chapter;
+    return sense.getBoundingClientRect();
   }
 
   /** Mutable list of chapter sections; refreshed by collectReaderChapters (seamless append). */
@@ -592,45 +660,89 @@
     return chapters;
   }
 
+  function getDocumentScrollY() {
+    return (
+      window.scrollY ||
+      window.pageYOffset ||
+      (document.documentElement && document.documentElement.scrollTop) ||
+      (document.body && document.body.scrollTop) ||
+      0
+    );
+  }
+
+  function getReadingLineY() {
+    /* Mid-screen: chapter is "in main view" when its title has crossed this line. */
+    return (window.innerHeight || 0) * 0.5;
+  }
+
+  function getFinishLineY() {
+    /*
+     * Where a chapter counts as finished. Near the bottom of the viewport so
+     * short chapters complete without opening discussion to create fake height.
+     */
+    return (window.innerHeight || 0) * 0.88;
+  }
+
+  function isNearDocumentEnd() {
+    var vh = window.innerHeight || 1;
+    var max = Math.max(
+      0,
+      (document.documentElement.scrollHeight || 0) - vh
+    );
+    return getDocumentScrollY() >= max - 12;
+  }
+
+  function getReaderViewHeight() {
+    return window.innerHeight || document.documentElement.clientHeight || 1;
+  }
+
+  function scrollElementIntoReaderView(el, behavior) {
+    if (!el || typeof el.scrollIntoView !== 'function') return;
+    el.scrollIntoView({ behavior: behavior || 'smooth', block: 'start' });
+  }
+
   /**
-   * Reading progress through the current chapter block (0–1) from viewport vs chapter rect.
-   * Used for progress chrome on every scroll tick so short chapters and seamless loads stay in sync.
+   * How far through this chapter's article (0–1).
+   * Completes when the article bottom reaches the finish line (lower viewport),
+   * not the mid-screen reading line — that mid-line was unreachable at page end
+   * unless discussion was opened to add scroll height.
    */
   function getChapterProgress(chapter) {
     if (!chapter) return 0;
-    var rect = chapter.getBoundingClientRect();
-    var viewportH = window.innerHeight || document.documentElement.clientHeight || 1;
-    var scrollable = Math.max(1, rect.height - viewportH);
-    var scrolled = Math.min(Math.max(-rect.top, 0), scrollable);
+    var article =
+      chapter.querySelector('[data-hw-reader-article]') ||
+      chapter.querySelector('.hw-chapter-body, .hw-reader-chapter-body') ||
+      chapter;
+    var rect = article.getBoundingClientRect();
+    var vh = getReaderViewHeight();
+    var finish = getFinishLineY();
+    var height = Math.max(article.scrollHeight || rect.height || 0, 1);
 
-    if (rect.height <= viewportH) {
-      var center = viewportH * 0.28;
-      return rect.top <= center ? 1 : 0;
-    }
+    if (rect.bottom <= finish) return 1;
+    if (rect.top >= finish) return 0;
 
-    return scrolled / scrollable;
+    /* Can't scroll further and this article is on screen → treat as finished. */
+    if (isNearDocumentEnd() && rect.top < vh && rect.bottom > 0) return 1;
+
+    var span = Math.max(1, height - Math.min(vh * 0.12, height * 0.1));
+    return Math.max(0, Math.min(1, (finish - rect.top) / span));
   }
 
   function getCurrentActiveChapter(stream) {
     if (!stream) return null;
     collectReaderChapters(stream);
-    var a =
+    return (
       getChapterAtViewportCenter(chapters) ||
-      getActiveChapterByViewport(chapters) ||
-      resolveDominantChapterSection(stream);
-    if (a) return a;
-    if (state.activeChapterId && state.loadedChapters[state.activeChapterId]) {
-      return state.loadedChapters[state.activeChapterId];
-    }
-    return stream.querySelector('.hw-reader-chapter[data-chapter-id]');
+      (state.activeChapterId && state.loadedChapters[state.activeChapterId]) ||
+      stream.querySelector('.hw-reader-chapter[data-chapter-id]') ||
+      null
+    );
   }
 
   function resolveActiveChapterSection(stream) {
     collectReaderChapters(stream);
     return (
       getChapterAtViewportCenter(chapters) ||
-      getActiveChapterByViewport(chapters) ||
-      resolveDominantChapterSection(stream) ||
       (state.activeChapterId ? state.loadedChapters[state.activeChapterId] : null) ||
       null
     );
@@ -739,6 +851,19 @@
     return best;
   }
 
+  function syncSidebarChapterChrome(root, chapterSection) {
+    if (!root || !chapterSection) return;
+    var chapterId = String(chapterSection.getAttribute('data-chapter-id') || '');
+    var tocLink = chapterId
+      ? root.querySelector('[data-hw-toc-link][data-chapter-id="' + chapterId + '"]')
+      : null;
+    var structure = tocLink ? tocLink.querySelector('.hw-toc-item__structure') : null;
+    var vol = root.querySelector('.hw-chapter-sidebar__vol');
+    if (vol && structure && String(structure.textContent || '').trim()) {
+      vol.textContent = String(structure.textContent || '').trim();
+    }
+  }
+
   function setFooterTargets(section, root) {
     var prev = root.querySelector('[data-hw-footer-prev]');
     var next = root.querySelector('[data-hw-footer-next]');
@@ -773,6 +898,7 @@
     if (!chapterId) return;
     state.activeChapterId = chapterId;
     updateTocHighlight(chapterId, root);
+    syncSidebarChapterChrome(root, chapterSection);
     setFooterTargets(chapterSection, root);
 
     var streamEl = root.querySelector('[data-hw-reader-stream]');
@@ -782,8 +908,17 @@
     syncLikeUIForChapter(root, chapterSection);
 
     var permalink = chapterSection.getAttribute('data-chapter-url') || chapterSection.getAttribute('data-permalink') || '';
-    if (permalink && window.location.pathname + window.location.search + window.location.hash !== permalink) {
-      history.replaceState({ chapterId: chapterId }, '', permalink);
+    if (permalink) {
+      try {
+        var next = new URL(permalink, window.location.origin);
+        var curPath = window.location.pathname + window.location.search + window.location.hash;
+        var nextPath = next.pathname + next.search + next.hash;
+        if (curPath !== nextPath) {
+          history.replaceState({ chapterId: chapterId }, '', nextPath);
+        }
+      } catch (_err) {
+        /* ignore invalid permalink */
+      }
     }
     root.setAttribute('data-hw-active-chapter-id', String(chapterId));
     window.HearthWriteChapterReader.activeChapterId = chapterId;
@@ -895,40 +1030,13 @@
     if (!section) return;
   }
 
-  function makeSectionHtml(payload, cfg) {
-    var chapterNo = String(payload.current_chapter_index || payload.chapter_number || 1);
-    var readTime = String(payload.read_time || 1);
-    var publishDate = String(payload.publish_date || '');
-    var likeCount = String(payload.like_count || 0);
-    var likedOn = !!payload.liked;
+  function makeDiscussionHtml(payload, cfg) {
     var commentCount = String(payload.comment_count || 0);
     var discussionLabel = String(cfg.discussionLabel || 'Discussion');
     var discussionCta = String(cfg.discussionCta || 'Talk about this chapter');
-    var nextLabel = String(cfg.nextLabel || 'Continue to Next Chapter');
     var icons = (cfg && cfg.icons) || {};
-    var iconClock = String(icons.clock || '◷');
-    var iconCalendar = String(icons.calendar || '◉');
-    var iconHeart = String(icons.heart || '♡');
     var iconComment = String(icons.comment || '💬');
-    var iconBookmark = String(icons.bookmark || '⟡');
-    var bookmarkOn = !!payload.bookmark_state;
-    var bookmarkClass = bookmarkOn ? ' is-active' : '';
-    var placeLabel = String(cfg.bookmarkPlaceLabel || 'Place bookmark here');
     return (
-      '<p class="hw-chapter-main__kicker">CHAPTER ' + chapterNo + '</p>' +
-      '<h1 class="hw-chapter-main__title"></h1>' +
-      '<div class="hw-chapter-main__meta">' +
-      '  <span>' + metaIconHtml(iconClock) + readTime + ' min read</span>' +
-      '  <span>' + metaIconHtml(iconCalendar) + publishDate + '</span>' +
-      '  <span class="hw-chapter-main__meta-like-wrap">' +
-      '    <button type="button" class="hw-chapter-main__meta-like hw-chapter-like-button' + (likedOn ? ' is-active' : '') + '" data-chapter-like-button data-chapter-id="' + String(payload.chapter_id || 0) + '" aria-pressed="' + (likedOn ? 'true' : 'false') + '" title="Like chapter">' +
-      '      <span class="hw-chapter-main__meta-icon" aria-hidden="true">' + iconHeart + '</span></button>' +
-      '    <span data-chapter-like-count>' + likeCount + '</span></span>' +
-      '  <span>' + metaIconHtml(iconComment) + commentCount + '</span>' +
-      '  <button type="button" class="hw-chapter-main__meta-bookmark hw-reader-bookmark' + bookmarkClass + '" data-chapter-scroll-bookmark data-chapter-id="' + String(payload.chapter_id || 0) + '" aria-pressed="' + (bookmarkOn ? 'true' : 'false') + '" title="' + placeLabel + '">' + metaIconHtml(iconBookmark) + '</button>' +
-      '</div>' +
-      '<div class="hw-chapter-main__ornament" aria-hidden="true"><span></span><span class="hw-chapter-main__ornament-icon">✦</span><span></span></div>' +
-      '<article class="hw-reader-chapter-body hw-chapter-body hw-reader-content" data-hw-reader-article></article>' +
       '<section class="hw-reader-discussion" data-reader-discussion data-chapter-id="' + String(payload.chapter_id || 0) + '">' +
       '  <div class="hw-discussion-header">' +
       '    <button type="button" class="hw-discussion-toggle" data-discussion-toggle aria-expanded="false">' +
@@ -950,7 +1058,7 @@
       '        <div class="hw-discussion-composer-main">' +
       '          <textarea name="comment" placeholder="' + String(discussionCta).replace(/"/g, '&quot;') + '..."></textarea>' +
       '          <div class="hw-discussion-form-actions">' +
-      '            <button type="submit" class="hw-discussion-submit">Post Comment</button>' +
+      '        <button type="submit" class="hw-discussion-submit">Post Comment</button>' +
       '          </div>' +
       '        </div>' +
       '      </div>' +
@@ -970,7 +1078,60 @@
       '      <div class="hw-chapter-discussion-empty">No comments yet. Be the first to start the discussion.</div>' +
       '    </div>' +
       '  </div>' +
-      '</section>' +
+      '</section>'
+    );
+  }
+
+  function ensureSectionDiscussion(section, cfg) {
+    if (!section) return;
+    if (section.querySelector('[data-reader-discussion]')) return;
+    var legacyTab = section.querySelector('[data-hw-discussion-tab]');
+    if (legacyTab) legacyTab.remove();
+    var payload = {
+      chapter_id: Number(section.getAttribute('data-chapter-id') || 0) || 0,
+      comment_count: Number(section.getAttribute('data-comment-count') || 0) || 0
+    };
+    var wrap = document.createElement('div');
+    wrap.innerHTML = makeDiscussionHtml(payload, cfg);
+    var disc = wrap.firstElementChild;
+    if (!disc) return;
+    var sentinel = section.querySelector('[data-hw-chapter-sentinel]');
+    if (sentinel) section.insertBefore(disc, sentinel);
+    else section.appendChild(disc);
+  }
+
+  function makeSectionHtml(payload, cfg) {
+    var chapterNo = String(payload.current_chapter_index || payload.chapter_number || 1);
+    var readTime = String(payload.read_time || 1);
+    var publishDate = String(payload.publish_date || '');
+    var likeCount = String(payload.like_count || 0);
+    var likedOn = !!payload.liked;
+    var commentCount = String(payload.comment_count || 0);
+    var discussionLabel = String(cfg.discussionLabel || 'Discussion');
+    var discussionCta = String(cfg.discussionCta || 'Talk about this chapter');
+    var nextLabel = String(cfg.nextLabel || 'Continue to Next Chapter');
+    var icons = (cfg && cfg.icons) || {};
+    var iconClock = String(icons.clock || '◷');
+    var iconCalendar = String(icons.calendar || '◉');
+    var iconHeart = String(icons.heart || '♡');
+    var iconComment = String(icons.comment || '💬');
+    return (
+      '<p class="hw-chapter-main__kicker">CHAPTER ' + chapterNo + '</p>' +
+      '<h1 class="hw-chapter-main__title"></h1>' +
+      '<div class="hw-chapter-main__meta">' +
+      '  <span>' + metaIconHtml(iconClock) + readTime + ' min read</span>' +
+      '  <span>' + metaIconHtml(iconCalendar) + publishDate + '</span>' +
+      '  <span class="hw-chapter-main__meta-like-wrap">' +
+      '    <button type="button" class="hw-chapter-main__meta-like hw-chapter-like-button' + (likedOn ? ' is-active' : '') + '" data-chapter-like-button data-chapter-id="' + String(payload.chapter_id || 0) + '" aria-pressed="' + (likedOn ? 'true' : 'false') + '" title="Like chapter" aria-label="Like chapter">' +
+      '      <span class="hw-chapter-main__meta-icon" aria-hidden="true">' + iconHeart + '</span>' +
+      '      <span class="hw-chapter-like-button__label">Like</span>' +
+      '      <span class="hw-chapter-like-button__count" data-chapter-like-count>' + likeCount + '</span>' +
+      '    </button></span>' +
+      '  <span class="hw-chapter-main__meta-comments">' + metaIconHtml(iconComment) + '<span data-chapter-comment-count>' + commentCount + '</span></span>' +
+      '</div>' +
+      '<div class="hw-chapter-main__ornament" aria-hidden="true"><span></span><span class="hw-chapter-main__ornament-icon">✦</span><span></span></div>' +
+      '<article class="hw-reader-chapter-body hw-chapter-body hw-reader-content" data-hw-reader-article></article>' +
+      makeDiscussionHtml(payload, cfg) +
       '<span class="hw-reader-chapter-sentinel" data-hw-chapter-sentinel aria-hidden="true"></span>'
     );
   }
@@ -1040,7 +1201,9 @@
     var afterSection = sections.length ? sections[sections.length - 1] : null;
     if (!afterSection) return null;
     var section = makeChapterSection(payload, cfg);
-    afterSection.insertAdjacentElement('afterend', section);
+    var sep = createChapterSeparator();
+    afterSection.insertAdjacentElement('afterend', sep);
+    sep.insertAdjacentElement('afterend', section);
     observer.observe(section);
     state.loadedChapters[chapterId] = section;
     debugLog('HW stream appended chapter', payload);
@@ -1057,12 +1220,42 @@
     return section;
   }
 
+  function goToStreamChapter(chapterId, stream, cfg, observer, restBase, storyId) {
+    chapterId = Number(chapterId || 0) || 0;
+    if (!chapterId) return false;
+    var existing = state.loadedChapters[chapterId];
+    if (existing) {
+      scrollElementIntoReaderView(existing, 'smooth');
+      return true;
+    }
+    var sections = stream.querySelectorAll('[data-hw-stream-chapter]');
+    var last = sections.length ? sections[sections.length - 1] : null;
+    var sequentialNext = last && Number(last.getAttribute('data-next-chapter-id') || 0) === chapterId;
+    if (!sequentialNext || !restBase) return false;
+    var cached = state.prefetchedPayloads[chapterId];
+    var apply = function (payload) {
+      var section = appendChapter(payload, stream, cfg, observer);
+      if (section) scrollElementIntoReaderView(section, 'smooth');
+    };
+    if (cached) apply(cached);
+    else fetchChapterPayload(chapterId, restBase, storyId).then(apply);
+    return true;
+  }
+
   function maybePreloadNextChapter(activeSection, chapterProgressPct, stream, restBase, storyId, cfg, observer) {
-    if (!activeSection || chapterProgressPct < PRELOAD_NEXT_AT) return;
+    if (!activeSection || !restBase) return;
+    if (chapterProgressPct < PRELOAD_NEXT_AT) return;
     var nextId = Number(activeSection.getAttribute('data-next-chapter-id') || 0) || 0;
     if (!nextId || state.loadedChapters[nextId]) return;
     var key = String(nextId);
-    if (preloadRequested.has(key)) return;
+    if (preloadRequested.has(key)) {
+      /* Payload may already be warm from init — append as soon as threshold hits. */
+      var warm = state.prefetchedPayloads[nextId];
+      if (warm && !state.loadedChapters[nextId]) {
+        appendChapter(warm, stream, cfg, observer);
+      }
+      return;
+    }
     preloadRequested.add(key);
     fetchChapterPayload(nextId, restBase, storyId).then(function (payload) {
       if (payload && !state.loadedChapters[nextId]) {
@@ -1099,6 +1292,11 @@
       }
       state.currentChapterProgress = pct;
     } else {
+      /* Short chapter: start fetching next immediately; append after a short dwell. */
+      var nextIdShort = Number(activeSection.getAttribute('data-next-chapter-id') || 0) || 0;
+      if (nextIdShort && !state.prefetchedPayloads[nextIdShort] && !state.loadedChapters[nextIdShort]) {
+        fetchChapterPayload(nextIdShort, restBase, storyId);
+      }
       if (!chapterState.completed && !chapterState.dwellTimer) {
         state.currentChapterProgress = 0;
         chapterState.dwellTimer = setTimeout(function () {
@@ -1118,7 +1316,7 @@
             state.pendingRaf = 0;
             updateActiveChapter(activeSection, root);
           });
-        }, 15000);
+        }, SHORT_CHAPTER_DWELL_MS);
       }
     }
 
@@ -1151,18 +1349,106 @@
     root.style.setProperty('--hw-reader-width', String(vals.width) + 'px');
   }
 
+  /**
+   * Hold-to-repeat for typography / width step buttons (decrease / increase).
+   * First step fires on pointerdown; after a short delay, repeats while held.
+   */
+  function bindReaderHoldRepeatControls(root, toolSettings) {
+    if (!root || root._hwHoldRepeatWired) return;
+    root._hwHoldRepeatWired = true;
+
+    var holdDelayTimer = null;
+    var holdInterval = null;
+    var activeBtn = null;
+
+    function clearHold() {
+      if (holdDelayTimer) {
+        clearTimeout(holdDelayTimer);
+        holdDelayTimer = null;
+      }
+      if (holdInterval) {
+        clearInterval(holdInterval);
+        holdInterval = null;
+      }
+      if (activeBtn) {
+        activeBtn = null;
+      }
+    }
+
+    function applyStepFromButton(btn) {
+      if (!btn) return false;
+      var fontMode = btn.getAttribute('data-reader-font');
+      if (fontMode === 'decrease') {
+        toolSettings.fontScale = stepReaderFontScale(toolSettings.fontScale, -1);
+      } else if (fontMode === 'increase') {
+        toolSettings.fontScale = stepReaderFontScale(toolSettings.fontScale, 1);
+      } else if (btn.hasAttribute('data-hw-focus-font-down')) {
+        toolSettings.fontScale = stepReaderFontScale(toolSettings.fontScale, -1);
+      } else if (btn.hasAttribute('data-hw-focus-font-up')) {
+        toolSettings.fontScale = stepReaderFontScale(toolSettings.fontScale, 1);
+      } else {
+        var widthMode = btn.getAttribute('data-reader-width');
+        if (widthMode === 'decrease') {
+          toolSettings.width = stepReaderWidth(toolSettings.width, -1);
+        } else if (widthMode === 'increase') {
+          toolSettings.width = stepReaderWidth(toolSettings.width, 1);
+        } else {
+          return false;
+        }
+      }
+      applyReaderVars(root, toolSettings);
+      saveToolSettings(toolSettings);
+      syncToolButtonState(root, toolSettings);
+      return true;
+    }
+
+    function isHoldableControl(btn) {
+      if (!btn || !root.contains(btn)) return false;
+      var fontMode = btn.getAttribute('data-reader-font');
+      if (fontMode === 'decrease' || fontMode === 'increase') return true;
+      var widthMode = btn.getAttribute('data-reader-width');
+      if (widthMode === 'decrease' || widthMode === 'increase') return true;
+      if (btn.hasAttribute('data-hw-focus-font-down') || btn.hasAttribute('data-hw-focus-font-up')) return true;
+      return false;
+    }
+
+    root.addEventListener('pointerdown', function (event) {
+      if (event.button != null && event.button !== 0) return;
+      var btn = event.target.closest(
+        '[data-reader-font], [data-reader-width], [data-hw-focus-font-down], [data-hw-focus-font-up]'
+      );
+      if (!isHoldableControl(btn)) return;
+      clearHold();
+      activeBtn = btn;
+      applyStepFromButton(btn);
+      holdDelayTimer = setTimeout(function () {
+        holdDelayTimer = null;
+        holdInterval = setInterval(function () {
+          applyStepFromButton(btn);
+        }, 70);
+      }, 360);
+      function onBtnLeave() {
+        clearHold();
+        btn.removeEventListener('pointerleave', onBtnLeave);
+        btn.removeEventListener('pointerup', onBtnLeave);
+        btn.removeEventListener('pointercancel', onBtnLeave);
+      }
+      btn.addEventListener('pointerleave', onBtnLeave);
+      btn.addEventListener('pointerup', onBtnLeave);
+      btn.addEventListener('pointercancel', onBtnLeave);
+    });
+
+    window.addEventListener('pointerup', clearHold, true);
+    window.addEventListener('blur', clearHold);
+  }
+
   function readToolSettings() {
     var fontScale = Number(window.localStorage.getItem(STORAGE_KEYS.fontScale) || TOOL_DEFAULTS.fontScale);
     var lineHeight = Number(window.localStorage.getItem(STORAGE_KEYS.lineHeight) || TOOL_DEFAULTS.lineHeight);
-    var preset = readWidthPreset();
-    var inFocus = document.body.classList.contains('hw-distraction-free');
-    var width = widthPxForPreset(preset, inFocus);
     var storedWidth = Number(window.localStorage.getItem(STORAGE_KEYS.width) || 0);
-    if (!window.localStorage.getItem(STORAGE_KEYS.widthPreset) && storedWidth) {
-      width = snapReaderWidth(storedWidth);
-    }
+    var width = storedWidth > 0 ? snapReaderWidth(storedWidth) : READER_WIDTH_DEFAULT;
     return {
-      fontScale: Math.min(1.25, Math.max(0.85, isFinite(fontScale) ? fontScale : TOOL_DEFAULTS.fontScale)),
+      fontScale: Math.max(READER_FONT_MIN, Math.min(READER_FONT_MAX, isFinite(fontScale) ? fontScale : READER_FONT_DEFAULT)),
       lineHeight: snapReaderLineHeight(lineHeight),
       width: width
     };
@@ -1175,16 +1461,17 @@
   }
 
   function syncToolButtonState(root, vals) {
-    var preset = readWidthPreset();
     root.querySelectorAll('[data-reader-font],[data-reader-line-height],[data-reader-width]').forEach(function (btn) {
       var active = false;
       var fontMode = btn.getAttribute('data-reader-font');
       var lineMode = btn.getAttribute('data-reader-line-height');
       var widthMode = btn.getAttribute('data-reader-width');
-      if (fontMode === 'default' && vals.fontScale === 1) active = true;
+      if (fontMode === 'default' && vals.fontScale === READER_FONT_DEFAULT) active = true;
+      if (fontMode === 'decrease' && vals.fontScale < READER_FONT_DEFAULT) active = true;
+      if (fontMode === 'increase' && vals.fontScale > READER_FONT_DEFAULT) active = true;
       if (lineMode === 'default' && vals.lineHeight === READER_LH_DEFAULT) active = true;
-      if (lineMode === 'decrease' && vals.lineHeight < READER_LH_DEFAULT) active = true;
-      if (lineMode === 'increase' && vals.lineHeight > READER_LH_DEFAULT) active = true;
+      if (lineMode === 'decrease' && vals.lineHeight <= READER_LH_PRESETS.decrease + 0.01) active = true;
+      if (lineMode === 'increase' && vals.lineHeight >= READER_LH_PRESETS.increase - 0.01) active = true;
       if (widthMode === 'default' && vals.width === READER_WIDTH_DEFAULT) active = true;
       if (widthMode === 'decrease' && vals.width < READER_WIDTH_DEFAULT) active = true;
       if (widthMode === 'increase' && vals.width > READER_WIDTH_DEFAULT) active = true;
@@ -1192,7 +1479,7 @@
       btn.classList.toggle('is-selected', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
-    syncFocusWidthButtons(root, preset);
+    syncWidthButtonHints(root, vals.width);
   }
 
   function scrollBookmarkKey(storyId) {
@@ -1284,7 +1571,7 @@
     if (!chapterId) return;
     var payload = {
       chapterId: chapterId,
-      scrollY: window.scrollY || document.documentElement.scrollTop || 0,
+      scrollY: getDocumentScrollY(),
       index: chapterOrdinalForStore(chapter, stream),
       savedAt: Date.now()
     };
@@ -1301,7 +1588,7 @@
     if (!stored || !stored.chapterId) return;
     var section = stream.querySelector('[data-chapter-id="' + escapeChapterIdForSelector(stored.chapterId) + '"]');
     if (section) {
-      section.scrollIntoView({ behavior: 'auto', block: 'start' });
+      scrollElementIntoReaderView(section, 'auto');
     }
     window.requestAnimationFrame(function () {
       window.scrollTo({ top: Number(stored.scrollY) || 0, behavior: 'smooth' });
@@ -1426,6 +1713,13 @@
         innerCnt.setAttribute('data-reader-bottom-like-count', '');
       }
       existing.innerHTML = bottomHeartIconHtml(cfg);
+      var lbl = existing.querySelector('.hw-reader-bottom-like-label');
+      if (!lbl) {
+        lbl = document.createElement('span');
+        lbl.className = 'hw-reader-bottom-like-label';
+        lbl.textContent = 'Like chapter';
+        existing.appendChild(lbl);
+      }
       existing.appendChild(innerCnt);
       // Remove orphan sibling counters outside the button (legacy markup).
       wrap.querySelectorAll('[data-reader-bottom-like-count], .hw-reader-bottom-heart-count').forEach(function (el) {
@@ -1446,6 +1740,10 @@
       btn.setAttribute('aria-pressed', 'false');
       btn.setAttribute('title', 'Like this chapter');
       btn.innerHTML = bottomHeartIconHtml(cfg);
+      var lbl = document.createElement('span');
+      lbl.className = 'hw-reader-bottom-like-label';
+      lbl.textContent = 'Like chapter';
+      btn.appendChild(lbl);
       var cnt = document.createElement('span');
       cnt.className = 'hw-reader-bottom-heart-count';
       cnt.setAttribute('data-reader-bottom-like-count', '');
@@ -1597,10 +1895,25 @@
 
   function updateDiscussionCommentCount(section) {
     if (!section) return;
-    var list = section.querySelector('[data-discussion-comments]');
+    var disc = section.matches && section.matches('[data-reader-discussion]')
+      ? section
+      : section.querySelector('[data-reader-discussion]');
+    var chapter = section.closest ? section.closest('[data-hw-stream-chapter]') : null;
+    if (!chapter && section.matches && section.matches('[data-hw-stream-chapter]')) chapter = section;
+    var list = disc ? disc.querySelector('[data-discussion-comments]') : null;
     var n = list ? list.querySelectorAll('.hw-discussion-comment').length : 0;
-    var el = section.querySelector('[data-discussion-count]');
-    if (el) el.textContent = String(n);
+    if (!n && chapter) {
+      n = Number(chapter.getAttribute('data-comment-count') || 0) || 0;
+    }
+    if (disc) {
+      var el = disc.querySelector('[data-discussion-count]');
+      if (el) el.textContent = String(n);
+    }
+    if (chapter) {
+      chapter.setAttribute('data-comment-count', String(n));
+      var metaCnt = chapter.querySelector('[data-chapter-comment-count]');
+      if (metaCnt) metaCnt.textContent = String(n);
+    }
   }
 
   function discussionCommentSortCmp(a, b, sortMode) {
@@ -1631,6 +1944,24 @@
     var fanLabel = String(author.fan_label || 'New Reader');
     var timeAgo = String(author.time_ago || 'Just now');
     var avatar = String(author.avatar || 'https://www.gravatar.com/avatar/?d=mp&s=64');
+    var unameEffect = String(author.username_effect || '').replace(/[^a-z0-9_-]/gi, '');
+    var badgeHtml = author.cosmetic_badge_html ? String(author.cosmetic_badge_html) : '';
+    var packId = String(author.cosmetic_pack || '').replace(/[^a-z0-9_-]/gi, '');
+    var frameHtml = author.frame_html ? String(author.frame_html) : '';
+    var packClass = packId ? ' hw-cosmetic-pack hw-cosmetic-pack--' + packId : '';
+    var avatarWrap =
+      '<span class="hw-discussion-avatar hw-flair-avatar' +
+      packClass +
+      '"><img class="hw-profile__avatar" src="' +
+      avatar.replace(/"/g, '&quot;') +
+      '" alt="">' +
+      frameHtml +
+      '</span>';
+    var authorStrongClass = 'hw-discussion-author' + (unameEffect ? ' hw-uname--' + unameEffect : '');
+    var safeName = authorName
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/"/g, '&quot;');
     var commentId = dataObj.id != null && dataObj.id !== '' ? String(dataObj.id) : 'local_' + String(Date.now());
     var score = Number(dataObj.score || 0) || 0;
     var myVote = Number(dataObj.my_vote || 0) || 0;
@@ -1650,9 +1981,10 @@
       replyOuter +
       '<div class="hw-discussion-comment-main">' +
       '<header class="hw-discussion-comment-meta">' +
-      '<img class="hw-discussion-avatar" src="' + avatar + '" alt="">' +
+      avatarWrap +
       '<div class="hw-discussion-author-block"><div class="hw-discussion-author-line">' +
-      '<strong class="hw-discussion-author">' + authorName + '</strong>' +
+      '<strong class="' + authorStrongClass + '">' + safeName + '</strong>' +
+      badgeHtml +
       '<span class="hw-discussion-fan-score" data-fan-score>' + fanLabel + '</span>' +
       '<time datetime="' + nowIso + '">' + timeAgo + '</time>' +
       '</div></div>' +
@@ -1660,10 +1992,10 @@
       '<div class="hw-discussion-comment-body"></div>' +
       '<footer class="hw-discussion-comment-actions">' +
       '<button type="button" class="hw-discussion-reply" data-comment-reply>Reply</button>' +
-      '<div class="hw-discussion-comment-votes hw-review-votes" data-comment-vote-box>' +
-      '<button type="button" class="hw-review-vote hw-discussion-vote" data-comment-vote="1" aria-pressed="false">' + VOTE_SVG_UP + '</button>' +
-      '<span class="hw-discussion-comment-score" data-comment-score>' + String(score) + '</span>' +
-      '<button type="button" class="hw-review-vote hw-discussion-vote" data-comment-vote="-1" aria-pressed="false">' + VOTE_SVG_DOWN + '</button>' +
+      '<div class="hw-discussion-comment-votes hw-review-votes" data-comment-vote-box role="group" aria-label="Comment votes">' +
+      '<button type="button" class="hw-review-vote hw-discussion-vote hw-review-votes__btn" data-comment-vote="1" aria-pressed="false" aria-label="Upvote">' + VOTE_GLYPH_UP + '</button>' +
+      '<span class="hw-discussion-comment-score hw-review-votes__score" data-comment-score>' + String(score) + '</span>' +
+      '<button type="button" class="hw-review-vote hw-discussion-vote hw-review-votes__btn" data-comment-vote="-1" aria-pressed="false" aria-label="Downvote">' + VOTE_GLYPH_DOWN + '</button>' +
       '</div>' +
       '</footer>' +
       '<div class="hw-discussion-reply-slot" data-reply-slot hidden></div>' +
@@ -1932,6 +2264,10 @@
       if (!res || !res.success || !res.data || !Array.isArray(res.data.comments)) return;
       var sortVal = String((section.querySelector('[data-discussion-sort]') || {}).value || 'newest');
       renderThreadedCommentsIntoList(list, res.data.comments, sortVal);
+      var chapter = section.closest('[data-hw-stream-chapter]');
+      if (chapter && Array.isArray(res.data.comments)) {
+        chapter.setAttribute('data-comment-count', String(res.data.comments.length));
+      }
       updateDiscussionCommentCount(section);
       var select = section.querySelector('[data-discussion-sort]');
       if (select) select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -2164,45 +2500,7 @@
 
   function initTopProgressChrome(_root, topProgress) {
     if (!topProgress) return;
-    var lastScrollY = window.scrollY || 0;
-    var tickingProgressChrome = false;
-
-    function showTopProgress() {
-      if (!topProgress) return;
-      topProgress.classList.remove('is-hidden');
-    }
-
-    function hideTopProgress() {
-      if (!topProgress) return;
-      if ((window.scrollY || 0) < 140) return;
-      topProgress.classList.add('is-hidden');
-    }
-
-    function updateTopProgressVisibility() {
-      var y = window.scrollY || 0;
-      var delta = y - lastScrollY;
-
-      if (y < 140) {
-        showTopProgress();
-      } else if (delta > 6) {
-        hideTopProgress();
-      } else if (delta < -6) {
-        showTopProgress();
-      }
-
-      lastScrollY = y;
-      tickingProgressChrome = false;
-    }
-
-    window.addEventListener('scroll', function () {
-      if (tickingProgressChrome) return;
-      tickingProgressChrome = true;
-      window.requestAnimationFrame(updateTopProgressVisibility);
-    }, { passive: true });
-
-    window.addEventListener('mousemove', function (event) {
-      if (event && event.clientY < 90) showTopProgress();
-    }, { passive: true });
+    topProgress.classList.remove('is-hidden');
   }
 
   document.addEventListener('click', async function (event) {
@@ -2480,16 +2778,15 @@
     if (!stream) return;
     var storyId = Number(root.getAttribute('data-hw-story-id') || 0) || 0;
     var restBase = String(cfg.restBase || '');
-    if (!restBase) return;
+    /* Progress / TOC must still run even if REST base is missing (streaming disabled). */
     var topProgress = root.querySelector('[data-reader-top-progress], .hw-reader-top-progress') || root.querySelector('.hw-chapter-progress-chrome');
     state.autoAdvanceEnabled = readAutoAdvance();
     wireReaderToolControlAttributes(root);
     var toolSettings = readToolSettings();
-    applyWidthPreset(root, toolSettings, readWidthPreset());
+    applyReaderWidth(root, toolSettings, null);
     initTopProgressChrome(root, topProgress);
     if (topProgress) topProgress.classList.add('hw-reader-progress-sticky');
     hydrateBottomLikeBar(root, cfg);
-    initScrollBookmarkResume(root, stream, storyId, cfg);
     initDistractionMode(root, toolSettings);
     initSessionTimeSpent(root);
     var progressStored = getReadingProgress(storyId);
@@ -2498,6 +2795,9 @@
     stream.querySelectorAll('[data-hw-stream-chapter]').forEach(function (section) {
       var id = Number(section.getAttribute('data-chapter-id') || 0) || 0;
       if (id) state.loadedChapters[id] = section;
+      ensureSectionDiscussion(section, cfg);
+      var disc = section.querySelector('[data-reader-discussion]');
+      if (disc) reloadDiscussionCommentsList(disc, cfg);
     });
 
     var initial = stream.querySelector('[data-hw-stream-chapter]');
@@ -2549,32 +2849,34 @@
 
     refreshAutoToggle(root);
 
-    var observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        var section = entry.target;
-        var id = Number(section.getAttribute('data-chapter-id') || 0) || 0;
-        if (!id) return;
-        state.visibleRatios[id] = entry.isIntersecting ? entry.intersectionRatio : 0;
+    var observer = null;
+    try {
+      observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          var section = entry.target;
+          var id = Number(section.getAttribute('data-chapter-id') || 0) || 0;
+          if (!id) return;
+          state.visibleRatios[id] = entry.isIntersecting ? entry.intersectionRatio : 0;
+        });
+        requestProgressTick();
+      }, {
+        threshold: [0, 0.1, 0.25, 0.4, 0.6, 0.8, 1]
       });
-      collectReaderChapters(stream);
-      var section = resolveActiveChapterSection(stream);
-      if (!section) return;
-      var bestId = Number(section.getAttribute('data-chapter-id') || 0) || 0;
-      if (!bestId) return;
-      if (state.activeChapterId !== bestId) {
-        state.currentChapterProgress = 0;
-        setActiveChapter(section, root);
-      }
-      if (state.pendingRaf) return;
-      state.pendingRaf = requestAnimationFrame(function () {
-        state.pendingRaf = 0;
-        updateProgress(root, stream, restBase, storyId, cfg, observer);
-      });
-    }, { threshold: [0.1, 0.25, 0.4, 0.6, 0.8] });
+    } catch (_ioErr) {
+      observer = { observe: function () {}, unobserve: function () {}, disconnect: function () {} };
+    }
 
     Object.keys(state.loadedChapters).forEach(function (key) {
       observer.observe(state.loadedChapters[key]);
     });
+
+    /* Warm the next chapter payload immediately so seamless append is not gated on progress. */
+    if (restBase && initial) {
+      var warmNextId = Number(initial.getAttribute('data-next-chapter-id') || 0) || 0;
+      if (warmNextId && !state.prefetchedPayloads[warmNextId] && !state.loadedChapters[warmNextId]) {
+        fetchChapterPayload(warmNextId, restBase, storyId);
+      }
+    }
 
     root.addEventListener('click', function (event) {
       var metaLike = event.target.closest('[data-chapter-like-button], .hw-chapter-like-button');
@@ -2593,9 +2895,8 @@
       var fontBtn = event.target.closest('[data-reader-font]');
       if (fontBtn) {
         var mode = String(fontBtn.getAttribute('data-reader-font') || '');
-        if (mode === 'decrease') toolSettings.fontScale = Math.max(0.85, Math.round((toolSettings.fontScale - 0.05) * 100) / 100);
-        if (mode === 'default') toolSettings.fontScale = 1;
-        if (mode === 'increase') toolSettings.fontScale = Math.min(1.25, Math.round((toolSettings.fontScale + 0.05) * 100) / 100);
+        if (mode === 'decrease' || mode === 'increase') return; /* handled by hold-repeat */
+        if (mode === 'default') toolSettings.fontScale = READER_FONT_DEFAULT;
         applyReaderVars(root, toolSettings);
         saveToolSettings(toolSettings);
         syncToolButtonState(root, toolSettings);
@@ -2605,9 +2906,11 @@
       var lineBtn = event.target.closest('[data-reader-line-height]');
       if (lineBtn) {
         var l = String(lineBtn.getAttribute('data-reader-line-height') || '');
-        if (l === 'decrease') toolSettings.lineHeight = stepReaderLineHeight(toolSettings.lineHeight, -1);
-        if (l === 'default') toolSettings.lineHeight = READER_LH_DEFAULT;
-        if (l === 'increase') toolSettings.lineHeight = stepReaderLineHeight(toolSettings.lineHeight, 1);
+        if (READER_LH_PRESETS[l] != null) {
+          toolSettings.lineHeight = snapReaderLineHeight(READER_LH_PRESETS[l]);
+        } else if (l === 'default') {
+          toolSettings.lineHeight = READER_LH_DEFAULT;
+        }
         applyReaderVars(root, toolSettings);
         saveToolSettings(toolSettings);
         syncToolButtonState(root, toolSettings);
@@ -2617,9 +2920,8 @@
       var widthBtn = event.target.closest('[data-reader-width]');
       if (widthBtn) {
         var w = String(widthBtn.getAttribute('data-reader-width') || '');
-        if (w === 'decrease') toolSettings.width = stepReaderWidth(toolSettings.width, -1);
+        if (w === 'decrease' || w === 'increase') return; /* handled by hold-repeat */
         if (w === 'default') toolSettings.width = READER_WIDTH_DEFAULT;
-        if (w === 'increase') toolSettings.width = stepReaderWidth(toolSettings.width, 1);
         applyReaderVars(root, toolSettings);
         saveToolSettings(toolSettings);
         syncToolButtonState(root, toolSettings);
@@ -2629,18 +2931,14 @@
       var widthPresetBtn = event.target.closest('[data-hw-reader-width-preset]');
       if (widthPresetBtn) {
         var widthPreset = String(widthPresetBtn.getAttribute('data-hw-reader-width-preset') || WIDTH_PRESET_DEFAULT);
-        applyWidthPreset(root, toolSettings, widthPreset);
+        toolSettings.width = widthStepForPresetButton(widthPreset, toolSettings.width);
+        applyReaderWidth(root, toolSettings, widthPreset);
         return;
       }
 
       var themeBtn = event.target.closest('[data-hw-reader-theme]');
       if (themeBtn) {
         applyReaderTheme(root, String(themeBtn.getAttribute('data-hw-reader-theme') || ''));
-        root.querySelectorAll('[data-hw-reader-theme]').forEach(function (btn) {
-          var active = String(btn.getAttribute('data-hw-reader-theme') || '') === String(themeBtn.getAttribute('data-hw-reader-theme') || '');
-          btn.classList.toggle('is-selected', active);
-          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
         return;
       }
 
@@ -2651,30 +2949,38 @@
         return;
       }
 
-      var scrollBookmarkBtn = event.target.closest('[data-chapter-scroll-bookmark]');
-      if (scrollBookmarkBtn) {
+      var addLibraryBtn = event.target.closest('[data-hw-add-to-library]');
+      if (addLibraryBtn) {
         event.preventDefault();
-        placeScrollBookmark(root, stream, storyId, cfg);
-        return;
-      }
-
-      var resumeGo = event.target.closest('[data-hw-bookmark-resume-go]');
-      if (resumeGo) {
-        event.preventDefault();
-        resumeScrollBookmark(root, stream, storyId);
-        return;
-      }
-
-      var resumeDismiss = event.target.closest('[data-hw-bookmark-resume-dismiss]');
-      if (resumeDismiss) {
-        event.preventDefault();
-        var resumeEl = root.querySelector('[data-hw-bookmark-resume]');
-        if (resumeEl && resumeEl._hwStored && resumeEl._hwDismissKey) {
-          try {
-            window.sessionStorage.setItem(resumeEl._hwDismissKey, String(resumeEl._hwStored.savedAt || ''));
-          } catch (_e) {}
-          resumeEl.hidden = true;
-        }
+        var libStoryId = Number(addLibraryBtn.getAttribute('data-story-id') || storyId || 0) || 0;
+        if (!libStoryId) return;
+        var core = window.HearthwriteCore || {};
+        var ajaxUrl = String(cfg.ajaxUrl || core.ajaxUrl || (typeof window.ajaxurl === 'string' ? window.ajaxurl : '') || '');
+        var nonce = String(cfg.likeNonce || cfg.nonce || core.nonce || '');
+        if (!ajaxUrl || !nonce) return;
+        var body = new URLSearchParams();
+        body.set('action', 'hw_set_reader_status');
+        body.set('nonce', nonce);
+        body.set('story_id', String(libStoryId));
+        body.set('status', 'currently_reading');
+        addLibraryBtn.disabled = true;
+        fetch(ajaxUrl, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: body
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res && res.success) {
+              addLibraryBtn.setAttribute('aria-pressed', 'true');
+              addLibraryBtn.textContent = String(cfg.libraryInLabel || 'In Library');
+            }
+          })
+          .catch(function () {})
+          .then(function () {
+            addLibraryBtn.disabled = false;
+          });
         return;
       }
 
@@ -2687,26 +2993,13 @@
       }
 
       var focusFontDown = event.target.closest('[data-hw-focus-font-down]');
-      if (focusFontDown) {
-        toolSettings.fontScale = Math.max(0.85, Math.round((toolSettings.fontScale - 0.05) * 100) / 100);
-        applyReaderVars(root, toolSettings);
-        saveToolSettings(toolSettings);
-        syncToolButtonState(root, toolSettings);
-        return;
-      }
+      if (focusFontDown) return; /* hold-repeat */
+      var focusFontUp = event.target.closest('[data-hw-focus-font-up]');
+      if (focusFontUp) return; /* hold-repeat */
 
       var focusFontReset = event.target.closest('[data-hw-focus-font-reset]');
       if (focusFontReset) {
-        toolSettings.fontScale = 1;
-        applyReaderVars(root, toolSettings);
-        saveToolSettings(toolSettings);
-        syncToolButtonState(root, toolSettings);
-        return;
-      }
-
-      var focusFontUp = event.target.closest('[data-hw-focus-font-up]');
-      if (focusFontUp) {
-        toolSettings.fontScale = Math.min(1.25, Math.round((toolSettings.fontScale + 0.05) * 100) / 100);
+        toolSettings.fontScale = READER_FONT_DEFAULT;
         applyReaderVars(root, toolSettings);
         saveToolSettings(toolSettings);
         syncToolButtonState(root, toolSettings);
@@ -2716,7 +3009,8 @@
       var focusWidth = event.target.closest('[data-hw-focus-width]');
       if (focusWidth) {
         var preset = String(focusWidth.getAttribute('data-hw-focus-width') || WIDTH_PRESET_DEFAULT);
-        applyWidthPreset(root, toolSettings, preset);
+        toolSettings.width = widthStepForPresetButton(preset, toolSettings.width);
+        applyReaderWidth(root, toolSettings, preset);
         return;
       }
 
@@ -2726,12 +3020,24 @@
         return;
       }
 
+      var footerLink = event.target.closest('[data-hw-footer-next], [data-hw-footer-prev]');
+      if (footerLink) {
+        var isNext = footerLink.hasAttribute('data-hw-footer-next');
+        var from = state.loadedChapters[state.activeChapterId] || stream.querySelector('[data-hw-stream-chapter]');
+        var targetId = from
+          ? Number(from.getAttribute(isNext ? 'data-next-chapter-id' : 'data-prev-chapter-id') || 0) || 0
+          : 0;
+        if (targetId && goToStreamChapter(targetId, stream, cfg, observer, restBase, storyId)) {
+          event.preventDefault();
+        }
+        return;
+      }
+
       var tocLink = event.target.closest('[data-hw-toc-link]');
       if (tocLink) {
         var tocId = Number(tocLink.getAttribute('data-chapter-id') || 0) || 0;
-        if (tocId && state.loadedChapters[tocId]) {
+        if (tocId && goToStreamChapter(tocId, stream, cfg, observer, restBase, storyId)) {
           event.preventDefault();
-          state.loadedChapters[tocId].scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
         return;
       }
@@ -2750,6 +3056,8 @@
       }
     });
 
+    bindReaderHoldRepeatControls(root, toolSettings);
+
     function requestProgressTick() {
       if (state.pendingRaf) return;
       state.pendingRaf = requestAnimationFrame(function () {
@@ -2767,8 +3075,32 @@
       });
     }
 
-    window.addEventListener('scroll', requestProgressTick, { passive: true });
-    window.addEventListener('resize', requestProgressTick, { passive: true });
+    function bindProgressScrollListeners() {
+      var opts = { passive: true, capture: true };
+      window.addEventListener('scroll', requestProgressTick, opts);
+      document.addEventListener('scroll', requestProgressTick, opts);
+      if (document.body) {
+        document.body.addEventListener('scroll', requestProgressTick, opts);
+      }
+      var scrollingEl = document.scrollingElement;
+      if (scrollingEl && scrollingEl !== document.documentElement && scrollingEl !== document.body) {
+        scrollingEl.addEventListener('scroll', requestProgressTick, opts);
+      }
+      window.addEventListener('resize', requestProgressTick, { passive: true });
+      window.addEventListener('wheel', requestProgressTick, { passive: true });
+      window.addEventListener('touchmove', requestProgressTick, { passive: true });
+    }
+
+    bindProgressScrollListeners();
+
+    /* Polling fallback: some theme scrollports never emit window scroll. */
+    if (!root._hwProgressPoll) {
+      root._hwProgressPoll = window.setInterval(function () {
+        if (document.hidden) return;
+        requestProgressTick();
+      }, 200);
+    }
+
     window.addEventListener('load', function () {
       if (typeof root._hwRequestProgressTick === 'function') {
         root._hwRequestProgressTick();

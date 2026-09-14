@@ -4,9 +4,9 @@
   if (!root) return;
 
   var tabs = root.querySelectorAll('[data-hw-rk-tab]');
-  var panels = root.querySelectorAll('[data-hw-rk-panel]');
+  var periodBtns = root.querySelectorAll('[data-hw-rk-period]');
+  var periodBlurb = root.querySelector('.hw-rk__period-blurb');
   var seo = window.hwRankingsSeo || {};
-  var PANEL_MS = 340;
 
   function fullTitle(part) {
     part = String(part || '').trim();
@@ -39,68 +39,91 @@
     Array.prototype.forEach.call(panel.querySelectorAll('.hw-rk__card'), replay);
   }
 
-  function activate(id, pushUrl) {
-    id = String(id || 'momentum');
-    var currentPanel = root.querySelector('.hw-rk__panel.is-active');
-    var nextPanel = root.querySelector('[data-hw-rk-panel="' + id + '"]');
+  function currentPeriod() {
+    return root.getAttribute('data-period') || 'current';
+  }
 
-    root.setAttribute('data-active', id);
+  function findPanel(catId, period) {
+    return root.querySelector(
+      '[data-hw-rk-panel="' + catId + '"][data-hw-rk-period="' + period + '"]'
+    );
+  }
+
+  function syncUrl(catId, period, pushUrl) {
+    if (!pushUrl) return;
+    try {
+      var url = new URL(window.location.href);
+      url.searchParams.set('hw_rank', catId);
+      url.searchParams.set('hw_period', period);
+      window.history.replaceState({}, '', url.toString());
+    } catch (e) {}
+    setDocumentTitle(catId);
+  }
+
+  function activate(catId, period, pushUrl) {
+    catId = String(catId || 'momentum');
+    period = String(period || 'current') === 'all_time' ? 'all_time' : 'current';
+    var nextPanel = findPanel(catId, period);
+    var currentPanel = root.querySelector('.hw-rk__panel.is-active');
+
+    root.setAttribute('data-active', catId);
+    root.setAttribute('data-period', period);
 
     Array.prototype.forEach.call(tabs, function (tab) {
-      var on = tab.getAttribute('data-hw-rk-tab') === id;
+      var on = tab.getAttribute('data-hw-rk-tab') === catId;
       tab.classList.toggle('is-active', on);
       tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on) {
+        tab.setAttribute('aria-controls', 'hw-rk-panel-' + catId + '-' + period);
+      }
     });
+
+    Array.prototype.forEach.call(periodBtns, function (btn) {
+      var on = btn.getAttribute('data-hw-rk-period') === period;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+
+    if (periodBlurb) {
+      var activePeriodBtn = root.querySelector('.hw-rk__period-btn[data-hw-rk-period="' + period + '"]');
+      var nextBlurb = activePeriodBtn ? activePeriodBtn.getAttribute('data-hw-rk-period-blurb') : '';
+      if (nextBlurb) {
+        periodBlurb.textContent = nextBlurb;
+      }
+    }
 
     if (!nextPanel) {
       return;
     }
 
-    if (currentPanel === nextPanel) {
-      if (pushUrl) {
-        try {
-          var sameUrl = new URL(window.location.href);
-          sameUrl.searchParams.set('hw_rank', id);
-          window.history.replaceState({}, '', sameUrl.toString());
-        } catch (e) {}
-        setDocumentTitle(id);
+    // Instant exclusive show — never leave two panels in the stacked grid cell.
+    Array.prototype.forEach.call(root.querySelectorAll('[data-hw-rk-panel]'), function (panel) {
+      panel.classList.remove('is-active', 'is-leaving');
+      if (panel === nextPanel) {
+        panel.removeAttribute('hidden');
+        panel.classList.add('is-active');
+      } else {
+        panel.setAttribute('hidden', '');
       }
-      return;
+    });
+
+    if (currentPanel !== nextPanel) {
+      replayPanel(nextPanel);
     }
 
-    if (currentPanel) {
-      currentPanel.classList.remove('is-active');
-      currentPanel.classList.add('is-leaving');
-      currentPanel.removeAttribute('hidden');
-    }
-
-    nextPanel.removeAttribute('hidden');
-    void nextPanel.offsetWidth;
-    nextPanel.classList.remove('is-leaving');
-    nextPanel.classList.add('is-active');
-    replayPanel(nextPanel);
-
-    window.setTimeout(function () {
-      if (currentPanel && currentPanel !== nextPanel) {
-        currentPanel.setAttribute('hidden', '');
-        currentPanel.classList.remove('is-leaving');
-      }
-    }, PANEL_MS);
-
-    if (pushUrl) {
-      try {
-        var url = new URL(window.location.href);
-        url.searchParams.set('hw_rank', id);
-        window.history.replaceState({}, '', url.toString());
-      } catch (e) {}
-      setDocumentTitle(id);
-    }
+    syncUrl(catId, period, pushUrl);
   }
 
   Array.prototype.forEach.call(tabs, function (tab, i) {
     tab.style.setProperty('--hw-rk-tab-i', String(i));
     tab.addEventListener('click', function () {
-      activate(tab.getAttribute('data-hw-rk-tab'), true);
+      activate(tab.getAttribute('data-hw-rk-tab'), currentPeriod(), true);
+    });
+  });
+
+  Array.prototype.forEach.call(periodBtns, function (btn) {
+    btn.addEventListener('click', function () {
+      activate(root.getAttribute('data-active') || 'momentum', btn.getAttribute('data-hw-rk-period'), true);
     });
   });
 
@@ -116,7 +139,7 @@
       e.preventDefault();
       var next = e.key === 'ArrowRight' ? (idx + 1) % list.length : (idx - 1 + list.length) % list.length;
       list[next].focus();
-      activate(list[next].getAttribute('data-hw-rk-tab'), true);
+      activate(list[next].getAttribute('data-hw-rk-tab'), currentPeriod(), true);
     });
   }
 
@@ -124,5 +147,5 @@
     root.classList.add('is-mounted');
   });
 
-  activate(root.getAttribute('data-active') || 'momentum', false);
+  activate(root.getAttribute('data-active') || 'momentum', currentPeriod(), false);
 })();

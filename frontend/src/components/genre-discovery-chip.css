@@ -1,0 +1,77 @@
+.hw-genre-discovery-chip--mark,
+.hw-genre-discovery-chip--showcase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  width: min(100%, 9.5rem);
+  padding: 0.25rem 0.35rem 0.5rem;
+  color: var(--hw-text);
+  text-decoration: none;
+  transition: transform var(--hw-duration-fast) var(--hw-ease-out);
+}
+
+.hw-genre-discovery-chip--mark:hover,
+.hw-genre-discovery-chip--showcase:hover {
+  transform: translateY(-3px);
+}
+
+.hw-genre-discovery-chip__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.1rem;
+  height: 4.1rem;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--hw-genre-chip-accent, var(--hw-accent)) 58%, var(--hw-border));
+  background: color-mix(in srgb, var(--hw-genre-chip-accent, var(--hw-accent)) 22%, var(--hw-elevated));
+  color: var(--hw-genre-chip-accent, var(--hw-accent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-text) 8%, transparent);
+}
+
+.hw-genre-discovery-chip__mark .hw-genre-icon {
+  --hw-genre-icon-size: 2.55rem;
+}
+
+.hw-genre-discovery-chip__mark--fantasy { --hw-genre-chip-accent: var(--hw-genre-fantasy); }
+.hw-genre-discovery-chip__mark--sci_fi { --hw-genre-chip-accent: var(--hw-genre-scifi); }
+.hw-genre-discovery-chip__mark--romance { --hw-genre-chip-accent: var(--hw-genre-romance); }
+.hw-genre-discovery-chip__mark--mystery { --hw-genre-chip-accent: var(--hw-genre-mystery); }
+.hw-genre-discovery-chip__mark--thriller { --hw-genre-chip-accent: var(--hw-genre-thriller); }
+.hw-genre-discovery-chip__mark--horror { --hw-genre-chip-accent: var(--hw-genre-horror); }
+.hw-genre-discovery-chip__mark--adventure { --hw-genre-chip-accent: var(--hw-genre-adventure); }
+.hw-genre-discovery-chip__mark--action { --hw-genre-chip-accent: var(--hw-genre-action); }
+.hw-genre-discovery-chip__mark--drama { --hw-genre-chip-accent: var(--hw-genre-literary); }
+.hw-genre-discovery-chip__mark--comedy { --hw-genre-chip-accent: var(--hw-genre-comedy); }
+
+.hw-genre-discovery-chip--mark:hover .hw-genre-discovery-chip__mark {
+  border-color: color-mix(in srgb, var(--hw-genre-chip-accent, var(--hw-accent)) 78%, var(--hw-border));
+  background: color-mix(in srgb, var(--hw-genre-chip-accent, var(--hw-accent)) 28%, var(--hw-elevated));
+}
+
+.hw-genre-discovery-chip__title {
+  font-family: var(--hw-font-display);
+  font-size: clamp(0.95rem, 1.1vw, 1.08rem);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--hw-text-strong);
+}
+
+.hw-genre-discovery-chip__tagline {
+  max-width: 11rem;
+  text-align: center;
+  line-height: 1.35;
+  color: var(--hw-text-soft);
+  font-size: 0.72rem;
+}
+
+.hw-genre-discovery-chip--mark:hover .hw-genre-discovery-chip__title,
+.hw-genre-discovery-chip--showcase:hover .hw-genre-discovery-chip__title {
+  color: var(--hw-accent-strong);
+}
+
+.hw-genre-discovery-chip--mark:hover .hw-genre-discovery-chip__tagline,
+.hw-genre-discovery-chip--showcase:hover .hw-genre-discovery-chip__tagline {
+  color: var(--hw-text);
+}

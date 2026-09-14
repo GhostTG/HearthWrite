@@ -43,6 +43,12 @@
     function setAutosaveText(text) {
       if (autosaveLabel) autosaveLabel.textContent = text;
     }
+    function syncWizardStoryId(storyId) {
+      var id = parseInt(String(storyId || "0"), 10) || 0;
+      if (id <= 0) return;
+      var wizard = document.querySelector("[data-hw-new-story-wizard]");
+      if (wizard) wizard.setAttribute("data-hw-new-story-id", String(id));
+    }
     function getState() {
       var wizard = document.querySelector("[data-hw-new-story-wizard]");
       return {
@@ -162,6 +168,7 @@
             }
             return;
           }
+          syncWizardStoryId(json.data && json.data.story_id);
           setAutosaveText("Draft saved");
         })
         .catch(function () { setAutosaveText("Draft save failed"); });
@@ -178,6 +185,7 @@
             setAutosaveText("Fix required fields");
             return;
           }
+          syncWizardStoryId(json.data && json.data.story_id);
           if (json.data && json.data.redirect) {
             window.location.href = json.data.redirect;
             return;
@@ -541,7 +549,7 @@
   if (importRoot && cfg.ajaxUrl) {
     (function () {
       var importState = {
-        method: "",
+        method: "file",
         file: null,
         token: null,
         parsed: null,
@@ -1057,9 +1065,34 @@
         q('[data-hw-import-stat="chapters"]').textContent = fmt(data.chapter_count || 0);
         q('[data-hw-import-stat="words"]').textContent = fmt(data.word_count || 0);
         var reviewCount = 0;
-        (data.chapters || []).forEach(function (ch) { if (ch.needs_review) reviewCount++; });
+        var emptyIncluded = 0;
+        var bodiesPending = Number(data.bodies_pending || 0);
+        (data.chapters || []).forEach(function (ch) {
+          if (ch.needs_review) reviewCount++;
+          if (Number(ch.word_count || 0) <= 0) emptyIncluded++;
+        });
         q('[data-hw-import-stat="warnings"]').textContent = String(reviewCount);
         q('[data-hw-import-stat="source"]').textContent = (data.source_type || "file").toUpperCase();
+
+        var reviewBanner = q("[data-hw-import-review-banner]");
+        var reviewBannerBody = q("[data-hw-import-review-banner-body]");
+        if (reviewBanner) {
+          if (reviewCount > 0) {
+            reviewBanner.hidden = false;
+            if (reviewBannerBody) {
+              reviewBannerBody.textContent = reviewCount === 1
+                ? "1 chapter is flagged for review — check the reason under its title before publishing."
+                : (reviewCount + " chapters are flagged for review — check the reasons under each title before publishing.");
+            }
+          } else {
+            reviewBanner.hidden = true;
+          }
+        }
+
+        var emptyBanner = q("[data-hw-import-empty-banner]");
+        if (emptyBanner) {
+          emptyBanner.hidden = !(emptyIncluded > 0 && bodiesPending <= 0);
+        }
 
         var prov = q("[data-hw-import-provenance]");
         if (prov) {
@@ -1121,17 +1154,33 @@
           chapterList.innerHTML = "";
           (data.chapters || []).forEach(function (ch, idx) {
             var row = document.createElement("div");
-            row.className = "hw-import__chapter-row" + (ch.needs_review ? " hw-import__chapter-row--review" : "");
+            var isEmpty = Number(ch.word_count || 0) <= 0;
+            row.className = "hw-import__chapter-row"
+              + (ch.needs_review ? " hw-import__chapter-row--review" : "")
+              + (isEmpty ? " hw-import__chapter-row--empty" : "");
             row.setAttribute("role", "listitem");
+            var reason = (ch.review_reason || "").replace(/</g, "&lt;").replace(/"/g, "&quot;");
             row.innerHTML =
               '<label class="hw-import__chapter-check">' +
                 '<input type="checkbox" checked data-hw-import-ch-include="' + idx + '" />' +
               '</label>' +
-              '<span class="hw-import__chapter-order">' + ch.order + '</span>' +
-              '<input type="text" class="hw-import__chapter-title-input" data-hw-import-ch-title="' + idx + '" value="' + (ch.title || "").replace(/"/g, "&quot;") + '" />' +
-              '<span class="hw-import__chapter-wc">' + fmt(ch.word_count) + ' words</span>' +
-              (ch.needs_review ? '<span class="hw-import__chapter-flag" title="' + (ch.review_reason || "").replace(/"/g, "&quot;") + '">&#9888;</span>' : '<span class="hw-import__chapter-ok">&#10003;</span>') +
-              '<button type="button" class="hw-import__chapter-preview-btn" data-hw-import-ch-preview="' + idx + '" aria-label="Preview">&#128065;</button>';
+              '<div class="hw-import__chapter-main">' +
+                '<div class="hw-import__chapter-top">' +
+                  '<span class="hw-import__chapter-order">' + ch.order + '</span>' +
+                  '<input type="text" class="hw-import__chapter-title-input" data-hw-import-ch-title="' + idx + '" value="' + (ch.title || "").replace(/"/g, "&quot;") + '" />' +
+                  '<span class="hw-import__chapter-wc">' + fmt(ch.word_count) + ' words</span>' +
+                  (ch.needs_review
+                    ? '<span class="hw-import__chapter-flag" aria-hidden="true">&#9888;</span>'
+                    : '<span class="hw-import__chapter-ok" aria-hidden="true">&#10003;</span>') +
+                  '<button type="button" class="hw-import__chapter-preview-btn" data-hw-import-ch-preview="' + idx + '" aria-label="Preview">&#128065;</button>' +
+                '</div>' +
+                (ch.needs_review && reason
+                  ? '<p class="hw-import__chapter-reason" data-hw-import-ch-reason="' + idx + '">' + reason + '</p>'
+                  : '') +
+                (isEmpty
+                  ? '<p class="hw-import__chapter-empty-note">0 words — uncheck to exclude, or wait for download.</p>'
+                  : '') +
+              '</div>';
             chapterList.appendChild(row);
           });
 
@@ -1141,9 +1190,35 @@
             var idx = Number(previewBtn.getAttribute("data-hw-import-ch-preview"));
             var ch = (data.chapters || [])[idx];
             if (!ch) return;
-            alert(ch.title + "\n\n" + (ch.preview || "(no preview available)"));
+            var reasonLine = ch.review_reason ? ("\nReason: " + ch.review_reason + "\n") : "\n";
+            alert(ch.title + reasonLine + "\n" + (ch.preview || "(no preview available)"));
+          });
+
+          chapterList.addEventListener("change", function (e) {
+            if (!e.target || !e.target.matches("[data-hw-import-ch-include]")) return;
+            refreshCommitGate();
           });
         }
+
+        function refreshCommitGate() {
+          var emptyBannerEl = q("[data-hw-import-empty-banner]");
+          var ownershipCheckEl = q("[data-hw-import-ownership]");
+          var commitBtnEl = q("[data-hw-import-commit]");
+          var emptyChecked = 0;
+          qa("[data-hw-import-ch-include]").forEach(function (cb) {
+            if (!cb.checked) return;
+            var idx = Number(cb.getAttribute("data-hw-import-ch-include"));
+            var ch = (importState.parsed && importState.parsed.chapters) ? importState.parsed.chapters[idx] : null;
+            if (ch && Number(ch.word_count || 0) <= 0) emptyChecked++;
+          });
+          var pending = Number((importState.parsed && importState.parsed.bodies_pending) || 0);
+          if (emptyBannerEl) emptyBannerEl.hidden = !(emptyChecked > 0 && pending <= 0);
+          if (commitBtnEl) {
+            var ownershipOk = !!(ownershipCheckEl && ownershipCheckEl.checked && importState.attested);
+            commitBtnEl.disabled = !ownershipOk || (emptyChecked > 0 && pending <= 0);
+          }
+        }
+        importState.refreshCommitGate = refreshCommitGate;
 
         setOwnershipStatus("unverified");
 
@@ -1157,10 +1232,12 @@
               return;
             }
             attestRightsIfNeeded().then(function (ok) {
-              commitBtn.disabled = !ok;
+              importState.attested = !!ok;
+              refreshCommitGate();
             });
           });
         }
+        refreshCommitGate();
       }
 
       /* ─── Verification challenge ─────────────────────────────── */
@@ -1269,6 +1346,21 @@
             return;
           }
           if (ownershipErr) ownershipErr.hidden = true;
+
+          var emptyChecked = 0;
+          qa("[data-hw-import-ch-include]").forEach(function (cb) {
+            if (!cb.checked) return;
+            var idx = Number(cb.getAttribute("data-hw-import-ch-include"));
+            var ch = (importState.parsed && importState.parsed.chapters) ? importState.parsed.chapters[idx] : null;
+            if (ch && Number(ch.word_count || 0) <= 0) emptyChecked++;
+          });
+          if (emptyChecked > 0 && Number((importState.parsed && importState.parsed.bodies_pending) || 0) <= 0) {
+            var emptyBanner = q("[data-hw-import-empty-banner]");
+            if (emptyBanner) emptyBanner.hidden = false;
+            showError("Cannot create a draft while checked chapters have 0 words. Uncheck empty chapters first.");
+            return;
+          }
+
           attestRightsIfNeeded().then(function (attestedOk) {
             if (!attestedOk) {
               importState.busy = false;
@@ -1321,7 +1413,24 @@
                   msg.textContent = baseMsg;
                 }
                 var link = q("[data-hw-import-complete-link]");
-                if (link && json.data.redirect) link.href = json.data.redirect;
+                if (link) {
+                  link.href = json.data.chapters_url || json.data.redirect || "#";
+                  link.textContent = "Open chapters";
+                }
+                var manage = q("[data-hw-import-complete-manage]");
+                var verifyNote = q("[data-hw-import-complete-verify]");
+                if (manage && json.data.manage_url) {
+                  manage.hidden = false;
+                  manage.href = json.data.manage_url;
+                }
+                if (verifyNote) {
+                  if (json.data.verify_hint) {
+                    verifyNote.hidden = false;
+                    verifyNote.textContent = json.data.verify_hint;
+                  } else {
+                    verifyNote.hidden = true;
+                  }
+                }
               })
               .catch(function () {
                 importState.busy = false;

@@ -1,0 +1,86 @@
+/**
+ * Story-page community boost control.
+ */
+
+.hw-story-page .hw-story-boost {
+  position: relative;
+  z-index: 40;
+}
+
+.hw-story-page .hw-story-boost > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.hw-story-page .hw-story-boost > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hw-story-page .hw-story-boost__panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 0.45rem);
+  left: 0;
+  min-width: min(18.5rem, 80vw);
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--hw-border, #e4ded4);
+  background: var(--hw-fe-elevated, #fcfaf7);
+  color: var(--hw-fe-text, #211b16);
+  box-shadow: 0 16px 36px rgba(33, 27, 22, 0.12);
+}
+
+.hw-story-page .hw-story-boost__lead,
+.hw-story-page .hw-story-boost__pool,
+.hw-story-page .hw-story-boost__hint {
+  margin: 0 0 0.65rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--hw-fe-text-soft, #5c564e);
+}
+
+.hw-story-page .hw-story-boost__form {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.hw-story-page .hw-story-boost__form label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.hw-story-page .hw-story-boost__form input {
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--hw-fe-border, #e4ded4);
+  font: inherit;
+  color: var(--hw-fe-text, #211b16);
+  background: #fff;
+}
+
+.hw-story-page .hw-story-boost__submit {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  background: linear-gradient(135deg, #c45a22, #8f4027);
+  color: #fff4e8;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hw-story-page .hw-story-boost__hint a {
+  color: #8f4027;
+  font-weight: 700;
+}
+
+.hw-story-page .hw-story-boost__msg {
+  margin: 0.55rem 0 0;
+  font-size: 0.82rem;
+  color: #8f4027;
+}
+
+.hw-story-page .hw-story-boost__msg.is-ok {
+  color: #2f6b46;
+}

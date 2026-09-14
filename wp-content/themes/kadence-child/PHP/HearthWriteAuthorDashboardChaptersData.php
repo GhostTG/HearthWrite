@@ -267,6 +267,14 @@ function hw_ad_ajax_chapter_delete() {
  */
 function hw_ad_ajax_chapter_import_parse() {
     hw_ad_chapter_require_author();
+    if (function_exists('hw_account_email_is_verified') && !hw_account_email_is_verified(get_current_user_id())) {
+        wp_send_json_error([
+            'code' => 'email_unverified',
+            'message' => function_exists('hw_account_email_verification_required_message')
+                ? hw_account_email_verification_required_message()
+                : __('Confirm your email before importing.', 'default'),
+        ], 403);
+    }
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('ad_chapter_import_parse', 12, 60);
     }
@@ -503,7 +511,14 @@ function hw_ad_ajax_chapter_import_commit() {
         $created++;
     }
 
-    // Stamp story-level provenance when chapters-panel URL import runs.
+        if ($created < 1) {
+            wp_send_json_error([
+                'code' => 'empty_chapters',
+                'message' => __('No chapters with text were imported. Re-detect after bodies finish downloading.', 'default'),
+            ], 400);
+        }
+
+        // Stamp story-level provenance when chapters-panel URL import runs.
     if ($created > 0) {
         if (!get_post_meta($story_id, 'hw_import_source_type', true) && !empty($payload['source_type'])) {
             update_post_meta($story_id, 'hw_import_source_type', sanitize_key((string) $payload['source_type']));

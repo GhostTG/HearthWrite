@@ -1,0 +1,16 @@
+.hw-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  fill: currentColor;
+}
+
+.hw-icon--md {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.hw-icon--stroke {
+  fill: none;
+}

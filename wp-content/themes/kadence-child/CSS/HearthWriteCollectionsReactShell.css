@@ -1,0 +1,94 @@
+/* ============================================================
+   React Collections shell — canvas below Hearthwrite global nav
+   Active when hw_collections_react_shell_active() swaps template
+============================================================ */
+
+body.hw-collections-react-shell {
+  overflow-x: clip;
+  background: var(--hw-fe-canvas, var(--hw-canvas-bg, var(--hw-bg, #f7f3ed)));
+  background-color: var(--hw-fe-bg, var(--hw-bg, #f7f3ed));
+  background-attachment: fixed;
+  color: var(--hw-text, #24211d);
+}
+
+body.hw-collections-react-shell .hw-btn--primary,
+body.hw-collections-react-shell .hw-btn--primary:hover,
+body.hw-collections-react-shell .hw-btn--primary:focus,
+body.hw-collections-react-shell .hw-btn--primary:active,
+body.hw-collections-react-shell a.hw-btn--primary:hover {
+  color: #fff;
+}
+
+body.hw-collections-react-shell #wrapper,
+body.hw-collections-react-shell #inner-wrap,
+body.hw-collections-react-shell .site,
+body.hw-collections-react-shell .site-content,
+body.hw-collections-react-shell #content,
+body.hw-collections-react-shell #primary,
+body.hw-collections-react-shell .content-area,
+body.hw-collections-react-shell .content-container,
+body.hw-collections-react-shell .site-container,
+body.hw-collections-react-shell .content-bg,
+body.hw-collections-react-shell .content-wrap,
+body.hw-collections-react-shell .entry-content-wrap,
+body.hw-collections-react-shell .entry-content,
+body.hw-collections-react-shell .inside-article,
+body.hw-collections-react-shell article.page,
+body.hw-collections-react-shell .hw-collections-react-shell {
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  padding-inline: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+
+body.hw-collections-react-shell #inner-wrap {
+  display: block;
+}
+
+body.hw-collections-react-shell #secondary,
+body.hw-collections-react-shell .sidebar {
+  display: none;
+}
+
+body.hw-collections-react-shell .site-main.hw-collections-react-shell,
+body.hw-collections-react-shell #primary.hw-collections-react-shell {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  float: none;
+  flex: 1 1 100%;
+  min-height: 100vh;
+  padding: 0;
+  overflow: visible;
+}
+
+/* Kill leftover Kadence / PHP Collections chrome */
+body.hw-collections-react-shell .entry-hero-container,
+body.hw-collections-react-shell .entry-hero-layout-wrap,
+body.hw-collections-react-shell .entry-hero,
+body.hw-collections-react-shell .kadence-entry-header,
+body.hw-collections-react-shell .kadence-below-title-meta,
+body.hw-collections-react-shell article.page > header.entry-header,
+body.hw-collections-react-shell .entry-header-wrap,
+body.hw-collections-react-shell .page-header,
+body.hw-collections-react-shell .entry-title-wrap,
+body.hw-collections-react-shell .wp-block-post-title,
+body.hw-collections-react-shell .hw-collections-page-hero {
+  display: none !important;
+}
+
+body.hw-collections-react-shell #hw-collections-root,
+body.hw-collections-react-shell .hw-collections-app {
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+}
+
+/* Stage keeps its own usable max-width from collections-app.css — do not force full bleed */
+body.hw-collections-react-shell #hw-collections-root .hw-collections-app__stage {
+  margin-inline: auto;
+}

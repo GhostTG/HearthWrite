@@ -2490,7 +2490,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 $chapter_number = (string) $chapter_ord;
             }
         }
-        $book_progress = $total_chapters > 0 ? (int) round(($chapter_ord / $total_chapters) * 100) : 0;
+        $book_progress = $total_chapters > 0 ? (int) round((max(0, $chapter_ord - 1) / $total_chapters) * 100) : 0;
         $book_progress = max(0, min(100, $book_progress));
 
         $story_chapter_count = $total_chapters;

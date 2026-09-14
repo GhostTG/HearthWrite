@@ -34,6 +34,17 @@ Statuses on prompt meta `hw_prompt_status`: `draft` → `scheduled` → `active`
 - **Vote budget:** `votes_per_user_per_prompt` (default **5**); unvoting frees a slot. `0` = unlimited.
 - **Submit to vote:** `require_published_to_vote` (default **false**) — optional gate; leave off so readers can vote without writing.
 
+## Entry comments
+
+Published entries get a **comments thread** on the entry reader, reusing the community reply/vote/react stack:
+
+- Scope: `hw_community_topics.scope_type = prompt_entry`, `scope_id = hw_prompt_submissions.id`
+- Canonical topic auto-created on publish (`hw_arena_ensure_entry_discussion_topic`)
+- UI: comments-only panel under the entry (no multi-topic board / create-topic composer)
+- AJAX: existing `hw_community_create_reply` / vote / react / report with `hw_story_nonce`
+- Contest votes stay on `hw_arena_vote` — separate from community upvotes
+- Entry author can moderate the thread (`hw_community_can_moderate` for `prompt_entry`)
+
 ## Ops / moderation (Wave 2)
 
 - DB **`1.1.0`:** UNIQUE(`user_id`,`prompt_id`) on submissions; `hw_prompt_reports` table.
@@ -46,10 +57,13 @@ Statuses on prompt meta `hw_prompt_status`: `draft` → `scheduled` → `active`
 ## Habit loop (Wave 3)
 
 - Profile Weekly Prompts strip wired to `hw_arena_user_progress_summary()`.
-- Hub: response sort (`votes` / `recent`), pagination, Guidebook tips, Recraft hero atmosphere (`assets/arena/hw-arena-hero-atmosphere.webp`).
+- Hub: response sort (`votes` / `recent`), pagination, Guidebook tips — **soft-nav** (no full reload) via `hw_arena_fragment`.
+- Section tabs (Hub / Write / Leaderboard / Archive), archive weeks, and entry deep-links soft-navigate in-page; History API keeps URLs shareable.
 - Sidebar: compact **Your Weekly Prompts** stats panel; **Leaderboard** (This week + All time tabs) above Past prompts.
 - Write: draft autosave (~2.2s), inline status errors (no `alert()` for save/submit/word range).
 - Leaderboard: AJAX refresh on vote + ~45s poll while the card is present.
+
+**Naming:** Product surface is **Weekly Prompts**. Technical IDs keep `hw_arena_*` / `/writing-arena/` for continuity. **Writing Arena** is a separate Creators landing (`/creators/`) — do not conflate the two in UI copy.
 
 ## Tables
 
@@ -67,6 +81,7 @@ Prefix via `hw_table_name()`:
 | `hw_arena_save_draft` | logged-in | rate `arena_save_draft`; fails if entry frozen |
 | `hw_arena_submit` | logged-in | word limits + spam checks; redirects to entry URL |
 | `hw_arena_vote` | logged-in | no self-vote; budget; active window |
+| `hw_arena_fragment` | public | Soft-nav HTML body for tabs / sort / archive / entry (`view`, `sort`, `page`, `prompt_id`, `entry_id`) |
 | `hw_arena_leaderboard` | public | `scope=week` (active prompt entries) or `scope=alltime` (writers by total votes received); transient-cached |
 | `hw_arena_report` | logged-in | rate `arena_report` |
 | `hw_arena_admin_mod` | `edit_posts` | hide / unhide / feature / resolve reports |
@@ -81,9 +96,23 @@ User meta streaks: `hw_prompt_streak_current`, `hw_prompt_streak_longest`, `hw_p
 
 Config option: `hw_arena_config` (JSON merge over defaults in `hw_arena_default_config()`), editable under Weekly Prompts → Settings.
 
+**Quest Board:** Competition-adjacent Callings may **point** at the active Weekly Prompt; the board does not run contests or Arena votes. See [`quest-board-system.md`](quest-board-system.md).
+
 ## Modules
 
-`HearthWriteArena.php` (+ Data, Ajax, Render, Admin, Progress), `CSS/HearthWriteArena.css`, `JS/HearthWriteArena.js`.
+Always loaded: `HearthWriteArena.php` (CPT, tables, cron, `hw_arena_url`), `HearthWriteArenaData.php` (homepage card, submissions, votes, leaderboard), `HearthWriteArenaProgress.php` (XP, notify, profile/nav summary).
+
+Lazy-loaded:
+
+| File | When |
+|------|------|
+| `HearthWriteArenaRender.php` | `/writing-arena/` (also `weekly-prompt` slug) and pages with `[hearthwrite_writing_arena]` / `[hearthwrite_weekly_prompt]` |
+| `HearthWriteArenaAjax.php` | Hub page + `hw_arena_*` admin-ajax |
+| `HearthWriteArenaAdmin.php` | wp-admin screens (not `admin-ajax.php`) |
+
+Front CSS/JS: `CSS/HearthWriteArena.css`, `JS/HearthWriteArena.js` (enqueued by the shortcode).
+
+**Visual:** Hub uses warm ivory editorial via `--hw-fe-*` ([`HearthWriteFrontendTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css)), same pack as global nav / React discovery. Layout uses the cinematic stage ladder (`--hw-stage-content`, `--hw-stage-pad`) — no leftover hero atmosphere banner.
 
 ## Smoke / seed
 

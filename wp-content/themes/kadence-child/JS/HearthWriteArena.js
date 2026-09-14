@@ -441,14 +441,215 @@
     });
   }
 
-  bindWrite();
-  bindVotes();
-  bindReports();
-  bindLeaderboardTabs();
+  function normalizePath(path) {
+    return String(path || '').replace(/\/+$/, '') || '/';
+  }
 
-  if (root.querySelector('[data-hw-arena-leaderboard]')) {
-    setInterval(function () {
+  function arenaBase() {
+    try {
+      return new URL(cfg.baseUrl || window.location.href, window.location.origin);
+    } catch (e) {
+      return new URL(window.location.href);
+    }
+  }
+
+  function parseArenaState(href) {
+    try {
+      var u = new URL(href, window.location.origin);
+      var base = arenaBase();
+      if (u.origin !== base.origin) return null;
+      if (normalizePath(u.pathname) !== normalizePath(base.pathname)) return null;
+      var view = u.searchParams.get('hw_arena_view') || 'hub';
+      if (['hub', 'write', 'archive', 'entry', 'leaderboard'].indexOf(view) === -1) {
+        view = 'hub';
+      }
+      return {
+        view: view,
+        sort: u.searchParams.get('hw_arena_sort') || '',
+        page: parseInt(u.searchParams.get('hw_arena_page') || '0', 10) || 0,
+        prompt_id: parseInt(u.searchParams.get('hw_arena_prompt') || '0', 10) || 0,
+        entry_id: parseInt(u.searchParams.get('hw_arena_entry') || '0', 10) || 0,
+        url: u.pathname + u.search,
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function stateFromLink(link) {
+    if (!link) return null;
+    var state = parseArenaState(link.href);
+    if (!state) return null;
+    if (link.hasAttribute('data-hw-arena-view')) {
+      state.view = link.getAttribute('data-hw-arena-view') || state.view;
+    }
+    if (link.hasAttribute('data-hw-arena-sort')) {
+      state.sort = link.getAttribute('data-hw-arena-sort') || state.sort;
+    }
+    if (link.hasAttribute('data-hw-arena-page')) {
+      state.page = parseInt(link.getAttribute('data-hw-arena-page') || '0', 10) || state.page;
+    }
+    if (link.hasAttribute('data-hw-arena-prompt')) {
+      state.prompt_id = parseInt(link.getAttribute('data-hw-arena-prompt') || '0', 10) || state.prompt_id;
+    }
+    if (link.hasAttribute('data-hw-arena-entry')) {
+      state.entry_id = parseInt(link.getAttribute('data-hw-arena-entry') || '0', 10) || state.entry_id;
+    }
+    return state;
+  }
+
+  function updateTabs(view) {
+    var tabView = view === 'entry' ? 'hub' : view;
+    root.querySelectorAll('.hw-arena__tab').forEach(function (tab) {
+      var on = (tab.getAttribute('data-hw-arena-view') || '') === tabView;
+      tab.classList.toggle('is-active', on);
+      if (on) {
+        tab.setAttribute('aria-current', 'page');
+      } else {
+        tab.removeAttribute('aria-current');
+      }
+    });
+    root.setAttribute('data-view', view);
+  }
+
+  function activateInlineScripts(host) {
+    if (!host) return;
+    host.querySelectorAll('script').forEach(function (old) {
+      var s = document.createElement('script');
+      Array.prototype.forEach.call(old.attributes || [], function (attr) {
+        s.setAttribute(attr.name, attr.value);
+      });
+      s.text = old.textContent || '';
+      old.parentNode.replaceChild(s, old);
+    });
+  }
+
+  var navToken = 0;
+  var lbPoll = null;
+
+  function stopLbPoll() {
+    if (lbPoll) {
+      clearInterval(lbPoll);
+      lbPoll = null;
+    }
+  }
+
+  function startLbPoll() {
+    stopLbPoll();
+    if (!root.querySelector('[data-hw-arena-leaderboard]')) return;
+    lbPoll = setInterval(function () {
       refreshLeaderboard('week');
     }, 45000);
+  }
+
+  function mountPanel() {
+    bindWrite();
+    bindLeaderboardTabs();
+    startLbPoll();
+  }
+
+  function navigateArena(state, opts) {
+    opts = opts || {};
+    if (!state || !state.view) return Promise.resolve();
+    var panel = root.querySelector('[data-hw-arena-panel]');
+    if (!panel) {
+      window.location.href = state.url || cfg.baseUrl || '/writing-arena/';
+      return Promise.resolve();
+    }
+    var token = ++navToken;
+    panel.classList.add('is-loading');
+    panel.setAttribute('aria-busy', 'true');
+    return post('hw_arena_fragment', {
+      view: state.view,
+      sort: state.sort || '',
+      page: state.page || 0,
+      prompt_id: state.prompt_id || 0,
+      entry_id: state.entry_id || 0,
+    })
+      .then(function (json) {
+        if (token !== navToken) return;
+        if (!(json && json.success && json.data && typeof json.data.html === 'string')) {
+          throw new Error('nav');
+        }
+        stopLbPoll();
+        panel.innerHTML = json.data.html;
+        activateInlineScripts(panel);
+        updateTabs(json.data.view || state.view);
+        mountPanel();
+        if (!opts.replace && !opts.skipHistory) {
+          var nextUrl = json.data.url || state.url;
+          if (nextUrl) {
+            window.history.pushState({ hwArena: true, state: state }, '', nextUrl);
+          }
+        } else if (opts.replace && json.data.url) {
+          window.history.replaceState({ hwArena: true, state: state }, '', json.data.url);
+        }
+        try {
+          panel.focus({ preventScroll: true });
+        } catch (e) {}
+        if (opts.scrollTop !== false) {
+          var hero = root.querySelector('.hw-arena__hero');
+          if (hero && typeof hero.scrollIntoView === 'function') {
+            hero.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+      })
+      .catch(function () {
+        if (token !== navToken) return;
+        if (state.url) {
+          window.location.href = state.url;
+          return;
+        }
+        panel.textContent = (cfg.i18n && cfg.i18n.navError) || 'Could not load that section. Try again.';
+      })
+      .finally(function () {
+        if (token !== navToken) return;
+        panel.classList.remove('is-loading');
+        panel.removeAttribute('aria-busy');
+      });
+  }
+
+  function bindSoftNav() {
+    root.addEventListener('click', function (e) {
+      if (e.defaultPrevented) return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var link = e.target.closest('a[href]');
+      if (!link || !root.contains(link)) return;
+      if (link.target && link.target !== '' && link.target !== '_self') return;
+      if (link.hasAttribute('download')) return;
+
+      var state = null;
+      if (link.hasAttribute('data-hw-arena-nav')) {
+        state = stateFromLink(link);
+      } else {
+        state = parseArenaState(link.href);
+      }
+      if (!state) return;
+
+      e.preventDefault();
+      var scrollTop = state.view !== 'hub' || !!state.page || !!state.prompt_id || !!state.entry_id;
+      navigateArena(state, { scrollTop: scrollTop });
+    });
+
+    window.addEventListener('popstate', function () {
+      var state = parseArenaState(window.location.href);
+      if (!state) return;
+      navigateArena(state, { skipHistory: true, scrollTop: false });
+    });
+  }
+
+  bindSoftNav();
+  bindVotes();
+  bindReports();
+  mountPanel();
+
+  if (!window.history.state || !window.history.state.hwArena) {
+    try {
+      window.history.replaceState(
+        { hwArena: true, state: parseArenaState(window.location.href) },
+        '',
+        window.location.href
+      );
+    } catch (e) {}
   }
 })();

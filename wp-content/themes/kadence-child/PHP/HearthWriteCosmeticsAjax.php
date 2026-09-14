@@ -1,0 +1,165 @@
+<?php
+/**
+ * Cosmetics shop / inventory AJAX handlers.
+ *
+ * @package Kadence_Child
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+if (!function_exists('hw_cosmetics_ajax_require')) {
+    /**
+     * @return int User id
+     */
+    function hw_cosmetics_ajax_require() {
+        check_ajax_referer('hw_story_nonce', 'nonce');
+        if (!is_user_logged_in()) {
+            wp_send_json_error(['message' => __('Sign in required.', 'default')], 401);
+        }
+        return get_current_user_id();
+    }
+}
+
+if (!function_exists('hw_cosmetics_ajax_balances')) {
+    /** @return array{embers:int,wisps:int} */
+    function hw_cosmetics_ajax_balances($user_id) {
+        $embers = function_exists('hw_embers_balance') ? (int) hw_embers_balance($user_id) : 0;
+        $wisps = function_exists('hw_wisps_balance') ? (int) hw_wisps_balance($user_id) : 0;
+        return ['embers' => $embers, 'wisps' => $wisps];
+    }
+}
+
+add_action('wp_ajax_hw_cosmetics_shop', static function () {
+    hw_cosmetics_ajax_require();
+    $args = [
+        'category' => isset($_POST['category']) ? sanitize_key(wp_unslash((string) $_POST['category'])) : '',
+        'rarity' => isset($_POST['rarity']) ? sanitize_key(wp_unslash((string) $_POST['rarity'])) : '',
+        'currency' => isset($_POST['currency']) ? sanitize_key(wp_unslash((string) $_POST['currency'])) : '',
+        'sort' => isset($_POST['sort']) ? sanitize_key(wp_unslash((string) $_POST['sort'])) : 'rarity',
+    ];
+    if (isset($_POST['min_price']) && $_POST['min_price'] !== '') {
+        $args['min_price'] = absint($_POST['min_price']);
+    }
+    if (isset($_POST['max_price']) && $_POST['max_price'] !== '') {
+        $args['max_price'] = absint($_POST['max_price']);
+    }
+    $uid = get_current_user_id();
+    $items = function_exists('hw_cosmetics_shop_list_for_hub')
+        ? hw_cosmetics_shop_list_for_hub($uid, $args)
+        : hw_cosmetics_shop_list($args);
+    foreach ($items as &$item) {
+        if (($item['kind'] ?? '') === 'pack') {
+            continue;
+        }
+        $item['owned'] = hw_cosmetics_user_owns($uid, (int) $item['id']);
+    }
+    unset($item);
+    wp_send_json_success([
+        'items' => $items,
+        'balances' => hw_cosmetics_ajax_balances($uid),
+        'seasons' => hw_cosmetics_active_seasons(),
+    ]);
+});
+
+add_action('wp_ajax_hw_cosmetics_inventory', static function () {
+    $uid = hw_cosmetics_ajax_require();
+    wp_send_json_success([
+        'items' => function_exists('hw_cosmetics_inventory_list_for_hub')
+            ? hw_cosmetics_inventory_list_for_hub($uid)
+            : hw_cosmetics_inventory_list($uid),
+        'equipped' => hw_cosmetics_equipped_map($uid),
+        'pack' => function_exists('hw_cosmetic_pack_get') ? hw_cosmetic_pack_get($uid) : '',
+        'balances' => hw_cosmetics_ajax_balances($uid),
+    ]);
+});
+
+add_action('wp_ajax_hw_cosmetics_purchase', static function () {
+    $uid = hw_cosmetics_ajax_require();
+    $item_id = isset($_POST['item_id']) ? absint($_POST['item_id']) : 0;
+    $result = hw_cosmetics_purchase($uid, $item_id);
+    if (empty($result['ok'])) {
+        wp_send_json_error([
+            'message' => (string) ($result['message'] ?? __('Purchase failed.', 'default')),
+            'balances' => hw_cosmetics_ajax_balances($uid),
+        ]);
+    }
+    wp_send_json_success([
+        'item' => $result['item'] ?? hw_cosmetics_get_item($item_id),
+        'balances' => hw_cosmetics_ajax_balances($uid),
+        'inventory' => function_exists('hw_cosmetics_inventory_list_for_hub')
+            ? hw_cosmetics_inventory_list_for_hub($uid)
+            : hw_cosmetics_inventory_list($uid),
+    ]);
+});
+
+add_action('wp_ajax_hw_cosmetics_equip', static function () {
+    $uid = hw_cosmetics_ajax_require();
+    $item_id = isset($_POST['item_id']) ? absint($_POST['item_id']) : 0;
+    $result = hw_cosmetics_equip($uid, $item_id);
+    if (empty($result['ok'])) {
+        wp_send_json_error(['message' => (string) ($result['message'] ?? __('Could not equip.', 'default'))]);
+    }
+    wp_send_json_success([
+        'equipped' => hw_cosmetics_equipped_map($uid),
+        'pack' => function_exists('hw_cosmetic_pack_get') ? hw_cosmetic_pack_get($uid) : '',
+        'inventory' => function_exists('hw_cosmetics_inventory_list_for_hub')
+            ? hw_cosmetics_inventory_list_for_hub($uid)
+            : hw_cosmetics_inventory_list($uid),
+    ]);
+});
+
+add_action('wp_ajax_hw_cosmetics_equip_pack', static function () {
+    $uid = hw_cosmetics_ajax_require();
+    $pack_id = isset($_POST['pack_id']) ? sanitize_key(wp_unslash((string) $_POST['pack_id'])) : '';
+    $result = function_exists('hw_cosmetics_equip_pack')
+        ? hw_cosmetics_equip_pack($uid, $pack_id)
+        : ['ok' => false, 'message' => __('Could not equip.', 'default')];
+    if (empty($result['ok'])) {
+        wp_send_json_error(['message' => (string) ($result['message'] ?? __('Could not equip.', 'default'))]);
+    }
+    wp_send_json_success([
+        'equipped' => hw_cosmetics_equipped_map($uid),
+        'pack' => function_exists('hw_cosmetic_pack_get') ? hw_cosmetic_pack_get($uid) : '',
+        'inventory' => function_exists('hw_cosmetics_inventory_list_for_hub')
+            ? hw_cosmetics_inventory_list_for_hub($uid)
+            : hw_cosmetics_inventory_list($uid),
+    ]);
+});
+
+add_action('wp_ajax_hw_cosmetics_unequip', static function () {
+    $uid = hw_cosmetics_ajax_require();
+    $category = isset($_POST['category']) ? sanitize_key(wp_unslash((string) $_POST['category'])) : '';
+    $result = hw_cosmetics_unequip($uid, $category);
+    if (empty($result['ok'])) {
+        wp_send_json_error(['message' => (string) ($result['message'] ?? __('Could not unequip.', 'default'))]);
+    }
+    wp_send_json_success([
+        'equipped' => hw_cosmetics_equipped_map($uid),
+        'pack' => function_exists('hw_cosmetic_pack_get') ? hw_cosmetic_pack_get($uid) : '',
+        'inventory' => function_exists('hw_cosmetics_inventory_list_for_hub')
+            ? hw_cosmetics_inventory_list_for_hub($uid)
+            : hw_cosmetics_inventory_list($uid),
+    ]);
+});
+
+add_action('wp_ajax_hw_cosmetics_showcase_set', static function () {
+    $uid = hw_cosmetics_ajax_require();
+    $raw = isset($_POST['item_ids']) ? wp_unslash($_POST['item_ids']) : [];
+    if (is_string($raw)) {
+        $decoded = json_decode($raw, true);
+        $raw = is_array($decoded) ? $decoded : preg_split('/\s*,\s*/', $raw);
+    }
+    if (!is_array($raw)) {
+        $raw = [];
+    }
+    $ids = array_map('absint', $raw);
+    $result = hw_cosmetics_showcase_set($uid, $ids);
+    if (empty($result['ok'])) {
+        wp_send_json_error(['message' => (string) ($result['message'] ?? __('Could not update showcase.', 'default'))]);
+    }
+    wp_send_json_success([
+        'showcase' => $result['showcase'] ?? hw_cosmetics_showcase_get($uid),
+    ]);
+});

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quest Board mockup — List (B)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="mockup-shared.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="page__wash" aria-hidden="true"></div>
+    <div class="page__grain" aria-hidden="true"></div>
+
+    <header class="nav">
+      <a class="brand" href="#"><span>✦</span>Hearthwrite</a>
+      <nav class="nav-links"><a href="#" class="is-active">Callings</a></nav>
+      <div class="nav-actions"><button type="button" class="write">Write</button></div>
+    </header>
+
+    <main class="wrap">
+      <nav class="mock-nav" aria-label="Mockup pages">
+        <a href="index.html">Index</a>
+        <a href="01-board-doorways.html">01 Doorways</a>
+        <a href="02-board-list.html" class="is-here">02 List</a>
+        <a href="03-calling-detail.html">03 Detail</a>
+        <a href="04-my-callings.html">04 My callings</a>
+        <a href="05-post-calling.html">05 Post</a>
+      </nav>
+
+      <header class="masthead">
+        <div class="mast-row">
+          <div class="mast-copy">
+            <p class="kicker">Quest board</p>
+            <h1 class="title">Callings board</h1>
+            <p class="lede">Denser feed for when peer jobs and coin stakes arrive. Official checklist mirrors Profile Progress.</p>
+          </div>
+          <button type="button" class="btn btn--muted" disabled title="HearthCoin gated">Post a calling (soon)</button>
+        </div>
+        <label class="search-pill" style="margin-top:0.85rem">
+          <span class="search-pill__icon" aria-hidden="true">⌕</span>
+          <input type="search" placeholder="Search title, author, or story…" />
+        </label>
+      </header>
+
+      <div class="filters">
+        <button type="button" class="chip is-active">All</button>
+        <button type="button" class="chip">Official</button>
+        <button type="button" class="chip">Peer</button>
+        <button type="button" class="chip">Beta read</button>
+        <button type="button" class="chip">Critique</button>
+      </div>
+
+      <div class="layout-list">
+        <div class="list-stack">
+          <article class="list-row list-row--featured">
+            <div class="list-xp">+15</div>
+            <div class="list-main">
+              <h3 class="list-title"><a href="03-calling-detail.html" style="color:inherit;text-decoration:none">First ember — read a chapter</a></h3>
+              <p class="list-brief">Open any story and finish a chapter. Claim first, then read.</p>
+              <p class="list-meta">Official · Reader · Auto verify · Wanderer track</p>
+            </div>
+            <button type="button" class="btn btn--muted">Claimed</button>
+          </article>
+          <article class="list-row">
+            <div class="list-xp">+50</div>
+            <div class="list-main">
+              <h3 class="list-title">Answer the weekly invitation</h3>
+              <p class="list-brief">Submit in Weekly Prompts — board points to Arena, not a duplicate contest.</p>
+              <p class="list-meta">Official · Competition</p>
+            </div>
+            <button type="button" class="btn btn--claim">Claim</button>
+          </article>
+          <article class="list-row">
+            <div class="list-xp">+80</div>
+            <div class="list-main">
+              <h3 class="list-title">Publish a chapter</h3>
+              <p class="list-brief">Ship a chapter on one of your stories.</p>
+              <p class="list-meta">Official · Author · Emberwright</p>
+            </div>
+            <button type="button" class="btn btn--claim">Claim</button>
+          </article>
+          <article class="list-row" style="opacity:0.72">
+            <div class="list-xp">◆</div>
+            <div class="list-main">
+              <h3 class="list-title">Beta read — 3 chapters (peer)</h3>
+              <p class="list-brief">Manuscript eyes for “Ash &amp; Ember” — structured critique packet, no public review.</p>
+              <p class="list-meta">Peer · 120 HearthCoin · 2/5 slots · Poster: @riverauthor</p>
+            </div>
+            <button type="button" class="btn btn--ghost" disabled>Coming soon</button>
+          </article>
+        </div>
+
+        <aside class="rail" aria-labelledby="tonight-heading">
+          <h2 id="tonight-heading" class="rail-title">Tonight’s official</h2>
+          <p style="margin:0 0 0.85rem;font-size:0.84rem;color:var(--muted)">Mirrors Progress checklist — deep link when complete.</p>
+          <ul class="checklist">
+            <li><span class="check-dot is-done" aria-hidden="true"></span><span>Read a chapter (+15)</span></li>
+            <li><span class="check-dot" aria-hidden="true"></span><span>Spark a community reaction (+10)</span></li>
+            <li><span class="check-dot" aria-hidden="true"></span><span>Leave a chapter note (+12)</span></li>
+            <li><span class="check-dot" aria-hidden="true"></span><span>Follow a story (+20)</span></li>
+          </ul>
+          <a class="section-link" href="#" style="display:inline-block;margin-top:0.85rem">Open Progress →</a>
+        </aside>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -64,79 +64,92 @@ No single monetization source should dominate the platform experience.
 
 ---
 
-# Reader Monetization
+# Locked contract (engineering SoT)
 
-# Premium Subscription
+Product decisions for the dual-currency economy and revenue streams. Philosophy above still applies; this section wins on naming, fees, and spend gates.
 
-Premium subscriptions are intended to enhance immersion and quality-of-life rather than simply remove annoyances.
+## Currencies
 
-Potential premium benefits:
-- ad-free external experience
-- enhanced reading customization
-- profile cosmetics
-- expanded library tools
-- enhanced reading tools
-- advanced organization features
-- premium UI themes
-- early-access capabilities
-- enhanced analytics/history features
+| Currency | Kind | Ledger | How acquired | May spend on |
+|----------|------|--------|--------------|--------------|
+| **Embers** | Hard | `account_type=embers`, `currency=EMB` | Real-money purchase / verified payment webhooks only | Ad marketplace, artist marketplace, tips, Jobs Board cash stakes/payouts, any cash-backed feature |
+| **Wisps** | Soft | `account_type=wisps`, `currency=WSP` | Progression / engagement earn | Visibility **overlay** boosts only (never organic discovery scores); cosmetics (seller opt-in or platform catalog) |
 
-Premium should feel:
-- cleaner
-- more immersive
-- more refined
+**Migration:** Pre-dual-wallet earned balances (`embers`/`EMB`, legacy `hearthcoin`/`HCN`) are soft-earned history → counted as **Wisps**. New Embers credits are hard only.
 
-NOT:
-- mandatory
-- exploitative
-- required for basic enjoyment
+**Identity firewall:** Neither currency may buy Commons Trust, dual-track XP/tiers, Arena votes/placement, review stars/helpfulness, or organic Rankings / discovery scores.
 
----
+**Cosmetic purchases:** Catalog prices only (`hw_cosmetics_purchase`). If the ledger debit succeeds and inventory insert fails, `hw_cosmetics_refund_spend()` credits the same currency (`reason` `cosmetic_refund`) so the spend cannot vanish. Paid chapters and live Stripe keys are out of scope for this path — Embers stay pack-funded.
 
-# Digital Currency System
+## Fee matrix (platform share)
 
-Hearthwrite plans to implement an internal digital currency ecosystem.
+| Stream | Creator / provider | Platform | Currency |
+|--------|-------------------|----------|----------|
+| Story ad marketplace | 70% | 30% | Embers only |
+| Artist marketplace — sales | 80% | 20% | Embers only (**archived**) |
+| Artist / ad featured placement | 70% | 30% | Embers only |
+| Jobs Board payout | 85% | 15% | Embers only |
+| Tips (reader → author) | 80% | 20% | Embers only |
+| Creator Stripe cash-out | 95% | 5% | Embers → USD |
+| Peer Ember gifts | 95% | 5% | Embers only |
 
-Primary purposes:
-- unlock premium content
-- support creators
-- participate in events
-- internal promotions
-- ecosystem rewards
-- optional purchases
+Helpers: `hw_monetization_fee_bps_*` filters in `HearthWriteMonetizationFees.php`. Cash-out minimum: `hw_stripe_payout_min_embers()` default **2,500 Embers** (~$25).
 
----
+## Revenue streams (inventory)
 
-# Two-Currency Philosophy
+| Stream | Notes |
+|--------|--------|
+| **Ad marketplace** | **Shipped v1.** Studio → Promotions plus story-page **Boost**. Tiered pricing (Bronze/Silver/Gold). Inventory: homepage featured, genre rail, search boost, native in-feed card. 30% of each rotation reserved organic. Sponsor pools + author self-bids. Billed on unique daily impressions. |
+| **Tips** | Embers only; 80/20 via ledger |
+| **Jobs Board** | Product name for the peer labor marketplace (internal tables/AJAX may still use `hw_calling_*`). See [`quest-board-system.md`](quest-board-system.md). Escrow at post; 15% platform cut at payout. |
+| **Artist marketplace** | **Archived.** Tables remain; no Studio/public storefront until reconsidered. |
+| **Premium** | Two products: `reader_premium` and `author_premium` (`hw_subscriptions.plan_slug`). Perks JSON — must never affect organic ranking |
+| **External ads** | Immersion-preserving placements; Premium removes most/all third-party ads; internal promos may remain |
 
-The system may distinguish between:
+## Explicitly deferred (do not build in v1)
 
-## Premium Currency
-Purchased directly with real money.
+- Artist marketplace storefront (unique/edition listings) — **archived**; tables remain, no public/Studio UX until reconsidered
+- Full production services marketplace (editing/narration portfolios + milestone escrow)
+- Ongoing royalty / revenue-share payment models
+- Engagement tasks on Jobs Board (comments, votes, follows) — permanently excluded
 
-Used for:
-- direct creator support
-- premium unlocks
-- promotions
-- marketplace systems
+## Digital Currency System
 
----
+Hearthwrite runs a **two-currency** wallet on the shared append-only ledger (`hw_ledger_entries`).
 
-## Earned Currency
-Acquired through ecosystem participation.
+Logged-in **global nav** shows both balances in one chip: flame icon = Embers, ascending soft motes (`wisp` icon) = Wisps — linking to Profile → Progress.
+
+Peer **Wisp and Ember transfers** live on the Wallet (and Progress still exposes Wisps): look up a username, confirm identity (avatar + meta), accept a finality ToS, then send. Embers are listed first (warm/red); Wisps second (cool/blue). Wisps transfer 1:1 on the soft ledger. Embers take a platform peer-gift fee (default 5%) so cash-backed gifts stay solvent before cash-out. Transfers cannot be reversed by support. Blocked relationships cannot transfer. Recent activity names the counterpart (“Sent Embers to Ada”, “Received Wisps from Kai”).
+
+
+### Embers (hard)
+
+Purchased with real money. Required for cash-backed marketplaces and tips so author/artist payouts stay collateralized.
+
+### Wisps (soft)
+
+Earned through ecosystem participation (reading, streaks, milestones, capped daily grants). Restricted so soft currency cannot fund cash-backed marketplaces.
 
 Potential earn sources:
-- reading
-- completing stories
-- reviews
-- events
-- engagement streaks
+- reading / completing stories
+- reviews and healthy engagement
+- events and streaks
 - community participation
 
-Earned currency may contain restrictions to:
-- prevent abuse
-- prevent extraction farming
-- preserve ecosystem sustainability
+---
+
+# Reader Monetization
+
+## Premium subscriptions (two products)
+
+| Plan slug | Audience | Candidate perks (flexible JSON; not hard-coded forever) |
+|-----------|----------|--------------------------------------------------------|
+| `reader_premium` | Readers | Ad-free reading, early access to sponsor-boosted chapters, monthly Embers stipend (cash-accounted), seasonal cosmetics, offline/download, priority support, capped sponsor-pool discount |
+| `author_premium` | Authors | Advanced analytics, capped ad-bid discount, priority Jobs Board placement, expanded customization, lower Jobs platform fee, early features, verified badge |
+
+**Hard rule:** subscription perks must never change organic ranking or discovery placement.
+
+Premium should feel cleaner and more immersive — not mandatory for basic enjoyment.
 
 ---
 
@@ -158,13 +171,7 @@ Potential reward triggers:
 - event participation
 - discovery participation
 
-The system should reward:
-- genuine engagement
-- retention
-- quality participation
-
-NOT:
-- low-quality farming behavior
+The system should reward genuine engagement — not low-quality farming. Soft grants credit **Wisps**, never Embers.
 
 ---
 
@@ -185,6 +192,7 @@ Potential anti-abuse systems:
 - account trust systems
 - milestone verification
 - anomaly detection
+- centralized fraud-signal table (planned)
 
 The platform should prioritize ecosystem integrity over raw engagement metrics.
 
@@ -192,33 +200,18 @@ The platform should prioritize ecosystem integrity over raw engagement metrics.
 
 # Creator Monetization
 
-# Direct Creator Support
+## Direct creator support
 
-Potential systems:
-- tips/donations
-- paid chapters
-- supporter tiers
-- subscriptions
-- premium content
-- event participation
+- Tips (Embers, 80/20)
+- External support URL scaffold (shipped)
+- Paid chapters (gated off until purchase path exists)
+- Premium author tooling
 
-The goal is to allow creators to monetize without requiring predatory practices.
+## Creator discovery monetization
 
----
+Optional Embers spend into the ad marketplace and capped overlay boosts. Visibility must not fully override organic discovery (30% organic reserve on paid rotations).
 
-# Creator Discovery Monetization
-
-Creators may optionally invest into visibility systems.
-
-Potential systems:
-- promoted placements
-- featured story campaigns
-- event boosts
-- collection placements
-- homepage visibility boosts
-
-Core principle:
-Visibility systems should improve exposure opportunities without completely overriding organic discovery.
+Wisps may fund **overlay-only** visibility boosts and cosmetics — never organic score meta.
 
 ---
 
@@ -312,36 +305,23 @@ The reading experience is the platform’s most valuable asset.
 
 # Internal vs External Advertising
 
-# Internal Promotions
+## Internal promotions
 
-Internal promotions are considered part of the Hearthwrite ecosystem.
+Internal promotions are part of the Hearthwrite ecosystem (promoted stories, featured creators, discovery boosts, seasonal collections). Embers-funded marketplace placements and Wisps overlay boosts live here.
 
-Examples:
-- promoted stories
-- featured creators
-- discovery boosts
-- seasonal collections
-- ecosystem campaigns
+## External advertising
 
-These should feel native to the platform experience.
+External ads should be visually integrated into Hearthwrite’s UI system (themed containers, cinematic framing, controlled spacing).
 
----
+**Shipped placement (immersive PromoCards only):**
 
-# External Advertising
+| Allowed | Disallowed |
+|---------|------------|
+| Explore results grid (`PromoCard` via `insertPromoSlots`) | Chapter reader body / mid-paragraph |
+| Collections shelf rails (first shelf mix) | Homepage hero, story page chrome |
+| | Sidebar / skyscraper / interstitial banners |
 
-External ads should be visually integrated into Hearthwrite’s UI system.
-
-Potential strategies:
-- themed containers
-- blended backgrounds
-- cinematic framing
-- controlled spacing
-- immersive styling
-- consistent typography hierarchy
-- visual masking of generic ad layouts where policy-compliant
-
-Goal:
-External advertisements should feel as close as possible to native Hearthwrite content without misleading users.
+Config: `hw_external_ad_units()` / option `hw_external_ad_units` / filter same name ([`HearthWriteExternalAds.php`](../wp-content/themes/kadence-child/PHP/HearthWriteExternalAds.php)). Reader Premium suppresses `variant: external` via `hw_external_ads_suppressed_for_user()`.
 
 ---
 
@@ -349,16 +329,7 @@ External advertisements should feel as close as possible to native Hearthwrite c
 
 Premium subscriptions remove most or all third-party external ads.
 
-Internal discovery promotions may remain because they are considered ecosystem features rather than immersion-breaking advertisements.
-
-Ad-free subscriptions should feel like:
-- a premium reading environment
-- enhanced immersion
-- enhanced focus
-- enhanced customization
-
-NOT merely:
-- paying to remove annoyances
+Internal discovery promotions may remain because they are ecosystem features rather than immersion-breaking advertisements.
 
 ---
 
@@ -372,47 +343,81 @@ Hearthwrite’s monetization systems should ultimately reinforce:
 - immersive presentation
 - sustainable platform growth
 
-The platform should feel premium even while monetized.
-
-Long-term success depends more on:
-- retention
-- ecosystem quality
+Long-term success depends more on retention and ecosystem quality than aggressive short-term extraction.
 
 ---
 
-## Shipped scaffold (Wave 5)
-
-**No payment processor.** External support links only:
+## Shipped scaffold
 
 | Item | Detail |
 |------|--------|
-| Meta | `hw_support_url` on `story` posts (https URLs) |
-| Code | [`HearthWriteMonetizationScaffold.php`](../wp-content/themes/kadence-child/PHP/HearthWriteMonetizationScaffold.php) |
-| Public | “Support the author” link on story hero when meta set |
-| Studio | Support URL field on Chapters panel (`hw_save_support_url` AJAX) |
-| Opt-out | Empty URL deletes meta |
+| Support URL | Meta `hw_support_url` — external link only ([`HearthWriteMonetizationScaffold.php`](../wp-content/themes/kadence-child/PHP/HearthWriteMonetizationScaffold.php)) |
+| Ledger | [`HearthWriteMonetizationLedger.php`](../wp-content/themes/kadence-child/PHP/HearthWriteMonetizationLedger.php) — `hw_ledger_entries`, subscriptions, entitlements |
+| Fees | [`HearthWriteMonetizationFees.php`](../wp-content/themes/kadence-child/PHP/HearthWriteMonetizationFees.php) |
+| Wisps (soft) | [`HearthWriteWisps.php`](../wp-content/themes/kadence-child/PHP/HearthWriteWisps.php) — progression earn |
+| Embers (hard) | [`HearthWriteEmbers.php`](../wp-content/themes/kadence-child/PHP/HearthWriteEmbers.php) — purchase / hard spends |
+| Dual Premium | `hw_subscription_plans()` — `reader_premium` / `author_premium`; `hw_user_has_reader_premium` / `hw_user_has_author_premium` |
+| Jobs escrow | [`HearthWriteHearthCoin.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHearthCoin.php) + `hw_hearthcoin_escrows` (15% cut at payout) |
+| Marketplace schema | [`HearthWriteMarketplace.php`](../wp-content/themes/kadence-child/PHP/HearthWriteMarketplace.php) — ads / artist / archived thin cosmetics catalog / fraud tables |
+| Profile cosmetics inventory | [`HearthWriteCosmetics.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCosmetics.php) + Earn/Ajax/Render — `/cosmetics/` shop + inventory; Wisps (`site_currency`) / Embers (`real_money`); earn rules. Identity firewall: never Trust/XP/reviews/discovery. |
+| Profile cosmetic packs | [`HearthWriteCosmeticPacks.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCosmeticPacks.php) — desk/editorial starter packs + **First Flame** early-supporter exclusive; equip from `/cosmetics/` Inventory or Customize Hearth → Look; grant with `hw_cosmetic_pack_grant_early_supporter()` / meta `hw_early_supporter`; assets under `assets/profile/cosmetics/`. Equipped pack is the look unit (frame + username + badge + profile atmosphere) and is shown on comments, reviews, community posts, and social. |
+| Webhooks | [`HearthWritePaymentWebhooks.php`](../wp-content/themes/kadence-child/PHP/HearthWritePaymentWebhooks.php) |
+| Stripe Checkout / Connect | [`HearthWriteStripeCheckout.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStripeCheckout.php) — packs, Premium, portal, Connect payouts, `hw_payment_webhook_event_stripe` fulfillment |
+| Wallet hub | `/wallet/` — [`HearthWriteWallet.php`](../wp-content/themes/kadence-child/PHP/HearthWriteWallet.php) (balances, buy Embers, ledger, Wisps **and** Embers send) |
+| Premium hub | `/premium/` — [`HearthWritePremium.php`](../wp-content/themes/kadence-child/PHP/HearthWritePremium.php) (marketing + subscribe; main nav unchanged) |
+| Studio Monetization | Studio → Monetization — [`HearthWriteAuthorDashboardMonetization.php`](../wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardMonetization.php) (in-page tabs: overview KPIs, earnings breakdown + monthly chart, Stripe Connect payouts + history, tips, paid-chapters gate, **live ad campaigns**). Campaign engine: [`HearthWriteAdCampaigns.php`](../wp-content/themes/kadence-child/PHP/HearthWriteAdCampaigns.php). |
+| Immersive ads | [`HearthWriteExternalAds.php`](../wp-content/themes/kadence-child/PHP/HearthWriteExternalAds.php) — Explore + Collections PromoCards |
 
-Paywalls, tips, and platform checkout remain **planned only** (see above).
+**Nav:** Main nav **Premium** → `/premium/`. Profile dropdown + Embers chip → `/wallet/`. Creator payouts → **Studio → Monetization** (not Wallet).
 
----
+**Stripe secrets (wp-config / env — never options):** `HW_STRIPE_PUBLISHABLE_KEY`, `HW_STRIPE_SECRET_KEY`, `HW_STRIPE_WEBHOOK_SECRET`. Price maps: options `hw_stripe_subscription_price_ids`, `hw_stripe_ember_price_ids` / `hw_ember_packs`. Local QA without keys: `HW_EMBERS_TEST_CHECKOUT` (instant ledger credit; disabled automatically when Stripe keys are present).
 
-## Future HearthCoin touchpoints (design-only — no ledger)
+**Reconcile before live keys:** `php infra/bin/hw-ledger-reconcile.php` → `infra/reports/ledger-reconcile.json`.
 
-When a platform currency ships, evolve **`HearthWriteMonetizationScaffold.php`** into the single port — do **not** add parallel point wallets.
+**Paid chapters:** Off until `hw_paid_chapters_enabled` is true (default **false**).
 
-| May consume HearthCoins (future) | Must never be purchasable |
-|----------------------------------|---------------------------|
-| Quest reward bonuses | Commons Trust |
-| Community prize pools / tips | Dual-track XP / tiers |
-| Discovery boost slots (capped) | Arena votes / placement |
-| Author support checkout | Review helpfulness / star ratings |
-| Cosmetic profile frames (optional) | Fake reviews or vote bundles |
+| May consume Embers (hard) | May consume Wisps (soft) | Must never be purchasable |
+|---------------------------|--------------------------|---------------------------|
+| Jobs Board stakes / tips / listing fees | Overlay visibility boosts | Commons Trust |
+| Ad marketplace bids / community hearth pools | Platform cosmetics shop (Wisps) | Dual-track XP / tiers |
+| Cosmetics shop (Embers / `real_money` price) | | Arena votes / placement |
+| *(Artist marketplace archived)* | | Review stars / organic Rankings |
+| Author tip checkout | | |
 
-**Identity firewall:** Trust, XP, Arena applause, Studio Fan Score, and Dedication stay separate products (see [`progression-system.md`](progression-system.md), [`stats-taxonomy.md`](stats-taxonomy.md)). Any future ledger write must go through scaffold helpers with explicit guards — no grants from progression or community recalc paths.
+**Jobs Board:** Peer labor marketplace — product name **Jobs Board** (legacy synonym: Callings). Spec in [`quest-board-system.md`](quest-board-system.md). Job-attributed engagement is quarantined from organic discovery.
 
 **Audit tools (dev):** `tools/hw-snapshot-progression-state.php`, `tools/hw-audit-trust-scores.php`.
 
-- creator loyalty
-- reader trust
+---
 
-than aggressive short-term monetization extraction.
+## Money-path invariants
+
+Four rules the ledger enforces in code. Soft (Wisps) and hard (Embers) both use the same primitives; spend gates differ by currency.
+
+### 1. Every write carries an idempotency key
+
+`hw_ledger_write()` refuses a row with an empty key. `hw_ledger_entries` has a `UNIQUE` index on the column.
+
+Build keys with `hw_ledger_key($parts)`, anchored on something that only moves forward:
+
+| Path | Anchor | Why |
+|------|--------|-----|
+| Wisps on XP grant | lifetime XP total | Same XP total cannot be reached twice |
+| Gift / tip | pre-spend balance | Racing submits collide |
+| Webhook credits | provider event id | Provider dedupe handle |
+
+### 2. Spending is one statement
+
+`hw_ledger_debit()` inserts the debit with `SELECT ... WHERE balance >= amount` against a derived table. Balance helpers clamp at zero for display; `hw_ledger_raw_balance()` is for audits only.
+
+### 3. Webhooks are verified and replay-proof
+
+[`HearthWritePaymentWebhooks.php`](../wp-content/themes/kadence-child/PHP/HearthWritePaymentWebhooks.php) — `POST /wp-json/hearthwrite/v1/payments/webhook/<provider>`. Fail closed without secrets; Stripe HMAC + `hw_payment_events` UNIQUE `(provider, event_id)`. Successful hard-currency purchases credit **Embers** only.
+
+### 4. The paid gate withholds content, not just permission
+
+`hw_chapter_reader_payload_for_id()` strips `chapter_html` when `can_read` is false. Locked by `tests/integration/ChapterGateTest.php`.
+
+### Reconciliation
+
+`php infra/bin/hw-ledger-reconcile.php` checks negative balances, empty/duplicate keys, escrow/ledger parity, dual-currency posture, gate readiness, and webhooks → `infra/reports/ledger-reconcile.json`. Run before any monetization release.

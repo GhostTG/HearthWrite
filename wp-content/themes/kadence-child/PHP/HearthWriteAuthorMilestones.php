@@ -311,11 +311,15 @@ if (!function_exists('hw_author_milestones_evaluate')) {
     }
 }
 
-if (!function_exists('hw_author_milestones_compute_xp')) {
+if (!function_exists('hw_author_legacy_behavior_xp_estimate')) {
     /**
-     * Behavior XP + milestone bonus XP (idempotent from unlocked set).
+     * Legacy catalog-derived XP estimate for repair tooling only — not live SoT.
+     * Live author XP is event-log based via hw_progression_grant_xp / hw_progression_get_xp.
+     *
+     * @deprecated Use hw_progression_get_xp( $user_id, 'author' ) for live totals.
      */
-    function hw_author_milestones_compute_xp($user_id, array $signals, array $unlocked) {
+    function hw_author_legacy_behavior_xp_estimate($user_id, array $signals, array $unlocked) {
+        unset($user_id);
         $xp = 0;
         $xp += min(800, (int) ($signals['published_stories'] ?? 0) * 100);
         $xp += min(2000, (int) ($signals['chapters_live'] ?? 0) * 50);
@@ -332,6 +336,15 @@ if (!function_exists('hw_author_milestones_compute_xp')) {
             }
         }
         return max(0, (int) $xp);
+    }
+}
+
+if (!function_exists('hw_author_milestones_compute_xp')) {
+    /**
+     * @deprecated Alias of hw_author_legacy_behavior_xp_estimate — repair tools only.
+     */
+    function hw_author_milestones_compute_xp($user_id, array $signals, array $unlocked) {
+        return hw_author_legacy_behavior_xp_estimate($user_id, $signals, $unlocked);
     }
 }
 

@@ -1,0 +1,9 @@
+Hostile Markup
+
+Chapter 1: Clean Enough
+
+<iframe src="https://evil.example/x"></iframe>
+<svg onload="alert(1)"><text>Ink wash across the pier while gulls argued over bread.</text></svg>
+<img src=x onerror="alert(1)" />
+<p style="background:url(javascript:alert(1))">A clerk counted lanterns until the harbor went quiet and the ledger finally balanced.</p>
+<a href="javascript:alert(1)">Click bait sentence with enough words to remain valid chapter content for import validation.</a>

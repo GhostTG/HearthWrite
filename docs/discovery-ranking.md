@@ -8,9 +8,11 @@ Engineering reference for **how stories get scored**, **how those scores are nor
 | **Site benchmarks + list composites** | [`HearthWriteRankingBenchmarks.php`](../wp-content/themes/kadence-child/PHP/HearthWriteRankingBenchmarks.php) |
 | **Popularity recompute in snapshots** | [`HearthWriteCoreSystems.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCoreSystems.php) — `hw_home_compute_popularity_score()`, `hw_collections_build_snapshot_v1()` |
 
-Related: [`tracking-system.md`](tracking-system.md) (event → meta pipeline), [`homepage-architecture.md`](homepage-architecture.md) (snapshot consumption, gates), [`stats-taxonomy.md`](stats-taxonomy.md) (public score family vs raw facts).
+Related: [`tracking-system.md`](tracking-system.md) (event → meta pipeline), [`homepage-architecture.md`](homepage-architecture.md) (snapshot consumption, gates), [`stats-taxonomy.md`](stats-taxonomy.md) (public score family vs raw facts), [`quest-board-system.md`](quest-board-system.md) (Callings discovery quarantine).
 
 **Public discovery policy:** Consistency replaces Rising on rankings/Collections/Explore. Strongest Fans is retired as a public shelf (legacy URLs → Trending). `hw_fandom_score` / `hw_rising_score` may remain computed for internal benchmarks. Story **Fan Score** (Studio) and reader **Dedication** badges (community) are documented in stats-taxonomy.md.
+
+**Callings / Job Board quarantine (planned):** Board page traffic, prize-pool size, boost spend, and **calling-attributed** product actions must **not** feed `hw_tracking_recalc_discovery()`, snapshot popularity, or ranking-facing story counters. Future writers consult `hw_calling_score_quarantine(user, story)` (claim-active + 24h cooldown). Organic-only inputs remain the SoT for Rankings. Board boosts are capped **overlay placement** only — never rewrite score meta. See [`quest-board-system.md`](quest-board-system.md).
 
 ## Document titles (SEO)
 

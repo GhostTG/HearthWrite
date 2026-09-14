@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_infra_migrations_0001_baseline_php", "label": "0001-baseline.php", "file_type": "code", "source_file": "infra/migrations/0001-baseline.php", "source_location": "L1"}], "edges": [], "raw_calls": []}

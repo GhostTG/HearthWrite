@@ -9,6 +9,9 @@
     var accountWrap = root.querySelector(".hw-global-nav__account");
     var accountBtn = root.querySelector("[data-hw-nav-account-toggle]");
     var accountMenu = root.querySelector("[data-hw-nav-account-menu]");
+    var notifWrap = root.querySelector(".hw-global-nav__notif-wrap");
+    var notifBtn = root.querySelector("[data-hw-nav-notif-toggle]");
+    var notifMenu = root.querySelector("[data-hw-nav-notif-menu]");
     var searchWrap = root.querySelector("[data-hw-nav-search-wrap]");
     var searchRight = root.querySelector(".hw-site-header__right");
     var searchMobileRow = root.querySelector("[data-hw-nav-search-mobile]");
@@ -74,27 +77,76 @@
       return input ? String(input.value || "").trim() : "";
     }
 
+    function blurIfFocused(el) {
+      if (el && document.activeElement === el) el.blur();
+    }
+
     function closeAccount() {
       if (!accountMenu || !accountBtn) return;
       accountMenu.hidden = true;
       accountBtn.setAttribute("aria-expanded", "false");
       if (accountWrap) accountWrap.classList.remove("is-open");
       setBodyState("hw-nav-account-open", false);
+      blurIfFocused(accountBtn);
+    }
+
+    function closeNotif() {
+      if (!notifMenu || !notifBtn) return;
+      notifMenu.hidden = true;
+      notifBtn.setAttribute("aria-expanded", "false");
+      if (notifWrap) notifWrap.classList.remove("is-open");
+      setBodyState("hw-nav-notif-open", false);
+      blurIfFocused(notifMenu);
+      blurIfFocused(notifBtn);
     }
 
     function closeNavMenus(except) {
+      clearNavMenuCloseTimer();
       root.querySelectorAll("[data-hw-nav-menu]").forEach(function (item) {
         if (except && item === except) return;
         var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
         var panel = item.querySelector("[data-hw-nav-menu-panel]");
         item.classList.remove("is-open");
         if (panel) panel.hidden = true;
-        if (trigger) trigger.setAttribute("aria-expanded", "false");
+        if (trigger) {
+          trigger.setAttribute("aria-expanded", "false");
+          blurIfFocused(trigger);
+        }
       });
+    }
+
+    var navMenuCloseTimer = null;
+
+    function clearNavMenuCloseTimer() {
+      if (navMenuCloseTimer) {
+        clearTimeout(navMenuCloseTimer);
+        navMenuCloseTimer = null;
+      }
+    }
+
+    function isNavMenuTarget(node) {
+      return node && node.closest && node.closest("[data-hw-nav-menu]");
+    }
+
+    function scheduleNavMenuClose() {
+      clearNavMenuCloseTimer();
+      navMenuCloseTimer = setTimeout(function () {
+        navMenuCloseTimer = null;
+        if (root.querySelector("[data-hw-nav-menu]:hover")) return;
+        root.querySelectorAll("[data-hw-nav-menu]").forEach(function (item) {
+          var panel = item.querySelector("[data-hw-nav-menu-panel]");
+          var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
+          if (!panel || !trigger) return;
+          if (panel.contains(document.activeElement)) return;
+          blurIfFocused(trigger);
+        });
+        closeNavMenus();
+      }, 180);
     }
 
     function openNavMenu(item) {
       if (!item) return;
+      clearNavMenuCloseTimer();
       closeAccount();
       closeSearch(true);
       closeNavMenus(item);
@@ -116,12 +168,30 @@
       closeSearch(true);
       closeMobile();
       closeNavMenus();
+      closeNotif();
       accountMenu.hidden = false;
       accountBtn.setAttribute("aria-expanded", "true");
       if (accountWrap) accountWrap.classList.add("is-open");
       setBodyState("hw-nav-account-open", true);
       var first = accountMenu.querySelector("a, button");
       if (first) first.focus();
+    }
+
+    function openNotif() {
+      if (!notifMenu || !notifBtn) return;
+      closeSearch(true);
+      closeMobile();
+      closeNavMenus();
+      closeAccount();
+      notifMenu.hidden = false;
+      notifBtn.setAttribute("aria-expanded", "true");
+      if (notifWrap) notifWrap.classList.add("is-open");
+      setBodyState("hw-nav-notif-open", true);
+      /* Focus the panel itself — not the first notification row (looks “selected”). */
+      if (!notifMenu.hasAttribute("tabindex")) {
+        notifMenu.setAttribute("tabindex", "-1");
+      }
+      notifMenu.focus({ preventScroll: true });
     }
 
     function hidePreview(preview) {
@@ -291,6 +361,7 @@
       setSearchExpanded(false);
       setBodyState("hw-nav-search-open", false);
       root.classList.remove("is-search-open");
+      searchToggles().forEach(blurIfFocused);
     }
 
     function closeSearch(force) {
@@ -314,6 +385,7 @@
 
     function openSearch() {
       closeAccount();
+      closeNotif();
       closeMobile();
 
       if (isMobile()) {
@@ -343,6 +415,7 @@
     function openMobile() {
       if (!mobilePanel || !menuToggle) return;
       closeAccount();
+      closeNotif();
       closeSearch(true);
       closeNavMenus();
       mobilePanel.hidden = false;
@@ -380,6 +453,19 @@
       return escapeHtml(str);
     }
 
+    function preventMouseFocus(el) {
+      if (!el || el.getAttribute("data-hw-skip-mouse-focus") === "1") return;
+      el.setAttribute("data-hw-skip-mouse-focus", "1");
+      el.addEventListener("mousedown", function (e) {
+        if (e.button !== 0) return;
+        e.preventDefault();
+      });
+    }
+
+    root.querySelectorAll(
+      "[data-hw-nav-menu-trigger], [data-hw-nav-search-toggle], [data-hw-nav-search-close], [data-hw-nav-account-toggle], [data-hw-nav-notif-toggle], [data-hw-nav-menu-toggle], .hw-global-nav__icon-btn"
+    ).forEach(preventMouseFocus);
+
     if (accountBtn && accountMenu) {
       accountBtn.addEventListener("click", function (e) {
         e.preventDefault();
@@ -389,33 +475,92 @@
       });
     }
 
+    if (notifBtn && notifMenu) {
+      notifBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (notifMenu.hidden) openNotif();
+        else closeNotif();
+      });
+
+      var notifMarkAll = notifMenu.querySelector("[data-hw-nav-notif-mark-all]");
+      if (notifMarkAll) {
+        notifMarkAll.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (notifMarkAll.disabled || notifMarkAll.getAttribute("aria-busy") === "true") return;
+          notifMarkAll.setAttribute("aria-busy", "true");
+          notifMarkAll.disabled = true;
+          var originalLabel = notifMarkAll.textContent;
+          notifMarkAll.textContent = "Marking…";
+          var fd = new FormData();
+          fd.append("action", "hw_notifications_mark_read");
+          fd.append("nonce", cfg.nonce || (window.HearthwriteCore && window.HearthwriteCore.nonce) || "");
+          fetch(cfg.ajaxUrl || "/wp-admin/admin-ajax.php", {
+            method: "POST",
+            credentials: "same-origin",
+            body: fd,
+          })
+            .then(function (r) {
+              return r.json();
+            })
+            .then(function (json) {
+              if (!json || !json.success) {
+                notifMarkAll.disabled = false;
+                notifMarkAll.removeAttribute("aria-busy");
+                notifMarkAll.textContent = originalLabel || "Mark all read";
+                return;
+              }
+              notifMenu.querySelectorAll(".hw-global-nav__notif-item.is-unread").forEach(function (el) {
+                el.classList.remove("is-unread");
+              });
+              var unreadLabel = notifMenu.querySelector("[data-hw-nav-notif-unread]");
+              if (unreadLabel) unreadLabel.remove();
+              notifMarkAll.disabled = true;
+              notifMarkAll.removeAttribute("aria-busy");
+              notifMarkAll.textContent = originalLabel || "Mark all read";
+              var badge = notifBtn.querySelector(".hw-global-nav__badge");
+              if (badge) badge.remove();
+              var sr = notifBtn.querySelector(".screen-reader-text");
+              if (sr) sr.remove();
+              // Keep the React inbox in sync when marking from the nav.
+              document.querySelectorAll(".hw-notifications-app__item.is-unread").forEach(function (el) {
+                el.classList.remove("is-unread");
+              });
+              document.querySelectorAll(".hw-notifications-app__unread").forEach(function (el) {
+                el.remove();
+              });
+              document.querySelectorAll(".hw-notifications-app__mark-all").forEach(function (el) {
+                if (el instanceof HTMLElement) el.hidden = true;
+              });
+            })
+            .catch(function () {
+              notifMarkAll.disabled = false;
+              notifMarkAll.removeAttribute("aria-busy");
+              notifMarkAll.textContent = originalLabel || "Mark all read";
+            });
+        });
+      }
+    }
+
     root.querySelectorAll("[data-hw-nav-menu]").forEach(function (item) {
       var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
       var panel = item.querySelector("[data-hw-nav-menu-panel]");
       var mode = item.getAttribute("data-hw-nav-menu-mode") || "link";
-      var hoverTimer = null;
 
       if (!trigger || !panel) return;
 
-      function clearHoverTimer() {
-        if (hoverTimer) {
-          clearTimeout(hoverTimer);
-          hoverTimer = null;
-        }
-      }
-
       item.addEventListener("mouseenter", function () {
         if (isMobile()) return;
-        clearHoverTimer();
+        clearNavMenuCloseTimer();
         openNavMenu(item);
       });
 
-      item.addEventListener("mouseleave", function () {
+      item.addEventListener("mouseleave", function (e) {
         if (isMobile()) return;
-        clearHoverTimer();
-        hoverTimer = setTimeout(function () {
-          if (!item.contains(document.activeElement)) closeNavMenus();
-        }, 180);
+        var related = e.relatedTarget;
+        if (isNavMenuTarget(related)) return;
+        scheduleNavMenuClose();
       });
 
       trigger.addEventListener("click", function (e) {
@@ -447,6 +592,8 @@
         e.preventDefault();
         e.stopPropagation();
         closeNavMenus();
+        closeAccount();
+        closeNotif();
         if (!isSearchOpen()) openSearch();
         else dismissSearch(queryValue() === "");
       });
@@ -537,8 +684,16 @@
         closeNavMenus();
       }
 
+      if (accountWrap && !accountWrap.contains(e.target)) {
+        closeAccount();
+      }
+      if (notifWrap && !notifWrap.contains(e.target)) {
+        closeNotif();
+      }
+
       if (!root.contains(e.target)) {
         closeAccount();
+        closeNotif();
         closeMobile();
         closeNavMenus();
       }
@@ -552,13 +707,28 @@
           if (toggles.length) toggles[0].focus();
           return;
         }
+        if (notifMenu && !notifMenu.hidden) {
+          closeNotif();
+          if (notifBtn) notifBtn.focus();
+          return;
+        }
         closeNavMenus();
         closeAccount();
+        closeNotif();
         closeMobile();
         return;
       }
-      if (e.key !== "Tab" || !accountMenu || accountMenu.hidden) return;
-      var focusable = accountMenu.querySelectorAll('a[href], button:not([disabled])');
+      var trapMenu = null;
+      var trapBtn = null;
+      if (accountMenu && !accountMenu.hidden) {
+        trapMenu = accountMenu;
+        trapBtn = accountBtn;
+      } else if (notifMenu && !notifMenu.hidden) {
+        trapMenu = notifMenu;
+        trapBtn = notifBtn;
+      }
+      if (e.key !== "Tab" || !trapMenu) return;
+      var focusable = trapMenu.querySelectorAll('a[href], button:not([disabled])');
       if (!focusable.length) return;
       var first = focusable[0];
       var last = focusable[focusable.length - 1];

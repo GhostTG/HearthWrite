@@ -179,6 +179,10 @@ if (!function_exists('hw_story_discovery_eligible')) {
         if ($author_id > 0 && function_exists('hw_story_trust_account_discovery_ok') && !hw_story_trust_account_discovery_ok($author_id, $story_id)) {
             $reasons[] = 'new_account_discovery_delay';
         }
+        // Paused authors: stories stay online but leave discovery shelves.
+        if ($author_id > 0 && function_exists('hw_account_is_paused') && hw_account_is_paused($author_id)) {
+            $reasons[] = 'author_paused';
+        }
 
         $ok = empty($reasons);
         return ['ok' => $ok, 'reasons' => $reasons];
@@ -362,9 +366,18 @@ if (!function_exists('hw_story_trust_ownership_banner')) {
                     <label>
                         <span><?php esc_html_e('Platform', 'default'); ?></span>
                         <select data-hw-reverify-platform>
-                            <option value="royalroad">Royal Road</option>
-                            <option value="scribblehub">Scribble Hub</option>
-                            <option value="wordpress">WordPress / blog</option>
+                            <?php
+                            $reverify_labels = function_exists('hw_import_verification_platform_labels')
+                                ? hw_import_verification_platform_labels()
+                                : [
+                                    'royalroad' => 'Royal Road',
+                                    'scribblehub' => 'Scribble Hub',
+                                    'wordpress' => 'WordPress / blog',
+                                ];
+                            foreach ($reverify_labels as $vid => $vlabel) :
+                                ?>
+                                <option value="<?php echo esc_attr($vid); ?>"><?php echo esc_html($vlabel); ?></option>
+                            <?php endforeach; ?>
                         </select>
                     </label>
                     <label>
@@ -589,7 +602,7 @@ if (!function_exists('hw_import_find_duplicate_cross_user')) {
     }
 }
 
-/* ─── Stolen-work reports (Wave 3) ────────────────────────────────── */
+/* ─── Story reports (trust + moderation fan-in) ───────────────────── */
 
 if (!function_exists('hw_story_trust_reports_table')) {
     function hw_story_trust_reports_table() {
@@ -598,9 +611,42 @@ if (!function_exists('hw_story_trust_reports_table')) {
     }
 }
 
+if (!defined('HW_TRUST_REPORTS_DB_VERSION')) {
+    define('HW_TRUST_REPORTS_DB_VERSION', '2');
+}
+
+if (!function_exists('hw_story_trust_report_reasons')) {
+    /**
+     * Allowed report reasons for the story hero Report panel.
+     *
+     * @return array<string,string> reason_key => label
+     */
+    function hw_story_trust_report_reasons() {
+        return [
+            'stolen_work' => __('Stolen or plagiarized work', 'default'),
+            'hate_speech' => __('Hate speech or bigotry', 'default'),
+            'harassment' => __('Harassment or threats', 'default'),
+            'spam' => __('Spam or scam', 'default'),
+            'sexual_content' => __('Prohibited sexual content', 'default'),
+            'graphic_violence' => __('Extreme graphic violence', 'default'),
+            'impersonation' => __('Impersonation or misleading identity', 'default'),
+            'other' => __('Other', 'default'),
+        ];
+    }
+}
+
 if (!function_exists('hw_story_trust_ensure_reports_table')) {
     function hw_story_trust_ensure_reports_table() {
         global $wpdb;
+
+        // This installer alone had no version guard, so every submitted trust
+        // report ran dbDelta -- a DESCRIBE plus a diff of the whole table
+        // definition on a user-facing write. The other eighteen short-circuit;
+        // now this one does too.
+        if (get_option('hw_trust_reports_db_ver') === HW_TRUST_REPORTS_DB_VERSION) {
+            return;
+        }
+
         $table = hw_story_trust_reports_table();
         $charset = $wpdb->get_charset_collate();
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -608,6 +654,7 @@ if (!function_exists('hw_story_trust_ensure_reports_table')) {
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             story_id bigint(20) unsigned NOT NULL DEFAULT 0,
             reporter_id bigint(20) unsigned NOT NULL DEFAULT 0,
+            reason varchar(64) NOT NULL DEFAULT 'stolen_work',
             evidence_url text NOT NULL,
             notes text NOT NULL,
             status varchar(32) NOT NULL DEFAULT 'open',
@@ -615,47 +662,86 @@ if (!function_exists('hw_story_trust_ensure_reports_table')) {
             resolved_at datetime NULL,
             PRIMARY KEY  (id),
             KEY story_id (story_id),
-            KEY status (status)
+            KEY status (status),
+            KEY reason (reason)
         ) {$charset};";
         dbDelta($sql);
-        update_option('hw_trust_reports_db_ver', '1', false);
+        update_option('hw_trust_reports_db_ver', HW_TRUST_REPORTS_DB_VERSION, false);
     }
 }
 
 if (!function_exists('hw_story_trust_submit_report')) {
     /**
+     * @param string $reason One of hw_story_trust_report_reasons() keys.
      * @return int|WP_Error report id
      */
-    function hw_story_trust_submit_report($story_id, $reporter_id, $evidence_url, $notes = '') {
+    function hw_story_trust_submit_report($story_id, $reporter_id, $evidence_url, $notes = '', $reason = 'stolen_work') {
         global $wpdb;
         hw_story_trust_ensure_reports_table();
         $story_id = absint($story_id);
         $reporter_id = absint($reporter_id);
         $evidence_url = esc_url_raw((string) $evidence_url);
         $notes = sanitize_textarea_field((string) $notes);
+        $reason = sanitize_key((string) $reason);
+        $allowed = array_keys(hw_story_trust_report_reasons());
+        if (!in_array($reason, $allowed, true)) {
+            return new WP_Error('invalid_reason', __('Choose a report reason.', 'default'));
+        }
         if ($story_id <= 0 || get_post_type($story_id) !== 'story') {
             return new WP_Error('invalid_story', __('Invalid story.', 'default'));
         }
-        if ($evidence_url === '' || !preg_match('#^https?://#i', $evidence_url)) {
-            return new WP_Error('invalid_url', __('A valid evidence URL is required.', 'default'));
+        if ($reason === 'stolen_work') {
+            if ($evidence_url === '' || !preg_match('#^https?://#i', $evidence_url)) {
+                return new WP_Error('invalid_url', __('A valid evidence URL is required for stolen-work reports.', 'default'));
+            }
+        } elseif ($evidence_url !== '' && !preg_match('#^https?://#i', $evidence_url)) {
+            return new WP_Error('invalid_url', __('Evidence URL must start with http:// or https://.', 'default'));
+        }
+        if ($reason === 'other' && trim($notes) === '') {
+            return new WP_Error('notes_required', __('Please add a short note for “Other” reports.', 'default'));
         }
         $ok = $wpdb->insert(
             hw_story_trust_reports_table(),
             [
                 'story_id' => $story_id,
                 'reporter_id' => $reporter_id,
+                'reason' => $reason,
                 'evidence_url' => $evidence_url,
                 'notes' => $notes,
                 'status' => 'open',
                 'created_at' => current_time('mysql'),
             ],
-            ['%d', '%d', '%s', '%s', '%s', '%s']
+            ['%d', '%d', '%s', '%s', '%s', '%s', '%s']
         );
         if (!$ok) {
             return new WP_Error('db_error', __('Could not save report.', 'default'));
         }
+        $report_id = (int) $wpdb->insert_id;
         update_post_meta($story_id, 'hw_trust_report_open', '1');
-        return (int) $wpdb->insert_id;
+
+        if ($reporter_id > 0 && function_exists('hw_moderation_report_create')) {
+            $labels = hw_story_trust_report_reasons();
+            $reason_label = isset($labels[$reason]) ? (string) $labels[$reason] : $reason;
+            hw_moderation_report_create(
+                $reporter_id,
+                'story',
+                'story:' . $story_id,
+                $reason_label,
+                [
+                    'title' => get_the_title($story_id),
+                    'url' => get_permalink($story_id),
+                ],
+                [
+                    'subject_user_id' => (int) get_post_field('post_author', $story_id),
+                    'trust_report_id' => $report_id,
+                    'reason_key' => $reason,
+                    'evidence_url' => $evidence_url,
+                    'notes' => $notes,
+                ]
+            );
+        }
+
+        return $report_id;
     }
 }
 
@@ -783,8 +869,9 @@ if (!function_exists('hw_story_trust_ajax_report')) {
         $story_id = absint($_POST['story_id'] ?? 0);
         $evidence = isset($_POST['evidence_url']) ? esc_url_raw(wp_unslash((string) $_POST['evidence_url'])) : '';
         $notes = isset($_POST['notes']) ? sanitize_textarea_field(wp_unslash((string) $_POST['notes'])) : '';
+        $reason = isset($_POST['reason']) ? sanitize_key(wp_unslash((string) $_POST['reason'])) : 'stolen_work';
         $reporter = get_current_user_id();
-        $id = hw_story_trust_submit_report($story_id, $reporter, $evidence, $notes);
+        $id = hw_story_trust_submit_report($story_id, $reporter, $evidence, $notes, $reason);
         if (is_wp_error($id)) {
             wp_send_json_error(['message' => $id->get_error_message()]);
         }
@@ -876,7 +963,10 @@ add_action('wp_enqueue_scripts', function () {
         wp_enqueue_style('hw-story-trust', trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteStoryTrust.css', [], (string) filemtime($css));
     }
     if (is_readable($js)) {
-        wp_enqueue_script('hw-story-trust', trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteStoryTrust.js', [], (string) filemtime($js), true);
+        $deps = wp_script_is('kchw-hw-textarea-autogrow', 'registered') || wp_script_is('kchw-hw-textarea-autogrow', 'enqueued')
+            ? ['kchw-hw-textarea-autogrow']
+            : [];
+        wp_enqueue_script('hw-story-trust', trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteStoryTrust.js', $deps, (string) filemtime($js), true);
         wp_localize_script('hw-story-trust', 'hwStoryTrust', [
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('hw_story_nonce'),

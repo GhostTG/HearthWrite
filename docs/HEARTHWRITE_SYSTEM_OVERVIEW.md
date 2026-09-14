@@ -231,6 +231,7 @@ Dev tools: `tools/hw-snapshot-progression-state.php` (`--reconcile` for behavior
 - monetization systems
 - digital currency
 - internal promotions
+- **Quest Board / Callings** — peer craft-labor marketplace co-launched with HearthCoin; discovery quarantine; see [`quest-board-system.md`](quest-board-system.md)
 - writing tree system
 - advanced analytics
 - collections/discovery expansion

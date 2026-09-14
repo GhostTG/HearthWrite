@@ -1,0 +1,1443 @@
+<?php
+/**
+ * Profile cosmetics catalog, inventory, equip, and showcase.
+ *
+ * Pure flair: never gates reading, trust, XP, reviews, or discovery.
+ * Currency: site_currency → Wisps; real_money → Embers.
+ *
+ * @package Kadence_Child
+ * @see docs/monetization-system.md
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+if (!defined('HW_COSMETICS_DB_VERSION')) {
+    define('HW_COSMETICS_DB_VERSION', '1.0.0');
+}
+
+if (!function_exists('hw_cosmetics_table')) {
+    /**
+     * @param string $suffix Table suffix (e.g. hw_cosmetic_items).
+     */
+    function hw_cosmetics_table($suffix) {
+        return function_exists('hw_monetization_table')
+            ? hw_monetization_table($suffix)
+            : $GLOBALS['wpdb']->prefix . ltrim((string) $suffix, '_');
+    }
+}
+
+if (!function_exists('hw_cosmetics_categories')) {
+    /**
+     * Shop filter categories. Look (theme/border) is sold as packs, not CSS stubs.
+     *
+     * @return list<string>
+     */
+    function hw_cosmetics_categories() {
+        return ['pack', 'banner', 'badge', 'username_effect'];
+    }
+}
+
+if (!function_exists('hw_cosmetics_slot_categories')) {
+    /**
+     * Equipped-table + pack slots (includes retired theme/border for cleanup).
+     *
+     * @return list<string>
+     */
+    function hw_cosmetics_slot_categories() {
+        return ['pack', 'banner', 'badge', 'username_effect', 'border', 'theme'];
+    }
+}
+
+if (!function_exists('hw_cosmetics_rarities')) {
+    /** @return list<string> */
+    function hw_cosmetics_rarities() {
+        return ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+    }
+}
+
+if (!function_exists('hw_cosmetics_acquisition_labels')) {
+    /**
+     * Flair-only labels — never "Verified" / quality signals.
+     *
+     * @return array<string,string>
+     */
+    function hw_cosmetics_acquisition_labels() {
+        return [
+            'purchased' => __('Shop', 'default'),
+            'earned' => __('Earned', 'default'),
+            'creator' => __('Creator flair', 'default'),
+            'grant' => __('Grant', 'default'),
+        ];
+    }
+}
+
+if (!function_exists('hw_cosmetics_active_seasons')) {
+    /** @return list<string> */
+    function hw_cosmetics_active_seasons() {
+        $raw = get_option('hw_cosmetic_active_seasons', ['hearth-launch']);
+        if (!is_array($raw)) {
+            $raw = [];
+        }
+        $out = [];
+        foreach ($raw as $key) {
+            $key = sanitize_key((string) $key);
+            if ($key !== '') {
+                $out[] = $key;
+            }
+        }
+        return array_values(array_unique($out));
+    }
+}
+
+if (!function_exists('hw_cosmetics_ensure_tables')) {
+    /**
+     * Create tables if schema version is current but this installer never ran.
+     */
+    function hw_cosmetics_ensure_tables() {
+        global $wpdb;
+        $tbl = hw_cosmetics_table('hw_cosmetic_items');
+        $like = $wpdb->esc_like($tbl);
+        $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $like));
+        if ($found === $tbl) {
+            return true;
+        }
+        delete_option('hw_cosmetics_db_v');
+        if (function_exists('hw_schema_run_installer_now')) {
+            hw_schema_run_installer_now('hw_cosmetics_install');
+        } elseif (function_exists('hw_cosmetics_install')) {
+            hw_cosmetics_install();
+        }
+        $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $like));
+        return $found === $tbl;
+    }
+}
+
+if (!function_exists('hw_cosmetics_install')) {
+    function hw_cosmetics_install() {
+        if (get_option('hw_cosmetics_db_v') === HW_COSMETICS_DB_VERSION) {
+            return;
+        }
+        global $wpdb;
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        $charset = $wpdb->get_charset_collate();
+
+        $items = hw_cosmetics_table('hw_cosmetic_items');
+        dbDelta("CREATE TABLE {$items} (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            slug VARCHAR(64) NOT NULL DEFAULT '',
+            name VARCHAR(191) NOT NULL DEFAULT '',
+            category VARCHAR(32) NOT NULL DEFAULT 'badge',
+            rarity VARCHAR(24) NOT NULL DEFAULT 'common',
+            source_type VARCHAR(24) NOT NULL DEFAULT 'purchase',
+            currency_type VARCHAR(24) NOT NULL DEFAULT 'site_currency',
+            price INT NOT NULL DEFAULT 0,
+            tier VARCHAR(24) NOT NULL DEFAULT 'standard',
+            acquisition_badge VARCHAR(24) NOT NULL DEFAULT 'purchased',
+            is_seasonal TINYINT(1) NOT NULL DEFAULT 0,
+            re_earnable TINYINT(1) NOT NULL DEFAULT 0,
+            season_key VARCHAR(64) NOT NULL DEFAULT '',
+            asset_key VARCHAR(64) NOT NULL DEFAULT '',
+            meta_json LONGTEXT NULL,
+            is_active TINYINT(1) NOT NULL DEFAULT 1,
+            sort_order INT NOT NULL DEFAULT 0,
+            created_at DATETIME NOT NULL,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_slug (slug),
+            KEY idx_cat_active (category, is_active),
+            KEY idx_rarity (rarity),
+            KEY idx_source (source_type),
+            KEY idx_season (season_key, is_seasonal)
+        ) {$charset};");
+
+        $inventory = hw_cosmetics_table('hw_cosmetic_inventory');
+        dbDelta("CREATE TABLE {$inventory} (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            item_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            acquired_via VARCHAR(24) NOT NULL DEFAULT 'purchase',
+            acquired_at DATETIME NOT NULL,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_user_item (user_id, item_id),
+            KEY idx_user (user_id),
+            KEY idx_item (item_id)
+        ) {$charset};");
+
+        $equipped = hw_cosmetics_table('hw_cosmetic_equipped');
+        dbDelta("CREATE TABLE {$equipped} (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            category VARCHAR(32) NOT NULL DEFAULT '',
+            item_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            updated_at DATETIME NOT NULL,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_user_cat (user_id, category),
+            KEY idx_item (item_id)
+        ) {$charset};");
+
+        $showcase = hw_cosmetics_table('hw_cosmetic_showcase');
+        dbDelta("CREATE TABLE {$showcase} (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            slot TINYINT UNSIGNED NOT NULL DEFAULT 1,
+            item_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            updated_at DATETIME NOT NULL,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_user_slot (user_id, slot),
+            KEY idx_user (user_id)
+        ) {$charset};");
+
+        $rules = hw_cosmetics_table('hw_cosmetic_earn_rules');
+        dbDelta("CREATE TABLE {$rules} (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            rule_key VARCHAR(64) NOT NULL DEFAULT '',
+            milestone_type VARCHAR(64) NOT NULL DEFAULT '',
+            threshold INT NOT NULL DEFAULT 1,
+            item_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            meta_json LONGTEXT NULL,
+            is_active TINYINT(1) NOT NULL DEFAULT 1,
+            created_at DATETIME NOT NULL,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_rule_key (rule_key),
+            KEY idx_milestone (milestone_type, is_active),
+            KEY idx_item (item_id)
+        ) {$charset};");
+
+        update_option('hw_cosmetics_db_v', HW_COSMETICS_DB_VERSION, false);
+        if (function_exists('hw_cosmetics_seed_catalog')) {
+            hw_cosmetics_seed_catalog();
+        }
+    }
+}
+
+if (!function_exists('hw_cosmetics_seed_catalog')) {
+    /**
+     * Idempotent starter catalog + earn rules (fixed prices, no gacha).
+     */
+    function hw_cosmetics_seed_catalog() {
+        if ((int) get_option('hw_cosmetics_seed_v', 0) >= 1) {
+            return;
+        }
+        global $wpdb;
+        $tbl = hw_cosmetics_table('hw_cosmetic_items');
+        $now = current_time('mysql');
+
+        $seeds = [
+            [
+                'slug' => 'border-ember-rim',
+                'name' => 'Ember Rim',
+                'category' => 'border',
+                'rarity' => 'common',
+                'source_type' => 'purchase',
+                'currency_type' => 'site_currency',
+                'price' => 40,
+                'tier' => 'soft',
+                'acquisition_badge' => 'purchased',
+                'asset_key' => 'ember-rim',
+                'sort_order' => 10,
+            ],
+            [
+                'slug' => 'border-gilded-ember',
+                'name' => 'Gilded Ember',
+                'category' => 'border',
+                'rarity' => 'rare',
+                'source_type' => 'purchase',
+                'currency_type' => 'real_money',
+                'price' => 25,
+                'tier' => 'hard',
+                'acquisition_badge' => 'purchased',
+                'asset_key' => 'gilded-ember',
+                'sort_order' => 20,
+            ],
+            [
+                'slug' => 'badge-spark-reader',
+                'name' => 'Spark Reader',
+                'category' => 'badge',
+                'rarity' => 'uncommon',
+                'source_type' => 'earned',
+                'currency_type' => 'none',
+                'price' => 0,
+                'tier' => 'earned',
+                'acquisition_badge' => 'earned',
+                'asset_key' => 'spark-reader',
+                'sort_order' => 30,
+            ],
+            [
+                'slug' => 'badge-creator-hearth',
+                'name' => 'Creator Hearth',
+                'category' => 'badge',
+                'rarity' => 'rare',
+                'source_type' => 'author_tied',
+                'currency_type' => 'none',
+                'price' => 0,
+                'tier' => 'creator',
+                'acquisition_badge' => 'creator',
+                'asset_key' => 'creator-hearth',
+                'meta_json' => wp_json_encode(['any_author' => true]),
+                'sort_order' => 40,
+            ],
+            [
+                'slug' => 'uname-ember-glow',
+                'name' => 'Ember Glow',
+                'category' => 'username_effect',
+                'rarity' => 'common',
+                'source_type' => 'purchase',
+                'currency_type' => 'site_currency',
+                'price' => 30,
+                'tier' => 'soft',
+                'acquisition_badge' => 'purchased',
+                'asset_key' => 'ember-glow',
+                'sort_order' => 50,
+            ],
+            [
+                'slug' => 'theme-night-desk',
+                'name' => 'Night Desk',
+                'category' => 'theme',
+                'rarity' => 'uncommon',
+                'source_type' => 'purchase',
+                'currency_type' => 'real_money',
+                'price' => 40,
+                'tier' => 'hard',
+                'acquisition_badge' => 'purchased',
+                'asset_key' => 'night',
+                'sort_order' => 60,
+            ],
+            [
+                'slug' => 'banner-seasonal-wash',
+                'name' => 'Seasonal Wash',
+                'category' => 'banner',
+                'rarity' => 'epic',
+                'source_type' => 'purchase',
+                'currency_type' => 'site_currency',
+                'price' => 80,
+                'tier' => 'seasonal',
+                'acquisition_badge' => 'purchased',
+                'is_seasonal' => 1,
+                're_earnable' => 1,
+                'season_key' => 'hearth-launch',
+                'asset_key' => 'seasonal-wash',
+                'sort_order' => 70,
+            ],
+        ];
+
+        $slug_to_id = [];
+        foreach ($seeds as $row) {
+            $slug = sanitize_key((string) $row['slug']);
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $existing = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT id FROM {$tbl} WHERE slug = %s LIMIT 1",
+                $slug
+            ));
+            if ($existing > 0) {
+                $slug_to_id[$slug] = $existing;
+                continue;
+            }
+            $wpdb->insert(
+                $tbl,
+                [
+                    'slug' => $slug,
+                    'name' => (string) $row['name'],
+                    'category' => (string) $row['category'],
+                    'rarity' => (string) $row['rarity'],
+                    'source_type' => (string) $row['source_type'],
+                    'currency_type' => (string) $row['currency_type'],
+                    'price' => (int) $row['price'],
+                    'tier' => (string) $row['tier'],
+                    'acquisition_badge' => (string) $row['acquisition_badge'],
+                    'is_seasonal' => (int) ($row['is_seasonal'] ?? 0),
+                    're_earnable' => (int) ($row['re_earnable'] ?? 0),
+                    'season_key' => sanitize_key((string) ($row['season_key'] ?? '')),
+                    'asset_key' => sanitize_key((string) $row['asset_key']),
+                    'meta_json' => isset($row['meta_json']) ? (string) $row['meta_json'] : null,
+                    'is_active' => 1,
+                    'sort_order' => (int) $row['sort_order'],
+                    'created_at' => $now,
+                ],
+                ['%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%d', '%d', '%s']
+            );
+            $slug_to_id[$slug] = (int) $wpdb->insert_id;
+        }
+
+        $rules_tbl = hw_cosmetics_table('hw_cosmetic_earn_rules');
+        $rule_seeds = [
+            [
+                'rule_key' => 'chapters_read_5_spark',
+                'milestone_type' => 'chapter_complete_count',
+                'threshold' => 5,
+                'item_slug' => 'badge-spark-reader',
+                'meta_json' => null,
+            ],
+            [
+                'rule_key' => 'follow_any_creator_hearth',
+                'milestone_type' => 'author_follow',
+                'threshold' => 1,
+                'item_slug' => 'badge-creator-hearth',
+                'meta_json' => wp_json_encode(['any_author' => true]),
+            ],
+        ];
+        foreach ($rule_seeds as $rule) {
+            $item_id = (int) ($slug_to_id[$rule['item_slug']] ?? 0);
+            if ($item_id <= 0) {
+                continue;
+            }
+            $rule_key = sanitize_key((string) $rule['rule_key']);
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $exists = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT id FROM {$rules_tbl} WHERE rule_key = %s LIMIT 1",
+                $rule_key
+            ));
+            if ($exists > 0) {
+                continue;
+            }
+            $wpdb->insert(
+                $rules_tbl,
+                [
+                    'rule_key' => $rule_key,
+                    'milestone_type' => sanitize_key((string) $rule['milestone_type']),
+                    'threshold' => (int) $rule['threshold'],
+                    'item_id' => $item_id,
+                    'meta_json' => $rule['meta_json'],
+                    'is_active' => 1,
+                    'created_at' => $now,
+                ],
+                ['%s', '%s', '%d', '%d', '%s', '%d', '%s']
+            );
+        }
+
+        update_option('hw_cosmetics_seed_v', 1, false);
+    }
+}
+
+if (!function_exists('hw_cosmetics_normalize_item')) {
+    /**
+     * @param array<string,mixed>|object|null $row
+     * @return array<string,mixed>|null
+     */
+    function hw_cosmetics_normalize_item($row) {
+        if (!$row) {
+            return null;
+        }
+        $row = (array) $row;
+        $meta = [];
+        if (!empty($row['meta_json'])) {
+            $decoded = json_decode((string) $row['meta_json'], true);
+            if (is_array($decoded)) {
+                $meta = $decoded;
+            }
+        }
+        $acq = sanitize_key((string) ($row['acquisition_badge'] ?? 'purchased'));
+        $labels = hw_cosmetics_acquisition_labels();
+        return [
+            'id' => (int) ($row['id'] ?? 0),
+            'slug' => (string) ($row['slug'] ?? ''),
+            'name' => (string) ($row['name'] ?? ''),
+            'category' => (string) ($row['category'] ?? ''),
+            'rarity' => (string) ($row['rarity'] ?? 'common'),
+            'source_type' => (string) ($row['source_type'] ?? 'purchase'),
+            'currency_type' => (string) ($row['currency_type'] ?? 'none'),
+            'price' => (int) ($row['price'] ?? 0),
+            'tier' => (string) ($row['tier'] ?? ''),
+            'acquisition_badge' => $acq,
+            'acquisition_label' => $labels[$acq] ?? $labels['purchased'],
+            'is_seasonal' => !empty($row['is_seasonal']),
+            're_earnable' => !empty($row['re_earnable']),
+            'season_key' => (string) ($row['season_key'] ?? ''),
+            'asset_key' => (string) ($row['asset_key'] ?? ''),
+            'meta' => $meta,
+            'is_active' => !empty($row['is_active']),
+            'sort_order' => (int) ($row['sort_order'] ?? 0),
+        ];
+    }
+}
+
+if (!function_exists('hw_cosmetics_get_item')) {
+    /**
+     * @param int $item_id
+     * @return array<string,mixed>|null
+     */
+    function hw_cosmetics_get_item($item_id) {
+        global $wpdb;
+        $item_id = absint($item_id);
+        if ($item_id <= 0) {
+            return null;
+        }
+        $tbl = hw_cosmetics_table('hw_cosmetic_items');
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$tbl} WHERE id = %d LIMIT 1", $item_id), ARRAY_A);
+        return hw_cosmetics_normalize_item($row);
+    }
+}
+
+if (!function_exists('hw_cosmetics_get_item_by_slug')) {
+    /**
+     * @return array<string,mixed>|null
+     */
+    function hw_cosmetics_get_item_by_slug($slug) {
+        global $wpdb;
+        $slug = sanitize_key((string) $slug);
+        if ($slug === '') {
+            return null;
+        }
+        $tbl = hw_cosmetics_table('hw_cosmetic_items');
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$tbl} WHERE slug = %s LIMIT 1", $slug), ARRAY_A);
+        return hw_cosmetics_normalize_item($row);
+    }
+}
+
+if (!function_exists('hw_cosmetics_item_in_season')) {
+    /**
+     * @param array<string,mixed> $item
+     */
+    function hw_cosmetics_item_in_season(array $item) {
+        if (empty($item['is_seasonal'])) {
+            return true;
+        }
+        $key = sanitize_key((string) ($item['season_key'] ?? ''));
+        if ($key === '') {
+            return false;
+        }
+        return in_array($key, hw_cosmetics_active_seasons(), true);
+    }
+}
+
+if (!function_exists('hw_cosmetics_item_purchasable')) {
+    /**
+     * @param array<string,mixed> $item
+     */
+    function hw_cosmetics_item_purchasable(array $item) {
+        if (empty($item['is_active'])) {
+            return false;
+        }
+        if (($item['source_type'] ?? '') !== 'purchase') {
+            return false;
+        }
+        if (!in_array(($item['currency_type'] ?? ''), ['site_currency', 'real_money'], true)) {
+            return false;
+        }
+        if ((int) ($item['price'] ?? 0) <= 0) {
+            return false;
+        }
+        return hw_cosmetics_item_in_season($item);
+    }
+}
+
+if (!function_exists('hw_cosmetics_user_owns')) {
+    function hw_cosmetics_user_owns($user_id, $item_id) {
+        global $wpdb;
+        $user_id = absint($user_id);
+        $item_id = absint($item_id);
+        if ($user_id <= 0 || $item_id <= 0) {
+            return false;
+        }
+        $tbl = hw_cosmetics_table('hw_cosmetic_inventory');
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        return (bool) $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM {$tbl} WHERE user_id = %d AND item_id = %d LIMIT 1",
+            $user_id,
+            $item_id
+        ));
+    }
+}
+
+if (!function_exists('hw_cosmetics_grant')) {
+    /**
+     * Grant inventory once (idempotent on unique user+item).
+     *
+     * @return array{ok:bool,owned?:bool,message?:string}
+     */
+    function hw_cosmetics_grant($user_id, $item_id, $acquired_via = 'grant') {
+        global $wpdb;
+        hw_cosmetics_ensure_tables();
+        $user_id = absint($user_id);
+        $item_id = absint($item_id);
+        $acquired_via = sanitize_key((string) $acquired_via);
+        if ($user_id <= 0 || $item_id <= 0) {
+            return ['ok' => false, 'message' => __('Invalid grant.', 'default')];
+        }
+        if (hw_cosmetics_user_owns($user_id, $item_id)) {
+            return ['ok' => true, 'owned' => true];
+        }
+        $tbl = hw_cosmetics_table('hw_cosmetic_inventory');
+        $ok = $wpdb->insert(
+            $tbl,
+            [
+                'user_id' => $user_id,
+                'item_id' => $item_id,
+                'acquired_via' => $acquired_via !== '' ? $acquired_via : 'grant',
+                'acquired_at' => current_time('mysql'),
+            ],
+            ['%d', '%d', '%s', '%s']
+        );
+        if (!$ok) {
+            if (hw_cosmetics_user_owns($user_id, $item_id)) {
+                return ['ok' => true, 'owned' => true];
+            }
+            return ['ok' => false, 'message' => __('Could not grant cosmetic.', 'default')];
+        }
+        return ['ok' => true, 'owned' => false];
+    }
+}
+
+if (!function_exists('hw_cosmetics_refund_spend')) {
+    /**
+     * Compensating credit after a successful spend whose inventory grant failed.
+     *
+     * @return array{ok:bool,balance?:int}
+     */
+    function hw_cosmetics_refund_spend($user_id, $currency, $amount, array $item, $spend_ref = '') {
+        $user_id = absint($user_id);
+        $amount = max(0, (int) $amount);
+        $currency = sanitize_key((string) $currency);
+        if ($user_id <= 0 || $amount <= 0) {
+            return ['ok' => false];
+        }
+        $refund_ref = function_exists('hw_ledger_key')
+            ? hw_ledger_key(['cosmetic', 'refund', $user_id, (int) ($item['id'] ?? 0), (string) ($item['slug'] ?? '')])
+            : ((string) $spend_ref !== '' ? $spend_ref . '_refund' : 'cosmetic_refund_' . $user_id);
+        $meta = [
+            'sku' => (string) ($item['slug'] ?? ''),
+            'item_id' => (int) ($item['id'] ?? 0),
+            'reversal_of' => (string) $spend_ref,
+        ];
+        if ($currency === 'site_currency' && function_exists('hw_wisps_grant')) {
+            $credit = hw_wisps_grant($user_id, $amount, 'cosmetic_refund', $refund_ref, $meta);
+            return ['ok' => !empty($credit['ok']), 'balance' => isset($credit['balance']) ? (int) $credit['balance'] : null];
+        }
+        if ($currency === 'real_money' && function_exists('hw_embers_grant')) {
+            $credit = hw_embers_grant($user_id, $amount, 'cosmetic_refund', $refund_ref);
+            return ['ok' => !empty($credit['ok']), 'balance' => isset($credit['balance']) ? (int) $credit['balance'] : null];
+        }
+        return ['ok' => false];
+    }
+}
+
+if (!function_exists('hw_cosmetics_purchase')) {
+    /**
+     * Spend Wisps or Embers at catalog price; grant inventory.
+     *
+     * @return array{ok:bool,message?:string,balance?:int,item?:array}
+     */
+    function hw_cosmetics_purchase($user_id, $item_id) {
+        $user_id = absint($user_id);
+        hw_cosmetics_ensure_tables();
+        $item = hw_cosmetics_get_item($item_id);
+        if (!$item) {
+            return ['ok' => false, 'message' => __('Item not found.', 'default')];
+        }
+        if (!hw_cosmetics_item_purchasable($item)) {
+            if (!empty($item['is_seasonal']) && !hw_cosmetics_item_in_season($item)) {
+                return ['ok' => false, 'message' => __('Returns in future seasons.', 'default')];
+            }
+            return ['ok' => false, 'message' => __('Not available for purchase.', 'default')];
+        }
+        if (hw_cosmetics_user_owns($user_id, (int) $item['id'])) {
+            return ['ok' => false, 'message' => __('Already owned.', 'default')];
+        }
+
+        $price = (int) $item['price'];
+        $currency = (string) $item['currency_type'];
+        $ref = function_exists('hw_ledger_key')
+            ? hw_ledger_key(['cosmetic', $user_id, (int) $item['id'], $item['slug']])
+            : 'cosmetic_' . $user_id . '_' . (int) $item['id'];
+
+        if ($currency === 'site_currency') {
+            if (!function_exists('hw_wisps_spend')) {
+                return ['ok' => false, 'message' => __('Wisps unavailable.', 'default')];
+            }
+            $debit = hw_wisps_spend($user_id, $price, 'cosmetic_purchase', $ref, [
+                'sku' => $item['slug'],
+                'item_id' => (int) $item['id'],
+            ]);
+        } else {
+            if (!function_exists('hw_embers_spend')) {
+                return ['ok' => false, 'message' => __('Embers unavailable.', 'default')];
+            }
+            $debit = hw_embers_spend($user_id, $price, 'cosmetic_purchase', $ref, [
+                'sku' => $item['slug'],
+                'item_id' => (int) $item['id'],
+            ]);
+        }
+
+        if (empty($debit['ok'])) {
+            return [
+                'ok' => false,
+                'message' => (string) ($debit['message'] ?? __('Insufficient balance.', 'default')),
+                'balance' => isset($debit['balance']) ? (int) $debit['balance'] : null,
+            ];
+        }
+
+        $grant = hw_cosmetics_grant($user_id, (int) $item['id'], 'purchase');
+        if (empty($grant['ok'])) {
+            $refund = hw_cosmetics_refund_spend($user_id, $currency, $price, $item, $ref);
+            return [
+                'ok' => false,
+                'message' => (string) ($grant['message'] ?? __('Purchase failed.', 'default')),
+                'balance' => isset($refund['balance']) ? (int) $refund['balance'] : (isset($debit['balance']) ? (int) $debit['balance'] : null),
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'item' => $item,
+            'balance' => isset($debit['balance']) ? (int) $debit['balance'] : null,
+        ];
+    }
+}
+
+if (!function_exists('hw_cosmetics_equip')) {
+    /**
+     * @return array{ok:bool,message?:string,category?:string}
+     */
+    function hw_cosmetics_equip($user_id, $item_id) {
+        global $wpdb;
+        $user_id = absint($user_id);
+        $item = hw_cosmetics_get_item($item_id);
+        if (!$item) {
+            return ['ok' => false, 'message' => __('Item not found.', 'default')];
+        }
+        if (!hw_cosmetics_user_owns($user_id, (int) $item['id'])) {
+            return ['ok' => false, 'message' => __('You do not own this item.', 'default')];
+        }
+        $category = (string) $item['category'];
+        $slots = function_exists('hw_cosmetics_slot_categories') ? hw_cosmetics_slot_categories() : hw_cosmetics_categories();
+        if (!in_array($category, $slots, true) || $category === 'pack') {
+            return ['ok' => false, 'message' => __('Invalid category.', 'default')];
+        }
+        $tbl = hw_cosmetics_table('hw_cosmetic_equipped');
+        $now = current_time('mysql');
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $existing = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM {$tbl} WHERE user_id = %d AND category = %s LIMIT 1",
+            $user_id,
+            $category
+        ));
+        if ($existing > 0) {
+            $wpdb->update(
+                $tbl,
+                ['item_id' => (int) $item['id'], 'updated_at' => $now],
+                ['id' => $existing],
+                ['%d', '%s'],
+                ['%d']
+            );
+        } else {
+            $wpdb->insert(
+                $tbl,
+                [
+                    'user_id' => $user_id,
+                    'category' => $category,
+                    'item_id' => (int) $item['id'],
+                    'updated_at' => $now,
+                ],
+                ['%d', '%s', '%d', '%s']
+            );
+        }
+        hw_cosmetics_equipped_map($user_id, true);
+        return ['ok' => true, 'category' => $category];
+    }
+}
+
+if (!function_exists('hw_cosmetics_unequip')) {
+    /**
+     * @return array{ok:bool,message?:string}
+     */
+    function hw_cosmetics_unequip($user_id, $category) {
+        global $wpdb;
+        $user_id = absint($user_id);
+        $category = sanitize_key((string) $category);
+        $slots = function_exists('hw_cosmetics_slot_categories') ? hw_cosmetics_slot_categories() : hw_cosmetics_categories();
+        if ($user_id <= 0 || !in_array($category, $slots, true)) {
+            return ['ok' => false, 'message' => __('Invalid request.', 'default')];
+        }
+        if ($category === 'pack') {
+            if (function_exists('hw_cosmetic_pack_set')) {
+                hw_cosmetic_pack_set($user_id, '');
+            }
+            hw_cosmetics_equipped_map($user_id, true);
+            return ['ok' => true];
+        }
+        $tbl = hw_cosmetics_table('hw_cosmetic_equipped');
+        $wpdb->delete($tbl, ['user_id' => $user_id, 'category' => $category], ['%d', '%s']);
+        hw_cosmetics_equipped_map($user_id, true);
+        return ['ok' => true];
+    }
+}
+
+if (!function_exists('hw_cosmetics_equipped_map')) {
+    /**
+     * @return array<string,array<string,mixed>> category => item
+     */
+    function hw_cosmetics_equipped_map($user_id, $flush = false) {
+        static $cache = [];
+        global $wpdb;
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return [];
+        }
+        if ($flush) {
+            unset($cache[$user_id]);
+        }
+        if (isset($cache[$user_id])) {
+            return $cache[$user_id];
+        }
+        hw_cosmetics_ensure_tables();
+        $eq = hw_cosmetics_table('hw_cosmetic_equipped');
+        $items = hw_cosmetics_table('hw_cosmetic_items');
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT e.category AS eq_category, i.*
+             FROM {$eq} e
+             INNER JOIN {$items} i ON i.id = e.item_id
+             WHERE e.user_id = %d AND e.item_id > 0",
+            $user_id
+        ), ARRAY_A);
+        $out = [];
+        foreach ((array) $rows as $row) {
+            $cat = sanitize_key((string) ($row['eq_category'] ?? ''));
+            $item = hw_cosmetics_normalize_item($row);
+            if ($cat !== '' && $item) {
+                $out[$cat] = $item;
+            }
+        }
+        $cache[$user_id] = $out;
+        return $out;
+    }
+}
+
+if (!function_exists('hw_cosmetics_equipped_item')) {
+    /**
+     * @return array<string,mixed>|null
+     */
+    function hw_cosmetics_equipped_item($user_id, $category) {
+        $map = hw_cosmetics_equipped_map($user_id);
+        $category = sanitize_key((string) $category);
+        return $map[$category] ?? null;
+    }
+}
+
+if (!function_exists('hw_cosmetics_showcase_get')) {
+    /**
+     * @return list<array<string,mixed>>
+     */
+    function hw_cosmetics_showcase_get($user_id) {
+        global $wpdb;
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return [];
+        }
+        $show = hw_cosmetics_table('hw_cosmetic_showcase');
+        $items = hw_cosmetics_table('hw_cosmetic_items');
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT s.slot, i.*
+             FROM {$show} s
+             INNER JOIN {$items} i ON i.id = s.item_id
+             WHERE s.user_id = %d AND s.item_id > 0
+             ORDER BY s.slot ASC
+             LIMIT 3",
+            $user_id
+        ), ARRAY_A);
+        $out = [];
+        foreach ((array) $rows as $row) {
+            $item = hw_cosmetics_normalize_item($row);
+            if ($item) {
+                $item['slot'] = (int) ($row['slot'] ?? 0);
+                $out[] = $item;
+            }
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('hw_cosmetics_showcase_set')) {
+    /**
+     * @param list<int> $item_ids Up to 3 owned item ids (order = slots).
+     * @return array{ok:bool,message?:string,showcase?:list}
+     */
+    function hw_cosmetics_showcase_set($user_id, array $item_ids) {
+        global $wpdb;
+        $user_id = absint($user_id);
+        $clean = [];
+        foreach ($item_ids as $id) {
+            $id = absint($id);
+            if ($id > 0 && !in_array($id, $clean, true)) {
+                $clean[] = $id;
+            }
+            if (count($clean) >= 3) {
+                break;
+            }
+        }
+        foreach ($clean as $id) {
+            if (!hw_cosmetics_user_owns($user_id, $id)) {
+                return ['ok' => false, 'message' => __('Showcase items must be owned.', 'default')];
+            }
+        }
+        $tbl = hw_cosmetics_table('hw_cosmetic_showcase');
+        $wpdb->delete($tbl, ['user_id' => $user_id], ['%d']);
+        $now = current_time('mysql');
+        $slot = 1;
+        foreach ($clean as $id) {
+            $wpdb->insert(
+                $tbl,
+                [
+                    'user_id' => $user_id,
+                    'slot' => $slot,
+                    'item_id' => $id,
+                    'updated_at' => $now,
+                ],
+                ['%d', '%d', '%d', '%s']
+            );
+            $slot++;
+        }
+        return ['ok' => true, 'showcase' => hw_cosmetics_showcase_get($user_id)];
+    }
+}
+
+if (!function_exists('hw_cosmetics_shop_list')) {
+    /**
+     * @param array<string,mixed> $args
+     * @return list<array<string,mixed>>
+     */
+    function hw_cosmetics_shop_list(array $args = []) {
+        global $wpdb;
+        hw_cosmetics_ensure_tables();
+        $tbl = hw_cosmetics_table('hw_cosmetic_items');
+        $where = ['is_active = 1'];
+        $params = [];
+
+        $category = sanitize_key((string) ($args['category'] ?? ''));
+        if ($category !== '' && in_array($category, hw_cosmetics_categories(), true)) {
+            $where[] = 'category = %s';
+            $params[] = $category;
+        }
+        $rarity = sanitize_key((string) ($args['rarity'] ?? ''));
+        if ($rarity !== '' && in_array($rarity, hw_cosmetics_rarities(), true)) {
+            $where[] = 'rarity = %s';
+            $params[] = $rarity;
+        }
+        $currency = sanitize_key((string) ($args['currency'] ?? ''));
+        if ($currency === 'wisps' || $currency === 'site_currency') {
+            $where[] = "currency_type = 'site_currency'";
+        } elseif ($currency === 'embers' || $currency === 'real_money') {
+            $where[] = "currency_type = 'real_money'";
+        }
+        $min_price = isset($args['min_price']) ? (int) $args['min_price'] : null;
+        $max_price = isset($args['max_price']) ? (int) $args['max_price'] : null;
+        if ($min_price !== null) {
+            $where[] = 'price >= %d';
+            $params[] = $min_price;
+        }
+        if ($max_price !== null) {
+            $where[] = 'price <= %d';
+            $params[] = $max_price;
+        }
+
+        $sql = 'SELECT * FROM ' . $tbl . ' WHERE ' . implode(' AND ', $where);
+        $sort = sanitize_key((string) ($args['sort'] ?? 'rarity'));
+        $rarity_order = "FIELD(rarity,'common','uncommon','rare','epic','legendary')";
+        if ($sort === 'price_asc') {
+            $sql .= ' ORDER BY price ASC, sort_order ASC, id ASC';
+        } elseif ($sort === 'price_desc') {
+            $sql .= ' ORDER BY price DESC, sort_order ASC, id ASC';
+        } elseif ($sort === 'name') {
+            $sql .= ' ORDER BY name ASC, id ASC';
+        } else {
+            $sql .= ' ORDER BY ' . $rarity_order . ' DESC, sort_order ASC, id ASC';
+        }
+
+        if (!empty($params)) {
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+            $sql = $wpdb->prepare($sql, $params);
+        }
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+        $rows = $wpdb->get_results($sql, ARRAY_A);
+        $out = [];
+        foreach ((array) $rows as $row) {
+            $item = hw_cosmetics_normalize_item($row);
+            if (!$item) {
+                continue;
+            }
+            $item['purchasable'] = hw_cosmetics_item_purchasable($item);
+            $item['in_season'] = hw_cosmetics_item_in_season($item);
+            $out[] = $item;
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('hw_cosmetics_inventory_list')) {
+    /**
+     * @return list<array<string,mixed>>
+     */
+    function hw_cosmetics_inventory_list($user_id) {
+        global $wpdb;
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return [];
+        }
+        $inv = hw_cosmetics_table('hw_cosmetic_inventory');
+        $items = hw_cosmetics_table('hw_cosmetic_items');
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT i.*, inv.acquired_via, inv.acquired_at
+             FROM {$inv} inv
+             INNER JOIN {$items} i ON i.id = inv.item_id
+             WHERE inv.user_id = %d
+             ORDER BY inv.acquired_at DESC, i.id DESC",
+            $user_id
+        ), ARRAY_A);
+        $equipped = hw_cosmetics_equipped_map($user_id);
+        $equipped_ids = [];
+        foreach ($equipped as $item) {
+            $equipped_ids[(int) $item['id']] = true;
+        }
+        $out = [];
+        foreach ((array) $rows as $row) {
+            $item = hw_cosmetics_normalize_item($row);
+            if (!$item) {
+                continue;
+            }
+            $item['acquired_via'] = (string) ($row['acquired_via'] ?? '');
+            $item['acquired_at'] = (string) ($row['acquired_at'] ?? '');
+            $item['equipped'] = isset($equipped_ids[(int) $item['id']]);
+            $out[] = $item;
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('hw_cosmetics_pack_item_payload')) {
+    /**
+     * Shop/inventory card for a profile cosmetic pack.
+     *
+     * @param array<string,mixed> $pack
+     * @return array<string,mixed>
+     */
+    function hw_cosmetics_pack_item_payload($user_id, array $pack) {
+        $user_id = absint($user_id);
+        $pack_id = sanitize_key((string) ($pack['id'] ?? ''));
+        $owned = $user_id > 0 && function_exists('hw_cosmetic_pack_user_owns')
+            ? hw_cosmetic_pack_user_owns($user_id, $pack_id)
+            : !empty($pack['owned_by_default']);
+        $equipped = $user_id > 0 && function_exists('hw_cosmetic_pack_get')
+            ? (hw_cosmetic_pack_get($user_id) === $pack_id)
+            : false;
+        $rarity = sanitize_key((string) ($pack['rarity'] ?? ''));
+        if ($rarity === '') {
+            $rarity = !empty($pack['grant']) ? 'legendary' : 'common';
+        }
+        $avatar = ($user_id > 0) ? (string) get_avatar_url($user_id, ['size' => 96]) : '';
+        if ($avatar === '') {
+            $avatar = (string) get_avatar_url(0, ['size' => 96, 'default' => 'mp']);
+        }
+        $acq = !empty($pack['exclusive_label'])
+            ? (string) $pack['exclusive_label']
+            : __('Starter pack', 'default');
+        return [
+            'id' => 0,
+            'pack_id' => $pack_id,
+            'kind' => 'pack',
+            'slug' => 'pack-' . $pack_id,
+            'name' => (string) ($pack['title'] ?? $pack_id),
+            'category' => 'pack',
+            'rarity' => $rarity,
+            'source_type' => !empty($pack['grant']) ? 'earned' : 'owned',
+            'currency_type' => 'none',
+            'price' => 0,
+            'purchasable' => false,
+            'owned' => $owned,
+            'equipped' => $equipped,
+            'acquisition_label' => $acq,
+            'asset_key' => $pack_id,
+            'blurb' => (string) ($pack['blurb'] ?? ''),
+            'theme_url' => (string) ($pack['atmosphere']['url'] ?? ''),
+            'frame_url' => (string) ($pack['frame']['url'] ?? ''),
+            'badge_url' => (string) ($pack['badge']['url'] ?? ''),
+            'avatar_url' => $avatar,
+            'in_season' => true,
+        ];
+    }
+}
+
+if (!function_exists('hw_cosmetics_pack_shop_items')) {
+    /**
+     * @return list<array<string,mixed>>
+     */
+    function hw_cosmetics_pack_shop_items($user_id, array $args = []) {
+        if (!function_exists('hw_cosmetic_packs_catalog')) {
+            return [];
+        }
+        $rarity = sanitize_key((string) ($args['rarity'] ?? ''));
+        $currency = sanitize_key((string) ($args['currency'] ?? ''));
+        if ($currency === 'wisps' || $currency === 'site_currency' || $currency === 'embers' || $currency === 'real_money') {
+            return [];
+        }
+        $out = [];
+        foreach (hw_cosmetic_packs_catalog() as $pack) {
+            $item = hw_cosmetics_pack_item_payload($user_id, $pack);
+            if ($rarity !== '' && $item['rarity'] !== $rarity) {
+                continue;
+            }
+            $out[] = $item;
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('hw_cosmetics_filter_retired_look_items')) {
+    /**
+     * Hide CSS-stub theme/border SKUs — packs replaced them.
+     *
+     * @param list<array<string,mixed>> $items
+     * @return list<array<string,mixed>>
+     */
+    function hw_cosmetics_filter_retired_look_items(array $items) {
+        $out = [];
+        foreach ($items as $item) {
+            $cat = (string) ($item['category'] ?? '');
+            if ($cat === 'theme' || $cat === 'border') {
+                continue;
+            }
+            $out[] = $item;
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('hw_cosmetics_shop_list_for_hub')) {
+    /**
+     * @param array<string,mixed> $args
+     * @return list<array<string,mixed>>
+     */
+    function hw_cosmetics_shop_list_for_hub($user_id, array $args = []) {
+        $user_id = absint($user_id);
+        $category = sanitize_key((string) ($args['category'] ?? ''));
+        $packs = hw_cosmetics_pack_shop_items($user_id, $args);
+        if ($category === 'pack') {
+            return $packs;
+        }
+        if ($category === 'theme' || $category === 'border') {
+            return [];
+        }
+        $items = hw_cosmetics_filter_retired_look_items(hw_cosmetics_shop_list($args));
+        if ($category === '') {
+            return array_merge($packs, $items);
+        }
+        return $items;
+    }
+}
+
+if (!function_exists('hw_cosmetics_inventory_list_for_hub')) {
+    /**
+     * @return list<array<string,mixed>>
+     */
+    function hw_cosmetics_inventory_list_for_hub($user_id) {
+        $user_id = absint($user_id);
+        $packs = [];
+        foreach (hw_cosmetics_pack_shop_items($user_id) as $pack) {
+            if (!empty($pack['owned'])) {
+                $packs[] = $pack;
+            }
+        }
+        $items = hw_cosmetics_filter_retired_look_items(hw_cosmetics_inventory_list($user_id));
+        return array_merge($packs, $items);
+    }
+}
+
+if (!function_exists('hw_cosmetics_equip_pack')) {
+    /**
+     * @return array{ok:bool,message?:string,pack_id?:string}
+     */
+    function hw_cosmetics_equip_pack($user_id, $pack_id) {
+        $user_id = absint($user_id);
+        $pack_id = function_exists('hw_cosmetic_pack_sanitize') ? hw_cosmetic_pack_sanitize($pack_id) : sanitize_key((string) $pack_id);
+        if ($user_id <= 0) {
+            return ['ok' => false, 'message' => __('Sign in required.', 'default')];
+        }
+        if ($pack_id === '') {
+            return ['ok' => false, 'message' => __('Unknown pack.', 'default')];
+        }
+        if (function_exists('hw_cosmetic_pack_user_owns') && !hw_cosmetic_pack_user_owns($user_id, $pack_id)) {
+            return ['ok' => false, 'message' => __('You do not own this pack.', 'default')];
+        }
+        hw_cosmetic_pack_set($user_id, $pack_id);
+        return ['ok' => true, 'pack_id' => $pack_id];
+    }
+}
+
+/* ---------- Display helpers (equipped pack is the look unit) ---------- */
+
+if (!function_exists('hw_cosmetics_shell_class')) {
+    function hw_cosmetics_shell_class($user_id) {
+        $pack = function_exists('hw_cosmetic_pack_shell_class') ? trim(hw_cosmetic_pack_shell_class($user_id)) : '';
+        if ($pack !== '') {
+            return ' ' . $pack;
+        }
+        $theme = hw_cosmetics_equipped_item($user_id, 'theme');
+        $parts = [];
+        if ($theme && !empty($theme['asset_key'])) {
+            $parts[] = 'hw-cosmetic-item';
+            $parts[] = 'hw-cosmetic-theme--' . sanitize_html_class((string) $theme['asset_key']);
+        }
+        $border = hw_cosmetics_equipped_item($user_id, 'border');
+        if ($border && !empty($border['asset_key'])) {
+            $parts[] = 'hw-cosmetic-border--' . sanitize_html_class((string) $border['asset_key']);
+        }
+        return $parts ? ' ' . implode(' ', $parts) : '';
+    }
+}
+
+if (!function_exists('hw_cosmetics_username_effect')) {
+    function hw_cosmetics_username_effect($user_id) {
+        if (function_exists('hw_cosmetic_pack_get') && hw_cosmetic_pack_get($user_id) !== '') {
+            return function_exists('hw_cosmetic_pack_username_effect')
+                ? hw_cosmetic_pack_username_effect($user_id)
+                : '';
+        }
+        $item = hw_cosmetics_equipped_item($user_id, 'username_effect');
+        if ($item && !empty($item['asset_key'])) {
+            return sanitize_key((string) $item['asset_key']);
+        }
+        return '';
+    }
+}
+
+if (!function_exists('hw_cosmetics_render_badge')) {
+    function hw_cosmetics_render_badge($user_id) {
+        if (function_exists('hw_cosmetic_pack_get') && hw_cosmetic_pack_get($user_id) !== ''
+            && function_exists('hw_cosmetic_pack_render_badge')) {
+            return hw_cosmetic_pack_render_badge($user_id);
+        }
+        $html = '';
+        $item = hw_cosmetics_equipped_item($user_id, 'badge');
+        if ($item) {
+            $label = (string) ($item['name'] ?? __('Cosmetic badge', 'default'));
+            $key = sanitize_html_class((string) ($item['asset_key'] ?? 'badge'));
+            $url = '';
+            if (!empty($item['meta']['image_url'])) {
+                $url = esc_url((string) $item['meta']['image_url']);
+            }
+            if ($url !== '') {
+                $html .= sprintf(
+                    '<span class="hw-cosmetic-badge hw-cosmetic-badge--%1$s" title="%2$s"><img class="hw-cosmetic-badge__img" src="%3$s" alt="" width="22" height="22" loading="lazy" decoding="async" /><span class="screen-reader-text">%2$s</span></span>',
+                    $key,
+                    esc_attr($label),
+                    $url
+                );
+            } else {
+                $html .= sprintf(
+                    '<span class="hw-cosmetic-badge hw-cosmetic-badge--%1$s hw-cosmetic-badge--glyph" title="%2$s" aria-hidden="true"></span><span class="screen-reader-text">%2$s</span>',
+                    $key,
+                    esc_html($label)
+                );
+            }
+        }
+        return $html;
+    }
+}
+
+if (!function_exists('hw_cosmetics_render_frame')) {
+    function hw_cosmetics_render_frame($user_id) {
+        if (function_exists('hw_cosmetic_pack_get') && hw_cosmetic_pack_get($user_id) !== ''
+            && function_exists('hw_cosmetic_pack_render_frame')) {
+            return hw_cosmetic_pack_render_frame($user_id);
+        }
+        $item = hw_cosmetics_equipped_item($user_id, 'border');
+        if ($item) {
+            $label = (string) ($item['name'] ?? __('Profile frame', 'default'));
+            $key = sanitize_html_class((string) ($item['asset_key'] ?? 'border'));
+            $url = !empty($item['meta']['image_url']) ? esc_url((string) $item['meta']['image_url']) : '';
+            if ($url !== '') {
+                return sprintf(
+                    '<span class="hw-cosmetic-frame hw-cosmetic-frame--%1$s" aria-hidden="true"><img class="hw-cosmetic-frame__img" src="%2$s" alt="" width="160" height="160" loading="lazy" decoding="async" /></span><span class="screen-reader-text">%3$s</span>',
+                    $key,
+                    $url,
+                    esc_html($label)
+                );
+            }
+            return sprintf(
+                '<span class="hw-cosmetic-frame hw-cosmetic-frame--%1$s hw-cosmetic-frame--css" aria-hidden="true"></span><span class="screen-reader-text">%2$s</span>',
+                $key,
+                esc_html($label)
+            );
+        }
+        return '';
+    }
+}
+
+if (!function_exists('hw_cosmetics_flair_avatar_html')) {
+    /**
+     * Compact avatar + equipped pack frame for comments, reviews, social.
+     *
+     * @param array{class?:string,alt?:string,size?:int} $args
+     */
+    function hw_cosmetics_flair_avatar_html($user_id, $avatar_url = '', $args = []) {
+        $user_id = absint($user_id);
+        $class = trim((string) ($args['class'] ?? 'hw-flair-avatar'));
+        if ($class === '') {
+            $class = 'hw-flair-avatar';
+        }
+        $alt = (string) ($args['alt'] ?? '');
+        $size = isset($args['size']) ? max(16, (int) $args['size']) : 40;
+        if ($avatar_url === '' && $user_id > 0) {
+            $avatar_url = (string) get_avatar_url($user_id, ['size' => max(48, $size * 2)]);
+        }
+        if ($avatar_url === '') {
+            return '';
+        }
+        $pack_id = ($user_id > 0 && function_exists('hw_cosmetic_pack_get')) ? hw_cosmetic_pack_get($user_id) : '';
+        if ($pack_id !== '') {
+            $class .= ' hw-cosmetic-pack hw-cosmetic-pack--' . sanitize_html_class($pack_id);
+        }
+        $frame = ($user_id > 0 && function_exists('hw_cosmetics_render_frame'))
+            ? hw_cosmetics_render_frame($user_id)
+            : '';
+        return sprintf(
+            '<span class="%1$s"><img class="hw-profile__avatar" src="%2$s" alt="%3$s" width="%4$d" height="%4$d" loading="lazy" decoding="async" />%5$s</span>',
+            esc_attr($class),
+            esc_url($avatar_url),
+            esc_attr($alt),
+            $size,
+            $frame
+        );
+    }
+}
+
+if (!function_exists('hw_cosmetics_author_flair')) {
+    /**
+     * Compact flair payload for comments / social / reviews.
+     *
+     * @return array{badge_html:string,username_effect:string,badge_key:string,badge_url:string,pack_id:string,frame_html:string,frame_url:string}
+     */
+    function hw_cosmetics_author_flair($user_id) {
+        static $cache = [];
+        $empty = [
+            'badge_html' => '',
+            'username_effect' => '',
+            'badge_key' => '',
+            'badge_url' => '',
+            'pack_id' => '',
+            'frame_html' => '',
+            'frame_url' => '',
+        ];
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return $empty;
+        }
+        if (isset($cache[$user_id])) {
+            return $cache[$user_id];
+        }
+        $pack_id = function_exists('hw_cosmetic_pack_get') ? hw_cosmetic_pack_get($user_id) : '';
+        $pack = ($pack_id !== '' && function_exists('hw_cosmetic_pack_resolve'))
+            ? hw_cosmetic_pack_resolve($user_id)
+            : null;
+        $badge_item = hw_cosmetics_equipped_item($user_id, 'badge');
+        $badge_url = '';
+        if (is_array($pack) && !empty($pack['badge']['url'])) {
+            $badge_url = (string) $pack['badge']['url'];
+        } elseif ($badge_item && !empty($badge_item['meta']['image_url'])) {
+            $badge_url = (string) $badge_item['meta']['image_url'];
+        }
+        $badge_key = $pack_id !== ''
+            ? $pack_id
+            : ($badge_item ? sanitize_key((string) ($badge_item['asset_key'] ?? '')) : '');
+        $cache[$user_id] = [
+            'badge_html' => hw_cosmetics_render_badge($user_id),
+            'username_effect' => hw_cosmetics_username_effect($user_id),
+            'badge_key' => $badge_key,
+            'badge_url' => $badge_url,
+            'pack_id' => $pack_id,
+            'frame_html' => hw_cosmetics_render_frame($user_id),
+            'frame_url' => (is_array($pack) && !empty($pack['frame']['url'])) ? (string) $pack['frame']['url'] : '',
+        ];
+        return $cache[$user_id];
+    }
+}
+
+if (!function_exists('hw_cosmetics_display_name_html')) {
+    /**
+     * Username + pack badge, optionally linked.
+     */
+    function hw_cosmetics_display_name_html($user_id, $name, $url = '') {
+        $user_id = absint($user_id);
+        $name = (string) $name;
+        $effect = ($user_id > 0 && function_exists('hw_cosmetics_username_effect'))
+            ? hw_cosmetics_username_effect($user_id)
+            : '';
+        $badge = ($user_id > 0 && function_exists('hw_cosmetics_render_badge'))
+            ? hw_cosmetics_render_badge($user_id)
+            : '';
+        $name_html = esc_html($name);
+        if ($effect !== '') {
+            $name_html = '<span class="hw-uname--' . sanitize_html_class($effect) . '">' . $name_html . '</span>';
+        }
+        $inner = $name_html . $badge;
+        if ($url !== '') {
+            return '<a href="' . esc_url($url) . '">' . $inner . '</a>';
+        }
+        return '<strong>' . $inner . '</strong>';
+    }
+}
+
+if (!function_exists('hw_cosmetics_flair_surface')) {
+    /**
+     * Surfaces that render username badges / frames.
+     */
+    function hw_cosmetics_flair_surface() {
+        if (function_exists('hw_cosmetics_is_page') && hw_cosmetics_is_page()) {
+            return true;
+        }
+        if (function_exists('hw_profile_is_page') && hw_profile_is_page()) {
+            return true;
+        }
+        if (is_singular(['story', 'chapter'])) {
+            return true;
+        }
+        if (function_exists('hw_messages_is_page') && hw_messages_is_page()) {
+            return true;
+        }
+        if (function_exists('hw_arena_is_page') && hw_arena_is_page()) {
+            return true;
+        }
+        $post = is_singular('page') ? get_queried_object() : null;
+        if ($post instanceof WP_Post) {
+            $slug = (string) $post->post_name;
+            if (in_array($slug, ['communities', 'social', 'feed'], true)) {
+                return true;
+            }
+            $content = (string) $post->post_content;
+            if (has_shortcode($content, 'hearthwrite_communities')
+                || has_shortcode($content, 'hearthwrite_social')) {
+                return true;
+            }
+        }
+        if (isset($_GET['hw_space']) && sanitize_key((string) wp_unslash($_GET['hw_space'])) !== '') {
+            return true;
+        }
+        return false;
+    }
+}
+
+if (!function_exists('hw_cosmetics_enqueue_flair_css')) {
+    function hw_cosmetics_enqueue_flair_css() {
+        if (is_admin() || !hw_cosmetics_flair_surface()) {
+            return;
+        }
+        $dir = get_stylesheet_directory();
+        $uri = get_stylesheet_directory_uri();
+        $css = trailingslashit($dir) . 'CSS/HearthWriteCosmeticsFlair.css';
+        if (!is_readable($css)) {
+            return;
+        }
+        wp_enqueue_style(
+            'hw-cosmetics-flair',
+            trailingslashit($uri) . 'CSS/HearthWriteCosmeticsFlair.css',
+            (wp_style_is('hw-cosmetic-packs', 'registered') || wp_style_is('hw-cosmetic-packs', 'enqueued'))
+                ? ['hw-cosmetic-packs']
+                : [],
+            (string) filemtime($css)
+        );
+    }
+}
+add_action('wp_enqueue_scripts', 'hw_cosmetics_enqueue_flair_css', 47);

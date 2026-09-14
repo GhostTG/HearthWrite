@@ -406,7 +406,164 @@ if (!function_exists('hw_seo_resolve_description')) {
         if (function_exists('hw_suggestions_is_page') && hw_suggestions_is_page()) {
             return __('Post ideas, report bugs, and vote on what Hearthwrite should build next.', 'default');
         }
+        if (is_singular('story')) {
+            return hw_seo_story_description((int) get_the_ID());
+        }
+        if (is_singular('chapter')) {
+            return hw_seo_chapter_description((int) get_the_ID());
+        }
+        if (function_exists('hw_profile_is_page') && hw_profile_is_page()) {
+            return hw_seo_profile_description();
+        }
         return null;
+    }
+}
+
+if (!function_exists('hw_seo_trim_plain')) {
+    function hw_seo_trim_plain($text, $max = 160) {
+        $text = trim(preg_replace('/\s+/', ' ', wp_strip_all_tags((string) $text)));
+        if ($text === '') {
+            return '';
+        }
+        if (function_exists('mb_strlen') && mb_strlen($text) > $max) {
+            return rtrim(mb_substr($text, 0, $max - 1)) . '…';
+        }
+        if (strlen($text) > $max) {
+            return rtrim(substr($text, 0, $max - 1)) . '…';
+        }
+        return $text;
+    }
+}
+
+if (!function_exists('hw_seo_story_description')) {
+    function hw_seo_story_description($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return '';
+        }
+        $excerpt = (string) get_the_excerpt($story_id);
+        if ($excerpt === '') {
+            foreach (['blurb', 'hw_blurb', 'synopsis'] as $key) {
+                $meta = (string) get_post_meta($story_id, $key, true);
+                if ($meta !== '') {
+                    $excerpt = $meta;
+                    break;
+                }
+            }
+        }
+        if ($excerpt === '') {
+            $excerpt = (string) get_post_field('post_content', $story_id);
+        }
+        $trimmed = hw_seo_trim_plain($excerpt);
+        if ($trimmed !== '') {
+            return $trimmed;
+        }
+        return sprintf(
+            /* translators: %s: story title */
+            __('Read %s, a web serial on Hearthwrite.', 'default'),
+            get_the_title($story_id)
+        );
+    }
+}
+
+if (!function_exists('hw_seo_chapter_description')) {
+    function hw_seo_chapter_description($chapter_id) {
+        $chapter_id = absint($chapter_id);
+        if ($chapter_id <= 0) {
+            return '';
+        }
+        $story_id = (int) get_post_meta($chapter_id, 'story_id', true);
+        $story = $story_id > 0 ? get_the_title($story_id) : '';
+        $excerpt = hw_seo_trim_plain((string) get_the_excerpt($chapter_id), 140);
+        if ($excerpt === '') {
+            $excerpt = hw_seo_trim_plain((string) get_post_field('post_content', $chapter_id), 140);
+        }
+        if ($story !== '' && $excerpt !== '') {
+            return $story . ' — ' . $excerpt;
+        }
+        if ($excerpt !== '') {
+            return $excerpt;
+        }
+        if ($story !== '') {
+            return sprintf(
+                /* translators: %s: story title */
+                __('A chapter of %s on Hearthwrite.', 'default'),
+                $story
+            );
+        }
+        return __('Read this chapter on Hearthwrite.', 'default');
+    }
+}
+
+if (!function_exists('hw_seo_profile_user_id')) {
+    function hw_seo_profile_user_id() {
+        if (isset($_GET['user'])) {
+            return absint(wp_unslash($_GET['user']));
+        }
+        return is_user_logged_in() ? get_current_user_id() : 0;
+    }
+}
+
+if (!function_exists('hw_seo_profile_description')) {
+    function hw_seo_profile_description() {
+        $uid = hw_seo_profile_user_id();
+        if ($uid <= 0) {
+            return __('Member profiles on Hearthwrite.', 'default');
+        }
+        $bio = '';
+        if (function_exists('hw_profile_get_bio')) {
+            $bio = (string) hw_profile_get_bio($uid);
+        }
+        if ($bio === '') {
+            $bio = (string) get_user_meta($uid, 'hw_profile_bio', true);
+        }
+        $trimmed = hw_seo_trim_plain($bio);
+        if ($trimmed !== '') {
+            return $trimmed;
+        }
+        $name = (string) get_the_author_meta('display_name', $uid);
+        if ($name === '') {
+            return __('A Hearthwrite member profile.', 'default');
+        }
+        return sprintf(
+            /* translators: %s: display name */
+            __('%s on Hearthwrite — stories, shelves, and reading life.', 'default'),
+            $name
+        );
+    }
+}
+
+if (!function_exists('hw_seo_is_private_surface')) {
+    /**
+     * Account / money / inbox surfaces should not be indexed.
+     */
+    function hw_seo_is_private_surface() {
+        if (function_exists('hw_author_dashboard_is_studio_page') && hw_author_dashboard_is_studio_page()) {
+            return true;
+        }
+        if (function_exists('hw_settings_is_page') && hw_settings_is_page()) {
+            return true;
+        }
+        if (function_exists('hw_wallet_is_page') && hw_wallet_is_page()) {
+            return true;
+        }
+        if (function_exists('hw_messages_is_page') && hw_messages_is_page()) {
+            return true;
+        }
+        if (function_exists('hw_notifications_is_page') && hw_notifications_is_page()) {
+            return true;
+        }
+        if (function_exists('hw_cosmetics_is_page') && hw_cosmetics_is_page()) {
+            return true;
+        }
+        if (!is_singular('page')) {
+            return false;
+        }
+        $post = get_queried_object();
+        if (!($post instanceof WP_Post)) {
+            return false;
+        }
+        return in_array((string) $post->post_name, ['wallet', 'settings', 'studio', 'messages', 'notifications', 'cosmetics'], true);
     }
 }
 
@@ -434,6 +591,99 @@ if (!function_exists('hw_seo_meta_description_output')) {
     }
 }
 add_action('wp_head', 'hw_seo_meta_description_output', 2);
+
+if (!function_exists('hw_seo_open_graph_output')) {
+    function hw_seo_open_graph_output() {
+        if (is_admin() || hw_seo_is_private_surface()) {
+            return;
+        }
+        $title = wp_get_document_title();
+        $desc = hw_seo_resolve_description();
+        $url = '';
+        $image = '';
+        $type = 'website';
+
+        if (is_singular('story')) {
+            $id = (int) get_the_ID();
+            $url = (string) get_permalink($id);
+            $type = 'book';
+            $image = (string) get_the_post_thumbnail_url($id, 'large');
+            if ($desc === null || $desc === '') {
+                $desc = hw_seo_story_description($id);
+            }
+        } elseif (is_singular('chapter')) {
+            $id = (int) get_the_ID();
+            $url = (string) get_permalink($id);
+            $type = 'article';
+            $story_id = (int) get_post_meta($id, 'story_id', true);
+            if ($story_id > 0) {
+                $image = (string) get_the_post_thumbnail_url($story_id, 'large');
+            }
+            if ($image === '') {
+                $image = (string) get_the_post_thumbnail_url($id, 'large');
+            }
+            if ($desc === null || $desc === '') {
+                $desc = hw_seo_chapter_description($id);
+            }
+        } elseif (function_exists('hw_profile_is_page') && hw_profile_is_page()) {
+            $uid = hw_seo_profile_user_id();
+            $url = function_exists('hw_profile_url_for_user') && $uid > 0
+                ? (string) hw_profile_url_for_user($uid)
+                : home_url('/profile/');
+            $type = 'profile';
+            if ($uid > 0) {
+                $image = (string) get_avatar_url($uid, ['size' => 256]);
+            }
+        } else {
+            $url = home_url(add_query_arg([]));
+        }
+
+        if ($image === '') {
+            $icon = (int) get_option('site_icon');
+            if ($icon > 0) {
+                $src = wp_get_attachment_image_url($icon, 'full');
+                $image = is_string($src) ? $src : '';
+            }
+        }
+
+        $site = hw_seo_site_name();
+        echo '<meta property="og:site_name" content="' . esc_attr($site) . '" />' . "\n";
+        echo '<meta property="og:type" content="' . esc_attr($type) . '" />' . "\n";
+        echo '<meta property="og:title" content="' . esc_attr($title) . '" />' . "\n";
+        if ($url !== '') {
+            echo '<meta property="og:url" content="' . esc_url($url) . '" />' . "\n";
+        }
+        if (is_string($desc) && $desc !== '') {
+            echo '<meta property="og:description" content="' . esc_attr($desc) . '" />' . "\n";
+            echo '<meta name="twitter:description" content="' . esc_attr($desc) . '" />' . "\n";
+        }
+        if ($image !== '') {
+            echo '<meta property="og:image" content="' . esc_url($image) . '" />' . "\n";
+            echo '<meta name="twitter:image" content="' . esc_url($image) . '" />' . "\n";
+        }
+        echo '<meta name="twitter:card" content="' . esc_attr($image !== '' ? 'summary_large_image' : 'summary') . '" />' . "\n";
+        echo '<meta name="twitter:title" content="' . esc_attr($title) . '" />' . "\n";
+    }
+}
+add_action('wp_head', 'hw_seo_open_graph_output', 3);
+
+if (!function_exists('hw_seo_robots_filter')) {
+    /**
+     * @param array<string,mixed> $robots
+     * @return array<string,mixed>
+     */
+    function hw_seo_robots_filter($robots) {
+        if (!is_array($robots)) {
+            $robots = [];
+        }
+        if (hw_seo_is_private_surface()) {
+            $robots['noindex'] = true;
+            $robots['nofollow'] = true;
+        }
+        return $robots;
+    }
+}
+add_filter('wp_robots', 'hw_seo_robots_filter', 20);
 
 if (!function_exists('hw_seo_client_payload')) {
     /**

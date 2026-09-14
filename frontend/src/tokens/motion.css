@@ -1,0 +1,6 @@
+:root {
+  --hw-duration-fast: 0.18s;
+  --hw-duration-med: 0.28s;
+  --hw-duration-slow: 0.55s;
+  --hw-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

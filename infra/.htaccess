@@ -1,0 +1,22 @@
+# Nothing under infra/ is meant to be served over HTTP.
+#
+# This directory sits inside the web root because the repo root is the web
+# root. Before this file existed, infra/reports/*.json, infra/config/
+# urls.local.json, and a directory listing of infra/backups/ were all fetchable
+# by anyone -- including database dumps. The reports also enumerate table
+# names, story IDs, and absolute server paths.
+#
+# Everything here is developer and operator tooling, run from the CLI. Denying
+# the whole tree is correct; there is no file under it a browser should reach.
+
+<IfModule mod_authz_core.c>
+    # Apache 2.4+
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    # Apache 2.2
+    Order allow,deny
+    Deny from all
+</IfModule>
+
+Options -Indexes

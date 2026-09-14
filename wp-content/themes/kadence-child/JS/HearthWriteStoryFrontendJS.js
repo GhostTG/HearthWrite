@@ -34,7 +34,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }).then(res => res.json());
   }
 
-  const STORY_MODAL_SELECTOR = "[data-hw-review-modal], [data-hw-cover-modal], [data-hw-description-modal], [data-hw-rating-modal]";
+  const STORY_MODAL_SELECTOR = "[data-hw-review-modal], [data-hw-cover-modal], [data-hw-description-modal], [data-hw-rating-modal], [data-hw-art-lightbox]";
 
   function isInsideStorySystem(el) {
     return (
@@ -43,7 +43,8 @@ document.addEventListener("DOMContentLoaded", function () {
       el.closest("[data-hw-review-modal]") ||
       el.closest("[data-hw-cover-modal]") ||
       el.closest("[data-hw-description-modal]") ||
-      el.closest("[data-hw-rating-modal]")
+      el.closest("[data-hw-rating-modal]") ||
+      el.closest("[data-hw-art-lightbox]")
     );
   }
 
@@ -378,6 +379,30 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (cards.length > 1) {
       setInterval(() => show(active + 1), 6500);
+
+      let startX = 0;
+      let startY = 0;
+      let locked = "";
+      featured.addEventListener("touchstart", function (e) {
+        if (!e.touches[0]) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        locked = "";
+      }, { passive: true });
+      featured.addEventListener("touchmove", function (e) {
+        if (!e.touches[0] || locked) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+          locked = Math.abs(dx) > Math.abs(dy) ? "h" : "v";
+        }
+      }, { passive: true });
+      featured.addEventListener("touchend", function (e) {
+        if (locked !== "h" || !e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        if (dx <= -42) show(active + 1);
+        else if (dx >= 42) show(active - 1);
+      }, { passive: true });
     }
   }
 
@@ -752,6 +777,12 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
+    if (action === "art-close-lightbox") {
+      e.preventDefault();
+      closeModals();
+      return;
+    }
+
     if (action === "open-description-modal") {
       e.preventDefault();
       closeDropdowns();
@@ -826,6 +857,223 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
   });
+
+  const artRoot = root.querySelector("[data-hw-story-art]");
+  if (artRoot) {
+    const artForm = artRoot.querySelector("[data-hw-art-form]");
+    if (artForm) {
+      artForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if (!hasCore) return;
+        const message = artRoot.querySelector("[data-hw-art-message]");
+        if (message) message.textContent = "Submitting...";
+        const formData = new FormData(artForm);
+        formData.append("action", "hw_story_art_submit");
+        formData.append("nonce", HearthwriteCore.nonce);
+        formData.append("story_id", storyId);
+        if (artForm.querySelector("[name='license_agreed']")?.checked) {
+          formData.set("license_agreed", "1");
+        }
+        if (artForm.querySelector("[name='is_nsfw']")?.checked) {
+          formData.set("is_nsfw", "1");
+        } else {
+          formData.set("is_nsfw", "0");
+        }
+        const submitBtn = artForm.querySelector("[type='submit']");
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          const res = await fetch(HearthwriteCore.ajaxUrl, {
+            method: "POST",
+            credentials: "same-origin",
+            body: formData
+          }).then(r => r.json());
+          if (!res.success) {
+            if (submitBtn) submitBtn.disabled = false;
+            if (message) message.textContent = res.data?.message || "Could not submit.";
+            return;
+          }
+          if (message) message.textContent = res.data?.message || "Submitted.";
+          setTimeout(() => window.location.reload(), 700);
+        } catch (err) {
+          if (submitBtn) submitBtn.disabled = false;
+          if (message) message.textContent = "Error submitting artwork.";
+        }
+      });
+    }
+    const cadence = artRoot.querySelector("[data-hw-art-cadence]");
+    if (cadence) {
+      cadence.addEventListener("change", function () {
+        post("hw_story_art_notify_pref", { cadence: cadence.value }).catch(() => {});
+      });
+    }
+    artRoot.addEventListener("click", async function (e) {
+      const menuToggle = e.target.closest("[data-hw-action='art-menu-toggle']");
+      if (menuToggle && artRoot.contains(menuToggle)) {
+        e.preventDefault();
+        e.stopPropagation();
+        const menu = menuToggle.closest(".hw-story-art__menu");
+        const panel = menu ? menu.querySelector(".hw-story-art__menu-panel") : null;
+        const open = menuToggle.getAttribute("aria-expanded") === "true";
+        artRoot.querySelectorAll(".hw-story-art__menu-toggle").forEach(btn => {
+          btn.setAttribute("aria-expanded", "false");
+          const p = btn.closest(".hw-story-art__menu")?.querySelector(".hw-story-art__menu-panel");
+          if (p) p.hidden = true;
+        });
+        if (!open && panel) {
+          menuToggle.setAttribute("aria-expanded", "true");
+          panel.hidden = false;
+        }
+        return;
+      }
+
+      if (!e.target.closest(".hw-story-art__menu")) {
+        artRoot.querySelectorAll(".hw-story-art__menu-toggle").forEach(btn => {
+          btn.setAttribute("aria-expanded", "false");
+          const p = btn.closest(".hw-story-art__menu")?.querySelector(".hw-story-art__menu-panel");
+          if (p) p.hidden = true;
+        });
+      }
+
+      const btn = e.target.closest("[data-hw-action]");
+      if (!btn || !artRoot.contains(btn)) return;
+      const action = btn.dataset.hwAction;
+      if (action === "art-menu-toggle") return;
+
+      if (action === "art-open-lightbox") {
+        e.preventDefault();
+        const src = btn.getAttribute("data-full-src") || "";
+        if (!src) return;
+        const lightbox = document.querySelector("[data-hw-art-lightbox]") || artRoot.querySelector("[data-hw-art-lightbox]");
+        if (!lightbox) return;
+        const img = lightbox.querySelector("[data-hw-art-lightbox-img]");
+        const captionEl = lightbox.querySelector("[data-hw-art-lightbox-caption]");
+        const caption = btn.getAttribute("data-caption") || "";
+        if (img) {
+          img.src = src;
+          img.alt = caption || "Artwork";
+        }
+        if (captionEl) {
+          captionEl.textContent = caption;
+          captionEl.hidden = !caption;
+        }
+        openModal("[data-hw-art-lightbox]");
+        return;
+      }
+
+      if (action === "art-close-lightbox") {
+        e.preventDefault();
+        closeModals();
+        return;
+      }
+
+      if (action === "art-approve" || action === "art-decline") {
+        e.preventDefault();
+        const decision = action === "art-approve" ? "approve" : "decline";
+        const res = await post("hw_story_art_review", {
+          submission_id: btn.getAttribute("data-submission-id") || "0",
+          decision
+        }).catch(() => null);
+        if (res && res.success) {
+          window.location.reload();
+        }
+        return;
+      }
+      if (action === "art-remove") {
+        e.preventDefault();
+        const res = await post("hw_story_art_remove", {
+          submission_id: btn.getAttribute("data-submission-id") || "0"
+        }).catch(() => null);
+        if (res && res.success) {
+          window.location.reload();
+        }
+        return;
+      }
+      if (action === "art-reveal-nsfw") {
+        e.preventDefault();
+        const wrap = btn.closest("[data-hw-art-nsfw]");
+        if (wrap) {
+          wrap.classList.remove("is-blurred");
+          wrap.classList.add("is-revealed");
+          btn.remove();
+          wrap.setAttribute("role", "button");
+          wrap.setAttribute("tabindex", "0");
+          wrap.setAttribute("data-hw-action", "art-open-lightbox");
+          wrap.setAttribute("aria-label", "View larger artwork");
+        }
+        return;
+      }
+      if (action === "art-report") {
+        e.preventDefault();
+        const reason = window.prompt("Why are you reporting this artwork?");
+        if (!reason) return;
+        const res = await post("hw_community_report", {
+          target_type: "story_art",
+          target_id: btn.getAttribute("data-tab-id") || "0",
+          reason
+        }).catch(() => null);
+        window.alert((res && res.success) ? "Report sent." : ((res && res.data && res.data.message) || "Could not report."));
+        return;
+      }
+      if (action === "art-report-user") {
+        e.preventDefault();
+        const reason = window.prompt("Why are you reporting this submitter? (spam, inappropriate art, etc.)");
+        if (!reason) return;
+        const alsoBan = window.confirm("Also stop this user from submitting more art to this story?");
+        const res = await post("hw_story_art_mod", {
+          mod: alsoBan ? "ban_user" : "report_user",
+          submission_id: btn.getAttribute("data-submission-id") || "0",
+          user_id: btn.getAttribute("data-submitter-id") || "0",
+          story_id: btn.getAttribute("data-story-id") || storyId || "0",
+          reason,
+          decline: "1"
+        }).catch(() => null);
+        if (res && res.success) {
+          window.location.reload();
+        } else {
+          window.alert((res && res.data && res.data.message) || "Could not report.");
+        }
+        return;
+      }
+      if (action === "art-ban-user") {
+        e.preventDefault();
+        if (!window.confirm("Stop this user from submitting more artwork to this story?")) return;
+        const banReason = window.prompt("Optional note for the report log (leave blank to only block):") || "";
+        const res = await post("hw_story_art_mod", {
+          mod: "ban_user",
+          submission_id: btn.getAttribute("data-submission-id") || "0",
+          user_id: btn.getAttribute("data-submitter-id") || "0",
+          story_id: btn.getAttribute("data-story-id") || storyId || "0",
+          reason: banReason,
+          decline: "1"
+        }).catch(() => null);
+        if (res && res.success) {
+          window.location.reload();
+        } else {
+          window.alert((res && res.data && res.data.message) || "Could not block user.");
+        }
+        return;
+      }
+      if (action === "art-unban-user") {
+        e.preventDefault();
+        const res = await post("hw_story_art_mod", {
+          mod: "unban_user",
+          story_id: btn.getAttribute("data-story-id") || storyId || "0",
+          user_id: btn.getAttribute("data-submitter-id") || "0"
+        }).catch(() => null);
+        if (res && res.success) {
+          window.location.reload();
+        }
+      }
+    });
+  }
+
+  const hashedTab = (window.location.hash || "").replace(/^#/, "");
+  if (["overview", "stats", "chapters", "reviews", "art", "community"].includes(hashedTab)) {
+    const hashBtn = root.querySelector('[data-tab="' + hashedTab + '"]');
+    if (hashBtn) {
+      hashBtn.click();
+    }
+  }
 
   post("hw_track_story_view").catch(() => {});
 });

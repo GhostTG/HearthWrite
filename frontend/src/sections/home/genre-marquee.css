@@ -1,0 +1,12 @@
+.hw-genre-marquee {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-md);
+}
+
+.hw-genre-marquee__track {
+  display: flex;
+  gap: var(--hw-space-sm);
+  overflow-x: auto;
+  padding-bottom: var(--hw-space-xs);
+}

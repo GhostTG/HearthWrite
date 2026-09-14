@@ -1,0 +1,407 @@
+.hw-home-app {
+  /*
+   * Canonical story-cover ratio (all breakpoints):
+   *   width / height = 2 / 3  →  --hw-card-aspect
+   */
+  --hw-home-cover-aspect: var(--hw-card-aspect, 2 / 3);
+
+  --hw-home-stage: 1920px;
+  --hw-stage-wide: var(--hw-home-stage);
+  --hw-stage-usable: min(var(--hw-home-stage), calc(100vw - 1.15rem));
+  --hw-home-section-gap: clamp(0.55rem, 0.85vw, 0.75rem);
+  --hw-section-gap: var(--hw-home-section-gap);
+
+  --hw-home-top-inset: 0.4rem;
+  /* Peek of page under mid so weekly prompt / continue bottoms are visible. */
+  --hw-home-first-bottom-gap: clamp(1.5rem, 3.5vh, 2.25rem);
+  /* First paint: hero + continue + prompt fill nearly the load screen (60/40). */
+  --hw-home-first-h: calc(
+    100svh - var(--hw-global-nav-h) - var(--hw-home-top-inset) - var(--hw-home-first-bottom-gap)
+  );
+
+  /* Homepage type scale */
+  --hw-home-label: clamp(0.74rem, 0.68rem + 0.2vw, 0.85rem);
+  --hw-home-title: clamp(0.95rem, 0.86rem + 0.3vw, 1.1rem);
+  --hw-home-meta: clamp(0.74rem, 0.68rem + 0.18vw, 0.86rem);
+  --hw-home-body: clamp(0.88rem, 0.82rem + 0.22vw, 0.98rem);
+  --hw-home-display: clamp(2.05rem, 1.4rem + 1.6vw, 2.95rem);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  padding:
+    calc(var(--hw-global-nav-h) + var(--hw-home-top-inset))
+    clamp(0.55rem, 1.2vw, 1rem)
+    var(--hw-space-3xl);
+  background: transparent;
+  color: var(--hw-text);
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+.hw-home-app--coverflow {
+  background: transparent;
+  background-image: none;
+  /* Peeks sit outside the stage; don't clip them. */
+  overflow-x: visible;
+}
+
+.hw-home-app__stage {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.5rem, 2.5vw, 2.35rem);
+  width: 100%;
+  max-width: var(--hw-stage-usable);
+  margin-inline: auto;
+  container-type: inline-size;
+  container-name: hw-home-stage;
+}
+
+/*
+ * First viewport: smaller carousel → streak banner → continue | prompt.
+ */
+.hw-home-first-view {
+  display: grid;
+  grid-template-rows: minmax(0, 5.75fr) auto minmax(0, 4.25fr);
+  gap: var(--hw-home-section-gap);
+  width: 100%;
+  height: var(--hw-home-first-h);
+  max-height: var(--hw-home-first-h);
+  min-height: 0;
+  overflow: visible;
+}
+
+.hw-home-first-view__hero {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+  overflow: visible;
+}
+
+.hw-home-first-view__hero > [data-hw-section="home.hero"] {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.hw-home-first-view > [data-hw-section="home.streak"] {
+  width: 100%;
+  min-height: 0;
+  flex-shrink: 0;
+}
+
+.hw-home-first-view__mid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(13rem, 0.88fr);
+  gap: clamp(0.85rem, 1.3vw, 1.25rem);
+  align-items: stretch;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.hw-home-first-view__mid > [data-hw-section="home.continue"],
+.hw-home-first-view__mid > [data-hw-section="home.prompt"] {
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.hw-home-below {
+  --hw-home-below-h: clamp(28rem, 46vh, 34rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: clamp(1rem, 1.8vw, 1.75rem);
+  align-items: stretch;
+  width: 100%;
+  height: var(--hw-home-below-h);
+  min-height: var(--hw-home-below-h);
+  max-height: var(--hw-home-below-h);
+}
+
+.hw-home-below > [data-hw-section="home.latest"],
+.hw-home-below > [data-hw-section="home.discovery"] {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+}
+
+.hw-home-below > [data-hw-section="home.latest"] {
+  overflow: hidden;
+}
+
+.hw-home-below > [data-hw-section="home.discovery"] {
+  /* Rail pills hover-slide past the column — don't clip them. */
+  overflow: visible;
+}
+
+.hw-home-app .hw-continue-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  container-name: hw-home-continue;
+}
+
+.hw-home-app .hw-continue-section__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.65rem, 1vw, 0.95rem);
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: start;
+  justify-items: start;
+}
+
+.hw-home-app .hw-continue-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+/*
+ * Covers stay 2:3: size from available height, never stretch width independently.
+ */
+.hw-home-app .hw-continue-card__cover-wrap {
+  aspect-ratio: var(--hw-home-cover-aspect);
+  width: min(100%, calc((100cqh - 3.35rem) * 2 / 3));
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100cqh - 3.35rem);
+  border-radius: var(--hw-radius-md, 0.8rem);
+  overflow: hidden;
+}
+
+.hw-home-app .hw-continue-card__title {
+  margin-top: 0.4rem;
+  font-size: var(--hw-home-title);
+}
+
+.hw-home-app .hw-continue-card__progress-line {
+  margin-top: 0.1rem;
+  font-size: var(--hw-home-meta);
+}
+
+.hw-home-app .hw-continue-card__bar {
+  margin-top: 0.35rem;
+  height: 0.15rem;
+}
+
+/* Prompt shares the mid-band height with continue — bottoms align */
+.hw-home-app .hw-weekly-prompt-panel {
+  min-height: 0 !important;
+  height: 100%;
+  max-height: 100%;
+  box-sizing: border-box;
+}
+
+.hw-home-app .hw-weekly-prompt-panel__copy {
+  gap: 0.3rem;
+  padding: clamp(0.7rem, 1.1vw, 1rem);
+  max-width: min(100%, 20rem);
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.hw-home-app .hw-weekly-prompt-panel .hw-weekly-prompt-panel__title {
+  font-size: clamp(1.15rem, 0.95rem + 0.65vw, 1.5rem);
+}
+
+.hw-home-app .hw-weekly-prompt-panel__cta.hw-btn {
+  width: 100%;
+  max-width: none;
+  min-height: 3.15rem;
+  margin-top: auto;
+  padding: 0.85rem 1.05rem 0.85rem 1.15rem;
+  font-size: clamp(0.92rem, 0.84rem + 0.25vw, 1.05rem);
+}
+
+.hw-home-app .hw-weekly-prompt-panel__footer {
+  display: none;
+}
+
+.hw-home-app .hw-weekly-prompt-panel__door {
+  width: min(90%, 23rem);
+  height: 128%;
+  right: -8%;
+  bottom: -5%;
+}
+
+.hw-home-app .hw-weekly-prompt-panel__excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hw-home-app .hw-latest-updates,
+.hw-home-app .hw-latest-updates__panel {
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  flex: 1 1 auto;
+}
+
+.hw-home-app .hw-latest-updates__panel {
+  overflow: hidden;
+}
+
+.hw-home-app .hw-latest-updates__list {
+  gap: 0.3rem;
+  min-height: 0;
+  overflow-y: auto;
+  justify-content: flex-start;
+}
+
+.hw-home-app .hw-genre-explorer,
+.hw-home-app .hw-genre-explorer__shell {
+  min-height: 0;
+  max-height: 100%;
+  overflow: visible;
+}
+
+.hw-home-app .hw-latest-updates__row {
+  padding: 0.32rem 0.1rem;
+  gap: 0.65rem;
+  min-height: 3.15rem;
+}
+
+.hw-home-app .hw-latest-updates__cover {
+  width: 2.75rem;
+  aspect-ratio: var(--hw-home-cover-aspect);
+  height: auto;
+  border-radius: 0.35rem;
+}
+
+.hw-home-app [data-hw-section="home.cta"] {
+  margin-top: 0.15rem;
+}
+
+.hw-home-app .hw-home-cta {
+  border-radius: clamp(1.1rem, 1.6vw, 1.65rem);
+}
+
+@media (min-width: 1920px) {
+  .hw-home-app.hw-stage--ad-aware {
+    --hw-stage-usable: min(
+      var(--hw-home-stage),
+      calc(100vw - 2 * var(--hw-ad-rail))
+    );
+  }
+}
+
+@media (max-width: 980px) {
+  .hw-home-first-view {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    grid-template-rows: auto auto auto;
+  }
+
+  .hw-home-first-view__hero {
+    height: auto;
+    max-height: none;
+  }
+
+  .hw-home-first-view__mid {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .hw-home-first-view__mid > [data-hw-section="home.continue"],
+  .hw-home-first-view__mid > [data-hw-section="home.prompt"] {
+    height: auto;
+  }
+
+  .hw-home-app .hw-continue-section {
+    height: auto;
+    overflow: visible;
+    container-type: inline-size;
+  }
+
+  .hw-home-app .hw-continue-card__cover-wrap {
+    aspect-ratio: var(--hw-home-cover-aspect);
+    width: min(100%, 8rem);
+    height: auto;
+    max-height: none;
+  }
+
+  .hw-home-app .hw-weekly-prompt-panel {
+    min-height: 13rem !important;
+    height: auto;
+  }
+
+  .hw-home-below {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .hw-home-below > [data-hw-section="home.latest"],
+  .hw-home-below > [data-hw-section="home.discovery"] {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .hw-home-app .hw-latest-updates__list {
+    overflow-y: visible;
+  }
+
+  .hw-home-app .hw-genre-explorer__shell {
+    min-height: clamp(20rem, 52vw, 28rem);
+  }
+}
+
+@media (max-width: 640px) {
+  .hw-home-app {
+    padding-inline: 0.7rem;
+    padding-bottom: var(--hw-space-2xl);
+  }
+
+  .hw-home-first-view__hero {
+    height: auto;
+    max-height: none;
+  }
+
+  .hw-home-app .hw-continue-section__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hw-home-app .hw-continue-card__cover-wrap {
+    width: 100%;
+  }
+
+  .hw-home-app .hw-weekly-prompt-panel {
+    min-height: 0 !important;
+  }
+
+  .hw-home-app .hw-weekly-prompt-panel__door {
+    width: min(70%, 16rem);
+    height: 110%;
+    opacity: 0.55;
+  }
+
+  .hw-home-app .hw-genre-explorer__shell {
+    min-height: 0;
+  }
+}

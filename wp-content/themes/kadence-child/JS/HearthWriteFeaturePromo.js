@@ -32,6 +32,7 @@
 
   function hideStrip(strip) {
     strip.classList.add('is-dismissed');
+    strip.classList.remove('is-ready');
     document.body.classList.remove('hw-feature-promo-active');
   }
 
@@ -41,6 +42,8 @@
       hideStrip(strip);
       return;
     }
+
+    strip.classList.add('is-ready');
 
     var btn = strip.querySelector('[data-hw-feature-promo-dismiss]');
     if (!btn) {

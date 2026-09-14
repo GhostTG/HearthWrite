@@ -1,0 +1,158 @@
+.hw-notifications-app {
+  --hw-notifications-stage: 2360px;
+  --hw-stage-wide: var(--hw-notifications-stage);
+  --hw-stage-usable: min(var(--hw-notifications-stage), calc(100vw - 2.5rem));
+  --hw-section-gap: clamp(1.35rem, 2vw, 2.25rem);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  padding:
+    calc(var(--hw-global-nav-h, 4.5rem) + var(--hw-space-sm))
+    var(--hw-stage-pad-sm)
+    var(--hw-space-3xl);
+  background: transparent;
+  color: var(--hw-text);
+  min-height: 100vh;
+}
+
+.hw-notifications-app,
+.hw-notifications-app:hover,
+.hw-notifications-app:focus,
+.hw-notifications-app:focus-within {
+  background: transparent;
+  background-image: none;
+  filter: none;
+}
+
+.hw-notifications-app__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--hw-section-gap);
+  width: 100%;
+  max-width: min(42rem, var(--hw-stage-usable));
+  margin-inline: auto;
+}
+
+.hw-notifications-app .hw-notifications-app__stage.hw-stage,
+.hw-notifications-app .hw-notifications-app__stage.hw-stage--wide,
+.hw-notifications-app .hw-notifications-app__stage.hw-stage--ad-aware {
+  max-width: min(42rem, var(--hw-stage-usable));
+  width: 100%;
+}
+
+.hw-notifications-app__embers.hw-ember-field {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+
+.hw-notifications-app__hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--hw-space-sm);
+}
+
+.hw-notifications-app__hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-2xs, 0.35rem);
+  min-width: 0;
+}
+
+.hw-notifications-app__hero h1 {
+  margin: 0;
+  font-family: var(--hw-font-display);
+}
+
+.hw-notifications-app__unread {
+  margin: 0;
+  color: var(--hw-accent);
+  font-weight: 650;
+}
+
+.hw-notifications-app__mark-all {
+  appearance: none;
+  margin: 0;
+  padding: 0.2rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--hw-accent);
+  font-family: var(--hw-font-ui);
+  font-size: var(--hw-type-sm);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.hw-notifications-app__mark-all:hover,
+.hw-notifications-app__mark-all:focus-visible {
+  color: var(--hw-accent-strong, var(--hw-accent));
+  outline: none;
+}
+
+.hw-notifications-app__mark-all:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.hw-notifications-app__gate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-md);
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: var(--hw-space-xl);
+  text-align: center;
+}
+
+.hw-notifications-app__chip {
+  appearance: none;
+  border: 1px solid var(--hw-border);
+  border-radius: var(--hw-radius-pill);
+  background: var(--hw-elevated);
+  color: var(--hw-text);
+  padding: var(--hw-space-xs) var(--hw-space-md);
+  font-family: var(--hw-font-ui);
+  font-size: var(--hw-type-sm);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.hw-notifications-app__chip.is-active {
+  border-color: color-mix(in srgb, var(--hw-accent) 45%, var(--hw-border));
+  background: color-mix(in srgb, var(--hw-accent) 12%, var(--hw-elevated));
+  color: var(--hw-accent-strong, var(--hw-accent));
+}
+
+.hw-notifications-app__status {
+  margin: 0;
+  padding: var(--hw-space-md);
+  color: var(--hw-muted);
+  text-align: center;
+}
+
+.hw-notifications-app__item {
+  padding: var(--hw-space-md);
+}
+
+.hw-notifications-app__item h2 {
+  margin: 0 0 var(--hw-space-xs);
+  font-size: var(--hw-type-md);
+  text-transform: capitalize;
+}
+
+.hw-notifications-app__item.is-unread {
+  border-color: color-mix(in srgb, var(--hw-accent) 35%, var(--hw-border));
+}

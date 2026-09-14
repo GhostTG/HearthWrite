@@ -1,0 +1,43 @@
+---
+description: Hearthwrite brand/design system beats generic frontend skills when revising UI
+alwaysApply: true
+---
+
+# Hearthwrite design precedence
+
+When revising or designing pages, **Hearthwrite project design wins** over generic advice from:
+
+- `.agents/skills/frontend-design`
+- `.agents/skills/frontend-design-review`
+- `ui-ux-kit` (user skill)
+- Personal “frontend design” user rules (anti-slop defaults, hero budgets, card bans, etc.)
+
+Those skills are for craft quality (hierarchy, a11y, polish, anti-slop). They must **adapt to** Hearthwrite — never invent a new aesthetic.
+
+## Source of truth (read before changing UI)
+
+1. `.cursor/rules/Hearthwrite-CSS-Standards.mdc`
+2. `.cursor/rules/Hearthwrite-Recraft-Visuals.mdc`
+3. `docs/art-direction.md` (Hearth Wash)
+4. `docs/css-system.md` / `docs/frontend-catalog.md`
+5. Existing surface markup/CSS in `kadence-child` and `frontend/`
+
+## Non-negotiable brand locks
+
+- **Palette**: charcoal void, cream/parchment text, ember amber — not purple, neon, or bright white fills
+- **Split roles**: watercolor = atmosphere; modern charcoal/glass = UI chrome (not torn parchment / wax seals as chrome)
+- **Identity**: preserve ember/parchment immersion; incremental polish unless an explicit redesign was requested
+- **React**: tokens → primitives → components → sections; no one-off skins in `islands/`
+- **Do not** create a parallel `DESIGN_SYSTEM.md` — docs above already are the system
+
+## When skills conflict
+
+| Generic skill urge | Do instead |
+|--------------------|------------|
+| Pick a bold new aesthetic / fonts | Stay on Hearthwrite tokens, type, and motifs |
+| Ban cream + terracotta / warm “AI” looks | Hearthwrite *is* charcoal + cream + ember — keep it |
+| “No cards” / strip product chrome | Keep established cards/rails where the surface already uses them |
+| Full marketing-hero rewrite | Only if user asked for redesign; otherwise polish in place |
+| Unexpected layouts for novelty | Follow existing section structure and catalog patterns |
+
+Use the skills to raise craft *within* these locks. If a recommendation would make the page look like another brand, discard it.

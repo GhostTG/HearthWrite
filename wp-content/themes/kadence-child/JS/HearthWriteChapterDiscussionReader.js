@@ -1,10 +1,8 @@
 (function () {
   'use strict';
 
-  var VOTE_SVG_UP =
-    '<span class="hw-icon hw-icon-arrow-up" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><circle cx="12" cy="12" r="9"/><path d="M12 17V7M8 11l4-4 4 4"/></svg></span>';
-  var VOTE_SVG_DOWN =
-    '<span class="hw-icon hw-icon-arrow-down" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M8 13l4 4 4-4"/></svg></span>';
+  var VOTE_GLYPH_UP = '▲';
+  var VOTE_GLYPH_DOWN = '▼';
 
   function cfgActions(cfg) {
     var d = (cfg && cfg.discussionActions) || {};
@@ -87,27 +85,27 @@
         '<div class="hw-chapter-comment__body">' +
         escHtml(String(c.content || '')) +
         '</div>' +
-        '<div class="hw-review-votes hw-chapter-comment__votes">' +
-        '<button type="button"' +
-        (upOn ? ' class="is-active"' : '') +
-        ' data-comment-vote="1" data-comment-id="' +
+        '<div class="hw-review-votes hw-chapter-comment__votes" role="group" aria-label="Comment votes">' +
+        '<button type="button" class="hw-review-votes__btn' +
+        (upOn ? ' is-active' : '') +
+        '" data-comment-vote="1" data-comment-id="' +
         String(c.id) +
         '" data-chapter-id="' +
         String(chapterId) +
-        '">' +
-        VOTE_SVG_UP +
+        '" aria-label="Upvote">' +
+        VOTE_GLYPH_UP +
         '</button>' +
-        '<strong data-comment-score>' +
+        '<strong class="hw-review-votes__score" data-comment-score>' +
         String(net) +
         '</strong>' +
-        '<button type="button"' +
-        (downOn ? ' class="is-active"' : '') +
-        ' data-comment-vote="-1" data-comment-id="' +
+        '<button type="button" class="hw-review-votes__btn' +
+        (downOn ? ' is-active' : '') +
+        '" data-comment-vote="-1" data-comment-id="' +
         String(c.id) +
         '" data-chapter-id="' +
         String(chapterId) +
-        '">' +
-        VOTE_SVG_DOWN +
+        '" aria-label="Downvote">' +
+        VOTE_GLYPH_DOWN +
         '</button>' +
         '</div>';
       host.appendChild(art);

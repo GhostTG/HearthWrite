@@ -374,6 +374,11 @@
     }
 
     function cardMarkup(item) {
+      if (item && item._promo) {
+        return '<div class="hw-explore-card-wrap hw-explore-card-wrap--promo" role="listitem">'
+          + (item.card_html || '')
+          + '</div>';
+      }
       if (item._dummy) return '<div class="hw-explore-card-wrap hw-explore-card-wrap--dummy">' + (item.card_html || '') + '</div>';
       var isActive = !!(item.is_want_to_read || item.reader_status === 'want_to_read');
       var active = isActive ? ' is-active' : '';
@@ -385,6 +390,48 @@
         + '</button>'
         + (item.card_html || '')
         + '</article>';
+    }
+
+    /** Controlled promo insertion — mirrors hw_explore_insert_promo_slots / insertPromoSlots.ts */
+    function insertPromoSlots(organics, promos, rules) {
+      var every = Math.max(1, parseInt((rules && rules.every) || 6, 10) || 6);
+      var offset = Math.max(0, parseInt((rules && rules.offset) || 2, 10) || 0);
+      var max = Math.max(0, parseInt((rules && rules.max) || 3, 10) || 0);
+      var list = (organics || []).slice();
+      var promoList = (promos || []).slice();
+      if (!list.length) return [];
+      if (!promoList.length || max === 0) return list;
+
+      var out = [];
+      var promoCursor = 0;
+      var sinceLast = 0;
+      var organicsSeen = 0;
+      var cap = Math.min(max, promoList.length);
+
+      for (var i = 0; i < list.length; i++) {
+        out.push(list[i]);
+        organicsSeen += 1;
+        sinceLast += 1;
+        if (promoCursor < cap && organicsSeen >= offset && sinceLast >= every) {
+          var p = promoList[promoCursor] || {};
+          out.push({
+            _promo: true,
+            id: p.id || ('promo-' + promoCursor),
+            card_html: p.card_html || ''
+          });
+          promoCursor += 1;
+          sinceLast = 0;
+        }
+      }
+      return out;
+    }
+
+    function renderResults(items, promos, promoRules) {
+      var arr = insertPromoSlots((items || []).slice(), promos || [], promoRules || {});
+      var html = arr.map(cardMarkup).join('');
+      els.results.innerHTML = html;
+      els.results.classList.toggle('hw-explore-results--list', state.view === 'list');
+      bindBookmarks();
     }
 
     function renderStorySkeletons(count) {
@@ -441,14 +488,6 @@
       var n = Math.max(0, parseInt(total || 0, 10) || 0).toLocaleString();
       if (els.resultsCount) els.resultsCount.textContent = n;
       if (els.resultsCountSidebar) els.resultsCountSidebar.textContent = n;
-    }
-
-    function renderResults(items) {
-      var arr = (items || []).slice();
-      var html = arr.map(cardMarkup).join('');
-      els.results.innerHTML = html;
-      els.results.classList.toggle('hw-explore-results--list', state.view === 'list');
-      bindBookmarks();
     }
 
     function pageListWindow(cur, total) {
@@ -542,7 +581,7 @@
             setTimeout(function () { fetchStories(); }, 0);
             return;
           }
-          renderResults(items);
+          renderResults(items, data.promos || [], data.promo_rules || {});
           updateCounts(total);
           state.totalItems = total;
           state.totalPages = totalPages;
@@ -617,9 +656,9 @@
       var html = '<div class="hw-explore-filter-group"><div class="hw-explore-filter-label">Status</div><div class="hw-explore-pill-row hw-explore-pill-row--status">';
       statuses.forEach(function (slug) {
         var label = by[slug] || (slug.charAt(0).toUpperCase() + slug.slice(1));
-        html += '<button type="button" class="hw-explore-pill" data-hw-status-pill="' + esc(slug) + '"><span class="hw-explore-pill-icon">' + statusIcon(slug) + '</span><span>' + esc(label) + '</span></button>';
+        html += '<button type="button" class="hw-explore-pill" data-hw-status-pill="' + esc(slug) + '" aria-pressed="false"><span class="hw-explore-pill-icon">' + statusIcon(slug) + '</span><span>' + esc(label) + '</span></button>';
       });
-      html += '</div></div>';
+      html += '</div><p class="hw-explore-filter-preview" data-hw-status-preview>Any status</p></div>';
       holder.innerHTML = html;
     }
 
@@ -633,16 +672,17 @@
       }
       holder.innerHTML = '<div class="hw-explore-filter-group"><div class="hw-explore-filter-label">Story category</div>'
         + '<div class="hw-explore-pill-row hw-explore-pill-row--wrap">'
-        + '<button type="button" class="hw-explore-pill" data-hw-type-pill="original">' + esc(nm('original')) + '</button>'
-        + '<button type="button" class="hw-explore-pill" data-hw-type-pill="fanfiction">' + esc(nm('fanfiction')) + '</button>'
-        + '<button type="button" class="hw-explore-pill" data-hw-short-pill="1">Short Story</button>'
-        + '</div></div>';
+        + '<button type="button" class="hw-explore-pill" data-hw-type-pill="original" aria-pressed="false">' + esc(nm('original')) + '</button>'
+        + '<button type="button" class="hw-explore-pill" data-hw-type-pill="fanfiction" aria-pressed="false">' + esc(nm('fanfiction')) + '</button>'
+        + '<button type="button" class="hw-explore-pill" data-hw-short-pill="1" aria-pressed="false">Short Story</button>'
+        + '</div>'
+        + '<p class="hw-explore-filter-preview" data-hw-category-preview>All categories</p></div>';
     }
 
     function initFilters(schema) {
       state.schema = schema || {};
       var labels = schema.sort_labels || {};
-      var sorts = schema.sort_options || ['momentum', 'popularity', 'hidden_gem', 'bingeability', 'critical', 'consistency', 'most_readers', 'most_views', 'highest_rated', 'most_followed', 'recently_updated', 'new'];
+      var sorts = schema.simple_sort_options || schema.sort_options || ['momentum', 'recently_updated', 'highest_rated', 'new'];
       if (sorts.indexOf(state.sortBy) < 0) state.sortBy = defaultSort;
       var sortHtml = sorts.map(function (s) { return '<option value="' + esc(s) + '">' + esc(labels[s] || s.replace(/_/g, ' ')) + '</option>'; }).join('');
       root.querySelectorAll('[data-hw-sort]').forEach(function (sel) { sel.innerHTML = sortHtml; sel.value = state.sortBy; });
@@ -663,20 +703,30 @@
     }
 
     function syncControls() {
-      root.querySelectorAll('[data-hw-length]').forEach(function (btn) {
+      forEachExplore('[data-hw-length]', function (btn) {
         var slug = btn.getAttribute('data-hw-length') || '';
-        btn.classList.toggle('is-active', state.draft.length_presets.indexOf(slug) >= 0);
+        var presets = state.draft.length_presets || [];
+        var isActive = slug === '' ? presets.length === 0 : presets.indexOf(slug) >= 0;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       });
-      root.querySelectorAll('[data-hw-status-pill]').forEach(function (btn) {
+      forEachExplore('[data-hw-status-pill]', function (btn) {
         var slug = btn.getAttribute('data-hw-status-pill') || '';
-        btn.classList.toggle('is-active', state.draft.status.indexOf(slug) >= 0);
+        var isActive = state.draft.status.indexOf(slug) >= 0;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       });
-      root.querySelectorAll('[data-hw-type-pill]').forEach(function (btn) {
+      forEachExplore('[data-hw-type-pill]', function (btn) {
         var slug = btn.getAttribute('data-hw-type-pill') || '';
-        btn.classList.toggle('is-active', state.draft.story_category.indexOf(slug) >= 0);
+        var isActive = state.draft.story_category.indexOf(slug) >= 0;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       });
-      var sp = root.querySelector('[data-hw-short-pill]');
-      if (sp) sp.classList.toggle('is-active', !!state.draft.short_story);
+      forEachExplore('[data-hw-short-pill]', function (sp) {
+        var shortOn = !!state.draft.short_story;
+        sp.classList.toggle('is-active', shortOn);
+        sp.setAttribute('aria-pressed', shortOn ? 'true' : 'false');
+      });
 
       var rv = Math.max(0, Math.min(5, toNum(state.draft.rating_min, 0)));
       state.draft.rating_min = String(rv);
@@ -736,6 +786,43 @@
         var ge = (state.draft.exclude_genre || []).length;
         els.genresSelected.innerHTML = '<span class="hw-explore-mini-chip' + ((gi + ge) ? '' : ' hw-explore-mini-chip--muted') + '">'
           + gi + ' included \u00b7 ' + ge + ' excluded</span>';
+      }
+      updateBasicsPreviews();
+    }
+
+    function filterPanelScope() {
+      return els.filterSidebar || els.filtersModal || root;
+    }
+
+    function updateBasicsPreviews() {
+      var panel = filterPanelScope();
+      var categoryEl = panel.querySelector('[data-hw-category-preview]');
+      if (categoryEl) {
+        var catParts = (state.draft.story_category || []).map(function (slug) {
+          return getTermName('story_category', slug);
+        });
+        if (state.draft.short_story) catParts.push('Short Story');
+        var catText = catParts.length ? 'Selected: ' + catParts.join(', ') : 'All categories';
+        categoryEl.textContent = catText;
+        categoryEl.classList.toggle('is-selected', catParts.length > 0);
+      }
+      var statusEl = panel.querySelector('[data-hw-status-preview]');
+      if (statusEl) {
+        var statusParts = (state.draft.status || []).map(function (slug) {
+          return getTermName('status', slug);
+        });
+        var statusText = statusParts.length ? 'Selected: ' + statusParts.join(', ') : 'Any status';
+        statusEl.textContent = statusText;
+        statusEl.classList.toggle('is-selected', statusParts.length > 0);
+      }
+      var lengthEl = panel.querySelector('[data-hw-length-preview]');
+      if (lengthEl) {
+        var lenMap = { short: 'Short', medium: 'Medium', long: 'Long' };
+        var presets = state.draft.length_presets || [];
+        var lenParts = presets.map(function (slug) { return lenMap[slug] || slug; });
+        var lenText = lenParts.length ? 'Selected: ' + lenParts.join(', ') : 'Any length';
+        lengthEl.textContent = lenText;
+        lengthEl.classList.toggle('is-selected', lenParts.length > 0);
       }
     }
 
@@ -899,6 +986,8 @@
       if (open) {
         parkOverlay(els.filtersModal, filtersModalHome);
         els.filtersModal.hidden = false;
+        syncControls();
+        updatePreviews();
       } else {
         els.filtersModal.hidden = true;
         restoreOverlay(els.filtersModal, filtersModalHome);
@@ -1073,6 +1162,7 @@
         var i = arr.indexOf(s);
         if (i >= 0) arr.splice(i, 1); else arr.push(s);
         syncControls();
+        updatePreviews();
         return;
       }
 
@@ -1087,18 +1177,30 @@
           state.draft.story_category = arr2.filter(function (x) { return x !== other; }).concat([slug]);
         }
         syncControls();
+        updatePreviews();
         return;
       }
-      if (e.target.closest('[data-hw-short-pill]')) { state.draft.short_story = !state.draft.short_story; syncControls(); return; }
+      if (e.target.closest('[data-hw-short-pill]')) {
+        state.draft.short_story = !state.draft.short_story;
+        syncControls();
+        updatePreviews();
+        return;
+      }
 
       var lenBtn = e.target.closest('[data-hw-length]');
       if (lenBtn) {
         var lv = lenBtn.getAttribute('data-hw-length') || '';
         var la = state.draft.length_presets;
-        var li = la.indexOf(lv);
-        if (li >= 0) la.splice(li, 1);
-        else la.push(lv);
+        if (lv === '') {
+          state.draft.length_presets = [];
+        } else {
+          var li = la.indexOf(lv);
+          if (li >= 0) la.splice(li, 1);
+          else state.draft.length_presets = la.filter(function (x) { return x !== ''; }).concat([lv]);
+        }
         syncControls();
+        updatePreviews();
+        return;
       }
 
       var jump = e.target.closest('[data-hw-tags-jump]');
@@ -1259,6 +1361,17 @@
         fetchStories();
       });
     });
+
+    var advToggle = root.querySelector('[data-hw-toggle-advanced]');
+    var advPanel = root.querySelector('[data-hw-advanced-filters]');
+    if (advToggle && advPanel) {
+      advToggle.addEventListener('click', function () {
+        var open = advPanel.hidden;
+        advPanel.hidden = !open;
+        advToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        advToggle.textContent = open ? 'Hide advanced filters' : 'Show advanced filters';
+      });
+    }
 
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;

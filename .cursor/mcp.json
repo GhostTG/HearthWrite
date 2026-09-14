@@ -1,0 +1,11 @@
+{
+  "obsidian-intelligence": {
+    "command": "node",
+    "args": [
+      "C:/Users/Tre/AppData/Roaming/npm/node_modules/obsidian-intelligence/mcp-server.mjs"
+    ],
+    "env": {
+      "VAULT_PATH": "D:/HearthWrite Intelligence"
+    }
+  }
+}

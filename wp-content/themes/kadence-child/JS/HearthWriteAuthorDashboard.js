@@ -151,6 +151,26 @@
     var sortSelect = storiesRoot.querySelector("[data-hw-ad-stories-sort]");
     var emptyFilter = storiesRoot.querySelector("[data-hw-ad-stories-empty-filter]");
 
+    function getInitialStoriesStatus() {
+      var allowed = ["all", "published", "draft", "paused", "completed"];
+      var fromData = storiesRoot.getAttribute("data-hw-ad-stories-initial-status") || "";
+      if (fromData && allowed.indexOf(fromData) !== -1) {
+        return fromData;
+      }
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var fromQuery = params.get("hw_stories_status") || "";
+        if (fromQuery && allowed.indexOf(fromQuery) !== -1) {
+          return fromQuery;
+        }
+      } catch (e) {}
+      return "all";
+    }
+
+    if (statusSelect) {
+      statusSelect.value = getInitialStoriesStatus();
+    }
+
     function collectCards() {
       return Array.prototype.slice.call(cardPool.querySelectorAll("[data-hw-ad-story-card]"));
     }

@@ -1,0 +1,141 @@
+.hw-explore-app {
+  --hw-explore-stage: 2360px;
+  --hw-stage-wide: var(--hw-explore-stage);
+  --hw-stage-usable: min(var(--hw-explore-stage), calc(100vw - 2.5rem));
+  --hw-explore-section-gap: clamp(1.35rem, 2vw, 2.25rem);
+  --hw-section-gap: var(--hw-explore-section-gap);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  padding:
+    calc(var(--hw-global-nav-h, 4.5rem) + var(--hw-space-sm))
+    var(--hw-stage-pad-sm)
+    var(--hw-space-3xl);
+  background: transparent;
+  color: var(--hw-text);
+  min-height: 100vh;
+}
+
+/* Prevent Kadence theme hover orange from painting whole sections */
+.hw-explore-app,
+.hw-explore-app:hover,
+.hw-explore-app:focus,
+.hw-explore-app:focus-within {
+  background: transparent;
+  background-image: none;
+  filter: none;
+}
+
+.hw-explore-app [data-hw-section],
+.hw-explore-app [data-hw-section]:hover,
+.hw-explore-app .hw-explore-toolbar,
+.hw-explore-app .hw-explore-toolbar:hover,
+.hw-explore-app .hw-explore-results,
+.hw-explore-app .hw-explore-results:hover {
+  background-color: transparent;
+  background-image: none;
+  filter: none;
+  box-shadow: none;
+}
+
+.hw-explore-app__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--hw-section-gap);
+  width: 100%;
+  max-width: var(--hw-stage-usable);
+  margin-inline: auto;
+}
+
+.hw-explore-app .hw-explore-app__stage.hw-stage,
+.hw-explore-app .hw-explore-app__stage.hw-stage--wide,
+.hw-explore-app .hw-explore-app__stage.hw-stage--ad-aware {
+  max-width: min(100%, var(--hw-stage-usable));
+  width: 100%;
+}
+
+.hw-explore-app__embers.hw-ember-field {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+
+.hw-explore-app__status {
+  margin: 0;
+  padding: var(--hw-space-md);
+  color: var(--hw-muted);
+  text-align: center;
+}
+
+.hw-explore-app__toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  z-index: 100080;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: min(26rem, calc(100vw - 2rem));
+  padding: 0.75rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--hw-accent) 35%, var(--hw-border));
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--hw-elevated) 92%, #1a120c);
+  color: var(--hw-text);
+  font-family: var(--hw-font-ui);
+  font-size: var(--hw-type-sm);
+  font-weight: 650;
+  box-shadow: var(--hw-shadow-lg);
+  transform: translateX(-50%) translateY(0);
+  animation: hw-explore-toast-in 0.32s var(--hw-ease-out);
+}
+
+.hw-explore-app__toast--ok {
+  border-color: color-mix(in srgb, var(--hw-accent) 45%, var(--hw-border));
+}
+
+.hw-explore-app__toast--err {
+  border-color: color-mix(in srgb, #b42318 45%, var(--hw-border));
+}
+
+.hw-explore-app__toast-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: var(--hw-accent);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.hw-explore-app__toast--err .hw-explore-app__toast-mark {
+  background: #b42318;
+}
+
+@keyframes hw-explore-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(0.65rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-explore-app__toast {
+    animation: none;
+  }
+}

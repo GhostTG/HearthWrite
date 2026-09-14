@@ -1,0 +1,105 @@
+.hw-continue-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  transition: transform var(--hw-duration-med) var(--hw-ease-out);
+}
+
+.hw-continue-card:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-continue-card {
+    transition: none;
+  }
+
+  .hw-continue-card:hover {
+    transform: none;
+  }
+}
+
+.hw-continue-card__cover-wrap {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--hw-radius-md);
+  border: 1px solid var(--hw-border);
+  /* Always story-cover portrait — never square */
+  aspect-ratio: var(--hw-card-aspect, 2 / 3);
+  width: 100%;
+}
+
+.hw-continue-card__cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background:
+    var(--hw-card-face),
+    var(--hw-card);
+  background-size: cover;
+  background-position: center;
+}
+
+.hw-continue-card__when {
+  position: absolute;
+  top: 0.45rem;
+  left: 0.45rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.45rem;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--hw-bg) 72%, transparent);
+  color: var(--hw-text);
+  font-family: var(--hw-font-ui);
+  font-size: 0.65rem;
+  line-height: 1;
+}
+
+.hw-continue-card__when-icon {
+  width: 0.72rem;
+  height: 0.72rem;
+  color: var(--hw-accent);
+}
+
+.hw-continue-card__title {
+  margin: 0.65rem 0 0;
+  font-size: var(--hw-home-title, clamp(1.05rem, 0.92rem + 0.45vw, 1.28rem));
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hw-continue-card__progress-line {
+  margin: 0.28rem 0 0;
+  color: var(--hw-text-muted);
+  font-size: var(--hw-home-meta, clamp(0.82rem, 0.74rem + 0.28vw, 0.95rem));
+}
+
+.hw-continue-card__bar {
+  display: block;
+  height: 0.22rem;
+  margin-top: 0.65rem;
+  overflow: hidden;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--hw-text) 12%, transparent);
+}
+
+.hw-continue-card__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--hw-accent);
+}
+
+.hw-continue-card:hover .hw-continue-card__title {
+  color: var(--hw-accent-strong);
+}
+
+.hw-continue-card--dummy {
+  cursor: default;
+}

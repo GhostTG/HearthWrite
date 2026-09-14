@@ -1,0 +1,10 @@
+.hw-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.hw-stack--xs { gap: var(--hw-space-xs); }
+.hw-stack--sm { gap: var(--hw-space-sm); }
+.hw-stack--md { gap: var(--hw-space-md); }
+.hw-stack--lg { gap: var(--hw-space-lg); }
+.hw-stack--xl { gap: var(--hw-space-xl); }

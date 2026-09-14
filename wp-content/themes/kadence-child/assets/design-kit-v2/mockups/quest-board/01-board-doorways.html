@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quest Board mockup — Doorways (A)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="mockup-shared.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="page__wash" aria-hidden="true"></div>
+    <div class="page__grain" aria-hidden="true"></div>
+
+    <header class="nav">
+      <a class="brand" href="#"><span>✦</span>Hearthwrite</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#">Discovery</a>
+        <a href="#">Communities</a>
+        <a href="#">Challenges</a>
+        <a href="#" class="is-active">Callings</a>
+      </nav>
+      <div class="nav-actions">
+        <span class="icon-btn" aria-hidden="true">⌕</span>
+        <button type="button" class="write">Write</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <nav class="mock-nav" aria-label="Mockup pages">
+        <a href="index.html">Index</a>
+        <a href="01-board-doorways.html" class="is-here">01 Doorways</a>
+        <a href="02-board-list.html">02 List</a>
+        <a href="03-calling-detail.html">03 Detail</a>
+        <a href="04-my-callings.html">04 My callings</a>
+        <a href="05-post-calling.html">05 Post</a>
+      </nav>
+
+      <header class="masthead">
+        <p class="kicker">Quest board</p>
+        <div class="mast-row">
+          <div class="mast-copy">
+            <h1 class="title">Open callings</h1>
+            <p class="lede">Official jobs from the hearth — and soon, peer work from authors and communities. Claim first, do real work, earn XP on your Wanderer or Emberwright track.</p>
+          </div>
+          <div class="stat">
+            <span class="stat-num">7</span>
+            <span class="stat-label">open now</span>
+          </div>
+        </div>
+        <label class="search-pill">
+          <span class="search-pill__icon" aria-hidden="true">⌕</span>
+          <span class="screen-reader-text">Search callings</span>
+          <input type="search" placeholder="Search callings…" autocomplete="off" />
+        </label>
+        <p class="note">Post a calling — coming with HearthCoin (peer market). Official callings are live now.</p>
+      </header>
+
+      <section aria-labelledby="yours-heading">
+        <div class="section-head">
+          <h2 id="yours-heading" class="section-title">Your callings</h2>
+          <a class="section-link" href="04-my-callings.html">View all →</a>
+        </div>
+        <div class="yours-rail">
+          <article class="yours-card is-active">
+            <span class="yours-dot" aria-hidden="true"></span>
+            <h3 class="yours-title">First ember — read a chapter</h3>
+            <p class="yours-meta">Claimed · +15 Wanderer XP when complete</p>
+            <a class="yours-cta" href="03-calling-detail.html">Continue →</a>
+          </article>
+          <article class="yours-card">
+            <h3 class="yours-title">Leave a chapter note</h3>
+            <p class="yours-meta">Open slot · Feedback</p>
+            <a class="yours-cta" href="#">Claim →</a>
+          </article>
+        </div>
+      </section>
+
+      <div class="filters" role="toolbar" aria-label="Filter callings">
+        <button type="button" class="chip is-active">All</button>
+        <button type="button" class="chip">Reader</button>
+        <button type="button" class="chip">Author</button>
+        <button type="button" class="chip">Community</button>
+        <button type="button" class="chip">Feedback</button>
+        <button type="button" class="chip">Discovery</button>
+        <button type="button" class="chip">Competition</button>
+      </div>
+
+      <div class="grid">
+        <article class="card card--official">
+          <div class="card-top"><span class="pill">Reader</span><span class="official">Official</span></div>
+          <h3 class="card-title"><a href="03-calling-detail.html" style="color:inherit;text-decoration:none">First ember — read a chapter</a></h3>
+          <p class="card-brief">Open any story and finish a chapter. Claim first, then read.</p>
+          <div class="card-foot"><span class="xp">+15 XP</span><span class="status">Wanderer</span><button type="button" class="btn btn--muted">Claimed</button></div>
+        </article>
+        <article class="card card--official">
+          <div class="card-top"><span class="pill">Community</span><span class="official">Official</span></div>
+          <h3 class="card-title">Spark a reaction</h3>
+          <p class="card-brief">Leave one reaction in a community room.</p>
+          <div class="card-foot"><span class="xp">+10 XP</span><span class="status">Open</span><button type="button" class="btn btn--claim">Claim</button></div>
+        </article>
+        <article class="card card--official">
+          <div class="card-top"><span class="pill">Feedback</span><span class="official">Official</span></div>
+          <h3 class="card-title">Leave a chapter note</h3>
+          <p class="card-brief">Comment on a chapter — craft note, not a public star review.</p>
+          <div class="card-foot"><span class="xp">+12 XP</span><span class="status">Open</span><button type="button" class="btn btn--claim">Claim</button></div>
+        </article>
+        <article class="card card--official">
+          <div class="card-top"><span class="pill">Discovery</span><span class="official">Official</span></div>
+          <h3 class="card-title">Follow a flame</h3>
+          <p class="card-brief">Follow a story you want to keep up with.</p>
+          <div class="card-foot"><span class="xp">+20 XP</span><span class="status">Open</span><button type="button" class="btn btn--claim">Claim</button></div>
+        </article>
+        <article class="card card--official">
+          <div class="card-top"><span class="pill">Competition</span><span class="official">Official</span></div>
+          <h3 class="card-title">Answer the weekly invitation</h3>
+          <p class="card-brief">Submit a response in Weekly Prompts. The board does not run contests.</p>
+          <div class="card-foot"><span class="xp">+50 XP</span><span class="status">Open</span><button type="button" class="btn btn--claim">Claim</button></div>
+        </article>
+        <article class="card card--official">
+          <div class="card-top"><span class="pill">Author</span><span class="official">Official</span></div>
+          <h3 class="card-title">Publish a chapter</h3>
+          <p class="card-brief">Ship a chapter on one of your stories.</p>
+          <div class="card-foot"><span class="xp">+80 XP</span><span class="status">Emberwright</span><button type="button" class="btn btn--claim">Claim</button></div>
+        </article>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

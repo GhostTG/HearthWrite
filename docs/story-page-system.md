@@ -4,7 +4,7 @@ Engineering reference for the **singular `story` experience**: hero shell, tabbe
 
 | Concern | Primary implementation |
 |---------|-------------------------|
-| Hero + tabs + server HTML | [`HearthWriteStoryHeroShortcode.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroShortcode.php) |
+| Hero + tabs + server HTML | [`HearthWriteStoryHeroRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroRender.php) (`hw_story_hero_shortcode_html`); helpers in [`HearthWriteStoryHeroShortcode.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroShortcode.php) |
 | Story interactions (AJAX) | [`HearthWriteCoreSystems.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCoreSystems.php) |
 | Story / chapter assets | [`functions.php`](../wp-content/themes/kadence-child/functions.php) (`HearthWriteStoryPageCSS.css`, `HearthWriteStoryFrontendJS.js`) |
 | Chapter read + discussion | [`HearthWriteChapterReader.js`](../wp-content/themes/kadence-child/JS/HearthWriteChapterReader.js), [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) |
@@ -28,7 +28,7 @@ Related docs: [`interaction-system.md`](interaction-system.md), [`tracking-syste
 
 ### Shortcode and auto-injection
 
-- **Shortcode:** `[hearthwrite_story_hero]` → `hw_story_hero_shortcode` (registered in [`functions.php`](../wp-content/themes/kadence-child/functions.php) on `wp_loaded` priority 1).
+- **Shortcode:** `[hearthwrite_story_hero]` → `hw_story_hero_shortcode` (thin loader in [`HearthWriteStoryHeroShortcode.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroShortcode.php); HTML in `hw_story_hero_shortcode_html`). Registered in [`functions.php`](../wp-content/themes/kadence-child/functions.php) on `wp_loaded` priority 1.
 - **Optional `id`:** Defaults to **`get_the_ID()`** when omitted; must resolve to `post_type === 'story'`.
 - **Auto-hero:** `hw_auto_render_story_hero` filters `the_content` at priority **20** on singular `story` main query when the post body **does not** already contain the shortcode—so editors can omit the shortcode and still get the full layout.
 
@@ -41,7 +41,7 @@ Related docs: [`interaction-system.md`](interaction-system.md), [`tracking-syste
 
 ### Story polish CSS
 
-Chapter-grid, review-card, and shimmer polish lives in **`HearthWriteStoryPageCSS.css`** (POLISH PASS), scoped under `.hw-story-page`. The shortcode no longer inlines `#hw-inline-polish-v2`.
+Chapter-grid, review-card, and quiet glass polish lives in **`HearthWriteStoryPageCSS.css`** (POLISH PASS), scoped under `.hw-story-page`. About metrics use **`.hw-about-stat`** tiles; progress / chapter fills are solid ember gradients without shimmer. The shortcode no longer inlines `#hw-inline-polish-v2`.
 
 ### Icons dependency
 
@@ -61,17 +61,34 @@ Chapter-grid, review-card, and shimmer polish lives in **`HearthWriteStoryPageCS
 
 | `data-panel` | Role |
 |----------------|------|
-| `overview` | Synopsis, read CTA, featured reviews, “top fans” style blocks when populated. |
+| `overview` | Author notes, metric tiles (`.hw-about-stat`), achievements, tags, and “top fans” when populated. |
 | `stats` | Discovery / engagement metrics, charts, percentile-flavored copy. |
 | `chapters` | TOC: search, sort controls, optional **volume** tabs, chapter rows with like + link. |
 | `reviews` | Review list, filter/sort, compose modal, vote buttons. |
-| `art` | Placeholder card (“later”). |
-| `community` | Placeholder card (“later”). |
+| `art` | **Shipped** — fan submissions, author review queue, approved gallery (`hw_story_art_tab_enabled`, default on). |
+| `community` | **Shipped** — compact topics panel via `hw_community_render_topics_panel()`. |
 
 ### Loading behavior
 
 - **No lazy HTTP tab fetch:** All tab HTML is **rendered in the initial shortcode output**. Switching tabs is **client-side** (class toggles / visibility)—no per-tab REST loads in the current story frontend bundle.
 - **Exception:** **Custom lists** populate via **`hw_get_custom_lists`** when the list UI initializes (`renderCustomLists()` in `HearthWriteStoryFrontendJS.js`).
+- **Hash tabs:** `#art` (and other panel keys) open that tab on load.
+
+---
+
+## Art tab (fan submissions)
+
+Fan artwork is **never auto-published**. Code: [`HearthWriteStoryArt.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryArt.php). Studio queue: [`HearthWriteAuthorDashboardArt.php`](../wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardArt.php).
+
+| Step | Behavior |
+|------|----------|
+| Submit | Logged-in, email verified, 7-day account age (`hw_calling_account_age_ok` with `art_submit`). License checkbox logged as `license_agreed_at`. Optional **NSFW** self-tag (`is_nsfw`). Caption ≤280. Rate: registry 8/300s + 3/story/day. |
+| Screening | Remote Sightengine-compatible hook via `HW_ART_MODERATION_URL` / `HW_ART_MODERATION_API_USER` / `HW_ART_MODERATION_API_SECRET`. Flagged never enters the author queue (`status=held`, `screen_status=flagged`). Local PHP cannot detect CSAM. Without a provider, `hw_story_art_allow_unscreened` is true only when `WP_DEBUG`; production holds as `held`. NSFW self-tag is a viewer warning only — it does not replace screening. |
+| Author queue | `status=pending` + `screen_status=pass` only. Approve writes `hw_story_art_tab`; decline stays private. Immediate vs daily digest (`hw_art_notify_cadence`). Pending older than 75 days → `auto_archived` (submitter not notified). Authors can **Report user** and **Stop submissions** (story meta `hw_story_art_banned`) from the **review queue**. |
+| Public tab | Single **Art** gallery of approved rows (newest `published_at` first), attributed to the submitter. Click opens a larger lightbox. Authors (and logged-in viewers) get a corner **⋯** menu: Report / Report user (author) / Remove. NSFW pieces are blurred for other viewers until click-to-reveal (author/submitter see clear). |
+| Deferred | Approve-with-edit, bulk actions, featured surfacing, jobs-board merge, XP. |
+
+AJAX (`hw_story_nonce`): `hw_story_art_submit`, `hw_story_art_review`, `hw_story_art_remove`, `hw_story_art_notify_pref`, `hw_story_art_mod` (report/ban/unban).
 
 ---
 
@@ -80,8 +97,7 @@ Chapter-grid, review-card, and shimmer polish lives in **`HearthWriteStoryPageCS
 ### Data model
 
 - Each reader’s review is a **`story_interaction`** post (`interaction_type = review`, `interaction_story` = story id) with Pods/meta fields: `interaction_rating_*`, `interaction_recommend`, `interaction_review` (HTML), `hw_user_id`, etc.
-- **Helpfulness:** `hw_ajax_vote_review` writes **`hw_review_votes`** (`vote_value` ±1) and updates review post meta **`hw_review_upvote_count`**, **`hw_review_downvote_count`**, **`hw_review_net_score`**.
-- **Legacy path:** `hw_toggle_review_upvote` still exists; new UI should prefer **`hw_vote_review`** (signed vote).
+- **Helpfulness:** `hw_ajax_vote_review` writes **`hw_review_votes`** (`vote_value` ±1) and updates review post meta **`hw_review_upvote_count`**, **`hw_review_downvote_count`**, **`hw_review_net_score`**. Story hero UI uses **`hw_vote_review`** only.
 
 ### Story hero listing
 
@@ -148,7 +164,7 @@ Three separate talk products — do not conflate:
 
 | Channel | Job | Code |
 |---------|-----|------|
-| **Community** (story tab + `/communities/`) | Long-form story/genre topics | [`HearthWriteCommunity.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCommunity.php) — `hw_community_render_topics_panel` (compact pulse on story tab); full rooms use a right rail for capped members + room rules (`hw_community_list_members` / `hw_community_rules`); polished charcoal panels + watercolor heroes (`assets/communities/`) via `HearthWriteCommunity.css` |
+| **Community** (story tab + `/communities/`) | Long-form story/genre topics | Data/AJAX in [`HearthWriteCommunity.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCommunity.php); board HTML in [`HearthWriteCommunityRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCommunityRender.php) (`hw_community_render_topics_panel`, compact pulse on story tab). Full rooms use a right rail for capped members + room rules (`hw_community_list_members` / `hw_community_rules`); polished charcoal panels + **Hearth Wash** room banners (`hw-room-wash-*` via `hw_community_story_banner_url`) in `HearthWriteCommunity.css` |
 | **Discussion** (chapter reader) | Chapter-local comments | [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) + reader JS |
 | **Reviews** (story tab) | Ratings + written judgment | Ratings / review AJAX |
 
@@ -270,6 +286,7 @@ flowchart TB
 | `hw_hero_build_achievements` | Badge strip from meta + benchmarks. |
 | `hw_find_interaction` / `hw_create_interaction` / `hw_db_upsert_interaction` | Reader state + scalability (Core Systems). |
 | `hw_get_continue_reading_url` / `hw_get_last_read_chapter_id` | Progress deep links (Tracking1). |
+| `hw_story_art_render_tab` / `hw_story_art_submit` handlers | Art tab gallery, queue, license submit, screening. |
 | `hw_chapter_reader_resolve_*` | Asset path resolution when hero also loads reader snippets from WPCode. |
 
 ---
@@ -321,7 +338,7 @@ flowchart TB
 
 ## WPCode vs child theme loading
 
-[`functions.php`](../wp-content/themes/kadence-child/functions.php) defines **`KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP`** (default `false`) so production can run PHP from WPCode snippets without duplicate function definitions. **`kchw_hw_bootstrap_hearthwrite_hero_php`** loads `HearthWriteStoryHeroShortcode.php` from disk when the hero function is missing. **`wpcode_snippet_output` filter** strips snippet **434** on singular story when the child theme serves story JS to avoid duplicates.
+[`functions.php`](../wp-content/themes/kadence-child/functions.php) defines **`KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP`** (default `false`) so production can run PHP from WPCode snippets without duplicate function definitions. **`kchw_hw_bootstrap_hearthwrite_hero_php`** loads `HearthWriteStoryHeroShortcode.php` from disk when the hero helpers are missing. Hero/chapter HTML is lazy in `HearthWriteStoryHeroRender.php`. **`wpcode_snippet_output` filter** strips snippet **434** on singular story when the child theme serves story JS to avoid duplicates.
 
 ---
 
@@ -333,4 +350,4 @@ flowchart TB
 
 ---
 
-*Last reviewed against `HearthWriteStoryHeroShortcode.php` (shortcode, tabs, inline polish), `HearthWriteStoryFrontendJS.js` (TOC/sort/reviews/actions), `functions.php` (enqueue + HearthwriteCore shim), and `HearthWriteCoreSystems.php` (AJAX action names).*
+*Last reviewed against `HearthWriteStoryHeroRender.php` (shortcode HTML, tabs, inline polish), `HearthWriteStoryHeroShortcode.php` (helpers + loader), `HearthWriteStoryFrontendJS.js` (TOC/sort/reviews/actions), `functions.php` (enqueue + HearthwriteCore shim), and `HearthWriteCoreSystems.php` (AJAX action names).*

@@ -110,6 +110,72 @@ add_action('wp_ajax_hw_arena_vote', static function () {
     wp_send_json_success($result);
 });
 
+add_action('wp_ajax_hw_arena_fragment', static function () {
+    check_ajax_referer('hw_arena_nonce', 'nonce');
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('arena_fragment', 90, 60);
+    }
+    if (function_exists('hw_arena_load_render')) {
+        hw_arena_load_render();
+    }
+    if (!function_exists('hw_arena_render_view_body')) {
+        wp_send_json_error(['message' => 'Renderer unavailable.'], 500);
+    }
+
+    $view = isset($_REQUEST['view']) ? sanitize_key(wp_unslash((string) $_REQUEST['view'])) : 'hub';
+    if (!in_array($view, ['hub', 'write', 'archive', 'entry', 'leaderboard'], true)) {
+        $view = 'hub';
+    }
+
+    $sort = isset($_REQUEST['sort']) ? sanitize_key(wp_unslash((string) $_REQUEST['sort'])) : '';
+    $page = isset($_REQUEST['page']) ? absint($_REQUEST['page']) : 0;
+    $prompt_id = isset($_REQUEST['prompt_id']) ? absint($_REQUEST['prompt_id']) : 0;
+    $entry_id = isset($_REQUEST['entry_id']) ? absint($_REQUEST['entry_id']) : 0;
+
+    $html = hw_arena_render_view_body($view, [
+        'sort' => $sort,
+        'page' => $page,
+        'prompt_id' => $prompt_id,
+        'entry_id' => $entry_id,
+    ]);
+
+    $url_args = [];
+    if ($view !== 'hub') {
+        $url_args['hw_arena_view'] = $view;
+    }
+    if ($view === 'hub') {
+        if ($sort === 'recent') {
+            $url_args['hw_arena_sort'] = 'recent';
+        } elseif ($sort === 'votes') {
+            $url_args['hw_arena_sort'] = 'votes';
+        }
+        if ($page > 1) {
+            $url_args['hw_arena_page'] = $page;
+        }
+    }
+    if ($view === 'archive' && $prompt_id > 0) {
+        $url_args['hw_arena_prompt'] = $prompt_id;
+    }
+    if ($view === 'entry' && $entry_id > 0) {
+        $url_args['hw_arena_entry'] = $entry_id;
+    }
+    $url = $url_args ? add_query_arg($url_args, hw_arena_url()) : hw_arena_url();
+
+    wp_send_json_success([
+        'view' => $view,
+        'html' => $html,
+        'url' => $url,
+        'sort' => $sort === 'recent' ? 'recent' : ($sort === 'votes' ? 'votes' : ''),
+        'page' => $page,
+        'prompt_id' => $prompt_id,
+        'entry_id' => $entry_id,
+    ]);
+});
+
+add_action('wp_ajax_nopriv_hw_arena_fragment', static function () {
+    do_action('wp_ajax_hw_arena_fragment');
+});
+
 add_action('wp_ajax_hw_arena_leaderboard', static function () {
     check_ajax_referer('hw_arena_nonce', 'nonce');
     $scope = isset($_REQUEST['scope']) ? sanitize_key((string) wp_unslash($_REQUEST['scope'])) : 'week';

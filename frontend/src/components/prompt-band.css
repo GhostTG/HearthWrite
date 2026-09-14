@@ -1,0 +1,13 @@
+.hw-prompt-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--hw-space-lg);
+  align-items: center;
+  padding: var(--hw-space-lg) var(--hw-space-xl);
+}
+
+@media (max-width: 720px) {
+  .hw-prompt-band {
+    grid-template-columns: 1fr;
+  }
+}

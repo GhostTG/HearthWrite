@@ -1,0 +1,153 @@
+/* React featured carousel — isolated from legacy HearthWriteHomepage.css */
+.hw-featured-stories__carousel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--hw-featured-section-min-h);
+  padding-block: var(--hw-space-md);
+  isolation: isolate;
+  touch-action: pan-y;
+}
+
+.hw-featured-stories__gallery {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--hw-featured-section-min-h);
+}
+
+.hw-featured-stories__orbit-viewport {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: var(--hw-home-featured-orbit, min(100%, clamp(42rem, 52vw, 72rem)));
+  height: var(--hw-featured-section-min-h);
+  overflow: visible;
+}
+
+.hw-featured-stories__orbit {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.hw-featured-stories__orbit-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--hw-featured-card-w-active);
+  transform-origin: center center;
+  will-change: transform, opacity;
+  transition: none;
+}
+
+.hw-featured-stories__orbit-card--active {
+  z-index: 30;
+}
+
+/* Defeat global button transform resets inside the carousel track */
+.hw-featured-stories__carousel .hw-featured-story-stack-card,
+.hw-featured-stories__carousel .hw-featured-story-stack-card:hover,
+.hw-featured-stories__carousel .hw-featured-story-stack-card:focus,
+.hw-featured-stories__carousel .hw-featured-story-stack-card:focus-visible,
+.hw-featured-stories__carousel .hw-featured-story-stack-card:active {
+  transform: none;
+}
+
+.hw-featured-stories__nav {
+  position: absolute;
+  top: 50%;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--hw-border);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--hw-elevated) 94%, transparent);
+  color: var(--hw-text);
+  box-shadow: var(--hw-shadow-sm);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    border-color var(--hw-duration-fast) var(--hw-ease-out),
+    color var(--hw-duration-fast) var(--hw-ease-out),
+    background-color var(--hw-duration-fast) var(--hw-ease-out),
+    box-shadow var(--hw-duration-fast) var(--hw-ease-out);
+}
+
+.hw-featured-stories__nav--prev {
+  left: 0;
+}
+
+.hw-featured-stories__nav--next {
+  right: 0;
+}
+
+.hw-featured-stories__carousel .hw-featured-stories__nav:hover,
+.hw-featured-stories__carousel .hw-featured-stories__nav:focus,
+.hw-featured-stories__carousel .hw-featured-stories__nav:active {
+  transform: translateY(-50%);
+  border-color: var(--hw-border-strong);
+  color: var(--hw-accent);
+  background: var(--hw-elevated);
+  box-shadow: var(--hw-shadow-md);
+  filter: none;
+}
+
+.hw-featured-stories__nav-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.hw-featured-stories__nav-icon--prev {
+  transform: rotate(180deg);
+}
+
+/* --hw-bp-md: 900px */
+@media (max-width: 900px) {
+  .hw-featured-stories__carousel {
+    order: 1;
+    min-height: clamp(20rem, 64vw, 28rem);
+    padding-block: 0;
+  }
+
+  .hw-featured-stories__gallery {
+    min-height: clamp(19rem, 60vw, 26rem);
+  }
+
+  .hw-featured-stories__orbit-viewport {
+    max-width: 100%;
+    height: clamp(19rem, 60vw, 26rem);
+    overflow-x: clip;
+  }
+
+  .hw-featured-stories__nav--prev {
+    left: 0.15rem;
+  }
+
+  .hw-featured-stories__nav--next {
+    right: 0.15rem;
+  }
+}
+
+/* --hw-bp-sm: 720px */
+@media (max-width: 720px) {
+  .hw-featured-stories__nav {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-featured-stories__orbit-card {
+    transition: none;
+  }
+}

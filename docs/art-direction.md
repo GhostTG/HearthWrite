@@ -82,7 +82,7 @@ Do **not** texture buttons, inputs, or list rows as aged paper. Intricacy lives 
 
 | Surface | Atmosphere expectation |
 |---------|------------------------|
-| Homepage | Full-bleed wash behind carousel → prompt → mid-row → Rising; grain continuous |
+| Homepage | Full-bleed wash behind welcome → shelf → prompt → mid-row → Rising; grain continuous on all breakpoints (quiet crop below 1280px) |
 | Rankings | Wash + optional leaf sprays around podium; glass standings |
 | Library / Collections / Explore | Shared grain + lighter wash so shelves stay primary |
 | Communities / Arena / Guidebook | Same medium; motif may shift (hearth / desk / window) |
@@ -235,7 +235,7 @@ When polishing an existing page **without** changing architecture:
 |-------|------|--------|
 | Home wash tall/wide v12 | `assets/backgrounds/hw-home-atmosphere-watercolor-v12-*.png` | Good Hearth Wash direction |
 | Home v13 variants | `assets/backgrounds/hw-home-atmosphere-watercolor-v13*.webp` | Prefer these if stronger ember |
-| Grain experiment | `assets/backgrounds/hw-home-watercolor-grain-ember-v13c.webp` | Candidate for Asset C |
+| Grain experiment | `assets/backgrounds/hw-home-watercolor-grain-ember-v13c.webp` | Candidate for Asset C (dark/ember surfaces) |
 | Rankings leaf | `assets/rankings/hw-rk-leaf-spray-v2.png` | Evolve into D/E pair |
 | Rankings hero | `assets/design-kit-v2/mockups/hw-rk-hero-atmosphere-v2.png` | Align to pack naming when promoting |
 | Home mockup v12 | `assets/design-kit-v2/mockups/mockup-homepage-v12-watercolor-fullpage.png` | Layout-locked target look |
@@ -255,7 +255,7 @@ When polishing an existing page **without** changing architecture:
 | Full Hearth Wash plate | Off | `HW_HOME_HEARTH_WASH` / `hw_homepage_hearth_wash_enabled` |
 | Legacy PNG pillars | Off | `HW_SIDE_PILLARS` / `hw_side_pillars_enabled` |
 
-D2 Quiet assets: `assets/backgrounds/hw-hearth-quiet-atmosphere.png` (full-bleed room plate: shelves L / hearth R). Markup: `kchw_hw_render_hearth_flanks_markup()`; body class `hw-hearth-flanks-home`; paint in `HearthWriteSidePanels.css` (plate + center veil + soft side boosts). Hides below `1280px`. Full wash, when enabled, replaces Quiet atmosphere.
+D2 Quiet assets: `assets/backgrounds/hw-hearth-quiet-atmosphere.png` (full-bleed room plate: shelves L / hearth R). Markup: `kchw_hw_render_hearth_flanks_markup()`; body class `hw-hearth-flanks-home`; paint in `HearthWriteSidePanels.css` (plate + center veil + grain + soft ember bloom). Below `1280px` the plate stays, cropped toward the hearth glow — it is not hidden. Full wash, when enabled, replaces Quiet atmosphere.
 
 **Compose note (full wash):** Cinematic **full-bleed plate** + soft center veil + long-dissolve side boosts. Prefer `assets/backgrounds/hw-hearth-wash-hero-v15.png`. Markup: `kchw_hw_render_hearth_wash_flanks_markup()`.
 

@@ -1,0 +1,8 @@
+:root {
+  --hw-radius-sm: 8px;
+  --hw-radius-md: 12px;
+  --hw-radius-lg: 16px;
+  --hw-radius-xl: 20px;
+  --hw-radius-2xl: 24px;
+  --hw-radius-pill: 999px;
+}

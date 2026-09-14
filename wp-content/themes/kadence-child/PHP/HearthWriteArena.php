@@ -15,9 +15,105 @@ if (!defined('HW_ARENA_CPT')) {
 
 require_once __DIR__ . '/HearthWriteArenaData.php';
 require_once __DIR__ . '/HearthWriteArenaProgress.php';
-require_once __DIR__ . '/HearthWriteArenaAjax.php';
-require_once __DIR__ . '/HearthWriteArenaRender.php';
-require_once __DIR__ . '/HearthWriteArenaAdmin.php';
+
+/**
+ * Hub AJAX (`hw_arena_*`). Loaded on admin-ajax actions and the Weekly Prompts page.
+ */
+function hw_arena_load_ajax() {
+    static $loaded = false;
+    if ($loaded || function_exists('hw_arena_ajax_boot')) {
+        $loaded = true;
+        return;
+    }
+    require_once __DIR__ . '/HearthWriteArenaAjax.php';
+    $loaded = true;
+}
+
+/**
+ * Shortcodes + enqueue. Loaded on `/writing-arena/` and pages with the shortcode.
+ */
+function hw_arena_load_render() {
+    hw_arena_load_ajax();
+    static $loaded = false;
+    if ($loaded || function_exists('hw_arena_shortcode')) {
+        $loaded = true;
+        return;
+    }
+    require_once __DIR__ . '/HearthWriteArenaRender.php';
+    $loaded = true;
+}
+
+/**
+ * CPT metaboxes, submissions queue, Settings. wp-admin screens only (not AJAX).
+ */
+function hw_arena_load_admin() {
+    static $loaded = false;
+    if ($loaded || function_exists('hw_arena_render_prompt_metabox')) {
+        $loaded = true;
+        return;
+    }
+    require_once __DIR__ . '/HearthWriteArenaAdmin.php';
+    $loaded = true;
+}
+
+function hw_arena_request_is_hub() {
+    $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+    if ($uri === '') {
+        return false;
+    }
+    $path = (string) (wp_parse_url($uri, PHP_URL_PATH) ?: '');
+    $path = '/' . trim($path, '/') . '/';
+    return (bool) preg_match('#/(writing-arena|weekly-prompt)/#i', $path);
+}
+
+function hw_arena_request_is_ajax() {
+    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    return $action !== '' && str_starts_with($action, 'hw_arena_');
+}
+
+if (hw_arena_request_is_hub()) {
+    hw_arena_load_render();
+}
+if (hw_arena_request_is_ajax()) {
+    hw_arena_load_ajax();
+}
+$hw_arena_doing_ajax = (defined('DOING_AJAX') && DOING_AJAX)
+    || (function_exists('wp_doing_ajax') && wp_doing_ajax());
+if (is_admin() && !$hw_arena_doing_ajax) {
+    hw_arena_load_admin();
+}
+
+add_action('init', static function () {
+    if (function_exists('hw_arena_ajax_boot')) {
+        return;
+    }
+    if (hw_arena_request_is_ajax()) {
+        hw_arena_load_ajax();
+    }
+}, 0);
+
+add_action('wp', static function () {
+    if (function_exists('hw_arena_shortcode')) {
+        return;
+    }
+    if (is_admin() && !wp_doing_ajax()) {
+        return;
+    }
+    if (!is_singular()) {
+        return;
+    }
+    $post = get_queried_object();
+    if (!($post instanceof WP_Post)) {
+        return;
+    }
+    $content = (string) $post->post_content;
+    if (
+        has_shortcode($content, 'hearthwrite_writing_arena')
+        || has_shortcode($content, 'hearthwrite_weekly_prompt')
+    ) {
+        hw_arena_load_render();
+    }
+}, 1);
 
 /**
  * @return array<string,mixed>
@@ -146,7 +242,7 @@ function hw_arena_install_tables() {
 
     update_option('hw_arena_db_v', HW_ARENA_DB_VERSION, false);
 }
-add_action('init', 'hw_arena_install_tables', 12);
+// Installed via hw_schema_installers(); see HearthWriteSchema.php.
 
 /**
  * Deduplicate one-row-per-user-per-prompt then ensure UNIQUE index.

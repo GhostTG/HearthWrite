@@ -1,0 +1,85 @@
+.hw-featured-story-stack-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  aspect-ratio: var(--hw-card-aspect, 2 / 3);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--hw-border);
+  border-radius: var(--hw-radius-lg, var(--hw-radius-md));
+  background: var(--hw-card);
+  color: var(--hw-text);
+  box-shadow: var(--hw-shadow-md);
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-color var(--hw-duration-med) var(--hw-ease-out),
+    box-shadow var(--hw-duration-fast) var(--hw-ease-out),
+    filter var(--hw-duration-fast) var(--hw-ease-out);
+}
+
+.hw-featured-stories__carousel .hw-featured-story-stack-card:not(.hw-featured-story-stack-card--active) {
+  opacity: 0.94;
+  filter: saturate(0.95) brightness(0.97);
+}
+
+.hw-featured-stories__carousel .hw-featured-story-stack-card:hover,
+.hw-featured-stories__carousel .hw-featured-story-stack-card:focus-visible {
+  filter: saturate(0.98) brightness(0.99);
+  box-shadow: var(--hw-shadow-md);
+}
+
+.hw-featured-story-stack-card--active {
+  border-color: color-mix(in srgb, var(--hw-accent) 55%, var(--hw-border));
+  box-shadow:
+    var(--hw-shadow-lg),
+    0 22px 48px color-mix(in srgb, var(--hw-bg) 35%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--hw-accent) 22%, transparent);
+  opacity: 1;
+  filter: none;
+}
+
+.hw-featured-story-stack-card__cover {
+  position: absolute;
+  inset: 0;
+  background:
+    var(--hw-card-face),
+    var(--hw-card);
+  background-size: cover;
+  background-position: center;
+}
+
+.hw-featured-story-stack-card__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 38%,
+    color-mix(in srgb, var(--hw-bg) 22%, transparent) 66%,
+    color-mix(in srgb, var(--hw-bg) 90%, transparent) 100%
+  );
+  pointer-events: none;
+}
+
+.hw-featured-story-stack-card__title {
+  position: relative;
+  z-index: 1;
+  padding: var(--hw-space-md) var(--hw-space-md) var(--hw-space-sm);
+  text-align: left;
+  line-height: 1.2;
+  color: var(--hw-text-strong);
+  font-size: clamp(0.92rem, 1.15vw, 1.08rem);
+}
+
+.hw-featured-story-stack-card--active .hw-featured-story-stack-card__title {
+  color: var(--hw-text);
+  font-size: clamp(1.02rem, 1.35vw, 1.22rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-featured-story-stack-card {
+    transition: none;
+  }
+}

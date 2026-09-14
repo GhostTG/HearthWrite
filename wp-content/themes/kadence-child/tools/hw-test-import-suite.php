@@ -292,7 +292,9 @@ function hw_import_test_run_url_adapters(array $manifest, $theme_dir, $live_smok
         $checks = [];
 
         if ($kind === 'chapter') {
-            if ($platform === 'royalroad') {
+            if (function_exists('hw_import_adapter_parse_chapter')) {
+                $body = hw_import_adapter_parse_chapter($platform !== '' ? $platform : 'generic', $html);
+            } elseif ($platform === 'royalroad') {
                 $body = hw_import_url_rr_parse_chapter($html);
             } elseif ($platform === 'scribblehub') {
                 $body = hw_import_url_sh_parse_chapter($html);
@@ -329,9 +331,35 @@ function hw_import_test_run_url_adapters(array $manifest, $theme_dir, $live_smok
     $detect_cases = [
         ['https://www.royalroad.com/fiction/1/x', 'royalroad'],
         ['https://www.scribblehub.com/series/1/x/', 'scribblehub'],
+        ['https://archiveofourown.org/works/1', 'archiveofourown'],
+        ['https://www.wattpad.com/story/1', 'wattpad'],
+        ['https://www.inkitt.com/stories/1', 'inkitt'],
+        ['https://tapas.io/series/x', 'tapas'],
+        ['https://www.fanfiction.net/s/1/1/', 'fanfiction'],
+        ['https://www.webnovel.com/book/x_1', 'webnovel'],
+        ['https://forums.spacebattles.com/threads/x.1/', 'spacebattles'],
+        ['https://forums.sufficientvelocity.com/threads/x.1/', 'sufficientvelocity'],
+        ['https://www.patreon.com/posts/1', 'patreon'],
         ['https://example.com/story/1', 'generic'],
         ['http://127.0.0.1/x', 'unsupported'],
     ];
+
+    // Truncation detector smoke.
+    $section['total']++;
+    $trunc_hit = hw_import_url_detect_truncation('<p>Teaser</p><p>Continue reading</p>');
+    $trunc_clean = hw_import_url_detect_truncation('<p>Full chapter about valley lights and harbor ink.</p>');
+    $trunc_pass = !empty($trunc_hit['truncated']) && empty($trunc_clean['truncated']);
+    $section['cases'][] = [
+        'id' => 'truncation-detector',
+        'status' => $trunc_pass ? 'pass' : 'fail',
+        'checks' => [hw_import_test_check('truncation', $trunc_pass, 'Truncation detector misclassified teaser/full text')],
+    ];
+    if ($trunc_pass) {
+        $section['passed']++;
+    } else {
+        $section['failed']++;
+        $section['findings'][] = hw_import_test_finding('truncation-detector', 'Truncation detector failed', 'url', 'high');
+    }
     foreach ($detect_cases as $pair) {
         $section['total']++;
         $got = hw_import_detect_platform($pair[0]);
@@ -351,38 +379,154 @@ function hw_import_test_run_url_adapters(array $manifest, $theme_dir, $live_smok
     }
 
     if ($live_smoke) {
+        $live_urls = hw_import_test_live_urls($theme_dir);
         $live = [
             [
                 'id' => 'live-royalroad',
-                'url' => (string) apply_filters('hw_import_test_live_rr_url', ''),
+                'platform' => 'royalroad',
+                'url' => (string) ($live_urls['royalroad'] ?? ''),
             ],
             [
                 'id' => 'live-scribblehub',
-                'url' => (string) apply_filters('hw_import_test_live_sh_url', ''),
+                'platform' => 'scribblehub',
+                'url' => (string) ($live_urls['scribblehub'] ?? ''),
             ],
         ];
         foreach ($live as $row) {
             $section['total']++;
             if ($row['url'] === '') {
                 $section['warned']++;
-                $section['cases'][] = ['id' => $row['id'], 'status' => 'warn', 'note' => 'Set hw_import_test_live_*_url filter'];
+                $section['cases'][] = [
+                    'id' => $row['id'],
+                    'status' => 'warn',
+                    'note' => 'Set HW_IMPORT_LIVE_RR_URL / HW_IMPORT_LIVE_SH_URL, tests/import/live-urls.local.json, or hw_import_test_live_*_url filter',
+                ];
                 $section['findings'][] = hw_import_test_finding($row['id'], 'Live smoke URL not configured', 'url', 'low');
                 continue;
             }
             $parsed = hw_import_parse_url($row['url'], ['fill_bodies' => false]);
-            $ok = !empty($parsed['chapters']) && count($parsed['chapters']) >= 1;
-            if ($ok) {
+            $checks = [];
+            $chapters = (array) ($parsed['chapters'] ?? []);
+            $checks[] = hw_import_test_check('chapters', count($chapters) >= 1, 'Live URL parse returned no chapters');
+            $title = trim((string) ($parsed['title'] ?? ''));
+            $checks[] = hw_import_test_check('title', $title !== '', 'Live parse missing title');
+            $platform = (string) ($parsed['platform'] ?? '');
+            $checks[] = hw_import_test_check(
+                'platform',
+                $platform === $row['platform'],
+                'Expected platform=' . $row['platform'] . ', got ' . $platform
+            );
+            $tier = (string) ($parsed['quality_tier'] ?? '');
+            $checks[] = hw_import_test_check(
+                'quality_tier',
+                $tier === 'certified',
+                'Expected certified quality_tier, got ' . $tier
+            );
+            $chrome_hits = [];
+            foreach (array_slice($chapters, 0, 8) as $ch) {
+                $ch_title = (string) ($ch['title'] ?? '');
+                foreach (['Site chrome', '<script', 'Start Reading', 'Advertisement'] as $bad) {
+                    if (stripos($ch_title, $bad) !== false) {
+                        $chrome_hits[] = $bad;
+                    }
+                }
+            }
+            $checks[] = hw_import_test_check('toc_chrome', empty($chrome_hits), 'TOC titles look like chrome: ' . implode(', ', $chrome_hits));
+
+            $failed_checks = array_filter($checks, function ($c) { return empty($c['pass']); });
+            $warn_note = implode('; ', array_filter(array_map('strval', (array) ($parsed['warnings'] ?? []))));
+            if (empty($failed_checks)) {
                 $section['passed']++;
-                $section['cases'][] = ['id' => $row['id'], 'status' => 'pass', 'chapter_count' => count($parsed['chapters'])];
+                $section['cases'][] = [
+                    'id' => $row['id'],
+                    'status' => 'pass',
+                    'chapter_count' => count($chapters),
+                    'title' => $title,
+                    'adapter_version' => (string) ($parsed['adapter_version'] ?? ''),
+                ];
             } else {
                 $section['failed']++;
-                $section['cases'][] = ['id' => $row['id'], 'status' => 'fail'];
-                $section['findings'][] = hw_import_test_finding($row['id'], 'Live URL parse returned no chapters', 'url', 'high');
+                $section['cases'][] = [
+                    'id' => $row['id'],
+                    'status' => 'fail',
+                    'checks' => $checks,
+                ];
+                $section['findings'][] = hw_import_test_finding(
+                    $row['id'],
+                    'Live smoke failed: ' . implode('; ', array_column($failed_checks, 'message'))
+                        . ($warn_note !== '' ? ' | ' . $warn_note : ''),
+                    'url',
+                    'high'
+                );
             }
         }
     }
 
+    // Offline SSRF / scheme guards (no network).
+    $host_cases = [
+        ['id' => 'ssrf-localhost', 'url' => 'http://127.0.0.1/x', 'platform' => '', 'allowed' => false],
+        ['id' => 'ssrf-private-ip', 'url' => 'http://10.0.0.5/x', 'platform' => '', 'allowed' => false],
+        ['id' => 'ssrf-file-scheme', 'url' => 'file:///etc/passwd', 'platform' => '', 'allowed' => false],
+        ['id' => 'ssrf-javascript-scheme', 'url' => 'javascript:alert(1)', 'platform' => '', 'allowed' => false],
+        ['id' => 'host-rr-ok', 'url' => 'https://www.royalroad.com/fiction/1/x', 'platform' => 'royalroad', 'allowed' => true],
+        ['id' => 'host-rr-wrong', 'url' => 'https://evil.example/fiction/1/x', 'platform' => 'royalroad', 'allowed' => false],
+    ];
+    foreach ($host_cases as $hc) {
+        $section['total']++;
+        $url = $hc['url'];
+        $scheme_ok = (bool) preg_match('#^https?://#i', $url);
+        $allowed = $scheme_ok && hw_import_url_host_allowed($url, $hc['platform']);
+        $pass = $allowed === (bool) $hc['allowed'];
+        $case = [
+            'id' => $hc['id'],
+            'status' => $pass ? 'pass' : 'fail',
+            'checks' => [hw_import_test_check(
+                'host_allowed',
+                $pass,
+                'Expected allowed=' . ($hc['allowed'] ? 'true' : 'false') . ' for ' . $url . ', got ' . ($allowed ? 'true' : 'false')
+            )],
+        ];
+        $section['cases'][] = $case;
+        if ($pass) {
+            $section['passed']++;
+        } else {
+            $section['failed']++;
+            $section['findings'][] = hw_import_test_finding($hc['id'], $case['checks'][0]['message'], 'url', 'high');
+        }
+    }
+
     return $section;
+}
+
+/**
+ * Resolve live RR/SH URLs from env, local JSON, then filters.
+ *
+ * @return array{royalroad:string,scribblehub:string}
+ */
+function hw_import_test_live_urls($theme_dir) {
+    $out = [
+        'royalroad' => (string) (getenv('HW_IMPORT_LIVE_RR_URL') ?: ''),
+        'scribblehub' => (string) (getenv('HW_IMPORT_LIVE_SH_URL') ?: ''),
+    ];
+    $local = $theme_dir . '/tests/import/live-urls.local.json';
+    if (is_readable($local)) {
+        $json = json_decode((string) file_get_contents($local), true);
+        if (is_array($json)) {
+            if ($out['royalroad'] === '' && !empty($json['royalroad'])) {
+                $out['royalroad'] = (string) $json['royalroad'];
+            }
+            if ($out['scribblehub'] === '' && !empty($json['scribblehub'])) {
+                $out['scribblehub'] = (string) $json['scribblehub'];
+            }
+        }
+    }
+    if ($out['royalroad'] === '') {
+        $out['royalroad'] = (string) apply_filters('hw_import_test_live_rr_url', '');
+    }
+    if ($out['scribblehub'] === '') {
+        $out['scribblehub'] = (string) apply_filters('hw_import_test_live_sh_url', '');
+    }
+    return $out;
 }
 
 function hw_import_test_assert_url_meta(array $parsed, array $expect) {
@@ -465,6 +609,15 @@ function hw_import_test_assert_chapter_body(array $body, array $expect) {
                 'Content must not contain "' . $bad . '"'
             );
         }
+    }
+    if (array_key_exists('truncation_expected', $expect) && function_exists('hw_import_url_detect_truncation')) {
+        $trunc = hw_import_url_detect_truncation($content);
+        $want = !empty($expect['truncation_expected']);
+        $checks[] = hw_import_test_check(
+            'truncation_expected',
+            !empty($trunc['truncated']) === $want,
+            'Expected truncation=' . ($want ? 'true' : 'false') . ', got ' . (!empty($trunc['truncated']) ? 'true' : 'false')
+        );
     }
     return $checks;
 }
@@ -889,6 +1042,23 @@ function hw_import_test_run_endpoint_smoke() {
         );
     }
 
+    // Empty-body commit must be rejected (no draft story created).
+    $section['total']++;
+    wp_set_current_user($creator_id);
+    $empty = hw_import_test_run_commit_empty_rejected($creator_id);
+    $section['cases'][] = $empty;
+    if ($empty['status'] === 'pass') {
+        $section['passed']++;
+    } else {
+        $section['failed']++;
+        $section['findings'][] = hw_import_test_finding(
+            'commit-empty-rejected',
+            $empty['error'] ?? 'Empty commit rejection failed',
+            'endpoint',
+            'high'
+        );
+    }
+
     wp_set_current_user(0);
     return $section;
 }
@@ -928,16 +1098,77 @@ function hw_import_test_run_commit_flow($creator_id) {
     $story_id = (int) $commit['data']['story_id'];
     $gate = get_post_meta($story_id, 'hw_import_publish_gate', true);
     $ownership = get_post_meta($story_id, 'hw_import_ownership_status', true);
+    $chapters_created = (int) ($commit['data']['chapters_created'] ?? 0);
+    if ($chapters_created < 1) {
+        return ['id' => 'commit-flow', 'status' => 'fail', 'error' => 'commit created zero chapters', 'commit' => $commit];
+    }
+    if (empty($commit['data']['chapters_url']) && empty($commit['data']['redirect'])) {
+        return ['id' => 'commit-flow', 'status' => 'fail', 'error' => 'commit missing chapters redirect', 'commit' => $commit];
+    }
 
     return [
         'id' => 'commit-flow',
         'status' => 'pass',
         'story_id' => $story_id,
-        'chapters_created' => (int) ($commit['data']['chapters_created'] ?? 0),
+        'chapters_created' => $chapters_created,
+        'first_chapter_id' => (int) ($commit['data']['first_chapter_id'] ?? 0),
         'publish_gate' => (string) $gate,
         'ownership_status' => (string) $ownership,
         'note' => 'Draft story created for smoke test — delete from dashboard if desired.',
     ];
+}
+
+function hw_import_test_run_commit_empty_rejected($creator_id) {
+    $token = wp_generate_password(32, false);
+    set_transient('hw_import_' . $token, [
+        'user_id' => $creator_id,
+        'source_type' => 'paste',
+        'file_hash' => 'empty-commit-smoke',
+        'attestation' => [
+            'accepted' => true,
+            'version' => 'v1.0',
+            'timestamp' => time(),
+        ],
+        'ownership_status' => 'unverified',
+        'parsed' => [
+            'title' => 'Empty Commit Smoke',
+            'description' => '',
+            'chapters' => [
+                [
+                    'title' => 'Hollow Chapter',
+                    'content' => '',
+                    'order' => 1,
+                    'word_count' => 0,
+                    'needs_review' => true,
+                    'review_reason' => 'Empty body',
+                ],
+            ],
+            'word_count' => 0,
+            'warnings' => [],
+        ],
+    ], HOUR_IN_SECONDS);
+
+    hw_import_test_set_request([
+        'token' => $token,
+        'title' => 'Empty Commit Smoke',
+        'ownership_confirmed' => '1',
+        'nonce' => wp_create_nonce('hw_create_story'),
+    ]);
+    $commit = hw_import_test_capture_ajax('hw_import_ajax_commit_draft');
+    delete_transient('hw_import_' . $token);
+
+    if (!empty($commit['success'])) {
+        $sid = (int) ($commit['data']['story_id'] ?? 0);
+        if ($sid > 0) {
+            wp_delete_post($sid, true);
+        }
+        return ['id' => 'commit-empty-rejected', 'status' => 'fail', 'error' => 'empty commit unexpectedly succeeded', 'commit' => $commit];
+    }
+    $code = (string) ($commit['data']['code'] ?? '');
+    if ($code !== 'empty_chapters') {
+        return ['id' => 'commit-empty-rejected', 'status' => 'fail', 'error' => 'expected empty_chapters code, got ' . $code, 'commit' => $commit];
+    }
+    return ['id' => 'commit-empty-rejected', 'status' => 'pass'];
 }
 
 function hw_import_test_capture_ajax($fn) {

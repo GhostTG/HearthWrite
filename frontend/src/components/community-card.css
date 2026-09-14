@@ -1,0 +1,280 @@
+.hw-community-card {
+  color: var(--hw-text);
+  box-sizing: border-box;
+}
+
+/* —— Featured (cover) —— */
+.hw-community-card--featured {
+  container-type: inline-size;
+  container-name: hw-community-card;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-sm);
+  padding: 0;
+  border: 1px solid var(--hw-border);
+  border-radius: var(--hw-radius-lg);
+  background: var(--hw-card-face, var(--hw-elevated));
+  box-shadow: var(--hw-shadow-md);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.hw-community-card--featured .hw-community-card__media {
+  position: relative;
+  display: block;
+  text-decoration: none;
+  overflow: hidden;
+}
+
+.hw-community-card--featured .hw-community-card__cover {
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  background-size: cover;
+  background-position: center;
+}
+
+.hw-community-card--featured .hw-community-card__cover--swatch {
+  background-size: 100% 100%;
+}
+
+.hw-community-card--featured .hw-community-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-xs);
+  padding: clamp(0.75rem, 4.5cqi, var(--hw-space-md));
+  flex: 1;
+  min-width: 0;
+}
+
+.hw-community-card--featured .hw-community-card__desc {
+  -webkit-line-clamp: 2;
+}
+
+.hw-community-card--featured .hw-community-card__actions {
+  margin-top: var(--hw-space-sm);
+}
+
+.hw-community-card__join--featured.hw-btn {
+  width: 100%;
+}
+
+/* —— Compact (list / grid cell) —— */
+.hw-community-card--compact {
+  container-type: inline-size;
+  container-name: hw-community-card;
+  padding: var(--hw-space-md);
+  border: 1px solid var(--hw-border);
+  border-radius: var(--hw-radius-lg);
+  background: var(--hw-elevated);
+  height: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.hw-community-card__layout {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+  grid-template-areas: "icon body actions";
+  align-items: center;
+  gap: var(--hw-space-sm) var(--hw-space-md);
+  min-width: 0;
+}
+
+.hw-community-card__icon-link {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: var(--hw-radius-md);
+  overflow: hidden;
+  flex-shrink: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.hw-community-card__icon-link:hover,
+.hw-community-card__icon-link:focus,
+.hw-community-card__icon-link:focus-visible {
+  text-decoration: none;
+}
+
+.hw-community-card--compact .hw-community-card__icon:not(.hw-community-card__icon--fallback) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--hw-radius-md);
+  background: var(--hw-surface, var(--hw-card));
+}
+
+.hw-community-card--compact .hw-community-card__icon--fallback,
+.hw-community-card__icon.hw-community-card__icon--fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hw-radius-md);
+  font-family: var(--hw-font-display);
+  font-size: clamp(1.05rem, 18cqi, 1.45rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  text-decoration: none;
+  text-transform: none;
+  /* Optical nudge — display faces sit high in the em box */
+  padding-top: 0.06em;
+}
+
+.hw-community-card--compact .hw-community-card__body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.hw-community-card--compact .hw-community-card__actions {
+  grid-area: actions;
+  justify-self: end;
+  align-self: center;
+  flex-shrink: 0;
+}
+
+.hw-community-card--compact .hw-community-card__actions .hw-btn {
+  width: auto;
+  min-width: 4.25rem;
+  white-space: nowrap;
+}
+
+/* Beat .hw-text--title (--hw-type-xl) so card titles track card width, not viewport. */
+.hw-community-card .hw-community-card__title,
+.hw-community-card .hw-community-card__title.hw-text--title {
+  margin: 0;
+  font-family: var(--hw-font-display);
+  font-size: clamp(0.98rem, 0.72rem + 4.2cqi, 1.2rem);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.hw-community-card--featured .hw-community-card__title,
+.hw-community-card--featured .hw-community-card__title.hw-text--title {
+  font-size: clamp(1.05rem, 0.8rem + 5.5cqi, 1.35rem);
+}
+
+.hw-community-card--compact .hw-community-card__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.hw-community-card__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.hw-community-card__title a:hover {
+  color: var(--hw-accent);
+}
+
+.hw-community-card__desc {
+  margin: 0;
+  color: var(--hw-text-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: clamp(0.75rem, 0.7rem + 1.2cqi, var(--hw-type-sm));
+}
+
+.hw-community-card__meta {
+  margin: 0;
+  color: var(--hw-muted);
+  font-size: clamp(0.7rem, 0.65rem + 1.1cqi, var(--hw-type-sm));
+}
+
+.hw-community-card__join.hw-btn--ghost {
+  border-color: color-mix(in srgb, var(--hw-accent) 55%, var(--hw-border));
+  color: var(--hw-accent-strong, var(--hw-accent));
+  background: transparent;
+}
+
+.hw-community-card__join.hw-btn--ghost:hover {
+  background: color-mix(in srgb, var(--hw-accent) 10%, var(--hw-elevated));
+}
+
+/* Narrow card: stack Join under copy so title never collides with the button. */
+@container hw-community-card (max-width: 22rem) {
+  .hw-community-card__layout {
+    grid-template-columns: 2.85rem minmax(0, 1fr);
+    grid-template-areas:
+      "icon body"
+      ". actions";
+    align-items: start;
+    gap: var(--hw-space-sm);
+  }
+
+  .hw-community-card__icon-link {
+    width: 2.85rem;
+    height: 2.85rem;
+  }
+
+  .hw-community-card--compact .hw-community-card__actions {
+    justify-self: start;
+    align-self: start;
+  }
+
+  .hw-community-card--compact .hw-community-card__actions .hw-btn {
+    min-width: 0;
+    padding-inline: 0.85rem;
+  }
+
+  .hw-community-card .hw-community-card__title,
+  .hw-community-card .hw-community-card__title.hw-text--title {
+    font-size: clamp(0.92rem, 5.8cqi, 1.08rem);
+  }
+}
+
+@container hw-community-card (max-width: 16rem) {
+  .hw-community-card--featured .hw-community-card__body {
+    padding: var(--hw-space-sm);
+  }
+
+  .hw-community-card--featured .hw-community-card__title,
+  .hw-community-card--featured .hw-community-card__title.hw-text--title {
+    font-size: clamp(0.95rem, 7cqi, 1.15rem);
+  }
+}
+
+@media (max-width: 720px) {
+  .hw-community-card--compact {
+    padding: var(--hw-space-sm) var(--hw-space-md);
+  }
+
+  .hw-community-card__layout {
+    grid-template-columns: 2.85rem minmax(0, 1fr);
+    grid-template-areas:
+      "icon body"
+      ". actions";
+    align-items: start;
+  }
+
+  .hw-community-card__icon-link {
+    width: 2.85rem;
+    height: 2.85rem;
+  }
+
+  .hw-community-card--compact .hw-community-card__actions {
+    justify-self: start;
+  }
+}

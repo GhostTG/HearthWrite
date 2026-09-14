@@ -1,5 +1,5 @@
 /**
- * Story trust — ownership re-verify + stolen-work report UI.
+ * Story trust — ownership re-verify + story report UI.
  */
 (function () {
   'use strict';
@@ -74,17 +74,118 @@
     }
   }
 
+  function syncEvidenceRequirement(form) {
+    var reason = form.querySelector('[data-hw-trust-report-reason]');
+    var evidence = form.querySelector('[data-hw-trust-evidence-url]');
+    var hint = form.querySelector('[data-hw-trust-evidence-hint]');
+    var notesLabel = form.querySelector('[data-hw-trust-notes-label]');
+    var key = reason ? reason.value : 'stolen_work';
+    var needsEvidence = key === 'stolen_work';
+    var needsNotes = key === 'other';
+
+    if (evidence) {
+      evidence.required = needsEvidence;
+      evidence.setAttribute('aria-required', needsEvidence ? 'true' : 'false');
+    }
+    if (hint) {
+      hint.textContent = needsEvidence
+        ? 'Link to the original work (required for stolen-work reports).'
+        : 'Optional link that helps moderators review this report.';
+    }
+    if (notesLabel) {
+      notesLabel.textContent = needsNotes ? 'Notes (required)' : 'Notes (optional)';
+    }
+  }
+
+  function placeReportPanel(details, form) {
+    var summary = details.querySelector('summary');
+    if (!summary) return;
+    var rect = summary.getBoundingClientRect();
+    var width = Math.max(320, Math.min(360, window.innerWidth - 24));
+    var left = rect.left;
+    if (left + width > window.innerWidth - 12) {
+      left = window.innerWidth - width - 12;
+    }
+
+    document.body.appendChild(form);
+    form.classList.add('hw-trust-report-panel--portal', 'is-open');
+    form.style.top = (rect.bottom + 10) + 'px';
+    form.style.left = Math.max(12, left) + 'px';
+    form.style.minWidth = width + 'px';
+    form.style.width = width + 'px';
+  }
+
+  function restoreReportPanel(details, form) {
+    form.classList.remove('hw-trust-report-panel--portal', 'is-open');
+    form.removeAttribute('style');
+    details.appendChild(form);
+  }
+
   function bindReport(form) {
-    if (!form) return;
+    if (!form || form.dataset.hwTrustBound === '1') return;
+    form.dataset.hwTrustBound = '1';
+
+    var details = form.closest('[data-hw-trust-report]');
     var nonce = (window.hwStoryTrust && window.hwStoryTrust.nonce) || '';
+    var reason = form.querySelector('[data-hw-trust-report-reason]');
+
+    syncEvidenceRequirement(form);
+    if (reason) {
+      reason.addEventListener('change', function () {
+        syncEvidenceRequirement(form);
+      });
+    }
+
+    if (details) {
+      details.addEventListener('toggle', function () {
+        if (details.open) {
+          placeReportPanel(details, form);
+          syncEvidenceRequirement(form);
+        } else {
+          restoreReportPanel(details, form);
+        }
+      });
+
+      window.addEventListener('resize', function () {
+        if (details.open && form.parentNode === document.body) {
+          placeReportPanel(details, form);
+        }
+      });
+
+      // Match list/status menus: close on scroll so fixed panels do not drift.
+      window.addEventListener('scroll', function () {
+        if (details.open) {
+          details.open = false;
+        }
+      }, true);
+
+      document.addEventListener('click', function (e) {
+        if (!details.open) return;
+        var t = e.target;
+        if (details.contains(t) || form.contains(t)) return;
+        details.open = false;
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && details.open) {
+          details.open = false;
+        }
+      });
+    }
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var storyId = form.getAttribute('data-story-id') || '0';
       var evidence = form.querySelector('[name="evidence_url"]');
       var notes = form.querySelector('[name="notes"]');
+      var reasonEl = form.querySelector('[name="reason"]');
       var msg = form.querySelector('[data-hw-trust-report-msg]');
+      var submitBtn = form.querySelector('[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+
       post('hw_story_trust_report', {
         story_id: storyId,
+        reason: reasonEl ? reasonEl.value : 'stolen_work',
         evidence_url: evidence ? evidence.value : '',
         notes: notes ? notes.value : '',
       }, nonce).then(function (res) {
@@ -92,8 +193,19 @@
         if (msg) {
           msg.hidden = false;
           msg.textContent = text;
+          msg.classList.toggle('is-error', !(res && res.success));
         }
-        if (res && res.success) form.reset();
+        if (res && res.success) {
+          form.reset();
+          syncEvidenceRequirement(form);
+          if (details) {
+            window.setTimeout(function () {
+              details.open = false;
+            }, 900);
+          }
+        }
+      }).finally(function () {
+        if (submitBtn) submitBtn.disabled = false;
       });
     });
   }

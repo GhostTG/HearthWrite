@@ -1,4 +1,9 @@
 {
   "homepage_shortcode": { "max_queries": 250 },
-  "explore_shortcode": { "max_queries": 200 }
+  "explore_shortcode": { "max_queries": 200 },
+  "collections_shortcode": { "max_queries": 200 },
+  "library_shortcode": { "max_queries": 200 },
+  "studio_shortcode": { "max_queries": 300 },
+  "story_hero": { "max_queries": 250 },
+  "chapter_reader_payload": { "max_queries": 150 }
 }

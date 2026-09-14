@@ -17,3 +17,4 @@ CSS standards for Hearthwrite:
 - When a redesign ships behind a feature class (e.g. `.hw-story-page--cinematic`), scope legacy layout rules with `:not(.…)` so old and new never fight in the same viewport.
 - Preserve readability and accessibility.
 - Keep transitions subtle and performant.
+- **React islands** (`frontend/`): new UI goes through tokens → primitives → components → named sections. Do not put hex, one-off `font-size`, or card skins in `islands/`. See `docs/frontend-catalog.md`.

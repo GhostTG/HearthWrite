@@ -1,0 +1,21 @@
+{
+  "pack": "hearthwrite-genre-showcase-v3-hero-cutouts",
+  "theme": "Painterly gouache hero cutouts — matches hearth/books/masks homepage art",
+  "reference": [
+    "frontend/src/assets/hero/books.png",
+    "frontend/src/assets/hero/masks.png"
+  ],
+  "usage": "Large-display showcase only (homepage discovery row, Storybook). Not for compact chips or PHP hw_icon().",
+  "genres": [
+    "fantasy",
+    "sci_fi",
+    "romance",
+    "mystery",
+    "thriller",
+    "horror",
+    "adventure",
+    "action",
+    "drama",
+    "comedy"
+  ]
+}

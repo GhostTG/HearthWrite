@@ -275,38 +275,21 @@ if (!function_exists('hw_ad_analytics_story_review_rows')) {
             return [];
         }
 
-        $q = new WP_Query([
-            'post_type' => 'story_interaction',
-            'post_status' => 'publish',
-            'posts_per_page' => $limit,
-            'orderby' => 'date',
-            'order' => 'DESC',
-            'no_found_rows' => true,
-            'meta_query' => [
-                ['key' => 'interaction_story', 'value' => $story_id, 'compare' => '='],
-                ['key' => 'interaction_type', 'value' => 'review', 'compare' => '='],
-            ],
-        ]);
-
         $rows = [];
-        foreach ((array) $q->posts as $post) {
-            $rid = (int) $post->ID;
-            $user_id = (int) get_post_meta($rid, 'hw_user_id', true);
-            $text = (string) get_post_meta($rid, 'interaction_review', true);
-            $text = trim(wp_strip_all_tags($text));
-            $excerpt = $text !== '' ? wp_html_excerpt($text, 160, '…') : '';
+        foreach (hw_review_cards($story_id, $limit) as $card) {
+            $user_id = (int) $card['user_id'];
+            $text = trim(wp_strip_all_tags((string) $card['text']));
             $rows[] = [
-                'id' => $rid,
+                'id' => (int) $card['review_id'],
                 'author' => $user_id > 0
                     ? (string) get_the_author_meta('display_name', $user_id)
                     : __('Hearthwrite Reader', 'default'),
-                'rating' => (float) get_post_meta($rid, 'interaction_rating_overall', true),
-                'excerpt' => $excerpt,
-                'date' => get_the_date('', $rid),
-                'net' => (int) get_post_meta($rid, 'hw_review_net_score', true),
+                'rating' => (float) $card['overall'],
+                'excerpt' => $text !== '' ? wp_html_excerpt($text, 160, '…') : '',
+                'date' => (string) $card['date_label'],
+                'net' => (int) $card['net_score'],
             ];
         }
-        wp_reset_postdata();
         return $rows;
     }
 }

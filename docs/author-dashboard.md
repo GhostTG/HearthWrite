@@ -33,14 +33,17 @@ The dashboard should answer:
 - Analytics (Overview · Readers · Reading · Chapters · Reception)
 - **Almanac** (Author’s Almanac — Studio score literacy over the same Guidebook CPT)
 - Community
-- Monetization
+- Art
+- Monetization — Studio business center (in-page tabs: overview KPIs, earnings breakdown + 12-month chart, **Stripe Connect payouts** + history, tips, paid-chapters gate, **live ad campaigns** + community hearths). Artist marketplace is archived. See [`monetization-system.md`](monetization-system.md). Modules: `HearthWriteAuthorDashboardMonetization.php`, `HearthWriteAdCampaigns.php`.
 - Settings
 
 Story-scoped: Manage, Chapters, Create Story.
 
 **Chapters (Studio):** Nested **Story structure** rail — volumes contain arcs; chapters drag to reorder globally or drop onto an arc to assign. Chapter editor includes Volume / Arc selects. Public story page mirrors grouping in the Chapters tab TOC (`HearthWriteStoryStructure.php`).
 
-**Community (Studio):** Topics / Replies / Reports only — pulse (hot + unanswered topics) above the report queue; deep links to public story hearths. Vocabulary: **Community** = story/genre topic spaces; **Discussion** = chapter-local only; **Reviews** = ratings. Audience “Chapter engagement” is not forum topics. Reception Fan Score meter uses **Topic activity** (not “Community heat”).
+**Community (Studio):** Bridges **Communities** (`/communities/` React rooms) and per-story **discussion boards** (PHP `?hw_space=story` topic forums). Studio includes **Create a community** (AJAX → React room) and **Open Communities room** per story (creates/links `hw_social_community_id` meta). Topic boards stay available as **Topic board**. Legacy full-page rooms are labeled **Story discussion board** with a CTA into Communities.
+
+**Art (Studio):** Cross-story fan-art review queue (`hw_dashboard=art`). Approve/decline only; same AJAX as the story Art tab. Notification cadence (immediate vs daily digest) lives here and on the story queue.
 
 **Stories (Creator Library):** signaled bookshelf — pulse (live / drafts / need care), health backlight glow on each book, titles under the shelf plank, hover Manage · View (stacked), care details on Manage.
 
@@ -52,20 +55,26 @@ Story-scoped: Manage, Chapters, Create Story.
 
 # Story & chapter URL import
 
-Create Story and Chapters share one URL core (`HearthWriteImportUrl.php` + `hw_import_validate_result`).
+Create Story and Chapters share one URL core (`HearthWriteImportUrl.php` + adapter registry in `PHP/import/` + `hw_import_validate_result`).
 
 | Tier | Platforms | Behavior |
 |------|-----------|----------|
-| **Certified** | Royal Road, Scribble Hub | TOC + chunked chapter body fetch; fail hard on empty TOC / missing titles |
-| **Best-effort** | Other public HTML | Always `needs_review`; UI warns to verify every chapter |
+| **Certified** | Royal Road, Scribble Hub, AO3, Wattpad, Inkitt, Tapas (novels), FanFiction.net / FictionPress, WebNovel, SpaceBattles, Sufficient Velocity | Dedicated TOC + chunked chapter body fetch; truncation (“Read more” / paywall stubs) flagged; fail hard on empty TOC / missing titles where applicable |
+| **Assisted** | Patreon (default) | Clear export/paste guidance; optional single **public** post may import as supported+review |
+| **Supported** | Soft-blocked or incomplete dedicated parses (e.g. WebNovel challenge pages, missing Wattpad parts) | Dedicated host detection; always review |
+| **Best-effort** | Other public HTML | Generic TOC heuristics; always `needs_review` |
 
-**Flow:** detect platform → fetch TOC (SSRF-safe) → session token → `hw_import_fetch_url_chunk` / `hw_ad_chapter_import_fetch_chunk` fills bodies in batches → review → attest/commit (Create Story) or append drafts (Chapters).
+**Adapter registry:** `PHP/import/HearthWriteImportAdapterRegistry.php` + one file per platform under `PHP/import/adapters/`. Detection, host allowlists, fiction/chapter parse, and verification eligibility dispatch through the registry (adapter version `2.0.0`).
+
+**Flow:** detect platform → fetch TOC (SSRF-safe) → session token → `hw_import_fetch_url_chunk` / `hw_ad_chapter_import_fetch_chunk` fills bodies in batches → truncation detect → review → attest/commit (Create Story) or append drafts (Chapters).
 
 **Provenance meta:** `hw_import_source_url`, platform, quality tier, adapter version (story + per-chapter source URL when known).
 
-**Caps:** filterable max chapters (default 300); parse URL rate ~6/hour; chunk ~20/min. Offline fixture gate: `tools/hw-test-import-suite.php --section=url`.
+**Caps:** filterable max chapters (default 300); parse URL rate ~6/hour; chunk ~20/min. Offline fixture gate: `tools/hw-test-import-suite.php` (parser + url + gate + trust + endpoint). Live adapter drift: `--live-smoke` with `HW_IMPORT_LIVE_RR_URL` / `HW_IMPORT_LIVE_SH_URL` or `tests/import/live-urls.local.json` (see `live-urls.local.json.example`). Studio UI smoke: `infra/browser/tests/import-studio.spec.js`.
 
-**Non-goals (Wave 1):** Wattpad/AO3 adapters, login/CAPTCHA scraping, cover download, live re-sync.
+**Paste/TXT/DOCX:** Prologue / Epilogue / Interlude / Author's Note / Volume / `Ch.` headings split as chapters (fixture-locked). Short story titles before the first heading are preserved. DOCX Word `Title`/`Subtitle` styles map to story title/synopsis (not empty chapters). Messy RR/SH HTML fixtures cover ads, Start Reading CTAs, and noisy TOC chrome. Commit rejects all-empty included chapters; review UI surfaces `review_reason` and blocks 0-word commits.
+
+**Non-goals:** login/CAPTCHA/headless scraping, cover download, live re-sync, Tapas comic image pipelines, Patreon patron-only session scraping.
 
 ---
 
@@ -100,7 +109,7 @@ Canonical readiness / originality contract. Code: `HearthWriteRateLimit.php` (`h
 
 | Check | Notes |
 |-------|--------|
-| Report stolen work | Story page form → `wp_hw_trust_reports` |
+| Report story | Story page form → `wp_hw_trust_reports` (+ moderation queue when logged in) |
 | Staff lookup | AJAX `hw_story_trust_staff_lookup` (editors+) by URL / hash / title |
 | New-account discovery delay | Young accounts off shelves until aged or import verified |
 

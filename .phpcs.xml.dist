@@ -1,0 +1,99 @@
+<?xml version="1.0"?>
+<ruleset name="Hearthwrite">
+    <description>
+        Hearthwrite PHP standards, tuned to catch real defects rather than
+        restyle the tree. Sniffs that flag genuine bugs are errors; sniffs whose
+        findings are dominated by this codebase's deliberate patterns are
+        warnings and are held down by infra/bin/hw-phpcs-ratchet.php.
+    </description>
+
+    <file>wp-content/themes/kadence-child/PHP</file>
+    <file>wp-content/themes/kadence-child/functions.php</file>
+    <file>infra</file>
+
+    <!-- Frozen WPCode snapshots are not runtime code. -->
+    <exclude-pattern>*/PHP/*.wpcode-snippet.php</exclude-pattern>
+    <exclude-pattern>*/app/*</exclude-pattern>
+    <exclude-pattern>*/node_modules/*</exclude-pattern>
+    <exclude-pattern>*/vendor/*</exclude-pattern>
+
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <arg name="basepath" value="."/>
+    <arg value="sp"/>
+    <arg name="parallel" value="8"/>
+
+    <config name="minimum_wp_version" value="6.5"/>
+    <config name="testVersion" value="8.1-"/>
+
+    <!--
+      PHP correctness. These are errors: each one is a bug or an outright
+      dangerous construct, and the tree is already clean of them.
+    -->
+    <rule ref="Generic.PHP.Syntax"/>
+    <rule ref="Squiz.PHP.NonExecutableCode"/>
+    <rule ref="Internal.LineEndings.Mixed"/>
+    <rule ref="Generic.PHP.ForbiddenFunctions">
+        <properties>
+            <property name="forbiddenFunctions" type="array">
+                <element key="eval" value="null"/>
+                <element key="create_function" value="null"/>
+                <element key="extract" value="null"/>
+            </property>
+        </properties>
+    </rule>
+
+    <!--
+      Nonce verification. Hearthwrite handlers frequently delegate to a shared
+      auth gate, which the sniff cannot follow, so the gates are declared here.
+      Regenerate this list with the hw-find-nonce-gates.php tool in infra/bin.
+    -->
+    <rule ref="WordPress.Security.NonceVerification">
+        <properties>
+            <property name="customNonceVerificationFunctions" type="array">
+                <element value="hw_ad_chapter_require_author"/>
+                <element value="hw_import_check_auth"/>
+                <element value="hw_messages_ajax_require"/>
+                <element value="hw_settings_ajax_require_user"/>
+                <element value="hw_social_ajax_require"/>
+                <element value="hw_social_ajax_require_login"/>
+            </property>
+        </properties>
+        <type>warning</type>
+    </rule>
+
+    <!--
+      SQL. Hearthwrite interpolates table names from hw_table_name() because
+      MySQL cannot parameterize identifiers, and builds `IN (%d,%d,...)` lists at
+      runtime; $wpdb->prepare() accepts the matching array. Both read as
+      violations to the sniff. Values are still always placeholder-bound, so
+      these are warnings, and the ratchet keeps the count from growing.
+    -->
+    <rule ref="WordPress.DB.PreparedSQL">
+        <type>warning</type>
+    </rule>
+    <rule ref="WordPress.DB.PreparedSQLPlaceholders">
+        <type>warning</type>
+    </rule>
+    <rule ref="WordPress.DB.RestrictedFunctions"/>
+
+    <!--
+      Output escaping and input sanitization: real backlog on the theme side,
+      tracked as warnings. Excluded under infra/, where every `echo` is a CLI
+      report writing to a terminal or a JSON file. esc_html() on a status table
+      is not defense, it is corruption of the output, so counting those findings
+      would only dilute the theme-side backlog this sniff exists to burn down.
+    -->
+    <rule ref="WordPress.Security.EscapeOutput">
+        <type>warning</type>
+        <exclude-pattern>infra/*</exclude-pattern>
+    </rule>
+    <rule ref="WordPress.Security.ValidatedSanitizedInput">
+        <type>warning</type>
+    </rule>
+
+    <!-- Direct queries against Hearthwrite's own hw_* tables are the architecture. -->
+    <rule ref="WordPress.DB.DirectDatabaseQuery">
+        <severity>0</severity>
+    </rule>
+</ruleset>

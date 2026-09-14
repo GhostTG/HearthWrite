@@ -138,7 +138,7 @@
         lineEl.setAttribute("y1", String(gy));
         lineEl.setAttribute("x2", String(padLeft + plotW));
         lineEl.setAttribute("y2", String(gy));
-        lineEl.setAttribute("stroke", "rgba(249,115,22,0.12)");
+        lineEl.setAttribute("stroke", "rgba(36,33,29,0.1)");
         grid.appendChild(lineEl);
 
         var text = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -147,9 +147,10 @@
         text.setAttribute("y", String(gy));
         text.setAttribute("text-anchor", "end");
         text.setAttribute("dominant-baseline", "middle");
-        text.setAttribute("fill", "rgba(244,232,212,0.55)");
+        text.setAttribute("fill", "rgba(92,86,78,0.92)");
         text.setAttribute("font-size", "10");
         text.setAttribute("font-family", "system-ui,sans-serif");
+        text.setAttribute("font-weight", "600");
         text.textContent = String(tickVal);
         yLabelsGroup.insertBefore(text, yLabelsGroup.firstChild);
       });

@@ -1,0 +1,98 @@
+.hw-home-discovery-row {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  margin-top: 0;
+  padding: 0;
+}
+
+.hw-home-discovery-row__heading {
+  margin: 0 0 clamp(0.35rem, 0.8vh, 0.55rem);
+  padding: 0;
+  color: var(--hw-muted);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: var(--hw-tracking-kicker);
+}
+
+.hw-home-discovery-row__track {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--hw-home-genre-gap, clamp(0.45rem, 1.1vw, 1.35rem));
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.hw-home-discovery-row__track > .hw-genre-discovery-chip {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  max-width: none;
+  gap: clamp(0.28rem, 0.55vw, 0.5rem);
+  padding: 0.1rem 0.15rem 0.2rem;
+  transition: transform var(--hw-duration-fast) var(--hw-ease-out);
+}
+
+.hw-home-discovery-row__track > .hw-genre-discovery-chip:hover {
+  transform: translateY(-3px);
+}
+
+.hw-home-discovery-row__track .hw-genre-discovery-chip__mark {
+  width: var(--hw-home-genre-mark, clamp(3.85rem, 4.8vw, 6.5rem));
+  height: var(--hw-home-genre-mark, clamp(3.85rem, 4.8vw, 6.5rem));
+  flex-shrink: 0;
+}
+
+.hw-home-discovery-row__track .hw-genre-discovery-chip__mark .hw-genre-icon {
+  --hw-genre-icon-size: var(--hw-home-genre-icon, clamp(2.4rem, 3vw, 4rem));
+}
+
+.hw-home-discovery-row__track .hw-genre-discovery-chip__title {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  word-break: break-word;
+  hyphens: auto;
+  font-size: var(--hw-home-genre-title, clamp(0.78rem, 0.55rem + 0.55vw, 1.05rem));
+  line-height: 1.2;
+}
+
+.hw-home-discovery-row__track .hw-genre-discovery-chip__tagline {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-home-discovery-row__track > .hw-genre-discovery-chip:hover {
+    transform: none;
+  }
+}
+
+/* Keep every shelf label fully visible — shrink marks instead of scrolling */
+@media (max-width: 720px) {
+  .hw-home-discovery-row__track {
+    gap: clamp(0.2rem, 1.2vw, 0.4rem);
+    justify-content: space-between;
+    overflow: visible;
+  }
+
+  .hw-home-discovery-row__track > .hw-genre-discovery-chip {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+
+  .hw-home-discovery-row__track .hw-genre-discovery-chip__mark {
+    width: var(--hw-home-genre-mark);
+    height: var(--hw-home-genre-mark);
+  }
+
+  .hw-home-discovery-row__track .hw-genre-discovery-chip__mark .hw-genre-icon {
+    --hw-genre-icon-size: var(--hw-home-genre-icon);
+  }
+}

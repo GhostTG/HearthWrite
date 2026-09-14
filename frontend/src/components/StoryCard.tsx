@@ -1,0 +1,154 @@
+import { Text } from "../primitives/Text";
+import type { CardDTO } from "../types/card";
+import "./story-card.css";
+
+export type StoryCardDensity = "default" | "compact" | "ranked";
+export type StoryCardLayout = "rail" | "grid";
+
+type StoryCardProps = {
+  story: CardDTO;
+  density?: StoryCardDensity;
+  /** `rail` = fixed min width for horizontal strips; `grid` = fill DiscoveryGrid cell. */
+  layout?: StoryCardLayout;
+  rank?: number;
+  /** When set (and story is real), show Want to Read bookmark control. */
+  wantToRead?: boolean;
+  onToggleWantToRead?: (story: CardDTO) => void;
+  bookmarkBusy?: boolean;
+};
+
+function formatRating(rating: number): string {
+  if (rating <= 0) return "";
+  return rating.toFixed(1);
+}
+
+function BookmarkIcon({ saved }: { saved: boolean }) {
+  if (saved) {
+    return (
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M9.2 16.6 4.8 12.2l1.4-1.4 3 3 8-8 1.4 1.4z"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M6 3.75A1.75 1.75 0 0 1 7.75 2h8.5A1.75 1.75 0 0 1 18 3.75v17.1a.75.75 0 0 1-1.18.62L12 17.72l-4.82 3.75A.75.75 0 0 1 6 20.85V3.75Zm1.75-.25a.25.25 0 0 0-.25.25v15.3l4.07-3.17a.75.75 0 0 1 .92 0l4.07 3.17V3.75a.25.25 0 0 0-.25-.25h-8.56Z"
+      />
+    </svg>
+  );
+}
+
+export function StoryCard({
+  story,
+  density = "default",
+  layout = "rail",
+  rank,
+  wantToRead = false,
+  onToggleWantToRead,
+  bookmarkBusy = false,
+}: StoryCardProps) {
+  const ratingLabel = formatRating(story.rating);
+  const excerpt = (story.excerpt || "").trim();
+  const tags = (story.tags ?? []).map((t) => t.trim()).filter(Boolean).slice(0, 4);
+  const showBlurb = Boolean(excerpt || tags.length);
+  const canBookmark =
+    Boolean(onToggleWantToRead) && story.id > 0 && !story.is_dummy;
+
+  const card = (
+    <a
+      className={`hw-story-card hw-story-card--${density} hw-story-card--layout-${layout}`}
+      href={story.url}
+      data-hw-story-id={story.id}
+    >
+      <div className="hw-story-card__media">
+        <div
+          className="hw-story-card__cover"
+          style={{ backgroundImage: story.cover ? `url(${story.cover})` : undefined }}
+          role="img"
+          aria-label={story.title}
+        />
+        {showBlurb ? (
+          <div className="hw-story-card__blurb" aria-hidden="true">
+            {tags.length ? (
+              <div className="hw-story-card__tags">
+                {tags.map((tag) => (
+                  <span key={tag} className="hw-story-card__tag">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {excerpt ? <p className="hw-story-card__excerpt">{excerpt}</p> : null}
+          </div>
+        ) : null}
+      </div>
+      <div className="hw-story-card__body">
+        {typeof rank === "number" ? (
+          <Text variant="label" as="span" className="hw-story-card__rank">
+            {rank}
+          </Text>
+        ) : null}
+        <Text variant="title" as="h3" className="hw-story-card__title">
+          {story.title}
+        </Text>
+        <Text variant="meta" as="p" className="hw-story-card__meta">
+          {story.author}
+          {story.genre ? ` · ${story.genre}` : ""}
+        </Text>
+        {ratingLabel || (story.recommend_percent ?? 0) > 0 ? (
+          <div className="hw-story-card__stats">
+            {ratingLabel ? (
+              <Text variant="meta" as="span" className="hw-story-card__stat">
+                ★ {ratingLabel}
+              </Text>
+            ) : null}
+            {(story.recommend_percent ?? 0) > 0 ? (
+              <Text variant="meta" as="span" className="hw-story-card__stat">
+                {Math.round(story.recommend_percent!)}% recommend
+              </Text>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </a>
+  );
+
+  const framed = canBookmark ? (
+    <div className="hw-story-card-frame">
+      {card}
+      <button
+        type="button"
+        className={`hw-story-card__bookmark${wantToRead ? " is-active" : ""}`}
+        aria-pressed={wantToRead}
+        aria-label={wantToRead ? "Remove from Want to Read" : "Add to Want to Read"}
+        disabled={bookmarkBusy}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (bookmarkBusy) return;
+          onToggleWantToRead?.(story);
+        }}
+      >
+        <BookmarkIcon saved={wantToRead} />
+      </button>
+    </div>
+  ) : (
+    card
+  );
+
+  // listitem must not sit on <a> (axe aria-allowed-role); wrap for DiscoveryGrid role=list.
+  if (layout === "grid") {
+    return (
+      <div className="hw-story-card-slot" role="listitem">
+        {framed}
+      </div>
+    );
+  }
+
+  return framed;
+}

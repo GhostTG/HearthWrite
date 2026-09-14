@@ -221,13 +221,30 @@ if (!function_exists('hw_import_validate_result')) {
             if ($with_content < 1 && $pending < 1) {
                 $errors[] = __('Could not extract any chapter content.', 'default');
             } else {
-                $warnings[] = __('Best-effort URL import — please verify every chapter before publishing.', 'default');
+                $existing_tier = sanitize_key((string) ($parsed['quality_tier'] ?? ''));
+                if ($existing_tier === 'supported') {
+                    $warnings[] = __('Supported URL import — please verify every chapter before publishing.', 'default');
+                } elseif ($existing_tier === 'assisted') {
+                    $warnings[] = __('Assisted import — export or paste may be required for full text.', 'default');
+                } else {
+                    $warnings[] = __('Best-effort URL import — please verify every chapter before publishing.', 'default');
+                    $parsed['quality_tier'] = 'best_effort';
+                }
             }
-            $parsed['quality_tier'] = 'best_effort';
+            if (!in_array(sanitize_key((string) ($parsed['quality_tier'] ?? '')), ['supported', 'assisted'], true)) {
+                $parsed['quality_tier'] = 'best_effort';
+            }
             foreach ($parsed['chapters'] as $i => $ch) {
                 $parsed['chapters'][$i]['needs_review'] = true;
                 if (empty($parsed['chapters'][$i]['review_reason'])) {
-                    $parsed['chapters'][$i]['review_reason'] = __('Best-effort import', 'default');
+                    $tier_reason = sanitize_key((string) ($parsed['quality_tier'] ?? 'best_effort'));
+                    if ($tier_reason === 'supported') {
+                        $parsed['chapters'][$i]['review_reason'] = __('Supported import', 'default');
+                    } elseif ($tier_reason === 'assisted') {
+                        $parsed['chapters'][$i]['review_reason'] = __('Assisted import', 'default');
+                    } else {
+                        $parsed['chapters'][$i]['review_reason'] = __('Best-effort import', 'default');
+                    }
                 }
             }
         }
@@ -267,7 +284,7 @@ if (!function_exists('hw_import_is_subtitle_line')) {
         if ($line === '' || mb_strlen($line) > 70 || mb_strlen($line) < 2) {
             return false;
         }
-        if (preg_match('/^(chapter|part|act|book|scene|episode|prologue|epilogue)\b/i', $line)) {
+        if (preg_match('/^(chapter|ch\.?|part|act|book|volume|vol\.?|scene|episode|prologue|epilogue)\b/i', $line)) {
             return false;
         }
         if (preg_match('/^(?:\*{3,}|\* \* \*|-{3,}|_{3,}|={3,}|end of chapter\b|fin\b)/i', $line)) {
@@ -464,6 +481,8 @@ if (!function_exists('hw_import_parse_txt')) {
             '/^#{1,3}[ \t]+.+$/m',
             // "Chapter" with number or title: Chapter 1, Chapter 1: Title, Chapter One, CHAPTER IV
             '/^chapter[ \t]+(?:\d+|[IVXLCDM]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
+            // Abbreviated chapter: Ch. 1, Ch 2 Title, CH.3 — The Road
+            '/^ch\.?[ \t]*\d{1,4}\b(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
             // "Part" with number: Part 1, Part One, PART III
             '/^part[ \t]+(?:\d+|[IVXLCDM]+|one|two|three|four|five|six|seven|eight|nine|ten)\b(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
             // Named sections
@@ -474,8 +493,8 @@ if (!function_exists('hw_import_parse_txt')) {
             '/^\d{1,4}[ \t]*[.:)\-—–][ \t]*.+$/m',
             // Roman numeral standalone or with title: "IV", "IV. Title", "IV — Title"
             '/^[IVXLCDM]{1,8}[ \t]*[.:)\-—–][ \t]*.+$/m',
-            // "Book" with number
-            '/^book[ \t]+(?:\d+|[IVXLCDM]+|one|two|three|four|five|six|seven|eight|nine|ten)\b(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
+            // "Book" / "Volume" with number or roman
+            '/^(?:book|volume|vol\.?)[ \t]+(?:\d+|[IVXLCDM]+|one|two|three|four|five|six|seven|eight|nine|ten)\b(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
             // "Scene" with number
             '/^scene[ \t]+\d+(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
             // "Episode" with number
@@ -611,14 +630,34 @@ if (!function_exists('hw_import_parse_txt')) {
         }
 
         $preamble = trim(substr($raw, 0, $splits[0]['offset']));
-        if (mb_strlen($preamble) > 20) {
-            $preamble_lines = explode("\n", $preamble);
-            $title_candidate = trim($preamble_lines[0]);
-            if (mb_strlen($title_candidate) <= 120 && mb_strlen($title_candidate) > 0) {
+        if ($preamble !== '') {
+            $preamble_lines = preg_split("/\n/", $preamble) ?: [];
+            $title_candidate = '';
+            foreach ($preamble_lines as $pl) {
+                $pl = trim((string) $pl);
+                if ($pl !== '') {
+                    $title_candidate = $pl;
+                    break;
+                }
+            }
+            // Short standalone titles (e.g. "Ember", "The Salt Road") must not be dropped.
+            if ($title_candidate !== '' && mb_strlen($title_candidate) <= 120) {
                 $result['title'] = sanitize_text_field($title_candidate);
             }
-            if (count($preamble_lines) > 2) {
-                $desc_lines = array_slice($preamble_lines, 1);
+            $desc_lines = [];
+            $seen_title = false;
+            foreach ($preamble_lines as $pl) {
+                $pl = trim((string) $pl);
+                if ($pl === '') {
+                    continue;
+                }
+                if (!$seen_title) {
+                    $seen_title = true;
+                    continue;
+                }
+                $desc_lines[] = $pl;
+            }
+            if (!empty($desc_lines)) {
                 $desc = trim(implode(' ', $desc_lines));
                 if (mb_strlen($desc) > 10) {
                     $result['description'] = sanitize_textarea_field(mb_substr($desc, 0, 2000));
@@ -804,13 +843,26 @@ if (!function_exists('hw_import_parse_docx')) {
                 continue;
             }
 
-            $is_heading = preg_match('/^Heading[1-3]$/i', $style)
-                || preg_match('/^Title$/i', $style)
-                || preg_match('/^Subtitle$/i', $style);
+            $plain = trim(wp_strip_all_tags($full_text));
+            $is_doc_title = (bool) preg_match('/^Title$/i', $style);
+            $is_doc_subtitle = (bool) preg_match('/^Subtitle$/i', $style);
+            $is_heading = (bool) preg_match('/^Heading[1-3]$/i', $style);
+
+            if ($is_doc_title) {
+                if ($title_from_props === '' && $plain !== '') {
+                    $title_from_props = $plain;
+                }
+                continue;
+            }
+            if ($is_doc_subtitle) {
+                if ($desc_from_props === '' && $plain !== '') {
+                    $desc_from_props = $plain;
+                }
+                continue;
+            }
 
             if (!$is_heading) {
-                $plain = trim(wp_strip_all_tags($full_text));
-                if (preg_match('/^(chapter\s+\d+|part\s+\d+|prologue|epilogue|interlude|afterword|foreword|preface)/i', $plain)) {
+                if (preg_match('/^(chapter\s+\d+|ch\.?\s*\d+|part\s+\d+|book\s+\d+|volume\s+\d+|vol\.?\s*\d+|prologue|epilogue|interlude|afterword|foreword|preface|author\'?s?\s+note)\b/i', $plain)) {
                     $is_heading = true;
                 }
             }

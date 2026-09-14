@@ -1,0 +1,84 @@
+{
+  "name": "Hearthwrite Genre Icons — Draft v2",
+  "generated": "2026-09-02",
+  "tool": "Recraft recraftv4_1_vector + recraftv4_1_raster (reference sheet)",
+  "style": "Simple bold ember-orange (#df6d26) flat glyphs on black; readable at 24px",
+  "genres": [
+    {
+      "key": "genre-fantasy",
+      "label": "Fantasy",
+      "slug": "fantasy",
+      "symbol": "Magic wand with sparkles",
+      "file": "genre-fantasy.svg"
+    },
+    {
+      "key": "genre-scifi",
+      "label": "Science Fiction",
+      "slug": "science-fiction",
+      "symbol": "Ringed planet with rocket",
+      "file": "genre-scifi.svg"
+    },
+    {
+      "key": "genre-romance",
+      "label": "Romance",
+      "slug": "romance",
+      "symbol": "Heart with sparkles",
+      "file": "genre-romance.svg"
+    },
+    {
+      "key": "genre-mystery",
+      "label": "Mystery",
+      "slug": "mystery",
+      "symbol": "Magnifying glass with question mark",
+      "file": "genre-mystery.svg"
+    },
+    {
+      "key": "genre-thriller",
+      "label": "Thriller",
+      "slug": "thriller",
+      "symbol": "Analog clock (ticking tension)",
+      "file": "genre-thriller.svg"
+    },
+    {
+      "key": "genre-horror",
+      "label": "Horror",
+      "slug": "horror",
+      "symbol": "Crescent moon with bat",
+      "file": "genre-horror.svg"
+    },
+    {
+      "key": "genre-adventure",
+      "label": "Adventure",
+      "slug": "adventure",
+      "symbol": "Compass rose",
+      "file": "genre-adventure.svg"
+    },
+    {
+      "key": "genre-action",
+      "label": "Action",
+      "slug": "action",
+      "symbol": "Lightning bolt",
+      "file": "genre-action.svg"
+    },
+    {
+      "key": "genre-drama",
+      "label": "Drama",
+      "slug": "drama",
+      "symbol": "Paired theater masks",
+      "file": "genre-drama.svg"
+    },
+    {
+      "key": "genre-comedy",
+      "label": "Comedy",
+      "slug": "comedy",
+      "symbol": "Grinning comedy mask",
+      "file": "genre-comedy.svg"
+    }
+  ],
+  "reference": "reference-sheet.webp",
+  "integration_notes": [
+    "Draft only — not wired to hw_icon_assets() yet.",
+    "Maps to hw_collections_genre_icon_name() keys when promoted.",
+    "Promote by copying SVGs to ../ and updating manifest.json at pack root."
+  ]
+}

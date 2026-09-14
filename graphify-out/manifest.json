@@ -1,0 +1,3212 @@
+{
+  "archive/wpcode-snapshots/HearthWriteStoryHeroShortcode.wpcode-snippet.php": {
+    "mtime": 1787996998.0684433,
+    "seen": 1789399987.6129334,
+    "ast_hash": "61d496d353b0aedfc609ef781e93a517",
+    "semantic_hash": "61d496d353b0aedfc609ef781e93a517"
+  },
+  "archive/wpcode-snapshots/hw-sync-wpcode-story-hero.php": {
+    "mtime": 1778833459.5380187,
+    "seen": 1789399987.6129334,
+    "ast_hash": "cfe0e6901211a286d4bc5090e98fa243",
+    "semantic_hash": "cfe0e6901211a286d4bc5090e98fa243"
+  },
+  "composer.json": {
+    "mtime": 1789399661.9031754,
+    "seen": 1789399987.6129334,
+    "ast_hash": "0e9f9de28a178db33cf39525dae6f90f",
+    "semantic_hash": "0e9f9de28a178db33cf39525dae6f90f"
+  },
+  "frontend/.storybook/main.ts": {
+    "mtime": 1788120060.0713782,
+    "seen": 1789399987.6129334,
+    "ast_hash": "50c46e713315c1b6fb5da708e9bdf124",
+    "semantic_hash": "50c46e713315c1b6fb5da708e9bdf124"
+  },
+  "frontend/.storybook/preview.tsx": {
+    "mtime": 1788914669.916329,
+    "seen": 1789399987.6129334,
+    "ast_hash": "90182497fe23f9d55c8623f2bdf1b2eb",
+    "semantic_hash": "90182497fe23f9d55c8623f2bdf1b2eb"
+  },
+  "frontend/eslint.config.js": {
+    "mtime": 1788120052.5420215,
+    "seen": 1789399987.6129334,
+    "ast_hash": "e442f1ef356d0b8f6db7d3beb42cd181",
+    "semantic_hash": "e442f1ef356d0b8f6db7d3beb42cd181"
+  },
+  "frontend/package.json": {
+    "mtime": 1789399661.9482162,
+    "seen": 1789399987.6129334,
+    "ast_hash": "21c2f93b38535b802944ec53f3ae6e56",
+    "semantic_hash": "21c2f93b38535b802944ec53f3ae6e56"
+  },
+  "frontend/src/assets/genres/icons/manifest.json": {
+    "mtime": 1788669138.7017376,
+    "seen": 1789399987.6129334,
+    "ast_hash": "4e3d62b5681480a670c6b2aa5ca9c4ba",
+    "semantic_hash": "4e3d62b5681480a670c6b2aa5ca9c4ba"
+  },
+  "frontend/src/assets/genres/showcase/manifest.json": {
+    "mtime": 1788325018.6956298,
+    "seen": 1789399987.6129334,
+    "ast_hash": "f99f791d1e0482576ed070b3ba003e29",
+    "semantic_hash": "f99f791d1e0482576ed070b3ba003e29"
+  },
+  "frontend/src/catalog/Catalog.stories.tsx": {
+    "mtime": 1788239325.969453,
+    "seen": 1789399987.6129334,
+    "ast_hash": "4bfc1b0c4571dce15f6d2bda75cd1e66",
+    "semantic_hash": "4bfc1b0c4571dce15f6d2bda75cd1e66"
+  },
+  "frontend/src/catalog/index.ts": {
+    "mtime": 1789150854.6434386,
+    "seen": 1789399987.6129334,
+    "ast_hash": "b2af490cf4843c17daf0078b0e66240d",
+    "semantic_hash": "b2af490cf4843c17daf0078b0e66240d"
+  },
+  "frontend/src/components/BookshelfRow.tsx": {
+    "mtime": 1789399662.1013558,
+    "seen": 1789399987.6129334,
+    "ast_hash": "eee72e19a20ef3b61d012d68d275b6e6",
+    "semantic_hash": "eee72e19a20ef3b61d012d68d275b6e6"
+  },
+  "frontend/src/components/CinematicHeroSlide.stories.tsx": {
+    "mtime": 1788405481.6577895,
+    "seen": 1789399987.6129334,
+    "ast_hash": "0d66fdb8539cf075ecf631d1ac28384e",
+    "semantic_hash": "0d66fdb8539cf075ecf631d1ac28384e"
+  },
+  "frontend/src/components/CinematicHeroSlide.tsx": {
+    "mtime": 1788485420.0875404,
+    "seen": 1789399987.6129334,
+    "ast_hash": "7a991ee8fddc7416a34b99b489dc2dfb",
+    "semantic_hash": "7a991ee8fddc7416a34b99b489dc2dfb"
+  },
+  "frontend/src/components/CommunityCard.tsx": {
+    "mtime": 1788914345.706654,
+    "seen": 1789399987.6129334,
+    "ast_hash": "e9998e876feea2f2494a05a40ea14005",
+    "semantic_hash": "e9998e876feea2f2494a05a40ea14005"
+  },
+  "frontend/src/components/ContinueCard.tsx": {
+    "mtime": 1788677960.1328826,
+    "seen": 1789399987.6129334,
+    "ast_hash": "8068d22ae2674574bb9de71f32d0aeed",
+    "semantic_hash": "8068d22ae2674574bb9de71f32d0aeed"
+  },
+  "frontend/src/components/DiscoveryGrid.stories.tsx": {
+    "mtime": 1788504836.3750653,
+    "seen": 1789399987.6129334,
+    "ast_hash": "acd7b993a44bb6f485be5b99ab29f11d",
+    "semantic_hash": "acd7b993a44bb6f485be5b99ab29f11d"
+  },
+  "frontend/src/components/EmberField.tsx": {
+    "mtime": 1788487883.580751,
+    "seen": 1789399987.6129334,
+    "ast_hash": "6d00435ecb2d2901a37403b4bfe146f0",
+    "semantic_hash": "6d00435ecb2d2901a37403b4bfe146f0"
+  },
+  "frontend/src/components/FeaturedStoryStackCard.tsx": {
+    "mtime": 1789023764.7357495,
+    "seen": 1789399987.6129334,
+    "ast_hash": "1071bfd292d04746269c2d9500397f22",
+    "semantic_hash": "1071bfd292d04746269c2d9500397f22"
+  },
+  "frontend/src/components/GenreChip.tsx": {
+    "mtime": 1788239198.4708629,
+    "seen": 1789399987.6129334,
+    "ast_hash": "08c549f841355485e3ae8767ccdf1165",
+    "semantic_hash": "08c549f841355485e3ae8767ccdf1165"
+  },
+  "frontend/src/components/GenreDiscoveryChip.tsx": {
+    "mtime": 1788397750.6673055,
+    "seen": 1789399987.6129334,
+    "ast_hash": "3bc5a98284b4b8c9ed3d3d230330e50b",
+    "semantic_hash": "3bc5a98284b4b8c9ed3d3d230330e50b"
+  },
+  "frontend/src/components/GenreIcon.stories.tsx": {
+    "mtime": 1788399884.2063224,
+    "seen": 1789399987.6129334,
+    "ast_hash": "9aad70c332b5d46ccf2be0be523476ef",
+    "semantic_hash": "9aad70c332b5d46ccf2be0be523476ef"
+  },
+  "frontend/src/components/GenreIcon.tsx": {
+    "mtime": 1788722177.8068721,
+    "seen": 1789399987.6129334,
+    "ast_hash": "0bc8150e2e0d688c37d645317f5fa051",
+    "semantic_hash": "0bc8150e2e0d688c37d645317f5fa051"
+  },
+  "frontend/src/components/GenreShowcaseIcon.stories.tsx": {
+    "mtime": 1788322941.2659879,
+    "seen": 1789399987.6129334,
+    "ast_hash": "39f35791e4c70ddd18746df9f9989f48",
+    "semantic_hash": "39f35791e4c70ddd18746df9f9989f48"
+  },
+  "frontend/src/components/GenreShowcaseIcon.tsx": {
+    "mtime": 1788322919.3884468,
+    "seen": 1789399987.6129334,
+    "ast_hash": "f985c7e7bc7bbf36f74481b401af36d6",
+    "semantic_hash": "f985c7e7bc7bbf36f74481b401af36d6"
+  },
+  "frontend/src/components/GenreStageArt.tsx": {
+    "mtime": 1788764239.653261,
+    "seen": 1789399987.6129334,
+    "ast_hash": "06e9cfbc80b25934485513a07a666c71",
+    "semantic_hash": "06e9cfbc80b25934485513a07a666c71"
+  },
+  "frontend/src/components/HeroSlide.tsx": {
+    "mtime": 1788239194.9137294,
+    "seen": 1789399987.6129334,
+    "ast_hash": "596e537b2a9b7414e449527410cf8380",
+    "semantic_hash": "596e537b2a9b7414e449527410cf8380"
+  },
+  "frontend/src/components/PeriodFilter.tsx": {
+    "mtime": 1788467874.0691347,
+    "seen": 1789399987.6129334,
+    "ast_hash": "08b060b0877f9570b06428492a1a7481",
+    "semantic_hash": "08b060b0877f9570b06428492a1a7481"
+  },
+  "frontend/src/components/PromoCard.tsx": {
+    "mtime": 1789156289.1105385,
+    "seen": 1789399987.6129334,
+    "ast_hash": "bb5ad92097ae1143a2c1569020056819",
+    "semantic_hash": "bb5ad92097ae1143a2c1569020056819"
+  },
+  "frontend/src/components/PromptBand.tsx": {
+    "mtime": 1788401373.6182003,
+    "seen": 1789399987.6129334,
+    "ast_hash": "a4babda2767d11e88c7ab6a15378a80f",
+    "semantic_hash": "a4babda2767d11e88c7ab6a15378a80f"
+  },
+  "frontend/src/components/Rail.tsx": {
+    "mtime": 1788467894.9646268,
+    "seen": 1789399987.6129334,
+    "ast_hash": "12fb53f72f93b11ca5e14f9015c24fe6",
+    "semantic_hash": "12fb53f72f93b11ca5e14f9015c24fe6"
+  },
+  "frontend/src/components/RankListRow.tsx": {
+    "mtime": 1788744838.6100967,
+    "seen": 1789399987.6129334,
+    "ast_hash": "320db2c84af0e4ddae548fecd46fe376",
+    "semantic_hash": "320db2c84af0e4ddae548fecd46fe376"
+  },
+  "frontend/src/components/SocialPost.tsx": {
+    "mtime": 1789276536.4126527,
+    "seen": 1789399987.6129334,
+    "ast_hash": "73d2639ab7a15f26dd54eaccf7b6c233",
+    "semantic_hash": "73d2639ab7a15f26dd54eaccf7b6c233"
+  },
+  "frontend/src/components/SocialSideNav.tsx": {
+    "mtime": 1788542004.5175967,
+    "seen": 1789399987.6129334,
+    "ast_hash": "9d161e0afceed36a317f037ecd7a14fe",
+    "semantic_hash": "9d161e0afceed36a317f037ecd7a14fe"
+  },
+  "frontend/src/components/StoryBook.tsx": {
+    "mtime": 1789399661.9071786,
+    "seen": 1789399987.6129334,
+    "ast_hash": "48297c0df067d371937e79d35a9ef51d",
+    "semantic_hash": "48297c0df067d371937e79d35a9ef51d"
+  },
+  "frontend/src/components/StoryCard.stories.tsx": {
+    "mtime": 1788658835.424785,
+    "seen": 1789399987.6129334,
+    "ast_hash": "0980962861dbbb201b68342c29325a68",
+    "semantic_hash": "0980962861dbbb201b68342c29325a68"
+  },
+  "frontend/src/components/StoryCard.tsx": {
+    "mtime": 1788744744.0805616,
+    "seen": 1789399987.6129334,
+    "ast_hash": "e15f616c494a8304e9e9526c5976b139",
+    "semantic_hash": "e15f616c494a8304e9e9526c5976b139"
+  },
+  "frontend/src/components/genreColors.ts": {
+    "mtime": 1789399662.1063597,
+    "seen": 1789399987.6129334,
+    "ast_hash": "f2086ee8d99c0c8131dcc55dadcd2800",
+    "semantic_hash": "f2086ee8d99c0c8131dcc55dadcd2800"
+  },
+  "frontend/src/components/genreIconAssets.ts": {
+    "mtime": 1788669139.0040116,
+    "seen": 1789399987.6129334,
+    "ast_hash": "a7afdd84dbf90e975b27969f96f0ed8e",
+    "semantic_hash": "a7afdd84dbf90e975b27969f96f0ed8e"
+  },
+  "frontend/src/components/genreShowcaseAssets.ts": {
+    "mtime": 1788324317.5132704,
+    "seen": 1789399987.6129334,
+    "ast_hash": "b97c356241d325ebbf58bb62472bafec",
+    "semantic_hash": "b97c356241d325ebbf58bb62472bafec"
+  },
+  "frontend/src/components/index.ts": {
+    "mtime": 1788912590.8146698,
+    "seen": 1789399987.6129334,
+    "ast_hash": "9171fa6b6e1e517ffc6bc132b964cb8e",
+    "semantic_hash": "9171fa6b6e1e517ffc6bc132b964cb8e"
+  },
+  "frontend/src/islands/collections/bootstrap.ts": {
+    "mtime": 1788744906.5361478,
+    "seen": 1789399987.6129334,
+    "ast_hash": "635b78fb4994cb0a7a807b1f62dbcb53",
+    "semantic_hash": "635b78fb4994cb0a7a807b1f62dbcb53"
+  },
+  "frontend/src/islands/collections/fetchCollections.ts": {
+    "mtime": 1789156295.8374648,
+    "seen": 1789399987.6129334,
+    "ast_hash": "c4af280194f723390ccb369468144b29",
+    "semantic_hash": "c4af280194f723390ccb369468144b29"
+  },
+  "frontend/src/islands/collections/main.tsx": {
+    "mtime": 1788414664.891706,
+    "seen": 1789399987.6129334,
+    "ast_hash": "572936916d88d2e9cbbd6771239ba6d4",
+    "semantic_hash": "572936916d88d2e9cbbd6771239ba6d4"
+  },
+  "frontend/src/islands/communities/bootstrap.ts": {
+    "mtime": 1788919347.5275247,
+    "seen": 1789399987.6129334,
+    "ast_hash": "9b3eab9d806f987bab8695926a61e6dc",
+    "semantic_hash": "9b3eab9d806f987bab8695926a61e6dc"
+  },
+  "frontend/src/islands/communities/fetchCommunities.ts": {
+    "mtime": 1788503187.5228157,
+    "seen": 1789399987.6129334,
+    "ast_hash": "7e708725265f54cbc24fd2fc72167e2e",
+    "semantic_hash": "7e708725265f54cbc24fd2fc72167e2e"
+  },
+  "frontend/src/islands/communities/main.tsx": {
+    "mtime": 1788503191.2657468,
+    "seen": 1789399987.6129334,
+    "ast_hash": "975e3e862c1c157ded64b3196bf0470d",
+    "semantic_hash": "975e3e862c1c157ded64b3196bf0470d"
+  },
+  "frontend/src/islands/explore/bootstrap.ts": {
+    "mtime": 1788493533.2379248,
+    "seen": 1789399987.6129334,
+    "ast_hash": "3f41dccab35094845db02850dc224972",
+    "semantic_hash": "3f41dccab35094845db02850dc224972"
+  },
+  "frontend/src/islands/explore/fetchExplore.ts": {
+    "mtime": 1789156341.6525798,
+    "seen": 1789399987.6129334,
+    "ast_hash": "a38232dadb169828b479dc85eb98ea97",
+    "semantic_hash": "a38232dadb169828b479dc85eb98ea97"
+  },
+  "frontend/src/islands/explore/main.tsx": {
+    "mtime": 1788493639.9223716,
+    "seen": 1789399987.6129334,
+    "ast_hash": "faf41989dede0ee0018c58cd01ae9ea0",
+    "semantic_hash": "faf41989dede0ee0018c58cd01ae9ea0"
+  },
+  "frontend/src/islands/feed/bootstrap.ts": {
+    "mtime": 1788506285.9350355,
+    "seen": 1789399987.6129334,
+    "ast_hash": "fb5b8c54302c8d1f01d018a18d34b655",
+    "semantic_hash": "fb5b8c54302c8d1f01d018a18d34b655"
+  },
+  "frontend/src/islands/feed/fetchFeed.ts": {
+    "mtime": 1788503195.6257038,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5e21ac911455fe7ccc853b4965f0d018",
+    "semantic_hash": "5e21ac911455fe7ccc853b4965f0d018"
+  },
+  "frontend/src/islands/feed/main.tsx": {
+    "mtime": 1788503199.7709284,
+    "seen": 1789399987.6139336,
+    "ast_hash": "dc67474b935051e62cbcc9c26e6e6d78",
+    "semantic_hash": "dc67474b935051e62cbcc9c26e6e6d78"
+  },
+  "frontend/src/islands/home/bootstrap.ts": {
+    "mtime": 1788923475.817454,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c324040b6cf028c774f8964fb380f760",
+    "semantic_hash": "c324040b6cf028c774f8964fb380f760"
+  },
+  "frontend/src/islands/home/fetchHome.ts": {
+    "mtime": 1788402674.7782645,
+    "seen": 1789399987.6139336,
+    "ast_hash": "02aa421d91400ab7fa6eda42f6c0c96a",
+    "semantic_hash": "02aa421d91400ab7fa6eda42f6c0c96a"
+  },
+  "frontend/src/islands/home/main.tsx": {
+    "mtime": 1788402668.7717588,
+    "seen": 1789399987.6139336,
+    "ast_hash": "fee81231751f60fc4cfe2c769f7bfd67",
+    "semantic_hash": "fee81231751f60fc4cfe2c769f7bfd67"
+  },
+  "frontend/src/islands/library/bootstrap.ts": {
+    "mtime": 1788553665.282388,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a976ebb6686e749d4db2519aa24f1386",
+    "semantic_hash": "a976ebb6686e749d4db2519aa24f1386"
+  },
+  "frontend/src/islands/library/fetchLibrary.ts": {
+    "mtime": 1788553667.5119822,
+    "seen": 1789399987.6139336,
+    "ast_hash": "40b62b6bbae225a844578579361847da",
+    "semantic_hash": "40b62b6bbae225a844578579361847da"
+  },
+  "frontend/src/islands/library/main.tsx": {
+    "mtime": 1788553667.5129838,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d29bf2e85fe1fcf100a9a56641f8b425",
+    "semantic_hash": "d29bf2e85fe1fcf100a9a56641f8b425"
+  },
+  "frontend/src/islands/messages/bootstrap.ts": {
+    "mtime": 1788503202.2515306,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d45a82a14065ac51f5c63a6c98803d00",
+    "semantic_hash": "d45a82a14065ac51f5c63a6c98803d00"
+  },
+  "frontend/src/islands/messages/fetchMessages.ts": {
+    "mtime": 1788503203.7785015,
+    "seen": 1789399987.6139336,
+    "ast_hash": "bdaffecee71872c130d2f387a054024b",
+    "semantic_hash": "bdaffecee71872c130d2f387a054024b"
+  },
+  "frontend/src/islands/messages/main.tsx": {
+    "mtime": 1788503207.3426468,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0bf2581b3207148b33753ca394b3291e",
+    "semantic_hash": "0bf2581b3207148b33753ca394b3291e"
+  },
+  "frontend/src/islands/notifications/bootstrap.ts": {
+    "mtime": 1788766405.2049117,
+    "seen": 1789399987.6139336,
+    "ast_hash": "94512321446465b54bfa74bb84e4b765",
+    "semantic_hash": "94512321446465b54bfa74bb84e4b765"
+  },
+  "frontend/src/islands/notifications/fetchNotifications.ts": {
+    "mtime": 1788503210.9734552,
+    "seen": 1789399987.6139336,
+    "ast_hash": "99c4d28dad74f2d43650622f0a096738",
+    "semantic_hash": "99c4d28dad74f2d43650622f0a096738"
+  },
+  "frontend/src/islands/notifications/main.tsx": {
+    "mtime": 1788503210.9734552,
+    "seen": 1789399987.6139336,
+    "ast_hash": "36bd9426e8ce758beffa7ce4d11b96f4",
+    "semantic_hash": "36bd9426e8ce758beffa7ce4d11b96f4"
+  },
+  "frontend/src/lib/chunkShelfItems.ts": {
+    "mtime": 1789399662.0843399,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6d3d8e47b1b575d5f37746f2d81342ac",
+    "semantic_hash": "6d3d8e47b1b575d5f37746f2d81342ac"
+  },
+  "frontend/src/lib/communityColorTheme.ts": {
+    "mtime": 1788748680.6943076,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4ba1d09396801680c6582c85dda8d01a",
+    "semantic_hash": "4ba1d09396801680c6582c85dda8d01a"
+  },
+  "frontend/src/lib/fetchSpine.ts": {
+    "mtime": 1789399661.9161875,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f11446385900b68ed449ab6bdc075bea",
+    "semantic_hash": "f11446385900b68ed449ab6bdc075bea"
+  },
+  "frontend/src/lib/fillCollectionsCardSlots.ts": {
+    "mtime": 1788746356.5646412,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2693d699a1614f04e6306a0d36e7ebc7",
+    "semantic_hash": "2693d699a1614f04e6306a0d36e7ebc7"
+  },
+  "frontend/src/lib/fillExploreCardSlots.ts": {
+    "mtime": 1788497259.6014707,
+    "seen": 1789399987.6139336,
+    "ast_hash": "572d3c26af94ca33c9257b3f30d3d9a9",
+    "semantic_hash": "572d3c26af94ca33c9257b3f30d3d9a9"
+  },
+  "frontend/src/lib/fillHomeCardSlots.ts": {
+    "mtime": 1788907405.6316657,
+    "seen": 1789399987.6139336,
+    "ast_hash": "dd1bbddd0fe4c76550f4cc111fe91811",
+    "semantic_hash": "dd1bbddd0fe4c76550f4cc111fe91811"
+  },
+  "frontend/src/lib/insertPromoSlots.ts": {
+    "mtime": 1788384697.0181904,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6f0720dff88a032c61cc42a29bb53e5c",
+    "semantic_hash": "6f0720dff88a032c61cc42a29bb53e5c"
+  },
+  "frontend/src/lib/registryAjax.ts": {
+    "mtime": 1789399662.1013558,
+    "seen": 1789399987.6139336,
+    "ast_hash": "41c0744c5f1294a075b56885cdfdb939",
+    "semantic_hash": "41c0744c5f1294a075b56885cdfdb939"
+  },
+  "frontend/src/lib/siteHref.ts": {
+    "mtime": 1788675081.149099,
+    "seen": 1789399987.6139336,
+    "ast_hash": "81da98d683183b62c3d11a8c8832c489",
+    "semantic_hash": "81da98d683183b62c3d11a8c8832c489"
+  },
+  "frontend/src/lib/socialAjax.ts": {
+    "mtime": 1788503112.0001004,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c88858dfb5f571fa595d23b095339af1",
+    "semantic_hash": "c88858dfb5f571fa595d23b095339af1"
+  },
+  "frontend/src/lib/useSwipeNav.ts": {
+    "mtime": 1789291561.5059166,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5d4d403150420f581bfa54ac3e572c4e",
+    "semantic_hash": "5d4d403150420f581bfa54ac3e572c4e"
+  },
+  "frontend/src/main.tsx": {
+    "mtime": 1788239292.0196064,
+    "seen": 1789399987.6139336,
+    "ast_hash": "ec30eb7a3f41ec50325babaf56dd42fc",
+    "semantic_hash": "ec30eb7a3f41ec50325babaf56dd42fc"
+  },
+  "frontend/src/mocks/collections.ts": {
+    "mtime": 1788470438.9970927,
+    "seen": 1789399987.6139336,
+    "ast_hash": "79316c5b471a37a2b968744250745916",
+    "semantic_hash": "79316c5b471a37a2b968744250745916"
+  },
+  "frontend/src/mocks/home.ts": {
+    "mtime": 1788675322.8696587,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2a31c9e347902de5db5065069b9fe9ce",
+    "semantic_hash": "2a31c9e347902de5db5065069b9fe9ce"
+  },
+  "frontend/src/mocks/library.ts": {
+    "mtime": 1788553718.223062,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f0ef9ae1e72db55fabd0afd3f390dab3",
+    "semantic_hash": "f0ef9ae1e72db55fabd0afd3f390dab3"
+  },
+  "frontend/src/primitives/Button.tsx": {
+    "mtime": 1788411960.5937188,
+    "seen": 1789399987.6139336,
+    "ast_hash": "35fc0d04b139fc7cd53e9574c5619e29",
+    "semantic_hash": "35fc0d04b139fc7cd53e9574c5619e29"
+  },
+  "frontend/src/primitives/Cluster.tsx": {
+    "mtime": 1788239160.1751642,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6bd507bfa029a413ba23ca34770dd6e4",
+    "semantic_hash": "6bd507bfa029a413ba23ca34770dd6e4"
+  },
+  "frontend/src/primitives/DiscoveryGrid.tsx": {
+    "mtime": 1788384687.0722907,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e981657612d86396b59b3888a0abac00",
+    "semantic_hash": "e981657612d86396b59b3888a0abac00"
+  },
+  "frontend/src/primitives/Icon.tsx": {
+    "mtime": 1788410532.8365295,
+    "seen": 1789399987.6139336,
+    "ast_hash": "519c3298e52a6322b40a7207a35eb16e",
+    "semantic_hash": "519c3298e52a6322b40a7207a35eb16e"
+  },
+  "frontend/src/primitives/Primitives.stories.tsx": {
+    "mtime": 1788658834.4177902,
+    "seen": 1789399987.6139336,
+    "ast_hash": "41618b7b3f4c57adf02bac5f120575be",
+    "semantic_hash": "41618b7b3f4c57adf02bac5f120575be"
+  },
+  "frontend/src/primitives/Stack.tsx": {
+    "mtime": 1788239157.3444471,
+    "seen": 1789399987.6139336,
+    "ast_hash": "19dc7e83124f017b638a989e84e061ac",
+    "semantic_hash": "19dc7e83124f017b638a989e84e061ac"
+  },
+  "frontend/src/primitives/Stage.tsx": {
+    "mtime": 1788384683.7924888,
+    "seen": 1789399987.6139336,
+    "ast_hash": "971f2062bb2fbcb2571e85c54fae403a",
+    "semantic_hash": "971f2062bb2fbcb2571e85c54fae403a"
+  },
+  "frontend/src/primitives/Surface.tsx": {
+    "mtime": 1788412040.7799666,
+    "seen": 1789399987.6139336,
+    "ast_hash": "23892336ba94457310752fb59c0e86b1",
+    "semantic_hash": "23892336ba94457310752fb59c0e86b1"
+  },
+  "frontend/src/primitives/Text.tsx": {
+    "mtime": 1788414968.4184074,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d53ea1626b9af725710beffd7c0a470a",
+    "semantic_hash": "d53ea1626b9af725710beffd7c0a470a"
+  },
+  "frontend/src/primitives/index.ts": {
+    "mtime": 1788384726.059884,
+    "seen": 1789399987.6139336,
+    "ast_hash": "57830bf1fb628db76515e1f5d5d432a6",
+    "semantic_hash": "57830bf1fb628db76515e1f5d5d432a6"
+  },
+  "frontend/src/sections/collections/BestStoryPanel.tsx": {
+    "mtime": 1788744879.104168,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a408d5520283ddaf19907e0490234a1a",
+    "semantic_hash": "a408d5520283ddaf19907e0490234a1a"
+  },
+  "frontend/src/sections/collections/CollectionsApp.stories.tsx": {
+    "mtime": 1788414842.3910491,
+    "seen": 1789399987.6139336,
+    "ast_hash": "8dadd0636d133aa6bf242560af74a42b",
+    "semantic_hash": "8dadd0636d133aa6bf242560af74a42b"
+  },
+  "frontend/src/sections/collections/CollectionsApp.tsx": {
+    "mtime": 1789156329.5709531,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a5d00b007141c0240ee4325374e9e9f0",
+    "semantic_hash": "a5d00b007141c0240ee4325374e9e9f0"
+  },
+  "frontend/src/sections/collections/CollectionsShelves.tsx": {
+    "mtime": 1789291624.8985362,
+    "seen": 1789399987.6139336,
+    "ast_hash": "33138695dc64b2772da64ce2712b47db",
+    "semantic_hash": "33138695dc64b2772da64ce2712b47db"
+  },
+  "frontend/src/sections/collections/GenreSpotlight.tsx": {
+    "mtime": 1789291639.0914361,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d3d2145780ca3a6c3d5637b667607d4f",
+    "semantic_hash": "d3d2145780ca3a6c3d5637b667607d4f"
+  },
+  "frontend/src/sections/collections/PopularRankList.tsx": {
+    "mtime": 1788744838.320543,
+    "seen": 1789399987.6139336,
+    "ast_hash": "7a435cd67577a0f3b4f3a00aef8d26aa",
+    "semantic_hash": "7a435cd67577a0f3b4f3a00aef8d26aa"
+  },
+  "frontend/src/sections/collections/WantToReadCarousel.tsx": {
+    "mtime": 1789291596.663872,
+    "seen": 1789399987.6139336,
+    "ast_hash": "dabbeeda5ce890608835baf9c7fb77a0",
+    "semantic_hash": "dabbeeda5ce890608835baf9c7fb77a0"
+  },
+  "frontend/src/sections/communities/CommunitiesApp.tsx": {
+    "mtime": 1788919768.669992,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e623b3b84344b81cd4ff892d84aae6fb",
+    "semantic_hash": "e623b3b84344b81cd4ff892d84aae6fb"
+  },
+  "frontend/src/sections/communities/CommunityManagePanel.tsx": {
+    "mtime": 1789399661.956223,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4385a7691c6d1f11025e811d7861d667",
+    "semantic_hash": "4385a7691c6d1f11025e811d7861d667"
+  },
+  "frontend/src/sections/communities/DiscoveryView.tsx": {
+    "mtime": 1788506181.4311817,
+    "seen": 1789399987.6139336,
+    "ast_hash": "34451c50a2a428abd930333ef97edcc2",
+    "semantic_hash": "34451c50a2a428abd930333ef97edcc2"
+  },
+  "frontend/src/sections/explore/ExploreApp.stories.tsx": {
+    "mtime": 1788493701.4210293,
+    "seen": 1789399987.6139336,
+    "ast_hash": "20b46b06c524259c381a11f82c5859f9",
+    "semantic_hash": "20b46b06c524259c381a11f82c5859f9"
+  },
+  "frontend/src/sections/explore/ExploreApp.tsx": {
+    "mtime": 1788678882.0339098,
+    "seen": 1789399987.6139336,
+    "ast_hash": "51984cc729460c970a39499828b990af",
+    "semantic_hash": "51984cc729460c970a39499828b990af"
+  },
+  "frontend/src/sections/explore/ExploreFiltersModal.tsx": {
+    "mtime": 1788679502.502656,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b6ca609ce86469e79a0be407234a9549",
+    "semantic_hash": "b6ca609ce86469e79a0be407234a9549"
+  },
+  "frontend/src/sections/explore/ExploreResults.tsx": {
+    "mtime": 1788497452.1752598,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c9dc824ceb3aa103e90cfc01c9cda60e",
+    "semantic_hash": "c9dc824ceb3aa103e90cfc01c9cda60e"
+  },
+  "frontend/src/sections/explore/ExploreToolbar.tsx": {
+    "mtime": 1788497435.6420019,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5c28380346f51880d79127213a42770c",
+    "semantic_hash": "5c28380346f51880d79127213a42770c"
+  },
+  "frontend/src/sections/feed/FeedApp.tsx": {
+    "mtime": 1788544469.9398217,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c48bb0f6fe933091ef6e35e3c6597a17",
+    "semantic_hash": "c48bb0f6fe933091ef6e35e3c6597a17"
+  },
+  "frontend/src/sections/home/CommunityCta.tsx": {
+    "mtime": 1788756087.6761537,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d322d5d32637ae7bc96c3df20a84f673",
+    "semantic_hash": "d322d5d32637ae7bc96c3df20a84f673"
+  },
+  "frontend/src/sections/home/ContinueSection.tsx": {
+    "mtime": 1788677961.098275,
+    "seen": 1789399987.6139336,
+    "ast_hash": "445d78c61eeb6c0e40af0113cbb4357e",
+    "semantic_hash": "445d78c61eeb6c0e40af0113cbb4357e"
+  },
+  "frontend/src/sections/home/CoverflowHero.tsx": {
+    "mtime": 1789399661.917188,
+    "seen": 1789399987.6139336,
+    "ast_hash": "448cb15c0f5ee01d45b6641c6dd10820",
+    "semantic_hash": "448cb15c0f5ee01d45b6641c6dd10820"
+  },
+  "frontend/src/sections/home/FeaturedGalleryHero.tsx": {
+    "mtime": 1789291709.90832,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5d4fbb0b0a44ccf6c0b6e45a5767022d",
+    "semantic_hash": "5d4fbb0b0a44ccf6c0b6e45a5767022d"
+  },
+  "frontend/src/sections/home/FeaturedPosterHero.tsx": {
+    "mtime": 1789291706.28207,
+    "seen": 1789399987.6139336,
+    "ast_hash": "025b7183aeb0c6d5e08c36af7cceb5d6",
+    "semantic_hash": "025b7183aeb0c6d5e08c36af7cceb5d6"
+  },
+  "frontend/src/sections/home/FeaturedStoriesGallery.tsx": {
+    "mtime": 1789291595.9822526,
+    "seen": 1789399987.6139336,
+    "ast_hash": "1d7edca6ca8f83036e67b4c1c8781d16",
+    "semantic_hash": "1d7edca6ca8f83036e67b4c1c8781d16"
+  },
+  "frontend/src/sections/home/FeaturedStoriesSection.stories.tsx": {
+    "mtime": 1788327611.3324282,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0ca906c216127ebe4764a3675d88e8e4",
+    "semantic_hash": "0ca906c216127ebe4764a3675d88e8e4"
+  },
+  "frontend/src/sections/home/FeaturedStoriesSection.tsx": {
+    "mtime": 1788484712.8989043,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2ef569b39d4f34ebce53306d3a435e7c",
+    "semantic_hash": "2ef569b39d4f34ebce53306d3a435e7c"
+  },
+  "frontend/src/sections/home/GenreExplorer.tsx": {
+    "mtime": 1789399661.9552226,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2dc3754e564bff8b443415575247c1f8",
+    "semantic_hash": "2dc3754e564bff8b443415575247c1f8"
+  },
+  "frontend/src/sections/home/GenreMarquee.tsx": {
+    "mtime": 1788401341.5002966,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c35be62b840682a6f9859679e4cc8e9a",
+    "semantic_hash": "c35be62b840682a6f9859679e4cc8e9a"
+  },
+  "frontend/src/sections/home/GenrePosterRow.tsx": {
+    "mtime": 1789399661.9352045,
+    "seen": 1789399987.6139336,
+    "ast_hash": "735e57f035d0e5402634d5dec95c1d83",
+    "semantic_hash": "735e57f035d0e5402634d5dec95c1d83"
+  },
+  "frontend/src/sections/home/GenreSpineShowcase.tsx": {
+    "mtime": 1788923492.0303214,
+    "seen": 1789399987.6139336,
+    "ast_hash": "256e2e48a2cb2ba4b4b901989a5dcfae",
+    "semantic_hash": "256e2e48a2cb2ba4b4b901989a5dcfae"
+  },
+  "frontend/src/sections/home/HeroCarousel.stories.tsx": {
+    "mtime": 1788405481.6567886,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5a437152c57e39535a9250039fa03775",
+    "semantic_hash": "5a437152c57e39535a9250039fa03775"
+  },
+  "frontend/src/sections/home/HeroCarousel.tsx": {
+    "mtime": 1789291596.663872,
+    "seen": 1789399987.6139336,
+    "ast_hash": "cfa26c830ce317d6a7dcedae001af3a7",
+    "semantic_hash": "cfa26c830ce317d6a7dcedae001af3a7"
+  },
+  "frontend/src/sections/home/HiddenGemsRail.tsx": {
+    "mtime": 1788401296.7072017,
+    "seen": 1789399987.6139336,
+    "ast_hash": "460984b5583f5fce5e4dfb7dfbe4e08f",
+    "semantic_hash": "460984b5583f5fce5e4dfb7dfbe4e08f"
+  },
+  "frontend/src/sections/home/HomeApp.tsx": {
+    "mtime": 1788923475.7563982,
+    "seen": 1789399987.6139336,
+    "ast_hash": "eda469f6f8f9f1f487dbca0761f7484d",
+    "semantic_hash": "eda469f6f8f9f1f487dbca0761f7484d"
+  },
+  "frontend/src/sections/home/HomeDiscoveryRow.tsx": {
+    "mtime": 1788401441.911837,
+    "seen": 1789399987.6139336,
+    "ast_hash": "692769e21436a1543c4396d1465bde50",
+    "semantic_hash": "692769e21436a1543c4396d1465bde50"
+  },
+  "frontend/src/sections/home/HomePage.stories.tsx": {
+    "mtime": 1788239330.8021817,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2bc6549cc14f53d32efdc64f379656bb",
+    "semantic_hash": "2bc6549cc14f53d32efdc64f379656bb"
+  },
+  "frontend/src/sections/home/HomeTwinCtas.tsx": {
+    "mtime": 1788756101.7915528,
+    "seen": 1789399987.6139336,
+    "ast_hash": "7e40c4b209366dd4bc1c94d79c2cf667",
+    "semantic_hash": "7e40c4b209366dd4bc1c94d79c2cf667"
+  },
+  "frontend/src/sections/home/LatestUpdates.tsx": {
+    "mtime": 1788728049.8076818,
+    "seen": 1789399987.6139336,
+    "ast_hash": "ef6bb6681418520121a4c2416092b895",
+    "semantic_hash": "ef6bb6681418520121a4c2416092b895"
+  },
+  "frontend/src/sections/home/MidRow.tsx": {
+    "mtime": 1788397927.5661144,
+    "seen": 1789399987.6139336,
+    "ast_hash": "29807f792e54b9cbc0498c20c7764683",
+    "semantic_hash": "29807f792e54b9cbc0498c20c7764683"
+  },
+  "frontend/src/sections/home/PromptBandSection.tsx": {
+    "mtime": 1788239232.6689663,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4cf6bb18d39989f58cf8e8d6a8eed2fc",
+    "semantic_hash": "4cf6bb18d39989f58cf8e8d6a8eed2fc"
+  },
+  "frontend/src/sections/home/ReadingStreakSection.tsx": {
+    "mtime": 1789266288.052105,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d7b8baf31357731377ba1dc572680645",
+    "semantic_hash": "d7b8baf31357731377ba1dc572680645"
+  },
+  "frontend/src/sections/home/StorySpineShelf.tsx": {
+    "mtime": 1789399661.9221923,
+    "seen": 1789399987.6139336,
+    "ast_hash": "37b618149da2a99a4d171c7683bb5e11",
+    "semantic_hash": "37b618149da2a99a4d171c7683bb5e11"
+  },
+  "frontend/src/sections/home/TrendingRail.tsx": {
+    "mtime": 1788401293.6620603,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5c1074450c7468934bdd54a7622c3cbb",
+    "semantic_hash": "5c1074450c7468934bdd54a7622c3cbb"
+  },
+  "frontend/src/sections/home/WeeklyPromptPanel.tsx": {
+    "mtime": 1788757555.9646642,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6dc9fd523ef47ec611918b6dc0d90e9e",
+    "semantic_hash": "6dc9fd523ef47ec611918b6dc0d90e9e"
+  },
+  "frontend/src/sections/home/WeeklyPromptPromo.tsx": {
+    "mtime": 1788413523.5122862,
+    "seen": 1789399987.6139336,
+    "ast_hash": "46030ae7ceb9dc838def7318c5dead17",
+    "semantic_hash": "46030ae7ceb9dc838def7318c5dead17"
+  },
+  "frontend/src/sections/home/cinematic-slides.ts": {
+    "mtime": 1788754964.905164,
+    "seen": 1789399987.6139336,
+    "ast_hash": "9da514424e052563619a9b9053e018c3",
+    "semantic_hash": "9da514424e052563619a9b9053e018c3"
+  },
+  "frontend/src/sections/home/genreExplorerCopy.ts": {
+    "mtime": 1789399661.90818,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b7ae57a9e630650a8344a355fa15b4d0",
+    "semantic_hash": "b7ae57a9e630650a8344a355fa15b4d0"
+  },
+  "frontend/src/sections/library/LibraryApp.stories.tsx": {
+    "mtime": 1788553718.223062,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0e5a2def571f0710c27037abc070f352",
+    "semantic_hash": "0e5a2def571f0710c27037abc070f352"
+  },
+  "frontend/src/sections/library/LibraryApp.tsx": {
+    "mtime": 1788912975.1218045,
+    "seen": 1789399987.6139336,
+    "ast_hash": "79ff1c4d8508efe5b14802618b55aedc",
+    "semantic_hash": "79ff1c4d8508efe5b14802618b55aedc"
+  },
+  "frontend/src/sections/messages/MessagesApp.tsx": {
+    "mtime": 1788503377.9646368,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4cfddd8a5f49449f2d97829c3895f151",
+    "semantic_hash": "4cfddd8a5f49449f2d97829c3895f151"
+  },
+  "frontend/src/sections/notifications/NotificationsApp.tsx": {
+    "mtime": 1788767222.3149707,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2dc8f998f9cd19bfd6947776080349ec",
+    "semantic_hash": "2dc8f998f9cd19bfd6947776080349ec"
+  },
+  "frontend/src/theme/index.ts": {
+    "mtime": 1788239116.4207742,
+    "seen": 1789399987.6139336,
+    "ast_hash": "539cf9402c49cc8b58bce86eabe60970",
+    "semantic_hash": "539cf9402c49cc8b58bce86eabe60970"
+  },
+  "frontend/src/tokens/breakpoints.ts": {
+    "mtime": 1788384642.121473,
+    "seen": 1789399987.6139336,
+    "ast_hash": "09a8ecb08498ea78080feeb6a274be60",
+    "semantic_hash": "09a8ecb08498ea78080feeb6a274be60"
+  },
+  "frontend/src/tokens/tokens.ts": {
+    "mtime": 1788384672.109023,
+    "seen": 1789399987.6139336,
+    "ast_hash": "798952ea6609c32b212057149cf7ca06",
+    "semantic_hash": "798952ea6609c32b212057149cf7ca06"
+  },
+  "frontend/src/types/card.ts": {
+    "mtime": 1788400259.311423,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b774a77ea1f136e6b5cf114a4662ccd0",
+    "semantic_hash": "b774a77ea1f136e6b5cf114a4662ccd0"
+  },
+  "frontend/src/types/cinematic-hero.ts": {
+    "mtime": 1788241017.4480348,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b3e92c1ddb73a1fdc2249f59cfb760de",
+    "semantic_hash": "b3e92c1ddb73a1fdc2249f59cfb760de"
+  },
+  "frontend/src/types/collections.ts": {
+    "mtime": 1789156321.1303763,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e0d44ae4cb062d98238df8b962cee940",
+    "semantic_hash": "e0d44ae4cb062d98238df8b962cee940"
+  },
+  "frontend/src/types/explore.ts": {
+    "mtime": 1788678877.8538,
+    "seen": 1789399987.6139336,
+    "ast_hash": "bf772d47f2c8fb28bcafd48c767fa070",
+    "semantic_hash": "bf772d47f2c8fb28bcafd48c767fa070"
+  },
+  "frontend/src/types/genre.ts": {
+    "mtime": 1788246633.1981943,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d614b4303712028905e3a866f416c6d7",
+    "semantic_hash": "d614b4303712028905e3a866f416c6d7"
+  },
+  "frontend/src/types/home.ts": {
+    "mtime": 1788675077.2419872,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3df55ec1c022db121d47deaa8fa4c77b",
+    "semantic_hash": "3df55ec1c022db121d47deaa8fa4c77b"
+  },
+  "frontend/src/types/index.ts": {
+    "mtime": 1788503136.1649902,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0bb6173af06d25f437d69b83730fa70c",
+    "semantic_hash": "0bb6173af06d25f437d69b83730fa70c"
+  },
+  "frontend/src/types/library.ts": {
+    "mtime": 1788553663.6422634,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3c4d4d24696487b9598bd5b6080e7af0",
+    "semantic_hash": "3c4d4d24696487b9598bd5b6080e7af0"
+  },
+  "frontend/src/types/social.ts": {
+    "mtime": 1789276517.186957,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b7d651843f08d0d833e07e0b50c39fea",
+    "semantic_hash": "b7d651843f08d0d833e07e0b50c39fea"
+  },
+  "frontend/src/types/spine.ts": {
+    "mtime": 1789399662.1013558,
+    "seen": 1789399987.6139336,
+    "ast_hash": "57f10babef8a7b580f38f3cdb7734c9d",
+    "semantic_hash": "57f10babef8a7b580f38f3cdb7734c9d"
+  },
+  "frontend/src/visual/BookSpine.stories.tsx": {
+    "mtime": 1789150843.2572565,
+    "seen": 1789399987.6139336,
+    "ast_hash": "70d1f691c54f567452bf15630f521b4f",
+    "semantic_hash": "70d1f691c54f567452bf15630f521b4f"
+  },
+  "frontend/src/visual/BookSpine.tsx": {
+    "mtime": 1789151645.1543555,
+    "seen": 1789399987.6139336,
+    "ast_hash": "fcadd4e48678fbd73bbaaafd2fb001d0",
+    "semantic_hash": "fcadd4e48678fbd73bbaaafd2fb001d0"
+  },
+  "frontend/src/visual/ShelfScene.tsx": {
+    "mtime": 1789151685.0109537,
+    "seen": 1789399987.6139336,
+    "ast_hash": "fc7d9da080122bd9725aa36b19b9fb8a",
+    "semantic_hash": "fc7d9da080122bd9725aa36b19b9fb8a"
+  },
+  "frontend/src/visual/deriveBookPresentation.ts": {
+    "mtime": 1789150840.6415813,
+    "seen": 1789399987.6139336,
+    "ast_hash": "9d4554e990c5d5d7d7dcdaa1ccfda548",
+    "semantic_hash": "9d4554e990c5d5d7d7dcdaa1ccfda548"
+  },
+  "frontend/src/visual/index.ts": {
+    "mtime": 1789150699.5602758,
+    "seen": 1789399987.6139336,
+    "ast_hash": "163ad7315d2154ad25756edd8ed47401",
+    "semantic_hash": "163ad7315d2154ad25756edd8ed47401"
+  },
+  "frontend/src/visual/types.ts": {
+    "mtime": 1789150609.2382567,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f67bc9f5ad15199d78987793810093d8",
+    "semantic_hash": "f67bc9f5ad15199d78987793810093d8"
+  },
+  "frontend/tsconfig.app.json": {
+    "mtime": 1788239690.610088,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5f2dafd737dea8a4ddcbb10f5113ac5a",
+    "semantic_hash": "5f2dafd737dea8a4ddcbb10f5113ac5a"
+  },
+  "frontend/tsconfig.json": {
+    "mtime": 1788101848.8392563,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a3d39fa780ebff65444de257f291ce6c",
+    "semantic_hash": "a3d39fa780ebff65444de257f291ce6c"
+  },
+  "frontend/tsconfig.node.json": {
+    "mtime": 1788101848.8462627,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f9cb81ddcea69ffdab672fc8c48dca66",
+    "semantic_hash": "f9cb81ddcea69ffdab672fc8c48dca66"
+  },
+  "frontend/vite.config.ts": {
+    "mtime": 1788553738.4429226,
+    "seen": 1789399987.6139336,
+    "ast_hash": "32d09e8f89bf62349327e081b49133aa",
+    "semantic_hash": "32d09e8f89bf62349327e081b49133aa"
+  },
+  "frontend/vitest.shims.d.ts": {
+    "mtime": 1788120119.2861245,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4d243f7dd03a2a82af1fde8db0b92025",
+    "semantic_hash": "4d243f7dd03a2a82af1fde8db0b92025"
+  },
+  "infra/baselines/phpcs-ratchet.json": {
+    "mtime": 1788677358.914863,
+    "seen": 1789399987.6139336,
+    "ast_hash": "95f94f97544a96b0d7bf7d2fdf052774",
+    "semantic_hash": "95f94f97544a96b0d7bf7d2fdf052774"
+  },
+  "infra/baselines/query-budgets.json": {
+    "mtime": 1789399661.9452133,
+    "seen": 1789399987.6139336,
+    "ast_hash": "bcc89194f9e84a19cdfb8c0222a7afd2",
+    "semantic_hash": "bcc89194f9e84a19cdfb8c0222a7afd2"
+  },
+  "infra/bin/hw-ajax-inventory.php": {
+    "mtime": 1789399661.9091804,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4e4a834d0ab43da016da0495f45e24fe",
+    "semantic_hash": "4e4a834d0ab43da016da0495f45e24fe"
+  },
+  "infra/bin/hw-arena-migrate-v11.php": {
+    "mtime": 1787528415.0094447,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a6b90597c4b83b99e3beb6350409c706",
+    "semantic_hash": "a6b90597c4b83b99e3beb6350409c706"
+  },
+  "infra/bin/hw-arena-seed-prompt.php": {
+    "mtime": 1787611118.2318344,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6435b39aff73a0c3673e7aa219548c2a",
+    "semantic_hash": "6435b39aff73a0c3673e7aa219548c2a"
+  },
+  "infra/bin/hw-arena-smoke.php": {
+    "mtime": 1787611118.0116353,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2e57afa9431e2f60f157dd6e30b58b09",
+    "semantic_hash": "2e57afa9431e2f60f157dd6e30b58b09"
+  },
+  "infra/bin/hw-backup-lib.php": {
+    "mtime": 1787323449.1139076,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5a091fa08dfabda56e4926810e038f62",
+    "semantic_hash": "5a091fa08dfabda56e4926810e038f62"
+  },
+  "infra/bin/hw-backup-restore-drill.php": {
+    "mtime": 1787323449.0528524,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b575d29b426d9d9787f50e4d6724ad0d",
+    "semantic_hash": "b575d29b426d9d9787f50e4d6724ad0d"
+  },
+  "infra/bin/hw-backup-verify.php": {
+    "mtime": 1787253656.2423189,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c7832b3d746f77e0541122065a90151e",
+    "semantic_hash": "c7832b3d746f77e0541122065a90151e"
+  },
+  "infra/bin/hw-cron-ping.ps1": {
+    "mtime": 1787442454.995475,
+    "seen": 1789399987.6139336,
+    "ast_hash": "bb6f083c13cb8261ef4944fca84c8ce0",
+    "semantic_hash": "bb6f083c13cb8261ef4944fca84c8ce0"
+  },
+  "infra/bin/hw-cron-ping.sh": {
+    "mtime": 1787294271.4518976,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c7a6b39a4c4d588b673bc31e378c8527",
+    "semantic_hash": "c7a6b39a4c4d588b673bc31e378c8527"
+  },
+  "infra/bin/hw-cron-register-task.ps1": {
+    "mtime": 1787442453.0533464,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3b9429337d17fdb67dc76dce41da83ac",
+    "semantic_hash": "3b9429337d17fdb67dc76dce41da83ac"
+  },
+  "infra/bin/hw-find-nonce-gates.php": {
+    "mtime": 1789283872.383678,
+    "seen": 1789399987.6139336,
+    "ast_hash": "de9c2051ffd56fed780ccbf207cf1b84",
+    "semantic_hash": "de9c2051ffd56fed780ccbf207cf1b84"
+  },
+  "infra/bin/hw-greenfield-probe.php": {
+    "mtime": 1788803240.08713,
+    "seen": 1789399987.6139336,
+    "ast_hash": "9b0dd21836f8e52771a1ce9c835b64ee",
+    "semantic_hash": "9b0dd21836f8e52771a1ce9c835b64ee"
+  },
+  "infra/bin/hw-guidebook-seed.php": {
+    "mtime": 1789399661.9221923,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a6e78270e6e579476b9f2db02ecc4388",
+    "semantic_hash": "a6e78270e6e579476b9f2db02ecc4388"
+  },
+  "infra/bin/hw-infra.php": {
+    "mtime": 1789399662.1013558,
+    "seen": 1789399987.6139336,
+    "ast_hash": "39f17d9d6bcb2bbdc867f6a6092eaedd",
+    "semantic_hash": "39f17d9d6bcb2bbdc867f6a6092eaedd"
+  },
+  "infra/bin/hw-interactions-backfill.php": {
+    "mtime": 1789399661.9472153,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2fd25e6888d176479656b8c2be3e8dd7",
+    "semantic_hash": "2fd25e6888d176479656b8c2be3e8dd7"
+  },
+  "infra/bin/hw-ledger-reconcile.php": {
+    "mtime": 1789191089.4001632,
+    "seen": 1789399987.6139336,
+    "ast_hash": "83bcfedf279fe2e32f59e0439e4b6c90",
+    "semantic_hash": "83bcfedf279fe2e32f59e0439e4b6c90"
+  },
+  "infra/bin/hw-merge-smoke.php": {
+    "mtime": 1789283872.8539844,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b2bd69c158de30cd49b9184778beec24",
+    "semantic_hash": "b2bd69c158de30cd49b9184778beec24"
+  },
+  "infra/bin/hw-merge-ui-apply.php": {
+    "mtime": 1788802777.0966647,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b3cb0309712cbe7fc458f237fcb9bcf8",
+    "semantic_hash": "b3cb0309712cbe7fc458f237fcb9bcf8"
+  },
+  "infra/bin/hw-module-map.php": {
+    "mtime": 1789399661.9091804,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5e159fc2add22d8995fe762ad0d4e265",
+    "semantic_hash": "5e159fc2add22d8995fe762ad0d4e265"
+  },
+  "infra/bin/hw-phpcs-ratchet.php": {
+    "mtime": 1789399661.9041762,
+    "seen": 1789399987.6139336,
+    "ast_hash": "969e906633963e932846a7018477b204",
+    "semantic_hash": "969e906633963e932846a7018477b204"
+  },
+  "infra/bin/hw-playwright-auth.php": {
+    "mtime": 1789399661.910182,
+    "seen": 1789399987.6139336,
+    "ast_hash": "83e4797aeaccfadfb4722d111c4795ef",
+    "semantic_hash": "83e4797aeaccfadfb4722d111c4795ef"
+  },
+  "infra/bin/hw-publish-privacy-policy.php": {
+    "mtime": 1789399662.0843399,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b0dfd291b66dbb773c351b59620ab583",
+    "semantic_hash": "b0dfd291b66dbb773c351b59620ab583"
+  },
+  "infra/bin/hw-schema-inventory.php": {
+    "mtime": 1789399662.0763326,
+    "seen": 1789399987.6139336,
+    "ast_hash": "8de006c280a0b4f7835a1624e2f5ea31",
+    "semantic_hash": "8de006c280a0b4f7835a1624e2f5ea31"
+  },
+  "infra/bin/hw-split-module.php": {
+    "mtime": 1789399662.0843399,
+    "seen": 1789399987.6139336,
+    "ast_hash": "526e281a2e1b452a87d155ff1f7d0fe1",
+    "semantic_hash": "526e281a2e1b452a87d155ff1f7d0fe1"
+  },
+  "infra/bin/hw-staging-checklist.php": {
+    "mtime": 1789283875.8372037,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d68fa3e0521d1b3f80946f3f572b6b67",
+    "semantic_hash": "d68fa3e0521d1b3f80946f3f572b6b67"
+  },
+  "infra/bin/hw-sync-smoke-urls.php": {
+    "mtime": 1787323821.4085944,
+    "seen": 1789399987.6139336,
+    "ast_hash": "ac20a2e183db4b48ef5ba6701e35e5cf",
+    "semantic_hash": "ac20a2e183db4b48ef5ba6701e35e5cf"
+  },
+  "infra/bin/hw-uptime-check.php": {
+    "mtime": 1787294290.403899,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2479310adf7ef7db71b97c61071b9f43",
+    "semantic_hash": "2479310adf7ef7db71b97c61071b9f43"
+  },
+  "infra/browser/package.json": {
+    "mtime": 1789399661.9472153,
+    "seen": 1789399987.6139336,
+    "ast_hash": "8ac49830d32b6b694eaa944e499f4e97",
+    "semantic_hash": "8ac49830d32b6b694eaa944e499f4e97"
+  },
+  "infra/browser/playwright.config.js": {
+    "mtime": 1789399661.951219,
+    "seen": 1789399987.6139336,
+    "ast_hash": "67628147a5da1452f27e5b120251a8b2",
+    "semantic_hash": "67628147a5da1452f27e5b120251a8b2"
+  },
+  "infra/browser/tests/helpers/site-urls.js": {
+    "mtime": 1789399661.9151862,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c92a198f4ed70a3a3b4148b94e84048e",
+    "semantic_hash": "c92a198f4ed70a3a3b4148b94e84048e"
+  },
+  "infra/browser/tests/import-studio.spec.js": {
+    "mtime": 1788589451.47026,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2238bd761e30f0e372d8b35c8fa9893b",
+    "semantic_hash": "2238bd761e30f0e372d8b35c8fa9893b"
+  },
+  "infra/browser/tests/messages.spec.js": {
+    "mtime": 1788503766.6037173,
+    "seen": 1789399987.6139336,
+    "ast_hash": "19363bf0ad6b07d51dbc386cfe490955",
+    "semantic_hash": "19363bf0ad6b07d51dbc386cfe490955"
+  },
+  "infra/browser/tests/phase2-reader.spec.js": {
+    "mtime": 1789399661.9201908,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4f027a3c80c55c7e84cf1dc06fa72fb1",
+    "semantic_hash": "4f027a3c80c55c7e84cf1dc06fa72fb1"
+  },
+  "infra/browser/tests/september-health.spec.js": {
+    "mtime": 1788803240.452837,
+    "seen": 1789399987.6139336,
+    "ast_hash": "86fdc4066c9d7f6203e5f74b971e1b5b",
+    "semantic_hash": "86fdc4066c9d7f6203e5f74b971e1b5b"
+  },
+  "infra/browser/tests/smoke.spec.js": {
+    "mtime": 1788589643.2631903,
+    "seen": 1789399987.6139336,
+    "ast_hash": "55db0266fc59dfdeb89683d2ca9c874b",
+    "semantic_hash": "55db0266fc59dfdeb89683d2ca9c874b"
+  },
+  "infra/browser/tests/social.spec.js": {
+    "mtime": 1788542010.8026497,
+    "seen": 1789399987.6139336,
+    "ast_hash": "184c16da378bff441fbbe6096c683963",
+    "semantic_hash": "184c16da378bff441fbbe6096c683963"
+  },
+  "infra/checks/architecture/DriftCheck.php": {
+    "mtime": 1789399661.9472153,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e4f43d488166a287a6e3a778402d0784",
+    "semantic_hash": "e4f43d488166a287a6e3a778402d0784"
+  },
+  "infra/checks/database/IntegrityCheck.php": {
+    "mtime": 1788045377.5362835,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3fc213284a1341da474122670f36efbe",
+    "semantic_hash": "3fc213284a1341da474122670f36efbe"
+  },
+  "infra/checks/database/MigrateCheck.php": {
+    "mtime": 1789399661.9121835,
+    "seen": 1789399987.6139336,
+    "ast_hash": "882676965f8ab713cd7ed806c40c001e",
+    "semantic_hash": "882676965f8ab713cd7ed806c40c001e"
+  },
+  "infra/checks/health/HealthCheck.php": {
+    "mtime": 1789283871.9064865,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f2e416061cd354149ef00b783430e9c3",
+    "semantic_hash": "f2e416061cd354149ef00b783430e9c3"
+  },
+  "infra/checks/perf/PerfCheck.php": {
+    "mtime": 1789283875.650033,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d1b9106708f19bc78a1e1a81d9a63260",
+    "semantic_hash": "d1b9106708f19bc78a1e1a81d9a63260"
+  },
+  "infra/checks/quality/QualityCheck.php": {
+    "mtime": 1789399661.9041762,
+    "seen": 1789399987.6139336,
+    "ast_hash": "fdaec7992876f2c751d16712cf6a67ab",
+    "semantic_hash": "fdaec7992876f2c751d16712cf6a67ab"
+  },
+  "infra/lib/AjaxInventory.php": {
+    "mtime": 1789283872.702847,
+    "seen": 1789399987.6139336,
+    "ast_hash": "67d814ad84f4de179444cb4b4f8d94dd",
+    "semantic_hash": "67d814ad84f4de179444cb4b4f8d94dd"
+  },
+  "infra/lib/Bootstrap.php": {
+    "mtime": 1787252758.446936,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a973be18615d334e322d95c5e6bcf30c",
+    "semantic_hash": "a973be18615d334e322d95c5e6bcf30c"
+  },
+  "infra/lib/PhpFunctions.php": {
+    "mtime": 1789283872.6437943,
+    "seen": 1789399987.6139336,
+    "ast_hash": "432ac0e8557cdac68830433b792d1347",
+    "semantic_hash": "432ac0e8557cdac68830433b792d1347"
+  },
+  "infra/lib/Report.php": {
+    "mtime": 1787252756.175625,
+    "seen": 1789399987.6139336,
+    "ast_hash": "51febadd202adc167578a856effc3469",
+    "semantic_hash": "51febadd202adc167578a856effc3469"
+  },
+  "infra/lib/SnapshotState.php": {
+    "mtime": 1789399662.0993533,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f68708997e45e3953a564efc1ac2f312",
+    "semantic_hash": "f68708997e45e3953a564efc1ac2f312"
+  },
+  "infra/lib/Status.php": {
+    "mtime": 1787252752.0549917,
+    "seen": 1789399987.6139336,
+    "ast_hash": "8a794713a328fb0acd321e1369ab4b6a",
+    "semantic_hash": "8a794713a328fb0acd321e1369ab4b6a"
+  },
+  "infra/migrations/0001-baseline.php": {
+    "mtime": 1789399662.0843399,
+    "seen": 1789399987.6139336,
+    "ast_hash": "bf4a055432012ece6ffca4832a3ac06d",
+    "semantic_hash": "bf4a055432012ece6ffca4832a3ac06d"
+  },
+  "infra/migrations/0002-story-art.php": {
+    "mtime": 1788924235.699313,
+    "seen": 1789399987.6139336,
+    "ast_hash": "93091c34cfc2e56ef4cf904d2748b024",
+    "semantic_hash": "93091c34cfc2e56ef4cf904d2748b024"
+  },
+  "infra/migrations/0003-story-art-nsfw.php": {
+    "mtime": 1788978828.4173994,
+    "seen": 1789399987.6139336,
+    "ast_hash": "924585aa5a87bbf06c924e0561ca8716",
+    "semantic_hash": "924585aa5a87bbf06c924e0561ca8716"
+  },
+  "infra/migrations/0004-moderation-baseline.php": {
+    "mtime": 1788989094.3041966,
+    "seen": 1789399987.6139336,
+    "ast_hash": "daf01e677981bf5a91d2ffd46bc5fa29",
+    "semantic_hash": "daf01e677981bf5a91d2ffd46bc5fa29"
+  },
+  "infra/migrations/0005-trust-report-reasons.php": {
+    "mtime": 1789119607.013312,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a9e025d428438fee069dde64656621e9",
+    "semantic_hash": "a9e025d428438fee069dde64656621e9"
+  },
+  "infra/migrations/0006-cosmetics-system.php": {
+    "mtime": 1789399662.0993533,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e77c1e5c7c401d4f8d989b85cff47c12",
+    "semantic_hash": "e77c1e5c7c401d4f8d989b85cff47c12"
+  },
+  "skills-lock.json": {
+    "mtime": 1789398402.7871487,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2c17dd6044813707332cce2685a76614",
+    "semantic_hash": "2c17dd6044813707332cce2685a76614"
+  },
+  "tests/bootstrap-integration.php": {
+    "mtime": 1789399661.9482162,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f44924a8e2a465d89c74e2f060e5d7a6",
+    "semantic_hash": "f44924a8e2a465d89c74e2f060e5d7a6"
+  },
+  "tests/bootstrap-unit.php": {
+    "mtime": 1789399661.9352045,
+    "seen": 1789399987.6139336,
+    "ast_hash": "7ce929522a0f2f592b19114899839b70",
+    "semantic_hash": "7ce929522a0f2f592b19114899839b70"
+  },
+  "tests/integration/AdCampaignTest.php": {
+    "mtime": 1789191116.418926,
+    "seen": 1789399987.6139336,
+    "ast_hash": "855352b19c14f6081926a162911cc5af",
+    "semantic_hash": "855352b19c14f6081926a162911cc5af"
+  },
+  "tests/integration/AjaxRegistryTest.php": {
+    "mtime": 1789399661.917188,
+    "seen": 1789399987.6139336,
+    "ast_hash": "cdc98e5e132bddc1d9faa42e78f52d79",
+    "semantic_hash": "cdc98e5e132bddc1d9faa42e78f52d79"
+  },
+  "tests/integration/AjaxRestBridgeTest.php": {
+    "mtime": 1789399661.9482162,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c754ef194c69dcb3f917bd592f0ba402",
+    "semantic_hash": "c754ef194c69dcb3f917bd592f0ba402"
+  },
+  "tests/integration/BootstrapTest.php": {
+    "mtime": 1789283872.304605,
+    "seen": 1789399987.6139336,
+    "ast_hash": "98789565e565279b235df4f15d850026",
+    "semantic_hash": "98789565e565279b235df4f15d850026"
+  },
+  "tests/integration/BuildLockTest.php": {
+    "mtime": 1789399661.9201908,
+    "seen": 1789399987.6139336,
+    "ast_hash": "095fa2ea25f938923f1bf6f6956f2fcc",
+    "semantic_hash": "095fa2ea25f938923f1bf6f6956f2fcc"
+  },
+  "tests/integration/CallingAntiFarmTest.php": {
+    "mtime": 1789399662.0843399,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f791f75288010648b5e25e54667ecf50",
+    "semantic_hash": "f791f75288010648b5e25e54667ecf50"
+  },
+  "tests/integration/CallingCancelEscrowTest.php": {
+    "mtime": 1788759609.4774404,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e506d2027c4122dcf0be718e8e07f849",
+    "semantic_hash": "e506d2027c4122dcf0be718e8e07f849"
+  },
+  "tests/integration/ChapterGateTest.php": {
+    "mtime": 1789399661.9121835,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5e5289ed44871c42cc7f176075157ff7",
+    "semantic_hash": "5e5289ed44871c42cc7f176075157ff7"
+  },
+  "tests/integration/CosmeticsTest.php": {
+    "mtime": 1789399661.9221923,
+    "seen": 1789399987.6139336,
+    "ast_hash": "af1b28cbd2bd99db7e940fe944a8fcf3",
+    "semantic_hash": "af1b28cbd2bd99db7e940fe944a8fcf3"
+  },
+  "tests/integration/DiscoveryIngestTest.php": {
+    "mtime": 1789399661.9352045,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d86662faa8ca040e630a76a87eeab07e",
+    "semantic_hash": "d86662faa8ca040e630a76a87eeab07e"
+  },
+  "tests/integration/InteractionModelTest.php": {
+    "mtime": 1789399661.9221923,
+    "seen": 1789399987.6139336,
+    "ast_hash": "8754b84d3a232b68c73d81bd9ba9a1d3",
+    "semantic_hash": "8754b84d3a232b68c73d81bd9ba9a1d3"
+  },
+  "tests/integration/LedgerTest.php": {
+    "mtime": 1789399661.905177,
+    "seen": 1789399987.6139336,
+    "ast_hash": "02ec17d56f058dc9b24bd69f0bd47f6f",
+    "semantic_hash": "02ec17d56f058dc9b24bd69f0bd47f6f"
+  },
+  "tests/integration/ObservabilityTest.php": {
+    "mtime": 1789399662.0843399,
+    "seen": 1789399987.6139336,
+    "ast_hash": "10a9192db0ecfae3a6dfb45a6d36fcf0",
+    "semantic_hash": "10a9192db0ecfae3a6dfb45a6d36fcf0"
+  },
+  "tests/integration/PaymentWebhookTest.php": {
+    "mtime": 1789399661.9472153,
+    "seen": 1789399987.6139336,
+    "ast_hash": "ae9327adaf1bbdadaa5a92eeedeb9f54",
+    "semantic_hash": "ae9327adaf1bbdadaa5a92eeedeb9f54"
+  },
+  "tests/integration/PublishGateTest.php": {
+    "mtime": 1789399661.9151862,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2d53936a0ae296bfb72f2da1acf65c69",
+    "semantic_hash": "2d53936a0ae296bfb72f2da1acf65c69"
+  },
+  "tests/integration/RatingsQuarantineAggregateTest.php": {
+    "mtime": 1788759355.6402218,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d6bbc259fca875ed78e1c13f6b865b76",
+    "semantic_hash": "d6bbc259fca875ed78e1c13f6b865b76"
+  },
+  "tests/integration/ReaderIdentityMergeTest.php": {
+    "mtime": 1789399661.9041762,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3f1377fb53274834332aecdac7e528cb",
+    "semantic_hash": "3f1377fb53274834332aecdac7e528cb"
+  },
+  "tests/integration/ReviewStoreTest.php": {
+    "mtime": 1789399661.9472153,
+    "seen": 1789399987.6139336,
+    "ast_hash": "ac61c0ec9cfceb124aa3b339b88e4226",
+    "semantic_hash": "ac61c0ec9cfceb124aa3b339b88e4226"
+  },
+  "tests/integration/SchemaMigrateTest.php": {
+    "mtime": 1789399662.1003544,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2f9260bd5bd16f60fa4e08732a74608f",
+    "semantic_hash": "2f9260bd5bd16f60fa4e08732a74608f"
+  },
+  "tests/integration/SecurityHardeningTest.php": {
+    "mtime": 1789399662.0843399,
+    "seen": 1789399987.6139336,
+    "ast_hash": "bc71a070366c6f91e1590128a026f245",
+    "semantic_hash": "bc71a070366c6f91e1590128a026f245"
+  },
+  "tests/integration/StoryTrustTest.php": {
+    "mtime": 1789399662.0993533,
+    "seen": 1789399987.6139336,
+    "ast_hash": "9bc0873fe2759c2b8012f7c1afce3364",
+    "semantic_hash": "9bc0873fe2759c2b8012f7c1afce3364"
+  },
+  "tests/lib/HearthwriteTestCase.php": {
+    "mtime": 1789399661.917188,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3a886128c23072255fd6826f3b1706ee",
+    "semantic_hash": "3a886128c23072255fd6826f3b1706ee"
+  },
+  "tests/lib/HearthwriteUnitTestCase.php": {
+    "mtime": 1789283872.165722,
+    "seen": 1789399987.6139336,
+    "ast_hash": "dcfa4f22cfb9abd22432b4ccd954c70b",
+    "semantic_hash": "dcfa4f22cfb9abd22432b4ccd954c70b"
+  },
+  "tests/lib/hearthwrite-modules.php": {
+    "mtime": 1789399661.924194,
+    "seen": 1789399987.6139336,
+    "ast_hash": "62bef1110804e55384861959dfbba301",
+    "semantic_hash": "62bef1110804e55384861959dfbba301"
+  },
+  "tests/phpstan-bootstrap.php": {
+    "mtime": 1789399661.917188,
+    "seen": 1789399987.6139336,
+    "ast_hash": "8c16f4a9bb7ed7c3c63a3f69cec2cb0d",
+    "semantic_hash": "8c16f4a9bb7ed7c3c63a3f69cec2cb0d"
+  },
+  "tests/unit/ScoreToStoredTest.php": {
+    "mtime": 1789399661.905177,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f94f6003dcacba2c1279299e27503e35",
+    "semantic_hash": "f94f6003dcacba2c1279299e27503e35"
+  },
+  "tests/wp-tests-config.php": {
+    "mtime": 1789399662.0763326,
+    "seen": 1789399987.6139336,
+    "ast_hash": "de671da8f8ecb8944368e4b927da84fe",
+    "semantic_hash": "de671da8f8ecb8944368e4b927da84fe"
+  },
+  "tools/_hw_convert_webp.php": {
+    "mtime": 1787718339.8003352,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5b3ed6c5253b1429e34ce7cc16abc915",
+    "semantic_hash": "5b3ed6c5253b1429e34ce7cc16abc915"
+  },
+  "tools/_hw_dump_generic.php": {
+    "mtime": 1787526795.3074808,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3a6be0a25cb370de59ca15453dccbaa5",
+    "semantic_hash": "3a6be0a25cb370de59ca15453dccbaa5"
+  },
+  "tools/_hw_dump_lib.php": {
+    "mtime": 1787526784.8478644,
+    "seen": 1789399987.6139336,
+    "ast_hash": "dc5a5e1ca0db4c7d8c48b8ed1fb497a3",
+    "semantic_hash": "dc5a5e1ca0db4c7d8c48b8ed1fb497a3"
+  },
+  "tools/_hw_fix_library_design_a.php": {
+    "mtime": 1787526772.8721828,
+    "seen": 1789399987.6139336,
+    "ast_hash": "01c7584b24a5a6f09de3669e2c4250ed",
+    "semantic_hash": "01c7584b24a5a6f09de3669e2c4250ed"
+  },
+  "tools/hw-audit-profile-chapter-counts.php": {
+    "mtime": 1787505427.6506083,
+    "seen": 1789399987.6139336,
+    "ast_hash": "afe3eae0a5243f278a36ac6417143fd5",
+    "semantic_hash": "afe3eae0a5243f278a36ac6417143fd5"
+  },
+  "tools/hw-audit-profile-chapter-status.php": {
+    "mtime": 1787505461.4142537,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f8bd04af01dfc4ce4952a309d7520a57",
+    "semantic_hash": "f8bd04af01dfc4ce4952a309d7520a57"
+  },
+  "tools/hw-audit-trust-scores.php": {
+    "mtime": 1787606915.2694604,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6566d06e59eaa41cbde8e10393aefdea",
+    "semantic_hash": "6566d06e59eaa41cbde8e10393aefdea"
+  },
+  "tools/hw-audit-unique-readers.php": {
+    "mtime": 1787466879.1535053,
+    "seen": 1789399987.6139336,
+    "ast_hash": "1a105f0395dea22873440b03d938ce2c",
+    "semantic_hash": "1a105f0395dea22873440b03d938ce2c"
+  },
+  "tools/hw-check-chapter-meta.php": {
+    "mtime": 1787505479.5102708,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2b594936f381af2e84706a119189cb09",
+    "semantic_hash": "2b594936f381af2e84706a119189cb09"
+  },
+  "tools/hw-fix-badge-svg-encoding.php": {
+    "mtime": 1787514009.800733,
+    "seen": 1789399987.6139336,
+    "ast_hash": "165503680cedb9df54d73d58d77468e4",
+    "semantic_hash": "165503680cedb9df54d73d58d77468e4"
+  },
+  "tools/hw-patch-prog-medal-effects.php": {
+    "mtime": 1787515759.658886,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2401d32002508a4507a7270da8886ad3",
+    "semantic_hash": "2401d32002508a4507a7270da8886ad3"
+  },
+  "tools/hw-restore-unique-reader-marks.php": {
+    "mtime": 1787467845.7457843,
+    "seen": 1789399987.6139336,
+    "ast_hash": "9f6323184f444384b3aded8cd5dd361f",
+    "semantic_hash": "9f6323184f444384b3aded8cd5dd361f"
+  },
+  "tools/hw-snapshot-progression-state.php": {
+    "mtime": 1787606825.8467705,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a3e153026e5179500807d3fb8adc0da6",
+    "semantic_hash": "a3e153026e5179500807d3fb8adc0da6"
+  },
+  "tools/hw-verify-unique-readers-fix.php": {
+    "mtime": 1787467255.2641692,
+    "seen": 1789399987.6139336,
+    "ast_hash": "106059389974ebf6c1172aa33ec67b9f",
+    "semantic_hash": "106059389974ebf6c1172aa33ec67b9f"
+  },
+  "tools/hw-webp-to-png.php": {
+    "mtime": 1787447394.6408594,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6b0a34f5a851d3c94e393bd67fe7cdd7",
+    "semantic_hash": "6b0a34f5a851d3c94e393bd67fe7cdd7"
+  },
+  "wp-config-sample.php": {
+    "mtime": 1789283881.9351044,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6c0cb750f8614d85dc5baf0a1fde841d",
+    "semantic_hash": "6c0cb750f8614d85dc5baf0a1fde841d"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteArena.js": {
+    "mtime": 1789283881.8450227,
+    "seen": 1789399987.6139336,
+    "ast_hash": "7ae703602281fafdada1b82f1bf79ebd",
+    "semantic_hash": "7ae703602281fafdada1b82f1bf79ebd"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteAuthorDashboard.js": {
+    "mtime": 1787878867.3280444,
+    "seen": 1789399987.6139336,
+    "ast_hash": "cc669c04d805fd5d842d813c23dee4bf",
+    "semantic_hash": "cc669c04d805fd5d842d813c23dee4bf"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteAuthorDashboardAnalytics.js": {
+    "mtime": 1788730804.396662,
+    "seen": 1789399987.6139336,
+    "ast_hash": "17fad81515a8f3b8cfb7c681940c1348",
+    "semantic_hash": "17fad81515a8f3b8cfb7c681940c1348"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteAuthorDashboardAudience.js": {
+    "mtime": 1788730694.629138,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6ffe54fc3c52d99ffa7c8c366f10def1",
+    "semantic_hash": "6ffe54fc3c52d99ffa7c8c366f10def1"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteAuthorDashboardChapters.js": {
+    "mtime": 1787785705.461975,
+    "seen": 1789399987.6139336,
+    "ast_hash": "081a7ea4c490b8cbd97bf1bd799c92d4",
+    "semantic_hash": "081a7ea4c490b8cbd97bf1bd799c92d4"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteAuthorDashboardCreateStory.js": {
+    "mtime": 1788757219.8857658,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c9302345eac4e7b1d5f64045721ce741",
+    "semantic_hash": "c9302345eac4e7b1d5f64045721ce741"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteAuthorDashboardMonetization.js": {
+    "mtime": 1789191828.1702795,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d238d165084ebbbd11b704c2c9f40419",
+    "semantic_hash": "d238d165084ebbbd11b704c2c9f40419"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteChapterDiscussionReader.js": {
+    "mtime": 1789399662.0843399,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2ae486721fdd8bef485f007151e5c41c",
+    "semantic_hash": "2ae486721fdd8bef485f007151e5c41c"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteChapterReader.js": {
+    "mtime": 1789276442.830984,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c494a9c94bb03603af67e711f66cb36b",
+    "semantic_hash": "c494a9c94bb03603af67e711f66cb36b"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteCollectionArchive.js": {
+    "mtime": 1778140323.8447542,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6e238c79146e6bb213aba886163b750f",
+    "semantic_hash": "6e238c79146e6bb213aba886163b750f"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteCollections.js": {
+    "mtime": 1787878875.2903326,
+    "seen": 1789399987.6139336,
+    "ast_hash": "fb0b941821eb2eeac170a5e349c5f581",
+    "semantic_hash": "fb0b941821eb2eeac170a5e349c5f581"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteCommunitiesExplore.js": {
+    "mtime": 1787762520.1634753,
+    "seen": 1789399987.6139336,
+    "ast_hash": "dfae8585f47be8d32618ab65856141e9",
+    "semantic_hash": "dfae8585f47be8d32618ab65856141e9"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteCosmetics.js": {
+    "mtime": 1789399661.9131844,
+    "seen": 1789399987.6139336,
+    "ast_hash": "7c4c35b16e0724a14ec55460c3651d6b",
+    "semantic_hash": "7c4c35b16e0724a14ec55460c3651d6b"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteExplore.js": {
+    "mtime": 1788384899.7506244,
+    "seen": 1789399987.6139336,
+    "ast_hash": "55842ec1ba468b3f5f45e148dff81832",
+    "semantic_hash": "55842ec1ba468b3f5f45e148dff81832"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteFeaturePromo.js": {
+    "mtime": 1788725642.6463723,
+    "seen": 1789399987.6139336,
+    "ast_hash": "384fb5ada424881d6a70f2e1c744979c",
+    "semantic_hash": "384fb5ada424881d6a70f2e1c744979c"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteGlobalNav.js": {
+    "mtime": 1788915165.4473243,
+    "seen": 1789399987.6139336,
+    "ast_hash": "baf90bd3501706b50f981007f42303fe",
+    "semantic_hash": "baf90bd3501706b50f981007f42303fe"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteGuidebook.js": {
+    "mtime": 1787760565.6254208,
+    "seen": 1789399987.6139336,
+    "ast_hash": "98224fd0224e83d1ace861400e468942",
+    "semantic_hash": "98224fd0224e83d1ace861400e468942"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteLibrary.js": {
+    "mtime": 1787529909.954147,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f28e2d86431ce47a536b3b371d645597",
+    "semantic_hash": "f28e2d86431ce47a536b3b371d645597"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteMessages.js": {
+    "mtime": 1788045726.3057282,
+    "seen": 1789399987.6139336,
+    "ast_hash": "831b2546a9c8381ede580195c84c5758",
+    "semantic_hash": "831b2546a9c8381ede580195c84c5758"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteNotifications.js": {
+    "mtime": 1787784023.3098094,
+    "seen": 1789399987.6139336,
+    "ast_hash": "bdc8af997524526023a29b51cc0ebd27",
+    "semantic_hash": "bdc8af997524526023a29b51cc0ebd27"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWritePremium.js": {
+    "mtime": 1789156201.5166743,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c5e776622d6cc234b84ed21589191b20",
+    "semantic_hash": "c5e776622d6cc234b84ed21589191b20"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteProfile.js": {
+    "mtime": 1789271156.553111,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e4189659308c86d3b8feb96c27b83ae6",
+    "semantic_hash": "e4189659308c86d3b8feb96c27b83ae6"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteQuestBoard.js": {
+    "mtime": 1788810444.5235598,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b7a8d6bd929ec762bbaebd8e5dce94e2",
+    "semantic_hash": "b7a8d6bd929ec762bbaebd8e5dce94e2"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteRankings.js": {
+    "mtime": 1787848069.2928605,
+    "seen": 1789399987.6139336,
+    "ast_hash": "1231f832cdac2bd70db7f2259bf95b04",
+    "semantic_hash": "1231f832cdac2bd70db7f2259bf95b04"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteReaderAdsMock.js": {
+    "mtime": 1789324072.1332304,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e2db4a4f71730a5c6586b75c63e8a7e7",
+    "semantic_hash": "e2db4a4f71730a5c6586b75c63e8a7e7"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteSettings.js": {
+    "mtime": 1788045292.5868962,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d7b13793b4e1cb102f89c64792cffbf5",
+    "semantic_hash": "d7b13793b4e1cb102f89c64792cffbf5"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteSocial.js": {
+    "mtime": 1788045238.9395988,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c4d202b8285d1945cae1d633cce0d3de",
+    "semantic_hash": "c4d202b8285d1945cae1d633cce0d3de"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteStoryAdsMock.js": {
+    "mtime": 1789292799.807909,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6d417b551784e96d43afe3721c169437",
+    "semantic_hash": "6d417b551784e96d43afe3721c169437"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteStoryBoost.js": {
+    "mtime": 1789191009.853149,
+    "seen": 1789399987.6139336,
+    "ast_hash": "20071c982ceecc0e3eee82a0f9eaebc9",
+    "semantic_hash": "20071c982ceecc0e3eee82a0f9eaebc9"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteStoryFrontendJS.js": {
+    "mtime": 1789291667.5613136,
+    "seen": 1789399987.6139336,
+    "ast_hash": "eeab3941a40f547bdd49478168467818",
+    "semantic_hash": "eeab3941a40f547bdd49478168467818"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteStoryTrust.js": {
+    "mtime": 1789119818.0489874,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a544dcca91af6d4ada49baf5c6234f9e",
+    "semantic_hash": "a544dcca91af6d4ada49baf5c6234f9e"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteSuggestions.js": {
+    "mtime": 1787799760.7484052,
+    "seen": 1789399987.6139336,
+    "ast_hash": "7893057c84a0557e0354071fe60269c1",
+    "semantic_hash": "7893057c84a0557e0354071fe60269c1"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteTextareaAutogrow.js": {
+    "mtime": 1789094090.3721607,
+    "seen": 1789399987.6139336,
+    "ast_hash": "eedca65553d6343ce238b3ace5763465",
+    "semantic_hash": "eedca65553d6343ce238b3ace5763465"
+  },
+  "wp-content/themes/kadence-child/JS/HearthWriteWallet.js": {
+    "mtime": 1789178715.6785843,
+    "seen": 1789399987.6139336,
+    "ast_hash": "875a21e797425fb2fb8301267f631679",
+    "semantic_hash": "875a21e797425fb2fb8301267f631679"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAccountSafety.php": {
+    "mtime": 1788675896.1200073,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b0bbffbb2e91cf48440092a7e3f69773",
+    "semantic_hash": "b0bbffbb2e91cf48440092a7e3f69773"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAdCampaigns.php": {
+    "mtime": 1789192444.762452,
+    "seen": 1789399987.6139336,
+    "ast_hash": "112942d88f4541bb873515ed2fe4738e",
+    "semantic_hash": "112942d88f4541bb873515ed2fe4738e"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAjaxRegistry.php": {
+    "mtime": 1789284225.3034754,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c6b1757698f58585ed6cfd67c57a2ad5",
+    "semantic_hash": "c6b1757698f58585ed6cfd67c57a2ad5"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAjaxRestBridge.php": {
+    "mtime": 1789399661.9121835,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0c6312ad4cd5afbd5f89d494a244fb61",
+    "semantic_hash": "0c6312ad4cd5afbd5f89d494a244fb61"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteArena.php": {
+    "mtime": 1788675896.1210082,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5be46d6fc226a8687361d78ba3b56b98",
+    "semantic_hash": "5be46d6fc226a8687361d78ba3b56b98"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteArenaAdmin.php": {
+    "mtime": 1787610905.9924605,
+    "seen": 1789399987.6139336,
+    "ast_hash": "66e74d029a63901414d728548fdea0c7",
+    "semantic_hash": "66e74d029a63901414d728548fdea0c7"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteArenaAjax.php": {
+    "mtime": 1789399661.9021742,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3e67333e795a8a5186fafbb951e0eb1f",
+    "semantic_hash": "3e67333e795a8a5186fafbb951e0eb1f"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteArenaData.php": {
+    "mtime": 1789094041.7449074,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e59e6ff32c4f42243313d7c999bf4747",
+    "semantic_hash": "e59e6ff32c4f42243313d7c999bf4747"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteArenaProgress.php": {
+    "mtime": 1787611077.7836146,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a938f84dc915d572a1d05cb7a31c48d7",
+    "semantic_hash": "a938f84dc915d572a1d05cb7a31c48d7"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteArenaRender.php": {
+    "mtime": 1789162099.5055268,
+    "seen": 1789399987.6139336,
+    "ast_hash": "bf5ddacd055bab1457c2577ba1a0d21e",
+    "semantic_hash": "bf5ddacd055bab1457c2577ba1a0d21e"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboard.php": {
+    "mtime": 1789161788.6660428,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b44950bb1b0199b70ed21b392ee04894",
+    "semantic_hash": "b44950bb1b0199b70ed21b392ee04894"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardAnalyticsCharts.php": {
+    "mtime": 1789283874.5810618,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a9a12dd1f5fb7cfbc93cb10b0ddaaa52",
+    "semantic_hash": "a9a12dd1f5fb7cfbc93cb10b0ddaaa52"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardAnalyticsData.php": {
+    "mtime": 1789399661.9482162,
+    "seen": 1789399987.6139336,
+    "ast_hash": "9711da58287f28561cc8fb612b8b446e",
+    "semantic_hash": "9711da58287f28561cc8fb612b8b446e"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardAnalyticsRender.php": {
+    "mtime": 1788669622.999841,
+    "seen": 1789399987.6139336,
+    "ast_hash": "00c8acc7999a04e651301c2515d464c3",
+    "semantic_hash": "00c8acc7999a04e651301c2515d464c3"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardArt.php": {
+    "mtime": 1788978642.6068866,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3e42af7e3e085bad927003ae75eb5f92",
+    "semantic_hash": "3e42af7e3e085bad927003ae75eb5f92"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardAudienceData.php": {
+    "mtime": 1787433953.9869115,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b49576a23f17a458bed35facc3cd8d2b",
+    "semantic_hash": "b49576a23f17a458bed35facc3cd8d2b"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardAudienceRender.php": {
+    "mtime": 1787456698.5509515,
+    "seen": 1789399987.6139336,
+    "ast_hash": "26379cd2ddc58d19cd6191452f149181",
+    "semantic_hash": "26379cd2ddc58d19cd6191452f149181"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardChapters.php": {
+    "mtime": 1787785661.4425788,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e5c741a8f5ba1269a998c89c53f656d8",
+    "semantic_hash": "e5c741a8f5ba1269a998c89c53f656d8"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardChaptersData.php": {
+    "mtime": 1788038553.4404502,
+    "seen": 1789399987.6139336,
+    "ast_hash": "cf301e888a950370a4518d6688f2ef6f",
+    "semantic_hash": "cf301e888a950370a4518d6688f2ef6f"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardChaptersRender.php": {
+    "mtime": 1788757410.7471285,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f619725f5cb87133928c6e1f56b16ca9",
+    "semantic_hash": "f619725f5cb87133928c6e1f56b16ca9"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCommunity.php": {
+    "mtime": 1789399662.0993533,
+    "seen": 1789399987.6139336,
+    "ast_hash": "89927470c89be9ed5fc0e491d3cd89ea",
+    "semantic_hash": "89927470c89be9ed5fc0e491d3cd89ea"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCreateStory.php": {
+    "mtime": 1788757422.45975,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c3cb8e46a4f7e6f6b2c16cfb9fbaa54f",
+    "semantic_hash": "c3cb8e46a4f7e6f6b2c16cfb9fbaa54f"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCreateStoryData.php": {
+    "mtime": 1788989201.6638703,
+    "seen": 1789399987.6139336,
+    "ast_hash": "ae76f5cbc7bc68b7f8979225c1f8beac",
+    "semantic_hash": "ae76f5cbc7bc68b7f8979225c1f8beac"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCreateStoryRender.php": {
+    "mtime": 1788757394.1360655,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6aeff1978c6fd3d619941b7f8f83c2ef",
+    "semantic_hash": "6aeff1978c6fd3d619941b7f8f83c2ef"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardDemoSeed.php": {
+    "mtime": 1787282683.6233146,
+    "seen": 1789399987.6139336,
+    "ast_hash": "8cf9642518daf293bde989c395d004cf",
+    "semantic_hash": "8cf9642518daf293bde989c395d004cf"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardImportData.php": {
+    "mtime": 1788757373.870687,
+    "seen": 1789399987.6139336,
+    "ast_hash": "738787be8337807ee64ce187f310a9da",
+    "semantic_hash": "738787be8337807ee64ce187f310a9da"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardManage.php": {
+    "mtime": 1788810882.7908344,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0af33a812378800abcabc13a402cad7b",
+    "semantic_hash": "0af33a812378800abcabc13a402cad7b"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardMonetization.php": {
+    "mtime": 1789191828.1702795,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6f124f5598a7eac100c959c4fa387d50",
+    "semantic_hash": "6f124f5598a7eac100c959c4fa387d50"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardOverviewData.php": {
+    "mtime": 1787467869.7807474,
+    "seen": 1789399987.6139336,
+    "ast_hash": "575dec75ed617e9867e36a30cf449ff5",
+    "semantic_hash": "575dec75ed617e9867e36a30cf449ff5"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardOverviewExtended.php": {
+    "mtime": 1787444521.9923377,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0c7a63d7367b054253d62f5246f5b83c",
+    "semantic_hash": "0c7a63d7367b054253d62f5246f5b83c"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardOverviewRender.php": {
+    "mtime": 1788500664.282363,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b55e016417aeb825feccc49624336a62",
+    "semantic_hash": "b55e016417aeb825feccc49624336a62"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardReliability.php": {
+    "mtime": 1787467255.2441523,
+    "seen": 1789399987.6139336,
+    "ast_hash": "8332f8c6756c9f2d12b1a60c7fe0cc62",
+    "semantic_hash": "8332f8c6756c9f2d12b1a60c7fe0cc62"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardStoriesCover.php": {
+    "mtime": 1787124035.3293407,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e1b6c71de335da5a7ce563572afc81af",
+    "semantic_hash": "e1b6c71de335da5a7ce563572afc81af"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardStoriesData.php": {
+    "mtime": 1787878836.9154124,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3a1150457d492378aecaf772b2f728fc",
+    "semantic_hash": "3a1150457d492378aecaf772b2f728fc"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardStoriesRender.php": {
+    "mtime": 1787878859.216058,
+    "seen": 1789399987.6139336,
+    "ast_hash": "20f6b3c27f50e5f9483c51f739220f19",
+    "semantic_hash": "20f6b3c27f50e5f9483c51f739220f19"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteAuthorMilestones.php": {
+    "mtime": 1787811750.2443757,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f789debcf925d422683939ed8e8885d9",
+    "semantic_hash": "f789debcf925d422683939ed8e8885d9"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteBuildLock.php": {
+    "mtime": 1789399661.9482162,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c311cb79e0b6d0941a05292d91e598e7",
+    "semantic_hash": "c311cb79e0b6d0941a05292d91e598e7"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCallingStanding.php": {
+    "mtime": 1789191823.0596313,
+    "seen": 1789399987.6139336,
+    "ast_hash": "186529c6634521e7bda15f8601e96b90",
+    "semantic_hash": "186529c6634521e7bda15f8601e96b90"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCallingStore.php": {
+    "mtime": 1788989249.540147,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3e7f0372f2303522b8236a68da876cce",
+    "semantic_hash": "3e7f0372f2303522b8236a68da876cce"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php": {
+    "mtime": 1789276438.2187922,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5f0eafe2b126239000b87f90bc2570d7",
+    "semantic_hash": "5f0eafe2b126239000b87f90bc2570d7"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteChapterReaderRender.php": {
+    "mtime": 1789399661.9452133,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6d0813104c5e0e33ac559069d718589f",
+    "semantic_hash": "6d0813104c5e0e33ac559069d718589f"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCollections.php": {
+    "mtime": 1789284102.692159,
+    "seen": 1789399987.6139336,
+    "ast_hash": "bee8e5a77aecdaf5df5c8e0532f14a2a",
+    "semantic_hash": "bee8e5a77aecdaf5df5c8e0532f14a2a"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCollectionsReact.php": {
+    "mtime": 1789156260.8197496,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f48f073b02001d942c035b4b038eff19",
+    "semantic_hash": "f48f073b02001d942c035b4b038eff19"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCollectionsRender.php": {
+    "mtime": 1788588964.5388532,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b6f5e297c8643f227abdd03f2725d35d",
+    "semantic_hash": "b6f5e297c8643f227abdd03f2725d35d"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCollectionsSnapshot.php": {
+    "mtime": 1789399661.9482162,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2dc30188870481a32c92c23d3bfbf70a",
+    "semantic_hash": "2dc30188870481a32c92c23d3bfbf70a"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCommunitiesExplore.php": {
+    "mtime": 1788754324.4527056,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0c8da1bf38bf41f378c0f568fbbddf72",
+    "semantic_hash": "0c8da1bf38bf41f378c0f568fbbddf72"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCommunity.php": {
+    "mtime": 1789190077.0372448,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e1dfb6d2da97f00efed85e10ab25a7f1",
+    "semantic_hash": "e1dfb6d2da97f00efed85e10ab25a7f1"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCommunityAjax.php": {
+    "mtime": 1789399662.1013558,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e6d53c46ecfa3ddb80551f1d5faf63af",
+    "semantic_hash": "e6d53c46ecfa3ddb80551f1d5faf63af"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCommunityRender.php": {
+    "mtime": 1789276435.031441,
+    "seen": 1789399987.6139336,
+    "ast_hash": "7bcbd8b5eb84450289c54f87f110738d",
+    "semantic_hash": "7bcbd8b5eb84450289c54f87f110738d"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCommunityReputation.php": {
+    "mtime": 1789094111.7931333,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a156b4bcf0a3be9e6ddae474dd7e4244",
+    "semantic_hash": "a156b4bcf0a3be9e6ddae474dd7e4244"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCoreFoundation.php": {
+    "mtime": 1789094028.1545906,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d10e80cef1d1916e875fd3c680e51203",
+    "semantic_hash": "d10e80cef1d1916e875fd3c680e51203"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCoreSystems.php": {
+    "mtime": 1789191815.8931115,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a5c253864fe2dfde6f757aad6ffb1914",
+    "semantic_hash": "a5c253864fe2dfde6f757aad6ffb1914"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCosmeticPacks.php": {
+    "mtime": 1789276148.4213598,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c9bd650e7b38680a6d7c9f75f878c082",
+    "semantic_hash": "c9bd650e7b38680a6d7c9f75f878c082"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCosmetics.php": {
+    "mtime": 1789399662.0843399,
+    "seen": 1789399987.6139336,
+    "ast_hash": "30d593f26f80cd059f1c9a43bc4770f9",
+    "semantic_hash": "30d593f26f80cd059f1c9a43bc4770f9"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCosmeticsAjax.php": {
+    "mtime": 1789399661.917188,
+    "seen": 1789399987.6139336,
+    "ast_hash": "bc42ad6d82a19db3aef3502092ed0ea6",
+    "semantic_hash": "bc42ad6d82a19db3aef3502092ed0ea6"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCosmeticsEarn.php": {
+    "mtime": 1789399662.0843399,
+    "seen": 1789399987.6139336,
+    "ast_hash": "cfec6e14a562a39768ec01ca4eb0d7d5",
+    "semantic_hash": "cfec6e14a562a39768ec01ca4eb0d7d5"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteCosmeticsRender.php": {
+    "mtime": 1789399661.9352045,
+    "seen": 1789399987.6139336,
+    "ast_hash": "be34bdae25a67626e288fe6741d9a0bc",
+    "semantic_hash": "be34bdae25a67626e288fe6741d9a0bc"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteDiscoveryConstants.php": {
+    "mtime": 1789399661.9221923,
+    "seen": 1789399987.6139336,
+    "ast_hash": "22017be5289af8cf3e2cf9d68160b350",
+    "semantic_hash": "22017be5289af8cf3e2cf9d68160b350"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteDiscoveryHelpers.php": {
+    "mtime": 1787967824.36835,
+    "seen": 1789399987.6139336,
+    "ast_hash": "ebdaf5e4d9ad228152b3d9ab9a2eedd4",
+    "semantic_hash": "ebdaf5e4d9ad228152b3d9ab9a2eedd4"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteDiscoveryIngest.php": {
+    "mtime": 1789283872.5448258,
+    "seen": 1789399987.6139336,
+    "ast_hash": "553b4a154dbafcfeaf57326c36ff123d",
+    "semantic_hash": "553b4a154dbafcfeaf57326c36ff123d"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteDiscoveryTaxonomy.php": {
+    "mtime": 1787967824.36835,
+    "seen": 1789399987.6139336,
+    "ast_hash": "02b8373c23782b72e8f9d0f762d45a31",
+    "semantic_hash": "02b8373c23782b72e8f9d0f762d45a31"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteEmbers.php": {
+    "mtime": 1789164298.9732952,
+    "seen": 1789399987.6139336,
+    "ast_hash": "166acfa1993002fe2b1dbfd988972591",
+    "semantic_hash": "166acfa1993002fe2b1dbfd988972591"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteExplore.php": {
+    "mtime": 1789284101.793342,
+    "seen": 1789399987.6139336,
+    "ast_hash": "11c9ffb8ff0faa0c05c5925f6a3a4a0f",
+    "semantic_hash": "11c9ffb8ff0faa0c05c5925f6a3a4a0f"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteExploreReact.php": {
+    "mtime": 1788552811.4022892,
+    "seen": 1789399987.6139336,
+    "ast_hash": "943891b3e574101d77a1d90650387265",
+    "semantic_hash": "943891b3e574101d77a1d90650387265"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteExploreRender.php": {
+    "mtime": 1788588852.081922,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a6f320302d98ec996c649c49727546ec",
+    "semantic_hash": "a6f320302d98ec996c649c49727546ec"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteExternalAds.php": {
+    "mtime": 1789156133.354698,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d330df0c67c7e909b72e4a9401393b27",
+    "semantic_hash": "d330df0c67c7e909b72e4a9401393b27"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteFeaturePromo.php": {
+    "mtime": 1788725693.5370216,
+    "seen": 1789399987.6139336,
+    "ast_hash": "09fd63fcb4b83314c211dd87fd6ad052",
+    "semantic_hash": "09fd63fcb4b83314c211dd87fd6ad052"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteFrontendAssets.php": {
+    "mtime": 1788417435.1251855,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3c32d476a88accda3dfc5a0ceb3cdd6f",
+    "semantic_hash": "3c32d476a88accda3dfc5a0ceb3cdd6f"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteGlobalNav.php": {
+    "mtime": 1789156221.6290612,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2fb0d1a700c896dddb82224a9e638b18",
+    "semantic_hash": "2fb0d1a700c896dddb82224a9e638b18"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteGuidebook.php": {
+    "mtime": 1789164506.8579295,
+    "seen": 1789399987.6139336,
+    "ast_hash": "facdc4f941fd1c4b74facfa37cc10e2b",
+    "semantic_hash": "facdc4f941fd1c4b74facfa37cc10e2b"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteGuidebookRender.php": {
+    "mtime": 1788588418.3203008,
+    "seen": 1789399987.6139336,
+    "ast_hash": "038cd091964ff847534cff9295691a22",
+    "semantic_hash": "038cd091964ff847534cff9295691a22"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteGuidebookSeed.php": {
+    "mtime": 1789164506.6067011,
+    "seen": 1789399987.6139336,
+    "ast_hash": "ec192fba8f559b62f2ac9ef7ee83ddbd",
+    "semantic_hash": "ec192fba8f559b62f2ac9ef7ee83ddbd"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteHearthCoin.php": {
+    "mtime": 1788921909.8669736,
+    "seen": 1789399987.6139336,
+    "ast_hash": "46bfb8666b404cde25256c992f936bc7",
+    "semantic_hash": "46bfb8666b404cde25256c992f936bc7"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteHelpers.php": {
+    "mtime": 1787798131.9941704,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4b27b48b5ccee65f21a2d6a66b0a0d9b",
+    "semantic_hash": "4b27b48b5ccee65f21a2d6a66b0a0d9b"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteHomeSnapshot.php": {
+    "mtime": 1789399661.917188,
+    "seen": 1789399987.6139336,
+    "ast_hash": "372da82a012974427c14f0e93473c580",
+    "semantic_hash": "372da82a012974427c14f0e93473c580"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteHomeSpine.php": {
+    "mtime": 1789399661.9482162,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d522bdb311edd96712c567397b17c1e5",
+    "semantic_hash": "d522bdb311edd96712c567397b17c1e5"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php": {
+    "mtime": 1788907314.026621,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d00509a83e634062877d8a83d3bbbf71",
+    "semantic_hash": "d00509a83e634062877d8a83d3bbbf71"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteHomepagePlaceholders.php": {
+    "mtime": 1788670099.253546,
+    "seen": 1789399987.6139336,
+    "ast_hash": "567179999e200cbbf7d4ba79dd5ca26a",
+    "semantic_hash": "567179999e200cbbf7d4ba79dd5ca26a"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteHomepageReact.php": {
+    "mtime": 1789190834.6042526,
+    "seen": 1789399987.6139336,
+    "ast_hash": "416988f9452f8e6f80b3e58c8ca658ad",
+    "semantic_hash": "416988f9452f8e6f80b3e58c8ca658ad"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteHomepageRender.php": {
+    "mtime": 1788588851.2244003,
+    "seen": 1789399987.6139336,
+    "ast_hash": "fb9962ef0f0d0012d1afa3241f930246",
+    "semantic_hash": "fb9962ef0f0d0012d1afa3241f930246"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteIconsPack.php": {
+    "mtime": 1789120140.16793,
+    "seen": 1789399987.6139336,
+    "ast_hash": "8c3ea14dae4fe9a461ae33b215e87ab6",
+    "semantic_hash": "8c3ea14dae4fe9a461ae33b215e87ab6"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteImportParsers.php": {
+    "mtime": 1788757177.4818566,
+    "seen": 1789399987.6139336,
+    "ast_hash": "176a06ba83aa7a195c97a65d6bf287a0",
+    "semantic_hash": "176a06ba83aa7a195c97a65d6bf287a0"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteImportUrl.php": {
+    "mtime": 1788803173.5011263,
+    "seen": 1789399987.6139336,
+    "ast_hash": "8bd30de43caddf807398fcf92195ee9b",
+    "semantic_hash": "8bd30de43caddf807398fcf92195ee9b"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteInfraWpCli.php": {
+    "mtime": 1787252981.2900066,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b9065e37a09dab0769697bde06840e1b",
+    "semantic_hash": "b9065e37a09dab0769697bde06840e1b"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteInteractionModel.php": {
+    "mtime": 1789399661.9482162,
+    "seen": 1789399987.6139336,
+    "ast_hash": "19082b1e8f22758a9b349e5cf4938a69",
+    "semantic_hash": "19082b1e8f22758a9b349e5cf4938a69"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteLaunchPages.php": {
+    "mtime": 1788757401.8310423,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4369cf49c5ac40b55fa0b407dcb27bdb",
+    "semantic_hash": "4369cf49c5ac40b55fa0b407dcb27bdb"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteLibrary.php": {
+    "mtime": 1788589203.1321404,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b1e23f6ae3fc22781da3054b860d3d18",
+    "semantic_hash": "b1e23f6ae3fc22781da3054b860d3d18"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteLibraryReact.php": {
+    "mtime": 1788553470.3598976,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3106acd31a0b51e62c1cbf98c3219510",
+    "semantic_hash": "3106acd31a0b51e62c1cbf98c3219510"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteLibraryRender.php": {
+    "mtime": 1788589203.1311393,
+    "seen": 1789399987.6139336,
+    "ast_hash": "da74e902c2c478786bb8bf5680a656fa",
+    "semantic_hash": "da74e902c2c478786bb8bf5680a656fa"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteMarketplace.php": {
+    "mtime": 1789399662.0993533,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3c397ce58102d6f6015c42abcb980cbf",
+    "semantic_hash": "3c397ce58102d6f6015c42abcb980cbf"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteMediaScreening.php": {
+    "mtime": 1789191829.067095,
+    "seen": 1789399987.6139336,
+    "ast_hash": "c63313f031fc0ca1d65a3491302150d0",
+    "semantic_hash": "c63313f031fc0ca1d65a3491302150d0"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteMessages.php": {
+    "mtime": 1788675896.1370237,
+    "seen": 1789399987.6139336,
+    "ast_hash": "9cd1913a9efc7af39259a993338f6a54",
+    "semantic_hash": "9cd1913a9efc7af39259a993338f6a54"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteMessagesRender.php": {
+    "mtime": 1788591978.9401312,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d38229797923ac2dcc73975ea184a7ec",
+    "semantic_hash": "d38229797923ac2dcc73975ea184a7ec"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteMetricsEngine.php": {
+    "mtime": 1788671363.354132,
+    "seen": 1789399987.6139336,
+    "ast_hash": "17405848ab280d8a3c139d4731cb7ad6",
+    "semantic_hash": "17405848ab280d8a3c139d4731cb7ad6"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteModeration.php": {
+    "mtime": 1788989814.330324,
+    "seen": 1789399987.6139336,
+    "ast_hash": "642c7ffbfd8fa5842301fa9b2633c966",
+    "semantic_hash": "642c7ffbfd8fa5842301fa9b2633c966"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteModerationAdmin.php": {
+    "mtime": 1788989301.0976408,
+    "seen": 1789399987.6139336,
+    "ast_hash": "8a813b877826907c5141174a1f566aeb",
+    "semantic_hash": "8a813b877826907c5141174a1f566aeb"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteMonetizationFees.php": {
+    "mtime": 1789399662.0993533,
+    "seen": 1789399987.6139336,
+    "ast_hash": "7442a34f8b72ada6fae767d6981f4b60",
+    "semantic_hash": "7442a34f8b72ada6fae767d6981f4b60"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteMonetizationLedger.php": {
+    "mtime": 1789283871.3569837,
+    "seen": 1789399987.6139336,
+    "ast_hash": "88a6b8aa66596aa9b62e971793212cd6",
+    "semantic_hash": "88a6b8aa66596aa9b62e971793212cd6"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteMonetizationScaffold.php": {
+    "mtime": 1787790548.7516062,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a20d6a161f2b2fd5b96a37106aa33f81",
+    "semantic_hash": "a20d6a161f2b2fd5b96a37106aa33f81"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteNotifications.php": {
+    "mtime": 1788924320.5639255,
+    "seen": 1789399987.6139336,
+    "ast_hash": "fc7aa1977cfaa59b2ff871755f10de01",
+    "semantic_hash": "fc7aa1977cfaa59b2ff871755f10de01"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteNotificationsRender.php": {
+    "mtime": 1788924602.5960524,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5dfbff9b7290e57cefe1867d0cc1093f",
+    "semantic_hash": "5dfbff9b7290e57cefe1867d0cc1093f"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteObservability.php": {
+    "mtime": 1789399661.9021742,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0747f5a0d0ece5875cbe31296affd59b",
+    "semantic_hash": "0747f5a0d0ece5875cbe31296affd59b"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWritePaymentWebhooks.php": {
+    "mtime": 1789399662.0853405,
+    "seen": 1789399987.6139336,
+    "ast_hash": "58506448f610a8db11cf6200d3385505",
+    "semantic_hash": "58506448f610a8db11cf6200d3385505"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWritePremium.php": {
+    "mtime": 1789156133.354698,
+    "seen": 1789399987.6139336,
+    "ast_hash": "42d08c79f859b867081a042e1c84a321",
+    "semantic_hash": "42d08c79f859b867081a042e1c84a321"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteProfile.php": {
+    "mtime": 1789267743.1057725,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d8a1e8d5da4cd7cb2a309059502f4c69",
+    "semantic_hash": "d8a1e8d5da4cd7cb2a309059502f4c69"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteProfileAjax.php": {
+    "mtime": 1789267743.1838443,
+    "seen": 1789399987.6139336,
+    "ast_hash": "eb74022dd95511649cd628852bcdcd84",
+    "semantic_hash": "eb74022dd95511649cd628852bcdcd84"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteProfileBanner.php": {
+    "mtime": 1788989199.258199,
+    "seen": 1789399987.6139336,
+    "ast_hash": "91f22bb4d8bd8fa2094aecbdbddf2ce2",
+    "semantic_hash": "91f22bb4d8bd8fa2094aecbdbddf2ce2"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteProfileGenreOnboarding.php": {
+    "mtime": 1788670347.6423752,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3e29320af39ec4c7bd346e6040729a6b",
+    "semantic_hash": "3e29320af39ec4c7bd346e6040729a6b"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteProfileHearth.php": {
+    "mtime": 1789284105.7960305,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e3b2024345eb942e0802fcc55a8058cd",
+    "semantic_hash": "e3b2024345eb942e0802fcc55a8058cd"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteProfileHelpers.php": {
+    "mtime": 1788557178.787991,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0a6348e6ddcdf80a4dab587c037a6f69",
+    "semantic_hash": "0a6348e6ddcdf80a4dab587c037a6f69"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteProfileRender.php": {
+    "mtime": 1789399661.946215,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5836ca0390cc8d0b8186b70736379a41",
+    "semantic_hash": "5836ca0390cc8d0b8186b70736379a41"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteProgression.php": {
+    "mtime": 1788675896.1410265,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e89472c5fdb380782b4e2bb1543393da",
+    "semantic_hash": "e89472c5fdb380782b4e2bb1543393da"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteProgressionIcons.php": {
+    "mtime": 1788587681.934865,
+    "seen": 1789399987.6139336,
+    "ast_hash": "7b4a5006abcac0209f4b14175231b0f9",
+    "semantic_hash": "7b4a5006abcac0209f4b14175231b0f9"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteProgressionRender.php": {
+    "mtime": 1789191128.1293051,
+    "seen": 1789399987.6139336,
+    "ast_hash": "42723eb6bca7fdfe9f0208c484c31f86",
+    "semantic_hash": "42723eb6bca7fdfe9f0208c484c31f86"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteQuestBoard.php": {
+    "mtime": 1788922083.0307236,
+    "seen": 1789399987.6139336,
+    "ast_hash": "1209bec954a3712859aa5a30dc4f8c08",
+    "semantic_hash": "1209bec954a3712859aa5a30dc4f8c08"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteQuestBoardRender.php": {
+    "mtime": 1788921909.867973,
+    "seen": 1789399987.6139336,
+    "ast_hash": "26b13b9fbb69b76e7898991081117022",
+    "semantic_hash": "26b13b9fbb69b76e7898991081117022"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteRankingBenchmarks.php": {
+    "mtime": 1777839594.8109622,
+    "seen": 1789399987.6139336,
+    "ast_hash": "3ec88bfa81a671e95ac41e8910b12b6c",
+    "semantic_hash": "3ec88bfa81a671e95ac41e8910b12b6c"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteRankings.php": {
+    "mtime": 1788587681.8047469,
+    "seen": 1789399987.6139336,
+    "ast_hash": "541dcceede32f5235b726634aae99bc5",
+    "semantic_hash": "541dcceede32f5235b726634aae99bc5"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteRankingsRender.php": {
+    "mtime": 1788587659.1167119,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b4f0245f7a363e5f91fb40b89f63aa3f",
+    "semantic_hash": "b4f0245f7a363e5f91fb40b89f63aa3f"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteRateLimit.php": {
+    "mtime": 1787729241.475602,
+    "seen": 1789399987.6139336,
+    "ast_hash": "917d763cf2188230033744408d985c88",
+    "semantic_hash": "917d763cf2188230033744408d985c88"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteRatings.php": {
+    "mtime": 1789283873.4760573,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d168f42761b713e7c3e6243c5a93278f",
+    "semantic_hash": "d168f42761b713e7c3e6243c5a93278f"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteReaderAdsMock.php": {
+    "mtime": 1789324009.1745038,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6759f04f41d1e0cca9dc2b2cd847dc50",
+    "semantic_hash": "6759f04f41d1e0cca9dc2b2cd847dc50"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteReaderMilestones.php": {
+    "mtime": 1789283879.9217968,
+    "seen": 1789399987.6139336,
+    "ast_hash": "ba1a9b735a0a660d5291741b00890337",
+    "semantic_hash": "ba1a9b735a0a660d5291741b00890337"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteReaderPrefs.php": {
+    "mtime": 1787790466.793721,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0cb33b623ecaa27120cb59165a700c82",
+    "semantic_hash": "0cb33b623ecaa27120cb59165a700c82"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteReaderStores.php": {
+    "mtime": 1789399661.9472153,
+    "seen": 1789399987.6139336,
+    "ast_hash": "da0ec62309dcf7fa3dd299bbfa11abd0",
+    "semantic_hash": "da0ec62309dcf7fa3dd299bbfa11abd0"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteReviewStore.php": {
+    "mtime": 1789399661.9201908,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5d9a1102215341c6c00d98f926d459e6",
+    "semantic_hash": "5d9a1102215341c6c00d98f926d459e6"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteSchema.php": {
+    "mtime": 1789399662.0993533,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2ee217e381601be5ebaa7a529c7b1638",
+    "semantic_hash": "2ee217e381601be5ebaa7a529c7b1638"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteSecurity.php": {
+    "mtime": 1789399661.9111826,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6540ce7835e378315478c3aba4723dc4",
+    "semantic_hash": "6540ce7835e378315478c3aba4723dc4"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteSeoTitles.php": {
+    "mtime": 1789284127.3716805,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e002198145c718cc07a3aa270ceb5879",
+    "semantic_hash": "e002198145c718cc07a3aa270ceb5879"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteSettings.php": {
+    "mtime": 1788725658.1738067,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6f6dd555f96aeadd5de676e2e029b534",
+    "semantic_hash": "6f6dd555f96aeadd5de676e2e029b534"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteSocialApi.php": {
+    "mtime": 1788919681.6209192,
+    "seen": 1789399987.6139336,
+    "ast_hash": "fcae2ae14f0049d09ac2922b9a936280",
+    "semantic_hash": "fcae2ae14f0049d09ac2922b9a936280"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteSocialCore.php": {
+    "mtime": 1788919608.8201647,
+    "seen": 1789399987.6139336,
+    "ast_hash": "44e99fe2b3b31d422404a8f6a15e5314",
+    "semantic_hash": "44e99fe2b3b31d422404a8f6a15e5314"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteSocialGraph.php": {
+    "mtime": 1789276471.1575851,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d0514a18beaa79957ec5e7d2fb7e517d",
+    "semantic_hash": "d0514a18beaa79957ec5e7d2fb7e517d"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteSocialPosts.php": {
+    "mtime": 1788919649.2741857,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a972178239dd67b0c5a4d7316169105f",
+    "semantic_hash": "a972178239dd67b0c5a4d7316169105f"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteSocialReact.php": {
+    "mtime": 1788919344.099683,
+    "seen": 1789399987.6139336,
+    "ast_hash": "076000ffe71f8affb5dcd8edd4f658ce",
+    "semantic_hash": "076000ffe71f8affb5dcd8edd4f658ce"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteStatsTaxonomy.php": {
+    "mtime": 1787430867.1321814,
+    "seen": 1789399987.6139336,
+    "ast_hash": "19dacc3dd7ec40b98bf3a76b960fe256",
+    "semantic_hash": "19dacc3dd7ec40b98bf3a76b960fe256"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteStoryAdsMock.php": {
+    "mtime": 1789292751.5992472,
+    "seen": 1789399987.6139336,
+    "ast_hash": "39bd6a427f31d0a5a3b61c9aa8cecb01",
+    "semantic_hash": "39bd6a427f31d0a5a3b61c9aa8cecb01"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteStoryArt.php": {
+    "mtime": 1789023615.3020847,
+    "seen": 1789399987.6139336,
+    "ast_hash": "86cd51caf2eba8e03cbd25e85b8863ee",
+    "semantic_hash": "86cd51caf2eba8e03cbd25e85b8863ee"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroRender.php": {
+    "mtime": 1789399661.9071786,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a986e9b5539c18bddc080769ee1551ee",
+    "semantic_hash": "a986e9b5539c18bddc080769ee1551ee"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroShortcode.php": {
+    "mtime": 1788671397.8620465,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5d6d610a6b5cb341909217c5e8290793",
+    "semantic_hash": "5d6d610a6b5cb341909217c5e8290793"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteStoryStructure.php": {
+    "mtime": 1787787247.4367542,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b789a080cffce834958ec8746a045c79",
+    "semantic_hash": "b789a080cffce834958ec8746a045c79"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteStoryTrust.php": {
+    "mtime": 1789119645.4131742,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5a4bd59f4d97f6180d633b013100a69f",
+    "semantic_hash": "5a4bd59f4d97f6180d633b013100a69f"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteStripeCheckout.php": {
+    "mtime": 1789191823.0596313,
+    "seen": 1789399987.6139336,
+    "ast_hash": "914dfb84fd6be3009f2a6782163c0305",
+    "semantic_hash": "914dfb84fd6be3009f2a6782163c0305"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteStructuredData.php": {
+    "mtime": 1789284137.5251997,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5de6c5d423bdf1e47f95f17e62c4c4cc",
+    "semantic_hash": "5de6c5d423bdf1e47f95f17e62c4c4cc"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteStudioAlmanac.php": {
+    "mtime": 1788039555.1787968,
+    "seen": 1789399987.6139336,
+    "ast_hash": "06c2ecddea457ea1af7e76f087951aaa",
+    "semantic_hash": "06c2ecddea457ea1af7e76f087951aaa"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteSuggestions.php": {
+    "mtime": 1788590304.643088,
+    "seen": 1789399987.6139336,
+    "ast_hash": "cd07a18d996e6a1525d734dbaab36844",
+    "semantic_hash": "cd07a18d996e6a1525d734dbaab36844"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteTracking1.php": {
+    "mtime": 1788675896.1470318,
+    "seen": 1789399987.6139336,
+    "ast_hash": "9ff38fccd42a30bf5a40003838782086",
+    "semantic_hash": "9ff38fccd42a30bf5a40003838782086"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteUiTheme.php": {
+    "mtime": 1787991215.8730693,
+    "seen": 1789399987.6139336,
+    "ast_hash": "8702a0df54dedac0bf340c2aaf9a616a",
+    "semantic_hash": "8702a0df54dedac0bf340c2aaf9a616a"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteWallet.php": {
+    "mtime": 1789268410.6689446,
+    "seen": 1789399987.6139336,
+    "ast_hash": "fbd775cfe02f12e484c3722123eff1a4",
+    "semantic_hash": "fbd775cfe02f12e484c3722123eff1a4"
+  },
+  "wp-content/themes/kadence-child/PHP/HearthWriteWisps.php": {
+    "mtime": 1789399661.9352045,
+    "seen": 1789399987.6139336,
+    "ast_hash": "db1db0acf1c334668f04018695a5198e",
+    "semantic_hash": "db1db0acf1c334668f04018695a5198e"
+  },
+  "wp-content/themes/kadence-child/PHP/import/HearthWriteImportAdapterRegistry.php": {
+    "mtime": 1788756873.532575,
+    "seen": 1789399987.6139336,
+    "ast_hash": "ab51316e08b9e2eb1500ce70e77a06f0",
+    "semantic_hash": "ab51316e08b9e2eb1500ce70e77a06f0"
+  },
+  "wp-content/themes/kadence-child/PHP/import/adapters/archiveofourown.php": {
+    "mtime": 1788757062.343726,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a31f64fa97f27468994cafb1af779753",
+    "semantic_hash": "a31f64fa97f27468994cafb1af779753"
+  },
+  "wp-content/themes/kadence-child/PHP/import/adapters/fanfiction.php": {
+    "mtime": 1788757123.466363,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2c28b6fda714a5c14234dd11a0057beb",
+    "semantic_hash": "2c28b6fda714a5c14234dd11a0057beb"
+  },
+  "wp-content/themes/kadence-child/PHP/import/adapters/generic.php": {
+    "mtime": 1788757012.9360876,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0c5e2355d3d0c98b3589505ef9eafc7d",
+    "semantic_hash": "0c5e2355d3d0c98b3589505ef9eafc7d"
+  },
+  "wp-content/themes/kadence-child/PHP/import/adapters/inkitt.php": {
+    "mtime": 1788757088.06222,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a940f9d7cfecc83656f4f8483346bec2",
+    "semantic_hash": "a940f9d7cfecc83656f4f8483346bec2"
+  },
+  "wp-content/themes/kadence-child/PHP/import/adapters/patreon.php": {
+    "mtime": 1788757173.6376314,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5018eab4d2841d76764cbbd90dd0bb51",
+    "semantic_hash": "5018eab4d2841d76764cbbd90dd0bb51"
+  },
+  "wp-content/themes/kadence-child/PHP/import/adapters/royalroad.php": {
+    "mtime": 1788756995.520362,
+    "seen": 1789399987.6139336,
+    "ast_hash": "fe189d9469a42b542bfa89bd1568686e",
+    "semantic_hash": "fe189d9469a42b542bfa89bd1568686e"
+  },
+  "wp-content/themes/kadence-child/PHP/import/adapters/scribblehub.php": {
+    "mtime": 1788757012.9360876,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f1b94d2f24663397c69891071f1f6d1b",
+    "semantic_hash": "f1b94d2f24663397c69891071f1f6d1b"
+  },
+  "wp-content/themes/kadence-child/PHP/import/adapters/tapas.php": {
+    "mtime": 1788757088.0252366,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5f4e3aeac256940f84239a32479666b1",
+    "semantic_hash": "5f4e3aeac256940f84239a32479666b1"
+  },
+  "wp-content/themes/kadence-child/PHP/import/adapters/wattpad.php": {
+    "mtime": 1788757074.6309702,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b4814dba181ed36b0cc85669f63fdcfd",
+    "semantic_hash": "b4814dba181ed36b0cc85669f63fdcfd"
+  },
+  "wp-content/themes/kadence-child/PHP/import/adapters/webnovel.php": {
+    "mtime": 1788757139.4150338,
+    "seen": 1789399987.6139336,
+    "ast_hash": "67f99575d9a745b9cfff072e704d3883",
+    "semantic_hash": "67f99575d9a745b9cfff072e704d3883"
+  },
+  "wp-content/themes/kadence-child/PHP/import/adapters/xenforo_threadmarks.php": {
+    "mtime": 1788757152.5060997,
+    "seen": 1789399987.6139336,
+    "ast_hash": "476ddb6d7566605bc17c43a603cb459c",
+    "semantic_hash": "476ddb6d7566605bc17c43a603cb459c"
+  },
+  "wp-content/themes/kadence-child/PHP/templates/collections-react-shell.php": {
+    "mtime": 1788419748.917368,
+    "seen": 1789399987.6139336,
+    "ast_hash": "ec3692cd09270829cf1108b82829059b",
+    "semantic_hash": "ec3692cd09270829cf1108b82829059b"
+  },
+  "wp-content/themes/kadence-child/PHP/templates/explore-react-shell.php": {
+    "mtime": 1788493443.322497,
+    "seen": 1789399987.6139336,
+    "ast_hash": "9d768ae09e9150d754427428fc0e42db",
+    "semantic_hash": "9d768ae09e9150d754427428fc0e42db"
+  },
+  "wp-content/themes/kadence-child/PHP/templates/guidebook-shell.php": {
+    "mtime": 1787283656.1029713,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e9d02c23bc0350dae2e9f3b318072429",
+    "semantic_hash": "e9d02c23bc0350dae2e9f3b318072429"
+  },
+  "wp-content/themes/kadence-child/PHP/templates/home-react-shell.php": {
+    "mtime": 1788245859.1027837,
+    "seen": 1789399987.6139336,
+    "ast_hash": "ffb9049940a9fcb521cbbb0f5cd4c80e",
+    "semantic_hash": "ffb9049940a9fcb521cbbb0f5cd4c80e"
+  },
+  "wp-content/themes/kadence-child/PHP/templates/library-react-shell.php": {
+    "mtime": 1788553470.837494,
+    "seen": 1789399987.6139336,
+    "ast_hash": "33d9604d11d606981b7947aeef87d61b",
+    "semantic_hash": "33d9604d11d606981b7947aeef87d61b"
+  },
+  "wp-content/themes/kadence-child/PHP/templates/social-react-shell.php": {
+    "mtime": 1788502913.5611103,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b0c4c7aec942455d63fdd5f7ef840023",
+    "semantic_hash": "b0c4c7aec942455d63fdd5f7ef840023"
+  },
+  "wp-content/themes/kadence-child/assets/backgrounds/hw-pillar-manifest.json": {
+    "mtime": 1787192868.7361135,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e632bcae413fc587725e89921791be40",
+    "semantic_hash": "e632bcae413fc587725e89921791be40"
+  },
+  "wp-content/themes/kadence-child/assets/design-kit-v2/manifest.json": {
+    "mtime": 1787261372.8380697,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5b487b9d9b826ae84d60863860d97dbd",
+    "semantic_hash": "5b487b9d9b826ae84d60863860d97dbd"
+  },
+  "wp-content/themes/kadence-child/assets/design-kit-v2/mockups/_convert/package.json": {
+    "mtime": 1787431115.1956954,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2fb24cdfc4576f0a8e23b2f6886b4dba",
+    "semantic_hash": "2fb24cdfc4576f0a8e23b2f6886b4dba"
+  },
+  "wp-content/themes/kadence-child/assets/genres/icons/manifest.json": {
+    "mtime": 1788669137.0798657,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4e3d62b5681480a670c6b2aa5ca9c4ba",
+    "semantic_hash": "4e3d62b5681480a670c6b2aa5ca9c4ba"
+  },
+  "wp-content/themes/kadence-child/assets/icons/recraft-draft/manifest.json": {
+    "mtime": 1787178692.674018,
+    "seen": 1789399987.6139336,
+    "ast_hash": "dc38cd5708d767880ed061076890c372",
+    "semantic_hash": "dc38cd5708d767880ed061076890c372"
+  },
+  "wp-content/themes/kadence-child/assets/icons/recraft-genres-ranks/drafts-v2/manifest.json": {
+    "mtime": 1788308635.5543492,
+    "seen": 1789399987.6139336,
+    "ast_hash": "33f6e094e4afadac5ec77b6d058c6458",
+    "semantic_hash": "33f6e094e4afadac5ec77b6d058c6458"
+  },
+  "wp-content/themes/kadence-child/assets/icons/recraft-genres-ranks/manifest.json": {
+    "mtime": 1787184847.1614566,
+    "seen": 1789399987.6139336,
+    "ast_hash": "072cd862fecb643646e9f964faf50a77",
+    "semantic_hash": "072cd862fecb643646e9f964faf50a77"
+  },
+  "wp-content/themes/kadence-child/assets/rankings/manifest.json": {
+    "mtime": 1787719152.1069248,
+    "seen": 1789399987.6139336,
+    "ast_hash": "46fe853ad27f23a75fe144164fedcbb8",
+    "semantic_hash": "46fe853ad27f23a75fe144164fedcbb8"
+  },
+  "wp-content/themes/kadence-child/functions.php": {
+    "mtime": 1789399661.9482162,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d5ea56ca811c2131eaa6128ab2a83fa8",
+    "semantic_hash": "d5ea56ca811c2131eaa6128ab2a83fa8"
+  },
+  "wp-content/themes/kadence-child/tests/import/manifest.json": {
+    "mtime": 1788757251.9067683,
+    "seen": 1789399987.6139336,
+    "ast_hash": "fa130ec0c8926e874fc935c3e56b954c",
+    "semantic_hash": "fa130ec0c8926e874fc935c3e56b954c"
+  },
+  "wp-content/themes/kadence-child/tools/hw-check-att-19.php": {
+    "mtime": 1779785950.5018618,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f44e5d644c651236b0ad76485e7cab3c",
+    "semantic_hash": "f44e5d644c651236b0ad76485e7cab3c"
+  },
+  "wp-content/themes/kadence-child/tools/hw-check-studio-page.php": {
+    "mtime": 1779252366.0423665,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4fefb4d1da9baf9046414fa41135fad8",
+    "semantic_hash": "4fefb4d1da9baf9046414fa41135fad8"
+  },
+  "wp-content/themes/kadence-child/tools/hw-check-wpcode-icons.php": {
+    "mtime": 1779252465.5823662,
+    "seen": 1789399987.6139336,
+    "ast_hash": "25efcc290d06043b80e2a2eb0d643116",
+    "semantic_hash": "25efcc290d06043b80e2a2eb0d643116"
+  },
+  "wp-content/themes/kadence-child/tools/hw-clean-rank-medals.php": {
+    "mtime": 1787184759.2614753,
+    "seen": 1789399987.6139336,
+    "ast_hash": "51f403bdee24ac41698c6d8c4787675e",
+    "semantic_hash": "51f403bdee24ac41698c6d8c4787675e"
+  },
+  "wp-content/themes/kadence-child/tools/hw-clean-rank-medals.py": {
+    "mtime": 1787184751.2716203,
+    "seen": 1789399987.6139336,
+    "ast_hash": "65cd9bf0cb54a2c48d872057d20a5b32",
+    "semantic_hash": "65cd9bf0cb54a2c48d872057d20a5b32"
+  },
+  "wp-content/themes/kadence-child/tools/hw-debug-author-media-loop.php": {
+    "mtime": 1779786091.2729132,
+    "seen": 1789399987.6139336,
+    "ast_hash": "63ebe1319018dd7c749e51ef08d1612a",
+    "semantic_hash": "63ebe1319018dd7c749e51ef08d1612a"
+  },
+  "wp-content/themes/kadence-child/tools/hw-debug-author-media.php": {
+    "mtime": 1779786059.441601,
+    "seen": 1789399987.6139336,
+    "ast_hash": "af4e6554d5865d153074a488c33da16c",
+    "semantic_hash": "af4e6554d5865d153074a488c33da16c"
+  },
+  "wp-content/themes/kadence-child/tools/hw-debug-import-parse.php": {
+    "mtime": 1787986085.2912068,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4113b0efbd70169b8c5a9b7e602dbf7b",
+    "semantic_hash": "4113b0efbd70169b8c5a9b7e602dbf7b"
+  },
+  "wp-content/themes/kadence-child/tools/hw-diagnose-chapter-reader-web.php": {
+    "mtime": 1778840151.5248828,
+    "seen": 1789399987.6139336,
+    "ast_hash": "7254ebb3ef3b423bedfa476f51beeb5b",
+    "semantic_hash": "7254ebb3ef3b423bedfa476f51beeb5b"
+  },
+  "wp-content/themes/kadence-child/tools/hw-diagnose-chapter-reader.php": {
+    "mtime": 1788669148.691419,
+    "seen": 1789399987.6139336,
+    "ast_hash": "af3943dd8067ab13a079946fb5c461f5",
+    "semantic_hash": "af3943dd8067ab13a079946fb5c461f5"
+  },
+  "wp-content/themes/kadence-child/tools/hw-diagnose-cover-159.php": {
+    "mtime": 1779748538.0479293,
+    "seen": 1789399987.6139336,
+    "ast_hash": "81d68b4bef9e76589b7a227f5273f43f",
+    "semantic_hash": "81d68b4bef9e76589b7a227f5273f43f"
+  },
+  "wp-content/themes/kadence-child/tools/hw-diagnose-story-covers-deep.php": {
+    "mtime": 1779748358.952003,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b71eae14c0c565eb1dad9f82103a29df",
+    "semantic_hash": "b71eae14c0c565eb1dad9f82103a29df"
+  },
+  "wp-content/themes/kadence-child/tools/hw-diagnose-story-covers.php": {
+    "mtime": 1779261012.4215944,
+    "seen": 1789399987.6139336,
+    "ast_hash": "ac49fa08f4f438564ccdd0a84c9f4361",
+    "semantic_hash": "ac49fa08f4f438564ccdd0a84c9f4361"
+  },
+  "wp-content/themes/kadence-child/tools/hw-diagnose-story-page.php": {
+    "mtime": 1778834117.8203166,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2f50103a21a9a28fd2f33252c3af43f0",
+    "semantic_hash": "2f50103a21a9a28fd2f33252c3af43f0"
+  },
+  "wp-content/themes/kadence-child/tools/hw-diagnose-story-scripts.php": {
+    "mtime": 1778835192.5675764,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0f3b5f49a0c0e3e48b2818042a71b737",
+    "semantic_hash": "0f3b5f49a0c0e3e48b2818042a71b737"
+  },
+  "wp-content/themes/kadence-child/tools/hw-dump-story-meta-159.php": {
+    "mtime": 1779748663.5939095,
+    "seen": 1789399987.6139336,
+    "ast_hash": "abb64d5f37c78b0fc0e95e8f47ece93a",
+    "semantic_hash": "abb64d5f37c78b0fc0e95e8f47ece93a"
+  },
+  "wp-content/themes/kadence-child/tools/hw-extract-core-foundation.php": {
+    "mtime": 1787885005.1529515,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f1e45aefbac49f52eb4200e1156880d4",
+    "semantic_hash": "f1e45aefbac49f52eb4200e1156880d4"
+  },
+  "wp-content/themes/kadence-child/tools/hw-extract-core-modules.php": {
+    "mtime": 1787967820.6569939,
+    "seen": 1789399987.6139336,
+    "ast_hash": "33b3100a839db880d9436e0b9574bb92",
+    "semantic_hash": "33b3100a839db880d9436e0b9574bb92"
+  },
+  "wp-content/themes/kadence-child/tools/hw-fetch-story-cover-src.php": {
+    "mtime": 1779749623.8086138,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0ba02d02cc176e5841a1e399d67bc584",
+    "semantic_hash": "0ba02d02cc176e5841a1e399d67bc584"
+  },
+  "wp-content/themes/kadence-child/tools/hw-find-chapter-render-conflict.php": {
+    "mtime": 1778839884.4452567,
+    "seen": 1789399987.6139336,
+    "ast_hash": "8eb882baed214aafc4329053e6fc8118",
+    "semantic_hash": "8eb882baed214aafc4329053e6fc8118"
+  },
+  "wp-content/themes/kadence-child/tools/hw-find-raw-code-snippet.php": {
+    "mtime": 1779252418.2067418,
+    "seen": 1789399987.6139336,
+    "ast_hash": "f029e99448a10476acf180652e0d2ff6",
+    "semantic_hash": "f029e99448a10476acf180652e0d2ff6"
+  },
+  "wp-content/themes/kadence-child/tools/hw-gb-seed-refresh.php": {
+    "mtime": 1788559467.9124436,
+    "seen": 1789399987.6139336,
+    "ast_hash": "7e5f0bc432ce9c582e6bd6ff33efd281",
+    "semantic_hash": "7e5f0bc432ce9c582e6bd6ff33efd281"
+  },
+  "wp-content/themes/kadence-child/tools/hw-generate-import-docx-fixture.php": {
+    "mtime": 1787986618.6388113,
+    "seen": 1789399987.6139336,
+    "ast_hash": "6800685cfa70b602a13a756f0bcdae83",
+    "semantic_hash": "6800685cfa70b602a13a756f0bcdae83"
+  },
+  "wp-content/themes/kadence-child/tools/hw-homepage-live-fetch.php": {
+    "mtime": 1778843536.966086,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e6eef43c36cb922c5dd90c1731274962",
+    "semantic_hash": "e6eef43c36cb922c5dd90c1731274962"
+  },
+  "wp-content/themes/kadence-child/tools/hw-homepage-source-diagnose.php": {
+    "mtime": 1778843314.9600494,
+    "seen": 1789399987.6139336,
+    "ast_hash": "0d1dee8809821951590fd95b4f36f519",
+    "semantic_hash": "0d1dee8809821951590fd95b4f36f519"
+  },
+  "wp-content/themes/kadence-child/tools/hw-homepage-state.php": {
+    "mtime": 1787175497.6816247,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5af212dfe4ee09f334510df3b813048c",
+    "semantic_hash": "5af212dfe4ee09f334510df3b813048c"
+  },
+  "wp-content/themes/kadence-child/tools/hw-inspect-pillars.php": {
+    "mtime": 1787191423.8730502,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d4c259485469d6c8433188f7051212cb",
+    "semantic_hash": "d4c259485469d6c8433188f7051212cb"
+  },
+  "wp-content/themes/kadence-child/tools/hw-list-author-attachments.php": {
+    "mtime": 1779785899.1880229,
+    "seen": 1789399987.6139336,
+    "ast_hash": "276f2245eef94d8e652824bdc4d1f4b7",
+    "semantic_hash": "276f2245eef94d8e652824bdc4d1f4b7"
+  },
+  "wp-content/themes/kadence-child/tools/hw-normalize-rank-medals.php": {
+    "mtime": 1787185710.4214966,
+    "seen": 1789399987.6139336,
+    "ast_hash": "066668a8b5327af4782b0193d4fa4b37",
+    "semantic_hash": "066668a8b5327af4782b0193d4fa4b37"
+  },
+  "wp-content/themes/kadence-child/tools/hw-opcache-reset.php": {
+    "mtime": 1778839938.4796898,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4c9334bb0de4c769c86136a2a925d7ee",
+    "semantic_hash": "4c9334bb0de4c769c86136a2a925d7ee"
+  },
+  "wp-content/themes/kadence-child/tools/hw-pillars-to-png.php": {
+    "mtime": 1787191084.3258195,
+    "seen": 1789399987.6139336,
+    "ast_hash": "9f0a55069e64f7c1317381f5997ebc60",
+    "semantic_hash": "9f0a55069e64f7c1317381f5997ebc60"
+  },
+  "wp-content/themes/kadence-child/tools/hw-process-pillar-shadows.php": {
+    "mtime": 1787704911.0542953,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2fcf511ea82aed2922c0dfb1ba9b2a6f",
+    "semantic_hash": "2fcf511ea82aed2922c0dfb1ba9b2a6f"
+  },
+  "wp-content/themes/kadence-child/tools/hw-remap-side-pillars.php": {
+    "mtime": 1787191126.2173567,
+    "seen": 1789399987.6139336,
+    "ast_hash": "5ed924326c2e23a821bdebfe58718324",
+    "semantic_hash": "5ed924326c2e23a821bdebfe58718324"
+  },
+  "wp-content/themes/kadence-child/tools/hw-render-analytics-panel.php": {
+    "mtime": 1779747606.6742792,
+    "seen": 1789399987.6139336,
+    "ast_hash": "12633818625aa8f78818cd58ef3ee5ba",
+    "semantic_hash": "12633818625aa8f78818cd58ef3ee5ba"
+  },
+  "wp-content/themes/kadence-child/tools/hw-render-stories-panel.php": {
+    "mtime": 1779357507.189453,
+    "seen": 1789399987.6139336,
+    "ast_hash": "07d571c485c173c8c71203e649c4f9f2",
+    "semantic_hash": "07d571c485c173c8c71203e649c4f9f2"
+  },
+  "wp-content/themes/kadence-child/tools/hw-scan-wpcode-snippets.php": {
+    "mtime": 1779252474.9551306,
+    "seen": 1789399987.6139336,
+    "ast_hash": "707da0f5ae183325c1335d9fe402865c",
+    "semantic_hash": "707da0f5ae183325c1335d9fe402865c"
+  },
+  "wp-content/themes/kadence-child/tools/hw-snippet-568-preview.php": {
+    "mtime": 1778843351.3176782,
+    "seen": 1789399987.6139336,
+    "ast_hash": "e1cf7679ed20d163b4bb8cf45c3dfa28",
+    "semantic_hash": "e1cf7679ed20d163b4bb8cf45c3dfa28"
+  },
+  "wp-content/themes/kadence-child/tools/hw-strip-stories-data-cover.php": {
+    "mtime": 1779785817.3856883,
+    "seen": 1789399987.6139336,
+    "ast_hash": "9696c1dd6494018b8a158ee03ecbe9b3",
+    "semantic_hash": "9696c1dd6494018b8a158ee03ecbe9b3"
+  },
+  "wp-content/themes/kadence-child/tools/hw-sync-wpcode-cli.php": {
+    "mtime": 1778840055.02834,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d438cafe24667e6023d89f04656fa385",
+    "semantic_hash": "d438cafe24667e6023d89f04656fa385"
+  },
+  "wp-content/themes/kadence-child/tools/hw-sync-wpcode-core-432.php": {
+    "mtime": 1778843448.5980136,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d306d4527bd968764a81c14825e7d6f4",
+    "semantic_hash": "d306d4527bd968764a81c14825e7d6f4"
+  },
+  "wp-content/themes/kadence-child/tools/hw-test-attached-media.php": {
+    "mtime": 1779749491.6308236,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b6ea6ea8de1c58b3fc1dc8e1e8eb6b3d",
+    "semantic_hash": "b6ea6ea8de1c58b3fc1dc8e1e8eb6b3d"
+  },
+  "wp-content/themes/kadence-child/tools/hw-test-chapter-import-parse.php": {
+    "mtime": 1787293645.3620806,
+    "seen": 1789399987.6139336,
+    "ast_hash": "1e589449987ead8cf51530dde4ad490f",
+    "semantic_hash": "1e589449987ead8cf51530dde4ad490f"
+  },
+  "wp-content/themes/kadence-child/tools/hw-test-chapter-render.php": {
+    "mtime": 1788592559.1225848,
+    "seen": 1789399987.6139336,
+    "ast_hash": "2e57818a31dcc1bc5214a72a2e4e77a1",
+    "semantic_hash": "2e57818a31dcc1bc5214a72a2e4e77a1"
+  },
+  "wp-content/themes/kadence-child/tools/hw-test-cover-170.php": {
+    "mtime": 1779871192.9127123,
+    "seen": 1789399987.6139336,
+    "ast_hash": "d63e9918ab9008b6a3c83a8c65c6aae8",
+    "semantic_hash": "d63e9918ab9008b6a3c83a8c65c6aae8"
+  },
+  "wp-content/themes/kadence-child/tools/hw-test-cover-render.php": {
+    "mtime": 1779260093.8512523,
+    "seen": 1789399987.6139336,
+    "ast_hash": "4bfe207ad725824f92edae98a6797fe8",
+    "semantic_hash": "4bfe207ad725824f92edae98a6797fe8"
+  },
+  "wp-content/themes/kadence-child/tools/hw-test-cover-resolve.php": {
+    "mtime": 1779871196.1307085,
+    "seen": 1789399987.6139336,
+    "ast_hash": "bc306c194267c1cdb58a85122c0b4b84",
+    "semantic_hash": "bc306c194267c1cdb58a85122c0b4b84"
+  },
+  "wp-content/themes/kadence-child/tools/hw-test-emoji-ajax.php": {
+    "mtime": 1778836037.3342311,
+    "seen": 1789399987.6139336,
+    "ast_hash": "49b15581487a445a464db9da55574343",
+    "semantic_hash": "49b15581487a445a464db9da55574343"
+  },
+  "wp-content/themes/kadence-child/tools/hw-test-hero-render.php": {
+    "mtime": 1778834552.8194356,
+    "seen": 1789399987.6139336,
+    "ast_hash": "bd3bdc0f162d5ec932e8704f7e1c9fff",
+    "semantic_hash": "bd3bdc0f162d5ec932e8704f7e1c9fff"
+  },
+  "wp-content/themes/kadence-child/tools/hw-test-import-suite.php": {
+    "mtime": 1788803299.072515,
+    "seen": 1789399987.6139336,
+    "ast_hash": "44f8aa358756d960fa06a325220530b9",
+    "semantic_hash": "44f8aa358756d960fa06a325220530b9"
+  },
+  "wp-content/themes/kadence-child/tools/hw-test-read-state.php": {
+    "mtime": 1787787169.4995015,
+    "seen": 1789399987.6139336,
+    "ast_hash": "deaf6961031960b814f1082479ede716",
+    "semantic_hash": "deaf6961031960b814f1082479ede716"
+  },
+  "wp-content/themes/kadence-child/tools/hw-verify-no-raw-php-on-studio.php": {
+    "mtime": 1779252662.7291646,
+    "seen": 1789399987.6139336,
+    "ast_hash": "caa37b319efc23271eb3c260a4ffcd7a",
+    "semantic_hash": "caa37b319efc23271eb3c260a4ffcd7a"
+  },
+  "wp-content/themes/kadence-child/tools/hw-wpcode-cache-check.php": {
+    "mtime": 1778840039.7139633,
+    "seen": 1789399987.6139336,
+    "ast_hash": "77e580aa24113be7b0bf0a668adcaf11",
+    "semantic_hash": "77e580aa24113be7b0bf0a668adcaf11"
+  },
+  "wp-content/themes/kadence-child/tools/hw-wpcode-delete-child-duplicates.php": {
+    "mtime": 1787884894.0966287,
+    "seen": 1789399987.6139336,
+    "ast_hash": "01315bc1fa3c80b981d679cce9ad4cc7",
+    "semantic_hash": "01315bc1fa3c80b981d679cce9ad4cc7"
+  },
+  "wp-content/themes/kadence-child/tools/hw-wpcode-disable-432-enable-child-core.php": {
+    "mtime": 1778843499.9427583,
+    "seen": 1789399987.6139336,
+    "ast_hash": "a4d5f0db41fc962cbfcd9b4788b0a285",
+    "semantic_hash": "a4d5f0db41fc962cbfcd9b4788b0a285"
+  },
+  "wp-content/themes/kadence-child/tools/hw-wpcode-disable-433-enable-child.php": {
+    "mtime": 1778840355.3856382,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b33c0ce072e16da711d2d1db85e3791d",
+    "semantic_hash": "b33c0ce072e16da711d2d1db85e3791d"
+  },
+  "wp-content/themes/kadence-child/tools/hw-wpcode-disable-icons-pack-444.php": {
+    "mtime": 1779252623.6450708,
+    "seen": 1789399987.6139336,
+    "ast_hash": "7e365974a8422de4285c6bebdc98314e",
+    "semantic_hash": "7e365974a8422de4285c6bebdc98314e"
+  },
+  "wp-content/themes/kadence-child/tools/hw-wpcode-error-check.php": {
+    "mtime": 1778834530.472424,
+    "seen": 1789399987.6139336,
+    "ast_hash": "db6c2e85a0fc4799bf2dad6857215506",
+    "semantic_hash": "db6c2e85a0fc4799bf2dad6857215506"
+  },
+  "wp-content/themes/kadence-child/tools/hw-wpcode-inventory.php": {
+    "mtime": 1787256019.7641203,
+    "seen": 1789399987.6139336,
+    "ast_hash": "b5bf900a9b8997aee458f30415689190",
+    "semantic_hash": "b5bf900a9b8997aee458f30415689190"
+  }
+}

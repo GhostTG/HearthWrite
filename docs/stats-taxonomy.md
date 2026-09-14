@@ -62,15 +62,14 @@ Dedication: `hw_chapter_discussion_reader_fan_profile`, `hw_reader_dedication_ti
 | Consistency | Consistency |
 | *(legacy Strongest Fans)* | → redirect Trending |
 
-## Public Rankings board
+## Public ranked shelves (Collections)
 
 | Item | Detail |
 |------|--------|
-| Route | `/rankings/` · shortcode `[hearthwrite_rankings]` |
-| Code | `PHP/HearthWriteRankings.php`, `CSS/HearthWriteRankings.css`, `JS/HearthWriteRankings.js` |
-| Switcher | Momentum, Popular, Consistency, Hidden Gem, Bingeable, Critically Acclaimed |
+| Route | `/collections/` (legacy `/rankings/` → 301 redirect) |
+| Code | Shelves via Collections snapshot + React hub; scoring helpers in `PHP/HearthWriteRankings.php`; retired podium HTML in `HearthWriteRankingsRender.php` (not auto-loaded) |
+| Switcher | Momentum, Popular, Consistency, Hidden Gem, Bingeable, Critically Acclaimed (on Collections / Explore) |
 | Data | Prefer collections/home snapshot ID lists; cached meta `ORDER BY` fallback — no per-request full-catalog recompute |
-| UI | Distinct side wreaths per podium rank + gold crown on #1 only; covers full column width; sharp hearth-wood steps; boards padded to 8 with open-seat dummies |
 
 ## Author surfaces
 

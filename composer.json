@@ -1,0 +1,51 @@
+{
+    "name": "hearthwrite/platform",
+    "description": "Hearthwrite backend quality tooling: PHPUnit unit/integration suites, PHPStan, PHPCS. Dev-only; nothing here is loaded at runtime.",
+    "type": "project",
+    "license": "proprietary",
+    "prefer-stable": true,
+    "minimum-stability": "stable",
+    "require": {
+        "php": ">=8.1"
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "composer/installers": true
+        },
+        "sort-packages": true,
+        "optimize-autoloader": true
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Hearthwrite\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "test:unit": "phpunit --testsuite unit",
+        "test:integration": "phpunit --testsuite integration",
+        "lint": "phpcs",
+        "lint:fix": "phpcbf",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "analyse:baseline": "phpstan analyse --memory-limit=1G --generate-baseline=phpstan-baseline.neon"
+    },
+    "scripts-descriptions": {
+        "test": "Run all PHPUnit suites (unit + integration).",
+        "test:unit": "Run pure-unit tests (no WordPress bootstrap).",
+        "test:integration": "Run WordPress integration tests against the throwaway test database.",
+        "lint": "PHPCS: WordPress security and prepared-SQL sniffs are errors.",
+        "analyse": "PHPStan static analysis against the child theme PHP modules."
+    },
+    "require-dev": {
+        "brain/monkey": "^2.7",
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.2",
+        "phpstan/phpstan": "^2.2",
+        "phpunit/phpunit": "^9.6",
+        "squizlabs/php_codesniffer": "^3.13",
+        "szepeviktor/phpstan-wordpress": "^2.0",
+        "wp-coding-standards/wpcs": "^3.4",
+        "wp-phpunit/wp-phpunit": "~7.0.0",
+        "yoast/phpunit-polyfills": "^4.0"
+    }
+}

@@ -1,0 +1,192 @@
+/*
+ * Studio-matched wood shelf (CSS chrome — same language as Creator Library).
+ * Scoped under .hw-bookshelf-row so homepage / other islands stay untouched.
+ */
+
+.hw-bookshelf-row {
+  --hw-shelf-book-w: 9.5rem;
+  --hw-shelf-book-h: calc(var(--hw-shelf-book-w) * 3 / 2);
+  --hw-shelf-book-gap: clamp(1.25rem, 2vw, 2rem);
+  --hw-shelf-top-h: 1.65rem;
+  --hw-shelf-front-h: 1.45rem;
+  --hw-shelf-top-bottom: 2.35rem;
+  --hw-shelf-front-bottom: 1.05rem;
+  --hw-shelf-contact-bottom: 3.85rem;
+  --hw-shelf-inset-x: 1.15rem;
+  --hw-shelf-front-inset-x: 1.55rem;
+  --hw-shelf-undershadow-inset: 2rem;
+  --hw-shelf-books-overlap: -0.55rem;
+  --hw-shelf-title-clear: calc(var(--hw-shelf-top-h) + var(--hw-shelf-front-h) + 0.4rem);
+  --hw-shelf-title-h: 3.5rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  width: 100%;
+  min-height: calc(var(--hw-shelf-book-h) + 4.5rem);
+  padding: 1.35rem 1.25rem 3.35rem;
+  margin: 0 0 calc(var(--hw-shelf-title-clear) + var(--hw-shelf-title-h) - 0.35rem);
+  overflow: visible;
+}
+
+.hw-bookshelf-row--featured {
+  /* Same footprint as default — keep class for API compatibility. */
+  --hw-shelf-book-w: 9.5rem;
+  --hw-shelf-title-h: 3.5rem;
+}
+
+.hw-bookshelf-row__books {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: var(--hw-shelf-book-gap);
+  max-width: 100%;
+  margin: 0 auto var(--hw-shelf-books-overlap);
+  padding: 0 0.85rem 0 0.35rem;
+  min-height: var(--hw-shelf-book-h);
+}
+
+.hw-bookshelf-row__book {
+  position: relative;
+  z-index: 6;
+  flex: 0 0 var(--hw-shelf-book-w);
+  width: var(--hw-shelf-book-w);
+  max-width: var(--hw-shelf-book-w);
+}
+
+.hw-bookshelf-row__book > .hw-story-book {
+  width: 100%;
+  height: var(--hw-shelf-book-h);
+}
+
+.hw-bookshelf-row__contact {
+  position: absolute;
+  left: 2.35rem;
+  right: 2.35rem;
+  bottom: var(--hw-shelf-contact-bottom);
+  height: 0.95rem;
+  z-index: 4;
+  background:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.42) 0%, transparent 72%),
+    linear-gradient(90deg, transparent, rgba(255, 140, 45, 0.08), transparent);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+.hw-bookshelf-row__top {
+  position: absolute;
+  left: var(--hw-shelf-inset-x);
+  right: var(--hw-shelf-inset-x);
+  bottom: var(--hw-shelf-top-bottom);
+  height: var(--hw-shelf-top-h);
+  z-index: 3;
+  border-radius: 0.55rem 0.55rem 0.3rem 0.3rem;
+  background:
+    linear-gradient(90deg, rgba(120, 80, 40, 0.12), transparent 14%, transparent 86%, rgba(120, 80, 40, 0.14)),
+    radial-gradient(ellipse at 18% 42%, rgba(255, 255, 255, 0.35), transparent 40%),
+    radial-gradient(ellipse at 72% 62%, rgba(184, 92, 58, 0.08), transparent 42%),
+    linear-gradient(180deg, #e8d4b8 0%, #d4b48a 42%, #b8895c 100%);
+  border-top: 1px solid rgba(255, 220, 150, 0.42);
+  border-left: 1px solid rgba(120, 60, 28, 0.35);
+  border-right: 1px solid rgba(40, 15, 8, 0.55);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -8px 14px rgba(120, 80, 40, 0.12),
+    0 10px 20px rgba(80, 55, 30, 0.16);
+  pointer-events: none;
+}
+
+.hw-bookshelf-row__top::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.16;
+  background:
+    linear-gradient(90deg, transparent, rgba(255, 230, 160, 0.08), transparent),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 9px);
+  mix-blend-mode: soft-light;
+}
+
+.hw-bookshelf-row__top::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  border-radius: 0.55rem 0.55rem 0 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 220, 150, 0.08) 0%,
+    rgba(255, 240, 200, 0.48) 22%,
+    rgba(255, 225, 170, 0.55) 50%,
+    rgba(255, 240, 200, 0.4) 78%,
+    rgba(255, 220, 150, 0.1) 100%
+  );
+}
+
+.hw-bookshelf-row__front {
+  position: absolute;
+  left: var(--hw-shelf-front-inset-x);
+  right: var(--hw-shelf-front-inset-x);
+  bottom: var(--hw-shelf-front-bottom);
+  height: var(--hw-shelf-front-h);
+  z-index: 2;
+  border-radius: 0 0 0.7rem 0.7rem;
+  background:
+    linear-gradient(90deg, rgba(36, 33, 29, 0.04), transparent 16%, transparent 84%, rgba(36, 33, 29, 0.4)),
+    radial-gradient(ellipse at 30% 40%, rgba(255, 165, 80, 0.08), transparent 38%),
+    linear-gradient(180deg, #c9a574 0%, #a67c4e 65%, #8b6340 100%);
+  border-top: 1px solid rgba(255, 170, 80, 0.25);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -10px 14px rgba(120, 80, 40, 0.14);
+  pointer-events: none;
+}
+
+.hw-bookshelf-row__shadow {
+  position: absolute;
+  left: var(--hw-shelf-undershadow-inset);
+  right: var(--hw-shelf-undershadow-inset);
+  bottom: 0.2rem;
+  height: 1.35rem;
+  z-index: 1;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(80, 55, 30, 0.28) 0%,
+    rgba(80, 55, 30, 0.14) 44%,
+    transparent 76%
+  );
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+@media (max-width: 980px) {
+  .hw-bookshelf-row {
+    --hw-shelf-book-w: 8.25rem;
+    padding-inline: 0.85rem;
+  }
+
+  .hw-bookshelf-row--featured {
+    --hw-shelf-book-w: 8.25rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .hw-bookshelf-row {
+    --hw-shelf-book-w: 7.25rem;
+    --hw-shelf-book-gap: 1rem;
+    padding-inline: 0.55rem;
+  }
+
+  .hw-bookshelf-row--featured {
+    --hw-shelf-book-w: 7.25rem;
+  }
+}

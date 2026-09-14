@@ -8,14 +8,23 @@ This document reflects **what exists in the codebase** under `wp-content/themes/
 
 | File | Responsibility |
 |------|----------------|
-| `PHP/HearthWriteCoreSystems.php` | Monolithic core: scalable tables, reader identity (`hw_guest_key` / `user_{id}`), AJAX handlers, custom reader lists (DB), chapter likes & review votes (DB), taxonomies (`story_category`, `story_tag` helpers), explore REST (`hw/v1`), homepage + collections snapshot builders, collection archive routing, shortcodes `hearthwrite_*`, integrity repair hooks. **Requires** `HearthWriteRankingBenchmarks.php` when readable. |
+| `PHP/HearthWriteCoreSystems.php` | **Thin loader** — requires Foundation + discovery modules below. |
+| `PHP/HearthWriteCoreFoundation.php` | Scalable tables, reader identity, core AJAX (follow, status, reviews, lists, likes), integrity repair. |
+| `PHP/HearthWriteDiscoveryConstants.php` | Snapshot option keys / version constants. |
+| `PHP/HearthWriteDiscoveryHelpers.php` | Shared chapter row helpers (latest/first published chapter). |
+| `PHP/HearthWriteDiscoveryTaxonomy.php` | Genre seed, `story_category`, `story_tag`, update-frequency sync. |
+| `PHP/HearthWriteExplore.php` | Explore REST (`hw/v1`), admin tools, `[hearthwrite_explore]`. |
+| `PHP/HearthWriteHomeSnapshot.php` | Homepage snapshot builder + cron. |
+| `PHP/HearthWriteCollectionsSnapshot.php` | Collections snapshot builder + cron. |
+| `PHP/HearthWriteCollections.php` | `[hearthwrite_collections]`, collection archive routes. |
+| `PHP/HearthWriteHomepage.php` | `[hearthwrite_homepage]` render + bleed chrome. |
 | `PHP/HearthWriteRankingBenchmarks.php` | Site-wide ranking distributions / percentile helpers used by snapshot and discovery-related scoring; documents optional percentile post meta keys. |
 | `PHP/HearthWriteMetricsEngine.php` | Story-level composite metrics (Fan Strength, Fan Loyalty, Community Activity, Hidden Gem, etc.) from post meta + `story_interaction` queries. |
 | `PHP/HearthWriteTracking1.php` | Chapter/session tracking tables, AJAX-backed progress, aggregates into post meta; inline bootstrapped JS for chapter views. |
 | `PHP/HearthWriteStoryHeroShortcode.php` | `[hearthwrite_story_hero]`, chapter layout shell, **REST** `hearthwrite/v1/chapter-reader/{id}`, chapter reader script enqueue + asset resolution helpers, `HW_HERO_VERSION`. |
 | `PHP/HearthWriteIconsPack.php` | `hw_icon()` registry + optional `wp_head` inline SVG CSS. |
 
-There is **no** `require` chain from `HearthWriteCoreSystems.php` into Metrics, Tracking, Story Hero, or Icons — those are separate compilation units unless a loader combines them.
+There is **no** `require` chain from `HearthWriteCoreSystems.php` into Metrics, Tracking, Story Hero, or Icons — those are separate compilation units loaded by `functions.php` unless a loader combines them.
 
 ---
 
@@ -44,7 +53,7 @@ There is **no** `require` chain from `HearthWriteCoreSystems.php` into Metrics, 
 - `{prefix}hw_tracking_sessions`
 - `{prefix}hw_tracking_events`
 
-Guest→logged-in merge for scalable + tracking tables is implemented in `hw_merge_reader_identity()` inside `HearthWriteCoreSystems.php` (invoked on `wp_login`).
+Guest→logged-in merge for scalable + tracking tables is implemented in `hw_merge_reader_identity()` inside `HearthWriteCoreFoundation.php` (invoked on `wp_login`).
 
 ---
 
@@ -53,22 +62,23 @@ Guest→logged-in merge for scalable + tracking tables is implemented in `hw_mer
 | Namespace | Route (pattern) | Purpose |
 |-----------|-------------------|---------|
 | `hearthwrite/v1` | `/chapter-reader/(?P<chapter_id>\d+)` | Payload for chapter reader UI: HTML content, TOC, prev/next, counts (public `permission_callback`). Registered in `HearthWriteStoryHeroShortcode.php`. |
+| `hw/v1` | `/home` | Hydrated homepage JSON (snapshot IDs + cards, continue, prompt, genres). No ranking SQL. `HearthWriteHomepage.php`. |
 | `hw/v1` | `/explore/stories` | Filtered/paginated story discovery JSON. |
 | `hw/v1` | `/explore/filters` | Filter metadata (genres from `genre` taxonomy when registered, story categories, etc.). |
 
-Frontend explore script reads endpoints from `rest_url()` into `HearthwriteExplore` localized data (`HearthWriteCoreSystems.php`).
+Frontend explore script reads endpoints from `rest_url()` into `HearthwriteExplore` localized data (`HearthWriteExplore.php` / `functions.php`).
 
 ---
 
 ## 5. AJAX surface (admin-ajax)
 
-All use nonce `hw_story_nonce` where `check_ajax_referer('hw_story_nonce', 'nonce')` is applied in `HearthWriteCoreSystems.php` (non-exhaustive list):
+All use nonce `hw_story_nonce` where `check_ajax_referer('hw_story_nonce', 'nonce')` is applied in `HearthWriteCoreFoundation.php` (non-exhaustive list):
 
 - `hw_toggle_interaction`, `hw_set_reader_status`, `hw_track_story_view`, `hw_submit_review`
 - `hw_get_custom_lists`, `hw_create_custom_list`, `hw_toggle_custom_list_story`
 - `hw_toggle_chapter_like`, `hw_toggle_review_upvote`, `hw_vote_review`
 
-**Global frontend bridge:** `hw_enqueue_core_frontend_data` registers an empty `hw-core-data` script and localizes `HearthwriteCore` with `ajaxUrl` + `nonce` (`HW_CORE_VERSION`).
+**Global frontend bridge:** `hw_enqueue_core_frontend_data` registers an empty `hw-core-data` script and localizes `HearthwriteCore` with `ajaxUrl` + `nonce` (`HW_CORE_VERSION`) on PHP story/chapter/profile and PHP social rooms. React-owned hubs (including Library) skip it; `?hw_ui=php` on `/library/` still uses the PHP library surface.
 
 Chapter tracking uses a separate localized object `HearthwriteChapter` from `hw_enqueue_chapter_tracking_script()` in `HearthWriteTracking1.php`.
 
@@ -76,12 +86,13 @@ Chapter tracking uses a separate localized object `HearthwriteChapter` from `hw_
 
 ## 6. Shortcodes (public UI entrypoints)
 
-Defined in `HearthWriteCoreSystems.php` unless noted:
+Defined across Foundation + discovery modules unless noted:
 
 - `[hearthwrite_homepage]` — marketing/home shell; uses `HearthWriteHomepage.css`; snapshot-driven sections.
 - `[hearthwrite_collections]` — collections hub; carousels / tabs; depends on homepage styles + collections assets.
 - `[hearthwrite_collection_archive]` — parameterized archive views.
 - `[hearthwrite_explore]` — full explore UI shell; loads inline CSS/JS from theme files into handles `hw-explore-style` / `hw-explore`.
+- `[hearthwrite_library]` — reader library; React island when `HW_LIBRARY_REACT` (`GET hw/v1/library`); PHP HTML fallback via `?hw_ui=php`.
 - `[hw_custom_library]` — custom lists UI (same file, earlier section).
 
 `HearthWriteStoryHeroShortcode.php`:
@@ -122,7 +133,7 @@ Parallel **measurement** path: `HearthWriteTracking1.php` enqueues inline chapte
 
 ## 9. Discovery & ranking
 
-- **Live discovery:** Explore REST handlers + meta/tax queries (`hw_explore_*` functions in `HearthWriteCoreSystems.php`).
+- **Live discovery:** Explore REST handlers + meta/tax queries (`hw_explore_*` in `HearthWriteExplore.php`).
 - **Offline / snapshot ranking:** Homepage and collections snapshot builders call into ranking benchmark helpers to normalize scores; percentile compression via `hw_ranking_compress_percentile_blend` and related helpers in `HearthWriteRankingBenchmarks.php`.
 - **Stored scores:** Many `hw_*_score` and `hw_percentile_*` style fields referenced in ranking and snapshot code paths; clamping helper `hw_score_to_stored()` is **duplicated** (guarded by `function_exists`) across several PHP files — anti-pattern risk when versions diverge.
 
@@ -161,7 +172,7 @@ Examples (non-exhaustive):
 
 - `admin_post_hw_repair_integrity` — integrity repair pipeline.
 - `admin_post_hw_home_rebuild_snapshot`, `admin_post_hw_collections_rebuild_snapshot`, explore backfill actions.
-- Admin menus for snapshot diagnostics / rebuild controls where registered in `HearthWriteCoreSystems.php`.
+- Admin menus for snapshot diagnostics / rebuild controls in `HearthWriteExplore.php`, `HearthWriteHomeSnapshot.php`, `HearthWriteCollectionsSnapshot.php`.
 
 ---
 

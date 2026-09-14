@@ -26,45 +26,67 @@ function hw_metric_clamp($value, $min = 0, $max = 100) {
     return max($min, min($max, $value));
 }
 
-if (!function_exists('hw_score_to_stored')) {
-    /**
-     * Clamp a ranking score to 0–100 (2dp) for post meta storage.
-     */
-    function hw_score_to_stored($value) {
-        $v = (float) $value;
-        if (!is_finite($v)) {
-            $v = 0.0;
-        }
-        return max(0.0, min(100.0, round($v, 2)));
-    }
+if (!function_exists('hw_score_to_stored') && is_readable(__DIR__ . '/HearthWriteHelpers.php')) {
+    require_once __DIR__ . '/HearthWriteHelpers.php';
 }
 
+/**
+ * Count a story's interactions from hw_reader_interactions.
+ *
+ * This counted story_interaction posts, which made it the one metric that would
+ * silently trend to zero as types were retired from the CPT. The table has been
+ * the source of truth for counts since it landed.
+ *
+ * @param int    $story_id
+ * @param string $type '' for all types.
+ * @return int
+ */
 function hw_metric_count_interactions($story_id, $type = '') {
-    $meta_query = [
-        [
-            'key' => 'interaction_story',
-            'value' => $story_id,
-            'compare' => '='
-        ]
-    ];
+    global $wpdb;
 
-    if ($type !== '') {
-        $meta_query[] = [
-            'key' => 'interaction_type',
-            'value' => $type,
-            'compare' => '='
-        ];
+    $story_id = (int) $story_id;
+    if ($story_id <= 0) {
+        return 0;
     }
 
-    $query = new WP_Query([
-        'post_type' => 'story_interaction',
-        'post_status' => 'publish',
-        'posts_per_page' => -1,
-        'fields' => 'ids',
-        'meta_query' => $meta_query
-    ]);
+    $table = hw_table_name('hw_reader_interactions');
+    $type = sanitize_text_field((string) $type);
 
-    return (int) $query->found_posts;
+    if ($type === '') {
+        return (int) $wpdb->get_var(
+            $wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE story_id = %d", $story_id)
+        );
+    }
+
+    return (int) hw_db_count_interactions($story_id, $type);
+}
+
+/**
+ * Distinct readers with a fandom-signalling interaction on a story.
+ *
+ * @param int $story_id
+ * @return int
+ */
+function hw_metric_count_distinct_fans($story_id) {
+    global $wpdb;
+
+    $story_id = (int) $story_id;
+    if ($story_id <= 0) {
+        return 0;
+    }
+
+    $table = hw_table_name('hw_reader_interactions');
+
+    return (int) $wpdb->get_var(
+        $wpdb->prepare(
+            "SELECT COUNT(DISTINCT reader_key)
+             FROM {$table}
+             WHERE story_id = %d
+               AND interaction_type IN ('follow', 'favorite', 'reader_status', 'review', 'chapter_progress')
+               AND reader_key <> ''",
+            $story_id
+        )
+    );
 }
 
 function hw_metric_get_chapter_ids($story_id) {
@@ -125,35 +147,11 @@ function hw_calculate_story_metrics($story_id) {
 
     $all_interactions = hw_metric_count_interactions($story_id);
     $review_interactions = hw_metric_count_interactions($story_id, 'review');
-	$fan_counter_query = new WP_Query([
-    'post_type' => 'story_interaction',
-    'post_status' => 'publish',
-    'posts_per_page' => -1,
-    'fields' => 'ids',
-    'meta_query' => [
-        [
-            'key' => 'interaction_story',
-            'value' => $story_id,
-            'compare' => '='
-        ],
-        [
-            'key' => 'interaction_type',
-            'value' => ['follow', 'favorite', 'reader_status', 'review', 'chapter_progress'],
-            'compare' => 'IN'
-        ]
-    ]
-]);
 
-$fan_keys = [];
-
-foreach ($fan_counter_query->posts as $interaction_id) {
-    $reader_key = get_post_meta($interaction_id, 'hw_reader_key', true);
-    if ($reader_key) {
-        $fan_keys[$reader_key] = true;
-    }
-}
-
-$fan_counter = count($fan_keys);
+    // Distinct readers who did something that counts as fandom. This walked
+    // every story_interaction post and read hw_reader_key meta off each one, to
+    // count DISTINCT reader_key — one row per post to answer a GROUP BY.
+    $fan_counter = hw_metric_count_distinct_fans($story_id);
 
     $completion_rate = $chapter_opens > 0 ? ($chapter_completions / $chapter_opens) * 100 : 0;
     $favorite_rate = $unique_views > 0 ? ($favorites / $unique_views) * 100 : 0;
@@ -251,6 +249,12 @@ $fan_counter = count($fan_keys);
 ============================================================ */
 
 function hw_metrics_after_interaction_change($story_id) {
+    // Nothing was admitted to the counters this metrics pass would read, so
+    // there is nothing to recompute or mark dirty.
+    if (function_exists('hw_discovery_ingest_current_allowed')
+        && !hw_discovery_ingest_current_allowed($story_id, 'metrics')) {
+        return;
+    }
     if ($story_id && get_post_type($story_id) === 'story') {
         $realtime = (defined('HW_METRICS_REALTIME_RECALC') && HW_METRICS_REALTIME_RECALC) ? true : false;
         $realtime = (bool) apply_filters('hw_metrics_realtime_recalc_enabled', $realtime, (int) $story_id);
@@ -274,6 +278,17 @@ add_action('save_post_story', 'hw_metrics_recalculate_on_story_save', 30);
    AJAX MANUAL RECALCULATION
 ============================================================ */
 
+/**
+ * Manual metrics recalculation for a single story.
+ *
+ * This used to be registered `wp_ajax_nopriv_` with nothing but a nonce, so any
+ * visitor who could read a story page could force arbitrary metric recomputation
+ * on any story. It is now author-only: logged in, and able to edit that
+ * specific story. The registry adds the rate limit.
+ *
+ * A capability string in the registry cannot express "edit_post on the story in
+ * this request", so the object-level check lives here.
+ */
 function hw_ajax_recalculate_story_metrics() {
     check_ajax_referer('hw_story_nonce', 'nonce');
 
@@ -283,12 +298,18 @@ function hw_ajax_recalculate_story_metrics() {
         wp_send_json_error(['message' => 'Invalid story.']);
     }
 
+    if (!current_user_can('edit_post', $story_id)) {
+        wp_send_json_error([
+            'code' => 'forbidden',
+            'message' => __('You cannot recalculate metrics for this story.', 'default'),
+        ], 403);
+    }
+
     $metrics = hw_calculate_story_metrics($story_id);
 
     wp_send_json_success($metrics);
 }
 add_action('wp_ajax_hw_recalculate_story_metrics', 'hw_ajax_recalculate_story_metrics');
-add_action('wp_ajax_nopriv_hw_recalculate_story_metrics', 'hw_ajax_recalculate_story_metrics');
 
 /* ============================================================
    DAILY RECALCULATION EVENT

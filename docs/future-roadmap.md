@@ -29,22 +29,22 @@ These extend the quality-gated launch roadmap without rewriting prior waves. **D
 
 See [`writing-arena.md`](writing-arena.md). Phase 2 (guest voting, Story promotion, email fanout, Studio analytics) remains planned.
 
-## Community (in progress / v1 scaffold shipped)
+## Community (legacy discussion + first-class rebuild)
 
-**Goal:** Fans connect around stories and genres — not a second chapter-comment system.
+**Canonical contract:** [`social-system.md`](social-system.md) — first-class `hw_communities`, posts/feeds, React islands.
 
 | Surface | Behavior |
 |---------|----------|
-| Story page **Community** tab | Compact topic list + weekly pulse (topics/replies this week, hot topic) + create topic; links to full story space |
-| `/communities/` hub | Discord-style Explore: left genre filters + search, center community cards; **Your communities** joined strip for logged-in members |
-| Data | `hw_community_topics`, `hw_community_replies`, `hw_community_votes`, `hw_community_reactions`, `hw_community_members` |
-| Engagement | Reddit-like up/down + emoji reactions; **per-community** scores in `hw_community_reputation` table; **profile total** user meta `hw_community_reputation` feeds review weight (**Commons trust**) |
-| Profile | `[hearthwrite_profile]` + `/profile/` — dual-track RPG (Wanderer + Emberwright), seals, tiered badges, showcase; Commons trust (reputation) stays separate from XP and from Dedication |
-| Moderation | Report AJAX + soft-hide (story authors / admins); `status` on topics/replies |
-| Studio | `/studio/?hw_dashboard=community` — heat (hot/unanswered topics) + open report queue |
-| Code | `HearthWriteCommunity.php`; shortcodes `[hearthwrite_story_community]`, `[hearthwrite_communities]` |
+| Story page **Community** tab | Compact topic list + weekly pulse; story-scoped boards kept |
+| `/communities/` hub | React discovery + room when `HW_COMMUNITIES_REACT`; PHP explore hub is fallback only |
+| `/social/` | Social activity feed island (For You / Following / Communities); never `/` or `/feed/` |
+| Data (legacy boards) | `hw_community_topics`, replies, votes, reactions, members + Commons Trust |
+| Data (social v2) | `hw_communities`, memberships, invites, `hw_social_posts`, appreciations, topic follows |
+| Engagement | Appreciate (posts); board votes remain for topics; Commons Trust unchanged as sole reputation |
+| Profile | Posts tab + joined first-class communities; Commons trust separate from XP |
+| Code | `HearthWriteCommunity.php`, `HearthWriteSocial*.php`; shortcodes `[hearthwrite_communities]`, `[hearthwrite_feed]` |
 
-**Later (P2 — not shipped):** author announcements / pinned topic type, fan-activity analytics that count topics/replies (not WP comments), digest polish.
+**Later (P2):** author announcements, digest polish, full profile React island.
 
 ## Community Wave B (shipped)
 
@@ -61,6 +61,7 @@ See [`writing-arena.md`](writing-arena.md). Phase 2 (guest voting, Story promoti
 | Categories | Feature, Bug, UI/UX, Discovery, General (`hw_cat` filter) |
 | Sort | Top (score) / New (`hw_sort`) |
 | Code | `HearthWriteSuggestions.php`; UI via `hw_community_render_topics_panel()` platform variant |
+| Visual | Ivory `--hw-fe-*` + cinematic stage (`HearthWriteSuggestions.css`) |
 
 **Later (P2):** staff status chips (Planned / Shipped), duplicate detection, email notify on high-score items.
 
@@ -79,14 +80,9 @@ See [`writing-arena.md`](writing-arena.md). Phase 2 (guest voting, Story promoti
 
 Public UI for `hw_fandom_score` shelves/sorts is labeled **Strongest Fans** (not “Fandom”). Meta key unchanged.
 
-## Rankings board (shipped)
+## Rankings board (retired → Collections)
 
-| Item | Detail |
-|------|--------|
-| Route | `/rankings/` · `[hearthwrite_rankings]` |
-| UI | Vertical animated list + sticky category switcher bar |
-| Boards | Momentum, Popular, Rising, Hidden Gem, Bingeable, Critically Acclaimed, Strongest Fans |
-| Data | Collections/home snapshot IDs first; cached meta sort fallback |
+Standalone `/rankings/` is retired. Ranked shelves live on **Collections**; legacy URLs 301 to `/collections/`. Scoring helpers in `HearthWriteRankings.php` remain for snapshots. Retired podium HTML is in `HearthWriteRankingsRender.php` (not auto-loaded).
 
 ## Author dashboard integrity
 
@@ -112,6 +108,7 @@ User-facing handbook at `/guidebook/` (`hw_guide` CPT + `[hearthwrite_guidebook]
 # V2 Priorities
 
 - expanded monetization
+- **Quest Board / Callings** (peer marketplace + HearthCoin escrow; architecture in [`quest-board-system.md`](quest-board-system.md))
 - advanced author dashboard
 - improved recommendation systems
 - branch foundations

@@ -1,0 +1,17 @@
+:root {
+  --hw-font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --hw-font-body: Lora, Georgia, "Times New Roman", serif;
+  --hw-font-ui: "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --hw-type-xs: clamp(0.7rem, 0.65rem + 0.2vw, 0.75rem);
+  --hw-type-sm: clamp(0.8rem, 0.75rem + 0.25vw, 0.875rem);
+  --hw-type-md: clamp(0.95rem, 0.9rem + 0.3vw, 1.05rem);
+  --hw-type-lg: clamp(1.15rem, 1.05rem + 0.5vw, 1.35rem);
+  --hw-type-xl: clamp(1.4rem, 1.2rem + 0.8vw, 1.85rem);
+  --hw-type-hero: clamp(2rem, 1.5rem + 2.2vw, 3.4rem);
+
+  --hw-leading-tight: 1.15;
+  --hw-leading-body: 1.55;
+  --hw-leading-meta: 1.4;
+  --hw-tracking-kicker: 0.12em;
+}

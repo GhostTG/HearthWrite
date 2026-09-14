@@ -57,6 +57,30 @@ if (!function_exists('hw_ad_get_story_display_status_label')) {
     }
 }
 
+if (!function_exists('hw_ad_get_stories_status_filter_options')) {
+    /**
+     * @return string[]
+     */
+    function hw_ad_get_stories_status_filter_options() {
+        return ['all', 'published', 'draft', 'paused', 'completed'];
+    }
+}
+
+if (!function_exists('hw_ad_get_stories_status_filter_from_request')) {
+    function hw_ad_get_stories_status_filter_from_request() {
+        $status = isset($_GET['hw_stories_status'])
+            ? sanitize_key(wp_unslash((string) $_GET['hw_stories_status']))
+            : 'all';
+        return in_array($status, hw_ad_get_stories_status_filter_options(), true) ? $status : 'all';
+    }
+}
+
+if (!function_exists('hw_author_dashboard_stories_drafts_url')) {
+    function hw_author_dashboard_stories_drafts_url() {
+        return hw_author_dashboard_panel_url('stories', ['hw_stories_status' => 'draft']);
+    }
+}
+
 if (!function_exists('hw_ad_get_author_story_counts')) {
     /**
      * @return array{total:int,published:int,draft:int,chapters:int}

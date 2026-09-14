@@ -5,9 +5,10 @@
 (function () {
   'use strict';
 
-  var TITLE_MAX_REM = 0.86;
-  var TITLE_MIN_REM = 0.58;
+  var TITLE_MAX_REM = 0.98;
+  var TITLE_MIN_REM = 0.72;
   var TITLE_STEP = 0.02;
+  var STRIP_GAP_PX = 18;
 
   function fitCardTitles(root) {
     var scope = root || document;
@@ -17,13 +18,13 @@
       if (!h3) return;
       var maxRem = TITLE_MAX_REM;
       if (link.closest('.hw-collections-genre-panel')) {
-        maxRem = 0.88;
+        maxRem = 1.02;
       }
       h3.style.fontSize = maxRem + 'rem';
       link.style.fontSize = '';
       var size = maxRem;
       var guard = 0;
-      while (guard++ < 40 && size > TITLE_MIN_REM && link.scrollWidth > link.clientWidth + 1) {
+      while (guard++ < 40 && size > TITLE_MIN_REM && h3.scrollHeight > h3.clientHeight + 1) {
         size = Math.max(TITLE_MIN_REM, size - TITLE_STEP);
         h3.style.fontSize = size.toFixed(2) + 'rem';
       }
@@ -34,9 +35,9 @@
     var viewport = strip.querySelector('.hw-home-card-strip-viewport');
     var track = strip.querySelector('.hw-home-card-grid--scroll');
     if (!viewport || !track) return;
-    var gap = 14;
+    var gap = STRIP_GAP_PX;
     var card = track.querySelector('.hw-home-card');
-    var step = 184;
+    var step = 252 + gap;
     if (card) {
       var r = card.getBoundingClientRect();
       step = r.width + gap;

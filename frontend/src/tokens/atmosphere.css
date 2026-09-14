@@ -1,0 +1,216 @@
+/**
+ * Warm literary atmosphere — texture, light pools, restrained motifs.
+ * Felt more than seen. Prefer opacity/transform; respect reduced motion.
+ */
+
+:root {
+  --hw-noise-svg: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+/* Full-bleed canvas host (home / collections apps) */
+.hw-atmosphere-canvas {
+  position: relative;
+  isolation: isolate;
+}
+
+.hw-atmosphere-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--hw-texture-opacity, 0.03);
+  mix-blend-mode: multiply;
+  background-image: var(--hw-paper-grain-url, var(--hw-noise-svg));
+  background-size: 280px 280px;
+  background-repeat: repeat;
+}
+
+.hw-atmosphere-canvas > *:not(.hw-ember-field) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Section zone: ambient wash behind content */
+.hw-atmosphere-zone {
+  position: relative;
+  isolation: isolate;
+}
+
+.hw-atmosphere-zone::before {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -1.25rem;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: var(--hw-radius-2xl, 1.5rem);
+  opacity: 1;
+  background: transparent;
+}
+
+.hw-atmosphere-zone > * {
+  position: relative;
+  z-index: 1;
+}
+
+.hw-atmosphere-zone--ember::before {
+  background: radial-gradient(
+    ellipse 75% 70% at 42% 40%,
+    var(--hw-ambient-ember),
+    transparent 68%
+  );
+}
+
+.hw-atmosphere-zone--cream::before {
+  background: radial-gradient(
+    ellipse 80% 65% at 50% 50%,
+    var(--hw-ambient-cream),
+    transparent 70%
+  );
+}
+
+.hw-atmosphere-zone--warm::before {
+  background:
+    radial-gradient(ellipse 70% 60% at 30% 45%, rgba(var(--hw-accent-rgb), 0.08), transparent 65%),
+    radial-gradient(ellipse 55% 50% at 78% 60%, var(--hw-ambient-cream), transparent 60%);
+}
+
+.hw-atmosphere-zone--calm::before {
+  background: radial-gradient(
+    ellipse 70% 55% at 50% 50%,
+    var(--hw-ambient-neutral),
+    transparent 72%
+  );
+}
+
+.hw-atmosphere-zone--community::before {
+  background:
+    radial-gradient(ellipse 65% 55% at 50% 45%, rgba(var(--hw-accent-rgb), 0.09), transparent 62%),
+    radial-gradient(ellipse 90% 70% at 50% 80%, var(--hw-ambient-cream), transparent 55%);
+}
+
+/* Concentric rings — community / featured / CTA */
+.hw-motif-ring {
+  position: relative;
+}
+
+.hw-motif-ring::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: min(28rem, 72%);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  opacity: var(--hw-motif-opacity, 0.045);
+  border: 1px solid color-mix(in srgb, var(--hw-accent) 55%, transparent);
+  box-shadow:
+    0 0 0 2.75rem color-mix(in srgb, var(--hw-accent) 8%, transparent),
+    0 0 0 5.5rem color-mix(in srgb, var(--hw-text) 4%, transparent);
+}
+
+.hw-motif-ring > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Soft organic curve — featured / CTA only */
+.hw-motif-flow {
+  position: relative;
+}
+
+.hw-motif-flow::before {
+  content: "";
+  position: absolute;
+  inset-inline: 4%;
+  bottom: -0.35rem;
+  height: 3.5rem;
+  z-index: 0;
+  pointer-events: none;
+  opacity: calc(var(--hw-motif-opacity, 0.045) * 1.4);
+  background: radial-gradient(
+    ellipse 100% 100% at 50% 0%,
+    transparent 40%,
+    color-mix(in srgb, var(--hw-accent) 35%, transparent) 52%,
+    transparent 70%
+  );
+  mask-image: radial-gradient(ellipse 95% 80% at 50% 100%, #000 20%, transparent 75%);
+}
+
+/* Ghost display type behind major section heads (desktop) */
+.hw-motif-ghost {
+  position: relative;
+}
+
+.hw-motif-ghost::after {
+  content: attr(data-hw-ghost);
+  position: absolute;
+  left: -0.15em;
+  top: -0.35em;
+  z-index: 0;
+  pointer-events: none;
+  font-family: var(--hw-font-display, Georgia, serif);
+  font-size: clamp(3.5rem, 2rem + 5vw, 7rem);
+  font-weight: 600;
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+  color: var(--hw-text);
+  opacity: 0.035;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.hw-motif-ghost > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 1279px) {
+  :root {
+    --hw-texture-opacity: 0.025;
+    --hw-motif-opacity: 0.03;
+  }
+
+  .hw-motif-ghost::after {
+    display: none;
+  }
+
+  .hw-motif-ring::after {
+    opacity: 0.028;
+    box-shadow:
+      0 0 0 2rem color-mix(in srgb, var(--hw-accent) 6%, transparent),
+      0 0 0 4rem color-mix(in srgb, var(--hw-text) 3%, transparent);
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --hw-texture-opacity: 0.018;
+    --hw-motif-opacity: 0;
+  }
+
+  .hw-motif-ring::after,
+  .hw-motif-flow::before {
+    display: none;
+  }
+
+  .hw-atmosphere-zone--cream::before,
+  .hw-atmosphere-zone--calm::before,
+  .hw-atmosphere-zone--warm::before {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-atmosphere-canvas::before,
+  .hw-atmosphere-zone::before,
+  .hw-motif-ring::after,
+  .hw-motif-flow::before,
+  .hw-motif-ghost::after {
+    animation: none;
+    transition: none;
+  }
+}

@@ -45,14 +45,15 @@ Assets: `assets/almanac/` (hero atmosphere + crest).
 
 ## Sections (Guidebook hub)
 
-The Hearth · The Library · The Workshop · The Commons · The Ledger · The Almanac · **The Lexicon** (dictionary of scores/fans/terms).
+The Hearth · The Library · The Workshop · The Commons · The Ledger · The Almanac · **The Lexicon** (what scores and site words mean).
 
 ## Code
 
 | File | Role |
 |------|------|
-| `PHP/HearthWriteGuidebook.php` | CPT/tax/meta, shortcode, render, enqueue, redirect, seed bootstrap |
-| `PHP/HearthWriteGuidebookSeed.php` | Idempotent seed/refresh (`hw_guidebook_seeded_v6`) |
+| `PHP/HearthWriteGuidebook.php` | CPT/tax/meta, `/help/` redirect, topic URLs, Almanac body formatter, `hw_guidebook_load_seed()` / `hw_guidebook_load_render()` |
+| `PHP/HearthWriteGuidebookRender.php` | Hub shortcode, search, article/section HTML, enqueue — loaded on `/guidebook/` |
+| `PHP/HearthWriteGuidebookSeed.php` | Idempotent seed/refresh (`hw_guidebook_seeded_v12`) — loaded on admin seed bootstrap and CLI, not every front request |
 | `PHP/HearthWriteStudioAlmanac.php` | Studio Almanac panel, pillars, term registry |
 | `CSS/HearthWriteStudioAlmanac.css` | Almanac hero / chips / folios + dotted term tooltips |
 | `PHP/templates/guidebook-shell.php` | Singular + section template |
@@ -61,12 +62,24 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 
 ## Content rules
 
-- Prefer **non-obvious** platform knowledge (Momentum vs Popular, Fan Score vs Dedication, confidence, snapshots).
+- **Human voice first.** Write like a helpful host, not a schema dump. Short sentences. Everyday words.
+- **One page per term** in The Lexicon (Momentum, Follow, Dedication…). Roundups may *link* to those pages; they must not be the only definition.
+- Prefer **non-obvious** help (why scores stay quiet early; Follow vs Favorite vs Library) — skip “X is not Y” when Y is already obvious from the UI.
+- Avoid engineering asides (`hw_*` meta, SQL, snapshot job names) unless the reader is an author who needs that calm explanation in plain English.
 - Document **shipped** behavior only.
 - Draft guides stay private; only `publish` appears in hub/search.
 - Engineering docs stay in `docs/` — Guidebook is the product-facing layer.
-- Force-refresh: visit wp-admin as admin (v4 option) or run `tools/hw-gb-seed-refresh.php`.
+- Force-refresh: visit wp-admin as admin (bumps `hw_guidebook_seeded_v9`) or run `tools/hw-gb-seed-refresh.php`.
+
+## Voice anti-patterns (do not ship)
+
+- Dense colon-stacks: “On X, authors and readers see Y (A → B) — Z for W, not Q.”
+- Pointing at nav chrome as if it were a definition (“Weekly Prompts (nav: Weekly Prompts)…”).
+- Formula dumps without a human sentence first.
+- Sending readers to Almanac instead of defining the word on the Lexicon page.
 
 ## Chrome
 
 Body class `hw-hide-entry-title` (via `functions.php` + GlobalNav CSS) removes Kadence’s white page-title banner on Guidebook and other HW nav shells.
+
+**Visual:** Guidebook uses warm ivory editorial via `--hw-fe-*` ([`HearthWriteFrontendTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css)), cinematic stage width (`--hw-stage-content` / `--hw-stage-pad`). No dark atmosphere hero plate on the hub.

@@ -1,0 +1,167 @@
+<?php
+/**
+ * Homepage story spine shelf — compact catalog index + REST.
+ *
+ * Lightweight rows for the virtualized bookshelf (not full CardDTO hydration).
+ *
+ * @see docs/homepage-architecture.md
+ * @see docs/frontend-catalog.md
+ */
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+if (!defined('HW_HOME_SPINE_OPTION')) {
+    define('HW_HOME_SPINE_OPTION', 'hw_home_spine_index_v1');
+}
+
+if (!function_exists('hw_home_spine_genre_bucket')) {
+    /**
+     * @param int $story_id
+     * @return array{name:string,slug:string,bucket:string}
+     */
+    function hw_home_spine_genre_bucket($story_id) {
+        $story_id = absint($story_id);
+        $name = 'Fantasy';
+        $slug = 'fantasy';
+        $bucket = 'fantasy';
+        $terms = get_the_terms($story_id, 'genre');
+        if (!empty($terms) && !is_wp_error($terms) && isset($terms[0]) && $terms[0] instanceof WP_Term) {
+            $name = (string) $terms[0]->name;
+            $slug = (string) $terms[0]->slug;
+            $bucket = function_exists('hw_collections_genre_bucket_key')
+                ? (string) hw_collections_genre_bucket_key($slug)
+                : sanitize_key(str_replace('-', '_', $slug));
+            if ($bucket === '') {
+                $bucket = 'fantasy';
+            }
+        }
+        return [
+            'name' => $name,
+            'slug' => $slug,
+            'bucket' => $bucket,
+        ];
+    }
+}
+
+if (!function_exists('hw_home_build_spine_index')) {
+    /**
+     * Build a compact published-story index for the homepage spine shelf.
+     *
+     * @return array{items:list<array<string,mixed>>,generated_at:string,count:int}
+     */
+    function hw_home_build_spine_index($force = false) {
+        if (!$force) {
+            $cached = get_option(HW_HOME_SPINE_OPTION, null);
+            if (is_array($cached) && !empty($cached['items']) && is_array($cached['items'])) {
+                return $cached;
+            }
+        }
+
+        $q = new WP_Query([
+            'post_type' => 'story',
+            'post_status' => 'publish',
+            'posts_per_page' => -1,
+            'orderby' => 'date',
+            'order' => 'ASC',
+            'fields' => 'ids',
+            'no_found_rows' => true,
+            'update_post_meta_cache' => true,
+            'update_post_term_cache' => true,
+        ]);
+        $ids = array_map('absint', (array) $q->posts);
+        $items = [];
+        foreach ($ids as $story_id) {
+            if ($story_id <= 0) {
+                continue;
+            }
+            $genre = hw_home_spine_genre_bucket($story_id);
+            $items[] = [
+                'id' => $story_id,
+                'title' => (string) get_the_title($story_id),
+                'url' => (string) get_permalink($story_id),
+                'genre' => $genre['name'],
+                'genre_slug' => $genre['slug'],
+                'genre_bucket' => $genre['bucket'],
+                'published_at' => (string) get_post_time('c', true, $story_id),
+                'published_ts' => (int) get_post_time('U', true, $story_id),
+                'readers' => (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true),
+            ];
+        }
+
+        $payload = [
+            'items' => $items,
+            'count' => count($items),
+            'generated_at' => gmdate('c'),
+        ];
+        update_option(HW_HOME_SPINE_OPTION, $payload, false);
+        return $payload;
+    }
+}
+
+if (!function_exists('hw_home_get_spine_index')) {
+    function hw_home_get_spine_index() {
+        return hw_home_build_spine_index(false);
+    }
+}
+
+if (!function_exists('hw_home_spine_story_detail')) {
+    /**
+     * Full card + publish fields for the spine detail panel.
+     *
+     * @return array<string,mixed>|null
+     */
+    function hw_home_spine_story_detail($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0 || !function_exists('hw_home_get_story_card_data')) {
+            return null;
+        }
+        $card = hw_home_get_story_card_data($story_id);
+        if (!is_array($card)) {
+            return null;
+        }
+        $genre = hw_home_spine_genre_bucket($story_id);
+        $card['genre_slug'] = $genre['slug'];
+        $card['genre_bucket'] = $genre['bucket'];
+        $card['published_at'] = (string) get_post_time('c', true, $story_id);
+        $card['published_ts'] = (int) get_post_time('U', true, $story_id);
+        return $card;
+    }
+}
+
+add_action('hw_home_snapshot_built', static function () {
+    if (function_exists('hw_home_build_spine_index')) {
+        hw_home_build_spine_index(true);
+    }
+}, 20);
+
+add_action('rest_api_init', static function () {
+    register_rest_route('hw/v1', '/home/spine', [
+        'methods' => WP_REST_Server::READABLE,
+        'callback' => static function () {
+            if (!function_exists('hw_home_get_spine_index')) {
+                return new WP_Error('hw_spine_missing', __('Spine index unavailable', 'default'), ['status' => 500]);
+            }
+            return rest_ensure_response(hw_home_get_spine_index());
+        },
+        'permission_callback' => '__return_true',
+    ]);
+
+    register_rest_route('hw/v1', '/home/spine/(?P<id>\d+)', [
+        'methods' => WP_REST_Server::READABLE,
+        'callback' => static function (WP_REST_Request $request) {
+            $detail = hw_home_spine_story_detail((int) $request['id']);
+            if (!$detail) {
+                return new WP_Error('hw_spine_not_found', __('Story not found', 'default'), ['status' => 404]);
+            }
+            return rest_ensure_response($detail);
+        },
+        'permission_callback' => '__return_true',
+        'args' => [
+            'id' => [
+                'required' => true,
+                'type' => 'integer',
+            ],
+        ],
+    ]);
+});

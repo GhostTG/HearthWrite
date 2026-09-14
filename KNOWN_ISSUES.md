@@ -64,7 +64,7 @@ Multiple PHP modules define the same function behind `function_exists`. Drift ch
 ## 8. Historical / transient errors observed in logs
 
 - **PHP parse errors** on IconsPack (2026-05-09) — confirm with `php -l` on deploy host.
-- **PHP Deprecated:** `htmlspecialchars(): Passing null` — upstream/data.
+- **PHP Deprecated:** `htmlspecialchars(): Passing null` — guestbook name/body now cast to string before `esc_html`; remaining risk is third-party/Kadence.
 - **Fatal:** max execution time — correlate with snapshot/cron.
 
 ---
@@ -73,4 +73,4 @@ Multiple PHP modules define the same function behind `function_exists`. Drift ch
 
 `wp-content/debug.log` is a **runtime** artifact; rotate or scrub PII before sharing.
 
-_Last updated: 2026-08-20 (platform hardening)._
+_Last updated: 2026-09-13 (cosmetics refund + SEO/perf pass)._

@@ -7,28 +7,54 @@ Engineering reference for story-scoped reader actions (follow, favorite, status,
 ## System purpose
 
 1. **Represent a reader’s relationship to a story** with a stable `reader_key` (`user_{id}` or `guest_{uuid}` from `hw_current_user_or_guest_key()`).
-2. **Persist interaction state** in a normalized SQL table (`hw_reader_interactions`) for fast counts and uniqueness, while keeping a **legacy `story_interaction` CPT** as the canonical document for rich metadata (ratings, review text, progress fields).
+2. **Persist interaction state** in normalized SQL tables — `hw_reader_interactions` for existence and uniqueness, `hw_story_reviews` for review documents — with the `story_interaction` CPT **retired** for every type except `chapter_progress`.
 3. **Expose consistent AJAX** for the story hero and related UI, all gated by `hw_story_nonce`.
 4. **Maintain denormalized aggregates** on the story (and some chapter/review) posts so frontends and discovery code avoid `COUNT(*)` on every page load.
 5. **Emit lifecycle hooks** (`hw_interaction_event`) so tracking, metrics, and discovery can react without tight coupling to each AJAX handler.
-6. **Merge guest identity into logged-in users** so rows keyed by `guest_*` collapse into `user_{id}` across interactions, votes, likes, lists, and tracking tables.
+6. **Merge guest identity into logged-in users** so rows keyed by `guest_*` collapse into `user_{id}` across every reader-keyed table, driven by the `hw_reader_keyed_stores()` registry.
 
 ---
 
 ## Architecture overview
 
-Dual-layer model:
-
 | Layer | Role |
 |-------|------|
-| **`{prefix}hw_reader_interactions`** | One row per `(story_id, reader_key, interaction_type)`; optional `interaction_value` (e.g. reader status slug); `interaction_post_id` points at CPT when present. |
-| **`story_interaction` CPT** | Post meta carries type-specific fields (`interaction_rating_*`, `interaction_review`, `last_read_chapter_id`, etc.). |
+| **`{prefix}hw_reader_interactions`** | One row per `(story_id, reader_key, interaction_type)`; optional `interaction_value` (e.g. reader status slug); `interaction_post_id` points at a legacy CPT post when one exists. |
+| **`{prefix}hw_story_reviews`** | One row per `(story_id, reader_key)`. Six ratings, recommend tri-state, HTML body, vote tallies. See [`HearthWriteReviewStore.php`](../wp-content/themes/kadence-child/PHP/HearthWriteReviewStore.php). |
+| **`story_interaction` CPT** | **Read-only for one release**, then archived. Still written for `chapter_progress` only. |
+
+### Storage homes per type
+
+`hw_interaction_type_homes()` in [`HearthWriteInteractionModel.php`](../wp-content/themes/kadence-child/PHP/HearthWriteInteractionModel.php) is the source of truth. Not every type lands in `hw_reader_interactions`:
+
+| Type | Table | Keyed on |
+|------|-------|----------|
+| `follow`, `favorite`, `reader_status`, `view`, `list` | `hw_reader_interactions` | `interaction_story` |
+| `review`, and its legacy alias `rating` | `hw_story_reviews` | `interaction_story` |
+| `chapter_like` | `hw_chapter_likes` | `chapter_id` |
+| `review_vote`, and its predecessor `review_upvote` | `hw_review_votes` | `review_id` |
+| `chapter_progress` | *(none — still CPT)* | `interaction_story` |
+
+`chapter_progress` is the one type with no table home: `hw_tracking_state` is keyed per chapter, not per reader-story, so giving progress a table is a separate migration rather than a drop-in.
 
 **Resolution order:** `hw_find_interaction()` reads the table first; if a row exists with `interaction_post_id`, returns that ID. Otherwise it falls back to a meta-query for legacy CPT-only rows and **backfills** the table via `hw_db_upsert_interaction()`.
 
-**Creation path:** `hw_create_interaction()` inserts CPT + `hw_db_upsert_interaction()`, then fires `do_action('hw_interaction_event', $story_id, $type, 'added', $interaction_id)`.
+**Creation path:** `hw_create_interaction()` always upserts the table row, and writes a CPT post only when `hw_interactions_cpt_writes_enabled($type)` says so.
 
-**Deletion path:** `wp_delete_post` on a `story_interaction` triggers `hw_emit_interaction_removed_event()` (on `before_delete_post`), which deletes the table row, adjusts aggregates for `reader_status` / `review`, and fires `hw_interaction_event` with `'removed'`.
+**Deletion path:** `hw_remove_interaction()` is the entry point. When a legacy post exists it runs `wp_delete_post()`, which fires `hw_emit_interaction_removed_event()` on `before_delete_post` as it always did. With no post it clears the table row and calls `hw_interaction_apply_removal_effects()` directly — the same counter decrements and the same `hw_interaction_event` `'removed'`. Both paths are asserted equivalent in `tests/integration/InteractionModelTest.php`, because the old code removed things *by side effect* and a table-only removal would otherwise have silently left counters untouched.
+
+### Review handles
+
+`review_id` is a public handle: it appears in `hw_review_votes` rows and in rendered markup. A migrated review therefore **keeps the CPT post ID it was already known by**, and store-issued handles start at `HW_REVIEW_ID_BASE` (1,000,000,000) so they can never collide with a future post ID. `hw_review_field($handle, $legacy_meta_key)` is the compatibility seam: read sites keep naming the meta keys they always named and it resolves against whichever backend holds the review.
+
+### Retirement rollout
+
+1. `hw_interactions_cpt_writes` is **unset** until verified. Unset means "keep writing", so an install that never ran the backfill is never silently degraded.
+2. [`infra/bin/hw-interactions-backfill.php`](../infra/bin/hw-interactions-backfill.php) migrates legacy reviews and verifies in both directions — every CPT review present in the store field-for-field, and every store row's legacy link resolving to a real review post. It writes `'0'` only on a clean pass.
+3. Reads keep their CPT fallback for one release.
+4. The `interaction_cpt_retired` drift rule fails on any new `'post_type' => 'story_interaction'` query outside a reasoned allowlist, and warns when an allowlist entry stops matching.
+
+**Unattributable legacy rows:** ten CPT rows written before `hw_reader_key` existed have no reader identity, so no reader-keyed table can hold them and no reader-keyed read path has ever seen them. The backfill reports them under `unattributable` rather than failing on data that cannot be repaired.
 
 ```mermaid
 flowchart TB
@@ -40,7 +66,7 @@ flowchart TB
     A2[hw_set_reader_status]
     A3[hw_submit_review]
     A4[hw_toggle_chapter_like]
-    A5[hw_vote_review / hw_toggle_review_upvote]
+    A5[hw_vote_review]
     A6[List handlers]
     A7[Discussion handlers]
   end
@@ -99,7 +125,7 @@ Types stored in `interaction_type` / CPT `interaction_type` meta (most toggles u
 
 ## Frontend behavior
 
-- **Global config:** `HearthwriteCore` (`ajaxUrl`, `nonce`) enqueued via `hw_enqueue_core_frontend_data()` on `wp_enqueue_scripts`.
+- **Global config:** `HearthwriteCore` (`ajaxUrl`, `nonce`) via `hw_enqueue_core_frontend_data()` on PHP surfaces that still use it (story, chapter, profile, PHP library fallback, PHP social rooms). React hubs skip this script and localize `hw_story_nonce` on their own bootstrap objects.
 - **Story page:** `HearthWriteStoryFrontendJS.js` binds hero controls; calls `hw_toggle_interaction`, `hw_set_reader_status`, `hw_get_custom_lists`, `hw_toggle_custom_list_story`, `hw_track_story_view`, review submit, etc.
 - **Chapter reader:** Uses the same nonce family for likes and discussion; emoji catalog must match `hw_chapter_discussion_allowed_emojis()` in PHP and `discussionEmojiCatalog()` in JS (see comment in `HearthWriteChapterDiscussion.php`).
 - **Optimistic UI:** Handlers return refreshed counts; clients should reconcile on `success` payloads.
@@ -132,7 +158,7 @@ Types stored in `interaction_type` / CPT `interaction_type` meta (most toggles u
 ### Review votes
 
 - **Storage:** `hw_review_votes` with `UNIQUE(review_id, reader_key)`, `vote_value` ∈ `{1, -1}`.
-- **AJAX:** `hw_toggle_review_upvote` (binary upvote), `hw_vote_review` (explicit up/down; clicking same value clears vote).
+- **AJAX:** `hw_vote_review` (explicit up/down; clicking same value clears vote).
 - **Aggregates:** On the **review** CPT: `hw_review_upvote_count`, `hw_review_downvote_count`, `hw_review_net_score`.
 
 ### Chapter reactions (emoji)
@@ -169,7 +195,50 @@ do_action('hw_interaction_event', int $story_id, string $type, string $change, i
 - **`hw_backfill_scalable_storage_once`:** One-time migration from CPT-only rows into `hw_reader_interactions` for reader-facing types; then recounts aggregates.
 - **`hw_find_interaction`:** Backfills table from CPT when legacy-only data exists.
 - **`hw_run_integrity_repair` / dedupe helpers:** Reconcile duplicate rows (`hw_dedupe_interaction_rows_by_type`, follow-specific dedupe, legacy duplicate CPT deletion).
-- **Login merge:** `hw_merge_reader_identity($guest_key, $user_key)` copies/merges `hw_reader_interactions`, `hw_review_votes`, `hw_chapter_likes`, custom list tables, tracking tables, and legacy `hw_reader_key` meta.
+- **Login merge:** `hw_merge_reader_identity($guest_key, $user_key)` walks the `hw_reader_keyed_stores()` registry in [`PHP/HearthWriteReaderStores.php`](../wp-content/themes/kadence-child/PHP/HearthWriteReaderStores.php), merging every reader-keyed table plus legacy `hw_reader_key` post meta. See [Reader-keyed store registry](#reader-keyed-store-registry) below.
+
+---
+
+## Reader-keyed store registry
+
+Anything a reader does before signing up is stored against a `guest_*` key. On
+`wp_login`, `hw_merge_reader_identity()` moves it to `user_{id}`. That used to be
+eleven hand-written SQL blocks covering ten of the seventeen reader-keyed tables;
+the other seven — reading lists, list items, notifications, reader origins, and
+the geo/device/source signal tables — were never merged, so signing up quietly
+cost the reader that history.
+
+`hw_reader_keyed_stores()` is now the single description of what merges and how.
+Each descriptor names a strategy:
+
+| Strategy | Behavior | Used for |
+|----------|----------|----------|
+| `upsert` | `INSERT ... SELECT` with `ON DUPLICATE KEY UPDATE` per the descriptor's `merge` rules, then delete the guest rows | Tables with a unique key that includes the reader |
+| `insert_ignore` | Keep whichever row already exists | First-touch facts: tracking marks, reader origins |
+| `reassign` | Plain `UPDATE` of `reader_key` | Tables with no unique constraint on the reader: comments, notifications, the event log |
+| `callback` | Bespoke logic | Reading lists, where same-labelled lists fold instead of duplicating |
+| `via` | Merged as a side effect of another store | List items, which are keyed by `list_id` |
+
+Per-column `merge` operations are `newer`, `positive`, `greatest`, `least` and
+`sum`. `greatest` is what keeps reading progress a high-water mark, so finishing
+a chapter as a guest and then logging in never moves the reader backwards.
+
+**Do not unwrap the derived table.** Every generated statement reads through
+`FROM (SELECT ... ) AS _hw_merge_src`. MySQL will not read and write the same
+table in one statement, and it fails silently: the `SELECT` returns zero rows,
+the `INSERT` does nothing, and the `DELETE` that follows destroys the guest's
+data. That bug shipped once already.
+
+Coverage is enforced rather than trusted:
+
+- `php infra/bin/hw-infra.php drift` FAILs when a table with a `reader_key`
+  column is absent from the registry.
+- [`infra/bin/hw-merge-smoke.php`](../infra/bin/hw-merge-smoke.php) seeds a guest
+  row and a colliding account row in every registered store, merges, and asserts
+  the outcome. It uses synthetic identities and post ids throughout, so it is
+  safe to run against production.
+- [`tests/integration/ReaderIdentityMergeTest.php`](../tests/integration/ReaderIdentityMergeTest.php)
+  locks the merge semantics, including the data-loss regression.
 
 ---
 
@@ -185,7 +254,6 @@ do_action('hw_interaction_event', int $story_id, string $type, string $change, i
 | `hw_create_custom_list` | nopriv | New list row |
 | `hw_toggle_custom_list_story` | nopriv | Add/remove story in list |
 | `hw_toggle_chapter_like` | nopriv | Chapter like |
-| `hw_toggle_review_upvote` | nopriv | Review upvote toggle |
 | `hw_vote_review` | nopriv | Review ↑ / ↓ / clear |
 | `hw_get_chapter_comments` | nopriv | Discussion thread |
 | `hw_submit_chapter_comment` | nopriv | New comment / reply |
@@ -338,10 +406,10 @@ Full **O(n)** over reviews for a story is isolated to **repair** paths (`hw_reca
 ## Architectural principles
 
 1. **Scalable storage first:** Canonical uniqueness and counts come from **`hw_reader_interactions`** keyed by `reader_key`.
-2. **CPT as document:** Rich fields stay on `story_interaction` for editor/admin/debug compatibility.
+2. **Documents get tables, not posts:** A review is a document, so it has `hw_story_reviews`. Types that are existence facts — follow, favorite, view, list — never needed a document and no longer write one. `hw_interaction_type_homes()` records the boundary per type instead of one global switch, so the single type that still needs the CPT says so out loud rather than holding the whole model hostage.
 3. **One AJAX nonce family** (`hw_story_nonce`) for story + chapter actions to reduce auth bugs.
 4. **Separation of event handling:** Use `hw_interaction_event` for downstream metrics rather than hard-wiring tracking inside every handler.
-5. **Guest merge:** All reader-keyed tables participate in identity merge on login.
+5. **Guest merge:** All reader-keyed tables participate in identity merge on login, and coverage is enforced by a drift rule rather than left to convention.
 6. **Integrity tooling:** Dedupe and recount functions exist; run after imports or bug fixes.
 
 ---
@@ -359,9 +427,11 @@ Full **O(n)** over reviews for a story is isolated to **repair** paths (`hw_reca
 
 1. **`hw_interaction_event` for reviews** fires only when the interaction CPT is **created**, not on every edit — downstream “review activity” metrics that only listen for `added` miss edits unless separately triggered.
 2. **`hw_custom_list_add_count`** increments on add but is **not decremented** when a story is removed from lists — interpret as “historical adds” not membership.
-3. **Legacy dual storage:** Mis-sync between deleted CPT and orphan table rows should be rare but possible if code bypasses `wp_delete_post`; use `hw_run_integrity_repair` patterns for cleanup.
-4. **Emoji reactions:** Disabled by design; table exists but UI/AJAX stubbed.
-5. **Nopriv AJAX:** Guest-accessible endpoints must keep strict validation (story/chapter ids, nonce, allowlists) to mitigate abuse; rate limiting is out of scope here.
+3. **Legacy dual storage:** Mis-sync between a deleted CPT post and an orphan table row is possible if code bypasses `hw_remove_interaction()`; use `hw_run_integrity_repair` patterns for cleanup. Narrowing every release as the CPT reads retire.
+4. **`chapter_progress` is still CPT-only.** It is the last type without a table home, so `hw_hero_user_chapters_read_for_story()` still runs a three-clause meta query per reader per story. Giving progress its own table is the follow-on migration.
+5. **Ten unattributable legacy rows** (see rollout above) are unreachable from every reader-keyed read path and will be dropped when the CPT is archived.
+6. **Emoji reactions:** Disabled by design; table exists but UI/AJAX stubbed.
+7. **Nopriv AJAX:** Guest-accessible endpoints must keep strict validation (story/chapter ids, nonce, allowlists). Rate limiting is enforced centrally by `hw_ajax_action_registry()`, not per handler.
 
 ---
 
