@@ -609,7 +609,17 @@ add_action('wp_enqueue_scripts', static function () {
             ['kchw-hw-design-tokens'],
             kchw_hw_child_asset_ver('CSS/HearthWriteHomepage.css')
         );
-        $need_side_panels_css = kchw_hw_side_pillars_enabled()
+        $parchment_light = function_exists('hw_homepage_parchment_light_enabled') && hw_homepage_parchment_light_enabled();
+        if ($parchment_light && function_exists('hw_homepage_is_bleed_page') && hw_homepage_is_bleed_page()) {
+            wp_enqueue_style(
+                'kchw-hw-homepage-parchment-light',
+                kchw_hw_child_asset_uri('CSS/HearthWriteHomepageParchmentLight.css'),
+                ['kchw-hw-homepage'],
+                kchw_hw_child_asset_ver('CSS/HearthWriteHomepageParchmentLight.css')
+            );
+        }
+        $need_side_panels_css = !$parchment_light && (
+            kchw_hw_side_pillars_enabled()
             || (
                 function_exists('hw_homepage_hearth_wash_enabled')
                 && hw_homepage_hearth_wash_enabled()
@@ -621,7 +631,8 @@ add_action('wp_enqueue_scripts', static function () {
                 && hw_homepage_hearth_flanks_enabled()
                 && function_exists('hw_homepage_is_bleed_page')
                 && hw_homepage_is_bleed_page()
-            );
+            )
+        );
         if ($need_side_panels_css) {
             wp_enqueue_style(
                 'kchw-hw-side-panels',

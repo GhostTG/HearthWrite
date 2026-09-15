@@ -6469,7 +6469,9 @@ function hw_homepage_is_bleed_page() {
 function hw_homepage_body_class_bleed($classes) {
     if (hw_homepage_is_bleed_page()) {
         $classes[] = 'hw-homepage-bleed';
-        if (hw_homepage_hearth_wash_enabled()) {
+        if (function_exists('hw_homepage_parchment_light_enabled') && hw_homepage_parchment_light_enabled()) {
+            $classes[] = 'hw-homepage-parchment-light';
+        } elseif (hw_homepage_hearth_wash_enabled()) {
             $classes[] = 'hw-hearth-wash-home';
         } elseif (function_exists('hw_homepage_hearth_flanks_enabled') && hw_homepage_hearth_flanks_enabled()) {
             $classes[] = 'hw-hearth-flanks-home';
@@ -6483,12 +6485,28 @@ add_action('wp', static function () {
 }, 0);
 
 /**
+ * Homepage parchment-light (cream canvas + orange-brown accents) — on by default.
+ * Locked visual direction for homepage; disables Quiet flanks / Hearth Wash plates.
+ * Off: define HW_HOME_PARCHMENT_LIGHT as false, or:
+ *   add_filter( 'hw_homepage_parchment_light_enabled', '__return_false' );
+ */
+function hw_homepage_parchment_light_enabled() {
+    if (defined('HW_HOME_PARCHMENT_LIGHT')) {
+        return (bool) HW_HOME_PARCHMENT_LIGHT;
+    }
+    return (bool) apply_filters('hw_homepage_parchment_light_enabled', true);
+}
+
+/**
  * Homepage D2 Quiet hearth flanks (shelves L / fireplace R) — on by default for bleed homepage.
  * Off: define HW_HOME_HEARTH_FLANKS as false, or:
  *   add_filter( 'hw_homepage_hearth_flanks_enabled', '__return_false' );
- * Skipped when full Hearth Wash is enabled.
+ * Skipped when parchment-light or full Hearth Wash is enabled.
  */
 function hw_homepage_hearth_flanks_enabled() {
+    if (function_exists('hw_homepage_parchment_light_enabled') && hw_homepage_parchment_light_enabled()) {
+        return false;
+    }
     if (defined('HW_HOME_HEARTH_FLANKS')) {
         return (bool) HW_HOME_HEARTH_FLANKS;
     }
@@ -6530,9 +6548,13 @@ function hw_homepage_hearth_flanks_urls() {
  * Homepage Hearth Wash atmosphere experiment (off by default).
  * Enable: define HW_HOME_HEARTH_WASH as true in wp-config.php, or:
  *   add_filter( 'hw_homepage_hearth_wash_enabled', '__return_true' );
+ * Skipped when parchment-light is enabled (locked homepage direction).
  * See docs/art-direction.md.
  */
 function hw_homepage_hearth_wash_enabled() {
+    if (function_exists('hw_homepage_parchment_light_enabled') && hw_homepage_parchment_light_enabled()) {
+        return false;
+    }
     if (defined('HW_HOME_HEARTH_WASH')) {
         return (bool) HW_HOME_HEARTH_WASH;
     }
@@ -6584,7 +6606,8 @@ function hw_homepage_enqueue_assets() {
         return;
     }
     $loaded = true;
-    $css_file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR . 'HearthWriteHomepage.css';
+    $css_dir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR;
+    $css_file = $css_dir . 'HearthWriteHomepage.css';
     $style_ver = file_exists($css_file) ? (string) filemtime($css_file) : HW_CORE_VERSION;
     wp_register_style('hw-homepage-style', false, [], $style_ver);
     wp_enqueue_style('hw-homepage-style');
@@ -6592,6 +6615,15 @@ function hw_homepage_enqueue_assets() {
         $css = file_get_contents($css_file);
         if (is_string($css) && $css !== '') {
             wp_add_inline_style('hw-homepage-style', $css);
+        }
+    }
+    if (function_exists('hw_homepage_parchment_light_enabled') && hw_homepage_parchment_light_enabled()) {
+        $pl_file = $css_dir . 'HearthWriteHomepageParchmentLight.css';
+        if (file_exists($pl_file)) {
+            $pl_css = file_get_contents($pl_file);
+            if (is_string($pl_css) && $pl_css !== '') {
+                wp_add_inline_style('hw-homepage-style', $pl_css);
+            }
         }
     }
 }
@@ -7103,6 +7135,53 @@ function hw_home_pick_start_tonight_stories(array $hidden_gems, $featured, array
         }
     }
     return array_slice($out, 0, 3);
+}
+
+/**
+ * Reader streak week row for homepage parchment-light streak bar.
+ * Uses hw_reader_streak_days; fills Mon–Sun ending at today when streak > 0.
+ *
+ * @return array{days:int,week:array<int,array{label:string,filled:bool,is_today:bool}>,cta_url:string}
+ */
+function hw_home_get_streak_bar_data() {
+    $uid = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
+    $streak = 0;
+    if ($uid > 0) {
+        $streak = max(0, (int) get_user_meta($uid, 'hw_reader_streak_days', true));
+    }
+    $labels = [
+        1 => __('Mon', 'default'),
+        2 => __('Tue', 'default'),
+        3 => __('Wed', 'default'),
+        4 => __('Thu', 'default'),
+        5 => __('Fri', 'default'),
+        6 => __('Sat', 'default'),
+        7 => __('Sun', 'default'),
+    ];
+    $today_n = (int) current_time('N');
+    if ($today_n < 1 || $today_n > 7) {
+        $today_n = 1;
+    }
+    $week = [];
+    for ($i = 1; $i <= 7; $i++) {
+        $offset = $today_n - $i;
+        $filled = $streak > 0 && $offset >= 0 && $offset < $streak;
+        $week[] = [
+            'label' => (string) ($labels[$i] ?? ''),
+            'filled' => $filled,
+            'is_today' => $i === $today_n,
+        ];
+    }
+    $cta_url = home_url('/library/');
+    if ($cta_url === '' || $cta_url === home_url('/')) {
+        $cta_url = home_url('/');
+    }
+    return [
+        'days' => $streak,
+        'week' => $week,
+        'cta_url' => $cta_url,
+        'logged_in' => $uid > 0,
+    ];
 }
 
 function hw_home_get_continue_reading_card() {
@@ -8098,10 +8177,20 @@ function hw_homepage_shortcode($atts = []) {
     $hearth_wash = hw_homepage_hearth_wash_enabled();
     $hearth_wash_urls = $hearth_wash ? hw_homepage_hearth_wash_urls() : ['atmosphere' => '', 'grain' => ''];
     $hearth_wash_active = $hearth_wash && $hearth_wash_urls['atmosphere'] !== '';
+    $parchment_light = function_exists('hw_homepage_parchment_light_enabled') && hw_homepage_parchment_light_enabled();
+    $streak_bar = $parchment_light ? hw_home_get_streak_bar_data() : null;
+    if ($parchment_light && $prompt_has_active) {
+        $prompt_cta = __('Submit your story', 'default');
+    }
+
+    $shell_classes = 'hw-homepage-shell hw-homepage-shell--v11';
+    if ($parchment_light) {
+        $shell_classes .= ' hw-homepage-shell--parchment-light';
+    }
 
     ob_start(); ?>
-    <div class="hw-homepage-outer<?php echo $hearth_wash_active ? ' hw-homepage-outer--hearth-wash' : ''; ?>" data-hw-homepage-outer>
-    <section class="hw-homepage-shell hw-homepage-shell--v11" data-hw-homepage>
+    <div class="hw-homepage-outer<?php echo $hearth_wash_active ? ' hw-homepage-outer--hearth-wash' : ''; ?><?php echo $parchment_light ? ' hw-homepage-outer--parchment-light' : ''; ?>" data-hw-homepage-outer>
+    <section class="<?php echo esc_attr($shell_classes); ?>" data-hw-homepage>
         <header class="hw-featured-final hw-featured-final--cinematic hw-featured-final--soft-stack<?php echo empty($hero_slides) ? ' hw-featured-final--empty' : ''; ?>" data-hw-featured-final-carousel="1">
             <div class="hw-featured-final-glow" aria-hidden="true"></div>
             <?php if (!empty($hero_slides)): ?>
@@ -8204,10 +8293,46 @@ function hw_homepage_shortcode($atts = []) {
             <?php endif; ?>
         </header>
 
+        <?php if ($parchment_light && is_array($streak_bar)): ?>
+            <?php
+            $streak_days = max(0, (int) ($streak_bar['days'] ?? 0));
+            $streak_week = is_array($streak_bar['week'] ?? null) ? $streak_bar['week'] : [];
+            $streak_cta = (string) ($streak_bar['cta_url'] ?? home_url('/'));
+            $streak_label = $streak_days > 0
+                ? sprintf(
+                    /* translators: %d: streak days */
+                    _n('%d-day streak', '%d-day streak', $streak_days, 'default'),
+                    $streak_days
+                )
+                : __('Start a reading streak', 'default');
+            ?>
+            <section class="hw-home-streak-bar" aria-label="<?php echo esc_attr__('Reading streak', 'default'); ?>">
+                <div class="hw-home-streak-bar__inner">
+                    <div class="hw-home-streak-bar__lead">
+                        <span class="hw-home-streak-bar__flame" aria-hidden="true">
+                            <?php if (function_exists('hw_icon')) { echo hw_icon('fire', 'hw-home-streak-bar__flame-icon'); } else { ?>
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false"><path d="M12 3c2.2 3.1 1.4 5.2.4 6.6-.7 1-1 1.7-.8 2.7.3 1.3 1.5 2.2 2.9 2.2 2.4 0 4.5-2.2 4.5-5.2 0 5.4-3.3 9.7-8 9.7-4.2 0-7-3.1-7-7.1C3.9 7.8 7.4 4.6 12 3Z" fill="currentColor"/></svg>
+                            <?php } ?>
+                        </span>
+                        <span class="hw-home-streak-bar__count"><?php echo esc_html($streak_label); ?></span>
+                    </div>
+                    <div class="hw-home-streak-bar__days" role="list">
+                        <?php foreach ($streak_week as $day): ?>
+                            <div class="hw-home-streak-day<?php echo !empty($day['filled']) ? ' is-lit' : ''; ?><?php echo !empty($day['is_today']) ? ' is-today' : ''; ?>" role="listitem">
+                                <span class="hw-home-streak-day__label"><?php echo esc_html((string) ($day['label'] ?? '')); ?></span>
+                                <span class="hw-home-streak-day__dot" aria-hidden="true"></span>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <a class="hw-home-btn hw-home-streak-bar__cta" href="<?php echo esc_url($streak_cta); ?>"><?php echo esc_html__('Keep it lit', 'default'); ?> →</a>
+                </div>
+            </section>
+        <?php endif; ?>
+
         <section class="hw-home-prompt-band" aria-label="<?php echo esc_attr__('Weekly writing prompt', 'default'); ?>">
             <div class="hw-home-prompt-band__inner">
                 <div class="hw-home-prompt-band__copy">
-                    <span class="hw-home-prompt-band__kicker"><?php echo esc_html__('Weekly Prompt', 'default'); ?></span>
+                    <span class="hw-home-prompt-band__kicker"><?php echo esc_html($parchment_light ? __('This week’s invitation', 'default') : __('Weekly Prompt', 'default')); ?></span>
                     <p class="hw-home-prompt-band__quote"><?php echo esc_html($prompt_quote); ?></p>
                     <p class="hw-home-prompt-band__desc"><?php echo esc_html($prompt_desc); ?></p>
                 </div>
@@ -8216,11 +8341,20 @@ function hw_homepage_shortcode($atts = []) {
                         <p class="hw-home-prompt-band__joined"><?php echo esc_html(sprintf(_n('%s writer joined', '%s writers joined', $prompt_participants, 'default'), number_format_i18n($prompt_participants))); ?></p>
                     <?php endif; ?>
                     <?php if ($prompt_url !== ''): ?>
-                        <a class="hw-home-btn hw-home-prompt-band__cta" href="<?php echo esc_url($prompt_url); ?>"><?php echo esc_html($prompt_cta); ?></a>
+                        <a class="hw-home-btn hw-home-prompt-band__cta" href="<?php echo esc_url($prompt_url); ?>"><?php echo esc_html($prompt_cta); ?> <?php echo $parchment_light ? '→' : ''; ?></a>
                     <?php else: ?>
                         <span class="hw-home-prompt-badge" role="status"><?php echo esc_html__('Prompt Coming Soon', 'default'); ?></span>
                     <?php endif; ?>
                 </div>
+                <?php if ($parchment_light): ?>
+                    <span class="hw-home-prompt-band__deco" aria-hidden="true">
+                        <svg viewBox="0 0 88 72" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                            <path d="M10 68V40h14v28H10Zm18 0V30h14v38H28Zm18 0V22h14v46H46Zm18 0V14h14v54H64Z" fill="currentColor" opacity=".55"/>
+                            <path d="M58 14h26v20H68c0-6-4-12-10-14Z" stroke="currentColor" stroke-width="2.2" opacity=".7"/>
+                            <circle cx="74" cy="24" r="2.2" fill="currentColor"/>
+                        </svg>
+                    </span>
+                <?php endif; ?>
             </div>
         </section>
 
