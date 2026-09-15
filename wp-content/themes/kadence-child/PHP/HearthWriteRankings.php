@@ -427,10 +427,13 @@ if (!function_exists('hw_rankings_hearth_wash_enabled')) {
      *   add_filter( 'hw_rankings_hearth_wash_enabled', '__return_false' );
      */
     function hw_rankings_hearth_wash_enabled() {
+        if (function_exists('kchw_hw_decorative_ai_art_enabled') && !kchw_hw_decorative_ai_art_enabled()) {
+            return false;
+        }
         if (defined('HW_RK_HEARTH_WASH')) {
             return (bool) HW_RK_HEARTH_WASH;
         }
-        // Watercolor / Hearth Wash paused — basic brown page chrome until a plate is locked.
+        // Watercolor / Hearth Wash paused — CSS chrome only (no AI atmosphere plates).
         return (bool) apply_filters('hw_rankings_hearth_wash_enabled', false);
     }
 }
@@ -485,12 +488,29 @@ add_action('wp_footer', 'hw_rankings_render_page_wash', 9998);
 
 if (!function_exists('hw_rankings_asset_url')) {
     /**
-     * Recraft podium / list chrome under theme assets/rankings/.
+     * Rankings theme assets under assets/rankings/.
+     * Decorative AI plates/ornaments (png/webp atmosphere, clipart crowns) stay off
+     * while kchw_hw_decorative_ai_art_enabled() is false — CSS/geometry only.
      */
     function hw_rankings_asset_url($filename) {
         $filename = ltrim((string) $filename, '/');
         if ($filename === '') {
             return '';
+        }
+        if (function_exists('kchw_hw_decorative_ai_art_enabled') && !kchw_hw_decorative_ai_art_enabled()) {
+            $base = strtolower($filename);
+            $blocked = (
+                strpos($base, 'atmosphere') !== false
+                || strpos($base, 'hearth-wash') !== false
+                || strpos($base, 'crown') !== false
+                || strpos($base, 'plinth') !== false
+                || strpos($base, 'laurel') !== false
+                || strpos($base, 'podium') !== false
+                || preg_match('/\.(png|webp|jpe?g)$/', $base)
+            );
+            if ($blocked) {
+                return '';
+            }
         }
         $path = trailingslashit(get_stylesheet_directory()) . 'assets/rankings/' . $filename;
         if (!is_readable($path)) {

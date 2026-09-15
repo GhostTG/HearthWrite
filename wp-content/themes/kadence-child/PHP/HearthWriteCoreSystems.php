@@ -6001,6 +6001,10 @@ function hw_explore_polish_enabled() {
 }
 
 function hw_explore_wash_urls() {
+    /* Decorative AI atmosphere plates unwired — CSS canvas only. */
+    if (function_exists('kchw_hw_decorative_ai_art_enabled') && !kchw_hw_decorative_ai_art_enabled()) {
+        return ['atmosphere' => '', 'mtime' => ''];
+    }
     $theme_uri = get_stylesheet_directory_uri();
     $candidates = [
         'assets/backgrounds/hw-hearth-atmosphere.webp',
@@ -6486,7 +6490,7 @@ add_action('wp', static function () {
 
 /**
  * Homepage parchment-light (cream canvas + orange-brown accents) — on by default.
- * Locked visual direction for homepage; disables Quiet flanks / Hearth Wash plates.
+ * Locked visual direction: CSS + geometric chrome only (no Recraft / AI hero plates).
  * Off: define HW_HOME_PARCHMENT_LIGHT as false, or:
  *   add_filter( 'hw_homepage_parchment_light_enabled', '__return_false' );
  */
@@ -6498,12 +6502,15 @@ function hw_homepage_parchment_light_enabled() {
 }
 
 /**
- * Homepage D2 Quiet hearth flanks (shelves L / fireplace R) — OFF by default.
- * Fights parchment-light; muddy when blended. Opt in only:
+ * Homepage D2 Quiet hearth flanks (AI atmosphere plate) — OFF by default.
+ * Hard rule: decorative AI art disabled; parchment-light uses CSS canvas only.
+ * Legacy opt-in only when HW_DECORATIVE_AI_ART is true AND:
  *   define HW_HOME_HEARTH_FLANKS as true, or add_filter( 'hw_homepage_hearth_flanks_enabled', '__return_true' );
- * Always skipped when parchment-light or full Hearth Wash is enabled.
  */
 function hw_homepage_hearth_flanks_enabled() {
+    if (function_exists('kchw_hw_decorative_ai_art_enabled') && !kchw_hw_decorative_ai_art_enabled()) {
+        return false;
+    }
     if (function_exists('hw_homepage_parchment_light_enabled') && hw_homepage_parchment_light_enabled()) {
         return false;
     }
@@ -6515,6 +6522,7 @@ function hw_homepage_hearth_flanks_enabled() {
 
 /**
  * Asset URLs for D2 Quiet full-bleed room atmosphere.
+ * Returns empty while decorative AI art is disabled.
  *
  * @return array{atmosphere:string}
  */
@@ -6524,6 +6532,9 @@ function hw_homepage_hearth_flanks_urls() {
         return $cached;
     }
     $cached = ['atmosphere' => ''];
+    if (function_exists('kchw_hw_decorative_ai_art_enabled') && !kchw_hw_decorative_ai_art_enabled()) {
+        return $cached;
+    }
     if (!function_exists('get_stylesheet_directory') || !function_exists('get_stylesheet_directory_uri')) {
         return $cached;
     }
@@ -6545,13 +6556,14 @@ function hw_homepage_hearth_flanks_urls() {
 }
 
 /**
- * Homepage Hearth Wash atmosphere experiment (off by default).
- * Enable: define HW_HOME_HEARTH_WASH as true in wp-config.php, or:
- *   add_filter( 'hw_homepage_hearth_wash_enabled', '__return_true' );
- * Skipped when parchment-light is enabled (locked homepage direction).
- * See docs/art-direction.md.
+ * Homepage Hearth Wash atmosphere experiment — OFF (decorative AI art).
+ * Skipped when parchment-light is enabled or HW_DECORATIVE_AI_ART is false.
+ * Legacy: define HW_HOME_HEARTH_WASH as true only with decorative AI opt-in.
  */
 function hw_homepage_hearth_wash_enabled() {
+    if (function_exists('kchw_hw_decorative_ai_art_enabled') && !kchw_hw_decorative_ai_art_enabled()) {
+        return false;
+    }
     if (function_exists('hw_homepage_parchment_light_enabled') && hw_homepage_parchment_light_enabled()) {
         return false;
     }
@@ -6562,13 +6574,17 @@ function hw_homepage_hearth_wash_enabled() {
 }
 
 /**
- * Resolved atmosphere + grain URLs for homepage wash layers (empty if missing).
+ * Resolved atmosphere + grain URLs for homepage wash layers (empty if missing / AI off).
  *
  * @return array{atmosphere:string,grain:string}
  */
 function hw_homepage_hearth_wash_urls() {
     static $cached = null;
     if ($cached !== null) {
+        return $cached;
+    }
+    if (function_exists('kchw_hw_decorative_ai_art_enabled') && !kchw_hw_decorative_ai_art_enabled()) {
+        $cached = ['atmosphere' => '', 'grain' => ''];
         return $cached;
     }
     $base = trailingslashit(get_stylesheet_directory());

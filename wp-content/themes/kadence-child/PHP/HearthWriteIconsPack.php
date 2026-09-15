@@ -13,12 +13,15 @@ if (!defined('ABSPATH')) exit;
 
 /**
  * File-based icons (Recraft genre + rank SVGs) — OFF on live paths by default.
- * Audit kill list: autotraced SVGs read as orange mud at UI size.
- * Re-enable only with: add_filter( 'hw_icon_file_assets_enabled', '__return_true' );
- * Stroke pack via hw_icon() remains the live icon language.
+ * Hard rule: no decorative AI / autotrace art on live UI; stroke pack only.
+ * Re-enable only with HW_DECORATIVE_AI_ART / hw_decorative_ai_art_enabled, or:
+ *   add_filter( 'hw_icon_file_assets_enabled', '__return_true' );
  */
 if (!function_exists('hw_icon_file_assets_enabled')) {
     function hw_icon_file_assets_enabled() {
+        if (function_exists('kchw_hw_decorative_ai_art_enabled') && !kchw_hw_decorative_ai_art_enabled()) {
+            return false;
+        }
         if (defined('HW_ICON_FILE_ASSETS')) {
             return (bool) HW_ICON_FILE_ASSETS;
         }

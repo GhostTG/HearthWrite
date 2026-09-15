@@ -453,11 +453,29 @@ function kchw_hw_side_panels_active() {
 }
 
 /**
- * Ember PNG side pillars — off by default (legacy fantasy columns).
+ * Decorative AI illustration (Recraft plates, autotrace ornaments, AI atmosphere).
+ * HARD OFF by default — site visuals are CSS + geometric/stroke art only.
+ * Story/user-uploaded book covers remain allowed.
+ * Opt in (legacy experiments only): define HW_DECORATIVE_AI_ART as true, or
+ *   add_filter( 'hw_decorative_ai_art_enabled', '__return_true' );
+ */
+function kchw_hw_decorative_ai_art_enabled() {
+    if (defined('HW_DECORATIVE_AI_ART')) {
+        return (bool) HW_DECORATIVE_AI_ART;
+    }
+    return (bool) apply_filters('hw_decorative_ai_art_enabled', false);
+}
+
+/**
+ * Ember PNG side pillars — off by default (legacy fantasy columns / AI plates).
+ * Also blocked while decorative AI art is disabled (sitewide hard rule).
  * Enable: define HW_SIDE_PILLARS as true in wp-config.php, or:
  *   add_filter( 'hw_side_pillars_enabled', '__return_true' );
  */
 function kchw_hw_side_pillars_enabled() {
+    if (function_exists('kchw_hw_decorative_ai_art_enabled') && !kchw_hw_decorative_ai_art_enabled()) {
+        return false;
+    }
     if (defined('HW_SIDE_PILLARS')) {
         return (bool) HW_SIDE_PILLARS;
     }
