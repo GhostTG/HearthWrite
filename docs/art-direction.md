@@ -251,13 +251,15 @@ When polishing an existing page **without** changing architecture:
 
 | Layer | Default | Control |
 |-------|---------|---------|
-| **D2 Quiet hearth flanks** (shelves L / fireplace R) | **On** for `[hearthwrite_homepage]` bleed | `HW_HOME_HEARTH_FLANKS` / `hw_homepage_hearth_flanks_enabled` |
-| Full Hearth Wash plate | Off | `HW_HOME_HEARTH_WASH` / `hw_homepage_hearth_wash_enabled` |
+| Full Hearth Wash plate | **On** for `[hearthwrite_homepage]` bleed | `HW_HOME_HEARTH_WASH` / `hw_homepage_hearth_wash_enabled` |
+| **D2 Quiet hearth flanks** (shelves L / fireplace R) | **Off** (fights Wash medium) | `HW_HOME_HEARTH_FLANKS` / `hw_homepage_hearth_flanks_enabled` |
 | Legacy PNG pillars | Off | `HW_SIDE_PILLARS` / `hw_side_pillars_enabled` |
 
-D2 Quiet assets: `assets/backgrounds/hw-hearth-quiet-atmosphere.png` (full-bleed room plate: shelves L / hearth R). Markup: `kchw_hw_render_hearth_flanks_markup()`; body class `hw-hearth-flanks-home`; paint in `HearthWriteSidePanels.css` (plate + center veil + soft side boosts). Hides below `1280px`. Full wash, when enabled, replaces Quiet atmosphere.
+**Locked live plate:** `assets/backgrounds/hw-home-atmosphere-watercolor-v12-wide.png` (continuous watercolor room). Grain: `hw-home-watercolor-grain-ember-v13c.webp` at ~8% overlay. Markup: `kchw_hw_render_hearth_wash_flanks_markup()`; body class `hw-hearth-wash-home`; paint in `HearthWriteSidePanels.css` — stack **void → plate (cover, no soft-light) → grain 4–12% → glass**. Soft center scrim + light side boosts. Hides below `1280px`.
 
-**Compose note (full wash):** Cinematic **full-bleed plate** + soft center veil + long-dissolve side boosts. Prefer `assets/backgrounds/hw-hearth-wash-hero-v15.png`. Markup: `kchw_hw_render_hearth_wash_flanks_markup()`.
+D2 Quiet (legacy opt-in): `assets/backgrounds/hw-hearth-quiet-atmosphere.png`. Markup: `kchw_hw_render_hearth_flanks_markup()`; body class `hw-hearth-flanks-home`. Do not re-enable as default — 0.48 soft-light crush was the mud problem.
+
+**Compose note (full wash):** Prefer the locked v12-wide continuous room over Quiet tavern and over v15 “sticker flanks.” Fallbacks in `hw_homepage_hearth_wash_urls()` if the locked file is missing.
 
 ---
 

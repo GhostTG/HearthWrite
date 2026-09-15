@@ -1,8 +1,9 @@
-## Live: D2 Quiet (shipped)
+## Live: Hearth Wash (shipped)
 
-Homepage uses a **full-bleed Quiet room atmosphere** (shelves + hearth), not thin side strips.
+Homepage uses a **full-bleed Hearth Wash watercolor room** behind glass (void → plate → grain → glass).
 
-- Plate: `assets/backgrounds/hw-hearth-quiet-atmosphere.png` (extracted from D2 Quiet mockup)
-- Fallback: `hw-hearth-quiet-atmosphere-alt.png`
-- Toggle off: `define( 'HW_HOME_HEARTH_FLANKS', false );`
-- Mockup reference: `mockup-side-panels-d2-cohesive-quiet.png`
+- Locked plate: `assets/backgrounds/hw-home-atmosphere-watercolor-v12-wide.png`
+- Grain: `assets/backgrounds/hw-home-watercolor-grain-ember-v13c.webp` (~8% overlay)
+- Toggle off wash: `define( 'HW_HOME_HEARTH_WASH', false );`
+- Quiet tavern (legacy opt-in only): `define( 'HW_HOME_HEARTH_FLANKS', true );` — do not re-enable as default
+- Mockup reference: `mockup-hearth-wash-homepage.png`

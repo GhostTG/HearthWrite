@@ -2887,11 +2887,11 @@ body.hw-homepage-bleed .hw-homepage-shell--v11{
 }
 
 /* ============================================================
-   Hearth Wash — homepage atmosphere experiment
-   Continuous plate + veil live in HearthWriteSidePanels.css.
+   Hearth Wash — live homepage atmosphere (default on)
+   Continuous plate + grain + veil live in HearthWriteSidePanels.css.
    This block: transparent chrome so plate shows through, and
-   solid UI so features keep priority over atmosphere.
-   Off by default. Enable: define HW_HOME_HEARTH_WASH true in wp-config.
+   glass UI so features keep priority over atmosphere.
+   Off: define HW_HOME_HEARTH_WASH false in wp-config.
    ============================================================ */
 
 /* Let the wash plate show through — no opaque void slab over art */

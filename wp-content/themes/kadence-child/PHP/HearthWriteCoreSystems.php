@@ -6483,16 +6483,17 @@ add_action('wp', static function () {
 }, 0);
 
 /**
- * Homepage D2 Quiet hearth flanks (shelves L / fireplace R) — on by default for bleed homepage.
- * Off: define HW_HOME_HEARTH_FLANKS as false, or:
- *   add_filter( 'hw_homepage_hearth_flanks_enabled', '__return_false' );
+ * Homepage D2 Quiet hearth flanks (shelves L / fireplace R) — off by default.
+ * Hearth Wash is the live homepage atmosphere; Quiet fights that medium.
+ * On (legacy): define HW_HOME_HEARTH_FLANKS as true, or:
+ *   add_filter( 'hw_homepage_hearth_flanks_enabled', '__return_true' );
  * Skipped when full Hearth Wash is enabled.
  */
 function hw_homepage_hearth_flanks_enabled() {
     if (defined('HW_HOME_HEARTH_FLANKS')) {
         return (bool) HW_HOME_HEARTH_FLANKS;
     }
-    return (bool) apply_filters('hw_homepage_hearth_flanks_enabled', true);
+    return (bool) apply_filters('hw_homepage_hearth_flanks_enabled', false);
 }
 
 /**
@@ -6527,20 +6528,21 @@ function hw_homepage_hearth_flanks_urls() {
 }
 
 /**
- * Homepage Hearth Wash atmosphere experiment (off by default).
- * Enable: define HW_HOME_HEARTH_WASH as true in wp-config.php, or:
- *   add_filter( 'hw_homepage_hearth_wash_enabled', '__return_true' );
- * See docs/art-direction.md.
+ * Homepage Hearth Wash atmosphere — on by default for bleed homepage.
+ * Off: define HW_HOME_HEARTH_WASH as false in wp-config.php, or:
+ *   add_filter( 'hw_homepage_hearth_wash_enabled', '__return_false' );
+ * See docs/art-direction.md (void → plate → grain → glass).
  */
 function hw_homepage_hearth_wash_enabled() {
     if (defined('HW_HOME_HEARTH_WASH')) {
         return (bool) HW_HOME_HEARTH_WASH;
     }
-    return (bool) apply_filters('hw_homepage_hearth_wash_enabled', false);
+    return (bool) apply_filters('hw_homepage_hearth_wash_enabled', true);
 }
 
 /**
  * Resolved atmosphere + grain URLs for homepage wash layers (empty if missing).
+ * Locked live plate: v12-wide continuous room (not Quiet tavern; not v15 stickers).
  *
  * @return array{atmosphere:string,grain:string}
  */
@@ -6564,10 +6566,11 @@ function hw_homepage_hearth_wash_urls() {
     };
     $cached = [
         'atmosphere' => $pick([
+            // Locked live plate — continuous watercolor room behind glass.
+            'assets/backgrounds/hw-home-atmosphere-watercolor-v12-wide.png',
+            'assets/backgrounds/hw-home-atmosphere-watercolor-v13b-ember-a.webp',
             'assets/backgrounds/hw-hearth-wash-hero-v15.png',
             'assets/backgrounds/hw-hearth-wash-hero-v14.png',
-            'assets/backgrounds/hw-home-atmosphere-watercolor-v13b-ember-a.webp',
-            'assets/backgrounds/hw-home-atmosphere-watercolor-v12-wide.png',
         ]),
         'grain' => $pick([
             'assets/backgrounds/hw-home-watercolor-grain-ember-v13c.webp',

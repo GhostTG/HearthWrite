@@ -115,9 +115,8 @@ body.hw-hearth-flanks-home .hw-homepage-outer {
   }
 }
 
-/* Hearth Wash — continuous cinematic plate (homepage experiment)
-   Sits behind UI (z-index 0). Opaque cards keep priority; plate + soft
-   veil kill the hard void/flank seam. */
+/* Hearth Wash — live homepage stack: void → plate → grain → glass
+   No soft-light / 0.48 crush (that was Quiet mud). Plate sits behind UI. */
 body.hw-hearth-wash-home .hw-side-pillars,
 body.hw-hearth-wash-home .hw-side-pillar,
 body.hw-hearth-wash-home .hw-hearth-flanks {
@@ -132,61 +131,64 @@ body.hw-hearth-wash-home .hw-hearth-wash {
   overflow: hidden;
 }
 
-/* One room atmosphere — even pigment to the edges, soft not harsh */
+/* Continuous room plate — cover, readable pigment (not soft-light fog) */
 body.hw-hearth-wash-home .hw-hearth-wash__plate {
   position: absolute;
-  inset: -8%;
-  width: 116%;
-  height: 116%;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
   object-fit: cover;
-  object-position: 50% 42%;
-  opacity: 0.62;
-  filter: saturate(1.06) brightness(0.94);
+  object-position: 50% 40%;
+  opacity: 0.78;
+  mix-blend-mode: normal;
+  filter: saturate(1.04) brightness(0.92) contrast(1.04);
 }
 
-/* Soft center darken for UI; light warm edge hold (not ember blaze) */
+/* Center scrim for cream type; keep flanks warmer so the room reads */
 body.hw-hearth-wash-home .hw-hearth-wash__veil {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 58% 72% at 50% 40%, rgba(8, 5, 3, 0.68) 0%, rgba(8, 5, 3, 0.36) 48%, transparent 78%),
+    radial-gradient(ellipse 52% 68% at 50% 38%, rgba(8, 5, 3, 0.55) 0%, rgba(8, 5, 3, 0.28) 46%, transparent 76%),
     linear-gradient(90deg,
-      rgba(90, 48, 22, 0.18) 0%,
-      rgba(55, 30, 14, 0.1) 12%,
-      transparent 28%,
-      transparent 72%,
-      rgba(55, 30, 14, 0.1) 88%,
-      rgba(100, 52, 22, 0.2) 100%),
-    linear-gradient(180deg, rgba(10, 7, 5, 0.4) 0%, transparent 18%, transparent 78%, rgba(10, 7, 5, 0.5) 100%);
+      rgba(90, 48, 22, 0.14) 0%,
+      rgba(55, 30, 14, 0.08) 14%,
+      transparent 30%,
+      transparent 70%,
+      rgba(55, 30, 14, 0.08) 86%,
+      rgba(100, 52, 22, 0.16) 100%),
+    linear-gradient(180deg, rgba(10, 7, 5, 0.32) 0%, transparent 16%, transparent 80%, rgba(10, 7, 5, 0.42) 100%);
   mix-blend-mode: normal;
 }
 
-/* Side boosts — gentle, long soft dissolves */
+/* Side boosts — gentle edge hold from the same locked plate */
 body.hw-hearth-wash-home .hw-hearth-wash__flank {
   position: absolute;
   top: 0;
   height: 100%;
-  width: clamp(340px, 30vw, 600px);
-  opacity: 0.68;
+  width: clamp(300px, 26vw, 520px);
+  opacity: 0.42;
   object-fit: cover;
-  filter: saturate(1.08) brightness(1.01);
+  mix-blend-mode: normal;
+  filter: saturate(1.06) brightness(0.98);
 }
 
 body.hw-hearth-wash-home .hw-hearth-wash__flank--left {
   left: 0;
-  object-position: 8% 42%;
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 32%, rgba(0, 0, 0, 0.6) 58%, rgba(0, 0, 0, 0.2) 80%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 32%, rgba(0, 0, 0, 0.6) 58%, rgba(0, 0, 0, 0.2) 80%, transparent 100%);
+  object-position: 6% 40%;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 28%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.18) 78%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 28%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.18) 78%, transparent 100%);
 }
 
 body.hw-hearth-wash-home .hw-hearth-wash__flank--right {
   left: auto;
   right: 0;
-  object-position: 92% 48%;
-  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 32%, rgba(0, 0, 0, 0.6) 58%, rgba(0, 0, 0, 0.2) 80%, transparent 100%);
-  mask-image: linear-gradient(to left, #000 0%, #000 32%, rgba(0, 0, 0, 0.6) 58%, rgba(0, 0, 0, 0.2) 80%, transparent 100%);
+  object-position: 94% 46%;
+  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 28%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.18) 78%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, #000 28%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.18) 78%, transparent 100%);
 }
 
+/* Documented grain veil — 4–12% (mid band for paper tooth without mud) */
 body.hw-hearth-wash-home .hw-hearth-wash__grain {
   position: absolute;
   inset: 0;
@@ -194,8 +196,9 @@ body.hw-hearth-wash-home .hw-hearth-wash__grain {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  opacity: 0.045;
+  opacity: 0.08;
   mix-blend-mode: overlay;
+  pointer-events: none;
 }
 
 /* Keep chrome above the wash stack */
