@@ -6650,13 +6650,34 @@ function hw_home_get_story_card_data($story_id) {
     $author_id = (int) get_post_field('post_author', $story_id);
     $terms = get_the_terms($story_id, 'genre');
     $genre = (!empty($terms) && !is_wp_error($terms) && !empty($terms[0]->name)) ? (string) $terms[0]->name : 'Fantasy';
-    $cover = get_the_post_thumbnail_url($story_id, 'large');
-    if (!$cover) $cover = 'https://via.placeholder.com/480x720?text=Hearthwrite';
+    $cover = '';
+    if (function_exists('hw_ad_resolve_story_cover')) {
+        $resolved = hw_ad_resolve_story_cover($story_id);
+        $cover = (string) ($resolved['url'] ?? '');
+    }
+    if ($cover === '') {
+        $cover = (string) (get_the_post_thumbnail_url($story_id, 'large') ?: get_the_post_thumbnail_url($story_id, 'medium_large') ?: '');
+    }
+    // Remote placeholder hosts are not real covers — use geometric fallback in UI.
+    if ($cover !== '' && preg_match('#(via\\.placeholder\\.com|placehold\\.co|placekitten\\.com|picsum\\.photos)#i', $cover)) {
+        $cover = '';
+    }
+    $has_cover = $cover !== '';
+    $title = (string) get_the_title($story_id);
+    $initials = '';
+    if (function_exists('hw_library_story_initials')) {
+        $initials = (string) hw_library_story_initials($title);
+    } else {
+        $parts = preg_split('/\s+/', trim($title)) ?: [];
+        $initials = strtoupper(substr((string) ($parts[0] ?? 'H'), 0, 1) . substr((string) ($parts[1] ?? 'W'), 0, 1));
+    }
     return [
         'id' => $story_id,
-        'title' => (string) get_the_title($story_id),
+        'title' => $title,
         'url' => (string) get_permalink($story_id),
-        'cover' => (string) $cover,
+        'cover' => $cover,
+        'has_cover' => $has_cover,
+        'initials' => $initials,
         'author' => $author_id > 0 ? (string) get_the_author_meta('display_name', $author_id) : 'Hearthwrite Author',
         'genre' => $genre,
         'rating' => (float) get_post_meta($story_id, 'rating_weighted', true),
@@ -7200,6 +7221,168 @@ function hw_home_get_streak_bar_data() {
     ];
 }
 
+/**
+ * Continue-reading shelf books for parchment-light spine display.
+ * Prefers library continue items; pads from featured/recent snapshot.
+ *
+ * @return list<array<string,mixed>>
+ */
+function hw_home_get_continue_shelf_books($limit = 5) {
+    $limit = max(1, min(8, (int) $limit));
+    $out = [];
+    $seen = [];
+    $reader_key = function_exists('hw_current_user_or_guest_key')
+        ? sanitize_text_field((string) hw_current_user_or_guest_key())
+        : '';
+    if ($reader_key !== '' && function_exists('hw_library_continue_items')) {
+        foreach (hw_library_continue_items($reader_key, $limit) as $item) {
+            $sid = (int) ($item['story_id'] ?? 0);
+            if ($sid <= 0 || isset($seen[$sid])) {
+                continue;
+            }
+            $card = hw_home_get_story_card_data($sid);
+            if (!$card) {
+                continue;
+            }
+            $seen[$sid] = true;
+            $progress = 0;
+            $chapter = '';
+            if (function_exists('hw_library_progress_meta')) {
+                $pm = hw_library_progress_meta($sid);
+                $progress = max(0, min(100, (int) ($pm['progress_pct'] ?? 0)));
+                $chapter = (string) ($pm['chapter_label'] ?? '');
+            }
+            if ($chapter === '') {
+                if (function_exists('hw_get_last_read_chapter_id')) {
+                    $cid = (int) hw_get_last_read_chapter_id($sid);
+                    if ($cid > 0) {
+                        $chapter = (string) get_the_title($cid);
+                    }
+                }
+            }
+            if ($chapter === '') {
+                $latest = hw_home_get_latest_published_chapter_row($sid);
+                $chapter = $latest ? (string) ($latest['display'] ?? $latest['title'] ?? '') : '';
+            }
+            $card['url'] = (string) ($item['url'] ?? $card['url']);
+            $card['last_chapter'] = $chapter;
+            $card['progress'] = $progress;
+            $out[] = $card;
+            if (count($out) >= $limit) {
+                return $out;
+            }
+        }
+    }
+    $seed = hw_home_get_continue_reading_card();
+    if (is_array($seed) && !empty($seed['id']) && !isset($seen[(int) $seed['id']])) {
+        $seen[(int) $seed['id']] = true;
+        $out[] = [
+            'id' => (int) $seed['id'],
+            'title' => (string) ($seed['title'] ?? ''),
+            'url' => (string) ($seed['url'] ?? ''),
+            'cover' => (string) ($seed['cover'] ?? ''),
+            'has_cover' => !empty($seed['cover']) && !preg_match('#(via\\.placeholder\\.com|placehold\\.co)#i', (string) ($seed['cover'] ?? '')),
+            'initials' => '',
+            'author' => (string) ($seed['author'] ?? ''),
+            'last_chapter' => (string) ($seed['last_chapter'] ?? ''),
+            'progress' => max(0, min(100, (int) ($seed['progress'] ?? 0))),
+        ];
+    }
+    foreach (array_merge(
+        [(int) hw_home_get_featured_story_id()],
+        array_map('absint', (array) hw_home_get_snapshot_section_ids('recent_ids')),
+        array_map('absint', (array) hw_home_get_snapshot_section_ids('trending_ids'))
+    ) as $sid) {
+        if ($sid <= 0 || isset($seen[$sid]) || count($out) >= $limit) {
+            continue;
+        }
+        $card = hw_home_get_story_card_data($sid);
+        if (!$card) {
+            continue;
+        }
+        $seen[$sid] = true;
+        $card['last_chapter'] = '';
+        $card['progress'] = 0;
+        $latest = hw_home_get_latest_published_chapter_row($sid);
+        if ($latest) {
+            $card['last_chapter'] = (string) ($latest['display'] ?? $latest['title'] ?? '');
+        }
+        $out[] = $card;
+    }
+    return array_slice($out, 0, $limit);
+}
+
+/**
+ * Geometric cover face (spine stripe + initials) when a story has no upload.
+ */
+function hw_home_render_cover_media(array $story, $class = '') {
+    $title = (string) ($story['title'] ?? '');
+    $cover = (string) ($story['cover'] ?? '');
+    $has_cover = !empty($story['has_cover']) && $cover !== '';
+    if (!$has_cover && $cover !== '' && !preg_match('#(via\\.placeholder\\.com|placehold\\.co|placekitten\\.com|picsum\\.photos)#i', $cover)) {
+        $has_cover = true;
+    }
+    $initials = (string) ($story['initials'] ?? '');
+    if ($initials === '' && $title !== '') {
+        $parts = preg_split('/\s+/', trim($title)) ?: [];
+        $initials = strtoupper(substr((string) ($parts[0] ?? 'H'), 0, 1) . substr((string) ($parts[1] ?? 'W'), 0, 1));
+    }
+    $hue = abs(crc32(strtolower($title !== '' ? $title : 'hearth'))) % 360;
+    if ($has_cover) {
+        printf(
+            '<img class="%1$s" src="%2$s" alt="%3$s" loading="lazy" decoding="async" width="480" height="720" />',
+            esc_attr(trim('hw-home-cover-img ' . $class)),
+            esc_url($cover),
+            esc_attr($title)
+        );
+        return;
+    }
+    ?>
+    <span class="hw-home-cover-face <?php echo esc_attr($class); ?>" style="--hw-home-face-hue:<?php echo esc_attr((string) $hue); ?>" aria-hidden="true">
+        <span class="hw-home-cover-face__wash"></span>
+        <span class="hw-home-cover-face__spine"></span>
+        <span class="hw-home-cover-face__initials"><?php echo esc_html($initials !== '' ? $initials : 'HW'); ?></span>
+    </span>
+    <?php
+}
+
+/**
+ * Spine display shelf book (studio/library geometric book: spine + cover + pages).
+ *
+ * @param array<string,mixed> $book
+ */
+function hw_home_render_spine_shelf_book(array $book) {
+    $title = (string) ($book['title'] ?? __('Story', 'default'));
+    $url = (string) ($book['url'] ?? '#');
+    $chapter = (string) ($book['last_chapter'] ?? '');
+    $progress = max(0, min(100, (int) ($book['progress'] ?? 0)));
+    ?>
+    <article class="hw-home-spine-book">
+        <a class="hw-home-spine-book__link" href="<?php echo esc_url($url); ?>" title="<?php echo esc_attr($title); ?>">
+            <span class="hw-home-spine-book__body">
+                <span class="hw-home-spine-book__spine" aria-hidden="true"><span class="hw-home-spine-book__spine-line"></span></span>
+                <span class="hw-home-spine-book__cover">
+                    <?php hw_home_render_cover_media($book); ?>
+                    <span class="hw-home-spine-book__frame" aria-hidden="true"></span>
+                </span>
+                <span class="hw-home-spine-book__pages" aria-hidden="true"></span>
+            </span>
+            <span class="hw-home-spine-book__meta">
+                <span class="hw-home-spine-book__title"><?php echo esc_html($title); ?></span>
+                <?php if ($chapter !== '') : ?>
+                    <span class="hw-home-spine-book__chapter"><?php echo esc_html($chapter); ?><?php echo $progress > 0 ? ' · ' . esc_html((string) $progress) . '%' : ''; ?></span>
+                <?php elseif ($progress > 0) : ?>
+                    <span class="hw-home-spine-book__chapter"><?php echo esc_html((string) $progress); ?>%</span>
+                <?php endif; ?>
+                <?php if ($progress > 0) : ?>
+                    <span class="hw-home-spine-book__progress" aria-hidden="true"><span style="width:<?php echo esc_attr((string) $progress); ?>%"></span></span>
+                <?php endif; ?>
+            </span>
+        </a>
+    </article>
+    <?php
+}
+
 function hw_home_get_continue_reading_card() {
     global $wpdb;
     $story_id = 0;
@@ -7657,7 +7840,7 @@ function hw_home_render_card($story, $for_rail = false, $variant = '', $rank = 0
     <article class="hw-home-card<?php echo $rail . ($rising_card ? ' hw-home-card--rising' : '') . ($extra_class !== '' ? esc_attr($extra_class) : ''); ?><?php echo $rank > 0 ? ' hw-home-card--ranked' : ''; ?>">
         <a class="hw-home-card-cover" href="<?php echo esc_url($story['url']); ?>">
             <?php if ($rank > 0): ?><?php echo hw_home_card_rank_markup($rank); ?><?php endif; ?>
-            <img src="<?php echo esc_url($story['cover']); ?>" alt="<?php echo esc_attr($story['title']); ?>" loading="<?php echo $rank === 1 ? 'eager' : 'lazy'; ?>" decoding="async">
+            <?php hw_home_render_cover_media($story); ?>
         </a>
         <div class="hw-home-card-body">
             <?php if ($genre_label !== ''): ?>
@@ -7737,10 +7920,11 @@ function hw_home_render_latest_update_row($story) {
     $rating = isset($story['rating']) ? (float) $story['rating'] : 0.0;
     $views = max(0, (int) ($story['views'] ?? 0));
     $readers = max(0, (int) ($story['readers'] ?? 0));
+    $has_cover = !empty($story['has_cover']) && !empty($story['cover']);
     ?>
-    <article class="hw-home-update-row">
+    <article class="hw-home-update-row<?php echo $has_cover ? ' has-cover' : ' has-cover-fallback'; ?>">
         <a class="hw-home-update-cover" href="<?php echo esc_url($link); ?>">
-            <img src="<?php echo esc_url($story['cover']); ?>" alt="<?php echo esc_attr($story['title']); ?>" loading="lazy" decoding="async">
+            <?php hw_home_render_cover_media($story); ?>
         </a>
         <div class="hw-home-update-main">
             <div class="hw-home-update-top">
@@ -8101,6 +8285,9 @@ function hw_homepage_shortcode($atts = []) {
     $continue_last_label = function_exists('hw_home_format_continue_last_read_label')
         ? hw_home_format_continue_last_read_label($continue_last_hours)
         : sprintf(__('LAST READ %dH AGO', 'default'), $continue_last_hours);
+    $continue_shelf = function_exists('hw_home_get_continue_shelf_books')
+        ? hw_home_get_continue_shelf_books(5)
+        : [];
     $prompt_url = hw_home_get_weekly_prompt_url();
     $prompt_card = function_exists('hw_arena_get_homepage_card') ? hw_arena_get_homepage_card() : null;
     if (!is_array($prompt_card)) {
@@ -8228,7 +8415,7 @@ function hw_homepage_shortcode($atts = []) {
                         <article class="hw-featured-final-card<?php echo $index === 0 ? ' is-active' : ''; ?>" data-hw-featured-slide="<?php echo esc_attr($index); ?>">
                             <div class="hw-featured-final-card__inner">
                                 <a class="hw-featured-final-cover" href="<?php echo esc_url($story['url']); ?>">
-                                    <img src="<?php echo esc_url($story['cover']); ?>" alt="<?php echo esc_attr($story['title']); ?>" width="480" height="720" loading="<?php echo $index === 0 ? 'eager' : 'lazy'; ?>" decoding="async">
+                                    <?php hw_home_render_cover_media($story); ?>
                                 </a>
                                 <div class="hw-featured-final-divider" aria-hidden="true">
                                     <span class="hw-featured-final-divider__line"></span>
@@ -8367,17 +8554,76 @@ function hw_homepage_shortcode($atts = []) {
                 </div>
                 <?php if ($parchment_light): ?>
                     <span class="hw-home-prompt-band__deco" aria-hidden="true">
-                        <svg viewBox="0 0 88 72" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
-                            <path d="M10 68V40h14v28H10Zm18 0V30h14v38H28Zm18 0V22h14v46H46Zm18 0V14h14v54H64Z" fill="currentColor" opacity=".55"/>
-                            <path d="M58 14h26v20H68c0-6-4-12-10-14Z" stroke="currentColor" stroke-width="2.2" opacity=".7"/>
-                            <circle cx="74" cy="24" r="2.2" fill="currentColor"/>
+                        <svg viewBox="0 0 140 112" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                            <defs>
+                                <linearGradient id="hwHomePromptGlow" x1="92" y1="8" x2="132" y2="96" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#fff8f0" stop-opacity=".7"/>
+                                    <stop offset=".55" stop-color="#ffe2c4" stop-opacity=".28"/>
+                                    <stop offset="1" stop-color="#fff4e8" stop-opacity="0"/>
+                                </linearGradient>
+                                <radialGradient id="hwHomePromptOrb" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(118 34) rotate(90) scale(18)">
+                                    <stop stop-color="#fffaf4" stop-opacity=".95"/>
+                                    <stop offset="1" stop-color="#fff4e8" stop-opacity="0"/>
+                                </radialGradient>
+                            </defs>
+                            <!-- ground -->
+                            <path d="M6 104h128" stroke="currentColor" stroke-opacity=".22" stroke-width="2.5" stroke-linecap="round"/>
+                            <!-- ascending steps -->
+                            <path d="M10 104V72h20v32H10Z" fill="currentColor" fill-opacity=".28"/>
+                            <path d="M30 104V58h22v46H30Z" fill="currentColor" fill-opacity=".38"/>
+                            <path d="M52 104V42h24v62H52Z" fill="currentColor" fill-opacity=".48"/>
+                            <path d="M76 104V28h26v76H76Z" fill="currentColor" fill-opacity=".58"/>
+                            <path d="M14 72h12M34 58h14M56 42h16M80 28h18" stroke="#fff4e8" stroke-opacity=".32" stroke-width="1.6" stroke-linecap="round"/>
+                            <!-- portal arch -->
+                            <path d="M98 28h36v54c0 2-1 4-3 4h-14c-2.5-14-10.5-26-19-30V28Z" fill="url(#hwHomePromptGlow)"/>
+                            <path d="M98 28h36v54c0 2-1 4-3 4h-14c-2.5-14-10.5-26-19-30V28Z" stroke="currentColor" stroke-opacity=".85" stroke-width="2.6" stroke-linejoin="round"/>
+                            <path d="M104 28c0-16 10-26 22-28" stroke="#fff8f0" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+                            <circle cx="118" cy="34" r="18" fill="url(#hwHomePromptOrb)"/>
+                            <circle cx="118" cy="36" r="3.4" fill="#fffaf4" fill-opacity=".95"/>
+                            <!-- soft geometric sparks -->
+                            <circle cx="108" cy="18" r="1.4" fill="#fff8f0" fill-opacity=".7"/>
+                            <circle cx="128" cy="22" r="1.1" fill="#fff8f0" fill-opacity=".55"/>
+                            <circle cx="122" cy="12" r="0.9" fill="#fff8f0" fill-opacity=".45"/>
+                            <path d="M112 70h14" stroke="#fff4e8" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>
                         </svg>
                     </span>
                 <?php endif; ?>
             </div>
         </section>
 
-        <section class="hw-home-mid-row" aria-label="<?php echo esc_attr__('Continue reading and latest chapters', 'default'); ?>">
+        <section class="hw-home-mid-row<?php echo $parchment_light ? ' hw-home-mid-row--spine' : ''; ?>" aria-label="<?php echo esc_attr__('Continue reading and latest chapters', 'default'); ?>">
+            <?php if ($parchment_light): ?>
+                <section class="hw-home-spine-shelf" aria-label="<?php echo esc_attr__('Continue reading', 'default'); ?>">
+                    <div class="hw-home-spine-shelf__head">
+                        <h3><?php echo esc_html__('Continue Reading', 'default'); ?></h3>
+                        <a class="hw-home-updates-all" href="<?php echo esc_url(home_url('/library/')); ?>"><?php echo esc_html__('View all', 'default'); ?> →</a>
+                    </div>
+                    <div class="hw-home-spine-shelf__stage">
+                        <div class="hw-home-spine-shelf__rail" aria-hidden="true"></div>
+                        <div class="hw-home-spine-shelf__books">
+                            <?php if (!empty($continue_shelf)): ?>
+                                <?php foreach ($continue_shelf as $shelf_book) {
+                                    hw_home_render_spine_shelf_book($shelf_book);
+                                } ?>
+                            <?php elseif ($continue): ?>
+                                <?php
+                                hw_home_render_spine_shelf_book([
+                                    'title' => (string) ($continue['title'] ?? ''),
+                                    'url' => (string) ($continue['url'] ?? '#'),
+                                    'cover' => (string) ($continue['cover'] ?? ''),
+                                    'has_cover' => !empty($continue['cover']),
+                                    'last_chapter' => (string) ($continue['last_chapter'] ?? ''),
+                                    'progress' => $continue_progress,
+                                ]);
+                                ?>
+                            <?php else: ?>
+                                <p class="hw-home-empty"><?php echo esc_html__('Start reading a story and your progress will appear here.', 'default'); ?></p>
+                            <?php endif; ?>
+                        </div>
+                        <div class="hw-home-spine-shelf__ledge" aria-hidden="true"></div>
+                    </div>
+                </section>
+            <?php else: ?>
             <article class="hw-home-feature-card hw-home-continue-card">
                 <div class="hw-home-continue-head">
                     <h3><?php echo esc_html__('Continue Reading', 'default'); ?></h3>
@@ -8385,7 +8631,7 @@ function hw_homepage_shortcode($atts = []) {
                 <?php if ($continue): ?>
                     <div class="hw-home-continue-inner">
                         <a class="hw-home-continue-cover" href="<?php echo esc_url($continue['url']); ?>">
-                            <img src="<?php echo esc_url($continue['cover']); ?>" alt="<?php echo esc_attr($continue['title']); ?>" loading="eager" decoding="async">
+                            <?php hw_home_render_cover_media($continue); ?>
                         </a>
                         <div class="hw-home-continue-main">
                             <strong class="hw-home-continue-title"><a href="<?php echo esc_url($continue['url']); ?>"><?php echo esc_html($continue['title']); ?></a></strong>
@@ -8415,6 +8661,7 @@ function hw_homepage_shortcode($atts = []) {
                     <p class="hw-home-empty"><?php echo esc_html__('Start reading a story and your progress will appear here.', 'default'); ?></p>
                 <?php endif; ?>
             </article>
+            <?php endif; ?>
 
             <section class="hw-home-feature-card hw-home-latest-card">
                 <div class="hw-home-updates-head-inner">
