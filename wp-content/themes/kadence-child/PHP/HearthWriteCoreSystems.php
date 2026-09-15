@@ -7222,8 +7222,8 @@ function hw_home_get_streak_bar_data() {
 }
 
 /**
- * Continue-reading shelf books for parchment-light spine display.
- * Prefers library continue items; pads from featured/recent snapshot.
+ * Continue-reading face-out books for parchment-light mid-row (covers face the reader).
+ * Not the bottom spine-out display.
  *
  * @return list<array<string,mixed>>
  */
@@ -7313,6 +7313,48 @@ function hw_home_get_continue_shelf_books($limit = 5) {
 }
 
 /**
+ * Bottom-of-homepage spine-out shelf: stories with spines facing the viewer.
+ * Prefer popular → trending → recent from the snapshot (real catalog, no invented rows).
+ *
+ * @return list<array<string,mixed>>
+ */
+function hw_home_get_spine_display_books($limit = 14) {
+    $limit = max(4, min(24, (int) $limit));
+    $out = [];
+    $seen = [];
+    $pools = [
+        array_map('absint', (array) hw_home_get_snapshot_section_ids('popular_ids')),
+        array_map('absint', (array) hw_home_get_snapshot_section_ids('trending_ids')),
+        array_map('absint', (array) hw_home_get_snapshot_section_ids('recent_ids')),
+        array_map('absint', (array) hw_home_get_snapshot_section_ids('hidden_gem_ids')),
+        [(int) hw_home_get_featured_story_id()],
+    ];
+    foreach ($pools as $pool) {
+        foreach ($pool as $sid) {
+            $sid = (int) $sid;
+            if ($sid <= 0 || isset($seen[$sid])) {
+                continue;
+            }
+            $card = hw_home_get_story_card_data($sid);
+            if (!$card) {
+                continue;
+            }
+            $seen[$sid] = true;
+            $title = (string) ($card['title'] ?? '');
+            $hash = abs(crc32(strtolower($title !== '' ? $title : ('story-' . $sid))));
+            $card['spine_hue'] = $hash % 360;
+            $card['spine_w'] = 28 + ($hash % 18);
+            $card['spine_h'] = 148 + (($hash >> 3) % 44);
+            $out[] = $card;
+            if (count($out) >= $limit) {
+                return $out;
+            }
+        }
+    }
+    return $out;
+}
+
+/**
  * Geometric cover face (spine stripe + initials) when a story has no upload.
  */
 function hw_home_render_cover_media(array $story, $class = '') {
@@ -7347,40 +7389,72 @@ function hw_home_render_cover_media(array $story, $class = '') {
 }
 
 /**
- * Spine display shelf book (studio/library geometric book: spine + cover + pages).
+ * Mid-row continue book — face-out cover (north-star Continue Reading), not spine-out.
  *
  * @param array<string,mixed> $book
  */
-function hw_home_render_spine_shelf_book(array $book) {
+function hw_home_render_continue_face_book(array $book) {
     $title = (string) ($book['title'] ?? __('Story', 'default'));
     $url = (string) ($book['url'] ?? '#');
     $chapter = (string) ($book['last_chapter'] ?? '');
     $progress = max(0, min(100, (int) ($book['progress'] ?? 0)));
     ?>
-    <article class="hw-home-spine-book">
-        <a class="hw-home-spine-book__link" href="<?php echo esc_url($url); ?>" title="<?php echo esc_attr($title); ?>">
-            <span class="hw-home-spine-book__body">
-                <span class="hw-home-spine-book__spine" aria-hidden="true"><span class="hw-home-spine-book__spine-line"></span></span>
-                <span class="hw-home-spine-book__cover">
-                    <?php hw_home_render_cover_media($book); ?>
-                    <span class="hw-home-spine-book__frame" aria-hidden="true"></span>
-                </span>
-                <span class="hw-home-spine-book__pages" aria-hidden="true"></span>
+    <article class="hw-home-continue-face">
+        <a class="hw-home-continue-face__link" href="<?php echo esc_url($url); ?>" title="<?php echo esc_attr($title); ?>">
+            <span class="hw-home-continue-face__cover">
+                <?php hw_home_render_cover_media($book); ?>
             </span>
-            <span class="hw-home-spine-book__meta">
-                <span class="hw-home-spine-book__title"><?php echo esc_html($title); ?></span>
+            <span class="hw-home-continue-face__meta">
+                <span class="hw-home-continue-face__title"><?php echo esc_html($title); ?></span>
                 <?php if ($chapter !== '') : ?>
-                    <span class="hw-home-spine-book__chapter"><?php echo esc_html($chapter); ?><?php echo $progress > 0 ? ' · ' . esc_html((string) $progress) . '%' : ''; ?></span>
+                    <span class="hw-home-continue-face__chapter"><?php echo esc_html($chapter); ?><?php echo $progress > 0 ? ' · ' . esc_html((string) $progress) . '%' : ''; ?></span>
                 <?php elseif ($progress > 0) : ?>
-                    <span class="hw-home-spine-book__chapter"><?php echo esc_html((string) $progress); ?>%</span>
-                <?php endif; ?>
-                <?php if ($progress > 0) : ?>
-                    <span class="hw-home-spine-book__progress" aria-hidden="true"><span style="width:<?php echo esc_attr((string) $progress); ?>%"></span></span>
+                    <span class="hw-home-continue-face__chapter"><?php echo esc_html((string) $progress); ?>%</span>
                 <?php endif; ?>
             </span>
         </a>
     </article>
     <?php
+}
+
+/**
+ * Bottom spine-out book — narrow spine facing the viewer (vertical title).
+ *
+ * @param array<string,mixed> $book
+ */
+function hw_home_render_spine_out_book(array $book) {
+    $title = (string) ($book['title'] ?? __('Story', 'default'));
+    $url = (string) ($book['url'] ?? '#');
+    $hue = isset($book['spine_hue']) ? (int) $book['spine_hue'] : (abs(crc32(strtolower($title))) % 360);
+    $w = isset($book['spine_w']) ? max(24, min(48, (int) $book['spine_w'])) : 34;
+    $h = isset($book['spine_h']) ? max(130, min(200, (int) $book['spine_h'])) : 168;
+    $short = $title;
+    if (function_exists('mb_strlen') && mb_strlen($short) > 28) {
+        $short = mb_substr($short, 0, 27) . '…';
+    } elseif (strlen($short) > 28) {
+        $short = substr($short, 0, 27) . '…';
+    }
+    ?>
+    <article class="hw-home-spine-out" style="--hw-spine-hue:<?php echo esc_attr((string) $hue); ?>;--hw-spine-w:<?php echo esc_attr((string) $w); ?>px;--hw-spine-h:<?php echo esc_attr((string) $h); ?>px;">
+        <a class="hw-home-spine-out__link" href="<?php echo esc_url($url); ?>" title="<?php echo esc_attr($title); ?>">
+            <span class="hw-home-spine-out__body" aria-hidden="true">
+                <span class="hw-home-spine-out__edge hw-home-spine-out__edge--left"></span>
+                <span class="hw-home-spine-out__face">
+                    <span class="hw-home-spine-out__band"></span>
+                    <span class="hw-home-spine-out__title"><?php echo esc_html($short); ?></span>
+                    <span class="hw-home-spine-out__band hw-home-spine-out__band--lower"></span>
+                </span>
+                <span class="hw-home-spine-out__edge hw-home-spine-out__edge--right"></span>
+            </span>
+            <span class="screen-reader-text"><?php echo esc_html($title); ?></span>
+        </a>
+    </article>
+    <?php
+}
+
+/** @deprecated Alias — face-out continue book. */
+function hw_home_render_spine_shelf_book(array $book) {
+    hw_home_render_continue_face_book($book);
 }
 
 function hw_home_get_continue_reading_card() {
@@ -8274,10 +8348,10 @@ function hw_homepage_shortcode($atts = []) {
     hw_homepage_enqueue_assets();
     $snapshot = hw_home_get_snapshot();
     $featured = hw_home_get_story_card_data(hw_home_get_featured_story_id());
-    $trending = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('trending_ids'), 6);
-    $popular = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('popular_ids'), 6);
-    $recent = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('recent_ids'), 6);
-    $recent_display = hw_home_pad_recent_rows($recent, $snapshot, 5);
+    $trending = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('trending_ids'), 12);
+    $popular = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('popular_ids'), 12);
+    $recent = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('recent_ids'), 10);
+    $recent_display = hw_home_pad_recent_rows($recent, $snapshot, 8);
     $hidden_gems = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('hidden_gem_ids'), 8);
     $continue = hw_home_get_continue_reading_card();
     $continue_progress = $continue ? max(0, min(100, (int) ($continue['progress'] ?? 0))) : 0;
@@ -8287,6 +8361,9 @@ function hw_homepage_shortcode($atts = []) {
         : sprintf(__('LAST READ %dH AGO', 'default'), $continue_last_hours);
     $continue_shelf = function_exists('hw_home_get_continue_shelf_books')
         ? hw_home_get_continue_shelf_books(5)
+        : [];
+    $spine_display = function_exists('hw_home_get_spine_display_books')
+        ? hw_home_get_spine_display_books(14)
         : [];
     $prompt_url = hw_home_get_weekly_prompt_url();
     $prompt_card = function_exists('hw_arena_get_homepage_card') ? hw_arena_get_homepage_card() : null;
@@ -8324,8 +8401,8 @@ function hw_homepage_shortcode($atts = []) {
     $trending_low_data = !empty($snapshot['trending_low_data']);
     $hidden_gem_low_data = !empty($snapshot['hidden_gem_low_data']);
     $random_story = hw_home_get_story_card_data((int) ($snapshot['random_story_id'] ?? 0));
-    $trending_display = hw_home_pad_strip_rows($trending, $snapshot, 6);
-    $popular_display = hw_home_pad_strip_rows($popular, $snapshot, 6);
+    $trending_display = hw_home_pad_strip_rows($trending, $snapshot, 10);
+    $popular_display = hw_home_pad_strip_rows($popular, $snapshot, 10);
     $hero_slides = hw_home_build_hero_slides($snapshot, $featured, $trending, $popular, $hidden_gems, $recent, $random_story, 5);
     $continue_read_mins = $continue ? max(5, (int) round((100 - $continue_progress) / 8)) : 0;
     $hidden_gem_details = array_values(array_map('hw_home_hidden_gem_detail', $hidden_gems));
@@ -8591,36 +8668,32 @@ function hw_homepage_shortcode($atts = []) {
             </div>
         </section>
 
-        <section class="hw-home-mid-row<?php echo $parchment_light ? ' hw-home-mid-row--spine' : ''; ?>" aria-label="<?php echo esc_attr__('Continue reading and latest chapters', 'default'); ?>">
+        <section class="hw-home-mid-row<?php echo $parchment_light ? ' hw-home-mid-row--continue-faces' : ''; ?>" aria-label="<?php echo esc_attr__('Continue reading and latest chapters', 'default'); ?>">
             <?php if ($parchment_light): ?>
-                <section class="hw-home-spine-shelf" aria-label="<?php echo esc_attr__('Continue reading', 'default'); ?>">
-                    <div class="hw-home-spine-shelf__head">
+                <section class="hw-home-continue-rail" aria-label="<?php echo esc_attr__('Continue reading', 'default'); ?>">
+                    <div class="hw-home-continue-rail__head">
                         <h3><?php echo esc_html__('Continue Reading', 'default'); ?></h3>
                         <a class="hw-home-updates-all" href="<?php echo esc_url(home_url('/library/')); ?>"><?php echo esc_html__('View all', 'default'); ?> →</a>
                     </div>
-                    <div class="hw-home-spine-shelf__stage">
-                        <div class="hw-home-spine-shelf__rail" aria-hidden="true"></div>
-                        <div class="hw-home-spine-shelf__books">
-                            <?php if (!empty($continue_shelf)): ?>
-                                <?php foreach ($continue_shelf as $shelf_book) {
-                                    hw_home_render_spine_shelf_book($shelf_book);
-                                } ?>
-                            <?php elseif ($continue): ?>
-                                <?php
-                                hw_home_render_spine_shelf_book([
-                                    'title' => (string) ($continue['title'] ?? ''),
-                                    'url' => (string) ($continue['url'] ?? '#'),
-                                    'cover' => (string) ($continue['cover'] ?? ''),
-                                    'has_cover' => !empty($continue['cover']),
-                                    'last_chapter' => (string) ($continue['last_chapter'] ?? ''),
-                                    'progress' => $continue_progress,
-                                ]);
-                                ?>
-                            <?php else: ?>
-                                <p class="hw-home-empty"><?php echo esc_html__('Start reading a story and your progress will appear here.', 'default'); ?></p>
-                            <?php endif; ?>
-                        </div>
-                        <div class="hw-home-spine-shelf__ledge" aria-hidden="true"></div>
+                    <div class="hw-home-continue-rail__books">
+                        <?php if (!empty($continue_shelf)): ?>
+                            <?php foreach ($continue_shelf as $shelf_book) {
+                                hw_home_render_continue_face_book($shelf_book);
+                            } ?>
+                        <?php elseif ($continue): ?>
+                            <?php
+                            hw_home_render_continue_face_book([
+                                'title' => (string) ($continue['title'] ?? ''),
+                                'url' => (string) ($continue['url'] ?? '#'),
+                                'cover' => (string) ($continue['cover'] ?? ''),
+                                'has_cover' => !empty($continue['cover']),
+                                'last_chapter' => (string) ($continue['last_chapter'] ?? ''),
+                                'progress' => $continue_progress,
+                            ]);
+                            ?>
+                        <?php else: ?>
+                            <p class="hw-home-empty"><?php echo esc_html__('Start reading a story and your progress will appear here.', 'default'); ?></p>
+                        <?php endif; ?>
                     </div>
                 </section>
             <?php else: ?>
@@ -8711,6 +8784,26 @@ function hw_homepage_shortcode($atts = []) {
                 </div>
             <?php endif; ?>
         </section>
+
+        <?php if ($parchment_light && !empty($spine_display)): ?>
+        <section class="hw-home-spine-display" aria-label="<?php echo esc_attr__('Stories on the shelf', 'default'); ?>">
+            <div class="hw-home-spine-display__head">
+                <h2><?php echo esc_html__('On the Shelf', 'default'); ?></h2>
+                <a class="hw-home-section-viewall" href="<?php echo esc_url(home_url('/explore/')); ?>"><?php echo esc_html__('Browse all', 'default'); ?> →</a>
+            </div>
+            <div class="hw-home-spine-display__stage">
+                <div class="hw-home-spine-display__books">
+                    <?php foreach ($spine_display as $spine_book) {
+                        hw_home_render_spine_out_book($spine_book);
+                    } ?>
+                </div>
+                <div class="hw-home-spine-display__contact" aria-hidden="true"></div>
+                <div class="hw-home-spine-display__plank-top" aria-hidden="true"></div>
+                <div class="hw-home-spine-display__plank-front" aria-hidden="true"></div>
+                <div class="hw-home-spine-display__plank-shadow" aria-hidden="true"></div>
+            </div>
+        </section>
+        <?php endif; ?>
 
         <section class="hw-home-community-cta">
             <div>
