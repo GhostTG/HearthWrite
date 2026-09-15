@@ -12,10 +12,25 @@
 if (!defined('ABSPATH')) exit;
 
 /**
- * File-based icons (Recraft genre + rank SVGs) — not stroke paths.
+ * File-based icons (Recraft genre + rank SVGs) — OFF on live paths by default.
+ * Audit kill list: autotraced SVGs read as orange mud at UI size.
+ * Re-enable only with: add_filter( 'hw_icon_file_assets_enabled', '__return_true' );
+ * Stroke pack via hw_icon() remains the live icon language.
  */
+if (!function_exists('hw_icon_file_assets_enabled')) {
+    function hw_icon_file_assets_enabled() {
+        if (defined('HW_ICON_FILE_ASSETS')) {
+            return (bool) HW_ICON_FILE_ASSETS;
+        }
+        return (bool) apply_filters('hw_icon_file_assets_enabled', false);
+    }
+}
+
 if (!function_exists('hw_icon_assets')) {
     function hw_icon_assets() {
+        if (!hw_icon_file_assets_enabled()) {
+            return [];
+        }
         $base = 'assets/icons/recraft-genres-ranks/';
         return [
             'genre-fantasy'   => $base . 'genre-fantasy.svg',
@@ -36,7 +51,14 @@ if (!function_exists('hw_icon_assets')) {
 }
 
 if (!function_exists('hw_rank_icon_name')) {
+    /**
+     * Top-3 rank medal name. Empty when Recraft file medals are unwired —
+     * callers fall back to numeric rank (preferred over clipart crowns).
+     */
     function hw_rank_icon_name($rank) {
+        if (!hw_icon_file_assets_enabled()) {
+            return '';
+        }
         $rank = (int) $rank;
         if ($rank === 1) {
             return 'rank-gold';
@@ -203,6 +225,20 @@ if (!function_exists('hw_icon')) {
         'comments' => 'comment',
         'stats' => 'chart',
         'analytics' => 'pie-chart',
+        /* Genre file SVGs unwired — stroke stand-ins for Collections tabs */
+        'genre-fantasy' => 'sparkles',
+        'genre-scifi' => 'compass',
+        'genre-romance' => 'heart',
+        'genre-mystery' => 'key',
+        'genre-thriller' => 'eye',
+        'genre-horror' => 'moon',
+        'genre-adventure' => 'map',
+        'genre-action' => 'sword',
+        'genre-drama' => 'book',
+        'genre-comedy' => 'sparkles',
+        'rank-gold' => 'crown',
+        'rank-silver' => 'star',
+        'rank-bronze' => 'diamond',
     ];
 
     if (!isset($icons[$name]) && isset($aliases[$name])) {

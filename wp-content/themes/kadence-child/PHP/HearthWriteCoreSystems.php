@@ -6498,10 +6498,10 @@ function hw_homepage_parchment_light_enabled() {
 }
 
 /**
- * Homepage D2 Quiet hearth flanks (shelves L / fireplace R) — on by default for bleed homepage.
- * Off: define HW_HOME_HEARTH_FLANKS as false, or:
- *   add_filter( 'hw_homepage_hearth_flanks_enabled', '__return_false' );
- * Skipped when parchment-light or full Hearth Wash is enabled.
+ * Homepage D2 Quiet hearth flanks (shelves L / fireplace R) — OFF by default.
+ * Fights parchment-light; muddy when blended. Opt in only:
+ *   define HW_HOME_HEARTH_FLANKS as true, or add_filter( 'hw_homepage_hearth_flanks_enabled', '__return_true' );
+ * Always skipped when parchment-light or full Hearth Wash is enabled.
  */
 function hw_homepage_hearth_flanks_enabled() {
     if (function_exists('hw_homepage_parchment_light_enabled') && hw_homepage_parchment_light_enabled()) {
@@ -6510,7 +6510,7 @@ function hw_homepage_hearth_flanks_enabled() {
     if (defined('HW_HOME_HEARTH_FLANKS')) {
         return (bool) HW_HOME_HEARTH_FLANKS;
     }
-    return (bool) apply_filters('hw_homepage_hearth_flanks_enabled', true);
+    return (bool) apply_filters('hw_homepage_hearth_flanks_enabled', false);
 }
 
 /**
@@ -7615,7 +7615,10 @@ function hw_home_card_rank_markup($rank) {
     if ($rank <= 3 && function_exists('hw_rank_icon_name') && function_exists('hw_icon')) {
         $icon_name = hw_rank_icon_name($rank);
         if ($icon_name !== '') {
-            return '<span class="hw-home-card-rank hw-home-card-rank--medal" aria-hidden="true">' . hw_icon($icon_name, 'hw-home-card-rank__medal') . '</span>';
+            $medal = hw_icon($icon_name, 'hw-home-card-rank__medal');
+            if (is_string($medal) && $medal !== '') {
+                return '<span class="hw-home-card-rank hw-home-card-rank--medal" aria-hidden="true">' . $medal . '</span>';
+            }
         }
     }
     return '<span class="hw-home-card-rank" aria-hidden="true">' . esc_html((string) $rank) . '</span>';

@@ -469,12 +469,13 @@ function kchw_hw_render_side_pillars_markup() {
     if ($rendered || !kchw_hw_side_pillars_enabled() || !kchw_hw_side_panels_active()) {
         return;
     }
-    // Hearth Wash or D2 Quiet flanks replace legacy pillars.
+    // Parchment-light, Hearth Wash, or D2 Quiet flanks replace legacy pillars.
     if (
         function_exists('hw_homepage_is_bleed_page')
         && hw_homepage_is_bleed_page()
         && (
-            (function_exists('hw_homepage_hearth_wash_enabled') && hw_homepage_hearth_wash_enabled())
+            (function_exists('hw_homepage_parchment_light_enabled') && hw_homepage_parchment_light_enabled())
+            || (function_exists('hw_homepage_hearth_wash_enabled') && hw_homepage_hearth_wash_enabled())
             || (function_exists('hw_homepage_hearth_flanks_enabled') && hw_homepage_hearth_flanks_enabled())
         )
     ) {

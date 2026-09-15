@@ -465,12 +465,10 @@ if (!function_exists('hw_rankings_render_page_wash')) {
             return '';
         };
 
-        // True Rankings B original (first draft you chose) — not soft mid-edit, not vivid alt.
+        // Live plate only — no design-kit mockups / vivid alts on the live path.
         $plate = $pick([
             'assets/rankings/hw-rk-page-atmosphere.png',
             'assets/rankings/hw-rk-hearth-wash-atmosphere.png',
-            'assets/design-kit-v2/mockups/mockup-hearth-wash-rankings-b-original.png',
-            'assets/design-kit-v2/mockups/mockup-hearth-wash-rankings-b.png',
         ]);
         if ($plate === '') {
             return;
@@ -657,10 +655,8 @@ if (!function_exists('hw_rankings_render_stage_tile')) {
     function hw_rankings_render_stage_tile(array $row) {
         $rank = max(1, min(3, (int) ($row['rank'] ?? 0)));
         $is_dummy = !empty($row['is_dummy']);
-        $crown = ($rank === 1) ? hw_rankings_asset_url('rk-crown-champ.svg') : '';
-        if ($rank === 1 && !$crown) {
-            $crown = hw_rankings_asset_url('rk-crown-2d-gold.svg');
-        }
+        /* Clipart crowns unwired (visual audit kill list) — rank numeral + halo only. */
+        $crown = '';
         ob_start();
         ?>
         <article
@@ -671,9 +667,6 @@ if (!function_exists('hw_rankings_render_stage_tile')) {
                 <div class="hw-rk__stage-tile__halo" aria-hidden="true"></div>
             <?php endif; ?>
             <div class="hw-rk__stage-tile__head">
-                <?php if ($crown) : ?>
-                    <img class="hw-rk__stage-tile__crown" src="<?php echo esc_url($crown); ?>" alt="" width="44" height="32" decoding="async" />
-                <?php endif; ?>
                 <span class="hw-rk__stage-tile__rank" aria-hidden="true"><?php echo esc_html((string) $rank); ?></span>
             </div>
             <div class="hw-rk__stage-tile__body">
@@ -804,18 +797,7 @@ if (!function_exists('hw_rankings_render_list_card')) {
             $card_class .= ' is-dummy';
         }
         $crown = '';
-        if ($is_top) {
-            if ($rank === 1) {
-                $crown = hw_rankings_asset_url('rk-crown-champ.svg');
-                if (!$crown) {
-                    $crown = hw_rankings_asset_url('rk-crown-2d-gold.svg');
-                }
-            } elseif ($rank === 2) {
-                $crown = hw_rankings_asset_url('rk-crown-2d-silver.svg');
-            } elseif ($rank === 3) {
-                $crown = hw_rankings_asset_url('rk-crown-2d-bronze.svg');
-            }
-        }
+        /* Clipart / 2D gradient crowns unwired — numeric rank + ember card chrome only. */
         $cover_size = ($rank === 1 && !$is_dummy) ? '140' : (($rank <= 3 && !$is_dummy) ? '128' : '120');
         ob_start();
         ?>
@@ -825,11 +807,6 @@ if (!function_exists('hw_rankings_render_list_card')) {
             style="--hw-rk-i:<?php echo esc_attr((string) (int) $index); ?>"
         >
             <div class="hw-rk__card-rank">
-                <?php if ($crown) : ?>
-                    <img class="hw-rk__card-crown" src="<?php echo esc_url($crown); ?>" alt="" width="28" height="20" decoding="async" />
-                <?php elseif ($rank === 1 && !$is_dummy) : ?>
-                    <span class="hw-rk__card-crown hw-rk__card-crown--svg"><?php echo hw_rankings_icon_svg('crown'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                <?php endif; ?>
                 <?php if ($is_top) : ?>
                     <span class="hw-rk__card-rank-kicker"><?php echo esc_html($rank === 1 ? __('1st', 'default') : ($rank === 2 ? __('2nd', 'default') : __('3rd', 'default'))); ?></span>
                 <?php endif; ?>
