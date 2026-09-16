@@ -17,11 +17,25 @@ cd "$REPO"
 
 DB_NAME="hearthwrite"
 DB_USER="hw"
-DB_PASS="hearthwrite"          # local dev-only DB credential (localhost socket)
+DB_PASS="hearthwrite"          # local dev-only DB credential
+DB_HOST="127.0.0.1"            # TCP (avoids unix-socket path ambiguity across bases)
 SITE_URL="http://localhost:8080"
 WPCLI="wp --allow-root --path=${REPO}"
 
 log() { printf '\n\033[1;36m[install] %s\033[0m\n' "$*"; }
+
+# Start MariaDB and block until it accepts connections (root via socket).
+# Returns non-zero if the daemon never becomes ready.
+hw_start_mariadb() {
+  sudo install -d -o mysql -g mysql /run/mysqld 2>/dev/null || true
+  sudo service mariadb start >/dev/null 2>&1 || sudo service mysql start >/dev/null 2>&1 || true
+  local i
+  for i in $(seq 1 60); do
+    if sudo mariadb -e "SELECT 1" >/dev/null 2>&1; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
 
 # ---------------------------------------------------------------------------
 # 1. System packages (PHP 8.2 + extensions, MariaDB). Guarded on php version.
@@ -57,15 +71,25 @@ fi
 # 3. MariaDB running + database/user
 # ---------------------------------------------------------------------------
 log "Ensuring MariaDB is running"
-sudo service mariadb start >/dev/null 2>&1 || sudo service mysql start >/dev/null 2>&1 || true
-for i in $(seq 1 30); do
-  if sudo mariadb -e "SELECT 1" >/dev/null 2>&1; then break; fi
-  sleep 1
-done
+if ! hw_start_mariadb; then
+  echo "[install] FATAL: MariaDB did not become ready" >&2
+  sudo tail -n 40 /var/log/mysql/error.log 2>/dev/null || true
+  exit 1
+fi
+# Grant for both socket (localhost) and TCP (127.0.0.1 / any host) connections.
 sudo mariadb -e "CREATE DATABASE IF NOT EXISTS ${DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';
+CREATE USER IF NOT EXISTS '${DB_USER}'@'%' IDENTIFIED BY '${DB_PASS}';
 GRANT ALL PRIVILEGES ON ${DB_NAME}.* TO '${DB_USER}'@'localhost';
+GRANT ALL PRIVILEGES ON ${DB_NAME}.* TO '${DB_USER}'@'%';
 FLUSH PRIVILEGES;"
+# Verify the exact path WordPress will use (TCP as the app user) before proceeding.
+if ! php -r '$e=mysqli_connect_errno(); $c=@mysqli_connect($argv[1],$argv[2],$argv[3],$argv[4],3306); exit($c?0:1);' \
+     "$DB_HOST" "$DB_USER" "$DB_PASS" "$DB_NAME" 2>/dev/null; then
+  echo "[install] FATAL: cannot connect to MySQL over TCP as ${DB_USER}@${DB_HOST}" >&2
+  exit 1
+fi
+log "MariaDB reachable over TCP as ${DB_USER}@${DB_HOST}"
 
 # ---------------------------------------------------------------------------
 # 4. WordPress core (skip default wp-content: the child theme lives in-repo)
@@ -85,8 +109,9 @@ fi
 if [ ! -f "${REPO}/wp-config.php" ]; then
   log "Creating wp-config.php"
   $WPCLI config create --dbname="${DB_NAME}" --dbuser="${DB_USER}" --dbpass="${DB_PASS}" \
-    --dbhost=localhost --dbprefix=wp_ --skip-check --force
+    --dbhost="${DB_HOST}" --dbprefix=wp_ --skip-check --force
 fi
+$WPCLI config set DB_HOST "${DB_HOST}" --type=constant >/dev/null
 $WPCLI config set KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP true --raw --type=constant >/dev/null
 $WPCLI config set WP_DEBUG true --raw --type=constant >/dev/null
 $WPCLI config set WP_DEBUG_LOG true --raw --type=constant >/dev/null
