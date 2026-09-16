@@ -1,0 +1,13 @@
+{
+  "name": "Hearthwrite (WordPress)",
+  "user": "ubuntu",
+  "install": "bash .cursor/install.sh",
+  "start": "bash .cursor/start.sh",
+  "terminals": [
+    {
+      "name": "wp-server",
+      "command": "cd /workspace && wp server --host=0.0.0.0 --port=8080 --allow-root"
+    }
+  ],
+  "ports": [8080]
+}
