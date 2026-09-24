@@ -269,7 +269,7 @@ if (!function_exists('hw_social_v2_seed_starter_communities')) {
         $now = current_time('mysql');
         foreach (hw_social_v2_seed_catalog() as $row) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $exists = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$table} WHERE slug = %s LIMIT 1", $row['slug']));
+            $exists = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE slug = %s LIMIT 1", $table, $row['slug']));
             if ($exists > 0) {
                 continue;
             }
@@ -344,7 +344,8 @@ if (!function_exists('hw_social_v2_migrate_genre_communities')) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
             $leg = $wpdb->get_results(
                 $wpdb->prepare(
-                    "SELECT user_id, joined_at FROM {$legacy_members} WHERE scope_type = 'genre' AND scope_id = %d",
+                    "SELECT user_id, joined_at FROM %i WHERE scope_type = 'genre' AND scope_id = %d",
+                    $legacy_members,
                     $term_id
                 ),
                 ARRAY_A
@@ -360,7 +361,8 @@ if (!function_exists('hw_social_v2_migrate_genre_communities')) {
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
                 $wpdb->query(
                     $wpdb->prepare(
-                        "INSERT IGNORE INTO {$memberships} (community_id, user_id, role, status, joined_at) VALUES (%d, %d, 'member', 'active', %s)",
+                        "INSERT IGNORE INTO %i (community_id, user_id, role, status, joined_at) VALUES (%d, %d, 'member', 'active', %s)",
+                        $memberships,
                         $cid,
                         $uid,
                         !empty($m['joined_at']) ? $m['joined_at'] : $now
@@ -370,7 +372,8 @@ if (!function_exists('hw_social_v2_migrate_genre_communities')) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
             $wpdb->query(
                 $wpdb->prepare(
-                    "UPDATE {$topics} SET community_id = %d WHERE scope_type = 'genre' AND scope_id = %d AND community_id = 0",
+                    "UPDATE %i SET community_id = %d WHERE scope_type = 'genre' AND scope_id = %d AND community_id = 0",
+                    $topics,
                     $cid,
                     $term_id
                 )
@@ -392,7 +395,8 @@ if (!function_exists('hw_social_community_recount_members')) {
         $communities = hw_social_v2_table('hw_communities');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $count = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$memberships} WHERE community_id = %d AND status = 'active'",
+            "SELECT COUNT(*) FROM %i WHERE community_id = %d AND status = 'active'",
+            $memberships,
             $community_id
         ));
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
@@ -407,10 +411,10 @@ if (!function_exists('hw_social_community_get')) {
         $table = hw_social_v2_table('hw_communities');
         if (is_numeric($id_or_slug)) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d LIMIT 1", absint($id_or_slug)), ARRAY_A);
+            $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d LIMIT 1", $table, absint($id_or_slug)), ARRAY_A);
         } else {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE slug = %s LIMIT 1", sanitize_title((string) $id_or_slug)), ARRAY_A);
+            $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE slug = %s LIMIT 1", $table, sanitize_title((string) $id_or_slug)), ARRAY_A);
         }
         return is_array($row) ? $row : null;
     }
@@ -436,25 +440,29 @@ if (!function_exists('hw_social_community_upload_image')) {
      * @return int|WP_Error Attachment ID, or 0 when no file was sent.
      */
     function hw_social_community_upload_image($file_key) {
+        if (function_exists('hw_social_ajax_require_login')) {
+            hw_social_ajax_require_login();
+        }
         $file_key = sanitize_key((string) $file_key);
         if ($file_key === '' || empty($_FILES[$file_key]) || empty($_FILES[$file_key]['name'])) {
             return 0;
         }
-        $err = (int) ($_FILES[$file_key]['error'] ?? UPLOAD_ERR_NO_FILE);
+        $err = isset($_FILES[$file_key]['error']) ? absint($_FILES[$file_key]['error']) : UPLOAD_ERR_NO_FILE;
         if ($err === UPLOAD_ERR_NO_FILE) {
             return 0;
         }
         if ($err !== UPLOAD_ERR_OK) {
             return new WP_Error('upload', 'Could not upload that image.');
         }
-        $type = (string) ($_FILES[$file_key]['type'] ?? '');
-        $filename = (string) ($_FILES[$file_key]['name'] ?? '');
+        $type = isset($_FILES[$file_key]['type']) ? sanitize_text_field(wp_unslash((string) $_FILES[$file_key]['type'])) : '';
+        $filename = isset($_FILES[$file_key]['name']) ? sanitize_file_name(wp_unslash((string) $_FILES[$file_key]['name'])) : '';
         $checked = wp_check_filetype($filename);
         $allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
         if (!in_array($type, $allowed, true) && !in_array((string) ($checked['type'] ?? ''), $allowed, true)) {
             return new WP_Error('upload', 'Use a JPG, PNG, WebP, or GIF.');
         }
-        if ((int) ($_FILES[$file_key]['size'] ?? 0) > 4 * 1024 * 1024) {
+        $size = isset($_FILES[$file_key]['size']) ? absint($_FILES[$file_key]['size']) : 0;
+        if ($size > 4 * 1024 * 1024) {
             return new WP_Error('upload', 'Image must be 4MB or smaller.');
         }
         require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -488,12 +496,12 @@ if (!function_exists('hw_social_communities_last_active_map')) {
             return [];
         }
         $posts = hw_social_v2_table('hw_social_posts');
-        $in = implode(',', array_map('intval', array_values($clean)));
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $rows = $wpdb->get_results(
-            "SELECT community_id, MAX(created_at) AS last_active_at FROM {$posts} WHERE community_id IN ({$in}) AND status = 'visible' GROUP BY community_id",
-            ARRAY_A
-        );
+        $ids = array_values($clean);
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $rows = $wpdb->get_results($wpdb->prepare(
+            'SELECT community_id, MAX(created_at) AS last_active_at FROM %i WHERE community_id IN (' . implode(',', array_fill(0, count($ids), '%d')) . ") AND status = 'visible' GROUP BY community_id",
+            array_merge([$posts], $ids)
+        ), ARRAY_A);
         $map = [];
         foreach ((array) $rows as $row) {
             $map[(int) $row['community_id']] = (string) $row['last_active_at'];
@@ -627,7 +635,8 @@ if (!function_exists('hw_social_membership_get')) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $row = $wpdb->get_row(
             $wpdb->prepare(
-                "SELECT * FROM {$table} WHERE community_id = %d AND user_id = %d LIMIT 1",
+                "SELECT * FROM %i WHERE community_id = %d AND user_id = %d LIMIT 1",
+                $table,
                 absint($community_id),
                 absint($user_id)
             ),
@@ -1493,7 +1502,8 @@ if (!function_exists('hw_social_community_moderate_member')) {
         if ($mode === 'untimeout') {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $wpdb->query($wpdb->prepare(
-                "UPDATE {$table} SET muted_until = NULL WHERE id = %d",
+                "UPDATE %i SET muted_until = NULL WHERE id = %d",
+                $table,
                 (int) $m['id']
             ));
             return true;
@@ -1501,7 +1511,8 @@ if (!function_exists('hw_social_community_moderate_member')) {
         if ($mode === 'ban') {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $wpdb->query($wpdb->prepare(
-                "UPDATE {$table} SET status = 'banned', role = 'member', caps = NULL, muted_until = NULL WHERE id = %d",
+                "UPDATE %i SET status = 'banned', role = 'member', caps = NULL, muted_until = NULL WHERE id = %d",
+                $table,
                 (int) $m['id']
             ));
         } else {
@@ -1576,7 +1587,8 @@ if (!function_exists('hw_social_community_prompts_list')) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT * FROM {$table} WHERE community_id = %d AND status IN ('open','closed') ORDER BY FIELD(status,'open','closed'), created_at DESC LIMIT %d",
+                "SELECT * FROM %i WHERE community_id = %d AND status IN ('open','closed') ORDER BY FIELD(status,'open','closed'), created_at DESC LIMIT %d",
+                $table,
                 $community_id,
                 $limit
             ),
@@ -1603,7 +1615,8 @@ if (!function_exists('hw_social_community_events_list')) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT * FROM {$table} WHERE community_id = %d AND status IN ('scheduled','ended','cancelled') ORDER BY FIELD(status,'scheduled','ended','cancelled'), starts_at ASC LIMIT %d",
+                "SELECT * FROM %i WHERE community_id = %d AND status IN ('scheduled','ended','cancelled') ORDER BY FIELD(status,'scheduled','ended','cancelled'), starts_at ASC LIMIT %d",
+                $table,
                 $community_id,
                 $limit
             ),
@@ -1648,7 +1661,7 @@ if (!function_exists('hw_social_community_prompt_save')) {
         $id = absint($args['id'] ?? 0);
         if ($id > 0) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $existing = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d AND community_id = %d", $id, $community_id), ARRAY_A);
+            $existing = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d AND community_id = %d", $table, $id, $community_id), ARRAY_A);
             if (!$existing) {
                 return new WP_Error('missing', 'Prompt not found.');
             }
@@ -1709,7 +1722,7 @@ if (!function_exists('hw_social_community_prompt_set_status')) {
         }
         $table = hw_social_v2_table('hw_community_prompts');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $row = $wpdb->get_row($wpdb->prepare("SELECT id FROM {$table} WHERE id = %d AND community_id = %d", $prompt_id, $community_id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT id FROM %i WHERE id = %d AND community_id = %d", $table, $prompt_id, $community_id), ARRAY_A);
         if (!$row) {
             return new WP_Error('missing', 'Prompt not found.');
         }
@@ -1764,7 +1777,7 @@ if (!function_exists('hw_social_community_event_save')) {
         ];
         if ($id > 0) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $existing = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d AND community_id = %d", $id, $community_id), ARRAY_A);
+            $existing = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d AND community_id = %d", $table, $id, $community_id), ARRAY_A);
             if (!$existing) {
                 return new WP_Error('missing', 'Event not found.');
             }
@@ -1812,7 +1825,7 @@ if (!function_exists('hw_social_community_event_set_status')) {
         }
         $table = hw_social_v2_table('hw_community_events');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $row = $wpdb->get_row($wpdb->prepare("SELECT id FROM {$table} WHERE id = %d AND community_id = %d", $event_id, $community_id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT id FROM %i WHERE id = %d AND community_id = %d", $table, $event_id, $community_id), ARRAY_A);
         if (!$row) {
             return new WP_Error('missing', 'Event not found.');
         }
@@ -1846,7 +1859,7 @@ if (!function_exists('hw_social_community_prompt_respond')) {
         $table = hw_social_v2_table('hw_community_prompts');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $prompt = $wpdb->get_row(
-            $wpdb->prepare("SELECT * FROM {$table} WHERE id = %d AND community_id = %d LIMIT 1", $prompt_id, $community_id),
+            $wpdb->prepare("SELECT * FROM %i WHERE id = %d AND community_id = %d LIMIT 1", $table, $prompt_id, $community_id),
             ARRAY_A
         );
         if (!$prompt || ($prompt['status'] ?? '') !== 'open') {
@@ -1871,7 +1884,8 @@ if (!function_exists('hw_social_community_prompt_respond')) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
         $wpdb->query(
             $wpdb->prepare(
-                "UPDATE {$table} SET response_count = response_count + 1, updated_at = %s WHERE id = %d",
+                "UPDATE %i SET response_count = response_count + 1, updated_at = %s WHERE id = %d",
+                $table,
                 current_time('mysql'),
                 $prompt_id
             )

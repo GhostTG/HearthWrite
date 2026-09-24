@@ -59,11 +59,13 @@ if (!function_exists('hw_calling_score_quarantine')) {
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $claims)) === $claims) {
                 $row = $wpdb->get_row($wpdb->prepare(
                     "SELECT cl.status, cl.quarantine_until
-                     FROM {$claims} cl
-                     INNER JOIN {$callings} c ON c.id = cl.calling_id
+                     FROM %i cl
+                     INNER JOIN %i c ON c.id = cl.calling_id
                      WHERE cl.claimer_id=%d AND c.story_id=%d
                      ORDER BY cl.updated_at DESC
                      LIMIT 1",
+                    $claims,
+                    $callings,
                     $user_id,
                     $story_id
                 ), ARRAY_A);
@@ -585,7 +587,8 @@ if (!function_exists('hw_calling_user_has_hook_evidence_today')) {
             $tbl = hw_progression_log_table();
             $day_start = current_time('Y-m-d') . ' 00:00:00';
             $found = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT id FROM {$tbl} WHERE user_id=%d AND reason=%s AND created_at >= %s LIMIT 1",
+                "SELECT id FROM %i WHERE user_id=%d AND reason=%s AND created_at >= %s LIMIT 1",
+                $tbl,
                 $user_id,
                 'chapter_complete',
                 $day_start
@@ -980,7 +983,7 @@ function hw_quest_board_load_render() {
 }
 
 function hw_quest_board_request_is_hub() {
-    $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+    $uri = isset($_SERVER['REQUEST_URI']) ? (string) wp_unslash($_SERVER['REQUEST_URI']) : '';
     if ($uri === '') {
         return false;
     }
@@ -990,7 +993,7 @@ function hw_quest_board_request_is_hub() {
 }
 
 function hw_quest_board_request_is_ajax() {
-    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    $action = isset($_REQUEST['action']) ? (string) wp_unslash($_REQUEST['action']) : '';
     return $action === 'hw_calling_claim';
 }
 

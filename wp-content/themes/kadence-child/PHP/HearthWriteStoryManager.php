@@ -112,6 +112,7 @@ if (!function_exists('hw_story_manager_require_author')) {
 
 if (!function_exists('hw_story_manager_story_id')) {
     function hw_story_manager_story_id() {
+        hw_story_manager_require_author();
         $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
         if (!function_exists('hw_ad_chapter_user_can_edit_story') || !hw_ad_chapter_user_can_edit_story($story_id)) {
             wp_send_json_error(['message' => 'Invalid story.'], 403);
@@ -174,12 +175,12 @@ if (!function_exists('hw_story_manager_endpoint_belongs')) {
         global $wpdb;
         if ($kind === 'entity') {
             $table = hw_story_manager_table('hw_story_manager_entities');
-            $found = (int) $wpdb->get_var($wpdb->prepare("SELECT story_id FROM {$table} WHERE id = %d", $id));
+            $found = (int) $wpdb->get_var($wpdb->prepare("SELECT story_id FROM %i WHERE id = %d", $table, $id));
             return $found === $story_id;
         }
         if ($kind === 'note') {
             $table = hw_story_manager_table('hw_story_manager_notes');
-            $found = (int) $wpdb->get_var($wpdb->prepare("SELECT story_id FROM {$table} WHERE id = %d", $id));
+            $found = (int) $wpdb->get_var($wpdb->prepare("SELECT story_id FROM %i WHERE id = %d", $table, $id));
             return $found === $story_id;
         }
         return false;
@@ -248,13 +249,15 @@ if (!function_exists('hw_story_manager_entities_for_story')) {
         $type = sanitize_key((string) $type);
         if ($type !== '' && in_array($type, hw_story_manager_entity_types(), true)) {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$table} WHERE story_id = %d AND entity_type = %s ORDER BY sort_order ASC, name ASC",
+                "SELECT * FROM %i WHERE story_id = %d AND entity_type = %s ORDER BY sort_order ASC, name ASC",
+                $table,
                 $story_id,
                 $type
             ), ARRAY_A);
         } else {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$table} WHERE story_id = %d ORDER BY entity_type ASC, sort_order ASC, name ASC",
+                "SELECT * FROM %i WHERE story_id = %d ORDER BY entity_type ASC, sort_order ASC, name ASC",
+                $table,
                 $story_id
             ), ARRAY_A);
         }
@@ -277,13 +280,15 @@ if (!function_exists('hw_story_manager_notes_for_story')) {
         $state = sanitize_key((string) $state);
         if ($state !== '' && in_array($state, hw_story_manager_note_states(), true)) {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$table} WHERE story_id = %d AND note_state = %s ORDER BY updated_at DESC",
+                "SELECT * FROM %i WHERE story_id = %d AND note_state = %s ORDER BY updated_at DESC",
+                $table,
                 $story_id,
                 $state
             ), ARRAY_A);
         } else {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$table} WHERE story_id = %d ORDER BY updated_at DESC",
+                "SELECT * FROM %i WHERE story_id = %d ORDER BY updated_at DESC",
+                $table,
                 $story_id
             ), ARRAY_A);
         }
@@ -303,7 +308,8 @@ if (!function_exists('hw_story_manager_links_for_story')) {
         global $wpdb;
         $table = hw_story_manager_table('hw_story_manager_links');
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT id, story_id, from_kind, from_id, to_kind, to_id, link_role FROM {$table} WHERE story_id = %d",
+            "SELECT id, story_id, from_kind, from_id, to_kind, to_id, link_role FROM %i WHERE story_id = %d",
+            $table,
             (int) $story_id
         ), ARRAY_A);
         $out = [];
@@ -662,7 +668,7 @@ if (!function_exists('hw_story_manager_ajax_entity_get')) {
         }
         global $wpdb;
         $table = hw_story_manager_table('hw_story_manager_entities');
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d", $id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $table, $id), ARRAY_A);
         wp_send_json_success(['entity' => hw_story_manager_format_entity($row)]);
     }
 }
@@ -697,7 +703,7 @@ if (!function_exists('hw_story_manager_ajax_entity_save')) {
         }
         $attrs = [];
         if (isset($_POST['attrs'])) {
-            $decoded = json_decode(wp_unslash((string) $_POST['attrs']), true);
+            $decoded = json_decode(sanitize_textarea_field(wp_unslash((string) $_POST['attrs'])), true);
             if (is_array($decoded)) {
                 foreach ($decoded as $key => $value) {
                     $key = sanitize_key((string) $key);
@@ -729,9 +735,9 @@ if (!function_exists('hw_story_manager_ajax_entity_save')) {
             if (!hw_story_manager_endpoint_belongs($story_id, 'entity', $id)) {
                 wp_send_json_error(['message' => 'Invalid entity.'], 403);
             }
-            $existing = $wpdb->get_row($wpdb->prepare("SELECT updated_at, entity_type FROM {$table} WHERE id = %d", $id), ARRAY_A);
+            $existing = $wpdb->get_row($wpdb->prepare("SELECT updated_at, entity_type FROM %i WHERE id = %d", $table, $id), ARRAY_A);
             if (isset($_POST['base_updated_at'])) {
-                $check = hw_story_manager_conflict((string) wp_unslash($_POST['base_updated_at']), (string) ($existing['updated_at'] ?? ''));
+                $check = hw_story_manager_conflict(sanitize_text_field(wp_unslash((string) $_POST['base_updated_at'])), (string) ($existing['updated_at'] ?? ''));
                 if (is_wp_error($check)) {
                     wp_send_json_error(['message' => $check->get_error_message(), 'code' => 'conflict', 'updated_at' => (string) ($existing['updated_at'] ?? '')], 409);
                 }
@@ -743,7 +749,7 @@ if (!function_exists('hw_story_manager_ajax_entity_save')) {
             $wpdb->insert($table, $data);
             $id = (int) $wpdb->insert_id;
         }
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d", $id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $table, $id), ARRAY_A);
         wp_send_json_success(['entity' => hw_story_manager_format_entity($row)]);
     }
 }
@@ -760,7 +766,8 @@ if (!function_exists('hw_story_manager_ajax_entity_delete')) {
         $wpdb->delete(hw_story_manager_table('hw_story_manager_entities'), ['id' => $id]);
         $links = hw_story_manager_table('hw_story_manager_links');
         $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$links} WHERE story_id = %d AND ((from_kind = 'entity' AND from_id = %d) OR (to_kind = 'entity' AND to_id = %d))",
+            "DELETE FROM %i WHERE story_id = %d AND ((from_kind = 'entity' AND from_id = %d) OR (to_kind = 'entity' AND to_id = %d))",
+            $links,
             $story_id,
             $id,
             $id
@@ -788,7 +795,7 @@ if (!function_exists('hw_story_manager_ajax_note_get')) {
         }
         global $wpdb;
         $table = hw_story_manager_table('hw_story_manager_notes');
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d", $id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $table, $id), ARRAY_A);
         wp_send_json_success(['note' => hw_story_manager_format_note($row)]);
     }
 }
@@ -824,9 +831,9 @@ if (!function_exists('hw_story_manager_ajax_note_save')) {
             if (!hw_story_manager_endpoint_belongs($story_id, 'note', $id)) {
                 wp_send_json_error(['message' => 'Invalid note.'], 403);
             }
-            $existing = (string) $wpdb->get_var($wpdb->prepare("SELECT updated_at FROM {$table} WHERE id = %d", $id));
+            $existing = (string) $wpdb->get_var($wpdb->prepare("SELECT updated_at FROM %i WHERE id = %d", $table, $id));
             if (isset($_POST['base_updated_at'])) {
-                $check = hw_story_manager_conflict((string) wp_unslash($_POST['base_updated_at']), $existing);
+                $check = hw_story_manager_conflict(sanitize_text_field(wp_unslash((string) $_POST['base_updated_at'])), $existing);
                 if (is_wp_error($check)) {
                     wp_send_json_error(['message' => $check->get_error_message(), 'code' => 'conflict', 'updated_at' => $existing], 409);
                 }
@@ -837,7 +844,7 @@ if (!function_exists('hw_story_manager_ajax_note_save')) {
             $wpdb->insert($table, $data);
             $id = (int) $wpdb->insert_id;
         }
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d", $id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $table, $id), ARRAY_A);
         wp_send_json_success(['note' => hw_story_manager_format_note($row)]);
     }
 }
@@ -854,7 +861,8 @@ if (!function_exists('hw_story_manager_ajax_note_delete')) {
         $wpdb->delete(hw_story_manager_table('hw_story_manager_notes'), ['id' => $id]);
         $links = hw_story_manager_table('hw_story_manager_links');
         $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$links} WHERE story_id = %d AND ((from_kind = 'note' AND from_id = %d) OR (to_kind = 'note' AND to_id = %d))",
+            "DELETE FROM %i WHERE story_id = %d AND ((from_kind = 'note' AND from_id = %d) OR (to_kind = 'note' AND to_id = %d))",
+            $links,
             $story_id,
             $id,
             $id
@@ -882,7 +890,8 @@ if (!function_exists('hw_story_manager_ajax_link_set')) {
         global $wpdb;
         $table = hw_story_manager_table('hw_story_manager_links');
         $wpdb->query($wpdb->prepare(
-            "INSERT IGNORE INTO {$table} (story_id, from_kind, from_id, to_kind, to_id, link_role) VALUES (%d, %s, %d, %s, %d, %s)",
+            "INSERT IGNORE INTO %i (story_id, from_kind, from_id, to_kind, to_id, link_role) VALUES (%d, %s, %d, %s, %d, %s)",
+            $table,
             $story_id,
             $from_kind,
             $from_id,
@@ -901,7 +910,7 @@ if (!function_exists('hw_story_manager_ajax_link_unset')) {
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
         global $wpdb;
         $table = hw_story_manager_table('hw_story_manager_links');
-        $owned = (int) $wpdb->get_var($wpdb->prepare("SELECT story_id FROM {$table} WHERE id = %d", $id));
+        $owned = (int) $wpdb->get_var($wpdb->prepare("SELECT story_id FROM %i WHERE id = %d", $table, $id));
         if ($owned !== $story_id) {
             wp_send_json_error(['message' => 'Invalid link.'], 403);
         }
@@ -962,14 +971,26 @@ if (!function_exists('hw_story_manager_ajax_search')) {
         }
         if ($filter === '' || $filter === 'entity' || in_array($filter, hw_story_manager_entity_types(), true)) {
             $table = hw_story_manager_table('hw_story_manager_entities');
-            $type_sql = '';
-            $args = [$story_id, $like, $like, $like];
             if (in_array($filter, hw_story_manager_entity_types(), true)) {
-                $type_sql = ' AND entity_type = %s';
-                $args[] = $filter;
+                $rows = $wpdb->get_results($wpdb->prepare(
+                    'SELECT id, entity_type, name, summary FROM %i WHERE story_id = %d AND (name LIKE %s OR summary LIKE %s OR body LIKE %s) AND entity_type = %s LIMIT 20',
+                    $table,
+                    $story_id,
+                    $like,
+                    $like,
+                    $like,
+                    $filter
+                ), ARRAY_A);
+            } else {
+                $rows = $wpdb->get_results($wpdb->prepare(
+                    'SELECT id, entity_type, name, summary FROM %i WHERE story_id = %d AND (name LIKE %s OR summary LIKE %s OR body LIKE %s) LIMIT 20',
+                    $table,
+                    $story_id,
+                    $like,
+                    $like,
+                    $like
+                ), ARRAY_A);
             }
-            $sql = "SELECT id, entity_type, name, summary FROM {$table} WHERE story_id = %d AND (name LIKE %s OR summary LIKE %s OR body LIKE %s){$type_sql} LIMIT 20";
-            $rows = $wpdb->get_results($wpdb->prepare($sql, $args), ARRAY_A);
             foreach ($rows ?: [] as $row) {
                 $results[] = [
                     'kind' => (string) $row['entity_type'],
@@ -982,7 +1003,8 @@ if (!function_exists('hw_story_manager_ajax_search')) {
         if ($filter === '' || $filter === 'note') {
             $table = hw_story_manager_table('hw_story_manager_notes');
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT id, title, body FROM {$table} WHERE story_id = %d AND (title LIKE %s OR body LIKE %s) LIMIT 20",
+                "SELECT id, title, body FROM %i WHERE story_id = %d AND (title LIKE %s OR body LIKE %s) LIMIT 20",
+                $table,
                 $story_id,
                 $like,
                 $like
@@ -1064,7 +1086,8 @@ if (!function_exists('hw_story_manager_ajax_world_category')) {
             global $wpdb;
             $table = hw_story_manager_table('hw_story_manager_entities');
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT id, attrs FROM {$table} WHERE story_id = %d AND entity_type = %s",
+                "SELECT id, attrs FROM %i WHERE story_id = %d AND entity_type = %s",
+                $table,
                 $story_id,
                 'world_entry'
             ), ARRAY_A);

@@ -257,7 +257,8 @@ if (!function_exists('hw_moderation_enqueue')) {
         // Collapse duplicate automated flags for the same content.
         if ($reporter === 0 && in_array($source, ['screening', 'pattern'], true)) {
             $existing = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT id FROM {$table} WHERE status='open' AND source=%s AND content_ref=%s LIMIT 1",
+                "SELECT id FROM %i WHERE status='open' AND source=%s AND content_ref=%s LIMIT 1",
+                $table,
                 $source,
                 $content_ref
             ));
@@ -357,7 +358,8 @@ if (!function_exists('hw_moderation_get')) {
         global $wpdb;
         $row = $wpdb->get_row(
             $wpdb->prepare(
-                'SELECT * FROM ' . hw_moderation_table('hw_moderation_queue') . ' WHERE id=%d',
+                'SELECT * FROM %i WHERE id=%d',
+                hw_moderation_table('hw_moderation_queue'),
                 absint($id)
             ),
             ARRAY_A

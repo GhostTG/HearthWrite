@@ -83,9 +83,10 @@ foreach ((array) $wpdb->get_results(
 
 $report['counts']['cpt_by_type'] = $cpt_by_type;
 $report['counts']['cpt_total'] = array_sum($cpt_by_type);
-$report['counts']['interactions_table'] = (int) $wpdb->get_var(
-    'SELECT COUNT(*) FROM ' . hw_table_name('hw_reader_interactions')
-);
+$report['counts']['interactions_table'] = (int) $wpdb->get_var($wpdb->prepare(
+    'SELECT COUNT(*) FROM %i',
+    hw_table_name('hw_reader_interactions')
+));
 $report['counts']['review_store'] = hw_review_store_count();
 
 $legacy_review_ids = hw_backfill_legacy_review_ids();
@@ -173,7 +174,8 @@ foreach ($legacy_review_ids as $post_id) {
 
     $stored = $wpdb->get_row(
         $wpdb->prepare(
-            'SELECT * FROM ' . hw_review_store_table() . ' WHERE interaction_post_id = %d LIMIT 1',
+            'SELECT * FROM %i WHERE interaction_post_id = %d LIMIT 1',
+            hw_review_store_table(),
             (int) $post_id
         ),
         ARRAY_A
@@ -208,7 +210,7 @@ if (!empty($forward_missing) || !empty($forward_mismatched)) {
 
 $orphans = [];
 foreach ((array) $wpdb->get_results(
-    'SELECT review_id, interaction_post_id FROM ' . hw_review_store_table() . ' WHERE interaction_post_id > 0',
+    $wpdb->prepare('SELECT review_id, interaction_post_id FROM %i WHERE interaction_post_id > 0', hw_review_store_table()),
     ARRAY_A
 ) as $row) {
     $post_id = (int) $row['interaction_post_id'];
@@ -234,11 +236,13 @@ if (!empty($orphans)) {
 ------------------------------------------------------------------------- */
 
 $dupe_handles = (int) $wpdb->get_var(
-    'SELECT COUNT(*) FROM (SELECT review_id FROM ' . hw_review_store_table()
-    . ' GROUP BY review_id HAVING COUNT(*) > 1) AS d'
+    $wpdb->prepare(
+    'SELECT COUNT(*) FROM (SELECT review_id FROM %i GROUP BY review_id HAVING COUNT(*) > 1) AS d',
+    hw_review_store_table()
+)
 );
 $unassigned = (int) $wpdb->get_var(
-    'SELECT COUNT(*) FROM ' . hw_review_store_table() . ' WHERE review_id = 0'
+    $wpdb->prepare('SELECT COUNT(*) FROM %i WHERE review_id = 0', hw_review_store_table())
 );
 
 $report['checks']['handles'] = ($dupe_handles === 0 && $unassigned === 0)
@@ -255,7 +259,7 @@ if ($dupe_handles > 0 || $unassigned > 0) {
 
 $dangling_votes = [];
 foreach ((array) $wpdb->get_col(
-    'SELECT DISTINCT review_id FROM ' . hw_table_name('hw_review_votes')
+    $wpdb->prepare('SELECT DISTINCT review_id FROM %i', hw_table_name('hw_review_votes'))
 ) as $voted) {
     if (empty(hw_review_get((int) $voted, true))) {
         $dangling_votes[] = (int) $voted;
@@ -407,8 +411,8 @@ function hw_backfill_row_exists($type, $post_id, $reader_key, array $home) {
 
     if ($home['table'] === 'hw_chapter_likes') {
         return (bool) $wpdb->get_var($wpdb->prepare(
-            'SELECT 1 FROM ' . hw_table_name('hw_chapter_likes')
-            . ' WHERE chapter_id = %d AND reader_key = %s LIMIT 1',
+            'SELECT 1 FROM %i WHERE chapter_id = %d AND reader_key = %s LIMIT 1',
+            hw_table_name('hw_chapter_likes'),
             $anchor,
             $reader_key
         ));
@@ -416,16 +420,16 @@ function hw_backfill_row_exists($type, $post_id, $reader_key, array $home) {
 
     if ($home['table'] === 'hw_review_votes') {
         return (bool) $wpdb->get_var($wpdb->prepare(
-            'SELECT 1 FROM ' . hw_table_name('hw_review_votes')
-            . ' WHERE review_id = %d AND reader_key = %s LIMIT 1',
+            'SELECT 1 FROM %i WHERE review_id = %d AND reader_key = %s LIMIT 1',
+            hw_table_name('hw_review_votes'),
             $anchor,
             $reader_key
         ));
     }
 
     return (bool) $wpdb->get_var($wpdb->prepare(
-        'SELECT 1 FROM ' . hw_table_name('hw_reader_interactions')
-        . ' WHERE story_id = %d AND interaction_type = %s AND reader_key = %s LIMIT 1',
+        'SELECT 1 FROM %i WHERE story_id = %d AND interaction_type = %s AND reader_key = %s LIMIT 1',
+        hw_table_name('hw_reader_interactions'),
         $anchor,
         (string) $type,
         $reader_key

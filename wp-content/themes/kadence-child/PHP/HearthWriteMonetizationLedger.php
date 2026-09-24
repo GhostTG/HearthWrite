@@ -209,7 +209,8 @@ if (!function_exists('hw_ledger_write')) {
         }
 
         $existing = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$table} WHERE idempotency_key = %s LIMIT 1",
+            "SELECT id FROM %i WHERE idempotency_key = %s LIMIT 1",
+            $table,
             $key
         ));
         if ($existing > 0) {
@@ -443,7 +444,8 @@ if (!function_exists('hw_ledger_debit')) {
         }
 
         $existing = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$table} WHERE idempotency_key = %s LIMIT 1",
+            "SELECT id FROM %i WHERE idempotency_key = %s LIMIT 1",
+            $table,
             $key
         ));
         if ($existing > 0) {
@@ -558,7 +560,8 @@ if (!function_exists('hw_user_has_plan')) {
             return (bool) get_user_meta($user_id, 'hw_' . $plan_slug . '_active', true);
         }
         $status = $wpdb->get_var($wpdb->prepare(
-            "SELECT status FROM {$t} WHERE user_id=%d AND plan_slug=%s LIMIT 1",
+            "SELECT status FROM %i WHERE user_id=%d AND plan_slug=%s LIMIT 1",
+            $t,
             $user_id,
             $plan_slug
         ));
@@ -568,7 +571,8 @@ if (!function_exists('hw_user_has_plan')) {
         // Legacy single-plan rows.
         if ($plan_slug === 'reader_premium') {
             $legacy = $wpdb->get_var($wpdb->prepare(
-            "SELECT status FROM {$t} WHERE user_id=%d AND plan_slug='premium' LIMIT 1",
+            "SELECT status FROM %i WHERE user_id=%d AND plan_slug='premium' LIMIT 1",
+            $t,
             $user_id
         ));
             return $legacy === 'active';
@@ -641,7 +645,8 @@ if (!function_exists('hw_can_read_chapter')) {
             return false;
         }
         $found = $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$t} WHERE user_id=%d AND chapter_id=%d LIMIT 1",
+            "SELECT id FROM %i WHERE user_id=%d AND chapter_id=%d LIMIT 1",
+            $t,
             $user_id,
             $chapter_id
         ));

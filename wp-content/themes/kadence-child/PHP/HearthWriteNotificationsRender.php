@@ -505,7 +505,8 @@ if (!function_exists('hw_notifications_shortcode_php')) {
         $rows = [];
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t) {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$t} WHERE reader_key=%s ORDER BY created_at DESC LIMIT 50",
+                "SELECT * FROM %i WHERE reader_key=%s ORDER BY created_at DESC LIMIT 50",
+                $t,
                 $key
             ), ARRAY_A) ?: [];
         }

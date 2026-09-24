@@ -280,8 +280,9 @@ if (!function_exists('hw_story_art_submit_quota_ok')) {
         $max = max(1, (int) apply_filters('hw_story_art_daily_per_story', 3, $user_id, $story_id));
         $table = hw_story_art_table('hw_art_submissions');
         $count = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$table}
+            "SELECT COUNT(*) FROM %i
              WHERE submitter_id=%d AND story_id=%d AND submitted_at >= (NOW() - INTERVAL 1 DAY)",
+            $table,
             $user_id,
             $story_id
         ));
@@ -416,7 +417,8 @@ if (!function_exists('hw_story_art_get_submission')) {
             return null;
         }
         $row = $wpdb->get_row($wpdb->prepare(
-            'SELECT * FROM ' . hw_story_art_table('hw_art_submissions') . ' WHERE id=%d',
+            'SELECT * FROM %i WHERE id=%d',
+            hw_story_art_table('hw_art_submissions'),
             $id
         ), ARRAY_A);
         return is_array($row) ? $row : null;
@@ -441,11 +443,13 @@ if (!function_exists('hw_story_art_public_rows')) {
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT t.id AS tab_id, t.submission_id, t.story_id, t.published_at, t.display_order,
                     s.submitter_id, s.image_ref, s.caption, s.is_nsfw
-             FROM {$tab} t
-             INNER JOIN {$sub} s ON s.id = t.submission_id
+             FROM %i t
+             INNER JOIN %i s ON s.id = t.submission_id
              WHERE t.story_id=%d AND s.status='approved'
              ORDER BY t.published_at DESC, t.id DESC
              LIMIT %d",
+            $tab,
+            $sub,
             $story_id,
             $limit
         ), ARRAY_A);
@@ -465,10 +469,11 @@ if (!function_exists('hw_story_art_pending_rows')) {
         $limit = max(1, min(100, (int) $limit));
         $table = hw_story_art_table('hw_art_submissions');
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM {$table}
+            "SELECT * FROM %i
              WHERE story_id=%d AND status='pending' AND screen_status='pass'
              ORDER BY submitted_at ASC
              LIMIT %d",
+            $table,
             $story_id,
             $limit
         ), ARRAY_A);
@@ -616,7 +621,8 @@ if (!function_exists('hw_story_art_unpublish_tab')) {
         global $wpdb;
         $tab_id = absint($tab_id);
         $row = $wpdb->get_row($wpdb->prepare(
-            'SELECT submission_id FROM ' . hw_story_art_table('hw_story_art_tab') . ' WHERE id=%d',
+            'SELECT submission_id FROM %i WHERE id=%d',
+            hw_story_art_table('hw_story_art_tab'),
             $tab_id
         ), ARRAY_A);
         if (!$row) {
@@ -641,10 +647,11 @@ if (!function_exists('hw_story_art_daily_tick')) {
         $days = max(30, (int) apply_filters('hw_story_art_archive_days', HW_STORY_ART_ARCHIVE_DAYS));
         $table = hw_story_art_table('hw_art_submissions');
         $wpdb->query($wpdb->prepare(
-            "UPDATE {$table}
+            "UPDATE %i
              SET status='auto_archived', reviewed_at=NOW()
              WHERE status='pending' AND screen_status='pass'
                AND submitted_at < (NOW() - INTERVAL %d DAY)",
+            $table,
             $days
         ));
 

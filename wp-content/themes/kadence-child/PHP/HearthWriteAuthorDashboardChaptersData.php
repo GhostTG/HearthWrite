@@ -127,7 +127,7 @@ function hw_ad_ajax_chapter_save() {
     }
 
     $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '';
-    $title_only = isset($_POST['title_only']) && (string) wp_unslash($_POST['title_only']) === '1';
+    $title_only = isset($_POST['title_only']) && sanitize_text_field(wp_unslash((string) $_POST['title_only'])) === '1';
     if ($chapter_id > 0 && $title_only) {
         $existing = get_post($chapter_id);
         if (!$existing || $existing->post_type !== 'chapter' || !hw_ad_chapter_user_can_edit_story((int) get_post_meta($chapter_id, 'story', true))) {
@@ -148,7 +148,7 @@ function hw_ad_ajax_chapter_save() {
         ]);
     }
     $content = isset($_POST['content']) ? wp_kses_post(wp_unslash((string) $_POST['content'])) : '';
-    $autosave = isset($_POST['autosave']) && (string) wp_unslash($_POST['autosave']) === '1';
+    $autosave = isset($_POST['autosave']) && sanitize_text_field(wp_unslash((string) $_POST['autosave'])) === '1';
     $status = isset($_POST['status']) ? sanitize_key((string) $_POST['status']) : 'draft';
     if (!in_array($status, ['draft', 'publish', 'future'], true)) {
         $status = 'draft';

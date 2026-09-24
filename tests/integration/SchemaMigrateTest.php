@@ -47,11 +47,11 @@ final class SchemaMigrateTest extends HearthwriteTestCase {
         $this->assertSame('would run', $result['steps'][0]['status']);
     }
 
-    public function test_apply_advances_the_applied_version_to_the_baseline() {
+    public function test_apply_advances_the_applied_version_to_the_current_schema() {
         $result = hw_schema_migrate(['dry_run' => false]);
 
         $this->assertSame('ok', $result['status']);
-        $this->assertSame(1, hw_schema_applied_version());
+        $this->assertSame((int) HW_SCHEMA_VERSION, hw_schema_applied_version());
         $this->assertTrue(hw_schema_is_current());
     }
 

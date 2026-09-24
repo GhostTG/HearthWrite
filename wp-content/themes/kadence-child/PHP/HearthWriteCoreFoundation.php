@@ -196,7 +196,8 @@ function hw_db_get_interaction($story_id, $type, $reader_key) {
     $table = hw_table_name('hw_reader_interactions');
     return $wpdb->get_row(
         $wpdb->prepare(
-            "SELECT * FROM {$table} WHERE story_id = %d AND interaction_type = %s AND reader_key = %s LIMIT 1",
+            "SELECT * FROM %i WHERE story_id = %d AND interaction_type = %s AND reader_key = %s LIMIT 1",
+            $table,
             (int) $story_id,
             sanitize_text_field($type),
             sanitize_text_field($reader_key)
@@ -259,7 +260,7 @@ function hw_db_upsert_interaction($story_id, $type, $reader_key, $value = '', $p
     $user_id = is_user_logged_in() ? (int) get_current_user_id() : 0;
     $wpdb->query(
         $wpdb->prepare(
-            "INSERT INTO {$table}
+            "INSERT INTO %i
             (story_id, reader_key, interaction_type, interaction_value, interaction_post_id, user_id, created_at, updated_at)
             VALUES (%d, %s, %s, %s, %d, %d, %s, %s)
             ON DUPLICATE KEY UPDATE
@@ -267,6 +268,7 @@ function hw_db_upsert_interaction($story_id, $type, $reader_key, $value = '', $p
             interaction_post_id = IF(VALUES(interaction_post_id) > 0, VALUES(interaction_post_id), interaction_post_id),
             user_id = IF(VALUES(user_id) > 0, VALUES(user_id), user_id),
             updated_at = VALUES(updated_at)",
+            $table,
             (int) $story_id,
             sanitize_text_field($reader_key),
             sanitize_text_field($type),
@@ -299,7 +301,8 @@ function hw_db_count_interactions($story_id, $type, $value = null) {
     if ($value === null) {
         return (int) $wpdb->get_var(
             $wpdb->prepare(
-                "SELECT COUNT(*) FROM {$table} WHERE story_id = %d AND interaction_type = %s",
+                "SELECT COUNT(*) FROM %i WHERE story_id = %d AND interaction_type = %s",
+                $table,
                 (int) $story_id,
                 sanitize_text_field($type)
             )
@@ -307,7 +310,8 @@ function hw_db_count_interactions($story_id, $type, $value = null) {
     }
     return (int) $wpdb->get_var(
         $wpdb->prepare(
-            "SELECT COUNT(*) FROM {$table} WHERE story_id = %d AND interaction_type = %s AND interaction_value = %s",
+            "SELECT COUNT(*) FROM %i WHERE story_id = %d AND interaction_type = %s AND interaction_value = %s",
+            $table,
             (int) $story_id,
             sanitize_text_field($type),
             sanitize_text_field($value)
@@ -488,8 +492,8 @@ function hw_recount_review_votes_from_table($story_id = 0) {
 
     foreach (hw_review_all_handles((int) $story_id) as $review_id) {
         $review_id = (int) $review_id;
-        $up = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$votes_table} WHERE review_id=%d AND vote_value=1", $review_id));
-        $down = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$votes_table} WHERE review_id=%d AND vote_value=-1", $review_id));
+        $up = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE review_id=%d AND vote_value=1", $votes_table, $review_id));
+        $down = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE review_id=%d AND vote_value=-1", $votes_table, $review_id));
         hw_review_set_vote_counts($review_id, $up, $down);
         $updated++;
     }
@@ -586,7 +590,7 @@ function hw_recount_chapter_likes_from_table($story_id = 0) {
     $updated = 0;
     foreach (($chapters ?: []) as $chapter_id) {
         $chapter_id = (int) $chapter_id;
-        $count = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$likes_table} WHERE chapter_id=%d", $chapter_id));
+        $count = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE chapter_id=%d", $likes_table, $chapter_id));
         update_post_meta($chapter_id, 'hw_chapter_like_count', $count);
         $updated++;
     }
@@ -665,7 +669,8 @@ function hw_merge_reader_identity($guest_key, $user_key) {
         // resync from the marks that now carry the user key.
         $marks_tbl = hw_tracking_table('hw_tracking_marks');
         $affected = $wpdb->get_col($wpdb->prepare(
-            "SELECT DISTINCT story_id FROM {$marks_tbl} WHERE reader_key = %s AND story_id > 0",
+            "SELECT DISTINCT story_id FROM %i WHERE reader_key = %s AND story_id > 0",
+            $marks_tbl,
             $user_key
         ));
         foreach ((array) $affected as $sid) {
@@ -705,7 +710,8 @@ function hw_db_get_chapter_like($chapter_id, $reader_key) {
     $table = hw_table_name('hw_chapter_likes');
     return $wpdb->get_row(
         $wpdb->prepare(
-            "SELECT id FROM {$table} WHERE chapter_id = %d AND reader_key = %s LIMIT 1",
+            "SELECT id FROM %i WHERE chapter_id = %d AND reader_key = %s LIMIT 1",
+            $table,
             (int) $chapter_id,
             sanitize_text_field($reader_key)
         ),
@@ -720,7 +726,8 @@ function hw_db_insert_chapter_like($chapter_id, $reader_key) {
     $user_id = is_user_logged_in() ? (int) get_current_user_id() : 0;
     return (int) $wpdb->query(
         $wpdb->prepare(
-            "INSERT IGNORE INTO {$table} (chapter_id, reader_key, user_id, created_at, updated_at) VALUES (%d, %s, %d, %s, %s)",
+            "INSERT IGNORE INTO %i (chapter_id, reader_key, user_id, created_at, updated_at) VALUES (%d, %s, %d, %s, %s)",
+            $table,
             (int) $chapter_id,
             sanitize_text_field($reader_key),
             $user_id,
@@ -745,7 +752,8 @@ function hw_db_get_review_vote($review_id, $reader_key) {
     $table = hw_table_name('hw_review_votes');
     return $wpdb->get_row(
         $wpdb->prepare(
-            "SELECT id, vote_value FROM {$table} WHERE review_id = %d AND reader_key = %s LIMIT 1",
+            "SELECT id, vote_value FROM %i WHERE review_id = %d AND reader_key = %s LIMIT 1",
+            $table,
             (int) $review_id,
             sanitize_text_field($reader_key)
         ),
@@ -760,9 +768,10 @@ function hw_db_set_review_vote($review_id, $reader_key, $vote_value) {
     $user_id = is_user_logged_in() ? (int) get_current_user_id() : 0;
     return (int) $wpdb->query(
         $wpdb->prepare(
-            "INSERT INTO {$table} (review_id, reader_key, vote_value, user_id, created_at, updated_at)
+            "INSERT INTO %i (review_id, reader_key, vote_value, user_id, created_at, updated_at)
              VALUES (%d, %s, %d, %d, %s, %s)
              ON DUPLICATE KEY UPDATE vote_value = VALUES(vote_value), user_id = IF(VALUES(user_id) > 0, VALUES(user_id), user_id), updated_at = VALUES(updated_at)",
+            $table,
             (int) $review_id,
             sanitize_text_field($reader_key),
             (int) $vote_value,
@@ -1556,7 +1565,7 @@ function hw_get_user_custom_lists() {
     $lists_table = hw_table_name('hw_reader_lists');
     $items_table = hw_table_name('hw_reader_list_items');
     $rows = $wpdb->get_results(
-        $wpdb->prepare("SELECT id, label, created_at FROM {$lists_table} WHERE reader_key = %s ORDER BY created_at ASC", $reader_key),
+        $wpdb->prepare("SELECT id, label, created_at FROM %i WHERE reader_key = %s ORDER BY created_at ASC", $lists_table, $reader_key),
         ARRAY_A
     );
     if (empty($rows)) return [];
@@ -1628,9 +1637,9 @@ function hw_toggle_story_in_custom_list($story_id, $list_id) {
     $lists_table = hw_table_name('hw_reader_lists');
     $items_table = hw_table_name('hw_reader_list_items');
     $reader_key = hw_lists_reader_key();
-    $exists_list = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$lists_table} WHERE id=%d AND reader_key=%s", $raw_list_id, $reader_key));
+    $exists_list = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE id=%d AND reader_key=%s", $lists_table, $raw_list_id, $reader_key));
     if ($exists_list <= 0) return false;
-    $existing = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$items_table} WHERE list_id=%d AND story_id=%d", $raw_list_id, $story_id));
+    $existing = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE list_id=%d AND story_id=%d", $items_table, $raw_list_id, $story_id));
     if ($existing > 0) {
         $wpdb->delete($items_table, ['list_id' => $raw_list_id, 'story_id' => $story_id], ['%d', '%d']);
         $active = false;
@@ -1639,8 +1648,8 @@ function hw_toggle_story_in_custom_list($story_id, $list_id) {
         update_post_meta($story_id, 'hw_custom_list_add_count', (int) get_post_meta($story_id, 'hw_custom_list_add_count', true) + 1);
         $active = true;
     }
-    $stories = $wpdb->get_col($wpdb->prepare("SELECT story_id FROM {$items_table} WHERE list_id=%d", $raw_list_id));
-    $list_row = $wpdb->get_row($wpdb->prepare("SELECT label, created_at FROM {$lists_table} WHERE id=%d LIMIT 1", $raw_list_id), ARRAY_A);
+    $stories = $wpdb->get_col($wpdb->prepare("SELECT story_id FROM %i WHERE list_id=%d", $items_table, $raw_list_id));
+    $list_row = $wpdb->get_row($wpdb->prepare("SELECT label, created_at FROM %i WHERE id=%d LIMIT 1", $lists_table, $raw_list_id), ARRAY_A);
     $list = [
         'id' => 'list_' . $raw_list_id,
         'label' => sanitize_text_field((string) ($list_row['label'] ?? 'List')),

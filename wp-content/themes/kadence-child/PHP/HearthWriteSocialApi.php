@@ -20,7 +20,7 @@ if (!function_exists('hw_social_ajax_require_login')) {
 add_action('wp_ajax_hw_social_community_create', static function () {
     hw_social_ajax_require_login();
     $uid = get_current_user_id();
-    $rules_raw = isset($_POST['rules']) ? wp_unslash((string) $_POST['rules']) : '';
+    $rules_raw = isset($_POST['rules']) ? wp_kses_post(wp_unslash((string) $_POST['rules'])) : '';
     $rules = [];
     if ($rules_raw !== '') {
         $decoded = json_decode($rules_raw, true);
@@ -44,8 +44,8 @@ add_action('wp_ajax_hw_social_community_create', static function () {
         wp_send_json_error(['message' => $icon_id->get_error_message()]);
     }
     $result = hw_social_community_create($uid, [
-        'name' => isset($_POST['name']) ? wp_unslash((string) $_POST['name']) : '',
-        'description' => isset($_POST['description']) ? wp_unslash((string) $_POST['description']) : '',
+        'name' => isset($_POST['name']) ? sanitize_text_field(wp_unslash((string) $_POST['name'])) : '',
+        'description' => isset($_POST['description']) ? wp_kses_post(wp_unslash((string) $_POST['description'])) : '',
         'category_key' => isset($_POST['category_key']) ? sanitize_key(wp_unslash((string) $_POST['category_key'])) : 'writing',
         'rules' => $rules,
         'cover_id' => $cover_id,
@@ -126,7 +126,7 @@ add_action('wp_ajax_hw_social_community_invite_respond', static function () {
     $accept = !empty($_POST['accept']);
     $table = hw_social_v2_table('hw_community_invites');
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-    $inv = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d LIMIT 1", $invite_id), ARRAY_A);
+    $inv = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d LIMIT 1", $table, $invite_id), ARRAY_A);
     if (!$inv || (int) $inv['invitee_id'] !== $uid || ($inv['status'] ?? '') !== 'pending') {
         wp_send_json_error(['message' => 'Invite not found.']);
     }
@@ -150,7 +150,7 @@ add_action('wp_ajax_hw_social_community_invite_respond', static function () {
 add_action('wp_ajax_hw_social_post_create', static function () {
     hw_social_ajax_require_login();
     $uid = get_current_user_id();
-    $tags_raw = isset($_POST['tags']) ? wp_unslash((string) $_POST['tags']) : '';
+    $tags_raw = isset($_POST['tags']) ? sanitize_text_field(wp_unslash((string) $_POST['tags'])) : '';
     $tags = [];
     if ($tags_raw !== '') {
         $decoded = json_decode($tags_raw, true);
@@ -166,7 +166,7 @@ add_action('wp_ajax_hw_social_post_create', static function () {
         }
     }
     $result = hw_social_post_create($uid, [
-        'body' => isset($_POST['body']) ? wp_unslash((string) $_POST['body']) : '',
+        'body' => isset($_POST['body']) ? wp_kses_post(wp_unslash((string) $_POST['body'])) : '',
         'post_type' => isset($_POST['post_type']) ? sanitize_key(wp_unslash((string) $_POST['post_type'])) : 'discussion',
         'audience' => isset($_POST['audience']) ? sanitize_key(wp_unslash((string) $_POST['audience'])) : 'public',
         'community_id' => absint($_POST['community_id'] ?? 0),
@@ -180,7 +180,7 @@ add_action('wp_ajax_hw_social_post_create', static function () {
     global $wpdb;
     $posts = hw_social_v2_table('hw_social_posts');
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$posts} WHERE id = %d", $result), ARRAY_A);
+    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $posts, $result), ARRAY_A);
     if ($row && (int) ($row['community_id'] ?? 0) > 0 && function_exists('hw_social_recalc_community_reputation')) {
         hw_social_recalc_community_reputation($uid, (int) $row['community_id']);
     }
@@ -217,7 +217,7 @@ add_action('wp_ajax_hw_social_post_comment', static function () {
     $result = hw_social_post_comment_create(
         $uid,
         absint($_POST['post_id'] ?? 0),
-        isset($_POST['body']) ? wp_unslash((string) $_POST['body']) : '',
+        isset($_POST['body']) ? wp_kses_post(wp_unslash((string) $_POST['body'])) : '',
         absint($_POST['parent_id'] ?? 0)
     );
     if (is_wp_error($result)) {
@@ -227,12 +227,13 @@ add_action('wp_ajax_hw_social_post_comment', static function () {
     $comments = hw_social_v2_table('hw_social_post_comments');
     $posts = hw_social_v2_table('hw_social_posts');
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$comments} WHERE id = %d", $result), ARRAY_A);
+    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $comments, $result), ARRAY_A);
     $community_id = 0;
     if ($row) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $community_id = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT community_id FROM {$posts} WHERE id = %d LIMIT 1",
+            "SELECT community_id FROM %i WHERE id = %d LIMIT 1",
+            $posts,
             (int) ($row['post_id'] ?? 0)
         ));
     }
@@ -248,7 +249,7 @@ add_action('wp_ajax_hw_social_vote', static function () {
         get_current_user_id(),
         sanitize_key(wp_unslash((string) ($_POST['target_type'] ?? 'post'))),
         absint($_POST['target_id'] ?? 0),
-        (int) ($_POST['vote'] ?? 0)
+        (isset($_POST['vote']) ? absint(wp_unslash((string) $_POST['vote'])) : 0)
     );
     if (is_wp_error($result)) {
         wp_send_json_error(['message' => $result->get_error_message()]);
@@ -282,7 +283,7 @@ add_action('wp_ajax_hw_social_community_update', static function () {
     hw_social_ajax_require_login();
     $uid = get_current_user_id();
     $cid = absint($_POST['community_id'] ?? 0);
-    $rules_raw = isset($_POST['rules']) ? wp_unslash((string) $_POST['rules']) : null;
+    $rules_raw = isset($_POST['rules']) ? wp_kses_post(wp_unslash((string) $_POST['rules'])) : null;
     $rules = null;
     if ($rules_raw !== null && $rules_raw !== '') {
         $decoded = json_decode($rules_raw, true);
@@ -300,10 +301,10 @@ add_action('wp_ajax_hw_social_community_update', static function () {
     }
     $args = [];
     if (isset($_POST['name'])) {
-        $args['name'] = wp_unslash((string) $_POST['name']);
+        $args['name'] = sanitize_text_field(wp_unslash((string) $_POST['name']));
     }
     if (isset($_POST['description'])) {
-        $args['description'] = wp_unslash((string) $_POST['description']);
+        $args['description'] = wp_kses_post(wp_unslash((string) $_POST['description']));
     }
     if (isset($_POST['category_key'])) {
         $args['category_key'] = sanitize_key(wp_unslash((string) $_POST['category_key']));
@@ -354,7 +355,7 @@ add_action('wp_ajax_hw_social_community_set_caps', static function () {
     $cid = absint($_POST['community_id'] ?? 0);
     $args = [];
     if (isset($_POST['moderator_caps'])) {
-        $decoded = json_decode(wp_unslash((string) $_POST['moderator_caps']), true);
+        $decoded = json_decode(sanitize_textarea_field(wp_unslash((string) $_POST['moderator_caps'])), true);
         if (is_array($decoded)) {
             $args['moderator_caps'] = $decoded;
         }
@@ -362,7 +363,7 @@ add_action('wp_ajax_hw_social_community_set_caps', static function () {
     if (!empty($_POST['user_id'])) {
         $args['user_id'] = absint($_POST['user_id']);
         if (isset($_POST['caps'])) {
-            $raw = wp_unslash((string) $_POST['caps']);
+            $raw = sanitize_textarea_field(wp_unslash((string) $_POST['caps']));
             if ($raw === '' || $raw === 'null') {
                 $args['caps'] = null;
             } else {
@@ -421,10 +422,10 @@ add_action('wp_ajax_hw_social_community_prompt_save', static function () {
     $cid = absint($_POST['community_id'] ?? 0);
     $result = hw_social_community_prompt_save($cid, $uid, [
         'id' => absint($_POST['prompt_id'] ?? $_POST['id'] ?? 0),
-        'title' => isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '',
-        'body' => isset($_POST['body']) ? wp_unslash((string) $_POST['body']) : '',
-        'opens_at' => isset($_POST['opens_at']) ? wp_unslash((string) $_POST['opens_at']) : '',
-        'closes_at' => isset($_POST['closes_at']) ? wp_unslash((string) $_POST['closes_at']) : '',
+        'title' => isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '',
+        'body' => isset($_POST['body']) ? wp_kses_post(wp_unslash((string) $_POST['body'])) : '',
+        'opens_at' => isset($_POST['opens_at']) ? sanitize_text_field(wp_unslash((string) $_POST['opens_at'])) : '',
+        'closes_at' => isset($_POST['closes_at']) ? sanitize_text_field(wp_unslash((string) $_POST['closes_at'])) : '',
         'status' => isset($_POST['status']) ? sanitize_key(wp_unslash((string) $_POST['status'])) : 'open',
     ]);
     if (is_wp_error($result)) {
@@ -433,7 +434,7 @@ add_action('wp_ajax_hw_social_community_prompt_save', static function () {
     global $wpdb;
     $table = hw_social_v2_table('hw_community_prompts');
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d", $result), ARRAY_A);
+    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $table, $result), ARRAY_A);
     wp_send_json_success([
         'prompt' => $row ? hw_social_community_prompt_dto($row) : null,
         'prompts' => hw_social_community_prompts_list($cid),
@@ -462,11 +463,11 @@ add_action('wp_ajax_hw_social_community_event_save', static function () {
     $cid = absint($_POST['community_id'] ?? 0);
     $result = hw_social_community_event_save($cid, $uid, [
         'id' => absint($_POST['event_id'] ?? $_POST['id'] ?? 0),
-        'title' => isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '',
-        'description' => isset($_POST['description']) ? wp_unslash((string) $_POST['description']) : '',
-        'location_url' => isset($_POST['location_url']) ? wp_unslash((string) $_POST['location_url']) : '',
-        'starts_at' => isset($_POST['starts_at']) ? wp_unslash((string) $_POST['starts_at']) : '',
-        'ends_at' => isset($_POST['ends_at']) ? wp_unslash((string) $_POST['ends_at']) : '',
+        'title' => isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '',
+        'description' => isset($_POST['description']) ? wp_kses_post(wp_unslash((string) $_POST['description'])) : '',
+        'location_url' => isset($_POST['location_url']) ? esc_url_raw(wp_unslash((string) $_POST['location_url'])) : '',
+        'starts_at' => isset($_POST['starts_at']) ? sanitize_text_field(wp_unslash((string) $_POST['starts_at'])) : '',
+        'ends_at' => isset($_POST['ends_at']) ? sanitize_text_field(wp_unslash((string) $_POST['ends_at'])) : '',
         'status' => isset($_POST['status']) ? sanitize_key(wp_unslash((string) $_POST['status'])) : 'scheduled',
     ]);
     if (is_wp_error($result)) {
@@ -475,7 +476,7 @@ add_action('wp_ajax_hw_social_community_event_save', static function () {
     global $wpdb;
     $table = hw_social_v2_table('hw_community_events');
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d", $result), ARRAY_A);
+    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $table, $result), ARRAY_A);
     wp_send_json_success([
         'event' => $row ? hw_social_community_event_dto($row) : null,
         'events' => hw_social_community_events_list($cid),
@@ -506,7 +507,7 @@ add_action('wp_ajax_hw_social_community_prompt_respond', static function () {
         $cid,
         $uid,
         absint($_POST['prompt_id'] ?? 0),
-        isset($_POST['body']) ? wp_unslash((string) $_POST['body']) : ''
+        isset($_POST['body']) ? wp_kses_post(wp_unslash((string) $_POST['body'])) : ''
     );
     if (is_wp_error($result)) {
         wp_send_json_error(['message' => $result->get_error_message()], $result->get_error_code() === 'forbidden' ? 403 : 400);
@@ -514,7 +515,7 @@ add_action('wp_ajax_hw_social_community_prompt_respond', static function () {
     global $wpdb;
     $posts = hw_social_v2_table('hw_social_posts');
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$posts} WHERE id = %d", $result), ARRAY_A);
+    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $posts, $result), ARRAY_A);
     wp_send_json_success([
         'post' => $row ? hw_social_post_dto($row, $uid) : null,
         'prompts' => hw_social_community_prompts_list($cid),
@@ -609,7 +610,8 @@ if (!function_exists('hw_social_register_rest_routes')) {
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
                 $rows = $wpdb->get_results(
                     $wpdb->prepare(
-                        "SELECT * FROM {$tbl} WHERE reader_key = %s ORDER BY created_at DESC LIMIT %d",
+                        "SELECT * FROM %i WHERE reader_key = %s ORDER BY created_at DESC LIMIT %d",
+                        $tbl,
                         $key,
                         $limit
                     ),

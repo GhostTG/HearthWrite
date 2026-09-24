@@ -41,7 +41,8 @@ $story_id = isset($argv[3]) ? (int) $argv[3] : 0;
 
 $guest_before = $story_id > 0
     ? (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$table} WHERE reader_key = %s AND story_id = %d AND interaction_type = %s",
+        "SELECT COUNT(*) FROM %i WHERE reader_key = %s AND story_id = %d AND interaction_type = %s",
+        $table,
         $guest_key,
         $story_id,
         'reader_status'
@@ -53,7 +54,8 @@ do_action('wp_login', $user->user_login, $user);
 $user_key = 'user_' . (int) $user->ID;
 $guest_after = $story_id > 0
     ? (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$table} WHERE reader_key = %s AND story_id = %d AND interaction_type = %s",
+        "SELECT COUNT(*) FROM %i WHERE reader_key = %s AND story_id = %d AND interaction_type = %s",
+        $table,
         $guest_key,
         $story_id,
         'reader_status'
@@ -61,7 +63,8 @@ $guest_after = $story_id > 0
     : 0;
 $user_after = $story_id > 0
     ? (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$table} WHERE reader_key = %s AND story_id = %d AND interaction_type = %s AND interaction_value = %s",
+        "SELECT COUNT(*) FROM %i WHERE reader_key = %s AND story_id = %d AND interaction_type = %s AND interaction_value = %s",
+        $table,
         $user_key,
         $story_id,
         'reader_status',

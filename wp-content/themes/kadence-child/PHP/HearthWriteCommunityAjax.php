@@ -161,7 +161,8 @@ add_action('wp_ajax_hw_community_create_reply', static function () {
     if ($parent_reply_id > 0) {
         global $wpdb;
         $parent = $wpdb->get_row($wpdb->prepare(
-            'SELECT id, topic_id FROM ' . hw_community_table('hw_community_replies') . ' WHERE id=%d',
+            'SELECT id, topic_id FROM %i WHERE id=%d',
+            hw_community_table('hw_community_replies'),
             $parent_reply_id
         ), ARRAY_A);
         if (!$parent || (int) $parent['topic_id'] !== $topic_id) {
@@ -186,7 +187,8 @@ add_action('wp_ajax_hw_community_create_reply', static function () {
         ['%d', '%d', '%s', '%d', '%d', '%d', '%d', '%s', '%s']
     );
     $wpdb->query($wpdb->prepare(
-        'UPDATE ' . hw_community_table('hw_community_topics') . ' SET reply_count = reply_count + 1, last_activity_at = %s WHERE id = %d',
+        'UPDATE %i SET reply_count = reply_count + 1, last_activity_at = %s WHERE id = %d',
+        hw_community_table('hw_community_topics'),
         $now,
         $topic_id
     ));
@@ -225,7 +227,7 @@ add_action('wp_ajax_hw_community_vote', static function () {
     }
     $table = hw_community_target_table($target_type);
     global $wpdb;
-    $exists = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$table} WHERE id=%d", $target_id));
+    $exists = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id=%d", $table, $target_id));
     if ($exists <= 0) {
         wp_send_json_error(['message' => 'Missing target'], 404);
     }
@@ -233,7 +235,8 @@ add_action('wp_ajax_hw_community_vote', static function () {
     $votes_t = hw_community_table('hw_community_votes');
     $now = current_time('mysql');
     $existing = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT vote FROM {$votes_t} WHERE target_type=%s AND target_id=%d AND user_id=%d",
+        "SELECT vote FROM %i WHERE target_type=%s AND target_id=%d AND user_id=%d",
+        $votes_t,
         $target_type,
         $target_id,
         $uid
@@ -266,7 +269,7 @@ add_action('wp_ajax_hw_community_vote', static function () {
         $mine = $vote;
     }
     hw_community_recount_votes($target_type, $target_id);
-    $row = $wpdb->get_row($wpdb->prepare("SELECT up_count, down_count, score FROM {$table} WHERE id=%d", $target_id), ARRAY_A);
+    $row = $wpdb->get_row($wpdb->prepare("SELECT up_count, down_count, score FROM %i WHERE id=%d", $table, $target_id), ARRAY_A);
     wp_send_json_success([
         'mine' => $mine,
         'score' => (int) ($row['score'] ?? 0),
@@ -292,14 +295,15 @@ add_action('wp_ajax_hw_community_react', static function () {
     }
     $table = hw_community_target_table($target_type);
     global $wpdb;
-    $author = (int) $wpdb->get_var($wpdb->prepare("SELECT author_user_id FROM {$table} WHERE id=%d", $target_id));
-    if ($author <= 0 && !(int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$table} WHERE id=%d", $target_id))) {
+    $author = (int) $wpdb->get_var($wpdb->prepare("SELECT author_user_id FROM %i WHERE id=%d", $table, $target_id));
+    if ($author <= 0 && !(int) $wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id=%d", $table, $target_id))) {
         wp_send_json_error(['message' => 'Missing target'], 404);
     }
     $uid = get_current_user_id();
     $react_t = hw_community_table('hw_community_reactions');
     $exists = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT id FROM {$react_t} WHERE target_type=%s AND target_id=%d AND user_id=%d AND emoji=%s",
+        "SELECT id FROM %i WHERE target_type=%s AND target_id=%d AND user_id=%d AND emoji=%s",
+        $react_t,
         $target_type,
         $target_id,
         $uid,
@@ -352,7 +356,8 @@ add_action("wp_ajax_hw_community_report", static function () {
             wp_send_json_error(["message" => "Missing target"], 404);
         }
         $exists = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM " . hw_story_art_table('hw_story_art_tab') . " WHERE id=%d",
+            "SELECT id FROM %i WHERE id=%d",
+            hw_story_art_table('hw_story_art_tab'),
             $target_id
         ));
         if ($exists <= 0) {
@@ -360,7 +365,7 @@ add_action("wp_ajax_hw_community_report", static function () {
         }
     } else {
         $table = hw_community_target_table($target_type);
-        if (!(int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$table} WHERE id=%d", $target_id))) {
+        if (!(int) $wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id=%d", $table, $target_id))) {
             wp_send_json_error(["message" => "Missing target"], 404);
         }
     }
@@ -380,9 +385,11 @@ add_action("wp_ajax_hw_community_report", static function () {
         $subject = 0;
         if ($target_type === 'story_art' && function_exists('hw_story_art_table')) {
             $subject = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT s.submitter_id FROM " . hw_story_art_table('hw_story_art_tab') . " t
-                 INNER JOIN " . hw_story_art_table('hw_art_submissions') . " s ON s.id = t.submission_id
+                "SELECT s.submitter_id FROM %i t
+                 INNER JOIN %i s ON s.id = t.submission_id
                  WHERE t.id=%d",
+                hw_story_art_table('hw_story_art_tab'),
+                hw_story_art_table('hw_art_submissions'),
                 $target_id
             ));
         }
@@ -427,7 +434,7 @@ add_action("wp_ajax_hw_community_moderate", static function () {
     }
     $table = hw_community_target_table($target_type);
     global $wpdb;
-    $author = (int) $wpdb->get_var($wpdb->prepare("SELECT author_user_id FROM {$table} WHERE id=%d", $target_id));
+    $author = (int) $wpdb->get_var($wpdb->prepare("SELECT author_user_id FROM %i WHERE id=%d", $table, $target_id));
     $updated = $wpdb->update($table, ["status" => $status], ["id" => $target_id], ["%s"], ["%d"]);
     if ($updated === false) {
         wp_send_json_error(["message" => "Update failed"], 500);

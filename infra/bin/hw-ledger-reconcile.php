@@ -193,11 +193,13 @@ if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $escrows)) !== $escrows
     $missing_holds = (array) $wpdb->get_results(
         $wpdb->prepare(
             "SELECT e.id, e.poster_id, e.amount, e.idempotency_key
-             FROM {$escrows} e
-             LEFT JOIN {$ledger} l
+             FROM %i e
+             LEFT JOIN %i l
                ON l.idempotency_key = CONCAT(e.idempotency_key, %s)
               AND l.entry_type = 'escrow_hold'
              WHERE e.idempotency_key <> '' AND l.id IS NULL",
+            $escrows,
+            $ledger,
             '_hold'
         ),
         ARRAY_A
@@ -230,8 +232,9 @@ if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $escrows)) !== $escrows
     ) as $row) {
         $wanted = (string) $row['status'] === 'released' ? 'escrow_release' : 'escrow_refund';
         $found = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$ledger}
+            "SELECT COUNT(*) FROM %i
              WHERE entry_type = %s AND idempotency_key LIKE %s",
+            $ledger,
             $wanted,
             $wpdb->esc_like($wanted . '_' . (int) $row['id']) . '%'
         ));
@@ -404,13 +407,15 @@ if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $escrows)) === $escrows
             $gross = (int) $meta['per_slot'] * max(1, (int) ($meta['released_slots'] ?? 1));
         }
         $release_sum = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COALESCE(SUM(amount_cents), 0) FROM {$ledger}
+            "SELECT COALESCE(SUM(amount_cents), 0) FROM %i
              WHERE entry_type = 'escrow_release' AND idempotency_key LIKE %s",
+            $ledger,
             $wpdb->esc_like('escrow_release_' . $eid) . '%'
         ));
         $fee_sum = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COALESCE(SUM(amount_cents), 0) FROM {$ledger}
+            "SELECT COALESCE(SUM(amount_cents), 0) FROM %i
              WHERE entry_type = 'platform_fee' AND idempotency_key LIKE %s",
+            $ledger,
             $wpdb->esc_like('escrow_release_' . $eid) . '%'
         ));
         if ($fee_sum === 0 && $release_sum === (int) $row['amount']) {

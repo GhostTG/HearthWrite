@@ -363,9 +363,10 @@ function hw_home_reader_affinity_story_ids($limit = 16) {
         global $wpdb;
         $table = hw_table_name('hw_reader_interactions');
         $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT story_id FROM {$table}
+            "SELECT story_id FROM %i
              WHERE reader_key=%s AND interaction_type IN ('follow','chapter_progress','favorite')
              ORDER BY updated_at DESC LIMIT 40",
+            $table,
             $reader_key
         ));
         $memo[$reader_key] = array_values(array_unique(array_filter(array_map('absint', (array) $ids))));
@@ -598,7 +599,8 @@ function hw_home_reader_followed_story_ids($limit = 20) {
     global $wpdb;
     $table = hw_table_name('hw_reader_interactions');
     $ids = $wpdb->get_col($wpdb->prepare(
-        "SELECT story_id FROM {$table} WHERE reader_key=%s AND interaction_type='follow' ORDER BY updated_at DESC LIMIT %d",
+        "SELECT story_id FROM %i WHERE reader_key=%s AND interaction_type='follow' ORDER BY updated_at DESC LIMIT %d",
+        $table,
         $reader_key,
         $limit
     ));
@@ -1647,13 +1649,15 @@ function hw_home_get_platform_stats_row() {
         $month_ago = gmdate('Y-m-d H:i:s', strtotime('-30 days', current_time('timestamp')));
         $today = gmdate('Y-m-d', current_time('timestamp'));
         $active_readers = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT reader_key) FROM {$events_table}
+            "SELECT COUNT(DISTINCT reader_key) FROM %i
              WHERE reader_key != '' AND created_at >= %s",
+            $events_table,
             $month_ago
         ));
         $new_today = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT reader_key) FROM {$events_table}
+            "SELECT COUNT(DISTINCT reader_key) FROM %i
              WHERE reader_key != '' AND DATE(created_at) = %s",
+            $events_table,
             $today
         ));
     }

@@ -319,11 +319,11 @@ if (!function_exists('hw_community_render_topics_panel')) {
         if ($is_platform) {
             $scope_type = 'platform';
             $scope_id = 0;
-            $sort = isset($_GET['hw_sort']) ? sanitize_key(wp_unslash((string) $_GET['hw_sort'])) : 'top';
+            $sort = isset($_GET['hw_sort']) ? sanitize_key(wp_unslash((string) $_GET['hw_sort'])) : 'top'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
             if (!in_array($sort, ['top', 'new'], true)) {
                 $sort = 'top';
             }
-            $filter_roadmap = isset($_GET['hw_roadmap']) ? sanitize_key(wp_unslash((string) $_GET['hw_roadmap'])) : '';
+            $filter_roadmap = isset($_GET['hw_roadmap']) ? sanitize_key(wp_unslash((string) $_GET['hw_roadmap'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
             if ($filter_roadmap === 'open') {
                 $filter_roadmap = 'under_review';
             }
@@ -332,13 +332,13 @@ if (!function_exists('hw_community_render_topics_panel')) {
                 $filter_roadmap = '';
             }
             $filter_tag = '';
-            if (isset($_GET['hw_cat'])) {
+            if (isset($_GET['hw_cat'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
                 $filter_tag = function_exists('hw_suggestions_sanitize_category')
-                    ? hw_suggestions_sanitize_category(wp_unslash((string) $_GET['hw_cat']))
+                    ? hw_suggestions_sanitize_category(wp_unslash((string) $_GET['hw_cat'])) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
                     : '';
-            } elseif (isset($_GET['hw_tag'])) {
+            } elseif (isset($_GET['hw_tag'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
                 $filter_tag = function_exists('hw_suggestions_sanitize_category')
-                    ? hw_suggestions_sanitize_category(wp_unslash((string) $_GET['hw_tag']))
+                    ? hw_suggestions_sanitize_category(wp_unslash((string) $_GET['hw_tag'])) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
                     : '';
             }
             if (!empty($opts['tag']) && function_exists('hw_suggestions_sanitize_category')) {
@@ -355,7 +355,7 @@ if (!function_exists('hw_community_render_topics_panel')) {
                 : home_url('/suggestions/');
             $label = __('Suggestions', 'default');
         } else {
-            $filter_tag = isset($_GET['hw_tag']) ? hw_community_sanitize_topic_tag(wp_unslash((string) $_GET['hw_tag'])) : '';
+            $filter_tag = isset($_GET['hw_tag']) ? hw_community_sanitize_topic_tag(wp_unslash((string) $_GET['hw_tag'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
             if (!empty($opts['tag'])) {
                 $filter_tag = hw_community_sanitize_topic_tag((string) $opts['tag']);
             }
@@ -367,7 +367,7 @@ if (!function_exists('hw_community_render_topics_panel')) {
         $nonce = wp_create_nonce('hw_story_nonce');
         $logged_in = is_user_logged_in();
         $viewer_id = get_current_user_id();
-        $topic_id = isset($_GET['hw_topic']) ? absint($_GET['hw_topic']) : 0;
+        $topic_id = isset($_GET['hw_topic']) ? absint($_GET['hw_topic']) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
         if ($comments_only && $force_topic_id > 0) {
             $topic_id = $force_topic_id;
         }

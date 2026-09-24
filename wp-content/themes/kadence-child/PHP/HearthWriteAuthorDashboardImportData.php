@@ -419,10 +419,16 @@ if (!function_exists('hw_import_ajax_commit_draft')) {
         }
 
         $chapter_edits = [];
-        if (!empty($_POST['chapters']) && is_array($_POST['chapters'])) {
-            foreach ($_POST['chapters'] as $idx => $ch_edit) {
+        $posted_chapters = (isset($_POST['chapters']) && is_array($_POST['chapters']))
+            ? wp_unslash($_POST['chapters']) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- title and include are sanitized per item below.
+            : [];
+        if (is_array($posted_chapters)) {
+            foreach ($posted_chapters as $idx => $ch_edit) {
+                if (!is_array($ch_edit)) {
+                    continue;
+                }
                 $chapter_edits[(int) $idx] = [
-                    'title'   => isset($ch_edit['title']) ? sanitize_text_field(wp_unslash($ch_edit['title'])) : null,
+                    'title'   => isset($ch_edit['title']) ? sanitize_text_field((string) $ch_edit['title']) : null,
                     'include' => !isset($ch_edit['include']) || !empty($ch_edit['include']),
                 ];
             }
@@ -880,14 +886,20 @@ if (!function_exists('hw_import_ajax_save_review')) {
         $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : (string) ($parsed['title'] ?? '');
         $description = isset($_POST['description']) ? sanitize_textarea_field(wp_unslash($_POST['description'])) : (string) ($parsed['description'] ?? '');
 
-        if (!empty($_POST['chapters']) && is_array($_POST['chapters'])) {
-            foreach ((array) $_POST['chapters'] as $idx => $edit) {
+        $posted_chapters = (isset($_POST['chapters']) && is_array($_POST['chapters']))
+            ? wp_unslash($_POST['chapters']) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- title and include are sanitized per item below.
+            : [];
+        if (is_array($posted_chapters)) {
+            foreach ($posted_chapters as $idx => $edit) {
+                if (!is_array($edit)) {
+                    continue;
+                }
                 $idx = (int) $idx;
                 if (!isset($chapters[$idx])) {
                     continue;
                 }
                 if (isset($edit['title'])) {
-                    $new_title = sanitize_text_field(wp_unslash((string) $edit['title']));
+                    $new_title = sanitize_text_field((string) $edit['title']);
                     if ($new_title !== '') {
                         $chapters[$idx]['title'] = $new_title;
                     }

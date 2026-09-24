@@ -378,9 +378,15 @@ if (!function_exists('hw_reader_store_merge')) {
                 $params[] = $user_id;
             }
             $params[] = $from_key;
+            $where_value = array_pop($params);
 
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            $wpdb->query($wpdb->prepare("UPDATE {$table} SET {$sets} WHERE {$key}=%s", $params));
+            // $sets is placeholder SQL built above (column=%s). Identifiers use %i.
+            // The prepare() argument is one array whose length matches those placeholders.
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+            $wpdb->query($wpdb->prepare(
+                "UPDATE %i SET {$sets} WHERE %i=%s",
+                array_merge([$table], $params, [$key, $where_value])
+            ));
             return (int) $wpdb->rows_affected;
         }
 
@@ -534,7 +540,7 @@ if (!function_exists('hw_reader_store_merge_reviews')) {
 
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $guest_rows = (array) $wpdb->get_results(
-            $wpdb->prepare("SELECT * FROM {$table} WHERE reader_key=%s", $from_key),
+            $wpdb->prepare("SELECT * FROM %i WHERE reader_key=%s", $table, $from_key),
             ARRAY_A
         );
         if (!$guest_rows) {
@@ -547,7 +553,8 @@ if (!function_exists('hw_reader_store_merge_reviews')) {
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $existing = $wpdb->get_row(
                 $wpdb->prepare(
-                    "SELECT * FROM {$table} WHERE story_id=%d AND reader_key=%s LIMIT 1",
+                    "SELECT * FROM %i WHERE story_id=%d AND reader_key=%s LIMIT 1",
+                    $table,
                     $story_id,
                     $to_key
                 ),
@@ -616,7 +623,7 @@ if (!function_exists('hw_reader_store_merge_lists')) {
 
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $guest_lists = (array) $wpdb->get_results(
-            $wpdb->prepare("SELECT id,label FROM {$table} WHERE reader_key=%s", $from_key),
+            $wpdb->prepare("SELECT id,label FROM %i WHERE reader_key=%s", $table, $from_key),
             ARRAY_A
         );
         if (!$guest_lists) {
@@ -628,7 +635,8 @@ if (!function_exists('hw_reader_store_merge_lists')) {
             $guest_id = (int) $list['id'];
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $target_id = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT id FROM {$table} WHERE reader_key=%s AND label=%s LIMIT 1",
+                "SELECT id FROM %i WHERE reader_key=%s AND label=%s LIMIT 1",
+                $table,
                 $to_key,
                 (string) $list['label']
             ));
@@ -644,11 +652,13 @@ if (!function_exists('hw_reader_store_merge_lists')) {
                 // writes hw_reader_list_items in one statement.
                 // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                 $wpdb->query($wpdb->prepare(
-                    "INSERT IGNORE INTO {$items} (list_id,story_id,created_at)
+                    "INSERT IGNORE INTO %i (list_id,story_id,created_at)
                      SELECT %d,story_id,created_at FROM (
-                       SELECT story_id,created_at FROM {$items} WHERE list_id=%d
+                       SELECT story_id,created_at FROM %i WHERE list_id=%d
                      ) AS _hw_merge_src",
+                    $items,
                     $target_id,
+                    $items,
                     $guest_id
                 ));
                 $wpdb->delete($items, ['list_id' => $guest_id], ['%d']);

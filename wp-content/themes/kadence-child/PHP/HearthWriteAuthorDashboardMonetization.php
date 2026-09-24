@@ -115,11 +115,12 @@ if (!function_exists('hw_author_dashboard_monetization_ledger_rows')) {
         $limit = max(50, min(800, (int) $limit));
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT entry_type, amount_cents, meta_json, created_at
-             FROM {$tbl}
+             FROM %i
              WHERE account_id = %d
                AND account_type = %s
              ORDER BY id DESC
              LIMIT %d",
+            $tbl,
             $user_id,
             defined('HW_EMBERS_ACCOUNT') ? HW_EMBERS_ACCOUNT : 'embers',
             $limit

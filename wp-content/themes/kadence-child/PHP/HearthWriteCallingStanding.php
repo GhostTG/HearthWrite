@@ -401,8 +401,8 @@ if (!function_exists('hw_calling_reciprocal_settle_blocked')) {
         }
         $since = gmdate('Y-m-d H:i:s', time() - max(1, $days) * DAY_IN_SECONDS);
         $count = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$claims} cl
-            INNER JOIN {$callings} c ON c.id = cl.calling_id
+            "SELECT COUNT(*) FROM %i cl
+            INNER JOIN %i c ON c.id = cl.calling_id
             WHERE cl.status = 'verified'
               AND cl.settled_at IS NOT NULL
               AND cl.settled_at >= %s
@@ -410,6 +410,8 @@ if (!function_exists('hw_calling_reciprocal_settle_blocked')) {
                 (c.poster_id = %d AND cl.claimer_id = %d)
                 OR (c.poster_id = %d AND cl.claimer_id = %d)
               )",
+            $claims,
+            $callings,
             $since,
             $poster_id,
             $claimer_id,

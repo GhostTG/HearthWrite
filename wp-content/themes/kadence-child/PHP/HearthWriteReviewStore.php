@@ -169,7 +169,7 @@ if (!function_exists('hw_review_get')) {
 
         $table = hw_review_store_table();
         $row = $wpdb->get_row(
-            $wpdb->prepare("SELECT * FROM {$table} WHERE review_id = %d LIMIT 1", $review_id),
+            $wpdb->prepare("SELECT * FROM %i WHERE review_id = %d LIMIT 1", $table, $review_id),
             ARRAY_A
         );
 
@@ -313,7 +313,8 @@ if (!function_exists('hw_review_find')) {
         $table = hw_review_store_table();
         $row = $wpdb->get_row(
             $wpdb->prepare(
-                "SELECT * FROM {$table} WHERE story_id = %d AND reader_key = %s LIMIT 1",
+                "SELECT * FROM %i WHERE story_id = %d AND reader_key = %s LIMIT 1",
+                $table,
                 $story_id,
                 $reader_key
             ),
@@ -450,7 +451,7 @@ if (!function_exists('hw_review_store_story_ids')) {
 
         $table = hw_review_store_table();
         return array_map('intval', (array) $wpdb->get_col(
-            $wpdb->prepare("SELECT review_id FROM {$table} WHERE story_id = %d", $story_id)
+            $wpdb->prepare("SELECT review_id FROM %i WHERE story_id = %d", $table, $story_id)
         ));
     }
 }
@@ -502,7 +503,8 @@ if (!function_exists('hw_review_store_rows_for_user')) {
         $table = hw_review_store_table();
         return (array) $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT * FROM {$table} WHERE user_id = %d ORDER BY updated_at DESC LIMIT %d",
+                "SELECT * FROM %i WHERE user_id = %d ORDER BY updated_at DESC LIMIT %d",
+                $table,
                 $user_id,
                 max(1, (int) $limit)
             ),
@@ -687,7 +689,7 @@ if (!function_exists('hw_review_store_count')) {
 
         if ($story_id > 0) {
             return (int) $wpdb->get_var(
-                $wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE story_id = %d", $story_id)
+                $wpdb->prepare("SELECT COUNT(*) FROM %i WHERE story_id = %d", $table, $story_id)
             );
         }
 

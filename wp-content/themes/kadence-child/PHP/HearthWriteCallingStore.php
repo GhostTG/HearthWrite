@@ -160,7 +160,7 @@ if (!function_exists('hw_calling_get')) {
             return null;
         }
         $tbl = hw_calling_store_table('hw_callings');
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$tbl} WHERE id=%d LIMIT 1", $calling_id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d LIMIT 1", $tbl, $calling_id), ARRAY_A);
         return is_array($row) ? $row : null;
     }
 }
@@ -178,11 +178,12 @@ if (!function_exists('hw_calling_list_open_peer')) {
         }
         $now = current_time('mysql');
         $sql = $wpdb->prepare(
-            "SELECT * FROM {$tbl}
+            "SELECT * FROM %i
             WHERE source IN ('user','community') AND status='open' AND slots_filled < slots
             AND (expires_at IS NULL OR expires_at > %s)
             ORDER BY created_at DESC
             LIMIT %d",
+            $tbl,
             $now,
             $limit
         );
@@ -532,7 +533,8 @@ if (!function_exists('hw_calling_claim_peer')) {
         }
 
         $wpdb->query($wpdb->prepare(
-            "UPDATE " . hw_calling_store_table('hw_callings') . " SET slots_filled = slots_filled + 1 WHERE id=%d AND slots_filled < slots",
+            "UPDATE %i SET slots_filled = slots_filled + 1 WHERE id=%d AND slots_filled < slots",
+            hw_calling_store_table('hw_callings'),
             $calling_id
         ));
 
@@ -556,7 +558,8 @@ if (!function_exists('hw_calling_peer_active_claim_count')) {
             return 0;
         }
         return (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$tbl} WHERE claimer_id=%d AND status IN ('claimed','submitted','pending_settle')",
+            "SELECT COUNT(*) FROM %i WHERE claimer_id=%d AND status IN ('claimed','submitted','pending_settle')",
+            $tbl,
             $user_id
         ));
     }
@@ -572,7 +575,8 @@ if (!function_exists('hw_calling_peer_claims_today')) {
         $tbl = hw_calling_store_table('hw_calling_claims');
         $day = current_time('Y-m-d');
         return (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$tbl} WHERE claimer_id=%d AND DATE(created_at)=%s",
+            "SELECT COUNT(*) FROM %i WHERE claimer_id=%d AND DATE(created_at)=%s",
+            $tbl,
             $user_id,
             $day
         ));
@@ -589,7 +593,7 @@ if (!function_exists('hw_calling_settle_peer_claim')) {
         global $wpdb;
         $claim_id = absint($claim_id);
         $claims_tbl = hw_calling_store_table('hw_calling_claims');
-        $claim = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$claims_tbl} WHERE id=%d LIMIT 1", $claim_id), ARRAY_A);
+        $claim = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d LIMIT 1", $claims_tbl, $claim_id), ARRAY_A);
         if (!is_array($claim)) {
             return ['ok' => false, 'message' => __('Claim not found.', 'default')];
         }
@@ -676,7 +680,8 @@ if (!function_exists('hw_calling_maybe_close_peer_calling')) {
         }
         $claims_tbl = hw_calling_store_table('hw_calling_claims');
         $openish = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$claims_tbl} WHERE calling_id=%d AND status IN ('claimed','submitted','pending_settle')",
+            "SELECT COUNT(*) FROM %i WHERE calling_id=%d AND status IN ('claimed','submitted','pending_settle')",
+            $claims_tbl,
             absint($calling_id)
         ));
         $filled = (int) ($calling['slots_filled'] ?? 0);
@@ -704,7 +709,7 @@ if (!function_exists('hw_calling_submit_peer_claim')) {
         $claimer_id = absint($claimer_id);
         $claim_id = absint($claim_id);
         $claims_tbl = hw_calling_store_table('hw_calling_claims');
-        $claim = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$claims_tbl} WHERE id=%d LIMIT 1", $claim_id), ARRAY_A);
+        $claim = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d LIMIT 1", $claims_tbl, $claim_id), ARRAY_A);
         if (!is_array($claim) || (int) ($claim['claimer_id'] ?? 0) !== $claimer_id) {
             return ['ok' => false, 'message' => __('Claim not found.', 'default')];
         }
@@ -764,7 +769,7 @@ if (!function_exists('hw_calling_accept_peer_claim')) {
         $poster_id = absint($poster_id);
         $claim_id = absint($claim_id);
         $claims_tbl = hw_calling_store_table('hw_calling_claims');
-        $claim = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$claims_tbl} WHERE id=%d LIMIT 1", $claim_id), ARRAY_A);
+        $claim = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d LIMIT 1", $claims_tbl, $claim_id), ARRAY_A);
         if (!is_array($claim)) {
             return ['ok' => false, 'message' => __('Claim not found.', 'default')];
         }
@@ -794,7 +799,7 @@ if (!function_exists('hw_calling_reject_peer_claim')) {
         }
 
         $claims_tbl = hw_calling_store_table('hw_calling_claims');
-        $claim = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$claims_tbl} WHERE id=%d LIMIT 1", $claim_id), ARRAY_A);
+        $claim = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d LIMIT 1", $claims_tbl, $claim_id), ARRAY_A);
         if (!is_array($claim)) {
             return ['ok' => false, 'message' => __('Claim not found.', 'default')];
         }
@@ -835,7 +840,8 @@ if (!function_exists('hw_calling_reject_peer_claim')) {
         );
 
         $wpdb->query($wpdb->prepare(
-            "UPDATE " . hw_calling_store_table('hw_callings') . " SET slots_filled = GREATEST(0, slots_filled - 1), status='open' WHERE id=%d",
+            "UPDATE %i SET slots_filled = GREATEST(0, slots_filled - 1), status='open' WHERE id=%d",
+            hw_calling_store_table('hw_callings'),
             (int) $calling['id']
         ));
 
@@ -861,10 +867,11 @@ if (!function_exists('hw_calling_auto_release_due_claims')) {
         }
         $now = current_time('mysql');
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT id, claimer_id FROM {$claims_tbl}
+            "SELECT id, claimer_id FROM %i
              WHERE status='pending_settle' AND settle_deadline IS NOT NULL AND settle_deadline <= %s
              ORDER BY settle_deadline ASC
              LIMIT %d",
+            $claims_tbl,
             $now,
             $limit
         ), ARRAY_A);
@@ -894,11 +901,13 @@ if (!function_exists('hw_calling_list_pending_for_poster')) {
         $callings = hw_calling_store_table('hw_callings');
         $sql = $wpdb->prepare(
             "SELECT c.*, cl.id AS claim_id, cl.status AS claim_status, cl.evidence_json, cl.settle_deadline, cl.claimer_id, cl.reject_reason
-             FROM {$claims} cl
-             INNER JOIN {$callings} c ON c.id = cl.calling_id
+             FROM %i cl
+             INNER JOIN %i c ON c.id = cl.calling_id
              WHERE c.poster_id=%d AND cl.status='pending_settle'
              ORDER BY cl.settle_deadline ASC
              LIMIT %d",
+            $claims,
+            $callings,
             $poster_id,
             $limit
         );
@@ -922,11 +931,13 @@ if (!function_exists('hw_calling_list_active_for_claimer')) {
         $callings = hw_calling_store_table('hw_callings');
         $sql = $wpdb->prepare(
             "SELECT c.*, cl.id AS claim_id, cl.status AS claim_status, cl.evidence_json, cl.settle_deadline
-             FROM {$claims} cl
-             INNER JOIN {$callings} c ON c.id = cl.calling_id
+             FROM %i cl
+             INNER JOIN %i c ON c.id = cl.calling_id
              WHERE cl.claimer_id=%d AND cl.status IN ('claimed','submitted','pending_settle')
              ORDER BY cl.updated_at DESC
              LIMIT %d",
+            $claims,
+            $callings,
             $claimer_id,
             $limit
         );
@@ -952,11 +963,13 @@ if (!function_exists('hw_calling_list_history_for_claimer')) {
         $callings = hw_calling_store_table('hw_callings');
         $sql = $wpdb->prepare(
             "SELECT c.*, cl.id AS claim_id, cl.status AS claim_status, cl.settled_at, cl.reject_reason, cl.updated_at
-             FROM {$claims} cl
-             INNER JOIN {$callings} c ON c.id = cl.calling_id
+             FROM %i cl
+             INNER JOIN %i c ON c.id = cl.calling_id
              WHERE cl.claimer_id=%d AND cl.status IN ('verified','rejected')
              ORDER BY COALESCE(cl.settled_at, cl.updated_at) DESC
              LIMIT %d",
+            $claims,
+            $callings,
             $claimer_id,
             $limit
         );
@@ -980,10 +993,11 @@ if (!function_exists('hw_calling_list_posted_for_poster')) {
         }
         $callings = hw_calling_store_table('hw_callings');
         $sql = $wpdb->prepare(
-            "SELECT * FROM {$callings}
+            "SELECT * FROM %i
              WHERE poster_id=%d AND source='user'
              ORDER BY created_at DESC
              LIMIT %d",
+            $callings,
             $poster_id,
             $limit
         );
@@ -1013,7 +1027,8 @@ if (!function_exists('hw_calling_cancel_peer_calling')) {
 
         $claims_tbl = hw_calling_store_table('hw_calling_claims');
         $active = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$claims_tbl} WHERE calling_id=%d AND status IN ('claimed','submitted','pending_settle')",
+            "SELECT COUNT(*) FROM %i WHERE calling_id=%d AND status IN ('claimed','submitted','pending_settle')",
+            $claims_tbl,
             $calling_id
         ));
 
@@ -1262,7 +1277,7 @@ if (!function_exists('hw_calling_open_dispute')) {
             $reason = 'other';
         }
         $claims_tbl = hw_calling_store_table('hw_calling_claims');
-        $claim = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$claims_tbl} WHERE id=%d LIMIT 1", $claim_id), ARRAY_A);
+        $claim = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d LIMIT 1", $claims_tbl, $claim_id), ARRAY_A);
         if (!is_array($claim)) {
             return ['ok' => false, 'message' => __('Claim not found.', 'default')];
         }
@@ -1285,7 +1300,8 @@ if (!function_exists('hw_calling_open_dispute')) {
             return ['ok' => false, 'message' => __('Disputes are not available.', 'default')];
         }
         $open_existing = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$tbl} WHERE claim_id=%d AND status='open' LIMIT 1",
+            "SELECT id FROM %i WHERE claim_id=%d AND status='open' LIMIT 1",
+            $tbl,
             $claim_id
         ));
         if ($open_existing > 0) {
@@ -1334,13 +1350,13 @@ if (!function_exists('hw_calling_resolve_dispute')) {
             return ['ok' => false, 'message' => __('Invalid resolution.', 'default')];
         }
         $tbl = hw_calling_store_table('hw_calling_disputes');
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$tbl} WHERE id=%d LIMIT 1", $dispute_id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d LIMIT 1", $tbl, $dispute_id), ARRAY_A);
         if (!is_array($row) || ($row['status'] ?? '') !== 'open') {
             return ['ok' => false, 'message' => __('Dispute not open.', 'default')];
         }
         $claim_id = (int) ($row['claim_id'] ?? 0);
         $claims_tbl = hw_calling_store_table('hw_calling_claims');
-        $claim = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$claims_tbl} WHERE id=%d LIMIT 1", $claim_id), ARRAY_A);
+        $claim = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d LIMIT 1", $claims_tbl, $claim_id), ARRAY_A);
         if (!is_array($claim)) {
             return ['ok' => false, 'message' => __('Claim missing.', 'default')];
         }
@@ -1414,13 +1430,15 @@ if (!function_exists('hw_calling_open_stale_settle_disputes')) {
         $grace_hours = (int) apply_filters('hw_calling_stale_dispute_grace_hours', 24);
         $cutoff = gmdate('Y-m-d H:i:s', time() - max(1, $grace_hours) * HOUR_IN_SECONDS);
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT c.* FROM {$claims_tbl} c
-            LEFT JOIN {$disputes} d ON d.claim_id = c.id AND d.status = 'open'
+            "SELECT c.* FROM %i c
+            LEFT JOIN %i d ON d.claim_id = c.id AND d.status = 'open'
             WHERE c.status = 'pending_settle'
               AND c.settle_deadline IS NOT NULL
               AND c.settle_deadline < %s
               AND d.id IS NULL
             LIMIT %d",
+            $claims_tbl,
+            $disputes,
             $cutoff,
             $limit
         ), ARRAY_A);

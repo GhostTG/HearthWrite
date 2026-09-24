@@ -875,9 +875,10 @@ if (!function_exists('hw_ad_analytics_update_timing_snapshot')) {
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT CASE WHEN DAYOFWEEK(last_activity_at) IN (1,7) THEN 'weekend' ELSE 'weekday' END AS bucket,
                     AVG(seconds_spent) AS avg_sec, COUNT(*) AS n
-             FROM {$table}
+             FROM %i
              WHERE story_id = %d AND seconds_spent > 0
              GROUP BY bucket",
+            $table,
             $story_id
         ), ARRAY_A);
         $weekday = null;

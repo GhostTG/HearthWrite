@@ -59,7 +59,7 @@ function hw_collection_archive_query_vars($vars) {
 add_filter('query_vars', 'hw_collection_archive_query_vars');
 
 function hw_collection_archive_slug_from_request_path() {
-    $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+    $uri = isset($_SERVER['REQUEST_URI']) ? (string) wp_unslash($_SERVER['REQUEST_URI']) : '';
     if ($uri === '') {
         return '';
     }

@@ -327,11 +327,17 @@ if (!function_exists('hw_profile_handle_banner_upload')) {
      * @return array{ok:bool,attachment_id?:int,url?:string,error?:string}
      */
     function hw_profile_handle_banner_upload() {
-        if (empty($_FILES['banner']) || !isset($_FILES['banner']['tmp_name']) || !is_uploaded_file($_FILES['banner']['tmp_name'])) {
+        check_ajax_referer('hw_story_nonce', 'nonce');
+        $tmp = isset($_FILES['banner']['tmp_name']) ? sanitize_text_field((string) $_FILES['banner']['tmp_name']) : '';
+        if ($tmp === '' || !is_uploaded_file($tmp)) {
             return ['ok' => false, 'error' => __('No banner image received.', 'default')];
         }
 
-        $file = $_FILES['banner'];
+        $file = [
+            'tmp_name' => $tmp,
+            'size' => isset($_FILES['banner']['size']) ? absint($_FILES['banner']['size']) : 0,
+            'name' => isset($_FILES['banner']['name']) ? sanitize_file_name(wp_unslash((string) $_FILES['banner']['name'])) : '',
+        ];
         $max_bytes = 3 * 1024 * 1024;
         if ((int) ($file['size'] ?? 0) > $max_bytes) {
             return ['ok' => false, 'error' => __('Banner must be 3MB or smaller.', 'default')];

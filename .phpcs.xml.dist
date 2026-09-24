@@ -52,11 +52,14 @@
         <properties>
             <property name="customNonceVerificationFunctions" type="array">
                 <element value="hw_ad_chapter_require_author"/>
+                <element value="hw_cosmetics_ajax_require"/>
                 <element value="hw_import_check_auth"/>
                 <element value="hw_messages_ajax_require"/>
                 <element value="hw_settings_ajax_require_user"/>
+                <element value="hw_ad_campaign_ajax_guard"/>
                 <element value="hw_social_ajax_require"/>
                 <element value="hw_social_ajax_require_login"/>
+                <element value="hw_story_manager_require_author"/>
             </property>
         </properties>
         <type>warning</type>
@@ -87,6 +90,13 @@
     <rule ref="WordPress.Security.EscapeOutput">
         <type>warning</type>
         <exclude-pattern>infra/*</exclude-pattern>
+        <properties>
+            <property name="customEscapingFunctions" type="array">
+                <element value="hw_global_nav_icon"/>
+                <element value="hw_icon"/>
+                <element value="hw_story_hero_safe_icon"/>
+            </property>
+        </properties>
     </rule>
     <rule ref="WordPress.Security.ValidatedSanitizedInput">
         <type>warning</type>
