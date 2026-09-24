@@ -98,7 +98,7 @@ if (!function_exists('hw_author_dashboard_create_story_enqueue_assets')) {
                 ],
                 'urls' => [
                     'entry' => hw_author_dashboard_create_story_url(),
-                    'fresh' => hw_author_dashboard_create_story_url(['hw_cs_flow' => 'fresh', 'hw_cs_step' => 'setup']),
+                    'fresh' => hw_author_dashboard_create_story_url(['hw_cs_flow' => 'fresh', 'hw_cs_step' => 'setup', 'hw_cs_new' => '1']),
                     'import' => hw_author_dashboard_create_story_url(['hw_cs_flow' => 'import', 'hw_cs_step' => 'setup']),
                     'stories' => hw_author_dashboard_panel_url('stories'),
                     'studio' => hw_author_dashboard_panel_url('overview'),
@@ -127,10 +127,12 @@ if (!function_exists('hw_author_dashboard_create_story_enqueue_assets')) {
                         'hw_import_publish_gate_mode',
                         defined('HW_IMPORT_PUBLISH_GATE_MODE') ? (string) HW_IMPORT_PUBLISH_GATE_MODE : 'monitor'
                     ),
-                    'allowedVerificationPlatforms' => (array) apply_filters(
-                        'hw_import_allowed_verification_platforms',
-                        ['wordpress', 'royalroad', 'scribblehub']
-                    ),
+                    'allowedVerificationPlatforms' => function_exists('hw_import_allowed_verification_platforms')
+                        ? hw_import_allowed_verification_platforms()
+                        : (array) apply_filters(
+                            'hw_import_allowed_verification_platforms',
+                            ['wordpress', 'royalroad', 'scribblehub']
+                        ),
                 ],
             ]);
         }

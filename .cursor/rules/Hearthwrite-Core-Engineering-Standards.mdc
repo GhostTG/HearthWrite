@@ -46,3 +46,4 @@ UI standards:
 - Avoid bright white sections that break immersion.
 - Maintain consistent spacing and typography hierarchy.
 - Prefer polished modern interfaces over generic WordPress styling.
+- “Ember/parchment” means brand warmth + immersion — **not** aged parchment UI chrome. Default React hubs use warm ivory (`--hw-fe-*`); charcoal void is atmosphere / dark packs (see `docs/css-system.md`).

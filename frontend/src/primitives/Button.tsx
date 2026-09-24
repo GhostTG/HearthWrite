@@ -1,0 +1,34 @@
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
+import "./button.css";
+
+type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & {
+  variant?: "primary" | "ghost" | "link";
+  size?: "md" | "small" | "lg";
+  href?: string;
+  onClick?: (event: MouseEvent<HTMLElement>) => void;
+  children: ReactNode;
+};
+
+export function Button({
+  variant = "primary",
+  size = "md",
+  href,
+  className = "",
+  children,
+  ...rest
+}: ButtonProps) {
+  const sizeClass = size === "md" ? "" : `hw-btn--${size}`;
+  const cls = `hw-btn hw-btn--${variant} ${sizeClass} ${className}`.trim();
+  if (href) {
+    return (
+      <a className={cls} href={href} onClick={rest.onClick}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <button type="button" className={cls} {...rest}>
+      {children}
+    </button>
+  );
+}

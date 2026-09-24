@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite Home — C · Reinvent Reading Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #f4efe7;
+      --ink: #1a1511;
+      --soft: #5c564e;
+      --muted: #8a8379;
+      --border: #ddd4c8;
+      --accent: #b85c3a;
+      --ember: #c9724f;
+      --display: "Playfair Display", Georgia, serif;
+      --body: Lora, Georgia, serif;
+      --ui: "DM Sans", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--ui); }
+    body {
+      background:
+        radial-gradient(ellipse 90% 55% at 50% -10%, rgba(184, 92, 58, 0.14), transparent 55%),
+        radial-gradient(circle at 92% 40%, rgba(33, 27, 22, 0.04), transparent 35%),
+        var(--canvas);
+      min-height: 100vh;
+    }
+    .note {
+      text-align: center;
+      padding: 0.85rem 1rem 0;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Brand is the first composition — not nav chrome */
+    .hearth {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 1.5rem;
+      text-align: center;
+    }
+    .brand {
+      font-family: var(--display);
+      font-size: clamp(2.6rem, 6vw, 4.2rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin: 0;
+      line-height: 1;
+    }
+    .brand span {
+      display: inline-block;
+      width: 0.55em;
+      height: 0.55em;
+      margin: 0 0.12em 0.08em;
+      vertical-align: middle;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f0b070, var(--accent) 68%);
+      box-shadow: 0 0 24px rgba(184, 92, 58, 0.35);
+    }
+    .tagline {
+      margin: 0.85rem auto 0;
+      max-width: 28ch;
+      font-family: var(--body);
+      font-size: 1.15rem;
+      color: var(--soft);
+      line-height: 1.45;
+    }
+    .nav-mini {
+      display: flex;
+      justify-content: center;
+      gap: 1.25rem;
+      margin-top: 1.35rem;
+      flex-wrap: wrap;
+    }
+    .nav-mini a {
+      color: var(--soft);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .nav-mini a:hover { color: var(--accent); }
+    .nav-mini .write {
+      color: #fff;
+      background: var(--accent);
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+    }
+
+    /* One object on the desk */
+    .desk {
+      max-width: 920px;
+      margin: 1.5rem auto 0;
+      padding: 0 1.25rem 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+    .object {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(160px, 280px) minmax(0, 1fr);
+      gap: 1.75rem;
+      align-items: end;
+      padding: 1.75rem;
+      border-radius: 20px;
+      background: color-mix(in srgb, #fcfaf7 88%, #fff);
+      border: 1px solid var(--border);
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.8) inset,
+        0 28px 60px rgba(33, 27, 22, 0.1);
+    }
+    .object::before {
+      content: "";
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      bottom: -18px;
+      height: 28px;
+      background: radial-gradient(ellipse at center, rgba(33, 27, 22, 0.18), transparent 70%);
+      filter: blur(6px);
+      z-index: -1;
+    }
+    .cover {
+      aspect-ratio: 2 / 3;
+      border-radius: 8px;
+      background:
+        linear-gradient(160deg, #3a2a22, #100c09);
+      box-shadow: 8px 12px 0 rgba(33, 27, 22, 0.08), 0 16px 32px rgba(0, 0, 0, 0.2);
+      position: relative;
+      transform: rotate(-2deg);
+    }
+    .cover::after {
+      content: "";
+      position: absolute;
+      inset: 12%;
+      border: 1px solid rgba(247, 243, 237, 0.2);
+      border-radius: 4px;
+    }
+    .object-copy { text-align: left; padding-bottom: 0.5rem; }
+    .object-copy .label {
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .object-copy h2 {
+      margin: 0.4rem 0 0.65rem;
+      font-family: var(--display);
+      font-size: clamp(1.7rem, 3vw, 2.35rem);
+      line-height: 1.1;
+    }
+    .object-copy p {
+      margin: 0 0 1rem;
+      font-family: var(--body);
+      color: var(--soft);
+      line-height: 1.5;
+      max-width: 34ch;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 0.7rem 1.25rem;
+      font-weight: 650;
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+
+    /* Tonight’s shelf — horizontal spines as the discovery object */
+    .tonight h3 {
+      margin: 0 0 0.35rem;
+      font-family: var(--display);
+      font-size: 1.4rem;
+      text-align: center;
+    }
+    .tonight .sub {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin: 0 0 1.1rem;
+    }
+    .plank {
+      position: relative;
+      padding: 1.25rem 1rem 1.75rem;
+      background:
+        linear-gradient(180deg, color-mix(in srgb, #2a2018 6%, transparent), transparent 40%),
+        color-mix(in srgb, #e8dfd2 70%, #fcfaf7);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    .plank::after {
+      content: "";
+      position: absolute;
+      left: 4%;
+      right: 4%;
+      bottom: 0.85rem;
+      height: 10px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #8a735c, #c4a882 40%, #8a735c);
+      box-shadow: 0 6px 12px rgba(33, 27, 22, 0.15);
+    }
+    .spines {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 0.45rem;
+      min-height: 150px;
+      padding-bottom: 1.4rem;
+    }
+    .spine {
+      width: 26px;
+      height: 130px;
+      border-radius: 2px 5px 5px 2px;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--b) 75%, #000), var(--b));
+      box-shadow: inset -2px 0 0 rgba(255,255,255,0.12), 2px 4px 8px rgba(0,0,0,0.12);
+      transform-origin: bottom center;
+      transition: transform 0.2s ease;
+    }
+    .spine:nth-child(odd) { height: 140px; }
+    .spine:nth-child(3n) { width: 22px; height: 118px; }
+    .spine:hover { transform: translateY(-8px); }
+
+    /* Genre seals — not poster cards */
+    .seals {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem 1.25rem;
+    }
+    .seal {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--g, var(--accent)) 45%, var(--border));
+      background:
+        radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--g, var(--accent)) 22%, #fcfaf7), #fcfaf7 70%);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-family: var(--display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--ink);
+      box-shadow: 0 8px 18px rgba(33, 27, 22, 0.06);
+    }
+
+    .ritual {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .tile {
+      border: 1px solid var(--border);
+      background: #fcfaf7;
+      border-radius: 14px;
+      padding: 1.15rem 1.2rem;
+    }
+    .tile .label {
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .tile h4 {
+      margin: 0.35rem 0 0.5rem;
+      font-family: var(--display);
+      font-size: 1.15rem;
+    }
+    .tile p {
+      margin: 0;
+      font-family: var(--body);
+      font-style: italic;
+      color: var(--soft);
+      line-height: 1.4;
+    }
+
+    .footer-cta {
+      text-align: center;
+      padding: 0.5rem 0 1rem;
+    }
+    .footer-cta a {
+      color: var(--accent);
+      font-weight: 650;
+      text-decoration: none;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 720px) {
+      .object { grid-template-columns: 140px 1fr; gap: 1rem; padding: 1.15rem; }
+      .ritual { grid-template-columns: 1fr; }
+      .cover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <p class="note">Mockup C · Reinvent — reading desk · brand-first · one object · seals not posters</p>
+
+  <header class="hearth">
+    <h1 class="brand">Hearth<span aria-hidden="true"></span>write</h1>
+    <p class="tagline">Stories worth your evening. One desk. One fire.</p>
+    <nav class="nav-mini" aria-label="Primary">
+      <a href="#">Explore</a>
+      <a href="#">Communities</a>
+      <a href="#">Library</a>
+      <a class="write" href="#">Write</a>
+    </nav>
+  </header>
+
+  <main class="desk">
+    <article class="object">
+      <div class="cover" aria-hidden="true"></div>
+      <div class="object-copy">
+        <div class="label">On the desk tonight</div>
+        <h2>The Ember That Remembered Rain</h2>
+        <p>A cartographer maps storms that never fell — and a town that still waits for weather.</p>
+        <a class="btn" href="#">Open the book</a>
+      </div>
+    </article>
+
+    <section class="tonight">
+      <h3>Tonight’s shelf</h3>
+      <p class="sub">Lean a spine — no fake titles, only real books when they exist.</p>
+      <div class="plank">
+        <div class="spines" aria-hidden="true">
+          <div class="spine" style="--b:#8f4027"></div>
+          <div class="spine" style="--b:#3d5c6a"></div>
+          <div class="spine" style="--b:#5c4030"></div>
+          <div class="spine" style="--b:#6a3d4a"></div>
+          <div class="spine" style="--b:#4a5c3d"></div>
+          <div class="spine" style="--b:#2a3a4a"></div>
+          <div class="spine" style="--b:#7a5c3a"></div>
+          <div class="spine" style="--b:#4a3040"></div>
+          <div class="spine" style="--b:#305040"></div>
+          <div class="spine" style="--b:#603020"></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h3 style="text-align:center;font-family:var(--display);margin:0 0 1.1rem;font-size:1.35rem;">Genre seals</h3>
+      <div class="seals">
+        <div class="seal" style="--g:#8a3d45">Thriller</div>
+        <div class="seal" style="--g:#3d5c6a">Sci‑fi</div>
+        <div class="seal" style="--g:#5c4a32">Fantasy</div>
+        <div class="seal" style="--g:#6a3d4a">Romance</div>
+        <div class="seal" style="--g:#4a5c3d">Adventure</div>
+        <div class="seal" style="--g:#3d4a5c">Mystery</div>
+      </div>
+    </section>
+
+    <section class="ritual">
+      <div class="tile">
+        <div class="label">Your streak</div>
+        <h4>7 evenings lit</h4>
+        <p>Come back once — the ember counts.</p>
+      </div>
+      <div class="tile">
+        <div class="label">Weekly prompt</div>
+        <h4>Warmth first</h4>
+        <p>“Warmth arrives before the character who brings it.”</p>
+      </div>
+    </section>
+
+    <p class="footer-cta"><a href="#">Find a community by the fire →</a></p>
+  </main>
+</body>
+</html>

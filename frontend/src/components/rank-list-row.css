@@ -1,0 +1,126 @@
+.hw-rank-list-row-frame {
+  position: relative;
+  min-width: 0;
+}
+
+.hw-rank-list-row-frame > .hw-rank-list-row {
+  width: 100%;
+}
+
+.hw-rank-list-row__bookmark {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.45rem;
+  z-index: 3;
+  display: inline-grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--hw-border) 80%, #fff);
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--hw-elevated) 94%, transparent);
+  color: var(--hw-text);
+  cursor: pointer;
+  box-shadow: var(--hw-shadow-sm);
+}
+
+.hw-rank-list-row__bookmark:hover,
+.hw-rank-list-row__bookmark:focus-visible {
+  border-color: color-mix(in srgb, var(--hw-accent) 40%, var(--hw-border));
+  background-color: color-mix(in srgb, var(--hw-accent) 10%, var(--hw-elevated));
+  outline: none;
+}
+
+.hw-rank-list-row__bookmark.is-active {
+  border-color: color-mix(in srgb, var(--hw-accent) 50%, var(--hw-border));
+  color: var(--hw-accent-strong);
+  background-color: color-mix(in srgb, var(--hw-accent) 14%, var(--hw-elevated));
+}
+
+.hw-rank-list-row__bookmark:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.hw-rank-list-row {
+  display: grid;
+  grid-template-columns: 2.75rem 7rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--hw-space-md);
+  padding: 0.7rem 0.75rem;
+  border-radius: var(--hw-radius-md);
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid transparent;
+  transition:
+    background var(--hw-duration-fast) var(--hw-ease-out),
+    border-color var(--hw-duration-fast) var(--hw-ease-out);
+}
+
+.hw-rank-list-row:hover {
+  background: color-mix(in srgb, var(--hw-accent) 8%, var(--hw-elevated));
+  border-color: color-mix(in srgb, var(--hw-accent) 22%, var(--hw-border));
+}
+
+.hw-rank-list-row__rank {
+  font-variant-numeric: tabular-nums;
+  color: var(--hw-accent-strong);
+  text-align: center;
+  font-size: clamp(1rem, 0.8rem + 0.45vw, 1.25rem);
+}
+
+.hw-rank-list-row__cover {
+  width: 7rem;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--hw-radius-sm);
+  background:
+    var(--hw-card-face),
+    var(--hw-card);
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--hw-border);
+  box-shadow: var(--hw-shadow-md);
+}
+
+.hw-rank-list-row__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.28rem;
+}
+
+.hw-rank-list-row__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(1.05rem, 0.85rem + 0.6vw, 1.3rem);
+  line-height: 1.2;
+}
+
+.hw-rank-list-row__author {
+  color: var(--hw-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hw-rank-list-row__detail {
+  color: var(--hw-text-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--hw-type-sm);
+}
+
+@media (max-width: 640px) {
+  .hw-rank-list-row {
+    grid-template-columns: 2.25rem 5.5rem minmax(0, 1fr);
+    gap: var(--hw-space-sm);
+    padding: 0.55rem 0.45rem;
+  }
+
+  .hw-rank-list-row__cover {
+    width: 5.5rem;
+  }
+}

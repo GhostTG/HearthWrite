@@ -1,15 +1,17 @@
 <?php
 /**
- * HearthWrite URL import — fetch core + platform adapters.
+ * HearthWrite URL import — fetch core + orchestration.
  *
- * Certified: royalroad, scribblehub. Best-effort: generic HTML/TOC.
- * Bodies may be filled in chunks via hw_import_url_fill_bodies().
+ * Platform adapters live in PHP/import/adapters/ and register via
+ * HearthWriteImportAdapterRegistry.php.
+ *
+ * @see docs/author-dashboard.md
  */
 if (!defined('ABSPATH')) {
     exit;
 }
 
-define('HW_IMPORT_URL_ADAPTER_VERSION', '1.0.1');
+define('HW_IMPORT_URL_ADAPTER_VERSION', '2.0.0');
 if (!defined('HW_IMPORT_URL_MAX_BYTES')) {
     define('HW_IMPORT_URL_MAX_BYTES', 2 * 1024 * 1024);
 }
@@ -27,6 +29,13 @@ if (!function_exists('hw_import_ensure_url')) {
             if (is_readable($path)) {
                 require_once $path;
             }
+        }
+        $registry = trailingslashit(get_stylesheet_directory()) . 'PHP/import/HearthWriteImportAdapterRegistry.php';
+        if (is_readable($registry)) {
+            require_once $registry;
+        }
+        if (function_exists('hw_import_ensure_adapters')) {
+            hw_import_ensure_adapters();
         }
     }
 }
@@ -47,26 +56,27 @@ if (!function_exists('hw_import_url_chunk_size')) {
 
 if (!function_exists('hw_import_detect_platform')) {
     /**
-     * @return string royalroad|scribblehub|generic|unsupported
+     * @return string Platform id, generic, or unsupported
      */
     function hw_import_detect_platform($url) {
+        hw_import_ensure_url();
         $url = esc_url_raw(trim((string) $url));
         if ($url === '' || !preg_match('#^https?://#i', $url)) {
             return 'unsupported';
         }
         $host = strtolower((string) wp_parse_url($url, PHP_URL_HOST));
         $host = preg_replace('/^www\./', '', $host);
-        if ($host === 'royalroad.com' || $host === 'www.royalroad.com') {
-            return 'royalroad';
-        }
-        if (str_ends_with($host, 'royalroad.com')) {
-            return 'royalroad';
-        }
-        if ($host === 'scribblehub.com' || str_ends_with($host, 'scribblehub.com')) {
-            return 'scribblehub';
-        }
-        if (in_array($host, ['localhost', '127.0.0.1'], true)) {
+        if (in_array($host, ['localhost', '127.0.0.1'], true) || str_starts_with($host, '127.')) {
             return 'unsupported';
+        }
+        foreach (hw_import_adapters() as $id => $adapter) {
+            if ($id === 'generic' || !is_array($adapter)) {
+                continue;
+            }
+            $hosts = (array) ($adapter['hosts'] ?? []);
+            if ($hosts && hw_import_adapter_host_matches($host, $hosts)) {
+                return (string) $id;
+            }
         }
         return 'generic';
     }
@@ -75,11 +85,12 @@ if (!function_exists('hw_import_detect_platform')) {
 if (!function_exists('hw_import_url_platform_hosts')) {
     /** @return list<string> */
     function hw_import_url_platform_hosts($platform) {
-        $map = [
-            'royalroad' => ['royalroad.com', 'www.royalroad.com'],
-            'scribblehub' => ['scribblehub.com', 'www.scribblehub.com'],
-        ];
-        return $map[$platform] ?? [];
+        hw_import_ensure_url();
+        $adapter = hw_import_get_adapter($platform);
+        if (!$adapter) {
+            return [];
+        }
+        return (array) ($adapter['hosts'] ?? []);
     }
 }
 
@@ -101,6 +112,7 @@ if (!function_exists('hw_import_url_is_public_ip')) {
 
 if (!function_exists('hw_import_url_host_allowed')) {
     function hw_import_url_host_allowed($url, $platform = '') {
+        hw_import_ensure_url();
         $host = strtolower((string) wp_parse_url($url, PHP_URL_HOST));
         if ($host === '' || $host === 'localhost' || str_starts_with($host, '127.')) {
             return false;
@@ -132,16 +144,12 @@ if (!function_exists('hw_import_url_host_allowed')) {
                 return false;
             }
         }
-        if ($platform === 'royalroad' || $platform === 'scribblehub') {
+        $platform = sanitize_key((string) $platform);
+        if ($platform !== '' && $platform !== 'generic') {
             $allowed = hw_import_url_platform_hosts($platform);
-            $bare = preg_replace('/^www\./', '', $host);
-            foreach ($allowed as $ok) {
-                $ok_bare = preg_replace('/^www\./', '', strtolower($ok));
-                if ($bare === $ok_bare || str_ends_with($bare, '.' . $ok_bare)) {
-                    return true;
-                }
+            if ($allowed) {
+                return hw_import_adapter_host_matches($host, $allowed);
             }
-            return false;
         }
         return true;
     }
@@ -169,7 +177,7 @@ if (!function_exists('hw_import_url_fetch')) {
             'timeout' => $timeout,
             'redirection' => 3,
             'limit_response_size' => (int) HW_IMPORT_URL_MAX_BYTES,
-            'user-agent' => 'HearthWriteImport/1.0 (+https://hearthwrite.local; story-import)',
+            'user-agent' => 'HearthWriteImport/2.0 (+https://hearthwrite.local; story-import)',
             'headers' => [
                 'Accept' => 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
             ],
@@ -184,6 +192,13 @@ if (!function_exists('hw_import_url_fetch')) {
         if ($final === '') {
             $final = $url;
         }
+        $challenge = (stripos($body, 'Just a moment') !== false && stripos($body, 'Enable JavaScript') !== false)
+            || (stripos($body, 'Attention Required') !== false && stripos($body, 'Cloudflare') !== false);
+        if ($challenge) {
+            $empty['status'] = $status > 0 ? $status : 403;
+            $empty['error'] = __('Source is behind a bot challenge (Cloudflare). Headless bypass is not supported.', 'default');
+            return $empty;
+        }
         if ($status < 200 || $status >= 300) {
             $empty['status'] = $status;
             $empty['error'] = sprintf(__('Source returned HTTP %d.', 'default'), $status);
@@ -193,7 +208,6 @@ if (!function_exists('hw_import_url_fetch')) {
             $empty['error'] = __('Empty response from source URL.', 'default');
             return $empty;
         }
-        // Re-check final host if redirected (best-effort).
         if (!hw_import_url_host_allowed($final !== '' ? $final : $url, $platform === 'generic' ? '' : $platform)) {
             $empty['error'] = __('Redirect target host is not allowed.', 'default');
             return $empty;
@@ -209,9 +223,7 @@ if (!function_exists('hw_import_url_fetch')) {
 }
 
 if (!function_exists('hw_import_url_dom')) {
-    /**
-     * @return DOMDocument|null
-     */
+    /** @return DOMDocument|null */
     function hw_import_url_dom($html) {
         if (!class_exists('DOMDocument')) {
             return null;
@@ -274,376 +286,10 @@ if (!function_exists('hw_import_url_absolute')) {
     }
 }
 
-/* ─── Royal Road adapter ─────────────────────────────────────────── */
-
-if (!function_exists('hw_import_url_rr_parse_fiction')) {
-    /**
-     * @return array<string,mixed>
-     */
-    function hw_import_url_rr_parse_fiction($html, $source_url) {
-        hw_import_ensure_url();
-        $result = hw_import_empty_result('royalroad');
-        $result['platform'] = 'royalroad';
-        $result['quality_tier'] = 'certified';
-        $result['source_url'] = esc_url_raw($source_url);
-        $result['fetched_at'] = time();
-        $result['adapter_version'] = HW_IMPORT_URL_ADAPTER_VERSION;
-
-        $dom = hw_import_url_dom($html);
-        if (!$dom) {
-            $result['warnings'][] = __('Could not parse Royal Road HTML.', 'default');
-            return $result;
-        }
-        $xp = new DOMXPath($dom);
-
-        $title = hw_import_url_xpath_text($xp, '//h1[contains(@class,"font-white")]');
-        if ($title === '') {
-            $title = hw_import_url_xpath_text($xp, '//h1');
-        }
-        if ($title === '') {
-            $title = hw_import_url_xpath_text($xp, '//meta[@property="og:title"]/@content');
-        }
-        $result['title'] = $title;
-
-        $author = hw_import_url_xpath_text($xp, '//h4[contains(@class,"font-white")]//a');
-        if ($author === '') {
-            $author = hw_import_url_xpath_text($xp, '//*[contains(@class,"portlet-title")]//span[contains(@class,"uppercase")]/following-sibling::a[1]');
-        }
-        $result['author'] = $author;
-
-        $desc_node = $xp->query('//div[contains(@class,"description")]')->item(0);
-        if ($desc_node) {
-            $result['description'] = wp_strip_all_tags(hw_import_url_inner_html($desc_node));
-            $result['description'] = trim(preg_replace('/\s+/u', ' ', $result['description']));
-        }
-        if ($result['description'] === '') {
-            $result['description'] = hw_import_url_xpath_text($xp, '//meta[@property="og:description"]/@content');
-        }
-
-        $cover = hw_import_url_xpath_text($xp, '//meta[@property="og:image"]/@content');
-        if ($cover === '') {
-            $img = $xp->query('//img[contains(@class,"thumbnail") or contains(@class,"cover")]')->item(0);
-            if ($img instanceof DOMElement) {
-                $cover = $img->getAttribute('src');
-            }
-        }
-        $result['cover_url'] = esc_url_raw((string) $cover);
-
-        $tags = [];
-        foreach ($xp->query('//span[contains(@class,"tags")]//a | //a[contains(@class,"fiction-tag") or contains(@class,"label")]') as $a) {
-            $t = trim(preg_replace('/\s+/u', ' ', $a->textContent ?? ''));
-            if ($t !== '' && mb_strlen($t) < 40) {
-                $tags[] = $t;
-            }
-        }
-        $result['tags'] = array_values(array_unique($tags));
-
-        $status_text = strtolower(hw_import_url_xpath_text($xp, '//*[contains(@class,"label-")][contains(.,"COMPLETED") or contains(.,"ONGOING") or contains(.,"HIATUS")]'));
-        if (str_contains($status_text, 'completed')) {
-            $result['status'] = 'complete';
-        } elseif (str_contains($status_text, 'hiatus')) {
-            $result['status'] = 'hiatus';
-        } elseif ($status_text !== '') {
-            $result['status'] = 'ongoing';
-        }
-
-        $seen = [];
-        $order = 0;
-        $max = hw_import_url_max_chapters();
-        // Live RR uses /fiction/{id}/{slug}/chapter/{chapterId}/… (slug present).
-        // Prefer TOC containers first so hero CTAs like “Start Reading” do not win.
-        $toc_queries = [
-            '//*[@id="chapters"]//a[contains(@href,"/chapter/")]',
-            '//table[contains(@class,"chapter-table")]//a[contains(@href,"/chapter/")]',
-            '//*[contains(@class,"chapters")]//a[contains(@href,"/chapter/")]',
-        ];
-        $link_nodes = [];
-        foreach ($toc_queries as $q) {
-            $found = $xp->query($q);
-            if ($found && $found->length) {
-                foreach ($found as $node) {
-                    $link_nodes[] = $node;
-                }
-                break;
-            }
-        }
-        if (!$link_nodes) {
-            $found = $xp->query('//a[contains(@href,"/fiction/") and contains(@href,"/chapter/")]');
-            if ($found) {
-                foreach ($found as $node) {
-                    $link_nodes[] = $node;
-                }
-            }
-        }
-
-        foreach ($link_nodes as $a) {
-            if (!($a instanceof DOMElement)) {
-                continue;
-            }
-            $href = hw_import_url_absolute($source_url, $a->getAttribute('href'));
-            if ($href === '' || isset($seen[$href])) {
-                continue;
-            }
-            if (!preg_match('#/fiction/\d+(?:/[^/]+)?/chapter/\d+#i', $href)) {
-                continue;
-            }
-
-            $ch_title = trim(preg_replace('/\s+/u', ' ', $a->textContent ?? ''));
-            foreach ($a->getElementsByTagName('span') as $span) {
-                if (!($span instanceof DOMElement)) {
-                    continue;
-                }
-                $cls = $span->getAttribute('class');
-                if ($cls !== '' && (str_contains($cls, 'chapter-title') || preg_match('/\btitle\b/i', $cls))) {
-                    $candidate = trim(preg_replace('/\s+/u', ' ', $span->textContent ?? ''));
-                    if ($candidate !== '') {
-                        $ch_title = $candidate;
-                        break;
-                    }
-                }
-            }
-
-            $title_l = strtolower($ch_title);
-            if ($title_l === ''
-                || preg_match('/^(start|continue|keep)\s+reading$/i', $ch_title)
-                || preg_match('/^(next|previous|last|first)\s+chapter$/i', $ch_title)
-                || preg_match('/^\d+\s+(year|month|week|day|hour|minute)s?\s+ago$/i', $ch_title)
-            ) {
-                continue;
-            }
-
-            $seen[$href] = true;
-            $order++;
-            $sid = '';
-            if (preg_match('#/chapter/(\d+)#i', $href, $m)) {
-                $sid = $m[1];
-            }
-            $result['chapters'][] = hw_import_make_chapter($ch_title, '', $order, false, '', [
-                'source_url' => $href,
-                'source_id' => $sid,
-                'body_fetched' => false,
-            ]);
-            if ($order >= $max) {
-                $result['warnings'][] = sprintf(
-                    __('Chapter list capped at %d chapters.', 'default'),
-                    $max
-                );
-                break;
-            }
-        }
-
-        $result['bodies_pending'] = count($result['chapters']);
-        return $result;
-    }
-}
-
-if (!function_exists('hw_import_url_rr_parse_chapter')) {
-    function hw_import_url_rr_parse_chapter($html) {
-        $dom = hw_import_url_dom($html);
-        if (!$dom) {
-            return ['title' => '', 'content' => ''];
-        }
-        $xp = new DOMXPath($dom);
-        $title = hw_import_url_xpath_text($xp, '//h1');
-        $node = $xp->query('//*[@class="chapter-content" or contains(@class,"chapter-content")]')->item(0);
-        if (!$node) {
-            $node = $xp->query('//*[@id="chapter-content" or @id="chapterContent"]')->item(0);
-        }
-        $content = $node ? hw_import_url_inner_html($node) : '';
-        return ['title' => $title, 'content' => $content];
-    }
-}
-
-/* ─── Scribble Hub adapter ───────────────────────────────────────── */
-
-if (!function_exists('hw_import_url_sh_parse_series')) {
-    function hw_import_url_sh_parse_series($html, $source_url) {
-        hw_import_ensure_url();
-        $result = hw_import_empty_result('scribblehub');
-        $result['platform'] = 'scribblehub';
-        $result['quality_tier'] = 'certified';
-        $result['source_url'] = esc_url_raw($source_url);
-        $result['fetched_at'] = time();
-        $result['adapter_version'] = HW_IMPORT_URL_ADAPTER_VERSION;
-
-        $dom = hw_import_url_dom($html);
-        if (!$dom) {
-            $result['warnings'][] = __('Could not parse Scribble Hub HTML.', 'default');
-            return $result;
-        }
-        $xp = new DOMXPath($dom);
-
-        $title = hw_import_url_xpath_text($xp, '//*[@class="fic_title" or @id="fic_title"]');
-        if ($title === '') {
-            $title = hw_import_url_xpath_text($xp, '//h1');
-        }
-        if ($title === '') {
-            $title = hw_import_url_xpath_text($xp, '//meta[@property="og:title"]/@content');
-        }
-        $result['title'] = $title;
-
-        $author = hw_import_url_xpath_text($xp, '//span[@class="auth_name_fic"]//a | //*[@class="auth_name_fic"]');
-        $result['author'] = $author;
-
-        $desc_node = $xp->query('//*[@class="wi_fic_desc" or contains(@class,"fic_description") or @id="editdescription"]')->item(0);
-        if ($desc_node) {
-            $result['description'] = trim(preg_replace('/\s+/u', ' ', wp_strip_all_tags(hw_import_url_inner_html($desc_node))));
-        }
-        if ($result['description'] === '') {
-            $result['description'] = hw_import_url_xpath_text($xp, '//meta[@property="og:description"]/@content');
-        }
-
-        $cover = hw_import_url_xpath_text($xp, '//meta[@property="og:image"]/@content');
-        $result['cover_url'] = esc_url_raw((string) $cover);
-
-        $tags = [];
-        foreach ($xp->query('//a[contains(@id,"etag") or contains(@class,"genre_") or contains(@href,"/genre/")]') as $a) {
-            $t = trim(preg_replace('/\s+/u', ' ', $a->textContent ?? ''));
-            if ($t !== '' && mb_strlen($t) < 40) {
-                $tags[] = $t;
-            }
-        }
-        $result['tags'] = array_values(array_unique($tags));
-        $result['genres'] = $result['tags'];
-
-        $seen = [];
-        $order = 0;
-        $max = hw_import_url_max_chapters();
-        $links = $xp->query('//div[contains(@class,"toc_") or contains(@id,"toc")]//a[contains(@href,"/read/")] | //a[contains(@href,"/read/") and contains(@href,"/chapter/")]');
-        if ($links) {
-            foreach ($links as $a) {
-                if (!($a instanceof DOMElement)) {
-                    continue;
-                }
-                $href = hw_import_url_absolute($source_url, $a->getAttribute('href'));
-                if ($href === '' || isset($seen[$href])) {
-                    continue;
-                }
-                if (!preg_match('#/read/\d+#', $href) && !preg_match('#/chapter/#', $href)) {
-                    continue;
-                }
-                $seen[$href] = true;
-                $ch_title = trim(preg_replace('/\s+/u', ' ', $a->textContent ?? ''));
-                if ($ch_title === '') {
-                    $ch_title = sprintf(__('Chapter %d', 'default'), $order + 1);
-                }
-                $order++;
-                $sid = '';
-                if (preg_match('#/read/(\d+)#', $href, $m)) {
-                    $sid = $m[1];
-                }
-                $result['chapters'][] = hw_import_make_chapter($ch_title, '', $order, false, '', [
-                    'source_url' => $href,
-                    'source_id' => $sid,
-                    'body_fetched' => false,
-                ]);
-                if ($order >= $max) {
-                    $result['warnings'][] = sprintf(
-                        __('Chapter list capped at %d chapters.', 'default'),
-                        $max
-                    );
-                    break;
-                }
-            }
-        }
-
-        $result['bodies_pending'] = count($result['chapters']);
-        return $result;
-    }
-}
-
-if (!function_exists('hw_import_url_sh_parse_chapter')) {
-    function hw_import_url_sh_parse_chapter($html) {
-        $dom = hw_import_url_dom($html);
-        if (!$dom) {
-            return ['title' => '', 'content' => ''];
-        }
-        $xp = new DOMXPath($dom);
-        $title = hw_import_url_xpath_text($xp, '//*[@class="chapter-title" or @id="chapter-title"] | //h1');
-        $node = $xp->query('//*[@id="chp_raw" or @id="chp_contents" or contains(@class,"chp_raw")]')->item(0);
-        if (!$node) {
-            $node = $xp->query('//*[@class="chapter-content" or contains(@class,"chapter_content")]')->item(0);
-        }
-        $content = $node ? hw_import_url_inner_html($node) : '';
-        return ['title' => $title, 'content' => $content];
-    }
-}
-
-/* ─── Generic best-effort ────────────────────────────────────────── */
-
-if (!function_exists('hw_import_url_generic_parse')) {
-    function hw_import_url_generic_parse($html, $source_url) {
-        hw_import_ensure_url();
-        $result = hw_import_empty_result('url_generic');
-        $result['platform'] = 'generic';
-        $result['quality_tier'] = 'best_effort';
-        $result['source_url'] = esc_url_raw($source_url);
-        $result['fetched_at'] = time();
-        $result['adapter_version'] = HW_IMPORT_URL_ADAPTER_VERSION;
-
-        $dom = hw_import_url_dom($html);
-        if (!$dom) {
-            $result['warnings'][] = __('Could not parse HTML.', 'default');
-            return $result;
-        }
-        $xp = new DOMXPath($dom);
-        $title = hw_import_url_xpath_text($xp, '//meta[@property="og:title"]/@content');
-        if ($title === '') {
-            $title = hw_import_url_xpath_text($xp, '//title');
-        }
-        if ($title === '') {
-            $title = hw_import_url_xpath_text($xp, '//h1');
-        }
-        $result['title'] = $title;
-        $result['description'] = hw_import_url_xpath_text($xp, '//meta[@property="og:description" or @name="description"]/@content');
-        $result['cover_url'] = esc_url_raw(hw_import_url_xpath_text($xp, '//meta[@property="og:image"]/@content'));
-
-        $base_host = strtolower((string) wp_parse_url($source_url, PHP_URL_HOST));
-        $base_host = preg_replace('/^www\./', '', $base_host);
-        $candidates = [];
-        $seen = [];
-        foreach ($xp->query('//a[@href]') as $a) {
-            if (!($a instanceof DOMElement)) {
-                continue;
-            }
-            $href = hw_import_url_absolute($source_url, $a->getAttribute('href'));
-            if ($href === '' || isset($seen[$href])) {
-                continue;
-            }
-            $h = strtolower((string) wp_parse_url($href, PHP_URL_HOST));
-            $h = preg_replace('/^www\./', '', $h);
-            if ($h !== $base_host) {
-                continue;
-            }
-            $path = (string) wp_parse_url($href, PHP_URL_PATH);
-            $label = trim(preg_replace('/\s+/u', ' ', $a->textContent ?? ''));
-            $looks_chapter = (bool) preg_match('/chapter|ch\.?\s*\d+|episode|part\s+\d+/i', $label . ' ' . $path);
-            if (!$looks_chapter) {
-                continue;
-            }
-            $seen[$href] = true;
-            $candidates[] = ['url' => $href, 'title' => $label !== '' ? $label : basename($path)];
-            if (count($candidates) >= hw_import_url_max_chapters()) {
-                break;
-            }
-        }
-
-        if (count($candidates) >= 2) {
-            $order = 0;
-            foreach ($candidates as $cand) {
-                $order++;
-                $result['chapters'][] = hw_import_make_chapter($cand['title'], '', $order, true, __('Best-effort import', 'default'), [
-                    'source_url' => $cand['url'],
-                    'source_id' => '',
-                    'body_fetched' => false,
-                ]);
-            }
-            $result['bodies_pending'] = count($result['chapters']);
-            return $result;
-        }
-
-        // Single-page: strip chrome-ish nodes and parse as text.
-        foreach (['script', 'style', 'nav', 'footer', 'header', 'aside'] as $tag) {
+if (!function_exists('hw_import_url_strip_chrome')) {
+    function hw_import_url_strip_chrome(DOMDocument $dom, array $tags = null) {
+        $tags = $tags ?: ['script', 'style', 'nav', 'footer', 'header', 'aside'];
+        foreach ($tags as $tag) {
             $nodes = $dom->getElementsByTagName($tag);
             for ($i = $nodes->length - 1; $i >= 0; $i--) {
                 $n = $nodes->item($i);
@@ -652,70 +298,6 @@ if (!function_exists('hw_import_url_generic_parse')) {
                 }
             }
         }
-        $article = $xp->query('//article | //*[@role="main"] | //main | //*[@id="content" or contains(@class,"content") or contains(@class,"chapter")]')->item(0);
-        $text_html = $article ? hw_import_url_inner_html($article) : $dom->saveHTML();
-        $text = wp_strip_all_tags(str_replace(['<br>', '<br/>', '<br />', '</p>', '</h1>', '</h2>', '</h3>'], "\n", $text_html));
-        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $text = preg_replace("/\n{3,}/", "\n\n", trim($text));
-
-        if (function_exists('hw_import_parse_text') && mb_strlen($text) >= 30) {
-            $parsed = hw_import_parse_text($text);
-            if (!empty($parsed['ok']) && !empty($parsed['chapters'])) {
-                $result['chapters'] = [];
-                foreach ($parsed['chapters'] as $i => $ch) {
-                    $result['chapters'][] = hw_import_make_chapter(
-                        (string) ($ch['title'] ?? ''),
-                        (string) ($ch['content'] ?? ''),
-                        $i + 1,
-                        true,
-                        __('Best-effort import', 'default'),
-                        ['source_url' => $source_url, 'body_fetched' => true]
-                    );
-                }
-                if ($result['title'] === '' && !empty($parsed['title'])) {
-                    $result['title'] = (string) $parsed['title'];
-                }
-                $result['bodies_pending'] = 0;
-                return $result;
-            }
-        }
-
-        if (mb_strlen($text) >= 30) {
-            $result['chapters'][] = hw_import_make_chapter(
-                $result['title'] !== '' ? $result['title'] : __('Imported page', 'default'),
-                '<p>' . esc_html($text) . '</p>',
-                1,
-                true,
-                __('Best-effort import', 'default'),
-                ['source_url' => $source_url, 'body_fetched' => true]
-            );
-            $result['bodies_pending'] = 0;
-        }
-
-        return $result;
-    }
-}
-
-if (!function_exists('hw_import_url_generic_parse_chapter')) {
-    function hw_import_url_generic_parse_chapter($html) {
-        $dom = hw_import_url_dom($html);
-        if (!$dom) {
-            return ['title' => '', 'content' => ''];
-        }
-        $xp = new DOMXPath($dom);
-        foreach (['script', 'style', 'nav', 'footer', 'header'] as $tag) {
-            $nodes = $dom->getElementsByTagName($tag);
-            for ($i = $nodes->length - 1; $i >= 0; $i--) {
-                $n = $nodes->item($i);
-                if ($n && $n->parentNode) {
-                    $n->parentNode->removeChild($n);
-                }
-            }
-        }
-        $title = hw_import_url_xpath_text($xp, '//h1');
-        $node = $xp->query('//article | //*[@role="main"] | //main | //*[contains(@class,"chapter") or contains(@class,"content") or @id="content"]')->item(0);
-        $content = $node ? hw_import_url_inner_html($node) : '';
-        return ['title' => $title, 'content' => $content];
     }
 }
 
@@ -723,8 +305,6 @@ if (!function_exists('hw_import_url_generic_parse_chapter')) {
 
 if (!function_exists('hw_import_parse_url')) {
     /**
-     * Resolve TOC / page metadata. Chapter bodies may still be pending.
-     *
      * @param array{html?:string,fill_bodies?:bool,chunk_size?:int} $args
      * @return array<string,mixed>
      */
@@ -736,6 +316,12 @@ if (!function_exists('hw_import_parse_url')) {
             $r = hw_import_empty_result('url');
             $r['warnings'][] = __('Unsupported or invalid URL.', 'default');
             return $r;
+        }
+
+        $adapter = hw_import_get_adapter($platform);
+        if ($adapter && !empty($adapter['assisted'])) {
+            $parsed = hw_import_adapter_parse_fiction($platform, '', $url);
+            return is_array($parsed) ? $parsed : hw_import_empty_result($platform);
         }
 
         $html = (string) ($args['html'] ?? '');
@@ -752,17 +338,20 @@ if (!function_exists('hw_import_parse_url')) {
             $url = $fetch['final_url'] !== '' ? $fetch['final_url'] : $url;
         }
 
-        if ($platform === 'royalroad') {
-            $parsed = hw_import_url_rr_parse_fiction($html, $url);
-        } elseif ($platform === 'scribblehub') {
-            $parsed = hw_import_url_sh_parse_series($html, $url);
-        } else {
-            $parsed = hw_import_url_generic_parse($html, $url);
+        $parsed = hw_import_adapter_parse_fiction($platform, $html, $url);
+        if (!is_array($parsed)) {
+            $parsed = function_exists('hw_import_url_generic_parse')
+                ? hw_import_url_generic_parse($html, $url)
+                : hw_import_empty_result('url');
         }
 
-        $strict = ($parsed['quality_tier'] ?? '') === 'best_effort' ? 'best_effort' : 'certified';
+        $tier = sanitize_key((string) ($parsed['quality_tier'] ?? ''));
+        $strict = in_array($tier, ['best_effort', 'supported', 'assisted'], true) ? 'best_effort' : 'certified';
         $validated = hw_import_validate_result($parsed, $strict);
         $parsed = $validated['parsed'];
+        if ($tier === 'supported' || $tier === 'assisted') {
+            $parsed['quality_tier'] = $tier;
+        }
         if (!$validated['ok']) {
             $parsed['ok'] = false;
             foreach ($validated['errors'] as $err) {
@@ -777,6 +366,9 @@ if (!function_exists('hw_import_parse_url')) {
             $parsed = hw_import_url_fill_bodies($parsed, $chunk);
             $validated = hw_import_validate_result($parsed, $strict);
             $parsed = $validated['parsed'];
+            if ($tier === 'supported' || $tier === 'assisted') {
+                $parsed['quality_tier'] = $tier;
+            }
             $parsed['ok'] = $validated['ok'] || ((int) ($parsed['bodies_pending'] ?? 0) > 0 && count($parsed['chapters']) > 0);
         }
 
@@ -786,10 +378,6 @@ if (!function_exists('hw_import_parse_url')) {
 
 if (!function_exists('hw_import_url_fill_bodies')) {
     /**
-     * Fetch up to $limit pending chapter bodies.
-     *
-     * Failed fetches are marked body_fetched so progress cannot stall forever.
-     *
      * @param array<string,mixed> $parsed
      * @return array<string,mixed>
      */
@@ -800,10 +388,12 @@ if (!function_exists('hw_import_url_fill_bodies')) {
         }
         $limit = $limit > 0 ? (int) $limit : hw_import_url_chunk_size();
         $platform = sanitize_key((string) ($parsed['platform'] ?? 'generic'));
+        $adapter = hw_import_get_adapter($platform);
+        $tier = sanitize_key((string) ($parsed['quality_tier'] ?? ($adapter['quality_tier'] ?? 'best_effort')));
         $filled = 0;
         $chapters = isset($parsed['chapters']) && is_array($parsed['chapters']) ? $parsed['chapters'] : [];
         $started = microtime(true);
-        $budget_s = 55; // leave headroom under typical 60s PHP limits
+        $budget_s = 55;
 
         foreach ($chapters as $i => $ch) {
             if ($filled >= $limit) {
@@ -815,7 +405,6 @@ if (!function_exists('hw_import_url_fill_bodies')) {
             if (!is_array($ch)) {
                 continue;
             }
-            // Already attempted or successfully filled.
             if (!empty($ch['body_fetched'])) {
                 continue;
             }
@@ -831,46 +420,53 @@ if (!function_exists('hw_import_url_fill_bodies')) {
             if (!$fetch['ok']) {
                 $chapters[$i]['needs_review'] = true;
                 $chapters[$i]['review_reason'] = __('Could not fetch chapter body', 'default');
-                $chapters[$i]['body_fetched'] = true; // count as attempted so UI can advance
+                $chapters[$i]['body_fetched'] = true;
                 $chapters[$i]['word_count'] = (int) ($ch['word_count'] ?? 0);
                 $filled++;
                 continue;
             }
-            if ($platform === 'royalroad') {
-                $body = hw_import_url_rr_parse_chapter($fetch['body']);
-            } elseif ($platform === 'scribblehub') {
-                $body = hw_import_url_sh_parse_chapter($fetch['body']);
-            } else {
-                $body = hw_import_url_generic_parse_chapter($fetch['body']);
-            }
+            $body = hw_import_adapter_parse_chapter($platform, $fetch['body']);
             $content = (string) ($body['content'] ?? '');
+            $trunc = hw_import_url_detect_truncation($content !== '' ? $content : $fetch['body']);
             $new_title = trim((string) ($body['title'] ?? ''));
             if ($new_title !== '' && (trim((string) ($ch['title'] ?? '')) === '' || preg_match('/^Chapter \d+$/i', (string) $ch['title']))) {
                 $chapters[$i]['title'] = sanitize_text_field($new_title);
+            }
+            $needs_review = !empty($ch['needs_review']) || $trunc['truncated'] || in_array($tier, ['best_effort', 'supported'], true);
+            $reason = (string) ($ch['review_reason'] ?? '');
+            if ($trunc['truncated']) {
+                $reason = $trunc['reason'];
+                $needs_review = true;
             }
             $made = hw_import_make_chapter(
                 (string) $chapters[$i]['title'],
                 $content,
                 (int) ($ch['order'] ?? ($i + 1)),
-                !empty($ch['needs_review']),
-                (string) ($ch['review_reason'] ?? ''),
+                $needs_review,
+                $reason,
                 [
                     'source_url' => $ch_url,
                     'source_id' => (string) ($ch['source_id'] ?? ''),
                     'body_fetched' => true,
                 ]
             );
-            if ($platform === 'generic') {
+            if ($tier === 'best_effort') {
                 $made['needs_review'] = true;
                 if ($made['review_reason'] === '') {
                     $made['review_reason'] = __('Best-effort import', 'default');
                 }
+            } elseif ($tier === 'supported' && $made['review_reason'] === '') {
+                $made['needs_review'] = true;
+                $made['review_reason'] = __('Supported import — please verify chapter text.', 'default');
             }
-            if ($made['word_count'] < (int) HW_IMPORT_CERTIFIED_MIN_WORDS) {
+            if (!$trunc['truncated'] && $made['word_count'] < (int) HW_IMPORT_CERTIFIED_MIN_WORDS) {
                 $made['needs_review'] = true;
                 if ($made['review_reason'] === '') {
                     $made['review_reason'] = __('Chapter body is very short', 'default');
                 }
+            }
+            if ($trunc['truncated'] && function_exists('hw_import_record_metric')) {
+                hw_import_record_metric('import_truncation_' . $platform);
             }
             $chapters[$i] = $made;
             $filled++;
@@ -916,8 +512,6 @@ if (!function_exists('hw_import_url_body_dir')) {
 
 if (!function_exists('hw_import_url_persist_bodies')) {
     /**
-     * Offload large chapter HTML from the session transient onto disk.
-     *
      * @param array<string,mixed> $parsed
      * @return array<string,mixed>
      */
@@ -979,3 +573,6 @@ if (!function_exists('hw_import_url_hydrate_bodies')) {
         return $parsed;
     }
 }
+
+// Load registry + adapters when this file is required.
+hw_import_ensure_url();

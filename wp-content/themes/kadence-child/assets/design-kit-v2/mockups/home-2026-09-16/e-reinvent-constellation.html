@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite Home — E · Constellation Map</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #f3eee6;
+      --ink: #1a1511;
+      --soft: #5c564e;
+      --muted: #8a8379;
+      --border: #ddd4c8;
+      --accent: #b85c3a;
+      --ember: #c9724f;
+      --display: "Playfair Display", Georgia, serif;
+      --body: Lora, Georgia, serif;
+      --ui: "DM Sans", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--ui); }
+    body {
+      background:
+        radial-gradient(ellipse 70% 45% at 50% 8%, rgba(184, 92, 58, 0.12), transparent 60%),
+        radial-gradient(circle at 12% 70%, rgba(33, 27, 22, 0.035), transparent 40%),
+        var(--canvas);
+      min-height: 100vh;
+    }
+    .note {
+      text-align: center;
+      padding: 0.85rem 1rem 0;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Brand = pole star */
+    .sky {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 1.75rem 1.5rem 0;
+      text-align: center;
+    }
+    .brand {
+      font-family: var(--display);
+      font-size: clamp(2.4rem, 5.5vw, 3.8rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin: 0;
+      line-height: 1;
+    }
+    .brand .ember {
+      display: inline-block;
+      width: 0.42em;
+      height: 0.42em;
+      margin: 0 0.08em 0.1em;
+      vertical-align: middle;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f0b070, var(--accent) 70%);
+      box-shadow: 0 0 28px rgba(184, 92, 58, 0.4);
+      animation: pulse 3.2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 20px rgba(184, 92, 58, 0.3); }
+      50% { box-shadow: 0 0 36px rgba(184, 92, 58, 0.55); }
+    }
+    .tagline {
+      margin: 0.75rem auto 0;
+      max-width: 34ch;
+      font-family: var(--body);
+      font-size: 1.1rem;
+      color: var(--soft);
+      line-height: 1.45;
+    }
+    .nav-mini {
+      display: flex;
+      justify-content: center;
+      gap: 1.2rem;
+      margin-top: 1.2rem;
+      flex-wrap: wrap;
+    }
+    .nav-mini a {
+      color: var(--soft);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .nav-mini a:hover { color: var(--accent); }
+    .nav-mini .write {
+      color: #fff;
+      background: var(--accent);
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+    }
+
+    /* Constellation chart */
+    .chart-wrap {
+      max-width: 1180px;
+      margin: 1.75rem auto 0;
+      padding: 0 1.25rem 3rem;
+    }
+    .chart {
+      position: relative;
+      height: clamp(380px, 52vw, 520px);
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      background:
+        radial-gradient(circle at 50% 40%, rgba(184, 92, 58, 0.06), transparent 55%),
+        linear-gradient(165deg, #fcfaf7 0%, #f0ebe3 100%);
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.85) inset,
+        0 24px 50px rgba(33, 27, 22, 0.08);
+      overflow: hidden;
+    }
+    .chart svg.lines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .chart svg.lines line {
+      stroke: color-mix(in srgb, var(--accent) 35%, transparent);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 6;
+    }
+
+    .star {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+      text-decoration: none;
+      color: inherit;
+      width: 7.5rem;
+      transform: translate(-50%, -50%);
+      transition: transform 0.25s ease;
+    }
+    .star:hover { transform: translate(-50%, -50%) scale(1.06); }
+    .star .orb {
+      width: 3.4rem;
+      height: 3.4rem;
+      border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--accent) 40%, #fff);
+      background:
+        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.55), transparent 45%),
+        linear-gradient(145deg, #3a2e26, #1e1814);
+      box-shadow:
+        0 8px 20px rgba(33, 27, 22, 0.25),
+        0 0 0 6px rgba(184, 92, 58, 0.08);
+    }
+    .star.primary .orb {
+      width: 5.2rem;
+      height: 5.2rem;
+      border-width: 3px;
+      box-shadow:
+        0 14px 32px rgba(33, 27, 22, 0.3),
+        0 0 0 10px rgba(184, 92, 58, 0.12),
+        0 0 40px rgba(184, 92, 58, 0.25);
+    }
+    .star .label {
+      font-family: var(--display);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.25;
+      color: var(--ink);
+      max-width: 9ch;
+    }
+    .star.primary .label { font-size: 0.95rem; max-width: 12ch; }
+    .star .meta {
+      font-size: 0.65rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .star.s1 { left: 18%; top: 28%; }
+    .star.s2 { left: 38%; top: 58%; }
+    .star.s3 { left: 52%; top: 32%; }
+    .star.primary { left: 68%; top: 48%; }
+    .star.s5 { left: 82%; top: 22%; }
+    .star.s6 { left: 28%; top: 78%; }
+
+    .path-hint {
+      position: absolute;
+      left: 1.25rem;
+      bottom: 1.1rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Below: path trail continue + prompt node */
+    .below {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+    }
+    @media (max-width: 800px) {
+      .below { grid-template-columns: 1fr; }
+      .star.s6 { display: none; }
+    }
+    .panel {
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, #fcfaf7 90%, #fff);
+      padding: 1.35rem 1.4rem;
+    }
+    .panel h2 {
+      margin: 0 0 0.85rem;
+      font-family: var(--display);
+      font-size: 1.15rem;
+    }
+    .trail {
+      display: flex;
+      gap: 0.75rem;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+    }
+    .ticket {
+      flex: 0 0 140px;
+      padding: 0.85rem;
+      border-radius: 12px;
+      border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--border));
+      background: rgba(184, 92, 58, 0.04);
+      text-decoration: none;
+      color: inherit;
+    }
+    .ticket strong {
+      display: block;
+      font-size: 0.85rem;
+      margin-bottom: 0.25rem;
+    }
+    .ticket span {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .prompt blockquote {
+      margin: 0;
+      font-family: var(--body);
+      font-style: italic;
+      font-size: 1.05rem;
+      line-height: 1.45;
+      color: var(--soft);
+    }
+    .prompt a {
+      display: inline-block;
+      margin-top: 1rem;
+      color: var(--accent);
+      font-weight: 650;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+
+    .genres {
+      margin-top: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      justify-content: center;
+    }
+    .seal {
+      width: 4.5rem;
+      height: 4.5rem;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-size: 0.65rem;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--soft);
+      text-decoration: none;
+      background:
+        radial-gradient(circle at 40% 35%, rgba(184, 92, 58, 0.12), transparent 60%),
+        #faf7f2;
+    }
+    .seal:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <p class="note">Mockup E · Constellation map — stories as linked ember nodes</p>
+
+  <header class="sky">
+    <h1 class="brand">Hearthwrite<span class="ember" aria-hidden="true"></span></h1>
+    <p class="tagline">Trace the stories still warm — each ember a door back into the tale.</p>
+    <nav class="nav-mini" aria-label="Primary">
+      <a href="#">Explore</a>
+      <a href="#">Library</a>
+      <a href="#">Communities</a>
+      <a class="write" href="#">Write</a>
+    </nav>
+  </header>
+
+  <main class="chart-wrap">
+    <section class="chart" aria-label="Featured constellation">
+      <svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="18" y1="28" x2="38" y2="58" />
+        <line x1="38" y1="58" x2="52" y2="32" />
+        <line x1="52" y1="32" x2="68" y2="48" />
+        <line x1="68" y1="48" x2="82" y2="22" />
+        <line x1="38" y1="58" x2="28" y2="78" />
+        <line x1="28" y1="78" x2="68" y2="48" />
+      </svg>
+
+      <a class="star s1" href="#">
+        <span class="orb" aria-hidden="true"></span>
+        <span class="label">Salt &amp; Signal</span>
+        <span class="meta">Fantasy</span>
+      </a>
+      <a class="star s2" href="#">
+        <span class="orb" aria-hidden="true"></span>
+        <span class="label">Glass Orchard</span>
+        <span class="meta">Romance</span>
+      </a>
+      <a class="star s3" href="#">
+        <span class="orb" aria-hidden="true"></span>
+        <span class="label">Night Ledger</span>
+        <span class="meta">Mystery</span>
+      </a>
+      <a class="star primary" href="#">
+        <span class="orb" aria-hidden="true"></span>
+        <span class="label">The Ember That Remembered Rain</span>
+        <span class="meta">Featured</span>
+      </a>
+      <a class="star s5" href="#">
+        <span class="orb" aria-hidden="true"></span>
+        <span class="label">Ashroad</span>
+        <span class="meta">Adventure</span>
+      </a>
+      <a class="star s6" href="#">
+        <span class="orb" aria-hidden="true"></span>
+        <span class="label">Copper Choir</span>
+        <span class="meta">LitFic</span>
+      </a>
+      <p class="path-hint">Your path · 4 nights warm</p>
+    </section>
+
+    <div class="below">
+      <section class="panel">
+        <h2>Continue along the path</h2>
+        <div class="trail">
+          <a class="ticket" href="#"><strong>Ember Rain</strong><span>Ch. 12 · 40%</span></a>
+          <a class="ticket" href="#"><strong>Salt &amp; Signal</strong><span>Ch. 3 · 12%</span></a>
+          <a class="ticket" href="#"><strong>Night Ledger</strong><span>Ch. 7 · resume</span></a>
+        </div>
+      </section>
+      <section class="panel prompt">
+        <h2>Tonight’s spark</h2>
+        <blockquote>“Write a scene where warmth arrives before the character who brings it.”</blockquote>
+        <a href="#">Open the arena →</a>
+      </section>
+    </div>
+
+    <nav class="genres" aria-label="Genres">
+      <a class="seal" href="#">Fantasy</a>
+      <a class="seal" href="#">Romance</a>
+      <a class="seal" href="#">Mystery</a>
+      <a class="seal" href="#">Sci-Fi</a>
+      <a class="seal" href="#">Horror</a>
+      <a class="seal" href="#">LitFic</a>
+    </nav>
+  </main>
+</body>
+</html>

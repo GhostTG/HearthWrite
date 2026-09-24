@@ -1,0 +1,6 @@
+:root {
+  --hw-shadow-sm: 0 4px 14px rgba(36, 33, 29, 0.06);
+  --hw-shadow-md: 0 12px 32px rgba(36, 33, 29, 0.08);
+  --hw-shadow-lg: 0 24px 56px rgba(36, 33, 29, 0.1);
+  --hw-shadow-fire: 0 8px 24px rgba(var(--hw-accent-rgb), 0.18);
+}

@@ -38,27 +38,15 @@ function hw_infra_run_perf(HwInfra_Report $report, array $opts = []): HwInfra_Re
         return $report;
     }
 
-    // Snapshot freshness
-    $home_opt = defined('HW_HOME_SNAPSHOT_OPTION') ? HW_HOME_SNAPSHOT_OPTION : 'hw_home_snapshot_v1';
-    $col_opt = defined('HW_COLLECTIONS_SNAPSHOT_OPTION') ? HW_COLLECTIONS_SNAPSHOT_OPTION : 'hw_collections_snapshot_v1';
-    foreach (['home' => $home_opt, 'collections' => $col_opt] as $label => $opt) {
-        $snap = get_option($opt);
-        if (!is_array($snap)) {
-            $report->addCheck("snapshot_{$label}", HwInfra_Status::WARNING, 'missing or empty');
-            continue;
-        }
-        $built = (string) ($snap['built_at'] ?? $snap['generated_at'] ?? $snap['timestamp'] ?? '');
-        if ($built === '') {
-            $report->addCheck("snapshot_{$label}", HwInfra_Status::WARNING, 'no built_at timestamp');
-            continue;
-        }
-        $ts = strtotime($built);
-        $age_h = $ts ? (time() - $ts) / 3600 : 999;
-        $report->addCheck(
-            "snapshot_{$label}",
-            $age_h > 6 ? HwInfra_Status::WARNING : HwInfra_Status::PASS,
-            $age_h > 6 ? sprintf('stale (~%.1fh)', $age_h) : sprintf('age ~%.1fh', $age_h)
-        );
+    // Snapshot freshness. Thresholds and wording live in HwInfra_SnapshotState
+    // so this probe and the health probe cannot disagree about whether a
+    // snapshot is stale; the health probe additionally raises findings.
+    foreach (HwInfra_SnapshotState::targets() as $label => $target) {
+        $state = HwInfra_SnapshotState::inspect($target);
+        $report->addCheck("snapshot_{$label}", $state['status'], $state['message'], [
+            'age_seconds' => $state['age'],
+            'rebuild_interval' => $state['interval'],
+        ]);
     }
 
     // Cron
@@ -133,6 +121,50 @@ function hw_infra_run_perf(HwInfra_Report $report, array $opts = []): HwInfra_Re
         },
         'explore_shortcode' => static function () {
             return function_exists('hw_explore_shortcode') ? (string) hw_explore_shortcode([]) : '';
+        },
+        'collections_shortcode' => static function () {
+            return function_exists('hw_collections_shortcode') ? (string) hw_collections_shortcode([]) : '';
+        },
+        'library_shortcode' => static function () {
+            return function_exists('hw_library_shortcode') ? (string) hw_library_shortcode() : '';
+        },
+        'studio_shortcode' => static function () {
+            return function_exists('hw_author_dashboard_shortcode')
+                ? (string) hw_author_dashboard_shortcode([])
+                : '';
+        },
+        'story_hero' => static function () {
+            if (!function_exists('hw_story_hero_shortcode')) {
+                return '';
+            }
+            $ids = get_posts([
+                'post_type' => 'story',
+                'post_status' => 'publish',
+                'posts_per_page' => 1,
+                'fields' => 'ids',
+                'no_found_rows' => true,
+            ]);
+            if (!$ids) {
+                return '';
+            }
+            return (string) hw_story_hero_shortcode(['id' => (int) $ids[0]]);
+        },
+        'chapter_reader_payload' => static function () {
+            if (!function_exists('hw_chapter_reader_payload_for_id')) {
+                return '';
+            }
+            $ids = get_posts([
+                'post_type' => 'chapter',
+                'post_status' => 'publish',
+                'posts_per_page' => 1,
+                'fields' => 'ids',
+                'no_found_rows' => true,
+            ]);
+            if (!$ids) {
+                return '';
+            }
+            $payload = hw_chapter_reader_payload_for_id((int) $ids[0]);
+            return is_array($payload) ? wp_json_encode($payload) : '';
         },
     ];
 

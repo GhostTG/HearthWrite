@@ -1,12 +1,23 @@
 #!/usr/bin/env php
 <?php
 /**
- * Guest → login merge smoke (discussion + interactions).
+ * Guest -> login identity merge smoke, driven by hw_reader_keyed_stores().
  *
- * Inserts temporary guest rows, runs hw_merge_reader_identity(), asserts user ownership,
- * then cleans up only smoke-tagged rows.
+ * Seeds one guest row and one colliding account row in every registered store,
+ * runs hw_merge_reader_identity(), and asserts that no guest row survives and
+ * the account owns the result. Because the registry is the input, a table added
+ * to it is exercised here automatically — the previous version of this script
+ * hardcoded four table families and silently ignored the other thirteen.
  *
- * Usage: php infra/bin/hw-merge-smoke.php
+ * Safe to run against production. Every identity and id it touches is
+ * synthetic: a random guest key, an account key for a user id that cannot
+ * exist, and story/chapter ids far above any real post. It never reads, writes
+ * or deletes a real reader's rows, so there is no "preserve pre-existing data"
+ * dance to get wrong.
+ *
+ * Usage:
+ *   php infra/bin/hw-merge-smoke.php
+ *   php infra/bin/hw-merge-smoke.php --verbose   per-store detail
  */
 if (PHP_SAPI !== 'cli') {
     exit("CLI only\n");
@@ -15,297 +26,333 @@ if (PHP_SAPI !== 'cli') {
 $repo = dirname(__DIR__, 2);
 require $repo . '/wp-load.php';
 
+$verbose = in_array('--verbose', array_slice($argv, 1), true);
+
 $report = [
     'timestamp' => gmdate('c'),
     'status' => 'pass',
+    'stores' => [],
     'checks' => [],
 ];
 
-if (!function_exists('hw_merge_reader_identity') || !function_exists('hw_table_name')) {
+if (!function_exists('hw_merge_reader_identity') || !function_exists('hw_reader_keyed_stores')) {
     $report['status'] = 'fail';
-    $report['checks']['prereq'] = 'CoreSystems helpers missing — enable child loader';
-    echo json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
-    exit(1);
+    $report['checks']['prereq'] = 'reader store registry missing — enable the child loader';
+    hw_merge_smoke_finish($report, $verbose);
 }
 
 global $wpdb;
 
-$guest_key = 'guest_hw_merge_smoke_' . wp_generate_password(8, false, false);
-$user_id = 1;
-$user = get_user_by('id', $user_id);
-if (!$user) {
-    $admins = get_users(['role' => 'administrator', 'number' => 1, 'fields' => ['ID']]);
-    $user_id = !empty($admins[0]->ID) ? (int) $admins[0]->ID : 0;
-}
-if ($user_id <= 0) {
-    $report['status'] = 'fail';
-    $report['checks']['user'] = 'no admin user for merge target';
-    echo json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
-    exit(1);
-}
-$user_key = 'user_' . $user_id;
+/* Synthetic identities. Nothing here collides with a real reader or post. */
+$suffix = wp_generate_password(8, false, false);
+$guest_key = 'guest_hw_merge_smoke_' . $suffix;
+$fake_user_id = 999000001;
+$user_key = 'user_' . $fake_user_id;
+$story_id = 999000101;
+$alt_story_id = 999000102;
+$chapter_id = 999000201;
+$marker = 'hw_merge_smoke';
 $now = current_time('mysql');
-$smoke_marker = 'hw_merge_smoke';
 
-$interactions = hw_table_name('hw_reader_interactions');
-// Prefer a published story the target user does not already follow (avoid clobbering real data).
-$story_id = (int) $wpdb->get_var($wpdb->prepare(
-    "SELECT p.ID FROM {$wpdb->posts} p
-     WHERE p.post_type='story' AND p.post_status='publish'
-       AND NOT EXISTS (
-         SELECT 1 FROM {$interactions} i
-         WHERE i.story_id=p.ID AND i.reader_key=%s AND i.interaction_type='follow'
-       )
-     ORDER BY p.ID DESC LIMIT 1",
-    $user_key
-));
-if ($story_id <= 0) {
-    $story_id = (int) $wpdb->get_var(
-        "SELECT ID FROM {$wpdb->posts} WHERE post_type='story' AND post_status='publish' ORDER BY ID DESC LIMIT 1"
-    );
-}
-$chapter_id = (int) $wpdb->get_var($wpdb->prepare(
-    "SELECT ID FROM {$wpdb->posts} WHERE post_type='chapter' AND post_status IN ('publish','private')
-     AND (post_parent=%d OR ID IN (
-       SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ('story','hw_story_id') AND meta_value=%s
-     )) ORDER BY ID DESC LIMIT 1",
-    $story_id,
-    (string) $story_id
-));
-if ($chapter_id <= 0) {
-    $chapter_id = (int) $wpdb->get_var(
-        "SELECT ID FROM {$wpdb->posts} WHERE post_type='chapter' AND post_status IN ('publish','private') ORDER BY ID DESC LIMIT 1"
-    );
+$stores = hw_reader_keyed_stores();
+$report['checks']['registry'] = count($stores) . ' stores registered';
+
+/**
+ * Describe a table's columns: type, nullability, default, auto-increment.
+ *
+ * @return array<string,array<string,mixed>>
+ */
+function hw_merge_smoke_schema($table) {
+    global $wpdb;
+    $columns = [];
+    // Identifier comes from hw_table_name(); MySQL cannot parameterize it.
+    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+    foreach ((array) $wpdb->get_results("SHOW COLUMNS FROM {$table}", ARRAY_A) as $row) {
+        $columns[(string) $row['Field']] = [
+            'type' => strtolower((string) $row['Type']),
+            'nullable' => strtoupper((string) $row['Null']) === 'YES',
+            'default' => $row['Default'],
+            'auto' => strpos(strtolower((string) $row['Extra']), 'auto_increment') !== false,
+        ];
+    }
+    return $columns;
 }
 
-if ($story_id <= 0) {
-    $report['status'] = 'fail';
-    $report['checks']['story'] = 'no published story — seed content first';
-    echo json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
-    exit(1);
-}
-
-$wpdb->delete($interactions, [
-    'reader_key' => $guest_key,
-    'story_id' => $story_id,
-    'interaction_type' => 'follow',
-], ['%s', '%d', '%s']);
-$wpdb->delete($interactions, [
-    'reader_key' => $user_key,
-    'story_id' => $story_id,
-    'interaction_type' => 'follow',
-    'interaction_value' => $smoke_marker,
-], ['%s', '%d', '%s', '%s']);
-
-$user_had_follow = (int) $wpdb->get_var($wpdb->prepare(
-    "SELECT COUNT(*) FROM {$interactions} WHERE reader_key=%s AND story_id=%d AND interaction_type='follow'",
-    $user_key,
-    $story_id
-)) > 0;
-
-$wpdb->insert(
-    $interactions,
-    [
-        'story_id' => $story_id,
-        'reader_key' => $guest_key,
-        'interaction_type' => 'follow',
-        'interaction_value' => $smoke_marker,
-        'interaction_post_id' => 0,
-        'user_id' => 0,
-        'created_at' => $now,
-        'updated_at' => $now,
-    ],
-    ['%d', '%s', '%s', '%s', '%d', '%d', '%s', '%s']
-);
-$report['checks']['seed_interaction'] = $wpdb->insert_id ? 'ok' : ('fail: ' . $wpdb->last_error);
-
-$seeded_like = false;
-$user_had_like = false;
-$comment_id = 0;
-
-if ($chapter_id > 0) {
-    $likes = hw_table_name('hw_chapter_likes');
-    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $likes)) === $likes) {
-        $user_had_like = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$likes} WHERE reader_key=%s AND chapter_id=%d",
-            $user_key,
-            $chapter_id
-        )) > 0;
-        $wpdb->insert(
-            $likes,
-            [
-                'chapter_id' => $chapter_id,
-                'reader_key' => $guest_key,
-                'user_id' => 0,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-            ['%d', '%s', '%d', '%s', '%s']
-        );
-        $seeded_like = (bool) $wpdb->insert_id;
-        $report['checks']['seed_like'] = $seeded_like ? 'ok' : ('fail: ' . $wpdb->last_error);
+/**
+ * Invent a value for one column that satisfies its type.
+ *
+ * @param array<string,mixed> $spec
+ * @param array<string,mixed> $context
+ * @return mixed
+ */
+function hw_merge_smoke_value($column, array $spec, array $context) {
+    if (array_key_exists($column, $context)) {
+        return $context[$column];
     }
 
-    $comments = hw_table_name('hw_chapter_comments');
-    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $comments)) === $comments) {
-        $wpdb->insert(
-            $comments,
-            [
-                'chapter_id' => $chapter_id,
-                'story_id' => $story_id,
-                'user_id' => 0,
-                'reader_key' => $guest_key,
-                'parent_id' => 0,
-                'content' => $smoke_marker . ' temporary comment',
-                'up_count' => 0,
-                'down_count' => 0,
-                'status' => 'approved',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-            ['%d', '%d', '%d', '%s', '%d', '%s', '%d', '%d', '%s', '%s', '%s']
-        );
-        $comment_id = (int) $wpdb->insert_id;
-        $report['checks']['seed_comment'] = $comment_id > 0 ? "ok #{$comment_id}" : ('fail: ' . $wpdb->last_error);
+    $type = $spec['type'];
 
-        if ($comment_id > 0) {
-            $c_votes = hw_table_name('hw_chapter_comment_votes');
-            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $c_votes)) === $c_votes) {
-                $wpdb->insert(
-                    $c_votes,
-                    [
-                        'comment_id' => $comment_id,
-                        'chapter_id' => $chapter_id,
-                        'user_id' => 0,
-                        'reader_key' => $guest_key,
-                        'vote' => 1,
-                        'created_at' => $now,
-                        'updated_at' => $now,
-                    ],
-                    ['%d', '%d', '%d', '%s', '%d', '%s', '%s']
-                );
-                $report['checks']['seed_comment_vote'] = $wpdb->insert_id ? 'ok' : ('fail: ' . $wpdb->last_error);
+    if (preg_match("/^enum\('([^']*)'/", $type, $m)) {
+        return $m[1];
+    }
+    if (strpos($type, 'int') === 0 || strpos($type, 'bigint') !== false || strpos($type, 'tinyint') !== false
+        || strpos($type, 'smallint') !== false || strpos($type, 'decimal') !== false
+        || strpos($type, 'float') !== false || strpos($type, 'double') !== false) {
+        return 1;
+    }
+    if (strpos($type, 'date') !== false || strpos($type, 'time') !== false) {
+        return current_time('mysql');
+    }
+
+    $value = 'hw_merge_smoke';
+    if (preg_match('/\((\d+)\)/', $type, $m) && (int) $m[1] > 0) {
+        $value = substr($value, 0, (int) $m[1]);
+    }
+    return $value;
+}
+
+/**
+ * Build a complete row for a table, filling every non-nullable column.
+ *
+ * @param array<string,array<string,mixed>> $schema
+ * @param array<string,mixed> $context Column overrides.
+ * @return array<string,mixed>
+ */
+function hw_merge_smoke_row(array $schema, array $context) {
+    $row = [];
+    foreach ($schema as $column => $spec) {
+        if ($spec['auto']) {
+            continue;
+        }
+        if (array_key_exists($column, $context)) {
+            $row[$column] = $context[$column];
+            continue;
+        }
+        // Let the column's own default stand where one exists.
+        if ($spec['nullable'] || $spec['default'] !== null) {
+            continue;
+        }
+        $row[$column] = hw_merge_smoke_value($column, $spec, $context);
+    }
+    return $row;
+}
+
+/**
+ * @return int
+ */
+function hw_merge_smoke_count($table, $column, $value) {
+    global $wpdb;
+    $column = preg_replace('/[^a-z0-9_]/i', '', (string) $column);
+    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+    return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM `{$table}` WHERE `{$column}` = %s", $value));
+}
+
+/**
+ * Emit the report and exit.
+ *
+ * @param array<string,mixed> $report
+ */
+function hw_merge_smoke_finish(array $report, $verbose) {
+    if (!$verbose) {
+        foreach ($report['stores'] as $name => $detail) {
+            if (($detail['status'] ?? '') === 'pass') {
+                $report['stores'][$name] = 'pass';
             }
         }
     }
-} else {
-    $report['checks']['chapter'] = 'skipped (no chapter)';
+
+    $out_dir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'reports';
+    if (!is_dir($out_dir)) {
+        mkdir($out_dir, 0775, true);
+    }
+    file_put_contents(
+        $out_dir . DIRECTORY_SEPARATOR . 'merge-smoke.json',
+        json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
+    );
+
+    echo json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
+    exit($report['status'] === 'fail' ? 1 : 0);
 }
+
+/* ---------------------------------------------------------------------------
+ * Seed
+ * ------------------------------------------------------------------------- */
+
+$seeded = [];
+$list_ids = ['guest' => 0, 'user' => 0];
+
+foreach ($stores as $name => $store) {
+    $strategy = (string) $store['strategy'];
+    $key_column = (string) $store['key'];
+
+    if ($strategy === 'via') {
+        // Seeded through its parent store below.
+        continue;
+    }
+
+    $table = hw_reader_store_table($store);
+    if ($table === '') {
+        $report['stores'][$name] = ['status' => 'skip', 'reason' => 'table not installed'];
+        continue;
+    }
+
+    $schema = hw_merge_smoke_schema($table);
+    $base = [
+        'story_id' => $story_id,
+        'chapter_id' => $chapter_id,
+        'created_at' => $now,
+        'updated_at' => $now,
+    ];
+    $base = array_intersect_key($base, $schema);
+
+    $guest_row = hw_merge_smoke_row($schema, $base + [$key_column => $guest_key, 'user_id' => 0]);
+    $user_row = hw_merge_smoke_row($schema, $base + [$key_column => $user_key, 'user_id' => $fake_user_id]);
+
+    if ($name === 'hw_reader_lists') {
+        $guest_row['label'] = $marker;
+        $user_row['label'] = $marker;
+    }
+
+    $wpdb->insert($table, $guest_row);
+    $guest_ok = (int) $wpdb->insert_id;
+    if ($guest_ok <= 0) {
+        $report['status'] = 'fail';
+        $report['stores'][$name] = ['status' => 'fail', 'stage' => 'seed_guest', 'error' => $wpdb->last_error];
+        continue;
+    }
+
+    $wpdb->insert($table, $user_row);
+    $user_ok = (int) $wpdb->insert_id;
+
+    if ($name === 'hw_reader_lists') {
+        $list_ids['guest'] = $guest_ok;
+        $list_ids['user'] = $user_ok;
+    }
+
+    $seeded[$name] = [
+        'table' => $table,
+        'key' => $key_column,
+        'strategy' => $strategy,
+        'user_before' => hw_merge_smoke_count($table, $key_column, $user_key),
+    ];
+}
+
+/* List items ride along with their parent list, including one story the two
+   lists share, so the fold has something to deduplicate. */
+if (isset($stores['hw_reader_list_items']) && $list_ids['guest'] > 0) {
+    $items_table = hw_reader_store_table($stores['hw_reader_list_items']);
+    if ($items_table !== '') {
+        $wpdb->insert($items_table, ['list_id' => $list_ids['guest'], 'story_id' => $story_id, 'created_at' => $now]);
+        $wpdb->insert($items_table, ['list_id' => $list_ids['guest'], 'story_id' => $alt_story_id, 'created_at' => $now]);
+        if ($list_ids['user'] > 0) {
+            $wpdb->insert($items_table, ['list_id' => $list_ids['user'], 'story_id' => $story_id, 'created_at' => $now]);
+        }
+        $seeded['hw_reader_list_items'] = [
+            'table' => $items_table,
+            'key' => 'list_id',
+            'strategy' => 'via',
+            'user_before' => 0,
+        ];
+    }
+}
+
+if (!$seeded) {
+    $report['status'] = 'fail';
+    $report['checks']['seed'] = 'no store could be seeded';
+    hw_merge_smoke_finish($report, $verbose);
+}
+
+$report['checks']['seeded'] = count($seeded) . ' stores seeded';
+
+/* ---------------------------------------------------------------------------
+ * Merge
+ * ------------------------------------------------------------------------- */
 
 $result = hw_merge_reader_identity($guest_key, $user_key);
 $report['checks']['merge_result'] = $result;
 
-$guest_left = (int) $wpdb->get_var($wpdb->prepare(
-    "SELECT COUNT(*) FROM {$interactions} WHERE reader_key=%s",
-    $guest_key
-));
-$user_has = (int) $wpdb->get_var($wpdb->prepare(
-    "SELECT COUNT(*) FROM {$interactions} WHERE reader_key=%s AND story_id=%d AND interaction_type='follow'",
-    $user_key,
-    $story_id
-));
-$marker_ok = (int) $wpdb->get_var($wpdb->prepare(
-    "SELECT COUNT(*) FROM {$interactions} WHERE reader_key=%s AND story_id=%d AND interaction_type='follow' AND interaction_value=%s",
-    $user_key,
-    $story_id,
-    $smoke_marker
-));
+foreach ($seeded as $name => $info) {
+    if ($name === 'hw_reader_list_items') {
+        continue;
+    }
 
-// If user already had a follow, ON DUPLICATE may keep the old value — still require guest gone + user row present.
-if ($guest_left > 0 || $user_has < 1) {
-    $report['status'] = 'fail';
-    $report['checks']['interaction_assert'] = "guest_left={$guest_left} user_has={$user_has} marker={$marker_ok}";
-} else {
-    $report['checks']['interaction_assert'] = $user_had_follow
-        ? 'PASS follow present (pre-existing user row; guest cleared)'
-        : ($marker_ok > 0 ? 'PASS smoke follow owned by user key' : 'PASS follow owned by user key');
+    $guest_left = hw_merge_smoke_count($info['table'], $info['key'], $guest_key);
+    $user_has = hw_merge_smoke_count($info['table'], $info['key'], $user_key);
+
+    $detail = [
+        'status' => 'pass',
+        'strategy' => $info['strategy'],
+        'guest_left' => $guest_left,
+        'user_rows' => $user_has,
+    ];
+
+    if ($guest_left > 0) {
+        $detail['status'] = 'fail';
+        $detail['reason'] = 'guest rows survived the merge';
+    } elseif ($user_has < 1) {
+        // This is the data-loss shape: guest rows deleted, nothing arrived.
+        $detail['status'] = 'fail';
+        $detail['reason'] = 'guest rows were deleted without being carried over';
+    }
+
+    if ($detail['status'] === 'fail') {
+        $report['status'] = 'fail';
+    }
+    $report['stores'][$name] = $detail;
 }
 
-if ($chapter_id > 0 && $seeded_like) {
-    $likes = hw_table_name('hw_chapter_likes');
-    $g = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$likes} WHERE reader_key=%s", $guest_key));
-    $u = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$likes} WHERE reader_key=%s AND chapter_id=%d",
+/* The lists callback has an assertion of its own: same-labelled lists fold
+   rather than duplicate, and the items follow. */
+if (isset($seeded['hw_reader_list_items'], $seeded['hw_reader_lists'])) {
+    $lists_table = $seeded['hw_reader_lists']['table'];
+    $items_table = $seeded['hw_reader_list_items']['table'];
+
+    $user_lists = (int) $wpdb->get_var($wpdb->prepare(
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        "SELECT COUNT(*) FROM `{$lists_table}` WHERE reader_key = %s AND label = %s",
         $user_key,
-        $chapter_id
+        $marker
     ));
-    if ($g > 0 || $u < 1) {
-        $report['status'] = 'fail';
-        $report['checks']['like_assert'] = "guest_left={$g} user_has={$u}";
-    } else {
-        $report['checks']['like_assert'] = 'PASS like owned by user key';
-    }
-}
-
-if ($comment_id > 0) {
-    $comments = hw_table_name('hw_chapter_comments');
-    $g = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$comments} WHERE reader_key=%s", $guest_key));
-    $u = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$comments} WHERE id=%d AND reader_key=%s",
-        $comment_id,
-        $user_key
+    $surviving = (int) $wpdb->get_var($wpdb->prepare(
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        "SELECT COUNT(*) FROM `{$items_table}` WHERE list_id = %d",
+        $list_ids['user'] > 0 ? $list_ids['user'] : $list_ids['guest']
     ));
-    if ($g > 0 || $u < 1) {
+
+    $detail = ['status' => 'pass', 'user_lists' => $user_lists, 'items' => $surviving];
+    if ($user_lists !== 1) {
+        $detail['status'] = 'fail';
+        $detail['reason'] = 'same-labelled lists did not fold into one';
+    } elseif ($surviving !== 2) {
+        $detail['status'] = 'fail';
+        $detail['reason'] = 'expected the shared story to dedupe and the new one to arrive';
+    }
+    if ($detail['status'] === 'fail') {
         $report['status'] = 'fail';
-        $report['checks']['comment_assert'] = "guest_left={$g} user_has={$u}";
-    } else {
-        $report['checks']['comment_assert'] = 'PASS comment owned by user key';
     }
+    $report['stores']['hw_reader_list_items'] = $detail;
+}
 
-    $c_votes = hw_table_name('hw_chapter_comment_votes');
-    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $c_votes)) === $c_votes) {
-        $vg = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$c_votes} WHERE reader_key=%s", $guest_key));
-        $vu = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$c_votes} WHERE comment_id=%d AND reader_key=%s",
-            $comment_id,
-            $user_key
-        ));
-        if ($vg > 0 || $vu < 1) {
-            $report['status'] = 'fail';
-            $report['checks']['comment_vote_assert'] = "guest_left={$vg} user_has={$vu}";
-        } else {
-            $report['checks']['comment_vote_assert'] = 'PASS comment vote owned by user key';
-        }
+/* ---------------------------------------------------------------------------
+ * Cleanup — both synthetic identities, whichever side rows ended up on.
+ * ------------------------------------------------------------------------- */
+
+foreach ($seeded as $name => $info) {
+    if ($info['key'] !== 'reader_key') {
+        continue;
+    }
+    $wpdb->delete($info['table'], ['reader_key' => $guest_key], ['%s']);
+    $wpdb->delete($info['table'], ['reader_key' => $user_key], ['%s']);
+}
+
+if (isset($seeded['hw_reader_list_items'])) {
+    foreach (array_filter($list_ids) as $list_id) {
+        $wpdb->delete($seeded['hw_reader_list_items']['table'], ['list_id' => $list_id], ['%d']);
     }
 }
 
-// Cleanup only smoke artifacts.
-$wpdb->delete($interactions, [
-    'reader_key' => $user_key,
-    'story_id' => $story_id,
-    'interaction_type' => 'follow',
-    'interaction_value' => $smoke_marker,
-], ['%s', '%d', '%s', '%s']);
-$wpdb->delete($interactions, ['reader_key' => $guest_key], ['%s']);
-
-if ($seeded_like && !$user_had_like && $chapter_id > 0) {
-    $likes = hw_table_name('hw_chapter_likes');
-    $wpdb->delete($likes, ['reader_key' => $user_key, 'chapter_id' => $chapter_id], ['%s', '%d']);
-}
-$wpdb->query($wpdb->prepare(
-    'DELETE FROM ' . hw_table_name('hw_chapter_likes') . ' WHERE reader_key=%s',
-    $guest_key
-));
-
-if ($comment_id > 0) {
-    $c_votes = hw_table_name('hw_chapter_comment_votes');
-    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $c_votes)) === $c_votes) {
-        $wpdb->delete($c_votes, ['comment_id' => $comment_id], ['%d']);
-    }
-    $wpdb->delete(hw_table_name('hw_chapter_comments'), ['id' => $comment_id], ['%d']);
-}
-
-$report['checks']['cleanup'] = 'smoke rows removed (pre-existing user data preserved)';
+$report['checks']['cleanup'] = 'synthetic rows removed';
 $report['guest_key'] = $guest_key;
 $report['user_key'] = $user_key;
-$report['story_id'] = $story_id;
-$report['chapter_id'] = $chapter_id;
 
-$out_dir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'reports';
-if (!is_dir($out_dir)) {
-    mkdir($out_dir, 0775, true);
-}
-file_put_contents($out_dir . DIRECTORY_SEPARATOR . 'merge-smoke.json', json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-
-echo json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
-exit($report['status'] === 'fail' ? 1 : 0);
+hw_merge_smoke_finish($report, $verbose);

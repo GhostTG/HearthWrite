@@ -90,18 +90,21 @@ define( 'WP_DEBUG', false );
 /* Add any custom values between this line and the "stop editing" line. */
 
 /**
- * HearthWrite: load canonical PHP from kadence-child (not pasted WPCode).
- * Keep true in staging/production after overlapping WPCode PHP is draft/inactive.
+ * Hearthwrite secrets — constants or matching env vars only.
+ * Never store these in wp_options, theme files, or localized JS.
+ * Publishable / site keys may reach the browser; everything else is server-only.
  *
- * @see docs/backend-platform.md
- */
-define( 'KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP', true );
-
-/**
- * Optional: disable traffic-driven WP-Cron and hit wp-cron.php from system cron.
- * Use with infra/bin/hw-cron-ping.ps1 (Windows) or hw-cron-ping.sh (Linux).
+ * define( 'HW_STRIPE_PUBLISHABLE_KEY', '' );
+ * define( 'HW_STRIPE_SECRET_KEY', '' );
+ * define( 'HW_STRIPE_WEBHOOK_SECRET', '' );
+ * define( 'HW_TURNSTILE_SITE_KEY', '' );
+ * define( 'HW_TURNSTILE_SECRET_KEY', '' );
+ * define( 'HW_ART_MODERATION_URL', '' );
+ * define( 'HW_ART_MODERATION_API_USER', '' );
+ * define( 'HW_ART_MODERATION_API_SECRET', '' );
  *
- * define( 'DISABLE_WP_CRON', true );
+ * Do not define SUPABASE_* or HW_SUPABASE_* for browser use. WordPress is
+ * the public API; HearthWriteSecurity.php refuses to expose those keys.
  */
 
 /* That's all, stop editing! Happy publishing. */

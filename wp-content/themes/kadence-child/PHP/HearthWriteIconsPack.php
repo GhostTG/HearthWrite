@@ -18,16 +18,6 @@ if (!function_exists('hw_icon_assets')) {
     function hw_icon_assets() {
         $base = 'assets/icons/recraft-genres-ranks/';
         return [
-            'genre-fantasy'   => $base . 'genre-fantasy.svg',
-            'genre-scifi'     => $base . 'genre-scifi.svg',
-            'genre-romance'   => $base . 'genre-romance.svg',
-            'genre-mystery'   => $base . 'genre-mystery.svg',
-            'genre-thriller'  => $base . 'genre-thriller.svg',
-            'genre-horror'    => $base . 'genre-horror.svg',
-            'genre-adventure' => $base . 'genre-adventure.svg',
-            'genre-action'    => $base . 'genre-action.svg',
-            'genre-drama'     => $base . 'genre-drama.svg',
-            'genre-comedy'    => $base . 'genre-comedy.svg',
             'rank-gold'       => $base . 'rank-gold.svg',
             'rank-silver'     => $base . 'rank-silver.svg',
             'rank-bronze'     => $base . 'rank-bronze.svg',
@@ -83,6 +73,8 @@ if (!function_exists('hw_icon')) {
 
     $icons = [
         'fire' => '<path d="M12 22c-4.7 0-8-3.4-8-8.2 0-3.3 1.8-6 4.8-9.4.2 2.6 1.3 4.6 3.3 6C12.2 6.7 14.2 3.8 17.2 2c.4 5.2 3.8 7.7 3.8 12 0 4.7-3.5 8-9 8z"/><path d="M12 19c-2 0-3.5-1.4-3.5-3.4 0-1.4.8-2.8 2.4-4.5.1 1.5.8 2.6 2 3.2.2-1.9 1.2-3.4 2.7-4.5.3 2.7 1.9 4 1.9 6.1 0 1.8-1.4 3.1-5.5 3.1z"/>',
+        /* Soft ascending motes — clean at 16px; distinct from solid flame. */
+        'wisp' => '<circle cx="9.5" cy="16.5" r="3.2"/><circle cx="13.2" cy="11.2" r="2.15"/><circle cx="16.4" cy="6.6" r="1.45"/><path d="M8.2 14.2c1.8-2.8 4.6-5 8.4-6.6"/>',
         'star' => '<path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.5 6.3-.9z"/>',
         'eye' => '<path d="M2.5 12s3.8-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.8 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.1"/>',
         'users' => '<path d="M16.5 20.5v-1.4a4.5 4.5 0 0 0-4.5-4.5H6.5A4.5 4.5 0 0 0 2 19.1v1.4"/><circle cx="9.2" cy="7.4" r="4"/><path d="M22 20.5v-1.2a4.2 4.2 0 0 0-3.2-4"/><path d="M16.4 3.7a4 4 0 0 1 0 7.4"/>',
@@ -119,7 +111,7 @@ if (!function_exists('hw_icon')) {
         'list' => '<path d="M7 6h12M7 12h12M7 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
         'campfire' => '<path d="M12 16c-2.7 0-4.5-1.8-4.5-4.5 0-2 1.1-3.8 3.2-6 .2 1.6.9 2.8 2.2 3.6.2-2.4 1.6-4.2 3.6-5.6.3 3 2 5 2 8 0 2.7-2.1 4.5-6.5 4.5z"/><path d="M4 20l16-5M20 20 4 15"/><path d="M6 22h12"/>',
         'trophy' => '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 5"/><path d="M16 6h3a3 3 0 0 1-3 5"/><path d="M12 13v5M9 21h6M8 18h8"/><path d="m12 6 .8 1.7 1.8.2-1.3 1.2.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.2 1.8-.2z"/>',
-        'bell' => '<path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M18.5 5.5l1.5-1.5M20.5 8h2"/>',
+        'bell' => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
         'gift' => '<rect x="4" y="8" width="16" height="13" rx="1.5"/><path d="M12 8v13M4 12h16"/><path d="M12 8c-3.5 0-5-1-5-2.5S9.5 3 12 8z"/><path d="M12 8c3.5 0 5-1 5-2.5S14.5 3 12 8z"/>',
         'target' => '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/><path d="M15.5 8.5 21 3M18 3h3v3"/>',
         'megaphone' => '<path d="M4 14h3l10 4V6L7 10H4z"/><path d="M7 14l2 6h3l-2-6"/><path d="M19 9l2-2M20 12h3M19 15l2 2"/>',
@@ -180,7 +172,18 @@ if (!function_exists('hw_icon')) {
         'refresh' => '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>',
         'cart' => '<path d="M3 4h2l2 12h10l3-8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>',
         'wallet' => '<path d="M4 7h16v12H4z"/><path d="M4 7c0-2 1.5-3 3-3h11v3"/><path d="M16 13h5v4h-5a2 2 0 0 1 0-4z"/>',
-        /* Genre spotlight — Recraft SVG assets via hw_icon_assets() (genre-* keys) */
+        /* Genre icons v2 — bold stroke paths (mirrors frontend GenreIcon.tsx) */
+        'genre-fantasy' => '<path d="M5.5 18.5 17.5 6.5"/><circle cx="5.5" cy="18.5" r="1.75"/><path d="M17.5 6.5 19.5 3.5 21 6.5 18.5 7.5 17.5 10 16.5 7.5z"/><path d="M14.5 4.5v2M13.5 5.5h2"/><path d="M20 9.5v1.8M19.1 10.4h1.8"/>',
+        'genre-scifi' => '<path d="M12 3.5 14.8 11.5h-5.6L12 3.5z"/><path d="M9.2 11.5h5.6v4.8c0 1.2-1.8 2.8-2.8 2.8s-2.8-1.6-2.8-2.8v-4.8z"/><circle cx="12" cy="13.8" r="1.35"/><path d="M9.2 15.2 7 18M14.8 15.2 17 18"/><path d="M10.5 19.5h3M11.2 21h1.6"/>',
+        'genre-romance' => '<path d="M12 20.5s-7-4.2-7-9.3C5 6.8 7.2 5 9.8 5c1.6 0 2.2.9 2.2 2.1 0 0 .6-2.1 2.2-2.1 2.6 0 4.8 1.8 4.8 6.2 0 5.1-7 9.3-7 9.3z"/>',
+        'genre-mystery' => '<circle cx="10" cy="10" r="6.75"/><path d="M15 15 20 20"/><path d="M10 7.2a2 2 0 0 1 0 3.8"/><path d="M10 13.5v1.6"/><circle cx="10" cy="16" r="0.75"/>',
+        'genre-thriller' => '<circle cx="12" cy="12" r="8"/><path d="M12 4.5v2"/><path d="M12 12V7.5"/><path d="M12 12h4.8"/><circle cx="12" cy="12" r="1"/>',
+        'genre-horror' => '<path d="M12 5.5c-3.8 0-6.5 2.8-6.5 6.3 0 3.8 2.8 6.7 6.5 10.2 3.7-3.5 6.5-6.4 6.5-10.2 0-3.5-2.7-6.3-6.5-6.3z"/><path d="M8.5 9.5 6 7M15.5 9.5 18 7"/><path d="M9.5 12.5h5"/><path d="M9.5 15v2M11.5 15v2M13.5 15v2"/>',
+        'genre-adventure' => '<circle cx="12" cy="12" r="8"/><path d="M12 4.5v2.2M12 17.3v2.2M4.5 12h2.2M17.3 12h2.2"/><path d="M12 7 14.8 16.5 12 13.5 9.2 16.5z"/>',
+        'genre-action' => '<path d="M14.5 2.5 5.5 14h6.2l-1.2 7.5 9.5-12.2H13.8z"/>',
+        'genre-drama' => '<path d="M6.5 8.5c0 3.8 1.4 7.2 3.8 9.2 1.2-2.2 1.8-4.6 1.8-7.2 0-2.6-1.1-4.2-2.7-4.2S6.5 6 6.5 8.5z"/><path d="M17.5 8.5c0 3.8-1.4 7.2-3.8 9.2-1.2-2.2-1.8-4.6-1.8-7.2 0-2.6 1.1-4.2 2.7-4.2s2.7 1.6 2.7 4.2z"/><path d="M8.2 10.2h2M7.8 12.8h2.8"/><path d="M14.5 10.5c.8.6 1.2 1.4 1.2 2.2"/><path d="M13.8 12.8c.6.8 1.4 1.2 2.4 1.2"/>',
+        'genre-comedy' => '<circle cx="12" cy="12" r="8"/><circle cx="9" cy="10.2" r="1"/><circle cx="15" cy="10.2" r="1"/><path d="M8 14.5c1.6 2.2 3.4 3.2 4 3.2s2.4-1 4-3.2"/>',
+        /* Genre spotlight — inline stroke paths (see genre-* keys above) */
         /* Collections Tier 2 discover cards */
         'collection-popular' => '<path d="m3 8 5 4 4-7 4 7 5-4-2 12H5z"/><path d="M12 5.5l.6 1.4 1.5.2-1.1 1 .2 1.5-1.2-.7-1.2.7.2-1.5-1.1-1 1.5-.2z"/><path d="M5 20h14"/>',
         'collection-binge' => '<path d="M5 6.5c0-1 .8-1.8 1.8-1.8h4.4v14H6.8c-1 0-1.8.8-1.8 1.8z"/><path d="M19 8.5c0-1-.8-1.8-1.8-1.8h-4.4v14h4.4c1 0 1.8.8 1.8 1.8z"/><path d="M7.5 9h2M7.5 12h2.5M14.5 10H17M14.5 13H17"/>',
@@ -197,6 +200,7 @@ if (!function_exists('hw_icon')) {
         'views' => 'eye',
         'community' => 'users',
         'engagement' => 'fire',
+        'wisps' => 'wisp',
         'reception' => 'star',
         'hidden-gem' => 'diamond',
         'fan-counter' => 'top-fans',
@@ -262,6 +266,15 @@ if (!function_exists('hw_icon_pack_inline_css')) {
         width: 100%;
         height: 100%;
         object-fit: contain;
+    }
+
+    .hw-icon[class*="hw-icon-genre-"] {
+        width: 1.55em;
+        height: 1.55em;
+    }
+
+    .hw-icon[class*="hw-icon-genre-"] svg {
+        stroke-width: 2.1;
     }
 </style>
 HW_ICON_PACK_CSS;

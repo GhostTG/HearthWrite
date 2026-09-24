@@ -5,7 +5,7 @@ Engineering reference for the **singular `chapter` reading experience**: cinemat
 | Layer | Primary files |
 |--------|----------------|
 | Reader UI + streaming + progress chrome | [`HearthWriteChapterReader.js`](../wp-content/themes/kadence-child/JS/HearthWriteChapterReader.js) |
-| Reader + layout shell (PHP, REST payload) | [`HearthWriteStoryHeroShortcode.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroShortcode.php) (`hw_chapter_layout_v1_*`, `hw_chapter_reader_payload_for_id`, REST route) |
+| Reader + layout shell (PHP, REST payload) | [`HearthWriteStoryHeroRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroRender.php) (`hw_chapter_layout_v1_*`, `hw_chapter_reader_payload_for_id`); REST **registration** + enqueue in [`HearthWriteStoryHeroShortcode.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroShortcode.php) |
 | Scoped CSS | [`HearthWriteChapterReader.css`](../wp-content/themes/kadence-child/CSS/HearthWriteChapterReader.css) |
 | **First-party tracking** (opens, milestones, time, complete) | [`HearthWriteTracking1.php`](../wp-content/themes/kadence-child/PHP/HearthWriteTracking1.php) (AJAX handlers + **inline** `hw-chapter-tracking` bootstrap) |
 | Discussion drawer (lightweight client + AJAX) | [`HearthWriteChapterDiscussionReader.js`](../wp-content/themes/kadence-child/JS/HearthWriteChapterDiscussionReader.js), [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) |
@@ -28,8 +28,9 @@ Related: [`tracking-system.md`](tracking-system.md), [`interaction-system.md`](i
 
 - **Distraction-free:** `hw:readerDistractionFree` in `localStorage` toggles `body` / reader classes; wider column presets apply (`FOCUS_WIDTH_PRESETS`).
 - **Themes:** `hw:readerTheme` stores optional class names (`hw-reader-theme-ember`, `hw-reader-theme-light`).
-- **Typography:** CSS variables `--hw-reader-font-scale`, `--hw-reader-line-height`, `--hw-reader-width` driven from tool controls; persisted under `hw:readerFontScale`, `hw:readerLineHeight`, `hw:readerWidth`, `hw:readerWidthPreset`.
-- **Modals / drawers:** Discussion can open in animated panels (`toggleDiscussion`); emoji picker uses a shared modal (`HearthWriteChapterDiscussionReader.js`).
+- **Typography:** CSS variables `--hw-reader-font-scale`, `--hw-reader-line-height`, `--hw-reader-width` driven from tool controls; width uses named presets (narrow 640 / comfortable 820 / wide 1200). Line spacing uses compact 1.2 / comfortable 1.75 / spacious 2.25. Font decrease/increase support **hold-to-repeat**. Persisted under `hw:readerFontScale`, `hw:readerLineHeight`, `hw:readerWidth`, `hw:readerWidthPreset`. The layout center column tracks `--hw-reader-width` so Wide expands the text column (not only a capped grid cell).
+- **Scene breaks:** an `<hr class="hw-scene-break">` inside `.hw-chapter-body` renders as a centered break. Chapter summary, purpose, and the story brief are author-only meta and are not part of this HTML.
+- **Modals / drawers:** Discussion can open in animated panels (`toggleDiscussion`). Chapter emoji picker is retired (stubbed AJAX; UI removed from discussion shell).
 
 ---
 
@@ -61,8 +62,8 @@ Loaded from **`hw_enqueue_chapter_tracking_script()`** in `HearthWriteTracking1.
 | Behavior | Mechanism |
 |----------|-----------|
 | **Per-section progress** | `sectionProgressPct` / `getChapterProgress` measure read position **inside the active chapter DOM**, not necessarily the whole document—supports **tall multi-chapter** pages. |
-| **Completion** | `COMPLETE_THRESHOLD` **99.4%** section progress **or** **dwell path**: if `meaningfulScrollChapter` is false, a fixed **15s** timer marks completed, reveals end-of-chapter UI, and **appends the next chapter** into the stream when available. |
-| **Prefetch** | At **76%** (`PREFETCH_THRESHOLD`) begins `fetchChapterPayload` for `next_chapter_id`; at **90%** (`PRELOAD_NEXT_AT`) may **append** the next section into the stream. |
+| **Completion** | `COMPLETE_THRESHOLD` **99.4%** section progress **or** **dwell path**: if `meaningfulScrollChapter` is false, a **~2.8s** timer (`SHORT_CHAPTER_DWELL_MS`) marks completed, reveals end-of-chapter UI, and **appends the next chapter** into the stream when available. |
+| **Prefetch** | At **42%** (`PREFETCH_THRESHOLD`) begins `fetchChapterPayload` for `next_chapter_id`; at **58%** (`PRELOAD_NEXT_AT`) **appends** the next section into the stream for seamless scroll. |
 
 **Engineering note:** On layout v1 pages, **both** scripts can run. The inline tracker’s milestones are tied to **window scroll vs entire `document` height** (grows as chapters append), while the reader’s **UI completion** is section-scoped. Operators should treat **server-side** `hw_track_*` handlers as source of truth for analytics; if duplicate or skewed milestone behavior is observed in long streams, consider gating the inline tracker when `data-hw-reader-stream` is present (future change).
 
@@ -94,17 +95,17 @@ Loaded from **`hw_enqueue_chapter_tracking_script()`** in `HearthWriteTracking1.
 
 ### Split responsibilities
 
-- **Rich drawer (stream):** `HearthWriteChapterDiscussionReader.js` injects **`[data-chapter-discussion]`** into `[data-hw-discussion-drawer]` when a section is appended or opened; uses **`discussionActions`** map from `HearthWriteChapterReader` localized config (`hw_get_chapter_comments`, `hw_submit_chapter_comment`, `hw_vote_chapter_comment`, emoji actions).
+- **Rich drawer (stream):** `HearthWriteChapterDiscussionReader.js` injects **`[data-chapter-discussion]`** into `[data-hw-discussion-drawer]` when a section is appended or opened; uses **`discussionActions`** map from `HearthWriteChapterReader` localized config (`hw_get_chapter_comments`, `hw_submit_chapter_comment`, `hw_vote_chapter_comment`). Emoji actions are stubbed server-side — do not treat as live product.
 - **Inline discussion in reader markup:** `HearthWriteChapterReader.js` also contains substantial **discussion UI** (forms, replies, votes, optimistic local comments when AJAX fails, `pendingCommentVotes` dedupe). Same nonce/ajax surface.
 
 ### Backend
 
 - Custom tables: `hw_chapter_comments`, `hw_chapter_comment_votes`, `hw_chapter_emoji_reactions` — see [`database-schema.md`](database-schema.md).
-- **Emoji:** Server allow-list `hw_chapter_discussion_allowed_emojis()`; one reaction per reader per chapter (toggle removes row).
+- **Emoji reactions (retired):** AJAX handlers remain registered but are **stubbed** — get returns empty success; set returns `"Chapter emoji reactions are no longer available."` Table may retain historical rows. See [`interaction-system.md`](interaction-system.md).
 
 ### Reactions UI
 
-- Inline emoji row + “more” modal; counts from `hw_get_chapter_emoji_reactions`.
+- **Removed from the live discussion shell.** Reader JS comments note `/* emoji reactions removed */`. Leftover modal helpers/CSS may still exist as dead code until cleanup — do not document them as product UI.
 
 ---
 
@@ -141,7 +142,7 @@ All `localStorage` writes are wrapped in `try/catch` where implemented (auto-adv
 - **Entry:** DOM ready initializer finds `.hw-chapter-reader[data-hw-chapter-layout-v1]`, resolves `restBase` + `storyId` from `window.HearthWriteChapterReader`, wires tools, bookmarks, TOC, scroll observer, click delegation (likes, theme, auto-advance, distraction, width presets, **stream continue** button). If the first `[data-hw-stream-chapter]` already has article HTML, it **skips** `renderChapterSection` and only wires observers / `setActiveChapter`.
 - **`fetchChapterPayload`:** `GET {restBase}{chapter_id}` → JSON must match `story_id` or rejected.
 - **`appendChapter`:** Inserts new section, registers observer, updates `state.loadedChapters`, calls **`HearthWriteChapterDiscussionReader.mountDiscussionInDrawer`** when present.
-- **Chapter like:** `POST` `hw_toggle_chapter_like` with `likeNonce` / `ajaxUrl` from localized config (merged with `HearthwriteCore` when available in `functions.php`).
+- **Chapter like:** `POST` `hw_toggle_chapter_like` with `likeNonce` / `ajaxUrl` from localized config (merged with `HearthwriteCore` when available in `functions.php`). The like control and comment count sit in `.hw-chapter-end-actions`, centered under the chapter body and above the discussion panel. Read time and date stay centered in `.hw-chapter-main__meta`. Streamed chapters rebuild the same row in `makeSectionHtml()`.
 
 ---
 
@@ -163,7 +164,7 @@ All `localStorage` writes are wrapped in `try/catch` where implemented (auto-adv
 | `hw_track_chapter_time` | Dwell seconds batches. |
 | `hw_complete_chapter` | Completion mark + discovery recalc. |
 | `hw_get_chapter_comments` / `hw_submit_chapter_comment` / `hw_vote_chapter_comment` | Threaded discussion. |
-| `hw_get_chapter_emoji_reactions` / `hw_set_chapter_emoji_reaction` | Emoji rail + modal. |
+| `hw_get_chapter_emoji_reactions` / `hw_set_chapter_emoji_reaction` | Stubbed / retired — do not wire UI. |
 
 Shared nonce: **`hw_story_nonce`** (localized as `likeNonce` / `discussionNonce` on chapter singular).
 
@@ -233,7 +234,8 @@ Shared nonce: **`hw_story_nonce`** (localized as `likeNonce` / `discussionNonce`
 
 - Bottom nav and TOC collapse patterns live in CSS (reader-specific breakpoints).
 - Touch: passive scroll listeners help main-thread jank; large tap targets for like / discussion toggles.
-- **Viewport-based chapter detection** uses a ~28% reading line from the top of the viewport so scrolling up into a prior chapter updates TOC/progress promptly; very short chapters rely on the 15s dwell completion path.
+- **Viewport-based chapter detection** uses a ~22% reading line and treats the **last chapter whose title has crossed that line** as current. Progress ticks listen on `window` / `document` / `body` scroll (capture) plus a **200ms poll**; next-chapter payloads are warmed on init.
+- **Sticky reader chrome:** Left TOC and right tools/book-progress sidebars are `position: sticky` on desktop. Theme/ancestor `overflow: clip` is forced `visible` on `body.single-chapter` so sticky is not disabled while scrolling the multi-chapter stream. The sidebar kicker and TOC structure line use the volume title once (`hw_story_chapter_structure_label`), then the arc title and chapter number.
 
 ---
 
@@ -255,4 +257,4 @@ Shared nonce: **`hw_story_nonce`** (localized as `likeNonce` / `discussionNonce`
 
 ---
 
-*Last reviewed against `HearthWriteChapterReader.js`, `HearthWriteChapterDiscussionReader.js`, `HearthWriteTracking1.php` (`hw_enqueue_chapter_tracking_script`), `HearthWriteStoryHeroShortcode.php` (REST + layout v1), and `functions.php` chapter enqueues.*
+*Last reviewed against `HearthWriteChapterReader.js`, `HearthWriteChapterDiscussionReader.js`, `HearthWriteTracking1.php` (`hw_enqueue_chapter_tracking_script`), `HearthWriteStoryHeroRender.php` (layout v1 + payload), `HearthWriteStoryHeroShortcode.php` (REST register), and `functions.php` chapter enqueues.*

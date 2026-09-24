@@ -1,0 +1,110 @@
+/**
+ * Color / canvas tokens — warm ivory editorial (light default).
+ * Hex lives here only. Components must use var(--hw-*).
+ * Not fantasy parchment — modern warm literary community.
+ */
+:root {
+  /* Warm surface system */
+  --hw-bg: #f7f3ed;
+  --hw-bg-soft: #f1ebe2;
+  --hw-bg-deep: #f7f3ed;
+  --hw-surface: #efe8dc;
+  --hw-card: #efe8dc;
+  --hw-card-2: #e8e0d2;
+  --hw-elevated: #fcfaf7;
+  --hw-panel: rgba(252, 250, 247, 0.94);
+  --hw-panel-solid: #fcfaf7;
+  --hw-panel-soft: rgba(239, 232, 220, 0.82);
+  --hw-panel-light: rgba(33, 27, 22, 0.04);
+  --hw-card-rgb: 239, 232, 220;
+  --hw-card-2-rgb: 232, 224, 210;
+  --hw-bg-rgb: 247, 243, 237;
+  --hw-bg-soft-rgb: 241, 235, 226;
+  --hw-bg-deep-rgb: 247, 243, 237;
+  --hw-elevated-rgb: 252, 250, 247;
+  --hw-card-face: linear-gradient(
+    180deg,
+    rgba(var(--hw-elevated-rgb), 0.96) 0%,
+    rgba(var(--hw-card-rgb), 0.98) 100%
+  );
+
+  /* Ink / structure */
+  --hw-text: #211b16;
+  --hw-text-strong: #211b16;
+  --hw-text-soft: #5c564e;
+  --hw-text-muted: #6b645c;
+  --hw-muted: #6b645c;
+  --hw-muted-2: #5c564e;
+  --hw-text-primary: var(--hw-text);
+  --hw-text-secondary: var(--hw-text-soft);
+
+  /* Ember = energy (preserve) */
+  --hw-accent: #b85c3a;
+  --hw-accent-strong: #8f4027;
+  --hw-accent-light: #c9724f;
+  --hw-accent-rgb: 184, 92, 58;
+  --hw-accent-light-rgb: 201, 114, 79;
+  --hw-accent-strong-rgb: 143, 64, 39;
+
+  /* Legacy aliases — map to accent for component compatibility */
+  --hw-gold: var(--hw-accent);
+  --hw-gold-hover: var(--hw-accent-light);
+  --hw-cta: var(--hw-accent);
+  --hw-flame: var(--hw-accent);
+  --hw-flame-light: var(--hw-accent-light);
+  --hw-flame-deep: var(--hw-accent-strong);
+  --hw-flame-rgb: var(--hw-accent-rgb);
+  --hw-flame-light-rgb: 201, 114, 79;
+  --hw-flame-deep-rgb: var(--hw-accent-strong-rgb);
+  --hw-gold-rgb: var(--hw-accent-rgb);
+  --hw-text-rgb: 33, 27, 22;
+  --hw-cta-ink: #ffffff;
+
+  --hw-success: #4f7658;
+  --hw-warning: #b7833d;
+  --hw-error: #b34b45;
+  --hw-red: var(--hw-error);
+  --hw-red-rgb: 179, 75, 69;
+  --hw-cinder: #e4ded4;
+
+  --hw-border: #e4ded4;
+  --hw-border-strong: rgba(var(--hw-accent-rgb), 0.35);
+  --hw-border-subtle: rgba(33, 27, 22, 0.07);
+  --hw-border-soft: rgba(33, 27, 22, 0.06);
+
+  /* Ambient / atmosphere helpers (low-opacity washes) */
+  --hw-ambient-ember: rgba(var(--hw-accent-rgb), 0.07);
+  --hw-ambient-cream: rgba(var(--hw-bg-soft-rgb), 0.72);
+  --hw-ambient-neutral: rgba(33, 27, 22, 0.03);
+  --hw-texture-opacity: 0.03;
+  --hw-motif-opacity: 0.045;
+
+  /* Semantic surface aliases */
+  --hw-surface-warm: var(--hw-bg);
+  --hw-surface-elevated: var(--hw-elevated);
+
+  /* Canvas — ivory + soft light pools (texture layered in app shells) */
+  --hw-canvas-surface: var(--hw-bg);
+  --hw-canvas-bg:
+    radial-gradient(ellipse 70% 45% at 50% -8%, var(--hw-ambient-ember), transparent 55%),
+    radial-gradient(ellipse 55% 40% at 88% 92%, rgba(var(--hw-accent-rgb), 0.04), transparent 50%),
+    radial-gradient(ellipse 50% 35% at 8% 78%, var(--hw-ambient-cream), transparent 55%),
+    linear-gradient(180deg, var(--hw-bg) 0%, var(--hw-bg-soft) 48%, var(--hw-bg) 100%);
+  --hw-ember-bg: var(--hw-canvas-bg);
+  --hw-home-canvas-bg: var(--hw-canvas-bg);
+
+  --hw-genre-fantasy: #4f7658;
+  --hw-genre-scifi: #5b7fa5;
+  --hw-genre-romance: #c47a8a;
+  --hw-genre-mystery: #6b5f8a;
+  --hw-genre-thriller: #8a3d45;
+  --hw-genre-horror: #7a3d3d;
+  --hw-genre-contemporary: #4f8f8a;
+  --hw-genre-historical: #b7833d;
+  --hw-genre-comedy: #9a7a3a;
+  --hw-genre-adventure: #3d7a6a;
+  --hw-genre-action: #b85c28;
+  --hw-genre-drama: #5c564e;
+  --hw-genre-literary: #5c564e;
+  --hw-genre-default: #8a8379;
+}

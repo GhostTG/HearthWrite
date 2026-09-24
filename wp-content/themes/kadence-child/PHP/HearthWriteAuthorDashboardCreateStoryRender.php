@@ -208,21 +208,26 @@ if (!function_exists('hw_cs_render_create_story_onboarding')) {
     function hw_cs_render_create_story_onboarding($user_id) {
         $user_id = absint($user_id);
         $entry_url = hw_author_dashboard_create_story_url();
-        $fresh_url = hw_author_dashboard_create_story_url(['hw_cs_flow' => 'fresh', 'hw_cs_step' => 'setup']);
+        $fresh_url = hw_author_dashboard_create_story_url(['hw_cs_flow' => 'fresh', 'hw_cs_step' => 'setup', 'hw_cs_new' => '1']);
         $import_url = hw_author_dashboard_create_story_url(['hw_cs_flow' => 'import', 'hw_cs_step' => 'setup']);
-        $drafts_url = hw_author_dashboard_panel_url('stories');
+        $drafts_url = function_exists('hw_author_dashboard_stories_drafts_url')
+            ? hw_author_dashboard_stories_drafts_url()
+            : hw_author_dashboard_panel_url('stories', ['hw_stories_status' => 'draft']);
         $close_url = hw_author_dashboard_panel_url('overview');
 
-        $import_platforms = [
-            __('Royal Road', 'default'),
-            __('Scribble Hub', 'default'),
-            __('Wattpad', 'default'),
-            __('AO3', 'default'),
-            __('WordPress', 'default'),
-            __('.docx', 'default'),
-            __('.txt', 'default'),
-            __('.md', 'default'),
-        ];
+        $import_platforms = array_merge(
+            function_exists('hw_import_certified_platform_labels') ? hw_import_certified_platform_labels() : [
+                __('Royal Road', 'default'),
+                __('Scribble Hub', 'default'),
+            ],
+            [
+                __('Patreon (export/paste)', 'default'),
+                __('WordPress', 'default'),
+                __('.docx', 'default'),
+                __('.txt', 'default'),
+                __('.md', 'default'),
+            ]
+        );
 
         ob_start();
         ?>
@@ -278,9 +283,10 @@ if (!function_exists('hw_cs_render_create_story_onboarding')) {
                         <div class="hw-cs-onboard-card__art hw-cs-onboard-card__art--import" aria-hidden="true"></div>
                         <div class="hw-cs-onboard-card__body">
                             <h3><?php esc_html_e('Import Existing Story', 'default'); ?></h3>
-                            <p><?php esc_html_e('Import your story from another platform and bring it to a new audience.', 'default'); ?></p>
+                            <p><?php esc_html_e('Certified URL import from major serial platforms — ownership verification protects fair discovery for everyone (usually a few minutes, not a rejection).', 'default'); ?></p>
                             <ul>
                                 <li><?php esc_html_e('Import from supported platforms', 'default'); ?></li>
+                                <li><?php esc_html_e('Verify ownership before public discovery unlocks', 'default'); ?></li>
                                 <li><?php esc_html_e('Detect chapters and metadata automatically', 'default'); ?></li>
                                 <li><?php esc_html_e('Preview and edit before publishing', 'default'); ?></li>
                                 <li><?php esc_html_e('Preserve formatting and structure', 'default'); ?></li>
@@ -332,7 +338,9 @@ if (!function_exists('hw_cs_render_create_story_workflow')) {
         $statuses = hw_cs_story_status_options();
         $entry_url = hw_author_dashboard_create_story_url();
         $close_url = hw_author_dashboard_panel_url('overview');
-        $drafts_url = hw_author_dashboard_panel_url('stories');
+        $drafts_url = function_exists('hw_author_dashboard_stories_drafts_url')
+            ? hw_author_dashboard_stories_drafts_url()
+            : hw_author_dashboard_panel_url('stories', ['hw_stories_status' => 'draft']);
 
         ob_start();
         ?>
@@ -361,7 +369,7 @@ if (!function_exists('hw_cs_render_create_story_workflow')) {
                 <form method="dialog" class="hw-cs-modal__inner">
                     <button type="button" class="hw-cs-modal__close" data-hw-cs-tag-modal-close>×</button>
                     <h3 data-hw-cs-tag-modal-title><?php esc_html_e('Select Tags', 'default'); ?></h3>
-                    <input type="search" placeholder="<?php esc_attr_e('Search tags...', 'default'); ?>" data-hw-cs-tag-modal-search />
+                    <input type="search" class="hw-new-story-input" placeholder="<?php esc_attr_e('Search tags...', 'default'); ?>" data-hw-cs-tag-modal-search />
                     <div class="hw-cs-modal-tag-grid" data-hw-cs-tag-modal-grid></div>
                     <div class="hw-cs-modal-selected" data-hw-cs-tag-modal-selected></div>
                     <div class="hw-cs-modal__actions">
@@ -383,17 +391,11 @@ if (!function_exists('hw_cs_render_fresh_workflow')) {
         unset($statuses);
         $user_id = absint($user_id);
         $step = hw_cs_normalize_wizard_step(isset($_GET['hw_cs_step']) ? wp_unslash((string) $_GET['hw_cs_step']) : 'identity');
-        $draft = function_exists('hw_cs_get_identity_wizard_state')
-            ? hw_cs_get_identity_wizard_state($user_id)
-            : [];
-        $story_id = isset($_GET['story_id']) ? absint($_GET['story_id']) : absint($draft['story_id'] ?? 0);
-        if ($story_id > 0 && function_exists('hw_cs_user_owns_story') && !hw_cs_user_owns_story($user_id, $story_id)) {
-            $story_id = absint($draft['story_id'] ?? 0);
-        }
-        if ($story_id > 0 && function_exists('hw_cs_hydrate_identity_from_story')) {
-            $draft = hw_cs_hydrate_identity_from_story($draft, $story_id);
-            $story_id = absint($draft['story_id'] ?? $story_id);
-        }
+        $context = function_exists('hw_cs_resolve_fresh_workflow_context')
+            ? hw_cs_resolve_fresh_workflow_context($user_id)
+            : ['story_id' => 0, 'draft' => []];
+        $draft = (array) ($context['draft'] ?? []);
+        $story_id = absint($context['story_id'] ?? 0);
 
         // Steps after identity require a draft story.
         if ($step !== 'identity' && $story_id <= 0) {
@@ -837,7 +839,7 @@ if (!function_exists('hw_cs_render_wizard_later_step')) {
                     </header>
                     <label class="hw-new-story-field">
                         <span><?php esc_html_e('Support URL', 'default'); ?></span>
-                        <input type="url" data-hw-cs-support-url value="<?php echo esc_attr($support); ?>" placeholder="https://" />
+                        <input type="url" class="hw-new-story-input" data-hw-cs-support-url value="<?php echo esc_attr($support); ?>" placeholder="https://" />
                     </label>
                     <div class="hw-new-story-form-card__actions">
                         <button type="button" class="hw-new-story-wizard__btn hw-new-story-wizard__btn--primary" data-hw-cs-monetization-save><?php esc_html_e('Save & Continue', 'default'); ?></button>
@@ -906,7 +908,7 @@ if (!function_exists('hw_cs_render_import_workflow')) {
                 </header>
 
                 <div class="hw-import__methods">
-                    <button type="button" class="hw-import__method-card" data-hw-import-method="file">
+                    <button type="button" class="hw-import__method-card is-selected" data-hw-import-method="file">
                         <span class="hw-import__method-icon" aria-hidden="true">&#128196;</span>
                         <strong><?php esc_html_e('Upload File', 'default'); ?></strong>
                         <span class="hw-import__method-desc"><?php esc_html_e('DOCX, EPUB, TXT, or MD', 'default'); ?></span>
@@ -919,12 +921,12 @@ if (!function_exists('hw_cs_render_import_workflow')) {
                     <button type="button" class="hw-import__method-card" data-hw-import-method="url">
                         <span class="hw-import__method-icon" aria-hidden="true">&#128279;</span>
                         <strong><?php esc_html_e('Import from URL', 'default'); ?></strong>
-                        <span class="hw-import__method-desc"><?php esc_html_e('Royal Road, Scribble Hub, or generic page', 'default'); ?></span>
+                        <span class="hw-import__method-desc"><?php esc_html_e('RR, AO3, Wattpad, Inkitt, Tapas, FFN, WebNovel, SB/SV…', 'default'); ?></span>
                     </button>
                 </div>
 
                 <!-- File upload panel -->
-                <div class="hw-import__panel" data-hw-import-panel="file" hidden>
+                <div class="hw-import__panel" data-hw-import-panel="file">
                     <div class="hw-import__dropzone" data-hw-import-dropzone>
                         <input type="file" accept=".docx,.epub,.txt,.md" data-hw-import-file-input hidden />
                         <div class="hw-import__dropzone-content">
@@ -958,7 +960,7 @@ if (!function_exists('hw_cs_render_import_workflow')) {
                 <div class="hw-import__panel" data-hw-import-panel="url" hidden>
                     <label class="hw-import__paste-label" for="hwImportUrlInput"><?php esc_html_e('Story or series URL', 'default'); ?></label>
                     <input type="url" id="hwImportUrlInput" class="hw-import__url-input" data-hw-import-url-input placeholder="https://www.royalroad.com/fiction/…" />
-                    <p class="hw-import__paste-hint"><?php esc_html_e('Certified: Royal Road & Scribble Hub. Other sites use best-effort parsing — always review chapters.', 'default'); ?></p>
+                    <p class="hw-import__paste-hint"><?php esc_html_e('Certified adapters for major serial sites (RR, SH, AO3, Wattpad, and more). Patreon is export/paste. Unknown sites use best-effort — always review chapters. Truncated “Read more” pages are flagged.', 'default'); ?></p>
                     <div class="hw-import__url-progress" data-hw-import-url-progress hidden>
                         <p data-hw-import-url-progress-label><?php esc_html_e('Fetching chapter bodies…', 'default'); ?></p>
                         <div class="hw-import__progress-bar"><div class="hw-import__progress-fill" data-hw-import-url-progress-fill style="width:0%"></div></div>
@@ -1028,6 +1030,16 @@ if (!function_exists('hw_cs_render_import_workflow')) {
                     <ul data-hw-import-warnings-list></ul>
                 </div>
 
+                <div class="hw-import__review-banner" data-hw-import-review-banner hidden role="status">
+                    <strong data-hw-import-review-banner-title><?php esc_html_e('Chapters need review', 'default'); ?></strong>
+                    <p data-hw-import-review-banner-body></p>
+                </div>
+
+                <div class="hw-import__empty-banner" data-hw-import-empty-banner hidden role="alert">
+                    <strong><?php esc_html_e('Empty chapters blocked', 'default'); ?></strong>
+                    <p data-hw-import-empty-banner-body><?php esc_html_e('One or more checked chapters have 0 words. Uncheck them or wait for bodies to finish downloading before creating a draft.', 'default'); ?></p>
+                </div>
+
                 <!-- Duplicate notice -->
                 <div class="hw-import__duplicate" data-hw-import-duplicate hidden>
                     <strong><?php esc_html_e('Possible duplicate', 'default'); ?></strong>
@@ -1066,11 +1078,11 @@ if (!function_exists('hw_cs_render_import_workflow')) {
                     <legend><?php esc_html_e('Story Details', 'default'); ?></legend>
                     <div class="hw-import__field">
                         <label for="hwImportTitle"><?php esc_html_e('Title', 'default'); ?></label>
-                        <input type="text" id="hwImportTitle" data-hw-import-title maxlength="120" />
+                        <input type="text" id="hwImportTitle" class="hw-import__input" data-hw-import-title maxlength="120" />
                     </div>
                     <div class="hw-import__field">
                         <label for="hwImportDescription"><?php esc_html_e('Description / Synopsis', 'default'); ?></label>
-                        <textarea id="hwImportDescription" data-hw-import-description rows="4" maxlength="2000"></textarea>
+                        <textarea id="hwImportDescription" class="hw-import__textarea" data-hw-import-description rows="4" maxlength="2000"></textarea>
                     </div>
                 </fieldset>
 
@@ -1103,14 +1115,23 @@ if (!function_exists('hw_cs_render_import_workflow')) {
                         <label>
                             <span><?php esc_html_e('Platform', 'default'); ?></span>
                             <select data-hw-import-verify-platform>
-                                <option value="wordpress"><?php esc_html_e('WordPress', 'default'); ?></option>
-                                <option value="royalroad"><?php esc_html_e('Royal Road', 'default'); ?></option>
-                                <option value="scribblehub"><?php esc_html_e('Scribble Hub', 'default'); ?></option>
+                                <?php
+                                $verify_labels = function_exists('hw_import_verification_platform_labels')
+                                    ? hw_import_verification_platform_labels()
+                                    : [
+                                        'wordpress' => __('WordPress', 'default'),
+                                        'royalroad' => __('Royal Road', 'default'),
+                                        'scribblehub' => __('Scribble Hub', 'default'),
+                                    ];
+                                foreach ($verify_labels as $vid => $vlabel) :
+                                    ?>
+                                    <option value="<?php echo esc_attr($vid); ?>"><?php echo esc_html($vlabel); ?></option>
+                                <?php endforeach; ?>
                             </select>
                         </label>
                         <label>
                             <span><?php esc_html_e('Method', 'default'); ?></span>
-                            <select data-hw-import-verify-method>
+                            <select class="hw-import__select" data-hw-import-verify-method>
                                 <option value="profile_token"><?php esc_html_e('Profile token', 'default'); ?></option>
                                 <option value="chapter_token"><?php esc_html_e('Chapter token', 'default'); ?></option>
                             </select>
@@ -1118,7 +1139,7 @@ if (!function_exists('hw_cs_render_import_workflow')) {
                     </div>
                     <label>
                         <span data-hw-import-verify-url-label><?php esc_html_e('Profile URL', 'default'); ?></span>
-                        <input type="url" data-hw-import-verify-url placeholder="https://..." />
+                        <input type="url" class="hw-import__url-input" data-hw-import-verify-url placeholder="https://..." />
                     </label>
                     <div class="hw-import__verification-actions">
                         <button type="button" class="hw-cs-btn hw-cs-btn--secondary" data-hw-import-verify-start><?php esc_html_e('Start Verification', 'default'); ?></button>
@@ -1148,8 +1169,10 @@ if (!function_exists('hw_cs_render_import_workflow')) {
                     <span class="hw-import__complete-icon" aria-hidden="true">&#10003;</span>
                     <h2 class="hw-import__title"><?php esc_html_e('Story Draft Created', 'default'); ?></h2>
                     <p data-hw-import-complete-msg></p>
+                    <p class="hw-import__complete-verify" data-hw-import-complete-verify hidden></p>
                     <div class="hw-import__complete-actions">
-                        <a class="hw-cs-btn hw-cs-btn--primary" data-hw-import-complete-link href="#"><?php esc_html_e('Go to My Stories', 'default'); ?></a>
+                        <a class="hw-cs-btn hw-cs-btn--primary" data-hw-import-complete-link href="#"><?php esc_html_e('Open chapters', 'default'); ?></a>
+                        <a class="hw-cs-btn hw-cs-btn--secondary" data-hw-import-complete-manage href="#" hidden><?php esc_html_e('Verify ownership', 'default'); ?></a>
                         <a href="<?php echo esc_url(hw_author_dashboard_create_story_url(['hw_cs_flow' => 'import'])); ?>" class="hw-cs-btn hw-cs-btn--ghost"><?php esc_html_e('Import Another', 'default'); ?></a>
                     </div>
                 </div>
@@ -1164,6 +1187,17 @@ if (!function_exists('hw_cs_render_import_workflow')) {
 if (!function_exists('hw_author_dashboard_render_create_story_panel')) {
     function hw_author_dashboard_render_create_story_panel($user_id) {
         $flow = isset($_GET['hw_cs_flow']) ? sanitize_key(wp_unslash((string) $_GET['hw_cs_flow'])) : '';
+        if ($flow === 'fresh' && !empty($_GET['hw_cs_new'])) {
+            if (function_exists('hw_cs_clear_identity_wizard_state')) {
+                hw_cs_clear_identity_wizard_state($user_id);
+            }
+            $step = isset($_GET['hw_cs_step']) ? sanitize_key(wp_unslash((string) $_GET['hw_cs_step'])) : 'setup';
+            wp_safe_redirect(hw_author_dashboard_create_story_url([
+                'hw_cs_flow' => 'fresh',
+                'hw_cs_step' => $step,
+            ]));
+            exit;
+        }
         if ($flow === 'fresh' || $flow === 'import') {
             return hw_cs_render_create_story_workflow($user_id, $flow);
         }

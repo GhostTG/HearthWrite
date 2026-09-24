@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jobs Board mockup — Ticket Bench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="02-ticket-bench.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="geo-canvas geo-lattice" aria-hidden="true"></div>
+    <div class="geo-grain" aria-hidden="true"></div>
+    <div class="wrap">
+      <header class="site-nav">
+        <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Hearthwrite</a>
+        <nav class="nav-pills"><a class="is-on" href="#">Jobs</a></nav>
+        <button type="button" class="write">Post a job</button>
+      </header>
+      <nav class="mock-nav" aria-label="Mockup variants">
+        <a href="index.html">Index</a>
+        <a href="01-plaque-wall.html">01 Plaque wall</a>
+        <a class="is-here" href="02-ticket-bench.html">02 Ticket bench</a>
+        <a href="03-door-arcade.html">03 Door arcade</a>
+        <a href="04-night-kiln.html">04 Night kiln</a>
+      </nav>
+
+      <p class="kicker">Jobs Board · Commission desk</p>
+      <div class="desk">
+        <article class="hero-ticket">
+          <div class="hero-ticket__stub">
+            <div>
+              <span class="kicker" style="color:#e8c48a">Escrow</span>
+              <strong>120</strong>
+              <span class="meta" style="color:#cbbba8">Embers held</span>
+            </div>
+          </div>
+          <div class="hero-ticket__body">
+            <p class="kicker">Work order · Feedback</p>
+            <h1>Beta-read Chapter 12</h1>
+            <p class="lede" style="margin-top:0">Ash &amp; Tallow · 2 days left · 3 of 5 readers claimed. Packet only — never a public star rating.</p>
+            <div class="progress" aria-hidden="true"><i style="width:60%"></i></div>
+          </div>
+          <div class="hero-ticket__act">
+            <span class="ember"><span class="ember-core"></span>Poster @river</span>
+            <button type="button" class="claim">Take this ticket</button>
+            <button type="button" class="claim claim--ghost">Save for later</button>
+          </div>
+        </article>
+      </div>
+
+      <div class="bench-head">
+        <div>
+          <h2>Open tickets</h2>
+          <p class="meta">Geometric stubs mark escrow. Empty pad stays a vessel.</p>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip is-on">Newest</button>
+          <button type="button" class="chip">Highest stake</button>
+          <button type="button" class="chip">Closing soon</button>
+        </div>
+      </div>
+
+      <div class="tickets">
+        <article class="ticket">
+          <span class="seal seal--hex" style="--dye: var(--author)"><i></i><b></b></span>
+          <div>
+            <h3>1,800-word critique</h3>
+            <p class="meta">Developmental + line notes. Hybrid verify.</p>
+          </div>
+          <div>
+            <div class="rule"></div>
+            <div class="ticket__foot">
+              <span class="ember"><span class="ember-core"></span>80</span>
+              <button type="button" class="claim claim--ghost">Claim</button>
+            </div>
+          </div>
+        </article>
+        <article class="ticket">
+          <span class="seal seal--ring" style="--dye: var(--community)"><i></i><b></b></span>
+          <div>
+            <h3>Welcome a wanderer</h3>
+            <p class="meta">Official · XP only · auto verify</p>
+          </div>
+          <div>
+            <div class="rule"></div>
+            <div class="ticket__foot">
+              <span class="meta">+20 XP</span>
+              <button type="button" class="claim claim--ghost">Claim</button>
+            </div>
+          </div>
+        </article>
+        <article class="ticket">
+          <span class="seal" style="--dye: var(--reader)"><i></i><b></b></span>
+          <div>
+            <h3>First-chapter tone pass</h3>
+            <p class="meta">Blurb + hook. 7 of 10 slots.</p>
+          </div>
+          <div>
+            <div class="rule"></div>
+            <div class="ticket__foot">
+              <span class="ember"><span class="ember-core"></span>35</span>
+              <button type="button" class="claim claim--ghost">Claim</button>
+            </div>
+          </div>
+        </article>
+        <div class="vessel">
+          <svg viewBox="0 0 48 48" fill="none"><rect x="8" y="12" width="32" height="24" rx="2" stroke="currentColor"/><path d="M8 18h32" stroke="currentColor"/></svg>
+          <p>No more tickets in this filter.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

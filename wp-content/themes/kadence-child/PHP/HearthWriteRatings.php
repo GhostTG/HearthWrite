@@ -79,7 +79,7 @@ function hw_ratings_install_tables() {
     dbDelta($sql);
     update_option('hw_ratings_storage_version', HW_RATINGS_STORAGE_VERSION, false);
 }
-add_action('init', 'hw_ratings_install_tables', 12);
+// Installed via hw_schema_installers(); see HearthWriteSchema.php.
 
 function hw_ratings_clamp($value, $min, $max) {
     return max((float) $min, min((float) $max, (float) $value));
@@ -87,15 +87,62 @@ function hw_ratings_clamp($value, $min, $max) {
 
 function hw_ratings_review_user_id($review_id) {
     $review_id = (int) $review_id;
-    $uid = (int) get_post_meta($review_id, 'hw_user_id', true);
+    $uid = (int) hw_review_field($review_id, 'hw_user_id');
     if ($uid > 0) {
         return $uid;
     }
-    $reader_key = sanitize_text_field((string) get_post_meta($review_id, 'hw_reader_key', true));
+    $reader_key = sanitize_text_field((string) hw_review_field($review_id, 'hw_reader_key'));
     if (strpos($reader_key, 'user_') === 0) {
         return absint(substr($reader_key, 5));
     }
     return 0;
+}
+
+/**
+ * Sticky exclusion: reviews written while the claimer was score-quarantined.
+ */
+function hw_ratings_review_is_quarantined($review_id, $story_id = 0) {
+    $review_id = (int) $review_id;
+    $story_id = absint($story_id);
+    if ($review_id <= 0) {
+        return false;
+    }
+    if (function_exists('hw_review_is_store_handle') && hw_review_is_store_handle($review_id)) {
+        $flag = (string) hw_review_field($review_id, 'hw_calling_score_quarantined');
+        if ($flag === '1' || $flag === 'true') {
+            return true;
+        }
+    } else {
+        $flag = get_post_meta($review_id, 'hw_calling_score_quarantined', true);
+        if ($flag === '1' || $flag === 1 || $flag === true) {
+            return true;
+        }
+    }
+    if ($story_id > 0) {
+        $ids = get_post_meta($story_id, 'hw_rating_quarantined_review_ids', true);
+        if (is_array($ids) && in_array($review_id, array_map('intval', $ids), true)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function hw_ratings_mark_review_quarantined($story_id, $review_id) {
+    $story_id = absint($story_id);
+    $review_id = absint($review_id);
+    if ($story_id <= 0 || $review_id <= 0) {
+        return;
+    }
+    if (!(function_exists('hw_review_is_store_handle') && hw_review_is_store_handle($review_id))) {
+        update_post_meta($review_id, 'hw_calling_score_quarantined', '1');
+    }
+    $ids = get_post_meta($story_id, 'hw_rating_quarantined_review_ids', true);
+    if (!is_array($ids)) {
+        $ids = [];
+    }
+    $ids[] = $review_id;
+    $ids = array_values(array_unique(array_map('intval', $ids)));
+    update_post_meta($story_id, 'hw_rating_quarantined_review_ids', $ids);
 }
 
 function hw_ratings_published_chapter_count($story_id) {
@@ -192,8 +239,8 @@ function hw_ratings_engagement_modifier_from_ratio($ratio) {
 
 function hw_ratings_review_quality_modifier($review_id) {
     $review_id = (int) $review_id;
-    $up = function_exists('hw_get_int_meta') ? hw_get_int_meta($review_id, 'hw_review_upvote_count') : (int) get_post_meta($review_id, 'hw_review_upvote_count', true);
-    $down = function_exists('hw_get_int_meta') ? hw_get_int_meta($review_id, 'hw_review_downvote_count') : (int) get_post_meta($review_id, 'hw_review_downvote_count', true);
+    $up = (int) hw_review_field($review_id, 'hw_review_upvote_count');
+    $down = (int) hw_review_field($review_id, 'hw_review_downvote_count');
     $net = $up - $down;
 
     if ($net < 0) {
@@ -348,8 +395,8 @@ function hw_calculate_anti_spam_modifier($review_id, $story_id, $user_id) {
         $modifier *= 0.90;
     }
 
-    $reader_key = sanitize_text_field((string) get_post_meta($review_id, 'hw_reader_key', true));
-    $has_written = trim((string) get_post_meta($review_id, 'interaction_review', true)) !== '';
+    $reader_key = sanitize_text_field((string) hw_review_field($review_id, 'hw_reader_key'));
+    $has_written = trim((string) hw_review_field($review_id, 'interaction_review')) !== '';
     $progress = hw_get_user_story_progress_ratio($user_id, $story_id, $reader_key);
 
     if (!$has_written && $progress < 0.05) {
@@ -387,8 +434,8 @@ function hw_calculate_review_weight($review_id, $story_id, $user_id) {
         $user_id = hw_ratings_review_user_id($review_id);
     }
 
-    $reader_key = sanitize_text_field((string) get_post_meta($review_id, 'hw_reader_key', true));
-    $has_written = trim((string) get_post_meta($review_id, 'interaction_review', true)) !== '';
+    $reader_key = sanitize_text_field((string) hw_review_field($review_id, 'hw_reader_key'));
+    $has_written = trim((string) hw_review_field($review_id, 'interaction_review')) !== '';
 
     $progress = hw_get_user_story_progress_ratio($user_id, $story_id, $reader_key);
     if ($progress <= 0) {
@@ -450,25 +497,14 @@ function hw_ratings_clear_sitewide_average_cache() {
 }
 
 /**
- * @return int[] review post IDs
+ * @return int[] review handles
  */
 function hw_ratings_story_review_ids($story_id) {
     $story_id = (int) $story_id;
     if ($story_id <= 0) {
         return [];
     }
-    $q = new WP_Query([
-        'post_type' => 'story_interaction',
-        'post_status' => 'publish',
-        'posts_per_page' => -1,
-        'fields' => 'ids',
-        'no_found_rows' => true,
-        'meta_query' => [
-            ['key' => 'interaction_story', 'value' => $story_id, 'compare' => '='],
-            ['key' => 'interaction_type', 'value' => 'review', 'compare' => '='],
-        ],
-    ]);
-    return array_map('intval', (array) ($q->posts ?: []));
+    return hw_review_all_handles($story_id);
 }
 
 function hw_ratings_sync_legacy_story_meta($story_id, $breakdown, $rating_count, $recommend_count, $not_recommend_count) {
@@ -487,7 +523,7 @@ function hw_ratings_sync_legacy_story_meta($story_id, $breakdown, $rating_count,
 
     $legacy_sum = 0.0;
     foreach (hw_ratings_story_review_ids($story_id) as $rid) {
-        $v = (float) get_post_meta($rid, 'interaction_rating_overall', true);
+        $v = (float) hw_review_field($rid, 'interaction_rating_overall');
         if (function_exists('hw_is_valid_rating_value') ? hw_is_valid_rating_value($v) : $v > 0) {
             $legacy_sum += $v;
         }
@@ -543,20 +579,23 @@ function hw_recalculate_story_ratings($story_id) {
     $rating_count = 0;
 
     foreach (hw_ratings_story_review_ids($story_id) as $review_id) {
+        if (hw_ratings_review_is_quarantined($review_id, $story_id)) {
+            continue;
+        }
         $map = hw_ratings_category_meta_map();
         $overall_val = (float) get_post_meta($review_id, $map['overall'], true);
         $has_overall = function_exists('hw_is_valid_rating_value')
             ? hw_is_valid_rating_value($overall_val)
             : ($overall_val > 0);
 
-        $recommend = get_post_meta($review_id, 'interaction_recommend', true);
+        $recommend = hw_review_field($review_id, 'interaction_recommend');
         if ($recommend === '1' || $recommend === 1 || $recommend === true || $recommend === 'yes') {
             $recommend_count++;
         } elseif ($recommend !== '') {
             $not_recommend_count++;
         }
 
-        if (trim((string) get_post_meta($review_id, 'interaction_review', true)) !== '') {
+        if (trim((string) hw_review_field($review_id, 'interaction_review')) !== '') {
             $written_review_count++;
         }
 
@@ -651,16 +690,7 @@ function hw_recalculate_reviewer_profile($user_id) {
     hw_ratings_ensure_reviewer_profile($user_id);
     $table = hw_table_name('hw_reviewer_profiles');
 
-    $reviews = get_posts([
-        'post_type' => 'story_interaction',
-        'post_status' => 'publish',
-        'posts_per_page' => -1,
-        'fields' => 'ids',
-        'meta_query' => [
-            ['key' => 'interaction_type', 'value' => 'review', 'compare' => '='],
-            ['key' => 'hw_user_id', 'value' => $user_id, 'compare' => '='],
-        ],
-    ]);
+    $reviews = hw_review_handles_for_user($user_id);
 
     $ratings = [];
     $written = 0;
@@ -668,15 +698,15 @@ function hw_recalculate_reviewer_profile($user_id) {
     $help_samples = 0;
 
     foreach ($reviews as $rid) {
-        $overall = (float) get_post_meta($rid, 'interaction_rating_overall', true);
+        $overall = (float) hw_review_field($rid, 'interaction_rating_overall');
         if (function_exists('hw_is_valid_rating_value') ? hw_is_valid_rating_value($overall) : $overall > 0) {
             $ratings[] = $overall;
         }
-        if (trim((string) get_post_meta($rid, 'interaction_review', true)) !== '') {
+        if (trim((string) hw_review_field($rid, 'interaction_review')) !== '') {
             $written++;
         }
-        $up = (int) get_post_meta($rid, 'hw_review_upvote_count', true);
-        $down = (int) get_post_meta($rid, 'hw_review_downvote_count', true);
+        $up = (int) hw_review_field($rid, 'hw_review_upvote_count');
+        $down = (int) hw_review_field($rid, 'hw_review_downvote_count');
         $net_helpful += max(0, $up - $down);
         $help_samples++;
     }
@@ -781,6 +811,19 @@ function hw_ratings_after_review_changed($story_id, $review_id = 0) {
     $review_id = (int) $review_id;
     if ($story_id <= 0) {
         return;
+    }
+
+    if ($review_id > 0) {
+        $uid = hw_ratings_review_user_id($review_id);
+        $quarantined = false;
+        if ($uid > 0 && function_exists('hw_discovery_ingest_evaluate')) {
+            $quarantined = !hw_discovery_ingest_evaluate($uid, $story_id);
+        } elseif ($uid > 0 && function_exists('hw_calling_score_quarantine')) {
+            $quarantined = (bool) hw_calling_score_quarantine($uid, $story_id);
+        }
+        if ($quarantined) {
+            hw_ratings_mark_review_quarantined($story_id, $review_id);
+        }
     }
 
     hw_recalculate_story_ratings($story_id);

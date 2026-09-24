@@ -1,0 +1,321 @@
+import { CommunityCard } from "../../components/CommunityCard";
+import { SocialSideNav } from "../../components/SocialSideNav";
+import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
+import { Button } from "../../primitives/Button";
+import { Cluster } from "../../primitives/Cluster";
+import { Stack } from "../../primitives/Stack";
+import { Surface } from "../../primitives/Surface";
+import { Text } from "../../primitives/Text";
+import type { CommunitiesDiscoveryPayload, CommunityDTO } from "../../types/social";
+
+type HubTab = "discover" | "mine";
+
+type DiscoveryViewProps = {
+  boot: WpCommunitiesBootstrap;
+  discovery: CommunitiesDiscoveryPayload;
+  hubTab: HubTab;
+  category: string;
+  communities: CommunityDTO[];
+  search: string;
+  sortBy: "active" | "members" | "name";
+  onHubTab: (t: HubTab) => void;
+  onCategory: (k: string) => void;
+  onSearch: (v: string) => void;
+  onSortBy: (v: "active" | "members" | "name") => void;
+  onJoin: (c: CommunityDTO) => void;
+  onOpen: (c: CommunityDTO) => void;
+  onInviteRespond: (id: number, accept: boolean) => void;
+  onOpenCreate: () => void;
+  busyId: number | null;
+  canCreate: boolean;
+};
+
+export function DiscoveryView({
+  boot,
+  discovery,
+  hubTab,
+  category,
+  communities,
+  search,
+  sortBy,
+  onHubTab,
+  onCategory,
+  onSearch,
+  onSortBy,
+  onJoin,
+  onOpen,
+  onInviteRespond,
+  onOpenCreate,
+  busyId,
+  canCreate,
+}: DiscoveryViewProps) {
+  const featuredIds = new Set(discovery.featured.map((c) => c.id));
+  const secondary =
+    hubTab === "discover" ? communities.filter((c) => !featuredIds.has(c.id)) : communities;
+  const inviteCount = discovery.pending_invites.length;
+
+  return (
+    <div className="hw-communities-app__shell" data-hw-section="communities.discovery">
+      <SocialSideNav
+        boot={boot}
+        active="communities"
+        myCommunities={discovery.my_communities}
+        onOpenCommunity={onOpen}
+      />
+      <div className="hw-communities-app__layout">
+        <header className="hw-communities-app__hall">
+          <div className="hw-communities-app__hall-top">
+            <div className="hw-communities-app__hall-copy">
+              <Text variant="title" as="h1" className="hw-communities-app__hall-title">
+                Communities
+              </Text>
+              <Text variant="body" as="p" className="hw-communities-app__hall-lede">
+                Find a circle, join the table, write together.
+              </Text>
+            </div>
+            {canCreate ? (
+              <Button variant="ghost" onClick={onOpenCreate}>
+                Create community
+              </Button>
+            ) : null}
+          </div>
+
+          {hubTab === "discover" ? (
+            <div className="hw-communities-app__toolbar">
+              <label className="hw-communities-app__search">
+                <span className="hw-communities-app__sr-only">Search communities</span>
+                <input
+                  type="search"
+                  placeholder="Search communities…"
+                  value={search}
+                  onChange={(e) => onSearch(e.target.value)}
+                />
+              </label>
+              <label className="hw-communities-app__sort">
+                <span>Sort</span>
+                <select
+                  value={sortBy}
+                  onChange={(e) => onSortBy(e.target.value as "active" | "members" | "name")}
+                >
+                  <option value="active">Most active</option>
+                  <option value="members">Most members</option>
+                  <option value="name">Name</option>
+                </select>
+              </label>
+            </div>
+          ) : null}
+
+          <div className="hw-communities-app__pills" role="tablist" aria-label="Community views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={hubTab === "discover"}
+              className={`hw-communities-app__pill${hubTab === "discover" ? " is-active" : ""}`}
+              onClick={() => onHubTab("discover")}
+            >
+              Discover
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={hubTab === "mine"}
+              className={`hw-communities-app__pill${hubTab === "mine" ? " is-active" : ""}`}
+              onClick={() => onHubTab("mine")}
+            >
+              Mine
+              {inviteCount ? <span className="hw-communities-app__pill-badge">{inviteCount}</span> : null}
+            </button>
+          </div>
+
+          {hubTab === "discover" ? (
+            <div className="hw-communities-app__categories" role="group" aria-label="Categories">
+              {discovery.categories.map((cat) => (
+                <button
+                  key={cat.key}
+                  type="button"
+                  className={`hw-communities-app__chip hw-communities-app__chip--soft${category === cat.key ? " is-active" : ""}`}
+                  onClick={() => onCategory(cat.key)}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </header>
+
+        <div className="hw-communities-app__grid-wrap">
+          <div className="hw-communities-app__main">
+            {hubTab === "discover" && discovery.featured.length ? (
+              <section className="hw-communities-app__section">
+                <div className="hw-communities-app__section-head">
+                  <Text variant="title" as="h2">
+                    Featured hearths
+                  </Text>
+                </div>
+                <div className="hw-communities-app__featured-rail">
+                  {discovery.featured.map((c) => (
+                    <CommunityCard
+                      key={c.id}
+                      community={c}
+                      variant="featured"
+                      onJoin={c.joined ? undefined : onJoin}
+                      onOpen={onOpen}
+                      joining={busyId === c.id}
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            {hubTab === "mine" && inviteCount ? (
+              <section className="hw-communities-app__section">
+                <Text variant="title" as="h2">
+                  Pending invites
+                </Text>
+                <Stack gap="sm">
+                  {discovery.pending_invites.map((inv) => (
+                    <Surface key={inv.id} tone="soft" className="hw-communities-app__invite">
+                      <Text variant="title" as="h3">
+                        {inv.community.name}
+                      </Text>
+                      <Text variant="meta" as="p">
+                        Invited by {inv.inviter?.name || "a member"}
+                      </Text>
+                      <Cluster gap="sm">
+                        <Button
+                          variant="primary"
+                          size="small"
+                          disabled={busyId === inv.id}
+                          onClick={() => onInviteRespond(inv.id, true)}
+                        >
+                          Accept
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          disabled={busyId === inv.id}
+                          onClick={() => onInviteRespond(inv.id, false)}
+                        >
+                          Decline
+                        </Button>
+                      </Cluster>
+                    </Surface>
+                  ))}
+                </Stack>
+              </section>
+            ) : null}
+
+            <section className="hw-communities-app__section" id="hw-communities-all">
+              <div className="hw-communities-app__section-head">
+                <Text variant="title" as="h2">
+                  {hubTab === "mine" ? "Your communities" : "All communities"}
+                </Text>
+              </div>
+              {secondary.length === 0 ? (
+                <div className="hw-communities-app__empty-vessel">
+                  <span className="hw-community-vessel hw-communities-app__empty-mark" aria-hidden="true" />
+                  <p className="hw-communities-app__empty">
+                    {hubTab === "mine"
+                      ? "You have not joined a circle yet."
+                      : "No communities match that search."}
+                  </p>
+                  {hubTab === "mine" ? (
+                    <Button variant="primary" size="small" onClick={() => onHubTab("discover")}>
+                      Discover communities
+                    </Button>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="hw-communities-app__cards hw-communities-app__cards--compact">
+                  {secondary.map((c) => (
+                    <CommunityCard
+                      key={c.id}
+                      community={c}
+                      variant="compact"
+                      onJoin={c.joined ? undefined : onJoin}
+                      onOpen={onOpen}
+                      joining={busyId === c.id}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          <aside className="hw-communities-app__rails">
+            <Surface tone="soft" className="hw-communities-app__rail hw-communities-app__rail--topics">
+              <div className="hw-communities-app__section-head">
+                <Text variant="title" as="h2">
+                  Topics
+                </Text>
+              </div>
+              <Stack gap="xs">
+                {discovery.popular_topics.map((topic) => (
+                  <button
+                    key={topic.id}
+                    type="button"
+                    className="hw-communities-app__topic"
+                    onClick={() => {
+                      onHubTab("discover");
+                      onSearch(topic.name);
+                    }}
+                  >
+                    <Text variant="body" as="span" className="hw-communities-app__topic-name">
+                      {topic.name}
+                    </Text>
+                    <Text variant="meta" as="span" className="hw-communities-app__topic-count">
+                      {topic.count.toLocaleString()} stories
+                    </Text>
+                  </button>
+                ))}
+                {discovery.popular_topics.length === 0 ? (
+                  <Text variant="meta" as="p">
+                    Topics will appear here.
+                  </Text>
+                ) : null}
+              </Stack>
+            </Surface>
+
+            <Surface tone="soft" className="hw-communities-app__rail">
+              <Text variant="title" as="h2">
+                Recommended
+              </Text>
+              <Stack gap="sm">
+                {discovery.recommended.map((c) => (
+                  <div key={c.id} className="hw-communities-app__rec-row">
+                    <a
+                      className="hw-communities-app__rec"
+                      href={c.url}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpen(c);
+                      }}
+                    >
+                      <strong>{c.name}</strong>
+                      <span>{c.member_count.toLocaleString()} members</span>
+                    </a>
+                    {!c.joined ? (
+                      <Button
+                        variant="primary"
+                        size="small"
+                        disabled={busyId === c.id}
+                        onClick={() => onJoin(c)}
+                      >
+                        Join
+                      </Button>
+                    ) : null}
+                  </div>
+                ))}
+                {discovery.recommended.length === 0 ? (
+                  <Text variant="meta" as="p">
+                    Join a few communities to unlock recommendations.
+                  </Text>
+                ) : null}
+              </Stack>
+            </Surface>
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+}

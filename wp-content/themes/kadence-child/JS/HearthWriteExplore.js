@@ -102,10 +102,65 @@
       return 24;
     }
 
+    var CATALOG_SORTS = {
+      title: 1,
+      word_count: 1,
+      chapters: 1,
+      published: 1,
+      recently_updated: 1,
+      most_followed: 1,
+      most_readers: 1,
+      most_views: 1,
+      title_az: 1,
+      title_za: 1,
+      word_count_asc: 1,
+      oldest: 1
+    };
+
+    var SORT_ALIASES = {
+      title_az: { sort: 'title', dir: 'asc' },
+      title_za: { sort: 'title', dir: 'desc' },
+      word_count_asc: { sort: 'word_count', dir: 'asc' },
+      oldest: { sort: 'published', dir: 'asc' }
+    };
+
+    var DEFAULT_SORT_DIR = {
+      title: 'asc',
+      word_count: 'desc',
+      chapters: 'desc',
+      published: 'desc',
+      recently_updated: 'desc',
+      most_followed: 'desc',
+      most_readers: 'desc',
+      most_views: 'desc'
+    };
+
+    function isCatalogSort(key) {
+      return !!CATALOG_SORTS[String(key || '')];
+    }
+
+    function defaultSortDir(key) {
+      var alias = SORT_ALIASES[key];
+      var canonical = alias ? alias.sort : key;
+      return DEFAULT_SORT_DIR[canonical] || 'desc';
+    }
+
+    function normalizeSort(sortKey, sortDir) {
+      var key = String(sortKey || '').replace(/-/g, '_');
+      var alias = SORT_ALIASES[key];
+      var canonical = alias ? alias.sort : key;
+      var dir = String(sortDir || '').toLowerCase();
+      if (dir === 'asc' || dir === 'desc') return { sort: canonical, dir: dir };
+      if (alias) return { sort: canonical, dir: alias.dir };
+      return { sort: canonical, dir: defaultSortDir(canonical) };
+    }
+
     var state = {
       draft: defaultFilters(),
       applied: defaultFilters(),
+      lane: defaultSort,
       sortBy: defaultSort,
+      sortDir: 'desc',
       searchQuery: '',
       page: 1,
       perPage: 24,
@@ -165,10 +220,35 @@
       }
     }
 
+    function parseUrlLane() {
+      try {
+        var u = new URL(String(location.href || ''), String(location.origin || 'http://localhost'));
+        return String(u.searchParams.get('lane') || '').trim().replace(/-/g, '_');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function parseUrlSortDir() {
+      try {
+        var u = new URL(String(location.href || ''), String(location.origin || 'http://localhost'));
+        return String(u.searchParams.get('sort_dir') || '').trim().toLowerCase();
+      } catch (e) {
+        return '';
+      }
+    }
+
     (function seedSortFromUrl() {
       var s = parseUrlSort();
-      if (!s) return;
-      state.sortBy = s;
+      var lane = parseUrlLane();
+      var dir = parseUrlSortDir();
+      var norm = normalizeSort(s || defaultSort, dir);
+      state.sortBy = norm.sort;
+      state.sortDir = norm.dir;
+      if (lane) state.lane = lane;
+      else if (s && !isCatalogSort(s) && !isCatalogSort(norm.sort)) state.lane = norm.sort;
+      else if (!s) { /* keep defaults */ }
+      else state.lane = defaultSort;
     })();
 
     function parseUrlSearch() {
@@ -246,6 +326,11 @@
       p.set('page', String(page || 1));
       p.set('per_page', String(state.perPage || 24));
       p.set('sort_by', state.sortBy || defaultSort);
+      if (isCatalogSort(state.sortBy)) {
+        p.set('sort_dir', state.sortDir || defaultSortDir(state.sortBy));
+        /* Keep the selected ranking list when catalog-sorting. */
+        if (state.lane) p.set('lane', state.lane);
+      }
       if (state.searchQuery && String(state.searchQuery).trim()) {
         p.set('search', String(state.searchQuery).trim());
       }
@@ -328,12 +413,18 @@
     function syncShareableUrlAndTitle() {
       try {
         var url = new URL(window.location.href);
-        ['genre', 'hw_genre', 'sort_by', 'sort', 'search', 'q'].forEach(function (k) {
+        ['genre', 'hw_genre', 'sort_by', 'sort', 'search', 'q', 'lane', 'sort_dir'].forEach(function (k) {
           url.searchParams.delete(k);
         });
         var sort = String(state.sortBy || defaultSort);
         if (sort) {
           url.searchParams.set('sort_by', sort);
+        }
+        if (state.lane) {
+          url.searchParams.set('lane', state.lane);
+        }
+        if (isCatalogSort(sort)) {
+          url.searchParams.set('sort_dir', state.sortDir || defaultSortDir(sort));
         }
         if (state.applied.genre && state.applied.genre.length) {
           url.searchParams.set('genre', state.applied.genre.join(','));
@@ -374,6 +465,11 @@
     }
 
     function cardMarkup(item) {
+      if (item && item._promo) {
+        return '<div class="hw-explore-card-wrap hw-explore-card-wrap--promo" role="listitem">'
+          + (item.card_html || '')
+          + '</div>';
+      }
       if (item._dummy) return '<div class="hw-explore-card-wrap hw-explore-card-wrap--dummy">' + (item.card_html || '') + '</div>';
       var isActive = !!(item.is_want_to_read || item.reader_status === 'want_to_read');
       var active = isActive ? ' is-active' : '';
@@ -385,6 +481,48 @@
         + '</button>'
         + (item.card_html || '')
         + '</article>';
+    }
+
+    /** Controlled promo insertion — mirrors hw_explore_insert_promo_slots / insertPromoSlots.ts */
+    function insertPromoSlots(organics, promos, rules) {
+      var every = Math.max(1, parseInt((rules && rules.every) || 6, 10) || 6);
+      var offset = Math.max(0, parseInt((rules && rules.offset) || 2, 10) || 0);
+      var max = Math.max(0, parseInt((rules && rules.max) || 3, 10) || 0);
+      var list = (organics || []).slice();
+      var promoList = (promos || []).slice();
+      if (!list.length) return [];
+      if (!promoList.length || max === 0) return list;
+
+      var out = [];
+      var promoCursor = 0;
+      var sinceLast = 0;
+      var organicsSeen = 0;
+      var cap = Math.min(max, promoList.length);
+
+      for (var i = 0; i < list.length; i++) {
+        out.push(list[i]);
+        organicsSeen += 1;
+        sinceLast += 1;
+        if (promoCursor < cap && organicsSeen >= offset && sinceLast >= every) {
+          var p = promoList[promoCursor] || {};
+          out.push({
+            _promo: true,
+            id: p.id || ('promo-' + promoCursor),
+            card_html: p.card_html || ''
+          });
+          promoCursor += 1;
+          sinceLast = 0;
+        }
+      }
+      return out;
+    }
+
+    function renderResults(items, promos, promoRules) {
+      var arr = insertPromoSlots((items || []).slice(), promos || [], promoRules || {});
+      var html = arr.map(cardMarkup).join('');
+      els.results.innerHTML = html;
+      els.results.classList.toggle('hw-explore-results--list', state.view === 'list');
+      bindBookmarks();
     }
 
     function renderStorySkeletons(count) {
@@ -441,14 +579,6 @@
       var n = Math.max(0, parseInt(total || 0, 10) || 0).toLocaleString();
       if (els.resultsCount) els.resultsCount.textContent = n;
       if (els.resultsCountSidebar) els.resultsCountSidebar.textContent = n;
-    }
-
-    function renderResults(items) {
-      var arr = (items || []).slice();
-      var html = arr.map(cardMarkup).join('');
-      els.results.innerHTML = html;
-      els.results.classList.toggle('hw-explore-results--list', state.view === 'list');
-      bindBookmarks();
     }
 
     function pageListWindow(cur, total) {
@@ -542,7 +672,7 @@
             setTimeout(function () { fetchStories(); }, 0);
             return;
           }
-          renderResults(items);
+          renderResults(items, data.promos || [], data.promo_rules || {});
           updateCounts(total);
           state.totalItems = total;
           state.totalPages = totalPages;
@@ -617,9 +747,9 @@
       var html = '<div class="hw-explore-filter-group"><div class="hw-explore-filter-label">Status</div><div class="hw-explore-pill-row hw-explore-pill-row--status">';
       statuses.forEach(function (slug) {
         var label = by[slug] || (slug.charAt(0).toUpperCase() + slug.slice(1));
-        html += '<button type="button" class="hw-explore-pill" data-hw-status-pill="' + esc(slug) + '"><span class="hw-explore-pill-icon">' + statusIcon(slug) + '</span><span>' + esc(label) + '</span></button>';
+        html += '<button type="button" class="hw-explore-pill" data-hw-status-pill="' + esc(slug) + '" aria-pressed="false"><span class="hw-explore-pill-icon">' + statusIcon(slug) + '</span><span>' + esc(label) + '</span></button>';
       });
-      html += '</div></div>';
+      html += '</div><p class="hw-explore-filter-preview" data-hw-status-preview>Any status</p></div>';
       holder.innerHTML = html;
     }
 
@@ -633,19 +763,33 @@
       }
       holder.innerHTML = '<div class="hw-explore-filter-group"><div class="hw-explore-filter-label">Story category</div>'
         + '<div class="hw-explore-pill-row hw-explore-pill-row--wrap">'
-        + '<button type="button" class="hw-explore-pill" data-hw-type-pill="original">' + esc(nm('original')) + '</button>'
-        + '<button type="button" class="hw-explore-pill" data-hw-type-pill="fanfiction">' + esc(nm('fanfiction')) + '</button>'
-        + '<button type="button" class="hw-explore-pill" data-hw-short-pill="1">Short Story</button>'
-        + '</div></div>';
+        + '<button type="button" class="hw-explore-pill" data-hw-type-pill="original" aria-pressed="false">' + esc(nm('original')) + '</button>'
+        + '<button type="button" class="hw-explore-pill" data-hw-type-pill="fanfiction" aria-pressed="false">' + esc(nm('fanfiction')) + '</button>'
+        + '<button type="button" class="hw-explore-pill" data-hw-short-pill="1" aria-pressed="false">Short Story</button>'
+        + '</div>'
+        + '<p class="hw-explore-filter-preview" data-hw-category-preview>All categories</p></div>';
     }
 
     function initFilters(schema) {
       state.schema = schema || {};
       var labels = schema.sort_labels || {};
-      var sorts = schema.sort_options || ['momentum', 'popularity', 'hidden_gem', 'bingeability', 'critical', 'consistency', 'most_readers', 'most_views', 'highest_rated', 'most_followed', 'recently_updated', 'new'];
-      if (sorts.indexOf(state.sortBy) < 0) state.sortBy = defaultSort;
-      var sortHtml = sorts.map(function (s) { return '<option value="' + esc(s) + '">' + esc(labels[s] || s.replace(/_/g, ' ')) + '</option>'; }).join('');
-      root.querySelectorAll('[data-hw-sort]').forEach(function (sel) { sel.innerHTML = sortHtml; sel.value = state.sortBy; });
+      var sorts = schema.catalog_sort_options || schema.simple_sort_options || schema.sort_options || ['title_az', 'word_count', 'recently_updated', 'most_followed'];
+      if (Array.isArray(schema.catalog_sort_options)) {
+        schema.catalog_sort_options.forEach(function (k) { CATALOG_SORTS[k] = 1; });
+      }
+      // Keep current discovery ranking even when it is not in the catalog Sort by list.
+      if (sorts.indexOf(state.sortBy) < 0 && (schema.simple_sort_options || []).indexOf(state.sortBy) < 0) {
+        state.sortBy = state.lane || defaultSort;
+      }
+      if (!state.lane) state.lane = isCatalogSort(state.sortBy) ? defaultSort : state.sortBy;
+      var sortHtml = '<option value="">List order · ' + esc(labels[state.lane] || state.lane || 'Trending') + '</option>';
+      sortHtml += sorts.map(function (s) { return '<option value="' + esc(s) + '">' + esc(labels[s] || s.replace(/_/g, ' ')) + '</option>'; }).join('');
+      root.querySelectorAll('[data-hw-sort]').forEach(function (sel) {
+        sel.innerHTML = sortHtml;
+        sel.value = isCatalogSort(state.sortBy) ? state.sortBy : '';
+        ensureSortDirControl(sel);
+      });
+      syncSortDirControl();
 
       renderStatus(schema);
       renderStoryCategory(schema);
@@ -663,20 +807,30 @@
     }
 
     function syncControls() {
-      root.querySelectorAll('[data-hw-length]').forEach(function (btn) {
+      forEachExplore('[data-hw-length]', function (btn) {
         var slug = btn.getAttribute('data-hw-length') || '';
-        btn.classList.toggle('is-active', state.draft.length_presets.indexOf(slug) >= 0);
+        var presets = state.draft.length_presets || [];
+        var isActive = slug === '' ? presets.length === 0 : presets.indexOf(slug) >= 0;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       });
-      root.querySelectorAll('[data-hw-status-pill]').forEach(function (btn) {
+      forEachExplore('[data-hw-status-pill]', function (btn) {
         var slug = btn.getAttribute('data-hw-status-pill') || '';
-        btn.classList.toggle('is-active', state.draft.status.indexOf(slug) >= 0);
+        var isActive = state.draft.status.indexOf(slug) >= 0;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       });
-      root.querySelectorAll('[data-hw-type-pill]').forEach(function (btn) {
+      forEachExplore('[data-hw-type-pill]', function (btn) {
         var slug = btn.getAttribute('data-hw-type-pill') || '';
-        btn.classList.toggle('is-active', state.draft.story_category.indexOf(slug) >= 0);
+        var isActive = state.draft.story_category.indexOf(slug) >= 0;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       });
-      var sp = root.querySelector('[data-hw-short-pill]');
-      if (sp) sp.classList.toggle('is-active', !!state.draft.short_story);
+      forEachExplore('[data-hw-short-pill]', function (sp) {
+        var shortOn = !!state.draft.short_story;
+        sp.classList.toggle('is-active', shortOn);
+        sp.setAttribute('aria-pressed', shortOn ? 'true' : 'false');
+      });
 
       var rv = Math.max(0, Math.min(5, toNum(state.draft.rating_min, 0)));
       state.draft.rating_min = String(rv);
@@ -736,6 +890,43 @@
         var ge = (state.draft.exclude_genre || []).length;
         els.genresSelected.innerHTML = '<span class="hw-explore-mini-chip' + ((gi + ge) ? '' : ' hw-explore-mini-chip--muted') + '">'
           + gi + ' included \u00b7 ' + ge + ' excluded</span>';
+      }
+      updateBasicsPreviews();
+    }
+
+    function filterPanelScope() {
+      return els.filterSidebar || els.filtersModal || root;
+    }
+
+    function updateBasicsPreviews() {
+      var panel = filterPanelScope();
+      var categoryEl = panel.querySelector('[data-hw-category-preview]');
+      if (categoryEl) {
+        var catParts = (state.draft.story_category || []).map(function (slug) {
+          return getTermName('story_category', slug);
+        });
+        if (state.draft.short_story) catParts.push('Short Story');
+        var catText = catParts.length ? 'Selected: ' + catParts.join(', ') : 'All categories';
+        categoryEl.textContent = catText;
+        categoryEl.classList.toggle('is-selected', catParts.length > 0);
+      }
+      var statusEl = panel.querySelector('[data-hw-status-preview]');
+      if (statusEl) {
+        var statusParts = (state.draft.status || []).map(function (slug) {
+          return getTermName('status', slug);
+        });
+        var statusText = statusParts.length ? 'Selected: ' + statusParts.join(', ') : 'Any status';
+        statusEl.textContent = statusText;
+        statusEl.classList.toggle('is-selected', statusParts.length > 0);
+      }
+      var lengthEl = panel.querySelector('[data-hw-length-preview]');
+      if (lengthEl) {
+        var lenMap = { short: 'Short', medium: 'Medium', long: 'Long' };
+        var presets = state.draft.length_presets || [];
+        var lenParts = presets.map(function (slug) { return lenMap[slug] || slug; });
+        var lenText = lenParts.length ? 'Selected: ' + lenParts.join(', ') : 'Any length';
+        lengthEl.textContent = lenText;
+        lengthEl.classList.toggle('is-selected', lenParts.length > 0);
       }
     }
 
@@ -802,7 +993,7 @@
     }
 
     function syncRankLanes() {
-      var key = String(state.sortBy || '');
+      var key = String(state.lane || state.sortBy || '');
       if (key === 'acclaim') key = 'critical';
       root.querySelectorAll('[data-hw-rank-lane]').forEach(function (btn) {
         var lane = String(btn.getAttribute('data-hw-rank-lane') || '');
@@ -810,6 +1001,16 @@
         btn.classList.toggle('is-active', on);
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
+      var labels = (state.schema && state.schema.sort_labels) || {};
+      root.querySelectorAll('[data-hw-sort]').forEach(function (sel) {
+        var rankingOpt = sel.querySelector('option[value=""]');
+        if (rankingOpt) {
+          rankingOpt.textContent = 'List order · ' + (labels[state.lane] || state.lane || 'Trending');
+        }
+        sel.value = isCatalogSort(state.sortBy) ? state.sortBy : '';
+        ensureSortDirControl(sel);
+      });
+      syncSortDirControl();
     }
 
     function parkOverlay(modal, homeRef) {
@@ -899,6 +1100,8 @@
       if (open) {
         parkOverlay(els.filtersModal, filtersModalHome);
         els.filtersModal.hidden = false;
+        syncControls();
+        updatePreviews();
       } else {
         els.filtersModal.hidden = true;
         restoreOverlay(els.filtersModal, filtersModalHome);
@@ -912,15 +1115,84 @@
       syncOverlayOpenClass();
     }
 
-    function applySortBy(sortKey, fetchNow) {
-      var s = String(sortKey || '').replace(/-/g, '_');
+    function ensureSortDirControl(sel) {
+      if (!sel || !sel.parentNode) return;
+      var wrap = sel.parentNode.querySelector('[data-hw-sort-dir]');
+      if (wrap) return;
+      wrap = document.createElement('div');
+      wrap.className = 'hw-explore-toolbar__dir';
+      wrap.setAttribute('data-hw-sort-dir', '1');
+      wrap.setAttribute('role', 'group');
+      wrap.setAttribute('aria-label', 'Sort direction');
+      wrap.innerHTML = '<button type="button" class="hw-explore-toolbar__dir-btn" data-hw-sort-dir-btn="asc">Asc</button>'
+        + '<button type="button" class="hw-explore-toolbar__dir-btn" data-hw-sort-dir-btn="desc">Desc</button>';
+      if (sel.nextSibling) sel.parentNode.insertBefore(wrap, sel.nextSibling);
+      else sel.parentNode.appendChild(wrap);
+    }
+
+    function syncSortDirControl() {
+      var show = isCatalogSort(state.sortBy);
+      root.querySelectorAll('[data-hw-sort-dir]').forEach(function (wrap) {
+        wrap.hidden = !show;
+        var dir = state.sortDir || defaultSortDir(state.sortBy);
+        wrap.querySelectorAll('[data-hw-sort-dir-btn]').forEach(function (btn) {
+          var on = (btn.getAttribute('data-hw-sort-dir-btn') || '') === dir;
+          btn.classList.toggle('is-active', on);
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      });
+    }
+
+    function applyLane(laneKey, fetchNow) {
+      var s = String(laneKey || '').replace(/-/g, '_');
       if (!s) return;
-      state.sortBy = s;
-      root.querySelectorAll('[data-hw-sort]').forEach(function (sel) { sel.value = state.sortBy; });
+      state.lane = s;
+      /* Keep catalog Sort by when set; otherwise order by the new list. */
+      if (!isCatalogSort(state.sortBy)) {
+        state.sortBy = s;
+        state.sortDir = 'desc';
+      }
       syncRankLanes();
+      syncSortDirControl();
       renderAppliedChips();
       state.page = 1;
       if (fetchNow !== false) fetchStories();
+    }
+
+    function applyCatalogSort(sortKey, fetchNow) {
+      var s = String(sortKey || '').replace(/-/g, '_');
+      if (!s) {
+        state.sortBy = state.lane || defaultSort;
+        state.sortDir = 'desc';
+      } else {
+        var norm = normalizeSort(s, '');
+        state.sortBy = norm.sort;
+        state.sortDir = norm.dir;
+      }
+      syncRankLanes();
+      syncSortDirControl();
+      renderAppliedChips();
+      state.page = 1;
+      if (fetchNow !== false) fetchStories();
+    }
+
+    function applySortDir(dir, fetchNow) {
+      var d = String(dir || '').toLowerCase();
+      if (d !== 'asc' && d !== 'desc') return;
+      state.sortDir = d;
+      syncSortDirControl();
+      state.page = 1;
+      if (fetchNow !== false) fetchStories();
+    }
+
+    function applySortBy(sortKey, fetchNow) {
+      var s = String(sortKey || '').replace(/-/g, '_');
+      if (!s) {
+        applyCatalogSort('', fetchNow);
+        return;
+      }
+      if (isCatalogSort(s)) applyCatalogSort(s, fetchNow);
+      else applyLane(s, fetchNow);
     }
 
     function runKeywordSearch() {
@@ -984,9 +1256,14 @@
         setFiltersOpen(false);
         return;
       }
+      var dirBtn = e.target.closest('[data-hw-sort-dir-btn]');
+      if (dirBtn) {
+        applySortDir(dirBtn.getAttribute('data-hw-sort-dir-btn') || '');
+        return;
+      }
       var laneBtn = e.target.closest('[data-hw-rank-lane]');
       if (laneBtn) {
-        applySortBy(laneBtn.getAttribute('data-hw-rank-lane') || '');
+        applyLane(laneBtn.getAttribute('data-hw-rank-lane') || '');
         return;
       }
       if (e.target.closest('[data-hw-clear-all]')) {
@@ -1073,6 +1350,7 @@
         var i = arr.indexOf(s);
         if (i >= 0) arr.splice(i, 1); else arr.push(s);
         syncControls();
+        updatePreviews();
         return;
       }
 
@@ -1087,18 +1365,30 @@
           state.draft.story_category = arr2.filter(function (x) { return x !== other; }).concat([slug]);
         }
         syncControls();
+        updatePreviews();
         return;
       }
-      if (e.target.closest('[data-hw-short-pill]')) { state.draft.short_story = !state.draft.short_story; syncControls(); return; }
+      if (e.target.closest('[data-hw-short-pill]')) {
+        state.draft.short_story = !state.draft.short_story;
+        syncControls();
+        updatePreviews();
+        return;
+      }
 
       var lenBtn = e.target.closest('[data-hw-length]');
       if (lenBtn) {
         var lv = lenBtn.getAttribute('data-hw-length') || '';
         var la = state.draft.length_presets;
-        var li = la.indexOf(lv);
-        if (li >= 0) la.splice(li, 1);
-        else la.push(lv);
+        if (lv === '') {
+          state.draft.length_presets = [];
+        } else {
+          var li = la.indexOf(lv);
+          if (li >= 0) la.splice(li, 1);
+          else state.draft.length_presets = la.filter(function (x) { return x !== ''; }).concat([lv]);
+        }
         syncControls();
+        updatePreviews();
+        return;
       }
 
       var jump = e.target.closest('[data-hw-tags-jump]');
@@ -1117,7 +1407,7 @@
     root.addEventListener('change', function (e) {
       var t = e.target;
       if (t.matches('[data-hw-sort]')) {
-        applySortBy(t.value || defaultSort);
+        applyCatalogSort(t.value || '');
         return;
       }
       if (t.matches('[data-hw-per-page]')) {
@@ -1259,6 +1549,17 @@
         fetchStories();
       });
     });
+
+    var advToggle = root.querySelector('[data-hw-toggle-advanced]');
+    var advPanel = root.querySelector('[data-hw-advanced-filters]');
+    if (advToggle && advPanel) {
+      advToggle.addEventListener('click', function () {
+        var open = advPanel.hidden;
+        advPanel.hidden = !open;
+        advToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        advToggle.textContent = open ? 'Hide advanced filters' : 'Show advanced filters';
+      });
+    }
 
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;

@@ -88,7 +88,33 @@ function hw_chapter_discussion_install_tables() {
     update_option('hw_chapter_discussion_db_v', HW_CHAPTER_DISCUSSION_DB_VERSION, false);
 }
 
-add_action('init', 'hw_chapter_discussion_install_tables', 12);
+// Installed via hw_schema_installers(); see HearthWriteSchema.php.
+
+if (!function_exists('hw_chapter_discussion_comment_count')) {
+    /**
+     * Approved comments in the chapter discussion table (not WP core comments).
+     *
+     * @param int $chapter_id
+     * @return int
+     */
+    function hw_chapter_discussion_comment_count($chapter_id) {
+        $chapter_id = absint($chapter_id);
+        if ($chapter_id <= 0) {
+            return 0;
+        }
+        global $wpdb;
+        if (!function_exists('hw_table_name')) {
+            return 0;
+        }
+        $table = hw_table_name('hw_chapter_comments');
+        return (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM {$table} WHERE chapter_id = %d AND status = 'approved'",
+                $chapter_id
+            )
+        );
+    }
+}
 
 /**
  * @return int
@@ -330,6 +356,9 @@ function hw_chapter_discussion_author_payload($story_id, $user_id, $reader_key, 
     $fan = hw_chapter_discussion_reader_fan_profile($story_id, $user_id, $reader_key);
     $created_ts = strtotime((string) $created_at);
     $time_ago = $created_ts ? human_time_diff($created_ts, current_time('timestamp')) . ' ago' : '';
+    $flair = ($user_id > 0 && function_exists('hw_cosmetics_author_flair'))
+        ? hw_cosmetics_author_flair($user_id)
+        : ['badge_html' => '', 'username_effect' => '', 'pack_id' => '', 'frame_html' => '', 'frame_url' => ''];
     return [
         'name' => $name !== '' ? $name : 'Reader',
         'avatar' => $avatar ? esc_url_raw($avatar) : '',
@@ -338,6 +367,11 @@ function hw_chapter_discussion_author_payload($story_id, $user_id, $reader_key, 
         'fan_score' => $fan['value'],
         'fan_components' => $fan['components'],
         'time_ago' => $time_ago,
+        'cosmetic_badge_html' => (string) ($flair['badge_html'] ?? ''),
+        'username_effect' => (string) ($flair['username_effect'] ?? ''),
+        'cosmetic_pack' => (string) ($flair['pack_id'] ?? ''),
+        'frame_html' => (string) ($flair['frame_html'] ?? ''),
+        'frame_url' => (string) ($flair['frame_url'] ?? ''),
     ];
 }
 

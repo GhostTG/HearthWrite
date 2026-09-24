@@ -44,7 +44,7 @@ if (!function_exists('hw_notifications_install')) {
         update_option('hw_notifications_db_v', HW_NOTIFICATIONS_DB_VERSION, false);
     }
 }
-add_action('init', 'hw_notifications_install', 14);
+// Installed via hw_schema_installers(); see HearthWriteSchema.php.
 
 if (!function_exists('hw_notifications_insert')) {
     function hw_notifications_insert($reader_key, $type, $story_id, $chapter_id = 0, array $payload = []) {
@@ -103,8 +103,8 @@ if (!function_exists('hw_notifications_pref_catalog')) {
                 'types' => ['community_report'],
             ],
             'arena' => [
-                'label' => __('Writing Arena', 'default'),
-                'desc' => __('Weekly prompts, placements, and arena milestones.', 'default'),
+                'label' => __('Weekly Prompts', 'default'),
+                'desc' => __('Weekly prompts, placements, and prompt milestones.', 'default'),
                 'section' => 'inapp',
                 'inapp' => true,
                 'types' => ['arena_prompt_live', 'arena_placement', 'arena_badge'],
@@ -116,9 +116,43 @@ if (!function_exists('hw_notifications_pref_catalog')) {
                 'inapp' => true,
                 'types' => ['progression_badge'],
             ],
+            'jobs' => [
+                'label' => __('Job Board', 'default'),
+                'desc' => __('Official and peer job completions, XP, and Ember payouts.', 'default'),
+                'section' => 'inapp',
+                'inapp' => true,
+                'types' => ['calling_complete', 'calling_payout'],
+            ],
+            'art' => [
+                'label' => __('Story art', 'default'),
+                'desc' => __('Fan art waiting for review, and decisions on your submissions.', 'default'),
+                'section' => 'inapp',
+                'inapp' => true,
+                'types' => ['story_art_pending', 'story_art_decision'],
+            ],
+            'messages' => [
+                'label' => __('Direct messages', 'default'),
+                'desc' => __('New private messages from other members.', 'default'),
+                'section' => 'inapp',
+                'inapp' => true,
+                'types' => ['dm_message'],
+            ],
+            'social' => [
+                'label' => __('Friend requests', 'default'),
+                'desc' => __('Incoming requests and accept confirmations.', 'default'),
+                'section' => 'inapp',
+                'inapp' => true,
+                'types' => ['friend_request', 'friend_accepted'],
+            ],
             'email_chapters' => [
                 'label' => __('Email new chapters', 'default'),
                 'desc' => __('Occasional email when a followed story publishes (capped daily).', 'default'),
+                'section' => 'email',
+                'inapp' => false,
+            ],
+            'email_digest' => [
+                'label' => __('Community digest', 'default'),
+                'desc' => __('Weekly email about communities you participate in.', 'default'),
                 'section' => 'email',
                 'inapp' => false,
             ],
@@ -177,6 +211,15 @@ if (!function_exists('hw_notifications_user_prefs')) {
                 }
                 continue;
             }
+            if ($key === 'email_digest') {
+                $digest_opt = get_user_meta($user_id, 'hw_email_community_digest', true);
+                if ($digest_opt === '0' || $digest_opt === 0 || $digest_opt === false) {
+                    $prefs[$key] = false;
+                } elseif ($digest_opt === '1' || $digest_opt === 1) {
+                    $prefs[$key] = true;
+                }
+                continue;
+            }
             if (array_key_exists($key, $stored)) {
                 $prefs[$key] = !empty($stored[$key]);
             }
@@ -205,12 +248,17 @@ if (!function_exists('hw_notifications_save_user_prefs')) {
                 update_user_meta($user_id, 'hw_email_new_chapter', $enabled ? '1' : '0');
                 continue;
             }
+            if ($key === 'email_digest') {
+                update_user_meta($user_id, 'hw_email_community_digest', $enabled ? '1' : '0');
+                continue;
+            }
             $stored[$key] = $enabled ? 1 : 0;
         }
         update_user_meta($user_id, 'hw_notification_prefs', $stored);
         return $resolved;
     }
 }
+
 
 if (!function_exists('hw_notifications_should_deliver')) {
     function hw_notifications_should_deliver($reader_key, $type) {
@@ -421,6 +469,94 @@ if (!function_exists('hw_notifications_unread_count')) {
     }
 }
 
+if (!function_exists('hw_notifications_list_recent')) {
+    /**
+     * Recent notification rows for a user (newest first).
+     *
+     * @return list<array<string,mixed>>
+     */
+    function hw_notifications_list_recent($user_id, $limit = 8) {
+        global $wpdb;
+        $user_id = absint($user_id);
+        $limit = max(1, min(20, (int) $limit));
+        if ($user_id <= 0 || !function_exists('hw_notifications_table')) {
+            return [];
+        }
+        $t = hw_notifications_table();
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) !== $t) {
+            return [];
+        }
+        $key = 'user_' . $user_id;
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT * FROM {$t} WHERE reader_key=%s ORDER BY created_at DESC LIMIT %d",
+            $key,
+            $limit
+        ), ARRAY_A);
+        return is_array($rows) ? $rows : [];
+    }
+}
+
+if (!function_exists('hw_notifications_nav_item_summary')) {
+    /**
+     * Compact copy + URL for global-nav dropdown rows.
+     *
+     * @param array<string,mixed> $row
+     * @return array{title:string,detail:string,url:string,kind:string,icon:string,unread:bool,time_label:string}
+     */
+    function hw_notifications_nav_item_summary(array $row) {
+        $type = sanitize_key((string) ($row['type'] ?? ''));
+        $payload = json_decode((string) ($row['payload'] ?? ''), true);
+        if (!is_array($payload)) {
+            $payload = [];
+        }
+        $meta = function_exists('hw_notifications_type_meta')
+            ? hw_notifications_type_meta($type)
+            : ['kind' => __('Update', 'default'), 'icon' => 'bell'];
+        $copy = function_exists('hw_profile_activity_notification_copy')
+            ? hw_profile_activity_notification_copy($type, $payload)
+            : [
+                'title' => trim((string) ($payload['title'] ?? '')) ?: (string) ($meta['kind'] ?? __('Update', 'default')),
+                'detail' => trim((string) ($payload['story_title'] ?? '')),
+            ];
+        $url = trim((string) ($payload['url'] ?? ''));
+        if ($url === '' && $type === 'dm_message' && function_exists('hw_messages_url')) {
+            $conv = (int) ($payload['conversation_id'] ?? 0);
+            $url = $conv > 0 ? add_query_arg('c', $conv, hw_messages_url()) : hw_messages_url();
+        }
+        if ($url === '' && in_array($type, ['friend_request', 'friend_accepted'], true) && function_exists('hw_profile_url_for_user')) {
+            $other = (int) ($payload['requester_id'] ?? $payload['friend_id'] ?? 0);
+            if ($other > 0) {
+                $url = hw_profile_url_for_user($other);
+            }
+        }
+        if ($url === '' && !empty($row['chapter_id'])) {
+            $permalink = get_permalink((int) $row['chapter_id']);
+            $url = is_string($permalink) ? $permalink : '';
+        }
+        if ($url === '' && !empty($row['story_id'])) {
+            $permalink = get_permalink((int) $row['story_id']);
+            $url = is_string($permalink) ? $permalink : '';
+        }
+        $created = (string) ($row['created_at'] ?? '');
+        $icon = sanitize_key((string) ($meta['icon'] ?? 'bell'));
+        $nav_icons = ['bell', 'book', 'chat', 'users', 'gift', 'trophy', 'star', 'fire', 'quill', 'gear'];
+        if (!in_array($icon, $nav_icons, true)) {
+            $icon = 'bell';
+        }
+        return [
+            'title' => trim((string) ($copy['title'] ?? '')) ?: __('Update', 'default'),
+            'detail' => trim((string) ($copy['detail'] ?? '')),
+            'url' => $url,
+            'kind' => (string) ($meta['kind'] ?? __('Update', 'default')),
+            'icon' => $icon,
+            'unread' => empty($row['read_at']),
+            'time_label' => function_exists('hw_notifications_relative_time')
+                ? hw_notifications_relative_time($created)
+                : '',
+        ];
+    }
+}
+
 add_filter('hw_global_nav_notification_count', static function ($count, $user_id) {
     if (!is_user_logged_in()) {
         return (int) $count;
@@ -458,6 +594,21 @@ if (!function_exists('hw_notifications_relative_time')) {
         return sprintf(__('%s ago', 'default'), $diff);
     }
 }
+
+
+function hw_notifications_load_php_render() {
+    static $loaded = false;
+    if ($loaded || function_exists('hw_notifications_shortcode_php')) {
+        $loaded = true;
+        return;
+    }
+    $path = __DIR__ . '/HearthWriteNotificationsRender.php';
+    if (is_readable($path)) {
+        require_once $path;
+    }
+    $loaded = true;
+}
+
 
 if (!function_exists('hw_notifications_type_meta')) {
     /**
@@ -501,6 +652,34 @@ if (!function_exists('hw_notifications_type_meta')) {
                 'icon' => 'gift',
             ];
         }
+        if ($type === 'calling_complete' || $type === 'calling_payout') {
+            return [
+                'group' => 'jobs',
+                'kind' => $type === 'calling_payout' ? __('Payout', 'default') : __('Job', 'default'),
+                'icon' => 'star',
+            ];
+        }
+        if ($type === 'dm_message') {
+            return [
+                'group' => 'messages',
+                'kind' => __('Message', 'default'),
+                'icon' => 'chat',
+            ];
+        }
+        if ($type === 'story_art_pending' || $type === 'story_art_decision') {
+            return [
+                'group' => 'art',
+                'kind' => __('Art', 'default'),
+                'icon' => 'star',
+            ];
+        }
+        if ($type === 'friend_request' || $type === 'friend_accepted') {
+            return [
+                'group' => 'social',
+                'kind' => $type === 'friend_accepted' ? __('Friend', 'default') : __('Request', 'default'),
+                'icon' => 'users',
+            ];
+        }
         return [
             'group' => 'other',
             'kind' => __('Update', 'default'),
@@ -509,320 +688,6 @@ if (!function_exists('hw_notifications_type_meta')) {
     }
 }
 
-if (!function_exists('hw_notifications_card_view')) {
-    /**
-     * Presentation layer for inbox cards — separates headline, context, and accents.
-     *
-     * @param array<string,mixed> $payload
-     * @param array{title:string,detail:string} $copy
-     * @return array{
-     *   headline:string,
-     *   context:string,
-     *   eyebrow:string,
-     *   action:string,
-     *   thumb_url:string,
-     *   highlight:string
-     * }
-     */
-    function hw_notifications_card_view($type, array $payload, array $meta, array $copy, $story_id = 0) {
-        $type = sanitize_key((string) $type);
-        $story_id = (int) $story_id;
-        $headline = trim((string) ($copy['title'] ?? ''));
-        $context = trim((string) ($copy['detail'] ?? ''));
-        $story_title = trim((string) ($payload['story_title'] ?? ''));
-        $thumb_url = '';
-        $highlight = '';
-        $eyebrow = (string) ($meta['kind'] ?? __('Update', 'default'));
-        $action = __('Open', 'default');
-
-        if ($type === 'chapter_publish') {
-            $eyebrow = __('New chapter', 'default');
-            $action = __('Read chapter', 'default');
-            if ($story_title !== '' && $context === '') {
-                $context = $story_title;
-            }
-            if ($story_id > 0) {
-                $thumb_url = (string) get_the_post_thumbnail_url($story_id, 'thumbnail');
-            }
-        } elseif ($type === 'community_reply') {
-            $eyebrow = __('Community reply', 'default');
-            $action = __('View thread', 'default');
-        } elseif ($type === 'community_report') {
-            $eyebrow = __('Moderation', 'default');
-            $action = __('Review report', 'default');
-        } elseif ($type === 'arena_placement') {
-            $eyebrow = __('Weekly Prompt', 'default');
-            $action = __('See leaderboard', 'default');
-            if (preg_match('/#\s*(\d+)/', $headline, $m)) {
-                $highlight = '#' . $m[1];
-                $headline = sprintf(
-                    /* translators: %s: placement rank number */
-                    __('You placed %s this week', 'default'),
-                    '#' . $m[1]
-                );
-            } else {
-                $headline = __('Leaderboard placement unlocked', 'default');
-            }
-            $context = '';
-        } elseif ($type === 'arena_prompt_live') {
-            $eyebrow = __('Prompt live', 'default');
-            $action = __('Write now', 'default');
-            $context = '';
-        } elseif ($type === 'arena_badge') {
-            $eyebrow = __('Arena badge', 'default');
-            $action = __('View badge', 'default');
-            $context = '';
-        } elseif ($type === 'progression_badge') {
-            $eyebrow = __('Badge unlocked', 'default');
-            $action = __('View profile', 'default');
-            $context = '';
-        } elseif (($meta['group'] ?? '') === 'arena') {
-            $action = __('Open Arena', 'default');
-        } elseif (($meta['group'] ?? '') === 'badges') {
-            $action = __('View badge', 'default');
-        }
-
-        if ($headline === '') {
-            $headline = __('Notification', 'default');
-        }
-
-        return [
-            'headline' => $headline,
-            'context' => $context,
-            'eyebrow' => $eyebrow,
-            'action' => $action,
-            'thumb_url' => $thumb_url,
-            'highlight' => $highlight,
-        ];
-    }
-}
-
-if (!function_exists('hw_notifications_activity_card_group')) {
-    function hw_notifications_activity_card_group($filter_group, $kind = '') {
-        $filter_group = sanitize_key((string) $filter_group);
-        $kind = sanitize_key((string) $kind);
-        if ($kind === 'notification') {
-            return '';
-        }
-        $map = [
-            'community' => 'community',
-            'arena' => 'arena',
-            'achievements' => 'badges',
-            'notifications' => 'other',
-            'writing' => 'chapters',
-            'reading' => 'chapters',
-            'quests' => 'badges',
-        ];
-        return $map[$filter_group] ?? 'other';
-    }
-}
-
-if (!function_exists('hw_notifications_activity_icon_name')) {
-    function hw_notifications_activity_icon_name($icon) {
-        $icon = sanitize_key((string) $icon);
-        $map = [
-            'spark' => 'sparkles',
-            'medal' => 'gift',
-        ];
-        if (isset($map[$icon])) {
-            return $map[$icon];
-        }
-        return $icon !== '' ? $icon : 'bell';
-    }
-}
-
-if (!function_exists('hw_notifications_card_args_from_row')) {
-    /**
-     * @param array<string,mixed> $row DB notification row or profile activity item
-     * @return array<string,mixed>
-     */
-    function hw_notifications_card_args_from_row(array $row, array $opts = []) {
-        $show_time = !array_key_exists('show_time', $opts) || !empty($opts['show_time']);
-        $is_activity = !empty($opts['activity']);
-        $filter_group = sanitize_key((string) ($row['filter_group'] ?? ''));
-        $kind = sanitize_key((string) ($row['kind'] ?? ''));
-
-        if ($is_activity && $kind === 'notification' && !empty($row['notification_type'])) {
-            $type = sanitize_key((string) $row['notification_type']);
-            $payload = is_array($row['notification_payload'] ?? null) ? $row['notification_payload'] : [];
-            $meta = hw_notifications_type_meta($type);
-            $copy = hw_profile_activity_notification_copy($type, $payload);
-            $story_id = (int) ($row['story_id'] ?? 0);
-            $card_view = hw_notifications_card_view($type, $payload, $meta, $copy, $story_id);
-            $at = (int) ($row['at'] ?? 0);
-            return [
-                'type' => $type,
-                'group' => $meta['group'],
-                'eyebrow' => $card_view['eyebrow'],
-                'headline' => $card_view['headline'],
-                'context' => $card_view['context'],
-                'highlight' => $card_view['highlight'],
-                'thumb_url' => $card_view['thumb_url'],
-                'icon' => $meta['icon'],
-                'url' => (string) ($row['url'] ?? ''),
-                'time_label' => ($show_time && $at > 0 && function_exists('hw_profile_format_activity_time'))
-                    ? hw_profile_format_activity_time($at)
-                    : '',
-                'time_datetime' => $at > 0 ? gmdate('c', $at) : '',
-                'unread' => !empty($row['unread']),
-                'filter_group' => $filter_group !== '' ? $filter_group : 'notifications',
-            ];
-        }
-
-        if (!$is_activity && !empty($row['type'])) {
-            $type = sanitize_key((string) $row['type']);
-            $payload = json_decode((string) ($row['payload'] ?? ''), true);
-            if (!is_array($payload)) {
-                $payload = [];
-            }
-            $meta = hw_notifications_type_meta($type);
-            $copy = function_exists('hw_profile_activity_notification_copy')
-                ? hw_profile_activity_notification_copy($type, $payload)
-                : ['title' => (string) ($payload['title'] ?? __('Update', 'default')), 'detail' => (string) ($payload['story_title'] ?? '')];
-            $story_id = (int) ($row['story_id'] ?? 0);
-            $card_view = hw_notifications_card_view($type, $payload, $meta, $copy, $story_id);
-            $created = (string) ($row['created_at'] ?? '');
-            $url = (string) ($payload['url'] ?? '');
-            if ($url === '' && !empty($row['chapter_id'])) {
-                $url = (string) get_permalink((int) $row['chapter_id']);
-            }
-            return [
-                'type' => $type,
-                'group' => $meta['group'],
-                'eyebrow' => $card_view['eyebrow'],
-                'headline' => $card_view['headline'],
-                'context' => $card_view['context'],
-                'highlight' => $card_view['highlight'],
-                'thumb_url' => $card_view['thumb_url'],
-                'icon' => $meta['icon'],
-                'url' => $url,
-                'time_label' => $show_time ? hw_notifications_relative_time($created) : '',
-                'time_datetime' => $created !== '' ? gmdate('c', (int) strtotime($created)) : '',
-                'unread' => empty($row['read_at']),
-                'filter_group' => $meta['group'],
-            ];
-        }
-
-        $groups = function_exists('hw_profile_activity_filter_groups')
-            ? hw_profile_activity_filter_groups(true)
-            : [];
-        $group = hw_notifications_activity_card_group($filter_group, $kind);
-        $eyebrow = isset($groups[$filter_group]) ? (string) $groups[$filter_group] : ucfirst($filter_group);
-        $at = (int) ($row['at'] ?? 0);
-        $detail = trim((string) ($row['detail'] ?? ''));
-
-        return [
-            'type' => $kind !== '' ? $kind : $filter_group,
-            'group' => $group !== '' ? $group : 'other',
-            'eyebrow' => $eyebrow,
-            'headline' => trim((string) ($row['title'] ?? '')),
-            'context' => $detail,
-            'highlight' => '',
-            'thumb_url' => '',
-            'icon' => hw_notifications_activity_icon_name((string) ($row['icon'] ?? 'bell')),
-            'url' => (string) ($row['url'] ?? ''),
-            'time_label' => ($show_time && $at > 0 && function_exists('hw_profile_format_activity_time'))
-                ? hw_profile_format_activity_time($at)
-                : '',
-            'time_datetime' => $at > 0 ? gmdate('c', $at) : '',
-            'unread' => false,
-            'filter_group' => $filter_group !== '' ? $filter_group : 'achievements',
-        ];
-    }
-}
-
-if (!function_exists('hw_notifications_render_feed_item')) {
-    /**
-     * @param array<string,mixed> $args
-     */
-    function hw_notifications_render_feed_item(array $args) {
-        $type = sanitize_key((string) ($args['type'] ?? ''));
-        $group = sanitize_key((string) ($args['group'] ?? 'other'));
-        $eyebrow = trim((string) ($args['eyebrow'] ?? ''));
-        $headline = trim((string) ($args['headline'] ?? ''));
-        $context = trim((string) ($args['context'] ?? ''));
-        $highlight = trim((string) ($args['highlight'] ?? ''));
-        $thumb_url = trim((string) ($args['thumb_url'] ?? ''));
-        $icon = sanitize_key((string) ($args['icon'] ?? 'bell'));
-        $url = trim((string) ($args['url'] ?? ''));
-        $time_label = trim((string) ($args['time_label'] ?? ''));
-        $time_datetime = trim((string) ($args['time_datetime'] ?? ''));
-        $unread = !empty($args['unread']);
-        $filter_group = sanitize_key((string) ($args['filter_group'] ?? $group));
-
-        if ($headline === '') {
-            $headline = __('Update', 'default');
-        }
-        if ($eyebrow === '') {
-            $eyebrow = __('Update', 'default');
-        }
-
-        $item_classes = [
-            'hw-notifications__item',
-            'hw-notifications__item--' . sanitize_html_class($group),
-        ];
-        if ($type !== '') {
-            $item_classes[] = 'hw-notifications__item--' . sanitize_html_class($type);
-        }
-        if ($unread) {
-            $item_classes[] = 'is-unread';
-        }
-
-        $tag = $url !== '' ? 'a' : 'div';
-        $href_attr = $url !== '' ? ' href="' . esc_url($url) . '"' : '';
-        $icon_html = function_exists('hw_icon') ? hw_icon($icon, 'hw-notifications__glyph') : '';
-
-        ob_start();
-        ?>
-        <li
-            class="<?php echo esc_attr(implode(' ', $item_classes)); ?>"
-            data-hw-notif-item
-            data-group="<?php echo esc_attr($group); ?>"
-            data-type="<?php echo esc_attr($type); ?>"
-            data-activity-group="<?php echo esc_attr($filter_group); ?>"
-        >
-            <<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                class="hw-notifications__card hw-notifications__card--<?php echo esc_attr($group); ?>"
-                <?php echo $href_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-            >
-                <span class="hw-notifications__card-accent" aria-hidden="true"></span>
-
-                <?php if ($thumb_url !== '') : ?>
-                    <span class="hw-notifications__thumb">
-                        <img src="<?php echo esc_url($thumb_url); ?>" alt="" loading="lazy" decoding="async">
-                    </span>
-                <?php else : ?>
-                    <span class="hw-notifications__icon hw-notifications__icon--<?php echo esc_attr($group); ?>" aria-hidden="true">
-                        <?php if ($highlight !== '') : ?>
-                            <span class="hw-notifications__icon-highlight"><?php echo esc_html($highlight); ?></span>
-                        <?php else : ?>
-                            <?php echo $icon_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                        <?php endif; ?>
-                    </span>
-                <?php endif; ?>
-
-                <div class="hw-notifications__body">
-                    <div class="hw-notifications__card-top">
-                        <span class="hw-notifications__eyebrow"><?php echo esc_html($eyebrow); ?></span>
-                        <?php if ($time_label !== '') : ?>
-                            <time class="hw-notifications__time"<?php echo $time_datetime !== '' ? ' datetime="' . esc_attr($time_datetime) . '"' : ''; ?>><?php echo esc_html($time_label); ?></time>
-                        <?php endif; ?>
-                    </div>
-                    <p class="hw-notifications__item-title"><?php echo esc_html($headline); ?></p>
-                    <?php if ($context !== '') : ?>
-                        <p class="hw-notifications__item-detail"><?php echo esc_html($context); ?></p>
-                    <?php endif; ?>
-                </div>
-
-                <?php if ($url !== '') : ?>
-                    <span class="hw-notifications__chevron" aria-hidden="true">›</span>
-                <?php endif; ?>
-            </<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
-        </li>
-        <?php
-        return (string) ob_get_clean();
-    }
-}
 
 if (!function_exists('hw_notifications_enqueue_card_styles')) {
     function hw_notifications_enqueue_card_styles() {
@@ -853,6 +718,9 @@ if (!function_exists('hw_notifications_enqueue_assets')) {
         if (!hw_notifications_is_page()) {
             return;
         }
+        if (function_exists('hw_notifications_react_enabled') && hw_notifications_react_enabled()) {
+            return;
+        }
         hw_notifications_enqueue_card_styles();
         $dir = trailingslashit(get_stylesheet_directory());
         $uri = trailingslashit(get_stylesheet_directory_uri());
@@ -874,196 +742,24 @@ add_filter('body_class', static function ($classes) {
 
 if (!function_exists('hw_notifications_shortcode')) {
     function hw_notifications_shortcode() {
-        $login_url = wp_login_url(home_url('/notifications/'));
-        if (!is_user_logged_in()) {
-            ob_start();
-            ?>
-            <div class="hw-notifications hw-notifications--gate" data-hw-notifications>
-                <div class="hw-notifications__bloom" aria-hidden="true"></div>
-                <header class="hw-notifications__mast">
-                    <div class="hw-notifications__mast-copy">
-                        <p class="hw-notifications__kicker"><?php echo esc_html__('Inbox', 'default'); ?></p>
-                        <h1 class="hw-notifications__title"><?php echo esc_html__('Notifications', 'default'); ?></h1>
-                        <p class="hw-notifications__lede"><?php echo esc_html__('Chapters, community replies, and hearth milestones — gathered in one place.', 'default'); ?></p>
-                    </div>
-                </header>
-                <div class="hw-notifications__gate">
-                    <p class="hw-notifications__gate-kicker"><?php echo esc_html__('Sign in', 'default'); ?></p>
-                    <h2 class="hw-notifications__gate-title"><?php echo esc_html__('Your hearth is waiting', 'default'); ?></h2>
-                    <p class="hw-notifications__gate-copy"><?php echo esc_html__('Log in to see new chapters from stories you follow, community replies, and badge unlocks.', 'default'); ?></p>
-                    <a class="hw-notifications__gate-cta" href="<?php echo esc_url($login_url); ?>"><?php echo esc_html__('Log in', 'default'); ?></a>
-                </div>
-            </div>
-            <?php
-            return (string) ob_get_clean();
+        if (function_exists('hw_notifications_react_enabled') && hw_notifications_react_enabled()) {
+            if (function_exists('hw_notifications_prepare_react_island_assets')) {
+                hw_notifications_prepare_react_island_assets();
+            }
+            if (function_exists('hw_notifications_render_react_island_markup')) {
+                return hw_notifications_render_react_island_markup();
+            }
         }
-
-        $key = 'user_' . get_current_user_id();
-        global $wpdb;
-        $t = hw_notifications_table();
-        $rows = [];
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t) {
-            $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$t} WHERE reader_key=%s ORDER BY created_at DESC LIMIT 50",
-                $key
-            ), ARRAY_A) ?: [];
+        hw_notifications_load_php_render();
+        if (function_exists('hw_notifications_shortcode_php')) {
+            return hw_notifications_shortcode_php();
         }
-        $unread_total = function_exists('hw_notifications_unread_count')
-            ? hw_notifications_unread_count($key)
-            : 0;
-        $user_id = get_current_user_id();
-        $prefs = hw_notifications_user_prefs($user_id);
-        $pref_catalog = hw_notifications_pref_catalog();
-        $nonce = wp_create_nonce('hw_story_nonce');
-        $ajax = admin_url('admin-ajax.php');
-        $filters = [
-            'all' => __('All', 'default'),
-            'unread' => __('Unread', 'default'),
-            'chapters' => __('Chapters', 'default'),
-            'community' => __('Community', 'default'),
-            'arena' => __('Arena', 'default'),
-            'badges' => __('Badges', 'default'),
-        ];
-
-        ob_start();
-        ?>
-        <div
-            class="hw-notifications"
-            data-hw-notifications
-            data-ajax="<?php echo esc_url($ajax); ?>"
-            data-nonce="<?php echo esc_attr($nonce); ?>"
-        >
-            <div class="hw-notifications__bloom" aria-hidden="true"></div>
-            <header class="hw-notifications__mast">
-                <div class="hw-notifications__mast-copy">
-                    <p class="hw-notifications__kicker"><?php echo esc_html__('Inbox', 'default'); ?></p>
-                    <h1 class="hw-notifications__title"><?php echo esc_html__('Notifications', 'default'); ?></h1>
-                    <p class="hw-notifications__lede"><?php echo esc_html__('Chapters, community replies, and hearth milestones — gathered in one place.', 'default'); ?></p>
-                </div>
-                <div class="hw-notifications__mast-actions">
-                    <span class="hw-notifications__unread-pill" data-hw-notif-unread-pill<?php echo $unread_total > 0 ? '' : ' hidden'; ?>>
-                        <span data-hw-notif-unread-count><?php echo esc_html((string) $unread_total); ?></span>
-                        <?php echo esc_html__('unread', 'default'); ?>
-                    </span>
-                    <button type="button" class="hw-notifications__mark-all" data-hw-notif-mark-all<?php echo $unread_total > 0 ? '' : ' disabled'; ?>>
-                        <?php echo esc_html__('Mark all read', 'default'); ?>
-                    </button>
-                </div>
-            </header>
-
-            <div class="hw-notifications__layout">
-                <div class="hw-notifications__main">
-                    <div class="hw-notifications__filters" role="toolbar" aria-label="<?php echo esc_attr__('Filter notifications', 'default'); ?>">
-                        <?php foreach ($filters as $fkey => $flabel) : ?>
-                            <button
-                                type="button"
-                                class="hw-notifications__filter<?php echo $fkey === 'all' ? ' is-active' : ''; ?>"
-                                data-hw-notif-filter="<?php echo esc_attr($fkey); ?>"
-                            ><?php echo esc_html($flabel); ?></button>
-                        <?php endforeach; ?>
-                    </div>
-
-                    <?php if (!$rows) : ?>
-                        <div class="hw-notifications__empty" data-hw-notif-empty>
-                            <p class="hw-notifications__empty-kicker"><?php echo esc_html__('Quiet hearth', 'default'); ?></p>
-                            <h2 class="hw-notifications__empty-title"><?php echo esc_html__('No notifications yet', 'default'); ?></h2>
-                            <p class="hw-notifications__empty-copy"><?php echo esc_html__('Follow stories and join communities — new chapters and replies will land here.', 'default'); ?></p>
-                        </div>
-                    <?php else : ?>
-                        <ul class="hw-notifications__feed" data-hw-notif-feed>
-                            <?php foreach ($rows as $row) :
-                                $card_args = hw_notifications_card_args_from_row($row, ['show_time' => true]);
-                                echo hw_notifications_render_feed_item($card_args); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            endforeach; ?>
-                        </ul>
-                        <div class="hw-notifications__empty" data-hw-notif-empty hidden>
-                            <p class="hw-notifications__empty-kicker"><?php echo esc_html__('No matches', 'default'); ?></p>
-                            <h2 class="hw-notifications__empty-title"><?php echo esc_html__('Nothing in this filter', 'default'); ?></h2>
-                            <p class="hw-notifications__empty-copy"><?php echo esc_html__('Try another filter, or mark notifications as read to tidy the unread view.', 'default'); ?></p>
-                        </div>
-                    <?php endif; ?>
-                </div>
-
-                <aside class="hw-notifications__settings" aria-labelledby="hw-notif-settings-title">
-                    <div class="hw-notifications__settings-panel">
-                        <header class="hw-notifications__settings-head">
-                            <p class="hw-notifications__settings-kicker"><?php echo esc_html__('Preferences', 'default'); ?></p>
-                            <h2 class="hw-notifications__settings-title" id="hw-notif-settings-title"><?php echo esc_html__('Notification settings', 'default'); ?></h2>
-                            <p class="hw-notifications__settings-lede"><?php echo esc_html__('Choose what reaches your inbox and email.', 'default'); ?></p>
-                        </header>
-
-                        <form class="hw-notifications__settings-form" data-hw-notif-settings-form novalidate>
-                            <fieldset class="hw-notifications__settings-group">
-                                <legend><?php echo esc_html__('In-app', 'default'); ?></legend>
-                                <?php foreach ($pref_catalog as $pref_key => $pref_def) :
-                                    if (($pref_def['section'] ?? '') !== 'inapp') {
-                                        continue;
-                                    }
-                                    $checked = !empty($prefs[$pref_key]);
-                                    $input_id = 'hw-notif-pref-' . sanitize_html_class($pref_key);
-                                    ?>
-                                    <label class="hw-notifications__toggle" for="<?php echo esc_attr($input_id); ?>">
-                                        <span class="hw-notifications__toggle-copy">
-                                            <span class="hw-notifications__toggle-label"><?php echo esc_html($pref_def['label']); ?></span>
-                                            <span class="hw-notifications__toggle-desc"><?php echo esc_html($pref_def['desc']); ?></span>
-                                        </span>
-                                        <input
-                                            type="checkbox"
-                                            class="hw-notifications__toggle-input"
-                                            id="<?php echo esc_attr($input_id); ?>"
-                                            name="<?php echo esc_attr($pref_key); ?>"
-                                            value="1"
-                                            data-hw-notif-pref="<?php echo esc_attr($pref_key); ?>"
-                                            <?php checked($checked); ?>
-                                        >
-                                        <span class="hw-notifications__toggle-track" aria-hidden="true">
-                                            <span class="hw-notifications__toggle-thumb"></span>
-                                        </span>
-                                    </label>
-                                <?php endforeach; ?>
-                            </fieldset>
-
-                            <fieldset class="hw-notifications__settings-group">
-                                <legend><?php echo esc_html__('Email', 'default'); ?></legend>
-                                <?php foreach ($pref_catalog as $pref_key => $pref_def) :
-                                    if (($pref_def['section'] ?? '') !== 'email') {
-                                        continue;
-                                    }
-                                    $checked = !empty($prefs[$pref_key]);
-                                    $input_id = 'hw-notif-pref-' . sanitize_html_class($pref_key);
-                                    ?>
-                                    <label class="hw-notifications__toggle" for="<?php echo esc_attr($input_id); ?>">
-                                        <span class="hw-notifications__toggle-copy">
-                                            <span class="hw-notifications__toggle-label"><?php echo esc_html($pref_def['label']); ?></span>
-                                            <span class="hw-notifications__toggle-desc"><?php echo esc_html($pref_def['desc']); ?></span>
-                                        </span>
-                                        <input
-                                            type="checkbox"
-                                            class="hw-notifications__toggle-input"
-                                            id="<?php echo esc_attr($input_id); ?>"
-                                            name="<?php echo esc_attr($pref_key); ?>"
-                                            value="1"
-                                            data-hw-notif-pref="<?php echo esc_attr($pref_key); ?>"
-                                            <?php checked($checked); ?>
-                                        >
-                                        <span class="hw-notifications__toggle-track" aria-hidden="true">
-                                            <span class="hw-notifications__toggle-thumb"></span>
-                                        </span>
-                                    </label>
-                                <?php endforeach; ?>
-                            </fieldset>
-
-                            <p class="hw-notifications__settings-status" data-hw-notif-settings-status role="status" aria-live="polite"></p>
-                        </form>
-                    </div>
-                </aside>
-            </div>
-        </div>
-        <?php
-        return (string) ob_get_clean();
+        return '';
     }
 }
 add_shortcode('hearthwrite_notifications', 'hw_notifications_shortcode');
+
+
 
 if (!function_exists('hw_notifications_ensure_page')) {
     function hw_notifications_ensure_page() {
@@ -1134,5 +830,8 @@ add_action('wp_ajax_hw_notifications_save_prefs', static function () {
         }
     }
     $prefs = hw_notifications_save_user_prefs(get_current_user_id(), $input);
+    if (function_exists('hw_account_audit_log')) {
+        hw_account_audit_log(get_current_user_id(), 'notifications_prefs_save', []);
+    }
     wp_send_json_success(['prefs' => $prefs]);
 });

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite Home — Hearth Table · Full Set</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="_ember.css" />
+  <style>
+    .page { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+
+    .intro {
+      text-align: center;
+      padding: 1.5rem 0 1.35rem;
+    }
+    .intro .eyebrow {
+      margin: 0 0 0.5rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .intro h1 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(2.2rem, 4.5vw, 3.1rem);
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .intro h1 i {
+      display: inline-block;
+      width: 0.36em; height: 0.36em;
+      margin: 0 0.08em 0.06em;
+      vertical-align: middle;
+      border-radius: 50%;
+      font-style: normal;
+      background: radial-gradient(circle at 35% 30%, #f0b070, var(--accent) 70%);
+      box-shadow: 0 0 20px rgba(184, 92, 58, 0.35);
+    }
+    .intro p {
+      margin: 0.7rem auto 0;
+      max-width: 38ch;
+      font-family: var(--body);
+      color: var(--soft);
+      font-size: 1.08rem;
+      line-height: 1.4;
+    }
+
+    /* Table surface */
+    .table {
+      position: relative;
+      border-radius: 28px 28px 8px 8px;
+      padding: 1.85rem 1.65rem 1.5rem;
+      background:
+        radial-gradient(ellipse 70% 50% at 50% 35%, rgba(184, 92, 58, 0.07), transparent 65%),
+        repeating-linear-gradient(90deg, #e8dcc8 0 2px, #e4d6c0 2px 52px),
+        linear-gradient(165deg, #f0e6d4, #dfd0b8);
+      border: 1px solid color-mix(in srgb, #c4b49a 55%, var(--border));
+      border-bottom: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      display: grid;
+      grid-template-columns: 1.25fr 0.9fr;
+      grid-template-rows: auto auto;
+      gap: 1.15rem 1.35rem;
+    }
+    .table-leg {
+      height: 18px;
+      border-radius: 0 0 14px 14px;
+      background: linear-gradient(180deg, #c4a882, #8a6e52);
+      box-shadow: 0 10px 28px rgba(33, 27, 22, 0.12);
+      margin-bottom: 2rem;
+    }
+
+    .obj {
+      background: color-mix(in srgb, var(--elevated) 94%, #fff);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.15rem 1.2rem;
+      box-shadow: 0 12px 28px rgba(33, 27, 22, 0.09);
+    }
+    .obj--book {
+      grid-row: span 2;
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 1.2rem;
+      align-items: end;
+      padding: 1.35rem;
+    }
+    .obj--book .cover { width: 100%; }
+    .obj--book h2 {
+      margin: 0 0 0.4rem;
+      font-family: var(--display);
+      font-size: clamp(1.35rem, 2.2vw, 1.65rem);
+      line-height: 1.15;
+    }
+    .obj--book p {
+      margin: 0 0 1rem;
+      font-family: var(--body);
+      color: var(--soft);
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+    .obj h3 {
+      margin: 0 0 0.6rem;
+      font-family: var(--display);
+      font-size: 1.05rem;
+    }
+    .embers { display: flex; gap: 0.38rem; margin-bottom: 0.5rem; }
+    .embers span {
+      width: 0.95rem; height: 0.95rem; border-radius: 50%;
+      border: 1px solid var(--border);
+    }
+    .embers span.on {
+      border: 0;
+      background: radial-gradient(circle at 35% 30%, #f0b070, var(--accent));
+      box-shadow: 0 0 10px rgba(184, 92, 58, 0.4);
+    }
+    .obj--streak p { margin: 0; font-size: 0.88rem; color: var(--soft); line-height: 1.35; }
+    .obj--prompt blockquote {
+      margin: 0;
+      font-family: var(--body);
+      font-style: italic;
+      color: var(--soft);
+      line-height: 1.4;
+      font-size: 0.98rem;
+    }
+    .obj--prompt a {
+      display: inline-block;
+      margin-top: 0.8rem;
+      font-weight: 650;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+
+    /* Under-table shelf — continue spines */
+    .under-shelf {
+      margin: -0.5rem 0 2.25rem;
+      padding: 1.15rem 1.25rem 1.25rem;
+      border-radius: 0 0 20px 20px;
+      border: 1px solid var(--border);
+      border-top: 0;
+      background: var(--elevated);
+      box-shadow: var(--shadow);
+    }
+    .under-shelf .label {
+      margin: 0 0 0.75rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .spines {
+      display: flex;
+      gap: 0.75rem;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+    }
+    .spines a {
+      flex: 0 0 150px;
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 0.55rem;
+      align-items: center;
+      text-decoration: none;
+      color: inherit;
+      padding: 0.55rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--canvas) 50%, var(--elevated));
+    }
+    .spines .mini {
+      width: 36px; height: 52px; border-radius: 4px;
+      background: linear-gradient(145deg, #4a3428, #1c1410);
+    }
+    .spines strong { display: block; font-size: 0.82rem; line-height: 1.25; }
+    .spines small { color: var(--muted); font-size: 0.7rem; }
+
+    .below {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1.15rem;
+      margin-bottom: 1.15rem;
+    }
+    .panel {
+      padding: 1.25rem 1.3rem;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      box-shadow: 0 8px 24px rgba(33, 27, 22, 0.05);
+    }
+    .panel h2 {
+      margin: 0 0 0.9rem;
+      font-family: var(--display);
+      font-size: 1.2rem;
+    }
+    .seals {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.55rem;
+    }
+    .seal {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      text-decoration: none;
+      color: var(--soft);
+      font-size: 0.68rem;
+      font-weight: 650;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background:
+        radial-gradient(circle at 40% 35%, rgba(184, 92, 58, 0.12), transparent 60%),
+        var(--elevated);
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .seal:hover { border-color: var(--accent); color: var(--accent); }
+    .updates { list-style: none; margin: 0; padding: 0; }
+    .updates li {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.55rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .updates li:last-child { border-bottom: 0; }
+    .updates time { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+
+    .cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      padding: 1.35rem 1.5rem;
+      border-radius: 18px;
+      border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--border));
+      background:
+        radial-gradient(ellipse 60% 80% at 0% 50%, rgba(184, 92, 58, 0.08), transparent 55%),
+        var(--elevated);
+      flex-wrap: wrap;
+    }
+    .cta h2 {
+      margin: 0 0 0.3rem;
+      font-family: var(--display);
+      font-size: 1.25rem;
+    }
+    .cta p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--soft);
+      max-width: 40ch;
+    }
+
+    @media (max-width: 860px) {
+      .table { grid-template-columns: 1fr; }
+      .obj--book { grid-row: auto; }
+      .below { grid-template-columns: 1fr; }
+      .seals { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <p class="note">01 · Hearth table full set — desk complete with shelf, seals, updates, CTA</p>
+  <header class="nav">
+    <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span>Hearthwrite</a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#">Discovery</a><a href="#">Social</a><a href="#">Challenges</a><a href="#">Support</a>
+    </nav>
+    <a class="nav-cta" href="#">Write</a>
+  </header>
+
+  <div class="page">
+    <header class="intro">
+      <p class="eyebrow">Tonight’s table</p>
+      <h1>Hearthwrite<i aria-hidden="true"></i></h1>
+      <p>One book open, coals still warm, a prompt at your elbow — and the rest of the room waiting below.</p>
+    </header>
+
+    <section class="table" aria-label="Reading table">
+      <article class="obj obj--book">
+        <div class="cover cover--tall" aria-hidden="true"></div>
+        <div>
+          <p class="kicker">Open on the table</p>
+          <h2>The Ember That Remembered Rain</h2>
+          <p>A quiet fantasy about storms that never fell — and the town that still waits.</p>
+          <a class="btn btn-primary" href="#">Continue Ch. 12</a>
+        </div>
+      </article>
+      <aside class="obj obj--streak">
+        <h3>Coals</h3>
+        <div class="embers" aria-label="4 of 7 nights">
+          <span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span>
+          <span></span><span></span><span></span>
+        </div>
+        <p>Four nights warm. One quiet visit keeps the coal alive.</p>
+      </aside>
+      <aside class="obj obj--prompt">
+        <h3>Invitation</h3>
+        <blockquote>“Write a scene where warmth arrives before the character who brings it.”</blockquote>
+        <a href="#">Submit to the arena →</a>
+      </aside>
+    </section>
+    <div class="table-leg" aria-hidden="true"></div>
+
+    <section class="under-shelf" aria-label="Also on the table">
+      <p class="label">Also within reach</p>
+      <div class="spines">
+        <a href="#"><span class="mini" aria-hidden="true"></span><span><strong>Salt &amp; Signal</strong><small>Ch. 3 · 12%</small></span></a>
+        <a href="#"><span class="mini" aria-hidden="true"></span><span><strong>Night Ledger</strong><small>Ch. 7 · resume</small></span></a>
+        <a href="#"><span class="mini" aria-hidden="true"></span><span><strong>Glass Orchard</strong><small>Ch. 1 · new</small></span></a>
+        <a href="#"><span class="mini" aria-hidden="true"></span><span><strong>Ashroad</strong><small>Ch. 41 · 2h</small></span></a>
+      </div>
+    </section>
+
+    <div class="below">
+      <section class="panel">
+        <h2>Wander by seal</h2>
+        <nav class="seals" aria-label="Genres">
+          <a class="seal" href="#">Fantasy</a>
+          <a class="seal" href="#">Romance</a>
+          <a class="seal" href="#">Mystery</a>
+          <a class="seal" href="#">Sci-Fi</a>
+          <a class="seal" href="#">Horror</a>
+          <a class="seal" href="#">LitFic</a>
+        </nav>
+      </section>
+      <section class="panel">
+        <h2>Just banked</h2>
+        <ul class="updates">
+          <li><span>Ashroad Chronicles · Ch. 41</span><time>2h</time></li>
+          <li><span>Copper Choir · Ch. 9</span><time>5h</time></li>
+          <li><span>Salt &amp; Signal · Ch. 4</span><time>1d</time></li>
+          <li><span>Soft Knives · Ch. 2</span><time>1d</time></li>
+        </ul>
+      </section>
+    </div>
+
+    <aside class="cta">
+      <div>
+        <h2>Find your people by the fire</h2>
+        <p>Communities for craft, critique, and the stories you’re writing next.</p>
+      </div>
+      <a class="btn btn-primary" href="#">Open communities</a>
+    </aside>
+  </div>
+</body>
+</html>

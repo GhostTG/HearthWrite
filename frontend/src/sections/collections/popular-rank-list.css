@@ -1,0 +1,101 @@
+.hw-popular-rank-list {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Beat .hw-surface--hearth — match Best Story; avoid merged tray shadow */
+.hw-popular-rank-list__surface.hw-surface--hearth,
+.hw-popular-rank-list__surface {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  padding: var(--hw-collections-panel-pad, clamp(0.85rem, 1.15vw, 1.25rem));
+  overflow: hidden;
+  /* Brighter opaque desk panel — match Best Story lift */
+  background-color: var(--hw-collections-panel, var(--hw-elevated));
+  background-image:
+    radial-gradient(circle at 18% 18%, rgba(var(--hw-accent-rgb), 0.05), transparent 44%),
+    radial-gradient(circle at 92% 82%, rgba(var(--hw-accent-rgb), 0.035), transparent 40%),
+    linear-gradient(
+      155deg,
+      var(--hw-collections-panel, var(--hw-elevated)) 0%,
+      color-mix(in srgb, var(--hw-collections-panel, var(--hw-elevated)) 78%, var(--hw-surface)) 100%
+    );
+  border: 1px solid var(--hw-collections-panel-border, var(--hw-border));
+  box-shadow: var(--hw-collections-panel-shadow, var(--hw-shadow-sm));
+}
+
+.hw-popular-rank-list__surface.hw-surface--hearth::before,
+.hw-popular-rank-list__surface.hw-surface--hearth::after {
+  content: none;
+  display: none;
+}
+
+.hw-popular-rank-list__surface.hw-surface--hearth > .hw-ember-field {
+  z-index: 0;
+}
+
+.hw-popular-rank-list__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hw-space-sm);
+  margin-bottom: 0.55rem;
+  flex-shrink: 0;
+}
+
+.hw-popular-rank-list__title {
+  margin: 0;
+  font-size: var(--hw-collections-title, clamp(1.2rem, 1rem + 0.55vw, 1.5rem));
+  letter-spacing: -0.01em;
+}
+
+.hw-popular-rank-list__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-right: 0.2rem;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--hw-accent) 45%, var(--hw-border)) transparent;
+}
+
+.hw-popular-rank-list__row {
+  position: relative;
+  min-width: 0;
+}
+
+.hw-popular-rank-list__empty {
+  margin: var(--hw-space-sm) 0 0;
+  color: var(--hw-text-soft);
+  font-size: var(--hw-type-sm);
+}
+
+@media (max-width: 1100px) {
+  .hw-popular-rank-list {
+    height: auto;
+    max-height: none;
+    flex: none;
+  }
+
+  .hw-popular-rank-list__surface {
+    height: auto;
+    overflow: visible;
+  }
+
+  .hw-popular-rank-list__scroll {
+    overflow: visible;
+    max-height: none;
+    flex: none;
+  }
+}

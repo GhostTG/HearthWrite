@@ -1,7 +1,13 @@
 <?php
 /**
  * Seed / refresh Guidebook articles (shipped features + Lexicon).
- * Pass $force_update=true to rewrite body/meta for existing slugs (v2 refresh).
+ * Pass $force_update=true to rewrite body/meta for existing slugs.
+ *
+ * Voice rules: plain English, human host tone, short sentences.
+ * Prefer “you can…” and everyday words. Explain how outcomes are decided
+ * in plain language (what feeds a score, what waits for a bigger sample)
+ * without dumping engineering keys or raw formulas. Link Lexicon terms
+ * instead of repeating every definition on every page.
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -16,8 +22,15 @@ if (!function_exists('hw_guidebook_seed_defs')) {
         $collections = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('collections', '/collections/') : home_url('/collections/');
         $library = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('library', '/library/') : home_url('/library/');
         $communities = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('communities', '/communities/') : home_url('/communities/');
+        $social = function_exists('hw_feed_page_url') ? hw_feed_page_url() : home_url('/social/');
         $studio = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('studio', '/studio/') : home_url('/studio/');
         $profile = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('profile', '/profile/') : home_url('/profile/');
+        $rankings = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('collections', '/collections/') : home_url('/collections/');
+        $how_rankings = home_url('/how-rankings-work/');
+        $settings = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('settings', '/settings/') : home_url('/settings/');
+        $notif = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('notifications', '/notifications/') : home_url('/notifications/');
+        $messages = function_exists('hw_messages_url') ? hw_messages_url() : home_url('/messages/');
+        $wallet = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('wallet', '/wallet/') : home_url('/wallet/');
         $create = function_exists('hw_author_dashboard_create_story_url')
             ? hw_author_dashboard_create_story_url()
             : add_query_arg(['hw_dashboard' => 'create-story'], $studio);
@@ -31,181 +44,599 @@ if (!function_exists('hw_guidebook_seed_defs')) {
             ? hw_author_dashboard_panel_url('analytics', ['hw_analytics_tab' => 'reception'])
             : add_query_arg(['hw_dashboard' => 'analytics', 'hw_analytics_tab' => 'reception'], $studio);
         $arena = function_exists('hw_arena_url') ? hw_arena_url() : home_url('/writing-arena/');
+        $jobs = function_exists('hw_quest_board_url') ? hw_quest_board_url() : home_url('/job-board/');
+        $topic = static function ($slug) {
+            $slug = sanitize_title((string) $slug);
+            if (function_exists('hw_guidebook_topic_url')) {
+                return hw_guidebook_topic_url($slug);
+            }
+            return home_url('/guidebook/topic/' . $slug . '/');
+        };
+        $section = static function ($slug) {
+            $term = get_term_by('slug', sanitize_title((string) $slug), defined('HW_GUIDE_SECTION_TAX') ? HW_GUIDE_SECTION_TAX : 'hw_guide_section');
+            if ($term && !is_wp_error($term)) {
+                $link = get_term_link($term);
+                if (!is_wp_error($link)) {
+                    return $link;
+                }
+            }
+            return home_url('/guidebook/section/' . sanitize_title((string) $slug) . '/');
+        };
 
         return [
-            /* ========== LEXICON ========== */
+
+            /* ========== LEXICON — orientation ========== */
             [
                 'slug' => 'lexicon-how-to-read-scores',
-                'title' => 'How to Read Scores on HearthWrite',
+                'title' => 'How Scores Work (Simple Version)',
                 'section' => 'the-lexicon',
                 'audience' => 'everyone',
-                'subtitle' => 'Five public 0–100 scores plus Consistency, and why small stories look “quiet”.',
+                'subtitle' => 'What those 0–100 numbers are trying to tell you — and how they get there.',
                 'menu_order' => 5,
-                'body' => '<p>Most surfaces show a small <strong>public score family</strong> — not every raw counter. Each score is stored on the story as a 0–100 value and refreshed when tracking or snapshot jobs run. Lists rarely sort on the raw number alone; they often blend the score with how the story ranks <em>relative to the whole catalog</em>.</p>
-<p class="hw-gb-note"><strong>What this means for you:</strong> a “72 Momentum” on a brand-new story is not comparable to a “72” on a catalog veteran until confidence catches up. Tiny samples are deliberately dampened.</p>
-<dl class="hw-gb-dl">
-<dt>Momentum</dt><dd>Recent reading heat (roughly last 7 days of opens, uniques, completions, follows, reviews).</dd>
-<dt>Popular</dt><dd>Catalog reach + rating quality blend — written during homepage/collections snapshots, not the live tracking pass.</dd>
-<dt>Hidden Gem</dt><dd>Strong ratings/retention while absolute reach stays relatively low.</dd>
-<dt>Bingeable</dt><dd>Session depth + completion + early retention (do readers keep going?).</dd>
-<dt>Critically Acclaimed</dt><dd>Weighted star quality plus how often readers mark recommend.</dd>
-<dt>Consistency</dt><dd>Reliable update cadence and publishing rhythm — how steadily a serial keeps releasing chapters. Surfaced on rankings, Collections, and Explore (replacing public Rising).</dd>
-</dl>
-<p>Author Studio also shows deeper Reflect facts and a story-level <strong>Fan Score</strong> devotion composite. Community posts show per-reader <strong>Dedication</strong> badges — see those Lexicon entries. Legacy “Strongest Fans” shelves redirect to Trending; <code>hw_fandom_score</code> may still be computed internally.</p>',
+                'body' => '<p>HearthWrite uses a handful of scores so shelves can answer different questions — “hot this week,” “quietly excellent,” “easy to binge,” and so on.</p>
+<p>Each score is a number from 0 to 100 on a story. Behind the scenes, the site watches what readers actually do: open chapters, stick around, follow, finish, rate, and recommend. Those actions refresh the scores. Scheduled jobs then rebuild homepage and Collections shelves from the latest numbers — so a shelf can look unchanged for a little while after you publish.</p>
+<p>New stories often look quiet on purpose. A tiny audience can make any ratio look dramatic, so early scores stay muted until more people actually read. That “wait for a real sample” idea is called <a href="' . $topic('confidence') . '">Confidence</a>.</p>
+<p>Open any term below when a shelf or button name feels unfamiliar. You do not need the formulas to enjoy the site — but if you want the longer walkthrough, start with <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a> and <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>.</p>
+<ul>
+<li><a href="' . $topic('what-is-momentum') . '">Momentum</a> — heat right now (recent week)</li>
+<li><a href="' . $topic('popular') . '">Popular</a> — broad reach + solid ratings</li>
+<li><a href="' . $topic('hidden-gem') . '">Hidden Gem</a> — loved without being huge yet</li>
+<li><a href="' . $topic('bingeable') . '">Bingeable</a> — people keep reading once they start</li>
+<li><a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a> — strong ratings and “I’d recommend this”</li>
+<li><a href="' . $topic('consistency') . '">Consistency</a> — steady chapter updates</li>
+</ul>
+<p>Authors also see <a href="' . $topic('fan-score') . '">Fan Score</a> in Studio (how devoted the audience is). Community names show a separate <a href="' . $topic('dedication') . '">Dedication</a> badge for that reader on that story. Neither of those is the same as star ratings on the story page.</p>
+<p>Public boards and Explore sorts read the same score family. There is no secret second ranking system. For a short public summary, see also <a href="' . esc_url($how_rankings) . '">How Rankings Work</a>.</p>',
+            ],
+
+            /* ========== LEXICON — process deep-dives ========== */
+            [
+                'slug' => 'how-ratings-work',
+                'title' => 'How Ratings Work',
+                'section' => 'the-lexicon',
+                'audience' => 'everyone',
+                'subtitle' => 'Stars, recommendations, helpful votes — and why the public score is not a raw average.',
+                'menu_order' => 8,
+                'body' => '<p>When you rate a story, you are not only leaving a souvenir for the author. Your stars feed the story’s public score, Critically Acclaimed shelves, and parts of Popular and Hidden Gem.</p>
+<p><strong>What you can leave</strong></p>
+<ul>
+<li>An <strong>overall</strong> score from 1 to 5 (required for the rating to count).</li>
+<li>Optional category scores: story, characters, worldbuilding, writing, and pacing.</li>
+<li>A yes/no on <strong>would you recommend this?</strong></li>
+<li>An optional written review.</li>
+</ul>
+<p>One review per person per story. You can revise it later; the latest version replaces the old one.</p>
+<p><strong>How the public score is built</strong></p>
+<p>The number you see on a story is not a simple average of every overall star. The site:</p>
+<ol>
+<li>Ignores empty or invalid overall scores.</li>
+<li>Gives each review a <em>weight</em> — readers who have actually progressed in the story, leave thoughtful reviews, and have solid Commons Trust tend to count a bit more; spammy or barely-started reviews count less.</li>
+<li>Blends the weighted average toward the sitewide typical rating until enough weighted feedback arrives. Early glowing reviews alone cannot crown a brand-new title overnight.</li>
+</ol>
+<p>Category averages are tracked separately so Reception in Studio can show where praise or friction concentrates. Recommend yes/no rolls into a recommend percent used by Critically Acclaimed.</p>
+<p><strong>Helpful votes</strong></p>
+<p>Other readers can mark a review up or down. Helpfulness shapes how trustworthy a reviewer’s voice becomes over time — it does not delete stars, and it does not let anyone buy a higher score.</p>
+<p>Authors see the roll-up under Studio → Analytics → Reception. For the short how-to on leaving a review, see <a href="' . $topic('ratings-and-reviews') . '">Ratings &amp; Reviews</a>.</p>',
             ],
             [
-                'slug' => 'what-is-momentum',
-                'title' => 'What is Momentum?',
+                'slug' => 'how-discovery-decides',
+                'title' => 'How Discovery Decides',
                 'section' => 'the-lexicon',
                 'audience' => 'everyone',
-                'subtitle' => 'The heat of the last week — not lifetime fame.',
+                'subtitle' => 'From reading habits to shelves — the path a story takes to be found.',
+                'menu_order' => 9,
+                'feature_url' => $collections,
+                'feature_label' => 'Browse Collections',
+                'body' => '<p>Discovery on HearthWrite is a pipeline, not a popularity contest you can tip in one afternoon.</p>
+<ol>
+<li><strong>People read.</strong> Opens, unique readers, finishes, follows, reviews, and recommendations accumulate on each story.</li>
+<li><strong>Scores refresh.</strong> Those signals update story scores like Momentum, Hidden Gem, Bingeable, Critically Acclaimed, Consistency, and Popular — each asking a different question.</li>
+<li><strong>Confidence damps noise.</strong> Until a story has a real audience (or real recent activity), scores stay muted so a handful of friends cannot look like a movement.</li>
+<li><strong>Snapshots rebuild shelves.</strong> Homepage and Collections lists refresh on a schedule from those scores. Explore sorts read the same numbers live against filters you choose.</li>
+<li><strong>Eligibility gates apply.</strong> Some rails also require minimum recent readers, unique readers, or rating counts before a title can appear — even if a raw score is nonzero.</li>
+</ol>
+<p>Money, Wisps, and Embers never buy organic scores. Overlay boosts (when you spend Wisps) can add optional visibility chrome; they do not rewrite Momentum or Popular.</p>
+<p>Quick map of the main public scores:</p>
+<ul>
+<li><a href="' . $topic('what-is-momentum') . '">Momentum</a> — this week’s buzz (opens, new readers, finishes, follows, reviews).</li>
+<li><a href="' . $topic('popular') . '">Popular</a> — reach, follows, and rating quality compared with the catalog.</li>
+<li><a href="' . $topic('hidden-gem') . '">Hidden Gem</a> — strong love + stickiness while the audience is still relatively small.</li>
+<li><a href="' . $topic('bingeable') . '">Bingeable</a> — chapters per sitting, completion, early retention.</li>
+<li><a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a> — ratings + recommend percent, with a sample-size check.</li>
+<li><a href="' . $topic('consistency') . '">Consistency</a> — steady chapter publishing rhythm.</li>
+</ul>
+<p>For shelf-by-shelf browsing tips, see <a href="' . $topic('using-collections') . '">Using Collections</a> and <a href="' . $topic('using-explore') . '">Using Explore</a>. Authors: <a href="' . $topic('discovery-and-shelves') . '">How Discovery Fits Together</a> in the Almanac stays close while you work in Studio.</p>',
+            ],
+
+            /* ========== LEXICON — one term each ========== */
+            [
+                'slug' => 'what-is-momentum',
+                'title' => 'Momentum',
+                'section' => 'the-lexicon',
+                'audience' => 'everyone',
+                'subtitle' => 'Is this story getting attention this week?',
                 'menu_order' => 10,
                 'feature_url' => $explore,
-                'feature_label' => 'Sort Explore by Momentum',
-                'body' => '<p><strong>Momentum</strong> answers: “Is this story getting readership <em>right now</em>?” It is the backbone of Trending-style shelves.</p>
-<p>The base blend weights recent (≈7-day) channels: opens, unique readers, completions, follows, and reviews. Caps inside the formula stop any single spike from running away. The final stored Momentum is then multiplied by a <strong>recent-activity confidence</strong> factor: until your recent unique readers approach the site’s typical strong band, the score stays deliberately muted.</p>
-<p class="hw-gb-note"><strong>Common misconception:</strong> Momentum is not “total views ever.” A quiet week after a viral month will cool Momentum even if lifetime stats look huge.</p>
-<p><strong>Consistency</strong> is the public cadence score for rankings and Collections. <strong>Rising</strong> (<code>hw_rising_score</code>) may still be computed for benchmarks but is no longer a public shelf name.</p>
-<h3>For authors</h3>
-<p>In Studio Analytics, Momentum is the hero “is this heating up?” chip. If it is low after you publish: check that chapters are actually being opened (Tracking), then protect cadence — Almanac Consistency and the Reading tab’s session depth matter more than chasing a viral day. Confidence dampening keeps early Momentum muted on purpose.</p>',
+                'feature_label' => 'Browse by Momentum',
+                'body' => '<p><strong>Momentum</strong> is “is anyone reading this <em>lately</em>?” Think of it as this week’s buzz.</p>
+<p><strong>What feeds it</strong> (roughly the last seven days):</p>
+<ul>
+<li>Chapter opens</li>
+<li>New unique readers</li>
+<li>Chapter finishes / completions</li>
+<li>New follows</li>
+<li>New reviews</li>
+</ul>
+<p>Opens and new readers matter most; finishes, follows, and reviews still count. Huge lifetime totals do not rescue a quiet week — Momentum cools when recent activity cools.</p>
+<p>Brand-new stories often look soft here. The site waits for real recent readers before letting the number climb, so one lucky day does not look like a permanent trend. Trending rails usually also require a modest amount of recent activity before a title can appear at all.</p>
+<p><strong>Authors:</strong> if Momentum is low after you publish, check whether chapters are actually being opened, then keep a steady schedule. A viral day matters less than readers coming back. Popular is broader fame; Consistency is update rhythm; Momentum is the near-term pulse.</p>',
+            ],
+            [
+                'slug' => 'critically-acclaimed',
+                'title' => 'Critically Acclaimed',
+                'section' => 'the-lexicon',
+                'audience' => 'everyone',
+                'subtitle' => 'Readers rate it highly and say they’d recommend it.',
+                'menu_order' => 12,
+                'feature_url' => $collections,
+                'feature_label' => 'Browse Collections',
+                'body' => '<p><strong>Critically Acclaimed</strong> highlights stories people rate well and would recommend to a friend.</p>
+<p><strong>What feeds it</strong></p>
+<ul>
+<li>The story’s public rating score (the weighted stars, not a raw one-star pile-up).</li>
+<li>How many ratings exist — a handful of glowing early reviews will not instantly crown a story.</li>
+<li>The share of raters who marked “I’d recommend this.”</li>
+</ul>
+<p>Roughly half the signal is quality-with-enough-sample; the rest is recommend percent. That is why leaving a thoughtful recommend mark matters as much as the stars themselves.</p>
+<p>Look for it on Collections and ranking boards that care about praise — not on “most opens this week.” For how stars become the public score, see <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>.</p>',
             ],
             [
                 'slug' => 'what-is-a-fan',
-                'title' => 'What is a Fan?',
+                'title' => 'What Is a Fan?',
                 'section' => 'the-lexicon',
                 'audience' => 'everyone',
-                'subtitle' => 'Fans are commitment signals — not every unique reader.',
+                'subtitle' => 'Someone who stuck around — not everyone who opened chapter one.',
                 'menu_order' => 20,
-                'body' => '<p>On HearthWrite, a <strong>fan</strong> is a reader who left a commitment signal — not someone who merely opened chapter one.</p>
-<p>Audience analytics treat fans as unique readers with interactions such as <strong>follow</strong> or <strong>list add</strong> in a time range. Legacy favorite rows still count as following where migration mapped them.</p>
-<dl class="hw-gb-dl">
-<dt>Reader</dt><dd>Someone who opened chapters (unique reader counters).</dd>
-<dt>Fan</dt><dd>Reader with commitment (follow / list).</dd>
-<dt>Strong Fans (counter)</dt><dd>Story meta <code>hw_fan_counter</code> / <code>hw_strong_fan_count</code> — how many readers cleared a “strong fan” threshold. Their share of unique readers feeds Studio Fan Score.</dd>
-<dt>Dedication badge</dt><dd>Per-reader tier on story community / chapter discussion (New Reader → Kindling → Ember → Hearthbound → Chronicle) — not the story Fan Score.</dd>
-</dl>
-<p class="hw-gb-note">Following is the high-intent shelf action. Library reading status (Currently Reading, Want to Read, Completed…) organizes <em>your</em> shelf — related to loyalty scoring but not the same as “fan.”</p>',
+                'body' => '<p>On HearthWrite, a <strong>fan</strong> is a reader who showed real interest — usually by following the story or putting it on a list — not someone who only peeked at the first chapter.</p>
+<p>That matters because authors and shelves care about commitment, not raw page hits.</p>
+<ul>
+<li><strong>Reader</strong> — opened chapters.</li>
+<li><strong>Fan</strong> — followed or listed the story (committed).</li>
+<li><strong>Strong fan</strong> — crossed a higher “this person really cares” bar. Authors see how many of those they have in Studio.</li>
+</ul>
+<p>Your Library status (Currently Reading, Want to Read, Finished…) is for <em>you</em>. Following is the public “keep me updated” signal.</p>',
+            ],
+            [
+                'slug' => 'follow',
+                'title' => 'Follow',
+                'section' => 'the-lexicon',
+                'audience' => 'everyone',
+                'subtitle' => '“Keep me with this serial.”',
+                'menu_order' => 81,
+                'body' => '<p><strong>Follow</strong> means you want updates and you are investing in the story. Followed stories can notify you when new chapters land (if you leave that preference on).</p>
+<p>Follow counts also help the site understand which stories have a real audience — not just casual browsers.</p>
+<p>Following is not the same as Favorite, and it is not the same as setting a Library status.</p>',
+            ],
+            [
+                'slug' => 'favorite',
+                'title' => 'Favorite',
+                'section' => 'the-lexicon',
+                'audience' => 'everyone',
+                'subtitle' => 'A personal “I love this” bookmark.',
+                'menu_order' => 82,
+                'body' => '<p><strong>Favorite</strong> is your heart-mark for a story you especially care about. It is separate from Follow.</p>
+<p>Use Follow when you want to keep up with new chapters. Use Favorite when you want a quick personal shortlist of favorites.</p>',
+            ],
+            [
+                'slug' => 'library-status',
+                'title' => 'Library Status',
+                'section' => 'the-lexicon',
+                'audience' => 'everyone',
+                'subtitle' => 'Currently Reading, Want to Read, Finished — your shelf labels.',
+                'menu_order' => 83,
+                'feature_url' => $library,
+                'feature_label' => 'Open Library',
+                'body' => '<p>Library statuses organize <em>your</em> reading life: currently reading, want to read, finished, and similar labels.</p>
+<p>They help you find things again. They are not the same as Follow (public commitment) or Favorite (personal heart).</p>',
+            ],
+            [
+                'slug' => 'continue-reading',
+                'title' => 'Continue Reading',
+                'section' => 'the-lexicon',
+                'audience' => 'everyone',
+                'subtitle' => 'Pick up where you left off.',
+                'menu_order' => 84,
+                'feature_url' => $library,
+                'feature_label' => 'Open Library',
+                'body' => '<p><strong>Continue Reading</strong> remembers the chapter you were on and offers a one-tap return.</p>
+<p>It is personal progress — not a ranking score and not a public badge.</p>',
+            ],
+            [
+                'slug' => 'chapter-likes',
+                'title' => 'Chapter Likes',
+                'section' => 'the-lexicon',
+                'audience' => 'everyone',
+                'subtitle' => 'A quick “this chapter landed” while you read.',
+                'menu_order' => 85,
+                'body' => '<p>Inside the chapter reader you can like a chapter. Story pages may show heart counts on the chapter list.</p>
+<p>Likes are about that chapter. They are not the same as following the whole story, and they are not one of the big shelf scores like Momentum or Popular.</p>',
+            ],
+            [
+                'slug' => 'unique-readers',
+                'title' => 'Unique Readers',
+                'section' => 'the-lexicon',
+                'audience' => 'author',
+                'subtitle' => 'How many distinct people engaged — not how many times a page loaded.',
+                'menu_order' => 70,
+                'body' => '<p><strong>Unique readers</strong> counts distinct people who engaged with the story.</p>
+<p>One person refreshing chapter one ten times still counts as one unique reader. Authors use this to tell “real audience size” apart from raw clicks.</p>',
+            ],
+            [
+                'slug' => 'views-and-opens',
+                'title' => 'Views & Opens',
+                'section' => 'the-lexicon',
+                'audience' => 'author',
+                'subtitle' => 'How often chapters were opened.',
+                'menu_order' => 71,
+                'body' => '<p><strong>Views</strong> (or opens) count chapter open events. The same reader can open many times.</p>
+<p>High views with low unique readers usually means a small group rereading or refreshing — useful context, not the same as a huge audience.</p>',
+            ],
+            [
+                'slug' => 'bounce-rate',
+                'title' => 'Bounce Rate',
+                'section' => 'the-lexicon',
+                'audience' => 'author',
+                'subtitle' => 'People who leave after barely starting.',
+                'menu_order' => 72,
+                'body' => '<p><strong>Bounce</strong> means a reader left after only shallow contact — they did not settle in.</p>
+<p>High bounce with weak early retention often points at the opening chapters: hook, clarity, or first-impression friction — not at shelf ranking.</p>',
+            ],
+            [
+                'slug' => 'commons-trust',
+                'title' => 'Community Trust',
+                'section' => 'the-lexicon',
+                'audience' => 'author',
+                'subtitle' => 'Reputation from community participation across the site.',
+                'menu_order' => 35,
+                'feature_url' => $communities,
+                'feature_label' => 'Open Communities',
+                'body' => '<p><strong>Community Trust</strong> (Commons Trust) is your standing from participating thoughtfully across the site — helpful votes on community posts and replies, Suggestions, and reviews, plus a little credit for account age and Weekly Prompt participation.</p>
+<p><strong>What it does</strong></p>
+<ul>
+<li>It can influence how much weight your <em>story reviews</em> carry when the public rating score is calculated.</li>
+<li>It shows on your profile as a trust signal — not as an RPG level.</li>
+</ul>
+<p><strong>What it is not</strong></p>
+<ul>
+<li>Not Wanderer or Emberwright XP.</li>
+<li>Not Dedication on a story community name.</li>
+<li>Not Fan Score in Studio.</li>
+<li>Not something Embers or Wisps can buy.</li>
+</ul>
+<p>Self-votes do not count. Trading reciprocal “you upvote me, I upvote you” pairs are dampened. Chapter comment upvotes are conversation feedback — they do not feed Trust.</p>',
             ],
             [
                 'slug' => 'fan-score-vs-fandom',
                 'title' => 'Fan Score vs Dedication',
                 'section' => 'the-lexicon',
-                'audience' => 'author',
-                'subtitle' => 'Quick contrast — full definitions live in Almanac.',
+                'audience' => 'everyone',
+                'subtitle' => 'Two different ideas that people mix up.',
                 'menu_order' => 30,
-                'feature_url' => add_query_arg(['hw_dashboard' => 'almanac'], $studio),
-                'feature_label' => 'Open Author’s Almanac',
-                'body' => '<p>Need the definition of one concept? Open Studio → Almanac and tap <strong>Fan Score</strong>, <strong>Dedication</strong>, <strong>Fan Loyalty</strong>, <strong>Fan Strength</strong>, or <strong>Strong-fan share</strong> — each has its own page.</p>
-<p class="hw-gb-note"><strong>Fan Score</strong> = story-level devotion in Studio. <strong>Dedication</strong> = per-reader community badge. <strong>Commons trust</strong> = platform reputation (review weight). They must not share a UI name.</p>',
+                'body' => '<p>Easy split:</p>
+<ul>
+<li><strong><a href="' . $topic('fan-score') . '">Fan Score</a></strong> — for authors, in Studio. “How devoted is this story’s audience overall?”</li>
+<li><strong><a href="' . $topic('dedication') . '">Dedication</a></strong> — beside someone’s name in a story’s community. “How devoted is <em>this reader</em> to <em>this</em> story?”</li>
+</ul>
+<p>They never share a label on purpose. If you only remember one thing: Fan Score is the story; Dedication is the person.</p>',
             ],
             [
                 'slug' => 'fan-strength-and-loyalty',
                 'title' => 'Fan Strength & Fan Loyalty',
                 'section' => 'the-lexicon',
                 'audience' => 'author',
-                'subtitle' => 'See Almanac for each definition.',
+                'subtitle' => 'Two building blocks of Fan Score.',
                 'menu_order' => 40,
-                'feature_url' => add_query_arg(['hw_dashboard' => 'almanac'], $studio),
-                'feature_label' => 'Open Author’s Almanac',
-                'body' => '<p>Studio Almanac defines <strong>Fan Strength</strong> and <strong>Fan Loyalty</strong> on separate pages. Both are 0–100 inputs to Fan Score — Strength is intensity relative to reach; Loyalty is stickiness (stay and finish).</p>',
+                'feature_url' => $analytics_reception,
+                'feature_label' => 'Open Reception',
+                'body' => '<p>Authors: Fan Score is built from a few pieces. The two you will hear most are:</p>
+<ul>
+<li><strong><a href="' . $topic('fan-loyalty') . '">Fan Loyalty</a></strong> — do readers stay and finish?</li>
+<li><strong><a href="' . $topic('fan-strength') . '">Fan Strength</a></strong> — when people show up, how hard do they commit?</li>
+</ul>
+<p>Each has its own page. Open those when a Studio chart mentions them.</p>',
             ],
             [
                 'slug' => 'hidden-gem-bingeable-acclaim',
-                'title' => 'Hidden Gem, Bingeable & Critically Acclaimed',
+                'title' => 'Quality Shelves at a Glance',
                 'section' => 'the-lexicon',
                 'audience' => 'everyone',
-                'subtitle' => 'Quality and depth shelves — not “most opens.”',
+                'subtitle' => 'Hidden Gem, Bingeable, and Critically Acclaimed — three different compliments.',
                 'menu_order' => 50,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<dl class="hw-gb-dl">
-<dt>Hidden Gem</dt><dd>Rewards strong weighted ratings and chapter-3 retention while penalizing huge absolute reach. Underdogs with quality rise; already-massive hits are less “hidden.” Confidence scales with lifetime unique readers.</dd>
-<dt>Bingeable</dt><dd>Blends average chapters per session, story completion rate, and chapter-3 retention. It asks whether sessions go deep and whether readers finish — not whether the title is famous.</dd>
-<dt>Critically Acclaimed</dt><dd>Weighted stars tempered by review-count confidence, plus recommend percent. A few glowing early reviews do not equal a locked “acclaim” trophy.</dd>
-</dl>
-<p>Popular is the reach-heavy cousin (snapshot-owned). Momentum is the recency cousin. These three are the “how good / how deep / how praised” set.</p>',
+                'body' => '<p>Three shelves people mix up:</p>
+<ul>
+<li><strong><a href="' . $topic('hidden-gem') . '">Hidden Gem</a></strong> — excellent with a smaller crowd.</li>
+<li><strong><a href="' . $topic('bingeable') . '">Bingeable</a></strong> — once people start, they keep going.</li>
+<li><strong><a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a></strong> — strong ratings and recommendations.</li>
+</ul>
+<p>None of these simply mean “most clicks.” Popular is the “lots of people know this” cousin; Momentum is “hot this week.”</p>',
             ],
             [
                 'slug' => 'popular-vs-rising',
                 'title' => 'Popular vs Consistency',
                 'section' => 'the-lexicon',
                 'audience' => 'everyone',
-                'subtitle' => 'Lifetime fame versus steady publishing rhythm.',
+                'subtitle' => 'Fame versus a steady publishing rhythm.',
                 'menu_order' => 55,
-                'body' => '<p><strong>Popular</strong> is rebuilt during homepage/collections snapshot jobs. It blends percentile ranks for unique readers, follows, and rating quality (with confidence from rating count), then compresses the top end so one mega-hit does not permanently flatten the scale.</p>
-<p><strong>Consistency</strong> rewards reliable update cadence — the public replacement for Rising on rankings, Collections, and Explore. Rising meta may still exist for internal benchmarks.</p>
-<p class="hw-gb-note">If Popular looks stale for a day, wait for the snapshot — it is not recalculated on every chapter open.</p>',
+                'body' => '<p><strong><a href="' . $topic('popular') . '">Popular</a></strong> is about reach and solid ratings across the catalog — the “lots of people know this, and it holds up” shelf.</p>
+<p><strong><a href="' . $topic('consistency') . '">Consistency</a></strong> is about showing up on a reliable chapter schedule.</p>
+<p>A story can be Consistent without being Popular yet, and Popular without updating every week. They answer different questions.</p>',
             ],
             [
                 'slug' => 'confidence-and-snapshots',
-                'title' => 'Confidence Dampening & Snapshots',
+                'title' => 'Why Scores Change Slowly',
                 'section' => 'the-lexicon',
-                'audience' => 'author',
-                'subtitle' => 'See Almanac → Confidence and Snapshots.',
+                'audience' => 'everyone',
+                'subtitle' => 'Quiet early numbers, and shelves that rebuild on a schedule.',
                 'menu_order' => 60,
-                'feature_url' => add_query_arg(['hw_dashboard' => 'almanac'], $studio),
-                'feature_label' => 'Open Author’s Almanac',
-                'body' => '<p>Studio Almanac defines <strong>Confidence</strong> and <strong>Snapshots</strong> on separate pages. Short version: new stories stay muted on purpose; shelves rebuild from snapshot jobs, not live full-catalog SQL.</p>',
+                'body' => '<p>Two calming facts:</p>
+<ul>
+<li><strong><a href="' . $topic('confidence') . '">Confidence</a></strong> — small audiences (or quiet recent weeks) keep scores muted so noise does not look like destiny. Lifetime audience confidence and recent-activity confidence both exist.</li>
+<li><strong><a href="' . $topic('snapshots') . '">Snapshots</a></strong> — homepage and Collections shelves refresh on a schedule, so a shelf can look unchanged for a little while even after you publish.</li>
+</ul>
+<p>If something looks “stuck,” wait for the next refresh before assuming anything is broken. Explore lanes can feel fresher because they filter live score meta. Full pipeline: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
             ],
             [
                 'slug' => 'retention-bounce-uniques',
-                'title' => 'Retention, Bounce, Uniques & Views',
+                'title' => 'Audience Size Words',
                 'section' => 'the-lexicon',
                 'audience' => 'author',
-                'subtitle' => 'Roundup — Almanac has Retention and Drop-off alone.',
-                'menu_order' => 70,
-                'feature_url' => add_query_arg(['hw_dashboard' => 'almanac'], $studio),
-                'feature_label' => 'Open Author’s Almanac',
-                'body' => '<p>For single definitions used in Studio, open Almanac → <strong>Retention</strong> or <strong>Drop-off</strong>.</p>
-<dl class="hw-gb-dl">
-<dt>Unique readers</dt><dd>Distinct reader identities who engaged the story (not raw hit counts).</dd>
-<dt>Views / opens</dt><dd>Chapter open events — one reader can open many times.</dd>
-<dt>Bounce rate</dt><dd>Readers who leave after shallow contact — high bounce with low retention is a cold open problem.</dd>
-<dt>Avg chapters / session</dt><dd>How deep a typical sitting goes — core bingeability input.</dd>
-</dl>',
+                'subtitle' => 'Uniques, views, bounce — quick pointers.',
+                'menu_order' => 73,
+                'body' => '<p>Authors often see these side by side:</p>
+<ul>
+<li><a href="' . $topic('unique-readers') . '">Unique readers</a></li>
+<li><a href="' . $topic('views-and-opens') . '">Views &amp; opens</a></li>
+<li><a href="' . $topic('bounce-rate') . '">Bounce rate</a></li>
+<li><a href="' . $topic('retention') . '">Retention</a> and <a href="' . $topic('drop-off') . '">Drop-off</a></li>
+</ul>
+<p>Each page is short on purpose.</p>',
             ],
             [
                 'slug' => 'follow-favorite-library-status',
-                'title' => 'Follow, Favorite & Library Status',
+                'title' => 'Follow, Favorite & Library',
                 'section' => 'the-lexicon',
                 'audience' => 'everyone',
-                'subtitle' => 'Three different reader intents that feed different systems.',
+                'subtitle' => 'Three buttons, three jobs.',
                 'menu_order' => 80,
-                'body' => '<dl class="hw-gb-dl">
-<dt>Follow</dt><dd>High-intent “keep me with this serial.” Feeds follow counts, conversion rates, fandom, and fan definitions.</dd>
-<dt>Favorite</dt><dd>Separate high-intent bookmark/heart for the story — not the same toggle as Follow.</dd>
-<dt>Library / reading status</dt><dd>Currently Reading, Want to Read, Completed, and related states organize <em>your</em> Library and inform loyalty/completion style metrics.</dd>
-<dt>Continue Reading</dt><dd>Progress from chapter tracking — where you left off — not a discovery score.</dd>
-</dl>
-<p>Chapter likes inside the reader are chapter-local engagement; they are not the public discovery family.</p>',
+                'body' => '<p>Quick map:</p>
+<ul>
+<li><a href="' . $topic('follow') . '">Follow</a> — keep me with this serial.</li>
+<li><a href="' . $topic('favorite') . '">Favorite</a> — personal heart bookmark.</li>
+<li><a href="' . $topic('library-status') . '">Library status</a> — organize your shelf.</li>
+<li><a href="' . $topic('continue-reading') . '">Continue Reading</a> — resume progress.</li>
+</ul>
+<p>Mixing these up is the most common reader confusion — and it is normal. Use whichever matches what you meant.</p>',
+            ],
+            [
+                'slug' => 'wanderer-and-emberwright',
+                'title' => 'Wanderer & Emberwright',
+                'section' => 'the-lexicon',
+                'audience' => 'everyone',
+                'subtitle' => 'Two progress tracks on your profile: reading and writing.',
+                'menu_order' => 90,
+                'feature_url' => $profile,
+                'feature_label' => 'Open Profile',
+                'body' => '<p>Your profile has two paths that never share points:</p>
+<ul>
+<li><strong>Wanderer</strong> — grows as you read, shelf, rate, join communities, keep reading streaks, and play Weekly Prompts. Tiers climb from Kindling toward Chronicle Keeper.</li>
+<li><strong>Emberwright</strong> — grows as you publish and gather an audience. Empty until you light a story; then it climbs the author ladder (Ember Spark → Rising Flame → Established Hearth → Hearthbound → Legend of the Ember).</li>
+</ul>
+<p><strong>How XP arrives</strong></p>
+<p>Actions grant XP with daily caps (so grinding all night does not empty the ladder overnight). Many grants are one-time per chapter, review, or prompt so refreshing a page does not farm points. Daily and weekly <a href="' . $topic('daily-and-weekly-goals') . '">Progress goals</a> pay a small bonus on top of the base action — they do not replace it.</p>
+<p>Official Job Board work pays <strong>Wisps</strong>, not XP. Peer jobs settle Embers between members. Community Trust stays a separate citizenship score.</p>
+<p>The Paths UI unlocks after a few chapter completes, any published story, or an explicit opt-in — so new accounts are not buried in RPG chrome on day one.</p>
+<p>Badges level up in families (bronze through ember metals). Story hero badges celebrate the <em>story</em>; your personal badge wall celebrates <em>you</em>.</p>',
+            ],
+            [
+                'slug' => 'tiered-badges',
+                'title' => 'Badges',
+                'section' => 'the-lexicon',
+                'audience' => 'everyone',
+                'subtitle' => 'Achievements that rank up as you keep going.',
+                'menu_order' => 95,
+                'feature_url' => $profile,
+                'feature_label' => 'Open Profile',
+                'body' => '<p>Badges come in families. Hit a higher goal and the same badge climbs to a brighter metal — it is not a one-and-done sticker.</p>
+<p>Families cover reading habits, publishing milestones, Weekly Prompt participation (responses, votes, streaks, placements), and more. You can pin a few favorites on your profile showcase.</p>
+<p>Story hero badges (like Hidden Gem on a story page) celebrate the <em>story</em>. Your personal badge wall celebrates <em>you</em>. Different shelves.</p>',
+            ],
+            [
+                'slug' => 'daily-and-weekly-goals',
+                'title' => 'Daily & Weekly Goals',
+                'section' => 'the-hearth',
+                'audience' => 'everyone',
+                'subtitle' => 'Small Progress goals that gently nudge habits — not a second Job Board.',
+                'menu_order' => 48,
+                'feature_url' => $profile,
+                'feature_label' => 'Open Profile',
+                'body' => '<p>On your Profile Progress tab, <strong>Daily</strong> and <strong>Weekly</strong> goals nudge healthy habits. Completing them grants a small XP bonus (on top of the XP you already earn from the action itself).</p>
+<p><strong>Typical daily goals</strong> — read a chapter, react in a community, leave a chapter comment, post in a community.</p>
+<p><strong>Typical weekly goals</strong> — finish a story, publish a chapter, leave a review, submit a Weekly Prompt response, follow a story.</p>
+<p>These are personal Progress goals. The <a href="' . $topic('job-board') . '">Job Board</a> is separate: official callings pay Wisps; peer callings stake Embers. Goals never buy Trust, ratings weight, or organic shelf scores.</p>',
             ],
 
             /* ========== HEARTH ========== */
             [
                 'slug' => 'what-is-hearthwrite',
-                'title' => 'What is HearthWrite?',
+                'title' => 'What Is HearthWrite?',
                 'section' => 'the-hearth',
                 'audience' => 'everyone',
-                'subtitle' => 'A web-serial hearth: chapters, discovery scores, and community — not a generic blog.',
+                'subtitle' => 'A home for long stories told chapter by chapter.',
                 'menu_order' => 10,
                 'feature_url' => $explore,
                 'feature_label' => 'Explore stories',
-                'body' => '<p>HearthWrite is built for long-form serials. Authors publish chapter by chapter; readers follow progress, rate with multi-axis scores, discuss in story communities, and resurface through score-driven shelves.</p>
-<p>What makes it different from a plain reading site: discovery is <strong>score-materialized</strong> (Momentum, Popular, Hidden Gem, Bingeable, Acclaim, Consistency), author Studio exposes Fan Score / Reflect facts, community shows Dedication badges, and Collections/homepage consume <strong>snapshots</strong> so ranking stays scalable.</p>
-<p>Start with <em>The Lexicon</em> if you want the non-obvious vocabulary; use Workshop/Ledger guides when you are publishing.</p>',
+                'body' => '<p>HearthWrite is for web serials — stories that grow one chapter at a time.</p>
+<p>Readers follow along, rate what they love, talk in Communities and Social, play Weekly Prompts, and find new books on shelves that answer different moods (trending, hidden gems, binge-friendly, and more).</p>
+<p>Authors publish from Writing Studio, see how readers stick around, and grow an audience without needing a separate “blog theme.”</p>
+<p>Scores and shelves come from real reading habits — not from buying a place on the board. Curious how that works? Start with <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a> and <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>.</p>
+<p>New here? Open <a href="' . $topic('getting-started') . '">Getting Started</a>. Curious about a word on a shelf? Open <a href="' . $section('the-lexicon') . '">The Lexicon</a>.</p>',
             ],
             [
                 'slug' => 'getting-started',
                 'title' => 'Getting Started',
                 'section' => 'the-hearth',
                 'audience' => 'everyone',
-                'subtitle' => 'Account, Explore, and the first scores that will stay quiet.',
+                'subtitle' => 'Five minutes to feel at home.',
                 'menu_order' => 20,
                 'feature_url' => $explore,
                 'feature_label' => 'Start exploring',
-                'body' => '<p><strong>Readers:</strong> Explore and Collections surface different intents (filter vs ranked shelves). Sign in so Continue Reading, Follow, ratings, and Library statuses persist to your identity.</p>
-<p><strong>Authors:</strong> Writing Studio → Create Story (or import). Early Momentum and Fan Score will look muted — confidence dampening is intentional until you have real readership. That is not a bug.</p>
-<p>When a metric shows N/A in Studio, the platform is refusing to invent a number. Demo catalog stories exist for layout preview only.</p>',
+                'body' => '<p><strong>If you came to read:</strong> open Home, Explore, or Collections; pick a story that fits your mood; and sign in so progress and follows stick to you. Your Library keeps Continue Reading and shelf labels in one place. Rate thoughtfully when a story earns it — that feeds fair discovery.</p>
+<p><strong>If you came to write:</strong> open Writing Studio → Create Story (or import). Publish a chapter when you are ready. Early numbers in Studio often look quiet — that is Confidence at work until real readers arrive.</p>
+<p><strong>If you came to hang out:</strong> join a Community, skim Social, or try this week’s Weekly Prompt.</p>
+<p>When Studio shows N/A, it means “not enough data yet,” not “your story is broken.”</p>',
+            ],
+            [
+                'slug' => 'account-settings',
+                'title' => 'Settings',
+                'section' => 'the-hearth',
+                'audience' => 'everyone',
+                'subtitle' => 'Password, email, privacy, notifications, and leaving gently.',
+                'menu_order' => 35,
+                'feature_url' => $settings,
+                'feature_label' => 'Open Settings',
+                'body' => '<p>Everything about your account lives under Settings:</p>
+<ul>
+<li><strong>Appearance</strong> — how the site looks while you are signed in.</li>
+<li><strong>Account</strong> — password and email. Confirm your email if you want to import stories or post peer jobs.</li>
+<li><strong>Privacy</strong> — who can see your profile, and whether Explore hides mature or adult titles for you.</li>
+<li><strong>Notifications</strong> — what reaches your inbox and email.</li>
+<li><strong>Data &amp; safety</strong> — download a copy of your data, pause for a while, or schedule leaving.</li>
+</ul>
+<p>Public profile cosmetics (banner, theme accents) live on your Profile under Customize Hearth. Studio → Settings simply links you here.</p>',
+            ],
+            [
+                'slug' => 'pausing-and-deleting',
+                'title' => 'Pause or Leave',
+                'section' => 'the-hearth',
+                'audience' => 'everyone',
+                'subtitle' => 'Take a break — or leave on your terms.',
+                'menu_order' => 36,
+                'feature_url' => $settings . '#safety',
+                'feature_label' => 'Data & safety',
+                'body' => '<p><strong>Pause</strong> if you need quiet. Your stories stay online, but discovery promotion and digests calm down until you come back.</p>
+<p><strong>Delete</strong> waits about two weeks so you can change your mind. Before it runs, choose what happens to your writing:</p>
+<ul>
+<li><strong>Keep stories up (recommended)</strong> — readers keep their bookmarks; the byline becomes “Former author.”</li>
+<li><strong>Unpublish everything</strong> — stories leave public view before the account goes.</li>
+</ul>
+<p>You can cancel deletion any time during the waiting period.</p>',
+            ],
+            [
+                'slug' => 'privacy-and-content-prefs',
+                'title' => 'Privacy & Content Filters',
+                'section' => 'the-hearth',
+                'audience' => 'reader',
+                'subtitle' => 'Who sees your profile, and what Explore shows you.',
+                'menu_order' => 37,
+                'feature_url' => $settings . '#privacy',
+                'feature_label' => 'Privacy settings',
+                'body' => '<p>Choose who can open your public profile: everyone, signed-in members only, or just you. Stories you publish still have their own links.</p>
+<p>You can hide reading activity so visitors do not see your continue-reading cues.</p>
+<p>Mature and Explicit filters change what Explore suggests for you. Opening a link someone sent you still works — these settings are about browsing comfort, not erasing the web.</p>',
+            ],
+            [
+                'slug' => 'notification-preferences',
+                'title' => 'Notification Preferences',
+                'section' => 'the-hearth',
+                'audience' => 'everyone',
+                'subtitle' => 'Choose what pings you — and what stays quiet.',
+                'menu_order' => 38,
+                'feature_url' => $settings . '#notifications',
+                'feature_label' => 'Notification settings',
+                'body' => '<p>Turn categories on or off: new chapters, community replies, reports, Weekly Prompts, badges, Job Board, and a couple of email options.</p>
+<p>Change them in Settings or from the Notifications page — they stay in sync. The inbox is where alerts land; Settings is where you decide what is allowed through.</p>',
+            ],
+            [
+                'slug' => 'your-profile',
+                'title' => 'Your Profile',
+                'section' => 'the-hearth',
+                'audience' => 'everyone',
+                'subtitle' => 'How people meet you on HearthWrite.',
+                'menu_order' => 40,
+                'feature_url' => $profile,
+                'feature_label' => 'Open Profile',
+                'body' => '<p>Your profile is your public hearth: bio, showcase badges, Wanderer and Emberwright seals, and (if you write) the stories you have published.</p>
+<p>Customize Hearth lets you tweak banner, accents, and frame. Site-wide color packs live in Settings → Appearance.</p>
+<p>Privacy settings can limit who sees the profile shell. Your stories keep their own pages either way.</p>',
+            ],
+            [
+                'slug' => 'notifications-inbox',
+                'title' => 'Your Inbox',
+                'section' => 'the-hearth',
+                'audience' => 'everyone',
+                'subtitle' => 'Chapter alerts, replies, badges, and job updates in one place.',
+                'menu_order' => 42,
+                'feature_url' => $notif,
+                'feature_label' => 'Open Notifications',
+                'body' => '<p>The Notifications page is your feed of what happened while you were away — new chapters from followed stories, community replies, Weekly Prompt moments, badges, Job Board updates, and friend or message alerts.</p>
+<p>Filter by type, mark everything read when you are caught up, and adjust preferences if it feels noisy. Preferences in Settings stay in sync with this inbox.</p>',
+            ],
+            [
+                'slug' => 'member-follows-and-friends',
+                'title' => 'Follows & Friends',
+                'section' => 'the-hearth',
+                'audience' => 'everyone',
+                'subtitle' => 'Two ways to connect with other readers and authors.',
+                'menu_order' => 43,
+                'feature_url' => $profile,
+                'feature_label' => 'Open Profile',
+                'body' => '<p><strong>Follow member</strong> is one-way — you stay updated on someone without needing their approval. It is separate from following a <em>story</em>.</p>
+<p><strong>Friends</strong> are mutual. Send a request from their profile; they accept or decline. Friends can message each other when your DM settings allow it.</p>
+<p>See incoming requests on your profile People tab or in Messages.</p>',
+            ],
+            [
+                'slug' => 'direct-messages',
+                'title' => 'Direct Messages',
+                'section' => 'the-hearth',
+                'audience' => 'everyone',
+                'subtitle' => 'Private 1:1 conversations.',
+                'menu_order' => 44,
+                'feature_url' => $messages,
+                'feature_label' => 'Open Messages',
+                'body' => '<p>Messages are private threads between you and one other member. Open <strong>Messages</strong> from the Social menu or the chat icon in the header.</p>
+<p>Start a chat from someone’s profile with the Message button when their settings allow it.</p>
+<p>New message alerts also appear in Notifications — tap through to the thread.</p>',
+            ],
+            [
+                'slug' => 'dm-privacy',
+                'title' => 'Who Can Message You',
+                'section' => 'the-hearth',
+                'audience' => 'everyone',
+                'subtitle' => 'Control who can start a private conversation.',
+                'menu_order' => 45,
+                'feature_url' => $settings . '#privacy',
+                'feature_label' => 'Privacy settings',
+                'body' => '<p>In Settings → Privacy, choose:</p>
+<ul>
+<li><strong>Everyone signed in</strong> — any member can message you unless you block them</li>
+<li><strong>Friends only</strong> — mutual friends can start new threads (default)</li>
+<li><strong>Nobody</strong> — no new conversations; existing threads stay readable</li>
+</ul>
+<p>Blocking always overrides these rules.</p>',
+            ],
+            [
+                'slug' => 'blocking-members',
+                'title' => 'Blocking',
+                'section' => 'the-hearth',
+                'audience' => 'everyone',
+                'subtitle' => 'Stop contact when you need to.',
+                'menu_order' => 46,
+                'feature_url' => $settings . '#privacy',
+                'feature_label' => 'Blocked list',
+                'body' => '<p>Block from someone’s profile. Blocked members cannot message you, send friend requests, or post on your guestbook.</p>
+<p>Manage your blocked list in Settings → Privacy. Unblock anytime.</p>',
             ],
 
             /* ========== LIBRARY ========== */
@@ -214,293 +645,385 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'Finding Stories',
                 'section' => 'the-library',
                 'audience' => 'reader',
-                'subtitle' => 'Explore sorts map to the public score family.',
+                'subtitle' => 'Home for moods, Explore to filter, Collections for curated shelves.',
                 'menu_order' => 10,
                 'feature_url' => $explore,
                 'feature_label' => 'Open Explore',
-                'body' => '<p>Explore filters (genre, tags, status, length, rating) combine with sorts that read stored meta: Momentum, Consistency, Popularity, Hidden Gem, Bingeability, Acclaim/Critical — plus catalog sorts. Legacy Rising / Fandom sorts are retired from public UI.</p>
-<p>Collections is the curated shelf room rebuilt from the collections snapshot (Critically Acclaimed, Consistency, Hidden Gems, Trending, etc.). It is the same discovery language as the homepage rails, not a separate invented ranking world.</p>
-<p>Header search is for quick title/author hits; use Explore when you care which <em>score family</em> is driving the order.</p>',
+                'body' => '<p><strong>Home</strong> surfaces Continue Reading, trending heat, genre doorways, Weekly Prompt invitations, and other living rails — a starting hearth, not a full catalog.</p>
+<p><strong>Explore</strong> is the toolbox: genre, tags, length, status, ranking lanes (Momentum, Hidden Gem, and friends), plus catalog sorts like title or word count. Use it when you know what you want.</p>
+<p><strong>Collections</strong> is the curated room — shelves like Trending, Hidden Gems, Critically Acclaimed, and binge-friendly lists already arranged for you. Leaderboard-style shelves live there too.</p>
+<p>Header search is for quick title or author hits. The <a href="' . $topic('social-activity') . '">Social feed</a> is for people and posts, not story discovery.</p>
+<p>If a sort name is unfamiliar, open <a href="' . $section('the-lexicon') . '">The Lexicon</a> or <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
+            ],
+            [
+                'slug' => 'using-explore',
+                'title' => 'Using Explore',
+                'section' => 'the-library',
+                'audience' => 'reader',
+                'subtitle' => 'Lanes, sorts, and filters — without the mystery.',
+                'menu_order' => 12,
+                'feature_url' => $explore,
+                'feature_label' => 'Open Explore',
+                'body' => '<p>Start with a genre or tag if you have a craving. Add length or status if you want something short, ongoing, or complete.</p>
+<p><strong>Ranking lanes</strong> (under search) pick which discovery question to ask first — Momentum, Consistency, Popular, Hidden Gem, Bingeable, Critically Acclaimed, and similar. Leaving the lane empty falls back to that lane’s natural order.</p>
+<p><strong>Sort by</strong> is separate: catalog sorts like title, word count, or chapter count, with an ascending/descending toggle. Lane and Sort by can combine — mood first, then tidy the list.</p>
+<p>Mood cheat sheet:</p>
+<ul>
+<li>Want something lively right now → Momentum</li>
+<li>Want a steady updater → Consistency</li>
+<li>Want a quiet standout → Hidden Gem</li>
+<li>Want something easy to sink into → Bingeable</li>
+<li>Want praise and recommendations → Critically Acclaimed / Acclaim</li>
+<li>Want broad reach that still holds up → Popular</li>
+</ul>
+<p>Your mature/adult filters in Settings change what appears for you here. Scores behind the lanes are explained in <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
+            ],
+            [
+                'slug' => 'using-collections',
+                'title' => 'Using Collections',
+                'section' => 'the-library',
+                'audience' => 'reader',
+                'subtitle' => 'Ready-made shelves for different moods.',
+                'menu_order' => 14,
+                'feature_url' => $collections,
+                'feature_label' => 'Browse Collections',
+                'body' => '<p>Collections gathers stories into themed shelves — trending heat, hidden gems, binge-friendly reads, critical favorites, steady updaters, popular titles, and more.</p>
+<p>Shelves refresh on a <a href="' . $topic('snapshots') . '">snapshot</a> schedule, so they can lag a little behind a brand-new chapter. That keeps browsing fast and fair.</p>
+<p>Handy shelf → score map:</p>
+<ul>
+<li>Trending → <a href="' . $topic('what-is-momentum') . '">Momentum</a></li>
+<li>Popular → <a href="' . $topic('popular') . '">Popular</a></li>
+<li>Hidden Gems → <a href="' . $topic('hidden-gem') . '">Hidden Gem</a></li>
+<li>Binge → <a href="' . $topic('bingeable') . '">Bingeable</a></li>
+<li>Critically loved → <a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a></li>
+<li>Steady updaters → <a href="' . $topic('consistency') . '">Consistency</a></li>
+</ul>
+<p>Leaderboard-style shelves live here too — there is no separate Rankings page. Explore filters the same score family with more precision.</p>',
+            ],
+            [
+                'slug' => 'using-rankings',
+                'title' => 'Ranked shelves',
+                'section' => 'the-library',
+                'audience' => 'reader',
+                'subtitle' => 'How discovery scores show up on Collections.',
+                'menu_order' => 16,
+                'feature_url' => $collections,
+                'feature_label' => 'Browse Collections',
+                'body' => '<p>Ranked shelves on Collections answer one question at a time — Momentum, Popular, Hidden Gem, Consistency, and the rest.</p>
+<p>They use the same snapshot scores as Explore lanes. Browse moods on Collections; filter precisely on Explore. Scores stay quiet early on purpose (<a href="' . $topic('confidence') . '">Confidence</a>), and shelves rebuild on a clock (<a href="' . $topic('snapshots') . '">Snapshots</a>).</p>
+<p>Deep dive: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>. Short public page: <a href="' . esc_url($how_rankings) . '">How Rankings Work</a>.</p>',
             ],
             [
                 'slug' => 'reading-a-story',
                 'title' => 'Reading a Story',
                 'section' => 'the-library',
                 'audience' => 'reader',
-                'subtitle' => 'TOC hearts are counts; likes happen in the chapter reader.',
+                'subtitle' => 'From the story page into the chapter reader.',
                 'menu_order' => 20,
-                'body' => '<p>Story pages carry cover, synopsis, public ratings, tabs (chapters, reviews, community…), and discovery-facing fan metrics where enabled.</p>
-<p>The table of contents shows chapter hearts as <strong>counts</strong> — liking is an action inside the immersive chapter reader, which also tracks progress, discussion, and reading tools.</p>
-<p>Multi-axis ratings (story, characters, worldbuilding, writing, pacing) feed the confidence-aware public score — early sparse reviews do not instantly crown Acclaim.</p>',
+                'body' => '<p>A story page shows the cover, synopsis, public rating, chapter list, reviews, Art (when the author shares it), and community tabs.</p>
+<p>Open a chapter to enter the reader — that is where you like chapters, leave chapter discussion, and adjust reading comfort (font size, theme, and so on). Progress is remembered for Continue Reading when you are signed in (or via a guest key until you merge into an account).</p>
+<p>When you rate a story you can score overall quality plus categories like characters, world, writing, and pacing, plus a recommend mark. Early reviews matter, but the site does not let a tiny sample pretend to be final judgment — see <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>.</p>
+<p>Follow keeps you with the serial. Favorite is a personal heart. Library status organizes <em>your</em> shelf. Chapter likes celebrate a single chapter. Different buttons, different jobs.</p>',
             ],
             [
                 'slug' => 'continue-reading-and-library',
-                'title' => 'Continue Reading & Library',
+                'title' => 'Your Library',
                 'section' => 'the-library',
                 'audience' => 'reader',
-                'subtitle' => 'Progress and status are personal systems, not shelf scores.',
+                'subtitle' => 'Continue Reading, statuses, and personal lists.',
                 'menu_order' => 30,
                 'feature_url' => $library,
                 'feature_label' => 'Open Library',
-                'body' => '<p>Library gathers Continue Reading, statuses, and custom lists. Progress comes from chapter tracking marks/sessions.</p>
-<p>Statuses help you organize; Follow/Favorite are separate public commitment signals that feed fan definitions and discovery inputs. Mixing them up is the most common reader confusion.</p>',
+                'body' => '<p>Library is your personal shelf. Continue Reading brings you back mid-story — the same habit Home surfaces on the Evening Desk / continue rail when you have open books.</p>
+<p>Statuses (Currently Reading, Want to Read, Finished, and similar) and custom lists keep want-to-reads and finished books tidy. Changing a status can also nudge Wanderer Progress goals.</p>
+<p>Follow and Favorite still live on the story — Library is where you organize the journey for yourself. Privacy settings can hide reading activity from visitors to your profile without removing your own Library.</p>',
             ],
             [
                 'slug' => 'ratings-and-reviews',
                 'title' => 'Ratings & Reviews',
                 'section' => 'the-library',
                 'audience' => 'everyone',
-                'subtitle' => 'Weighted stars, recommend rate, and review helpfulness.',
+                'subtitle' => 'Stars, written thoughts, and “would you recommend this?”',
                 'menu_order' => 40,
-                'body' => '<p>Reviews can include overall + category stars and written text. Public story scores use confidence-adjusted weighting so thin early samples do not dominate.</p>
-<p><strong>Recommend percent</strong> feeds Critically Acclaimed. Helpful votes on reviews are peer signal; community reputation can influence review trust over time.</p>
-<p>Author Reflect surfaces rating count, weighted rating, recommend percent, and conversion rates — see the Lexicon for definitions.</p>',
+                'body' => '<p>On a story page, open the review tools to leave:</p>
+<ul>
+<li><strong>Overall</strong> stars (1–5) — required for your rating to count toward the public score.</li>
+<li>Optional category stars — story, characters, worldbuilding, writing, pacing.</li>
+<li><strong>Recommend?</strong> — yes or no; this feeds Critically Acclaimed.</li>
+<li>Optional written review — other readers can mark it helpful.</li>
+</ul>
+<p>You get one review per story; editing replaces the previous version. Guests can rate while browsing; signing in merges that progress into your account.</p>
+<p>The public score on the story is a <em>weighted, sample-aware</em> roll-up — not a raw average. Progress in the story, review quality, Commons Trust, and anti-spam checks all shape how much your review moves the needle. Full walkthrough: <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>.</p>
+<p>Authors see counts, averages, recommend trends, and Fan Score context under Studio → Reception.</p>',
             ],
 
-            /* ========== ALMANAC ========== */
+            /* ========== ALMANAC (Studio + discovery literacy) ========== */
             [
                 'slug' => 'authors-almanac',
-                'title' => 'Author’s Almanac (Studio)',
+                'title' => 'Author’s Almanac',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Studio literacy for Analytics + Desk — not the public Guidebook.',
+                'subtitle' => 'Short definitions for Studio tools — inside Writing Studio.',
                 'menu_order' => 5,
                 'feature_url' => add_query_arg(['hw_dashboard' => 'almanac'], $studio),
-                'feature_label' => 'Open Author’s Almanac',
-                'body' => '<p>The public <strong>Guidebook</strong> (main nav) covers reading, Library, communities, and platform language for everyone. The <strong>Author’s Almanac</strong> lives inside Writing Studio and only surfaces author guides that explain <em>Studio tools</em>.</p>
+                'feature_label' => 'Open Almanac',
+                'body' => '<p>The public Guidebook explains the whole site. The <strong>Author’s Almanac</strong> sits inside Writing Studio and keeps author-focused definitions close while you work.</p>
+<p>Two shelves inside it:</p>
 <ul>
-<li><strong>Analytics Pulse</strong> — one definition page per Studio concept (Fan Score, Momentum, Retention…).</li>
-<li><strong>Studio Desk</strong> — create, import, schedule chapters, and manage stories.</li>
-<li>Same <code>hw_guide</code> articles — Almanac filters; it does not fork a second wiki.</li>
-<li>Analytics dotted terms hover for a one-line blurb and open that term’s definition.</li>
+<li><strong>Analytics Pulse</strong> — what Fan Score, Momentum, Retention, and friends mean.</li>
+<li><strong>Studio Desk</strong> — create, import, schedule, and manage.</li>
 </ul>
-<p class="hw-gb-note">Reader how-tos and everyone Lexicon roundups stay in the Guidebook hub — they are intentionally omitted from Almanac.</p>',
+<p>On Analytics charts, dotted terms open the matching Almanac page. Reader how-tos stay in the main Guidebook on purpose.</p>',
             ],
-
-            /* ========== ALMANAC PULSE DEFINITIONS (one concept each) ========== */
             [
                 'slug' => 'fan-score',
                 'title' => 'Fan Score',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Story-level devotion 0–100 in Studio — not a star rating.',
+                'subtitle' => 'How devoted your audience feels — for authors, in Studio.',
                 'menu_order' => 20,
                 'feature_url' => $analytics_reception,
                 'feature_label' => 'Open Reception',
-                'body' => '<p><strong>Fan Score</strong> is a 0–100 devotion composite for the selected story in Writing Studio. It answers: “How devoted is this audience?” — not “How many stars did reviewers leave?”</p>
-<p>Typical weight mix:</p>
+                'body' => '<p><strong>Fan Score</strong> asks: how devoted is this story’s audience? It is a 0–100 number in Writing Studio — not star ratings, and not the Dedication badge next to a commenter’s name.</p>
+<p><strong>What blends into it</strong></p>
 <ul>
-<li>~35% Fan Loyalty</li>
-<li>~30% Fan Strength</li>
-<li>~20% Community engagement</li>
-<li>~15% Strong-fan share</li>
+<li><a href="' . $topic('fan-loyalty') . '">Fan Loyalty</a> — do readers stay and finish?</li>
+<li><a href="' . $topic('fan-strength') . '">Fan Strength</a> — when people show up, how hard do they commit?</li>
+<li>Community energy around the story</li>
+<li><a href="' . $topic('strong-fan-share') . '">Strong-fan share</a> — what portion of readers clear a higher commitment bar</li>
 </ul>
-<p>Readable bands (e.g. Emerging → Loyal → Devoted → Cult Following) are labels on that number. See Reception → Fan Score drivers for the live breakdown.</p>
-<p class="hw-gb-note"><strong>Not the same as Dedication.</strong> Dedication is a per-reader badge on community posts. Fan Score is story-level and author-facing only.</p>',
+<p>Bands like Emerging or Devoted are friendly labels on that number. Small audiences keep the score soft so a couple of superfans cannot look like a movement yet. Open Reception for the live breakdown.</p>',
             ],
             [
                 'slug' => 'fan-loyalty',
                 'title' => 'Fan Loyalty',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'How sticky your audience is — stay and finish.',
+                'subtitle' => 'Do readers stay and finish?',
                 'menu_order' => 22,
                 'feature_url' => $analytics_reception,
                 'feature_label' => 'Open Reception',
-                'body' => '<p><strong>Fan Loyalty</strong> is a 0–100 Studio metric: do readers stick with the story and finish?</p>
-<p>It draws on completion behavior, completed-status share, time spent, and follow rate. Loyalty cares more about “do they stay?” than “did they click Follow once?”</p>
-<p>It is an <em>input</em> to Fan Score (roughly the largest weight). Small reader bases are softened so a handful of superfans cannot inflate loyalty forever without a real audience.</p>',
+                'body' => '<p><strong>Fan Loyalty</strong> is about stickiness — completion, time spent, and whether people keep showing up after they follow.</p>
+<p>It feeds Fan Score. With a tiny audience it stays soft so a couple of superfans cannot make the story look like a movement yet.</p>',
             ],
             [
                 'slug' => 'fan-strength',
                 'title' => 'Fan Strength',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'How intensely readers commit relative to reach.',
+                'subtitle' => 'When people show up, how hard do they commit?',
                 'menu_order' => 24,
                 'feature_url' => $analytics_reception,
                 'feature_label' => 'Open Reception',
-                'body' => '<p><strong>Fan Strength</strong> is a 0–100 Studio metric: how hard the people who show up convert — even if the crowd is still small.</p>
-<p>It blends intensity signals such as follow rate, review rate, completion rate, rating quality, and time spent. High strength with low reach means a dense core; low strength with high reach means many light browsers.</p>
-<p>It is an <em>input</em> to Fan Score. Like Loyalty, it is dampened when the reader base is tiny.</p>',
+                'body' => '<p><strong>Fan Strength</strong> looks at intensity: follow rate, reviews, completion, ratings, time spent — relative to how big the crowd is.</p>
+<p>High strength with low reach means a fierce core. Low strength with high reach means many light browsers. It is another ingredient in Fan Score.</p>',
             ],
             [
                 'slug' => 'strong-fan-share',
-                'title' => 'Strong-fan share',
+                'title' => 'Strong-Fan Share',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Strong fans ÷ unique readers — gated until you have enough readers.',
+                'subtitle' => 'What portion of your readers are truly committed?',
                 'menu_order' => 26,
                 'feature_url' => $analytics_reception,
                 'feature_label' => 'Open Reception',
-                'body' => '<p><strong>Strong-fan share</strong> is the share of unique readers who clear the platform’s “strong fan” threshold (commitment signals beyond a casual open).</p>
-<p>Formula shape: strong fans ÷ unique readers. It feeds Fan Score (~15%). Until you have roughly ~10 unique readers, the share is treated as unavailable so early noise does not dominate.</p>
-<p class="hw-gb-note">If Studio shows N/A here, grow unique readers first — do not chase loyalty density on an empty room.</p>',
+                'body' => '<p><strong>Strong-fan share</strong> is simply: among people who found you, how many cleared the “strong fan” bar?</p>
+<p>Until you have roughly ten unique readers, Studio may show N/A. Grow the room first — density on an empty floor is not a useful signal.</p>',
             ],
             [
                 'slug' => 'dedication',
                 'title' => 'Dedication',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Per-reader loyalty badge on community — never labeled Fan Score.',
+                'subtitle' => 'The badge beside a reader’s name in your story’s community.',
                 'menu_order' => 28,
                 'feature_url' => $communities,
                 'feature_label' => 'Open Communities',
-                'body' => '<p><strong>Dedication</strong> is a <em>reader × story</em> badge shown on story-community topics/replies and chapter discussion chrome.</p>
-<p>Tiers: New Reader → Kindling → Ember → Hearthbound → Chronicle. An optional tooltip may show a 0–100 dedication score for that reader — it is never labeled “Fan Score.”</p>
-<p class="hw-gb-note">Use Dedication to see who is posting in your community. Use Fan Score to judge story-level devotion in Analytics.</p>',
+                'body' => '<p><strong>Dedication</strong> shows how invested a particular reader is in your particular story. You will see it next to names in the story community and chapter discussion.</p>
+<p>Tiers climb from New Reader through Kindling, Ember, Hearthbound, and Chronicle.</p>
+<p>Use it to recognize regulars. For the story-wide devotion number, use Fan Score in Analytics instead.</p>',
             ],
             [
                 'slug' => 'momentum',
                 'title' => 'Momentum',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Recent reading heat (~7 days) — backbone of Trending.',
+                'subtitle' => 'This week’s reading heat — for authors.',
                 'menu_order' => 30,
                 'feature_url' => $analytics,
                 'feature_label' => 'Open Analytics',
-                'body' => '<p><strong>Momentum</strong> answers: “Is this story getting readership <em>right now</em>?” It is a 0–100 score built from roughly the last week of opens, unique readers, completions, follows, and reviews.</p>
-<p>Caps inside the formula stop a single spike from running away. Recent-activity <strong>confidence</strong> then mutes the score until your recent uniques approach a healthy band — so brand-new stories look quiet on purpose.</p>
-<p class="hw-gb-note"><strong>Not lifetime fame.</strong> A quiet week after a viral month cools Momentum even if lifetime totals look huge. Popular is the reach/fame cousin; Consistency is cadence.</p>',
+                'body' => '<p>In Studio, <strong>Momentum</strong> is your “are we heating up?” chip — recent opens, readers, finishes, follows, and reviews.</p>
+<p>A quiet week cools it even after a big month. New stories stay muted until recent readers look real.</p>
+<p>Popular is broader fame. Consistency is update rhythm. Momentum is the near-term pulse.</p>',
             ],
             [
                 'slug' => 'retention',
                 'title' => 'Retention',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Whether readers continue past early chapters.',
+                'subtitle' => 'Do readers keep going after they start?',
                 'menu_order' => 32,
                 'feature_url' => $analytics_retention,
                 'feature_label' => 'Open Retention',
-                'body' => '<p><strong>Retention</strong> measures how many readers keep going after they start — especially early-serial stickiness (for example, the share who reach chapter 3).</p>
-<p>In Studio it surfaces on the Retention tab (curves, funnel depth, length bands when sample allows). Low retention with high bounce usually points at a cold open or early-chapter friction — not at shelf ranking.</p>
-<p class="hw-gb-note">Retention is about continuing; Drop-off is about <em>where</em> people leave a chapter unfinished.</p>',
+                'body' => '<p><strong>Retention</strong> asks whether people continue past the early chapters — for example, how many who start reach chapter three.</p>
+<p>Soft retention with high bounce usually means the opening needs love: clarity, hook, pacing. It is not a shelf ranking problem.</p>
+<p>Drop-off tells you <em>where</em> people leave mid-chapter; Retention tells you whether they stay in the serial at all.</p>',
             ],
             [
                 'slug' => 'drop-off',
                 'title' => 'Drop-off',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Where readers leave without completing a chapter.',
+                'subtitle' => 'Where readers leave a chapter unfinished.',
                 'menu_order' => 34,
                 'feature_url' => $analytics_retention,
                 'feature_label' => 'Open Retention',
-                'body' => '<p><strong>Drop-off</strong> highlights chapters (or points) where readers leave without completing. Studio ranks weak completion — not “least liked.”</p>
-<p>Use it to find structural exits: cliff fights, length spikes, or openings that lose people mid-chapter. Pair with Retention for the overall stay-rate story.</p>',
+                'body' => '<p><strong>Drop-off</strong> points at chapters where people exit before finishing.</p>
+<p>Use it to spot length spikes, confusing turns, or openings that lose people mid-page. Pair it with Retention for the bigger “do they stay with the serial?” story.</p>',
             ],
             [
                 'slug' => 'bingeable',
                 'title' => 'Bingeable',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Session depth and continuation — do readers keep going?',
+                'subtitle' => 'Once they start a sitting, do they keep going?',
                 'menu_order' => 36,
                 'feature_url' => $analytics_retention,
                 'feature_label' => 'Open Retention',
-                'body' => '<p><strong>Bingeable</strong> is a 0–100 public score about session depth: average chapters per sitting, story completion rate, and early retention.</p>
-<p>It asks whether readers keep going once they start a session — not whether the title is famous. Confidence from unique-reader volume keeps thin samples muted.</p>
-<p>Collections “Binge” shelves and Rankings use this score; Studio Retention shows the session/continuation facts underneath.</p>',
+                'body' => '<p><strong>Bingeable</strong> celebrates session depth — how many chapters people read in a sitting, whether they finish the story, and early stickiness (for example, reaching chapter three).</p>
+<p><strong>What feeds it (in plain terms)</strong></p>
+<ul>
+<li>Average chapters per reading session (the biggest slice)</li>
+<li>Story completion rate</li>
+<li>Early retention past the opening chapters</li>
+</ul>
+<p>It is not fame. A beloved short serial can score well here with a modest audience. Thin data stays muted (Confidence) until more unique readers arrive. Collections and Explore surface it; Retention shows the reading behavior underneath.</p>',
             ],
             [
                 'slug' => 'story-health',
                 'title' => 'Story Health',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Pulse status plus publishing checklist signals.',
+                'subtitle' => 'A coaching headline — not a public trophy.',
                 'menu_order' => 38,
                 'feature_url' => $analytics,
                 'feature_label' => 'Open Analytics',
-                'body' => '<p><strong>Story Health</strong> is the Analytics Overview pulse: a readable status built from Momentum, Retention, Fan Score, and publishing checklist signals (cover, blurb, chapter cadence, and similar readiness items).</p>
-<p>It is a coaching headline — not a public shelf score. When Health is soft, follow the next-action hint (often Retention or publishing hygiene) rather than chasing every KPI at once.</p>',
+                'body' => '<p><strong>Story Health</strong> is the Overview pulse: Momentum, Retention, Fan Score, and publishing checklist items (cover, blurb, cadence) rolled into a readable status.</p>
+<p>Follow the next-action hint when Health is soft. It is guidance for you — not a public shelf score readers browse, and not something money can buy.</p>',
             ],
             [
                 'slug' => 'consistency',
                 'title' => 'Consistency',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Update cadence score — public replacement for Rising.',
+                'subtitle' => 'Do you show up on a steady schedule?',
                 'menu_order' => 40,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p><strong>Consistency</strong> rewards reliable chapter update rhythm. It is the public cadence score on Rankings, Collections, and Explore — the replacement for public “Rising.”</p>
-<p>Rising meta may still exist for internal benchmarks, but authors should treat Consistency as the cadence signal readers and shelves see.</p>',
+                'body' => '<p><strong>Consistency</strong> rewards a reliable chapter rhythm. Readers and shelves use it when they want “authors who keep the fire lit.”</p>
+<p>It looks at how regularly you publish and how recently you updated. A long silence cools it even if older chapters still earn love. It is the public cadence score on Collections and Explore — separate from Momentum (this week’s reading heat) and Popular (broad reach).</p>',
             ],
             [
                 'slug' => 'popular',
                 'title' => 'Popular',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Catalog reach + rating quality from snapshot jobs.',
+                'subtitle' => 'Broad reach plus ratings that hold up.',
                 'menu_order' => 42,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p><strong>Popular</strong> is a 0–100 reach-and-quality blend rebuilt during homepage/Collections <strong>snapshot</strong> jobs — not on every chapter open.</p>
-<p>It mixes percentile ranks for unique readers, follows, and rating quality (with confidence from rating count), then softens the top end so one mega-hit does not flatten the scale forever.</p>
-<p class="hw-gb-note">If Popular looks a day stale, wait for the snapshot. Momentum is the “this week” cousin.</p>',
+                'body' => '<p><strong>Popular</strong> blends how many people know the story with how well it is rated — compared with the rest of the catalog.</p>
+<p><strong>What feeds it</strong></p>
+<ul>
+<li>Unique reader reach (biggest slice)</li>
+<li>Follows</li>
+<li>Rating quality — the public rating score tempered by how many ratings exist</li>
+<li>A smaller direct contribution from the star score itself once enough ratings land</li>
+</ul>
+<p>Primary popular rails also expect minimum audience and rating counts before a title appears. Popularity refreshes with homepage and Collections snapshot jobs, so it can lag a day behind live reading. Momentum is the “this week” cousin if you need something more immediate.</p>',
             ],
             [
                 'slug' => 'hidden-gem',
                 'title' => 'Hidden Gem',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Strong quality/retention with relatively lower absolute reach.',
+                'subtitle' => 'Strong love without needing a mega-audience.',
                 'menu_order' => 44,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p><strong>Hidden Gem</strong> rewards strong weighted ratings and early retention while penalizing huge absolute reach. Underdogs with quality rise; already-massive hits are less “hidden.”</p>
-<p>Confidence scales with lifetime unique readers so tiny samples stay quiet. It is a public L2 score (Collections / Rankings), separate from Studio Fan Score.</p>',
+                'body' => '<p><strong>Hidden Gem</strong> lifts stories with strong ratings and early stickiness while they are still relatively undiscovered.</p>
+<p><strong>What feeds it</strong></p>
+<ul>
+<li>Public rating quality</li>
+<li>Early retention (readers who start keep going)</li>
+<li>An underdog bonus that fades as absolute reach grows huge</li>
+</ul>
+<p>Once a title is already enormous, it is less “hidden.” Confidence keeps small samples quiet until enough unique readers make the compliment trustworthy.</p>',
             ],
             [
                 'slug' => 'confidence',
                 'title' => 'Confidence',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Why new stories look muted until readership grows.',
+                'subtitle' => 'Why new stories look quiet on purpose.',
                 'menu_order' => 46,
                 'feature_url' => $analytics,
                 'feature_label' => 'Open Analytics',
-                'body' => '<p><strong>Confidence</strong> dampening multiplies discovery-style scores by how your readership compares to site baselines. Small samples stay deliberately quiet.</p>
-<p>Momentum uses recent-activity confidence; Hidden Gem and Bingeable lean on unique-reader confidence. N/A or muted early numbers are usually confidence — not a broken dashboard.</p>',
+                'body' => '<p><strong>Confidence</strong> is the site’s way of saying “wait for a real sample.” Early numbers stay muted so a handful of readers cannot look like a movement.</p>
+<p>There are two common flavors:</p>
+<ul>
+<li><strong>Audience confidence</strong> — based on lifetime unique readers versus typical stories on the site.</li>
+<li><strong>Recent-activity confidence</strong> — based on unique readers in the recent window (used heavily by Momentum).</li>
+</ul>
+<p>If Fan Score, Momentum, or Hidden Gem feel stuck near the floor after you launch, grow unique readers first. Quiet early charts are usually confidence — not a broken dashboard.</p>',
             ],
             [
                 'slug' => 'snapshots',
                 'title' => 'Snapshots',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Precomputed shelves — not live full-catalog SQL on every visit.',
+                'subtitle' => 'Why shelves do not reshuffle every second.',
                 'menu_order' => 48,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p><strong>Snapshots</strong> precompute homepage and Collections shelves so browsing stays fast. Scores materialize to post meta when jobs run; lists read those fields instead of scanning every table on each page view.</p>
-<p>Gates still apply (recent activity, minimum uniques/ratings, score &gt; 0). If a shelf looks unchanged for a short while, wait for the next snapshot rebuild.</p>',
+                'body' => '<p><strong>Snapshots</strong> are scheduled rebuilds of homepage and Collections shelves. They keep browsing fast and stop the catalog from re-querying every counter on every page view.</p>
+<p>If a shelf looks unchanged right after you publish, give it a refresh cycle. Story scores still update in the background as people read; the pretty lists catch up on their own clock. Explore lanes generally read live score meta with your filters — they can feel fresher than a snapshot shelf.</p>',
             ],
             [
                 'slug' => 'collections',
-                'title' => 'Collections Shelves',
+                'title' => 'How Collections Shelves Map',
                 'section' => 'the-almanac',
                 'audience' => 'everyone',
-                'subtitle' => 'Snapshot shelves mapped to the public score family.',
+                'subtitle' => 'Which shelf listens to which score.',
                 'menu_order' => 50,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p>Each shelf maps to a score (Trending ← Momentum, Popular ← Popular, Hidden Gems ← Hidden Gem, Binge ← Bingeable, Critically loved ← Acclaim, Consistency ← Consistency). Legacy Strongest Fans / Rising shelf URLs redirect. Lists rebuild on a schedule from ranking/discovery scores — not a live full-catalog recompute on every visit.</p>
-<p>“View Full Rankings” deepens a shelf when that archive exists. Contests/Rankings nav destinations may grow later; Collections + Explore sorts are the live discovery pair today.</p>',
+                'body' => '<p>Handy map:</p>
+<ul>
+<li>Trending → Momentum</li>
+<li>Popular → Popular</li>
+<li>Hidden Gems → Hidden Gem</li>
+<li>Binge → Bingeable</li>
+<li>Critically loved → Critically Acclaimed</li>
+<li>Steady updaters → Consistency</li>
+</ul>
+<p>Explore lanes and ranked shelves read the same family. One language across the site. Process deep-dive: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
             ],
             [
                 'slug' => 'discovery-and-shelves',
-                'title' => 'How Discovery Actually Works',
+                'title' => 'How Discovery Fits Together',
                 'section' => 'the-almanac',
                 'audience' => 'everyone',
-                'subtitle' => 'Materialized scores → benchmarks → snapshot lists.',
-                'menu_order' => 20,
-                'body' => '<p>Pipeline in plain language:</p>
+                'subtitle' => 'Reading → scores → shelves.',
+                'menu_order' => 18,
+                'body' => '<p>In everyday language:</p>
 <ol>
-<li>Reader events update tracking facts (opens, uniques, follows…).</li>
-<li><code>hw_tracking_recalc_discovery</code> writes Momentum, Hidden Gem, Bingeable, Acclaim, Consistency, and related meta (with confidence). Fandom/Rising may still be written for internal use.</li>
-<li>Snapshot jobs write Popularity and assemble homepage/Collections rails using site benchmarks and eligibility gates.</li>
-<li>Explore sorts read the same meta keys — they do not invent new formulas at query time.</li>
+<li>People read, follow, rate, recommend, and finish chapters.</li>
+<li>Those actions refresh story scores like Momentum, Hidden Gem, Bingeable, Critically Acclaimed, Consistency, and Popular — each with its own ingredients and Confidence damping.</li>
+<li>Scheduled snapshot jobs rebuild homepage and Collections shelves from those scores (and apply eligibility gates so low-evidence stories stay off primary rails).</li>
+<li>Explore lanes read the same numbers with filters you choose — they do not invent a second ranking system.</li>
 </ol>
-<p>That is why the Lexicon matters: the UI labels are thin wrappers over this machinery. Authors who need decision-oriented copy should open the <strong>Author’s Almanac</strong> in Studio.</p>',
+<p>Ratings have their own path into that world — see <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>. Lexicon words are just friendly names for the same ideas. Public summary page: <a href="' . esc_url($how_rankings) . '">How Rankings Work</a>.</p>',
             ],
 
             /* ========== WORKSHOP ========== */
@@ -509,149 +1032,254 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'Creating a Story',
                 'section' => 'the-workshop',
                 'audience' => 'author',
-                'subtitle' => 'Draft → metadata → publish health — scores come later.',
+                'subtitle' => 'Title, synopsis, cover, tags — then chapters.',
                 'menu_order' => 10,
                 'feature_url' => $create,
                 'feature_label' => 'Create a story',
-                'body' => '<p>Create Story walks title, synopsis, genres, tags, cover, warnings. Publishing health flags missing pieces before you push hard for discovery.</p>
-<p>Do not expect Momentum or Fan Score to look impressive on day one — confidence waits for readers. Focus on chapter cadence and retention; discovery scores are lagging indicators.</p>',
+                'body' => '<p>Create Story walks you through the basics: title, synopsis, genres, tags, cover, and content warnings.</p>
+<p>Publishing health will nudge you if something important is missing before you push hard for discovery.</p>
+<p>Do not wait for impressive scores on day one. Write the next chapter; scores follow readers, and readers follow a story worth returning to.</p>',
             ],
             [
                 'slug' => 'importing-a-story',
-                'title' => 'Importing an Existing Story',
+                'title' => 'Importing a Story',
                 'section' => 'the-workshop',
                 'audience' => 'author',
-                'subtitle' => 'Import is a jump-start — still verify order and status.',
+                'subtitle' => 'Bring an existing serial over, then tidy it.',
                 'menu_order' => 20,
                 'feature_url' => $create,
                 'feature_label' => 'Open Create Story',
-                'body' => '<p>Supported formats appear in the Create Story import path. After import, verify chapter order, titles, and draft vs publish. Imported backlog can create bingeability opportunities once readers arrive — but scores still need live reading evidence.</p>',
+                'body' => '<p>Import helps you move a serial you already wrote elsewhere into HearthWrite.</p>
+<p>URL import has dedicated adapters for Royal Road, Scribble Hub, Archive of Our Own, Wattpad, Inkitt, Tapas novels, FanFiction.net, WebNovel, SpaceBattles, and Sufficient Velocity. Patreon and locked “Read more” pages usually need export or paste — HearthWrite will say so instead of silently importing a teaser.</p>
+<p>Afterward, check chapter order, titles, and draft versus published status. Confirm your email in Settings first — imports need a verified address.</p>
+<p>Ownership checks exist so readers can trust that imported work belongs here. Follow the prompts if the site asks you to verify.</p>',
+            ],
+            [
+                'slug' => 'originality',
+                'title' => 'Originality & Import Trust',
+                'section' => 'the-workshop',
+                'audience' => 'author',
+                'subtitle' => 'Ownership checks, fingerprints, and publish gates.',
+                'menu_order' => 25,
+                'feature_url' => home_url('/originality/'),
+                'feature_label' => 'Originality page',
+                'body' => '<p>Hearthwrite treats originality as infrastructure — not marketing copy. Readers need to trust that published work belongs to the person claiming it.</p>
+<ul>
+<li><strong>Certified import</strong> — Dedicated URL adapters (Royal Road, Scribble Hub, AO3, Wattpad, and more) ask you to verify ownership before discovery treats the story as settled. Patreon and locked pages need export or paste.</li>
+<li><strong>Fingerprints</strong> — duplicate or stolen-work signals can pause discovery until the conflict is resolved.</li>
+<li><strong>Publish gates</strong> — young accounts and unfinished trust checks may block or warn before a hard launch push.</li>
+</ul>
+<p>Manage’s launch checklist surfaces trust gates for each story. The public <a href="' . esc_url(home_url('/originality/')) . '">Originality &amp; Import</a> page summarizes the same rules for visitors.</p>',
             ],
             [
                 'slug' => 'creating-and-scheduling-chapters',
-                'title' => 'Creating & Scheduling Chapters',
+                'title' => 'Chapters & Scheduling',
                 'section' => 'the-workshop',
                 'audience' => 'author',
-                'subtitle' => 'Chapters are story-scoped; cadence feeds Momentum.',
+                'subtitle' => 'Draft, publish, or schedule from the story’s chapter tools.',
                 'menu_order' => 30,
                 'feature_url' => $studio,
                 'feature_label' => 'Open Writing Studio',
-                'body' => '<p>Manage chapters from Stories → Add Chapter / Manage — there is no global chapters dump. Draft, publish, or schedule; reorder when the serial sequence changes.</p>
-<p>Consistent updates keep recent-activity channels alive (the fuel for Momentum). Long silence cools heat even if lifetime stats stay large.</p>',
+                'body' => '<p>Chapters live under each story — open Stories, then manage chapters for that serial.</p>
+<p>Draft when you are still shaping. Publish when ready. Schedule if you want a release to land later. Reorder if the sequence needs a fix.</p>
+<p>Steady updates keep Momentum healthier than long silences with a giant backlog.</p>',
             ],
             [
                 'slug' => 'managing-a-story',
                 'title' => 'Managing a Story',
                 'section' => 'the-workshop',
                 'audience' => 'author',
-                'subtitle' => 'Manage hub: chapters, analytics, community, health.',
+                'subtitle' => 'One home base for a serial.',
                 'menu_order' => 40,
                 'feature_url' => $studio,
                 'feature_label' => 'Go to Stories',
-                'body' => '<p>Manage is the single-serial home base: cover/status snapshots, publishing health, and links into Chapters, Analytics, and Community. Use it instead of hunting disconnected screens.</p>',
+                'body' => '<p>Manage is the hub for a single story: cover and status at a glance, publishing health, and doors into Chapters, Analytics, and Community.</p>
+<p>Start here when you are unsure where a tool lives — it beats hunting disconnected screens.</p>',
             ],
 
             /* ========== LEDGER ========== */
             [
                 'slug' => 'author-dashboard',
-                'title' => 'Understanding Writing Studio',
+                'title' => 'Writing Studio',
                 'section' => 'the-ledger',
                 'audience' => 'author',
-                'subtitle' => 'Overview pulse, Fan Score, tiers — and what N/A means.',
+                'subtitle' => 'Overview, stories, analytics, community — your author desk.',
                 'menu_order' => 10,
                 'feature_url' => $studio,
                 'feature_label' => 'Open Studio',
-                'body' => '<p>Overview surfaces KPIs, Momentum-style chips, Fan Score, and publishing insights. Stories, Analytics, Community, and Manage/Chapters are story-scoped.</p>
-<p>Author tiers/milestones reward publishing cadence, readers, follows, ratings, and community participation — orthogonal to discovery shelves but related to healthy serial habits.</p>
-<p>N/A means insufficient calibrated data. Demo stories are for preview chrome only.</p>',
+                'body' => '<p>Writing Studio is where authors work. Overview shows the pulse across your serials. Stories lists what you own. Analytics goes deep on one story. Community and Manage stay story-scoped.</p>
+<p>Emberwright tiers reward healthy publishing habits. They are separate from public shelves, but they celebrate the same good instincts: cadence, readers, and conversation.</p>
+<p>N/A means “not enough calibrated data yet.” Demo stories are for layout preview only.</p>',
             ],
             [
                 'slug' => 'understanding-analytics',
-                'title' => 'Understanding Analytics',
+                'title' => 'Studio Analytics',
                 'section' => 'the-ledger',
                 'audience' => 'author',
-                'subtitle' => 'Overview · Readers · Reading · Chapters · Reception — Pulse first.',
+                'subtitle' => 'Overview, Readers, Retention, Reception.',
                 'menu_order' => 20,
                 'feature_url' => $analytics,
                 'feature_label' => 'Open Analytics',
-                'body' => '<p>Studio Analytics collapses to four tabs:</p>
+                'body' => '<p>Four tabs, four jobs:</p>
 <ul>
-<li><strong>Overview (Pulse)</strong> — Story Health, Momentum, Fan Score, a few KPIs, one chart, one next action, real discovery placements.</li>
-<li><strong>Readers</strong> — who is here (followers, new vs returning, composition).</li>
-<li><strong>Retention</strong> — retention curve, funnel, drop-off by completion, session duration/continuation, update timing, length bands when sample allows.</li>
-<li><strong>Reception</strong> — ratings/reviews, engagement counts, expandable Fan Score breakdown.</li>
+<li><strong>Overview</strong> — Story Health, Momentum, Fan Score, a few key numbers, one chart, one suggested next step.</li>
+<li><strong>Readers</strong> — who is here (followers, new versus returning).</li>
+<li><strong>Retention</strong> — do people keep reading, and where do they leave?</li>
+<li><strong>Reception</strong> — ratings, reviews, engagement, Fan Score breakdown.</li>
 </ul>
-<p>Score vocabulary (Fan Score, Momentum, Drop-off…) lives in Almanac Pulse — one definition page per term. Cards without real backing stay out of the DOM.</p>',
+<p>Hover dotted terms to open Almanac definitions. Empty cards stay hidden when there is nothing real to show.</p>',
             ],
             [
                 'slug' => 'supporting-authors',
                 'title' => 'Supporting Authors',
                 'section' => 'the-ledger',
                 'audience' => 'everyone',
-                'subtitle' => 'External support URL only — no platform paywall yet.',
+                'subtitle' => 'Tips, Embers, and what money never buys.',
                 'menu_order' => 30,
-                'body' => '<p>Stories may expose an optional external support/tip link controlled by the author. There is no built-in paid-chapter checkout or platform currency yet. When that ships, this entry will expand; until then, treat support as off-platform.</p>',
+                'feature_url' => $wallet,
+                'feature_label' => 'Open Wallet',
+                'body' => '<p>Ways to support writers on HearthWrite:</p>
+<ul>
+<li><strong>Read, follow, rate, and review</strong> — still the strongest organic help.</li>
+<li><strong>Embers</strong> — hard currency from your Wallet for tips and marketplace spend when those tools are available on a story or author.</li>
+<li><strong>External tip links</strong> — some authors still share an off-site support link on their story.</li>
+<li><strong>Job Board</strong> — peer callings stake Embers for concrete help (feedback, promo swaps, and similar).</li>
+</ul>
+<p>Embers and Wisps never buy Trust, XP tiers, Weekly Prompt votes, review weight, or organic discovery scores. Soft Wisps can only buy optional visibility overlays and cosmetics — not a place on Trending.</p>
+<p>Premium membership and paid chapters are expanding; when a gate exists on a chapter, the reader UI will say so clearly.</p>',
+            ],
+            [
+                'slug' => 'embers-and-hearthcoin',
+                'title' => 'Embers',
+                'section' => 'the-ledger',
+                'audience' => 'everyone',
+                'subtitle' => 'Hard currency bought for marketplace spend.',
+                'menu_order' => 35,
+                'feature_url' => $wallet . '#buy',
+                'feature_label' => 'Open Wallet',
+                'body' => '<p><strong>Embers</strong> are HearthWrite’s hard currency. You buy them with real money and spend them on tips, Jobs stakes, ad marketplace placements, and other cash-backed features as they open.</p>
+<p>They are separate from <strong>Wisps</strong>, the soft currency you earn by reading and showing up. Neither currency buys rankings, Trust, review weight, or organic discovery.</p>
+<p>Peer Embers transfers may include a small platform fee so the recipient receives a little less than you send. Manage balances in Wallet.</p>',
+            ],
+            [
+                'slug' => 'wisps',
+                'title' => 'Wisps',
+                'section' => 'the-ledger',
+                'audience' => 'everyone',
+                'subtitle' => 'Soft currency you earn through reading and presence.',
+                'menu_order' => 36,
+                'feature_url' => $wallet . '#balances',
+                'feature_label' => 'Open Wallet',
+                'body' => '<p><strong>Wisps</strong> are HearthWrite’s soft currency. You earn them by reading, visiting, Progress habits, and official Job Board callings — up to a daily earn room shown in your Wallet.</p>
+<p>Spend Wisps on overlay visibility boosts (never organic rankings) or cosmetics, or send them to another member with no platform fee. Transfers are final, so confirm the username before you send.</p>
+<ul>
+<li>Open chapters and keep reading to earn</li>
+<li>Check your daily earn room on Wallet → Balances</li>
+<li>Use soft boosts or peer sends from Wallet → Send</li>
+</ul>
+<p>Want the hard currency for marketplace spend? That is <a href="' . esc_url($topic('embers-and-hearthcoin')) . '">Embers</a>.</p>',
             ],
 
             /* ========== COMMONS ========== */
             [
                 'slug' => 'community-features',
-                'title' => 'Community Features',
+                'title' => 'Communities',
                 'section' => 'the-commons',
                 'audience' => 'community',
-                'subtitle' => 'Topics, votes, reputation — and how it touches reviews.',
+                'subtitle' => 'Story boards, genre hearths, and club rooms.',
                 'menu_order' => 10,
                 'feature_url' => $communities,
                 'feature_label' => 'Open Communities',
-                'body' => '<p>Story communities (and genre rooms on the Communities hub) use topics, nested replies, votes, and reactions. Per-community reputation rolls into a profile total that can inform review trust.</p>
-<p>On <strong>story</strong> communities, authors and readers see <strong>Dedication</strong> badges beside names (Kindling → Chronicle) — reader devotion for that serial, not Studio Fan Score. <strong>Commons trust</strong> (profile community reputation) weights reviews — it is not Dedication. Authors moderate reports from Studio → Community (heat + report queue). Chapter comments remain a separate chapter-local <strong>Discussion</strong> system.</p>
-<p>For the weekly writing contest, see <a href="' . esc_url($arena) . '">Weekly Prompts</a> — a separate surface from story communities.</p>',
+                'body' => '<p>Communities are where conversation lives.</p>
+<ul>
+<li><strong>Story communities</strong> — topics, replies, votes, and reactions tied to a serial. Next to names you will see <a href="' . $topic('dedication') . '">Dedication</a> for that reader on that story.</li>
+<li><strong>First-class clubs</strong> on the Communities hub — genre hearths and member clubs with Discussion, Prompts, and Events tabs. Join to see room posts in your Social feed.</li>
+<li><strong>Chapter Discussion</strong> — lighter, chapter-local chat while you read (see its own page).</li>
+</ul>
+<p>Roles matter in clubs: owners and moderators can keep rooms healthy (timeouts, deleting posts). Authors handle reports from Studio → Community for their story boards.</p>
+<p>Votes and thoughtful participation feed <a href="' . $topic('commons-trust') . '">Commons Trust</a>. Want people and posts in one stream? That is <a href="' . $topic('social-activity') . '">Social</a>. Want a weekly writing challenge? <a href="' . $topic('weekly-prompt') . '">Weekly Prompts</a>.</p>',
+            ],
+            [
+                'slug' => 'social-activity',
+                'title' => 'Social Feed',
+                'section' => 'the-commons',
+                'audience' => 'everyone',
+                'subtitle' => 'Activity from people and communities you care about.',
+                'menu_order' => 12,
+                'feature_url' => $social,
+                'feature_label' => 'Open Social',
+                'body' => '<p><strong>Social</strong> is the activity hearth at Social in the nav — posts from members you follow, communities you joined, and a For You mix when the site has enough signal.</p>
+<p>Tabs typically include For You, Following, and Communities. Clicking a post opens a focus view with comments and appreciations (the ember react). Member follows are one-way; Friends are mutual and unlock easier messaging when privacy allows.</p>
+<p>Social is for people and posts. Story discovery still lives on Home, Explore, and Collections. Side nav keeps Communities, Messages, and Profile one hop away.</p>
+<p>Create a community from the Communities hub when you want a lasting club — story discussion boards remain available on each serial for chapter-by-chapter talk.</p>',
             ],
             [
                 'slug' => 'weekly-prompt',
                 'title' => 'Weekly Prompts',
                 'section' => 'the-commons',
                 'audience' => 'everyone',
-                'subtitle' => 'One invitation a week — write, freeze, vote, earn Wanderer XP.',
+                'subtitle' => 'One creative invitation each week. Write, vote, celebrate.',
                 'menu_order' => 15,
                 'feature_url' => $arena,
                 'feature_label' => 'Open Weekly Prompts',
-                'body' => '<p><strong>Weekly Prompts</strong> (nav: Weekly Prompts) hosts a single live invitation each week. Responses live on the Weekly Prompts hub — they are not Story or Chapter posts.</p>
+                'body' => '<p>Every week there is a fresh invitation on Weekly Prompts. Write a response, submit when you are ready, then spend your votes cheering other writers.</p>
+<p><strong>How a week runs</strong></p>
 <ol>
-<li><strong>Read</strong> the week’s invitation on the hub.</li>
-<li><strong>Write</strong> a draft (autosaved), then <strong>Submit</strong>. Published text freezes for that week.</li>
-<li><strong>Vote</strong> on other writers within your weekly budget (you can move votes).</li>
-<li>When the week closes, placements and badges resolve on the Wanderer (reader) track when points are enabled.</li>
+<li>A prompt becomes <strong>active</strong> (only one live week at a time).</li>
+<li>You draft and submit one entry for that week within the word limits.</li>
+<li>Published entries <strong>freeze</strong> — title and body cannot be edited — so voting stays fair.</li>
+<li>You get a limited vote budget (usually five votes per week; unvoting frees a slot). Contest votes are separate from community upvotes on entry comments.</li>
+<li>When the week <strong>closes</strong>, leaderboard placements settle; badges and Wanderer XP can land when points are enabled.</li>
+<li>Past weeks stay in the Archive; streaks and stats show on your Profile when you have played.</li>
 </ol>
-<p>One published entry per writer per week. Word limits and “answer the prompt” rules are listed on the hub. Spoilers or mature themes belong in your title. Report abusive entries from the entry page.</p>
-<p class="hw-gb-note">Streaks and Weekly Prompt stats also appear on your Profile when you have published or received votes. Past weeks live under Archive.</p>',
+<p>You can usually vote without submitting, unless a week’s settings say otherwise. Entry comments use the community reply stack under each piece. Report tools exist when something breaks the rules.</p>
+<p>Weekly Prompt XP and badges feed Wanderer — not Emberwright. Official Jobs still pay Wisps, not prompt votes.</p>',
             ],
             [
-                'slug' => 'wanderer-and-emberwright',
-                'title' => 'Wanderer & Emberwright',
-                'section' => 'the-lexicon',
+                'slug' => 'job-board',
+                'title' => 'Job Board',
+                'section' => 'the-commons',
                 'audience' => 'everyone',
-                'subtitle' => 'Two RPG tracks on your profile — reading vs publishing — that never share XP.',
-                'menu_order' => 40,
-                'feature_url' => $profile,
-                'feature_label' => 'Open Profile',
-                'body' => '<p>Your <strong>Profile</strong> shows two seals:</p>
-<dl class="hw-gb-dl">
-<dt>Wanderer</dt><dd>Reader track. XP from finishing chapters, shelf actions, ratings, community participation, and reading streaks. Tiers: Kindling → Pathfinder → Hearthguest → Lorebound → Chronicle Keeper.</dd>
-<dt>Emberwright</dt><dd>Author track. XP from publishing and audience signals (same ladder Studio already uses: Ember Spark → Legend of the Ember). Empty until you light a story.</dd>
-</dl>
-<p>Badges level in <strong>families</strong> (Bronze → Silver → Gold → Ember). Commons reputation is still a trust score for reviews — it is <em>not</em> your RPG level.</p>
-<p>Daily and weekly quests appear on your own profile only. Caps prevent farming; genuine engagement is what counts.</p>',
+                'subtitle' => 'Callings between writers and readers — with Embers or Wisps on the line.',
+                'menu_order' => 20,
+                'feature_url' => $jobs,
+                'feature_label' => 'Open Job Board',
+                'body' => '<p>The Job Board (also called Callings) is where people post short favors — feedback, promo swaps, and similar help — and others claim them.</p>
+<p><strong>Official callings</strong> come from the hearth and pay <strong>Wisps</strong> when you complete them. They do not grant Wanderer XP (Progress goals handle habit XP separately).</p>
+<p><strong>Peer callings</strong> are posted by members:</p>
+<ol>
+<li>The poster stakes <strong>Embers</strong> and sets how many people can claim.</li>
+<li>Claimers do the work and submit evidence.</li>
+<li>The poster accepts (Embers release to the claimer) or rejects.</li>
+<li>Unused stakes can auto-release if a job sits too long.</li>
+</ol>
+<p>Standing matters. Frequent unfair rejects or over-claiming can limit how much you can post or take on. Confirm your email before posting peer jobs. Open My Jobs to track what you posted and what you claimed.</p>
+<p>Jobs never buy organic rankings, Trust, or review weight.</p>',
             ],
             [
-                'slug' => 'tiered-badges',
-                'title' => 'Tiered Badges',
-                'section' => 'the-lexicon',
+                'slug' => 'chapter-discussion',
+                'title' => 'Chapter Discussion',
+                'section' => 'the-commons',
                 'audience' => 'everyone',
-                'subtitle' => 'Badge families that rank up — not one-and-done stickers.',
-                'menu_order' => 45,
-                'body' => '<p>Each badge family (Chapter Path, Serial Cadence, Ember Streak, …) has up to four tiers. Hitting a higher threshold unlocks the next metal and grants bonus XP on that track. Pin up to six earned badges on your showcase.</p>
-<p>Story discovery badges on the story hero (Hidden Gem, Rising Flame, …) remain story achievements — they are not the same as your personal badge inventory.</p>',
+                'subtitle' => 'Talk about the chapter you are in.',
+                'menu_order' => 25,
+                'body' => '<p>While reading, Chapter Discussion lets you react in the moment — comments, votes, and light reactions tied to that chapter.</p>
+<p>Leaving a chapter comment can count toward daily Progress goals and Wanderer XP. Comment upvotes are conversation feedback; they do not feed Commons Trust (community and review votes do).</p>
+<p>For longer threads about the whole serial, use the story’s Community tab. For clubs and genre rooms, use <a href="' . $topic('community-features') . '">Communities</a>. Same hearth, different rooms.</p>',
+            ],
+            [
+                'slug' => 'reporting-content',
+                'title' => 'Reporting & Safety',
+                'section' => 'the-commons',
+                'audience' => 'everyone',
+                'subtitle' => 'How to flag problems — and what happens next.',
+                'menu_order' => 30,
+                'feature_url' => $settings . '#safety',
+                'feature_label' => 'Data & safety',
+                'body' => '<p>If something breaks the rules — spam, harassment, stolen work, unsafe media — use the Report control on the post, review, Weekly Prompt entry, or job.</p>
+<p>Reports land in the operator moderation queue along with automated screening hits (covers, avatars, art) and pattern flags (promo floods, star-solicitation spam). Phase 1 is a flat report weight: every sincere report counts; there is no “super reporter” override yet.</p>
+<p>You will not see a public courtroom. Moderators review privately. Blocking a member (Settings → Privacy) stops DMs, friend requests, and guestbook contact immediately while reports are handled.</p>
+<p>Authors can also manage story-community reports from Studio → Community.</p>',
             ],
         ];
     }
@@ -703,7 +1331,7 @@ if (!function_exists('hw_guidebook_seed_core_articles')) {
                 delete_post_meta((int) $id, 'hw_guide_feature_url');
             }
             if (!empty($def['feature_label'])) {
-                update_post_meta((int) $id, 'hw_guide_feature_label', sanitize_text_field((string) $def['feature_label']));
+                update_post_meta((int) $id, 'hw_guide_feature_label', sanitize_text_field((string) ($def['feature_label'])));
             } else {
                 delete_post_meta((int) $id, 'hw_guide_feature_label');
             }

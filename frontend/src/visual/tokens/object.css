@@ -1,0 +1,56 @@
+/*
+ * Visual object system — shared geometry / light / shelf tokens.
+ * Consumed by BookSpine, ShelfScene, and future object kinds.
+ */
+
+:root {
+  /* Light — soft upper-left editorial key */
+  --hw-object-light-x: -22%;
+  --hw-object-light-y: 10%;
+  --hw-object-key: rgba(255, 236, 210, 0.28);
+  --hw-object-fill: rgba(18, 10, 6, 0.32);
+  --hw-object-rim: rgba(255, 244, 220, 0.18);
+
+  /* Book geometry defaults (overridden per instance) */
+  --hw-book-w: 48px;
+  --hw-book-h: 220px;
+  --hw-book-thickness: 5px;
+  --hw-book-rotate: 0deg;
+  --hw-book-y: 0px;
+  --hw-book-wear: 0.2;
+  --hw-book-shadow: 0.75;
+  --hw-book-dye: var(--hw-genre-default, #6b5344);
+  --hw-book-lift: 0.9rem;
+  --hw-book-radius: 2px 2px 1px 1px;
+  --hw-book-page: #f2e8d6;
+  --hw-book-page-edge: #cbb892;
+  --hw-book-ink: rgba(252, 247, 238, 0.94);
+  --hw-book-ink-deep: rgba(18, 10, 6, 0.55);
+
+  /* Shelf wood — theme remaps below */
+  --hw-shelf-plank-top: linear-gradient(180deg, #ead9be 0%, #d0b07e 42%, #b88955 78%, #9a6e42 100%);
+  --hw-shelf-plank-front: linear-gradient(180deg, #c9a574 0%, #a67c4e 55%, #8b6340 88%, #6e4c30 100%);
+  --hw-shelf-plank-edge: rgba(255, 230, 180, 0.42);
+  --hw-shelf-plank-ao: rgba(60, 35, 18, 0.48);
+  --hw-shelf-back-wash: color-mix(in srgb, var(--hw-surface, #efe8dc) 88%, #8b6340 12%);
+  --hw-shelf-top-h: 15px;
+  --hw-shelf-front-h: 12px;
+  --hw-shelf-depth: 24px;
+}
+
+html[data-hw-theme="midnight"] {
+  --hw-shelf-plank-top: linear-gradient(180deg, #4a4e58 0%, #343842 48%, #23262e 100%);
+  --hw-shelf-plank-front: linear-gradient(180deg, #3a3d46 0%, #2a2d36 62%, #1c1e24 100%);
+  --hw-shelf-plank-edge: rgba(180, 190, 210, 0.22);
+  --hw-shelf-plank-ao: rgba(0, 0, 0, 0.55);
+  --hw-shelf-back-wash: color-mix(in srgb, var(--hw-surface, #1a1c22) 90%, #3a3d46 10%);
+  --hw-book-page: #d8d2c6;
+  --hw-book-page-edge: #b8b0a2;
+}
+
+html[data-hw-theme="parchment"] {
+  --hw-shelf-plank-top: linear-gradient(180deg, #ead9be 0%, #d2b48c 48%, #b8895c 100%);
+  --hw-shelf-plank-front: linear-gradient(180deg, #d4b48a 0%, #b8895c 62%, #9a7048 100%);
+  --hw-shelf-plank-edge: rgba(255, 240, 200, 0.48);
+  --hw-shelf-plank-ao: rgba(90, 55, 28, 0.38);
+}

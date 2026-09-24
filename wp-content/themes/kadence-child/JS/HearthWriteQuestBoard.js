@@ -1,0 +1,489 @@
+(function () {
+  'use strict';
+
+  function cfg() {
+    return window.HWQuestBoard || {};
+  }
+
+  function onReady(fn) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', fn);
+    } else {
+      fn();
+    }
+  }
+
+  function emberAmountHtml(amount) {
+    var c = cfg();
+    var n = Math.max(0, parseInt(amount, 10) || 0);
+    var unit = (c.i18n && c.i18n.embers) || 'Embers';
+    var icon = (c.icons && c.icons.fire) || '';
+    return '<span class="hw-qb__ember-amt">'
+      + '<span class="hw-qb__ember-amt-icon" aria-hidden="true">' + icon + '</span>'
+      + '<strong class="hw-qb__ember-amt-num">' + n + '</strong>'
+      + '<span class="hw-qb__ember-amt-unit">' + unit + '</span>'
+      + '</span>';
+  }
+
+  function sortValue(card, key) {
+    var raw = card.getAttribute(key) || '0';
+    var n = parseInt(raw, 10);
+    return isFinite(n) ? n : 0;
+  }
+
+  function compareCards(a, b, mode) {
+    var oa = sortValue(a, 'data-official');
+    var ob = sortValue(b, 'data-official');
+    var ca = sortValue(a, 'data-created');
+    var cb = sortValue(b, 'data-created');
+    var ra = sortValue(a, 'data-reward-pool');
+    var rb = sortValue(b, 'data-reward-pool');
+    var pa = sortValue(a, 'data-poster-rep');
+    var pb = sortValue(b, 'data-poster-rep');
+    var titleA = (a.getAttribute('data-title') || '');
+    var titleB = (b.getAttribute('data-title') || '');
+
+    if (mode === 'oldest') {
+      if (oa !== ob) return ob - oa;
+      if (ca !== cb) return ca - cb;
+      return titleA < titleB ? -1 : (titleA > titleB ? 1 : 0);
+    }
+    if (mode === 'reward_high') {
+      if (ra !== rb) return rb - ra;
+      if (ca !== cb) return cb - ca;
+      return titleA < titleB ? -1 : (titleA > titleB ? 1 : 0);
+    }
+    if (mode === 'reward_low') {
+      if (ra !== rb) return ra - rb;
+      if (ca !== cb) return cb - ca;
+      return titleA < titleB ? -1 : (titleA > titleB ? 1 : 0);
+    }
+    if (mode === 'rep_high') {
+      if (pa !== pb) return pb - pa;
+      if (ca !== cb) return cb - ca;
+      return titleA < titleB ? -1 : (titleA > titleB ? 1 : 0);
+    }
+    // newest (default): official first, then newest peer posts
+    if (oa !== ob) return ob - oa;
+    if (ca !== cb) return cb - ca;
+    return titleA < titleB ? -1 : (titleA > titleB ? 1 : 0);
+  }
+
+  function applyFilters(root) {
+    var active = root.querySelector('.hw-qb__chip.is-active');
+    var tax = active ? active.getAttribute('data-hw-qb-filter') || 'all' : 'all';
+    var qEl = root.querySelector('[data-hw-qb-search]');
+    var q = qEl ? (qEl.value || '').toLowerCase().trim() : '';
+    var sortEl = root.querySelector('[data-hw-qb-sort]');
+    var mode = sortEl ? (sortEl.value || 'newest') : 'newest';
+    var grid = root.querySelector('[data-hw-qb-grid]');
+    var cards = Array.prototype.slice.call(root.querySelectorAll('[data-hw-qb-card]'));
+
+    var visible = 0;
+    cards.forEach(function (card) {
+      var ct = card.getAttribute('data-taxonomy') || '';
+      var title = card.getAttribute('data-title') || '';
+      var taxOk = tax === 'all' || ct === tax;
+      var qOk = !q || title.indexOf(q) !== -1;
+      var show = taxOk && qOk;
+      card.classList.toggle('is-hidden', !show);
+      if (show) visible += 1;
+    });
+
+    if (grid && cards.length) {
+      cards.sort(function (a, b) { return compareCards(a, b, mode); });
+      cards.forEach(function (card) { grid.appendChild(card); });
+    }
+
+    var empty = root.querySelector('[data-hw-qb-empty]');
+    if (empty) {
+      empty.hidden = visible > 0;
+    }
+  }
+
+  function postAjax(action, fields) {
+    var c = cfg();
+    var body = new FormData();
+    body.append('action', action);
+    body.append('nonce', c.nonce || '');
+    Object.keys(fields || {}).forEach(function (k) {
+      body.append(k, fields[k]);
+    });
+    return fetch(c.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body })
+      .then(function (r) { return r.json(); });
+  }
+
+  function claim(btn) {
+    var c = cfg();
+    if (!c.loggedIn) {
+      if (c.loginUrl) window.location.href = c.loginUrl;
+      return;
+    }
+    var key = btn.getAttribute('data-calling-key');
+    var peerId = btn.getAttribute('data-calling-id');
+    if ((!key && !peerId) || !c.ajaxUrl) return;
+
+    btn.disabled = true;
+    var fields = peerId
+      ? { calling_id: peerId }
+      : { calling_key: key };
+    var action = peerId ? 'hw_calling_claim_peer' : 'hw_calling_claim';
+
+    postAjax(action, fields)
+      .then(function (json) {
+        if (!json || !json.success) {
+          var msg = (json && json.data && json.data.message)
+            || (c.i18n && c.i18n.error)
+            || 'Error';
+          window.alert(msg);
+          btn.disabled = false;
+          return;
+        }
+        var redirect = (json.data && json.data.redirect) || '';
+        if (redirect) {
+          window.location.href = redirect;
+          return;
+        }
+        if (key && c.boardUrl) {
+          window.location.href = c.boardUrl + (c.boardUrl.indexOf('?') >= 0 ? '&' : '?') + 'calling=' + encodeURIComponent(key);
+          return;
+        }
+        window.location.reload();
+      })
+      .catch(function () {
+        window.alert((c.i18n && c.i18n.error) || 'Error');
+        btn.disabled = false;
+      });
+  }
+
+  function updateEscrowPreview(form) {
+    if (!form) return;
+    var rewardEl = form.querySelector('[data-hw-qb-escrow-reward]');
+    var slotsEl = form.querySelector('[data-hw-qb-escrow-slots]');
+    var poolEl = form.querySelector('[data-hw-qb-escrow-pool]');
+    var feeEl = form.querySelector('[data-hw-qb-escrow-fee]');
+    var totalEl = form.querySelector('[data-hw-qb-escrow-total]');
+    var errEl = form.querySelector('[data-hw-qb-escrow-error]');
+    var submit = form.querySelector('[data-hw-qb-post-submit]');
+    var fee = parseInt(form.getAttribute('data-listing-fee') || '0', 10) || 0;
+    var min = parseInt(form.getAttribute('data-stake-min') || '0', 10) || 0;
+    var max = parseInt(form.getAttribute('data-stake-max') || '0', 10) || 0;
+    var daily = parseInt(form.getAttribute('data-budget-daily') || '0', 10) || 0;
+    var weekly = parseInt(form.getAttribute('data-budget-weekly') || '0', 10) || 0;
+    var balance = parseInt(form.getAttribute('data-balance') || '0', 10) || 0;
+    var unit = (cfg().i18n && cfg().i18n.embers) || 'Embers';
+
+    var reward = rewardEl ? parseInt(rewardEl.value || '0', 10) : 0;
+    var slots = slotsEl ? parseInt(slotsEl.value || '0', 10) : 0;
+    if (!isFinite(reward)) reward = 0;
+    if (!isFinite(slots)) slots = 0;
+
+    var pool = Math.max(0, reward) * Math.max(0, slots);
+    var total = pool + fee;
+    if (poolEl) poolEl.innerHTML = emberAmountHtml(pool);
+    if (feeEl) feeEl.innerHTML = emberAmountHtml(fee);
+    if (totalEl) totalEl.innerHTML = emberAmountHtml(total);
+
+    var errors = [];
+    if (reward < min || reward > max) {
+      errors.push('Reward must be between ' + min + ' and ' + max + ' ' + unit + '.');
+    }
+    if (slots < 1 || slots > 10) {
+      errors.push('Slots must be between 1 and 10.');
+    }
+    if (total > balance) {
+      errors.push('Not enough ' + unit + ' in your wallet.');
+    }
+    if (pool > daily) {
+      errors.push('Exceeds remaining daily poster budget.');
+    }
+    if (pool > weekly) {
+      errors.push('Exceeds remaining weekly poster budget.');
+    }
+
+    var story = form.querySelector('[name="story_id"]');
+    var template = form.querySelector('[name="template_key"]');
+    var title = form.querySelector('[name="title"]');
+    var brief = form.querySelector('[name="brief"]');
+    var filled = story && story.value && template && template.value
+      && title && (title.value || '').trim()
+      && brief && (brief.value || '').trim();
+
+    if (errEl) {
+      if (errors.length) {
+        errEl.textContent = errors[0];
+        errEl.classList.remove('is-hidden');
+      } else {
+        errEl.textContent = '';
+        errEl.classList.add('is-hidden');
+      }
+    }
+    if (submit) {
+      submit.disabled = !filled || errors.length > 0 || !pool;
+    }
+  }
+
+  function bindTemplateHint(form) {
+    var select = form.querySelector('[name="template_key"]');
+    var hint = form.querySelector('[data-hw-qb-template-hint]');
+    if (!select || !hint) return;
+    var templates = cfg().peerTemplates || {};
+    function sync() {
+      var key = select.value || '';
+      var tpl = templates[key];
+      hint.textContent = tpl && tpl.brief_hint ? tpl.brief_hint : '';
+    }
+    select.addEventListener('change', sync);
+    sync();
+  }
+
+  function postCalling(form) {
+    var c = cfg();
+    if (!c.loggedIn || !c.ajaxUrl) return;
+    updateEscrowPreview(form);
+    var submit = form.querySelector('[type="submit"]');
+    if (submit && submit.disabled) return;
+    if (submit) {
+      submit.disabled = true;
+      submit.textContent = (c.i18n && c.i18n.posting) || 'Posting…';
+    }
+    var body = new FormData(form);
+    body.append('action', 'hw_calling_post_peer');
+    body.append('nonce', c.nonce || '');
+
+    fetch(c.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body })
+      .then(function (r) { return r.json(); })
+      .then(function (json) {
+        if (!json || !json.success) {
+          var msg = (json && json.data && json.data.message)
+            || (c.i18n && c.i18n.error)
+            || 'Error';
+          window.alert(msg);
+          if (submit) {
+            submit.disabled = false;
+            submit.textContent = (c.i18n && c.i18n.postCalling) || 'Post a job';
+          }
+          return;
+        }
+        var redirect = (json.data && json.data.redirect) || c.mineUrl || '';
+        if (redirect) {
+          window.location.href = redirect;
+          return;
+        }
+        window.location.reload();
+      })
+      .catch(function () {
+        window.alert((c.i18n && c.i18n.error) || 'Error');
+        if (submit) {
+          submit.disabled = false;
+          submit.textContent = (c.i18n && c.i18n.postCalling) || 'Post a job';
+        }
+      });
+  }
+
+  function submitEvidence(form) {
+    var c = cfg();
+    var claimId = form.getAttribute('data-claim-id');
+    var ta = form.querySelector('textarea[name="evidence"]');
+    if (!claimId || !ta) return;
+    var btn = form.querySelector('[type="submit"]');
+    if (btn) btn.disabled = true;
+    postAjax('hw_calling_submit_peer', {
+      claim_id: claimId,
+      evidence: ta.value || ''
+    }).then(function (json) {
+      if (!json || !json.success) {
+        window.alert((json && json.data && json.data.message) || 'Submit failed');
+        if (btn) btn.disabled = false;
+        return;
+      }
+      window.location.reload();
+    }).catch(function () {
+      window.alert('Network error');
+      if (btn) btn.disabled = false;
+    });
+  }
+
+  function acceptClaim(btn) {
+    var claimId = btn.getAttribute('data-claim-id');
+    if (!claimId) return;
+    btn.disabled = true;
+    postAjax('hw_calling_accept_peer', { claim_id: claimId }).then(function (json) {
+      if (!json || !json.success) {
+        window.alert((json && json.data && json.data.message) || 'Accept failed');
+        btn.disabled = false;
+        return;
+      }
+      window.location.reload();
+    }).catch(function () {
+      window.alert('Network error');
+      btn.disabled = false;
+    });
+  }
+
+  function rejectClaim(btn) {
+    var claimId = btn.getAttribute('data-claim-id');
+    if (!claimId) return;
+    var root = btn.closest('.hw-qb__mine-card') || document;
+    var sel = root.querySelector('[data-hw-qb-reject-reason][data-claim-id="' + claimId + '"]')
+      || root.querySelector('[data-hw-qb-reject-reason]');
+    var reason = sel ? sel.value : 'below_min_length';
+    btn.disabled = true;
+    postAjax('hw_calling_reject_peer', { claim_id: claimId, reason: reason }).then(function (json) {
+      if (!json || !json.success) {
+        window.alert((json && json.data && json.data.message) || 'Reject failed');
+        btn.disabled = false;
+        return;
+      }
+      window.location.reload();
+    }).catch(function () {
+      window.alert('Network error');
+      btn.disabled = false;
+    });
+  }
+
+  function cancelPeer(btn) {
+    var callingId = btn.getAttribute('data-calling-id');
+    if (!callingId) return;
+    if (!window.confirm('Cancel this job? Unused Embers will be refunded. Active claims still settle.')) {
+      return;
+    }
+    btn.disabled = true;
+    postAjax('hw_calling_cancel_peer', { calling_id: callingId }).then(function (json) {
+      if (!json || !json.success) {
+        window.alert((json && json.data && json.data.message) || 'Cancel failed');
+        btn.disabled = false;
+        return;
+      }
+      window.location.reload();
+    }).catch(function () {
+      window.alert('Network error');
+      btn.disabled = false;
+    });
+  }
+
+  function openDispute(btn) {
+    var claimId = btn.getAttribute('data-claim-id');
+    if (!claimId) return;
+    var reason = window.prompt('Dispute reason (unfair_reject, non_payment, abuse, other):', 'unfair_reject');
+    if (reason === null) return;
+    reason = (reason || 'other').trim() || 'other';
+    var notes = window.prompt('Optional notes for moderators:', '') || '';
+    btn.disabled = true;
+    postAjax('hw_calling_open_dispute', {
+      claim_id: claimId,
+      reason: reason,
+      notes: notes
+    }).then(function (json) {
+      if (!json || !json.success) {
+        window.alert((json && json.data && json.data.message) || 'Could not open dispute');
+        btn.disabled = false;
+        return;
+      }
+      window.alert((json.data && json.data.message) || 'Dispute opened.');
+      window.location.reload();
+    }).catch(function () {
+      window.alert('Network error');
+      btn.disabled = false;
+    });
+  }
+
+  onReady(function () {
+    var root = document.querySelector('[data-hw-qb]');
+    if (!root) return;
+
+    root.querySelectorAll('[data-hw-qb-filter]').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        root.querySelectorAll('.hw-qb__chip').forEach(function (el) {
+          el.classList.remove('is-active');
+        });
+        chip.classList.add('is-active');
+        applyFilters(root);
+      });
+    });
+
+    var search = root.querySelector('[data-hw-qb-search]');
+    if (search) {
+      search.addEventListener('input', function () { applyFilters(root); });
+    }
+
+    var sort = root.querySelector('[data-hw-qb-sort]');
+    if (sort) {
+      sort.addEventListener('change', function () { applyFilters(root); });
+    }
+
+    applyFilters(root);
+
+    root.addEventListener('click', function (e) {
+      var claimBtn = e.target.closest('[data-hw-qb-claim], [data-hw-qb-claim-peer]');
+      if (claimBtn && root.contains(claimBtn)) {
+        e.preventDefault();
+        claim(claimBtn);
+        return;
+      }
+      var acceptBtn = e.target.closest('[data-hw-qb-accept-peer]');
+      if (acceptBtn && root.contains(acceptBtn)) {
+        e.preventDefault();
+        acceptClaim(acceptBtn);
+        return;
+      }
+      var rejectBtn = e.target.closest('[data-hw-qb-reject-peer]');
+      if (rejectBtn && root.contains(rejectBtn)) {
+        e.preventDefault();
+        rejectClaim(rejectBtn);
+        return;
+      }
+      var cancelBtn = e.target.closest('[data-hw-qb-cancel-peer]');
+      if (cancelBtn && root.contains(cancelBtn)) {
+        e.preventDefault();
+        cancelPeer(cancelBtn);
+        return;
+      }
+      var disputeBtn = e.target.closest('[data-hw-qb-open-dispute]');
+      if (disputeBtn && root.contains(disputeBtn)) {
+        e.preventDefault();
+        openDispute(disputeBtn);
+      }
+    });
+
+    var postForm = root.querySelector('[data-hw-qb-post-form]');
+    if (postForm) {
+      bindTemplateHint(postForm);
+      postForm.addEventListener('input', function () { updateEscrowPreview(postForm); });
+      postForm.addEventListener('change', function () { updateEscrowPreview(postForm); });
+      postForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        postCalling(postForm);
+      });
+      updateEscrowPreview(postForm);
+    }
+
+    root.querySelectorAll('[data-hw-qb-submit-form]').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        submitEvidence(form);
+      });
+    });
+
+    var mineTabs = root.querySelector('[data-hw-qb-mine-tabs]');
+    if (mineTabs) {
+      mineTabs.querySelectorAll('[data-hw-qb-mine-tab]').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var id = tab.getAttribute('data-hw-qb-mine-tab') || '';
+          mineTabs.querySelectorAll('[data-hw-qb-mine-tab]').forEach(function (el) {
+            el.classList.toggle('is-active', el === tab);
+          });
+          root.querySelectorAll('[data-hw-qb-mine-panel]').forEach(function (panel) {
+            var match = panel.getAttribute('data-hw-qb-mine-panel') === id;
+            panel.classList.toggle('is-active', match);
+            if (match) {
+              panel.removeAttribute('hidden');
+            } else {
+              panel.setAttribute('hidden', 'hidden');
+            }
+          });
+        });
+      });
+    }
+  });
+})();

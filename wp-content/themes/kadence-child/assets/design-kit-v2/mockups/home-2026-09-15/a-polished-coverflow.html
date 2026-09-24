@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite Home — A · Polished Coverflow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #f7f3ed;
+      --elevated: #fcfaf7;
+      --ink: #211b16;
+      --soft: #5c564e;
+      --muted: #8a8379;
+      --border: #e4ded4;
+      --accent: #b85c3a;
+      --accent-deep: #8f4027;
+      --gold: #c9a882;
+      --stage: min(1600px, 100%);
+      --display: "Playfair Display", Georgia, serif;
+      --body: Lora, Georgia, serif;
+      --ui: "DM Sans", system-ui, sans-serif;
+      --radius: 16px;
+      --shadow: 0 12px 36px rgba(33, 27, 22, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--ui); }
+    body {
+      background:
+        radial-gradient(ellipse 70% 40% at 80% -5%, rgba(184, 92, 58, 0.07), transparent 55%),
+        radial-gradient(ellipse 50% 30% at 10% 20%, rgba(201, 168, 130, 0.08), transparent 50%),
+        var(--canvas);
+    }
+    .note {
+      max-width: var(--stage);
+      margin: 0 auto;
+      padding: 0.75rem 1.5rem 0;
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--elevated) 92%, transparent);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: var(--ink);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .brand-mark {
+      width: 1.1rem;
+      height: 1.1rem;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f0a060, var(--accent) 70%);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+    }
+    .nav-links { display: flex; gap: 1rem; flex: 1; }
+    .nav-links a { color: var(--soft); text-decoration: none; font-size: 0.88rem; font-weight: 550; }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-cta {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 0.55rem 1.1rem;
+      font-weight: 650;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .stage {
+      width: var(--stage);
+      margin: 0 auto;
+      padding: 1.25rem 1.5rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.25rem;
+    }
+
+    /* First view */
+    .first {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.85fr);
+      grid-template-rows: auto auto;
+      gap: 1.15rem 1.35rem;
+      align-items: stretch;
+      min-height: min(78vh, 820px);
+    }
+    .hero {
+      grid-row: 1 / 3;
+      position: relative;
+      border-radius: calc(var(--radius) + 4px);
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(200px, 42%) minmax(0, 1fr);
+      min-height: 100%;
+    }
+    .hero-cover {
+      position: relative;
+      background:
+        linear-gradient(160deg, #3a2a22 0%, #1c1410 55%, #0f0a08 100%);
+      aspect-ratio: 2 / 3;
+      max-height: 100%;
+      align-self: stretch;
+    }
+    .hero-cover::before {
+      content: "";
+      position: absolute;
+      inset: 8%;
+      border: 1px solid rgba(255, 244, 232, 0.18);
+      border-radius: 4px;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
+    }
+    .hero-cover::after {
+      content: "";
+      position: absolute;
+      left: 18%;
+      right: 18%;
+      top: 28%;
+      height: 38%;
+      background:
+        radial-gradient(ellipse at 50% 40%, rgba(184, 92, 58, 0.45), transparent 65%),
+        linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.4));
+      border-radius: 50% 50% 40% 40%;
+      opacity: 0.85;
+    }
+    .hero-body {
+      padding: 1.75rem 1.85rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      justify-content: center;
+    }
+    .eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .hero-body h1 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(1.85rem, 2.4vw, 2.55rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+    .hero-body p {
+      margin: 0;
+      font-family: var(--body);
+      color: var(--soft);
+      font-size: 1.02rem;
+      line-height: 1.55;
+      max-width: 36ch;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.85rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--canvas) 70%, white);
+      color: var(--soft);
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .actions { display: flex; gap: 0.65rem; margin-top: 0.35rem; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      padding: 0.7rem 1.2rem;
+      font-weight: 650;
+      font-size: 0.88rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 8px 20px rgba(184, 92, 58, 0.28); }
+    .btn-ghost { background: transparent; color: var(--ink); border-color: var(--border); }
+    .peeks {
+      position: absolute;
+      inset: auto 0 1rem 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 0.75rem;
+      pointer-events: none;
+    }
+    .peek {
+      width: 52px;
+      height: 78px;
+      border-radius: 6px;
+      background: linear-gradient(160deg, #5c4a3e, #2a1e18);
+      border: 1px solid rgba(255, 244, 232, 0.2);
+      opacity: 0.55;
+      transform: perspective(400px) rotateY(18deg);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+    }
+    .peek--right { transform: perspective(400px) rotateY(-18deg); }
+    .dots {
+      display: flex;
+      gap: 0.35rem;
+      margin-top: auto;
+      padding-top: 0.5rem;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--border);
+    }
+    .dot.is-on { background: var(--accent); width: 18px; border-radius: 999px; }
+
+    .streak {
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: linear-gradient(145deg, #fcfaf7, color-mix(in srgb, var(--accent) 6%, #fcfaf7));
+      padding: 1rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      box-shadow: var(--shadow);
+    }
+    .streak strong {
+      font-family: var(--display);
+      font-size: 1.35rem;
+    }
+    .week {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.35rem;
+    }
+    .day {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--canvas) 80%, #ddd);
+      border: 1px solid var(--border);
+    }
+    .day.on {
+      background: color-mix(in srgb, var(--accent) 55%, #fcfaf7);
+      border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+
+    .mid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .panel {
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      padding: 1.1rem 1.2rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      min-height: 100%;
+    }
+    .panel h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 1.2rem;
+    }
+    .continue-row {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 0.85rem;
+      align-items: center;
+    }
+    .mini-cover {
+      width: 64px;
+      height: 96px;
+      border-radius: 6px;
+      background: linear-gradient(165deg, #4a3428, #1a120e);
+      border: 1px solid var(--border);
+    }
+    .progress {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      margin-top: 0.45rem;
+    }
+    .progress > span {
+      display: block;
+      height: 100%;
+      width: 62%;
+      background: var(--accent);
+    }
+    .prompt-quote {
+      font-family: var(--body);
+      font-style: italic;
+      font-size: 1.05rem;
+      line-height: 1.45;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .below {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 1.35rem;
+    }
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 0.85rem;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 1.35rem;
+    }
+    .section-head a { color: var(--accent); font-size: 0.82rem; font-weight: 600; text-decoration: none; }
+    .genre-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+    .genre {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      min-height: 110px;
+      padding: 0.85rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .genre::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(135deg, color-mix(in srgb, var(--g, var(--accent)) 18%, transparent), transparent 60%);
+    }
+    .genre span {
+      position: relative;
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .updates { display: flex; flex-direction: column; gap: 0.55rem; }
+    .update {
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      gap: 0.65rem;
+      align-items: center;
+      padding: 0.55rem 0.65rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+    }
+    .update .thumb {
+      width: 40px;
+      height: 56px;
+      border-radius: 4px;
+      background: linear-gradient(160deg, #6a4a38, #241810);
+    }
+    .update small { color: var(--muted); font-size: 0.72rem; }
+
+    .spine {
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, #2a2018 8%, var(--elevated));
+      padding: 1.25rem 1.35rem 1.5rem;
+      overflow: hidden;
+    }
+    .spines {
+      display: flex;
+      gap: 0.55rem;
+      overflow: auto;
+      padding: 0.75rem 0.25rem 0.5rem;
+    }
+    .book {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 140px;
+      border-radius: 3px 6px 6px 3px;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--b, #5c4030) 85%, #000), var(--b, #5c4030));
+      box-shadow: inset -2px 0 0 rgba(255, 255, 255, 0.12), 2px 4px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .cta {
+      border-radius: var(--radius);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+      background:
+        linear-gradient(120deg, color-mix(in srgb, var(--accent) 10%, var(--elevated)), var(--elevated));
+      padding: 1.5rem 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .cta h2 { margin: 0 0 0.35rem; font-family: var(--display); font-size: 1.45rem; }
+    .cta p { margin: 0; color: var(--soft); max-width: 42ch; }
+
+    @media (max-width: 980px) {
+      .first, .mid, .below { grid-template-columns: 1fr; }
+      .hero { grid-row: auto; grid-template-columns: 140px 1fr; min-height: 0; }
+      .hero-cover { aspect-ratio: 2 / 3; }
+      .peeks { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <p class="note">Mockup A · Polished coverflow — same inventory as live HomeApp, quieter chrome</p>
+  <header class="nav">
+    <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span>Hearthwrite</a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#">Discovery</a>
+      <a href="#">Social</a>
+      <a href="#">Challenges</a>
+      <a href="#">Support</a>
+    </nav>
+    <button class="nav-cta" type="button">Write</button>
+  </header>
+
+  <main class="stage">
+    <section class="first" aria-label="First viewport">
+      <article class="hero">
+        <div class="hero-cover" aria-hidden="true"></div>
+        <div class="hero-body">
+          <div class="eyebrow">Featured story</div>
+          <h1>The Ember That Remembered Rain</h1>
+          <p>A quiet fantasy about a cartographer who maps storms that never fell — and the town that still waits for them.</p>
+          <div class="meta-row">
+            <span class="chip">Fantasy</span>
+            <span>By Mira Solen</span>
+            <span>· 42 chapters</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="#">Continue reading</a>
+            <a class="btn btn-ghost" href="#">Story page</a>
+          </div>
+          <div class="dots" aria-hidden="true">
+            <span class="dot is-on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          </div>
+        </div>
+        <div class="peeks" aria-hidden="true">
+          <div class="peek"></div>
+          <div class="peek peek--right"></div>
+        </div>
+      </article>
+
+      <aside class="streak">
+        <div class="eyebrow">Reading streak</div>
+        <strong>7-day ember</strong>
+        <p style="margin:0;color:var(--soft);font-size:0.88rem;line-height:1.4;">Keep the hearth lit — one chapter or a quiet visit counts.</p>
+        <div class="week" aria-hidden="true">
+          <div class="day on"></div><div class="day on"></div><div class="day on"></div>
+          <div class="day on"></div><div class="day on"></div><div class="day on"></div><div class="day on"></div>
+        </div>
+      </aside>
+
+      <div class="mid">
+        <div class="panel">
+          <div class="eyebrow">Continue</div>
+          <h2>Ashroad Chronicles</h2>
+          <div class="continue-row">
+            <div class="mini-cover" aria-hidden="true"></div>
+            <div>
+              <div style="font-weight:650;font-size:0.92rem;">Ch. 18 · The Quiet Bridge</div>
+              <div style="color:var(--muted);font-size:0.78rem;margin-top:0.2rem;">62% · last read yesterday</div>
+              <div class="progress"><span></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="eyebrow">Weekly prompt</div>
+          <p class="prompt-quote">“Write a scene where warmth arrives before the character who brings it.”</p>
+          <a class="btn btn-ghost" href="#" style="align-self:flex-start;">Open arena</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="below">
+      <div>
+        <div class="section-head">
+          <h2>Explore genres</h2>
+          <a href="#">All genres</a>
+        </div>
+        <div class="genre-grid">
+          <div class="genre" style="--g:#8a3d45"><span>Thriller</span></div>
+          <div class="genre" style="--g:#3d5c6a"><span>Sci‑fi</span></div>
+          <div class="genre" style="--g:#6a4a7a"><span>Mystery</span></div>
+          <div class="genre" style="--g:#5c6a3d"><span>Adventure</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="section-head">
+          <h2>Latest updates</h2>
+          <a href="#">Following</a>
+        </div>
+        <div class="updates">
+          <div class="update"><div class="thumb"></div><div><strong>Glass Harbor</strong><br><small>New chapter · 2h ago</small></div><span class="chip">Drama</span></div>
+          <div class="update"><div class="thumb"></div><div><strong>Night Ledger</strong><br><small>New chapter · 5h ago</small></div><span class="chip">Mystery</span></div>
+          <div class="update"><div class="thumb"></div><div><strong>Copper Orbit</strong><br><small>New chapter · 1d ago</small></div><span class="chip">Sci‑fi</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="spine">
+      <div class="section-head">
+        <h2>Story spine</h2>
+        <a href="#">Browse shelf</a>
+      </div>
+      <div class="spines" aria-hidden="true">
+        <div class="book" style="--b:#8f4027"></div>
+        <div class="book" style="--b:#3d5c6a;width:22px"></div>
+        <div class="book" style="--b:#5c4030;width:34px"></div>
+        <div class="book" style="--b:#6a3d4a"></div>
+        <div class="book" style="--b:#4a5c3d;width:20px"></div>
+        <div class="book" style="--b:#2a3a4a;width:30px"></div>
+        <div class="book" style="--b:#7a5c3a"></div>
+        <div class="book" style="--b:#4a3040;width:24px"></div>
+        <div class="book" style="--b:#305040;width:36px"></div>
+        <div class="book" style="--b:#603020"></div>
+        <div class="book" style="--b:#203040;width:26px"></div>
+        <div class="book" style="--b:#504028;width:18px"></div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div>
+        <h2>Find your people by the fire</h2>
+        <p>Communities for craft, critique, and the stories you’re writing next.</p>
+      </div>
+      <a class="btn btn-primary" href="#">Open communities</a>
+    </section>
+  </main>
+</body>
+</html>

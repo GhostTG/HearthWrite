@@ -38,6 +38,38 @@ if (!function_exists('hw_ad_manage_status_label')) {
     }
 }
 
+if (!function_exists('hw_ad_manage_launch_checklist')) {
+    function hw_ad_manage_launch_checklist($story_id) {
+        $story_id = (int) $story_id;
+        if ($story_id <= 0) {
+            return [];
+        }
+        $cover = function_exists('hw_ad_resolve_story_cover') ? hw_ad_resolve_story_cover($story_id) : [];
+        $has_cover = !empty($cover['url']);
+        $excerpt = has_excerpt($story_id) ? get_the_excerpt($story_id) : wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $story_id)), 48);
+        $has_synopsis = trim((string) $excerpt) !== '';
+        $chapters = function_exists('hw_author_dashboard_story_chapter_count') ? (int) hw_author_dashboard_story_chapter_count($story_id) : 0;
+        $has_chapter = $chapters >= 1;
+        $support = function_exists('hw_story_support_url') ? hw_story_support_url($story_id) : '';
+        $gate = function_exists('hw_publish_gate_story') ? hw_publish_gate_story($story_id) : null;
+        $trust_ok = is_array($gate) && empty($gate['blockers']);
+        $chapters_url = function_exists('hw_author_dashboard_panel_url')
+            ? hw_author_dashboard_panel_url('chapters', ['story_id' => $story_id])
+            : add_query_arg(['hw_dashboard' => 'chapters', 'story_id' => $story_id], home_url('/studio/'));
+        $details_url = function_exists('hw_author_dashboard_create_story_url')
+            ? hw_author_dashboard_create_story_url(['hw_cs_flow' => 'fresh', 'hw_cs_step' => 'identity', 'story_id' => $story_id])
+            : '';
+        $guide = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('guidebook', '/guidebook/') : home_url('/guidebook/');
+        return [
+            ['label' => __('Cover art uploaded', 'default'), 'done' => $has_cover, 'url' => $details_url],
+            ['label' => __('Synopsis written', 'default'), 'done' => $has_synopsis, 'url' => $details_url],
+            ['label' => __('At least one chapter published', 'default'), 'done' => $has_chapter, 'url' => $chapters_url],
+            ['label' => __('Trust / import gates clear', 'default'), 'done' => $trust_ok, 'url' => $guide],
+            ['label' => __('Support link (optional)', 'default'), 'done' => $support !== '', 'url' => ''],
+        ];
+    }
+}
+
 if (!function_exists('hw_author_dashboard_render_manage')) {
     function hw_author_dashboard_render_manage($user_id) {
         $user_id = absint($user_id);
@@ -47,6 +79,10 @@ if (!function_exists('hw_author_dashboard_render_manage')) {
             : home_url('/studio/?hw_dashboard=stories');
 
         $atm = trailingslashit(get_stylesheet_directory_uri()) . 'assets/design-kit-v2/atmosphere-ember-firelight.webp';
+
+        if ($story_id > 0 && function_exists('hw_story_manager_react_enabled') && hw_story_manager_react_enabled() && function_exists('hw_story_manager_render_root')) {
+            return hw_story_manager_render_root($user_id, $story_id);
+        }
 
         ob_start();
         if ($story_id <= 0) {
@@ -148,6 +184,39 @@ if (!function_exists('hw_author_dashboard_render_manage')) {
                 <p class="hw-ad-manage__lede"><?php esc_html_e('One calm place for chapters, readers, community, and publishing health.', 'default'); ?></p>
             </header>
 
+            <?php
+            $launch_items = function_exists('hw_ad_manage_launch_checklist') ? hw_ad_manage_launch_checklist($story_id) : [];
+            if ($launch_items) :
+                $done = count(array_filter($launch_items, static function ($i) { return !empty($i['done']); }));
+                $total = count($launch_items);
+                ?>
+            <section class="hw-ad-manage__launch" aria-labelledby="hw-ad-manage-launch-title">
+                <div class="hw-ad-manage__section-head">
+                    <h2 id="hw-ad-manage-launch-title"><?php esc_html_e('Launch checklist', 'default'); ?></h2>
+                    <p><?php echo esc_html(sprintf(__('%1$d of %2$d complete', 'default'), $done, $total)); ?></p>
+                </div>
+                <ul class="hw-ad-manage__launch-list">
+                    <?php foreach ($launch_items as $item) : ?>
+                        <li class="<?php echo !empty($item['done']) ? 'is-done' : 'is-pending'; ?>">
+                            <span class="hw-ad-manage__launch-mark" aria-hidden="true"><?php echo !empty($item['done']) ? '✓' : '○'; ?></span>
+                            <span><?php echo esc_html((string) $item['label']); ?></span>
+                            <?php if (empty($item['done']) && !empty($item['url'])) : ?>
+                                <a href="<?php echo esc_url((string) $item['url']); ?>"><?php esc_html_e('Fix', 'default'); ?></a>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php if (function_exists('hw_story_health_composite')) :
+                    $health = hw_story_health_composite($story_id); ?>
+                    <p class="hw-ad-manage__health-score hw-ad-manage__health-score--<?php echo esc_attr((string) $health['level']); ?>">
+                        <?php esc_html_e('Story health', 'default'); ?>:
+                        <strong><?php echo esc_html((string) $health['label']); ?></strong>
+                        (<?php echo esc_html(number_format_i18n((float) $health['score'], 0)); ?>/100)
+                    </p>
+                <?php endif; ?>
+            </section>
+            <?php endif; ?>
+
             <div class="hw-ad-manage__hero">
                 <div class="hw-ad-manage__cover">
                     <?php if ($cover_url !== '') : ?>
@@ -226,7 +295,7 @@ if (!function_exists('hw_author_dashboard_render_manage')) {
                     <a class="hw-ad-manage__action" href="<?php echo esc_url($community_url); ?>">
                         <span class="hw-ad-manage__action-icon" aria-hidden="true"><?php echo function_exists('hw_author_dashboard_icon') ? hw_author_dashboard_icon('users') : ''; // phpcs:ignore ?></span>
                         <strong><?php esc_html_e('Community', 'default'); ?></strong>
-                        <span><?php esc_html_e('Reports and discussion for this story', 'default'); ?></span>
+                        <span><?php esc_html_e('Communities rooms, story discussion boards, and reports', 'default'); ?></span>
                         <em class="hw-ad-manage__action-go" aria-hidden="true">→</em>
                     </a>
                     <?php if ($details_url !== '') : ?>

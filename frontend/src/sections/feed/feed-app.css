@@ -1,0 +1,188 @@
+.hw-feed-app {
+  --hw-feed-stage: 2360px;
+  --hw-stage-wide: var(--hw-feed-stage);
+  --hw-stage-usable: min(var(--hw-feed-stage), 100%);
+  --hw-section-gap: clamp(1.35rem, 2vw, 2.25rem);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  padding:
+    calc(var(--hw-global-nav-h, 4.5rem) + var(--hw-space-sm))
+    var(--hw-stage-pad-sm)
+    var(--hw-space-3xl);
+  background: transparent;
+  color: var(--hw-text);
+  min-height: 100vh;
+}
+
+.hw-feed-app,
+.hw-feed-app:hover,
+.hw-feed-app:focus,
+.hw-feed-app:focus-within {
+  background: transparent;
+  background-image: none;
+  filter: none;
+}
+
+.hw-feed-app__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--hw-section-gap);
+  width: 100%;
+  max-width: var(--hw-stage-usable);
+  margin-inline: auto;
+}
+
+.hw-feed-app .hw-feed-app__stage.hw-stage,
+.hw-feed-app .hw-feed-app__stage.hw-stage--wide,
+.hw-feed-app .hw-feed-app__stage.hw-stage--ad-aware {
+  max-width: min(100%, var(--hw-stage-usable));
+  width: 100%;
+}
+
+.hw-feed-app__shell {
+  display: grid;
+  grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
+  gap: var(--hw-space-lg);
+  align-items: start;
+  width: 100%;
+}
+
+.hw-feed-app__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-section-gap);
+  min-width: 0;
+  max-width: 48rem;
+}
+
+.hw-feed-app__embers.hw-ember-field {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+
+.hw-feed-app__hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-xs);
+}
+
+.hw-feed-app__hero h1 {
+  margin: 0;
+  font-family: var(--hw-font-display);
+}
+
+.hw-feed-app__lede {
+  margin: 0;
+  color: var(--hw-text-soft);
+}
+
+.hw-feed-app__chip {
+  appearance: none;
+  border: 1px solid var(--hw-border);
+  border-radius: var(--hw-radius-pill);
+  background: var(--hw-elevated);
+  color: var(--hw-text);
+  padding: var(--hw-space-xs) var(--hw-space-md);
+  font-family: var(--hw-font-ui);
+  font-size: var(--hw-type-sm);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.hw-feed-app__chip:hover {
+  border-color: color-mix(in srgb, var(--hw-accent) 35%, var(--hw-border));
+}
+
+.hw-feed-app__chip:active,
+.hw-feed-app__chip:focus,
+.hw-feed-app__chip:focus-visible {
+  background: var(--hw-elevated);
+  color: var(--hw-text);
+  outline: 2px solid color-mix(in srgb, var(--hw-accent) 40%, transparent);
+  outline-offset: 2px;
+}
+
+.hw-feed-app__chip.is-active {
+  border-color: color-mix(in srgb, var(--hw-accent) 55%, var(--hw-border));
+  background: color-mix(in srgb, var(--hw-accent) 10%, var(--hw-elevated));
+  color: var(--hw-text);
+  box-shadow: inset 0 -2px 0 var(--hw-accent);
+}
+
+.hw-feed-app__chip.is-active:active,
+.hw-feed-app__chip.is-active:focus,
+.hw-feed-app__chip.is-active:focus-visible {
+  background: color-mix(in srgb, var(--hw-accent) 10%, var(--hw-elevated));
+  color: var(--hw-text);
+}
+
+.hw-feed-app__status {
+  margin: 0;
+  padding: var(--hw-space-md);
+  color: var(--hw-muted);
+  text-align: center;
+}
+
+.hw-feed-app__list {
+  width: 100%;
+}
+
+@media (max-width: 960px) {
+  .hw-feed-app {
+    --hw-stage-usable: 100%;
+    padding-inline: max(0.85rem, env(safe-area-inset-left));
+    overflow-x: clip;
+  }
+
+  .hw-feed-app__stage,
+  .hw-feed-app__shell,
+  .hw-feed-app__main {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .hw-feed-app__shell {
+    grid-template-columns: 1fr;
+  }
+
+  .hw-feed-app__main {
+    max-width: none;
+  }
+
+  .hw-feed-app__hero h1,
+  .hw-feed-app__lede {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 720px) {
+  .hw-feed-app {
+    --hw-stage-usable: 100%;
+    --hw-section-gap: 1rem;
+    padding-inline: max(0.85rem, env(safe-area-inset-left));
+    padding-bottom: calc(var(--hw-space-2xl) + env(safe-area-inset-bottom));
+    overflow-x: clip;
+  }
+
+  .hw-feed-app__chip {
+    min-height: 2.75rem;
+    padding: 0.45rem 0.85rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .hw-feed-app {
+    padding-inline: max(0.7rem, env(safe-area-inset-left));
+  }
+}

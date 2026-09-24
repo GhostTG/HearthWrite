@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite Home — 06 · Dawn Folio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="_ember.css" />
+  <style>
+    body {
+      background:
+        radial-gradient(ellipse 90% 50% at 50% -15%, rgba(184, 92, 58, 0.16), transparent 55%),
+        radial-gradient(ellipse 40% 30% at 95% 40%, rgba(201, 168, 130, 0.12), transparent 45%),
+        var(--canvas);
+    }
+
+    .folio {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 1rem;
+    }
+
+    /* Brand is the first hero signal */
+    .dawn {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+    .dawn .wordmark {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(3rem, 8vw, 5rem);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 0.95;
+    }
+    .dawn .wordmark span {
+      display: inline-block;
+      width: 0.32em; height: 0.32em;
+      margin: 0 0.06em 0.1em;
+      vertical-align: middle;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f0b070, var(--accent) 70%);
+      box-shadow: 0 0 36px rgba(184, 92, 58, 0.45);
+      animation: glow 3.5s ease-in-out infinite;
+    }
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 24px rgba(184, 92, 58, 0.35); }
+      50% { box-shadow: 0 0 42px rgba(184, 92, 58, 0.55); }
+    }
+    .dawn .line {
+      margin: 1rem auto 0;
+      max-width: 28ch;
+      font-family: var(--body);
+      font-size: clamp(1.05rem, 2vw, 1.25rem);
+      color: var(--soft);
+      line-height: 1.4;
+    }
+    .dawn nav {
+      display: flex;
+      justify-content: center;
+      gap: 1.15rem;
+      margin-top: 1.35rem;
+      flex-wrap: wrap;
+    }
+    .dawn nav a {
+      color: var(--soft);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .dawn nav .write {
+      background: var(--accent);
+      color: #fff;
+      padding: 0.45rem 1rem;
+      border-radius: 999px;
+    }
+
+    /* Magazine spread */
+    .spread {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 0;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      min-height: 420px;
+    }
+    @media (max-width: 860px) {
+      .spread { grid-template-columns: 1fr; }
+    }
+    .spread-art {
+      position: relative;
+      background:
+        radial-gradient(ellipse 70% 50% at 40% 30%, rgba(240, 176, 112, 0.25), transparent 60%),
+        linear-gradient(160deg, #3a2a22 0%, #1a1210 55%, #120e0b 100%);
+      display: grid;
+      place-items: center;
+      padding: 2.5rem;
+      min-height: 320px;
+    }
+    .spread-art .cover {
+      width: min(200px, 55%);
+      transform: rotate(-4deg);
+      box-shadow:
+        18px 12px 0 -4px rgba(0,0,0,0.35),
+        0 30px 60px rgba(0,0,0,0.45);
+    }
+    .spread-copy {
+      padding: 2.25rem 2rem;
+      background: var(--elevated);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .spread-copy h2 {
+      margin: 0 0 0.75rem;
+      font-family: var(--display);
+      font-size: clamp(1.7rem, 3vw, 2.35rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+    .spread-copy .deck {
+      margin: 0 0 1.25rem;
+      font-family: var(--body);
+      color: var(--soft);
+      font-size: 1.05rem;
+      line-height: 1.45;
+    }
+    .spread-copy .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .ctas { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+    .strip {
+      margin-top: 1.75rem;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.85rem 1.15rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--elevated) 90%, #fff);
+    }
+    @media (max-width: 700px) {
+      .strip { grid-template-columns: 1fr; border-radius: var(--radius); }
+    }
+    .strip .label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .strip .dots { display: flex; gap: 0.35rem; }
+    .strip .dots i {
+      width: 0.5rem; height: 0.5rem; border-radius: 50%;
+      background: var(--border); display: block;
+    }
+    .strip .dots i.on { background: var(--accent); }
+    .strip .tickets {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      justify-self: end;
+    }
+    .strip .tickets a {
+      flex: 0 0 auto;
+      font-size: 0.78rem;
+      color: var(--soft);
+      text-decoration: none;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      border: 1px dashed color-mix(in srgb, var(--accent) 35%, var(--border));
+    }
+
+    .cols {
+      margin-top: 1.75rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1rem;
+      padding-bottom: 3rem;
+    }
+    @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
+    .col {
+      padding: 1.2rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--elevated);
+    }
+    .col h3 {
+      margin: 0 0 0.65rem;
+      font-family: var(--display);
+      font-size: 1.05rem;
+    }
+    .col blockquote {
+      margin: 0;
+      font-family: var(--body);
+      font-style: italic;
+      color: var(--soft);
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+    .col a {
+      display: inline-block;
+      margin-top: 0.75rem;
+      color: var(--accent);
+      font-weight: 650;
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+    .col ul { list-style: none; margin: 0; padding: 0; }
+    .col li {
+      padding: 0.4rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .col time { color: var(--muted); font-size: 0.72rem; }
+    .col .seals { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .col .seals a {
+      margin: 0;
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--soft);
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <p class="note">06 · Dawn folio — brand-first magazine spread</p>
+
+  <main class="folio">
+    <header class="dawn">
+      <h1 class="wordmark">Hearthwrite<span aria-hidden="true"></span></h1>
+      <p class="line">Stories worth the quiet hour before the day begins.</p>
+      <nav aria-label="Primary">
+        <a href="#">Explore</a>
+        <a href="#">Library</a>
+        <a href="#">Communities</a>
+        <a class="write" href="#">Write</a>
+      </nav>
+    </header>
+
+    <section class="spread" aria-label="Featured folio">
+      <div class="spread-art">
+        <div class="cover cover--tall" aria-hidden="true"></div>
+      </div>
+      <div class="spread-copy">
+        <p class="kicker">Featured this dawn</p>
+        <h2>The Ember That Remembered Rain</h2>
+        <p class="deck">A cartographer maps storms that never fell — and a town that still waits for them.</p>
+        <div class="meta">
+          <span>Fantasy</span>
+          <span>★ 4.8</span>
+          <span>Ongoing</span>
+        </div>
+        <div class="ctas">
+          <a class="btn btn-primary" href="#">Read now</a>
+          <a class="btn btn-ghost" href="#">View story</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="strip" aria-label="Personal strip">
+      <span class="label">4 nights</span>
+      <span class="dots" aria-hidden="true">
+        <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i>
+      </span>
+      <div class="tickets">
+        <a href="#">Ember Rain · Ch. 12</a>
+        <a href="#">Salt &amp; Signal · Ch. 3</a>
+        <a href="#">Night Ledger · Ch. 7</a>
+      </div>
+    </div>
+
+    <div class="cols">
+      <aside class="col">
+        <h3>Weekly prompt</h3>
+        <blockquote>“Write a scene where warmth arrives before the character who brings it.”</blockquote>
+        <a href="#">Enter arena →</a>
+      </aside>
+      <aside class="col">
+        <h3>Just banked</h3>
+        <ul>
+          <li><span>Ashroad · Ch. 41</span><time>2h</time></li>
+          <li><span>Copper Choir · Ch. 9</span><time>5h</time></li>
+          <li><span>Salt &amp; Signal · Ch. 4</time><time>1d</time></li>
+        </ul>
+      </aside>
+      <aside class="col">
+        <h3>Seals</h3>
+        <div class="seals">
+          <a href="#">Fantasy</a>
+          <a href="#">Romance</a>
+          <a href="#">Mystery</a>
+          <a href="#">Sci-Fi</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

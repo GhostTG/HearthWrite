@@ -14,18 +14,94 @@ if (!defined('HW_SUGGESTIONS_SCOPE_TYPE')) {
     define('HW_SUGGESTIONS_SCOPE_TYPE', 'platform');
 }
 
+if (!function_exists('hw_suggestions_roadmap_statuses')) {
+    /**
+     * Public roadmap tabs / badges. Empty storage means under review.
+     *
+     * @return array<string,string>
+     */
+    function hw_suggestions_roadmap_statuses() {
+        return [
+            'under_review' => __('Under review', 'default'),
+            'planned' => __('Planned', 'default'),
+            'in_progress' => __('In progress', 'default'),
+            'shipped' => __('Shipped', 'default'),
+        ];
+    }
+}
+
+if (!function_exists('hw_suggestions_get_roadmap_status')) {
+    function hw_suggestions_get_roadmap_status($topic_id) {
+        $map = get_option('hw_suggestion_roadmap_status', []);
+        if (!is_array($map)) {
+            return 'under_review';
+        }
+        $raw = sanitize_key((string) ($map[(int) $topic_id] ?? ''));
+        if ($raw === '' || $raw === 'open') {
+            return 'under_review';
+        }
+        $statuses = hw_suggestions_roadmap_statuses();
+        return isset($statuses[$raw]) ? $raw : 'under_review';
+    }
+}
+
+if (!function_exists('hw_suggestions_set_roadmap_status')) {
+    function hw_suggestions_set_roadmap_status($topic_id, $status) {
+        if (!current_user_can('manage_options')) {
+            return false;
+        }
+        $statuses = hw_suggestions_roadmap_statuses();
+        $status = sanitize_key((string) $status);
+        if ($status === '' || $status === 'open') {
+            $status = 'under_review';
+        }
+        if (!isset($statuses[$status])) {
+            return false;
+        }
+        $map = get_option('hw_suggestion_roadmap_status', []);
+        if (!is_array($map)) {
+            $map = [];
+        }
+        $topic_id = (int) $topic_id;
+        if ($status === 'under_review') {
+            unset($map[$topic_id]);
+        } else {
+            $map[$topic_id] = $status;
+        }
+        update_option('hw_suggestion_roadmap_status', $map, false);
+        return true;
+    }
+}
+
 if (!function_exists('hw_suggestions_category_catalog')) {
     /**
+     * Primary composer / filter categories (mockup-aligned).
+     *
      * @return array<string,string>
      */
     function hw_suggestions_category_catalog() {
         return [
-            'feature' => __('Feature', 'default'),
             'bug' => __('Bug', 'default'),
+            'feature' => __('Feature request', 'default'),
+            'performance' => __('Site performance', 'default'),
+            'moderation' => __('Moderation', 'default'),
+        ];
+    }
+}
+
+if (!function_exists('hw_suggestions_category_label')) {
+    function hw_suggestions_category_label($slug) {
+        $slug = sanitize_key((string) $slug);
+        $catalog = hw_suggestions_category_catalog();
+        if (isset($catalog[$slug])) {
+            return $catalog[$slug];
+        }
+        $legacy = [
             'ui' => __('UI / UX', 'default'),
             'discovery' => __('Discovery', 'default'),
             'general' => __('General', 'default'),
         ];
+        return $legacy[$slug] ?? ($slug !== '' ? $slug : __('General', 'default'));
     }
 }
 
@@ -33,7 +109,26 @@ if (!function_exists('hw_suggestions_sanitize_category')) {
     function hw_suggestions_sanitize_category($raw) {
         $slug = sanitize_key((string) $raw);
         $catalog = hw_suggestions_category_catalog();
-        return isset($catalog[$slug]) ? $slug : '';
+        if (isset($catalog[$slug])) {
+            return $slug;
+        }
+        // Preserve legacy tags already stored on topics.
+        $legacy = ['ui', 'discovery', 'general'];
+        return in_array($slug, $legacy, true) ? $slug : '';
+    }
+}
+
+if (!function_exists('hw_suggestions_relative_time')) {
+    function hw_suggestions_relative_time($mysql_datetime) {
+        $ts = strtotime((string) $mysql_datetime);
+        if (!$ts) {
+            return '';
+        }
+        return sprintf(
+            /* translators: %s: relative time (e.g. "4 days") */
+            __('%s ago', 'default'),
+            human_time_diff($ts, current_time('timestamp'))
+        );
     }
 }
 
@@ -100,6 +195,8 @@ if (!function_exists('hw_suggestions_list_topics')) {
             $params[] = $category;
         }
 
+        // Roadmap tabs filter client-side so switching does not reload the page.
+
         if (!$can_mod) {
             $where .= " AND (status='visible' OR status='' OR status IS NULL OR author_user_id=%d)";
             $params[] = $viewer;
@@ -117,6 +214,7 @@ if (!function_exists('hw_suggestions_list_topics')) {
             if ($row_tag === '') {
                 $row_tag = 'general';
             }
+            $roadmap_status = hw_suggestions_get_roadmap_status((int) $row['id']);
             $out[] = [
                 'id' => (int) $row['id'],
                 'title' => (string) $row['title'],
@@ -126,8 +224,12 @@ if (!function_exists('hw_suggestions_list_topics')) {
                 'down_count' => (int) ($row['down_count'] ?? 0),
                 'score' => (int) ($row['score'] ?? 0),
                 'status' => (string) ($row['status'] ?? 'visible'),
+                'roadmap_status' => $roadmap_status,
+                'roadmap_label' => (string) (hw_suggestions_roadmap_statuses()[$roadmap_status] ?? ''),
                 'tag' => $row_tag,
-                'tag_label' => (string) ($catalog[$row_tag] ?? $row_tag),
+                'tag_label' => function_exists('hw_suggestions_category_label')
+                    ? hw_suggestions_category_label($row_tag)
+                    : (string) ($catalog[$row_tag] ?? $row_tag),
                 'author_user_id' => $uid,
                 'author_rep' => 0,
                 'dedication_label' => '',
@@ -135,6 +237,9 @@ if (!function_exists('hw_suggestions_list_topics')) {
                 'dedication_value' => null,
                 'created_at' => (string) $row['created_at'],
                 'last_activity_at' => (string) $row['last_activity_at'],
+                'created_relative' => function_exists('hw_suggestions_relative_time')
+                    ? hw_suggestions_relative_time((string) $row['created_at'])
+                    : (string) $row['created_at'],
                 'author_name' => $uid > 0 ? (string) get_the_author_meta('display_name', $uid) : __('Reader', 'default'),
             ];
         }
@@ -172,12 +277,28 @@ if (!function_exists('hw_suggestions_enqueue_assets')) {
         if (function_exists('hw_community_enqueue_assets')) {
             hw_community_enqueue_assets();
         }
-        $css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteSuggestions.css';
+        $dir = get_stylesheet_directory();
+        $uri = get_stylesheet_directory_uri();
+        $css = trailingslashit($dir) . 'CSS/HearthWriteSuggestions.css';
         if (is_readable($css)) {
+            $deps = ['hw-community', 'kchw-hw-frontend-tokens'];
+            if (!wp_style_is('kchw-hw-frontend-tokens', 'registered') && !wp_style_is('kchw-hw-frontend-tokens', 'enqueued')) {
+                $fe = trailingslashit($dir) . 'CSS/HearthWriteFrontendTokens.css';
+                if (is_readable($fe)) {
+                    wp_enqueue_style(
+                        'kchw-hw-frontend-tokens',
+                        trailingslashit($uri) . 'CSS/HearthWriteFrontendTokens.css',
+                        [],
+                        (string) filemtime($fe)
+                    );
+                } else {
+                    $deps = ['hw-community'];
+                }
+            }
             wp_enqueue_style(
                 'hw-suggestions',
-                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteSuggestions.css',
-                ['hw-community'],
+                trailingslashit($uri) . 'CSS/HearthWriteSuggestions.css',
+                $deps,
                 (string) filemtime($css)
             );
         }
@@ -246,6 +367,9 @@ add_action('init', 'hw_suggestions_ensure_page', 14);
 if (!function_exists('hw_suggestions_shortcode')) {
     function hw_suggestions_shortcode() {
         hw_suggestions_enqueue_assets();
+        if (function_exists('hw_community_load_php_render')) {
+            hw_community_load_php_render();
+        }
         if (!function_exists('hw_community_render_topics_panel')) {
             return '';
         }
@@ -255,3 +379,16 @@ if (!function_exists('hw_suggestions_shortcode')) {
     }
 }
 add_shortcode('hearthwrite_suggestions', 'hw_suggestions_shortcode');
+
+add_action('wp_ajax_hw_suggestions_set_roadmap_status', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error(['message' => 'Forbidden'], 403);
+    }
+    $topic_id = isset($_POST['topic_id']) ? absint($_POST['topic_id']) : 0;
+    $status = isset($_POST['roadmap_status']) ? sanitize_key((string) wp_unslash($_POST['roadmap_status'])) : '';
+    if ($topic_id <= 0 || !hw_suggestions_set_roadmap_status($topic_id, $status)) {
+        wp_send_json_error(['message' => 'Invalid request'], 400);
+    }
+    wp_send_json_success(['roadmap_status' => hw_suggestions_get_roadmap_status($topic_id)]);
+});

@@ -1,12 +1,12 @@
-/* Author's Almanac — dense Studio catalog + dotted glossary terms */
+﻿/* Author's Almanac — dense Studio catalog + dotted glossary terms */
 
 .hw-almanac {
-  --hw-almanac-surface: rgba(42, 28, 18, 0.92);
-  --hw-almanac-edge: rgba(253, 186, 116, 0.22);
-  --hw-almanac-parchment: var(--hw-ad-parchment, #fff4e8);
-  --hw-almanac-muted: var(--hw-ad-muted, #c4a88a);
-  --hw-almanac-gold: var(--hw-ad-gold, #fdba74);
-  --hw-almanac-ember: var(--hw-ad-ember-bright, #ff9f43);
+  --hw-almanac-surface: var(--hw-ad-panel-strong, var(--hw-fe-elevated, #fcfaf7));
+  --hw-almanac-edge: var(--hw-fe-border, #e4ded4);
+  --hw-almanac-parchment: var(--hw-ad-parchment, var(--hw-fe-text, #211b16));
+  --hw-almanac-muted: var(--hw-ad-muted, var(--hw-fe-text-soft, #5c564e));
+  --hw-almanac-gold: var(--hw-ad-gold, var(--hw-fe-accent-strong, #8f4027));
+  --hw-almanac-ember: var(--hw-ad-ember-bright, var(--hw-fe-accent-light, #c9724f));
   display: grid;
   gap: 1rem;
   max-width: 1100px;
@@ -24,13 +24,13 @@
   border-radius: 14px;
   border: 1px solid var(--hw-almanac-edge);
   background:
-    linear-gradient(135deg, rgba(28, 16, 10, 0.88) 0%, rgba(18, 10, 6, 0.78) 55%, rgba(36, 20, 10, 0.72) 100%),
+    linear-gradient(135deg, color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 92%, var(--hw-fe-accent, #b85c3a) 8%) 0%, var(--hw-fe-surface, #efe8dc) 55%, var(--hw-fe-elevated, #fcfaf7) 100%),
     var(--hw-almanac-hero, none) center / cover no-repeat,
-    radial-gradient(ellipse at 18% 20%, rgba(249, 115, 22, 0.22), transparent 52%),
+    radial-gradient(ellipse at 18% 20%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.1), transparent 52%),
     var(--hw-almanac-surface);
   box-shadow:
-    0 14px 32px rgba(0, 0, 0, 0.32),
-    inset 0 1px 0 rgba(255, 244, 232, 0.06);
+    var(--hw-fe-shadow-md, 0 12px 32px rgba(36, 33, 29, 0.08)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .hw-almanac__hero::before {
@@ -39,8 +39,8 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(180deg, rgba(8, 5, 3, 0.12) 0%, rgba(8, 5, 3, 0.5) 100%),
-    radial-gradient(ellipse at 85% 15%, rgba(253, 186, 116, 0.12), transparent 45%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(247, 243, 237, 0.35) 100%),
+    radial-gradient(ellipse at 85% 15%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.08), transparent 45%);
   pointer-events: none;
 }
 
@@ -75,9 +75,9 @@
   flex: 0 0 auto;
   object-fit: contain;
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, rgba(255, 200, 120, 0.35), rgba(20, 12, 8, 0.55) 70%);
+  background: radial-gradient(circle at 40% 35%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.18), var(--hw-fe-surface, #efe8dc) 70%);
   box-shadow:
-    0 0 0 1px rgba(253, 186, 116, 0.35),
+    0 0 0 1px rgba(var(--hw-gold-rgb),  0.35),
     0 6px 14px rgba(0, 0, 0, 0.4);
 }
 
@@ -97,7 +97,7 @@
   font-weight: 650;
   line-height: 1.15;
   color: var(--hw-almanac-parchment);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 2px 18px rgba(36, 33, 29, 0.45);
 }
 
 .hw-almanac__subtitle {
@@ -115,26 +115,19 @@
   gap: 0.65rem 0.95rem;
 }
 
-.hw-almanac__cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.2rem;
-  padding: 0.4rem 0.95rem;
-  border-radius: 9px;
-  border: 1px solid rgba(249, 115, 22, 0.55);
-  background: linear-gradient(180deg, rgba(249, 115, 22, 0.34), rgba(180, 70, 12, 0.42));
-  color: #fff6eb;
+
+  # leave via separate edit if needed
+
   font-family: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
   font-size: 0.86rem;
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 6px 14px rgba(249, 115, 22, 0.16);
+  box-shadow: 0 6px 14px rgba(var(--hw-flame-rgb),  0.16);
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
 .hw-almanac__cta:hover {
-  border-color: rgba(255, 159, 67, 0.75);
+  border-color: rgba(var(--hw-flame-light-rgb),  0.75);
   background: linear-gradient(180deg, rgba(255, 140, 40, 0.45), rgba(200, 80, 16, 0.5));
   transform: translateY(-1px);
 }
@@ -143,12 +136,12 @@
   color: var(--hw-almanac-ember);
   font-size: 0.86rem;
   text-decoration: none;
-  border-bottom: 1px dotted rgba(255, 159, 67, 0.45);
+  border-bottom: 1px dotted rgba(var(--hw-flame-light-rgb),  0.45);
 }
 
 .hw-almanac__text-link:hover {
-  color: #ffc078;
-  border-bottom-color: #ffc078;
+  color: var(--hw-fe-accent, #b85c3a);
+  border-bottom-color: var(--hw-fe-accent, #b85c3a);
 }
 
 .hw-almanac__back {
@@ -170,8 +163,8 @@
   align-items: center;
   padding: 0.45rem;
   border-radius: 10px;
-  border: 1px solid rgba(253, 186, 116, 0.18);
-  background: rgba(8, 5, 3, 0.45);
+  border: 1px solid rgba(var(--hw-gold-rgb),  0.18);
+  background: var(--hw-fe-elevated, #fcfaf7);
   backdrop-filter: blur(6px);
 }
 
@@ -179,9 +172,9 @@
   flex: 1 1 12rem;
   min-height: 2.2rem;
   padding: 0.4rem 0.75rem;
-  border: 1px solid rgba(253, 186, 116, 0.22);
+  border: 1px solid rgba(var(--hw-gold-rgb),  0.22);
   border-radius: 8px;
-  background: rgba(255, 244, 232, 0.06);
+  background: rgba(var(--hw-text-rgb),  0.06);
   color: var(--hw-almanac-parchment);
   font-size: 0.92rem;
 }
@@ -193,17 +186,17 @@
 .hw-almanac__search button {
   min-height: 2.2rem;
   padding: 0.4rem 0.95rem;
-  border: 1px solid rgba(249, 115, 22, 0.4);
+  border: 1px solid rgba(var(--hw-flame-rgb),  0.4);
   border-radius: 8px;
-  background: rgba(249, 115, 22, 0.2);
-  color: var(--hw-almanac-parchment);
+  background: var(--hw-fe-accent, #b85c3a);
+  color: #fff;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
 .hw-almanac__search button:hover {
-  background: rgba(249, 115, 22, 0.34);
+  background: rgba(var(--hw-flame-rgb),  0.34);
 }
 
 .hw-almanac__search-clear {
@@ -242,7 +235,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   color: #1a100a;
-  background: linear-gradient(180deg, #ffd89a, #d8a84f);
+  background: linear-gradient(180deg, #ffd89a, var(--hw-gold));
   border-radius: 999px;
   padding: 0.12rem 0.45rem;
   line-height: 1.2;
@@ -263,10 +256,10 @@
   height: 2.1rem;
   flex: 0 0 auto;
   border-radius: 9px;
-  border: 1px solid rgba(253, 186, 116, 0.28);
-  background: linear-gradient(160deg, rgba(249, 115, 22, 0.22), rgba(20, 12, 8, 0.55));
+  border: 1px solid rgba(var(--hw-gold-rgb),  0.28);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 85%, var(--hw-fe-accent, #b85c3a) 15%), var(--hw-fe-surface, #efe8dc));
   color: var(--hw-almanac-ember);
-  box-shadow: inset 0 1px 0 rgba(255, 244, 232, 0.08);
+  box-shadow: inset 0 1px 0 rgba(var(--hw-text-rgb),  0.08);
 }
 
 .hw-almanac__section-icon svg {
@@ -283,29 +276,27 @@
 .hw-almanac__folio {
   padding: 0.95rem 1rem 1.05rem;
   border-radius: 14px;
-  border: 1px solid rgba(253, 186, 116, 0.3);
+  border: 1px solid var(--hw-fe-border, #e4ded4);
   background:
-    linear-gradient(180deg, rgba(255, 244, 232, 0.07), transparent 36%),
-    linear-gradient(180deg, rgba(56, 36, 24, 0.98), rgba(34, 22, 15, 0.97));
+    radial-gradient(ellipse 80% 60% at 0% 0%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.07), transparent 55%),
+    var(--hw-fe-elevated, #fcfaf7);
   box-shadow:
-    0 12px 28px rgba(0, 0, 0, 0.26),
-    inset 0 1px 0 rgba(255, 244, 232, 0.07);
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    var(--hw-fe-shadow-md, 0 12px 32px rgba(36, 33, 29, 0.08));
 }
 
 .hw-almanac__folio--analytics {
-  border-color: rgba(249, 115, 22, 0.4);
+  border-color: color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 35%, var(--hw-fe-border, #e4ded4));
   background:
-    linear-gradient(160deg, rgba(249, 115, 22, 0.14), transparent 42%),
-    linear-gradient(180deg, rgba(255, 244, 232, 0.06), transparent 36%),
-    linear-gradient(180deg, rgba(56, 36, 24, 0.98), rgba(34, 22, 15, 0.97));
+    radial-gradient(ellipse 80% 60% at 100% 0%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.1), transparent 50%),
+    var(--hw-fe-elevated, #fcfaf7);
 }
 
 .hw-almanac__folio--desk {
-  border-color: rgba(253, 186, 116, 0.36);
+  border-color: color-mix(in srgb, var(--hw-fe-accent-strong, #8f4027) 30%, var(--hw-fe-border, #e4ded4));
   background:
-    linear-gradient(160deg, rgba(253, 186, 116, 0.12), transparent 44%),
-    linear-gradient(180deg, rgba(255, 244, 232, 0.06), transparent 36%),
-    linear-gradient(180deg, rgba(56, 36, 24, 0.98), rgba(34, 22, 15, 0.97));
+    radial-gradient(ellipse 70% 50% at 0% 100%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.06), transparent 55%),
+    var(--hw-fe-elevated, #fcfaf7);
 }
 
 .hw-almanac__dir {
@@ -332,11 +323,11 @@
   min-height: 100%;
   padding: 0.55rem 0.7rem;
   border-radius: 10px;
-  border: 1px solid rgba(253, 186, 116, 0.2);
-  background: linear-gradient(180deg, rgba(255, 244, 232, 0.07), rgba(8, 5, 3, 0.22));
+  border: 1px solid var(--hw-fe-border, #e4ded4);
+  background: var(--hw-fe-surface, #efe8dc);
   color: inherit;
   text-decoration: none;
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .hw-almanac__dir--pulse .hw-almanac__dir-item {
@@ -347,8 +338,9 @@
 }
 
 .hw-almanac__dir-item:hover {
-  border-color: rgba(255, 159, 67, 0.55);
-  background: linear-gradient(180deg, rgba(249, 115, 22, 0.22), rgba(255, 244, 232, 0.04));
+  border-color: color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 45%, var(--hw-fe-border, #e4ded4));
+  background: color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 88%, var(--hw-fe-accent, #b85c3a) 12%);
+  box-shadow: var(--hw-fe-shadow-sm, 0 4px 14px rgba(36, 33, 29, 0.06));
   transform: translateY(-1px);
 }
 
@@ -356,17 +348,17 @@
   font-family: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
   font-size: 0.88rem;
   font-weight: 650;
-  color: #fff6eb;
+  color: var(--hw-fe-text, #211b16);
   line-height: 1.25;
 }
 
 .hw-almanac__dir--pulse .hw-almanac__dir-item strong {
   font-size: 0.84rem;
-  color: #ffe7c2;
+  color: var(--hw-fe-text, #211b16);
 }
 
 .hw-almanac__dir-item span {
-  color: #c9ae90;
+  color: var(--hw-fe-text-soft, #5c564e);
   font-size: 0.76rem;
   line-height: 1.35;
 }
@@ -375,8 +367,8 @@
   margin: 0;
   padding: 1rem 1.1rem;
   border-radius: 12px;
-  border: 1px dashed rgba(253, 186, 116, 0.28);
-  background: rgba(8, 5, 3, 0.28);
+  border: 1px dashed var(--hw-fe-border, #e4ded4);
+  background: var(--hw-fe-surface, #efe8dc);
   color: var(--hw-almanac-muted);
 }
 
@@ -386,7 +378,7 @@
   border-radius: 14px;
   border: 1px solid var(--hw-almanac-edge);
   background:
-    linear-gradient(180deg, rgba(255, 244, 232, 0.05), transparent 30%),
+    linear-gradient(180deg, rgba(var(--hw-text-rgb),  0.05), transparent 30%),
     var(--hw-almanac-surface);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
 }
@@ -423,11 +415,11 @@
 
 .hw-almanac__body .hw-gb-note,
 .hw-almanac__body .hw-gb-dl {
-  border-left: 3px solid rgba(249, 115, 22, 0.55);
+  border-left: 3px solid rgba(var(--hw-flame-rgb),  0.55);
   padding: 0.65rem 0.85rem;
   margin: 1.1rem 0;
   border-radius: 0 10px 10px 0;
-  background: rgba(249, 115, 22, 0.08);
+  background: rgba(var(--hw-flame-rgb),  0.08);
   color: var(--hw-almanac-muted);
 }
 
@@ -438,7 +430,7 @@
   gap: 0.85rem 1.15rem;
   margin-top: 1.25rem;
   padding-top: 0.9rem;
-  border-top: 1px solid rgba(253, 186, 116, 0.2);
+  border-top: 1px solid rgba(var(--hw-gold-rgb),  0.2);
 }
 
 /* —— Dotted glossary terms (Analytics / Studio) —— */
@@ -447,7 +439,7 @@ a.hw-almanac-term,
   color: inherit;
   text-decoration: underline;
   text-decoration-style: dotted;
-  text-decoration-color: rgba(216, 168, 79, 0.65);
+  text-decoration-color: var(--hw-fe-accent-strong, #8f4027);
   text-underline-offset: 0.18em;
   cursor: help;
   position: relative;
@@ -455,8 +447,8 @@ a.hw-almanac-term,
 
 a.hw-almanac-term:hover,
 .hw-almanac-term:hover {
-  color: var(--hw-ad-ember-bright, #ff9f43);
-  text-decoration-color: var(--hw-ad-ember-bright, #ff9f43);
+  color: var(--hw-fe-accent, #b85c3a);
+  text-decoration-color: var(--hw-fe-accent, #b85c3a);
 }
 
 a.hw-almanac-term[data-blurb]:hover::after,
@@ -469,14 +461,14 @@ a.hw-almanac-term[data-blurb]:focus-visible::after {
   width: max(12rem, min(18rem, 70vw));
   padding: 0.55rem 0.7rem;
   border-radius: 8px;
-  border: 1px solid var(--hw-ad-border, rgba(249, 115, 22, 0.35));
-  background: rgba(18, 14, 12, 0.96);
-  color: var(--hw-ad-parchment, #f4e3c1);
+  border: 1px solid var(--hw-ad-border, rgba(var(--hw-flame-rgb),  0.35));
+  background: var(--hw-fe-elevated, #fcfaf7);
+  color: var(--hw-ad-parchment, var(--hw-ad-parchment, #211b16));
   font-size: 0.78rem;
   font-weight: 400;
   line-height: 1.4;
   text-decoration: none;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8px 24px rgba(36, 33, 29, 0.45);
   pointer-events: none;
   white-space: normal;
 }
@@ -499,5 +491,11 @@ a.hw-almanac-term[data-blurb]:focus-visible::after {
   a.hw-almanac-term[data-blurb]:focus-visible::after {
     left: 50%;
     transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 640px) {
+  .hw-almanac__dir--pulse {
+    grid-template-columns: 1fr;
   }
 }

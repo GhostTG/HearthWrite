@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite Home — 07 · Ember Well (Cinder)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Cinder atmosphere — legacy charcoal void + clay */
+    :root {
+      --void: #0f0a08;
+      --panel: #1b120d;
+      --elevated: #23150f;
+      --cream: #fff4e8;
+      --soft: #ead6c2;
+      --muted: #b89c84;
+      --accent: #b85c3a;
+      --accent-light: #c9724f;
+      --accent-deep: #8f4027;
+      --gold: #e0c09a;
+      --line: rgba(224, 192, 154, 0.14);
+      --display: "Playfair Display", Georgia, serif;
+      --body: Lora, Georgia, serif;
+      --ui: "DM Sans", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--void); color: var(--cream); font-family: var(--ui); }
+    body {
+      background:
+        radial-gradient(ellipse 55% 40% at 50% 35%, rgba(184, 92, 58, 0.22), transparent 60%),
+        radial-gradient(circle at 50% 100%, rgba(184, 92, 58, 0.08), transparent 40%),
+        var(--void);
+      min-height: 100vh;
+    }
+    .note {
+      text-align: center;
+      padding: 0.8rem 1rem 0;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .brand {
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: var(--cream);
+      text-decoration: none;
+    }
+    .top nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+    .top a { color: var(--soft); text-decoration: none; font-size: 0.85rem; font-weight: 600; }
+    .top .write {
+      background: var(--accent);
+      color: #fff;
+      padding: 0.4rem 0.95rem;
+      border-radius: 999px;
+    }
+
+    .well-stage {
+      max-width: 720px;
+      margin: 1rem auto 0;
+      padding: 0 1.25rem 3rem;
+      text-align: center;
+    }
+    .well-stage .evening {
+      margin: 0 0 0.5rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-light);
+      font-weight: 650;
+    }
+    .well-stage h1 {
+      margin: 0 0 0.65rem;
+      font-family: var(--display);
+      font-size: clamp(2rem, 4.5vw, 2.8rem);
+      letter-spacing: -0.02em;
+    }
+    .well-stage .tag {
+      margin: 0 auto 2rem;
+      max-width: 30ch;
+      font-family: var(--body);
+      color: var(--soft);
+      font-size: 1.05rem;
+      line-height: 1.4;
+    }
+
+    .well {
+      position: relative;
+      width: min(420px, 88vw);
+      aspect-ratio: 1;
+      margin: 0 auto;
+      border-radius: 50%;
+      border: 2px solid rgba(184, 92, 58, 0.45);
+      box-shadow:
+        0 0 0 12px rgba(184, 92, 58, 0.08),
+        0 0 80px rgba(184, 92, 58, 0.25),
+        inset 0 0 60px rgba(0, 0, 0, 0.5);
+      background:
+        radial-gradient(circle at 50% 58%, rgba(240, 176, 112, 0.35) 0%, transparent 42%),
+        radial-gradient(circle at 50% 50%, #2a1810 0%, #120c08 70%);
+      display: grid;
+      place-items: center;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .well:hover {
+      transform: scale(1.02);
+      box-shadow:
+        0 0 0 14px rgba(184, 92, 58, 0.12),
+        0 0 100px rgba(184, 92, 58, 0.35),
+        inset 0 0 60px rgba(0, 0, 0, 0.5);
+    }
+    .well .book {
+      width: 38%;
+      aspect-ratio: 2 / 3;
+      border-radius: 8px;
+      background:
+        linear-gradient(160deg, transparent 40%, rgba(0,0,0,0.4)),
+        linear-gradient(145deg, #5a3a28, #1c1210);
+      box-shadow:
+        10px 0 0 -3px #2a1c14,
+        0 20px 40px rgba(0, 0, 0, 0.5);
+      animation: rise 4s ease-in-out infinite;
+    }
+    @keyframes rise {
+      0%, 100% { transform: translateY(4px); }
+      50% { transform: translateY(-6px); }
+    }
+    .well .ember-core {
+      position: absolute;
+      bottom: 18%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28%;
+      height: 10%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(240, 176, 112, 0.7), transparent 70%);
+      filter: blur(4px);
+      animation: pulse 2.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+
+    .well-caption {
+      margin: 1.5rem 0 0;
+      font-family: var(--display);
+      font-size: 1.35rem;
+    }
+    .well-meta {
+      margin: 0.35rem 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .well-cta {
+      display: inline-block;
+      margin-top: 1.15rem;
+      background: var(--accent);
+      color: #fff;
+      padding: 0.55rem 1.2rem;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 650;
+      font-size: 0.88rem;
+    }
+
+    .rim {
+      margin-top: 2.5rem;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.85rem;
+      text-align: left;
+    }
+    @media (max-width: 700px) { .rim { grid-template-columns: 1fr; } }
+    .rim article {
+      padding: 1.1rem;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .rim h2 {
+      margin: 0 0 0.5rem;
+      font-family: var(--display);
+      font-size: 1rem;
+    }
+    .rim p, .rim blockquote {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--soft);
+      line-height: 1.4;
+    }
+    .rim blockquote { font-family: var(--body); font-style: italic; }
+    .rim a {
+      display: inline-block;
+      margin-top: 0.65rem;
+      color: var(--accent-light);
+      font-weight: 650;
+      text-decoration: none;
+      font-size: 0.82rem;
+    }
+    .rim .dots { display: flex; gap: 0.3rem; margin-bottom: 0.45rem; }
+    .rim .dots i {
+      width: 0.45rem; height: 0.45rem; border-radius: 50%;
+      background: rgba(247, 243, 237, 0.15); display: block;
+    }
+    .rim .dots i.on {
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(184, 92, 58, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <p class="note">07 · Ember well · Cinder theme — circular ritual first composition</p>
+
+  <header class="top">
+    <a class="brand" href="#">Hearthwrite</a>
+    <nav aria-label="Primary">
+      <a href="#">Explore</a>
+      <a href="#">Library</a>
+      <a class="write" href="#">Write</a>
+    </nav>
+  </header>
+
+  <main class="well-stage">
+    <p class="evening">Look into the well</p>
+    <h1>What rises tonight</h1>
+    <p class="tag">One story lifts from the coals. The rest wait on the rim.</p>
+
+    <a class="well" href="#" aria-label="Featured: The Ember That Remembered Rain">
+      <div class="book" aria-hidden="true"></div>
+      <div class="ember-core" aria-hidden="true"></div>
+    </a>
+    <p class="well-caption">The Ember That Remembered Rain</p>
+    <p class="well-meta">Fantasy · Chapter 12</p>
+    <a class="well-cta" href="#">Continue reading</a>
+
+    <div class="rim">
+      <article>
+        <h2>Coals</h2>
+        <div class="dots" aria-label="4-day streak">
+          <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i>
+        </div>
+        <p>Four nights warm at the rim.</p>
+      </article>
+      <article>
+        <h2>Spark</h2>
+        <blockquote>“Warmth arrives before the character who brings it.”</blockquote>
+        <a href="#">Arena →</a>
+      </article>
+      <article>
+        <h2>Also waiting</h2>
+        <p>Salt &amp; Signal · Night Ledger · Glass Orchard</p>
+        <a href="#">Open library →</a>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

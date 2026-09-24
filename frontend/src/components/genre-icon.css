@@ -1,0 +1,32 @@
+.hw-genre-icon {
+  --hw-genre-icon-size: 2.25rem;
+  display: block;
+  width: var(--hw-genre-icon-size);
+  height: var(--hw-genre-icon-size);
+  flex-shrink: 0;
+  object-fit: contain;
+  object-position: center;
+}
+
+.hw-genre-icon--sm {
+  --hw-genre-icon-size: 1.7rem;
+}
+
+.hw-genre-icon--md {
+  --hw-genre-icon-size: 2.25rem;
+}
+
+.hw-genre-icon--lg {
+  --hw-genre-icon-size: 2.7rem;
+}
+
+.hw-genre-icon--fantasy { --hw-genre-chip-accent: var(--hw-genre-fantasy); }
+.hw-genre-icon--sci_fi { --hw-genre-chip-accent: var(--hw-genre-scifi); }
+.hw-genre-icon--romance { --hw-genre-chip-accent: var(--hw-genre-romance); }
+.hw-genre-icon--mystery { --hw-genre-chip-accent: var(--hw-genre-mystery); }
+.hw-genre-icon--thriller { --hw-genre-chip-accent: var(--hw-genre-thriller); }
+.hw-genre-icon--horror { --hw-genre-chip-accent: var(--hw-genre-horror); }
+.hw-genre-icon--adventure { --hw-genre-chip-accent: var(--hw-genre-adventure); }
+.hw-genre-icon--action { --hw-genre-chip-accent: var(--hw-genre-action); }
+.hw-genre-icon--drama { --hw-genre-chip-accent: var(--hw-genre-literary); }
+.hw-genre-icon--comedy { --hw-genre-chip-accent: var(--hw-genre-comedy); }

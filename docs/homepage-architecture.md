@@ -1,6 +1,6 @@
 # Hearthwrite homepage and discovery architecture
 
-Engineering reference for the **snapshot-driven homepage**, how it stays decoupled from **live ranking queries**, and how it relates to **collections / Explore** snapshots. Primary implementation: [`HearthWriteCoreSystems.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCoreSystems.php) (shortcode `[hearthwrite_homepage]`, `hw_home_build_snapshot_v1`, `hw_homepage_shortcode`). Supporting ranking helpers: [`HearthWriteRankingBenchmarks.php`](../wp-content/themes/kadence-child/PHP/HearthWriteRankingBenchmarks.php). Presentation: [`HearthWriteHomepage.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css) (inlined by `hw_homepage_enqueue_assets()`, which resolves `kadence-child/css/HearthWriteHomepage.css` relative to the theme root—case may matter on Linux hosts vs `CSS/`).
+Engineering reference for the **snapshot-driven homepage**, how it stays decoupled from **live ranking queries**, and how it relates to **collections / Explore** snapshots. Primary implementation: [`HearthWriteHomeSnapshot.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomeSnapshot.php) (snapshot builder), [`HearthWriteHomepage.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php) (`[hearthwrite_homepage]`, `hw_homepage_shortcode`). Supporting ranking helpers: [`HearthWriteRankingBenchmarks.php`](../wp-content/themes/kadence-child/PHP/HearthWriteRankingBenchmarks.php). Presentation: [`HearthWriteHomepage.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css) (child theme `functions.php` enqueues `kchw-hw-homepage`; legacy inline path may still exist in `hw_homepage_enqueue_assets()`).
 
 ---
 
@@ -20,7 +20,7 @@ Engineering reference for the **snapshot-driven homepage**, how it stays decoupl
 |----------|---------|---------|
 | **`hw_home_snapshot_v1`** | Option `HW_HOME_SNAPSHOT_OPTION` | Canonical homepage payload: IDs, limits, norms, featured id, flags, `generated_at`. |
 | **`hw_featured_config`** | Option `HW_HOME_FEATURED_CONFIG_OPTION` | Manual featured story list + `manual_single` / `manual_rotation` + `current_index`. |
-| **Build lock** | Transient `hw_home_snapshot_build_lock` | Prevents overlapping builds (~5 minutes). |
+| **Build lock** | Option `hw_lock_home_snapshot` (autoload off) | Atomic build mutex, 5-minute TTL. `hw_build_lock_acquire('home_snapshot')`. |
 | **Diagnostics** | Transient `hw_home_last_snapshot_diagnostics` | Per-story gate diagnostics, environment, low-data flags (admin / ops). |
 | **Last manual rebuild** | Transient `hw_home_last_rebuild_result` | Result of forced admin rebuild (short TTL). |
 
@@ -29,7 +29,7 @@ Engineering reference for the **snapshot-driven homepage**, how it stays decoupl
 | Artifact | Storage |
 |----------|---------|
 | `hw_collections_snapshot_v1` | Option `HW_COLLECTIONS_SNAPSHOT_OPTION` |
-| Lock / cron | `hw_collections_snapshot_build_lock`, `hw_collections_rebuild_snapshot_event` |
+| Lock / cron | `hw_lock_collections_snapshot` (option), `hw_collections_rebuild_snapshot_event` |
 | Admin UI | Tools → **HW Collections snapshot** |
 
 ---
@@ -51,15 +51,19 @@ Engineering reference for the **snapshot-driven homepage**, how it stays decoupl
 
 ## Homepage sections (as implemented)
 
-| Section | Data source | Notes |
-|---------|-------------|--------|
-| **Cinematic featured carousel** | `hw_home_build_hero_slides()` | Slide order: **Featured** → **Trending** (hydrated) → **Popular** (hydrated). In low-data / dev preview, may add hidden gems, recent, random, and **SVG dummy slides** (visual only). |
-| **Weekly prompt band** | `hw_arena_get_homepage_card()` | Live title / excerpt / countdown / real participant count. `0` participants hides the joined line. Fallback copy only when no active prompt. |
-| **Continue reading \| Latest chapters** | Reader-specific + `recent_ids` | Side-by-side mid-row (`.hw-home-mid-row`). |
-| **Rising This Week** | `snapshot['trending_ids']` | Hydrate limit **6**; ranked strip (1…n). Shows low-data note if `trending_low_data`. |
-| **Admin footer** (capability) | Rebuild link + diagnostics | `admin_post` `hw_home_rebuild_snapshot`. |
+React island layout (`frontend/src/sections/home/HomeApp.tsx`, flag `HW_HOMEPAGE_REACT`) — **Evening Desk** composition:
 
-> **v11 layout note:** Platform stats, Most Popular rail, Hidden Gems, Random Story, and Latest placeholder rows are not rendered in the primary homepage stack. Snapshot still builds those ID lists for Explore / Collections / hero slides.
+| Zone | Section | Data source | Notes |
+|------|---------|-------------|--------|
+| **First viewport** | Evening Desk | `continue_items` + `reading_ritual` + `prompt` | Hearth-table desk (no brand intro). Open on the table, Coals, Invitation, Also on the table as story cards. Dominates launch with Popular. |
+| **First viewport** | Popular stories | `popular` (fallback `trending`) | Centered collections-style horizontal rail under the desk. Desk + Popular fill the desktop first viewport. |
+| **Below fold** | Hidden Gems + Popular tags \| Latest | `hidden_gems` + `popular_tags` + `latest` / `followed_updates` | Half-width gem picker + tags on the left; Latest on the right. |
+| **Below fold** | Latest updates | `latest` / `followed_updates` | Recent chapter updates.
+| **Below fold** | Genre heatmap | `genres` + story/tag pools | Treemap of genre heat. Cells use Collections `GenreStageArt` posters (same filled SVG stages), not dye-only tiles. |
+| **Below fold** | Story spine shelf | `GET hw/v1/home/spine` | Procedural spine shelf. |
+| **Below fold** | Community CTA | `cta` | Banner with action button (+ footer tagline). |
+
+> Snapshot still builds trending/popular/hidden-gem ID lists for Explore / Collections / hero slides. Reading streak (`reading_ritual`) counts consecutive **active days** (homepage visit, login, or chapter complete) via `hw_reader_streak_touch`, with Mon–Sun `week_marks` from the day log. Hero slides still pad with presentation-only dummies when catalog is thin; Evening Desk paints the first real slide and uses `Vessel` when empty.
 
 ---
 
@@ -136,7 +140,7 @@ Custom cron interval: `fifteen_minutes` registered via `hw_home_add_cron_interva
 
 1. **Event-driven meta:** Reads, interactions, and tracking events update story post meta used as **inputs** to gates and scores.
 2. **Snapshot output:** Homepage (and collections) snapshots **consume** that meta once per interval and output **ordered ID lists**.
-3. **Explore shortcode** (`[hearthwrite_explore]`) and **collections** page use separate query/UI patterns. Collections hub (`[hearthwrite_collections]`) shows **Critically Acclaimed**, **Hidden Gems**, and **Genre Spotlight** from `hw_collections_snapshot_v1`. Ranking lanes formerly under Collections “More Ways to Discover” (Popular, Bingeable, New & Noteworthy, Trending, etc.) are **Explore suggested lanes** that set `sort_by` via the existing Explore REST map. Inactive collections genre panels wrap inner HTML in `<template data-hw-genre-lazy>` so covers are not decoded until the tab is shown. Explore REST (`hw_explore_rest_get_stories`) batches story meta and reader-status lookups.
+3. **Explore shortcode** (`[hearthwrite_explore]`) and **collections** page use separate query/UI patterns. Legacy Collections hub (`[hearthwrite_collections]`) shows **Critically Acclaimed**, **Hidden Gems**, and **Genre Spotlight** from `hw_collections_snapshot_v1`. When `HW_COLLECTIONS_REACT` / `hw_collections_react_enabled()` is on, the shortcode mounts a blank-slate React hub (Want to Read / Best Story / Popular 2–16) via `GET hw/v1/collections` instead — see [`frontend-architecture.md`](frontend-architecture.md). Ranking lanes formerly under Collections “More Ways to Discover” (Popular, Bingeable, New & Noteworthy, Trending, etc.) are **Explore suggested lanes** that set `sort_by` via the existing Explore REST map. Inactive collections genre panels wrap inner HTML in `<template data-hw-genre-lazy>` so covers are not decoded until the tab is shown. Explore REST (`hw_explore_rest_get_stories`) batches story meta and reader-status lookups.
 4. **Low-data / dev fallbacks:** `HW_HOME_LOW_DATA_MODE`, `HW_HOME_SNAPSHOT_LOW_DATA_MODE`, `HW_HOME_POPULAR_LOW_DATA_MODE`, or `local|development` + `WP_DEBUG` enable **relaxed trending/popular/hidden-gem fallbacks** inside `hw_home_build_snapshot_v1` so empty rails are unlikely on small datasets.
 
 ---
@@ -213,7 +217,7 @@ flowchart TB
 |-----|------|------|
 | `hw_home_snapshot_v1` | **option** | Homepage snapshot payload. |
 | `hw_featured_config` | **option** | Featured rotation config. |
-| `hw_home_snapshot_build_lock` | transient | Build mutex. |
+| `hw_lock_home_snapshot` | **option** (autoload off) | Build mutex. Was a transient; the check-then-set pattern could not exclude concurrent builders. See `HearthWriteBuildLock.php`. |
 | `hw_home_last_snapshot_diagnostics` | transient | Rich diagnostics (~10 min). |
 | `hw_home_last_rebuild_result` | transient | Admin rebuild output. |
 | `hw_home_platform_stats_v2` | transient | Platform stats row (15 min). |
@@ -238,7 +242,7 @@ flowchart TB
 - **Theme assets:** `HearthWriteHomepage.css` under the child theme; enqueue builds `dirname(__DIR__) . '/css/HearthWriteHomepage.css'` from `PHP/` (repository folder is often `CSS/`; verify path case on Linux deploys).
 - **Ranking module:** `hw_ranking_*` functions from `HearthWriteRankingBenchmarks.php`.
 - **Tracking:** Discovery scores and recent-window meta populated by [`HearthWriteTracking1.php`](../wp-content/themes/kadence-child/PHP/HearthWriteTracking1.php); homepage gates assume that pipeline is healthy.
-- **Loader:** Homepage PHP may run from **child** `HearthWriteCoreSystems.php` or **WPCode** eval; operational teams use reflection-based source hints in admin tooling.
+- **Loader:** Homepage PHP loads from child `HearthWriteCoreSystems.php` → `HearthWriteHomeSnapshot.php` + `HearthWriteHomepage.php`. PHP carousel HTML (`HearthWriteHomepageRender.php`) loads only when React is off (`hw_homepage_load_php_render()`).
 
 ---
 
@@ -279,4 +283,12 @@ flowchart TB
 
 ---
 
-*Last reviewed against `HearthWriteCoreSystems.php` (`hw_home_build_snapshot_v1`, `hw_homepage_shortcode`, cron registration) and ranking helpers.*
+*Last reviewed against `HearthWriteHomeSnapshot.php`, `HearthWriteHomepage.php`, `HearthWriteHomepageRender.php`, and ranking helpers.*
+
+## React island (default on)
+
+`[hearthwrite_homepage]` mounts `#hw-home-root` when `hw_homepage_react_enabled()` is true (default). Kill switch: `define('HW_HOMEPAGE_REACT', false)`. QA: `?hw_ui=php` (PHP fallback) or `?hw_ui=react`. Data comes from `GET /wp-json/hw/v1/home` (`hw_home_build_public_payload()`), which reuses snapshot hydrate helpers — **no live ranking queries**.
+
+**Assembled stack:** cinematic hero carousel → Shelves → On the shelf → prompt band → continue/fresh → Quiet finds → Community CTA. Stage matches Collections cinematic width. See [`frontend-catalog.md`](frontend-catalog.md), [`frontend-architecture.md`](frontend-architecture.md). PHP markup remains the fallback in `HearthWriteHomepageRender.php` (lazy); do not delete it until after a soak.
+
+On local/dev (`flags.preview_fill`), the React payload pads featured (5), continue (4), latest (6), and followed (4) with named dummy serials so layout slots stay filled. Dummy IDs are negative and are never written to `hw_home_snapshot_v1`. Production does not pad.

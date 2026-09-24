@@ -1,0 +1,114 @@
+.hw-genre-drawers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+}
+
+.hw-genre-drawers__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.hw-genre-drawers__title {
+  margin: 0;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-text-soft);
+  font-size: var(--hw-home-label, 0.85rem);
+}
+
+.hw-genre-drawers__all {
+  color: var(--hw-accent);
+  font-size: 0.85rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.hw-genre-drawers__all:hover {
+  color: var(--hw-accent-strong);
+}
+
+.hw-genre-drawers__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  align-content: start;
+}
+
+.hw-genre-drawers__cell {
+  display: grid;
+  grid-template-columns: 3.6rem minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0.8rem 0.9rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--hw-border);
+  background: color-mix(in srgb, var(--hw-bg) 40%, var(--hw-elevated));
+  text-decoration: none;
+  color: var(--hw-text);
+  box-shadow: 0 8px 20px rgba(33, 27, 22, 0.05);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.hw-genre-drawers__cell:hover {
+  border-color: color-mix(in srgb, var(--hw-genre-chip-accent, var(--hw-accent)) 55%, var(--hw-border));
+  transform: translateY(-1px);
+}
+
+.hw-genre-drawers__glyph {
+  display: block;
+  width: 3.6rem;
+  height: 3.6rem;
+  margin: 0;
+  flex-shrink: 0;
+  background-color: var(--hw-genre-chip-accent, var(--hw-accent));
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.hw-genre-drawers__copy {
+  min-width: 0;
+}
+
+.hw-genre-drawers__copy strong {
+  display: block;
+  font-weight: 650;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.hw-genre-drawers__copy small {
+  display: block;
+  margin-top: 0.2rem;
+  font-weight: 500;
+  font-size: 0.7rem;
+  color: var(--hw-text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 520px) {
+  .hw-genre-drawers__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-genre-drawers__cell {
+    transition: none;
+  }
+
+  .hw-genre-drawers__cell:hover {
+    transform: none;
+  }
+}

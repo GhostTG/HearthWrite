@@ -6,14 +6,14 @@
       "id": "title-before-ch1",
       "file": "title-before-ch1.txt",
       "source": "paste",
-      "tags": ["regression", "zero-word-title"],
+      "tags": ["regression", "title-extraction"],
       "expect": {
         "ok": true,
+        "title": "The Ember Crown",
         "chapter_count": 2,
         "chapter_titles": ["Chapter 1: First Light", "Chapter 2: The Storm"],
         "zero_word_chapters": 0,
-        "min_word_count": 40,
-        "warnings_contains": "No story title"
+        "min_word_count": 40
       }
     },
     {
@@ -43,15 +43,86 @@
       "id": "prologue-epilogue",
       "file": "prologue-epilogue.txt",
       "source": "paste",
-      "tags": ["named-sections", "known-gap"],
+      "tags": ["named-sections", "regression"],
       "expect": {
         "ok": true,
         "title": "The Last Cartographer",
-        "chapter_count_min": 1,
-        "chapter_titles_contains": ["Chapter 1"],
+        "chapter_count": 3,
+        "chapter_titles": ["Prologue", "Chapter 1", "Epilogue"],
+        "zero_word_chapters": 0,
+        "min_word_count": 70
+      }
+    },
+    {
+      "id": "named-sections-titled",
+      "file": "named-sections-titled.txt",
+      "source": "paste",
+      "tags": ["named-sections", "regression"],
+      "expect": {
+        "ok": true,
+        "chapter_count": 3,
+        "chapter_titles": [
+          "Prologue: Ember Night",
+          "Chapter 2: The Road",
+          "Epilogue: Quiet Atlas"
+        ],
         "zero_word_chapters": 0
-      },
-      "notes": "Prologue/Epilogue split detection is a known parser gap tracked for future improvement."
+      }
+    },
+    {
+      "id": "interlude-between-chapters",
+      "file": "interlude-between-chapters.txt",
+      "source": "paste",
+      "tags": ["named-sections", "interlude", "regression"],
+      "expect": {
+        "ok": true,
+        "chapter_count": 3,
+        "chapter_titles": ["Chapter 1", "Interlude", "Chapter 2"],
+        "zero_word_chapters": 0
+      }
+    },
+    {
+      "id": "short-title-author-note",
+      "file": "short-title-author-note.txt",
+      "source": "paste",
+      "tags": ["title-extraction", "named-sections", "regression"],
+      "expect": {
+        "ok": true,
+        "title": "The Salt Road",
+        "chapter_count": 2,
+        "chapter_titles_contains": ["Author's Note", "Chapter 1"],
+        "zero_word_chapters": 0
+      }
+    },
+    {
+      "id": "volume-and-ch-abbrev",
+      "file": "volume-and-ch-abbrev.txt",
+      "source": "paste",
+      "tags": ["volume", "ch-abbrev", "regression"],
+      "expect": {
+        "ok": true,
+        "chapter_count": 4,
+        "chapter_titles": [
+          "Volume 1 — Ember Books",
+          "Ch. 1 The Quiet Desk",
+          "Ch. 2 Rain Counts",
+          "Volume 2 — Salt Margins"
+        ],
+        "zero_word_chapters": 0
+      }
+    },
+    {
+      "id": "messy-named-sections-docx",
+      "file": "messy-named-sections.docx",
+      "source": "docx",
+      "tags": ["docx", "named-sections", "regression"],
+      "expect": {
+        "ok": true,
+        "title": "Harbor Ink",
+        "chapter_count": 3,
+        "chapter_titles": ["Prologue", "Chapter 1: Soft Bargains", "Epilogue"],
+        "zero_word_chapters": 0
+      }
     },
     {
       "id": "single-chapter-long",
@@ -75,6 +146,29 @@
         "chapter_count": 1,
         "content_must_not_contain": ["<script", "<p onclick"],
         "content_must_contain": ["&lt;script"],
+        "zero_word_chapters": 0
+      }
+    },
+    {
+      "id": "html-injection-edges",
+      "file": "html-injection-edges.txt",
+      "source": "paste",
+      "tags": ["security", "sanitization", "iframe", "svg"],
+      "expect": {
+        "ok": true,
+        "chapter_count": 1,
+        "content_must_not_contain": [
+          "<iframe",
+          "<svg",
+          "<img",
+          "<p style",
+          "<a href"
+        ],
+        "content_must_contain": [
+          "clerk counted lanterns",
+          "&lt;svg",
+          "&lt;p style"
+        ],
         "zero_word_chapters": 0
       }
     },
@@ -126,6 +220,48 @@
       }
     },
     {
+      "id": "url-royalroad-fiction-messy",
+      "platform": "royalroad",
+      "tier": "certified",
+      "file": "url-royalroad-fiction-messy.html",
+      "source_url": "https://www.royalroad.com/fiction/888001/lantern-ledger",
+      "tags": ["url", "royalroad", "messy", "regression"],
+      "expect": {
+        "ok": true,
+        "title": "Lantern Ledger",
+        "author": "Ink Keeper",
+        "quality_tier": "certified",
+        "platform": "royalroad",
+        "chapter_count": 4,
+        "chapter_titles": [
+          "Prologue — The Last Wick",
+          "Chapter 1: Ledger Dust",
+          "Chapter 2 — Ash Accounts",
+          "Interlude: Rain on the Ledgers"
+        ],
+        "bodies_pending": 4,
+        "description_contains": "dying lights"
+      }
+    },
+    {
+      "id": "url-royalroad-chapter-messy",
+      "platform": "royalroad",
+      "kind": "chapter",
+      "file": "url-royalroad-chapter-messy.html",
+      "tags": ["url", "royalroad", "chapter-body", "messy", "regression"],
+      "expect": {
+        "title_contains": "Ledger Dust",
+        "content_must_contain": ["ledger", "Market Row", "valley lights"],
+        "content_must_not_contain": [
+          "Site chrome",
+          "Recommended fictions",
+          "Author note outside",
+          "<script",
+          "document.write"
+        ]
+      }
+    },
+    {
       "id": "url-scribblehub-series",
       "platform": "scribblehub",
       "tier": "certified",
@@ -144,6 +280,29 @@
       }
     },
     {
+      "id": "url-scribblehub-series-messy",
+      "platform": "scribblehub",
+      "tier": "certified",
+      "file": "url-scribblehub-series-messy.html",
+      "source_url": "https://www.scribblehub.com/series/91000/paper-tide/",
+      "tags": ["url", "scribblehub", "messy", "regression"],
+      "expect": {
+        "ok": true,
+        "title": "Paper Tide [Rewrite]",
+        "author": "Harbor Quill",
+        "quality_tier": "certified",
+        "platform": "scribblehub",
+        "chapter_count": 3,
+        "chapter_titles": [
+          "Prologue — Wet Quills",
+          "001. The First Floodmark",
+          "Ch.2 Soft Bargains (v2)"
+        ],
+        "bodies_pending": 3,
+        "description_contains": "rising ink"
+      }
+    },
+    {
       "id": "url-scribblehub-chapter",
       "platform": "scribblehub",
       "kind": "chapter",
@@ -153,6 +312,23 @@
         "title_contains": "Floodmarks",
         "content_must_contain": ["river wrote", "quill"],
         "content_must_not_contain": ["<script"]
+      }
+    },
+    {
+      "id": "url-scribblehub-chapter-messy",
+      "platform": "scribblehub",
+      "kind": "chapter",
+      "file": "url-scribblehub-chapter-messy.html",
+      "tags": ["url", "scribblehub", "chapter-body", "messy", "regression"],
+      "expect": {
+        "title_contains": "First Floodmark",
+        "content_must_contain": ["river wrote", "harbor"],
+        "content_must_not_contain": [
+          "Forum",
+          "window.ads",
+          "End of chapter chrome",
+          "<script"
+        ]
       }
     },
     {
@@ -171,6 +347,231 @@
         "all_needs_review": true,
         "bodies_pending": 2,
         "warnings_contains": "Best-effort"
+      }
+    },
+    {
+      "id": "url-ao3-fiction",
+      "platform": "archiveofourown",
+      "tier": "certified",
+      "file": "url-ao3-fiction.html",
+      "source_url": "https://archiveofourown.org/works/55001",
+      "tags": ["url", "ao3", "certified"],
+      "expect": {
+        "ok": true,
+        "title": "Harbor Lanterns",
+        "author": "Quill Author",
+        "quality_tier": "certified",
+        "platform": "archiveofourown",
+        "chapter_count": 2,
+        "chapter_titles_contains": ["First Tide", "Salt Margins"],
+        "bodies_pending": 2
+      }
+    },
+    {
+      "id": "url-ao3-chapter",
+      "platform": "archiveofourown",
+      "kind": "chapter",
+      "file": "url-ao3-chapter.html",
+      "tags": ["url", "ao3", "chapter-body"],
+      "expect": {
+        "title_contains": "First Tide",
+        "content_must_contain": ["ember letters", "harbor"],
+        "content_must_not_contain": ["<script"]
+      }
+    },
+    {
+      "id": "url-wattpad-fiction",
+      "platform": "wattpad",
+      "tier": "certified",
+      "file": "url-wattpad-fiction.html",
+      "source_url": "https://www.wattpad.com/story/999/ember-serial",
+      "tags": ["url", "wattpad", "certified"],
+      "expect": {
+        "ok": true,
+        "title": "Ember Serial",
+        "quality_tier": "certified",
+        "platform": "wattpad",
+        "chapter_count": 2,
+        "chapter_titles_contains": ["Spark", "Glow"],
+        "bodies_pending": 2
+      }
+    },
+    {
+      "id": "url-wattpad-chapter",
+      "platform": "wattpad",
+      "kind": "chapter",
+      "file": "url-wattpad-chapter.html",
+      "tags": ["url", "wattpad", "chapter-body"],
+      "expect": {
+        "title_contains": "Spark",
+        "content_must_contain": ["spark", "valley lights"],
+        "content_must_not_contain": ["Continue reading"]
+      }
+    },
+    {
+      "id": "url-wattpad-chapter-truncated",
+      "platform": "wattpad",
+      "kind": "chapter",
+      "file": "url-wattpad-chapter-truncated.html",
+      "tags": ["url", "wattpad", "truncation"],
+      "expect": {
+        "title_contains": "Teaser",
+        "content_must_contain": ["Continue reading"],
+        "truncation_expected": true
+      }
+    },
+    {
+      "id": "url-inkitt-fiction",
+      "platform": "inkitt",
+      "tier": "certified",
+      "file": "url-inkitt-fiction.html",
+      "source_url": "https://www.inkitt.com/stories/1",
+      "tags": ["url", "inkitt", "certified"],
+      "expect": {
+        "ok": true,
+        "title": "Ink Ledger",
+        "quality_tier": "certified",
+        "platform": "inkitt",
+        "chapter_count": 2,
+        "chapter_titles_contains": ["Desk Dust", "Soft Rain"],
+        "bodies_pending": 2
+      }
+    },
+    {
+      "id": "url-inkitt-chapter",
+      "platform": "inkitt",
+      "kind": "chapter",
+      "file": "url-inkitt-chapter.html",
+      "tags": ["url", "inkitt", "chapter-body"],
+      "expect": {
+        "title_contains": "Desk Dust",
+        "content_must_contain": ["lanterns", "Market Row"]
+      }
+    },
+    {
+      "id": "url-tapas-fiction",
+      "platform": "tapas",
+      "tier": "certified",
+      "file": "url-tapas-fiction.html",
+      "source_url": "https://tapas.io/series/cafe-serial",
+      "tags": ["url", "tapas", "certified"],
+      "expect": {
+        "ok": true,
+        "title": "Cafe Serial",
+        "quality_tier": "certified",
+        "platform": "tapas",
+        "chapter_count": 2,
+        "chapter_titles_contains": ["Opening", "Steam"],
+        "bodies_pending": 2
+      }
+    },
+    {
+      "id": "url-tapas-chapter",
+      "platform": "tapas",
+      "kind": "chapter",
+      "file": "url-tapas-chapter.html",
+      "tags": ["url", "tapas", "chapter-body"],
+      "expect": {
+        "title_contains": "Opening",
+        "content_must_contain": ["Steam", "novel"]
+      }
+    },
+    {
+      "id": "url-ffn-fiction",
+      "platform": "fanfiction",
+      "tier": "certified",
+      "file": "url-ffn-fiction.html",
+      "source_url": "https://www.fanfiction.net/s/99001/1/Fanfiction-Ember",
+      "tags": ["url", "fanfiction", "certified"],
+      "expect": {
+        "ok": true,
+        "title": "Fanfiction Ember",
+        "quality_tier": "certified",
+        "platform": "fanfiction",
+        "chapter_count": 2,
+        "chapter_titles_contains": ["Opening Scene", "Second Scene"],
+        "bodies_pending": 2
+      }
+    },
+    {
+      "id": "url-ffn-chapter",
+      "platform": "fanfiction",
+      "kind": "chapter",
+      "file": "url-ffn-chapter.html",
+      "tags": ["url", "fanfiction", "chapter-body"],
+      "expect": {
+        "title_contains": "Opening Scene",
+        "content_must_contain": ["valley lights"]
+      }
+    },
+    {
+      "id": "url-webnovel-fiction",
+      "platform": "webnovel",
+      "tier": "certified",
+      "file": "url-webnovel-fiction.html",
+      "source_url": "https://www.webnovel.com/book/qidian-ember_1",
+      "tags": ["url", "webnovel", "certified"],
+      "expect": {
+        "ok": true,
+        "title": "Qidian Ember",
+        "quality_tier": "certified",
+        "platform": "webnovel",
+        "chapter_count": 2,
+        "chapter_titles_contains": ["Soft Bargains", "Harbor Ink"],
+        "bodies_pending": 2
+      }
+    },
+    {
+      "id": "url-webnovel-chapter",
+      "platform": "webnovel",
+      "kind": "chapter",
+      "file": "url-webnovel-chapter.html",
+      "tags": ["url", "webnovel", "chapter-body"],
+      "expect": {
+        "title_contains": "Soft Bargains",
+        "content_must_contain": ["harbor lanterns"]
+      }
+    },
+    {
+      "id": "url-spacebattles-threadmarks",
+      "platform": "spacebattles",
+      "tier": "certified",
+      "file": "url-spacebattles-threadmarks.html",
+      "source_url": "https://forums.spacebattles.com/threads/ember.1/threadmarks",
+      "tags": ["url", "spacebattles", "certified"],
+      "expect": {
+        "ok": true,
+        "title": "Threadmark Ember Quest",
+        "quality_tier": "certified",
+        "platform": "spacebattles",
+        "chapter_count": 2,
+        "chapter_titles_contains": ["Quiet Desk", "First Calling"],
+        "bodies_pending": 2
+      }
+    },
+    {
+      "id": "url-spacebattles-post",
+      "platform": "spacebattles",
+      "kind": "chapter",
+      "file": "url-spacebattles-post.html",
+      "tags": ["url", "spacebattles", "chapter-body"],
+      "expect": {
+        "content_must_contain": ["threadmarked", "first calling"]
+      }
+    },
+    {
+      "id": "url-patreon-locked",
+      "platform": "patreon",
+      "tier": "assisted",
+      "file": "url-patreon-locked.html",
+      "source_url": "https://www.patreon.com/posts/teaser-1",
+      "tags": ["url", "patreon", "assisted"],
+      "expect": {
+        "ok": false,
+        "quality_tier": "assisted",
+        "platform": "patreon",
+        "chapter_count": 0,
+        "warnings_contains": "export"
       }
     }
   ],

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mockup — Migrate from Royal Road</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:wght@400;500&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="mockup-shared.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="page__grain" aria-hidden="true"></div>
+    <header class="nav">
+      <a class="brand" href="index.html"><span>✦</span>Hearthwrite</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#">Discovery</a>
+        <a href="#">Social</a>
+        <a href="#">Challenges</a>
+        <a class="is-active" href="#">Support</a>
+      </nav>
+      <div class="nav-actions"><button type="button" class="write">Write</button></div>
+    </header>
+
+    <main class="wrap">
+      <nav class="mock-nav" aria-label="Mockup pages">
+        <a href="index.html">Index</a>
+        <a href="01-premium.html">01 Premium</a>
+        <a href="02-migrate.html" class="is-here">02 Migrate</a>
+        <a href="03-weekly-prompt.html">03 Weekly Prompt</a>
+      </nav>
+
+      <section class="mig-hero">
+        <div>
+          <p class="kicker">Certified import</p>
+          <h1 class="title">Bring your serial home.</h1>
+          <p class="lede">Import with ownership verification so your readers get fair discovery — without duplicate-content risk.</p>
+          <div class="cta-row">
+            <a class="btn btn--primary" href="#">Start certified import</a>
+            <a class="btn btn--ghost" href="#">Guidebook: Import</a>
+          </div>
+          <div class="chips" style="margin-top:1.15rem" aria-label="Adapters">
+            <span class="chip">Royal Road</span>
+            <span class="chip">Scribble Hub</span>
+            <span class="chip">AO3</span>
+            <span class="chip">Wattpad</span>
+          </div>
+        </div>
+        <div class="mig-art" role="img" aria-label="Study desk atmosphere placeholder for Recraft wash"></div>
+      </section>
+
+      <section class="steps" aria-label="How import works">
+        <article class="panel step">
+          <span class="step__num">1</span>
+          <h3>Import from URL</h3>
+          <p>Studio → Create Story → Import. Certified adapters pull chapters into a draft shell.</p>
+        </article>
+        <article class="panel step">
+          <span class="step__num">2</span>
+          <h3>Verify ownership</h3>
+          <p>Prove you control the source work. Protects discovery for every author on the hearth.</p>
+        </article>
+        <article class="panel step">
+          <span class="step__num">3</span>
+          <h3>Polish &amp; publish</h3>
+          <p>Cover, synopsis, launch checklist green — then go live with fair ranking eligibility.</p>
+        </article>
+      </section>
+
+      <section class="comp-strip">
+        <h2>Raster comp</h2>
+        <img src="mockup-migrate-hearth-v1.png" alt="Migrate raster mockup" />
+        <p class="note">Fixes vs live: first viewport is one composition (brand + headline + one CTA), steps as panels instead of bare list, CTAs are buttons not low-contrast links, atmosphere fills the empty field.</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

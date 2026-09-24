@@ -1,8 +1,14 @@
-# Hearthwrite art direction — Hearth Wash
+# Hearthwrite art direction — RETIRED (Hearth Wash)
 
-Canonical **illustration / atmosphere** language for the product. Complements [`docs/css-system.md`](css-system.md) (tokens, CSS) and [`.cursor/rules/Hearthwrite-Recraft-Visuals.mdc`](../.cursor/rules/Hearthwrite-Recraft-Visuals.mdc) (when to use Recraft).
+> **Status: retired.** Hearth Wash is **not** a current palette lock or design direction.
+> Do **not** use this doc to drive new mockups, redesigns, or Recraft defaults.
+> Active visual guidance: geometric/CSS mockups, ivory hubs + charcoal/cream/ember palette — see [`.cursor/rules/Hearthwrite-Design-Precedence.mdc`](../.cursor/rules/Hearthwrite-Design-Precedence.mdc), [`css-system.md`](css-system.md), [`.cursor/rules/Hearthwrite-Recraft-Visuals.mdc`](../.cursor/rules/Hearthwrite-Recraft-Visuals.mdc).
+>
+> Content below is **historical** (legacy assets, flags, old Recraft prompts). Keep for archaeology only.
 
-**House style name:** Ink-wash hearth watercolor (**Hearth Wash**)
+Canonical **illustration / atmosphere** language ~~for the product~~ (retired). Complements [`docs/css-system.md`](css-system.md) (tokens, CSS) and [`.cursor/rules/Hearthwrite-Recraft-Visuals.mdc`](../.cursor/rules/Hearthwrite-Recraft-Visuals.mdc) (CSS/geometric mockups by default; Recraft only when explicitly requested).
+
+**House style name:** Ink-wash hearth watercolor (**Hearth Wash**) — **retired**
 
 **North star:** Watercolor builds the room. Glass builds the product. Ember lights both.
 
@@ -12,10 +18,13 @@ Canonical **illustration / atmosphere** language for the product. Complements [`
 
 ### What Hearthwrite looks like
 
-Hearthwrite is a **cozy contemporary reading world** rendered as **dark watercolor / ink wash**, with soft pigment blooms and warm ember light, sitting **behind** modern charcoal glass UI.
+Hearthwrite is a **cozy contemporary reading world** rendered as **dark watercolor / ink wash**, with soft pigment blooms and warm ember light, sitting **behind** modern product UI.
 
-Color theme (tokens) stays: charcoal void, cream text, ember amber accents.  
-Art style (this doc) answers: *what textures and pictures live in the empty space?*
+**Two canvas layers (do not conflate):**
+- **Atmosphere / illustration:** charcoal void paper + cream highlights + ember amber (this brief).
+- **Default hub / React product chrome:** warm ivory editorial canvas (`#F7F3ED` / `--hw-fe-*`) — see [`css-system.md`](css-system.md) and [`frontend-catalog.md`](frontend-catalog.md). Dark charcoal glass packs remain available for immersive story/chapter surfaces and theme packs.
+
+Art style (this doc) answers: *what textures and pictures live in the empty space?* Product tokens for hubs answer: *what is the default interactive surface?*
 
 ### Medium
 
@@ -82,7 +91,7 @@ Do **not** texture buttons, inputs, or list rows as aged paper. Intricacy lives 
 
 | Surface | Atmosphere expectation |
 |---------|------------------------|
-| Homepage | Full-bleed wash behind carousel → prompt → mid-row → Rising; grain continuous |
+| Homepage | Full-bleed wash behind welcome → shelf → prompt → mid-row → Rising; grain continuous on all breakpoints (quiet crop below 1280px) |
 | Rankings | Wash + optional leaf sprays around podium; glass standings |
 | Library / Collections / Explore | Shared grain + lighter wash so shelves stay primary |
 | Communities / Arena / Guidebook | Same medium; motif may shift (hearth / desk / window) |
@@ -235,7 +244,7 @@ When polishing an existing page **without** changing architecture:
 |-------|------|--------|
 | Home wash tall/wide v12 | `assets/backgrounds/hw-home-atmosphere-watercolor-v12-*.png` | Good Hearth Wash direction |
 | Home v13 variants | `assets/backgrounds/hw-home-atmosphere-watercolor-v13*.webp` | Prefer these if stronger ember |
-| Grain experiment | `assets/backgrounds/hw-home-watercolor-grain-ember-v13c.webp` | Candidate for Asset C |
+| Grain experiment | `assets/backgrounds/hw-home-watercolor-grain-ember-v13c.webp` | Candidate for Asset C (dark/ember surfaces) |
 | Rankings leaf | `assets/rankings/hw-rk-leaf-spray-v2.png` | Evolve into D/E pair |
 | Rankings hero | `assets/design-kit-v2/mockups/hw-rk-hero-atmosphere-v2.png` | Align to pack naming when promoting |
 | Home mockup v12 | `assets/design-kit-v2/mockups/mockup-homepage-v12-watercolor-fullpage.png` | Layout-locked target look |
@@ -255,7 +264,7 @@ When polishing an existing page **without** changing architecture:
 | Full Hearth Wash plate | Off | `HW_HOME_HEARTH_WASH` / `hw_homepage_hearth_wash_enabled` |
 | Legacy PNG pillars | Off | `HW_SIDE_PILLARS` / `hw_side_pillars_enabled` |
 
-D2 Quiet assets: `assets/backgrounds/hw-hearth-quiet-atmosphere.png` (full-bleed room plate: shelves L / hearth R). Markup: `kchw_hw_render_hearth_flanks_markup()`; body class `hw-hearth-flanks-home`; paint in `HearthWriteSidePanels.css` (plate + center veil + soft side boosts). Hides below `1280px`. Full wash, when enabled, replaces Quiet atmosphere.
+D2 Quiet assets: `assets/backgrounds/hw-hearth-quiet-atmosphere.png` (full-bleed room plate: shelves L / hearth R). Markup: `kchw_hw_render_hearth_flanks_markup()`; body class `hw-hearth-flanks-home`; paint in `HearthWriteSidePanels.css` (plate + center veil + grain + soft ember bloom). Below `1280px` the plate stays, cropped toward the hearth glow — it is not hidden. Full wash, when enabled, replaces Quiet atmosphere.
 
 **Compose note (full wash):** Cinematic **full-bleed plate** + soft center veil + long-dissolve side boosts. Prefer `assets/backgrounds/hw-hearth-wash-hero-v15.png`. Markup: `kchw_hw_render_hearth_wash_flanks_markup()`.
 
@@ -266,8 +275,8 @@ D2 Quiet assets: `assets/backgrounds/hw-hearth-quiet-atmosphere.png` (full-bleed
 | Doc / rule | Role |
 |------------|------|
 | `docs/css-system.md` | Tokens, CSS files, spacing — **not** illustration medium |
-| `Hearthwrite-Recraft-Visuals.mdc` | When Recraft is required |
+| `Hearthwrite-Recraft-Visuals.mdc` | CSS/geometric by default; Recraft only on explicit ask |
 | `Hearthwrite-CSS-Standards.mdc` | Scoped CSS, no bright white, additive polish |
-| This file | **Art style + prompt pack** for atmosphere and ornaments |
+| This file | **Retired** — historical Hearth Wash notes only; not a style lock |
 
 “Embers on parchment” in CSS docs means **color / warmth of the void and text**, not “make every panel look like aged paper.” Interactive chrome stays glass; parchment warmth lives in cream type and soft panel tints.

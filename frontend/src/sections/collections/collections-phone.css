@@ -1,0 +1,296 @@
+.hw-collections-phone {
+  min-width: 0;
+}
+
+.hw-collections-phone__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.hw-collections-phone__tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border: 1px solid var(--hw-border);
+  border-radius: var(--hw-radius-md, 0.85rem);
+  overflow: hidden;
+  background: var(--hw-elevated);
+  color: var(--hw-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.hw-collections-phone__art,
+.hw-collections-phone-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hw-collections-phone__label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  padding: 1.8rem 0.7rem 0.7rem;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--hw-bg) 92%, transparent) 0%,
+    color-mix(in srgb, var(--hw-bg) 55%, transparent) 55%,
+    transparent 100%
+  );
+}
+
+.hw-collections-phone__kicker {
+  font-family: var(--hw-font-ui);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--hw-accent) 78%, var(--hw-text));
+}
+
+.hw-collections-phone__name {
+  font-family: var(--hw-font-display);
+  font-size: 1.05rem;
+  line-height: 1.15;
+  color: var(--hw-text);
+}
+
+.hw-collections-phone__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  scroll-margin-top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px) + 0.4rem);
+}
+
+.hw-collections-phone__list-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.hw-collections-phone__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--hw-accent) 80%, var(--hw-text));
+  font-family: var(--hw-font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.hw-collections-phone__back-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  transform: rotate(180deg);
+}
+
+.hw-collections-phone__list-title {
+  margin: 0;
+  font-family: var(--hw-font-display);
+  font-size: 1.45rem;
+  line-height: 1.15;
+  color: var(--hw-text);
+}
+
+.hw-collections-phone__stories {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.hw-collections-phone__stories > [role="listitem"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.hw-collections-phone__stories .hw-story-card--layout-rail,
+.hw-collections-phone__stories .hw-story-card--layout-rail.hw-story-card--compact {
+  width: 100%;
+  max-width: none;
+  display: grid;
+  grid-template-columns: 3.35rem minmax(0, 1fr);
+  gap: 0.7rem;
+  align-items: center;
+}
+
+.hw-collections-phone__stories .hw-story-card__media {
+  width: 3.35rem;
+}
+
+.hw-collections-phone__stories .hw-story-card__cover {
+  width: 3.35rem;
+  aspect-ratio: 2 / 3;
+}
+
+.hw-collections-phone__stories .hw-story-card__title {
+  font-size: 0.98rem;
+  line-height: 1.2;
+}
+
+.hw-collections-phone__stories .hw-story-card__meta,
+.hw-collections-phone__stories .hw-story-card__stats {
+  font-size: 0.72rem;
+}
+
+.hw-collections-phone__stories .hw-story-card__blurb {
+  display: none;
+}
+
+.hw-collections-phone__empty {
+  margin: 0;
+  color: var(--hw-text-muted, var(--hw-text-soft));
+}
+
+.hw-collections-phone-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding:
+    1rem
+    1rem
+    calc(var(--hw-phone-tab-h, 3.4rem) + 0.85rem);
+  background: rgba(33, 27, 22, 0);
+  transition: background var(--hw-duration-med, 0.25s) var(--hw-ease-out, ease);
+}
+
+.hw-collections-phone-modal--open {
+  background: rgba(33, 27, 22, 0.55);
+}
+
+.hw-collections-phone-modal__dialog {
+  position: relative;
+  width: min(100%, 22rem);
+  border-radius: var(--hw-radius-lg, 1.15rem);
+  border: 1px solid var(--hw-border);
+  background:
+    radial-gradient(ellipse 70% 55% at 12% 0%, color-mix(in srgb, var(--hw-collections-modal-bg, var(--hw-accent)) 22%, transparent), transparent 60%),
+    var(--hw-elevated);
+  box-shadow: var(--hw-shadow-lg);
+  overflow: hidden;
+  opacity: 0;
+  transform-origin: var(--hw-spine-origin-x, 50%) var(--hw-spine-origin-y, 50%);
+  transform: translateY(0.85rem) scale(0.94);
+  transition:
+    transform var(--hw-duration-slow, 0.4s) var(--hw-ease-out, ease),
+    opacity var(--hw-duration-med, 0.25s) var(--hw-ease-out, ease);
+}
+
+.hw-collections-phone-modal--open .hw-collections-phone-modal__dialog {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.hw-collections-phone-modal__close {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hw-elevated) 82%, transparent);
+  color: var(--hw-text-soft);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hw-collections-phone-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.1rem 1rem 1.15rem;
+}
+
+.hw-collections-phone-modal__cover-wrap {
+  width: min(8.5rem, 46%);
+  aspect-ratio: 2 / 3;
+  margin-inline: auto;
+  border-radius: var(--hw-radius-md, 0.75rem);
+  overflow: hidden;
+  background: var(--hw-surface);
+  border: 1px solid var(--hw-border);
+  box-shadow: var(--hw-shadow-md);
+}
+
+.hw-collections-phone-modal__cover,
+.hw-collections-phone-modal__cover-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hw-collections-phone-modal__cover-fallback {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--hw-collections-modal-bg, var(--hw-accent)) 55%, #2a1c14),
+    #1a120e
+  );
+}
+
+.hw-collections-phone-modal__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.hw-collections-phone-modal__genre {
+  margin: 0;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--hw-accent) 75%, var(--hw-text-soft));
+}
+
+.hw-collections-phone-modal__title {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+
+.hw-collections-phone-modal__meta,
+.hw-collections-phone-modal__excerpt {
+  margin: 0;
+  color: var(--hw-text-soft);
+}
+
+.hw-collections-phone-modal__excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.45;
+}
+
+.hw-collections-phone-modal__actions {
+  margin-top: 0.35rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-collections-phone-modal,
+  .hw-collections-phone-modal__dialog {
+    transition: none;
+  }
+}

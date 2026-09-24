@@ -1,6 +1,6 @@
 <?php
 /**
- * Weekly Prompts — XP, badges, streaks, event log, notifications.
+ * Weekly Prompt — XP, badges, streaks, event log, notifications.
  */
 if (!defined('ABSPATH')) {
     exit;

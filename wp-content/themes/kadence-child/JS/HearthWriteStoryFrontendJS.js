@@ -1,6 +1,226 @@
+function hwCoverChannel(rgb) {
+  return rgb[0] + ", " + rgb[1] + ", " + rgb[2];
+}
+
+function hwCoverHex(rgb) {
+  return "#" + rgb.map(function (n) {
+    return n.toString(16).padStart(2, "0");
+  }).join("");
+}
+
+function hwRgbToHsl(r, g, b) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d < 1e-6) return { h: 0, s: 0, l: l };
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h;
+  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0));
+  else if (max === g) h = ((b - r) / d + 2);
+  else h = ((r - g) / d + 4);
+  return { h: h * 60, s: s, l: l };
+}
+
+function hwHslToRgb(h, s, l) {
+  h = ((h % 360) + 360) % 360;
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const hp = h / 60;
+  const x = c * (1 - Math.abs((hp % 2) - 1));
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (hp < 1) { r = c; g = x; }
+  else if (hp < 2) { r = x; g = c; }
+  else if (hp < 3) { g = c; b = x; }
+  else if (hp < 4) { g = x; b = c; }
+  else if (hp < 5) { r = x; b = c; }
+  else { r = c; b = x; }
+  const m = l - c / 2;
+  return [
+    Math.round((r + m) * 255),
+    Math.round((g + m) * 255),
+    Math.round((b + m) * 255)
+  ];
+}
+
+function hwClamp(n, min, max) {
+  return Math.max(min, Math.min(max, n));
+}
+
+function hwPackCoverPalette(flame, flameLight, flameDeep, gold, voidRgb, bg, bgSoft, card, card2) {
+  return {
+    "--hw-story-void": hwCoverHex(voidRgb),
+    "--hw-bg-deep": hwCoverHex(voidRgb),
+    "--hw-bg-deep-rgb": hwCoverChannel(voidRgb),
+    "--hw-bg": hwCoverHex(bg),
+    "--hw-bg-soft": hwCoverHex(bgSoft),
+    "--hw-card": hwCoverHex(card),
+    "--hw-card-rgb": hwCoverChannel(card),
+    "--hw-card-2": hwCoverHex(card2),
+    "--hw-card-2-rgb": hwCoverChannel(card2),
+    "--hw-flame": hwCoverHex(flame),
+    "--hw-flame-rgb": hwCoverChannel(flame),
+    "--hw-flame-light": hwCoverHex(flameLight),
+    "--hw-flame-light-rgb": hwCoverChannel(flameLight),
+    "--hw-flame-deep": hwCoverHex(flameDeep),
+    "--hw-flame-deep-rgb": hwCoverChannel(flameDeep),
+    "--hw-gold": hwCoverHex(gold),
+    "--hw-gold-rgb": hwCoverChannel(gold),
+    "--hw-accent": hwCoverHex(flame),
+    "--hw-accent-light": hwCoverHex(flameLight),
+    "--hw-cta": hwCoverHex(flame)
+  };
+}
+
+function hwNeutralCoverPalette(lightRatio, darkRatio) {
+  const paper = lightRatio >= darkRatio;
+  const hue = paper ? 228 : 216;
+  const sat = paper ? 0.18 : 0.08;
+  const voidL = paper ? 0.09 : 0.04;
+  const flame = hwHslToRgb(hue, paper ? 0.1 : 0.05, paper ? 0.74 : 0.62);
+  const flameLight = hwHslToRgb(hue, 0.06, paper ? 0.86 : 0.76);
+  const flameDeep = hwHslToRgb(hue, sat, paper ? 0.3 : 0.18);
+  const gold = hwHslToRgb(paper ? 36 : hue, paper ? 0.14 : 0.04, paper ? 0.9 : 0.78);
+  const voidRgb = hwHslToRgb(hue, sat, voidL);
+  const bg = hwHslToRgb(hue, sat * 0.85, voidL + 0.04);
+  const bgSoft = hwHslToRgb(hue, sat * 0.7, voidL + 0.075);
+  const card = hwHslToRgb(hue, sat * 0.5, voidL + 0.1);
+  const card2 = hwHslToRgb(hue, sat * 0.45, voidL + 0.135);
+  return hwPackCoverPalette(flame, flameLight, flameDeep, gold, voidRgb, bg, bgSoft, card, card2);
+}
+
+function hwSampleCoverPalette(img) {
+  const canvas = document.createElement("canvas");
+  const w = 32;
+  const h = 48;
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+
+  let data;
+  try {
+    ctx.drawImage(img, 0, 0, w, h);
+    data = ctx.getImageData(0, 0, w, h).data;
+  } catch (err) {
+    return null;
+  }
+
+  const bins = [];
+  for (let i = 0; i < 24; i++) {
+    bins.push({ r: 0, g: 0, b: 0, w: 0 });
+  }
+
+  let seen = 0;
+  let light = 0;
+  let dark = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue;
+    seen += 1;
+    const hsl = hwRgbToHsl(data[i], data[i + 1], data[i + 2]);
+    if (hsl.l >= 0.72) light += 1;
+    else if (hsl.l <= 0.28) dark += 1;
+    if (hsl.l < 0.08 || hsl.l > 0.92 || hsl.s < 0.12) continue;
+    const weight = hsl.s * (0.35 + Math.min(hsl.l, 1 - hsl.l));
+    const bin = bins[Math.min(23, Math.floor(hsl.h / 15))];
+    bin.r += data[i] * weight;
+    bin.g += data[i + 1] * weight;
+    bin.b += data[i + 2] * weight;
+    bin.w += weight;
+  }
+
+  if (seen < 8) return null;
+
+  let primary = -1;
+  let primaryW = 0;
+  bins.forEach(function (bin, index) {
+    if (bin.w > primaryW) {
+      primaryW = bin.w;
+      primary = index;
+    }
+  });
+  if (primary < 0 || primaryW < 0.4) {
+    return hwNeutralCoverPalette(light / seen, dark / seen);
+  }
+
+  let secondary = -1;
+  let secondaryW = 0;
+  bins.forEach(function (bin, index) {
+    const distance = Math.min(Math.abs(index - primary), 24 - Math.abs(index - primary));
+    if (distance < 3) return;
+    if (bin.w > secondaryW) {
+      secondaryW = bin.w;
+      secondary = index;
+    }
+  });
+
+  const accent = hwRgbToHsl(
+    bins[primary].r / bins[primary].w,
+    bins[primary].g / bins[primary].w,
+    bins[primary].b / bins[primary].w
+  );
+  if (accent.s < 0.12) {
+    return hwNeutralCoverPalette(light / seen, dark / seen);
+  }
+
+  const hue = accent.h;
+  const sat = hwClamp(accent.s, 0.42, 0.78);
+  let goldHue = hue;
+  let goldSat = hwClamp(sat * 0.42, 0.18, 0.38);
+  if (secondary >= 0 && secondaryW > primaryW * 0.35) {
+    const mate = hwRgbToHsl(
+      bins[secondary].r / bins[secondary].w,
+      bins[secondary].g / bins[secondary].w,
+      bins[secondary].b / bins[secondary].w
+    );
+    goldHue = mate.h;
+    goldSat = hwClamp(mate.s, 0.22, 0.5);
+  }
+
+  const flame = hwHslToRgb(hue, sat, 0.48);
+  const flameLight = hwHslToRgb(hue, hwClamp(sat * 0.82, 0.32, 0.62), 0.64);
+  const flameDeep = hwHslToRgb(hue, hwClamp(sat, 0.4, 0.72), 0.3);
+  const gold = hwHslToRgb(goldHue, goldSat, 0.74);
+  const voidRgb = hwHslToRgb(hue, hwClamp(sat * 0.62, 0.28, 0.55), 0.055);
+  const bg = hwHslToRgb(hue, hwClamp(sat * 0.55, 0.24, 0.48), 0.09);
+  const bgSoft = hwHslToRgb(hue, hwClamp(sat * 0.48, 0.2, 0.42), 0.125);
+  const card = hwHslToRgb(hue, hwClamp(sat * 0.42, 0.18, 0.36), 0.14);
+  const card2 = hwHslToRgb(hue, hwClamp(sat * 0.44, 0.2, 0.38), 0.17);
+
+  return hwPackCoverPalette(flame, flameLight, flameDeep, gold, voidRgb, bg, bgSoft, card, card2);
+}
+
+function hwApplyCoverDye(root) {
+  const img = root.querySelector("img.hw-cover");
+  if (!img) return;
+  const src = img.getAttribute("src") || "";
+  if (!src || src.indexOf("via.placeholder.com") !== -1) return;
+
+  const paint = function () {
+    if (!img.naturalWidth) return;
+    const palette = hwSampleCoverPalette(img);
+    if (!palette) return;
+    const page = root.classList.contains("hw-story-page") ? root : document.querySelector(".hw-story-page");
+    if (page) {
+      Object.keys(palette).forEach(function (key) {
+        page.style.setProperty(key, palette[key]);
+      });
+    }
+    document.body.style.setProperty("--hw-story-void", palette["--hw-story-void"]);
+  };
+
+  if (img.complete) paint();
+  else img.addEventListener("load", paint, { once: true });
+}
+
 document.addEventListener("DOMContentLoaded", function () {
   const root = document.querySelector("[data-hw-story-root]");
   if (!root) return;
+  hwApplyCoverDye(root);
   const hasCore = typeof HearthwriteCore !== "undefined";
 
   const storyId = root.dataset.storyId;
@@ -34,7 +254,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }).then(res => res.json());
   }
 
-  const STORY_MODAL_SELECTOR = "[data-hw-review-modal], [data-hw-cover-modal], [data-hw-description-modal], [data-hw-rating-modal]";
+  const STORY_MODAL_SELECTOR = "[data-hw-review-modal], [data-hw-cover-modal], [data-hw-description-modal], [data-hw-rating-modal], [data-hw-art-lightbox], [data-hw-art-submit-modal]";
 
   function isInsideStorySystem(el) {
     return (
@@ -43,7 +263,9 @@ document.addEventListener("DOMContentLoaded", function () {
       el.closest("[data-hw-review-modal]") ||
       el.closest("[data-hw-cover-modal]") ||
       el.closest("[data-hw-description-modal]") ||
-      el.closest("[data-hw-rating-modal]")
+      el.closest("[data-hw-rating-modal]") ||
+      el.closest("[data-hw-art-lightbox]") ||
+      el.closest("[data-hw-art-submit-modal]")
     );
   }
 
@@ -378,6 +600,30 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (cards.length > 1) {
       setInterval(() => show(active + 1), 6500);
+
+      let startX = 0;
+      let startY = 0;
+      let locked = "";
+      featured.addEventListener("touchstart", function (e) {
+        if (!e.touches[0]) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        locked = "";
+      }, { passive: true });
+      featured.addEventListener("touchmove", function (e) {
+        if (!e.touches[0] || locked) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+          locked = Math.abs(dx) > Math.abs(dy) ? "h" : "v";
+        }
+      }, { passive: true });
+      featured.addEventListener("touchend", function (e) {
+        if (locked !== "h" || !e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        if (dx <= -42) show(active + 1);
+        else if (dx >= 42) show(active - 1);
+      }, { passive: true });
     }
   }
 
@@ -752,6 +998,12 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
+    if (action === "art-close-lightbox") {
+      e.preventDefault();
+      closeModals();
+      return;
+    }
+
     if (action === "open-description-modal") {
       e.preventDefault();
       closeDropdowns();
@@ -769,6 +1021,19 @@ document.addEventListener("DOMContentLoaded", function () {
       e.preventDefault();
       closeDropdowns();
       openModal("[data-hw-rating-modal]");
+      return;
+    }
+
+    if (action === "open-art-submit-modal") {
+      e.preventDefault();
+      closeDropdowns();
+      openModal("[data-hw-art-submit-modal]");
+      return;
+    }
+
+    if (action === "close-art-submit-modal") {
+      e.preventDefault();
+      closeModals();
       return;
     }
 
@@ -826,6 +1091,223 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
   });
+
+  const artRoot = root.querySelector("[data-hw-story-art]");
+  if (artRoot) {
+    const artForm = artRoot.querySelector("[data-hw-art-form]");
+    if (artForm) {
+      artForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if (!hasCore) return;
+        const message = artForm.querySelector("[data-hw-art-message]");
+        if (message) message.textContent = "Submitting...";
+        const formData = new FormData(artForm);
+        formData.append("action", "hw_story_art_submit");
+        formData.append("nonce", HearthwriteCore.nonce);
+        formData.append("story_id", storyId);
+        if (artForm.querySelector("[name='license_agreed']")?.checked) {
+          formData.set("license_agreed", "1");
+        }
+        if (artForm.querySelector("[name='is_nsfw']")?.checked) {
+          formData.set("is_nsfw", "1");
+        } else {
+          formData.set("is_nsfw", "0");
+        }
+        const submitBtn = artForm.querySelector("[type='submit']");
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          const res = await fetch(HearthwriteCore.ajaxUrl, {
+            method: "POST",
+            credentials: "same-origin",
+            body: formData
+          }).then(r => r.json());
+          if (!res.success) {
+            if (submitBtn) submitBtn.disabled = false;
+            if (message) message.textContent = res.data?.message || "Could not submit.";
+            return;
+          }
+          if (message) message.textContent = res.data?.message || "Submitted.";
+          setTimeout(() => window.location.reload(), 700);
+        } catch (err) {
+          if (submitBtn) submitBtn.disabled = false;
+          if (message) message.textContent = "Error submitting artwork.";
+        }
+      });
+    }
+    const cadence = artRoot.querySelector("[data-hw-art-cadence]");
+    if (cadence) {
+      cadence.addEventListener("change", function () {
+        post("hw_story_art_notify_pref", { cadence: cadence.value }).catch(() => {});
+      });
+    }
+    artRoot.addEventListener("click", async function (e) {
+      const menuToggle = e.target.closest("[data-hw-action='art-menu-toggle']");
+      if (menuToggle && artRoot.contains(menuToggle)) {
+        e.preventDefault();
+        e.stopPropagation();
+        const menu = menuToggle.closest(".hw-story-art__menu");
+        const panel = menu ? menu.querySelector(".hw-story-art__menu-panel") : null;
+        const open = menuToggle.getAttribute("aria-expanded") === "true";
+        artRoot.querySelectorAll(".hw-story-art__menu-toggle").forEach(btn => {
+          btn.setAttribute("aria-expanded", "false");
+          const p = btn.closest(".hw-story-art__menu")?.querySelector(".hw-story-art__menu-panel");
+          if (p) p.hidden = true;
+        });
+        if (!open && panel) {
+          menuToggle.setAttribute("aria-expanded", "true");
+          panel.hidden = false;
+        }
+        return;
+      }
+
+      if (!e.target.closest(".hw-story-art__menu")) {
+        artRoot.querySelectorAll(".hw-story-art__menu-toggle").forEach(btn => {
+          btn.setAttribute("aria-expanded", "false");
+          const p = btn.closest(".hw-story-art__menu")?.querySelector(".hw-story-art__menu-panel");
+          if (p) p.hidden = true;
+        });
+      }
+
+      const btn = e.target.closest("[data-hw-action]");
+      if (!btn || !artRoot.contains(btn)) return;
+      const action = btn.dataset.hwAction;
+      if (action === "art-menu-toggle") return;
+
+      if (action === "art-open-lightbox") {
+        e.preventDefault();
+        const src = btn.getAttribute("data-full-src") || "";
+        if (!src) return;
+        const lightbox = document.querySelector("[data-hw-art-lightbox]") || artRoot.querySelector("[data-hw-art-lightbox]");
+        if (!lightbox) return;
+        const img = lightbox.querySelector("[data-hw-art-lightbox-img]");
+        const captionEl = lightbox.querySelector("[data-hw-art-lightbox-caption]");
+        const caption = btn.getAttribute("data-caption") || "";
+        if (img) {
+          img.src = src;
+          img.alt = caption || "Artwork";
+        }
+        if (captionEl) {
+          captionEl.textContent = caption;
+          captionEl.hidden = !caption;
+        }
+        openModal("[data-hw-art-lightbox]");
+        return;
+      }
+
+      if (action === "art-close-lightbox") {
+        e.preventDefault();
+        closeModals();
+        return;
+      }
+
+      if (action === "art-approve" || action === "art-decline") {
+        e.preventDefault();
+        const decision = action === "art-approve" ? "approve" : "decline";
+        const res = await post("hw_story_art_review", {
+          submission_id: btn.getAttribute("data-submission-id") || "0",
+          decision
+        }).catch(() => null);
+        if (res && res.success) {
+          window.location.reload();
+        }
+        return;
+      }
+      if (action === "art-remove") {
+        e.preventDefault();
+        const res = await post("hw_story_art_remove", {
+          submission_id: btn.getAttribute("data-submission-id") || "0"
+        }).catch(() => null);
+        if (res && res.success) {
+          window.location.reload();
+        }
+        return;
+      }
+      if (action === "art-reveal-nsfw") {
+        e.preventDefault();
+        const wrap = btn.closest("[data-hw-art-nsfw]");
+        if (wrap) {
+          wrap.classList.remove("is-blurred");
+          wrap.classList.add("is-revealed");
+          btn.remove();
+          wrap.setAttribute("role", "button");
+          wrap.setAttribute("tabindex", "0");
+          wrap.setAttribute("data-hw-action", "art-open-lightbox");
+          wrap.setAttribute("aria-label", "View larger artwork");
+        }
+        return;
+      }
+      if (action === "art-report") {
+        e.preventDefault();
+        const reason = window.prompt("Why are you reporting this artwork?");
+        if (!reason) return;
+        const res = await post("hw_community_report", {
+          target_type: "story_art",
+          target_id: btn.getAttribute("data-tab-id") || "0",
+          reason
+        }).catch(() => null);
+        window.alert((res && res.success) ? "Report sent." : ((res && res.data && res.data.message) || "Could not report."));
+        return;
+      }
+      if (action === "art-report-user") {
+        e.preventDefault();
+        const reason = window.prompt("Why are you reporting this submitter? (spam, inappropriate art, etc.)");
+        if (!reason) return;
+        const alsoBan = window.confirm("Also stop this user from submitting more art to this story?");
+        const res = await post("hw_story_art_mod", {
+          mod: alsoBan ? "ban_user" : "report_user",
+          submission_id: btn.getAttribute("data-submission-id") || "0",
+          user_id: btn.getAttribute("data-submitter-id") || "0",
+          story_id: btn.getAttribute("data-story-id") || storyId || "0",
+          reason,
+          decline: "1"
+        }).catch(() => null);
+        if (res && res.success) {
+          window.location.reload();
+        } else {
+          window.alert((res && res.data && res.data.message) || "Could not report.");
+        }
+        return;
+      }
+      if (action === "art-ban-user") {
+        e.preventDefault();
+        if (!window.confirm("Stop this user from submitting more artwork to this story?")) return;
+        const banReason = window.prompt("Optional note for the report log (leave blank to only block):") || "";
+        const res = await post("hw_story_art_mod", {
+          mod: "ban_user",
+          submission_id: btn.getAttribute("data-submission-id") || "0",
+          user_id: btn.getAttribute("data-submitter-id") || "0",
+          story_id: btn.getAttribute("data-story-id") || storyId || "0",
+          reason: banReason,
+          decline: "1"
+        }).catch(() => null);
+        if (res && res.success) {
+          window.location.reload();
+        } else {
+          window.alert((res && res.data && res.data.message) || "Could not block user.");
+        }
+        return;
+      }
+      if (action === "art-unban-user") {
+        e.preventDefault();
+        const res = await post("hw_story_art_mod", {
+          mod: "unban_user",
+          story_id: btn.getAttribute("data-story-id") || storyId || "0",
+          user_id: btn.getAttribute("data-submitter-id") || "0"
+        }).catch(() => null);
+        if (res && res.success) {
+          window.location.reload();
+        }
+      }
+    });
+  }
+
+  const hashedTab = (window.location.hash || "").replace(/^#/, "");
+  if (["overview", "stats", "chapters", "reviews", "art", "community"].includes(hashedTab)) {
+    const hashBtn = root.querySelector('[data-tab="' + hashedTab + '"]');
+    if (hashBtn) {
+      hashBtn.click();
+    }
+  }
 
   post("hw_track_story_view").catch(() => {});
 });

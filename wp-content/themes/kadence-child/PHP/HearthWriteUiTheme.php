@@ -1,0 +1,174 @@
+<?php
+/**
+ * Sitewide UI theme packs — curated token remaps on html[data-hw-theme].
+ * Separate from profile cosmetic hw_profile_theme / accent / frame.
+ *
+ * @package Kadence_Child
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+if (!function_exists('hw_ui_theme_default')) {
+    function hw_ui_theme_default() {
+        return 'ember';
+    }
+}
+
+if (!function_exists('hw_ui_theme_catalog')) {
+    /**
+     * Allowlisted packs. Swatches are for the picker UI only.
+     *
+     * @return array<string,array{label:string,blurb:string,swatch:array{bg:string,accent:string,text:string}}>
+     */
+    function hw_ui_theme_catalog() {
+        return [
+            'ember' => [
+                'label' => __('Ember', 'default'),
+                'blurb' => __('Current Hearthwrite — warm ivory hubs with clay ember accents.', 'default'),
+                'swatch' => [
+                    'bg' => '#f7f3ed',
+                    'accent' => '#b85c3a',
+                    'text' => '#211b16',
+                ],
+            ],
+            'cinder' => [
+                'label' => __('Cinder', 'default'),
+                'blurb' => __('Legacy hearth — deep brown voids with cream text and clay ember.', 'default'),
+                'swatch' => [
+                    'bg' => '#1f140f',
+                    'accent' => '#b85c3a',
+                    'text' => '#fff4e8',
+                ],
+            ],
+            'midnight' => [
+                'label' => __('Midnight', 'default'),
+                'blurb' => __('Black ink voids with steel-blue accents — not a blue wash.', 'default'),
+                'swatch' => [
+                    'bg' => '#08090b',
+                    'accent' => '#6b9fef',
+                    'text' => '#eef0f3',
+                ],
+            ],
+            'parchment' => [
+                'label' => __('Parchment', 'default'),
+                'blurb' => __('Dark warm charcoal with brass accents on cream text.', 'default'),
+                'swatch' => [
+                    'bg' => '#0f0d0b',
+                    'accent' => '#c4a574',
+                    'text' => '#f2ebe1',
+                ],
+            ],
+        ];
+    }
+}
+
+if (!function_exists('hw_ui_theme_sanitize')) {
+    function hw_ui_theme_sanitize($key) {
+        $key = sanitize_key((string) $key);
+        $catalog = hw_ui_theme_catalog();
+        return isset($catalog[$key]) ? $key : hw_ui_theme_default();
+    }
+}
+
+if (!function_exists('hw_ui_theme_get')) {
+    /**
+     * Resolved theme for a user. Guests always get the default.
+     */
+    function hw_ui_theme_get($user_id = 0) {
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return hw_ui_theme_default();
+        }
+        $stored = get_user_meta($user_id, 'hw_ui_theme', true);
+        return hw_ui_theme_sanitize($stored);
+    }
+}
+
+if (!function_exists('hw_ui_theme_set')) {
+    function hw_ui_theme_set($user_id, $key) {
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return false;
+        }
+        $key = hw_ui_theme_sanitize($key);
+        update_user_meta($user_id, 'hw_ui_theme', $key);
+        return $key;
+    }
+}
+
+if (!function_exists('hw_ui_theme_guest_cookie')) {
+    function hw_ui_theme_guest_cookie() {
+        return 'hw_ui_theme_guest';
+    }
+}
+
+if (!function_exists('hw_ui_theme_guest_get')) {
+    /**
+     * Homepage light/dark choice for guests. Ember or Cinder only.
+     */
+    function hw_ui_theme_guest_get() {
+        $name = hw_ui_theme_guest_cookie();
+        if (!isset($_COOKIE[$name])) {
+            return '';
+        }
+        $key = sanitize_key((string) wp_unslash($_COOKIE[$name]));
+        return in_array($key, ['ember', 'cinder'], true) ? $key : '';
+    }
+}
+
+if (!function_exists('hw_ui_theme_current')) {
+    /**
+     * Theme for the current request (logged-in user, guest cookie, optional QA override).
+     */
+    function hw_ui_theme_current() {
+        $theme = hw_ui_theme_default();
+
+        if (is_user_logged_in()) {
+            $theme = hw_ui_theme_get(get_current_user_id());
+        } else {
+            $guest = hw_ui_theme_guest_get();
+            if ($guest !== '') {
+                $theme = $guest;
+            }
+        }
+
+        // QA override: admins only, or any logged-in user when WP_DEBUG.
+        if (isset($_GET['hw_theme'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $override = sanitize_key((string) wp_unslash($_GET['hw_theme'])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $can_override = current_user_can('manage_options')
+                || (is_user_logged_in() && defined('WP_DEBUG') && WP_DEBUG);
+            if ($can_override) {
+                $theme = hw_ui_theme_sanitize($override);
+            }
+        }
+
+        return $theme;
+    }
+}
+
+/**
+ * Stamp html[data-hw-theme] before paint.
+ */
+add_filter('language_attributes', static function ($output) {
+    if (is_admin()) {
+        return $output;
+    }
+    $theme = function_exists('hw_ui_theme_current') ? hw_ui_theme_current() : 'ember';
+    $attr = 'data-hw-theme="' . esc_attr($theme) . '"';
+    if (stripos($output, 'data-hw-theme=') !== false) {
+        return preg_replace('/\s*data-hw-theme=(["\'])[^"\']*\1/', ' ' . $attr, $output);
+    }
+    return trim($output) . ' ' . $attr;
+}, 20);
+
+add_action('wp_ajax_hw_ui_theme_save', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (!is_user_logged_in()) {
+        wp_send_json_error(['message' => __('Login required', 'default')], 401);
+    }
+    $key = isset($_POST['theme']) ? sanitize_key((string) wp_unslash($_POST['theme'])) : '';
+    $saved = hw_ui_theme_set(get_current_user_id(), $key);
+    wp_send_json_success(['theme' => $saved]);
+});

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quest Board mockup — My callings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="mockup-shared.css" />
+  <style>
+    .tabs { display:flex; gap:0.35rem; margin-bottom:1rem; flex-wrap:wrap; }
+    .history { display:flex; flex-direction:column; gap:0.55rem; }
+    .history-row {
+      display:flex; align-items:center; justify-content:space-between; gap:0.75rem;
+      padding:0.75rem 0.9rem; border-radius:12px; border:1px solid var(--line); background:rgba(10,8,6,0.45);
+    }
+    .history-row strong { font-size:0.92rem; }
+    .history-row span { font-size:0.78rem; color:var(--muted); }
+    .badge-ok { color:#bbf7d0; font-size:0.72rem; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="page__wash" aria-hidden="true"></div>
+    <div class="page__grain" aria-hidden="true"></div>
+
+    <header class="nav">
+      <a class="brand" href="#"><span>✦</span>Hearthwrite</a>
+      <nav class="nav-links"><a href="01-board-doorways.html" class="is-active">Callings</a></nav>
+      <div class="nav-actions"><button type="button" class="write">Write</button></div>
+    </header>
+
+    <main class="wrap">
+      <nav class="mock-nav" aria-label="Mockup pages">
+        <a href="index.html">Index</a>
+        <a href="01-board-doorways.html">01 Doorways</a>
+        <a href="02-board-list.html">02 List</a>
+        <a href="03-calling-detail.html">03 Detail</a>
+        <a href="04-my-callings.html" class="is-here">04 My callings</a>
+        <a href="05-post-calling.html">05 Post</a>
+      </nav>
+
+      <header class="masthead">
+        <p class="kicker">Your hearth</p>
+        <h1 class="title">My callings</h1>
+        <p class="lede">Up to three active claims. Finish the work — XP settles automatically for official jobs.</p>
+      </header>
+
+      <div class="tabs">
+        <button type="button" class="chip is-active">Active (2)</button>
+        <button type="button" class="chip">Completed</button>
+        <button type="button" class="chip">Expired</button>
+      </div>
+
+      <div class="yours-rail" style="flex-direction:column;overflow:visible;margin-bottom:1.5rem">
+        <article class="yours-card is-active" style="flex:1 1 auto;width:100%">
+          <span class="yours-dot" aria-hidden="true"></span>
+          <h3 class="yours-title">First ember — read a chapter</h3>
+          <p class="yours-meta">Claimed · Reader · +15 Wanderer XP · Auto verify pending</p>
+          <div style="display:flex;gap:0.5rem;margin-top:0.65rem;flex-wrap:wrap">
+            <a class="btn btn--claim" href="03-calling-detail.html" style="text-decoration:none">Continue</a>
+            <button type="button" class="btn btn--ghost">Explore stories</button>
+          </div>
+        </article>
+        <article class="yours-card is-active" style="flex:1 1 auto;width:100%">
+          <span class="yours-dot" aria-hidden="true"></span>
+          <h3 class="yours-title">Spark a reaction</h3>
+          <p class="yours-meta">Claimed · Community · +10 XP</p>
+          <a class="btn btn--ghost" href="#" style="display:inline-block;margin-top:0.65rem;text-decoration:none">Visit Communities</a>
+        </article>
+      </div>
+
+      <section class="panel">
+        <h2 class="section-title" style="margin-bottom:0.75rem">Recent history</h2>
+        <div class="history">
+          <div class="history-row">
+            <div><strong>Follow a flame</strong><br /><span>Verified yesterday · +20 Wanderer XP</span></div>
+            <span class="badge-ok">Settled</span>
+          </div>
+          <div class="history-row">
+            <div><strong>Leave a chapter note</strong><br /><span>Verified 3 days ago · +12 XP</span></div>
+            <span class="badge-ok">Settled</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

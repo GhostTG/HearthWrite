@@ -30,6 +30,15 @@
     });
   }
 
+  try {
+    var tabParam = new URLSearchParams(window.location.search).get('tab');
+    if (tabParam) {
+      activateTab(tabParam);
+    }
+  } catch (e) {
+    /* ignore */
+  }
+
   root.addEventListener('click', function (e) {
     var jump = e.target.closest('[data-tab-jump]');
     if (jump) {
@@ -96,6 +105,7 @@
         }
       });
       root.querySelectorAll('[data-track]').forEach(function (p) {
+        if (p.classList.contains('hw-prog-seal')) return;
         var on = p.getAttribute('data-track') === id;
         p.classList.toggle('is-active', on);
         if (on) p.removeAttribute('hidden');
@@ -104,6 +114,102 @@
       syncTrackSeals(id);
     });
   }
+
+  (function bindPathModal() {
+    var openers = root.querySelectorAll('[data-hw-path-open]');
+    if (!openers.length) return;
+    var lastFocus = null;
+    function modalFor(track) {
+      return document.querySelector('[data-hw-path-modal="' + track + '"]');
+    }
+    function closeAll() {
+      document.querySelectorAll('[data-hw-path-modal]').forEach(function (m) {
+        m.hidden = true;
+        m.classList.remove('is-open');
+      });
+      document.body.classList.remove('hw-modal-open');
+      if (lastFocus && typeof lastFocus.focus === 'function') {
+        lastFocus.focus();
+      }
+    }
+    function openTrack(track, from) {
+      var modal = modalFor(track);
+      if (!modal) return;
+      lastFocus = from || document.activeElement;
+      if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+      }
+      document.querySelectorAll('[data-hw-path-modal]').forEach(function (m) {
+        m.hidden = true;
+        m.classList.remove('is-open');
+      });
+      modal.hidden = false;
+      modal.classList.add('is-open');
+      document.body.classList.add('hw-modal-open');
+      var currentBtn = modal.querySelector('[data-hw-path-rank][aria-pressed="true"]')
+        || modal.querySelector('[data-hw-path-rank]');
+      if (currentBtn) {
+        applyRankPreview(modal, currentBtn);
+      }
+      var closeBtn = modal.querySelector('[data-hw-path-close].hw-prog-path-modal__close');
+      if (closeBtn) closeBtn.focus();
+    }
+    function applyRankPreview(modal, btn) {
+      if (!modal || !btn) return;
+      var preview = modal.querySelector('[data-hw-path-rank-preview]');
+      if (!preview) return;
+      modal.querySelectorAll('[data-hw-path-rank]').forEach(function (b) {
+        var on = b === btn;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.classList.toggle('is-previewing', on);
+      });
+      var state = btn.getAttribute('data-rank-state') || '';
+      preview.setAttribute('data-state', state);
+      var statusEl = preview.querySelector('[data-rank-preview-status]');
+      var nameEl = preview.querySelector('[data-rank-preview-name]');
+      var xpEl = preview.querySelector('[data-rank-preview-xp]');
+      var blurbEl = preview.querySelector('[data-rank-preview-blurb]');
+      var nextEl = preview.querySelector('[data-rank-preview-next]');
+      if (statusEl) statusEl.textContent = btn.getAttribute('data-rank-status') || '';
+      if (nameEl) nameEl.textContent = btn.getAttribute('data-rank-name') || '';
+      if (xpEl) xpEl.textContent = btn.getAttribute('data-rank-xp') || '';
+      if (blurbEl) blurbEl.textContent = btn.getAttribute('data-rank-blurb') || '';
+      if (nextEl) {
+        var next = btn.getAttribute('data-rank-next') || '';
+        nextEl.textContent = (next && next !== '—') ? ('Leads to ' + next) : '';
+      }
+    }
+    root.addEventListener('click', function (e) {
+      var opener = e.target.closest('[data-hw-path-open]');
+      if (opener && root.contains(opener)) {
+        e.preventDefault();
+        openTrack(opener.getAttribute('data-hw-path-open') || '', opener);
+        return;
+      }
+    });
+    document.addEventListener('click', function (e) {
+      var rankBtn = e.target.closest('[data-hw-path-rank]');
+      if (rankBtn) {
+        var modal = rankBtn.closest('[data-hw-path-modal]');
+        if (modal && modal.classList.contains('is-open')) {
+          e.preventDefault();
+          applyRankPreview(modal, rankBtn);
+          return;
+        }
+      }
+      if (!e.target.closest('[data-hw-path-close]')) return;
+      if (!document.querySelector('[data-hw-path-modal].is-open')) return;
+      e.preventDefault();
+      closeAll();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var open = document.querySelector('[data-hw-path-modal].is-open');
+      if (!open) return;
+      e.preventDefault();
+      closeAll();
+    });
+  })();
 
   function showToast(text, opts) {
     var el = root.querySelector('[data-hw-profile-toast]');
@@ -149,6 +255,55 @@
     btn.addEventListener('click', function () {
       var mode = btn.getAttribute('data-hw-profile-mode');
       if (!mode || mode === root.getAttribute('data-display-mode')) return;
+
+      function applyMode(next) {
+        root.setAttribute('data-display-mode', next);
+        root.classList.toggle('hw-profile--author', next === 'author');
+        root.classList.toggle('hw-profile--reader', next === 'reader');
+
+        root.querySelectorAll('[data-hw-profile-mode]').forEach(function (b) {
+          var on = b.getAttribute('data-hw-profile-mode') === next;
+          b.classList.toggle('is-active', on);
+          b.disabled = false;
+        });
+
+        var pill = root.querySelector('[data-hw-role-pill]');
+        if (pill) {
+          pill.textContent = next === 'author' ? 'AUTHOR' : 'READER';
+          pill.classList.toggle('hw-profile__role-pill--author', next === 'author');
+          pill.classList.toggle('hw-profile__role-pill--reader', next === 'reader');
+        }
+
+        var grid = root.querySelector('[data-hw-overview-grid]');
+        if (grid) {
+          grid.classList.toggle('hw-profile__overview-grid--author', next === 'author');
+          grid.classList.toggle('hw-profile__overview-grid--reader', next === 'reader');
+        }
+
+        // Leaving author mode while on Stories → Overview.
+        if (next === 'reader') {
+          var storiesPanel = root.querySelector('[data-panel="stories"].is-active');
+          if (storiesPanel) {
+            activateTab('overview');
+          }
+        }
+      }
+
+      // Instant client switch when both panes are present.
+      if (root.getAttribute('data-dual-mode') === '1') {
+        applyMode(mode);
+        var fdFast = new FormData();
+        fdFast.append('action', 'hw_profile_set_display_mode');
+        fdFast.append('nonce', root.getAttribute('data-nonce') || '');
+        fdFast.append('mode', mode);
+        fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: fdFast
+        }).catch(function () {});
+        return;
+      }
+
       var fd = new FormData();
       fd.append('action', 'hw_profile_set_display_mode');
       fd.append('nonce', root.getAttribute('data-nonce') || '');
@@ -178,16 +333,47 @@
   });
 
   var customize = root.querySelector('[data-hw-profile-customize]');
-  function openCustomize() {
+  var customizeBackdrop = root.querySelector('[data-hw-profile-customize-backdrop]');
+  function portalCustomizeToBody() {
+    /* Escape .hw-profile-shell isolation so the drawer clears the fixed global nav. */
+    if (customizeBackdrop && customizeBackdrop.parentElement !== document.body) {
+      document.body.appendChild(customizeBackdrop);
+    }
+    if (customize && customize.parentElement !== document.body) {
+      document.body.appendChild(customize);
+    }
+  }
+  function openCustomize(sectionId) {
     if (!customize) return;
+    portalCustomizeToBody();
     customize.hidden = false;
+    if (customizeBackdrop) customizeBackdrop.hidden = false;
     root.classList.add('is-customizing');
-    var first = customize.querySelector('input, textarea');
-    if (first) first.focus();
+    document.documentElement.classList.add('hw-profile-customize-open');
+    document.body.classList.add('hw-profile-customize-open');
+    if (sectionId) {
+      activateCustomizeSection(sectionId);
+    } else {
+      var first = customize.querySelector('input, textarea, select, button');
+      if (first) first.focus();
+    }
   }
   function closeCustomize() {
     if (customize) customize.hidden = true;
+    if (customizeBackdrop) customizeBackdrop.hidden = true;
     root.classList.remove('is-customizing');
+    document.documentElement.classList.remove('hw-profile-customize-open');
+    document.body.classList.remove('hw-profile-customize-open');
+  }
+  function activateCustomizeSection(id) {
+    if (!customize) return;
+    customize.querySelectorAll('[data-hw-customize-section]').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-hw-customize-section') === id);
+    });
+    var panel = customize.querySelector('[data-hw-customize-panel="' + id + '"]');
+    if (panel && typeof panel.scrollIntoView === 'function') {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   root.querySelectorAll('[data-hw-profile-toggle-customize]').forEach(function (btn) {
@@ -196,8 +382,95 @@
       else closeCustomize();
     });
   });
-  var closeBtn = root.querySelector('[data-hw-profile-customize-close]');
-  if (closeBtn) closeBtn.addEventListener('click', closeCustomize);
+  root.querySelectorAll('[data-hw-profile-customize-close]').forEach(function (btn) {
+    btn.addEventListener('click', closeCustomize);
+  });
+  if (customizeBackdrop) {
+    customizeBackdrop.addEventListener('click', closeCustomize);
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && root.classList.contains('is-customizing')) {
+      closeCustomize();
+    }
+  });
+
+  if (customize) {
+    customize.querySelectorAll('[data-hw-customize-section]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        activateCustomizeSection(btn.getAttribute('data-hw-customize-section') || 'identity');
+      });
+    });
+
+    /* Scroll-spy: highlight nav for the section currently in the form viewport. */
+    var formScroll = customize.querySelector('.hw-profile__customize-form');
+    var sectionNodes = customize.querySelectorAll('[data-hw-customize-panel]');
+    if (formScroll && sectionNodes.length && 'IntersectionObserver' in window) {
+      var spyLock = false;
+      var spyObserver = new IntersectionObserver(
+        function (entries) {
+          if (spyLock) return;
+          var best = null;
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            if (!best || entry.intersectionRatio > best.intersectionRatio) {
+              best = entry;
+            }
+          });
+          if (!best || !best.target) return;
+          var id = best.target.getAttribute('data-hw-customize-panel');
+          if (!id) return;
+          customize.querySelectorAll('[data-hw-customize-section]').forEach(function (btn) {
+            btn.classList.toggle('is-active', btn.getAttribute('data-hw-customize-section') === id);
+          });
+        },
+        {
+          root: formScroll,
+          threshold: [0.15, 0.35, 0.55],
+          rootMargin: '-8% 0px -55% 0px'
+        }
+      );
+      sectionNodes.forEach(function (sec) {
+        spyObserver.observe(sec);
+      });
+      var origActivate = activateCustomizeSection;
+      activateCustomizeSection = function (id) {
+        spyLock = true;
+        origActivate(id);
+        window.setTimeout(function () {
+          spyLock = false;
+        }, 450);
+      };
+    }
+  }
+
+  if (window.location.hash === '#customize' && customize && root.getAttribute('data-self') === '1') {
+    openCustomize();
+  }
+  if (window.location.hash === '#customize-appearance') {
+    window.location.replace((function () {
+      var base = '/settings/#appearance';
+      try {
+        var a = document.querySelector('a[href*="/settings/"]');
+        if (a && a.href) return a.href.indexOf('#') >= 0 ? a.href : a.href.replace(/\/?$/, '/') + '#appearance';
+      } catch (err) {}
+      return base;
+    })());
+  }
+
+  var customizeForm = customize ? customize.querySelector('form') : null;
+  if (customizeForm) {
+    customizeForm.addEventListener('change', function (e) {
+      var t = e.target;
+      if (!t || t.name !== 'featured[]' || !t.checked) return;
+      var checked = customizeForm.querySelectorAll('input[name="featured[]"]:checked');
+      if (checked.length > 4) {
+        t.checked = false;
+        if (typeof showToast === 'function') {
+          showToast('Choose up to 4 featured badges');
+        }
+      }
+    });
+  }
 
   var form = root.querySelector('[data-hw-profile-bio]');
   if (!form) return;
@@ -224,15 +497,24 @@
     fd.append('tagline', val('tagline'));
     fd.append('location', val('location'));
     fd.append('currently_writing', val('currently_writing'));
-    fd.append('banner', val('banner'));
-    fd.append('theme', radio('theme') || 'ember');
-    fd.append('accent', radio('accent') || 'flame');
-    fd.append('frame', radio('frame') || 'gold');
+    fd.append('banner_source', val('banner_source') || 'none');
+    fd.append('banner_preset', val('banner_preset') || '');
+    fd.append('banner_focal_y', val('banner_focal_y') || '40');
+    fd.append('banner_veil', radio('banner_veil') || 'medium');
+    var themeMatch = (root.className || '').match(/\btheme-([a-z0-9_-]+)\b/);
+    var accentMatch = (root.className || '').match(/\baccent-([a-z0-9_-]+)\b/);
+    var frameMatch = (root.className || '').match(/\bframe-([a-z0-9_-]+)\b/);
+    fd.append('theme', radio('theme') || (themeMatch ? themeMatch[1] : 'ember'));
+    fd.append('accent', radio('accent') || (accentMatch ? accentMatch[1] : 'flame'));
+    fd.append('frame', radio('frame') || (frameMatch ? frameMatch[1] : 'gold'));
+    fd.append('cosmetic_pack', radio('cosmetic_pack') || '');
     fd.append('show_writing', checked('show_writing'));
     fd.append('show_reading', checked('show_reading'));
     fd.append('show_location', checked('show_location'));
     fd.append('show_social', checked('show_social'));
     fd.append('show_shelf', checked('show_shelf'));
+    fd.append('show_progression_title', checked('show_progression_title'));
+    fd.append('progression_title_source', val('progression_title_source') || radio('progression_title_source') || 'display');
     fd.append('social_twitter', val('social_twitter'));
     fd.append('social_instagram', val('social_instagram'));
     fd.append('social_website', val('social_website'));
@@ -246,6 +528,33 @@
     featured.forEach(function (f) {
       fd.append('featured[]', f);
     });
+
+    var lovesEl = form.querySelector('[name="profile_loves"]');
+    if (lovesEl) {
+      fd.append('profile_loves', lovesEl.value || '');
+      fd.append('profile_obsessed', val('profile_obsessed'));
+      fd.append('identity_tags', val('identity_tags'));
+      if (form.querySelector('[name="recommend_story_id"]')) {
+        fd.append('recommend_story_id', val('recommend_story_id') || '0');
+      }
+      if (form.querySelector('[name="featured_story_id"]')) {
+        fd.append('featured_story_id', val('featured_story_id') || '0');
+      }
+      fd.append('show_guestbook', checked('show_guestbook'));
+      fd.append('show_shelf_public', checked('show_shelf_public'));
+    }
+
+    ['reader', 'author'].forEach(function (mode) {
+      for (var i = 0; i < 3; i++) {
+        var name = 'hero_stats_' + mode + '_' + i;
+        if (form.querySelector('[name="' + name + '"]')) {
+          fd.append(name, val(name));
+        }
+      }
+    });
+    if (form.querySelector('[name="footer_quote"]')) {
+      fd.append('footer_quote', val('footer_quote'));
+    }
 
     fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
       method: 'POST',
@@ -278,4 +587,595 @@
         }
       });
   });
+
+  function refreshEmbersWallet(wallet) {
+    if (!wallet) return;
+    var bal = root.querySelector('[data-hw-embers-balance]');
+    var wispsBal = root.querySelector('[data-hw-wisps-balance]');
+    var earn = root.querySelector('[data-hw-embers-earn-remaining]');
+    var navBal = document.querySelector('[data-hw-nav-embers-balance]');
+    var navWisps = document.querySelector('[data-hw-nav-wisps-balance]');
+    var embers = Number(wallet.balance || 0);
+    var wisps = Number(wallet.wisps != null ? wallet.wisps : 0);
+    if (bal) bal.textContent = String(embers);
+    if (wispsBal) wispsBal.textContent = String(wisps);
+    if (navBal) navBal.textContent = String(embers);
+    if (navWisps) navWisps.textContent = String(wisps);
+    if (earn && wallet.earn_cap) earn.textContent = String(wallet.earn_cap.remaining || 0);
+    var amountInput = root.querySelector('[data-hw-wisps-amount]');
+    if (amountInput) {
+      amountInput.disabled = wisps < 1;
+      var max = Math.max(1, Math.min(500, wisps || 1));
+      amountInput.max = String(max);
+      if (Number(amountInput.value || 0) > max) amountInput.value = String(max);
+    }
+    syncWispsSendEnabled();
+  }
+
+  var transferRecipientId = 0;
+  var lookupTimer = null;
+
+  function syncWispsSendEnabled() {
+    var sendBtn = root.querySelector('[data-hw-wisps-send]');
+    var tos = root.querySelector('[data-hw-wisps-tos]');
+    var amountInput = root.querySelector('[data-hw-wisps-amount]');
+    if (!sendBtn) return;
+    var amount = amountInput ? parseInt(amountInput.value || '0', 10) : 0;
+    var wispsBal = root.querySelector('[data-hw-wisps-balance]');
+    var wisps = wispsBal ? parseInt(wispsBal.textContent || '0', 10) : 0;
+    sendBtn.disabled = !(
+      transferRecipientId > 0 &&
+      amount >= 1 &&
+      amount <= wisps &&
+      tos &&
+      tos.checked
+    );
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderWispsLookup(user) {
+    var host = root.querySelector('[data-hw-wisps-lookup]');
+    if (!host) return;
+    if (!user) {
+      host.hidden = true;
+      host.innerHTML = '';
+      transferRecipientId = 0;
+      syncWispsSendEnabled();
+      return;
+    }
+    transferRecipientId = Number(user.id || 0);
+    var stories = Number(user.story_count || 0);
+    var storiesLabel = stories === 1 ? '1 story' : stories + ' stories';
+    var joined = user.joined ? ('Joined ' + String(user.joined)) : '';
+    var avatar = escapeHtml(user.avatar || '');
+    host.hidden = false;
+    host.innerHTML =
+      '<div class="hw-embers-wallet__recipient">' +
+      '<img class="hw-embers-wallet__recipient-avatar" src="' + avatar + '" alt="" width="48" height="48" />' +
+      '<div class="hw-embers-wallet__recipient-meta">' +
+      '<strong>' + escapeHtml(user.display_name) + '</strong>' +
+      '<span>@' + escapeHtml(user.login) + '</span>' +
+      '<small>' + escapeHtml(storiesLabel + (joined ? ' · ' + joined : '')) + '</small>' +
+      '</div></div>';
+    syncWispsSendEnabled();
+  }
+
+  function lookupWispsUser(username) {
+    var msg = root.querySelector('[data-hw-embers-msg]');
+    var q = String(username || '').replace(/^@/, '').trim();
+    if (q.length < 2) {
+      renderWispsLookup(null);
+      return;
+    }
+    var fd = new FormData();
+    fd.append('action', 'hw_wisps_lookup_user');
+    fd.append('nonce', root.getAttribute('data-nonce') || '');
+    fd.append('username', q);
+    fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
+      method: 'POST',
+      credentials: 'same-origin',
+      body: fd
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (json) {
+        if (json && json.success && json.data && json.data.user) {
+          if (msg) msg.hidden = true;
+          renderWispsLookup(json.data.user);
+        } else {
+          renderWispsLookup(null);
+          if (msg) {
+            msg.hidden = false;
+            msg.textContent = (json && json.data && json.data.message) || 'User not found.';
+          }
+        }
+      })
+      .catch(function () {
+        renderWispsLookup(null);
+      });
+  }
+
+  var embersWallet = root.querySelector('[data-hw-embers-wallet]');
+  if (embersWallet && root.getAttribute('data-self') === '1') {
+    var transferForm = embersWallet.querySelector('[data-hw-wisps-transfer]');
+    var usernameInput = embersWallet.querySelector('[data-hw-wisps-username]');
+    var amountInput = embersWallet.querySelector('[data-hw-wisps-amount]');
+    var tosInput = embersWallet.querySelector('[data-hw-wisps-tos]');
+
+    if (usernameInput) {
+      usernameInput.addEventListener('input', function () {
+        transferRecipientId = 0;
+        syncWispsSendEnabled();
+        clearTimeout(lookupTimer);
+        lookupTimer = setTimeout(function () {
+          lookupWispsUser(usernameInput.value);
+        }, 350);
+      });
+      usernameInput.addEventListener('blur', function () {
+        clearTimeout(lookupTimer);
+        lookupWispsUser(usernameInput.value);
+      });
+    }
+    if (amountInput) {
+      amountInput.addEventListener('input', syncWispsSendEnabled);
+    }
+    if (tosInput) {
+      tosInput.addEventListener('change', syncWispsSendEnabled);
+    }
+
+    if (transferForm) {
+      transferForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var sendBtn = transferForm.querySelector('[data-hw-wisps-send]');
+        var msg = embersWallet.querySelector('[data-hw-embers-msg]');
+        if (!sendBtn || sendBtn.disabled || transferRecipientId <= 0) return;
+        var amount = amountInput ? parseInt(amountInput.value || '0', 10) : 0;
+        if (amount < 1) return;
+        var fd = new FormData();
+        fd.append('action', 'hw_wisps_transfer');
+        fd.append('nonce', root.getAttribute('data-nonce') || '');
+        fd.append('to_user_id', String(transferRecipientId));
+        fd.append('amount', String(amount));
+        fd.append('tos_accepted', '1');
+        sendBtn.disabled = true;
+        fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: fd
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            if (msg) {
+              msg.hidden = false;
+              msg.textContent = json && json.success
+                ? ((json.data && json.data.message) || 'Sent.')
+                : ((json && json.data && json.data.message) || 'Transfer failed.');
+            }
+            if (json && json.data && json.data.wallet) {
+              refreshEmbersWallet(json.data.wallet);
+            }
+            if (json && json.success) {
+              if (tosInput) tosInput.checked = false;
+              if (usernameInput) usernameInput.value = '';
+              renderWispsLookup(null);
+            }
+            syncWispsSendEnabled();
+          })
+          .catch(function () {
+            if (msg) {
+              msg.hidden = false;
+              msg.textContent = 'Transfer failed.';
+            }
+            syncWispsSendEnabled();
+          });
+      });
+    }
+  }
+
+  root.querySelectorAll('[data-hw-hearth-shelf]').forEach(function (shelf) {
+    shelf.addEventListener('click', function (e) {
+      var tab = e.target.closest('[data-hw-shelf-tab]');
+      if (!tab || !shelf.contains(tab)) return;
+      var key = tab.getAttribute('data-hw-shelf-tab');
+      shelf.querySelectorAll('[data-hw-shelf-tab]').forEach(function (btn) {
+        var on = btn === tab;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      shelf.querySelectorAll('[data-hw-shelf-panel]').forEach(function (panel) {
+        var on = panel.getAttribute('data-hw-shelf-panel') === key;
+        panel.classList.toggle('is-active', on);
+        if (on) panel.removeAttribute('hidden');
+        else panel.setAttribute('hidden', '');
+      });
+    });
+  });
+
+  var guestbook = root.querySelector('[data-hw-guestbook]');
+  if (guestbook) {
+    var gbForm = guestbook.querySelector('[data-hw-guestbook-form]');
+    if (gbForm) {
+      gbForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var bodyEl = gbForm.querySelector('textarea[name="body"]');
+        var body = bodyEl ? (bodyEl.value || '').trim() : '';
+        if (!body) return;
+        var fd = new FormData();
+        fd.append('action', 'hw_profile_guestbook_post');
+        fd.append('nonce', root.getAttribute('data-nonce') || '');
+        fd.append('profile_user_id', guestbook.getAttribute('data-profile-user') || '');
+        fd.append('body', body);
+        var submit = gbForm.querySelector('[type="submit"]');
+        if (submit) submit.disabled = true;
+        fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: fd
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            if (json && json.success) {
+              window.location.reload();
+            } else {
+              showToast((json && json.data && json.data.message) || 'Could not post note');
+              if (submit) submit.disabled = false;
+            }
+          })
+          .catch(function () {
+            showToast('Could not post note');
+            if (submit) submit.disabled = false;
+          });
+      });
+    }
+    guestbook.addEventListener('click', function (e) {
+      var del = e.target.closest('[data-hw-guestbook-delete]');
+      if (!del) return;
+      e.preventDefault();
+      var noteId = del.getAttribute('data-hw-guestbook-delete');
+      if (!noteId || !window.confirm('Remove this note?')) return;
+      var fd = new FormData();
+      fd.append('action', 'hw_profile_guestbook_delete');
+      fd.append('nonce', root.getAttribute('data-nonce') || '');
+      fd.append('note_id', noteId);
+      del.disabled = true;
+      fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: fd
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (json) {
+          if (json && json.success) {
+            var note = del.closest('.hw-profile__guestbook-note');
+            if (note) note.remove();
+          } else {
+            del.disabled = false;
+            showToast((json && json.data && json.data.message) || 'Could not remove');
+          }
+        })
+        .catch(function () {
+          del.disabled = false;
+          showToast('Could not remove');
+        });
+    });
+  }
+
+  (function bindBannerCustomize() {
+    var fieldset = root.querySelector('[data-hw-profile-banner-customize]');
+    if (!fieldset) return;
+
+    var hero = root.querySelector('[data-hw-profile-hero]');
+    var sourceInput = fieldset.querySelector('[data-hw-banner-source]');
+    var presetInput = fieldset.querySelector('[data-hw-banner-preset]');
+    var attachmentInput = fieldset.querySelector('[data-hw-banner-attachment-id]');
+    var previewWrap = fieldset.querySelector('[data-hw-banner-preview]');
+    var previewImg = fieldset.querySelector('[data-hw-banner-preview-img]');
+    var focalInput = fieldset.querySelector('[data-hw-banner-focal]');
+    var focalLabel = fieldset.querySelector('[data-hw-banner-focal-label]');
+    var fileInput = fieldset.querySelector('[data-hw-banner-file]');
+    var uploadPick = fieldset.querySelector('[data-hw-banner-upload-pick]');
+    var uploadRemove = fieldset.querySelector('[data-hw-banner-upload-remove]');
+    var msgEl = fieldset.querySelector('[data-hw-banner-msg]');
+
+    function currentVeil() {
+      var checked = fieldset.querySelector('[name="banner_veil"]:checked');
+      return checked ? checked.value : 'medium';
+    }
+
+    function currentFocal() {
+      return focalInput ? parseInt(focalInput.value || '40', 10) : 40;
+    }
+
+    function setMsg(text, isError) {
+      if (!msgEl) return;
+      if (!text) {
+        msgEl.hidden = true;
+        msgEl.textContent = '';
+        return;
+      }
+      msgEl.hidden = false;
+      msgEl.textContent = text;
+      msgEl.classList.toggle('is-error', !!isError);
+    }
+
+    function setPresetActive(btn) {
+      fieldset.querySelectorAll('[data-hw-banner-pick]').forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
+    function applyVeilClasses(veil) {
+      if (hero) {
+        hero.classList.remove('hw-profile__hero--veil-low', 'hw-profile__hero--veil-medium', 'hw-profile__hero--veil-high');
+        hero.classList.add('hw-profile__hero--veil-' + veil);
+        hero.setAttribute('data-banner-veil', veil);
+      }
+      fieldset.setAttribute('data-banner-veil-preview', veil);
+    }
+
+    function applyPreview(url) {
+      var focal = currentFocal();
+      var veil = currentVeil();
+      if (previewWrap && previewImg) {
+        if (url) {
+          previewWrap.hidden = false;
+          previewImg.src = url;
+          previewImg.style.objectPosition = 'center ' + focal + '%';
+        } else {
+          previewWrap.hidden = true;
+          previewImg.removeAttribute('src');
+        }
+      }
+      if (hero) {
+        if (url) {
+          hero.classList.add('has-media');
+          hero.style.setProperty('--hw-banner-image', 'url("' + url.replace(/"/g, '\\"') + '")');
+          hero.style.backgroundImage = '';
+        } else {
+          hero.classList.remove('has-media');
+          hero.style.removeProperty('--hw-banner-image');
+          hero.style.backgroundImage = '';
+        }
+        hero.style.setProperty('--hw-banner-focal', focal + '%');
+        hero.setAttribute('data-banner-focal', String(focal));
+        applyVeilClasses(veil);
+      }
+    }
+
+    fieldset.addEventListener('click', function (e) {
+      var pick = e.target.closest('[data-hw-banner-pick]');
+      if (!pick || !fieldset.contains(pick)) return;
+      e.preventDefault();
+      setPresetActive(pick);
+      if (pick.getAttribute('data-hw-banner-pick') === 'none') {
+        if (sourceInput) sourceInput.value = 'none';
+        if (presetInput) presetInput.value = '';
+        if (uploadRemove) uploadRemove.hidden = true;
+        applyPreview('');
+        return;
+      }
+      var key = pick.getAttribute('data-hw-banner-preset-key') || '';
+      var url = pick.getAttribute('data-hw-banner-preset-url') || '';
+      if (sourceInput) sourceInput.value = 'preset';
+      if (presetInput) presetInput.value = key;
+      if (uploadRemove) uploadRemove.hidden = true;
+      applyPreview(url);
+    });
+
+    if (focalInput) {
+      focalInput.addEventListener('input', function () {
+        var focal = currentFocal();
+        if (focalLabel) {
+          focalLabel.textContent = focal + '% from top';
+        }
+        if (previewImg) {
+          previewImg.style.objectPosition = 'center ' + focal + '%';
+        }
+        if (hero) {
+          hero.style.setProperty('--hw-banner-focal', focal + '%');
+          hero.setAttribute('data-banner-focal', String(focal));
+        }
+      });
+    }
+
+    fieldset.querySelectorAll('[data-hw-banner-veil]').forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        applyVeilClasses(currentVeil());
+      });
+    });
+
+    if (uploadPick && fileInput) {
+      uploadPick.addEventListener('click', function () {
+        fileInput.click();
+      });
+      fileInput.addEventListener('change', function () {
+        if (!fileInput.files || !fileInput.files[0]) return;
+        var fd = new FormData();
+        fd.append('action', 'hw_profile_upload_banner');
+        fd.append('nonce', root.getAttribute('data-nonce') || '');
+        fd.append('banner', fileInput.files[0]);
+        fd.append('banner_focal_y', String(currentFocal()));
+        fd.append('banner_veil', currentVeil());
+        setMsg('Uploading…', false);
+        uploadPick.disabled = true;
+        fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: fd
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            uploadPick.disabled = false;
+            fileInput.value = '';
+            if (!json || !json.success) {
+              setMsg((json && json.data && json.data.message) || 'Upload failed', true);
+              return;
+            }
+            setMsg('');
+            if (sourceInput) sourceInput.value = 'upload';
+            if (presetInput) presetInput.value = '';
+            if (attachmentInput && json.data && json.data.attachment_id) {
+              attachmentInput.value = String(json.data.attachment_id);
+            }
+            if (uploadRemove) uploadRemove.hidden = false;
+            fieldset.querySelectorAll('[data-hw-banner-pick]').forEach(function (b) {
+              b.classList.remove('is-active');
+              b.setAttribute('aria-pressed', 'false');
+            });
+            applyPreview((json.data && json.data.url) || '');
+            if (typeof showToast === 'function') {
+              showToast('Banner uploaded');
+            }
+          })
+          .catch(function () {
+            uploadPick.disabled = false;
+            fileInput.value = '';
+            setMsg('Upload failed', true);
+          });
+      });
+    }
+
+    if (uploadRemove) {
+      uploadRemove.addEventListener('click', function () {
+        var fd = new FormData();
+        fd.append('action', 'hw_profile_remove_banner');
+        fd.append('nonce', root.getAttribute('data-nonce') || '');
+        uploadRemove.disabled = true;
+        fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: fd
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            uploadRemove.disabled = false;
+            if (!json || !json.success) {
+              setMsg((json && json.data && json.data.message) || 'Could not remove', true);
+              return;
+            }
+            if (sourceInput) sourceInput.value = 'none';
+            if (presetInput) presetInput.value = '';
+            if (attachmentInput) attachmentInput.value = '0';
+            uploadRemove.hidden = true;
+            setPresetActive(fieldset.querySelector('[data-hw-banner-pick="none"]'));
+            applyPreview('');
+          })
+          .catch(function () {
+            uploadRemove.disabled = false;
+            setMsg('Could not remove', true);
+          });
+      });
+    }
+
+    applyVeilClasses(currentVeil());
+  })();
+
+  (function bindAvatarUpload() {
+    var wrap = root.querySelector('[data-hw-profile-avatar-upload]');
+    if (!wrap) return;
+    var fileInput = wrap.querySelector('[data-hw-profile-avatar-input]');
+    var pickBtn = wrap.querySelector('[data-hw-profile-avatar-pick]');
+    var removeBtn = wrap.querySelector('[data-hw-profile-avatar-remove]');
+    var msgEl = wrap.querySelector('[data-hw-profile-avatar-msg]');
+    var previewImg = wrap.querySelector('.hw-profile__avatar-upload-img');
+    var heroAvatar = root.querySelector('.hw-profile__avatar');
+
+    function setMsg(text) {
+      if (!msgEl) return;
+      msgEl.hidden = !text;
+      msgEl.textContent = text || '';
+    }
+
+    if (pickBtn && fileInput) {
+      pickBtn.addEventListener('click', function () { fileInput.click(); });
+      fileInput.addEventListener('change', function () {
+        if (!fileInput.files || !fileInput.files[0]) return;
+        var fd = new FormData();
+        fd.append('action', 'hw_profile_upload_avatar');
+        fd.append('nonce', root.getAttribute('data-nonce') || '');
+        fd.append('avatar', fileInput.files[0]);
+        pickBtn.disabled = true;
+        fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: fd
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            pickBtn.disabled = false;
+            fileInput.value = '';
+            if (!json || !json.success) {
+              setMsg((json && json.data && json.data.message) || 'Upload failed');
+              return;
+            }
+            setMsg('');
+            var url = json.data && json.data.url;
+            if (url) {
+              if (previewImg) previewImg.src = url;
+              if (heroAvatar) heroAvatar.src = url;
+            }
+            if (removeBtn) removeBtn.hidden = false;
+            if (typeof showToast === 'function') showToast('Profile photo updated');
+          })
+          .catch(function () {
+            pickBtn.disabled = false;
+            fileInput.value = '';
+            setMsg('Upload failed');
+          });
+      });
+    }
+
+    if (removeBtn) {
+      removeBtn.addEventListener('click', function () {
+        var fd = new FormData();
+        fd.append('action', 'hw_profile_remove_avatar');
+        fd.append('nonce', root.getAttribute('data-nonce') || '');
+        removeBtn.disabled = true;
+        fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: fd
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            removeBtn.disabled = false;
+            if (!json || !json.success) {
+              setMsg((json && json.data && json.data.message) || 'Could not remove');
+              return;
+            }
+            var url = json.data && json.data.url;
+            if (url) {
+              if (previewImg) previewImg.src = url;
+              if (heroAvatar) heroAvatar.src = url;
+            }
+            removeBtn.hidden = true;
+          })
+          .catch(function () {
+            removeBtn.disabled = false;
+            setMsg('Could not remove');
+          });
+      });
+    }
+
+    root.querySelectorAll('[data-hw-profile-avatar-trigger]').forEach(function (trigger) {
+      trigger.addEventListener('click', function () {
+        if (customize && customize.hidden) openCustomize();
+        if (pickBtn) pickBtn.focus();
+      });
+      trigger.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          trigger.click();
+        }
+      });
+    });
+  })();
 })();

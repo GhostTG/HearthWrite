@@ -15,7 +15,19 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
+          extensions: mbstring, zip, dom, xml, simplexml, tokenizer
           coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
 
       - name: PHP syntax lint (kadence-child)
         run: |
@@ -34,6 +46,15 @@ jobs:
         run: php infra/bin/hw-infra.php drift --ci --json
         # Without WP: WPCode overlap is SKIP. path_case WARNING → FAIL via --ci.
         # Full active-paste FAIL requires local: php infra/bin/hw-infra.php drift --ci
+
+      - name: PHPCS (error severity blocks)
+        run: vendor/bin/phpcs --report=full --warning-severity=0 --no-colors
+
+      - name: PHPCS ratchet (warning backlog may shrink, never grow)
+        run: php infra/bin/hw-phpcs-ratchet.php
+
+      - name: PHPStan (against committed baseline)
+        run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress
 
       - name: Secret scan (blocking)
         run: |

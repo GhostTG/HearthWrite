@@ -13,6 +13,10 @@ if (!is_readable($wp_load)) {
 }
 require $wp_load;
 
+if (function_exists('hw_story_hero_load_php_render')) {
+    hw_story_hero_load_php_render();
+}
+
 $chapter_id = isset($argv[1]) ? (int) $argv[1] : 0;
 if ($chapter_id <= 0) {
     $q = new WP_Query([
@@ -32,7 +36,8 @@ echo 'hw_chapter_layout_v1_render exists: ' . (function_exists('hw_chapter_layou
 echo 'hw_chapter_layout_v1_filter_content exists: ' . (function_exists('hw_chapter_layout_v1_filter_content') ? 'yes' : 'no') . "\n\n";
 
 $child_php = get_stylesheet_directory() . '/PHP/HearthWriteStoryHeroShortcode.php';
-$wpcode_file = get_stylesheet_directory() . '/PHP/HearthWriteStoryHeroShortcode.wpcode-snippet.php';
+// Frozen pre-migration snapshot; see archive/wpcode-snapshots/README.md.
+$wpcode_file = ABSPATH . 'archive/wpcode-snapshots/HearthWriteStoryHeroShortcode.wpcode-snippet.php';
 $css_path_upper = get_stylesheet_directory() . '/CSS/HearthWriteChapterReader.css';
 $css_path_lower = get_stylesheet_directory() . '/css/HearthWriteChapterReader.css';
 

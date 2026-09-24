@@ -1,0 +1,54 @@
+includes:
+    - vendor/szepeviktor/phpstan-wordpress/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 6
+    phpVersion: 80200
+
+    paths:
+        - wp-content/themes/kadence-child/PHP
+        - wp-content/themes/kadence-child/functions.php
+        - infra
+        - tests
+
+    excludePaths:
+        analyse:
+            # Frozen WPCode snapshots: not loaded at runtime, not maintained.
+            - wp-content/themes/kadence-child/PHP/*.wpcode-snippet.php
+            # Vite build output.
+            - wp-content/themes/kadence-child/app/*
+
+    scanDirectories:
+        - wp-content/themes/kadence-child/PHP
+        # WP_UnitTestCase and the test factories live here, not in wordpress-stubs.
+        - vendor/wp-phpunit/wp-phpunit/includes
+
+    bootstrapFiles:
+        - tests/phpstan-bootstrap.php
+
+    # These vary per environment (wp-config.php, request type, CLI). Without this
+    # PHPStan resolves the analysis-time value and calls the defensive
+    # `defined('X') && X` idiom a tautology.
+    dynamicConstantNames:
+        - DISABLE_WP_CRON
+        - WP_INSTALLING
+        - WP_DEBUG
+        - WP_DEBUG_LOG
+        - WP_DEBUG_DISPLAY
+        - SCRIPT_DEBUG
+        - DOING_AJAX
+        - DOING_CRON
+        - DOING_AUTOSAVE
+        - REST_REQUEST
+        - WP_CLI
+        - KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP
+        - KCHW_HEARTHWRITE_PHP_BOOTSTRAPPED
+        - HW_PAID_CHAPTERS_ENABLED
+
+    treatPhpDocTypesAsCertain: false
+    reportUnmatchedIgnoredErrors: false
+
+    ignoreErrors:
+        # Pods registers the story/chapter CPTs and their meta; PHPStan cannot see it.
+        - '#^Function pods(_field)?(_display)? not found\.$#'

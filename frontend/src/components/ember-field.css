@@ -1,0 +1,320 @@
+/* Atmospheric embers — sparse drift; opacity fades hide the loop seam. */
+
+.hw-ember-field {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.hw-ember-field::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 42% 34% at 10% 88%, rgba(184, 92, 58, 0.05), transparent 70%),
+    radial-gradient(ellipse 36% 28% at 90% 14%, rgba(143, 64, 39, 0.035), transparent 68%),
+    radial-gradient(ellipse 48% 36% at 72% 72%, rgba(201, 148, 118, 0.03), transparent 70%);
+}
+
+.hw-ember-field--panel {
+  z-index: 0;
+}
+
+.hw-ember-field__ember {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #b85c3a;
+  /* Animation owns opacity so the loop can fade out before reset */
+  opacity: 0;
+  will-change: transform, opacity;
+  animation-name: hw-ember-rise;
+  animation-duration: var(--e-dur, 16s);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  transform-origin: center;
+}
+
+.hw-ember-field__ember--terracotta {
+  background: #8f4027;
+}
+
+.hw-ember-field__ember--copper {
+  background: #a66444;
+}
+
+.hw-ember-field__ember--ember {
+  background: #c45f38;
+}
+
+.hw-ember-field__ember--peach {
+  background: #d4a07e;
+}
+
+.hw-ember-field__ember--ash {
+  background: #8a7e72;
+}
+
+.hw-ember-field__ember--pin {
+  border-radius: 50%;
+  box-shadow:
+    0 0 3px rgba(184, 92, 58, 0.45),
+    0 0 8px rgba(184, 92, 58, 0.2);
+}
+
+.hw-ember-field__ember--fleck {
+  border-radius: 42% 58% 55% 45% / 48% 38% 62% 52%;
+  box-shadow:
+    0 0 3px rgba(184, 92, 58, 0.4),
+    0 0 9px rgba(184, 92, 58, 0.16);
+}
+
+.hw-ember-field__ember--glow {
+  border-radius: 46% 54% 48% 52% / 50% 44% 56% 50%;
+  box-shadow:
+    0 0 6px rgba(196, 95, 56, 0.5),
+    0 0 14px rgba(184, 92, 58, 0.22),
+    0 0 24px rgba(184, 92, 58, 0.1);
+  animation-name: hw-ember-rise-glow;
+}
+
+.hw-ember-field__ember--ash {
+  border-radius: 50%;
+  box-shadow: 0 0 2px rgba(120, 108, 96, 0.2);
+  animation-name: hw-ember-rise-ash;
+  filter: blur(0.35px);
+}
+
+/*
+ * Seamless rise: fade in → drift up → fade out at the far end.
+ * Start and end are both opacity 0, so the infinite restart is invisible.
+ */
+@keyframes hw-ember-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) rotate(var(--e-rot, 0deg)) scale(0.92);
+  }
+
+  14% {
+    opacity: 0.62;
+  }
+
+  55% {
+    opacity: 0.58;
+    transform:
+      translate3d(calc(var(--e-dx, 4px) * 0.55), calc(var(--e-dy, -28px) * 0.55), 0)
+      rotate(calc(var(--e-rot, 0deg) + 5deg))
+      scale(1);
+  }
+
+  86% {
+    opacity: 0.42;
+  }
+
+  100% {
+    opacity: 0;
+    transform:
+      translate3d(var(--e-dx, 4px), var(--e-dy, -28px), 0)
+      rotate(calc(var(--e-rot, 0deg) + 11deg))
+      scale(0.94);
+  }
+}
+
+@keyframes hw-ember-rise-glow {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) rotate(var(--e-rot, 0deg)) scale(0.88);
+  }
+
+  12% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 0.5;
+    transform:
+      translate3d(calc(var(--e-dx, 5px) * 0.45), calc(var(--e-dy, -36px) * 0.5), 0)
+      rotate(calc(var(--e-rot, 0deg) + 4deg))
+      scale(1.04);
+  }
+
+  88% {
+    opacity: 0.28;
+  }
+
+  100% {
+    opacity: 0;
+    transform:
+      translate3d(var(--e-dx, 5px), var(--e-dy, -36px), 0)
+      rotate(calc(var(--e-rot, 0deg) + 10deg))
+      scale(0.96);
+  }
+}
+
+@keyframes hw-ember-rise-ash {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) rotate(var(--e-rot, 0deg));
+  }
+
+  18% {
+    opacity: 0.32;
+  }
+
+  55% {
+    opacity: 0.28;
+    transform:
+      translate3d(calc(var(--e-dx, 3px) * 0.6), calc(var(--e-dy, -16px) * 0.55), 0)
+      rotate(calc(var(--e-rot, 0deg) + 8deg));
+  }
+
+  100% {
+    opacity: 0;
+    transform:
+      translate3d(var(--e-dx, 3px), var(--e-dy, -16px), 0)
+      rotate(calc(var(--e-rot, 0deg) + 16deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-ember-field__ember {
+    animation: none;
+    opacity: 0.45;
+    transform: rotate(var(--e-rot, 0deg));
+  }
+
+  .hw-ember-field__ember--ash {
+    opacity: 0.28;
+  }
+
+  .hw-ember-field__ember--glow {
+    opacity: 0.4;
+  }
+}
+
+.hw-ember-field--hearth {
+  z-index: 0;
+}
+
+.hw-ember-field--hearth::before {
+  background:
+    radial-gradient(ellipse 96% 28% at 50% 100%, rgba(196, 90, 34, 0.09), transparent 74%),
+    radial-gradient(ellipse 32% 18% at 16% 97%, rgba(201, 148, 118, 0.07), transparent 72%),
+    radial-gradient(ellipse 32% 18% at 50% 98%, rgba(184, 92, 58, 0.07), transparent 72%),
+    radial-gradient(ellipse 32% 18% at 84% 97%, rgba(196, 90, 34, 0.07), transparent 72%);
+}
+
+.hw-ember-field--hearth .hw-ember-field__ember {
+  filter: drop-shadow(0 0 3px rgba(246, 226, 196, 0.55));
+  animation:
+    hw-ember-hearth-rise var(--e-dur, 4.2s) ease-out infinite,
+    hw-ember-hearth-flicker 0.4s ease-in-out infinite;
+  animation-duration: var(--e-dur, 4.2s), 0.4s;
+}
+
+.hw-ember-field--hearth .hw-ember-field__ember--terracotta {
+  background: #c45a22;
+  box-shadow:
+    0 0 4px rgba(196, 90, 34, 0.4),
+    0 0 10px rgba(184, 92, 58, 0.18);
+}
+
+.hw-ember-field--hearth .hw-ember-field__ember--copper {
+  background: #d4783c;
+  box-shadow:
+    0 0 4px rgba(212, 120, 60, 0.45),
+    0 0 10px rgba(196, 90, 34, 0.2);
+}
+
+.hw-ember-field--hearth .hw-ember-field__ember--ember {
+  background: #e08a48;
+  box-shadow:
+    0 0 5px rgba(224, 138, 72, 0.5),
+    0 0 12px rgba(196, 90, 34, 0.22);
+}
+
+.hw-ember-field--hearth .hw-ember-field__ember--peach {
+  background: #e8b07a;
+  box-shadow:
+    0 0 4px rgba(232, 176, 122, 0.45),
+    0 0 10px rgba(201, 148, 118, 0.2);
+}
+
+.hw-ember-field--hearth .hw-ember-field__ember--pin {
+  border-radius: 50% 50% 45% 45% / 58% 58% 42% 42%;
+}
+
+.hw-ember-field--hearth .hw-ember-field__ember--fleck {
+  border-radius: 50% 50% 40% 40% / 70% 70% 30% 30%;
+}
+
+.hw-ember-field--hearth .hw-ember-field__ember--glow {
+  background: radial-gradient(ellipse at 50% 70%, #f6e2c4 0%, #e08a48 48%, #c45a22 100%);
+  box-shadow:
+    0 0 6px rgba(224, 138, 72, 0.45),
+    0 0 14px rgba(196, 90, 34, 0.22);
+}
+
+@keyframes hw-ember-hearth-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) rotate(var(--e-rot, 0deg)) scale(0.45);
+  }
+
+  10% {
+    opacity: 0.82;
+    transform: translate3d(calc(var(--e-dx, 8px) * 0.08), calc(var(--e-dy, -120px) * 0.08), 0)
+      rotate(var(--e-rot, 0deg)) scale(1.08);
+  }
+
+  42% {
+    opacity: 0.68;
+    transform:
+      translate3d(calc(var(--e-dx, 8px) * 0.42), calc(var(--e-dy, -120px) * 0.45), 0)
+      rotate(calc(var(--e-rot, 0deg) + 8deg))
+      scale(1);
+  }
+
+  72% {
+    opacity: 0.22;
+    transform:
+      translate3d(calc(var(--e-dx, 8px) * 0.75), calc(var(--e-dy, -120px) * 0.78), 0)
+      rotate(calc(var(--e-rot, 0deg) + 14deg))
+      scale(0.72);
+  }
+
+  100% {
+    opacity: 0;
+    transform:
+      translate3d(var(--e-dx, 8px), var(--e-dy, -120px), 0)
+      rotate(calc(var(--e-rot, 0deg) + 22deg))
+      scale(0.28);
+  }
+}
+
+@keyframes hw-ember-hearth-flicker {
+  0%,
+  100% {
+    filter: brightness(1) drop-shadow(0 0 3px rgba(246, 226, 196, 0.55));
+  }
+  40% {
+    filter: brightness(1.12) drop-shadow(0 0 4px rgba(246, 226, 196, 0.65));
+  }
+  70% {
+    filter: brightness(0.94) drop-shadow(0 0 3px rgba(246, 226, 196, 0.5));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-ember-field--hearth .hw-ember-field__ember {
+    animation: none;
+    opacity: 0.32;
+    filter: none;
+    transform: translate3d(0, -8px, 0) rotate(var(--e-rot, 0deg));
+  }
+}

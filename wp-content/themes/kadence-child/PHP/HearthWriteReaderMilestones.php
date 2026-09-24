@@ -171,27 +171,36 @@ if (!function_exists('hw_reader_milestones_gather_signals')) {
 
 if (!function_exists('hw_reader_streak_touch')) {
     /**
-     * Record a reading day for streak. Returns current streak days.
+     * Record an active reader day for streak (login / visit / chapter). Returns current streak days.
      */
     function hw_reader_streak_touch($user_id) {
         $user_id = absint($user_id);
         if ($user_id <= 0) {
             return 0;
         }
-        $today = current_time('Y-m-d');
+        try {
+            $tz = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
+            $now = new DateTimeImmutable('now', $tz);
+        } catch (Exception $e) {
+            $today = current_time('Y-m-d');
+            $yesterday = gmdate('Y-m-d', strtotime($today . ' -1 day'));
+            $now = null;
+        }
+        if ($now instanceof DateTimeImmutable) {
+            $today = $now->format('Y-m-d');
+            $yesterday = $now->modify('-1 day')->format('Y-m-d');
+        }
+
         $last = (string) get_user_meta($user_id, 'hw_reader_streak_last_day', true);
         $days = max(0, (int) get_user_meta($user_id, 'hw_reader_streak_days', true));
         $longest = max(0, (int) get_user_meta($user_id, 'hw_reader_streak_longest', true));
 
         if ($last === $today) {
-            return $days;
+            return max(1, $days);
         }
 
-        $yesterday = gmdate('Y-m-d', strtotime($today . ' -1 day'));
-        // Use site timezone-ish: WordPress current_time already local date string.
-        $y_local = date('Y-m-d', strtotime(current_time('mysql') . ' -1 day'));
-        if ($last === $y_local || $last === $yesterday) {
-            $days++;
+        if ($last === $yesterday) {
+            $days = max(1, $days) + 1;
         } else {
             $days = 1;
         }
@@ -200,9 +209,15 @@ if (!function_exists('hw_reader_streak_touch')) {
         update_user_meta($user_id, 'hw_reader_streak_longest', $longest);
         update_user_meta($user_id, 'hw_reader_streak_last_day', $today);
 
-        if (function_exists('hw_progression_quest_complete')) {
-            hw_progression_quest_complete($user_id, 'read_chapter', 'daily');
-        }
+        // Keep a rolling window of active days for the homepage week strip.
+        $log = get_user_meta($user_id, 'hw_reader_streak_day_log', true);
+        $log = is_array($log) ? $log : [];
+        $log[] = $today;
+        $log = array_values(array_unique(array_filter(array_map('strval', $log))));
+        rsort($log);
+        $log = array_slice($log, 0, 60);
+        update_user_meta($user_id, 'hw_reader_streak_day_log', $log);
+
         if ($days === 1 && function_exists('hw_progression_grant_xp')) {
             hw_progression_grant_xp($user_id, 'reader', 8, 'streak_tick', 'streak_' . $today);
         } elseif ($days > 1 && function_exists('hw_progression_grant_xp')) {
@@ -265,3 +280,18 @@ if (!function_exists('hw_reader_milestones_tier_card')) {
         ];
     }
 }
+
+add_action('wp_login', static function ($user_login, $user = null) {
+    $uid = 0;
+    if ($user instanceof WP_User) {
+        $uid = (int) $user->ID;
+    } elseif (is_numeric($user)) {
+        $uid = (int) $user;
+    } else {
+        $u = get_user_by('login', (string) $user_login);
+        $uid = $u ? (int) $u->ID : 0;
+    }
+    if ($uid > 0 && function_exists('hw_reader_streak_touch')) {
+        hw_reader_streak_touch($uid);
+    }
+}, 20, 2);

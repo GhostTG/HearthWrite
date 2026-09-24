@@ -4,6 +4,10 @@ if (php_sapi_name() !== 'cli') {
 }
 require dirname(__DIR__, 4) . '/wp-load.php';
 
+if (function_exists('hw_story_hero_load_php_render')) {
+    hw_story_hero_load_php_render();
+}
+
 $q = new WP_Query([
     'post_type' => 'chapter',
     'post_status' => 'publish',

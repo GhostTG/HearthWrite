@@ -1,0 +1,20 @@
+.hw-genre-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hw-space-xs);
+  padding: var(--hw-space-xs) var(--hw-space-md);
+  border-radius: var(--hw-radius-pill);
+  border: 1px solid var(--hw-border);
+  background: var(--hw-panel-soft);
+  color: var(--hw-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.hw-genre-chip:hover {
+  border-color: var(--hw-border-strong);
+}
+
+.hw-genre-chip__count {
+  color: var(--hw-muted);
+}

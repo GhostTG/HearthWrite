@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  WordPress integration suite. Boots real WordPress against the throwaway test
+  database configured in tests/wp-tests-config.php. See tests/README.md.
+  Run with: php vendor/bin/phpunit -c phpunit-integration.xml.dist
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/bootstrap-integration.php"
+         colors="true"
+         beStrictAboutTestsThatDoNotTestAnything="true"
+         failOnWarning="true"
+         failOnRisky="true"
+         cacheResultFile=".phpunit.result.cache">
+
+    <testsuites>
+        <testsuite name="integration">
+            <directory suffix="Test.php">tests/integration</directory>
+        </testsuite>
+    </testsuites>
+
+    <groups>
+        <exclude>
+            <group>ms-required</group>
+        </exclude>
+    </groups>
+
+    <php>
+        <ini name="display_errors" value="1"/>
+        <ini name="error_reporting" value="-1"/>
+        <const name="WP_TESTS_MULTISITE" value="0"/>
+    </php>
+</phpunit>

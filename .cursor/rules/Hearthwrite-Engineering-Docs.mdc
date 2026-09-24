@@ -25,14 +25,26 @@ Source of truth for behavior. **Read relevant files** (Read tool) before changin
 | `docs/story-page-system.md` | Story hero, tabs |
 | `docs/chapter-reader.md` | Chapter reader, REST stream |
 | `docs/css-system.md` | CSS files, enqueue |
-| `docs/art-direction.md` | Hearth Wash atmosphere style + Recraft prompt pack |
+| `docs/frontend-architecture.md` | React islands, Vite, flags, JSON contracts |
+| `docs/frontend-catalog.md` | Token groups, type scale, section ids, DTOs |
+| `docs/visual-object-system.md` | Procedural 2.5D books/shelf object system |
+| `docs/art-direction.md` | **Retired** — historical Hearth Wash notes only; not a design lock |
 | `docs/guidebook-system.md` | User Guidebook CPT / hub |
-| `docs/writing-arena.md` | Weekly Prompts |
+| `docs/weekly-prompt.md` | Weekly Prompt |
 | `docs/progression-system.md` | Dual-track RPG profile (Wanderer / Emberwright) |
+| `docs/quest-board-system.md` | Quest Board / Callings (planned architecture) |
+| `docs/social-messaging-system.md` | Friends, blocks, direct messages |
+| `docs/social-system.md` | First-class communities, posts, feeds, social React islands |
+| `docs/account-settings.md` | Settings hub: account, privacy, pause/delete + story orphan policy |
+| `docs/moderation-system.md` | Phase 1 operator queue, media screening, pattern filter, flat reports |
 | `docs/monetization-system.md` | Monetization |
 | `docs/author-dashboard.md` | Author dashboard |
 | `docs/writing-tree.md` | Writing tree |
 | `docs/future-roadmap.md` | **Planned only** — not shipped |
+| `docs/launch-readiness.md` | Shipped feature phases 0–6 |
+| `docs/release-quality-checklist.md` | Launch QA: reader polish, author journey, release gate |
+| `docs/ops-runbook.md` | Health, drift, backups, smoke commands |
+| `docs/security.md` | Secrets, AJAX/REST rate limits, sanitizers, Supabase lockout |
 
 Preserve contracts in docs: shortcodes, AJAX `action` names, meta keys, `hw_story_nonce`.
 
@@ -47,6 +59,9 @@ These `.cursor/rules/*.mdc` files are active—follow them on every task:
 | `Hearthwrite-Core-Engineering-Standards.mdc` | Scale, stability, incremental edits, ember identity |
 | `WordPress-Architecture-Standards.mdc` | Shortcodes, AJAX, tables, Pods, helpers |
 | `Hearthwrite-CSS-Standards.mdc` | Scoped CSS, theme, responsiveness |
+| `Hearthwrite-Design-Precedence.mdc` | Brand locks beat generic frontend/UI skills |
+| `Hearthwrite-Recraft-Visuals.mdc` | CSS/geometric mockups by default; Recraft only when explicitly requested |
+| `graphify.mdc` | Graph-first orientation when `graphify-out/` exists |
 | `Hearthwrite-Engineering-Docs.mdc` | This index (docs + skills + subagents) |
 
 ## 3. Skills (read when the task matches)
@@ -55,8 +70,11 @@ These `.cursor/rules/*.mdc` files are active—follow them on every task:
 |-------|------|----------|
 | **Debug WordPress interactions** | `.cursor/skills/debug-wordpress-interaction-issues/SKILL.md` | Clicks/AJAX fail, `-1`/403/500, nonces, data not persisting, duplicate handlers. Also read `hearthwrite-reference.md` in that folder. Cross-check `docs/ajax-endpoints.md`, `docs/interaction-system.md`. |
 | **Review UI regressions** | `.cursor/skills/review-ui-regressions/SKILL.md` | CSS/UI diffs, polish, layout fixes, “looks wrong” or mobile breakage. Cross-check `docs/css-system.md`. |
+| **Frontend design** | `.agents/skills/frontend-design/SKILL.md` | Building/polishing UI — craft only; **defer to** `Hearthwrite-Design-Precedence.mdc` + art/CSS docs |
+| **Frontend design review** | `.agents/skills/frontend-design-review/SKILL.md` | UI/PR design review — score craft against Hearthwrite system, not generic aesthetics |
+| **UI/UX kit** | user skill `ui-ux-kit` | Broad design/redesign workflow — adapt to Hearthwrite; **do not** invent a parallel `DESIGN_SYSTEM.md` |
 
-Read the full `SKILL.md` at the start of matching work—do not improvise the workflow.
+Read the full `SKILL.md` at the start of matching work—do not improvise the workflow. On any UI task, apply **Hearthwrite design precedence** before generic skill defaults.
 
 ## 4. Subagents (delegate when appropriate)
 
@@ -75,6 +93,6 @@ Subagents should also use `docs/` and the rules above. Parent agent synthesizes 
 |-----------|-----|
 | Implement feature | `docs/` + architecture rules |
 | Bug: button/AJAX | Debug skill + `docs/ajax-endpoints.md` |
-| CSS change | CSS rules + UI regression skill; optional UI subagent |
+| CSS / page revision | Design precedence + CSS rules + geometric/CSS mockups by default; Recraft only if illustration was requested (no Hearth Wash); frontend skills for craft only; UI regression skill; optional UI subagent |
 | Large PHP/system change | Core + WP architecture rules + `docs/`; optional architecture subagent |
 | Before merge / big PR | Both subagents if scope spans backend and UI |

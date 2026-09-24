@@ -1,0 +1,228 @@
+.hw-collections-shelves {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.75rem, 2.4vw, 2.75rem);
+  width: 100%;
+}
+
+.hw-collections-shelves__row {
+  min-width: 0;
+}
+
+.hw-collections-shelves__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--hw-space-md);
+  margin-bottom: var(--hw-space-md);
+}
+
+.hw-collections-shelves__titles h2 {
+  margin: 0;
+  font-size: clamp(1.4rem, 1rem + 1vw, 1.95rem);
+  letter-spacing: -0.015em;
+}
+
+.hw-collections-shelves__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--hw-space-sm);
+  flex-shrink: 0;
+}
+
+.hw-collections-shelves__nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.hw-collections-shelves__nav-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--hw-radius-pill);
+  border: 1px solid color-mix(in srgb, var(--hw-border) 80%, transparent);
+  background: color-mix(in srgb, var(--hw-elevated) 78%, transparent);
+  color: var(--hw-text);
+  cursor: pointer;
+  box-shadow: var(--hw-shadow-sm);
+  transition:
+    border-color var(--hw-duration-fast) var(--hw-ease-out),
+    color var(--hw-duration-fast) var(--hw-ease-out),
+    opacity var(--hw-duration-fast) var(--hw-ease-out);
+}
+
+.hw-collections-shelves__nav-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--hw-accent) 40%, var(--hw-border));
+  color: var(--hw-accent-strong);
+}
+
+.hw-collections-shelves__nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.hw-collections-shelves__nav-btn--prev {
+  transform: scaleX(-1);
+}
+
+/*
+ * Carousel needs horizontal clip; vertical visible + pad so cover shadows
+ * do not form a clipped tray around the rail.
+ */
+.hw-collections-shelves__viewport {
+  overflow-x: clip;
+  overflow-y: hidden;
+  width: 100%;
+  max-width: 100%;
+  margin-block: -0.4rem;
+  padding-block: 0.4rem;
+}
+
+.hw-collections-shelves__track {
+  display: flex;
+  align-items: flex-start;
+  width: max-content;
+  transition: transform var(--hw-duration-slow) var(--hw-ease-out);
+  will-change: transform;
+}
+
+.hw-collections-shelves__item {
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.hw-collections-shelves__item .hw-story-card--layout-rail {
+  width: 100%;
+}
+
+/* Soft cover lift — heavy --hw-shadow-md/-lg read as a rail tray when clipped */
+.hw-collections-shelves__item .hw-story-card__cover {
+  box-shadow:
+    0 1px 2px color-mix(in srgb, #2a2118 6%, transparent),
+    0 4px 12px color-mix(in srgb, #2a2118 7%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+}
+
+.hw-collections-shelves__item .hw-story-card:hover .hw-story-card__cover {
+  box-shadow:
+    0 2px 4px color-mix(in srgb, #2a2118 7%, transparent),
+    0 8px 18px color-mix(in srgb, #2a2118 9%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--hw-accent) 28%, transparent);
+}
+
+/*
+ * Promo slots on the first shelf were using display title scale (~100px),
+ * stretching the whole rail and leaving a cream void under story cards.
+ */
+.hw-collections-shelves__item .hw-promo-card {
+  box-shadow:
+    0 1px 2px color-mix(in srgb, #2a2118 6%, transparent),
+    0 4px 12px color-mix(in srgb, #2a2118 7%, transparent);
+}
+
+.hw-collections-shelves__item .hw-promo-card__body {
+  gap: 0.2rem;
+  padding: var(--hw-space-sm) var(--hw-space-2xs) 0;
+}
+
+.hw-collections-shelves__item .hw-promo-card__title {
+  margin: 0;
+  font-size: clamp(0.92rem, 0.85rem + 0.2vw, 1.05rem);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Keep promo chrome on the same vertical rhythm as rail story cards */
+.hw-collections-shelves__item .hw-promo-card__excerpt {
+  display: none;
+}
+
+.hw-collections-shelves__item .hw-promo-card__cta {
+  margin-top: 0.2rem;
+  font-size: var(--hw-type-xs);
+}
+
+@media (max-width: 720px) {
+  .hw-collections-shelves {
+    gap: 1.15rem;
+  }
+
+  .hw-collections-shelves__head {
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .hw-collections-shelves__titles h2 {
+    font-size: 1.2rem;
+  }
+
+  .hw-collections-shelves__nav {
+    display: none;
+  }
+
+  /* Dense start-aligned rail — no center gutter before the first card */
+  .hw-collections-shelves__row--touch .hw-collections-shelves__viewport {
+    --hw-collections-rail-card: min(8.15rem, 38vw);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    padding-bottom: 0.35rem;
+    scrollbar-width: none;
+    max-width: 100%;
+    scroll-padding-inline: 0;
+  }
+
+  .hw-collections-shelves__row--touch .hw-collections-shelves__viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hw-collections-shelves__row--touch .hw-collections-shelves__track {
+    transform: none !important;
+    padding-inline: 0 0.85rem;
+    gap: 0.65rem;
+  }
+
+  .hw-collections-shelves__row--touch .hw-collections-shelves__item {
+    width: var(--hw-collections-rail-card);
+    flex-basis: var(--hw-collections-rail-card);
+    scroll-snap-align: start;
+    scroll-snap-stop: normal;
+  }
+
+  .hw-collections-shelves__row--touch .hw-story-card__title {
+    font-size: 0.82rem;
+    line-height: 1.2;
+  }
+
+  .hw-collections-shelves__row--touch .hw-story-card__meta {
+    font-size: 0.68rem;
+  }
+
+  .hw-collections-shelves__row--touch .hw-promo-card__title {
+    font-size: 0.82rem;
+  }
+
+  .hw-collections-shelves__row--touch .hw-promo-card__body {
+    padding-top: 0.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-collections-shelves__track {
+    transition: none;
+  }
+}

@@ -1,7 +1,9 @@
 <?php
 /**
  * Communities Explore hub — Discord-style genre filter rail + community cards.
- * Shortcode: [hearthwrite_communities] (hub view only; space deep-links stay in HearthWriteCommunity.php)
+ * LEGACY FALLBACK: when `hw_communities_react_enabled()` is true, `[hearthwrite_communities]`
+ * mounts the React island instead (see HearthWriteSocialReact.php / docs/social-system.md).
+ * Shortcode hub view only; space deep-links stay in HearthWriteCommunityRender.php.
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -170,8 +172,34 @@ if (!function_exists('hw_communities_user_joined_spaces')) {
                 continue;
             }
             $cover = '';
+            $icon = '';
+            $genre_slug = '';
             if ($type === 'story') {
                 $cover = (string) (get_the_post_thumbnail_url($id, 'thumbnail') ?: '');
+            } elseif ($type === 'genre') {
+                $term = get_term($id);
+                if ($term instanceof WP_Term && !is_wp_error($term)) {
+                    $genre_slug = sanitize_title((string) $term->slug);
+                    if ($genre_slug === 'science-fiction' || $genre_slug === 'sci-fi') {
+                        $genre_slug = 'sci_fi';
+                    }
+                }
+                $icon_key = $genre_slug !== '' ? $genre_slug : sanitize_title((string) (function_exists('hw_community_scope_label') ? hw_community_scope_label($type, $id) : ''));
+                if ($icon_key === 'science-fiction' || $icon_key === 'sci-fi') {
+                    $icon_key = 'sci_fi';
+                }
+                $icon_rel = 'assets/genres/icons/' . $icon_key . '.webp';
+                $icon_path = trailingslashit(get_stylesheet_directory()) . $icon_rel;
+                if (is_readable($icon_path)) {
+                    $icon = trailingslashit(get_stylesheet_directory_uri()) . $icon_rel;
+                    $cover = $icon;
+                } elseif (function_exists('hw_community_room_art_for_key')) {
+                    $art_key = $genre_slug !== '' ? str_replace('_', '-', $genre_slug) : 'genre';
+                    if ($art_key === 'sci-fi') {
+                        $art_key = 'sci-fi';
+                    }
+                    $cover = hw_community_room_art_for_key($art_key);
+                }
             }
             $out[] = [
                 'scope_type' => $type,
@@ -185,6 +213,8 @@ if (!function_exists('hw_communities_user_joined_spaces')) {
                 'joined_at' => (string) ($row['joined_at'] ?? ''),
                 'last_activity' => (string) ($row['last_activity'] ?? ''),
                 'cover' => $cover,
+                'icon' => $icon,
+                'genre_slug' => $genre_slug,
             ];
         }
         return $out;

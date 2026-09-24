@@ -1,0 +1,29 @@
+{
+  "pack": "hearthwrite-genre-icons-v3-mono-glyphs",
+  "theme": "Monochrome filled UI glyphs — one color, shared metrics, silhouette-first",
+  "format": "1024×1024 PNG + WEBP, solid #b85c3a on transparent",
+  "color": "#b85c3a",
+  "icon_system": {
+    "monochrome": true,
+    "fill": "solid silhouette (cutouts for eyes/holes)",
+    "padding": "16% canvas margin (optical normalize)",
+    "no_texture": true,
+    "no_gradients": true,
+    "no_multi_color": true,
+    "readable_at": "24px+"
+  },
+  "usage": "UI genre marks: chips, filters, rails, compact discovery. Tint via CSS filter/mask if needed.",
+  "not_for": "Large hero atmosphere (use genres/showcase/). Not PHP hw_icon() SVG sprites.",
+  "genres": [
+    { "slug": "fantasy", "symbol": "open book + star", "file": "fantasy" },
+    { "slug": "sci_fi", "symbol": "ringed planet", "file": "sci_fi" },
+    { "slug": "romance", "symbol": "heart", "file": "romance" },
+    { "slug": "mystery", "symbol": "magnifying glass", "file": "mystery" },
+    { "slug": "thriller", "symbol": "eye", "file": "thriller" },
+    { "slug": "horror", "symbol": "ghost", "file": "horror" },
+    { "slug": "adventure", "symbol": "compass rose", "file": "adventure" },
+    { "slug": "action", "symbol": "sword", "file": "action" },
+    { "slug": "drama", "symbol": "theater masks", "file": "drama" },
+    { "slug": "comedy", "symbol": "smile face", "file": "comedy" }
+  ]
+}

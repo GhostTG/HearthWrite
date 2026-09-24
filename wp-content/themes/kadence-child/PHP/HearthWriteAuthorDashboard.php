@@ -916,6 +916,11 @@ if (is_readable($hw_dash_chapters)) {
     require_once $hw_dash_chapters;
 }
 
+$hw_story_manager = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStoryManager.php';
+if (is_readable($hw_story_manager)) {
+    require_once $hw_story_manager;
+}
+
 $hw_dash_manage = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardManage.php';
 if (is_readable($hw_dash_manage)) {
     require_once $hw_dash_manage;
@@ -934,6 +939,16 @@ if (is_readable($hw_dash_milestones)) {
 $hw_dash_community = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardCommunity.php';
 if (is_readable($hw_dash_community)) {
     require_once $hw_dash_community;
+}
+
+$hw_dash_art = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardArt.php';
+if (is_readable($hw_dash_art)) {
+    require_once $hw_dash_art;
+}
+
+$hw_dash_mono = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardMonetization.php';
+if (is_readable($hw_dash_mono)) {
+    require_once $hw_dash_mono;
 }
 
 if (!function_exists('hw_author_dashboard_get_active_panel')) {
@@ -1015,8 +1030,23 @@ if (!function_exists('hw_author_dashboard_render_panel')) {
                     return hw_author_dashboard_render_workspace_placeholder($panel);
                 }
                 break;
+            case 'art':
+                if (function_exists('hw_author_dashboard_render_art')) {
+                    return hw_author_dashboard_render_art($user_id);
+                }
+                break;
             case 'monetization':
+                if (function_exists('hw_author_dashboard_render_monetization')) {
+                    return hw_author_dashboard_render_monetization($user_id);
+                }
+                if (function_exists('hw_author_dashboard_render_workspace_placeholder')) {
+                    return hw_author_dashboard_render_workspace_placeholder($panel);
+                }
+                break;
             case 'settings':
+                if (function_exists('hw_author_dashboard_render_settings')) {
+                    return hw_author_dashboard_render_settings($user_id);
+                }
                 if (function_exists('hw_author_dashboard_render_workspace_placeholder')) {
                     return hw_author_dashboard_render_workspace_placeholder($panel);
                 }
@@ -1029,13 +1059,93 @@ if (!function_exists('hw_author_dashboard_render_panel')) {
     }
 }
 
+if (!function_exists('hw_author_dashboard_render_settings')) {
+    function hw_author_dashboard_render_settings($user_id = 0) {
+        $user_id = absint($user_id) ?: get_current_user_id();
+        $settings = home_url('/settings/');
+        $profile = function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('profile', '/profile/')
+            : home_url('/profile/');
+        $notif = function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('notifications', '/notifications/')
+            : home_url('/notifications/');
+        $email_ok = !function_exists('hw_account_email_is_verified') || hw_account_email_is_verified($user_id);
+        $links = [
+            [
+                'href' => $settings . '#account',
+                'title' => __('Account security', 'default'),
+                'blurb' => __('Password, email, and verification.', 'default'),
+            ],
+            [
+                'href' => $settings . '#privacy',
+                'title' => __('Privacy & content', 'default'),
+                'blurb' => __('Profile visibility and mature-content Explore prefs.', 'default'),
+            ],
+            [
+                'href' => $settings . '#notifications',
+                'title' => __('Notification preferences', 'default'),
+                'blurb' => __('In-app and email toggles (same as inbox settings).', 'default'),
+            ],
+            [
+                'href' => $settings . '#safety',
+                'title' => __('Pause & delete', 'default'),
+                'blurb' => __('Export data, pause discovery, or leave with story keep/unpublish choice.', 'default'),
+            ],
+            [
+                'href' => $profile . '#customize',
+                'title' => __('Author profile / Customize Hearth', 'default'),
+                'blurb' => __('Public bio, banner, cosmetics, and showcase.', 'default'),
+            ],
+            [
+                'href' => $notif,
+                'title' => __('Notification inbox', 'default'),
+                'blurb' => __('Read chapter, community, and Job Board alerts.', 'default'),
+            ],
+            [
+                'href' => $settings . '#appearance',
+                'title' => __('Site appearance', 'default'),
+                'blurb' => __('Logged-in site theme packs.', 'default'),
+            ],
+        ];
+        ob_start();
+        ?>
+        <section class="hw-ad-settings hw-ad-card">
+            <header class="hw-ad-settings__head">
+                <h1><?php esc_html_e('Studio Settings', 'default'); ?></h1>
+                <p><?php esc_html_e('Author account preferences live in the shared Settings hub. Creator payouts and fee tools live under Studio → Monetization.', 'default'); ?></p>
+                <?php if (!$email_ok) : ?>
+                    <p class="hw-ad-settings__warn">
+                        <?php esc_html_e('Your email is unverified — confirm it in Settings before importing stories or posting peer Job Board callings.', 'default'); ?>
+                        <a href="<?php echo esc_url($settings . '#account'); ?>"><?php esc_html_e('Verify email', 'default'); ?></a>
+                    </p>
+                <?php endif; ?>
+            </header>
+            <ul class="hw-ad-settings__links">
+                <?php foreach ($links as $row) : ?>
+                    <li>
+                        <a class="hw-ad-settings__link" href="<?php echo esc_url($row['href']); ?>">
+                            <strong><?php echo esc_html($row['title']); ?></strong>
+                            <span><?php echo esc_html($row['blurb']); ?></span>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <p class="hw-ad-settings__soon">
+                <?php esc_html_e('Coming later in Studio: social link editor and extra platform preference stubs. Payouts are live under Monetization.', 'default'); ?>
+            </p>
+        </section>
+        <?php
+        return (string) ob_get_clean();
+    }
+}
+
 if (!function_exists('hw_author_dashboard_render_workspace_placeholder')) {
     function hw_author_dashboard_render_workspace_placeholder($panel) {
         $panel = sanitize_key((string) $panel);
         $defs = [
             'community' => [
                 'title' => __('Community', 'default'),
-                'subtitle' => __('Reader interaction, moderation, and community tools.', 'default'),
+                'subtitle' => __('Communities rooms, story discussion boards, and reports.', 'default'),
                 'tabs' => [
                     __('Comments', 'default'),
                     __('Discussions', 'default'),
@@ -1130,6 +1240,7 @@ if (!function_exists('hw_author_dashboard_nav_items')) {
             ['slug' => 'analytics', 'label' => __('Analytics', 'default'), 'icon' => 'chart'],
             ['slug' => 'almanac', 'label' => __('Almanac', 'default'), 'icon' => 'compass'],
             ['slug' => 'community', 'label' => __('Community', 'default'), 'icon' => 'users'],
+            ['slug' => 'art', 'label' => __('Art', 'default'), 'icon' => 'star'],
             ['slug' => 'monetization', 'label' => __('Monetization', 'default'), 'icon' => 'wallet'],
             ['slug' => 'settings', 'label' => __('Settings', 'default'), 'icon' => 'gear'],
         ];
@@ -1158,6 +1269,19 @@ function hw_author_dashboard_enqueue_assets() {
     }
     $dash_deps = [];
     $uid = get_current_user_id();
+    $panel = function_exists('hw_author_dashboard_get_active_panel')
+        ? hw_author_dashboard_get_active_panel()
+        : (isset($_GET['hw_dashboard']) ? sanitize_key((string) $_GET['hw_dashboard']) : 'overview');
+    $fe = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteFrontendTokens.css';
+    if (is_readable($fe)) {
+        wp_enqueue_style(
+            'kchw-hw-frontend-tokens',
+            trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteFrontendTokens.css',
+            [],
+            (string) filemtime($fe)
+        );
+        $dash_deps[] = 'kchw-hw-frontend-tokens';
+    }
     if (function_exists('hw_progression_visual_v2_enabled') && hw_progression_visual_v2_enabled($uid)) {
         $prog_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteProgression.css';
         if (is_readable($prog_css)) {
@@ -1180,32 +1304,99 @@ function hw_author_dashboard_enqueue_assets() {
             (string) filemtime($css)
         );
     }
-    $stories_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardLibrary.css';
-    if (is_readable($stories_css)) {
-        wp_enqueue_style(
-            'kchw-hw-author-dashboard-stories',
-            trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardLibrary.css',
-            ['kchw-hw-author-dashboard'],
-            (string) filemtime($stories_css)
+    if (is_readable($js)) {
+        wp_enqueue_script(
+            'kchw-hw-author-dashboard',
+            trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteAuthorDashboard.js',
+            [],
+            (string) filemtime($js),
+            true
         );
     }
-    foreach ([
-        'community' => 'HearthWriteAuthorDashboardCommunity.css',
-        'chapters' => 'HearthWriteAuthorDashboardChapters.css',
-        'manage' => 'HearthWriteAuthorDashboardManage.css',
-    ] as $handle_key => $file) {
-        $path = trailingslashit(get_stylesheet_directory()) . 'CSS/' . $file;
-        if (!is_readable($path)) {
-            continue;
+
+    /* Panel-scoped CSS/JS — avoid shipping every studio sheet on every route.
+     * Overview Top Stories reuses Creator Library shelf markup, so load Library CSS there too. */
+    if ($panel === 'stories' || $panel === 'overview') {
+        $stories_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardLibrary.css';
+        if (is_readable($stories_css)) {
+            wp_enqueue_style(
+                'kchw-hw-author-dashboard-stories',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardLibrary.css',
+                ['kchw-hw-author-dashboard'],
+                (string) filemtime($stories_css)
+            );
         }
-        wp_enqueue_style(
-            'kchw-hw-author-dashboard-' . $handle_key,
-            trailingslashit(get_stylesheet_directory_uri()) . 'CSS/' . $file,
-            ['kchw-hw-author-dashboard'],
-            (string) filemtime($path)
-        );
     }
-    $panel = isset($_GET['hw_dashboard']) ? sanitize_key((string) $_GET['hw_dashboard']) : '';
+    if ($panel === 'community') {
+        $path = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardCommunity.css';
+        if (is_readable($path)) {
+            wp_enqueue_style(
+                'kchw-hw-author-dashboard-community',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardCommunity.css',
+                ['kchw-hw-author-dashboard'],
+                (string) filemtime($path)
+            );
+        }
+    }
+    if ($panel === 'art') {
+        $path = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardArt.css';
+        if (is_readable($path)) {
+            wp_enqueue_style(
+                'kchw-hw-author-dashboard-art',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardArt.css',
+                ['kchw-hw-author-dashboard'],
+                (string) filemtime($path)
+            );
+        }
+    }
+    if ($panel === 'monetization') {
+        $mono_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardMonetization.css';
+        if (is_readable($mono_css)) {
+            wp_enqueue_style(
+                'kchw-hw-author-dashboard-mono',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardMonetization.css',
+                ['kchw-hw-author-dashboard'],
+                (string) filemtime($mono_css)
+            );
+        }
+        $mono_js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteAuthorDashboardMonetization.js';
+        if (is_readable($mono_js)) {
+            wp_enqueue_script(
+                'kchw-hw-author-dashboard-mono',
+                trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteAuthorDashboardMonetization.js',
+                [],
+                (string) filemtime($mono_js),
+                true
+            );
+        }
+    }
+    if ($panel === 'chapters') {
+        $path = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardChapters.css';
+        if (is_readable($path)) {
+            wp_enqueue_style(
+                'kchw-hw-author-dashboard-chapters',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardChapters.css',
+                ['kchw-hw-author-dashboard'],
+                (string) filemtime($path)
+            );
+        }
+    }
+    $story_manager_react = $panel === 'manage'
+        && function_exists('hw_story_manager_react_enabled')
+        && hw_story_manager_react_enabled()
+        && isset($_GET['story_id'])
+        && absint($_GET['story_id']) > 0;
+    if ($panel === 'manage' && !$story_manager_react) {
+        $path = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardManage.css';
+        if (is_readable($path)) {
+            wp_enqueue_style(
+                'kchw-hw-author-dashboard-manage',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardManage.css',
+                ['kchw-hw-author-dashboard'],
+                (string) filemtime($path)
+            );
+        }
+    }
     if (in_array($panel, ['manage', 'chapters'], true)) {
         $trust_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteStoryTrust.css';
         $trust_js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteStoryTrust.js';
@@ -1231,90 +1422,88 @@ function hw_author_dashboard_enqueue_assets() {
             ]);
         }
     }
-    if (is_readable($js)) {
-        wp_enqueue_script(
-            'kchw-hw-author-dashboard',
-            trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteAuthorDashboard.js',
-            [],
-            (string) filemtime($js),
-            true
-        );
-    }
-    $analytics_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardAnalytics.css';
-    if (is_readable($analytics_css)) {
-        wp_enqueue_style(
-            'kchw-hw-author-dashboard-analytics',
-            trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardAnalytics.css',
-            ['kchw-hw-author-dashboard'],
-            (string) filemtime($analytics_css)
-        );
-    }
-    $almanac_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteStudioAlmanac.css';
-    if (is_readable($almanac_css)) {
-        wp_enqueue_style(
-            'kchw-hw-studio-almanac',
-            trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteStudioAlmanac.css',
-            ['kchw-hw-author-dashboard'],
-            (string) filemtime($almanac_css)
-        );
-    }
-    $analytics_js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteAuthorDashboardAnalytics.js';
-    if (is_readable($analytics_js)) {
-        wp_enqueue_script(
-            'kchw-hw-author-dashboard-analytics',
-            trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteAuthorDashboardAnalytics.js',
-            ['kchw-hw-author-dashboard'],
-            (string) filemtime($analytics_js),
-            true
-        );
-    }
-
-    if (function_exists('hw_ad_analytics_active_tab_slug') && in_array(hw_ad_analytics_active_tab_slug(), ['readers', 'audience'], true)) {
-        $audience_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardAudience.css';
-        if (is_readable($audience_css)) {
+    if ($panel === 'almanac') {
+        $almanac_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteStudioAlmanac.css';
+        if (is_readable($almanac_css)) {
             wp_enqueue_style(
-                'kchw-hw-author-dashboard-audience',
-                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardAudience.css',
-                ['kchw-hw-author-dashboard-analytics'],
-                (string) filemtime($audience_css)
+                'kchw-hw-studio-almanac',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteStudioAlmanac.css',
+                ['kchw-hw-author-dashboard'],
+                (string) filemtime($almanac_css)
             );
         }
-        wp_enqueue_script(
-            'chartjs',
-            'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
-            [],
-            '4.4.1',
-            true
-        );
-        wp_enqueue_style(
-            'jsvectormap-css',
-            'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/css/jsvectormap.min.css',
-            [],
-            '1.5.3'
-        );
-        wp_enqueue_script(
-            'jsvectormap',
-            'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/js/jsvectormap.min.js',
-            [],
-            '1.5.3',
-            true
-        );
-        wp_enqueue_script(
-            'jsvectormap-world',
-            'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js',
-            ['jsvectormap'],
-            '1.5.3',
-            true
-        );
-        $audience_js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteAuthorDashboardAudience.js';
-        if (is_readable($audience_js)) {
+    }
+    if ($panel === 'analytics') {
+        $analytics_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardAnalytics.css';
+        if (is_readable($analytics_css)) {
+            wp_enqueue_style(
+                'kchw-hw-author-dashboard-analytics',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardAnalytics.css',
+                ['kchw-hw-author-dashboard'],
+                (string) filemtime($analytics_css)
+            );
+        }
+        $analytics_js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteAuthorDashboardAnalytics.js';
+        if (is_readable($analytics_js)) {
             wp_enqueue_script(
-                'kchw-hw-author-dashboard-audience',
-                trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteAuthorDashboardAudience.js',
-                ['chartjs', 'jsvectormap-world'],
-                (string) filemtime($audience_js),
+                'kchw-hw-author-dashboard-analytics',
+                trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteAuthorDashboardAnalytics.js',
+                ['kchw-hw-author-dashboard'],
+                (string) filemtime($analytics_js),
                 true
             );
+        }
+
+        $analytics_tab = function_exists('hw_ad_analytics_active_tab_slug')
+            ? hw_ad_analytics_active_tab_slug()
+            : 'overview';
+        if (in_array($analytics_tab, ['readers', 'audience'], true)) {
+            $audience_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardAudience.css';
+            if (is_readable($audience_css)) {
+                wp_enqueue_style(
+                    'kchw-hw-author-dashboard-audience',
+                    trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardAudience.css',
+                    ['kchw-hw-author-dashboard-analytics'],
+                    (string) filemtime($audience_css)
+                );
+            }
+            wp_enqueue_script(
+                'chartjs',
+                'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
+                [],
+                '4.4.1',
+                true
+            );
+            wp_enqueue_style(
+                'jsvectormap-css',
+                'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/css/jsvectormap.min.css',
+                [],
+                '1.5.3'
+            );
+            wp_enqueue_script(
+                'jsvectormap',
+                'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/js/jsvectormap.min.js',
+                [],
+                '1.5.3',
+                true
+            );
+            wp_enqueue_script(
+                'jsvectormap-world',
+                'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js',
+                ['jsvectormap'],
+                '1.5.3',
+                true
+            );
+            $audience_js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteAuthorDashboardAudience.js';
+            if (is_readable($audience_js)) {
+                wp_enqueue_script(
+                    'kchw-hw-author-dashboard-audience',
+                    trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteAuthorDashboardAudience.js',
+                    ['chartjs', 'jsvectormap-world'],
+                    (string) filemtime($audience_js),
+                    true
+                );
+            }
         }
     }
 }
@@ -1460,79 +1649,151 @@ if (!function_exists('hw_author_dashboard_render_sidebar')) {
             <?php endif; ?>
             </div>
 
+            <?php
+            $current_idx = 0;
+            foreach ($tier_defs as $i => $row) {
+                if ((string) ($row['slug'] ?? '') === $current_slug) {
+                    $current_idx = (int) $i;
+                    break;
+                }
+            }
+            $badge_parts = ['in_progress' => [], 'earned' => [], 'locked' => []];
+            if ($prog_v2 && $milestone_rows && function_exists('hw_progression_partition_badge_rows')) {
+                $badge_parts = hw_progression_partition_badge_rows($milestone_rows);
+            }
+            $profile_progress_url = function_exists('hw_get_page_url_by_path')
+                ? hw_get_page_url_by_path('profile', '/profile/')
+                : home_url('/profile/');
+            ?>
             <dialog class="hw-ad-tier-roadmap" id="hw-ad-tier-roadmap" data-hw-ad-tier-roadmap>
                 <form method="dialog" class="hw-ad-tier-roadmap__panel">
                     <header class="hw-ad-tier-roadmap__head">
-                        <h2><?php esc_html_e('Emberwright roadmap', 'default'); ?></h2>
+                        <div class="hw-ad-tier-roadmap__head-copy">
+                            <p class="hw-ad-tier-roadmap__kicker"><?php esc_html_e('Emberwright', 'default'); ?></p>
+                            <h2 id="hw-ad-tier-roadmap-title"><?php esc_html_e('Author tier roadmap', 'default'); ?></h2>
+                            <p class="hw-ad-tier-roadmap__meta">
+                                <?php
+                                echo esc_html(sprintf(
+                                    /* translators: 1: tier name, 2: xp */
+                                    __('You are %1$s · %2$s XP', 'default'),
+                                    (string) ($tier['name'] ?? ''),
+                                    number_format_i18n($xp_now)
+                                ));
+                                if (!empty($tier['next']) && (string) $tier['next'] !== '—') {
+                                    echo ' · ' . esc_html(sprintf(__('Next: %s', 'default'), (string) $tier['next']));
+                                }
+                                ?>
+                            </p>
+                        </div>
                         <button type="submit" class="hw-ad-tier-roadmap__close" aria-label="<?php esc_attr_e('Close', 'default'); ?>">×</button>
                     </header>
-                    <p class="hw-ad-tier-roadmap__lede">
-                        <?php echo esc_html((string) ($tier['blurb'] ?? __('Publish, gather readers, and keep a steady cadence to climb author tiers.', 'default'))); ?>
-                    </p>
-                    <p class="hw-ad-tier-roadmap__current">
-                        <?php
-                        echo esc_html(sprintf(
-                            /* translators: 1: tier name, 2: xp */
-                            __('You are %1$s · %2$s XP', 'default'),
-                            (string) ($tier['name'] ?? ''),
-                            number_format_i18n($xp_now)
-                        ));
-                        ?>
-                    </p>
-                    <ol class="hw-ad-tier-roadmap__list">
-                        <?php
-                        $current_idx = 0;
-                        foreach ($tier_defs as $i => $row) {
-                            if ((string) ($row['slug'] ?? '') === $current_slug) {
-                                $current_idx = (int) $i;
-                                break;
-                            }
-                        }
-                        foreach ($tier_defs as $i => $row) :
+
+                    <div class="hw-ad-tier-roadmap__xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr((string) (int) $xp_pct); ?>" aria-label="<?php esc_attr_e('Progress toward next tier', 'default'); ?>">
+                        <span style="width:<?php echo esc_attr((string) (int) $xp_pct); ?>%"></span>
+                    </div>
+
+                    <ol class="hw-ad-tier-roadmap__path" aria-label="<?php esc_attr_e('Tier path', 'default'); ?>">
+                        <?php foreach ($tier_defs as $i => $row) :
                             $slug = (string) ($row['slug'] ?? '');
                             $is_current = $slug === $current_slug;
                             $is_done = (int) $i < $current_idx;
+                            $state = $is_current ? 'is-current' : ($is_done ? 'is-done' : 'is-locked');
+                            $xp_label = sprintf(
+                                '%s–%s XP',
+                                number_format_i18n((int) ($row['xp_min'] ?? 0)),
+                                number_format_i18n((int) ($row['xp_max'] ?? 0))
+                            );
                             ?>
-                            <li class="<?php echo $is_current ? 'is-current' : ($is_done ? 'is-done' : 'is-upcoming'); ?>">
-                                <strong><?php echo esc_html((string) ($row['name'] ?? '')); ?></strong>
-                                <span class="hw-ad-tier-roadmap__xp">
-                                    <?php
-                                    echo esc_html(sprintf(
-                                        '%s–%s XP',
-                                        number_format_i18n((int) ($row['xp_min'] ?? 0)),
-                                        number_format_i18n((int) ($row['xp_max'] ?? 0))
-                                    ));
-                                    ?>
-                                </span>
-                                <p><?php echo esc_html((string) ($row['blurb'] ?? '')); ?></p>
-                                <?php if ($is_current) : ?>
-                                    <em><?php esc_html_e('You are here', 'default'); ?></em>
-                                    <?php if ($prog_v2 && $milestone_rows && function_exists('hw_progression_render_badge_medal')) : ?>
-                                        <div class="hw-ad-tier-roadmap__badges" aria-label="<?php esc_attr_e('Current milestone badges', 'default'); ?>">
-                                            <?php
-                                            $shown = 0;
-                                            foreach ($milestone_rows as $badge_row) {
-                                                if (!empty($badge_row['locked'])) {
-                                                    continue;
-                                                }
-                                                echo hw_progression_render_badge_medal($badge_row, true); // phpcs:ignore
-                                                $shown++;
-                                                if ($shown >= 6) {
-                                                    break;
-                                                }
-                                            }
-                                            if ($shown === 0) {
-                                                echo '<p class="hw-ad-tier-roadmap__badges-empty">' . esc_html__('Earn author badges as you publish and grow.', 'default') . '</p>';
-                                            }
-                                            ?>
-                                        </div>
-                                    <?php endif; ?>
-                                <?php elseif (!empty($row['next']) && $row['next'] !== '—') : ?>
-                                    <em><?php echo esc_html(sprintf(__('Leads to %s', 'default'), (string) $row['next'])); ?></em>
-                                <?php endif; ?>
+                            <li class="hw-ad-tier-roadmap__station <?php echo esc_attr($state); ?>">
+                                <button
+                                    type="button"
+                                    class="hw-ad-tier-roadmap__node"
+                                    data-hw-ad-tier-node
+                                    data-name="<?php echo esc_attr((string) ($row['name'] ?? '')); ?>"
+                                    data-xp="<?php echo esc_attr($xp_label); ?>"
+                                    data-blurb="<?php echo esc_attr((string) ($row['blurb'] ?? '')); ?>"
+                                    data-next="<?php echo esc_attr(!empty($row['next']) && $row['next'] !== '—' ? (string) $row['next'] : ''); ?>"
+                                    data-state="<?php echo esc_attr($state); ?>"
+                                    aria-pressed="<?php echo $is_current ? 'true' : 'false'; ?>"
+                                >
+                                    <span class="hw-ad-tier-roadmap__node-dot" aria-hidden="true"></span>
+                                    <span class="hw-ad-tier-roadmap__node-name"><?php echo esc_html((string) ($row['name'] ?? '')); ?></span>
+                                    <span class="hw-ad-tier-roadmap__node-xp"><?php echo esc_html($xp_label); ?></span>
+                                </button>
                             </li>
                         <?php endforeach; ?>
                     </ol>
+
+                    <div class="hw-ad-tier-roadmap__detail" data-hw-ad-tier-detail data-state="is-current">
+                        <p class="hw-ad-tier-roadmap__detail-status" data-tier-detail-status><?php esc_html_e('You are here', 'default'); ?></p>
+                        <h3 class="hw-ad-tier-roadmap__detail-name" data-tier-detail-name><?php echo esc_html((string) ($tier['name'] ?? '')); ?></h3>
+                        <p class="hw-ad-tier-roadmap__detail-xp" data-tier-detail-xp>
+                            <?php
+                            echo esc_html(sprintf(
+                                '%s / %s XP',
+                                number_format_i18n($xp_now),
+                                number_format_i18n($xp_max)
+                            ));
+                            ?>
+                        </p>
+                        <p class="hw-ad-tier-roadmap__detail-blurb" data-tier-detail-blurb>
+                            <?php echo esc_html((string) ($tier['blurb'] ?? __('Publish, gather readers, and keep a steady cadence to climb author tiers.', 'default'))); ?>
+                        </p>
+                        <p class="hw-ad-tier-roadmap__detail-next" data-tier-detail-next>
+                            <?php
+                            if (!empty($tier['next']) && (string) $tier['next'] !== '—') {
+                                echo esc_html(sprintf(__('Leads to %s', 'default'), (string) $tier['next']));
+                            }
+                            ?>
+                        </p>
+                    </div>
+
+                    <?php if ($prog_v2 && ($badge_parts['in_progress'] || $badge_parts['earned'] || $badge_parts['locked'])) : ?>
+                        <div class="hw-ad-tier-roadmap__badges-block">
+                            <div class="hw-ad-tier-roadmap__badges-head">
+                                <h3><?php esc_html_e('Emberwright badges', 'default'); ?></h3>
+                                <p>
+                                    <?php
+                                    echo esc_html(sprintf(
+                                        /* translators: 1: in progress, 2: earned, 3: locked */
+                                        __('%1$d in progress · %2$d unlocked · %3$d locked', 'default'),
+                                        count($badge_parts['in_progress']),
+                                        count($badge_parts['earned']),
+                                        count($badge_parts['locked'])
+                                    ));
+                                    ?>
+                                </p>
+                            </div>
+                            <div class="hw-ad-tier-roadmap__lanes">
+                                <?php
+                                if (function_exists('hw_progression_render_badge_lane')) {
+                                    echo hw_progression_render_badge_lane( // phpcs:ignore
+                                        __('In progress', 'default'),
+                                        __('Families with a live threshold on this track.', 'default'),
+                                        $badge_parts['in_progress'],
+                                        'hw-prog-lane--active'
+                                    );
+                                    echo hw_progression_render_badge_lane( // phpcs:ignore
+                                        __('Unlocked', 'default'),
+                                        __('Highest metal earned so far.', 'default'),
+                                        $badge_parts['earned'],
+                                        ''
+                                    );
+                                    echo hw_progression_render_badge_lane( // phpcs:ignore
+                                        __('Still locked', 'default'),
+                                        __('Keep publishing to light these seals.', 'default'),
+                                        $badge_parts['locked'],
+                                        ''
+                                    );
+                                }
+                                ?>
+                            </div>
+                            <a class="hw-ad-tier-roadmap__profile-link" href="<?php echo esc_url($profile_progress_url); ?>">
+                                <?php esc_html_e('Open Progress on profile', 'default'); ?> →
+                            </a>
+                        </div>
+                    <?php endif; ?>
+
                     <div class="hw-ad-tier-roadmap__how">
                         <h3><?php esc_html_e('How to earn XP', 'default'); ?></h3>
                         <ul>
@@ -1549,9 +1810,43 @@ if (!function_exists('hw_author_dashboard_render_sidebar')) {
               var btn = document.querySelector('[data-hw-ad-tier-open]');
               var dlg = document.querySelector('[data-hw-ad-tier-roadmap]');
               if (!btn || !dlg || typeof dlg.showModal !== 'function') return;
+              var detail = dlg.querySelector('[data-hw-ad-tier-detail]');
+              var nodes = dlg.querySelectorAll('[data-hw-ad-tier-node]');
+              var statusEl = detail && detail.querySelector('[data-tier-detail-status]');
+              var nameEl = detail && detail.querySelector('[data-tier-detail-name]');
+              var xpEl = detail && detail.querySelector('[data-tier-detail-xp]');
+              var blurbEl = detail && detail.querySelector('[data-tier-detail-blurb]');
+              var nextEl = detail && detail.querySelector('[data-tier-detail-next]');
+              var statusCopy = {
+                'is-current': <?php echo wp_json_encode(__('You are here', 'default')); ?>,
+                'is-done': <?php echo wp_json_encode(__('Completed', 'default')); ?>,
+                'is-locked': <?php echo wp_json_encode(__('Still ahead', 'default')); ?>
+              };
+              function paintDetail(node) {
+                if (!detail || !node) return;
+                var state = node.getAttribute('data-state') || 'is-locked';
+                var next = node.getAttribute('data-next') || '';
+                detail.setAttribute('data-state', state);
+                if (statusEl) statusEl.textContent = statusCopy[state] || statusCopy['is-locked'];
+                if (nameEl) nameEl.textContent = node.getAttribute('data-name') || '';
+                if (xpEl) xpEl.textContent = node.getAttribute('data-xp') || '';
+                if (blurbEl) blurbEl.textContent = node.getAttribute('data-blurb') || '';
+                if (nextEl) {
+                  nextEl.textContent = next
+                    ? <?php echo wp_json_encode(__('Leads to %s', 'default')); ?>.replace('%s', next)
+                    : '';
+                }
+                nodes.forEach(function (n) {
+                  n.setAttribute('aria-pressed', n === node ? 'true' : 'false');
+                  n.classList.toggle('is-previewing', n === node);
+                });
+              }
               btn.addEventListener('click', function () { dlg.showModal(); });
               dlg.addEventListener('click', function (e) {
                 if (e.target === dlg) dlg.close();
+              });
+              nodes.forEach(function (node) {
+                node.addEventListener('click', function () { paintDetail(node); });
               });
             })();
             </script>

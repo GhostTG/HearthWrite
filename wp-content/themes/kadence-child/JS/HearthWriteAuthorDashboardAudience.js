@@ -2,23 +2,23 @@
   "use strict";
 
   var AUDIENCE_COLORS = {
-    text: "rgba(246, 230, 208, 0.82)",
-    grid: "rgba(191, 109, 46, 0.18)",
-    orange: "#f97316",
-    orangeFill: "rgba(249, 115, 22, 0.24)",
-    copper: "#b45309",
-    copperFill: "rgba(154, 52, 18, 0.36)",
-    nvrNew: "#fb923c",
-    nvrNewFill: "rgba(251, 146, 60, 0.55)",
-    nvrReturning: "#2dd4bf",
-    nvrReturningFill: "rgba(45, 212, 191, 0.42)",
+    text: "rgba(33, 27, 22, 0.72)",
+    grid: "rgba(36, 33, 29, 0.12)",
+    orange: "#b85c3a",
+    orangeFill: "rgba(184, 92, 58, 0.18)",
+    copper: "#8f4027",
+    copperFill: "rgba(143, 64, 39, 0.22)",
+    nvrNew: "#c9724f",
+    nvrNewFill: "rgba(201, 114, 79, 0.35)",
+    nvrReturning: "#3b6e8f",
+    nvrReturningFill: "rgba(59, 110, 143, 0.28)",
     seg: {
-      casual: "#f97316",
-      loyal: "#c67b2b",
-      core_fan: "#d6a34f",
-      super_fan: "#4ade80",
+      casual: "#b85c3a",
+      loyal: "#8f4027",
+      core_fan: "#c67b2b",
+      super_fan: "#3d7a55",
     },
-    donut: ["#f97316", "#b45309", "#d6a34f", "#4ade80", "#fbbf24", "#8b7355", "#64748b"],
+    donut: ["#b85c3a", "#8f4027", "#c67b2b", "#3d7a55", "#b45309", "#8a8379", "#5c564e"],
   };
 
   var charts = {};

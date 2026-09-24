@@ -8,6 +8,11 @@ html:has(body.hw-collections-page),
 body.hw-collections-page {
   --hw-collections-canvas: var(--hw-canvas-bg);
   --hw-collections-surface: var(--hw-canvas-surface, var(--hw-bg-deep, #0a0a0a));
+  --hw-coll-card-w: clamp(196px, 24vw, 252px);
+  --hw-coll-card-w-genre: clamp(208px, 25vw, 268px);
+  --hw-coll-card-gap: 18px;
+  --hw-coll-rank-badge-min: 38px;
+  --hw-coll-rank-badge-h: 46px;
   background: var(--hw-collections-canvas);
   background-color: var(--hw-collections-surface);
   background-attachment: fixed;
@@ -194,7 +199,7 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 .hw-collections-page-hero__inner{
   position:relative;
   z-index:1;
-  max-width:min(1120px, 100%);
+  max-width:min(var(--hw-stage-rail, 1280px), 100%);
   margin:0 auto;
 }
 .hw-collections-page-hero__title{
@@ -202,7 +207,7 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   font-size:clamp(1.65rem, 4.2vw, 2.35rem);
   font-weight:750;
   letter-spacing:.04em;
-  color:#fff8ef;
+  color:var(--hw-text-strong, #fff8ef);
   text-shadow:0 2px 14px rgba(0,0,0,.45);
 }
 .hw-collections-page-hero__desc{
@@ -221,16 +226,16 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 }
 .hw-collections-rank-badge{
   position:absolute;
-  top:6px;
-  left:6px;
+  top:8px;
+  left:8px;
   z-index:4;
-  min-width:32px;
-  height:38px;
-  padding:2px 6px 6px;
+  min-width:var(--hw-coll-rank-badge-min);
+  height:var(--hw-coll-rank-badge-h);
+  padding:2px 7px 7px;
   display:flex;
   align-items:center;
   justify-content:center;
-  font-size:11px;
+  font-size:12px;
   font-weight:900;
   line-height:1;
   text-align:center;
@@ -241,8 +246,8 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   box-shadow:
     0 4px 14px rgba(0,0,0,.55),
     inset 0 1px 0 rgba(255,255,255,.22);
-  color:#1a0f08;
-  background:linear-gradient(165deg,#fde68a,#f59e0b);
+  color:var(--hw-cta-ink, #1a0f08);
+  background:linear-gradient(165deg,var(--hw-gold-hover, #fde68a),var(--hw-gold));
 }
 .hw-collections-rank-badge__inner{
   position:relative;
@@ -250,9 +255,9 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   margin-top:-2px;
 }
 .hw-collections-rank-badge--gold{
-  background:linear-gradient(165deg,#fff7d6,#fbbf24 45%,#b45309);
+  background:linear-gradient(165deg,#fff7d6,var(--hw-gold) 45%,#b45309);
   border-color:rgba(255,250,220,.85);
-  color:#1a0f08;
+  color:var(--hw-cta-ink, #1a0f08);
 }
 .hw-collections-rank-badge--silver{
   background:linear-gradient(165deg,#f8fafc,#cbd5e1 50%,#64748b);
@@ -260,14 +265,14 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   color:#0f172a;
 }
 .hw-collections-rank-badge--bronze{
-  background:linear-gradient(165deg,#ffedd5,#fdba74 50%,#9a3412);
+  background:linear-gradient(165deg,#ffedd5,var(--hw-gold, #fdba74) 50%,#9a3412);
   border-color:rgba(255,237,213,.85);
   color:#1c0a04;
 }
 .hw-collections-rank-badge--ember{
   background:linear-gradient(165deg,#3f2a1f,#2a1810 55%,#1a0f0a);
-  border-color:rgba(253,186,116,.45);
-  color:#fff4e8;
+  border-color:rgba(var(--hw-gold-rgb), .45);
+  color:var(--hw-text, #fff4e8);
   box-shadow:
     0 3px 12px rgba(0,0,0,.5),
     inset 0 1px 0 rgba(255,255,255,.08);
@@ -279,13 +284,22 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   padding-bottom:48px;
 }
 
+/* Story card scale — collections hub only (homepage rails unchanged) */
+.hw-collections-shell{
+  --hw-coll-card-w: clamp(196px, 24vw, 252px);
+  --hw-coll-card-w-genre: clamp(208px, 25vw, 268px);
+  --hw-coll-card-gap: 18px;
+  --hw-coll-rank-badge-min: 38px;
+  --hw-coll-rank-badge-h: 46px;
+}
+
 .hw-collections-shell .hw-collections-tier1{
   overflow-x:clip;
-  padding-top:40px;
+  padding-top:44px;
 }
 
 .hw-collections-shell .hw-collections-tier1:first-of-type{
-  padding-top:8px;
+  padding-top:10px;
 }
 
 .hw-collections-shell .hw-collections-section-head{
@@ -294,13 +308,13 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   align-items:flex-end;
   gap:16px;
   flex-wrap:wrap;
-  margin-bottom:14px;
+  margin-bottom:18px;
 }
 
 .hw-collections-shell .hw-collections-section-head h2{
   margin:0;
-  font-size:clamp(1.05rem,2.2vw,1.35rem);
-  color:#fff8ef;
+  font-size:clamp(1.12rem,2.4vw,1.45rem);
+  color:var(--hw-text-strong, #fff8ef);
   letter-spacing:.03em;
   font-weight:650;
 }
@@ -311,17 +325,17 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   color:#f6dcc0;
   text-decoration:none;
   white-space:nowrap;
-  border-bottom:1px solid rgba(253,186,116,.35);
+  border-bottom:1px solid rgba(var(--hw-gold-rgb), .35);
   padding-bottom:2px;
   transition:color .2s ease, border-color .2s ease;
 }
 
 .hw-collections-shell .hw-collections-head-link:hover{
-  color:#fff4e8;
-  border-color:rgba(249,115,22,.55);
+  color:var(--hw-text, #fff4e8);
+  border-color:rgba(var(--hw-flame-rgb), .55);
 }
 
-/* Tier 1: full-width strip — mirror trending/popular rail sizing */
+/* Tier 1: ranked story rails — enlarged cards */
 .hw-collections-page .hw-collections-tier1 .hw-home-card-strip{
   margin-left:calc(-1 * min(16px,3.5vw));
   margin-right:calc(-1 * min(16px,3.5vw));
@@ -330,15 +344,27 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   box-sizing:border-box;
 }
 
+.hw-collections-page .hw-collections-tier1 .hw-home-card-strip .hw-home-card-grid--scroll{
+  gap:var(--hw-coll-card-gap);
+  padding:4px 4px 10px;
+}
+
+.hw-collections-page .hw-collections-tier1 .hw-home-card-strip .hw-home-strip-nav{
+  width:48px;
+  height:48px;
+  font-size:30px;
+}
+
 .hw-collections-page .hw-collections-tier1 .hw-home-card-grid--scroll > .hw-collections-ranked-card{
-  flex:0 0 170px;
-  max-width:170px;
-  width:170px;
+  flex:0 0 var(--hw-coll-card-w);
+  max-width:var(--hw-coll-card-w);
+  width:var(--hw-coll-card-w);
 }
 .hw-collections-page .hw-collections-tier1 .hw-collections-ranked-card .hw-home-card{
   width:100%;
   max-width:100%;
   flex:none;
+  border-radius:14px;
 }
 
 .hw-collections-page .hw-collections-tier1 .hw-home-card-strip .hw-home-card-cover,
@@ -356,7 +382,7 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   border-radius:0;
 }
 
-/* Keep story cards equal height — long titles shrink instead of wrapping */
+/* Keep story cards equal height — titles get two lines on wider cards */
 .hw-collections-page .hw-collections-ranked-card .hw-home-card.hw-home-card--rail{
   display:flex;
   flex-direction:column;
@@ -367,21 +393,29 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   flex-direction:column;
   flex:1 1 auto;
   min-height:0;
+  padding:12px 12px 13px;
+}
+.hw-collections-page .hw-collections-ranked-card .hw-home-card-body .hw-home-chip{
+  font-size:.78rem;
 }
 .hw-collections-page .hw-collections-ranked-card .hw-home-card-body h3{
-  margin:4px 0;
-  line-height:1.2;
-  height:1.2em;
-  max-height:1.2em;
+  margin:5px 0 6px;
+  line-height:1.25;
+  min-height:2.5em;
+  max-height:2.5em;
   overflow:hidden;
-  white-space:nowrap;
-  font-size:.86rem;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  -webkit-box-orient:vertical;
+  white-space:normal;
+  font-size:.98rem;
 }
 .hw-collections-page .hw-collections-ranked-card .hw-home-card-body h3 a{
   display:block;
   max-width:100%;
   overflow:hidden;
-  white-space:nowrap;
+  white-space:normal;
   text-overflow:clip;
   color:var(--hw-text, #fff4e8);
   text-decoration:none;
@@ -389,18 +423,33 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 .hw-collections-page .hw-collections-ranked-card .hw-home-card-body h3 a:hover{
   color:var(--hw-accent-light, #ff8a1f);
 }
+.hw-collections-page .hw-collections-ranked-card .hw-home-card-meta--icons{
+  gap:8px 14px;
+  margin-top:10px;
+  font-size:.78rem;
+}
+.hw-collections-page .hw-collections-ranked-card .hw-home-card-meta--icons .hw-home-card-author{
+  font-size:.78rem;
+}
+.hw-collections-page .hw-collections-ranked-card .hw-home-card-stat .hw-home-metric-svg{
+  width:16px;
+  height:16px;
+}
+.hw-collections-page .hw-collections-ranked-card .hw-home-card-stat-value{
+  font-size:.8rem;
+}
 
 /* Tier 2: discovery category cards (not story cards) */
 .hw-collections-discover{
   margin-top:36px;
   padding-top:28px;
-  border-top:1px solid rgba(253,186,116,.12);
+  border-top:1px solid rgba(var(--hw-gold-rgb), .12);
 }
 
 .hw-collections-discover__title{
   margin:0 0 6px;
   font-size:1.05rem;
-  color:#fff8ef;
+  color:var(--hw-text-strong, #fff8ef);
   letter-spacing:.02em;
 }
 
@@ -434,8 +483,8 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   gap:10px;
   padding:16px 16px 14px;
   border-radius:14px;
-  border:1px solid rgba(253,186,116,.22);
-  background:linear-gradient(180deg, rgba(35,23,17,.82), rgba(22,14,10,.94));
+  border:1px solid rgba(var(--hw-gold-rgb), .22);
+  background:var(--hw-card-face);
   box-shadow:0 10px 26px rgba(0,0,0,.22);
   text-decoration:none;
   color:#fdecd4;
@@ -445,8 +494,8 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 
 .hw-collections-discover-card:hover{
   transform:translateY(-3px);
-  box-shadow:0 14px 32px rgba(249,115,22,.14);
-  border-color:rgba(249,115,22,.38);
+  box-shadow:0 14px 32px rgba(var(--hw-flame-rgb), .14);
+  border-color:rgba(var(--hw-flame-rgb), .38);
 }
 
 .hw-collections-discover-card__icon{
@@ -455,8 +504,8 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   border-radius:10px;
   display:grid;
   place-items:center;
-  background:rgba(249,115,22,.1);
-  border:1px solid rgba(253,186,116,.28);
+  background:rgba(var(--hw-flame-rgb), .1);
+  border:1px solid rgba(var(--hw-gold-rgb), .28);
   color:#f6dcc0;
 }
 
@@ -468,7 +517,7 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 .hw-collections-discover-card__icon .hw-collections-discover-card__hw-icon{
   width:22px;
   height:22px;
-  color:#fdba74;
+  color:var(--hw-gold, #fdba74);
 }
 .hw-collections-discover-card__icon .hw-icon svg{
   stroke-width:1.75;
@@ -477,7 +526,7 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 .hw-collections-discover-card h3{
   margin:0;
   font-size:.95rem;
-  color:#fff8ef;
+  color:var(--hw-text-strong, #fff8ef);
   line-height:1.2;
 }
 
@@ -496,11 +545,11 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 }
 
 .hw-collections-discover-card__covers img{
-  width:44px;
-  height:64px;
+  width:52px;
+  height:76px;
   object-fit:cover;
-  border-radius:6px;
-  border:1px solid rgba(253,186,116,.2);
+  border-radius:7px;
+  border:1px solid rgba(var(--hw-gold-rgb), .2);
   box-shadow:0 4px 10px rgba(0,0,0,.25);
 }
 
@@ -508,7 +557,7 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 .hw-collections-genre{
   margin-top:48px;
   padding-top:36px;
-  border-top:1px solid rgba(253,186,116,.14);
+  border-top:1px solid rgba(var(--hw-gold-rgb), .14);
 }
 
 .hw-collections-genre__head{
@@ -518,7 +567,7 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 .hw-collections-genre__head h2{
   margin:0 0 8px;
   font-size:clamp(1.12rem, 2.4vw, 1.35rem);
-  color:#fff8ef;
+  color:var(--hw-text-strong, #fff8ef);
   letter-spacing:.04em;
 }
 
@@ -562,19 +611,19 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   letter-spacing:.04em;
   text-transform:uppercase;
   color:#ffedd5;
-  background:linear-gradient(180deg, rgba(249,115,22,.18), rgba(24,14,10,.75));
-  box-shadow:0 8px 24px rgba(249,115,22,.12);
+  background:linear-gradient(180deg, rgba(var(--hw-flame-rgb), .18), rgba(24,14,10,.75));
+  box-shadow:0 8px 24px rgba(var(--hw-flame-rgb), .12);
   transition:transform .2s ease, border-color .2s ease, box-shadow .2s ease, color .2s ease;
 }
 .hw-collections-genre-shuffle:hover{
   color:#fffaf0;
-  border-color:rgba(253,186,116,.65);
-  box-shadow:0 10px 28px rgba(249,115,22,.22);
+  border-color:rgba(var(--hw-gold-rgb), .65);
+  box-shadow:0 10px 28px rgba(var(--hw-flame-rgb), .22);
   transform:translateY(-1px);
 }
 .hw-collections-genre-shuffle__icon{
   display:flex;
-  color:#fdba74;
+  color:var(--hw-gold, #fdba74);
 }
 .hw-collections-genre-shuffle__icon svg{
   display:block;
@@ -585,7 +634,7 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   display:inline-flex;
   align-items:center;
   gap:10px;
-  border:1px solid rgba(253,186,116,.32);
+  border:1px solid rgba(var(--hw-gold-rgb), .32);
   background:rgba(10,6,4,.55);
   color:#f0dcc8;
   font-size:.86rem;
@@ -598,12 +647,12 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 }
 .hw-collections-genre-tab__icon{
   display:flex;
-  color:#fdba74;
+  color:var(--hw-gold, #fdba74);
   opacity:.95;
 }
 .hw-collections-genre-tab__icon .hw-icon{
-  width:1.35em;
-  height:1.35em;
+  width:1.65em;
+  height:1.65em;
 }
 .hw-collections-genre-tab__svg{
   display:block;
@@ -613,18 +662,18 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 }
 
 .hw-collections-genre-tab:hover{
-  border-color:rgba(249,115,22,.5);
-  color:#fff8ef;
+  border-color:rgba(var(--hw-flame-rgb), .5);
+  color:var(--hw-text-strong, #fff8ef);
   background:rgba(18,10,6,.72);
 }
 
 .hw-collections-genre-tab.is-active{
-  background:linear-gradient(180deg, rgba(249,115,22,.26), rgba(120,40,12,.2));
-  border-color:rgba(249,115,22,.78);
+  background:linear-gradient(180deg, rgba(var(--hw-flame-rgb), .26), rgba(120,40,12,.2));
+  border-color:rgba(var(--hw-flame-rgb), .78);
   color:#fffaf2;
   box-shadow:
-    0 0 0 1px rgba(249,115,22,.35),
-    0 0 22px rgba(249,115,22,.28),
+    0 0 0 1px rgba(var(--hw-flame-rgb), .35),
+    0 0 22px rgba(var(--hw-flame-rgb), .28),
     0 10px 32px rgba(0,0,0,.35);
 }
 .hw-collections-genre-tab.is-active .hw-collections-genre-tab__icon{
@@ -633,7 +682,7 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 
 .hw-collections-genre-panels{
   position:relative;
-  min-height:min(560px, 62vh);
+  min-height:min(680px, 72vh);
 }
 
 .hw-collections-genre-panel{
@@ -656,16 +705,16 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 .hw-collections-genre-stage{
   display:flex;
   flex-wrap:wrap;
-  gap:22px 28px;
+  gap:24px 32px;
   align-items:stretch;
-  margin-bottom:20px;
+  margin-bottom:24px;
 }
 .hw-collections-genre-aside{
-  flex:1 1 220px;
-  max-width:320px;
-  padding:18px 20px;
+  flex:1 1 240px;
+  max-width:340px;
+  padding:20px 22px;
   border-radius:16px;
-  border:1px solid rgba(253,186,116,.22);
+  border:1px solid rgba(var(--hw-gold-rgb), .22);
   background:linear-gradient(165deg, rgba(40,24,16,.72), rgba(14,9,6,.88));
   box-shadow:0 12px 36px rgba(0,0,0,.28);
 }
@@ -681,7 +730,7 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   margin:0 0 10px;
   font-size:1.35rem;
   font-weight:750;
-  color:#fff8ef;
+  color:var(--hw-text-strong, #fff8ef);
   letter-spacing:.03em;
 }
 .hw-collections-genre-desc{
@@ -701,19 +750,19 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   font-weight:700;
   letter-spacing:.04em;
   text-decoration:none;
-  color:#1a0f08;
-  background:linear-gradient(145deg,#fde68a,#f59e0b);
+  color:var(--hw-cta-ink, #1a0f08);
+  background:linear-gradient(145deg,var(--hw-gold-hover, #fde68a),var(--hw-gold));
   border:1px solid rgba(254,243,199,.9);
-  box-shadow:0 8px 22px rgba(249,115,22,.22);
+  box-shadow:0 8px 22px rgba(var(--hw-flame-rgb), .22);
   transition:transform .2s ease, box-shadow .2s ease;
 }
 .hw-collections-genre-cta:hover{
   transform:translateY(-1px);
-  box-shadow:0 10px 28px rgba(249,115,22,.32);
+  box-shadow:0 10px 28px rgba(var(--hw-flame-rgb), .32);
   color:#120804;
 }
 .hw-collections-genre-rail-wrap{
-  flex:2 1 280px;
+  flex:2.2 1 320px;
   min-width:0;
 }
 .hw-collections-page .hw-collections-genre-rail-wrap .hw-home-card-strip{
@@ -723,13 +772,22 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   max-width:100%;
   box-sizing:border-box;
 }
+.hw-collections-page .hw-collections-genre-rail-wrap .hw-home-card-strip .hw-home-card-grid--scroll{
+  gap:var(--hw-coll-card-gap);
+  padding:4px 4px 10px;
+}
+.hw-collections-page .hw-collections-genre-rail-wrap .hw-home-card-strip .hw-home-strip-nav{
+  width:48px;
+  height:48px;
+  font-size:30px;
+}
 .hw-collections-genre-stats{
   display:grid;
   grid-template-columns:repeat(2, minmax(0,1fr));
   gap:12px 18px;
   padding:16px 18px;
   border-radius:14px;
-  border:1px solid rgba(253,186,116,.18);
+  border:1px solid rgba(var(--hw-gold-rgb), .18);
   background:linear-gradient(180deg, rgba(28,16,10,.55), rgba(10,6,4,.75));
 }
 @media (min-width:900px){
@@ -752,30 +810,31 @@ body.hw-collections-page .hw-collections-page-hero__glow{
 .hw-collections-genre-stat__value{
   font-size:1.05rem;
   font-weight:800;
-  color:#fff4e8;
+  color:var(--hw-text, #fff4e8);
 }
 .hw-collections-genre-stats[data-hw-genre-stats-placeholder="1"] .hw-collections-genre-stat__value{
   opacity:.88;
 }
 
-/* Genre rail: slightly wider + taller cover, gentler crop */
+/* Genre rail: enlarged story cards */
 .hw-collections-page .hw-collections-genre-panel .hw-collections-genre-strip .hw-home-card-grid--scroll > .hw-collections-ranked-card{
-  flex:0 0 184px;
-  max-width:184px;
-  width:184px;
+  flex:0 0 var(--hw-coll-card-w-genre);
+  max-width:var(--hw-coll-card-w-genre);
+  width:var(--hw-coll-card-w-genre);
 }
 .hw-collections-page .hw-collections-genre-panel .hw-collections-genre-strip .hw-collections-ranked-card .hw-home-card{
   width:100%;
   max-width:100%;
   flex:none;
+  border-radius:14px;
 }
 
 .hw-collections-page .hw-collections-genre-panel .hw-collections-genre-strip .hw-home-card-cover{
   display:block;
   position:relative;
   overflow:hidden;
-  min-height:220px;
-  aspect-ratio:2 / 3.12;
+  min-height:280px;
+  aspect-ratio:2 / 3.08;
 }
 .hw-collections-page .hw-collections-genre-panel .hw-collections-genre-strip .hw-home-card-cover img{
   width:100%;
@@ -784,13 +843,25 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   object-position:center 16%;
 }
 
+.hw-collections-page .hw-collections-genre-panel .hw-collections-ranked-card .hw-home-card-body{
+  padding:12px 12px 13px;
+}
 .hw-collections-page .hw-collections-genre-panel .hw-collections-ranked-card .hw-home-card-body h3{
-  font-size:.88rem;
+  font-size:1rem;
+  min-height:2.5em;
+  max-height:2.5em;
+  line-height:1.25;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  white-space:normal;
+}
+.hw-collections-page .hw-collections-genre-panel .hw-collections-ranked-card .hw-home-card-body h3 a{
+  white-space:normal;
 }
 
 /* Visual-only dummy preview cards (WP_DEBUG or HW_COLLECTIONS_LOW_DATA_MODE) */
 .hw-collections-page .hw-home-card.hw-collections-card--dummy-preview{
-  outline:1px dashed rgba(253,186,116,.35);
+  outline:1px dashed rgba(var(--hw-gold-rgb), .35);
   opacity:.96;
 }
 .hw-collections-page .hw-collections-cover-dummy{
@@ -798,10 +869,36 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   width:44px;
   height:64px;
   border-radius:6px;
-  border:1px solid rgba(253,186,116,.28);
-  background:linear-gradient(145deg, rgba(249,115,22,.22), rgba(40,22,14,.75));
+  border:1px solid rgba(var(--hw-gold-rgb), .28);
+  background:linear-gradient(145deg, rgba(var(--hw-flame-rgb), .22), rgba(40,22,14,.75));
   box-shadow:0 4px 10px rgba(0,0,0,.25);
 }
 .hw-collections-page [data-hw-collections-dummy-card="1"]{
   scroll-snap-align:none;
+}
+
+@media (max-width: 720px){
+  body.hw-collections-page{
+    --hw-coll-card-w: clamp(188px, 42vw, 220px);
+    --hw-coll-card-w-genre: clamp(196px, 44vw, 232px);
+    --hw-coll-card-gap: 14px;
+    --hw-coll-rank-badge-min: 34px;
+    --hw-coll-rank-badge-h: 40px;
+  }
+  .hw-collections-page .hw-collections-tier1 .hw-home-card-strip .hw-home-strip-nav,
+  .hw-collections-page .hw-collections-genre-rail-wrap .hw-home-card-strip .hw-home-strip-nav{
+    width:42px;
+    height:42px;
+    font-size:26px;
+  }
+  .hw-collections-genre-panels{
+    min-height:min(620px, 68vh);
+  }
+  .hw-collections-genre-stage{
+    gap:18px 20px;
+  }
+  .hw-collections-genre-aside{
+    max-width:none;
+    flex:1 1 100%;
+  }
 }

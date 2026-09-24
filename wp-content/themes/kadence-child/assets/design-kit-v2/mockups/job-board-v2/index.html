@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jobs Board mockups v2 — index</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
+  <style>
+    .intro { max-width: 40rem; }
+    .intro h1 { font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 0.5rem; }
+    .cards { display: grid; gap: 0.8rem; margin-top: 1.4rem; max-width: 44rem; }
+    .cards a {
+      display: block;
+      padding: 1.05rem 1.15rem;
+      border-radius: 14px;
+      background: var(--elevated);
+      box-shadow: var(--shadow);
+    }
+    .cards a:hover { transform: translateY(-1px); }
+    .cards strong { display: block; font-size: 1.05rem; margin-bottom: 0.2rem; }
+    .cards span { color: var(--ink-soft); font-size: 0.92rem; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="geo-canvas geo-lattice" aria-hidden="true"></div>
+    <div class="geo-grain" aria-hidden="true"></div>
+    <div class="wrap">
+      <p class="kicker">Design kit · not live</p>
+      <div class="intro">
+        <h1>Jobs Board geometric mockups</h1>
+        <p class="lede">Four CSS-only directions for the browse hub. Ivory Ember by default; Night Kiln is a Cinder-pack option. No Recraft, no watercolor wash, no dummy catalog titles on empty slots.</p>
+      </div>
+      <div class="cards">
+        <a href="01-plaque-wall.html"><strong>01 · Plaque wall</strong><span>Notice-board metaphor. Hung plaques, diamond slot pips, charcoal kiln rail for official jobs.</span></a>
+        <a href="02-ticket-bench.html"><strong>02 · Ticket bench</strong><span>Commission desk. Perforated work orders with an escrow stub as the hero.</span></a>
+        <a href="03-door-arcade.html"><strong>03 · Door arcade</strong><span>Walkable bays. CSS doors + lintels; empty bay is a vessel. Closest to the deferred doorways shell.</span></a>
+        <a href="04-night-kiln.html"><strong>04 · Night kiln</strong><span>Cinder atmosphere: concentric ember core, glass featured job, dense night list.</span></a>
+      </div>
+      <p class="meta" style="margin-top:1.4rem">Live page remains <code>/job-board/</code>. These files are comps only.</p>
+    </div>
+  </div>
+</body>
+</html>

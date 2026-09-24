@@ -1,19 +1,13 @@
 <?php
-if (php_sapi_name() !== 'cli') {
-    exit('CLI only');
-}
 require dirname(__DIR__, 4) . '/wp-load.php';
-require dirname(__DIR__) . '/PHP/HearthWriteImportParsers.php';
+require get_stylesheet_directory() . '/PHP/HearthWriteImportParsers.php';
 
-$file = $argv[1] ?? dirname(__DIR__) . '/tests/import/fixtures/title-before-ch1.txt';
-$text = file_get_contents($file);
-$result = hw_import_parse_text($text);
-echo wp_json_encode([
-    'file' => basename($file),
-    'title' => $result['title'],
-    'chapter_count' => count($result['chapters']),
-    'chapters' => array_map(function ($c) {
-        return ['title' => $c['title'], 'wc' => $c['word_count']];
-    }, $result['chapters']),
-    'warnings' => $result['warnings'],
-], JSON_PRETTY_PRINT) . "\n";
+$file = get_stylesheet_directory() . '/tests/import/fixtures/prologue-epilogue.txt';
+$r = hw_import_parse_text(file_get_contents($file));
+echo 'ok=' . (!empty($r['ok']) ? '1' : '0') . PHP_EOL;
+echo 'title=' . ($r['title'] ?? '') . PHP_EOL;
+echo 'chapters=' . count($r['chapters'] ?? []) . PHP_EOL;
+foreach ($r['chapters'] as $c) {
+    echo $c['order'] . '|' . $c['title'] . '|wc=' . $c['word_count'] . '|preview=' . substr(wp_strip_all_tags($c['content']), 0, 60) . PHP_EOL;
+}
+echo 'warnings=' . implode(' | ', $r['warnings'] ?? []) . PHP_EOL;

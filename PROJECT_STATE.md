@@ -4,6 +4,19 @@
 **Theme stack:** Parent **Kadence** + **Kadence Child** (`wp-content/themes/kadence-child`).  
 **CMS plugins present in tree:** **Pods**, **WPCode** (`insert-headers-and-footers`), Kadence ecosystem, Wordfence, etc.
 
+## Closed beta branches
+
+| Branch | Role |
+|--------|------|
+| `main` | What the hoster deploys. Closed-beta testers see this after a promote. |
+| `develop` | Local XAMPP feature work at `C:\xampp\htdocs\WordPressWebsite`. Never live until promoted to `main`. |
+
+Freeze point: `a2f8e3601e7b244bad481039ed7b81ec5ae280c0` (`a2f8e36`, "Snapshot: commit accumulated working-tree changes") on the former working branch `pre-market-launch-snapshot`. After `main` and `develop` exist, treat `pre-market-launch-snapshot` as legacy. Do not use it for new work.
+
+Promote path: [`docs/closed-beta-promote.md`](docs/closed-beta-promote.md).
+
+_Last reviewed: 2026-09-24._
+
 ## Hearthwrite code location
 
 All first-party Hearthwrite PHP/JS/CSS lives under the child theme:
@@ -48,5 +61,6 @@ Duplicate sources of truth (WPCode paste + theme files) caused debugging instabi
 | `docs/backend-platform.md` | Platform contract + how to run infra |
 | `docs/engineering-infrastructure-audit.md` | Infra inventory / gaps |
 | `docs/ops-runbook.md` | Deploy checklist, cron, backups, smoke |
+| `docs/closed-beta-promote.md` | Closed beta: `develop` → `main` promote |
 
-_Last reviewed against repository filesystem — 2026-08-21._
+_Last reviewed against repository filesystem — 2026-09-24._

@@ -1,0 +1,491 @@
+.hw-home-app {
+  /*
+   * Canonical story-cover ratio (all breakpoints):
+   *   width / height = 2 / 3  →  --hw-card-aspect
+   */
+  --hw-home-cover-aspect: var(--hw-card-aspect, 2 / 3);
+
+  --hw-home-stage: 1600px;
+  --hw-stage-wide: var(--hw-home-stage);
+  --hw-stage-usable: min(var(--hw-home-stage), 100%);
+  --hw-home-section-gap: clamp(0.85rem, 1.4vw, 1.25rem);
+  --hw-section-gap: var(--hw-home-section-gap);
+
+  /* Quiet section shells — nearly canvas, soft lift only */
+  --hw-home-shell-bg: color-mix(in srgb, var(--hw-elevated) 14%, var(--hw-bg));
+  --hw-home-shell-border: color-mix(in srgb, var(--hw-border) 18%, transparent);
+  --hw-home-shell-radius: 1.25rem;
+  --hw-home-shell-pad: clamp(0.7rem, 1vw, 0.95rem);
+  --hw-home-shell-shadow:
+    0 1px 0 color-mix(in srgb, #fff 35%, transparent),
+    0 8px 20px rgba(33, 27, 22, 0.035),
+    0 2px 6px rgba(33, 27, 22, 0.025);
+
+  --hw-home-top-inset: 0.45rem;
+  /* First viewport = hero + popular only (all resolutions). */
+  --hw-home-first-h: calc(
+    100svh
+    - var(--hw-global-nav-h)
+    - var(--hw-home-top-inset)
+    - var(--wp-admin--admin-bar--height, 0px)
+  );
+
+  /* Homepage type scale */
+  --hw-home-label: clamp(0.74rem, 0.68rem + 0.2vw, 0.85rem);
+  --hw-home-title: clamp(0.95rem, 0.86rem + 0.3vw, 1.1rem);
+  --hw-home-meta: clamp(0.74rem, 0.68rem + 0.18vw, 0.86rem);
+  --hw-home-body: clamp(0.88rem, 0.82rem + 0.22vw, 0.98rem);
+  --hw-home-display: clamp(2.15rem, 1.35rem + 2.2vw, 3.45rem);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  padding:
+    calc(var(--hw-global-nav-h) + var(--hw-home-top-inset))
+    clamp(0.55rem, 1.2vw, 1rem)
+    var(--hw-space-3xl);
+  background: transparent;
+  color: var(--hw-text);
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+.hw-home-app--evening-desk {
+  background:
+    radial-gradient(ellipse 45% 40% at 88% 8%, rgba(var(--hw-accent-rgb), 0.12), transparent 55%),
+    radial-gradient(ellipse 50% 32% at 10% 6%, rgba(201, 168, 130, 0.08), transparent 50%),
+    transparent;
+  overflow-x: visible;
+}
+
+.hw-home-app__stage {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.35rem, 2.2vw, 2rem);
+  width: 100%;
+  max-width: var(--hw-stage-usable);
+  margin-inline: auto;
+  container-type: inline-size;
+  container-name: hw-home-stage;
+}
+
+.hw-home-first-view {
+  /*
+   * Width-only desk scale:
+   *   SMALL    < 1920  — short Popular, larger hero Continue
+   *   STANDARD = 1920  — shorter hero, taller Popular rail
+   *   LARGE    > 1920  — tallest Popular; Continue cover fills book
+   */
+  --hw-home-popular-h: clamp(12.5rem, 17vh, 15rem);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--hw-home-popular-h);
+  gap: clamp(0.55rem, 0.9vw, 0.85rem);
+  width: 100%;
+  height: var(--hw-home-first-h);
+  max-height: var(--hw-home-first-h);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.hw-home-first-view > [data-hw-section="home.evening-desk"] {
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.hw-home-app .hw-home-popular {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.hw-home-app .hw-home-popular .hw-story-card__stats {
+  display: none;
+}
+
+/* Popular card chrome — small / standard / large (width-only). */
+.hw-home-app .hw-home-popular__item {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.hw-home-app .hw-home-popular__item .hw-story-card--layout-rail {
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+
+.hw-home-app .hw-home-popular__item .hw-story-card__cover {
+  aspect-ratio: var(--hw-home-cover-aspect, 2 / 3);
+  width: 100%;
+  height: auto;
+}
+
+/* Modal path only — never show hover blurbs on Popular. */
+.hw-home-app .hw-home-popular .hw-story-card__blurb {
+  display: none;
+}
+
+.hw-home-app .hw-home-popular .hw-story-card__rank {
+  display: none;
+}
+
+.hw-home-app .hw-home-popular .hw-home-popular__item .hw-story-card__body {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0.18rem;
+  padding-bottom: 0;
+  gap: 0.04rem;
+}
+
+.hw-home-app .hw-home-popular .hw-home-popular__item .hw-story-card__title {
+  margin: 0;
+}
+
+.hw-home-app .hw-home-popular .hw-home-popular__item .hw-story-card__meta {
+  margin: 0;
+}
+
+.hw-home-app .hw-home-popular--standard .hw-home-popular__item .hw-story-card__title,
+.hw-home-app .hw-home-popular--large .hw-home-popular__item .hw-story-card__title {
+  font-size: clamp(0.78rem, 0.72rem + 0.16vw, 0.92rem);
+  line-height: 1.22;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.hw-home-app .hw-home-popular--standard .hw-home-popular__item .hw-story-card__meta,
+.hw-home-app .hw-home-popular--large .hw-home-popular__item .hw-story-card__meta {
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.hw-home-app .hw-home-popular--small .hw-home-popular__item .hw-story-card__title {
+  font-size: clamp(0.66rem, 0.62rem + 0.1vw, 0.76rem);
+  line-height: 1.18;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.hw-home-app .hw-home-popular--small .hw-home-popular__item .hw-story-card__meta {
+  font-size: 0.6rem;
+  line-height: 1.15;
+}
+
+.hw-home-app .hw-home-popular__viewport {
+  padding-bottom: 0.25rem;
+}
+
+.hw-home-app .hw-home-popular__titles .hw-text--title {
+  font-size: clamp(1.05rem, 0.9rem + 0.4vw, 1.3rem);
+}
+
+.hw-home-app .hw-home-popular__nav-btn {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+/* Quiet section shells — soft lift, not parchment slabs. */
+.hw-home-app .hw-home-slot {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--hw-home-shell-pad);
+  border-radius: var(--hw-home-shell-radius);
+  border: 1px solid var(--hw-home-shell-border);
+  background: var(--hw-home-shell-bg);
+  box-shadow: var(--hw-home-shell-shadow);
+}
+
+.hw-home-mid-pair {
+  --hw-home-mid-h: 42rem;
+  --hw-home-tags-h: 9.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1rem, 1.8vw, 1.75rem);
+  align-items: stretch;
+  width: 100%;
+  height: var(--hw-home-mid-h);
+  min-height: var(--hw-home-mid-h);
+  max-height: var(--hw-home-mid-h);
+}
+
+.hw-home-mid-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+}
+
+.hw-home-slot--gems {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.hw-home-slot--gems .hw-hidden-gems {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.hw-home-slot--gems .hw-hidden-gems__head {
+  flex-shrink: 0;
+}
+
+.hw-home-slot--gems .hw-hidden-gems__panel {
+  /* Fill remaining slot — no dead band under the inner panel. */
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  --hw-gem-panel-h: 100%;
+}
+
+.hw-home-app .hw-home-slot--spine {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.hw-home-app .hw-home-slot--tags {
+  flex: 0 0 var(--hw-home-tags-h);
+  height: var(--hw-home-tags-h);
+  max-height: var(--hw-home-tags-h);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.hw-home-slot--latest {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.hw-home-slot--tags .hw-popular-tags {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.hw-home-slot--tags .hw-popular-tags__list {
+  flex: 0 1 auto;
+  align-content: flex-start;
+  align-items: flex-start;
+  gap: 0.28rem 0.45rem;
+  min-height: 0;
+  overflow: hidden;
+  scrollbar-width: none;
+}
+
+.hw-home-slot--latest .hw-latest-updates,
+.hw-home-slot--latest .hw-latest-updates__panel {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.hw-home-slot--latest .hw-latest-updates__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  scrollbar-width: none;
+}
+
+.hw-home-slot--tags .hw-popular-tags__list::-webkit-scrollbar,
+.hw-home-slot--latest .hw-latest-updates__list::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Latest titles — quieter, less bulky. */
+.hw-home-app .hw-latest-updates__story,
+.hw-home-app .hw-latest-updates__story.hw-text--title {
+  font-family: var(--hw-font-ui, system-ui, sans-serif);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.22;
+}
+
+.hw-home-app .hw-latest-updates__row {
+  min-height: 2.85rem;
+  padding: 0.28rem 0.1rem;
+  gap: 0.55rem;
+}
+
+.hw-home-app .hw-latest-updates__cover {
+  width: 2.4rem;
+}
+
+.hw-home-app [data-hw-section="home.cta"] {
+  margin-top: 0.15rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.hw-home-app .hw-home-cta {
+  border-radius: clamp(1.1rem, 1.6vw, 1.65rem);
+}
+
+@media (min-width: 1681px) {
+  .hw-home-app {
+    --hw-home-stage: 1680px;
+  }
+
+  .hw-home-mid-pair {
+    --hw-home-mid-h: 44rem;
+    --hw-home-tags-h: 13rem;
+  }
+}
+
+/* STANDARD: exactly 1920 wide — shorter hero, taller Popular */
+@media (min-width: 1920px) and (max-width: 1920px) {
+  .hw-home-app {
+    --hw-home-stage: 1760px;
+  }
+
+  .hw-home-app.hw-stage--ad-aware {
+    --hw-stage-usable: min(
+      var(--hw-home-stage),
+      calc(100vw - 2 * var(--hw-ad-rail))
+    );
+  }
+
+  .hw-home-first-view {
+    --hw-home-popular-h: clamp(22rem, 27vh, 25.5rem);
+  }
+
+  .hw-home-mid-pair {
+    --hw-home-mid-h: 46rem;
+  }
+}
+
+/* LARGE: wider than 1920 */
+@media (min-width: 1921px) {
+  .hw-home-app {
+    --hw-home-stage: 1760px;
+  }
+
+  .hw-home-app.hw-stage--ad-aware {
+    --hw-stage-usable: min(
+      var(--hw-home-stage),
+      calc(100vw - 2 * var(--hw-ad-rail))
+    );
+  }
+
+  .hw-home-first-view {
+    --hw-home-popular-h: clamp(28rem, 36vh, 34rem);
+  }
+
+  .hw-home-mid-pair {
+    --hw-home-mid-h: 46rem;
+  }
+}
+
+/* SMALL short viewports: shrink Popular further so Continue hero grows. */
+@media (max-width: 1919px) and (max-height: 900px) and (min-width: 981px) {
+  .hw-home-first-view {
+    --hw-home-popular-h: clamp(11rem, 18vh, 12.75rem);
+  }
+}
+
+@media (max-width: 980px) {
+  .hw-home-first-view {
+    grid-template-rows: auto auto;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .hw-home-app .hw-home-popular {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .hw-home-app .hw-home-mid-pair {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .hw-home-app .hw-home-mid-stack {
+    height: auto;
+  }
+
+  .hw-home-app .hw-home-slot--gems,
+  .hw-home-app .hw-home-slot--tags,
+  .hw-home-app .hw-home-slot--latest {
+    height: auto;
+    max-height: none;
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .hw-home-app .hw-home-slot--tags {
+    height: auto;
+    max-height: none;
+  }
+
+  .hw-home-app .hw-home-slot--tags .hw-popular-tags__list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .hw-home-app .hw-home-slot--tags .hw-popular-tags,
+  .hw-home-app .hw-home-slot--latest .hw-latest-updates,
+  .hw-home-app .hw-home-slot--latest .hw-latest-updates__panel,
+  .hw-home-app .hw-home-slot--latest .hw-latest-updates__list {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 720px) {
+  .hw-home-app .hw-home-slot--tags {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .hw-home-app {
+    padding-inline: 0.65rem;
+  }
+}

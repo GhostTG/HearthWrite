@@ -1,31 +1,45 @@
 ---
-description: Use Recraft for graphic design on visually intensive Hearthwrite UI work
+description: Default mockups/designs to geometric CSS; Recraft only when explicitly requested
 alwaysApply: true
 ---
 
-# Recraft for visual-intensive work
+# Mockups & visuals — CSS first, Recraft on request
 
-When a task is **visually intensive** (new page chrome, podium/trophy art, ornate frames, atmospheric panels, badges, shelf ornaments, mockup drafts, or any UI that needs custom illustration beyond CSS gradients), **use the Recraft MCP (`user-recraft`) before approximating with CSS alone**.
+## Default (mockups and design revisions)
 
-## Required workflow
+When drafting mockups or revising designs, **do not create AI-generated illustrations** unless the user explicitly asks for them (e.g. Recraft, illustrated hero, custom badges/ornaments).
 
-1. **Draft with Recraft** — generate mockups and/or isolated assets (transparent PNGs via `remove_background` when overlays are needed).
+**Default to geometric / CSS designs:**
+
+- Layout, type, spacing, and chrome via existing tokens and scoped CSS
+- Gradients, soft shapes, borders, grain, and simple geometric motifs — not generative images
+- HTML/CSS (or React catalog) mockups over raster AI comps
+- Do not call Recraft, other image generators, or invent stand-in AI art “for polish”
+
+**Do not** use or revive **Hearth Wash** (watercolor atmosphere direction). It is retired.
+
+## When Recraft is allowed
+
+Only when the user **explicitly** requests AI illustration / Recraft / custom art (podium/trophy art, frames, panels, badges, ornaments, or other assets beyond CSS).
+
+Then use the Recraft MCP (`user-recraft`):
+
+1. **Draft with Recraft** — generate assets (transparent PNGs via `remove_background` when overlays are needed).
 2. **Save into the theme** — typically `wp-content/themes/kadence-child/assets/` (e.g. `assets/rankings/`, `assets/design-kit-v2/mockups/`).
-3. **Compose in PHP/CSS** — wire the Recraft files as `background-image` / `<img>` overlays; keep layout and interaction in code.
-4. **Do not** ship CSS-only stand-ins (fake laurels, flat “frames”, emoji medals) when Recraft assets are expected for that surface.
+3. **Compose via paint owner** — React hubs → `frontend/` catalog/sections; PHP shells → theme CSS / `<img>`. Do not add hub card skins to PHP CSS when React owns that surface.
+4. **Do not** ship emoji medals or crude CSS fakes **when Recraft assets were requested** for that surface.
+5. Follow the **user’s stated brief** for medium/style. Do not default to Hearth Wash watercolor.
 
-## Art direction (primary)
+## Brand constraints (when AI art is opted in)
 
-Canonical brief + Recraft prompt pack: [`docs/art-direction.md`](../../docs/art-direction.md) (**Hearth Wash**).
+- Palette: charcoal + cream + ember amber; avoid purple and neon
+- Interactive UI stays modern glass/matte product chrome — not aged parchment / wax seals
+- Prefer geometric or clean graphic assets that compose with CSS tokens over painterly full-bleed washes unless the user asks otherwise
 
-Lean into this for **all new site art** (heroes, banners, atmospheres, mockups), not only Communities:
-
-1. **Watercolor-first** — soft washes, gentle pigment blooms, painterly edges **in the illustration**. Prefer watercolor / ink-wash over hard concept-art fantasy rendering.
-2. **Less high fantasy** — cozy contemporary reading rooms, studies, cafés, windows, hearths, bookshelves, weather/landscape mood. Avoid dragons, runes, armor, ornate medieval chrome unless the surface explicitly needs it.
-3. **Polished UI chrome** — cards, lists, composers, and panels are modern product UI: soft rounded corners, clean borders, matte charcoal / glass surfaces, ember accents. **Do not** style interactive UI as rugged aged parchment, torn paper, deckled edges, wax seals, or brass filigree frames.
-4. **Split the roles** — watercolor = atmosphere & hero art; CSS/UI = refined structure. Keep Hearthwrite charcoal + cream + ember amber; avoid purple and neon orange.
+Legacy Recraft prompt notes in `docs/art-direction.md` are **historical only**.
 
 ## Scope
 
-- Applies to redesigns and polish of branded surfaces (rankings, library shelves ornaments, hero atmosphere, badges, etc.).
-- Does **not** require Recraft for pure logic bugs, AJAX, or minor spacing tweaks on already-final art.
+- Default CSS/geometric path applies to mockups, redesign drafts, and routine UI polish.
+- Recraft path applies only after an explicit illustration ask.
+- Pure logic bugs, AJAX, and minor spacing tweaks never need Recraft.

@@ -1,0 +1,45 @@
+.hw-text {
+  margin: 0;
+  color: var(--hw-text);
+}
+
+.hw-text--hero {
+  font-family: var(--hw-font-display);
+  font-size: var(--hw-type-hero);
+  font-weight: 600;
+  line-height: var(--hw-leading-tight);
+  color: var(--hw-text-strong);
+}
+
+.hw-text--title {
+  font-family: var(--hw-font-display);
+  font-size: var(--hw-type-xl);
+  font-weight: 600;
+  line-height: var(--hw-leading-tight);
+  color: var(--hw-text-strong);
+}
+
+.hw-text--body {
+  font-family: var(--hw-font-body);
+  font-size: var(--hw-type-md);
+  font-weight: 400;
+  line-height: var(--hw-leading-body);
+  color: var(--hw-text-soft);
+}
+
+.hw-text--meta {
+  font-family: var(--hw-font-ui);
+  font-size: var(--hw-type-sm);
+  font-weight: 500;
+  line-height: var(--hw-leading-meta);
+  color: var(--hw-muted);
+}
+
+.hw-text--label {
+  font-family: var(--hw-font-ui);
+  font-size: var(--hw-type-xs);
+  font-weight: 600;
+  letter-spacing: var(--hw-tracking-kicker);
+  text-transform: uppercase;
+  color: var(--hw-accent);
+}

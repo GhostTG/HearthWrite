@@ -1,0 +1,24 @@
+/** Mirrors PHP hw_home_get_story_card_data(). */
+export type CardDTO = {
+  id: number;
+  title: string;
+  url: string;
+  cover: string;
+  author: string;
+  genre: string;
+  rating: number;
+  readers: number;
+  views: number;
+  excerpt: string;
+  /** All genre labels when hydrated for featured surfaces. */
+  genres?: string[];
+  /** Story tag labels (story_tag taxonomy). */
+  tags?: string[];
+  /** Reader recommend percentage (0–100). */
+  recommend_percent?: number;
+  last_chapter?: string;
+  chapter_url?: string;
+  updated_label?: string;
+  /** Presentation-only filler; never a ranked catalog row. */
+  is_dummy?: boolean;
+};

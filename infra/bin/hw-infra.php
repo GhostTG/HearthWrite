@@ -4,7 +4,13 @@
  * HearthWrite infrastructure CLI.
  *
  * Usage:
- *   php infra/bin/hw-infra.php health|drift|integrity|perf|report|all [--json] [--ci]
+ *   php infra/bin/hw-infra.php health|drift|integrity|perf|test|migrate|report|all [--json] [--ci]
+ *   php infra/bin/hw-infra.php migrate [--dry-run|--apply] [--json]
+ *
+ * `test` runs the code quality gate (PHPUnit, PHPStan, PHPCS). It is excluded
+ * from `all`/`report` so the daily ops probe stays fast.
+ *
+ * `migrate` defaults to dry-run. Pass `--apply` to run pending schema migrations.
  *
  * Exit: 0 = pass/warning, 1 = fail.
  * --ci: also fail on path_case warnings and active WPCode paste overlaps (deploy gate).
@@ -18,15 +24,25 @@ $infra_root = dirname(__DIR__);
 require $infra_root . '/lib/Status.php';
 require $infra_root . '/lib/Report.php';
 require $infra_root . '/lib/Bootstrap.php';
+require $infra_root . '/lib/PhpFunctions.php';
+require $infra_root . '/lib/AjaxInventory.php';
+require $infra_root . '/lib/SnapshotState.php';
 require $infra_root . '/checks/health/HealthCheck.php';
 require $infra_root . '/checks/architecture/DriftCheck.php';
 require $infra_root . '/checks/database/IntegrityCheck.php';
+require $infra_root . '/checks/database/MigrateCheck.php';
 require $infra_root . '/checks/perf/PerfCheck.php';
+require $infra_root . '/checks/quality/QualityCheck.php';
 
 $args = array_slice($argv, 1);
 $as_json = in_array('--json', $args, true);
 $as_ci = in_array('--ci', $args, true);
-$args = array_values(array_filter($args, static fn($a) => $a !== '--json' && $a !== '--ci'));
+$apply_migrate = in_array('--apply', $args, true);
+// --dry-run is the default for migrate; keep the flag so scripts can be explicit.
+$args = array_values(array_filter(
+    $args,
+    static fn($a) => !in_array($a, ['--json', '--ci', '--apply', '--dry-run'], true)
+));
 $cmd = $args[0] ?? 'report';
 
 $reports_dir = HwInfra_Bootstrap::reportsDir();
@@ -59,6 +75,15 @@ switch ($cmd) {
         break;
     case 'perf':
         $reports[] = $run('Performance', 'hw_infra_run_perf');
+        break;
+    case 'test':
+    case 'quality':
+        $reports[] = $run('Code Quality', 'hw_infra_run_quality');
+        break;
+    case 'migrate':
+        $reports[] = $run('Schema Migrate', static function (HwInfra_Report $report) use ($apply_migrate): void {
+            hw_infra_run_migrate($report, ['apply' => $apply_migrate]);
+        });
         break;
     case 'all':
     case 'report':

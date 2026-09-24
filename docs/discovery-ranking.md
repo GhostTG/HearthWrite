@@ -8,9 +8,11 @@ Engineering reference for **how stories get scored**, **how those scores are nor
 | **Site benchmarks + list composites** | [`HearthWriteRankingBenchmarks.php`](../wp-content/themes/kadence-child/PHP/HearthWriteRankingBenchmarks.php) |
 | **Popularity recompute in snapshots** | [`HearthWriteCoreSystems.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCoreSystems.php) — `hw_home_compute_popularity_score()`, `hw_collections_build_snapshot_v1()` |
 
-Related: [`tracking-system.md`](tracking-system.md) (event → meta pipeline), [`homepage-architecture.md`](homepage-architecture.md) (snapshot consumption, gates), [`stats-taxonomy.md`](stats-taxonomy.md) (public score family vs raw facts).
+Related: [`tracking-system.md`](tracking-system.md) (event → meta pipeline), [`homepage-architecture.md`](homepage-architecture.md) (snapshot consumption, gates), [`stats-taxonomy.md`](stats-taxonomy.md) (public score family vs raw facts), [`quest-board-system.md`](quest-board-system.md) (Callings discovery quarantine).
 
 **Public discovery policy:** Consistency replaces Rising on rankings/Collections/Explore. Strongest Fans is retired as a public shelf (legacy URLs → Trending). `hw_fandom_score` / `hw_rising_score` may remain computed for internal benchmarks. Story **Fan Score** (Studio) and reader **Dedication** badges (community) are documented in stats-taxonomy.md.
+
+**Callings / Job Board quarantine (shipped):** Board page traffic, prize-pool size, boost spend, and **calling-attributed** product actions must **not** feed `hw_tracking_recalc_discovery()`, snapshot popularity, or ranking-facing story counters. Writers consult `hw_calling_score_quarantine(user, story)` / `hw_discovery_ingest_allowed()` (claim-active + 24h cooldown). Organic-only inputs remain the SoT for rankings. Board boosts are capped **overlay placement** only — never rewrite score meta. See [`quest-board-system.md`](quest-board-system.md).
 
 ## Document titles (SEO)
 
@@ -35,7 +37,7 @@ Explore syncs **shareable** params (`genre`, `sort_by`, `search`) to the address
 3. **Site-relative baselines:** Two mechanisms provide **p50…p99 style baselines**: (a) transient **`hw_discovery_benchmarks`** from **`hw_tracking_recompute_discovery_benchmarks()`** (hourly), and (b) option **`hw_ranking_site_benchmarks_v1`** from snapshot jobs via **`hw_ranking_persist_site_benchmarks_option()`**.
 4. **Confidence dampening:** Several headline scores multiply a **base formula** by a **confidence factor** derived from how the story compares to site p75 unique readers and recent-readership baselines—reducing **noise from tiny samples**.
 5. **Popularity is snapshot-owned:** **`hw_popularity_score`** is written during **homepage / collections snapshot builds** (`hw_home_compute_popularity_score`), blending empirical percentile ranks—distinct from tracking’s momentum/hidden/binge scores.
-6. **Explore REST sorts:** `hw_explore_sort_map()` exposes public-family keys: `momentum`, `consistency`, `popularity`, `hidden_gem`, `bingeability`, `critical`/`acclaim` (plus legacy catalog sorts). Public `rising` / `fandom` sorts are retired. No new score inventors at query time — meta only. Explore UI surfaces these as **suggested ranking lanes** under search (`hw_explore_suggested_lanes()` → `sort_by`).
+6. **Explore REST sorts:** `hw_explore_sort_map()` exposes public-family keys: `momentum`, `consistency`, `popularity`, `hidden_gem`, `bingeability`, `critical`/`acclaim`, plus catalog sorts (`title_az` / `title_za`, `word_count` / `word_count_asc`, `chapters`, `oldest`, legacy counters). Public `rising` / `fandom` sorts are retired. No new score inventors at query time — meta only. Explore UI: **ranking lanes** under search (`hw_explore_suggested_lanes()` / `simple_sort_options`) for discovery lists; **Sort by** uses `catalog_sort_options` (title, word count, etc.) with a shared **Asc/Desc** toggle (`?sort_dir=`), not duplicate high/low options. Lane and catalog Sort by are independent (`?lane=` + `?sort_by=`). Empty Sort by = ranking order for the active lane.
 
 ---
 

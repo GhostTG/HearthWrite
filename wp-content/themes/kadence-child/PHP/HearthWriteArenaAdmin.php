@@ -1,6 +1,6 @@
 <?php
 /**
- * Weekly Prompts — admin CPT metaboxes, queue, config.
+ * Weekly Prompt — admin CPT metaboxes, queue, config.
  */
 if (!defined('ABSPATH')) {
     exit;

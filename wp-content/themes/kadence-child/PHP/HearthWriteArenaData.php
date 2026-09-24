@@ -1,6 +1,6 @@
 <?php
 /**
- * Weekly Prompts — queries, sanitize, votes, leaderboard.
+ * Weekly Prompt — queries, sanitize, votes, leaderboard.
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -191,6 +191,9 @@ function hw_arena_save_submission($prompt_id, $user_id, $title, $content, $statu
         }
         if (($status === 'published' || $status === 'submitted') && (string) $existing['status'] !== 'published') {
             hw_arena_recount_prompt_submissions($prompt_id);
+            if (function_exists('hw_arena_ensure_entry_discussion_topic')) {
+                hw_arena_ensure_entry_discussion_topic($submission_id);
+            }
         }
         return $submission_id;
     }
@@ -226,6 +229,9 @@ function hw_arena_save_submission($prompt_id, $user_id, $title, $content, $statu
     $id = (int) $wpdb->insert_id;
     if ($insert['status'] === 'published') {
         hw_arena_recount_prompt_submissions($prompt_id);
+        if (function_exists('hw_arena_ensure_entry_discussion_topic')) {
+            hw_arena_ensure_entry_discussion_topic($id);
+        }
     }
     return $id;
 }
@@ -307,6 +313,7 @@ function hw_arena_toggle_vote($submission_id, $user_id) {
     if ($existing) {
         $wpdb->delete($votes, ['id' => (int) $existing], ['%d']);
         $count = hw_arena_recount_submission_votes($submission_id);
+        do_action('hw_arena_vote_toggled', $submission_id, $user_id, false);
         $used = hw_arena_user_vote_count_for_prompt($prompt_id, $user_id);
         return [
             'active' => false,
@@ -340,6 +347,7 @@ function hw_arena_toggle_vote($submission_id, $user_id) {
     if (function_exists('hw_arena_progress_on_vote')) {
         hw_arena_progress_on_vote($prompt_id, $submission_id, $user_id, (int) $sub['user_id']);
     }
+    do_action('hw_arena_vote_toggled', $submission_id, $user_id, true);
     $used_after = hw_arena_user_vote_count_for_prompt($prompt_id, $user_id);
     return [
         'active' => true,
@@ -522,6 +530,13 @@ function hw_arena_get_homepage_card() {
             'excerpt' => __('A new Weekly Prompt will appear here soon.', 'default'),
             'participants' => 0,
             'url' => hw_arena_url(),
+            'past_url' => add_query_arg(
+                [
+                    'hw_arena_view' => 'leaderboard',
+                    'hw_arena_lb' => 'alltime',
+                ],
+                hw_arena_url()
+            ),
             'ends_at' => '',
             'time_remaining' => '',
         ];
@@ -552,6 +567,13 @@ function hw_arena_get_homepage_card() {
         'theme' => $meta['theme'],
         'participants' => (int) $meta['submission_count'],
         'url' => hw_arena_url(),
+        'past_url' => add_query_arg(
+            [
+                'hw_arena_view' => 'leaderboard',
+                'hw_arena_lb' => 'alltime',
+            ],
+            hw_arena_url()
+        ),
         'ends_at' => $meta['ends_at'],
         'time_remaining' => $remain,
     ];
@@ -827,3 +849,91 @@ function hw_arena_datetime_local_value($mysql) {
     }
     return date_i18n('Y-m-d\TH:i', $ts);
 }
+
+/**
+ * Ensure a canonical community discussion topic for a published Weekly Prompt entry.
+ * Scope: prompt_entry / submission id — reuses community replies/votes/reactions.
+ *
+ * @return int Topic ID, or 0 on failure.
+ */
+function hw_arena_ensure_entry_discussion_topic($submission_id) {
+    global $wpdb;
+    $submission_id = (int) $submission_id;
+    if ($submission_id <= 0 || !function_exists('hw_community_table')) {
+        return 0;
+    }
+    $sub = hw_arena_get_submission($submission_id);
+    if (!$sub || (string) ($sub['status'] ?? '') !== 'published') {
+        return 0;
+    }
+    $topics_t = hw_community_table('hw_community_topics');
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topics_t)) !== $topics_t) {
+        return 0;
+    }
+    $existing_id = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT id FROM {$topics_t}
+         WHERE scope_type = 'prompt_entry' AND scope_id = %d AND status <> 'hidden'
+         ORDER BY id ASC LIMIT 1",
+        $submission_id
+    ));
+    if ($existing_id > 0) {
+        return $existing_id;
+    }
+    $title = trim((string) ($sub['title'] ?? ''));
+    if ($title === '') {
+        $title = __('Weekly Prompt response', 'default');
+    }
+    $title = mb_substr($title, 0, 120);
+    $author_id = (int) ($sub['user_id'] ?? 0);
+    $now = current_time('mysql');
+    $ok = $wpdb->insert(
+        $topics_t,
+        [
+            'scope_type' => 'prompt_entry',
+            'scope_id' => $submission_id,
+            'title' => $title,
+            'body' => __('Discussion for this Weekly Prompt response.', 'default'),
+            'author_user_id' => $author_id > 0 ? $author_id : get_current_user_id(),
+            'reply_count' => 0,
+            'up_count' => 0,
+            'down_count' => 0,
+            'score' => 0,
+            'status' => 'visible',
+            'tag' => 'discussion',
+            'topic_kind' => 'entry',
+            'last_activity_at' => $now,
+            'created_at' => $now,
+        ],
+        ['%s', '%d', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s', '%s']
+    );
+    if (!$ok) {
+        // Retry without topic_kind if older schema lacks the column.
+        $ok = $wpdb->insert(
+            $topics_t,
+            [
+                'scope_type' => 'prompt_entry',
+                'scope_id' => $submission_id,
+                'title' => $title,
+                'body' => __('Discussion for this Weekly Prompt response.', 'default'),
+                'author_user_id' => $author_id > 0 ? $author_id : get_current_user_id(),
+                'reply_count' => 0,
+                'up_count' => 0,
+                'down_count' => 0,
+                'score' => 0,
+                'status' => 'visible',
+                'tag' => 'discussion',
+                'last_activity_at' => $now,
+                'created_at' => $now,
+            ],
+            ['%s', '%d', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s']
+        );
+    }
+    return $ok ? (int) $wpdb->insert_id : 0;
+}
+
+add_action('hw_arena_submission_published', static function ($prompt_id, $submission_id, $user_id) {
+    unset($prompt_id, $user_id);
+    if (function_exists('hw_arena_ensure_entry_discussion_topic')) {
+        hw_arena_ensure_entry_discussion_topic((int) $submission_id);
+    }
+}, 20, 3);

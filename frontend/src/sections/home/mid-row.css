@@ -1,0 +1,18 @@
+.hw-home-mid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(20rem, 0.9fr);
+  gap: clamp(var(--hw-space-md), 2vw, var(--hw-space-xl));
+  align-items: stretch;
+  width: 100%;
+}
+
+.hw-home-mid > .hw-continue-section,
+.hw-home-mid > .hw-latest-updates {
+  min-height: 100%;
+}
+
+@media (max-width: 1100px) {
+  .hw-home-mid {
+    grid-template-columns: 1fr;
+  }
+}

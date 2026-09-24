@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite mockups — Continue chips &amp; story page</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./mockup-shared.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 60% 35% at 50% 0%, rgba(196,90,34,0.12), transparent 55%),
+        var(--canvas);
+      color: var(--ink);
+      font-family: var(--ui);
+    }
+    main { width: min(52rem, calc(100% - 2rem)); margin: 0 auto; padding: 1.5rem 0 4rem; }
+    h1 { font-family: var(--display); font-size: clamp(1.8rem, 3vw, 2.4rem); margin: 0 0 0.4rem; letter-spacing: -0.03em; }
+    .lede { color: var(--soft); font-size: 1.02rem; line-height: 1.5; max-width: 46rem; }
+    .grid { display: grid; gap: 0.85rem; margin-top: 1.5rem; }
+    a.card {
+      display: block;
+      padding: 1rem 1.15rem;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      background: var(--ivory);
+      color: inherit;
+      text-decoration: none;
+      box-shadow: 0 10px 24px rgba(33,27,22,0.05);
+    }
+    a.card:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+    a.card strong { display: block; font-family: var(--display); font-size: 1.25rem; margin-bottom: 0.2rem; }
+    a.card span { color: var(--soft); font-size: 0.92rem; line-height: 1.45; }
+    h2 { font-family: var(--display); font-size: 1.1rem; margin: 1.6rem 0 0.5rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Continue chips &amp; story page</h1>
+    <p class="lede">CSS geometric mockups only. No production wiring. Charcoal / cream / ember, same information as the live surfaces, different display.</p>
+
+    <h2>Secondary continue cards</h2>
+    <div class="grid">
+      <a class="card" href="./continue-geometric.html">
+        <strong>Three geometric languages</strong>
+        <span>Ember thermometer, folded bookmark, and orbit seal — shown in the Evening Desk “also” rail at chip scale, plus enlarged art studies.</span>
+      </a>
+      <a class="card" href="../2026-09-21-continue-insets/index.html">
+        <strong>Continue book insets</strong>
+        <span>SVG pieces for inside the main continue container: seam wick (hinge) and folio lamp (copy canvas).</span>
+      </a>
+      <a class="card" href="../2026-09-21-lamp-book/index.html">
+        <strong>Lamp + open book (insets)</strong>
+        <span>Additive models in leftover continue space. Lamp stands on the panel floor. Open book is its own object. Optional desk slab. Live layout unchanged.</span>
+      </a>
+    </div>
+
+    <h2>Round 2 · Quiet Stage banner</h2>
+    <div class="grid">
+      <a class="card" href="./round-2/index.html">
+        <strong>Cover as banner — crop study</strong>
+        <span>Why a 2:3 cover fails as a 21:9 still, then dye void, letterbox, color field, and horizon crop.</span>
+      </a>
+      <a class="card" href="./round-2/quiet-stage-v2.html">
+        <strong>Quiet Stage v2 · treatment switcher</strong>
+        <span>Dye-void atmosphere with the large letterbox cover. Hybrid is the default.</span>
+      </a>
+    </div>
+
+    <h2>Story page iterations</h2>
+    <div class="grid">
+      <a class="card" href="./story-a-quiet-stage.html">
+        <strong>A · Quiet Stage</strong>
+        <span>Full-bleed cinematic still. Title, Continue, and a score on the stage. Metrics become a ledger. Chapters lead the tabs.</span>
+      </a>
+      <a class="card" href="./story-b-folio.html">
+        <strong>B · Folio</strong>
+        <span>Cover as a sticky object. Right side is a reading folio: synopsis, rating bars, vertical contents. Hero is no longer a three-column dashboard.</span>
+      </a>
+      <a class="card" href="./story-c-dossier.html">
+        <strong>C · Marquee + dossier</strong>
+        <span>First viewport is only cinema + Continue. All other information groups into Read / Judge / Keep / Know jobs.</span>
+      </a>
+    </div>
+  </main>
+</body>
+</html>

@@ -280,12 +280,12 @@ if (!function_exists('hw_author_dashboard_render_chapters')) {
                             <button type="button" class="hw-ad-chapters__btn hw-ad-chapters__btn--text" data-hw-ad-chapter-import-close><?php esc_html_e('Close', 'default'); ?></button>
                         </header>
                         <p class="hw-ad-chapters__import-copy">
-                            <?php esc_html_e('Paste story text, upload a file, or paste a Royal Road / Scribble Hub URL. Detected chapters are added as drafts.', 'default'); ?>
+                            <?php esc_html_e('Paste story text, upload a file, or paste a story URL (Royal Road, AO3, Wattpad, and other certified adapters). Detected chapters are added as drafts.', 'default'); ?>
                         </p>
                         <ul class="hw-ad-chapters__import-tips">
                             <li><?php esc_html_e('Title: a heading like “Chapter 1”, “Chapter 1: The Storm”, or “# Title”.', 'default'); ?></li>
                             <li><?php esc_html_e('Body: everything after that heading until the next chapter heading.', 'default'); ?></li>
-                            <li><?php esc_html_e('URL: certified adapters for Royal Road & Scribble Hub; other sites are best-effort.', 'default'); ?></li>
+                            <li><?php esc_html_e('URL: dedicated adapters for major platforms; Patreon needs export/paste; unknown sites are best-effort.', 'default'); ?></li>
                         </ul>
                         <label class="hw-ad-chapters__field">
                             <span><?php esc_html_e('Paste text', 'default'); ?></span>

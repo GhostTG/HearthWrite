@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite Home — 08 · Mezzanine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="_ember.css" />
+  <style>
+    .library {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1.25rem 1.5rem 3.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    /* Upper mezzanine — personal rail */
+    .mezzanine {
+      position: relative;
+      padding: 1.15rem 1.35rem 1.35rem;
+      border-radius: 20px 20px 0 0;
+      border: 1px solid var(--border);
+      border-bottom: 0;
+      background:
+        linear-gradient(180deg, color-mix(in srgb, var(--elevated) 95%, #fff), var(--surface));
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 1.25rem;
+      align-items: center;
+    }
+    @media (max-width: 800px) {
+      .mezzanine {
+        grid-template-columns: 1fr;
+        border-radius: 20px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 1rem;
+      }
+      .rail-beam { display: none; }
+    }
+    .mezz-brand {
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 1.25rem;
+      text-decoration: none;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .mezz-continue {
+      display: flex;
+      gap: 0.55rem;
+      overflow-x: auto;
+      padding-bottom: 0.15rem;
+    }
+    .mezz-continue a {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.4rem 0.75rem 0.4rem 0.4rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      text-decoration: none;
+      color: inherit;
+      font-size: 0.8rem;
+    }
+    .mezz-continue .mini {
+      width: 1.6rem;
+      height: 2.2rem;
+      border-radius: 3px;
+      background: linear-gradient(145deg, #4a3428, #1c1410);
+      flex-shrink: 0;
+    }
+    .mezz-streak {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      color: var(--soft);
+      white-space: nowrap;
+    }
+    .mezz-streak i {
+      width: 0.45rem; height: 0.45rem; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(184, 92, 58, 0.45);
+      display: block;
+    }
+
+    /* Balcony rail graphic */
+    .rail-beam {
+      height: 14px;
+      background:
+        linear-gradient(180deg, #c4a882, #a88868);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(33, 27, 22, 0.1);
+      position: relative;
+    }
+    .rail-beam::before {
+      content: "";
+      position: absolute;
+      left: 8%; right: 8%; top: -10px;
+      height: 10px;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent 0,
+        transparent 28px,
+        color-mix(in srgb, var(--accent) 25%, #a88868) 28px,
+        color-mix(in srgb, var(--accent) 25%, #a88868) 32px
+      );
+      opacity: 0.7;
+    }
+
+    /* Floor — featured hall */
+    .floor {
+      padding: 2rem 1.5rem 1.75rem;
+      border: 1px solid var(--border);
+      border-radius: 0 0 24px 24px;
+      background:
+        radial-gradient(ellipse 60% 40% at 30% 20%, rgba(184, 92, 58, 0.07), transparent 55%),
+        var(--elevated);
+      box-shadow: var(--shadow);
+    }
+    @media (max-width: 800px) {
+      .floor { border-radius: 20px; }
+    }
+
+    .hall {
+      display: grid;
+      grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+      gap: 2rem;
+      align-items: center;
+      max-width: 900px;
+    }
+    @media (max-width: 700px) {
+      .hall { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+      .hall .ctas { justify-content: center; }
+    }
+    .hall .cover { width: 100%; max-width: 200px; }
+    .hall h1 {
+      margin: 0 0 0.55rem;
+      font-family: var(--display);
+      font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+    .hall .deck {
+      margin: 0 0 1.1rem;
+      font-family: var(--body);
+      color: var(--soft);
+      font-size: 1.05rem;
+      line-height: 1.45;
+      max-width: 40ch;
+    }
+    .ctas { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+    .alcoves {
+      margin-top: 2rem;
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 900px) { .alcoves { grid-template-columns: 1fr; } }
+    .alcove {
+      padding: 1.15rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--canvas) 40%, var(--elevated));
+    }
+    .alcove h2 {
+      margin: 0 0 0.55rem;
+      font-family: var(--display);
+      font-size: 1.05rem;
+    }
+    .alcove blockquote {
+      margin: 0;
+      font-family: var(--body);
+      font-style: italic;
+      color: var(--soft);
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+    .alcove a {
+      display: inline-block;
+      margin-top: 0.75rem;
+      color: var(--accent);
+      font-weight: 650;
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+    .alcove ul { list-style: none; margin: 0; padding: 0; }
+    .alcove li {
+      font-size: 0.88rem;
+      padding: 0.35rem 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .alcove time { color: var(--muted); font-size: 0.72rem; }
+    .alcove .seals { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .alcove .seals a {
+      margin: 0;
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--soft);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .nav-mini {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      margin-top: 1.75rem;
+      flex-wrap: wrap;
+    }
+    .nav-mini a {
+      color: var(--soft);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .nav-mini .write {
+      background: var(--accent);
+      color: #fff;
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <p class="note">08 · Mezzanine — personal balcony above the featured hall</p>
+
+  <main class="library">
+    <section class="mezzanine" aria-label="Personal mezzanine">
+      <a class="mezz-brand" href="#"><span class="brand-mark" aria-hidden="true"></span>Hearthwrite</a>
+      <div class="mezz-continue" aria-label="Continue reading">
+        <a href="#"><span class="mini" aria-hidden="true"></span>Ember Rain · Ch. 12</a>
+        <a href="#"><span class="mini" aria-hidden="true"></span>Salt &amp; Signal · Ch. 3</a>
+        <a href="#"><span class="mini" aria-hidden="true"></span>Night Ledger · Ch. 7</a>
+      </div>
+      <div class="mezz-streak"><i aria-hidden="true"></i> 4 nights lit</div>
+    </section>
+    <div class="rail-beam" aria-hidden="true"></div>
+
+    <section class="floor" aria-label="Main hall">
+      <div class="hall">
+        <div class="cover cover--tall" aria-hidden="true"></div>
+        <div>
+          <p class="kicker">On the hall floor</p>
+          <h1>The Ember That Remembered Rain</h1>
+          <p class="deck">From the balcony you kept reading. Down here, the featured story waits in full light.</p>
+          <div class="ctas">
+            <a class="btn btn-primary" href="#">Continue Ch. 12</a>
+            <a class="btn btn-ghost" href="#">View story</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="alcoves">
+        <aside class="alcove">
+          <h2>Prompt alcove</h2>
+          <blockquote>“Write a scene where warmth arrives before the character who brings it.”</blockquote>
+          <a href="#">Enter the arena →</a>
+        </aside>
+        <aside class="alcove">
+          <h2>Just banked</h2>
+          <ul>
+            <li><span>Ashroad · Ch. 41</span><time>2h</time></li>
+            <li><span>Copper Choir · Ch. 9</span><time>5h</time></li>
+            <li><span>Salt &amp; Signal · Ch. 4</span><time>1d</time></li>
+          </ul>
+        </aside>
+        <aside class="alcove">
+          <h2>Genre alcove</h2>
+          <div class="seals">
+            <a href="#">Fantasy</a>
+            <a href="#">Romance</a>
+            <a href="#">Mystery</a>
+            <a href="#">Sci-Fi</a>
+            <a href="#">Horror</a>
+          </div>
+        </aside>
+      </div>
+
+      <nav class="nav-mini" aria-label="Primary">
+        <a href="#">Explore</a>
+        <a href="#">Library</a>
+        <a href="#">Communities</a>
+        <a class="write" href="#">Write</a>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>

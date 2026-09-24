@@ -1,0 +1,170 @@
+/*
+ * Flame-shaped ember. Heat (0–1) via --hw-ember-heat.
+ */
+
+.hw-ember-core {
+  --hw-ember-heat: 0.4;
+  position: relative;
+  display: block;
+  width: 1.35rem;
+  height: 1.7rem;
+  flex-shrink: 0;
+}
+
+.hw-ember-core__glow,
+.hw-ember-core__spark {
+  position: absolute;
+  pointer-events: none;
+}
+
+.hw-ember-core__glow {
+  inset: -42% -28% -18%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    rgba(196, 90, 34, calc(0.28 + var(--hw-ember-heat) * 0.42)) 0%,
+    transparent 70%
+  );
+  opacity: calc(0.5 + var(--hw-ember-heat) * 0.5);
+}
+
+.hw-ember-core__svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 calc(4px + var(--hw-ember-heat) * 8px) rgba(196, 90, 34, 0.55));
+}
+
+.hw-ember-core__outer {
+  fill: #c45a22;
+  animation: hw-ember-flicker calc(2.4s - var(--hw-ember-heat) * 0.9s) ease-in-out infinite;
+  animation-delay: var(--hw-ember-delay, 0s);
+  transform-origin: 50% 90%;
+}
+
+.hw-ember-core__inner {
+  fill: #fbbf24;
+  opacity: 0.92;
+  transform-origin: 50% 88%;
+  animation: hw-ember-flicker calc(1.8s - var(--hw-ember-heat) * 0.6s) ease-in-out infinite;
+  animation-delay: var(--hw-ember-delay, 0s);
+}
+
+.hw-ember-core__hot {
+  fill: #fff7ed;
+  transform-origin: 50% 86%;
+  animation: hw-ember-flicker calc(1.4s - var(--hw-ember-heat) * 0.4s) ease-in-out infinite reverse;
+  animation-delay: var(--hw-ember-delay, 0s);
+}
+
+/* Nested in a circular day well (Evening Desk / streak rail). */
+.hw-ember-core--well {
+  width: 1.55rem;
+  height: 2.1rem;
+}
+
+.hw-ember-core--well .hw-ember-core__glow {
+  inset: -18% -16% -4%;
+  opacity: 0.95;
+  background: radial-gradient(
+    ellipse at 50% 68%,
+    rgba(251, 146, 60, calc(0.55 + var(--hw-ember-heat) * 0.4)) 0%,
+    rgba(249, 115, 22, 0.22) 42%,
+    transparent 72%
+  );
+}
+
+.hw-ember-core--well .hw-ember-core__svg {
+  filter:
+    drop-shadow(0 0 5px rgba(253, 224, 71, 0.85))
+    drop-shadow(0 0 12px rgba(249, 115, 22, 0.75));
+}
+
+.hw-ember-core--well .hw-ember-core__outer {
+  fill: #ff7a18;
+}
+
+.hw-ember-core--well .hw-ember-core__inner {
+  fill: #ffe566;
+  opacity: 1;
+}
+
+.hw-ember-core--well .hw-ember-core__hot {
+  fill: #fffdf5;
+}
+
+.hw-ember-core--well .hw-ember-core__spark {
+  width: 0.16rem;
+  height: 0.16rem;
+}
+
+.hw-ember-core__spark {
+  width: 0.18rem;
+  height: 0.18rem;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 5px rgba(251, 191, 36, 0.8);
+  opacity: 0;
+  animation: hw-ember-spark calc(2.6s - var(--hw-ember-heat) * 0.7s) ease-in infinite;
+}
+
+.hw-ember-core__spark--a {
+  top: -6%;
+  right: 18%;
+  animation-delay: 0.15s;
+}
+
+.hw-ember-core__spark--b {
+  top: 8%;
+  left: 6%;
+  animation-delay: 0.9s;
+  background: #fb923c;
+}
+
+.hw-ember-core--quiet .hw-ember-core__spark {
+  display: none;
+}
+
+.hw-ember-core--quiet .hw-ember-core__inner,
+.hw-ember-core--quiet .hw-ember-core__hot,
+.hw-ember-core--quiet .hw-ember-core__outer {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-ember-core__outer,
+  .hw-ember-core__inner,
+  .hw-ember-core__hot,
+  .hw-ember-core__spark {
+    animation: none;
+  }
+}
+
+@keyframes hw-ember-flicker {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.04, 1.08);
+  }
+}
+
+@keyframes hw-ember-spark {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-0.35rem) scale(1);
+  }
+  70% {
+    opacity: 0;
+    transform: translateY(-0.75rem) scale(0.4);
+  }
+}

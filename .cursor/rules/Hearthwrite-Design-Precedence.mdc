@@ -1,0 +1,49 @@
+---
+description: Hearthwrite brand/design system beats generic frontend skills when revising UI
+alwaysApply: true
+---
+
+# Hearthwrite design precedence
+
+When revising or designing pages, **Hearthwrite project design wins** over generic advice from:
+
+- `.agents/skills/frontend-design`
+- `.agents/skills/frontend-design-review`
+- `ui-ux-kit` (user skill)
+- Personal “frontend design” user rules (anti-slop defaults, hero budgets, card bans, etc.)
+
+Those skills are for craft quality (hierarchy, a11y, polish, anti-slop). They must **adapt to** Hearthwrite — never invent a new aesthetic.
+
+## Source of truth (read before changing UI)
+
+1. `.cursor/rules/Hearthwrite-CSS-Standards.mdc`
+2. `.cursor/rules/Hearthwrite-Recraft-Visuals.mdc`
+3. `docs/css-system.md` / `docs/frontend-catalog.md`
+4. Existing surface markup/CSS in `kadence-child` and `frontend/`
+
+**Retired:** Hearth Wash watercolor illustration direction (`docs/art-direction.md` is historical only — do not treat as a palette or style lock).
+
+## Non-negotiable brand locks
+
+- **Mockups / design revisions**: no AI-generated illustrations unless the user explicitly asks; default to geometric CSS (tokens, gradients, shapes, type) — see `Hearthwrite-Recraft-Visuals.mdc`
+- **Palette**: charcoal void, cream highlights, ember amber for atmosphere/dark packs (**Cinder** theme); **not** purple, neon, or bright white fills
+- **Default hub / React chrome**: warm ivory editorial (`#F7F3ED` / `--hw-fe-*`) — **Ember** default, the current product look — do not force charcoal void onto Home/Explore/Collections/nav unless the user selected **Cinder** (or another dark pack)
+- **UI chrome**: modern glass/matte product UI — not torn parchment, wax seals, or watercolor washes as chrome
+- **Identity**: preserve ember warmth + immersion; incremental polish unless an explicit redesign was requested
+- **React**: tokens → primitives → components → sections; no one-off skins in `islands/`
+- **Recraft assets** (only when explicitly requested): save under theme `assets/`; compose via the **paint owner** for that surface (React hubs → `frontend/`; PHP shells → theme CSS)
+- **Occupancy**: filled story/genre/ritual slots are layered visual objects; empty pads, missing rails, and leftover canvas are geometric vessels (type + CSS/SVG). Do **not** fill empty space with fake books or dummy catalog titles. See `docs/visual-object-system.md`.
+- **Do not** create a parallel `DESIGN_SYSTEM.md` — docs above already are the system
+
+## When skills conflict
+
+| Generic skill urge | Do instead |
+|--------------------|------------|
+| Pick a bold new aesthetic / fonts | Stay on Hearthwrite tokens, type, and motifs |
+| Ban cream + terracotta / warm “AI” looks | Hearthwrite *is* charcoal + cream + ember — keep it |
+| “No cards” / strip product chrome | Keep established cards/rails where the surface already uses them |
+| Full marketing-hero rewrite | Only if user asked for redesign; otherwise polish in place |
+| Unexpected layouts for novelty | Follow existing section structure and catalog patterns |
+| Revive Hearth Wash / watercolor atmosphere as default | Geometric CSS + ivory hubs; follow the user’s explicit brief if they ask for new art |
+
+Use the skills to raise craft *within* these locks. If a recommendation would make the page look like another brand, discard it.

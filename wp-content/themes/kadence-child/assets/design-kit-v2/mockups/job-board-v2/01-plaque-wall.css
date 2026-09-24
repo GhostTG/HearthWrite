@@ -1,0 +1,223 @@
+.mast {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(16rem, 0.7fr);
+  gap: 1.5rem;
+  align-items: end;
+  padding: 0.4rem 0 1.6rem;
+}
+
+.mast h1 {
+  margin: 0;
+  font-size: clamp(2.6rem, 6vw, 4.4rem);
+  line-height: 0.92;
+}
+
+.lede {
+  margin: 0.7rem 0 0;
+  max-width: 36rem;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.mast-art {
+  position: relative;
+  height: 8.5rem;
+}
+
+.mast-art svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17.5rem;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.wall {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.plaque {
+  position: relative;
+  padding: 1.15rem 1.15rem 1.05rem;
+  background: var(--elevated);
+  border-radius: 4px 4px 12px 12px;
+  box-shadow:
+    0 16px 28px rgba(33, 27, 22, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.plaque::before {
+  content: "";
+  position: absolute;
+  top: -0.55rem;
+  left: 50%;
+  width: 1.4rem;
+  height: 0.7rem;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(circle at 50% 20%, #d9cbb8 0 38%, transparent 40%),
+    linear-gradient(#c4b49a, #9a8770);
+  clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+}
+
+.plaque__top {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+}
+
+.plaque h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.18rem;
+  line-height: 1.2;
+}
+
+.plaque p { margin: 0; }
+
+.plaque__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.95rem;
+}
+
+.plaque.is-featured {
+  grid-column: 1 / -1;
+  padding: 1.35rem 1.4rem 1.2rem;
+  background:
+    radial-gradient(ellipse 50% 80% at 0% 50%, rgba(var(--accent-rgb), 0.12), transparent 55%),
+    var(--elevated);
+}
+
+.plaque.is-featured .plaque__top { align-items: center; }
+.plaque.is-featured .plaque__foot { margin-top: 1.1rem; }
+
+.kiln {
+  position: relative;
+  overflow: hidden;
+  padding: 1.15rem 1.1rem 1.25rem;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% 118%, rgba(196, 90, 34, 0.28), transparent 42%),
+    linear-gradient(180deg, #2a211c 0%, #171310 100%);
+  color: #f4eadc;
+  box-shadow: var(--shadow);
+}
+
+.kiln h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.35rem;
+  color: #fcfaf7;
+}
+
+.kiln p { margin: 0 0 1rem; color: rgba(244, 234, 220, 0.72); font-size: 0.88rem; }
+
+.kiln-rings {
+  position: absolute;
+  right: -2.5rem;
+  top: -2rem;
+  width: 9rem;
+  height: 9rem;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 196, 138, 0.22);
+  box-shadow:
+    inset 0 0 0 14px rgba(196, 90, 34, 0.08),
+    inset 0 0 0 28px rgba(232, 196, 138, 0.06);
+}
+
+.kiln-rings::after {
+  content: "";
+  position: absolute;
+  inset: 32%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffe7c4, #c45a22 55%, transparent 72%);
+  animation: kiln-breathe 4.5s var(--ease) infinite;
+}
+
+@keyframes kiln-breathe {
+  50% { transform: scale(1.08); opacity: 0.85; }
+}
+
+.official {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.official a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.65rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(252, 250, 247, 0.06);
+}
+
+.official strong { font-size: 0.86rem; font-weight: 650; }
+.official span { font-size: 0.72rem; color: #e8c48a; font-variant-numeric: tabular-nums; }
+
+.strip {
+  margin-top: 1.35rem;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.85rem;
+  align-items: center;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 70%, var(--elevated));
+}
+
+.strip-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.strip-list {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  mask-image: linear-gradient(to right, #000 88%, transparent);
+  scrollbar-width: none;
+}
+
+.strip-list::-webkit-scrollbar { display: none; }
+
+.strip-list a {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+  padding: 0.4rem 0.7rem;
+  border-radius: 999px;
+  background: var(--elevated);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 900px) {
+  .mast, .board, .toolbar, .plaque.is-featured { grid-template-columns: 1fr; }
+  .wall { grid-template-columns: 1fr; }
+  .plaque.is-featured .plaque__foot { align-items: stretch; }
+}

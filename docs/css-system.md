@@ -6,29 +6,44 @@ Engineering reference for **how Hearthwrite looks and how styles are organized**
 
 | Surface | File | Scope / entry |
 |---------|------|----------------|
-| Story hero + tabs | [`HearthWriteStoryPageCSS.css`](../wp-content/themes/kadence-child/CSS/HearthWriteStoryPageCSS.css) | `.hw-story-page`, `body.single-story` bleed |
+| Self-hosted UI fonts | [`HearthWriteFonts.css`](../wp-content/themes/kadence-child/CSS/HearthWriteFonts.css) | Playfair / Lora / DM Sans / Source Serif 4 (`kchw-hw-fonts`); do not enqueue Google Fonts on the critical path |
+| UI theme packs | [`HearthWriteThemePacks.css`](../wp-content/themes/kadence-child/CSS/HearthWriteThemePacks.css) | `html[data-hw-theme]` remaps |
+| Story hero + tabs | [`HearthWriteStoryPageCSS.css`](../wp-content/themes/kadence-child/CSS/HearthWriteStoryPageCSS.css) | `.hw-story-page`, `body.single-story` bleed (includes Art tab gallery/queue) |
+| Studio Monetization | [`HearthWriteAuthorDashboardMonetization.css`](../wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardMonetization.css) | `.hw-ad-mono` on `/studio/?hw_dashboard=monetization` |
+| Story Boost | [`HearthWriteStoryBoost.css`](../wp-content/themes/kadence-child/CSS/HearthWriteStoryBoost.css) | `.hw-story-boost` on singular `story` |
 | Chapter reader | [`HearthWriteChapterReader.css`](../wp-content/themes/kadence-child/CSS/HearthWriteChapterReader.css) | `body.single-chapter`, `.hw-chapter-reader` |
 | Homepage / discovery chrome | [`HearthWriteHomepage.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css) | `.hw-homepage-shell` (often inlined from PHP) |
-| Rankings board | [`HearthWriteRankings.css`](../wp-content/themes/kadence-child/CSS/HearthWriteRankings.css) | `.hw-rk`, `/rankings/` |
-| RPG Profile | [`HearthWriteProfile.css`](../wp-content/themes/kadence-child/CSS/HearthWriteProfile.css) | `.hw-profile-shell`, `/profile/` |
+| React homepage shell | [`HearthWriteHomepageReactShell.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css) | `body.hw-homepage-react-shell` — cinematic ivory shell (Collections-parity stage) |
+| React Library shell | [`HearthWriteLibraryReactShell.css`](../wp-content/themes/kadence-child/CSS/HearthWriteLibraryReactShell.css) | `body.hw-library-react-shell` — `#hw-library-root` only |
+| Rankings board (retired) | [`HearthWriteRankings.css`](../wp-content/themes/kadence-child/CSS/HearthWriteRankings.css) | `.hw-rk` — not enqueued; `/rankings/` 301s to Collections |
+| RPG Profile | [`HearthWriteProfile.css`](../wp-content/themes/kadence-child/CSS/HearthWriteProfile.css) | `body.hw-profile-page`, `.hw-profile-shell` — ivory via `--hw-fe-*` (reader + author modes) |
 | Notifications inbox | [`HearthWriteNotifications.css`](../wp-content/themes/kadence-child/CSS/HearthWriteNotifications.css) | `body.hw-notifications-page`, `/notifications/` |
+| Settings hub | [`HearthWriteSettings.css`](../wp-content/themes/kadence-child/CSS/HearthWriteSettings.css) | `.hw-settings`, `/settings/` |
+| Collection archive | [`HearthWriteCollectionArchive.css`](../wp-content/themes/kadence-child/CSS/HearthWriteCollectionArchive.css) | `/collections/{slug}/` — Kadence unbox + archive grid (not the Collections hub sheet) |
 | Progression v2 | [`HearthWriteProgression.css`](../wp-content/themes/kadence-child/CSS/HearthWriteProgression.css) | `.hw-prog-*`, profile Progress tab when v2 enabled |
-| Other | `HearthWriteExplore.css`, `HearthWriteCollections.css`, `HearthWriteGuidebook.css`, `HearthWriteCommunity.css`, … | Feature-specific shells |
+| Frontend tokens (ivory) | [`HearthWriteFrontendTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css) | `--hw-fe-*` for nav + light PHP hubs (Weekly Prompt, Guidebook, Suggestions, Profile); locks response textarea resize + pairs with `JS/HearthWriteTextareaAutogrow.js` |
+| Weekly Prompt | [`HearthWriteArena.css`](../wp-content/themes/kadence-child/CSS/HearthWriteArena.css) | `body.hw-arena-page`, `.hw-arena` — ivory via `--hw-fe-*` |
+| Guidebook | [`HearthWriteGuidebook.css`](../wp-content/themes/kadence-child/CSS/HearthWriteGuidebook.css) | `body.hw-guidebook-page`, `.hw-gb` — ivory via `--hw-fe-*` |
+| Suggestions | [`HearthWriteSuggestions.css`](../wp-content/themes/kadence-child/CSS/HearthWriteSuggestions.css) | `body.hw-suggestions-page`, `.hw-suggestions` — ivory via `--hw-fe-*` |
+| Cosmetics flair | [`HearthWriteCosmeticsFlair.css`](../wp-content/themes/kadence-child/CSS/HearthWriteCosmeticsFlair.css) | Enqueued on profile, story/chapter, communities/social, messages, arena, suggestions, `/cosmetics/` |
+| Other | `HearthWriteExplore.css`, `HearthWriteCollections.css`, `HearthWriteCommunity.css`, … | Feature-specific shells |
+| **React islands** | [`frontend/src/tokens/`](../frontend/src/tokens/) + built `kadence-child/app/` | Canonical tokens for **new** UI. Names match PHP `--hw-*`. See [`frontend-catalog.md`](frontend-catalog.md). Communities hub (`communities-app.css`) is a hall of hearths: no photo banner, ivory Ember canvas, featured occupancy rail, stacked room identity (banner contained, identity row below); LARGE density only at `min-width: 1921px`. |
 
 **Inline / dynamic CSS**
 
-- Story hero may ship **`<style id="hw-inline-polish-v2">`** from [`HearthWriteStoryHeroShortcode.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroShortcode.php) for rapid layout polish scoped under `.hw-story-page`.
+- Story hero may ship **`<style id="hw-inline-polish-v2">`** from [`HearthWriteStoryHeroRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroRender.php) for rapid layout polish scoped under `.hw-story-page`.
 - Chapter layout v1 may embed reader CSS in PHP for WPCode portability; the child theme also enqueues `HearthWriteChapterReader.css` on singular `chapter`.
 
 ---
 
 ## Visual philosophy
 
-1. **Immersive, warm, cinematic** — UI reads as **embers on parchment**: deep brown/black voids, soft cream text, amber/orange **flame** accents—not clinical white cards or flat Material gray. (“Parchment” here is **color warmth**, not aged-paper chrome on cards.)
-2. **Layered depth** — Backgrounds stack **radial hotspots + vertical washes** so pages feel lit from within (hearth glow) rather than flat `#222`. Illustration atmosphere follows **Hearth Wash** — see [`art-direction.md`](art-direction.md).
-3. **Typography-led hierarchy** — Display moments use **Playfair**; long reading and body UI use **Lora** (or system serif fallbacks). Scale with **`clamp()`** so hero titles survive phones without separate HTML per breakpoint.
-4. **Restraint on chrome** — Borders are often **low-alpha gold** (`rgba(253,186,116,0.14)`); shadows deepen space (`--hw-shadow-*`) instead of hard outlines. Interactive panels stay **modern glass**; watercolor is atmosphere behind UI.
-5. **Additive polish** — Prefer small motion (fade-lift, shimmer) and token tweaks over redesigns that churn selectors.
+1. **Immersive, warm, cinematic** — Default **React light** UI reads as **warm ivory editorial** (`#F7F3ED` canvas, ember accents): a literary community space—not clinical white SaaS, not fantasy parchment chrome. PHP hubs (Weekly Prompts, Guidebook, Suggestions, **Profile**) use the same `--hw-fe-*` ivory pack as nav; other classic/dark packs remain ember-on-void where those packs apply. (“Warmth” is **color atmosphere**, not aged-paper card chrome.)
+2. **Layered depth** — Backgrounds stack **soft radial light pools + very subtle paper texture** (~2–4% opacity) so pages feel lit and tactile rather than flat white. Prefer geometric CSS atmosphere over painted illustration plates. React section zones use restrained ambient washes (see `frontend/src/tokens/atmosphere.css`). Legacy Hearth Wash notes in [`art-direction.md`](art-direction.md) are **retired**.
+3. **Typography-led hierarchy** — Display moments use **Playfair**; long reading and body UI use **Lora** (or system serif fallbacks). Scale with **`clamp()`** so hero titles survive phones without separate HTML per breakpoint. Faces are self-hosted under `kadence-child/assets/fonts/` so first paint does not wait on `fonts.googleapis.com`.
+4. **Restraint on chrome** — Borders stay soft; shadows deepen space (`--hw-shadow-*`) instead of hard outlines. Interactive panels stay **modern elevated surfaces**; keep painterly washes out of product chrome.
+5. **Additive polish** — Prefer small motion (fade-lift, shimmer) and token tweaks over redesigns that churn selectors. Visual budget: mostly clean surface + whitespace, then subtle geometric atmosphere, then sparse ember accents.
+6. **Occupancy** — Filled story / genre / ritual slots are **visual objects** (layered books, shelves, seals, embers — see [`visual-object-system.md`](visual-object-system.md)). Empty pads, missing rails, and leftover canvas are **geometric vessels** (type, atmosphere, CSS/SVG shapes). Do not fill empty space with fake catalog books. Home is the first surface; copy the rule outward later.
 
 ---
 
@@ -45,13 +60,51 @@ Engineering reference for **how Hearthwrite looks and how styles are organized**
 | **Borders** | `--hw-border`, `--hw-border-strong` | Hairline vs emphasized edge. |
 | **Shadows** | `--hw-shadow-sm/md/lg`, `--hw-shadow-fire` | Elevation + **ember underglow** on key actions. |
 | **Radius** | `--hw-radius-sm` … `--hw-radius-2xl` | Consistent rounding (10–30px). |
-| **Layout** | `--hw-content-width`, `--hw-page-pad` | Max content width + responsive gutters (`5vw` on story page; homepage may use `clamp`). |
+| **Layout** | `--hw-content-width`, `--hw-page-pad`, **`--hw-stage-*`** | Content width + gutters; **desktop stage ladder** for cinematic hubs (see Responsive → Desktop stage). |
 
 **Chapter reader** adds **reader-specific variables** on `.hw-chapter-reader`:
 
 - `--hw-reader-font-scale`, `--hw-reader-line-height`, `--hw-reader-width` — driven by JS for accessibility without reloading.
 
 **Anti-pattern (explicit standard):** Avoid large **#fff** or **#f5f5f5** fills that break immersion; if a light surface is required, use **controlled parchment tints** (`rgba(255,244,232,0.04)` style) or the dedicated **light reader theme** class path, not default WP blocks styling.
+
+---
+
+## Sitewide UI theme packs
+
+Curated **token remaps** for logged-in users. Same `--hw-*` **and** `--hw-fe-*` names; different values under `html[data-hw-theme="{id}"]`.
+
+| Rule | Detail |
+|------|--------|
+| **Mechanism** | [`HearthWriteThemePacks.css`](../wp-content/themes/kadence-child/CSS/HearthWriteThemePacks.css) after DesignTokens + FrontendTokens — **no** per-theme surface CSS forks |
+| **Catalog / sanitize** | [`HearthWriteUiTheme.php`](../wp-content/themes/kadence-child/PHP/HearthWriteUiTheme.php) — `hw_ui_theme_catalog()`, `hw_ui_theme_sanitize()`, `hw_ui_theme_get()` |
+| **Allowlist (v1)** | `ember` (default), `cinder`, `midnight`, `parchment` — free for all accounts |
+| **Storage** | User meta `hw_ui_theme` — **separate** from profile shell `hw_profile_theme` / accent / frame |
+| **Card faces** | `--hw-card-face` + `--hw-card-rgb` — **structure** color (charcoal/black), not the accent hue |
+| **Ivory chrome** | `--hw-fe-*` (nav, Weekly Prompts, Profile, Settings, Studio, Guidebook, …) remaps with cinder/midnight/parchment so packs are sitewide |
+| **Guests** | `ember` unless the nav light/dark switch sets cookie `hw_ui_theme_guest` to `ember` or `cinder` |
+| **Boot** | `language_attributes` stamps `data-hw-theme` before paint |
+| **QA** | `?hw_theme={id}` — admins, or any logged-in user when `WP_DEBUG` |
+| **Picker** | Settings hub `/settings/#appearance` (`[hearthwrite_settings]`); nav account → Appearance. Nav bar switch toggles Ember (light) and Cinder (dark) on every page that shows the header |
+| **Profile shell cosmetics** | Customize Hearth → Look **and** `/cosmetics/` — **cosmetic packs** (frame + badge + username effect + CSS atmosphere) via [`HearthWriteCosmeticPacks.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCosmeticPacks.php); meta `hw_cosmetic_pack`. Atmosphere is color/geometry only — pack mockups (`theme.png`) are shop/Look previews only. Pack CSS (`HearthWriteCosmeticPacks.css`) loads sitewide so frames and username effects appear on comments, reviews, and posts. Site UI packs stay in Settings → Appearance. |
+| **Genre chips** | Leave `--hw-genre-*` alone — do not recolor per UI theme |
+| **Chapter light reader** | Separate concern — do not merge into site packs |
+
+**Pack role split (avoid mono-tint):**
+
+| Role | Tokens | Ember (default) | Cinder | Midnight | Parchment |
+|------|--------|-----------------|--------|----------|-----------|
+| Structure | bg, card, panel, muted, subtle border | Warm ivory `--hw-fe-*` | Deep brown void | Near-black charcoal | Warm dark charcoal |
+| Primary accent | flame, cta, accent, strong border | Clay terracotta | Clay terracotta | Steel blue | Brass |
+| Secondary | gold (kickers, soft borders) | Amber gold | Amber gold | Silver | Cream-gold |
+
+**Ember** is the current product look (screenshot: ivory hubs + clay CTAs). **Cinder** keeps the legacy deep-brown void as a selectable theme — not abandoned.
+
+Do **not** wash cards/panels/text into the accent hue. Accents light CTAs, selection, focus, and sparse atmosphere tips only.
+
+**Tokens remapped per pack:** canvas/bg, text, panel/card, flame/gold/cta, borders/shadows, nav aliases, **and** `--hw-fe-*` / `--hw-surface` for ivory editorial surfaces. Prefer `var(--hw-*)` or `var(--hw-fe-*)`. React islands mirror packs in [`frontend/src/theme/packs.css`](../frontend/src/theme/packs.css).
+
+**Smoke punch-list (hardcoded hex that still ignores packs):** see *Theme pack smoke notes* near the end of this doc.
 
 ---
 
@@ -85,7 +138,8 @@ Engineering reference for **how Hearthwrite looks and how styles are organized**
 
 **Hero (`.hw-hero`):**
 
-- **Cover path:** `background-image: var(--hw-cover-image)` on `.hw-hero-bg` with **blur + saturate + scale** for cinematic backdrop separation.
+- **Hero still:** `.hw-hero--dye-void .hw-hero-bg` paints a **geometric dye void** (cover-sampled flame/gold radials + a darkened cover void + diagonal lattice). The 2:3 cover is the `.hw-cover` object, not a blurred wallpaper. Story JS writes the sampled palette onto the page; ember tokens remain the fallback. `--hw-cover-image` remains on `.hw-hero` for later treatments.
+- **Quiet Stage page:** `.hw-story-page--quiet-stage` uses `--hw-content-width` for the stage, a 210px cover object, chapters-first tabs, and a full-width tab column. Rating breakdown stays in the hero modal. Art submit is a CTA → modal.
 - **Vignette stack:** Multiple **linear + radial** layers on `::before` / overlay divs to pull focus to title row and keep edges dark.
 
 **Chapter reader:**
@@ -118,9 +172,57 @@ Engineering reference for **how Hearthwrite looks and how styles are organized**
 ## Responsive philosophy
 
 1. **`clamp()` first** for padding, font sizes, and widths that must survive unknown viewports.
-2. **Breakpoint ladders** in story CSS (e.g. **1180px**, **900px**, **720px**) adjust tab padding, hero density, and featured rails—not one “mobile” cut.
+2. **Breakpoint ladders** in story CSS (e.g. **1180px**, **900px**, **720px**) adjust tab padding, hero density, and featured rails—not one “mobile” cut. Quiet Stage also caps the column at `min(1500px, 62.5vw)` and fluid-scales hero chrome so **1920 and below** keep ultrawide-like proportions.
 3. **Avoid `100vw` on bleed layouts where possible** — chapter reader comments note **`100vw` scrollbar shift**; prefer **`100%`** + parent width normalization.
 4. **Touch targets** — Tab buttons get **min-height ~50px** on small screens; bottom nav and tools sized for thumbs.
+5. **Phone stage** (`max-width: 720px`) is its own composition, not a shrink of the desktop stage. Tokens `--hw-phone-top-h`, `--hw-phone-tab-h`, and `--hw-phone-pad` are `0` above that cut. Chrome is a slim top bar (wordmark, search, account) plus a bottom tab bar (Home, Explore, Library, Social, More) in [`HearthWriteGlobalNav.css`](../wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav.css). The tab bar is hidden on the chapter reader. React recompositions live in [`frontend/src/phone/phone-layouts.css`](../frontend/src/phone/phone-layouts.css); PHP surfaces in [`HearthWritePhone.css`](../wp-content/themes/kadence-child/CSS/HearthWritePhone.css).
+
+**Phone concepts** (same payloads, different layout):
+
+- Home: poster-scale featured book, one Read, genre tiles, vertical latest list
+- Explore: search and ranking tiles, then one-column story rows; filters in a bottom sheet
+- Collections: stacked magazine (coverflow, best feature, numbered ranks)
+- Library: sticky shelf segments and a cover grid
+- Story: stacked Quiet Stage cover, sticky Read above the tab bar, scrolling tabs
+- Chapter reader: prose measure, site tabs hidden, top chrome hides on scroll
+- Social: segment control instead of the side rail; communities are list then room
+- Messages: full-screen list, then full-screen thread
+- Settings, profile, weekly prompt, guidebook, suggestions, job board, studio: single column, 44px targets, content clear of the tab bar
+
+### Desktop stage (multi-monitor / desktop widths)
+
+Browsers size layouts by **CSS viewport**, not physical monitor inches. Dual-monitor QA should compare similar **window widths** at the same browser zoom and OS display scaling.
+
+Hearthwrite uses a shared **desktop stage ladder** in [`HearthWriteDesignTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteDesignTokens.css) so cinematic hubs share one composition plateau instead of drifting per file:
+
+| Token | Default | Use |
+|-------|---------|-----|
+| `--hw-stage-max` | `1920px` | Full cinematic plateau (e.g. Communities commons) |
+| `--hw-stage-wide` | `1680px` | Discovery shells (Explore, legacy community stage) |
+| `--hw-stage-content` | `1600px` | Primary hub columns (Home, Rankings, Library, Quest Board) |
+| `--hw-stage-cozy` | `1480px` | Denser product / profile hearth |
+| `--hw-stage-rail` | `1280px` | Narrower editorial rails (Collections hero) |
+| `--hw-stage-pad` / `--hw-stage-pad-sm` | fluid `clamp` | Shared horizontal gutters that grow with viewport |
+| `--hw-ad-rail` | `200px` | Reserved side flank for ads when viewport ≥ ~1680px |
+| `--hw-bp-sm` … `--hw-bp-xxl` | `720` / `900` / `1180` / `1440` / `1680` | Breakpoint reference tokens (docs + JS); `@media` uses the same px literals |
+| `--hw-section-gap` | fluid `clamp` | Vertical rhythm between homepage / hub sections |
+| `--hw-grid-gap` | fluid `clamp` | Discovery grid gutters |
+| `--hw-card-min` | `11.5rem` | Min track size for fluid discovery grids (`auto-fill` / `minmax`) |
+| `--hw-card-rail-min` | `9.5rem` | Fixed-ish width for horizontal scroll rails |
+| `--hw-card-aspect` | `2 / 3` | Cover aspect ratio |
+| `--hw-measure` / `--hw-measure-wide` | `42ch` / `56ch` | Cap text-heavy columns on ultrawide |
+
+**Behavior:** From ~1280→1920, pad and usable width grow via `clamp` / `min(…stage…, 100%)`. Past a surface’s stage tier, the **column stops growing** and side gutters absorb ultrawide space—same directed composition, not stretched cards.
+
+**Discovery grids:** Prefer `repeat(auto-fill, minmax(min(100%, var(--hw-card-min)), 1fr))` so column count grows with viewport while cards keep an intentional minimum width. Do **not** hard-code `repeat(6)` / `repeat(4)` ladders for story discovery. Horizontal rails (`Rail`) keep `--hw-card-rail-min` + scroll-snap.
+
+**Ads:** On viewports `min-width: 1680px`, hub shells also cap to `100vw - 2 * --hw-ad-rail` so left/right flanks stay free for ads. Narrower desktops use the full stage column (ads typically hidden). Empty side space on a wide monitor is **intentional**, not a bug. In-feed promotions use the same grid cell as story cards (sponsored discovery cards)—see [`monetization-system.md`](monetization-system.md)—not sidebar banners.
+
+**Do not** apply `--hw-stage-max` to chapter reader body width or long prose columns; those stay on reader tokens / `--hw-measure` for line length.
+
+**Wired surfaces:** Homepage shell, Communities (commons + v3 stage), Explore, Profile hearth, Rankings, Library, Quest Board, Collections hero. React islands mirror tokens in [`frontend/src/tokens/layout.css`](../frontend/src/tokens/layout.css) and use `Stage` / `DiscoveryGrid` / `PromoCard`.
+
+**QA refs:** 1024 / 1280 / 1366 / 1440 / 1600 / 1920 / 2560 / 3440 (width) at 100% zoom. Confirm Library CTAs follow **Settings → Appearance** (ember flame / midnight steel / parchment brass)—not legacy profile accent meta.
 
 ---
 
@@ -128,6 +230,9 @@ Engineering reference for **how Hearthwrite looks and how styles are organized**
 
 - **Links:** Default `var(--hw-gold)` → hover `var(--hw-flame-light)` with **short color/opacity transition** (~0.18s).
 - **Buttons:** Inherit font; cursor pointer inside `.hw-story-page`; **focus-visible** ring: **2px** gold outline, **3px** offset (explicit block in story CSS).
+- **Kadence accent remap:** Customizer defaults (`--global-palette1` / `--global-palette-highlight` / button bg) are remapped to `var(--hw-flame)` / `var(--hw-gold)` in [`HearthWriteDesignTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteDesignTokens.css) (and theme packs) and reinforced via late `wp_add_inline_style` on `kadence-global` in `functions.php` so packs can recolor Kadence chrome without fighting Customizer blue.
+- **Kadence button hover fill:** Parent `global.min.css` sets `button:hover/focus/active` to `--global-palette-btn-bg-hover` (flame orange). DesignTokens resets that fill/color on generic buttons so sections and ghost controls stay transparent; `.hw-btn--primary` keeps its ember fill.
+- **Global ember dynamics:** Default buttons get a short lift + ember glow on hover/active (respects `prefers-reduced-motion`); surface sheets override with higher-specificity rules when needed.
 - **Active / selected:** `is-active`, `is-selected`, `aria-pressed` mirrored in class toggles for chips, tools, review votes.
 - **Micro-feedback:** `hw-action-pop` keyframes (tiny lift + scale) for successful toggles; JS may add **`hw-action-pulse-inline`** (story hero inline) for the same idea—keep duration **&lt; 250ms**.
 
@@ -242,4 +347,30 @@ When adding a new surface, **start by copying the token block** and renaming onl
 
 ---
 
-*Last reviewed against `HearthWriteStoryPageCSS.css` (tokens, hero, motion, focus, responsive), `HearthWriteChapterReader.css` (scoped shell, variables), `HearthWriteHomepage.css` (shell tokens), and `.cursor/rules/Hearthwrite-CSS-Standards.mdc`.*
+## Theme pack smoke notes
+
+Quick matrix for `ember` / `cinder` / `midnight` / `parchment` (logged-in + meta or `?hw_theme=`):
+
+| Surface | Expectation |
+|---------|-------------|
+| Global nav | Canvas, CTA Write pill, search field borders follow pack (`--hw-fe-*`) |
+| Weekly Prompt | Hub + entry chrome follow pack via `--hw-fe-*` |
+| Homepage | Body canvas + primary CTAs follow pack |
+| Explore / Collections / Rankings / **Library** | Shell bg + primary buttons follow pack (`--hw-flame` / React `--hw-*`) |
+| Profile / Settings / Studio / Guidebook | Ivory editorial sheets follow pack via `--hw-fe-*` |
+| Story hero / Chapter reader | Partial — many local hex; reader light mode stays separate |
+| Communities | Follow pack via shared tokens; check panel chrome |
+
+**Known hardcoded leftovers (punch-list, not blocking v1):**
+
+- Painted atmosphere plates (homepage hearth wash, rankings wash) are still photographic/watercolor assets — packs apply **hue-shift + themed veils** so fire-orange art does not fight cinder/midnight/parchment chrome. Dedicated Recraft plates per pack remain a Phase 5 upgrade.
+- Chapter reader **light mode** stays a separate concern by design.
+- A few Studio Almanac / KPI chart accents may still use local `--hw-kpi-*` colors.
+- Genre chip colors stay fixed (not remapped per UI theme).
+- Surfaces that still hardcode ivory/ember hex (instead of `var(--hw-fe-*)` / `var(--hw-*)`) will ignore packs until migrated.
+
+**Immersion fix (post–v1 hardening):** RGB channel tokens (`--hw-flame-rgb`, `--hw-gold-rgb`, …) so `rgba()` glows follow packs; Author Dashboard `--hw-ad-*` wired to `--hw-*`; bulk surface hex→token migration across high-traffic CSS.
+
+---
+
+*Last reviewed against `HearthWriteStoryPageCSS.css` (tokens, hero, motion, focus, responsive), `HearthWriteChapterReader.css` (scoped shell, variables), `HearthWriteHomepage.css` (shell tokens), `HearthWriteThemePacks.css`, and `.cursor/rules/Hearthwrite-CSS-Standards.mdc`.*

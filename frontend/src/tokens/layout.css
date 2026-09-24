@@ -1,0 +1,139 @@
+:root {
+
+  --hw-stage-max: 1920px;
+
+  --hw-stage-wide: 1680px;
+
+  --hw-stage-content: 1600px;
+
+  --hw-stage-cozy: 1480px;
+
+  --hw-stage-rail: 1280px;
+
+  /* Phone-first floor: never edge-flush; grows on tablet/desktop */
+  --hw-stage-pad: clamp(0.85rem, 3.5vw, 3.5rem);
+
+  --hw-stage-pad-sm: clamp(0.7rem, 2.5vw, 2rem);
+
+  --hw-ad-rail: 200px;
+
+  --hw-content-width: var(--hw-stage-content);
+
+  --hw-page-pad: clamp(16px, 5vw, 72px);
+
+  --hw-global-nav-h: 68px;
+
+  --hw-phone-top-h: 0px;
+
+  --hw-phone-tab-h: 0px;
+
+  --hw-phone-pad: var(--hw-stage-pad-sm);
+
+
+
+  /*
+
+   * Breakpoint reference tokens (documentation + JS parity).
+
+   * @media still uses the px literals below — keep both in sync.
+
+   * sm 720 | md 900 | lg 1180 | xl 1440 | xxl 1680
+
+   */
+
+  --hw-bp-sm: 720px;
+
+  --hw-bp-md: 900px;
+
+  --hw-bp-lg: 1180px;
+
+  --hw-bp-xl: 1440px;
+
+  --hw-bp-xxl: 1680px;
+
+
+
+  /* Section rhythm + discovery grid */
+
+  --hw-section-gap: clamp(1.5rem, 3.5vw, 3rem);
+
+  --hw-grid-gap: clamp(0.75rem, 1.6vw, 1.25rem);
+
+  --hw-card-min: 11.5rem;
+
+  --hw-card-rail-min: 9.5rem;
+
+  --hw-card-aspect: 2 / 3;
+
+
+
+  /* Prose measure — do not stretch text columns on ultrawide */
+
+  --hw-measure: 42ch;
+
+  --hw-measure-wide: 56ch;
+
+
+
+  --hw-hero-gutter: clamp(0.65rem, 1.8vw, 1.5rem);
+
+  --hw-hero-max-width: min(100%, var(--hw-stage-wide));
+
+  --hw-hero-min-height: clamp(22rem, 56vh, 36rem);
+
+  --hw-hero-radius: clamp(1.25rem, 2.2vw, 1.85rem);
+
+  --hw-hero-art-width: min(76vw, 52rem);
+
+  --hw-hero-art-max-height: clamp(22rem, 62vh, 36rem);
+
+  --hw-hero-art-bleed-x: clamp(1rem, 3vw, 3rem);
+
+  --hw-hero-art-bleed-y: clamp(1rem, 3vh, 3rem);
+
+}
+
+
+
+/*
+
+ * Wide desktops: reserve side flanks for ads (mirrors DesignTokens).
+
+ * React shells that opt into .hw-stage--ad-aware inherit this cap.
+
+ */
+
+@media (max-width: 720px) {
+  html,
+  body {
+    max-width: 100%;
+  }
+
+  :root {
+    --hw-global-nav-h: 56px;
+    --hw-phone-top-h: 56px;
+    --hw-phone-tab-h: calc(3.4rem + env(safe-area-inset-bottom, 0px));
+    --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
+    --hw-section-gap: 1.15rem;
+  }
+}
+
+@media (min-width: 1680px) {
+
+  .hw-stage--ad-aware,
+
+  .hw-home-app.hw-stage--ad-aware {
+
+    --hw-stage-usable: min(
+
+      var(--hw-stage-wide),
+
+      calc(100vw - 2 * var(--hw-ad-rail))
+
+    );
+
+  }
+
+}
+
+

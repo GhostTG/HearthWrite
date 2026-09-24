@@ -1,0 +1,139 @@
+# Hearthwrite frontend catalog
+
+Human index of tokens, type, theme packs, components, sections, and DTOs. Storybook (`cd frontend && npm run storybook`) is the visual index. Machine index: [`frontend/src/catalog/index.ts`](../frontend/src/catalog/index.ts).
+
+Architecture and flags: [`frontend-architecture.md`](frontend-architecture.md). PHP token names stay aligned with [`css-system.md`](css-system.md).
+
+## Token groups
+
+New CSS variables must join a group or they do not ship. Hex lives only in token/theme files.
+
+| Group | File | Examples |
+|-------|------|----------|
+| Color / canvas | `frontend/src/tokens/color.css` | `--hw-bg`, `--hw-surface`, `--hw-elevated`, `--hw-text`, `--hw-accent`, `--hw-ambient-ember`, `--hw-ambient-cream`, `--hw-texture-opacity`, `--hw-border-soft`, `--hw-success`, `--hw-warning`, `--hw-error`, `--hw-genre-*` |
+| Atmosphere | `frontend/src/tokens/atmosphere.css` | `.hw-atmosphere-canvas`, `.hw-atmosphere-zone--*`, `.hw-motif-ring`, `.hw-motif-flow`, `.hw-motif-ghost` |
+| Typography | `frontend/src/tokens/typography.css` | `--hw-font-display` (Playfair), `--hw-font-body` (Lora), `--hw-font-ui` (DM Sans), `--hw-type-xs` … `--hw-type-hero`. Faces ship from PHP `HearthWriteFonts.css` (self-hosted); islands must not `@import` Google Fonts. |
+| Space | `frontend/src/tokens/space.css` | `--hw-space-2xs` … `--hw-space-3xl` |
+| Radius | `frontend/src/tokens/radius.css` | `--hw-radius-sm` … `--hw-radius-2xl`, `--hw-radius-pill` |
+| Shadow | `frontend/src/tokens/shadow.css` | `--hw-shadow-sm/md/lg`, `--hw-shadow-fire` |
+| Motion | `frontend/src/tokens/motion.css` | `--hw-duration-fast`, `--hw-ease-out` |
+| Layout | `frontend/src/tokens/layout.css` | `--hw-stage-*`, `--hw-bp-*`, `--hw-phone-top-h` / `--hw-phone-tab-h` / `--hw-phone-pad` (phone cut only), `--hw-section-gap`, `--hw-grid-gap`, `--hw-card-min`, `--hw-card-rail-min`, `--hw-card-aspect`, `--hw-measure*`, `--hw-page-pad`, `--hw-ad-rail` |
+| Phone layouts | `frontend/src/phone/phone-layouts.css` | Recomposition at `max-width: 720px` for Home, Explore, Collections, Library, and social hubs. Not loaded as a separate island. |
+
+`Text` is the only component that chooses a type step (`hero` \| `title` \| `body` \| `meta` \| `label`).
+
+Breakpoint px constants for Storybook/tests: [`frontend/src/tokens/breakpoints.ts`](../frontend/src/tokens/breakpoints.ts) (`HW_BREAKPOINTS`, `HW_VIEWPORT_PRESETS`). Keep in sync with `--hw-bp-*`.
+
+### Layout contract (desktop-first fluid)
+
+| Primitive | Role |
+|-----------|------|
+| **Stage** | Page max-width + horizontal pad; density `wide` \| `content` \| `cozy` \| `rail`; optional `adAware` for ≥1680 ad-rail cap |
+| **DiscoveryGrid** | `auto-fill` + `minmax(var(--hw-card-min), 1fr)` — columns grow with viewport; cards stay bounded |
+| **Rail** | Horizontal scroll strip using `--hw-card-rail-min` (not a fixed column count) |
+| **PromoCard** | Same grid cell as StoryCard; labeled sponsored / internal / arena / etc. Optional `adHtml` / `adSlot` for network creative inside the cover frame |
+| **insertPromoSlots** | Controlled (non-random) insertion into discovery item lists — Explore results + Collections first shelf |
+
+**Immersive ads:** Third-party (`variant: external`) only in Explore/Collections PromoCards. Not in chapter reader, homepage hero, or story chrome. Reader Premium omits external units server-side.
+
+Genre tokens are **not** remapped by theme packs.
+
+Reader-only `--hw-reader-*` wait until Wave 5; they belong on the reader root, not `:root`.
+
+## Theme packs
+
+`ember` (default `:root` — warm ivory editorial canvas, not fantasy parchment), `midnight`, `parchment` — remaps of the same `--hw-*` names under `html[data-hw-theme]`. Same contract as [`HearthWriteThemePacks.css`](../wp-content/themes/kadence-child/CSS/HearthWriteThemePacks.css). Storybook toolbar switches packs. Default light React canvas uses `--hw-home-canvas-bg` (ivory + soft ambient pools) plus optional paper grain via `.hw-atmosphere-canvas`.
+
+## Components
+
+| Name | Kind | Notes |
+|------|------|--------|
+| Text, Button, Surface, Stack, Cluster, Icon, Stage | primitive | Stage owns page width; no product copy |
+| DiscoveryGrid | primitive | Fluid discovery columns |
+| StoryCard | composite | density `default` \| `compact` \| `ranked`; layout `rail` \| `grid`; hover cover blurb from `excerpt`; optional cover `progress` (Continue) |
+| PromoCard | composite | Sponsored / internal promo cell for DiscoveryGrid |
+| Rail, HeroSlide, CinematicHeroSlide, GenreChip, PromptBand, ContinueCard, FeaturedStoryStackCard | composite | Built from primitives + tokens |
+| BookSpine, StoryCover, ShelfScene, Vessel, EmberCore | visual object | Procedural books + shelf + empty vessels + streak ember ([`visual-object-system.md`](visual-object-system.md)) |
+
+## Section ids (homepage)
+
+| Id | JSON key | Component |
+|----|----------|-----------|
+| `home.evening-desk` | `continue_items` + `reading_ritual` + `prompt` | `EveningDesk` — hearth-table desk (no brand intro): Open on the table, Coals, Invitation, Also on the table as story cards |
+| `home.popular` | `popular` (falls back to `trending`) | `PopularRail` — centered collections-style horizontal popular rail on the first viewport |
+| `home.gems` | `hidden_gems` | `HiddenGems` — large selected cover + thumb row + details/CTA; cycles selection |
+| `home.trending` | `trending` | Legacy `TrendingRail` (not mounted when PopularRail is used) |
+| `home.genre-heatmap` | `genres` | `GenreHeatmap` — treemap; cell fill is Collections `GenreStageArt` |
+| `home.popular-tags` | `popular_tags` | `PopularTags` — multi-row chips with story counts from `story_tag` |
+| `home.spine_shelf` | `GET hw/v1/home/spine` | `StorySpineShelf` (below mid-row) |
+| `home.latest` | `latest` / `followed_updates` | `LatestUpdates` (All / Following; preview dummy rows allowed) |
+| `home.cta` | `cta` | `CommunityCta` |
+| `home.hero` | `hero_slides` | Legacy `CoverflowHero` (not mounted on Evening Desk home) |
+| `home.continue` | `continue` / `continue_items` | Legacy `ContinueSection` (folded into Evening Desk) |
+| `home.prompt` | `prompt` | Legacy `WeeklyPromptPanel` (folded into Evening Desk weekly prompt) |
+| `home.discovery` | `genres` | Legacy `GenreExplorer` (replaced by GenreDrawers on home) |
+| `home.streak` | `reading_ritual` | Legacy `ReadingStreakSection` (folded into Evening Desk daily streak) |
+
+React shell stage matches Collections cinematic width (`~2360px` via `--hw-home-stage`).
+
+## Section ids (collections)
+
+| Id | JSON key | Component |
+|----|----------|-----------|
+| `collections.want_to_read` | `want_to_read` | `WantToReadCarousel` |
+| `collections.best_story` | `best_story` / `period_boards.*.best_story` | `BestStoryPanel` |
+| `collections.popular` | `popular` / `period_boards.*.popular` | `PopularRankList` |
+| `collections.shelves` | `shelves` | `CollectionsShelves` (4 category rails) |
+| `collections.phone` | shelves + period boards | Phone only (`max-width: 720px`): Want to Read hero stays (swipe, no arrows). Lists below become a two-column directory; a list opens vertical story cards; a card opens a detail modal. Genres are not part of this page. |
+
+## Section ids (explore)
+
+| Id | JSON key | Component |
+|----|----------|-----------|
+| `explore.filters` | `filters` | `ExploreToolbar` |
+| `explore.results` | `items` | `ExploreResults` |
+
+## Section ids (library)
+
+| Id | JSON key | Component |
+|----|----------|-----------|
+| `library.continue` | `continue_items` | `LibraryApp` (`ContinueCard`) |
+| `library.shelves` | `shelves` | `LibraryApp` (`DiscoveryGrid` + `StoryCard`) |
+| `library.history` | `history` | `LibraryApp` |
+| `library.lists` | `lists` | `LibraryApp` (`Rail` + `StoryCard`, read-only) |
+
+## Section ids (story manager)
+
+Authoring island on Manage story (`?hw_dashboard=manage&story_id=`). On this panel the Studio sidebar scrolls with the page. Tokens stay the ivory catalog. No one-off hex in the island. Analytics stay on the Studio Analytics page. Opening a chapter hides the story header and nav.
+
+| Section id | Data | Component |
+|------------|------|-----------|
+| `storyManager.overview` | create actions, publication, attention, recent work. Structure counts sit on the header action row | `Overview` |
+| `storyManager.chapters` | volume and arc groups with drag targets, release rhythm, import, chapter rows | `ChaptersView`, `ImportPanel` |
+| `storyManager.manuscript` | chapter HTML via `hw_ad_chapter_*`; document formatting bar | `ChapterEditor`, `FormatBar` |
+| `storyManager.outline` | `outline_stage` / `outline_item` entities | `OutlineView` |
+| `storyManager.map` | links between chapters, entities, and notes; timeline axis where beats, notes, and outline items are placed in story time | `StoryMapView` |
+| `storyManager.records` | characters, locations, world entries, notes, plot threads | `Records` |
+| `storyManager.details` | reader-facing title, synopsis, cover, genres, searchable tags, rating, publication | `DetailsView` |
+
+## Section ids (communities)
+
+| Id | JSON key | Component |
+|----|----------|-----------|
+| `communities.discovery` | `GET hw/v1/social/communities` | `DiscoveryView` — hall of hearths: search-first header, featured occupancy rail, compact club list |
+| `communities.room` | `GET hw/v1/social/communities/{id}` | `CommunityRoomView` — stacked identity (banner + row, no overlap), discussion/prompts/events, rules rail |
+| `social.post` | `GET hw/v1/social/posts/{id}` | `PostFocusView` — single post + full thread (`?hw_post=`) |
+
+`CommunityDTO` includes `last_active_at` (latest visible post, else `updated_at`).
+
+## DTOs
+
+`CardDTO` matches PHP `hw_home_get_story_card_data()`:
+
+`id`, `title`, `url`, `cover`, `author`, `genre`, `rating`, `readers`, `views`, `excerpt`
+
+Optional: `genres`, `tags`, `recommend_percent`, `last_chapter`, `chapter_url`, `updated_label`, `is_dummy`, `published_at`, `genre_bucket` (spine detail).
+
+`SpineIndexDTO` (`GET hw/v1/home/spine`): `id`, `title`, `url`, `genre`, `genre_slug`, `genre_bucket`, `published_at`, `published_ts`, `readers`.
+
+Also: `HeroSlideDTO`, `CinematicHeroSlideDTO`, `PromptDTO`, `GenreTileDTO`, `ContinueDTO`, `ReadingRitualDTO`, `HomePayload`, `LibraryPayload`, `LibraryShelfDTO`, `LibraryListDTO` in [`frontend/src/types/`](../frontend/src/types/). New fields go on the DTO + this doc, not into an island file.

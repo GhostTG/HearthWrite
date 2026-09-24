@@ -21,7 +21,7 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 |------|---------------------|
 | Duplicate `function` definitions | `function_exists()` guards on every major entry; **never** load child `PHP/*.php` and WPCode copies of the same file without coordination. |
 | Snippet load order | Documented in [`functions.php`](../wp-content/themes/kadence-child/functions.php): **Core** (tables, AJAX, guest key) → **Icons** (`hw_icon` only) → **Story Hero** (needs icons). |
-| Silent eval failure (large hero) | `kchw_hw_bootstrap_hearthwrite_hero_php` loads `HearthWriteStoryHeroShortcode.php` from disk if `hw_chapter_layout_v1_render` is missing. |
+| Silent eval failure (large hero) | `kchw_hw_bootstrap_hearthwrite_hero_php` loads `HearthWriteStoryHeroShortcode.php` from disk if `hw_story_hero_shortcode` / `hw_chapter_word_count` are missing. Chapter layout HTML is `HearthWriteStoryHeroRender.php`. |
 | Duplicate front-end JS | `wp_print_scripts` / filters strip WPCode handles when child theme enqueues **`kchw-hw-*`** equivalents (e.g. explore, collections, chapter reader). `wpcode_snippet_output` filter **blank snippet 434** on singular `story` when child serves story JS. |
 
 **`KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP`** (default `false` in `functions.php`): set **`true`** in `wp-config.php` to load all Hearthwrite PHP from **`kadence-child/PHP/`** instead of WPCode—useful when debugging snippet conflicts.
@@ -36,8 +36,9 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 | `hearthwrite_explore` | `hw_explore_shortcode` | `HearthWriteCoreSystems.php` |
 | `hearthwrite_collections` | `hw_collections_shortcode` | `HearthWriteCoreSystems.php` |
 | `hearthwrite_collection_archive` | `hw_collection_archive_shortcode` | `HearthWriteCoreSystems.php` |
-| `hw_custom_library` | `hw_custom_library_shortcode` | `HearthWriteCoreSystems.php` |
-| `hearthwrite_story_hero` | `hw_story_hero_shortcode` | `HearthWriteStoryHeroShortcode.php` — **re-registered** on `wp_loaded` in `functions.php` |
+| `hw_custom_library` | `hw_custom_library_shortcode` | `HearthWriteCoreFoundation.php` |
+| `hearthwrite_library` | `hw_library_shortcode` | `HearthWriteLibrary.php` — React island when `HW_LIBRARY_REACT`; PHP HTML in `HearthWriteLibraryRender.php` |
+| `hearthwrite_story_hero` | `hw_story_hero_shortcode` | `HearthWriteStoryHeroShortcode.php` wrapper → `hw_story_hero_shortcode_html` in `HearthWriteStoryHeroRender.php`. **Re-registered** on `wp_loaded` in `functions.php`. |
 | `hw_story_tracking_debug` | `hw_tracking_debug_metrics_shortcode` | `HearthWriteTracking1.php` |
 | `hw_metrics_debug` | `hw_metrics_debug_shortcode` | `HearthWriteMetricsEngine.php` |
 
@@ -56,7 +57,7 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 
 **Pattern:**
 
-1. **`check_ajax_referer('hw_story_nonce', 'nonce')`** at the top of handlers (shared nonce name for most reader/story endpoints).
+1. **`check_ajax_referer(...)`** at the top of handlers — usually `hw_story_nonce`; arena / Jobs Board / some Studio flows use dedicated nonces (see Nonce systems).
 2. **`wp_send_json_success` / `wp_send_json_error`** (or legacy `hw_json_*` helpers) for structured responses.
 3. **Sanitize inputs** — `absint`, `sanitize_text_field`, `sanitize_key`, `wp_kses_post` for review bodies, etc.
 4. **Business logic** in PHP — JS sends minimal fields; counts and caps enforced server-side.
@@ -65,7 +66,9 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 
 | Domain | File | Examples |
 |--------|------|----------|
-| **Interactions & library** | `HearthWriteCoreSystems.php` | `hw_toggle_interaction`, `hw_set_reader_status`, `hw_submit_review`, `hw_vote_review`, `hw_toggle_chapter_like`, custom lists |
+| **Interactions & library** | `HearthWriteCoreFoundation.php` | `hw_toggle_interaction`, `hw_set_reader_status`, `hw_submit_review`, `hw_vote_review`, `hw_toggle_chapter_like`, custom lists |
+| **Story art** | `HearthWriteStoryArt.php` | `hw_story_art_submit`, `hw_story_art_review`, `hw_story_art_remove`, `hw_story_art_notify_pref` |
+| **Moderation** | `HearthWriteModeration.php`, `HearthWriteMediaScreening.php`, `HearthWriteModerationAdmin.php` | `hw_moderation_report`, `hw_moderation_resolve`, `hw_moderation_resolve_bulk` |
 | **Chapter read tracking** | `HearthWriteTracking1.php` | `hw_track_chapter_open`, `hw_track_scroll_milestone`, `hw_complete_chapter`, `hw_track_chapter_time` |
 | **Chapter discussion** | `HearthWriteChapterDiscussion.php` | comments, comment votes, emoji |
 | **Metrics (admin-ish)** | `HearthWriteMetricsEngine.php` | `hw_recalculate_story_metrics` |
@@ -82,6 +85,7 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 - **Cache busting** — `filemtime` via `kchw_hw_child_asset_ver()`.
 - **Shims** — When CoreSystems is not loaded (WPCode-only PHP), **`window.HearthwriteCore`** is inlined before story JS with `{ ajaxUrl, nonce }`.
 - **Dequeue/deregister** — Avoid double-loading WPCode handles when child owns the same behavior (`wp_print_scripts` / `wp_print_styles` at priority 0).
+- **Lazy PHP** — Author Dashboard, Settings hub, and RPG profile **page** modules are `require_once`’d only on their routes/AJAX (see `kchw_hw_load_*` in `functions.php`). Weekly Prompts hub UI/AJAX/admin are lazy inside `HearthWriteArena.php`; Guidebook seed HTML is lazy via `hw_guidebook_load_seed()`; Guidebook hub UI is lazy via `hw_guidebook_load_render()`; Job Board hub UI is lazy via `hw_quest_board_load_render()`; progression seals/medals via `hw_progression_load_render()` on `/profile/` and `/studio/`. Rankings podium HTML is not auto-loaded. Story/chapter HTML is lazy via `hw_story_hero_load_php_render()`. First-class social v2 is lazy via `kchw_hw_load_social_v2()`. Sitewide helpers stay always-loaded (`HearthWriteAccountSafety.php`, `HearthWriteProfileHelpers.php`, `HearthWriteProgressionIcons.php`, Arena Data/Progress, Quest Board quarantine/settle, CallingStore, Rankings scoring helpers, Guidebook CPT/URLs, SocialReact flags, SocialGraph).
 
 **PHP-owned enqueues** (inside modules):
 
@@ -95,7 +99,7 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 - **Pods** supplies CPTs/fields used across the platform (`story`, `chapter`, `story_interaction`, taxonomies like `genre`, `story_tag`, `story_status`) — see system overview.
 - **PHP** references Pods-shaped meta (`interaction_story`, `interaction_type`, `chapter_progress` fields, etc.) via **`get_post_meta` / `update_post_meta`** and `WP_Query` on `story_interaction`.
 - **Scalable tables** (`hw_reader_interactions`, …) **mirror** high-volume interaction rows while **preserving** CPT records where editorial or legacy workflows need posts (e.g. reviews).
-- **Helper bridge:** `hw_get_or_create_interaction`, `hw_find_interaction` (Core Systems) abstract “table first, CPT fallback” for reader-facing code; Tracking depends on these for **`chapter_progress`**.
+- **Helper bridge:** `hw_get_or_create_interaction`, `hw_find_interaction` (Core Foundation) abstract “table first, CPT fallback” for reader-facing code; Tracking depends on these for **`chapter_progress`**.
 
 ---
 
@@ -106,10 +110,27 @@ kadence-child/
   functions.php          # Bootstrap flags, enqueues, shortcode re-registration, WPCode conflict guards
   style.css              # Child theme header (minimal; heavy UI in CSS/)
   PHP/
-    HearthWriteCoreSystems.php       # Tables, interactions, AJAX, homepage/collections/explore shortcodes
+    HearthWriteCoreSystems.php       # Thin loader (Foundation + discovery modules)
+    HearthWriteCoreFoundation.php   # Tables, interactions, core AJAX
+    HearthWriteDiscoveryConstants.php
+    HearthWriteDiscoveryHelpers.php
+    HearthWriteDiscoveryTaxonomy.php
+    HearthWriteExplore.php           # Explore REST + React shortcode (PHP grid is HearthWriteExploreRender.php)
+    HearthWriteHomeSnapshot.php
+    HearthWriteCollectionsSnapshot.php
+    HearthWriteCollections.php       # Archive + genre helpers; hub HTML is HearthWriteCollectionsRender.php
+    HearthWriteHomepage.php          # Payload + React island; PHP carousel is HearthWriteHomepageRender.php
+    HearthWriteCommunity.php         # Tables/AJAX/URLs; board HTML is HearthWriteCommunityRender.php
+    HearthWriteMessages.php          # DM tables/AJAX; inbox HTML is HearthWriteMessagesRender.php
+    HearthWriteNotifications.php     # Fanout/AJAX; inbox HTML is HearthWriteNotificationsRender.php
     HearthWriteTracking1.php         # Tracking tables, chapter AJAX, inline tracking bootstrap
-    HearthWriteRankingBenchmarks.php # Snapshot ranking helpers (required from Core when readable)
-    HearthWriteStoryHeroShortcode.php# Story hero, chapter layout v1, REST chapter-reader payload
+    HearthWriteRankingBenchmarks.php # Snapshot ranking helpers (required from Core loader)
+    HearthWriteStoryHeroShortcode.php# Helpers, catalog, REST register, reader enqueue
+    HearthWriteStoryHeroRender.php   # Story hero + chapter layout HTML (lazy)
+    HearthWriteStoryArt.php          # Fan art submissions, screening, public Art tab
+    HearthWriteMediaScreening.php    # Shared upload screening (NSFW/policy provider)
+    HearthWriteModeration.php        # Operator queue, text filter, flat reports, UGC gates
+    HearthWriteModerationAdmin.php   # wp-admin Moderation inbox + bulk actions
     HearthWriteChapterDiscussion.php
     HearthWriteMetricsEngine.php
     HearthWriteIconsPack.php
@@ -118,7 +139,7 @@ kadence-child/
   tools/ # Diagnostics, WPCode migration helpers
 ```
 
-**Convention:** New **table-backed** or **AJAX** features that belong to “platform core” default to **Core Systems** unless they are strictly analytics events (then **Tracking**).
+**Convention:** New **table-backed** or **AJAX** features that belong to “platform core” default to **Core Foundation** (or a dedicated module required from `HearthWriteCoreSystems.php`) unless they are strictly analytics events (then **Tracking**).
 
 ---
 
@@ -138,7 +159,7 @@ kadence-child/
 | **Core Systems** | Persistence primitives, interaction CRUD, scalable tables, story/social AJAX, discovery **surfaces** that share aggregates (explore, homepage snapshot builders). |
 | **Tracking** | Event tables, marks, sessions, chapter open/milestone/complete/time, **inline client bootstrap**, `hw_tracking_recalc_discovery`. |
 | **Ranking benchmarks** | Pure functions + options/transient sync; no direct AJAX. |
-| **Story Hero** | Shortcode + chapter layout + REST payload for reader stream. |
+| **Story Hero** | Helpers + catalog always; shortcode/chapter HTML lazy in `HearthWriteStoryHeroRender.php`; REST payload on chapter-reader. |
 | **Chapter Discussion** | DB tables + AJAX only for discussion. |
 | **Metrics engine** | Fan/community score recalcs; optional AJAX/debug. |
 
@@ -148,7 +169,7 @@ kadence-child/
 
 ## Reusable system philosophy
 
-- **One nonce family** for reader-facing AJAX simplifies front-end config (`hw_story_nonce`).
+- **Default nonce family** for reader-facing AJAX is `hw_story_nonce`; Weekly Prompts and Jobs Board keep dedicated nonces.
 - **One reader key** concept (`user_{id}` / `guest_{uuid}`) shared across interactions, tracking, and merge-on-login.
 - **Snapshot options** for expensive lists (`hw_home_snapshot_v1`, collections snapshot) — reuse ranking pack builders.
 - **REST + AJAX split** — Public chapter HTML payload via **REST** (`hearthwrite/v1/chapter-reader/{id}`); Explore listing via **`hw/v1/explore/stories`** (batched meta + reader status); mutations via **AJAX** with nonces.
@@ -157,11 +178,14 @@ kadence-child/
 
 ## Security considerations
 
+Full policy: [`security.md`](security.md) (`HearthWriteSecurity.php`).
+
 1. **Nonces** — `check_ajax_referer` on all public AJAX handlers; admin actions use **`check_admin_referer`** + **`current_user_can`** where appropriate.
 2. **Capabilities** — Snapshot rebuilds, integrity repair, metrics debug restricted to administrators.
-3. **REST** — Chapter reader GET uses **`permission_callback` => `__return_true`** for published content; payload must stay **sanitized** (`wp_kses_post` on HTML)—do not leak draft or private fields.
+3. **REST** — Chapter reader GET uses **`permission_callback` => `__return_true`** for published content; payload must stay **sanitized** (`wp_kses_post` on HTML)—do not leak draft or private fields. Public `hw/v1` and `hearthwrite/v1` reads are rate-limited; `/wp/v2/users` is hidden from logged-out scrapers.
 4. **SQL** — Prefer `$wpdb->prepare` for dynamic values; table-backed marks use **`INSERT IGNORE`** for idempotency.
 5. **Cookies** — Guest keys HttpOnly considerations delegated to WP cookie API; merge-on-login reduces orphaned guest rows.
+6. **Secrets** — `hw_secret()` from wp-config / env only. Never options. Never localize Stripe/Turnstile/moderation secrets. Supabase is not a public API.
 
 ---
 
@@ -170,6 +194,9 @@ kadence-child/
 | Nonce action | Typical consumer |
 |--------------|------------------|
 | `hw_story_nonce` | Story page JS, chapter reader (`likeNonce` / `discussionNonce`), tracking inline script (`HearthwriteChapter`), most `hw_*` AJAX handlers. |
+| `hw_arena_nonce` | Weekly Prompt AJAX (`HearthWriteArenaAjax.php`). |
+| `hw_quest_board` | Jobs Board / Callings AJAX. |
+| Dedicated Studio nonces | Create-story, some ad/campaign flows — see [`ajax-endpoints.md`](ajax-endpoints.md). |
 
 Admin-only flows use dedicated nonce names in their `admin_post_*` handlers (see Core Systems near `hw_repair_integrity`, homepage rebuild).
 

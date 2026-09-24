@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Continue inset — Folio lamp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Lora:ital,wght@0,400;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shell.css" />
+  <style>
+    .book { isolation: isolate; }
+
+    .folio {
+      position: absolute;
+      inset: -1.05rem -1.25rem -1.05rem -0.55rem;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .folio svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .lamp-cone {
+      animation: lamp-hum 4.2s ease-in-out infinite;
+      transform-origin: 520px 36px;
+    }
+
+    @keyframes lamp-hum {
+      0%, 100% { opacity: 0.78; }
+      50% { opacity: 1; }
+    }
+
+    .copy { z-index: 2; }
+
+    .art-frame { min-height: 16rem; }
+    .art-frame svg { width: min(100%, 42rem); height: auto; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="note"><strong>Not live.</strong> Piece is an SVG wash on the copy column of <code>.hw-evening-desk__book</code>. Cover stays a real cover object.</p>
+    <nav class="nav">
+      <a href="index.html">Index</a>
+      <a href="01-seam-wick.html">01 Seam wick</a>
+      <a class="is-here" href="02-folio-lamp.html">02 Folio lamp</a>
+    </nav>
+    <p class="kicker">Inset B · copy-column atmosphere</p>
+    <h1>Folio lamp</h1>
+    <p class="lede">Leftover ivory in the continue panel becomes an open page: a gutter crease beside the cover, stacked page planes, and a geometric desk lamp whose cone is the reading light. Type and the Continue button sit on top. Empty continue still uses the orbit Vessel — this art is only for an occupied slot.</p>
+
+    <section class="desk" aria-label="Evening desk facsimile">
+      <article class="book">
+        <div class="cover cover--dye" role="img" aria-label="Story cover stand-in"></div>
+        <div class="copy">
+          <div class="folio" aria-hidden="true">
+          <svg viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="page" x1="0" y1="0" x2="1" y2="0.15">
+                <stop offset="0%" stop-color="#efe8dc" />
+                <stop offset="18%" stop-color="#fcfaf7" />
+                <stop offset="100%" stop-color="#f7f3ed" />
+              </linearGradient>
+              <linearGradient id="gutter" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="rgba(33,27,22,0.28)" />
+                <stop offset="55%" stop-color="rgba(33,27,22,0.08)" />
+                <stop offset="100%" stop-color="rgba(33,27,22,0)" />
+              </linearGradient>
+              <linearGradient id="cone" x1="0.55" y1="0" x2="0.45" y2="1">
+                <stop offset="0%" stop-color="rgba(246,226,196,0.72)" />
+                <stop offset="55%" stop-color="rgba(246,226,196,0.18)" />
+                <stop offset="100%" stop-color="rgba(246,226,196,0)" />
+              </linearGradient>
+              <linearGradient id="arm" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#2a2118" />
+                <stop offset="100%" stop-color="#14110e" />
+              </linearGradient>
+            </defs>
+
+            <rect x="0" y="0" width="640" height="400" fill="url(#page)" />
+            <rect x="0" y="0" width="54" height="400" fill="url(#gutter)" />
+            <rect x="0" y="0" width="8" height="400" fill="#1c1612" />
+            <rect x="8" y="0" width="3" height="400" fill="rgba(196,90,34,0.55)" />
+
+            <!-- page planes -->
+            <path d="M18 28 H612 V372 H28 Z" fill="#fcfaf7" opacity="0.55" />
+            <path d="M28 40 H600 V360 H36 Z" fill="none" stroke="rgba(33,27,22,0.08)" stroke-width="1.5" />
+            <g fill="rgba(33,27,22,0.07)">
+              <rect x="72" y="248" width="220" height="6" />
+              <rect x="72" y="264" width="188" height="6" />
+              <rect x="72" y="280" width="204" height="6" />
+              <rect x="72" y="296" width="160" height="6" />
+            </g>
+
+            <g class="lamp-cone">
+              <path d="M486 78 L318 360 L612 360 Z" fill="url(#cone)" />
+            </g>
+
+            <!-- lamp arm -->
+            <path d="M612 18 H486 V28 H602 V78" fill="none" stroke="#1c1612" stroke-width="7" stroke-linecap="square" />
+            <path d="M612 18 H486 V28 H602 V78" fill="none" stroke="rgba(252,250,247,0.22)" stroke-width="2" />
+            <rect x="458" y="70" width="56" height="10" fill="#1c1612" />
+            <path d="M454 80 L518 80 L504 118 L468 118 Z" fill="#2a2118" />
+            <path d="M462 80 L510 80 L500 110 L472 110 Z" fill="#c45a22" />
+            <ellipse cx="486" cy="118" rx="22" ry="5" fill="rgba(253,230,138,0.55)" />
+            <ellipse cx="486" cy="116" rx="10" ry="3" fill="#fde68a" />
+
+            <g fill="#c45a22">
+              <circle cx="96" cy="48" r="2.1" />
+              <circle cx="118" cy="42" r="1.4" />
+              <circle cx="540" cy="36" r="1.6" />
+            </g>
+            <path d="M96 48 L118 42 L540 36" fill="none" stroke="rgba(196,90,34,0.28)" stroke-width="1" />
+          </svg>
+          </div>
+          <p class="kicker">Open on the table</p>
+          <h2>The Last Lantern</h2>
+          <p class="deck">She kept the wick trimmed short so the room would not admit the whole night. Chapter 5 waits at the fold.</p>
+          <a class="cta" href="#">Continue Ch. 5</a>
+        </div>
+      </article>
+      <div class="side">
+        <div class="side-card"><p>Reading streak</p><strong>Quiet neighbor</strong></div>
+        <div class="side-card"><p>Weekly prompt</p><strong>Door lives here</strong></div>
+      </div>
+      <div class="also">Also on the table — not this study</div>
+    </section>
+
+    <section class="study">
+      <h2>Isolated folio</h2>
+      <p class="why">Absolute-position this SVG on the copy column only (<code>inset: 0 0 0 ~cover-width</code> or a dedicated <code>.hw-evening-desk__book-art</code>). Keep pointer-events off. Do not paint over the 2:3 cover.</p>
+      <div class="art-frame">
+        <svg viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="640" height="400" fill="#efe8dc" />
+          <rect x="0" y="0" width="54" height="400" fill="rgba(33,27,22,0.2)" />
+          <rect x="0" y="0" width="8" height="400" fill="#1c1612" />
+          <rect x="8" y="0" width="3" height="400" fill="#c45a22" />
+          <path d="M486 78 L318 360 L612 360 Z" fill="rgba(246,226,196,0.55)" />
+          <path d="M612 18 H486 V28 H602 V78" fill="none" stroke="#1c1612" stroke-width="7" />
+          <path d="M454 80 L518 80 L504 118 L468 118 Z" fill="#2a2118" />
+          <path d="M462 80 L510 80 L500 110 L472 110 Z" fill="#c45a22" />
+          <ellipse cx="486" cy="116" rx="10" ry="3" fill="#fde68a" />
+          <g fill="rgba(33,27,22,0.1)">
+            <rect x="72" y="86" width="220" height="6" />
+            <rect x="72" y="102" width="188" height="6" />
+            <rect x="72" y="118" width="204" height="6" />
+          </g>
+        </svg>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

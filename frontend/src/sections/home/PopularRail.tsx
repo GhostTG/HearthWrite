@@ -1,0 +1,412 @@
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { StoryCard } from "../../components/StoryCard";
+import { Button } from "../../primitives/Button";
+import { Icon } from "../../primitives/Icon";
+import { Text } from "../../primitives/Text";
+import { genreBucketFromSlug } from "../../components/GenreIcon";
+import { genreColorToken } from "../../components/genreColors";
+import { useMediaMax, useSwipeNav } from "../../lib/useSwipeNav";
+import type { CardDTO } from "../../types/card";
+import "./popular-rail.css";
+
+type PopularRailProps = {
+  stories: CardDTO[];
+};
+
+type OpenDetail = {
+  story: CardDTO;
+  origin: DOMRect;
+};
+
+const DESKTOP_VISIBLE = 8;
+const TABLET_VISIBLE = 5;
+const MOBILE_VISIBLE = 3;
+const GAP_PX = 12;
+
+/**
+ * Width-only desk scale — MUST match evening-desk.css / home-app.css:
+ *
+ *   SMALL:    width < 1920
+ *   STANDARD: width === 1920
+ *   LARGE:    width > 1920
+ *
+ * Story detail modal is mobile-only (≤720px). Desktop links navigate + show hover blurbs.
+ */
+type DeskScale = "small" | "standard" | "large";
+
+function deskScaleFromWidth(width: number): DeskScale {
+  if (width < 1920) return "small";
+  if (width > 1920) return "large";
+  return "standard";
+}
+
+function pageStep(visibleCount: number): number {
+  return Math.max(2, visibleCount - 1);
+}
+
+function useVisibleCount(): number {
+  const [count, setCount] = useState(DESKTOP_VISIBLE);
+
+  useEffect(() => {
+    const update = () => {
+      const w = window.innerWidth;
+      if (w <= 640) setCount(MOBILE_VISIBLE);
+      else if (w <= 980) setCount(TABLET_VISIBLE);
+      else setCount(DESKTOP_VISIBLE);
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  return count;
+}
+
+function useDeskScale(): DeskScale {
+  const [scale, setScale] = useState<DeskScale>(() =>
+    typeof window !== "undefined" ? deskScaleFromWidth(window.innerWidth) : "standard",
+  );
+
+  useEffect(() => {
+    const update = () => setScale(deskScaleFromWidth(window.innerWidth));
+    update();
+    window.addEventListener("resize", update);
+    const mqs = [
+      window.matchMedia("(max-width: 1919px)"),
+      window.matchMedia("(min-width: 1920px) and (max-width: 1920px)"),
+      window.matchMedia("(min-width: 1921px)"),
+    ];
+    mqs.forEach((mq) => mq.addEventListener("change", update));
+    return () => {
+      window.removeEventListener("resize", update);
+      mqs.forEach((mq) => mq.removeEventListener("change", update));
+    };
+  }, []);
+
+  return scale;
+}
+
+const CARD_HARD_CAP: Record<DeskScale, number> = {
+  small: 3.5 * 16,
+  standard: 9.75 * 16,
+  large: 12.5 * 16,
+};
+
+const META_RESERVE: Record<DeskScale, number> = {
+  small: 34,
+  standard: 48,
+  large: 54,
+};
+
+/** Popular rail: mobile (≤720px) click → shelf modal; desktop links navigate + hover blurbs. */
+export function PopularRail({ stories }: PopularRailProps) {
+  const visibleCount = useVisibleCount();
+  const nativeRail = useMediaMax(720);
+  const scale = useDeskScale();
+  const [genreFilter, setGenreFilter] = useState("all");
+  const genres = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const story of stories) {
+      const label = (story.genre || "").trim();
+      if (!label) continue;
+      const key = label.toLowerCase();
+      if (!map.has(key)) map.set(key, label);
+    }
+    return [...map.entries()]
+      .sort((a, b) => a[1].localeCompare(b[1]))
+      .map(([key, label]) => ({ key, label }));
+  }, [stories]);
+
+  const filteredStories = useMemo(() => {
+    if (genreFilter === "all") return stories;
+    return stories.filter((story) => (story.genre || "").trim().toLowerCase() === genreFilter);
+  }, [stories, genreFilter]);
+
+  const maxIndex = Math.max(0, filteredStories.length - visibleCount);
+  const [index, setIndex] = useState(0);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [cardPx, setCardPx] = useState(0);
+  const [open, setOpen] = useState<OpenDetail | null>(null);
+  const [entered, setEntered] = useState(false);
+  const titleId = useId();
+
+  useEffect(() => {
+    setIndex((prev) => Math.min(prev, maxIndex));
+  }, [maxIndex]);
+
+  useEffect(() => {
+    setIndex(0);
+  }, [genreFilter]);
+
+  useEffect(() => {
+    if (genreFilter === "all") return;
+    if (!genres.some((g) => g.key === genreFilter)) setGenreFilter("all");
+  }, [genres, genreFilter]);
+
+  useEffect(() => {
+    if (nativeRail) return;
+    const el = viewportRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      const slot = Math.max(0, (width - GAP_PX * (visibleCount - 1)) / visibleCount);
+      const metaReserve = META_RESERVE[scale];
+      const maxByHeight = height > 0 ? Math.max(64, (height - metaReserve) * (2 / 3)) : slot;
+      setCardPx(Math.min(slot, maxByHeight, CARD_HARD_CAP[scale]));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [visibleCount, nativeRail, scale]);
+
+  useEffect(() => {
+    if (!open) {
+      setEntered(false);
+      return;
+    }
+    const id = window.requestAnimationFrame(() => setEntered(true));
+    return () => window.cancelAnimationFrame(id);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setEntered(false);
+        window.setTimeout(() => setOpen(null), 220);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  // Detail modal is mobile-only: if the viewport grows past the phone cut while
+  // open (e.g. rotate / resize), dismiss so desktop keeps link navigation.
+  useEffect(() => {
+    if (nativeRail || !open) return;
+    setEntered(false);
+    setOpen(null);
+  }, [nativeRail, open]);
+
+  const close = () => {
+    setEntered(false);
+    window.setTimeout(() => setOpen(null), 220);
+  };
+
+  const canPrev = index > 0;
+  const canNext = index < maxIndex;
+  const showNav = !nativeRail && filteredStories.length > visibleCount;
+  const step = cardPx + GAP_PX;
+  const page = pageStep(visibleCount);
+
+  useSwipeNav(viewportRef, {
+    enabled: showNav,
+    onPrev: () => setIndex((i) => Math.max(0, i - page)),
+    onNext: () => setIndex((i) => Math.min(maxIndex, i + page)),
+  });
+
+  if (!stories.length) return null;
+
+  const openStory = open?.story ?? null;
+  const bucket = openStory
+    ? genreBucketFromSlug(openStory.genre || "", undefined)
+    : "fantasy";
+  const readUrl = openStory?.chapter_url || openStory?.url || "#";
+
+  const modal =
+    open && openStory
+      ? createPortal(
+          <div
+            className={`hw-home-popular-modal${entered ? " hw-home-popular-modal--open" : ""}`}
+            role="presentation"
+            onClick={close}
+          >
+            <div
+              className="hw-home-popular-modal__dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={titleId}
+              style={
+                {
+                  "--hw-spine-origin-x": `${open.origin.left + open.origin.width / 2}px`,
+                  "--hw-spine-origin-y": `${open.origin.top + open.origin.height / 2}px`,
+                  "--hw-popular-modal-bg": genreColorToken(bucket),
+                } as CSSProperties
+              }
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                className="hw-home-popular-modal__close"
+                onClick={close}
+                aria-label="Close"
+              >
+                ×
+              </button>
+              <div className="hw-home-popular-modal__body">
+                <div className="hw-home-popular-modal__cover-wrap" aria-hidden="true">
+                  {openStory.cover ? (
+                    <img
+                      className="hw-home-popular-modal__cover-img"
+                      src={openStory.cover}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <div className="hw-home-popular-modal__cover-fallback" />
+                  )}
+                </div>
+                <div className="hw-home-popular-modal__copy">
+                  {openStory.genre ? (
+                    <Text variant="label" as="p" className="hw-home-popular-modal__genre">
+                      {openStory.genre}
+                    </Text>
+                  ) : null}
+                  <Text
+                    variant="title"
+                    as="h3"
+                    id={titleId}
+                    className="hw-home-popular-modal__story-title"
+                  >
+                    {openStory.title}
+                  </Text>
+                  <Text variant="meta" as="p" className="hw-home-popular-modal__meta">
+                    {[
+                      openStory.author,
+                      openStory.rating > 0 ? `★ ${openStory.rating.toFixed(1)}` : "",
+                      openStory.readers > 0 ? `${openStory.readers} readers` : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Text>
+                  {openStory.excerpt ? (
+                    <Text variant="body" as="p" className="hw-home-popular-modal__excerpt">
+                      {openStory.excerpt}
+                    </Text>
+                  ) : null}
+                  <div className="hw-home-popular-modal__actions">
+                    <Button href={readUrl} variant="primary" size="small">
+                      Open story
+                      <Icon name="chevron" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
+
+  return (
+    <section
+      data-hw-section="home.popular"
+      data-hw-popular-mode={nativeRail ? "modal" : "hover"}
+      className={`hw-home-popular${nativeRail ? " hw-home-popular--touch" : ""} hw-home-popular--${scale}`}
+      data-hw-desk-scale={scale}
+      aria-label="Popular stories"
+    >
+      <div className="hw-home-popular__head">
+        <div className="hw-home-popular__titles">
+          <Text variant="label" as="p">
+            Most read
+          </Text>
+          <Text variant="title" as="h2">
+            Popular stories
+          </Text>
+        </div>
+
+        {genres.length ? (
+          <div
+            className="hw-home-popular__genres"
+            role="group"
+            aria-label="Filter popular stories by genre"
+          >
+            <button
+              type="button"
+              className={`hw-home-popular__genre-chip${genreFilter === "all" ? " is-active" : ""}`}
+              aria-pressed={genreFilter === "all"}
+              onClick={() => setGenreFilter("all")}
+            >
+              All
+            </button>
+            {genres.map((genre) => (
+              <button
+                key={genre.key}
+                type="button"
+                className={`hw-home-popular__genre-chip${genreFilter === genre.key ? " is-active" : ""}`}
+                aria-pressed={genreFilter === genre.key}
+                onClick={() => setGenreFilter(genre.key)}
+              >
+                {genre.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {showNav ? (
+          <div className="hw-home-popular__nav" role="group" aria-label="Popular stories gallery">
+            <button
+              type="button"
+              className="hw-home-popular__nav-btn hw-home-popular__nav-btn--prev"
+              aria-label="Previous popular stories"
+              disabled={!canPrev}
+              onClick={() => setIndex((i) => Math.max(0, i - page))}
+            >
+              <Icon name="chevron" />
+            </button>
+            <button
+              type="button"
+              className="hw-home-popular__nav-btn"
+              aria-label="Next popular stories"
+              disabled={!canNext}
+              onClick={() => setIndex((i) => Math.min(maxIndex, i + page))}
+            >
+              <Icon name="chevron" />
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="hw-home-popular__viewport" ref={viewportRef}>
+        {filteredStories.length ? (
+          <div
+            className="hw-home-popular__track"
+            style={{
+              gap: GAP_PX,
+              transform: !nativeRail && cardPx ? `translate3d(${-index * step}px, 0, 0)` : undefined,
+            }}
+            role="list"
+          >
+            {filteredStories.map((story) => (
+              <div
+                key={story.id}
+                className="hw-home-popular__item"
+                style={!nativeRail && cardPx ? { width: cardPx, flexBasis: cardPx } : undefined}
+                role="listitem"
+              >
+                <StoryCard
+                  story={story}
+                  layout="rail"
+                  onActivate={
+                    nativeRail
+                      ? (s, origin) => setOpen({ story: s, origin })
+                      : undefined
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="hw-home-popular__empty">No popular stories in this genre yet.</p>
+        )}
+      </div>
+
+      {modal}
+    </section>
+  );
+}

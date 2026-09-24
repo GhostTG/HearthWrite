@@ -6,9 +6,13 @@ Engineering reference for **all `admin-ajax.php` actions** registered by the Hea
 
 | Module | File |
 |--------|------|
-| Interactions, reviews, lists, likes, story view | [`HearthWriteCoreSystems.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCoreSystems.php) |
+| Interactions, reviews, lists, likes, story view | [`HearthWriteCoreFoundation.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCoreFoundation.php) |
+| Explore REST + React shortcode | [`HearthWriteExplore.php`](../wp-content/themes/kadence-child/PHP/HearthWriteExplore.php) (PHP grid: `HearthWriteExploreRender.php`) |
+| Homepage / collections snapshots | [`HearthWriteHomeSnapshot.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomeSnapshot.php), [`HearthWriteCollectionsSnapshot.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCollectionsSnapshot.php) |
+
+**REST (related):** `GET hw/v1/home` — hydrated homepage payload for the React island (`hw_home_build_public_payload()` in [`HearthWriteHomepage.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php)). See [`frontend-architecture.md`](frontend-architecture.md). Explore listing: `GET hw/v1/explore/stories`. Library: `GET hw/v1/library`. Chapter stream: `GET hearthwrite/v1/chapter-reader/{id}`.
 | Chapter read tracking | [`HearthWriteTracking1.php`](../wp-content/themes/kadence-child/PHP/HearthWriteTracking1.php) |
-| Chapter discussion + emoji | [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) |
+| Chapter discussion (emoji stubbed) | [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) |
 | Fan/community metrics recalc | [`HearthWriteMetricsEngine.php`](../wp-content/themes/kadence-child/PHP/HearthWriteMetricsEngine.php) |
 
 Related: [`interaction-system.md`](interaction-system.md), [`tracking-system.md`](tracking-system.md), [`database-schema.md`](database-schema.md), [`pods-schema.md`](pods-schema.md).
@@ -23,7 +27,7 @@ Related: [`interaction-system.md`](interaction-system.md), [`tracking-system.md`
 | **Method** | `POST` |
 | **Body** | `application/x-www-form-urlencoded` or `multipart/form-data` (`FormData`) |
 | **Action param** | `action` = handler name (e.g. `hw_toggle_interaction`) |
-| **Nonce** | Almost all endpoints: `nonce` verified with `check_ajax_referer('hw_story_nonce', 'nonce')` |
+| **Nonce** | Default: `nonce` verified with `check_ajax_referer('hw_story_nonce', 'nonce')`. **Exceptions:** Weekly Prompts uses `hw_arena_nonce`; Jobs Board uses `hw_quest_board`; some Studio/create flows use dedicated nonces (`hw_create_story`, `hw_ad_*`, etc.) — see per-action docs below. |
 | **Guest support** | Every handler below registers **`wp_ajax_nopriv_*`** — logged-out readers work via **`hw_guest_key`** cookie |
 
 ### Standard JSON envelope
@@ -54,7 +58,7 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 
 | Object | Enqueued when | Fields |
 |--------|---------------|--------|
-| **`HearthwriteCore`** | Story pages (`hw_enqueue_core_frontend_data` or `functions.php` inline) | `ajaxUrl`, `nonce` |
+| **`HearthwriteCore`** | PHP story/chapter/profile/library and PHP social rooms (`hw_enqueue_core_frontend_data`); skipped on React-owned hubs | `ajaxUrl`, `nonce` |
 | **`HearthwriteChapter`** | Singular `chapter` (inline tracking script) | `ajaxUrl`, `nonce`, `chapterId`, `storyId`, `autoCompleteDelaySeconds`, … |
 | **`HearthWriteChapterReader`** | Chapter reader JS (`functions.php` / hero) | `ajaxUrl`, `likeNonce`, `discussionNonce`, `discussionActions`, `restBase`, … |
 
@@ -71,9 +75,8 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | `hw_get_custom_lists` | Core | Yes | Story hero — “Add to list” |
 | `hw_create_custom_list` | Core | Yes | Story hero — new list |
 | `hw_toggle_custom_list_story` | Core | Yes | Story hero — list membership |
-| `hw_toggle_chapter_like` | Core | Yes | Story chapter list + chapter reader |
-| `hw_toggle_review_upvote` | Core | Yes | Legacy upvote-only API (prefer `hw_vote_review`) |
-| `hw_vote_review` | Core | Yes | Story hero — review ↑/↓ |
+| `hw_toggle_chapter_like` | Core (Foundation) | Yes | Story chapter list + chapter reader |
+| `hw_vote_review` | Core (Foundation) | Yes | Story hero — review ↑/↓ |
 | `hw_track_chapter_open` | Tracking | Yes | Singular chapter inline tracker |
 | `hw_track_scroll_milestone` | Tracking | Yes | Chapter scroll milestones |
 | `hw_complete_chapter` | Tracking | Yes | Chapter completion |
@@ -81,8 +84,8 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | `hw_get_chapter_comments` | Discussion | Yes | Chapter reader discussion |
 | `hw_submit_chapter_comment` | Discussion | Yes | Chapter reader discussion |
 | `hw_vote_chapter_comment` | Discussion | Yes | Chapter reader discussion |
-| `hw_get_chapter_emoji_reactions` | Discussion | Yes | Chapter reader emoji bar |
-| `hw_set_chapter_emoji_reaction` | Discussion | Yes | Chapter reader emoji bar |
+| `hw_get_chapter_emoji_reactions` | Discussion | Yes | Stubbed — chapter emoji retired |
+| `hw_set_chapter_emoji_reaction` | Discussion | Yes | Stubbed — chapter emoji retired |
 | `hw_recalculate_story_metrics` | Metrics | Yes* | Debug / manual recalc |
 
 \*Registered for guests; treat as **operator-only** in production (see scaling/security).
@@ -153,22 +156,22 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | | |
 |--|--|
 | **Purpose** | Create or update the reader’s **single review** per story (star fields, recommend, text). |
-| **Request flow** | Nonce → story → `hw_find_interaction(..., 'review')` or create → update CPT meta from POST → delta-update story rating aggregates → JSON. |
+| **Request flow** | Nonce → story → `hw_review_upsert()` / table row for `reader_key` → update rating aggregates → JSON. |
 | **POST fields** | `action`, `nonce`, **`story_id`**, optional: **`interaction_rating_overall`**, **`interaction_rating_story`**, **`interaction_rating_characters`**, **`interaction_rating_worldbuilding`**, **`interaction_rating_writing`**, **`interaction_rating_pacing`** (0–5), **`interaction_recommend`** (`1` / other), **`interaction_review`** (HTML, kses’d) |
 | **Nonce** | `hw_story_nonce` |
 | **Auth** | Guest + logged-in (one review row per `reader_key`) |
 | **Success `data`** | `rating_count`, `rating_weighted`, `rating_subcategory_composite`, `recommend_count`, `not_recommend_count`, `recommend_percent` |
 | **Frontend** | Story frontend — review form sets `action=hw_submit_review` on submit |
-| **Helpers** | `hw_clean_rating`, `hw_is_valid_rating_value`, `hw_find_interaction`, `hw_create_interaction` |
-| **Writes** | **`story_interaction`** review CPT meta; **`hw_reader_interactions`**; story meta `rating_*`, `hw_rating_*_sum/count`, `recommend_*`; **first** create fires `hw_interaction_event` → tracking event type **`review`** |
+| **Writes** | **`hw_story_reviews`** (SoT); story meta `rating_*` / recommend aggregates; first create may fire `hw_interaction_event` → tracking event type **`review`**. CPT is not the write path. |
+| **Helpers** | `hw_review_upsert`, `hw_clean_rating`, `hw_is_valid_rating_value` |
 | **Scaling** | Edit path updates aggregates incrementally (no full review scan); avoid submitting on every star hover — debounce in UI |
 
 ### `hw_vote_review`
 
 | | |
 |--|--|
-| **Purpose** | Set **upvote (+1)**, **downvote (-1)**, or **clear** vote on a review post. |
-| **Request flow** | Nonce → validate review CPT → read existing vote row → insert/update/delete in **`hw_review_votes`** → adjust review meta counts → JSON. |
+| **Purpose** | Set **upvote (+1)**, **downvote (-1)**, or **clear** vote on a review. |
+| **Request flow** | Nonce → validate review id (`hw_story_reviews` / legacy handle) → insert/update/delete in **`hw_review_votes`** → adjust helpfulness counts → JSON. |
 | **POST fields** | `action`, `nonce`, **`review_id`**, **`vote_value`** = `1` \| `-1` (same value again = clear) |
 | **Nonce** | `hw_story_nonce` |
 | **Auth** | Guest + logged-in |
@@ -177,16 +180,6 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | **Helpers** | `hw_db_get_review_vote`, `hw_db_set_review_vote`, `hw_db_delete_review_vote` |
 | **Writes** | Table **`hw_review_votes`**; review meta `hw_review_upvote_count`, `hw_review_downvote_count`, `hw_review_net_score` |
 | **Scaling** | O(1); UNIQUE `(review_id, reader_key)` |
-
-### `hw_toggle_review_upvote`
-
-| | |
-|--|--|
-| **Purpose** | **Legacy** binary upvote toggle (no downvote). Prefer **`hw_vote_review`** in new UI. |
-| **POST fields** | `action`, `nonce`, **`review_id`** |
-| **Success `data`** | `active`, `review_id`, `upvote_count`, `upvotes`, `downvotes`, `net_score` |
-| **Writes** | Same table/meta as `hw_vote_review` |
-| **Frontend** | Story frontend maps `toggle-review-upvote` to vote flow in some builds — verify which action is sent before changing handler |
 
 ---
 
@@ -341,25 +334,22 @@ Handlers in [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-ch
 | **Helpers** | `hw_chapter_discussion_recount_comment_votes` |
 | **Writes** | **`hw_chapter_comment_votes`**; updates denormalized `up_count` / `down_count` on comment row |
 
-### `hw_get_chapter_emoji_reactions`
+### `hw_get_chapter_emoji_reactions` (stubbed)
 
 | | |
 |--|--|
-| **Purpose** | Fetch emoji counts + current reader’s reaction. |
+| **Purpose** | Legacy endpoint — returns empty success payload. Chapter emoji UI is retired. |
 | **POST fields** | `action`, `nonce`, **`chapter_id`** |
-| **Success `data`** | `counts[]` (`emoji`, `count`), `mine` (string or empty) |
-| **Writes** | Read-only (`hw_chapter_emoji_reactions`) |
+| **Writes** | None (no-op read) |
 
-### `hw_set_chapter_emoji_reaction`
+### `hw_set_chapter_emoji_reaction` (stubbed)
 
 | | |
 |--|--|
-| **Purpose** | Set, change, or **toggle off** (same emoji again) the reader’s single chapter reaction. |
-| **POST fields** | `action`, `nonce`, **`chapter_id`**, **`story_id`**, **`emoji`** (must be in `hw_chapter_discussion_allowed_emojis()`) |
-| **Success `data`** | Same shape as get (full payload refresh) |
-| **Writes** | **`hw_chapter_emoji_reactions`** — UNIQUE `(chapter_id, reader_key)` |
-| **Frontend** | Must stay in sync with `discussionEmojiCatalog()` in JS |
-| **Scaling** | O(1); one row per reader per chapter |
+| **Purpose** | Legacy endpoint — returns error `"Chapter emoji reactions are no longer available."` |
+| **POST fields** | `action`, `nonce`, **`chapter_id`**, **`story_id`**, **`emoji`** |
+| **Writes** | None |
+| **Note** | Table `hw_chapter_emoji_reactions` may retain historical rows. See [`interaction-system.md`](interaction-system.md). |
 
 ---
 
@@ -373,7 +363,7 @@ Handlers in [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-ch
 | **POST fields** | `action`, `nonce`, **`story_id`** |
 | **Success `data`** | Metrics array (`fan_strength`, `fan_loyalty`, `avg_fan_strength`, `avg_fan_loyalty`, `community_activity`, `hidden_gem`, …) |
 | **Writes** | Story meta `hw_fan_strength_score`, `hw_fan_loyalty_score`, `hw_avg_fan_*`, `hw_community_activity_score`, `hw_metrics_last_calculated`, `hw_fan_counter` |
-| **Auth note** | Registered for **nopriv** but has **no capability check** — restrict via environment or remove nopriv in production if exposed |
+| **Auth note** | Logged-in only, and requires **`edit_post`** on the target story. The `wp_ajax_nopriv_` registration was removed — any visitor could previously rewrite a story's metrics with only the shared page nonce |
 | **Scaling** | Scans interaction aggregates for one story — avoid public abuse; default path sets **`hw_metrics_dirty`** on interaction events unless `HW_METRICS_REALTIME_RECALC` |
 
 ---
@@ -404,35 +394,257 @@ Review **edits** via `hw_submit_review` do **not** re-fire this hook (only first
 ## Security summary
 
 1. **Shared nonce** `hw_story_nonce` — rotate by invalidating cached HTML when rotating secrets is not enough; all enqueues must use the same action name.
-2. **No CAPTCHA** on discussion — rate limit transient only on comment submit.
-3. **Guest write** — All reader endpoints accept guests; identity is cookie-based.
+2. **No CAPTCHA** on discussion — rate limits are the only throttle on comment submit.
+3. **Guest write** — Reader endpoints accept guests by design; identity is cookie-based. Which actions those are is declared, not implied: `auth => 'guest'` in the registry, cross-checked against the `wp_ajax_nopriv_` registration by drift.
 4. **Sanitization** — IDs `absint`; ratings bounded; review HTML `wp_kses_post`; comments `sanitize_textarea_field`.
-5. **Metrics AJAX** — Treat as sensitive if nopriv remains enabled.
+5. **Rate limits are structural** — enforced pre-dispatch from the registry, so a new endpoint is limited by default rather than by remembering to call `hw_rate_limit_fail_json()`.
+6. **REST is opt-in** — mark `'rest' => true` on a registry entry to also expose
+   `POST /wp-json/hearthwrite/v1/ajax/{action}` via `HearthWriteAjaxRestBridge.php`.
+   Admin-ajax stays registered. Explore Want-to-Read and notifications mark-read
+   are the first dual-stack actions; islands call `postRegistryAction()` which
+   prefers REST and falls back to admin-ajax.
 
-### Rate-limit coverage (`hw_rate_limit_*`)
+## Guard registry and rate-limit coverage
 
-Shared helper: [`PHP/HearthWriteRateLimit.php`](../wp-content/themes/kadence-child/PHP/HearthWriteRateLimit.php).
+Sitewide secret handling and REST rate limits: [`security.md`](security.md).
 
-| Action / bucket | Endpoint area | Covered? |
-|-----------------|---------------|----------|
-| `toggle_interaction` | follow / favorite | yes |
-| `submit_review` | reviews | yes |
-| `create_list` | custom lists | yes |
-| `chapter_comment` | chapter discussion | yes |
-| `chapter_comment_vote` | chapter comment votes | yes |
-| `chapter_like` | chapter likes | yes |
-| `chapter_emoji` | chapter emoji reactions | yes |
-| `review_upvote` / `vote_review` | review votes | yes |
-| `community_*` | topic / reply / vote / react / report | yes |
-| `profile_save` | profile RPG save | yes |
-| `save_support_url` | monetization scaffold | yes |
-| `ad_chapter_*` | studio chapter save/import | yes |
-| `hw_import_parse_url` / `hw_import_fetch_url_chunk` | Create Story URL import | yes (6/hour · 20/min) |
-| `ad_chapter_import_chunk` | Chapters panel URL body chunks | yes |
-| `ad_community_report` | studio community | yes |
-| `arena_save_draft` / `arena_submit` / `arena_vote` | Weekly Prompts | yes |
-| chapter track / open | tracking | **no** (high volume; server idempotent) |
-| story view | view tracking | **no** |
+Every action below is enforced **before dispatch** by `hw_ajax_registry_guard()` in
+[`PHP/HearthWriteAjaxRegistry.php`](../wp-content/themes/kadence-child/PHP/HearthWriteAjaxRegistry.php),
+which hooks `admin_init` — `admin-ajax.php` fires that before `wp_ajax_{action}`.
+The guard resolves the descriptor for `$_REQUEST['action']` and applies:
+
+- **Auth.** `guest` passes anyone through; `login` rejects logged-out callers with
+  `login_required`; `cap:<capability>` rejects with `forbidden`.
+- **Rate limit.** A per-reader bucket via `hw_rate_limit_allow()` in
+  [`PHP/HearthWriteRateLimit.php`](../wp-content/themes/kadence-child/PHP/HearthWriteRateLimit.php),
+  rejecting with `rate_limited` and a `retry_after`.
+
+Handlers keep their own `check_ajax_referer()` calls and any tighter internal
+limits; the guard is an outer envelope, not a replacement. Nonces are *not*
+re-verified centrally, because all 140 handlers already verify inline and the
+`ajax_registry_coverage` drift rule fails the build if one stops.
+
+Coverage is structural rather than remembered. `php infra/bin/hw-infra.php drift`
+FAILs when a `wp_ajax_*` action is missing from the registry, when a handler drops
+its nonce check, or when the registry's declared auth disagrees with whether the
+action is actually registered `wp_ajax_nopriv_`.
+[`tests/integration/AjaxRegistryTest.php`](../tests/integration/AjaxRegistryTest.php)
+asserts the guard actually blocks at runtime.
+
+Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-docs`.
+
+<!-- BEGIN ajax-coverage -->
+
+<!-- GENERATED by `php infra/bin/hw-ajax-inventory.php --write-docs` — do not edit by hand -->
+
+202 actions, all guarded before dispatch by `hw_ajax_registry_guard()`. 24 accept guests; 45 also rate-limit themselves inside the handler.
+
+| Action | Auth | Kind | Guard limit | Own limit | Nonce | Handler |
+|--------|------|------|-------------|-----------|-------|---------|
+| `hw_ad_arc_delete` | login | write | 20/60s | — | yes | `hw_ad_ajax_arc_delete` |
+| `hw_ad_arc_save` | login | write | 30/60s | — | yes | `hw_ad_ajax_arc_save` |
+| `hw_ad_audience_data` | login | read | 60/60s | — | yes | `hw_ad_ajax_audience_data` |
+| `hw_ad_campaign_contribute` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_ad_campaign_create` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_ad_campaign_update` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_ad_chapter_assign_structure` | login | write | 30/60s | — | yes | `hw_ad_ajax_chapter_assign_structure` |
+| `hw_ad_chapter_delete` | login | write | 20/60s | — | yes | `hw_ad_ajax_chapter_delete` |
+| `hw_ad_chapter_duplicate` | login | write | 20/60s | — | yes | `hw_ad_ajax_chapter_duplicate` |
+| `hw_ad_chapter_get` | login | read | 120/60s | — | yes | `hw_ad_ajax_chapter_get` |
+| `hw_ad_chapter_import_commit` | login | write | 10/300s | yes | yes | `hw_ad_ajax_chapter_import_commit` |
+| `hw_ad_chapter_import_fetch_chunk` | login | write | 60/60s | yes | yes | `hw_ad_ajax_chapter_import_fetch_chunk` |
+| `hw_ad_chapter_import_parse` | login | write | 20/60s | yes | yes | `hw_ad_ajax_chapter_import_parse` |
+| `hw_ad_chapter_list` | login | read | 120/60s | — | yes | `hw_ad_ajax_chapter_list` |
+| `hw_ad_chapter_release` | login | write | 30/60s | — | yes | `hw_ad_ajax_chapter_release` |
+| `hw_ad_chapter_reorder` | login | write | 30/60s | — | yes | `hw_ad_ajax_chapter_reorder` |
+| `hw_ad_chapter_save` | login | write | 60/60s | yes | yes | `hw_ad_ajax_chapter_save` |
+| `hw_ad_community_open_story_room` | login | write | 20/60s | yes | yes | `(closure)` |
+| `hw_ad_community_report_resolve` | login | write | 30/60s | yes | yes | `(closure)` |
+| `hw_ad_create_story_save_draft` | login | write | 60/60s | — | yes | `hw_cs_ajax_save_draft` |
+| `hw_ad_structure_list` | login | read | 120/60s | — | yes | `hw_ad_ajax_structure_list` |
+| `hw_ad_volume_delete` | login | write | 20/60s | — | yes | `hw_ad_ajax_volume_delete` |
+| `hw_ad_volume_save` | login | write | 30/60s | — | yes | `hw_ad_ajax_volume_save` |
+| `hw_arena_admin_mod` | `cap:edit_others_posts` | write | 30/60s | yes | yes | `(closure)` |
+| `hw_arena_fragment` | guest | read | 90/60s | yes | yes | `(closure)` |
+| `hw_arena_leaderboard` | guest | read | 120/60s | — | yes | `(closure)` |
+| `hw_arena_report` | login | write | 10/300s | yes | yes | `(closure)` |
+| `hw_arena_save_draft` | login | write | 60/60s | yes | yes | `(closure)` |
+| `hw_arena_submit` | login | write | 10/300s | yes | yes | `(closure)` |
+| `hw_arena_vote` | login | write | 60/60s | yes | yes | `(closure)` |
+| `hw_calling_accept_peer` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_calling_cancel_peer` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_calling_claim` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_calling_claim_peer` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_calling_open_dispute` | login | write | 8/600s | — | yes | `(closure)` |
+| `hw_calling_post_peer` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_calling_reject_peer` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_calling_resolve_dispute` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_calling_submit_peer` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_community_create_reply` | login | write | 20/60s | yes | yes | `(closure)` |
+| `hw_community_create_topic` | login | write | 10/300s | yes | yes | `(closure)` |
+| `hw_community_join` | guest | write | 30/60s | yes | yes | `(closure)` |
+| `hw_community_list_members` | guest | read | 120/60s | yes | yes | `hw_community_ajax_list_members` |
+| `hw_community_moderate` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_community_react` | login | write | 60/60s | yes | yes | `(closure)` |
+| `hw_community_report` | login | write | 10/300s | yes | yes | `(closure)` |
+| `hw_community_vote` | login | write | 60/60s | yes | yes | `(closure)` |
+| `hw_complete_chapter` | guest | write | 60/60s | — | yes | `hw_ajax_complete_chapter` |
+| `hw_connect_onboard` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_connect_status` | login | read | 30/60s | — | yes | `(closure)` |
+| `hw_cosmetics_equip` | login | write | 60/60s | — | yes | `(closure)` |
+| `hw_cosmetics_equip_pack` | login | write | 60/60s | — | yes | `(closure)` |
+| `hw_cosmetics_inventory` | login | read | 60/60s | — | yes | `(closure)` |
+| `hw_cosmetics_purchase` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_cosmetics_shop` | login | read | 60/60s | — | yes | `(closure)` |
+| `hw_cosmetics_showcase_set` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_cosmetics_unequip` | login | write | 60/60s | — | yes | `(closure)` |
+| `hw_create_billing_portal` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_create_custom_list` | guest | write | 20/60s | yes | yes | `hw_ajax_create_custom_list` |
+| `hw_create_embers_checkout` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_create_premium_checkout` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_create_tip_checkout` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_cs_branding_next_step` | login | write | 60/60s | — | yes | `hw_cs_ajax_branding_next_step` |
+| `hw_cs_genre_next_step` | login | write | 60/60s | — | yes | `hw_cs_ajax_genre_next_step` |
+| `hw_cs_identity_autosave` | login | write | 120/60s | — | yes | `hw_cs_ajax_identity_autosave` |
+| `hw_cs_identity_next_step` | login | write | 60/60s | — | yes | `hw_cs_ajax_identity_next_step` |
+| `hw_cs_identity_save_draft` | login | write | 60/60s | — | yes | `hw_cs_ajax_identity_save_draft` |
+| `hw_cs_monetization_save` | login | write | 30/60s | — | yes | `hw_cs_ajax_monetization_save` |
+| `hw_cs_reader_experience_save` | login | write | 30/60s | — | yes | `hw_cs_ajax_reader_experience_save` |
+| `hw_dm_mark_read` | login | write | 60/60s | — | yes | `(closure)` |
+| `hw_dm_messages` | login | read | 120/60s | — | yes | `(closure)` |
+| `hw_dm_send` | login | write | 30/60s | yes | yes | `(closure)` |
+| `hw_dm_start` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_dm_threads` | login | read | 120/60s | — | yes | `(closure)` |
+| `hw_dm_unread_count` | login | read | 120/60s | — | yes | `(closure)` |
+| `hw_embers_dev_grant` | `cap:manage_options` | write | 10/60s | — | yes | `(closure)` |
+| `hw_embers_gift_hearth` | login | write | 10/60s | — | yes | `(closure)` |
+| `hw_embers_transfer` | login | write | 10/60s | — | yes | `(closure)` |
+| `hw_embers_wallet` | login | read | 60/60s | — | yes | `(closure)` |
+| `hw_friend_list` | login | read | 120/60s | — | yes | `(closure)` |
+| `hw_friend_remove` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_friend_request_cancel` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_friend_request_respond` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_friend_request_send` | login | write | 20/60s | yes | yes | `(closure)` |
+| `hw_friend_requests_list` | login | read | 120/60s | — | yes | `(closure)` |
+| `hw_get_chapter_comments` | guest | read | 120/60s | — | yes | `hw_ajax_get_chapter_comments` |
+| `hw_get_chapter_emoji_reactions` | guest | read | 120/60s | — | yes | `hw_ajax_get_chapter_emoji_reactions` |
+| `hw_get_custom_lists` | guest | read | 120/60s | — | yes | `hw_ajax_get_custom_lists` |
+| `hw_get_reader_prefs` | login | read | 120/60s | — | yes | `(closure)` |
+| `hw_hearthcoin_wallet` | login | read | 60/60s | — | yes | `(closure)` |
+| `hw_import_attest_rights` | login | write | 10/300s | — | yes | `hw_import_ajax_attest_rights` |
+| `hw_import_check_duplicate` | login | read | 30/60s | — | yes | `hw_import_ajax_check_duplicate` |
+| `hw_import_check_publish_gate` | login | read | 30/60s | — | yes | `hw_import_ajax_check_publish_gate` |
+| `hw_import_check_verification` | login | read | 30/60s | — | yes | `hw_import_ajax_check_verification` |
+| `hw_import_commit_draft` | login | write | 5/300s | — | yes | `hw_import_ajax_commit_draft` |
+| `hw_import_fetch_url_chunk` | login | write | 60/60s | yes | yes | `hw_import_ajax_fetch_url_chunk` |
+| `hw_import_metrics_summary` | login | read | 60/60s | — | yes | `hw_import_ajax_metrics_summary` |
+| `hw_import_parse_paste` | login | write | 20/60s | — | yes | `hw_import_ajax_parse_paste` |
+| `hw_import_parse_url` | login | write | 20/60s | yes | yes | `hw_import_ajax_parse_url` |
+| `hw_import_save_review` | login | write | 30/60s | — | yes | `hw_import_ajax_save_review` |
+| `hw_import_start_verification` | login | write | 10/300s | — | yes | `hw_import_ajax_start_verification` |
+| `hw_import_upload_file` | login | write | 10/300s | — | yes | `hw_import_ajax_upload_file` |
+| `hw_moderation_report` | login | write | 8/300s | yes | yes | `(closure)` |
+| `hw_moderation_resolve` | login | write | 60/60s | — | yes | `(closure)` |
+| `hw_moderation_resolve_bulk` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_nav_search_preview` | guest | read | 120/60s | — | yes | `hw_ajax_nav_search_preview` |
+| `hw_notifications_mark_read` | login | write | 60/60s | — | yes | `(closure)` |
+| `hw_notifications_save_prefs` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_profile_guestbook_delete` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_profile_guestbook_post` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_profile_remove_avatar` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_profile_remove_banner` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_profile_save` | login | write | 30/60s | yes | yes | `(closure)` |
+| `hw_profile_save_featured` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_profile_set_display_mode` | login | write | 60/60s | — | yes | `(closure)` |
+| `hw_profile_upload_avatar` | login | write | 10/300s | yes | yes | `(closure)` |
+| `hw_profile_upload_banner` | login | write | 10/300s | yes | yes | `(closure)` |
+| `hw_progression_opt_in` | login | write | 10/60s | — | yes | `(closure)` |
+| `hw_recalculate_story_metrics` | login | write | 10/300s | — | yes | `hw_ajax_recalculate_story_metrics` |
+| `hw_request_payout` | login | write | 5/300s | — | yes | `(closure)` |
+| `hw_save_reader_genres` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_save_reader_prefs` | login | write | 60/60s | yes | yes | `(closure)` |
+| `hw_save_support_url` | login | write | 20/60s | yes | yes | `(closure)` |
+| `hw_set_chapter_emoji_reaction` | guest | write | 60/60s | — | yes | `hw_ajax_set_chapter_emoji_reaction` |
+| `hw_set_reader_status` | guest | write | 60/60s | — | yes | `hw_ajax_set_reader_status` |
+| `hw_settings_cancel_delete` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_settings_change_password` | login | write | 5/900s | yes | yes | `(closure)` |
+| `hw_settings_export_data` | login | write | 3/3600s | yes | yes | `(closure)` |
+| `hw_settings_pause_account` | login | write | 5/300s | — | yes | `(closure)` |
+| `hw_settings_request_delete` | login | write | 5/300s | yes | yes | `(closure)` |
+| `hw_settings_request_email_change` | login | write | 5/900s | yes | yes | `(closure)` |
+| `hw_settings_resend_email_verify` | login | write | 5/900s | yes | yes | `(closure)` |
+| `hw_settings_save_content_prefs` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_settings_save_privacy` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_settings_unpause_account` | login | write | 5/300s | — | yes | `(closure)` |
+| `hw_social_appreciate` | login | write | 60/60s | — | yes | `(closure)` |
+| `hw_social_comment_delete` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_social_community_create` | login | write | 5/3600s | — | yes | `(closure)` |
+| `hw_social_community_event_save` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_social_community_event_set_status` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_social_community_invite` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_social_community_invite_respond` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_social_community_join` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_social_community_moderate_member` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_social_community_prompt_respond` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_social_community_prompt_save` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_social_community_prompt_set_status` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_social_community_set_caps` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_social_community_set_role` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_social_community_transfer` | login | write | 5/300s | — | yes | `(closure)` |
+| `hw_social_community_update` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_social_follow_list` | login | read | 120/60s | — | yes | `(closure)` |
+| `hw_social_follow_toggle` | login | write | 60/60s | yes | yes | `(closure)` |
+| `hw_social_post_comment` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_social_post_create` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_social_post_delete` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_social_topic_follow` | login | write | 60/60s | — | yes | `(closure)` |
+| `hw_social_vote` | login | write | 60/60s | — | yes | `(closure)` |
+| `hw_story_art_mod` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_story_art_notify_pref` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_story_art_remove` | login | write | 20/60s | — | yes | `(closure)` |
+| `hw_story_art_review` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_story_art_submit` | login | write | 8/300s | — | yes | `(closure)` |
+| `hw_story_manager_bootstrap` | login | read | 60/60s | — | yes | `hw_story_manager_ajax_bootstrap` |
+| `hw_story_manager_brief_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_brief_save` |
+| `hw_story_manager_details_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_details_save` |
+| `hw_story_manager_entity_delete` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_entity_delete` |
+| `hw_story_manager_entity_get` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_entity_get` |
+| `hw_story_manager_entity_list` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_entity_list` |
+| `hw_story_manager_entity_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_entity_save` |
+| `hw_story_manager_link_set` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_link_set` |
+| `hw_story_manager_link_unset` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_link_unset` |
+| `hw_story_manager_media_upload` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_media_upload` |
+| `hw_story_manager_note_delete` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_note_delete` |
+| `hw_story_manager_note_get` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_note_get` |
+| `hw_story_manager_note_list` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_note_list` |
+| `hw_story_manager_note_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_note_save` |
+| `hw_story_manager_preview` | login | read | 60/60s | — | yes | `hw_story_manager_ajax_preview` |
+| `hw_story_manager_search` | login | read | 60/60s | — | yes | `hw_story_manager_ajax_search` |
+| `hw_story_manager_world_category` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_world_category` |
+| `hw_story_reverify_check` | login | read | 60/60s | yes | yes | `hw_story_trust_ajax_reverify_check` |
+| `hw_story_reverify_start` | login | write | 10/300s | yes | yes | `hw_story_trust_ajax_reverify_start` |
+| `hw_story_trust_report` | guest | write | 10/300s | yes | yes | `hw_story_trust_ajax_report` |
+| `hw_story_trust_staff_lookup` | `cap:edit_others_posts` | read | 60/60s | — | yes | `hw_story_trust_ajax_staff_lookup` |
+| `hw_submit_chapter_comment` | guest | write | 10/300s | yes | yes | `hw_ajax_submit_chapter_comment` |
+| `hw_submit_review` | guest | write | 10/300s | yes | yes | `hw_ajax_submit_review` |
+| `hw_suggestions_set_roadmap_status` | `cap:edit_others_posts` | write | 30/60s | — | yes | `(closure)` |
+| `hw_toggle_chapter_like` | guest | write | 60/60s | yes | yes | `hw_ajax_toggle_chapter_like` |
+| `hw_toggle_custom_list_story` | guest | write | 60/60s | — | yes | `hw_ajax_toggle_custom_list_story` |
+| `hw_toggle_interaction` | guest | write | 60/60s | yes | yes | `hw_ajax_toggle_interaction` |
+| `hw_track_chapter_open` | guest | write | 60/60s | — | yes | `hw_ajax_track_chapter_open` |
+| `hw_track_chapter_time` | guest | write | 120/60s | — | yes | `hw_ajax_track_chapter_time` |
+| `hw_track_scroll_milestone` | guest | write | 120/60s | — | yes | `hw_ajax_track_scroll_milestone` |
+| `hw_track_story_view` | guest | write | 120/60s | — | yes | `hw_ajax_track_story_view` |
+| `hw_ui_theme_save` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_user_block_list` | login | read | 120/60s | — | yes | `(closure)` |
+| `hw_user_block_toggle` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_vote_chapter_comment` | guest | write | 60/60s | yes | yes | `hw_ajax_vote_chapter_comment` |
+| `hw_vote_review` | guest | write | 60/60s | yes | yes | `hw_ajax_vote_review` |
+| `hw_wallet_ledger` | login | read | 30/60s | — | yes | `(closure)` |
+| `hw_wisps_lookup_user` | login | read | 60/60s | — | yes | `(closure)` |
+| `hw_wisps_transfer` | login | write | 10/60s | — | yes | `(closure)` |
+
+<!-- END ajax-coverage -->
 
 ---
 
@@ -443,11 +655,35 @@ Shared helper: [`PHP/HearthWriteRateLimit.php`](../wp-content/themes/kadence-chi
 | `hw_arena_save_draft` | Logged-in | `hw_arena_nonce` | Draft save; fails if published/frozen |
 | `hw_arena_submit` | Logged-in | `hw_arena_nonce` | Publish response; word + spam gates |
 | `hw_arena_vote` | Logged-in | `hw_arena_nonce` | Toggle vote; budget; no self-vote |
+| `hw_arena_fragment` | Public | `hw_arena_nonce` | Soft-nav HTML for hub/write/leaderboard/archive/entry |
 | `hw_arena_leaderboard` | Public | `hw_arena_nonce` | Transient-cached ranks |
 | `hw_arena_report` | Logged-in | `hw_arena_nonce` | Report published entry |
 | `hw_arena_admin_mod` | `edit_posts` | `hw_arena_nonce` | Hide / restore / feature / resolve reports |
 
-See [`writing-arena.md`](writing-arena.md).
+## Quest Board / Callings
+
+| Action | Auth | Nonce | Notes |
+|--------|------|-------|-------|
+| `hw_calling_claim` | Logged-in | `hw_quest_board` | Claim a platform calling; handler in `HearthWriteQuestBoardRender.php` (lazy); settles later via domain hooks → XP |
+| `hw_calling_claim_peer` | Logged-in | `hw_quest_board` | Claim a peer calling row (`calling_id`); settle via `hw_calling_settle_peer_claim()` |
+| `hw_calling_post_peer` | Logged-in | `hw_quest_board` | Post peer calling + escrow pool (requires `hw_calling_peer_posting_enabled`; redirects to `?calling=peer_{id}`) |
+| `hw_calling_cancel_peer` | Logged-in | `hw_quest_board` | Poster cancels open peer job; refunds **unclaimed** escrow slots only |
+| `hw_calling_submit_peer` | Logged-in | `hw_quest_board` | Claimer submits evidence text for poster review |
+| `hw_calling_accept_peer` | Logged-in | `hw_quest_board` | Poster accepts submission → escrow release to claimer |
+| `hw_calling_reject_peer` | Logged-in | `hw_quest_board` | Poster rejects; slot reopens; sets `quarantine_until` cooldown |
+| `hw_calling_open_dispute` | Logged-in | `hw_quest_board` | Party opens row in `hw_calling_disputes` after reject / stuck settle |
+| `hw_calling_resolve_dispute` | Admin | `hw_quest_board` | force_pay / force_refund / dismiss / sanction |
+| `hw_hearthcoin_wallet` | Logged-in | `hw_quest_board` | Embers wallet summary (balance + poster budgets) |
+| `hw_embers_wallet` | Logged-in | `hw_story_nonce` | Embers / Wisps wallet summary (profile refresh) |
+| `hw_wisps_lookup_user` | Logged-in | `hw_story_nonce` | Resolve recipient by username for peer Wisp transfer (avatar + confirm panel) |
+| `hw_wisps_transfer` | Logged-in | `hw_story_nonce` | Peer Wisp transfer (requires ToS checkbox; final; blocks mutual-blocked users) |
+| `hw_embers_gift_hearth` | Logged-in | `hw_story_nonce` | Deprecated — returns 410; replaced by `hw_wisps_transfer` |
+| `hw_embers_dev_grant` | Admin + `WP_DEBUG` | `hw_quest_board` | Dev-only test Ember grant |
+| `hw_hearthcoin_dev_grant` | Admin + `WP_DEBUG` | `hw_quest_board` | Dev-only test coin grant (legacy alias) |
+
+See [`quest-board-system.md`](quest-board-system.md).
+
+See [`weekly-prompt.md`](weekly-prompt.md).
 
 ---
 
@@ -485,15 +721,34 @@ See [`writing-arena.md`](writing-arena.md).
 | `hw_community_list_members` | Public | `hw_story_nonce` | Paginated member roster (`limit`≤50, `offset`≤500); returns `members`, `total`, `has_more` |
 | `hw_community_moderate` | Story author / admin | `hw_story_nonce` | Soft-hide or unhide topic/reply |
 | `hw_ad_community_report_resolve` | Story author / admin | `hw_ad_community` | Studio: dismiss or hide+resolve report |
+| `hw_ad_community_open_story_room` | Story author / editor | `hw_ad_community` | Studio: ensure linked React Communities room + redirect URL |
+| `hw_ad_campaign_create` | Logged-in story author | `hw_story_nonce` | Studio promotions: start Embers campaign (story, placement, days, budget) |
+| `hw_ad_campaign_update` | Logged-in campaign owner | `hw_story_nonce` | Pause / resume / cancel; cancel refunds unused delivery Embers |
+| `hw_ad_campaign_contribute` | Logged-in | `hw_story_nonce` | Community hearth: add Embers to a published story’s visibility pool |
 | `hw_profile_save` | Logged-in | `hw_story_nonce` | Save bio + digest opt-in (legacy) |
-| `hw_profile_save_featured` | Logged-in | `hw_story_nonce` | Save bio, digest, showcase toggles, and featured badge pins (RPG profile) |
+| `hw_profile_save_featured` | Logged-in | `hw_story_nonce` | Save bio, digest, showcase toggles, featured badge pins, profile banner settings, profile shell cosmetics (`theme` / `accent` / `frame`), and equipped cosmetic pack (`cosmetic_pack` → meta `hw_cosmetic_pack`) |
+| `hw_ui_theme_save` | Logged-in | `hw_story_nonce` | Save sitewide UI theme pack (`theme` → meta `hw_ui_theme`; allowlisted). Settings → Appearance, and the nav Ember/Cinder switch. Guests do not call this action; their nav switch writes cookie `hw_ui_theme_guest` (`ember` or `cinder` only) |
+| `hw_settings_change_password` | Logged-in | `hw_story_nonce` | Change password (`current_password`, `new_password`, `confirm_password`); re-issues auth cookie; rate-limited; audited |
+| `hw_settings_request_email_change` | Logged-in | `hw_story_nonce` | Queue email change (`email`, `password`); confirmation link `?hw_confirm_email=&uid=`; rate-limited |
+| `hw_settings_resend_email_verify` | Logged-in | `hw_story_nonce` | Resend `?hw_verify_email=` link; rate-limited |
+| `hw_settings_save_privacy` | Logged-in | `hw_story_nonce` | Profile visibility `public\|registered\|private` + `hide_reading` + `dm_policy` (`everyone\|followers\|following\|friends\|nobody`) |
+| `hw_settings_save_content_prefs` | Logged-in | `hw_story_nonce` | Mature/explicit Explore prefs (`show_mature`, `show_explicit`, `blur_mature_covers`) |
+| `hw_settings_pause_account` / `hw_settings_unpause_account` | Logged-in | `hw_story_nonce` | Pause/resume (`hw_account_status`); paused authors leave discovery |
+| `hw_settings_request_delete` | Logged-in (non-admin) | `hw_story_nonce` | Schedule deletion after cool-off; `stories=keep\|unpublish` (default keep); confirm `DELETE` + password; rate-limited |
+| `hw_settings_cancel_delete` | Logged-in | `hw_story_nonce` | Cancel pending deletion |
+| `hw_settings_export_data` | Logged-in | `hw_story_nonce` | JSON export of account basics + story list; rate-limited |
+| `hw_profile_upload_banner` | Logged-in | `hw_story_nonce` | Upload custom profile cinema banner (multipart `banner`) |
+| `hw_profile_remove_banner` | Logged-in | `hw_story_nonce` | Remove custom uploaded banner |
+| `hw_profile_upload_avatar` | Logged-in | `hw_story_nonce` | Upload profile avatar (multipart `avatar`) |
+| `hw_profile_remove_avatar` | Logged-in | `hw_story_nonce` | Remove custom profile avatar |
 | `hw_profile_set_display_mode` | Logged-in | `hw_story_nonce` | Switch public profile display between `reader` and `author` |
+| `hw_progression_opt_in` | Logged-in | `hw_story_nonce` | Unlock Hearth Paths UI early (`hw_rpg_opt_in`) |
 
 ### Create Story / Chapters import (URL)
 
 | Action | Auth | Nonce | Notes |
 |--------|------|-------|-------|
-| `hw_import_parse_url` | Logged-in | `hw_create_story` | Story/TOC URL → session; certified RR/SH or best-effort generic; bodies may be pending |
+| `hw_import_parse_url` | Logged-in | `hw_create_story` | Story/TOC URL → session; dedicated adapters (RR/SH/AO3/Wattpad/…) or best-effort generic; bodies may be pending |
 | `hw_import_fetch_url_chunk` | Logged-in | `hw_create_story` | Fill next N chapter bodies on Create Story import session |
 | `hw_import_parse_paste` / `hw_import_upload_file` | Logged-in | `hw_create_story` | Existing paste/file path (unchanged) |
 | `hw_import_attest_rights` | Logged-in | `hw_create_story` | Rights attestation on import session |
@@ -504,11 +759,68 @@ See [`writing-arena.md`](writing-arena.md).
 | `hw_ad_chapter_import_fetch_chunk` | Story author | `hw_ad_chapters` | Chunked body fill for chapter-panel URL imports |
 | `hw_ad_chapter_import_commit` | Story author | `hw_ad_chapters` | Append drafts; stamps fingerprints + story provenance when missing |
 | `hw_story_reverify_start` / `hw_story_reverify_check` | Story author | `hw_ad_chapters` or `hw_story_nonce` | Post-commit ownership re-verify from Manage/Chapters |
-| `hw_story_trust_report` | Public (logged-in preferred) | `hw_story_nonce` | Report stolen work with evidence URL |
+| `hw_story_trust_report` | Public (logged-in preferred) | `hw_story_nonce` | Report a story with `reason` (+ evidence URL required for `stolen_work`) |
 | `hw_story_trust_staff_lookup` | `edit_others_posts` | `hw_story_nonce` | Lookup by source URL / content hash / title |
 
 Shared module: `PHP/HearthWriteImportUrl.php`. Validator: `hw_import_validate_result($parsed, 'certified'|'best_effort')`. Trust: `PHP/HearthWriteStoryTrust.php`.
 
+---
+
+## Social graph & direct messages
+
+Module: `HearthWriteSocialGraph.php`, `HearthWriteMessages.php`. See [`social-messaging-system.md`](social-messaging-system.md).
+
+| Action | Auth | Nonce | Notes |
+|--------|------|-------|-------|
+| `hw_social_follow_toggle` | Logged-in | `hw_story_nonce` | `user_id` — member follow/unfollow; rate-limited |
+| `hw_social_follow_list` | Logged-in | `hw_story_nonce` | `user_id`, `mode=followers\|following`, `page` |
+| `hw_friend_request_send` | Logged-in | `hw_story_nonce` | `user_id`; notifies recipient |
+| `hw_friend_request_respond` | Logged-in | `hw_story_nonce` | `user_id`, `accept=1\|0` |
+| `hw_friend_request_cancel` | Logged-in | `hw_story_nonce` | Cancel outgoing pending request |
+| `hw_friend_remove` | Logged-in | `hw_story_nonce` | Unfriend |
+| `hw_friend_list` | Logged-in | `hw_story_nonce` | Paginated friends for profile |
+| `hw_friend_requests_list` | Logged-in | `hw_story_nonce` | Incoming + outgoing pending |
+| `hw_user_block_toggle` | Logged-in | `hw_story_nonce` | Block/unblock; audited |
+| `hw_user_block_list` | Logged-in | `hw_story_nonce` | Settings blocked roster |
+| `hw_profile_guestbook_post` | Logged-in | `hw_story_nonce` | Public wall note; blocked users rejected |
+| `hw_profile_guestbook_delete` | Logged-in | `hw_story_nonce` | Profile owner removes note |
+| `hw_dm_send` | Logged-in | `hw_story_nonce` | `conversation_id` or `user_id` + `body`; rate-limited |
+| `hw_dm_threads` | Logged-in | `hw_story_nonce` | Thread list + unread counts |
+| `hw_dm_messages` | Logged-in | `hw_story_nonce` | `conversation_id`, optional `before_id` cursor |
+| `hw_dm_mark_read` | Logged-in | `hw_story_nonce` | Update read cursor |
+| `hw_dm_unread_count` | Logged-in | `hw_story_nonce` | Nav badge polling |
+| `hw_dm_start` | Logged-in | `hw_story_nonce` | Open-or-create thread if policy allows |
+
+## Social v2 — communities, posts, feed
+
+Module: `HearthWriteSocialCore.php`, `HearthWriteSocialPosts.php`, `HearthWriteSocialApi.php` (lazy via `kchw_hw_load_social_v2()`). See [`social-system.md`](social-system.md).
+
+| Action | Auth | Nonce | Notes |
+|--------|------|-------|-------|
+| `hw_social_community_create` | Logged-in | `hw_story_nonce` | `name`, `description`, `category_key`, optional `rules`, optional file fields `cover` and `icon` (JPG/PNG/WebP/GIF, 4MB) |
+| `hw_social_community_join` | Logged-in | `hw_story_nonce` | `community_id`; `leave=1` to leave |
+| `hw_social_community_invite` | Logged-in (`invite` cap) | `hw_story_nonce` | `community_id`, `invitee_id` or `invitee_login` |
+| `hw_social_community_invite_respond` | Logged-in | `hw_story_nonce` | `invite_id`, `accept=1\|0` |
+| `hw_social_community_update` | Logged-in (`edit_settings`) | `hw_story_nonce` | `community_id`, optional `name`, `description`, `category_key`, `rules`, optional file fields `cover` and `icon` |
+| `hw_social_community_set_role` | Logged-in (`manage_roles`) | `hw_story_nonce` | `community_id`, `user_id`, `role=member\|moderator` (target must be lower rank; not self) |
+| `hw_social_community_set_caps` | Logged-in (`manage_roles`) | `hw_story_nonce` | `community_id`, optional `moderator_caps` JSON, optional `user_id` + `caps` JSON |
+| `hw_social_community_transfer` | Owner | `hw_story_nonce` | `community_id`, `new_owner_id` |
+| `hw_social_community_moderate_member` | Logged-in | `hw_story_nonce` | `community_id`, `user_id`, `mode=kick\|ban\|timeout\|untimeout`; kick/ban need `kick_ban`; timeout/untimeout need `moderate_posts` + lower rank; timeout also `duration_minutes` (10–10080) |
+| `hw_social_community_prompt_save` | Logged-in (`manage_prompts`) | `hw_story_nonce` | `community_id`, `title`, `body`, optional `prompt_id`, `status`, `opens_at`, `closes_at` |
+| `hw_social_community_prompt_set_status` | Logged-in (`manage_prompts`) | `hw_story_nonce` | `community_id`, `prompt_id`, `status` |
+| `hw_social_community_prompt_respond` | Active member | `hw_story_nonce` | `community_id`, `prompt_id`, `body` |
+| `hw_social_community_event_save` | Logged-in (`manage_events`) | `hw_story_nonce` | `community_id`, `title`, `starts_at`, optional `event_id`, `description`, `location_url`, `ends_at`, `status` |
+| `hw_social_community_event_set_status` | Logged-in (`manage_events`) | `hw_story_nonce` | `community_id`, `event_id`, `status` |
+| `hw_social_post_create` | Logged-in | `hw_story_nonce` | `body`, `post_type`, `audience`, optional `community_id`, `tags` |
+| `hw_social_post_delete` | Logged-in | `hw_story_nonce` | Soft-hide or archive (`mode=delete\|archive`); author or `moderate_posts` |
+| `hw_social_comment_delete` | Logged-in | `hw_story_nonce` | Soft-hide comment (`comment_id`); author or `moderate_posts` |
+| `hw_social_post_comment` | Logged-in | `hw_story_nonce` | `post_id`, `body`, optional `parent_id` |
+| `hw_social_vote` | Logged-in | `hw_story_nonce` | `target_type=post\|comment`, `target_id`, `vote=1\|-1`; Commons Trust |
+| `hw_social_appreciate` | Logged-in | `hw_story_nonce` | Legacy toggle; prefer `hw_social_vote` |
+| `hw_social_topic_follow` | Logged-in | `hw_story_nonce` | `term_id` toggle |
+
+**REST (read):** `GET hw/v1/social/communities`, `GET hw/v1/social/communities/{id}`, `GET hw/v1/social/posts/{id}`, `GET hw/v1/social/feed?tab=`, `GET hw/v1/social/messages`, `GET hw/v1/social/notifications`.
+
 **REST:** `GET hearthwrite/v1/library/continue` — continue-reading items for current reader key (guest/user).
 
-*Last reviewed against registered `wp_ajax_*` / `wp_ajax_nopriv_*` handlers in child theme PHP (22+ actions). REST chapter-reader documented separately.*
+*Last reviewed against registered `wp_ajax_*` / `wp_ajax_nopriv_*` handlers in child theme PHP (**183** actions guarded by `hw_ajax_registry_guard()`). REST chapter-reader documented separately.*

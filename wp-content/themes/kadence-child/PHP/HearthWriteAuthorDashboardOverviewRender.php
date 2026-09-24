@@ -322,7 +322,9 @@ if (!function_exists('hw_author_dashboard_render_overview')) {
                 ]);
                 $vis_rank = function_exists('hw_ad_analytics_rankings_public_url')
                     ? hw_ad_analytics_rankings_public_url((string) ($lead_vis['highlight_id'] ?? 'momentum'))
-                    : home_url('/rankings/');
+                    : (function_exists('hw_get_page_url_by_path')
+                        ? hw_get_page_url_by_path('collections', '/collections/')
+                        : home_url('/collections/'));
                 $lead_title = (string) ($top_stories[0]['title'] ?? '');
                 ?>
                 <section class="hw-ad-visibility" aria-label="<?php esc_attr_e('Discovery visibility', 'default'); ?>">

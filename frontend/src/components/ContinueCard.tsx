@@ -1,0 +1,57 @@
+import { Icon } from "../primitives/Icon";
+import { Text } from "../primitives/Text";
+import type { ContinueDTO } from "../types/home";
+import "./continue-card.css";
+
+type ContinueCardProps = {
+  item: ContinueDTO;
+  lastReadLabel?: string;
+};
+
+export function ContinueCard({ item, lastReadLabel = "" }: ContinueCardProps) {
+  const pct = Math.max(0, Math.min(100, item.progress));
+  const chapter = item.last_chapter || "Continue";
+  const className = `hw-continue-card${item.is_dummy ? " hw-continue-card--dummy" : ""}`;
+  const body = (
+    <>
+      <span className="hw-continue-card__cover-wrap">
+        <span
+          className="hw-continue-card__cover"
+          style={{ backgroundImage: item.cover ? `url(${item.cover})` : undefined }}
+          role="img"
+          aria-hidden="true"
+        />
+        {lastReadLabel ? (
+          <span className="hw-continue-card__when">
+            <Icon name="clock" className="hw-continue-card__when-icon" />
+            {lastReadLabel}
+          </span>
+        ) : null}
+      </span>
+      <Text variant="title" as="h3" className="hw-continue-card__title">
+        {item.title}
+      </Text>
+      <Text variant="meta" as="p" className="hw-continue-card__progress-line">
+        {chapter} · {pct}%
+      </Text>
+      <span className="hw-continue-card__bar" aria-hidden="true">
+        <span style={{ width: `${pct}%` }} />
+      </span>
+      <span className="hw-continue-card__cta">Continue</span>
+    </>
+  );
+
+  if (item.is_dummy) {
+    return (
+      <div className={className} aria-hidden="true">
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <a className={className} href={item.url}>
+      {body}
+    </a>
+  );
+}

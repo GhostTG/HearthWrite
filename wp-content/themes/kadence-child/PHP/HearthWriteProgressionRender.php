@@ -1,83 +1,15 @@
 <?php
 /**
  * Progression v2 visuals — seals, hex medals, quests (presentation only).
- * Data: HearthWriteProgression.php + milestone engines.
+ * Icons: HearthWriteProgressionIcons.php (always). Data: Progression + milestone engines.
+ * Loaded on /profile/ and /studio/ via hw_progression_load_render().
  */
 if (!defined('ABSPATH')) {
     exit;
 }
 
-if (!function_exists('hw_progression_visual_v2_enabled')) {
-    /**
-     * Toggle v2 progression UI. Filter or define HW_PROGRESSION_VISUAL_V2.
-     */
-    function hw_progression_visual_v2_enabled($user_id = 0) {
-        if (defined('HW_PROGRESSION_VISUAL_V2')) {
-            return (bool) HW_PROGRESSION_VISUAL_V2;
-        }
-        return (bool) apply_filters('hw_progression_visual_v2_enabled', true, absint($user_id));
-    }
-}
-
-if (!function_exists('hw_progression_motif_map')) {
-    /** Stroke motifs for seals/medals — cream line art matching medal metals via currentColor. */
-    function hw_progression_motif_map() {
-        return [
-            'book' => 'motif-book.svg',
-            'bookmark' => 'motif-bookmark.svg',
-            'calendar' => 'motif-calendar.svg',
-            'campfire' => 'motif-campfire.svg',
-            'chart' => 'motif-chart.svg',
-            'chat' => 'motif-chat.svg',
-            'compass' => 'motif-compass.svg',
-            'eye' => 'motif-eye.svg',
-            'feather' => 'motif-feather.svg',
-            'fire' => 'motif-fire.svg',
-            'heart' => 'motif-heart.svg',
-            'lock' => 'motif-lock.svg',
-            'moon' => 'motif-moon.svg',
-            'quill' => 'motif-quill.svg',
-            'sparkles' => 'motif-sparkles.svg',
-            'star' => 'motif-star.svg',
-            'sunrise' => 'motif-sunrise.svg',
-            'tree' => 'motif-tree.svg',
-            'trophy' => 'motif-trophy.svg',
-            'users' => 'motif-users.svg',
-        ];
-    }
-}
-
 if (!function_exists('hw_progression_render_icon')) {
-    function hw_progression_render_icon($name) {
-        $name = sanitize_key((string) $name);
-        static $svg_cache = [];
-        $map = hw_progression_motif_map();
-        if (isset($map[$name])) {
-            if (!isset($svg_cache[$name])) {
-                $path = get_stylesheet_directory() . '/assets/progression/icons/' . $map[$name];
-                $raw = is_readable($path) ? (string) file_get_contents($path) : '';
-                if ($raw !== '' && preg_match('/<svg\b[^>]*>.*<\/svg>/is', $raw, $m)) {
-                    $svg = $m[0];
-                    $svg = preg_replace('/\s(width|height)="[^"]*"/i', '', $svg, 2);
-                    // Prefer currentColor so medal metals tint the motif (file default is parchment cream for <img>).
-                    $svg = str_replace(['stroke="#FFF4E8"', "stroke='#FFF4E8'", 'fill="#FFF4E8"', "fill='#FFF4E8'"], ['stroke="currentColor"', 'stroke="currentColor"', 'fill="currentColor"', 'fill="currentColor"'], $svg);
-                    $svg_cache[$name] = $svg;
-                } else {
-                    $svg_cache[$name] = '';
-                }
-            }
-            if ($svg_cache[$name] !== '') {
-                return '<span class="hw-prog-icon hw-prog-icon--' . esc_attr($name) . '" aria-hidden="true">' . $svg_cache[$name] . '</span>';
-            }
-        }
-        if (function_exists('hw_icon')) {
-            return hw_icon($name, 'hw-prog-icon');
-        }
-        if (function_exists('hw_profile_icon')) {
-            return hw_profile_icon($name);
-        }
-        return '';
-    }
+    require_once __DIR__ . '/HearthWriteProgressionIcons.php';
 }
 
 if (!function_exists('hw_progression_metal_slug')) {
@@ -132,6 +64,278 @@ if (!function_exists('hw_progression_sort_badge_rows')) {
     }
 }
 
+if (!function_exists('hw_progression_partition_badge_rows')) {
+    /**
+     * @param list<array<string,mixed>> $rows
+     * @return array{in_progress:list<array>,earned:list<array>,locked:list<array>}
+     */
+    function hw_progression_partition_badge_rows(array $rows) {
+        $in_progress = [];
+        $earned = [];
+        $locked = [];
+        foreach ($rows as $row) {
+            $tier = (int) ($row['tier'] ?? 0);
+            $prog = hw_progression_badge_row_progress($row);
+            $has_goal = $prog['goal'] !== null && $prog['pct'] < 100;
+            if ($has_goal && ($prog['current'] > 0 || $tier > 0)) {
+                $in_progress[] = $row;
+            } elseif ($tier > 0) {
+                $earned[] = $row;
+            } else {
+                $locked[] = $row;
+            }
+        }
+        usort($in_progress, static function ($a, $b) {
+            return hw_progression_badge_row_progress($b)['pct'] <=> hw_progression_badge_row_progress($a)['pct'];
+        });
+        return [
+            'in_progress' => $in_progress,
+            'earned' => hw_progression_sort_badge_rows($earned),
+            'locked' => hw_progression_sort_badge_rows($locked),
+        ];
+    }
+}
+
+if (!function_exists('hw_progression_quest_completion_summary')) {
+    /** @param array<string,mixed>|null $quests */
+    function hw_progression_quest_completion_summary($quests) {
+        $daily_done = 0;
+        $daily_total = 0;
+        $weekly_done = 0;
+        $weekly_total = 0;
+        if (!is_array($quests)) {
+            return compact('daily_done', 'daily_total', 'weekly_done', 'weekly_total');
+        }
+        foreach ((array) ($quests['daily'] ?? []) as $q) {
+            $daily_total++;
+            if (!empty($q['done'])) {
+                $daily_done++;
+            }
+        }
+        foreach ((array) ($quests['weekly'] ?? []) as $q) {
+            $weekly_total++;
+            if (!empty($q['done'])) {
+                $weekly_done++;
+            }
+        }
+        return compact('daily_done', 'daily_total', 'weekly_done', 'weekly_total');
+    }
+}
+
+if (!function_exists('hw_progression_render_badge_lane')) {
+    /** @param list<array<string,mixed>> $rows */
+    function hw_progression_render_badge_lane($title, $desc, array $rows, $lane_class = '') {
+        if (!$rows) {
+            return '';
+        }
+        ob_start();
+        ?>
+        <section class="hw-prog-lane <?php echo esc_attr($lane_class); ?>">
+            <div class="hw-prog-lane__head">
+                <h4 class="hw-prog-lane__title"><?php echo esc_html($title); ?></h4>
+                <?php if ($desc !== '') : ?>
+                    <p class="hw-prog-lane__desc"><?php echo esc_html($desc); ?></p>
+                <?php endif; ?>
+            </div>
+            <div class="hw-prog-wall">
+                <?php
+                foreach ($rows as $row) {
+                    echo hw_progression_render_badge_medal($row, false); // phpcs:ignore
+                }
+                ?>
+            </div>
+        </section>
+        <?php
+        return ob_get_clean();
+    }
+}
+
+if (!function_exists('hw_progression_render_path_modal')) {
+    /**
+     * Full path control: ranks + in-progress / unlocked / locked badges.
+     *
+     * @param 'reader'|'author' $track
+     * @param list<array<string,mixed>> $badges
+     */
+    function hw_progression_render_path_modal($track, array $tier, $streak, array $badges) {
+        $track = $track === 'author' ? 'author' : 'reader';
+        $is_author = $track === 'author';
+        $label = $is_author ? __('Emberwright', 'default') : __('Wanderer', 'default');
+        $modal_id = 'hw-prog-path-' . $track;
+        $title_id = $modal_id . '-title';
+        $pct = function_exists('hw_progression_seal_pct') ? hw_progression_seal_pct($tier) : 0;
+        $xp = (int) ($tier['xp'] ?? 0);
+        $current_slug = sanitize_key((string) ($tier['slug'] ?? ''));
+        $defs = $is_author
+            ? (function_exists('hw_author_tier_definitions') ? hw_author_tier_definitions() : [])
+            : (function_exists('hw_reader_tier_definitions') ? hw_reader_tier_definitions() : []);
+        $parts = hw_progression_partition_badge_rows($badges);
+        $in_count = count($parts['in_progress']);
+        $earned_count = count($parts['earned']);
+        $locked_count = count($parts['locked']);
+        ob_start();
+        ?>
+        <div class="hw-prog-path-modal" data-hw-path-modal="<?php echo esc_attr($track); ?>" hidden>
+            <div class="hw-prog-path-modal__backdrop" data-hw-path-close tabindex="-1"></div>
+            <div
+                class="hw-prog-path-modal__card"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="<?php echo esc_attr($title_id); ?>"
+                id="<?php echo esc_attr($modal_id); ?>"
+            >
+                <header class="hw-prog-path-modal__head">
+                    <div class="hw-prog-path-modal__head-copy">
+                        <p class="hw-prog-path-modal__kicker"><?php echo esc_html($label); ?></p>
+                        <h2 id="<?php echo esc_attr($title_id); ?>" class="hw-prog-path-modal__title"><?php echo esc_html((string) ($tier['name'] ?? $label)); ?></h2>
+                        <p class="hw-prog-path-modal__meta">
+                            <?php echo esc_html(number_format_i18n($xp) . ' XP'); ?>
+                            <?php if (!empty($tier['next']) && (string) $tier['next'] !== '—') : ?>
+                                <span aria-hidden="true"> · </span>
+                                <?php echo esc_html(sprintf(__('Next: %s', 'default'), (string) $tier['next'])); ?>
+                            <?php endif; ?>
+                            <?php if ((int) $streak > 0) : ?>
+                                <span aria-hidden="true"> · </span>
+                                <?php
+                                echo esc_html($is_author
+                                    ? sprintf(_n('%d publish week', '%d publish weeks', (int) $streak, 'default'), (int) $streak)
+                                    : sprintf(_n('%d-day streak', '%d-day streak', (int) $streak, 'default'), (int) $streak));
+                                ?>
+                            <?php endif; ?>
+                        </p>
+                    </div>
+                    <button type="button" class="hw-prog-path-modal__close" data-hw-path-close aria-label="<?php esc_attr_e('Close path', 'default'); ?>">×</button>
+                </header>
+                <div class="hw-prog-path-modal__xp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr((string) (int) $pct); ?>">
+                    <span style="width: <?php echo esc_attr((string) $pct); ?>%;"></span>
+                </div>
+                <?php if ($defs) : ?>
+                    <ol class="hw-prog-path-modal__ranks" aria-label="<?php esc_attr_e('Rank ladder', 'default'); ?>">
+                        <?php
+                        $passed_current = false;
+                        $preview_index = 0;
+                        foreach ($defs as $i => $def) :
+                            $slug = sanitize_key((string) ($def['slug'] ?? ''));
+                            $is_current = $slug !== '' && $slug === $current_slug;
+                            if ($is_current) {
+                                $passed_current = true;
+                                $state = 'is-current';
+                                $preview_index = (int) $i;
+                            } elseif (!$passed_current) {
+                                $state = 'is-earned';
+                            } else {
+                                $state = 'is-locked';
+                            }
+                            $xp_min = (int) ($def['xp_min'] ?? 0);
+                            $xp_max = (int) ($def['xp_max'] ?? 0);
+                            $xp_span = $xp_max >= 999999
+                                ? sprintf(__('%s+ XP', 'default'), number_format_i18n($xp_min))
+                                : sprintf(
+                                    /* translators: 1: min xp, 2: max xp */
+                                    __('%1$s–%2$s XP', 'default'),
+                                    number_format_i18n($xp_min),
+                                    number_format_i18n($xp_max)
+                                );
+                            $status_label = $state === 'is-current'
+                                ? __('Current rank', 'default')
+                                : ($state === 'is-earned' ? __('Completed', 'default') : __('Locked — preview', 'default'));
+                            ?>
+                            <li class="hw-prog-path-modal__rank <?php echo esc_attr($state); ?>">
+                                <button
+                                    type="button"
+                                    class="hw-prog-path-modal__rank-btn"
+                                    data-hw-path-rank
+                                    data-rank-slug="<?php echo esc_attr($slug); ?>"
+                                    data-rank-name="<?php echo esc_attr((string) ($def['name'] ?? '')); ?>"
+                                    data-rank-blurb="<?php echo esc_attr((string) ($def['blurb'] ?? '')); ?>"
+                                    data-rank-next="<?php echo esc_attr((string) ($def['next'] ?? '')); ?>"
+                                    data-rank-xp="<?php echo esc_attr($xp_span); ?>"
+                                    data-rank-status="<?php echo esc_attr($status_label); ?>"
+                                    data-rank-state="<?php echo esc_attr($state); ?>"
+                                    aria-pressed="<?php echo $is_current ? 'true' : 'false'; ?>"
+                                >
+                                    <span class="hw-prog-path-modal__rank-name"><?php echo esc_html((string) ($def['name'] ?? '')); ?></span>
+                                </button>
+                            </li>
+                        <?php endforeach; ?>
+                    </ol>
+                    <?php
+                    $preview_def = $defs[$preview_index] ?? $defs[0];
+                    $preview_slug = sanitize_key((string) ($preview_def['slug'] ?? ''));
+                    $preview_state = ($preview_slug !== '' && $preview_slug === $current_slug)
+                        ? 'is-current'
+                        : 'is-earned';
+                    $preview_status = $preview_state === 'is-current'
+                        ? __('Current rank', 'default')
+                        : __('Completed', 'default');
+                    $preview_xp_min = (int) ($preview_def['xp_min'] ?? 0);
+                    $preview_xp_max = (int) ($preview_def['xp_max'] ?? 0);
+                    $preview_xp = $preview_xp_max >= 999999
+                        ? sprintf(__('%s+ XP', 'default'), number_format_i18n($preview_xp_min))
+                        : sprintf(
+                            __('%1$s–%2$s XP', 'default'),
+                            number_format_i18n($preview_xp_min),
+                            number_format_i18n($preview_xp_max)
+                        );
+                    ?>
+                    <div class="hw-prog-path-modal__rank-preview" data-hw-path-rank-preview data-state="<?php echo esc_attr($preview_state); ?>">
+                        <p class="hw-prog-path-modal__rank-preview-kicker" data-rank-preview-status><?php echo esc_html($preview_status); ?></p>
+                        <h3 class="hw-prog-path-modal__rank-preview-name" data-rank-preview-name><?php echo esc_html((string) ($preview_def['name'] ?? '')); ?></h3>
+                        <p class="hw-prog-path-modal__rank-preview-xp" data-rank-preview-xp><?php echo esc_html($preview_xp); ?></p>
+                        <p class="hw-prog-path-modal__rank-preview-blurb" data-rank-preview-blurb><?php echo esc_html((string) ($preview_def['blurb'] ?? '')); ?></p>
+                        <p class="hw-prog-path-modal__rank-preview-next" data-rank-preview-next>
+                            <?php
+                            $next = (string) ($preview_def['next'] ?? '');
+                            if ($next !== '' && $next !== '—') {
+                                echo esc_html(sprintf(__('Leads to %s', 'default'), $next));
+                            }
+                            ?>
+                        </p>
+                    </div>
+                <?php endif; ?>
+                <p class="hw-prog-path-modal__counts">
+                    <?php
+                    echo esc_html(sprintf(
+                        /* translators: 1: in progress, 2: unlocked, 3: locked */
+                        __('In progress %1$d · Unlocked %2$d · Locked %3$d', 'default'),
+                        $in_count,
+                        $earned_count,
+                        $locked_count
+                    ));
+                    ?>
+                </p>
+                <div class="hw-prog-path-modal__body">
+                    <?php
+                    echo hw_progression_render_badge_lane(
+                        __('In progress', 'default'),
+                        __('Closest badge upgrades on this path.', 'default'),
+                        $parts['in_progress'],
+                        'hw-prog-lane--active'
+                    );
+                    echo hw_progression_render_badge_lane(
+                        __('Unlocked', 'default'),
+                        __('Tiers you have earned.', 'default'),
+                        $parts['earned'],
+                        'hw-prog-lane--earned'
+                    );
+                    echo hw_progression_render_badge_lane(
+                        __('Locked', 'default'),
+                        __('Not started yet.', 'default'),
+                        $parts['locked'],
+                        'hw-prog-lane--locked'
+                    );
+                    if ($in_count + $earned_count + $locked_count === 0) {
+                        echo '<p class="hw-prog-hint">' . esc_html__('Badges unlock as you read, write, and engage.', 'default') . '</p>';
+                    }
+                    ?>
+                </div>
+            </div>
+        </div>
+        <?php
+        return ob_get_clean();
+    }
+}
+
 if (!function_exists('hw_progression_quest_reset_label')) {
     function hw_progression_quest_reset_label($period = 'daily') {
         $tz = wp_timezone();
@@ -178,7 +382,7 @@ if (!function_exists('hw_progression_render_seal')) {
     /**
      * @param 'reader'|'author' $track
      */
-    function hw_progression_render_seal($track, array $tier, $streak = 0, $active = true) {
+    function hw_progression_render_seal($track, array $tier, $streak = 0, $active = true, $clickable = false) {
         $is_author = $track === 'author';
         $label = $is_author ? __('Emberwright', 'default') : __('Wanderer', 'default');
         $icon = $is_author ? 'quill' : 'compass';
@@ -186,9 +390,13 @@ if (!function_exists('hw_progression_render_seal')) {
         $pct = hw_progression_seal_pct($tier);
         $name = (string) ($tier['name'] ?? '');
         $streak = (int) $streak;
+        $tag = $clickable ? 'button' : 'article';
+        $open_attr = $clickable
+            ? ' type="button" data-hw-path-open="' . esc_attr($track) . '" aria-haspopup="dialog" aria-controls="hw-prog-path-' . esc_attr($track) . '"'
+            : '';
         ob_start();
         ?>
-        <article class="hw-prog-seal hw-prog-seal--<?php echo esc_attr($track); ?><?php echo $active ? ' is-active' : ' is-muted'; ?>" data-track="<?php echo esc_attr($track); ?>">
+        <<?php echo $tag; ?> class="hw-prog-seal hw-prog-seal--<?php echo esc_attr($track); ?><?php echo $active ? ' is-active' : ' is-muted'; ?><?php echo $clickable ? ' is-control' : ''; ?>" data-track="<?php echo esc_attr($track); ?>"<?php echo $open_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
             <div class="hw-prog-seal__ring-wrap" aria-hidden="true">
                 <div class="hw-prog-seal__ring" style="--hw-prog-pct: <?php echo esc_attr((string) $pct); ?>">
                     <span class="hw-prog-seal__ring-fill"></span>
@@ -229,8 +437,11 @@ if (!function_exists('hw_progression_render_seal')) {
                     ));
                     ?>
                 </p>
+                <?php if ($clickable) : ?>
+                    <p class="hw-prog-seal__open"><?php esc_html_e('View ranks & badges', 'default'); ?></p>
+                <?php endif; ?>
             </div>
-        </article>
+        </<?php echo $tag; ?>>
         <?php
         return ob_get_clean();
     }
@@ -313,18 +524,33 @@ if (!function_exists('hw_progression_render_badge_medal')) {
 if (!function_exists('hw_progression_render_badge_wall')) {
     /** @param list<array<string,mixed>> $rows */
     function hw_progression_render_badge_wall(array $rows, $caption = '') {
-        $rows = hw_progression_sort_badge_rows($rows);
         if (!$rows) {
             return '<p class="hw-prog-hint">' . esc_html__('Badges unlock as you read, write, and engage.', 'default') . '</p>';
         }
+        $parts = hw_progression_partition_badge_rows($rows);
         ob_start();
         if ($caption !== '') {
             echo '<h3 class="hw-prog-wall-caption">' . esc_html($caption) . '</h3>';
         }
-        echo '<div class="hw-prog-wall">';
-        foreach ($rows as $row) {
-            echo hw_progression_render_badge_medal($row, false); // phpcs:ignore
-        }
+        echo '<div class="hw-prog-journey-lanes">';
+        echo hw_progression_render_badge_lane(
+            __('In progress', 'default'),
+            __('Closest upgrades — progress bars show your next metal.', 'default'),
+            $parts['in_progress'],
+            'hw-prog-lane--active'
+        );
+        echo hw_progression_render_badge_lane(
+            __('Earned', 'default'),
+            __('Unlocked tiers you can feature on your profile.', 'default'),
+            $parts['earned'],
+            'hw-prog-lane--earned'
+        );
+        echo hw_progression_render_badge_lane(
+            __('Not started', 'default'),
+            __('New lanes waiting for your first milestone.', 'default'),
+            $parts['locked'],
+            'hw-prog-lane--locked'
+        );
         echo '</div>';
         return ob_get_clean();
     }
@@ -337,7 +563,7 @@ if (!function_exists('hw_progression_render_trust_aside')) {
         <section class="hw-prog-aside-card hw-prog-trust">
             <div class="hw-prog-aside-card__head">
                 <?php echo hw_progression_render_icon('users'); // phpcs:ignore ?>
-                <h3><?php esc_html_e('Commons trust', 'default'); ?></h3>
+                <h3><?php esc_html_e('Community Trust', 'default'); ?></h3>
             </div>
             <p class="hw-prog-trust__score"><?php echo esc_html(number_format_i18n((int) $trust)); ?></p>
             <p class="hw-prog-trust__hint"><?php esc_html_e('Review weighting signal — not XP or dedication.', 'default'); ?></p>
@@ -352,35 +578,73 @@ if (!function_exists('hw_progression_render_quest_panel')) {
         if (empty($quests['daily']) && empty($quests['weekly'])) {
             return '';
         }
+        $reader_cap = function_exists('hw_progression_daily_remaining')
+            ? hw_progression_daily_remaining(get_current_user_id(), 'reader')
+            : null;
+        $author_cap = function_exists('hw_progression_daily_remaining')
+            ? hw_progression_daily_remaining(get_current_user_id(), 'author')
+            : null;
         ob_start();
         ?>
         <section class="hw-prog-aside-card hw-prog-quests">
             <div class="hw-prog-aside-card__head">
                 <?php echo hw_progression_render_icon('chart'); // phpcs:ignore ?>
-                <h3><?php esc_html_e('Daily quests', 'default'); ?></h3>
+                <h3><?php esc_html_e('Daily goals', 'default'); ?></h3>
                 <span class="hw-prog-quests__reset"><?php echo esc_html(hw_progression_quest_reset_label('daily')); ?></span>
             </div>
+            <p class="hw-prog-quests__hint"><?php esc_html_e('Personal Progress goals — separate from jobs on the Job Board.', 'default'); ?></p>
+            <?php if (is_array($reader_cap)) : ?>
+                <p class="hw-prog-cap" role="status">
+                    <?php
+                    echo esc_html(sprintf(
+                        /* translators: 1: remaining, 2: cap */
+                        __('Wanderer XP today: %1$d / %2$d left', 'default'),
+                        (int) $reader_cap['remaining'],
+                        (int) $reader_cap['cap']
+                    ));
+                    ?>
+                </p>
+            <?php endif; ?>
             <ul class="hw-prog-quest-list">
                 <?php foreach ($quests['daily'] as $q) : ?>
                     <li class="hw-prog-quest<?php echo !empty($q['done']) ? ' is-done' : ''; ?>">
                         <span class="hw-prog-quest__check" aria-hidden="true"><?php echo !empty($q['done']) ? '✓' : ''; ?></span>
                         <span class="hw-prog-quest__label"><?php echo esc_html((string) $q['label']); ?></span>
-                        <span class="hw-prog-quest__xp">+<?php echo esc_html((string) (int) $q['xp']); ?></span>
+                        <span class="hw-prog-quest__xp"><?php
+                            echo !empty($q['bonus'])
+                                ? esc_html(sprintf(/* translators: %d: xp */ __('+%d bonus', 'default'), (int) $q['xp']))
+                                : esc_html('+' . (int) $q['xp']);
+                        ?></span>
                     </li>
                 <?php endforeach; ?>
             </ul>
             <?php if (!empty($quests['weekly'])) : ?>
                 <div class="hw-prog-quests__weekly">
                     <div class="hw-prog-aside-card__subhead">
-                        <h4><?php esc_html_e('Weekly', 'default'); ?></h4>
+                        <h4><?php esc_html_e('Weekly goals', 'default'); ?></h4>
                         <span class="hw-prog-quests__reset"><?php echo esc_html(hw_progression_quest_reset_label('weekly')); ?></span>
                     </div>
+                    <?php if (is_array($author_cap) && (int) ($author_cap['earned'] ?? 0) > 0) : ?>
+                        <p class="hw-prog-cap hw-prog-cap--author" role="status">
+                            <?php
+                            echo esc_html(sprintf(
+                                __('Emberwright XP today: %1$d / %2$d left', 'default'),
+                                (int) $author_cap['remaining'],
+                                (int) $author_cap['cap']
+                            ));
+                            ?>
+                        </p>
+                    <?php endif; ?>
                     <ul class="hw-prog-quest-list">
                         <?php foreach ($quests['weekly'] as $q) : ?>
                             <li class="hw-prog-quest<?php echo !empty($q['done']) ? ' is-done' : ''; ?>">
                                 <span class="hw-prog-quest__check" aria-hidden="true"><?php echo !empty($q['done']) ? '✓' : ''; ?></span>
                                 <span class="hw-prog-quest__label"><?php echo esc_html((string) $q['label']); ?></span>
-                                <span class="hw-prog-quest__xp">+<?php echo esc_html((string) (int) $q['xp']); ?></span>
+                                <span class="hw-prog-quest__xp"><?php
+                                    echo !empty($q['bonus'])
+                                        ? esc_html(sprintf(__('+%d bonus', 'default'), (int) $q['xp']))
+                                        : esc_html('+' . (int) $q['xp']);
+                                ?></span>
                             </li>
                         <?php endforeach; ?>
                     </ul>
@@ -399,6 +663,52 @@ if (!function_exists('hw_progression_render_showcase_medal')) {
     }
 }
 
+if (!function_exists('hw_progression_render_paths_locked')) {
+    function hw_progression_render_paths_locked($user_id) {
+        $user_id = absint($user_id);
+        $need = (int) apply_filters('hw_progression_paths_unlock_chapters', HW_PROGRESSION_PATHS_UNLOCK_CHAPTERS, $user_id);
+        $nonce = wp_create_nonce('hw_story_nonce');
+        ob_start();
+        ?>
+        <section class="hw-prog-locked" data-hw-prog-locked data-nonce="<?php echo esc_attr($nonce); ?>">
+            <h2><?php esc_html_e('Hearth Paths', 'default'); ?></h2>
+            <p><?php
+                echo esc_html(sprintf(
+                    /* translators: %d: chapter count */
+                    __('Finish %d chapters (or publish a story) to unlock Wanderer & Emberwright seals — or enable them now.', 'default'),
+                    max(1, $need)
+                ));
+            ?></p>
+            <button type="button" class="hw-home-btn hw-home-btn-small" data-hw-rpg-opt-in><?php esc_html_e('Enable Hearth Paths', 'default'); ?></button>
+            <?php if (function_exists('hw_embers_render_wallet_card')) : ?>
+                <div class="hw-prog-locked__wallet">
+                    <?php echo hw_embers_render_wallet_card($user_id, true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                </div>
+            <?php endif; ?>
+            <script>
+            (function () {
+              var root = document.querySelector('[data-hw-prog-locked]');
+              if (!root) return;
+              var btn = root.querySelector('[data-hw-rpg-opt-in]');
+              if (!btn) return;
+              btn.addEventListener('click', function () {
+                var fd = new FormData();
+                fd.append('action', 'hw_progression_opt_in');
+                fd.append('nonce', root.getAttribute('data-nonce') || '');
+                fetch(<?php echo wp_json_encode(admin_url('admin-ajax.php')); ?>, { method: 'POST', credentials: 'same-origin', body: fd })
+                  .then(function (r) { return r.json(); })
+                  .then(function (j) {
+                    if (j && j.success) { window.location.reload(); }
+                  });
+              });
+            })();
+            </script>
+        </section>
+        <?php
+        return (string) ob_get_clean();
+    }
+}
+
 if (!function_exists('hw_progression_render_progress_panel')) {
     /**
      * Full Progress tab body (v2).
@@ -408,6 +718,7 @@ if (!function_exists('hw_progression_render_progress_panel')) {
     function hw_progression_render_progress_panel(array $args) {
         $is_author_view = !empty($args['is_author_view']);
         $is_self = !empty($args['is_self']);
+        $user_id = absint($args['user_id'] ?? get_current_user_id());
         $reader_tier = (array) ($args['reader_tier'] ?? []);
         $author_tier = (array) ($args['author_tier'] ?? []);
         $reader_streak = (int) ($args['reader_streak'] ?? 0);
@@ -417,38 +728,40 @@ if (!function_exists('hw_progression_render_progress_panel')) {
         $commons_trust = (int) ($args['commons_trust'] ?? 0);
         $quests = isset($args['quests']) && is_array($args['quests']) ? $args['quests'] : null;
 
+        if ($is_self && function_exists('hw_progression_paths_unlocked') && !hw_progression_paths_unlocked($user_id)) {
+            return hw_progression_render_paths_locked($user_id);
+        }
+
         ob_start();
         ?>
-        <div class="hw-prog-progress">
+        <div class="hw-prog-progress hw-prog-progress--balanced">
             <div class="hw-prog-progress__main">
-                <?php if ($is_author_view) : ?>
-                    <div class="hw-prog-track-tabs" data-hw-profile-tracks role="tablist" aria-label="<?php esc_attr_e('Progression track', 'default'); ?>">
-                        <button type="button" class="hw-prog-track-tab is-active" role="tab" aria-selected="true" data-track-panel="wanderer"><?php esc_html_e('Wanderer', 'default'); ?></button>
-                        <button type="button" class="hw-prog-track-tab" role="tab" aria-selected="false" data-track-panel="emberwright"><?php esc_html_e('Emberwright', 'default'); ?></button>
-                    </div>
-                    <div class="hw-prog-seals-row">
-                        <?php
-                        echo hw_progression_render_seal('reader', $reader_tier, $reader_streak, true); // phpcs:ignore
-                        echo hw_progression_render_seal('author', $author_tier, $author_streak, false); // phpcs:ignore
-                        ?>
-                    </div>
-                    <div class="hw-prog-track-panel is-active" data-track="wanderer">
-                        <?php echo hw_progression_render_badge_wall($reader_badges, __('Badge wall', 'default')); // phpcs:ignore ?>
-                    </div>
-                    <div class="hw-prog-track-panel" data-track="emberwright" hidden>
-                        <?php echo hw_progression_render_badge_wall($author_badges, __('Badge wall', 'default')); // phpcs:ignore ?>
-                    </div>
-                <?php else : ?>
-                    <div class="hw-prog-seals-row hw-prog-seals-row--solo">
-                        <?php echo hw_progression_render_seal('reader', $reader_tier, $reader_streak, true); // phpcs:ignore ?>
-                    </div>
-                    <?php echo hw_progression_render_badge_wall($reader_badges, __('Reader badges', 'default')); // phpcs:ignore ?>
+                <div class="hw-prog-seals-row hw-prog-seals-row--solo">
+                    <?php
+                    if ($is_author_view) {
+                        echo hw_progression_render_seal('author', $author_tier, $author_streak, true, true); // phpcs:ignore
+                    } else {
+                        echo hw_progression_render_seal('reader', $reader_tier, $reader_streak, true, true); // phpcs:ignore
+                    }
+                    ?>
+                </div>
+                <?php
+                if ($is_author_view) {
+                    echo hw_progression_render_path_modal('author', $author_tier, $author_streak, $author_badges); // phpcs:ignore
+                } else {
+                    echo hw_progression_render_path_modal('reader', $reader_tier, $reader_streak, $reader_badges); // phpcs:ignore
+                }
+                ?>
+            </div>
+            <div class="hw-prog-progress__quests">
+                <?php if ($is_self && $quests) : ?>
+                    <?php echo hw_progression_render_quest_panel($quests); // phpcs:ignore ?>
                 <?php endif; ?>
             </div>
             <aside class="hw-prog-progress__aside">
                 <?php echo hw_progression_render_trust_aside($commons_trust); // phpcs:ignore ?>
-                <?php if ($is_self && $quests) : ?>
-                    <?php echo hw_progression_render_quest_panel($quests); // phpcs:ignore ?>
+                <?php if ($is_self && function_exists('hw_embers_render_wallet_card')) : ?>
+                    <?php echo hw_embers_render_wallet_card($user_id, true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php endif; ?>
             </aside>
         </div>

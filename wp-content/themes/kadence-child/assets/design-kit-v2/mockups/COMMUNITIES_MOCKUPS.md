@@ -24,19 +24,28 @@ See `.cursor/rules/Hearthwrite-Recraft-Visuals.mdc`:
 - Less high fantasy in atmospheres
 - Polished product UI for lists/cards/composers (not aged paper)
 
+## Story tab (compact) — shipped wiring
+
+| File | Note |
+|------|------|
+| Compact story Community | **No illustration plate** — `hw-community__hero--quiet` charcoal glass header only |
+| `assets/communities/hw-room-wash-*.webp` | Full story/genre **space** pages still use wash banners via `hw_community_story_banner_url()` |
+| `assets/communities/hw-communities-hero-wash.webp` | **Retired** from live story tab heroes — do not rewire |
+
+Compact story Community uses `hw-community--polished hw-community--compact` glass chrome (pulse chips, topic panels, composer) over a quiet ember void header.
+
 ## Implementable assets (still usable)
 
 | File | Note |
 |------|------|
 | `assets/communities/hw-communities-hub-atmosphere.webp` | May regenerate later toward softer watercolor / less fantasy hall |
-| `assets/communities/hw-communities-hearth-banner.webp` | Same — prefer modern study hearth over ornate crest |
 
 ## Shipped visual v3 (mockup-b contract)
 
-- Full-bleed cinematic hub hero (`hw-communities-hero-study.webp`)
+- Full-bleed cinematic hub hero (`hw-communities-hero-study.webp`) — prefer wash plates when regenerating
 - Your hearths as cover rings
 - Horizontal genre chips (no left Discord rail)
-- 2-column room cards with distinct watercolor banners (`hw-room-*.webp`)
-- Story/space heroes use study/room art; pulse as metric cards
+- 2-column room cards with distinct watercolor banners (`hw-room-wash-*.webp`)
+- Story/space heroes use wash room art; pulse as metric cards
 
 Assets: `assets/communities/`

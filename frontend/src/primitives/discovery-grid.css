@@ -1,0 +1,15 @@
+.hw-discovery-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, var(--hw-card-min)), 1fr)
+  );
+  gap: var(--hw-grid-gap);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.hw-discovery-grid > * {
+  min-width: 0;
+}
+

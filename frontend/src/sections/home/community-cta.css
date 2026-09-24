@@ -1,0 +1,101 @@
+.hw-home-cta {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(0.85rem, 1.6vw, 1.25rem);
+  align-items: start;
+  justify-items: start;
+  padding: clamp(1.5rem, 2.6vw, 2.5rem) clamp(1.5rem, 2.8vw, 2.75rem);
+  overflow: hidden;
+  background-image:
+    radial-gradient(ellipse 55% 80% at 92% 50%, rgba(var(--hw-accent-rgb, 196, 90, 34), 0.1), transparent 62%),
+    radial-gradient(circle at 8% 18%, rgba(var(--hw-accent-rgb, 196, 90, 34), 0.07), transparent 36%),
+    radial-gradient(circle at 18% 88%, rgba(138, 90, 43, 0.06), transparent 32%);
+}
+
+.hw-home-cta__texture {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.hw-home-cta__geometry {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.9;
+}
+
+.hw-home-cta__embers.hw-ember-field {
+  z-index: 1;
+  opacity: 0.85;
+}
+
+.hw-home-cta__copy,
+.hw-home-cta__button {
+  position: relative;
+  z-index: 2;
+}
+
+.hw-home-cta__title {
+  font-size: clamp(1.75rem, 1.1rem + 1.4vw, 2.65rem);
+  line-height: 1.12;
+}
+
+.hw-home-cta__body {
+  font-size: clamp(1.05rem, 0.85rem + 0.45vw, 1.3rem);
+  max-width: 42rem;
+  line-height: 1.5;
+}
+
+.hw-home-cta__button {
+  min-width: clamp(11.5rem, 14vw, 14.5rem);
+  justify-self: start;
+}
+
+.hw-home-footer {
+  text-align: center;
+  padding-block: clamp(1.25rem, 2vw, 2rem);
+}
+
+.hw-home-footer__title {
+  font-size: clamp(1.35rem, 0.95rem + 0.8vw, 1.9rem);
+}
+
+.hw-home-footer__tagline {
+  font-size: clamp(0.95rem, 0.75rem + 0.35vw, 1.15rem);
+}
+
+@media (max-width: 720px) {
+  .hw-home-cta {
+    gap: 0.65rem;
+    padding: 1.05rem 1rem 1.15rem;
+  }
+
+  .hw-home-cta__title {
+    font-size: clamp(1.35rem, 1rem + 2vw, 1.75rem);
+  }
+
+  .hw-home-cta__body {
+    font-size: 0.92rem;
+  }
+
+  .hw-home-cta__button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .hw-home-cta__geometry {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-home-cta__embers {
+    display: none;
+  }
+}

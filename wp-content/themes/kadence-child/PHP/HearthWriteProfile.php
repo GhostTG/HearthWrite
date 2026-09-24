@@ -1,55 +1,10 @@
 <?php
 /**
  * HearthWrite dual-track RPG profile — /profile/ · [hearthwrite_profile]
+ * Sitewide URL/avatar/title helpers: HearthWriteProfileHelpers.php
  */
 if (!defined('ABSPATH')) {
     exit;
-}
-
-if (!function_exists('hw_profile_home_url')) {
-    function hw_profile_home_url($args = []) {
-        $base = function_exists('hw_get_page_url_by_path')
-            ? hw_get_page_url_by_path('profile', '/profile/')
-            : home_url('/profile/');
-        $args = (array) $args;
-        return $args ? add_query_arg($args, $base) : $base;
-    }
-}
-
-if (!function_exists('hw_profile_url_for_user')) {
-    function hw_profile_url_for_user($user_id) {
-        $user_id = absint($user_id);
-        if ($user_id <= 0) {
-            return hw_profile_home_url();
-        }
-        $user = get_userdata($user_id);
-        if ($user && $user->user_nicename !== '') {
-            return hw_profile_home_url(['author' => $user->user_nicename]);
-        }
-        return hw_profile_home_url(['user' => $user_id]);
-    }
-}
-
-if (!function_exists('hw_profile_is_page')) {
-    function hw_profile_is_page() {
-        if (!is_singular('page')) {
-            return false;
-        }
-        $post = get_queried_object();
-        if (!$post instanceof WP_Post) {
-            return false;
-        }
-        return $post->post_name === 'profile' || has_shortcode((string) $post->post_content, 'hearthwrite_profile');
-    }
-}
-
-if (!function_exists('hw_profile_icon')) {
-    function hw_profile_icon($name) {
-        if (function_exists('hw_icon')) {
-            return hw_icon($name, 'hw-profile__icon');
-        }
-        return '';
-    }
 }
 
 if (!function_exists('hw_profile_library_snapshot')) {
@@ -210,46 +165,6 @@ if (!function_exists('hw_profile_author_genres')) {
     }
 }
 
-if (!function_exists('hw_profile_can_author_display')) {
-    /**
-     * Whether this user has enough author signal to default to author mode.
-     */
-    function hw_profile_can_author_display($user_id) {
-        $user_id = absint($user_id);
-        if ($user_id <= 0) {
-            return false;
-        }
-        $published = get_posts([
-            'post_type' => 'story',
-            'author' => $user_id,
-            'post_status' => 'publish',
-            'posts_per_page' => 1,
-            'fields' => 'ids',
-            'no_found_rows' => true,
-        ]);
-        if (!empty($published)) {
-            return true;
-        }
-        $xp = (int) get_user_meta($user_id, 'hw_author_xp', true);
-        return $xp > 0;
-    }
-}
-
-if (!function_exists('hw_profile_display_mode_get')) {
-    /**
-     * Preferred public display: reader | author.
-     * Users may switch freely; default follows author signal.
-     */
-    function hw_profile_display_mode_get($user_id) {
-        $user_id = absint($user_id);
-        $stored = sanitize_key((string) get_user_meta($user_id, 'hw_profile_display_mode', true));
-        if ($stored === 'reader' || $stored === 'author') {
-            return $stored;
-        }
-        return hw_profile_can_author_display($user_id) ? 'author' : 'reader';
-    }
-}
-
 if (!function_exists('hw_profile_display_mode_set')) {
     function hw_profile_display_mode_set($user_id, $mode) {
         $user_id = absint($user_id);
@@ -259,6 +174,178 @@ if (!function_exists('hw_profile_display_mode_set')) {
         }
         update_user_meta($user_id, 'hw_profile_display_mode', $mode);
         return true;
+    }
+}
+
+if (!function_exists('hw_profile_handle_avatar_upload')) {
+    /**
+     * @return array{ok:bool,attachment_id?:int,url?:string,error?:string}
+     */
+    function hw_profile_handle_avatar_upload() {
+        if (empty($_FILES['avatar']) || !isset($_FILES['avatar']['tmp_name']) || !is_uploaded_file($_FILES['avatar']['tmp_name'])) {
+            return ['ok' => false, 'error' => __('No photo received.', 'default')];
+        }
+
+        $file = $_FILES['avatar'];
+        $max_bytes = 2 * 1024 * 1024;
+        if ((int) ($file['size'] ?? 0) > $max_bytes) {
+            return ['ok' => false, 'error' => __('Photo must be 2MB or smaller.', 'default')];
+        }
+
+        $allowed = ['image/jpeg', 'image/png', 'image/webp'];
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = $finfo ? finfo_file($finfo, $file['tmp_name']) : '';
+        if ($finfo) {
+            finfo_close($finfo);
+        }
+        if (!in_array($mime, $allowed, true)) {
+            return ['ok' => false, 'error' => __('Photo must be JPG, PNG, or WebP.', 'default')];
+        }
+
+        $screen = function_exists('hw_media_screen_file')
+            ? hw_media_screen_file((string) $file['tmp_name'], 'avatar')
+            : ['pass' => true, 'flagged' => false, 'held' => false, 'reason' => '', 'provider' => 'none'];
+        $held = function_exists('hw_media_screen_failed') && hw_media_screen_failed($screen);
+
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        require_once ABSPATH . 'wp-admin/includes/media.php';
+        require_once ABSPATH . 'wp-admin/includes/image.php';
+
+        $attachment_id = media_handle_upload('avatar', 0);
+        if (is_wp_error($attachment_id)) {
+            return ['ok' => false, 'error' => $attachment_id->get_error_message()];
+        }
+
+        if ($held) {
+            $uid = get_current_user_id();
+            if (function_exists('hw_moderation_hold_attachment')) {
+                hw_moderation_hold_attachment((int) $attachment_id, (string) ($screen['reason'] ?? ''));
+            }
+            if (function_exists('hw_moderation_enqueue_screening')) {
+                hw_moderation_enqueue_screening('avatar', 'attachment:' . (int) $attachment_id, $uid, $screen, [
+                    'title' => __('Profile photo', 'default'),
+                    'thumb' => (string) wp_get_attachment_image_url((int) $attachment_id, 'thumbnail'),
+                ], ['attachment_id' => (int) $attachment_id]);
+            }
+            return [
+                'ok' => false,
+                'held' => true,
+                'attachment_id' => (int) $attachment_id,
+                'error' => __('Photo held for platform review and was not applied.', 'default'),
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'attachment_id' => (int) $attachment_id,
+            'url' => (string) wp_get_attachment_url($attachment_id),
+        ];
+    }
+}
+
+if (!function_exists('hw_profile_showcase_slots_for_mode')) {
+    /**
+     * @param list<string> $featured
+     * @param array<string,int> $highest
+     * @param array<string,array> $catalog
+     * @param string $mode reader|author
+     * @return list<string>
+     */
+    function hw_profile_showcase_slots_for_mode(array $featured, array $highest, array $catalog, $mode) {
+        $mode = ($mode === 'author') ? 'author' : 'reader';
+        $is_reader = ($mode === 'reader');
+        $showcase_slots = $featured;
+        if (!$showcase_slots) {
+            $ranked = $highest;
+            arsort($ranked);
+            $showcase_slots = array_slice(array_keys($ranked), 0, 4);
+        }
+        if ($is_reader && $catalog) {
+            $reader_first = [];
+            foreach ($showcase_slots as $fam) {
+                if (!empty($catalog[$fam]['track']) && $catalog[$fam]['track'] === 'reader') {
+                    $reader_first[] = $fam;
+                }
+            }
+            if ($reader_first) {
+                $showcase_slots = array_values(array_unique(array_merge($reader_first, $showcase_slots)));
+            }
+        }
+        $showcase_target = 4;
+        if (count($showcase_slots) < $showcase_target && $highest) {
+            $ranked = $highest;
+            arsort($ranked);
+            foreach (array_keys($ranked) as $fam) {
+                if (in_array($fam, $showcase_slots, true)) {
+                    continue;
+                }
+                if ($is_reader && !empty($catalog[$fam]['track']) && $catalog[$fam]['track'] === 'author') {
+                    continue;
+                }
+                $showcase_slots[] = $fam;
+                if (count($showcase_slots) >= $showcase_target) {
+                    break;
+                }
+            }
+        }
+        return array_values(array_slice($showcase_slots, 0, 4));
+    }
+}
+
+if (!function_exists('hw_profile_render_showcase_for_mode')) {
+    /**
+     * @param list<string> $slots
+     * @param array<string,array> $catalog
+     * @param array<string,int> $highest
+     * @param string $mode
+     * @param bool $prog_v2
+     */
+    function hw_profile_render_showcase_for_mode(array $slots, array $catalog, array $highest, $mode, $prog_v2) {
+        $mode = ($mode === 'author') ? 'author' : 'reader';
+        $is_reader = ($mode === 'reader');
+        $limit = 4;
+        $shown = 0;
+        ob_start();
+        echo '<div class="hw-profile__badge-showcase' . ($prog_v2 ? ' hw-prog-showcase' : '') . '" data-hw-mode-pane="' . esc_attr($mode) . '">';
+        foreach ($slots as $fam) {
+            if (empty($catalog[$fam]) || empty($highest[$fam])) {
+                continue;
+            }
+            $def = $catalog[$fam];
+            if ($is_reader && ($def['track'] ?? '') === 'author') {
+                continue;
+            }
+            $t = (int) $highest[$fam];
+            if ($prog_v2 && function_exists('hw_progression_render_showcase_medal')) {
+                echo hw_progression_render_showcase_medal([ // phpcs:ignore
+                    'family' => $fam,
+                    'title' => (string) $def['title'],
+                    'blurb' => hw_profile_badge_blurb($def, $t),
+                    'icon' => (string) ($def['icon'] ?? 'star'),
+                    'tier' => $t,
+                    'metal' => function_exists('hw_progression_tier_metal') ? hw_progression_tier_metal($t) : '',
+                    'locked' => false,
+                ]);
+            } else {
+                ?>
+            <div class="hw-profile__badge-chip hw-profile__badge-chip--<?php echo esc_attr((string) $def['track']); ?>">
+                <span class="hw-profile__badge-chip-icon" aria-hidden="true"><?php echo hw_profile_icon((string) ($def['icon'] ?? 'star')); // phpcs:ignore ?></span>
+                <span class="hw-profile__badge-chip-title"><?php echo esc_html((string) $def['title']); ?></span>
+                <span class="hw-profile__badge-chip-metal"><?php echo esc_html(function_exists('hw_progression_tier_metal') ? hw_progression_tier_metal($t) : ''); ?></span>
+                <span class="hw-profile__badge-chip-desc"><?php echo esc_html(hw_profile_badge_blurb($def, $t)); ?></span>
+            </div>
+                <?php
+            }
+            $shown++;
+            if ($shown >= $limit) {
+                break;
+            }
+        }
+        if ($shown === 0) {
+            echo '<p class="hw-profile__hint">' . esc_html__('Earn badges to fill this showcase.', 'default') . '</p>';
+        }
+        echo '</div>';
+        return (string) ob_get_clean();
     }
 }
 
@@ -307,6 +394,334 @@ if (!function_exists('hw_profile_reader_stats')) {
             'following' => $following,
             'ratings' => (int) ($signals['ratings_given'] ?? 0),
         ];
+    }
+}
+
+if (!function_exists('hw_profile_default_footer_quote')) {
+    function hw_profile_default_footer_quote() {
+        return __('“A reader lives a thousand lives before they die.”', 'default');
+    }
+}
+
+if (!function_exists('hw_profile_footer_quote_get')) {
+    function hw_profile_footer_quote_get($user_id) {
+        $user_id = absint($user_id);
+        $custom = sanitize_text_field((string) get_user_meta($user_id, 'hw_profile_footer_quote', true));
+        $custom = mb_substr($custom, 0, 160);
+        return $custom !== '' ? $custom : hw_profile_default_footer_quote();
+    }
+}
+
+if (!function_exists('hw_profile_hero_stats_catalog')) {
+    /**
+     * @return array{reader:array<string,array{label:string,icon:string}>,author:array<string,array{label:string,icon:string}>}
+     */
+    function hw_profile_hero_stats_catalog() {
+        return [
+            'reader' => [
+                'embers' => ['label' => __('Embers', 'default'), 'icon' => 'fire'],
+                'finished' => ['label' => __('Stories read', 'default'), 'icon' => 'book'],
+                'trust' => ['label' => __('Reputation', 'default'), 'icon' => 'users'],
+                'chapters' => ['label' => __('Chapters read', 'default'), 'icon' => 'book'],
+                'streak' => ['label' => __('Day streak', 'default'), 'icon' => 'fire'],
+                'following' => ['label' => __('Following', 'default'), 'icon' => 'users'],
+                'ratings' => ['label' => __('Ratings given', 'default'), 'icon' => 'star'],
+            ],
+            'author' => [
+                'stories' => ['label' => __('Stories', 'default'), 'icon' => 'book'],
+                'reads' => ['label' => __('Total reads', 'default'), 'icon' => 'eye'],
+                'followers' => ['label' => __('Followers', 'default'), 'icon' => 'users'],
+                'rating' => ['label' => __('Avg rating', 'default'), 'icon' => 'star'],
+                'following' => ['label' => __('Following', 'default'), 'icon' => 'users'],
+            ],
+        ];
+    }
+}
+
+if (!function_exists('hw_profile_hero_stats_defaults')) {
+    /** @return array{reader:list<string>,author:list<string>} */
+    function hw_profile_hero_stats_defaults() {
+        return [
+            'reader' => ['embers', 'finished', 'trust'],
+            'author' => ['stories', 'reads', 'followers'],
+        ];
+    }
+}
+
+if (!function_exists('hw_profile_hero_stats_get')) {
+    /** @return array{reader:list<string>,author:list<string>} */
+    function hw_profile_hero_stats_get($user_id) {
+        $user_id = absint($user_id);
+        $defaults = hw_profile_hero_stats_defaults();
+        $catalog = hw_profile_hero_stats_catalog();
+        $raw = get_user_meta($user_id, 'hw_profile_hero_stats_json', true);
+        $out = $defaults;
+        if (!is_array($raw)) {
+            return $out;
+        }
+        foreach (['reader', 'author'] as $mode) {
+            $keys = isset($raw[$mode]) && is_array($raw[$mode]) ? $raw[$mode] : [];
+            $clean = [];
+            foreach ($keys as $key) {
+                $key = sanitize_key((string) $key);
+                if ($key === '' || !isset($catalog[$mode][$key]) || in_array($key, $clean, true)) {
+                    continue;
+                }
+                $clean[] = $key;
+                if (count($clean) >= 3) {
+                    break;
+                }
+            }
+            if (count($clean) < 3) {
+                foreach ($defaults[$mode] as $fallback) {
+                    if (!in_array($fallback, $clean, true)) {
+                        $clean[] = $fallback;
+                    }
+                    if (count($clean) >= 3) {
+                        break;
+                    }
+                }
+            }
+            $out[$mode] = array_slice($clean, 0, 3);
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('hw_profile_hero_stats_save')) {
+    /**
+     * @param array<string,mixed> $input
+     * @return array{reader:list<string>,author:list<string>}
+     */
+    function hw_profile_hero_stats_save($user_id, array $input) {
+        $user_id = absint($user_id);
+        $catalog = hw_profile_hero_stats_catalog();
+        $defaults = hw_profile_hero_stats_defaults();
+        $out = $defaults;
+        foreach (['reader', 'author'] as $mode) {
+            $keys = [];
+            if (isset($input[$mode]) && is_array($input[$mode])) {
+                $keys = $input[$mode];
+            } elseif (isset($input[$mode . '_0'])) {
+                $keys = [
+                    $input[$mode . '_0'] ?? '',
+                    $input[$mode . '_1'] ?? '',
+                    $input[$mode . '_2'] ?? '',
+                ];
+            }
+            $clean = [];
+            foreach ($keys as $key) {
+                $key = sanitize_key((string) $key);
+                if ($key === '' || !isset($catalog[$mode][$key]) || in_array($key, $clean, true)) {
+                    continue;
+                }
+                $clean[] = $key;
+                if (count($clean) >= 3) {
+                    break;
+                }
+            }
+            if (count($clean) < 3) {
+                foreach ($defaults[$mode] as $fallback) {
+                    if (!in_array($fallback, $clean, true)) {
+                        $clean[] = $fallback;
+                    }
+                    if (count($clean) >= 3) {
+                        break;
+                    }
+                }
+            }
+            $out[$mode] = array_slice($clean, 0, 3);
+        }
+        update_user_meta($user_id, 'hw_profile_hero_stats_json', $out);
+        return $out;
+    }
+}
+
+if (!function_exists('hw_profile_hero_stat_value')) {
+    /**
+     * @param array<string,mixed> $ctx
+     * @return array{display:string,raw:int|float|string,mod:string}
+     */
+    function hw_profile_hero_stat_value($mode, $key, array $ctx) {
+        $mode = $mode === 'author' ? 'author' : 'reader';
+        $key = sanitize_key((string) $key);
+        $reader = is_array($ctx['reader_stats'] ?? null) ? $ctx['reader_stats'] : [];
+        $author = is_array($ctx['author_stats'] ?? null) ? $ctx['author_stats'] : [];
+        $embers = (int) ($ctx['embers_balance'] ?? 0);
+
+        if ($mode === 'reader') {
+            switch ($key) {
+                case 'embers':
+                    return ['display' => hw_profile_format_count($embers), 'raw' => $embers, 'mod' => 'embers'];
+                case 'finished':
+                    $n = (int) ($reader['finished'] ?? 0);
+                    return ['display' => hw_profile_format_count($n), 'raw' => $n, 'mod' => ''];
+                case 'trust':
+                    $n = (int) ($reader['trust'] ?? 0);
+                    return ['display' => number_format_i18n($n), 'raw' => $n, 'mod' => 'trust'];
+                case 'chapters':
+                    $n = (int) ($reader['chapters'] ?? 0);
+                    return ['display' => hw_profile_format_count($n), 'raw' => $n, 'mod' => ''];
+                case 'streak':
+                    $n = (int) ($reader['streak'] ?? 0);
+                    return ['display' => hw_profile_format_count($n), 'raw' => $n, 'mod' => ''];
+                case 'following':
+                    $n = (int) ($reader['following'] ?? 0);
+                    return ['display' => hw_profile_format_count($n), 'raw' => $n, 'mod' => ''];
+                case 'ratings':
+                    $n = (int) ($reader['ratings'] ?? 0);
+                    return ['display' => hw_profile_format_count($n), 'raw' => $n, 'mod' => ''];
+            }
+        }
+
+        switch ($key) {
+            case 'stories':
+                $n = (int) ($author['stories'] ?? 0);
+                return ['display' => hw_profile_format_count($n), 'raw' => $n, 'mod' => ''];
+            case 'reads':
+                $n = (int) ($author['reads'] ?? 0);
+                return ['display' => hw_profile_format_count($n), 'raw' => $n, 'mod' => ''];
+            case 'followers':
+                $n = (int) ($author['followers'] ?? 0);
+                return ['display' => hw_profile_format_count($n), 'raw' => $n, 'mod' => ''];
+            case 'rating':
+                $r = (float) ($author['rating'] ?? 0);
+                return [
+                    'display' => $r > 0 ? number_format_i18n($r, 1) . ' ★' : '—',
+                    'raw' => $r,
+                    'mod' => '',
+                ];
+            case 'following':
+                $n = (int) ($author['following'] ?? 0);
+                return ['display' => hw_profile_format_count($n), 'raw' => $n, 'mod' => ''];
+        }
+
+        return ['display' => '—', 'raw' => 0, 'mod' => ''];
+    }
+}
+
+if (!function_exists('hw_profile_render_hero_stats_strip')) {
+    /**
+     * @param list<string> $keys
+     * @param array<string,mixed> $ctx
+     */
+    function hw_profile_render_hero_stats_strip($mode, array $keys, array $ctx) {
+        $mode = $mode === 'author' ? 'author' : 'reader';
+        $catalog = hw_profile_hero_stats_catalog();
+        $mode_catalog = $catalog[$mode] ?? [];
+        $defaults = hw_profile_hero_stats_defaults()[$mode];
+        if (count($keys) < 3) {
+            $keys = $defaults;
+        }
+        $keys = array_slice(array_values($keys), 0, 3);
+        echo '<div class="hw-profile__stats hw-profile__stats--' . esc_attr($mode) . ' hw-profile__stats--hearth hw-profile__stats-strip hw-profile__hero-stats" role="list" data-hw-mode-pane="' . esc_attr($mode) . '">';
+        foreach ($keys as $key) {
+            if (!isset($mode_catalog[$key])) {
+                continue;
+            }
+            $meta = $mode_catalog[$key];
+            $value = hw_profile_hero_stat_value($mode, $key, $ctx);
+            $mod = (string) ($value['mod'] ?? '');
+            $item_class = 'hw-profile__stats-strip-item';
+            if ($mod !== '') {
+                $item_class .= ' hw-profile__stats-strip-item--' . sanitize_html_class($mod);
+            }
+            echo '<div class="' . esc_attr($item_class) . '" role="listitem">';
+            echo '<span class="hw-profile__stats-strip-icon" aria-hidden="true">' . hw_profile_icon((string) $meta['icon']) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            echo '<strong class="hw-profile__stats-strip-value">' . esc_html((string) $value['display']) . '</strong>';
+            echo '<span class="hw-profile__stats-strip-label">' . esc_html((string) $meta['label']) . '</span>';
+            echo '</div>';
+        }
+        echo '</div>';
+    }
+}
+
+if (!function_exists('hw_profile_reading_card_from_story')) {
+    /**
+     * Build a continue-style card for a specific story (recommend override).
+     *
+     * @return array{story_id:int,title:string,url:string,thumb:string,progress:int,author:string}|null
+     */
+    function hw_profile_reading_card_from_story($user_id, $story_id, $allow_private = false) {
+        $user_id = absint($user_id);
+        $story_id = absint($story_id);
+        if ($story_id <= 0 || get_post_type($story_id) !== 'story') {
+            return null;
+        }
+        $status = get_post_status($story_id);
+        if ($status !== 'publish' && !$allow_private) {
+            return null;
+        }
+        $progress = 0;
+        if ($user_id > 0 && function_exists('hw_tracking_table')) {
+            global $wpdb;
+            $tbl = hw_tracking_table('hw_tracking_state');
+            $mil = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT MAX(milestone_reached) FROM {$tbl} WHERE reader_key=%s AND story_id=%d",
+                'user_' . $user_id,
+                $story_id
+            ));
+            $done = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT MAX(completed) FROM {$tbl} WHERE reader_key=%s AND story_id=%d",
+                'user_' . $user_id,
+                $story_id
+            ));
+            $progress = $done ? 100 : max(0, min(99, $mil));
+        }
+        $thumb = get_the_post_thumbnail_url($story_id, 'medium');
+        $author_name = '';
+        $author_id = (int) get_post_field('post_author', $story_id);
+        if ($author_id > 0) {
+            $author_name = (string) get_the_author_meta('display_name', $author_id);
+        }
+        return [
+            'story_id' => $story_id,
+            'title' => (string) get_the_title($story_id),
+            'url' => (string) get_permalink($story_id),
+            'thumb' => $thumb ? (string) $thumb : '',
+            'progress' => $progress,
+            'author' => $author_name,
+        ];
+    }
+}
+
+if (!function_exists('hw_profile_reading_picker_options')) {
+    /**
+     * Deduped continue + currently-reading shelf options for Customize.
+     *
+     * @return list<array{story_id:int,title:string,thumb:string}>
+     */
+    function hw_profile_reading_picker_options($user_id) {
+        $user_id = absint($user_id);
+        $seen = [];
+        $out = [];
+        $push = static function ($sid, $title, $thumb) use (&$seen, &$out) {
+            $sid = absint($sid);
+            if ($sid <= 0 || isset($seen[$sid])) {
+                return;
+            }
+            $seen[$sid] = true;
+            $out[] = [
+                'story_id' => $sid,
+                'title' => $title !== '' ? $title : (string) get_the_title($sid),
+                'thumb' => $thumb,
+            ];
+        };
+        foreach (hw_profile_continue_cards($user_id, 8) as $card) {
+            $push((int) ($card['story_id'] ?? 0), (string) ($card['title'] ?? ''), (string) ($card['thumb'] ?? ''));
+        }
+        if (function_exists('hw_profile_shelf_books')) {
+            foreach (hw_profile_shelf_books($user_id, 'currently_reading', 12) as $book) {
+                $sid = (int) ($book['story_id'] ?? 0);
+                $thumb = (string) ($book['thumb'] ?? '');
+                if ($thumb === '' && $sid > 0) {
+                    $t = get_the_post_thumbnail_url($sid, 'medium');
+                    $thumb = $t ? (string) $t : '';
+                }
+                $push($sid, (string) ($book['title'] ?? ''), $thumb);
+            }
+        }
+        return $out;
     }
 }
 
@@ -465,6 +880,13 @@ if (!function_exists('hw_profile_activity_notification_copy')) {
                 'arena_vote_received' => __('Weekly Prompt votes received', 'default'),
                 'chapter_publish' => __('New chapter published', 'default'),
                 'progression_badge' => __('Badge unlocked', 'default'),
+                'calling_complete' => __('Job complete', 'default'),
+                'calling_payout' => __('Job reward paid', 'default'),
+                'dm_message' => __('New direct message', 'default'),
+                'friend_request' => __('Friend request', 'default'),
+                'friend_accepted' => __('Friend request accepted', 'default'),
+                'story_art_pending' => __('New artwork to review', 'default'),
+                'story_art_decision' => __('Artwork review update', 'default'),
             ];
             $title = $fallbacks[$type] ?? __('Notification', 'default');
         }
@@ -541,10 +963,14 @@ if (!function_exists('hw_profile_render_activity_items')) {
         if (!$items) {
             return '';
         }
+        if (function_exists('hw_notifications_load_php_render')) {
+            hw_notifications_load_php_render();
+        }
         if (function_exists('hw_notifications_enqueue_card_styles')) {
             hw_notifications_enqueue_card_styles();
         }
-        $layout = (($args['layout'] ?? 'grid') === 'timeline') ? 'timeline' : 'grid';
+        $layout_raw = (string) ($args['layout'] ?? 'grid');
+        $layout = in_array($layout_raw, ['timeline', 'compact'], true) ? $layout_raw : 'grid';
         $linkable = !array_key_exists('linkable', $args) || !empty($args['linkable']);
         $show_time = !array_key_exists('show_time', $args) || !empty($args['show_time']);
         $max_items = isset($args['max_items']) ? max(1, (int) $args['max_items']) : 0;
@@ -923,19 +1349,35 @@ if (!function_exists('hw_profile_customize_get')) {
         if (!is_array($social)) {
             $social = [];
         }
+        $title_source = sanitize_key((string) get_user_meta($user_id, 'hw_profile_progression_title_source', true));
+        if (!in_array($title_source, ['display', 'reader', 'author'], true)) {
+            $title_source = 'display';
+        }
         return [
             'tagline' => (string) get_user_meta($user_id, 'hw_profile_tagline', true),
             'location' => (string) get_user_meta($user_id, 'hw_profile_location', true),
             'theme' => sanitize_key((string) get_user_meta($user_id, 'hw_profile_theme', true) ?: 'ember'),
             'accent' => sanitize_key((string) get_user_meta($user_id, 'hw_profile_accent', true) ?: 'flame'),
             'frame' => sanitize_key((string) get_user_meta($user_id, 'hw_profile_frame', true) ?: 'gold'),
-            'banner' => esc_url_raw((string) get_user_meta($user_id, 'hw_profile_banner_url', true)),
+            'cosmetic_pack' => function_exists('hw_cosmetic_pack_get')
+                ? hw_cosmetic_pack_get($user_id)
+                : '',
+            'banner' => function_exists('hw_profile_banner_resolve')
+                ? (string) (hw_profile_banner_resolve($user_id)['url'] ?? '')
+                : esc_url_raw((string) get_user_meta($user_id, 'hw_profile_banner_url', true)),
+            'banner_config' => function_exists('hw_profile_banner_config_get')
+                ? hw_profile_banner_config_get($user_id)
+                : [],
             'show_writing' => ((string) get_user_meta($user_id, 'hw_profile_show_writing', true) !== '0'),
             'show_reading' => ((string) get_user_meta($user_id, 'hw_profile_show_reading', true) === '1'),
             'show_location' => ((string) get_user_meta($user_id, 'hw_profile_show_location', true) !== '0'),
             'show_social' => ((string) get_user_meta($user_id, 'hw_profile_show_social', true) !== '0'),
             'show_shelf' => ((string) get_user_meta($user_id, 'hw_profile_show_shelf', true) !== '0'),
             'currently_writing' => (string) get_user_meta($user_id, 'hw_profile_currently_writing', true),
+            'show_progression_title' => ((string) get_user_meta($user_id, 'hw_profile_show_progression_title', true) !== '0'),
+            'progression_title_source' => $title_source,
+            'avatar_attachment_id' => hw_profile_avatar_attachment_id($user_id),
+            'avatar_url' => hw_profile_avatar_url($user_id, 128),
             'social' => [
                 'twitter' => sanitize_text_field((string) ($social['twitter'] ?? '')),
                 'instagram' => sanitize_text_field((string) ($social['instagram'] ?? '')),
@@ -1113,883 +1555,60 @@ if (!function_exists('hw_profile_render_badge_card')) {
     }
 }
 
-if (!function_exists('hw_profile_rpg_shortcode')) {
-    function hw_profile_rpg_shortcode($atts = []) {
-        $atts = shortcode_atts(['user' => 0], (array) $atts, 'hearthwrite_profile');
-        $uid = function_exists('hw_profile_resolve_user_id')
-            ? hw_profile_resolve_user_id($atts)
-            : absint($atts['user']);
-        if ($uid <= 0 && is_user_logged_in()) {
-            $uid = get_current_user_id();
-        }
-        if ($uid <= 0) {
-            return '<p class="hw-profile__hint">' . esc_html__('Log in to view your profile, or pass ?user=ID.', 'default') . '</p>';
-        }
-        $user = get_userdata($uid);
-        if (!$user) {
-            return '<p class="hw-profile__hint">' . esc_html__('Profile not found.', 'default') . '</p>';
-        }
-
-        $is_self = get_current_user_id() === $uid;
-        $bio = function_exists('hw_profile_get_bio') ? hw_profile_get_bio($uid) : (string) get_user_meta($uid, 'hw_profile_bio', true);
-        $digest_on = $is_self && ((string) get_user_meta($uid, 'hw_email_community_digest', true) === '1');
-        $commons_trust = function_exists('hw_community_user_rep_total')
-            ? (int) hw_community_user_rep_total($uid)
-            : max(0, (int) get_user_meta($uid, 'hw_community_reputation', true));
-        $cx = hw_profile_customize_get($uid);
-        $stats = hw_profile_public_stats($uid);
-        $reader_stats = hw_profile_reader_stats($uid);
-        $author_genres = hw_profile_author_genres($uid, 6);
-        $reader_genres = hw_profile_favorite_genres($uid, 6);
-
-        $reader_tier = function_exists('hw_reader_milestones_tier_card')
-            ? hw_reader_milestones_tier_card($uid)
-            : ['name' => __('Kindling', 'default'), 'xp' => 0, 'xp_max' => 1000, 'xp_min' => 0, 'next' => '', 'slug' => 'kindling', 'blurb' => '', 'progress_pct' => 0];
-        $author_tier = function_exists('hw_author_milestones_tier_card')
-            ? hw_author_milestones_tier_card($uid)
-            : ['name' => __('Ember Spark', 'default'), 'xp' => 0, 'xp_max' => 1000, 'xp_min' => 0, 'next' => '', 'slug' => 'ember-spark', 'blurb' => '', 'progress_pct' => 0];
-
-        $reader_signals = function_exists('hw_reader_milestones_gather_signals')
-            ? hw_reader_milestones_gather_signals($uid)
-            : [];
-        $author_signals = function_exists('hw_author_milestones_gather_signals')
-            ? hw_author_milestones_gather_signals($uid)
-            : [];
-
-        $reader_badges = function_exists('hw_progression_badge_wall_rows')
-            ? hw_progression_badge_wall_rows($uid, 'reader', $reader_signals)
-            : [];
-        $author_badges = function_exists('hw_progression_badge_wall_rows')
-            ? hw_progression_badge_wall_rows($uid, 'author', $author_signals)
-            : [];
-
-        $featured = function_exists('hw_progression_featured_get') ? hw_progression_featured_get($uid) : [];
-        $catalog = function_exists('hw_progression_badge_catalog') ? hw_progression_badge_catalog() : [];
-        $highest = function_exists('hw_progression_highest_tiers') ? hw_progression_highest_tiers($uid) : [];
-        $prog_v2 = function_exists('hw_progression_visual_v2_enabled') && hw_progression_visual_v2_enabled($uid);
-
-        $lib = $is_self ? hw_profile_library_snapshot($uid) : null;
-        $continue_cards = hw_profile_continue_cards($uid, $is_self ? 4 : 1);
-        $joined_spaces = [];
-        if (!function_exists('hw_communities_user_joined_spaces')) {
-            $explore = __DIR__ . '/HearthWriteCommunitiesExplore.php';
-            if (is_readable($explore)) {
-                require_once $explore;
-            }
-        }
-        if (function_exists('hw_communities_user_joined_spaces')) {
-            $joined_spaces = hw_communities_user_joined_spaces($uid, 6);
-        }
-        $stories = hw_profile_author_stories($uid, 12);
-        $pub_stories = array_values(array_filter($stories, static function ($s) {
-            return ($s['status'] ?? '') === 'publish';
-        }));
-        $has_stories = count($pub_stories) > 0 || ((int) ($author_signals['stories'] ?? 0)) > 0;
-        $can_author = hw_profile_can_author_display($uid) || $has_stories;
-        $display_mode = hw_profile_display_mode_get($uid);
-        $is_author_view = ($display_mode === 'author');
-        $is_reader_view = !$is_author_view;
-        $is_hybrid = $can_author;
-
-        $reader_streak = (int) ($reader_signals['streak_days'] ?? get_user_meta($uid, 'hw_reader_streak_days', true));
-        $author_streak = (int) get_user_meta($uid, 'hw_author_streak_days', true);
-
-        $quests = ($is_self && function_exists('hw_progression_quest_state')) ? hw_progression_quest_state($uid) : null;
-        $pending = ($is_self && function_exists('hw_progression_consume_pending_unlocks'))
-            ? hw_progression_consume_pending_unlocks($uid)
-            : [];
-
-        $nonce = wp_create_nonce('hw_story_nonce');
-        $studio = function_exists('hw_get_page_url_by_path')
-            ? hw_get_page_url_by_path('studio', '/studio/')
-            : home_url('/studio/');
-        $joined = mysql2date('F Y', $user->user_registered);
-        $tagline = $cx['tagline'] !== '' ? $cx['tagline'] : ($bio !== '' ? wp_trim_words($bio, 14, '…') : '');
-        $banner_url = $cx['banner'] !== '' ? $cx['banner'] : hw_profile_default_banner_url($display_mode);
-        $banner_style = $banner_url !== ''
-            ? 'background-image:url(' . esc_url($banner_url) . ')'
-            : '';
-
-        $showcase_slots = $featured;
-        if (!$showcase_slots) {
-            arsort($highest);
-            $showcase_slots = array_slice(array_keys($highest), 0, 6);
-        }
-        // Prefer track-matching badges for showcase.
-        if ($is_reader_view && $catalog) {
-            $reader_first = [];
-            foreach ($showcase_slots as $fam) {
-                if (!empty($catalog[$fam]['track']) && $catalog[$fam]['track'] === 'reader') {
-                    $reader_first[] = $fam;
-                }
-            }
-            if ($reader_first) {
-                $showcase_slots = array_values(array_unique(array_merge($reader_first, $showcase_slots)));
-            }
-        }
-        // Fill to 6 so the featured box can align with the overview stack height.
-        $showcase_target = $is_reader_view ? 6 : 8;
-        if (count($showcase_slots) < $showcase_target && $highest) {
-            $ranked = $highest;
-            arsort($ranked);
-            foreach (array_keys($ranked) as $fam) {
-                if (in_array($fam, $showcase_slots, true)) {
-                    continue;
-                }
-                if ($is_reader_view && !empty($catalog[$fam]['track']) && $catalog[$fam]['track'] === 'author') {
-                    continue;
-                }
-                $showcase_slots[] = $fam;
-                if (count($showcase_slots) >= $showcase_target) {
-                    break;
-                }
-            }
-        }
-
-        $currently = $cx['currently_writing'];
-        if ($currently === '' && !empty($pub_stories[0])) {
-            $currently = (string) $pub_stories[0]['title'];
-        }
-        $currently_reading = !empty($continue_cards[0]) ? $continue_cards[0] : null;
-        $show_currently_reading = $currently_reading && ($is_self || !empty($cx['show_reading']));
-        $genres = $is_author_view ? $author_genres : ($reader_genres ?: $author_genres);
-        $viewer_for_activity = is_user_logged_in() ? get_current_user_id() : 0;
-        $overview_activity_items = hw_profile_activity_feed($uid, [], 4, $viewer_for_activity);
-        $activity_feed_full = hw_profile_activity_feed($uid, [], 30, $viewer_for_activity);
-        $activity_filter_groups = hw_profile_activity_filter_groups($is_self);
-        $arena_progress = function_exists('hw_arena_user_progress_summary')
-            ? hw_arena_user_progress_summary($uid)
-            : null;
-
-        $daily_done = 0;
-        $daily_total = 0;
-        if ($is_self && is_array($quests) && !empty($quests['daily'])) {
-            $daily_total = count($quests['daily']);
-            foreach ($quests['daily'] as $q) {
-                if (!empty($q['done'])) {
-                    $daily_done++;
-                }
-            }
-        }
-
-        ob_start();
-        ?>
-        <div
-            class="hw-profile-shell hw-profile-shell--v3 hw-profile--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?><?php echo $is_hybrid ? ' hw-profile--hybrid' : ''; ?><?php echo $prog_v2 ? ' hw-progression-v2' : ''; ?> theme-<?php echo esc_attr($cx['theme']); ?> accent-<?php echo esc_attr($cx['accent']); ?> frame-<?php echo esc_attr($cx['frame']); ?>"
-            data-hw-profile
-            data-display-mode="<?php echo esc_attr($display_mode); ?>"
-            data-nonce="<?php echo esc_attr($nonce); ?>"
-            data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
-            data-self="<?php echo $is_self ? '1' : '0'; ?>"
-            data-pending="<?php echo esc_attr(wp_json_encode($pending)); ?>"
-        >
-            <div class="hw-profile__layout<?php echo $is_self ? ' hw-profile__layout--edit' : ''; ?>">
-                <div class="hw-profile__main">
-                    <header class="hw-profile__hero hw-profile__hero--cinema<?php echo $banner_url !== '' ? ' has-media' : ''; ?>" <?php echo $banner_style !== '' ? 'style="' . esc_attr($banner_style) . '"' : ''; ?>>
-                        <div class="hw-profile__hero-veil" aria-hidden="true"></div>
-                        <?php if ($is_self && $daily_total > 0) : ?>
-                            <p class="hw-profile__quest-chip"><?php echo esc_html(sprintf(
-                                /* translators: 1: done, 2: total */
-                                __('Daily quests %1$d/%2$d', 'default'),
-                                $daily_done,
-                                $daily_total
-                            )); ?><?php echo $daily_done >= $daily_total ? ' ✓' : ''; ?></p>
-                        <?php endif; ?>
-                        <div class="hw-profile__hero-top">
-                            <div class="hw-profile__identity">
-                                <div class="hw-profile__avatar-wrap hw-profile__avatar-wrap--<?php echo esc_attr($cx['frame']); ?>">
-                                    <?php echo get_avatar($uid, 128, '', $user->display_name, ['class' => 'hw-profile__avatar']); // phpcs:ignore ?>
-                                    <?php if ($is_self) : ?>
-                                        <span class="hw-profile__avatar-edit" aria-hidden="true"><?php echo hw_profile_icon('edit'); // phpcs:ignore ?></span>
-                                    <?php endif; ?>
-                                </div>
-                                <div class="hw-profile__id-copy">
-                                    <h1 class="hw-profile__name">
-                                        <?php echo esc_html($user->display_name); ?>
-                                        <?php if ($is_author_view) : ?>
-                                            <span class="hw-profile__crown" title="<?php esc_attr_e('Author', 'default'); ?>" aria-hidden="true"><?php echo hw_profile_icon('crown'); // phpcs:ignore ?></span>
-                                        <?php endif; ?>
-                                    </h1>
-                                    <p class="hw-profile__handle-row">
-                                        <span class="hw-profile__handle">@<?php echo esc_html($user->user_nicename); ?></span>
-                                        <span class="hw-profile__role-pill hw-profile__role-pill--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?>">
-                                            <?php echo esc_html($is_author_view ? __('AUTHOR', 'default') : __('READER', 'default')); ?>
-                                        </span>
-                                    </p>
-                                    <?php if ($tagline !== '') : ?>
-                                        <p class="hw-profile__tagline"><?php echo esc_html($tagline); ?></p>
-                                    <?php endif; ?>
-                                    <p class="hw-profile__meta-row">
-                                        <?php if (!empty($cx['show_location']) && $cx['location'] !== '') : ?>
-                                            <span class="hw-profile__meta"><?php echo hw_profile_icon('pin'); // phpcs:ignore ?> <?php echo esc_html($cx['location']); ?></span>
-                                        <?php endif; ?>
-                                        <span class="hw-profile__meta"><?php echo hw_profile_icon('calendar'); // phpcs:ignore ?>
-                                            <?php
-                                            echo esc_html(sprintf(
-                                                /* translators: %s: month year */
-                                                __('Joined %s', 'default'),
-                                                $joined
-                                            ));
-                                            ?>
-                                        </span>
-                                    </p>
-                                </div>
-                            </div>
-                            <div class="hw-profile__hero-actions">
-                                <?php if ($is_self && $can_author) : ?>
-                                    <div class="hw-profile__mode-switch" role="group" aria-label="<?php esc_attr_e('Profile display', 'default'); ?>">
-                                        <button type="button" class="hw-profile__mode-btn<?php echo $is_reader_view ? ' is-active' : ''; ?>" data-hw-profile-mode="reader"><?php esc_html_e('Reader', 'default'); ?></button>
-                                        <button type="button" class="hw-profile__mode-btn<?php echo $is_author_view ? ' is-active' : ''; ?>" data-hw-profile-mode="author"><?php esc_html_e('Author', 'default'); ?></button>
-                                    </div>
-                                <?php endif; ?>
-                                <?php if ($is_self) : ?>
-                                    <button type="button" class="hw-profile__btn" data-hw-profile-toggle-customize><?php esc_html_e('Edit Profile', 'default'); ?></button>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                    </header>
-
-                    <div class="hw-profile__stage">
-                        <?php if ($is_author_view) : ?>
-                            <div class="hw-profile__stats hw-profile__stats--author" role="list">
-                                <div class="hw-profile__stat" role="listitem">
-                                    <strong><?php echo esc_html(hw_profile_format_count($stats['stories'])); ?></strong>
-                                    <span><?php esc_html_e('Stories', 'default'); ?></span>
-                                </div>
-                                <div class="hw-profile__stat" role="listitem">
-                                    <strong><?php echo esc_html(hw_profile_format_count($stats['reads'])); ?></strong>
-                                    <span><?php esc_html_e('Total reads', 'default'); ?></span>
-                                </div>
-                                <div class="hw-profile__stat" role="listitem">
-                                    <strong><?php echo esc_html(hw_profile_format_count($stats['followers'])); ?></strong>
-                                    <span><?php esc_html_e('Followers', 'default'); ?></span>
-                                </div>
-                                <div class="hw-profile__stat" role="listitem">
-                                    <strong><?php echo esc_html($stats['rating'] > 0 ? number_format_i18n($stats['rating'], 1) . ' ★' : '—'); ?></strong>
-                                    <span><?php esc_html_e('Avg rating', 'default'); ?></span>
-                                </div>
-                            </div>
-                        <?php else : ?>
-                            <div class="hw-profile__stats hw-profile__stats--reader" role="list">
-                                <div class="hw-profile__stat" role="listitem">
-                                    <strong><?php echo esc_html(hw_profile_format_count($reader_stats['chapters'])); ?></strong>
-                                    <span><?php esc_html_e('Chapters read', 'default'); ?></span>
-                                </div>
-                                <div class="hw-profile__stat" role="listitem">
-                                    <strong><?php echo esc_html(hw_profile_format_count($reader_stats['finished'])); ?></strong>
-                                    <span><?php esc_html_e('Stories finished', 'default'); ?></span>
-                                </div>
-                                <div class="hw-profile__stat hw-profile__stat--streak" role="listitem">
-                                    <strong><?php
-                                    if ($reader_stats['streak'] > 0) {
-                                        echo '<span class="hw-profile__streak-flame" aria-hidden="true">🔥</span> ';
-                                        echo esc_html(sprintf(
-                                            /* translators: %d: days */
-                                            _n('%d-day', '%d-day', $reader_stats['streak'], 'default'),
-                                            $reader_stats['streak']
-                                        ));
-                                    } else {
-                                        echo '—';
-                                    }
-                                    ?></strong>
-                                    <span><?php esc_html_e('Streak', 'default'); ?></span>
-                                </div>
-                                <div class="hw-profile__stat hw-profile__stat--trust" role="listitem">
-                                    <strong><?php echo esc_html(number_format_i18n($reader_stats['trust'])); ?></strong>
-                                    <span><?php esc_html_e('Commons trust', 'default'); ?></span>
-                                </div>
-                            </div>
-                        <?php endif; ?>
-
-                    <div class="hw-profile__tabs" data-hw-profile-tabs>
-                        <div class="hw-profile__tablist" role="tablist">
-                            <button type="button" class="hw-profile__tab is-active" role="tab" aria-selected="true" data-tab="overview"><?php esc_html_e('Overview', 'default'); ?></button>
-                            <button type="button" class="hw-profile__tab" role="tab" aria-selected="false" data-tab="progress"><?php esc_html_e('Progress', 'default'); ?></button>
-                            <?php if ($is_author_view) : ?>
-                                <button type="button" class="hw-profile__tab" role="tab" aria-selected="false" data-tab="stories"><?php esc_html_e('Stories', 'default'); ?></button>
-                            <?php endif; ?>
-                            <button type="button" class="hw-profile__tab" role="tab" aria-selected="false" data-tab="activity"><?php esc_html_e('Activity', 'default'); ?></button>
-                            <button type="button" class="hw-profile__tab" role="tab" aria-selected="false" data-tab="communities"><?php esc_html_e('Communities', 'default'); ?></button>
-                            <?php if ($is_self) : ?>
-                                <button type="button" class="hw-profile__tab" role="tab" aria-selected="false" data-tab="library"><?php esc_html_e('Library', 'default'); ?></button>
-                            <?php endif; ?>
-                        </div>
-
-                        <div class="hw-profile__panel is-active" role="tabpanel" data-panel="overview">
-                            <div class="hw-profile__overview-grid<?php echo $is_reader_view ? ' hw-profile__overview-grid--reader' : ' hw-profile__overview-grid--author'; ?>">
-                                <?php if ($is_reader_view) : ?>
-                                    <div class="hw-profile__overview-stack">
-                                <?php endif; ?>
-                                <section class="hw-profile__card hw-profile__about-card">
-                                    <div class="hw-profile__card-head">
-                                        <h2><span class="hw-profile__card-icon" aria-hidden="true"><?php echo hw_profile_icon('user'); // phpcs:ignore ?></span><?php esc_html_e('About Me', 'default'); ?></h2>
-                                        <?php if ($is_self) : ?>
-                                            <button type="button" class="hw-profile__linkish" data-hw-profile-toggle-customize><?php esc_html_e('Edit', 'default'); ?></button>
-                                        <?php endif; ?>
-                                    </div>
-                                    <div class="hw-profile__about-body" data-hw-profile-bio-text>
-                                        <?php
-                                        if ($bio !== '') {
-                                            echo wp_kses_post(wpautop(esc_html($bio)));
-                                        } else {
-                                            echo '<p class="hw-profile__hint">' . esc_html__('No bio yet.', 'default') . '</p>';
-                                        }
-                                        ?>
-                                    </div>
-                                    <?php if ($genres) : ?>
-                                        <div class="hw-profile__tags" aria-label="<?php echo esc_attr($is_reader_view ? __('Favorite genres', 'default') : __('Genres', 'default')); ?>">
-                                            <?php if ($is_reader_view) : ?>
-                                                <span class="hw-profile__tags-label"><?php esc_html_e('Favorite genres', 'default'); ?></span>
-                                            <?php endif; ?>
-                                            <?php foreach ($genres as $g) : ?>
-                                                <span class="hw-profile__tag"><?php echo esc_html($g); ?></span>
-                                            <?php endforeach; ?>
-                                        </div>
-                                    <?php endif; ?>
-                                    <?php if ($is_author_view && !empty($cx['show_writing']) && $currently !== '') : ?>
-                                        <p class="hw-profile__writing-now">
-                                            <span><?php esc_html_e('Currently writing', 'default'); ?></span>
-                                            <strong><?php echo esc_html($currently); ?></strong>
-                                        </p>
-                                    <?php endif; ?>
-                                    <?php if (!empty($cx['show_social'])) : ?>
-                                        <div class="hw-profile__social">
-                                            <?php if ($cx['social']['twitter'] !== '') : ?>
-                                                <a href="<?php echo esc_url('https://twitter.com/' . ltrim($cx['social']['twitter'], '@')); ?>" rel="noopener noreferrer" target="_blank"><?php esc_html_e('Twitter', 'default'); ?></a>
-                                            <?php endif; ?>
-                                            <?php if ($cx['social']['instagram'] !== '') : ?>
-                                                <a href="<?php echo esc_url('https://instagram.com/' . ltrim($cx['social']['instagram'], '@')); ?>" rel="noopener noreferrer" target="_blank"><?php esc_html_e('Instagram', 'default'); ?></a>
-                                            <?php endif; ?>
-                                            <?php if ($cx['social']['website'] !== '') : ?>
-                                                <a href="<?php echo esc_url($cx['social']['website']); ?>" rel="noopener noreferrer" target="_blank"><?php esc_html_e('Website', 'default'); ?></a>
-                                            <?php endif; ?>
-                                        </div>
-                                    <?php endif; ?>
-                                </section>
-
-                                <?php if ($is_reader_view && $show_currently_reading && $currently_reading) : ?>
-                                    <section class="hw-profile__card hw-profile__reading-card">
-                                        <div class="hw-profile__card-head">
-                                            <h2><span class="hw-profile__card-icon" aria-hidden="true"><?php echo hw_profile_icon('book'); // phpcs:ignore ?></span><?php esc_html_e('Currently reading', 'default'); ?></h2>
-                                        </div>
-                                        <a class="hw-profile__reading-now" href="<?php echo esc_url($currently_reading['url']); ?>">
-                                            <?php if ($currently_reading['thumb'] !== '') : ?>
-                                                <img src="<?php echo esc_url($currently_reading['thumb']); ?>" alt="" loading="lazy" />
-                                            <?php else : ?>
-                                                <span class="hw-profile__story-ph" aria-hidden="true"></span>
-                                            <?php endif; ?>
-                                            <span class="hw-profile__reading-copy">
-                                                <strong><?php echo esc_html($currently_reading['title']); ?></strong>
-                                                <?php if (!empty($currently_reading['author'])) : ?>
-                                                    <span class="hw-profile__reading-author"><?php echo esc_html($currently_reading['author']); ?></span>
-                                                <?php endif; ?>
-                                                <span class="hw-profile__progress-track" aria-hidden="true"><span style="width:<?php echo esc_attr((string) (int) $currently_reading['progress']); ?>%"></span></span>
-                                                <em><?php echo esc_html(sprintf(__('%d%%', 'default'), (int) $currently_reading['progress'])); ?></em>
-                                                <span class="hw-profile__reading-cta"><?php esc_html_e('View story →', 'default'); ?></span>
-                                            </span>
-                                        </a>
-                                    </section>
-                                <?php endif; ?>
-
-                                <?php if ($is_reader_view) : ?>
-                                    </div><!-- .hw-profile__overview-stack -->
-                                <?php endif; ?>
-
-                                <section class="hw-profile__card hw-profile__badges-card">
-                                    <div class="hw-profile__card-head">
-                                        <h2><span class="hw-profile__card-icon" aria-hidden="true"><?php echo hw_profile_icon('trophy'); // phpcs:ignore ?></span><?php esc_html_e('Featured badges', 'default'); ?></h2>
-                                        <button type="button" class="hw-profile__linkish" data-tab-jump="progress"><?php esc_html_e('View all', 'default'); ?></button>
-                                    </div>
-                                    <div class="hw-profile__badge-showcase<?php echo $prog_v2 ? ' hw-prog-showcase' : ''; ?>">
-                                        <?php
-                                        $shown = 0;
-                                        foreach ($showcase_slots as $fam) {
-                                            if (empty($catalog[$fam]) || empty($highest[$fam])) {
-                                                continue;
-                                            }
-                                            $def = $catalog[$fam];
-                                            if ($is_reader_view && ($def['track'] ?? '') === 'author') {
-                                                continue;
-                                            }
-                                            $t = (int) $highest[$fam];
-                                            if ($prog_v2 && function_exists('hw_progression_render_showcase_medal')) {
-                                                echo hw_progression_render_showcase_medal([ // phpcs:ignore
-                                                    'family' => $fam,
-                                                    'title' => (string) $def['title'],
-                                                    'blurb' => hw_profile_badge_blurb($def, $t),
-                                                    'icon' => (string) ($def['icon'] ?? 'star'),
-                                                    'tier' => $t,
-                                                    'metal' => function_exists('hw_progression_tier_metal') ? hw_progression_tier_metal($t) : '',
-                                                    'locked' => false,
-                                                ]);
-                                            } else {
-                                                ?>
-                                            <div class="hw-profile__badge-chip hw-profile__badge-chip--<?php echo esc_attr((string) $def['track']); ?>">
-                                                <span class="hw-profile__badge-chip-icon" aria-hidden="true"><?php echo hw_profile_icon((string) ($def['icon'] ?? 'star')); // phpcs:ignore ?></span>
-                                                <span class="hw-profile__badge-chip-title"><?php echo esc_html((string) $def['title']); ?></span>
-                                                <span class="hw-profile__badge-chip-metal"><?php echo esc_html(function_exists('hw_progression_tier_metal') ? hw_progression_tier_metal($t) : ''); ?></span>
-                                                <span class="hw-profile__badge-chip-desc"><?php echo esc_html(hw_profile_badge_blurb($def, $t)); ?></span>
-                                            </div>
-                                                <?php
-                                            }
-                                            $shown++;
-                                            if ($shown >= ($is_reader_view ? 6 : 8)) {
-                                                break;
-                                            }
-                                        }
-                                        if ($shown === 0) {
-                                            echo '<p class="hw-profile__hint">' . esc_html__('Earn badges to fill this showcase.', 'default') . '</p>';
-                                        }
-                                        ?>
-                                    </div>
-                                </section>
-
-                                <?php if ($is_author_view && !empty($cx['show_shelf'])) : ?>
-                                    <section class="hw-profile__card hw-profile__shelf-card">
-                                        <div class="hw-profile__card-head">
-                                            <h2><span class="hw-profile__card-icon" aria-hidden="true"><?php echo hw_profile_icon('book'); // phpcs:ignore ?></span><?php esc_html_e('Story shelf', 'default'); ?></h2>
-                                            <?php if ($is_self) : ?>
-                                                <a class="hw-profile__linkish" href="<?php echo esc_url($studio); ?>"><?php esc_html_e('Manage', 'default'); ?></a>
-                                            <?php else : ?>
-                                                <button type="button" class="hw-profile__linkish" data-tab-jump="stories"><?php esc_html_e('View all stories →', 'default'); ?></button>
-                                            <?php endif; ?>
-                                        </div>
-                                        <?php if ($pub_stories) : ?>
-                                            <div class="hw-profile__shelf">
-                                                <?php foreach (array_slice($pub_stories, 0, 6) as $st) : ?>
-                                                    <a class="hw-profile__shelf-item" href="<?php echo esc_url($st['url']); ?>">
-                                                        <?php if ($st['thumb'] !== '') : ?>
-                                                            <img src="<?php echo esc_url($st['thumb']); ?>" alt="" loading="lazy" />
-                                                        <?php else : ?>
-                                                            <span class="hw-profile__story-ph" aria-hidden="true"></span>
-                                                        <?php endif; ?>
-                                                        <span class="hw-profile__shelf-title"><?php echo esc_html($st['title']); ?></span>
-                                                        <span class="hw-profile__shelf-meta">
-                                                            <?php
-                                                            echo esc_html(sprintf(
-                                                                _n('%d chapter', '%d chapters', (int) $st['chapters'], 'default'),
-                                                                (int) $st['chapters']
-                                                            ));
-                                                            ?>
-                                                        </span>
-                                                    </a>
-                                                <?php endforeach; ?>
-                                            </div>
-                                            <?php if ($is_self) : ?>
-                                                <button type="button" class="hw-profile__btn hw-profile__btn--wide" data-tab-jump="stories"><?php esc_html_e('View all stories', 'default'); ?></button>
-                                            <?php endif; ?>
-                                        <?php elseif ($is_self) : ?>
-                                            <p class="hw-profile__invite">
-                                                <?php esc_html_e('No published stories yet.', 'default'); ?>
-                                                <a href="<?php echo esc_url($studio); ?>"><?php esc_html_e('Open Studio', 'default'); ?></a>
-                                            </p>
-                                        <?php endif; ?>
-                                    </section>
-                                <?php endif; ?>
-
-                                <?php if ($is_reader_view && is_array($arena_progress) && (
-                                    (int) ($arena_progress['prompts_published'] ?? 0) > 0
-                                    || (int) ($arena_progress['streak_current'] ?? 0) > 0
-                                    || (int) ($arena_progress['votes_received'] ?? 0) > 0
-                                )) : ?>
-                                    <section class="hw-profile__card hw-profile__arena-card" aria-label="<?php esc_attr_e('Weekly Prompts', 'default'); ?>">
-                                        <div class="hw-profile__card-head">
-                                            <h2><span class="hw-profile__card-icon" aria-hidden="true"><?php echo hw_profile_icon('quill'); // phpcs:ignore ?></span><?php esc_html_e('Weekly Prompts', 'default'); ?></h2>
-                                            <?php if (function_exists('hw_arena_url')) : ?>
-                                                <a class="hw-profile__linkish" href="<?php echo esc_url(hw_arena_url()); ?>"><?php esc_html_e('Open Weekly Prompts', 'default'); ?></a>
-                                            <?php endif; ?>
-                                        </div>
-                                        <ul class="hw-profile__arena-stats">
-                                            <li class="hw-profile__arena-stat hw-profile__arena-stat--streak">
-                                                <strong><?php echo esc_html((string) (int) ($arena_progress['streak_current'] ?? 0)); ?></strong>
-                                                <span><?php esc_html_e('Week streak', 'default'); ?></span>
-                                            </li>
-                                            <li class="hw-profile__arena-stat hw-profile__arena-stat--responses">
-                                                <strong><?php echo esc_html((string) (int) ($arena_progress['prompts_published'] ?? 0)); ?></strong>
-                                                <span><?php esc_html_e('Responses', 'default'); ?></span>
-                                            </li>
-                                            <li class="hw-profile__arena-stat hw-profile__arena-stat--votes">
-                                                <strong><?php echo esc_html((string) (int) ($arena_progress['votes_received'] ?? 0)); ?></strong>
-                                                <span><?php esc_html_e('Votes received', 'default'); ?></span>
-                                            </li>
-                                            <?php if ((int) ($arena_progress['streak_longest'] ?? 0) > 0) : ?>
-                                                <li class="hw-profile__arena-stat hw-profile__arena-stat--best">
-                                                    <strong><?php echo esc_html((string) (int) $arena_progress['streak_longest']); ?></strong>
-                                                    <span><?php esc_html_e('Best streak', 'default'); ?></span>
-                                                </li>
-                                            <?php endif; ?>
-                                        </ul>
-                                    </section>
-                                <?php endif; ?>
-
-                                <?php if (!empty($overview_activity_items)) : ?>
-                                    <section class="hw-profile__card hw-profile__activity-card">
-                                        <div class="hw-profile__card-head">
-                                            <h2><span class="hw-profile__card-icon" aria-hidden="true"><?php echo hw_profile_icon('chart'); // phpcs:ignore ?></span><?php esc_html_e('Recent activity', 'default'); ?></h2>
-                                            <button type="button" class="hw-profile__linkish" data-tab-jump="activity"><?php esc_html_e('View all', 'default'); ?></button>
-                                        </div>
-                                        <?php
-                                        echo hw_profile_render_activity_items($overview_activity_items, [ // phpcs:ignore
-                                            'layout' => 'grid',
-                                            'linkable' => true,
-                                            'show_time' => false,
-                                            'show_kind' => false,
-                                            'max_items' => 4,
-                                        ]);
-                                        ?>
-                                    </section>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-
-                        <div class="hw-profile__panel" role="tabpanel" data-panel="progress" hidden>
-                            <?php if ($prog_v2 && function_exists('hw_progression_render_progress_panel')) : ?>
-                                <?php
-                                echo hw_progression_render_progress_panel([ // phpcs:ignore
-                                    'is_author_view' => $is_author_view,
-                                    'is_self' => $is_self,
-                                    'reader_tier' => $reader_tier,
-                                    'author_tier' => $author_tier,
-                                    'reader_streak' => $reader_streak,
-                                    'author_streak' => $author_streak,
-                                    'reader_badges' => $reader_badges,
-                                    'author_badges' => $author_badges,
-                                    'commons_trust' => $commons_trust,
-                                    'quests' => $quests,
-                                ]);
-                                ?>
-                            <?php else : ?>
-                            <div class="hw-profile__progress-layout">
-                                <div class="hw-profile__progress-main">
-                                    <?php if ($is_author_view) : ?>
-                                        <div class="hw-profile__track-tabs" data-hw-profile-tracks>
-                                            <button type="button" class="hw-profile__track-tab is-active" data-track-panel="wanderer"><?php esc_html_e('Wanderer', 'default'); ?></button>
-                                            <button type="button" class="hw-profile__track-tab" data-track-panel="emberwright"><?php esc_html_e('Emberwright', 'default'); ?></button>
-                                        </div>
-                                        <div class="hw-profile__track-panel is-active" data-track="wanderer">
-                                            <?php echo hw_profile_render_seal('reader', $reader_tier, $reader_streak); // phpcs:ignore ?>
-                                            <div class="hw-profile__badge-wall">
-                                                <?php foreach ($reader_badges as $row) {
-                                                    echo hw_profile_render_badge_card($row, false, in_array((string) $row['family'], $featured, true)); // phpcs:ignore
-                                                } ?>
-                                            </div>
-                                        </div>
-                                        <div class="hw-profile__track-panel" data-track="emberwright" hidden>
-                                            <?php echo hw_profile_render_seal('author', $author_tier, $author_streak); // phpcs:ignore ?>
-                                            <div class="hw-profile__badge-wall">
-                                                <?php foreach ($author_badges as $row) {
-                                                    echo hw_profile_render_badge_card($row, false, in_array((string) $row['family'], $featured, true)); // phpcs:ignore
-                                                } ?>
-                                            </div>
-                                        </div>
-                                    <?php else : ?>
-                                        <?php echo hw_profile_render_seal('reader', $reader_tier, $reader_streak); // phpcs:ignore ?>
-                                        <h3 class="hw-profile__badge-caption"><?php esc_html_e('Reader badges', 'default'); ?></h3>
-                                        <div class="hw-profile__badge-wall">
-                                            <?php
-                                            if (!$reader_badges) {
-                                                echo '<p class="hw-profile__hint">' . esc_html__('Reader badges unlock as you read, finish, and engage.', 'default') . '</p>';
-                                            }
-                                            foreach ($reader_badges as $row) {
-                                                echo hw_profile_render_badge_card($row, false, in_array((string) $row['family'], $featured, true)); // phpcs:ignore
-                                            }
-                                            ?>
-                                        </div>
-                                    <?php endif; ?>
-                                </div>
-                                <aside class="hw-profile__progress-aside">
-                                    <section class="hw-profile__card hw-profile__trust-card">
-                                        <h3><?php esc_html_e('Commons trust', 'default'); ?></h3>
-                                        <p class="hw-profile__trust-score"><?php echo esc_html(number_format_i18n($commons_trust)); ?></p>
-                                        <p class="hw-profile__hint"><?php esc_html_e('Review weighting signal — not XP or dedication.', 'default'); ?></p>
-                                    </section>
-                                    <?php if ($is_self && $quests) : ?>
-                                        <section class="hw-profile__card hw-profile__quests-card">
-                                            <div class="hw-profile__card-head"><h3><?php esc_html_e('Quests', 'default'); ?></h3></div>
-                                            <div class="hw-profile__quest-grid">
-                                                <div>
-                                                    <h4><?php esc_html_e('Daily', 'default'); ?></h4>
-                                                    <ul>
-                                                        <?php foreach ($quests['daily'] as $q) : ?>
-                                                            <li class="<?php echo !empty($q['done']) ? 'is-done' : ''; ?>">
-                                                                <?php echo esc_html((string) $q['label']); ?>
-                                                                <span>+<?php echo esc_html((string) (int) $q['xp']); ?></span>
-                                                            </li>
-                                                        <?php endforeach; ?>
-                                                    </ul>
-                                                </div>
-                                                <div>
-                                                    <h4><?php esc_html_e('Weekly', 'default'); ?></h4>
-                                                    <ul>
-                                                        <?php foreach ($quests['weekly'] as $q) : ?>
-                                                            <li class="<?php echo !empty($q['done']) ? 'is-done' : ''; ?>">
-                                                                <?php echo esc_html((string) $q['label']); ?>
-                                                                <span>+<?php echo esc_html((string) (int) $q['xp']); ?></span>
-                                                            </li>
-                                                        <?php endforeach; ?>
-                                                    </ul>
-                                                </div>
-                                            </div>
-                                        </section>
-                                    <?php endif; ?>
-                                </aside>
-                            </div>
-                            <?php endif; ?>
-                        </div>
-
-                        <?php if ($is_author_view) : ?>
-                        <div class="hw-profile__panel" role="tabpanel" data-panel="stories" hidden>
-                            <?php if ($pub_stories) : ?>
-                                <div class="hw-profile__shelf hw-profile__shelf--full">
-                                    <?php foreach ($pub_stories as $st) : ?>
-                                        <a class="hw-profile__shelf-item" href="<?php echo esc_url($st['url']); ?>">
-                                            <?php if ($st['thumb'] !== '') : ?>
-                                                <img src="<?php echo esc_url($st['thumb']); ?>" alt="" loading="lazy" />
-                                            <?php else : ?>
-                                                <span class="hw-profile__story-ph" aria-hidden="true"></span>
-                                            <?php endif; ?>
-                                            <span class="hw-profile__shelf-title"><?php echo esc_html($st['title']); ?></span>
-                                            <span class="hw-profile__shelf-meta">
-                                                <?php
-                                                echo esc_html(sprintf(
-                                                    _n('%d chapter', '%d chapters', (int) $st['chapters'], 'default'),
-                                                    (int) $st['chapters']
-                                                ));
-                                                ?>
-                                            </span>
-                                        </a>
-                                    <?php endforeach; ?>
-                                </div>
-                            <?php else : ?>
-                                <p class="hw-profile__hint"><?php esc_html_e('No published stories yet.', 'default'); ?></p>
-                            <?php endif; ?>
-                        </div>
-                        <?php endif; ?>
-
-                        <div class="hw-profile__panel" role="tabpanel" data-panel="activity" hidden>
-                            <section class="hw-profile__card hw-profile__activity-panel">
-                                <div class="hw-profile__card-head">
-                                    <h2><span class="hw-profile__card-icon" aria-hidden="true"><?php echo hw_profile_icon('chart'); // phpcs:ignore ?></span><?php esc_html_e('Activity', 'default'); ?></h2>
-                                </div>
-                                <?php if ($activity_filter_groups) : ?>
-                                    <div class="hw-profile__activity-filters" data-hw-activity-filters role="toolbar" aria-label="<?php esc_attr_e('Filter activity', 'default'); ?>">
-                                        <?php foreach ($activity_filter_groups as $key => $label) : ?>
-                                            <button
-                                                type="button"
-                                                class="hw-profile__activity-filter<?php echo $key === 'all' ? ' is-active' : ''; ?>"
-                                                data-activity-filter="<?php echo esc_attr($key); ?>"
-                                                aria-pressed="<?php echo $key === 'all' ? 'true' : 'false'; ?>"
-                                            ><?php echo esc_html($label); ?></button>
-                                        <?php endforeach; ?>
-                                    </div>
-                                <?php endif; ?>
-                                <?php if ($activity_feed_full) : ?>
-                                    <?php
-                                    echo hw_profile_render_activity_items($activity_feed_full, [ // phpcs:ignore
-                                        'layout' => 'timeline',
-                                        'linkable' => true,
-                                        'show_time' => true,
-                                        'show_kind' => true,
-                                    ]);
-                                    ?>
-                                    <p class="hw-profile__hint hw-profile__activity-filter-empty" hidden><?php esc_html_e('No activity in this category yet.', 'default'); ?></p>
-                                <?php else : ?>
-                                    <p class="hw-profile__hint hw-profile__activity-empty"><?php esc_html_e('Activity will show up as you read, review, publish, and join conversations.', 'default'); ?></p>
-                                <?php endif; ?>
-                            </section>
-                        </div>
-
-                        <div class="hw-profile__panel" role="tabpanel" data-panel="communities" hidden>
-                            <?php if ($joined_spaces) : ?>
-                                <div class="hw-profile__hearths">
-                                    <?php foreach ($joined_spaces as $space) : ?>
-                                        <a class="hw-profile__hearth" href="<?php echo esc_url($space['url']); ?>">
-                                            <?php if (!empty($space['cover'])) : ?>
-                                                <img src="<?php echo esc_url($space['cover']); ?>" alt="" loading="lazy" />
-                                            <?php else : ?>
-                                                <span class="hw-profile__hearth-ph" aria-hidden="true"></span>
-                                            <?php endif; ?>
-                                            <strong><?php echo esc_html($space['label']); ?></strong>
-                                        </a>
-                                    <?php endforeach; ?>
-                                </div>
-                            <?php else : ?>
-                                <p class="hw-profile__hint">
-                                    <?php esc_html_e('No joined communities yet.', 'default'); ?>
-                                    <a href="<?php echo esc_url(home_url('/communities/')); ?>"><?php esc_html_e('Browse rooms', 'default'); ?></a>
-                                </p>
-                            <?php endif; ?>
-                        </div>
-
-                        <?php if ($is_self) : ?>
-                        <div class="hw-profile__panel" role="tabpanel" data-panel="library" hidden>
-                            <?php if ($continue_cards) : ?>
-                                <section class="hw-profile__card">
-                                    <div class="hw-profile__card-head"><h2><?php esc_html_e('Continue reading', 'default'); ?></h2></div>
-                                    <div class="hw-profile__continue-row">
-                                        <?php foreach ($continue_cards as $card) : ?>
-                                            <a class="hw-profile__continue-card" href="<?php echo esc_url($card['url']); ?>">
-                                                <?php if ($card['thumb'] !== '') : ?>
-                                                    <img src="<?php echo esc_url($card['thumb']); ?>" alt="" loading="lazy" />
-                                                <?php else : ?>
-                                                    <span class="hw-profile__story-ph" aria-hidden="true"></span>
-                                                <?php endif; ?>
-                                                <strong><?php echo esc_html($card['title']); ?></strong>
-                                                <span class="hw-profile__progress-track"><span style="width:<?php echo esc_attr((string) (int) $card['progress']); ?>%"></span></span>
-                                            </a>
-                                        <?php endforeach; ?>
-                                    </div>
-                                </section>
-                            <?php endif; ?>
-                            <?php if ($lib) : ?>
-                                <div class="hw-profile__library">
-                                    <a class="hw-profile__lib-card" href="<?php echo esc_url($lib['library_url']); ?>">
-                                        <strong><?php echo esc_html((string) (int) $lib['continue']); ?></strong>
-                                        <span><?php esc_html_e('Continue', 'default'); ?></span>
-                                    </a>
-                                    <?php foreach (['currently_reading' => __('Currently reading', 'default'), 'completed' => __('Completed', 'default'), 'want_to_read' => __('Want to read', 'default'), 'on_hold' => __('On hold', 'default')] as $sk => $sl) : ?>
-                                        <a class="hw-profile__lib-card" href="<?php echo esc_url($lib['library_url']); ?>">
-                                            <strong><?php echo esc_html((string) (int) ($lib['shelves'][$sk] ?? 0)); ?></strong>
-                                            <span><?php echo esc_html($sl); ?></span>
-                                        </a>
-                                    <?php endforeach; ?>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-                        <?php endif; ?>
-                    </div><!-- .hw-profile__tabs -->
-                    </div><!-- .hw-profile__stage -->
-                </div>
-
-                <?php if ($is_self) : ?>
-                    <aside class="hw-profile__customize" data-hw-profile-customize hidden>
-                        <h2 class="hw-profile__customize-title"><?php esc_html_e('Customize', 'default'); ?></h2>
-                        <form class="hw-profile__customize-form" data-hw-profile-bio>
-                            <label class="hw-profile__field"><?php esc_html_e('Tagline', 'default'); ?>
-                                <input type="text" name="tagline" maxlength="120" value="<?php echo esc_attr($cx['tagline']); ?>" placeholder="<?php echo esc_attr__('A line that lingers…', 'default'); ?>" />
-                            </label>
-                            <label class="hw-profile__field"><?php esc_html_e('About Me', 'default'); ?>
-                                <textarea name="bio" rows="4" maxlength="600" placeholder="<?php echo esc_attr__('Tell readers who you are…', 'default'); ?>"><?php echo esc_textarea($bio); ?></textarea>
-                            </label>
-                            <label class="hw-profile__field"><?php esc_html_e('Location', 'default'); ?>
-                                <input type="text" name="location" maxlength="80" value="<?php echo esc_attr($cx['location']); ?>" />
-                            </label>
-                            <label class="hw-profile__field"><?php esc_html_e('Currently writing', 'default'); ?>
-                                <input type="text" name="currently_writing" maxlength="120" value="<?php echo esc_attr($cx['currently_writing']); ?>" />
-                            </label>
-
-                            <fieldset class="hw-profile__swatches">
-                                <legend><?php esc_html_e('Profile Theme', 'default'); ?></legend>
-                                <?php foreach (['ember' => '#1c1410', 'ink' => '#0f1419', 'night' => '#12121a', 'hearth' => '#241810'] as $key => $hex) : ?>
-                                    <label class="hw-profile__swatch" title="<?php echo esc_attr($key); ?>">
-                                        <input type="radio" name="theme" value="<?php echo esc_attr($key); ?>" <?php checked($cx['theme'], $key); ?> />
-                                        <span style="--sw: <?php echo esc_attr($hex); ?>"></span>
-                                    </label>
-                                <?php endforeach; ?>
-                            </fieldset>
-
-                            <label class="hw-profile__field"><?php esc_html_e('Banner image URL', 'default'); ?>
-                                <input type="url" name="banner" value="<?php echo esc_attr($cx['banner']); ?>" placeholder="https://" />
-                            </label>
-
-                            <fieldset class="hw-profile__swatches">
-                                <legend><?php esc_html_e('Accent Color', 'default'); ?></legend>
-                                <?php foreach (['flame' => '#f97316', 'gold' => '#d4a017', 'rose' => '#e11d48', 'jade' => '#10b981'] as $key => $hex) : ?>
-                                    <label class="hw-profile__swatch" title="<?php echo esc_attr($key); ?>">
-                                        <input type="radio" name="accent" value="<?php echo esc_attr($key); ?>" <?php checked($cx['accent'], $key); ?> />
-                                        <span style="--sw: <?php echo esc_attr($hex); ?>"></span>
-                                    </label>
-                                <?php endforeach; ?>
-                            </fieldset>
-
-                            <fieldset class="hw-profile__swatches">
-                                <legend><?php esc_html_e('Profile Frame', 'default'); ?></legend>
-                                <?php foreach (['gold', 'silver', 'ember', 'none'] as $key) : ?>
-                                    <label class="hw-profile__frame-opt">
-                                        <input type="radio" name="frame" value="<?php echo esc_attr($key); ?>" <?php checked($cx['frame'], $key); ?> />
-                                        <span><?php echo esc_html(ucfirst($key)); ?></span>
-                                    </label>
-                                <?php endforeach; ?>
-                            </fieldset>
-
-                            <fieldset class="hw-profile__toggles">
-                                <legend><?php esc_html_e('About Me Showcase', 'default'); ?></legend>
-                                <label><input type="checkbox" name="show_writing" value="1" <?php checked(!empty($cx['show_writing'])); ?> /> <?php esc_html_e('Writing status (author view)', 'default'); ?></label>
-                                <label><input type="checkbox" name="show_reading" value="1" <?php checked(!empty($cx['show_reading'])); ?> /> <?php esc_html_e('Currently reading (public)', 'default'); ?></label>
-                                <label><input type="checkbox" name="show_location" value="1" <?php checked(!empty($cx['show_location'])); ?> /> <?php esc_html_e('Location', 'default'); ?></label>
-                                <label><input type="checkbox" name="show_social" value="1" <?php checked(!empty($cx['show_social'])); ?> /> <?php esc_html_e('Social links', 'default'); ?></label>
-                                <label><input type="checkbox" name="show_shelf" value="1" <?php checked(!empty($cx['show_shelf'])); ?> /> <?php esc_html_e('Story shelf (author view)', 'default'); ?></label>
-                            </fieldset>
-
-                            <fieldset class="hw-profile__social-fields">
-                                <legend><?php esc_html_e('Social Links', 'default'); ?></legend>
-                                <label><?php esc_html_e('Twitter / X', 'default'); ?>
-                                    <input type="text" name="social_twitter" value="<?php echo esc_attr($cx['social']['twitter']); ?>" placeholder="@handle" />
-                                </label>
-                                <label><?php esc_html_e('Instagram', 'default'); ?>
-                                    <input type="text" name="social_instagram" value="<?php echo esc_attr($cx['social']['instagram']); ?>" placeholder="@handle" />
-                                </label>
-                                <label><?php esc_html_e('Website', 'default'); ?>
-                                    <input type="url" name="social_website" value="<?php echo esc_attr($cx['social']['website']); ?>" placeholder="https://" />
-                                </label>
-                            </fieldset>
-
-                            <label class="hw-profile__digest">
-                                <input type="checkbox" name="digest" value="1" <?php checked($digest_on); ?> />
-                                <?php esc_html_e('Email me a weekly community digest', 'default'); ?>
-                            </label>
-
-                            <fieldset class="hw-profile__feature-pick">
-                                <legend><?php esc_html_e('Featured badges (up to 6)', 'default'); ?></legend>
-                                <div class="hw-profile__feature-grid">
-                                    <?php
-                                    foreach (array_merge($reader_badges, $author_badges) as $row) {
-                                        if (!empty($row['locked'])) {
-                                            continue;
-                                        }
-                                        echo hw_profile_render_badge_card($row, true, in_array((string) $row['family'], $featured, true)); // phpcs:ignore
-                                    }
-                                    ?>
-                                </div>
-                            </fieldset>
-
-                            <button type="submit" class="hw-profile__btn hw-profile__btn--wide"><?php esc_html_e('Save Changes', 'default'); ?></button>
-                            <button type="button" class="hw-profile__btn hw-profile__btn--ghost hw-profile__btn--wide" data-hw-profile-customize-close><?php esc_html_e('Close', 'default'); ?></button>
-                            <p class="hw-profile__hint" data-hw-profile-msg hidden></p>
-                        </form>
-                    </aside>
-                <?php endif; ?>
-            </div>
-
-            <div class="hw-profile__toast" data-hw-profile-toast hidden role="status"></div>
-        </div>
-        <?php
-        return ob_get_clean();
-    }
-}
 
 if (!function_exists('hw_profile_enqueue_assets')) {
     function hw_profile_enqueue_assets() {
         if (is_admin() || !hw_profile_is_page()) {
             return;
         }
-        $css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteProfile.css';
-        $js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteProfile.js';
-        $deps = [];
+        $dir = get_stylesheet_directory();
+        $uri = get_stylesheet_directory_uri();
+        $css = trailingslashit($dir) . 'CSS/HearthWriteProfile.css';
+        $js = trailingslashit($dir) . 'JS/HearthWriteProfile.js';
+        $deps = ['kchw-hw-frontend-tokens'];
+        if (!wp_style_is('kchw-hw-frontend-tokens', 'registered') && !wp_style_is('kchw-hw-frontend-tokens', 'enqueued')) {
+            $fe = trailingslashit($dir) . 'CSS/HearthWriteFrontendTokens.css';
+            if (is_readable($fe)) {
+                wp_enqueue_style(
+                    'kchw-hw-frontend-tokens',
+                    trailingslashit($uri) . 'CSS/HearthWriteFrontendTokens.css',
+                    wp_style_is('kchw-hw-design-tokens', 'registered') || wp_style_is('kchw-hw-design-tokens', 'enqueued')
+                        ? ['kchw-hw-design-tokens']
+                        : [],
+                    (string) filemtime($fe)
+                );
+            } else {
+                $deps = wp_style_is('kchw-hw-design-tokens', 'registered') || wp_style_is('kchw-hw-design-tokens', 'enqueued')
+                    ? ['kchw-hw-design-tokens']
+                    : [];
+            }
+        }
         $uid = get_current_user_id();
         if ($uid <= 0 && isset($_GET['user'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             $uid = absint(wp_unslash($_GET['user'])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         }
         if (function_exists('hw_progression_visual_v2_enabled') && hw_progression_visual_v2_enabled($uid)) {
-            $prog_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteProgression.css';
+            $prog_css = trailingslashit($dir) . 'CSS/HearthWriteProgression.css';
             if (is_readable($prog_css)) {
                 wp_enqueue_style(
                     'hw-progression',
-                    trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteProgression.css',
-                    [],
+                    trailingslashit($uri) . 'CSS/HearthWriteProgression.css',
+                    $deps,
                     (string) filemtime($prog_css)
                 );
                 $deps[] = 'hw-progression';
+            }
+        }
+        if (function_exists('hw_embers_enabled') && hw_embers_enabled()) {
+            $emb_css = trailingslashit($dir) . 'CSS/HearthWriteEmbers.css';
+            if (is_readable($emb_css)) {
+                wp_enqueue_style(
+                    'hw-embers',
+                    trailingslashit($uri) . 'CSS/HearthWriteEmbers.css',
+                    $deps,
+                    (string) filemtime($emb_css)
+                );
+                $deps[] = 'hw-embers';
             }
         }
         if (function_exists('hw_notifications_enqueue_card_styles')) {
@@ -1999,7 +1618,7 @@ if (!function_exists('hw_profile_enqueue_assets')) {
         if (is_readable($css)) {
             wp_enqueue_style(
                 'hw-profile',
-                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteProfile.css',
+                trailingslashit($uri) . 'CSS/HearthWriteProfile.css',
                 $deps,
                 (string) filemtime($css)
             );
@@ -2007,7 +1626,7 @@ if (!function_exists('hw_profile_enqueue_assets')) {
         if (is_readable($js)) {
             wp_enqueue_script(
                 'hw-profile',
-                trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteProfile.js',
+                trailingslashit($uri) . 'JS/HearthWriteProfile.js',
                 [],
                 (string) filemtime($js),
                 true
@@ -2032,116 +1651,7 @@ add_filter('body_class', static function ($classes) {
     return $classes;
 });
 
-// Take over shortcode from Community when this module loads after it.
+// Register RPG profile shortcode (canonical; Community no longer registers hearthwrite_profile).
 add_action('init', static function () {
-    if (shortcode_exists('hearthwrite_profile')) {
-        remove_shortcode('hearthwrite_profile');
-    }
     add_shortcode('hearthwrite_profile', 'hw_profile_rpg_shortcode');
 }, 20);
-
-// Canonical profile save (bio + digest). Featured fields use hw_profile_save_featured.
-add_action('wp_ajax_hw_profile_save', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => 'Login required'], 401);
-    }
-    if (function_exists('hw_rate_limit_fail_json')) {
-        hw_rate_limit_fail_json('profile_save', 20, 300);
-    }
-    $uid = get_current_user_id();
-    $bio = isset($_POST['bio']) ? sanitize_textarea_field(wp_unslash((string) $_POST['bio'])) : '';
-    if (strlen($bio) > 600) {
-        $bio = substr($bio, 0, 600);
-    }
-    update_user_meta($uid, 'hw_profile_bio', $bio);
-    $digest = isset($_POST['digest']) && (string) $_POST['digest'] === '1' ? '1' : '0';
-    update_user_meta($uid, 'hw_email_community_digest', $digest);
-    wp_send_json_success(['ok' => true, 'bio' => $bio, 'digest' => $digest]);
-});
-
-add_action('wp_ajax_hw_profile_save_featured', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => 'Login required'], 401);
-    }
-    $uid = get_current_user_id();
-    $bio = isset($_POST['bio']) ? sanitize_textarea_field(wp_unslash((string) $_POST['bio'])) : '';
-    $bio = mb_substr($bio, 0, 600);
-    update_user_meta($uid, 'hw_profile_bio', $bio);
-    $digest = !empty($_POST['digest']) ? '1' : '0';
-    update_user_meta($uid, 'hw_email_community_digest', $digest);
-
-    $tagline = isset($_POST['tagline']) ? sanitize_text_field(wp_unslash((string) $_POST['tagline'])) : '';
-    update_user_meta($uid, 'hw_profile_tagline', mb_substr($tagline, 0, 120));
-    $location = isset($_POST['location']) ? sanitize_text_field(wp_unslash((string) $_POST['location'])) : '';
-    update_user_meta($uid, 'hw_profile_location', mb_substr($location, 0, 80));
-    $currently = isset($_POST['currently_writing']) ? sanitize_text_field(wp_unslash((string) $_POST['currently_writing'])) : '';
-    update_user_meta($uid, 'hw_profile_currently_writing', mb_substr($currently, 0, 120));
-
-    $theme = isset($_POST['theme']) ? sanitize_key((string) $_POST['theme']) : 'ember';
-    if (!in_array($theme, ['ember', 'ink', 'night', 'hearth'], true)) {
-        $theme = 'ember';
-    }
-    update_user_meta($uid, 'hw_profile_theme', $theme);
-
-    $accent = isset($_POST['accent']) ? sanitize_key((string) $_POST['accent']) : 'flame';
-    if (!in_array($accent, ['flame', 'gold', 'rose', 'jade'], true)) {
-        $accent = 'flame';
-    }
-    update_user_meta($uid, 'hw_profile_accent', $accent);
-
-    $frame = isset($_POST['frame']) ? sanitize_key((string) $_POST['frame']) : 'gold';
-    if (!in_array($frame, ['gold', 'silver', 'ember', 'none'], true)) {
-        $frame = 'gold';
-    }
-    update_user_meta($uid, 'hw_profile_frame', $frame);
-
-    $banner = isset($_POST['banner']) ? esc_url_raw(wp_unslash((string) $_POST['banner'])) : '';
-    update_user_meta($uid, 'hw_profile_banner_url', $banner);
-
-    update_user_meta($uid, 'hw_profile_show_writing', !empty($_POST['show_writing']) ? '1' : '0');
-    update_user_meta($uid, 'hw_profile_show_reading', !empty($_POST['show_reading']) ? '1' : '0');
-    update_user_meta($uid, 'hw_profile_show_location', !empty($_POST['show_location']) ? '1' : '0');
-    update_user_meta($uid, 'hw_profile_show_social', !empty($_POST['show_social']) ? '1' : '0');
-    update_user_meta($uid, 'hw_profile_show_shelf', !empty($_POST['show_shelf']) ? '1' : '0');
-
-    $social = [
-        'twitter' => isset($_POST['social_twitter']) ? sanitize_text_field(wp_unslash((string) $_POST['social_twitter'])) : '',
-        'instagram' => isset($_POST['social_instagram']) ? sanitize_text_field(wp_unslash((string) $_POST['social_instagram'])) : '',
-        'website' => isset($_POST['social_website']) ? esc_url_raw(wp_unslash((string) $_POST['social_website'])) : '',
-    ];
-    update_user_meta($uid, 'hw_profile_social_json', $social);
-
-    $featured = [];
-    if (isset($_POST['featured']) && is_array($_POST['featured'])) {
-        $featured = array_map('sanitize_key', wp_unslash($_POST['featured']));
-    } elseif (isset($_POST['featured_csv'])) {
-        $featured = array_filter(array_map('sanitize_key', explode(',', (string) wp_unslash($_POST['featured_csv']))));
-    }
-    if (function_exists('hw_progression_featured_set')) {
-        $highest = function_exists('hw_progression_highest_tiers') ? hw_progression_highest_tiers($uid) : [];
-        $featured = array_values(array_filter($featured, static function ($f) use ($highest) {
-            return !empty($highest[$f]);
-        }));
-        hw_progression_featured_set($uid, $featured);
-    }
-    wp_send_json_success([
-        'bio' => $bio,
-        'tagline' => $tagline,
-        'featured' => $featured,
-        'reload' => true,
-    ]);
-});
-
-add_action('wp_ajax_hw_profile_set_display_mode', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => 'Login required'], 401);
-    }
-    $mode = isset($_POST['mode']) ? sanitize_key((string) $_POST['mode']) : '';
-    if (!hw_profile_display_mode_set(get_current_user_id(), $mode)) {
-        wp_send_json_error(['message' => 'Invalid mode'], 400);
-    }
-    wp_send_json_success(['mode' => $mode, 'reload' => true]);
-});

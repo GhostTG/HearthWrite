@@ -1,0 +1,70 @@
+/* Placement styles for bookmark studies — not live. */
+
+/* 01: hangs over the cover top (classic physical bookmark) */
+.book--peek {
+  overflow: visible;
+}
+
+.bookmark--cover {
+  position: absolute;
+  left: 50%;
+  top: -0.65rem;
+  transform: translateX(-50%);
+  width: 62%;
+  height: 52%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.bookmark--cover img,
+.bookmark--cover svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: top center;
+  overflow: visible;
+}
+
+.cover {
+  position: relative;
+}
+
+/* 02: sits in the hinge — tucked against the cover, not floating in a gutter */
+.bookmark--seam {
+  flex: 0 0 5.25rem;
+  align-self: stretch;
+  position: relative;
+  z-index: 2;
+  margin: -0.25rem 0.2rem -0.25rem -0.55rem;
+  pointer-events: none;
+}
+
+.book--seam {
+  gap: 0;
+}
+
+.bookmark--seam img,
+.bookmark--seam svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center top;
+  overflow: visible;
+}
+
+.study-frame {
+  display: grid;
+  place-items: center;
+  min-height: 16rem;
+  border-radius: 0.9rem;
+  background:
+    radial-gradient(ellipse 50% 40% at 50% 80%, rgba(var(--accent-rgb), 0.12), transparent 60%),
+    var(--surface);
+}
+
+.study-frame img {
+  width: auto;
+  height: 15rem;
+}

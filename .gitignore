@@ -54,10 +54,33 @@ Thumbs.db
 
 # Infra local config + generated reports
 /infra/config/urls.local.json
+/wp-content/themes/kadence-child/tests/import/live-urls.local.json
 /infra/reports/
 /infra/browser/node_modules/
 /infra/browser/test-results/
 /infra/browser/playwright-report/
+/infra/browser/.auth/
 /infra/backups/
 /infra/bin/hw-backup-offsite.ps1
+
+# Vite island build output
+/wp-content/themes/kadence-child/app/
+
+# Composer (dev tooling only; composer.lock IS committed)
+/vendor/
+/composer.phar
+
+# PHP tooling caches / local test config
+/.phpunit.result.cache
+/.phpunit.cache/
+/tests/.env.local
+/tests/wp-tests-config.local.php
+
+# QA / browser automation artifacts
+/.playwright-mcp/
+
+# Graphify: ignore regenerable cache + stray nested outputs
+/graphify-out/cache/
+/frontend/graphify-out/
+/frontend/src/sections/home/graphify-out/
 

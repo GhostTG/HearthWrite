@@ -44,6 +44,14 @@ $check('Uptime probe present', is_readable(dirname(__DIR__) . '/bin/hw-uptime-ch
 $check('Static CI workflow present', is_readable($repo . '/.github/workflows/infra-static.yml'));
 $check('Browser smoke workflow present', is_readable($repo . '/.github/workflows/infra-browser-smoke.yml'));
 $check('urls.local.json.example present', is_readable(dirname(__DIR__) . '/config/urls.local.json.example'));
+
+// The repo root is the web root, so every developer file is a candidate URL.
+// These denials are what stop infra/backups/ from serving a browsable list of
+// database dumps. Presence is checkable here; whether the server honours them
+// is not, which is why item 7 below exists.
+$check('infra/ HTTP denial present', is_readable(dirname(__DIR__) . '/.htaccess'));
+$check('tests/ HTTP denial present', is_readable($repo . '/tests/.htaccess'));
+$check('vendor/ HTTP denial present', is_readable($repo . '/vendor/.htaccess'));
 $check('ACTIVE_SNIPPETS.md present', is_readable($repo . '/ACTIVE_SNIPPETS.md'));
 $check('ops-runbook.md present', is_readable($repo . '/docs/ops-runbook.md'));
 
@@ -64,5 +72,9 @@ echo "  3. Re-run restore drill after major schema changes: php infra/bin/hw-bac
 echo "  4. Set GitHub secret HW_BASE_URL for nightly Playwright smoke\n";
 echo "  5. Staging: same loader flag + PHP 8.2 as CI before prod flip\n";
 echo "  6. Before deploy: php infra/bin/hw-merge-smoke.php (must PASS)\n";
+echo "  7. Confirm private paths are refused on the real host: `hw-infra.php health` -> private_paths.\n";
+echo "     The denials are .htaccess files, so they do nothing under nginx or with\n";
+echo "     AllowOverride None. On those hosts, deny /infra/, /tests/, and /vendor/ in the\n";
+echo "     server config instead, or move the repo root below the web root.\n";
 
 exit($ok ? 0 : 1);

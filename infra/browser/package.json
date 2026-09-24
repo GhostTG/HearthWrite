@@ -5,8 +5,10 @@
   "scripts": {
     "test": "playwright test",
     "test:smoke": "playwright test --grep @smoke",
+    "test:phase2": "playwright test --grep @phase2 --project=desktop",
     "test:visual": "playwright test --grep @visual",
-    "test:update-baselines": "playwright test --grep @visual --update-snapshots"
+    "test:update-baselines": "playwright test --grep @visual --update-snapshots",
+    "auth:admin": "php ../../bin/hw-playwright-auth.php .auth/admin.json"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0"

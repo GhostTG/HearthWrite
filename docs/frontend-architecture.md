@@ -1,0 +1,162 @@
+# Hearthwrite frontend architecture
+
+WordPress remains the CMS, auth, snapshots, and write path. The Vite app in [`frontend/`](../frontend/) is a **catalogued presentation layer** mounted into shortcodes as islands.
+
+Related: [`frontend-catalog.md`](frontend-catalog.md), [`homepage-architecture.md`](homepage-architecture.md), [`css-system.md`](css-system.md).
+
+## Rules
+
+- Same origin. Dev Vite proxies `/wp-json` and `/wp-admin/admin-ajax.php` to XAMPP (`http://localhost/WordPressWebsite`). Production build is enqueued from the child theme `app/` folder.
+- One write path: existing PHP AJAX handlers (`hw_story_nonce`). Do not reimplement interactions in React.
+- Snapshot lists stay snapshot-backed. `GET hw/v1/home` hydrates IDs only.
+- Shortcode tags, AJAX actions, permalinks, and meta keys stay public contracts.
+- Global nav stays PHP (sitewide chrome + auth/search AJAX). It is restyled to the **frontend ivory token pack** (`HearthWriteFrontendTokens.css` + `HearthWriteGlobalNav.css`) so it matches React islands. React mounts **inside** the shortcode, not as the document — **except** when the React homepage shell is active (see below).
+- **Phone (`max-width: 720px`)** uses that same nav: slim top bar plus a bottom tab bar. More is a sheet. The chapter reader hides the tab bar and the site header. List-then-detail (messages, communities) is a phone view of the same island, not a second route. Phone UI is a different composition, not a column stack of the desktop scene: `usePhone()` branches in section components, shared pieces live in `frontend/src/phone/` (`PhoneRail`, `PhoneRow`, `PhoneSheet`, `PhoneAction`), and `phone-layouts.css` only covers chrome spacing. Desktop at 721px and up keeps the existing header and section layouts. Touch targets on phone are at least 44px. One primary action per screen, cleared of the tab bar.
+- Islands compose **catalog sections**. They do not own palettes, type, or card skins. No hex or one-off `font-size` in island files.
+- **One paint owner per page.** If a React flag is on, that surface’s legacy PHP CSS/JS must not enqueue. New UI for a React hub goes in `frontend/` (tokens → primitives → components → sections → island). Do not add card skins or hex to PHP CSS for Home / Explore / Collections / Library / social hubs.
+- Discovery and social React flags are **on by default**. PHP HTML fallbacks stay until the local soak window ends (**2026-09-08**; logged-in walk 2026-09-05). Disable with `define('HW_*_REACT', false)` or QA `?hw_ui=php` (admins / `WP_DEBUG` logged-in). Do not delete fallback presentation yet.
+- Author Dashboard PHP is lazy-loaded (`kchw_hw_load_author_dashboard()` in `functions.php`) on `/studio/`, matching `hw_ad_` / `hw_cs_` / `hw_import_` AJAX, and `hearthwrite/v1/analytics` REST — not on every front request.
+- Settings hub PHP (`HearthWriteSettings.php`) is lazy-loaded on `/settings/`, `hw_settings_*` AJAX, and the pending-delete cron. Sitewide status/privacy/orphan checks stay in [`HearthWriteAccountSafety.php`](../wp-content/themes/kadence-child/PHP/HearthWriteAccountSafety.php).
+- RPG profile page PHP is lazy-loaded on `/profile/` and `hw_profile_*` / `hw_save_reader_genres` AJAX. Nav URLs, avatars, and progression titles stay in [`HearthWriteProfileHelpers.php`](../wp-content/themes/kadence-child/PHP/HearthWriteProfileHelpers.php).
+- Weekly Prompt keeps `HearthWriteArena.php` + Data + Progress always loaded (homepage card, cron XP, profile/nav stats). Hub UI (`HearthWriteArenaRender.php`), AJAX, and admin screens load on `/writing-arena/`, `hw_arena_*` AJAX, and wp-admin.
+- Guidebook article seed (`HearthWriteGuidebookSeed.php`) loads on admin seed bootstrap and the CLI refresh tool — not on every front request. Hub HTML (`HearthWriteGuidebookRender.php`) loads on `/guidebook/`. CPT, `/help/` redirect, and topic URLs stay in `HearthWriteGuidebook.php`.
+- Job Board keeps quarantine, catalog, claim/settle hooks, and URLs in `HearthWriteQuestBoard.php`. Hub UI (`HearthWriteQuestBoardRender.php`) loads on `/job-board/` and `hw_calling_claim`. CallingStore stays always-loaded so discovery quarantine still sees peer claims.
+- Rankings scoring helpers (`hw_rankings_category_defs`, `hw_rankings_resolve_ids_for_category`) stay always-loaded for Collections React. Retired podium HTML (`HearthWriteRankingsRender.php`) is not auto-loaded; `/rankings/` still 301s to Collections.
+- Progression icons (`HearthWriteProgressionIcons.php`) stay always-loaded. Seals/medals/path panels (`HearthWriteProgressionRender.php`) load on `/profile/` and `/studio/`.
+- Collection **archive** uses Homepage CSS (cards) + `HearthWriteCollectionArchive.css`. It does **not** enqueue the Collections hub sheet/JS.
+- PHP fallback HTML for React-owned hubs is lazy-loaded (`hw_*_load_php_render()`): [`HearthWriteHomepageRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepageRender.php), [`HearthWriteExploreRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteExploreRender.php), [`HearthWriteCollectionsRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCollectionsRender.php), [`HearthWriteLibraryRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteLibraryRender.php). Default-on React never parses those files. Payload/REST/archive stay always-loaded. Do not delete the fallback HTML until after a soak.
+- Community board HTML (`HearthWriteCommunityRender.php`) is lazy-loaded via `hw_community_load_php_render()` on `/story/`, `/suggestions/`, and `?hw_space=` PHP rooms. Tables, reputation, AJAX, and `hw_community_space_url` stay always-loaded in [`HearthWriteCommunity.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCommunity.php). The React communities hub does **not** parse the board HTML. Do not strip Community CSS from `is_singular('story')`.
+- Messages PHP inbox HTML (`HearthWriteMessagesRender.php`) loads only when Messages React is off (`hw_messages_load_php_render()`). `hw_dm_*` helpers, tables, and AJAX stay in [`HearthWriteMessages.php`](../wp-content/themes/kadence-child/PHP/HearthWriteMessages.php). Profile may still enqueue Messages CSS for PHP profile chrome.
+- Notifications PHP chrome (`HearthWriteNotificationsRender.php`) loads via `hw_notifications_load_php_render()` on the PHP `/notifications/` fallback, `/profile/` activity cards, and `/settings/` prefs form. Insert/fanout/prefs storage and AJAX stay in [`HearthWriteNotifications.php`](../wp-content/themes/kadence-child/PHP/HearthWriteNotifications.php). The React notifications hub does **not** parse this file.
+- Story/chapter presentation HTML (`HearthWriteStoryHeroRender.php`) loads via `hw_story_hero_load_php_render()` on singular `story` / `chapter` and the `hearthwrite/v1/chapter-reader` REST callback. Word-count catalog helpers, `save_post_chapter` hooks, REST **registration**, and reader JS enqueue stay in [`HearthWriteStoryHeroShortcode.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroShortcode.php). Homepage and Explore do **not** parse the hero HTML. This is not a Story React island.
+- First-class social v2 (`HearthWriteSocialCore.php`, `HearthWriteSocialPosts.php`, `HearthWriteSocialApi.php`) is lazy-loaded (`kchw_hw_load_social_v2()` in `functions.php`) on `/communities/`, `/social/`, `hw/v1/social/*` REST, and `hw_social_*` write AJAX (not member follow). React flags and shells stay in [`HearthWriteSocialReact.php`](../wp-content/themes/kadence-child/PHP/HearthWriteSocialReact.php). Member follow/friends/blocks stay in [`HearthWriteSocialGraph.php`](../wp-content/themes/kadence-child/PHP/HearthWriteSocialGraph.php). Story Community tab and `?hw_space=` rooms do **not** parse social v2.
+- `HearthwriteCore` (`hw_enqueue_core_frontend_data`) is skipped on React-owned hubs (islands already localize `hw_story_nonce`). It still loads on story, chapter, profile, PHP social rooms (`?hw_space=`), and other PHP surfaces.
+
+## One paint owner (leftover enqueue)
+
+When a React island owns the page, skip the corresponding PHP sheets. Explore/Collections React must **not** pull [`HearthWriteHomepage.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css) (that leak was the dual-token jumble). `kchw_hw_side_panels_active()` is false for React Home / Explore / Collections hubs; collection **archive** still uses Homepage CSS.
+
+| React flag | Skip | Keep |
+|------------|------|------|
+| `HW_HOMEPAGE_REACT` | `HearthWriteHomepage.css`, side-panel/hearth-wash markup | Shell CSS + island |
+| `HW_EXPLORE_REACT` | Homepage CSS, `HearthWriteExplore.css` / `.js` | Explore React shell + island |
+| `HW_COLLECTIONS_REACT` | Homepage CSS, Collections hub CSS/JS on the hub | Collections React shell + island; archive still uses Homepage CSS + `HearthWriteCollectionArchive.css` (not the hub sheet) |
+| `HW_COMMUNITIES_REACT` | `HearthWriteCommunity.css` + explore JS on the hub | Story Community tab; `?hw_space=` PHP rooms |
+| `HW_MESSAGES_REACT` | Messages PHP CSS/JS on `/messages/` | Profile may still enqueue Messages CSS for PHP profile chrome |
+| `HW_NOTIFICATIONS_REACT` | Notifications PHP CSS/JS on `/notifications/` | — |
+| `HW_LIBRARY_REACT` | `HearthWriteLibrary.css` / `.js` on `/library/` | PHP HTML fallback (`?hw_ui=php`); custom-list **writes** stay AJAX |
+
+Do not strip Community CSS from `is_singular('story')`.
+
+## Folder layout
+
+```
+frontend/src/
+  tokens/       grouped CSS variables + tokens.ts
+  theme/        ember | midnight | parchment remaps only
+  primitives/   Text, Button, Surface, Stack, Cluster, Icon
+  components/   StoryCard, Rail, HeroSlide, GenreChip, PromptBand, ContinueCard
+  visual/       procedural 2.5D object system (BookSpine, ShelfScene, materials)
+  sections/     one file per section id (home.hero, …)
+  islands/      thin mounts (home/main.tsx)
+  types/        DTOs matching REST JSON
+  catalog/      machine-readable index
+  mocks/        Storybook / vite-dev payloads
+```
+
+Object rendering conventions: [`visual-object-system.md`](visual-object-system.md).
+
+## Feature flags
+
+Shared helper: `hw_react_flag_enabled()` in [`HearthWriteCoreFoundation.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCoreFoundation.php). Order: `?hw_ui=php|react` (QA) → `HW_*_REACT` constant if defined → `apply_filters(..., true)`.
+
+| Flag | Default | Notes |
+|------|---------|--------|
+| `HW_HOMEPAGE_REACT` | **on** | `hw_homepage_react_enabled()` |
+| `HW_COLLECTIONS_REACT` | **on** | `hw_collections_react_enabled()` |
+| `HW_EXPLORE_REACT` | **on** | `hw_explore_react_enabled()` |
+| `HW_COMMUNITIES_REACT` | **on** | `hw_communities_react_enabled()` |
+| `HW_FEED_REACT` | **on** | `hw_feed_react_enabled()`; `[hearthwrite_feed]` · `/social/` (not `/` or `/feed/`) |
+| `HW_MESSAGES_REACT` | **on** | `hw_messages_react_enabled()` |
+| `HW_NOTIFICATIONS_REACT` | **on** | `hw_notifications_react_enabled()` |
+| `HW_LIBRARY_REACT` | **on** | `hw_library_react_enabled()`; `[hearthwrite_library]` · `/library/` |
+| Kill switch | — | `define('HW_*_REACT', false)` in `wp-config.php` |
+| QA | — | `?hw_ui=php` forces PHP fallback; `?hw_ui=react` forces the island. `manage_options`, or any logged-in user when `WP_DEBUG` |
+
+When the homepage flag is on, `[hearthwrite_homepage]` outputs `#hw-home-root` and does not load `HearthWriteHomepageRender.php`. PHP carousel HTML stays as the fallback (`?hw_ui=php` or constant `false`) via `hw_homepage_load_php_render()`. Do not delete that presentation until after a staging soak.
+
+When the collections flag is on, `[hearthwrite_collections]` mounts `#hw-collections-root` and does not load hub carousel HTML (`HearthWriteCollectionsRender.php`). Collection **archive** (`/collections/{slug}/`) stays PHP in `HearthWriteCollections.php`. On the Collections page itself, `hw_collections_react_shell_active()` also swaps in `PHP/templates/collections-react-shell.php` (global nav + island only) so Kadence entry titles / PHP page hero never paint. Layout: full-bleed Want to Read coverflow, Best Story panel, Popular ranks 2–16 — not a restyle of the PHP carousels.
+
+When the Explore flag is on, `[hearthwrite_explore]` mounts `#hw-explore-root` and does not load PHP filter chrome (`HearthWriteExploreRender.php`). Explore REST stays in `HearthWriteExplore.php`. `hw_explore_react_shell_active()` swaps in `PHP/templates/explore-react-shell.php`. Architecture stays **filters + live paginated results** (`hw/v1/explore/filters`, `hw/v1/explore/stories` with `card` CardDTO, no `card_html`). Catalog sections: `explore.filters`, `explore.results`.
+
+When social React flags are on, communities / feed / messages / notifications use `PHP/templates/social-react-shell.php` and islands `communities`, `feed`, `messages`, `notifications`. REST: `hw/v1/social/*`. The communities shell is **off** for `?hw_space=` story/genre rooms so PHP board HTML can paint. See [`social-system.md`](social-system.md).
+
+When the Library flag is on, `[hearthwrite_library]` mounts `#hw-library-root` and does not load PHP shelf HTML (`HearthWriteLibraryRender.php`). `hw_library_react_shell_active()` swaps in `PHP/templates/library-react-shell.php`. Data: `GET hw/v1/library` (`continue_items`, status `shelves` as CardDTOs, `history`, read-only `lists`). Custom-list create/toggle stay existing AJAX (`hw_create_custom_list`, `hw_toggle_custom_list_story`). Continue/shelf data helpers stay in `HearthWriteLibrary.php`. Catalog sections: `library.continue`, `library.shelves`, `library.history`, `library.lists`.
+
+### React homepage page shell
+
+When `hw_homepage_react_enabled()` is true **and** the front page contains `[hearthwrite_homepage]`, `hw_homepage_react_shell_active()` swaps in [`PHP/templates/home-react-shell.php`](../wp-content/themes/kadence-child/PHP/templates/home-react-shell.php) via `template_include`.
+
+The shell renders:
+
+1. Kadence `get_header()` (Hearthwrite global nav via `kadence_before_header`)
+2. `<main id="hw-home-react-main" class="hw-home-react-shell">` with `#hw-home-root` only
+3. Kadence `get_footer()`
+
+Body classes: `hw-homepage-react`, `hw-homepage-react-shell`, `hw-hide-entry-title`, `content-style-unboxed`.
+
+Assets enqueue on `wp_enqueue_scripts` through `hw_homepage_prepare_react_island_assets()` (boot inline script + Vite island). Shell layout CSS: [`HearthWriteHomepageReactShell.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css). Homepage stage matches Collections cinematic width (`--hw-home-stage` / `--hw-stage-usable`).
+
+The shortcode path (island inside Kadence content column) remains as a fallback when the shell is off; `frontend/src/index.css` keeps legacy `100vw` breakout rules scoped to `body.hw-homepage-react:not(.hw-homepage-react-shell)`.
+
+## REST
+
+`GET /wp-json/hw/v1/home` — public, cookie-aware (continue-reading uses the current guest/user). Built by `hw_home_build_public_payload()` in [`HearthWriteHomepage.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php). **No** `card_html`. **No** ranking SQL.
+
+JSON keys match section ids: `hero_slides`, `prompt`, `genres`, `continue`, `latest`, `followed_updates`, `trending`, `hidden_gems`, `flags`, `cta`.
+
+Dummy/SVG hero slides are omitted unless `WP_DEBUG`.
+
+On local/development, `GET hw/v1/home` also sets `flags.preview_fill` and pads `featured_stories` (5), `continue_items` (4), `latest` (6), and `followed_updates` (4) with presentation-only dummy cards (negative IDs, `is_dummy: true`). Dummy rows never write the snapshot. The React island will fill the same slots on localhost even if the flag is missing.
+
+`GET /wp-json/hw/v1/collections` — public, cookie-aware Want to Read shelf. Built by `hw_collections_build_public_payload()` in [`HearthWriteCollectionsReact.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCollectionsReact.php). Payload: `want_to_read`, `best_story` / `popular` (default weekly board), `period_boards` (`daily` = momentum, `weekly` = popular snapshot, `all_time` = lifetime popular), `shelves` (Consistently Updated, Trending, Hidden Gems, Critically Acclaimed), `genre_spotlight` (tabs + aside + story rail + stats from snapshot `genre_spotlight`), `flags`. Local `preview_fill` pads Want to Read, period boards, shelves, and genre spotlight with dummy cards (also filled client-side on localhost).
+
+`GET /wp-json/hw/v1/library` — public, cookie-aware continue + shelves + history + custom lists. Built by `hw_library_build_public_payload()` in [`HearthWriteLibraryReact.php`](../wp-content/themes/kadence-child/PHP/HearthWriteLibraryReact.php). Payload: `continue_items` (ContinueDTO via `hw_home_build_continue_card`), `shelves` (Reading / Want to read / Finished / On hold / Dropped as CardDTOs), `history`, `lists` (title + CardDTOs, read-only), `explore_url`, `flags`. **No** `card_html`. Mutations stay PHP AJAX.
+
+Explore:
+
+- `GET hw/v1/explore/filters` — shared taxonomy schema; 5-minute object-cache transient + `Cache-Control: public, max-age=300`.
+- `GET hw/v1/explore/stories` — guest responses advertise `Cache-Control: public, max-age=60`; logged-in responses are `private, no-store` because Want-to-Read is personalized.
+- Mutating registry actions that opted into REST (e.g. Want-to-Read) live at `POST hearthwrite/v1/ajax/{action}` via `HearthWriteAjaxRestBridge.php`; admin-ajax aliases remain. Islands use `postRegistryAction()`.
+
+## Vite bridge
+
+- Dev: `cd frontend && npm run dev` (mock homepage) or `npm run storybook`.
+- Prod: `cd frontend && npm run build` writes hashed assets + manifest to `wp-content/themes/kadence-child/app/` (gitignored).
+- PHP: [`HearthWriteFrontendAssets.php`](../wp-content/themes/kadence-child/PHP/HearthWriteFrontendAssets.php) reads the Vite manifest and enqueues `type="module"` JS plus CSS.
+
+Bootstrap objects:
+
+- `window.HearthwriteHome` (`restHome`, `restUrl`, `ajaxUrl`, `nonce`, URL helpers)
+- `window.HearthwriteCollections` (`restCollections`, `ajaxUrl`, `nonce`, `exploreUrl`, `libraryUrl`, `popularUrl`)
+- `window.HearthwriteExplore` (`restStories`, `restFilters`, `ajaxUrl`, `nonce`, `restNonce`, `defaultSort`)
+- `window.HearthwriteLibrary` (`restLibrary`, `ajaxUrl`, `nonce`, `restNonce`, `exploreUrl`)
+- `window.HearthwriteStoryManager` (`ajaxUrl`, chapter nonce, `storyManagerNonce`, `storyNonce`, `storyId`) on Manage story when the Story Manager flag is on
+
+Fetch with `credentials: 'include'`.
+
+Vite entries: `home`, `collections`, `explore`, `communities`, `feed`, `messages`, `notifications`, `library`, `story-manager`.
+
+Story Manager is a flagged island on the existing `/studio/?hw_dashboard=manage&story_id=` screen. It is the workspace for one story (overview, chapters, outline, story map, characters, locations, world, notes, details). It does not replace the public story page, the chapter reader, or Studio Analytics. Writes stay on admin-ajax (`hw_ad_chapter_*` for the manuscript, `hw_story_manager_*` for planning records and reader-facing details).
+
+## Later waves (after a default-on soak)
+
+Homepage / Explore / Collections / Library / social hubs are **default-on**. Logged-in soak walk ran **2026-09-05**; keep PHP HTML fallbacks through **2026-09-08**. Do **not** start a Story island yet.
+
+1. **Story page** — needs a story payload GET first; mutations stay on AJAX; keep permalink SSR / JSON-LD.
+2. **Chapter reader** — keep PHP first chapter + REST stream + AJAX tracking; React may own chrome later.
+3. **Studio, settings, monetization** — last. Quest / Guidebook stay PHP ivory.
+
+## Review gate
+
+No island PR without a catalog entry (token group, component, or section id) and a Storybook story. UI review checks islands against the catalog, not neighboring PHP CSS.

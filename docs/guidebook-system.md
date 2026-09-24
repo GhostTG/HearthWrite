@@ -45,14 +45,19 @@ Assets: `assets/almanac/` (hero atmosphere + crest).
 
 ## Sections (Guidebook hub)
 
-The Hearth · The Library · The Workshop · The Commons · The Ledger · The Almanac · **The Lexicon** (dictionary of scores/fans/terms).
+The Hearth · The Library · The Workshop · The Commons · The Ledger · The Almanac · **The Lexicon** (what scores and site words mean).
+
+**Process deep-dives (Lexicon):** `how-ratings-work`, `how-discovery-decides` — plain-language ingredient lists for ratings and shelves.
+
+**Newer Commons / Hearth topics:** `social-activity`, `daily-and-weekly-goals`, `reporting-content`.
 
 ## Code
 
 | File | Role |
 |------|------|
-| `PHP/HearthWriteGuidebook.php` | CPT/tax/meta, shortcode, render, enqueue, redirect, seed bootstrap |
-| `PHP/HearthWriteGuidebookSeed.php` | Idempotent seed/refresh (`hw_guidebook_seeded_v6`) |
+| `PHP/HearthWriteGuidebook.php` | CPT/tax/meta, `/help/` redirect, topic URLs, Almanac body formatter, `hw_guidebook_load_seed()` / `hw_guidebook_load_render()` |
+| `PHP/HearthWriteGuidebookRender.php` | Hub shortcode, search, article/section HTML, enqueue — loaded on `/guidebook/` |
+| `PHP/HearthWriteGuidebookSeed.php` | Idempotent seed/refresh (`hw_guidebook_seeded_v13`) — loaded on admin seed bootstrap and CLI, not every front request |
 | `PHP/HearthWriteStudioAlmanac.php` | Studio Almanac panel, pillars, term registry |
 | `CSS/HearthWriteStudioAlmanac.css` | Almanac hero / chips / folios + dotted term tooltips |
 | `PHP/templates/guidebook-shell.php` | Singular + section template |
@@ -61,12 +66,26 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 
 ## Content rules
 
-- Prefer **non-obvious** platform knowledge (Momentum vs Popular, Fan Score vs Dedication, confidence, snapshots).
-- Document **shipped** behavior only.
+- **Human voice first.** Write like a helpful host, not a schema dump. Short sentences. Everyday words.
+- **Explain outcomes.** When a score, shelf, badge, or currency decides something on the site, say what feeds it and what waits for a bigger sample — in plain language. Prefer “mostly recent opens and new readers” over formula dumps; a light ordered list of ingredients is fine after a human sentence.
+- **One page per term** in The Lexicon (Momentum, Follow, Dedication…). Roundups may *link* to those pages; they must not be the only definition. Process deep-dives (`how-ratings-work`, `how-discovery-decides`) may exist alongside one-term pages.
+- Prefer **non-obvious** help (why scores stay quiet early; Follow vs Favorite vs Library) — skip “X is not Y” when Y is already obvious from the UI.
+- Avoid engineering asides (`hw_*` meta, SQL, snapshot job names) unless the reader is an author who needs that calm explanation in plain English.
+- Document **shipped** behavior only. Keep naming current (Weekly Prompts, not Writing Arena; Embers vs Wisps; Social feed vs Communities).
 - Draft guides stay private; only `publish` appears in hub/search.
 - Engineering docs stay in `docs/` — Guidebook is the product-facing layer.
-- Force-refresh: visit wp-admin as admin (v4 option) or run `tools/hw-gb-seed-refresh.php`.
+- Force-refresh: visit wp-admin as admin (bumps `hw_guidebook_seeded_v13`) or run `php infra/bin/hw-guidebook-seed.php`.
+
+## Voice anti-patterns (do not ship)
+
+- Dense colon-stacks: “On X, authors and readers see Y (A → B) — Z for W, not Q.”
+- Pointing at nav chrome as if it were a definition (“Weekly Prompts (nav: Weekly Prompts)…”).
+- Formula dumps without a human sentence first (no raw `0.28 * clamp01` in product copy).
+- Sending readers to Almanac instead of defining the word on the Lexicon page.
+- Claiming money can buy organic rankings, Trust, or review weight.
 
 ## Chrome
 
 Body class `hw-hide-entry-title` (via `functions.php` + GlobalNav CSS) removes Kadence’s white page-title banner on Guidebook and other HW nav shells.
+
+**Visual:** Guidebook uses warm ivory editorial via `--hw-fe-*` ([`HearthWriteFrontendTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css)), cinematic stage width (`--hw-stage-content` / `--hw-stage-pad`). No dark atmosphere hero plate on the hub.

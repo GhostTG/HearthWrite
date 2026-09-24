@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 300" fill="none" aria-hidden="true">
+  <!-- Classic hang: bold tall ribbon, V-notch, filled shapes -->
+  <ellipse cx="52" cy="286" rx="30" ry="7" fill="rgba(33, 27, 22, 0.2)" />
+
+  <!-- Drop shadow -->
+  <path d="M34 10 H76 L68 268 L50 290 L32 268 Z" fill="rgba(33, 27, 22, 0.14)" transform="translate(5 3)" />
+
+  <!-- Ribbon body -->
+  <path d="M30 6 H74 L66 266 L50 290 L34 266 Z" fill="#1c1612" />
+  <path d="M34 10 H70 L64 262 L50 282 L36 262 Z" fill="#2a2118" />
+
+  <!-- Cream edge -->
+  <path d="M38 14 H46 L42 256 L38 256 Z" fill="rgba(252, 250, 247, 0.82)" />
+  <path d="M47 16 H52 L50 110 L47 110 Z" fill="rgba(252, 250, 247, 0.28)" />
+
+  <!-- Ember progress band -->
+  <path d="M34 148 H70 L68 172 L36 172 Z" fill="#8f4027" />
+  <path d="M36 150 H68 L66.5 168 L37.5 168 Z" fill="#c45a22" />
+  <path d="M40 156 H58 L56.5 162 L41.5 162 Z" fill="#f6e2c4" />
+
+  <!-- Head tab -->
+  <path d="M26 2 H78 L72 24 H32 Z" fill="#8f4027" />
+  <path d="M30 4 H74 L70 20 H34 Z" fill="#c45a22" />
+  <rect x="42" y="9" width="18" height="4" rx="0.5" fill="rgba(252, 250, 247, 0.5)" />
+
+  <!-- Tip notch rim -->
+  <path d="M36 266 L50 286 L64 266" fill="none" stroke="rgba(246, 226, 196, 0.45)" stroke-width="2" stroke-linecap="square" />
+</svg>

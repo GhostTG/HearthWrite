@@ -524,6 +524,23 @@ if (!function_exists('hw_story_delete_arc')) {
     }
 }
 
+if (!function_exists('hw_story_volume_public_name')) {
+    /**
+     * The volume's title is its public name. "Volume N" is only the fallback when a volume has no title.
+     */
+    function hw_story_volume_public_name($title, $number = 1) {
+        $title = trim((string) $title);
+        if ($title !== '') {
+            return $title;
+        }
+        return sprintf(
+            /* translators: %d: volume number */
+            __('Volume %d', 'default'),
+            max(1, (int) $number)
+        );
+    }
+}
+
 if (!function_exists('hw_story_chapter_structure')) {
     /**
      * @return array{volume_id:int,arc_id:int,volume_label:string,arc_label:string}
@@ -536,15 +553,7 @@ if (!function_exists('hw_story_chapter_structure')) {
         $arc_label = '';
         if ($volume_id > 0) {
             $num = (int) get_post_meta($volume_id, 'volume_number', true);
-            $vol_title = trim((string) get_the_title($volume_id));
-            $volume_label = sprintf(
-                /* translators: %d: volume number */
-                __('Volume %d', 'default'),
-                $num > 0 ? $num : 1
-            );
-            if ($vol_title !== '') {
-                $volume_label = $volume_label . ': ' . $vol_title;
-            }
+            $volume_label = hw_story_volume_public_name(get_the_title($volume_id), $num > 0 ? $num : 1);
         }
         if ($arc_id > 0) {
             $arc_label = get_the_title($arc_id);
@@ -560,7 +569,7 @@ if (!function_exists('hw_story_chapter_structure')) {
 
 if (!function_exists('hw_story_chapter_structure_label')) {
     /**
-     * Human label for volume / arc / chapter number, e.g. "Volume 1: Title · Arc Name · Ch. 3".
+     * Human label for volume / arc / chapter number, e.g. "Volume 1 · Arc Name · Ch. 3".
      */
     function hw_story_chapter_structure_label($chapter_id, $chapter_number = '') {
         $chapter_id = (int) $chapter_id;

@@ -1,3 +1,61 @@
+/* Archive shares body.hw-collections-page with the hub but does not load
+ * HearthWriteCollections.css. Keep Kadence unbox + canvas here. */
+html:has(body.hw-collections-page),
+body.hw-collections-page {
+  --hw-collections-canvas: var(--hw-canvas-bg);
+  --hw-collections-surface: var(--hw-canvas-surface, var(--hw-bg-deep, #0a0a0a));
+  background: var(--hw-collections-canvas);
+  background-color: var(--hw-collections-surface);
+  background-attachment: fixed;
+  color: var(--hw-text, #fff4e8);
+}
+
+body.hw-collections-page .site,
+body.hw-collections-page #wrapper,
+body.hw-collections-page .site-content,
+body.hw-collections-page #content,
+body.hw-collections-page .site-main,
+body.hw-collections-page #primary,
+body.hw-collections-page .content-area,
+body.hw-collections-page .site-container,
+body.hw-collections-page .content-container,
+body.hw-collections-page .content-bg,
+body.hw-collections-page .content-wrap,
+body.hw-collections-page #inner-wrap,
+body.hw-collections-page article.page,
+body.hw-collections-page .entry-content,
+body.hw-collections-page .entry-content-wrap,
+body.hw-collections-page .hw-collections-outer {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+body.hw-collections-page.content-style-boxed .content-bg,
+body.hw-collections-page.content-style-unboxed .content-bg,
+body.hw-collections-page.content-style-unboxed .site {
+  background: transparent !important;
+}
+
+body.hw-collections-page .entry.single-entry,
+body.hw-collections-page .entry-content-wrap {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+body.hw-collections-page .content-area {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+}
+
+.hw-collections-outer.hw-homepage-outer {
+  margin-top: 0;
+  padding-top: 0;
+  padding-bottom: 48px;
+}
+
 .hw-collection-archive{
   width: min(1180px, calc(100% - 48px));
   margin: 0 auto;
@@ -13,7 +71,7 @@
   margin: 0 0 8px;
   font-size: clamp(1.35rem, 2.8vw, 2rem);
   line-height: 1.12;
-  color: #fff8ef;
+  color: var(--hw-text-strong, #fff8ef);
 }
 .hw-collection-archive__head p{
   margin: 0 0 8px;
@@ -28,7 +86,7 @@
   margin: 12px 0 18px;
   padding: 14px;
   border-radius: 14px;
-  border: 1px solid rgba(253,186,116,.28);
+  border: 1px solid rgba(var(--hw-gold-rgb), .28);
   background: linear-gradient(180deg, rgba(33,21,14,.78), rgba(16,10,7,.7));
   box-shadow: 0 8px 20px rgba(0,0,0,.22);
 }
@@ -66,12 +124,12 @@
   background-repeat: no-repeat;
   background-position: right 10px center;
   padding-right: 30px;
-  color: #fff4e8;
+  color: var(--hw-text, #fff4e8);
   background-color: rgba(20,13,9,.96);
   border-color: rgba(252,186,116,.52);
 }
 .hw-collection-archive__toolbar select option{
-  color: #fff4e8;
+  color: var(--hw-text, #fff4e8);
   background: #1a110c;
 }
 .hw-collection-archive__toolbar input:hover,
@@ -86,16 +144,31 @@
 }
 .hw-collection-archive__grid{
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 260px));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 300px));
   justify-content: start;
-  gap: 12px;
+  gap: 16px;
   align-items: start;
 }
 
-/* Keep archive cards aligned with Hearthwrite rail card proportions. */
+/* Keep archive cards aligned with enlarged collections hub card proportions. */
 .hw-collection-archive__grid .hw-home-card{
   width: 100%;
-  max-width: 260px;
+  max-width: 300px;
+}
+.hw-collection-archive__grid .hw-home-card-body{
+  padding: 12px 12px 13px;
+}
+.hw-collection-archive__grid .hw-home-card-body h3{
+  font-size: .98rem;
+  line-height: 1.25;
+  min-height: 2.5em;
+  max-height: 2.5em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
 }
 .hw-collection-archive__grid .hw-home-card-cover{
   display: block;
@@ -141,13 +214,13 @@
   text-decoration: none;
   color: #fdecd4;
   border-radius: 9px;
-  border: 1px solid rgba(253,186,116,.34);
+  border: 1px solid rgba(var(--hw-gold-rgb), .34);
   background: rgba(14,9,6,.72);
   padding: 7px 10px;
 }
 .hw-collection-archive__page-link.is-active{
-  background: linear-gradient(165deg,#fde68a,#f59e0b);
-  color: #1a0f08;
+  background: linear-gradient(165deg,var(--hw-gold-hover, #fde68a),var(--hw-gold));
+  color: var(--hw-cta-ink, #1a0f08);
   border-color: rgba(254,243,199,.65);
 }
 .hw-collection-archive__page-link.is-disabled{
@@ -164,7 +237,7 @@
     grid-template-columns: 1fr;
   }
   .hw-collection-archive__grid{
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   }
 }
 @media (max-width: 560px){

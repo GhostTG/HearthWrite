@@ -275,38 +275,21 @@ if (!function_exists('hw_ad_analytics_story_review_rows')) {
             return [];
         }
 
-        $q = new WP_Query([
-            'post_type' => 'story_interaction',
-            'post_status' => 'publish',
-            'posts_per_page' => $limit,
-            'orderby' => 'date',
-            'order' => 'DESC',
-            'no_found_rows' => true,
-            'meta_query' => [
-                ['key' => 'interaction_story', 'value' => $story_id, 'compare' => '='],
-                ['key' => 'interaction_type', 'value' => 'review', 'compare' => '='],
-            ],
-        ]);
-
         $rows = [];
-        foreach ((array) $q->posts as $post) {
-            $rid = (int) $post->ID;
-            $user_id = (int) get_post_meta($rid, 'hw_user_id', true);
-            $text = (string) get_post_meta($rid, 'interaction_review', true);
-            $text = trim(wp_strip_all_tags($text));
-            $excerpt = $text !== '' ? wp_html_excerpt($text, 160, '…') : '';
+        foreach (hw_review_cards($story_id, $limit) as $card) {
+            $user_id = (int) $card['user_id'];
+            $text = trim(wp_strip_all_tags((string) $card['text']));
             $rows[] = [
-                'id' => $rid,
+                'id' => (int) $card['review_id'],
                 'author' => $user_id > 0
                     ? (string) get_the_author_meta('display_name', $user_id)
                     : __('Hearthwrite Reader', 'default'),
-                'rating' => (float) get_post_meta($rid, 'interaction_rating_overall', true),
-                'excerpt' => $excerpt,
-                'date' => get_the_date('', $rid),
-                'net' => (int) get_post_meta($rid, 'hw_review_net_score', true),
+                'rating' => (float) $card['overall'],
+                'excerpt' => $text !== '' ? wp_html_excerpt($text, 160, '…') : '',
+                'date' => (string) $card['date_label'],
+                'net' => (int) $card['net_score'],
             ];
         }
-        wp_reset_postdata();
         return $rows;
     }
 }
@@ -523,6 +506,127 @@ if (!function_exists('hw_ad_analytics_sparkline_from_series')) {
     }
 }
 
+if (!function_exists('hw_ad_analytics_chart_events_for_range')) {
+    /**
+     * Chapter releases, ad flights, and current public rankings inside the chart window.
+     *
+     * Rankings come from the live collections snapshot, so a story that is on a shelf
+     * gets one marker on the day that snapshot was built (or the latest day in range).
+     *
+     * @param array<string, mixed> $range
+     * @return list<array{ts:int,type:string,label:string}>
+     */
+    function hw_ad_analytics_chart_events_for_range($story_id, array $range) {
+        $story_id = absint($story_id);
+        $start = (int) ($range['start'] ?? 0);
+        $end = (int) ($range['end'] ?? 0);
+        if ($story_id <= 0 || $end <= $start) {
+            return [];
+        }
+
+        $events = [];
+        $chapters = get_posts([
+            'post_type' => 'chapter',
+            'post_status' => 'publish',
+            'posts_per_page' => 40,
+            'orderby' => 'date',
+            'order' => 'DESC',
+            'meta_query' => [[
+                'key' => 'story',
+                'value' => $story_id,
+                'compare' => '=',
+                'type' => 'NUMERIC',
+            ]],
+            'no_found_rows' => true,
+        ]);
+        foreach ($chapters as $chapter) {
+            $gmt = (string) get_post_field('post_date_gmt', $chapter);
+            $ts = $gmt !== '' ? strtotime($gmt . ' UTC') : 0;
+            if ($ts < $start || $ts > $end) {
+                continue;
+            }
+            $title = get_the_title($chapter);
+            $events[] = [
+                'ts' => $ts,
+                'type' => 'chapter',
+                'label' => $title !== ''
+                    ? sprintf(
+                        /* translators: %s: chapter title */
+                        __('Chapter released: %s', 'default'),
+                        $title
+                    )
+                    : __('Chapter released', 'default'),
+            ];
+        }
+
+        if (function_exists('hw_marketplace_table')) {
+            global $wpdb;
+            $table = hw_marketplace_table('hw_ad_bids');
+            $found = $table !== '' ? $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) : '';
+            if ($found === $table) {
+                $rows = $wpdb->get_results($wpdb->prepare(
+                    "SELECT period_start, meta_json FROM {$table} WHERE story_id = %d ORDER BY id DESC LIMIT 20",
+                    $story_id
+                ), ARRAY_A);
+                foreach ((array) $rows as $row) {
+                    $ts = strtotime((string) ($row['period_start'] ?? ''));
+                    if (!$ts || $ts < $start || $ts > $end) {
+                        continue;
+                    }
+                    $meta = json_decode((string) ($row['meta_json'] ?? ''), true);
+                    $placement = is_array($meta) ? sanitize_key((string) ($meta['placement'] ?? '')) : '';
+                    $events[] = [
+                        'ts' => $ts,
+                        'type' => 'campaign',
+                        'label' => $placement !== ''
+                            ? sprintf(
+                                /* translators: %s: ad placement key */
+                                __('Ad campaign: %s', 'default'),
+                                $placement
+                            )
+                            : __('Ad campaign started', 'default'),
+                    ];
+                }
+            }
+        }
+
+        if (function_exists('hw_ad_analytics_rankings_snapshot')) {
+            $rank = hw_ad_analytics_rankings_snapshot($story_id);
+            $placements = (array) ($rank['placements'] ?? []);
+            if ($placements) {
+                $bits = [];
+                foreach ($placements as $place) {
+                    $bits[] = sprintf(
+                        /* translators: 1: rank position, 2: shelf name */
+                        __('#%1$d on %2$s', 'default'),
+                        (int) ($place['position'] ?? 0),
+                        (string) ($place['label'] ?? '')
+                    );
+                }
+                $generated = 0;
+                if (function_exists('hw_collections_get_snapshot')) {
+                    $snap = hw_collections_get_snapshot();
+                    if (is_array($snap) && !empty($snap['generated_at'])) {
+                        $generated = (int) strtotime((string) $snap['generated_at']);
+                    }
+                }
+                $ts = ($generated >= $start && $generated <= $end) ? $generated : $end;
+                $events[] = [
+                    'ts' => $ts,
+                    'type' => 'rank',
+                    'label' => sprintf(
+                        /* translators: %s: comma-separated shelf ranks */
+                        __('Ranking: %s', 'default'),
+                        implode(', ', $bits)
+                    ),
+                ];
+            }
+        }
+
+        return $events;
+    }
+}
+
 if (!function_exists('hw_ad_build_unique_readers_chart_data')) {
     function hw_ad_build_unique_readers_chart_data($story_id, array $range) {
         global $wpdb;
@@ -594,13 +698,37 @@ if (!function_exists('hw_ad_build_unique_readers_chart_data')) {
 
             $series[] = [
                 'date' => mysql2date('M j', gmdate('Y-m-d H:i:s', $day_start_ts)),
+                'ts' => $day_start_ts,
                 'readers' => $readers,
                 'views' => $views,
                 'followers' => $followers,
                 'fan_score' => null,
                 'event' => '',
                 'event_type' => '',
+                'event_types' => [],
             ];
+        }
+
+        if (count($series) >= 2) {
+            foreach (hw_ad_analytics_chart_events_for_range($story_id, $range) as $event) {
+                $idx = 0;
+                foreach ($series as $i => $row) {
+                    if ((int) $row['ts'] <= (int) $event['ts']) {
+                        $idx = $i;
+                    }
+                }
+                $types = (array) $series[$idx]['event_types'];
+                $type = (string) $event['type'];
+                if (!in_array($type, $types, true)) {
+                    $types[] = $type;
+                }
+                $series[$idx]['event_types'] = $types;
+                $series[$idx]['event_type'] = (string) $types[0];
+                $label = (string) $event['label'];
+                $series[$idx]['event'] = $series[$idx]['event'] !== ''
+                    ? $series[$idx]['event'] . ' · ' . $label
+                    : $label;
+            }
         }
 
         if (!$has_signal || count($series) < 2) {

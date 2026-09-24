@@ -1,0 +1,11 @@
+Chapter 1
+
+First body text here for testing the named interlude split cleanly.
+
+Interlude
+
+A soft pause between storms and roads while the travelers waited out the rain.
+
+Chapter 2
+
+Second body text continues onward down the lane toward the distant harbor lights.

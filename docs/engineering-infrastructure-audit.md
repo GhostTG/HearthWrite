@@ -56,9 +56,9 @@ Strong **docs + ad-hoc CLI diagnostics + product analytics/ranking**. Weak **aut
 
 - Dual source of truth → wrong-file debugging.
 - Case-sensitive production paths → silent empty CSS/JS.
-- Guest→user merge SQL ambiguity (MySQL 8) — see KNOWN_ISSUES.
-- Cron `fifteen_minutes` registration order → stale snapshots.
-- Discussion tables not covered by identity merge (documented schema gap).
+- Guest→user merge SQL ambiguity (MySQL 8) — **FIXED** (see KNOWN_ISSUES); verify with `hw-merge-smoke.php`.
+- Cron `fifteen_minutes` registration order → stale snapshots — **FIXED** (see KNOWN_ISSUES).
+- Discussion tables identity merge — **FIXED** (included in `hw_merge_reader_identity` / keyed-store registry).
 - `tools/` sprawl without a single entrypoint (addressed by `infra/`).
 
 ## Discovery / analytics (already present — do not reinvent)
