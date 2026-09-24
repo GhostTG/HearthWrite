@@ -318,7 +318,8 @@ if (!function_exists('hw_subscription_upsert')) {
         }
         $now = current_time('mysql');
         $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT id FROM {$t} WHERE user_id=%d AND plan_slug=%s LIMIT 1",
+            "SELECT id FROM %i WHERE user_id=%d AND plan_slug=%s LIMIT 1",
+            $t,
             $user_id,
             $plan_slug
         ), ARRAY_A);
@@ -794,7 +795,8 @@ if (!function_exists('hw_stripe_handle_subscription_object')) {
             $sub_id = sanitize_text_field((string) ($sub['id'] ?? ''));
             if ($sub_id !== '' && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t) {
                 $row = $wpdb->get_row($wpdb->prepare(
-                    "SELECT user_id, plan_slug FROM {$t} WHERE stripe_subscription_id=%s LIMIT 1",
+                    "SELECT user_id, plan_slug FROM %i WHERE stripe_subscription_id=%s LIMIT 1",
+                    $t,
                     $sub_id
                 ), ARRAY_A);
                 if ($row) {

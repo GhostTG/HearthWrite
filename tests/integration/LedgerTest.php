@@ -326,8 +326,10 @@ final class LedgerTest extends HearthwriteTestCase {
     }
 
     public function test_the_gift_key_is_derived_from_the_observed_balance() {
-        hw_embers_grant($this->user_id, 50, 'test', hw_ledger_key(['test', 'grantkey', $this->user_id]));
-        $before = hw_embers_balance($this->user_id);
+        // Hearth gifts spend Wisps. The key is anchored to the balance both
+        // requests would have observed, so a double-submit cannot mint a second spend.
+        hw_wisps_grant($this->user_id, 50, 'test', hw_ledger_key(['test', 'grantkey', $this->user_id]));
+        $before = hw_wisps_balance($this->user_id);
 
         hw_embers_gift_hearth($this->user_id, 5);
 
@@ -341,13 +343,13 @@ final class LedgerTest extends HearthwriteTestCase {
         // Locks the anchor. A random suffix here would satisfy the UNIQUE index
         // while providing no protection at all.
         $this->assertSame(
-            hw_ledger_key(['emb_hearth_gift', $this->user_id, 'bal', $before, 'amt', 5]),
+            hw_ledger_key(['wsp_hearth_gift', $this->user_id, 'bal', $before, 'amt', 5]),
             $key
         );
     }
 
     public function test_a_later_deliberate_gift_still_goes_through() {
-        hw_embers_grant($this->user_id, 50, 'test', hw_ledger_key(['test', 'grant50b', $this->user_id]));
+        hw_wisps_grant($this->user_id, 50, 'test', hw_ledger_key(['test', 'grant50b', $this->user_id]));
 
         hw_embers_gift_hearth($this->user_id, 5);
         $second = hw_embers_gift_hearth($this->user_id, 7);
@@ -356,7 +358,7 @@ final class LedgerTest extends HearthwriteTestCase {
         // repeat gifting is still possible.
         $this->assertTrue($second['ok']);
         $this->assertEmpty($second['duplicate'] ?? false);
-        $this->assertSame(38, hw_embers_balance($this->user_id));
+        $this->assertSame(38, hw_wisps_balance($this->user_id));
     }
 
     public function test_a_refired_xp_hook_does_not_mint_embers_twice() {

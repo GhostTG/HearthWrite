@@ -578,8 +578,8 @@ function hw_explore_diag_enabled() {
     return current_user_can('manage_options')
         && defined('WP_DEBUG')
         && WP_DEBUG
-        && !empty($_GET['hw_explore_diag'])
-        && (string) $_GET['hw_explore_diag'] === '1';
+        && !empty($_GET['hw_explore_diag']) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
+        && (string) $_GET['hw_explore_diag'] === '1'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
 }
 
 add_action('admin_init', static function () {
@@ -1476,12 +1476,12 @@ function hw_explore_admin_screen() {
     if (!current_user_can('manage_options')) {
         return;
     }
-    if (isset($_GET['hw_explore_backfill'])) {
+    if (isset($_GET['hw_explore_backfill'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
         echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Explore backfill completed.', 'default') . '</p></div>';
     }
-    if (isset($_GET['hw_explore_assigned'])) {
-        $assigned = isset($_GET['assigned']) ? max(0, (int) $_GET['assigned']) : 0;
-        $default_primary = isset($_GET['default_primary']) ? sanitize_key((string) wp_unslash($_GET['default_primary'])) : 'original';
+    if (isset($_GET['hw_explore_assigned'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
+        $assigned = isset($_GET['assigned']) ? max(0, (int) $_GET['assigned']) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
+        $default_primary = isset($_GET['default_primary']) ? sanitize_key((string) wp_unslash($_GET['default_primary'])) : 'original'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
         $label = $default_primary === 'fanfiction' ? __('Fanfiction', 'default') : __('Original', 'default');
         echo '<div class="notice notice-success is-dismissible"><p>' . esc_html(sprintf(__('Assigned default %1$s to %2$d stories missing a primary category, then reran backfill.', 'default'), $label, $assigned)) . '</p></div>';
     }
@@ -1698,10 +1698,10 @@ function hw_explore_enqueue_assets() {
         if (is_string($js) && $js !== '') wp_add_inline_script('hw-explore', $js);
     }
     $visual_dummy = (defined('HW_EXPLORE_VISUAL_DUMMY') && HW_EXPLORE_VISUAL_DUMMY)
-        || (isset($_GET['hw_explore_dummy']) && (string) $_GET['hw_explore_dummy'] === '1');
+        || (isset($_GET['hw_explore_dummy']) && (string) $_GET['hw_explore_dummy'] === '1'); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
     $pad_empty_grid = $visual_dummy
         || (defined('HW_EXPLORE_PAD_EMPTY') && HW_EXPLORE_PAD_EMPTY)
-        || (isset($_GET['hw_explore_pad']) && (string) $_GET['hw_explore_pad'] === '1');
+        || (isset($_GET['hw_explore_pad']) && (string) $_GET['hw_explore_pad'] === '1'); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
     wp_localize_script('hw-explore', 'HearthwriteExplore', [
         'storiesEndpoint' => esc_url_raw(rest_url('hw/v1/explore/stories')),
         'filtersEndpoint' => esc_url_raw(rest_url('hw/v1/explore/filters')),

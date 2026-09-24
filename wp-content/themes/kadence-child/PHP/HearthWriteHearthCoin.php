@@ -352,7 +352,8 @@ if (!function_exists('hw_hearthcoin_escrow_hold')) {
 
         $tbl = $wpdb->prefix . 'hw_hearthcoin_escrows';
         $existing = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$tbl} WHERE idempotency_key=%s LIMIT 1",
+            "SELECT id FROM %i WHERE idempotency_key=%s LIMIT 1",
+            $tbl,
             $idempotency_key
         ));
         if ($existing > 0) {
@@ -405,7 +406,7 @@ if (!function_exists('hw_hearthcoin_escrow_get')) {
             return null;
         }
         $tbl = $wpdb->prefix . 'hw_hearthcoin_escrows';
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$tbl} WHERE id=%d LIMIT 1", $escrow_id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d LIMIT 1", $tbl, $escrow_id), ARRAY_A);
         return is_array($row) ? $row : null;
     }
 }
@@ -556,7 +557,8 @@ if (!function_exists('hw_hearthcoin_escrow_hold_internal')) {
 
         $tbl = $wpdb->prefix . 'hw_hearthcoin_escrows';
         $existing = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$tbl} WHERE idempotency_key=%s LIMIT 1",
+            "SELECT id FROM %i WHERE idempotency_key=%s LIMIT 1",
+            $tbl,
             $idempotency_key
         ));
         if ($existing > 0) {

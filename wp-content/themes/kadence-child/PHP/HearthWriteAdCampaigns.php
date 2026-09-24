@@ -108,7 +108,8 @@ if (!function_exists('hw_ad_campaigns_seed_slots')) {
         foreach (hw_ad_campaign_placements() as $placement => $spec) {
             $key = sanitize_key((string) ($spec['slot_key'] ?? $placement));
             $exists = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT id FROM {$tbl} WHERE slot_key = %s LIMIT 1",
+                "SELECT id FROM %i WHERE slot_key = %s LIMIT 1",
+                $tbl,
                 $key
             ));
             if ($exists > 0) {
@@ -151,7 +152,8 @@ if (!function_exists('hw_ad_campaign_slot_id')) {
         $tbl = hw_marketplace_table('hw_ad_slots');
         $placement = sanitize_key($placement);
         $id = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$tbl} WHERE slot_key = %s OR placement = %s LIMIT 1",
+            "SELECT id FROM %i WHERE slot_key = %s OR placement = %s LIMIT 1",
+            $tbl,
             $placement,
             $placement
         ));
@@ -364,7 +366,7 @@ if (!function_exists('hw_ad_campaign_create')) {
         }
 
         $campaign = hw_ad_campaign_row_to_dto((array) $wpdb->get_row(
-            $wpdb->prepare("SELECT * FROM {$bids} WHERE id = %d", (int) $wpdb->insert_id),
+            $wpdb->prepare("SELECT * FROM %i WHERE id = %d", $bids, (int) $wpdb->insert_id),
             ARRAY_A
         ));
 
@@ -438,7 +440,8 @@ if (!function_exists('hw_ad_campaign_list_for_user')) {
             return [];
         }
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM {$bids} WHERE bidder_id = %d ORDER BY id DESC LIMIT 50",
+            "SELECT * FROM %i WHERE bidder_id = %d ORDER BY id DESC LIMIT 50",
+            $bids,
             $user_id
         ), ARRAY_A);
         $out = [];
@@ -472,7 +475,8 @@ if (!function_exists('hw_ad_campaign_set_status')) {
         }
         $bids = hw_marketplace_table('hw_ad_bids');
         $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$bids} WHERE id = %d AND bidder_id = %d LIMIT 1",
+            "SELECT * FROM %i WHERE id = %d AND bidder_id = %d LIMIT 1",
+            $bids,
             $campaign_id,
             $user_id
         ), ARRAY_A);
@@ -529,7 +533,7 @@ if (!function_exists('hw_ad_campaign_set_status')) {
             ['%s', '%s'],
             ['%d']
         );
-        $fresh = (array) $wpdb->get_row($wpdb->prepare("SELECT * FROM {$bids} WHERE id = %d", $campaign_id), ARRAY_A);
+        $fresh = (array) $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $bids, $campaign_id), ARRAY_A);
         return [
             'ok' => true,
             'message' => $action === 'cancel'
@@ -566,7 +570,8 @@ if (!function_exists('hw_ad_campaign_community_pool')) {
         }
         $key = 'story_' . $story_id;
         $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$pools} WHERE pool_key = %s OR story_id = %d LIMIT 1",
+            "SELECT * FROM %i WHERE pool_key = %s OR story_id = %d LIMIT 1",
+            $pools,
             $key,
             $story_id
         ), ARRAY_A);
@@ -656,7 +661,8 @@ if (!function_exists('hw_ad_campaign_contribute')) {
         $pool_key = 'story_' . $story_id;
         $now = current_time('mysql');
         $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$pools} WHERE pool_key = %s LIMIT 1",
+            "SELECT * FROM %i WHERE pool_key = %s LIMIT 1",
+            $pools,
             $pool_key
         ), ARRAY_A);
         $owner_id = (int) get_post_field('post_author', $story_id);
@@ -728,7 +734,8 @@ if (!function_exists('hw_ad_campaign_ensure_community_bid')) {
         $bids = hw_marketplace_table('hw_ad_bids');
         $owner_id = (int) get_post_field('post_author', $story_id);
         $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$bids} WHERE story_id = %d AND status IN ('open','paused') AND meta_json LIKE %s ORDER BY id DESC LIMIT 1",
+            "SELECT * FROM %i WHERE story_id = %d AND status IN ('open','paused') AND meta_json LIKE %s ORDER BY id DESC LIMIT 1",
+            $bids,
             $story_id,
             '%"source":"community"%'
         ), ARRAY_A);
@@ -803,12 +810,13 @@ if (!function_exists('hw_ad_campaign_active_for_surface')) {
         }
         $now = current_time('mysql');
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM {$bids}
+            "SELECT * FROM %i
              WHERE status = 'open'
                AND (period_start IS NULL OR period_start <= %s)
                AND (period_end IS NULL OR period_end >= %s)
              ORDER BY amount_embers DESC
              LIMIT 24",
+            $bids,
             $now,
             $now
         ), ARRAY_A);
@@ -853,7 +861,8 @@ if (!function_exists('hw_ad_campaign_record_impression')) {
         $impressions = hw_marketplace_table('hw_ad_impressions');
         $day = current_time('Y-m-d');
         $exists = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$impressions} WHERE bid_id = %d AND viewer_id = %d AND DATE(created_at) = %s LIMIT 1",
+            "SELECT id FROM %i WHERE bid_id = %d AND viewer_id = %d AND DATE(created_at) = %s LIMIT 1",
+            $impressions,
             $bid_id,
             $viewer_id,
             $day
@@ -875,7 +884,7 @@ if (!function_exists('hw_ad_campaign_record_impression')) {
         );
 
         $bids = hw_marketplace_table('hw_ad_bids');
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$bids} WHERE id = %d", $bid_id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $bids, $bid_id), ARRAY_A);
         if (!is_array($row)) {
             return;
         }
@@ -900,7 +909,8 @@ if (!function_exists('hw_ad_campaign_record_impression')) {
             $story_id = (int) $row['story_id'];
             $pools = hw_marketplace_table('hw_ad_sponsor_pools');
             $wpdb->query($wpdb->prepare(
-                "UPDATE {$pools} SET spent_embers = spent_embers + %d, updated_at = %s WHERE story_id = %d OR pool_key = %s",
+                "UPDATE %i SET spent_embers = spent_embers + %d, updated_at = %s WHERE story_id = %d OR pool_key = %s",
+                $pools,
                 $cost,
                 current_time('mysql'),
                 $story_id,

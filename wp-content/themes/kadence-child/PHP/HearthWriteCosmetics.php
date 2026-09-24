@@ -326,7 +326,8 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             $slug = sanitize_key((string) $row['slug']);
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $existing = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT id FROM {$tbl} WHERE slug = %s LIMIT 1",
+                "SELECT id FROM %i WHERE slug = %s LIMIT 1",
+                $tbl,
                 $slug
             ));
             if ($existing > 0) {
@@ -384,7 +385,8 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             $rule_key = sanitize_key((string) $rule['rule_key']);
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $exists = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT id FROM {$rules_tbl} WHERE rule_key = %s LIMIT 1",
+                "SELECT id FROM %i WHERE rule_key = %s LIMIT 1",
+                $rules_tbl,
                 $rule_key
             ));
             if ($exists > 0) {
@@ -464,7 +466,7 @@ if (!function_exists('hw_cosmetics_get_item')) {
         }
         $tbl = hw_cosmetics_table('hw_cosmetic_items');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$tbl} WHERE id = %d LIMIT 1", $item_id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d LIMIT 1", $tbl, $item_id), ARRAY_A);
         return hw_cosmetics_normalize_item($row);
     }
 }
@@ -481,7 +483,7 @@ if (!function_exists('hw_cosmetics_get_item_by_slug')) {
         }
         $tbl = hw_cosmetics_table('hw_cosmetic_items');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$tbl} WHERE slug = %s LIMIT 1", $slug), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE slug = %s LIMIT 1", $tbl, $slug), ARRAY_A);
         return hw_cosmetics_normalize_item($row);
     }
 }
@@ -534,7 +536,8 @@ if (!function_exists('hw_cosmetics_user_owns')) {
         $tbl = hw_cosmetics_table('hw_cosmetic_inventory');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         return (bool) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$tbl} WHERE user_id = %d AND item_id = %d LIMIT 1",
+            "SELECT id FROM %i WHERE user_id = %d AND item_id = %d LIMIT 1",
+            $tbl,
             $user_id,
             $item_id
         ));
@@ -709,7 +712,8 @@ if (!function_exists('hw_cosmetics_equip')) {
         $now = current_time('mysql');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $existing = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$tbl} WHERE user_id = %d AND category = %s LIMIT 1",
+            "SELECT id FROM %i WHERE user_id = %d AND category = %s LIMIT 1",
+            $tbl,
             $user_id,
             $category
         ));
@@ -787,9 +791,11 @@ if (!function_exists('hw_cosmetics_equipped_map')) {
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT e.category AS eq_category, i.*
-             FROM {$eq} e
-             INNER JOIN {$items} i ON i.id = e.item_id
+             FROM %i e
+             INNER JOIN %i i ON i.id = e.item_id
              WHERE e.user_id = %d AND e.item_id > 0",
+            $eq,
+            $items,
             $user_id
         ), ARRAY_A);
         $out = [];
@@ -831,11 +837,13 @@ if (!function_exists('hw_cosmetics_showcase_get')) {
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT s.slot, i.*
-             FROM {$show} s
-             INNER JOIN {$items} i ON i.id = s.item_id
+             FROM %i s
+             INNER JOIN %i i ON i.id = s.item_id
              WHERE s.user_id = %d AND s.item_id > 0
              ORDER BY s.slot ASC
              LIMIT 3",
+            $show,
+            $items,
             $user_id
         ), ARRAY_A);
         $out = [];
@@ -981,10 +989,12 @@ if (!function_exists('hw_cosmetics_inventory_list')) {
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT i.*, inv.acquired_via, inv.acquired_at
-             FROM {$inv} inv
-             INNER JOIN {$items} i ON i.id = inv.item_id
+             FROM %i inv
+             INNER JOIN %i i ON i.id = inv.item_id
              WHERE inv.user_id = %d
              ORDER BY inv.acquired_at DESC, i.id DESC",
+            $inv,
+            $items,
             $user_id
         ), ARRAY_A);
         $equipped = hw_cosmetics_equipped_map($user_id);

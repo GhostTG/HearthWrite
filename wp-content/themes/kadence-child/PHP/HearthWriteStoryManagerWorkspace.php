@@ -508,7 +508,8 @@ if (!function_exists('hw_story_manager_ajax_details_save')) {
         }
         $warnings = [];
         if (isset($_POST['content_warnings'])) {
-            foreach ((array) wp_unslash($_POST['content_warnings']) as $warning) {
+            $raw_warnings = wp_unslash($_POST['content_warnings']); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per value below.
+            foreach ((array) $raw_warnings as $warning) {
                 $warning = sanitize_text_field((string) $warning);
                 if ($warning !== '') {
                     $warnings[] = $warning;
@@ -548,7 +549,10 @@ if (!function_exists('hw_story_manager_ajax_details_save')) {
             if (!in_array($publication, ['draft', 'publish', 'private'], true)) {
                 wp_send_json_error(['message' => 'Invalid publication status.']);
             }
-            if ((string) ($_POST['confirm_publication'] ?? '') !== '1') {
+            $confirm = isset($_POST['confirm_publication'])
+                ? sanitize_text_field(wp_unslash((string) $_POST['confirm_publication']))
+                : '';
+            if ($confirm !== '1') {
                 wp_send_json_error(['message' => 'Confirm the publication change.']);
             }
             wp_update_post(['ID' => $story_id, 'post_status' => $publication]);
@@ -588,10 +592,15 @@ if (!function_exists('hw_story_manager_ajax_media_upload')) {
     function hw_story_manager_ajax_media_upload() {
         hw_story_manager_require_author();
         hw_story_manager_story_id();
-        if (empty($_FILES['file']) || empty($_FILES['file']['tmp_name']) || !is_uploaded_file($_FILES['file']['tmp_name'])) {
+        $tmp = isset($_FILES['file']['tmp_name']) ? sanitize_text_field((string) $_FILES['file']['tmp_name']) : '';
+        if ($tmp === '' || !is_uploaded_file($tmp)) {
             wp_send_json_error(['message' => 'No image received.']);
         }
-        $file = $_FILES['file'];
+        $file = [
+            'tmp_name' => $tmp,
+            'size' => isset($_FILES['file']['size']) ? absint($_FILES['file']['size']) : 0,
+            'name' => isset($_FILES['file']['name']) ? sanitize_file_name(wp_unslash((string) $_FILES['file']['name'])) : '',
+        ];
         if ((int) ($file['size'] ?? 0) > 5 * 1024 * 1024) {
             wp_send_json_error(['message' => 'Image must be 5MB or smaller.']);
         }

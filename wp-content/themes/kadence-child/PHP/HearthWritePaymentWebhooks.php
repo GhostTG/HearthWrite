@@ -315,7 +315,8 @@ if (!function_exists('hw_payment_event_claim')) {
 
         $existing = $wpdb->get_row(
             $wpdb->prepare(
-                "SELECT id, status FROM {$table} WHERE provider = %s AND event_id = %s LIMIT 1",
+                "SELECT id, status FROM %i WHERE provider = %s AND event_id = %s LIMIT 1",
+                $table,
                 $provider,
                 $event_id
             ),
@@ -327,7 +328,8 @@ if (!function_exists('hw_payment_event_claim')) {
         }
 
         $wpdb->query($wpdb->prepare(
-            "UPDATE {$table} SET attempts = attempts + 1 WHERE id = %d",
+            "UPDATE %i SET attempts = attempts + 1 WHERE id = %d",
+            $table,
             (int) $existing['id']
         ));
 

@@ -146,7 +146,8 @@ if (!function_exists('hw_user_is_blocked')) {
         $tbl = hw_social_table('hw_user_blocks');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $row = $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$tbl} WHERE blocker_id=%d AND blocked_id=%d LIMIT 1",
+            "SELECT id FROM %i WHERE blocker_id=%d AND blocked_id=%d LIMIT 1",
+            $tbl,
             $blocker_id,
             $blocked_id
         ));
@@ -186,7 +187,8 @@ if (!function_exists('hw_user_follow_toggle')) {
         $tbl = hw_social_table('hw_user_follows');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $existing = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$tbl} WHERE follower_id=%d AND followee_id=%d",
+            "SELECT id FROM %i WHERE follower_id=%d AND followee_id=%d",
+            $tbl,
             $follower_id,
             $followee_id
         ));
@@ -224,7 +226,8 @@ if (!function_exists('hw_user_is_following')) {
         $tbl = hw_social_table('hw_user_follows');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         return (bool) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$tbl} WHERE follower_id=%d AND followee_id=%d LIMIT 1",
+            "SELECT id FROM %i WHERE follower_id=%d AND followee_id=%d LIMIT 1",
+            $tbl,
             absint($follower_id),
             absint($followee_id)
         ));
@@ -242,7 +245,8 @@ if (!function_exists('hw_user_are_friends')) {
         $tbl = hw_social_table('hw_user_friendships');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         return (bool) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$tbl} WHERE user_id=%d AND friend_id=%d LIMIT 1",
+            "SELECT id FROM %i WHERE user_id=%d AND friend_id=%d LIMIT 1",
+            $tbl,
             $user_a,
             $user_b
         ));
@@ -266,7 +270,8 @@ if (!function_exists('hw_user_friend_request_status')) {
         $tbl = hw_social_table('hw_user_friend_requests');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT requester_id, recipient_id, status FROM {$tbl} WHERE (requester_id=%d AND recipient_id=%d) OR (requester_id=%d AND recipient_id=%d) LIMIT 1",
+            "SELECT requester_id, recipient_id, status FROM %i WHERE (requester_id=%d AND recipient_id=%d) OR (requester_id=%d AND recipient_id=%d) LIMIT 1",
+            $tbl,
             $viewer_id,
             $target_id,
             $target_id,
@@ -307,7 +312,8 @@ if (!function_exists('hw_user_friend_request_send')) {
         $now = current_time('mysql');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $existing = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$tbl} WHERE requester_id=%d AND recipient_id=%d LIMIT 1",
+            "SELECT * FROM %i WHERE requester_id=%d AND recipient_id=%d LIMIT 1",
+            $tbl,
             $requester_id,
             $recipient_id
         ), ARRAY_A);
@@ -375,7 +381,8 @@ if (!function_exists('hw_user_friend_request_respond')) {
         $tbl = hw_social_table('hw_user_friend_requests');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$tbl} WHERE requester_id=%d AND recipient_id=%d AND status='pending' LIMIT 1",
+            "SELECT * FROM %i WHERE requester_id=%d AND recipient_id=%d AND status='pending' LIMIT 1",
+            $tbl,
             $requester_id,
             $recipient_id
         ), ARRAY_A);
@@ -462,7 +469,8 @@ if (!function_exists('hw_user_block_toggle')) {
         $tbl = hw_social_table('hw_user_blocks');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $existing = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$tbl} WHERE blocker_id=%d AND blocked_id=%d",
+            "SELECT id FROM %i WHERE blocker_id=%d AND blocked_id=%d",
+            $tbl,
             $blocker_id,
             $blocked_id
         ));
@@ -542,7 +550,8 @@ if (!function_exists('hw_social_follow_list')) {
         if ($mode === 'followers') {
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $ids = $wpdb->get_col($wpdb->prepare(
-                "SELECT follower_id FROM {$tbl} WHERE followee_id=%d ORDER BY created_at DESC LIMIT %d OFFSET %d",
+                "SELECT follower_id FROM %i WHERE followee_id=%d ORDER BY created_at DESC LIMIT %d OFFSET %d",
+                $tbl,
                 $user_id,
                 $per_page,
                 $offset
@@ -550,7 +559,8 @@ if (!function_exists('hw_social_follow_list')) {
         } else {
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $ids = $wpdb->get_col($wpdb->prepare(
-                "SELECT followee_id FROM {$tbl} WHERE follower_id=%d ORDER BY created_at DESC LIMIT %d OFFSET %d",
+                "SELECT followee_id FROM %i WHERE follower_id=%d ORDER BY created_at DESC LIMIT %d OFFSET %d",
+                $tbl,
                 $user_id,
                 $per_page,
                 $offset
@@ -575,7 +585,8 @@ if (!function_exists('hw_social_friend_list')) {
         $tbl = hw_social_table('hw_user_friendships');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT friend_id FROM {$tbl} WHERE user_id=%d ORDER BY created_at DESC LIMIT %d OFFSET %d",
+            "SELECT friend_id FROM %i WHERE user_id=%d ORDER BY created_at DESC LIMIT %d OFFSET %d",
+            $tbl,
             $user_id,
             $per_page,
             $offset
@@ -596,12 +607,14 @@ if (!function_exists('hw_social_friend_requests_list')) {
         $tbl = hw_social_table('hw_user_friend_requests');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $incoming_rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT requester_id, created_at FROM {$tbl} WHERE recipient_id=%d AND status='pending' ORDER BY created_at DESC LIMIT 50",
+            "SELECT requester_id, created_at FROM %i WHERE recipient_id=%d AND status='pending' ORDER BY created_at DESC LIMIT 50",
+            $tbl,
             $user_id
         ), ARRAY_A);
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $outgoing_rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT recipient_id, created_at FROM {$tbl} WHERE requester_id=%d AND status='pending' ORDER BY created_at DESC LIMIT 50",
+            "SELECT recipient_id, created_at FROM %i WHERE requester_id=%d AND status='pending' ORDER BY created_at DESC LIMIT 50",
+            $tbl,
             $user_id
         ), ARRAY_A);
         $incoming = [];
@@ -628,7 +641,8 @@ if (!function_exists('hw_social_block_list')) {
         $tbl = hw_social_table('hw_user_blocks');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT blocked_id FROM {$tbl} WHERE blocker_id=%d ORDER BY created_at DESC LIMIT 100",
+            "SELECT blocked_id FROM %i WHERE blocker_id=%d ORDER BY created_at DESC LIMIT 100",
+            $tbl,
             $blocker_id
         ));
         $out = [];

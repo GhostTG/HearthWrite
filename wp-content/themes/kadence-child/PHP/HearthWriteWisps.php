@@ -115,10 +115,11 @@ if (!function_exists('hw_wisps_daily_earned')) {
         $day = current_time('Y-m-d');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         return max(0, (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COALESCE(SUM(amount_cents), 0) FROM {$tbl}
+            "SELECT COALESCE(SUM(amount_cents), 0) FROM %i
             WHERE account_id=%d AND account_type=%s AND currency=%s
             AND entry_type IN ('grant','escrow_refund','escrow_release')
             AND amount_cents > 0 AND DATE(created_at)=%s",
+            $tbl,
             $user_id,
             HW_WISPS_ACCOUNT,
             HW_WISPS_CURRENCY,

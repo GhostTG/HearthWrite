@@ -69,7 +69,8 @@ if (!function_exists('hw_community_user_rep')) {
             return 0;
         }
         return max(0, (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT score FROM {$t} WHERE user_id=%d AND scope_type=%s AND scope_id=%d",
+            "SELECT score FROM %i WHERE user_id=%d AND scope_type=%s AND scope_id=%d",
+            $t,
             $user_id,
             $scope_type,
             $scope_id
@@ -93,7 +94,8 @@ if (!function_exists('hw_community_user_rep_breakdown')) {
             return [];
         }
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT scope_type, scope_id, score FROM {$t} WHERE user_id=%d AND score>0 ORDER BY score DESC LIMIT %d",
+            "SELECT scope_type, scope_id, score FROM %i WHERE user_id=%d AND score>0 ORDER BY score DESC LIMIT %d",
+            $t,
             $user_id,
             $limit
         ), ARRAY_A);
@@ -124,7 +126,8 @@ if (!function_exists('hw_community_scope_for_target')) {
         }
         if ($target_type === 'topic') {
             $row = $wpdb->get_row($wpdb->prepare(
-                'SELECT scope_type, scope_id FROM ' . hw_community_table('hw_community_topics') . ' WHERE id=%d',
+                'SELECT scope_type, scope_id FROM %i WHERE id=%d',
+                hw_community_table('hw_community_topics'),
                 $target_id
             ), ARRAY_A);
             if (!$row) {
@@ -138,9 +141,11 @@ if (!function_exists('hw_community_scope_for_target')) {
         if ($target_type === 'reply') {
             $row = $wpdb->get_row($wpdb->prepare(
                 'SELECT t.scope_type, t.scope_id
-                 FROM ' . hw_community_table('hw_community_replies') . ' r
-                 INNER JOIN ' . hw_community_table('hw_community_topics') . ' t ON t.id = r.topic_id
+                 FROM %i r
+                 INNER JOIN %i t ON t.id = r.topic_id
                  WHERE r.id=%d',
+                hw_community_table('hw_community_replies'),
+                hw_community_table('hw_community_topics'),
                 $target_id
             ), ARRAY_A);
             if (!$row) {
@@ -153,7 +158,8 @@ if (!function_exists('hw_community_scope_for_target')) {
         }
         if ($target_type === 'story_art' && function_exists('hw_story_art_table')) {
             $row = $wpdb->get_row($wpdb->prepare(
-                'SELECT story_id FROM ' . hw_story_art_table('hw_story_art_tab') . ' WHERE id=%d',
+                'SELECT story_id FROM %i WHERE id=%d',
+                hw_story_art_table('hw_story_art_tab'),
                 $target_id
             ), ARRAY_A);
             if (!$row) {
@@ -347,16 +353,19 @@ if (!function_exists('hw_community_recalc_scope_reputation')) {
         $rep_t = hw_community_table('hw_community_reputation');
 
         $topics = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$topics_t} WHERE author_user_id=%d AND scope_type=%s AND scope_id=%d AND status<>'hidden'",
+            "SELECT COUNT(*) FROM %i WHERE author_user_id=%d AND scope_type=%s AND scope_id=%d AND status<>'hidden'",
+            $topics_t,
             $user_id,
             $scope_type,
             $scope_id
         ));
         $replies = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$replies_t} r
-             INNER JOIN {$topics_t} t ON t.id = r.topic_id
+            "SELECT COUNT(*) FROM %i r
+             INNER JOIN %i t ON t.id = r.topic_id
              WHERE r.author_user_id=%d AND t.scope_type=%s AND t.scope_id=%d
                AND r.status<>'hidden' AND t.status<>'hidden'",
+            $replies_t,
+            $topics_t,
             $user_id,
             $scope_type,
             $scope_id
@@ -365,14 +374,17 @@ if (!function_exists('hw_community_recalc_scope_reputation')) {
             ? hw_community_trust_eligible_net_votes_received($user_id, $scope_type, $scope_id)
             : ((int) $wpdb->get_var($wpdb->prepare(
                 "SELECT COALESCE(SUM(up_count),0) - COALESCE(SUM(down_count),0) FROM (
-                    SELECT up_count, down_count FROM {$topics_t}
+                    SELECT up_count, down_count FROM %i
                       WHERE author_user_id=%d AND scope_type=%s AND scope_id=%d AND status<>'hidden'
                     UNION ALL
-                    SELECT r.up_count, r.down_count FROM {$replies_t} r
-                      INNER JOIN {$topics_t} t ON t.id = r.topic_id
+                    SELECT r.up_count, r.down_count FROM %i r
+                      INNER JOIN %i t ON t.id = r.topic_id
                       WHERE r.author_user_id=%d AND t.scope_type=%s AND t.scope_id=%d
                         AND r.status<>'hidden' AND t.status<>'hidden'
                 ) x",
+                $topics_t,
+                $replies_t,
+                $topics_t,
                 $user_id,
                 $scope_type,
                 $scope_id,
@@ -381,15 +393,19 @@ if (!function_exists('hw_community_recalc_scope_reputation')) {
                 $scope_id
             )));
         $react_received = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$react_t} rx
-             LEFT JOIN {$topics_t} t ON rx.target_type='topic' AND rx.target_id=t.id
-             LEFT JOIN {$replies_t} p ON rx.target_type='reply' AND rx.target_id=p.id
-             LEFT JOIN {$topics_t} tp ON p.topic_id = tp.id
+            "SELECT COUNT(*) FROM %i rx
+             LEFT JOIN %i t ON rx.target_type='topic' AND rx.target_id=t.id
+             LEFT JOIN %i p ON rx.target_type='reply' AND rx.target_id=p.id
+             LEFT JOIN %i tp ON p.topic_id = tp.id
              WHERE rx.user_id<>%d
                AND (
                  (t.author_user_id=%d AND t.scope_type=%s AND t.scope_id=%d AND t.status<>'hidden')
                  OR (p.author_user_id=%d AND tp.scope_type=%s AND tp.scope_id=%d AND p.status<>'hidden' AND tp.status<>'hidden')
                )",
+            $react_t,
+            $topics_t,
+            $replies_t,
+            $topics_t,
             $user_id,
             $user_id,
             $scope_type,
@@ -402,7 +418,8 @@ if (!function_exists('hw_community_recalc_scope_reputation')) {
         $score = hw_community_score_from_parts($topics, $replies, $net_votes, $react_received);
         $now = current_time('mysql');
         $existing = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$rep_t} WHERE user_id=%d AND scope_type=%s AND scope_id=%d",
+            "SELECT id FROM %i WHERE user_id=%d AND scope_type=%s AND scope_id=%d",
+            $rep_t,
             $user_id,
             $scope_type,
             $scope_id
@@ -465,15 +482,17 @@ if (!function_exists('hw_community_trust_arena_participation_bonus')) {
         }
         $window_days = max(30, (int) apply_filters('hw_community_trust_arena_window_days', 90, $user_id));
         $distinct = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT prompt_id) FROM {$subs}
+            "SELECT COUNT(DISTINCT prompt_id) FROM %i
              WHERE user_id=%d AND status='published'
                AND submitted_at >= (NOW() - INTERVAL %d DAY)",
+            $subs,
             $user_id,
             $window_days
         ));
         $votes_received = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COALESCE(SUM(vote_count),0) FROM {$subs}
+            "SELECT COALESCE(SUM(vote_count),0) FROM %i
              WHERE user_id=%d AND status='published'",
+            $subs,
             $user_id
         ));
         $part = min(48, $distinct * 8);
@@ -501,7 +520,8 @@ if (!function_exists('hw_community_trust_review_net_votes')) {
         if (in_array('upvote_count', $cols, true) && in_array('downvote_count', $cols, true)) {
             return (int) $wpdb->get_var($wpdb->prepare(
                 "SELECT COALESCE(SUM(upvote_count),0) - COALESCE(SUM(downvote_count),0)
-                 FROM {$reviews} WHERE user_id=%d",
+                 FROM %i WHERE user_id=%d",
+                $reviews,
                 $user_id
             ));
         }
@@ -511,10 +531,12 @@ if (!function_exists('hw_community_trust_review_net_votes')) {
         }
         return (int) $wpdb->get_var($wpdb->prepare(
             "SELECT COALESCE(SUM(v.vote_value),0)
-             FROM {$votes} v
-             INNER JOIN {$reviews} r ON r.id = v.review_id OR r.review_id = v.review_id
+             FROM %i v
+             INNER JOIN %i r ON r.id = v.review_id OR r.review_id = v.review_id
              WHERE r.user_id=%d
                AND (v.user_id IS NULL OR v.user_id=0 OR v.user_id<>%d)",
+            $votes,
+            $reviews,
             $user_id,
             $user_id
         ));
@@ -535,8 +557,9 @@ if (!function_exists('hw_community_trust_chapter_comment_net_votes')) {
         }
         return (int) $wpdb->get_var($wpdb->prepare(
             "SELECT COALESCE(SUM(up_count),0) - COALESCE(SUM(down_count),0)
-             FROM {$comments}
+             FROM %i
              WHERE user_id=%d AND status IN ('visible','approved')",
+            $comments,
             $user_id
         ));
     }
@@ -566,7 +589,8 @@ if (!function_exists('hw_community_sync_global_reputation_row')) {
         )));
         $now = current_time('mysql');
         $existing = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$rep_t} WHERE user_id=%d AND scope_type='global' AND scope_id=0",
+            "SELECT id FROM %i WHERE user_id=%d AND scope_type='global' AND scope_id=0",
+            $rep_t,
             $user_id
         ));
         $payload = [
@@ -611,7 +635,8 @@ if (!function_exists('hw_community_refresh_total_reputation')) {
                         COALESCE(SUM(replies_count),0) AS replies_count,
                         COALESCE(SUM(upvotes_received),0) AS upvotes_received,
                         COALESCE(SUM(reactions_received),0) AS reactions_received
-                 FROM {$rep_t} WHERE user_id=%d",
+                 FROM %i WHERE user_id=%d",
+                $rep_t,
                 $user_id
             ), ARRAY_A);
             $total = max(0, min(5000, (int) ($row['score'] ?? 0)));
@@ -651,12 +676,15 @@ if (!function_exists('hw_community_recalc_user_reputation')) {
         $replies_t = hw_community_table('hw_community_replies');
         $scopes = $wpdb->get_results($wpdb->prepare(
             "SELECT DISTINCT scope_type, scope_id FROM (
-                SELECT scope_type, scope_id FROM {$topics_t} WHERE author_user_id=%d
+                SELECT scope_type, scope_id FROM %i WHERE author_user_id=%d
                 UNION
-                SELECT t.scope_type, t.scope_id FROM {$replies_t} r
-                  INNER JOIN {$topics_t} t ON t.id = r.topic_id
+                SELECT t.scope_type, t.scope_id FROM %i r
+                  INNER JOIN %i t ON t.id = r.topic_id
                   WHERE r.author_user_id=%d
             ) s",
+            $topics_t,
+            $replies_t,
+            $topics_t,
             $user_id,
             $user_id
         ), ARRAY_A);
@@ -685,7 +713,8 @@ add_action('hw_chapter_comment_voted', static function ($comment_id) {
         return;
     }
     $author = (int) $wpdb->get_var($wpdb->prepare(
-        'SELECT user_id FROM ' . hw_table_name('hw_chapter_comments') . ' WHERE id=%d',
+        'SELECT user_id FROM %i WHERE id=%d',
+        hw_table_name('hw_chapter_comments'),
         $comment_id
     ));
     if ($author > 0) {

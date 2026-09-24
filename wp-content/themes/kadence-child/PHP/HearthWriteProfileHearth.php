@@ -115,7 +115,8 @@ if (!function_exists('hw_profile_favorite_books')) {
             return [];
         }
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT story_id FROM {$tbl} WHERE reader_key=%s AND interaction_type='favorite' ORDER BY updated_at DESC LIMIT %d",
+            "SELECT story_id FROM %i WHERE reader_key=%s AND interaction_type='favorite' ORDER BY updated_at DESC LIMIT %d",
+            $tbl,
             'user_' . $user_id,
             max(1, min(12, (int) $limit))
         ), ARRAY_A);
@@ -195,9 +196,10 @@ if (!function_exists('hw_profile_hearth_stats')) {
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $ltbl)) === $ltbl) {
                 // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                 $sum = $wpdb->get_var($wpdb->prepare(
-                    "SELECT COALESCE(SUM(ABS(amount_cents)), 0) FROM {$ltbl}
+                    "SELECT COALESCE(SUM(ABS(amount_cents)), 0) FROM %i
                      WHERE account_id=%d AND account_type=%s AND currency=%s AND entry_type='spend'
                      AND idempotency_key LIKE %s",
+                    $ltbl,
                     $user_id,
                     HW_EMBERS_ACCOUNT,
                     HW_EMBERS_CURRENCY,
@@ -245,7 +247,8 @@ if (!function_exists('hw_profile_guestbook_list')) {
         }
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM {$tbl} WHERE profile_user_id=%d AND status='visible' ORDER BY created_at DESC LIMIT %d",
+            "SELECT * FROM %i WHERE profile_user_id=%d AND status='visible' ORDER BY created_at DESC LIMIT %d",
+            $tbl,
             $profile_user_id,
             $limit
         ), ARRAY_A);
@@ -370,7 +373,7 @@ add_action('wp_ajax_hw_profile_guestbook_delete', static function () {
     $uid = get_current_user_id();
     $tbl = function_exists('hw_table_name') ? hw_table_name('hw_profile_guestbook') : $wpdb->prefix . 'hw_profile_guestbook';
     // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$tbl} WHERE id=%d", $note_id), ARRAY_A);
+    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d", $tbl, $note_id), ARRAY_A);
     if (!$row || (int) ($row['profile_user_id'] ?? 0) !== $uid) {
         wp_send_json_error(['message' => __('Not allowed', 'default')], 403);
     }

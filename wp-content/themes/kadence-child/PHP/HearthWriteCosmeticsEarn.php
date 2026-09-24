@@ -24,7 +24,8 @@ if (!function_exists('hw_cosmetics_earn_rules_for')) {
         $tbl = hw_cosmetics_table('hw_cosmetic_earn_rules');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM {$tbl} WHERE milestone_type = %s AND is_active = 1",
+            "SELECT * FROM %i WHERE milestone_type = %s AND is_active = 1",
+            $tbl,
             $milestone_type
         ), ARRAY_A);
         $out = [];

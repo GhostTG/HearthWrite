@@ -91,8 +91,8 @@ if (!function_exists('hw_communities_react_shell_active')) {
         if (!hw_communities_react_enabled()) {
             return false;
         }
-        $space = isset($_GET['hw_space']) ? sanitize_key((string) wp_unslash($_GET['hw_space'])) : '';
-        $space_id = isset($_GET['hw_space_id']) ? absint($_GET['hw_space_id']) : 0;
+        $space = isset($_GET['hw_space']) ? sanitize_key((string) wp_unslash($_GET['hw_space'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
+        $space_id = isset($_GET['hw_space_id']) ? absint($_GET['hw_space_id']) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
         if (in_array($space, ['story', 'genre'], true) && $space_id > 0) {
             return false;
         }
@@ -110,8 +110,8 @@ if (!function_exists('hw_communities_prepare_react_island_assets')) {
         $boot = array_merge(hw_social_boot_common(), [
             'restCommunities' => rest_url('hw/v1/social/communities'),
             'restPosts' => rest_url('hw/v1/social/posts'),
-            'communitySlug' => isset($_GET['hw_community']) ? sanitize_title(wp_unslash((string) $_GET['hw_community'])) : '',
-            'postId' => isset($_GET['hw_post']) ? absint(wp_unslash((string) $_GET['hw_post'])) : 0,
+            'communitySlug' => isset($_GET['hw_community']) ? sanitize_title(wp_unslash((string) $_GET['hw_community'])) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
+            'postId' => isset($_GET['hw_post']) ? absint(wp_unslash((string) $_GET['hw_post'])) : 0, // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
         ]);
         wp_add_inline_script('hw-communities-boot', 'window.HearthwriteCommunities=' . wp_json_encode($boot) . ';', 'before');
         if (function_exists('hw_frontend_enqueue_island')) {
@@ -185,7 +185,7 @@ if (!function_exists('hw_feed_prepare_react_island_assets')) {
             'restFeed' => rest_url('hw/v1/social/feed'),
             'restCommunities' => rest_url('hw/v1/social/communities'),
             'restPosts' => rest_url('hw/v1/social/posts'),
-            'postId' => isset($_GET['hw_post']) ? absint(wp_unslash((string) $_GET['hw_post'])) : 0,
+            'postId' => isset($_GET['hw_post']) ? absint(wp_unslash((string) $_GET['hw_post'])) : 0, // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
         ]);
         wp_add_inline_script('hw-feed-boot', 'window.HearthwriteFeed=' . wp_json_encode($boot) . ';', 'before');
         if (function_exists('hw_frontend_enqueue_island')) {
@@ -318,7 +318,7 @@ if (!function_exists('hw_messages_prepare_react_island_assets')) {
         wp_enqueue_script('hw-messages-boot');
         $boot = array_merge(hw_social_boot_common(), [
             'restMessages' => rest_url('hw/v1/social/messages'),
-            'conversationId' => isset($_GET['c']) ? absint($_GET['c']) : 0,
+            'conversationId' => isset($_GET['c']) ? absint($_GET['c']) : 0, // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
         ]);
         wp_add_inline_script('hw-messages-boot', 'window.HearthwriteMessages=' . wp_json_encode($boot) . ';', 'before');
         if (function_exists('hw_frontend_enqueue_island')) {

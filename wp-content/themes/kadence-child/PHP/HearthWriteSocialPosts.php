@@ -253,7 +253,7 @@ if (!function_exists('hw_social_post_row')) {
         }
         $table = hw_social_v2_table('hw_social_posts');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d LIMIT 1", $post_id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d LIMIT 1", $table, $post_id), ARRAY_A);
         return is_array($row) ? $row : null;
     }
 }
@@ -317,7 +317,8 @@ if (!function_exists('hw_social_has_appreciation')) {
         $table = hw_social_v2_table('hw_social_appreciations');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $id = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$table} WHERE target_type = %s AND target_id = %d AND user_id = %d LIMIT 1",
+            "SELECT id FROM %i WHERE target_type = %s AND target_id = %d AND user_id = %d LIMIT 1",
+            $table,
             sanitize_key($target_type),
             absint($target_id),
             absint($user_id)
@@ -358,7 +359,8 @@ if (!function_exists('hw_social_appreciate_toggle')) {
         }
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $count = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$table} WHERE target_type = %s AND target_id = %d",
+            "SELECT COUNT(*) FROM %i WHERE target_type = %s AND target_id = %d",
+            $table,
             $target_type,
             $target_id
         ));
@@ -391,7 +393,7 @@ if (!function_exists('hw_social_post_comment_create')) {
         }
         $posts = hw_social_v2_table('hw_social_posts');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $post = $wpdb->get_row($wpdb->prepare("SELECT id, status, community_id FROM {$posts} WHERE id = %d LIMIT 1", $post_id), ARRAY_A);
+        $post = $wpdb->get_row($wpdb->prepare("SELECT id, status, community_id FROM %i WHERE id = %d LIMIT 1", $posts, $post_id), ARRAY_A);
         if (!$post || ($post['status'] ?? '') !== 'visible') {
             return new WP_Error('missing', 'Post not found.');
         }
@@ -421,10 +423,10 @@ if (!function_exists('hw_social_post_comment_create')) {
             return new WP_Error('db', 'Could not save comment.');
         }
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-        $wpdb->query($wpdb->prepare("UPDATE {$posts} SET comment_count = comment_count + 1 WHERE id = %d", $post_id));
+        $wpdb->query($wpdb->prepare("UPDATE %i SET comment_count = comment_count + 1 WHERE id = %d", $posts, $post_id));
         $cid = (int) $wpdb->insert_id;
         if (function_exists('hw_social_recalc_community_reputation')) {
-            $community_id = (int) $wpdb->get_var($wpdb->prepare("SELECT community_id FROM {$posts} WHERE id = %d", $post_id));
+            $community_id = (int) $wpdb->get_var($wpdb->prepare("SELECT community_id FROM %i WHERE id = %d", $posts, $post_id));
             if ($community_id > 0) {
                 hw_social_recalc_community_reputation($user_id, $community_id);
             }
@@ -439,7 +441,8 @@ if (!function_exists('hw_social_vote_mine')) {
         $table = hw_social_v2_table('hw_social_votes');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $vote = $wpdb->get_var($wpdb->prepare(
-            "SELECT vote FROM {$table} WHERE target_type = %s AND target_id = %d AND user_id = %d LIMIT 1",
+            "SELECT vote FROM %i WHERE target_type = %s AND target_id = %d AND user_id = %d LIMIT 1",
+            $table,
             sanitize_key($target_type),
             absint($target_id),
             absint($user_id)
@@ -456,13 +459,15 @@ if (!function_exists('hw_social_recount_votes')) {
         $votes = hw_social_v2_table('hw_social_votes');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $up = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$votes} WHERE target_type = %s AND target_id = %d AND vote = 1",
+            "SELECT COUNT(*) FROM %i WHERE target_type = %s AND target_id = %d AND vote = 1",
+            $votes,
             $target_type,
             $target_id
         ));
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $down = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$votes} WHERE target_type = %s AND target_id = %d AND vote = -1",
+            "SELECT COUNT(*) FROM %i WHERE target_type = %s AND target_id = %d AND vote = -1",
+            $votes,
             $target_type,
             $target_id
         ));
@@ -499,7 +504,7 @@ if (!function_exists('hw_social_vote_toggle')) {
             ? hw_social_v2_table('hw_social_post_comments')
             : hw_social_v2_table('hw_social_posts');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d LIMIT 1", $target_id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d LIMIT 1", $table, $target_id), ARRAY_A);
         if (!$row || ($row['status'] ?? '') !== 'visible') {
             return new WP_Error('missing', 'Content not found.');
         }
@@ -548,7 +553,8 @@ if (!function_exists('hw_social_vote_toggle')) {
             $posts = hw_social_v2_table('hw_social_posts');
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
             $community_id = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT community_id FROM {$posts} WHERE id = %d",
+                "SELECT community_id FROM %i WHERE id = %d",
+                $posts,
                 (int) ($row['post_id'] ?? 0)
             ));
         }
@@ -575,29 +581,36 @@ if (!function_exists('hw_social_recalc_community_reputation')) {
         $votes = hw_social_v2_table('hw_social_votes');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $topics = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$posts} WHERE author_id = %d AND community_id = %d AND status = 'visible'",
+            "SELECT COUNT(*) FROM %i WHERE author_id = %d AND community_id = %d AND status = 'visible'",
+            $posts,
             $user_id,
             $community_id
         ));
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $replies = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$comments} c
-             INNER JOIN {$posts} p ON p.id = c.post_id
+            "SELECT COUNT(*) FROM %i c
+             INNER JOIN %i p ON p.id = c.post_id
              WHERE c.author_id = %d AND p.community_id = %d AND c.status = 'visible' AND p.status = 'visible'",
+            $comments,
+            $posts,
             $user_id,
             $community_id
         ));
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $up_received = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$votes} v
-             LEFT JOIN {$posts} p ON v.target_type = 'post' AND v.target_id = p.id
-             LEFT JOIN {$comments} c ON v.target_type = 'comment' AND v.target_id = c.id
-             LEFT JOIN {$posts} pc ON c.post_id = pc.id
+            "SELECT COUNT(*) FROM %i v
+             LEFT JOIN %i p ON v.target_type = 'post' AND v.target_id = p.id
+             LEFT JOIN %i c ON v.target_type = 'comment' AND v.target_id = c.id
+             LEFT JOIN %i pc ON c.post_id = pc.id
              WHERE v.vote = 1 AND v.user_id <> %d
                AND (
                  (p.author_id = %d AND p.community_id = %d AND p.status = 'visible')
                  OR (c.author_id = %d AND pc.community_id = %d AND c.status = 'visible' AND pc.status = 'visible')
                )",
+            $votes,
+            $posts,
+            $comments,
+            $posts,
             $user_id,
             $user_id,
             $community_id,
@@ -611,7 +624,8 @@ if (!function_exists('hw_social_recalc_community_reputation')) {
         $now = current_time('mysql');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $existing = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$rep_t} WHERE user_id = %d AND scope_type = %s AND scope_id = %d",
+            "SELECT id FROM %i WHERE user_id = %d AND scope_type = %s AND scope_id = %d",
+            $rep_t,
             $user_id,
             'community',
             $community_id
@@ -689,14 +703,16 @@ if (!function_exists('hw_social_post_comments_list')) {
         $posts = hw_social_v2_table('hw_social_posts');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $community_id = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT community_id FROM {$posts} WHERE id = %d LIMIT 1",
+            "SELECT community_id FROM %i WHERE id = %d LIMIT 1",
+            $posts,
             $post_id
         ));
         $comments = hw_social_v2_table('hw_social_post_comments');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT * FROM {$comments} WHERE post_id = %d AND status = 'visible' ORDER BY created_at ASC LIMIT 80",
+                "SELECT * FROM %i WHERE post_id = %d AND status = 'visible' ORDER BY created_at ASC LIMIT 80",
+                $comments,
                 $post_id
             ),
             ARRAY_A
@@ -722,14 +738,14 @@ if (!function_exists('hw_social_comment_set_status')) {
         $comments = hw_social_v2_table('hw_social_post_comments');
         $posts = hw_social_v2_table('hw_social_posts');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$comments} WHERE id = %d LIMIT 1", $comment_id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d LIMIT 1", $comments, $comment_id), ARRAY_A);
         if (!$row) {
             return new WP_Error('missing', 'Comment not found.');
         }
         $post_id = (int) ($row['post_id'] ?? 0);
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $post = $post_id > 0
-            ? $wpdb->get_row($wpdb->prepare("SELECT id, community_id, status FROM {$posts} WHERE id = %d LIMIT 1", $post_id), ARRAY_A)
+            ? $wpdb->get_row($wpdb->prepare("SELECT id, community_id, status FROM %i WHERE id = %d LIMIT 1", $posts, $post_id), ARRAY_A)
             : null;
         $community_id = (int) ($post['community_id'] ?? 0);
         $can = ((int) ($row['author_id'] ?? 0) === $user_id) || current_user_can('manage_options');
@@ -745,7 +761,8 @@ if (!function_exists('hw_social_comment_set_status')) {
         if ($was_visible && $status !== 'visible' && $post_id > 0) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
             $wpdb->query($wpdb->prepare(
-                "UPDATE {$posts} SET comment_count = GREATEST(0, comment_count - 1) WHERE id = %d",
+                "UPDATE %i SET comment_count = GREATEST(0, comment_count - 1) WHERE id = %d",
+                $posts,
                 $post_id
             ));
         }
@@ -765,7 +782,7 @@ if (!function_exists('hw_social_post_set_status')) {
         }
         $posts = hw_social_v2_table('hw_social_posts');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$posts} WHERE id = %d", $post_id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $posts, $post_id), ARRAY_A);
         if (!$row) {
             return new WP_Error('missing', 'Post not found.');
         }
@@ -794,7 +811,8 @@ if (!function_exists('hw_social_topic_follow_toggle')) {
         $table = hw_social_v2_table('hw_topic_follows');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $existing = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$table} WHERE user_id = %d AND term_id = %d LIMIT 1",
+            "SELECT id FROM %i WHERE user_id = %d AND term_id = %d LIMIT 1",
+            $table,
             $user_id,
             $term_id
         ));
@@ -835,10 +853,12 @@ if (!function_exists('hw_social_feed_build')) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
             $rows = $wpdb->get_results(
                 $wpdb->prepare(
-                    "SELECT p.* FROM {$posts} p
-                    INNER JOIN {$follows} f ON f.followee_id = p.author_id AND f.follower_id = %d
+                    "SELECT p.* FROM %i p
+                    INNER JOIN %i f ON f.followee_id = p.author_id AND f.follower_id = %d
                     WHERE p.status = 'visible' AND (p.audience IN ('public','followers') OR p.audience = 'followers')
                     ORDER BY p.created_at DESC LIMIT %d OFFSET %d",
+                    $posts,
+                    $follows,
                     $viewer_id,
                     $per_page,
                     $offset
@@ -854,10 +874,12 @@ if (!function_exists('hw_social_feed_build')) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
             $rows = $wpdb->get_results(
                 $wpdb->prepare(
-                    "SELECT p.* FROM {$posts} p
-                    INNER JOIN {$memberships} m ON m.community_id = p.community_id AND m.user_id = %d AND m.status = 'active'
+                    "SELECT p.* FROM %i p
+                    INNER JOIN %i m ON m.community_id = p.community_id AND m.user_id = %d AND m.status = 'active'
                     WHERE p.status = 'visible' AND p.community_id > 0
                     ORDER BY p.created_at DESC LIMIT %d OFFSET %d",
+                    $posts,
+                    $memberships,
                     $viewer_id,
                     $per_page,
                     $offset
@@ -928,9 +950,10 @@ if (!function_exists('hw_social_user_posts_list')) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT * FROM {$posts}
+                "SELECT * FROM %i
                  WHERE author_id = %d AND status = 'visible' AND audience IN ('public','followers','community')
                  ORDER BY created_at DESC LIMIT %d",
+                $posts,
                 $author_id,
                 $limit
             ),
@@ -967,10 +990,12 @@ if (!function_exists('hw_social_user_first_class_communities')) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT c.* FROM {$memberships} m
-                 INNER JOIN {$communities} c ON c.id = m.community_id
+                "SELECT c.* FROM %i m
+                 INNER JOIN %i c ON c.id = m.community_id
                  WHERE m.user_id = %d AND m.status = 'active' AND c.status = 'active'
                  ORDER BY m.joined_at DESC LIMIT %d",
+                $memberships,
+                $communities,
                 $user_id,
                 $limit
             ),
@@ -1068,10 +1093,12 @@ if (!function_exists('hw_social_communities_discovery_payload')) {
             $inv_rows = $wpdb->get_results(
                 $wpdb->prepare(
                     "SELECT i.*, c.name AS community_name, c.slug AS community_slug
-                    FROM {$inv_table} i
-                    INNER JOIN {$table} c ON c.id = i.community_id
+                    FROM %i i
+                    INNER JOIN %i c ON c.id = i.community_id
                     WHERE i.invitee_id = %d AND i.status = 'pending'
                     ORDER BY i.created_at DESC LIMIT 20",
+                    $inv_table,
+                    $table,
                     $viewer_id
                 ),
                 ARRAY_A
@@ -1133,7 +1160,8 @@ if (!function_exists('hw_social_community_room_payload')) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT * FROM {$posts} WHERE community_id = %d AND status = 'visible' ORDER BY created_at DESC LIMIT 30",
+                "SELECT * FROM %i WHERE community_id = %d AND status = 'visible' ORDER BY created_at DESC LIMIT 30",
+                $posts,
                 (int) $c['id']
             ),
             ARRAY_A
@@ -1146,7 +1174,8 @@ if (!function_exists('hw_social_community_room_payload')) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $member_rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT user_id, role, caps, muted_until FROM {$memberships} WHERE community_id = %d AND status = 'active' ORDER BY FIELD(role,'owner','moderator','member'), joined_at ASC LIMIT 80",
+                "SELECT user_id, role, caps, muted_until FROM %i WHERE community_id = %d AND status = 'active' ORDER BY FIELD(role,'owner','moderator','member'), joined_at ASC LIMIT 80",
+                $memberships,
                 (int) $c['id']
             ),
             ARRAY_A

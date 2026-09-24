@@ -187,7 +187,7 @@ if (!function_exists('hw_dm_conversation_get')) {
         }
         $tbl = hw_messages_table('hw_dm_conversations');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$tbl} WHERE id=%d", $conversation_id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d", $tbl, $conversation_id), ARRAY_A);
         return $row ?: null;
     }
 }
@@ -202,7 +202,8 @@ if (!function_exists('hw_dm_conversation_find_or_create')) {
         $tbl = hw_messages_table('hw_dm_conversations');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$tbl} WHERE user_a=%d AND user_b=%d LIMIT 1",
+            "SELECT * FROM %i WHERE user_a=%d AND user_b=%d LIMIT 1",
+            $tbl,
             $low,
             $high
         ), ARRAY_A);
@@ -326,7 +327,8 @@ if (!function_exists('hw_dm_messages_list')) {
         if ($before_id > 0) {
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$tbl} WHERE conversation_id=%d AND id < %d ORDER BY id DESC LIMIT %d",
+                "SELECT * FROM %i WHERE conversation_id=%d AND id < %d ORDER BY id DESC LIMIT %d",
+                $tbl,
                 $conversation_id,
                 $before_id,
                 $limit
@@ -334,7 +336,8 @@ if (!function_exists('hw_dm_messages_list')) {
         } else {
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$tbl} WHERE conversation_id=%d ORDER BY id DESC LIMIT %d",
+                "SELECT * FROM %i WHERE conversation_id=%d ORDER BY id DESC LIMIT %d",
+                $tbl,
                 $conversation_id,
                 $limit
             ), ARRAY_A);
@@ -368,7 +371,8 @@ if (!function_exists('hw_dm_mark_read')) {
             $msg_tbl = hw_messages_table('hw_dm_messages');
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $message_id = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT MAX(id) FROM {$msg_tbl} WHERE conversation_id=%d",
+                "SELECT MAX(id) FROM %i WHERE conversation_id=%d",
+                $msg_tbl,
                 $conversation_id
             ));
         }
@@ -430,13 +434,15 @@ if (!function_exists('hw_dm_thread_unread_count')) {
         $read_tbl = hw_messages_table('hw_dm_read_state');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $last_read = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT last_read_message_id FROM {$read_tbl} WHERE conversation_id=%d AND user_id=%d",
+            "SELECT last_read_message_id FROM %i WHERE conversation_id=%d AND user_id=%d",
+            $read_tbl,
             $conversation_id,
             $user_id
         ));
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         return max(0, (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$msg_tbl} WHERE conversation_id=%d AND sender_id <> %d AND id > %d",
+            "SELECT COUNT(*) FROM %i WHERE conversation_id=%d AND sender_id <> %d AND id > %d",
+            $msg_tbl,
             $conversation_id,
             $user_id,
             $last_read
@@ -453,7 +459,8 @@ if (!function_exists('hw_dm_threads_for_user')) {
         $tbl = hw_messages_table('hw_dm_conversations');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM {$tbl} WHERE user_a=%d OR user_b=%d ORDER BY last_message_at DESC LIMIT %d",
+            "SELECT * FROM %i WHERE user_a=%d OR user_b=%d ORDER BY last_message_at DESC LIMIT %d",
+            $tbl,
             $user_id,
             $user_id,
             $limit
