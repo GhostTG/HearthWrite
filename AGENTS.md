@@ -2,6 +2,16 @@
 
 WordPress web-serial platform (Kadence child theme + Pods + custom PHP/JS).
 
+## Branches
+
+`main` is what the hoster deploys; closed-beta testers see it after a promote. `develop` is local XAMPP feature work and is never live until promoted. Promote steps: [`docs/closed-beta-promote.md`](docs/closed-beta-promote.md). The former working branch `pre-market-launch-snapshot` is legacy (freeze `a2f8e36`); do not use it for new work.
+
+| Bot | Role |
+|-----|------|
+| Code N Dev | Feature coding and pushes |
+| Engineering Q&A | Diagnosis, plans, promote safety questions |
+| Daily Briefing | Summaries of `develop` vs beta deltas |
+
 ## Engineering docs (`docs/`)
 
 Read relevant files before implementing or debugging.
@@ -33,6 +43,7 @@ Read relevant files before implementing or debugging.
 | [docs/discovery-event-catalog.md](docs/discovery-event-catalog.md) | Existing analytics/discovery signal map |
 | [docs/stats-taxonomy.md](docs/stats-taxonomy.md) | L0/L1/L2 stats; public score family |
 | [docs/ops-runbook.md](docs/ops-runbook.md) | How to run health, drift, backups, smoke |
+| [docs/closed-beta-promote.md](docs/closed-beta-promote.md) | Closed beta: `develop` → `main` promote |
 | [docs/release-quality-checklist.md](docs/release-quality-checklist.md) | Launch QA: reader polish, author journey, release gate |
 | [docs/guidebook-system.md](docs/guidebook-system.md) | User Guidebook CPT, hub, seed |
 | [docs/weekly-prompt.md](docs/weekly-prompt.md) | Weekly Prompt |
