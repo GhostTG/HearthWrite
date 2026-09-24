@@ -343,3 +343,4 @@ Dead-code product reports, link crawler, asset duplicate auditor, new recommenda
 
 - [`launch-readiness.md`](launch-readiness.md) — shipped feature phases 0–6
 - [`release-quality-checklist.md`](release-quality-checklist.md) — ongoing QA program (reader, author, release gate)
+- [`closed-beta-promote.md`](closed-beta-promote.md) — promote `develop` → `main` for closed beta
