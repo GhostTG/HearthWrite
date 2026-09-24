@@ -1,8 +1,10 @@
-import { ContinueCard } from "../../components/ContinueCard";
+import { StoryCard } from "../../components/StoryCard";
 import { Button } from "../../primitives/Button";
 import { Icon } from "../../primitives/Icon";
 import { Text } from "../../primitives/Text";
 import { hwBootUrl } from "../../lib/siteHref";
+import { ShelfScene, Vessel } from "../../visual";
+import type { CardDTO } from "../../types/card";
 import type { ContinueDTO, ReadingRitualDTO } from "../../types/home";
 import "./continue-section.css";
 
@@ -24,10 +26,25 @@ export function formatContinueLastRead(hours: number): string {
   return weeks === 1 ? "1w ago" : `${weeks}w ago`;
 }
 
-export function ContinueSection({ item = null, items = [], ritual }: ContinueSectionProps) {
-  const stories = (items.length ? items : item ? [item] : []).slice(0, 4);
-  if (!stories.length) return null;
+function continueToCard(item: ContinueDTO): CardDTO {
+  return {
+    id: item.id && item.id > 0 ? item.id : 0,
+    title: item.title,
+    url: item.url,
+    cover: item.cover,
+    author: item.author || "",
+    genre: item.last_chapter || "",
+    rating: 0,
+    readers: 0,
+    views: 0,
+    excerpt: item.chapter_preview || "",
+    last_chapter: item.last_chapter,
+    is_dummy: item.is_dummy,
+  };
+}
 
+export function ContinueSection({ item = null, items = [], ritual }: ContinueSectionProps) {
+  const stories = (items.length ? items : item ? [item] : []).filter((row) => !row.is_dummy).slice(0, 4);
   const libraryUrl = ritual?.library_url || hwBootUrl("libraryUrl", "/library/");
 
   return (
@@ -42,11 +59,26 @@ export function ContinueSection({ item = null, items = [], ritual }: ContinueSec
         </Button>
       </header>
 
-      <div className="hw-continue-section__grid">
-        {stories.map((story, index) => (
-          <ContinueCard key={story.id ?? `${story.url}-${index}`} item={story} />
-        ))}
-      </div>
+      {stories.length ? (
+        <ShelfScene
+          variant="covers"
+          className="hw-continue-section__shelf"
+          aria-label="Continue reading"
+          style={{ ["--hw-continue-n" as string]: String(stories.length) }}
+        >
+          {stories.map((story, index) => (
+            <div
+              key={story.id ?? `${story.url}-${index}`}
+              className="hw-continue-section__item"
+              role="listitem"
+            >
+              <StoryCard story={continueToCard(story)} layout="rail" progress={story.progress} />
+            </div>
+          ))}
+        </ShelfScene>
+      ) : (
+        <Vessel motif="orbit" label="Pick up a serial and it will wait on this shelf." />
+      )}
     </section>
   );
 }

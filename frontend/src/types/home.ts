@@ -30,6 +30,17 @@ export type GenreTileDTO = {
   icon?: string;
   /** Featured story pulled from the spine (modal). */
   story?: CardDTO | null;
+  /** Total views attributed to this genre (heatmap). */
+  views?: number;
+  /** Associated tag labels for heatmap cards. */
+  tags?: string[];
+};
+
+export type PopularTagDTO = {
+  name: string;
+  slug: string;
+  count: number;
+  url: string;
 };
 
 export type ContinueDTO = {
@@ -76,6 +87,7 @@ export type HomePayload = {
   hero_slides: HeroSlideDTO[];
   prompt: PromptDTO;
   genres: GenreTileDTO[];
+  popular_tags?: PopularTagDTO[];
   featured_stories: CardDTO[];
   continue: ContinueDTO | null;
   continue_items?: ContinueDTO[];
@@ -83,6 +95,7 @@ export type HomePayload = {
   latest: CardDTO[];
   followed_updates: CardDTO[];
   trending: CardDTO[];
+  popular?: CardDTO[];
   hidden_gems: CardDTO[];
   flags: HomeFlags;
   cta: HomeCta;

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hidden Gems + Community CTA — geometric mockups</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="_ember.css" />
+  <style>
+    /* —— Gems A: Facet vault —— */
+    .gem-a {
+      background:
+        radial-gradient(ellipse 50% 80% at 100% 50%, rgba(184, 92, 58, 0.12), transparent 55%),
+        linear-gradient(135deg, #fcfaf7 0%, #f3ebe1 100%);
+      border: 1px solid color-mix(in srgb, var(--border) 70%, var(--accent) 30%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), var(--shadow);
+    }
+    .gem-a .art svg { position: absolute; right: -1rem; bottom: -1.5rem; width: min(48%, 16rem); height: 110%; opacity: 0.95; }
+
+    /* —— Gems B: Ember alcove —— */
+    .gem-b {
+      background: #1c1612;
+      border: 1px solid color-mix(in srgb, #4a3428 60%, transparent);
+      color: #fcfaf7;
+      box-shadow: var(--shadow-lg);
+    }
+    .gem-b .gem-mock__title,
+    .gem-b .gem-mock__excerpt { color: #fcfaf7; }
+    .gem-b .gem-mock__meta { color: rgba(252, 250, 247, 0.55); }
+    .gem-b .gem-mock__excerpt { color: rgba(252, 250, 247, 0.72); }
+    .gem-b .gem-mock__btn {
+      background: linear-gradient(180deg, #c9724f, #b85c3a);
+      color: #fcfaf7;
+    }
+    .gem-b .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    /* —— Gems C: Quiet constellation —— */
+    .gem-c {
+      background:
+        radial-gradient(circle at 88% 18%, rgba(184, 92, 58, 0.1), transparent 28%),
+        radial-gradient(circle at 12% 82%, rgba(138, 90, 43, 0.08), transparent 32%),
+        var(--elevated);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .gem-c .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    /* —— CTA A: Gathering rings —— */
+    .cta-a {
+      background:
+        radial-gradient(ellipse 55% 90% at 92% 50%, rgba(184, 92, 58, 0.14), transparent 58%),
+        linear-gradient(120deg, #fcfaf7, #f4ebe2);
+      border: 1px solid color-mix(in srgb, var(--border) 65%, var(--accent) 35%);
+      box-shadow: var(--shadow);
+    }
+    .cta-a .art svg { position: absolute; right: 0; top: 0; width: min(55%, 22rem); height: 100%; }
+
+    /* —— CTA B: Hearth steps —— */
+    .cta-b {
+      background: linear-gradient(145deg, #c45a22 0%, #a44a1c 48%, #8f4027 100%);
+      color: #fcfaf7;
+      border: 1px solid transparent;
+      box-shadow: 0 18px 40px rgba(33, 27, 22, 0.18);
+    }
+    .cta-b .cta-mock__title,
+    .cta-b .cta-mock__body { color: #fcfaf7; }
+    .cta-b .cta-mock__body { color: rgba(252, 250, 247, 0.82); }
+    .cta-b .cta-mock__btn {
+      background: #1c1612;
+      color: #fcfaf7;
+    }
+    .cta-b .art svg { position: absolute; right: 0; bottom: 0; width: min(62%, 20rem); height: 100%; }
+
+    /* —— CTA C: Lattice banner —— */
+    .cta-c {
+      background: #211b16;
+      color: #fcfaf7;
+      border: 1px solid #3a2e24;
+      box-shadow: var(--shadow-lg);
+    }
+    .cta-c .cta-mock__title { color: #fcfaf7; }
+    .cta-c .cta-mock__body { color: rgba(252, 250, 247, 0.7); }
+    .cta-c .cta-mock__btn {
+      background: #b85c3a;
+      color: #fcfaf7;
+    }
+    .cta-c .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <p class="page-note">Draft mockups · geometric CSS only · not wired to production</p>
+  <header class="nav">
+    <a class="brand" href="#"><span>✦</span>Hearthwrite</a>
+    <nav class="nav-links" aria-label="Mockup sections">
+      <a href="#gems">Hidden Gems</a>
+      <a href="#cta">Community CTA</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <p class="kicker">Homepage polish · Sep 2026</p>
+    <h1 class="page-title">Hidden Gems &amp; Community footer — art directions</h1>
+    <p class="lede">
+      Three geometric treatments each. Same content chrome as today; the difference is container atmosphere
+      (filled SVG shapes + gradients in charcoal / cream / ember — matching Weekly Prompt / Genre Stage language).
+      Pick a direction and we can port it into the React sections.
+    </p>
+
+    <div class="toc">
+      <a href="#gem-a">Gems · Facet vault</a>
+      <a href="#gem-b">Gems · Ember alcove</a>
+      <a href="#gem-c">Gems · Constellation</a>
+      <a href="#cta-a">CTA · Gathering rings</a>
+      <a href="#cta-b">CTA · Hearth steps</a>
+      <a href="#cta-c">CTA · Lattice banner</a>
+    </div>
+
+    <div class="section-label" id="gems">
+      <h2>Hidden Gems</h2>
+      <p>Current live panel is bare (no shell). These wrap the feature + thumbs in a vessel with edge art so the section feels intentional next to Heatmap / Popular.</p>
+    </div>
+
+    <!-- GEMS A -->
+    <article class="variant" id="gem-a">
+      <div class="variant__meta">
+        <div>
+          <span class="variant__tag">Option A</span>
+          <h3>Facet vault</h3>
+        </div>
+        <p>Ivory elevated shell. Large crystal / facet cluster leaning on the right edge — quiet “gem” metaphor without illustration noise.</p>
+      </div>
+      <div class="gem-mock gem-a">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 320 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMid meet">
+            <defs>
+              <linearGradient id="fa-gem" x1="0.2" y1="0" x2="0.8" y2="1">
+                <stop offset="0%" stop-color="#2a2118"/>
+                <stop offset="100%" stop-color="#0f0c0a"/>
+              </linearGradient>
+              <linearGradient id="fa-cut" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#c45a22"/>
+                <stop offset="55%" stop-color="#8b3a12"/>
+                <stop offset="100%" stop-color="#3a2010"/>
+              </linearGradient>
+            </defs>
+            <path d="M210 40 L280 110 L250 300 L160 340 L120 200 Z" fill="url(#fa-gem)" opacity="0.55"/>
+            <path d="M200 70 L255 120 L235 250 L175 275 L155 175 Z" fill="url(#fa-cut)" opacity="0.85"/>
+            <path d="M200 70 L255 120 L220 145 Z" fill="rgba(252,250,247,0.18)"/>
+            <path d="M175 275 L235 250 L220 300 Z" fill="rgba(0,0,0,0.35)"/>
+            <path d="M155 175 L200 70 L175 275 Z" fill="rgba(252,250,247,0.06)"/>
+            <path d="M140 120 L165 95 L190 130 L160 160 Z" fill="none" stroke="rgba(196,90,34,0.45)" stroke-width="2"/>
+            <path d="M260 180 L290 165 L305 200 L275 215 Z" fill="rgba(196,90,34,0.2)"/>
+            <circle cx="290" cy="70" r="28" fill="rgba(252,250,247,0.12)"/>
+            <circle cx="298" cy="62" r="14" fill="rgba(252,250,247,0.2)"/>
+          </svg>
+        </div>
+        <div class="gem-mock__cover" aria-hidden="true"></div>
+        <div class="gem-mock__main">
+          <div class="gem-mock__thumbs">
+            <span class="gem-mock__thumb is-on"></span>
+            <span class="gem-mock__thumb"></span>
+            <span class="gem-mock__thumb"></span>
+            <span class="gem-mock__thumb"></span>
+          </div>
+          <h4 class="gem-mock__title">Ashen Lantern</h4>
+          <p class="gem-mock__meta">Mira Cole · Fantasy · 4.8 rating</p>
+          <p class="gem-mock__excerpt">A quiet serial that never quite caught the algorithm — but the readers who stay, stay forever.</p>
+          <button type="button" class="gem-mock__btn">Read this gem</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- GEMS B -->
+    <article class="variant" id="gem-b">
+      <div class="variant__meta">
+        <div>
+          <span class="variant__tag">Option B</span>
+          <h3>Ember alcove</h3>
+        </div>
+        <p>Charcoal void panel (Cinder atmosphere) with nested alcove arches and a small ember core — feels like discovering a story in a dark shelf niche.</p>
+      </div>
+      <div class="gem-mock gem-b">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            <rect width="900" height="420" fill="#14110e"/>
+            <ellipse cx="720" cy="210" rx="260" ry="200" fill="rgba(196,90,34,0.12)"/>
+            <path d="M520 420 V140 A160 160 0 0 1 840 140 V420 Z" fill="rgba(33,27,22,0.55)"/>
+            <path d="M560 420 V170 A120 120 0 0 1 800 170 V420 Z" fill="rgba(20,16,13,0.7)"/>
+            <path d="M560 420 V170 A120 120 0 0 1 800 170" fill="none" stroke="rgba(252,250,247,0.18)" stroke-width="2"/>
+            <circle cx="680" cy="250" r="22" fill="#c45a22"/>
+            <circle cx="680" cy="250" r="12" fill="#f59e0b"/>
+            <circle cx="680" cy="250" r="5" fill="#fde68a"/>
+            <g fill="none" stroke="rgba(196,90,34,0.22)" stroke-width="1.25">
+              <path d="M80 80 H160 M80 80 V140"/>
+              <path d="M80 340 H140 M80 340 V300"/>
+            </g>
+            <g fill="rgba(252,250,247,0.08)">
+              <circle cx="120" cy="200" r="3"/>
+              <circle cx="200" cy="120" r="2"/>
+              <circle cx="260" cy="280" r="2.5"/>
+            </g>
+          </svg>
+        </div>
+        <div class="gem-mock__cover" aria-hidden="true"></div>
+        <div class="gem-mock__main">
+          <div class="gem-mock__thumbs">
+            <span class="gem-mock__thumb is-on"></span>
+            <span class="gem-mock__thumb"></span>
+            <span class="gem-mock__thumb"></span>
+            <span class="gem-mock__thumb"></span>
+          </div>
+          <h4 class="gem-mock__title">Ashen Lantern</h4>
+          <p class="gem-mock__meta">Mira Cole · Fantasy · 4.8 rating</p>
+          <p class="gem-mock__excerpt">A quiet serial that never quite caught the algorithm — but the readers who stay, stay forever.</p>
+          <button type="button" class="gem-mock__btn">Read this gem</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- GEMS C -->
+    <article class="variant" id="gem-c">
+      <div class="variant__meta">
+        <div>
+          <span class="variant__tag">Option C</span>
+          <h3>Quiet constellation</h3>
+        </div>
+        <p>Lightest touch: cream panel, corner ticks, sparse geometric “stars,” thin orbital rings. Closest to current layout density with just enough vessel.</p>
+      </div>
+      <div class="gem-mock gem-c">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            <circle cx="780" cy="90" r="70" fill="none" stroke="rgba(196,90,34,0.18)" stroke-width="1.25"/>
+            <circle cx="780" cy="90" r="42" fill="none" stroke="rgba(138,90,43,0.16)" stroke-width="1"/>
+            <circle cx="780" cy="90" r="16" fill="rgba(196,90,34,0.2)"/>
+            <g fill="rgba(196,90,34,0.35)">
+              <path d="M640 60 l4 10 11 1 -8 7 3 10 -10-5 -10 5 3-10 -8-7 11-1 z"/>
+              <path d="M860 180 l3 7 8 1 -6 5 2 7 -7-4 -7 4 2-7 -6-5 8-1 z"/>
+              <path d="M700 320 l2.5 6 7 0.8 -5 4.2 1.8 6.2 -6.3-3.5 -6.3 3.5 1.8-6.2 -5-4.2 7-0.8 z"/>
+            </g>
+            <path d="M40 36 H88 M40 36 V84" fill="none" stroke="rgba(196,90,34,0.35)" stroke-width="2" stroke-linecap="square"/>
+            <path d="M860 384 H812 M860 384 V336" fill="none" stroke="rgba(196,90,34,0.28)" stroke-width="2" stroke-linecap="square"/>
+            <path d="M520 380 C620 300 700 220 760 140" fill="none" stroke="rgba(196,90,34,0.12)" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="gem-mock__cover" aria-hidden="true"></div>
+        <div class="gem-mock__main">
+          <div class="gem-mock__thumbs">
+            <span class="gem-mock__thumb is-on"></span>
+            <span class="gem-mock__thumb"></span>
+            <span class="gem-mock__thumb"></span>
+            <span class="gem-mock__thumb"></span>
+          </div>
+          <h4 class="gem-mock__title">Ashen Lantern</h4>
+          <p class="gem-mock__meta">Mira Cole · Fantasy · 4.8 rating</p>
+          <p class="gem-mock__excerpt">A quiet serial that never quite caught the algorithm — but the readers who stay, stay forever.</p>
+          <button type="button" class="gem-mock__btn">Read this gem</button>
+        </div>
+      </div>
+    </article>
+
+    <div class="section-label" id="cta">
+      <h2>Join a community footer</h2>
+      <p>Live CTA already has light rings. These push the geometry harder so the band reads as a destination, not a leftover Surface.</p>
+    </div>
+
+    <!-- CTA A -->
+    <article class="variant" id="cta-a">
+      <div class="variant__meta">
+        <div>
+          <span class="variant__tag">Option A</span>
+          <h3>Gathering rings</h3>
+        </div>
+        <p>Ivory band with overlapping filled community discs + diamond lattice on the right — louder cousin of today’s etched rings.</p>
+      </div>
+      <div class="cta-mock cta-a">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 420 280" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMid meet">
+            <circle cx="300" cy="140" r="110" fill="rgba(196,90,34,0.1)"/>
+            <circle cx="300" cy="140" r="78" fill="rgba(196,90,34,0.12)"/>
+            <circle cx="300" cy="140" r="48" fill="rgba(138,90,43,0.16)"/>
+            <circle cx="300" cy="140" r="22" fill="#c45a22"/>
+            <circle cx="240" cy="100" r="36" fill="none" stroke="rgba(196,90,34,0.35)" stroke-width="2"/>
+            <circle cx="350" cy="190" r="28" fill="none" stroke="rgba(138,90,43,0.3)" stroke-width="1.5"/>
+            <g fill="none" stroke="rgba(196,90,34,0.28)" stroke-width="1.5">
+              <path d="M300 72 L332 104 L300 136 L268 104 Z"/>
+              <path d="M300 148 L324 172 L300 196 L276 172 Z"/>
+            </g>
+            <path d="M180 40 C230 70 260 100 280 140" fill="none" stroke="rgba(196,90,34,0.18)" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <h3 class="cta-mock__title">Join a community</h3>
+        <p class="cta-mock__body">Find writers and readers who share your shelf — genre circles, craft rooms, and quiet corners.</p>
+        <button type="button" class="cta-mock__btn">Browse communities</button>
+      </div>
+    </article>
+
+    <!-- CTA B -->
+    <article class="variant" id="cta-b">
+      <div class="variant__meta">
+        <div>
+          <span class="variant__tag">Option B</span>
+          <h3>Hearth steps</h3>
+        </div>
+        <p>Full ember field like Weekly Prompt — orthographic steps + doorway on the right. Strongest brand punch; pairs with the prompt panel above.</p>
+      </div>
+      <div class="cta-mock cta-b">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 360 280" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMax meet">
+            <circle cx="290" cy="28" r="46" fill="rgba(252,250,247,0.22)"/>
+            <path d="M0 280 L0 230 L50 230 L50 200 L100 200 L100 175 L155 175 L155 158 L220 158 L220 280 Z" fill="rgba(33,27,22,0.32)"/>
+            <rect x="220" y="158" width="100" height="24" fill="rgba(33,27,22,0.18)"/>
+            <path d="M0 230 H50 M50 200 H100 M100 175 H155 M155 158 H220" fill="none" stroke="rgba(252,250,247,0.35)" stroke-width="2"/>
+            <path d="M240 158 V95 A28 28 0 0 1 296 95 V158 Z" fill="rgba(20,16,13,0.55)"/>
+            <path d="M248 158 V102 A20 20 0 0 1 288 102 V158 Z" fill="rgba(12,10,8,0.75)"/>
+            <circle cx="278" cy="128" r="2.5" fill="rgba(252,250,247,0.55)"/>
+          </svg>
+        </div>
+        <h3 class="cta-mock__title">Join a community</h3>
+        <p class="cta-mock__body">Find writers and readers who share your shelf — genre circles, craft rooms, and quiet corners.</p>
+        <button type="button" class="cta-mock__btn">Browse communities</button>
+      </div>
+    </article>
+
+    <!-- CTA C -->
+    <article class="variant" id="cta-c">
+      <div class="variant__meta">
+        <div>
+          <span class="variant__tag">Option C</span>
+          <h3>Lattice banner</h3>
+        </div>
+        <p>Charcoal strip with a repeating diamond lattice and ember wash. Editorial poster energy; copy stays left, pattern owns the field.</p>
+      </div>
+      <div class="cta-mock cta-c">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 960 280" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <pattern id="lat" width="48" height="48" patternUnits="userSpaceOnUse">
+                <path d="M24 4 L44 24 L24 44 L4 24 Z" fill="none" stroke="rgba(196,90,34,0.22)" stroke-width="1.25"/>
+              </pattern>
+              <radialGradient id="lat-glow" cx="75%" cy="50%" r="45%">
+                <stop offset="0%" stop-color="rgba(196,90,34,0.35)"/>
+                <stop offset="100%" stop-color="rgba(196,90,34,0)"/>
+              </radialGradient>
+            </defs>
+            <rect width="960" height="280" fill="#1c1612"/>
+            <rect width="960" height="280" fill="url(#lat)"/>
+            <rect width="960" height="280" fill="url(#lat-glow)"/>
+            <path d="M720 40 L820 140 L720 240 L620 140 Z" fill="rgba(196,90,34,0.18)"/>
+            <path d="M720 80 L780 140 L720 200 L660 140 Z" fill="rgba(252,250,247,0.08)"/>
+            <circle cx="860" cy="70" r="8" fill="#c45a22"/>
+            <circle cx="880" cy="210" r="5" fill="#f59e0b"/>
+          </svg>
+        </div>
+        <h3 class="cta-mock__title">Join a community</h3>
+        <p class="cta-mock__body">Find writers and readers who share your shelf — genre circles, craft rooms, and quiet corners.</p>
+        <button type="button" class="cta-mock__btn">Browse communities</button>
+      </div>
+    </article>
+
+    <p class="page-note" style="padding: 2rem 0 0; text-align: left;">
+      Source: <code>assets/design-kit-v2/mockups/home-gems-cta-2026-09/</code> · Tell me which letter(s) to ship and I’ll port into <code>HiddenGems</code> / <code>CommunityCta</code>.
+    </p>
+  </main>
+</body>
+</html>

@@ -30,7 +30,7 @@ export function PromptBand({ prompt }: PromptBandProps) {
         ) : null}
       </Stack>
       <Button href={prompt.url} variant="ghost">
-        Open the Arena
+        Open Weekly Prompt
       </Button>
     </Surface>
   );

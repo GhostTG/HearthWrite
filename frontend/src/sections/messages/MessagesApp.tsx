@@ -103,7 +103,11 @@ export function MessagesApp({ boot }: MessagesAppProps) {
         {error ? <p className="hw-messages-app__status">{error}</p> : null}
         {loading && !payload ? <p className="hw-messages-app__status">Loading…</p> : null}
 
-        <div className="hw-messages-app__layout" data-hw-section="messages.hub">
+        <div
+          className="hw-messages-app__layout"
+          data-hw-section="messages.hub"
+          data-hw-phone-pane={conversationId > 0 ? "thread" : "list"}
+        >
           <aside className="hw-messages-app__threads">
             {(payload?.threads || []).length === 0 && !loading ? (
               <p className="hw-messages-app__status">No conversations yet.</p>
@@ -140,6 +144,13 @@ export function MessagesApp({ boot }: MessagesAppProps) {
             ) : (
               <>
                 <div className="hw-messages-app__pane-head">
+                  <button
+                    type="button"
+                    className="hw-messages-app__back"
+                    onClick={() => selectThread(0)}
+                  >
+                    Back
+                  </button>
                   <Text variant="title" as="h2">
                     {activeThread?.other?.name || "Conversation"}
                   </Text>

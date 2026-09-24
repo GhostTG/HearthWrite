@@ -3,6 +3,13 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 type SwipeNavOptions = {
   enabled?: boolean;
   threshold?: number;
+  /**
+   * Elements matching this selector do not start a swipe.
+   * Defaults to buttons, links, and form controls.
+   */
+  ignoreSelector?: string;
+  /** Cancel the click that follows a recognized swipe, so a flick does not activate the control under the finger. */
+  swallowClick?: boolean;
   onPrev: () => void;
   onNext: () => void;
 };
@@ -13,7 +20,14 @@ type SwipeNavOptions = {
  */
 export function useSwipeNav(
   ref: RefObject<HTMLElement | null>,
-  { enabled = true, threshold = 42, onPrev, onNext }: SwipeNavOptions,
+  {
+    enabled = true,
+    threshold = 42,
+    ignoreSelector = "button, a, input, textarea, select, [role='tab']",
+    swallowClick = false,
+    onPrev,
+    onNext,
+  }: SwipeNavOptions,
 ) {
   const onPrevRef = useRef(onPrev);
   const onNextRef = useRef(onNext);
@@ -29,10 +43,12 @@ export function useSwipeNav(
     let tracking = false;
     let locked: "h" | "v" | null = null;
 
+    let swallowed = false;
+
     const down = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest("button, a, input, textarea, select, [role='tab']")) return;
+      if (ignoreSelector && target?.closest(ignoreSelector)) return;
       startX = e.clientX;
       startY = e.clientY;
       tracking = true;
@@ -54,22 +70,33 @@ export function useSwipeNav(
       tracking = false;
       if (locked !== "h") return;
       const dx = e.clientX - startX;
+      if (Math.abs(dx) < threshold) return;
+      if (swallowClick) swallowed = true;
       if (dx <= -threshold) onNextRef.current();
-      else if (dx >= threshold) onPrevRef.current();
+      else onPrevRef.current();
+    };
+
+    const onClick = (event: MouseEvent) => {
+      if (!swallowed) return;
+      swallowed = false;
+      event.preventDefault();
+      event.stopPropagation();
     };
 
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move, { passive: false });
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
+    if (swallowClick) el.addEventListener("click", onClick, true);
 
     return () => {
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", end);
       el.removeEventListener("pointercancel", end);
+      if (swallowClick) el.removeEventListener("click", onClick, true);
     };
-  }, [ref, enabled, threshold]);
+  }, [ref, enabled, threshold, ignoreSelector, swallowClick]);
 }
 
 export function useMediaMax(px: number): boolean {

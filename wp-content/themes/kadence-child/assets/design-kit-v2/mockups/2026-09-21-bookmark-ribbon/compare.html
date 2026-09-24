@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bookmark ribbon — side by side · pass 2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Lora:ital,wght@0,400;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../2026-09-21-continue-insets/shell.css" />
+  <link rel="stylesheet" href="bookmark.css" />
+  <style>
+    body { overflow-x: auto; }
+    .wrap { width: 1180px; max-width: none; }
+    .desk {
+      width: 1120px;
+      grid-template-columns: minmax(0, 1.7fr) minmax(15rem, 0.9fr);
+    }
+    .pair { display: grid; gap: 2rem; }
+    .pair > section > h2 {
+      margin: 0 0 0.55rem;
+      font-family: var(--display);
+      font-size: 1.35rem;
+    }
+    .pair .why {
+      margin: 0 0 0.85rem;
+      max-width: 62ch;
+      color: var(--soft);
+      font-family: var(--body);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="note"><strong>Not live · pass 2.</strong> Wide fabric ribbons. Cover peek vs seam placement.</p>
+    <nav class="nav">
+      <a href="index.html">Index</a>
+      <a href="01-cover-peek.html">01 Cover peek</a>
+      <a href="02-seam-ribbon.html">02 Seam ribbon</a>
+      <a class="is-here" href="compare.html">Compare</a>
+    </nav>
+    <h1>Bookmark / ribbon — compare</h1>
+    <p class="lede">Same continue shell. Silhouette and placement both changed from the pen-like corner sticks.</p>
+
+    <div class="pair">
+      <section>
+        <h2>01 · Cover peek</h2>
+        <p class="why">Wide cream ribbon over the cover top with a large V-notch.</p>
+        <div class="desk" aria-label="Cover peek facsimile">
+          <article class="book book--peek">
+            <div class="cover cover--dye" role="img" aria-label="Story cover stand-in">
+              <div class="bookmark--cover" aria-hidden="true">
+                <img src="01-cover-peek.svg" alt="" />
+              </div>
+            </div>
+            <div class="copy">
+              <p class="kicker">Open on the table</p>
+              <h2>Embers of the Hollow Court</h2>
+              <p class="deck">Chapter 14 left the lantern half-trimmed. Pick up where the ash still glows.</p>
+              <span class="cta">Continue reading</span>
+            </div>
+          </article>
+          <div class="side" aria-hidden="true">
+            <div class="side-card"><p>Streak</p><strong>Neighbor art stays flat</strong></div>
+            <div class="side-card"><p>Prompt</p><strong>Door language, not props</strong></div>
+          </div>
+          <div class="also">Also reading rail unchanged</div>
+        </div>
+      </section>
+
+      <section>
+        <h2>02 · Seam ribbon</h2>
+        <p class="why">Full-height ribbon in the cover/copy hinge with a swallowtail tip.</p>
+        <div class="desk" aria-label="Seam ribbon facsimile">
+          <article class="book book--seam">
+            <div class="cover cover--dye" role="img" aria-label="Story cover stand-in"></div>
+            <div class="bookmark--seam" aria-hidden="true">
+              <img src="02-seam-ribbon.svg" alt="" />
+            </div>
+            <div class="copy">
+              <p class="kicker">Open on the table</p>
+              <h2>Embers of the Hollow Court</h2>
+              <p class="deck">Chapter 14 left the lantern half-trimmed. Pick up where the ash still glows.</p>
+              <span class="cta">Continue reading</span>
+            </div>
+          </article>
+          <div class="side" aria-hidden="true">
+            <div class="side-card"><p>Streak</p><strong>Neighbor art stays flat</strong></div>
+            <div class="side-card"><p>Prompt</p><strong>Door language, not props</strong></div>
+          </div>
+          <div class="also">Also reading rail unchanged</div>
+        </div>
+      </section>
+    </div>
+  </div>
+</body>
+</html>

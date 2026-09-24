@@ -424,6 +424,15 @@ function hw_global_nav_enqueue_assets() {
     );
     wp_enqueue_script('kchw-hw-global-nav', $js_uri, [], $js_ver, true);
 
+    $phone_rel = 'CSS/HearthWritePhone.css';
+    $phone_uri = function_exists('kchw_hw_child_asset_uri')
+        ? kchw_hw_child_asset_uri($phone_rel)
+        : get_stylesheet_directory_uri() . '/' . $phone_rel;
+    $phone_ver = function_exists('kchw_hw_child_asset_ver')
+        ? kchw_hw_child_asset_ver($phone_rel)
+        : '1.0.0';
+    wp_enqueue_style('kchw-hw-phone', $phone_uri, ['kchw-hw-global-nav'], $phone_ver);
+
     $autogrow_rel = 'JS/HearthWriteTextareaAutogrow.js';
     $autogrow_uri = function_exists('kchw_hw_child_asset_uri')
         ? kchw_hw_child_asset_uri($autogrow_rel)
@@ -715,6 +724,9 @@ function hw_render_global_nav() {
         : $profile_url;
     $embers_label = function_exists('hw_embers_label') ? hw_embers_label(true) : __('Embers', 'default');
     $wisps_label = function_exists('hw_wisps_label') ? hw_wisps_label(true) : __('Wisps', 'default');
+    $theme_now = function_exists('hw_ui_theme_current') ? hw_ui_theme_current() : 'ember';
+    $theme_dark = $theme_now === 'cinder';
+    $theme_cookie_path = defined('COOKIEPATH') && COOKIEPATH ? COOKIEPATH : '/';
     ?>
     <header class="hw-site-header hw-global-nav" data-hw-global-nav role="banner">
         <div class="hw-site-header__inner hw-global-nav__inner">
@@ -872,6 +884,21 @@ function hw_render_global_nav() {
             </nav>
 
             <div class="hw-global-nav__actions hw-site-header__right">
+                <button
+                    type="button"
+                    class="hw-theme-mode"
+                    data-hw-theme-mode
+                    role="switch"
+                    aria-checked="<?php echo $theme_dark ? 'true' : 'false'; ?>"
+                    data-auth="<?php echo $logged_in ? 'user' : 'guest'; ?>"
+                    data-cookie-path="<?php echo esc_attr($theme_cookie_path); ?>"
+                    aria-label="<?php echo esc_attr($theme_dark
+                        ? __('Dark mode on. Switch to Ember.', 'default')
+                        : __('Light mode on. Switch to Cinder.', 'default')); ?>"
+                >
+                    <span class="hw-theme-mode__glyph" aria-hidden="true"></span>
+                    <span class="screen-reader-text"><?php echo esc_html($theme_dark ? __('Cinder', 'default') : __('Ember', 'default')); ?></span>
+                </button>
                 <?php
                 echo hw_global_nav_render_search_shell([
                     'variant'    => 'desktop',
@@ -1036,11 +1063,15 @@ function hw_render_global_nav() {
                         type="button"
                         class="hw-global-nav__avatar-btn"
                         data-hw-nav-account-toggle
+                        <?php echo $logged_in ? '' : ' data-hw-phone-login="' . esc_url($urls['login']) . '"'; ?>
                         aria-expanded="false"
                         aria-controls="hw-global-nav-account-menu"
-                        aria-label="<?php esc_attr_e('Account menu', 'default'); ?>"
+                        aria-label="<?php echo esc_attr($logged_in ? __('Account and notifications', 'default') : __('Sign in', 'default')); ?>"
                     >
                         <?php echo $avatar_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                        <?php if ($notif_count > 0) : ?>
+                            <span class="hw-phone-account-badge" aria-hidden="true"><?php echo esc_html($notif_count > 9 ? '9+' : (string) $notif_count); ?></span>
+                        <?php endif; ?>
                     </button>
 
                     <div
@@ -1185,6 +1216,25 @@ function hw_render_global_nav() {
                     </button>
                 </div>
                 <nav class="hw-global-nav__mobile-nav" aria-label="<?php esc_attr_e('Mobile primary', 'default'); ?>">
+                    <?php if ($logged_in && $is_creator) : ?>
+                    <div class="hw-global-nav__mobile-group">
+                        <p class="hw-global-nav__mobile-group-label"><?php esc_html_e('Writing', 'default'); ?></p>
+                        <ul>
+                            <li>
+                                <a class="hw-global-nav__mobile-link<?php echo hw_global_nav_is_active('/studio/', 'studio') ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['studio']); ?>">
+                                    <?php echo hw_global_nav_icon('quill', 'hw-global-nav__icon'); ?>
+                                    <?php esc_html_e('Studio', 'default'); ?>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="hw-global-nav__mobile-link hw-global-nav__mobile-link--write" href="<?php echo esc_url($write_url); ?>">
+                                    <?php echo hw_global_nav_icon('quill', 'hw-global-nav__icon'); ?>
+                                    <?php esc_html_e('Write', 'default'); ?>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                    <?php endif; ?>
                     <div class="hw-global-nav__mobile-group">
                         <p class="hw-global-nav__mobile-group-label"><?php esc_html_e('Discovery', 'default'); ?></p>
                         <ul>
@@ -1262,12 +1312,14 @@ function hw_render_global_nav() {
                             </a>
                         </li>
                         <?php endif; ?>
+                        <?php if (!($logged_in && $is_creator)) : ?>
                         <li>
                             <a class="hw-global-nav__mobile-link hw-global-nav__mobile-link--write" href="<?php echo esc_url($write_url); ?>">
                                 <?php echo hw_global_nav_icon('quill', 'hw-global-nav__icon'); ?>
                                 <?php esc_html_e('Write', 'default'); ?>
                             </a>
                         </li>
+                        <?php endif; ?>
                     </ul>
                 </nav>
                 <?php if ($logged_in) : ?>
@@ -1281,6 +1333,98 @@ function hw_render_global_nav() {
                         </a>
                     </div>
                 <?php endif; ?>
+            </div>
+        </div>
+
+        <?php
+        $phone_social_url = function_exists('hw_feed_page_url') ? hw_feed_page_url() : home_url('/social/');
+        $phone_library_url = $logged_in ? $urls['library'] : $urls['login'];
+        $phone_home_on = hw_global_nav_is_active('/', '');
+        $phone_explore_on = hw_global_nav_is_active('/explore/', 'explore');
+        $phone_library_on = $logged_in && hw_global_nav_is_active('/library/', 'library');
+        $phone_social_on = hw_global_nav_is_active('/social/', 'social')
+            || hw_global_nav_is_active('/communities/', 'communities')
+            || hw_global_nav_is_active('/messages/', 'messages')
+            || hw_global_nav_is_active('/notifications/', 'notifications');
+        $phone_more_items = [
+            ['label' => __('Collections', 'default'), 'url' => $urls['collections'], 'path' => '/collections/', 'slug' => 'collections', 'icon' => 'layers'],
+            ['label' => __('Job Board', 'default'), 'url' => $urls['job_board'], 'path' => '/job-board/', 'slug' => 'job-board', 'icon' => 'pin'],
+            ['label' => __('Weekly Prompts', 'default'), 'url' => $urls['contests'], 'path' => '/writing-arena/', 'slug' => 'contests', 'icon' => 'quill'],
+            ['label' => __('Guidebook', 'default'), 'url' => $urls['guidebook'], 'path' => '/guidebook/', 'slug' => 'guidebook', 'icon' => 'book'],
+            ['label' => __('Suggestions', 'default'), 'url' => $urls['suggestions'], 'path' => '/suggestions/', 'slug' => 'suggestions', 'icon' => 'comment'],
+            ['label' => __('Studio', 'default'), 'url' => $write_url, 'path' => '/studio/', 'slug' => 'studio', 'icon' => 'edit'],
+            ['label' => __('Wallet', 'default'), 'url' => isset($urls['wallet']) ? $urls['wallet'] : home_url('/wallet/'), 'path' => '/wallet/', 'slug' => 'wallet', 'icon' => 'wallet'],
+            ['label' => __('Settings', 'default'), 'url' => $urls['settings'], 'path' => '/settings/', 'slug' => 'settings', 'icon' => 'gear'],
+            ['label' => __('Profile', 'default'), 'url' => $profile_url, 'path' => '/profile/', 'slug' => 'profile', 'icon' => 'user'],
+        ];
+        $phone_more_on = false;
+        foreach ($phone_more_items as $phone_more_item) {
+            if (hw_global_nav_is_active($phone_more_item['path'], $phone_more_item['slug'])) {
+                $phone_more_on = true;
+                break;
+            }
+        }
+        ?>
+        <nav class="hw-phone-tabbar" data-hw-phone-tabbar aria-label="<?php esc_attr_e('Primary', 'default'); ?>">
+            <a class="hw-phone-tab<?php echo $phone_home_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['home']); ?>" <?php echo $phone_home_on ? 'aria-current="page"' : ''; ?>>
+                <?php echo hw_global_nav_icon('home', 'hw-phone-tab__icon'); ?>
+                <span><?php esc_html_e('Home', 'default'); ?></span>
+            </a>
+            <a class="hw-phone-tab<?php echo $phone_explore_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['explore']); ?>" <?php echo $phone_explore_on ? 'aria-current="page"' : ''; ?>>
+                <?php echo hw_global_nav_icon('compass', 'hw-phone-tab__icon'); ?>
+                <span><?php esc_html_e('Explore', 'default'); ?></span>
+            </a>
+            <a class="hw-phone-tab<?php echo $phone_library_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_library_url); ?>" <?php echo $phone_library_on ? 'aria-current="page"' : ''; ?>>
+                <?php echo hw_global_nav_icon('library', 'hw-phone-tab__icon'); ?>
+                <span><?php esc_html_e('Library', 'default'); ?></span>
+            </a>
+            <a class="hw-phone-tab<?php echo $phone_social_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_social_url); ?>" <?php echo $phone_social_on ? 'aria-current="page"' : ''; ?>>
+                <?php echo hw_global_nav_icon('users', 'hw-phone-tab__icon'); ?>
+                <span><?php esc_html_e('Social', 'default'); ?></span>
+                <?php if ($dm_count > 0) : ?>
+                    <span class="hw-phone-tab__badge" aria-label="<?php echo esc_attr(sprintf(_n('%d unread message', '%d unread messages', $dm_count, 'default'), $dm_count)); ?>"><?php echo esc_html($dm_count > 9 ? '9+' : (string) $dm_count); ?></span>
+                <?php endif; ?>
+            </a>
+            <button type="button" class="hw-phone-tab<?php echo $phone_more_on ? ' is-active' : ''; ?>" data-hw-phone-more-toggle aria-expanded="false" aria-controls="hw-phone-more">
+                <?php echo hw_global_nav_icon('more', 'hw-phone-tab__icon'); ?>
+                <span><?php esc_html_e('More', 'default'); ?></span>
+            </button>
+        </nav>
+
+        <div id="hw-phone-more" class="hw-phone-more" data-hw-phone-more hidden>
+            <div class="hw-phone-more__backdrop" data-hw-phone-more-close tabindex="-1" aria-hidden="true"></div>
+            <div class="hw-phone-more__sheet" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e('More', 'default'); ?>">
+                <div class="hw-phone-more__head">
+                    <strong><?php esc_html_e('More', 'default'); ?></strong>
+                    <button type="button" class="hw-phone-more__close" data-hw-phone-more-close aria-label="<?php esc_attr_e('Close', 'default'); ?>">
+                        <?php echo hw_global_nav_icon('close', 'hw-global-nav__icon'); ?>
+                    </button>
+                </div>
+                <ul class="hw-phone-more__list">
+                    <?php foreach ($phone_more_items as $phone_more_item) :
+                        $phone_item_on = hw_global_nav_is_active($phone_more_item['path'], $phone_more_item['slug']);
+                        ?>
+                        <li>
+                            <a class="hw-phone-more__link<?php echo $phone_item_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_more_item['url']); ?>" <?php echo $phone_item_on ? 'aria-current="page"' : ''; ?>>
+                                <?php echo hw_global_nav_icon($phone_more_item['icon'], 'hw-phone-more__icon'); ?>
+                                <span><?php echo esc_html($phone_more_item['label']); ?></span>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <div class="hw-phone-more__foot">
+                    <?php if ($logged_in) : ?>
+                        <a class="hw-phone-more__logout" href="<?php echo esc_url(wp_logout_url(home_url('/'))); ?>">
+                            <?php echo hw_global_nav_icon('sign-out', 'hw-global-nav__icon'); ?>
+                            <?php esc_html_e('Log out', 'default'); ?>
+                        </a>
+                    <?php else : ?>
+                        <a class="hw-phone-more__logout" href="<?php echo esc_url($urls['login']); ?>">
+                            <?php echo hw_global_nav_icon('sign-in', 'hw-global-nav__icon'); ?>
+                            <?php esc_html_e('Sign in', 'default'); ?>
+                        </a>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
     </header>

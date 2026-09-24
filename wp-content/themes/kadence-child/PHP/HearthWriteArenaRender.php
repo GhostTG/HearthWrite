@@ -1,6 +1,6 @@
 <?php
 /**
- * Weekly Prompts — front-end shortcodes + enqueue.
+ * Weekly Prompt — front-end shortcodes + enqueue.
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -41,7 +41,7 @@ function hw_arena_enqueue_assets() {
             'i18n' => [
                 'saved' => __('Draft saved', 'default'),
                 'saving' => __('Saving…', 'default'),
-                'submitted' => __('Submitted to Weekly Prompts', 'default'),
+                'submitted' => __('Submitted to Weekly Prompt', 'default'),
                 'voteError' => __('Could not record vote', 'default'),
                 'loginRequired' => __('Log in to write or vote', 'default'),
                 'reportPrompt' => __('Why are you reporting this entry?', 'default'),
@@ -171,6 +171,117 @@ function hw_arena_render_submission_card($sub, $prompt_meta = []) {
     return (string) ob_get_clean();
 }
 
+/**
+ * Hourglass phase for the Weekly Prompt header ornament.
+ *
+ * @return string 'mid' or 'last'
+ */
+function hw_arena_hourglass_phase() {
+    if (!function_exists('hw_arena_get_active_prompt') || !function_exists('hw_arena_get_prompt_meta')) {
+        return 'last';
+    }
+    $prompt = hw_arena_get_active_prompt();
+    if (!$prompt instanceof WP_Post) {
+        return 'last';
+    }
+    $meta = hw_arena_get_prompt_meta((int) $prompt->ID);
+    $ends = (string) ($meta['ends_at'] ?? '');
+    $ts = $ends !== '' ? strtotime($ends) : false;
+    if (!$ts) {
+        return 'mid';
+    }
+    $now = (int) current_time('timestamp');
+    if ($ts <= $now) {
+        return 'last';
+    }
+    return (($ts - $now) <= DAY_IN_SECONDS) ? 'last' : 'mid';
+}
+
+/**
+ * Constructed walnut/brass hourglass for the site header (Weekly Prompt pages).
+ *
+ * @param string $phase mid|last
+ */
+function hw_arena_render_header_hourglass($phase = '') {
+    $phase = $phase === 'last' || $phase === 'mid' ? $phase : hw_arena_hourglass_phase();
+    $is_last = $phase === 'last';
+    ob_start();
+    ?>
+    <div class="hw-arena-hourglass hw-arena-hourglass--<?php echo esc_attr($phase); ?>" aria-hidden="true">
+        <svg class="hw-arena-hourglass__svg" viewBox="0 0 320 480" xmlns="http://www.w3.org/2000/svg" focusable="false">
+            <defs>
+                <linearGradient id="hw-arena-hg-wood" x1="0.2" y1="0" x2="0.85" y2="1">
+                    <stop offset="0%" stop-color="#a07050" />
+                    <stop offset="50%" stop-color="#5a3424" />
+                    <stop offset="100%" stop-color="#1c100c" />
+                </linearGradient>
+                <linearGradient id="hw-arena-hg-edge" x1="0" y1="0" x2="1" y2="0.12">
+                    <stop offset="0%" stop-color="#3a2218" />
+                    <stop offset="100%" stop-color="#120a08" />
+                </linearGradient>
+                <linearGradient id="hw-arena-hg-brass" x1="0.15" y1="0" x2="0.9" y2="1">
+                    <stop offset="0%" stop-color="#f0d4a0" />
+                    <stop offset="42%" stop-color="#c45a22" />
+                    <stop offset="100%" stop-color="#6a2814" />
+                </linearGradient>
+                <linearGradient id="hw-arena-hg-glass" x1="0.2" y1="0" x2="0.85" y2="1">
+                    <stop offset="0%" stop-color="rgba(252,250,247,0.62)" />
+                    <stop offset="48%" stop-color="rgba(214,196,172,0.2)" />
+                    <stop offset="100%" stop-color="rgba(72,48,32,0.16)" />
+                </linearGradient>
+                <linearGradient id="hw-arena-hg-sand" x1="0.35" y1="0" x2="0.7" y2="1">
+                    <stop offset="0%" stop-color="#f6e2c4" />
+                    <stop offset="100%" stop-color="#b85c3a" />
+                </linearGradient>
+                <clipPath id="hw-arena-hg-up">
+                    <path d="M102 86 C102 86 218 86 218 86 C236 96 240 124 222 162 C204 200 176 220 160 226 C144 220 116 200 98 162 C80 124 84 96 102 86 Z" />
+                </clipPath>
+                <clipPath id="hw-arena-hg-lo">
+                    <path d="M160 254 C176 260 204 280 222 318 C240 356 236 384 218 394 H102 C84 384 80 356 98 318 C116 280 144 260 160 254 Z" />
+                </clipPath>
+            </defs>
+            <ellipse cx="160" cy="446" rx="124" ry="16" fill="rgba(33,27,22,0.2)" />
+            <path d="M48 404 H250 L274 384 H72 Z" fill="url(#hw-arena-hg-wood)" />
+            <path d="M250 404 L274 384 V406 L250 426 Z" fill="url(#hw-arena-hg-edge)" />
+            <rect x="48" y="404" width="202" height="22" fill="#3a2218" />
+            <path d="M68 404 H88 L92 72 H72 Z" fill="url(#hw-arena-hg-brass)" />
+            <path d="M88 404 L98 386 L102 60 L92 72 Z" fill="#6a2814" />
+            <path d="M232 404 H252 L248 72 H228 Z" fill="url(#hw-arena-hg-brass)" />
+            <path d="M252 404 L266 386 L262 58 L248 72 Z" fill="#6a2814" />
+            <path d="M96 84 C96 84 224 84 224 84 C246 96 250 128 228 170 C208 210 176 232 160 240 C144 232 112 210 92 170 C70 128 74 96 96 84 Z" fill="url(#hw-arena-hg-glass)" />
+            <path d="M160 240 C176 248 208 268 228 310 C250 352 246 384 224 396 H96 C74 384 70 352 92 310 C112 268 144 248 160 240 Z" fill="url(#hw-arena-hg-glass)" />
+            <path d="M96 84 C74 96 70 128 92 170 C100 186 112 200 124 210 C108 168 112 120 128 96 C148 88 96 84 96 84 Z" fill="rgba(33,27,22,0.12)" />
+            <path d="M218 86 C232 110 236 148 222 186 C214 208 200 220 188 228 C210 190 220 140 214 104 C208 90 218 86 218 86 Z" fill="rgba(252,250,247,0.28)" />
+            <g clip-path="url(#hw-arena-hg-up)">
+                <?php if ($is_last) : ?>
+                    <path d="M136 208 L184 208 L172 224 L148 224 Z" fill="url(#hw-arena-hg-sand)" />
+                <?php else : ?>
+                    <path d="M88 148 L232 148 L218 196 L102 196 Z" fill="url(#hw-arena-hg-sand)" />
+                    <path d="M102 196 L218 196 L176 224 L144 224 Z" fill="#c45a22" />
+                <?php endif; ?>
+            </g>
+            <rect class="hw-arena-hourglass__thread" x="157" y="222" width="6" height="40" rx="2" fill="#c45a22" />
+            <g clip-path="url(#hw-arena-hg-lo)">
+                <?php if ($is_last) : ?>
+                    <path d="M92 300 L228 300 L232 392 L88 392 Z" fill="url(#hw-arena-hg-sand)" />
+                    <path d="M120 278 L200 278 L216 300 L104 300 Z" fill="#d48a58" />
+                <?php else : ?>
+                    <path d="M108 352 L212 352 L228 392 L92 392 Z" fill="url(#hw-arena-hg-sand)" />
+                    <path d="M128 336 L192 336 L208 352 L112 352 Z" fill="#d48a58" />
+                <?php endif; ?>
+            </g>
+            <ellipse cx="160" cy="240" rx="14" ry="8" fill="none" stroke="#c45a22" stroke-width="3" />
+            <path d="M56 72 H248 L268 54 H76 Z" fill="url(#hw-arena-hg-wood)" />
+            <path d="M248 72 L268 54 V74 L248 92 Z" fill="url(#hw-arena-hg-edge)" />
+            <rect x="56" y="72" width="192" height="16" fill="#4a2c1c" />
+            <rect x="64" y="58" width="176" height="10" rx="1" fill="url(#hw-arena-hg-brass)" />
+            <rect x="64" y="414" width="176" height="8" rx="1" fill="url(#hw-arena-hg-brass)" />
+        </svg>
+    </div>
+    <?php
+    return (string) ob_get_clean();
+}
+
 function hw_arena_shortcode($atts = []) {
     hw_arena_enqueue_assets();
     $atts = shortcode_atts([
@@ -199,6 +310,7 @@ function hw_arena_shortcode($atts = []) {
         <header class="hw-arena__hero">
             <h1 class="hw-arena__title"><?php esc_html_e('Weekly Prompt', 'default'); ?></h1>
             <p class="hw-arena__lede"><?php esc_html_e('Answer the week’s invitation. Vote on fellow writers. Earn Wanderer XP and Weekly Prompt badges.', 'default'); ?></p>
+            <?php echo hw_arena_render_header_hourglass(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             <nav class="hw-arena__tabs" aria-label="<?php esc_attr_e('Weekly Prompt sections', 'default'); ?>">
                 <a class="hw-arena__tab<?php echo $view === 'hub' ? ' is-active' : ''; ?>" href="<?php echo esc_url($hub_url); ?>" data-hw-arena-nav data-hw-arena-view="hub"<?php echo $view === 'hub' ? ' aria-current="page"' : ''; ?>><?php esc_html_e('Hub', 'default'); ?></a>
                 <a class="hw-arena__tab<?php echo $view === 'write' ? ' is-active' : ''; ?>" href="<?php echo esc_url($write_url); ?>" data-hw-arena-nav data-hw-arena-view="write"<?php echo $view === 'write' ? ' aria-current="page"' : ''; ?>><?php esc_html_e('Write', 'default'); ?></a>
@@ -885,7 +997,7 @@ function hw_arena_render_entry_panel($submission_id) {
     ?>
     <article class="hw-arena-panel hw-arena-entry" data-submission-id="<?php echo esc_attr((string) $submission_id); ?>">
         <p class="hw-arena-entry__crumb">
-            <a href="<?php echo esc_url(hw_arena_url()); ?>" data-hw-arena-nav data-hw-arena-view="hub"><?php esc_html_e('Weekly Prompts hub', 'default'); ?></a>
+            <a href="<?php echo esc_url(hw_arena_url()); ?>" data-hw-arena-nav data-hw-arena-view="hub"><?php esc_html_e('Weekly Prompt hub', 'default'); ?></a>
             <?php if ($prompt instanceof WP_Post && in_array((string) ($meta['status'] ?? ''), ['closed', 'archived'], true)): ?>
                 <span aria-hidden="true">/</span>
                 <a href="<?php echo esc_url(hw_arena_prompt_archive_url($prompt_id)); ?>"><?php echo esc_html(get_the_title($prompt)); ?></a>
@@ -1102,7 +1214,7 @@ function hw_arena_homepage_card_html() {
                 <?php if (!empty($card['has_active']) && !empty($card['url'])): ?>
                     <a class="hw-home-btn hw-home-btn-small" href="<?php echo esc_url((string) $card['url']); ?>"><?php esc_html_e('Join the Prompt', 'default'); ?></a>
                 <?php elseif (!empty($card['url'])): ?>
-                    <a class="hw-home-btn hw-home-btn-small" href="<?php echo esc_url((string) $card['url']); ?>"><?php esc_html_e('Visit Weekly Prompts', 'default'); ?></a>
+                    <a class="hw-home-btn hw-home-btn-small" href="<?php echo esc_url((string) $card['url']); ?>"><?php esc_html_e('Visit Weekly Prompt', 'default'); ?></a>
                 <?php else: ?>
                     <span class="hw-home-prompt-badge" role="status"><?php esc_html_e('Prompt Coming Soon', 'default'); ?></span>
                 <?php endif; ?>

@@ -294,10 +294,25 @@ add_action('admin_init', static function () {
     }
     hw_guidebook_ensure_sections();
     hw_guidebook_ensure_page();
-    if (get_option('hw_guidebook_seeded_v12') !== '1') {
+    if (get_option('hw_guidebook_seeded_v13') !== '1') {
         hw_guidebook_load_seed();
     }
-    if (get_option('hw_guidebook_seeded_v12') !== '1' && function_exists('hw_guidebook_seed_core_articles')) {
+    if (get_option('hw_guidebook_seeded_v13') !== '1' && function_exists('hw_guidebook_seed_core_articles')) {
+        hw_guidebook_seed_core_articles(true);
+        update_option('hw_guidebook_seeded_v13', '1', false);
+        update_option('hw_guidebook_seeded_v12', '1', false);
+        update_option('hw_guidebook_seeded_v11', '1', false);
+        update_option('hw_guidebook_seeded_v10', '1', false);
+        update_option('hw_guidebook_seeded_v9', '1', false);
+        update_option('hw_guidebook_seeded_v8', '1', false);
+        update_option('hw_guidebook_seeded_v7', '1', false);
+        update_option('hw_guidebook_seeded_v6', '1', false);
+        update_option('hw_guidebook_seeded_v5', '1', false);
+        update_option('hw_guidebook_seeded_v4', '1', false);
+        update_option('hw_guidebook_seeded_v3', '1', false);
+        update_option('hw_guidebook_seeded_v2', '1', false);
+        update_option('hw_guidebook_seeded_v1', '1', false);
+    } elseif (get_option('hw_guidebook_seeded_v12') !== '1' && function_exists('hw_guidebook_seed_core_articles')) {
         hw_guidebook_seed_core_articles(true);
         update_option('hw_guidebook_seeded_v12', '1', false);
         update_option('hw_guidebook_seeded_v11', '1', false);

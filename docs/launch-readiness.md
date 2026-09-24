@@ -70,7 +70,7 @@ Living checklist for the market-launch improvement program. Update phase status 
 | Wave 5b | Premium checkout scaffold | shipped |
 | Wave 5c | Tips scaffold | shipped |
 | Wave 5d | Paid chapter gates scaffold (disabled — `hw_paid_chapters_enabled` false) | shipped |
-| Soft Embers wallet | Earn/spend loop on profile Progress tab | shipped |
+| Wisps (soft currency) wallet | Earn/spend loop on profile Progress tab; Embers remain hard/cash | shipped |
 
 ---
 

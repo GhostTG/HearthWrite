@@ -1,5 +1,5 @@
 /*
- * Shelf as composed scene — plank geometry, AO, back wash.
+ * Shelf as composed scene — plank geometry, AO, wood grain.
  */
 
 .hw-shelf-scene {
@@ -8,6 +8,7 @@
   overflow: visible;
   padding: 1.75rem 0 0.35rem;
   background: transparent;
+  --hw-shelf-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65 0.15' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* Legacy: keep class inert if anything still mounts it */
@@ -29,7 +30,7 @@
   left: 0;
   right: 0;
   bottom: calc(var(--hw-shelf-depth) - 2px);
-  height: 14px;
+  height: 16px;
   z-index: 1;
   pointer-events: none;
   background: radial-gradient(
@@ -37,8 +38,8 @@
     var(--hw-shelf-plank-ao) 0%,
     transparent 72%
   );
-  filter: blur(4px);
-  opacity: 0.85;
+  filter: blur(5px);
+  opacity: 0.9;
 }
 
 .hw-shelf-scene__plank-top {
@@ -51,13 +52,33 @@
   pointer-events: none;
   border-radius: 3px 3px 1px 1px;
   background:
-    linear-gradient(90deg, rgba(80, 45, 20, 0.18), transparent 12%, transparent 88%, rgba(40, 20, 8, 0.22)),
-    radial-gradient(ellipse at 22% 40%, rgba(255, 255, 255, 0.28), transparent 42%),
+    linear-gradient(90deg, rgba(80, 45, 20, 0.22), transparent 10%, transparent 90%, rgba(40, 20, 8, 0.26)),
+    radial-gradient(ellipse at 20% 35%, rgba(255, 255, 255, 0.32), transparent 45%),
+    repeating-linear-gradient(
+      92deg,
+      transparent 0 11px,
+      rgba(90, 55, 25, 0.06) 11px 12px,
+      transparent 12px 23px,
+      rgba(255, 240, 210, 0.05) 23px 24px
+    ),
     var(--hw-shelf-plank-top);
   border-top: 1px solid var(--hw-shelf-plank-edge);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -4px 8px rgba(80, 50, 25, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -5px 10px rgba(80, 50, 25, 0.16);
+  overflow: hidden;
+}
+
+.hw-shelf-scene__plank-top::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0.18;
+  mix-blend-mode: multiply;
+  background-image: var(--hw-shelf-noise);
+  background-size: 220px 70px;
+  pointer-events: none;
 }
 
 .hw-shelf-scene__plank-top::after {
@@ -65,11 +86,11 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  opacity: 0.14;
+  opacity: 0.16;
   background: repeating-linear-gradient(
     90deg,
-    transparent 0 7px,
-    rgba(255, 255, 255, 0.04) 7px 8px
+    transparent 0 8px,
+    rgba(255, 255, 255, 0.045) 8px 9px
   );
   pointer-events: none;
 }
@@ -84,25 +105,60 @@
   pointer-events: none;
   border-radius: 0 0 4px 4px;
   background:
-    linear-gradient(90deg, rgba(30, 15, 8, 0.25), transparent 14%, transparent 86%, rgba(30, 15, 8, 0.3)),
+    linear-gradient(90deg, rgba(30, 15, 8, 0.3), transparent 12%, transparent 88%, rgba(30, 15, 8, 0.34)),
+    linear-gradient(180deg, rgba(255, 230, 180, 0.12), transparent 40%),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 14px,
+      rgba(60, 35, 15, 0.08) 14px 15px
+    ),
     var(--hw-shelf-plank-front);
   box-shadow:
-    inset 0 1px 0 rgba(255, 230, 180, 0.22),
-    inset 0 -6px 10px rgba(40, 20, 8, 0.18),
-    0 6px 14px var(--hw-shelf-plank-ao);
+    inset 0 1px 0 rgba(255, 230, 180, 0.28),
+    inset 0 -7px 12px rgba(40, 20, 8, 0.22),
+    0 8px 18px var(--hw-shelf-plank-ao);
+  overflow: hidden;
+}
+
+.hw-shelf-scene__plank-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+  background-image: var(--hw-shelf-noise);
+  background-size: 240px 60px;
+  pointer-events: none;
 }
 
 .hw-shelf-scene__underside {
   position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: -2px;
-  height: 12px;
+  left: 6%;
+  right: 6%;
+  bottom: -3px;
+  height: 14px;
   z-index: 0;
   pointer-events: none;
   background: radial-gradient(ellipse at center, var(--hw-shelf-plank-ao), transparent 70%);
-  filter: blur(6px);
-  opacity: 0.7;
+  filter: blur(7px);
+  opacity: 0.75;
+}
+
+.hw-shelf-scene--covers {
+  padding-top: 0.45rem;
+}
+
+.hw-shelf-scene--covers .hw-shelf-scene__track {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(0.7rem, 1.4vw, 1.1rem);
+  min-height: 0;
+  height: auto;
+  padding: 0 0.15rem calc(var(--hw-shelf-depth, 24px) + 0.15rem);
+}
+
+.hw-shelf-scene--covers .hw-shelf-scene__contact {
+  bottom: calc(var(--hw-shelf-depth) - 4px);
 }
 
 @media (max-width: 640px) {
@@ -110,8 +166,17 @@
     padding-top: 1.25rem;
   }
 
+  .hw-shelf-scene--covers {
+    padding-top: 0.25rem;
+  }
+
   .hw-shelf-scene__track {
     min-height: calc(280px + var(--hw-shelf-depth) + 6px);
     height: calc(280px + var(--hw-shelf-depth) + 6px);
+  }
+
+  .hw-shelf-scene--covers .hw-shelf-scene__track {
+    min-height: 0;
+    height: auto;
   }
 }

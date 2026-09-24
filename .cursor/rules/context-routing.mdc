@@ -1,0 +1,44 @@
+---
+alwaysApply: true
+---
+
+# Context routing — Graphify vs Obsidian Intelligence
+
+This codebase is large. Prefer the two context tools over dumping files into the prompt.
+
+Vault path: `D:\HearthWrite Intelligence` (Obsidian Intelligence MCP).
+Code graph: `graphify-out/` (CLI: `graphify query` / `path` / `explain`).
+
+## 1. WHERE (code structure)
+
+For questions about **where code lives**, how files/functions/modules **relate**, or **code structure**:
+
+- Check the **Graphify graph first** (`graphify query`, `graphify path`, `graphify explain`).
+- Do not start with Read/Grep/Glob across the tree.
+- Open source files only after the graph has scoped the symbols/paths you need to change or cite.
+
+## 2. WHY (decisions, conventions, rules)
+
+For questions about **why** something was built a certain way, **past decisions**, **conventions**, or **project rules**:
+
+- Check the **Obsidian vault first** via Intelligence MCP: `search_content`, `find_related`, `hybrid_search`.
+- Do not assume or re-derive the answer from first principles if a note already exists.
+- Vault notes are the chosen direction; repo `docs/` remain the engineering manuals.
+
+## 3. Both WHERE and WHY
+
+For questions that mix structure and intent (e.g. “how should I extend X **and** why was it built this way”):
+
+1. **Graphify** for the *where* (symbols, files, edges).
+2. **Obsidian** for the *why* (decisions, conventions).
+3. **Combine both** before answering or editing.
+
+## 4. Vault miss is visible
+
+If the vault has **no relevant notes**, say so explicitly. Do not silently guess or treat a gap as “no decision.” The user needs to see the hole so they can add a note.
+
+## 5. Cheap context over file dumps
+
+Never dump full file contents into context when the graph or vault can answer a **structural** or **historical** question more cheaply. Read/Grep are for the lines you will edit or for evidence the graph/vault cannot supply.
+
+This rule applies to you and to every subagent you spawn for exploration.

@@ -179,7 +179,7 @@ if (!function_exists('hw_author_dashboard_render_stories')) {
                     <div class="hw-stories-library-header__copy">
                         <div class="hw-stories-eyebrow"><?php esc_html_e('Creator Library', 'default'); ?></div>
                         <h1 class="hw-stories-library-header__title"><?php esc_html_e('Your Stories', 'default'); ?></h1>
-                        <p class="hw-stories-library-header__subtitle"><?php esc_html_e('Health glows on each book — hover for Manage or View. Care details live in Manage.', 'default'); ?></p>
+                        <p class="hw-stories-library-header__subtitle"><?php esc_html_e('Health glows on each book. Tap a cover for Manage or View — care details live in Manage.', 'default'); ?></p>
                     </div>
                     <div class="hw-stories-header-actions">
                         <?php if ($count > 0) : ?>

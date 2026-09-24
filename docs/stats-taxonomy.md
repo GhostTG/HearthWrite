@@ -57,9 +57,11 @@ Dedication: `hw_chapter_discussion_reader_fan_profile`, `hw_reader_dedication_ti
 | Trending | Momentum |
 | Popular | Popular |
 | Hidden Gems | Hidden Gem |
-| Binge | Bingeable |
-| Critically loved | Critically Acclaimed |
-| Consistency | Consistency |
+| Bingeable | Bingeable |
+| Most Recommended | `recommend_percent` |
+| Critically Acclaimed | Critically Acclaimed |
+| New & Noteworthy | `hw_new_noteworthy_score` |
+| Consistently Updated | Consistency |
 | *(legacy Strongest Fans)* | → redirect Trending |
 
 ## Public ranked shelves (Collections)

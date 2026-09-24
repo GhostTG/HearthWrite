@@ -15,6 +15,13 @@ type StoryCardProps = {
   wantToRead?: boolean;
   onToggleWantToRead?: (story: CardDTO) => void;
   bookmarkBusy?: boolean;
+  /**
+   * When set, click opens a detail surface instead of navigating.
+   * Explore uses this on mobile only (≤720px); desktop keeps href + hover blurbs.
+   */
+  onActivate?: (story: CardDTO, origin: DOMRect) => void;
+  /** 0–100. When set, a read-progress bar sits on the cover (Continue). */
+  progress?: number;
 };
 
 function formatRating(rating: number): string {
@@ -51,27 +58,43 @@ export function StoryCard({
   wantToRead = false,
   onToggleWantToRead,
   bookmarkBusy = false,
+  onActivate,
+  progress,
 }: StoryCardProps) {
   const ratingLabel = formatRating(story.rating);
   const excerpt = (story.excerpt || "").trim();
   const tags = (story.tags ?? []).map((t) => t.trim()).filter(Boolean).slice(0, 4);
-  const showBlurb = Boolean(excerpt || tags.length);
+  const showBlurb = Boolean(excerpt || tags.length) && !onActivate;
+  const pct =
+    typeof progress === "number" && Number.isFinite(progress)
+      ? Math.max(0, Math.min(100, progress))
+      : null;
   const canBookmark =
     Boolean(onToggleWantToRead) && story.id > 0 && !story.is_dummy;
 
   const card = (
     <a
-      className={`hw-story-card hw-story-card--${density} hw-story-card--layout-${layout}`}
+      className={`hw-story-card hw-story-card--${density} hw-story-card--layout-${layout}${onActivate ? " hw-story-card--activate" : ""}`}
       href={story.url}
       data-hw-story-id={story.id}
+      onClick={(event) => {
+        if (!onActivate) return;
+        event.preventDefault();
+        onActivate(story, event.currentTarget.getBoundingClientRect());
+      }}
     >
       <div className="hw-story-card__media">
         <div
           className="hw-story-card__cover"
-          style={{ backgroundImage: story.cover ? `url(${story.cover})` : undefined }}
+          style={{ backgroundImage: story.cover ? `url("${story.cover}")` : undefined }}
           role="img"
           aria-label={story.title}
         />
+        {pct != null ? (
+          <span className="hw-story-card__progress" aria-hidden="true">
+            <span style={{ width: `${pct}%` }} />
+          </span>
+        ) : null}
         {showBlurb ? (
           <div className="hw-story-card__blurb" aria-hidden="true">
             {tags.length ? (

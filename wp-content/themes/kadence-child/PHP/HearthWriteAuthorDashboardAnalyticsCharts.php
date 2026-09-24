@@ -133,7 +133,7 @@ if (!function_exists('hw_ad_analytics_unique_readers_chart')) {
             $ratio = $scale_max > 0 ? ($tick_val / $scale_max) : 0;
             $ty = round($pad_top + $plot_h - ($ratio * $plot_h), 1);
             $y_labels .= sprintf(
-                '<text class="hw-analytics-chart__y-label" x="%1$d" y="%2$s" text-anchor="end" dominant-baseline="middle" fill="rgba(244,232,212,0.55)" font-size="10" font-family="system-ui,sans-serif">%3$s</text>',
+                '<text class="hw-analytics-chart__y-label" x="%1$d" y="%2$s" text-anchor="end" dominant-baseline="middle" fill="#211b16" font-size="11" font-family="system-ui,sans-serif">%3$s</text>',
                 $pad_left - 6,
                 esc_attr((string) $ty),
                 esc_html((string) number_format_i18n($tick_val, 0))
@@ -150,7 +150,7 @@ if (!function_exists('hw_ad_analytics_unique_readers_chart')) {
                 continue;
             }
             $x_labels .= sprintf(
-                '<text x="%1$s" y="%2$d" text-anchor="middle" fill="rgba(244,232,212,0.55)" font-size="10" font-family="system-ui,sans-serif">%3$s</text>',
+                '<text class="hw-analytics-chart__x-label" x="%1$s" y="%2$d" text-anchor="middle" fill="#211b16" font-size="11" font-family="system-ui,sans-serif">%3$s</text>',
                 esc_attr((string) $coords[$i][0]),
                 $pad_top + $plot_h + 18,
                 esc_html((string) ($row['date'] ?? ''))
@@ -163,12 +163,19 @@ if (!function_exists('hw_ad_analytics_unique_readers_chart')) {
                 continue;
             }
             $type = (string) ($row['event_type'] ?? 'chapter');
-            $color = $type === 'placement' ? '#fbbf24' : ($type === 'chapter' ? '#d9a85b' : '#fb923c');
+            $colors = [
+                'chapter' => '#8d3f28',
+                'campaign' => '#6b5344',
+                'rank' => '#b85c3a',
+                'placement' => '#d9a85b',
+            ];
+            $color = $colors[$type] ?? '#b85c3a';
             $markers .= sprintf(
-                '<circle class="hw-analytics-chart__event" cx="%1$s" cy="%2$s" r="5" fill="%3$s" stroke="#0c0a12" stroke-width="2"/>',
+                '<circle class="hw-analytics-chart__event" data-hw-analytics-event="%4$d" cx="%1$s" cy="%2$s" r="5" fill="%3$s" stroke="#fffaf4" stroke-width="2"/>',
                 esc_attr((string) $coords[$i][0]),
                 esc_attr((string) $coords[$i][1]),
-                esc_attr($color)
+                esc_attr($color),
+                (int) $i
             );
         }
 

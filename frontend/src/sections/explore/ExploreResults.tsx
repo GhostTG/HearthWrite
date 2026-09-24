@@ -1,10 +1,14 @@
-import { useMemo } from "react";
+import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 import { DiscoveryGrid } from "../../primitives/DiscoveryGrid";
 import { Text } from "../../primitives/Text";
 import { Button } from "../../primitives/Button";
+import { Icon } from "../../primitives/Icon";
 import { StoryCard } from "../../components/StoryCard";
 import { PromoCard, type PromoCardDTO } from "../../components/PromoCard";
+import { genreBucketFromSlug } from "../../components/GenreIcon";
+import { genreColorToken } from "../../components/genreColors";
 import { insertPromoSlots } from "../../lib/insertPromoSlots";
+import type { CardDTO } from "../../types/card";
 import type { ExploreItem, ExploreStoriesPayload } from "../../types/explore";
 import "./explore-results.css";
 
@@ -14,6 +18,11 @@ type ExploreResultsProps = {
   onPageChange: (page: number) => void;
   onReset: () => void;
   onToggleWantToRead?: (item: ExploreItem) => void;
+};
+
+type OpenDetail = {
+  story: CardDTO;
+  origin: DOMRect;
 };
 
 function pageWindow(current: number, total: number): number[] {
@@ -53,6 +62,7 @@ export function ExploreResults({
   onReset,
   onToggleWantToRead,
 }: ExploreResultsProps) {
+  const titleId = useId();
   const items = payload?.items ?? [];
   const promos = (payload?.promos ?? []) as PromoCardDTO[];
   const mixed = useMemo(
@@ -66,6 +76,60 @@ export function ExploreResults({
   );
   const pagination = payload?.pagination;
   const pages = pagination ? pageWindow(pagination.page, pagination.total_pages) : [];
+  /** Story detail modal is mobile-only; wider viewports keep link navigation + hover blurbs. */
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(max-width: 720px)").matches
+      : false,
+  );
+  const [open, setOpen] = useState<OpenDetail | null>(null);
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 720px)");
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (isMobile || !open) return;
+    setEntered(false);
+    setOpen(null);
+  }, [isMobile, open]);
+
+  useEffect(() => {
+    if (!open) {
+      setEntered(false);
+      return;
+    }
+    const id = window.requestAnimationFrame(() => setEntered(true));
+    return () => window.cancelAnimationFrame(id);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setEntered(false);
+        window.setTimeout(() => setOpen(null), 220);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const close = () => {
+    setEntered(false);
+    window.setTimeout(() => setOpen(null), 220);
+  };
+
+  const openStory = open?.story ?? null;
+  const bucket = openStory
+    ? genreBucketFromSlug(openStory.genre || "", undefined)
+    : "fantasy";
+  const readUrl = openStory?.chapter_url || openStory?.url || "#";
 
   return (
     <section className="hw-explore-results" data-hw-section="explore.results">
@@ -112,7 +176,16 @@ export function ExploreResults({
             const saved = item.is_want_to_read === 1;
             return (
               <div key={item.id} className="hw-explore-results__cell">
-                <StoryCard story={item.card} layout="grid" rank={item.rank} />
+                <StoryCard
+                  story={item.card}
+                  layout="grid"
+                  rank={item.rank}
+                  onActivate={
+                    isMobile
+                      ? (story, origin) => setOpen({ story, origin })
+                      : undefined
+                  }
+                />
                 {canBookmark ? (
                   <button
                     type="button"
@@ -166,6 +239,83 @@ export function ExploreResults({
             Next
           </Button>
         </nav>
+      ) : null}
+
+      {open && openStory ? (
+        <div
+          className={`hw-explore-story-modal${entered ? " hw-explore-story-modal--open" : ""}`}
+          role="presentation"
+          onClick={close}
+        >
+          <div
+            className="hw-explore-story-modal__dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            style={
+              {
+                "--hw-spine-origin-x": `${open.origin.left + open.origin.width / 2}px`,
+                "--hw-spine-origin-y": `${open.origin.top + open.origin.height / 2}px`,
+                "--hw-explore-modal-bg": genreColorToken(bucket),
+              } as CSSProperties
+            }
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="hw-explore-story-modal__close"
+              onClick={close}
+              aria-label="Close"
+            >
+              ×
+            </button>
+            <div className="hw-explore-story-modal__body">
+              <div className="hw-explore-story-modal__cover-wrap" aria-hidden="true">
+                {openStory.cover ? (
+                  <img
+                    className="hw-explore-story-modal__cover-img"
+                    src={openStory.cover}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <div className="hw-explore-story-modal__cover-fallback" />
+                )}
+              </div>
+              <div className="hw-explore-story-modal__copy">
+                {openStory.genre ? (
+                  <Text variant="label" as="p" className="hw-explore-story-modal__genre">
+                    {openStory.genre}
+                  </Text>
+                ) : null}
+                <Text variant="title" as="h3" id={titleId} className="hw-explore-story-modal__story-title">
+                  {openStory.title}
+                </Text>
+                <Text variant="meta" as="p" className="hw-explore-story-modal__meta">
+                  {[
+                    openStory.author,
+                    openStory.rating > 0 ? `★ ${openStory.rating.toFixed(1)}` : "",
+                    openStory.readers > 0 ? `${openStory.readers} readers` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Text>
+                {openStory.excerpt ? (
+                  <Text variant="body" as="p" className="hw-explore-story-modal__excerpt">
+                    {openStory.excerpt}
+                  </Text>
+                ) : null}
+                <div className="hw-explore-story-modal__actions">
+                  <Button href={readUrl} variant="primary" size="lg">
+                    Open story
+                    <Icon name="chevron" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       ) : null}
     </section>
   );

@@ -28,9 +28,9 @@ Source of truth for behavior. **Read relevant files** (Read tool) before changin
 | `docs/frontend-architecture.md` | React islands, Vite, flags, JSON contracts |
 | `docs/frontend-catalog.md` | Token groups, type scale, section ids, DTOs |
 | `docs/visual-object-system.md` | Procedural 2.5D books/shelf object system |
-| `docs/art-direction.md` | Hearth Wash atmosphere style + Recraft prompt pack |
+| `docs/art-direction.md` | **Retired** — historical Hearth Wash notes only; not a design lock |
 | `docs/guidebook-system.md` | User Guidebook CPT / hub |
-| `docs/writing-arena.md` | Weekly Prompts |
+| `docs/weekly-prompt.md` | Weekly Prompt |
 | `docs/progression-system.md` | Dual-track RPG profile (Wanderer / Emberwright) |
 | `docs/quest-board-system.md` | Quest Board / Callings (planned architecture) |
 | `docs/social-messaging-system.md` | Friends, blocks, direct messages |
@@ -60,6 +60,8 @@ These `.cursor/rules/*.mdc` files are active—follow them on every task:
 | `WordPress-Architecture-Standards.mdc` | Shortcodes, AJAX, tables, Pods, helpers |
 | `Hearthwrite-CSS-Standards.mdc` | Scoped CSS, theme, responsiveness |
 | `Hearthwrite-Design-Precedence.mdc` | Brand locks beat generic frontend/UI skills |
+| `Hearthwrite-Recraft-Visuals.mdc` | CSS/geometric mockups by default; Recraft only when explicitly requested |
+| `graphify.mdc` | Graph-first orientation when `graphify-out/` exists |
 | `Hearthwrite-Engineering-Docs.mdc` | This index (docs + skills + subagents) |
 
 ## 3. Skills (read when the task matches)
@@ -91,6 +93,6 @@ Subagents should also use `docs/` and the rules above. Parent agent synthesizes 
 |-----------|-----|
 | Implement feature | `docs/` + architecture rules |
 | Bug: button/AJAX | Debug skill + `docs/ajax-endpoints.md` |
-| CSS / page revision | Design precedence + CSS rules + art-direction; frontend skills for craft only; UI regression skill; optional UI subagent |
+| CSS / page revision | Design precedence + CSS rules + geometric/CSS mockups by default; Recraft only if illustration was requested (no Hearth Wash); frontend skills for craft only; UI regression skill; optional UI subagent |
 | Large PHP/system change | Core + WP architecture rules + `docs/`; optional architecture subagent |
 | Before merge / big PR | Both subagents if scope spans backend and UI |

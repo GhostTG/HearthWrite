@@ -14,9 +14,12 @@
   --hw-radius-lg: 18px;
   --hw-radius-xl: 24px;
   --hw-radius-2xl: 30px;
+}
 
+.hw-story-page {
+  /* Quiet Stage plateau — pad grows so standard widths keep ultrawide-like gutters */
   --hw-content-width: 1500px;
-  --hw-page-pad: 5vw;
+  --hw-page-pad: clamp(1.1rem, 5.5vw, 8rem);
 }
 
 /* ============================================================
@@ -34,8 +37,8 @@
   min-height: 100vh;
   color: var(--hw-text);
   background:
-    radial-gradient(ellipse 55% 40% at 50% -6%, rgba(var(--hw-flame-rgb), 0.07), transparent 58%),
-    radial-gradient(ellipse 40% 30% at 92% 8%, rgba(var(--hw-gold-rgb), 0.04), transparent 50%),
+    radial-gradient(ellipse 55% 40% at 50% -6%, rgba(var(--hw-flame-rgb), 0.14), transparent 58%),
+    radial-gradient(ellipse 40% 30% at 92% 8%, rgba(var(--hw-gold-rgb), 0.08), transparent 50%),
     linear-gradient(180deg, var(--hw-bg-deep) 0%, var(--hw-bg) 46%, var(--hw-bg-soft) 100%);
   font-family: var(--hw-fe-font-body, Lora, Georgia, serif);
   overflow-x: clip;
@@ -126,28 +129,39 @@ body.single-story .content-bg {
 }
 
 body.single-story .hw-story-page {
-  width: 100vw !important;
-  max-width: none !important;
-  margin-left: calc(50% - 50vw) !important;
-  margin-right: calc(50% - 50vw) !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
   position: relative;
   isolation: isolate;
   overflow-x: clip;
+  box-sizing: border-box;
 }
 
-/* 100vw full-bleed + scaled .hw-hero-bg must not create a page scrollbar.
+@media (min-width: 721px) {
+  body.single-story .hw-story-page {
+    width: 100vw !important;
+    max-width: none !important;
+    margin-left: calc(50% - 50vw) !important;
+    margin-right: calc(50% - 50vw) !important;
+  }
+}
+
+/* 100vw full-bleed + extended .hw-hero-bg must not create a page scrollbar.
    Paint the void on body so transparent Kadence footer does not flash a
    warmer theme color under the story shell. */
 body.single-story {
+  --hw-story-void: #070303;
   overflow-x: clip;
-  background-color: #070303 !important;
+  background-color: var(--hw-story-void) !important;
   background-image: none !important;
 }
 
 body.single-story #wrapper,
 body.single-story #inner-wrap,
 body.single-story .content-bg {
-  background-color: #070303 !important;
+  background-color: var(--hw-story-void) !important;
 }
 
 body.single-story .hw-story-page::before {
@@ -159,15 +173,15 @@ body.single-story .hw-story-page::before {
   background:
     linear-gradient(
       180deg,
-      rgba(5, 2, 2, 0.72) 0%,
-      rgba(10, 4, 3, 0.58) 10%,
-      rgba(18, 7, 4, 0.46) 34%,
-      rgba(10, 5, 4, 0.78) 72%,
-      rgba(8, 4, 3, 0.96) 100%
+      color-mix(in srgb, var(--hw-story-void) 72%, transparent) 0%,
+      color-mix(in srgb, var(--hw-story-void) 58%, transparent) 10%,
+      color-mix(in srgb, var(--hw-bg, var(--hw-story-void)) 46%, transparent) 34%,
+      color-mix(in srgb, var(--hw-story-void) 78%, transparent) 72%,
+      var(--hw-story-void) 100%
     ),
     radial-gradient(
       circle at 50% 22%,
-      rgba(var(--hw-flame-rgb), 0.10),
+      rgba(var(--hw-flame-rgb), 0.16),
       transparent 44%
     );
 }
@@ -184,10 +198,6 @@ body.single-story .hw-hero {
 
 body.single-story .hw-hero-bg {
   inset: -90px 0 -220px 0;
-  background-position: center 18%;
-  transform: scale(1.04);
-  filter: blur(7px) saturate(1.15);
-  opacity: 0.55;
   mask-image: linear-gradient(
     180deg,
     #000 0%,
@@ -441,6 +451,37 @@ body.single-story #colophon a:hover {
   opacity: 0.56;
 }
 
+/* Dye void: geometric ember/charcoal atmosphere. Cover stays a 2:3 object. */
+.hw-hero--dye-void .hw-hero-bg {
+  transform: none;
+  filter: none;
+  opacity: 1;
+  background-image: none;
+  background:
+    repeating-linear-gradient(
+      -18deg,
+      transparent 0 42px,
+      rgba(var(--hw-gold-rgb), 0.035) 42px 43px
+    ),
+    radial-gradient(
+      ellipse 70% 55% at 14% 0%,
+      rgba(var(--hw-flame-rgb), 0.30),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse 45% 40% at 92% 18%,
+      rgba(var(--hw-gold-rgb), 0.10),
+      transparent 52%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--hw-flame-deep) 32%, var(--hw-bg-deep)) 0%,
+      var(--hw-bg-deep) 72%
+    );
+  background-size: auto;
+  background-position: 0 0;
+}
+
 .hw-hero::before {
   content: "";
   position: absolute;
@@ -467,6 +508,16 @@ body.single-story .hw-hero-progress {
   background: transparent !important;
   background-image: none !important;
   box-shadow: none !important;
+}
+
+body.single-story .hw-hero--dye-void .hw-hero-overlay {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(var(--hw-bg-deep-rgb), 0.08) 0%,
+      rgba(var(--hw-bg-deep-rgb), 0.18) 46%,
+      rgba(var(--hw-bg-deep-rgb), 0.58) 100%
+    ) !important;
 }
 
 body.single-story .hw-hero::after {
@@ -900,6 +951,11 @@ button.hw-cover-wrap:hover .hw-cover {
   .hw-hero-bg {
     opacity: 0.42;
     filter: blur(9px) saturate(1.18);
+  }
+
+  .hw-hero--dye-void .hw-hero-bg {
+    opacity: 1;
+    filter: none;
   }
 
   .hw-hero-inner {
@@ -4006,6 +4062,8 @@ body.hw-modal-open {
   .hw-tabs {
     gap: 18px;
     padding: 0 16px;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .hw-tabs button {
@@ -4067,7 +4125,24 @@ body.hw-modal-open {
   }
 
   .hw-tabs button {
-    font-size: 0.76rem;
+    font-size: 0.82rem;
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+
+  .hw-primary-btn,
+  .hw-action-btn,
+  .hw-status-btn {
+    min-height: 44px;
+  }
+
+  .hw-tab-panel[data-panel="community"] .hw-community--compact .hw-community__pulse {
+    grid-template-columns: 1fr;
+  }
+
+  .hw-chapter-tools input {
+    min-width: 0;
+    width: 100%;
   }
 
   .hw-stat-card,
@@ -6366,5 +6441,366 @@ body.single-story .hw-featured-reviews {
 
   .hw-tabs button {
     flex: 0 0 auto;
+  }
+}
+
+/* ============================================================
+   QUIET STAGE — dye void page (scoped redesign)
+============================================================ */
+
+.hw-story-page--quiet-stage {
+  --hw-quiet-stage-max: min(1500px, 62.5vw);
+  /*
+   * Large/ultrawide (~2400+) keeps the full Quiet Stage plate.
+   * Standard 1920 and below were holding that same plate and felt zoomed-in;
+   * fluid clamps shrink stage + chrome together so mid widths match the
+   * large-desktop proportions (more gutter, smaller cover/title).
+   */
+  --hw-quiet-cover: clamp(148px, 8.2vw, 210px);
+  --hw-quiet-hero-pad-top: clamp(112px, 6.5vw, 168px);
+  --hw-quiet-hero-pad-bottom: clamp(12px, 0.8vw, 20px);
+  --hw-quiet-gap: clamp(0.85rem, 0.45rem + 0.55vw, 1.35rem);
+  --hw-quiet-title: clamp(1.85rem, 0.15rem + 2.15vw, 3.5rem);
+  --hw-quiet-score: clamp(1.6rem, 0.85rem + 0.85vw, 2.4rem);
+  --hw-quiet-dock-h: clamp(2rem, 1.55rem + 0.4vw, 2.45rem);
+  --hw-quiet-dock-fs: clamp(0.68rem, 0.55rem + 0.12vw, 0.78rem);
+  --hw-quiet-dock-pad-x: clamp(0.5rem, 0.35rem + 0.18vw, 0.7rem);
+  --hw-quiet-action-gap-y: clamp(0.45rem, 0.25rem + 0.2vw, 0.7rem);
+  --hw-quiet-action-gap-x: clamp(0.45rem, 0.25rem + 0.25vw, 0.85rem);
+  --hw-quiet-action-mt: clamp(0.65rem, 0.4rem + 0.3vw, 1.1rem);
+  --hw-quiet-side-max: clamp(7.5rem, 5rem + 2.2vw, 11rem);
+  --hw-quiet-cta-h: clamp(2.2rem, 1.7rem + 0.45vw, 2.7rem);
+  --hw-quiet-cta-fs: clamp(0.78rem, 0.6rem + 0.2vw, 0.95rem);
+  --hw-quiet-ledger-fs: clamp(0.82rem, 0.65rem + 0.16vw, 1rem);
+}
+
+.hw-story-page--quiet-stage .hw-hero {
+  min-height: 0;
+  padding-top: var(--hw-quiet-hero-pad-top) !important;
+  padding-bottom: var(--hw-quiet-hero-pad-bottom) !important;
+}
+
+.hw-story-page--quiet-stage .hw-hero-inner {
+  width: min(var(--hw-quiet-stage-max), 100%);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--hw-quiet-gap);
+  align-items: end !important;
+  transform: none !important;
+}
+
+.hw-story-page--quiet-stage .hw-cover-wrap {
+  width: var(--hw-quiet-cover);
+}
+
+.hw-story-page--quiet-stage .hw-hero-content {
+  max-width: none;
+  padding-bottom: 0;
+}
+
+.hw-story-page--quiet-stage .hw-story-title {
+  font-size: var(--hw-quiet-title);
+  letter-spacing: -0.03em;
+  text-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+.hw-story-page--quiet-stage .hw-action-row {
+  flex-wrap: wrap;
+  gap: var(--hw-quiet-action-gap-y) var(--hw-quiet-action-gap-x);
+  margin-top: var(--hw-quiet-action-mt);
+}
+
+.hw-story-page--quiet-stage .hw-action-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(0.3rem, 0.2rem + 0.12vw, 0.4rem);
+}
+
+.hw-story-page--quiet-stage .hw-action-dock .hw-action-btn,
+.hw-story-page--quiet-stage .hw-action-dock .hw-status-btn,
+.hw-story-page--quiet-stage .hw-action-dock .hw-support-link,
+.hw-story-page--quiet-stage .hw-action-dock summary.hw-action-btn {
+  min-height: var(--hw-quiet-dock-h);
+  padding: 0 var(--hw-quiet-dock-pad-x);
+  border-radius: 999px;
+  font-size: var(--hw-quiet-dock-fs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.hw-story-page--quiet-stage .hw-hero-side {
+  max-width: var(--hw-quiet-side-max);
+  grid-column: auto;
+}
+
+.hw-story-page--quiet-stage .hw-side-card--hero-rating {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  text-align: right;
+  align-items: flex-end;
+  gap: clamp(0.3rem, 0.2rem + 0.12vw, 0.45rem);
+}
+
+.hw-story-page--quiet-stage .hw-side-rating-stack {
+  align-items: flex-end;
+  gap: clamp(0.25rem, 0.15rem + 0.1vw, 0.35rem);
+  padding-top: 0;
+}
+
+.hw-story-page--quiet-stage .hw-side-rating-score {
+  font-size: var(--hw-quiet-score);
+  color: var(--hw-gold);
+  font-weight: 700;
+}
+
+.hw-story-page--quiet-stage .hw-side-card-divider {
+  display: none;
+}
+
+.hw-story-page--quiet-stage .hw-hero-side .hw-side-card-footnote {
+  display: inline-flex;
+  width: auto;
+  margin-top: 0.15rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--hw-gold);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.hw-story-page--quiet-stage .hw-side-recommend-stack {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.hw-story-page--quiet-stage .hw-side-recommend-copy {
+  display: none;
+}
+
+body.single-story .hw-story-page--quiet-stage .hw-hero-progress,
+.hw-story-page--quiet-stage .hw-hero-progress {
+  width: min(var(--hw-quiet-stage-max), calc(100% - 2 * var(--hw-page-pad)));
+  margin: 0 auto 0.15rem;
+  padding: 0.2rem 0 0.55rem;
+}
+
+.hw-story-page--quiet-stage .hw-hero-progress-head,
+.hw-story-page--quiet-stage .hw-hero-progress-track,
+.hw-story-page--quiet-stage .hw-hero-progress-meta {
+  width: 100%;
+}
+
+.hw-story-ledger {
+  width: min(var(--hw-quiet-stage-max), calc(100% - 2 * var(--hw-page-pad)));
+  margin: 0.85rem auto 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+  position: relative;
+  z-index: 2;
+}
+
+.hw-story-page--quiet-stage .hw-story-ledger > div {
+  padding: clamp(0.5rem, 0.35rem + 0.2vw, 0.65rem) clamp(0.4rem, 0.3rem + 0.15vw, 0.55rem) clamp(0.55rem, 0.4rem + 0.2vw, 0.7rem);
+}
+
+.hw-story-page--quiet-stage .hw-story-ledger strong {
+  font-size: var(--hw-quiet-ledger-fs);
+}
+
+.hw-story-page--quiet-stage .hw-action-row > .hw-primary-btn {
+  min-height: var(--hw-quiet-cta-h);
+  padding: 0 clamp(0.9rem, 0.7rem + 0.3vw, 1.15rem);
+  font-size: var(--hw-quiet-cta-fs);
+}
+
+.hw-story-ledger > div {
+  padding: 0.65rem 0.55rem 0.7rem;
+  border-top: 1px solid rgba(var(--hw-gold-rgb), 0.18);
+}
+
+.hw-story-ledger strong {
+  display: block;
+  color: var(--hw-text-strong);
+  font-size: 1rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.hw-story-ledger span {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--hw-muted);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.hw-story-page--quiet-stage .hw-story-stage {
+  width: min(var(--hw-quiet-stage-max), calc(100% - 2 * var(--hw-page-pad)));
+  margin: 1.4rem auto 4rem;
+}
+
+.hw-story-page--quiet-stage .hw-tabs {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  gap: 1.1rem;
+}
+
+.hw-story-page--quiet-stage .hw-tab-panels {
+  width: 100%;
+  margin: 0;
+  padding: 1rem 0 0;
+}
+
+.hw-story-page--quiet-stage .hw-card {
+  box-shadow: none;
+  background: rgba(12, 8, 6, 0.42);
+  border-color: rgba(var(--hw-gold-rgb), 0.14);
+}
+
+.hw-story-page--quiet-stage .hw-about-stats {
+  display: none;
+}
+
+.hw-story-page--quiet-stage .hw-overview-grid {
+  grid-template-columns: minmax(0, 1.45fr) minmax(16rem, 0.8fr);
+}
+
+.hw-story-page--quiet-stage .hw-stats-layout {
+  grid-template-columns: minmax(0, 1.45fr) minmax(17rem, 0.72fr);
+  gap: 1.15rem;
+}
+
+.hw-story-page--quiet-stage .hw-stats-main {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.hw-story-page--quiet-stage .hw-fan-metrics {
+  grid-column: 1 / -1;
+}
+
+.hw-story-page--quiet-stage .hw-fan-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.hw-story-page--quiet-stage .hw-tab-panel[data-panel="reviews"] > .hw-card,
+.hw-story-page--quiet-stage .hw-featured-reviews--in-tab {
+  width: min(52rem, 100%);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.hw-story-page--quiet-stage .hw-featured-reviews--in-tab {
+  padding: 0;
+  margin-bottom: 1.1rem;
+}
+
+.hw-story-page--quiet-stage .hw-story-art__cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.1rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--hw-gold-rgb), 0.16);
+  background: rgba(12, 8, 6, 0.42);
+}
+
+.hw-story-page--quiet-stage .hw-story-art__cta-copy {
+  min-width: 0;
+}
+
+.hw-story-page--quiet-stage .hw-story-art__cta-copy strong {
+  display: block;
+  color: var(--hw-text-strong);
+  font-size: 1rem;
+}
+
+.hw-story-page--quiet-stage .hw-story-art__cta-copy p {
+  margin: 0.2rem 0 0;
+  color: var(--hw-muted);
+  font-size: 0.88rem;
+}
+
+.hw-story-page--quiet-stage .hw-story-art__cta .hw-primary-btn {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 1180px) {
+  .hw-story-page--quiet-stage .hw-hero-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .hw-story-page--quiet-stage .hw-hero-side {
+    grid-column: auto;
+    max-width: var(--hw-quiet-side-max);
+  }
+}
+
+@media (max-width: 900px) {
+  .hw-story-page--quiet-stage .hw-hero {
+    padding-top: 110px !important;
+  }
+
+  .hw-story-page--quiet-stage .hw-hero-inner {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .hw-story-page--quiet-stage .hw-hero-side {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  .hw-story-page--quiet-stage .hw-side-card--hero-rating,
+  .hw-story-page--quiet-stage .hw-side-rating-stack,
+  .hw-story-page--quiet-stage .hw-side-recommend-stack {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .hw-story-ledger,
+  .hw-story-page--quiet-stage .hw-overview-grid,
+  .hw-story-page--quiet-stage .hw-stats-layout,
+  .hw-story-page--quiet-stage .hw-stats-main,
+  .hw-story-page--quiet-stage .hw-fan-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hw-story-ledger {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .hw-story-page--quiet-stage .hw-hero {
+    padding-top: 104px !important;
+    padding-bottom: 16px !important;
+  }
+
+  .hw-story-page--quiet-stage .hw-hero-inner {
+    grid-template-columns: 1fr;
+    transform: none !important;
+  }
+
+  .hw-story-page--quiet-stage .hw-cover-wrap {
+    width: min(190px, 58vw);
+    margin: 0 auto;
+  }
+
+  .hw-story-page--quiet-stage .hw-story-title {
+    font-size: clamp(1.85rem, 1.2rem + 4.5vw, 2.6rem);
   }
 }

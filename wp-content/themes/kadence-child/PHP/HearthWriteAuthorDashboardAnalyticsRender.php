@@ -1044,11 +1044,32 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                             echo '<p class="hw-analytics-empty">' . esc_html((string) ($chart['empty_message'] ?? __('Not enough reader data yet.', 'default'))) . '</p>';
                         }
                         ?>
-                        <?php if ($chart_has_events) : ?>
-                            <ul class="hw-analytics-chart-legend" aria-hidden="true">
-                                <li><span class="hw-analytics-chart-legend__dot hw-analytics-chart-legend__dot--placement"></span><?php esc_html_e('Placement', 'default'); ?></li>
-                                <li><span class="hw-analytics-chart-legend__dot hw-analytics-chart-legend__dot--chapter"></span><?php esc_html_e('New chapter', 'default'); ?></li>
-                                <li><span class="hw-analytics-chart-legend__dot hw-analytics-chart-legend__dot--rank"></span><?php esc_html_e('Ranking movement', 'default'); ?></li>
+                        <?php if ($chart_has_events) :
+                            $legend = [
+                                'chapter' => __('Chapter release', 'default'),
+                                'campaign' => __('Ad campaign', 'default'),
+                                'rank' => __('Ranking', 'default'),
+                                'placement' => __('Placement', 'default'),
+                            ];
+                            $seen = [];
+                            foreach ($series as $pt) {
+                                foreach ((array) ($pt['event_types'] ?? []) as $event_type) {
+                                    $seen[(string) $event_type] = true;
+                                }
+                                $fallback = (string) ($pt['event_type'] ?? '');
+                                if ($fallback !== '' && empty($pt['event_types'])) {
+                                    $seen[$fallback] = true;
+                                }
+                            }
+                            ?>
+                            <ul class="hw-analytics-chart-legend">
+                                <?php foreach ($legend as $event_type => $event_label) :
+                                    if (empty($seen[$event_type])) {
+                                        continue;
+                                    }
+                                    ?>
+                                    <li><span class="hw-analytics-chart-legend__dot hw-analytics-chart-legend__dot--<?php echo esc_attr($event_type); ?>"></span><?php echo esc_html($event_label); ?></li>
+                                <?php endforeach; ?>
                             </ul>
                         <?php endif; ?>
                     </div>

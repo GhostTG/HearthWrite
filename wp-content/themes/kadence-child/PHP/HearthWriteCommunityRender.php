@@ -238,13 +238,14 @@ if (!function_exists('hw_community_author_anchor')) {
         if ($effect !== '') {
             $name_html = '<span class="hw-uname--' . $effect . '">' . $name_html . '</span>';
         }
-        if ($user_id <= 0) {
-            return '<span class="' . esc_attr($class) . '">' . $avatar . $name_html . $badge . '</span>';
-        }
-        $url = function_exists('hw_profile_url_for_user')
-            ? hw_profile_url_for_user($user_id)
-            : get_author_posts_url($user_id);
-        return $avatar . '<a class="' . esc_attr($class) . '" href="' . esc_url($url) . '">' . $name_html . '</a>' . $badge;
+        $name_el = $user_id <= 0
+            ? '<span class="' . esc_attr($class) . '">' . $name_html . '</span>'
+            : '<a class="' . esc_attr($class) . '" href="' . esc_url(
+                function_exists('hw_profile_url_for_user')
+                    ? hw_profile_url_for_user($user_id)
+                    : get_author_posts_url($user_id)
+            ) . '">' . $name_html . '</a>';
+        return '<span class="hw-community__author-cluster">' . $avatar . $name_el . $badge . '</span>';
     }
 }
 
@@ -624,13 +625,13 @@ if (!function_exists('hw_community_render_topics_panel')) {
 
             <?php if ($logged_in && !$active && !$is_platform && !$comments_only) : ?>
                 <div class="hw-community__trustbar">
+                    <a class="hw-community__trust-link" href="<?php echo esc_url(home_url('/profile/')); ?>"><?php echo esc_html__('Community Trust', 'default'); ?></a>
                     <p class="hw-community__rep"><?php echo esc_html(sprintf(
                         /* translators: 1: reputation in this community, 2: profile total */
                         __('Reputation here: %1$d · Profile total: %2$d', 'default'),
                         hw_community_user_rep($viewer_id, $scope_type, $scope_id),
                         hw_community_user_rep_total($viewer_id)
                     )); ?></p>
-                    <a class="hw-community__trust-link" href="<?php echo esc_url(home_url('/profile/')); ?>"><?php echo esc_html__('Community Trust', 'default'); ?></a>
                 </div>
             <?php endif; ?>
 
@@ -853,10 +854,10 @@ if (!function_exists('hw_community_render_topics_panel')) {
                                                 <p class="hw-community__topic-preview"><?php echo esc_html($preview); ?></p>
                                             <?php endif; ?>
                                             <span class="hw-community__topic-meta hw-suggestions__card-meta">
-                                                <span><?php
-                                                echo esc_html__('Submitted by', 'default') . ' ';
-                                                echo hw_community_author_anchor((int) ($topic['author_user_id'] ?? 0), (string) ($topic['author_name'] ?? '')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                                ?></span>
+                                                <span class="hw-suggestions__submitter">
+                                                    <span class="hw-suggestions__submitter-label"><?php echo esc_html__('Submitted by', 'default'); ?></span>
+                                                    <?php echo hw_community_author_anchor((int) ($topic['author_user_id'] ?? 0), (string) ($topic['author_name'] ?? '')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                                </span>
                                                 <?php if ($created_rel !== '') : ?>
                                                     <span><?php echo esc_html($created_rel); ?></span>
                                                 <?php endif; ?>
@@ -880,6 +881,28 @@ if (!function_exists('hw_community_render_topics_panel')) {
                         <?php endif; ?>
                     </div>
                 <?php else : ?>
+                <?php if ($logged_in) : ?>
+                    <form class="hw-community__new-topic hw-community__composer hw-community__composer--new" data-hw-community-topic>
+                        <h3 class="hw-community__form-title"><?php echo esc_html__('Start a topic', 'default'); ?></h3>
+                        <label><?php echo esc_html__('Title', 'default'); ?>
+                            <input type="text" name="title" required maxlength="120" />
+                        </label>
+                        <label><?php echo esc_html__('Tag', 'default'); ?>
+                            <select name="tag">
+                                <?php foreach ($tag_catalog as $tag_slug => $tag_label) : ?>
+                                    <option value="<?php echo esc_attr($tag_slug); ?>"<?php selected($filter_tag !== '' ? $filter_tag : 'discussion', $tag_slug); ?>><?php echo esc_html($tag_label); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                        <label><?php echo esc_html__('Opening post', 'default'); ?>
+                            <textarea class="hw-autogrow" name="body" rows="5" required maxlength="4000"></textarea>
+                        </label>
+                        <button type="submit"><?php echo esc_html__('Create topic', 'default'); ?></button>
+                    </form>
+                <?php else : ?>
+                    <p class="hw-community__hint"><?php echo esc_html__('Log in to start a topic.', 'default'); ?></p>
+                <?php endif; ?>
+
                 <div class="hw-community__list-wrap">
                     <div class="hw-community__list-toolbar">
                         <h3 class="hw-community__section-title"><?php echo esc_html__('Topics', 'default'); ?></h3>
@@ -938,28 +961,6 @@ if (!function_exists('hw_community_render_topics_panel')) {
                         </ul>
                     <?php endif; ?>
                 </div>
-
-                <?php if ($logged_in) : ?>
-                    <form class="hw-community__new-topic hw-community__composer hw-community__composer--new" data-hw-community-topic>
-                        <h3 class="hw-community__form-title"><?php echo esc_html__('Start a topic', 'default'); ?></h3>
-                        <label><?php echo esc_html__('Title', 'default'); ?>
-                            <input type="text" name="title" required maxlength="120" />
-                        </label>
-                        <label><?php echo esc_html__('Tag', 'default'); ?>
-                            <select name="tag">
-                                <?php foreach ($tag_catalog as $tag_slug => $tag_label) : ?>
-                                    <option value="<?php echo esc_attr($tag_slug); ?>"<?php selected($filter_tag !== '' ? $filter_tag : 'discussion', $tag_slug); ?>><?php echo esc_html($tag_label); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </label>
-                        <label><?php echo esc_html__('Opening post', 'default'); ?>
-                            <textarea class="hw-autogrow" name="body" rows="5" required maxlength="4000"></textarea>
-                        </label>
-                        <button type="submit"><?php echo esc_html__('Create topic', 'default'); ?></button>
-                    </form>
-                <?php else : ?>
-                    <p class="hw-community__hint"><?php echo esc_html__('Log in to start a topic.', 'default'); ?></p>
-                <?php endif; ?>
                 <?php endif; ?>
             <?php endif; ?>
             </div><!-- .hw-community__stage -->

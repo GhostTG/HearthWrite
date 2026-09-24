@@ -11,13 +11,14 @@ Related: [`frontend-catalog.md`](frontend-catalog.md), [`homepage-architecture.m
 - Snapshot lists stay snapshot-backed. `GET hw/v1/home` hydrates IDs only.
 - Shortcode tags, AJAX actions, permalinks, and meta keys stay public contracts.
 - Global nav stays PHP (sitewide chrome + auth/search AJAX). It is restyled to the **frontend ivory token pack** (`HearthWriteFrontendTokens.css` + `HearthWriteGlobalNav.css`) so it matches React islands. React mounts **inside** the shortcode, not as the document — **except** when the React homepage shell is active (see below).
+- **Phone (`max-width: 720px`)** uses that same nav: slim top bar plus a bottom tab bar. More is a sheet. The chapter reader hides the tab bar and the site header. List-then-detail (messages, communities) is a phone view of the same island, not a second route. Phone UI is a different composition, not a column stack of the desktop scene: `usePhone()` branches in section components, shared pieces live in `frontend/src/phone/` (`PhoneRail`, `PhoneRow`, `PhoneSheet`, `PhoneAction`), and `phone-layouts.css` only covers chrome spacing. Desktop at 721px and up keeps the existing header and section layouts. Touch targets on phone are at least 44px. One primary action per screen, cleared of the tab bar.
 - Islands compose **catalog sections**. They do not own palettes, type, or card skins. No hex or one-off `font-size` in island files.
 - **One paint owner per page.** If a React flag is on, that surface’s legacy PHP CSS/JS must not enqueue. New UI for a React hub goes in `frontend/` (tokens → primitives → components → sections → island). Do not add card skins or hex to PHP CSS for Home / Explore / Collections / Library / social hubs.
 - Discovery and social React flags are **on by default**. PHP HTML fallbacks stay until the local soak window ends (**2026-09-08**; logged-in walk 2026-09-05). Disable with `define('HW_*_REACT', false)` or QA `?hw_ui=php` (admins / `WP_DEBUG` logged-in). Do not delete fallback presentation yet.
 - Author Dashboard PHP is lazy-loaded (`kchw_hw_load_author_dashboard()` in `functions.php`) on `/studio/`, matching `hw_ad_` / `hw_cs_` / `hw_import_` AJAX, and `hearthwrite/v1/analytics` REST — not on every front request.
 - Settings hub PHP (`HearthWriteSettings.php`) is lazy-loaded on `/settings/`, `hw_settings_*` AJAX, and the pending-delete cron. Sitewide status/privacy/orphan checks stay in [`HearthWriteAccountSafety.php`](../wp-content/themes/kadence-child/PHP/HearthWriteAccountSafety.php).
 - RPG profile page PHP is lazy-loaded on `/profile/` and `hw_profile_*` / `hw_save_reader_genres` AJAX. Nav URLs, avatars, and progression titles stay in [`HearthWriteProfileHelpers.php`](../wp-content/themes/kadence-child/PHP/HearthWriteProfileHelpers.php).
-- Weekly Prompts keep `HearthWriteArena.php` + Data + Progress always loaded (homepage card, cron XP, profile/nav stats). Hub UI (`HearthWriteArenaRender.php`), AJAX, and admin screens load on `/writing-arena/`, `hw_arena_*` AJAX, and wp-admin.
+- Weekly Prompt keeps `HearthWriteArena.php` + Data + Progress always loaded (homepage card, cron XP, profile/nav stats). Hub UI (`HearthWriteArenaRender.php`), AJAX, and admin screens load on `/writing-arena/`, `hw_arena_*` AJAX, and wp-admin.
 - Guidebook article seed (`HearthWriteGuidebookSeed.php`) loads on admin seed bootstrap and the CLI refresh tool — not on every front request. Hub HTML (`HearthWriteGuidebookRender.php`) loads on `/guidebook/`. CPT, `/help/` redirect, and topic URLs stay in `HearthWriteGuidebook.php`.
 - Job Board keeps quarantine, catalog, claim/settle hooks, and URLs in `HearthWriteQuestBoard.php`. Hub UI (`HearthWriteQuestBoardRender.php`) loads on `/job-board/` and `hw_calling_claim`. CallingStore stays always-loaded so discovery quarantine still sees peer claims.
 - Rankings scoring helpers (`hw_rankings_category_defs`, `hw_rankings_resolve_ids_for_category`) stay always-loaded for Collections React. Retired podium HTML (`HearthWriteRankingsRender.php`) is not auto-loaded; `/rankings/` still 301s to Collections.
@@ -140,10 +141,13 @@ Bootstrap objects:
 - `window.HearthwriteCollections` (`restCollections`, `ajaxUrl`, `nonce`, `exploreUrl`, `libraryUrl`, `popularUrl`)
 - `window.HearthwriteExplore` (`restStories`, `restFilters`, `ajaxUrl`, `nonce`, `restNonce`, `defaultSort`)
 - `window.HearthwriteLibrary` (`restLibrary`, `ajaxUrl`, `nonce`, `restNonce`, `exploreUrl`)
+- `window.HearthwriteStoryManager` (`ajaxUrl`, chapter nonce, `storyManagerNonce`, `storyNonce`, `storyId`) on Manage story when the Story Manager flag is on
 
 Fetch with `credentials: 'include'`.
 
-Vite entries: `home`, `collections`, `explore`, `communities`, `feed`, `messages`, `notifications`, `library`.
+Vite entries: `home`, `collections`, `explore`, `communities`, `feed`, `messages`, `notifications`, `library`, `story-manager`.
+
+Story Manager is a flagged island on the existing `/studio/?hw_dashboard=manage&story_id=` screen. It is the workspace for one story (overview, chapters, outline, story map, characters, locations, world, notes, details). It does not replace the public story page, the chapter reader, or Studio Analytics. Writes stay on admin-ajax (`hw_ad_chapter_*` for the manuscript, `hw_story_manager_*` for planning records and reader-facing details).
 
 ## Later waves (after a default-on soak)
 

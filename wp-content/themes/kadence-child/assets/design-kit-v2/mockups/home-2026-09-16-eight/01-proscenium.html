@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite Home — 01 · Proscenium</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="_ember.css" />
+  <style>
+    .stage { width: var(--stage); margin: 0 auto; padding: 1.5rem 1.5rem 3.5rem; }
+
+    /* Arch frame */
+    .proscenium {
+      position: relative;
+      padding: 2.5rem 1.75rem 2rem;
+      border-radius: 28px 28px 18px 18px;
+      background:
+        linear-gradient(180deg, color-mix(in srgb, var(--elevated) 96%, #fff) 0%, var(--elevated) 100%);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .proscenium::before {
+      content: "";
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 0;
+      height: 18px;
+      border-radius: 0 0 40% 40%;
+      background:
+        linear-gradient(90deg, transparent, rgba(184, 92, 58, 0.35), transparent),
+        var(--accent-deep);
+      opacity: 0.85;
+    }
+    .curtains {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(143, 64, 39, 0.12) 0%, transparent 18%),
+        linear-gradient(270deg, rgba(143, 64, 39, 0.12) 0%, transparent 18%);
+    }
+    .proscenium-inner {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
+      gap: 2rem;
+      align-items: center;
+      max-width: 920px;
+      margin: 0.75rem auto 0;
+    }
+    @media (max-width: 720px) {
+      .proscenium-inner { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+      .cta-row { justify-content: center; }
+    }
+    .proscenium .cover {
+      width: min(100%, 220px);
+      margin: 0 auto;
+    }
+    .proscenium h1 {
+      margin: 0 0 0.65rem;
+      font-family: var(--display);
+      font-size: clamp(1.85rem, 3.5vw, 2.75rem);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+    .proscenium .deck {
+      margin: 0 0 1.15rem;
+      font-family: var(--body);
+      font-size: 1.05rem;
+      color: var(--soft);
+      line-height: 1.45;
+      max-width: 38ch;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem 1rem;
+      margin-bottom: 1.15rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .meta-row .tag {
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+      color: var(--accent-deep);
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-size: 0.68rem;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 0.65rem; }
+
+    .footlights {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1.75rem;
+    }
+    @media (max-width: 900px) { .footlights { grid-template-columns: 1fr; } }
+    .foot {
+      padding: 1.1rem 1.2rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--elevated) 88%, #fff);
+    }
+    .foot h2 {
+      margin: 0 0 0.55rem;
+      font-family: var(--display);
+      font-size: 1.05rem;
+    }
+    .streak-dots { display: flex; gap: 0.35rem; margin-bottom: 0.5rem; }
+    .streak-dots i {
+      width: 0.55rem; height: 0.55rem; border-radius: 50%;
+      background: var(--border); display: block;
+    }
+    .streak-dots i.on {
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(184, 92, 58, 0.45);
+    }
+    .foot p { margin: 0; font-size: 0.88rem; color: var(--soft); line-height: 1.4; }
+    .foot blockquote {
+      margin: 0;
+      font-family: var(--body);
+      font-style: italic;
+      color: var(--soft);
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+    .foot a {
+      display: inline-block;
+      margin-top: 0.75rem;
+      color: var(--accent);
+      font-weight: 650;
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+    .tickets { display: flex; flex-direction: column; gap: 0.4rem; }
+    .tickets a {
+      display: flex;
+      justify-content: space-between;
+      text-decoration: none;
+      color: inherit;
+      font-size: 0.86rem;
+      padding: 0.4rem 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .tickets a:last-child { border-bottom: 0; }
+    .tickets span { color: var(--muted); font-size: 0.75rem; }
+
+    .below {
+      margin-top: 2.25rem;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 1.5rem;
+    }
+    @media (max-width: 800px) { .below { grid-template-columns: 1fr; } }
+    .panel {
+      padding: 1.25rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--elevated);
+    }
+    .panel h2 {
+      margin: 0 0 0.85rem;
+      font-family: var(--display);
+      font-size: 1.15rem;
+    }
+    .seals { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .seal {
+      width: 4.25rem; height: 4.25rem; border-radius: 50%;
+      border: 1px solid var(--border);
+      display: grid; place-items: center; text-align: center;
+      font-size: 0.62rem; font-weight: 650; letter-spacing: 0.04em;
+      text-transform: uppercase; color: var(--soft); text-decoration: none;
+      background: radial-gradient(circle at 40% 35%, rgba(184, 92, 58, 0.12), transparent 60%), var(--elevated);
+    }
+    .seal:hover { border-color: var(--accent); color: var(--accent); }
+    .updates { list-style: none; margin: 0; padding: 0; }
+    .updates li {
+      display: flex; justify-content: space-between; gap: 1rem;
+      padding: 0.55rem 0; border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .updates time { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <p class="note">01 · Proscenium — featured story as the stage</p>
+  <header class="nav">
+    <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span>Hearthwrite</a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#">Discovery</a><a href="#">Social</a><a href="#">Challenges</a><a href="#">Support</a>
+    </nav>
+    <a class="nav-cta" href="#">Write</a>
+  </header>
+
+  <main class="stage">
+    <section class="proscenium" aria-label="Tonight’s feature">
+      <div class="curtains" aria-hidden="true"></div>
+      <div class="proscenium-inner">
+        <div class="cover cover--tall" aria-hidden="true"></div>
+        <div>
+          <p class="kicker">Now on stage</p>
+          <h1>The Ember That Remembered Rain</h1>
+          <p class="deck">A cartographer maps storms that never fell — and a town that still waits for them to arrive.</p>
+          <div class="meta-row">
+            <span class="tag">Fantasy</span>
+            <span>★ 4.8</span>
+            <span>12 chapters</span>
+            <span>Ongoing</span>
+          </div>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#">Continue Ch. 12</a>
+            <a class="btn btn-ghost" href="#">View story</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footlights">
+      <aside class="foot">
+        <h2>Keep it lit</h2>
+        <div class="streak-dots" aria-label="4-day streak">
+          <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i>
+        </div>
+        <p>Four nights warm. One quiet visit keeps the coal alive.</p>
+      </aside>
+      <aside class="foot">
+        <h2>Your seats</h2>
+        <div class="tickets">
+          <a href="#"><strong>Salt &amp; Signal</strong><span>Ch. 3</span></a>
+          <a href="#"><strong>Night Ledger</strong><span>Ch. 7</span></a>
+          <a href="#"><strong>Glass Orchard</strong><span>Ch. 1</span></a>
+        </div>
+      </aside>
+      <aside class="foot">
+        <h2>Weekly prompt</h2>
+        <blockquote>“Write a scene where warmth arrives before the character who brings it.”</blockquote>
+        <a href="#">Enter the arena →</a>
+      </aside>
+    </div>
+
+    <div class="below">
+      <section class="panel">
+        <h2>Wander by seal</h2>
+        <nav class="seals" aria-label="Genres">
+          <a class="seal" href="#">Fantasy</a>
+          <a class="seal" href="#">Romance</a>
+          <a class="seal" href="#">Mystery</a>
+          <a class="seal" href="#">Sci-Fi</a>
+          <a class="seal" href="#">Horror</a>
+          <a class="seal" href="#">LitFic</a>
+        </nav>
+      </section>
+      <section class="panel">
+        <h2>Just banked</h2>
+        <ul class="updates">
+          <li><span>Ashroad Chronicles · Ch. 41</span><time>2h</time></li>
+          <li><span>Copper Choir · Ch. 9</span><time>5h</time></li>
+          <li><span>Salt &amp; Signal · Ch. 4</span><time>1d</time></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

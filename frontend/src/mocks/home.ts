@@ -97,6 +97,24 @@ export const MOCK_HOME: HomePayload = {
     { slug: "drama", bucket: "drama", name: "Drama", url: "/explore/?genre=drama", count: 16 },
     { slug: "comedy", bucket: "comedy", name: "Comedy", url: "/explore/?genre=comedy", count: 8 },
   ],
+  popular_tags: [
+    { name: "Slow burn", slug: "slow-burn", count: 48, url: "/explore/?tag=slow-burn" },
+    { name: "Found family", slug: "found-family", count: 41, url: "/explore/?tag=found-family" },
+    { name: "Enemies to lovers", slug: "enemies-to-lovers", count: 37, url: "/explore/?tag=enemies-to-lovers" },
+    { name: "Cozy", slug: "cozy", count: 33, url: "/explore/?tag=cozy" },
+    { name: "Magic school", slug: "magic-school", count: 29, url: "/explore/?tag=magic-school" },
+    { name: "Political intrigue", slug: "political-intrigue", count: 27, url: "/explore/?tag=political-intrigue" },
+    { name: "Heist", slug: "heist", count: 24, url: "/explore/?tag=heist" },
+    { name: "Soft sci-fi", slug: "soft-sci-fi", count: 22, url: "/explore/?tag=soft-sci-fi" },
+    { name: "Gothic", slug: "gothic", count: 21, url: "/explore/?tag=gothic" },
+    { name: "Quest", slug: "quest", count: 19, url: "/explore/?tag=quest" },
+    { name: "Noir", slug: "noir", count: 18, url: "/explore/?tag=noir" },
+    { name: "Coming of age", slug: "coming-of-age", count: 17, url: "/explore/?tag=coming-of-age" },
+    { name: "Lyrical", slug: "lyrical", count: 15, url: "/explore/?tag=lyrical" },
+    { name: "Twisty", slug: "twisty", count: 14, url: "/explore/?tag=twisty" },
+    { name: "Warm", slug: "warm", count: 13, url: "/explore/?tag=warm" },
+    { name: "Atmospheric", slug: "atmospheric", count: 12, url: "/explore/?tag=atmospheric" },
+  ],
   featured_stories: [
     card(11, "Emberlight Preview", "Fantasy", {
       excerpt:
@@ -207,7 +225,30 @@ export const MOCK_HOME: HomePayload = {
   ],
   followed_updates: [card(5, "Followed Serial", "Adventure", { last_chapter: "Chapter 40", updated_label: "1 hour ago" })],
   trending: [card(6, "Rising Heat", "Fantasy"), card(7, "Night Market", "Mystery"), card(8, "Glass Rain", "Sci-Fi")],
-  hidden_gems: [card(9, "Quiet Shelf", "Literary"), card(10, "Olive Window", "Contemporary")],
+  popular: [
+    card(6, "Rising Heat", "Fantasy"),
+    card(7, "Night Market", "Mystery"),
+    card(8, "Glass Rain", "Sci-Fi"),
+    card(15, "Olive Window", "Romance"),
+    card(9, "Quiet Shelf", "Literary"),
+  ],
+  hidden_gems: [
+    card(9, "Quiet Shelf", "Literary", {
+      excerpt: "A cataloguer finds footnotes that rewrite the town’s winters.",
+    }),
+    card(10, "Olive Window", "Contemporary", {
+      excerpt: "Across the courtyard, a lamp stays lit for someone who never arrives on time.",
+    }),
+    card(18, "Salt Choir", "Fantasy", {
+      excerpt: "Tide-singers keep a drowned language alive one verse at a time.",
+    }),
+    card(19, "Copper Atlas", "Adventure", {
+      excerpt: "Maps that bruise under fingertips lead farther than ink should allow.",
+    }),
+    card(20, "Lantern Debt", "Mystery", {
+      excerpt: "Every favor repaid in light leaves a colder dark behind.",
+    }),
+  ],
   flags: {
     trending_low_data: false,
     generated_at: "2026-09-01 00:00:00",

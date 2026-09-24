@@ -211,7 +211,7 @@
 }
 @media (max-width: 720px) {
   .hw-ad-community__summary {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
 }
 .hw-ad-community__grid {

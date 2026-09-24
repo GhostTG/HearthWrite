@@ -5,16 +5,47 @@ import {
   StoryBookFromCard,
   StoryBookFromContinue,
 } from "../../components/StoryBook";
+import { StoryCard } from "../../components/StoryCard";
+import { PhoneAction, PhoneRow, usePhone } from "../../phone";
 import { Button } from "../../primitives/Button";
 import { Stage } from "../../primitives/Stage";
 import { Text } from "../../primitives/Text";
 import { booksPerShelf, chunkShelfItems } from "../../lib/chunkShelfItems";
 import { formatContinueLastRead } from "../home/ContinueSection";
 import type { CardDTO } from "../../types/card";
+import type { ContinueDTO } from "../../types/home";
 import type { LibraryPayload, LibraryTabId } from "../../types/library";
 import paperGrain from "../../assets/textures/paper-grain.webp";
 import heroGrain from "../../assets/textures/hero-grain.webp";
 import "./library-app.css";
+
+function PhoneCoverGrid({ stories }: { stories: CardDTO[] }) {
+  const real = stories.filter((story) => story.id > 0 && !story.is_dummy);
+  return (
+    <div className="hw-phone-cover-grid">
+      {real.map((story) => (
+        <StoryCard key={story.id} story={story} density="compact" layout="grid" />
+      ))}
+    </div>
+  );
+}
+
+function ContinuePhone({ item }: { item: ContinueDTO }) {
+  const chapter = item.last_chapter?.trim();
+  const pct = Math.max(0, Math.min(100, item.progress));
+  const meta = [chapter, pct > 0 ? `${Math.round(pct)}%` : ""].filter(Boolean).join(" · ");
+  return (
+    <>
+      <PhoneRow
+        href={item.url}
+        title={item.title}
+        meta={meta}
+        cover={item.cover ? <img src={item.cover} alt="" /> : undefined}
+      />
+      <PhoneAction href={item.url}>Continue</PhoneAction>
+    </>
+  );
+}
 
 type LibraryAppProps = {
   payload: LibraryPayload;
@@ -87,6 +118,7 @@ function useShelfCapacity(size: "default" | "featured") {
 }
 
 export function LibraryApp({ payload }: LibraryAppProps) {
+  const phone = usePhone();
   const [tab, setTab] = useState<LibraryTabId>("all");
   const [panelPhase, setPanelPhase] = useState<"in" | "out">("in");
   const panelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -152,7 +184,9 @@ export function LibraryApp({ payload }: LibraryAppProps) {
           <Text variant="title" as="h2">
             Recent reading history
           </Text>
-          {continueItems.length ? (
+          {phone && continueItems.length ? (
+            <ContinuePhone item={continueItems[0]} />
+          ) : continueItems.length ? (
             <div className="hw-library-app__shelf-stack">
               {continueRows.map((row, rowIndex) => (
                 <BookshelfRow
@@ -232,6 +266,9 @@ export function LibraryApp({ payload }: LibraryAppProps) {
                           {list.title || "Untitled list"}
                         </Text>
                         {listStories.length ? (
+                          phone ? (
+                            <PhoneCoverGrid stories={listStories} />
+                          ) : (
                           <div className="hw-library-app__shelf-stack">
                             {listRows.map((row, rowIndex) => (
                               <BookshelfRow
@@ -246,6 +283,7 @@ export function LibraryApp({ payload }: LibraryAppProps) {
                               </BookshelfRow>
                             ))}
                           </div>
+                          )
                         ) : (
                           <Text variant="meta" as="p">
                             This list is empty.
@@ -268,6 +306,9 @@ export function LibraryApp({ payload }: LibraryAppProps) {
                 </div>
               )
             ) : stories.length ? (
+              phone ? (
+                <PhoneCoverGrid stories={stories} />
+              ) : (
               <div className="hw-library-app__shelf-stack" aria-label={tabLabel(payload, activeMeta)}>
                 {storyRows.map((row, rowIndex) => (
                   <BookshelfRow
@@ -282,6 +323,7 @@ export function LibraryApp({ payload }: LibraryAppProps) {
                   </BookshelfRow>
                 ))}
               </div>
+              )
             ) : (
               <div className="hw-library-app__empty">
                 <Text variant="meta" as="p">

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mockup — Weekly Prompt hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:wght@400;500&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="mockup-shared.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="page__grain" aria-hidden="true"></div>
+    <header class="nav">
+      <a class="brand" href="index.html"><span>✦</span>Hearthwrite</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#">Discovery</a>
+        <a href="#">Social</a>
+        <a class="is-active" href="#">Challenges</a>
+        <a href="#">Support</a>
+      </nav>
+      <div class="nav-actions"><button type="button" class="write">Write</button></div>
+    </header>
+
+    <main class="wrap">
+      <nav class="mock-nav" aria-label="Mockup pages">
+        <a href="index.html">Index</a>
+        <a href="01-premium.html">01 Premium</a>
+        <a href="02-migrate.html">02 Migrate</a>
+        <a href="03-weekly-prompt.html" class="is-here">03 Weekly Prompt</a>
+      </nav>
+
+      <p class="kicker">Challenges</p>
+      <h1 class="title">Weekly Prompt</h1>
+      <p class="lede">Answer the week’s invitation. Vote on fellow writers. Earn Wanderer XP and Weekly Prompt badges.</p>
+
+      <nav class="tabs" aria-label="Weekly Prompt sections">
+        <a class="is-active" href="#">Hub</a>
+        <a href="#">Write</a>
+        <a href="#">Leaderboard</a>
+        <a href="#">Archive</a>
+      </nav>
+
+      <div class="wp-layout">
+        <div>
+          <article class="panel invite">
+            <p class="kicker">This week’s invitation</p>
+            <h2 class="title" style="font-size:clamp(1.6rem,3vw,2.1rem)">A letter that will not burn</h2>
+            <p class="lede" style="font-size:1rem">Write the note someone was never meant to read — and the moment it almost catches fire.</p>
+            <p class="invite__meta">
+              <span>4 days left</span>
+              <span>50–2,500 words</span>
+              <span>1 entry · up to 5 votes</span>
+            </p>
+            <div class="cta-row">
+              <a class="btn btn--primary" href="#">Answer this week</a>
+              <a class="btn btn--ghost" href="#">How it works</a>
+            </div>
+          </article>
+
+          <h2 style="margin:0 0 0.75rem;font-size:1.15rem">Fresh responses</h2>
+          <div class="responses">
+            <article class="panel response">
+              <h3>Ash on the envelope</h3>
+              <p>She sealed it with wax that smelled like rain, then held the letter above the grate until her hands shook.</p>
+              <div class="response__foot"><span>by Mira Quinn</span><span>12 votes</span></div>
+            </article>
+            <article class="panel response">
+              <h3>Return to sender</h3>
+              <p>The postmark was tomorrow. The handwriting was his — and he had been gone three winters.</p>
+              <div class="response__foot"><span>by Jonah Vale</span><span>8 votes</span></div>
+            </article>
+            <article class="panel response">
+              <h3>Unsent, unfinished</h3>
+              <p>Halfway through the apology, the paper curled. She wrote the rest from memory.</p>
+              <div class="response__foot"><span>by Sera Holt</span><span>5 votes</span></div>
+            </article>
+          </div>
+        </div>
+
+        <aside class="side" aria-label="Sidebar">
+          <section class="panel">
+            <h2>Your streak</h2>
+            <div class="stat-row">
+              <div><strong>1</strong><span>Streak</span></div>
+              <div><strong>3</strong><span>Responses</span></div>
+              <div><strong>0</strong><span>Votes</span></div>
+            </div>
+          </section>
+          <section class="panel">
+            <h2>Leaderboard</h2>
+            <ol class="lb">
+              <li><b>1. Mira Quinn</b><span>42</span></li>
+              <li><b>2. Jonah Vale</b><span>31</span></li>
+              <li><b>3. Sera Holt</b><span>27</span></li>
+            </ol>
+          </section>
+          <section class="panel">
+            <h2>What counts</h2>
+            <p style="margin:0;color:var(--soft);font-size:0.88rem;line-height:1.45">One published entry freezes on submit. Tag spoilers and mature themes in the title.</p>
+          </section>
+        </aside>
+      </div>
+
+      <section class="comp-strip">
+        <h2>Raster comp</h2>
+        <img src="mockup-weekly-prompt-hearth-v1.png" alt="Weekly Prompt raster mockup" />
+        <p class="note">Fixes vs live empty hub: invitation card is the composition, CTA is obvious, feed + board give the page life even mid-week. Empty state should still show a “next prompt” teaser, not only archive links.</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

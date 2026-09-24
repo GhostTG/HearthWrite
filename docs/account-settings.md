@@ -6,7 +6,7 @@ Shortcode: `[hearthwrite_settings]` · Modules: `HearthWriteSettings.php` (hub U
 
 | Panel | Hash | Purpose |
 |-------|------|---------|
-| Appearance | `#appearance` | Site UI theme packs (`hw_ui_theme`) |
+| Appearance | `#appearance` | Site UI theme packs (`hw_ui_theme`: ember, cinder, midnight, parchment). Nav bar switch toggles Ember and Cinder wherever the header is shown; guests remember that pair in cookie `hw_ui_theme_guest` |
 | Account | `#account` | Password; email change; email verification |
 | Privacy | `#privacy` | Profile visibility, hide reading, mature/explicit Explore prefs |
 | Notifications | `#notifications` | Shared prefs form (`hw_notifications_render_prefs_form` in `HearthWriteNotificationsRender.php`, loaded on `/settings/`) |
@@ -44,7 +44,7 @@ Admins cannot self-serve delete. Cancel anytime before cool-off ends via `hw_set
 |-----|--------|
 | `hw_privacy_profile_visibility` | `public` \| `registered` \| `private` |
 | `hw_privacy_hide_reading` | `1` hides continue-reading cues on profile from others |
-| `hw_privacy_dm_policy` | `everyone` \| `friends` (default) \| `nobody` — who may start DMs |
+| `hw_privacy_dm_policy` | `everyone` \| `followers` \| `following` \| `friends` (default) \| `nobody` — who may start DMs |
 | `hw_content_prefs` | `{show_mature, show_explicit, blur_mature_covers}` — Explore excludes blocked ratings |
 
 Guests: Explicit hidden from Explore by default. Mature shown unless opted out.

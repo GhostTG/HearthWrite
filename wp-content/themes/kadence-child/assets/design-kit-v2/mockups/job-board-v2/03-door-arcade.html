@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jobs Board mockup — Door Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="03-door-arcade.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="geo-canvas geo-lattice" aria-hidden="true"></div>
+    <div class="geo-grain" aria-hidden="true"></div>
+    <div class="wrap">
+      <header class="site-nav">
+        <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Hearthwrite</a>
+        <nav class="nav-pills"><a class="is-on" href="#">Jobs</a></nav>
+        <button type="button" class="write">Post a job</button>
+      </header>
+      <nav class="mock-nav" aria-label="Mockup variants">
+        <a href="index.html">Index</a>
+        <a href="01-plaque-wall.html">01 Plaque wall</a>
+        <a href="02-ticket-bench.html">02 Ticket bench</a>
+        <a class="is-here" href="03-door-arcade.html">03 Door arcade</a>
+        <a href="04-night-kiln.html">04 Night kiln</a>
+      </nav>
+
+      <header class="arcade-hero">
+        <p class="kicker">Jobs Board</p>
+        <h1>Walk the arcade. Pick a door.</h1>
+        <p>Each bay is a job. Boosted work keeps a slow ember ring. Empty bays stay geometric vessels — never fake books.</p>
+        <div class="orbit">
+          <button type="button" class="chip is-on">All doors</button>
+          <button type="button" class="chip">Reader</button>
+          <button type="button" class="chip">Author</button>
+          <button type="button" class="chip">Community</button>
+          <button type="button" class="chip">Feedback</button>
+        </div>
+      </header>
+
+      <div class="arcade" role="region" aria-label="Open job doors">
+        <article class="bay">
+          <div class="lintel" aria-hidden="true"></div>
+          <div class="door is-boost">
+            <span class="ember-halo" aria-hidden="true"></span>
+            <p class="kicker" style="color:#e8c48a">Boosted · Feedback</p>
+            <h3>Beta-read Chapter 12</h3>
+            <p class="meta" style="color:#cbbba8">120 Embers · 2 slots left</p>
+            <button type="button" class="claim">Open door</button>
+          </div>
+          <div class="sill" aria-hidden="true"></div>
+        </article>
+        <article class="bay">
+          <div class="lintel"></div>
+          <div class="door">
+            <p class="kicker" style="color:#e8c48a">Author</p>
+            <h3>Short-story critique</h3>
+            <p class="meta" style="color:#cbbba8">80 Embers · 1,800 words</p>
+            <button type="button" class="claim claim--ghost">Open door</button>
+          </div>
+          <div class="sill"></div>
+        </article>
+        <article class="bay">
+          <div class="lintel"></div>
+          <div class="door">
+            <p class="kicker" style="color:#e8c48a">Community</p>
+            <h3>Welcome a wanderer</h3>
+            <p class="meta" style="color:#cbbba8">Official · +20 XP</p>
+            <button type="button" class="claim claim--ghost">Open door</button>
+          </div>
+          <div class="sill"></div>
+        </article>
+        <article class="bay">
+          <div class="lintel"></div>
+          <div class="door">
+            <p class="kicker" style="color:#e8c48a">Reader</p>
+            <h3>Worldbuilding pass</h3>
+            <p class="meta" style="color:#cbbba8">45 Embers · 6 pages</p>
+            <button type="button" class="claim claim--ghost">Open door</button>
+          </div>
+          <div class="sill"></div>
+        </article>
+        <article class="bay bay--empty">
+          <div class="lintel"></div>
+          <div class="door">
+            <p>Empty bay</p>
+            <p class="meta">No listing here.</p>
+          </div>
+          <div class="sill"></div>
+        </article>
+      </div>
+
+      <section class="floor-stats" aria-label="Board pulse">
+        <article><span class="kicker">Open now</span><strong>24</strong><p class="meta">Peer + official</p></article>
+        <article><span class="kicker">Embers in escrow</span><strong>3,180</strong><p class="meta">Held until settle</p></article>
+        <article><span class="kicker">Your active</span><strong>2</strong><p class="meta">Due inside 18 hours</p></article>
+      </section>
+    </div>
+  </div>
+</body>
+</html>

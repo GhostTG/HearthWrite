@@ -79,17 +79,25 @@
     var grid = root.querySelector('[data-hw-qb-grid]');
     var cards = Array.prototype.slice.call(root.querySelectorAll('[data-hw-qb-card]'));
 
+    var visible = 0;
     cards.forEach(function (card) {
       var ct = card.getAttribute('data-taxonomy') || '';
       var title = card.getAttribute('data-title') || '';
       var taxOk = tax === 'all' || ct === tax;
       var qOk = !q || title.indexOf(q) !== -1;
-      card.classList.toggle('is-hidden', !(taxOk && qOk));
+      var show = taxOk && qOk;
+      card.classList.toggle('is-hidden', !show);
+      if (show) visible += 1;
     });
 
     if (grid && cards.length) {
       cards.sort(function (a, b) { return compareCards(a, b, mode); });
       cards.forEach(function (card) { grid.appendChild(card); });
+    }
+
+    var empty = root.querySelector('[data-hw-qb-empty]');
+    if (empty) {
+      empty.hidden = visible > 0;
     }
   }
 

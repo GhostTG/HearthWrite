@@ -916,6 +916,11 @@ if (is_readable($hw_dash_chapters)) {
     require_once $hw_dash_chapters;
 }
 
+$hw_story_manager = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStoryManager.php';
+if (is_readable($hw_story_manager)) {
+    require_once $hw_story_manager;
+}
+
 $hw_dash_manage = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardManage.php';
 if (is_readable($hw_dash_manage)) {
     require_once $hw_dash_manage;
@@ -1376,7 +1381,12 @@ function hw_author_dashboard_enqueue_assets() {
             );
         }
     }
-    if ($panel === 'manage') {
+    $story_manager_react = $panel === 'manage'
+        && function_exists('hw_story_manager_react_enabled')
+        && hw_story_manager_react_enabled()
+        && isset($_GET['story_id'])
+        && absint($_GET['story_id']) > 0;
+    if ($panel === 'manage' && !$story_manager_react) {
         $path = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardManage.css';
         if (is_readable($path)) {
             wp_enqueue_style(

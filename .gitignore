@@ -76,3 +76,11 @@ Thumbs.db
 /tests/.env.local
 /tests/wp-tests-config.local.php
 
+# QA / browser automation artifacts
+/.playwright-mcp/
+
+# Graphify: ignore regenerable cache + stray nested outputs
+/graphify-out/cache/
+/frontend/graphify-out/
+/frontend/src/sections/home/graphify-out/
+

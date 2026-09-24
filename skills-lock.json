@@ -12,6 +12,12 @@
       "sourceType": "github",
       "skillPath": ".github/skills/frontend-design-review/SKILL.md",
       "computedHash": "ab7eeeef16d3583172fe0a91a42b85c79cd5e29f79e027dbaa886fce5087e055"
+    },
+    "premium-frontend-design": {
+      "source": "kv0906/cc-skills",
+      "sourceType": "github",
+      "skillPath": "advanced-frontend-skill/SKILL.md",
+      "computedHash": "5ffdbac0925a990b9fbc846a7f88e56b8b006b74a67c18b5ce4ce0d501064b78"
     }
   }
 }

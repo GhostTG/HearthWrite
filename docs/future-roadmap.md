@@ -27,7 +27,7 @@ These extend the quality-gated launch roadmap without rewriting prior waves. **D
 
 ## Weekly Prompts — **shipped (v1)**
 
-See [`writing-arena.md`](writing-arena.md). Phase 2 (guest voting, Story promotion, email fanout, Studio analytics) remains planned.
+See [`weekly-prompt.md`](weekly-prompt.md). Phase 2 (guest voting, Story promotion, email fanout, Studio analytics) remains planned.
 
 ## Community (legacy discussion + first-class rebuild)
 
@@ -76,9 +76,9 @@ See [`writing-arena.md`](writing-arena.md). Phase 2 (guest voting, Story promoti
 
 **Later (P2):** richer announcement tools, fan-activity analytics that count topics/replies (not chapter likes), digest polish.
 
-## Discovery label: Strongest Fans
+## Discovery label: Strongest Fans (retired)
 
-Public UI for `hw_fandom_score` shelves/sorts is labeled **Strongest Fans** (not “Fandom”). Meta key unchanged.
+Public **Strongest Fans** shelves/sorts are **retired**. Legacy Collections slug `strongest-fandoms` redirects to Trending. Meta `hw_fandom_score` may still be computed internally — do not re-expose as a public L2 shelf. See [`discovery-ranking.md`](discovery-ranking.md) and [`stats-taxonomy.md`](stats-taxonomy.md).
 
 ## Rankings board (retired → Collections)
 
@@ -107,13 +107,13 @@ User-facing handbook at `/guidebook/` (`hw_guide` CPT + `[hearthwrite_guidebook]
 
 # V2 Priorities
 
-- expanded monetization
-- **Quest Board / Callings** (peer marketplace + HearthCoin escrow; architecture in [`quest-board-system.md`](quest-board-system.md))
-- advanced author dashboard
+- **expanded monetization** — Stripe-live Premium, paid chapters, artist market revival (wallet/Wisps/Embers/Studio ads already shipped; see [`monetization-system.md`](monetization-system.md))
 - improved recommendation systems
-- branch foundations
-- enhanced collections/discovery
-- community moderation + genre depth
+- branch foundations (Writing Tree V1)
+- enhanced collections/discovery depth
+- community moderation Phases 2–3 + genre depth
+
+> **Shipped (do not re-list as V2):** Jobs Board Phases 1–3 ([`quest-board-system.md`](quest-board-system.md)); Author Studio ([`author-dashboard.md`](author-dashboard.md)).
 
 ---
 

@@ -1,3 +1,4 @@
+import { PhoneRow, usePhone } from "../../phone";
 import { Button } from "../../primitives/Button";
 import { Surface } from "../../primitives/Surface";
 import { Text } from "../../primitives/Text";
@@ -63,6 +64,22 @@ export function BestStoryPanel({
   onToggleWantToRead,
   bookmarkBusy = false,
 }: BestStoryPanelProps) {
+  const phone = usePhone();
+  if (phone && story && story.id > 0 && !story.is_dummy) {
+    const meta = [story.author, story.genre].filter(Boolean).join(" · ");
+    return (
+      <section data-hw-section="collections.best_story" className="hw-best-story hw-best-story--phone" aria-labelledby="hw-best-story-heading">
+        <h2 id="hw-best-story-heading" className="hw-phone-rail__label">Best Story</h2>
+        <PhoneRow
+          href={story.url}
+          title={story.title}
+          meta={meta}
+          cover={story.cover ? <img src={story.cover} alt="" /> : undefined}
+        />
+      </section>
+    );
+  }
+
   if (!story) {
     return (
       <section
@@ -70,7 +87,7 @@ export function BestStoryPanel({
         className="hw-best-story"
         aria-labelledby="hw-best-story-heading"
       >
-        <Surface tone="hearth" className="hw-best-story__surface">
+        <Surface tone="hearth" embers="hearth" className="hw-best-story__surface">
           <Text variant="title" as="h2" id="hw-best-story-heading" className="hw-best-story__section-title">
             Best Story
           </Text>
@@ -94,7 +111,7 @@ export function BestStoryPanel({
       className="hw-best-story"
       aria-labelledby="hw-best-story-heading"
     >
-      <Surface tone="hearth" className="hw-best-story__surface">
+      <Surface tone="hearth" embers="hearth" className="hw-best-story__surface">
         <Text variant="title" as="h2" className="hw-best-story__section-title">
           Best Story
         </Text>

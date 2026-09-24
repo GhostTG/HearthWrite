@@ -5,6 +5,7 @@ import { Stage } from "../../primitives/Stage";
 import { getWpCollectionsBootstrap } from "../../islands/collections/bootstrap";
 import { fillCollectionsCardSlots } from "../../lib/fillCollectionsCardSlots";
 import { postRegistryAction } from "../../lib/registryAjax";
+import { usePhone } from "../../phone";
 import type { CardDTO } from "../../types/card";
 import type { CollectionsPeriod, CollectionsPeriodBoard } from "../../types/collections";
 import type { CollectionsPayload } from "../../types/collections";
@@ -15,6 +16,7 @@ import { CollectionsShelves } from "./CollectionsShelves";
 import { GenreSpotlight } from "./GenreSpotlight";
 import { PopularRankList } from "./PopularRankList";
 import { WantToReadCarousel } from "./WantToReadCarousel";
+import { CollectionsPhone } from "./CollectionsPhone";
 import "./collections-app.css";
 
 type CollectionsAppProps = {
@@ -58,6 +60,7 @@ function boardForPeriod(
 }
 
 export function CollectionsApp({ payload }: CollectionsAppProps) {
+  const phone = usePhone();
   const boot = useMemo(() => getWpCollectionsBootstrap(), []);
   const [wantToReadLive, setWantToReadLive] = useState<CardDTO[] | null>(null);
   const [busyIds, setBusyIds] = useState<Set<number>>(() => new Set());
@@ -190,45 +193,52 @@ export function CollectionsApp({ payload }: CollectionsAppProps) {
             libraryUrl={libraryUrl}
           />
 
-          <div className="hw-collections-app__mid-wrap">
-            <div className="hw-collections-app__period">
-              <PeriodFilter value={period} onChange={setPeriod} />
+          {phone ? (
+            <CollectionsPhone payload={view} />
+          ) : (
+            <div className="hw-collections-app__mid-wrap">
+              <div className="hw-collections-app__period">
+                <PeriodFilter value={period} onChange={setPeriod} />
+              </div>
+              <div className="hw-collections-app__mid">
+                <BestStoryPanel
+                  story={board.best_story}
+                  exploreUrl={exploreUrl}
+                  {...(bookmarkProps
+                    ? {
+                        wantToRead: board.best_story
+                          ? bookmarkProps.isWantToRead(board.best_story.id)
+                          : false,
+                        onToggleWantToRead: bookmarkProps.onToggleWantToRead,
+                        bookmarkBusy: board.best_story
+                          ? bookmarkProps.isBookmarkBusy(board.best_story.id)
+                          : false,
+                      }
+                    : {})}
+                />
+                <PopularRankList
+                  stories={board.popular}
+                  popularUrl={popularUrl}
+                  {...(bookmarkProps ?? {})}
+                />
+              </div>
             </div>
-            <div className="hw-collections-app__mid">
-              <BestStoryPanel
-                story={board.best_story}
-                exploreUrl={exploreUrl}
-                {...(bookmarkProps
-                  ? {
-                      wantToRead: board.best_story
-                        ? bookmarkProps.isWantToRead(board.best_story.id)
-                        : false,
-                      onToggleWantToRead: bookmarkProps.onToggleWantToRead,
-                      bookmarkBusy: board.best_story
-                        ? bookmarkProps.isBookmarkBusy(board.best_story.id)
-                        : false,
-                    }
-                  : {})}
-              />
-              <PopularRankList
-                stories={board.popular}
-                popularUrl={popularUrl}
-                {...(bookmarkProps ?? {})}
-              />
-            </div>
-          </div>
+          )}
         </div>
 
-        <CollectionsShelves
-          shelves={view.shelves ?? []}
-          promos={payload.promos ?? []}
-          promoRules={payload.promo_rules}
-          {...(bookmarkProps ?? {})}
-        />
+        {phone ? null : (
+          <CollectionsShelves
+            shelves={view.shelves ?? []}
+            promos={payload.promos ?? []}
+            promoRules={payload.promo_rules}
+            {...(bookmarkProps ?? {})}
+          />
+        )}
 
-        {view.genre_spotlight ? (
+        {phone ? null : view.genre_spotlight ? (
           <GenreSpotlight spotlight={view.genre_spotlight} {...(bookmarkProps ?? {})} />
         ) : null}
+
       </Stage>
       <EmberField density="dense" className="hw-collections-app__embers" />
 

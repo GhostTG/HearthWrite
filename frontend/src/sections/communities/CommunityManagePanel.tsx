@@ -113,6 +113,8 @@ export function CommunityManagePanel({
   const [name, setName] = useState(room.community.name);
   const [description, setDescription] = useState(room.community.description);
   const [rulesText, setRulesText] = useState((room.rules || []).join("\n"));
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [iconFile, setIconFile] = useState<File | null>(null);
   const [modCaps, setModCaps] = useState(() => emptyPerms(room.moderator_caps));
   const [inviteLogin, setInviteLogin] = useState("");
   const [transferId, setTransferId] = useState("");
@@ -159,6 +161,8 @@ export function CommunityManagePanel({
         name: name.trim(),
         description: description.trim(),
         rules: rulesText,
+        cover: coverFile || undefined,
+        icon: iconFile || undefined,
       },
       boot,
     );
@@ -168,6 +172,8 @@ export function CommunityManagePanel({
       return;
     }
     showToast("Settings saved.");
+    setCoverFile(null);
+    setIconFile(null);
     await onReload();
   };
 
@@ -408,6 +414,40 @@ export function CommunityManagePanel({
             <label>
               Rules (one per line)
               <textarea value={rulesText} onChange={(e) => setRulesText(e.target.value)} rows={4} />
+            </label>
+            <label className="hw-communities-app__field">
+              Banner
+              {(coverFile || room.community.cover) ? (
+                <img
+                  src={coverFile ? URL.createObjectURL(coverFile) : room.community.cover}
+                  alt=""
+                  className="hw-communities-app__media-preview"
+                />
+              ) : null}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                disabled={busy}
+                onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
+              />
+              <small className="hw-communities-app__field-hint">JPG, PNG, WebP, or GIF · 4MB max.</small>
+            </label>
+            <label className="hw-communities-app__field">
+              Icon
+              {(iconFile || room.community.icon) ? (
+                <img
+                  src={iconFile ? URL.createObjectURL(iconFile) : room.community.icon}
+                  alt=""
+                  className="hw-communities-app__media-preview hw-communities-app__media-preview--icon"
+                />
+              ) : null}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                disabled={busy}
+                onChange={(e) => setIconFile(e.target.files?.[0] ?? null)}
+              />
+              <small className="hw-communities-app__field-hint">Square works best.</small>
             </label>
             <Button variant="primary" disabled={busy} onClick={() => void saveSettings()}>
               Save settings

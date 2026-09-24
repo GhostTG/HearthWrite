@@ -17,7 +17,9 @@ export type WpSocialBootCommon = {
 
 export type WpCommunitiesBootstrap = WpSocialBootCommon & {
   restCommunities: string;
+  restPosts?: string;
   communitySlug: string;
+  postId?: number;
 };
 
 declare global {
@@ -37,6 +39,8 @@ export function getWpCommunitiesBootstrap(): WpCommunitiesBootstrap {
       boot.restCommunities || `${base}hw/v1/social/communities`,
     ),
     communitySlug: String(boot.communitySlug || ""),
+    postId: boot.postId ? Number(boot.postId) : 0,
+    restPosts: String(boot.restPosts || `${base}hw/v1/social/posts`),
     restUrl,
     ajaxUrl: String(boot.ajaxUrl || core.ajaxUrl || "/wp-admin/admin-ajax.php"),
     nonce: String(boot.nonce || core.nonce || ""),

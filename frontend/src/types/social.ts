@@ -48,6 +48,8 @@ export type CommunityDTO = {
   muted_until?: string | null;
   url: string;
   rules?: string[];
+  /** ISO / MySQL datetime of last visible post, else community updated_at. */
+  last_active_at?: string;
 };
 
 export type CommunityPromptDTO = {
@@ -184,6 +186,7 @@ export type PostDTO = {
   created_at: string;
   reason: string;
   reason_code: FeedReasonCode;
+  url?: string;
 };
 
 export type CommunityRoomAbout = {

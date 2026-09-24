@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Text } from "../../primitives/Text";
+import { useMediaMax } from "../../lib/useSwipeNav";
 import { hwBootUrl } from "../../lib/siteHref";
+import { Vessel } from "../../visual";
 import type { CardDTO } from "../../types/card";
 import "./latest-updates.css";
 
@@ -14,14 +16,15 @@ type LatestMode = "all" | "follow";
 export function LatestUpdates({ latest, followed }: LatestUpdatesProps) {
   const [mode, setMode] = useState<LatestMode>("all");
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/");
+  const compact = useMediaMax(720);
 
   const rows = useMemo(() => {
     const source = mode === "follow" ? followed : latest.length ? latest : followed;
-    return source.slice(0, 9);
-  }, [mode, latest, followed]);
+    return source.slice(0, compact ? 5 : 9);
+  }, [mode, latest, followed, compact]);
 
   const emptyCopy =
-    mode === "follow" ? "No updates from followed stories yet." : "No recent chapters yet.";
+    mode === "follow" ? "Follow a serial and new chapters will land here." : "New chapters will land here when they publish.";
 
   return (
     <section data-hw-section="home.latest" className="hw-latest-updates">
@@ -56,49 +59,35 @@ export function LatestUpdates({ latest, followed }: LatestUpdatesProps) {
         </header>
 
         {rows.length === 0 ? (
-          <Text variant="meta" as="p" className="hw-latest-updates__empty">
-            {emptyCopy}
-          </Text>
+          <Vessel motif="grid" variant="banner" label={emptyCopy} className="hw-latest-updates__vessel" />
         ) : (
           <ul className="hw-latest-updates__list">
             {rows.map((story) => {
               const href = story.chapter_url || story.url;
-              const dummy = Boolean(story.is_dummy);
               const chapter = story.last_chapter || story.genre || "";
               const when = story.updated_label || "";
-              const body = (
-                <>
-                  <span
-                    className="hw-latest-updates__cover"
-                    style={{ backgroundImage: story.cover ? `url(${story.cover})` : undefined }}
-                    aria-hidden="true"
-                  />
-                  <span className="hw-latest-updates__copy">
-                    <Text variant="title" as="span" className="hw-latest-updates__story">
-                      {story.title}
-                    </Text>
-                    <Text variant="meta" as="span" className="hw-latest-updates__meta">
-                      {story.author}
-                    </Text>
-                  </span>
-                  <span className="hw-latest-updates__aside">
-                    {chapter ? <span className="hw-latest-updates__chapter">{chapter}</span> : null}
-                    {when ? <span className="hw-latest-updates__when">{when}</span> : null}
-                  </span>
-                </>
-              );
-
               return (
                 <li key={`${mode}-${story.id}`} className="hw-latest-updates__item">
-                  {dummy ? (
-                    <div className="hw-latest-updates__row hw-latest-updates__row--dummy" aria-hidden="true">
-                      {body}
-                    </div>
-                  ) : (
-                    <a className="hw-latest-updates__row" href={href}>
-                      {body}
-                    </a>
-                  )}
+                  <a className="hw-latest-updates__row" href={href}>
+                    <span
+                      className="hw-latest-updates__cover"
+                      style={{ backgroundImage: story.cover ? `url("${story.cover}")` : undefined }}
+                      role="img"
+                      aria-hidden="true"
+                    />
+                    <span className="hw-latest-updates__copy">
+                      <Text variant="title" as="span" className="hw-latest-updates__story">
+                        {story.title}
+                      </Text>
+                      <Text variant="meta" as="span" className="hw-latest-updates__meta">
+                        {story.author}
+                      </Text>
+                    </span>
+                    <span className="hw-latest-updates__aside">
+                      {chapter ? <span className="hw-latest-updates__chapter">{chapter}</span> : null}
+                      {when ? <span className="hw-latest-updates__when">{when}</span> : null}
+                    </span>
+                  </a>
                 </li>
               );
             })}

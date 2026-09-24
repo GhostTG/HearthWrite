@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite Home — F · Twin Forge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ivory: #f7f3ed;
+      --ink: #1a1511;
+      --soft: #5c564e;
+      --muted: #8a8379;
+      --border: #ddd4c8;
+      --accent: #b85c3a;
+      --void: #17120e;
+      --panel: #211a15;
+      --cream: #f7f3ed;
+      --display: "Playfair Display", Georgia, serif;
+      --body: Lora, Georgia, serif;
+      --ui: "DM Sans", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--ivory); color: var(--ink); font-family: var(--ui); }
+    .note {
+      text-align: center;
+      padding: 0.75rem 1rem;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--ivory);
+    }
+
+    /* Brand spans both worlds */
+    .mast {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0.5rem 1.5rem 1.25rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-family: var(--display);
+      font-size: clamp(1.8rem, 3vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+      line-height: 1;
+    }
+    .brand span {
+      display: inline-block;
+      width: 0.45em;
+      height: 0.45em;
+      margin: 0 0.08em 0.06em;
+      vertical-align: middle;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f0b070, var(--accent) 70%);
+    }
+    .mast nav {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .mast a {
+      color: var(--soft);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .mast .write {
+      background: var(--accent);
+      color: #fff;
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: calc(100vh - 7rem);
+    }
+    @media (max-width: 900px) {
+      .split { grid-template-columns: 1fr; }
+    }
+
+    /* LEFT — Tonight (reader) */
+    .tonight {
+      background:
+        radial-gradient(ellipse 80% 50% at 30% 0%, rgba(184, 92, 58, 0.1), transparent 55%),
+        var(--ivory);
+      padding: 1.5rem 1.75rem 3rem 2rem;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .rail-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .tonight h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(1.8rem, 3vw, 2.5rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    .featured {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 1.25rem;
+      align-items: end;
+      padding: 1.25rem;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, #fcfaf7 92%, #fff);
+      box-shadow: 0 20px 40px rgba(33, 27, 22, 0.07);
+      text-decoration: none;
+      color: inherit;
+    }
+    .cover {
+      aspect-ratio: 2 / 3;
+      border-radius: 10px;
+      background:
+        linear-gradient(160deg, transparent 40%, rgba(0,0,0,0.35)),
+        linear-gradient(145deg, #4a382c, #1c1612);
+      box-shadow:
+        8px 0 0 -2px #2a211c,
+        14px 8px 24px rgba(33, 27, 22, 0.3);
+      position: relative;
+    }
+    .cover::after {
+      content: "";
+      position: absolute;
+      inset: 12% 14%;
+      border: 1px solid rgba(247, 243, 237, 0.25);
+      border-radius: 4px;
+    }
+    .featured h3 {
+      margin: 0 0 0.4rem;
+      font-family: var(--display);
+      font-size: 1.35rem;
+      line-height: 1.2;
+    }
+    .featured p {
+      margin: 0;
+      font-family: var(--body);
+      font-size: 0.95rem;
+      color: var(--soft);
+      line-height: 1.4;
+    }
+    .cta-row {
+      display: flex;
+      gap: 0.65rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 650;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-ghost {
+      border: 1px solid var(--border);
+      color: var(--soft);
+    }
+
+    .streak {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.9rem;
+      color: var(--soft);
+    }
+    .streak .dots {
+      display: flex;
+      gap: 0.35rem;
+    }
+    .streak .dots i {
+      width: 0.55rem;
+      height: 0.55rem;
+      border-radius: 50%;
+      background: var(--border);
+      display: block;
+    }
+    .streak .dots i.on {
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(184, 92, 58, 0.45);
+    }
+
+    .continue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .continue-list a {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 0.9rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: inherit;
+      font-size: 0.9rem;
+    }
+    .continue-list a span { color: var(--muted); font-size: 0.75rem; }
+
+    /* RIGHT — Forge (writer / discovery dark) */
+    .forge {
+      background:
+        radial-gradient(ellipse 70% 40% at 70% 10%, rgba(184, 92, 58, 0.2), transparent 50%),
+        var(--void);
+      color: var(--cream);
+      padding: 1.5rem 2rem 3rem 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.4rem;
+    }
+    .forge .rail-label { color: var(--accent); }
+    .forge h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(1.8rem, 3vw, 2.5rem);
+      line-height: 1.1;
+    }
+    .prompt-card {
+      padding: 1.35rem;
+      border-radius: 16px;
+      border: 1px solid rgba(247, 243, 237, 0.12);
+      background: var(--panel);
+    }
+    .prompt-card blockquote {
+      margin: 0;
+      font-family: var(--body);
+      font-style: italic;
+      font-size: 1.15rem;
+      line-height: 1.45;
+      color: #d4c4b0;
+    }
+    .prompt-card a {
+      display: inline-block;
+      margin-top: 1rem;
+      color: #fff;
+      background: var(--accent);
+      padding: 0.45rem 1rem;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 650;
+      font-size: 0.85rem;
+    }
+
+    .genre-stack {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+    }
+    .genre-stack a {
+      padding: 1rem 0.9rem;
+      border-radius: 12px;
+      border: 1px solid rgba(247, 243, 237, 0.1);
+      background: rgba(247, 243, 237, 0.03);
+      text-decoration: none;
+      color: var(--cream);
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .genre-stack a:hover {
+      border-color: rgba(201, 114, 79, 0.5);
+      background: rgba(184, 92, 58, 0.12);
+    }
+    .genre-stack a small {
+      display: block;
+      margin-top: 0.25rem;
+      font-weight: 500;
+      font-size: 0.7rem;
+      color: #9a8b7a;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .updates {
+      margin-top: auto;
+    }
+    .updates h3 {
+      margin: 0 0 0.75rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #9a8b7a;
+      font-weight: 650;
+    }
+    .updates ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .updates li {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: 0.88rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(247, 243, 237, 0.08);
+    }
+    .updates time { color: #9a8b7a; font-size: 0.75rem; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <p class="note">Mockup F · Twin forge — reader Tonight | writer Forge</p>
+
+  <header class="mast">
+    <h1 class="brand">Hearthwrite<span aria-hidden="true"></span></h1>
+    <nav aria-label="Primary">
+      <a href="#">Explore</a>
+      <a href="#">Library</a>
+      <a href="#">Communities</a>
+      <a class="write" href="#">Write</a>
+    </nav>
+  </header>
+
+  <main class="split">
+    <section class="tonight" aria-label="Tonight — reader">
+      <p class="rail-label">Tonight</p>
+      <h2>Pick up where the fire still glows.</h2>
+
+      <div class="streak">
+        <span>4-night streak</span>
+        <span class="dots" aria-hidden="true">
+          <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i>
+        </span>
+      </div>
+
+      <a class="featured" href="#">
+        <div class="cover" aria-hidden="true"></div>
+        <div>
+          <h3>The Ember That Remembered Rain</h3>
+          <p>A cartographer maps storms that never fell — and a town that still waits.</p>
+          <div class="cta-row">
+            <span class="btn btn-primary">Continue Ch. 12</span>
+            <span class="btn btn-ghost">Story page</span>
+          </div>
+        </div>
+      </a>
+
+      <div class="continue-list">
+        <a href="#"><strong>Salt &amp; Signal</strong><span>Ch. 3</span></a>
+        <a href="#"><strong>Night Ledger</strong><span>Ch. 7</span></a>
+        <a href="#"><strong>Glass Orchard</strong><span>Ch. 1</span></a>
+      </div>
+    </section>
+
+    <section class="forge" aria-label="Forge — writer & discovery">
+      <p class="rail-label">Forge</p>
+      <h2>Make something that warms the room.</h2>
+
+      <div class="prompt-card">
+        <blockquote>“Write a scene where warmth arrives before the character who brings it.”</blockquote>
+        <a href="#">Enter the arena</a>
+      </div>
+
+      <div class="genre-stack">
+        <a href="#">Fantasy<small>128 warm</small></a>
+        <a href="#">Romance<small>94 warm</small></a>
+        <a href="#">Mystery<small>71 warm</small></a>
+        <a href="#">Sci-Fi<small>56 warm</small></a>
+      </div>
+
+      <div class="updates">
+        <h3>Just banked</h3>
+        <ul>
+          <li><span>Ashroad · Ch. 41</span><time>2h</time></li>
+          <li><span>Copper Choir · Ch. 9</span><time>5h</time></li>
+          <li><span>Salt &amp; Signal · Ch. 4</span><time>1d</time></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

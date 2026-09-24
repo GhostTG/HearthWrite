@@ -1,0 +1,1656 @@
+/*
+ * Evening desk â   hearth-table: continue book / reading streak / weekly prompt / also.
+ * Cover sizing is width-driven (2:3) â   never height:100% alone (that mangles ratio).
+ */
+
+.hw-evening-desk {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.hw-evening-desk__table {
+  position: relative;
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(15.5rem, 0.9fr);
+  /* Book/side take remaining height; Also is a snug compact strip (auto). */
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "book side"
+    "also also";
+  gap: clamp(0.45rem, 0.75vw, 0.75rem);
+  align-content: stretch;
+  min-height: 0;
+  height: 100%;
+  padding: var(--hw-home-shell-pad, clamp(0.7rem, 1vw, 0.95rem));
+  border-radius: var(--hw-home-shell-radius, 1.25rem);
+  border: 1px solid var(--hw-home-shell-border, color-mix(in srgb, var(--hw-border) 32%, transparent));
+  background: var(--hw-home-shell-bg, color-mix(in srgb, var(--hw-elevated) 42%, var(--hw-bg)));
+  box-shadow: var(
+    --hw-home-shell-shadow,
+    0 1px 0 color-mix(in srgb, #fff 50%, transparent),
+    0 10px 26px rgba(33, 27, 22, 0.045),
+    0 2px 8px rgba(33, 27, 22, 0.03)
+  );
+  overflow: hidden;
+}
+
+.hw-evening-desk__book {
+  grid-area: book;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: clamp(1rem, 1.35vw, 1.45rem);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: clamp(0.75rem, 1vw, 1.05rem) clamp(0.95rem, 1.25vw, 1.35rem);
+  border-radius: 1.05rem;
+  border: 1px solid color-mix(in srgb, var(--hw-border) 55%, transparent);
+  background: color-mix(in srgb, var(--hw-elevated) 55%, transparent);
+  box-shadow: 0 8px 20px rgba(33, 27, 22, 0.05);
+  overflow: hidden;
+}
+
+.hw-evening-desk__book:has(.hw-evening-desk__vessel) {
+  align-items: center;
+  justify-content: center;
+}
+
+/*
+ * Stretch to book height; width from 2:3. Fills tall desks without
+ * leaving empty parchment beside the copy column.
+ */
+.hw-evening-desk__cover {
+  display: block;
+  flex: 0 0 auto;
+  align-self: stretch;
+  box-sizing: border-box;
+  height: 100%;
+  width: auto;
+  max-height: 100%;
+  aspect-ratio: 2 / 3;
+  text-decoration: none;
+}
+
+.hw-evening-desk__face {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--hw-border) 70%, #4a3428 30%);
+  background:
+    linear-gradient(145deg, #4a3428, #1c1410)
+    center / cover no-repeat;
+  box-shadow:
+    0 16px 32px rgba(33, 27, 22, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.hw-evening-desk__book-copy {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.4rem;
+}
+
+/* Additive night window + incense in leftover copy space (hugs card right edge). */
+.hw-evening-desk__night-inset {
+  position: absolute;
+  right: calc(-1 * clamp(0.95rem, 1.25vw, 1.35rem));
+  bottom: calc(-1 * clamp(0.75rem, 1vw, 1.05rem));
+  width: min(48%, 15rem);
+  height: min(96%, 19rem);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.hw-evening-desk__night-window {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hw-evening-desk__book-copy > :not(.hw-evening-desk__night-inset) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Incense smoke — soft rise / drift; disabled when reduced motion. */
+.hw-evening-desk__smoke {
+  opacity: 0.55;
+  transform-origin: 52px 112px;
+  animation: hw-incense-smoke 5.6s var(--hw-ease, cubic-bezier(0.22, 1, 0.36, 1)) infinite;
+}
+
+.hw-evening-desk__smoke--a {
+  animation-duration: 5.2s;
+  animation-delay: 0s;
+}
+
+.hw-evening-desk__smoke--b {
+  animation-duration: 6.1s;
+  animation-delay: -1.4s;
+}
+
+.hw-evening-desk__smoke--c {
+  animation-duration: 4.8s;
+  animation-delay: -2.6s;
+}
+
+.hw-evening-desk__smoke--d {
+  animation-duration: 5.8s;
+  animation-delay: -0.7s;
+}
+
+@keyframes hw-incense-smoke {
+  0% {
+    opacity: 0.15;
+    transform: translate(0, 4px) scale(0.92);
+  }
+  28% {
+    opacity: 0.55;
+  }
+  62% {
+    opacity: 0.32;
+    transform: translate(3px, -10px) scale(1.04);
+  }
+  100% {
+    opacity: 0.08;
+    transform: translate(-2px, -22px) scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-evening-desk__smoke {
+    animation: none;
+    opacity: 0.35;
+    transform: none;
+  }
+}
+
+.hw-evening-desk__kicker {
+  margin: 0;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 0.68rem;
+  color: color-mix(in srgb, var(--hw-accent) 70%, var(--hw-text-muted));
+}
+
+.hw-evening-desk__title {
+  margin: 0;
+  font-family: var(--hw-font-display, Georgia, "Times New Roman", serif);
+  font-size: clamp(1.45rem, 1.15rem + 1vw, 2.15rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hw-evening-desk__deck {
+  margin: 0;
+  max-width: 46ch;
+  font-family: var(--hw-font-body, Georgia, "Times New Roman", serif);
+  font-size: clamp(0.92rem, 0.86rem + 0.18vw, 1.02rem);
+  line-height: 1.38;
+  color: var(--hw-text-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Keep CTA pinned to the bottom edge shared with the cover. */
+.hw-evening-desk__ctas {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.hw-home-app .hw-evening-desk a.hw-evening-desk__continue.hw-btn--primary {
+  border-radius: 999px;
+  padding: 0.52rem 1.15rem;
+  min-height: 2.35rem;
+  font-size: 0.9rem;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  box-shadow:
+    0 8px 18px rgba(var(--hw-accent-rgb), 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Streak — geometric books + fire intensity that scales with heat. */
+.hw-evening-desk__streak {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-height: 5.85rem;
+  --hw-streak-heat: 0;
+  padding: 0.55rem 0.75rem 0.55rem;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--hw-border) 50%, var(--hw-accent) calc(10% + var(--hw-streak-heat) * 28%));
+  background:
+    radial-gradient(
+      ellipse calc(55% + var(--hw-streak-heat) * 30%) 90% at 88% 100%,
+      rgba(196, 90, 34, calc(0.06 + var(--hw-streak-heat) * 0.28)),
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 70% 60% at 12% -10%,
+      rgba(var(--hw-accent-rgb), calc(0.04 + var(--hw-streak-heat) * 0.16)),
+      transparent 58%
+    ),
+    color-mix(in srgb, var(--hw-elevated) 68%, var(--hw-bg));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 8px 18px rgba(33, 27, 22, 0.05),
+    0 0 calc(6px + var(--hw-streak-heat) * 22px) rgba(var(--hw-accent-rgb), calc(var(--hw-streak-heat) * 0.28));
+  color: var(--hw-text);
+  overflow: visible;
+  isolation: isolate;
+  transition: border-color 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
+}
+
+.hw-evening-desk__streak-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      ellipse 55% 70% at 92% 85%,
+      rgba(251, 146, 60, calc(0.05 + var(--hw-streak-heat) * 0.22)),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse 50% 45% at 18% 0%,
+      rgba(var(--hw-accent-rgb), calc(0.03 + var(--hw-streak-heat) * 0.1)),
+      transparent 62%
+    );
+  opacity: calc(0.4 + var(--hw-streak-heat) * 0.6);
+}
+
+.hw-evening-desk__streak-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.hw-evening-desk__streak-books {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: auto;
+  height: 100%;
+  max-width: min(52%, 11rem);
+  max-height: 100%;
+  opacity: 0.96;
+}
+
+.hw-evening-desk__streak-flame {
+  opacity: calc(var(--hw-streak-heat) * 0.95);
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: hw-streak-flame-flicker calc(2.8s - var(--hw-streak-heat) * 1.2s) ease-in-out infinite;
+}
+
+.hw-evening-desk__streak-sparks {
+  opacity: calc(var(--hw-streak-heat) * 0.85);
+}
+
+.hw-evening-desk__streak.is-empty .hw-evening-desk__streak-flame,
+.hw-evening-desk__streak.is-empty .hw-evening-desk__streak-sparks {
+  opacity: 0;
+}
+
+.hw-evening-desk__streak.is-empty .hw-evening-desk__streak-books {
+  opacity: 0.55;
+  filter: grayscale(0.35) saturate(0.7);
+}
+
+.hw-evening-desk__streak-rise {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hw-evening-desk__streak-coal {
+  position: absolute;
+  bottom: 22%;
+  width: 0.28rem;
+  height: 0.28rem;
+  border-radius: 999px;
+  background: #fb923c;
+  box-shadow: 0 0 7px rgba(251, 146, 60, 0.9);
+  opacity: 0;
+  animation: hw-streak-coal-rise calc(2.6s - var(--hw-streak-heat) * 0.9s) ease-in infinite;
+}
+
+.hw-evening-desk__streak-coal--1 { left: 58%; animation-delay: 0.15s; }
+.hw-evening-desk__streak-coal--2 { left: 66%; width: 0.2rem; height: 0.2rem; animation-delay: 0.7s; background: #f59e0b; }
+.hw-evening-desk__streak-coal--3 { left: 74%; animation-delay: 1.25s; background: #fbbf24; }
+.hw-evening-desk__streak-coal--4 { left: 62%; width: 0.18rem; height: 0.18rem; animation-delay: 0.4s; background: #ef4444; }
+.hw-evening-desk__streak-coal--5 { left: 80%; animation-delay: 1.7s; background: #ff9a3c; }
+.hw-evening-desk__streak-coal--6 { left: 70%; width: 0.22rem; height: 0.22rem; animation-delay: 0.95s; background: #dc2626; }
+
+.hw-evening-desk__streak-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.28rem;
+  width: 100%;
+  max-width: calc(100% - 7.25rem);
+  min-width: 0;
+}
+
+.hw-evening-desk__streak .hw-evening-desk__side-kicker {
+  color: color-mix(in srgb, var(--hw-accent) calc(55% + var(--hw-streak-heat) * 30%), var(--hw-text-muted));
+}
+
+.hw-evening-desk__streak.is-empty .hw-evening-desk__side-kicker {
+  color: color-mix(in srgb, var(--hw-accent) 70%, var(--hw-text-muted));
+}
+
+.hw-evening-desk__streak-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.7rem;
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.hw-evening-desk__streak-metric {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.hw-evening-desk__streak-days {
+  font-family: var(--hw-font-display, Georgia, "Times New Roman", serif);
+  font-size: clamp(2.1rem, 1.7rem + 1.15vw, 2.85rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: color-mix(in srgb, var(--hw-accent-strong, var(--hw-accent)) calc(70% + var(--hw-streak-heat) * 30%), #8b2e0a);
+  text-shadow: 0 0 calc(8px + var(--hw-streak-heat) * 18px) rgba(var(--hw-accent-rgb), calc(var(--hw-streak-heat) * 0.45));
+}
+
+.hw-evening-desk__streak-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.08rem;
+  padding-bottom: 0;
+  min-width: 0;
+}
+
+.hw-evening-desk__streak-unit {
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--hw-text-soft);
+}
+
+.hw-evening-desk__streak-tier {
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--hw-accent) calc(50% + var(--hw-streak-heat) * 40%), var(--hw-text-muted));
+}
+
+.hw-evening-desk__streak-cold {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 550;
+  line-height: 1.25;
+  color: var(--hw-text-muted);
+  max-width: 11ch;
+  flex: 0 1 auto;
+}
+
+.hw-evening-desk__streak.is-empty {
+  border-color: color-mix(in srgb, var(--hw-border) 55%, transparent);
+  background: color-mix(in srgb, var(--hw-elevated) 58%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 6px 14px rgba(33, 27, 22, 0.04);
+}
+
+.hw-evening-desk__week {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: 0.48rem;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0.2rem 0.12rem 0;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.hw-evening-desk__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.34rem;
+  width: 1.58rem;
+  min-width: 0;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.hw-evening-desk__ember {
+  --hw-ember-delay: 0s;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(1.22rem, 1.08rem + 0.35vw, 1.48rem);
+  height: clamp(1.22rem, 1.08rem + 0.35vw, 1.48rem);
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--hw-border) 65%, var(--hw-accent) 20%);
+  background:
+    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--hw-elevated) 78%, transparent), transparent 62%),
+    color-mix(in srgb, var(--hw-bg-soft) 80%, #c4b49a 20%);
+  box-shadow: inset 0 1px 2px rgba(33, 27, 22, 0.06);
+  opacity: 0.85;
+  transition: background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.hw-evening-desk__ember.is-on {
+  overflow: visible;
+  place-items: center;
+  opacity: 1;
+  border-color: color-mix(in srgb, #f97316 calc(55% + var(--hw-streak-heat) * 30%), var(--hw-border));
+  background:
+    radial-gradient(circle at 50% 78%, rgba(249, 115, 22, calc(0.5 + var(--hw-streak-heat) * 0.28)) 0%, transparent 48%),
+    linear-gradient(180deg, #6a3a22 0%, #2c211c 62%, #1a1411 100%);
+  box-shadow:
+    inset 0 -5px 8px rgba(249, 115, 22, calc(0.35 + var(--hw-streak-heat) * 0.3)),
+    inset 0 2px 3px rgba(0, 0, 0, 0.32),
+    0 0 calc(8px + var(--hw-streak-heat) * 14px) rgba(249, 115, 22, calc(0.42 + var(--hw-streak-heat) * 0.4));
+  animation: hw-ember-pulse 2.4s ease-in-out infinite;
+}
+
+.hw-evening-desk__ember.is-on::after {
+  content: none;
+}
+
+.hw-evening-desk__ember .hw-ember-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  margin: 0;
+  width: 1.12rem;
+  height: 1.44rem;
+}
+
+.hw-evening-desk__ember .hw-ember-core--well {
+  font-size: 1.32rem;
+  width: 1.12rem;
+  height: 1.44rem;
+  transform: translate(-50%, -58%) scale(1.48);
+  transform-origin: 50% 50%;
+}
+
+.hw-evening-desk__ember-speck {
+  position: absolute;
+  z-index: 2;
+  width: 0.14rem;
+  height: 0.14rem;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 4px rgba(251, 191, 36, 0.85);
+  opacity: 0;
+  pointer-events: none;
+  animation: hw-ember-well-rise calc(2.2s - var(--hw-streak-heat) * 0.6s) ease-in infinite;
+  animation-delay: var(--hw-ember-delay, 0s);
+}
+
+.hw-evening-desk__ember-speck--a {
+  left: 28%;
+  bottom: 22%;
+}
+
+.hw-evening-desk__ember-speck--b {
+  left: 62%;
+  bottom: 18%;
+  width: 0.1rem;
+  height: 0.1rem;
+  background: #fb923c;
+  animation-delay: calc(var(--hw-ember-delay, 0s) + 0.7s);
+}
+
+/* Tier fashion jumps */
+.hw-evening-desk__streak--ember {
+  border-color: color-mix(in srgb, var(--hw-accent) 42%, var(--hw-border));
+}
+
+.hw-evening-desk__streak--hearth {
+  border-color: color-mix(in srgb, var(--hw-accent) 55%, var(--hw-border));
+}
+
+.hw-evening-desk__streak--hearth .hw-evening-desk__streak-days {
+  color: #c45a22;
+}
+
+.hw-evening-desk__streak--blaze {
+  border-color: color-mix(in srgb, #ea580c 52%, var(--hw-border));
+  background:
+    radial-gradient(ellipse 60% 95% at 90% 100%, rgba(234, 88, 12, 0.32), transparent 58%),
+    radial-gradient(ellipse 55% 50% at 10% 0%, rgba(251, 146, 60, 0.14), transparent 55%),
+    color-mix(in srgb, var(--hw-elevated) 62%, #fff7ed);
+}
+
+.hw-evening-desk__streak--blaze .hw-evening-desk__streak-days {
+  color: #c2410c;
+  text-shadow: 0 0 20px rgba(251, 146, 60, 0.4);
+}
+
+.hw-evening-desk__streak--blaze .hw-evening-desk__ember.is-on,
+.hw-evening-desk__streak--inferno .hw-evening-desk__ember.is-on {
+  border-color: color-mix(in srgb, #ea580c 55%, var(--hw-border));
+  background:
+    radial-gradient(circle at 50% 84%, rgba(234, 88, 12, 0.55) 0%, transparent 48%),
+    radial-gradient(circle at 40% 24%, rgba(251, 191, 36, 0.28), transparent 44%),
+    linear-gradient(180deg, #5a2a16 0%, #2a1610 100%);
+}
+
+.hw-evening-desk__streak--inferno {
+  border-color: color-mix(in srgb, #ef4444 48%, #f59e0b 52%);
+  background:
+    radial-gradient(ellipse 65% 110% at 92% 100%, rgba(239, 68, 68, 0.28), transparent 55%),
+    radial-gradient(ellipse 45% 70% at 78% 70%, rgba(251, 146, 60, 0.32), transparent 58%),
+    radial-gradient(ellipse 50% 45% at 8% 0%, rgba(251, 191, 36, 0.12), transparent 55%),
+    color-mix(in srgb, var(--hw-elevated) 55%, #fff7ed);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 22px rgba(33, 27, 22, 0.08),
+    0 0 28px rgba(234, 88, 12, 0.28);
+}
+
+.hw-evening-desk__streak--inferno .hw-evening-desk__streak-days {
+  color: #9a3412;
+  text-shadow: 0 0 24px rgba(239, 68, 68, 0.45);
+}
+
+.hw-evening-desk__streak--inferno .hw-evening-desk__streak-tier {
+  color: #b91c1c;
+  letter-spacing: 0.16em;
+}
+
+.hw-evening-desk__streak--inferno .hw-evening-desk__streak-flame {
+  animation-duration: 1.35s;
+}
+
+.hw-evening-desk__day-label {
+  position: relative;
+  z-index: 3;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hw-text-muted);
+  line-height: 1;
+  text-align: center;
+}
+
+.hw-evening-desk__streak.is-empty .hw-evening-desk__day-label {
+  color: var(--hw-text-muted);
+}
+
+@keyframes hw-ember-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(calc(1.06 + var(--hw-streak-heat) * 0.12));
+  }
+}
+
+@keyframes hw-ember-well-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.55);
+  }
+  28% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.55rem) scale(0.3);
+  }
+}
+
+@keyframes hw-streak-flame-flicker {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1);
+    opacity: calc(var(--hw-streak-heat) * 0.9);
+  }
+  40% {
+    transform: scaleY(1.08) scaleX(0.96);
+    opacity: calc(var(--hw-streak-heat) * 1);
+  }
+  70% {
+    transform: scaleY(0.94) scaleX(1.04);
+    opacity: calc(var(--hw-streak-heat) * 0.82);
+  }
+}
+
+@keyframes hw-streak-coal-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.5);
+  }
+  18% {
+    opacity: calc(0.55 + var(--hw-streak-heat) * 0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-2.4rem) translateX(0.35rem) scale(0.2);
+  }
+}
+
+.hw-evening-desk__prompt {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.hw-evening-desk__prompt-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.28rem;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: min(52%, 13.25rem);
+  min-height: 0;
+  height: auto;
+  align-self: stretch;
+}
+
+.hw-evening-desk__side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: clamp(0.4rem, 0.65vw, 0.6rem);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.hw-evening-desk__side-kicker {
+  margin: 0;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 0.62rem;
+  color: color-mix(in srgb, var(--hw-accent) 70%, var(--hw-text-muted));
+}
+
+.hw-evening-desk__side-title {
+  margin: 0;
+  font-family: var(--hw-font-display, Georgia, "Times New Roman", serif);
+  font-size: clamp(1.08rem, 0.98rem + 0.35vw, 1.3rem);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: var(--hw-text);
+}
+
+/*
+ * Weekly prompt — accent poster field + door/stairs art (same language as
+ * WeeklyPromptPanel / GenreStageArt: filled SVG geometry, not outline doodles).
+ */
+.hw-evening-desk__side > .hw-evening-desk__prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.28rem;
+  padding: clamp(0.65rem, 0.9vw, 0.85rem) clamp(0.75rem, 1vw, 1rem);
+  border-radius: 1.05rem;
+  border: 1px solid color-mix(in srgb, var(--hw-accent-strong, var(--hw-accent)) 55%, transparent);
+  background: color-mix(in srgb, var(--hw-accent) 82%, var(--hw-accent-strong, var(--hw-accent)) 18%);
+  color: #fcfaf7;
+  box-shadow: 0 12px 28px rgba(33, 27, 22, 0.14);
+}
+
+/* —— SMALL (< 1920): bigger main Continue —— */
+@media (max-width: 1919px) {
+  .hw-evening-desk__table {
+    grid-template-columns: minmax(0, 2.2fr) minmax(13rem, 0.7fr);
+  }
+
+  .hw-evening-desk__book {
+    padding: 0.65rem 0.85rem;
+    gap: 0.9rem;
+  }
+
+  .hw-evening-desk__cover {
+    align-self: stretch;
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .hw-evening-desk__also {
+    padding: 0.28rem 0.45rem;
+  }
+
+  .hw-evening-desk__also-rail {
+    gap: 0.4rem;
+  }
+}
+
+@media (max-height: 900px) {
+  .hw-evening-desk__table {
+    gap: 0.35rem;
+  }
+
+  .hw-evening-desk__streak {
+    padding: 0.35rem 0.5rem 0.32rem;
+  }
+
+  .hw-evening-desk__streak-days {
+    font-size: clamp(1.7rem, 1.45rem + 0.8vw, 2.15rem);
+  }
+
+  .hw-evening-desk__streak-body {
+    max-width: calc(100% - 5.75rem);
+    gap: 0.22rem;
+  }
+
+  .hw-evening-desk__streak-books {
+    max-width: min(46%, 8.25rem);
+  }
+
+  .hw-evening-desk__streak-row {
+    gap: 0.6rem;
+  }
+
+  .hw-evening-desk__week {
+    gap: 0.4rem;
+  }
+
+  .hw-evening-desk__ember {
+    width: 1.22rem;
+    height: 1.22rem;
+  }
+
+  .hw-evening-desk__day {
+    width: 1.5rem;
+    gap: 0.2rem;
+  }
+
+  .hw-evening-desk__day-label {
+    font-size: 0.54rem;
+  }
+
+  .hw-evening-desk__week {
+    gap: 0.44rem;
+  }
+
+  .hw-evening-desk__streak-books {
+    max-width: min(50%, 9rem);
+  }
+
+  .hw-evening-desk__prompt {
+    padding: 0.55rem 0.65rem;
+    gap: 0.22rem;
+    min-height: 0;
+  }
+
+  .hw-evening-desk__prompt-art .hw-weekly-prompt-panel__door {
+    max-width: min(56%, 10.5rem);
+  }
+
+  .hw-evening-desk__quote {
+    min-height: 0;
+    -webkit-line-clamp: 3;
+    font-size: 0.8rem;
+  }
+
+  .hw-evening-desk__invite-link {
+    padding: 0.32rem 0.72rem;
+    font-size: 0.74rem;
+  }
+}
+
+@media (min-height: 901px) {
+  .hw-evening-desk__quote {
+    -webkit-line-clamp: 5;
+    font-size: clamp(0.95rem, 0.88rem + 0.25vw, 1.1rem);
+  }
+
+  .hw-evening-desk__streak--hearth .hw-evening-desk__streak-glow,
+  .hw-evening-desk__streak--blaze .hw-evening-desk__streak-glow,
+  .hw-evening-desk__streak--inferno .hw-evening-desk__streak-glow {
+    animation: hw-streak-breathe 3.6s ease-in-out infinite;
+  }
+}
+
+@keyframes hw-streak-breathe {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.hw-evening-desk__prompt-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.hw-evening-desk__prompt-art .hw-weekly-prompt-panel__door {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  width: auto;
+  height: 100%;
+  max-width: min(58%, 12.5rem);
+  max-height: none;
+  transform: none;
+  opacity: 0.95;
+}
+
+.hw-evening-desk__prompt .hw-evening-desk__side-kicker {
+  position: relative;
+  z-index: 1;
+  color: color-mix(in srgb, #fcfaf7 88%, transparent);
+}
+
+.hw-evening-desk__prompt .hw-evening-desk__side-title {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(1.05rem, 0.95rem + 0.35vw, 1.28rem);
+  max-width: 13.5rem;
+  color: #fcfaf7;
+}
+
+.hw-evening-desk__prompt .hw-evening-desk__quote {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-width: 13.5rem;
+  margin: 0.1rem 0 0;
+  padding: 0.28rem 0 0.22rem 0.75rem;
+  color: color-mix(in srgb, #fcfaf7 88%, transparent);
+  border-left-color: color-mix(in srgb, #fcfaf7 45%, transparent);
+  font-size: clamp(0.86rem, 0.8rem + 0.18vw, 0.98rem);
+  line-height: 1.45;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.hw-evening-desk__quote {
+  margin: 0.15rem 0 0;
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 0.35rem 0 0.15rem 0.85rem;
+  border-left: 2.5px solid color-mix(in srgb, var(--hw-accent) 55%, transparent);
+  font-family: var(--hw-font-body, Georgia, "Times New Roman", serif);
+  font-style: italic;
+  font-size: clamp(0.94rem, 0.88rem + 0.22vw, 1.08rem);
+  line-height: 1.45;
+  color: var(--hw-text-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hw-evening-desk__invite-link {
+  position: relative;
+  z-index: 1;
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.36rem 0.82rem;
+  border-radius: var(--hw-radius-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--hw-accent) 55%, #fff 20%);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--hw-accent) 88%, #fff),
+      var(--hw-accent-strong, #c45a22)
+    );
+  color: #fcfaf7;
+  font-weight: 750;
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  box-shadow:
+    0 7px 14px rgba(var(--hw-accent-rgb), 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition:
+    background var(--hw-duration-fast, 0.15s) ease,
+    border-color var(--hw-duration-fast, 0.15s) ease,
+    box-shadow var(--hw-duration-fast, 0.15s) ease,
+    transform var(--hw-duration-fast, 0.15s) ease;
+}
+
+.hw-evening-desk__invite-link:hover {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--hw-accent) 72%, #fff),
+      var(--hw-accent)
+    );
+  border-color: color-mix(in srgb, #fcfaf7 55%, var(--hw-accent));
+  color: #fcfaf7;
+  box-shadow:
+    0 12px 26px rgba(var(--hw-accent-rgb), 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transform: translateY(-1px);
+}
+
+.hw-evening-desk__also {
+  grid-area: also;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  flex: 0 0 auto;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--hw-border) 55%, transparent);
+  background: color-mix(in srgb, var(--hw-elevated) 55%, transparent);
+  box-shadow: 0 6px 14px rgba(33, 27, 22, 0.04);
+}
+
+.hw-evening-desk__also-title {
+  display: none;
+}
+
+.hw-evening-desk__also-rail {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.75rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.1rem 0;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.hw-evening-desk__also-rail::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/*
+ * Continue chips — SMALL default (< 1920).
+ * STANDARD / LARGE override below.
+ */
+.hw-evening-desk__also-rail .hw-continue-card {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 2.15rem minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  column-gap: 0.32rem;
+  row-gap: 0.04rem;
+  align-items: center;
+  width: min(11.25rem, 34vw);
+  min-width: 9.25rem;
+  max-width: 12.25rem;
+  scroll-snap-align: start;
+}
+
+.hw-evening-desk__also-rail .hw-continue-card__cover-wrap {
+  grid-row: 1 / 4;
+  grid-column: 1;
+  width: 2.15rem;
+  min-width: 2.15rem;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  border-radius: 0.3rem;
+  box-shadow:
+    0 10px 18px rgba(33, 27, 22, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.hw-evening-desk__also-rail .hw-continue-card__cover {
+  width: 100%;
+  height: 100%;
+}
+
+.hw-evening-desk__also-rail .hw-continue-card__title {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+.hw-evening-desk__also-rail .hw-continue-card__progress-line {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+  font-size: 0.6rem;
+}
+
+.hw-evening-desk__also-rail .hw-continue-card__bar {
+  grid-column: 2;
+  grid-row: 3;
+  margin: 0.04rem 0 0;
+  height: 0.14rem;
+  align-self: end;
+}
+
+.hw-evening-desk__also-rail .hw-continue-card__when {
+  display: none;
+}
+
+.hw-evening-desk__also-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.75rem;
+  min-height: 2.1rem;
+  padding: 0.15rem 0;
+}
+
+.hw-evening-desk__also-link {
+  color: var(--hw-accent);
+  font-weight: 650;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.hw-evening-desk__also-link:hover {
+  color: var(--hw-accent-strong);
+}
+
+.hw-evening-desk__also-hint {
+  font-size: 0.86rem;
+  color: var(--hw-text-muted);
+}
+
+.hw-evening-desk__vessel {
+  width: 100%;
+  min-height: 8rem;
+}
+
+@media (max-width: 980px) {
+  .hw-evening-desk {
+    height: auto;
+  }
+
+  .hw-evening-desk__table {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    grid-template-areas:
+      "book"
+      "side"
+      "also";
+    height: auto;
+  }
+
+  .hw-evening-desk__book,
+  .hw-evening-desk__side {
+    height: auto;
+  }
+
+  .hw-evening-desk__streak,
+  .hw-evening-desk__prompt {
+    flex: 0 0 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .hw-evening-desk__prompt {
+    min-height: 11rem;
+  }
+
+  .hw-evening-desk__book {
+    align-items: flex-start;
+  }
+
+  .hw-evening-desk__cover {
+    height: auto;
+    width: clamp(8.5rem, 30vw, 11.5rem);
+    align-self: flex-start;
+  }
+
+  .hw-evening-desk__face {
+    height: auto;
+    aspect-ratio: 2 / 3;
+  }
+
+  .hw-evening-desk__book-copy {
+    height: auto;
+  }
+
+  .hw-evening-desk__ctas {
+    margin-top: 0.55rem;
+    padding-top: 0;
+  }
+
+  .hw-evening-desk__night-inset {
+    right: -0.85rem;
+    bottom: -0.65rem;
+    width: min(56%, 12.5rem);
+    height: min(78%, 14.5rem);
+  }
+}
+
+@media (max-width: 640px) {
+  .hw-evening-desk__book {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .hw-evening-desk__cover {
+    width: 7.25rem;
+    height: auto;
+    max-width: none;
+  }
+
+  .hw-evening-desk__deck {
+    -webkit-line-clamp: 3;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card {
+    width: min(15rem, 88vw);
+    min-width: 12.5rem;
+    max-width: 16rem;
+  }
+}
+
+
+/* STANDARD: exactly 1920 — compact hero + mid Also chips */
+@media (min-width: 1920px) and (max-width: 1920px) {
+  .hw-evening-desk__table {
+    grid-template-columns: minmax(0, 1.65fr) minmax(16.5rem, 0.9fr);
+    gap: 0.5rem;
+  }
+
+  .hw-evening-desk__book {
+    padding: 0.55rem 0.8rem;
+    gap: 0.85rem;
+    align-items: stretch;
+  }
+
+  .hw-evening-desk__cover {
+    align-self: stretch;
+    flex: 0 0 auto;
+    height: 100%;
+    width: auto;
+    max-height: 100%;
+    aspect-ratio: 2 / 3;
+  }
+
+  .hw-evening-desk__title {
+    font-size: clamp(1.3rem, 1.1rem + 0.55vw, 1.75rem);
+  }
+
+  .hw-evening-desk__deck {
+    -webkit-line-clamp: 2;
+    font-size: 0.9rem;
+  }
+
+  .hw-evening-desk__also {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .hw-evening-desk__also-rail {
+    gap: 0.6rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    column-gap: 0.55rem;
+    row-gap: 0.1rem;
+    width: min(17rem, 40vw);
+    min-width: 14rem;
+    max-width: 18.5rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card__cover-wrap {
+    width: 3.5rem;
+    min-width: 3.5rem;
+    border-radius: 0.45rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card__title {
+    font-size: 0.9rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card__progress-line {
+    font-size: 0.75rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card__bar {
+    height: 0.18rem;
+  }
+
+  .hw-evening-desk__streak {
+    padding: 0.55rem 0.75rem 0.5rem;
+    gap: 0.28rem;
+    min-height: 6.25rem;
+  }
+
+  .hw-evening-desk__ember {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
+  .hw-evening-desk__week {
+    gap: 0.5rem;
+  }
+
+  .hw-evening-desk__day {
+    width: 1.62rem;
+  }
+
+  .hw-evening-desk__streak-books {
+    max-width: min(50%, 10rem);
+  }
+
+  .hw-evening-desk__prompt-art .hw-weekly-prompt-panel__door {
+    max-width: min(58%, 12rem);
+  }
+}
+
+@media (min-width: 1921px) {
+  .hw-evening-desk__table {
+    grid-template-columns: minmax(0, 1.28fr) minmax(21rem, 1.05fr);
+    gap: 0.55rem;
+  }
+
+  .hw-evening-desk__book {
+    padding: 0.65rem 0.85rem;
+    gap: 0.85rem;
+    align-items: stretch;
+  }
+
+  .hw-evening-desk__cover {
+    align-self: stretch;
+    flex: 0 0 auto;
+    height: 100%;
+    width: auto;
+    max-height: 100%;
+    aspect-ratio: 2 / 3;
+  }
+
+  .hw-evening-desk__face {
+    width: 100%;
+    height: 100%;
+  }
+
+  .hw-evening-desk__title {
+    font-size: clamp(1.25rem, 1.05rem + 0.55vw, 1.65rem);
+  }
+
+  .hw-evening-desk__deck {
+    -webkit-line-clamp: 2;
+    font-size: 0.92rem;
+  }
+
+  .hw-evening-desk__streak {
+    padding: 0.75rem 0.95rem 0.7rem;
+  }
+
+  .hw-evening-desk__streak-days {
+    font-size: clamp(2.65rem, 2.1rem + 1.2vw, 3.45rem);
+  }
+
+  .hw-evening-desk__streak-body {
+    max-width: calc(100% - 7.5rem);
+    gap: 0.4rem;
+  }
+
+  .hw-evening-desk__streak-books {
+    max-width: min(50%, 11rem);
+  }
+
+  .hw-evening-desk__streak-row {
+    gap: 0.9rem;
+  }
+
+  .hw-evening-desk__week {
+    gap: 0.52rem;
+  }
+
+  .hw-evening-desk__ember {
+    width: 1.45rem;
+    height: 1.45rem;
+  }
+
+  .hw-evening-desk__day {
+    width: 1.72rem;
+    gap: 0.26rem;
+  }
+
+  .hw-evening-desk__day-label {
+    font-size: 0.6rem;
+  }
+
+  .hw-evening-desk__streak-unit {
+    font-size: 0.88rem;
+  }
+
+  .hw-evening-desk__prompt-art .hw-weekly-prompt-panel__door {
+    max-width: min(68%, 20rem);
+  }
+
+  .hw-evening-desk__side > .hw-evening-desk__prompt {
+    padding: 1rem 1.25rem 1.05rem;
+    gap: 0.4rem;
+    min-height: 0;
+  }
+
+  .hw-evening-desk__prompt-body {
+    max-width: min(56%, 19.5rem);
+    gap: 0.42rem;
+  }
+
+  .hw-evening-desk__prompt .hw-evening-desk__side-kicker {
+    font-size: 0.74rem;
+    letter-spacing: 0.16em;
+  }
+
+  .hw-evening-desk__prompt .hw-evening-desk__side-title {
+    font-size: clamp(1.35rem, 1.12rem + 0.55vw, 1.78rem);
+    max-width: 19.5rem;
+    line-height: 1.14;
+  }
+
+  .hw-evening-desk__prompt .hw-evening-desk__quote {
+    max-width: 19.5rem;
+    margin-top: 0.16rem;
+    padding: 0.38rem 0 0.3rem 0.9rem;
+    font-size: clamp(1.02rem, 0.92rem + 0.28vw, 1.2rem);
+    line-height: 1.42;
+    -webkit-line-clamp: 4;
+  }
+
+  .hw-evening-desk__prompt .hw-evening-desk__invite-link {
+    margin-top: auto;
+    padding: 0.48rem 1.1rem;
+    font-size: 0.92rem;
+  }
+
+  .hw-evening-desk__also {
+    padding: 0.65rem 0.9rem;
+  }
+
+  .hw-evening-desk__also-rail {
+    gap: 0.75rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card {
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+    column-gap: 0.7rem;
+    row-gap: 0.14rem;
+    width: min(20rem, 44vw);
+    min-width: 16rem;
+    max-width: 22rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card__cover-wrap {
+    width: 4.75rem;
+    min-width: 4.75rem;
+    border-radius: 0.5rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card__title {
+    font-size: 1.02rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card__progress-line {
+    font-size: 0.82rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card__bar {
+    height: 0.22rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .hw-evening-desk__table {
+    gap: 0.55rem;
+    padding: 0.55rem;
+  }
+
+  .hw-evening-desk__book {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: center;
+    gap: 0.4rem;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 0.6rem 0.75rem 0.7rem;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .hw-evening-desk__cover {
+    position: relative;
+    z-index: 1;
+    width: min(44vw, 9.75rem);
+    height: auto;
+    max-height: none;
+    align-self: center;
+    flex: 0 0 auto;
+  }
+
+  .hw-evening-desk__face {
+    height: auto;
+    aspect-ratio: 2 / 3;
+  }
+
+  .hw-evening-desk__book-copy {
+    position: static;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    height: auto;
+    flex: 0 0 auto;
+    z-index: 1;
+  }
+
+  .hw-evening-desk__night-inset {
+    display: block;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: min(68%, 12.5rem);
+    height: 8.25rem;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .hw-evening-desk__kicker,
+  .hw-evening-desk__deck {
+    display: none;
+  }
+
+  .hw-evening-desk__title {
+    font-size: 1.2rem;
+    line-height: 1.15;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .hw-evening-desk__deck {
+    -webkit-line-clamp: 2;
+    margin: 0;
+  }
+
+  .hw-evening-desk__kicker {
+    margin: 0;
+  }
+
+  .hw-evening-desk__ctas {
+    width: min(100%, 16rem);
+  }
+
+  .hw-evening-desk__continue {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+  }
+
+  .hw-evening-desk__side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    height: auto;
+    overflow: visible;
+  }
+
+  .hw-evening-desk__streak,
+  .hw-evening-desk__side > .hw-evening-desk__prompt {
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .hw-evening-desk__prompt {
+    min-height: 0;
+  }
+
+  .hw-evening-desk__side > .hw-evening-desk__prompt {
+    padding: 0.4rem 0.65rem 0.45rem;
+    gap: 0.05rem;
+  }
+
+  .hw-evening-desk__prompt-body {
+    max-width: 64%;
+    gap: 0.12rem;
+  }
+
+  .hw-evening-desk__prompt .hw-evening-desk__side-title {
+    font-size: 0.98rem;
+    line-height: 1.15;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .hw-evening-desk__prompt .hw-evening-desk__quote {
+    margin-top: 0;
+    padding-top: 0.08rem;
+    padding-bottom: 0;
+    font-size: 0.72rem;
+    line-height: 1.25;
+    -webkit-line-clamp: 1;
+  }
+
+  .hw-evening-desk__prompt .hw-evening-desk__invite-link {
+    margin-top: 0.12rem;
+    min-height: 0;
+    padding: 0.22rem 0.55rem;
+    font-size: 0.68rem;
+  }
+
+  .hw-evening-desk__prompt-art .hw-weekly-prompt-panel__door {
+    max-width: 32%;
+  }
+
+  .hw-evening-desk__also {
+    gap: 0.35rem;
+    padding: 0.5rem 0.7rem 0.55rem;
+  }
+
+  .hw-evening-desk__also-title {
+    display: block;
+    margin: 0;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--hw-accent) 72%, var(--hw-text-muted));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-evening-desk__streak-glow,
+  .hw-evening-desk__streak-flame,
+  .hw-evening-desk__streak-coal,
+  .hw-evening-desk__ember.is-on,
+  .hw-evening-desk__ember-speck {
+    animation: none;
+  }
+}

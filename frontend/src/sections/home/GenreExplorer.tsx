@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Button } from "../../primitives/Button";
 import { Icon } from "../../primitives/Icon";
 import { Text } from "../../primitives/Text";
@@ -21,6 +21,7 @@ type ExplorerItem = GenreTileDTO & {
 export function GenreExplorer({ genres }: GenreExplorerProps) {
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/");
   const titleId = useId();
+  const railRef = useRef<HTMLDivElement>(null);
 
   const items = useMemo<ExplorerItem[]>(() => {
     const seen = new Set<string>();
@@ -47,6 +48,17 @@ export function GenreExplorer({ genres }: GenreExplorerProps) {
       setActiveSlug(items[0].slug);
     }
   }, [items, activeSlug]);
+
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const activeTab = rail.querySelector<HTMLElement>(".hw-genre-explorer__rail-btn.is-active");
+    activeTab?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  }, [activeSlug]);
 
   if (!items.length) return null;
 
@@ -95,27 +107,39 @@ export function GenreExplorer({ genres }: GenreExplorerProps) {
           </div>
         </div>
 
-        <div className="hw-genre-explorer__rail" role="tablist" aria-label="Genres">
-          {items.map((item) => {
-            const selected = item.slug === active.slug;
-            const tone = GENRE_EXPLORER_COPY[item.bucket].railTone;
-            return (
-              <button
-                key={item.slug}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                className={`hw-genre-explorer__rail-btn${selected ? " is-active" : ""}`}
-                style={{ "--hw-genre-rail-tone": tone } as CSSProperties}
-                onClick={() => setActiveSlug(item.slug)}
-              >
-                <span className="hw-genre-explorer__rail-icon" aria-hidden="true">
-                  <GenreIcon bucket={item.bucket} size="sm" className="hw-genre-explorer__rail-mark" />
-                </span>
-                <span className="hw-genre-explorer__rail-label">{item.name}</span>
-              </button>
-            );
-          })}
+        <div
+          className="hw-genre-explorer__orbit"
+          style={
+            {
+              "--hw-genre-explorer-accent": copy.railTone,
+            } as CSSProperties
+          }
+          data-hw-genre-accent={active.bucket}
+        >
+          <span className="hw-genre-explorer__orbit-glow" aria-hidden="true" />
+          <span className="hw-genre-explorer__orbit-track" aria-hidden="true" />
+          <div className="hw-genre-explorer__rail" role="tablist" aria-label="Genres" ref={railRef}>
+            {items.map((item) => {
+              const selected = item.slug === active.slug;
+              const tone = GENRE_EXPLORER_COPY[item.bucket].railTone;
+              return (
+                <button
+                  key={item.slug}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  className={`hw-genre-explorer__rail-btn${selected ? " is-active" : ""}`}
+                  style={{ "--hw-genre-rail-tone": tone } as CSSProperties}
+                  onClick={() => setActiveSlug(item.slug)}
+                >
+                  <span className="hw-genre-explorer__rail-icon" aria-hidden="true">
+                    <GenreIcon bucket={item.bucket} size="sm" className="hw-genre-explorer__rail-mark" />
+                  </span>
+                  <span className="hw-genre-explorer__rail-label">{item.name}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

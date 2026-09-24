@@ -668,6 +668,43 @@ function hw_home_get_mood_genres($limit = 6) {
 }
 
 /**
+ * Most-used story_tag terms for the homepage popular-tags panel.
+ *
+ * @return array<int,array{name:string,slug:string,count:int,url:string}>
+ */
+function hw_home_get_popular_tags($limit = 24) {
+    $limit = max(1, min(48, (int) $limit));
+    if (!taxonomy_exists('story_tag')) {
+        return [];
+    }
+    $terms = get_terms([
+        'taxonomy' => 'story_tag',
+        'hide_empty' => true,
+        'number' => $limit,
+        'orderby' => 'count',
+        'order' => 'DESC',
+    ]);
+    if (empty($terms) || is_wp_error($terms)) {
+        return [];
+    }
+    $explore = function_exists('hw_home_explore_url') ? hw_home_explore_url() : home_url('/explore/');
+    $out = [];
+    foreach ($terms as $term) {
+        if (!$term instanceof WP_Term || $term->slug === '') {
+            continue;
+        }
+        $slug = (string) $term->slug;
+        $out[] = [
+            'name' => (string) $term->name,
+            'slug' => $slug,
+            'count' => (int) $term->count,
+            'url' => add_query_arg('tag', $slug, $explore),
+        ];
+    }
+    return $out;
+}
+
+/**
  * Three first-session picks from existing snapshot families (no new ranking queries).
  *
  * @return array<int,array<string,mixed>>

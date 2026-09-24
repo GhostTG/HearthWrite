@@ -14,7 +14,7 @@ Engineering reference for **Pods-backed content types**, **taxonomies**, and **p
 |-----------|------|------------------------|
 | **`story`** | Canonical serial; discovery, homepage, hero, aggregates. | — |
 | **`chapter`** | Serialized chapter; belongs to one story via **`story`** relationship meta. | Logical parent via meta (not always `post_parent`). |
-| **`story_interaction`** | Per-reader “document” for rich interactions: follow, favorite, reader status, review, **`chapter_progress`**, fan profile rows, etc. | Linked to story via **`interaction_story`**; type via **`interaction_type`**. |
+| **`story_interaction`** | Legacy per-reader “document” for follow/favorite/status/view and **`chapter_progress`** (still CPT-written). **Reviews are not CPT-backed anymore** — see `hw_story_reviews` in [`interaction-system.md`](interaction-system.md). | Linked to story via **`interaction_story`**; type via **`interaction_type`**. |
 
 **Also used in PHP (may mirror or extend Pods):**
 
@@ -88,8 +88,8 @@ Chapter **discussion** lives in **custom tables**, not Pods (`hw_chapter_comment
 | **`follow`**, **`favorite`** | Minimal; row in `hw_reader_interactions` + optional CPT id. |
 | **`reader_status`** | `interaction_reader_status` (`want_to_read`, `currently_reading`, `on_hold`, `dropped`, `completed`). |
 | **`view`** | Created for view uniqueness flows. |
-| **`review`** | `interaction_rating_overall`, `interaction_rating_{story,characters,worldbuilding,writing,pacing}`, `interaction_recommend`, `interaction_review` (HTML), `hw_user_id`; votes: `hw_review_upvote_count`, `hw_review_downvote_count`, `hw_review_net_score`. |
-| **`chapter_progress`** | `interaction_story`, `last_read_chapter_id`, `last_completed_chapter_id`, `last_completed_at`, **`completed_chapters`** (legacy array—see deprecated), session helpers `hw_current_session_id`, `hw_last_session_activity_at`, `hw_session_started_at`. |
+| **`review`** | **Legacy / hold only.** Live reviews write to **`hw_story_reviews`**. Old CPT rows may retain `interaction_rating_*`, `interaction_recommend`, `interaction_review`, helpfulness meta — do not treat CPT as the write path. |
+| **`chapter_progress`** | `interaction_story`, `last_read_chapter_id`, `last_completed_chapter_id`, `last_completed_at`, **`completed_chapters`** (legacy array—see deprecated), session helpers `hw_current_session_id`, `hw_last_session_activity_at`, `hw_session_started_at`. **Only type that still requires CPT writes** (`hw_interactions_cpt_types()`). |
 | **Fan row** (hero queries by `fan_strength_score`) | Per-post `fan_strength_score` (and related) on specific `story_interaction` posts used for fan leaderboard UI; story-level rollups use `hw_fan_*` on **`story`**. |
 
 **Common on all interaction posts:** `interaction_story`, `interaction_type`, **`hw_reader_key`**, optionally `hw_user_id`.
@@ -108,7 +108,7 @@ story_volume (1) ──< story_arc [meta: arc_volume_id]
 story_interaction (chapter_progress) ──> tracking tables + marks [reader_key, story_id, chapter_id]
 ```
 
-**Custom tables** reference the same integer IDs: `story_id`, `chapter_id`, `review_id` → `story_interaction` post ID.
+**Custom tables** reference the same integer IDs: `story_id`, `chapter_id`. Review IDs are **`hw_story_reviews.id`** (may be ≥ `HW_REVIEW_ID_BASE` for synthetic handles); legacy CPT review post IDs may still appear in old vote rows.
 
 ---
 
@@ -116,8 +116,9 @@ story_interaction (chapter_progress) ──> tracking tables + marks [reader_key
 
 | Concept | Pods / CPT | Custom table |
 |---------|------------|--------------|
-| Follow / favorite / status / view | `story_interaction` + meta | **`hw_reader_interactions`** (unique per story + reader + type); `interaction_post_id` links CPT. |
-| Review helpfulness | Vote counts on review **post meta** | **`hw_review_votes`** |
+| Follow / favorite / status / view | `story_interaction` + meta (legacy hold) | **`hw_reader_interactions`** (unique per story + reader + type); `interaction_post_id` may link CPT. |
+| Review (text + stars) | Legacy CPT hold only | **`hw_story_reviews`** (SoT write path) |
+| Review helpfulness | — | **`hw_review_votes`** (`review_id` → review row / legacy CPT id) |
 | Chapter heart | — | **`hw_chapter_likes`** → `hw_chapter_like_count` on chapter |
 | Lists | — | **`hw_reader_lists`**, **`hw_reader_list_items`** |
 | Read tracking | `chapter_progress` meta (session, last read) | **`hw_tracking_*`** tables; marks drive meta counters |

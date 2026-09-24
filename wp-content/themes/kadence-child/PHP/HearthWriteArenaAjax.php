@@ -1,6 +1,6 @@
 <?php
 /**
- * Weekly Prompts — AJAX handlers (nonce: hw_arena_nonce).
+ * Weekly Prompt — AJAX handlers (nonce: hw_arena_nonce).
  */
 if (!defined('ABSPATH')) {
     exit;

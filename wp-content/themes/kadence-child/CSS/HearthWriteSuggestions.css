@@ -605,6 +605,30 @@ body.hw-suggestions-page .entry-content {
   margin-top: 0.28rem !important;
   color: var(--hw-sug-muted) !important;
   font-size: 0.78rem !important;
+  overflow: visible !important;
+}
+
+.hw-suggestions__submitter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  overflow: visible;
+  vertical-align: middle;
+}
+
+.hw-suggestions__submitter .hw-community__author-cluster {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+  overflow: visible;
+}
+
+.hw-suggestions__submitter:has(.hw-flair-avatar.hw-cosmetic-pack) {
+  padding-block: 0.35rem;
 }
 
 .hw-suggestions__card-meta a {
@@ -1110,6 +1134,29 @@ body.hw-suggestions-page .hw-suggestions.hw-community--thread .hw-community__pos
 
   .hw-suggestions__sort {
     order: 3;
+  }
+}
+
+@media (max-width: 640px) {
+  .hw-suggestions__card > .hw-suggestions__card-aside,
+  .hw-suggestions__card-aside {
+    padding-left: 0;
+  }
+
+  .hw-suggestions__toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hw-suggestions__status-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hw-suggestions__status-tabs button,
+  .hw-suggestions__status-tabs a {
+    min-height: 2.75rem;
   }
 }
 

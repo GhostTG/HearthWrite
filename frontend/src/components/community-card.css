@@ -34,6 +34,7 @@
 }
 
 .hw-community-card--featured .hw-community-card__cover--swatch {
+  position: relative;
   background-size: 100% 100%;
 }
 

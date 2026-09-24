@@ -192,7 +192,7 @@ function hw_story_tag_starter_seed_map() {
             'Medieval', 'Modern', 'Futuristic', 'Academy', 'Urban', 'School Life', 'Cafe Setting', 'Workplace',
             'Magic Academy', 'Interstellar', 'Space Station', 'Virtual Reality', 'Mythology Inspired',
             'High Fantasy', 'Low Fantasy', 'Dark Fantasy', 'Alternate World', 'Coastal', 'Small Town', 'Kingdom',
-            'Space Colony', 'Ruined World', 'Dungeon World', 'Steampunk City',
+            'Space Colony', 'Ruined World', 'Dungeon World', 'Steampunk City', 'Historical',
         ],
         'protagonist' => [
             'Female Lead', 'Male Lead', 'Multiple Protagonists', 'Antihero', 'Villain Protagonist',

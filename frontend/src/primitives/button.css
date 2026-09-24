@@ -30,7 +30,7 @@
 .hw-btn--primary:focus,
 .hw-btn--primary:focus-visible,
 .hw-btn--primary:active {
-  background: var(--hw-accent-strong);
+  background: var(--hw-flame-deep, var(--hw-accent-strong));
   color: #fff;
 }
 

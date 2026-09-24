@@ -112,6 +112,8 @@ Install / version: `hw_social_v2_db_v` via [`HearthWriteSocialCore.php`](../wp-c
 | Surface | Shortcode / URL | Flag | Island |
 |---------|-----------------|------|--------|
 | Communities discovery + room | `[hearthwrite_communities]` · `/communities/` | `HW_COMMUNITIES_REACT` | `communities` |
+
+React Communities is a **hall of hearths**: compact search-first discovery (no marketing photo banner), featured occupancy rail, compact club rows, and rooms that keep the same `SocialSideNav` as `/social/` (Activity / Communities / Messages / Profile). Room tabs are Discussion, Prompts, and Events (Stories stays unshipped). `CommunityDTO.last_active_at` powers Most Active sort. Clicking a post opens a focus view at `/communities/?hw_community={slug}&hw_post={id}` (or `/social/?hw_post={id}` for feed-only posts).
 | Social activity feed | `[hearthwrite_feed]` · `/social/` (never `/` homepage or `/feed/` RSS) | `HW_FEED_REACT` | `feed` |
 | Messages | `[hearthwrite_messages]` · `/messages/` | `HW_MESSAGES_REACT` | `messages` |
 | Notifications | `[hearthwrite_notifications]` · `/notifications/` | `HW_NOTIFICATIONS_REACT` | `notifications` |
@@ -128,6 +130,7 @@ React flags default **on** (`hw_react_flag_enabled()`). Kill switch: `define('HW
 |----------|---------|
 | `GET hw/v1/social/communities` | Discovery payload (featured, all, topics, recommendations, my, invites) |
 | `GET hw/v1/social/communities/{id}` | Room payload |
+| `GET hw/v1/social/posts/{id}` | Single post + comments (focus page) |
 | `GET hw/v1/social/feed` | `tab=for_you\|following\|communities` |
 | `GET hw/v1/social/messages` | Threads + optional conversation |
 | `GET hw/v1/social/notifications` | Categorized list |
@@ -140,11 +143,11 @@ Cookie-aware; DTO JSON only (no `card_html`).
 
 | Action | Purpose |
 |--------|---------|
-| `hw_social_community_create` | Create community (owner); optional `rules` |
+| `hw_social_community_create` | Create community (owner); optional `rules`, banner (`cover`) and icon files |
 | `hw_social_community_join` | Join / leave |
 | `hw_social_community_invite` | Invite member (`invitee_id` or `invitee_login`) |
 | `hw_social_community_invite_respond` | Accept / decline |
-| `hw_social_community_update` | Edit name/description/category/rules (`edit_settings`) |
+| `hw_social_community_update` | Edit name/description/category/rules (`edit_settings`); optional banner/icon files |
 | `hw_social_community_set_role` | Promote/demote member ↔ moderator (`manage_roles`) |
 | `hw_social_community_set_caps` | Default moderator caps and/or per-moderator overrides (`manage_roles`) |
 | `hw_social_community_transfer` | Transfer ownership (owner only) |

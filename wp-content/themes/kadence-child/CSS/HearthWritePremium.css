@@ -8,7 +8,10 @@ body.hw-premium-page .hw-premium {
   --hw-prem-line: var(--hw-fe-border, #e4ded4);
   --hw-prem-panel: var(--hw-fe-elevated, #fcfaf7);
   --hw-prem-flame: var(--hw-fe-accent, #b85c3a);
+  box-sizing: border-box;
   width: min(960px, calc(100% - 2rem));
+  max-width: 100%;
+  min-width: 0;
   margin: 0 auto;
   padding: calc(var(--hw-global-nav-h, 68px) + 2rem) 0 3.5rem;
   color: var(--hw-prem-ink);
@@ -52,7 +55,7 @@ body.hw-premium-page .hw-premium {
 
 .hw-premium__plans {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 1rem;
   margin-top: 1.75rem;
 }
@@ -132,4 +135,35 @@ body.hw-premium-page .hw-premium {
 
 .hw-premium__footnote a {
   color: var(--hw-prem-flame);
+}
+
+@media (max-width: 720px) {
+  body.hw-premium-page .hw-premium,
+  .hw-premium {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding-inline: max(0.75rem, env(safe-area-inset-left));
+    padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+  }
+
+  .hw-premium__plans {
+    grid-template-columns: 1fr;
+  }
+
+  .hw-premium__plan {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .hw-premium__title {
+    font-size: clamp(1.65rem, 7vw, 2rem);
+  }
+
+  .hw-premium__btn,
+  .hw-premium__cta {
+    width: 100%;
+    min-height: 2.75rem;
+  }
 }

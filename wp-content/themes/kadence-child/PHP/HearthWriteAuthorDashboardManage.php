@@ -80,6 +80,10 @@ if (!function_exists('hw_author_dashboard_render_manage')) {
 
         $atm = trailingslashit(get_stylesheet_directory_uri()) . 'assets/design-kit-v2/atmosphere-ember-firelight.webp';
 
+        if ($story_id > 0 && function_exists('hw_story_manager_react_enabled') && hw_story_manager_react_enabled() && function_exists('hw_story_manager_render_root')) {
+            return hw_story_manager_render_root($user_id, $story_id);
+        }
+
         ob_start();
         if ($story_id <= 0) {
             ?>

@@ -158,18 +158,19 @@ if (!function_exists('hw_collections_react_board_from_ids')) {
  * @return list<int>
  */
 if (!function_exists('hw_collections_react_ids_by_meta')) {
-    function hw_collections_react_ids_by_meta($meta_key, $limit = 12) {
+    function hw_collections_react_ids_by_meta($meta_key, $limit = 12, $minimum = 0) {
         $meta_key = sanitize_key((string) $meta_key);
         $limit = max(1, min(24, (int) $limit));
+        $minimum = (float) $minimum;
         if ($meta_key === '') {
             return [];
         }
-        $cache_key = 'hw_collections_meta_' . $meta_key . '_v1';
+        $cache_key = 'hw_collections_meta_' . $meta_key . '_v2_' . (string) $minimum;
         $cached = get_transient($cache_key);
         if (is_array($cached) && !empty($cached)) {
             return array_slice(array_values(array_filter(array_map('absint', $cached))), 0, $limit);
         }
-        $q = new WP_Query([
+        $query = [
             'post_type' => 'story',
             'post_status' => 'publish',
             'posts_per_page' => $limit * 2,
@@ -180,7 +181,18 @@ if (!function_exists('hw_collections_react_ids_by_meta')) {
             'no_found_rows' => true,
             'update_post_meta_cache' => false,
             'update_post_term_cache' => false,
-        ]);
+        ];
+        if ($minimum > 0) {
+            $query['meta_query'] = [
+                [
+                    'key' => $meta_key,
+                    'value' => $minimum,
+                    'compare' => '>',
+                    'type' => 'DECIMAL',
+                ],
+            ];
+        }
+        $q = new WP_Query($query);
         $ids = array_values(array_filter(array_map('absint', $q->posts ?: [])));
         if (function_exists('hw_rankings_board_filter_ids')) {
             $ids = hw_rankings_board_filter_ids($ids);
@@ -199,18 +211,33 @@ if (!function_exists('hw_collections_react_shelf_defs')) {
     function hw_collections_react_shelf_defs() {
         return [
             [
-                'id' => 'consistency',
-                'title' => __('Consistently Updated', 'default'),
-                'kicker' => __('Steady cadence', 'default'),
-                'snapshot_key' => 'consistently_updated_ids',
-                'archive' => 'consistently-updated',
-            ],
-            [
                 'id' => 'trending',
                 'title' => __('Trending', 'default'),
                 'kicker' => __('Heating up', 'default'),
                 'snapshot_key' => 'trending_ids',
                 'archive' => 'trending',
+            ],
+            [
+                'id' => 'bingeable',
+                'title' => __('Bingeable', 'default'),
+                'kicker' => __('Deep sessions', 'default'),
+                'snapshot_key' => 'bingeable_ids',
+                'meta' => 'hw_bingeability_score',
+                'archive' => 'bingeable',
+            ],
+            [
+                'id' => 'most_recommended',
+                'title' => __('Most Recommended', 'default'),
+                'kicker' => __('Reader picks', 'default'),
+                'meta' => 'recommend_percent',
+                'archive' => '',
+            ],
+            [
+                'id' => 'critically_acclaimed',
+                'title' => __('Critically Acclaimed', 'default'),
+                'kicker' => __('Ratings strength', 'default'),
+                'snapshot_key' => 'critically_acclaimed_ids',
+                'archive' => 'critically-acclaimed',
             ],
             [
                 'id' => 'hidden_gems',
@@ -220,11 +247,19 @@ if (!function_exists('hw_collections_react_shelf_defs')) {
                 'archive' => 'hidden-gems',
             ],
             [
-                'id' => 'critically_acclaimed',
-                'title' => __('Critically Acclaimed', 'default'),
-                'kicker' => __('Ratings strength', 'default'),
-                'snapshot_key' => 'critically_acclaimed_ids',
-                'archive' => 'critically-acclaimed',
+                'id' => 'new_noteworthy',
+                'title' => __('New & Noteworthy', 'default'),
+                'kicker' => __('Fresh momentum', 'default'),
+                'snapshot_key' => 'new_noteworthy_ids',
+                'meta' => 'hw_new_noteworthy_score',
+                'archive' => 'new-noteworthy',
+            ],
+            [
+                'id' => 'consistency',
+                'title' => __('Consistently Updated', 'default'),
+                'kicker' => __('Steady cadence', 'default'),
+                'snapshot_key' => 'consistently_updated_ids',
+                'archive' => 'consistently-updated',
             ],
         ];
     }
@@ -251,7 +286,8 @@ if (!function_exists('hw_collections_react_build_shelves')) {
                 }
             }
             if (!$ids && !empty($def['meta'])) {
-                $ids = hw_collections_react_ids_by_meta((string) $def['meta'], $limit);
+                $minimum = (string) $def['meta'] === 'recommend_percent' ? 0.01 : 0;
+                $ids = hw_collections_react_ids_by_meta((string) $def['meta'], $limit, $minimum);
             }
             if (!$ids && $snap_key !== '' && function_exists('hw_rankings_category_defs') && function_exists('hw_rankings_resolve_ids_for_category')) {
                 $map = [

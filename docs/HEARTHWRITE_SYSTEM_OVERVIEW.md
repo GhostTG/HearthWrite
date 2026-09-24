@@ -87,9 +87,11 @@ Important behaviors:
 - tracking includes nonce validation
 
 Important tables:
-- hw_tracking_events
-- hw_tracking_sessions
+- hw_tracking_marks
 - hw_tracking_state
+- hw_tracking_sessions
+- hw_tracking_events
+- (+ signals and related tracking installer tables — see [`database-schema.md`](database-schema.md))
 
 ---
 
@@ -99,8 +101,7 @@ Supports:
 - follows
 - favorites
 - likes
-- review votes
-- chapter reactions
+- reviews (`hw_story_reviews`) + review votes
 - reader lists
 
 Architecture:
@@ -110,6 +111,7 @@ Architecture:
 
 Important tables:
 - hw_reader_interactions
+- hw_story_reviews
 - hw_review_votes
 - hw_chapter_likes
 - hw_reader_lists
@@ -202,7 +204,7 @@ Rules:
 Engagement, progression, and profile surfaces share a **hook-first contract** (see [`progression-system.md`](progression-system.md), [`interaction-system.md`](interaction-system.md)):
 
 - **One authoritative record per action** — domain modules write SoT tables/meta, then emit hooks.
-- **Separate dimensions** — Commons Trust ≠ dual-track XP ≠ Arena applause ≠ Studio Fan Score ≠ Dedication.
+- **Separate dimensions** — Commons Trust ≠ dual-track XP ≠ Weekly Prompt applause ≠ Studio Fan Score ≠ Dedication.
 - **Profile is a consumer** — no XP grants or trust recalc in profile PHP.
 - **Phases 0–7 complete:** discussion hooks, progression SoT repair, Dedication fix, Trust quality policy, composed activity feed, profile Activity tab, expanded quest catalog, HearthCoin touchpoint docs.
 
@@ -210,31 +212,26 @@ Dev tools: `tools/hw-snapshot-progression-state.php` (`--reconcile` for behavior
 
 ---
 
-# Current Major Features
+# Current Major Features (shipped)
 
-- story pages
-- chapter reader
-- homepage discovery
-- tracking systems
-- reactions
-- reviews
-- favorites
-- follows
-- reader lists
-- analytics systems
+- story pages + chapter reader
+- homepage / explore / collections discovery (snapshots + React hubs)
+- tracking, reviews (`hw_story_reviews`), favorites, follows, reader lists
+- Author Studio (`/studio/`) — analytics, manage, community, art, monetization panels
+- Jobs Board / Callings (`/job-board/`) — Phases 1–3 + discovery quarantine; see [`quest-board-system.md`](quest-board-system.md)
+- HearthCoin wallet — Embers (hard) + Wisps (soft); Premium hub scaffold; Studio ads v1
+- Communities, feeds, DMs, dual-track RPG, Weekly Prompts, Guidebook, moderation Phase 1
 
 ---
 
 # Planned Features
 
-- advanced author dashboard
-- monetization systems
-- digital currency
-- internal promotions
-- **Quest Board / Callings** — peer craft-labor marketplace co-launched with HearthCoin; discovery quarantine; see [`quest-board-system.md`](quest-board-system.md)
-- writing tree system
-- advanced analytics
-- collections/discovery expansion
+- **Expanded monetization** — live Stripe Premium checkout, paid chapters (flag-gated), un-archived artist market
+- internal promotions polish
+- writing tree system (vision — [`writing-tree.md`](writing-tree.md))
+- recommendation / discovery depth beyond current shelves
+- Story / chapter React islands (later waves — [`frontend-architecture.md`](frontend-architecture.md))
+- community moderation Phases 2–3
 
 ---
 

@@ -57,7 +57,7 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 
 **Pattern:**
 
-1. **`check_ajax_referer('hw_story_nonce', 'nonce')`** at the top of handlers (shared nonce name for most reader/story endpoints).
+1. **`check_ajax_referer(...)`** at the top of handlers — usually `hw_story_nonce`; arena / Jobs Board / some Studio flows use dedicated nonces (see Nonce systems).
 2. **`wp_send_json_success` / `wp_send_json_error`** (or legacy `hw_json_*` helpers) for structured responses.
 3. **Sanitize inputs** — `absint`, `sanitize_text_field`, `sanitize_key`, `wp_kses_post` for review bodies, etc.
 4. **Business logic** in PHP — JS sends minimal fields; counts and caps enforced server-side.
@@ -66,7 +66,7 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 
 | Domain | File | Examples |
 |--------|------|----------|
-| **Interactions & library** | `HearthWriteCoreSystems.php` | `hw_toggle_interaction`, `hw_set_reader_status`, `hw_submit_review`, `hw_vote_review`, `hw_toggle_chapter_like`, custom lists |
+| **Interactions & library** | `HearthWriteCoreFoundation.php` | `hw_toggle_interaction`, `hw_set_reader_status`, `hw_submit_review`, `hw_vote_review`, `hw_toggle_chapter_like`, custom lists |
 | **Story art** | `HearthWriteStoryArt.php` | `hw_story_art_submit`, `hw_story_art_review`, `hw_story_art_remove`, `hw_story_art_notify_pref` |
 | **Moderation** | `HearthWriteModeration.php`, `HearthWriteMediaScreening.php`, `HearthWriteModerationAdmin.php` | `hw_moderation_report`, `hw_moderation_resolve`, `hw_moderation_resolve_bulk` |
 | **Chapter read tracking** | `HearthWriteTracking1.php` | `hw_track_chapter_open`, `hw_track_scroll_milestone`, `hw_complete_chapter`, `hw_track_chapter_time` |
@@ -169,7 +169,7 @@ kadence-child/
 
 ## Reusable system philosophy
 
-- **One nonce family** for reader-facing AJAX simplifies front-end config (`hw_story_nonce`).
+- **Default nonce family** for reader-facing AJAX is `hw_story_nonce`; Weekly Prompts and Jobs Board keep dedicated nonces.
 - **One reader key** concept (`user_{id}` / `guest_{uuid}`) shared across interactions, tracking, and merge-on-login.
 - **Snapshot options** for expensive lists (`hw_home_snapshot_v1`, collections snapshot) — reuse ranking pack builders.
 - **REST + AJAX split** — Public chapter HTML payload via **REST** (`hearthwrite/v1/chapter-reader/{id}`); Explore listing via **`hw/v1/explore/stories`** (batched meta + reader status); mutations via **AJAX** with nonces.
@@ -194,6 +194,9 @@ Full policy: [`security.md`](security.md) (`HearthWriteSecurity.php`).
 | Nonce action | Typical consumer |
 |--------------|------------------|
 | `hw_story_nonce` | Story page JS, chapter reader (`likeNonce` / `discussionNonce`), tracking inline script (`HearthwriteChapter`), most `hw_*` AJAX handlers. |
+| `hw_arena_nonce` | Weekly Prompt AJAX (`HearthWriteArenaAjax.php`). |
+| `hw_quest_board` | Jobs Board / Callings AJAX. |
+| Dedicated Studio nonces | Create-story, some ad/campaign flows — see [`ajax-endpoints.md`](ajax-endpoints.md). |
 
 Admin-only flows use dedicated nonce names in their `admin_post_*` handlers (see Core Systems near `hw_repair_integrity`, homepage rebuild).
 

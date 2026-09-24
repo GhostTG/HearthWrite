@@ -49,7 +49,8 @@ function hw_explore_resolve_tag_term_ids($category_slug, $selected_slugs) {
 }
 
 function hw_explore_sort_map() {
-    // Public score family (Wave S / Wave 4) + legacy catalog sorts.
+    // Public score family (Wave S / Wave 4) + catalog / utility sorts.
+    // Direction pairs (title A–Z / Z–A, word count high/low) use one key + sort_dir.
     return [
         'momentum' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_momentum_score', 'order' => 'DESC'],
         'consistency' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_consistency_score', 'order' => 'DESC'],
@@ -64,7 +65,65 @@ function hw_explore_sort_map() {
         'most_followed' => ['orderby' => 'meta_value_num', 'meta_key' => 'follow_count', 'order' => 'DESC'],
         'recently_updated' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_last_updated_ts', 'order' => 'DESC'],
         'new' => ['orderby' => 'date', 'order' => 'DESC'],
+        'published' => ['orderby' => 'date', 'order' => 'DESC'],
+        'oldest' => ['orderby' => 'date', 'order' => 'ASC'],
+        'title' => ['orderby' => 'title', 'order' => 'ASC'],
+        'title_az' => ['orderby' => 'title', 'order' => 'ASC'],
+        'title_za' => ['orderby' => 'title', 'order' => 'DESC'],
+        'word_count' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_story_word_count_cached', 'order' => 'DESC'],
+        'word_count_asc' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_story_word_count_cached', 'order' => 'ASC'],
+        'chapters' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_story_published_chapter_count', 'order' => 'DESC'],
     ];
+}
+
+/**
+ * Legacy direction-encoded keys → canonical sort + direction.
+ *
+ * @return array<string, array{0:string,1:string}>
+ */
+function hw_explore_sort_aliases() {
+    return [
+        'title_az' => ['title', 'ASC'],
+        'title_za' => ['title', 'DESC'],
+        'word_count_asc' => ['word_count', 'ASC'],
+        'oldest' => ['published', 'ASC'],
+    ];
+}
+
+/**
+ * @param string $sort_by
+ * @param string $sort_dir Optional ASC|DESC override.
+ * @return array{0:string,1:string} Canonical sort key + ASC|DESC.
+ */
+function hw_explore_resolve_sort($sort_by, $sort_dir = '') {
+    $sort_by = sanitize_key((string) $sort_by);
+    $implied_dir = '';
+    $aliases = hw_explore_sort_aliases();
+    if (isset($aliases[$sort_by])) {
+        $implied_dir = $aliases[$sort_by][1];
+        $sort_by = $aliases[$sort_by][0];
+    }
+    $map = hw_explore_sort_map();
+    if ($sort_by === '' || !isset($map[$sort_by])) {
+        $sort_by = 'recently_updated';
+    }
+    $requested = strtoupper(sanitize_key((string) $sort_dir));
+    if ($requested === 'ASC' || $requested === 'DESC') {
+        return [$sort_by, $requested];
+    }
+    if ($implied_dir === 'ASC' || $implied_dir === 'DESC') {
+        return [$sort_by, $implied_dir];
+    }
+    $fallback = strtoupper((string) ($map[$sort_by]['order'] ?? 'DESC'));
+    return [$sort_by, ($fallback === 'ASC') ? 'ASC' : 'DESC'];
+}
+
+/**
+ * Default direction for a canonical sort key (used when picking a Sort by option).
+ */
+function hw_explore_default_sort_dir($sort_by) {
+    [, $dir] = hw_explore_resolve_sort($sort_by, '');
+    return $dir;
 }
 
 function hw_explore_apply_meta_sort(array &$args, $meta_key, $direction = 'DESC') {
@@ -154,9 +213,33 @@ function hw_explore_get_tag_source() {
     return ['type' => 'none', 'source_name' => 'none'];
 }
 
+/**
+ * Explore genre chips are the catalog genres. Slice of Life and Historical
+ * are story tags (trope and setting), not genres.
+ *
+ * @return array<int,string>
+ */
+function hw_explore_catalog_genre_slugs() {
+    return [
+        'action',
+        'adventure',
+        'comedy',
+        'drama',
+        'fantasy',
+        'horror',
+        'mystery',
+        'romance',
+        'thriller',
+        'sci-fi',
+        'scifi',
+        'science-fiction',
+    ];
+}
+
 function hw_explore_get_genres() {
     $source = hw_explore_get_genre_source();
     if (($source['type'] ?? '') !== 'taxonomy') return [];
+    $allowed = array_fill_keys(hw_explore_catalog_genre_slugs(), true);
     $terms = get_terms([
         'taxonomy' => (string) $source['taxonomy'],
         'hide_empty' => false,
@@ -165,6 +248,8 @@ function hw_explore_get_genres() {
     if (!is_wp_error($terms)) {
         foreach ((array) $terms as $term) {
             if (!$term instanceof WP_Term) continue;
+            $slug = sanitize_title((string) $term->slug);
+            if (!isset($allowed[$slug])) continue;
             $rows[] = [
                 'slug' => (string) $term->slug,
                 'name' => (string) $term->name,
@@ -174,6 +259,52 @@ function hw_explore_get_genres() {
     }
     return $rows;
 }
+
+/**
+ * Move Slice of Life and Historical off the genre taxonomy and onto story tags.
+ * Slice of Life is a trope; Historical is a setting.
+ */
+function hw_explore_reclass_genre_terms_as_tags() {
+    if ((int) get_option('hw_explore_genre_tag_reclass_v1', 0) === 1) {
+        return;
+    }
+    if (!taxonomy_exists('genre') || !taxonomy_exists('story_tag')) {
+        return;
+    }
+    $moves = [
+        'slice-of-life' => ['name' => 'Slice of Life', 'category' => 'trope'],
+        'historical' => ['name' => 'Historical', 'category' => 'setting'],
+    ];
+    foreach ($moves as $slug => $meta) {
+        $tag = get_term_by('slug', $slug, 'story_tag');
+        $tag_id = $tag instanceof WP_Term ? (int) $tag->term_id : 0;
+        if ($tag_id <= 0) {
+            $inserted = wp_insert_term((string) $meta['name'], 'story_tag', ['slug' => $slug]);
+            if (!is_wp_error($inserted)) {
+                $tag_id = (int) ($inserted['term_id'] ?? 0);
+            }
+        }
+        if ($tag_id > 0) {
+            update_term_meta($tag_id, 'hw_story_tag_category', (string) $meta['category']);
+        }
+        $genre = get_term_by('slug', $slug, 'genre');
+        if (!$genre instanceof WP_Term || $tag_id <= 0) {
+            continue;
+        }
+        $object_ids = get_objects_in_term((int) $genre->term_id, 'genre');
+        if (!is_wp_error($object_ids)) {
+            foreach ((array) $object_ids as $object_id) {
+                $object_id = (int) $object_id;
+                if ($object_id <= 0) continue;
+                wp_set_object_terms($object_id, [$tag_id], 'story_tag', true);
+            }
+        }
+        wp_delete_term((int) $genre->term_id, 'genre');
+    }
+    delete_transient('hw_explore_filter_schema_v1');
+    update_option('hw_explore_genre_tag_reclass_v1', 1, false);
+}
+add_action('init', 'hw_explore_reclass_genre_terms_as_tags', 27);
 
 function hw_explore_get_tags() {
     $source = hw_explore_get_tag_source();
@@ -212,14 +343,98 @@ function hw_explore_get_tags() {
     return $groups;
 }
 
+/**
+ * Apply primary catalog/ranking sort, optionally with a ranking-lane secondary.
+ *
+ * @param array  $args     WP_Query args (by ref).
+ * @param string $sort_by  Canonical sort key.
+ * @param string $sort_dir ASC|DESC.
+ * @param string $lane     Optional ranking lane when combined with a catalog sort.
+ */
+function hw_explore_apply_sort_to_args(array &$args, $sort_by, $sort_dir, $lane = '') {
+    $sort_map = hw_explore_sort_map();
+    [$sort_by, $sort_dir] = hw_explore_resolve_sort($sort_by, $sort_dir);
+    $lane = sanitize_key((string) $lane);
+    if ($lane === 'acclaim') {
+        $lane = 'critical';
+    }
+    $sort_config = (array) ($sort_map[$sort_by] ?? []);
+    $lane_config = ($lane !== '' && $lane !== $sort_by && isset($sort_map[$lane]))
+        ? (array) $sort_map[$lane]
+        : [];
+    $lane_meta = sanitize_key((string) ($lane_config['meta_key'] ?? ''));
+    $use_lane_secondary = $lane_meta !== ''
+        && !empty($lane_config['orderby'])
+        && $lane_config['orderby'] === 'meta_value_num';
+
+    $primary_is_meta = !empty($sort_config['meta_key'])
+        && !empty($sort_config['orderby'])
+        && $sort_config['orderby'] === 'meta_value_num';
+
+    if ($primary_is_meta && $use_lane_secondary) {
+        $primary_meta = sanitize_key((string) $sort_config['meta_key']);
+        $meta_query = isset($args['meta_query']) && is_array($args['meta_query'])
+            ? $args['meta_query']
+            : [];
+        $named = [
+            'relation' => 'AND',
+            'explore_primary_sort' => [
+                'key' => $primary_meta,
+                'type' => 'NUMERIC',
+                'compare' => 'EXISTS',
+            ],
+            'explore_lane_sort' => [
+                'key' => $lane_meta,
+                'type' => 'NUMERIC',
+                'compare' => 'EXISTS',
+            ],
+        ];
+        if (!empty($meta_query)) {
+            $args['meta_query'] = [
+                'relation' => 'AND',
+                $named,
+                $meta_query,
+            ];
+        } else {
+            $args['meta_query'] = $named;
+        }
+        $args['orderby'] = [
+            'explore_primary_sort' => $sort_dir,
+            'explore_lane_sort' => 'DESC',
+            'modified' => 'DESC',
+        ];
+        return;
+    }
+
+    if ($primary_is_meta) {
+        $args['meta_key'] = sanitize_key((string) $sort_config['meta_key']);
+        $args['orderby'] = ['meta_value_num' => $sort_dir, 'modified' => 'DESC'];
+        return;
+    }
+
+    if (!empty($sort_config['orderby'])) {
+        $primary = (string) $sort_config['orderby'];
+        if ($use_lane_secondary) {
+            $args['meta_key'] = $lane_meta;
+            $args['orderby'] = [
+                $primary => $sort_dir,
+                'meta_value_num' => 'DESC',
+            ];
+            return;
+        }
+        $args['orderby'] = $primary;
+        $args['order'] = $sort_dir;
+    }
+}
+
 function hw_explore_query_stories($filters = []) {
     $filters = is_array($filters) ? $filters : [];
     $post_type = hw_explore_get_story_post_type();
-    $sort_by = sanitize_key((string) ($filters['sort_by'] ?? 'recently_updated'));
-    $sort_map = hw_explore_sort_map();
-    if (!isset($sort_map[$sort_by])) {
-        $sort_by = 'recently_updated';
-    }
+    [$sort_by, $sort_dir] = hw_explore_resolve_sort(
+        (string) ($filters['sort_by'] ?? 'recently_updated'),
+        (string) ($filters['sort_dir'] ?? '')
+    );
+    $lane = sanitize_key((string) ($filters['lane'] ?? ''));
     $page = max(1, (int) ($filters['page'] ?? 1));
     $per_page = max(1, min(96, (int) ($filters['per_page'] ?? 24)));
     $args = [
@@ -238,17 +453,7 @@ function hw_explore_query_stories($filters = []) {
     if (!empty($filters['meta_query']) && is_array($filters['meta_query'])) {
         $args['meta_query'] = $filters['meta_query'];
     }
-    if ($sort_by !== 'recently_updated') {
-        $sort_config = (array) $sort_map[$sort_by];
-        if (!empty($sort_config['meta_key']) && !empty($sort_config['orderby']) && $sort_config['orderby'] === 'meta_value_num') {
-            // Keep stories with missing metric meta by preserving baseline query.
-            $args['meta_key'] = sanitize_key((string) $sort_config['meta_key']);
-            $args['orderby'] = ['meta_value_num' => (string) ($sort_config['order'] ?? 'DESC'), 'modified' => 'DESC'];
-        } else {
-            $args['orderby'] = (string) ($sort_config['orderby'] ?? 'modified');
-            $args['order'] = (string) ($sort_config['order'] ?? 'DESC');
-        }
-    }
+    hw_explore_apply_sort_to_args($args, $sort_by, $sort_dir, $lane);
     return $args;
 }
 
@@ -384,10 +589,8 @@ add_action('admin_init', static function () {
 
 function hw_explore_build_story_query_args(WP_REST_Request $request) {
     $sort_by = sanitize_key((string) $request->get_param('sort_by'));
-    $sort_map = hw_explore_sort_map();
-    if (!isset($sort_map[$sort_by])) {
-        $sort_by = 'recently_updated';
-    }
+    $sort_dir = sanitize_key((string) $request->get_param('sort_dir'));
+    $lane = sanitize_key((string) $request->get_param('lane'));
     $page = max(1, (int) $request->get_param('page'));
     $per_page = (int) $request->get_param('per_page');
     if ($per_page <= 0) {
@@ -530,19 +733,16 @@ function hw_explore_build_story_query_args(WP_REST_Request $request) {
         }
     }
     $search = sanitize_text_field((string) $request->get_param('search'));
+    /* Pass filters into query_stories so dual catalog+lane sort can merge meta_query. */
     $args = hw_explore_query_stories([
         'sort_by' => $sort_by,
+        'sort_dir' => $sort_dir,
+        'lane' => $lane,
         'page' => $page,
         'per_page' => $per_page,
         'tax_query' => $tax_query,
         'meta_query' => $meta_query,
     ]);
-    if (!empty($tax_query)) {
-        $args['tax_query'] = $tax_query;
-    }
-    if (!empty($meta_query)) {
-        $args['meta_query'] = $meta_query;
-    }
     if ($search !== '') {
         $args['s'] = $search;
     }
@@ -867,6 +1067,7 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
         ],
         'sort_options' => array_keys(hw_explore_sort_map()),
         'simple_sort_options' => hw_explore_simple_sort_options(),
+        'catalog_sort_options' => hw_explore_catalog_sort_options(),
         'sort_labels' => hw_explore_sort_labels(),
         'suggested_lanes' => hw_explore_suggested_lanes(),
         'tag_category_report' => get_option('hw_story_tag_category_report', []),
@@ -937,7 +1138,9 @@ function hw_explore_rest_get_filter_schema(WP_REST_Request $request) {
         'excluded_filters' => [],
         'sort_options' => array_keys(hw_explore_sort_map()),
         'simple_sort_options' => hw_explore_simple_sort_options(),
+        'catalog_sort_options' => hw_explore_catalog_sort_options(),
         'sort_labels' => hw_explore_sort_labels(),
+        'suggested_lanes' => hw_explore_suggested_lanes(),
         'genre_terms' => $genres,
         'status_terms' => $statuses,
         'story_category_terms' => $story_categories,
@@ -1361,12 +1564,20 @@ function hw_explore_sort_labels() {
         'bingeability' => __('Bingeable', 'default'),
         'critical' => __('Critically Acclaimed', 'default'),
         'acclaim' => __('Critically Acclaimed', 'default'),
-        'most_readers' => __('Most readers', 'default'),
-        'most_views' => __('Most views', 'default'),
         'highest_rated' => __('Highest Rated', 'default'),
-        'most_followed' => __('Most followed', 'default'),
-        'recently_updated' => __('Recently Updated', 'default'),
         'new' => __('New & Noteworthy', 'default'),
+        'title' => __('Title', 'default'),
+        'title_az' => __('Title', 'default'),
+        'title_za' => __('Title', 'default'),
+        'word_count' => __('Word count', 'default'),
+        'word_count_asc' => __('Word count', 'default'),
+        'chapters' => __('Chapters', 'default'),
+        'published' => __('Published date', 'default'),
+        'oldest' => __('Published date', 'default'),
+        'recently_updated' => __('Last updated', 'default'),
+        'most_followed' => __('Follows', 'default'),
+        'most_readers' => __('Readers', 'default'),
+        'most_views' => __('Views', 'default'),
     ];
 }
 
@@ -1391,7 +1602,7 @@ function hw_explore_suggested_lanes() {
 }
 
 /**
- * Sort keys shown in Explore simple UI (lanes + Sort by select).
+ * Sort keys shown in ranking lanes (quick search).
  *
  * @return list<string>
  */
@@ -1405,6 +1616,33 @@ function hw_explore_simple_sort_options() {
         $keys[] = $key;
     }
     return array_values(array_unique($keys));
+}
+
+/**
+ * Catalog / utility sorts for the Explore “Sort by” select.
+ * Kept distinct from discovery ranking lanes so the dropdown is not a duplicate.
+ *
+ * @return list<string>
+ */
+function hw_explore_catalog_sort_options() {
+    $preferred = [
+        'title',
+        'word_count',
+        'chapters',
+        'published',
+        'recently_updated',
+        'most_followed',
+        'most_readers',
+        'most_views',
+    ];
+    $map = hw_explore_sort_map();
+    $out = [];
+    foreach ($preferred as $key) {
+        if (isset($map[$key])) {
+            $out[] = $key;
+        }
+    }
+    return $out;
 }
 
 function hw_explore_is_page() {

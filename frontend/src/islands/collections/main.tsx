@@ -15,6 +15,11 @@ if (rootEl) {
           <CollectionsApp payload={payload} />
         </StrictMode>,
       );
+      if (!window.location.hash) {
+        const pinTop = () => window.scrollTo(0, 0);
+        pinTop();
+        requestAnimationFrame(pinTop);
+      }
     })
     .catch((err) => {
       rootEl.textContent = "Could not load collections.";

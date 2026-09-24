@@ -42,6 +42,7 @@ export default defineConfig({
         messages: path.resolve(dirname, "src/islands/messages/main.tsx"),
         notifications: path.resolve(dirname, "src/islands/notifications/main.tsx"),
         library: path.resolve(dirname, "src/islands/library/main.tsx"),
+        "story-manager": path.resolve(dirname, "src/islands/story-manager/main.tsx"),
       },
     },
   },

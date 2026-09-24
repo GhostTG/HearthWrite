@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 200" fill="none" aria-hidden="true">
+  <!-- Cloth bookmark on cover. Parallel sides. Swallowtail cut UP (not a pointed nib). -->
+  <path d="M40 28 H110 V150 H40 Z" fill="rgba(33, 27, 22, 0.12)" />
+
+  <path
+    d="M42 8
+       H108
+       V148
+       L128 176
+       L108 176
+       L75 128
+       L42 176
+       L22 176
+       L42 148
+       Z"
+    fill="#1c1612"
+  />
+  <path
+    d="M46 4
+       H104
+       V144
+       L122 170
+       L106 170
+       L75 124
+       L44 170
+       L28 170
+       L46 144
+       Z"
+    fill="#f6e2c4"
+  />
+
+  <path d="M46 4 H56 V144 L52 152 L46 144 Z" fill="#e8d4b0" />
+  <path d="M94 4 H104 V144 L104 152 L94 144 Z" fill="#e8d4b0" />
+
+  <rect x="40" y="0" width="70" height="20" fill="#8f4027" />
+  <rect x="44" y="3" width="62" height="14" fill="#c45a22" />
+  <rect x="58" y="6" width="34" height="6" fill="rgba(252, 250, 247, 0.55)" />
+
+  <path d="M58 36 H92" stroke="rgba(143, 64, 39, 0.38)" stroke-width="3" stroke-linecap="square" />
+  <path d="M60 52 H90" stroke="rgba(33, 27, 22, 0.1)" stroke-width="2.5" stroke-linecap="square" />
+  <path d="M62 68 H88" stroke="rgba(33, 27, 22, 0.08)" stroke-width="2.5" stroke-linecap="square" />
+
+  <path d="M50 100 H100 V130 L75 112 L50 130 Z" fill="rgba(196, 90, 34, 0.28)" />
+</svg>

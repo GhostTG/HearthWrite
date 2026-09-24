@@ -1,4 +1,4 @@
-export const THEME_PACKS = ["ember", "midnight", "parchment"] as const;
+export const THEME_PACKS = ["ember", "cinder", "midnight", "parchment"] as const;
 
 export type ThemePack = (typeof THEME_PACKS)[number];
 

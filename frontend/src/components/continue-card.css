@@ -32,6 +32,10 @@
   width: 100%;
 }
 
+.hw-continue-card__cta {
+  display: none;
+}
+
 .hw-continue-card__cover {
   display: block;
   width: 100%;

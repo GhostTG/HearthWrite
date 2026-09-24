@@ -176,6 +176,12 @@
           points[i].setAttribute("cy", String(c[1]));
         }
       });
+      wrap.querySelectorAll("[data-hw-analytics-event]").forEach(function (node) {
+        var eventIndex = parseInt(node.getAttribute("data-hw-analytics-event"), 10);
+        if (isNaN(eventIndex) || !coords[eventIndex]) return;
+        node.setAttribute("cx", String(coords[eventIndex][0]));
+        node.setAttribute("cy", String(coords[eventIndex][1]));
+      });
       renderYAxis(result.scaleMax, result.ticks);
       wrap.setAttribute("data-active-metric", metric);
       wrap.setAttribute("data-scale-max", String(result.scaleMax));

@@ -1,6 +1,6 @@
 <?php
 /**
- * Weekly Prompts — queries, sanitize, votes, leaderboard.
+ * Weekly Prompt — queries, sanitize, votes, leaderboard.
  */
 if (!defined('ABSPATH')) {
     exit;

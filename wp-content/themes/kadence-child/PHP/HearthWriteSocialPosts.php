@@ -218,6 +218,95 @@ if (!function_exists('hw_social_post_dto')) {
             'created_at' => (string) ($row['created_at'] ?? ''),
             'reason' => $reason,
             'reason_code' => $reason_code,
+            'url' => hw_social_post_permalink($id, is_array($community) ? (string) ($community['slug'] ?? '') : ''),
+        ];
+    }
+}
+
+if (!function_exists('hw_social_post_permalink')) {
+    /**
+     * Canonical focus URL for a social post.
+     */
+    function hw_social_post_permalink($post_id, $community_slug = '') {
+        $post_id = absint($post_id);
+        if ($post_id <= 0) {
+            return '';
+        }
+        $slug = sanitize_title((string) $community_slug);
+        if ($slug !== '') {
+            return home_url('/communities/?hw_community=' . rawurlencode($slug) . '&hw_post=' . $post_id);
+        }
+        $feed = function_exists('hw_feed_page_url') ? hw_feed_page_url() : home_url('/social/');
+        return add_query_arg('hw_post', $post_id, $feed);
+    }
+}
+
+if (!function_exists('hw_social_post_row')) {
+    /**
+     * @return array<string,mixed>|null
+     */
+    function hw_social_post_row($post_id) {
+        global $wpdb;
+        $post_id = absint($post_id);
+        if ($post_id <= 0) {
+            return null;
+        }
+        $table = hw_social_v2_table('hw_social_posts');
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d LIMIT 1", $post_id), ARRAY_A);
+        return is_array($row) ? $row : null;
+    }
+}
+
+if (!function_exists('hw_social_post_viewer_can_see')) {
+    /**
+     * @param array<string,mixed> $row
+     */
+    function hw_social_post_viewer_can_see(array $row, $viewer_id = 0) {
+        if (($row['status'] ?? '') !== 'visible') {
+            return false;
+        }
+        $viewer_id = absint($viewer_id);
+        $author_id = absint($row['author_id'] ?? 0);
+        if ($viewer_id > 0 && $viewer_id === $author_id) {
+            return true;
+        }
+        $cid = absint($row['community_id'] ?? 0);
+        if ($cid > 0 && $viewer_id > 0 && function_exists('hw_social_membership_get')) {
+            $m = hw_social_membership_get($cid, $viewer_id);
+            if ($m && ($m['status'] ?? '') === 'banned') {
+                return false;
+            }
+        }
+        $audience = sanitize_key((string) ($row['audience'] ?? 'public'));
+        if ($audience === 'followers') {
+            if ($viewer_id <= 0) {
+                return false;
+            }
+            return function_exists('hw_user_is_following') && hw_user_is_following($viewer_id, $author_id);
+        }
+        if ($cid > 0) {
+            if (!function_exists('hw_social_community_get')) {
+                return false;
+            }
+            $c = hw_social_community_get($cid);
+            return is_array($c) && ($c['status'] ?? '') === 'active';
+        }
+        return $audience === 'public';
+    }
+}
+
+if (!function_exists('hw_social_post_focus_payload')) {
+    /**
+     * @return array{post:array<string,mixed>}|null
+     */
+    function hw_social_post_focus_payload($post_id, $viewer_id = 0) {
+        $row = function_exists('hw_social_post_row') ? hw_social_post_row($post_id) : null;
+        if (!$row || !hw_social_post_viewer_can_see($row, $viewer_id)) {
+            return null;
+        }
+        return [
+            'post' => hw_social_post_dto($row, absint($viewer_id), '', '', true),
         ];
     }
 }
@@ -913,7 +1002,18 @@ if (!function_exists('hw_social_communities_discovery_payload')) {
         $all = [];
         $featured = [];
         $my = [];
+        $id_list = [];
         foreach ((array) $rows as $row) {
+            $id_list[] = (int) ($row['id'] ?? 0);
+        }
+        $last_map = function_exists('hw_social_communities_last_active_map')
+            ? hw_social_communities_last_active_map($id_list)
+            : [];
+        foreach ((array) $rows as $row) {
+            $cid = (int) ($row['id'] ?? 0);
+            if (isset($last_map[$cid])) {
+                $row['last_active_at'] = $last_map[$cid];
+            }
             $dto = hw_social_community_dto($row, $viewer_id);
             $all[] = $dto;
             if (!empty($dto['featured'])) {
@@ -1024,6 +1124,12 @@ if (!function_exists('hw_social_community_room_payload')) {
         }
         $dto = hw_social_community_dto($c, $viewer_id);
         $posts = hw_social_v2_table('hw_social_posts');
+        if (function_exists('hw_social_communities_last_active_map')) {
+            $active_map = hw_social_communities_last_active_map([(int) $c['id']]);
+            if (!empty($active_map[(int) $c['id']])) {
+                $dto['last_active_at'] = $active_map[(int) $c['id']];
+            }
+        }
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $rows = $wpdb->get_results(
             $wpdb->prepare(
@@ -1073,7 +1179,7 @@ if (!function_exists('hw_social_community_room_payload')) {
             : [];
         return [
             'community' => $dto,
-            'tabs' => ['discussion', 'stories', 'prompts', 'events', 'about'],
+            'tabs' => ['discussion', 'prompts', 'events'],
             'discussion' => $discussion,
             'members' => $members,
             'rules' => is_array($dto['rules'] ?? null) ? $dto['rules'] : [],

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 240" fill="none" aria-hidden="true">
+  <!-- Corner tuck: diagonal folded ribbon, swallowtail, bottom-right -->
+  <ellipse cx="102" cy="224" rx="34" ry="8" fill="rgba(33, 27, 22, 0.2)" />
+
+  <!-- Soft pool under fold -->
+  <path d="M78 36 L128 96 L120 210 L100 230 L80 210 L90 108 Z" fill="rgba(33, 27, 22, 0.12)" />
+
+  <!-- Back fold -->
+  <path d="M84 40 L128 98 L120 206 L100 228 L80 206 L92 110 Z" fill="#14110e" />
+
+  <!-- Front face -->
+  <path d="M76 32 L118 90 L112 204 L100 224 L88 204 L96 104 Z" fill="#1c1612" />
+  <path d="M80 40 L112 92 L108 198 L100 214 L92 198 L98 108 Z" fill="#2a2118" />
+
+  <!-- Cream stripe -->
+  <path d="M88 52 L98 64 L94 190 L90 190 Z" fill="rgba(252, 250, 247, 0.8)" />
+  <path d="M99 66 L106 76 L103 140 L99 140 Z" fill="rgba(252, 250, 247, 0.26)" />
+
+  <!-- Ember tip band -->
+  <path d="M90 178 L112 178 L110 196 L92 196 Z" fill="#8f4027" />
+  <path d="M92 180 L110 180 L108.5 192 L93.5 192 Z" fill="#c45a22" />
+  <path d="M96 184 L106 184 L105 188 L97 188 Z" fill="#f6e2c4" />
+
+  <!-- Swallowtail -->
+  <path d="M92 196 L100 216 L108 196 Z" fill="#14110e" />
+  <path d="M94 198 L100 210 L106 198" fill="none" stroke="rgba(246, 226, 196, 0.42)" stroke-width="1.75" stroke-linecap="square" />
+
+  <!-- Head / tuck clip -->
+  <path d="M70 24 L122 82 L116 92 L76 34 Z" fill="#8f4027" />
+  <path d="M74 28 L116 76 L112 84 L78 36 Z" fill="#c45a22" />
+  <path d="M84 40 L106 64" fill="none" stroke="rgba(252, 250, 247, 0.48)" stroke-width="2.25" stroke-linecap="square" />
+</svg>

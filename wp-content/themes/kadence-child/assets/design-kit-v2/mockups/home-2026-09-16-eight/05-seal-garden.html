@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite Home — 05 · Seal Garden</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="_ember.css" />
+  <style>
+    .hero {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 0.5rem;
+      text-align: center;
+    }
+    .hero h1 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(2.3rem, 5vw, 3.4rem);
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .hero h1 em {
+      font-style: normal;
+      color: var(--accent);
+    }
+    .hero p {
+      margin: 0.75rem auto 0;
+      max-width: 32ch;
+      font-family: var(--body);
+      font-size: 1.1rem;
+      color: var(--soft);
+    }
+
+    .garden {
+      max-width: 980px;
+      margin: 2rem auto 0;
+      padding: 0 1.25rem;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.1rem;
+    }
+    @media (max-width: 700px) {
+      .garden { grid-template-columns: repeat(2, 1fr); }
+    }
+    .seal {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      background:
+        radial-gradient(circle at 38% 32%, rgba(184, 92, 58, 0.14), transparent 55%),
+        var(--elevated);
+      box-shadow: var(--shadow);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      position: relative;
+    }
+    .seal:hover {
+      transform: translateY(-5px) scale(1.02);
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+      box-shadow: var(--shadow-lg);
+    }
+    .seal .ring {
+      width: 42%;
+      height: 42%;
+      border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      background:
+        radial-gradient(circle at 40% 35%, rgba(240, 176, 112, 0.35), transparent 60%),
+        linear-gradient(145deg, #3a2a22, #1a1410);
+    }
+    .seal .name {
+      font-family: var(--display);
+      font-size: clamp(0.95rem, 2vw, 1.15rem);
+      font-weight: 600;
+    }
+    .seal .count {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .seal.wide {
+      grid-column: 2;
+    }
+    @media (max-width: 700px) {
+      .seal.wide { grid-column: auto; }
+    }
+
+    .plinth {
+      max-width: 980px;
+      margin: 2.25rem auto 0;
+      padding: 0 1.25rem 3.5rem;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 800px) { .plinth { grid-template-columns: 1fr; } }
+    .plinth-card {
+      padding: 1.4rem;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      box-shadow: var(--shadow);
+    }
+    .feature {
+      display: grid;
+      grid-template-columns: 100px 1fr;
+      gap: 1.15rem;
+      align-items: center;
+      text-decoration: none;
+      color: inherit;
+    }
+    .feature h2 {
+      margin: 0 0 0.35rem;
+      font-family: var(--display);
+      font-size: 1.35rem;
+      line-height: 1.15;
+    }
+    .feature p {
+      margin: 0 0 0.9rem;
+      font-family: var(--body);
+      color: var(--soft);
+      font-size: 0.95rem;
+    }
+    .side h2 {
+      margin: 0 0 0.65rem;
+      font-family: var(--display);
+      font-size: 1.1rem;
+    }
+    .side blockquote {
+      margin: 0;
+      font-family: var(--body);
+      font-style: italic;
+      color: var(--soft);
+      line-height: 1.4;
+      font-size: 0.98rem;
+    }
+    .side a {
+      display: inline-block;
+      margin-top: 0.85rem;
+      font-weight: 650;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+    .cont {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin-top: 1rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+    }
+    .cont a {
+      display: flex;
+      justify-content: space-between;
+      text-decoration: none;
+      color: inherit;
+      font-size: 0.86rem;
+      margin: 0;
+      font-weight: 500;
+    }
+    .cont span { color: var(--muted); font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+  <p class="note">05 · Seal garden — genres as monumental first composition</p>
+  <header class="nav">
+    <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span>Hearthwrite</a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#">Discovery</a><a href="#">Social</a><a href="#">Challenges</a>
+    </nav>
+    <a class="nav-cta" href="#">Write</a>
+  </header>
+
+  <header class="hero">
+    <p class="kicker">Walk the garden</p>
+    <h1>Choose a <em>seal</em></h1>
+    <p>Each circle is a door. Step through to the stories that keep that fire.</p>
+  </header>
+
+  <nav class="garden" aria-label="Genre seals">
+    <a class="seal" href="#"><span class="ring" aria-hidden="true"></span><span class="name">Fantasy</span><span class="count">128 warm</span></a>
+    <a class="seal" href="#"><span class="ring" aria-hidden="true"></span><span class="name">Romance</span><span class="count">94 warm</span></a>
+    <a class="seal" href="#"><span class="ring" aria-hidden="true"></span><span class="name">Mystery</span><span class="count">71 warm</span></a>
+    <a class="seal" href="#"><span class="ring" aria-hidden="true"></span><span class="name">Sci-Fi</span><span class="count">56 warm</span></a>
+    <a class="seal wide" href="#"><span class="ring" aria-hidden="true"></span><span class="name">Horror</span><span class="count">42 warm</span></a>
+    <a class="seal" href="#"><span class="ring" aria-hidden="true"></span><span class="name">LitFic</span><span class="count">38 warm</span></a>
+  </nav>
+
+  <div class="plinth">
+    <article class="plinth-card">
+      <p class="kicker">Featured in the garden</p>
+      <a class="feature" href="#">
+        <div class="cover cover--tall" aria-hidden="true"></div>
+        <div>
+          <h2>The Ember That Remembered Rain</h2>
+          <p>Fantasy · Ongoing · Ch. 12 waiting</p>
+          <span class="btn btn-primary">Continue reading</span>
+        </div>
+      </a>
+    </article>
+    <aside class="plinth-card side">
+      <h2>Tonight’s spark</h2>
+      <blockquote>“Write a scene where warmth arrives before the character who brings it.”</blockquote>
+      <a href="#">Open arena →</a>
+      <div class="cont">
+        <a href="#"><strong>Salt &amp; Signal</strong><span>Ch. 3</span></a>
+        <a href="#"><strong>Night Ledger</strong><span>Ch. 7</span></a>
+      </div>
+    </aside>
+  </div>
+</body>
+</html>

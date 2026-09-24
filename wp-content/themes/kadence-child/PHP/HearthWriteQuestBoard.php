@@ -184,7 +184,7 @@ if (!function_exists('hw_calling_active_claims')) {
 }
 
 /* =============================================================================
-   Platform catalog (Phase 1 — XP only, no public-review completion)
+   Platform catalog (Phase 1 — Wisps; no public-review completion)
 ============================================================================= */
 
 if (!function_exists('hw_calling_platform_catalog')) {
@@ -217,7 +217,7 @@ if (!function_exists('hw_calling_platform_catalog')) {
                 'steps' => [
                     ['title' => __('Pick a story', 'default'), 'body' => __('Choose any story from the Explore page or your Library.', 'default')],
                     ['title' => __('Read one chapter', 'default'), 'body' => __('Open the story and read one full chapter.', 'default')],
-                    ['title' => __('Ember is yours', 'default'), 'body' => __('When you finish the chapter, XP settles automatically on your Wanderer track.', 'default')],
+                    ['title' => __('Ember is yours', 'default'), 'body' => __('When you finish the chapter, Wisps settle automatically.', 'default')],
                 ],
                 'verify_mode' => 'auto_hook',
                 'hook' => 'hw_tracking_chapter_completed',
@@ -245,7 +245,7 @@ if (!function_exists('hw_calling_platform_catalog')) {
                 'steps' => [
                     ['title' => __('Open Communities', 'default'), 'body' => __('Visit any community room on Hearthwrite.', 'default')],
                     ['title' => __('React once', 'default'), 'body' => __('Leave a single reaction on a post or reply.', 'default')],
-                    ['title' => __('Settle', 'default'), 'body' => __('XP lands when the reaction is recorded.', 'default')],
+                    ['title' => __('Settle', 'default'), 'body' => __('Wisps land when the reaction is recorded.', 'default')],
                 ],
                 'verify_mode' => 'auto_hook',
                 'hook' => 'hw_community_after_react',
@@ -273,7 +273,7 @@ if (!function_exists('hw_calling_platform_catalog')) {
                 'steps' => [
                     ['title' => __('Find a chapter', 'default'), 'body' => __('Open any published chapter.', 'default')],
                     ['title' => __('Leave a note', 'default'), 'body' => __('Write a thoughtful chapter comment about craft.', 'default')],
-                    ['title' => __('Settle', 'default'), 'body' => __('XP settles when the comment is created.', 'default')],
+                    ['title' => __('Settle', 'default'), 'body' => __('Wisps settle when the comment is created.', 'default')],
                 ],
                 'verify_mode' => 'auto_hook',
                 'hook' => 'hw_chapter_comment_created',
@@ -301,7 +301,7 @@ if (!function_exists('hw_calling_platform_catalog')) {
                 'steps' => [
                     ['title' => __('Open Communities', 'default'), 'body' => __('Pick a room that fits you.', 'default')],
                     ['title' => __('Post once', 'default'), 'body' => __('Share a reply or start a short topic.', 'default')],
-                    ['title' => __('Settle', 'default'), 'body' => __('XP lands when your post is published.', 'default')],
+                    ['title' => __('Settle', 'default'), 'body' => __('Wisps land when your post is published.', 'default')],
                 ],
                 'verify_mode' => 'auto_hook',
                 'hook' => 'hw_community_after_reply',
@@ -329,7 +329,7 @@ if (!function_exists('hw_calling_platform_catalog')) {
                 'steps' => [
                     ['title' => __('Explore', 'default'), 'body' => __('Browse stories on Explore.', 'default')],
                     ['title' => __('Follow', 'default'), 'body' => __('Follow one story you want to return to.', 'default')],
-                    ['title' => __('Settle', 'default'), 'body' => __('XP settles when the follow is recorded.', 'default')],
+                    ['title' => __('Settle', 'default'), 'body' => __('Wisps settle when the follow is recorded.', 'default')],
                 ],
                 'verify_mode' => 'auto_hook',
                 'hook' => 'hw_interaction_event',
@@ -357,7 +357,7 @@ if (!function_exists('hw_calling_platform_catalog')) {
                 'steps' => [
                     ['title' => __('Open Weekly Prompts', 'default'), 'body' => __('Visit Weekly Prompts.', 'default')],
                     ['title' => __('Submit a response', 'default'), 'body' => __('Publish an entry for the current prompt.', 'default')],
-                    ['title' => __('Settle', 'default'), 'body' => __('XP lands when your submission is published.', 'default')],
+                    ['title' => __('Settle', 'default'), 'body' => __('Wisps land when your submission is published.', 'default')],
                 ],
                 'verify_mode' => 'auto_hook',
                 'hook' => 'hw_arena_submission_published',
@@ -385,7 +385,7 @@ if (!function_exists('hw_calling_platform_catalog')) {
                 'steps' => [
                     ['title' => __('Open Studio', 'default'), 'body' => __('Go to your author dashboard.', 'default')],
                     ['title' => __('Publish', 'default'), 'body' => __('Publish a new chapter on one of your stories.', 'default')],
-                    ['title' => __('Settle', 'default'), 'body' => __('XP lands on your Emberwright track.', 'default')],
+                    ['title' => __('Settle', 'default'), 'body' => __('Wisps land when the chapter is published.', 'default')],
                 ],
                 'verify_mode' => 'auto_hook',
                 'hook' => 'transition_post_status',
@@ -395,10 +395,41 @@ if (!function_exists('hw_calling_platform_catalog')) {
             ],
         ];
 
+        foreach ($catalog as $i => $item) {
+            $catalog[$i]['wisps'] = (int) ($item['wisps'] ?? $item['xp'] ?? 0);
+        }
+
         /**
          * @param list<array<string,mixed>> $catalog
          */
         return (array) apply_filters('hw_calling_platform_catalog', $catalog);
+    }
+}
+
+if (!function_exists('hw_calling_job_is_official')) {
+    /**
+     * @param array<string,mixed> $row
+     */
+    function hw_calling_job_is_official(array $row) {
+        if (!empty($row['official'])) {
+            return true;
+        }
+        $source = (string) ($row['source'] ?? '');
+        return $source === 'platform';
+    }
+}
+
+if (!function_exists('hw_calling_reward_wisps')) {
+    /**
+     * Official jobs pay Wisps. Peer jobs do not.
+     *
+     * @param array<string,mixed> $row
+     */
+    function hw_calling_reward_wisps(array $row) {
+        if (!hw_calling_job_is_official($row)) {
+            return 0;
+        }
+        return max(0, (int) ($row['wisps'] ?? $row['xp'] ?? 0));
     }
 }
 
@@ -585,7 +616,7 @@ if (!function_exists('hw_calling_notify_reward')) {
     /**
      * In-app notification for job completion / payout.
      *
-     * @param array{title?:string,xp?:int,embers?:int,url?:string,kind?:string} $args
+     * @param array{title?:string,xp?:int,wisps?:int,embers?:int,url?:string,kind?:string} $args
      */
     function hw_calling_notify_reward($user_id, array $args = []) {
         $user_id = absint($user_id);
@@ -595,6 +626,7 @@ if (!function_exists('hw_calling_notify_reward')) {
 
         $job_title = trim((string) ($args['title'] ?? ''));
         $xp = max(0, (int) ($args['xp'] ?? 0));
+        $wisps = max(0, (int) ($args['wisps'] ?? 0));
         $embers = max(0, (int) ($args['embers'] ?? 0));
         $kind = sanitize_key((string) ($args['kind'] ?? 'complete'));
         $url = (string) ($args['url'] ?? '');
@@ -605,6 +637,9 @@ if (!function_exists('hw_calling_notify_reward')) {
         }
 
         $bits = [];
+        if ($wisps > 0) {
+            $bits[] = sprintf(/* translators: %d: Wisp amount */ __('+%d Wisps', 'default'), $wisps);
+        }
         if ($xp > 0) {
             $bits[] = sprintf(/* translators: %d: XP amount */ __('+%d XP', 'default'), $xp);
         }
@@ -644,6 +679,7 @@ if (!function_exists('hw_calling_notify_reward')) {
                 'story_title' => $reward,
                 'url' => $url,
                 'xp' => $xp,
+                'wisps' => $wisps,
                 'embers' => $embers,
                 'job_title' => $job_title,
             ]
@@ -671,7 +707,7 @@ if (!function_exists('hw_calling_try_settle_hook')) {
         $claims = hw_calling_user_claims($user_id);
         $changed = false;
         $settled_def = null;
-        $settled_xp = 0;
+        $settled_wisps = 0;
         foreach ($claims as $i => $c) {
             if (($c['status'] ?? '') !== 'claimed') {
                 continue;
@@ -681,18 +717,14 @@ if (!function_exists('hw_calling_try_settle_hook')) {
                 continue;
             }
 
-            $xp = (int) ($def['xp'] ?? 0);
-            $track = (string) ($def['track'] ?? 'reader');
+            $wisps = hw_calling_reward_wisps($def);
             $calling_key = sanitize_key((string) ($c['calling_key'] ?? ''));
             $ref = 'calling_' . $calling_key . '_' . current_time('Y-m-d') . '_' . sanitize_key((string) ($c['id'] ?? ''));
 
-            if ($xp > 0 && function_exists('hw_progression_grant_xp')) {
-                if (function_exists('hw_progression_calling_xp_amount')) {
-                    $xp = hw_progression_calling_xp_amount($user_id, $calling_key, $xp);
-                }
-                if ($xp > 0) {
-                    hw_progression_grant_xp($user_id, $track, $xp, 'calling_complete', $ref);
-                }
+            if ($wisps > 0 && function_exists('hw_wisps_grant')) {
+                hw_wisps_grant($user_id, $wisps, 'calling_complete', $ref, [
+                    'calling_key' => $calling_key,
+                ]);
             }
 
             $claims[$i]['status'] = 'verified';
@@ -707,7 +739,7 @@ if (!function_exists('hw_calling_try_settle_hook')) {
             }
             $changed = true;
             $settled_def = $def;
-            $settled_xp = $xp;
+            $settled_wisps = $wisps;
             break; // one settle per event
         }
 
@@ -717,7 +749,7 @@ if (!function_exists('hw_calling_try_settle_hook')) {
                 $coins = (int) ($settled_def['coins'] ?? 0);
                 hw_calling_notify_reward($user_id, [
                     'title' => (string) ($settled_def['title'] ?? ''),
-                    'xp' => $settled_xp,
+                    'wisps' => $settled_wisps,
                     'embers' => $coins,
                     'kind' => $coins > 0 ? 'payout' : 'complete',
                     'url' => function_exists('hw_job_board_url')

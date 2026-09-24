@@ -1,0 +1,52 @@
+import type { StoryManagerBoot } from "../../islands/story-manager/bootstrap";
+
+export class ManagerRequestError extends Error {
+  status: number;
+  code: string;
+  payload: Record<string, unknown>;
+
+  constructor(message: string, status: number, code: string, payload: Record<string, unknown>) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.payload = payload;
+  }
+}
+
+type NonceFamily = "manager" | "chapters" | "story";
+
+export async function postManager(
+  boot: StoryManagerBoot,
+  action: string,
+  fields: Record<string, string | string[] | File>,
+  family: NonceFamily = "manager",
+): Promise<Record<string, unknown>> {
+  const body = new FormData();
+  body.append("action", action);
+  const nonce =
+    family === "chapters" ? boot.nonce : family === "story" ? boot.storyNonce : boot.storyManagerNonce;
+  body.append("nonce", nonce);
+  if (!("story_id" in fields)) {
+    body.append("story_id", String(boot.storyId));
+  }
+  Object.entries(fields).forEach(([key, value]) => {
+    if (Array.isArray(value)) {
+      if (value.length === 0) body.append(`${key}[]`, "");
+      else value.forEach((item) => body.append(`${key}[]`, item));
+      return;
+    }
+    body.append(key, value);
+  });
+  const response = await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body });
+  const json = (await response.json()) as { success?: boolean; data?: Record<string, unknown> };
+  const data = json.data || {};
+  if (!response.ok || !json.success) {
+    throw new ManagerRequestError(
+      String(data.message || "Request failed."),
+      response.status,
+      String(data.code || ""),
+      data,
+    );
+  }
+  return data;
+}

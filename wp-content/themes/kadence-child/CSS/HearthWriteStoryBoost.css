@@ -75,6 +75,15 @@
   font-weight: 700;
 }
 
+html[data-hw-theme="cinder"] .hw-story-page .hw-story-boost__form input {
+  background: var(--hw-fe-elevated);
+  color: var(--hw-fe-text);
+}
+
+html[data-hw-theme="cinder"] .hw-story-page .hw-story-boost__hint a {
+  color: var(--hw-accent-strong);
+}
+
 .hw-story-page .hw-story-boost__msg {
   margin: 0.55rem 0 0;
   font-size: 0.82rem;

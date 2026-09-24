@@ -20,6 +20,8 @@ if (!function_exists('hw_guidebook_seed_core_articles')) {
 }
 
 $count = hw_guidebook_seed_core_articles(true);
+update_option('hw_guidebook_seeded_v13', '1', false);
+update_option('hw_guidebook_seeded_v12', '1', false);
 update_option('hw_guidebook_seeded_v11', '1', false);
 update_option('hw_guidebook_seeded_v10', '1', false);
 

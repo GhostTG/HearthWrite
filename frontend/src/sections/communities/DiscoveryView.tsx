@@ -1,4 +1,3 @@
-import bannerDesk from "../../assets/communities/banner-desk.webp";
 import { CommunityCard } from "../../components/CommunityCard";
 import { SocialSideNav } from "../../components/SocialSideNav";
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
@@ -9,7 +8,7 @@ import { Surface } from "../../primitives/Surface";
 import { Text } from "../../primitives/Text";
 import type { CommunitiesDiscoveryPayload, CommunityDTO } from "../../types/social";
 
-type HubTab = "discover" | "mine" | "invites";
+type HubTab = "discover" | "mine";
 
 type DiscoveryViewProps = {
   boot: WpCommunitiesBootstrap;
@@ -24,6 +23,7 @@ type DiscoveryViewProps = {
   onSearch: (v: string) => void;
   onSortBy: (v: "active" | "members" | "name") => void;
   onJoin: (c: CommunityDTO) => void;
+  onOpen: (c: CommunityDTO) => void;
   onInviteRespond: (id: number, accept: boolean) => void;
   onOpenCreate: () => void;
   busyId: number | null;
@@ -43,17 +43,16 @@ export function DiscoveryView({
   onSearch,
   onSortBy,
   onJoin,
+  onOpen,
   onInviteRespond,
   onOpenCreate,
   busyId,
   canCreate,
 }: DiscoveryViewProps) {
-  const hero = discovery.hero;
   const featuredIds = new Set(discovery.featured.map((c) => c.id));
   const secondary =
-    hubTab === "discover"
-      ? communities.filter((c) => !featuredIds.has(c.id))
-      : communities;
+    hubTab === "discover" ? communities.filter((c) => !featuredIds.has(c.id)) : communities;
+  const inviteCount = discovery.pending_invites.length;
 
   return (
     <div className="hw-communities-app__shell" data-hw-section="communities.discovery">
@@ -61,83 +60,74 @@ export function DiscoveryView({
         boot={boot}
         active="communities"
         myCommunities={discovery.my_communities}
+        onOpenCommunity={onOpen}
       />
       <div className="hw-communities-app__layout">
-        <header
-          className="hw-communities-app__banner"
-          style={{ backgroundImage: `url(${bannerDesk})` }}
-        >
-          <div className="hw-communities-app__banner-veil" aria-hidden="true" />
-          <div className="hw-communities-app__banner-copy">
-            <Text variant="hero" as="h1" className="hw-communities-app__hero-title">
-              {hero?.title || "Communities"}
-            </Text>
-            {hero?.subtitle ? (
-              <Text variant="title" as="p" className="hw-communities-app__hero-sub">
-                {hero.subtitle}
+        <header className="hw-communities-app__hall">
+          <div className="hw-communities-app__hall-top">
+            <div className="hw-communities-app__hall-copy">
+              <Text variant="title" as="h1" className="hw-communities-app__hall-title">
+                Communities
               </Text>
-            ) : null}
-          </div>
-          {hero?.blurb ? (
-            <div className="hw-communities-app__banner-blurb">
-              <Text variant="body" as="p">
-                {hero.blurb}
+              <Text variant="body" as="p" className="hw-communities-app__hall-lede">
+                Find a circle, join the table, write together.
               </Text>
             </div>
-          ) : null}
-        </header>
+            {canCreate ? (
+              <Button variant="ghost" onClick={onOpenCreate}>
+                Create community
+              </Button>
+            ) : null}
+          </div>
 
-        <div className="hw-communities-app__hub-tabs" role="tablist" aria-label="Community views">
-          {(
-            [
-              ["discover", "Discover"],
-              ["mine", "My Communities"],
-              ["invites", "Pending Invites"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={hubTab === key}
-              className={`hw-communities-app__tab${hubTab === key ? " is-active" : ""}`}
-              onClick={() => onHubTab(key)}
-            >
-              {label}
-              {key === "invites" && discovery.pending_invites.length
-                ? ` (${discovery.pending_invites.length})`
-                : ""}
-            </button>
-          ))}
-        </div>
-
-        {hubTab === "discover" ? (
-          <>
+          {hubTab === "discover" ? (
             <div className="hw-communities-app__toolbar">
               <label className="hw-communities-app__search">
                 <span className="hw-communities-app__sr-only">Search communities</span>
                 <input
                   type="search"
-                  placeholder="Search communities..."
+                  placeholder="Search communities…"
                   value={search}
                   onChange={(e) => onSearch(e.target.value)}
                 />
               </label>
               <label className="hw-communities-app__sort">
-                <span>Sort by:</span>
+                <span>Sort</span>
                 <select
                   value={sortBy}
-                  onChange={(e) =>
-                    onSortBy(e.target.value as "active" | "members" | "name")
-                  }
+                  onChange={(e) => onSortBy(e.target.value as "active" | "members" | "name")}
                 >
-                  <option value="active">Most Active</option>
-                  <option value="members">Most Members</option>
+                  <option value="active">Most active</option>
+                  <option value="members">Most members</option>
                   <option value="name">Name</option>
                 </select>
               </label>
             </div>
+          ) : null}
 
+          <div className="hw-communities-app__pills" role="tablist" aria-label="Community views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={hubTab === "discover"}
+              className={`hw-communities-app__pill${hubTab === "discover" ? " is-active" : ""}`}
+              onClick={() => onHubTab("discover")}
+            >
+              Discover
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={hubTab === "mine"}
+              className={`hw-communities-app__pill${hubTab === "mine" ? " is-active" : ""}`}
+              onClick={() => onHubTab("mine")}
+            >
+              Mine
+              {inviteCount ? <span className="hw-communities-app__pill-badge">{inviteCount}</span> : null}
+            </button>
+          </div>
+
+          {hubTab === "discover" ? (
             <div className="hw-communities-app__categories" role="group" aria-label="Categories">
               {discovery.categories.map((cat) => (
                 <button
@@ -150,8 +140,8 @@ export function DiscoveryView({
                 </button>
               ))}
             </div>
-          </>
-        ) : null}
+          ) : null}
+        </header>
 
         <div className="hw-communities-app__grid-wrap">
           <div className="hw-communities-app__main">
@@ -159,19 +149,17 @@ export function DiscoveryView({
               <section className="hw-communities-app__section">
                 <div className="hw-communities-app__section-head">
                   <Text variant="title" as="h2">
-                    Featured Communities
+                    Featured hearths
                   </Text>
-                  <Button variant="link" href="#hw-communities-all">
-                    View all
-                  </Button>
                 </div>
-                <div className="hw-communities-app__cards hw-communities-app__cards--featured">
+                <div className="hw-communities-app__featured-rail">
                   {discovery.featured.map((c) => (
                     <CommunityCard
                       key={c.id}
                       community={c}
                       variant="featured"
                       onJoin={c.joined ? undefined : onJoin}
+                      onOpen={onOpen}
                       joining={busyId === c.id}
                     />
                   ))}
@@ -179,112 +167,106 @@ export function DiscoveryView({
               </section>
             ) : null}
 
-            {hubTab === "invites" ? (
+            {hubTab === "mine" && inviteCount ? (
               <section className="hw-communities-app__section">
                 <Text variant="title" as="h2">
-                  Pending Invites
+                  Pending invites
                 </Text>
-                {discovery.pending_invites.length === 0 ? (
-                  <p className="hw-communities-app__empty">No pending invites.</p>
-                ) : (
-                  <Stack gap="sm">
-                    {discovery.pending_invites.map((inv) => (
-                      <Surface key={inv.id} tone="soft" className="hw-communities-app__invite">
-                        <Text variant="title" as="h3">
-                          {inv.community.name}
-                        </Text>
-                        <Text variant="meta" as="p">
-                          Invited by {inv.inviter?.name || "a member"}
-                        </Text>
-                        <Cluster gap="sm">
-                          <Button
-                            variant="primary"
-                            size="small"
-                            disabled={busyId === inv.id}
-                            onClick={() => onInviteRespond(inv.id, true)}
-                          >
-                            Accept
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="small"
-                            disabled={busyId === inv.id}
-                            onClick={() => onInviteRespond(inv.id, false)}
-                          >
-                            Decline
-                          </Button>
-                        </Cluster>
-                      </Surface>
-                    ))}
-                  </Stack>
-                )}
+                <Stack gap="sm">
+                  {discovery.pending_invites.map((inv) => (
+                    <Surface key={inv.id} tone="soft" className="hw-communities-app__invite">
+                      <Text variant="title" as="h3">
+                        {inv.community.name}
+                      </Text>
+                      <Text variant="meta" as="p">
+                        Invited by {inv.inviter?.name || "a member"}
+                      </Text>
+                      <Cluster gap="sm">
+                        <Button
+                          variant="primary"
+                          size="small"
+                          disabled={busyId === inv.id}
+                          onClick={() => onInviteRespond(inv.id, true)}
+                        >
+                          Accept
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          disabled={busyId === inv.id}
+                          onClick={() => onInviteRespond(inv.id, false)}
+                        >
+                          Decline
+                        </Button>
+                      </Cluster>
+                    </Surface>
+                  ))}
+                </Stack>
               </section>
-            ) : (
-              <section className="hw-communities-app__section" id="hw-communities-all">
-                <div className="hw-communities-app__section-head">
-                  <Text variant="title" as="h2">
-                    {hubTab === "mine" ? "Your communities" : "All communities"}
-                  </Text>
-                </div>
-                {secondary.length === 0 ? (
+            ) : null}
+
+            <section className="hw-communities-app__section" id="hw-communities-all">
+              <div className="hw-communities-app__section-head">
+                <Text variant="title" as="h2">
+                  {hubTab === "mine" ? "Your communities" : "All communities"}
+                </Text>
+              </div>
+              {secondary.length === 0 ? (
+                <div className="hw-communities-app__empty-vessel">
+                  <span className="hw-community-vessel hw-communities-app__empty-mark" aria-hidden="true" />
                   <p className="hw-communities-app__empty">
                     {hubTab === "mine"
-                      ? "You have not joined any communities yet."
-                      : "No communities found."}
+                      ? "You have not joined a circle yet."
+                      : "No communities match that search."}
                   </p>
-                ) : (
-                  <div className="hw-communities-app__cards hw-communities-app__cards--compact">
-                    {secondary.map((c) => (
-                      <CommunityCard
-                        key={c.id}
-                        community={c}
-                        variant="compact"
-                        onJoin={c.joined ? undefined : onJoin}
-                        joining={busyId === c.id}
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
-            )}
+                  {hubTab === "mine" ? (
+                    <Button variant="primary" size="small" onClick={() => onHubTab("discover")}>
+                      Discover communities
+                    </Button>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="hw-communities-app__cards hw-communities-app__cards--compact">
+                  {secondary.map((c) => (
+                    <CommunityCard
+                      key={c.id}
+                      community={c}
+                      variant="compact"
+                      onJoin={c.joined ? undefined : onJoin}
+                      onOpen={onOpen}
+                      joining={busyId === c.id}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
 
           <aside className="hw-communities-app__rails">
-            {canCreate ? (
-              <button
-                type="button"
-                className="hw-communities-app__create-box"
-                onClick={onOpenCreate}
-              >
-                <span className="hw-communities-app__create-icon" aria-hidden="true">
-                  +
-                </span>
-                <span className="hw-communities-app__create-copy">
-                  <strong>Create Community</strong>
-                  <span>Start a room for your writers and readers</span>
-                </span>
-              </button>
-            ) : null}
-
             <Surface tone="soft" className="hw-communities-app__rail hw-communities-app__rail--topics">
               <div className="hw-communities-app__section-head">
                 <Text variant="title" as="h2">
-                  Popular Topics
+                  Topics
                 </Text>
-                <Button variant="link" href="/explore/">
-                  View all
-                </Button>
               </div>
               <Stack gap="xs">
                 {discovery.popular_topics.map((topic) => (
-                  <div key={topic.id} className="hw-communities-app__topic">
+                  <button
+                    key={topic.id}
+                    type="button"
+                    className="hw-communities-app__topic"
+                    onClick={() => {
+                      onHubTab("discover");
+                      onSearch(topic.name);
+                    }}
+                  >
                     <Text variant="body" as="span" className="hw-communities-app__topic-name">
                       {topic.name}
                     </Text>
                     <Text variant="meta" as="span" className="hw-communities-app__topic-count">
-                      {topic.count.toLocaleString()} posts
+                      {topic.count.toLocaleString()} stories
                     </Text>
-                  </div>
+                  </button>
                 ))}
                 {discovery.popular_topics.length === 0 ? (
                   <Text variant="meta" as="p">
@@ -296,14 +278,33 @@ export function DiscoveryView({
 
             <Surface tone="soft" className="hw-communities-app__rail">
               <Text variant="title" as="h2">
-                Recommended for You
+                Recommended
               </Text>
               <Stack gap="sm">
                 {discovery.recommended.map((c) => (
-                  <a key={c.id} className="hw-communities-app__rec" href={c.url}>
-                    <strong>{c.name}</strong>
-                    <span>{c.member_count.toLocaleString()} members</span>
-                  </a>
+                  <div key={c.id} className="hw-communities-app__rec-row">
+                    <a
+                      className="hw-communities-app__rec"
+                      href={c.url}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpen(c);
+                      }}
+                    >
+                      <strong>{c.name}</strong>
+                      <span>{c.member_count.toLocaleString()} members</span>
+                    </a>
+                    {!c.joined ? (
+                      <Button
+                        variant="primary"
+                        size="small"
+                        disabled={busyId === c.id}
+                        onClick={() => onJoin(c)}
+                      >
+                        Join
+                      </Button>
+                    ) : null}
+                  </div>
                 ))}
                 {discovery.recommended.length === 0 ? (
                   <Text variant="meta" as="p">

@@ -4654,7 +4654,7 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
 
 @media (max-width: 720px) {
   .hw-profile-shell--v3.hw-profile-shell--hearth {
-    --hw-hearth-width: calc(100vw - 1rem);
+    --hw-hearth-width: 100%;
     padding-left: 0.65rem !important;
     padding-right: 0.65rem !important;
   }
@@ -4745,7 +4745,9 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
     grid-column: 1;
     grid-row: auto;
     min-height: 0;
+    max-height: none;
     height: auto;
+    overflow: visible;
   }
 
   .hw-profile-shell--hearth .hw-profile__hearth-badges .hw-profile__badge-showcase {
@@ -4803,6 +4805,65 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
 
   .hw-profile-shell--v3 .hw-profile__name {
     font-size: clamp(1.55rem, 7vw, 2.1rem);
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-about,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-shelf,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-reading,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-project,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-around,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-writing-stats,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-badges {
+    width: 100%;
+    align-self: stretch;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__badges-card .hw-profile__card-head,
+  .hw-profile-shell--hearth .hw-profile__hearth-badges .hw-profile__card-head,
+  .hw-profile-shell--hearth .hw-profile__hearth-writing-stats .hw-profile__card-head,
+  .hw-profile-shell--hearth .hw-profile__hearth-project .hw-profile__card-head {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__badges-card .hw-profile__card-head h2,
+  .hw-profile-shell--hearth .hw-profile__hearth-badges .hw-profile__card-head h2 {
+    white-space: normal;
+    overflow: visible;
+    flex: 1 1 auto;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-badges .hw-prog-medal__seal-wrap {
+    width: 72px !important;
+    height: 72px !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-badges .hw-prog-medal__seal,
+  .hw-profile-shell--hearth .hw-profile__hearth-badges .hw-prog-medal__hex {
+    transform: scale(1.08);
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-badges .hw-prog-medal__title,
+  .hw-profile-shell--hearth .hw-profile__hearth-badges .hw-profile__badge-chip-title {
+    max-width: none;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__btn--continue {
+    width: 100%;
+    min-height: 2.75rem;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-project .hw-profile__hearth-reading-body,
+  .hw-profile-shell--hearth .hw-profile__hearth-reading-body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-reading-cover {
+    max-width: 100%;
+    width: 100%;
   }
 }
 
@@ -5663,7 +5724,7 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
  * Smaller viewports: size Overview rows 1–2 to fill the first screen
  * and keep the Guestbook (row 3) below the fold on load.
  */
-@media (max-height: 880px) {
+@media (max-height: 880px) and (min-width: 1025px) {
   .hw-profile-shell--v3.hw-profile-shell--hearth {
     /* Match real chrome (admin bar + nav + identity + tabs) so rows 1–2 fill the fold. */
     --hw-hearth-fold-budget: calc(100vh - 28rem);
@@ -6462,7 +6523,116 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
 
 @media (max-width: 640px) {
   .hw-profile-shell--v3 .hw-profile__stories-grid {
-    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
+  }
+}
+
+/* Phone identity: the hero was clearing the admin bar and the fixed nav twice,
+   and the tab row shared its line with the quest chip so the last tab could not scroll. */
+@media (max-width: 720px) {
+  body.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
+    padding-top: calc(var(--hw-phone-top-h, 56px) + 0.5rem) !important;
+    padding-bottom: 0.35rem !important;
+    margin-bottom: 0.35rem;
+  }
+
+  /* Admin bar already shifts the document. Adding it again inside the hero
+     pushed the name ~90px below the header. */
+  body.admin-bar.hw-profile-page .hw-profile-shell .hw-profile__hero--identity,
+  body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
+    padding-top: 2.15rem !important;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--cinema {
+    min-height: 0;
+    padding-bottom: 0.5rem !important;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-top {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "identity"
+      "stats"
+      "actions";
+    gap: 0.45rem 0.75rem;
+    align-items: center;
+  }
+
+  .hw-profile-shell--hearth.hw-cosmetic-pack .hw-profile__avatar-wrap,
+  .hw-profile-shell--hearth .hw-profile__avatar-wrap {
+    --hw-avatar-box: 64px;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-stats.hw-profile__stats-strip {
+    justify-content: flex-start !important;
+    gap: 1rem;
+    padding: 0 !important;
+    overflow: visible;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-item {
+    min-width: 0;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-value {
+    font-size: 1.05rem;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__tablist-row {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0.35rem;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__tablist-row .hw-profile__tablist {
+    display: flex;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0.15rem;
+    touch-action: pan-x;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__tablist-row .hw-profile__tab {
+    flex: 0 0 auto;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.84rem;
+    text-align: center;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__quest-chip--docked {
+    align-self: flex-start;
+    margin: 0;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-rail {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+    gap: 0.65rem;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book {
+    flex: none;
+    min-width: 0;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book img,
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book .hw-profile__story-ph {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
   }
 }

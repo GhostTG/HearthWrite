@@ -27,10 +27,8 @@ if (!function_exists('hw_profile_url_for_user')) {
         if ($user_id <= 0) {
             return hw_profile_home_url();
         }
-        $user = get_userdata($user_id);
-        if ($user && $user->user_nicename !== '') {
-            return hw_profile_home_url(['author' => $user->user_nicename]);
-        }
+        // Never use the `author` query arg: WP treats it as an author-archive
+        // var, and hw_security_block_author_enum() 301s those requests home.
         return hw_profile_home_url(['user' => $user_id]);
     }
 }

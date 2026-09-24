@@ -57,7 +57,7 @@ if (!function_exists('hw_ajax_action_registry')) {
         }
 
         $registry = [
-            /* Writing Arena — HearthWriteArenaAjax.php */
+            /* Weekly Prompt — HearthWriteArenaAjax.php */
             'hw_arena_admin_mod' => ['auth' => 'cap:edit_others_posts', 'limit' => 30],
             'hw_arena_fragment' => ['mutating' => false, 'auth' => 'guest', 'limit' => 90],
             'hw_arena_fragment' => ['mutating' => false, 'auth' => 'guest', 'limit' => 90],
@@ -75,16 +75,37 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_ad_arc_save' => ['limit' => 30],
             'hw_ad_chapter_assign_structure' => ['limit' => 30],
             'hw_ad_chapter_delete' => ['limit' => 20],
+            'hw_ad_chapter_duplicate' => ['nonce' => 'hw_ad_chapters', 'limit' => 20],
             'hw_ad_chapter_get' => ['mutating' => false, 'limit' => 120],
             'hw_ad_chapter_import_commit' => ['limit' => 10, 'window' => 300],
             'hw_ad_chapter_import_fetch_chunk' => ['limit' => 60],
             'hw_ad_chapter_import_parse' => ['limit' => 20],
             'hw_ad_chapter_list' => ['mutating' => false, 'limit' => 120],
+            'hw_ad_chapter_release' => ['limit' => 30],
             'hw_ad_chapter_reorder' => ['limit' => 30],
             'hw_ad_chapter_save' => ['limit' => 60],
             'hw_ad_structure_list' => ['mutating' => false, 'limit' => 120],
             'hw_ad_volume_delete' => ['limit' => 20],
             'hw_ad_volume_save' => ['limit' => 30],
+
+            /* Story Manager — planning workspace on Manage story */
+            'hw_story_manager_bootstrap' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_details_save' => ['nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_media_upload' => ['nonce' => 'hw_story_manager', 'limit' => 30],
+            'hw_story_manager_brief_save' => ['nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_entity_delete' => ['nonce' => 'hw_story_manager', 'limit' => 30],
+            'hw_story_manager_entity_get' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 120],
+            'hw_story_manager_entity_list' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 120],
+            'hw_story_manager_entity_save' => ['nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_link_set' => ['nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_link_unset' => ['nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_note_delete' => ['nonce' => 'hw_story_manager', 'limit' => 30],
+            'hw_story_manager_note_get' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 120],
+            'hw_story_manager_note_list' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 120],
+            'hw_story_manager_note_save' => ['nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_preview' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_search' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_world_category' => ['nonce' => 'hw_story_manager', 'limit' => 30],
 
             /* Author dashboard — community moderation */
             'hw_ad_community_open_story_room' => ['limit' => 20],

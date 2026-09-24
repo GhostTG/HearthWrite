@@ -23,7 +23,7 @@ Read relevant files before implementing or debugging.
 | [docs/frontend-architecture.md](docs/frontend-architecture.md) | React islands, Vite bridge, flags |
 | [docs/frontend-catalog.md](docs/frontend-catalog.md) | Tokens, type, sections, DTOs |
 | [docs/visual-object-system.md](docs/visual-object-system.md) | Procedural 2.5D books/shelf object system |
-| [docs/art-direction.md](docs/art-direction.md) | Hearth Wash art style + Recraft prompt pack |
+| [docs/art-direction.md](docs/art-direction.md) | **Retired** — historical Hearth Wash notes only |
 | [docs/monetization-system.md](docs/monetization-system.md) | Monetization (Wallet `/wallet/`, Premium `/premium/`, Stripe, immersive ads) |
 | [docs/author-dashboard.md](docs/author-dashboard.md) | Author dashboard |
 | [docs/writing-tree.md](docs/writing-tree.md) | Writing tree |
@@ -35,7 +35,7 @@ Read relevant files before implementing or debugging.
 | [docs/ops-runbook.md](docs/ops-runbook.md) | How to run health, drift, backups, smoke |
 | [docs/release-quality-checklist.md](docs/release-quality-checklist.md) | Launch QA: reader polish, author journey, release gate |
 | [docs/guidebook-system.md](docs/guidebook-system.md) | User Guidebook CPT, hub, seed |
-| [docs/writing-arena.md](docs/writing-arena.md) | Weekly Prompts |
+| [docs/weekly-prompt.md](docs/weekly-prompt.md) | Weekly Prompt |
 | [docs/progression-system.md](docs/progression-system.md) | Dual-track RPG profile (Wanderer / Emberwright) |
 | [docs/quest-board-system.md](docs/quest-board-system.md) | Quest Board / Callings |
 | [docs/social-messaging-system.md](docs/social-messaging-system.md) | Friends, blocks, DMs |
@@ -54,6 +54,8 @@ Always follow:
 - [WordPress-Architecture-Standards.mdc](.cursor/rules/WordPress-Architecture-Standards.mdc)
 - [Hearthwrite-CSS-Standards.mdc](.cursor/rules/Hearthwrite-CSS-Standards.mdc)
 - [Hearthwrite-Design-Precedence.mdc](.cursor/rules/Hearthwrite-Design-Precedence.mdc) — brand locks beat generic frontend/UI skills
+- [Hearthwrite-Recraft-Visuals.mdc](.cursor/rules/Hearthwrite-Recraft-Visuals.mdc) — CSS/geometric mockups by default; Recraft only when explicitly requested
+- [graphify.mdc](.cursor/rules/graphify.mdc) — graph-first exploration when graph exists
 - [Hearthwrite-Engineering-Docs.mdc](.cursor/rules/Hearthwrite-Engineering-Docs.mdc) — master index (docs + skills + subagents)
 
 ## Skills (`.cursor/skills/`)
@@ -70,7 +72,7 @@ Read the skill file when the task matches:
 
 Supporting reference: [hearthwrite-reference.md](.cursor/skills/debug-wordpress-interaction-issues/hearthwrite-reference.md)
 
-**UI precedence:** [Hearthwrite-Design-Precedence.mdc](.cursor/rules/Hearthwrite-Design-Precedence.mdc) — brand/CSS/art-direction beat generic frontend skill defaults.
+**UI precedence:** [Hearthwrite-Design-Precedence.mdc](.cursor/rules/Hearthwrite-Design-Precedence.mdc) — brand/CSS locks beat generic frontend skill defaults (Hearth Wash retired).
 
 ## Subagents (`.cursor/agents/`)
 

@@ -198,7 +198,7 @@ Test as **guest** and **logged-in** user.
 | Account  | Settings `/settings/`         | [x]   | [x]       | `#appearance` reachable           |
 
 
-Also guest HTTP 200: guidebook, suggestions, studio, writing-arena, notifications.
+Also guest HTTP 200: guidebook, suggestions, studio, weekly-prompt hub (`/writing-arena/`), notifications.
 
 ### Viewport matrix
 
@@ -262,7 +262,7 @@ Known partial surfaces: story hero, chapter reader light mode, genre chips — s
 
 - [x] Critical path complete for guest + logged-in (automated; eyes optional)
 - [x] Viewport matrix signed off for 390 / 768 / 1440 / 1920
-- [x] Theme pack matrix signed off (ember / midnight / parchment) — known hex leftovers non-blocking
+- [x] Theme pack matrix signed off (ember / cinder / midnight / parchment) — known hex leftovers non-blocking
 - [x] Playwright smoke + `@phase2` suite with sample story/chapter IDs
 
 **Phase 2 status:** **CLEAR** (2026-09-07). Logged-in 390px overflow closed.
@@ -313,7 +313,7 @@ Known partial surfaces: story hero, chapter reader light mode, genre chips — s
 | 8    | Analytics Pulse — Fan Score, Momentum, Story Health         | [x]  | Real data on 556 (14 readers / 30d); not demo                                                                                |
 | 9    | Almanac term click from Analytics headline                  | [x]  | `/studio/?hw_dashboard=almanac&hw_almanac_topic=fan-score`                                                                   |
 | 10   | Community studio report queue loads                         | [x]  | “No open reports for your communities.”                                                                                      |
-| 11   | Weekly Prompts hub `/writing-arena/`                        | [x]  | Prompt + responses + leaderboard                                                                                             |
+| 11   | Weekly Prompt hub `/writing-arena/`                         | [x]  | Prompt + responses + leaderboard                                                                                             |
 
 
 - [x] `hw-test-import-suite.php --live-smoke` — RR **PASS**; SH **FAIL** (Cloudflare JS challenge from this host; headless bypass is a documented non-goal)

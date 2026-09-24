@@ -716,6 +716,16 @@ if (!function_exists('hw_story_art_render_tab')) {
                 </div>
             <?php endif; ?>
 
+            <div class="hw-story-art__cta">
+                <div class="hw-story-art__cta-copy">
+                    <strong><?php esc_html_e('Submit artwork', 'default'); ?></strong>
+                    <p><?php esc_html_e('Share a piece for this story. Authors review submissions before they appear here.', 'default'); ?></p>
+                </div>
+                <button type="button" class="hw-primary-btn" data-hw-action="open-art-submit-modal">
+                    <?php esc_html_e('Submit artwork', 'default'); ?>
+                </button>
+            </div>
+
             <div class="hw-card hw-story-art__gallery">
                 <h2><?php esc_html_e('Art', 'default'); ?></h2>
                 <p class="hw-story-art__lede"><?php esc_html_e('Community artwork for this story. Pieces appear here only after the author approves them. Click an image to view it larger.', 'default'); ?></p>
@@ -730,42 +740,52 @@ if (!function_exists('hw_story_art_render_tab')) {
                 <?php endif; ?>
             </div>
 
-            <div class="hw-card hw-story-art__submit">
-                <h3><?php esc_html_e('Submit artwork', 'default'); ?></h3>
-                <?php if ($uid <= 0) : ?>
-                    <p><?php esc_html_e('Sign in to submit artwork for this story.', 'default'); ?></p>
-                <?php elseif (empty($gate['ok'])) : ?>
-                    <p class="hw-story-art__gate"><?php echo esc_html($gate['message']); ?></p>
-                <?php else : ?>
-                    <form class="hw-story-art__form" data-hw-art-form enctype="multipart/form-data">
-                        <label class="hw-story-art__file">
-                            <span><?php esc_html_e('Image (JPG, PNG, or WebP, 8MB max)', 'default'); ?></span>
-                            <input type="file" name="artwork" accept="image/jpeg,image/png,image/webp" required>
-                        </label>
-                        <label class="hw-story-art__caption">
-                            <span><?php esc_html_e('Caption (optional)', 'default'); ?></span>
-                            <textarea name="caption" maxlength="280" rows="2" placeholder="<?php echo esc_attr__('A short note for readers', 'default'); ?>"></textarea>
-                        </label>
-                        <label class="hw-story-art__agree hw-story-art__nsfw">
-                            <input type="checkbox" name="is_nsfw" value="1">
-                            <span><?php esc_html_e('Mark as NSFW — blur this image on the Art board until viewers click to reveal it.', 'default'); ?></span>
-                        </label>
-                        <fieldset class="hw-story-art__license">
-                            <legend><?php esc_html_e('Rights & display license', 'default'); ?></legend>
-                            <ul>
-                                <?php foreach ($license as $line) : ?>
-                                    <li><?php echo esc_html($line); ?></li>
-                                <?php endforeach; ?>
-                            </ul>
-                            <label class="hw-story-art__agree">
-                                <input type="checkbox" name="license_agreed" value="1" required>
-                                <span><?php esc_html_e('I have read this and agree.', 'default'); ?></span>
-                            </label>
-                        </fieldset>
-                        <button class="hw-primary-btn" type="submit"><?php esc_html_e('Submit for review', 'default'); ?></button>
-                        <p class="hw-form-message" data-hw-art-message></p>
-                    </form>
-                <?php endif; ?>
+            <div class="hw-review-modal" data-hw-art-submit-modal aria-hidden="true">
+                <div class="hw-review-modal-backdrop" data-hw-action="close-art-submit-modal"></div>
+                <div class="hw-review-modal-panel hw-story-detail-modal-panel">
+                    <div class="hw-review-modal-head">
+                        <h2><?php esc_html_e('Submit artwork', 'default'); ?></h2>
+                        <button type="button" data-hw-action="close-art-submit-modal" aria-label="<?php echo esc_attr__('Close', 'default'); ?>">
+                            <?php echo function_exists('hw_story_hero_safe_icon') ? hw_story_hero_safe_icon('close') : '×'; ?>
+                        </button>
+                    </div>
+                    <div class="hw-story-detail-modal-body hw-story-art__submit">
+                        <?php if ($uid <= 0) : ?>
+                            <p><?php esc_html_e('Sign in to submit artwork for this story.', 'default'); ?></p>
+                        <?php elseif (empty($gate['ok'])) : ?>
+                            <p class="hw-story-art__gate"><?php echo esc_html($gate['message']); ?></p>
+                        <?php else : ?>
+                            <form class="hw-story-art__form" data-hw-art-form enctype="multipart/form-data">
+                                <label class="hw-story-art__file">
+                                    <span><?php esc_html_e('Image (JPG, PNG, or WebP, 8MB max)', 'default'); ?></span>
+                                    <input type="file" name="artwork" accept="image/jpeg,image/png,image/webp" required>
+                                </label>
+                                <label class="hw-story-art__caption">
+                                    <span><?php esc_html_e('Caption (optional)', 'default'); ?></span>
+                                    <textarea name="caption" maxlength="280" rows="2" placeholder="<?php echo esc_attr__('A short note for readers', 'default'); ?>"></textarea>
+                                </label>
+                                <label class="hw-story-art__agree hw-story-art__nsfw">
+                                    <input type="checkbox" name="is_nsfw" value="1">
+                                    <span><?php esc_html_e('Mark as NSFW — blur this image on the Art board until viewers click to reveal it.', 'default'); ?></span>
+                                </label>
+                                <fieldset class="hw-story-art__license">
+                                    <legend><?php esc_html_e('Rights & display license', 'default'); ?></legend>
+                                    <ul>
+                                        <?php foreach ($license as $line) : ?>
+                                            <li><?php echo esc_html($line); ?></li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                    <label class="hw-story-art__agree">
+                                        <input type="checkbox" name="license_agreed" value="1" required>
+                                        <span><?php esc_html_e('I have read this and agree.', 'default'); ?></span>
+                                    </label>
+                                </fieldset>
+                                <button class="hw-primary-btn" type="submit"><?php esc_html_e('Submit for review', 'default'); ?></button>
+                                <p class="hw-form-message" data-hw-art-message></p>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                </div>
             </div>
 
             <?php

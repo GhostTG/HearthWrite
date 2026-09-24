@@ -55,8 +55,12 @@ export type ExploreFiltersSchema = {
   discovery_filters: string[];
   advanced_filters: string[];
   sort_options: string[];
+  /** Discovery ranking lane keys (quick search / Ranking control). */
   simple_sort_options: string[];
+  /** Catalog / utility sorts for the Sort by select — distinct from lanes. */
+  catalog_sort_options?: string[];
   sort_labels: Record<string, string>;
+  suggested_lanes?: ExploreLane[];
   genre_terms: ExploreTerm[];
   status_terms: ExploreTerm[];
   story_category_terms: ExploreTerm[];
@@ -68,7 +72,19 @@ export type ExploreLengthPreset = "short" | "medium" | "long";
 
 export type ExploreQueryState = {
   search: string;
+  /**
+   * Ranking lane (Trending, Popular, …). Independent from catalog Sort by —
+   * both can be active: catalog orders results, lane remains the selected list
+   * (and secondary ranking when combined).
+   */
+  lane: string;
+  /**
+   * Primary ORDER BY key. Catalog sorts (title, word_count, …) or the active
+   * lane key when Sort by is “Ranking order”.
+   */
   sortBy: string;
+  /** ASC | DESC — toggled beside Sort by (not duplicate sort options). */
+  sortDir: "asc" | "desc";
   page: number;
   perPage: number;
   genres: string[];
@@ -90,7 +106,9 @@ export type ExploreQueryState = {
 
 export const DEFAULT_EXPLORE_QUERY: ExploreQueryState = {
   search: "",
+  lane: "momentum",
   sortBy: "momentum",
+  sortDir: "desc",
   page: 1,
   perPage: 24,
   genres: [],

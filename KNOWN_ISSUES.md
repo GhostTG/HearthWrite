@@ -49,9 +49,9 @@ On disk under `kadence-child`, directories are **`CSS`** and **`JS`** (uppercase
 
 ---
 
-## 6. Duplicate `hw_score_to_stored` definitions
+## 6. Duplicate `hw_score_to_stored` definitions — RESOLVED
 
-Multiple PHP modules define the same function behind `function_exists`. Drift check reports this as WARNING. Prefer a single shared helper long-term; do not diverge implementations.
+**Resolved:** Sole definition lives in `HearthWriteHelpers.php` (guarded by `function_exists`). Other modules call it only. Re-open only if drift reports a second definition.
 
 ---
 

@@ -335,6 +335,42 @@ body.hw-explore-page .hw-explore-shell{
   gap: 4px;
   min-width: 0;
 }
+.hw-explore-top-sort [data-hw-sort-dir],
+.hw-explore-toolbar__dir{
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid rgba(var(--hw-gold-rgb), 0.36);
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(16, 10, 7, 0.96);
+}
+.hw-explore-top-sort [data-hw-sort-dir][hidden]{
+  display: none;
+}
+.hw-explore-top-sort [data-hw-sort-dir-btn],
+.hw-explore-toolbar__dir-btn{
+  appearance: none;
+  margin: 0;
+  padding: 7px 10px;
+  border: 0;
+  border-right: 1px solid rgba(var(--hw-gold-rgb), 0.28);
+  background: transparent;
+  color: rgba(247, 217, 180, 0.72);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.hw-explore-top-sort [data-hw-sort-dir-btn]:last-child,
+.hw-explore-toolbar__dir-btn:last-child{
+  border-right: 0;
+}
+.hw-explore-top-sort [data-hw-sort-dir-btn].is-active,
+.hw-explore-toolbar__dir-btn.is-active{
+  color: #fff3e2;
+  background: rgba(196, 90, 34, 0.28);
+}
 .hw-explore-top-sort__label{
   font-size: 0.68rem;
   letter-spacing: 0.08em;
@@ -2323,7 +2359,7 @@ body.hw-explore-page .hw-explore-filters-modal .hw-explore-pill.is-active .hw-ex
 }
 
 
-/* In-grid promo cards — same cell as story cards (responsive layout architecture) */
+/* In-grid promo cards ï¿½ same cell as story cards (responsive layout architecture) */
 .hw-explore-results .hw-explore-card-wrap--promo {
   min-width: 0;
   display: flex;

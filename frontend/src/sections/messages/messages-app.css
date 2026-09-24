@@ -1,7 +1,7 @@
 .hw-messages-app {
   --hw-messages-stage: 2360px;
   --hw-stage-wide: var(--hw-messages-stage);
-  --hw-stage-usable: min(var(--hw-messages-stage), calc(100vw - 2.5rem));
+  --hw-stage-usable: min(var(--hw-messages-stage), 100%);
   --hw-section-gap: clamp(1.35rem, 2vw, 2.25rem);
   position: relative;
   display: flex;
@@ -82,6 +82,8 @@
   grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
   gap: var(--hw-space-md);
   min-height: 28rem;
+  min-width: 0;
+  max-width: 100%;
   border: 1px solid var(--hw-border);
   border-radius: var(--hw-radius-lg);
   background: var(--hw-elevated);
@@ -209,5 +211,83 @@
     max-height: 12rem;
     border-right: 0;
     border-bottom: 1px solid var(--hw-border);
+  }
+}
+
+.hw-messages-app__back {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .hw-messages-app {
+    --hw-stage-usable: 100%;
+    padding-inline: max(0.85rem, env(safe-area-inset-left));
+    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 0.5rem);
+    overflow-x: clip;
+  }
+
+  .hw-messages-app__layout {
+    min-height: 0;
+    border-radius: var(--hw-radius-md);
+    grid-template-columns: 1fr;
+  }
+
+  .hw-messages-app__threads {
+    max-height: none;
+    border-bottom: 0;
+  }
+
+  .hw-messages-app__thread {
+    min-height: 3.25rem;
+  }
+
+  .hw-messages-app__layout[data-hw-phone-pane="list"] .hw-messages-app__pane {
+    display: none;
+  }
+
+  .hw-messages-app__layout[data-hw-phone-pane="thread"] .hw-messages-app__threads,
+  .hw-messages-app__layout[data-hw-phone-pane="thread"] .hw-messages-app__hero {
+    display: none;
+  }
+
+  .hw-messages-app__layout[data-hw-phone-pane="thread"] .hw-messages-app__pane {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--hw-phone-top-h, 56px) - var(--hw-phone-tab-h, 3.4rem) - 2rem);
+    max-height: none;
+  }
+
+  .hw-messages-app__back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-right: 0.5rem;
+    padding: 0 0.2rem;
+    border: 0;
+    background: transparent;
+    color: var(--hw-accent);
+    font: inherit;
+    font-weight: 650;
+  }
+
+  .hw-messages-app__pane-head {
+    display: flex;
+    align-items: center;
+  }
+
+  .hw-messages-app__bubble {
+    max-width: min(92%, 28rem);
+  }
+}
+
+@media (max-width: 640px) {
+  .hw-messages-app__thread {
+    padding: var(--hw-space-xs) var(--hw-space-sm);
+    min-height: 2.75rem;
+  }
+
+  .hw-messages-app__pane-head,
+  .hw-messages-app__bubbles {
+    padding: var(--hw-space-sm);
   }
 }

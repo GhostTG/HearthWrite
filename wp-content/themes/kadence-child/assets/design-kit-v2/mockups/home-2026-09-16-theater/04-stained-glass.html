@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite Home — Stained Glass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #f7f3ed;
+      --elevated: #fcfaf7;
+      --ink: #211b16;
+      --soft: #5c564e;
+      --muted: #8a8379;
+      --border: #e4ded4;
+      --accent: #b85c3a;
+      --lead: #3a2e28;
+      --display: "Playfair Display", Georgia, serif;
+      --body: Lora, Georgia, serif;
+      --ui: "DM Sans", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--ui); }
+    body {
+      background:
+        radial-gradient(ellipse 55% 45% at 50% 30%, rgba(184, 92, 58, 0.1), transparent 60%),
+        var(--canvas);
+      min-height: 100vh;
+    }
+    .note {
+      text-align: center; padding: 0.7rem 1rem 0;
+      font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+    }
+    .mast {
+      text-align: center;
+      padding: 1.75rem 1.5rem 0.5rem;
+    }
+    .mast h1 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(2.2rem, 5vw, 3.2rem);
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .mast h1 span {
+      display: inline-block;
+      width: 0.38em; height: 0.38em;
+      margin: 0 0.08em 0.08em;
+      vertical-align: middle;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f0b070, var(--accent));
+    }
+    .mast p {
+      margin: 0.65rem auto 0;
+      max-width: 32ch;
+      font-family: var(--body);
+      color: var(--soft);
+      font-size: 1.05rem;
+    }
+    .mast nav {
+      display: flex; justify-content: center; gap: 1.1rem;
+      margin-top: 1.1rem; flex-wrap: wrap;
+    }
+    .mast a {
+      color: var(--soft); text-decoration: none; font-weight: 600; font-size: 0.85rem;
+    }
+    .mast .write {
+      background: var(--accent); color: #fff;
+      padding: 0.4rem 0.9rem; border-radius: 999px;
+    }
+
+    /* Window frame */
+    .window {
+      max-width: 900px;
+      margin: 1.75rem auto 0;
+      padding: 0 1.25rem;
+    }
+    .frame {
+      padding: 1rem;
+      border-radius: 20px;
+      background: linear-gradient(165deg, #4a3a30, #2a211c);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.12),
+        0 28px 60px rgba(33, 27, 22, 0.18);
+    }
+    .glass {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      grid-template-rows: 160px 140px 140px;
+      gap: 6px;
+      background: var(--lead);
+      padding: 6px;
+      border-radius: 12px;
+    }
+    .pane {
+      position: relative;
+      overflow: hidden;
+      text-decoration: none;
+      color: #fff4e8;
+      display: flex;
+      align-items: flex-end;
+      padding: 0.85rem 1rem;
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+    .pane:hover {
+      filter: brightness(1.08);
+      transform: scale(1.01);
+      z-index: 1;
+    }
+    .pane::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, transparent 40%, rgba(10, 8, 6, 0.55)),
+        radial-gradient(ellipse at 35% 25%, color-mix(in srgb, var(--g) 70%, #fff4e8 8%), transparent 65%),
+        color-mix(in srgb, var(--g) 85%, #1a1210);
+      opacity: 0.95;
+    }
+    /* Subtle glass refraction lines */
+    .pane::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(115deg, rgba(255,244,232,0.18) 0%, transparent 28%, transparent 72%, rgba(255,244,232,0.08) 100%);
+      pointer-events: none;
+    }
+    .pane span {
+      position: relative;
+      z-index: 1;
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .pane--rose {
+      grid-row: 1 / 3;
+      grid-column: 1;
+      padding: 1.25rem;
+    }
+    .pane--rose span { font-size: clamp(1.5rem, 2.5vw, 2rem); }
+    .pane--rose .blurb {
+      position: relative;
+      z-index: 1;
+      margin: 0.4rem 0 0;
+      font-family: var(--body);
+      font-size: 0.9rem;
+      color: rgba(247, 243, 237, 0.85);
+      max-width: 22ch;
+      line-height: 1.35;
+    }
+    .pane:nth-child(1) { --g: #b85c3a; }
+    .pane:nth-child(2) { --g: #4f7658; }
+    .pane:nth-child(3) { --g: #5b7fa5; }
+    .pane:nth-child(4) { --g: #c47a8a; }
+    .pane:nth-child(5) { --g: #6b5f8a; }
+    .pane:nth-child(6) { --g: #8a3d45; }
+    .pane:nth-child(7) { --g: #5c4a32; }
+
+    .sill {
+      max-width: 900px;
+      margin: 1.5rem auto 0;
+      padding: 0 1.25rem 3.5rem;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 720px) {
+      .glass { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+      .pane--rose { grid-row: auto; grid-column: 1 / -1; min-height: 180px; }
+      .sill { grid-template-columns: 1fr; }
+    }
+    .card {
+      padding: 1.25rem;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      box-shadow: 0 12px 32px rgba(33, 27, 22, 0.06);
+    }
+    .feature {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      gap: 1rem;
+      align-items: center;
+      text-decoration: none;
+      color: inherit;
+    }
+    .cover {
+      aspect-ratio: 2/3;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #4a3428, #1c1410);
+      box-shadow: 5px 0 0 -2px #2a211c;
+    }
+    .feature h2 {
+      margin: 0 0 0.3rem;
+      font-family: var(--display);
+      font-size: 1.25rem;
+      line-height: 1.15;
+    }
+    .feature p {
+      margin: 0 0 0.75rem;
+      font-size: 0.88rem;
+      color: var(--soft);
+      font-family: var(--body);
+    }
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      padding: 0.45rem 0.95rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 650;
+    }
+    .card h3 {
+      margin: 0 0 0.55rem;
+      font-family: var(--display);
+      font-size: 1.05rem;
+    }
+    .card blockquote {
+      margin: 0;
+      font-family: var(--body);
+      font-style: italic;
+      color: var(--soft);
+      line-height: 1.4;
+      font-size: 0.95rem;
+    }
+    .card a.more {
+      display: inline-block;
+      margin-top: 0.75rem;
+      color: var(--accent);
+      font-weight: 650;
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+    .chips { margin-top: 0.85rem; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .chips a {
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: var(--soft);
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <p class="note">04 · Stained glass — genres as lit panes in a leaded window</p>
+
+  <header class="mast">
+    <h1>Hearthwrite<span aria-hidden="true"></span></h1>
+    <p>Light through the panes. Each color is a door.</p>
+    <nav>
+      <a href="#">Explore</a>
+      <a href="#">Library</a>
+      <a class="write" href="#">Write</a>
+    </nav>
+  </header>
+
+  <div class="window">
+    <div class="frame">
+      <nav class="glass" aria-label="Genre window">
+        <a class="pane pane--rose" href="#">
+          <div>
+            <span>Fantasy</span>
+            <p class="blurb">Ember halls and maps that still glow.</p>
+          </div>
+        </a>
+        <a class="pane" href="#"><span>Romance</span></a>
+        <a class="pane" href="#"><span>Sci‑fi</span></a>
+        <a class="pane" href="#"><span>Mystery</span></a>
+        <a class="pane" href="#"><span>Horror</span></a>
+        <a class="pane" href="#"><span>Adventure</span></a>
+        <a class="pane" href="#"><span>LitFic</span></a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="sill">
+    <article class="card">
+      <a class="feature" href="#">
+        <div class="cover" aria-hidden="true"></div>
+        <div>
+          <h2>The Ember That Remembered Rain</h2>
+          <p>Caught in the fantasy pane · Ch. 12 waiting</p>
+          <span class="btn">Continue reading</span>
+        </div>
+      </a>
+    </article>
+    <aside class="card">
+      <h3>Tonight’s spark</h3>
+      <blockquote>“Warmth arrives before the character who brings it.”</blockquote>
+      <a class="more" href="#">Open arena →</a>
+      <div class="chips">
+        <a href="#">Salt &amp; Signal</a>
+        <a href="#">Night Ledger</a>
+      </div>
+    </aside>
+  </div>
+</body>
+</html>

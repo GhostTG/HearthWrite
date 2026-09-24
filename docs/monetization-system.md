@@ -49,16 +49,9 @@ The platform should avoid:
 
 # Revenue Sources
 
-Planned platform revenue sources include:
+**Shipped / scaffolded today:** Embers purchases (hard), Wisps earn/spend (soft overlays + cosmetics), Studio ad marketplace v1, Premium hub shell, Jobs Board escrow fees, tips/ledger primitives — see Locked contract below.
 
-- premium subscriptions
-- external advertisements
-- internal promotions
-- digital currency purchases
-- paid chapter systems
-- creator promotion tools
-- premium creator tooling
-- optional marketplace fees
+**Still expanding (not fully live):** Stripe-live Premium checkout, paid chapters (`hw_paid_chapters_enabled` default false), artist marketplace revival, broader internal promotions.
 
 No single monetization source should dominate the platform experience.
 
@@ -135,6 +128,7 @@ Potential earn sources:
 - reviews and healthy engagement
 - events and streaks
 - community participation
+- official Jobs Board completions (`hw_wisps_grant`, reason `calling_complete`)
 
 ---
 

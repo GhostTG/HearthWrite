@@ -1121,6 +1121,10 @@
       '<div class="hw-chapter-main__meta">' +
       '  <span>' + metaIconHtml(iconClock) + readTime + ' min read</span>' +
       '  <span>' + metaIconHtml(iconCalendar) + publishDate + '</span>' +
+      '</div>' +
+      '<div class="hw-chapter-main__ornament" aria-hidden="true"><span></span><span class="hw-chapter-main__ornament-icon">✦</span><span></span></div>' +
+      '<article class="hw-reader-chapter-body hw-chapter-body hw-reader-content" data-hw-reader-article></article>' +
+      '<div class="hw-chapter-end-actions">' +
       '  <span class="hw-chapter-main__meta-like-wrap">' +
       '    <button type="button" class="hw-chapter-main__meta-like hw-chapter-like-button' + (likedOn ? ' is-active' : '') + '" data-chapter-like-button data-chapter-id="' + String(payload.chapter_id || 0) + '" aria-pressed="' + (likedOn ? 'true' : 'false') + '" title="Like chapter" aria-label="Like chapter">' +
       '      <span class="hw-chapter-main__meta-icon" aria-hidden="true">' + iconHeart + '</span>' +
@@ -1129,8 +1133,6 @@
       '    </button></span>' +
       '  <span class="hw-chapter-main__meta-comments">' + metaIconHtml(iconComment) + '<span data-chapter-comment-count>' + commentCount + '</span></span>' +
       '</div>' +
-      '<div class="hw-chapter-main__ornament" aria-hidden="true"><span></span><span class="hw-chapter-main__ornament-icon">✦</span><span></span></div>' +
-      '<article class="hw-reader-chapter-body hw-chapter-body hw-reader-content" data-hw-reader-article></article>' +
       makeDiscussionHtml(payload, cfg) +
       '<span class="hw-reader-chapter-sentinel" data-hw-chapter-sentinel aria-hidden="true"></span>'
     );
@@ -3120,5 +3122,50 @@
     document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
+  }
+})();
+
+/* Phone reader: hide the top bar while scrolling down; tap the prose to bring it back. */
+(function () {
+  function bootPhoneReaderChrome() {
+  if (!window.matchMedia || !window.matchMedia('(max-width: 720px)').matches) return;
+  var root = document.querySelector('.hw-chapter-reader');
+  if (!root || !document.body.classList.contains('single-chapter')) return;
+  if (root.getAttribute('data-hw-phone-chrome') === '1') return;
+  root.setAttribute('data-hw-phone-chrome', '1');
+
+  var lastY = window.scrollY || 0;
+  var hidden = false;
+
+  function setHidden(on) {
+    hidden = on;
+    document.body.classList.toggle('hw-phone-reader-chrome-off', on);
+  }
+
+  window.addEventListener('scroll', function () {
+    var y = window.scrollY || 0;
+    if (y < 32) {
+      setHidden(false);
+    } else if (y > lastY + 10) {
+      setHidden(true);
+    } else if (y < lastY - 10) {
+      setHidden(false);
+    }
+    lastY = y;
+  }, { passive: true });
+
+  root.addEventListener('click', function (event) {
+    var target = event.target;
+    if (!target || !target.closest) return;
+    if (target.closest('a, button, input, textarea, select, label, .hw-chapter-sidebar--right')) return;
+    if (!target.closest('.hw-chapter-body, .hw-reader-chapter-body, [data-hw-reader-article]')) return;
+    root.classList.toggle('is-phone-tools');
+  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootPhoneReaderChrome);
+  } else {
+    bootPhoneReaderChrome();
   }
 })();

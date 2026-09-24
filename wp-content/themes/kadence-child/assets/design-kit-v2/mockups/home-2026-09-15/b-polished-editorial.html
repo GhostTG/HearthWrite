@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite Home — B · Polished Editorial</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #f7f3ed;
+      --elevated: #fcfaf7;
+      --ink: #211b16;
+      --soft: #5c564e;
+      --muted: #8a8379;
+      --border: #e4ded4;
+      --accent: #b85c3a;
+      --stage: min(1480px, 100%);
+      --display: "Playfair Display", Georgia, serif;
+      --body: Lora, Georgia, serif;
+      --ui: "DM Sans", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--ui); }
+    body {
+      background:
+        linear-gradient(180deg, #f3ebe1 0%, var(--canvas) 28%, var(--canvas) 100%);
+    }
+    .note {
+      max-width: var(--stage);
+      margin: 0 auto;
+      padding: 0.75rem 1.5rem 0;
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 1rem 1.5rem 0.9rem;
+    }
+    .brand {
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 1.35rem;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .nav-links { display: flex; gap: 1.15rem; flex: 1; }
+    .nav-links a { color: var(--soft); text-decoration: none; font-size: 0.9rem; font-weight: 550; }
+    .nav-cta {
+      background: var(--accent); color: #fff; border: 0; border-radius: 999px;
+      padding: 0.55rem 1.15rem; font-weight: 650; font-size: 0.85rem;
+    }
+    .rule {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border) 8%, var(--border) 92%, transparent);
+      max-width: var(--stage);
+      margin: 0 auto 1.25rem;
+    }
+    .stage {
+      width: var(--stage);
+      margin: 0 auto;
+      padding: 0 1.5rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.75rem;
+    }
+
+    /* Magazine spread hero — no orbit peeks */
+    .spread {
+      display: grid;
+      grid-template-columns: minmax(280px, 0.95fr) minmax(0, 1.15fr);
+      gap: 0;
+      min-height: min(72vh, 760px);
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      box-shadow: 0 18px 48px rgba(33, 27, 22, 0.07);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .spread-cover {
+      position: relative;
+      background:
+        radial-gradient(circle at 40% 35%, rgba(184, 92, 58, 0.35), transparent 45%),
+        linear-gradient(165deg, #2c211c 0%, #120d0a 100%);
+      min-height: 420px;
+    }
+    .spread-cover::before {
+      content: "";
+      position: absolute;
+      inset: 1.25rem;
+      border: 1px solid rgba(247, 243, 237, 0.16);
+    }
+    .spread-cover::after {
+      content: "FEATURED";
+      position: absolute;
+      top: 2rem;
+      left: 2rem;
+      font-size: 0.68rem;
+      letter-spacing: 0.18em;
+      color: rgba(247, 243, 237, 0.72);
+      font-weight: 700;
+    }
+    .spread-body {
+      padding: clamp(1.75rem, 3vw, 3rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1rem;
+      border-left: 1px solid var(--border);
+      background:
+        linear-gradient(90deg, color-mix(in srgb, var(--canvas) 55%, transparent), transparent 40%),
+        var(--elevated);
+    }
+    .spread-body .kicker {
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .spread-body h1 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(2.2rem, 3.4vw, 3.35rem);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      max-width: 12ch;
+    }
+    .spread-body .deck {
+      margin: 0;
+      font-family: var(--body);
+      font-size: 1.12rem;
+      line-height: 1.55;
+      color: var(--soft);
+      max-width: 38ch;
+    }
+    .byline {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .byline::before {
+      content: "";
+      width: 2rem;
+      height: 1px;
+      background: var(--accent);
+    }
+    .actions { display: flex; gap: 0.65rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 999px; padding: 0.75rem 1.3rem; font-weight: 650; font-size: 0.9rem;
+      border: 1px solid transparent; text-decoration: none; cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-ghost { background: transparent; color: var(--ink); border-color: var(--border); }
+
+    /* Slim ritual + continue strip under hero */
+    .strip {
+      display: grid;
+      grid-template-columns: 180px 1.2fr 1fr;
+      gap: 1rem;
+      align-items: stretch;
+    }
+    .card {
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .card .label {
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .card h3 { margin: 0; font-family: var(--display); font-size: 1.15rem; }
+    .streak-num {
+      font-family: var(--display);
+      font-size: 2.4rem;
+      line-height: 1;
+      color: var(--accent);
+    }
+    .continue-line {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 0.75rem;
+      align-items: center;
+    }
+    .thumb {
+      width: 48px; height: 72px; border-radius: 4px;
+      background: linear-gradient(160deg, #5a4030, #1a120e);
+      border: 1px solid var(--border);
+    }
+    .bar { height: 3px; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 0.4rem; }
+    .bar > i { display: block; height: 100%; width: 58%; background: var(--accent); }
+    .prompt {
+      font-family: var(--body);
+      font-style: italic;
+      margin: 0;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    /* Below: denser editorial columns */
+    .columns {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 2rem;
+    }
+    .col-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 1rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .col-head h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 1.45rem;
+    }
+    .col-head a { color: var(--accent); text-decoration: none; font-size: 0.8rem; font-weight: 650; }
+    .genre-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+    .genre {
+      display: flex;
+      align-items: flex-end;
+      min-height: 96px;
+      padding: 0.85rem;
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(180deg, color-mix(in srgb, var(--g, var(--accent)) 12%, var(--elevated)), var(--elevated));
+      border-radius: 10px;
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .feed { display: flex; flex-direction: column; gap: 0; }
+    .feed-row {
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.85rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .feed-row:last-child { border-bottom: 0; }
+    .feed-thumb {
+      width: 36px; height: 52px; border-radius: 3px;
+      background: linear-gradient(160deg, #6a4a38, #241810);
+    }
+    .feed-row small { color: var(--muted); font-size: 0.75rem; }
+    .tag {
+      font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em;
+      color: var(--soft); text-transform: uppercase;
+    }
+
+    .shelf {
+      padding: 1.5rem 0 0.5rem;
+      border-top: 1px solid var(--border);
+    }
+    .shelf-track {
+      display: flex;
+      gap: 0.5rem;
+      overflow: auto;
+      padding: 1rem 0 0.25rem;
+    }
+    .spine {
+      flex: 0 0 auto;
+      width: 26px;
+      height: 150px;
+      border-radius: 2px 5px 5px 2px;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--b) 80%, #000), var(--b));
+      box-shadow: inset -2px 0 0 rgba(255,255,255,0.1), 2px 6px 10px rgba(0,0,0,0.12);
+    }
+
+    .cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 1.75rem 0 0;
+      border-top: 1px solid var(--border);
+    }
+    .cta h2 { margin: 0 0 0.3rem; font-family: var(--display); font-size: 1.5rem; }
+    .cta p { margin: 0; color: var(--soft); }
+
+    @media (max-width: 900px) {
+      .spread, .strip, .columns { grid-template-columns: 1fr; }
+      .spread-body { border-left: 0; border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <p class="note">Mockup B · Polished editorial — same content inventory; magazine spread hero (no orbit)</p>
+  <header class="nav">
+    <a class="brand" href="#">Hearthwrite</a>
+    <nav class="nav-links">
+      <a href="#">Discovery</a><a href="#">Social</a><a href="#">Challenges</a><a href="#">Support</a>
+    </nav>
+    <button class="nav-cta" type="button">Write</button>
+  </header>
+  <div class="rule" aria-hidden="true"></div>
+
+  <main class="stage">
+    <article class="spread">
+      <div class="spread-cover" aria-hidden="true"></div>
+      <div class="spread-body">
+        <div class="kicker">This week’s fire</div>
+        <h1>The Ember That Remembered Rain</h1>
+        <p class="deck">A cartographer maps storms that never fell. The town still waits — and so does the map.</p>
+        <div class="byline">Mira Solen · Fantasy · 42 chapters</div>
+        <div class="actions">
+          <a class="btn btn-primary" href="#">Start reading</a>
+          <a class="btn btn-ghost" href="#">Save for later</a>
+        </div>
+      </div>
+    </article>
+
+    <section class="strip" aria-label="Personal rails">
+      <div class="card">
+        <div class="label">Streak</div>
+        <div class="streak-num">7</div>
+        <div style="color:var(--soft);font-size:0.82rem;">days lit</div>
+      </div>
+      <div class="card">
+        <div class="label">Continue</div>
+        <div class="continue-line">
+          <div class="thumb" aria-hidden="true"></div>
+          <div>
+            <h3>Ashroad Chronicles</h3>
+            <div style="color:var(--muted);font-size:0.8rem;">Ch. 18 · 62%</div>
+            <div class="bar"><i></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="label">Weekly prompt</div>
+        <p class="prompt">“Warmth arrives before the character who brings it.”</p>
+        <a href="#" style="color:var(--accent);font-weight:650;font-size:0.82rem;text-decoration:none;margin-top:auto;">Enter arena →</a>
+      </div>
+    </section>
+
+    <section class="columns">
+      <div>
+        <div class="col-head">
+          <h2>Genres</h2>
+          <a href="#">Explore all</a>
+        </div>
+        <div class="genre-list">
+          <div class="genre" style="--g:#8a3d45">Thriller</div>
+          <div class="genre" style="--g:#3d5c6a">Sci‑fi</div>
+          <div class="genre" style="--g:#5c4a32">Fantasy</div>
+          <div class="genre" style="--g:#6a3d4a">Romance</div>
+          <div class="genre" style="--g:#4a5c3d">Adventure</div>
+          <div class="genre" style="--g:#3d4a5c">Mystery</div>
+        </div>
+      </div>
+      <div>
+        <div class="col-head">
+          <h2>Latest</h2>
+          <a href="#">Following</a>
+        </div>
+        <div class="feed">
+          <div class="feed-row"><div class="feed-thumb"></div><div><strong>Glass Harbor</strong><br><small>2 hours ago</small></div><span class="tag">Drama</span></div>
+          <div class="feed-row"><div class="feed-thumb"></div><div><strong>Night Ledger</strong><br><small>5 hours ago</small></div><span class="tag">Mystery</span></div>
+          <div class="feed-row"><div class="feed-thumb"></div><div><strong>Copper Orbit</strong><br><small>Yesterday</small></div><span class="tag">Sci‑fi</span></div>
+          <div class="feed-row"><div class="feed-thumb"></div><div><strong>Soft Knives</strong><br><small>Yesterday</small></div><span class="tag">Thriller</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="shelf">
+      <div class="col-head">
+        <h2>Whole shelf</h2>
+        <a href="#">Sort · readers</a>
+      </div>
+      <div class="shelf-track" aria-hidden="true">
+        <div class="spine" style="--b:#8f4027"></div>
+        <div class="spine" style="--b:#3d5c6a;width:20px"></div>
+        <div class="spine" style="--b:#5c4030;width:32px"></div>
+        <div class="spine" style="--b:#6a3d4a"></div>
+        <div class="spine" style="--b:#4a5c3d;width:22px"></div>
+        <div class="spine" style="--b:#2a3a4a;width:28px"></div>
+        <div class="spine" style="--b:#7a5c3a"></div>
+        <div class="spine" style="--b:#4a3040;width:24px"></div>
+        <div class="spine" style="--b:#305040;width:34px"></div>
+        <div class="spine" style="--b:#603020"></div>
+        <div class="spine" style="--b:#203040;width:18px"></div>
+        <div class="spine" style="--b:#504028;width:30px"></div>
+        <div class="spine" style="--b:#704040;width:22px"></div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div>
+        <h2>Communities by the hearth</h2>
+        <p>Share drafts, trade notes, stay for the long fire.</p>
+      </div>
+      <a class="btn btn-primary" href="#">Browse communities</a>
+    </section>
+  </main>
+</body>
+</html>

@@ -39,7 +39,17 @@ export type BookStorySeed = {
 };
 
 /**
- * Future object kinds (ember, badge, bookmark, manuscript) should follow
- * the same layer contract: geometry, edges, material, lighting, imprint, state.
+ * Object kinds follow the same layer contract: geometry, edges, material,
+ * lighting, imprint, state. Vessel is geometric empty-slot chrome (not a fake book).
  */
-export type VisualObjectKind = "book-spine" | "book-cover" | "shelf" | "ember" | "badge" | "bookmark";
+export type VisualObjectKind =
+  | "book-spine"
+  | "book-cover"
+  | "shelf"
+  | "vessel"
+  | "ember"
+  | "genre-seal"
+  | "badge"
+  | "bookmark";
+
+export type VesselMotif = "diamond" | "orbit" | "ember" | "grid";

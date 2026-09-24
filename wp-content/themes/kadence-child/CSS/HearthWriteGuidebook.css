@@ -572,6 +572,20 @@ body.single-hw_guide .entry-hero.page-hero-section {
   }
 }
 
+@media (max-width: 640px) {
+  .hw-gb-dir {
+    grid-template-columns: 1fr;
+  }
+
+  .hw-gb-layout {
+    gap: 1rem;
+  }
+
+  .hw-gb-topics {
+    grid-template-columns: 1fr;
+  }
+}
+
 .hw-gb-layout {
   display: grid;
   grid-template-columns: minmax(210px, 250px) minmax(0, 1fr);
@@ -989,11 +1003,14 @@ body.single-hw_guide .entry-hero.page-hero-section {
   }
 
   .hw-gb-folio__head {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
   }
 
   .hw-gb-folio__all {
-    grid-column: 2;
+    grid-column: 1;
+    justify-self: start;
+    white-space: normal;
   }
 
   .hw-gb-pager {

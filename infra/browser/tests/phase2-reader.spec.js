@@ -30,7 +30,7 @@ test.describe('Phase 2 reader excellence @phase2', () => {
       await expect(page.locator('body')).toBeVisible();
     });
 
-    for (const pack of ['ember', 'midnight', 'parchment']) {
+    for (const pack of ['ember', 'cinder', 'midnight', 'parchment']) {
       test(`theme pack ${pack} stamps data-hw-theme on hubs`, async ({ page }) => {
         const surfaces = [
           { key: 'home', path: pathsOr('/', 'home'), expectRoot: '#hw-home-root, .hw-homepage-shell, body' },
@@ -57,7 +57,7 @@ test.describe('Phase 2 reader excellence @phase2', () => {
       const res = await page.goto(siteUrl(cfg, '/settings/#appearance'), { waitUntil: 'domcontentloaded' });
       expect(res && res.status()).toBeLessThan(400);
       const body = (await page.locator('body').innerText()).slice(0, 8000);
-      expect(/appearance|theme|ember|midnight|parchment/i.test(body), 'appearance content').toBeTruthy();
+      expect(/appearance|theme|ember|cinder|midnight|parchment/i.test(body), 'appearance content').toBeTruthy();
     });
 
     test('messages and notifications load when logged in', async ({ page }) => {
@@ -72,7 +72,7 @@ test.describe('Phase 2 reader excellence @phase2', () => {
       const res = await page.goto(siteUrl(cfg, '/profile/'), { waitUntil: 'domcontentloaded' });
       expect(res && res.status()).toBeLessThan(400);
       const theme = await page.locator('html').getAttribute('data-hw-theme');
-      expect(['ember', 'midnight', 'parchment']).toContain(theme);
+      expect(['ember', 'cinder', 'midnight', 'parchment']).toContain(theme);
     });
 
     test('logged-in 390 viewport no horizontal overflow on home', async ({ page }) => {

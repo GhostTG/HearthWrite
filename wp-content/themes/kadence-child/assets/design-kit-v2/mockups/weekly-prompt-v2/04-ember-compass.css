@@ -1,0 +1,35 @@
+.invite {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 1.4rem 1.3rem 1.6rem;
+}
+
+.compass-wrap {
+  width: min(22rem, 100%);
+}
+
+.needle {
+  transform-origin: 240px 240px;
+  animation: needle 9s ease-in-out infinite;
+}
+
+@keyframes needle {
+  0%, 100% { transform: rotate(-18deg); }
+  50% { transform: rotate(12deg); }
+}
+
+.invite .kicker { margin-top: 0.35rem; }
+
+.invite h2 {
+  margin: 0.35rem 0 0;
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  font-style: italic;
+  line-height: 1.12;
+}
+
+.invite .lede { max-width: 36rem; margin-inline: auto; }
+
+.invite .cta-row { justify-content: center; }
+
+.invite .invite__meta { justify-content: center; }

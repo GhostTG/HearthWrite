@@ -51,17 +51,19 @@ Engineering reference for the **snapshot-driven homepage**, how it stays decoupl
 
 ## Homepage sections (as implemented)
 
-React island layout (`frontend/src/sections/home/HomeApp.tsx`, flag `HW_HOMEPAGE_REACT`):
+React island layout (`frontend/src/sections/home/HomeApp.tsx`, flag `HW_HOMEPAGE_REACT`) — **Evening Desk** composition:
 
 | Zone | Section | Data source | Notes |
 |------|---------|-------------|--------|
-| **First viewport** | Coverflow hero | `hero_slides` | Split-pane card (2:3 cover left, details right), side peeks, nav arrows, dots. Occupies **~60%** of the load-screen first view. |
-| **First viewport** | Continue reading \| Weekly prompt | `continue_items` + `prompt` | Share the **other ~40%**; equal height so prompt bottom aligns with continue. Genres / latest / CTA require scroll. |
-| **Below fold** | Explore genres \| Latest updates | `genres` + `latest` / `followed_updates` | Genres left (balances weekly prompt on the right above); latest list with **All / Following**. |
-| **Below fold** | Story spine shelf | `GET hw/v1/home/spine` | Virtualized horizontal bookshelf of all published stories; sorts by date / readers / genre; detail modal. Above Community CTA. |
+| **First viewport** | Evening Desk | `continue_items` + `reading_ritual` + `prompt` | Hearth-table desk (no brand intro). Open on the table, Coals, Invitation, Also on the table as story cards. Dominates launch with Popular. |
+| **First viewport** | Popular stories | `popular` (fallback `trending`) | Centered collections-style horizontal rail under the desk. Desk + Popular fill the desktop first viewport. |
+| **Below fold** | Hidden Gems + Popular tags \| Latest | `hidden_gems` + `popular_tags` + `latest` / `followed_updates` | Half-width gem picker + tags on the left; Latest on the right. |
+| **Below fold** | Latest updates | `latest` / `followed_updates` | Recent chapter updates.
+| **Below fold** | Genre heatmap | `genres` + story/tag pools | Treemap of genre heat. Cells use Collections `GenreStageArt` posters (same filled SVG stages), not dye-only tiles. |
+| **Below fold** | Story spine shelf | `GET hw/v1/home/spine` | Procedural spine shelf. |
 | **Below fold** | Community CTA | `cta` | Banner with action button (+ footer tagline). |
 
-> Snapshot still builds trending/popular/hidden-gem ID lists for Explore / Collections / hero slides even when those rails are not painted on the React homepage. Reading streak (`reading_ritual`) counts consecutive **active days** (homepage visit, login, or chapter complete) via `hw_reader_streak_touch`, with Mon–Sun `week_marks` from the day log. Coverflow hero always pads to **5** slides (presentation-only dummies) for balanced orbit geometry.
+> Snapshot still builds trending/popular/hidden-gem ID lists for Explore / Collections / hero slides. Reading streak (`reading_ritual`) counts consecutive **active days** (homepage visit, login, or chapter complete) via `hw_reader_streak_touch`, with Mon–Sun `week_marks` from the day log. Hero slides still pad with presentation-only dummies when catalog is thin; Evening Desk paints the first real slide and uses `Vessel` when empty.
 
 ---
 

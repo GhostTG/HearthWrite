@@ -1,5 +1,7 @@
 @import "./tokens/index.css";
 @import "./theme/packs.css";
+@import "./phone/phone-layouts.css";
+@import "./phone/phone-ui.css";
 
 html,
 body {

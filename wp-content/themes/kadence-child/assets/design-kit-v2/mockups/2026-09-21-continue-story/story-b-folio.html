@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Story B · Folio — Hearthwrite mockup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./mockup-shared.css" />
+  <link rel="stylesheet" href="./story-shared.css" />
+  <style>
+    .shell {
+      width: min(1280px, calc(100% - 2rem));
+      margin: 0 auto 3.5rem;
+      display: grid;
+      grid-template-columns: 18.5rem minmax(0, 1fr);
+      gap: 1.5rem;
+      padding-top: 0.4rem;
+    }
+    .spine {
+      position: sticky;
+      top: 0.75rem;
+      align-self: start;
+    }
+    .spine .cover {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: 0.95rem;
+      border: 1px solid rgba(224,192,154,0.28);
+      box-shadow: 0 22px 44px rgba(0,0,0,0.42);
+    }
+    .metrics {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 0.7rem;
+      font-size: 0.78rem;
+      color: #d7c7b6;
+    }
+    .folio h1 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(2rem, 1.2rem + 2.4vw, 3.1rem);
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+    .by { margin: 0.45rem 0 0; font-family: var(--body); color: #d7c7b6; }
+    .ribbon {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.75rem;
+    }
+    .progress {
+      margin-top: 1rem;
+    }
+    .progress .track { height: 0.34rem; background: rgba(252,250,247,0.1); border-radius: 99px; overflow: hidden; }
+    .progress .track i { display: block; width: 62%; height: 100%; background: linear-gradient(90deg, #8f4027, #c45a22, #fde68a); }
+    .progress .meta { display: flex; justify-content: space-between; margin-top: 0.4rem; font-size: 0.78rem; color: #b7a99a; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 1rem;
+      padding-bottom: 1.1rem;
+      border-bottom: 1px solid rgba(224,192,154,0.14);
+    }
+    .synopsis {
+      font-family: var(--body);
+      font-size: 1.05rem;
+      line-height: 1.55;
+      max-width: 62ch;
+      color: #e8dcd0;
+    }
+    .judge {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1.2rem;
+      margin: 1.15rem 0 1.35rem;
+      align-items: start;
+    }
+    .score b { font-family: var(--display); font-size: 3rem; color: var(--gold); line-height: 1; }
+    .contents {
+      display: grid;
+      grid-template-columns: 11rem minmax(0, 1fr);
+      gap: 1rem;
+      margin-top: 0.4rem;
+    }
+    .vtab {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+    .vtab button {
+      text-align: left;
+      background: none;
+      border: 0;
+      color: #b7a99a;
+      padding: 0.45rem 0.55rem;
+      border-radius: 0.45rem;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+    }
+    .vtab button.is-on {
+      color: #f4ece3;
+      background: rgba(196, 90, 34, 0.16);
+    }
+    @media (max-width: 980px) {
+      .shell, .contents, .judge { grid-template-columns: 1fr; }
+      .spine { position: relative; max-width: 14rem; }
+    }
+  </style>
+</head>
+<body class="story-body">
+  <p class="hw-mock-note" style="color:#b7a99a">
+    <strong style="color:#f4ece3">Story B · Folio</strong> — cinematic cover stays a physical object on the left. The right is a reading folio: synopsis, judgment, then a vertical contents instead of a six-tab highway across the hero.
+    <span class="hw-mock-nav">
+      <a href="./index.html">Gallery</a>
+      <a href="./continue-geometric.html">Continue chips</a>
+      <a href="./story-a-quiet-stage.html">Story A</a>
+      <a href="./story-c-dossier.html">Story C</a>
+    </span>
+  </p>
+
+  <div class="shell">
+    <aside class="spine">
+      <div class="cover geo-cover" role="img" aria-label="The Ashen Crown cover"></div>
+      <div class="metrics">
+        <span>184k views</span>
+        <span>12.4k follows</span>
+        <span>1,284 reviews</span>
+      </div>
+    </aside>
+
+    <article class="folio">
+      <p class="pill">Ongoing · 2024</p>
+      <h1>The Ashen Crown</h1>
+      <p class="by">by <a href="#">M. Calder</a></p>
+      <div class="ribbon">
+        <span class="pill">Fantasy</span>
+        <span class="pill">Political</span>
+        <span class="tag">found family</span>
+        <span class="tag">court intrigue</span>
+        <span class="tag">magic cost</span>
+        <span class="tag">queer lead</span>
+      </div>
+      <div class="progress">
+        <div class="track" aria-label="62% complete"><i></i></div>
+        <div class="meta"><span>62% complete</span><span>18h 20m total · 7h 05m left</span></div>
+      </div>
+      <div class="toolbar">
+        <a class="btn btn-primary" href="#">Continue Ch. 21</a>
+        <button class="btn btn-ghost" type="button">Following</button>
+        <button class="btn btn-ghost" type="button">Currently reading</button>
+        <button class="btn btn-ghost" type="button">Add to list</button>
+        <button class="btn btn-ghost" type="button">Support</button>
+        <button class="btn btn-ghost" type="button">Report</button>
+      </div>
+
+      <p class="synopsis">A usurped heir walks the ember courts with a crown that remembers every lie. When the last forge-city falls silent, she must decide whether to reclaim a throne or let it burn clean. Author notes: updates Fridays; Arc 3 is the court intrigue turn. Content notes: political violence, grief.</p>
+
+      <div class="judge">
+        <div class="score">
+          <b>4.6</b>
+          <div class="muted">★★★★☆<br>1,284 ratings<br>92% recommend</div>
+        </div>
+        <div>
+          <div class="barline"><span>Overall</span><span class="track"><i style="width:92%"></i></span><span>4.6</span></div>
+          <div class="barline"><span>Story</span><span class="track"><i style="width:94%"></i></span><span>4.7</span></div>
+          <div class="barline"><span>Characters</span><span class="track"><i style="width:90%"></i></span><span>4.5</span></div>
+          <div class="barline"><span>World</span><span class="track"><i style="width:96%"></i></span><span>4.8</span></div>
+          <div class="barline"><span>Writing</span><span class="track"><i style="width:88%"></i></span><span>4.4</span></div>
+          <div class="barline"><span>Pacing</span><span class="track"><i style="width:80%"></i></span><span>4.0</span></div>
+        </div>
+      </div>
+
+      <div class="contents">
+        <nav class="vtab" data-tabs>
+          <button class="is-on" type="button" data-tab="chapters">Chapters</button>
+          <button type="button" data-tab="overview">About</button>
+          <button type="button" data-tab="stats">Stats</button>
+          <button type="button" data-tab="reviews">Reviews</button>
+          <button type="button" data-tab="art">Art</button>
+          <button type="button" data-tab="community">Community</button>
+        </nav>
+        <div>
+          <section class="panel is-on card" data-panel="chapters">
+            <h2>Table of contents</h2>
+            <div class="ch-row"><span>19</span><span>The Quiet Forge</span><span class="muted">12m</span><span>♥ 88</span></div>
+            <div class="ch-row"><span>20</span><span>Ash in the Gallery</span><span class="muted">14m</span><span>♥ 102</span></div>
+            <div class="ch-row" style="color:var(--gold)"><span>21</span><span>Continue · Crown of Cinders</span><span class="muted">16m</span><span>♥ 141</span></div>
+            <div class="ch-row"><span>22</span><span>New · The Last Emberwright</span><span class="muted">15m</span><span>♥ 64</span></div>
+          </section>
+          <section class="panel card" data-panel="overview">
+            <h2>About</h2>
+            <div class="stat-row">
+              <div class="stat"><span>Chapters</span><strong>48</strong></div>
+              <div class="stat"><span>Words</span><strong>312,400</strong></div>
+              <div class="stat"><span>Avg / ch</span><strong>6,508</strong></div>
+              <div class="stat"><span>Updated</span><strong>Sep 18</strong></div>
+            </div>
+            <h3 style="margin-top:1rem">Achievements</h3>
+            <p>Hidden Gem · Bingeable · Rising Flame</p>
+            <h3>Top fans</h3>
+            <div class="fan"><span class="av"></span><div><strong>Irie Vale</strong><div class="muted">9.4</div></div></div>
+            <div class="fan"><span class="av"></span><div><strong>N. Hart</strong><div class="muted">8.8</div></div></div>
+            <div class="fan"><span class="av"></span><div><strong>Sable</strong><div class="muted">8.1</div></div></div>
+          </section>
+          <section class="panel card" data-panel="stats">
+            <h2>Stats</h2>
+            <div class="stat-row">
+              <div class="stat"><span>Update freq</span><strong>7d</strong></div>
+              <div class="stat"><span>Fan strength</span><strong>8.6</strong></div>
+              <div class="stat"><span>Loyalty</span><strong>7.9</strong></div>
+              <div class="stat"><span>Fans</span><strong>2,104</strong></div>
+              <div class="stat"><span>Community</span><strong>6.4</strong></div>
+              <div class="stat"><span>Hidden gem</span><strong>81</strong></div>
+              <div class="stat"><span>Binge</span><strong>74</strong></div>
+            </div>
+            <h3 style="margin-top:1rem">Reader status</h3>
+            <div class="barline"><span>Want to read</span><span class="track"><i style="width:22%"></i></span><span>410</span></div>
+            <div class="barline"><span>Reading</span><span class="track"><i style="width:41%"></i></span><span>762</span></div>
+            <div class="barline"><span>On hold</span><span class="track"><i style="width:9%"></i></span><span>168</span></div>
+            <div class="barline"><span>Dropped</span><span class="track"><i style="width:6%"></i></span><span>112</span></div>
+            <div class="barline"><span>Completed</span><span class="track"><i style="width:22%"></i></span><span>402</span></div>
+            <p class="muted">Total tracked 1,854</p>
+          </section>
+          <section class="panel card" data-panel="reviews">
+            <h2>Reviews</h2>
+            <p style="font-family:var(--body)">“The crown as a character is the trick.” <span class="muted">— Irie · 5.0</span></p>
+            <p style="font-family:var(--body)">“Arc 2 payoff is earned.” <span class="muted">— Hart · 4.5</span></p>
+            <p><a href="#">Write a review</a></p>
+          </section>
+          <section class="panel card" data-panel="art">
+            <h2>Art</h2>
+            <div class="stat-row"><div class="art-tile"></div><div class="art-tile"></div><div class="art-tile"></div></div>
+          </section>
+          <section class="panel card" data-panel="community">
+            <h2>Community</h2>
+            <p>Latest: “Who holds the forge after ch. 21?” · 18 replies</p>
+            <p><a href="#">Open community</a></p>
+          </section>
+        </div>
+      </div>
+    </article>
+  </div>
+  <script>
+    const bar = document.querySelector("[data-tabs]");
+    bar.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-tab]");
+      if (!btn) return;
+      bar.querySelectorAll("button").forEach((b) => b.classList.toggle("is-on", b === btn));
+      document.querySelectorAll("[data-panel]").forEach((p) => p.classList.toggle("is-on", p.dataset.panel === btn.dataset.tab));
+    });
+  </script>
+</body>
+</html>

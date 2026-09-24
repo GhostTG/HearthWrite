@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { PhoneRail } from "../../phone";
 import { GenreIcon, genreBucketFromSlug } from "../../components/GenreIcon";
 import { GenreStageArt } from "../../components/GenreStageArt";
 import { StoryCard } from "../../components/StoryCard";
@@ -145,8 +146,20 @@ function GenreRail({
     onNext: () => setIndex((i) => Math.min(maxIndex, i + page)),
   });
 
+  if (nativeRail) {
+    const phoneStories = stories.filter((story) => story.id > 0 && !story.is_dummy).slice(0, 8);
+    if (!phoneStories.length) return null;
+    return (
+      <PhoneRail label={genre.label} seeAllHref={genre.browse_url} seeAllLabel="Browse">
+        {phoneStories.map((story) => (
+          <StoryCard key={story.id} story={story} density="compact" layout="rail" />
+        ))}
+      </PhoneRail>
+    );
+  }
+
   return (
-    <div className={`hw-genre-spotlight__rail-wrap${nativeRail ? " hw-genre-spotlight__rail-wrap--touch" : ""}`}>
+    <div className="hw-genre-spotlight__rail-wrap">
       {showNav ? (
         <button
           type="button"
@@ -219,12 +232,24 @@ export function GenreSpotlight({
   }, [genres, spotlight.active_genre]);
   const [activeSlug, setActiveSlug] = useState(initial);
   const visibleCount = useVisibleCount();
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!genres.some((g) => g.slug === activeSlug) && genres[0]) {
       setActiveSlug(genres[0].slug);
     }
   }, [genres, activeSlug]);
+
+  useEffect(() => {
+    const tabs = tabsRef.current;
+    const activeTab = tabs?.querySelector<HTMLElement>(".hw-genre-spotlight__tab.is-active");
+    if (!tabs || !activeTab) return;
+    const left = activeTab.offsetLeft - (tabs.clientWidth - activeTab.offsetWidth) / 2;
+    tabs.scrollTo({
+      left: Math.max(0, left),
+      behavior: "smooth",
+    });
+  }, [activeSlug]);
 
   if (!genres.length) return null;
 
@@ -257,7 +282,7 @@ export function GenreSpotlight({
       </div>
 
       <div className="hw-genre-spotlight__toolbar">
-        <div className="hw-genre-spotlight__tabs" role="tablist" aria-label="Genres">
+        <div className="hw-genre-spotlight__tabs" role="tablist" aria-label="Genres" ref={tabsRef}>
           {genres.map((genre) => {
             const selected = genre.slug === active.slug;
             const bucket = genreBucketFromSlug(genre.slug, genre.bucket);
@@ -290,11 +315,12 @@ export function GenreSpotlight({
         role="tabpanel"
         aria-labelledby={`hw-genre-tab-${active.slug}`}
       >
-        <div className="hw-genre-spotlight__stage">
-          <aside
-            className={`hw-genre-spotlight__aside hw-genre-spotlight__aside--${activeBucket}`}
-            key={active.slug}
-          >
+        {/*
+          Remount the stage on genre change. Do not put the same key on both
+          aside + rail siblings — duplicate keys leave old asides stacked in the DOM.
+        */}
+        <div className="hw-genre-spotlight__stage" key={active.slug}>
+          <aside className={`hw-genre-spotlight__aside hw-genre-spotlight__aside--${activeBucket}`}>
             <div className="hw-genre-spotlight__art" aria-hidden="true">
               <GenreStageArt bucket={activeBucket} />
               <span className="hw-genre-spotlight__grain" />

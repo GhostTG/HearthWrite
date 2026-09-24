@@ -85,16 +85,28 @@ const POPULAR_TITLES = [
 
 const SHELF_DEFS: Array<{ id: string; title: string; kicker: string; href: string }> = [
   {
-    id: "consistency",
-    title: "Consistently Updated",
-    kicker: "Steady cadence",
-    href: "/collections/consistently-updated/",
-  },
-  {
     id: "trending",
     title: "Trending",
     kicker: "Heating up",
     href: "/collections/trending/",
+  },
+  {
+    id: "bingeable",
+    title: "Bingeable",
+    kicker: "Deep sessions",
+    href: "/collections/bingeable/",
+  },
+  {
+    id: "most_recommended",
+    title: "Most Recommended",
+    kicker: "Reader picks",
+    href: "",
+  },
+  {
+    id: "critically_acclaimed",
+    title: "Critically Acclaimed",
+    kicker: "Ratings strength",
+    href: "/collections/critically-acclaimed/",
   },
   {
     id: "hidden_gems",
@@ -103,10 +115,16 @@ const SHELF_DEFS: Array<{ id: string; title: string; kicker: string; href: strin
     href: "/collections/hidden-gems/",
   },
   {
-    id: "critically_acclaimed",
-    title: "Critically Acclaimed",
-    kicker: "Ratings strength",
-    href: "/collections/critically-acclaimed/",
+    id: "new_noteworthy",
+    title: "New & Noteworthy",
+    kicker: "Fresh momentum",
+    href: "/collections/new-noteworthy/",
+  },
+  {
+    id: "consistency",
+    title: "Consistently Updated",
+    kicker: "Steady cadence",
+    href: "/collections/consistently-updated/",
   },
 ];
 
@@ -232,7 +250,8 @@ function makeBoard(seed: number, titleShift: number): CollectionsPeriodBoard {
 
 function fillShelves(shelves: CollectionsShelfDTO[] | undefined): CollectionsShelfDTO[] {
   const byId = new Map((shelves ?? []).map((s) => [s.id, s]));
-  return SHELF_DEFS.map((def, shelfIndex) => {
+  const knownIds = new Set(SHELF_DEFS.map((def) => def.id));
+  const filled = SHELF_DEFS.map((def, shelfIndex) => {
     const existing = byId.get(def.id);
     const dummies = Array.from({ length: COLLECTIONS_SLOT_TARGETS.shelf }, (_, i) =>
       makeCard(-(2000 + shelfIndex * 40 + i), `${def.title} ${i + 1}`, shelfIndex + i),
@@ -245,6 +264,8 @@ function fillShelves(shelves: CollectionsShelfDTO[] | undefined): CollectionsShe
       stories: padById(existing?.stories ?? [], dummies, COLLECTIONS_SLOT_TARGETS.shelf),
     };
   });
+  const extra = (shelves ?? []).filter((shelf) => !knownIds.has(shelf.id));
+  return [...filled, ...extra];
 }
 
 function fillGenreSpotlight(spotlight: GenreSpotlightDTO | undefined): GenreSpotlightDTO {

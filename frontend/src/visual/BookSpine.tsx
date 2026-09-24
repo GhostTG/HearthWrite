@@ -17,6 +17,10 @@ export type BookSpineProps = {
   children?: ReactNode;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "style" | "children" | "aria-label">;
 
+/**
+ * Spine-facing book object — layered geometry (ridge, headband, pages, grain),
+ * not a flat genre bar. Materials/bindings come from `deriveBookPresentation`.
+ */
 export function BookSpine({
   title,
   presentation,
@@ -58,9 +62,19 @@ export function BookSpine({
     >
       <span className="hw-book-spine__lift">
         <span className="hw-book-spine__shadow hw-object-contact-shadow" aria-hidden="true" />
-        <span className="hw-book-spine__body" aria-hidden="true" />
-        <span className="hw-book-spine__pages" aria-hidden="true" />
+        <span className="hw-book-spine__pages" aria-hidden="true">
+          <span className="hw-book-spine__pages-stack" />
+        </span>
+        <span className="hw-book-spine__body" aria-hidden="true">
+          <span className="hw-book-spine__grain" />
+          <span className="hw-book-spine__cylinder" />
+          <span className="hw-book-spine__bevel" />
+        </span>
+        <span className="hw-book-spine__ridge" aria-hidden="true" />
+        <span className="hw-book-spine__headband" aria-hidden="true" />
+        <span className="hw-book-spine__footband" aria-hidden="true" />
         <span className="hw-book-spine__highlight hw-object-highlight" aria-hidden="true" />
+        <span className="hw-book-spine__ao hw-object-ao" aria-hidden="true" />
         <span className="hw-book-spine__ornament" aria-hidden="true" />
         <span className="hw-book-spine__imprint">{title}</span>
         {genreIconSrc ? (

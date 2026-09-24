@@ -102,10 +102,65 @@
       return 24;
     }
 
+    var CATALOG_SORTS = {
+      title: 1,
+      word_count: 1,
+      chapters: 1,
+      published: 1,
+      recently_updated: 1,
+      most_followed: 1,
+      most_readers: 1,
+      most_views: 1,
+      title_az: 1,
+      title_za: 1,
+      word_count_asc: 1,
+      oldest: 1
+    };
+
+    var SORT_ALIASES = {
+      title_az: { sort: 'title', dir: 'asc' },
+      title_za: { sort: 'title', dir: 'desc' },
+      word_count_asc: { sort: 'word_count', dir: 'asc' },
+      oldest: { sort: 'published', dir: 'asc' }
+    };
+
+    var DEFAULT_SORT_DIR = {
+      title: 'asc',
+      word_count: 'desc',
+      chapters: 'desc',
+      published: 'desc',
+      recently_updated: 'desc',
+      most_followed: 'desc',
+      most_readers: 'desc',
+      most_views: 'desc'
+    };
+
+    function isCatalogSort(key) {
+      return !!CATALOG_SORTS[String(key || '')];
+    }
+
+    function defaultSortDir(key) {
+      var alias = SORT_ALIASES[key];
+      var canonical = alias ? alias.sort : key;
+      return DEFAULT_SORT_DIR[canonical] || 'desc';
+    }
+
+    function normalizeSort(sortKey, sortDir) {
+      var key = String(sortKey || '').replace(/-/g, '_');
+      var alias = SORT_ALIASES[key];
+      var canonical = alias ? alias.sort : key;
+      var dir = String(sortDir || '').toLowerCase();
+      if (dir === 'asc' || dir === 'desc') return { sort: canonical, dir: dir };
+      if (alias) return { sort: canonical, dir: alias.dir };
+      return { sort: canonical, dir: defaultSortDir(canonical) };
+    }
+
     var state = {
       draft: defaultFilters(),
       applied: defaultFilters(),
+      lane: defaultSort,
       sortBy: defaultSort,
+      sortDir: 'desc',
       searchQuery: '',
       page: 1,
       perPage: 24,
@@ -165,10 +220,35 @@
       }
     }
 
+    function parseUrlLane() {
+      try {
+        var u = new URL(String(location.href || ''), String(location.origin || 'http://localhost'));
+        return String(u.searchParams.get('lane') || '').trim().replace(/-/g, '_');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function parseUrlSortDir() {
+      try {
+        var u = new URL(String(location.href || ''), String(location.origin || 'http://localhost'));
+        return String(u.searchParams.get('sort_dir') || '').trim().toLowerCase();
+      } catch (e) {
+        return '';
+      }
+    }
+
     (function seedSortFromUrl() {
       var s = parseUrlSort();
-      if (!s) return;
-      state.sortBy = s;
+      var lane = parseUrlLane();
+      var dir = parseUrlSortDir();
+      var norm = normalizeSort(s || defaultSort, dir);
+      state.sortBy = norm.sort;
+      state.sortDir = norm.dir;
+      if (lane) state.lane = lane;
+      else if (s && !isCatalogSort(s) && !isCatalogSort(norm.sort)) state.lane = norm.sort;
+      else if (!s) { /* keep defaults */ }
+      else state.lane = defaultSort;
     })();
 
     function parseUrlSearch() {
@@ -246,6 +326,11 @@
       p.set('page', String(page || 1));
       p.set('per_page', String(state.perPage || 24));
       p.set('sort_by', state.sortBy || defaultSort);
+      if (isCatalogSort(state.sortBy)) {
+        p.set('sort_dir', state.sortDir || defaultSortDir(state.sortBy));
+        /* Keep the selected ranking list when catalog-sorting. */
+        if (state.lane) p.set('lane', state.lane);
+      }
       if (state.searchQuery && String(state.searchQuery).trim()) {
         p.set('search', String(state.searchQuery).trim());
       }
@@ -328,12 +413,18 @@
     function syncShareableUrlAndTitle() {
       try {
         var url = new URL(window.location.href);
-        ['genre', 'hw_genre', 'sort_by', 'sort', 'search', 'q'].forEach(function (k) {
+        ['genre', 'hw_genre', 'sort_by', 'sort', 'search', 'q', 'lane', 'sort_dir'].forEach(function (k) {
           url.searchParams.delete(k);
         });
         var sort = String(state.sortBy || defaultSort);
         if (sort) {
           url.searchParams.set('sort_by', sort);
+        }
+        if (state.lane) {
+          url.searchParams.set('lane', state.lane);
+        }
+        if (isCatalogSort(sort)) {
+          url.searchParams.set('sort_dir', state.sortDir || defaultSortDir(sort));
         }
         if (state.applied.genre && state.applied.genre.length) {
           url.searchParams.set('genre', state.applied.genre.join(','));
@@ -682,10 +773,23 @@
     function initFilters(schema) {
       state.schema = schema || {};
       var labels = schema.sort_labels || {};
-      var sorts = schema.simple_sort_options || schema.sort_options || ['momentum', 'recently_updated', 'highest_rated', 'new'];
-      if (sorts.indexOf(state.sortBy) < 0) state.sortBy = defaultSort;
-      var sortHtml = sorts.map(function (s) { return '<option value="' + esc(s) + '">' + esc(labels[s] || s.replace(/_/g, ' ')) + '</option>'; }).join('');
-      root.querySelectorAll('[data-hw-sort]').forEach(function (sel) { sel.innerHTML = sortHtml; sel.value = state.sortBy; });
+      var sorts = schema.catalog_sort_options || schema.simple_sort_options || schema.sort_options || ['title_az', 'word_count', 'recently_updated', 'most_followed'];
+      if (Array.isArray(schema.catalog_sort_options)) {
+        schema.catalog_sort_options.forEach(function (k) { CATALOG_SORTS[k] = 1; });
+      }
+      // Keep current discovery ranking even when it is not in the catalog Sort by list.
+      if (sorts.indexOf(state.sortBy) < 0 && (schema.simple_sort_options || []).indexOf(state.sortBy) < 0) {
+        state.sortBy = state.lane || defaultSort;
+      }
+      if (!state.lane) state.lane = isCatalogSort(state.sortBy) ? defaultSort : state.sortBy;
+      var sortHtml = '<option value="">List order · ' + esc(labels[state.lane] || state.lane || 'Trending') + '</option>';
+      sortHtml += sorts.map(function (s) { return '<option value="' + esc(s) + '">' + esc(labels[s] || s.replace(/_/g, ' ')) + '</option>'; }).join('');
+      root.querySelectorAll('[data-hw-sort]').forEach(function (sel) {
+        sel.innerHTML = sortHtml;
+        sel.value = isCatalogSort(state.sortBy) ? state.sortBy : '';
+        ensureSortDirControl(sel);
+      });
+      syncSortDirControl();
 
       renderStatus(schema);
       renderStoryCategory(schema);
@@ -889,7 +993,7 @@
     }
 
     function syncRankLanes() {
-      var key = String(state.sortBy || '');
+      var key = String(state.lane || state.sortBy || '');
       if (key === 'acclaim') key = 'critical';
       root.querySelectorAll('[data-hw-rank-lane]').forEach(function (btn) {
         var lane = String(btn.getAttribute('data-hw-rank-lane') || '');
@@ -897,6 +1001,16 @@
         btn.classList.toggle('is-active', on);
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
+      var labels = (state.schema && state.schema.sort_labels) || {};
+      root.querySelectorAll('[data-hw-sort]').forEach(function (sel) {
+        var rankingOpt = sel.querySelector('option[value=""]');
+        if (rankingOpt) {
+          rankingOpt.textContent = 'List order · ' + (labels[state.lane] || state.lane || 'Trending');
+        }
+        sel.value = isCatalogSort(state.sortBy) ? state.sortBy : '';
+        ensureSortDirControl(sel);
+      });
+      syncSortDirControl();
     }
 
     function parkOverlay(modal, homeRef) {
@@ -1001,15 +1115,84 @@
       syncOverlayOpenClass();
     }
 
-    function applySortBy(sortKey, fetchNow) {
-      var s = String(sortKey || '').replace(/-/g, '_');
+    function ensureSortDirControl(sel) {
+      if (!sel || !sel.parentNode) return;
+      var wrap = sel.parentNode.querySelector('[data-hw-sort-dir]');
+      if (wrap) return;
+      wrap = document.createElement('div');
+      wrap.className = 'hw-explore-toolbar__dir';
+      wrap.setAttribute('data-hw-sort-dir', '1');
+      wrap.setAttribute('role', 'group');
+      wrap.setAttribute('aria-label', 'Sort direction');
+      wrap.innerHTML = '<button type="button" class="hw-explore-toolbar__dir-btn" data-hw-sort-dir-btn="asc">Asc</button>'
+        + '<button type="button" class="hw-explore-toolbar__dir-btn" data-hw-sort-dir-btn="desc">Desc</button>';
+      if (sel.nextSibling) sel.parentNode.insertBefore(wrap, sel.nextSibling);
+      else sel.parentNode.appendChild(wrap);
+    }
+
+    function syncSortDirControl() {
+      var show = isCatalogSort(state.sortBy);
+      root.querySelectorAll('[data-hw-sort-dir]').forEach(function (wrap) {
+        wrap.hidden = !show;
+        var dir = state.sortDir || defaultSortDir(state.sortBy);
+        wrap.querySelectorAll('[data-hw-sort-dir-btn]').forEach(function (btn) {
+          var on = (btn.getAttribute('data-hw-sort-dir-btn') || '') === dir;
+          btn.classList.toggle('is-active', on);
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      });
+    }
+
+    function applyLane(laneKey, fetchNow) {
+      var s = String(laneKey || '').replace(/-/g, '_');
       if (!s) return;
-      state.sortBy = s;
-      root.querySelectorAll('[data-hw-sort]').forEach(function (sel) { sel.value = state.sortBy; });
+      state.lane = s;
+      /* Keep catalog Sort by when set; otherwise order by the new list. */
+      if (!isCatalogSort(state.sortBy)) {
+        state.sortBy = s;
+        state.sortDir = 'desc';
+      }
       syncRankLanes();
+      syncSortDirControl();
       renderAppliedChips();
       state.page = 1;
       if (fetchNow !== false) fetchStories();
+    }
+
+    function applyCatalogSort(sortKey, fetchNow) {
+      var s = String(sortKey || '').replace(/-/g, '_');
+      if (!s) {
+        state.sortBy = state.lane || defaultSort;
+        state.sortDir = 'desc';
+      } else {
+        var norm = normalizeSort(s, '');
+        state.sortBy = norm.sort;
+        state.sortDir = norm.dir;
+      }
+      syncRankLanes();
+      syncSortDirControl();
+      renderAppliedChips();
+      state.page = 1;
+      if (fetchNow !== false) fetchStories();
+    }
+
+    function applySortDir(dir, fetchNow) {
+      var d = String(dir || '').toLowerCase();
+      if (d !== 'asc' && d !== 'desc') return;
+      state.sortDir = d;
+      syncSortDirControl();
+      state.page = 1;
+      if (fetchNow !== false) fetchStories();
+    }
+
+    function applySortBy(sortKey, fetchNow) {
+      var s = String(sortKey || '').replace(/-/g, '_');
+      if (!s) {
+        applyCatalogSort('', fetchNow);
+        return;
+      }
+      if (isCatalogSort(s)) applyCatalogSort(s, fetchNow);
+      else applyLane(s, fetchNow);
     }
 
     function runKeywordSearch() {
@@ -1073,9 +1256,14 @@
         setFiltersOpen(false);
         return;
       }
+      var dirBtn = e.target.closest('[data-hw-sort-dir-btn]');
+      if (dirBtn) {
+        applySortDir(dirBtn.getAttribute('data-hw-sort-dir-btn') || '');
+        return;
+      }
       var laneBtn = e.target.closest('[data-hw-rank-lane]');
       if (laneBtn) {
-        applySortBy(laneBtn.getAttribute('data-hw-rank-lane') || '');
+        applyLane(laneBtn.getAttribute('data-hw-rank-lane') || '');
         return;
       }
       if (e.target.closest('[data-hw-clear-all]')) {
@@ -1219,7 +1407,7 @@
     root.addEventListener('change', function (e) {
       var t = e.target;
       if (t.matches('[data-hw-sort]')) {
-        applySortBy(t.value || defaultSort);
+        applyCatalogSort(t.value || '');
         return;
       }
       if (t.matches('[data-hw-per-page]')) {

@@ -83,13 +83,17 @@
   --hw-stage-content: 1600px;
   --hw-stage-cozy: 1480px;
   --hw-stage-rail: 1280px;
-  --hw-stage-pad: clamp(1rem, 3.5vw, 3.5rem);
-  --hw-stage-pad-sm: clamp(0.75rem, 2.5vw, 2rem);
+  /* Phone-first floor: never edge-flush; grows on tablet/desktop */
+  --hw-stage-pad: clamp(0.85rem, 3.5vw, 3.5rem);
+  --hw-stage-pad-sm: clamp(0.7rem, 2.5vw, 2rem);
   /* Side flanks reserved for ads when the viewport is wide enough */
   --hw-ad-rail: 200px;
   --hw-content-width: var(--hw-stage-content);
   --hw-page-pad: clamp(16px, 5vw, 72px);
   --hw-global-nav-h: 68px;
+  --hw-phone-top-h: 0px;
+  --hw-phone-tab-h: 0px;
+  --hw-phone-pad: var(--hw-stage-pad-sm);
 
   /*
    * Breakpoint reference tokens (documentation + JS parity).
@@ -130,21 +134,21 @@
   --hw-home-canvas-bg: var(--hw-canvas-bg);
   --hw-studio-canvas: var(--hw-canvas-bg);
 
-  /* Genre accents — badges/chips only */
-  --hw-genre-fantasy: #6b8f71;
+  /* Genre accents — richer chroma for chips / orbit seals / spines */
+  --hw-genre-fantasy: #4f7658;
   --hw-genre-scifi: #5b7fa5;
   --hw-genre-romance: #c47a8a;
-  --hw-genre-mystery: #8b7aad;
+  --hw-genre-mystery: #6b5f8a;
   --hw-genre-thriller: #8a3d45;
-  --hw-genre-horror: #8a3d3d;
+  --hw-genre-horror: #7a3d3d;
   --hw-genre-contemporary: #4f8f8a;
-  --hw-genre-historical: #b08a4a;
-  --hw-genre-comedy: #c4a84a;
+  --hw-genre-historical: #b7833d;
+  --hw-genre-comedy: #9a7a3a;
   --hw-genre-adventure: #3d7a6a;
   --hw-genre-action: #b85c28;
   --hw-genre-drama: #5c564e;
-  --hw-genre-literary: #d4cfc4;
-  --hw-genre-default: #b89c84;
+  --hw-genre-literary: #5c564e;
+  --hw-genre-default: #8a8379;
 
   /* Nav aliases */
   --hw-nav-text: var(--hw-text);
@@ -301,6 +305,55 @@ body a:not(#wpadminbar a) {
   filter: none;
   transform: none;
   box-shadow: none;
+}
+
+/*
+ * Kadence global.min.css paints every button/input orange on hover/focus/active:
+ *   background: var(--global-palette-btn-bg-hover);
+ *   color: var(--global-palette-btn-hover);
+ * That fills whole rows when a <button> is used as a section (post bodies, chips).
+ * Specificity stays below classed component hovers (e.g. .hw-btn--primary:hover).
+ */
+body button:hover,
+body button:focus,
+body button:active,
+body .button:hover,
+body .button:focus,
+body .button:active,
+body .wp-block-button__link:hover,
+body .wp-block-button__link:focus,
+body .wp-block-button__link:active,
+body .wp-element-button:hover,
+body .wp-element-button:focus,
+body .wp-element-button:active,
+body .kb-button:hover,
+body .kb-button:focus,
+body .kb-button:active,
+body input[type="button"]:hover,
+body input[type="button"]:focus,
+body input[type="button"]:active,
+body input[type="reset"]:hover,
+body input[type="reset"]:focus,
+body input[type="reset"]:active,
+body input[type="submit"]:hover,
+body input[type="submit"]:focus,
+body input[type="submit"]:active {
+  background: transparent;
+  background-image: none;
+  color: inherit;
+  box-shadow: none;
+}
+
+body .hw-btn--primary:hover,
+body .hw-btn--primary:focus,
+body .hw-btn--primary:focus-visible,
+body .hw-btn--primary:active,
+body a.hw-btn--primary:hover,
+body a.hw-btn--primary:focus,
+body a.hw-btn--primary:active {
+  background: var(--hw-flame-deep, var(--hw-accent-strong, #8f4027));
+  background-image: none;
+  color: #fff;
 }
 
 :where(

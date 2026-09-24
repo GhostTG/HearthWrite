@@ -124,7 +124,7 @@
   min-height: clamp(16rem, 28vw, 22rem);
   overflow: hidden;
   border-radius: clamp(1rem, 1.4vw, 1.35rem);
-  background: #12100e;
+  background: var(--hw-stage-floor, #12100e);
   border: 1px solid color-mix(in srgb, var(--hw-border, #d9cfc4) 35%, #1c1612 65%);
   box-shadow:
     0 18px 36px rgba(33, 27, 22, 0.14),
@@ -171,7 +171,7 @@
   pointer-events: none;
   background:
     linear-gradient(90deg, rgba(10, 8, 7, 0.78) 0%, rgba(10, 8, 7, 0.42) 42%, rgba(10, 8, 7, 0.12) 72%, transparent 100%),
-    linear-gradient(180deg, transparent 28%, rgba(8, 6, 5, 0.55) 72%, rgba(8, 6, 5, 0.82) 100%);
+    linear-gradient(180deg, transparent 48%, rgba(8, 6, 5, 0.28) 82%, rgba(8, 6, 5, 0.5) 100%);
 }
 
 .hw-genre-spotlight__copy {
@@ -339,48 +339,129 @@
 }
 
 @media (max-width: 720px) {
-  .hw-genre-spotlight__stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .hw-genre-spotlight__toolbar {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .hw-genre-spotlight__shuffle {
+    padding: 0.48rem 0.75rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.03em;
   }
 
   .hw-genre-spotlight__tab-label {
     font-size: 0.8rem;
   }
 
+  /* Magnetic genre chips — one settles under the toolbar center */
   .hw-genre-spotlight__tabs {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x;
-    padding-bottom: 0.2rem;
-    scrollbar-width: thin;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 35%;
+    gap: 0.55rem;
+    padding: 0.15rem max(1rem, 28%) 0.35rem;
+    scrollbar-width: none;
+  }
+
+  .hw-genre-spotlight__tabs::-webkit-scrollbar {
+    display: none;
   }
 
   .hw-genre-spotlight__tab {
     flex: 0 0 auto;
+    min-height: 44px;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+  .hw-genre-spotlight__aside {
+    min-height: 9.5rem;
+  }
+
+  .hw-genre-spotlight__sub,
+  .hw-genre-spotlight__tagline,
+  .hw-genre-spotlight__desc {
+    display: none;
+  }
+
+  .hw-genre-spotlight__name {
+    font-size: 1.45rem;
+  }
+
+  .hw-genre-spotlight__cta {
+    min-height: 44px;
   }
 
   .hw-genre-spotlight__rail-nav {
     display: none;
   }
 
+  /* Compact story rail under genre art — start-aligned, denser cards */
   .hw-genre-spotlight__rail-wrap--touch .hw-genre-spotlight__viewport {
+    --hw-genre-card-w: min(8.15rem, 38vw);
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+    scroll-padding-inline: 0;
+  }
+
+  .hw-genre-spotlight__rail-wrap--touch .hw-genre-spotlight__viewport::-webkit-scrollbar {
+    display: none;
   }
 
   .hw-genre-spotlight__rail-wrap--touch .hw-genre-spotlight__track {
     transform: none !important;
+    padding-inline: 0 0.85rem;
+    gap: 0.65rem;
   }
 
   .hw-genre-spotlight__rail-wrap--touch .hw-genre-spotlight__item {
-    width: min(10.75rem, 46vw);
-    flex-basis: min(10.75rem, 46vw);
+    width: var(--hw-genre-card-w);
+    flex-basis: var(--hw-genre-card-w);
     scroll-snap-align: start;
+    scroll-snap-stop: normal;
+  }
+
+  .hw-genre-spotlight__rail-wrap--touch .hw-story-card__title {
+    font-size: 0.82rem;
+    line-height: 1.2;
+  }
+
+  .hw-genre-spotlight__rail-wrap--touch .hw-story-card__meta {
+    font-size: 0.68rem;
+  }
+
+  /* Compact four-up stats on one phone row */
+  .hw-genre-spotlight__stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.35rem;
+    padding: 0.65rem 0.55rem;
+  }
+
+  .hw-genre-spotlight__stat {
+    gap: 0.1rem;
+    text-align: center;
+  }
+
+  .hw-genre-spotlight__stat-label {
+    font-size: 0.55rem;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+  }
+
+  .hw-genre-spotlight__stat-value {
+    font-size: 0.95rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
   }
 }
 

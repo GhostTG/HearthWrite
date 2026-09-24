@@ -10,6 +10,8 @@ export type ShelfSceneProps = {
   role?: string;
   "aria-label"?: string;
   trackWidth?: number | string;
+  /** Cover-facing row (Continue) vs spine-facing POC shelf. */
+  variant?: "spine" | "covers";
 };
 
 /**
@@ -23,8 +25,15 @@ export function ShelfScene({
   role = "list",
   "aria-label": ariaLabel,
   trackWidth,
+  variant = "spine",
 }: ShelfSceneProps) {
-  const rootClass = ["hw-shelf-scene", className.trim()].filter(Boolean).join(" ");
+  const rootClass = [
+    "hw-shelf-scene",
+    variant === "covers" ? "hw-shelf-scene--covers" : "",
+    className.trim(),
+  ]
+    .filter(Boolean)
+    .join(" ");
   const trackStyle = {
     ...(trackWidth != null ? { width: trackWidth } : null),
     ...style,

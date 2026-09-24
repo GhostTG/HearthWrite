@@ -409,6 +409,12 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 <div class="hw-chapter-main__meta">
                     <span><?php echo $icon_clock; ?><?php echo esc_html(sprintf(__('%d min read', 'default'), $read_min)); ?></span>
                     <span><?php echo $icon_cal; ?><?php echo esc_html($date); ?></span>
+                </div>
+                <div class="hw-chapter-main__ornament" aria-hidden="true"><span></span><span class="hw-chapter-main__ornament-icon">✦</span><span></span></div>
+                <div class="hw-chapter-body hw-reader-content" data-hw-reader-article>
+                    <?php echo $chapter_content; ?>
+                </div>
+                <div class="hw-chapter-end-actions">
                     <span class="hw-chapter-main__meta-like-wrap">
                         <button type="button" class="hw-chapter-main__meta-like hw-chapter-like-button<?php echo $chapter_liked ? ' is-active' : ''; ?>" data-chapter-like-button data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" aria-pressed="<?php echo $chapter_liked ? 'true' : 'false'; ?>" title="<?php echo esc_attr__('Like chapter', 'default'); ?>" aria-label="<?php echo esc_attr__('Like chapter', 'default'); ?>">
                             <?php echo $icon_heart; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -417,10 +423,6 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                         </button>
                     </span>
                     <span class="hw-chapter-main__meta-comments"><?php echo $icon_chat; ?><span data-chapter-comment-count><?php echo esc_html(number_format_i18n($comment_count)); ?></span></span>
-                </div>
-                <div class="hw-chapter-main__ornament" aria-hidden="true"><span></span><span class="hw-chapter-main__ornament-icon">✦</span><span></span></div>
-                <div class="hw-chapter-body hw-reader-content" data-hw-reader-article>
-                    <?php echo $chapter_content; ?>
                 </div>
                 <?php echo hw_chapter_reader_render_discussion_section($chapter_id, $comment_count); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <span class="hw-reader-chapter-sentinel" data-hw-chapter-sentinel aria-hidden="true"></span>

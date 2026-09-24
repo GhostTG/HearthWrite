@@ -430,6 +430,78 @@ if (!function_exists('hw_social_community_seed_assets')) {
     }
 }
 
+if (!function_exists('hw_social_community_upload_image')) {
+    /**
+     * @param string $file_key $_FILES key (`cover` or `icon`)
+     * @return int|WP_Error Attachment ID, or 0 when no file was sent.
+     */
+    function hw_social_community_upload_image($file_key) {
+        $file_key = sanitize_key((string) $file_key);
+        if ($file_key === '' || empty($_FILES[$file_key]) || empty($_FILES[$file_key]['name'])) {
+            return 0;
+        }
+        $err = (int) ($_FILES[$file_key]['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($err === UPLOAD_ERR_NO_FILE) {
+            return 0;
+        }
+        if ($err !== UPLOAD_ERR_OK) {
+            return new WP_Error('upload', 'Could not upload that image.');
+        }
+        $type = (string) ($_FILES[$file_key]['type'] ?? '');
+        $filename = (string) ($_FILES[$file_key]['name'] ?? '');
+        $checked = wp_check_filetype($filename);
+        $allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        if (!in_array($type, $allowed, true) && !in_array((string) ($checked['type'] ?? ''), $allowed, true)) {
+            return new WP_Error('upload', 'Use a JPG, PNG, WebP, or GIF.');
+        }
+        if ((int) ($_FILES[$file_key]['size'] ?? 0) > 4 * 1024 * 1024) {
+            return new WP_Error('upload', 'Image must be 4MB or smaller.');
+        }
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        require_once ABSPATH . 'wp-admin/includes/media.php';
+        require_once ABSPATH . 'wp-admin/includes/image.php';
+        $id = media_handle_upload($file_key, 0);
+        if (is_wp_error($id)) {
+            return $id;
+        }
+        return (int) $id;
+    }
+}
+
+if (!function_exists('hw_social_communities_last_active_map')) {
+    /**
+     * Latest visible post time per community (one query).
+     *
+     * @param int[] $ids
+     * @return array<int,string>
+     */
+    function hw_social_communities_last_active_map(array $ids) {
+        global $wpdb;
+        $clean = [];
+        foreach ($ids as $id) {
+            $id = absint($id);
+            if ($id > 0) {
+                $clean[$id] = $id;
+            }
+        }
+        if (!$clean) {
+            return [];
+        }
+        $posts = hw_social_v2_table('hw_social_posts');
+        $in = implode(',', array_map('intval', array_values($clean)));
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $rows = $wpdb->get_results(
+            "SELECT community_id, MAX(created_at) AS last_active_at FROM {$posts} WHERE community_id IN ({$in}) AND status = 'visible' GROUP BY community_id",
+            ARRAY_A
+        );
+        $map = [];
+        foreach ((array) $rows as $row) {
+            $map[(int) $row['community_id']] = (string) $row['last_active_at'];
+        }
+        return $map;
+    }
+}
+
 if (!function_exists('hw_social_community_dto')) {
     /**
      * @param array<string,mixed> $row
@@ -542,6 +614,7 @@ if (!function_exists('hw_social_community_dto')) {
             'role' => $role,
             'muted_until' => $muted_until,
             'url' => home_url('/communities/?hw_community=' . rawurlencode((string) ($row['slug'] ?? ''))),
+            'last_active_at' => (string) ($row['last_active_at'] ?? $row['updated_at'] ?? $row['created_at'] ?? ''),
         ];
     }
 }
@@ -635,7 +708,7 @@ if (!function_exists('hw_social_community_leave')) {
 
 if (!function_exists('hw_social_community_create')) {
     /**
-     * @param array{name:string,description?:string,category_key?:string,rules?:array<int,string>} $args
+     * @param array{name:string,description?:string,category_key?:string,rules?:array<int,string>,cover_id?:int,icon_id?:int,story_id?:int} $args
      * @return int|WP_Error
      */
     function hw_social_community_create($user_id, array $args) {
@@ -696,8 +769,8 @@ if (!function_exists('hw_social_community_create')) {
                 'slug' => $slug,
                 'name' => $name,
                 'description' => sanitize_textarea_field((string) ($args['description'] ?? '')),
-                'cover_id' => 0,
-                'icon_id' => 0,
+                'cover_id' => absint($args['cover_id'] ?? 0),
+                'icon_id' => absint($args['icon_id'] ?? 0),
                 'category_key' => sanitize_key((string) ($args['category_key'] ?? 'writing')) ?: 'writing',
                 'owner_id' => $user_id,
                 'status' => 'active',
@@ -1102,7 +1175,7 @@ if (!function_exists('hw_social_community_user_can')) {
 
 if (!function_exists('hw_social_community_update')) {
     /**
-     * @param array{name?:string,description?:string,category_key?:string,rules?:array<int,string>} $args
+     * @param array{name?:string,description?:string,category_key?:string,rules?:array<int,string>,cover_id?:int,icon_id?:int} $args
      * @return true|WP_Error
      */
     function hw_social_community_update($community_id, $user_id, array $args) {
@@ -1134,6 +1207,14 @@ if (!function_exists('hw_social_community_update')) {
         if (array_key_exists('category_key', $args)) {
             $update['category_key'] = sanitize_key((string) $args['category_key']) ?: 'writing';
             $formats[] = '%s';
+        }
+        if (array_key_exists('cover_id', $args)) {
+            $update['cover_id'] = absint($args['cover_id']);
+            $formats[] = '%d';
+        }
+        if (array_key_exists('icon_id', $args)) {
+            $update['icon_id'] = absint($args['icon_id']);
+            $formats[] = '%d';
         }
         if (array_key_exists('rules', $args) && is_array($args['rules'])) {
             $rules = [];

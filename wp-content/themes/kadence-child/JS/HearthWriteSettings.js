@@ -41,7 +41,15 @@
       p.hidden = !on;
     });
     navLinks.forEach(function (a) {
-      a.classList.toggle('is-active', a.getAttribute('data-hw-settings-nav') === target);
+      var on = a.getAttribute('data-hw-settings-nav') === target;
+      a.classList.toggle('is-active', on);
+      if (on && typeof a.scrollIntoView === 'function') {
+        try {
+          a.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        } catch (err) {
+          a.scrollIntoView(false);
+        }
+      }
     });
   }
 

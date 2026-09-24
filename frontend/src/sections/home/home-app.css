@@ -5,18 +5,29 @@
    */
   --hw-home-cover-aspect: var(--hw-card-aspect, 2 / 3);
 
-  --hw-home-stage: 1920px;
+  --hw-home-stage: 1600px;
   --hw-stage-wide: var(--hw-home-stage);
-  --hw-stage-usable: min(var(--hw-home-stage), calc(100vw - 1.15rem));
-  --hw-home-section-gap: clamp(0.55rem, 0.85vw, 0.75rem);
+  --hw-stage-usable: min(var(--hw-home-stage), 100%);
+  --hw-home-section-gap: clamp(0.85rem, 1.4vw, 1.25rem);
   --hw-section-gap: var(--hw-home-section-gap);
 
-  --hw-home-top-inset: 0.4rem;
-  /* Peek of page under mid so weekly prompt / continue bottoms are visible. */
-  --hw-home-first-bottom-gap: clamp(1.5rem, 3.5vh, 2.25rem);
-  /* First paint: hero + continue + prompt fill nearly the load screen (60/40). */
+  /* Quiet section shells — nearly canvas, soft lift only */
+  --hw-home-shell-bg: color-mix(in srgb, var(--hw-elevated) 14%, var(--hw-bg));
+  --hw-home-shell-border: color-mix(in srgb, var(--hw-border) 18%, transparent);
+  --hw-home-shell-radius: 1.25rem;
+  --hw-home-shell-pad: clamp(0.7rem, 1vw, 0.95rem);
+  --hw-home-shell-shadow:
+    0 1px 0 color-mix(in srgb, #fff 35%, transparent),
+    0 8px 20px rgba(33, 27, 22, 0.035),
+    0 2px 6px rgba(33, 27, 22, 0.025);
+
+  --hw-home-top-inset: 0.45rem;
+  /* First viewport = hero + popular only (all resolutions). */
   --hw-home-first-h: calc(
-    100svh - var(--hw-global-nav-h) - var(--hw-home-top-inset) - var(--hw-home-first-bottom-gap)
+    100svh
+    - var(--hw-global-nav-h)
+    - var(--hw-home-top-inset)
+    - var(--wp-admin--admin-bar--height, 0px)
   );
 
   /* Homepage type scale */
@@ -24,7 +35,7 @@
   --hw-home-title: clamp(0.95rem, 0.86rem + 0.3vw, 1.1rem);
   --hw-home-meta: clamp(0.74rem, 0.68rem + 0.18vw, 0.86rem);
   --hw-home-body: clamp(0.88rem, 0.82rem + 0.22vw, 0.98rem);
-  --hw-home-display: clamp(2.05rem, 1.4rem + 1.6vw, 2.95rem);
+  --hw-home-display: clamp(2.15rem, 1.35rem + 2.2vw, 3.45rem);
 
   position: relative;
   display: flex;
@@ -44,17 +55,18 @@
   overflow-x: clip;
 }
 
-.hw-home-app--coverflow {
-  background: transparent;
-  background-image: none;
-  /* Peeks sit outside the stage; don't clip them. */
+.hw-home-app--evening-desk {
+  background:
+    radial-gradient(ellipse 45% 40% at 88% 8%, rgba(var(--hw-accent-rgb), 0.12), transparent 55%),
+    radial-gradient(ellipse 50% 32% at 10% 6%, rgba(201, 168, 130, 0.08), transparent 50%),
+    transparent;
   overflow-x: visible;
 }
 
 .hw-home-app__stage {
   display: flex;
   flex-direction: column;
-  gap: clamp(1.5rem, 2.5vw, 2.35rem);
+  gap: clamp(1.35rem, 2.2vw, 2rem);
   width: 100%;
   max-width: var(--hw-stage-usable);
   margin-inline: auto;
@@ -62,346 +74,418 @@
   container-name: hw-home-stage;
 }
 
-/*
- * First viewport: smaller carousel → streak banner → continue | prompt.
- */
 .hw-home-first-view {
+  /*
+   * Width-only desk scale:
+   *   SMALL    < 1920  — short Popular, larger hero Continue
+   *   STANDARD = 1920  — shorter hero, taller Popular rail
+   *   LARGE    > 1920  — tallest Popular; Continue cover fills book
+   */
+  --hw-home-popular-h: clamp(12.5rem, 17vh, 15rem);
   display: grid;
-  grid-template-rows: minmax(0, 5.75fr) auto minmax(0, 4.25fr);
-  gap: var(--hw-home-section-gap);
+  grid-template-rows: minmax(0, 1fr) var(--hw-home-popular-h);
+  gap: clamp(0.55rem, 0.9vw, 0.85rem);
   width: 100%;
   height: var(--hw-home-first-h);
   max-height: var(--hw-home-first-h);
   min-height: 0;
-  overflow: visible;
+  overflow: hidden;
 }
 
-.hw-home-first-view__hero {
-  display: flex;
+.hw-home-first-view > [data-hw-section="home.evening-desk"] {
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.hw-home-app .hw-home-popular {
   width: 100%;
   min-width: 0;
   min-height: 0;
-  max-height: 100%;
-  overflow: visible;
-}
-
-.hw-home-first-view__hero > [data-hw-section="home.hero"] {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-}
-
-.hw-home-first-view > [data-hw-section="home.streak"] {
-  width: 100%;
-  min-height: 0;
-  flex-shrink: 0;
-}
-
-.hw-home-first-view__mid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(13rem, 0.88fr);
-  gap: clamp(0.85rem, 1.3vw, 1.25rem);
-  align-items: stretch;
-  width: 100%;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
-}
-
-.hw-home-first-view__mid > [data-hw-section="home.continue"],
-.hw-home-first-view__mid > [data-hw-section="home.prompt"] {
-  min-height: 0;
-  height: 100%;
-  max-height: 100%;
-  overflow: hidden;
-}
-
-.hw-home-below {
-  --hw-home-below-h: clamp(28rem, 46vh, 34rem);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-  gap: clamp(1rem, 1.8vw, 1.75rem);
-  align-items: stretch;
-  width: 100%;
-  height: var(--hw-home-below-h);
-  min-height: var(--hw-home-below-h);
-  max-height: var(--hw-home-below-h);
-}
-
-.hw-home-below > [data-hw-section="home.latest"],
-.hw-home-below > [data-hw-section="home.discovery"] {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  max-height: 100%;
-}
-
-.hw-home-below > [data-hw-section="home.latest"] {
-  overflow: hidden;
-}
-
-.hw-home-below > [data-hw-section="home.discovery"] {
-  /* Rail pills hover-slide past the column — don't clip them. */
-  overflow: visible;
-}
-
-.hw-home-app .hw-continue-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
-  container-type: size;
-  container-name: hw-home-continue;
-}
-
-.hw-home-app .hw-continue-section__grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(0.65rem, 1vw, 0.95rem);
-  width: 100%;
-  flex: 1 1 auto;
-  min-height: 0;
-  align-content: start;
-  justify-items: start;
-}
-
-.hw-home-app .hw-continue-card {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  min-height: 0;
-}
-
-/*
- * Covers stay 2:3: size from available height, never stretch width independently.
- */
-.hw-home-app .hw-continue-card__cover-wrap {
-  aspect-ratio: var(--hw-home-cover-aspect);
-  width: min(100%, calc((100cqh - 3.35rem) * 2 / 3));
-  height: auto;
-  max-width: 100%;
-  max-height: calc(100cqh - 3.35rem);
-  border-radius: var(--hw-radius-md, 0.8rem);
-  overflow: hidden;
-}
-
-.hw-home-app .hw-continue-card__title {
-  margin-top: 0.4rem;
-  font-size: var(--hw-home-title);
-}
-
-.hw-home-app .hw-continue-card__progress-line {
-  margin-top: 0.1rem;
-  font-size: var(--hw-home-meta);
-}
-
-.hw-home-app .hw-continue-card__bar {
-  margin-top: 0.35rem;
-  height: 0.15rem;
-}
-
-/* Prompt shares the mid-band height with continue — bottoms align */
-.hw-home-app .hw-weekly-prompt-panel {
-  min-height: 0 !important;
-  height: 100%;
-  max-height: 100%;
-  box-sizing: border-box;
-}
-
-.hw-home-app .hw-weekly-prompt-panel__copy {
-  gap: 0.3rem;
-  padding: clamp(0.7rem, 1.1vw, 1rem);
-  max-width: min(100%, 20rem);
   height: 100%;
   box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
-.hw-home-app .hw-weekly-prompt-panel .hw-weekly-prompt-panel__title {
-  font-size: clamp(1.15rem, 0.95rem + 0.65vw, 1.5rem);
-}
-
-.hw-home-app .hw-weekly-prompt-panel__cta.hw-btn {
-  width: 100%;
-  max-width: none;
-  min-height: 3.15rem;
-  margin-top: auto;
-  padding: 0.85rem 1.05rem 0.85rem 1.15rem;
-  font-size: clamp(0.92rem, 0.84rem + 0.25vw, 1.05rem);
-}
-
-.hw-home-app .hw-weekly-prompt-panel__footer {
+.hw-home-app .hw-home-popular .hw-story-card__stats {
   display: none;
 }
 
-.hw-home-app .hw-weekly-prompt-panel__door {
-  width: min(90%, 23rem);
-  height: 128%;
-  right: -8%;
-  bottom: -5%;
+/* Popular card chrome — small / standard / large (width-only). */
+.hw-home-app .hw-home-popular__item {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
 }
 
-.hw-home-app .hw-weekly-prompt-panel__excerpt {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.hw-home-app .hw-home-popular__item .hw-story-card--layout-rail {
+  width: 100%;
+  max-width: none;
+  height: auto;
 }
 
-.hw-home-app .hw-latest-updates,
-.hw-home-app .hw-latest-updates__panel {
+.hw-home-app .hw-home-popular__item .hw-story-card__cover {
+  aspect-ratio: var(--hw-home-cover-aspect, 2 / 3);
+  width: 100%;
+  height: auto;
+}
+
+/* Modal path only — never show hover blurbs on Popular. */
+.hw-home-app .hw-home-popular .hw-story-card__blurb {
+  display: none;
+}
+
+.hw-home-app .hw-home-popular .hw-story-card__rank {
+  display: none;
+}
+
+.hw-home-app .hw-home-popular .hw-home-popular__item .hw-story-card__body {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0.18rem;
+  padding-bottom: 0;
+  gap: 0.04rem;
+}
+
+.hw-home-app .hw-home-popular .hw-home-popular__item .hw-story-card__title {
+  margin: 0;
+}
+
+.hw-home-app .hw-home-popular .hw-home-popular__item .hw-story-card__meta {
+  margin: 0;
+}
+
+.hw-home-app .hw-home-popular--standard .hw-home-popular__item .hw-story-card__title,
+.hw-home-app .hw-home-popular--large .hw-home-popular__item .hw-story-card__title {
+  font-size: clamp(0.78rem, 0.72rem + 0.16vw, 0.92rem);
+  line-height: 1.22;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.hw-home-app .hw-home-popular--standard .hw-home-popular__item .hw-story-card__meta,
+.hw-home-app .hw-home-popular--large .hw-home-popular__item .hw-story-card__meta {
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.hw-home-app .hw-home-popular--small .hw-home-popular__item .hw-story-card__title {
+  font-size: clamp(0.66rem, 0.62rem + 0.1vw, 0.76rem);
+  line-height: 1.18;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.hw-home-app .hw-home-popular--small .hw-home-popular__item .hw-story-card__meta {
+  font-size: 0.6rem;
+  line-height: 1.15;
+}
+
+.hw-home-app .hw-home-popular__viewport {
+  padding-bottom: 0.25rem;
+}
+
+.hw-home-app .hw-home-popular__titles .hw-text--title {
+  font-size: clamp(1.05rem, 0.9rem + 0.4vw, 1.3rem);
+}
+
+.hw-home-app .hw-home-popular__nav-btn {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+/* Quiet section shells — soft lift, not parchment slabs. */
+.hw-home-app .hw-home-slot {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--hw-home-shell-pad);
+  border-radius: var(--hw-home-shell-radius);
+  border: 1px solid var(--hw-home-shell-border);
+  background: var(--hw-home-shell-bg);
+  box-shadow: var(--hw-home-shell-shadow);
+}
+
+.hw-home-mid-pair {
+  --hw-home-mid-h: 42rem;
+  --hw-home-tags-h: 9.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1rem, 1.8vw, 1.75rem);
+  align-items: stretch;
+  width: 100%;
+  height: var(--hw-home-mid-h);
+  min-height: var(--hw-home-mid-h);
+  max-height: var(--hw-home-mid-h);
+}
+
+.hw-home-mid-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
   height: 100%;
   min-height: 0;
-  max-height: 100%;
-  flex: 1 1 auto;
 }
 
-.hw-home-app .hw-latest-updates__panel {
+.hw-home-slot--gems {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
 
-.hw-home-app .hw-latest-updates__list {
-  gap: 0.3rem;
+.hw-home-slot--gems .hw-hidden-gems {
+  flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  justify-content: flex-start;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
-.hw-home-app .hw-genre-explorer,
-.hw-home-app .hw-genre-explorer__shell {
+.hw-home-slot--gems .hw-hidden-gems__head {
+  flex-shrink: 0;
+}
+
+.hw-home-slot--gems .hw-hidden-gems__panel {
+  /* Fill remaining slot — no dead band under the inner panel. */
+  flex: 1 1 auto;
+  height: auto;
   min-height: 0;
-  max-height: 100%;
-  overflow: visible;
+  max-height: none;
+  --hw-gem-panel-h: 100%;
+}
+
+.hw-home-app .hw-home-slot--spine {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.hw-home-app .hw-home-slot--tags {
+  flex: 0 0 var(--hw-home-tags-h);
+  height: var(--hw-home-tags-h);
+  max-height: var(--hw-home-tags-h);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.hw-home-slot--latest {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.hw-home-slot--tags .hw-popular-tags {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.hw-home-slot--tags .hw-popular-tags__list {
+  flex: 0 1 auto;
+  align-content: flex-start;
+  align-items: flex-start;
+  gap: 0.28rem 0.45rem;
+  min-height: 0;
+  overflow: hidden;
+  scrollbar-width: none;
+}
+
+.hw-home-slot--latest .hw-latest-updates,
+.hw-home-slot--latest .hw-latest-updates__panel {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.hw-home-slot--latest .hw-latest-updates__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  scrollbar-width: none;
+}
+
+.hw-home-slot--tags .hw-popular-tags__list::-webkit-scrollbar,
+.hw-home-slot--latest .hw-latest-updates__list::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Latest titles — quieter, less bulky. */
+.hw-home-app .hw-latest-updates__story,
+.hw-home-app .hw-latest-updates__story.hw-text--title {
+  font-family: var(--hw-font-ui, system-ui, sans-serif);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.22;
 }
 
 .hw-home-app .hw-latest-updates__row {
-  padding: 0.32rem 0.1rem;
-  gap: 0.65rem;
-  min-height: 3.15rem;
+  min-height: 2.85rem;
+  padding: 0.28rem 0.1rem;
+  gap: 0.55rem;
 }
 
 .hw-home-app .hw-latest-updates__cover {
-  width: 2.75rem;
-  aspect-ratio: var(--hw-home-cover-aspect);
-  height: auto;
-  border-radius: 0.35rem;
+  width: 2.4rem;
 }
 
 .hw-home-app [data-hw-section="home.cta"] {
   margin-top: 0.15rem;
+  width: 100%;
+  min-width: 0;
 }
 
 .hw-home-app .hw-home-cta {
   border-radius: clamp(1.1rem, 1.6vw, 1.65rem);
 }
 
-@media (min-width: 1920px) {
+@media (min-width: 1681px) {
+  .hw-home-app {
+    --hw-home-stage: 1680px;
+  }
+
+  .hw-home-mid-pair {
+    --hw-home-mid-h: 44rem;
+    --hw-home-tags-h: 13rem;
+  }
+}
+
+/* STANDARD: exactly 1920 wide — shorter hero, taller Popular */
+@media (min-width: 1920px) and (max-width: 1920px) {
+  .hw-home-app {
+    --hw-home-stage: 1760px;
+  }
+
   .hw-home-app.hw-stage--ad-aware {
     --hw-stage-usable: min(
       var(--hw-home-stage),
       calc(100vw - 2 * var(--hw-ad-rail))
     );
   }
+
+  .hw-home-first-view {
+    --hw-home-popular-h: clamp(22rem, 27vh, 25.5rem);
+  }
+
+  .hw-home-mid-pair {
+    --hw-home-mid-h: 46rem;
+  }
+}
+
+/* LARGE: wider than 1920 */
+@media (min-width: 1921px) {
+  .hw-home-app {
+    --hw-home-stage: 1760px;
+  }
+
+  .hw-home-app.hw-stage--ad-aware {
+    --hw-stage-usable: min(
+      var(--hw-home-stage),
+      calc(100vw - 2 * var(--hw-ad-rail))
+    );
+  }
+
+  .hw-home-first-view {
+    --hw-home-popular-h: clamp(28rem, 36vh, 34rem);
+  }
+
+  .hw-home-mid-pair {
+    --hw-home-mid-h: 46rem;
+  }
+}
+
+/* SMALL short viewports: shrink Popular further so Continue hero grows. */
+@media (max-width: 1919px) and (max-height: 900px) and (min-width: 981px) {
+  .hw-home-first-view {
+    --hw-home-popular-h: clamp(11rem, 18vh, 12.75rem);
+  }
 }
 
 @media (max-width: 980px) {
   .hw-home-first-view {
+    grid-template-rows: auto auto;
     height: auto;
     max-height: none;
     overflow: visible;
-    grid-template-rows: auto auto auto;
   }
 
-  .hw-home-first-view__hero {
+  .hw-home-app .hw-home-popular {
     height: auto;
     max-height: none;
-  }
-
-  .hw-home-first-view__mid {
-    grid-template-columns: 1fr;
-    height: auto;
-  }
-
-  .hw-home-first-view__mid > [data-hw-section="home.continue"],
-  .hw-home-first-view__mid > [data-hw-section="home.prompt"] {
-    height: auto;
-  }
-
-  .hw-home-app .hw-continue-section {
-    height: auto;
     overflow: visible;
-    container-type: inline-size;
   }
 
-  .hw-home-app .hw-continue-card__cover-wrap {
-    aspect-ratio: var(--hw-home-cover-aspect);
-    width: min(100%, 8rem);
-    height: auto;
-    max-height: none;
-  }
-
-  .hw-home-app .hw-weekly-prompt-panel {
-    min-height: 13rem !important;
-    height: auto;
-  }
-
-  .hw-home-below {
+  .hw-home-app .hw-home-mid-pair {
     grid-template-columns: 1fr;
     height: auto;
     min-height: 0;
     max-height: none;
   }
 
-  .hw-home-below > [data-hw-section="home.latest"],
-  .hw-home-below > [data-hw-section="home.discovery"] {
+  .hw-home-app .hw-home-mid-stack {
+    height: auto;
+  }
+
+  .hw-home-app .hw-home-slot--gems,
+  .hw-home-app .hw-home-slot--tags,
+  .hw-home-app .hw-home-slot--latest {
+    height: auto;
     max-height: none;
+    flex: 0 0 auto;
     overflow: visible;
   }
 
-  .hw-home-app .hw-latest-updates__list {
-    overflow-y: visible;
+  .hw-home-app .hw-home-slot--tags {
+    height: auto;
+    max-height: none;
   }
 
-  .hw-home-app .hw-genre-explorer__shell {
-    min-height: clamp(20rem, 52vw, 28rem);
+  .hw-home-app .hw-home-slot--tags .hw-popular-tags__list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .hw-home-app .hw-home-slot--tags .hw-popular-tags,
+  .hw-home-app .hw-home-slot--latest .hw-latest-updates,
+  .hw-home-app .hw-home-slot--latest .hw-latest-updates__panel,
+  .hw-home-app .hw-home-slot--latest .hw-latest-updates__list {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 720px) {
+  .hw-home-app .hw-home-slot--tags {
+    display: none;
   }
 }
 
 @media (max-width: 640px) {
   .hw-home-app {
-    padding-inline: 0.7rem;
-    padding-bottom: var(--hw-space-2xl);
-  }
-
-  .hw-home-first-view__hero {
-    height: auto;
-    max-height: none;
-  }
-
-  .hw-home-app .hw-continue-section__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .hw-home-app .hw-continue-card__cover-wrap {
-    width: 100%;
-  }
-
-  .hw-home-app .hw-weekly-prompt-panel {
-    min-height: 0 !important;
-  }
-
-  .hw-home-app .hw-weekly-prompt-panel__door {
-    width: min(70%, 16rem);
-    height: 110%;
-    opacity: 0.55;
-  }
-
-  .hw-home-app .hw-genre-explorer__shell {
-    min-height: 0;
+    padding-inline: 0.65rem;
   }
 }

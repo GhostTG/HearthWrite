@@ -109,7 +109,9 @@ if (!function_exists('hw_communities_prepare_react_island_assets')) {
         wp_enqueue_script('hw-communities-boot');
         $boot = array_merge(hw_social_boot_common(), [
             'restCommunities' => rest_url('hw/v1/social/communities'),
+            'restPosts' => rest_url('hw/v1/social/posts'),
             'communitySlug' => isset($_GET['hw_community']) ? sanitize_title(wp_unslash((string) $_GET['hw_community'])) : '',
+            'postId' => isset($_GET['hw_post']) ? absint(wp_unslash((string) $_GET['hw_post'])) : 0,
         ]);
         wp_add_inline_script('hw-communities-boot', 'window.HearthwriteCommunities=' . wp_json_encode($boot) . ';', 'before');
         if (function_exists('hw_frontend_enqueue_island')) {
@@ -182,6 +184,8 @@ if (!function_exists('hw_feed_prepare_react_island_assets')) {
         $boot = array_merge(hw_social_boot_common(), [
             'restFeed' => rest_url('hw/v1/social/feed'),
             'restCommunities' => rest_url('hw/v1/social/communities'),
+            'restPosts' => rest_url('hw/v1/social/posts'),
+            'postId' => isset($_GET['hw_post']) ? absint(wp_unslash((string) $_GET['hw_post'])) : 0,
         ]);
         wp_add_inline_script('hw-feed-boot', 'window.HearthwriteFeed=' . wp_json_encode($boot) . ';', 'before');
         if (function_exists('hw_frontend_enqueue_island')) {
@@ -397,6 +401,20 @@ add_filter('body_class', static function ($classes) {
 
 add_action('wp_enqueue_scripts', static function () {
     $which = $GLOBALS['hw_social_react_shell'] ?? '';
+    if ($which === '') {
+        return;
+    }
+
+    $shell_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteSocialReactShell.css';
+    if (is_readable($shell_css)) {
+        wp_enqueue_style(
+            'kchw-hw-social-react-shell',
+            trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteSocialReactShell.css',
+            [],
+            (string) filemtime($shell_css)
+        );
+    }
+
     if ($which === 'communities') {
         hw_communities_prepare_react_island_assets();
     } elseif ($which === 'feed') {

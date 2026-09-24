@@ -1,35 +1,50 @@
 import type { WpSocialBootCommon } from "../islands/communities/bootstrap";
+import { communityColorTheme } from "../lib/communityColorTheme";
+import { Icon } from "../primitives/Icon";
 import type { CommunityDTO } from "../types/social";
 import "./social-side-nav.css";
+
+type SocialNavKey = "activity" | "communities" | "messages" | "profile";
 
 type SocialSideNavProps = {
   boot: Pick<
     WpSocialBootCommon,
     "homeUrl" | "profileUrl" | "communitiesUrl" | "messagesUrl" | "feedUrl"
   >;
-  active?: "home" | "communities" | "messages" | "profile";
+  active?: SocialNavKey;
   /** Communities the signed-in user has joined. */
   myCommunities?: CommunityDTO[];
+  /** Highlight this slug in the room switcher. */
+  activeCommunitySlug?: string;
+  /** Client-side room open (Communities hub). Fall back to `href` when omitted. */
+  onOpenCommunity?: (community: CommunityDTO) => void;
 };
 
 const ITEMS: Array<{
-  key: NonNullable<SocialSideNavProps["active"]>;
+  key: SocialNavKey;
   label: string;
   urlKey: keyof SocialSideNavProps["boot"];
   fallback: string;
-  icon: string;
+  icon: "flameLine" | "people" | "envelope" | "user";
 }> = [
-  // Social activity home (/social/) — not the site discovery homepage (/).
-  { key: "home", label: "Home", urlKey: "feedUrl", fallback: "/social/", icon: "⌂" },
-  { key: "communities", label: "Communities", urlKey: "communitiesUrl", fallback: "/communities/", icon: "◎" },
-  { key: "messages", label: "Messages", urlKey: "messagesUrl", fallback: "/messages/", icon: "✉" },
-  { key: "profile", label: "Profile", urlKey: "profileUrl", fallback: "/profile/", icon: "☺" },
+  { key: "activity", label: "Activity", urlKey: "feedUrl", fallback: "/social/", icon: "flameLine" },
+  {
+    key: "communities",
+    label: "Communities",
+    urlKey: "communitiesUrl",
+    fallback: "/communities/",
+    icon: "people",
+  },
+  { key: "messages", label: "Messages", urlKey: "messagesUrl", fallback: "/messages/", icon: "envelope" },
+  { key: "profile", label: "Profile", urlKey: "profileUrl", fallback: "/profile/", icon: "user" },
 ];
 
 export function SocialSideNav({
   boot,
   active = "communities",
   myCommunities = [],
+  activeCommunitySlug = "",
+  onOpenCommunity,
 }: SocialSideNavProps) {
   const communitiesHref = String(boot.communitiesUrl || "/communities/");
 
@@ -47,9 +62,7 @@ export function SocialSideNav({
                   href={href}
                   aria-current={isActive ? "page" : undefined}
                 >
-                  <span className="hw-social-side-nav__icon" aria-hidden="true">
-                    {item.icon}
-                  </span>
+                  <Icon name={item.icon} className="hw-social-side-nav__icon" />
                   <span className="hw-social-side-nav__label">{item.label}</span>
                 </a>
               </li>
@@ -66,25 +79,41 @@ export function SocialSideNav({
           </a>
         </div>
         {myCommunities.length === 0 ? (
-          <p className="hw-social-side-nav__mine-empty">
-            Join a community to see it here.
-          </p>
+          <p className="hw-social-side-nav__mine-empty">Join a community to see it here.</p>
         ) : (
           <ul className="hw-social-side-nav__mine-list">
-            {myCommunities.slice(0, 12).map((c) => (
-              <li key={c.id}>
-                <a className="hw-social-side-nav__mine-link" href={c.url} title={c.name}>
-                  {c.icon ? (
-                    <img className="hw-social-side-nav__mine-icon" src={c.icon} alt="" />
-                  ) : (
-                    <span className="hw-social-side-nav__mine-icon hw-social-side-nav__mine-icon--fallback" aria-hidden="true">
-                      {c.name.slice(0, 1).toUpperCase()}
-                    </span>
-                  )}
-                  <span className="hw-social-side-nav__mine-name">{c.name}</span>
-                </a>
-              </li>
-            ))}
+            {myCommunities.slice(0, 12).map((c) => {
+              const isRoom = activeCommunitySlug === c.slug;
+              const theme = communityColorTheme(c.id, c.slug);
+              return (
+                <li key={c.id}>
+                  <a
+                    className={`hw-social-side-nav__mine-link${isRoom ? " is-active" : ""}`}
+                    href={c.url}
+                    title={c.name}
+                    aria-current={isRoom ? "page" : undefined}
+                    onClick={(e) => {
+                      if (!onOpenCommunity) return;
+                      e.preventDefault();
+                      onOpenCommunity(c);
+                    }}
+                  >
+                    {c.icon ? (
+                      <img className="hw-social-side-nav__mine-icon" src={c.icon} alt="" />
+                    ) : (
+                      <span
+                        className="hw-social-side-nav__mine-icon hw-social-side-nav__mine-icon--fallback hw-community-vessel"
+                        style={{ background: theme.base, color: theme.ink }}
+                        aria-hidden="true"
+                      >
+                        {c.name.slice(0, 1).toUpperCase()}
+                      </span>
+                    )}
+                    <span className="hw-social-side-nav__mine-name">{c.name}</span>
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

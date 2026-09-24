@@ -1,0 +1,731 @@
+import { useMemo, useState } from "react";
+import type { StoryManagerBoot } from "../../islands/story-manager/bootstrap";
+import { ChapterEditor } from "./ChapterEditor";
+import { postManager } from "./api";
+import "./story-manager.css";
+import { flattenChapters, publicationLabel, storyStatusLabel } from "./format";
+import type { CreateKind, EntityRow, NoteRow, SearchHit, StoryManagerPayload, WorkspaceView } from "./types";
+import { NAV } from "./types";
+import { CreatePanel } from "./views/CreatePanel";
+import { ChaptersView, type StructureDraft } from "./views/ChaptersView";
+import { DetailsView } from "./views/DetailsView";
+import { ImportPanel } from "./views/ImportPanel";
+import { OutlineView } from "./views/OutlineView";
+import { Overview } from "./views/Overview";
+import { CharacterGrid, EntityDetail, LocationGrid, NoteDetail, NotesGrid, WorldIndex } from "./views/Records";
+import { StoryMapView } from "./views/StoryMapView";
+
+type StoryManagerAppProps = {
+  boot: StoryManagerBoot;
+  initial: StoryManagerPayload;
+};
+
+export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
+  const [payload, setPayload] = useState(initial);
+  const [view, setView] = useState<WorkspaceView>("overview");
+  const [writing, setWriting] = useState(false);
+  const [chapterId, setChapterId] = useState<number | null>(null);
+  const [chapterHtml, setChapterHtml] = useState("");
+  const [loadedChapter, setLoadedChapter] = useState<number | null>(null);
+  const [saveState, setSaveState] = useState<"saved" | "unsaved" | "saving" | "failed">("saved");
+  const [entityId, setEntityId] = useState<number | null>(null);
+  const [noteId, setNoteId] = useState<number | null>(null);
+  const [creating, setCreating] = useState<CreateKind | null>(null);
+  const [worldCategory, setWorldCategory] = useState("");
+  const [categories, setCategories] = useState(initial.world_categories || []);
+  const [mapMode, setMapMode] = useState<"relations" | "timeline">("relations");
+  const [mapFocus, setMapFocus] = useState("");
+  const [mapFocusToken, setMapFocusToken] = useState(0);
+  const [query, setQuery] = useState("");
+  const [kind, setKind] = useState("");
+  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [previewHtml, setPreviewHtml] = useState("");
+  const [notice, setNotice] = useState("");
+  const [importing, setImporting] = useState(false);
+
+  const chapters = useMemo(() => flattenChapters(payload.tree), [payload.tree]);
+  const characters = payload.entities.filter((entity) => entity.entity_type === "character");
+  const locations = payload.entities.filter((entity) => entity.entity_type === "location");
+  const threads = payload.entities.filter((entity) => entity.entity_type === "plot_thread");
+  const stages = payload.entities.filter((entity) => entity.entity_type === "outline_stage");
+  const outlineItems = payload.entities
+    .filter((entity) => entity.entity_type === "outline_item")
+    .slice()
+    .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+  const worldEntries = payload.entities.filter((entity) => entity.entity_type === "world_entry");
+  const events = payload.entities.filter((entity) => entity.entity_type === "timeline_event");
+  const chapter = chapters.find((row) => row.id === chapterId) || null;
+  const entity = payload.entities.find((row) => row.id === entityId) || null;
+  const note = payload.notes.find((row) => row.id === noteId) || null;
+  const storyState = storyStatusLabel(payload.story.story_status);
+
+  async function refresh() {
+    const data = await postManager(boot, "hw_story_manager_bootstrap", {});
+    const next = data as unknown as StoryManagerPayload;
+    setPayload(next);
+    setCategories(next.world_categories || []);
+    return next;
+  }
+
+  function fail(err: unknown) {
+    setNotice(err instanceof Error ? err.message : "Something went wrong.");
+  }
+
+  function show(next: WorkspaceView) {
+    setView(next);
+    setWriting(false);
+    setPreviewHtml("");
+    setCreating(null);
+    setSearching(false);
+    setEntityId(null);
+    setNoteId(null);
+    setImporting(false);
+  }
+
+  async function openChapter(id: number) {
+    setChapterId(id);
+    setView("chapters");
+    setWriting(true);
+    setPreviewHtml("");
+    setCreating(null);
+    setEntityId(null);
+    setNoteId(null);
+    setImporting(false);
+    if (loadedChapter === id && chapterHtml) return;
+    setChapterHtml("");
+    setLoadedChapter(null);
+    const data = await postManager(boot, "hw_ad_chapter_get", { chapter_id: String(id) }, "chapters");
+    setChapterHtml(String(data.content || ""));
+    setLoadedChapter(id);
+  }
+
+  function openRecord(recordKind: string, id: number) {
+    setCreating(null);
+    setSearching(false);
+    setWriting(false);
+    setPreviewHtml("");
+    if (recordKind === "chapter") {
+      void openChapter(id);
+      return;
+    }
+    if (recordKind === "note") {
+      setView("notes");
+      setNoteId(id);
+      setEntityId(null);
+      return;
+    }
+    setEntityId(id);
+    setNoteId(null);
+    if (recordKind === "character") setView("characters");
+    else if (recordKind === "location") setView("locations");
+    else if (recordKind === "world_entry") setView("world");
+    else if (recordKind === "outline_item" || recordKind === "outline_stage") setView("outline");
+    else setView("map");
+  }
+
+  async function createChapter(title: string, position: "start" | "end" | number) {
+    const data = await postManager(
+      boot,
+      "hw_ad_chapter_save",
+      { chapter_id: "0", title, content: "<p></p>", status: "draft", autosave: "1" },
+      "chapters",
+    );
+    const id = Number(data.chapter_id || 0);
+    const order = chapters.map((row) => String(row.id));
+    if (position === "start") order.unshift(String(id));
+    else if (position === "end") order.push(String(id));
+    else {
+      const index = order.indexOf(String(position));
+      order.splice(index < 0 ? order.length : index + 1, 0, String(id));
+    }
+    if (id && order.length) {
+      await postManager(boot, "hw_ad_chapter_reorder", { order }, "chapters");
+    }
+    await refresh();
+    setCreating(null);
+    if (id) await openChapter(id);
+  }
+
+  async function saveEntity(next: Partial<EntityRow> & { entity_type: string; name: string }, focus = true) {
+    const data = await postManager(boot, "hw_story_manager_entity_save", {
+      id: String(next.id || 0),
+      entity_type: next.entity_type,
+      name: next.name,
+      summary: next.summary || "",
+      body: next.body || "",
+      status: next.status || "",
+      parent_id: String(next.parent_id || 0),
+      media_id: String(next.media_id || 0),
+      sort_order: String(next.sort_order || 0),
+      attrs: JSON.stringify(next.attrs || {}),
+      base_updated_at: next.updated_at || "",
+    });
+    const saved = data.entity as EntityRow | undefined;
+    await refresh();
+    if (focus && saved?.id) openRecord(saved.entity_type, saved.id);
+    return saved;
+  }
+
+  async function deleteWorldEntries(name: string) {
+    const trimmed = name.trim();
+    const rows = worldEntries.filter((row) => (row.attrs.category || "") === trimmed);
+    if (!rows.length) {
+      window.alert(`${trimmed} has no entries to delete.`);
+      return;
+    }
+    const noun = rows.length === 1 ? "entry" : "entries";
+    if (!window.confirm(`Delete ${rows.length} ${noun} in ${trimmed}? The shelf stays. This cannot be undone.`)) return;
+    for (const row of rows) {
+      await postManager(boot, "hw_story_manager_entity_delete", { id: String(row.id) });
+    }
+    await refresh();
+  }
+
+  async function changeWorldCategory(name: string, op: "add" | "delete") {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    if (op === "delete") {
+      const count = worldEntries.filter((row) => (row.attrs.category || "") === trimmed).length;
+      const prompt = count
+        ? `Delete ${trimmed}? ${count} ${count === 1 ? "entry stays" : "entries stay"} in the story, without this category.`
+        : `Delete ${trimmed}?`;
+      if (!window.confirm(prompt)) return;
+      setCategories((current) => current.filter((item) => item !== trimmed));
+      if (worldCategory === trimmed) setWorldCategory("");
+    } else {
+      setCategories((current) => (current.includes(trimmed) ? current : [...current, trimmed]));
+      setWorldCategory(trimmed);
+    }
+    await postManager(boot, "hw_story_manager_world_category", { name: trimmed, op });
+    await refresh();
+  }
+
+  async function addPlotForCharacter(name: string) {
+    if (!entity) return;
+    const saved = await saveEntity({ entity_type: "plot_thread", name, status: "open", summary: "" }, false);
+    if (!saved?.id) return;
+    await postManager(boot, "hw_story_manager_link_set", {
+      from_kind: "entity",
+      from_id: String(entity.id),
+      to_kind: "entity",
+      to_id: String(saved.id),
+      link_role: "plot",
+    });
+    await refresh();
+    setNotice(`Plot thread “${name}” is attached to ${entity.name}.`);
+  }
+
+  async function saveNote(next: Partial<NoteRow> & { title: string }) {
+    const data = await postManager(boot, "hw_story_manager_note_save", {
+      id: String(next.id || 0),
+      title: next.title,
+      body: next.body || "",
+      category: next.category || "general",
+      note_state: next.note_state || "open",
+      base_updated_at: next.updated_at || "",
+    });
+    const saved = data.note as NoteRow | undefined;
+    await refresh();
+    if (saved?.id) openRecord("note", saved.id);
+  }
+
+  return (
+    <div className={`hw-sm${writing ? " hw-sm--writing" : ""}`}>
+      {writing ? null : (
+        <>
+          <header className="hw-sm-identity">
+        <div className="hw-sm-cover" aria-hidden={!payload.story.cover_url}>
+          {payload.story.cover_url ? <img src={payload.story.cover_url} alt="" /> : <span>Cover</span>}
+        </div>
+        <div className="hw-sm-identity-copy">
+          <h1>{payload.story.title || "Untitled story"}</h1>
+          {payload.story.author ? <p className="hw-sm-by">by {payload.story.author}</p> : null}
+          <p className="hw-sm-meta">
+            {publicationLabel(payload.story.status)}
+            {storyState ? ` · ${storyState}` : ""}
+            {` · ${payload.story.chapter_count} chapter${payload.story.chapter_count === 1 ? "" : "s"}`}
+            {payload.story.genres.length ? ` · ${payload.story.genres.join(" · ")}` : ""}
+          </p>
+          <div className="hw-sm-identity-bar">
+            <div className="hw-sm-inline">
+              {payload.exits.public ? <a className="hw-sm-btn" href={payload.exits.public}>View story</a> : null}
+              <button type="button" className="hw-sm-btn" onClick={() => show("details")}>Edit details</button>
+              <details className="hw-sm-menu">
+                <summary>More</summary>
+                <div>
+                  {payload.exits.stories ? <a href={payload.exits.stories}>My stories</a> : null}
+                  <button type="button" onClick={() => { setMapMode("timeline"); show("map"); }}>Open timeline</button>
+                </div>
+              </details>
+            </div>
+            <div className="hw-sm-identity-stats" aria-label="Story structure">
+              <button type="button" onClick={() => show("characters")}>
+                <span>Characters</span>
+                <strong>{characters.length}</strong>
+              </button>
+              <button type="button" onClick={() => { setMapMode("relations"); setMapFocus("plot_thread"); setMapFocusToken((token) => token + 1); show("map"); }}>
+                <span>Plot threads</span>
+                <strong>{threads.length}</strong>
+              </button>
+              <button type="button" onClick={() => show("locations")}>
+                <span>Locations</span>
+                <strong>{locations.length}</strong>
+              </button>
+              <button type="button" onClick={() => { setMapMode("timeline"); show("map"); }}>
+                <span>Timeline</span>
+                <strong>{events.length}</strong>
+              </button>
+            </div>
+          </div>
+        </div>
+        <form
+          className="hw-sm-search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void postManager(boot, "hw_story_manager_search", { q: query, kind })
+              .then((data) => {
+                setHits((data.results as SearchHit[]) || []);
+                setSearching(true);
+                setWriting(false);
+              })
+              .catch(fail);
+          }}
+        >
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search this story" aria-label="Search this story" />
+          <select value={kind} onChange={(event) => setKind(event.target.value)} aria-label="Result type">
+            <option value="">All</option>
+            <option value="chapter">Chapters</option>
+            <option value="character">Characters</option>
+            <option value="location">Locations</option>
+            <option value="plot_thread">Plot threads</option>
+            <option value="world_entry">World</option>
+            <option value="timeline_event">Timeline</option>
+            <option value="outline_item">Outline</option>
+            <option value="note">Notes</option>
+          </select>
+          <button type="submit" className="hw-sm-btn">Search</button>
+        </form>
+      </header>
+
+      <nav className="hw-sm-nav" aria-label="Story">
+        {NAV.map((item) => (
+          <button key={item.id} type="button" className={view === item.id ? "is-active" : ""} onClick={() => { if (item.id === "map") { setMapFocus(""); setMapMode("relations"); } show(item.id); }}>
+            {item.label}
+          </button>
+        ))}
+      </nav>
+        </>
+      )}
+
+      {notice ? <p className="hw-sm-notice" role="status">{notice}</p> : null}
+      {saveState === "failed" ? <p className="hw-sm-notice">The last save did not stick.</p> : null}
+
+      <div className="hw-sm-work">
+        {searching ? (
+          <section>
+            <h2>Search</h2>
+            {hits.length === 0 ? <p className="hw-sm-meta">No matches.</p> : null}
+            <ul className="hw-sm-plan">
+              {hits.map((hit) => (
+                <li key={`${hit.kind}-${hit.id}`}>
+                  <button type="button" className="hw-sm-plan-title" onClick={() => openRecord(hit.kind, hit.id)}>
+                    <span>{hit.kind.replace("_", " ")}</span>
+                    <strong>{hit.title}</strong>
+                    {hit.snippet ? <small>{hit.snippet}</small> : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {!searching && creating ? (
+          <CreatePanel
+            kind={creating}
+            chapters={chapters}
+            stages={stages}
+            categories={worldCategory ? [worldCategory, ...categories.filter((name) => name !== worldCategory)] : categories}
+            onCancel={() => setCreating(null)}
+            onChapter={(title, position) => void createChapter(title, position).catch(fail)}
+            onEntity={(fields) => void saveEntity(fields).catch(fail)}
+            onNote={(title, body) => void saveNote({ title, body }).catch(fail)}
+          />
+        ) : null}
+
+        {!searching && writing && chapter && loadedChapter === chapter.id ? (
+          <div>
+            <button type="button" className="hw-sm-btn hw-sm-back" onClick={() => { setWriting(false); setPreviewHtml(""); }}>Back to chapters</button>
+            {previewHtml ? (
+              <article className="hw-sm-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+            ) : (
+              <ChapterEditor
+                key={chapter.id}
+                boot={boot}
+                chapter={chapter}
+                content={chapterHtml}
+                onState={setSaveState}
+                onSaved={() => void refresh()}
+                onCapture={(name, type) => void saveEntity({ entity_type: type, name }).catch(fail)}
+                onPreview={() => {
+                  void postManager(boot, "hw_story_manager_preview", { chapter_id: String(chapter.id) })
+                    .then((data) => setPreviewHtml(String(data.html || "")))
+                    .catch(fail);
+                }}
+              />
+            )}
+          </div>
+        ) : null}
+
+        {!searching && writing && chapter && loadedChapter !== chapter.id ? (
+          <p className="hw-sm-meta">Opening the chapter…</p>
+        ) : null}
+
+        {!searching && !writing && !creating && view === "overview" ? (
+          <Overview
+            story={payload.story}
+            attention={payload.attention || []}
+            recent={payload.recent || []}
+            onAttention={(item) => {
+              if (item.target === "chapter" && item.target_id) void openChapter(item.target_id).catch(fail);
+              else show("details");
+            }}
+            onRecent={(item) => openRecord(item.kind, item.id)}
+            onCreate={(next) => setCreating(next)}
+          />
+        ) : null}
+
+        {!searching && !writing && !creating && view === "chapters" && importing ? (
+          <ImportPanel
+            boot={boot}
+            onClose={() => setImporting(false)}
+            onDone={async () => {
+              await refresh();
+              setImporting(false);
+            }}
+          />
+        ) : null}
+
+        {!searching && !writing && !creating && view === "chapters" && !importing ? (
+          <ChaptersView
+            tree={payload.tree}
+            chapters={chapters}
+            onNew={() => setCreating("chapter")}
+            onImport={() => setImporting(true)}
+            onEdit={(id) => void openChapter(id).catch(fail)}
+            onReorder={(ids) => {
+              void postManager(boot, "hw_ad_chapter_reorder", { order: ids.map(String) }, "chapters").then(() => refresh()).catch(fail);
+            }}
+            onDuplicate={(id) => {
+              void postManager(boot, "hw_ad_chapter_duplicate", { chapter_id: String(id) }, "chapters").then(() => refresh()).catch(fail);
+            }}
+            onDelete={(row) => {
+              if (!window.confirm(`Delete “${row.title || "this chapter"}”?`)) return;
+              void postManager(boot, "hw_ad_chapter_delete", { chapter_id: String(row.id) }, "chapters").then(() => refresh()).catch(fail);
+            }}
+            onStatus={(row, status) => {
+              const verb = status === "publish" ? "Publish" : "Unpublish";
+              if (!window.confirm(`${verb} “${row.title || "this chapter"}”?`)) return;
+              void postManager(boot, "hw_ad_chapter_get", { chapter_id: String(row.id) }, "chapters")
+                .then((data) => postManager(boot, "hw_ad_chapter_save", {
+                  chapter_id: String(row.id),
+                  title: String(data.title || row.title || "Untitled chapter"),
+                  content: String(data.content || "<p></p>"),
+                  summary: String(data.summary || ""),
+                  purpose: String(data.purpose || ""),
+                  status,
+                  autosave: "0",
+                }, "chapters"))
+                .then(() => refresh())
+                .catch(fail);
+            }}
+            onMove={(row, volumeId, arcId) => {
+              void postManager(boot, "hw_ad_chapter_assign_structure", {
+                chapter_id: String(row.id),
+                volume_id: String(volumeId),
+                arc_id: String(arcId),
+              }, "chapters").then(() => refresh()).catch(fail);
+            }}
+            onMoveChapters={(ids, volumeId, arcId) => {
+              void (async () => {
+                for (const id of ids) {
+                  await postManager(boot, "hw_ad_chapter_assign_structure", {
+                    chapter_id: String(id),
+                    volume_id: String(volumeId),
+                    arc_id: String(arcId),
+                  }, "chapters");
+                }
+                await refresh();
+              })().catch(fail);
+            }}
+            onMoveArc={(arc, volumeId) => {
+              void postManager(boot, "hw_ad_arc_save", {
+                arc_id: String(arc.id),
+                volume_id: String(volumeId),
+                title: arc.title,
+                number: String(arc.number || 1),
+                description: arc.description || "",
+              }, "chapters").then(() => refresh()).catch(fail);
+            }}
+            onSchedule={(id, when) => {
+              void postManager(boot, "hw_ad_chapter_release", {
+                op: "set",
+                chapter_id: String(id),
+                schedule: when,
+              }, "chapters").then(() => refresh()).catch(fail);
+            }}
+            onClearSchedule={(id) => {
+              void postManager(boot, "hw_ad_chapter_release", {
+                op: "clear",
+                chapter_id: String(id),
+              }, "chapters").then(() => refresh()).catch(fail);
+            }}
+            onCadence={(everyDays, time) => {
+              void postManager(boot, "hw_ad_chapter_release", {
+                op: "cadence",
+                every_days: String(everyDays),
+                time,
+              }, "chapters").then(() => refresh()).catch(fail);
+            }}
+            release={payload.release}
+            onSaveVolume={(draft: StructureDraft) => {
+              void postManager(boot, "hw_ad_volume_save", {
+                volume_id: String(draft.id),
+                title: draft.title,
+                number: String(draft.number || 1),
+                description: draft.description,
+              }, "chapters").then(() => refresh()).catch(fail);
+            }}
+            onSaveArc={(draft: StructureDraft) => {
+              void postManager(boot, "hw_ad_arc_save", {
+                arc_id: String(draft.id),
+                volume_id: String(draft.volumeId),
+                title: draft.title,
+                number: String(draft.number || 1),
+                description: draft.description,
+              }, "chapters").then(() => refresh()).catch(fail);
+            }}
+          />
+        ) : null}
+
+        {!searching && !writing && !creating && view === "outline" && !entity ? (
+          <OutlineView
+            stages={stages}
+            items={outlineItems}
+            chapters={chapters}
+            notes={payload.notes}
+            links={payload.links}
+            onOpen={(id) => openRecord("outline_item", id)}
+            onNewStage={() => setCreating("outline_stage")}
+            onNewItem={() => setCreating("outline_item")}
+            onReorder={(id, direction) => {
+              const item = outlineItems.find((row) => row.id === id);
+              if (!item) return;
+              const siblings = outlineItems.filter((row) => row.parent_id === item.parent_id);
+              const index = siblings.findIndex((row) => row.id === id);
+              const nextIndex = index + direction;
+              if (nextIndex < 0 || nextIndex >= siblings.length) return;
+              const reordered = siblings.slice();
+              const [moved] = reordered.splice(index, 1);
+              reordered.splice(nextIndex, 0, moved);
+              void (async () => {
+                for (let position = 0; position < reordered.length; position += 1) {
+                  await saveEntity({ ...reordered[position], sort_order: position + 1 }, false);
+                }
+              })().catch(fail);
+            }}
+          />
+        ) : null}
+
+        {!searching && !writing && !creating && view === "map" && !entity ? (
+          <StoryMapView
+            chapters={chapters}
+            entities={payload.entities}
+            notes={payload.notes}
+            links={payload.links}
+            mode={mapMode}
+            onMode={setMapMode}
+            listFocus={mapFocus}
+            listFocusToken={mapFocusToken}
+            onOpen={openRecord}
+            onSaveBeat={(beat) => {
+              void saveEntity({
+                id: beat.id,
+                entity_type: "timeline_event",
+                name: beat.name,
+                summary: beat.summary,
+                body: beat.body || "",
+                sort_order: beat.sort_order,
+                updated_at: beat.updated_at,
+                attrs: { ...(beat.attrs || {}), when: beat.when },
+              }, false).catch(fail);
+            }}
+            onPlace={(source, insertBeforeId) => {
+              void (async () => {
+                const saved = await saveEntity({
+                  entity_type: "timeline_event",
+                  name: source.title,
+                  summary: source.summary,
+                  attrs: { when: "" },
+                  sort_order: events.length + 1,
+                }, false);
+                if (!saved?.id) return;
+                await postManager(boot, "hw_story_manager_link_set", {
+                  from_kind: "entity",
+                  from_id: String(saved.id),
+                  to_kind: source.kind,
+                  to_id: String(source.id),
+                  link_role: "placed",
+                });
+                const ids = events.map((row) => row.id);
+                const at = insertBeforeId ? ids.indexOf(insertBeforeId) : -1;
+                if (at >= 0) ids.splice(at, 0, saved.id);
+                else ids.push(saved.id);
+                for (let index = 0; index < ids.length; index += 1) {
+                  const row = ids[index] === saved.id ? saved : events.find((item) => item.id === ids[index]);
+                  if (row) await saveEntity({ ...row, entity_type: "timeline_event", name: row.name, sort_order: index + 1 }, false);
+                }
+              })().catch(fail);
+            }}
+            onReorderEvents={(ids) => {
+              void (async () => {
+                for (let index = 0; index < ids.length; index += 1) {
+                  const row = events.find((item) => item.id === ids[index]);
+                  if (row) await saveEntity({ ...row, sort_order: index + 1 }, false);
+                }
+              })().catch(fail);
+            }}
+          />
+        ) : null}
+
+        {!searching && !writing && !creating && view === "characters" && !entity ? (
+          <CharacterGrid rows={characters} chapters={chapters} entities={payload.entities} links={payload.links} onOpen={(id) => openRecord("character", id)} onCreate={() => setCreating("character")} />
+        ) : null}
+        {!searching && !writing && !creating && view === "locations" && !entity ? (
+          <LocationGrid rows={locations} chapters={chapters} entities={payload.entities} links={payload.links} onOpen={(id) => openRecord("location", id)} onCreate={() => setCreating("location")} />
+        ) : null}
+        {!searching && !writing && !creating && view === "world" && !entity ? (
+          <WorldIndex
+            categories={categories}
+            entries={worldEntries}
+            category={worldCategory}
+            onCategory={setWorldCategory}
+            onOpen={(id) => openRecord("world_entry", id)}
+            onCreate={() => setCreating("world_entry")}
+            onCustom={(name) => void changeWorldCategory(name, "add").catch(fail)}
+            onDelete={(name) => void changeWorldCategory(name, "delete").catch(fail)}
+            onDeleteEntries={(name) => void deleteWorldEntries(name).catch(fail)}
+          />
+        ) : null}
+        {!searching && !writing && !creating && view === "notes" && !note ? (
+          <NotesGrid notes={payload.notes} onOpen={(id) => openRecord("note", id)} onCreate={() => setCreating("note")} />
+        ) : null}
+        {!searching && !writing && !creating && view === "details" ? (
+          <DetailsView
+            details={payload.details}
+            publicUrl={payload.exits.public}
+            onSave={(fields) => {
+              const body: Record<string, string | string[] | File> = {
+                title: fields.title,
+                synopsis: fields.synopsis,
+                story_status: fields.storyStatus,
+                content_rating: fields.contentRating,
+                content_warnings: fields.warnings,
+                genre_ids: fields.genreIds.map(String),
+                tag_ids: fields.tagIds.map(String),
+                publication: fields.publication,
+                confirm_publication: fields.confirmPublication ? "1" : "0",
+                remove_cover: fields.removeCover ? "1" : "0",
+              };
+              if (fields.cover) body.cover = fields.cover;
+              void postManager(boot, "hw_story_manager_details_save", body)
+                .then((data) => {
+                  setPayload(data as unknown as StoryManagerPayload);
+                  setNotice("Details saved.");
+                })
+                .catch(fail);
+            }}
+          />
+        ) : null}
+
+        {!searching && !writing && !creating && entity && view !== "details" && view !== "overview" && view !== "chapters" ? (
+          <EntityDetail
+            entity={entity}
+            chapters={chapters}
+            entities={payload.entities}
+            notes={payload.notes}
+            links={payload.links}
+            stages={stages}
+            onBack={() => setEntityId(null)}
+            onOpen={openRecord}
+            onSave={(next) => void saveEntity(next).catch(fail)}
+            onDelete={() => {
+              if (!window.confirm(`Delete “${entity.name}”?`)) return;
+              void postManager(boot, "hw_story_manager_entity_delete", { id: String(entity.id) })
+                .then(() => refresh())
+                .then(() => setEntityId(null))
+                .catch(fail);
+            }}
+            onLink={(toKind, toId, role) => {
+              const fromIsChapter = toKind === "chapter";
+              void postManager(boot, "hw_story_manager_link_set", {
+                from_kind: fromIsChapter ? "chapter" : "entity",
+                from_id: String(fromIsChapter ? toId : entity.id),
+                to_kind: fromIsChapter ? "entity" : toKind,
+                to_id: String(fromIsChapter ? entity.id : toId),
+                link_role: role,
+              }).then(() => refresh()).catch(fail);
+            }}
+            onUnlink={(id) => {
+              void postManager(boot, "hw_story_manager_link_unset", { id: String(id) }).then(() => refresh()).catch(fail);
+            }}
+            onUpload={(file) => {
+              void postManager(boot, "hw_story_manager_media_upload", { file })
+                .then((data) => saveEntity({ ...entity, media_id: Number(data.media_id || 0) }))
+                .catch(fail);
+            }}
+            onAddPlot={(name) => void addPlotForCharacter(name).catch(fail)}
+            onConvert={() => {
+              void (async () => {
+                const data = await postManager(boot, "hw_ad_chapter_save", {
+                  chapter_id: "0",
+                  title: entity.name,
+                  content: entity.summary ? `<p>${entity.summary.replace(/[<>]/g, "")}</p>` : "<p></p>",
+                  status: "draft",
+                  autosave: "1",
+                }, "chapters");
+                const id = Number(data.chapter_id || 0);
+                if (id) {
+                  await postManager(boot, "hw_story_manager_link_set", {
+                    from_kind: "entity",
+                    from_id: String(entity.id),
+                    to_kind: "chapter",
+                    to_id: String(id),
+                    link_role: "drafted",
+                  });
+                  await refresh();
+                  await openChapter(id);
+                }
+              })().catch(fail);
+            }}
+          />
+        ) : null}
+
+        {!searching && !writing && !creating && note && view === "notes" ? (
+          <NoteDetail
+            note={note}
+            onBack={() => setNoteId(null)}
+            onSave={(next) => void saveNote(next).catch(fail)}
+            onDelete={() => {
+              if (!window.confirm(`Delete “${note.title}”?`)) return;
+              void postManager(boot, "hw_story_manager_note_delete", { id: String(note.id) })
+                .then(() => refresh())
+                .then(() => setNoteId(null))
+                .catch(fail);
+            }}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}

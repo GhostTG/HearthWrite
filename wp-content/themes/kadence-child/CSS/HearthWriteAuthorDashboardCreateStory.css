@@ -135,6 +135,18 @@
   background: #fff !important;
 }
 
+html[data-hw-theme="cinder"] .hw-create-story a.hw-cs-btn--secondary,
+html[data-hw-theme="cinder"] .hw-create-story button.hw-cs-btn--secondary,
+html[data-hw-theme="cinder"] .hw-cs-onboard-card a.hw-cs-btn--secondary,
+html[data-hw-theme="cinder"] .hw-create-story a.hw-cs-btn--secondary:hover,
+html[data-hw-theme="cinder"] .hw-create-story button.hw-cs-btn--secondary:hover,
+html[data-hw-theme="cinder"] .hw-cs-onboard-card a.hw-cs-btn--secondary:hover {
+  background: var(--hw-fe-elevated) !important;
+  background-image: none !important;
+  color: var(--hw-text) !important;
+  -webkit-text-fill-color: var(--hw-text) !important;
+}
+
 .hw-cs-btn--ghost {
   background: transparent;
   color: var(--cs-muted);

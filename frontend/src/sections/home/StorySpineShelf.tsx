@@ -10,6 +10,7 @@ import {
 import { genreBucketFromSlug } from "../../components/GenreIcon";
 import { GENRE_ICON_ART } from "../../components/genreIconAssets";
 import { genreColorToken } from "../../components/genreColors";
+import { usePhone } from "../../phone";
 import { Button } from "../../primitives/Button";
 import { Icon } from "../../primitives/Icon";
 import { Text } from "../../primitives/Text";
@@ -168,7 +169,11 @@ export function StorySpineShelf({ restSpine, restNonce }: StorySpineShelfProps) 
     };
   }, [open]);
 
-  const sorted = useMemo(() => sortSpines(items, sort), [items, sort]);
+  const phone = usePhone();
+  const sorted = useMemo(() => {
+    const next = sortSpines(items, sort);
+    return phone ? next.slice(0, 10) : next;
+  }, [items, sort, phone]);
   const sparse = sorted.length > 0 && sorted.length < SPARSE_COUNT;
 
   const laidOut = useMemo((): { rows: LaidOutSpine[]; trackWidth: number; lefts: number[] } => {

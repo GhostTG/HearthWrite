@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearthwrite Home — Hearth Table · Table &amp; Shelf</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="_ember.css" />
+  <style>
+    .page { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+
+    .intro {
+      text-align: center;
+      padding: 1.35rem 0 1.15rem;
+    }
+    .intro h1 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(2.1rem, 4vw, 2.9rem);
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .intro h1 i {
+      display: inline-block;
+      width: 0.36em; height: 0.36em;
+      margin: 0 0.08em 0.06em;
+      vertical-align: middle;
+      border-radius: 50%;
+      font-style: normal;
+      background: radial-gradient(circle at 35% 30%, #f0b070, var(--accent) 70%);
+    }
+    .intro p {
+      margin: 0.55rem auto 0;
+      max-width: 34ch;
+      font-family: var(--body);
+      color: var(--soft);
+      font-size: 1.05rem;
+    }
+
+    /* Stage 1: desk */
+    .desk {
+      border-radius: 24px;
+      padding: 1.5rem;
+      background:
+        radial-gradient(ellipse 65% 55% at 50% 40%, rgba(184, 92, 58, 0.07), transparent 65%),
+        repeating-linear-gradient(90deg, #e8dcc8 0 2px, #e4d6c0 2px 48px),
+        linear-gradient(165deg, #efe4d0, #e0d2ba);
+      border: 1px solid color-mix(in srgb, #c4b49a 55%, var(--border));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), var(--shadow-lg);
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 1.15rem;
+    }
+    @media (max-width: 800px) { .desk { grid-template-columns: 1fr; } }
+
+    .card {
+      background: color-mix(in srgb, var(--elevated) 94%, #fff);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.2rem;
+      box-shadow: 0 10px 26px rgba(33, 27, 22, 0.09);
+    }
+    .feature {
+      display: grid;
+      grid-template-columns: 115px 1fr;
+      gap: 1.15rem;
+      align-items: end;
+    }
+    .feature h2 {
+      margin: 0 0 0.35rem;
+      font-family: var(--display);
+      font-size: 1.45rem;
+      line-height: 1.15;
+    }
+    .feature p {
+      margin: 0 0 0.95rem;
+      font-family: var(--body);
+      color: var(--soft);
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+    .side-stack { display: flex; flex-direction: column; gap: 0.85rem; }
+    .side-stack h3 {
+      margin: 0 0 0.5rem;
+      font-family: var(--display);
+      font-size: 1rem;
+    }
+    .embers { display: flex; gap: 0.35rem; margin-bottom: 0.4rem; }
+    .embers span {
+      width: 0.9rem; height: 0.9rem; border-radius: 50%;
+      border: 1px solid var(--border);
+    }
+    .embers span.on {
+      border: 0;
+      background: radial-gradient(circle at 35% 30%, #f0b070, var(--accent));
+      box-shadow: 0 0 8px rgba(184, 92, 58, 0.4);
+    }
+    .side-stack p { margin: 0; font-size: 0.86rem; color: var(--soft); }
+    .side-stack blockquote {
+      margin: 0;
+      font-family: var(--body);
+      font-style: italic;
+      color: var(--soft);
+      font-size: 0.92rem;
+      line-height: 1.4;
+    }
+    .side-stack a {
+      display: inline-block;
+      margin-top: 0.65rem;
+      color: var(--accent);
+      font-weight: 650;
+      text-decoration: none;
+      font-size: 0.84rem;
+    }
+
+    /* Stage 2: wall shelf */
+    .wall {
+      margin-top: 2rem;
+    }
+    .wall-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.85rem;
+      flex-wrap: wrap;
+    }
+    .wall-head h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 1.35rem;
+    }
+    .wall-head a {
+      color: var(--accent);
+      font-weight: 650;
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+    .shelf {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-start;
+      gap: 0.45rem;
+      min-height: 160px;
+      padding: 0 1rem 2.4rem;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, var(--elevated), var(--surface));
+      overflow-x: auto;
+    }
+    .shelf-lip {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 1.85rem;
+      background: linear-gradient(180deg, #c4a882, #8a6e52);
+      box-shadow: 0 -6px 18px rgba(33, 27, 22, 0.1);
+    }
+    .spine {
+      position: relative;
+      z-index: 1;
+      flex: 0 0 auto;
+      width: var(--w, 2.3rem);
+      height: var(--h, 70%);
+      border-radius: 3px 5px 4px 3px;
+      background: var(--g, linear-gradient(180deg, #5a3d2e, #2a1c14));
+      box-shadow: inset -3px 0 0 rgba(0,0,0,0.25), 3px 6px 12px rgba(33, 27, 22, 0.22);
+      text-decoration: none;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease;
+    }
+    .spine:hover { transform: rotate(180deg) translateX(-5px); }
+    .spine span {
+      font-family: var(--display);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: rgba(247, 243, 237, 0.9);
+      letter-spacing: 0.03em;
+    }
+    .spine.hot {
+      outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      outline-offset: 2px;
+    }
+
+    .grid {
+      margin-top: 1.75rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    .panel {
+      padding: 1.2rem;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+    }
+    .panel h2 {
+      margin: 0 0 0.75rem;
+      font-family: var(--display);
+      font-size: 1.1rem;
+    }
+    .panel ul { list-style: none; margin: 0; padding: 0; }
+    .panel li {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .panel li:last-child { border-bottom: 0; }
+    .panel time { color: var(--muted); font-size: 0.72rem; }
+    .seals { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .seals a {
+      padding: 0.4rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: var(--soft);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .seals a:hover { border-color: var(--accent); color: var(--accent); }
+    .panel p {
+      margin: 0 0 0.85rem;
+      font-size: 0.9rem;
+      color: var(--soft);
+      line-height: 1.4;
+    }
+
+    .cta {
+      margin-top: 1.15rem;
+      text-align: center;
+      padding: 1.5rem;
+      border-radius: 18px;
+      border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--border));
+      background: rgba(184, 92, 58, 0.05);
+    }
+    .cta h2 {
+      margin: 0 0 0.35rem;
+      font-family: var(--display);
+      font-size: 1.25rem;
+    }
+    .cta p {
+      margin: 0 0 1rem;
+      color: var(--soft);
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <p class="note">03 · Table &amp; shelf — desk first, wall shelf second, full rails</p>
+  <header class="nav">
+    <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span>Hearthwrite</a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#">Discovery</a><a href="#">Social</a><a href="#">Challenges</a>
+    </nav>
+    <a class="nav-cta" href="#">Write</a>
+  </header>
+
+  <div class="page">
+    <header class="intro">
+      <h1>Hearthwrite<i aria-hidden="true"></i></h1>
+      <p>Work on the desk. Wander the shelf when you’re ready.</p>
+    </header>
+
+    <section class="desk" aria-label="Desk">
+      <article class="card feature">
+        <div class="cover cover--tall" aria-hidden="true"></div>
+        <div>
+          <p class="kicker">On the blotter</p>
+          <h2>The Ember That Remembered Rain</h2>
+          <p>A cartographer maps storms that never fell — and a town that still waits.</p>
+          <a class="btn btn-primary" href="#">Continue Ch. 12</a>
+        </div>
+      </article>
+      <div class="side-stack">
+        <aside class="card">
+          <h3>Lamp coals</h3>
+          <div class="embers" aria-label="4 of 7">
+            <span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span>
+            <span></span><span></span><span></span>
+          </div>
+          <p>Four nights warm beside the desk.</p>
+        </aside>
+        <aside class="card">
+          <h3>Note left open</h3>
+          <blockquote>“Write a scene where warmth arrives before the character who brings it.”</blockquote>
+          <a href="#">Take it to the arena →</a>
+        </aside>
+      </div>
+    </section>
+
+    <section class="wall" aria-label="Wall shelf">
+      <div class="wall-head">
+        <h2>Wall shelf · continue &amp; fresh</h2>
+        <a href="#">Browse library →</a>
+      </div>
+      <div class="shelf">
+        <a class="spine hot" style="--w:3rem;--h:88%;--g:linear-gradient(180deg,#8a4528,#3a1c10)" href="#"><span>Ember Rain</span></a>
+        <a class="spine" style="--w:2.2rem;--h:68%;--g:linear-gradient(180deg,#3d4a3a,#1a2118)" href="#"><span>Salt &amp; Signal</span></a>
+        <a class="spine" style="--w:2.5rem;--h:76%;--g:linear-gradient(180deg,#3a455a,#161c28)" href="#"><span>Night Ledger</span></a>
+        <a class="spine" style="--w:2.1rem;--h:64%;--g:linear-gradient(180deg,#5a3a45,#2a181c)" href="#"><span>Glass Orchard</span></a>
+        <a class="spine" style="--w:2.7rem;--h:80%;--g:linear-gradient(180deg,#4a3a28,#221810)" href="#"><span>Ashroad</span></a>
+        <a class="spine" style="--w:2.3rem;--h:70%;--g:linear-gradient(180deg,#4a2a2a,#1c1010)" href="#"><span>Copper Choir</span></a>
+        <a class="spine" style="--w:2rem;--h:60%;--g:linear-gradient(180deg,#2a3a4a,#101820)" href="#"><span>Vivaria</span></a>
+        <div class="shelf-lip" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>Just banked</h2>
+        <ul>
+          <li><span>Ashroad · Ch. 41</span><time>2h</time></li>
+          <li><span>Copper Choir · Ch. 9</span><time>5h</time></li>
+          <li><span>Salt &amp; Signal · Ch. 4</span><time>1d</time></li>
+        </ul>
+      </section>
+      <section class="panel">
+        <h2>Genre seals</h2>
+        <nav class="seals" aria-label="Genres">
+          <a href="#">Fantasy</a>
+          <a href="#">Romance</a>
+          <a href="#">Mystery</a>
+          <a href="#">Sci-Fi</a>
+          <a href="#">Horror</a>
+          <a href="#">LitFic</a>
+        </nav>
+      </section>
+      <section class="panel">
+        <h2>Communities</h2>
+        <p>Pull a chair with writers who keep the same hours.</p>
+        <a class="btn btn-ghost" href="#">Find your people</a>
+      </section>
+    </div>
+
+    <aside class="cta">
+      <h2>Clear the desk — keep reading</h2>
+      <p>Explore the full catalog when the evening stretches.</p>
+      <a class="btn btn-primary" href="#">Explore stories</a>
+    </aside>
+  </div>
+</body>
+</html>

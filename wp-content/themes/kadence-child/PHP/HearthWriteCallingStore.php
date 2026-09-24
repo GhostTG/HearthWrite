@@ -211,7 +211,7 @@ if (!function_exists('hw_calling_row_to_card')) {
             'title' => (string) ($row['title'] ?? ''),
             'brief' => (string) ($row['brief'] ?? ''),
             'coins' => $coins,
-            'xp' => (int) ($row['reward_xp'] ?? 0),
+            'xp' => 0,
             'track' => (string) ($row['reward_xp_track'] ?? 'reader'),
             'story_id' => (int) ($row['story_id'] ?? 0),
             'community_id' => (int) ($row['community_id'] ?? 0),
@@ -581,7 +581,7 @@ if (!function_exists('hw_calling_peer_claims_today')) {
 
 if (!function_exists('hw_calling_settle_peer_claim')) {
     /**
-     * Release escrow to claimer (+ optional XP). Called on poster accept or auto-release.
+     * Release escrow to claimer. Called on poster accept or auto-release.
      *
      * @return array{ok:bool,message:string}
      */
@@ -626,19 +626,6 @@ if (!function_exists('hw_calling_settle_peer_claim')) {
             return ['ok' => false, 'message' => $release['message'] ?? __('Release failed.', 'default')];
         }
 
-        $xp = (int) ($calling['reward_xp'] ?? 0);
-        if ($xp > 0 && function_exists('hw_progression_grant_xp')) {
-            $track = (string) ($calling['reward_xp_track'] ?? 'reader');
-            $tpl = (string) ($calling['template_key'] ?? '');
-            if (function_exists('hw_progression_calling_xp_amount')) {
-                $xp = hw_progression_calling_xp_amount($claimer_id, $tpl !== '' ? $tpl : ('calling_' . (int) $calling['id']), $xp);
-            }
-            if ($xp > 0) {
-                $ref = 'calling_peer_' . (int) $calling['id'] . '_' . $claim_id;
-                hw_progression_grant_xp($claimer_id, $track, $xp, 'calling_complete', $ref);
-            }
-        }
-
         $now = current_time('mysql');
         $story_id = (int) ($calling['story_id'] ?? 0);
         $quarantine_until = $story_id > 0
@@ -668,7 +655,6 @@ if (!function_exists('hw_calling_settle_peer_claim')) {
         if (function_exists('hw_calling_notify_reward')) {
             hw_calling_notify_reward($claimer_id, [
                 'title' => (string) ($calling['title'] ?? ''),
-                'xp' => $xp,
                 'embers' => (int) ($calling['reward_coins'] ?? 0),
                 'kind' => 'payout',
                 'url' => function_exists('hw_job_board_url')

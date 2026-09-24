@@ -1,7 +1,7 @@
 .hw-explore-app {
   --hw-explore-stage: 2360px;
   --hw-stage-wide: var(--hw-explore-stage);
-  --hw-stage-usable: min(var(--hw-explore-stage), calc(100vw - 2.5rem));
+  --hw-stage-usable: min(var(--hw-explore-stage), 100%);
   --hw-explore-section-gap: clamp(1.35rem, 2vw, 2.25rem);
   --hw-section-gap: var(--hw-explore-section-gap);
   position: relative;
@@ -137,5 +137,16 @@
 @media (prefers-reduced-motion: reduce) {
   .hw-explore-app__toast {
     animation: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .hw-explore-app {
+    --hw-stage-usable: 100%;
+    --hw-explore-section-gap: 1rem;
+    padding-inline: max(0.85rem, env(safe-area-inset-left));
+    padding-bottom: calc(var(--hw-space-2xl) + env(safe-area-inset-bottom));
+    overflow-x: clip;
+    max-width: 100%;
   }
 }

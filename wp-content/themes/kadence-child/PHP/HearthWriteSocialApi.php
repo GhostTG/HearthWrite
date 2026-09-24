@@ -35,11 +35,21 @@ add_action('wp_ajax_hw_social_community_create', static function () {
             }
         }
     }
+    $cover_id = function_exists('hw_social_community_upload_image') ? hw_social_community_upload_image('cover') : 0;
+    if (is_wp_error($cover_id)) {
+        wp_send_json_error(['message' => $cover_id->get_error_message()]);
+    }
+    $icon_id = function_exists('hw_social_community_upload_image') ? hw_social_community_upload_image('icon') : 0;
+    if (is_wp_error($icon_id)) {
+        wp_send_json_error(['message' => $icon_id->get_error_message()]);
+    }
     $result = hw_social_community_create($uid, [
         'name' => isset($_POST['name']) ? wp_unslash((string) $_POST['name']) : '',
         'description' => isset($_POST['description']) ? wp_unslash((string) $_POST['description']) : '',
         'category_key' => isset($_POST['category_key']) ? sanitize_key(wp_unslash((string) $_POST['category_key'])) : 'writing',
         'rules' => $rules,
+        'cover_id' => $cover_id,
+        'icon_id' => $icon_id,
     ]);
     if (is_wp_error($result)) {
         wp_send_json_error(['message' => $result->get_error_message()]);
@@ -301,6 +311,20 @@ add_action('wp_ajax_hw_social_community_update', static function () {
     if ($rules !== null) {
         $args['rules'] = $rules;
     }
+    $cover_id = function_exists('hw_social_community_upload_image') ? hw_social_community_upload_image('cover') : 0;
+    if (is_wp_error($cover_id)) {
+        wp_send_json_error(['message' => $cover_id->get_error_message()]);
+    }
+    if ((int) $cover_id > 0) {
+        $args['cover_id'] = (int) $cover_id;
+    }
+    $icon_id = function_exists('hw_social_community_upload_image') ? hw_social_community_upload_image('icon') : 0;
+    if (is_wp_error($icon_id)) {
+        wp_send_json_error(['message' => $icon_id->get_error_message()]);
+    }
+    if ((int) $icon_id > 0) {
+        $args['icon_id'] = (int) $icon_id;
+    }
     $result = hw_social_community_update($cid, $uid, $args);
     if (is_wp_error($result)) {
         wp_send_json_error(['message' => $result->get_error_message()], $result->get_error_code() === 'forbidden' ? 403 : 400);
@@ -513,6 +537,19 @@ if (!function_exists('hw_social_register_rest_routes')) {
             $payload = hw_social_community_room_payload($req['id'], get_current_user_id());
             if (!$payload) {
                 return new WP_Error('missing', 'Community not found.', ['status' => 404]);
+            }
+            return rest_ensure_response($payload);
+        },
+    ]);
+    register_rest_route('hw/v1', '/social/posts/(?P<id>\\d+)', [
+        'methods' => 'GET',
+        'permission_callback' => '__return_true',
+        'callback' => static function (WP_REST_Request $req) {
+            $payload = function_exists('hw_social_post_focus_payload')
+                ? hw_social_post_focus_payload((int) $req['id'], get_current_user_id())
+                : null;
+            if (!$payload) {
+                return new WP_Error('missing', 'Post not found.', ['status' => 404]);
             }
             return rest_ensure_response($payload);
         },

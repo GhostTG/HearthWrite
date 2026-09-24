@@ -1,4 +1,6 @@
+import { PhoneRail, usePhone } from "../../phone";
 import { RankListRow } from "../../components/RankListRow";
+import { StoryCard } from "../../components/StoryCard";
 import { Button } from "../../primitives/Button";
 import { Surface } from "../../primitives/Surface";
 import { Text } from "../../primitives/Text";
@@ -21,13 +23,25 @@ export function PopularRankList({
   onToggleWantToRead,
   isBookmarkBusy,
 }: PopularRankListProps) {
+  const phone = usePhone();
+  if (phone) {
+    const phoneStories = stories.filter((story) => story.id > 0 && !story.is_dummy).slice(0, 8);
+    return (
+      <PhoneRail label="Popular" seeAllHref={popularUrl} seeAllLabel="View all">
+        {phoneStories.map((story) => (
+          <StoryCard key={story.id} story={story} density="compact" layout="rail" />
+        ))}
+      </PhoneRail>
+    );
+  }
+
   return (
     <section
       data-hw-section="collections.popular"
       className="hw-popular-rank-list"
       aria-labelledby="hw-popular-rank-heading"
     >
-      <Surface tone="hearth" className="hw-popular-rank-list__surface">
+      <Surface tone="hearth" embers="hearth" className="hw-popular-rank-list__surface">
         <div className="hw-popular-rank-list__head">
           <Text variant="title" as="h2" id="hw-popular-rank-heading" className="hw-popular-rank-list__title">
             Popular

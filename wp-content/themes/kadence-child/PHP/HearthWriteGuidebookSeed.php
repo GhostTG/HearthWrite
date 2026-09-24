@@ -3,8 +3,11 @@
  * Seed / refresh Guidebook articles (shipped features + Lexicon).
  * Pass $force_update=true to rewrite body/meta for existing slugs.
  *
- * Voice rules: plain English, one idea per page, no jargon, no “obvious”
- * engineering asides. Prefer “you can…” over formula dumps.
+ * Voice rules: plain English, human host tone, short sentences.
+ * Prefer “you can…” and everyday words. Explain how outcomes are decided
+ * in plain language (what feeds a score, what waits for a bigger sample)
+ * without dumping engineering keys or raw formulas. Link Lexicon terms
+ * instead of repeating every definition on every page.
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -19,12 +22,15 @@ if (!function_exists('hw_guidebook_seed_defs')) {
         $collections = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('collections', '/collections/') : home_url('/collections/');
         $library = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('library', '/library/') : home_url('/library/');
         $communities = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('communities', '/communities/') : home_url('/communities/');
+        $social = function_exists('hw_feed_page_url') ? hw_feed_page_url() : home_url('/social/');
         $studio = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('studio', '/studio/') : home_url('/studio/');
         $profile = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('profile', '/profile/') : home_url('/profile/');
         $rankings = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('collections', '/collections/') : home_url('/collections/');
+        $how_rankings = home_url('/how-rankings-work/');
         $settings = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('settings', '/settings/') : home_url('/settings/');
         $notif = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('notifications', '/notifications/') : home_url('/notifications/');
         $messages = function_exists('hw_messages_url') ? hw_messages_url() : home_url('/messages/');
+        $wallet = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('wallet', '/wallet/') : home_url('/wallet/');
         $create = function_exists('hw_author_dashboard_create_story_url')
             ? hw_author_dashboard_create_story_url()
             : add_query_arg(['hw_dashboard' => 'create-story'], $studio);
@@ -65,20 +71,81 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'How Scores Work (Simple Version)',
                 'section' => 'the-lexicon',
                 'audience' => 'everyone',
-                'subtitle' => 'What those 0–100 numbers are trying to tell you.',
+                'subtitle' => 'What those 0–100 numbers are trying to tell you — and how they get there.',
                 'menu_order' => 5,
                 'body' => '<p>HearthWrite uses a handful of scores so shelves can answer different questions — “hot this week,” “quietly excellent,” “easy to binge,” and so on.</p>
-<p>Each score is a number from 0 to 100 on a story. New stories often look quiet on purpose. A tiny audience can make any number look dramatic, so early scores stay muted until more people actually read.</p>
-<p>Open any term below when a shelf or button name feels unfamiliar. You do not need the formulas to enjoy the site.</p>
+<p>Each score is a number from 0 to 100 on a story. Behind the scenes, the site watches what readers actually do: open chapters, stick around, follow, finish, rate, and recommend. Those actions refresh the scores. Scheduled jobs then rebuild homepage and Collections shelves from the latest numbers — so a shelf can look unchanged for a little while after you publish.</p>
+<p>New stories often look quiet on purpose. A tiny audience can make any ratio look dramatic, so early scores stay muted until more people actually read. That “wait for a real sample” idea is called <a href="' . $topic('confidence') . '">Confidence</a>.</p>
+<p>Open any term below when a shelf or button name feels unfamiliar. You do not need the formulas to enjoy the site — but if you want the longer walkthrough, start with <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a> and <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>.</p>
 <ul>
-<li><a href="' . $topic('what-is-momentum') . '">Momentum</a> — heat right now</li>
+<li><a href="' . $topic('what-is-momentum') . '">Momentum</a> — heat right now (recent week)</li>
 <li><a href="' . $topic('popular') . '">Popular</a> — broad reach + solid ratings</li>
 <li><a href="' . $topic('hidden-gem') . '">Hidden Gem</a> — loved without being huge yet</li>
 <li><a href="' . $topic('bingeable') . '">Bingeable</a> — people keep reading once they start</li>
 <li><a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a> — strong ratings and “I’d recommend this”</li>
 <li><a href="' . $topic('consistency') . '">Consistency</a> — steady chapter updates</li>
 </ul>
-<p>Authors also see <a href="' . $topic('fan-score') . '">Fan Score</a> in Studio (how devoted the audience is). Community names show a separate <a href="' . $topic('dedication') . '">Dedication</a> badge for that reader on that story.</p>',
+<p>Authors also see <a href="' . $topic('fan-score') . '">Fan Score</a> in Studio (how devoted the audience is). Community names show a separate <a href="' . $topic('dedication') . '">Dedication</a> badge for that reader on that story. Neither of those is the same as star ratings on the story page.</p>
+<p>Public boards and Explore sorts read the same score family. There is no secret second ranking system. For a short public summary, see also <a href="' . esc_url($how_rankings) . '">How Rankings Work</a>.</p>',
+            ],
+
+            /* ========== LEXICON — process deep-dives ========== */
+            [
+                'slug' => 'how-ratings-work',
+                'title' => 'How Ratings Work',
+                'section' => 'the-lexicon',
+                'audience' => 'everyone',
+                'subtitle' => 'Stars, recommendations, helpful votes — and why the public score is not a raw average.',
+                'menu_order' => 8,
+                'body' => '<p>When you rate a story, you are not only leaving a souvenir for the author. Your stars feed the story’s public score, Critically Acclaimed shelves, and parts of Popular and Hidden Gem.</p>
+<p><strong>What you can leave</strong></p>
+<ul>
+<li>An <strong>overall</strong> score from 1 to 5 (required for the rating to count).</li>
+<li>Optional category scores: story, characters, worldbuilding, writing, and pacing.</li>
+<li>A yes/no on <strong>would you recommend this?</strong></li>
+<li>An optional written review.</li>
+</ul>
+<p>One review per person per story. You can revise it later; the latest version replaces the old one.</p>
+<p><strong>How the public score is built</strong></p>
+<p>The number you see on a story is not a simple average of every overall star. The site:</p>
+<ol>
+<li>Ignores empty or invalid overall scores.</li>
+<li>Gives each review a <em>weight</em> — readers who have actually progressed in the story, leave thoughtful reviews, and have solid Commons Trust tend to count a bit more; spammy or barely-started reviews count less.</li>
+<li>Blends the weighted average toward the sitewide typical rating until enough weighted feedback arrives. Early glowing reviews alone cannot crown a brand-new title overnight.</li>
+</ol>
+<p>Category averages are tracked separately so Reception in Studio can show where praise or friction concentrates. Recommend yes/no rolls into a recommend percent used by Critically Acclaimed.</p>
+<p><strong>Helpful votes</strong></p>
+<p>Other readers can mark a review up or down. Helpfulness shapes how trustworthy a reviewer’s voice becomes over time — it does not delete stars, and it does not let anyone buy a higher score.</p>
+<p>Authors see the roll-up under Studio → Analytics → Reception. For the short how-to on leaving a review, see <a href="' . $topic('ratings-and-reviews') . '">Ratings &amp; Reviews</a>.</p>',
+            ],
+            [
+                'slug' => 'how-discovery-decides',
+                'title' => 'How Discovery Decides',
+                'section' => 'the-lexicon',
+                'audience' => 'everyone',
+                'subtitle' => 'From reading habits to shelves — the path a story takes to be found.',
+                'menu_order' => 9,
+                'feature_url' => $collections,
+                'feature_label' => 'Browse Collections',
+                'body' => '<p>Discovery on HearthWrite is a pipeline, not a popularity contest you can tip in one afternoon.</p>
+<ol>
+<li><strong>People read.</strong> Opens, unique readers, finishes, follows, reviews, and recommendations accumulate on each story.</li>
+<li><strong>Scores refresh.</strong> Those signals update story scores like Momentum, Hidden Gem, Bingeable, Critically Acclaimed, Consistency, and Popular — each asking a different question.</li>
+<li><strong>Confidence damps noise.</strong> Until a story has a real audience (or real recent activity), scores stay muted so a handful of friends cannot look like a movement.</li>
+<li><strong>Snapshots rebuild shelves.</strong> Homepage and Collections lists refresh on a schedule from those scores. Explore sorts read the same numbers live against filters you choose.</li>
+<li><strong>Eligibility gates apply.</strong> Some rails also require minimum recent readers, unique readers, or rating counts before a title can appear — even if a raw score is nonzero.</li>
+</ol>
+<p>Money, Wisps, and Embers never buy organic scores. Overlay boosts (when you spend Wisps) can add optional visibility chrome; they do not rewrite Momentum or Popular.</p>
+<p>Quick map of the main public scores:</p>
+<ul>
+<li><a href="' . $topic('what-is-momentum') . '">Momentum</a> — this week’s buzz (opens, new readers, finishes, follows, reviews).</li>
+<li><a href="' . $topic('popular') . '">Popular</a> — reach, follows, and rating quality compared with the catalog.</li>
+<li><a href="' . $topic('hidden-gem') . '">Hidden Gem</a> — strong love + stickiness while the audience is still relatively small.</li>
+<li><a href="' . $topic('bingeable') . '">Bingeable</a> — chapters per sitting, completion, early retention.</li>
+<li><a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a> — ratings + recommend percent, with a sample-size check.</li>
+<li><a href="' . $topic('consistency') . '">Consistency</a> — steady chapter publishing rhythm.</li>
+</ul>
+<p>For shelf-by-shelf browsing tips, see <a href="' . $topic('using-collections') . '">Using Collections</a> and <a href="' . $topic('using-explore') . '">Using Explore</a>. Authors: <a href="' . $topic('discovery-and-shelves') . '">How Discovery Fits Together</a> in the Almanac stays close while you work in Studio.</p>',
             ],
 
             /* ========== LEXICON — one term each ========== */
@@ -91,10 +158,18 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 10,
                 'feature_url' => $explore,
                 'feature_label' => 'Browse by Momentum',
-                'body' => '<p><strong>Momentum</strong> is “is anyone reading this <em>lately</em>?” Think of it as this week’s buzz — opens, new readers, finishes, follows, and reviews from roughly the last seven days.</p>
-<p>A story can have huge lifetime totals and still show low Momentum after a quiet week. That is expected.</p>
-<p>Brand-new stories often look soft here. The site waits for real recent readers before letting the number climb, so one lucky day does not look like a permanent trend.</p>
-<p><strong>Authors:</strong> if Momentum is low after you publish, check whether chapters are actually being opened, then keep a steady schedule. A viral day matters less than readers coming back.</p>',
+                'body' => '<p><strong>Momentum</strong> is “is anyone reading this <em>lately</em>?” Think of it as this week’s buzz.</p>
+<p><strong>What feeds it</strong> (roughly the last seven days):</p>
+<ul>
+<li>Chapter opens</li>
+<li>New unique readers</li>
+<li>Chapter finishes / completions</li>
+<li>New follows</li>
+<li>New reviews</li>
+</ul>
+<p>Opens and new readers matter most; finishes, follows, and reviews still count. Huge lifetime totals do not rescue a quiet week — Momentum cools when recent activity cools.</p>
+<p>Brand-new stories often look soft here. The site waits for real recent readers before letting the number climb, so one lucky day does not look like a permanent trend. Trending rails usually also require a modest amount of recent activity before a title can appear at all.</p>
+<p><strong>Authors:</strong> if Momentum is low after you publish, check whether chapters are actually being opened, then keep a steady schedule. A viral day matters less than readers coming back. Popular is broader fame; Consistency is update rhythm; Momentum is the near-term pulse.</p>',
             ],
             [
                 'slug' => 'critically-acclaimed',
@@ -106,8 +181,14 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
                 'body' => '<p><strong>Critically Acclaimed</strong> highlights stories people rate well and would recommend to a friend.</p>
-<p>A handful of glowing early reviews will not instantly crown a story. The site waits until there is enough feedback so one excited group cannot rewrite the shelf overnight.</p>
-<p>Look for it on Collections and ranking boards that care about praise — not on “most opens this week.”</p>',
+<p><strong>What feeds it</strong></p>
+<ul>
+<li>The story’s public rating score (the weighted stars, not a raw one-star pile-up).</li>
+<li>How many ratings exist — a handful of glowing early reviews will not instantly crown a story.</li>
+<li>The share of raters who marked “I’d recommend this.”</li>
+</ul>
+<p>Roughly half the signal is quality-with-enough-sample; the rest is recommend percent. That is why leaving a thoughtful recommend mark matters as much as the stars themselves.</p>
+<p>Look for it on Collections and ranking boards that care about praise — not on “most opens this week.” For how stars become the public score, see <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>.</p>',
             ],
             [
                 'slug' => 'what-is-a-fan',
@@ -219,8 +300,20 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 35,
                 'feature_url' => $communities,
                 'feature_label' => 'Open Communities',
-                'body' => '<p><strong>Community Trust</strong> is your standing from participating in communities — thoughtful posts, helpful votes, good citizenship.</p>
-<p>It can influence how much weight the site gives your reviews over time. It is <em>not</em> your Wanderer level, not Dedication on a story, and not Fan Score in Studio.</p>',
+                'body' => '<p><strong>Community Trust</strong> (Commons Trust) is your standing from participating thoughtfully across the site — helpful votes on community posts and replies, Suggestions, and reviews, plus a little credit for account age and Weekly Prompt participation.</p>
+<p><strong>What it does</strong></p>
+<ul>
+<li>It can influence how much weight your <em>story reviews</em> carry when the public rating score is calculated.</li>
+<li>It shows on your profile as a trust signal — not as an RPG level.</li>
+</ul>
+<p><strong>What it is not</strong></p>
+<ul>
+<li>Not Wanderer or Emberwright XP.</li>
+<li>Not Dedication on a story community name.</li>
+<li>Not Fan Score in Studio.</li>
+<li>Not something Embers or Wisps can buy.</li>
+</ul>
+<p>Self-votes do not count. Trading reciprocal “you upvote me, I upvote you” pairs are dampened. Chapter comment upvotes are conversation feedback — they do not feed Trust.</p>',
             ],
             [
                 'slug' => 'fan-score-vs-fandom',
@@ -289,10 +382,10 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 60,
                 'body' => '<p>Two calming facts:</p>
 <ul>
-<li><strong><a href="' . $topic('confidence') . '">Confidence</a></strong> — small audiences keep scores muted so noise does not look like destiny.</li>
+<li><strong><a href="' . $topic('confidence') . '">Confidence</a></strong> — small audiences (or quiet recent weeks) keep scores muted so noise does not look like destiny. Lifetime audience confidence and recent-activity confidence both exist.</li>
 <li><strong><a href="' . $topic('snapshots') . '">Snapshots</a></strong> — homepage and Collections shelves refresh on a schedule, so a shelf can look unchanged for a little while even after you publish.</li>
 </ul>
-<p>If something looks “stuck,” wait for the next refresh before assuming anything is broken.</p>',
+<p>If something looks “stuck,” wait for the next refresh before assuming anything is broken. Explore lanes can feel fresher because they filter live score meta. Full pipeline: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
             ],
             [
                 'slug' => 'retention-bounce-uniques',
@@ -337,10 +430,14 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_label' => 'Open Profile',
                 'body' => '<p>Your profile has two paths that never share points:</p>
 <ul>
-<li><strong>Wanderer</strong> — grows as you read, shelf, rate, join communities, and keep reading streaks. Tiers climb from Kindling toward Chronicle Keeper.</li>
-<li><strong>Emberwright</strong> — grows as you publish and gather an audience. Empty until you light a story; then it climbs the author ladder.</li>
+<li><strong>Wanderer</strong> — grows as you read, shelf, rate, join communities, keep reading streaks, and play Weekly Prompts. Tiers climb from Kindling toward Chronicle Keeper.</li>
+<li><strong>Emberwright</strong> — grows as you publish and gather an audience. Empty until you light a story; then it climbs the author ladder (Ember Spark → Rising Flame → Established Hearth → Hearthbound → Legend of the Ember).</li>
 </ul>
-<p>Badges level up in families (bronze through ember metals). Community Trust is still separate — that is community citizenship, not your RPG level.</p>',
+<p><strong>How XP arrives</strong></p>
+<p>Actions grant XP with daily caps (so grinding all night does not empty the ladder overnight). Many grants are one-time per chapter, review, or prompt so refreshing a page does not farm points. Daily and weekly <a href="' . $topic('daily-and-weekly-goals') . '">Progress goals</a> pay a small bonus on top of the base action — they do not replace it.</p>
+<p>Official Job Board work pays <strong>Wisps</strong>, not XP. Peer jobs settle Embers between members. Community Trust stays a separate citizenship score.</p>
+<p>The Paths UI unlocks after a few chapter completes, any published story, or an explicit opt-in — so new accounts are not buried in RPG chrome on day one.</p>
+<p>Badges level up in families (bronze through ember metals). Story hero badges celebrate the <em>story</em>; your personal badge wall celebrates <em>you</em>.</p>',
             ],
             [
                 'slug' => 'tiered-badges',
@@ -352,8 +449,22 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $profile,
                 'feature_label' => 'Open Profile',
                 'body' => '<p>Badges come in families. Hit a higher goal and the same badge climbs to a brighter metal — it is not a one-and-done sticker.</p>
-<p>You can pin a few favorites on your profile showcase.</p>
+<p>Families cover reading habits, publishing milestones, Weekly Prompt participation (responses, votes, streaks, placements), and more. You can pin a few favorites on your profile showcase.</p>
 <p>Story hero badges (like Hidden Gem on a story page) celebrate the <em>story</em>. Your personal badge wall celebrates <em>you</em>. Different shelves.</p>',
+            ],
+            [
+                'slug' => 'daily-and-weekly-goals',
+                'title' => 'Daily & Weekly Goals',
+                'section' => 'the-hearth',
+                'audience' => 'everyone',
+                'subtitle' => 'Small Progress goals that gently nudge habits — not a second Job Board.',
+                'menu_order' => 48,
+                'feature_url' => $profile,
+                'feature_label' => 'Open Profile',
+                'body' => '<p>On your Profile Progress tab, <strong>Daily</strong> and <strong>Weekly</strong> goals nudge healthy habits. Completing them grants a small XP bonus (on top of the XP you already earn from the action itself).</p>
+<p><strong>Typical daily goals</strong> — read a chapter, react in a community, leave a chapter comment, post in a community.</p>
+<p><strong>Typical weekly goals</strong> — finish a story, publish a chapter, leave a review, submit a Weekly Prompt response, follow a story.</p>
+<p>These are personal Progress goals. The <a href="' . $topic('job-board') . '">Job Board</a> is separate: official callings pay Wisps; peer callings stake Embers. Goals never buy Trust, ratings weight, or organic shelf scores.</p>',
             ],
 
             /* ========== HEARTH ========== */
@@ -367,9 +478,10 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $explore,
                 'feature_label' => 'Explore stories',
                 'body' => '<p>HearthWrite is for web serials — stories that grow one chapter at a time.</p>
-<p>Readers follow along, rate what they love, talk in communities, and find new books on shelves that answer different moods (trending, hidden gems, binge-friendly, and more).</p>
+<p>Readers follow along, rate what they love, talk in Communities and Social, play Weekly Prompts, and find new books on shelves that answer different moods (trending, hidden gems, binge-friendly, and more).</p>
 <p>Authors publish from Writing Studio, see how readers stick around, and grow an audience without needing a separate “blog theme.”</p>
-<p>New here? Start with <a href="' . $topic('getting-started') . '">Getting Started</a>. Curious about a word on a shelf? Open <a href="' . $section('the-lexicon') . '">The Lexicon</a>.</p>',
+<p>Scores and shelves come from real reading habits — not from buying a place on the board. Curious how that works? Start with <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a> and <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>.</p>
+<p>New here? Open <a href="' . $topic('getting-started') . '">Getting Started</a>. Curious about a word on a shelf? Open <a href="' . $section('the-lexicon') . '">The Lexicon</a>.</p>',
             ],
             [
                 'slug' => 'getting-started',
@@ -380,8 +492,9 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 20,
                 'feature_url' => $explore,
                 'feature_label' => 'Start exploring',
-                'body' => '<p><strong>If you came to read:</strong> open Explore or Collections, pick a story that fits your mood, and sign in so progress and follows stick to you. Your Library keeps Continue Reading and shelf labels in one place.</p>
-<p><strong>If you came to write:</strong> open Writing Studio → Create Story (or import). Publish a chapter when you are ready. Early numbers in Studio often look quiet — that is normal until real readers arrive.</p>
+                'body' => '<p><strong>If you came to read:</strong> open Home, Explore, or Collections; pick a story that fits your mood; and sign in so progress and follows stick to you. Your Library keeps Continue Reading and shelf labels in one place. Rate thoughtfully when a story earns it — that feeds fair discovery.</p>
+<p><strong>If you came to write:</strong> open Writing Studio → Create Story (or import). Publish a chapter when you are ready. Early numbers in Studio often look quiet — that is Confidence at work until real readers arrive.</p>
+<p><strong>If you came to hang out:</strong> join a Community, skim Social, or try this week’s Weekly Prompt.</p>
 <p>When Studio shows N/A, it means “not enough data yet,” not “your story is broken.”</p>',
             ],
             [
@@ -467,8 +580,8 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 42,
                 'feature_url' => $notif,
                 'feature_label' => 'Open Notifications',
-                'body' => '<p>The Notifications page is your feed of what happened while you were away — new chapters from followed stories, community replies, arena and badge moments, Job Board updates.</p>
-<p>Filter by type, mark everything read when you are caught up, and adjust preferences if it feels noisy.</p>',
+                'body' => '<p>The Notifications page is your feed of what happened while you were away — new chapters from followed stories, community replies, Weekly Prompt moments, badges, Job Board updates, and friend or message alerts.</p>
+<p>Filter by type, mark everything read when you are caught up, and adjust preferences if it feels noisy. Preferences in Settings stay in sync with this inbox.</p>',
             ],
             [
                 'slug' => 'member-follows-and-friends',
@@ -532,33 +645,38 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'Finding Stories',
                 'section' => 'the-library',
                 'audience' => 'reader',
-                'subtitle' => 'Explore to filter. Collections to browse moods.',
+                'subtitle' => 'Home for moods, Explore to filter, Collections for curated shelves.',
                 'menu_order' => 10,
                 'feature_url' => $explore,
                 'feature_label' => 'Open Explore',
-                'body' => '<p><strong>Explore</strong> is the toolbox: genre, tags, length, status, and sorts like Momentum or Hidden Gem. Use it when you know what you want.</p>
-<p><strong>Collections</strong> is the curated room — shelves like Trending, Hidden Gems, or Critically Acclaimed already arranged for you. Leaderboard-style shelves live there too.</p>
-<p>Header search is for quick title or author hits.</p>
-<p>If a sort name is unfamiliar, tap it in <a href="' . $section('the-lexicon') . '">The Lexicon</a>.</p>',
+                'body' => '<p><strong>Home</strong> surfaces Continue Reading, trending heat, genre doorways, Weekly Prompt invitations, and other living rails — a starting hearth, not a full catalog.</p>
+<p><strong>Explore</strong> is the toolbox: genre, tags, length, status, ranking lanes (Momentum, Hidden Gem, and friends), plus catalog sorts like title or word count. Use it when you know what you want.</p>
+<p><strong>Collections</strong> is the curated room — shelves like Trending, Hidden Gems, Critically Acclaimed, and binge-friendly lists already arranged for you. Leaderboard-style shelves live there too.</p>
+<p>Header search is for quick title or author hits. The <a href="' . $topic('social-activity') . '">Social feed</a> is for people and posts, not story discovery.</p>
+<p>If a sort name is unfamiliar, open <a href="' . $section('the-lexicon') . '">The Lexicon</a> or <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
             ],
             [
                 'slug' => 'using-explore',
                 'title' => 'Using Explore',
                 'section' => 'the-library',
                 'audience' => 'reader',
-                'subtitle' => 'Filters and sorts, without the mystery.',
+                'subtitle' => 'Lanes, sorts, and filters — without the mystery.',
                 'menu_order' => 12,
                 'feature_url' => $explore,
                 'feature_label' => 'Open Explore',
                 'body' => '<p>Start with a genre or tag if you have a craving. Add length or status if you want something short, ongoing, or complete.</p>
-<p>Then pick a sort that matches your mood:</p>
+<p><strong>Ranking lanes</strong> (under search) pick which discovery question to ask first — Momentum, Consistency, Popular, Hidden Gem, Bingeable, Critically Acclaimed, and similar. Leaving the lane empty falls back to that lane’s natural order.</p>
+<p><strong>Sort by</strong> is separate: catalog sorts like title, word count, or chapter count, with an ascending/descending toggle. Lane and Sort by can combine — mood first, then tidy the list.</p>
+<p>Mood cheat sheet:</p>
 <ul>
 <li>Want something lively right now → Momentum</li>
 <li>Want a steady updater → Consistency</li>
 <li>Want a quiet standout → Hidden Gem</li>
 <li>Want something easy to sink into → Bingeable</li>
+<li>Want praise and recommendations → Critically Acclaimed / Acclaim</li>
+<li>Want broad reach that still holds up → Popular</li>
 </ul>
-<p>Your mature/adult filters in Settings change what appears for you here.</p>',
+<p>Your mature/adult filters in Settings change what appears for you here. Scores behind the lanes are explained in <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
             ],
             [
                 'slug' => 'using-collections',
@@ -569,9 +687,18 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 14,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p>Collections gathers stories into themed shelves — trending heat, hidden gems, binge-friendly reads, critical favorites, steady updaters, and more.</p>
-<p>Shelves refresh on a schedule, so they can lag a little behind a brand-new chapter. That keeps browsing fast.</p>
-<p>Leaderboard-style shelves (popular, momentum, and the rest) live here too — there is no separate Rankings page.</p>',
+                'body' => '<p>Collections gathers stories into themed shelves — trending heat, hidden gems, binge-friendly reads, critical favorites, steady updaters, popular titles, and more.</p>
+<p>Shelves refresh on a <a href="' . $topic('snapshots') . '">snapshot</a> schedule, so they can lag a little behind a brand-new chapter. That keeps browsing fast and fair.</p>
+<p>Handy shelf → score map:</p>
+<ul>
+<li>Trending → <a href="' . $topic('what-is-momentum') . '">Momentum</a></li>
+<li>Popular → <a href="' . $topic('popular') . '">Popular</a></li>
+<li>Hidden Gems → <a href="' . $topic('hidden-gem') . '">Hidden Gem</a></li>
+<li>Binge → <a href="' . $topic('bingeable') . '">Bingeable</a></li>
+<li>Critically loved → <a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a></li>
+<li>Steady updaters → <a href="' . $topic('consistency') . '">Consistency</a></li>
+</ul>
+<p>Leaderboard-style shelves live here too — there is no separate Rankings page. Explore filters the same score family with more precision.</p>',
             ],
             [
                 'slug' => 'using-rankings',
@@ -583,7 +710,8 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
                 'body' => '<p>Ranked shelves on Collections answer one question at a time — Momentum, Popular, Hidden Gem, Consistency, and the rest.</p>
-<p>They use the same snapshot scores as Explore sorts. Browse moods on Collections; filter precisely on Explore.</p>',
+<p>They use the same snapshot scores as Explore lanes. Browse moods on Collections; filter precisely on Explore. Scores stay quiet early on purpose (<a href="' . $topic('confidence') . '">Confidence</a>), and shelves rebuild on a clock (<a href="' . $topic('snapshots') . '">Snapshots</a>).</p>
+<p>Deep dive: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>. Short public page: <a href="' . esc_url($how_rankings) . '">How Rankings Work</a>.</p>',
             ],
             [
                 'slug' => 'reading-a-story',
@@ -592,9 +720,10 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'audience' => 'reader',
                 'subtitle' => 'From the story page into the chapter reader.',
                 'menu_order' => 20,
-                'body' => '<p>A story page shows the cover, synopsis, ratings, chapter list, reviews, and community tabs.</p>
-<p>Open a chapter to enter the reader — that is where you like chapters, leave discussion, and adjust reading comfort (font size, theme, and so on).</p>
-<p>When you rate a story you can score overall quality plus categories like characters, world, writing, and pacing. Early reviews matter, but the site does not let a tiny sample pretend to be final judgment.</p>',
+                'body' => '<p>A story page shows the cover, synopsis, public rating, chapter list, reviews, Art (when the author shares it), and community tabs.</p>
+<p>Open a chapter to enter the reader — that is where you like chapters, leave chapter discussion, and adjust reading comfort (font size, theme, and so on). Progress is remembered for Continue Reading when you are signed in (or via a guest key until you merge into an account).</p>
+<p>When you rate a story you can score overall quality plus categories like characters, world, writing, and pacing, plus a recommend mark. Early reviews matter, but the site does not let a tiny sample pretend to be final judgment — see <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>.</p>
+<p>Follow keeps you with the serial. Favorite is a personal heart. Library status organizes <em>your</em> shelf. Chapter likes celebrate a single chapter. Different buttons, different jobs.</p>',
             ],
             [
                 'slug' => 'continue-reading-and-library',
@@ -605,8 +734,9 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 30,
                 'feature_url' => $library,
                 'feature_label' => 'Open Library',
-                'body' => '<p>Library is your personal shelf. Continue Reading brings you back mid-story. Statuses and custom lists keep want-to-reads and finished books tidy.</p>
-<p>Follow and Favorite still live on the story — Library is where you organize the journey for yourself.</p>',
+                'body' => '<p>Library is your personal shelf. Continue Reading brings you back mid-story — the same habit Home surfaces on the Evening Desk / continue rail when you have open books.</p>
+<p>Statuses (Currently Reading, Want to Read, Finished, and similar) and custom lists keep want-to-reads and finished books tidy. Changing a status can also nudge Wanderer Progress goals.</p>
+<p>Follow and Favorite still live on the story — Library is where you organize the journey for yourself. Privacy settings can hide reading activity from visitors to your profile without removing your own Library.</p>',
             ],
             [
                 'slug' => 'ratings-and-reviews',
@@ -615,9 +745,16 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'audience' => 'everyone',
                 'subtitle' => 'Stars, written thoughts, and “would you recommend this?”',
                 'menu_order' => 40,
-                'body' => '<p>Leave stars (overall and by category) and, if you want, a written review. Mark whether you would recommend the story — that feeds Critically Acclaimed shelves.</p>
-<p>Other readers can mark reviews helpful. Over time, trusted community voices can carry a bit more weight.</p>
-<p>Authors see the roll-up in Studio under Reception — counts, averages, and how recommendations are trending.</p>',
+                'body' => '<p>On a story page, open the review tools to leave:</p>
+<ul>
+<li><strong>Overall</strong> stars (1–5) — required for your rating to count toward the public score.</li>
+<li>Optional category stars — story, characters, worldbuilding, writing, pacing.</li>
+<li><strong>Recommend?</strong> — yes or no; this feeds Critically Acclaimed.</li>
+<li>Optional written review — other readers can mark it helpful.</li>
+</ul>
+<p>You get one review per story; editing replaces the previous version. Guests can rate while browsing; signing in merges that progress into your account.</p>
+<p>The public score on the story is a <em>weighted, sample-aware</em> roll-up — not a raw average. Progress in the story, review quality, Commons Trust, and anti-spam checks all shape how much your review moves the needle. Full walkthrough: <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>.</p>
+<p>Authors see counts, averages, recommend trends, and Fan Score context under Studio → Reception.</p>',
             ],
 
             /* ========== ALMANAC (Studio + discovery literacy) ========== */
@@ -648,8 +785,14 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $analytics_reception,
                 'feature_label' => 'Open Reception',
                 'body' => '<p><strong>Fan Score</strong> asks: how devoted is this story’s audience? It is a 0–100 number in Writing Studio — not star ratings, and not the Dedication badge next to a commenter’s name.</p>
-<p>It blends loyalty (do they stay?), strength (how hard do they commit?), community energy, and how many of your readers clear a “strong fan” bar.</p>
-<p>Bands like Emerging or Devoted are friendly labels on that number. Open Reception for the live breakdown.</p>',
+<p><strong>What blends into it</strong></p>
+<ul>
+<li><a href="' . $topic('fan-loyalty') . '">Fan Loyalty</a> — do readers stay and finish?</li>
+<li><a href="' . $topic('fan-strength') . '">Fan Strength</a> — when people show up, how hard do they commit?</li>
+<li>Community energy around the story</li>
+<li><a href="' . $topic('strong-fan-share') . '">Strong-fan share</a> — what portion of readers clear a higher commitment bar</li>
+</ul>
+<p>Bands like Emerging or Devoted are friendly labels on that number. Small audiences keep the score soft so a couple of superfans cannot look like a movement yet. Open Reception for the live breakdown.</p>',
             ],
             [
                 'slug' => 'fan-loyalty',
@@ -747,9 +890,14 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 36,
                 'feature_url' => $analytics_retention,
                 'feature_label' => 'Open Retention',
-                'body' => '<p><strong>Bingeable</strong> celebrates session depth — chapters per sitting, finishing the story, and early stickiness.</p>
-<p>It is not fame. A beloved short serial can score well here with a modest audience. Thin data stays muted until more readers arrive.</p>
-<p>Collections and Rankings surface it; Retention shows the reading behavior underneath.</p>',
+                'body' => '<p><strong>Bingeable</strong> celebrates session depth — how many chapters people read in a sitting, whether they finish the story, and early stickiness (for example, reaching chapter three).</p>
+<p><strong>What feeds it (in plain terms)</strong></p>
+<ul>
+<li>Average chapters per reading session (the biggest slice)</li>
+<li>Story completion rate</li>
+<li>Early retention past the opening chapters</li>
+</ul>
+<p>It is not fame. A beloved short serial can score well here with a modest audience. Thin data stays muted (Confidence) until more unique readers arrive. Collections and Explore surface it; Retention shows the reading behavior underneath.</p>',
             ],
             [
                 'slug' => 'story-health',
@@ -761,7 +909,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $analytics,
                 'feature_label' => 'Open Analytics',
                 'body' => '<p><strong>Story Health</strong> is the Overview pulse: Momentum, Retention, Fan Score, and publishing checklist items (cover, blurb, cadence) rolled into a readable status.</p>
-<p>Follow the next-action hint when Health is soft. It is guidance for you — not a public shelf score readers browse.</p>',
+<p>Follow the next-action hint when Health is soft. It is guidance for you — not a public shelf score readers browse, and not something money can buy.</p>',
             ],
             [
                 'slug' => 'consistency',
@@ -773,7 +921,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
                 'body' => '<p><strong>Consistency</strong> rewards a reliable chapter rhythm. Readers and shelves use it when they want “authors who keep the fire lit.”</p>
-<p>It is the public cadence score on Rankings, Collections, and Explore. A long silence cools it even if older chapters still earn love.</p>',
+<p>It looks at how regularly you publish and how recently you updated. A long silence cools it even if older chapters still earn love. It is the public cadence score on Collections and Explore — separate from Momentum (this week’s reading heat) and Popular (broad reach).</p>',
             ],
             [
                 'slug' => 'popular',
@@ -784,8 +932,15 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 42,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p><strong>Popular</strong> blends how many people know the story with how well it is rated.</p>
-<p>It refreshes with homepage and Collections jobs, so it can lag a day behind live reading. Momentum is the “this week” cousin if you need something more immediate.</p>',
+                'body' => '<p><strong>Popular</strong> blends how many people know the story with how well it is rated — compared with the rest of the catalog.</p>
+<p><strong>What feeds it</strong></p>
+<ul>
+<li>Unique reader reach (biggest slice)</li>
+<li>Follows</li>
+<li>Rating quality — the public rating score tempered by how many ratings exist</li>
+<li>A smaller direct contribution from the star score itself once enough ratings land</li>
+</ul>
+<p>Primary popular rails also expect minimum audience and rating counts before a title appears. Popularity refreshes with homepage and Collections snapshot jobs, so it can lag a day behind live reading. Momentum is the “this week” cousin if you need something more immediate.</p>',
             ],
             [
                 'slug' => 'hidden-gem',
@@ -797,7 +952,13 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
                 'body' => '<p><strong>Hidden Gem</strong> lifts stories with strong ratings and early stickiness while they are still relatively undiscovered.</p>
-<p>Once a title is already huge, it is less “hidden.” Small samples stay quiet until enough unique readers make the compliment trustworthy.</p>',
+<p><strong>What feeds it</strong></p>
+<ul>
+<li>Public rating quality</li>
+<li>Early retention (readers who start keep going)</li>
+<li>An underdog bonus that fades as absolute reach grows huge</li>
+</ul>
+<p>Once a title is already enormous, it is less “hidden.” Confidence keeps small samples quiet until enough unique readers make the compliment trustworthy.</p>',
             ],
             [
                 'slug' => 'confidence',
@@ -809,6 +970,11 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $analytics,
                 'feature_label' => 'Open Analytics',
                 'body' => '<p><strong>Confidence</strong> is the site’s way of saying “wait for a real sample.” Early numbers stay muted so a handful of readers cannot look like a movement.</p>
+<p>There are two common flavors:</p>
+<ul>
+<li><strong>Audience confidence</strong> — based on lifetime unique readers versus typical stories on the site.</li>
+<li><strong>Recent-activity confidence</strong> — based on unique readers in the recent window (used heavily by Momentum).</li>
+</ul>
 <p>If Fan Score, Momentum, or Hidden Gem feel stuck near the floor after you launch, grow unique readers first. Quiet early charts are usually confidence — not a broken dashboard.</p>',
             ],
             [
@@ -820,8 +986,8 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 48,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p><strong>Snapshots</strong> are scheduled rebuilds of homepage and Collections shelves. They keep browsing fast.</p>
-<p>If a shelf looks unchanged right after you publish, give it a refresh cycle. Scores still update in the background; the pretty lists catch up on their own clock.</p>',
+                'body' => '<p><strong>Snapshots</strong> are scheduled rebuilds of homepage and Collections shelves. They keep browsing fast and stop the catalog from re-querying every counter on every page view.</p>
+<p>If a shelf looks unchanged right after you publish, give it a refresh cycle. Story scores still update in the background as people read; the pretty lists catch up on their own clock. Explore lanes generally read live score meta with your filters — they can feel fresher than a snapshot shelf.</p>',
             ],
             [
                 'slug' => 'collections',
@@ -841,7 +1007,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
 <li>Critically loved → Critically Acclaimed</li>
 <li>Steady updaters → Consistency</li>
 </ul>
-<p>Explore sorts and Rankings read the same family. One language across the site.</p>',
+<p>Explore lanes and ranked shelves read the same family. One language across the site. Process deep-dive: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
             ],
             [
                 'slug' => 'discovery-and-shelves',
@@ -852,12 +1018,12 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 18,
                 'body' => '<p>In everyday language:</p>
 <ol>
-<li>People read, follow, rate, and finish chapters.</li>
-<li>Those actions refresh story scores like Momentum and Hidden Gem.</li>
-<li>Scheduled jobs rebuild homepage and Collections shelves from those scores.</li>
-<li>Explore and Rankings read the same numbers — they do not invent a second ranking system.</li>
+<li>People read, follow, rate, recommend, and finish chapters.</li>
+<li>Those actions refresh story scores like Momentum, Hidden Gem, Bingeable, Critically Acclaimed, Consistency, and Popular — each with its own ingredients and Confidence damping.</li>
+<li>Scheduled snapshot jobs rebuild homepage and Collections shelves from those scores (and apply eligibility gates so low-evidence stories stay off primary rails).</li>
+<li>Explore lanes read the same numbers with filters you choose — they do not invent a second ranking system.</li>
 </ol>
-<p>That is why Lexicon words matter: the UI labels are just friendly names for the same ideas.</p>',
+<p>Ratings have their own path into that world — see <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>. Lexicon words are just friendly names for the same ideas. Public summary page: <a href="' . esc_url($how_rankings) . '">How Rankings Work</a>.</p>',
             ],
 
             /* ========== WORKSHOP ========== */
@@ -968,10 +1134,19 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'Supporting Authors',
                 'section' => 'the-ledger',
                 'audience' => 'everyone',
-                'subtitle' => 'Optional tip links — platform payments are still growing.',
+                'subtitle' => 'Tips, Embers, and what money never buys.',
                 'menu_order' => 30,
-                'body' => '<p>Authors may share an external tip or support link on their story. That sends you off-site to whatever tool they use.</p>
-<p>Built-in paid chapters and platform checkout are still on the roadmap. Soft Embers on the Job Board are a separate fun currency for callings — not a tip jar.</p>',
+                'feature_url' => $wallet,
+                'feature_label' => 'Open Wallet',
+                'body' => '<p>Ways to support writers on HearthWrite:</p>
+<ul>
+<li><strong>Read, follow, rate, and review</strong> — still the strongest organic help.</li>
+<li><strong>Embers</strong> — hard currency from your Wallet for tips and marketplace spend when those tools are available on a story or author.</li>
+<li><strong>External tip links</strong> — some authors still share an off-site support link on their story.</li>
+<li><strong>Job Board</strong> — peer callings stake Embers for concrete help (feedback, promo swaps, and similar).</li>
+</ul>
+<p>Embers and Wisps never buy Trust, XP tiers, Weekly Prompt votes, review weight, or organic discovery scores. Soft Wisps can only buy optional visibility overlays and cosmetics — not a place on Trending.</p>
+<p>Premium membership and paid chapters are expanding; when a gate exists on a chapter, the reader UI will say so clearly.</p>',
             ],
             [
                 'slug' => 'embers-and-hearthcoin',
@@ -980,11 +1155,11 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'audience' => 'everyone',
                 'subtitle' => 'Hard currency bought for marketplace spend.',
                 'menu_order' => 35,
-                'feature_url' => home_url('/wallet/#buy'),
+                'feature_url' => $wallet . '#buy',
                 'feature_label' => 'Open Wallet',
-                'body' => '<p><strong>Embers</strong> are HearthWrite’s hard currency. You buy them with real money and spend them on tips, Jobs stakes, and marketplace placements.</p>
-<p>They are separate from <strong>Wisps</strong>, the soft currency you earn by reading and showing up. Neither currency buys rankings, Trust, or organic discovery.</p>
-<p>Peer Embers transfers may include a small platform fee so the recipient receives a little less than you send.</p>',
+                'body' => '<p><strong>Embers</strong> are HearthWrite’s hard currency. You buy them with real money and spend them on tips, Jobs stakes, ad marketplace placements, and other cash-backed features as they open.</p>
+<p>They are separate from <strong>Wisps</strong>, the soft currency you earn by reading and showing up. Neither currency buys rankings, Trust, review weight, or organic discovery.</p>
+<p>Peer Embers transfers may include a small platform fee so the recipient receives a little less than you send. Manage balances in Wallet.</p>',
             ],
             [
                 'slug' => 'wisps',
@@ -993,10 +1168,10 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'audience' => 'everyone',
                 'subtitle' => 'Soft currency you earn through reading and presence.',
                 'menu_order' => 36,
-                'feature_url' => home_url('/wallet/#balances'),
+                'feature_url' => $wallet . '#balances',
                 'feature_label' => 'Open Wallet',
-                'body' => '<p><strong>Wisps</strong> are HearthWrite’s soft currency. You earn them by reading, visiting, and engaging — up to a daily earn room shown in your Wallet.</p>
-<p>Spend Wisps on overlay visibility boosts (never organic rankings) or send them to another member with no platform fee. Transfers are final, so confirm the username before you send.</p>
+                'body' => '<p><strong>Wisps</strong> are HearthWrite’s soft currency. You earn them by reading, visiting, Progress habits, and official Job Board callings — up to a daily earn room shown in your Wallet.</p>
+<p>Spend Wisps on overlay visibility boosts (never organic rankings) or cosmetics, or send them to another member with no platform fee. Transfers are final, so confirm the username before you send.</p>
 <ul>
 <li>Open chapters and keep reading to earn</li>
 <li>Check your daily earn room on Wallet → Balances</li>
@@ -1011,14 +1186,32 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'Communities',
                 'section' => 'the-commons',
                 'audience' => 'community',
-                'subtitle' => 'Talk about a story — or hang out in genre rooms.',
+                'subtitle' => 'Story boards, genre hearths, and club rooms.',
                 'menu_order' => 10,
                 'feature_url' => $communities,
                 'feature_label' => 'Open Communities',
-                'body' => '<p>Every story can have a community: topics, replies, votes, and reactions. Genre rooms on the Communities hub work the same way for broader chats.</p>
-<p>Next to names in a <em>story</em> community you will see <strong>Dedication</strong> — how devoted that reader is to that serial. It is a badge for the conversation, not the author’s Studio Fan Score.</p>
-<p>Authors handle reports from Studio → Community. Chapter Discussion under a chapter is a lighter, chapter-local chat — related, but not the same room.</p>
-<p>Want a weekly writing challenge instead? That is <a href="' . $topic('weekly-prompt') . '">Weekly Prompts</a>.</p>',
+                'body' => '<p>Communities are where conversation lives.</p>
+<ul>
+<li><strong>Story communities</strong> — topics, replies, votes, and reactions tied to a serial. Next to names you will see <a href="' . $topic('dedication') . '">Dedication</a> for that reader on that story.</li>
+<li><strong>First-class clubs</strong> on the Communities hub — genre hearths and member clubs with Discussion, Prompts, and Events tabs. Join to see room posts in your Social feed.</li>
+<li><strong>Chapter Discussion</strong> — lighter, chapter-local chat while you read (see its own page).</li>
+</ul>
+<p>Roles matter in clubs: owners and moderators can keep rooms healthy (timeouts, deleting posts). Authors handle reports from Studio → Community for their story boards.</p>
+<p>Votes and thoughtful participation feed <a href="' . $topic('commons-trust') . '">Commons Trust</a>. Want people and posts in one stream? That is <a href="' . $topic('social-activity') . '">Social</a>. Want a weekly writing challenge? <a href="' . $topic('weekly-prompt') . '">Weekly Prompts</a>.</p>',
+            ],
+            [
+                'slug' => 'social-activity',
+                'title' => 'Social Feed',
+                'section' => 'the-commons',
+                'audience' => 'everyone',
+                'subtitle' => 'Activity from people and communities you care about.',
+                'menu_order' => 12,
+                'feature_url' => $social,
+                'feature_label' => 'Open Social',
+                'body' => '<p><strong>Social</strong> is the activity hearth at Social in the nav — posts from members you follow, communities you joined, and a For You mix when the site has enough signal.</p>
+<p>Tabs typically include For You, Following, and Communities. Clicking a post opens a focus view with comments and appreciations (the ember react). Member follows are one-way; Friends are mutual and unlock easier messaging when privacy allows.</p>
+<p>Social is for people and posts. Story discovery still lives on Home, Explore, and Collections. Side nav keeps Communities, Messages, and Profile one hop away.</p>
+<p>Create a community from the Communities hub when you want a lasting club — story discussion boards remain available on each serial for chapter-by-chapter talk.</p>',
             ],
             [
                 'slug' => 'weekly-prompt',
@@ -1030,22 +1223,38 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $arena,
                 'feature_label' => 'Open Weekly Prompts',
                 'body' => '<p>Every week there is a fresh invitation on Weekly Prompts. Write a response, submit when you are ready, then spend your votes cheering other writers.</p>
-<p>Published entries freeze for that week so voting stays fair. One entry per person per week. Word limits and theme notes live on the hub.</p>
-<p>When the week closes, placements and badges can land on your Wanderer path. Past weeks stay in the Archive. Streaks and prompt stats show on your Profile when you have played.</p>',
+<p><strong>How a week runs</strong></p>
+<ol>
+<li>A prompt becomes <strong>active</strong> (only one live week at a time).</li>
+<li>You draft and submit one entry for that week within the word limits.</li>
+<li>Published entries <strong>freeze</strong> — title and body cannot be edited — so voting stays fair.</li>
+<li>You get a limited vote budget (usually five votes per week; unvoting frees a slot). Contest votes are separate from community upvotes on entry comments.</li>
+<li>When the week <strong>closes</strong>, leaderboard placements settle; badges and Wanderer XP can land when points are enabled.</li>
+<li>Past weeks stay in the Archive; streaks and stats show on your Profile when you have played.</li>
+</ol>
+<p>You can usually vote without submitting, unless a week’s settings say otherwise. Entry comments use the community reply stack under each piece. Report tools exist when something breaks the rules.</p>
+<p>Weekly Prompt XP and badges feed Wanderer — not Emberwright. Official Jobs still pay Wisps, not prompt votes.</p>',
             ],
             [
                 'slug' => 'job-board',
                 'title' => 'Job Board',
                 'section' => 'the-commons',
                 'audience' => 'everyone',
-                'subtitle' => 'Callings between writers and readers — with Embers on the line.',
+                'subtitle' => 'Callings between writers and readers — with Embers or Wisps on the line.',
                 'menu_order' => 20,
                 'feature_url' => $jobs,
                 'feature_label' => 'Open Job Board',
                 'body' => '<p>The Job Board (also called Callings) is where people post short favors — feedback, promo swaps, and similar help — and others claim them.</p>
-<p>Official callings come from the hearth. Peer callings are posted by members: the poster stakes Embers, sets how many people can claim, and reviews the work. Claimers submit evidence; posters accept or reject. Unused stakes can auto-release if a job sits too long.</p>
-<p>Standing matters. Frequent unfair rejects or over-claiming can limit how much you can post or take on. Confirm your email before posting peer jobs.</p>
-<p>Open My Jobs to track what you posted and what you claimed.</p>',
+<p><strong>Official callings</strong> come from the hearth and pay <strong>Wisps</strong> when you complete them. They do not grant Wanderer XP (Progress goals handle habit XP separately).</p>
+<p><strong>Peer callings</strong> are posted by members:</p>
+<ol>
+<li>The poster stakes <strong>Embers</strong> and sets how many people can claim.</li>
+<li>Claimers do the work and submit evidence.</li>
+<li>The poster accepts (Embers release to the claimer) or rejects.</li>
+<li>Unused stakes can auto-release if a job sits too long.</li>
+</ol>
+<p>Standing matters. Frequent unfair rejects or over-claiming can limit how much you can post or take on. Confirm your email before posting peer jobs. Open My Jobs to track what you posted and what you claimed.</p>
+<p>Jobs never buy organic rankings, Trust, or review weight.</p>',
             ],
             [
                 'slug' => 'chapter-discussion',
@@ -1054,8 +1263,23 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'audience' => 'everyone',
                 'subtitle' => 'Talk about the chapter you are in.',
                 'menu_order' => 25,
-                'body' => '<p>While reading, Chapter Discussion lets you react in the moment — comments tied to that chapter.</p>
-<p>For longer threads about the whole serial, use the story’s Community tab. Same hearth, different rooms.</p>',
+                'body' => '<p>While reading, Chapter Discussion lets you react in the moment — comments, votes, and light reactions tied to that chapter.</p>
+<p>Leaving a chapter comment can count toward daily Progress goals and Wanderer XP. Comment upvotes are conversation feedback; they do not feed Commons Trust (community and review votes do).</p>
+<p>For longer threads about the whole serial, use the story’s Community tab. For clubs and genre rooms, use <a href="' . $topic('community-features') . '">Communities</a>. Same hearth, different rooms.</p>',
+            ],
+            [
+                'slug' => 'reporting-content',
+                'title' => 'Reporting & Safety',
+                'section' => 'the-commons',
+                'audience' => 'everyone',
+                'subtitle' => 'How to flag problems — and what happens next.',
+                'menu_order' => 30,
+                'feature_url' => $settings . '#safety',
+                'feature_label' => 'Data & safety',
+                'body' => '<p>If something breaks the rules — spam, harassment, stolen work, unsafe media — use the Report control on the post, review, Weekly Prompt entry, or job.</p>
+<p>Reports land in the operator moderation queue along with automated screening hits (covers, avatars, art) and pattern flags (promo floods, star-solicitation spam). Phase 1 is a flat report weight: every sincere report counts; there is no “super reporter” override yet.</p>
+<p>You will not see a public courtroom. Moderators review privately. Blocking a member (Settings → Privacy) stops DMs, friend requests, and guestbook contact immediately while reports are handled.</p>
+<p>Authors can also manage story-community reports from Studio → Community.</p>',
             ],
         ];
     }

@@ -29,7 +29,7 @@ Catalog in `hw_progression_badge_catalog()`. Each family has tiers 1–4 with th
 
 Daily caps: reader 250 XP, author 400 XP (`hw_progression_daily_cap`). Grants are idempotent when `ref` is set; logged in `{prefix}hw_progression_log` with **UNIQUE** `(user_id, reason, ref_key)` (DB v2). Empty refs are auto-generated so uniqueness always applies; callers that need idempotency must pass a stable `ref`.
 
-**Anti-stacking (2026-08):** Base action XP is primary. Personal Progress goals that share a verb pay a **small bonus** only (`hw_progression_quest_xp_catalog`). Jobs Board dampens XP when the matching Progress goal is already done (`hw_progression_calling_xp_amount`). Surfaces: Progress = “Daily/Weekly goals”; Jobs Board = peer jobs (legacy “Callings”).
+**Anti-stacking (2026-08):** Base action XP is primary. Personal Progress goals that share a verb pay a **small bonus** only (`hw_progression_quest_xp_catalog`). Official Jobs Board work pays **Wisps**, not XP. Surfaces: Progress = “Daily/Weekly goals”; Jobs Board = official Wisps + peer Embers (legacy “Callings”).
 
 **Wisps (soft currency):** Progression earn paths may grant Wisps via `hw_wisps_*` helpers — never Embers. Embers are hard currency from purchases only. See [`monetization-system.md`](monetization-system.md).
 
@@ -43,7 +43,7 @@ Daily caps: reader 250 XP, author 400 XP (`hw_progression_daily_cap`). Grants ar
 | Chapter comment | `hw_chapter_comment_created` | Reader base + daily goal bonus |
 | Chapter publish | `transition_post_status` | Author micro-XP + weekly goal bonus |
 | Weekly Prompt submit / vote / placement / streak | `hw_arena_progress_*` | Reader (`arena_*` reasons); Progress goal bonus if Arena XP already paid |
-| Calling settle | `calling_complete` | Dampened if Progress goal already done for that verb |
+| Calling settle | `calling_complete` | Official jobs grant Wisps (`hw_wisps_grant`); peer jobs grant Embers escrow only |
 
 ## Progressive disclosure
 
@@ -90,7 +90,7 @@ Emitters write authoritative stores first, then fire hooks. **Consumers must not
 
 **Activity feed:** `hw_profile_activity_feed()` in Profile.php composes timeline from progression log, badges, notifications (self only), community, publishes, Weekly Prompts — 60s transient cache (`hw_prof_act_v3_*`). Profile **Overview** (4 items) and **Activity tab** (30 items, filter chips, timestamps) share `hw_profile_render_activity_items()`. Public viewers do not see notifications or behavior-reconcile XP rows.
 
-**Weekly Prompt badge families:** `reader_prompts`, `reader_prompt_votes`, `reader_prompt_streak`, `reader_prompt_place` — see [`writing-arena.md`](writing-arena.md).
+**Weekly Prompt badge families:** `reader_prompts`, `reader_prompt_votes`, `reader_prompt_streak`, `reader_prompt_place` — see [`weekly-prompt.md`](weekly-prompt.md).
 
 **Quest Board / Callings:** Separate table-backed jobs — see [`quest-board-system.md`](quest-board-system.md). Do not overload `hw_progression_quests` for peer posts. Calling XP settles via `hw_progression_grant_xp()` and is dampened when the matching Progress goal is already complete.
 

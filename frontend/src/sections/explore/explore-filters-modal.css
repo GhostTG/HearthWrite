@@ -692,9 +692,17 @@
 }
 
 @media (max-width: 720px) {
+  .hw-explore-filters-modal {
+    place-items: end center;
+    padding: 0;
+    padding-top: calc(var(--wp-admin--admin-bar--height, 0px) + 0.5rem);
+  }
+
   .hw-explore-filters-modal__panel {
     width: 100%;
-    max-height: min(94vh, 100%);
+    max-height: min(92dvh, 100%);
+    border-radius: 1.15rem 1.15rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .hw-explore-filters-modal__tags-layout {

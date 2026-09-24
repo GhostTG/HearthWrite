@@ -8,6 +8,8 @@
   flex-direction: column;
 }
 
+/* Beat .hw-surface--hearth — its larger shadow was reading as a shared tray */
+.hw-best-story__surface.hw-surface--hearth,
 .hw-best-story__surface {
   display: flex;
   flex-direction: column;
@@ -28,7 +30,18 @@
       color-mix(in srgb, var(--hw-collections-panel, var(--hw-elevated)) 78%, var(--hw-surface)) 100%
     );
   border: 1px solid var(--hw-collections-panel-border, var(--hw-border));
-  box-shadow: var(--hw-collections-panel-shadow, var(--hw-shadow-lg));
+  box-shadow: var(--hw-collections-panel-shadow, var(--hw-shadow-sm));
+}
+
+/* Hearth grain multiply was darkening panel corners into a faux outer tray */
+.hw-best-story__surface.hw-surface--hearth::before,
+.hw-best-story__surface.hw-surface--hearth::after {
+  content: none;
+  display: none;
+}
+
+.hw-best-story__surface.hw-surface--hearth > .hw-ember-field {
+  z-index: 2;
 }
 
 /* Beat .hw-text { margin: 0 } — that was killing title→cover spacing */
@@ -250,13 +263,24 @@
 
 @media (max-width: 720px) {
   .hw-best-story__layout {
-    grid-template-columns: 1fr;
-    justify-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     text-align: center;
+    gap: 0.85rem;
+    container-type: normal;
+    height: auto;
+  }
+
+  .hw-best-story__cover-wrap {
+    align-self: center;
+    width: min(52vw, 12rem);
+    height: auto;
   }
 
   .hw-best-story__copy {
     align-items: center;
+    width: 100%;
   }
 
   .hw-best-story__stats {

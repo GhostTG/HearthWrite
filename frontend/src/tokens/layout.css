@@ -10,9 +10,10 @@
 
   --hw-stage-rail: 1280px;
 
-  --hw-stage-pad: clamp(1rem, 3.5vw, 3.5rem);
+  /* Phone-first floor: never edge-flush; grows on tablet/desktop */
+  --hw-stage-pad: clamp(0.85rem, 3.5vw, 3.5rem);
 
-  --hw-stage-pad-sm: clamp(0.75rem, 2.5vw, 2rem);
+  --hw-stage-pad-sm: clamp(0.7rem, 2.5vw, 2rem);
 
   --hw-ad-rail: 200px;
 
@@ -21,6 +22,12 @@
   --hw-page-pad: clamp(16px, 5vw, 72px);
 
   --hw-global-nav-h: 68px;
+
+  --hw-phone-top-h: 0px;
+
+  --hw-phone-tab-h: 0px;
+
+  --hw-phone-pad: var(--hw-stage-pad-sm);
 
 
 
@@ -95,6 +102,21 @@
  * React shells that opt into .hw-stage--ad-aware inherit this cap.
 
  */
+
+@media (max-width: 720px) {
+  html,
+  body {
+    max-width: 100%;
+  }
+
+  :root {
+    --hw-global-nav-h: 56px;
+    --hw-phone-top-h: 56px;
+    --hw-phone-tab-h: calc(3.4rem + env(safe-area-inset-bottom, 0px));
+    --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
+    --hw-section-gap: 1.15rem;
+  }
+}
 
 @media (min-width: 1680px) {
 

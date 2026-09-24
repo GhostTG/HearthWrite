@@ -38,7 +38,7 @@ Lazy-loaded from child (not parsed on every front request):
 - `HearthWriteAuthorDashboard.php` (+ its includes) — `/studio/`, `hw_ad_` / `hw_cs_` / `hw_import_` AJAX, `hearthwrite/v1/analytics`
 - `HearthWriteSettings.php` — `/settings/`, `hw_settings_*` AJAX, pending-delete cron
 - `HearthWriteProfile.php` + Banner + Hearth — `/profile/`, `hw_profile_*` / `hw_save_reader_genres` AJAX
-- `HearthWriteArenaRender.php` / `HearthWriteArenaAjax.php` / `HearthWriteArenaAdmin.php` — `/writing-arena/`, `hw_arena_*` AJAX, wp-admin (Data + Progress stay always-loaded with `HearthWriteArena.php`)
+- `HearthWriteArenaRender.php` / `HearthWriteArenaAjax.php` / `HearthWriteArenaAdmin.php` — Weekly Prompt hub (`/writing-arena/`), `hw_arena_*` AJAX, wp-admin (Data + Progress stay always-loaded with `HearthWriteArena.php`)
 - `HearthWriteGuidebookSeed.php` — admin seed bootstrap (`hw_guidebook_load_seed()`) and `tools/hw-gb-seed-refresh.php`
 - `HearthWriteGuidebookRender.php` — `/guidebook/` hub HTML, search, enqueue (`hw_guidebook_load_render()`). CPT + URLs stay in `HearthWriteGuidebook.php`
 - `HearthWriteQuestBoardRender.php` — `/job-board/` and `hw_calling_claim` (quarantine + settle hooks stay in `HearthWriteQuestBoard.php`; CallingStore stays always-loaded)

@@ -1400,6 +1400,9 @@ if (!function_exists('hw_cosmetics_flair_surface')) {
         if (function_exists('hw_arena_is_page') && hw_arena_is_page()) {
             return true;
         }
+        if (function_exists('hw_suggestions_is_page') && hw_suggestions_is_page()) {
+            return true;
+        }
         $post = is_singular('page') ? get_queried_object() : null;
         if ($post instanceof WP_Post) {
             $slug = (string) $post->post_name;

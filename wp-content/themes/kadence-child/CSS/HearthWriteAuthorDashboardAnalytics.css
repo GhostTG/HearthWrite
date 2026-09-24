@@ -830,6 +830,10 @@
   display: block;
 }
 
+.hw-author-dashboard-analytics .hw-analytics-chart__svg text {
+  fill: #211b16;
+}
+
 .hw-author-dashboard-analytics .hw-analytics-chart__tooltip {
   position: absolute;
   z-index: 5;
@@ -868,9 +872,10 @@
   margin-right: 0.25rem;
 }
 
-.hw-author-dashboard-analytics .hw-analytics-chart-legend__dot--placement { background: var(--hw-gold); }
-.hw-author-dashboard-analytics .hw-analytics-chart-legend__dot--chapter { background: #a78bfa; }
-.hw-author-dashboard-analytics .hw-analytics-chart-legend__dot--rank { background: var(--hw-fe-accent, #b85c3a); }
+.hw-author-dashboard-analytics .hw-analytics-chart-legend__dot--placement { background: #d9a85b; }
+.hw-author-dashboard-analytics .hw-analytics-chart-legend__dot--chapter { background: #8d3f28; }
+.hw-author-dashboard-analytics .hw-analytics-chart-legend__dot--campaign { background: #6b5344; }
+.hw-author-dashboard-analytics .hw-analytics-chart-legend__dot--rank { background: #b85c3a; }
 
 .hw-author-dashboard-analytics .hw-analytics-main-chart__summary {
   padding: 1rem;
@@ -1478,7 +1483,7 @@
   }
 
   .hw-author-dashboard-analytics .hw-analytics-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
   }
 
   .hw-author-dashboard-analytics .hw-analytics-grid {
@@ -1487,6 +1492,28 @@
 
   .hw-author-dashboard-analytics .hw-analytics-fan-rail {
     grid-template-columns: 1fr;
+  }
+
+  .hw-author-dashboard-analytics .hw-analytics-ws-card--primary,
+  .hw-author-dashboard-analytics .hw-analytics-ws-card--segments,
+  .hw-author-dashboard-analytics .hw-analytics-ws-card--placeholder {
+    grid-column: 1 / -1;
+  }
+
+  .hw-author-dashboard-analytics .hw-analytics-ws-grid--reception,
+  .hw-author-dashboard-analytics .hw-analytics-ws-grid {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hw-author-dashboard-analytics .hw-analytics-chapter-ledger {
+    min-width: 560px;
+  }
+
+  .hw-author-dashboard-analytics .hw-analytics-ws-card:has(.hw-analytics-chapter-ledger),
+  .hw-author-dashboard-analytics .hw-analytics-ws-grid--chapters {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 }
 

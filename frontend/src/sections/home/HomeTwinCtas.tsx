@@ -10,14 +10,14 @@ export function HomeTwinCtas() {
   const communitiesUrl = hwBootUrl("communitiesUrl", "/communities/");
 
   return (
-    <section data-hw-section="home.cta" className="hw-home-twin-ctas" aria-label="Arena and communities">
+    <section data-hw-section="home.cta" className="hw-home-twin-ctas" aria-label="Weekly Prompt and communities">
       <article className="hw-home-twin-ctas__card hw-home-twin-ctas__card--arena">
         <div className="hw-home-twin-ctas__art" aria-hidden="true">
           <img src={masksArt} alt="" className="hw-home-twin-ctas__art-img" />
         </div>
         <div className="hw-home-twin-ctas__copy">
           <Text variant="label" as="p" className="hw-home-twin-ctas__eyebrow">
-            Writing Arena
+            Weekly Prompt
           </Text>
           <Text variant="title" as="h2" className="hw-home-twin-ctas__title">
             Challenge. Create. Evolve.
@@ -26,7 +26,7 @@ export function HomeTwinCtas() {
             Weekly rounds, craft heat, and a place to push your next chapter further.
           </Text>
           <Button href={arenaUrl} variant="primary" size="lg">
-            Enter the Arena
+            Open Weekly Prompt
             <Icon name="chevron" />
           </Button>
         </div>

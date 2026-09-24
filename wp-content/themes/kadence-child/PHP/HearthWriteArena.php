@@ -1,6 +1,6 @@
 <?php
 /**
- * Weekly Prompts — bootstrap (CPT, tables, cron, config, page).
+ * Weekly Prompt — bootstrap (CPT, tables, cron, config, hub page).
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -17,7 +17,7 @@ require_once __DIR__ . '/HearthWriteArenaData.php';
 require_once __DIR__ . '/HearthWriteArenaProgress.php';
 
 /**
- * Hub AJAX (`hw_arena_*`). Loaded on admin-ajax actions and the Weekly Prompts page.
+ * Weekly Prompt AJAX (`hw_arena_*`). Loaded on admin-ajax actions and the hub page.
  */
 function hw_arena_load_ajax() {
     static $loaded = false;
@@ -30,7 +30,7 @@ function hw_arena_load_ajax() {
 }
 
 /**
- * Shortcodes + enqueue. Loaded on `/writing-arena/` and pages with the shortcode.
+ * Shortcodes + enqueue. Loaded on the Weekly Prompt hub (`/writing-arena/`) and pages with the shortcode.
  */
 function hw_arena_load_render() {
     hw_arena_load_ajax();
@@ -334,16 +334,17 @@ function hw_arena_register_cpt() {
 add_action('init', 'hw_arena_register_cpt', 5);
 
 /**
- * Ensure Weekly Prompts hub page with shortcode exists (/writing-arena/ for continuity).
+ * Ensure Weekly Prompt hub page with shortcode exists (legacy slug `/writing-arena/`).
  */
 function hw_arena_ensure_page() {
+    $legacy_titles = ['Writing Arena', 'Weekly Prompts', 'Weekly Prompt', ''];
     $page_id = (int) get_option('hw_arena_page_id', 0);
     if ($page_id > 0 && get_post_status($page_id) === 'publish') {
         $t = get_the_title($page_id);
-        if ($t === 'Writing Arena' || $t === '') {
+        if (in_array($t, $legacy_titles, true) && $t !== 'Weekly Prompt') {
             wp_update_post([
                 'ID' => $page_id,
-                'post_title' => 'Weekly Prompts',
+                'post_title' => 'Weekly Prompt',
             ]);
         }
         return $page_id;
@@ -356,8 +357,8 @@ function hw_arena_ensure_page() {
             && !has_shortcode((string) $existing->post_content, 'hearthwrite_weekly_prompt')) {
             $updates['post_content'] = '[hearthwrite_writing_arena]';
         }
-        if ($existing->post_title === 'Writing Arena' || $existing->post_title === '') {
-            $updates['post_title'] = 'Weekly Prompts';
+        if (in_array($existing->post_title, $legacy_titles, true) && $existing->post_title !== 'Weekly Prompt') {
+            $updates['post_title'] = 'Weekly Prompt';
         }
         if ($updates) {
             $updates['ID'] = (int) $existing->ID;
@@ -366,7 +367,7 @@ function hw_arena_ensure_page() {
         return (int) $existing->ID;
     }
     $id = wp_insert_post([
-        'post_title' => 'Weekly Prompts',
+        'post_title' => 'Weekly Prompt',
         'post_name' => 'writing-arena',
         'post_status' => 'publish',
         'post_type' => 'page',
@@ -604,6 +605,16 @@ add_filter('body_class', static function ($classes) {
     }
     return $classes;
 });
+
+add_action('wp_enqueue_scripts', static function () {
+    if (!hw_arena_is_page()) {
+        return;
+    }
+    hw_arena_load_render();
+    if (function_exists('hw_arena_enqueue_assets')) {
+        hw_arena_enqueue_assets();
+    }
+}, 20);
 
 // Homepage + nav filters.
 add_filter('hw_home_weekly_prompt_url', static function ($url) {

@@ -179,7 +179,8 @@
 
     function getBooksPerShelf() {
       var w = window.innerWidth || 1200;
-      if (w < 760) return 2;
+      // Phone: one swipeable shelf (all books in a single horizontal rail).
+      if (w < 760) return 999;
       if (w < 1200) return 3;
       return 4;
     }

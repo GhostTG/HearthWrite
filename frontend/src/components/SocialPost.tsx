@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "../primitives/Button";
 import { Text } from "../primitives/Text";
 import type { PostCommentDTO, PostDTO, SocialUserCard } from "../types/social";
@@ -29,6 +30,9 @@ type SocialPostProps = {
    * Set false to always show the full thread (e.g. a dedicated thread view).
    */
   collapseThread?: boolean;
+  /** Open the dedicated post page. */
+  onOpenPost?: (post: PostDTO) => void;
+  className?: string;
 };
 
 function formatWhen(iso: string): string {
@@ -163,6 +167,7 @@ type CommentThreadProps = {
   onVote?: (comment: PostCommentDTO, vote: VoteValue) => void;
   onReplyClick?: (comment: PostCommentDTO) => void;
   onDelete?: (comment: PostCommentDTO) => void;
+  currentUserId?: number;
   voting?: boolean;
 };
 
@@ -173,12 +178,15 @@ function CommentThread({
   onVote,
   onReplyClick,
   onDelete,
+  currentUserId,
   voting,
 }: CommentThreadProps) {
   const authorName = node.author?.name || "Member";
   const authorUrl = node.author?.url || "#";
   const isReplyTarget = activeReplyId === node.id;
-  const canDelete = !!node.can_moderate && !!onDelete;
+  const canDelete =
+    !!onDelete &&
+    (!!node.can_moderate || (!!currentUserId && node.author?.id === currentUserId));
   return (
     <div
       className={`hw-social-comment${isReplyTarget ? " is-reply-target" : ""}`}
@@ -213,7 +221,11 @@ function CommentThread({
               <button
                 type="button"
                 className="hw-social-comment__delete"
-                onClick={() => onDelete?.(node)}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onDelete?.(node);
+                }}
               >
                 Delete
               </button>
@@ -242,6 +254,7 @@ function CommentThread({
               onVote={onVote}
               onReplyClick={onReplyClick}
               onDelete={onDelete}
+              currentUserId={currentUserId}
               voting={voting}
             />
           ))}
@@ -260,13 +273,27 @@ export function SocialPost({
   onDeleteComment,
   voting = false,
   commenting = false,
+  currentUserId,
   showReason = true,
   collapseThread = true,
+  onOpenPost,
+  className = "",
 }: SocialPostProps) {
   const authorName = post.author?.name || "Member";
   const authorUrl = post.author?.url || "#";
+  const postUrl = post.url || "";
+  const openPost = (e?: { preventDefault: () => void; metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean }) => {
+    if (!postUrl && !onOpenPost) return;
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
+    if (onOpenPost) {
+      e?.preventDefault();
+      onOpenPost(post);
+    }
+  };
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<"delete" | "archive" | null>(null);
+  const [pendingComment, setPendingComment] = useState<PostCommentDTO | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [replyTarget, setReplyTarget] = useState<PostCommentDTO | null>(null);
   const [replyBody, setReplyBody] = useState("");
@@ -274,9 +301,10 @@ export function SocialPost({
 
   const comments = post.comments || [];
   const tree = useMemo(() => buildCommentTree(comments), [comments]);
-  const canModerate = !!post.can_moderate && !!onDelete;
+  const isMine = !!currentUserId && post.author?.id === currentUserId;
+  const canModerate = !!onDelete && (!!post.can_moderate || isMine);
   const score = netScore(post.score, post.up_count, post.down_count);
-  const replyCount = comments.length;
+  const replyCount = comments.length || post.comment_count || 0;
   const showThread = threadOpen || !collapseThread;
 
   const openReply = (comment: PostCommentDTO | null) => {
@@ -291,6 +319,25 @@ export function SocialPost({
     setReplyBody("");
   };
 
+  const askDelete = (mode: "delete" | "archive") => {
+    setMenuOpen(false);
+    setPendingDelete(mode);
+  };
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    const mode = pendingDelete;
+    setPendingDelete(null);
+    onDelete?.(post, mode);
+  };
+
+  const confirmCommentDelete = () => {
+    if (!pendingComment) return;
+    const comment = pendingComment;
+    setPendingComment(null);
+    onDeleteComment?.(post, comment);
+  };
+
   const submitReply = () => {
     const body = replyBody.trim();
     if (!body || !onReply) return;
@@ -300,7 +347,7 @@ export function SocialPost({
 
   return (
     <article
-      className={`hw-social-post${showThread ? " is-expanded" : " is-collapsed"}`}
+      className={`hw-social-post${showThread ? " is-expanded" : " is-collapsed"}${className ? ` ${className}` : ""}`}
       data-hw-post-id={post.id}
       data-hw-reason={post.reason_code || undefined}
     >
@@ -365,9 +412,11 @@ export function SocialPost({
                       type="button"
                       role="menuitem"
                       className="hw-social-post__menu-item"
-                      onClick={() => {
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
                         setMenuOpen(false);
-                        onDelete?.(post, "archive");
+                        askDelete("archive");
                       }}
                     >
                       Archive
@@ -376,9 +425,11 @@ export function SocialPost({
                       type="button"
                       role="menuitem"
                       className="hw-social-post__menu-item hw-social-post__menu-item--danger"
-                      onClick={() => {
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
                         setMenuOpen(false);
-                        onDelete?.(post, "delete");
+                        askDelete("delete");
                       }}
                     >
                       Delete
@@ -389,20 +440,21 @@ export function SocialPost({
             ) : null}
           </header>
 
-          <button
-            type="button"
-            className="hw-social-post__body-btn"
-            onClick={() => {
-              if (collapseThread && (replyCount > 0 || onReply)) {
-                setThreadOpen((v) => !v);
-              }
-            }}
-            disabled={!collapseThread || (replyCount === 0 && !onReply)}
-          >
-            <Text variant="body" as="span" className="hw-social-post__body">
+          {collapseThread && (postUrl || onOpenPost) ? (
+            <a
+              className="hw-social-post__body-link"
+              href={postUrl || "#"}
+              onClick={(e) => openPost(e)}
+            >
+              <Text variant="body" as="span" className="hw-social-post__body">
+                {post.body}
+              </Text>
+            </a>
+          ) : (
+            <Text variant="body" as="p" className="hw-social-post__body">
               {post.body}
             </Text>
-          </button>
+          )}
 
           {post.tags && post.tags.length ? (
             <ul className="hw-social-post__tags" aria-label="Tags">
@@ -421,7 +473,7 @@ export function SocialPost({
           ) : null}
 
           <footer className="hw-social-post__footer">
-            {collapseThread && (replyCount > 0 || onReply) ? (
+            {collapseThread ? (
               <Button
                 variant="ghost"
                 size="small"
@@ -433,7 +485,7 @@ export function SocialPost({
                   ? "Hide thread"
                   : replyCount > 0
                     ? `View thread (${replyCount})`
-                    : "Open thread"}
+                    : "Show thread"}
               </Button>
             ) : null}
             {onReply && showThread ? (
@@ -444,6 +496,19 @@ export function SocialPost({
                 onClick={() => (composerOpen && !replyTarget ? closeReply() : openReply(null))}
               >
                 Reply
+              </Button>
+            ) : null}
+            {canModerate ? (
+              <Button
+                variant="ghost"
+                size="small"
+                className="hw-social-post__delete-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  askDelete("delete");
+                }}
+              >
+                Delete
               </Button>
             ) : null}
             {!showThread && replyCount > 0 ? (
@@ -507,15 +572,68 @@ export function SocialPost({
                   onReplyClick={onReply ? (comment) => openReply(comment) : undefined}
                   onDelete={
                     onDeleteComment
-                      ? (comment) => onDeleteComment(post, comment)
+                      ? (comment) => setPendingComment(comment)
                       : undefined
                   }
+                  currentUserId={currentUserId}
                 />
               ))}
             </div>
           ) : null}
         </div>
       </div>
+      {(pendingDelete || pendingComment) && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="hw-social-post__confirm"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={`hw-post-confirm-${post.id}`}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) {
+                  setPendingDelete(null);
+                  setPendingComment(null);
+                }
+              }}
+            >
+              <div className="hw-social-post__confirm-panel">
+                <Text variant="title" as="h2" id={`hw-post-confirm-${post.id}`}>
+                  {pendingComment
+                    ? "Delete this reply?"
+                    : pendingDelete === "archive"
+                      ? "Archive this post?"
+                      : "Delete this post?"}
+                </Text>
+                <Text variant="body" as="p">
+                  {pendingComment
+                    ? "This removes the reply from the thread. This cannot be undone."
+                    : pendingDelete === "archive"
+                      ? "It will be hidden from the room. You can still reach it from moderation later."
+                      : "This removes the post and its replies from the room. This cannot be undone."}
+                </Text>
+                <div className="hw-social-post__confirm-actions">
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setPendingDelete(null);
+                      setPendingComment(null);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    className="hw-social-post__confirm-danger"
+                    onClick={pendingComment ? confirmCommentDelete : confirmDelete}
+                  >
+                    {pendingDelete === "archive" && !pendingComment ? "Archive" : "Delete"}
+                  </Button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </article>
   );
 }

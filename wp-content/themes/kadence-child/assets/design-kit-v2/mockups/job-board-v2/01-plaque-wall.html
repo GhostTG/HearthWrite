@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jobs Board mockup — Plaque Wall</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="01-plaque-wall.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="geo-canvas geo-lattice" aria-hidden="true"></div>
+    <div class="geo-grain" aria-hidden="true"></div>
+    <div class="wrap">
+      <header class="site-nav">
+        <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Hearthwrite</a>
+        <nav class="nav-pills" aria-label="Primary">
+          <a href="#">Discovery</a>
+          <a href="#">Social</a>
+          <a href="#">Challenges</a>
+          <a class="is-on" href="#">Jobs</a>
+        </nav>
+        <button type="button" class="write">Write</button>
+      </header>
+
+      <nav class="mock-nav" aria-label="Mockup variants">
+        <a href="index.html">Index</a>
+        <a class="is-here" href="01-plaque-wall.html">01 Plaque wall</a>
+        <a href="02-ticket-bench.html">02 Ticket bench</a>
+        <a href="03-door-arcade.html">03 Door arcade</a>
+        <a href="04-night-kiln.html">04 Night kiln</a>
+      </nav>
+
+      <header class="mast">
+        <div>
+          <p class="kicker">Jobs Board</p>
+          <h1>Work hung<br>on the wall.</h1>
+          <p class="lede">Peer labor, not ranking juice. Each plaque is a real job with escrowed Embers. Empty hooks stay vessels — no dummy titles.</p>
+        </div>
+        <div class="mast-art" aria-hidden="true">
+          <svg viewBox="0 0 280 140" fill="none">
+            <circle cx="210" cy="70" r="54" stroke="rgba(184,92,58,0.28)" />
+            <circle cx="210" cy="70" r="34" stroke="rgba(184,92,58,0.22)" />
+            <circle cx="210" cy="70" r="16" fill="rgba(196,90,34,0.18)" stroke="rgba(143,64,39,0.45)" />
+            <path d="M210 36 L228 54 L210 72 L192 54 Z" stroke="rgba(184,92,58,0.5)" />
+            <path d="M40 118 L70 88 L100 118" stroke="rgba(184,92,58,0.28)" stroke-width="1.4" />
+            <path d="M28 28 h22 M28 28 v22" stroke="rgba(184,92,58,0.35)" stroke-width="1.6" stroke-linecap="round" />
+            <rect x="46" y="42" width="72" height="46" rx="3" stroke="rgba(184,92,58,0.32)" />
+            <path d="M82 42 v-8" stroke="rgba(184,92,58,0.4)" />
+            <circle cx="82" cy="30" r="3.5" fill="rgba(184,92,58,0.35)" />
+          </svg>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <div class="chip-row" role="tablist" aria-label="Job filters">
+          <button type="button" class="chip is-on">All hung jobs</button>
+          <button type="button" class="chip">Reader</button>
+          <button type="button" class="chip">Author</button>
+          <button type="button" class="chip">Community</button>
+          <button type="button" class="chip">Feedback</button>
+        </div>
+        <label class="search">
+          <span class="sr-only">Search jobs</span>
+          <input type="search" placeholder="Search title, story, or craft…" />
+        </label>
+      </div>
+
+      <div class="board">
+        <div>
+          <div class="wall">
+            <article class="plaque is-featured">
+              <div class="plaque__top">
+                <span class="seal" style="--dye: var(--feedback)"><i></i><b></b></span>
+                <div class="plaque__copy">
+                  <p class="kicker">Featured · Feedback</p>
+                  <h3>Beta-read Chapter 12 of Ash &amp; Tallow</h3>
+                  <p class="meta">Honest notes on pacing and character turn. Structured packet — not a public review.</p>
+                </div>
+              </div>
+              <div class="plaque__foot">
+                <span class="ember"><span class="ember-core" aria-hidden="true"></span>120 Embers</span>
+                <div class="slots" aria-label="3 of 5 slots filled">
+                  <span class="slot is-filled"></span><span class="slot is-filled"></span><span class="slot is-filled"></span><span class="slot"></span><span class="slot"></span>
+                </div>
+                <button type="button" class="claim">Claim plaque</button>
+              </div>
+            </article>
+
+            <article class="plaque">
+              <div class="plaque__top">
+                <span class="seal seal--hex" style="--dye: var(--author)"><i></i><b></b></span>
+                <div>
+                  <h3>Short-story critique · 1,800 words</h3>
+                  <p class="meta">Line notes + one developmental pass.</p>
+                </div>
+              </div>
+              <div class="plaque__foot">
+                <span class="ember"><span class="ember-core"></span>80</span>
+                <div class="slots"><span class="slot is-filled"></span><span class="slot is-filled"></span><span class="slot"></span><span class="slot"></span></div>
+                <button type="button" class="claim claim--ghost">Claim</button>
+              </div>
+            </article>
+
+            <article class="plaque">
+              <div class="plaque__top">
+                <span class="seal seal--ring" style="--dye: var(--community)"><i></i><b></b></span>
+                <div>
+                  <h3>Welcome a new wanderer</h3>
+                  <p class="meta">Community · 2d left · no escrow</p>
+                </div>
+              </div>
+              <div class="plaque__foot">
+                <span class="meta">+20 Wanderer XP</span>
+                <button type="button" class="claim claim--ghost">Claim</button>
+              </div>
+            </article>
+
+            <article class="plaque">
+              <div class="plaque__top">
+                <span class="seal" style="--dye: var(--reader)"><i></i><b></b></span>
+                <div>
+                  <h3>Worldbuilding doc pass</h3>
+                  <p class="meta">Six pages. Flag what is unclear.</p>
+                </div>
+              </div>
+              <div class="plaque__foot">
+                <span class="ember"><span class="ember-core"></span>45</span>
+                <div class="slots"><span class="slot is-filled"></span><span class="slot is-filled"></span><span class="slot is-filled"></span><span class="slot"></span></div>
+                <button type="button" class="claim claim--ghost">Claim</button>
+              </div>
+            </article>
+
+            <div class="vessel" aria-label="Empty plaque hook">
+              <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <rect x="10" y="16" width="28" height="22" rx="2" stroke="currentColor" />
+                <path d="M24 16 V10" stroke="currentColor" />
+                <circle cx="24" cy="8" r="3" stroke="currentColor" />
+              </svg>
+              <p>Empty hook. No dummy job.</p>
+            </div>
+          </div>
+
+          <div class="strip">
+            <span class="strip-label">Your claims</span>
+            <div class="strip-list">
+              <a href="#">Ash &amp; Tallow · due in 18h</a>
+              <a href="#">Worldbuilding doc · notes due</a>
+              <a href="#">My Jobs →</a>
+            </div>
+          </div>
+        </div>
+
+        <aside class="kiln">
+          <span class="kiln-rings" aria-hidden="true"></span>
+          <h2>Tonight’s kiln</h2>
+          <p>Official platform jobs. XP only — they never juice Rankings.</p>
+          <div class="official">
+            <a href="#"><span class="ember-core"></span><strong>Read and leave notes</strong><span>+40</span></a>
+            <a href="#"><span class="ember-core"></span><strong>Greet a wanderer</strong><span>+20</span></a>
+            <a href="#"><span class="ember-core"></span><strong>Weekly prompt entry</strong><span>+35</span></a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

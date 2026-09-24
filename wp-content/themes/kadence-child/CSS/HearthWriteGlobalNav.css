@@ -7,6 +7,7 @@
 
 :root {
   --hw-global-nav-h: 68px;
+  --hw-global-nav-top: 0px;
   --hw-site-header-max: 1560px;
   /* Nav chrome — frontend ivory (not dark codex) */
   --hw-ember-bg: var(--hw-fe-bg, #f7f3ed);
@@ -205,7 +206,8 @@ body.hw-distraction-free .hw-global-nav {
 
 body.hw-global-nav-active.hw-nav-menu-open,
 body.hw-global-nav-active.hw-nav-search-open,
-body.hw-global-nav-active.hw-nav-account-open {
+body.hw-global-nav-active.hw-nav-account-open,
+body.hw-global-nav-active.hw-nav-notif-open {
   overflow: hidden;
 }
 
@@ -245,15 +247,23 @@ body.hw-global-nav-active.hw-nav-account-open {
 }
 
 /* Logged-in: sit below WordPress admin bar (fixed header only) */
+body.admin-bar {
+  --hw-global-nav-top: 32px;
+}
+
 body.admin-bar.hw-global-nav-active .hw-site-header,
 body.admin-bar.hw-global-nav-active .hw-global-nav {
-  top: 32px;
+  top: var(--hw-global-nav-top);
 }
 
 @media screen and (max-width: 782px) {
+  body.admin-bar {
+    --hw-global-nav-top: 46px;
+  }
+
   body.admin-bar.hw-global-nav-active .hw-site-header,
   body.admin-bar.hw-global-nav-active .hw-global-nav {
-    top: 46px;
+    top: var(--hw-global-nav-top);
   }
 }
 
@@ -751,7 +761,7 @@ button.hw-global-nav__link--menu {
 .hw-global-nav__link--write:hover,
 .hw-global-nav__link--write:focus-visible {
   color: #fff;
-  background: var(--hw-fe-accent-strong, #8f4027);
+  background: var(--hw-flame-deep, var(--hw-fe-accent-strong, #8f4027));
   box-shadow: 0 10px 26px rgba(184, 92, 58, 0.22);
   transform: translateY(-1px);
 }
@@ -794,6 +804,53 @@ button.hw-global-nav__link--menu {
 .hw-global-nav__icon-btn:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 45%, transparent);
   outline-offset: 2px;
+}
+
+/* Ember / Cinder switch — lives in the nav bar on every page that renders it */
+.hw-theme-mode {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--hw-fe-border, #e4ded4);
+  border-radius: var(--hw-fe-radius-md, 12px);
+  background: color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 88%, transparent);
+  color: var(--hw-nav-text, var(--hw-fe-text, #211b16));
+  cursor: pointer;
+}
+
+.hw-theme-mode:hover {
+  border-color: color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 35%, var(--hw-fe-border, #e4ded4));
+  background: color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 10%, var(--hw-fe-elevated, #fcfaf7));
+}
+
+.hw-theme-mode:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.hw-theme-mode:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.hw-theme-mode__glyph {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--hw-fe-accent, #b85c3a);
+  box-shadow:
+    0 -7px 0 -5px var(--hw-fe-accent, #b85c3a),
+    0 7px 0 -5px var(--hw-fe-accent, #b85c3a),
+    -7px 0 0 -5px var(--hw-fe-accent, #b85c3a),
+    7px 0 0 -5px var(--hw-fe-accent, #b85c3a);
+}
+
+.hw-theme-mode[aria-checked="true"] .hw-theme-mode__glyph {
+  background: transparent;
+  box-shadow: inset -6px -1px 0 1px var(--hw-fe-text, #211b16);
 }
 
 .hw-global-nav__badge {
@@ -1473,8 +1530,11 @@ button.hw-global-nav__link--menu {
 }
 
 .hw-global-nav__dropdown--notif {
+  display: flex;
+  flex-direction: column;
   width: min(24rem, calc(100vw - 1.5rem));
-  padding: 0.7rem 0.7rem 0.55rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.65rem 0.65rem 0.5rem;
 }
 
 .hw-global-nav__dropdown--notif:focus {
@@ -1491,8 +1551,9 @@ button.hw-global-nav__link--menu {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.35rem 0.45rem 0.7rem;
-  margin-bottom: 0.2rem;
+  flex-shrink: 0;
+  padding: 0.3rem 0.4rem 0.65rem;
+  margin-bottom: 0.15rem;
   border-bottom: 1px solid var(--hw-fe-border-soft, rgba(33, 27, 22, 0.07));
 }
 
@@ -1523,9 +1584,11 @@ button.hw-global-nav__link--menu {
 .hw-global-nav__notif-list {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0.1rem 0;
   max-height: min(22rem, 55vh);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .hw-global-nav__notif-item {
@@ -1626,6 +1689,7 @@ a.hw-global-nav__notif-link:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+  flex-shrink: 0;
   margin-top: 0.35rem;
   padding-top: 0.55rem;
   border-top: 1px solid var(--hw-fe-border-soft, rgba(33, 27, 22, 0.07));
@@ -2177,15 +2241,116 @@ body.admin-bar .hw-global-nav__mobile {
   }
 }
 
+@media (max-width: 720px) {
+  /* Soft scrim under the fixed header so chrome stays tappable */
+  body.hw-nav-notif-open::before {
+    content: "";
+    position: fixed;
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 68px));
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 12005;
+    background: color-mix(in srgb, var(--hw-fe-text, #211b16) 28%, transparent);
+    pointer-events: auto;
+  }
+
+  body.hw-nav-notif-open .hw-site-header,
+  body.hw-nav-notif-open .hw-global-nav {
+    overflow: visible;
+    overflow-x: visible;
+  }
+
+  .hw-global-nav__dropdown--notif {
+    position: fixed;
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 64px) + 0.45rem);
+    left: max(0.75rem, env(safe-area-inset-left, 0px));
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    width: auto;
+    max-width: none;
+    max-height: min(
+      34rem,
+      calc(100dvh - var(--hw-global-nav-top, 0px) - var(--hw-global-nav-h, 64px) - 1.1rem)
+    );
+    z-index: 12020;
+    padding: 0.55rem 0.55rem 0.45rem;
+    transform-origin: top center;
+    box-shadow:
+      0 18px 48px rgba(36, 33, 29, 0.16),
+      0 2px 0 color-mix(in srgb, #fff 55%, transparent) inset;
+  }
+
+  .hw-global-nav__dropdown--notif[hidden] {
+    display: none !important;
+  }
+
+  .hw-global-nav__notif-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .hw-global-nav__notif-link {
+    padding: 0.7rem 0.5rem;
+    gap: 0.7rem;
+  }
+
+  .hw-global-nav__notif-icon {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+
+  .hw-global-nav__notif-foot {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+    padding-top: 0.5rem;
+  }
+
+  .hw-global-nav__notif-mark-all,
+  .hw-global-nav__notif-view-all {
+    flex: 1 1 0;
+    min-height: 2.6rem;
+    justify-content: center;
+    text-align: center;
+    padding: 0.55rem 0.45rem;
+    border-radius: var(--hw-fe-radius-pill, 999px);
+    font-size: 0.8rem;
+  }
+
+  .hw-global-nav__notif-mark-all {
+    border: 1px solid var(--hw-fe-border, #e4ded4);
+    background: var(--hw-fe-elevated, #fcfaf7);
+  }
+
+  .hw-global-nav__notif-view-all {
+    border: 1px solid color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 35%, var(--hw-fe-border, #e4ded4));
+    background: color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 12%, var(--hw-fe-elevated, #fcfaf7));
+  }
+
+  .hw-global-nav__notif-view-all span[aria-hidden="true"] {
+    display: none;
+  }
+}
+
 @media (max-width: 520px) {
   :root {
-    --hw-global-nav-h: 62px;
+    --hw-global-nav-h: 64px;
+  }
+
+  .hw-site-header,
+  .hw-global-nav {
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   .hw-site-header__inner,
   .hw-global-nav__inner {
-    gap: 8px;
-    padding: 0 12px;
+    gap: 6px;
+    padding: 0 max(10px, env(safe-area-inset-left)) 0 max(10px, env(safe-area-inset-right));
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .hw-global-nav__left {
@@ -2207,23 +2372,33 @@ body.admin-bar .hw-global-nav__mobile {
 
   .hw-global-nav__brand-text {
     font-size: 1em;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow: visible;
+    text-overflow: unset;
     white-space: nowrap;
-    max-width: 8.5rem;
+    max-width: none;
   }
 
+  .hw-global-nav__wallet {
+    display: none;
+  }
+
+  /* Touch floor — 40px chrome fits 390; still ≥40 for thumbs */
   .hw-global-nav__menu-toggle,
   .hw-global-nav__icon-btn,
-  .hw-global-nav__avatar-btn {
-    width: 36px;
-    height: 36px;
+  .hw-theme-mode,
+  .hw-global-nav__avatar-btn,
+  .hw-nav-search__mobile-trigger {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
   }
 
   .hw-global-nav__embers,
   .hw-global-nav__wallet {
+    min-height: 40px;
     padding: 0.3rem 0.45rem;
-    gap: 0.35rem;
+    gap: 0.3rem;
   }
 
   .hw-global-nav__currency-balance,
@@ -2238,6 +2413,12 @@ body.admin-bar .hw-global-nav__mobile {
   .hw-global-nav__mobile-sheet {
     width: 100%;
     border-left: 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .hw-global-nav__mobile-sheet a,
+  .hw-global-nav__mobile-sheet button {
+    min-height: 44px;
   }
 }
 
@@ -2446,4 +2627,298 @@ body.single-story.hw-global-nav-active .hw-global-nav {
 body.single-story.hw-global-nav-active .site-footer a:hover,
 body.single-story.hw-global-nav-active #colophon a:hover {
   color: var(--hw-flame-light, #ff8a1f) !important;
+}
+
+/* ============================================================
+   PHONE CHROME — slim top bar + bottom tabs (≤720)
+   Hidden above the phone cut. Desktop header rules stay intact.
+============================================================ */
+
+.hw-phone-tabbar,
+.hw-phone-more,
+.hw-phone-account-badge {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --hw-global-nav-h: 56px;
+    --hw-phone-top-h: 56px;
+    --hw-phone-tab-h: calc(3.4rem + env(safe-area-inset-bottom, 0px));
+    --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
+  }
+
+  body.hw-global-nav-active .hw-site-header.hw-global-nav {
+    position: fixed;
+    top: var(--hw-global-nav-top, 0px);
+    /* --hw-nav-bar-bg is transparent so the page wash shows through the desktop bar.
+       A fixed phone bar has content scrolling under it, so it needs an opaque fill. */
+    background: var(--hw-fe-bg, #f7f3ed);
+    background-color: var(--hw-fe-bg, #f7f3ed);
+    border-bottom: 1px solid var(--hw-fe-border, rgba(33, 27, 22, 0.12));
+  }
+
+  body.hw-global-nav-active:not(.single-chapter) {
+    padding-bottom: var(--hw-phone-tab-h);
+  }
+
+  .hw-global-nav__menu-toggle,
+  .hw-global-nav__wallet,
+  .hw-global-nav__notif {
+    display: none;
+  }
+
+  .hw-global-nav__inner {
+    min-height: var(--hw-phone-top-h);
+    gap: 8px;
+    padding-inline: max(0.75rem, env(safe-area-inset-left, 0px)) max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+
+  .hw-global-nav__brand-text {
+    overflow: visible;
+    text-overflow: unset;
+    white-space: nowrap;
+    max-width: none;
+    font-size: 1.2rem;
+  }
+
+  .hw-global-nav__account {
+    display: flex;
+    align-items: center;
+    align-self: center;
+  }
+
+  .hw-global-nav__avatar-btn {
+    position: relative;
+    overflow: visible;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 42px;
+  }
+
+  .hw-global-nav__avatar-img {
+    display: block;
+    width: 42px;
+    height: 42px;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 999px;
+  }
+
+  .hw-phone-account-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    z-index: 2;
+    min-width: 1.05rem;
+    height: 1.05rem;
+    padding: 0 0.2rem;
+    border-radius: 999px;
+    border: 2px solid var(--hw-fe-bg, #f7f3ed);
+    background: var(--hw-nav-flame, #b85c3a);
+    color: #fff;
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .hw-phone-tabbar {
+    display: flex;
+    position: fixed;
+    z-index: 12010;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: auto;
+    min-height: calc(3.25rem + env(safe-area-inset-bottom, 0px));
+    margin: 0;
+    padding: 0.2rem max(0.25rem, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(0.25rem, env(safe-area-inset-left, 0px));
+    box-sizing: border-box;
+    align-items: stretch;
+    justify-content: space-around;
+    gap: 0.15rem;
+    background: var(--hw-fe-bg, #f7f3ed);
+    background-color: var(--hw-fe-bg, #f7f3ed);
+    background-image: none;
+    border-top: 1px solid var(--hw-fe-border, rgba(33, 27, 22, 0.12));
+    box-shadow: none;
+    font-family: var(--hw-fe-font-ui, "DM Sans", system-ui, sans-serif);
+  }
+
+  /* Cover any sliver between the bar and the visual viewport edge. */
+  .hw-phone-tabbar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 48px;
+    background: inherit;
+    pointer-events: none;
+  }
+
+  body.hw-global-nav-active .site-footer,
+  body.hw-global-nav-active #colophon {
+    display: none;
+  }
+
+  .hw-phone-tab {
+    position: relative;
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.12rem;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 0.2rem 0.1rem 0.35rem;
+    border: 0;
+    background: transparent;
+    color: var(--hw-nav-muted);
+    font: inherit;
+    font-size: 0.68rem;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .hw-phone-tab__icon,
+  .hw-phone-tab .hw-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .hw-phone-tab.is-active,
+  .hw-phone-tab[aria-current="page"] {
+    color: var(--hw-nav-flame);
+  }
+
+  .hw-phone-tab:focus-visible {
+    outline: 2px solid var(--hw-nav-flame);
+    outline-offset: 2px;
+    border-radius: 0.6rem;
+  }
+
+  .hw-phone-tab__badge {
+    position: absolute;
+    top: 0.15rem;
+    right: calc(50% - 1.35rem);
+    min-width: 1rem;
+    height: 1rem;
+    padding: 0 0.2rem;
+    border-radius: 999px;
+    background: var(--hw-nav-flame);
+    color: #fff;
+    font-size: 0.6rem;
+    line-height: 1rem;
+    text-align: center;
+  }
+
+  .hw-phone-more {
+    display: block;
+  }
+
+  .hw-phone-more[hidden] {
+    display: none;
+  }
+
+  .hw-phone-more__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 12030;
+    background: color-mix(in srgb, var(--hw-fe-text, #211b16) 36%, transparent);
+  }
+
+  .hw-phone-more__sheet {
+    position: fixed;
+    z-index: 12040;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: min(78dvh, 36rem);
+    display: flex;
+    flex-direction: column;
+    padding: 0.4rem 0.85rem calc(var(--hw-phone-tab-h) + 0.35rem);
+    border-radius: 1.15rem 1.15rem 0 0;
+    background: var(--hw-nav-panel, #fcfaf7);
+    box-shadow: 0 -16px 40px rgba(36, 33, 29, 0.16);
+    overflow: auto;
+  }
+
+  .hw-phone-more__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    font-family: var(--hw-font-display, "Playfair Display", Georgia, serif);
+    font-size: 1.25rem;
+  }
+
+  .hw-phone-more__close {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+  }
+
+  .hw-phone-more__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .hw-phone-more__link,
+  .hw-phone-more__logout {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 48px;
+    padding: 0.35rem 0.2rem;
+    color: var(--hw-nav-text);
+    text-decoration: none;
+    border-bottom: 1px solid var(--hw-nav-border);
+  }
+
+  .hw-phone-more__link.is-active {
+    color: var(--hw-nav-flame);
+  }
+
+  .hw-phone-more__icon,
+  .hw-phone-more__link .hw-icon,
+  .hw-phone-more__logout .hw-icon {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: 0 0 auto;
+  }
+
+  .hw-phone-more__foot {
+    padding-top: 0.35rem;
+  }
+
+  .hw-phone-more__logout {
+    border-bottom: 0;
+    font-weight: 600;
+  }
+
+  body.single-chapter .hw-phone-tabbar,
+  body.single-chapter .hw-phone-more,
+  body.hw-distraction-free .hw-phone-tabbar,
+  body.hw-distraction-free .hw-phone-more {
+    display: none;
+  }
+
+  body.single-chapter.hw-global-nav-active,
+  body.hw-distraction-free.hw-global-nav-active {
+    padding-bottom: 0;
+  }
 }

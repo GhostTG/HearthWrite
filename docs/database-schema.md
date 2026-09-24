@@ -17,8 +17,8 @@ Related narrative docs: [`tracking-system.md`](tracking-system.md), [`interactio
 ## Data ownership philosophy
 
 1. **Facts in tables:** Per-reader facts that must scale (follows, list membership, review votes, chapter likes, tracking marks, session rows) live in **custom tables** with explicit uniqueness constraints.
-2. **Rollups in post meta:** Counts, rates, and discovery scores on `story` / `chapter` (and sometimes on `story_interaction` review posts) are **denormalized** for fast reads and ranking—updated incrementally when tables change or when tracking handlers run.
-3. **Pods / CPT as documents:** Many “interaction records” still exist as **`story_interaction`** posts (e.g. published reviews) with Pods-style meta; the **`hw_reader_interactions`** table stores the **scalable pointer** (`interaction_post_id`) plus enough data to count and dedupe without loading posts.
+2. **Rollups in post meta:** Counts, rates, and discovery scores on `story` / `chapter` are **denormalized** for fast reads and ranking—updated incrementally when tables change or when tracking handlers run.
+3. **Pods / CPT as documents:** Follow/favorite/status/view may still hold legacy **`story_interaction`** posts; **`chapter_progress`** still requires CPT writes. **Reviews** live in **`hw_story_reviews`**. **`hw_reader_interactions`** stores the scalable pointer (`interaction_post_id`) plus enough data to count and dedupe without loading posts.
 4. **Incremental updates:** Prefer **upserts** (`ON DUPLICATE KEY UPDATE`), **`INSERT IGNORE`** (marks), and **bounded recount jobs** over full-table rescans on every request.
 
 ---
@@ -47,7 +47,7 @@ Canonical list of functions that call `dbDelta`. Generation is gated by `HW_SCHE
 | `hw_payment_events_install` | 1 — webhook replay store | no | `HearthWritePaymentWebhooks.php` | — |
 | `hw_hearthcoin_install_tables` | 1 — escrows; needs the ledger above | no | `HearthWriteHearthCoin.php` | hw_hearthcoin_escrows |
 | `hw_marketplace_install_tables` | 8 — ad slots/bids/pools/impressions, artist listings/purchases, cosmetics, fraud signals | no | `HearthWriteMarketplace.php` | — |
-| `hw_cosmetics_install` | 5 — items, inventory, equipped, showcase, earn rules | no | `HearthWriteCosmetics.php` | `0006` |
+| `hw_cosmetics_install` | 5 — cosmetic items, inventory, equipped, showcase, earn rules | no | `HearthWriteCosmetics.php` | — |
 | `hw_social_graph_install` | 4 — follows, friends, blocks | no | `HearthWriteSocialGraph.php` | — |
 | `hw_messages_install` | 3 — DM threads | no | `HearthWriteMessages.php` | — |
 | `hw_calling_store_install_tables` | 3 — callings, claims, disputes | no | `HearthWriteCallingStore.php` | — |
@@ -62,8 +62,10 @@ Canonical list of functions that call `dbDelta`. Generation is gated by `HW_SCHE
 | `hw_account_audit_install` | 1 — account audit | no | `HearthWriteAccountSafety.php` | — |
 | `hw_community_install` | 7 — legacy boards; read by social v2 | no | `HearthWriteCommunity.php` | — |
 | `hw_profile_guestbook_install` | 1 — profile hearth wall | yes | `HearthWriteProfileHearth.php` | hw_profile_guestbook |
-| `hw_story_trust_ensure_reports_table` | 2 — trust reports + reason | no | `HearthWriteStoryTrust.php` | `0005` |
+| `hw_story_trust_ensure_reports_table` | 1 — trust reports | no | `HearthWriteStoryTrust.php` | — |
 | `hw_story_art_install` | 2 — art submissions + public art tab | no | `HearthWriteStoryArt.php` | — |
+| `hw_moderation_install` | 2 — operator queue + moderation audit | no | `HearthWriteModeration.php` | — |
+| `hw_story_manager_install` | 3 — story manager entities, notes, links | yes | `HearthWriteStoryManager.php` | — |
 <!-- END GENERATED -->
 
 ## Table inventory (Hearthwrite-owned)
@@ -75,7 +77,7 @@ Canonical list of functions that call `dbDelta`. Generation is gated by `HW_SCHE
 | `hw_tracking_sessions` | Reader session stats per `session_id` (chapters opened, seconds). |
 | `hw_tracking_events` | Append-only opens/completions + follow/review event stream. |
 | `hw_reader_interactions` | Scalable story interactions (follow, favorite, reader_status, …). |
-| `hw_review_votes` | Up/down votes on **review** posts (`story_interaction` type `review`). |
+| `hw_review_votes` | Up/down votes on reviews (`review_id` → `hw_story_reviews.id` or legacy CPT review id). |
 | `hw_chapter_likes` | Per reader heart/like on a **chapter**. |
 | `hw_reader_lists` | Custom shelf headers per reader. |
 | `hw_reader_list_items` | Story membership in a list. |
@@ -380,7 +382,7 @@ Tracks **logical reading sessions** (`session_id` from client storage or server-
 
 ### Purpose
 
-Stores **per reader** vote on a **review** (the review is a `story_interaction` post; `review_id` = post ID).
+Stores **per reader** vote on a **review** (`review_id` = `hw_story_reviews.id`, or a legacy `story_interaction` review post ID for old rows).
 
 ### Important columns
 
@@ -694,7 +696,7 @@ flowchart TB
 ```
 
 - **Tracking** tables feed **story/chapter meta** and discovery (`hw_tracking_recalc_discovery`).
-- **`hw_reader_interactions`** aligns with **Pods `story_interaction`** records for reviews and progress in some code paths.
+- **`hw_reader_interactions`** aligns with legacy **Pods `story_interaction`** holds for follow/favorite/status; **reviews** use **`hw_story_reviews`**.
 - **Discussion** tables are self-contained except for **chapter/story** IDs and optional joins to **`hw_chapter_likes`** for fan scoring.
 
 ---
@@ -725,6 +727,18 @@ Hearthwrite uses **Pods** (and custom post types) for rich content types:
 **Pods-managed extended tables** (Pods’ own `wp_pods_*` structures) are **not** duplicated here—this document covers **Hearthwrite’s** `hw_*` tables only.
 
 ---
+
+## Story Manager planning tables
+
+Installed by `hw_story_manager_install` ([`HearthWriteStoryManager.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryManager.php)), migration `0007`. Lazy: the module loads with Author Studio. Chapter bodies stay on the `chapter` post.
+
+| Table | Role |
+|-------|------|
+| `hw_story_manager_entities` | Planning objects for one story: `character`, `location`, `plot_thread`, `outline_stage`, `outline_item`, `world_entry`, `timeline_event` (`status`, `parent_id`, `sort_order`, `attrs` JSON) |
+| `hw_story_manager_notes` | Note cards with `category` and `note_state` (`open`, `used`, `discarded`) |
+| `hw_story_manager_links` | Associations between chapter, volume, arc, entity, and note ids. Kind is part of the key so ids cannot collide |
+
+Private meta, not public reader content: `hw_story_manager_brief` on the story; `hw_chapter_summary` and `hw_chapter_purpose` on the chapter.
 
 ## Important options and transients
 
@@ -789,7 +803,7 @@ Operators should understand **marks** may retain duplicate logical facts under o
 - [`tracking-system.md`](tracking-system.md) — AJAX endpoints, marks, sessions.
 - [`interaction-system.md`](interaction-system.md) — reader keys, interaction types, AJAX.
 - [`discovery-ranking.md`](discovery-ranking.md) — how meta feeds ranking.
-- [`quest-board-system.md`](quest-board-system.md) — Callings board (planned tables below).
+- [`quest-board-system.md`](quest-board-system.md) — Jobs Board / Callings (Phases 1–3 shipped; tables above).
 
 ---
 

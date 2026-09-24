@@ -388,7 +388,7 @@ if (!function_exists('kchw_hw_author_dashboard_ajax_should_load')) {
         if ($action === '') {
             return false;
         }
-        foreach (['hw_ad_', 'hw_cs_', 'hw_import_'] as $prefix) {
+        foreach (['hw_ad_', 'hw_cs_', 'hw_import_', 'hw_story_manager_'] as $prefix) {
             if (str_starts_with($action, $prefix)) {
                 return true;
             }

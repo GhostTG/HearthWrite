@@ -17,7 +17,8 @@ New CSS variables must join a group or they do not ship. Hex lives only in token
 | Radius | `frontend/src/tokens/radius.css` | `--hw-radius-sm` … `--hw-radius-2xl`, `--hw-radius-pill` |
 | Shadow | `frontend/src/tokens/shadow.css` | `--hw-shadow-sm/md/lg`, `--hw-shadow-fire` |
 | Motion | `frontend/src/tokens/motion.css` | `--hw-duration-fast`, `--hw-ease-out` |
-| Layout | `frontend/src/tokens/layout.css` | `--hw-stage-*`, `--hw-bp-*`, `--hw-section-gap`, `--hw-grid-gap`, `--hw-card-min`, `--hw-card-rail-min`, `--hw-card-aspect`, `--hw-measure*`, `--hw-page-pad`, `--hw-ad-rail` |
+| Layout | `frontend/src/tokens/layout.css` | `--hw-stage-*`, `--hw-bp-*`, `--hw-phone-top-h` / `--hw-phone-tab-h` / `--hw-phone-pad` (phone cut only), `--hw-section-gap`, `--hw-grid-gap`, `--hw-card-min`, `--hw-card-rail-min`, `--hw-card-aspect`, `--hw-measure*`, `--hw-page-pad`, `--hw-ad-rail` |
+| Phone layouts | `frontend/src/phone/phone-layouts.css` | Recomposition at `max-width: 720px` for Home, Explore, Collections, Library, and social hubs. Not loaded as a separate island. |
 
 `Text` is the only component that chooses a type step (`hero` \| `title` \| `body` \| `meta` \| `label`).
 
@@ -49,32 +50,29 @@ Reader-only `--hw-reader-*` wait until Wave 5; they belong on the reader root, n
 |------|------|--------|
 | Text, Button, Surface, Stack, Cluster, Icon, Stage | primitive | Stage owns page width; no product copy |
 | DiscoveryGrid | primitive | Fluid discovery columns |
-| StoryCard | composite | density `default` \| `compact` \| `ranked`; layout `rail` \| `grid`; hover cover blurb from `excerpt` |
+| StoryCard | composite | density `default` \| `compact` \| `ranked`; layout `rail` \| `grid`; hover cover blurb from `excerpt`; optional cover `progress` (Continue) |
 | PromoCard | composite | Sponsored / internal promo cell for DiscoveryGrid |
 | Rail, HeroSlide, CinematicHeroSlide, GenreChip, PromptBand, ContinueCard, FeaturedStoryStackCard | composite | Built from primitives + tokens |
-| BookSpine, ShelfScene | visual object | Procedural spine-facing books + composed shelf ([`visual-object-system.md`](visual-object-system.md)) |
+| BookSpine, StoryCover, ShelfScene, Vessel, EmberCore | visual object | Procedural books + shelf + empty vessels + streak ember ([`visual-object-system.md`](visual-object-system.md)) |
 
 ## Section ids (homepage)
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `home.hero` | `hero_slides` | `CoverflowHero` (central card + side peeks) |
-| `home.continue` | `continue` / `continue_items` | `ContinueSection` (square covers; first viewport with prompt) |
-| `home.prompt` | `prompt` | `WeeklyPromptPanel` (first viewport with continue) |
-| `home.spine_shelf` | `GET hw/v1/home/spine` | `StorySpineShelf` (virtualized BookSpine shelf; above CTA) |
+| `home.evening-desk` | `continue_items` + `reading_ritual` + `prompt` | `EveningDesk` — hearth-table desk (no brand intro): Open on the table, Coals, Invitation, Also on the table as story cards |
+| `home.popular` | `popular` (falls back to `trending`) | `PopularRail` — centered collections-style horizontal popular rail on the first viewport |
+| `home.gems` | `hidden_gems` | `HiddenGems` — large selected cover + thumb row + details/CTA; cycles selection |
+| `home.trending` | `trending` | Legacy `TrendingRail` (not mounted when PopularRail is used) |
+| `home.genre-heatmap` | `genres` | `GenreHeatmap` — treemap; cell fill is Collections `GenreStageArt` |
+| `home.popular-tags` | `popular_tags` | `PopularTags` — multi-row chips with story counts from `story_tag` |
+| `home.spine_shelf` | `GET hw/v1/home/spine` | `StorySpineShelf` (below mid-row) |
+| `home.latest` | `latest` / `followed_updates` | `LatestUpdates` (All / Following; preview dummy rows allowed) |
 | `home.cta` | `cta` | `CommunityCta` |
-| `home.discovery` | `genres` | `GenrePosterRow` / Explore Genres (showcase-art tiles; below fold, left of latest) |
-| `home.latest` | `latest` / `followed_updates` | `LatestUpdates` (All / Following; below fold, right of genres) |
-| `home.streak` | `reading_ritual` | `ReadingStreakSection` (not mounted on coverflow home) |
-| `home.featured` | `featured_stories` | `FeaturedStoriesSection` (On the shelf) |
-| `home.prompt` | `prompt` | `WeeklyPromptPromo` |
-| `home.genres` | `genres` | `GenreMarquee` (alternate chip row) |
-| `home.continue` | `continue` / `continue_items` | `ContinueSection` (Pick back up) |
-| `home.latest` | `latest` / `followed_updates` | `LatestUpdates` (Fresh pages) |
-| `home.trending` | `trending` | Not mounted on homepage (`TrendingRail` kept for later) |
-| `home.gems` | `hidden_gems` | `HiddenGemsRail` (Quiet finds) |
-| `home.spine_shelf` | `GET hw/v1/home/spine` | `StorySpineShelf` (virtualized BookSpine shelf; above CTA) |
-| `home.cta` | `cta` | `CommunityCta` |
+| `home.hero` | `hero_slides` | Legacy `CoverflowHero` (not mounted on Evening Desk home) |
+| `home.continue` | `continue` / `continue_items` | Legacy `ContinueSection` (folded into Evening Desk) |
+| `home.prompt` | `prompt` | Legacy `WeeklyPromptPanel` (folded into Evening Desk weekly prompt) |
+| `home.discovery` | `genres` | Legacy `GenreExplorer` (replaced by GenreDrawers on home) |
+| `home.streak` | `reading_ritual` | Legacy `ReadingStreakSection` (folded into Evening Desk daily streak) |
 
 React shell stage matches Collections cinematic width (`~2360px` via `--hw-home-stage`).
 
@@ -86,7 +84,7 @@ React shell stage matches Collections cinematic width (`~2360px` via `--hw-home-
 | `collections.best_story` | `best_story` / `period_boards.*.best_story` | `BestStoryPanel` |
 | `collections.popular` | `popular` / `period_boards.*.popular` | `PopularRankList` |
 | `collections.shelves` | `shelves` | `CollectionsShelves` (4 category rails) |
-| `collections.genre_spotlight` | `genre_spotlight` | `GenreSpotlight` |
+| `collections.phone` | shelves + period boards | Phone only (`max-width: 720px`): Want to Read hero stays (swipe, no arrows). Lists below become a two-column directory; a list opens vertical story cards; a card opens a detail modal. Genres are not part of this page. |
 
 ## Section ids (explore)
 
@@ -104,7 +102,29 @@ React shell stage matches Collections cinematic width (`~2360px` via `--hw-home-
 | `library.history` | `history` | `LibraryApp` |
 | `library.lists` | `lists` | `LibraryApp` (`Rail` + `StoryCard`, read-only) |
 
-Later (not shipped): `story.hero`, `reader.stream`.
+## Section ids (story manager)
+
+Authoring island on Manage story (`?hw_dashboard=manage&story_id=`). On this panel the Studio sidebar scrolls with the page. Tokens stay the ivory catalog. No one-off hex in the island. Analytics stay on the Studio Analytics page. Opening a chapter hides the story header and nav.
+
+| Section id | Data | Component |
+|------------|------|-----------|
+| `storyManager.overview` | create actions, publication, attention, recent work. Structure counts sit on the header action row | `Overview` |
+| `storyManager.chapters` | volume and arc groups with drag targets, release rhythm, import, chapter rows | `ChaptersView`, `ImportPanel` |
+| `storyManager.manuscript` | chapter HTML via `hw_ad_chapter_*`; document formatting bar | `ChapterEditor`, `FormatBar` |
+| `storyManager.outline` | `outline_stage` / `outline_item` entities | `OutlineView` |
+| `storyManager.map` | links between chapters, entities, and notes; timeline axis where beats, notes, and outline items are placed in story time | `StoryMapView` |
+| `storyManager.records` | characters, locations, world entries, notes, plot threads | `Records` |
+| `storyManager.details` | reader-facing title, synopsis, cover, genres, searchable tags, rating, publication | `DetailsView` |
+
+## Section ids (communities)
+
+| Id | JSON key | Component |
+|----|----------|-----------|
+| `communities.discovery` | `GET hw/v1/social/communities` | `DiscoveryView` — hall of hearths: search-first header, featured occupancy rail, compact club list |
+| `communities.room` | `GET hw/v1/social/communities/{id}` | `CommunityRoomView` — stacked identity (banner + row, no overlap), discussion/prompts/events, rules rail |
+| `social.post` | `GET hw/v1/social/posts/{id}` | `PostFocusView` — single post + full thread (`?hw_post=`) |
+
+`CommunityDTO` includes `last_active_at` (latest visible post, else `updated_at`).
 
 ## DTOs
 

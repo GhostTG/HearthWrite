@@ -12,7 +12,7 @@ Engineering reference for **all `admin-ajax.php` actions** registered by the Hea
 
 **REST (related):** `GET hw/v1/home` — hydrated homepage payload for the React island (`hw_home_build_public_payload()` in [`HearthWriteHomepage.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php)). See [`frontend-architecture.md`](frontend-architecture.md). Explore listing: `GET hw/v1/explore/stories`. Library: `GET hw/v1/library`. Chapter stream: `GET hearthwrite/v1/chapter-reader/{id}`.
 | Chapter read tracking | [`HearthWriteTracking1.php`](../wp-content/themes/kadence-child/PHP/HearthWriteTracking1.php) |
-| Chapter discussion + emoji | [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) |
+| Chapter discussion (emoji stubbed) | [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) |
 | Fan/community metrics recalc | [`HearthWriteMetricsEngine.php`](../wp-content/themes/kadence-child/PHP/HearthWriteMetricsEngine.php) |
 
 Related: [`interaction-system.md`](interaction-system.md), [`tracking-system.md`](tracking-system.md), [`database-schema.md`](database-schema.md), [`pods-schema.md`](pods-schema.md).
@@ -27,7 +27,7 @@ Related: [`interaction-system.md`](interaction-system.md), [`tracking-system.md`
 | **Method** | `POST` |
 | **Body** | `application/x-www-form-urlencoded` or `multipart/form-data` (`FormData`) |
 | **Action param** | `action` = handler name (e.g. `hw_toggle_interaction`) |
-| **Nonce** | Almost all endpoints: `nonce` verified with `check_ajax_referer('hw_story_nonce', 'nonce')` |
+| **Nonce** | Default: `nonce` verified with `check_ajax_referer('hw_story_nonce', 'nonce')`. **Exceptions:** Weekly Prompts uses `hw_arena_nonce`; Jobs Board uses `hw_quest_board`; some Studio/create flows use dedicated nonces (`hw_create_story`, `hw_ad_*`, etc.) — see per-action docs below. |
 | **Guest support** | Every handler below registers **`wp_ajax_nopriv_*`** — logged-out readers work via **`hw_guest_key`** cookie |
 
 ### Standard JSON envelope
@@ -84,8 +84,8 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | `hw_get_chapter_comments` | Discussion | Yes | Chapter reader discussion |
 | `hw_submit_chapter_comment` | Discussion | Yes | Chapter reader discussion |
 | `hw_vote_chapter_comment` | Discussion | Yes | Chapter reader discussion |
-| `hw_get_chapter_emoji_reactions` | Discussion | Yes | Chapter reader emoji bar |
-| `hw_set_chapter_emoji_reaction` | Discussion | Yes | Chapter reader emoji bar |
+| `hw_get_chapter_emoji_reactions` | Discussion | Yes | Stubbed — chapter emoji retired |
+| `hw_set_chapter_emoji_reaction` | Discussion | Yes | Stubbed — chapter emoji retired |
 | `hw_recalculate_story_metrics` | Metrics | Yes* | Debug / manual recalc |
 
 \*Registered for guests; treat as **operator-only** in production (see scaling/security).
@@ -156,22 +156,22 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | | |
 |--|--|
 | **Purpose** | Create or update the reader’s **single review** per story (star fields, recommend, text). |
-| **Request flow** | Nonce → story → `hw_find_interaction(..., 'review')` or create → update CPT meta from POST → delta-update story rating aggregates → JSON. |
+| **Request flow** | Nonce → story → `hw_review_upsert()` / table row for `reader_key` → update rating aggregates → JSON. |
 | **POST fields** | `action`, `nonce`, **`story_id`**, optional: **`interaction_rating_overall`**, **`interaction_rating_story`**, **`interaction_rating_characters`**, **`interaction_rating_worldbuilding`**, **`interaction_rating_writing`**, **`interaction_rating_pacing`** (0–5), **`interaction_recommend`** (`1` / other), **`interaction_review`** (HTML, kses’d) |
 | **Nonce** | `hw_story_nonce` |
 | **Auth** | Guest + logged-in (one review row per `reader_key`) |
 | **Success `data`** | `rating_count`, `rating_weighted`, `rating_subcategory_composite`, `recommend_count`, `not_recommend_count`, `recommend_percent` |
 | **Frontend** | Story frontend — review form sets `action=hw_submit_review` on submit |
-| **Helpers** | `hw_clean_rating`, `hw_is_valid_rating_value`, `hw_find_interaction`, `hw_create_interaction` |
-| **Writes** | **`story_interaction`** review CPT meta; **`hw_reader_interactions`**; story meta `rating_*`, `hw_rating_*_sum/count`, `recommend_*`; **first** create fires `hw_interaction_event` → tracking event type **`review`** |
+| **Writes** | **`hw_story_reviews`** (SoT); story meta `rating_*` / recommend aggregates; first create may fire `hw_interaction_event` → tracking event type **`review`**. CPT is not the write path. |
+| **Helpers** | `hw_review_upsert`, `hw_clean_rating`, `hw_is_valid_rating_value` |
 | **Scaling** | Edit path updates aggregates incrementally (no full review scan); avoid submitting on every star hover — debounce in UI |
 
 ### `hw_vote_review`
 
 | | |
 |--|--|
-| **Purpose** | Set **upvote (+1)**, **downvote (-1)**, or **clear** vote on a review post. |
-| **Request flow** | Nonce → validate review CPT → read existing vote row → insert/update/delete in **`hw_review_votes`** → adjust review meta counts → JSON. |
+| **Purpose** | Set **upvote (+1)**, **downvote (-1)**, or **clear** vote on a review. |
+| **Request flow** | Nonce → validate review id (`hw_story_reviews` / legacy handle) → insert/update/delete in **`hw_review_votes`** → adjust helpfulness counts → JSON. |
 | **POST fields** | `action`, `nonce`, **`review_id`**, **`vote_value`** = `1` \| `-1` (same value again = clear) |
 | **Nonce** | `hw_story_nonce` |
 | **Auth** | Guest + logged-in |
@@ -334,25 +334,22 @@ Handlers in [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-ch
 | **Helpers** | `hw_chapter_discussion_recount_comment_votes` |
 | **Writes** | **`hw_chapter_comment_votes`**; updates denormalized `up_count` / `down_count` on comment row |
 
-### `hw_get_chapter_emoji_reactions`
+### `hw_get_chapter_emoji_reactions` (stubbed)
 
 | | |
 |--|--|
-| **Purpose** | Fetch emoji counts + current reader’s reaction. |
+| **Purpose** | Legacy endpoint — returns empty success payload. Chapter emoji UI is retired. |
 | **POST fields** | `action`, `nonce`, **`chapter_id`** |
-| **Success `data`** | `counts[]` (`emoji`, `count`), `mine` (string or empty) |
-| **Writes** | Read-only (`hw_chapter_emoji_reactions`) |
+| **Writes** | None (no-op read) |
 
-### `hw_set_chapter_emoji_reaction`
+### `hw_set_chapter_emoji_reaction` (stubbed)
 
 | | |
 |--|--|
-| **Purpose** | Set, change, or **toggle off** (same emoji again) the reader’s single chapter reaction. |
-| **POST fields** | `action`, `nonce`, **`chapter_id`**, **`story_id`**, **`emoji`** (must be in `hw_chapter_discussion_allowed_emojis()`) |
-| **Success `data`** | Same shape as get (full payload refresh) |
-| **Writes** | **`hw_chapter_emoji_reactions`** — UNIQUE `(chapter_id, reader_key)` |
-| **Frontend** | Must stay in sync with `discussionEmojiCatalog()` in JS |
-| **Scaling** | O(1); one row per reader per chapter |
+| **Purpose** | Legacy endpoint — returns error `"Chapter emoji reactions are no longer available."` |
+| **POST fields** | `action`, `nonce`, **`chapter_id`**, **`story_id`**, **`emoji`** |
+| **Writes** | None |
+| **Note** | Table `hw_chapter_emoji_reactions` may retain historical rows. See [`interaction-system.md`](interaction-system.md). |
 
 ---
 
@@ -440,7 +437,7 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 
 <!-- GENERATED by `php infra/bin/hw-ajax-inventory.php --write-docs` — do not edit by hand -->
 
-183 actions, all guarded before dispatch by `hw_ajax_registry_guard()`. 24 accept guests; 45 also rate-limit themselves inside the handler.
+197 actions, all guarded before dispatch by `hw_ajax_registry_guard()`. 24 accept guests; 45 also rate-limit themselves inside the handler.
 
 | Action | Auth | Kind | Guard limit | Own limit | Nonce | Handler |
 |--------|------|------|-------------|-----------|-------|---------|
@@ -452,12 +449,14 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_ad_campaign_update` | login | write | 20/60s | — | yes | `(closure)` |
 | `hw_ad_chapter_assign_structure` | login | write | 30/60s | — | yes | `hw_ad_ajax_chapter_assign_structure` |
 | `hw_ad_chapter_delete` | login | write | 20/60s | — | yes | `hw_ad_ajax_chapter_delete` |
+| `hw_ad_chapter_duplicate` | login | write | 20/60s | — | yes | `hw_ad_ajax_chapter_duplicate` |
 | `hw_ad_chapter_get` | login | read | 120/60s | — | yes | `hw_ad_ajax_chapter_get` |
 | `hw_ad_chapter_import_commit` | login | write | 10/300s | yes | yes | `hw_ad_ajax_chapter_import_commit` |
 | `hw_ad_chapter_import_fetch_chunk` | login | write | 60/60s | yes | yes | `hw_ad_ajax_chapter_import_fetch_chunk` |
 | `hw_ad_chapter_import_parse` | login | write | 20/60s | yes | yes | `hw_ad_ajax_chapter_import_parse` |
 | `hw_ad_chapter_list` | login | read | 120/60s | — | yes | `hw_ad_ajax_chapter_list` |
 | `hw_ad_chapter_reorder` | login | write | 30/60s | — | yes | `hw_ad_ajax_chapter_reorder` |
+| `hw_ad_chapter_release` | login | write | 30/60s | yes | yes | `hw_ad_ajax_chapter_release` |
 | `hw_ad_chapter_save` | login | write | 60/60s | yes | yes | `hw_ad_ajax_chapter_save` |
 | `hw_ad_community_open_story_room` | login | write | 20/60s | yes | yes | `(closure)` |
 | `hw_ad_community_report_resolve` | login | write | 30/60s | yes | yes | `(closure)` |
@@ -605,6 +604,23 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_story_art_remove` | login | write | 20/60s | — | yes | `(closure)` |
 | `hw_story_art_review` | login | write | 30/60s | — | yes | `(closure)` |
 | `hw_story_art_submit` | login | write | 8/300s | — | yes | `(closure)` |
+| `hw_story_manager_bootstrap` | login | read | 60/60s | — | yes | `hw_story_manager_ajax_bootstrap` |
+| `hw_story_manager_brief_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_brief_save` |
+| `hw_story_manager_details_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_details_save` |
+| `hw_story_manager_entity_delete` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_entity_delete` |
+| `hw_story_manager_entity_get` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_entity_get` |
+| `hw_story_manager_entity_list` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_entity_list` |
+| `hw_story_manager_entity_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_entity_save` |
+| `hw_story_manager_link_set` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_link_set` |
+| `hw_story_manager_link_unset` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_link_unset` |
+| `hw_story_manager_media_upload` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_media_upload` |
+| `hw_story_manager_note_delete` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_note_delete` |
+| `hw_story_manager_note_get` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_note_get` |
+| `hw_story_manager_note_list` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_note_list` |
+| `hw_story_manager_note_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_note_save` |
+| `hw_story_manager_preview` | login | read | 60/60s | — | yes | `hw_story_manager_ajax_preview` |
+| `hw_story_manager_search` | login | read | 60/60s | — | yes | `hw_story_manager_ajax_search` |
+| `hw_story_manager_world_category` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_world_category` |
 | `hw_story_reverify_check` | login | read | 60/60s | yes | yes | `hw_story_trust_ajax_reverify_check` |
 | `hw_story_reverify_start` | login | write | 10/300s | yes | yes | `hw_story_trust_ajax_reverify_start` |
 | `hw_story_trust_report` | guest | write | 10/300s | yes | yes | `hw_story_trust_ajax_report` |
@@ -667,7 +683,7 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 
 See [`quest-board-system.md`](quest-board-system.md).
 
-See [`writing-arena.md`](writing-arena.md).
+See [`weekly-prompt.md`](weekly-prompt.md).
 
 ---
 
@@ -711,11 +727,11 @@ See [`writing-arena.md`](writing-arena.md).
 | `hw_ad_campaign_contribute` | Logged-in | `hw_story_nonce` | Community hearth: add Embers to a published story’s visibility pool |
 | `hw_profile_save` | Logged-in | `hw_story_nonce` | Save bio + digest opt-in (legacy) |
 | `hw_profile_save_featured` | Logged-in | `hw_story_nonce` | Save bio, digest, showcase toggles, featured badge pins, profile banner settings, profile shell cosmetics (`theme` / `accent` / `frame`), and equipped cosmetic pack (`cosmetic_pack` → meta `hw_cosmetic_pack`) |
-| `hw_ui_theme_save` | Logged-in | `hw_story_nonce` | Save sitewide UI theme pack (`theme` → meta `hw_ui_theme`; allowlisted). Used by Settings → Appearance (`[hearthwrite_settings]`) |
+| `hw_ui_theme_save` | Logged-in | `hw_story_nonce` | Save sitewide UI theme pack (`theme` → meta `hw_ui_theme`; allowlisted). Settings → Appearance, and the nav Ember/Cinder switch. Guests do not call this action; their nav switch writes cookie `hw_ui_theme_guest` (`ember` or `cinder` only) |
 | `hw_settings_change_password` | Logged-in | `hw_story_nonce` | Change password (`current_password`, `new_password`, `confirm_password`); re-issues auth cookie; rate-limited; audited |
 | `hw_settings_request_email_change` | Logged-in | `hw_story_nonce` | Queue email change (`email`, `password`); confirmation link `?hw_confirm_email=&uid=`; rate-limited |
 | `hw_settings_resend_email_verify` | Logged-in | `hw_story_nonce` | Resend `?hw_verify_email=` link; rate-limited |
-| `hw_settings_save_privacy` | Logged-in | `hw_story_nonce` | Profile visibility `public\|registered\|private` + `hide_reading` + `dm_policy` (`everyone\|friends\|nobody`) |
+| `hw_settings_save_privacy` | Logged-in | `hw_story_nonce` | Profile visibility `public\|registered\|private` + `hide_reading` + `dm_policy` (`everyone\|followers\|following\|friends\|nobody`) |
 | `hw_settings_save_content_prefs` | Logged-in | `hw_story_nonce` | Mature/explicit Explore prefs (`show_mature`, `show_explicit`, `blur_mature_covers`) |
 | `hw_settings_pause_account` / `hw_settings_unpause_account` | Logged-in | `hw_story_nonce` | Pause/resume (`hw_account_status`); paused authors leave discovery |
 | `hw_settings_request_delete` | Logged-in (non-admin) | `hw_story_nonce` | Schedule deletion after cool-off; `stories=keep\|unpublish` (default keep); confirm `DELETE` + password; rate-limited |
@@ -781,11 +797,11 @@ Module: `HearthWriteSocialCore.php`, `HearthWriteSocialPosts.php`, `HearthWriteS
 
 | Action | Auth | Nonce | Notes |
 |--------|------|-------|-------|
-| `hw_social_community_create` | Logged-in | `hw_story_nonce` | `name`, `description`, `category_key`, optional `rules` |
+| `hw_social_community_create` | Logged-in | `hw_story_nonce` | `name`, `description`, `category_key`, optional `rules`, optional file fields `cover` and `icon` (JPG/PNG/WebP/GIF, 4MB) |
 | `hw_social_community_join` | Logged-in | `hw_story_nonce` | `community_id`; `leave=1` to leave |
 | `hw_social_community_invite` | Logged-in (`invite` cap) | `hw_story_nonce` | `community_id`, `invitee_id` or `invitee_login` |
 | `hw_social_community_invite_respond` | Logged-in | `hw_story_nonce` | `invite_id`, `accept=1\|0` |
-| `hw_social_community_update` | Logged-in (`edit_settings`) | `hw_story_nonce` | `community_id`, optional `name`, `description`, `category_key`, `rules` |
+| `hw_social_community_update` | Logged-in (`edit_settings`) | `hw_story_nonce` | `community_id`, optional `name`, `description`, `category_key`, `rules`, optional file fields `cover` and `icon` |
 | `hw_social_community_set_role` | Logged-in (`manage_roles`) | `hw_story_nonce` | `community_id`, `user_id`, `role=member\|moderator` (target must be lower rank; not self) |
 | `hw_social_community_set_caps` | Logged-in (`manage_roles`) | `hw_story_nonce` | `community_id`, optional `moderator_caps` JSON, optional `user_id` + `caps` JSON |
 | `hw_social_community_transfer` | Owner | `hw_story_nonce` | `community_id`, `new_owner_id` |
@@ -803,8 +819,8 @@ Module: `HearthWriteSocialCore.php`, `HearthWriteSocialPosts.php`, `HearthWriteS
 | `hw_social_appreciate` | Logged-in | `hw_story_nonce` | Legacy toggle; prefer `hw_social_vote` |
 | `hw_social_topic_follow` | Logged-in | `hw_story_nonce` | `term_id` toggle |
 
-**REST (read):** `GET hw/v1/social/communities`, `GET hw/v1/social/communities/{id}`, `GET hw/v1/social/feed?tab=`, `GET hw/v1/social/messages`, `GET hw/v1/social/notifications`.
+**REST (read):** `GET hw/v1/social/communities`, `GET hw/v1/social/communities/{id}`, `GET hw/v1/social/posts/{id}`, `GET hw/v1/social/feed?tab=`, `GET hw/v1/social/messages`, `GET hw/v1/social/notifications`.
 
 **REST:** `GET hearthwrite/v1/library/continue` — continue-reading items for current reader key (guest/user).
 
-*Last reviewed against registered `wp_ajax_*` / `wp_ajax_nopriv_*` handlers in child theme PHP (22+ actions). REST chapter-reader documented separately.*
+*Last reviewed against registered `wp_ajax_*` / `wp_ajax_nopriv_*` handlers in child theme PHP (**183** actions guarded by `hw_ajax_registry_guard()`). REST chapter-reader documented separately.*

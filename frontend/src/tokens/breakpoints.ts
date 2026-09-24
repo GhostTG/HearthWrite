@@ -14,6 +14,9 @@ export type HwBreakpoint = keyof typeof HW_BREAKPOINTS;
 
 /** Storybook / QA desktop widths from the responsive architecture plan. */
 export const HW_VIEWPORT_PRESETS = [
+  { name: "360x800", width: 360, height: 800 },
+  { name: "390x844", width: 390, height: 844 },
+  { name: "430x932", width: 430, height: 932 },
   { name: "1024x768", width: 1024, height: 768 },
   { name: "1280x720", width: 1280, height: 720 },
   { name: "1366x768", width: 1366, height: 768 },

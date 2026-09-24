@@ -2,7 +2,9 @@ import type { CSSProperties } from "react";
 import { Button } from "../../primitives/Button";
 import { Icon } from "../../primitives/Icon";
 import { Text } from "../../primitives/Text";
+import { useMediaMax } from "../../lib/useSwipeNav";
 import type { ReadingRitualDTO } from "../../types/home";
+import { EmberCore } from "../../visual";
 import "./reading-streak-section.css";
 
 type ReadingStreakSectionProps = {
@@ -26,6 +28,7 @@ function streakHeat(days: number): number {
 }
 
 export function ReadingStreakSection({ ritual }: ReadingStreakSectionProps) {
+  const compact = useMediaMax(900);
   const days = ritual?.streak_days ?? 0;
   const marks = (
     ritual?.week_marks?.length === 7
@@ -33,12 +36,24 @@ export function ReadingStreakSection({ ritual }: ReadingStreakSectionProps) {
       : Array.from({ length: 7 }, () => 0)
   ).map((v) => (v ? 1 : 0));
   const continueUrl = ritual?.continue_url || ritual?.library_url || "/library/";
-  const countLabel = days <= 0 ? "Start a streak" : days === 1 ? "1-day streak" : `${days}-day streak`;
+  const countLabel =
+    days <= 0
+      ? compact
+        ? "Start streak"
+        : "Start a streak"
+      : days === 1
+        ? compact
+          ? "1 day"
+          : "1-day streak"
+        : compact
+          ? `${days} days`
+          : `${days}-day streak`;
+  const ctaLabel = days > 0 ? (compact ? "Keep lit" : "Keep it lit") : compact ? "Begin" : "Begin today";
   const tier = streakTier(days);
   const heat = streakHeat(days);
   const litCount = marks.filter(Boolean).length;
-  const showSparks = days >= 2;
   const showEmbers = days >= 5;
+  const showSparks = days >= 5;
   const showFlare = days >= 10;
   const showInfernoAura = days >= 21;
 
@@ -47,14 +62,14 @@ export function ReadingStreakSection({ ritual }: ReadingStreakSectionProps) {
       data-hw-section="home.streak"
       data-streak-tier={tier.key}
       data-streak-days={String(days)}
-      className={`hw-reading-streak hw-reading-streak--banner hw-reading-streak--${tier.key}`}
+      className={`hw-reading-streak hw-reading-streak--banner hw-reading-streak--${tier.key}${days <= 0 ? " hw-reading-streak--empty" : ""}`}
       style={
         {
           ["--hw-streak-heat" as string]: heat.toFixed(3),
           ["--hw-streak-days" as string]: String(days),
         } as CSSProperties
       }
-      aria-label={`Reading streak: ${countLabel}`}
+      aria-label={`Reading streak: ${days <= 0 ? "Start a streak" : days === 1 ? "1-day streak" : `${days}-day streak`}`}
     >
       <div className="hw-reading-streak__glow" aria-hidden="true" />
       <div className="hw-reading-streak__heat-wash" aria-hidden="true" />
@@ -76,10 +91,14 @@ export function ReadingStreakSection({ ritual }: ReadingStreakSectionProps) {
           <span className="hw-reading-streak__flame-core">
             <Icon name="flame" />
           </span>
-          {showSparks ? <span className="hw-reading-streak__spark hw-reading-streak__spark--a" /> : null}
-          {days >= 4 ? <span className="hw-reading-streak__spark hw-reading-streak__spark--b" /> : null}
-          {days >= 8 ? <span className="hw-reading-streak__spark hw-reading-streak__spark--c" /> : null}
-          {days >= 16 ? <span className="hw-reading-streak__spark hw-reading-streak__spark--d" /> : null}
+          {showSparks ? (
+            <>
+              <span className="hw-reading-streak__spark hw-reading-streak__spark--a" />
+              <span className="hw-reading-streak__spark hw-reading-streak__spark--b" />
+              {showFlare ? <span className="hw-reading-streak__spark hw-reading-streak__spark--c" /> : null}
+              {showInfernoAura ? <span className="hw-reading-streak__spark hw-reading-streak__spark--d" /> : null}
+            </>
+          ) : null}
         </span>
         <div className="hw-reading-streak__copy">
           <Text variant="title" as="p" className="hw-reading-streak__count">
@@ -89,7 +108,7 @@ export function ReadingStreakSection({ ritual }: ReadingStreakSectionProps) {
         </div>
       </div>
 
-      <div className="hw-reading-streak__week-wrap">
+      <div className={`hw-reading-streak__week-wrap${days <= 0 ? " hw-reading-streak__week-wrap--vessel" : ""}`}>
         <div
           className="hw-reading-streak__heat-rail"
           aria-hidden="true"
@@ -103,14 +122,18 @@ export function ReadingStreakSection({ ritual }: ReadingStreakSectionProps) {
               style={{ ["--hw-streak-i" as string]: String(index) }}
             >
               <span className="hw-reading-streak__day-label">{dayLabel}</span>
-              <span className="hw-reading-streak__dot" aria-hidden="true" />
+              <span className="hw-reading-streak__dot" aria-hidden="true">
+                {marks[index] ? (
+                  <EmberCore heat={Math.max(0.38, heat)} className="hw-ember-core--well" />
+                ) : null}
+              </span>
             </span>
           ))}
         </div>
       </div>
 
       <Button href={continueUrl} variant="ghost" size="small" className="hw-reading-streak__cta">
-        {days > 0 ? "Keep it lit" : "Begin today"}
+        {ctaLabel}
         <Icon name="chevron" />
       </Button>
     </section>

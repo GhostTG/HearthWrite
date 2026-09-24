@@ -156,10 +156,27 @@
   }
 }
 
+@media (max-width: 720px) {
+  .hw-want-to-read {
+    overflow: hidden;
+    --hw-wtr-card: 6.25rem;
+    --hw-wtr-card-active: min(46vw, 10.5rem);
+  }
+
+  .hw-want-to-read__nav {
+    display: none;
+  }
+
+  .hw-want-to-read__stage {
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+}
+
 @media (max-width: 640px) {
   .hw-want-to-read {
-    --hw-wtr-card: clamp(7.25rem, 34vw, 9.25rem);
-    --hw-wtr-card-active: clamp(8.75rem, 42vw, 11rem);
+    --hw-wtr-card: 6.25rem;
+    --hw-wtr-card-active: min(46vw, 10.5rem);
   }
 
   .hw-want-to-read__nav-btn {

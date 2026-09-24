@@ -1,72 +1,73 @@
-.hw-stage {
-  box-sizing: border-box;
-  width: 100%;
-  margin-inline: auto;
-}
-
-.hw-stage--pad {
-  padding-inline: var(--hw-stage-pad-sm);
-}
-
-.hw-stage--wide {
-  max-width: var(--hw-stage-wide);
-}
-
-.hw-stage--content {
-  max-width: var(--hw-stage-content);
-}
-
-.hw-stage--cozy {
-  max-width: var(--hw-stage-cozy);
-}
-
-.hw-stage--rail {
-  max-width: var(--hw-stage-rail);
-}
-
-.hw-stage--ad-aware {
-  max-width: min(100%, var(--hw-stage-usable, var(--hw-stage-wide)));
-}
-
-.hw-stage--ad-aware.hw-stage--content {
-  max-width: min(100%, var(--hw-stage-usable, var(--hw-stage-content)));
-}
-
-.hw-stage--ad-aware.hw-stage--cozy {
-  max-width: min(100%, var(--hw-stage-usable, var(--hw-stage-cozy)));
-}
-
-.hw-stage--ad-aware.hw-stage--rail {
-  max-width: min(100%, var(--hw-stage-usable, var(--hw-stage-rail)));
-}
-
-@media (min-width: 1680px) {
-  .hw-stage--ad-aware {
-    --hw-stage-usable: min(
-      var(--hw-stage-wide),
-      calc(100vw - 2 * var(--hw-ad-rail))
-    );
-  }
-
-  .hw-stage--ad-aware.hw-stage--content {
-    --hw-stage-usable: min(
-      var(--hw-stage-content),
-      calc(100vw - 2 * var(--hw-ad-rail))
-    );
-  }
-
-  .hw-stage--ad-aware.hw-stage--cozy {
-    --hw-stage-usable: min(
-      var(--hw-stage-cozy),
-      calc(100vw - 2 * var(--hw-ad-rail))
-    );
-  }
-
-  .hw-stage--ad-aware.hw-stage--rail {
-    --hw-stage-usable: min(
-      var(--hw-stage-rail),
-      calc(100vw - 2 * var(--hw-ad-rail))
-    );
-  }
-}
+.hw-stage {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.hw-stage--pad {
+  padding-inline: var(--hw-stage-pad-sm);
+}
+
+.hw-stage--wide {
+  max-width: var(--hw-stage-wide);
+}
+
+.hw-stage--content {
+  max-width: var(--hw-stage-content);
+}
+
+.hw-stage--cozy {
+  max-width: var(--hw-stage-cozy);
+}
+
+.hw-stage--rail {
+  max-width: var(--hw-stage-rail);
+}
+
+.hw-stage--ad-aware {
+  max-width: min(100%, var(--hw-stage-usable, var(--hw-stage-wide)));
+}
+
+.hw-stage--ad-aware.hw-stage--content {
+  max-width: min(100%, var(--hw-stage-usable, var(--hw-stage-content)));
+}
+
+.hw-stage--ad-aware.hw-stage--cozy {
+  max-width: min(100%, var(--hw-stage-usable, var(--hw-stage-cozy)));
+}
+
+.hw-stage--ad-aware.hw-stage--rail {
+  max-width: min(100%, var(--hw-stage-usable, var(--hw-stage-rail)));
+}
+
+@media (min-width: 1680px) {
+  .hw-stage--ad-aware {
+    --hw-stage-usable: min(
+      var(--hw-stage-wide),
+      calc(100vw - 2 * var(--hw-ad-rail))
+    );
+  }
+
+  .hw-stage--ad-aware.hw-stage--content {
+    --hw-stage-usable: min(
+      var(--hw-stage-content),
+      calc(100vw - 2 * var(--hw-ad-rail))
+    );
+  }
+
+  .hw-stage--ad-aware.hw-stage--cozy {
+    --hw-stage-usable: min(
+      var(--hw-stage-cozy),
+      calc(100vw - 2 * var(--hw-ad-rail))
+    );
+  }
+
+  .hw-stage--ad-aware.hw-stage--rail {
+    --hw-stage-usable: min(
+      var(--hw-stage-rail),
+      calc(100vw - 2 * var(--hw-ad-rail))
+    );
+  }
+}
 

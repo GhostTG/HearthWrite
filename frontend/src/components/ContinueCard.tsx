@@ -37,6 +37,7 @@ export function ContinueCard({ item, lastReadLabel = "" }: ContinueCardProps) {
       <span className="hw-continue-card__bar" aria-hidden="true">
         <span style={{ width: `${pct}%` }} />
       </span>
+      <span className="hw-continue-card__cta">Continue</span>
     </>
   );
 

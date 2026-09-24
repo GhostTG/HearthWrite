@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { FeaturedStoryStackCard } from "../../components/FeaturedStoryStackCard";
+import { usePhone } from "../../phone";
 import { useSwipeNav } from "../../lib/useSwipeNav";
 import { Button } from "../../primitives/Button";
 import { Icon } from "../../primitives/Icon";
@@ -66,6 +67,7 @@ function orbitStyle(
 }
 
 export function WantToReadCarousel({ stories, exploreUrl, libraryUrl }: WantToReadCarouselProps) {
+  const phone = usePhone();
   const count = stories.length;
   const targetIndexRef = useRef(0);
   const rafRef = useRef<number | null>(null);
@@ -167,6 +169,8 @@ export function WantToReadCarousel({ stories, exploreUrl, libraryUrl }: WantToRe
 
   useSwipeNav(stageRef, {
     enabled: count > 1,
+    ignoreSelector: ".hw-want-to-read__nav button",
+    swallowClick: true,
     onPrev: () => goBy(-1),
     onNext: () => goBy(1),
   });
@@ -245,7 +249,7 @@ export function WantToReadCarousel({ stories, exploreUrl, libraryUrl }: WantToRe
             );
           })}
         </div>
-        {showNav ? (
+        {showNav && !phone ? (
           <div className="hw-want-to-read__nav">
             <button
               type="button"

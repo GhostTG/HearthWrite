@@ -758,7 +758,7 @@ if (!function_exists('hw_settings_shortcode')) {
                     <section class="hw-settings__panel" id="appearance" data-hw-settings-panel="appearance">
                         <div class="hw-settings__panel-head">
                             <h2><?php esc_html_e('Site appearance', 'default'); ?></h2>
-                            <p><?php esc_html_e('Colors the whole site while you are logged in. Guests always see Ember.', 'default'); ?></p>
+                            <p><?php esc_html_e('Colors the whole site while you are logged in. The nav bar switches Ember and Cinder; Midnight and Parchment stay here. Guests remember that pair in a cookie.', 'default'); ?></p>
                         </div>
 
                         <form class="hw-settings__appearance-form" data-hw-settings-appearance>
@@ -782,9 +782,19 @@ if (!function_exists('hw_settings_shortcode')) {
                                             style="--ui-bg: <?php echo esc_attr($bg); ?>; --ui-accent: <?php echo esc_attr($accent); ?>; --ui-text: <?php echo esc_attr($text); ?>"
                                         >
                                             <span class="hw-settings__theme-preview" aria-hidden="true">
-                                                <span class="hw-settings__theme-preview-nav"></span>
-                                                <span class="hw-settings__theme-preview-panel"></span>
-                                                <span class="hw-settings__theme-preview-cta"></span>
+                                                <span class="hw-settings__theme-preview-phone">
+                                                    <span class="hw-settings__theme-preview-notch"></span>
+                                                    <span class="hw-settings__theme-preview-screen">
+                                                        <span class="hw-settings__theme-preview-nav"></span>
+                                                        <span class="hw-settings__theme-preview-panel"></span>
+                                                        <span class="hw-settings__theme-preview-rows">
+                                                            <span></span>
+                                                            <span></span>
+                                                            <span></span>
+                                                        </span>
+                                                        <span class="hw-settings__theme-preview-cta"></span>
+                                                    </span>
+                                                </span>
                                             </span>
                                             <span class="hw-settings__theme-meta">
                                                 <strong><?php echo esc_html((string) ($pack['label'] ?? $pack_id)); ?></strong>

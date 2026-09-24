@@ -57,7 +57,7 @@ Existing handlers already use `absint`, `sanitize_text_field`, `sanitize_key`, `
 | Surface | Policy |
 |---------|--------|
 | `/wp-json/wp/v2/users` | Hidden from logged-out scrapers |
-| `?author=N` | 301 to home |
+| `?author=N` | 301 to home (author enumeration). Public profiles use `/profile/?user=ID`, never `?author=`. |
 | XML-RPC | Disabled |
 | Explore `/diagnostic` | `manage_options` + debug flag |
 

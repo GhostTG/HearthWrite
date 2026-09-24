@@ -46,8 +46,8 @@ if (!function_exists('hw_home_build_public_payload')) {
             $snapshot = [];
         }
         $featured = hw_home_get_story_card_data(hw_home_get_featured_story_id());
-        $trending = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('trending_ids'), 6);
-        $popular = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('popular_ids'), 6);
+        $trending = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('trending_ids'), 8);
+        $popular = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('popular_ids'), 8);
         $recent = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('recent_ids'), 6);
         $hidden_gems = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('hidden_gem_ids'), 8);
         $followed = function_exists('hw_home_get_followed_update_stories')
@@ -65,6 +65,7 @@ if (!function_exists('hw_home_build_public_payload')) {
             'time_remaining' => '',
         ];
         $genres = function_exists('hw_homepage_genre_entry_tiles') ? hw_homepage_genre_entry_tiles(10) : [];
+        $popular_tags = function_exists('hw_home_get_popular_tags') ? hw_home_get_popular_tags(24) : [];
         $random_story = hw_home_get_story_card_data((int) ($snapshot['random_story_id'] ?? 0));
         $hero_slides = hw_home_build_hero_slides($snapshot, $featured, $trending, $popular, $hidden_gems, $recent, $random_story, 5);
         // Coverflow needs an odd, fixed set of 5 cards for balanced orbit geometry.
@@ -78,7 +79,6 @@ if (!function_exists('hw_home_build_public_payload')) {
         }
         $catalog_count = function_exists('hw_homepage_catalog_story_count') ? hw_homepage_catalog_story_count() : 0;
         $hidden_gem_low_data = !empty($snapshot['hidden_gem_low_data']);
-        $show_gems = $catalog_count >= 8 && !empty($hidden_gems) && !$hidden_gem_low_data;
         $preview_fill = hw_home_preview_fill_allowed($snapshot);
         $featured_stories = hw_home_build_featured_stories_cards(5);
         $latest = hw_home_enrich_update_cards($recent, 9);
@@ -99,7 +99,28 @@ if (!function_exists('hw_home_build_public_payload')) {
             if (empty($continue) && !empty($continue_items[0])) {
                 $continue = $continue_items[0];
             }
+            // Layout preview: if gem lane is empty/gated, borrow real cards from other rails.
+            if (empty($hidden_gems)) {
+                $gem_pool = [];
+                foreach (array_merge(
+                    is_array($trending) ? $trending : [],
+                    is_array($popular) ? $popular : [],
+                    is_array($recent) ? $recent : [],
+                    is_array($featured_stories) ? $featured_stories : []
+                ) as $card) {
+                    if (!is_array($card) || !empty($card['is_dummy'])) {
+                        continue;
+                    }
+                    $gid = (int) ($card['id'] ?? 0);
+                    if ($gid > 0) {
+                        $gem_pool[$gid] = $card;
+                    }
+                }
+                $hidden_gems = array_values($gem_pool);
+            }
         }
+
+        $show_gems = !empty($hidden_gems) && ($preview_fill || ($catalog_count >= 8 && !$hidden_gem_low_data));
 
         $genre_pools = array_values(array_filter(array_merge(
             is_array($featured_stories) ? $featured_stories : [],
@@ -125,6 +146,7 @@ if (!function_exists('hw_home_build_public_payload')) {
             'hero_slides' => array_values($hero_slides),
             'prompt' => is_array($prompt) ? $prompt : [],
             'genres' => is_array($genres) ? $genres : [],
+            'popular_tags' => is_array($popular_tags) ? $popular_tags : [],
             'featured_stories' => $featured_stories,
             'continue' => $continue ?: null,
             'continue_items' => $continue_items,
@@ -132,6 +154,7 @@ if (!function_exists('hw_home_build_public_payload')) {
             'latest' => $latest,
             'followed_updates' => $followed_updates,
             'trending' => $trending,
+            'popular' => $popular,
             'hidden_gems' => $show_gems ? array_slice($hidden_gems, 0, 6) : [],
             'flags' => [
                 'trending_low_data' => !empty($snapshot['trending_low_data']),

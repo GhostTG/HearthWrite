@@ -3,9 +3,13 @@ import { EmberField } from "../../components/EmberField";
 import { Stage } from "../../primitives/Stage";
 import type { WpExploreBootstrap } from "../../islands/explore/bootstrap";
 import {
+  defaultExploreSortDir,
   fetchExploreFilters,
   fetchExploreStories,
+  isExploreCatalogSort,
+  placeTagSlugsInCategories,
   readExploreQueryFromUrl,
+  readExploreUrlTagSlugs,
   syncExploreQueryToUrl,
 } from "../../islands/explore/fetchExplore";
 import {
@@ -44,11 +48,16 @@ function countActiveFilters(query: ExploreQueryState): number {
 
 export function ExploreApp({ boot }: ExploreAppProps) {
   const initial = useMemo(
-    () => ({
-      ...DEFAULT_EXPLORE_QUERY,
-      sortBy: boot.defaultSort || DEFAULT_EXPLORE_QUERY.sortBy,
-      ...readExploreQueryFromUrl(boot.defaultSort || "momentum"),
-    }),
+    () => {
+      const defaultSort = boot.defaultSort || DEFAULT_EXPLORE_QUERY.sortBy;
+      const fromUrl = readExploreQueryFromUrl(defaultSort);
+      return {
+        ...DEFAULT_EXPLORE_QUERY,
+        sortBy: defaultSort,
+        lane: defaultSort,
+        ...fromUrl,
+      };
+    },
     [boot.defaultSort],
   );
 
@@ -78,6 +87,26 @@ export function ExploreApp({ boot }: ExploreAppProps) {
       .catch((err) => console.error(err));
   }, [boot.restFilters, boot.restNonce]);
 
+  /* Deep-link ?tag=slug from homepage heatmap / popular tags once schema is known. */
+  useEffect(() => {
+    if (!schema) return;
+    const urlTags = readExploreUrlTagSlugs();
+    if (!urlTags.length) return;
+    const placed = placeTagSlugsInCategories(urlTags, schema);
+    const apply = (q: ExploreQueryState): ExploreQueryState => {
+      const existing = Object.values(q.tags).flat();
+      if (urlTags.every((slug) => existing.includes(slug))) return q;
+      const nextTags = { ...q.tags };
+      for (const [cat, slugs] of Object.entries(placed)) {
+        const merged = new Set([...(nextTags[cat] ?? []), ...slugs]);
+        nextTags[cat] = [...merged];
+      }
+      return { ...q, tags: nextTags, page: 1 };
+    };
+    setQuery(apply);
+    setDraft(apply);
+  }, [schema]);
+
   /* Live search: debounce typing into the applied query */
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -91,6 +120,9 @@ export function ExploreApp({ boot }: ExploreAppProps) {
   }, [searchValue]);
 
   useEffect(() => {
+    const pendingUrlTags = readExploreUrlTagSlugs();
+    if (pendingUrlTags.length && !schema) return;
+
     let cancelled = false;
     setLoading(true);
     setError("");
@@ -111,7 +143,7 @@ export function ExploreApp({ boot }: ExploreAppProps) {
     return () => {
       cancelled = true;
     };
-  }, [boot.restNonce, boot.restStories, query]);
+  }, [boot.restNonce, boot.restStories, query, schema]);
 
   const applyQuery = useCallback((next: ExploreQueryState) => {
     const normalized = { ...next, page: 1 };
@@ -121,9 +153,11 @@ export function ExploreApp({ boot }: ExploreAppProps) {
   }, []);
 
   const resetFilters = useCallback(() => {
+    const defaultSort = boot.defaultSort || DEFAULT_EXPLORE_QUERY.sortBy;
     const next = {
       ...DEFAULT_EXPLORE_QUERY,
-      sortBy: boot.defaultSort || DEFAULT_EXPLORE_QUERY.sortBy,
+      sortBy: defaultSort,
+      lane: defaultSort,
       search: "",
     };
     applyQuery(next);
@@ -192,7 +226,33 @@ export function ExploreApp({ boot }: ExploreAppProps) {
           filtersOpen={filtersOpen}
           onSearchChange={setSearchValue}
           onSearchSubmit={() => applyQuery({ ...query, search: searchValue })}
-          onSortChange={(sortBy) => applyQuery({ ...query, sortBy })}
+          onLaneChange={(lane) => {
+            const catalogOn = isExploreCatalogSort(query.sortBy);
+            applyQuery({
+              ...query,
+              lane,
+              /* Keep catalog Sort by when set; otherwise order by the new list. */
+              sortBy: catalogOn ? query.sortBy : lane,
+              sortDir: catalogOn ? query.sortDir : "desc",
+            });
+          }}
+          onCatalogSortChange={(sort) => {
+            if (!sort) {
+              applyQuery({
+                ...query,
+                sortBy: query.lane || query.sortBy,
+                sortDir: "desc",
+              });
+              return;
+            }
+            applyQuery({
+              ...query,
+              /* Catalog sort keeps the active ranking list selected. */
+              sortBy: sort,
+              sortDir: defaultExploreSortDir(sort),
+            });
+          }}
+          onSortDirChange={(sortDir) => applyQuery({ ...query, sortDir })}
           onPerPageChange={(perPage) => applyQuery({ ...query, perPage })}
           onOpenFilters={() => {
             setDraft({ ...query, search: searchValue });

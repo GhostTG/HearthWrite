@@ -1,6 +1,6 @@
 # Quest / Job Board visual mockups
 
-Browsable callings (platform + peer). Complements Profile Progress personal quests; does not replace Writing Arena / Challenges.
+Browsable callings (platform + peer). Complements Profile Progress personal quests; does not replace Weekly Prompt / Challenges.
 
 **Architecture:** [`docs/quest-board-system.md`](../../../../../../docs/quest-board-system.md) — Phases 1–3 shipped (peer hard launch + ivory visuals).
 
@@ -10,10 +10,24 @@ Browsable callings (platform + peer). Complements Profile Progress personal ques
 
 | View | URL | Matches |
 |------|-----|---------|
-| Browse | `/job-board/` | Ivory mockup 01 — dense list + Tonight’s Official |
+| Browse | `/job-board/` | Ticket bench — in-progress hero, search, Post CTA, open tickets |
 | Job detail | `/job-board/?calling=…` | Ivory mockup 02 — meta bar, steps, claim |
 | My Jobs | `/job-board/?view=mine` | Ivory mockup 03 — posted / active / review / history |
 | Post a job | `/job-board/?view=post` | Ivory mockup 04 — composer + escrow preview |
+
+## Geometric CSS mockups v2 (draft)
+
+Interactive HTML, CSS lattice / seals / kiln — no Recraft, no watercolor wash.
+
+| Concept | Path | Intent |
+|---------|------|--------|
+| Index | [job-board-v2/index.html](./job-board-v2/index.html) | Hub for the four directions |
+| **01 Plaque wall** | [job-board-v2/01-plaque-wall.html](./job-board-v2/01-plaque-wall.html) | Ivory notice wall + hung plaques + official kiln |
+| **02 Ticket bench** | [job-board-v2/02-ticket-bench.html](./job-board-v2/02-ticket-bench.html) | Commission desk, perforated escrow tickets |
+| **03 Door arcade** | [job-board-v2/03-door-arcade.html](./job-board-v2/03-door-arcade.html) | Walkable CSS doors; empty bay is a vessel |
+| **04 Night kiln** | [job-board-v2/04-night-kiln.html](./job-board-v2/04-night-kiln.html) | Cinder-pack option, not default Ember ivory |
+
+These are comps only. Live `/job-board/` still matches ivory PNG 01–04 until a direction is chosen.
 
 ## Ivory PNG comps (hard-launch north star)
 

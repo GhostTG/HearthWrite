@@ -994,44 +994,121 @@
   }
 }
 
-/* Mobile */
+/* Mobile — phone-native shelf, not a squished desk */
 @media (max-width: 759px) {
+  .hw-author-dashboard-stories {
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
   .hw-author-dashboard-stories .hw-stories-library {
-    --hw-shelf-book-w: 165px;
-    --hw-shelf-book-h: 255px;
-    --hw-shelf-spine-w: 26px;
-    --hw-shelf-pages-w: 14px;
-    --hw-shelf-book-gap: 18px;
-    --hw-shelf-top-h: 24px;
-    --hw-shelf-front-h: 22px;
-    --hw-shelf-top-bottom: 38px;
-    --hw-shelf-front-bottom: 18px;
-    --hw-shelf-contact-bottom: 60px;
-    --hw-shelf-inset-x: 12px;
-    --hw-shelf-front-inset-x: 18px;
-    --hw-shelf-undershadow-inset: 28px;
-    --hw-shelf-books-overlap: -8px;
-    --hw-book-pages-overhang: -12px;
-  }
-
-  .hw-author-dashboard-stories .hw-stories-shelf-row {
-    padding: 22px 14px 48px;
-    margin-bottom: calc(var(--hw-shelf-title-clear) + var(--hw-shelf-title-h) - 0.25rem);
-  }
-
-  .hw-author-dashboard-stories .hw-stories-shelf-contact,
-  .hw-author-dashboard-stories .hw-stories-shelf-contact-plane {
-    left: 22px;
-    right: 22px;
+    --hw-shelf-book-w: min(13.5rem, 72vw);
+    --hw-shelf-book-h: calc(var(--hw-shelf-book-w) * 3 / 2);
+    --hw-shelf-spine-w: 22px;
+    --hw-shelf-pages-w: 12px;
+    --hw-shelf-book-gap: 1.25rem;
+    --hw-shelf-top-h: 18px;
+    --hw-shelf-front-h: 16px;
+    --hw-shelf-top-bottom: 28px;
+    --hw-shelf-front-bottom: 14px;
+    --hw-shelf-contact-bottom: 44px;
+    --hw-shelf-inset-x: 10px;
+    --hw-shelf-front-inset-x: 14px;
+    --hw-shelf-undershadow-inset: 18px;
+    --hw-shelf-books-overlap: 0px;
+    --hw-book-pages-overhang: -8px;
+    --hw-shelf-title-clear: 0.35rem;
   }
 
   .hw-author-dashboard-stories .hw-stories-library-header {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    gap: 0.85rem;
+    margin-bottom: 0.85rem;
   }
 
+  .hw-author-dashboard-stories .hw-stories-library-header__subtitle {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .hw-author-dashboard-stories .hw-stories-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .hw-author-dashboard-stories .hw-stories-new-button,
+  .hw-author-dashboard-stories .hw-ad-btn--new-story {
+    flex: 1 1 auto;
+    min-height: 2.75rem;
+    justify-content: center;
+  }
+
+  .hw-author-dashboard-stories .hw-stories-pulse {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+    margin-bottom: 1rem;
+    position: relative;
+    z-index: 2;
+  }
+
+  .hw-author-dashboard-stories .hw-stories-pulse li {
+    min-width: 0;
+    padding: 0.35rem 0.45rem;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 70%, transparent);
+  }
+
+  .hw-author-dashboard-stories .hw-stories-shelf-row {
+    min-height: calc(var(--hw-shelf-book-h) + 7.5rem);
+    padding: 1rem 0 3.25rem;
+    margin-bottom: calc(var(--hw-shelf-title-clear) + var(--hw-shelf-title-h) + 0.5rem);
+    overflow: hidden;
+  }
+
+  .hw-author-dashboard-stories .hw-stories-shelf-contact,
+  .hw-author-dashboard-stories .hw-stories-shelf-contact-plane {
+    left: 14px;
+    right: 14px;
+  }
+
+  /* One book on the plank — swipe the shelf horizontally */
   .hw-author-dashboard-stories .hw-stories-shelf-books {
-    padding: 0 0.25rem;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: flex-end;
+    gap: var(--hw-shelf-book-gap);
+    width: 100%;
+    max-width: 100%;
+    margin: 0 0 var(--hw-shelf-books-overlap);
+    padding:
+      0.35rem
+      max(0.75rem, calc(50% - (var(--hw-shelf-book-w) / 2)))
+      0.15rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: max(0.75rem, calc(50% - (var(--hw-shelf-book-w) / 2)));
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+  }
+
+  .hw-author-dashboard-stories .hw-stories-shelf-books::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hw-author-dashboard-stories .hw-stories-shelf-books > .hw-story-book {
+    flex: 0 0 var(--hw-shelf-book-w);
+    width: var(--hw-shelf-book-w);
+    max-width: var(--hw-shelf-book-w);
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
   }
 
   .hw-author-dashboard-stories .hw-story-book-body {
@@ -1039,6 +1116,11 @@
   }
 
   .hw-author-dashboard-stories .hw-story-book-title {
-    font-size: 0.72rem;
+    font-size: 0.78rem;
+  }
+
+  .hw-author-dashboard-stories .hw-story-book-actions {
+    opacity: 1;
+    pointer-events: auto;
   }
 }

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="168 88 120 150">
+  <defs>
+    <linearGradient id="left-paper" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0.08">
+      <stop offset="0%" stop-color="#ddd3c4"/>
+      <stop offset="22%" stop-color="#f4eee4"/>
+      <stop offset="100%" stop-color="#fcfaf7"/>
+    </linearGradient>
+    <linearGradient id="right-paper" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0.12">
+      <stop offset="0%" stop-color="#e8ddd0"/>
+      <stop offset="28%" stop-color="#fffdf8"/>
+      <stop offset="100%" stop-color="#f6e2c4"/>
+    </linearGradient>
+    <linearGradient id="cloth-l" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3a2a20"/>
+      <stop offset="60%" stop-color="#211b16"/>
+      <stop offset="100%" stop-color="#1c1612"/>
+    </linearGradient>
+    <linearGradient id="cloth-r" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a2a20"/>
+      <stop offset="55%" stop-color="#211b16"/>
+      <stop offset="100%" stop-color="#2a1810"/>
+    </linearGradient>
+    <linearGradient id="spine-cyl" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1c1612"/>
+      <stop offset="48%" stop-color="#8f4027"/>
+      <stop offset="100%" stop-color="#1c1612"/>
+    </linearGradient>
+    <linearGradient id="gutter-shade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8f4027" stop-opacity="0.28"/>
+      <stop offset="50%" stop-color="#211b16" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#8f4027" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="wood-top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c45a22"/>
+      <stop offset="55%" stop-color="#b85c3a"/>
+      <stop offset="100%" stop-color="#8f4027"/>
+    </linearGradient>
+    <linearGradient id="wood-lip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8f4027"/>
+      <stop offset="100%" stop-color="#211b16"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#fcfaf7" stop-opacity="0.7"/>
+      <stop offset="45%" stop-color="#f6e2c4" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#c45a22" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="paper-grain" x="-4%" y="-4%" width="108%" height="108%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.96  0 0 0 0 0.92  0 0 0 0 0.84  0 0 0 0.05 0"/>
+      <feBlend in="SourceGraphic" mode="multiply"/>
+    </filter></defs>
+  <rect x="168" y="88" width="120" height="150" fill="#efe8dc"/>
+  
+    
+    <ellipse cx="254.00" cy="219.00" rx="19" ry="5" fill="rgba(33,27,22,0.3)"/>
+    <ellipse cx="254.00" cy="212.00" rx="17" ry="5" fill="#8f4027"/>
+    <ellipse cx="254.00" cy="208.80" rx="11" ry="3.2" fill="#c45a22"/>
+    <ellipse cx="254.00" cy="207.00" rx="5" ry="1.6" fill="#f6e2c4"/>
+    <path d="M 259.20 208.00 L 259.20 142.00 L 248.80 142.00 L 248.80 208.00 Z" fill="#211b16"/><ellipse cx="254.00" cy="208.00" rx="1.66" ry="5.20" transform="rotate(-90.00 254.00 208.00)" fill="#8f4027"/><ellipse cx="254.00" cy="142.00" rx="2.50" ry="5.20" transform="rotate(-90.00 254.00 142.00)" fill="#211b16"/><path d="M 251.14 208.00 L 251.14 142.00" fill="none" stroke="#f6e2c4" stroke-opacity="0.35" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M 241.61 114.37 L 184.37 137.86 L 211.63 182.14 L 258.39 141.63 Z" fill="#211b16"/><ellipse cx="250.00" cy="128.00" rx="5.12" ry="16.00" transform="rotate(148.39 250.00 128.00)" fill="#8f4027"/><ellipse cx="198.00" cy="160.00" rx="12.48" ry="26.00" transform="rotate(148.39 198.00 160.00)" fill="#c45a22"/><ellipse cx="198.00" cy="160.00" rx="5.24" ry="10.40" transform="rotate(148.39 198.00 160.00)" fill="#f6e2c4"/><path d="M 245.39 120.51 L 190.51 147.82" fill="none" stroke="#f6e2c4" stroke-opacity="0.35" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

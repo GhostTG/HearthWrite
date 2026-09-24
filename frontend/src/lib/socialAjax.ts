@@ -5,7 +5,7 @@ import type { SocialAjaxBoot, SocialAjaxResult } from "../types/social";
  */
 export async function postAjax<T = unknown>(
   action: string,
-  fields: Record<string, string | number | boolean | undefined | null>,
+  fields: Record<string, string | number | boolean | File | undefined | null>,
   boot: SocialAjaxBoot,
 ): Promise<SocialAjaxResult<T>> {
   const body = new FormData();
@@ -13,7 +13,9 @@ export async function postAjax<T = unknown>(
   body.append("nonce", boot.nonce);
   for (const [key, value] of Object.entries(fields)) {
     if (value === undefined || value === null) continue;
-    if (typeof value === "boolean") {
+    if (value instanceof File) {
+      body.append(key, value, value.name);
+    } else if (typeof value === "boolean") {
       body.append(key, value ? "1" : "0");
     } else {
       body.append(key, String(value));

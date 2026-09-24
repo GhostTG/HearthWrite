@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PhoneRail } from "../../phone";
 import { PromoCard, type PromoCardDTO } from "../../components/PromoCard";
 import { StoryCard } from "../../components/StoryCard";
 import { insertPromoSlots, type PromoInsertRules } from "../../lib/insertPromoSlots";
@@ -109,6 +110,18 @@ function ShelfRow({
     onPrev: () => setIndex((i) => Math.max(0, i - page)),
     onNext: () => setIndex((i) => Math.min(maxIndex, i + page)),
   });
+
+  if (nativeRail) {
+    const phoneStories = shelf.stories.filter((story) => story.id > 0 && !story.is_dummy).slice(0, 8);
+    if (!phoneStories.length) return null;
+    return (
+      <PhoneRail label={shelf.title} seeAllHref={shelf.href}>
+        {phoneStories.map((story) => (
+          <StoryCard key={story.id} story={story} density="compact" layout="rail" />
+        ))}
+      </PhoneRail>
+    );
+  }
 
   return (
     <section

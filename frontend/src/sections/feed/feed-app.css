@@ -1,7 +1,7 @@
 .hw-feed-app {
   --hw-feed-stage: 2360px;
   --hw-stage-wide: var(--hw-feed-stage);
-  --hw-stage-usable: min(var(--hw-feed-stage), calc(100vw - 2.5rem));
+  --hw-stage-usable: min(var(--hw-feed-stage), 100%);
   --hw-section-gap: clamp(1.35rem, 2vw, 2.25rem);
   position: relative;
   display: flex;
@@ -139,11 +139,50 @@
 }
 
 @media (max-width: 960px) {
+  .hw-feed-app {
+    --hw-stage-usable: 100%;
+    padding-inline: max(0.85rem, env(safe-area-inset-left));
+    overflow-x: clip;
+  }
+
+  .hw-feed-app__stage,
+  .hw-feed-app__shell,
+  .hw-feed-app__main {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .hw-feed-app__shell {
     grid-template-columns: 1fr;
   }
 
   .hw-feed-app__main {
     max-width: none;
+  }
+
+  .hw-feed-app__hero h1,
+  .hw-feed-app__lede {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 720px) {
+  .hw-feed-app {
+    --hw-stage-usable: 100%;
+    --hw-section-gap: 1rem;
+    padding-inline: max(0.85rem, env(safe-area-inset-left));
+    padding-bottom: calc(var(--hw-space-2xl) + env(safe-area-inset-bottom));
+    overflow-x: clip;
+  }
+
+  .hw-feed-app__chip {
+    min-height: 2.75rem;
+    padding: 0.45rem 0.85rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .hw-feed-app {
+    padding-inline: max(0.7rem, env(safe-area-inset-left));
   }
 }

@@ -1,8 +1,14 @@
-# Hearthwrite art direction — Hearth Wash
+# Hearthwrite art direction — RETIRED (Hearth Wash)
 
-Canonical **illustration / atmosphere** language for the product. Complements [`docs/css-system.md`](css-system.md) (tokens, CSS) and [`.cursor/rules/Hearthwrite-Recraft-Visuals.mdc`](../.cursor/rules/Hearthwrite-Recraft-Visuals.mdc) (when to use Recraft).
+> **Status: retired.** Hearth Wash is **not** a current palette lock or design direction.
+> Do **not** use this doc to drive new mockups, redesigns, or Recraft defaults.
+> Active visual guidance: geometric/CSS mockups, ivory hubs + charcoal/cream/ember palette — see [`.cursor/rules/Hearthwrite-Design-Precedence.mdc`](../.cursor/rules/Hearthwrite-Design-Precedence.mdc), [`css-system.md`](css-system.md), [`.cursor/rules/Hearthwrite-Recraft-Visuals.mdc`](../.cursor/rules/Hearthwrite-Recraft-Visuals.mdc).
+>
+> Content below is **historical** (legacy assets, flags, old Recraft prompts). Keep for archaeology only.
 
-**House style name:** Ink-wash hearth watercolor (**Hearth Wash**)
+Canonical **illustration / atmosphere** language ~~for the product~~ (retired). Complements [`docs/css-system.md`](css-system.md) (tokens, CSS) and [`.cursor/rules/Hearthwrite-Recraft-Visuals.mdc`](../.cursor/rules/Hearthwrite-Recraft-Visuals.mdc) (CSS/geometric mockups by default; Recraft only when explicitly requested).
+
+**House style name:** Ink-wash hearth watercolor (**Hearth Wash**) — **retired**
 
 **North star:** Watercolor builds the room. Glass builds the product. Ember lights both.
 
@@ -12,10 +18,13 @@ Canonical **illustration / atmosphere** language for the product. Complements [`
 
 ### What Hearthwrite looks like
 
-Hearthwrite is a **cozy contemporary reading world** rendered as **dark watercolor / ink wash**, with soft pigment blooms and warm ember light, sitting **behind** modern charcoal glass UI.
+Hearthwrite is a **cozy contemporary reading world** rendered as **dark watercolor / ink wash**, with soft pigment blooms and warm ember light, sitting **behind** modern product UI.
 
-Color theme (tokens) stays: charcoal void, cream text, ember amber accents.  
-Art style (this doc) answers: *what textures and pictures live in the empty space?*
+**Two canvas layers (do not conflate):**
+- **Atmosphere / illustration:** charcoal void paper + cream highlights + ember amber (this brief).
+- **Default hub / React product chrome:** warm ivory editorial canvas (`#F7F3ED` / `--hw-fe-*`) — see [`css-system.md`](css-system.md) and [`frontend-catalog.md`](frontend-catalog.md). Dark charcoal glass packs remain available for immersive story/chapter surfaces and theme packs.
+
+Art style (this doc) answers: *what textures and pictures live in the empty space?* Product tokens for hubs answer: *what is the default interactive surface?*
 
 ### Medium
 
@@ -266,8 +275,8 @@ D2 Quiet assets: `assets/backgrounds/hw-hearth-quiet-atmosphere.png` (full-bleed
 | Doc / rule | Role |
 |------------|------|
 | `docs/css-system.md` | Tokens, CSS files, spacing — **not** illustration medium |
-| `Hearthwrite-Recraft-Visuals.mdc` | When Recraft is required |
+| `Hearthwrite-Recraft-Visuals.mdc` | CSS/geometric by default; Recraft only on explicit ask |
 | `Hearthwrite-CSS-Standards.mdc` | Scoped CSS, no bright white, additive polish |
-| This file | **Art style + prompt pack** for atmosphere and ornaments |
+| This file | **Retired** — historical Hearth Wash notes only; not a style lock |
 
 “Embers on parchment” in CSS docs means **color / warmth of the void and text**, not “make every panel look like aged paper.” Interactive chrome stays glass; parchment warmth lives in cream type and soft panel tints.

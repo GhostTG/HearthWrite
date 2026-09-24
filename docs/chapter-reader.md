@@ -29,7 +29,8 @@ Related: [`tracking-system.md`](tracking-system.md), [`interaction-system.md`](i
 - **Distraction-free:** `hw:readerDistractionFree` in `localStorage` toggles `body` / reader classes; wider column presets apply (`FOCUS_WIDTH_PRESETS`).
 - **Themes:** `hw:readerTheme` stores optional class names (`hw-reader-theme-ember`, `hw-reader-theme-light`).
 - **Typography:** CSS variables `--hw-reader-font-scale`, `--hw-reader-line-height`, `--hw-reader-width` driven from tool controls; width uses named presets (narrow 640 / comfortable 820 / wide 1200). Line spacing uses compact 1.2 / comfortable 1.75 / spacious 2.25. Font decrease/increase support **hold-to-repeat**. Persisted under `hw:readerFontScale`, `hw:readerLineHeight`, `hw:readerWidth`, `hw:readerWidthPreset`. The layout center column tracks `--hw-reader-width` so Wide expands the text column (not only a capped grid cell).
-- **Modals / drawers:** Discussion can open in animated panels (`toggleDiscussion`); emoji picker uses a shared modal (`HearthWriteChapterDiscussionReader.js`).
+- **Scene breaks:** an `<hr class="hw-scene-break">` inside `.hw-chapter-body` renders as a centered break. Chapter summary, purpose, and the story brief are author-only meta and are not part of this HTML.
+- **Modals / drawers:** Discussion can open in animated panels (`toggleDiscussion`). Chapter emoji picker is retired (stubbed AJAX; UI removed from discussion shell).
 
 ---
 
@@ -94,17 +95,17 @@ Loaded from **`hw_enqueue_chapter_tracking_script()`** in `HearthWriteTracking1.
 
 ### Split responsibilities
 
-- **Rich drawer (stream):** `HearthWriteChapterDiscussionReader.js` injects **`[data-chapter-discussion]`** into `[data-hw-discussion-drawer]` when a section is appended or opened; uses **`discussionActions`** map from `HearthWriteChapterReader` localized config (`hw_get_chapter_comments`, `hw_submit_chapter_comment`, `hw_vote_chapter_comment`, emoji actions).
+- **Rich drawer (stream):** `HearthWriteChapterDiscussionReader.js` injects **`[data-chapter-discussion]`** into `[data-hw-discussion-drawer]` when a section is appended or opened; uses **`discussionActions`** map from `HearthWriteChapterReader` localized config (`hw_get_chapter_comments`, `hw_submit_chapter_comment`, `hw_vote_chapter_comment`). Emoji actions are stubbed server-side — do not treat as live product.
 - **Inline discussion in reader markup:** `HearthWriteChapterReader.js` also contains substantial **discussion UI** (forms, replies, votes, optimistic local comments when AJAX fails, `pendingCommentVotes` dedupe). Same nonce/ajax surface.
 
 ### Backend
 
 - Custom tables: `hw_chapter_comments`, `hw_chapter_comment_votes`, `hw_chapter_emoji_reactions` — see [`database-schema.md`](database-schema.md).
-- **Emoji:** Server allow-list `hw_chapter_discussion_allowed_emojis()`; one reaction per reader per chapter (toggle removes row).
+- **Emoji reactions (retired):** AJAX handlers remain registered but are **stubbed** — get returns empty success; set returns `"Chapter emoji reactions are no longer available."` Table may retain historical rows. See [`interaction-system.md`](interaction-system.md).
 
 ### Reactions UI
 
-- Inline emoji row + “more” modal; counts from `hw_get_chapter_emoji_reactions`.
+- **Removed from the live discussion shell.** Reader JS comments note `/* emoji reactions removed */`. Leftover modal helpers/CSS may still exist as dead code until cleanup — do not document them as product UI.
 
 ---
 
@@ -141,7 +142,7 @@ All `localStorage` writes are wrapped in `try/catch` where implemented (auto-adv
 - **Entry:** DOM ready initializer finds `.hw-chapter-reader[data-hw-chapter-layout-v1]`, resolves `restBase` + `storyId` from `window.HearthWriteChapterReader`, wires tools, bookmarks, TOC, scroll observer, click delegation (likes, theme, auto-advance, distraction, width presets, **stream continue** button). If the first `[data-hw-stream-chapter]` already has article HTML, it **skips** `renderChapterSection` and only wires observers / `setActiveChapter`.
 - **`fetchChapterPayload`:** `GET {restBase}{chapter_id}` → JSON must match `story_id` or rejected.
 - **`appendChapter`:** Inserts new section, registers observer, updates `state.loadedChapters`, calls **`HearthWriteChapterDiscussionReader.mountDiscussionInDrawer`** when present.
-- **Chapter like:** `POST` `hw_toggle_chapter_like` with `likeNonce` / `ajaxUrl` from localized config (merged with `HearthwriteCore` when available in `functions.php`).
+- **Chapter like:** `POST` `hw_toggle_chapter_like` with `likeNonce` / `ajaxUrl` from localized config (merged with `HearthwriteCore` when available in `functions.php`). The like control and comment count sit in `.hw-chapter-end-actions`, centered under the chapter body and above the discussion panel. Read time and date stay centered in `.hw-chapter-main__meta`. Streamed chapters rebuild the same row in `makeSectionHtml()`.
 
 ---
 
@@ -163,7 +164,7 @@ All `localStorage` writes are wrapped in `try/catch` where implemented (auto-adv
 | `hw_track_chapter_time` | Dwell seconds batches. |
 | `hw_complete_chapter` | Completion mark + discovery recalc. |
 | `hw_get_chapter_comments` / `hw_submit_chapter_comment` / `hw_vote_chapter_comment` | Threaded discussion. |
-| `hw_get_chapter_emoji_reactions` / `hw_set_chapter_emoji_reaction` | Emoji rail + modal. |
+| `hw_get_chapter_emoji_reactions` / `hw_set_chapter_emoji_reaction` | Stubbed / retired — do not wire UI. |
 
 Shared nonce: **`hw_story_nonce`** (localized as `likeNonce` / `discussionNonce` on chapter singular).
 
@@ -234,7 +235,7 @@ Shared nonce: **`hw_story_nonce`** (localized as `likeNonce` / `discussionNonce`
 - Bottom nav and TOC collapse patterns live in CSS (reader-specific breakpoints).
 - Touch: passive scroll listeners help main-thread jank; large tap targets for like / discussion toggles.
 - **Viewport-based chapter detection** uses a ~22% reading line and treats the **last chapter whose title has crossed that line** as current. Progress ticks listen on `window` / `document` / `body` scroll (capture) plus a **200ms poll**; next-chapter payloads are warmed on init.
-- **Sticky reader chrome:** Left TOC and right tools/book-progress sidebars are `position: sticky` on desktop. Theme/ancestor `overflow: clip` is forced `visible` on `body.single-chapter` so sticky is not disabled while scrolling the multi-chapter stream.
+- **Sticky reader chrome:** Left TOC and right tools/book-progress sidebars are `position: sticky` on desktop. Theme/ancestor `overflow: clip` is forced `visible` on `body.single-chapter` so sticky is not disabled while scrolling the multi-chapter stream. The sidebar kicker and TOC structure line use the volume title once (`hw_story_chapter_structure_label`), then the arc title and chapter number.
 
 ---
 

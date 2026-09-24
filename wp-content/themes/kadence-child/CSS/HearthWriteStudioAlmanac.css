@@ -493,3 +493,9 @@ a.hw-almanac-term[data-blurb]:focus-visible::after {
     transform: translateX(-50%);
   }
 }
+
+@media (max-width: 640px) {
+  .hw-almanac__dir--pulse {
+    grid-template-columns: 1fr;
+  }
+}

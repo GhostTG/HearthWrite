@@ -32,7 +32,10 @@ body.hw-wallet-page article.page {
   --hw-wallet-flame: var(--hw-fe-accent, #b85c3a);
   --hw-wallet-ember-deep: #6e2f1c;
   --hw-wallet-wisp: #5a7a8c;
+  box-sizing: border-box;
   width: min(1120px, calc(100% - 2rem));
+  max-width: 100%;
+  min-width: 0;
   margin: 0 auto;
   padding: calc(var(--hw-global-nav-h, 68px) + 1.75rem) 0 3.5rem;
   color: var(--hw-wallet-ink);
@@ -873,5 +876,35 @@ body.hw-wallet-page article.page {
 
   .hw-wallet__currency-pick {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .hw-wallet {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding-inline: max(0.75rem, env(safe-area-inset-left));
+    padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+  }
+
+  .hw-wallet__balance-card,
+  .hw-wallet__pack {
+    padding: 1.1rem 1rem 1.05rem;
+  }
+
+  .hw-wallet__packs {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .hw-wallet {
+    width: 100%;
+  }
+
+  .hw-wallet__rail-link {
+    flex: 1 1 auto;
+    min-height: 2.75rem;
   }
 }

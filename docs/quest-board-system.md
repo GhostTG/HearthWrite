@@ -13,7 +13,7 @@ Architecture contract for Hearthwrite’s peer-first **Jobs Board** marketplace 
 | Organic scores | [`discovery-ranking.md`](discovery-ranking.md) |
 | Schema | [`database-schema.md`](database-schema.md) § Jobs Board / Callings |
 | UI mockups | `assets/design-kit-v2/mockups/QUEST_BOARD_MOCKUPS.md` |
-| Arena (not this board) | [`writing-arena.md`](writing-arena.md) |
+| Weekly Prompt (not this board) | [`weekly-prompt.md`](weekly-prompt.md) |
 
 **Status:** Peer paid jobs **enabled by default** via option `hw_calling_peer_posting_enabled` (default true) + filter `hw_calling_peer_posting_enabled`. Disable with `update_option('hw_calling_peer_posting_enabled', 0)` or `add_filter(..., '__return_false')`.
 
@@ -41,7 +41,7 @@ Architecture contract for Hearthwrite’s peer-first **Jobs Board** marketplace 
 
 | URL | Design | Purpose |
 |-----|--------|---------|
-| `/job-board/` | Browse (ivory mockup 01) | Dense job list + Tonight’s Official + active-claims strip |
+| `/job-board/` | Browse (ticket bench) | Hero in-progress ticket, search + Post CTA, open-ticket grid, Tonight’s Official |
 | `/job-board/?view=mine` | My Jobs (mockup 03) | Posted, active, review queue, history, cancel/dispute |
 | `/job-board/?view=post` | Post (mockup 04) | Dedicated peer composer + live escrow preview |
 | `/job-board/?calling={key}` | Detail (mockup 02) | Platform or `peer_{id}`: meta bar, steps, claim CTA |
@@ -57,7 +57,7 @@ Atmosphere assets: `assets/quest-board/qb-explore-promo.png`, `qb-mine-hearth.pn
 - **Primary model:** Peer / community Jobs Board marketplace (authors, communities, later readers post work).
 - **Secondary:** Platform-authored jobs (onboarding, seasonal, health) — same job object, `source=platform`.
 - **Not** a second Arena; Weekly Prompts stay Challenges.
-- **Not** a parallel XP engine; claimers earn dual-track XP only via `hw_progression_grant_xp()` with idempotent refs.
+- **Not** a parallel XP engine. Official jobs pay **Wisps**; peer jobs pay **Embers**. Dual-track XP stays on reading and Progress goals.
 - **Boosts / internal ads:** capped board / dedicated promo-rail overlay only — never rewrite `hw_tracking_recalc_discovery()` organic scores. Overlay boosts may use **Wisps**; cash stakes use **Embers**.
 - **Discovery quarantine:** Board traffic, prize size, boost spend, and job-attributed acts do **not** feed organic discovery or ranking-facing story stats.
 - **Rating quarantine:** Reviews written while score-quarantined are flagged and skipped by `hw_recalculate_story_ratings()` for public aggregates (`rating_weighted`); personal “my rating” stays intact.
@@ -82,7 +82,7 @@ flowchart LR
   poster -->|"posts calling + stake"| board[Callings_board]
   claimer -->|"claims + does real work"| core
   core -->|"verified completion"| claimer
-  claimer -->|"XP_coins_board_standing"| claimer
+  claimer -->|"Wisps_or_Embers_board_standing"| claimer
   core -->|"labor_feedback_not_rank_juice"| poster
   board -->|"optional_boost_fee"| platform
   platform -->|"capped_overlay_slots_only"| board
@@ -91,7 +91,7 @@ flowchart LR
 | Party | Gains (legitimate) | Must not gain by |
 |-------|-------------------|------------------|
 | **Poster** | Craft labor: beta eyes, critique, community help | Buying Rankings, momentum, follows-as-score, fake heat |
-| **Claimer** | Coins (primary), capped XP, board standing | Empty clicks; spam claims |
+| **Claimer** | Wisps (official) or Embers (peer), board standing | Empty clicks; spam claims |
 | **Platform** | Activity quality, overlay fees, healthier loops | Pay-to-win Rankings or sold identity scores |
 
 **Core-respect rule:** Every template resolves to a **verifiable** domain action (or structured calling-response artifact). The board pays for **work done**; it does not sell **discovery**.
@@ -102,7 +102,7 @@ flowchart LR
 
 ## Domain model
 
-Do **not** overload user meta `hw_progression_quests` for peer posts. Table-backed entities (planned): `hw_callings`, `hw_calling_claims`, `hw_calling_disputes`, optional board-standing counters. See [`database-schema.md`](database-schema.md).
+Do **not** overload user meta `hw_progression_quests` for peer posts. Table-backed entities (**shipped**): `hw_callings`, `hw_calling_claims`, `hw_calling_disputes`, optional board-standing counters. See [`database-schema.md`](database-schema.md).
 
 ### Calling fields (conceptual)
 
@@ -111,7 +111,7 @@ Do **not** overload user meta `hw_progression_quests` for peer posts. Table-back
 | `source` | `platform` \| `user` \| `community` |
 | `template_key` | Catalog key — see templates below. **Never** `leave_public_review` |
 | `poster_id` / `community_id` / `story_id` / `chapter_id` | Scope |
-| `reward_spec` | Coin stake (escrow), optional modest XP, optional tip |
+| `reward_spec` | Official: Wisps. Peer: Ember stake (escrow), optional tip |
 | `slots` | Capacity (e.g. 5 beta readers) |
 | `status` | `open` → claimed → `submitted` / `pending_settle` → `verified` \| `rejected` \| `expired` \| `cancelled` |
 | `verify_mode` | `auto_hook` \| `hybrid` (poster confirm window) \| rarely `poster_confirm` |
@@ -157,7 +157,7 @@ flowchart TD
 6. Feedback quality floors: rubric field mins, chapter completes for beta, min lengths. Public story reviews are never evidence.
 7. Idempotent settle: one grant per `(calling_id, claimer_id, reward_kind)`.
 
-Platform jobs: usually `auto_hook` + modest XP (and later small platform coin budget).
+Platform jobs: usually `auto_hook` + Wisps.
 
 ---
 
@@ -167,8 +167,8 @@ Platform jobs: usually `auto_hook` + modest XP (and later small platform coin bu
 
 | Reward | Who releases | Rule |
 |--------|--------------|------|
-| **XP** | Platform | On evidence threshold; poster cannot block |
-| **HearthCoin stake** | Escrow | Lock at post; release on accept **or auto-release**; refund poster only on valid reject / expire-without-evidence |
+| **Wisps** | Platform | On evidence threshold; poster cannot block |
+| **Embers stake** | Escrow | Lock at post; release on accept **or auto-release**; refund poster only on valid reject / expire-without-evidence |
 | **Tip** | Poster optional | After settle; never the only promised reward |
 | **Board standing / badges** | Platform | From settled claims — not Commons Trust |
 
@@ -199,9 +199,9 @@ Real evidence floors; valid reject for spam; high reject-for-cause → claim coo
 
 | Layer | When | What |
 |-------|------|------|
-| **A — XP** | Platform jobs; modest peer optional | `hw_progression_grant_xp` under daily track caps |
-| **B — Soft recognition** | Soon | Badges / activity — not Trust |
-| **C — HearthCoin escrow** | Co-launch with peer market | Stake, auto-release, tips, listing fees |
+| **A — Wisps** | Official platform jobs | `hw_wisps_grant` on settle (`calling_complete` ref). Bypasses the daily Wisp earn cap. |
+| **B — Embers escrow** | Peer jobs (optional) | Stake, auto-release, tips, listing fees. Peer jobs do not pay XP or Wisps. |
+| **C — Soft recognition** | Soon | Badges / activity — not Trust |
 | **D — Boost overlay** | Later | Board / promo rail only; zero organic score weight |
 
 **Firewall:** Cannot buy Trust, XP/tiers, Arena votes/placement, review stars/helpfulness, organic discovery/Rankings. Board boost ≠ `hw_feature_promo` ≠ score meta.
@@ -275,7 +275,7 @@ Organic-only inputs feed `hw_tracking_recalc_discovery()` and homepage snapshot 
 
 | System | Relationship |
 |--------|----------------|
-| Progression | Settle XP; `hw_progression_user_created_quests_enabled` remains off until Trust + verify + currency ready; peer posts are **callings**, not progression quest meta |
+| Progression | Official settle Wisps; peer posts are **jobs**, not progression quest meta |
 | Profile Progress | “Your callings” = active claims + deep-link to personal dailies |
 | Arena | Competition templates may **point** at Weekly Prompt; no board-native contests/votes |
 | Communities | Community-scoped callings; Trust / standing gates |
@@ -307,7 +307,7 @@ Organic-only inputs feed `hw_tracking_recalc_discovery()` and homepage snapshot 
 | Collusion rings | Reciprocal damping, listing fee, budgets, fingerprint cooldowns |
 | Empty market | Currency co-launch, platform seed jobs, claimer standing |
 | Junk auto-pay | Structured rubric fields; tips from leftover budget; claimer spam throttle |
-| XP socks | Peer pay primarily coins; XP under track caps |
+| Wisp / Ember mix-up | Official = Wisps; peer = Embers |
 | Wealth attention | Poster budgets; fair default sort; separate boost inventory |
 | Dispute scale | Auto-release majority; rare ops queue |
 | Arena bleed | Pointer-only Competition templates |
@@ -321,7 +321,7 @@ Organic-only inputs feed `hw_tracking_recalc_discovery()` and homepage snapshot 
 | Phase | Scope | Status |
 |-------|--------|--------|
 | **0** | This doc + schema sketch + cross-links | Done |
-| **1** | Board shell + platform callings (XP); attribution helpers stubbed | **Shipped** — see module table above |
+| **1** | Board shell + platform jobs (Wisps); attribution helpers stubbed | **Shipped** — see module table above |
 | **2** | HearthCoin ledger port + poster daily/weekly reward budgets + escrow primitives | **Shipped** — see Phase 2 notes |
 | **3** | Peer callings live (critique OK; no public-review completion); claim + 24h quarantine wired into discovery writers (**ingest chokepoint shipped**); auto_hook settle | **In progress → B-path** |
 | **4** | Hybrid confirm + disputes + fulfillment standing + capped board boost overlay | **Started (hybrid confirm + standing)** |
@@ -339,7 +339,7 @@ Goal: posters and claimers both protected.
 | **Escrow pool** | Stake = reward × slots at post; per-slot release/refund. |
 | **Quarantine** | Active peer claim on story S (and 24h after) skips organic follow count bumps. |
 
-Enable/disable peer posting: filter `hw_calling_peer_posting_enabled` (default **false** until discovery quarantine writers are wired; enable on staging with `add_filter('hw_calling_peer_posting_enabled', '__return_true')`).
+Enable/disable peer posting: filter `hw_calling_peer_posting_enabled` (option default **true** / hard-enabled for launch; disable with `add_filter('hw_calling_peer_posting_enabled', '__return_false')` only for emergency lockout).
 
 ### Phase 2 behavior notes
 
@@ -348,14 +348,14 @@ Enable/disable peer posting: filter `hw_calling_peer_posting_enabled` (default *
 - **Poster budgets:** user meta `hw_calling_budget_daily` / `hw_calling_budget_weekly`; caps via filters `hw_calling_poster_daily_budget_cap` (default 500), `hw_calling_poster_weekly_budget_cap` (default 2000). Escrow hold consumes budget; refund restores.
 - **Stake limits:** `hw_calling_stake_min_coins` (5), `hw_calling_stake_max_coins` (200); listing fee `hw_calling_listing_fee_coins` (2, non-refundable).
 - **Tables installed:** `hw_callings`, `hw_calling_claims` via `HearthWriteCallingStore.php`.
-- **Peer post/claim AJAX** exists but **peer posting filter default false** — enable with `add_filter('hw_calling_peer_posting_enabled', '__return_true')` for staging.
-- **Settle:** `hw_calling_settle_peer_claim()` releases escrow + optional XP; poster confirm / auto-release wiring deferred to Phase 3–4.
+- **Peer post/claim AJAX** is live; peer posting defaults **on** via `hw_calling_peer_posting_enabled()`.
+- **Settle:** `hw_calling_settle_peer_claim()` releases Ember escrow. Peer jobs do not grant XP or Wisps. Hybrid poster confirm / silence auto-release is shipped (see Phase B rules above).
 - **Dev grant:** `hw_hearthcoin_dev_grant` (admin + `WP_DEBUG`) for test coins.
 
 ### Phase 1 behavior notes
 
-- Official catalog only; peer posting gated by `hw_calling_peer_posting_enabled` (default false).
-- Claim → do work → hooks settle XP via `hw_progression_grant_xp( …, 'calling_complete', $ref )`.
+- Official catalog + peer marketplace; peer posting gated by `hw_calling_peer_posting_enabled` (default **true**).
+- Claim → do work → hooks settle **Wisps** via `hw_wisps_grant( …, 'calling_complete', $ref )`.
 - No `hw_review_submitted` completion path.
 - Quarantine helper records story scope on settle when available; discovery ingest chokepoint + rating aggregate exclusion are wired.
 - Caps: reputation-scaled concurrent claims / daily accepts, one verify per calling key per day.

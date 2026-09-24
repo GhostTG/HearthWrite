@@ -26,10 +26,19 @@ if (!function_exists('hw_ui_theme_catalog')) {
         return [
             'ember' => [
                 'label' => __('Ember', 'default'),
-                'blurb' => __('Classic hearth — warm brown voids and flame orange.', 'default'),
+                'blurb' => __('Current Hearthwrite — warm ivory hubs with clay ember accents.', 'default'),
                 'swatch' => [
-                    'bg' => '#0a0a0a',
-                    'accent' => '#f97316',
+                    'bg' => '#f7f3ed',
+                    'accent' => '#b85c3a',
+                    'text' => '#211b16',
+                ],
+            ],
+            'cinder' => [
+                'label' => __('Cinder', 'default'),
+                'blurb' => __('Legacy hearth — deep brown voids with cream text and clay ember.', 'default'),
+                'swatch' => [
+                    'bg' => '#1f140f',
+                    'accent' => '#b85c3a',
                     'text' => '#fff4e8',
                 ],
             ],
@@ -89,15 +98,40 @@ if (!function_exists('hw_ui_theme_set')) {
     }
 }
 
+if (!function_exists('hw_ui_theme_guest_cookie')) {
+    function hw_ui_theme_guest_cookie() {
+        return 'hw_ui_theme_guest';
+    }
+}
+
+if (!function_exists('hw_ui_theme_guest_get')) {
+    /**
+     * Homepage light/dark choice for guests. Ember or Cinder only.
+     */
+    function hw_ui_theme_guest_get() {
+        $name = hw_ui_theme_guest_cookie();
+        if (!isset($_COOKIE[$name])) {
+            return '';
+        }
+        $key = sanitize_key((string) wp_unslash($_COOKIE[$name]));
+        return in_array($key, ['ember', 'cinder'], true) ? $key : '';
+    }
+}
+
 if (!function_exists('hw_ui_theme_current')) {
     /**
-     * Theme for the current request (logged-in user, optional QA override).
+     * Theme for the current request (logged-in user, guest cookie, optional QA override).
      */
     function hw_ui_theme_current() {
         $theme = hw_ui_theme_default();
 
         if (is_user_logged_in()) {
             $theme = hw_ui_theme_get(get_current_user_id());
+        } else {
+            $guest = hw_ui_theme_guest_get();
+            if ($guest !== '') {
+                $theme = $guest;
+            }
         }
 
         // QA override: admins only, or any logged-in user when WP_DEBUG.

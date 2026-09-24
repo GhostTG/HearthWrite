@@ -855,6 +855,9 @@ function hw_story_update_cached_word_count_on_chapter_save($post_id) {
     if (get_post_type($post_id) !== 'chapter') return;
     $content = (string) get_post_field('post_content', (int) $post_id);
     update_post_meta((int) $post_id, 'hw_chapter_word_count', str_word_count(wp_strip_all_tags($content)));
+    if (!empty($GLOBALS['hw_sm_skip_catalog'])) {
+        return;
+    }
     $story_id = (int) get_post_meta((int) $post_id, 'story', true);
     if ($story_id > 0) hw_story_refresh_chapter_catalog($story_id);
 }

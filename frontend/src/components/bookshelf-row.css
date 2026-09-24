@@ -181,12 +181,61 @@
 
 @media (max-width: 640px) {
   .hw-bookshelf-row {
-    --hw-shelf-book-w: 7.25rem;
-    --hw-shelf-book-gap: 1rem;
-    padding-inline: 0.55rem;
+    --hw-shelf-book-w: min(13.5rem, 72vw);
+    --hw-shelf-book-h: calc(var(--hw-shelf-book-w) * 3 / 2);
+    --hw-shelf-book-gap: 1.25rem;
+    --hw-shelf-books-overlap: 0;
+    /* Match book rail — wood runs edge to edge */
+    --hw-shelf-inset-x: 0;
+    --hw-shelf-front-inset-x: 0;
+    --hw-shelf-undershadow-inset: 0;
+    min-height: calc(var(--hw-shelf-book-h) + 6.5rem);
+    padding: 1rem 0 3.25rem;
+    overflow: hidden;
   }
 
   .hw-bookshelf-row--featured {
-    --hw-shelf-book-w: 7.25rem;
+    --hw-shelf-book-w: min(13.5rem, 72vw);
+  }
+
+  .hw-bookshelf-row__contact {
+    left: 0;
+    right: 0;
+  }
+
+  .hw-bookshelf-row__top {
+    border-radius: 0;
+  }
+
+  .hw-bookshelf-row__front {
+    border-radius: 0;
+  }
+
+  .hw-bookshelf-row__books {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 0 var(--hw-shelf-books-overlap);
+    padding:
+      0.35rem
+      max(0.75rem, calc(50% - (var(--hw-shelf-book-w) / 2)))
+      0.15rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: max(0.75rem, calc(50% - (var(--hw-shelf-book-w) / 2)));
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+    scrollbar-width: thin;
+  }
+
+  .hw-bookshelf-row__books::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  .hw-bookshelf-row__book {
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
   }
 }

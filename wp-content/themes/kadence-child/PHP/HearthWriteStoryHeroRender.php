@@ -113,15 +113,32 @@ function hw_story_hero_shortcode_html($atts = []) {
 
     $update_frequency = hw_hero_update_frequency_days($story_id);
     $update_frequency_label = hw_hero_update_frequency_label($story_id, $update_frequency);
+    $avg_words_per_chapter = $chapter_count > 0 ? (int) round($story_words_for_time / $chapter_count) : 0;
+    $updated_short = get_the_modified_date('M j', $story_id);
+    $bar_rows = [
+        'Overall' => hw_hero_rating_category_score($story_id, 'overall', $rating_breakdown),
+        'Story' => hw_hero_rating_category_score($story_id, 'story', $rating_breakdown),
+        'Characters' => hw_hero_rating_category_score($story_id, 'characters', $rating_breakdown),
+        'Worldbuilding' => hw_hero_rating_category_score($story_id, 'worldbuilding', $rating_breakdown),
+        'Writing' => hw_hero_rating_category_score($story_id, 'writing', $rating_breakdown),
+        'Pacing' => hw_hero_rating_category_score($story_id, 'pacing', $rating_breakdown),
+    ];
+    $any_bar_score = false;
+    foreach ($bar_rows as $score_check) {
+        if ((float) $score_check > 0) {
+            $any_bar_score = true;
+            break;
+        }
+    }
 
     ob_start();
 ?>
 <section
-    class="hw-story-page"
+    class="hw-story-page hw-story-page--quiet-stage"
     data-story-id="<?php echo esc_attr($story_id); ?>"
     data-hw-story-root
 >
-    <div class="hw-hero" style="--hw-cover-image:url('<?php echo esc_url($cover_url); ?>');">
+    <div class="hw-hero hw-hero--dye-void" style="--hw-cover-image:url('<?php echo esc_url($cover_url); ?>');">
         <div class="hw-hero-bg"></div>
         <div class="hw-hero-overlay"></div>
 
@@ -140,25 +157,6 @@ function hw_story_hero_shortcode_html($atts = []) {
                         alt="<?php echo esc_attr($title); ?> cover"
                     >
                 </button>
-
-                <div class="hw-cover-metrics">
-
-                    <span title="Total Views">
-                        <?php echo hw_story_hero_safe_icon('eye'); ?>
-                        <?php echo esc_html($total_views); ?>
-                    </span>
-
-                    <span title="Followers">
-                        <?php echo hw_story_hero_safe_icon('follow'); ?>
-                        <?php echo esc_html($follow_count); ?>
-                    </span>
-
-                    <span title="Reviews">
-                        <?php echo hw_story_hero_safe_icon('comment'); ?>
-                        <?php echo esc_html($rating_count); ?>
-                    </span>
-
-                </div>
 
             </aside>
 
@@ -221,6 +219,8 @@ function hw_story_hero_shortcode_html($atts = []) {
                     >
                         Continue Reading
                     </a>
+
+                    <div class="hw-action-dock" aria-label="<?php echo esc_attr__('Story actions', 'default'); ?>">
 
                     <button
                         class="hw-action-btn <?php echo $is_following ? 'is-active' : ''; ?>"
@@ -376,29 +376,13 @@ function hw_story_hero_shortcode_html($atts = []) {
 
                     </div>
 
+                    </div>
+
                 </div>
 
             </div>
 
             <aside class="hw-hero-side">
-
-                <?php
-                $bar_rows = [
-                    'Overall' => hw_hero_rating_category_score($story_id, 'overall', $rating_breakdown),
-                    'Story' => hw_hero_rating_category_score($story_id, 'story', $rating_breakdown),
-                    'Characters' => hw_hero_rating_category_score($story_id, 'characters', $rating_breakdown),
-                    'Worldbuilding' => hw_hero_rating_category_score($story_id, 'worldbuilding', $rating_breakdown),
-                    'Writing' => hw_hero_rating_category_score($story_id, 'writing', $rating_breakdown),
-                    'Pacing' => hw_hero_rating_category_score($story_id, 'pacing', $rating_breakdown),
-                ];
-                $any_bar_score = false;
-                foreach ($bar_rows as $score_check) {
-                    if ((float) $score_check > 0) {
-                        $any_bar_score = true;
-                        break;
-                    }
-                }
-                ?>
 
                 <div class="hw-side-card hw-side-card--hero-rating">
 
@@ -479,6 +463,37 @@ function hw_story_hero_shortcode_html($atts = []) {
                 <?php echo hw_story_hero_safe_icon('history'); ?>
                 Time left: <?php echo esc_html(hw_format_minutes_label($minutes_left)); ?>
             </span>
+        </div>
+    </div>
+
+    <div class="hw-story-ledger" aria-label="<?php echo esc_attr__('Story ledger', 'default'); ?>">
+        <div>
+            <span><?php esc_html_e('Views', 'default'); ?></span>
+            <strong><?php echo esc_html($total_views); ?></strong>
+        </div>
+        <div>
+            <span><?php esc_html_e('Followers', 'default'); ?></span>
+            <strong><?php echo esc_html($follow_count); ?></strong>
+        </div>
+        <div>
+            <span><?php esc_html_e('Reviews', 'default'); ?></span>
+            <strong><?php echo esc_html(number_format_i18n($rating_count)); ?></strong>
+        </div>
+        <div>
+            <span><?php esc_html_e('Chapters', 'default'); ?></span>
+            <strong><?php echo esc_html(number_format_i18n($chapter_count)); ?></strong>
+        </div>
+        <div>
+            <span><?php esc_html_e('Words', 'default'); ?></span>
+            <strong><?php echo esc_html(number_format_i18n($story_words_for_time)); ?></strong>
+        </div>
+        <div>
+            <span><?php esc_html_e('Avg / ch', 'default'); ?></span>
+            <strong><?php echo esc_html(number_format_i18n($avg_words_per_chapter)); ?></strong>
+        </div>
+        <div>
+            <span><?php esc_html_e('Updated', 'default'); ?></span>
+            <strong><?php echo esc_html($updated_short); ?></strong>
         </div>
     </div>
 
@@ -607,18 +622,19 @@ function hw_story_hero_shortcode_html($atts = []) {
     </div>
 
     <!-- TABS -->
+    <div class="hw-story-stage">
     <nav class="hw-tabs" data-hw-tabs>
 
-        <button class="is-active" type="button" data-tab="overview">
+        <button class="is-active" type="button" data-tab="chapters">
+            Chapters
+        </button>
+
+        <button type="button" data-tab="overview">
             About
         </button>
 
         <button type="button" data-tab="stats">
             Stats
-        </button>
-
-        <button type="button" data-tab="chapters">
-            Chapters
         </button>
 
         <button type="button" data-tab="reviews">
@@ -640,7 +656,7 @@ function hw_story_hero_shortcode_html($atts = []) {
     <div class="hw-tab-panels">
 
         <!-- ABOUT -->
-        <section class="hw-tab-panel is-active" data-panel="overview">
+        <section class="hw-tab-panel" data-panel="overview">
 
             <div class="hw-overview-grid">
 
@@ -734,6 +750,20 @@ function hw_story_hero_shortcode_html($atts = []) {
 
                 <div class="hw-about-side-stack">
 
+                    <div class="hw-card hw-tropes-card">
+
+                        <h2>Tags</h2>
+
+                        <?php if ($tag_terms): ?>
+                            <div class="hw-tag-row">
+                                <?php echo $tag_terms; ?>
+                            </div>
+                        <?php else: ?>
+                            <p class="hw-empty">No tags yet.</p>
+                        <?php endif; ?>
+
+                    </div>
+
                     <div class="hw-card hw-about-achievements">
                         <h2>Achievements</h2>
 
@@ -750,20 +780,6 @@ function hw_story_hero_shortcode_html($atts = []) {
                                 <p class="hw-empty">No benchmark-backed achievements yet.</p>
                             <?php endif; ?>
                         </div>
-                    </div>
-
-                    <div class="hw-card hw-tropes-card">
-
-                        <h2>Tags</h2>
-
-                        <?php if ($tag_terms): ?>
-                            <div class="hw-tag-row">
-                                <?php echo $tag_terms; ?>
-                            </div>
-                        <?php else: ?>
-                            <p class="hw-empty">No tags yet.</p>
-                        <?php endif; ?>
-
                     </div>
 
                 </div>
@@ -931,7 +947,7 @@ function hw_story_hero_shortcode_html($atts = []) {
         </section>
 
         <!-- CHAPTERS -->
-        <section class="hw-tab-panel" data-panel="chapters">
+        <section class="hw-tab-panel is-active" data-panel="chapters">
 
             <div class="hw-card">
 
@@ -1105,7 +1121,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                                     $vn = (int) ($volume['number'] ?? 0);
                                     ?>
                                     <button type="button" class="hw-toc-volume-tab" role="tab" aria-selected="false" data-hw-toc-volume-tab="<?php echo esc_attr((string) (int) $volume['id']); ?>">
-                                        <?php echo esc_html(sprintf(/* translators: %d: volume number */ __('Volume %d', 'default'), $vn > 0 ? $vn : 1)); ?>
+                                        <?php echo esc_html(function_exists('hw_story_volume_public_name') ? hw_story_volume_public_name((string) ($volume['title'] ?? ''), $vn > 0 ? $vn : 1) : (string) ($volume['title'] ?? '')); ?>
                                         <span class="hw-toc-tab-count">(<?php echo esc_html(number_format_i18n($volume_rows_count)); ?>)</span>
                                     </button>
                                 <?php endforeach; ?>
@@ -1126,8 +1142,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                                     ?>
                                     <details class="hw-volume-group" data-hw-volume-group data-hw-toc-volume-slug="<?php echo esc_attr((string) (int) $volume['id']); ?>" open>
                                         <summary class="hw-volume-head">
-                                            <span class="hw-volume-pill"><?php echo esc_html(sprintf(/* translators: %d: volume number */ __('Volume %d', 'default'), (int) ($volume['number'] ?: 0) ?: 1)); ?></span>
-                                            <strong><?php echo esc_html($volume['title']); ?></strong>
+                                            <strong><?php echo esc_html(function_exists('hw_story_volume_public_name') ? hw_story_volume_public_name((string) ($volume['title'] ?? ''), (int) ($volume['number'] ?: 0) ?: 1) : (string) ($volume['title'] ?? '')); ?></strong>
                                             <em><?php echo esc_html(sprintf(_n('%d chapter', '%d chapters', $volume_rows_count, 'default'), $volume_rows_count)); ?></em>
                                         </summary>
                                         <?php if (!empty($volume['description'])): ?>
@@ -1686,6 +1701,7 @@ function hw_story_hero_shortcode_html($atts = []) {
         </section>
 
     </div><!-- .hw-tab-panels -->
+    </div><!-- .hw-story-stage -->
 
 </section>
 

@@ -1,3 +1,4 @@
+import { formatCommunityActivity } from "../lib/formatCommunityActivity";
 import { Button } from "../primitives/Button";
 import { Text } from "../primitives/Text";
 import {
@@ -9,9 +10,10 @@ import "./community-card.css";
 
 type CommunityCardProps = {
   community: CommunityDTO;
-  /** Featured = cover hero card; compact = icon row for secondary lists. */
+  /** Featured = occupancy rail card; compact = club row. */
   variant?: "featured" | "compact";
   onJoin?: (community: CommunityDTO) => void;
+  onOpen?: (community: CommunityDTO) => void;
   joining?: boolean;
 };
 
@@ -27,22 +29,33 @@ export function CommunityCard({
   community,
   variant = "compact",
   onJoin,
+  onOpen,
   joining = false,
 }: CommunityCardProps) {
   const membersLabel = formatMembers(community.member_count);
+  const activeLabel = formatCommunityActivity(community.last_active_at);
   const featured = variant === "featured";
   const theme = communityColorTheme(community.id, community.slug);
   const hasCover = Boolean(community.cover?.trim());
   const hasIcon = Boolean(community.icon?.trim());
 
+  const openCommunity = () => {
+    if (onOpen) onOpen(community);
+    else if (community.url) window.location.href = community.url;
+  };
+
   const joinControl = community.joined ? (
-    <Button variant="ghost" size={featured ? "lg" : "small"} href={community.url}>
+    <Button
+      variant={featured ? "primary" : "ghost"}
+      size={featured ? "small" : "small"}
+      onClick={openCommunity}
+    >
       Open
     </Button>
   ) : onJoin ? (
     <Button
-      variant={featured ? "primary" : "ghost"}
-      size={featured ? "lg" : "small"}
+      variant="primary"
+      size="small"
       disabled={joining}
       onClick={() => onJoin(community)}
       className={
@@ -52,7 +65,7 @@ export function CommunityCard({
       {joining ? "Joining…" : "Join"}
     </Button>
   ) : (
-    <Button variant="ghost" size={featured ? "lg" : "small"} href={community.url}>
+    <Button variant="ghost" size="small" onClick={openCommunity}>
       View
     </Button>
   );
@@ -64,12 +77,21 @@ export function CommunityCard({
         data-hw-community-id={community.id}
       >
         <div className="hw-community-card__layout">
-          <a className="hw-community-card__icon-link" href={community.url} aria-label={community.name}>
+          <a
+            className="hw-community-card__icon-link"
+            href={community.url}
+            aria-label={community.name}
+            onClick={(e) => {
+              if (!onOpen) return;
+              e.preventDefault();
+              onOpen(community);
+            }}
+          >
             {hasIcon ? (
               <img className="hw-community-card__icon" src={community.icon} alt="" />
             ) : (
               <span
-                className="hw-community-card__icon hw-community-card__icon--fallback"
+                className="hw-community-card__icon hw-community-card__icon--fallback hw-community-vessel"
                 style={{ background: theme.base, color: theme.ink }}
                 aria-hidden="true"
               >
@@ -79,10 +101,20 @@ export function CommunityCard({
           </a>
           <div className="hw-community-card__body">
             <Text variant="title" as="h3" className="hw-community-card__title">
-              <a href={community.url}>{community.name}</a>
+              <a
+                href={community.url}
+                onClick={(e) => {
+                  if (!onOpen) return;
+                  e.preventDefault();
+                  onOpen(community);
+                }}
+              >
+                {community.name}
+              </a>
             </Text>
             <Text variant="meta" as="p" className="hw-community-card__meta">
               {membersLabel}
+              {activeLabel ? ` · ${activeLabel}` : ""}
             </Text>
             {community.description ? (
               <Text variant="body" as="p" className="hw-community-card__desc">
@@ -101,7 +133,15 @@ export function CommunityCard({
       className="hw-community-card hw-community-card--featured"
       data-hw-community-id={community.id}
     >
-      <a className="hw-community-card__media" href={community.url}>
+      <a
+        className="hw-community-card__media"
+        href={community.url}
+        onClick={(e) => {
+          if (!onOpen) return;
+          e.preventDefault();
+          onOpen(community);
+        }}
+      >
         <div
           className={`hw-community-card__cover${hasCover ? "" : " hw-community-card__cover--swatch"}`}
           style={communityCoverStyle(theme, hasCover ? community.cover : undefined)}
@@ -111,10 +151,20 @@ export function CommunityCard({
       </a>
       <div className="hw-community-card__body">
         <Text variant="title" as="h3" className="hw-community-card__title">
-          <a href={community.url}>{community.name}</a>
+          <a
+            href={community.url}
+            onClick={(e) => {
+              if (!onOpen) return;
+              e.preventDefault();
+              onOpen(community);
+            }}
+          >
+            {community.name}
+          </a>
         </Text>
         <Text variant="meta" as="p" className="hw-community-card__meta">
           {membersLabel}
+          {activeLabel ? ` · ${activeLabel}` : ""}
         </Text>
         {community.description ? (
           <Text variant="body" as="p" className="hw-community-card__desc">
