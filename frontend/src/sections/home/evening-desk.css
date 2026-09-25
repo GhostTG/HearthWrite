@@ -39,6 +39,11 @@
   overflow: hidden;
 }
 
+/* Desktop: the stack is not a box, so cover and copy stay the book's flex children. */
+.hw-evening-desk__continue-stack {
+  display: contents;
+}
+
 .hw-evening-desk__book {
   grid-area: book;
   display: flex;
@@ -1479,40 +1484,106 @@
   }
 }
 
+/*
+ * Phone stage (≤720): the evening desk is the whole first screen.
+ * Order is Continue hero → slim streak → slim prompt → continue rail.
+ * The hero grows into leftover height so the cover scales up. The night
+ * window is a centered backdrop under that cover. Streak, prompt, and rail
+ * stay compressed.
+ * Desktop (≥981) does not match this block.
+ */
 @media (max-width: 720px) {
-  .hw-evening-desk__table {
-    gap: 0.55rem;
-    padding: 0.55rem;
+  .hw-home-app .hw-evening-desk {
+    box-sizing: border-box;
+    height: calc(
+      100svh
+      - var(--hw-global-nav-h, 56px)
+      - var(--hw-home-top-inset, 0.45rem)
+      - var(--hw-phone-tab-h, 3.4rem)
+    );
+    max-height: calc(
+      100svh
+      - var(--hw-global-nav-h, 56px)
+      - var(--hw-home-top-inset, 0.45rem)
+      - var(--hw-phone-tab-h, 3.4rem)
+    );
+    min-height: 0;
   }
 
-  .hw-evening-desk__book {
+  .hw-home-app .hw-evening-desk__table {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    height: 100%;
+    min-height: 0;
+    gap: 0.35rem;
+    padding: 0.4rem;
+    overflow: hidden;
+  }
+
+  .hw-home-app .hw-evening-desk__book {
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
     text-align: center;
-    gap: 0.4rem;
+    gap: 0.35rem;
     width: 100%;
+    flex: 1 1 auto;
     height: auto;
-    min-height: 0;
-    padding: 0.6rem 0.75rem 0.7rem;
+    /* Do not use min-height: 0 here. With size containment that collapsed the card. */
+    min-height: auto;
+    padding: 0.55rem 0.7rem 0.6rem;
     overflow: hidden;
     box-sizing: border-box;
+    /* Inline size only. `size` containment collapsed the cover when height was 0. */
+    container-type: inline-size;
+    container-name: hw-phone-book;
   }
 
-  .hw-evening-desk__cover {
-    position: relative;
-    z-index: 1;
-    width: min(44vw, 9.75rem);
-    height: auto;
-    max-height: none;
+  /*
+   * Cover + title + Continue control. Width is definite so the cover cannot
+   * compute to 0. Overflow stays visible so the night window can be wider
+   * than this column; the book clips it to the card.
+   */
+  .hw-home-app .hw-evening-desk__continue-stack {
+    /* Static so the night window positions against the card, not this column. */
+    position: static;
+    z-index: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
     align-self: center;
-    flex: 0 0 auto;
+    gap: 0.35rem;
+    flex: 0 1 auto;
+    width: min(54vw, 11.5rem);
+    max-width: 100%;
+    min-width: 7.5rem;
+    min-height: auto;
+    height: auto;
+    overflow: visible;
   }
 
-  .hw-evening-desk__face {
+  .hw-home-app .hw-evening-desk__cover {
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    align-self: center;
+    margin-left: 0;
+    margin-right: 0;
+    width: 100%;
     height: auto;
+    min-height: 8.5rem;
+    max-width: 100%;
+    max-height: none;
+    aspect-ratio: 2 / 3;
+  }
+
+  .hw-home-app .hw-evening-desk__face {
+    width: 100%;
+    height: 100%;
     aspect-ratio: 2 / 3;
   }
 
@@ -1526,15 +1597,40 @@
     z-index: 1;
   }
 
-  .hw-evening-desk__night-inset {
+  /*
+   * Night window is clipped to the card (the book), flush to its bottom-right
+   * inner edge. Larger than the 6.75rem corner, still behind the cover and text.
+   */
+  .hw-home-app .hw-evening-desk__night-inset {
+    display: block;
+    position: absolute;
+    inset: 0;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    transform: none;
+    overflow: hidden;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .hw-home-app .hw-evening-desk__night-window {
     display: block;
     position: absolute;
     right: 0;
     bottom: 0;
-    width: min(68%, 12.5rem);
-    height: 8.25rem;
-    z-index: 0;
-    pointer-events: none;
+    left: auto;
+    top: auto;
+    width: min(58%, 12rem);
+    height: auto;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: 220 / 300;
   }
 
   .hw-evening-desk__kicker,
@@ -1547,12 +1643,14 @@
     line-height: 1.15;
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
   .hw-evening-desk__deck {
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     margin: 0;
   }
 
@@ -1562,86 +1660,173 @@
 
   .hw-evening-desk__ctas {
     width: min(100%, 16rem);
+    margin-top: 0.15rem;
+    padding-top: 0;
   }
 
   .hw-evening-desk__continue {
     width: 100%;
-    min-height: 48px;
+    min-height: 2.35rem;
     justify-content: center;
   }
 
-  .hw-evening-desk__side {
+  .hw-home-app .hw-evening-desk__side {
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
+    flex: 0 0 auto;
+    gap: 0.35rem;
+    width: 100%;
     height: auto;
+    min-height: 0;
     overflow: visible;
   }
 
-  .hw-evening-desk__streak,
-  .hw-evening-desk__side > .hw-evening-desk__prompt {
+  .hw-home-app .hw-evening-desk__streak,
+  .hw-home-app .hw-evening-desk__side > .hw-evening-desk__prompt,
+  .hw-home-app .hw-evening-desk__also {
+    flex: 0 0 auto;
     min-height: 0;
     max-height: none;
-    overflow: visible;
   }
 
-  .hw-evening-desk__prompt {
+  /* Slim streak — established books SVG, kept shorter than the hero cover. */
+  .hw-home-app .hw-evening-desk__streak {
+    min-height: 4.35rem;
+    padding: 0.32rem 0.6rem 0.36rem;
+    overflow: hidden;
+  }
+
+  .hw-home-app a.hw-evening-desk__streak {
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .hw-home-app a.hw-evening-desk__streak:focus-visible {
+    outline: 2px solid var(--hw-accent);
+    outline-offset: 2px;
+  }
+
+  .hw-home-app .hw-evening-desk__streak-books {
+    max-width: min(40%, 5.25rem);
+    opacity: 0.96;
+  }
+
+  .hw-home-app .hw-evening-desk__streak-body {
+    max-width: calc(100% - 4.5rem);
+    gap: 0.1rem;
+  }
+
+  .hw-home-app .hw-evening-desk__streak-days {
+    font-size: 1.35rem;
+  }
+
+  .hw-home-app .hw-evening-desk__streak-row {
+    width: 100%;
+    max-width: 100%;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .hw-home-app .hw-evening-desk__week {
+    gap: 0.22rem;
+    padding: 0;
+  }
+
+  .hw-home-app .hw-evening-desk__day {
+    width: 1.15rem;
+    gap: 0.12rem;
+  }
+
+  .hw-home-app .hw-evening-desk__ember {
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+
+  .hw-home-app .hw-evening-desk__day-label {
+    font-size: 0.5rem;
+  }
+
+  /*
+   * Slim weekly prompt — same accent field and door SVG as desktop,
+   * shorter, with a readable title, quote, and invite.
+   */
+  .hw-home-app .hw-evening-desk__prompt {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .hw-home-app .hw-evening-desk__prompt-art {
+    display: block;
+  }
+
+  .hw-home-app .hw-evening-desk__prompt-art .hw-weekly-prompt-panel__door {
+    max-width: min(42%, 7.5rem);
+    height: 100%;
+    opacity: 0.95;
+  }
+
+  .hw-home-app .hw-evening-desk__side > .hw-evening-desk__prompt {
+    padding: 0.45rem 0.65rem 0.5rem;
+    gap: 0.15rem;
     min-height: 0;
   }
 
-  .hw-evening-desk__side > .hw-evening-desk__prompt {
-    padding: 0.4rem 0.65rem 0.45rem;
-    gap: 0.05rem;
-  }
-
-  .hw-evening-desk__prompt-body {
+  .hw-home-app .hw-evening-desk__prompt-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     max-width: 64%;
     gap: 0.12rem;
   }
 
-  .hw-evening-desk__prompt .hw-evening-desk__side-title {
+  .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__side-title {
+    max-width: none;
     font-size: 0.98rem;
-    line-height: 1.15;
+    line-height: 1.2;
     display: -webkit-box;
-    -webkit-line-clamp: 1;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
-  .hw-evening-desk__prompt .hw-evening-desk__quote {
-    margin-top: 0;
-    padding-top: 0.08rem;
-    padding-bottom: 0;
-    font-size: 0.72rem;
-    line-height: 1.25;
-    -webkit-line-clamp: 1;
+  .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__quote {
+    max-width: none;
+    margin: 0;
+    padding: 0.08rem 0 0.04rem 0.55rem;
+    font-size: 0.82rem;
+    line-height: 1.3;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
-  .hw-evening-desk__prompt .hw-evening-desk__invite-link {
+  .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__invite-link {
     margin-top: 0.12rem;
     min-height: 0;
-    padding: 0.22rem 0.55rem;
-    font-size: 0.68rem;
+    padding: 0.28rem 0.7rem;
+    font-size: 0.75rem;
   }
 
-  .hw-evening-desk__prompt-art .hw-weekly-prompt-panel__door {
-    max-width: 32%;
-  }
-
-  .hw-evening-desk__also {
-    gap: 0.35rem;
-    padding: 0.5rem 0.7rem 0.55rem;
+  .hw-home-app .hw-evening-desk__also {
+    gap: 0.2rem;
+    padding: 0.32rem 0.55rem 0.36rem;
   }
 
   .hw-evening-desk__also-title {
     display: block;
     margin: 0;
-    font-size: 0.68rem;
+    font-size: 0.62rem;
     font-weight: 700;
     letter-spacing: 0.12em;
-    line-height: 1.2;
+    line-height: 1.15;
     text-transform: uppercase;
     color: color-mix(in srgb, var(--hw-accent) 72%, var(--hw-text-muted));
+  }
+
+  .hw-home-app .hw-evening-desk__also-rail {
+    gap: 0.45rem;
+    padding: 0;
   }
 }
 
