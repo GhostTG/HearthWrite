@@ -79,8 +79,11 @@ Thumbs.db
 # QA / browser automation artifacts
 /.playwright-mcp/
 
-# Graphify: ignore regenerable cache + stray nested outputs
-/graphify-out/cache/
+# Graphify: whole tree is regenerable (`graphify update`). Do not track day dumps.
+/graphify-out/
 /frontend/graphify-out/
 /frontend/src/sections/home/graphify-out/
+
+# Rankings export leftovers (live PNGs stay tracked)
+/wp-content/themes/kadence-child/assets/rankings/*.bak
 

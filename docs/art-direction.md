@@ -5,6 +5,7 @@
 > Active visual guidance: geometric/CSS mockups, ivory hubs + charcoal/cream/ember palette — see [`.cursor/rules/Hearthwrite-Design-Precedence.mdc`](../.cursor/rules/Hearthwrite-Design-Precedence.mdc), [`css-system.md`](css-system.md), [`.cursor/rules/Hearthwrite-Recraft-Visuals.mdc`](../.cursor/rules/Hearthwrite-Recraft-Visuals.mdc).
 >
 > Content below is **historical** (legacy assets, flags, old Recraft prompts). Keep for archaeology only.
+> Paths under `assets/design-kit-v2/mockups/` in this doc are historical. That bulk is no longer in the theme tree; see [`assets/design-kit-v2/mockups/README.md`](../wp-content/themes/kadence-child/assets/design-kit-v2/mockups/README.md).
 
 Canonical **illustration / atmosphere** language ~~for the product~~ (retired). Complements [`docs/css-system.md`](css-system.md) (tokens, CSS) and [`.cursor/rules/Hearthwrite-Recraft-Visuals.mdc`](../.cursor/rules/Hearthwrite-Recraft-Visuals.mdc) (CSS/geometric mockups by default; Recraft only when explicitly requested).
 

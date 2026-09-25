@@ -2,7 +2,7 @@
 
 Local SVG drafts for the badge wall + metal ladder. **Shape: circular seals** (hex retired). Recraft credits may be 0 — these are direction + interim assets.
 
-Open `preview.html` or `../design-kit-v2/mockups/mockup-badges-preview.html`.
+Open `preview.html`. The design-kit HTML mirror is no longer in the theme tree (`assets/design-kit-v2/mockups/README.md`).
 
 ## Product contract
 
@@ -45,7 +45,7 @@ Motifs: cream stroke SVGs in `assets/progression/icons/motif-*.svg` (no emoji). 
 | `sheet-badge-wall.svg` | Mixed wall sample |
 | `preview.html` | Local review board |
 
-Also mirrored under `assets/design-kit-v2/mockups/mockup-badges-*.svg`.
+These drafts stay in `assets/progression/mockups/` only. Do not mirror them back into `assets/design-kit-v2/mockups/`.
 
 ## Catalog → motif map
 

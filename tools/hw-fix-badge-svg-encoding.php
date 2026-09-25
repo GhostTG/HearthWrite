@@ -1,6 +1,6 @@
 <?php
 $dir = __DIR__ . '/../wp-content/themes/kadence-child/assets/progression/mockups/';
-$dest = __DIR__ . '/../wp-content/themes/kadence-child/assets/design-kit-v2/mockups/';
+// Design-kit mockup bulk is not part of the theme tree. Do not mirror these drafts back into assets/design-kit-v2/mockups/.
 $files = [
     'sheet-metals.svg',
     'sheet-wanderer-motifs.svg',
@@ -29,9 +29,5 @@ foreach ($files as $f) {
         }
         file_put_contents($path, $clean);
     }
-    if (!is_dir($dest)) {
-        mkdir($dest, 0777, true);
-    }
-    copy($path, $dest . $f);
-    echo "Fixed + copied: {$f}\n";
+    echo "Fixed: {$f}\n";
 }
