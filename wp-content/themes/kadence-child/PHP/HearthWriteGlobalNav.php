@@ -675,7 +675,6 @@ function hw_render_global_nav() {
     ];
     $challenges_items = [
         ['label' => __('Weekly Prompts', 'default'), 'path' => '/writing-arena/', 'slug' => 'contests', 'url' => $urls['contests']],
-        ['label' => __('Writing Arena', 'default'), 'path' => '/creators/', 'slug' => 'creators', 'url' => $urls['creators']],
     ];
     $support_items = [
         ['label' => __('Guidebook', 'default'), 'path' => '/guidebook/', 'slug' => 'guidebook', 'url' => $urls['guidebook']],
@@ -1300,11 +1299,13 @@ function hw_render_global_nav() {
                     </div>
 
                     <ul class="hw-global-nav__mobile-solo">
+                        <?php if (function_exists('hw_premium_nav_enabled') && hw_premium_nav_enabled()) : ?>
                         <li>
                             <a class="hw-global-nav__mobile-link<?php echo hw_global_nav_is_active('/premium/', 'premium') ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['premium']); ?>">
                                 <?php esc_html_e('Premium', 'default'); ?>
                             </a>
                         </li>
+                        <?php endif; ?>
                         <?php if ($logged_in) : ?>
                         <li>
                             <a class="hw-global-nav__mobile-link<?php echo hw_global_nav_is_active('/wallet/', 'wallet') ? ' is-active' : ''; ?>" href="<?php echo esc_url(isset($urls['wallet']) ? $urls['wallet'] : home_url('/wallet/')); ?>">
