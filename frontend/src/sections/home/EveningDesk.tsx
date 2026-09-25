@@ -3,6 +3,7 @@ import { Button } from "../../primitives/Button";
 import { Text } from "../../primitives/Text";
 import { ContinueCard } from "../../components/ContinueCard";
 import { hwBootUrl } from "../../lib/siteHref";
+import { usePhone } from "../../phone";
 import { EmberCore, Vessel } from "../../visual";
 import type {
   ContinueDTO,
@@ -177,6 +178,7 @@ export function EveningDesk({
   prompt,
   continueItems = [],
 }: EveningDeskProps) {
+  const phone = usePhone();
   const queue = useMemo(() => continueItems.slice(0, 4), [continueItems]);
   const primaryContinue = queue[0] ?? null;
   const alsoItems = queue.slice(1);
@@ -252,6 +254,59 @@ export function EveningDesk({
     prompt.excerpt?.trim() ||
     "A new Weekly Prompt will appear here soon.";
   const libraryUrl = ritual?.library_url || hwBootUrl("libraryUrl", "/library/");
+  const streakHref = phone
+    ? (ritual?.continue_url || ritual?.library_url || "").trim()
+    : "";
+  const streakIsLink = streakHref !== "" && streakHref !== "#";
+  const streakClass = `hw-evening-desk__streak hw-evening-desk__streak--${tier.key}${days <= 0 ? " is-empty" : ""}`;
+  const streakStyle = {
+    ["--hw-streak-heat" as string]: heat.toFixed(3),
+  } as CSSProperties;
+  const streakInner = (
+    <>
+      <div className="hw-evening-desk__streak-glow" aria-hidden="true" />
+      <div className="hw-evening-desk__streak-art" aria-hidden="true">
+        <StreakBooksArt />
+      </div>
+      {days >= 3 ? (
+        <div className="hw-evening-desk__streak-rise" aria-hidden="true">
+          <span className="hw-evening-desk__streak-coal hw-evening-desk__streak-coal--1" />
+          <span className="hw-evening-desk__streak-coal hw-evening-desk__streak-coal--2" />
+          <span className="hw-evening-desk__streak-coal hw-evening-desk__streak-coal--3" />
+          {days >= 7 ? (
+            <span className="hw-evening-desk__streak-coal hw-evening-desk__streak-coal--4" />
+          ) : null}
+          {days >= 14 ? (
+            <span className="hw-evening-desk__streak-coal hw-evening-desk__streak-coal--5" />
+          ) : null}
+          {days >= 30 ? (
+            <span className="hw-evening-desk__streak-coal hw-evening-desk__streak-coal--6" />
+          ) : null}
+        </div>
+      ) : null}
+      <div className="hw-evening-desk__streak-body">
+        <Text variant="label" as="p" className="hw-evening-desk__side-kicker">
+          Reading streak
+        </Text>
+        <div className="hw-evening-desk__streak-row">
+          {days > 0 ? (
+            <div className="hw-evening-desk__streak-metric">
+              <strong className="hw-evening-desk__streak-days">{days}</strong>
+              <div className="hw-evening-desk__streak-meta">
+                <span className="hw-evening-desk__streak-unit">
+                  {days === 1 ? "day lit" : "days lit"}
+                </span>
+                <span className="hw-evening-desk__streak-tier">{tier.label}</span>
+              </div>
+            </div>
+          ) : (
+            <p className="hw-evening-desk__streak-cold">Light a coal tonight</p>
+          )}
+          {weekMarks}
+        </div>
+      </div>
+    </>
+  );
 
   return (
     <section data-hw-section="home.evening-desk" className="hw-evening-desk" aria-label="Evening desk">
@@ -288,59 +343,28 @@ export function EveningDesk({
         </article>
 
         <div className="hw-evening-desk__side">
-          <aside
-            className={`hw-evening-desk__streak hw-evening-desk__streak--${tier.key}${days <= 0 ? " is-empty" : ""}`}
-            data-streak-tier={tier.key}
-            data-streak-days={String(days)}
-            style={
-              {
-                ["--hw-streak-heat" as string]: heat.toFixed(3),
-              } as CSSProperties
-            }
-            aria-label={streakAria}
-          >
-            <div className="hw-evening-desk__streak-glow" aria-hidden="true" />
-            <div className="hw-evening-desk__streak-art" aria-hidden="true">
-              <StreakBooksArt />
-            </div>
-            {days >= 3 ? (
-              <div className="hw-evening-desk__streak-rise" aria-hidden="true">
-                <span className="hw-evening-desk__streak-coal hw-evening-desk__streak-coal--1" />
-                <span className="hw-evening-desk__streak-coal hw-evening-desk__streak-coal--2" />
-                <span className="hw-evening-desk__streak-coal hw-evening-desk__streak-coal--3" />
-                {days >= 7 ? (
-                  <span className="hw-evening-desk__streak-coal hw-evening-desk__streak-coal--4" />
-                ) : null}
-                {days >= 14 ? (
-                  <span className="hw-evening-desk__streak-coal hw-evening-desk__streak-coal--5" />
-                ) : null}
-                {days >= 30 ? (
-                  <span className="hw-evening-desk__streak-coal hw-evening-desk__streak-coal--6" />
-                ) : null}
-              </div>
-            ) : null}
-            <div className="hw-evening-desk__streak-body">
-              <Text variant="label" as="p" className="hw-evening-desk__side-kicker">
-                Reading streak
-              </Text>
-              <div className="hw-evening-desk__streak-row">
-                {days > 0 ? (
-                  <div className="hw-evening-desk__streak-metric">
-                    <strong className="hw-evening-desk__streak-days">{days}</strong>
-                    <div className="hw-evening-desk__streak-meta">
-                      <span className="hw-evening-desk__streak-unit">
-                        {days === 1 ? "day lit" : "days lit"}
-                      </span>
-                      <span className="hw-evening-desk__streak-tier">{tier.label}</span>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="hw-evening-desk__streak-cold">Light a coal tonight</p>
-                )}
-                {weekMarks}
-              </div>
-            </div>
-          </aside>
+          {streakIsLink ? (
+            <a
+              className={streakClass}
+              href={streakHref}
+              data-streak-tier={tier.key}
+              data-streak-days={String(days)}
+              style={streakStyle}
+              aria-label={streakAria}
+            >
+              {streakInner}
+            </a>
+          ) : (
+            <aside
+              className={streakClass}
+              data-streak-tier={tier.key}
+              data-streak-days={String(days)}
+              style={streakStyle}
+              aria-label={streakAria}
+            >
+              {streakInner}
+            </aside>
+          )}
 
           <aside className="hw-evening-desk__prompt" aria-label="Weekly prompt">
             <div className="hw-evening-desk__prompt-art" aria-hidden="true">
