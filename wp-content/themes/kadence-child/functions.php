@@ -672,6 +672,66 @@ add_action('wp', static function () {
 }, 1);
 
 /**
+ * Auth gate (/login/ + /register/) — lazy-loaded. P-AUTH.
+ */
+if (!function_exists('kchw_hw_load_auth')) {
+    function kchw_hw_load_auth() {
+        static $loaded = false;
+        if ($loaded || function_exists('hw_auth_login_shortcode')) {
+            $loaded = true;
+            return;
+        }
+        kchw_hw_require_child_php('HearthWriteAuth.php');
+        $loaded = true;
+    }
+}
+
+if (!function_exists('kchw_hw_auth_request_needs_load')) {
+    function kchw_hw_auth_request_needs_load() {
+        return kchw_hw_request_path_has_segment('login')
+            || kchw_hw_request_path_has_segment('register');
+    }
+}
+
+if (kchw_hw_auth_request_needs_load()) {
+    kchw_hw_load_auth();
+}
+
+add_action('init', static function () {
+    if (function_exists('hw_auth_login_shortcode')) {
+        return;
+    }
+    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    if ($action === 'hw_register') {
+        kchw_hw_load_auth();
+    }
+}, 0);
+
+add_action('wp', static function () {
+    if (function_exists('hw_auth_login_shortcode')) {
+        return;
+    }
+    if (is_admin() && !wp_doing_ajax()) {
+        return;
+    }
+    if (!is_singular()) {
+        return;
+    }
+    $post = get_queried_object();
+    if (!($post instanceof WP_Post)) {
+        return;
+    }
+    if (
+        $post->post_name === 'login'
+        || $post->post_name === 'register'
+        || has_shortcode((string) $post->post_content, 'hearthwrite_login')
+        || has_shortcode((string) $post->post_content, 'hearthwrite_register')
+    ) {
+        kchw_hw_load_auth();
+    }
+}, 1);
+
+/**
  * Wallet hub (/wallet/) — lazy-loaded.
  */
 if (!function_exists('kchw_hw_load_wallet')) {

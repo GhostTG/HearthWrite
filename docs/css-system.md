@@ -19,6 +19,7 @@ Engineering reference for **how Hearthwrite looks and how styles are organized**
 | RPG Profile | [`HearthWriteProfile.css`](../wp-content/themes/kadence-child/CSS/HearthWriteProfile.css) | `body.hw-profile-page`, `.hw-profile-shell` — ivory via `--hw-fe-*` (reader + author modes) |
 | Notifications inbox | [`HearthWriteNotifications.css`](../wp-content/themes/kadence-child/CSS/HearthWriteNotifications.css) | `body.hw-notifications-page`, `/notifications/` |
 | Settings hub | [`HearthWriteSettings.css`](../wp-content/themes/kadence-child/CSS/HearthWriteSettings.css) | `.hw-settings`, `/settings/` |
+| Auth gate | [`HearthWriteAuth.css`](../wp-content/themes/kadence-child/CSS/HearthWriteAuth.css) | `body.hw-auth-page`, `/login/` + `/register/` — ivory via `--hw-fe-*` |
 | Collection archive | [`HearthWriteCollectionArchive.css`](../wp-content/themes/kadence-child/CSS/HearthWriteCollectionArchive.css) | `/collections/{slug}/` — Kadence unbox + archive grid (not the Collections hub sheet) |
 | Progression v2 | [`HearthWriteProgression.css`](../wp-content/themes/kadence-child/CSS/HearthWriteProgression.css) | `.hw-prog-*`, profile Progress tab when v2 enabled |
 | Frontend tokens (ivory) | [`HearthWriteFrontendTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css) | `--hw-fe-*` for nav + light PHP hubs (Weekly Prompt, Guidebook, Suggestions, Profile); locks response textarea resize + pairs with `JS/HearthWriteTextareaAutogrow.js` |
