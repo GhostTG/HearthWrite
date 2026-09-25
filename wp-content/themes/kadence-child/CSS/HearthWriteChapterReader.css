@@ -2420,6 +2420,11 @@ body.admin-bar .hw-chapter-sidebar--right {
   color: rgba(196, 169, 144, 0.85);
 }
 
+/* Phone toolbar — hidden on desktop; phone sheet shows it (≤720px, HearthWritePhone.css). */
+.hw-reader-phone-toolbar {
+  display: none;
+}
+
 .hw-reader-focus-chrome {
   position: fixed;
   top: 12px;

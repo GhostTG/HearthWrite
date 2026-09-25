@@ -333,6 +333,16 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 <span class="hw-chapter-progress-chrome__note" data-hw-chapter-progress-note hidden></span>
             </div>
         </div>
+        <div class="hw-reader-phone-toolbar" role="group" aria-label="<?php echo esc_attr__('Reader tools', 'default'); ?>">
+            <button type="button" class="hw-reader-phone-toolbar__btn" data-hw-phone-toc-toggle aria-expanded="false" aria-label="<?php echo esc_attr__('Table of contents', 'default'); ?>">
+                <span class="hw-reader-phone-toolbar__glyph" aria-hidden="true">☰</span>
+                <span class="hw-reader-phone-toolbar__label"><?php echo esc_html__('Contents', 'default'); ?></span>
+            </button>
+            <button type="button" class="hw-reader-phone-toolbar__btn" data-hw-phone-tools-toggle aria-expanded="false" aria-label="<?php echo esc_attr__('Reading settings', 'default'); ?>">
+                <span class="hw-reader-phone-toolbar__glyph hw-reader-phone-toolbar__glyph--aa" aria-hidden="true">Aa</span>
+                <span class="hw-reader-phone-toolbar__label"><?php echo esc_html__('Text', 'default'); ?></span>
+            </button>
+        </div>
         <div class="hw-reader-focus-chrome" data-hw-focus-chrome data-hw-focus-toolbar hidden>
             <button type="button" class="hw-reader-focus-exit" data-hw-distraction-toggle data-hw-distraction-exit><?php echo esc_html__('Exit Distraction-free Mode', 'default'); ?></button>
             <div class="hw-reader-focus-toolbar" role="toolbar" aria-label="<?php echo esc_attr__('Quick reading controls', 'default'); ?>">

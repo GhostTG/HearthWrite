@@ -167,6 +167,51 @@
     display: flow-root;
   }
 
+  /* Reader toolbar — visible, thumb-sized entry to TOC + typography (P-READ).
+     The side rails are hidden below 1180px; without this there is no phone
+     way to change text or navigate chapters. */
+  body.single-chapter .hw-reader-phone-toolbar {
+    position: fixed;
+    right: max(0.6rem, env(safe-area-inset-right, 0px));
+    bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    z-index: 45;
+    display: flex;
+    gap: 0.4rem;
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+
+  body.single-chapter .hw-reader-phone-toolbar__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0 0.85rem;
+    border: 1px solid rgba(212, 165, 116, 0.28);
+    border-radius: 999px;
+    background: rgba(12, 7, 5, 0.92);
+    color: #f4dec0;
+    font-size: 0.82rem;
+    font-weight: 650;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  body.single-chapter .hw-reader-phone-toolbar__btn:active {
+    background: rgba(28, 18, 13, 0.96);
+  }
+
+  body.single-chapter .hw-reader-phone-toolbar__glyph--aa {
+    font-family: var(--hw-font-body, Georgia, serif);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  /* Hide the floating toolbar when chrome is scrolled away. */
+  body.single-chapter.hw-phone-reader-chrome-off .hw-reader-phone-toolbar {
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+  }
+
   body.single-chapter .hw-reader-bottom-nav {
     position: static;
     clear: both;
@@ -218,6 +263,46 @@
   body.single-chapter .hw-chapter-reader.is-phone-tools .hw-reader-book-progress,
   body.single-chapter .hw-chapter-reader.is-phone-tools .hw-reader-tools h3 {
     display: none;
+  }
+
+  /* TOC bottom sheet — same treatment as the tools sheet (P-READ). */
+  body.single-chapter .hw-chapter-reader.is-phone-toc .hw-chapter-sidebar--left {
+    display: block !important;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: 100%;
+    max-width: none;
+    max-height: min(52dvh, 22rem);
+    margin: 0;
+    padding: 0.85rem 1rem max(1rem, env(safe-area-inset-bottom, 0px));
+    overflow: auto;
+    background: #1a120e;
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Phone TOC: keep only the chapter list — drop cover, story title, stats. */
+  body.single-chapter .hw-chapter-reader.is-phone-toc .hw-chapter-sidebar--left .hw-chapter-sidebar__cover,
+  body.single-chapter .hw-chapter-reader.is-phone-toc .hw-chapter-sidebar--left .hw-chapter-sidebar__vol,
+  body.single-chapter .hw-chapter-reader.is-phone-toc .hw-chapter-sidebar--left .hw-chapter-sidebar__story-title,
+  body.single-chapter .hw-chapter-reader.is-phone-toc .hw-chapter-sidebar--left .hw-chapter-sidebar__author,
+  body.single-chapter .hw-chapter-reader.is-phone-toc .hw-chapter-sidebar--left .hw-chapter-sidebar__stats,
+  body.single-chapter .hw-chapter-reader.is-phone-toc .hw-chapter-sidebar--left .hw-chapter-sidebar__story-link {
+    display: none;
+  }
+
+  body.single-chapter .hw-chapter-reader.is-phone-toc .hw-chapter-sidebar--left .hw-chapter-sidebar__toc-list {
+    max-height: none;
+    overflow: visible;
+  }
+
+  body.single-chapter .hw-chapter-reader.is-phone-toc .hw-chapter-sidebar--left .hw-chapter-sidebar__toc-item a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
   }
 
   body.single-chapter .hw-reader-stream {
