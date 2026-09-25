@@ -1,0 +1,40 @@
+# Closed-beta mobile port (non-home)
+
+Implementation checklist for the invite-path phone surfaces at 390 and 430. Each change cites a Pattern ID from [`closed-beta-mobile-patterns.md`](closed-beta-mobile-patterns.md). Home / Evening Desk is owned elsewhere and untouched.
+
+Branch: `cursor/closed-beta-mobile-port` → `develop`. Audit baseline: `docs/closed-beta-mobile-audit.md` (PR #9, read from `origin/cursor/closed-beta-mobile-audit-e941`).
+
+## QA matrix
+
+Live-verified in a browser at 390×844 and 430×932 (logged-in admin, plus guest via HTTP for auth). "Overflow" = `document.documentElement.scrollWidth > clientWidth`.
+
+| Surface | Pattern | 390 | 430 | Notes |
+|---|---|---|---|---|
+| Login `/login/` | P-AUTH | Pass | Pass | New branded ivory shell; stacked fields; 44px controls + 16px inputs; form + register/lost-password links render for guests; logged-in users redirect home. |
+| Register `/register/` | P-AUTH | Pass | Pass | Branded shell; username/email/password; `admin-post` handler verified (302 → `/login/?registered=1`, user created). |
+| Nav + More sheet | P-NAV | Pass | Pass | Removed dead "Writing Arena" → `/creators/`; Premium hidden from phone hamburger when checkout is off; More sheet already omitted Premium/tips. |
+| Story page (Quiet Stage) | P-STORY | Pass | Pass | No overflow; Read 48px, action dock 44px; fixed chapter search collapsing to 26px (now ~257px at 390 / ~293px at 430) by pinning the sort toggle. |
+| Chapter reader | P-READ | Pass | Pass | Right-rail `aria-label` "coming soon" removed; side rails hide ≤1180; tools become `is-phone-tools` bottom sheet; tab bar hidden on `body.single-chapter`; ad mocks remain gated. |
+| Explore | P-DISCOVER | Pass | Pass | No overflow; bookmark buttons are 34px (secondary action, audit-declared "usable"); search 48px, filters/sort ≥44px. |
+| Library | P-LIBRARY | Pass | Pass | No overflow; no sub-44px primary actions. |
+| Collections | P-LIBRARY | Pass | Pass | `CollectionsPhone` two-column tiles + full-width list render; no overflow. |
+| Communities | P-SOCIAL | Pass | Pass | Fixed Open/Join/Create (28→44px) and pills/chips (36-39→44px). |
+| Settings | P-SETTINGS | Pass | Pass | No overflow; no sub-44px controls; 16px inputs. |
+| Profile | P-SETTINGS | Pass | Pass | Fixed mode buttons (34→44), tabs (39→44), shelf tabs (32→44), quest chips (27→44), small buttons (33→44). |
+| Studio Overview / Stories / Analytics | P-STUDIO | Pass | Pass | Single column, no page-level horizontal scroll, charts show honest empty states, demo banners labeled. Fixed Manage/View (33→44) + header range/icon (38-39→44). |
+
+## Files changed
+
+| Pattern | File | Change |
+|---|---|---|
+| P-AUTH | `PHP/HearthWriteAuth.php` (new) | Ensure login/register pages, shortcodes, `body_class`, enqueue, logged-in + failed-login redirects, `admin-post` register handler (nonce + rate limit + email verify). |
+| P-AUTH | `CSS/HearthWriteAuth.css` (new) | Ivory shell via `--hw-fe-*`; ≥44px controls and 16px inputs at ≤720; clear of tab bar. |
+| P-AUTH | `functions.php` | Lazy-load auth on `login`/`register` path segments + `hw_register` admin-post action. |
+| P-AUTH | `docs/css-system.md` | Register `HearthWriteAuth.css`. |
+| P-READ | `PHP/HearthWriteChapterReaderRender.php` | Drop stale "(coming soon)" from right-rail `aria-label`. |
+| P-NAV | `PHP/HearthWriteGlobalNav.php` | Remove "Writing Arena" `/creators/`; gate Premium in phone hamburger on `hw_premium_nav_enabled()`. |
+| P-STORY | `CSS/HearthWriteStoryPageCSS.css` | Pin chapters-tools sort toggle to fixed size at ≤820 so search input keeps usable width. |
+| P-SOCIAL | `frontend/src/phone/phone-layouts.css` | Communities Open/Join/Create + pills/chips ≥44px. |
+| P-SETTINGS | `CSS/HearthWritePhone.css` | Profile mode buttons/tabs/shelf tabs/quest chips/small buttons ≥44px. |
+| P-STUDIO | `CSS/HearthWritePhone.css` | Studio Manage/View + header range/icon ≥44px. |
+| P-ALL | `docs/closed-beta-mobile-patterns.md` | Reference patterns (P-NAV…P-STUDIO). |
