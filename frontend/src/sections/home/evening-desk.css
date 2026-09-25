@@ -1482,8 +1482,9 @@
 /*
  * Phone stage (≤720): the evening desk is the whole first screen.
  * Order is Continue hero → slim streak → slim prompt → continue rail.
- * The hero grows into leftover height so the cover and night-window art
- * scale up; streak, prompt, and rail stay compressed.
+ * The hero grows into leftover height so the cover scales up. The night
+ * window is a centered backdrop under that cover. Streak, prompt, and rail
+ * stay compressed.
  * Desktop (≥981) does not match this block.
  */
 @media (max-width: 720px) {
@@ -1536,18 +1537,17 @@
 
   .hw-home-app .hw-evening-desk__cover {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     flex: 0 0 auto;
     align-self: center;
+    margin-left: 0;
+    margin-right: 0;
     /* Fill the book above the title + Continue control (2:3 cover). */
     width: min(100cqw, calc((100cqh - 6.85rem) * 2 / 3));
     height: auto;
     max-width: 100%;
     max-height: calc(100cqh - 6.85rem);
     aspect-ratio: 2 / 3;
-    /* Sit left so the grown night-window can show along the right edge. */
-    align-self: flex-start;
-    margin-left: 0.1rem;
   }
 
   .hw-home-app .hw-evening-desk__face {
@@ -1569,12 +1569,22 @@
   .hw-home-app .hw-evening-desk__night-inset {
     display: block;
     position: absolute;
-    right: 0;
-    bottom: 0;
-    width: min(78cqw, 18rem);
-    height: min(68cqh, 22rem);
+    left: 50%;
+    right: auto;
+    top: 0.35rem;
+    bottom: auto;
+    transform: translateX(-50%);
+    /* Same footprint as the cover so the window sits under it. */
+    width: min(100cqw, calc((100cqh - 6.85rem) * 2 / 3));
+    height: calc(100cqh - 6.85rem);
     z-index: 0;
     pointer-events: none;
+  }
+
+  .hw-home-app .hw-evening-desk__night-window {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   .hw-evening-desk__kicker,
