@@ -112,7 +112,7 @@ Front CSS/JS: `CSS/HearthWriteArena.css`, `JS/HearthWriteArena.js` (enqueued by 
 
 **Visual:** Hub uses warm ivory editorial via `--hw-fe-*` ([`HearthWriteFrontendTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css)), same pack as global nav / React discovery. Layout uses the cinematic stage ladder (`--hw-stage-content`, `--hw-stage-pad`) — no leftover hero atmosphere banner. The hero grid (`.hw-arena__hero`) keeps title + lede compact on the left and anchors the constructed hourglass on the right, bottom-aligned just above the tab divider: mid-week sand while more than a day remains, last-day sand otherwise (`hw_arena_render_header_hourglass()`).
 
-Draft SVG art comps (not live): [`assets/design-kit-v2/mockups/WEEKLY_PROMPT_MOCKUPS.md`](../wp-content/themes/kadence-child/assets/design-kit-v2/mockups/WEEKLY_PROMPT_MOCKUPS.md) — v2 sketches plus **v3 object still-lifes** (hourglass, inkwell, letter, week ring).
+Draft SVG art comps are not live. The design-kit mockup notes that used to live beside the theme were removed from the tree; recover them from git history if needed ([`assets/design-kit-v2/mockups/README.md`](../wp-content/themes/kadence-child/assets/design-kit-v2/mockups/README.md)).
 
 ## Smoke / seed
 
