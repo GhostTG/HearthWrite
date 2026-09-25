@@ -1597,8 +1597,8 @@
   }
 
   /*
-   * Night window stays in the cover→Continue band (not the card chrome),
-   * but the art is wider than the cover: right-edge window, lamp to the left.
+   * Night window stays in the cover→Continue band (not the card chrome).
+   * Right-anchored and smaller than the cover, same edge as the desktop vignette.
    */
   .hw-home-app .hw-evening-desk__night-inset {
     display: block;
@@ -1619,12 +1619,11 @@
   .hw-home-app .hw-evening-desk__night-window {
     display: block;
     position: absolute;
-    /* Wider than the cover, centered on it: lamp sits just left, window just right. */
-    left: calc(50% - 13.6rem);
-    right: auto;
-    bottom: 0;
+    right: 0;
+    bottom: 2.5rem;
+    left: auto;
     top: auto;
-    width: 26rem;
+    width: min(34%, 6.75rem);
     height: auto;
     max-width: none;
     max-height: none;
