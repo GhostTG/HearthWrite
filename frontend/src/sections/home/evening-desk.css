@@ -1548,8 +1548,9 @@
    * than this column; the book clips it to the card.
    */
   .hw-home-app .hw-evening-desk__continue-stack {
-    position: relative;
-    z-index: 1;
+    /* Static so the night window positions against the card, not this column. */
+    position: static;
+    z-index: auto;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1597,20 +1598,22 @@
   }
 
   /*
-   * Night window stays in the cover→Continue band (not the card chrome).
-   * Right-anchored and smaller than the cover, same edge as the desktop vignette.
+   * Night window is clipped to the card (the book), flush to its bottom-right
+   * inner edge. Larger than the 6.75rem corner, still behind the cover and text.
    */
   .hw-home-app .hw-evening-desk__night-inset {
     display: block;
     position: absolute;
-    left: 50%;
+    inset: 0;
+    left: 0;
+    right: 0;
     top: 0;
     bottom: 0;
-    width: 100cqi;
+    width: auto;
     height: auto;
     max-width: none;
     max-height: none;
-    transform: translateX(-50%);
+    transform: none;
     overflow: hidden;
     z-index: 0;
     pointer-events: none;
@@ -1620,10 +1623,10 @@
     display: block;
     position: absolute;
     right: 0;
-    bottom: 2.5rem;
+    bottom: 0;
     left: auto;
     top: auto;
-    width: min(34%, 6.75rem);
+    width: min(58%, 12rem);
     height: auto;
     max-width: none;
     max-height: none;
