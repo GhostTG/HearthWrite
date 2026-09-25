@@ -313,7 +313,7 @@ export function EveningDesk({
       <div className="hw-evening-desk__table">
         <article className="hw-evening-desk__book">
           {hasPrimary ? (
-            <>
+            <div className="hw-evening-desk__continue-stack">
               <a className="hw-evening-desk__cover" href={storyUrl} aria-label={title}>
                 <CoverFace title={title || ""} cover={cover} />
               </a>
@@ -334,7 +334,7 @@ export function EveningDesk({
                   </Button>
                 </div>
               </div>
-            </>
+            </div>
           ) : (
             <Vessel
               motif="orbit"
