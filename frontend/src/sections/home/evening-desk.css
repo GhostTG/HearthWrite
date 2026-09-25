@@ -1532,17 +1532,16 @@
     width: 100%;
     flex: 1 1 auto;
     height: auto;
-    min-height: 0;
+    /* Do not use min-height: 0 here. With size containment that collapsed the card. */
+    min-height: auto;
     padding: 0.55rem 0.7rem 0.6rem;
     overflow: hidden;
     box-sizing: border-box;
-    container-type: size;
-    container-name: hw-phone-continue;
-    --hw-phone-copy-reserve: 7.6rem;
   }
 
   /*
-   * Cover + title + Continue control only. The night window is clipped to
+   * Cover + title + Continue control only. Width is definite (not a container
+   * query) so the cover cannot compute to 0. The night window is clipped to
    * this stack, inside the card padding.
    */
   .hw-home-app .hw-evening-desk__continue-stack {
@@ -1554,11 +1553,11 @@
     justify-content: flex-start;
     align-self: center;
     gap: 0.35rem;
-    flex: 1 1 auto;
-    width: min(100%, calc((100cqh - var(--hw-phone-copy-reserve, 7.6rem)) * 2 / 3));
+    flex: 0 1 auto;
+    width: min(54vw, 11.5rem);
     max-width: 100%;
-    min-width: 0;
-    min-height: 0;
+    min-width: 7.5rem;
+    min-height: auto;
     height: auto;
     overflow: hidden;
   }
@@ -1572,8 +1571,9 @@
     margin-right: 0;
     width: 100%;
     height: auto;
+    min-height: 8.5rem;
     max-width: 100%;
-    max-height: calc(100cqh - var(--hw-phone-copy-reserve, 7.6rem));
+    max-height: none;
     aspect-ratio: 2 / 3;
   }
 
@@ -1672,9 +1672,9 @@
     max-height: none;
   }
 
-  /* Slim streak — days + week embers. Books art stays on the desktop desk. */
+  /* Slim streak — established books SVG, kept shorter than the hero cover. */
   .hw-home-app .hw-evening-desk__streak {
-    min-height: 0;
+    min-height: 4.35rem;
     padding: 0.32rem 0.6rem 0.36rem;
     overflow: hidden;
   }
@@ -1690,14 +1690,13 @@
     outline-offset: 2px;
   }
 
-  .hw-home-app .hw-evening-desk__streak-art,
-  .hw-home-app .hw-evening-desk__streak-rise,
-  .hw-home-app .hw-evening-desk__streak-glow {
-    display: none;
+  .hw-home-app .hw-evening-desk__streak-books {
+    max-width: min(40%, 5.25rem);
+    opacity: 0.96;
   }
 
   .hw-home-app .hw-evening-desk__streak-body {
-    max-width: 100%;
+    max-width: calc(100% - 4.5rem);
     gap: 0.1rem;
   }
 
@@ -1732,8 +1731,8 @@
   }
 
   /*
-   * Slim weekly prompt — same density as the streak strip.
-   * Readable title, short quote, and the existing invite. Not a poster card.
+   * Slim weekly prompt — same accent field and door SVG as desktop,
+   * shorter, with a readable title, quote, and invite.
    */
   .hw-home-app .hw-evening-desk__prompt {
     min-height: 0;
@@ -1741,44 +1740,33 @@
   }
 
   .hw-home-app .hw-evening-desk__prompt-art {
-    display: none;
+    display: block;
+  }
+
+  .hw-home-app .hw-evening-desk__prompt-art .hw-weekly-prompt-panel__door {
+    max-width: min(42%, 7.5rem);
+    height: 100%;
+    opacity: 0.95;
   }
 
   .hw-home-app .hw-evening-desk__side > .hw-evening-desk__prompt {
-    padding: 0.32rem 0.6rem 0.38rem;
-    gap: 0.1rem;
-    border-radius: 0.9rem;
-    border: 1px solid color-mix(in srgb, var(--hw-border) 50%, var(--hw-accent) 22%);
-    background: color-mix(in srgb, var(--hw-elevated) 68%, var(--hw-bg));
-    color: var(--hw-text);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.45),
-      0 6px 14px rgba(33, 27, 22, 0.04);
+    padding: 0.45rem 0.65rem 0.5rem;
+    gap: 0.15rem;
+    min-height: 0;
   }
 
   .hw-home-app .hw-evening-desk__prompt-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "kicker invite"
-      "title title"
-      "quote quote";
-    align-items: center;
-    max-width: 100%;
-    gap: 0.08rem 0.45rem;
-  }
-
-  .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__side-kicker {
-    grid-area: kicker;
-    color: color-mix(in srgb, var(--hw-accent) 72%, var(--hw-text-muted));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 64%;
+    gap: 0.12rem;
   }
 
   .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__side-title {
-    grid-area: title;
     max-width: none;
     font-size: 0.98rem;
     line-height: 1.2;
-    color: var(--hw-text);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -1787,22 +1775,17 @@
   }
 
   .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__quote {
-    grid-area: quote;
     max-width: none;
     margin: 0;
-    padding: 0.04rem 0 0 0.55rem;
+    padding: 0.08rem 0 0.04rem 0.55rem;
     font-size: 0.82rem;
     line-height: 1.3;
-    color: var(--hw-text-soft);
-    border-left-color: color-mix(in srgb, var(--hw-accent) 55%, transparent);
     -webkit-line-clamp: 2;
     line-clamp: 2;
   }
 
   .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__invite-link {
-    grid-area: invite;
-    margin-top: 0;
-    align-self: center;
+    margin-top: 0.12rem;
     min-height: 0;
     padding: 0.28rem 0.7rem;
     font-size: 0.75rem;
