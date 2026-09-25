@@ -289,6 +289,16 @@
     overflow-x: clip;
   }
 
+  /* Profile — thumb targets match Settings density (P-SETTINGS). */
+  .hw-profile-shell .hw-profile__mode-btn,
+  .hw-profile-shell .hw-profile__tab,
+  .hw-profile-shell .hw-profile__hearth-shelf-tab,
+  .hw-profile-shell .hw-profile__quest-chip,
+  .hw-profile-shell .hw-profile__btn--small {
+    min-height: 2.75rem;
+    align-items: center;
+  }
+
   /* Weekly prompt — one invitation */
   .hw-arena__hero,
   .hw-arena__layout,
