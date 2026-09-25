@@ -394,4 +394,18 @@
     display: block;
     overflow-x: auto;
   }
+
+  /* Studio — primary author actions stay thumb-sized (P-STUDIO). */
+  body.hw-author-dashboard-page .hw-story-book-actions__btn {
+    min-height: 2.75rem;
+  }
+
+  body.hw-author-dashboard-page .hw-ad-header__range,
+  body.hw-author-dashboard-page .hw-ad-header__icon-btn {
+    min-height: 2.75rem;
+  }
+
+  body.hw-author-dashboard-page .hw-ad-header__icon-btn {
+    min-width: 2.75rem;
+  }
 }
