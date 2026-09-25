@@ -4941,6 +4941,13 @@ body.single-story .hw-featured-reviews {
     min-width: 0 !important;
     flex: 1 1 auto !important;
   }
+
+  /* Keep the sort toggle at its fixed size so it doesn't crowd out the
+     search input (the <=760px block sets width:100% on the dropdown). */
+  .hw-tab-panel[data-panel="chapters"] .hw-sort-dropdown {
+    width: auto !important;
+    flex: 0 0 auto !important;
+  }
 }
 
 /* ============================================================

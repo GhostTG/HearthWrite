@@ -7,7 +7,6 @@ import { fetchFeed } from "../../islands/feed/fetchFeed";
 import { fetchCommunitiesDiscovery } from "../../islands/communities/fetchCommunities";
 import { fetchSocialPost } from "../../islands/social/fetchSocialPost";
 import { postAjax } from "../../lib/socialAjax";
-import { usePhone } from "../../phone";
 import { Cluster } from "../../primitives/Cluster";
 import { Stack } from "../../primitives/Stack";
 import { Stage } from "../../primitives/Stage";
@@ -26,7 +25,6 @@ const TABS: { key: FeedTab; label: string }[] = [
 ];
 
 export function FeedApp({ boot }: FeedAppProps) {
-  const phone = usePhone();
   const [tab, setTab] = useState<FeedTab>("for_you");
   const [payload, setPayload] = useState<FeedPayload | null>(null);
   const [myCommunities, setMyCommunities] = useState<CommunityDTO[]>([]);
@@ -228,7 +226,7 @@ export function FeedApp({ boot }: FeedAppProps) {
             </header>
 
             <Cluster gap="sm" className="hw-feed-app__tabs" data-hw-section="feed.stream">
-              {(phone ? TABS.filter((t) => t.key !== "communities") : TABS).map((t) => (
+              {TABS.map((t) => (
                 <button
                   key={t.key}
                   type="button"
