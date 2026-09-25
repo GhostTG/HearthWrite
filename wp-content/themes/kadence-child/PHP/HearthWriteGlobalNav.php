@@ -652,6 +652,19 @@ function hw_global_nav_body_class($classes) {
 }
 add_filter('body_class', 'hw_global_nav_body_class');
 
+/**
+ * /login/ and /register/ are ordinary Kadence pages (slug lookup in
+ * hw_global_nav_urls). The child theme does not render those forms.
+ * The class only scopes the phone floor in HearthWritePhone.css.
+ */
+function hw_auth_page_body_class($classes) {
+    if (function_exists('is_page') && is_page(['login', 'register'])) {
+        $classes[] = 'hw-auth-page';
+    }
+    return $classes;
+}
+add_filter('body_class', 'hw_auth_page_body_class');
+
 /* ============================================================
    MARKUP
 ============================================================ */

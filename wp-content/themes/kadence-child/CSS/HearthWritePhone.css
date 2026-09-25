@@ -384,4 +384,79 @@
     display: block;
     overflow-x: auto;
   }
+
+  /* Login / register pages. Content lives in the Kadence page.
+     Phone floor for default WP and Kadence controls inside the entry.
+     Settings (.hw-settings) is left alone. */
+  body.hw-auth-page {
+    background: var(--hw-fe-bg, #f7f3ed);
+    color: var(--hw-fe-text, #211b16);
+  }
+
+  body.hw-auth-page .content-bg,
+  body.hw-auth-page.content-style-boxed .content-bg,
+  body.hw-auth-page.content-style-unboxed .content-bg,
+  body.hw-auth-page .entry-content-wrap {
+    background: transparent;
+  }
+
+  body.hw-auth-page .content-area,
+  body.hw-auth-page .entry-content {
+    width: min(100%, 28rem);
+    margin-inline: auto;
+    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 1.25rem);
+  }
+
+  body.hw-auth-page .entry-content form,
+  body.hw-auth-page .entry-content .kb-form,
+  body.hw-auth-page .entry-content .wp-block-kadence-form,
+  body.hw-auth-page .entry-content .wp-block-kadence-advancedform {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  body.hw-auth-page .entry-content .login-username,
+  body.hw-auth-page .entry-content .login-password,
+  body.hw-auth-page .entry-content .login-submit,
+  body.hw-auth-page .entry-content .kb-form-field,
+  body.hw-auth-page .entry-content .kb-field {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    width: 100%;
+    min-width: 0;
+  }
+
+  body.hw-auth-page .entry-content .login-remember,
+  body.hw-auth-page .entry-content .kb-form-field:has(input[type="checkbox"]),
+  body.hw-auth-page .entry-content .kb-form-field:has(input[type="radio"]) {
+    flex-direction: row;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  body.hw-auth-page .entry-content input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  body.hw-auth-page .entry-content select,
+  body.hw-auth-page .entry-content textarea,
+  body.hw-auth-page .entry-content button,
+  body.hw-auth-page .entry-content input[type="submit"],
+  body.hw-auth-page .entry-content .wp-block-button__link,
+  body.hw-auth-page .entry-content .kb-button {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  body.hw-auth-page .entry-content a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
 }

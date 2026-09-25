@@ -1618,10 +1618,12 @@
   }
 
   .hw-evening-desk__prompt .hw-evening-desk__invite-link {
-    margin-top: 0.12rem;
-    min-height: 0;
-    padding: 0.22rem 0.55rem;
-    font-size: 0.68rem;
+    box-sizing: border-box;
+    margin-top: 0.35rem;
+    min-height: 2.75rem;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.8125rem;
+    line-height: 1.2;
   }
 
   .hw-evening-desk__prompt-art .hw-weekly-prompt-panel__door {

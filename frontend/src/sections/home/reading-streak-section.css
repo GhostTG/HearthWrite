@@ -753,10 +753,23 @@
   .hw-reading-streak__count strong {
     font-size: 0.66rem;
   }
+}
 
+/* Phone thumb target for the streak CTA (390 and 430). Week dots and the
+   count stay on the compact 900/420 rules; only the button grows. */
+@media (max-width: 720px) {
   .hw-reading-streak__cta.hw-btn {
-    padding: 0.22rem 0.45rem;
-    font-size: 0.6rem;
+    box-sizing: border-box;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.8125rem;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+  }
+
+  .hw-reading-streak__cta .hw-icon {
+    width: 0.9rem;
+    height: 0.9rem;
   }
 }
 
