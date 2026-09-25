@@ -2,7 +2,8 @@
  * Additive night-window vignette in continue copy leftover:
  * quarter-oval window into the card edge + incense on the ledge.
  * Inline SVG so smoke ribbons can animate (decorative only).
- * Phone passes a centered ratio so the art sits under the cover.
+ * On the phone the CSS box is wider than the cover and anchored to the
+ * right edge, so this ratio keeps the window on the right and the lamp to its left.
  */
 export function ContinueNightWindow({
   preserveAspectRatio = "xMaxYMax meet",

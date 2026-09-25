@@ -320,7 +320,7 @@ export function EveningDesk({
               <div className="hw-evening-desk__book-copy">
                 <div className="hw-evening-desk__night-inset" aria-hidden="true">
                   <ContinueNightWindow
-                    preserveAspectRatio={phone ? "xMidYMid meet" : "xMaxYMax meet"}
+                    preserveAspectRatio="xMaxYMax meet"
                   />
                 </div>
                 <Text variant="title" as="h2" className="hw-evening-desk__title">

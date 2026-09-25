@@ -1537,12 +1537,15 @@
     padding: 0.55rem 0.7rem 0.6rem;
     overflow: hidden;
     box-sizing: border-box;
+    /* Inline size only. `size` containment collapsed the cover when height was 0. */
+    container-type: inline-size;
+    container-name: hw-phone-book;
   }
 
   /*
-   * Cover + title + Continue control only. Width is definite (not a container
-   * query) so the cover cannot compute to 0. The night window is clipped to
-   * this stack, inside the card padding.
+   * Cover + title + Continue control. Width is definite so the cover cannot
+   * compute to 0. Overflow stays visible so the night window can be wider
+   * than this column; the book clips it to the card.
    */
   .hw-home-app .hw-evening-desk__continue-stack {
     position: relative;
@@ -1559,7 +1562,7 @@
     min-width: 7.5rem;
     min-height: auto;
     height: auto;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .hw-home-app .hw-evening-desk__cover {
@@ -1593,27 +1596,39 @@
     z-index: 1;
   }
 
+  /*
+   * Night window stays in the cover→Continue band (not the card chrome),
+   * but the art is wider than the cover: right-edge window, lamp to the left.
+   */
   .hw-home-app .hw-evening-desk__night-inset {
     display: block;
     position: absolute;
-    inset: 0;
-    left: 0;
-    right: 0;
+    left: 50%;
     top: 0;
     bottom: 0;
-    width: auto;
+    width: 100cqi;
     height: auto;
     max-width: none;
     max-height: none;
-    transform: none;
+    transform: translateX(-50%);
+    overflow: hidden;
     z-index: 0;
     pointer-events: none;
   }
 
   .hw-home-app .hw-evening-desk__night-window {
     display: block;
-    width: 100%;
-    height: 100%;
+    position: absolute;
+    /* Wider than the cover, centered on it: lamp sits just left, window just right. */
+    left: calc(50% - 13.6rem);
+    right: auto;
+    bottom: 0;
+    top: auto;
+    width: 26rem;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: 220 / 300;
   }
 
   .hw-evening-desk__kicker,
