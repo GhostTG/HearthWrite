@@ -448,6 +448,24 @@
   flex: 0 1 auto;
 }
 
+.hw-evening-desk__streak-cta.hw-btn {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  min-height: 2.15rem;
+  padding: 0.4rem 0.85rem;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+
+.hw-evening-desk__streak-cta .hw-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
 .hw-evening-desk__streak.is-empty {
   border-color: color-mix(in srgb, var(--hw-border) 55%, transparent);
   background: color-mix(in srgb, var(--hw-elevated) 58%, transparent);
@@ -1583,6 +1601,12 @@
     min-height: 0;
     max-height: none;
     overflow: visible;
+  }
+
+  .hw-evening-desk__streak-cta.hw-btn {
+    min-height: 2.75rem;
+    padding: 0.4rem 0.75rem;
+    font-size: 0.8125rem;
   }
 
   .hw-evening-desk__prompt {

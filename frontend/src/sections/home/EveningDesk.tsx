@@ -1,6 +1,8 @@
 import { useMemo, type CSSProperties } from "react";
 import { Button } from "../../primitives/Button";
+import { Icon } from "../../primitives/Icon";
 import { Text } from "../../primitives/Text";
+import { useMediaMax } from "../../lib/useSwipeNav";
 import { ContinueCard } from "../../components/ContinueCard";
 import { hwBootUrl } from "../../lib/siteHref";
 import { EmberCore, Vessel } from "../../visual";
@@ -177,6 +179,7 @@ export function EveningDesk({
   prompt,
   continueItems = [],
 }: EveningDeskProps) {
+  const compactStreak = useMediaMax(900);
   const queue = useMemo(() => continueItems.slice(0, 4), [continueItems]);
   const primaryContinue = queue[0] ?? null;
   const alsoItems = queue.slice(1);
@@ -252,6 +255,15 @@ export function EveningDesk({
     prompt.excerpt?.trim() ||
     "A new Weekly Prompt will appear here soon.";
   const libraryUrl = ritual?.library_url || hwBootUrl("libraryUrl", "/library/");
+  const streakUrl = ritual?.continue_url || libraryUrl;
+  const streakCtaLabel =
+    days > 0
+      ? compactStreak
+        ? "Keep lit"
+        : "Keep it lit"
+      : compactStreak
+        ? "Begin"
+        : "Begin today";
 
   return (
     <section data-hw-section="home.evening-desk" className="hw-evening-desk" aria-label="Evening desk">
@@ -339,6 +351,10 @@ export function EveningDesk({
                 )}
                 {weekMarks}
               </div>
+              <Button href={streakUrl} variant="ghost" size="small" className="hw-evening-desk__streak-cta">
+                {streakCtaLabel}
+                <Icon name="chevron" />
+              </Button>
             </div>
           </aside>
 
