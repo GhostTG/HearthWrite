@@ -430,7 +430,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 </div>
             </main>
 
-            <aside class="hw-chapter-sidebar hw-chapter-sidebar--right" aria-label="<?php echo esc_attr__('Reading tools (coming soon)', 'default'); ?>">
+            <aside class="hw-chapter-sidebar hw-chapter-sidebar--right" aria-label="<?php echo esc_attr__('Reading tools', 'default'); ?>">
                 <div class="hw-reader-panel hw-reader-panel--tools">
                     <div class="hw-reader-tools">
                         <h3><?php echo esc_html__('READING TOOLS', 'default'); ?></h3>
