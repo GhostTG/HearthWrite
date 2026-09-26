@@ -18,7 +18,7 @@ After `main` and `develop` exist, treat `pre-market-launch-snapshot` as legacy. 
 1. Land feature work on `develop`. Pull requests are preferred.
 2. Gate on the [pre-launch / before deploy checklist](ops-runbook.md#pre-launch-before-deploy-checklist): `php infra/bin/hw-infra.php drift --ci`, `report`, backup, and `test` as appropriate for the change.
 3. Open a pull request from `develop` into `main`. Merge when the gate is clean and the diff is the one you mean to ship.
-4. Deploy the new `main` tip to the hoster. The deploy command is hoster-specific.
+4. Merging into `main` runs [Deploy droplet](../.github/workflows/deploy-droplet.yml): fast-forward `/var/www/hearthwrite` to that commit, then rsync the CI-built Vite bundle into `wp-content/themes/kadence-child/app/` (gitignored, so a git pull does not update island CSS/JS). Re-run from Actions → HearthWrite Deploy Droplet → Run workflow (branch `main`).
 5. On the hoster database, review a dry run, then apply:
 
    ```bash
