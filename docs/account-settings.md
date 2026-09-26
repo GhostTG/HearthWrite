@@ -81,7 +81,9 @@ Mail counts as configured when any of these is true:
 | `register_url` | `hw_auth_register_url()` (`/register/`) |
 | `lostpassword_url` | `/login/?action=lostpassword` |
 
-`wp_login_url()` keeps the core `wp-login.php` URL when `$force_reauth` is set, when `is_admin()` (wp-admin `auth_redirect` and the interim session iframe), or when the user is already logged in. Guest GET requests to `wp-login.php` for `login`, `register`, and `lostpassword` redirect to those branded URLs. POST, logout, reset-password (`rp` / `resetpass`), `reauth`, `interim-login`, and redirects into `wp-admin` stay on core so site owners can still open `/wp-admin/`. Branded login posts to `admin-post.php?action=hw_login` and can return capable users to `wp-admin`.
+`wp_login_url()` keeps the core `wp-login.php` URL when `$force_reauth` is set, when `is_admin()` (wp-admin `auth_redirect` and the interim session iframe), or when the user is already logged in. Guest GET requests to `wp-login.php` for `login`, `register`, and `lostpassword` redirect to those branded URLs. POST, logout, reset-password (`rp` / `resetpass`), `reauth`, `interim-login`, and redirects into `wp-admin` stay on core so site owners can still open `/wp-admin/`. Branded login posts to `admin-post.php?action=hw_login` and can return capable users (`edit_posts` or `manage_options`) to `wp-admin`.
+
+`login_redirect` (`hw_auth_filter_login_redirect`, priority 99) covers stock `wp-login.php` POSTs that Apache does not turn into a GET. Users without `edit_posts` whose destination is wp-admin go to the front home (a safe front-end `redirect_to` is kept). They are not sent to `admin_url('profile.php')`. The same branch is in `hw_auth_login_destination()`.
 
 ## Audit & rate limits
 

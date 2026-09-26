@@ -742,11 +742,64 @@ if (!function_exists('hw_auth_lostpassword_markup')) {
     }
 }
 
+if (!function_exists('hw_auth_safe_reader_redirect')) {
+    /**
+     * Same-site front URL that is not wp-admin, wp-login.php, /login/, or /register/.
+     *
+     * @param mixed $url
+     */
+    function hw_auth_safe_reader_redirect($url) {
+        $url = is_string($url) ? $url : '';
+        if ($url === '' || hw_auth_url_targets_admin($url)) {
+            return '';
+        }
+        $valid = wp_validate_redirect($url, '');
+        if ($valid === '') {
+            return '';
+        }
+        $path = (string) wp_parse_url($valid, PHP_URL_PATH);
+        $path = '/' . trim($path, '/') . '/';
+        if (preg_match('#/(login|register)/$#i', $path)) {
+            return '';
+        }
+        return $valid;
+    }
+}
+
+if (!function_exists('hw_auth_filter_login_redirect')) {
+    /**
+     * Stock wp-login.php POSTs are not redirected (Apache 302s are GET-only).
+     * Readers without edit_posts must not land in /wp-admin/. Capable users
+     * (edit_posts or manage_options) keep the core destination.
+     *
+     * Same rule as hw_auth_login_destination(): safe front-end redirect_to, else home.
+     *
+     * @param mixed $redirect_to
+     * @param mixed $requested_redirect_to
+     * @param mixed $user
+     */
+    function hw_auth_filter_login_redirect($redirect_to, $requested_redirect_to = '', $user = null) {
+        if (!($user instanceof WP_User)) {
+            return $redirect_to;
+        }
+        if ($user->has_cap('edit_posts') || $user->has_cap('manage_options')) {
+            return $redirect_to;
+        }
+        $front = hw_auth_safe_reader_redirect($requested_redirect_to);
+        if ($front === '') {
+            $front = hw_auth_safe_reader_redirect($redirect_to);
+        }
+        return $front !== '' ? $front : home_url('/');
+    }
+}
+add_filter('login_redirect', 'hw_auth_filter_login_redirect', 99, 3);
+
 if (!function_exists('hw_auth_login_destination')) {
     /**
      * Where a successful branded login should land.
-     * Subscribers who asked for wp-admin go to their profile. Site owners who
-     * still owe the core admin-email check are sent to that wp-login.php screen.
+     * Readers without edit_posts who asked for wp-admin go home, not profile.php.
+     * Site owners who still owe the core admin-email check are sent to that
+     * wp-login.php screen.
      *
      * @param WP_User $user
      * @param mixed   $requested
@@ -761,12 +814,12 @@ if (!function_exists('hw_auth_login_destination')) {
                 $redirect = $valid;
             }
         }
-        if ($user instanceof WP_User && hw_auth_url_targets_admin($redirect)) {
-            if (!$user->has_cap('read')) {
-                $redirect = $fallback;
-            } elseif (!$user->has_cap('edit_posts')) {
-                $redirect = admin_url('profile.php');
-            }
+        if ($user instanceof WP_User
+            && hw_auth_url_targets_admin($redirect)
+            && !$user->has_cap('edit_posts')
+            && !$user->has_cap('manage_options')
+        ) {
+            $redirect = $fallback;
         }
         $filtered = apply_filters('login_redirect', $redirect, $requested, $user);
         if (!is_string($filtered) || $filtered === '') {
