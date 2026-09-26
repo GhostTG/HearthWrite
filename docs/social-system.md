@@ -114,6 +114,8 @@ Install / version: `hw_social_v2_db_v` via [`HearthWriteSocialCore.php`](../wp-c
 | Communities discovery + room | `[hearthwrite_communities]` · `/communities/` | `HW_COMMUNITIES_REACT` | `communities` |
 
 React Communities is a **hall of hearths**: compact search-first discovery (no marketing photo banner), featured occupancy rail, compact club rows, and rooms that keep the same `SocialSideNav` as `/social/` (Activity / Communities / Messages / Profile). Room tabs are Discussion, Prompts, and Events (Stories stays unshipped). `CommunityDTO.last_active_at` powers Most Active sort. Clicking a post opens a focus view at `/communities/?hw_community={slug}&hw_post={id}` (or `/social/?hw_post={id}` for feed-only posts).
+
+**Room art (canonical path):** PHP story/genre boards and profile banner presets read plates only from `wp-content/themes/kadence-child/assets/communities/` (`hw_community_asset_url()`, `hw_profile_banner_presets()`). The React island does not import those files. Do not restore a second copy under `frontend/src/assets/communities/`.
 | Social activity feed | `[hearthwrite_feed]` · `/social/` (never `/` homepage or `/feed/` RSS) | `HW_FEED_REACT` | `feed` |
 | Messages | `[hearthwrite_messages]` · `/messages/` | `HW_MESSAGES_REACT` | `messages` |
 | Notifications | `[hearthwrite_notifications]` · `/notifications/` | `HW_NOTIFICATIONS_REACT` | `notifications` |

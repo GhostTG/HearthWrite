@@ -15,10 +15,14 @@ Current product: Studio sidebar tier card opens a dialog that is mostly a plain 
 
 | File | Idea | Notes |
 |------|------|--------|
-| `../design-kit-v2/mockups/mockup-roadmap-horizontal-c.webp` | **Horizontal ember path** — five nodes on a rail; XP under current; milestone chips nest under *current* only | Best fit for desktop dialog width |
-| `../design-kit-v2/mockups/mockup-roadmap-vertical-a.webp` | **Vertical spine** — stacked steps; milestones branch as small nodes off the path | Strong “you are here”; good for tall modal |
-| `../design-kit-v2/mockups/mockup-roadmap-hearth-path-b.webp` | **Hearth Path** — stepping-stone trail metaphor | Mood reference; heavier art than we should ship |
-| `../design-kit-v2/mockups/mockup-roadmap-timeline-d.webp` | **3D track** experiment | Too game-map; keep as reject mood only |
+The Recraft comps for these concepts (`mockup-roadmap-horizontal-c.webp`, `mockup-roadmap-vertical-a.webp`, `mockup-roadmap-hearth-path-b.webp`, `mockup-roadmap-timeline-d.webp`) were design-kit mockups and are no longer in the theme tree. Recover them from git history; see `../design-kit-v2/mockups/README.md`.
+
+| Concept | Idea | Notes |
+|---------|------|--------|
+| Horizontal ember path | Five nodes on a rail; XP under current; milestone chips nest under *current* only | Best fit for desktop dialog width |
+| Vertical spine | Stacked steps; milestones branch as small nodes off the path | Strong “you are here”; good for tall modal |
+| Hearth Path | Stepping-stone trail metaphor | Mood reference; heavier art than we should ship |
+| 3D track | Timeline experiment | Too game-map; keep as reject mood only |
 
 ## Recommended ship shape (A / Horizontal)
 

@@ -3154,12 +3154,41 @@
     lastY = y;
   }, { passive: true });
 
+  var tocToggleBtn = root.querySelector('[data-hw-phone-toc-toggle]');
+  var toolsToggleBtn = root.querySelector('[data-hw-phone-tools-toggle]');
+
+  function syncPhoneToggleAria() {
+    if (tocToggleBtn) tocToggleBtn.setAttribute('aria-expanded', root.classList.contains('is-phone-toc') ? 'true' : 'false');
+    if (toolsToggleBtn) toolsToggleBtn.setAttribute('aria-expanded', root.classList.contains('is-phone-tools') ? 'true' : 'false');
+  }
+
   root.addEventListener('click', function (event) {
     var target = event.target;
     if (!target || !target.closest) return;
-    if (target.closest('a, button, input, textarea, select, label, .hw-chapter-sidebar--right')) return;
+
+    // Visible toolbar: Aa (typography) and Contents (TOC) — open as bottom sheets.
+    if (target.closest('[data-hw-phone-tools-toggle]')) {
+      root.classList.toggle('is-phone-tools');
+      root.classList.remove('is-phone-toc');
+      syncPhoneToggleAria();
+      return;
+    }
+    if (target.closest('[data-hw-phone-toc-toggle]')) {
+      root.classList.toggle('is-phone-toc');
+      root.classList.remove('is-phone-tools');
+      syncPhoneToggleAria();
+      return;
+    }
+
+    if (target.closest('a, button, input, textarea, select, label, .hw-chapter-sidebar--right, .hw-chapter-sidebar--left, .hw-reader-phone-toolbar')) return;
     if (!target.closest('.hw-chapter-body, .hw-reader-chapter-body, [data-hw-reader-article]')) return;
-    root.classList.toggle('is-phone-tools');
+    // Tap the prose to dismiss any open phone sheet; otherwise reveal tools.
+    if (root.classList.contains('is-phone-tools') || root.classList.contains('is-phone-toc')) {
+      root.classList.remove('is-phone-tools', 'is-phone-toc');
+    } else {
+      root.classList.add('is-phone-tools');
+    }
+    syncPhoneToggleAria();
   });
   }
 

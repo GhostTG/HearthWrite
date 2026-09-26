@@ -2,8 +2,14 @@
  * Additive night-window vignette in continue copy leftover:
  * quarter-oval window into the card edge + incense on the ledge.
  * Inline SVG so smoke ribbons can animate (decorative only).
+ * On the phone the box is flush to the card’s bottom-right corner, so this
+ * ratio keeps the window on that corner and the lamp just to its left.
  */
-export function ContinueNightWindow() {
+export function ContinueNightWindow({
+  preserveAspectRatio = "xMaxYMax meet",
+}: {
+  preserveAspectRatio?: string;
+} = {}) {
   return (
     <svg
       className="hw-evening-desk__night-window"
@@ -11,7 +17,7 @@ export function ContinueNightWindow() {
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       focusable="false"
-      preserveAspectRatio="xMaxYMax meet"
+      preserveAspectRatio={preserveAspectRatio}
     >
       {/* Outer frame: vertical jamb + quarter-oval arch into the right edge */}
       <path

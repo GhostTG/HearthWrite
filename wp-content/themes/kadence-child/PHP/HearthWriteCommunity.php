@@ -22,6 +22,7 @@ if (!function_exists('hw_community_table')) {
 if (!function_exists('hw_community_asset_url')) {
     /**
      * Theme URI for a file under assets/communities/, if readable.
+     * That directory is the only copy. The React island does not bundle these plates.
      *
      * @param string $file Basename (e.g. hw-communities-hub-atmosphere.webp).
      */

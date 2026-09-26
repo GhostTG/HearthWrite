@@ -303,6 +303,18 @@
     grid-template-columns: 1fr;
   }
 
+  /* Thumb targets — Open/Join/Create CTAs and filter pills/chips stay >=44px. */
+  .hw-communities-app .hw-btn--small,
+  .hw-communities-app .hw-btn--ghost {
+    min-height: 2.75rem;
+  }
+
+  .hw-communities-app__pill,
+  .hw-communities-app__chip {
+    min-height: 2.75rem;
+    align-items: center;
+  }
+
   .hw-communities-app__modal-panel,
   .hw-communities-app__manage-panel {
     width: 100%;

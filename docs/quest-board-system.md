@@ -12,7 +12,7 @@ Architecture contract for Hearthwrite’s peer-first **Jobs Board** marketplace 
 | Ledger / Embers (hard) + Wisps (soft) | [`monetization-system.md`](monetization-system.md) |
 | Organic scores | [`discovery-ranking.md`](discovery-ranking.md) |
 | Schema | [`database-schema.md`](database-schema.md) § Jobs Board / Callings |
-| UI mockups | `assets/design-kit-v2/mockups/QUEST_BOARD_MOCKUPS.md` |
+| UI mockups | Removed from the theme tree. See `assets/design-kit-v2/mockups/README.md` (git history holds the old boards). |
 | Weekly Prompt (not this board) | [`weekly-prompt.md`](weekly-prompt.md) |
 
 **Status:** Peer paid jobs **enabled by default** via option `hw_calling_peer_posting_enabled` (default true) + filter `hw_calling_peer_posting_enabled`. Disable with `update_option('hw_calling_peer_posting_enabled', 0)` or `add_filter(..., '__return_false')`.
