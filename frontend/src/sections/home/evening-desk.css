@@ -777,8 +777,10 @@
   box-shadow: 0 12px 28px rgba(33, 27, 22, 0.14);
 }
 
-/* —— SMALL (< 1920): bigger main Continue —— */
-@media (max-width: 1919px) {
+/* —— Below the desktop floor (< 981): bigger main Continue.
+   Phone and tablet still match; later blocks restack those widths.
+   Desktop (≥981) uses STANDARD through 1920, then WIDE. —— */
+@media (max-width: 980px) {
   .hw-evening-desk__table {
     grid-template-columns: minmax(0, 2.2fr) minmax(13rem, 0.7fr);
   }
@@ -1053,8 +1055,8 @@
 }
 
 /*
- * Continue chips — SMALL default (< 1920).
- * STANDARD / LARGE override below.
+ * Continue chips — default below the desktop floor (< 981).
+ * STANDARD (981–1920) and WIDE (≥1921) override below.
  */
 .hw-evening-desk__also-rail .hw-continue-card {
   flex: 0 0 auto;
@@ -1235,8 +1237,11 @@
 }
 
 
-/* STANDARD: exactly 1920 — compact hero + mid Also chips */
-@media (min-width: 1920px) and (max-width: 1920px) {
+/* STANDARD: desktop floor through 1920 — compact hero + mid Also chips.
+   981 is the existing desktop cutoff (the desk stacks at ≤980).
+   Side column and prompt measure stay wide enough that a viewport
+   slightly under 1920 is not stuck on the narrow below-desktop columns. */
+@media (min-width: 981px) and (max-width: 1920px) {
   .hw-evening-desk__table {
     grid-template-columns: minmax(0, 1.35fr) minmax(17.5rem, 1fr);
     gap: 0.5rem;
@@ -1338,8 +1343,15 @@
   .hw-evening-desk__prompt .hw-evening-desk__quote {
     max-width: 16rem;
   }
+
+  /* Night window scales with the desktop card instead of the 15rem/19rem caps. */
+  .hw-evening-desk__night-inset {
+    width: min(58%, 26rem);
+    height: min(104%, 36rem);
+  }
 }
 
+/* WIDE: above 1920. Meets STANDARD at 1920/1921 with no integer-pixel gap. */
 @media (min-width: 1921px) {
   .hw-evening-desk__table {
     grid-template-columns: minmax(0, 1.28fr) minmax(21rem, 1.05fr);
