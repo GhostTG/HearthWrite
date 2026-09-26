@@ -101,6 +101,8 @@ Curated **token remaps** for logged-in users. Same `--hw-*` **and** `--hw-fe-*` 
 
 **Ember** is the current product look (screenshot: ivory hubs + clay CTAs). **Cinder** keeps the legacy deep-brown void as a selectable theme — not abandoned.
 
+**Ivory hub canvas (no charcoal FOUC):** Home, Explore, Collections, and communities/feed backgrounds use `var(--hw-fe-canvas, var(--hw-fe-bg, #f7f3ed))` only. Do not fall through to `--hw-canvas-bg` or `--hw-bg` — those DesignTokens are near-black and paint before FrontendTokens. Explore and Social shells enqueue with dependency `kchw-hw-global-nav` (same as the homepage shell). On Ember only, `HearthWriteUiTheme.php` prints an early `html,body{background-color:#f7f3ed}` for those hubs. Cinder, midnight, and parchment still darken because theme packs remap `--hw-fe-*`. Library, messages, notifications, story, and chapter stay on the charcoal canvas.
+
 Do **not** wash cards/panels/text into the accent hue. Accents light CTAs, selection, focus, and sparse atmosphere tips only.
 
 **Tokens remapped per pack:** canvas/bg, text, panel/card, flame/gold/cta, borders/shadows, nav aliases, **and** `--hw-fe-*` / `--hw-surface` for ivory editorial surfaces. Prefer `var(--hw-*)` or `var(--hw-fe-*)`. React islands mirror packs in [`frontend/src/theme/packs.css`](../frontend/src/theme/packs.css).

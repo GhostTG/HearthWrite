@@ -79,14 +79,22 @@ body.hw-global-nav-active {
   background-attachment: fixed;
 }
 
-/* React islands / theme packs — prefer ivory --hw-fe-canvas (ThemePacks remaps it on dark packs) */
+/* Ivory hubs — never fall through to DesignTokens charcoal before --hw-fe-* loads.
+   ThemePacks remap --hw-fe-canvas / --hw-fe-bg on cinder, midnight, and parchment. */
 body.hw-homepage-react-shell,
 body.hw-collections-react-shell,
 body.hw-explore-react-shell,
-body.hw-library-react-shell,
-body.hw-social-react,
+body.hw-social-react:not(.hw-messages-page):not(.hw-notifications-page),
 body.hw-communities-page,
-body.hw-feed-page,
+body.hw-feed-page {
+  --hw-chrome-canvas: var(--hw-fe-canvas, var(--hw-fe-bg, #f7f3ed));
+  background: var(--hw-chrome-canvas);
+  background-color: var(--hw-fe-bg, #f7f3ed);
+  background-attachment: fixed;
+}
+
+/* Charcoal surfaces stay on DesignTokens (Library, Messages, Notifications). */
+body.hw-library-react-shell,
 body.hw-messages-page,
 body.hw-notifications-page {
   --hw-chrome-canvas: var(--hw-fe-canvas, var(--hw-canvas-bg, var(--hw-fe-bg, #f7f3ed)));

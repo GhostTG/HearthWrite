@@ -5,8 +5,11 @@
 
 body.hw-explore-react-shell {
   overflow-x: clip;
-  background: var(--hw-fe-canvas, var(--hw-canvas-bg, var(--hw-bg, #f7f3ed)));
-  background-color: var(--hw-fe-bg, var(--hw-bg, #f7f3ed));
+  /* Ivory only. Never fall through to DesignTokens --hw-canvas-bg / --hw-bg
+     (those paint near-black before FrontendTokens). Cinder still darkens
+     because ThemePacks remap --hw-fe-canvas and --hw-fe-bg. */
+  background: var(--hw-fe-canvas, var(--hw-fe-bg, #f7f3ed));
+  background-color: var(--hw-fe-bg, #f7f3ed);
   background-attachment: fixed;
   color: var(--hw-text, #24211d);
 }

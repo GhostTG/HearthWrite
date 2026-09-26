@@ -5,10 +5,14 @@
 
 body.hw-social-react {
   overflow-x: clip;
-  background: var(--hw-fe-canvas, var(--hw-canvas-bg, var(--hw-bg, #f7f3ed)));
-  background-color: var(--hw-fe-bg, var(--hw-bg, #f7f3ed));
   background-attachment: fixed;
   color: var(--hw-text, #24211d);
+}
+
+/* Communities / feed stay ivory. Messages and notifications keep their charcoal sheets. */
+body.hw-social-react:not(.hw-messages-page):not(.hw-notifications-page) {
+  background: var(--hw-fe-canvas, var(--hw-fe-bg, #f7f3ed));
+  background-color: var(--hw-fe-bg, #f7f3ed);
 }
 
 body.hw-social-react #wrapper,
