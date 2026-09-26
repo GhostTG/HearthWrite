@@ -3,6 +3,8 @@
  * Hearthwrite auth gate — branded /login/ + /register/ pages (P-AUTH).
  *
  * Replaces the bare WordPress wp-login.php surface for invite-path guests.
+ * Loaded on every request so login_url / register_url / lostpassword_url apply
+ * outside /login/ and /register/. wp-admin reauth and interim login stay on core.
  * Mirrors the Settings page pattern (ensure page + shortcode + body_class +
  * scoped enqueue). Ivory editorial shell via --hw-fe-* tokens.
  *
@@ -63,9 +65,24 @@ if (!function_exists('hw_auth_is_page')) {
    Page bootstrap
 ------------------------------------------------------------------------- */
 
+if (!function_exists('hw_auth_request_path_is_gate')) {
+    /**
+     * True when the request URI is /login/ or /register/ (pretty permalinks).
+     */
+    function hw_auth_request_path_is_gate() {
+        $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $path = (string) (wp_parse_url($uri, PHP_URL_PATH) ?: '');
+        $path = '/' . trim($path, '/') . '/';
+        return (bool) preg_match('#/(login|register)/#i', $path);
+    }
+}
+
 if (!function_exists('hw_auth_ensure_pages')) {
     function hw_auth_ensure_pages() {
         if (is_admin() && !wp_doing_ajax()) {
+            return;
+        }
+        if (!hw_auth_request_path_is_gate()) {
             return;
         }
         $defs = [
@@ -113,7 +130,11 @@ add_action('init', 'hw_auth_ensure_pages', 14);
 
 if (!function_exists('hw_auth_enqueue_assets')) {
     function hw_auth_enqueue_assets() {
-        if (is_admin() || !hw_auth_is_page()) {
+        if (is_admin()) {
+            return;
+        }
+        $welcome = isset($_GET['hw_welcome']) && (string) wp_unslash($_GET['hw_welcome']) === '1';
+        if (!hw_auth_is_page() && !$welcome) {
             return;
         }
         $dir  = trailingslashit(get_stylesheet_directory());
@@ -181,34 +202,17 @@ if (!function_exists('hw_auth_login_shortcode')) {
         if (is_user_logged_in()) {
             return '';
         }
-        $redirect = home_url('/');
-        $requested = isset($_GET['redirect_to']) ? wp_unslash((string) $_GET['redirect_to']) : '';
-        if ($requested !== '') {
-            $valid = wp_validate_redirect($requested, home_url('/'));
-            if ($valid) {
-                $redirect = $valid;
-            }
+        $action = isset($_GET['action']) ? sanitize_key((string) wp_unslash($_GET['action'])) : '';
+        if ($action === 'lostpassword') {
+            return hw_auth_lostpassword_markup();
         }
-        $register_url = function_exists('hw_global_nav_urls')
-            ? (hw_global_nav_urls()['register'] ?? home_url('/register/'))
-            : home_url('/register/');
 
-        $form = wp_login_form([
-            'echo'           => false,
-            'redirect'       => $redirect,
-            'form_id'        => 'hw-auth-login-form',
-            'label_username' => __('Email or username', 'default'),
-            'label_password' => __('Password', 'default'),
-            'label_remember' => __('Remember me', 'default'),
-            'label_log_in'   => __('Log in', 'default'),
-            'id_username'    => 'hw-auth-user',
-            'id_password'    => 'hw-auth-pass',
-            'id_remember'    => 'hw-auth-remember',
-            'id_submit'      => 'hw-auth-submit',
-            'remember'       => true,
-        ]);
-
-        $registered = isset($_GET['registered']) && $_GET['registered'] === '1';
+        $redirect = hw_auth_requested_redirect('get', true);
+        if ($redirect === '') {
+            $redirect = home_url('/');
+        }
+        $register_url = hw_auth_with_redirect(hw_auth_register_url(), $redirect);
+        $notice = hw_auth_login_notice();
 
         ob_start();
         ?>
@@ -218,24 +222,37 @@ if (!function_exists('hw_auth_login_shortcode')) {
                 <p class="hw-auth__lead"><?php esc_html_e('Log in to pick up your stories, shelves, and communities.', 'default'); ?></p>
             </header>
 
-            <?php if ($registered) : ?>
-                <p class="hw-auth__notice hw-auth__notice--ok" role="status">
-                    <?php esc_html_e('Account created. Check your email to verify, then log in below.', 'default'); ?>
+            <?php if ($notice['text'] !== '') : ?>
+                <p class="hw-auth__notice hw-auth__notice--<?php echo esc_attr($notice['tone']); ?>" role="<?php echo $notice['tone'] === 'err' ? 'alert' : 'status'; ?>">
+                    <?php echo esc_html($notice['text']); ?>
                 </p>
             <?php endif; ?>
 
-            <?php if (isset($_GET['login']) && $_GET['login'] === 'failed') : ?>
-                <p class="hw-auth__notice hw-auth__notice--err" role="alert">
-                    <?php esc_html_e('That email or password didn’t match. Try again.', 'default'); ?>
-                </p>
-            <?php endif; ?>
+            <form class="hw-auth__form" id="hw-auth-login-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <input type="hidden" name="action" value="hw_login">
+                <input type="hidden" name="redirect_to" value="<?php echo esc_url($redirect); ?>">
+                <?php wp_nonce_field('hw_login', 'hw_login_nonce'); ?>
 
-            <div class="hw-auth__form">
-                <?php echo $form; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_login_form() output ?>
-            </div>
+                <p class="hw-auth__field">
+                    <label class="hw-auth__label" for="hw-auth-user"><?php esc_html_e('Email or username', 'default'); ?></label>
+                    <input class="hw-auth__input" type="text" name="user_login" id="hw-auth-user" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                </p>
+                <p class="hw-auth__field">
+                    <label class="hw-auth__label" for="hw-auth-pass"><?php esc_html_e('Password', 'default'); ?></label>
+                    <input class="hw-auth__input" type="password" name="user_pass" id="hw-auth-pass" autocomplete="current-password" required>
+                </p>
+                <p class="hw-auth__field hw-auth__remember">
+                    <label class="hw-auth__check" for="hw-auth-remember">
+                        <input type="checkbox" name="rememberme" id="hw-auth-remember" value="forever">
+                        <?php esc_html_e('Remember me', 'default'); ?>
+                    </label>
+                </p>
+
+                <button class="hw-auth__submit" id="hw-auth-submit" type="submit"><?php esc_html_e('Log in', 'default'); ?></button>
+            </form>
 
             <footer class="hw-auth__foot">
-                <a class="hw-auth__link" href="<?php echo esc_url(wp_lostpassword_url(home_url('/'))); ?>"><?php esc_html_e('Forgot password?', 'default'); ?></a>
+                <a class="hw-auth__link" href="<?php echo esc_url(hw_auth_lostpassword_url()); ?>"><?php esc_html_e('Forgot password?', 'default'); ?></a>
                 <p class="hw-auth__switch">
                     <?php esc_html_e('New to Hearthwrite?', 'default'); ?>
                     <a class="hw-auth__link hw-auth__link--strong" href="<?php echo esc_url($register_url); ?>"><?php esc_html_e('Create account', 'default'); ?></a>
@@ -256,9 +273,8 @@ if (!function_exists('hw_auth_register_shortcode')) {
         if (!get_option('users_can_register')) {
             return '<section class="hw-auth hw-auth--register"><h1 class="hw-auth__title">' . esc_html__('Registration is closed', 'default') . '</h1><p class="hw-auth__lead">' . esc_html__('New accounts are invite-only right now.', 'default') . '</p></section>';
         }
-        $login_url = function_exists('hw_global_nav_urls')
-            ? (hw_global_nav_urls()['login'] ?? home_url('/login/'))
-            : home_url('/login/');
+        $login_url = hw_auth_login_url();
+        $redirect = hw_auth_requested_redirect('get');
         $error = isset($_GET['error']) ? sanitize_key(wp_unslash((string) $_GET['error'])) : '';
 
         $messages = [
@@ -284,6 +300,9 @@ if (!function_exists('hw_auth_register_shortcode')) {
 
             <form class="hw-auth__form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                 <input type="hidden" name="action" value="hw_register">
+                <?php if ($redirect !== '') : ?>
+                    <input type="hidden" name="redirect_to" value="<?php echo esc_url($redirect); ?>">
+                <?php endif; ?>
                 <?php wp_nonce_field('hw_register', 'hw_register_nonce'); ?>
 
                 <p class="hw-auth__field">
@@ -316,7 +335,7 @@ if (!function_exists('hw_auth_register_shortcode')) {
 add_shortcode('hearthwrite_register', 'hw_auth_register_shortcode');
 
 /* -------------------------------------------------------------------------
-   Failed-login redirect (keep the gate on-brand instead of wp-login.php)
+   Branded URLs
 ------------------------------------------------------------------------- */
 
 if (!function_exists('hw_auth_login_url')) {
@@ -331,24 +350,6 @@ if (!function_exists('hw_auth_login_url')) {
     }
 }
 
-if (!function_exists('hw_auth_login_failed_redirect')) {
-    function hw_auth_login_failed_redirect() {
-        $referer = isset($_POST['redirect_to']) ? wp_unslash((string) $_POST['redirect_to']) : '';
-        $url = hw_auth_login_url();
-        if ($referer !== '') {
-            $valid = wp_validate_redirect($referer, home_url('/'));
-            $url = add_query_arg('redirect_to', rawurlencode($valid ?: home_url('/')), $url);
-        }
-        wp_safe_redirect(add_query_arg('login', 'failed', $url));
-        exit;
-    }
-}
-add_action('wp_login_failed', 'hw_auth_login_failed_redirect');
-
-/* -------------------------------------------------------------------------
-   Registration handler (admin-post.php)
-------------------------------------------------------------------------- */
-
 if (!function_exists('hw_auth_register_url')) {
     function hw_auth_register_url() {
         if (function_exists('hw_global_nav_urls')) {
@@ -360,6 +361,517 @@ if (!function_exists('hw_auth_register_url')) {
         return home_url('/register/');
     }
 }
+
+if (!function_exists('hw_auth_lostpassword_url')) {
+    function hw_auth_lostpassword_url() {
+        return add_query_arg('action', 'lostpassword', hw_auth_login_url());
+    }
+}
+
+if (!function_exists('hw_auth_with_redirect')) {
+    /**
+     * Append a same-site redirect_to when WordPress accepts it.
+     *
+     * @param mixed $redirect
+     */
+    function hw_auth_with_redirect($url, $redirect) {
+        $redirect = is_string($redirect) ? $redirect : '';
+        if ($redirect === '') {
+            return $url;
+        }
+        $valid = wp_validate_redirect($redirect, '');
+        if ($valid === '') {
+            return $url;
+        }
+        return add_query_arg('redirect_to', $valid, $url);
+    }
+}
+
+if (!function_exists('hw_auth_url_targets_admin')) {
+    /**
+     * True when a redirect would land in wp-admin or on wp-login.php.
+     */
+    function hw_auth_url_targets_admin($url) {
+        $url = trim(rawurldecode((string) $url));
+        if ($url === '') {
+            return false;
+        }
+        if ($url === 'wp-admin' || $url === 'wp-admin/' || strpos($url, 'wp-login.php') !== false) {
+            return true;
+        }
+        $path = (string) wp_parse_url($url, PHP_URL_PATH);
+        if ($path === '' && strpos($url, 'wp-admin') === 0) {
+            $path = $url;
+        }
+        $path = '/' . ltrim($path, '/');
+        if (substr($path, -10) === '/wp-admin/') {
+            return true;
+        }
+        return strpos($path, '/wp-admin/') !== false
+            || substr($path, -9) === '/wp-admin'
+            || strpos($path, 'wp-login.php') !== false;
+    }
+}
+
+if (!function_exists('hw_auth_requested_redirect')) {
+    /**
+     * Safe redirect from the auth form. Registration drops wp-admin targets so a
+     * new reader is not sent into the dashboard. Login passes $allow_admin.
+     *
+     * @param string $source      get|post
+     * @param bool   $allow_admin Keep wp-admin / wp-login.php targets.
+     */
+    function hw_auth_requested_redirect($source, $allow_admin = false) {
+        $raw = '';
+        if ($source === 'post' && isset($_POST['redirect_to'])) {
+            $raw = (string) wp_unslash($_POST['redirect_to']);
+        } elseif (isset($_GET['redirect_to'])) {
+            $raw = (string) wp_unslash($_GET['redirect_to']);
+        }
+        if ($raw === '' || (!$allow_admin && hw_auth_url_targets_admin($raw))) {
+            return '';
+        }
+        $valid = wp_validate_redirect($raw, '');
+        if ($valid === '') {
+            return '';
+        }
+        $path = (string) wp_parse_url($valid, PHP_URL_PATH);
+        $path = '/' . trim($path, '/') . '/';
+        if (preg_match('#/(login|register)/$#i', $path)) {
+            return '';
+        }
+        return $valid;
+    }
+}
+
+if (!function_exists('hw_auth_filter_login_url')) {
+    /**
+     * Point guest front-end wp_login_url() calls at /login/.
+     *
+     * wp-admin auth_redirect() passes $force_reauth, and the session-expired
+     * iframe is built while the user is still logged in. Both stay on
+     * wp-login.php so core interim/reauth login keeps working.
+     *
+     * @param mixed $redirect
+     * @param mixed $force_reauth
+     */
+    function hw_auth_filter_login_url($login_url, $redirect = '', $force_reauth = false) {
+        static $inside = false;
+        if ($inside || $force_reauth || is_admin()) {
+            return $login_url;
+        }
+        $inside = true;
+        $logged_in = is_user_logged_in();
+        if ($logged_in) {
+            $inside = false;
+            return $login_url;
+        }
+        $url = hw_auth_with_redirect(hw_auth_login_url(), is_string($redirect) ? $redirect : '');
+        $inside = false;
+        return $url;
+    }
+}
+add_filter('login_url', 'hw_auth_filter_login_url', 10, 3);
+
+if (!function_exists('hw_auth_filter_register_url')) {
+    function hw_auth_filter_register_url($url) {
+        if (is_admin()) {
+            return $url;
+        }
+        return hw_auth_register_url();
+    }
+}
+add_filter('register_url', 'hw_auth_filter_register_url');
+
+if (!function_exists('hw_auth_filter_lostpassword_url')) {
+    /**
+     * @param mixed $redirect
+     */
+    function hw_auth_filter_lostpassword_url($url, $redirect = '') {
+        if (is_admin()) {
+            return $url;
+        }
+        return hw_auth_with_redirect(hw_auth_lostpassword_url(), is_string($redirect) ? $redirect : '');
+    }
+}
+add_filter('lostpassword_url', 'hw_auth_filter_lostpassword_url', 10, 2);
+
+/* -------------------------------------------------------------------------
+   wp-login.php → branded pages (guests). Core admin/reset flows stay.
+------------------------------------------------------------------------- */
+
+if (!function_exists('hw_auth_is_background_request')) {
+    function hw_auth_is_background_request() {
+        if ((defined('REST_REQUEST') && REST_REQUEST) || (defined('XMLRPC_REQUEST') && XMLRPC_REQUEST) || wp_doing_cron() || wp_doing_ajax()) {
+            return true;
+        }
+        return false;
+    }
+}
+
+if (!function_exists('hw_auth_login_screen_action')) {
+    function hw_auth_login_screen_action() {
+        if (isset($_GET['checkemail']) && (string) wp_unslash($_GET['checkemail']) !== '') {
+            return 'checkemail';
+        }
+        $action = isset($_REQUEST['action']) ? sanitize_key((string) wp_unslash($_REQUEST['action'])) : 'login';
+        return $action !== '' ? $action : 'login';
+    }
+}
+
+if (!function_exists('hw_auth_login_request_should_passthrough')) {
+    /**
+     * Leave wp-login.php alone for POST, logged-in users, and WP core flows
+     * Tre still needs: reauth into wp-admin, interim session check, logout,
+     * password reset links, and confirm-admin-email.
+     */
+    function hw_auth_login_request_should_passthrough() {
+        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper((string) $_SERVER['REQUEST_METHOD']) : 'GET';
+        if ($method !== 'GET' && $method !== 'HEAD') {
+            return true;
+        }
+        if (is_user_logged_in()) {
+            return true;
+        }
+        if (!empty($_REQUEST['interim-login']) || !empty($_REQUEST['reauth']) || !empty($_REQUEST['customize-login']) || !empty($_REQUEST['key'])) {
+            return true;
+        }
+        $action = hw_auth_login_screen_action();
+        $core = [
+            'logout',
+            'rp',
+            'resetpass',
+            'postpass',
+            'confirmaction',
+            'confirm_admin_email',
+            'enter_recovery_mode',
+        ];
+        if (in_array($action, $core, true)) {
+            return true;
+        }
+        if ($action === 'login') {
+            $redirect = isset($_REQUEST['redirect_to']) ? (string) wp_unslash($_REQUEST['redirect_to']) : '';
+            if (hw_auth_url_targets_admin($redirect)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
+if (!function_exists('hw_auth_redirect_core_login_screen')) {
+    function hw_auth_redirect_core_login_screen() {
+        if (hw_auth_is_background_request() || hw_auth_login_request_should_passthrough()) {
+            return;
+        }
+        $action = hw_auth_login_screen_action();
+        $redirect = isset($_REQUEST['redirect_to']) ? (string) wp_unslash($_REQUEST['redirect_to']) : '';
+
+        if ($action === 'register') {
+            $url = hw_auth_register_url();
+            if ($redirect !== '' && !hw_auth_url_targets_admin($redirect)) {
+                $url = hw_auth_with_redirect($url, $redirect);
+            }
+            wp_safe_redirect($url);
+            exit;
+        }
+
+        if ($action === 'lostpassword' || $action === 'retrievepassword') {
+            $url = hw_auth_lostpassword_url();
+            if (!empty($_GET['error'])) {
+                $url = add_query_arg('error', sanitize_key((string) wp_unslash($_GET['error'])), $url);
+            }
+            wp_safe_redirect($url);
+            exit;
+        }
+
+        $args = [];
+        if ($redirect !== '' && !hw_auth_url_targets_admin($redirect)) {
+            $valid = wp_validate_redirect($redirect, '');
+            if ($valid !== '') {
+                $args['redirect_to'] = $valid;
+            }
+        }
+        if (isset($_GET['checkemail']) && (string) wp_unslash($_GET['checkemail']) !== '') {
+            $args['checkemail'] = sanitize_key((string) wp_unslash($_GET['checkemail']));
+        }
+        if (!empty($_GET['loggedout'])) {
+            $args['loggedout'] = '1';
+        }
+        if (isset($_GET['registered']) && (string) wp_unslash($_GET['registered']) === '1') {
+            $args['registered'] = '1';
+        }
+        $url = hw_auth_login_url();
+        if ($args) {
+            $url = add_query_arg($args, $url);
+        }
+        wp_safe_redirect($url);
+        exit;
+    }
+}
+add_action('login_init', 'hw_auth_redirect_core_login_screen', 1);
+
+if (!function_exists('hw_auth_redirect_to_login')) {
+    /**
+     * @param string $code login query flag: failed|limited
+     */
+    function hw_auth_redirect_to_login($code, $redirect = '') {
+        $url = hw_auth_login_url();
+        $redirect = is_string($redirect) ? $redirect : '';
+        if ($redirect !== '') {
+            $valid = wp_validate_redirect($redirect, '');
+            if ($valid !== '') {
+                $url = add_query_arg('redirect_to', $valid, $url);
+            }
+        }
+        wp_safe_redirect(add_query_arg('login', sanitize_key($code), $url));
+        exit;
+    }
+}
+
+if (!function_exists('hw_auth_login_failed_redirect')) {
+    /**
+     * Failed POSTs that still hit wp-login.php (core admin form) return to /login/.
+     * Interim and reauth stay on the core screen so the wp-admin modal can finish.
+     *
+     * @param string        $username
+     * @param WP_Error|null $error
+     */
+    function hw_auth_login_failed_redirect($username = '', $error = null) {
+        unset($username, $error);
+        if (hw_auth_is_background_request()) {
+            return;
+        }
+        if (!empty($_REQUEST['interim-login']) || !empty($_REQUEST['reauth']) || !empty($_REQUEST['customize-login'])) {
+            return;
+        }
+        $redirect = isset($_POST['redirect_to']) ? (string) wp_unslash($_POST['redirect_to']) : '';
+        hw_auth_redirect_to_login('failed', $redirect);
+    }
+}
+add_action('wp_login_failed', 'hw_auth_login_failed_redirect', 10, 2);
+
+/* -------------------------------------------------------------------------
+   Notices, lost password, login + register handlers
+------------------------------------------------------------------------- */
+
+if (!function_exists('hw_auth_login_notice')) {
+    /**
+     * @return array{text:string,tone:string}
+     */
+    function hw_auth_login_notice() {
+        $verify_sent = isset($_GET['verify']) && (string) wp_unslash($_GET['verify']) === 'sent';
+        if (isset($_GET['registered']) && (string) wp_unslash($_GET['registered']) === '1') {
+            $text = $verify_sent
+                ? __('You’re signed up — log in now. We also sent a verification link; you’ll need it before importing stories or posting jobs.', 'default')
+                : __('You’re signed up — log in now.', 'default');
+            return ['text' => $text, 'tone' => 'ok'];
+        }
+        if (isset($_GET['checkemail']) && sanitize_key((string) wp_unslash($_GET['checkemail'])) === 'confirm') {
+            return [
+                'text' => __('Reset link sent. Check your inbox.', 'default'),
+                'tone' => 'ok',
+            ];
+        }
+        if (!empty($_GET['loggedout'])) {
+            return ['text' => __('You’re logged out.', 'default'), 'tone' => 'ok'];
+        }
+        $login = isset($_GET['login']) ? sanitize_key((string) wp_unslash($_GET['login'])) : '';
+        if ($login === 'limited') {
+            return ['text' => __('Too many attempts. Please wait a moment and try again.', 'default'), 'tone' => 'err'];
+        }
+        if ($login === 'failed') {
+            return ['text' => __('That email or password didn’t match. Try again.', 'default'), 'tone' => 'err'];
+        }
+        return ['text' => '', 'tone' => 'ok'];
+    }
+}
+
+if (!function_exists('hw_auth_lostpassword_markup')) {
+    function hw_auth_lostpassword_markup() {
+        $error = isset($_GET['error']) ? sanitize_key((string) wp_unslash($_GET['error'])) : '';
+        $mail_ready = function_exists('hw_account_outbound_mail_configured') && hw_account_outbound_mail_configured();
+        $messages = [
+            'mail'       => __('Password reset by email isn’t available on this site right now.', 'default'),
+            'invalidkey' => __('That reset link is invalid or expired. Request a new one.', 'default'),
+            'expiredkey' => __('That reset link is invalid or expired. Request a new one.', 'default'),
+            'missing'    => __('Enter the email or username on your account.', 'default'),
+            'unknown'    => __('We couldn’t find an account with that email or username.', 'default'),
+            'failed'     => __('We couldn’t send a reset email. Try again later.', 'default'),
+            'limited'    => __('Too many attempts. Please wait a moment and try again.', 'default'),
+        ];
+        $notice = isset($messages[$error]) ? $messages[$error] : '';
+        $login_url = hw_auth_login_url();
+
+        ob_start();
+        ?>
+        <section class="hw-auth hw-auth--login" aria-label="<?php esc_attr_e('Reset password', 'default'); ?>">
+            <header class="hw-auth__head">
+                <h1 class="hw-auth__title"><?php esc_html_e('Reset your password', 'default'); ?></h1>
+                <p class="hw-auth__lead">
+                    <?php
+                    echo esc_html($mail_ready
+                        ? __('Enter the email or username on your account.', 'default')
+                        : __('Password reset by email isn’t available on this site right now.', 'default'));
+                    ?>
+                </p>
+            </header>
+
+            <?php if ($notice !== '' && $error !== '') : ?>
+                <p class="hw-auth__notice hw-auth__notice--err" role="alert"><?php echo esc_html($notice); ?></p>
+            <?php endif; ?>
+
+            <?php if ($mail_ready) : ?>
+            <form class="hw-auth__form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <input type="hidden" name="action" value="hw_lostpassword">
+                <?php wp_nonce_field('hw_lostpassword', 'hw_lostpassword_nonce'); ?>
+                <p class="hw-auth__field">
+                    <label class="hw-auth__label" for="hw-auth-lost-user"><?php esc_html_e('Email or username', 'default'); ?></label>
+                    <input class="hw-auth__input" type="text" name="user_login" id="hw-auth-lost-user" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                </p>
+                <button class="hw-auth__submit" type="submit"><?php esc_html_e('Send reset link', 'default'); ?></button>
+            </form>
+            <?php endif; ?>
+
+            <footer class="hw-auth__foot">
+                <a class="hw-auth__link" href="<?php echo esc_url($login_url); ?>"><?php esc_html_e('Back to log in', 'default'); ?></a>
+            </footer>
+        </section>
+        <?php
+        return (string) ob_get_clean();
+    }
+}
+
+if (!function_exists('hw_auth_login_destination')) {
+    /**
+     * Where a successful branded login should land.
+     * Subscribers who asked for wp-admin go to their profile. Site owners who
+     * still owe the core admin-email check are sent to that wp-login.php screen.
+     *
+     * @param WP_User $user
+     * @param mixed   $requested
+     */
+    function hw_auth_login_destination($user, $requested) {
+        $fallback = home_url('/');
+        $redirect = $fallback;
+        $requested = is_string($requested) ? $requested : '';
+        if ($requested !== '') {
+            $valid = wp_validate_redirect($requested, '');
+            if ($valid !== '') {
+                $redirect = $valid;
+            }
+        }
+        if ($user instanceof WP_User && hw_auth_url_targets_admin($redirect)) {
+            if (!$user->has_cap('read')) {
+                $redirect = $fallback;
+            } elseif (!$user->has_cap('edit_posts')) {
+                $redirect = admin_url('profile.php');
+            }
+        }
+        $filtered = apply_filters('login_redirect', $redirect, $requested, $user);
+        if (!is_string($filtered) || $filtered === '') {
+            $filtered = $redirect;
+        }
+        if ($user instanceof WP_User && $user->has_cap('manage_options')) {
+            $lifespan = (int) get_option('admin_email_lifespan');
+            $interval = (int) apply_filters('admin_email_check_interval', 6 * MONTH_IN_SECONDS);
+            if ($interval > 0 && time() > $lifespan) {
+                $filtered = add_query_arg(
+                    [
+                        'action'      => 'confirm_admin_email',
+                        'wp_lang'     => get_user_locale($user),
+                        'redirect_to' => $redirect,
+                    ],
+                    site_url('wp-login.php', 'login')
+                );
+            }
+        }
+        $safe = wp_validate_redirect($filtered, $fallback);
+        return $safe !== '' ? $safe : $fallback;
+    }
+}
+
+if (!function_exists('hw_auth_handle_login')) {
+    function hw_auth_handle_login() {
+        $requested = isset($_POST['redirect_to']) ? (string) wp_unslash($_POST['redirect_to']) : '';
+        $back = wp_validate_redirect($requested, '');
+
+        if (is_user_logged_in()) {
+            $user = wp_get_current_user();
+            wp_safe_redirect(hw_auth_login_destination($user, $requested));
+            exit;
+        }
+        if (!isset($_POST['hw_login_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash((string) $_POST['hw_login_nonce'])), 'hw_login')) {
+            hw_auth_redirect_to_login('failed', $back);
+        }
+        if (function_exists('hw_rate_limit_allow') && !hw_rate_limit_allow('auth_login', 10, 900)) {
+            hw_auth_redirect_to_login('limited', $back);
+        }
+
+        $login = isset($_POST['user_login']) ? (string) wp_unslash($_POST['user_login']) : '';
+        $password = isset($_POST['user_pass']) ? (string) wp_unslash($_POST['user_pass']) : '';
+        if (trim($login) === '' || $password === '') {
+            hw_auth_redirect_to_login('failed', $back);
+        }
+
+        remove_action('wp_login_failed', 'hw_auth_login_failed_redirect', 10);
+        $user = wp_signon(
+            [
+                'user_login'    => $login,
+                'user_password' => $password,
+                'remember'      => !empty($_POST['rememberme']),
+            ],
+            is_ssl()
+        );
+        add_action('wp_login_failed', 'hw_auth_login_failed_redirect', 10, 2);
+
+        if (is_wp_error($user)) {
+            hw_auth_redirect_to_login('failed', $back);
+        }
+        wp_safe_redirect(hw_auth_login_destination($user, $requested));
+        exit;
+    }
+}
+add_action('admin_post_nopriv_hw_login', 'hw_auth_handle_login');
+add_action('admin_post_hw_login', 'hw_auth_handle_login');
+
+if (!function_exists('hw_auth_handle_lostpassword')) {
+    function hw_auth_handle_lostpassword() {
+        $back = hw_auth_lostpassword_url();
+        $fail = static function (string $code) use ($back) {
+            wp_safe_redirect(add_query_arg('error', $code, $back));
+            exit;
+        };
+
+        if (!isset($_POST['hw_lostpassword_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash((string) $_POST['hw_lostpassword_nonce'])), 'hw_lostpassword')) {
+            $fail('failed');
+        }
+        if (function_exists('hw_rate_limit_allow') && !hw_rate_limit_allow('auth_lostpassword', 5, 900)) {
+            $fail('limited');
+        }
+        $login = isset($_POST['user_login']) ? sanitize_text_field(wp_unslash((string) $_POST['user_login'])) : '';
+        if ($login === '') {
+            $fail('missing');
+        }
+        if (!function_exists('hw_account_outbound_mail_configured') || !hw_account_outbound_mail_configured()) {
+            $fail('mail');
+        }
+
+        $_POST['user_login'] = $login;
+        $result = retrieve_password($login);
+        if (is_wp_error($result)) {
+            $code = $result->get_error_code();
+            if (in_array($code, ['invalidcombo', 'invalid_email', 'empty_username'], true)) {
+                $fail('unknown');
+            }
+            $fail('failed');
+        }
+        wp_safe_redirect(add_query_arg('checkemail', 'confirm', hw_auth_login_url()));
+        exit;
+    }
+}
+add_action('admin_post_nopriv_hw_lostpassword', 'hw_auth_handle_lostpassword');
+add_action('admin_post_hw_lostpassword', 'hw_auth_handle_lostpassword');
 
 if (!function_exists('hw_auth_handle_register')) {
     function hw_auth_handle_register() {
@@ -410,10 +922,63 @@ if (!function_exists('hw_auth_handle_register')) {
             $fail('failed');
         }
 
-        // Email verification is wired by HearthWriteAccountSafety's user_register hook.
-        wp_safe_redirect(add_query_arg('registered', '1', function_exists('hw_global_nav_urls') ? (hw_global_nav_urls()['login'] ?? wp_login_url()) : wp_login_url()));
+        $delivery = (string) get_user_meta((int) $user_id, 'hw_email_verify_delivery', true);
+        $requested = hw_auth_requested_redirect('post');
+        $dest = $requested !== '' ? $requested : home_url('/');
+
+        remove_action('wp_login_failed', 'hw_auth_login_failed_redirect', 10);
+        $signed = wp_signon(
+            [
+                'user_login'    => $username,
+                'user_password' => $password,
+                'remember'      => true,
+            ],
+            is_ssl()
+        );
+        add_action('wp_login_failed', 'hw_auth_login_failed_redirect', 10, 2);
+
+        if (is_wp_error($signed)) {
+            $args = ['registered' => '1'];
+            if ($delivery === 'sent') {
+                $args['verify'] = 'sent';
+            }
+            $url = add_query_arg($args, hw_auth_login_url());
+            if ($requested !== '') {
+                $url = add_query_arg('redirect_to', $requested, $url);
+            }
+            wp_safe_redirect($url);
+            exit;
+        }
+
+        wp_safe_redirect(add_query_arg('hw_welcome', '1', $dest));
         exit;
     }
 }
 add_action('admin_post_nopriv_hw_register', 'hw_auth_handle_register');
 add_action('admin_post_hw_register', 'hw_auth_handle_register');
+
+if (!function_exists('hw_auth_render_welcome_banner')) {
+    function hw_auth_render_welcome_banner() {
+        static $done = false;
+        if ($done || is_admin() || !is_user_logged_in()) {
+            return;
+        }
+        if (!isset($_GET['hw_welcome']) || (string) wp_unslash($_GET['hw_welcome']) !== '1') {
+            return;
+        }
+        $done = true;
+        $delivery = (string) get_user_meta(get_current_user_id(), 'hw_email_verify_delivery', true);
+        $dismiss = remove_query_arg('hw_welcome');
+        ?>
+        <div class="hw-auth-welcome" role="status">
+            <p class="hw-auth-welcome__title"><?php esc_html_e('You’re in. Welcome to Hearthwrite.', 'default'); ?></p>
+            <?php if ($delivery === 'sent') : ?>
+                <p class="hw-auth-welcome__note"><?php esc_html_e('We sent a verification link to your email. You’ll need it before importing stories or posting jobs — you can read and explore now.', 'default'); ?></p>
+            <?php endif; ?>
+            <p class="hw-auth-welcome__dismiss"><a href="<?php echo esc_url($dismiss); ?>"><?php esc_html_e('Continue', 'default'); ?></a></p>
+        </div>
+        <?php
+    }
+}
+add_action('wp_body_open', 'hw_auth_render_welcome_banner', 6);
+add_action('wp_footer', 'hw_auth_render_welcome_banner', 1);

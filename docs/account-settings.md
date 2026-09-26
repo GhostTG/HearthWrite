@@ -55,8 +55,33 @@ Guests: Explicit hidden from Explore by default. Mature shown unless opted out.
 |------|---------|
 | `hw_email_verified` | `1` verified · `0` must confirm · empty = grandfathered (treated verified) |
 | `hw_email_verify_token` / `hw_email_verify_sent_at` | Link `?hw_verify_email=&uid=` |
+| `hw_email_verify_delivery` | `sent` · `failed` · `unconfigured` — set on `user_register` |
 
-New registrations get `0` + verification email. **Gates:** Create Story import (`hw_import_check_auth`), chapter import parse, peer Job Board post (`hw_calling_create_peer`).
+New registrations get `hw_email_verified=0`. A verification email is sent only when outbound mail is configured (`hw_account_outbound_mail_configured()`). Otherwise delivery is `unconfigured` and the UI does not claim a message was sent.
+
+Mail counts as configured when any of these is true:
+
+- constant `HW_OUTBOUND_MAIL`
+- filter `hw_account_outbound_mail_configured` returns non-null
+- constant `HW_SMTP_HOST` or `SMTP_HOST`
+- option `hw_outbound_mail` = `1`
+- WP Mail SMTP (mailer other than PHP `mail`), FluentSMTP, Post SMTP, or Easy WP SMTP options are present
+
+**Not a login gate.** Closed-beta registration (`admin-post` `hw_register` in `HearthWriteAuth.php`) signs the user in with `wp_signon` and redirects home, or to a safe front-end `redirect_to`, with `?hw_welcome=1`. If sign-on fails, `/login/?registered=1` says to log in now. The soft “check your email” line appears only when delivery is `sent`.
+
+**Gates:** Create Story import (`hw_import_check_auth`), chapter import parse, peer Job Board post (`hw_calling_create_peer`).
+
+## Branded auth URLs
+
+`HearthWriteAuth.php` is loaded on every request (not only `/login/` and `/register/`).
+
+| Filter | Guest front-end target |
+|--------|------------------------|
+| `login_url` | `hw_auth_login_url()` (`/login/`) |
+| `register_url` | `hw_auth_register_url()` (`/register/`) |
+| `lostpassword_url` | `/login/?action=lostpassword` |
+
+`wp_login_url()` keeps the core `wp-login.php` URL when `$force_reauth` is set, when `is_admin()` (wp-admin `auth_redirect` and the interim session iframe), or when the user is already logged in. Guest GET requests to `wp-login.php` for `login`, `register`, and `lostpassword` redirect to those branded URLs. POST, logout, reset-password (`rp` / `resetpass`), `reauth`, `interim-login`, and redirects into `wp-admin` stay on core so site owners can still open `/wp-admin/`. Branded login posts to `admin-post.php?action=hw_login` and can return capable users to `wp-admin`.
 
 ## Audit & rate limits
 

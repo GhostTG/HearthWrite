@@ -13,9 +13,10 @@ if (!defined('ABSPATH')) exit;
  *
  * Canonical order when flag is true:
  *   Icons → Core → Ratings → Discussion → Story Hero → Tracking → Metrics
- * Always from child: Global Nav. Author Dashboard, Settings hub, RPG
- * profile, Arena/Job Board hub UI, progression medals, story/chapter HTML,
- * and first-class social v2 are lazy-loaded (see kchw_hw_load_* /
+ * Always from child: Global Nav, Auth gate (branded login URL filters must
+ * run on every request). Author Dashboard, Settings hub, RPG profile,
+ * Arena/Job Board hub UI, progression medals, story/chapter HTML, and
+ * first-class social v2 are lazy-loaded (see kchw_hw_load_* /
  * hw_*_load_render in this file).
  *
  * See docs/backend-platform.md
@@ -672,7 +673,12 @@ add_action('wp', static function () {
 }, 1);
 
 /**
- * Auth gate (/login/ + /register/) — lazy-loaded. P-AUTH.
+ * Auth gate — always loaded.
+ *
+ * login_url / register_url / lostpassword_url, the guest wp-login.php
+ * redirect, and the post-register welcome banner have to run on Explore,
+ * Messages, Arena, and the rest of the front. Styles and shortcode markup
+ * still render only on /login/ and /register/.
  */
 if (!function_exists('kchw_hw_load_auth')) {
     function kchw_hw_load_auth() {
@@ -686,50 +692,7 @@ if (!function_exists('kchw_hw_load_auth')) {
     }
 }
 
-if (!function_exists('kchw_hw_auth_request_needs_load')) {
-    function kchw_hw_auth_request_needs_load() {
-        return kchw_hw_request_path_has_segment('login')
-            || kchw_hw_request_path_has_segment('register');
-    }
-}
-
-if (kchw_hw_auth_request_needs_load()) {
-    kchw_hw_load_auth();
-}
-
-add_action('init', static function () {
-    if (function_exists('hw_auth_login_shortcode')) {
-        return;
-    }
-    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
-    if ($action === 'hw_register') {
-        kchw_hw_load_auth();
-    }
-}, 0);
-
-add_action('wp', static function () {
-    if (function_exists('hw_auth_login_shortcode')) {
-        return;
-    }
-    if (is_admin() && !wp_doing_ajax()) {
-        return;
-    }
-    if (!is_singular()) {
-        return;
-    }
-    $post = get_queried_object();
-    if (!($post instanceof WP_Post)) {
-        return;
-    }
-    if (
-        $post->post_name === 'login'
-        || $post->post_name === 'register'
-        || has_shortcode((string) $post->post_content, 'hearthwrite_login')
-        || has_shortcode((string) $post->post_content, 'hearthwrite_register')
-    ) {
-        kchw_hw_load_auth();
-    }
-}, 1);
+kchw_hw_load_auth();
 
 /**
  * Wallet hub (/wallet/) — lazy-loaded.
