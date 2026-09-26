@@ -1238,7 +1238,7 @@
 /* STANDARD: exactly 1920 — compact hero + mid Also chips */
 @media (min-width: 1920px) and (max-width: 1920px) {
   .hw-evening-desk__table {
-    grid-template-columns: minmax(0, 1.65fr) minmax(16.5rem, 0.9fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(17.5rem, 1fr);
     gap: 0.5rem;
   }
 
@@ -1327,6 +1327,17 @@
   .hw-evening-desk__prompt-art .hw-weekly-prompt-panel__door {
     max-width: min(58%, 12rem);
   }
+
+  /* Wider side column: let the prompt text use the extra room instead of
+     staying pinned to the 13.25rem/13.5rem caps that made it look squished. */
+  .hw-evening-desk__prompt-body {
+    max-width: min(56%, 16rem);
+  }
+
+  .hw-evening-desk__prompt .hw-evening-desk__side-title,
+  .hw-evening-desk__prompt .hw-evening-desk__quote {
+    max-width: 16rem;
+  }
 }
 
 @media (min-width: 1921px) {
@@ -1362,6 +1373,13 @@
   .hw-evening-desk__deck {
     -webkit-line-clamp: 2;
     font-size: 0.92rem;
+  }
+
+  /* Night window scales up with the larger card instead of staying at the
+     15rem/19rem caps that look tiny on wide desktops. */
+  .hw-evening-desk__night-inset {
+    width: min(58%, 26rem);
+    height: min(104%, 36rem);
   }
 
   .hw-evening-desk__streak {
