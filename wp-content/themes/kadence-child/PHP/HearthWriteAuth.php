@@ -65,12 +65,45 @@ if (!function_exists('hw_auth_is_page')) {
    Page bootstrap
 ------------------------------------------------------------------------- */
 
+if (!function_exists('hw_auth_public_query')) {
+    /**
+     * Public query argument on branded auth pages, the welcome flash, or wp-login.php.
+     *
+     * These are guest GETs. WordPress does not issue a nonce for them.
+     *
+     * @param string $key
+     */
+    function hw_auth_public_query($key) {
+        $key = (string) $key;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Guest GET navigation query; no nonce is issued.
+        if ($key === '' || !isset($_GET[$key]) || is_array($_GET[$key])) {
+            return '';
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Guest GET navigation query; no nonce is issued.
+        return sanitize_text_field(wp_unslash((string) $_GET[$key]));
+    }
+}
+
+if (!function_exists('hw_auth_server_text')) {
+    /**
+     * Single-line server value used for method and path checks.
+     *
+     * @param string $key
+     */
+    function hw_auth_server_text($key) {
+        if (!isset($_SERVER[$key]) || is_array($_SERVER[$key])) {
+            return '';
+        }
+        return sanitize_text_field(wp_unslash((string) $_SERVER[$key]));
+    }
+}
+
 if (!function_exists('hw_auth_request_path_is_gate')) {
     /**
      * True when the request URI is /login/ or /register/ (pretty permalinks).
      */
     function hw_auth_request_path_is_gate() {
-        $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $uri = hw_auth_server_text('REQUEST_URI');
         $path = (string) (wp_parse_url($uri, PHP_URL_PATH) ?: '');
         $path = '/' . trim($path, '/') . '/';
         return (bool) preg_match('#/(login|register)/#i', $path);
@@ -133,7 +166,7 @@ if (!function_exists('hw_auth_enqueue_assets')) {
         if (is_admin()) {
             return;
         }
-        $welcome = isset($_GET['hw_welcome']) && (string) wp_unslash($_GET['hw_welcome']) === '1';
+        $welcome = hw_auth_public_query('hw_welcome') === '1';
         if (!hw_auth_is_page() && !$welcome) {
             return;
         }
@@ -180,7 +213,7 @@ if (!function_exists('hw_auth_redirect_logged_in')) {
             return;
         }
         $target = home_url('/');
-        $requested = isset($_GET['redirect_to']) ? wp_unslash((string) $_GET['redirect_to']) : '';
+        $requested = hw_auth_public_query('redirect_to');
         if ($requested !== '') {
             $valid = wp_validate_redirect($requested, home_url('/'));
             if ($valid) {
@@ -202,7 +235,7 @@ if (!function_exists('hw_auth_login_shortcode')) {
         if (is_user_logged_in()) {
             return '';
         }
-        $action = isset($_GET['action']) ? sanitize_key((string) wp_unslash($_GET['action'])) : '';
+        $action = sanitize_key(hw_auth_public_query('action'));
         if ($action === 'lostpassword') {
             return hw_auth_lostpassword_markup();
         }
@@ -275,7 +308,7 @@ if (!function_exists('hw_auth_register_shortcode')) {
         }
         $login_url = hw_auth_login_url();
         $redirect = hw_auth_requested_redirect('get');
-        $error = isset($_GET['error']) ? sanitize_key(wp_unslash((string) $_GET['error'])) : '';
+        $error = sanitize_key(hw_auth_public_query('error'));
 
         $messages = [
             'email'        => __('That email doesn’t look right.', 'default'),
@@ -421,12 +454,12 @@ if (!function_exists('hw_auth_requested_redirect')) {
      * @param string $source      get|post
      * @param bool   $allow_admin Keep wp-admin / wp-login.php targets.
      */
-    function hw_auth_requested_redirect($source, $allow_admin = false) {
+    function hw_auth_requested_redirect($source, $allow_admin = false, $posted = '') {
         $raw = '';
-        if ($source === 'post' && isset($_POST['redirect_to'])) {
-            $raw = (string) wp_unslash($_POST['redirect_to']);
-        } elseif (isset($_GET['redirect_to'])) {
-            $raw = (string) wp_unslash($_GET['redirect_to']);
+        if ($source === 'post') {
+            $raw = is_string($posted) ? $posted : '';
+        } else {
+            $raw = hw_auth_public_query('redirect_to');
         }
         if ($raw === '' || (!$allow_admin && hw_auth_url_targets_admin($raw))) {
             return '';
@@ -511,10 +544,10 @@ if (!function_exists('hw_auth_is_background_request')) {
 
 if (!function_exists('hw_auth_login_screen_action')) {
     function hw_auth_login_screen_action() {
-        if (isset($_GET['checkemail']) && (string) wp_unslash($_GET['checkemail']) !== '') {
+        if (hw_auth_public_query('checkemail') !== '') {
             return 'checkemail';
         }
-        $action = isset($_REQUEST['action']) ? sanitize_key((string) wp_unslash($_REQUEST['action'])) : 'login';
+        $action = sanitize_key(hw_auth_public_query('action'));
         return $action !== '' ? $action : 'login';
     }
 }
@@ -526,14 +559,14 @@ if (!function_exists('hw_auth_login_request_should_passthrough')) {
      * password reset links, and confirm-admin-email.
      */
     function hw_auth_login_request_should_passthrough() {
-        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper((string) $_SERVER['REQUEST_METHOD']) : 'GET';
+        $method = strtoupper(hw_auth_server_text('REQUEST_METHOD'));
         if ($method !== 'GET' && $method !== 'HEAD') {
             return true;
         }
         if (is_user_logged_in()) {
             return true;
         }
-        if (!empty($_REQUEST['interim-login']) || !empty($_REQUEST['reauth']) || !empty($_REQUEST['customize-login']) || !empty($_REQUEST['key'])) {
+        if (hw_auth_public_query('interim-login') !== '' || hw_auth_public_query('reauth') !== '' || hw_auth_public_query('customize-login') !== '' || hw_auth_public_query('key') !== '') {
             return true;
         }
         $action = hw_auth_login_screen_action();
@@ -550,7 +583,7 @@ if (!function_exists('hw_auth_login_request_should_passthrough')) {
             return true;
         }
         if ($action === 'login') {
-            $redirect = isset($_REQUEST['redirect_to']) ? (string) wp_unslash($_REQUEST['redirect_to']) : '';
+            $redirect = hw_auth_public_query('redirect_to');
             if (hw_auth_url_targets_admin($redirect)) {
                 return true;
             }
@@ -565,7 +598,7 @@ if (!function_exists('hw_auth_redirect_core_login_screen')) {
             return;
         }
         $action = hw_auth_login_screen_action();
-        $redirect = isset($_REQUEST['redirect_to']) ? (string) wp_unslash($_REQUEST['redirect_to']) : '';
+        $redirect = hw_auth_public_query('redirect_to');
 
         if ($action === 'register') {
             $url = hw_auth_register_url();
@@ -578,8 +611,9 @@ if (!function_exists('hw_auth_redirect_core_login_screen')) {
 
         if ($action === 'lostpassword' || $action === 'retrievepassword') {
             $url = hw_auth_lostpassword_url();
-            if (!empty($_GET['error'])) {
-                $url = add_query_arg('error', sanitize_key((string) wp_unslash($_GET['error'])), $url);
+            $error = sanitize_key(hw_auth_public_query('error'));
+            if ($error !== '') {
+                $url = add_query_arg('error', $error, $url);
             }
             wp_safe_redirect($url);
             exit;
@@ -592,13 +626,14 @@ if (!function_exists('hw_auth_redirect_core_login_screen')) {
                 $args['redirect_to'] = $valid;
             }
         }
-        if (isset($_GET['checkemail']) && (string) wp_unslash($_GET['checkemail']) !== '') {
-            $args['checkemail'] = sanitize_key((string) wp_unslash($_GET['checkemail']));
+        $checkemail = sanitize_key(hw_auth_public_query('checkemail'));
+        if ($checkemail !== '') {
+            $args['checkemail'] = $checkemail;
         }
-        if (!empty($_GET['loggedout'])) {
+        if (hw_auth_public_query('loggedout') !== '') {
             $args['loggedout'] = '1';
         }
-        if (isset($_GET['registered']) && (string) wp_unslash($_GET['registered']) === '1') {
+        if (hw_auth_public_query('registered') === '1') {
             $args['registered'] = '1';
         }
         $url = hw_auth_login_url();
@@ -642,10 +677,18 @@ if (!function_exists('hw_auth_login_failed_redirect')) {
         if (hw_auth_is_background_request()) {
             return;
         }
-        if (!empty($_REQUEST['interim-login']) || !empty($_REQUEST['reauth']) || !empty($_REQUEST['customize-login'])) {
+        // Core wp-login.php does not send a nonce. Interim/reauth must stay on that screen.
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended -- Core login POST; no nonce field exists.
+        $interim = isset($_POST['interim-login']) ? sanitize_text_field(wp_unslash((string) $_POST['interim-login'])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Core login POST; no nonce field exists.
+        $reauth_post = isset($_POST['reauth']) ? sanitize_text_field(wp_unslash((string) $_POST['reauth'])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Core login POST; no nonce field exists.
+        $customize = isset($_POST['customize-login']) ? sanitize_text_field(wp_unslash((string) $_POST['customize-login'])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Core login POST; no nonce field exists.
+        $redirect = isset($_POST['redirect_to']) ? esc_url_raw(wp_unslash((string) $_POST['redirect_to'])) : '';
+        if ($interim !== '' || $reauth_post !== '' || hw_auth_public_query('reauth') !== '' || $customize !== '') {
             return;
         }
-        $redirect = isset($_POST['redirect_to']) ? (string) wp_unslash($_POST['redirect_to']) : '';
         hw_auth_redirect_to_login('failed', $redirect);
     }
 }
@@ -660,23 +703,23 @@ if (!function_exists('hw_auth_login_notice')) {
      * @return array{text:string,tone:string}
      */
     function hw_auth_login_notice() {
-        $verify_sent = isset($_GET['verify']) && (string) wp_unslash($_GET['verify']) === 'sent';
-        if (isset($_GET['registered']) && (string) wp_unslash($_GET['registered']) === '1') {
+        $verify_sent = hw_auth_public_query('verify') === 'sent';
+        if (hw_auth_public_query('registered') === '1') {
             $text = $verify_sent
                 ? __('You’re signed up — log in now. We also sent a verification link; you’ll need it before importing stories or posting jobs.', 'default')
                 : __('You’re signed up — log in now.', 'default');
             return ['text' => $text, 'tone' => 'ok'];
         }
-        if (isset($_GET['checkemail']) && sanitize_key((string) wp_unslash($_GET['checkemail'])) === 'confirm') {
+        if (sanitize_key(hw_auth_public_query('checkemail')) === 'confirm') {
             return [
                 'text' => __('Reset link sent. Check your inbox.', 'default'),
                 'tone' => 'ok',
             ];
         }
-        if (!empty($_GET['loggedout'])) {
+        if (hw_auth_public_query('loggedout') !== '') {
             return ['text' => __('You’re logged out.', 'default'), 'tone' => 'ok'];
         }
-        $login = isset($_GET['login']) ? sanitize_key((string) wp_unslash($_GET['login'])) : '';
+        $login = sanitize_key(hw_auth_public_query('login'));
         if ($login === 'limited') {
             return ['text' => __('Too many attempts. Please wait a moment and try again.', 'default'), 'tone' => 'err'];
         }
@@ -689,7 +732,7 @@ if (!function_exists('hw_auth_login_notice')) {
 
 if (!function_exists('hw_auth_lostpassword_markup')) {
     function hw_auth_lostpassword_markup() {
-        $error = isset($_GET['error']) ? sanitize_key((string) wp_unslash($_GET['error'])) : '';
+        $error = sanitize_key(hw_auth_public_query('error'));
         $mail_ready = function_exists('hw_account_outbound_mail_configured') && hw_account_outbound_mail_configured();
         $messages = [
             'mail'       => __('Password reset by email isn’t available on this site right now.', 'default'),
@@ -846,7 +889,11 @@ if (!function_exists('hw_auth_login_destination')) {
 
 if (!function_exists('hw_auth_handle_login')) {
     function hw_auth_handle_login() {
-        $requested = isset($_POST['redirect_to']) ? (string) wp_unslash($_POST['redirect_to']) : '';
+        if (!isset($_POST['hw_login_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash((string) $_POST['hw_login_nonce'])), 'hw_login')) {
+            hw_auth_redirect_to_login('failed', '');
+        }
+
+        $requested = isset($_POST['redirect_to']) ? esc_url_raw(wp_unslash((string) $_POST['redirect_to'])) : '';
         $back = wp_validate_redirect($requested, '');
 
         if (is_user_logged_in()) {
@@ -854,15 +901,14 @@ if (!function_exists('hw_auth_handle_login')) {
             wp_safe_redirect(hw_auth_login_destination($user, $requested));
             exit;
         }
-        if (!isset($_POST['hw_login_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash((string) $_POST['hw_login_nonce'])), 'hw_login')) {
-            hw_auth_redirect_to_login('failed', $back);
-        }
         if (function_exists('hw_rate_limit_allow') && !hw_rate_limit_allow('auth_login', 10, 900)) {
             hw_auth_redirect_to_login('limited', $back);
         }
 
-        $login = isset($_POST['user_login']) ? (string) wp_unslash($_POST['user_login']) : '';
+        $login = isset($_POST['user_login']) ? sanitize_text_field(wp_unslash((string) $_POST['user_login'])) : '';
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Password must be passed through unchanged.
         $password = isset($_POST['user_pass']) ? (string) wp_unslash($_POST['user_pass']) : '';
+        $remember = isset($_POST['rememberme']) && sanitize_text_field(wp_unslash((string) $_POST['rememberme'])) === 'forever';
         if (trim($login) === '' || $password === '') {
             hw_auth_redirect_to_login('failed', $back);
         }
@@ -872,7 +918,7 @@ if (!function_exists('hw_auth_handle_login')) {
             [
                 'user_login'    => $login,
                 'user_password' => $password,
-                'remember'      => !empty($_POST['rememberme']),
+                'remember'      => $remember,
             ],
             is_ssl()
         );
@@ -910,7 +956,6 @@ if (!function_exists('hw_auth_handle_lostpassword')) {
             $fail('mail');
         }
 
-        $_POST['user_login'] = $login;
         $result = retrieve_password($login);
         if (is_wp_error($result)) {
             $code = $result->get_error_code();
@@ -949,6 +994,7 @@ if (!function_exists('hw_auth_handle_register')) {
 
         $username = isset($_POST['user_login']) ? sanitize_user(wp_unslash((string) $_POST['user_login']), true) : '';
         $email    = isset($_POST['user_email']) ? sanitize_email(wp_unslash((string) $_POST['user_email'])) : '';
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Password must be passed through unchanged.
         $password = isset($_POST['user_pass']) ? (string) wp_unslash($_POST['user_pass']) : '';
 
         if ($username === '' || mb_strlen($username) > 60 || username_exists($username)) {
@@ -976,7 +1022,8 @@ if (!function_exists('hw_auth_handle_register')) {
         }
 
         $delivery = (string) get_user_meta((int) $user_id, 'hw_email_verify_delivery', true);
-        $requested = hw_auth_requested_redirect('post');
+        $posted_redirect = isset($_POST['redirect_to']) ? esc_url_raw(wp_unslash((string) $_POST['redirect_to'])) : '';
+        $requested = hw_auth_requested_redirect('post', false, $posted_redirect);
         $dest = $requested !== '' ? $requested : home_url('/');
 
         remove_action('wp_login_failed', 'hw_auth_login_failed_redirect', 10);
@@ -1016,7 +1063,7 @@ if (!function_exists('hw_auth_render_welcome_banner')) {
         if ($done || is_admin() || !is_user_logged_in()) {
             return;
         }
-        if (!isset($_GET['hw_welcome']) || (string) wp_unslash($_GET['hw_welcome']) !== '1') {
+        if (hw_auth_public_query('hw_welcome') !== '1') {
             return;
         }
         $done = true;
