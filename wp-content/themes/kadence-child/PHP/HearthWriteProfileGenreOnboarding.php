@@ -174,7 +174,10 @@ if (!function_exists('hw_profile_render_genre_onboarding')) {
             modal.hidden=false;
             if(backdrop) backdrop.hidden=false;
             document.documentElement.classList.add('hw-profile-genre-onboard-open');
-            var focusEl=modal.querySelector('[data-hw-genre-tile], button');
+            /* Hold the marquee still so the first tap lands on a chip. */
+            hoverPaused=true;
+            root.classList.add('is-paused');
+            var focusEl=modal.querySelector('[data-hw-genre-tile]:not([data-hw-genre-decorative]), [data-hw-genre-onboard-close]');
             if(focusEl) focusEl.focus();
           }
           function closeModal(){
@@ -301,35 +304,56 @@ if (!function_exists('hw_profile_render_genre_onboarding')) {
               }
               paint();
             }, { passive: false });
-            rail.addEventListener('pointerdown', function(e){
-              if(e.button !== 0 && e.pointerType === 'mouse') return;
-              if(e.target && e.target.closest && e.target.closest('.hw-profile-genre-onboard__tile')){
-                /* Allow tile click; still enable drag if they move */
+            function endDrag(e){
+              if(!drag.active || (e && e.pointerId !== drag.pointerId)) return;
+              drag.active = false;
+              root.classList.remove('is-dragging');
+              if(!hoverPaused) root.classList.remove('is-paused');
+              window.removeEventListener('pointermove', onPointerMove);
+              window.removeEventListener('pointerup', onPointerUp);
+              window.removeEventListener('pointercancel', onPointerUp);
+            }
+            function onPointerMove(e){
+              if(!drag.active || e.pointerId !== drag.pointerId) return;
+              var dx = e.clientX - drag.startX;
+              /* Ignore click jitter. Sliding earlier shifts the chip off the cursor and cancels the click. */
+              if(!drag.moved){
+                if(Math.abs(dx) <= 8) return;
+                drag.moved = true;
               }
+              offset = drag.startOffset - dx;
+              paint();
+            }
+            function onPointerUp(e){
+              var wasDrag = drag.moved;
+              endDrag(e);
+              if(!e || e.type === 'pointercancel'){
+                drag.moved = false;
+                return;
+              }
+              /* Click is dispatched after pointerup. If it never comes, don't swallow the next tap. */
+              if(wasDrag){
+                window.setTimeout(function(){ drag.moved = false; }, 0);
+              }
+            }
+            rail.addEventListener('pointerdown', function(e){
+              if(drag.active) return;
+              if(e.button !== 0 && e.pointerType === 'mouse') return;
               drag.active = true;
               drag.pointerId = e.pointerId;
               drag.startX = e.clientX;
               drag.startOffset = offset;
               drag.moved = false;
               root.classList.add('is-paused', 'is-dragging');
-              try { rail.setPointerCapture(e.pointerId); } catch (err) {}
+              /*
+               * Do not setPointerCapture here. Capturing on pointerdown retargets the
+               * subsequent click to the rail, so genre buttons never toggle.
+               * Window listeners cover a drag that leaves the rail.
+               */
+              window.addEventListener('pointermove', onPointerMove);
+              window.addEventListener('pointerup', onPointerUp);
+              window.addEventListener('pointercancel', onPointerUp);
             });
-            rail.addEventListener('pointermove', function(e){
-              if(!drag.active || e.pointerId !== drag.pointerId) return;
-              var dx = e.clientX - drag.startX;
-              if(Math.abs(dx) > 4) drag.moved = true;
-              offset = drag.startOffset - dx;
-              paint();
-            });
-            function endDrag(e){
-              if(!drag.active || (e && e.pointerId !== drag.pointerId)) return;
-              drag.active = false;
-              root.classList.remove('is-dragging');
-              if(!hoverPaused) root.classList.remove('is-paused');
-              try { rail.releasePointerCapture(drag.pointerId); } catch (err) {}
-            }
-            rail.addEventListener('pointerup', endDrag);
-            rail.addEventListener('pointercancel', endDrag);
             /* Prevent accidental tile toggle after a drag scrub */
             rail.addEventListener('click', function(e){
               if(drag.moved){
