@@ -163,6 +163,40 @@ add_filter('language_attributes', static function ($output) {
     return trim($output) . ' ' . $attr;
 }, 20);
 
+/**
+ * Paint ivory on hub canvases before stylesheets arrive.
+ * Ember only — cinder/midnight/parchment stay free to go dark via theme packs.
+ * Library, messages, notifications, story, and chapter are not ivory hubs.
+ */
+add_action('wp_head', static function () {
+    if (is_admin()) {
+        return;
+    }
+    $theme = function_exists('hw_ui_theme_current') ? hw_ui_theme_current() : 'ember';
+    if ($theme !== 'ember') {
+        return;
+    }
+
+    $ivory = false;
+    if (function_exists('hw_homepage_react_shell_active') && hw_homepage_react_shell_active()) {
+        $ivory = true;
+    } elseif (function_exists('hw_explore_react_shell_active') && hw_explore_react_shell_active()) {
+        $ivory = true;
+    } elseif (function_exists('hw_collections_react_shell_active') && hw_collections_react_shell_active()) {
+        $ivory = true;
+    } else {
+        $which = isset($GLOBALS['hw_social_react_shell']) ? (string) $GLOBALS['hw_social_react_shell'] : '';
+        if ($which === 'communities' || $which === 'feed') {
+            $ivory = true;
+        }
+    }
+    if (!$ivory) {
+        return;
+    }
+
+    echo "<style id=\"hw-ivory-hub-canvas\">html,body{background-color:#f7f3ed}</style>\n";
+}, 0);
+
 add_action('wp_ajax_hw_ui_theme_save', static function () {
     check_ajax_referer('hw_story_nonce', 'nonce');
     if (!is_user_logged_in()) {

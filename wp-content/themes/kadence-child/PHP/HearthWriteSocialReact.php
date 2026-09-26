@@ -410,7 +410,7 @@ add_action('wp_enqueue_scripts', static function () {
         wp_enqueue_style(
             'kchw-hw-social-react-shell',
             trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteSocialReactShell.css',
-            [],
+            ['kchw-hw-global-nav'],
             (string) filemtime($shell_css)
         );
     }
