@@ -681,7 +681,7 @@ add_action('wp', static function () {
  * still render only on /login/ and /register/.
  */
 if (!function_exists('kchw_hw_load_auth')) {
-    function kchw_hw_load_auth() {
+    function kchw_hw_load_auth(): void {
         static $loaded = false;
         if ($loaded || function_exists('hw_auth_login_shortcode')) {
             $loaded = true;

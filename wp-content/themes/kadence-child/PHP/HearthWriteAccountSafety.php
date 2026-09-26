@@ -172,8 +172,10 @@ if (!function_exists('hw_account_outbound_mail_configured')) {
      * Closed-beta droplets often have no MTA. PHP mail() returning true is not
      * treated as proof. Set HW_OUTBOUND_MAIL, the hw_account_outbound_mail_configured
      * filter, HW_SMTP_HOST / SMTP_HOST, option hw_outbound_mail=1, or an SMTP plugin.
+     *
+     * @return bool
      */
-    function hw_account_outbound_mail_configured() {
+    function hw_account_outbound_mail_configured(): bool {
         if (defined('HW_OUTBOUND_MAIL')) {
             return (bool) HW_OUTBOUND_MAIL;
         }
