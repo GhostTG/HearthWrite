@@ -165,12 +165,64 @@ if (!function_exists('hw_account_email_verification_required_message')) {
     }
 }
 
+if (!function_exists('hw_account_outbound_mail_configured')) {
+    /**
+     * Whether this host is expected to deliver mail.
+     *
+     * Closed-beta droplets often have no MTA. PHP mail() returning true is not
+     * treated as proof. Set HW_OUTBOUND_MAIL, the hw_account_outbound_mail_configured
+     * filter, HW_SMTP_HOST / SMTP_HOST, option hw_outbound_mail=1, or an SMTP plugin.
+     *
+     * @return bool
+     */
+    function hw_account_outbound_mail_configured(): bool {
+        if (defined('HW_OUTBOUND_MAIL')) {
+            return (bool) HW_OUTBOUND_MAIL;
+        }
+        $filtered = apply_filters('hw_account_outbound_mail_configured', null);
+        if ($filtered !== null) {
+            return (bool) $filtered;
+        }
+        if ((defined('HW_SMTP_HOST') && HW_SMTP_HOST) || (defined('SMTP_HOST') && SMTP_HOST)) {
+            return true;
+        }
+        $flag = get_option('hw_outbound_mail', '');
+        if ($flag === '1' || $flag === 1 || $flag === true) {
+            return true;
+        }
+        $wpms = get_option('wp_mail_smtp');
+        if (is_array($wpms)) {
+            $mailer = '';
+            if (isset($wpms['mail']['mailer']) && is_string($wpms['mail']['mailer'])) {
+                $mailer = $wpms['mail']['mailer'];
+            } elseif (isset($wpms['mailer']) && is_string($wpms['mailer'])) {
+                $mailer = $wpms['mailer'];
+            }
+            if ($mailer !== '' && $mailer !== 'mail') {
+                return true;
+            }
+        }
+        foreach (['fluentmail-settings', 'postman_options', 'swpsmtp_options'] as $option_name) {
+            if (!empty(get_option($option_name))) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
 if (!function_exists('hw_account_email_send_verification')) {
     /**
      * @return true|WP_Error
      */
     function hw_account_email_send_verification($user_id) {
         $user_id = absint($user_id);
+        if (!hw_account_outbound_mail_configured()) {
+            return new WP_Error(
+                'hw_email_unconfigured',
+                __('Verification email isn’t available on this site right now. You can keep using Hearthwrite.', 'default')
+            );
+        }
         $user = get_userdata($user_id);
         if (!$user || empty($user->user_email)) {
             return new WP_Error('hw_email_missing', __('No email on this account.', 'default'));
@@ -208,7 +260,16 @@ add_action('user_register', static function ($user_id) {
         return;
     }
     update_user_meta($user_id, 'hw_email_verified', '0');
-    hw_account_email_send_verification($user_id);
+    if (!hw_account_outbound_mail_configured()) {
+        update_user_meta($user_id, 'hw_email_verify_delivery', 'unconfigured');
+        return;
+    }
+    $result = hw_account_email_send_verification($user_id);
+    update_user_meta(
+        $user_id,
+        'hw_email_verify_delivery',
+        is_wp_error($result) ? 'failed' : 'sent'
+    );
 }, 20);
 
 add_action('template_redirect', static function () {

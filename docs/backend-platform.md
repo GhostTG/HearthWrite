@@ -32,6 +32,7 @@ Always loaded from child (independent of the flag):
 - `HearthWriteGlobalNav.php`
 - `HearthWriteAccountSafety.php` (email verify, content prefs, account status/privacy/orphan display)
 - `HearthWriteProfileHelpers.php` (profile URLs, avatars, nav titles)
+- `HearthWriteAuth.php` — branded `/login/` + `/register/`, `login_url` / `register_url` / `lostpassword_url` filters, guest `wp-login.php` redirect, post-register auto-login. CSS still enqueues only on the auth pages and on `?hw_welcome=1`. Page bootstrap runs only when the request path is `/login/` or `/register/`.
 
 Lazy-loaded from child (not parsed on every front request):
 
