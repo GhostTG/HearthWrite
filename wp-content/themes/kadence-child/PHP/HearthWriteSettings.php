@@ -674,6 +674,9 @@ if (!function_exists('hw_settings_shortcode')) {
         $email_verified_flash = isset($_GET['hw_email_verified']) ? true : false;
         $email_verified_flag = (string) get_user_meta($uid, 'hw_email_verified', true);
         $needs_email_verify = ($email_verified_flag === '0');
+        $email_verify_mail_ready = function_exists('hw_account_outbound_mail_configured')
+            ? hw_account_outbound_mail_configured()
+            : true;
         $content_prefs = function_exists('hw_account_content_prefs_get')
             ? hw_account_content_prefs_get($uid)
             : ['show_mature' => true, 'show_explicit' => false, 'blur_mature_covers' => true];
@@ -694,8 +697,12 @@ if (!function_exists('hw_settings_shortcode')) {
                 <p class="hw-settings__lead"><?php esc_html_e('Appearance, account security, privacy, notifications, and how your stories are handled if you leave.', 'default'); ?></p>
                 <?php if ($needs_email_verify) : ?>
                     <p class="hw-settings__banner hw-settings__banner--pause">
-                        <?php esc_html_e('Confirm your email to unlock story import and peer Job Board posting.', 'default'); ?>
-                        <button type="button" class="hw-settings__banner-btn" data-hw-settings-resend-verify><?php esc_html_e('Resend verification', 'default'); ?></button>
+                        <?php if ($email_verify_mail_ready) : ?>
+                            <?php esc_html_e('Confirm your email to unlock story import and peer Job Board posting.', 'default'); ?>
+                            <button type="button" class="hw-settings__banner-btn" data-hw-settings-resend-verify><?php esc_html_e('Resend verification', 'default'); ?></button>
+                        <?php else : ?>
+                            <?php esc_html_e('Email verification isn’t available on this site yet. You can read and explore. Import and peer Job Board posting stay locked until mail is turned on and your email is confirmed.', 'default'); ?>
+                        <?php endif; ?>
                     </p>
                 <?php endif; ?>
                 <?php if ($status === 'paused') : ?>
@@ -835,7 +842,7 @@ if (!function_exists('hw_settings_shortcode')) {
                                         · <?php esc_html_e('Verified', 'default'); ?>
                                     <?php endif; ?>
                                 </p>
-                                <?php if ($needs_email_verify) : ?>
+                                <?php if ($needs_email_verify && $email_verify_mail_ready) : ?>
                                     <div class="hw-settings__actions">
                                         <button type="button" class="hw-settings__btn hw-settings__btn--ghost" data-hw-settings-resend-verify><?php esc_html_e('Resend verification email', 'default'); ?></button>
                                         <?php hw_settings_render_field_msg('verify'); ?>
