@@ -94,7 +94,7 @@ if (!function_exists('hw_explore_prepare_react_island_assets')) {
                 wp_enqueue_style(
                     'kchw-hw-explore-react-shell',
                     trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteExploreReactShell.css',
-                    [],
+                    ['kchw-hw-global-nav'],
                     (string) filemtime($shell_css)
                 );
             }
