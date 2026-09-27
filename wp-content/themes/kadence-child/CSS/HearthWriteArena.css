@@ -717,11 +717,11 @@ body.hw-arena-page .entry-content {
   }
 
   .hw-arena__chrome {
-    position: relative; /* phone: containing block for absolute glass prop */
+    position: static; /* glass abs-pos against .hw-arena__hero (just above invite) */
     z-index: 2;
     margin-bottom: 0.15rem;
     /* height follows title/lede — no min-height band under short copy */
-    /* no padding-right for glass - content overlaps the absolute prop */
+    /* no padding-right on chrome â€” only title/lede clear the glass */
     overflow: visible; /* glass may extend near tabs as bg prop; tabs z=6 above */
   }
 
@@ -729,15 +729,15 @@ body.hw-arena-page .entry-content {
    * Higher specificity beats base .hw-arena-hourglass
    * (width:min(15rem,36vw) + bottom:-2.45rem + right:0).
    * bottom:-2.45rem is poison on phone ï¿½ fully reset.
-   * Size: ~10rem absolute top-right background prop (z-index 0); chrome content overlaps it.
+   * Size: ~10rem absolute bg prop (z-index 0) bottom-anchored to hero (just above invite); title/lede clear, tabs overlap.
    */
   .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero {
     display: block !important;
     position: absolute;
-    top: 0;
+    top: auto; /* hero-anchored: bottom near invite; sits a bit higher than chrome-top:0 */
     /* push clearly past the right edge so shift is obvious on ~390px phones */
     right: -1.75rem;
-    bottom: auto;
+    bottom: 0; /* hero bottom = just above .hw-arena__panel invite card */
     left: auto;
     width: 10rem;
     max-width: 10rem;
@@ -746,7 +746,7 @@ body.hw-arena-page .entry-content {
     opacity: 0.78;
     z-index: 0;
     pointer-events: none;
-    overflow: hidden; /* clip glass itself; chrome overflow stays visible */
+    overflow: hidden; /* clip glass itself; hero/chrome overflow stays visible */
   }
 
   .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero .hw-arena-hourglass__svg {
@@ -759,10 +759,11 @@ body.hw-arena-page .entry-content {
   }
 
   .hw-arena__title {
-    /* full-width over the glass prop — no max-width clearance */
+    /* clear/wrap around glass only â€” not tabs/buttons */
     position: relative;
     z-index: 2;
     max-width: none;
+    padding-right: 8.5rem; /* ~10rem glass + right:-1.75rem shift */
     margin-bottom: 0.2rem;
     font-size: clamp(1.05rem, 0.95rem + 1.2vw, 1.2rem);
     line-height: 1.2;
@@ -770,10 +771,11 @@ body.hw-arena-page .entry-content {
   }
 
   .hw-arena__lede {
-    /* full-width over the glass prop — no max-width clearance */
+    /* clear/wrap around glass only â€” not tabs/buttons */
     position: relative;
     z-index: 2;
     max-width: none;
+    padding-right: 8.5rem; /* match title; tabs stay full-bleed over glass */
     margin-bottom: 0;
     font-size: 0.78rem;
     line-height: 1.35;
