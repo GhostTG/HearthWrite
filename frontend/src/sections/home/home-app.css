@@ -76,10 +76,10 @@
 
 .hw-home-first-view {
   /*
-   * Width-only desk scale:
-   *   SMALL    < 1920  — short Popular, larger hero Continue
-   *   STANDARD = 1920  — shorter hero, taller Popular rail
-   *   LARGE    > 1920  — tallest Popular; Continue cover fills book
+   * Width-only desk scale (mirror evening-desk PR #19):
+   *   SMALL    < 981   — short Popular default; phone/tablet layout
+   *   STANDARD 981–1920 — taller Popular rail (continuous band, not exact-1920)
+   *   LARGE    ≥ 1921  — tallest Popular
    */
   --hw-home-popular-h: clamp(12.5rem, 17vh, 15rem);
   display: grid;
@@ -135,8 +135,8 @@
   height: auto;
 }
 
-/* Modal path only — never show hover blurbs on Popular. */
-.hw-home-app .hw-home-popular .hw-story-card__blurb {
+/* Touch/modal path only — desktop Popular restores hover blurbs. */
+.hw-home-app .hw-home-popular--touch .hw-story-card__blurb {
   display: none;
 }
 
@@ -372,8 +372,10 @@
   }
 }
 
-/* STANDARD: exactly 1920 wide — shorter hero, taller Popular */
-@media (min-width: 1920px) and (max-width: 1920px) {
+/* STANDARD: desktop floor through 1920 — taller Popular (continuous band).
+   981 matches evening-desk / PopularRail deskScale; no exact-1920-only gap. */
+@media (min-width: 981px) and (max-width: 1920px) {
+
   .hw-home-app {
     --hw-home-stage: 1760px;
   }
@@ -394,7 +396,7 @@
   }
 }
 
-/* LARGE: wider than 1920 */
+/* LARGE: above 1920. Meets STANDARD at 1920/1921 with no integer-pixel gap. */
 @media (min-width: 1921px) {
   .hw-home-app {
     --hw-home-stage: 1760px;
@@ -416,8 +418,8 @@
   }
 }
 
-/* SMALL short viewports: shrink Popular further so Continue hero grows. */
-@media (max-width: 1919px) and (max-height: 900px) and (min-width: 981px) {
+/* Below-desktop short viewports only (<981). Do not crush STANDARD (981-1920) Popular height. */
+@media (max-width: 980px) and (max-height: 900px) {
   .hw-home-first-view {
     --hw-home-popular-h: clamp(11rem, 18vh, 12.75rem);
   }
