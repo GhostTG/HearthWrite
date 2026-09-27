@@ -464,7 +464,7 @@
 }
 
 
-/* Hover blurb overlay: LARGE desk only (>=1921). STANDARD/mid use navigate mode. */
+/* Hover blurb overlay: LARGE desk only (>=1921). Click opens modal at all widths. */
 .hw-home-popular:not(.hw-home-popular--large) .hw-story-card__blurb {
   display: none;
 }

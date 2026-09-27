@@ -20,7 +20,7 @@ type StoryCardProps = {
    * Explore uses this on mobile only (≤720px); desktop keeps href + hover blurbs.
    */
   onActivate?: (story: CardDTO, origin: DOMRect) => void;
-  /** When false, skip hover blurb overlay (Popular STANDARD / mid desk). Default true when no onActivate. */
+  /** When set, force hover blurb on/off. Default: true if no onActivate, false if onActivate (Explore). Explicit true keeps LARGE Popular blurbs with click-modal. */
   hoverReveal?: boolean;
   /** 0–100. When set, a read-progress bar sits on the cover (Continue). */
   progress?: number;
@@ -67,7 +67,8 @@ export function StoryCard({
   const ratingLabel = formatRating(story.rating);
   const excerpt = (story.excerpt || "").trim();
   const tags = (story.tags ?? []).map((t) => t.trim()).filter(Boolean).slice(0, 4);
-  const allowHoverBlurb = hoverReveal !== false && !onActivate;
+  // Explicit hoverReveal wins so Popular LARGE can keep blurbs while always using onActivate (click→modal).
+  const allowHoverBlurb = hoverReveal !== undefined ? hoverReveal : !onActivate;
   const showBlurb = Boolean(excerpt || tags.length) && allowHoverBlurb;
   const pct =
     typeof progress === "number" && Number.isFinite(progress)
@@ -78,7 +79,7 @@ export function StoryCard({
 
   const card = (
     <a
-      className={`hw-story-card hw-story-card--${density} hw-story-card--layout-${layout}${onActivate ? " hw-story-card--activate" : ""}${!allowHoverBlurb && !onActivate ? " hw-story-card--no-hover" : ""}`}
+      className={`hw-story-card hw-story-card--${density} hw-story-card--layout-${layout}${onActivate && !allowHoverBlurb ? " hw-story-card--activate" : ""}${!allowHoverBlurb && !onActivate ? " hw-story-card--no-hover" : ""}`}
       href={story.url}
       data-hw-story-id={story.id}
       onClick={(event) => {

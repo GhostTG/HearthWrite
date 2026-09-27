@@ -32,9 +32,8 @@ const GAP_PX = 12;
  *   STANDARD: 981–1920      (typical desktop; not exact-1920 only)
  *   LARGE:    width ≥ 1921
  *
- * Story detail modal is mobile-only (<=720px).
- * Hover blurbs / expand: LARGE only (>=1921). STANDARD + smaller desk (above phone):
- * navigate on click — no hover blurb overlay.
+ * Story detail modal: ALL widths (phone + standard + large). Card click opens modal; does not navigate.
+ * Hover blurbs / expand: LARGE only (>=1921). Hover is additive — click still opens modal on large.
  * CARD_HARD_CAP for `small` stays tight; desktop uses standard/large caps (not 3.5rem).
  */
 type DeskScale = "small" | "standard" | "large";
@@ -104,7 +103,7 @@ const META_RESERVE: Record<DeskScale, number> = {
   large: 54,
 };
 
-/** Popular rail: <=720 modal; LARGE hover blurbs; STANDARD/mid click navigates (no hover). */
+/** Popular rail: click->modal all widths; LARGE hover blurbs (additive); touch layout <=720. */
 export function PopularRail({ stories }: PopularRailProps) {
   const visibleCount = useVisibleCount();
   const nativeRail = useMediaMax(720);
@@ -187,14 +186,6 @@ export function PopularRail({ stories }: PopularRailProps) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
-
-  // Detail modal is mobile-only: if the viewport grows past the phone cut while
-  // open (e.g. rotate / resize), dismiss so desktop keeps link navigation.
-  useEffect(() => {
-    if (nativeRail || !open) return;
-    setEntered(false);
-    setOpen(null);
-  }, [nativeRail, open]);
 
   const close = () => {
     setEntered(false);
@@ -310,7 +301,7 @@ export function PopularRail({ stories }: PopularRailProps) {
   return (
     <section
       data-hw-section="home.popular"
-      data-hw-popular-mode={nativeRail ? "modal" : scale === "large" ? "hover" : "navigate"}
+      data-hw-popular-mode={scale === "large" ? "hover" : "modal"}
       className={`hw-home-popular${nativeRail ? " hw-home-popular--touch" : ""} hw-home-popular--${scale}`}
       data-hw-desk-scale={scale}
       aria-label="Popular stories"
@@ -398,11 +389,7 @@ export function PopularRail({ stories }: PopularRailProps) {
                   story={story}
                   layout="rail"
                   hoverReveal={scale === "large"}
-                  onActivate={
-                    nativeRail
-                      ? (s, origin) => setOpen({ story: s, origin })
-                      : undefined
-                  }
+                  onActivate={(s, origin) => setOpen({ story: s, origin })}
                 />
               </div>
             ))}
