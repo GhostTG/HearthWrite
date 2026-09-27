@@ -12,7 +12,7 @@ if (rootEl) {
     .then((payload) => {
       createRoot(rootEl).render(
         <StrictMode>
-          <LibraryApp payload={payload} />
+          <LibraryApp payload={payload} boot={boot} />
         </StrictMode>,
       );
     })

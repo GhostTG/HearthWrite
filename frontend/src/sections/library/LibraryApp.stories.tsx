@@ -17,3 +17,10 @@ export const Assembled: Story = {
 export const Empty: Story = {
   args: { payload: MOCK_LIBRARY_EMPTY },
 };
+
+export const PhoneReading: Story = {
+  args: { payload: MOCK_LIBRARY, forcePhone: true },
+  parameters: {
+    viewport: { defaultViewport: "mobile1" },
+  },
+};

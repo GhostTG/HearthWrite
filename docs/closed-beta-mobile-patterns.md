@@ -40,10 +40,10 @@ Like: AO3 / Kindle / Apple Books.
 Ours: chapter reader.
 Rule: prose-first; side rails hidden; no “coming soon” stubs or ad mocks; tools in bottom sheet; site tabs hidden; bottom actions ≥44px.
 
-### P-LIBRARY — Continue shelf
+### P-LIBRARY — Progress lists
 Like: Kindle library / Wattpad library.
-Ours: Library + Collections phone tiles.
-Rule: cover grid or list with large hit areas; no desktop multi-shelf cram on ≤720.
+Ours: Library phone (max-width 720) matching the progress-list mockup; Collections phone tiles stay as-is.
+Rule: pill tabs Reading / Want to Read / Finished / Dropped / History; section header with a large circular geometric SVG (unique per list), title, story count, sort/filter, and blurb; vertical progress cards (cover left, title/author/genre tags, terracotta bar, chapter + %); footer CTA "Create a list for any mood." with "+ New Custom List" and terracotta/cream geometric art. Do not leave phone Library as a cover grid. Do not clone Collections multi-shelf / horizontal rails. Desktop shelves stay bookshelf rows unless a shared type must change.
 
 ### P-SOCIAL — Community
 Like: Discord mobile / Wattpad conversations (list then room).
