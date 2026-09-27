@@ -2468,14 +2468,7 @@ body.hw-modal-open {
   content: none;
 }
 
-.hw-fan-metrics h3 {
-  margin: 0 0 14px;
-  color: var(--hw-text-strong);
-  font-family: var(--hw-font-display, "Playfair Display", Georgia, serif);
-  font-size: 1.2rem;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-}
+/* Fan Metrics heading removed (stats IA cut) */
 
 .hw-fan-grid {
   display: grid;
@@ -4265,13 +4258,7 @@ body.hw-modal-open {
   display: none !important;
 }
 
-.hw-stats-main > .hw-stat-card:nth-child(4) {
-  border-color: rgba(var(--hw-flame-rgb), 0.2);
-}
-
-.hw-stats-main > .hw-stat-card:nth-child(4) .hw-stat-icon {
-  color: rgba(var(--hw-flame-rgb), 0.95);
-}
+/* removed: primary Views/Followers/Update Frequency cards (stats IA cut) */
 
 /* ============================================================
    FEATURED REVIEW FINAL LAYOUT LOCK

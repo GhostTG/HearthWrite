@@ -536,11 +536,6 @@
     border-radius: 12px !important;
   }
 
-  body.single-story .hw-tab-panel[data-panel="stats"] .hw-fan-metrics h3 {
-    margin: 0 0 0.55rem !important;
-    font-size: 1rem !important;
-  }
-
   body.single-story .hw-tab-panel[data-panel="stats"] .hw-fan-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 0.45rem !important;

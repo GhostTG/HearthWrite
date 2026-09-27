@@ -795,38 +795,7 @@ function hw_story_hero_shortcode_html($atts = []) {
 
                 <div class="hw-stats-main">
 
-                    <div class="hw-stat-card">
-                        <span class="hw-stat-icon">
-                            <?php echo hw_story_hero_safe_icon('eye'); ?>
-                        </span>
-                        <span class="hw-stat-label">Views</span>
-                        <strong><?php echo esc_html($total_views); ?></strong>
-                        <small>Total Reads</small>
-                    </div>
-
-                    <div class="hw-stat-card">
-                        <span class="hw-stat-icon">
-                            <?php echo hw_story_hero_safe_icon('follow'); ?>
-                        </span>
-                        <span class="hw-stat-label">Followers</span>
-                        <strong><?php echo esc_html($follow_count); ?></strong>
-                        <small>Tracking Story</small>
-                    </div>
-
-                    <div class="hw-stat-card">
-                        <span class="hw-stat-icon">
-                            <?php echo hw_story_hero_safe_icon('clock'); ?>
-                        </span>
-                        <span class="hw-stat-label">Update Frequency</span>
-                        <strong>
-                            <?php echo $update_frequency !== null && $update_frequency > 0 ? esc_html($update_frequency) : '&mdash;'; ?>
-                        </strong>
-                        <small><?php echo esc_html($update_frequency_label); ?></small>
-                    </div>
-
                     <div class="hw-fan-metrics">
-
-                        <h3>Fan Metrics</h3>
 
                         <div class="hw-fan-grid">
 
@@ -841,11 +810,11 @@ function hw_story_hero_shortcode_html($atts = []) {
 
                             <div>
                                 <span class="hw-stat-icon">
-                                    <?php echo hw_story_hero_safe_icon('heart'); ?>
+                                    <?php echo hw_story_hero_safe_icon('clock'); ?>
                                 </span>
-                                <strong>Fan Loyalty</strong>
-                                <span><?php echo esc_html(hw_hero_float($story_id, 'hw_fan_loyalty_score', 1)); ?></span>
-                                <small>Avg: <?php echo esc_html(hw_hero_float($story_id, 'hw_avg_fan_loyalty', 1)); ?></small>
+                                <strong>Update Frequency</strong>
+                                <span><?php echo $update_frequency !== null && $update_frequency > 0 ? esc_html($update_frequency) : '&mdash;'; ?></span>
+                                <small><?php echo esc_html($update_frequency_label); ?></small>
                             </div>
 
                             <div>
