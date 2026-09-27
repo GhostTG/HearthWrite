@@ -720,15 +720,16 @@ body.hw-arena-page .entry-content {
     position: relative; /* phone: containing block + clip for prop */
     z-index: 2;
     margin-bottom: 0.45rem;
-    padding-right: 2.85rem; /* 2.15rem prop + ~0.5rem inset + gap */
-    overflow: hidden; /* glass stays in title/lede band â€” never under pills */
+    min-height: 5.1rem; /* room for ~3.35rem prop so overflow:hidden does not clip */
+    padding-right: 4.15rem; /* 3.35rem prop + ~0.5rem inset + gap */
+    overflow: hidden; /* glass stays in title/lede band — never under pills */
   }
 
   /*
    * Higher specificity beats base .hw-arena-hourglass
    * (width:min(15rem,36vw) + bottom:-2.45rem + right:0).
-   * bottom:-2.45rem is poison on phone â€” fully reset.
-   * Size: ~2.15rem corner prop (NOT 2.75rem / title-height art).
+   * bottom:-2.45rem is poison on phone — fully reset.
+   * Size: ~3.35rem corner prop (between #35 clipped ~4.35rem and #37 tiny 2.15rem).
    */
   .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero {
     display: block !important;
@@ -737,9 +738,9 @@ body.hw-arena-page .entry-content {
     right: max(0.5rem, env(safe-area-inset-right, 0px));
     bottom: auto;
     left: auto;
-    width: 2.15rem;
-    max-width: 2.15rem;
-    max-height: 3.25rem;
+    width: 3.35rem;
+    max-width: 3.35rem;
+    max-height: 5.1rem;
     height: auto;
     opacity: 0.78;
     z-index: 0;
@@ -750,9 +751,9 @@ body.hw-arena-page .entry-content {
   .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero .hw-arena-hourglass__svg {
     display: block;
     width: 100%;
-    max-width: 2.15rem;
+    max-width: 3.35rem;
     height: auto;
-    max-height: 3.25rem;
+    max-height: 5.1rem;
     object-fit: contain;
   }
 
