@@ -587,7 +587,21 @@
         try {
           panel.focus({ preventScroll: true });
         } catch (e) {}
-        if (opts.scrollTop !== false) {
+        if (opts.preserveScrollY) {
+          var y = typeof opts.scrollY === 'number' ? opts.scrollY : 0;
+          var restore = function () {
+            window.scrollTo(0, y);
+          };
+          restore();
+          if (typeof window.requestAnimationFrame === 'function') {
+            window.requestAnimationFrame(function () {
+              restore();
+              window.requestAnimationFrame(restore);
+            });
+          } else {
+            setTimeout(restore, 0);
+          }
+        } else if (opts.scrollTop !== false) {
           var hero = root.querySelector('.hw-arena__hero');
           if (hero && typeof hero.scrollIntoView === 'function') {
             hero.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -627,8 +641,14 @@
       if (!state) return;
 
       e.preventDefault();
-      var scrollTop = state.view !== 'hub' || !!state.page || !!state.prompt_id || !!state.entry_id;
-      navigateArena(state, { scrollTop: scrollTop });
+      // Tab / soft-nav (data-hw-arena-nav): keep the user's place on the page.
+      if (link.hasAttribute('data-hw-arena-nav')) {
+        var scrollY = window.scrollY || window.pageYOffset || 0;
+        navigateArena(state, { scrollTop: false, preserveScrollY: true, scrollY: scrollY });
+      } else {
+        var scrollTop = state.view !== 'hub' || !!state.page || !!state.prompt_id || !!state.entry_id;
+        navigateArena(state, { scrollTop: scrollTop });
+      }
     });
 
     window.addEventListener('popstate', function () {
