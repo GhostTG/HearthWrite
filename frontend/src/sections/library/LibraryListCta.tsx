@@ -20,6 +20,7 @@ type LibraryListCtaProps = {
   onToast?: (message: string, tone?: "ok" | "err") => void;
 };
 
+/** Geometric footer art — transparent SVG bg; fills use active theme tokens. */
 function FooterArt() {
   return (
     <svg
@@ -32,26 +33,21 @@ function FooterArt() {
     >
       <defs>
         <linearGradient id="hwLibCtaWarm" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#c9724f" />
-          <stop offset="55%" stopColor="#b85c3a" />
-          <stop offset="100%" stopColor="#8f3f28" />
-        </linearGradient>
-        <linearGradient id="hwLibCtaCream" x1="0%" y1="100%" x2="80%" y2="0%">
-          <stop offset="0%" stopColor="#f3e6d8" />
-          <stop offset="100%" stopColor="#e8d2bc" />
+          <stop offset="0%" stopColor="var(--hw-accent-light)" />
+          <stop offset="55%" stopColor="var(--hw-accent)" />
+          <stop offset="100%" stopColor="var(--hw-accent-strong)" />
         </linearGradient>
       </defs>
-      <rect x="0" y="0" width="160" height="120" fill="url(#hwLibCtaCream)" opacity="0.35" />
       <path d="M28 118 V58 a36 36 0 0 1 72 0 V118" fill="url(#hwLibCtaWarm)" opacity="0.92" />
-      <path d="M48 118 V68 a24 24 0 0 1 48 0 V118" fill="#f6ebe0" opacity="0.88" />
+      <path d="M48 118 V68 a24 24 0 0 1 48 0 V118" fill="var(--hw-elevated)" opacity="0.88" />
       <circle cx="118" cy="38" r="22" fill="url(#hwLibCtaWarm)" opacity="0.85" />
-      <circle cx="118" cy="38" r="12" fill="#f3e6d8" opacity="0.9" />
-      <circle cx="138" cy="78" r="16" fill="#a64d33" opacity="0.75" />
-      <circle cx="138" cy="78" r="7" fill="#f6ebe0" opacity="0.85" />
-      <path d="M8 118 V78 a18 18 0 0 1 36 0 V118" fill="#c9724f" opacity="0.55" />
-      <line x1="96" y1="18" x2="96" y2="108" stroke="#8f3f28" strokeWidth="1.2" opacity="0.35" />
-      <line x1="104" y1="28" x2="104" y2="108" stroke="#8f3f28" strokeWidth="1" opacity="0.25" />
-      <circle cx="72" cy="42" r="5" fill="#b85c3a" opacity="0.7" />
+      <circle cx="118" cy="38" r="12" fill="var(--hw-bg-soft)" opacity="0.9" />
+      <circle cx="138" cy="78" r="16" fill="var(--hw-accent-strong)" opacity="0.75" />
+      <circle cx="138" cy="78" r="7" fill="var(--hw-elevated)" opacity="0.85" />
+      <path d="M8 118 V78 a18 18 0 0 1 36 0 V118" fill="var(--hw-accent-light)" opacity="0.55" />
+      <line x1="96" y1="18" x2="96" y2="108" stroke="var(--hw-accent-strong)" strokeWidth="1.2" opacity="0.35" />
+      <line x1="104" y1="28" x2="104" y2="108" stroke="var(--hw-accent-strong)" strokeWidth="1" opacity="0.25" />
+      <circle cx="72" cy="42" r="5" fill="var(--hw-accent)" opacity="0.7" />
     </svg>
   );
 }
