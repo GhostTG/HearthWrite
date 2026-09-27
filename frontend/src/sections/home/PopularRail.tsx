@@ -25,18 +25,20 @@ const MOBILE_VISIBLE = 3;
 const GAP_PX = 12;
 
 /**
- * Width-only desk scale — MUST match evening-desk.css / home-app.css:
+ * Width-only desk scale — MUST match evening-desk.css / home-app.css
+ * (same bands as evening-desk PR #19):
  *
- *   SMALL:    width < 1920
- *   STANDARD: width === 1920
- *   LARGE:    width > 1920
+ *   SMALL:    width < 981   (phone / tablet; touch rail ≤720 unchanged)
+ *   STANDARD: 981–1920      (typical desktop; not exact-1920 only)
+ *   LARGE:    width ≥ 1921
  *
  * Story detail modal is mobile-only (≤720px). Desktop links navigate + show hover blurbs.
+ * CARD_HARD_CAP for `small` stays tight; desktop uses standard/large caps (not 3.5rem).
  */
 type DeskScale = "small" | "standard" | "large";
 
 function deskScaleFromWidth(width: number): DeskScale {
-  if (width < 1920) return "small";
+  if (width < 981) return "small";
   if (width > 1920) return "large";
   return "standard";
 }
@@ -73,8 +75,8 @@ function useDeskScale(): DeskScale {
     update();
     window.addEventListener("resize", update);
     const mqs = [
-      window.matchMedia("(max-width: 1919px)"),
-      window.matchMedia("(min-width: 1920px) and (max-width: 1920px)"),
+      window.matchMedia("(max-width: 980px)"),
+      window.matchMedia("(min-width: 981px) and (max-width: 1920px)"),
       window.matchMedia("(min-width: 1921px)"),
     ];
     mqs.forEach((mq) => mq.addEventListener("change", update));
@@ -87,6 +89,7 @@ function useDeskScale(): DeskScale {
   return scale;
 }
 
+/** Cover width caps (px). small is tablet/phone only; desktop uses standard/large. */
 const CARD_HARD_CAP: Record<DeskScale, number> = {
   small: 3.5 * 16,
   standard: 9.75 * 16,
