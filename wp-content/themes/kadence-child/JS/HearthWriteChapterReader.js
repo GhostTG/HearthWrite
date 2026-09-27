@@ -347,6 +347,9 @@
   function applyDistractionMode(root, on, toolSettings) {
     document.body.classList.toggle('hw-distraction-free', !!on);
     root.classList.toggle('hw-reader--focus-mode', !!on);
+    if (on) {
+      root.classList.remove('is-phone-tools', 'is-phone-toc');
+    }
     var chrome = root.querySelector('[data-hw-focus-chrome]');
     var foot = root.querySelector('[data-hw-focus-foot]');
     var topProgress = root.querySelector('[data-reader-top-progress], .hw-chapter-progress-chrome');
@@ -3125,7 +3128,7 @@
   }
 })();
 
-/* Phone reader: hide the top bar while scrolling down; tap the prose to bring it back. */
+/* Phone reader: chrome hide-on-scroll, Contents/Type sheets, progress line expand. */
 (function () {
   function bootPhoneReaderChrome() {
   if (!window.matchMedia || !window.matchMedia('(max-width: 720px)').matches) return;
@@ -3136,10 +3139,27 @@
 
   var lastY = window.scrollY || 0;
   var hidden = false;
+  var progress = root.querySelector('[data-reader-top-progress], .hw-chapter-progress-chrome');
+  var expandTimer = null;
 
   function setHidden(on) {
     hidden = on;
     document.body.classList.toggle('hw-phone-reader-chrome-off', on);
+  }
+
+  function setProgressExpanded(on) {
+    if (!progress) return;
+    progress.classList.toggle('is-expanded', !!on);
+    if (on) {
+      setHidden(false);
+      if (expandTimer) window.clearTimeout(expandTimer);
+      expandTimer = window.setTimeout(function () {
+        if (progress) progress.classList.remove('is-expanded');
+      }, 4200);
+    } else if (expandTimer) {
+      window.clearTimeout(expandTimer);
+      expandTimer = null;
+    }
   }
 
   window.addEventListener('scroll', function () {
@@ -3148,11 +3168,47 @@
       setHidden(false);
     } else if (y > lastY + 10) {
       setHidden(true);
+      if (progress && progress.classList.contains('is-expanded')) {
+        setProgressExpanded(false);
+      }
     } else if (y < lastY - 10) {
       setHidden(false);
     }
     lastY = y;
   }, { passive: true });
+
+  /* Swipe-up near top edge (or tap the progress line) expands full chrome. */
+  var touchStartY = null;
+  var touchStartX = null;
+  function onTouchStart(event) {
+    var t = event.touches && event.touches[0];
+    if (!t) return;
+    touchStartY = t.clientY;
+    touchStartX = t.clientX;
+  }
+  function onTouchEnd(event) {
+    if (touchStartY == null) return;
+    var t = event.changedTouches && event.changedTouches[0];
+    if (!t) { touchStartY = null; return; }
+    var dy = touchStartY - t.clientY;
+    var dx = Math.abs((touchStartX || 0) - t.clientX);
+    var startedNearTop = touchStartY <= 56;
+    // Swipe up from top band, or notable upward flick near top
+    if (startedNearTop && dy > 28 && dy > dx * 1.2) {
+      setProgressExpanded(true);
+    }
+    touchStartY = null;
+    touchStartX = null;
+  }
+  window.addEventListener('touchstart', onTouchStart, { passive: true });
+  window.addEventListener('touchend', onTouchEnd, { passive: true });
+
+  if (progress) {
+    progress.addEventListener('click', function (event) {
+      if (event.target && event.target.closest && event.target.closest('a, button')) return;
+      setProgressExpanded(!progress.classList.contains('is-expanded'));
+    });
+  }
 
   var tocToggleBtn = root.querySelector('[data-hw-phone-toc-toggle]');
   var toolsToggleBtn = root.querySelector('[data-hw-phone-tools-toggle]');
@@ -3166,29 +3222,32 @@
     var target = event.target;
     if (!target || !target.closest) return;
 
-    // Visible toolbar: Aa (typography) and Contents (TOC) — open as bottom sheets.
+    // Visible toolbar: Aa/Type (typography) and Contents (TOC) — open as bottom sheets.
     if (target.closest('[data-hw-phone-tools-toggle]')) {
       root.classList.toggle('is-phone-tools');
       root.classList.remove('is-phone-toc');
+      setProgressExpanded(false);
       syncPhoneToggleAria();
       return;
     }
     if (target.closest('[data-hw-phone-toc-toggle]')) {
       root.classList.toggle('is-phone-toc');
       root.classList.remove('is-phone-tools');
+      setProgressExpanded(false);
       syncPhoneToggleAria();
       return;
     }
 
-    if (target.closest('a, button, input, textarea, select, label, .hw-chapter-sidebar--right, .hw-chapter-sidebar--left, .hw-reader-phone-toolbar')) return;
+    if (target.closest('a, button, input, textarea, select, label, .hw-chapter-sidebar--right, .hw-chapter-sidebar--left, .hw-reader-phone-toolbar, .hw-chapter-progress-chrome')) return;
     if (!target.closest('.hw-chapter-body, .hw-reader-chapter-body, [data-hw-reader-article]')) return;
-    // Tap the prose to dismiss any open phone sheet; otherwise reveal tools.
+    // Tap the prose to dismiss any open phone sheet (do not auto-open tools).
     if (root.classList.contains('is-phone-tools') || root.classList.contains('is-phone-toc')) {
       root.classList.remove('is-phone-tools', 'is-phone-toc');
-    } else {
-      root.classList.add('is-phone-tools');
+      syncPhoneToggleAria();
+      return;
     }
-    syncPhoneToggleAria();
+    // Reveal floating toolbar if chrome was scrolled away.
+    setHidden(false);
   });
   }
 
