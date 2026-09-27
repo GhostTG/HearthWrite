@@ -763,7 +763,8 @@ body.hw-arena-page .entry-content {
     position: relative;
     z-index: 2;
     max-width: none;
-    padding-right: 8.5rem; /* ~10rem glass + right:-1.75rem shift */
+    padding-right: 5.5rem; /* small title clearance for the ~10rem glass */
+    white-space: nowrap;
     margin-bottom: 0.2rem;
     font-size: clamp(1.05rem, 0.95rem + 1.2vw, 1.2rem);
     line-height: 1.2;
@@ -775,7 +776,7 @@ body.hw-arena-page .entry-content {
     position: relative;
     z-index: 2;
     max-width: none;
-    padding-right: 8.5rem; /* match title; tabs stay full-bleed over glass */
+    padding-right: 4.5rem; /* wider lede box; keep a small glass clearance */
     margin-bottom: 0;
     font-size: 0.78rem;
     line-height: 1.35;
