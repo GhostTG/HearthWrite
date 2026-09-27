@@ -1,11 +1,11 @@
-/* Phone Library — progress cards, shelf marks, footer CTA (P-LIBRARY). Desktop shelves untouched. */
+/* Phone Library â€” progress cards, shelf marks, footer CTA (P-LIBRARY). Desktop shelves untouched. */
 
 .hw-library-mark {
   display: block;
   flex: 0 0 auto;
   width: 3.65rem;
   height: 3.65rem;
-  color: #fff8f2;
+  color: var(--hw-cta-ink, #fff8f2);
 }
 
 .hw-library-mark__disc {
@@ -13,7 +13,7 @@
 }
 
 .hw-library-mark__glyph {
-  color: #fff8f2;
+  color: var(--hw-cta-ink, #fff8f2);
 }
 
 .hw-library-app--phone .hw-library-app__hero {
@@ -72,7 +72,7 @@
 
 .hw-library-app__phone-tab.is-active {
   background: color-mix(in srgb, var(--hw-accent, #b85c3a) 78%, #8f3f28);
-  color: #fff8f2;
+  color: var(--hw-cta-ink, #fff8f2);
   box-shadow: none;
 }
 
@@ -399,7 +399,7 @@
   padding: 1.15rem 1rem 1.15rem 1.15rem;
   border: 1px solid color-mix(in srgb, var(--hw-accent) 18%, var(--hw-border));
   border-radius: 1.15rem;
-  background: color-mix(in srgb, #f6ebe0 88%, #fff);
+  background: color-mix(in srgb, var(--hw-elevated, #fcfaf7) 92%, var(--hw-bg, #f7f3ed));
 }
 
 .hw-library-list-cta__copy {
@@ -444,7 +444,7 @@
   border: 0;
   border-radius: 999px;
   background: var(--hw-accent, #b85c3a);
-  color: #fff8f2;
+  color: var(--hw-cta-ink, #fff8f2);
   font: inherit;
   font-family: var(--hw-font-ui);
   font-size: 0.9rem;
@@ -467,6 +467,7 @@
 
 .hw-library-list-cta__art {
   position: absolute;
+  background: transparent;
   right: -0.35rem;
   bottom: -0.35rem;
   width: 7.5rem;
@@ -494,7 +495,7 @@
   padding: 0.55rem 0.75rem;
   border: 1px solid var(--hw-border);
   border-radius: 0.65rem;
-  background: #fffaf4;
+  background: var(--hw-elevated, #fcfaf7);
   color: var(--hw-text);
   font: inherit;
   font-size: 1rem;
@@ -570,7 +571,7 @@
   padding: 0.7rem 1rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--hw-text) 88%, #000);
-  color: #fff8f2;
+  color: var(--hw-cta-ink, #fff8f2);
   font-family: var(--hw-font-ui);
   font-size: 0.88rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
