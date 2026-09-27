@@ -717,12 +717,12 @@ body.hw-arena-page .entry-content {
   }
 
   .hw-arena__chrome {
-    position: relative; /* phone: containing block + clip for prop */
+    position: relative; /* phone: containing block for absolute glass prop */
     z-index: 2;
     margin-bottom: 0.15rem;
-    min-height: 15rem; /* room for ~10rem prop so overflow:hidden does not clip */
-    /* no padding-right for glass — content overlaps the absolute prop */
-    overflow: hidden; /* glass stays in title/lede band ï¿½ never under pills */
+    /* height follows title/lede — no min-height band under short copy */
+    /* no padding-right for glass - content overlaps the absolute prop */
+    overflow: visible; /* glass may extend near tabs as bg prop; tabs z=6 above */
   }
 
   /*
@@ -735,7 +735,8 @@ body.hw-arena-page .entry-content {
     display: block !important;
     position: absolute;
     top: 0;
-    right: calc(env(safe-area-inset-right, 0px) - 0.35rem);
+    /* push clearly past the right edge so shift is obvious on ~390px phones */
+    right: -1.75rem;
     bottom: auto;
     left: auto;
     width: 10rem;
@@ -745,7 +746,7 @@ body.hw-arena-page .entry-content {
     opacity: 0.78;
     z-index: 0;
     pointer-events: none;
-    overflow: hidden;
+    overflow: hidden; /* clip glass itself; chrome overflow stays visible */
   }
 
   .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero .hw-arena-hourglass__svg {
@@ -2193,3 +2194,4 @@ body.hw-arena-page .entry-content {
     gap: 0.25rem;
   }
 }
+
