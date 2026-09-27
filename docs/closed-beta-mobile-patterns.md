@@ -42,7 +42,7 @@ Rule: prose-first; side rails hidden; no “coming soon” stubs or ad mocks; to
 
 ### P-LIBRARY — Progress lists
 Like: Kindle library / Wattpad library.
-Ours: Library phone (max-width 720) matching the progress-list mockup; Collections phone tiles stay as-is.
+Ours: Library phone (max-width 720) matching the progress-list mockup; Collections phone tiles stay as-is (poster-tile hub: 2-col tiles → list → modal; Want-to-Read unchanged). Ten tiles including Strongest Fans; polished ivory/terracotta scene art in CollectionsPhoneArt — not a shelves-first storefront rewrite.
 Rule: pill tabs Reading / Want to Read / Finished / Dropped / History; section header with a large circular geometric SVG (unique per list), title, story count, sort/filter, and blurb; vertical progress cards (cover left, title/author/genre tags, terracotta bar, chapter + %); footer CTA "Create a list for any mood." with "+ New Custom List" and terracotta/cream geometric art. Do not leave phone Library as a cover grid. Do not clone Collections multi-shelf / horizontal rails. Desktop shelves stay bookshelf rows unless a shared type must change.
 
 ### P-SOCIAL — Community

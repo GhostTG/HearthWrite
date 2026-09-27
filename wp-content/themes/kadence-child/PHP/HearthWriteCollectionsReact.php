@@ -261,6 +261,12 @@ if (!function_exists('hw_collections_react_shelf_defs')) {
                 'snapshot_key' => 'consistently_updated_ids',
                 'archive' => 'consistently-updated',
             ],
+            [
+                'id' => 'strongest_fans',
+                'title' => __('Strongest Fans', 'default'),
+                'kicker' => __('Devoted readers', 'default'),
+                'archive' => 'strongest-fans',
+            ],
         ];
     }
 }

@@ -107,7 +107,7 @@ function hw_collection_archive_disable_canonical($redirect_url, $requested_url) 
 add_filter('redirect_canonical', 'hw_collection_archive_disable_canonical', 10, 2);
 
 function hw_collection_archive_maybe_flush_rewrite() {
-    $ver = '2';
+    $ver = '3';
     $opt = 'hw_collection_archive_rewrite_version';
     if ((string) get_option($opt, '') === $ver) {
         return;
@@ -129,7 +129,8 @@ function hw_collections_route_slug_map() {
         'most-popular' => 'most-popular',
         'bingeable' => 'bingeable',
         'fandom' => 'trending',
-        'strongest-fandoms' => 'trending',
+        'strongest-fandoms' => 'strongest-fans',
+        'strongest-fans' => 'strongest-fans',
         'consistent' => 'consistently-updated',
         'consistently-updated' => 'consistently-updated',
         'new' => 'new-noteworthy',
@@ -405,11 +406,15 @@ function hw_collection_archive_config_map() {
             'description' => __('Stories readers consume in deep sessions.', 'default'),
             'explanation' => __('Public score family: Bingeable.', 'default'),
         ],
+        'strongest-fans' => [
+            'title' => __('Strongest Fans', 'default'),
+            'description' => __('Stories with the most devoted readership.', 'default'),
+            'explanation' => __('Fan devotion strength. Empty until rankings supply story ids.', 'default'),
+        ],
         'strongest-fandoms' => [
-            'snapshot_key' => 'trending_ids',
-            'title' => __('Trending', 'default'),
-            'description' => __('Stories heating up right now.', 'default'),
-            'explanation' => __('Legacy Strongest Fans URL — redirected to Trending. Fan devotion lives in Studio Fan Score and community dedication badges.', 'default'),
+            'title' => __('Strongest Fans', 'default'),
+            'description' => __('Stories with the most devoted readership.', 'default'),
+            'explanation' => __('Legacy slug alias for Strongest Fans.', 'default'),
         ],
         'consistently-updated' => [
             'snapshot_key' => 'consistently_updated_ids',
@@ -470,7 +475,10 @@ function hw_collection_archive_render($slug, array $args = []) {
     }
     $cfg = $cfg_map[$slug];
     $snapshot = hw_collections_get_snapshot();
-    $ids = isset($snapshot[$cfg['snapshot_key']]) && is_array($snapshot[$cfg['snapshot_key']]) ? array_values(array_filter(array_map('absint', $snapshot[$cfg['snapshot_key']]))) : [];
+    $snap_key = isset($cfg['snapshot_key']) ? (string) $cfg['snapshot_key'] : '';
+    $ids = ($snap_key !== '' && isset($snapshot[$snap_key]) && is_array($snapshot[$snap_key]))
+        ? array_values(array_filter(array_map('absint', $snapshot[$snap_key])))
+        : [];
 
     $q = isset($_GET['q']) ? sanitize_text_field(wp_unslash($_GET['q'])) : '';
     if ($q === '' && isset($_GET['hwca_q'])) {
