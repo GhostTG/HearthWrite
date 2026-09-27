@@ -3137,6 +3137,17 @@
   if (root.getAttribute('data-hw-phone-chrome') === '1') return;
   root.setAttribute('data-hw-phone-chrome', '1');
 
+  /* Enable safe-area insets on iOS so DF / progress clear the notch */
+  try {
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (vp) {
+      var vc = vp.getAttribute('content') || '';
+      if (vc.indexOf('viewport-fit') === -1) {
+        vp.setAttribute('content', vc.replace(/\s+$/, '') + ', viewport-fit=cover');
+      }
+    }
+  } catch (e) {}
+
   var lastY = window.scrollY || 0;
   var progress = root.querySelector('[data-reader-top-progress], .hw-chapter-progress-chrome');
   var expandTimer = null;
