@@ -320,6 +320,17 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
         <div class="hw-chapter-progress-chrome hw-reader-top-progress" data-reader-top-progress role="region" aria-label="<?php echo esc_attr__('Chapter reading progress', 'default'); ?>">
             <div class="hw-chapter-progress-chrome__inner">
                 <div class="hw-chapter-progress-chrome__head">
+                    <?php
+                    $hw_leave_url = ($story_url !== '') ? $story_url : home_url('/');
+                    $hw_leave_label = ($story_url !== '') ? __('Story', 'default') : __('Home', 'default');
+                    $hw_leave_aria = ($story_url !== '')
+                        ? __('Back to story page', 'default')
+                        : __('Back to home', 'default');
+                    ?>
+                    <a class="hw-chapter-progress-chrome__leave" href="<?php echo esc_url($hw_leave_url); ?>" data-hw-reader-leave aria-label="<?php echo esc_attr($hw_leave_aria); ?>">
+                        <span class="hw-chapter-progress-chrome__leave-chevron" aria-hidden="true">&lsaquo;</span>
+                        <span class="hw-chapter-progress-chrome__leave-label"><?php echo esc_html($hw_leave_label); ?></span>
+                    </a>
                     <span class="hw-chapter-progress-chrome__label"><?php echo esc_html__('READING PROGRESS', 'default'); ?></span>
                     <span class="hw-chapter-progress-chrome__pct-wrap">
                         <span class="hw-chapter-progress-chrome__pct" data-hw-chapter-progress-percent data-reader-chapter-progress-percent aria-live="polite">0%</span>
