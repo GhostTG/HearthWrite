@@ -3251,13 +3251,19 @@
   });
 
 
-  /* After Exit DF, restore scroll-driven full/thin progress rules */
+  /* After Exit DF only — restore scroll-driven full/thin (ignore chrome-off toggles) */
+  var wasDistractionFree = document.body.classList.contains('hw-distraction-free');
   var dfObserver = new MutationObserver(function () {
-    if (!document.body.classList.contains('hw-distraction-free') && progress) {
+    var isDF = document.body.classList.contains('hw-distraction-free');
+    if (wasDistractionFree && !isDF && progress) {
       var y = window.scrollY || 0;
       setProgressCollapsed(y >= 48);
       if (y < 32) setHidden(false);
     }
+    if (isDF && progress) {
+      progress.classList.remove('is-collapsed', 'is-expanded');
+    }
+    wasDistractionFree = isDF;
   });
   dfObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 

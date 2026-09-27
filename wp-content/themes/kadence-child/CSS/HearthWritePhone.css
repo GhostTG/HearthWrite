@@ -910,10 +910,37 @@
     justify-content: center;
   }
 
-  /* Close x sits inside the rounded sheet — inset from corner curve, not on the outer edge */
+  /* Close x: position against the rounded sheet sidebar (not a zero-size parent) */
+
   body.single-chapter .hw-chapter-reader.is-phone-tools .hw-reader-panel--tools,
   body.single-chapter .hw-chapter-reader.is-phone-toc .hw-chapter-sidebar--left .hw-reader-panel {
-    position: relative;
+    position: static;
+  }
+
+  body.single-chapter .hw-chapter-reader.is-phone-tools .hw-reader-phone-sheet-close,
+  body.single-chapter .hw-chapter-reader.is-phone-toc .hw-reader-phone-sheet-close {
+    appearance: none;
+    position: absolute;
+    top: 0.85rem;
+    right: 0.85rem;
+    z-index: 3;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 165, 116, 0.28);
+    background: rgba(255, 255, 255, 0.1);
+    color: #f4dec0;
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+    box-sizing: border-box;
+    /* keep the glyph centered inside the circle */
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
   }
 
   body.single-chapter .hw-reader-phone-sheet-close {
