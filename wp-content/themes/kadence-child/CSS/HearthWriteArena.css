@@ -719,7 +719,7 @@ body.hw-arena-page .entry-content {
   .hw-arena__chrome {
     position: relative; /* phone: containing block + clip for prop */
     z-index: 2;
-    margin-bottom: 0.45rem;
+    margin-bottom: 0.15rem;
     min-height: 15rem; /* room for ~10rem prop so overflow:hidden does not clip */
     /* no padding-right for glass — content overlaps the absolute prop */
     overflow: hidden; /* glass stays in title/lede band ï¿½ never under pills */
@@ -735,7 +735,7 @@ body.hw-arena-page .entry-content {
     display: block !important;
     position: absolute;
     top: 0;
-    right: max(0.5rem, env(safe-area-inset-right, 0px));
+    right: calc(env(safe-area-inset-right, 0px) - 0.35rem);
     bottom: auto;
     left: auto;
     width: 10rem;
