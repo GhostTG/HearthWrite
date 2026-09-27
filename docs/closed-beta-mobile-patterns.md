@@ -27,8 +27,8 @@ Rule: ivory full-width phone shell, one column, ≥44px fields/CTA, register as 
 
 ### P-DISCOVER — Browse
 Like: Wattpad Browse / RR search+filters.
-Ours: Explore (already phone-composed).
-Rule: full-width search, ≥44px filter chips/buttons, results one column or cover+meta row, filters in bottom sheet above tabs. Harden only if overflow or small targets; no redesign for its own sake.
+Ours: Explore as one vertical results stream (phone mockup).
+Rule: ≤720 stays a single column. Title and subtitle, then a search pill with the Filters control on the same row to the right, lane chips under search, then Sort plus the result count on one row, then vertical story cards (cover, rank, title, author · genre, genres and tags, rating and recommend %, ⋮). The ⋮ menu adds the story to an existing reader list. Tapping a card opens a preview modal with that meta, the description, and a primary CTA to the story page. Filters stay in a fixed-height sheet above the tab bar. Targets ≥44px. Do not split Explore into horizontal shelves, a multi-rail PhoneRail, or a default horizontal card scroller.
 
 ### P-STORY — Title hub
 Like: Wattpad story hub / RR fiction page.
@@ -61,6 +61,7 @@ Ours: Studio.
 Rule: single column, readable charts without page-level horizontal scroll; labeled demo OK; no new fake-data system.
 
 ## Anti-patterns (reject)
+- Explore as Collections-style shelves or a default horizontal card rail
 - Shrinking desktop multi-column layouts without recomposing
 - New breakpoint trees beside 720
 - Dummy cards / fake stats to “look finished”

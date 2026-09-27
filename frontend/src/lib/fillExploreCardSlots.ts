@@ -135,7 +135,11 @@ function toExploreItem(card: CardDTO, rank: number): ExploreItem {
     is_want_to_read: 0,
     sort_context: "momentum",
     rank,
-    card,
+    card: {
+      ...card,
+      genres: card.genres?.length ? card.genres : [card.genre],
+      recommend_percent: card.recommend_percent ?? 80 + (rank % 15),
+    },
   };
 }
 

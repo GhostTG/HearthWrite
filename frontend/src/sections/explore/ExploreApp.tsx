@@ -22,11 +22,24 @@ import {
 import { ExploreFiltersModal } from "./ExploreFiltersModal";
 import { ExploreResults } from "./ExploreResults";
 import { ExploreToolbar } from "./ExploreToolbar";
+import type { ReaderListRow } from "./ExplorePhoneCard";
 import { postRegistryAction } from "../../lib/registryAjax";
 import "./explore-app.css";
 
+export type ExploreFixture = {
+  schema: ExploreFiltersSchema;
+  payload: ExploreStoriesPayload;
+  lists?: ReaderListRow[];
+};
+
 type ExploreAppProps = {
   boot: WpExploreBootstrap;
+  /** Storybook / local preview. Skips network fetches. */
+  fixture?: ExploreFixture;
+  initialPreviewId?: number;
+  initialMenuId?: number;
+  /** Render the phone composition even when the viewport is wider (Storybook frame). */
+  forcePhone?: boolean;
 };
 
 function countActiveFilters(query: ExploreQueryState): number {
@@ -46,7 +59,13 @@ function countActiveFilters(query: ExploreQueryState): number {
   return n;
 }
 
-export function ExploreApp({ boot }: ExploreAppProps) {
+export function ExploreApp({
+  boot,
+  fixture,
+  initialPreviewId,
+  initialMenuId,
+  forcePhone = false,
+}: ExploreAppProps) {
   const initial = useMemo(
     () => {
       const defaultSort = boot.defaultSort || DEFAULT_EXPLORE_QUERY.sortBy;
@@ -64,9 +83,9 @@ export function ExploreApp({ boot }: ExploreAppProps) {
   const [query, setQuery] = useState<ExploreQueryState>(initial);
   const [draft, setDraft] = useState<ExploreQueryState>(initial);
   const [searchValue, setSearchValue] = useState(initial.search);
-  const [schema, setSchema] = useState<ExploreFiltersSchema | null>(null);
-  const [payload, setPayload] = useState<ExploreStoriesPayload | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [schema, setSchema] = useState<ExploreFiltersSchema | null>(fixture?.schema ?? null);
+  const [payload, setPayload] = useState<ExploreStoriesPayload | null>(fixture?.payload ?? null);
+  const [loading, setLoading] = useState(!fixture);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState<{ id: number; message: string; tone: "ok" | "err" } | null>(
@@ -82,10 +101,12 @@ export function ExploreApp({ boot }: ExploreAppProps) {
   }, []);
 
   useEffect(() => {
+    if (fixture) return undefined;
     void fetchExploreFilters(boot.restFilters, boot.restNonce)
       .then(setSchema)
       .catch((err) => console.error(err));
-  }, [boot.restFilters, boot.restNonce]);
+    return undefined;
+  }, [boot.restFilters, boot.restNonce, fixture]);
 
   /* Deep-link ?tag=slug from homepage heatmap / popular tags once schema is known. */
   useEffect(() => {
@@ -123,6 +144,7 @@ export function ExploreApp({ boot }: ExploreAppProps) {
     const pendingUrlTags = readExploreUrlTagSlugs();
     if (pendingUrlTags.length && !schema) return;
 
+    if (fixture) return undefined;
     let cancelled = false;
     setLoading(true);
     setError("");
@@ -143,7 +165,7 @@ export function ExploreApp({ boot }: ExploreAppProps) {
     return () => {
       cancelled = true;
     };
-  }, [boot.restNonce, boot.restStories, query, schema]);
+  }, [boot.restNonce, boot.restStories, fixture, query, schema]);
 
   const applyQuery = useCallback((next: ExploreQueryState) => {
     const normalized = { ...next, page: 1 };
@@ -166,7 +188,33 @@ export function ExploreApp({ boot }: ExploreAppProps) {
 
   const toggleWantToRead = useCallback(
     async (item: ExploreItem) => {
-      if (!boot.nonce || item.id <= 0 || item.card?.is_dummy) return;
+      if (item.id <= 0 || item.card?.is_dummy) return;
+    if (fixture) {
+      const nextStatus = item.is_want_to_read ? "none" : "want_to_read";
+      const title = item.card?.title || item.title || "Story";
+      setPayload((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          items: prev.items.map((row) =>
+            row.id === item.id
+              ? {
+                  ...row,
+                  reader_status: nextStatus,
+                  is_want_to_read: nextStatus === "want_to_read" ? 1 : 0,
+                }
+              : row,
+          ),
+        };
+      });
+      showToast(
+        nextStatus === "want_to_read"
+          ? `Added “${title}” to Want to Read`
+          : `Removed “${title}” from Want to Read`,
+      );
+      return;
+    }
+    if (!boot.nonce) return;
       const nextStatus = item.is_want_to_read ? "none" : "want_to_read";
       const title = item.card?.title || item.title || "Story";
       try {
@@ -212,7 +260,7 @@ export function ExploreApp({ boot }: ExploreAppProps) {
         showToast("Couldn’t update Want to Read. Try again.", "err");
       }
     },
-    [boot.ajaxUrl, boot.nonce, boot.restUrl, boot.restNonce, showToast],
+    [boot, fixture, showToast],
   );
 
   return (
@@ -259,6 +307,8 @@ export function ExploreApp({ boot }: ExploreAppProps) {
             setFiltersOpen(true);
           }}
           onClearAll={resetFilters}
+          resultCount={payload?.pagination.total ?? 0}
+          forcePhone={forcePhone}
         />
 
         {error ? <p className="hw-explore-app__status">{error}</p> : null}
@@ -268,7 +318,13 @@ export function ExploreApp({ boot }: ExploreAppProps) {
           loading={loading}
           onPageChange={(page) => setQuery((q) => ({ ...q, page }))}
           onReset={resetFilters}
-          onToggleWantToRead={boot.loggedIn ? toggleWantToRead : undefined}
+          onToggleWantToRead={boot.loggedIn || fixture ? toggleWantToRead : undefined}
+          boot={boot}
+          seedLists={fixture ? fixture.lists ?? [] : undefined}
+          initialPreviewId={initialPreviewId}
+          initialMenuId={initialMenuId}
+          onToast={showToast}
+          forcePhone={forcePhone}
         />
       </Stage>
 

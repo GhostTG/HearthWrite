@@ -93,6 +93,8 @@ React shell stage matches Collections cinematic width (`~2360px` via `--hw-home-
 | `explore.filters` | `filters` | `ExploreToolbar` |
 | `explore.results` | `items` | `ExploreResults` |
 
+Phone (≤720, P-DISCOVER): one vertical stream. Title, subtitle, search with Filters on the same row, lane chips, Sort plus result count, then cover-left cards. ⋮ adds the story to an existing reader list. A tap opens a preview modal with the description and an Open story CTA. Not a shelf rail.
+
 ## Section ids (library)
 
 | Id | JSON key | Component |
