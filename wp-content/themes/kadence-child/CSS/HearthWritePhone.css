@@ -1,3 +1,9 @@
+/* Phone-only sheet chrome — hidden outside phone sheet open state / desktop */
+.hw-reader-phone-sheet-backdrop,
+.hw-reader-phone-sheet-close {
+  display: none !important;
+}
+
 /*
  * Phone compositions for PHP surfaces (max-width: 720px).
  * React hubs use frontend/src/phone/phone-layouts.css.
@@ -596,9 +602,9 @@
   /* Reader — P-READ phone polish: compact dock, sheet stacking, progress line, DF */
   body.single-chapter .hw-chapter-reader {
     --hw-reader-width: min(100%, 68ch);
-    --hw-phone-reader-progress-z: 60;
-    --hw-phone-reader-sheet-z: 55;
-    --hw-phone-reader-toolbar-z: 50;
+    --hw-phone-reader-progress-z: 12050;
+    --hw-phone-reader-sheet-z: 12040;
+    --hw-phone-reader-toolbar-z: 12045;
     font-size: 1.05rem;
     line-height: 1.7;
   }
@@ -619,82 +625,109 @@
     display: none;
   }
 
+  /* Immersive reader: promo strip must not cover progress line / sheet chrome */
+  body.single-chapter .hw-feature-promo-strip,
+  body.single-chapter.hw-feature-promo-active .hw-feature-promo-strip {
+    display: none !important;
+  }
+
+  body.single-chapter.hw-feature-promo-active {
+    padding-top: 0 !important;
+  }
+
   body.single-chapter .hw-chapter-body,
   body.single-chapter .hw-reader-chapter-body {
     display: flow-root;
   }
 
-  /* ---- Progress: default thin top LINE; expand to full chrome ---- */
+  /* ---- Progress: unmistakable thin TOP fill LINE; tap/swipe expands ---- */
   body.single-chapter .hw-chapter-progress-chrome,
-  body.single-chapter .hw-reader-top-progress {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 0;
-    z-index: var(--hw-phone-reader-progress-z);
+  body.single-chapter .hw-reader-top-progress,
+  body.single-chapter .hw-chapter-progress-chrome.hw-reader-progress-sticky,
+  body.single-chapter .hw-reader-top-progress.hw-reader-progress-sticky {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    z-index: var(--hw-phone-reader-progress-z, 12050) !important;
+    transform: none !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
     transition: opacity 160ms ease, transform 160ms ease;
+    /* Tall invisible hit target; visual line sits at the very top */
+    min-height: 14px;
+    box-sizing: border-box;
   }
 
   body.single-chapter .hw-chapter-progress-chrome__inner {
-    border-radius: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    padding: 0;
-    min-height: 0;
+    border-radius: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
   }
 
   body.single-chapter .hw-chapter-progress-chrome__head,
   body.single-chapter .hw-chapter-progress-chrome__note,
   body.single-chapter .hw-chapter-progress-chrome__label:not(.hw-sr-compat) {
-    display: none;
+    display: none !important;
   }
 
   body.single-chapter .hw-chapter-progress-chrome__track {
-    height: 3px;
-    border-radius: 0;
-    border: 0;
-    background: rgba(0, 0, 0, 0.35);
-    box-shadow: none;
+    height: 4px !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    background: rgba(251, 191, 36, 0.22) !important;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 10px rgba(251, 191, 36, 0.25) !important;
+    overflow: hidden !important;
   }
 
   body.single-chapter .hw-chapter-progress-chrome__fill {
-    box-shadow: 0 0 8px rgba(251, 191, 36, 0.35);
+    display: block !important;
+    height: 100% !important;
+    min-width: 0;
+    border-radius: 0 !important;
+    background: linear-gradient(90deg, #d97706, #fbbf24, #fde68a) !important;
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.75) !important;
+    transition: width 0.18s ease-out;
   }
 
   /* Expanded progress chrome (swipe-up / tap line) */
   body.single-chapter .hw-chapter-progress-chrome.is-expanded .hw-chapter-progress-chrome__inner {
-    margin: 0;
-    padding: max(0.45rem, env(safe-area-inset-top, 0px)) 0.85rem 0.55rem;
-    border-bottom: 1px solid rgba(212, 165, 116, 0.22);
-    background: linear-gradient(180deg, rgba(14, 9, 6, 0.94), rgba(8, 5, 4, 0.88));
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    margin: 0 !important;
+    padding: max(0.45rem, env(safe-area-inset-top, 0px)) 0.85rem 0.55rem !important;
+    border-bottom: 1px solid rgba(212, 165, 116, 0.22) !important;
+    background: linear-gradient(180deg, rgba(14, 9, 6, 0.96), rgba(8, 5, 4, 0.92)) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
   }
 
   body.single-chapter .hw-chapter-progress-chrome.is-expanded .hw-chapter-progress-chrome__head {
-    display: flex;
+    display: flex !important;
   }
 
   body.single-chapter .hw-chapter-progress-chrome.is-expanded .hw-chapter-progress-chrome__track {
-    height: 4px;
-    border-radius: 999px;
-    border: 1px solid rgba(212, 165, 116, 0.22);
-    background: rgba(0, 0, 0, 0.55);
+    height: 5px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(212, 165, 116, 0.28) !important;
+    background: rgba(0, 0, 0, 0.55) !important;
   }
 
   /* Compact line stays visible while scrolling; only expanded panel / toolbar hide */
-  body.single-chapter.hw-phone-reader-chrome-off .hw-chapter-progress-chrome:not(.is-expanded) {
-    opacity: 1;
-    pointer-events: auto;
-    transform: none;
+  body.single-chapter.hw-phone-reader-chrome-off .hw-chapter-progress-chrome:not(.is-expanded),
+  body.single-chapter.hw-phone-reader-chrome-off .hw-reader-top-progress:not(.is-expanded) {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: none !important;
   }
 
   body.single-chapter.hw-phone-reader-chrome-off .hw-chapter-progress-chrome.is-expanded {
@@ -708,12 +741,12 @@
     pointer-events: none;
   }
 
-  /* Reader toolbar — Contents + Type/Aa */
+  /* Reader toolbar — Contents + Type/Aa (stays above sheets so toggle-off works) */
   body.single-chapter .hw-reader-phone-toolbar {
     position: fixed;
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
-    z-index: var(--hw-phone-reader-toolbar-z);
+    z-index: var(--hw-phone-reader-toolbar-z, 12045);
     display: flex;
     gap: 0.4rem;
     transition: opacity 180ms ease, transform 180ms ease;
@@ -721,25 +754,29 @@
 
   body.single-chapter .hw-reader-phone-toolbar__btn {
     display: inline-flex;
+    flex-direction: column;
     align-items: center;
-    gap: 0.4rem;
-    min-height: 44px;
-    padding: 0 0.85rem;
+    justify-content: center;
+    gap: 0.1rem;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0.35rem 0.55rem;
+    border-radius: 12px;
     border: 1px solid rgba(212, 165, 116, 0.28);
-    border-radius: 999px;
-    background: rgba(12, 7, 5, 0.92);
+    background: rgba(10, 7, 5, 0.92);
     color: #f4dec0;
-    font-size: 0.82rem;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    font-size: 0.62rem;
     font-weight: 650;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    letter-spacing: 0.02em;
   }
 
   body.single-chapter .hw-reader-phone-toolbar__btn:active {
-    background: rgba(28, 18, 13, 0.96);
+    transform: scale(0.97);
   }
 
   body.single-chapter .hw-reader-phone-toolbar__glyph--aa {
-    font-family: var(--hw-font-body, Georgia, serif);
+    font-size: 0.95rem;
     font-weight: 700;
     letter-spacing: 0.02em;
   }
@@ -750,53 +787,110 @@
     pointer-events: none;
   }
 
-  /* Hide floating toolbar while a sheet is open */
+  /* Sheet open: keep toolbar usable for toggle-off; mark pressed state */
   body.single-chapter .hw-chapter-reader.is-phone-tools .hw-reader-phone-toolbar,
   body.single-chapter .hw-chapter-reader.is-phone-toc .hw-reader-phone-toolbar {
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(8px);
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+    z-index: calc(var(--hw-phone-reader-toolbar-z, 12045) + 5);
   }
 
-  /* ---- Chapter-end dock: compact phone-native, not tall 1fr stack ---- */
+  body.single-chapter .hw-chapter-reader.is-phone-toc [data-hw-phone-toc-toggle],
+  body.single-chapter .hw-chapter-reader.is-phone-tools [data-hw-phone-tools-toggle] {
+    border-color: rgba(251, 191, 36, 0.55);
+    background: rgba(120, 64, 18, 0.55);
+  }
+
+  /* ---- Sheet backdrop + close affordances ---- */
+  body.single-chapter .hw-reader-phone-sheet-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--hw-phone-reader-sheet-z, 12040) - 2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgba(0, 0, 0, 0.48);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body.single-chapter .hw-chapter-reader.is-phone-tools .hw-reader-phone-sheet-backdrop,
+  body.single-chapter .hw-chapter-reader.is-phone-toc .hw-reader-phone-sheet-backdrop {
+    display: block !important;
+  }
+
+  body.single-chapter .hw-chapter-reader.is-phone-tools .hw-reader-phone-sheet-close,
+  body.single-chapter .hw-chapter-reader.is-phone-toc .hw-reader-phone-sheet-close {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body.single-chapter .hw-reader-phone-sheet-close {
+    appearance: none;
+    position: absolute;
+    top: 0.55rem;
+    right: 0.65rem;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 165, 116, 0.28);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f4dec0;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  /* ---- Chapter-end dock: ONE single row at 390/430 ---- */
   body.single-chapter .hw-reader-bottom-nav {
     position: static;
     clear: both;
     z-index: auto;
     margin-top: 1.25rem;
-    padding: 0 max(0.75rem, env(safe-area-inset-left, 0px)) max(0.5rem, env(safe-area-inset-bottom, 0px));
+    padding: 0 max(0.5rem, env(safe-area-inset-left, 0px)) max(0.5rem, env(safe-area-inset-bottom, 0px));
     background: transparent;
   }
 
   body.single-chapter .hw-chapter-bottom {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-areas:
-      "prev top lib like"
-      "go go go go";
-    gap: 0.4rem;
-    padding: 0.55rem;
-    border-radius: 14px;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch;
+    gap: 0.28rem;
+    padding: 0.4rem;
+    border-radius: 12px;
     border: 1px solid rgba(212, 165, 116, 0.18);
     background: rgba(10, 7, 5, 0.78);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
   }
 
-  body.single-chapter .hw-chapter-bottom > [data-hw-footer-prev] { grid-area: prev; }
-  body.single-chapter .hw-chapter-bottom > a[href="#hw-chapter-layout-top"] { grid-area: top; }
-  body.single-chapter .hw-chapter-bottom > .hw-chapter-bottom__library { grid-area: lib; }
-  body.single-chapter .hw-chapter-bottom > .hw-chapter-bottom__likes { grid-area: like; }
-  body.single-chapter .hw-chapter-bottom > .hw-chapter-bottom__primary { grid-area: go; }
+  body.single-chapter .hw-chapter-bottom > [data-hw-footer-prev],
+  body.single-chapter .hw-chapter-bottom > a[href="#hw-chapter-layout-top"],
+  body.single-chapter .hw-chapter-bottom > .hw-chapter-bottom__library,
+  body.single-chapter .hw-chapter-bottom > .hw-chapter-bottom__likes {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  body.single-chapter .hw-chapter-bottom > .hw-chapter-bottom__primary {
+    flex: 1 1 auto;
+    min-width: 4.5rem;
+  }
 
   body.single-chapter .hw-chapter-bottom a,
   body.single-chapter .hw-chapter-bottom button,
   body.single-chapter .hw-chapter-bottom .hw-chapter-bottom__likes {
     min-height: 44px;
-    border-radius: 10px;
-    font-size: 0.72rem;
+    border-radius: 9px;
+    font-size: 0.62rem;
     font-weight: 650;
     letter-spacing: 0.01em;
-    padding: 0.35rem 0.4rem;
+    padding: 0.25rem 0.28rem;
+    white-space: nowrap;
   }
 
   body.single-chapter .hw-chapter-bottom .hw-chapter-bottom__likes {
@@ -805,14 +899,16 @@
     background: transparent;
     padding: 0;
     min-height: 0;
+    flex: 0 0 auto;
   }
 
   body.single-chapter .hw-chapter-bottom .hw-reader-bottom-like-action {
-    width: 100%;
+    width: auto;
+    min-width: 44px;
     min-height: 44px;
-    border-radius: 10px;
-    gap: 0.3rem;
-    padding: 0.35rem 0.45rem;
+    border-radius: 9px;
+    gap: 0.2rem;
+    padding: 0.25rem 0.4rem;
   }
 
   body.single-chapter .hw-chapter-bottom .hw-reader-bottom-like-label {
@@ -820,22 +916,23 @@
   }
 
   body.single-chapter .hw-chapter-bottom .hw-chapter-bottom__library {
-    font-size: 0.68rem;
-    white-space: nowrap;
+    font-size: 0.58rem;
+    max-width: 3.6rem;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   body.single-chapter .hw-chapter-bottom a.hw-chapter-bottom__primary {
-    min-height: 48px;
-    font-size: 0.92rem;
+    min-height: 44px;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.02em;
-    border-radius: 12px;
-    box-shadow: 0 8px 20px rgba(142, 74, 21, 0.35);
+    letter-spacing: 0.01em;
+    border-radius: 10px;
+    padding: 0.25rem 0.45rem;
+    box-shadow: 0 6px 16px rgba(142, 74, 21, 0.32);
   }
 
-  /* ---- Sheets: above content, below top progress; usable height + internal scroll ---- */
+  /* ---- Sheets: above content, below toolbar/backdrop; usable height + scroll ---- */
   body.single-chapter .hw-chapter-reader.is-phone-tools .hw-chapter-sidebar--right,
   body.single-chapter .hw-chapter-reader.is-phone-toc .hw-chapter-sidebar--left {
     display: flex !important;
@@ -844,12 +941,12 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: var(--hw-phone-reader-sheet-z);
+    z-index: var(--hw-phone-reader-sheet-z, 12040);
     width: 100%;
     max-width: none;
-    max-height: min(82dvh, 36rem);
+    max-height: min(78dvh, 34rem);
     margin: 0;
-    padding: 0.75rem 1rem max(1rem, env(safe-area-inset-bottom, 0px));
+    padding: 2.6rem 1rem max(1rem, env(safe-area-inset-bottom, 0px)) 1rem;
     overflow: hidden;
     background: #1a120e;
     border-radius: 1rem 1rem 0 0;
@@ -914,56 +1011,88 @@
 
   body.single-chapter .hw-reader-stream {
     padding-bottom: 1.25rem;
-    padding-top: 0.35rem;
+    padding-top: 0.55rem;
   }
 
   body.single-chapter.hw-phone-reader-chrome-off .hw-global-nav {
     transform: translateY(-120%);
   }
 
-  /* ---- Distraction-free: safe areas, no Contents clash, clean chrome ---- */
+  /* ---- Distraction-free: no top clip; always-reachable Exit ---- */
+  body.single-chapter.hw-distraction-free,
+  body.single-chapter.hw-distraction-free .hw-chapter-reader,
+  body.single-chapter.hw-distraction-free .hw-chapter-layout,
+  body.single-chapter.hw-distraction-free .hw-chapter-main {
+    overflow: visible !important;
+    clip-path: none !important;
+  }
+
+  body.single-chapter.hw-distraction-free .hw-chapter-reader {
+    padding-top: max(3.25rem, calc(env(safe-area-inset-top, 0px) + 2.75rem)) !important;
+    padding-bottom: max(3.5rem, calc(env(safe-area-inset-bottom, 0px) + 2.5rem)) !important;
+  }
+
   body.single-chapter.hw-distraction-free .hw-reader-phone-toolbar {
     display: none !important;
   }
 
-  body.single-chapter.hw-distraction-free .hw-chapter-progress-chrome {
+  body.single-chapter.hw-distraction-free .hw-chapter-progress-chrome,
+  body.single-chapter.hw-distraction-free .hw-reader-top-progress {
+    display: none !important;
+  }
+
+  body.single-chapter.hw-distraction-free .hw-reader-phone-sheet-backdrop {
     display: none !important;
   }
 
   body.single-chapter.hw-distraction-free .hw-reader-focus-chrome {
-    top: max(0.5rem, env(safe-area-inset-top, 0px));
-    left: 50%;
-    right: auto;
-    width: min(calc(100vw - 1.25rem), 26rem);
-    max-width: calc(100vw - 1.25rem);
-    transform: translateX(-50%);
-    flex-wrap: wrap;
+    top: max(0.55rem, env(safe-area-inset-top, 0px)) !important;
+    left: 50% !important;
+    right: auto !important;
+    width: min(calc(100vw - 1rem), 22rem) !important;
+    max-width: calc(100vw - 1rem) !important;
+    max-height: none !important;
+    transform: translateX(-50%) !important;
+    flex-wrap: nowrap !important;
     justify-content: center;
-    gap: 0.45rem;
-    padding: 0.45rem 0.65rem;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.55rem;
     border-radius: 14px;
     box-sizing: border-box;
+    overflow: visible !important;
+    z-index: 130 !important;
   }
 
-  body.single-chapter.hw-distraction-free .hw-reader-focus-chrome.hw-focus-toolbar-hidden {
-    transform: translate(-50%, calc(-100% - 12px));
-  }
-
+  /* Never slide DF chrome off-screen on phone — that caused clipped / unrecoverable Exit */
+  body.single-chapter.hw-distraction-free .hw-reader-focus-chrome.hw-focus-toolbar-hidden,
   body.single-chapter.hw-distraction-free .hw-reader-focus-chrome.hw-focus-toolbar-visible {
-    transform: translateX(-50%);
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: translateX(-50%) !important;
   }
 
   body.single-chapter.hw-distraction-free .hw-reader-focus-exit {
-    width: 100%;
+    flex: 0 0 auto;
+    width: auto !important;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.35rem 0.75rem !important;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 165, 116, 0.35);
+    background: rgba(120, 64, 18, 0.45);
     text-align: center;
-    white-space: normal;
-    line-height: 1.25;
-    padding: 0.15rem 0.25rem;
+    white-space: nowrap !important;
+    line-height: 1.2;
+    font-size: 0.78rem !important;
+    letter-spacing: 0.02em;
   }
 
   body.single-chapter.hw-distraction-free .hw-reader-focus-toolbar {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: center;
+    max-width: 100%;
+    overflow-x: auto;
   }
 
   body.single-chapter.hw-distraction-free .hw-reader-focus-foot {
@@ -971,7 +1100,8 @@
     left: 50%;
     width: max-content;
     max-width: calc(100vw - 1.5rem);
-    z-index: 48;
+    z-index: 125;
+    transform: translateX(-50%);
   }
 
   body.single-chapter.hw-distraction-free .hw-chapter-reader.is-phone-tools .hw-chapter-sidebar--right,
