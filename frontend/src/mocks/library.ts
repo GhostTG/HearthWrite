@@ -25,15 +25,41 @@ const card = (
 });
 
 const reading = [
-  card(11, "Emberlight Preview", "Fantasy"),
-  card(21, "Harbor Lanterns", "Mystery"),
+  card(11, "Emberlight Archive", "Fantasy", {
+    author: "Liora Venn",
+    genres: ["Fantasy", "Adventure"],
+    last_chapter: "Chapter 12",
+  }),
+  card(21, "Rain on Quiet Street", "Drama", {
+    author: "Mara Ellison",
+    genres: ["Drama", "Slice of Life"],
+    last_chapter: "Chapter 5",
+  }),
+  card(12, "Harbor Lanterns", "Mystery", {
+    author: "Cedric Holt",
+    genres: ["Mystery"],
+    last_chapter: "Chapter 8",
+  }),
 ];
 const want = [
-  card(12, "Rain on the Quiet Street", "Contemporary"),
-  card(22, "Olive Window", "Romance"),
+  card(22, "Olive Window", "Romance", { author: "Sable Quinn", genres: ["Romance"] }),
+  card(32, "Glass Orchard", "Fantasy", { author: "Ivy Marsh", genres: ["Fantasy"] }),
 ];
-const finished = [card(13, "Night Market Lanterns", "Mystery")];
-const hold = [card(14, "Glass Rain", "Sci-Fi")];
+const finished = [
+  card(13, "Night Market Lanterns", "Mystery", {
+    author: "Cedric Holt",
+    genres: ["Mystery"],
+    last_chapter: "Chapter 19",
+  }),
+];
+const hold = [card(14, "Glass Rain", "Sci-Fi", { author: "Nova Keel", genres: ["Sci-Fi"] })];
+const dropped = [
+  card(41, "Ashroad Chronicle", "Fantasy", {
+    author: "Bram Sol",
+    genres: ["Fantasy"],
+    last_chapter: "Chapter 3",
+  }),
+];
 
 export const MOCK_LIBRARY: LibraryPayload = {
   continue_items: MOCK_HOME.continue_items ?? [],
@@ -42,9 +68,9 @@ export const MOCK_LIBRARY: LibraryPayload = {
     { id: "want_to_read", title: "Want to read", stories: want },
     { id: "completed", title: "Finished", stories: finished },
     { id: "on_hold", title: "On hold", stories: hold },
-    { id: "dropped", title: "Dropped", stories: [] },
+    { id: "dropped", title: "Dropped", stories: dropped },
   ],
-  history: [...reading, ...finished, card(31, "Winter Keep", "Fantasy")],
+  history: [...reading, ...finished, card(31, "Winter Keep", "Fantasy", { author: "Ash Vale" })],
   lists: [
     {
       id: "list_1",

@@ -187,7 +187,7 @@
     min-height: 3.25rem;
   }
 
-  /* Library — shelf segments and cover grids */
+  /* Library — sticky pill tabs; progress cards live in library-phone.css */
   .hw-library-app__tabs {
     display: flex;
     gap: 0.4rem;
