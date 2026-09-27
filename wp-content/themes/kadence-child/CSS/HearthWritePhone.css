@@ -602,9 +602,9 @@
   /* Reader — P-READ phone polish: compact dock, sheet stacking, progress line, DF */
   body.single-chapter .hw-chapter-reader {
     --hw-reader-width: min(100%, 68ch);
-    --hw-phone-reader-progress-z: 60;
-    --hw-phone-reader-sheet-z: 55;
-    --hw-phone-reader-toolbar-z: 50;
+    --hw-phone-reader-progress-z: 12050;
+    --hw-phone-reader-sheet-z: 12040;
+    --hw-phone-reader-toolbar-z: 12045;
     font-size: 1.05rem;
     line-height: 1.7;
   }
@@ -625,6 +625,16 @@
     display: none;
   }
 
+  /* Immersive reader: promo strip must not cover progress line / sheet chrome */
+  body.single-chapter .hw-feature-promo-strip,
+  body.single-chapter.hw-feature-promo-active .hw-feature-promo-strip {
+    display: none !important;
+  }
+
+  body.single-chapter.hw-feature-promo-active {
+    padding-top: 0 !important;
+  }
+
   body.single-chapter .hw-chapter-body,
   body.single-chapter .hw-reader-chapter-body {
     display: flow-root;
@@ -643,7 +653,7 @@
     max-width: none !important;
     margin: 0 !important;
     padding: 0 !important;
-    z-index: 120 !important;
+    z-index: var(--hw-phone-reader-progress-z, 12050) !important;
     transform: none !important;
     opacity: 1 !important;
     pointer-events: auto !important;
@@ -736,7 +746,7 @@
     position: fixed;
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
-    z-index: 70;
+    z-index: var(--hw-phone-reader-toolbar-z, 12045);
     display: flex;
     gap: 0.4rem;
     transition: opacity 180ms ease, transform 180ms ease;
@@ -783,7 +793,7 @@
     opacity: 1;
     pointer-events: auto;
     transform: none;
-    z-index: 80;
+    z-index: calc(var(--hw-phone-reader-toolbar-z, 12045) + 5);
   }
 
   body.single-chapter .hw-chapter-reader.is-phone-toc [data-hw-phone-toc-toggle],
@@ -797,7 +807,7 @@
     display: none;
     position: fixed;
     inset: 0;
-    z-index: 65;
+    z-index: calc(var(--hw-phone-reader-sheet-z, 12040) - 2);
     margin: 0;
     padding: 0;
     border: 0;
@@ -931,7 +941,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 68;
+    z-index: var(--hw-phone-reader-sheet-z, 12040);
     width: 100%;
     max-width: none;
     max-height: min(78dvh, 34rem);
