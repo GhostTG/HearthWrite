@@ -3,7 +3,7 @@
 Read this before any mobile CSS/React change. Prefer these patterns over inventing new chrome.
 Phone stage remains max-width 720px (usePhone / HearthWritePhone.css / phone-layouts.css).
 Do not redesign surfaces already matching a pattern unless a defect list says so.
-Do not touch Home/Evening Desk (owned elsewhere).
+Home Continue hero and reading streak stay owned elsewhere; weekly prompt phone strip is P-PROMPT.
 
 ## Related docs
 - [closed-beta-mobile-audit.md](closed-beta-mobile-audit.md) — read-only layout audit (390/430 classifications; PR #9).
@@ -60,13 +60,19 @@ Like: Wattpad Create / simple analytics mobile.
 Ours: Studio.
 Rule: single column, readable charts without page-level horizontal scroll; labeled demo OK; no new fake-data system.
 
+### P-PROMPT — Weekly prompt (home strip)
+Like: Wattpad writing challenges invite / niche contest cards.
+Ours: Evening Desk `.hw-evening-desk__prompt` on home (phone ≤720).
+Rule: accent field + PromptDoorArt SVG; phone-native grid (text | door, then full-width invite); kicker/title/quote clamped; invite ≥44px (2.75rem) with focus-visible / active / aria-disabled. Theme tokens only (`--hw-accent`, `--hw-accent-strong`, `--hw-cta-ink`, `--hw-elevated`, `--hw-bg`, `--hw-text-rgb`) — no peach cream or `#fff` plates that break dark packs. Door art uses theme fills + geometricPrecision (no fuzzy mismatch rect). Do not invent prompt marketing copy. Do not restyle desktop hearth table, Continue hero, streak, Explore, or Library.
+
 ## Anti-patterns (reject)
 - Explore as Collections-style shelves or a default horizontal card rail
 - Shrinking desktop multi-column layouts without recomposing
 - New breakpoint trees beside 720
 - Dummy cards / fake stats to “look finished”
 - Full-site restyle with no pattern ID on each change
-- Touching Evening Desk / home streak (other owner)
+- Restyling Evening Desk Continue hero or reading streak outside an owned brief
+- Inventing Weekly Prompt marketing copy on the home strip
 
 ## Required on every PR
 For each change: Pattern ID (P-AUTH etc.) → files → 390 pass → 430 pass.

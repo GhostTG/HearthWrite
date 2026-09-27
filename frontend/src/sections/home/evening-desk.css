@@ -773,8 +773,8 @@
   border-radius: 1.05rem;
   border: 1px solid color-mix(in srgb, var(--hw-accent-strong, var(--hw-accent)) 55%, transparent);
   background: color-mix(in srgb, var(--hw-accent) 82%, var(--hw-accent-strong, var(--hw-accent)) 18%);
-  color: #fcfaf7;
-  box-shadow: 0 12px 28px rgba(33, 27, 22, 0.14);
+  color: var(--hw-cta-ink, #fff8f2);
+  box-shadow: 0 12px 28px rgba(var(--hw-text-rgb, 33, 27, 22), 0.14);
 }
 
 /* —— Below the desktop floor (< 981): bigger main Continue.
@@ -928,7 +928,7 @@
 .hw-evening-desk__prompt .hw-evening-desk__side-kicker {
   position: relative;
   z-index: 1;
-  color: color-mix(in srgb, #fcfaf7 88%, transparent);
+  color: color-mix(in srgb, var(--hw-cta-ink, #fff8f2) 88%, transparent);
 }
 
 .hw-evening-desk__prompt .hw-evening-desk__side-title {
@@ -936,7 +936,7 @@
   z-index: 1;
   font-size: clamp(1.05rem, 0.95rem + 0.35vw, 1.28rem);
   max-width: 13.5rem;
-  color: #fcfaf7;
+  color: var(--hw-cta-ink, #fff8f2);
 }
 
 .hw-evening-desk__prompt .hw-evening-desk__quote {
@@ -947,8 +947,8 @@
   max-width: 13.5rem;
   margin: 0.1rem 0 0;
   padding: 0.28rem 0 0.22rem 0.75rem;
-  color: color-mix(in srgb, #fcfaf7 88%, transparent);
-  border-left-color: color-mix(in srgb, #fcfaf7 45%, transparent);
+  color: color-mix(in srgb, var(--hw-cta-ink, #fff8f2) 88%, transparent);
+  border-left-color: color-mix(in srgb, var(--hw-cta-ink, #fff8f2) 45%, transparent);
   font-size: clamp(0.86rem, 0.8rem + 0.18vw, 0.98rem);
   line-height: 1.45;
   -webkit-line-clamp: 3;
@@ -973,28 +973,30 @@
 
 .hw-evening-desk__invite-link {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   margin-top: auto;
+  align-self: flex-start;
+  max-width: min(52%, 13.25rem);
   display: inline-flex;
   align-items: center;
   gap: 0.28rem;
   padding: 0.36rem 0.82rem;
   border-radius: var(--hw-radius-pill, 999px);
-  border: 1px solid color-mix(in srgb, var(--hw-accent) 55%, #fff 20%);
+  border: 1px solid color-mix(in srgb, var(--hw-accent) 55%, var(--hw-elevated, #fff) 20%);
   background:
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--hw-accent) 88%, #fff),
+      color-mix(in srgb, var(--hw-accent) 88%, var(--hw-elevated, #fff)),
       var(--hw-accent-strong, #c45a22)
     );
-  color: #fcfaf7;
+  color: var(--hw-cta-ink, #fff8f2);
   font-weight: 750;
   font-size: 0.8rem;
   letter-spacing: 0.01em;
   text-decoration: none;
   box-shadow:
     0 7px 14px rgba(var(--hw-accent-rgb), 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    inset 0 1px 0 color-mix(in srgb, var(--hw-cta-ink, #fff) 28%, transparent);
   transition:
     background var(--hw-duration-fast, 0.15s) ease,
     border-color var(--hw-duration-fast, 0.15s) ease,
@@ -1006,14 +1008,14 @@
   background:
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--hw-accent) 72%, #fff),
+      color-mix(in srgb, var(--hw-accent) 72%, var(--hw-elevated, #fff)),
       var(--hw-accent)
     );
-  border-color: color-mix(in srgb, #fcfaf7 55%, var(--hw-accent));
-  color: #fcfaf7;
+  border-color: color-mix(in srgb, var(--hw-cta-ink, #fcfaf7) 55%, var(--hw-accent));
+  color: var(--hw-cta-ink, #fff8f2);
   box-shadow:
     0 12px 26px rgba(var(--hw-accent-rgb), 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    inset 0 1px 0 color-mix(in srgb, var(--hw-cta-ink, #fff) 35%, transparent);
   transform: translateY(-1px);
 }
 
@@ -1339,6 +1341,10 @@
     max-width: min(56%, 16rem);
   }
 
+  .hw-evening-desk__prompt .hw-evening-desk__invite-link {
+    max-width: min(56%, 16rem);
+  }
+
   .hw-evening-desk__prompt .hw-evening-desk__side-title,
   .hw-evening-desk__prompt .hw-evening-desk__quote {
     max-width: 16rem;
@@ -1450,6 +1456,10 @@
   .hw-evening-desk__prompt-body {
     max-width: min(56%, 19.5rem);
     gap: 0.42rem;
+  }
+
+  .hw-evening-desk__prompt .hw-evening-desk__invite-link {
+    max-width: min(56%, 19.5rem);
   }
 
   .hw-evening-desk__prompt .hw-evening-desk__side-kicker {
@@ -1778,42 +1788,99 @@
   }
 
   /*
-   * Slim weekly prompt — same accent field and door SVG as desktop,
-   * shorter, with a readable title, quote, and invite.
+   * P-PROMPT phone weekly prompt — accent field + door SVG, phone-native stack.
+   * Grid: text | door on row 1; full-width invite (≥44px) on row 2.
+   * Theme tokens only (no peach cream / #fff that breaks dark packs).
+   * Desktop (≥981) rules above are unchanged in layout intent.
    */
   .hw-home-app .hw-evening-desk__prompt {
+    position: relative;
     min-height: 0;
     overflow: hidden;
   }
 
+  .hw-home-app .hw-evening-desk__side > .hw-evening-desk__prompt {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(4.75rem, 32%);
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "body art"
+      "invite invite";
+    align-items: center;
+    column-gap: 0.45rem;
+    row-gap: 0.4rem;
+    justify-content: stretch;
+    padding: 0.55rem 0.7rem 0.6rem;
+    min-height: 0;
+    border-color: color-mix(in srgb, var(--hw-accent-strong, var(--hw-accent)) 48%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--hw-accent, #b85c3a) 78%,
+      var(--hw-accent-strong, var(--hw-accent)) 22%
+    );
+    box-shadow:
+      0 8px 18px rgba(var(--hw-text-rgb, 33, 27, 22), 0.12),
+      inset 0 1px 0 color-mix(in srgb, var(--hw-cta-ink, #fff8f2) 18%, transparent);
+  }
+
   .hw-home-app .hw-evening-desk__prompt-art {
-    display: block;
+    display: flex;
+    grid-area: art;
+    position: relative;
+    inset: auto;
+    z-index: 1;
+    align-self: stretch;
+    align-items: flex-end;
+    justify-content: flex-end;
+    overflow: hidden;
+    border-radius: 0;
+    pointer-events: none;
+    min-height: 5.25rem;
   }
 
   .hw-home-app .hw-evening-desk__prompt-art .hw-weekly-prompt-panel__door {
-    max-width: min(42%, 7.5rem);
-    height: 100%;
-    opacity: 0.95;
-  }
-
-  .hw-home-app .hw-evening-desk__side > .hw-evening-desk__prompt {
-    padding: 0.45rem 0.65rem 0.5rem;
-    gap: 0.15rem;
-    min-height: 0;
+    position: relative;
+    right: auto;
+    bottom: auto;
+    top: auto;
+    width: 100%;
+    height: auto;
+    max-width: none;
+    max-height: 6.25rem;
+    opacity: 0.92;
+    transform: none;
   }
 
   .hw-home-app .hw-evening-desk__prompt-body {
+    grid-area: body;
+    position: relative;
+    z-index: 2;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    max-width: 64%;
-    gap: 0.12rem;
+    align-self: center;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    height: auto;
+    gap: 0.18rem;
+  }
+
+  .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__side-kicker {
+    margin: 0;
+    font-size: 0.58rem;
+    letter-spacing: 0.14em;
+    color: color-mix(in srgb, var(--hw-cta-ink, #fff8f2) 86%, transparent);
   }
 
   .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__side-title {
     max-width: none;
-    font-size: 0.98rem;
-    line-height: 1.2;
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 650;
+    line-height: 1.18;
+    letter-spacing: -0.015em;
+    color: var(--hw-cta-ink, #fff8f2);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -1824,18 +1891,73 @@
   .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__quote {
     max-width: none;
     margin: 0;
-    padding: 0.08rem 0 0.04rem 0.55rem;
-    font-size: 0.82rem;
-    line-height: 1.3;
+    padding: 0.1rem 0 0.04rem 0.55rem;
+    border-left: 2px solid color-mix(in srgb, var(--hw-cta-ink, #fff8f2) 42%, transparent);
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: color-mix(in srgb, var(--hw-cta-ink, #fff8f2) 84%, transparent);
+    display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__invite-link {
-    margin-top: 0.12rem;
-    min-height: 0;
-    padding: 0.28rem 0.7rem;
-    font-size: 0.75rem;
+    grid-area: invite;
+    position: relative;
+    z-index: 2;
+    margin-top: 0;
+    align-self: stretch;
+    width: 100%;
+    max-width: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.55rem 1rem;
+    border-radius: var(--hw-radius-pill, 999px);
+    border: 1px solid color-mix(in srgb, var(--hw-elevated, #fcfaf7) 55%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--hw-elevated, #fcfaf7) 92%,
+      var(--hw-bg, #f7f3ed)
+    );
+    color: var(--hw-accent-strong, var(--hw-accent));
+    font-size: 0.86rem;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    box-shadow:
+      0 6px 14px rgba(var(--hw-text-rgb, 33, 27, 22), 0.16),
+      inset 0 1px 0 color-mix(in srgb, var(--hw-elevated, #fff) 55%, transparent);
+    transform: none;
+  }
+
+  .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__invite-link:hover {
+    background: var(--hw-elevated, #fff);
+    border-color: color-mix(in srgb, var(--hw-elevated, #fcfaf7) 75%, var(--hw-accent));
+    color: var(--hw-accent-strong, var(--hw-accent));
+    box-shadow:
+      0 8px 18px rgba(var(--hw-text-rgb, 33, 27, 22), 0.2),
+      inset 0 1px 0 color-mix(in srgb, var(--hw-elevated, #fff) 65%, transparent);
+    transform: none;
+  }
+
+  .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__invite-link:active {
+    transform: translateY(1px) scale(0.985);
+    box-shadow:
+      0 3px 8px rgba(var(--hw-text-rgb, 33, 27, 22), 0.14),
+      inset 0 1px 0 color-mix(in srgb, var(--hw-elevated, #fff) 45%, transparent);
+  }
+
+  .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__invite-link:focus-visible {
+    outline: 2px solid var(--hw-cta-ink, #fff8f2);
+    outline-offset: 2px;
+  }
+
+  .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__invite-link[aria-disabled="true"] {
+    opacity: 0.55;
+    pointer-events: none;
   }
 
   .hw-home-app .hw-evening-desk__also {
