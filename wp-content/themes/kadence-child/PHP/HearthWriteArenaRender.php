@@ -785,7 +785,10 @@ function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = [])
                     </div>
                 </section>
             <?php else: ?>
-                                <section class="hw-arena-panel hw-arena-prompt hw-arena-prompt--invite hw-arena-prompt--empty">
+                <section class="hw-arena-panel hw-arena-prompt hw-arena-prompt--invite hw-arena-prompt--empty">
+                    <div class="hw-arena-prompt__art">
+                        <?php echo hw_arena_render_header_hourglass('', 'invite'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    </div>
                     <div class="hw-arena-prompt__copy">
                         <div class="hw-arena-prompt__head">
                             <span class="hw-arena-prompt__theme"><?php esc_html_e('Weekly Prompt', 'default'); ?></span>
