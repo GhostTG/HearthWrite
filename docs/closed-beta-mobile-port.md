@@ -1,6 +1,6 @@
 # Closed-beta mobile port (non-home)
 
-Implementation checklist for the invite-path phone surfaces at 390 and 430. Each change cites a Pattern ID from [`closed-beta-mobile-patterns.md`](closed-beta-mobile-patterns.md). Home / Evening Desk is owned elsewhere and untouched.
+Implementation checklist for the invite-path phone surfaces at 390 and 430. Each change cites a Pattern ID from [`closed-beta-mobile-patterns.md`](closed-beta-mobile-patterns.md). Home Continue / streak stay owned elsewhere; weekly prompt phone strip is P-PROMPT (see patterns).
 
 Branch: `cursor/closed-beta-mobile-port` → `develop`. Audit baseline: `docs/closed-beta-mobile-audit.md` (PR #9, read from `origin/cursor/closed-beta-mobile-audit-e941`).
 
@@ -23,6 +23,7 @@ Live-verified in a browser at 390×844 and 430×932 (logged-in admin, plus guest
 | Settings | P-SETTINGS | Pass | Pass | No overflow; no sub-44px controls; 16px inputs. |
 | Profile | P-SETTINGS | Pass | Pass | Fixed mode buttons (34→44), tabs (39→44), shelf tabs (32→44), quest chips (27→44), small buttons (33→44). |
 | Studio Overview / Stories / Analytics | P-STUDIO | Pass | Pass | Single column, no page-level horizontal scroll, charts show honest empty states, demo banners labeled. Fixed Manage/View (33→44) + header range/icon (38-39→44). |
+| Home weekly prompt (Evening Desk strip) | P-PROMPT | Pass | Pass | Phone ≤720: terracotta field + door SVG; cream invite CTA ≥44px; existing copy only; desktop hearth unchanged. |
 
 ## Files changed
 
@@ -42,4 +43,6 @@ Live-verified in a browser at 390×844 and 430×932 (logged-in admin, plus guest
 | P-SOCIAL | `frontend/src/sections/feed/feed-app.css` | Active feed chip: drop accent background tint (keep border/underline). |
 | P-SETTINGS | `CSS/HearthWritePhone.css` | Profile mode buttons/tabs/shelf tabs/quest chips/small buttons ≥44px. |
 | P-STUDIO | `CSS/HearthWritePhone.css` | Studio Manage/View + header range/icon ≥44px. |
-| P-ALL | `docs/closed-beta-mobile-patterns.md` | Reference patterns (P-NAV…P-STUDIO). |
+| P-PROMPT | `frontend/src/sections/home/evening-desk.css` | Phone ≤720 weekly prompt strip: spacing/type, cream ≥44px invite, theme tokens; door SVG kept. |
+| P-PROMPT | `docs/closed-beta-mobile-patterns.md` | Add P-PROMPT; clarify Continue/streak still owned elsewhere. |
+| P-ALL | `docs/closed-beta-mobile-patterns.md` | Reference patterns (P-NAV–P-STUDIO, plus P-PROMPT). |

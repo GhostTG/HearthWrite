@@ -1778,8 +1778,9 @@
   }
 
   /*
-   * Slim weekly prompt — same accent field and door SVG as desktop,
-   * shorter, with a readable title, quote, and invite.
+   * P-PROMPT phone weekly prompt — terracotta accent field + door SVG.
+   * Slim first-screen strip: readable hierarchy, cream CTA at >=44px.
+   * Desktop (>=981) rules above are unchanged.
    */
   .hw-home-app .hw-evening-desk__prompt {
     min-height: 0;
@@ -1791,29 +1792,56 @@
   }
 
   .hw-home-app .hw-evening-desk__prompt-art .hw-weekly-prompt-panel__door {
-    max-width: min(42%, 7.5rem);
+    max-width: min(40%, 7.25rem);
     height: 100%;
-    opacity: 0.95;
+    opacity: 0.9;
   }
 
   .hw-home-app .hw-evening-desk__side > .hw-evening-desk__prompt {
-    padding: 0.45rem 0.65rem 0.5rem;
-    gap: 0.15rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.5rem 0.7rem 0.55rem;
+    gap: 0.18rem;
     min-height: 0;
+    border-color: color-mix(in srgb, var(--hw-accent-strong, var(--hw-accent)) 48%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--hw-accent, #b85c3a) 78%,
+      var(--hw-accent-strong, #8f3f28) 22%
+    );
+    box-shadow:
+      0 8px 18px rgba(33, 27, 22, 0.12),
+      inset 0 1px 0 color-mix(in srgb, #fcfaf7 18%, transparent);
   }
 
   .hw-home-app .hw-evening-desk__prompt-body {
+    position: relative;
+    z-index: 2;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    max-width: 64%;
-    gap: 0.12rem;
+    width: 100%;
+    max-width: min(68%, 15rem);
+    min-width: 0;
+    gap: 0.16rem;
+  }
+
+  .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__side-kicker {
+    margin: 0;
+    font-size: 0.58rem;
+    letter-spacing: 0.14em;
+    color: color-mix(in srgb, var(--hw-cta-ink, #fff8f2) 86%, transparent);
   }
 
   .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__side-title {
     max-width: none;
-    font-size: 0.98rem;
-    line-height: 1.2;
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+    line-height: 1.18;
+    letter-spacing: -0.015em;
+    color: var(--hw-cta-ink, #fff8f2);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -1824,18 +1852,48 @@
   .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__quote {
     max-width: none;
     margin: 0;
-    padding: 0.08rem 0 0.04rem 0.55rem;
-    font-size: 0.82rem;
-    line-height: 1.3;
+    padding: 0.1rem 0 0.06rem 0.55rem;
+    border-left: 2px solid color-mix(in srgb, var(--hw-cta-ink, #fff8f2) 42%, transparent);
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: color-mix(in srgb, var(--hw-cta-ink, #fff8f2) 84%, transparent);
     -webkit-line-clamp: 2;
     line-clamp: 2;
   }
 
   .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__invite-link {
-    margin-top: 0.12rem;
-    min-height: 0;
-    padding: 0.28rem 0.7rem;
-    font-size: 0.75rem;
+    margin-top: 0.22rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.55rem 1.05rem;
+    border-radius: var(--hw-radius-pill, 999px);
+    border: 1px solid color-mix(in srgb, #fcfaf7 55%, transparent);
+    background: color-mix(in srgb, var(--hw-cta-ink, #fff8f2) 94%, #fff);
+    color: var(--hw-accent-strong, #8f3f28);
+    font-size: 0.86rem;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    box-shadow:
+      0 6px 14px rgba(33, 27, 22, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    transform: none;
+  }
+
+  .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__invite-link:hover {
+    background: #fff;
+    border-color: color-mix(in srgb, #fcfaf7 75%, transparent);
+    color: var(--hw-accent-strong, #8f3f28);
+    box-shadow:
+      0 8px 18px rgba(33, 27, 22, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    transform: none;
+  }
+
+  .hw-home-app .hw-evening-desk__prompt .hw-evening-desk__invite-link:focus-visible {
+    outline: 2px solid var(--hw-cta-ink, #fff8f2);
+    outline-offset: 2px;
   }
 
   .hw-home-app .hw-evening-desk__also {
