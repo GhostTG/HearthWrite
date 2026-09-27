@@ -314,8 +314,8 @@ function hw_arena_shortcode($atts = []) {
             <div class="hw-arena__chrome">
                 <h1 class="hw-arena__title"><?php esc_html_e('Weekly Prompt', 'default'); ?></h1>
                 <p class="hw-arena__lede"><?php esc_html_e('Answer the week’s invitation. Vote on fellow writers. Earn Wanderer XP and Weekly Prompt badges.', 'default'); ?></p>
+                <?php echo hw_arena_render_header_hourglass('', 'hero'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             </div>
-            <?php echo hw_arena_render_header_hourglass('', 'hero'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             <nav class="hw-arena__tabs" aria-label="<?php esc_attr_e('Weekly Prompt sections', 'default'); ?>">
                 <a class="hw-arena__tab<?php echo $view === 'hub' ? ' is-active' : ''; ?>" href="<?php echo esc_url($hub_url); ?>" data-hw-arena-nav data-hw-arena-view="hub"<?php echo $view === 'hub' ? ' aria-current="page"' : ''; ?>><?php esc_html_e('Hub', 'default'); ?></a>
                 <a class="hw-arena__tab<?php echo $view === 'write' ? ' is-active' : ''; ?>" href="<?php echo esc_url($write_url); ?>" data-hw-arena-nav data-hw-arena-view="write"<?php echo $view === 'write' ? ' aria-current="page"' : ''; ?>><?php esc_html_e('Write', 'default'); ?></a>
