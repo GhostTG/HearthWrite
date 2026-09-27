@@ -60,6 +60,12 @@ Like: Wattpad Create / simple analytics mobile.
 Ours: Studio.
 Rule: single column, readable charts without page-level horizontal scroll; labeled demo OK; no new fake-data system.
 
+
+### P-PROMPT-HUB — Weekly Prompt page hero
+Like: Wattpad Contests / challenge hub header (compact title + section pills).
+Ours: `/writing-arena/` hub (`.hw-arena__hero` in `HearthWriteArena.css`). Distinct from any homepage Evening Desk weekly-prompt strip.
+Rule: ≤720 title + lede fully legible full-width; hourglass is a small in-flow ornament under the lede (not absolute over text or Hub/Write tabs); section tabs usable ≥44px and clear of art. Keep `--hw-fe-*` / arena tokens (works in dark pack). ≥721 keeps the cinematic right-anchored hourglass. Do not invent marketing copy; do not touch Evening Desk / `WeeklyPromptPanel` / `evening-desk.css`.
+
 ## Anti-patterns (reject)
 - Explore as Collections-style shelves or a default horizontal card rail
 - Shrinking desktop multi-column layouts without recomposing

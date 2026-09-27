@@ -568,15 +568,21 @@ body.hw-arena-page .entry-content {
     font-size: 0.94rem;
   }
 
+  /* P-PROMPT-HUB: full-width copy; hourglass reflows under lede (not absolute over text/tabs). */
   .hw-arena__hero {
     margin-bottom: 0.85rem;
     padding-bottom: 0;
-    padding-right: min(9.5rem, 44vw);
+    padding-right: 0;
   }
 
   .hw-arena-hourglass {
-    width: min(8.5rem, 44vw);
-    bottom: -1.35rem;
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: 2.85rem;
+    max-width: 18vw;
+    margin: 0 0 0.65rem;
+    z-index: 0;
   }
 
   .hw-arena__title {
@@ -586,13 +592,15 @@ body.hw-arena-page .entry-content {
   }
 
   .hw-arena__lede {
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.55rem;
     max-width: none;
     font-size: 0.84rem;
     line-height: 1.4;
   }
 
   .hw-arena__tabs {
+    position: relative;
+    z-index: 1;
     flex-wrap: nowrap;
     gap: 0.35rem;
     overflow-x: auto;
@@ -611,8 +619,9 @@ body.hw-arena-page .entry-content {
 
   .hw-arena__tab {
     flex: 0 0 auto;
-    min-height: 2.5rem;
-    padding: 0.45rem 0.9rem;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding: 0.5rem 0.9rem;
     margin-bottom: 0;
     border: 1px solid var(--hw-arena-line);
     border-radius: 999px;
