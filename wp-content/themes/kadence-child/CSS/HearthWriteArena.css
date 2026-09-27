@@ -116,6 +116,110 @@ body.hw-arena-page .entry-content {
   }
 }
 
+
+/* P-PROMPT-HUB — compact product chrome */
+.hw-arena__chrome {
+  position: relative;
+  z-index: 2;
+}
+
+/* Invite composition (hourglass object art lives here on phone) */
+.hw-arena-prompt--invite {
+  position: relative;
+  overflow: hidden;
+}
+
+.hw-arena-prompt__art {
+  display: none;
+}
+
+.hw-arena-prompt__copy {
+  min-width: 0;
+}
+
+.hw-arena-prompt__chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.6rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--hw-arena-line);
+  background: var(--hw-fe-bg-soft, #f1ebe2);
+  color: var(--hw-arena-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.hw-arena-prompt__teaser {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--hw-fe-border-soft, rgba(var(--hw-arena-text-rgb), 0.08));
+}
+
+.hw-arena-prompt__teaser-label {
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--hw-arena-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Sheets: static panels on desktop (≥721) */
+.hw-arena-sheet {
+  display: block;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.hw-arena-sheet__summary {
+  display: none;
+  list-style: none;
+}
+
+.hw-arena-sheet__summary::-webkit-details-marker {
+  display: none;
+}
+
+.hw-arena-sheet__body {
+  display: block;
+}
+
+.hw-arena-aside__stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.hw-arena-card__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  order: 5;
+}
+
+.hw-arena-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+}
+
+.hw-arena-write__chip {
+  display: none;
+}
+
+.hw-arena-write__toolbar-meta,
+.hw-arena-write__toolbar-actions {
+  display: contents;
+}
+
+.hw-arena-hourglass--invite {
+  /* phone-only; desktop keeps cinematic hero glass */
+}
+
+
 .hw-arena__title {
   margin: 0 0 0.5rem;
   font-family: var(--hw-arena-font-display);
@@ -557,50 +661,85 @@ body.hw-arena-page .entry-content {
   -webkit-box-orient: vertical;
 }
 
+
+@media (min-width: 721px) {
+  .hw-arena-hourglass--invite,
+  .hw-arena-prompt__art {
+    display: none !important;
+  }
+
+  .hw-arena-hourglass--hero {
+    display: block;
+  }
+
+  /* Closed <details> must still render as stacked aside panels on desktop. */
+  .hw-arena-aside__stack {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .hw-arena-sheet {
+    display: contents;
+  }
+
+  .hw-arena-sheet__summary {
+    display: none !important;
+  }
+
+  .hw-arena-sheet > .hw-arena-sheet__body {
+    display: contents !important;
+  }
+}
+
 @media (max-width: 720px) {
   .hw-arena {
     padding:
-      0.85rem
+      0.75rem
       max(0.75rem, env(safe-area-inset-left))
-      calc(1.75rem + env(safe-area-inset-bottom));
+      calc(var(--hw-phone-tab-h, 3.4rem) + 1.25rem);
     max-width: 100%;
     box-sizing: border-box;
     font-size: 0.94rem;
   }
 
-  /* P-PROMPT-HUB: full-width copy; hourglass reflows under lede (not absolute over text/tabs). */
+  /* Compact product chrome — invite card owns the fold */
   .hw-arena__hero {
-    margin-bottom: 0.85rem;
+    margin-bottom: 0.65rem;
     padding-bottom: 0;
     padding-right: 0;
   }
 
-  .hw-arena-hourglass {
-    position: relative;
-    right: auto;
-    bottom: auto;
-    width: 2.85rem;
-    max-width: 18vw;
-    margin: 0 0 0.65rem;
-    z-index: 0;
+  .hw-arena__chrome {
+    margin-bottom: 0.45rem;
+  }
+
+  .hw-arena-hourglass--hero {
+    display: none !important;
   }
 
   .hw-arena__title {
-    margin-bottom: 0.35rem;
-    font-size: clamp(1.35rem, 1.1rem + 2vw, 1.55rem);
-    line-height: 1.15;
+    margin-bottom: 0.2rem;
+    font-size: clamp(1.05rem, 0.95rem + 1.2vw, 1.2rem);
+    line-height: 1.2;
+    font-weight: 650;
   }
 
   .hw-arena__lede {
-    margin-bottom: 0.55rem;
+    margin-bottom: 0;
     max-width: none;
-    font-size: 0.84rem;
-    line-height: 1.4;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
+  /* Sticky challenge-hub pills ≥44px */
   .hw-arena__tabs {
-    position: relative;
-    z-index: 1;
+    position: sticky;
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
+    z-index: 6;
     flex-wrap: nowrap;
     gap: 0.35rem;
     overflow-x: auto;
@@ -608,8 +747,10 @@ body.hw-arena-page .entry-content {
     scroll-snap-type: x proximity;
     -webkit-overflow-scrolling: touch;
     border-bottom: 0;
-    margin: 0 -0.15rem;
-    padding: 0.1rem 0.15rem 0.35rem;
+    margin: 0 -0.15rem 0.15rem;
+    padding: 0.35rem 0.15rem;
+    background: color-mix(in srgb, var(--hw-fe-bg, #f7f3ed) 92%, transparent);
+    backdrop-filter: blur(8px);
     scrollbar-width: none;
   }
 
@@ -621,7 +762,7 @@ body.hw-arena-page .entry-content {
     flex: 0 0 auto;
     min-height: 2.75rem;
     min-width: 2.75rem;
-    padding: 0.5rem 0.9rem;
+    padding: 0.5rem 0.95rem;
     margin-bottom: 0;
     border: 1px solid var(--hw-arena-line);
     border-radius: 999px;
@@ -640,50 +781,97 @@ body.hw-arena-page .entry-content {
     border-bottom-color: color-mix(in srgb, var(--hw-arena-flame) 45%, var(--hw-arena-line));
   }
 
+  /* Phone IA (hub only): invite → your week → feed → sheets */
   .hw-arena__layout {
-    margin-top: 0.85rem;
-    gap: 0.75rem;
-  }
-
-  .hw-arena__main,
-  .hw-arena__aside {
+    margin-top: 0.55rem;
     gap: 0.7rem;
   }
 
-  .hw-arena-panel {
-    padding: 0.85rem 0.85rem 0.95rem;
-    border-radius: 14px;
+  .hw-arena__layout:not(.hw-arena__layout--lb) {
+    display: flex;
+    flex-direction: column;
   }
 
-  .hw-arena-panel__title {
-    margin-bottom: 0.55rem;
-    font-size: 0.92rem;
+  .hw-arena__layout:not(.hw-arena__layout--lb) > .hw-arena__main,
+  .hw-arena__layout:not(.hw-arena__layout--lb) > .hw-arena__aside,
+  .hw-arena__layout:not(.hw-arena__layout--lb) .hw-arena-aside__stack {
+    display: contents;
+  }
+
+  .hw-arena__layout:not(.hw-arena__layout--lb) .hw-arena-prompt--invite {
+    order: 1;
+    padding: 0.95rem 0.9rem 1rem;
+    border-radius: 16px;
+  }
+
+  .hw-arena__layout:not(.hw-arena__layout--lb) .hw-arena-you {
+    order: 2;
+    padding: 0.7rem 0.8rem 0.75rem;
+  }
+
+  .hw-arena__layout:not(.hw-arena__layout--lb) .hw-arena-responses {
+    order: 3;
+  }
+
+  .hw-arena__layout:not(.hw-arena__layout--lb) .hw-arena-sheet--rules { order: 4; }
+  .hw-arena__layout:not(.hw-arena__layout--lb) .hw-arena-sheet--lb { order: 5; }
+  .hw-arena__layout:not(.hw-arena__layout--lb) .hw-arena-sheet--past { order: 6; }
+
+  /* Invite padding when empty-state (still hub) */
+  .hw-arena-prompt--invite {
+    padding: 0.95rem 0.9rem 1rem;
+    border-radius: 16px;
+  }
+
+  .hw-arena-you {
+    padding: 0.7rem 0.8rem 0.75rem;
+  }
+
+  /* Invite card = first-screen composition */
+  .hw-arena-prompt__art {
+    display: block;
+    width: min(9.5rem, 42vw);
+    margin: 0 auto 0.75rem;
+    border-radius: 12px;
+    background:
+      radial-gradient(ellipse 80% 50% at 80% 8%, rgba(var(--hw-arena-accent-rgb), 0.12), transparent 55%),
+      linear-gradient(180deg, #f4ece3, #e6dccf);
+    padding: 0.35rem 0.45rem 0.15rem;
+  }
+
+  .hw-arena-hourglass--invite {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    z-index: 0;
   }
 
   .hw-arena-prompt__head {
-    margin-bottom: 0.55rem;
-    gap: 0.35rem 0.65rem;
+    margin-bottom: 0.45rem;
+    gap: 0.35rem 0.55rem;
   }
 
   .hw-arena-prompt__title {
-    margin-bottom: 0.55rem;
-    font-size: clamp(1.12rem, 1rem + 1.2vw, 1.28rem);
-    line-height: 1.25;
+    margin-bottom: 0.45rem;
+    font-size: clamp(1.35rem, 1.1rem + 2.4vw, 1.7rem);
+    line-height: 1.2;
   }
 
   .hw-arena-prompt__body {
-    font-size: 0.88rem;
-    line-height: 1.55;
+    font-size: 0.9rem;
+    line-height: 1.5;
   }
 
   .hw-arena-prompt__body p {
-    margin-bottom: 0.55rem;
+    margin-bottom: 0.45rem;
   }
 
   .hw-arena-prompt__meta {
-    margin: 0.75rem 0 0.85rem;
-    gap: 0.4rem 0.75rem;
-    font-size: 0.78rem;
+    margin: 0.65rem 0 0.75rem;
+    gap: 0.35rem;
   }
 
   .hw-arena-prompt__cta {
@@ -699,29 +887,223 @@ body.hw-arena-page .entry-content {
     font-size: 0.88rem;
   }
 
-  .hw-arena-podium__list {
-    grid-template-columns: 1fr;
+  .hw-arena-prompt__cta .hw-arena-btn--primary {
+    min-height: 3rem; /* ≥48px */
+  }
+
+  /* Compact Your week strip */
+  .hw-arena-you__head {
+    margin-bottom: 0.4rem;
+  }
+
+  .hw-arena-panel__title {
+    margin-bottom: 0.45rem;
+    font-size: 0.88rem;
   }
 
   .hw-arena-you__stats {
-    grid-template-columns: 1fr;
-  }
-
-  .hw-arena-you__stat:not(:last-child) {
-    border-right: 0;
-    border-bottom: 1px solid var(--hw-fe-border-soft, rgba(var(--hw-arena-text-rgb), 0.08));
-  }
-
-  .hw-arena-you__stat dt {
-    white-space: normal;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 0;
+    border: 1px solid var(--hw-fe-border-soft, rgba(var(--hw-arena-text-rgb), 0.08));
+    border-radius: 12px;
+    overflow: hidden;
   }
 
   .hw-arena-you__stat {
-    flex-direction: row;
-    justify-content: space-between;
+    flex-direction: column;
+    justify-content: center;
     align-items: center;
-    padding: 0.55rem 0.7rem;
-    text-align: left;
+    padding: 0.45rem 0.25rem;
+    text-align: center;
+    border-bottom: 0 !important;
+  }
+
+  .hw-arena-you__stat:not(:last-child) {
+    border-right: 1px solid var(--hw-fe-border-soft, rgba(var(--hw-arena-text-rgb), 0.08));
+  }
+
+  .hw-arena-you__stat dd {
+    font-size: 1.05rem;
+  }
+
+  /* Collapsible supporting sheets */
+  .hw-arena-sheet {
+    border: 1px solid var(--hw-arena-line);
+    border-radius: 14px;
+    background: var(--hw-arena-panel);
+    box-shadow: var(--hw-fe-shadow-sm, 0 4px 14px rgba(36, 33, 29, 0.06));
+    overflow: hidden;
+  }
+
+  .hw-arena-sheet__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.65rem 0.9rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--hw-arena-ink);
+    cursor: pointer;
+  }
+
+  .hw-arena-sheet__summary::after {
+    content: "";
+    width: 0.55rem;
+    height: 0.55rem;
+    border-right: 2px solid var(--hw-arena-muted);
+    border-bottom: 2px solid var(--hw-arena-muted);
+    transform: rotate(45deg);
+    transition: transform 0.15s ease;
+    flex: 0 0 auto;
+  }
+
+  .hw-arena-sheet[open] > .hw-arena-sheet__summary::after {
+    transform: rotate(-135deg);
+    margin-top: 0.35rem;
+  }
+
+  .hw-arena-sheet__body {
+    display: none;
+    padding: 0 0.55rem 0.65rem;
+  }
+
+  .hw-arena-sheet[open] > .hw-arena-sheet__body {
+    display: block;
+  }
+
+  .hw-arena-sheet .hw-arena-panel {
+    margin: 0;
+    padding: 0.35rem 0.35rem 0.5rem;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .hw-arena-sheet__desktop-title,
+  .hw-arena-sheet .hw-arena-panel__head .hw-arena-panel__title {
+    display: none;
+  }
+
+  .hw-arena-sheet--lb .hw-arena-panel__title {
+    display: none;
+  }
+
+  /* Responses: denser letter cards, sort one row, vote thumb-first */
+  .hw-arena-panel {
+    padding: 0.85rem 0.85rem 0.95rem;
+    border-radius: 14px;
+  }
+
+  .hw-arena-panel__head--responses {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .hw-arena-panel__head--responses .hw-arena-panel__title {
+    margin-bottom: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .hw-arena-sort {
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 0.25rem;
+  }
+
+  .hw-arena-sort__link {
+    min-height: 2.25rem;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.75rem;
+  }
+
+  .hw-arena-grid {
+    gap: 0.65rem;
+  }
+
+  .hw-arena-card--letter {
+    padding: 0.75rem 0.8rem 0.7rem;
+  }
+
+  .hw-arena-card__opening {
+    margin-bottom: 0.55rem;
+    padding-right: 0;
+    font-size: 1rem;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .hw-arena-card__badge {
+    position: static;
+    display: inline-block;
+    margin-bottom: 0.3rem;
+  }
+
+  .hw-arena-card__foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "actions actions"
+      "identity votes"
+      "identity words";
+    gap: 0.35rem 0.55rem;
+    align-items: center;
+  }
+
+  .hw-arena-card__actions {
+    grid-area: actions;
+    order: 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  .hw-arena-card__actions .hw-arena-btn--vote,
+  .hw-arena-card__actions .hw-arena-btn--vote-login {
+    min-height: 2.75rem;
+    width: 100%;
+  }
+
+  .hw-arena-card__read {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0 0.85rem;
+    border-radius: 10px;
+    border: 1px solid var(--hw-arena-line);
+    font-weight: 650;
+  }
+
+  .hw-arena-card__identity {
+    grid-area: identity;
+    flex: none;
+  }
+
+  .hw-arena-card__votes {
+    grid-area: votes;
+    justify-self: end;
+  }
+
+  .hw-arena-card__meta:not(.hw-arena-card__votes) {
+    grid-area: words;
+    justify-self: end;
+  }
+
+  .hw-arena-card__spacer {
+    display: none;
+  }
+
+  .hw-arena-podium__list {
+    grid-template-columns: 1fr;
   }
 
   .hw-arena-empty-state {
@@ -739,7 +1121,117 @@ body.hw-arena-page .entry-content {
     width: 18px;
     height: 18px;
   }
+
+  /* Write: collapse hero weight; sticky chip + sticky Save/Submit above tab bar */
+  .hw-arena[data-view="write"] .hw-arena__lede {
+    display: none;
+  }
+
+  .hw-arena[data-view="write"] .hw-arena__title {
+    font-size: 1rem;
+  }
+
+  .hw-arena-write {
+    margin-top: 0.35rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .hw-arena-write__chip {
+    display: grid;
+    gap: 0.15rem;
+    position: sticky;
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px) + 3.15rem);
+    z-index: 5;
+    margin: 0 0 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 12px;
+    border: 1px solid var(--hw-arena-line);
+    background: color-mix(in srgb, var(--hw-arena-card) 94%, var(--hw-arena-flame) 6%);
+    box-shadow: var(--hw-fe-shadow-sm, 0 4px 14px rgba(36, 33, 29, 0.06));
+  }
+
+  .hw-arena-write__chip .hw-arena-write__kicker {
+    margin: 0;
+    font-size: 0.65rem;
+  }
+
+  .hw-arena-write__chip-title {
+    font-family: var(--hw-arena-font-display);
+    font-size: 0.98rem;
+    font-style: italic;
+    font-weight: 600;
+    color: var(--hw-arena-ink);
+    line-height: 1.25;
+  }
+
+  .hw-arena-write__chip-meta {
+    font-size: 0.75rem;
+    color: var(--hw-arena-muted);
+  }
+
+  .hw-arena-write__prompt {
+    display: none;
+  }
+
+  .hw-arena-write__toolbar {
+    position: sticky;
+    bottom: var(--hw-phone-tab-h, 3.4rem);
+    z-index: 5;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.45rem;
+    margin: 0.75rem -0.15rem 0;
+    padding: 0.65rem 0.75rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
+    border: 1px solid var(--hw-arena-line);
+    border-radius: 14px 14px 0 0;
+    background: color-mix(in srgb, var(--hw-arena-card) 94%, transparent);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 -6px 18px rgba(36, 33, 29, 0.08);
+  }
+
+  .hw-arena-write__toolbar-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .hw-arena-write__toolbar-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 0.45rem;
+  }
+
+  .hw-arena-write__toolbar-actions .hw-arena-btn {
+    width: 100%;
+    min-height: 2.75rem;
+  }
+
+  .hw-arena-write input,
+  .hw-arena-write textarea,
+  .hw-arena textarea,
+  .hw-arena input[type="text"],
+  .hw-arena input[type="search"] {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  .hw-arena-field textarea {
+    min-height: 14rem;
+  }
+
+  .hw-arena-lb-tabs {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .hw-arena-lb-tabs__btn {
+    flex: 1;
+    text-align: center;
+    min-height: 2.75rem;
+  }
 }
+
 
 /* Empty states */
 .hw-arena-empty-state {
@@ -1318,15 +1810,8 @@ body.hw-arena-page .entry-content {
     display: none;
   }
 
-  .hw-arena-card__foot {
-    gap: 0.4rem;
-    flex-direction: column;
-    align-items: stretch;
-  }
+  /* card foot phone grid owned by ≤720 P-PROMPT-HUB block */
 
-  .hw-arena-card__foot .hw-arena-btn {
-    width: 100%;
-  }
 
   .hw-arena-archive li {
     grid-template-columns: 1fr;

@@ -61,10 +61,23 @@ Ours: Studio.
 Rule: single column, readable charts without page-level horizontal scroll; labeled demo OK; no new fake-data system.
 
 
-### P-PROMPT-HUB — Weekly Prompt page hero
-Like: Wattpad Contests / challenge hub header (compact title + section pills).
-Ours: `/writing-arena/` hub (`.hw-arena__hero` in `HearthWriteArena.css`). Distinct from any homepage Evening Desk weekly-prompt strip.
-Rule: ≤720 title + lede fully legible full-width; hourglass is a small in-flow ornament under the lede (not absolute over text or Hub/Write tabs); section tabs usable ≥44px and clear of art. Keep `--hw-fe-*` / arena tokens (works in dark pack). ≥721 keeps the cinematic right-anchored hourglass. Do not invent marketing copy; do not touch Evening Desk / `WeeklyPromptPanel` / `evening-desk.css`.
+### P-PROMPT-HUB — Weekly Prompt phone IA
+Like: Wattpad Contests / challenge hub (compact chrome + section pills + invitation card).
+Ours: `/writing-arena/` PHP hub (`.hw-arena` in `HearthWriteArenaRender.php` / `HearthWriteArena.css`). Distinct from homepage Evening Desk / `WeeklyPromptPanel`.
+
+Phone IA (≤720, smoke at 390 and 430):
+1. **Compact product chrome** — “Weekly Prompt” + one-line lede (not the fold focus).
+2. **Sticky Hub / Write / Leaderboard / Archive pills** — challenge-hub style, ≥44px, clear of art; sticky under phone top bar.
+3. **Invitation card owns the first viewport** — theme/week chips, **this week’s prompt title as H2**, body, meta chips (time left / word range / votes), primary CTA ≥48px. Keep existing CTA state labels (Write your response / Continue your draft / View your entry / Log in to write); do not invent marketing copy.
+4. **Hourglass object art inside the invite card** on ≤720 (mockup `weekly-prompt-v3/01-hourglass`). ≥721 keeps the cinematic absolute hero hourglass; invite art hidden.
+5. **Your week** — compact streak / responses / votes strip directly under the invite (not buried after the feed).
+6. **Responses** — denser vertical letter cards; Vote thumb-first; Top votes / Newest on one row with the Responses heading.
+7. **Supporting panels as collapsible sheets** — Rules, Leaderboard preview, Past (not a long stacked aside dump after the feed). Desktop ≥721 keeps the 2-column aside spirit (sheets render as static panels).
+8. **Write view** — collapse duplicate hero weight; mini sticky prompt chip; sticky bottom Save draft / Submit above the site tab bar (`--hw-phone-tab-h`).
+9. **Empty active week** — keep an invite shell + soft archive/next teaser (recent weeks), not barren archive-only.
+10. Theme packs / `--hw-fe-*` intact (dark pack OK).
+
+Do not touch Evening Desk / `WeeklyPromptPanel` / `evening-desk.css`, homepage, Explore, Library, Collections, or Creators.
 
 ## Anti-patterns (reject)
 - Explore as Collections-style shelves or a default horizontal card rail
