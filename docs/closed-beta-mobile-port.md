@@ -13,7 +13,7 @@ Live-verified in a browser at 390×844 and 430×932 (logged-in admin, plus guest
 | Login `/login/` | P-AUTH | Pass | Pass | New branded ivory shell; stacked fields; 44px controls + 16px inputs; form + register/lost-password links render for guests; logged-in users redirect home. |
 | Register `/register/` | P-AUTH | Pass | Pass | Branded shell; username/email/password; `admin-post` handler verified (302 → `/login/?registered=1`, user created). |
 | Nav + More sheet | P-NAV | Pass | Pass | Removed dead "Writing Arena" → `/creators/`; Premium hidden from phone hamburger when checkout is off; More sheet already omitted Premium/tips. |
-| Story page (Quiet Stage) | P-STORY | Pass | Pass | No overflow; Read 48px, action dock 44px; fixed chapter search collapsing to 26px (now ~257px at 390 / ~293px at 430) by pinning the sort toggle. |
+| Story page (Quiet Stage) | P-STORY | Pass | Pass | P0 polish: densified mid-stack (score/progress/6-stat ledger); action dock one row no-scroll at 390/430 (Shelf short label); sticky tabs clear promo; denser TOC rows; sheets above tab bar. Search pin at <=820 preserved. |
 | Chapter reader | P-READ | Pass | Pass | Added floating phone toolbar (Contents + Aa) so typography tools and the TOC open as bottom sheets — the side rails were hidden ≤1180 with no phone replacement. Both sheets verified live (mutually exclusive, 44px). Tab bar hidden on `body.single-chapter`; ad mocks gated. |
 | Explore | P-DISCOVER | Pass | Pass | No overflow; bookmark buttons are 34px (secondary action, audit-declared "usable"); search 48px, filters/sort ≥44px. |
 | Library | P-LIBRARY | Pass | Pass | No overflow; no sub-44px primary actions. |
@@ -38,6 +38,10 @@ Live-verified in a browser at 390×844 and 430×932 (logged-in admin, plus guest
 | P-READ | `CSS/HearthWriteChapterReader.css` + `CSS/HearthWritePhone.css` | Floating toolbar styles + `is-phone-toc` TOC bottom sheet. |
 | P-NAV | `PHP/HearthWriteGlobalNav.php` | Remove "Writing Arena" `/creators/`; gate Premium in phone hamburger on `hw_premium_nav_enabled()`. |
 | P-STORY | `CSS/HearthWriteStoryPageCSS.css` | Pin chapters-tools sort toggle to fixed size at ≤820 so search input keeps usable width. |
+| P-STORY | `CSS/HearthWritePhone.css` | Phone densify: compact mid-stack, no-scroll dock, sticky+promo offset, dense TOC, sheet clearance. |
+| P-STORY | `CSS/HearthWriteStoryPageCSS.css` | Quiet-stage <=720 cover/ledger densify; chapter row min-height. |
+| P-STORY | `PHP/HearthWriteStoryHeroRender.php` | Ledger Reviews cell class; status `data-status` for phone short labels. |
+| P-STORY | `JS/HearthWriteStoryFrontendJS.js` | Keep status `data-status` in sync on update. |
 | P-SOCIAL | `frontend/src/phone/phone-layouts.css` | Communities Open/Join/Create + pills/chips ≥44px. |
 | P-SOCIAL | `frontend/src/sections/feed/FeedApp.tsx` | Restore the "Communities" tab at all widths. |
 | P-SOCIAL | `frontend/src/sections/feed/feed-app.css` | Active feed chip: drop accent background tint (keep border/underline). |

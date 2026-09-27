@@ -717,7 +717,10 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         const label = document.querySelector("[data-hw-status-label]");
-        if (label) label.textContent = labels[status] || "Set Reader Status";
+        if (label) {
+          label.textContent = labels[status] || "Set Reader Status";
+          label.dataset.status = status || "none";
+        }
 
         if (res.data) {
           Object.entries(res.data).forEach(([key, value]) => {

@@ -33,7 +33,7 @@ Rule: ≤720 stays a single column. Title and subtitle, then a search pill with 
 ### P-STORY — Title hub
 Like: Wattpad story hub / RR fiction page.
 Ours: Quiet Stage story page.
-Rule: cover + primary Read/Start ≥44px, secondary Follow in same dock, horizontal action scroll OK, chapters as tappable rows, tools don’t overflow at 390/430.
+Rule: cover + primary Read/Start >=44px; secondary actions in one dock that fits 390/430 with no horizontal scroll (>=44px targets; short status label); mid-stack (score/progress/ledger) compact - not a tall desktop wall; sticky tabs clear phone top bar + Explore promo when active; chapters as dense tappable rows; tools do not overflow at 390/430.
 
 ### P-READ — Immersive chapter
 Like: AO3 / Kindle / Apple Books.
