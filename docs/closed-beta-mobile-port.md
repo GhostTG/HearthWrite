@@ -23,6 +23,7 @@ Live-verified in a browser at 390×844 and 430×932 (logged-in admin, plus guest
 | Settings | P-SETTINGS | Pass | Pass | No overflow; no sub-44px controls; 16px inputs. |
 | Profile | P-SETTINGS | Pass | Pass | Fixed mode buttons (34→44), tabs (39→44), shelf tabs (32→44), quest chips (27→44), small buttons (33→44). |
 | Studio Overview / Stories / Analytics | P-STUDIO | Pass | Pass | Single column, no page-level horizontal scroll, charts show honest empty states, demo banners labeled. Fixed Manage/View (33→44) + header range/icon (38-39→44). |
+| Weekly Prompt `/writing-arena/` | P-PROMPT-HUB | Pass | Pass | Phone hero: full-width title/lede; hourglass in-flow under lede (not absolute over copy/tabs); Hub/Write tabs `≥44px`. Desktop cinematic hourglass unchanged. |
 
 ## Files changed
 
