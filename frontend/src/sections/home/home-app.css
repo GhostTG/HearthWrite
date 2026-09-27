@@ -135,9 +135,46 @@
   height: auto;
 }
 
-/* Touch/modal path only — desktop Popular restores hover blurbs. */
-.hw-home-app .hw-home-popular--touch .hw-story-card__blurb {
+/* Hover blurbs ONLY on LARGE (>=1921). Touch + STANDARD/small: no overlay. */
+.hw-home-app .hw-home-popular--touch .hw-story-card__blurb,
+.hw-home-app .hw-home-popular--standard .hw-story-card__blurb,
+.hw-home-app .hw-home-popular--small .hw-story-card__blurb {
   display: none;
+}
+
+/* STANDARD / small / touch: no hover lift or body fade (LARGE keeps story-card hover). */
+.hw-home-app .hw-home-popular:not(.hw-home-popular--large) .hw-story-card:hover,
+.hw-home-app .hw-home-popular:not(.hw-home-popular--large) .hw-story-card:focus-visible {
+  transform: none;
+}
+
+.hw-home-app .hw-home-popular:not(.hw-home-popular--large) .hw-story-card:hover .hw-story-card__cover,
+.hw-home-app .hw-home-popular:not(.hw-home-popular--large) .hw-story-card:focus-visible .hw-story-card__cover {
+  box-shadow:
+    var(--hw-shadow-md),
+    inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+}
+
+.hw-home-app .hw-home-popular:not(.hw-home-popular--large) .hw-story-card:hover .hw-story-card__body,
+.hw-home-app .hw-home-popular:not(.hw-home-popular--large) .hw-story-card:focus-visible .hw-story-card__body {
+  opacity: 1;
+}
+
+/* Media belt-and-suspenders: below LARGE width, never reveal Popular hover blurbs. */
+@media (max-width: 1920px) {
+  .hw-home-app .hw-home-popular .hw-story-card__blurb {
+    display: none;
+  }
+
+  .hw-home-app .hw-home-popular .hw-story-card:hover,
+  .hw-home-app .hw-home-popular .hw-story-card:focus-visible {
+    transform: none;
+  }
+
+  .hw-home-app .hw-home-popular .hw-story-card:hover .hw-story-card__body,
+  .hw-home-app .hw-home-popular .hw-story-card:focus-visible .hw-story-card__body {
+    opacity: 1;
+  }
 }
 
 .hw-home-app .hw-home-popular .hw-story-card__rank {

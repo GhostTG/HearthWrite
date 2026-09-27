@@ -32,7 +32,9 @@ const GAP_PX = 12;
  *   STANDARD: 981–1920      (typical desktop; not exact-1920 only)
  *   LARGE:    width ≥ 1921
  *
- * Story detail modal is mobile-only (≤720px). Desktop links navigate + show hover blurbs.
+ * Story detail modal is mobile-only (<=720px).
+ * Hover blurbs / expand: LARGE only (>=1921). STANDARD + smaller desk (above phone):
+ * navigate on click — no hover blurb overlay.
  * CARD_HARD_CAP for `small` stays tight; desktop uses standard/large caps (not 3.5rem).
  */
 type DeskScale = "small" | "standard" | "large";
@@ -102,7 +104,7 @@ const META_RESERVE: Record<DeskScale, number> = {
   large: 54,
 };
 
-/** Popular rail: mobile (≤720px) click → shelf modal; desktop links navigate + hover blurbs. */
+/** Popular rail: <=720 modal; LARGE hover blurbs; STANDARD/mid click navigates (no hover). */
 export function PopularRail({ stories }: PopularRailProps) {
   const visibleCount = useVisibleCount();
   const nativeRail = useMediaMax(720);
@@ -308,7 +310,7 @@ export function PopularRail({ stories }: PopularRailProps) {
   return (
     <section
       data-hw-section="home.popular"
-      data-hw-popular-mode={nativeRail ? "modal" : "hover"}
+      data-hw-popular-mode={nativeRail ? "modal" : scale === "large" ? "hover" : "navigate"}
       className={`hw-home-popular${nativeRail ? " hw-home-popular--touch" : ""} hw-home-popular--${scale}`}
       data-hw-desk-scale={scale}
       aria-label="Popular stories"
@@ -395,6 +397,7 @@ export function PopularRail({ stories }: PopularRailProps) {
                 <StoryCard
                   story={story}
                   layout="rail"
+                  hoverReveal={scale === "large"}
                   onActivate={
                     nativeRail
                       ? (s, origin) => setOpen({ story: s, origin })
