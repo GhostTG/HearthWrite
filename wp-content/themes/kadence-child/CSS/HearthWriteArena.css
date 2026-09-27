@@ -764,21 +764,35 @@ body.hw-arena-page .entry-content {
     min-width: 2.75rem;
     padding: 0.5rem 0.95rem;
     margin-bottom: 0;
-    border: 1px solid var(--hw-arena-line);
+    border: 1px solid transparent;
     border-radius: 999px;
     border-bottom-width: 1px;
-    background: var(--hw-arena-card);
-    color: var(--hw-arena-soft);
+    background: color-mix(in srgb, var(--hw-fe-surface, var(--hw-arena-card)) 92%, #fff);
+    color: var(--hw-arena-ink);
     font-size: 0.8rem;
     scroll-snap-align: start;
     white-space: nowrap;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-arena-line) 70%, transparent);
+  }
+
+  .hw-arena__tab:hover {
+    color: var(--hw-arena-ink);
+    border-color: color-mix(in srgb, var(--hw-arena-flame) 32%, var(--hw-arena-line));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-arena-flame) 28%, var(--hw-arena-line));
   }
 
   .hw-arena__tab.is-active {
-    border-color: color-mix(in srgb, var(--hw-arena-flame) 45%, var(--hw-arena-line));
-    background: color-mix(in srgb, var(--hw-arena-card) 88%, var(--hw-arena-flame) 12%);
-    color: var(--hw-arena-ink);
-    border-bottom-color: color-mix(in srgb, var(--hw-arena-flame) 45%, var(--hw-arena-line));
+    border-color: color-mix(in srgb, var(--hw-arena-flame) 55%, transparent);
+    background: color-mix(in srgb, var(--hw-arena-flame) 78%, #8f3f28);
+    color: var(--hw-cta-ink, #fff8f2);
+    border-bottom-color: color-mix(in srgb, var(--hw-arena-flame) 55%, transparent);
+    box-shadow: none;
+  }
+
+  .hw-arena__tab.is-active:hover {
+    color: var(--hw-cta-ink, #fff8f2);
+    border-color: color-mix(in srgb, var(--hw-arena-flame) 65%, transparent);
+    box-shadow: none;
   }
 
   /* Phone IA (hub only): invite → your week → feed → sheets */
