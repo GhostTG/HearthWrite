@@ -91,7 +91,8 @@ React shell stage matches Collections cinematic width (`~2360px` via `--hw-home-
 | Id | JSON key | Component |
 |----|----------|-----------|
 | `explore.filters` | `filters` | `ExploreToolbar` |
-| `explore.results` | `items` | `ExploreResults` |
+| `explore.shelves` | `suggested_lanes` + per-lane `items` | `ExplorePhoneShelves` — phone ≤720 default browse only |
+| `explore.results` | `items` | `ExploreResults` — desktop, and phone search/filter/See-all list |
 
 ## Section ids (library)
 

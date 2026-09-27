@@ -5,6 +5,8 @@ type PhoneRailProps = {
   label: string;
   seeAllHref?: string;
   seeAllLabel?: string;
+  /** In-page action. Used instead of `seeAllHref` when the shelf should open a list. */
+  onSeeAll?: () => void;
   children: ReactNode;
 };
 
@@ -16,6 +18,7 @@ export function PhoneRail({
   label,
   seeAllHref,
   seeAllLabel = "See all",
+  onSeeAll,
   children,
 }: PhoneRailProps) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -39,8 +42,17 @@ export function PhoneRail({
           <button type="button" className="hw-phone-rail__btn" aria-label={`Next ${label}`} onClick={() => scrollByCard(1)}>
             <Icon name="chevron" />
           </button>
-          {seeAllHref ? (
-            <a className="hw-phone-rail__all" href={seeAllHref}>
+          {onSeeAll ? (
+            <button
+              type="button"
+              className="hw-phone-rail__all"
+              aria-label={`${seeAllLabel} ${label}`}
+              onClick={onSeeAll}
+            >
+              {seeAllLabel}
+            </button>
+          ) : seeAllHref ? (
+            <a className="hw-phone-rail__all" href={seeAllHref} aria-label={`${seeAllLabel} ${label}`}>
               {seeAllLabel}
             </a>
           ) : null}

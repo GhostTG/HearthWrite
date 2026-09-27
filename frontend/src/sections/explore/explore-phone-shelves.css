@@ -1,0 +1,40 @@
+.hw-explore-phone-shelves {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hw-explore-phone-shelves__block,
+.hw-explore-phone-shelves .hw-phone-rail {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hw-explore-phone-shelves .hw-phone-rail__scroller {
+  max-width: 100%;
+}
+
+.hw-explore-phone-shelves .hw-story-card {
+  min-height: 44px;
+}
+
+.hw-explore-phone-shelves__status,
+.hw-explore-phone-shelves__empty p {
+  margin: 0;
+  color: var(--hw-muted);
+}
+
+.hw-explore-phone-shelves__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.15rem 0 0.35rem;
+}
+
+.hw-explore-phone-shelves__empty .hw-btn {
+  min-height: 44px;
+}

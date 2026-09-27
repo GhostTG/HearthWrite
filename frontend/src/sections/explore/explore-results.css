@@ -249,9 +249,14 @@
 
 .hw-explore-results__bar {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--hw-space-sm);
+}
+
+.hw-explore-results__shelves {
+  min-height: 44px;
+  flex-shrink: 0;
 }
 
 .hw-explore-results__count strong {

@@ -18,6 +18,8 @@ type ExploreResultsProps = {
   onPageChange: (page: number) => void;
   onReset: () => void;
   onToggleWantToRead?: (item: ExploreItem) => void;
+  /** Phone list mode: return to shelf-first browse. */
+  onBrowseShelves?: () => void;
 };
 
 type OpenDetail = {
@@ -61,6 +63,7 @@ export function ExploreResults({
   onPageChange,
   onReset,
   onToggleWantToRead,
+  onBrowseShelves,
 }: ExploreResultsProps) {
   const titleId = useId();
   const items = payload?.items ?? [];
@@ -137,6 +140,11 @@ export function ExploreResults({
         <Text variant="meta" as="p" className="hw-explore-results__count">
           <strong>{pagination?.total ?? 0}</strong> results found
         </Text>
+        {onBrowseShelves ? (
+          <Button variant="ghost" className="hw-explore-results__shelves" onClick={onBrowseShelves}>
+            All shelves
+          </Button>
+        ) : null}
       </div>
 
       {loading ? (

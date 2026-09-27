@@ -145,7 +145,7 @@
     --hw-stage-usable: 100%;
     --hw-explore-section-gap: 1rem;
     padding-inline: max(0.85rem, env(safe-area-inset-left));
-    padding-bottom: calc(var(--hw-space-2xl) + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 0.75rem + env(safe-area-inset-bottom));
     overflow-x: clip;
     max-width: 100%;
   }

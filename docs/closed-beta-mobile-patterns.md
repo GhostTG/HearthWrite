@@ -26,9 +26,9 @@ Ours: /login /register.
 Rule: ivory full-width phone shell, one column, ≥44px fields/CTA, register as text link, clear of tab bar. Not a bare WP/Kadence form.
 
 ### P-DISCOVER — Browse
-Like: Wattpad Browse / RR search+filters.
-Ours: Explore (already phone-composed).
-Rule: full-width search, ≥44px filter chips/buttons, results one column or cover+meta row, filters in bottom sheet above tabs. Harden only if overflow or small targets; no redesign for its own sake.
+Like: Wattpad Browse / RR search+filters. Phone default browse may follow a Kindle/Libby shelf (Tre chose shelves).
+Ours: Explore.
+Rule: Full-width search (≥48px). Filters open in a bottom sheet above the tab bar. Sort opens in a sheet when the list needs a catalog order. At ≤720, default browse is shelf-first when required: at least two or three labeled horizontal cover rails with a peek (`PhoneRail` + `StoryCard` `layout="rail"`), filled from `suggested_lanes` and the explore stories API. Shelf headers are the lane model on that screen. Lane chips belong to search, filter, catalog-sort, or See-all list mode, where results stay a one-column cover+meta list. Empty shelf copy names the lane (“No stories in Trending yet”) and offers Reset. Production does not pad a fake catalog. Primary open targets stay ≥44px. Still one ≤720 composition.
 
 ### P-STORY — Title hub
 Like: Wattpad story hub / RR fiction page.
@@ -42,8 +42,8 @@ Rule: prose-first; side rails hidden; no “coming soon” stubs or ad mocks; to
 
 ### P-LIBRARY — Continue shelf
 Like: Kindle library / Wattpad library.
-Ours: Library + Collections phone tiles.
-Rule: cover grid or list with large hit areas; no desktop multi-shelf cram on ≤720.
+Ours: Library + Collections phone tiles. Explore’s phone browse reuses this horizontal cover rail when P-DISCOVER shelf composition is on.
+Rule: Cover grid, list, or a phone-native horizontal rail (one row plus a peek of the next) with large hit areas. Recompose a desktop multi-column shelf into that rail or a single column on ≤720.
 
 ### P-SOCIAL — Community
 Like: Discord mobile / Wattpad conversations (list then room).
@@ -62,6 +62,7 @@ Rule: single column, readable charts without page-level horizontal scroll; label
 
 ## Anti-patterns (reject)
 - Shrinking desktop multi-column layouts without recomposing
+- Phone Explore showing lane chips and shelf headers on the same screen
 - New breakpoint trees beside 720
 - Dummy cards / fake stats to “look finished”
 - Full-site restyle with no pattern ID on each change

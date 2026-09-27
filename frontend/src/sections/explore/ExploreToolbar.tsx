@@ -5,13 +5,13 @@ import { Text } from "../../primitives/Text";
 import {
   EXPLORE_PER_PAGE_OPTIONS,
   type ExploreFiltersSchema,
-  type ExploreLane,
   type ExploreQueryState,
 } from "../../types/explore";
 import {
   defaultExploreSortDir,
   isExploreCatalogSort,
 } from "../../islands/explore/fetchExplore";
+import { resolveExploreLanes } from "./exploreLanes";
 import "./explore-toolbar.css";
 
 type ExploreToolbarProps = {
@@ -30,15 +30,12 @@ type ExploreToolbarProps = {
   onPerPageChange: (perPage: number) => void;
   onOpenFilters: () => void;
   onClearAll: () => void;
+  /**
+   * Shelf browse uses section headers as the lane model.
+   * Chips stay available in search / filter / list mode.
+   */
+  hideLanes?: boolean;
 };
-
-const FALLBACK_LANES: ExploreLane[] = [
-  { sort: "momentum", label: "Trending" },
-  { sort: "popularity", label: "Popular" },
-  { sort: "bingeability", label: "Bingeable" },
-  { sort: "hidden_gem", label: "Hidden Gems" },
-  { sort: "new", label: "New & Noteworthy" },
-];
 
 const FALLBACK_CATALOG_SORTS = [
   "title",
@@ -65,15 +62,9 @@ export function ExploreToolbar({
   onPerPageChange,
   onOpenFilters,
   onClearAll,
+  hideLanes = false,
 }: ExploreToolbarProps) {
-  const lanes: ExploreLane[] = schema?.suggested_lanes?.length
-    ? schema.suggested_lanes
-    : schema?.simple_sort_options?.length
-      ? schema.simple_sort_options.map((sort) => ({
-          sort,
-          label: schema.sort_labels?.[sort] || sort,
-        }))
-      : FALLBACK_LANES;
+  const lanes = resolveExploreLanes(schema);
 
   const catalogSorts = schema?.catalog_sort_options?.length
     ? schema.catalog_sort_options
@@ -273,19 +264,21 @@ export function ExploreToolbar({
         </div>
       </div>
 
-      <div className="hw-explore-toolbar__lanes" role="list" aria-label="Suggested ranking lanes">
-        {lanes.map((lane) => (
-          <button
-            key={lane.sort}
-            type="button"
-            role="listitem"
-            className={`hw-explore-toolbar__lane${query.lane === lane.sort ? " is-active" : ""}`}
-            onClick={() => onLaneChange(lane.sort)}
-          >
-            {lane.label}
-          </button>
-        ))}
-      </div>
+      {hideLanes ? null : (
+        <div className="hw-explore-toolbar__lanes" role="list" aria-label="Suggested ranking lanes">
+          {lanes.map((lane) => (
+            <button
+              key={lane.sort}
+              type="button"
+              role="listitem"
+              className={`hw-explore-toolbar__lane${query.lane === lane.sort ? " is-active" : ""}`}
+              onClick={() => onLaneChange(lane.sort)}
+            >
+              {lane.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {phone ? (
         <PhoneSheet open={sortOpen} title="Sort" onClose={() => setSortOpen(false)}>

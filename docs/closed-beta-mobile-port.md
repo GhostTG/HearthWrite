@@ -15,7 +15,7 @@ Live-verified in a browser at 390×844 and 430×932 (logged-in admin, plus guest
 | Nav + More sheet | P-NAV | Pass | Pass | Removed dead "Writing Arena" → `/creators/`; Premium hidden from phone hamburger when checkout is off; More sheet already omitted Premium/tips. |
 | Story page (Quiet Stage) | P-STORY | Pass | Pass | No overflow; Read 48px, action dock 44px; fixed chapter search collapsing to 26px (now ~257px at 390 / ~293px at 430) by pinning the sort toggle. |
 | Chapter reader | P-READ | Pass | Pass | Added floating phone toolbar (Contents + Aa) so typography tools and the TOC open as bottom sheets — the side rails were hidden ≤1180 with no phone replacement. Both sheets verified live (mutually exclusive, 44px). Tab bar hidden on `body.single-chapter`; ad mocks gated. |
-| Explore | P-DISCOVER | Pass | Pass | No overflow; bookmark buttons are 34px (secondary action, audit-declared "usable"); search 48px, filters/sort ≥44px. |
+| Explore | P-DISCOVER | Pass | Pass | No overflow; bookmark buttons are 34px (secondary action, audit-declared "usable"); search 48px, filters/sort ≥44px. Later amendment: ≤720 default browse may be shelf-first (`PhoneRail` cover rails). Search/filter stays the one-column list. See patterns P-DISCOVER. |
 | Library | P-LIBRARY | Pass | Pass | No overflow; no sub-44px primary actions. |
 | Collections | P-LIBRARY | Pass | Pass | `CollectionsPhone` two-column tiles + full-width list render; no overflow. |
 | Communities | P-SOCIAL | Pass | Pass | Fixed Open/Join/Create (28→44px) and pills/chips (36-39→44px). |

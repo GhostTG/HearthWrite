@@ -87,6 +87,7 @@ export const COLLECTIONS_SECTIONS = [
 
 export const EXPLORE_SECTIONS = [
   { id: "explore.filters", jsonKey: "filters", component: "ExploreToolbar" },
+  { id: "explore.shelves", jsonKey: "suggested_lanes", component: "ExplorePhoneShelves" },
   { id: "explore.results", jsonKey: "items", component: "ExploreResults" },
 ] as const;
 

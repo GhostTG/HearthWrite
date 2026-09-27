@@ -65,6 +65,7 @@ export async function fetchExploreStories(
   endpoint: string,
   query: ExploreQueryState,
   restNonce?: string,
+  options?: { fill?: boolean },
 ): Promise<ExploreStoriesPayload> {
   const url = `${endpoint}?${buildExploreStoriesParams(query).toString()}`;
   const res = await fetch(url, {
@@ -91,6 +92,7 @@ export async function fetchExploreStories(
       (promo as { networkUnit?: string; network_unit?: string }).networkUnit ??
       (promo as { network_unit?: string }).network_unit,
   }));
+  if (options?.fill === false) return data;
   return fillExploreCardSlots(data, Math.max(24, query.perPage));
 }
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmberField } from "../../components/EmberField";
+import { usePhone } from "../../phone";
 import { Stage } from "../../primitives/Stage";
 import type { WpExploreBootstrap } from "../../islands/explore/bootstrap";
 import {
@@ -16,12 +17,21 @@ import {
   DEFAULT_EXPLORE_QUERY,
   type ExploreFiltersSchema,
   type ExploreItem,
+  type ExploreLane,
   type ExploreQueryState,
   type ExploreStoriesPayload,
 } from "../../types/explore";
 import { ExploreFiltersModal } from "./ExploreFiltersModal";
+import { ExplorePhoneShelves, type ExplorePhoneShelf } from "./ExplorePhoneShelves";
 import { ExploreResults } from "./ExploreResults";
 import { ExploreToolbar } from "./ExploreToolbar";
+import {
+  exploreLandingWantsList,
+  exploreShelfQuery,
+  isRealExploreItem,
+  phoneShelfLanes,
+  resolveExploreLanes,
+} from "./exploreLanes";
 import { postRegistryAction } from "../../lib/registryAjax";
 import "./explore-app.css";
 
@@ -72,6 +82,13 @@ export function ExploreApp({ boot }: ExploreAppProps) {
   const [toast, setToast] = useState<{ id: number; message: string; tone: "ok" | "err" } | null>(
     null,
   );
+  const phone = usePhone();
+  const defaultSort = boot.defaultSort || DEFAULT_EXPLORE_QUERY.sortBy;
+  const [listFocus, setListFocus] = useState(() => exploreLandingWantsList(defaultSort));
+  const [shelfRows, setShelfRows] = useState<{
+    key: string;
+    bySort: Record<string, { items: ExploreItem[]; error: boolean }>;
+  }>({ key: "", bySort: {} });
 
   const showToast = useCallback((message: string, tone: "ok" | "err" = "ok") => {
     const id = Date.now();
@@ -119,7 +136,29 @@ export function ExploreApp({ boot }: ExploreAppProps) {
     return () => window.clearTimeout(handle);
   }, [searchValue]);
 
+  const narrowed =
+    query.search.trim() !== "" ||
+    countActiveFilters(query) > 0 ||
+    isExploreCatalogSort(query.sortBy);
+  const shelfBrowse = phone && !narrowed && !listFocus;
+  const shelfLanes = useMemo(
+    () => (shelfBrowse ? phoneShelfLanes(resolveExploreLanes(schema)) : []),
+    [schema, shelfBrowse],
+  );
+  const shelfKey = shelfLanes.map((lane) => lane.sort).join("|");
+  const shelves: ExplorePhoneShelf[] = shelfLanes.map((lane) => {
+    const row = shelfRows.key === shelfKey ? shelfRows.bySort[lane.sort] : undefined;
+    return {
+      lane,
+      items: row?.items ?? [],
+      loading: !row,
+      error: row?.error ?? false,
+    };
+  });
+
   useEffect(() => {
+    if (shelfBrowse) return;
+
     const pendingUrlTags = readExploreUrlTagSlugs();
     if (pendingUrlTags.length && !schema) return;
 
@@ -143,7 +182,42 @@ export function ExploreApp({ boot }: ExploreAppProps) {
     return () => {
       cancelled = true;
     };
-  }, [boot.restNonce, boot.restStories, query, schema]);
+  }, [boot.restNonce, boot.restStories, query, schema, shelfBrowse]);
+
+  useEffect(() => {
+    if (!shelfBrowse || !shelfKey) return undefined;
+    let cancelled = false;
+    for (const lane of shelfLanes) {
+      void fetchExploreStories(boot.restStories, exploreShelfQuery(lane), boot.restNonce, {
+        fill: false,
+      })
+        .then((data) => {
+          if (cancelled) return;
+          const items = (data.items ?? []).filter(isRealExploreItem);
+          setShelfRows((prev) => {
+            const bySort = prev.key === shelfKey ? prev.bySort : {};
+            return {
+              key: shelfKey,
+              bySort: { ...bySort, [lane.sort]: { items, error: false } },
+            };
+          });
+        })
+        .catch((err) => {
+          if (cancelled) return;
+          console.error(err);
+          setShelfRows((prev) => {
+            const bySort = prev.key === shelfKey ? prev.bySort : {};
+            return {
+              key: shelfKey,
+              bySort: { ...bySort, [lane.sort]: { items: [], error: true } },
+            };
+          });
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [boot.restNonce, boot.restStories, shelfBrowse, shelfKey, shelfLanes]);
 
   const applyQuery = useCallback((next: ExploreQueryState) => {
     const normalized = { ...next, page: 1 };
@@ -153,16 +227,31 @@ export function ExploreApp({ boot }: ExploreAppProps) {
   }, []);
 
   const resetFilters = useCallback(() => {
-    const defaultSort = boot.defaultSort || DEFAULT_EXPLORE_QUERY.sortBy;
+    const nextSort = boot.defaultSort || DEFAULT_EXPLORE_QUERY.sortBy;
     const next = {
       ...DEFAULT_EXPLORE_QUERY,
-      sortBy: defaultSort,
-      lane: defaultSort,
+      sortBy: nextSort,
+      lane: nextSort,
       search: "",
     };
+    setListFocus(false);
     applyQuery(next);
     setFiltersOpen(false);
   }, [applyQuery, boot.defaultSort]);
+
+  const openLaneList = useCallback(
+    (lane: ExploreLane) => {
+      setListFocus(true);
+      const catalogOn = isExploreCatalogSort(query.sortBy);
+      applyQuery({
+        ...query,
+        lane: lane.sort,
+        sortBy: catalogOn ? query.sortBy : lane.sort,
+        sortDir: catalogOn ? query.sortDir : "desc",
+      });
+    },
+    [applyQuery, query],
+  );
 
   const toggleWantToRead = useCallback(
     async (item: ExploreItem) => {
@@ -224,6 +313,7 @@ export function ExploreApp({ boot }: ExploreAppProps) {
           schema={schema}
           filterCount={countActiveFilters(query)}
           filtersOpen={filtersOpen}
+          hideLanes={shelfBrowse}
           onSearchChange={setSearchValue}
           onSearchSubmit={() => applyQuery({ ...query, search: searchValue })}
           onLaneChange={(lane) => {
@@ -261,15 +351,20 @@ export function ExploreApp({ boot }: ExploreAppProps) {
           onClearAll={resetFilters}
         />
 
-        {error ? <p className="hw-explore-app__status">{error}</p> : null}
+        {error && !shelfBrowse ? <p className="hw-explore-app__status">{error}</p> : null}
 
-        <ExploreResults
-          payload={payload}
-          loading={loading}
-          onPageChange={(page) => setQuery((q) => ({ ...q, page }))}
-          onReset={resetFilters}
-          onToggleWantToRead={boot.loggedIn ? toggleWantToRead : undefined}
-        />
+        {shelfBrowse ? (
+          <ExplorePhoneShelves shelves={shelves} onSeeAll={openLaneList} onReset={resetFilters} />
+        ) : (
+          <ExploreResults
+            payload={payload}
+            loading={loading}
+            onPageChange={(page) => setQuery((q) => ({ ...q, page }))}
+            onReset={resetFilters}
+            onToggleWantToRead={boot.loggedIn ? toggleWantToRead : undefined}
+            onBrowseShelves={phone && listFocus ? resetFilters : undefined}
+          />
+        )}
       </Stage>
 
       <ExploreFiltersModal

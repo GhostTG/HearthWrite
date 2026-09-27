@@ -108,6 +108,14 @@
   min-width: 0;
 }
 
+button.hw-phone-rail__all {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .hw-phone-rail__scroller {
   display: flex;
   gap: 0.75rem;
