@@ -63,7 +63,7 @@ Rule: single column, readable charts without page-level horizontal scroll; label
 ### P-PROMPT — Weekly prompt (home strip)
 Like: Wattpad writing challenges invite / niche contest cards.
 Ours: Evening Desk `.hw-evening-desk__prompt` on home (phone ≤720).
-Rule: keep the terracotta accent field + existing PromptDoorArt SVG; slim first-screen strip under streak; readable kicker/title/quote; cream invite CTA ≥44px (2.75rem) using theme tokens (`--hw-accent`, `--hw-cta-ink`). Do not invent prompt marketing copy. Do not restyle desktop hearth table, Continue hero, streak, Explore, or Library.
+Rule: accent field + PromptDoorArt SVG; phone-native grid (text | door, then full-width invite); kicker/title/quote clamped; invite ≥44px (2.75rem) with focus-visible / active / aria-disabled. Theme tokens only (`--hw-accent`, `--hw-accent-strong`, `--hw-cta-ink`, `--hw-elevated`, `--hw-bg`, `--hw-text-rgb`) — no peach cream or `#fff` plates that break dark packs. Door art uses theme fills + geometricPrecision (no fuzzy mismatch rect). Do not invent prompt marketing copy. Do not restyle desktop hearth table, Continue hero, streak, Explore, or Library.
 
 ## Anti-patterns (reject)
 - Explore as Collections-style shelves or a default horizontal card rail

@@ -119,7 +119,7 @@ Two controls on that first screen stay smaller than the 44px targets used on nav
 | Control | Selector | 390 | 430 |
 |---------|----------|-----|-----|
 | Reading streak CTA | `.hw-reading-streak__cta.hw-btn` in `reading-streak-section.css` | `min-height: 1.85rem`, then the **420px** block shrinks padding and type to `0.6rem` | Same 1.85rem rule from the **900px** block. The 420px shrink does **not** run |
-| Weekly prompt invite | `.hw-evening-desk__prompt .hw-evening-desk__invite-link` in `evening-desk.css` (720px block) | Was sub-44px; addressed by P-PROMPT (cream CTA `min-height: 2.75rem`) | Same |
+| Weekly prompt invite | .hw-evening-desk__prompt .hw-evening-desk__invite-link in evening-desk.css (720px block) | P-PROMPT: full-width elevated CTA min-height: 2.75rem (≥44px); theme tokens | Same |
 
 The streak stays a single horizontal pill (`grid-template-columns: auto minmax(0, 1fr) auto`) with `white-space: nowrap` on the count. It should not overflow, but the CTA is not a thumb target.
 
