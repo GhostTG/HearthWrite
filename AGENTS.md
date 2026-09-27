@@ -98,3 +98,13 @@ Delegate for focused reviews (Task tool):
 
 `wp-content/themes/kadence-child/` — `PHP/`, `functions.php`, `CSS/`, `JS/`  
 `frontend/` — Vite/React catalog and islands (see [`docs/frontend-architecture.md`](docs/frontend-architecture.md))
+
+## Cursor Cloud specific instructions
+
+Cloud Agents do not have the Windows XAMPP tree. `php` and `composer` are on `PATH` (PHP 8.3). Docs that call `C:\xampp\php\php.exe` mean the same commands with `php`.
+
+- MySQL 8 listens on `127.0.0.1`. The throwaway integration database is `hearthwrite_tests`, user `root`, empty password. Start it with `sudo service mysql start` if `mysqladmin --protocol=tcp -h 127.0.0.1 -u root ping` fails.
+- WordPress core is gitignored. Integration tests need `wp-settings.php`. If it is missing, download the `wp-phpunit/wp-phpunit` version from `composer.lock` the same way as `.github/workflows/php-tests.yml` (rsync core over the checkout and exclude `wp-content`).
+- `vendor/bin/phpunit -c phpunit-unit.xml.dist` needs no database. `vendor/bin/phpunit -c phpunit-integration.xml.dist` needs MySQL and WordPress core. The parent Kadence theme and plugins are not in this repo; the integration harness loads child-theme modules directly.
+- Mock homepage (no WordPress): `npm run dev -- --host 127.0.0.1 --port 5173` from `frontend/`. Production islands: `npm run build` in `frontend/` (gitignored output under `wp-content/themes/kadence-child/app/`).
+- `npm run lint` in `frontend/` currently exits non-zero on existing eslint findings. `npm run build` (`tsc -b` and Vite) is the green frontend check.
