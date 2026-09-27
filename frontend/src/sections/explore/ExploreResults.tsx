@@ -8,8 +8,9 @@ import { PromoCard, type PromoCardDTO } from "../../components/PromoCard";
 import { genreBucketFromSlug } from "../../components/GenreIcon";
 import { genreColorToken } from "../../components/genreColors";
 import { insertPromoSlots } from "../../lib/insertPromoSlots";
-import type { CardDTO } from "../../types/card";
+import type { WpExploreBootstrap } from "../../islands/explore/bootstrap";
 import type { ExploreItem, ExploreStoriesPayload } from "../../types/explore";
+import { ExplorePhoneCard, type ReaderListRow } from "./ExplorePhoneCard";
 import "./explore-results.css";
 
 type ExploreResultsProps = {
@@ -18,10 +19,17 @@ type ExploreResultsProps = {
   onPageChange: (page: number) => void;
   onReset: () => void;
   onToggleWantToRead?: (item: ExploreItem) => void;
+  boot: WpExploreBootstrap;
+  /** Fixture lists for Storybook. Omit to load the reader's lists from the API. */
+  seedLists?: ReaderListRow[];
+  initialPreviewId?: number;
+  initialMenuId?: number;
+  onToast?: (message: string, tone?: "ok" | "err") => void;
+  forcePhone?: boolean;
 };
 
 type OpenDetail = {
-  story: CardDTO;
+  item: ExploreItem;
   origin: DOMRect;
 };
 
@@ -55,12 +63,40 @@ function BookmarkIcon({ saved }: { saved: boolean }) {
   );
 }
 
+function previewChips(item: ExploreItem): { key: string; label: string; kind: "genre" | "tag" }[] {
+  const genres = (item.card.genres?.length ? item.card.genres : item.card.genre ? [item.card.genre] : [])
+    .map((label) => label.trim())
+    .filter(Boolean);
+  const tags = (item.card.tags ?? []).map((label) => label.trim()).filter(Boolean);
+  const chips: { key: string; label: string; kind: "genre" | "tag" }[] = [];
+  const seen = new Set<string>();
+  for (const label of genres) {
+    const key = `g-${label.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    chips.push({ key, label, kind: "genre" });
+  }
+  for (const label of tags) {
+    const key = `t-${label.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    chips.push({ key, label, kind: "tag" });
+  }
+  return chips;
+}
+
 export function ExploreResults({
   payload,
   loading,
   onPageChange,
   onReset,
   onToggleWantToRead,
+  boot,
+  seedLists,
+  initialPreviewId,
+  initialMenuId,
+  onToast,
+  forcePhone = false,
 }: ExploreResultsProps) {
   const titleId = useId();
   const items = payload?.items ?? [];
@@ -82,8 +118,14 @@ export function ExploreResults({
       ? window.matchMedia("(max-width: 720px)").matches
       : false,
   );
-  const [open, setOpen] = useState<OpenDetail | null>(null);
-  const [entered, setEntered] = useState(false);
+  const [open, setOpen] = useState<OpenDetail | null>(() => {
+    if (!initialPreviewId || !payload) return null;
+    const item = payload.items.find((row) => row.id === initialPreviewId);
+    return item ? { item, origin: new DOMRect(24, 180, 340, 96) } : null;
+  });
+  const [menuId, setMenuId] = useState<number | null>(initialMenuId ?? null);
+  const [entered, setEntered] = useState(Boolean(initialPreviewId));
+  const isPhoneLayout = isMobile || forcePhone;
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 720px)");
@@ -94,10 +136,10 @@ export function ExploreResults({
   }, []);
 
   useEffect(() => {
-    if (isMobile || !open) return;
+    if (isPhoneLayout || !open) return;
     setEntered(false);
     setOpen(null);
-  }, [isMobile, open]);
+  }, [isPhoneLayout, open]);
 
   useEffect(() => {
     if (!open) {
@@ -125,14 +167,20 @@ export function ExploreResults({
     window.setTimeout(() => setOpen(null), 220);
   };
 
-  const openStory = open?.story ?? null;
+  const openItem = open?.item ?? null;
+  const openStory = openItem?.card ?? null;
   const bucket = openStory
     ? genreBucketFromSlug(openStory.genre || "", undefined)
     : "fantasy";
-  const readUrl = openStory?.chapter_url || openStory?.url || "#";
+  const readUrl = openStory?.url || "#";
+  const modalChips = openItem ? previewChips(openItem) : [];
+  const modalRecommend = Math.round(openStory?.recommend_percent ?? 0);
 
   return (
-    <section className="hw-explore-results" data-hw-section="explore.results">
+    <section
+      className={`hw-explore-results${isPhoneLayout ? " hw-explore-results--phone" : ""}`}
+      data-hw-section="explore.results"
+    >
       <div className="hw-explore-results__bar">
         <Text variant="meta" as="p" className="hw-explore-results__count">
           <strong>{pagination?.total ?? 0}</strong> results found
@@ -159,7 +207,41 @@ export function ExploreResults({
         </div>
       ) : null}
 
-      {!loading && mixed.length > 0 ? (
+      {!loading && mixed.length > 0 && isPhoneLayout ? (
+        <ul className="hw-explore-phone-list" aria-label="Explore story results">
+          {mixed.map((entry) => {
+            if (entry.kind === "promo") {
+              return (
+                <li key={`promo-${entry.item.id}-${entry.slotIndex}`} className="hw-explore-phone-promo">
+                  <PromoCard promo={entry.item} />
+                </li>
+              );
+            }
+            const item = entry.item;
+            return (
+              <li key={item.id}>
+                <ExplorePhoneCard
+                  item={item}
+                  menuOpen={menuId === item.id}
+                  onOpenMenu={() => setMenuId(item.id)}
+                  onCloseMenu={() => setMenuId((current) => (current === item.id ? null : current))}
+                  onActivate={(row, origin) => {
+                    setMenuId(null);
+                    setOpen({ item: row, origin });
+                  }}
+                  boot={boot}
+                  seedLists={seedLists}
+                  wantToRead={item.is_want_to_read === 1}
+                  onToggleWantToRead={onToggleWantToRead}
+                  onToast={onToast}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+
+      {!loading && mixed.length > 0 && !isPhoneLayout ? (
         <DiscoveryGrid aria-label="Explore story results" className="hw-explore-results__grid">
           {mixed.map((entry) => {
             if (entry.kind === "promo") {
@@ -176,16 +258,7 @@ export function ExploreResults({
             const saved = item.is_want_to_read === 1;
             return (
               <div key={item.id} className="hw-explore-results__cell">
-                <StoryCard
-                  story={item.card}
-                  layout="grid"
-                  rank={item.rank}
-                  onActivate={
-                    isMobile
-                      ? (story, origin) => setOpen({ story, origin })
-                      : undefined
-                  }
-                />
+                <StoryCard story={item.card} layout="grid" rank={item.rank} />
                 {canBookmark ? (
                   <button
                     type="button"
@@ -241,7 +314,7 @@ export function ExploreResults({
         </nav>
       ) : null}
 
-      {open && openStory ? (
+      {open && openStory && openItem ? (
         <div
           className={`hw-explore-story-modal${entered ? " hw-explore-story-modal--open" : ""}`}
           role="presentation"
@@ -284,28 +357,39 @@ export function ExploreResults({
                 )}
               </div>
               <div className="hw-explore-story-modal__copy">
-                {openStory.genre ? (
-                  <Text variant="label" as="p" className="hw-explore-story-modal__genre">
-                    {openStory.genre}
+                {openItem.rank > 0 ? (
+                  <Text variant="label" as="p" className="hw-explore-story-modal__rank">
+                    {openItem.rank}
                   </Text>
                 ) : null}
                 <Text variant="title" as="h3" id={titleId} className="hw-explore-story-modal__story-title">
                   {openStory.title}
                 </Text>
                 <Text variant="meta" as="p" className="hw-explore-story-modal__meta">
-                  {[
-                    openStory.author,
-                    openStory.rating > 0 ? `★ ${openStory.rating.toFixed(1)}` : "",
-                    openStory.readers > 0 ? `${openStory.readers} readers` : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  {[openStory.author, openStory.genre].filter(Boolean).join(" · ")}
                 </Text>
-                {openStory.excerpt ? (
-                  <Text variant="body" as="p" className="hw-explore-story-modal__excerpt">
-                    {openStory.excerpt}
+                {modalChips.length ? (
+                  <div className="hw-explore-story-modal__chips" aria-label="Genres and tags">
+                    {modalChips.map((chip) => (
+                      <span
+                        key={chip.key}
+                        className={`hw-explore-story-modal__chip hw-explore-story-modal__chip--${chip.kind}`}
+                      >
+                        {chip.label}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+                {openStory.rating > 0 || modalRecommend > 0 ? (
+                  <Text variant="meta" as="p" className="hw-explore-story-modal__stats">
+                    {openStory.rating > 0 ? `★ ${openStory.rating.toFixed(1)}` : ""}
+                    {openStory.rating > 0 && modalRecommend > 0 ? " · " : ""}
+                    {modalRecommend > 0 ? `${modalRecommend}% recommend` : ""}
                   </Text>
                 ) : null}
+                <Text variant="body" as="p" className="hw-explore-story-modal__excerpt">
+                  {openStory.excerpt?.trim() || "No description yet."}
+                </Text>
                 <div className="hw-explore-story-modal__actions">
                   <Button href={readUrl} variant="primary" size="lg">
                     Open story

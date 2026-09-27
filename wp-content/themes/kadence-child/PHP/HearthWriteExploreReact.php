@@ -62,6 +62,26 @@ if (!function_exists('hw_explore_card_dto_from_data')) {
                 }
             }
         }
+        $genres = [];
+        if ($sid > 0 && taxonomy_exists('genre')) {
+            $genre_terms = get_the_terms($sid, 'genre');
+            if (is_array($genre_terms) && !is_wp_error($genre_terms)) {
+                foreach ($genre_terms as $term) {
+                    if ($term instanceof WP_Term && $term->name !== '') {
+                        $genres[] = (string) $term->name;
+                    }
+                    if (count($genres) >= 4) {
+                        break;
+                    }
+                }
+            }
+        }
+        if (!$genres && !empty($card_data['genre'])) {
+            $genres[] = (string) $card_data['genre'];
+        }
+        $recommend = $sid > 0
+            ? max(0, min(100, (float) get_post_meta($sid, 'recommend_percent', true)))
+            : 0.0;
         return [
             'id' => $sid,
             'title' => (string) ($card_data['title'] ?? ''),
@@ -73,7 +93,9 @@ if (!function_exists('hw_explore_card_dto_from_data')) {
             'readers' => (int) ($card_data['readers'] ?? 0),
             'views' => (int) ($card_data['views'] ?? 0),
             'excerpt' => (string) ($card_data['excerpt'] ?? ''),
+            'genres' => $genres,
             'tags' => $tags,
+            'recommend_percent' => $recommend,
         ];
     }
 }
