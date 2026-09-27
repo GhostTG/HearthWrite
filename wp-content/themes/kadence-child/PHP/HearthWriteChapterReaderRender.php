@@ -333,6 +333,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 <span class="hw-chapter-progress-chrome__note" data-hw-chapter-progress-note hidden></span>
             </div>
         </div>
+        <button type="button" class="hw-reader-phone-sheet-backdrop" data-hw-phone-sheet-dismiss aria-label="<?php echo esc_attr__('Close panel', 'default'); ?>" hidden></button>
         <div class="hw-reader-phone-toolbar" role="group" aria-label="<?php echo esc_attr__('Reader tools', 'default'); ?>">
             <button type="button" class="hw-reader-phone-toolbar__btn" data-hw-phone-toc-toggle aria-expanded="false" aria-label="<?php echo esc_attr__('Table of contents', 'default'); ?>">
                 <span class="hw-reader-phone-toolbar__glyph" aria-hidden="true">☰</span>
@@ -344,7 +345,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
             </button>
         </div>
         <div class="hw-reader-focus-chrome" data-hw-focus-chrome data-hw-focus-toolbar hidden>
-            <button type="button" class="hw-reader-focus-exit" data-hw-distraction-toggle data-hw-distraction-exit><?php echo esc_html__('Exit Distraction-free Mode', 'default'); ?></button>
+            <button type="button" class="hw-reader-focus-exit" data-hw-distraction-toggle data-hw-distraction-exit aria-label="<?php echo esc_attr__('Exit distraction-free mode', 'default'); ?>"><?php echo esc_html__('Exit', 'default'); ?></button>
             <div class="hw-reader-focus-toolbar" role="toolbar" aria-label="<?php echo esc_attr__('Quick reading controls', 'default'); ?>">
                 <div class="hw-reader-focus-group" role="group" aria-label="<?php echo esc_attr__('Font size', 'default'); ?>">
                     <button type="button" class="hw-reader-focus-quick-btn" data-hw-focus-font-down title="<?php echo esc_attr__('Smaller text', 'default'); ?>">A-</button>
@@ -377,6 +378,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                     <?php if ($story_url !== ''): ?>
                         <a class="hw-chapter-sidebar__story-link" href="<?php echo esc_url($story_url); ?>"><?php echo esc_html__('View Story Page', 'default'); ?></a>
                     <?php endif; ?>
+                    <button type="button" class="hw-reader-phone-sheet-close" data-hw-phone-sheet-dismiss aria-label="<?php echo esc_attr__('Close table of contents', 'default'); ?>">×</button>
                     <h3 class="hw-chapter-sidebar__toc-head"><?php echo esc_html__('Table of Contents', 'default'); ?></h3>
                     <ul class="hw-chapter-sidebar__toc-list">
                         <?php if (!empty($toc_slice)) : ?>
@@ -442,6 +444,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
 
             <aside class="hw-chapter-sidebar hw-chapter-sidebar--right" aria-label="<?php echo esc_attr__('Reading tools', 'default'); ?>">
                 <div class="hw-reader-panel hw-reader-panel--tools">
+                    <button type="button" class="hw-reader-phone-sheet-close" data-hw-phone-sheet-dismiss aria-label="<?php echo esc_attr__('Close reading settings', 'default'); ?>">×</button>
                     <div class="hw-reader-tools">
                         <h3><?php echo esc_html__('READING TOOLS', 'default'); ?></h3>
                         <div class="hw-reader-tools__block">
