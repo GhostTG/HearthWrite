@@ -17,12 +17,13 @@ Live-verified in a browser at 390×844 and 430×932 (logged-in admin, plus guest
 | Chapter reader | P-READ | Pass | Pass | Added floating phone toolbar (Contents + Aa) so typography tools and the TOC open as bottom sheets — the side rails were hidden ≤1180 with no phone replacement. Both sheets verified live (mutually exclusive, 44px). Tab bar hidden on `body.single-chapter`; ad mocks gated. |
 | Explore | P-DISCOVER | Pass | Pass | No overflow; bookmark buttons are 34px (secondary action, audit-declared "usable"); search 48px, filters/sort ≥44px. |
 | Library | P-LIBRARY | Pass | Pass | No overflow; no sub-44px primary actions. |
-| Collections | P-LIBRARY | Pass | Pass | `CollectionsPhone` two-column tiles + full-width list render; no overflow. |
+| Collections | P-LIBRARY | Pass | Pass | `CollectionsPhone` two-column tiles + full-width list render; no overflow. Ten poster tiles (incl. Strongest Fans); polished CollectionsPhoneArt. |
 | Communities | P-SOCIAL | Pass | Pass | Fixed Open/Join/Create (28→44px) and pills/chips (36-39→44px). |
 | Social feed (`/social/`) | P-SOCIAL | Pass | Pass | Restored the "Communities" tab (was filtered out on phone, removing the in-feed community browse path); fixed the active "For You/Following" chip accent background tint that read as a discolored strip against the post cards. |
 | Settings | P-SETTINGS | Pass | Pass | No overflow; no sub-44px controls; 16px inputs. |
 | Profile | P-SETTINGS | Pass | Pass | Fixed mode buttons (34→44), tabs (39→44), shelf tabs (32→44), quest chips (27→44), small buttons (33→44). |
 | Studio Overview / Stories / Analytics | P-STUDIO | Pass | Pass | Single column, no page-level horizontal scroll, charts show honest empty states, demo banners labeled. Fixed Manage/View (33→44) + header range/icon (38-39→44). |
+| Weekly Prompt `/writing-arena/` | P-PROMPT-HUB | Pass | Pass | Phone IA recompose (not padding): compact chrome; invite card owns fold with in-card hourglass; sticky ≥44px pills; Your week under invite; sheet Rules/LB/Past; denser letter cards + Vote thumb-first; Write sticky chip + Save/Submit above tab bar. Desktop ≥721 cinematic hero + 2-col aside spirit unchanged. |
 
 ## Files changed
 
@@ -42,4 +43,8 @@ Live-verified in a browser at 390×844 and 430×932 (logged-in admin, plus guest
 | P-SOCIAL | `frontend/src/sections/feed/feed-app.css` | Active feed chip: drop accent background tint (keep border/underline). |
 | P-SETTINGS | `CSS/HearthWritePhone.css` | Profile mode buttons/tabs/shelf tabs/quest chips/small buttons ≥44px. |
 | P-STUDIO | `CSS/HearthWritePhone.css` | Studio Manage/View + header range/icon ≥44px. |
+
+| P-PROMPT-HUB | `PHP/HearthWriteArenaRender.php` | Phone IA markup: invite art, Your week label, sheet wrappers, write chip/dock, vote-first card actions. |
+| P-PROMPT-HUB | `CSS/HearthWriteArena.css` | ≤720 recompose (invite fold, sticky pills, sheets, denser cards, write sticky dock); ≥721 cinematic hero preserved. |
+| P-PROMPT-HUB | `docs/closed-beta-mobile-patterns.md`, `docs/weekly-prompt.md`, `docs/closed-beta-mobile-port.md` | Expand P-PROMPT-HUB to full phone IA; 390/430 notes. |
 | P-ALL | `docs/closed-beta-mobile-patterns.md` | Reference patterns (P-NAV…P-STUDIO). |

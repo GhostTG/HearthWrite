@@ -71,8 +71,8 @@
   }
 
   .hw-explore-results__page {
-    min-width: 2.35rem;
-    height: 2.35rem;
+    min-width: 44px;
+    height: 44px;
   }
 }
 
@@ -120,13 +120,51 @@
   transform: translateY(0) scale(1);
 }
 
+.hw-explore-story-modal__rank {
+  margin: 0;
+  color: var(--hw-muted);
+}
+
+.hw-explore-story-modal__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.hw-explore-story-modal__chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 1.35rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--hw-border);
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--hw-surface) 80%, transparent);
+  color: var(--hw-text-soft);
+  font-family: var(--hw-font-ui);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.hw-explore-story-modal__chip--genre {
+  border-color: color-mix(in srgb, var(--hw-accent) 38%, var(--hw-border));
+  background: color-mix(in srgb, var(--hw-accent) 12%, var(--hw-elevated));
+  color: var(--hw-text);
+}
+
+.hw-explore-story-modal__stats {
+  margin: 0;
+  color: var(--hw-text);
+  font-weight: 650;
+}
+
 .hw-explore-story-modal__close {
   position: absolute;
   top: 0.75rem;
   right: 0.85rem;
   z-index: 3;
-  width: 2.1rem;
-  height: 2.1rem;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 999px;
   background: color-mix(in srgb, var(--hw-elevated) 80%, transparent);
@@ -212,16 +250,42 @@
   padding-top: 0.55rem;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .hw-explore-story-modal {
     padding: 0.75rem;
+    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 0.75rem);
     align-items: end;
   }
 
   .hw-explore-story-modal__dialog {
+    display: flex;
+    flex-direction: column;
     width: 100%;
-    max-height: min(88vh, 40rem);
+    height: min(68dvh, 34rem);
+    max-height: min(68dvh, 34rem);
+    overflow: hidden;
+  }
+
+  .hw-explore-story-modal__body {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: auto;
+  }
+
+  .hw-explore-story-modal__excerpt {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+
+  .hw-explore-story-modal__actions .hw-btn {
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hw-explore-story-modal__dialog {
+    width: 100%;
   }
 
   .hw-explore-story-modal__body {
@@ -245,6 +309,10 @@
   .hw-explore-story-modal__dialog {
     transition: none;
   }
+}
+
+.hw-explore-results--phone .hw-explore-results__bar {
+  display: none;
 }
 
 .hw-explore-results__bar {

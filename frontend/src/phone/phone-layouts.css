@@ -140,41 +140,24 @@
     min-height: 4.25rem;
   }
 
-  /* Explore — search first, lanes as tiles, results as rows */
-  .hw-explore-toolbar__row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.75rem;
-  }
-
-  .hw-explore-toolbar__title {
+  /* Explore — P-DISCOVER: one vertical stream. Search and Filters share a row. */
+  .hw-explore-toolbar--phone .hw-explore-toolbar__title {
     font-family: var(--hw-font-display, Georgia, serif);
     font-size: clamp(2rem, 9vw, 2.6rem);
   }
 
-  .hw-explore-toolbar__search,
-  .hw-explore-toolbar__field,
-  .hw-explore-toolbar__field input {
-    width: 100%;
-  }
-
-  .hw-explore-toolbar__field input {
+  .hw-explore-toolbar--phone .hw-explore-toolbar__field input {
     min-height: 48px;
     font-size: 1rem;
   }
 
-  .hw-explore-toolbar__actions {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .hw-explore-toolbar__filters-btn,
-  .hw-explore-toolbar__rank,
-  .hw-explore-toolbar__search-btn {
+  .hw-explore-toolbar--phone .hw-explore-toolbar__lane,
+  .hw-explore-toolbar--phone .hw-explore-toolbar__sort-btn,
+  .hw-explore-toolbar--phone .hw-explore-toolbar__filters-icon {
     min-height: 44px;
   }
 
-  .hw-explore-toolbar__lanes {
+  .hw-explore-toolbar--phone .hw-explore-toolbar__lanes {
     display: flex;
     flex-wrap: nowrap;
     gap: 0.45rem;
@@ -183,28 +166,7 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x pan-y;
-    scrollbar-width: thin;
-  }
-
-  .hw-explore-toolbar__lane {
-    flex: 0 0 auto;
-    min-height: 2.4rem;
-    white-space: nowrap;
-    justify-content: center;
-  }
-
-  .hw-explore-results__grid.hw-discovery-grid {
-    grid-template-columns: 1fr;
-    gap: 0.65rem;
-  }
-
-  .hw-explore-results .hw-story-card,
-  .hw-explore-results .hw-story-card-frame {
-    display: grid;
-    grid-template-columns: 4.6rem minmax(0, 1fr);
-    align-items: center;
-    gap: 0.75rem;
-    min-height: 6.4rem;
+    scrollbar-width: none;
   }
 
   .hw-explore-filters-modal__panel {
@@ -225,7 +187,7 @@
     min-height: 3.25rem;
   }
 
-  /* Library — shelf segments and cover grids */
+  /* Library — sticky pill tabs; progress cards live in library-phone.css */
   .hw-library-app__tabs {
     display: flex;
     gap: 0.4rem;

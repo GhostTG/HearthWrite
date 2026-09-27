@@ -110,7 +110,11 @@ Lazy-loaded:
 
 Front CSS/JS: `CSS/HearthWriteArena.css`, `JS/HearthWriteArena.js` (enqueued by the shortcode).
 
-**Visual:** Hub uses warm ivory editorial via `--hw-fe-*` ([`HearthWriteFrontendTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css)), same pack as global nav / React discovery. Layout uses the cinematic stage ladder (`--hw-stage-content`, `--hw-stage-pad`) — no leftover hero atmosphere banner. The hero grid (`.hw-arena__hero`) keeps title + lede compact on the left and anchors the constructed hourglass on the right, bottom-aligned just above the tab divider: mid-week sand while more than a day remains, last-day sand otherwise (`hw_arena_render_header_hourglass()`).
+**Visual:** Hub uses warm ivory editorial via `--hw-fe-*` ([`HearthWriteFrontendTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css)), same pack as global nav / React discovery. Layout uses the cinematic stage ladder (`--hw-stage-content`, `--hw-stage-pad`).
+
+**Phone (≤720, P-PROMPT-HUB):** Compact “Weekly Prompt” chrome + sticky Hub/Write/Leaderboard/Archive pills (≥44px). The **invitation card is the first-screen composition** (theme/week, prompt title H2, body, meta chips, primary CTA ≥48px) with the constructed hourglass as in-card object art. **Your week** streak strip sits under the invite; Rules / Leaderboard / Past become collapsible sheets. Responses stay a dense vertical letter stack with Vote thumb-first and Top votes/Newest on one row. Write collapses the duplicate prompt hero into a sticky chip and docks Save/Submit above `--hw-phone-tab-h`. Empty active week keeps the invite shell plus a soft archive teaser.
+
+**Desktop (≥721):** Cinematic right-anchored hourglass on `.hw-arena__hero` (invite art hidden); 2-column main + aside unchanged in spirit (sheet chrome collapses to static panels). Sand phase: mid-week while more than a day remains, last-day sand otherwise (`hw_arena_render_header_hourglass()`).
 
 Draft SVG art comps are not live. The design-kit mockup notes that used to live beside the theme were removed from the tree; recover them from git history if needed ([`assets/design-kit-v2/mockups/README.md`](../wp-content/themes/kadence-child/assets/design-kit-v2/mockups/README.md)).
 

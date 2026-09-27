@@ -41,7 +41,8 @@
   display: flex;
   flex-direction: column;
   width: min(52rem, 100%);
-  max-height: min(90vh, 46rem);
+  height: min(78vh, 40rem);
+  max-height: min(78vh, 40rem);
   overflow: hidden;
   border: 1px solid var(--hw-border);
   border-radius: var(--hw-radius-2xl);
@@ -700,26 +701,59 @@
 
   .hw-explore-filters-modal__panel {
     width: 100%;
-    max-height: min(92dvh, 100%);
+    height: min(68dvh, 32rem);
+    max-height: min(68dvh, 32rem);
     border-radius: 1.15rem 1.15rem 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
 
+  .hw-explore-filters-modal__close,
+  .hw-explore-filters-modal__tab,
+  .hw-explore-filters-modal__chip,
+  .hw-explore-filters-modal__tags-nav-item,
+  .hw-explore-filters-modal__match button {
+    min-height: 44px;
+  }
+
+  .hw-explore-filters-modal__close {
+    width: 44px;
+    height: 44px;
+  }
+
   .hw-explore-filters-modal__tags-layout {
     grid-template-columns: 1fr;
+    min-height: 0;
   }
 
   .hw-explore-filters-modal__tags-nav {
     flex-direction: row;
-    flex-wrap: wrap;
-    max-height: none;
+    flex-wrap: nowrap;
+    align-items: center;
+    height: 3.25rem;
+    max-height: 3.25rem;
+    overflow-x: auto;
+    overflow-y: hidden;
   }
 
   .hw-explore-filters-modal__tags-nav-head {
-    flex: 1 1 100%;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.35rem;
+    margin: 0 0.35rem 0 0;
+    padding: 0 0.45rem 0 0;
+    border-bottom: 0;
+    border-right: 1px solid var(--hw-border);
+    white-space: nowrap;
+  }
+
+  .hw-explore-filters-modal__tags-nav-item {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 
   .hw-explore-filters-modal__tags-main {
-    max-height: 16rem;
+    max-height: none;
+    overflow: visible;
   }
 }

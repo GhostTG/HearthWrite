@@ -147,6 +147,17 @@ function hw_arena_render_submission_card($sub, $prompt_meta = []) {
             </h3>
         <?php endif; ?>
         <footer class="hw-arena-card__foot">
+            <div class="hw-arena-card__actions">
+                <?php if ($can_vote): ?>
+                    <button type="button" class="hw-arena-btn hw-arena-btn--vote<?php echo $voted ? ' is-active' : ''; ?>"
+                            data-hw-arena-vote="<?php echo esc_attr((string) $sid); ?>">
+                        <?php echo $voted ? esc_html__('Voted', 'default') : esc_html__('Vote', 'default'); ?>
+                    </button>
+                <?php elseif (!$me): ?>
+                    <a class="hw-arena-btn hw-arena-btn--ghost hw-arena-btn--vote-login" href="<?php echo esc_url(wp_login_url(hw_arena_url())); ?>"><?php esc_html_e('Log in to vote', 'default'); ?></a>
+                <?php endif; ?>
+                <a class="hw-arena-card__read" href="<?php echo esc_url($entry_url); ?>"><?php esc_html_e('Read', 'default'); ?></a>
+            </div>
             <div class="hw-arena-card__identity">
                 <a class="hw-arena-card__title" href="<?php echo esc_url($entry_url); ?>"><?php echo esc_html($title); ?></a>
                 <span class="hw-arena-card__by"><?php echo esc_html(sprintf(__('by %s', 'default'), $name)); ?></span>
@@ -155,16 +166,6 @@ function hw_arena_render_submission_card($sub, $prompt_meta = []) {
                 <?php echo esc_html(sprintf(_n('%d vote', '%d votes', $votes, 'default'), $votes)); ?>
             </span>
             <span class="hw-arena-card__meta"><?php echo esc_html(sprintf(_n('%d word', '%d words', $words, 'default'), $words)); ?></span>
-            <span class="hw-arena-card__spacer" aria-hidden="true"></span>
-            <a class="hw-arena-card__read" href="<?php echo esc_url($entry_url); ?>"><?php esc_html_e('Read', 'default'); ?></a>
-            <?php if ($can_vote): ?>
-                <button type="button" class="hw-arena-btn hw-arena-btn--vote<?php echo $voted ? ' is-active' : ''; ?>"
-                        data-hw-arena-vote="<?php echo esc_attr((string) $sid); ?>">
-                    <?php echo $voted ? esc_html__('Voted', 'default') : esc_html__('Vote', 'default'); ?>
-                </button>
-            <?php elseif (!$me): ?>
-                <a class="hw-arena-btn hw-arena-btn--ghost" href="<?php echo esc_url(wp_login_url(hw_arena_url())); ?>"><?php esc_html_e('Log in to vote', 'default'); ?></a>
-            <?php endif; ?>
         </footer>
     </article>
     <?php
@@ -202,80 +203,82 @@ function hw_arena_hourglass_phase() {
  *
  * @param string $phase mid|last
  */
-function hw_arena_render_header_hourglass($phase = '') {
+function hw_arena_render_header_hourglass($phase = '', $variant = 'hero') {
     $phase = $phase === 'last' || $phase === 'mid' ? $phase : hw_arena_hourglass_phase();
     $is_last = $phase === 'last';
+    $variant = $variant === 'invite' ? 'invite' : 'hero';
+    $id = $variant === 'invite' ? 'inv' : 'hero';
     ob_start();
     ?>
-    <div class="hw-arena-hourglass hw-arena-hourglass--<?php echo esc_attr($phase); ?>" aria-hidden="true">
+    <div class="hw-arena-hourglass hw-arena-hourglass--<?php echo esc_attr($phase); ?> hw-arena-hourglass--<?php echo esc_attr($variant); ?>" aria-hidden="true">
         <svg class="hw-arena-hourglass__svg" viewBox="0 0 320 480" xmlns="http://www.w3.org/2000/svg" focusable="false">
             <defs>
-                <linearGradient id="hw-arena-hg-wood" x1="0.2" y1="0" x2="0.85" y2="1">
+                <linearGradient id="hw-arena-hg-<?php echo esc_attr($id); ?>-wood" x1="0.2" y1="0" x2="0.85" y2="1">
                     <stop offset="0%" stop-color="#a07050" />
                     <stop offset="50%" stop-color="#5a3424" />
                     <stop offset="100%" stop-color="#1c100c" />
                 </linearGradient>
-                <linearGradient id="hw-arena-hg-edge" x1="0" y1="0" x2="1" y2="0.12">
+                <linearGradient id="hw-arena-hg-<?php echo esc_attr($id); ?>-edge" x1="0" y1="0" x2="1" y2="0.12">
                     <stop offset="0%" stop-color="#3a2218" />
                     <stop offset="100%" stop-color="#120a08" />
                 </linearGradient>
-                <linearGradient id="hw-arena-hg-brass" x1="0.15" y1="0" x2="0.9" y2="1">
+                <linearGradient id="hw-arena-hg-<?php echo esc_attr($id); ?>-brass" x1="0.15" y1="0" x2="0.9" y2="1">
                     <stop offset="0%" stop-color="#f0d4a0" />
                     <stop offset="42%" stop-color="#c45a22" />
                     <stop offset="100%" stop-color="#6a2814" />
                 </linearGradient>
-                <linearGradient id="hw-arena-hg-glass" x1="0.2" y1="0" x2="0.85" y2="1">
+                <linearGradient id="hw-arena-hg-<?php echo esc_attr($id); ?>-glass" x1="0.2" y1="0" x2="0.85" y2="1">
                     <stop offset="0%" stop-color="rgba(252,250,247,0.62)" />
                     <stop offset="48%" stop-color="rgba(214,196,172,0.2)" />
                     <stop offset="100%" stop-color="rgba(72,48,32,0.16)" />
                 </linearGradient>
-                <linearGradient id="hw-arena-hg-sand" x1="0.35" y1="0" x2="0.7" y2="1">
+                <linearGradient id="hw-arena-hg-<?php echo esc_attr($id); ?>-sand" x1="0.35" y1="0" x2="0.7" y2="1">
                     <stop offset="0%" stop-color="#f6e2c4" />
                     <stop offset="100%" stop-color="#b85c3a" />
                 </linearGradient>
-                <clipPath id="hw-arena-hg-up">
+                <clipPath id="hw-arena-hg-<?php echo esc_attr($id); ?>-up">
                     <path d="M102 86 C102 86 218 86 218 86 C236 96 240 124 222 162 C204 200 176 220 160 226 C144 220 116 200 98 162 C80 124 84 96 102 86 Z" />
                 </clipPath>
-                <clipPath id="hw-arena-hg-lo">
+                <clipPath id="hw-arena-hg-<?php echo esc_attr($id); ?>-lo">
                     <path d="M160 254 C176 260 204 280 222 318 C240 356 236 384 218 394 H102 C84 384 80 356 98 318 C116 280 144 260 160 254 Z" />
                 </clipPath>
             </defs>
             <ellipse cx="160" cy="446" rx="124" ry="16" fill="rgba(33,27,22,0.2)" />
-            <path d="M48 404 H250 L274 384 H72 Z" fill="url(#hw-arena-hg-wood)" />
-            <path d="M250 404 L274 384 V406 L250 426 Z" fill="url(#hw-arena-hg-edge)" />
+            <path d="M48 404 H250 L274 384 H72 Z" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-wood)" />
+            <path d="M250 404 L274 384 V406 L250 426 Z" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-edge)" />
             <rect x="48" y="404" width="202" height="22" fill="#3a2218" />
-            <path d="M68 404 H88 L92 72 H72 Z" fill="url(#hw-arena-hg-brass)" />
+            <path d="M68 404 H88 L92 72 H72 Z" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-brass)" />
             <path d="M88 404 L98 386 L102 60 L92 72 Z" fill="#6a2814" />
-            <path d="M232 404 H252 L248 72 H228 Z" fill="url(#hw-arena-hg-brass)" />
+            <path d="M232 404 H252 L248 72 H228 Z" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-brass)" />
             <path d="M252 404 L266 386 L262 58 L248 72 Z" fill="#6a2814" />
-            <path d="M96 84 C96 84 224 84 224 84 C246 96 250 128 228 170 C208 210 176 232 160 240 C144 232 112 210 92 170 C70 128 74 96 96 84 Z" fill="url(#hw-arena-hg-glass)" />
-            <path d="M160 240 C176 248 208 268 228 310 C250 352 246 384 224 396 H96 C74 384 70 352 92 310 C112 268 144 248 160 240 Z" fill="url(#hw-arena-hg-glass)" />
+            <path d="M96 84 C96 84 224 84 224 84 C246 96 250 128 228 170 C208 210 176 232 160 240 C144 232 112 210 92 170 C70 128 74 96 96 84 Z" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-glass)" />
+            <path d="M160 240 C176 248 208 268 228 310 C250 352 246 384 224 396 H96 C74 384 70 352 92 310 C112 268 144 248 160 240 Z" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-glass)" />
             <path d="M96 84 C74 96 70 128 92 170 C100 186 112 200 124 210 C108 168 112 120 128 96 C148 88 96 84 96 84 Z" fill="rgba(33,27,22,0.12)" />
             <path d="M218 86 C232 110 236 148 222 186 C214 208 200 220 188 228 C210 190 220 140 214 104 C208 90 218 86 218 86 Z" fill="rgba(252,250,247,0.28)" />
-            <g clip-path="url(#hw-arena-hg-up)">
+            <g clip-path="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-up)">
                 <?php if ($is_last) : ?>
-                    <path d="M136 208 L184 208 L172 224 L148 224 Z" fill="url(#hw-arena-hg-sand)" />
+                    <path d="M136 208 L184 208 L172 224 L148 224 Z" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-sand)" />
                 <?php else : ?>
-                    <path d="M88 148 L232 148 L218 196 L102 196 Z" fill="url(#hw-arena-hg-sand)" />
+                    <path d="M88 148 L232 148 L218 196 L102 196 Z" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-sand)" />
                     <path d="M102 196 L218 196 L176 224 L144 224 Z" fill="#c45a22" />
                 <?php endif; ?>
             </g>
             <rect class="hw-arena-hourglass__thread" x="157" y="222" width="6" height="40" rx="2" fill="#c45a22" />
-            <g clip-path="url(#hw-arena-hg-lo)">
+            <g clip-path="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-lo)">
                 <?php if ($is_last) : ?>
-                    <path d="M92 300 L228 300 L232 392 L88 392 Z" fill="url(#hw-arena-hg-sand)" />
+                    <path d="M92 300 L228 300 L232 392 L88 392 Z" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-sand)" />
                     <path d="M120 278 L200 278 L216 300 L104 300 Z" fill="#d48a58" />
                 <?php else : ?>
-                    <path d="M108 352 L212 352 L228 392 L92 392 Z" fill="url(#hw-arena-hg-sand)" />
+                    <path d="M108 352 L212 352 L228 392 L92 392 Z" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-sand)" />
                     <path d="M128 336 L192 336 L208 352 L112 352 Z" fill="#d48a58" />
                 <?php endif; ?>
             </g>
             <ellipse cx="160" cy="240" rx="14" ry="8" fill="none" stroke="#c45a22" stroke-width="3" />
-            <path d="M56 72 H248 L268 54 H76 Z" fill="url(#hw-arena-hg-wood)" />
-            <path d="M248 72 L268 54 V74 L248 92 Z" fill="url(#hw-arena-hg-edge)" />
+            <path d="M56 72 H248 L268 54 H76 Z" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-wood)" />
+            <path d="M248 72 L268 54 V74 L248 92 Z" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-edge)" />
             <rect x="56" y="72" width="192" height="16" fill="#4a2c1c" />
-            <rect x="64" y="58" width="176" height="10" rx="1" fill="url(#hw-arena-hg-brass)" />
-            <rect x="64" y="414" width="176" height="8" rx="1" fill="url(#hw-arena-hg-brass)" />
+            <rect x="64" y="58" width="176" height="10" rx="1" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-brass)" />
+            <rect x="64" y="414" width="176" height="8" rx="1" fill="url(#hw-arena-hg-<?php echo esc_attr($id); ?>-brass)" />
         </svg>
     </div>
     <?php
@@ -306,11 +309,13 @@ function hw_arena_shortcode($atts = []) {
 
     ob_start();
     ?>
-    <div class="hw-arena" data-hw-arena data-view="<?php echo esc_attr($view); ?>">
+        <div class="hw-arena" data-hw-arena data-view="<?php echo esc_attr($view); ?>">
         <header class="hw-arena__hero">
-            <h1 class="hw-arena__title"><?php esc_html_e('Weekly Prompt', 'default'); ?></h1>
-            <p class="hw-arena__lede"><?php esc_html_e('Answer the week’s invitation. Vote on fellow writers. Earn Wanderer XP and Weekly Prompt badges.', 'default'); ?></p>
-            <?php echo hw_arena_render_header_hourglass(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+            <div class="hw-arena__chrome">
+                <h1 class="hw-arena__title"><?php esc_html_e('Weekly Prompt', 'default'); ?></h1>
+                <p class="hw-arena__lede"><?php esc_html_e('Answer the week’s invitation. Vote on fellow writers. Earn Wanderer XP and Weekly Prompt badges.', 'default'); ?></p>
+                <?php echo hw_arena_render_header_hourglass('', 'hero'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+            </div>
             <nav class="hw-arena__tabs" aria-label="<?php esc_attr_e('Weekly Prompt sections', 'default'); ?>">
                 <a class="hw-arena__tab<?php echo $view === 'hub' ? ' is-active' : ''; ?>" href="<?php echo esc_url($hub_url); ?>" data-hw-arena-nav data-hw-arena-view="hub"<?php echo $view === 'hub' ? ' aria-current="page"' : ''; ?>><?php esc_html_e('Hub', 'default'); ?></a>
                 <a class="hw-arena__tab<?php echo $view === 'write' ? ' is-active' : ''; ?>" href="<?php echo esc_url($write_url); ?>" data-hw-arena-nav data-hw-arena-view="write"<?php echo $view === 'write' ? ' aria-current="page"' : ''; ?>><?php esc_html_e('Write', 'default'); ?></a>
@@ -395,9 +400,9 @@ function hw_arena_render_you_strip($progress, $write_url = '') {
         : '';
     ob_start();
     ?>
-    <section class="hw-arena-panel hw-arena-you" aria-label="<?php esc_attr_e('Your Weekly Prompt stats', 'default'); ?>">
+    <section class="hw-arena-panel hw-arena-you" aria-label="<?php esc_attr_e('Your week', 'default'); ?>">
         <div class="hw-arena-panel__head hw-arena-you__head">
-            <h2 class="hw-arena-panel__title"><?php esc_html_e('Your Weekly Prompts', 'default'); ?></h2>
+            <h2 class="hw-arena-panel__title"><?php esc_html_e('Your week', 'default'); ?></h2>
             <?php if ($write_url !== '' && $published <= 0): ?>
                 <a class="hw-arena-you__link" href="<?php echo esc_url($write_url); ?>" data-hw-arena-nav data-hw-arena-view="write"><?php esc_html_e('Write first response', 'default'); ?></a>
             <?php elseif ($profile_url !== ''): ?>
@@ -749,36 +754,64 @@ function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = [])
     <div class="hw-arena__layout"<?php echo ($votes_budget > 0 && $uid) ? ' data-hw-arena-votes-used="' . esc_attr((string) $votes_used) . '" data-hw-arena-votes-budget="' . esc_attr((string) $votes_budget) . '"' : ''; ?>>
         <div class="hw-arena__main">
             <?php if ($prompt): ?>
-                <section class="hw-arena-panel hw-arena-prompt">
-                    <div class="hw-arena-prompt__head">
-                        <span class="hw-arena-prompt__theme"><?php echo esc_html($theme); ?></span>
-                        <?php if ($week_label !== ''): ?>
-                            <span class="hw-arena-prompt__week"><?php echo esc_html($week_label); ?></span>
-                        <?php endif; ?>
-                    </div>
-                    <h2 class="hw-arena-prompt__title"><?php echo esc_html(get_the_title($prompt)); ?></h2>
-                    <div class="hw-arena-prompt__body"><?php echo wp_kses_post(wpautop($prompt->post_content)); ?></div>
-                    <div class="hw-arena-prompt__meta">
-                        <?php if ($ends_label !== ''): ?>
-                            <span><?php echo esc_html($ends_label); ?></span>
-                        <?php endif; ?>
-                        <span><?php esc_html_e('Open to every community', 'default'); ?></span>
-                    </div>
-                    <div class="hw-arena-prompt__cta">
-                        <a class="hw-arena-btn hw-arena-btn--primary" href="<?php echo esc_url($primary_url); ?>"><?php echo esc_html($primary_label); ?></a>
-                        <?php if ($secondary_label !== '' && $secondary_url !== ''): ?>
-                            <a class="hw-arena-btn hw-arena-btn--ghost" href="<?php echo esc_url($secondary_url); ?>"><?php echo esc_html($secondary_label); ?></a>
-                        <?php endif; ?>
+                <section class="hw-arena-panel hw-arena-prompt hw-arena-prompt--invite">
+                    <div class="hw-arena-prompt__copy">
+                        <div class="hw-arena-prompt__head">
+                            <span class="hw-arena-prompt__theme"><?php echo esc_html($theme); ?></span>
+                            <?php if ($week_label !== ''): ?>
+                                <span class="hw-arena-prompt__week"><?php echo esc_html($week_label); ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <h2 class="hw-arena-prompt__title"><?php echo esc_html(get_the_title($prompt)); ?></h2>
+                        <div class="hw-arena-prompt__body"><?php echo wp_kses_post(wpautop($prompt->post_content)); ?></div>
+                        <div class="hw-arena-prompt__meta">
+                            <?php if ($ends_label !== ''): ?>
+                                <span class="hw-arena-prompt__chip"><?php echo esc_html($ends_label); ?></span>
+                            <?php endif; ?>
+                            <span class="hw-arena-prompt__chip"><?php echo esc_html(sprintf(__('%1$d–%2$d words', 'default'), (int) $cfg['min_words'], (int) $cfg['max_words'])); ?></span>
+                            <?php if ($votes_budget > 0): ?>
+                                <span class="hw-arena-prompt__chip"><?php echo esc_html(sprintf(__('Up to %d votes', 'default'), $votes_budget)); ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <div class="hw-arena-prompt__cta">
+                            <a class="hw-arena-btn hw-arena-btn--primary" href="<?php echo esc_url($primary_url); ?>"><?php echo esc_html($primary_label); ?></a>
+                            <?php if ($secondary_label !== '' && $secondary_url !== ''): ?>
+                                <a class="hw-arena-btn hw-arena-btn--ghost" href="<?php echo esc_url($secondary_url); ?>"><?php echo esc_html($secondary_label); ?></a>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </section>
             <?php else: ?>
-                <section class="hw-arena-panel hw-arena-prompt hw-arena-prompt--empty">
-                    <h2 class="hw-arena-prompt__title"><?php esc_html_e('No active prompt', 'default'); ?></h2>
-                    <p class="hw-arena-prompt__body"><?php esc_html_e('Check the archive for past weeks, or come back when the next invitation goes live.', 'default'); ?></p>
-                    <div class="hw-arena-prompt__cta">
-                        <a class="hw-arena-btn hw-arena-btn--ghost" href="<?php echo esc_url($archive_url); ?>"><?php esc_html_e('View archive', 'default'); ?></a>
-                        <?php if ($guide_url): ?>
-                            <a class="hw-arena-btn hw-arena-btn--ghost" href="<?php echo esc_url($guide_url); ?>"><?php esc_html_e('How Weekly Prompt works', 'default'); ?></a>
+                <section class="hw-arena-panel hw-arena-prompt hw-arena-prompt--invite hw-arena-prompt--empty">
+                    <div class="hw-arena-prompt__copy">
+                        <div class="hw-arena-prompt__head">
+                            <span class="hw-arena-prompt__theme"><?php esc_html_e('Weekly Prompt', 'default'); ?></span>
+                        </div>
+                        <h2 class="hw-arena-prompt__title"><?php esc_html_e('No active prompt', 'default'); ?></h2>
+                        <p class="hw-arena-prompt__body"><?php esc_html_e('Check the archive for past weeks, or come back when the next invitation goes live.', 'default'); ?></p>
+                        <div class="hw-arena-prompt__cta">
+                            <a class="hw-arena-btn hw-arena-btn--ghost" href="<?php echo esc_url($archive_url); ?>" data-hw-arena-nav data-hw-arena-view="archive"><?php esc_html_e('View archive', 'default'); ?></a>
+                            <?php if ($guide_url): ?>
+                                <a class="hw-arena-btn hw-arena-btn--ghost" href="<?php echo esc_url($guide_url); ?>"><?php esc_html_e('How Weekly Prompt works', 'default'); ?></a>
+                            <?php endif; ?>
+                        </div>
+                        <?php if ($past): ?>
+                            <div class="hw-arena-prompt__teaser">
+                                <p class="hw-arena-prompt__teaser-label"><?php esc_html_e('Recent weeks', 'default'); ?></p>
+                                <ul class="hw-arena-past__list hw-arena-past__list--teaser">
+                                    <?php foreach (array_slice($past, 0, 3) as $p):
+                                        $pm = hw_arena_get_prompt_meta((int) $p->ID);
+                                        $n = (int) ($pm['submission_count'] ?? 0);
+                                        ?>
+                                        <li>
+                                            <a class="hw-arena-past__link" href="<?php echo esc_url(hw_arena_prompt_archive_url((int) $p->ID)); ?>" data-hw-arena-nav data-hw-arena-view="archive" data-hw-arena-prompt="<?php echo esc_attr((string) (int) $p->ID); ?>">
+                                                <span class="hw-arena-past__title"><?php echo esc_html(get_the_title($p)); ?></span>
+                                                <span class="hw-arena-past__count"><?php echo esc_html(sprintf(_n('%d response', '%d responses', $n, 'default'), $n)); ?></span>
+                                            </a>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            </div>
                         <?php endif; ?>
                     </div>
                 </section>
@@ -786,7 +819,7 @@ function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = [])
 
             <?php if ($prompt): ?>
                 <section class="hw-arena-panel hw-arena-responses">
-                    <div class="hw-arena-panel__head">
+                    <div class="hw-arena-panel__head hw-arena-panel__head--responses">
                         <h2 class="hw-arena-panel__title"><?php esc_html_e('Responses', 'default'); ?></h2>
                         <?php if ($subs_total > 0): ?>
                             <div class="hw-arena-sort" role="group" aria-label="<?php esc_attr_e('Sort responses', 'default'); ?>">
@@ -829,66 +862,84 @@ function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = [])
             <?php endif; ?>
         </div>
 
-        <aside class="hw-arena__aside" aria-label="<?php esc_attr_e('Weekly Prompt sidebar', 'default'); ?>">
-            <?php
-            echo hw_arena_render_you_strip($progress, $write_url); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            ?>
-            <section class="hw-arena-panel hw-arena-rules">
-                <h2 class="hw-arena-panel__title"><?php esc_html_e('What counts as a response', 'default'); ?></h2>
-                <ul class="hw-arena-rules__list">
-                    <li><?php echo esc_html(sprintf(__('%1$d–%2$d words.', 'default'), (int) $cfg['min_words'], (int) $cfg['max_words'])); ?></li>
-                    <li><?php esc_html_e('Must answer this week’s prompt.', 'default'); ?></li>
-                    <li><?php esc_html_e('One published entry per writer — entries freeze on submit.', 'default'); ?></li>
-                    <?php if ($require_submit): ?>
-                        <li><?php esc_html_e('Publish your response before voting on others.', 'default'); ?></li>
-                    <?php endif; ?>
-                    <?php if ($votes_budget > 0): ?>
-                        <li><?php echo esc_html(sprintf(__('Up to %d votes per week (you can move them).', 'default'), $votes_budget)); ?></li>
-                    <?php endif; ?>
-                    <li><?php esc_html_e('Spoilers and mature themes should be tagged in your title.', 'default'); ?></li>
-                </ul>
-                <?php if ($guide_url): ?>
-                    <p class="hw-arena-rules__guide"><a href="<?php echo esc_url($guide_url); ?>"><?php esc_html_e('Guidebook: Weekly Prompt', 'default'); ?></a></p>
-                <?php endif; ?>
-                <?php if ($uid && $prompt && $votes_budget > 0 && ($meta['status'] ?? '') === 'active'): ?>
-                    <p class="hw-arena-rules__votes" data-hw-arena-vote-budget>
+                <aside class="hw-arena__aside" aria-label="<?php esc_attr_e('Weekly Prompt sidebar', 'default'); ?>">
+            <div class="hw-arena-aside__stack">
+                <?php
+                echo hw_arena_render_you_strip($progress, $write_url); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                ?>
+
+                <details class="hw-arena-sheet hw-arena-sheet--rules">
+                    <summary class="hw-arena-sheet__summary"><?php esc_html_e('What counts as a response', 'default'); ?></summary>
+                    <div class="hw-arena-sheet__body">
+                        <section class="hw-arena-panel hw-arena-rules">
+                            <h2 class="hw-arena-panel__title hw-arena-sheet__desktop-title"><?php esc_html_e('What counts as a response', 'default'); ?></h2>
+                            <ul class="hw-arena-rules__list">
+                                <li><?php echo esc_html(sprintf(__('%1$d–%2$d words.', 'default'), (int) $cfg['min_words'], (int) $cfg['max_words'])); ?></li>
+                                <li><?php esc_html_e('Must answer this week’s prompt.', 'default'); ?></li>
+                                <li><?php esc_html_e('One published entry per writer — entries freeze on submit.', 'default'); ?></li>
+                                <?php if ($require_submit): ?>
+                                    <li><?php esc_html_e('Publish your response before voting on others.', 'default'); ?></li>
+                                <?php endif; ?>
+                                <?php if ($votes_budget > 0): ?>
+                                    <li><?php echo esc_html(sprintf(__('Up to %d votes per week (you can move them).', 'default'), $votes_budget)); ?></li>
+                                <?php endif; ?>
+                                <li><?php esc_html_e('Spoilers and mature themes should be tagged in your title.', 'default'); ?></li>
+                            </ul>
+                            <?php if ($guide_url): ?>
+                                <p class="hw-arena-rules__guide"><a href="<?php echo esc_url($guide_url); ?>"><?php esc_html_e('Guidebook: Weekly Prompt', 'default'); ?></a></p>
+                            <?php endif; ?>
+                            <?php if ($uid && $prompt && $votes_budget > 0 && ($meta['status'] ?? '') === 'active'): ?>
+                                <p class="hw-arena-rules__votes" data-hw-arena-vote-budget>
+                                    <?php
+                                    echo esc_html(sprintf(
+                                        /* translators: 1: used, 2: budget */
+                                        __('Votes used: %1$d / %2$d', 'default'),
+                                        $votes_used,
+                                        $votes_budget
+                                    ));
+                                    ?>
+                                </p>
+                            <?php endif; ?>
+                        </section>
+                    </div>
+                </details>
+
+                <details class="hw-arena-sheet hw-arena-sheet--lb">
+                    <summary class="hw-arena-sheet__summary"><?php esc_html_e('Leaderboard', 'default'); ?></summary>
+                    <div class="hw-arena-sheet__body">
                         <?php
-                        echo esc_html(sprintf(
-                            /* translators: 1: used, 2: budget */
-                            __('Votes used: %1$d / %2$d', 'default'),
-                            $votes_used,
-                            $votes_budget
-                        ));
+                        echo hw_arena_render_leaderboard_panel($prompt, $meta, $lb_week, []); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                         ?>
-                    </p>
-                <?php endif; ?>
-            </section>
+                    </div>
+                </details>
 
-            <?php
-            echo hw_arena_render_leaderboard_panel($prompt, $meta, $lb_week, []); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            ?>
-
-            <section class="hw-arena-panel hw-arena-past">
-                <h2 class="hw-arena-panel__title"><?php esc_html_e('Past prompts', 'default'); ?></h2>
-                <?php if (!$past): ?>
-                    <p class="hw-arena-muted"><?php esc_html_e('Archive will fill as weeks close.', 'default'); ?></p>
-                <?php else: ?>
-                    <ul class="hw-arena-past__list">
-                        <?php foreach ($past as $p):
-                            $pm = hw_arena_get_prompt_meta((int) $p->ID);
-                            $n = (int) ($pm['submission_count'] ?? 0);
-                            ?>
-                            <li>
-                                <a class="hw-arena-past__link" href="<?php echo esc_url(hw_arena_prompt_archive_url((int) $p->ID)); ?>" data-hw-arena-nav data-hw-arena-view="archive" data-hw-arena-prompt="<?php echo esc_attr((string) (int) $p->ID); ?>">
-                                    <span class="hw-arena-past__title"><?php echo esc_html(get_the_title($p)); ?></span>
-                                    <span class="hw-arena-past__count"><?php echo esc_html(sprintf(_n('%d response', '%d responses', $n, 'default'), $n)); ?></span>
-                                </a>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
-                <a class="hw-arena-btn hw-arena-btn--ghost hw-arena-btn--wide" href="<?php echo esc_url($archive_url); ?>" data-hw-arena-nav data-hw-arena-view="archive"><?php esc_html_e('View full archive', 'default'); ?></a>
-            </section>
+                <details class="hw-arena-sheet hw-arena-sheet--past">
+                    <summary class="hw-arena-sheet__summary"><?php esc_html_e('Past prompts', 'default'); ?></summary>
+                    <div class="hw-arena-sheet__body">
+                        <section class="hw-arena-panel hw-arena-past">
+                            <h2 class="hw-arena-panel__title hw-arena-sheet__desktop-title"><?php esc_html_e('Past prompts', 'default'); ?></h2>
+                            <?php if (!$past): ?>
+                                <p class="hw-arena-muted"><?php esc_html_e('Archive will fill as weeks close.', 'default'); ?></p>
+                            <?php else: ?>
+                                <ul class="hw-arena-past__list">
+                                    <?php foreach ($past as $p):
+                                        $pm = hw_arena_get_prompt_meta((int) $p->ID);
+                                        $n = (int) ($pm['submission_count'] ?? 0);
+                                        ?>
+                                        <li>
+                                            <a class="hw-arena-past__link" href="<?php echo esc_url(hw_arena_prompt_archive_url((int) $p->ID)); ?>" data-hw-arena-nav data-hw-arena-view="archive" data-hw-arena-prompt="<?php echo esc_attr((string) (int) $p->ID); ?>">
+                                                <span class="hw-arena-past__title"><?php echo esc_html(get_the_title($p)); ?></span>
+                                                <span class="hw-arena-past__count"><?php echo esc_html(sprintf(_n('%d response', '%d responses', $n, 'default'), $n)); ?></span>
+                                            </a>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php endif; ?>
+                            <a class="hw-arena-btn hw-arena-btn--ghost hw-arena-btn--wide" href="<?php echo esc_url($archive_url); ?>" data-hw-arena-nav data-hw-arena-view="archive"><?php esc_html_e('View full archive', 'default'); ?></a>
+                        </section>
+                    </div>
+                </details>
+            </div>
         </aside>
     </div>
     <?php
@@ -924,7 +975,14 @@ function hw_arena_render_write_panel($prompt, $meta, $mine) {
              data-min-words="<?php echo esc_attr((string) ($cfg['min_words'] ?? 50)); ?>"
              data-max-words="<?php echo esc_attr((string) ($cfg['max_words'] ?? 2500)); ?>"
              data-frozen="<?php echo $frozen ? '1' : '0'; ?>">
-        <div class="hw-arena-write__prompt">
+                <div class="hw-arena-write__chip">
+            <p class="hw-arena-write__kicker"><?php esc_html_e('This week’s invitation', 'default'); ?></p>
+            <strong class="hw-arena-write__chip-title"><?php echo esc_html(get_the_title($prompt)); ?></strong>
+            <?php if (!empty($meta['ends_at'])): ?>
+                <span class="hw-arena-write__chip-meta"><?php echo esc_html(hw_arena_ends_in_label((string) $meta['ends_at']) ?: sprintf(__('Deadline: %s', 'default'), $meta['ends_at'])); ?></span>
+            <?php endif; ?>
+        </div>
+<div class="hw-arena-write__prompt">
             <p class="hw-arena-write__kicker"><?php esc_html_e('This week’s invitation', 'default'); ?></p>
             <h2><?php echo esc_html(get_the_title($prompt)); ?></h2>
             <div class="hw-arena-write__body"><?php echo wp_kses_post(wpautop($prompt->post_content)); ?></div>
@@ -949,10 +1007,14 @@ function hw_arena_render_write_panel($prompt, $meta, $mine) {
                     <textarea name="content" rows="16" required><?php echo esc_textarea($content); ?></textarea>
                 </label>
                 <div class="hw-arena-write__toolbar">
-                    <span class="hw-arena-write__words" data-hw-arena-words>0</span>
-                    <span class="hw-arena-write__status" data-hw-arena-status><?php echo esc_html($status); ?></span>
-                    <button type="button" class="hw-arena-btn hw-arena-btn--ghost" data-hw-arena-save><?php esc_html_e('Save draft', 'default'); ?></button>
-                    <button type="submit" class="hw-arena-btn hw-arena-btn--primary" data-hw-arena-submit><?php esc_html_e('Submit to Weekly Prompt', 'default'); ?></button>
+                    <div class="hw-arena-write__toolbar-meta">
+                        <span class="hw-arena-write__words" data-hw-arena-words>0</span>
+                        <span class="hw-arena-write__status" data-hw-arena-status><?php echo esc_html($status); ?></span>
+                    </div>
+                    <div class="hw-arena-write__toolbar-actions">
+                        <button type="button" class="hw-arena-btn hw-arena-btn--ghost" data-hw-arena-save><?php esc_html_e('Save draft', 'default'); ?></button>
+                        <button type="submit" class="hw-arena-btn hw-arena-btn--primary" data-hw-arena-submit><?php esc_html_e('Submit to Weekly Prompt', 'default'); ?></button>
+                    </div>
                 </div>
                 <p class="hw-arena-write__hint"><?php echo esc_html(sprintf(__('%1$d–%2$d words. One published entry per prompt — submit freezes your text.', 'default'), (int) $cfg['min_words'], (int) $cfg['max_words'])); ?></p>
             </form>
