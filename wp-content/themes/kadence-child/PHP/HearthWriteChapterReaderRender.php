@@ -340,7 +340,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
             </button>
             <button type="button" class="hw-reader-phone-toolbar__btn" data-hw-phone-tools-toggle aria-expanded="false" aria-label="<?php echo esc_attr__('Reading settings', 'default'); ?>">
                 <span class="hw-reader-phone-toolbar__glyph hw-reader-phone-toolbar__glyph--aa" aria-hidden="true">Aa</span>
-                <span class="hw-reader-phone-toolbar__label"><?php echo esc_html__('Text', 'default'); ?></span>
+                <span class="hw-reader-phone-toolbar__label"><?php echo esc_html__('Type', 'default'); ?></span>
             </button>
         </div>
         <div class="hw-reader-focus-chrome" data-hw-focus-chrome data-hw-focus-toolbar hidden>
@@ -506,10 +506,10 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
 
         <div class="hw-reader-bottom-nav">
         <nav class="hw-chapter-bottom" aria-label="<?php echo esc_attr__('Chapter navigation', 'default'); ?>">
-            <a data-hw-footer-prev href="<?php echo esc_url($prev_url !== '' ? $prev_url : '#'); ?>"<?php echo $prev_url === '' ? ' aria-disabled="true"' : ''; ?>><?php echo esc_html__('Previous Chapter', 'default'); ?></a>
-            <a href="#hw-chapter-layout-top"><?php echo esc_html__('Back to top', 'default'); ?></a>
+            <a data-hw-footer-prev aria-label="<?php echo esc_attr__('Previous chapter', 'default'); ?>" href="<?php echo esc_url($prev_url !== '' ? $prev_url : '#'); ?>"<?php echo $prev_url === '' ? ' aria-disabled="true"' : ''; ?>><?php echo esc_html__('Prev', 'default'); ?></a>
+            <a href="#hw-chapter-layout-top"><?php echo esc_html__('Top', 'default'); ?></a>
             <button type="button" class="hw-chapter-bottom__library" data-hw-add-to-library data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-reader-status="currently_reading" aria-pressed="<?php echo $in_currently_reading ? 'true' : 'false'; ?>">
-                <?php echo esc_html($in_currently_reading ? __('In Library', 'default') : __('Add to Library', 'default')); ?>
+                <?php echo esc_html($in_currently_reading ? __('In Library', 'default') : __('Library', 'default')); ?>
             </button>
             <span class="hw-chapter-bottom__likes">
                 <button type="button" class="hw-reader-bottom-action hw-reader-bottom-like-action" data-reader-bottom-like aria-pressed="<?php echo $chapter_liked ? 'true' : 'false'; ?>" title="<?php echo esc_attr__('Like this chapter', 'default'); ?>">
@@ -518,7 +518,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                     <span class="hw-reader-bottom-heart-count" data-reader-bottom-like-count><?php echo esc_html(number_format_i18n($chapter_likes)); ?></span>
                 </button>
             </span>
-            <a data-hw-footer-next class="hw-chapter-bottom__primary" href="<?php echo esc_url($next_url !== '' ? $next_url : '#'); ?>"<?php echo $next_url === '' ? ' aria-disabled="true"' : ''; ?>><?php echo esc_html__('Continue to Next Chapter', 'default'); ?></a>
+            <a data-hw-footer-next class="hw-chapter-bottom__primary" href="<?php echo esc_url($next_url !== '' ? $next_url : '#'); ?>"<?php echo $next_url === '' ? ' aria-disabled="true"' : ''; ?>><?php echo esc_html__('Continue', 'default'); ?></a>
         </nav>
         </div>
 </div>
