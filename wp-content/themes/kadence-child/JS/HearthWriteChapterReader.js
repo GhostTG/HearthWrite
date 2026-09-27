@@ -3128,7 +3128,7 @@
   }
 })();
 
-/* Phone reader: chrome hide-on-scroll, Contents/Type sheets, progress line expand, sheet dismiss. */
+/* Phone reader: chrome hide-on-scroll, Contents/Type sheets, progress scroll collapse, sheet dismiss. */
 (function () {
   function bootPhoneReaderChrome() {
   if (!window.matchMedia || !window.matchMedia('(max-width: 720px)').matches) return;
@@ -3150,7 +3150,6 @@
 
   var lastY = window.scrollY || 0;
   var progress = root.querySelector('[data-reader-top-progress], .hw-chapter-progress-chrome');
-  var expandTimer = null;
   var backdrop = root.querySelector('.hw-reader-phone-sheet-backdrop');
   var tocToggleBtn = root.querySelector('[data-hw-phone-toc-toggle]');
   var toolsToggleBtn = root.querySelector('[data-hw-phone-tools-toggle]');
@@ -3159,19 +3158,15 @@
     document.body.classList.toggle('hw-phone-reader-chrome-off', on);
   }
 
-  function setProgressExpanded(on) {
+  /** Full by default; collapsed = thin top bar. Never hide progress in normal mode. */
+  function setProgressCollapsed(on) {
     if (!progress) return;
-    progress.classList.toggle('is-expanded', !!on);
-    if (on) {
-      setHidden(false);
-      if (expandTimer) window.clearTimeout(expandTimer);
-      expandTimer = window.setTimeout(function () {
-        if (progress) progress.classList.remove('is-expanded');
-      }, 4200);
-    } else if (expandTimer) {
-      window.clearTimeout(expandTimer);
-      expandTimer = null;
+    if (document.body.classList.contains('hw-distraction-free')) {
+      progress.classList.remove('is-collapsed', 'is-expanded');
+      return;
     }
+    progress.classList.toggle('is-collapsed', !!on);
+    progress.classList.remove('is-expanded');
   }
 
   function syncPhoneToggleAria() {
@@ -3193,47 +3188,27 @@
   }
 
   window.addEventListener('scroll', function () {
+    if (document.body.classList.contains('hw-distraction-free')) {
+      lastY = window.scrollY || 0;
+      return;
+    }
     var y = window.scrollY || 0;
     if (y < 32) {
       setHidden(false);
+      setProgressCollapsed(false);
     } else if (y > lastY + 10) {
       setHidden(true);
-      if (progress && progress.classList.contains('is-expanded')) {
-        setProgressExpanded(false);
-      }
+      setProgressCollapsed(true);
     } else if (y < lastY - 10) {
       setHidden(false);
+      setProgressCollapsed(false);
     }
     lastY = y;
   }, { passive: true });
 
-  var touchStartY = null;
-  var touchStartX = null;
-  window.addEventListener('touchstart', function (event) {
-    var t = event.touches && event.touches[0];
-    if (!t) return;
-    touchStartY = t.clientY;
-    touchStartX = t.clientX;
-  }, { passive: true });
-  window.addEventListener('touchend', function (event) {
-    if (touchStartY == null) return;
-    var t = event.changedTouches && event.changedTouches[0];
-    if (!t) { touchStartY = null; return; }
-    var dy = touchStartY - t.clientY;
-    var dx = Math.abs((touchStartX || 0) - t.clientX);
-    if (touchStartY <= 56 && dy > 28 && dy > dx * 1.2) {
-      setProgressExpanded(true);
-    }
-    touchStartY = null;
-    touchStartX = null;
-  }, { passive: true });
-
   if (progress) {
     progress.classList.add('hw-reader-progress-sticky');
-    progress.addEventListener('click', function (event) {
-      if (event.target && event.target.closest && event.target.closest('a, button')) return;
-      setProgressExpanded(!progress.classList.contains('is-expanded'));
-    });
+    progress.classList.remove('is-expanded', 'is-collapsed');
   }
 
   root.addEventListener('click', function (event) {
@@ -3248,7 +3223,6 @@
     if (target.closest('[data-hw-phone-tools-toggle]')) {
       root.classList.toggle('is-phone-tools');
       root.classList.remove('is-phone-toc');
-      setProgressExpanded(false);
       setHidden(false);
       syncPhoneToggleAria();
       syncBackdrop();
@@ -3257,7 +3231,6 @@
     if (target.closest('[data-hw-phone-toc-toggle]')) {
       root.classList.toggle('is-phone-toc');
       root.classList.remove('is-phone-tools');
-      setProgressExpanded(false);
       setHidden(false);
       syncPhoneToggleAria();
       syncBackdrop();
@@ -3276,6 +3249,23 @@
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') closePhoneSheets();
   });
+
+
+  /* After Exit DF only — restore scroll-driven full/thin (ignore chrome-off toggles) */
+  var wasDistractionFree = document.body.classList.contains('hw-distraction-free');
+  var dfObserver = new MutationObserver(function () {
+    var isDF = document.body.classList.contains('hw-distraction-free');
+    if (wasDistractionFree && !isDF && progress) {
+      var y = window.scrollY || 0;
+      setProgressCollapsed(y >= 48);
+      if (y < 32) setHidden(false);
+    }
+    if (isDF && progress) {
+      progress.classList.remove('is-collapsed', 'is-expanded');
+    }
+    wasDistractionFree = isDF;
+  });
+  dfObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   syncBackdrop();
   }
