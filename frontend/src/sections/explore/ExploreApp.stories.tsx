@@ -157,7 +157,8 @@ function PhoneFrame({ children }: { children: ReactNode }) {
   return (
     <div
       style={{
-        width: 390,
+        width: "100%",
+        maxWidth: 390,
         minHeight: "100vh",
         margin: "0 auto",
         background: "#f7f3ed",
