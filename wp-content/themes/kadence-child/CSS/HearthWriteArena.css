@@ -720,8 +720,8 @@ body.hw-arena-page .entry-content {
     position: relative; /* phone: containing block + clip for prop */
     z-index: 2;
     margin-bottom: 0.45rem;
-    min-height: 6.6rem; /* room for ~4.35rem prop so overflow:hidden does not clip */
-    padding-right: 5.15rem; /* 4.35rem prop + ~0.5rem inset + gap */
+    min-height: 8rem; /* room for ~5.25rem prop so overflow:hidden does not clip */
+    padding-right: 4.75rem; /* tighter chrome; title/lede reserve the remaining glass width */
     overflow: hidden; /* glass stays in title/lede band � never under pills */
   }
 
@@ -729,7 +729,7 @@ body.hw-arena-page .entry-content {
    * Higher specificity beats base .hw-arena-hourglass
    * (width:min(15rem,36vw) + bottom:-2.45rem + right:0).
    * bottom:-2.45rem is poison on phone � fully reset.
-   * Size: ~4.35rem corner prop with enough chrome height/inset for the larger glass.
+   * Size: ~5.25rem corner prop with enough chrome height/inset for the larger glass.
    */
   .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero {
     display: block !important;
@@ -738,9 +738,9 @@ body.hw-arena-page .entry-content {
     right: max(0.5rem, env(safe-area-inset-right, 0px));
     bottom: auto;
     left: auto;
-    width: 4.35rem;
-    max-width: 4.35rem;
-    max-height: 6.6rem;
+    width: 5.25rem;
+    max-width: 5.25rem;
+    max-height: 8rem;
     height: auto;
     opacity: 0.78;
     z-index: 0;
@@ -751,13 +751,14 @@ body.hw-arena-page .entry-content {
   .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero .hw-arena-hourglass__svg {
     display: block;
     width: 100%;
-    max-width: 4.35rem;
+    max-width: 5.25rem;
     height: auto;
-    max-height: 6.6rem;
+    max-height: 8rem;
     object-fit: contain;
   }
 
   .hw-arena__title {
+    max-width: calc(100% - 1.35rem); /* 0.35rem clear of the 5.25rem glass */
     margin-bottom: 0.2rem;
     font-size: clamp(1.05rem, 0.95rem + 1.2vw, 1.2rem);
     line-height: 1.2;
@@ -765,8 +766,8 @@ body.hw-arena-page .entry-content {
   }
 
   .hw-arena__lede {
+    max-width: calc(100% - 1.35rem); /* keep copy clear of the larger glass */
     margin-bottom: 0;
-    max-width: none;
     font-size: 0.78rem;
     line-height: 1.35;
     display: -webkit-box;
