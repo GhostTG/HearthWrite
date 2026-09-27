@@ -339,7 +339,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                             type="button"
                             data-hw-action="toggle-status-menu"
                         >
-                            <span data-hw-status-label>
+                            <span data-hw-status-label data-status="<?php echo esc_attr($reader_status ? $reader_status : 'none'); ?>">
                                 <?php echo esc_html(hw_hero_status_label($reader_status)); ?>
                             </span>
 
@@ -475,7 +475,7 @@ function hw_story_hero_shortcode_html($atts = []) {
             <span><?php esc_html_e('Followers', 'default'); ?></span>
             <strong><?php echo esc_html($follow_count); ?></strong>
         </div>
-        <div>
+        <div class="hw-story-ledger__cell hw-story-ledger__cell--reviews">
             <span><?php esc_html_e('Reviews', 'default'); ?></span>
             <strong><?php echo esc_html(number_format_i18n($rating_count)); ?></strong>
         </div>
