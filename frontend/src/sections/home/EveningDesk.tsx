@@ -380,10 +380,10 @@ export function EveningDesk({
                 {promptTitle}
               </Text>
               <blockquote className="hw-evening-desk__quote">“{promptQuote}”</blockquote>
+              <a className="hw-evening-desk__invite-link" href={promptUrl}>
+                Submit to the arena →
+              </a>
             </div>
-            <a className="hw-evening-desk__invite-link" href={promptUrl}>
-              Submit to the arena →
-            </a>
           </aside>
         </div>
 
