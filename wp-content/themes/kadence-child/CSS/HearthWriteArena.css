@@ -721,7 +721,7 @@ body.hw-arena-page .entry-content {
     z-index: 2;
     margin-bottom: 0.45rem;
     min-height: 15rem; /* room for ~10rem prop so overflow:hidden does not clip */
-    padding-right: 8rem; /* tighter chrome; title/lede reserve the remaining glass width */
+    /* no padding-right for glass — content overlaps the absolute prop */
     overflow: hidden; /* glass stays in title/lede band ï¿½ never under pills */
   }
 
@@ -729,7 +729,7 @@ body.hw-arena-page .entry-content {
    * Higher specificity beats base .hw-arena-hourglass
    * (width:min(15rem,36vw) + bottom:-2.45rem + right:0).
    * bottom:-2.45rem is poison on phone ï¿½ fully reset.
-   * Size: ~10rem corner prop with enough chrome height/inset for the larger glass.
+   * Size: ~10rem absolute top-right background prop (z-index 0); chrome content overlaps it.
    */
   .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero {
     display: block !important;
@@ -758,7 +758,10 @@ body.hw-arena-page .entry-content {
   }
 
   .hw-arena__title {
-    max-width: calc(100% - 2.5rem); /* glyph clear beside the 10rem glass */
+    /* full-width over the glass prop — no max-width clearance */
+    position: relative;
+    z-index: 2;
+    max-width: none;
     margin-bottom: 0.2rem;
     font-size: clamp(1.05rem, 0.95rem + 1.2vw, 1.2rem);
     line-height: 1.2;
@@ -766,7 +769,10 @@ body.hw-arena-page .entry-content {
   }
 
   .hw-arena__lede {
-    max-width: calc(100% - 2.5rem); /* keep copy clear of the larger glass */
+    /* full-width over the glass prop — no max-width clearance */
+    position: relative;
+    z-index: 2;
+    max-width: none;
     margin-bottom: 0;
     font-size: 0.78rem;
     line-height: 1.35;
