@@ -120,7 +120,13 @@ export function HomeApp({ payload }: HomeAppProps) {
       style={grainStyle}
     >
       <Stage density="wide" adAware pad={false} className="hw-home-app__stage">
-        <div className="hw-home-first-view">
+        <div
+          className={
+            popularStories.length
+              ? "hw-home-first-view"
+              : "hw-home-first-view hw-home-first-view--solo"
+          }
+        >
           <EveningDesk
             slides={view.hero_slides ?? []}
             ritual={view.reading_ritual}

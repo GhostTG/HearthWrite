@@ -99,6 +99,68 @@
   overflow: hidden;
 }
 
+/*
+ * Empty Popular (production can return popular: [] and trending: []).
+ * PopularRail renders null, so the rail marker is absent and the 1fr row
+ * would stretch the desk to --hw-home-first-h. Size the first view to content.
+ * ≤980 already uses height:auto; this also drops the empty second grid row.
+ */
+.hw-home-first-view:is(
+  .hw-home-first-view--solo,
+  :not(:has([data-hw-section="home.popular"]))
+) {
+  grid-template-rows: auto;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+/*
+ * Desktop desk was stretched by that viewport row (minmax(0, 1fr) + min-height: 0
+ * collapses once the lock is gone). ≤720 keeps its own first-screen desk height.
+ */
+@media (min-width: 981px) {
+  .hw-home-first-view:is(
+    .hw-home-first-view--solo,
+    :not(:has([data-hw-section="home.popular"]))
+  ) > [data-hw-section="home.evening-desk"] {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .hw-home-first-view:is(
+    .hw-home-first-view--solo,
+    :not(:has([data-hw-section="home.popular"]))
+  ) .hw-evening-desk__table {
+    height: auto;
+    max-height: none;
+    grid-template-rows: auto auto;
+  }
+
+  .hw-home-first-view:is(
+    .hw-home-first-view--solo,
+    :not(:has([data-hw-section="home.popular"]))
+  ) .hw-evening-desk__book,
+  .hw-home-first-view:is(
+    .hw-home-first-view--solo,
+    :not(:has([data-hw-section="home.popular"]))
+  ) .hw-evening-desk__side {
+    height: auto;
+    min-height: min-content;
+    max-height: none;
+    align-self: stretch;
+  }
+
+  .hw-home-first-view:is(
+    .hw-home-first-view--solo,
+    :not(:has([data-hw-section="home.popular"]))
+  ) .hw-evening-desk__prompt {
+    flex: 0 1 auto;
+    min-height: min-content;
+  }
+}
+
 .hw-home-app .hw-home-popular {
   width: 100%;
   min-width: 0;

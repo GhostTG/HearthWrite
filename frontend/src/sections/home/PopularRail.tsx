@@ -25,7 +25,9 @@ const MOBILE_VISIBLE = 3;
 const GAP_PX = 12;
 
 /**
- * Width-only desk scale — MUST match evening-desk.css / home-app.css:
+ * Width-only Popular card scale. Rail slot height lives in home-app.css.
+ * Evening-desk layout STANDARD is the whole 981–1920 band; this card scale
+ * stays pinned to exact 1920 so a present Popular rail keeps its designed tiers:
  *
  *   SMALL:    width < 1920
  *   STANDARD: width === 1920
