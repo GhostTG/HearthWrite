@@ -17,7 +17,7 @@ Live-verified in a browser at 390×844 and 430×932 (logged-in admin, plus guest
 | Chapter reader | P-READ | Pass | Pass | Added floating phone toolbar (Contents + Aa) so typography tools and the TOC open as bottom sheets — the side rails were hidden ≤1180 with no phone replacement. Both sheets verified live (mutually exclusive, 44px). Tab bar hidden on `body.single-chapter`; ad mocks gated. |
 | Explore | P-DISCOVER | Pass | Pass | No overflow; bookmark buttons are 34px (secondary action, audit-declared "usable"); search 48px, filters/sort ≥44px. |
 | Library | P-LIBRARY | Pass | Pass | No overflow; no sub-44px primary actions. |
-| Collections | P-LIBRARY | Pass | Pass | `CollectionsPhone` two-column tiles + full-width list render; no overflow. |
+| Collections | P-LIBRARY | Pass | Pass | `CollectionsPhone` two-column tiles + full-width list render; no overflow. Ten poster tiles (incl. Strongest Fans); polished CollectionsPhoneArt. |
 | Communities | P-SOCIAL | Pass | Pass | Fixed Open/Join/Create (28→44px) and pills/chips (36-39→44px). |
 | Social feed (`/social/`) | P-SOCIAL | Pass | Pass | Restored the "Communities" tab (was filtered out on phone, removing the in-feed community browse path); fixed the active "For You/Following" chip accent background tint that read as a discolored strip against the post cards. |
 | Settings | P-SETTINGS | Pass | Pass | No overflow; no sub-44px controls; 16px inputs. |
