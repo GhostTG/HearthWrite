@@ -720,7 +720,7 @@ body.hw-arena-page .entry-content {
     position: relative; /* phone: containing block + clip for prop */
     z-index: 2;
     margin-bottom: 0.45rem;
-    padding-right: 3.5rem; /* 2.75rem prop + ≥0.5rem inset */
+    padding-right: 2.85rem; /* 2.15rem prop + ~0.5rem inset + gap */
     overflow: hidden; /* glass stays in title/lede band — never under pills */
   }
 
@@ -728,6 +728,7 @@ body.hw-arena-page .entry-content {
    * Higher specificity beats base .hw-arena-hourglass
    * (width:min(15rem,36vw) + bottom:-2.45rem + right:0).
    * bottom:-2.45rem is poison on phone — fully reset.
+   * Size: ~2.15rem corner prop (NOT 2.75rem / title-height art).
    */
   .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero {
     display: block !important;
@@ -736,9 +737,9 @@ body.hw-arena-page .entry-content {
     right: max(0.5rem, env(safe-area-inset-right, 0px));
     bottom: auto;
     left: auto;
-    width: 2.75rem;
-    max-width: 2.75rem;
-    max-height: 4.25rem;
+    width: 2.15rem;
+    max-width: 2.15rem;
+    max-height: 3.25rem;
     height: auto;
     opacity: 0.78;
     z-index: 0;
@@ -749,9 +750,9 @@ body.hw-arena-page .entry-content {
   .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero .hw-arena-hourglass__svg {
     display: block;
     width: 100%;
-    max-width: 2.75rem;
+    max-width: 2.15rem;
     height: auto;
-    max-height: 4.25rem;
+    max-height: 3.25rem;
     object-fit: contain;
   }
 
@@ -773,7 +774,7 @@ body.hw-arena-page .entry-content {
     overflow: hidden;
   }
 
-  /* Sticky challenge-hub pills ≥44px — one row, no swipe; bar = page bg */
+  /* Sticky challenge-hub pills >=44px — one row, no swipe; strip = page (transparent) */
   .hw-arena__tabs {
     position: sticky;
     top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
@@ -785,8 +786,8 @@ body.hw-arena-page .entry-content {
     border-bottom: 0;
     margin: 0 0 0.15rem;
     padding: 0.35rem 0;
-    /* Identical to page — no color-mix strip / no backdrop-filter */
-    background: var(--hw-fe-bg, #f7f3ed);
+    /* Match page: transparent so body/--hw-fe-bg (or parent gradient) shows — no flat mismatched fill */
+    background: transparent;
     backdrop-filter: none;
   }
 
@@ -797,29 +798,24 @@ body.hw-arena-page .entry-content {
     justify-content: center;
     padding: 0.45rem 0.35rem;
     margin-bottom: 0;
-    border: 1px solid color-mix(in srgb, var(--hw-fe-border, var(--hw-arena-line)) 85%, var(--hw-fe-accent-light, var(--hw-arena-gold)) 15%);
+    /* Pre-#34/#35/#36 simpler inactive pill — card + line, no elevated/color-mix/shadow */
+    border: 1px solid var(--hw-arena-line);
     border-radius: 999px;
     border-bottom-width: 1px;
-    /*
-     * Inactive: true elevated surface vs page bg on dark warm FE.
-     * Mix ink into elevated (lifts charcoal; slightly grounds ivory) — no #fff wash.
-     */
-    background: color-mix(in srgb, var(--hw-fe-elevated, var(--hw-arena-card)) 86%, var(--hw-fe-text, var(--hw-arena-ink)) 14%);
-    color: var(--hw-fe-text, var(--hw-arena-ink));
+    background: var(--hw-arena-card);
+    color: var(--hw-arena-soft);
     font-size: 0.72rem;
     font-weight: 650;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    box-shadow:
-      0 1px 0 color-mix(in srgb, var(--hw-fe-text, #fff) 10%, transparent),
-      0 2px 8px color-mix(in srgb, #000 18%, transparent);
+    box-shadow: none;
   }
 
   .hw-arena__tab:hover {
     color: var(--hw-arena-ink);
-    border-color: color-mix(in srgb, var(--hw-arena-flame) 40%, var(--hw-arena-line));
-    background: color-mix(in srgb, var(--hw-fe-elevated, var(--hw-arena-card)) 88%, var(--hw-arena-flame) 12%);
+    border-color: color-mix(in srgb, var(--hw-arena-flame) 32%, var(--hw-arena-line));
+    background: var(--hw-arena-card);
   }
 
   .hw-arena__tab.is-active {
