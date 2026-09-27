@@ -119,6 +119,13 @@ body.hw-arena-page .entry-content {
 
 /* P-PROMPT-HUB — compact product chrome */
 .hw-arena__chrome {
+  /* static on ≥721 so hero-hourglass (DOM child of chrome) still abs-pos against .hw-arena__hero */
+  position: static;
+  z-index: 2;
+}
+
+.hw-arena__title,
+.hw-arena__lede {
   position: relative;
   z-index: 2;
 }
@@ -702,29 +709,50 @@ body.hw-arena-page .entry-content {
     font-size: 0.94rem;
   }
 
-  /* Compact product chrome — hourglass = small top-right background prop */
+  /* Compact product chrome — hourglass = phone-icon prop in title/lede band only */
   .hw-arena__hero {
     margin-bottom: 0.65rem;
     padding-bottom: 0;
-    padding-right: min(5rem, 28vw);
+    padding-right: 0;
   }
 
   .hw-arena__chrome {
-    position: relative;
+    position: relative; /* phone: containing block + clip for prop */
     z-index: 2;
     margin-bottom: 0.45rem;
+    padding-right: 3.5rem; /* 2.75rem prop + ≥0.5rem inset */
+    overflow: hidden; /* glass stays in title/lede band — never under pills */
   }
 
-  .hw-arena-hourglass--hero {
+  /*
+   * Higher specificity beats base .hw-arena-hourglass
+   * (width:min(15rem,36vw) + bottom:-2.45rem + right:0).
+   * bottom:-2.45rem is poison on phone — fully reset.
+   */
+  .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero {
     display: block !important;
-    top: -0.15rem;
-    right: 0;
+    position: absolute;
+    top: 0;
+    right: max(0.5rem, env(safe-area-inset-right, 0px));
     bottom: auto;
-    width: min(4.35rem, 24vw);
-    max-width: 4.35rem;
+    left: auto;
+    width: 2.75rem;
+    max-width: 2.75rem;
+    max-height: 4.25rem;
+    height: auto;
     opacity: 0.78;
     z-index: 0;
     pointer-events: none;
+    overflow: hidden;
+  }
+
+  .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero .hw-arena-hourglass__svg {
+    display: block;
+    width: 100%;
+    max-width: 2.75rem;
+    height: auto;
+    max-height: 4.25rem;
+    object-fit: contain;
   }
 
   .hw-arena__title {
@@ -745,46 +773,47 @@ body.hw-arena-page .entry-content {
     overflow: hidden;
   }
 
-  /* Sticky challenge-hub pills ≥44px */
+  /* Sticky challenge-hub pills ≥44px — one row, no swipe; bar = page bg */
   .hw-arena__tabs {
     position: sticky;
     top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
     z-index: 6;
+    display: flex;
     flex-wrap: nowrap;
-    gap: 0.35rem;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-snap-type: x proximity;
-    -webkit-overflow-scrolling: touch;
+    gap: 0.25rem;
+    overflow: visible;
     border-bottom: 0;
-    margin: 0 -0.15rem 0.15rem;
-    padding: 0.35rem 0.15rem;
-    background: color-mix(in srgb, var(--hw-fe-bg, #f7f3ed) 92%, transparent);
-    backdrop-filter: blur(8px);
-    scrollbar-width: none;
-  }
-
-  .hw-arena__tabs::-webkit-scrollbar {
-    display: none;
+    margin: 0 0 0.15rem;
+    padding: 0.35rem 0;
+    /* Identical to page — no color-mix strip / no backdrop-filter */
+    background: var(--hw-fe-bg, #f7f3ed);
+    backdrop-filter: none;
   }
 
   .hw-arena__tab {
-    flex: 0 0 auto;
+    flex: 1 1 0;
+    min-width: 0;
     min-height: 2.75rem;
-    min-width: 2.75rem;
-    padding: 0.5rem 0.95rem;
+    justify-content: center;
+    padding: 0.45rem 0.35rem;
     margin-bottom: 0;
-    border: 1px solid color-mix(in srgb, var(--hw-arena-line) 88%, transparent);
+    border: 1px solid color-mix(in srgb, var(--hw-fe-border, var(--hw-arena-line)) 85%, var(--hw-fe-accent-light, var(--hw-arena-gold)) 15%);
     border-radius: 999px;
     border-bottom-width: 1px;
-    /* No #fff mix — washed mud on cinder/midnight; elevated surface + ink */
-    background: var(--hw-fe-elevated, var(--hw-fe-surface, var(--hw-arena-card)));
-    color: var(--hw-arena-ink);
-    font-size: 0.8rem;
+    /*
+     * Inactive: true elevated surface vs page bg on dark warm FE.
+     * Mix ink into elevated (lifts charcoal; slightly grounds ivory) — no #fff wash.
+     */
+    background: color-mix(in srgb, var(--hw-fe-elevated, var(--hw-arena-card)) 86%, var(--hw-fe-text, var(--hw-arena-ink)) 14%);
+    color: var(--hw-fe-text, var(--hw-arena-ink));
+    font-size: 0.72rem;
     font-weight: 650;
-    scroll-snap-align: start;
     white-space: nowrap;
-    box-shadow: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow:
+      0 1px 0 color-mix(in srgb, var(--hw-fe-text, #fff) 10%, transparent),
+      0 2px 8px color-mix(in srgb, #000 18%, transparent);
   }
 
   .hw-arena__tab:hover {
