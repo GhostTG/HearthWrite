@@ -539,14 +539,14 @@ if (!function_exists('hw_community_render_topics_panel')) {
                             </div>
                             <span class="hw-suggestions__hero-bug" aria-hidden="true">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none" focusable="false">
-                                    <ellipse cx="48" cy="52" rx="16" ry="22" stroke="currentColor" stroke-width="2.2" fill="rgba(184,92,58,0.08)"/>
-                                    <ellipse cx="48" cy="28" rx="11" ry="10" stroke="currentColor" stroke-width="2.2" fill="rgba(184,92,58,0.12)"/>
-                                    <path d="M37 24c-6-8-14-10-18-9M59 24c6-8 14-10 18-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                                    <circle cx="43.5" cy="26.5" r="1.6" fill="currentColor"/>
-                                    <circle cx="52.5" cy="26.5" r="1.6" fill="currentColor"/>
-                                    <path d="M32 44c-10-2-16 4-18 10M64 44c10-2 16 4 18 10M31 58c-11 1-16 8-16 14M65 58c11 1 16 8 16 14M34 72c-8 6-10 12-9 16M62 72c8 6 10 12 9 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                                    <path d="M48 38v28M40 46h16M39 56h18M41 66h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
-                                    <path d="M34 48c-3-8 0-16 6-20M62 48c3-8 0-16-6-20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/>
+                                    <ellipse cx="48" cy="52" rx="16" ry="22" stroke="currentColor" stroke-width="2.9" fill="rgba(184,92,58,0.08)"/>
+                                    <ellipse cx="48" cy="28" rx="11" ry="10" stroke="currentColor" stroke-width="2.9" fill="rgba(184,92,58,0.12)"/>
+                                    <path d="M37 24c-6-8-14-10-18-9M59 24c6-8 14-10 18-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+                                    <circle cx="43.5" cy="26.5" r="1.85" fill="currentColor"/>
+                                    <circle cx="52.5" cy="26.5" r="1.85" fill="currentColor"/>
+                                    <path d="M32 44c-10-2-16 4-18 10M64 44c10-2 16 4 18 10M31 58c-11 1-16 8-16 14M65 58c11 1 16 8 16 14M34 72c-8 6-10 12-9 16M62 72c8 6 10 12 9 16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+                                    <path d="M48 38v28M40 46h16M39 56h18M41 66h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
+                                    <path d="M34 48c-3-8 0-16 6-20M62 48c3-8 0-16-6-20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity="0.6"/>
                                 </svg>
                             </span>
                         </div>
@@ -882,14 +882,14 @@ if (!function_exists('hw_community_render_topics_panel')) {
                                                     <?php echo function_exists('hw_icon') ? hw_icon('comment', 'hw-suggestions__comments-icon') : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                                     <span class="hw-suggestions__comments-count"><?php echo esc_html((string) (int) $topic['reply_count']); ?></span>
                                                 </span>
+                                                <?php if (!empty($topic['tag_label'])) : ?>
+                                                    <span class="hw-suggestions__cat-label hw-suggestions__cat-label--<?php echo esc_attr(sanitize_html_class((string) ($topic['tag'] ?? ''))); ?>"><?php echo esc_html($topic['tag_label']); ?></span>
+                                                <?php endif; ?>
                                             </span>
                                         </div>
                                         <div class="hw-suggestions__card-aside">
                                             <?php if ($roadmap_label !== '') : ?>
                                                 <span class="hw-suggestions__status hw-suggestions__status--<?php echo esc_attr(sanitize_html_class($roadmap_status)); ?>"><?php echo esc_html($roadmap_label); ?></span>
-                                            <?php endif; ?>
-                                            <?php if (!empty($topic['tag_label'])) : ?>
-                                                <span class="hw-suggestions__cat-label hw-suggestions__cat-label--<?php echo esc_attr(sanitize_html_class((string) ($topic['tag'] ?? ''))); ?>"><?php echo esc_html($topic['tag_label']); ?></span>
                                             <?php endif; ?>
                                         </div>
                                     </li>
