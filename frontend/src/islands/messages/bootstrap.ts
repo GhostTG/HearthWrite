@@ -3,6 +3,8 @@ import type { WpSocialBootCommon } from "../communities/bootstrap";
 export type WpMessagesBootstrap = WpSocialBootCommon & {
   restMessages: string;
   conversationId: number;
+  /** Profile Message deep-link (?u=) when no conversation yet. */
+  withUserId?: number;
 };
 
 declare global {
@@ -16,10 +18,13 @@ export function getWpMessagesBootstrap(): WpMessagesBootstrap {
   const core = window.HearthwriteCore || {};
   const restUrl = String(boot.restUrl || "/wp-json/");
   const base = restUrl.replace(/\/?$/, "/");
-  const fromUrl = Number(new URLSearchParams(window.location.search).get("c") || 0);
+  const params = new URLSearchParams(window.location.search);
+  const fromUrl = Number(params.get("c") || 0);
+  const withUser = Number(boot.withUserId || params.get("u") || 0);
   return {
     restMessages: String(boot.restMessages || `${base}hw/v1/social/messages`),
     conversationId: Number(boot.conversationId || fromUrl || 0),
+    withUserId: withUser > 0 ? withUser : 0,
     restUrl,
     ajaxUrl: String(boot.ajaxUrl || core.ajaxUrl || "/wp-admin/admin-ajax.php"),
     nonce: String(boot.nonce || core.nonce || ""),

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { EmberField } from "../../components/EmberField";
 import type { WpMessagesBootstrap } from "../../islands/messages/bootstrap";
-import { fetchMessages } from "../../islands/messages/fetchMessages";
+import { fetchMessages, sendMessage } from "../../islands/messages/fetchMessages";
 import { Button } from "../../primitives/Button";
 import { Stack } from "../../primitives/Stack";
 import { Stage } from "../../primitives/Stage";
@@ -14,29 +15,40 @@ type MessagesAppProps = {
   boot: WpMessagesBootstrap;
 };
 
-function syncConversationToUrl(id: number) {
+function syncConversationToUrl(id: number, withUserId = 0) {
   const url = new URL(window.location.href);
-  if (id > 0) url.searchParams.set("c", String(id));
-  else url.searchParams.delete("c");
+  if (id > 0) {
+    url.searchParams.set("c", String(id));
+    url.searchParams.delete("u");
+  } else {
+    url.searchParams.delete("c");
+    if (withUserId > 0) url.searchParams.set("u", String(withUserId));
+    else url.searchParams.delete("u");
+  }
   const next = `${url.pathname}${url.searchParams.toString() ? `?${url.searchParams}` : ""}${url.hash}`;
   window.history.replaceState({}, "", next);
 }
 
 export function MessagesApp({ boot }: MessagesAppProps) {
   const loggedIn = !!boot.loggedIn;
+  const withUserId = boot.withUserId || 0;
   const [conversationId, setConversationId] = useState(boot.conversationId || 0);
   const [payload, setPayload] = useState<MessagesPayload | null>(null);
   const [loading, setLoading] = useState(loggedIn);
   const [error, setError] = useState("");
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
 
   const load = useCallback(
-    async (cid: number) => {
+    async (cid: number, uid = 0) => {
       setLoading(true);
       setError("");
       try {
-        const data = await fetchMessages(boot.restMessages, cid, boot.restNonce);
+        const data = await fetchMessages(boot.restMessages, cid, boot.restNonce, uid);
         setPayload(data);
-        setConversationId(data.conversation_id || cid);
+        const nextId = data.conversation_id || cid;
+        setConversationId(nextId);
+        if (nextId > 0) syncConversationToUrl(nextId);
       } catch (err) {
         console.error(err);
         setError("Could not load messages.");
@@ -49,9 +61,8 @@ export function MessagesApp({ boot }: MessagesAppProps) {
 
   useEffect(() => {
     if (!loggedIn) return;
-    void load(conversationId);
-    // Initial + when conversation changes via selection
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- load on mount / cid select handled below
+    void load(conversationId, conversationId > 0 ? 0 : withUserId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount once with boot deep-link
   }, [loggedIn]);
 
   const selectThread = useCallback(
@@ -61,6 +72,45 @@ export function MessagesApp({ boot }: MessagesAppProps) {
       void load(id);
     },
     [load],
+  );
+
+  const onSend = useCallback(
+    async (e: FormEvent) => {
+      e.preventDefault();
+      const body = draft.trim();
+      if (!body || sending) return;
+      setSending(true);
+      setError("");
+      try {
+        const result = await sendMessage(
+          boot.restMessages,
+          body,
+          conversationId,
+          conversationId > 0 ? 0 : withUserId,
+          boot.restNonce,
+        );
+        const nextId = result.conversation_id || conversationId;
+        setDraft("");
+        setConversationId(nextId);
+        syncConversationToUrl(nextId);
+        if (result.threads || result.messages) {
+          setPayload({
+            threads: result.threads || payload?.threads || [],
+            messages: result.messages || [],
+            conversation_id: nextId,
+            unread: payload?.unread || 0,
+          });
+        } else {
+          await load(nextId);
+        }
+      } catch (err) {
+        console.error(err);
+        setError(err instanceof Error ? err.message : "Could not send.");
+      } finally {
+        setSending(false);
+      }
+    },
+    [boot.restMessages, boot.restNonce, conversationId, draft, load, payload, sending, withUserId],
   );
 
   if (!loggedIn) {
@@ -85,6 +135,7 @@ export function MessagesApp({ boot }: MessagesAppProps) {
   }
 
   const activeThread = payload?.threads.find((t) => t.id === conversationId);
+  const paneOpen = conversationId > 0 || withUserId > 0;
 
   return (
     <div className="hw-messages-app hw-atmosphere-canvas hw-stage--ad-aware" data-hw-messages="react">
@@ -106,7 +157,7 @@ export function MessagesApp({ boot }: MessagesAppProps) {
         <div
           className="hw-messages-app__layout"
           data-hw-section="messages.hub"
-          data-hw-phone-pane={conversationId > 0 ? "thread" : "list"}
+          data-hw-phone-pane={paneOpen ? "thread" : "list"}
         >
           <aside className="hw-messages-app__threads">
             {(payload?.threads || []).length === 0 && !loading ? (
@@ -139,7 +190,7 @@ export function MessagesApp({ boot }: MessagesAppProps) {
           </aside>
 
           <section className="hw-messages-app__pane">
-            {conversationId <= 0 ? (
+            {!paneOpen ? (
               <p className="hw-messages-app__status">Select a conversation.</p>
             ) : (
               <>
@@ -165,9 +216,28 @@ export function MessagesApp({ boot }: MessagesAppProps) {
                     </div>
                   ))}
                   {(payload?.messages || []).length === 0 ? (
-                    <p className="hw-messages-app__status">No messages in this thread.</p>
+                    <p className="hw-messages-app__status">
+                      Say hello — your first message starts the conversation.
+                    </p>
                   ) : null}
                 </Stack>
+                <form className="hw-messages-app__composer" onSubmit={onSend}>
+                  <label className="screen-reader-text" htmlFor="hw-messages-app-body">
+                    Message
+                  </label>
+                  <textarea
+                    id="hw-messages-app-body"
+                    rows={1}
+                    maxLength={2000}
+                    value={draft}
+                    placeholder="Write a message…"
+                    onChange={(ev) => setDraft(ev.target.value)}
+                    disabled={sending}
+                  />
+                  <Button type="submit" variant="primary" disabled={sending || !draft.trim()}>
+                    {sending ? "Sending…" : "Send"}
+                  </Button>
+                </form>
               </>
             )}
           </section>
