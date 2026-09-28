@@ -79,7 +79,7 @@ export function MessagesApp({ boot }: MessagesAppProps) {
             </Button>
           </Surface>
         </Stage>
-        <EmberField density="dense" className="hw-messages-app__embers" />
+        <EmberField density="hearth" className="hw-messages-app__embers" />
       </div>
     );
   }
@@ -173,7 +173,7 @@ export function MessagesApp({ boot }: MessagesAppProps) {
           </section>
         </div>
       </Stage>
-      <EmberField density="dense" className="hw-messages-app__embers" />
+      <EmberField density="hearth" className="hw-messages-app__embers" />
     </div>
   );
 }

@@ -341,7 +341,7 @@ export function ExploreApp({
         onReset={resetFilters}
       />
 
-      <EmberField density="dense" className="hw-explore-app__embers" />
+      <EmberField density="hearth" className="hw-explore-app__embers" />
 
       {toast ? (
         <div

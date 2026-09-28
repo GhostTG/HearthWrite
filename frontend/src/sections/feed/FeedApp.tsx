@@ -268,7 +268,7 @@ export function FeedApp({ boot }: FeedAppProps) {
         </div>
         )}
       </Stage>
-      <EmberField density="dense" className="hw-feed-app__embers" />
+      <EmberField density="hearth" className="hw-feed-app__embers" />
     </div>
   );
 }

@@ -73,7 +73,7 @@ export function CommunityCta({ cta }: CommunityCtaProps) {
     <section data-hw-section="home.cta" className="hw-motif-flow">
       <Surface tone="hearth" className="hw-home-cta">
         <CommunityCtaTexture />
-        <EmberField density="dense" className="hw-home-cta__embers" />
+        <EmberField density="hearth" className="hw-home-cta__embers" />
         <Stack gap="md" className="hw-home-cta__copy">
           <Text variant="title" as="h2" className="hw-home-cta__title">
             {cta.title}
