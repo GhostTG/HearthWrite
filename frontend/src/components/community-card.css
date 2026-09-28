@@ -47,6 +47,7 @@
   flex-direction: column;
   gap: var(--hw-space-xs);
   padding: clamp(0.75rem, 4.5cqi, var(--hw-space-md));
+  padding-bottom: clamp(0.9rem, 5cqi, 1.2rem);
   flex: 1;
   min-width: 0;
 }
@@ -57,10 +58,14 @@
 
 .hw-community-card--featured .hw-community-card__actions {
   margin-top: var(--hw-space-sm);
+  padding-bottom: 0.1rem;
+  flex-shrink: 0;
 }
 
 .hw-community-card__join--featured.hw-btn {
   width: 100%;
+  /* Keep full rounded bottom visible inside featured rail scrollport. */
+  margin-bottom: 0;
 }
 
 /* —— Compact (list / grid cell) —— */
