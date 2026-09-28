@@ -203,12 +203,29 @@ export function DiscoveryView({
                     <button
                       type="button"
                       className={`hw-communities-app__filter-btn${category !== "all" ? " is-active" : ""}`}
+                      aria-label="Filter"
                       aria-haspopup="menu"
                       aria-expanded={filterOpen}
                       aria-controls="hw-communities-filter-menu"
                       onClick={() => setFilterOpen((v) => !v)}
                     >
-                      <span className="hw-communities-app__filter-label">Filter</span>
+                      <svg
+                        className="hw-communities-app__filter-icon"
+                        viewBox="0 0 24 24"
+                        width="16"
+                        height="16"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path
+                          d="M4 5h16l-6.2 7.2V19l-3.6 1.8v-8.6L4 5z"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
                       {category !== "all" ? (
                         <span className="hw-communities-app__filter-value">{activeCategoryLabel}</span>
                       ) : null}
