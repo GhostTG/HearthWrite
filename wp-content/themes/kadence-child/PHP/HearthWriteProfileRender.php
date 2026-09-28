@@ -330,9 +330,6 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         <p class="hw-profile__identity-line" data-hw-mode-pane="author"><?php echo esc_html($identity_line_author); ?></p>
                                     <?php endif; ?>
                                     <p class="hw-profile__meta-row">
-                                        <?php if (!empty($cx['show_location']) && $cx['location'] !== '') : ?>
-                                            <span class="hw-profile__meta"><?php echo hw_profile_icon('pin'); // phpcs:ignore ?> <?php echo esc_html($cx['location']); ?></span>
-                                        <?php endif; ?>
                                         <span class="hw-profile__meta"><?php echo hw_profile_icon('calendar'); // phpcs:ignore ?>
                                             <?php
                                             echo esc_html(sprintf(
@@ -1094,9 +1091,6 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         <label class="hw-profile__field"><?php esc_html_e('About Me', 'default'); ?>
                                             <textarea name="bio" rows="6" maxlength="600" placeholder="<?php echo esc_attr__('Tell readers who you are…', 'default'); ?>"><?php echo esc_textarea($bio); ?></textarea>
                                         </label>
-                                        <label class="hw-profile__field"><?php esc_html_e('Location', 'default'); ?>
-                                            <input type="text" name="location" maxlength="80" value="<?php echo esc_attr($cx['location']); ?>" />
-                                        </label>
                                         <label class="hw-profile__field"><?php esc_html_e('Currently writing', 'default'); ?>
                                             <input type="text" name="currently_writing" maxlength="120" value="<?php echo esc_attr($cx['currently_writing']); ?>" />
                                         </label>
@@ -1266,7 +1260,6 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                             <legend><?php esc_html_e('About Me Showcase', 'default'); ?></legend>
                                             <label class="hw-profile__switch"><input type="checkbox" name="show_writing" value="1" <?php checked(!empty($cx['show_writing'])); ?> /><span><?php esc_html_e('Writing status (author view)', 'default'); ?></span></label>
                                             <label class="hw-profile__switch"><input type="checkbox" name="show_reading" value="1" <?php checked(!empty($cx['show_reading'])); ?> /><span><?php esc_html_e('Currently reading (public)', 'default'); ?></span></label>
-                                            <label class="hw-profile__switch"><input type="checkbox" name="show_location" value="1" <?php checked(!empty($cx['show_location'])); ?> /><span><?php esc_html_e('Location', 'default'); ?></span></label>
                                             <label class="hw-profile__switch"><input type="checkbox" name="show_social" value="1" <?php checked(!empty($cx['show_social'])); ?> /><span><?php esc_html_e('Social links', 'default'); ?></span></label>
                                             <label class="hw-profile__switch"><input type="checkbox" name="show_shelf" value="1" <?php checked(!empty($cx['show_shelf'])); ?> /><span><?php esc_html_e('Story shelf (author view)', 'default'); ?></span></label>
                                         </fieldset>

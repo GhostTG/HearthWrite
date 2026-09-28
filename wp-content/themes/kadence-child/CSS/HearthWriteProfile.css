@@ -6720,3 +6720,417 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
     aspect-ratio: 2 / 3;
   }
 }
+
+/* ============================================================
+ * P-PROFILE-MOBILE phone densify + reorient (<=720)
+ * Placed at file end so overrides beat desktop :not(:has())
+ * grid-column placements and earlier 720 partials.
+ * Desktop >=721 unchanged.
+ * ============================================================ */
+@media (max-width: 720px) {
+  .hw-profile-shell--v3.hw-profile-shell--hearth {
+    --hw-hearth-width: 100%;
+    --hw-hearth-row1-min-h: 0px;
+    --hw-hearth-row2-min-h: 0px;
+    --hw-hearth-shelf-body-min-h: 0px;
+    padding-left: 0.7rem !important;
+    padding-right: 0.7rem !important;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
+    padding-top: calc(var(--hw-phone-top-h, 56px) + 0.45rem) !important;
+    padding-bottom: 0.3rem !important;
+    margin-bottom: 0.3rem;
+    min-height: 0 !important;
+  }
+
+  body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
+    padding-top: 2rem !important;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-top {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas:
+      "identity"
+      "stats"
+      "actions" !important;
+    gap: 0.45rem !important;
+    padding-left: 0.15rem !important;
+    padding-right: 0.15rem !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__identity {
+    gap: 0.7rem !important;
+    align-items: center;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__avatar-wrap,
+  .hw-profile-shell--hearth.hw-cosmetic-pack .hw-profile__avatar-wrap {
+    --hw-avatar-box: 64px;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__name {
+    font-size: clamp(1.35rem, 6.2vw, 1.75rem) !important;
+    line-height: 1.15;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__identity-line,
+  .hw-profile-shell--hearth .hw-profile__tagline {
+    font-size: 0.86rem;
+    line-height: 1.35;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__meta-row {
+    gap: 0.35rem 0.65rem;
+    flex-wrap: wrap;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__meta {
+    font-size: 0.78rem;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-stats.hw-profile__stats-strip {
+    justify-content: flex-start !important;
+    flex-wrap: wrap;
+    gap: 0.55rem 1rem !important;
+    padding: 0 !important;
+    overflow: visible;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-item {
+    min-width: 0;
+    flex: 0 0 auto;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-value {
+    font-size: 1.05rem !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-label {
+    font-size: 0.68rem;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem !important;
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__mode-switch {
+    flex: 0 0 auto;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__mode-btn {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hero-actions .hw-profile__btn,
+  .hw-profile-shell--hearth .hw-profile__hero-actions a.hw-profile__btn {
+    min-height: 2.5rem;
+    padding: 0.4rem 0.75rem;
+    font-size: 0.82rem;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__stage {
+    margin-top: 0 !important;
+    padding-left: 0.15rem !important;
+    padding-right: 0.15rem !important;
+    gap: 0.7rem;
+  }
+
+  /* ---- Overview hearth grid: FORCE single column (beat :not(:has) cols) ---- */
+  .hw-profile-shell--hearth .hw-profile__hearth-grid,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    gap: 0.7rem !important;
+    margin-top: 0.35rem;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-grid > *,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author > *,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-about,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-shelf,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-reading,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-project,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-around,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-writing-stats,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-badges,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-guestbook,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid:not(:has(.hw-profile__hearth-reading)):not(:has(.hw-profile__hearth-project)) .hw-profile__hearth-around,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid:not(:has(.hw-profile__hearth-reading)):not(:has(.hw-profile__hearth-project)) .hw-profile__hearth-writing-stats,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid:not(:has(.hw-profile__hearth-reading)):not(:has(.hw-profile__hearth-project)) .hw-profile__hearth-badges,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-about,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-shelf,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-reading,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-project,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-around,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-writing-stats,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-badges,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-guestbook {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    grid-area: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    align-self: stretch !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__card,
+  .hw-profile-shell--hearth .hw-profile__hearth-about,
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf,
+  .hw-profile-shell--hearth .hw-profile__hearth-reading,
+  .hw-profile-shell--hearth .hw-profile__hearth-project,
+  .hw-profile-shell--hearth .hw-profile__hearth-around,
+  .hw-profile-shell--hearth .hw-profile__hearth-writing-stats,
+  .hw-profile-shell--hearth .hw-profile__hearth-badges,
+  .hw-profile-shell--hearth .hw-profile__hearth-guestbook,
+  .hw-profile-shell--v3 .hw-profile__activity-panel,
+  .hw-profile-shell--v3 .hw-profile__people-panel {
+    padding: 0.75rem 0.8rem 0.85rem !important;
+    border-radius: 12px;
+    box-sizing: border-box;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__card-head {
+    gap: 0.4rem 0.55rem;
+    margin-bottom: 0.45rem;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__card-head h2 {
+    font-size: 1rem;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__about-body,
+  .hw-profile-shell--hearth .hw-profile__about-body p {
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-metrics {
+    gap: 0.45rem !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-metrics li {
+    padding: 0.4rem 0.15rem !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__badge-showcase,
+  .hw-profile-shell--hearth .hw-profile__hearth-badges .hw-profile__badge-showcase {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.55rem 0.45rem !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-badges .hw-prog-medal__seal-wrap {
+    width: 64px !important;
+    height: 64px !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-rail {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    overflow: visible !important;
+    gap: 0.55rem !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book {
+    flex: none !important;
+    min-width: 0 !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book img,
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book .hw-profile__story-ph {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 2 / 3;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-reading-body,
+  .hw-profile-shell--hearth .hw-profile__hearth-project .hw-profile__hearth-reading-body {
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 0.65rem !important;
+    overflow: visible !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-reading-cover {
+    max-width: 38% !important;
+    width: 38% !important;
+    flex-shrink: 0;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-tabs {
+    gap: 0.3rem;
+    flex-wrap: wrap;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-tab {
+    min-height: 2.35rem;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  /* ---- Tab chrome ---- */
+  .hw-profile-shell--v3 .hw-profile__tablist-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.3rem;
+    margin-bottom: 0.15rem;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__tablist-row .hw-profile__tablist {
+    display: flex;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    gap: 0.1rem;
+    touch-action: pan-x;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    padding-bottom: 0.1rem;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__tablist-row .hw-profile__tab {
+    flex: 0 0 auto;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__quest-chip--docked {
+    align-self: flex-start;
+    margin: 0;
+    min-height: 2.35rem;
+    font-size: 0.78rem;
+  }
+
+  /* ---- Progress tab ---- */
+  .hw-profile-shell--v3 .hw-profile__progress-layout,
+  .hw-profile-shell--v3 .hw-profile__progress-track {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  body.hw-profile-page .hw-prog-aside-card {
+    padding: 0.75rem 0.8rem !important;
+  }
+
+  body.hw-profile-page .hw-prog-progress--balanced {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  /* ---- Stories tab ---- */
+  .hw-profile-shell--v3 .hw-profile__stories-grid,
+  .hw-profile-shell--v3 .hw-profile__shelf--full {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.65rem !important;
+  }
+
+  /* ---- Activity tab ---- */
+  .hw-profile-shell--v3 .hw-profile__activity-filters {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    padding-bottom: 0.15rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__activity-filter {
+    flex: 0 0 auto;
+    min-height: 2.2rem;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__activity-feed,
+  .hw-profile-shell--v3 .hw-notifications__feed--activity {
+    gap: 0.45rem !important;
+  }
+
+  .hw-profile-shell--v3 .hw-notifications__card {
+    padding: 0.65rem 0.7rem !important;
+  }
+
+  .hw-profile-shell--v3 .hw-notifications__item-title {
+    font-size: 0.88rem;
+  }
+
+  /* ---- Posts tab ---- */
+  .hw-profile__posts-list {
+    gap: 0.55rem;
+  }
+
+  .hw-profile__posts-list .hw-profile__hint,
+  .hw-profile__panel .hw-profile__hint {
+    font-size: 0.9rem;
+    padding: 0.85rem 0.4rem;
+  }
+
+  /* ---- Communities tab ---- */
+  .hw-profile__hearths,
+  .hw-profile-shell--v3 .hw-profile__hearths--compact {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.55rem !important;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__hearth {
+    min-width: 0;
+  }
+
+  /* ---- People tab ---- */
+  .hw-profile-shell--v3 .hw-profile__people-panel {
+    gap: 0.55rem;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__people-panel ul,
+  .hw-profile-shell--v3 .hw-profile__people-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+
+  /* ---- Library tab (self) ---- */
+  .hw-profile__library {
+    gap: 0.55rem;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__lib-card,
+  .hw-profile-shell--v3 .hw-profile__continue-card {
+    padding: 0.65rem 0.7rem !important;
+  }
+
+  /* Location never surfaces on phone chrome either */
+  .hw-profile__meta .hw-icon-pin,
+  .hw-profile__field input[name="location"],
+  label.hw-profile__field:has(input[name="location"]),
+  label.hw-profile__switch:has(input[name="show_location"]) {
+    display: none !important;
+  }
+}
