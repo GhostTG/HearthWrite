@@ -15,7 +15,10 @@
   border-radius: var(--hw-radius-lg);
   background: var(--hw-card-face, var(--hw-elevated));
   box-shadow: var(--hw-shadow-md);
-  overflow: hidden;
+  /* Clip media radius via child; keep card height auto so Join is never sliced. */
+  overflow: visible;
+  height: auto;
+  max-height: none;
   min-width: 0;
 }
 
@@ -24,6 +27,7 @@
   display: block;
   text-decoration: none;
   overflow: hidden;
+  border-radius: var(--hw-radius-lg) var(--hw-radius-lg) 0 0;
 }
 
 .hw-community-card--featured .hw-community-card__cover {
