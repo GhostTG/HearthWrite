@@ -222,6 +222,9 @@ if (!function_exists('hw_structured_data_print')) {
 if (!function_exists('hw_launch_pages_ensure')) {
     kchw_hw_require_child_php('HearthWriteLaunchPages.php');
 }
+if (!function_exists('hw_legal_ensure_pages')) {
+    kchw_hw_require_child_php('HearthWriteLegal.php');
+}
 
 // Story + genre communities (legacy boards). First-class social v2 is lazy below.
 if (!function_exists('hw_community_install')) {
