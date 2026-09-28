@@ -1870,25 +1870,58 @@
 }
 
 @media (max-width: 720px) {
-  /* All|Mine stretch to same usable width as search (Filter icon mirrors Create) */
-  .hw-communities-app__control-band-row {
-    display: flex;
-    flex-wrap: nowrap;
+  /*
+   * Shared 2-col grid: search aligns with All|Mine; Create/Filter share trailing col.
+   * display:contents lets toolbar + band-row children participate in hall-controls grid.
+   */
+  .hw-communities-app__hall-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.35rem;
+    row-gap: 0.3rem;
     align-items: center;
-    gap: 0.35rem;
     width: 100%;
   }
 
-  .hw-communities-app__control-band-row .hw-communities-app__pills {
-    flex: 1 1 auto;
-    width: 100%;
+  .hw-communities-app__toolbar,
+  .hw-communities-app__control-band,
+  .hw-communities-app__control-band-row {
+    display: contents;
+  }
+
+  .hw-communities-app__search {
+    grid-column: 1;
+    grid-row: 1;
+    width: auto;
+    min-width: 0;
+    flex: unset;
+  }
+
+  .hw-communities-app__create--inline {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .hw-communities-app__control-band-row .hw-communities-app__pills,
+  .hw-communities-app__pills {
+    grid-column: 1;
+    grid-row: 2;
+    width: auto;
     min-width: 0;
     max-width: none;
+    flex: unset;
   }
 
   .hw-communities-app__filter {
-    flex: 0 0 auto;
-    align-self: stretch;
+    grid-column: 2;
+    grid-row: 2;
+    flex: unset;
+    justify-self: end;
+    align-self: center;
+  }
+
+  .hw-communities-app__toolbar--mine {
+    display: contents;
   }
 
   .hw-communities-app__filter-btn {
@@ -1898,8 +1931,8 @@
     justify-content: center;
     width: 2.2rem;
     min-width: 2.2rem;
-    height: 1.85rem;
-    min-height: 1.85rem;
+    height: 2.2rem;
+    min-height: 2.2rem;
     padding: 0;
     border-radius: var(--hw-radius-pill);
   }
