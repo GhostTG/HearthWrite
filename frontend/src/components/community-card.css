@@ -19,6 +19,7 @@
   overflow: visible;
   height: auto;
   max-height: none;
+  min-height: min-content;
   min-width: 0;
 }
 
@@ -28,11 +29,31 @@
   text-decoration: none;
   overflow: hidden;
   border-radius: var(--hw-radius-lg) var(--hw-radius-lg) 0 0;
+  /* Fixed rem cover - no aspect-ratio and no cqw height. Both can undersize the
+     card body inside the featured x-scrollport (Overflow L3) so Join looks cut.
+     STANDARD/mid (<=1920) use a shorter cover so Join + radius fit; LARGE restores. */
+  flex-shrink: 0;
+  width: 100%;
+  height: 7.75rem;
+  min-height: 7.75rem;
+  max-height: 7.75rem;
+  aspect-ratio: auto;
+}
+
+/* LARGE (>=1921): full Featured cover height (match pre-shrink). */
+@media (min-width: 1921px) {
+  .hw-community-card--featured .hw-community-card__media {
+    height: 9.5rem;
+    min-height: 9.5rem;
+    max-height: 9.5rem;
+  }
 }
 
 .hw-community-card--featured .hw-community-card__cover {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: auto;
   width: 100%;
+  height: 100%;
+  min-height: 0;
   background-size: cover;
   background-position: center;
 }
@@ -47,9 +68,11 @@
   flex-direction: column;
   gap: var(--hw-space-xs);
   padding: clamp(0.75rem, 4.5cqi, var(--hw-space-md));
-  padding-bottom: clamp(0.9rem, 5cqi, 1.2rem);
-  flex: 1;
+  /* Room under Join for pill radius + fire shadow inside the card box. */
+  padding-bottom: clamp(1rem, 5.5cqi, 1.35rem);
+  flex: 1 1 auto;
   min-width: 0;
+  min-height: min-content;
 }
 
 .hw-community-card--featured .hw-community-card__desc {
@@ -58,14 +81,15 @@
 
 .hw-community-card--featured .hw-community-card__actions {
   margin-top: var(--hw-space-sm);
-  padding-bottom: 0.1rem;
+  padding-bottom: 0.15rem;
   flex-shrink: 0;
 }
 
 .hw-community-card__join--featured.hw-btn {
   width: 100%;
-  /* Keep full rounded bottom visible inside featured rail scrollport. */
   margin-bottom: 0;
+  /* Tighter glow so track overflow clip does not square-off the pill. */
+  box-shadow: 0 4px 10px rgba(var(--hw-accent-rgb, 184, 92, 58), 0.18);
 }
 
 /* —— Compact (list / grid cell) —— */
@@ -258,6 +282,7 @@
 @container hw-community-card (max-width: 16rem) {
   .hw-community-card--featured .hw-community-card__body {
     padding: var(--hw-space-sm);
+    padding-bottom: max(var(--hw-space-sm), 1rem);
   }
 
   .hw-community-card--featured .hw-community-card__title,
