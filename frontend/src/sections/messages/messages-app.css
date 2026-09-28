@@ -291,3 +291,49 @@
     padding: var(--hw-space-sm);
   }
 }
+
+.hw-messages-app__pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.hw-messages-app__bubbles {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 12rem;
+}
+
+.hw-messages-app__composer {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-end;
+  padding: var(--hw-space-sm) var(--hw-space-md);
+  border-top: 1px solid var(--hw-fe-border, rgba(36, 33, 29, 0.12));
+  background: var(--hw-fe-elevated, #fcfaf7);
+}
+
+.hw-messages-app__composer textarea {
+  flex: 1 1 auto;
+  min-height: 2.75rem;
+  max-height: 8rem;
+  resize: vertical;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--hw-radius-md, 12px);
+  border: 1px solid var(--hw-fe-border, #d9d2c6);
+  background: #fff;
+  color: var(--hw-fe-text, #211b16);
+  font: inherit;
+  line-height: 1.4;
+}
+
+.hw-messages-app__composer textarea:focus {
+  outline: 2px solid rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.35);
+  outline-offset: 1px;
+}
+
+@media (max-width: 720px) {
+  .hw-messages-app__composer {
+    padding-bottom: calc(0.65rem + env(safe-area-inset-bottom));
+  }
+}

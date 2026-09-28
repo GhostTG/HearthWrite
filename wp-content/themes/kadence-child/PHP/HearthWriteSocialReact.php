@@ -316,9 +316,20 @@ if (!function_exists('hw_messages_prepare_react_island_assets')) {
     function hw_messages_prepare_react_island_assets() {
         wp_register_script('hw-messages-boot', false, [], null, true);
         wp_enqueue_script('hw-messages-boot');
+        $conversation_id = isset($_GET['c']) ? absint($_GET['c']) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
+        $start_user = isset($_GET['u']) ? absint($_GET['u']) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Profile Message deep-link.
+        if ($conversation_id <= 0 && $start_user > 0 && is_user_logged_in()
+            && function_exists('hw_dm_can_message') && function_exists('hw_dm_conversation_find_or_create')
+            && hw_dm_can_message(get_current_user_id(), $start_user, false)) {
+            $conv = hw_dm_conversation_find_or_create(get_current_user_id(), $start_user);
+            if ($conv) {
+                $conversation_id = (int) $conv['id'];
+            }
+        }
         $boot = array_merge(hw_social_boot_common(), [
             'restMessages' => rest_url('hw/v1/social/messages'),
-            'conversationId' => isset($_GET['c']) ? absint($_GET['c']) : 0, // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
+            'conversationId' => $conversation_id,
+            'withUserId' => $start_user,
         ]);
         wp_add_inline_script('hw-messages-boot', 'window.HearthwriteMessages=' . wp_json_encode($boot) . ';', 'before');
         if (function_exists('hw_frontend_enqueue_island')) {
