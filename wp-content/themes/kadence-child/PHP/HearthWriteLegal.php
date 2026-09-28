@@ -371,12 +371,55 @@ if (!function_exists('hw_legal_footer_html')) {
 }
 add_action('kadence_footer_html', 'hw_legal_footer_html', 20);
 
-if (!function_exists('hw_legal_replace_kadence_credit')) {
-    function hw_legal_replace_kadence_credit($content) {
+if (!function_exists('hw_legal_strip_theme_credit')) {
+    /**
+     * Remove Kadence {theme-credit} placeholder (and expanded credit HTML if present).
+     * Keeps {copyright} {year} {site-title} and any custom footer HTML.
+     */
+    function hw_legal_strip_theme_credit($content) {
         if (!is_string($content) || $content === '') {
             return $content;
         }
-        return str_replace('{theme-credit}', '', $content);
+        $content = str_replace('{theme-credit}', '', $content);
+        // Belt: expanded credit if a saved theme_mod already replaced the placeholder.
+        $stripped = preg_replace(
+            '#\s*[-]?\s*WordPress Theme by\s*<a[^>]*kadencewp\.com[^>]*>.*?</a>#i',
+            '',
+            $content
+        );
+        if (is_string($stripped)) {
+            $content = $stripped;
+        }
+        $stripped = preg_replace(
+            '#\s*<a[^>]*href=["\'][^"\']*kadencewp\.com[^"\']*["\'][^>]*>.*?</a>#i',
+            '',
+            $content
+        );
+        if (is_string($stripped)) {
+            $content = $stripped;
+        }
+        $content = trim(preg_replace('/[ \t]+/', ' ', $content));
+        return $content;
+    }
+}
+
+if (!function_exists('hw_legal_replace_kadence_credit')) {
+    function hw_legal_replace_kadence_credit($content) {
+        return hw_legal_strip_theme_credit($content);
     }
 }
 add_filter('theme_mod_footer_html_content', 'hw_legal_replace_kadence_credit');
+
+/**
+ * Kadence option() falls back to defaults when footer_html_content is unset.
+ * That path bypasses theme_mod_* filters, so strip credit from defaults too.
+ */
+add_filter('kadence_theme_options_defaults', static function ($defaults) {
+    if (!is_array($defaults)) {
+        return $defaults;
+    }
+    if (isset($defaults['footer_html_content']) && is_string($defaults['footer_html_content'])) {
+        $defaults['footer_html_content'] = hw_legal_strip_theme_credit($defaults['footer_html_content']);
+    }
+    return $defaults;
+});

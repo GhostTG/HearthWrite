@@ -78,6 +78,14 @@ body.hw-global-nav-active #colophon a:focus-visible {
   border-bottom-color: color-mix(in srgb, currentColor 45%, transparent);
 }
 
+/* Hide Kadence theme-credit link if markup still injects (belt-and-suspenders).
+   Prefer PHP strip via theme_mod + kadence_theme_options_defaults. */
+.site-info .footer-html-inner a[href*="kadencewp.com"],
+.site-footer .footer-html-inner a[href*="kadencewp.com"],
+#colophon .footer-html-inner a[href*="kadencewp.com"] {
+  display: none !important;
+}
+
 .hw-legal-footer__sep {
   color: inherit;
   opacity: 0.72;
