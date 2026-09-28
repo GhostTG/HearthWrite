@@ -59,6 +59,15 @@ export function HiddenGems({ stories }: HiddenGemsProps) {
           </Text>
         </header>
         <div className="hw-hidden-gems__panel hw-hidden-gems__panel--empty">
+        <div className="hw-hidden-gems__sparkles" aria-hidden="true">
+          <span className="hw-hidden-gems__sparkle" />
+          <span className="hw-hidden-gems__sparkle" />
+          <span className="hw-hidden-gems__sparkle" />
+          <span className="hw-hidden-gems__sparkle" />
+          <span className="hw-hidden-gems__sparkle" />
+          <span className="hw-hidden-gems__sparkle" />
+          <span className="hw-hidden-gems__sparkle" />
+        </div>
           <Vessel motif="orbit" label="Hidden gems are still warming. Explore while the shelf fills." />
           <Button href={exploreUrl} size="md">
             Browse Explore
@@ -84,6 +93,15 @@ export function HiddenGems({ stories }: HiddenGemsProps) {
       </header>
 
       <div className="hw-hidden-gems__panel">
+        <div className="hw-hidden-gems__sparkles" aria-hidden="true">
+          <span className="hw-hidden-gems__sparkle" />
+          <span className="hw-hidden-gems__sparkle" />
+          <span className="hw-hidden-gems__sparkle" />
+          <span className="hw-hidden-gems__sparkle" />
+          <span className="hw-hidden-gems__sparkle" />
+          <span className="hw-hidden-gems__sparkle" />
+          <span className="hw-hidden-gems__sparkle" />
+        </div>
         <button
           type="button"
           className="hw-hidden-gems__shuffle"

@@ -53,30 +53,85 @@
   overflow: hidden;
 }
 
-/* Soft warm sheen across the gems card shell (not individual story cards). */
-.hw-hidden-gems__panel::after {
-  content: "";
+/* Subtle twinkling sparkles on the gems card shell (not individual story cards). */
+.hw-hidden-gems__sparkles {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(
-    115deg,
-    transparent 30%,
-    rgba(255, 236, 210, 0.1) 46%,
-    rgba(255, 248, 239, 0.18) 50%,
-    rgba(255, 236, 210, 0.1) 54%,
-    transparent 68%
-  );
-  transform: translateX(-130%);
-  animation: hw-gem-shell-sheen 8.5s ease-in-out infinite;
   pointer-events: none;
   z-index: 3;
-  mix-blend-mode: soft-light;
+  overflow: hidden;
 }
 
-@keyframes hw-gem-shell-sheen {
-  0%, 58% { transform: translateX(-130%); }
-  82%, 100% { transform: translateX(130%); }
+.hw-hidden-gems__sparkle {
+  --hw-sparkle-size: 0.28rem;
+  position: absolute;
+  width: var(--hw-sparkle-size);
+  height: var(--hw-sparkle-size);
+  opacity: 0;
+  animation: hw-gem-sparkle 5.6s ease-in-out infinite;
+  /* horizontal hairline through the glint */
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    color-mix(in srgb, #fff8ef 70%, #c9a882 30%) 50%,
+    transparent 100%
+  );
+  background-size: 240% 1px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Soft point + faint vertical arm = restrained star/glint */
+.hw-hidden-gems__sparkle::before,
+.hw-hidden-gems__sparkle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hw-hidden-gems__sparkle::before {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: color-mix(in srgb, #fff8ef 72%, #c9a882 28%);
+  box-shadow:
+    0 0 0.4rem color-mix(in srgb, #c9a882 50%, transparent),
+    0 0 0.15rem rgba(255, 248, 239, 0.55);
+}
+
+.hw-hidden-gems__sparkle::after {
+  width: 1px;
+  height: 240%;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in srgb, #fff8ef 78%, #c9a882 22%) 50%,
+    transparent 100%
+  );
+  opacity: 0.8;
+  box-shadow: 0 0 0.3rem color-mix(in srgb, #ffe8c8 35%, transparent);
+}
+
+/* Positions around shell edges — avoid covering title/excerpt body */
+.hw-hidden-gems__sparkle:nth-child(1) { top: 11%; left: 7%; animation-delay: 0s; animation-duration: 5.2s; }
+.hw-hidden-gems__sparkle:nth-child(2) { top: 18%; right: 9%; left: auto; animation-delay: 1.1s; animation-duration: 6.1s; }
+.hw-hidden-gems__sparkle:nth-child(3) { top: 42%; left: 3.5%; animation-delay: 2.4s; animation-duration: 5.8s; --hw-sparkle-size: 0.22rem; }
+.hw-hidden-gems__sparkle:nth-child(4) { bottom: 22%; right: 6%; top: auto; left: auto; animation-delay: 0.7s; animation-duration: 6.4s; }
+.hw-hidden-gems__sparkle:nth-child(5) { bottom: 12%; left: 28%; top: auto; animation-delay: 3.2s; animation-duration: 5.4s; --hw-sparkle-size: 0.2rem; }
+.hw-hidden-gems__sparkle:nth-child(6) { top: 8%; left: 48%; animation-delay: 1.8s; animation-duration: 7s; --hw-sparkle-size: 0.24rem; }
+.hw-hidden-gems__sparkle:nth-child(7) { bottom: 36%; right: 14%; top: auto; left: auto; animation-delay: 4.1s; animation-duration: 5.9s; --hw-sparkle-size: 0.18rem; }
+
+@keyframes hw-gem-sparkle {
+  0%, 100% { opacity: 0; transform: scale(0.55); }
+  12% { opacity: 0.15; transform: scale(0.75); }
+  28% { opacity: 0.85; transform: scale(1); }
+  42% { opacity: 0.35; transform: scale(0.9); }
+  58% { opacity: 0; transform: scale(0.55); }
+  /* long quiet tail so they rarely overlap */
 }
 
 .hw-hidden-gems__panel--empty {
@@ -419,16 +474,8 @@
     transition: none;
   }
 
-  .hw-hidden-gems__panel::after {
+  .hw-hidden-gems__sparkle {
     animation: none;
-    /* Static soft highlight instead of sweeping sheen */
-    transform: none;
-    background: linear-gradient(
-      145deg,
-      rgba(255, 248, 239, 0.08) 0%,
-      transparent 42%,
-      transparent 100%
-    );
-    opacity: 0.7;
+    opacity: 0; /* no motion — hide twinkles; shell chrome stays */
   }
 }
