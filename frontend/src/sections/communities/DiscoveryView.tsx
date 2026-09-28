@@ -1,6 +1,8 @@
+import { useEffect, useRef, useState } from "react";
 import { CommunityCard } from "../../components/CommunityCard";
 import { SocialSideNav } from "../../components/SocialSideNav";
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
+import { usePhone } from "../../phone";
 import { Button } from "../../primitives/Button";
 import { Cluster } from "../../primitives/Cluster";
 import { Stack } from "../../primitives/Stack";
@@ -52,6 +54,40 @@ export function DiscoveryView({
   // Browse grid must stay populated when featured ≡ catalog (do not strip featured ids).
   const secondary = communities;
   const inviteCount = discovery.pending_invites.length;
+  const isPhone = usePhone();
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+  const activeCategoryLabel =
+    discovery.categories.find((c) => c.key === category)?.label ?? "Filter";
+
+  useEffect(() => {
+    if (!filterOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
+        setFilterOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFilterOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [filterOpen]);
+
+  const featuredCards = discovery.featured.map((c) => (
+    <CommunityCard
+      key={c.id}
+      community={c}
+      variant="featured"
+      onJoin={c.joined ? undefined : onJoin}
+      onOpen={onOpen}
+      joining={busyId === c.id}
+    />
+  ));
 
   return (
     <div className="hw-communities-app__shell" data-hw-section="communities.discovery">
@@ -137,31 +173,76 @@ export function DiscoveryView({
               role="group"
               aria-label="Community filters"
             >
-              <div className="hw-communities-app__pills" role="tablist" aria-label="Community views">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={hubTab === "discover"}
-                  className={`hw-communities-app__pill${hubTab === "discover" ? " is-active" : ""}`}
-                  onClick={() => onHubTab("discover")}
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={hubTab === "mine"}
-                  className={`hw-communities-app__pill${hubTab === "mine" ? " is-active" : ""}`}
-                  onClick={() => onHubTab("mine")}
-                >
-                  Mine
-                  {inviteCount ? (
-                    <span className="hw-communities-app__pill-badge">{inviteCount}</span>
-                  ) : null}
-                </button>
+              <div className="hw-communities-app__control-band-row">
+                <div className="hw-communities-app__pills" role="tablist" aria-label="Community views">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={hubTab === "discover"}
+                    className={`hw-communities-app__pill${hubTab === "discover" ? " is-active" : ""}`}
+                    onClick={() => onHubTab("discover")}
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={hubTab === "mine"}
+                    className={`hw-communities-app__pill${hubTab === "mine" ? " is-active" : ""}`}
+                    onClick={() => onHubTab("mine")}
+                  >
+                    Mine
+                    {inviteCount ? (
+                      <span className="hw-communities-app__pill-badge">{inviteCount}</span>
+                    ) : null}
+                  </button>
+                </div>
+
+                {hubTab === "discover" ? (
+                  <div className="hw-communities-app__filter" ref={filterRef}>
+                    <button
+                      type="button"
+                      className={`hw-communities-app__filter-btn${category !== "all" ? " is-active" : ""}`}
+                      aria-haspopup="menu"
+                      aria-expanded={filterOpen}
+                      aria-controls="hw-communities-filter-menu"
+                      onClick={() => setFilterOpen((v) => !v)}
+                    >
+                      <span className="hw-communities-app__filter-label">Filter</span>
+                      {category !== "all" ? (
+                        <span className="hw-communities-app__filter-value">{activeCategoryLabel}</span>
+                      ) : null}
+                    </button>
+                    {filterOpen ? (
+                      <div
+                        id="hw-communities-filter-menu"
+                        className="hw-communities-app__filter-menu"
+                        role="menu"
+                        aria-label="Categories"
+                      >
+                        {discovery.categories.map((cat) => (
+                          <button
+                            key={cat.key}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={category === cat.key}
+                            className={`hw-communities-app__filter-item${category === cat.key ? " is-active" : ""}`}
+                            onClick={() => {
+                              onCategory(cat.key);
+                              setFilterOpen(false);
+                            }}
+                          >
+                            {cat.label}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
 
-              {hubTab === "discover" ? (
+              {/* Desktop category chips (≥721). Phone uses Filter dropdown above. */}
+              {hubTab === "discover" && !isPhone ? (
                 <div className="hw-communities-app__categories" role="group" aria-label="Categories">
                   {discovery.categories.map((cat) => (
                     <button
@@ -188,20 +269,13 @@ export function DiscoveryView({
                     Featured
                   </Text>
                 </div>
-                <div className="hw-communities-app__featured-rail hw-communities-app__featured-rail--stack">
-                  <div className="hw-communities-app__featured-track">
-                    {discovery.featured.map((c) => (
-                      <CommunityCard
-                        key={c.id}
-                        community={c}
-                        variant="featured"
-                        onJoin={c.joined ? undefined : onJoin}
-                        onOpen={onOpen}
-                        joining={busyId === c.id}
-                      />
-                    ))}
+                {isPhone ? (
+                  <div className="hw-communities-app__featured-stack">{featuredCards}</div>
+                ) : (
+                  <div className="hw-communities-app__featured-rail">
+                    <div className="hw-communities-app__featured-track">{featuredCards}</div>
                   </div>
-                </div>
+                )}
               </section>
             ) : null}
 
@@ -314,13 +388,13 @@ export function DiscoveryView({
               </Stack>
             </Surface>
 
-            <Surface tone="soft" className="hw-communities-app__rail">
+            <Surface tone="soft" className="hw-communities-app__rail hw-communities-app__rail--recommended">
               <Text variant="title" as="h2">
                 Recommended
               </Text>
               <Stack gap="sm">
                 {discovery.recommended.map((c) => (
-                  <div key={c.id} className="hw-communities-app__rec-row">
+                  <div key={c.id} className="hw-communities-app__rec-card">
                     <a
                       className="hw-communities-app__rec"
                       href={c.url}
@@ -333,14 +407,16 @@ export function DiscoveryView({
                       <span>{c.member_count.toLocaleString()} members</span>
                     </a>
                     {!c.joined ? (
-                      <Button
-                        variant="primary"
-                        size="small"
-                        disabled={busyId === c.id}
-                        onClick={() => onJoin(c)}
-                      >
-                        Join
-                      </Button>
+                      <div className="hw-communities-app__rec-actions">
+                        <Button
+                          variant="primary"
+                          size="small"
+                          disabled={busyId === c.id}
+                          onClick={() => onJoin(c)}
+                        >
+                          Join
+                        </Button>
+                      </div>
                     ) : null}
                   </div>
                 ))}
