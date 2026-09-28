@@ -26,6 +26,16 @@ body.hw-suggestions-page {
   color: var(--hw-fe-text, #211b16);
 }
 
+/* Kadence global.min.css sets #wrapper{overflow:clip}. Nested under body
+   overflow-x:clip that forces Overflow L3 y-nonvisible and clips hero/tabs/cards. */
+body.hw-suggestions-page #wrapper,
+body.hw-suggestions-page #wrapper.site,
+body.hw-suggestions-page #inner-wrap {
+  overflow: visible !important;
+  overflow-x: visible !important;
+  overflow-y: visible !important;
+}
+
 body.hw-suggestions-page .site,
 body.hw-suggestions-page #wrapper,
 body.hw-suggestions-page #inner-wrap,
@@ -90,7 +100,8 @@ body.hw-suggestions-page .entry-content {
 }
 
 .hw-suggestions .hw-community__hero--mast .hw-community__hero-media,
-.hw-suggestions .hw-community__hero--mast .hw-community__hero-veil {
+.hw-suggestions .hw-community__hero--mast .hw-community__hero-veil,
+.hw-suggestions .hw-community__hero--mast .hw-community__hero-grain {
   display: none;
 }
 
@@ -98,7 +109,43 @@ body.hw-suggestions-page .entry-content {
   position: relative;
   z-index: 1;
   max-width: none;
+  min-width: 0;
+  width: 100%;
   padding: 0;
+  box-sizing: border-box;
+}
+
+/* Hero bug motif (decorative insect) */
+.hw-suggestions__hero-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem 1.35rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.hw-suggestions__hero-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 42rem;
+}
+
+.hw-suggestions__hero-bug {
+  flex: 0 0 auto;
+  display: block;
+  width: clamp(3.4rem, 9vw, 5.25rem);
+  margin-top: 0.15rem;
+  color: var(--hw-sug-accent, #b85c3a);
+  opacity: 0.9;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hw-suggestions__hero-bug svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .hw-suggestions .hw-community__hero-copy .hw-community__title {
@@ -110,6 +157,9 @@ body.hw-suggestions-page .entry-content {
   letter-spacing: -0.01em;
   color: var(--hw-sug-ink, var(--hw-fe-text, #211b16));
   opacity: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .hw-suggestions.is-mounted .hw-community__hero-copy .hw-community__title {
@@ -287,11 +337,14 @@ body.hw-suggestions-page .entry-content {
   border: 1px solid var(--hw-sug-border);
   background: var(--hw-sug-surface);
   box-shadow: var(--hw-fe-shadow-sm, 0 4px 14px rgba(36, 33, 29, 0.04));
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .hw-suggestions__status-tab {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
   min-height: 34px;
   padding: 0.3rem 0.8rem;
   border-radius: 999px;
@@ -302,6 +355,7 @@ body.hw-suggestions-page .entry-content {
   font-size: 0.82rem;
   font-weight: 650;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
@@ -1074,15 +1128,166 @@ body.hw-suggestions-page .hw-suggestions.hw-community--thread .hw-community__pos
   }
 }
 
+/* ============================================================
+ * Phone densify + unclip (<=720)
+ * Board / composer / cards — desktop >=721 unchanged.
+ * Placed after base cascade so phone overrides win.
+ * ============================================================ */
 @media (max-width: 720px) {
+  .hw-suggestions.hw-suggestions--page {
+    padding: 0.85rem 0.75rem 2.25rem;
+  }
+
+  .hw-suggestions .hw-community__hero--mast {
+    margin: 0 0 0.85rem;
+    padding: 0.1rem 0 0;
+  }
+
+  .hw-suggestions__hero-head {
+    gap: 0.55rem 0.75rem;
+  }
+
+  .hw-suggestions__hero-bug {
+    width: 2.75rem;
+    margin-top: 0.05rem;
+    opacity: 0.82;
+  }
+
+  body.hw-suggestions-page .hw-suggestions.hw-community .hw-community__hero-copy .hw-community__title,
+  body.hw-suggestions-page .hw-suggestions .hw-community__title,
+  .hw-suggestions .hw-community__hero-copy .hw-community__title {
+    margin-bottom: 0.4rem !important;
+    font-size: 1.55rem !important;
+    line-height: 1.15 !important;
+  }
+
+  body.hw-suggestions-page .hw-suggestions.hw-community .hw-community__lede,
+  body.hw-suggestions-page .hw-suggestions .hw-community__lede,
+  .hw-suggestions .hw-community__lede {
+    max-width: none !important;
+    font-size: 0.9rem !important;
+    line-height: 1.45 !important;
+  }
+
+  .hw-suggestions .hw-community__stage {
+    gap: 0.75rem;
+  }
+
+  /* Composer densify */
+  .hw-suggestions .hw-suggestions__composer,
+  body.hw-suggestions-page .hw-suggestions.hw-community .hw-community__new-topic,
+  body.hw-suggestions-page .hw-suggestions.hw-community .hw-community__composer,
+  body.hw-suggestions-page .hw-suggestions .hw-suggestions__composer {
+    gap: 0.55rem !important;
+    padding: 0.75rem 0.8rem 0.7rem !important;
+    border-radius: 12px !important;
+  }
+
+  .hw-suggestions .hw-suggestions__title-input,
+  .hw-suggestions .hw-suggestions__composer textarea,
+  body.hw-suggestions-page .hw-suggestions .hw-suggestions__title-input,
+  body.hw-suggestions-page .hw-suggestions .hw-suggestions__composer textarea {
+    padding: 0.55rem 0.7rem !important;
+    font-size: 0.9rem !important;
+    border-radius: 10px !important;
+  }
+
+  .hw-suggestions .hw-suggestions__composer textarea {
+    min-height: 5.1rem;
+  }
+
+  .hw-suggestions__composer-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+  }
+
+  .hw-suggestions.hw-community .hw-community__new-topic button.hw-suggestions__cat-pill {
+    min-height: 30px;
+    padding: 0.22rem 0.65rem;
+    font-size: 0.75rem;
+  }
+
+  .hw-suggestions.hw-community .hw-community__new-topic button.hw-suggestions__submit,
+  .hw-suggestions__submit {
+    margin-left: 0;
+    width: 100%;
+    min-height: 40px;
+    font-size: 0.88rem;
+  }
+
+  .hw-suggestions__login-hint {
+    padding: 0.7rem 0.8rem;
+    border-radius: 12px;
+    font-size: 0.88rem;
+  }
+
+  /* Toolbar densify */
+  .hw-suggestions__toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .hw-suggestions__status-tabs {
+    order: 1;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    gap: 0.22rem;
+    padding: 0.22rem;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .hw-suggestions__status-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hw-suggestions__status-tab,
+  .hw-suggestions__status-tabs button,
+  .hw-suggestions__status-tabs a {
+    min-height: 2.35rem;
+    padding: 0.28rem 0.7rem;
+    font-size: 0.76rem;
+  }
+
+  .hw-suggestions__search {
+    flex: 1 1 100%;
+    max-width: none;
+    order: 2;
+    min-width: 0;
+  }
+
+  .hw-suggestions__sort {
+    margin-left: 0;
+    width: 100%;
+    order: 3;
+  }
+
+  .hw-suggestions__sort select {
+    width: 100%;
+    min-height: 36px;
+    font-size: 0.8rem;
+  }
+
+  /* Cards densify */
+  .hw-suggestions.hw-community .hw-community__topics.hw-suggestions__list,
+  .hw-suggestions.hw-community--space .hw-community__topics.hw-suggestions__list {
+    gap: 0.55rem !important;
+  }
+
   .hw-suggestions.hw-community .hw-community__topic-row.hw-suggestions__card,
   .hw-suggestions.hw-community--space:not(.hw-community--thread) .hw-community__topic-row.hw-suggestions__card {
-    grid-template-columns: 3.4rem minmax(0, 1fr) !important;
+    grid-template-columns: 2.85rem minmax(0, 1fr) !important;
     grid-template-areas:
       "vote main"
       "aside aside" !important;
-    gap: 0.75rem 1.1rem !important;
-    padding: 1rem 1rem !important;
+    gap: 0.45rem 0.7rem !important;
+    padding: 0.7rem 0.75rem !important;
+    border-radius: 12px !important;
   }
 
   .hw-suggestions__card > .hw-suggestions__card-aside,
@@ -1092,71 +1297,66 @@ body.hw-suggestions-page .hw-suggestions.hw-community--thread .hw-community__pos
     align-items: center;
     justify-content: flex-start;
     flex-wrap: wrap;
+    gap: 0.35rem;
     min-width: 0;
     max-width: none;
     padding-top: 0;
-    padding-left: calc(3.4rem + 1.1rem);
+    padding-left: 0;
+  }
+
+  .hw-suggestions__card .hw-community-votes {
+    min-height: 3.2rem;
+    padding: 0.25rem 0.15rem;
+  }
+
+  .hw-suggestions__card .hw-community__topic-title strong {
+    font-size: 0.98rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .hw-suggestions__card .hw-community__topic-preview {
+    margin-top: 0.2rem !important;
+    font-size: 0.84rem !important;
+    line-height: 1.4 !important;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .hw-suggestions__card-meta {
+    margin-top: 0.35rem;
+    gap: 0.35rem 0.55rem;
+    font-size: 0.74rem;
+  }
+
+  .hw-suggestions__status {
+    min-height: 24px;
+    padding: 0.15rem 0.5rem;
+    font-size: 0.68rem;
   }
 
   .hw-suggestions__cat-label {
     text-align: left;
+    min-height: 20px;
+    padding: 0.12rem 0.45rem;
+    font-size: 0.68rem;
   }
 
-  .hw-suggestions__composer-foot {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .hw-suggestions__submit {
-    margin-left: 0;
-    width: 100%;
-  }
-
-  .hw-suggestions__sort {
-    margin-left: 0;
-    width: 100%;
-  }
-
-  .hw-suggestions__sort select {
-    width: 100%;
-  }
-
-  .hw-suggestions__search {
-    flex: 1 1 100%;
-    max-width: none;
-    order: 2;
-  }
-
-  .hw-suggestions__status-tabs {
-    order: 1;
-    width: 100%;
-  }
-
-  .hw-suggestions__sort {
-    order: 3;
+  .hw-suggestions .hw-community__empty-state {
+    padding: 1rem 0.85rem;
   }
 }
 
 @media (max-width: 640px) {
-  .hw-suggestions__card > .hw-suggestions__card-aside,
-  .hw-suggestions__card-aside {
-    padding-left: 0;
+  .hw-suggestions__hero-bug {
+    width: 2.45rem;
   }
 
-  .hw-suggestions__toolbar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .hw-suggestions__status-tabs {
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .hw-suggestions__status-tabs button,
-  .hw-suggestions__status-tabs a {
-    min-height: 2.75rem;
+  body.hw-suggestions-page .hw-suggestions.hw-community .hw-community__hero-copy .hw-community__title,
+  body.hw-suggestions-page .hw-suggestions .hw-community__title,
+  .hw-suggestions .hw-community__hero-copy .hw-community__title {
+    font-size: 1.4rem !important;
   }
 }
 
@@ -1182,7 +1382,9 @@ body.hw-suggestions-page .hw-suggestions .hw-community__title {
   color: var(--hw-sug-ink, var(--hw-fe-text, #211b16)) !important;
   text-shadow: none !important;
   font-size: clamp(1.95rem, 4.2vw, 2.75rem) !important;
-  max-width: none !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 body.hw-suggestions-page .hw-suggestions.hw-community .hw-community__lede,
