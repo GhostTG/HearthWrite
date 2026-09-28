@@ -511,11 +511,7 @@ export function SocialPost({
                 Delete
               </Button>
             ) : null}
-            {!showThread && replyCount > 0 ? (
-              <Text variant="meta" as="span" className="hw-social-post__comments">
-                {replyCount} {replyCount === 1 ? "reply" : "replies"}
-              </Text>
-            ) : null}
+
           </footer>
 
           {showThread && composerOpen && onReply ? (

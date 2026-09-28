@@ -218,7 +218,7 @@
   .hw-communities-app__grid-wrap {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.4rem;
   }
 
   .hw-social-side-nav {
@@ -252,9 +252,12 @@
 
   .hw-feed-app__tabs {
     position: sticky;
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
+    /* Sit under SideNav strip (~3.4rem) so filters are not a muddy overlapping slab */
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px) + 3.4rem);
     z-index: 4;
-    background: var(--hw-bg, #f7f3ed);
+    background: transparent;
+    background-image: none;
+    box-shadow: none;
   }
 
   .hw-communities-app__members,
@@ -270,7 +273,7 @@
 
   .hw-communities-app__pill,
   .hw-communities-app__chip {
-    min-height: 2.75rem;
+    min-height: 2.25rem;
     align-items: center;
   }
 

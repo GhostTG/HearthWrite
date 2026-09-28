@@ -21,7 +21,6 @@ type FeedAppProps = {
 const TABS: { key: FeedTab; label: string }[] = [
   { key: "for_you", label: "For You" },
   { key: "following", label: "Following" },
-  { key: "communities", label: "Communities" },
 ];
 
 export function FeedApp({ boot }: FeedAppProps) {
