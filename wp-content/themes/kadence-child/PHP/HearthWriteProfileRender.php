@@ -132,9 +132,13 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $display_mode = hw_profile_display_mode_get($uid);
         $is_author_view = ($display_mode === 'author');
         $is_reader_view = !$is_author_view;
-        // Dual panes + Reader/Author switch: self always (even with zero author signal);
-        // visitors get the same chrome when the subject has an author surface to show.
-        $dual_mode = $is_self || $can_author;
+        // Dual panes + Reader/Author switch:
+        // - Self always (even with zero author signal); AJAX persist stays self-only in JS.
+        // - Visitors always get both sides so they can inspect Reader + Author chrome
+        //   (client-toggle only via data-dual-mode). Previously gated on $can_author
+        //   (published story OR hw_author_xp>0), which hid the switch while the AUTHOR
+        //   pill could still show from stored display_mode — e.g. https-joss.
+        $dual_mode = true;
         $is_hybrid = $can_author || $dual_mode;
 
         $reader_streak = (int) ($reader_signals['streak_days'] ?? get_user_meta($uid, 'hw_reader_streak_days', true));

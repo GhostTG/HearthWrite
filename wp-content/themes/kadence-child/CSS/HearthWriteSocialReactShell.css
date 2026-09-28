@@ -4,6 +4,7 @@
 ============================================================ */
 
 body.hw-social-react {
+  /* Page-level sideways-scroll guard only; shell+app must not nest clip. */
   overflow-x: clip;
   background-attachment: fixed;
   color: var(--hw-text, #24211d);
@@ -59,7 +60,10 @@ body.hw-social-react #primary.hw-social-react-shell {
   flex: 1 1 100%;
   min-height: 100vh;
   padding: 0;
-  overflow-x: clip;
+  /* Do not nest overflow-x:clip here — with body.hw-social-react clip it forced
+     overflow-y away from visible and sliced Featured Join. Page-level clip stays on body. */
+  overflow-x: visible;
+  overflow-y: visible;
 }
 
 body.hw-social-react .entry-hero-container,

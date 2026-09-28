@@ -420,6 +420,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--hw-space-md);
+  overflow: visible;
+  max-height: none;
 }
 
 .hw-communities-app__cards {
@@ -431,12 +433,14 @@
 .hw-communities-app__featured-rail {
   display: flex;
   flex-wrap: nowrap;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--hw-space-md);
-  /* Keep horizontal scroll; do not clip Join / card bottom (overflow-y:hidden was slicing buttons). */
+  /* Horizontal scroll only. CSS Overflow L3: overflow-x:auto + overflow-y:visible
+     computes to overflow-y:auto and can slice Join inside the scrollport.
+     Size the rail to full card height + padding instead of relying on visible. */
   overflow-x: auto;
-  overflow-y: visible;
-  padding-bottom: 0.35rem;
+  overflow-y: hidden;
+  padding-block: 0.2rem 0.9rem;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -448,7 +452,7 @@
 
 .hw-communities-app__featured-rail > * {
   flex: 0 0 min(17.5rem, 80%);
-  align-self: flex-start;
+  align-self: stretch;
   height: auto;
   max-height: none;
   scroll-snap-align: start;
@@ -516,7 +520,8 @@
   .hw-communities-app {
     --hw-stage-usable: 100%;
     padding-inline: max(0.85rem, env(safe-area-inset-left));
-    overflow-x: clip;
+    /* No app-level overflow-x clip: non-visible overflow-x forces overflow-y away from
+       visible and sliced Featured Join. Rail already owns horizontal scroll. */
   }
 
   .hw-communities-app__stage,
@@ -1166,7 +1171,7 @@
     --hw-section-gap: 1rem;
     padding-inline: max(0.85rem, env(safe-area-inset-left));
     padding-bottom: calc(var(--hw-space-2xl) + env(safe-area-inset-bottom));
-    overflow-x: clip;
+    /* No app-level overflow-x clip - rail owns horizontal scroll; parent clip sliced Join. */
   }
 
   .hw-communities-app__dock-banner {
