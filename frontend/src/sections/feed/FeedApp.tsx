@@ -262,6 +262,29 @@ export function FeedApp({ boot }: FeedAppProps) {
                         setPostId(p.id);
                         syncFeedPostUrl(p.id, "push");
                       }}
+                      fetchComments={async (p) => {
+                        const restPosts =
+                          boot.restPosts ||
+                          `${String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/social/posts`;
+                        const full = await fetchSocialPost(restPosts, p.id, boot.restNonce);
+                        const rows = full.comments || [];
+                        setPayload((prev) => {
+                          if (!prev) return prev;
+                          return {
+                            ...prev,
+                            items: prev.items.map((row) =>
+                              row.id === p.id
+                                ? {
+                                    ...row,
+                                    comments: rows,
+                                    comment_count: full.comment_count ?? rows.length,
+                                  }
+                                : row,
+                            ),
+                          };
+                        });
+                        return rows;
+                      }}
                     />
                   ))
                 )}
