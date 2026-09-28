@@ -318,3 +318,16 @@
     transform: translate3d(0, -8px, 0) rotate(var(--e-rot, 0deg));
   }
 }
+
+/* Page-shell hearth: keep shared particle look, sit behind app content
+   (Best Story / Popular already layer embers under surface children). */
+.hw-ember-field.hw-ember-field--hearth.hw-collections-app__embers,
+.hw-ember-field.hw-ember-field--hearth.hw-communities-app__embers,
+.hw-ember-field.hw-ember-field--hearth.hw-explore-app__embers,
+.hw-ember-field.hw-ember-field--hearth.hw-feed-app__embers,
+.hw-ember-field.hw-ember-field--hearth.hw-library-app__embers,
+.hw-ember-field.hw-ember-field--hearth.hw-messages-app__embers,
+.hw-ember-field.hw-ember-field--hearth.hw-notifications-app__embers,
+.hw-ember-field.hw-ember-field--hearth.hw-home-cta__embers {
+  z-index: 0;
+}
