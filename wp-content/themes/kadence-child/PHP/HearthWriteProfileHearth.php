@@ -943,6 +943,11 @@ if (!function_exists('hw_profile_render_hearth_author_overview')) {
         $studio_url = function_exists('hw_get_page_url_by_path')
             ? hw_get_page_url_by_path('studio', '/studio/')
             : home_url('/studio/');
+        if ($is_self && function_exists('hw_user_is_creator') && !hw_user_is_creator($uid)) {
+            $studio_url = function_exists('hw_get_page_url_by_path')
+                ? hw_get_page_url_by_path('creator-onboarding', '/creator-onboarding/')
+                : home_url('/creator-onboarding/');
+        }
         ?>
         <div class="hw-profile__hearth-grid hw-profile__hearth-grid--author" data-hw-hearth-overview>
             <section class="hw-profile__card hw-profile__about-card hw-profile__hearth-about">
@@ -1032,6 +1037,16 @@ if (!function_exists('hw_profile_render_hearth_author_overview')) {
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
+                </section>
+            <?php elseif ($is_self) : ?>
+                <section class="hw-profile__card hw-profile__hearth-shelf hw-profile__hearth-shelf--author hw-profile__hearth-shelf--empty" data-hw-hearth-shelf>
+                    <div class="hw-profile__card-head">
+                        <h2><span class="hw-profile__card-icon" aria-hidden="true"><?php echo hw_profile_icon('book'); // phpcs:ignore ?></span><?php esc_html_e('My Stories', 'default'); ?></h2>
+                    </div>
+                    <p class="hw-profile__hearth-empty"><?php esc_html_e('No stories yet. Open Writing Studio to draft and publish your first chapter.', 'default'); ?></p>
+                    <p>
+                        <a class="hw-profile__btn hw-profile__btn--continue" href="<?php echo esc_url($studio_url); ?>"><?php esc_html_e('Open Writing Studio', 'default'); ?></a>
+                    </p>
                 </section>
             <?php endif; ?>
 
