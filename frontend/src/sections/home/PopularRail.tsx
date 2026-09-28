@@ -25,18 +25,21 @@ const MOBILE_VISIBLE = 3;
 const GAP_PX = 12;
 
 /**
- * Width-only desk scale — MUST match evening-desk.css / home-app.css:
+ * Width-only desk scale — MUST match evening-desk.css / home-app.css
+ * (same bands as evening-desk PR #19):
  *
- *   SMALL:    width < 1920
- *   STANDARD: width === 1920
- *   LARGE:    width > 1920
+ *   SMALL:    width < 981   (phone / tablet; touch rail ≤720 unchanged)
+ *   STANDARD: 981–1920      (typical desktop; not exact-1920 only)
+ *   LARGE:    width ≥ 1921
  *
- * Story detail modal is mobile-only (≤720px). Desktop links navigate + show hover blurbs.
+ * Story detail modal: ALL widths (phone + standard + large). Card click opens modal; does not navigate.
+ * Hover blurbs / expand: LARGE only (>=1921). Hover is additive — click still opens modal on large.
+ * CARD_HARD_CAP for `small` stays tight; desktop uses standard/large caps (not 3.5rem).
  */
 type DeskScale = "small" | "standard" | "large";
 
 function deskScaleFromWidth(width: number): DeskScale {
-  if (width < 1920) return "small";
+  if (width < 981) return "small";
   if (width > 1920) return "large";
   return "standard";
 }
@@ -73,8 +76,8 @@ function useDeskScale(): DeskScale {
     update();
     window.addEventListener("resize", update);
     const mqs = [
-      window.matchMedia("(max-width: 1919px)"),
-      window.matchMedia("(min-width: 1920px) and (max-width: 1920px)"),
+      window.matchMedia("(max-width: 980px)"),
+      window.matchMedia("(min-width: 981px) and (max-width: 1920px)"),
       window.matchMedia("(min-width: 1921px)"),
     ];
     mqs.forEach((mq) => mq.addEventListener("change", update));
@@ -87,6 +90,7 @@ function useDeskScale(): DeskScale {
   return scale;
 }
 
+/** Cover width caps (px). small is tablet/phone only; desktop uses standard/large. */
 const CARD_HARD_CAP: Record<DeskScale, number> = {
   small: 3.5 * 16,
   standard: 9.75 * 16,
@@ -99,7 +103,7 @@ const META_RESERVE: Record<DeskScale, number> = {
   large: 54,
 };
 
-/** Popular rail: mobile (≤720px) click → shelf modal; desktop links navigate + hover blurbs. */
+/** Popular rail: click->modal all widths; LARGE hover blurbs (additive); touch layout <=720. */
 export function PopularRail({ stories }: PopularRailProps) {
   const visibleCount = useVisibleCount();
   const nativeRail = useMediaMax(720);
@@ -182,14 +186,6 @@ export function PopularRail({ stories }: PopularRailProps) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
-
-  // Detail modal is mobile-only: if the viewport grows past the phone cut while
-  // open (e.g. rotate / resize), dismiss so desktop keeps link navigation.
-  useEffect(() => {
-    if (nativeRail || !open) return;
-    setEntered(false);
-    setOpen(null);
-  }, [nativeRail, open]);
 
   const close = () => {
     setEntered(false);
@@ -305,7 +301,7 @@ export function PopularRail({ stories }: PopularRailProps) {
   return (
     <section
       data-hw-section="home.popular"
-      data-hw-popular-mode={nativeRail ? "modal" : "hover"}
+      data-hw-popular-mode={scale === "large" ? "hover" : "modal"}
       className={`hw-home-popular${nativeRail ? " hw-home-popular--touch" : ""} hw-home-popular--${scale}`}
       data-hw-desk-scale={scale}
       aria-label="Popular stories"
@@ -392,11 +388,8 @@ export function PopularRail({ stories }: PopularRailProps) {
                 <StoryCard
                   story={story}
                   layout="rail"
-                  onActivate={
-                    nativeRail
-                      ? (s, origin) => setOpen({ story: s, origin })
-                      : undefined
-                  }
+                  hoverReveal={scale === "large"}
+                  onActivate={(s, origin) => setOpen({ story: s, origin })}
                 />
               </div>
             ))}

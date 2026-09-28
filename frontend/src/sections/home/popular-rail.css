@@ -462,3 +462,24 @@
     margin-inline: auto;
   }
 }
+
+
+/* Hover blurb overlay: LARGE desk only (>=1921). Click opens modal at all widths. */
+.hw-home-popular:not(.hw-home-popular--large) .hw-story-card__blurb {
+  display: none;
+}
+
+.hw-home-popular:not(.hw-home-popular--large) .hw-story-card:hover,
+.hw-home-popular:not(.hw-home-popular--large) .hw-story-card:focus-visible {
+  transform: none;
+}
+
+.hw-home-popular:not(.hw-home-popular--large) .hw-story-card:hover .hw-story-card__body {
+  opacity: 1;
+}
+
+@media (min-width: 1921px) {
+  .hw-home-popular--large .hw-story-card__blurb {
+    display: flex;
+  }
+}

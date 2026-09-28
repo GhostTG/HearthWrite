@@ -113,6 +113,23 @@ if (!function_exists('hw_global_nav_urls')) {
     }
 }
 
+
+if (!function_exists('hw_global_nav_studio_url')) {
+    /**
+     * Studio entry for nav: creators → /studio/, logged-in non-creators → onboarding.
+     */
+    function hw_global_nav_studio_url() {
+        $urls = hw_global_nav_urls();
+        if (!is_user_logged_in()) {
+            return $urls['studio'];
+        }
+        if (hw_user_is_creator()) {
+            return $urls['studio'];
+        }
+        return $urls['creator_onboarding'];
+    }
+}
+
 if (!function_exists('hw_global_nav_write_url')) {
     function hw_global_nav_write_url() {
         $urls = hw_global_nav_urls();
@@ -668,6 +685,7 @@ function hw_render_global_nav() {
     $notif_count = hw_global_nav_notification_count($user_id);
     $dm_count = function_exists('hw_global_nav_dm_unread_count') ? hw_global_nav_dm_unread_count($user_id) : 0;
     $write_url = hw_global_nav_write_url();
+    $studio_nav_url = function_exists('hw_global_nav_studio_url') ? hw_global_nav_studio_url() : $urls['studio'];
 
     $discovery_items = [
         ['label' => __('Explore', 'default'), 'path' => '/explore/', 'slug' => 'explore', 'url' => $urls['explore']],
@@ -1130,10 +1148,10 @@ function hw_render_global_nav() {
                             </li>
                         </ul>
 
-                        <?php if ($is_creator) : ?>
+                        <?php if ($logged_in) : ?>
                             <ul class="hw-global-nav__dropdown-list hw-global-nav__dropdown-list--creator" role="none">
                                 <li role="none">
-                                    <a class="hw-global-nav__dropdown-link hw-global-nav__dropdown-link--studio" href="<?php echo esc_url($urls['studio']); ?>" role="menuitem">
+                                    <a class="hw-global-nav__dropdown-link hw-global-nav__dropdown-link--studio" href="<?php echo esc_url($studio_nav_url); ?>" role="menuitem">
                                         <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('quill', 'hw-global-nav__icon'); ?></span>
                                         <span class="hw-global-nav__dropdown-copy">
                                             <strong><?php esc_html_e('Writing Studio', 'default'); ?></strong>
@@ -1215,12 +1233,12 @@ function hw_render_global_nav() {
                     </button>
                 </div>
                 <nav class="hw-global-nav__mobile-nav" aria-label="<?php esc_attr_e('Mobile primary', 'default'); ?>">
-                    <?php if ($logged_in && $is_creator) : ?>
+                    <?php if ($logged_in) : ?>
                     <div class="hw-global-nav__mobile-group">
                         <p class="hw-global-nav__mobile-group-label"><?php esc_html_e('Writing', 'default'); ?></p>
                         <ul>
                             <li>
-                                <a class="hw-global-nav__mobile-link<?php echo hw_global_nav_is_active('/studio/', 'studio') ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['studio']); ?>">
+                                <a class="hw-global-nav__mobile-link<?php echo hw_global_nav_is_active('/studio/', 'studio') || hw_global_nav_is_active('/creator-onboarding/', 'creator-onboarding') ? ' is-active' : ''; ?>" href="<?php echo esc_url($studio_nav_url); ?>">
                                     <?php echo hw_global_nav_icon('quill', 'hw-global-nav__icon'); ?>
                                     <?php esc_html_e('Studio', 'default'); ?>
                                 </a>
@@ -1313,7 +1331,7 @@ function hw_render_global_nav() {
                             </a>
                         </li>
                         <?php endif; ?>
-                        <?php if (!($logged_in && $is_creator)) : ?>
+                        <?php if (!$logged_in) : ?>
                         <li>
                             <a class="hw-global-nav__mobile-link hw-global-nav__mobile-link--write" href="<?php echo esc_url($write_url); ?>">
                                 <?php echo hw_global_nav_icon('quill', 'hw-global-nav__icon'); ?>
@@ -1353,7 +1371,7 @@ function hw_render_global_nav() {
             ['label' => __('Weekly Prompts', 'default'), 'url' => $urls['contests'], 'path' => '/writing-arena/', 'slug' => 'contests', 'icon' => 'quill'],
             ['label' => __('Guidebook', 'default'), 'url' => $urls['guidebook'], 'path' => '/guidebook/', 'slug' => 'guidebook', 'icon' => 'book'],
             ['label' => __('Suggestions', 'default'), 'url' => $urls['suggestions'], 'path' => '/suggestions/', 'slug' => 'suggestions', 'icon' => 'comment'],
-            ['label' => __('Studio', 'default'), 'url' => $write_url, 'path' => '/studio/', 'slug' => 'studio', 'icon' => 'edit'],
+            ['label' => __('Studio', 'default'), 'url' => $logged_in ? $studio_nav_url : $write_url, 'path' => '/studio/', 'slug' => 'studio', 'icon' => 'edit'],
             ['label' => __('Wallet', 'default'), 'url' => isset($urls['wallet']) ? $urls['wallet'] : home_url('/wallet/'), 'path' => '/wallet/', 'slug' => 'wallet', 'icon' => 'wallet'],
             ['label' => __('Settings', 'default'), 'url' => $urls['settings'], 'path' => '/settings/', 'slug' => 'settings', 'icon' => 'gear'],
             ['label' => __('Profile', 'default'), 'url' => $profile_url, 'path' => '/profile/', 'slug' => 'profile', 'icon' => 'user'],

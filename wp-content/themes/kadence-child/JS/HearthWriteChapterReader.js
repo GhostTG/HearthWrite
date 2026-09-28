@@ -347,6 +347,9 @@
   function applyDistractionMode(root, on, toolSettings) {
     document.body.classList.toggle('hw-distraction-free', !!on);
     root.classList.toggle('hw-reader--focus-mode', !!on);
+    if (on) {
+      root.classList.remove('is-phone-tools', 'is-phone-toc');
+    }
     var chrome = root.querySelector('[data-hw-focus-chrome]');
     var foot = root.querySelector('[data-hw-focus-foot]');
     var topProgress = root.querySelector('[data-reader-top-progress], .hw-chapter-progress-chrome');
@@ -3125,7 +3128,7 @@
   }
 })();
 
-/* Phone reader: hide the top bar while scrolling down; tap the prose to bring it back. */
+/* Phone reader: chrome hide-on-scroll, Contents/Type sheets, progress scroll collapse, sheet dismiss. */
 (function () {
   function bootPhoneReaderChrome() {
   if (!window.matchMedia || !window.matchMedia('(max-width: 720px)').matches) return;
@@ -3134,62 +3137,137 @@
   if (root.getAttribute('data-hw-phone-chrome') === '1') return;
   root.setAttribute('data-hw-phone-chrome', '1');
 
+  /* Enable safe-area insets on iOS so DF / progress clear the notch */
+  try {
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (vp) {
+      var vc = vp.getAttribute('content') || '';
+      if (vc.indexOf('viewport-fit') === -1) {
+        vp.setAttribute('content', vc.replace(/\s+$/, '') + ', viewport-fit=cover');
+      }
+    }
+  } catch (e) {}
+
   var lastY = window.scrollY || 0;
-  var hidden = false;
+  var progress = root.querySelector('[data-reader-top-progress], .hw-chapter-progress-chrome');
+  var backdrop = root.querySelector('.hw-reader-phone-sheet-backdrop');
+  var tocToggleBtn = root.querySelector('[data-hw-phone-toc-toggle]');
+  var toolsToggleBtn = root.querySelector('[data-hw-phone-tools-toggle]');
 
   function setHidden(on) {
-    hidden = on;
     document.body.classList.toggle('hw-phone-reader-chrome-off', on);
   }
 
-  window.addEventListener('scroll', function () {
-    var y = window.scrollY || 0;
-    if (y < 32) {
-      setHidden(false);
-    } else if (y > lastY + 10) {
-      setHidden(true);
-    } else if (y < lastY - 10) {
-      setHidden(false);
+  /** Full by default; collapsed = thin top bar. Never hide progress in normal mode. */
+  function setProgressCollapsed(on) {
+    if (!progress) return;
+    if (document.body.classList.contains('hw-distraction-free')) {
+      progress.classList.remove('is-collapsed', 'is-expanded');
+      return;
     }
-    lastY = y;
-  }, { passive: true });
-
-  var tocToggleBtn = root.querySelector('[data-hw-phone-toc-toggle]');
-  var toolsToggleBtn = root.querySelector('[data-hw-phone-tools-toggle]');
+    progress.classList.toggle('is-collapsed', !!on);
+    progress.classList.remove('is-expanded');
+  }
 
   function syncPhoneToggleAria() {
     if (tocToggleBtn) tocToggleBtn.setAttribute('aria-expanded', root.classList.contains('is-phone-toc') ? 'true' : 'false');
     if (toolsToggleBtn) toolsToggleBtn.setAttribute('aria-expanded', root.classList.contains('is-phone-tools') ? 'true' : 'false');
   }
 
+  function syncBackdrop() {
+    var open = root.classList.contains('is-phone-tools') || root.classList.contains('is-phone-toc');
+    if (!backdrop) return;
+    if (open) backdrop.removeAttribute('hidden');
+    else backdrop.setAttribute('hidden', '');
+  }
+
+  function closePhoneSheets() {
+    root.classList.remove('is-phone-tools', 'is-phone-toc');
+    syncPhoneToggleAria();
+    syncBackdrop();
+  }
+
+  window.addEventListener('scroll', function () {
+    if (document.body.classList.contains('hw-distraction-free')) {
+      lastY = window.scrollY || 0;
+      return;
+    }
+    var y = window.scrollY || 0;
+    if (y < 32) {
+      setHidden(false);
+      setProgressCollapsed(false);
+    } else if (y > lastY + 10) {
+      setHidden(true);
+      setProgressCollapsed(true);
+    } else if (y < lastY - 10) {
+      setHidden(false);
+      setProgressCollapsed(false);
+    }
+    lastY = y;
+  }, { passive: true });
+
+  if (progress) {
+    progress.classList.add('hw-reader-progress-sticky');
+    progress.classList.remove('is-expanded', 'is-collapsed');
+  }
+
   root.addEventListener('click', function (event) {
     var target = event.target;
     if (!target || !target.closest) return;
 
-    // Visible toolbar: Aa (typography) and Contents (TOC) — open as bottom sheets.
+    if (target.closest('[data-hw-phone-sheet-dismiss]')) {
+      closePhoneSheets();
+      return;
+    }
+
     if (target.closest('[data-hw-phone-tools-toggle]')) {
       root.classList.toggle('is-phone-tools');
       root.classList.remove('is-phone-toc');
+      setHidden(false);
       syncPhoneToggleAria();
+      syncBackdrop();
       return;
     }
     if (target.closest('[data-hw-phone-toc-toggle]')) {
       root.classList.toggle('is-phone-toc');
       root.classList.remove('is-phone-tools');
+      setHidden(false);
       syncPhoneToggleAria();
+      syncBackdrop();
       return;
     }
 
-    if (target.closest('a, button, input, textarea, select, label, .hw-chapter-sidebar--right, .hw-chapter-sidebar--left, .hw-reader-phone-toolbar')) return;
+    if (target.closest('a, button, input, textarea, select, label, .hw-chapter-sidebar--right, .hw-chapter-sidebar--left, .hw-reader-phone-toolbar, .hw-chapter-progress-chrome, .hw-reader-phone-sheet-backdrop')) return;
     if (!target.closest('.hw-chapter-body, .hw-reader-chapter-body, [data-hw-reader-article]')) return;
-    // Tap the prose to dismiss any open phone sheet; otherwise reveal tools.
     if (root.classList.contains('is-phone-tools') || root.classList.contains('is-phone-toc')) {
-      root.classList.remove('is-phone-tools', 'is-phone-toc');
-    } else {
-      root.classList.add('is-phone-tools');
+      closePhoneSheets();
+      return;
     }
-    syncPhoneToggleAria();
+    setHidden(false);
   });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closePhoneSheets();
+  });
+
+
+  /* After Exit DF only — restore scroll-driven full/thin (ignore chrome-off toggles) */
+  var wasDistractionFree = document.body.classList.contains('hw-distraction-free');
+  var dfObserver = new MutationObserver(function () {
+    var isDF = document.body.classList.contains('hw-distraction-free');
+    if (wasDistractionFree && !isDF && progress) {
+      var y = window.scrollY || 0;
+      setProgressCollapsed(y >= 48);
+      if (y < 32) setHidden(false);
+    }
+    if (isDF && progress) {
+      progress.classList.remove('is-collapsed', 'is-expanded');
+    }
+    wasDistractionFree = isDF;
+  });
+  dfObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+  syncBackdrop();
   }
 
   if (document.readyState === 'loading') {

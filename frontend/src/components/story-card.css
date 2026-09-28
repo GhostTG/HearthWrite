@@ -86,6 +86,24 @@
     inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
 }
 
+/* Popular STANDARD / mid desk: navigate only — no hover lift / blurb */
+.hw-story-card--no-hover:hover,
+.hw-story-card--no-hover:focus-visible {
+  transform: none;
+}
+
+.hw-story-card--no-hover:hover .hw-story-card__cover,
+.hw-story-card--no-hover:focus-visible .hw-story-card__cover {
+  box-shadow:
+    var(--hw-shadow-md),
+    inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+}
+
+.hw-story-card--no-hover:hover .hw-story-card__body,
+.hw-story-card--no-hover:focus-visible .hw-story-card__body {
+  opacity: 1;
+}
+
 .hw-story-card--layout-rail {
   width: var(--hw-card-min);
   flex-shrink: 0;

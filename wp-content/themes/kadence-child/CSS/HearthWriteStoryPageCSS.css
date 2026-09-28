@@ -2468,14 +2468,7 @@ body.hw-modal-open {
   content: none;
 }
 
-.hw-fan-metrics h3 {
-  margin: 0 0 14px;
-  color: var(--hw-text-strong);
-  font-family: var(--hw-font-display, "Playfair Display", Georgia, serif);
-  font-size: 1.2rem;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-}
+/* Fan Metrics heading removed (stats IA cut) */
 
 .hw-fan-grid {
   display: grid;
@@ -4265,13 +4258,7 @@ body.hw-modal-open {
   display: none !important;
 }
 
-.hw-stats-main > .hw-stat-card:nth-child(4) {
-  border-color: rgba(var(--hw-flame-rgb), 0.2);
-}
-
-.hw-stats-main > .hw-stat-card:nth-child(4) .hw-stat-icon {
-  color: rgba(var(--hw-flame-rgb), 0.95);
-}
+/* removed: primary Views/Followers/Update Frequency cards (stats IA cut) */
 
 /* ============================================================
    FEATURED REVIEW FINAL LAYOUT LOCK
@@ -6401,7 +6388,7 @@ body.single-story .hw-featured-reviews {
   }
 
   .hw-tab-panel[data-panel="chapters"] .hw-chapter-meta__item {
-    white-space: normal !important;
+    white-space: nowrap !important;
   }
 }
 
@@ -6793,8 +6780,8 @@ body.single-story .hw-story-page--quiet-stage .hw-hero-progress,
 
 @media (max-width: 720px) {
   .hw-story-page--quiet-stage .hw-hero {
-    padding-top: 104px !important;
-    padding-bottom: 16px !important;
+    padding-top: 88px !important;
+    padding-bottom: 10px !important;
   }
 
   .hw-story-page--quiet-stage .hw-hero-inner {
@@ -6803,11 +6790,21 @@ body.single-story .hw-story-page--quiet-stage .hw-hero-progress,
   }
 
   .hw-story-page--quiet-stage .hw-cover-wrap {
-    width: min(190px, 58vw);
+    width: min(148px, 42vw);
     margin: 0 auto;
   }
 
   .hw-story-page--quiet-stage .hw-story-title {
-    font-size: clamp(1.85rem, 1.2rem + 4.5vw, 2.6rem);
+    font-size: clamp(1.7rem, 1.15rem + 3.8vw, 2.25rem);
+  }
+
+  /* Phone ledger: even 6 stats (Reviews hidden via Phone.css class) */
+  .hw-story-page--quiet-stage .hw-story-ledger {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Preserve chapter-tools search width contract from <=820 polish */
+  .hw-tab-panel[data-panel="chapters"] .hw-chapter-item {
+    min-height: 48px !important;
   }
 }
