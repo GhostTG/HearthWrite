@@ -29,13 +29,13 @@
   text-decoration: none;
   overflow: hidden;
   border-radius: var(--hw-radius-lg) var(--hw-radius-lg) 0 0;
-  /* Do NOT use aspect-ratio inside the featured x-scrollport: Overflow L3
-     height-locks to the ratio box and slices Join at mid desktop (17.5rem
-     flex-basis at standard desktop). Keep 16/10 via container width (cqw) instead. */
+  /* Fixed rem cover - no aspect-ratio and no cqw height. Both can undersize the
+     card body inside the featured x-scrollport (Overflow L3) so Join looks cut. */
   flex-shrink: 0;
   width: 100%;
-  height: clamp(9.5rem, 62.5cqw, 12.5rem);
+  height: 9.5rem;
   min-height: 9.5rem;
+  max-height: 9.5rem;
   aspect-ratio: auto;
 }
 
@@ -79,7 +79,7 @@
   width: 100%;
   margin-bottom: 0;
   /* Tighter glow so track overflow clip does not square-off the pill. */
-  box-shadow: 0 6px 14px rgba(var(--hw-accent-rgb, 184, 92, 58), 0.22);
+  box-shadow: 0 4px 10px rgba(var(--hw-accent-rgb, 184, 92, 58), 0.18);
 }
 
 /* —— Compact (list / grid cell) —— */
@@ -272,6 +272,7 @@
 @container hw-community-card (max-width: 16rem) {
   .hw-community-card--featured .hw-community-card__body {
     padding: var(--hw-space-sm);
+    padding-bottom: max(var(--hw-space-sm), 1rem);
   }
 
   .hw-community-card--featured .hw-community-card__title,

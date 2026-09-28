@@ -446,18 +446,18 @@
   gap: var(--hw-space-md);
   width: 100%;
   box-sizing: border-box;
-  /* Overflow L3: non-visible overflow-x forces overflow-y away from visible.
-     Pad below cards for Join glow/shadow. Card height must come from content
-     (cqw media height), not aspect-ratio, or mid-desktop Join stays sliced. */
+  /* Structural: do NOT set overflow-y:hidden. Overflow L3 turns visible to auto when
+     overflow-x is auto; with height:auto sized to content that does not clip Join.
+     No negative margin - padding is real space so card radius/shadow stay painted. */
   overflow-x: auto;
-  overflow-y: hidden;
-  padding-block: 0.25rem 2.75rem;
-  margin-bottom: -1.75rem;
+  overflow-y: visible;
+  padding-block: 0.35rem 1.5rem;
+  margin-bottom: 0;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  min-height: min-content;
-  height: fit-content;
+  min-height: 0;
+  height: auto;
   max-height: none;
 }
 
