@@ -49,9 +49,8 @@ export function DiscoveryView({
   busyId,
   canCreate,
 }: DiscoveryViewProps) {
-  const featuredIds = new Set(discovery.featured.map((c) => c.id));
-  const secondary =
-    hubTab === "discover" ? communities.filter((c) => !featuredIds.has(c.id)) : communities;
+  // Browse grid must stay populated when featured ≡ catalog (do not strip featured ids).
+  const secondary = communities;
   const inviteCount = discovery.pending_invites.length;
 
   return (
@@ -113,7 +112,7 @@ export function DiscoveryView({
               className={`hw-communities-app__pill${hubTab === "discover" ? " is-active" : ""}`}
               onClick={() => onHubTab("discover")}
             >
-              Discover
+              All
             </button>
             <button
               type="button"
@@ -125,6 +124,19 @@ export function DiscoveryView({
               Mine
               {inviteCount ? <span className="hw-communities-app__pill-badge">{inviteCount}</span> : null}
             </button>
+            {hubTab === "discover" && discovery.featured.length ? (
+              <button
+                type="button"
+                className="hw-communities-app__pill hw-communities-app__pill--featured-jump"
+                onClick={() => {
+                  onHubTab("discover");
+                  const el = document.getElementById("hw-communities-featured");
+                  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              >
+                Featured
+              </button>
+            ) : null}
           </div>
 
           {hubTab === "discover" ? (
@@ -146,10 +158,10 @@ export function DiscoveryView({
         <div className="hw-communities-app__grid-wrap">
           <div className="hw-communities-app__main">
             {hubTab === "discover" && discovery.featured.length ? (
-              <section className="hw-communities-app__section">
+              <section className="hw-communities-app__section" id="hw-communities-featured">
                 <div className="hw-communities-app__section-head">
                   <Text variant="title" as="h2">
-                    Featured hearths
+                    Featured
                   </Text>
                 </div>
                 <div className="hw-communities-app__featured-rail">

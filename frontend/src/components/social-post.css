@@ -559,12 +559,34 @@
   color: var(--hw-ambient-cream, #f4ead8);
 }
 
+/* P-SOCIALS-MOBILE: feed post phone polish */
 @media (max-width: 720px) {
+  .hw-social-post {
+    gap: 0.65rem;
+    padding: 0.85rem 0.9rem 0.75rem;
+    border-radius: var(--hw-radius-lg);
+    border-color: color-mix(in srgb, var(--hw-border) 80%, transparent);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--hw-border) 55%, transparent);
+  }
+
+  .hw-social-post__main {
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  /* Votes move into an action row (IG/TikTok rhythm) */
   .hw-social-vote {
     flex-direction: row;
     align-items: center;
-    padding-top: 0;
-    gap: 0.15rem;
+    order: 2;
+    gap: 0.1rem;
+    padding: 0.15rem 0 0;
+    align-self: flex-start;
+  }
+
+  .hw-social-post__content {
+    order: 1;
+    gap: 0.45rem;
   }
 
   .hw-social-vote__btn,
@@ -574,19 +596,92 @@
     min-height: 44px;
     padding: 0.35rem 0.55rem;
   }
+
+  .hw-social-vote__score {
+    min-width: 1.75rem;
+    font-size: 0.9rem;
+  }
+
+  .hw-social-post__header {
+    gap: 0.65rem;
+  }
+
+  .hw-social-post__avatar {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+
+  .hw-social-post__author {
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .hw-social-post__when {
+    font-size: 0.75rem;
+  }
+
+  .hw-social-post__body {
+    font-size: 1rem;
+    line-height: 1.5;
+    letter-spacing: 0.005em;
+  }
+
+  .hw-social-post__reason {
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .hw-social-post__footer {
+    gap: 0.35rem 0.85rem;
+    padding-top: 0.15rem;
+    border-top: 1px solid color-mix(in srgb, var(--hw-border) 65%, transparent);
+    margin-top: 0.15rem;
+  }
+
+  .hw-social-post__comments {
+    font-size: 0.85rem;
+    font-weight: 650;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .hw-social-post__tags {
+    gap: 0.35rem;
+  }
+
+  .hw-social-post__tag {
+    font-size: 0.68rem;
+    padding: 0.22rem 0.55rem;
+  }
+
+  /* Media / story chips breathe on phone */
+  .hw-social-post__story {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .hw-social-post img:not(.hw-social-post__avatar):not(.hw-flair-avatar img),
+  .hw-social-post video {
+    max-width: 100%;
+    border-radius: var(--hw-radius-md);
+  }
 }
 
 @media (max-width: 640px) {
   .hw-social-post {
-    padding: var(--hw-space-md);
-  }
-
-  .hw-social-post__main {
-    gap: var(--hw-space-sm);
+    padding: 0.8rem 0.75rem 0.7rem;
+    border-radius: var(--hw-radius-md);
   }
 
   .hw-social-comment__children {
-    margin-left: 0.5rem;
+    margin-left: 0.4rem;
     padding-left: var(--hw-space-xs);
+  }
+
+  .hw-social-post__composer {
+    padding: 0.55rem;
   }
 }
