@@ -2679,7 +2679,12 @@ body.hw-distraction-free .hw-chapter-reader {
 
 .hw-reader-theme-light .hw-chapter-bottom a:not(.hw-chapter-bottom__primary),
 .hw-reader-theme-light .hw-chapter-bottom span.hw-chapter-bottom__static,
-.hw-reader-theme-light .hw-chapter-bottom button.hw-reader-bottom-action,
+.hw-reader-theme-light .hw-chapter-bottom button.hw-reader-bottom-action {
+  background: rgba(59, 47, 38, 0.05);
+  border-color: rgba(120, 90, 60, 0.24);
+  color: #4a3d32;
+  font-weight: 500;
+}
 
 .hw-reader-theme-light .hw-chapter-bottom button.hw-reader-bottom-like-action {
   background: rgba(180, 83, 9, 0.1);
