@@ -73,87 +73,109 @@ export function DiscoveryView({
               </Text>
             </div>
             {canCreate ? (
-              <Button variant="ghost" onClick={onOpenCreate}>
+              <Button
+                variant="ghost"
+                className="hw-communities-app__create--desktop"
+                onClick={onOpenCreate}
+              >
                 Create community
               </Button>
             ) : null}
           </div>
 
           <div className="hw-communities-app__hall-controls">
-          {hubTab === "discover" ? (
-            <div className="hw-communities-app__toolbar">
-              <label className="hw-communities-app__search">
-                <span className="hw-communities-app__sr-only">Search communities</span>
-                <input
-                  type="search"
-                  placeholder="Search communities…"
-                  value={search}
-                  onChange={(e) => onSearch(e.target.value)}
-                />
-              </label>
-              <label className="hw-communities-app__sort">
-                <span>Sort</span>
-                <select
-                  value={sortBy}
-                  onChange={(e) => onSortBy(e.target.value as "active" | "members" | "name")}
+            {hubTab === "discover" ? (
+              <div className="hw-communities-app__toolbar">
+                <label className="hw-communities-app__search">
+                  <span className="hw-communities-app__sr-only">Search communities</span>
+                  <input
+                    type="search"
+                    placeholder="Search communities…"
+                    value={search}
+                    onChange={(e) => onSearch(e.target.value)}
+                  />
+                </label>
+                {canCreate ? (
+                  <Button
+                    variant="primary"
+                    size="small"
+                    className="hw-communities-app__create--inline"
+                    onClick={onOpenCreate}
+                    aria-label="Create community"
+                  >
+                    Create
+                  </Button>
+                ) : null}
+                <label className="hw-communities-app__sort">
+                  <span>Sort</span>
+                  <select
+                    value={sortBy}
+                    onChange={(e) => onSortBy(e.target.value as "active" | "members" | "name")}
+                  >
+                    <option value="active">Most active</option>
+                    <option value="members">Most members</option>
+                    <option value="name">Name</option>
+                  </select>
+                </label>
+              </div>
+            ) : canCreate ? (
+              <div className="hw-communities-app__toolbar hw-communities-app__toolbar--mine">
+                <Button
+                  variant="primary"
+                  size="small"
+                  className="hw-communities-app__create--inline"
+                  onClick={onOpenCreate}
+                  aria-label="Create community"
                 >
-                  <option value="active">Most active</option>
-                  <option value="members">Most members</option>
-                  <option value="name">Name</option>
-                </select>
-              </label>
-            </div>
-          ) : null}
-
-          <div className="hw-communities-app__pills" role="tablist" aria-label="Community views">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={hubTab === "discover"}
-              className={`hw-communities-app__pill${hubTab === "discover" ? " is-active" : ""}`}
-              onClick={() => onHubTab("discover")}
-            >
-              All
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={hubTab === "mine"}
-              className={`hw-communities-app__pill${hubTab === "mine" ? " is-active" : ""}`}
-              onClick={() => onHubTab("mine")}
-            >
-              Mine
-              {inviteCount ? <span className="hw-communities-app__pill-badge">{inviteCount}</span> : null}
-            </button>
-            {hubTab === "discover" && discovery.featured.length ? (
-              <button
-                type="button"
-                className="hw-communities-app__pill hw-communities-app__pill--featured-jump"
-                onClick={() => {
-                  onHubTab("discover");
-                  const el = document.getElementById("hw-communities-featured");
-                  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
-              >
-                Featured
-              </button>
+                  Create
+                </Button>
+              </div>
             ) : null}
-          </div>
 
-          {hubTab === "discover" ? (
-            <div className="hw-communities-app__categories" role="group" aria-label="Categories">
-              {discovery.categories.map((cat) => (
+            <div
+              className="hw-communities-app__control-band"
+              role="group"
+              aria-label="Community filters"
+            >
+              <div className="hw-communities-app__pills" role="tablist" aria-label="Community views">
                 <button
-                  key={cat.key}
                   type="button"
-                  className={`hw-communities-app__chip hw-communities-app__chip--soft${category === cat.key ? " is-active" : ""}`}
-                  onClick={() => onCategory(cat.key)}
+                  role="tab"
+                  aria-selected={hubTab === "discover"}
+                  className={`hw-communities-app__pill${hubTab === "discover" ? " is-active" : ""}`}
+                  onClick={() => onHubTab("discover")}
                 >
-                  {cat.label}
+                  All
                 </button>
-              ))}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={hubTab === "mine"}
+                  className={`hw-communities-app__pill${hubTab === "mine" ? " is-active" : ""}`}
+                  onClick={() => onHubTab("mine")}
+                >
+                  Mine
+                  {inviteCount ? (
+                    <span className="hw-communities-app__pill-badge">{inviteCount}</span>
+                  ) : null}
+                </button>
+              </div>
+
+              {hubTab === "discover" ? (
+                <div className="hw-communities-app__categories" role="group" aria-label="Categories">
+                  {discovery.categories.map((cat) => (
+                    <button
+                      key={cat.key}
+                      type="button"
+                      className={`hw-communities-app__chip hw-communities-app__chip--soft${category === cat.key ? " is-active" : ""}`}
+                      onClick={() => onCategory(cat.key)}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
-          ) : null}
           </div>
         </header>
 

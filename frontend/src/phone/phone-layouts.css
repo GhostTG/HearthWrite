@@ -265,15 +265,20 @@
     grid-template-columns: 1fr;
   }
 
-  /* Thumb targets — Open/Join/Create CTAs and filter pills/chips stay >=44px. */
-  .hw-communities-app .hw-btn--small,
-  .hw-communities-app .hw-btn--ghost {
-    min-height: 2.75rem;
+  /* Thumb targets: Join/Open stay tappable; filter chrome denser than 44px. */
+  .hw-communities-app .hw-btn--small:not(.hw-communities-app__create--inline),
+  .hw-communities-app .hw-community-card .hw-btn--ghost,
+  .hw-communities-app .hw-community-card .hw-btn--primary {
+    min-height: 2.5rem;
+  }
+
+  .hw-communities-app__create--inline.hw-btn--small {
+    min-height: 2.15rem;
   }
 
   .hw-communities-app__pill,
   .hw-communities-app__chip {
-    min-height: 2.25rem;
+    min-height: 1.85rem;
     align-items: center;
   }
 

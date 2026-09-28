@@ -359,7 +359,7 @@
     -webkit-line-clamp: 1;
   }
 
-  /* Featured: full-width on phone (stacked rail); shorter cover; Join unclipped */
+  /* Featured: paint full content column width on phone */
   .hw-community-card--featured {
     overflow: visible;
     height: auto;
@@ -367,8 +367,11 @@
     min-height: min-content;
     width: 100%;
     max-width: 100%;
-    min-width: 0;
-    flex: 0 0 auto;
+    min-width: 100%;
+    flex: none;
+    flex-basis: auto;
+    align-self: stretch;
+    box-sizing: border-box;
     box-shadow: var(--hw-shadow-sm);
     gap: 0;
   }
