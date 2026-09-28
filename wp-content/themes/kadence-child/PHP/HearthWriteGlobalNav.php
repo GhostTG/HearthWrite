@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Hearthwrite global navigation + profile dropdown (sitewide).
  * Premium fantasy-literary chrome — replaces Kadence masthead visually, not structurally.
@@ -706,6 +706,12 @@ function hw_render_global_nav() {
             'url' => $urls['communities'],
         ],
         [
+            'label' => __('Messages', 'default'),
+            'path' => '/messages/',
+            'slug' => 'messages',
+            'url' => $urls['messages'],
+        ],
+        [
             'label' => __('Job Board', 'default'),
             'path' => '/job-board/',
             'slug' => 'job-board',
@@ -1138,12 +1144,24 @@ function hw_render_global_nav() {
                                 </a>
                             </li>
                             <li role="none">
-                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url(trailingslashit($urls['communities']) . '#joined'); ?>" role="menuitem">
+                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url(add_query_arg('tab', 'mine', $urls['communities'])); ?>" role="menuitem">
                                     <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('users', 'hw-global-nav__icon'); ?></span>
                                     <span class="hw-global-nav__dropdown-copy">
                                         <strong><?php esc_html_e('Communities', 'default'); ?></strong>
                                         <small><?php esc_html_e('Joined story & genre hearths', 'default'); ?></small>
                                     </span>
+                                </a>
+                            </li>
+                            <li role="none">
+                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url($urls['messages']); ?>" role="menuitem">
+                                    <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('mail', 'hw-global-nav__icon'); ?></span>
+                                    <span class="hw-global-nav__dropdown-copy">
+                                        <strong><?php esc_html_e('Messages', 'default'); ?></strong>
+                                        <small><?php esc_html_e('Direct messages with members', 'default'); ?></small>
+                                    </span>
+                                    <?php if ($dm_count > 0) : ?>
+                                        <span class="hw-global-nav__dropdown-badge"><?php echo esc_html($dm_count > 9 ? '9+' : (string) $dm_count); ?></span>
+                                    <?php endif; ?>
                                 </a>
                             </li>
                         </ul>
@@ -1367,6 +1385,7 @@ function hw_render_global_nav() {
             || hw_global_nav_is_active('/notifications/', 'notifications');
         $phone_more_items = [
             ['label' => __('Collections', 'default'), 'url' => $urls['collections'], 'path' => '/collections/', 'slug' => 'collections', 'icon' => 'layers'],
+            ['label' => __('Messages', 'default'), 'url' => $urls['messages'], 'path' => '/messages/', 'slug' => 'messages', 'icon' => 'mail'],
             ['label' => __('Job Board', 'default'), 'url' => $urls['job_board'], 'path' => '/job-board/', 'slug' => 'job-board', 'icon' => 'pin'],
             ['label' => __('Weekly Prompts', 'default'), 'url' => $urls['contests'], 'path' => '/writing-arena/', 'slug' => 'contests', 'icon' => 'quill'],
             ['label' => __('Guidebook', 'default'), 'url' => $urls['guidebook'], 'path' => '/guidebook/', 'slug' => 'guidebook', 'icon' => 'book'],

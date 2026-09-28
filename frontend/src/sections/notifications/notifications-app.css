@@ -35,8 +35,24 @@
   align-items: stretch;
   gap: var(--hw-section-gap);
   width: 100%;
-  max-width: min(42rem, var(--hw-stage-usable));
+  max-width: var(--hw-stage-usable);
   margin-inline: auto;
+}
+
+.hw-notifications-app__shell {
+  display: grid;
+  grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
+  gap: var(--hw-space-lg);
+  align-items: start;
+  width: 100%;
+}
+
+.hw-notifications-app__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-section-gap);
+  min-width: 0;
+  max-width: 42rem;
 }
 
 .hw-notifications-app .hw-notifications-app__stage.hw-stage,
@@ -155,6 +171,16 @@
 
 .hw-notifications-app__item.is-unread {
   border-color: color-mix(in srgb, var(--hw-accent) 35%, var(--hw-border));
+}
+
+@media (max-width: 960px) {
+  .hw-notifications-app__shell {
+    grid-template-columns: 1fr;
+  }
+
+  .hw-notifications-app__main {
+    max-width: none;
+  }
 }
 
 @media (max-width: 720px) {

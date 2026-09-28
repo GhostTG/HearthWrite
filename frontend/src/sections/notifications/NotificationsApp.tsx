@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { EmberField } from "../../components/EmberField";
+import { SocialSideNav } from "../../components/SocialSideNav";
 import type { WpNotificationsBootstrap } from "../../islands/notifications/bootstrap";
 import { fetchNotifications } from "../../islands/notifications/fetchNotifications";
 import { postAjax } from "../../lib/socialAjax";
@@ -210,6 +211,9 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
       data-hw-notifications="react"
     >
       <Stage density="wide" adAware pad={false} className="hw-notifications-app__stage">
+        <div className="hw-notifications-app__shell">
+          <SocialSideNav boot={boot} active="activity" />
+          <div className="hw-notifications-app__main">
         <header className="hw-notifications-app__hero">
           <div className="hw-notifications-app__hero-copy">
             <Text variant="hero" as="h1">
@@ -278,6 +282,8 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
             )}
           </Stack>
         )}
+          </div>
+        </div>
       </Stage>
       <EmberField density="sparse" className="hw-notifications-app__embers" />
     </div>

@@ -39,6 +39,21 @@
   margin-inline: auto;
 }
 
+.hw-messages-app__shell {
+  display: grid;
+  grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
+  gap: var(--hw-space-lg);
+  align-items: start;
+  width: 100%;
+}
+
+.hw-messages-app__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-section-gap);
+  min-width: 0;
+}
+
 .hw-messages-app .hw-messages-app__stage.hw-stage,
 .hw-messages-app .hw-messages-app__stage.hw-stage--wide,
 .hw-messages-app .hw-messages-app__stage.hw-stage--ad-aware {
@@ -200,6 +215,12 @@
   align-self: flex-end;
   background: color-mix(in srgb, var(--hw-accent) 18%, var(--hw-elevated));
   border: 1px solid color-mix(in srgb, var(--hw-accent) 30%, var(--hw-border));
+}
+
+@media (max-width: 960px) {
+  .hw-messages-app__shell {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 800px) {

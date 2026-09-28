@@ -49,9 +49,8 @@ export function DiscoveryView({
   busyId,
   canCreate,
 }: DiscoveryViewProps) {
-  const featuredIds = new Set(discovery.featured.map((c) => c.id));
-  const secondary =
-    hubTab === "discover" ? communities.filter((c) => !featuredIds.has(c.id)) : communities;
+  // Browse grid must stay populated when featured ≡ catalog (do not strip featured ids).
+  const secondary = communities;
   const inviteCount = discovery.pending_invites.length;
 
   return (

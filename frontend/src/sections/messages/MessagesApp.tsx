@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { EmberField } from "../../components/EmberField";
+import { SocialSideNav } from "../../components/SocialSideNav";
 import type { WpMessagesBootstrap } from "../../islands/messages/bootstrap";
 import { fetchMessages, sendMessage } from "../../islands/messages/fetchMessages";
 import { Button } from "../../primitives/Button";
@@ -140,107 +141,112 @@ export function MessagesApp({ boot }: MessagesAppProps) {
   return (
     <div className="hw-messages-app hw-atmosphere-canvas hw-stage--ad-aware" data-hw-messages="react">
       <Stage density="wide" adAware pad={false} className="hw-messages-app__stage">
-        <header className="hw-messages-app__hero">
-          <Text variant="hero" as="h1">
-            Messages
-          </Text>
-          {payload && payload.unread > 0 ? (
-            <Text variant="meta" as="p">
-              {payload.unread} unread
-            </Text>
-          ) : null}
-        </header>
+        <div className="hw-messages-app__shell">
+          <SocialSideNav boot={boot} active="messages" />
+          <div className="hw-messages-app__main">
+            <header className="hw-messages-app__hero">
+              <Text variant="hero" as="h1">
+                Messages
+              </Text>
+              {payload && payload.unread > 0 ? (
+                <Text variant="meta" as="p">
+                  {payload.unread} unread
+                </Text>
+              ) : null}
+            </header>
 
-        {error ? <p className="hw-messages-app__status">{error}</p> : null}
-        {loading && !payload ? <p className="hw-messages-app__status">Loading…</p> : null}
+            {error ? <p className="hw-messages-app__status">{error}</p> : null}
+            {loading && !payload ? <p className="hw-messages-app__status">Loading…</p> : null}
 
-        <div
-          className="hw-messages-app__layout"
-          data-hw-section="messages.hub"
-          data-hw-phone-pane={paneOpen ? "thread" : "list"}
-        >
-          <aside className="hw-messages-app__threads">
-            {(payload?.threads || []).length === 0 && !loading ? (
-              <p className="hw-messages-app__status">No conversations yet.</p>
-            ) : (
-              (payload?.threads || []).map((thread) => (
-                <button
-                  key={thread.id}
-                  type="button"
-                  className={`hw-messages-app__thread${thread.id === conversationId ? " is-active" : ""}`}
-                  onClick={() => selectThread(thread.id)}
-                >
-                  {thread.other?.avatar ? (
-                    <img src={thread.other.avatar} alt="" />
-                  ) : (
-                    <span className="hw-messages-app__avatar-fallback">
-                      {(thread.other?.name || "?").slice(0, 1)}
-                    </span>
-                  )}
-                  <span className="hw-messages-app__thread-body">
-                    <strong>{thread.other?.name || "Member"}</strong>
-                    <em>{thread.preview || "No messages yet"}</em>
-                  </span>
-                  {thread.unread > 0 ? (
-                    <span className="hw-messages-app__badge">{thread.unread}</span>
-                  ) : null}
-                </button>
-              ))
-            )}
-          </aside>
-
-          <section className="hw-messages-app__pane">
-            {!paneOpen ? (
-              <p className="hw-messages-app__status">Select a conversation.</p>
-            ) : (
-              <>
-                <div className="hw-messages-app__pane-head">
-                  <button
-                    type="button"
-                    className="hw-messages-app__back"
-                    onClick={() => selectThread(0)}
-                  >
-                    Back
-                  </button>
-                  <Text variant="title" as="h2">
-                    {activeThread?.other?.name || "Conversation"}
-                  </Text>
-                </div>
-                <Stack gap="sm" className="hw-messages-app__bubbles">
-                  {(payload?.messages || []).map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={`hw-messages-app__bubble${msg.mine ? " is-mine" : ""}`}
+            <div
+              className="hw-messages-app__layout"
+              data-hw-section="messages.hub"
+              data-hw-phone-pane={paneOpen ? "thread" : "list"}
+            >
+              <aside className="hw-messages-app__threads">
+                {(payload?.threads || []).length === 0 && !loading ? (
+                  <p className="hw-messages-app__status">No conversations yet.</p>
+                ) : (
+                  (payload?.threads || []).map((thread) => (
+                    <button
+                      key={thread.id}
+                      type="button"
+                      className={`hw-messages-app__thread${thread.id === conversationId ? " is-active" : ""}`}
+                      onClick={() => selectThread(thread.id)}
                     >
-                      {msg.deleted ? <em>Message deleted</em> : msg.body}
+                      {thread.other?.avatar ? (
+                        <img src={thread.other.avatar} alt="" />
+                      ) : (
+                        <span className="hw-messages-app__avatar-fallback">
+                          {(thread.other?.name || "?").slice(0, 1)}
+                        </span>
+                      )}
+                      <span className="hw-messages-app__thread-body">
+                        <strong>{thread.other?.name || "Member"}</strong>
+                        <em>{thread.preview || "No messages yet"}</em>
+                      </span>
+                      {thread.unread > 0 ? (
+                        <span className="hw-messages-app__badge">{thread.unread}</span>
+                      ) : null}
+                    </button>
+                  ))
+                )}
+              </aside>
+
+              <section className="hw-messages-app__pane">
+                {!paneOpen ? (
+                  <p className="hw-messages-app__status">Select a conversation.</p>
+                ) : (
+                  <>
+                    <div className="hw-messages-app__pane-head">
+                      <button
+                        type="button"
+                        className="hw-messages-app__back"
+                        onClick={() => selectThread(0)}
+                      >
+                        Back
+                      </button>
+                      <Text variant="title" as="h2">
+                        {activeThread?.other?.name || "Conversation"}
+                      </Text>
                     </div>
-                  ))}
-                  {(payload?.messages || []).length === 0 ? (
-                    <p className="hw-messages-app__status">
-                      Say hello — your first message starts the conversation.
-                    </p>
-                  ) : null}
-                </Stack>
-                <form className="hw-messages-app__composer" onSubmit={onSend}>
-                  <label className="screen-reader-text" htmlFor="hw-messages-app-body">
-                    Message
-                  </label>
-                  <textarea
-                    id="hw-messages-app-body"
-                    rows={1}
-                    maxLength={2000}
-                    value={draft}
-                    placeholder="Write a message…"
-                    onChange={(ev) => setDraft(ev.target.value)}
-                    disabled={sending}
-                  />
-                  <Button type="submit" variant="primary" disabled={sending || !draft.trim()}>
-                    {sending ? "Sending…" : "Send"}
-                  </Button>
-                </form>
-              </>
-            )}
-          </section>
+                    <Stack gap="sm" className="hw-messages-app__bubbles">
+                      {(payload?.messages || []).map((msg) => (
+                        <div
+                          key={msg.id}
+                          className={`hw-messages-app__bubble${msg.mine ? " is-mine" : ""}`}
+                        >
+                          {msg.deleted ? <em>Message deleted</em> : msg.body}
+                        </div>
+                      ))}
+                      {(payload?.messages || []).length === 0 ? (
+                        <p className="hw-messages-app__status">
+                          Say hello — your first message starts the conversation.
+                        </p>
+                      ) : null}
+                    </Stack>
+                    <form className="hw-messages-app__composer" onSubmit={onSend}>
+                      <label className="screen-reader-text" htmlFor="hw-messages-app-body">
+                        Message
+                      </label>
+                      <textarea
+                        id="hw-messages-app-body"
+                        rows={1}
+                        maxLength={2000}
+                        value={draft}
+                        placeholder="Write a message…"
+                        onChange={(ev) => setDraft(ev.target.value)}
+                        disabled={sending}
+                      />
+                      <Button type="submit" variant="primary" disabled={sending || !draft.trim()}>
+                        {sending ? "Sending…" : "Send"}
+                      </Button>
+                    </form>
+                  </>
+                )}
+              </section>
+            </div>
+          </div>
         </div>
       </Stage>
       <EmberField density="sparse" className="hw-messages-app__embers" />
