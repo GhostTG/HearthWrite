@@ -532,8 +532,25 @@ if (!function_exists('hw_community_render_topics_panel')) {
                         </p>
                     <?php else : ?>
                         <?php if ($is_platform) : ?>
-                            <h2 class="hw-community__title"><?php echo esc_html__('Tell us what\'s not working.', 'default'); ?></h2>
-                            <p class="hw-community__lede"><?php echo esc_html__('Every suggestion here goes to the team that ships it. Upvote what you\'d want fixed first — the ranking is what we build from next.', 'default'); ?></p>
+                            <div class="hw-suggestions__hero-head">
+                                <div class="hw-suggestions__hero-text">
+                                <h2 class="hw-community__title"><?php echo esc_html__('Tell us what\'s not working.', 'default'); ?></h2>
+                                <p class="hw-community__lede"><?php echo esc_html__('Every suggestion here goes to the team that ships it. Upvote what you\'d want fixed first — the ranking is what we build from next.', 'default'); ?></p>
+                            </div>
+                            <span class="hw-suggestions__hero-bug" aria-hidden="true">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none" focusable="false">
+                                    <ellipse cx="48" cy="52" rx="16" ry="22" stroke="currentColor" stroke-width="2.2" fill="rgba(184,92,58,0.08)"/>
+                                    <ellipse cx="48" cy="28" rx="11" ry="10" stroke="currentColor" stroke-width="2.2" fill="rgba(184,92,58,0.12)"/>
+                                    <path d="M37 24c-6-8-14-10-18-9M59 24c6-8 14-10 18-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    <circle cx="43.5" cy="26.5" r="1.6" fill="currentColor"/>
+                                    <circle cx="52.5" cy="26.5" r="1.6" fill="currentColor"/>
+                                    <path d="M32 44c-10-2-16 4-18 10M64 44c10-2 16 4 18 10M31 58c-11 1-16 8-16 14M65 58c11 1 16 8 16 14M34 72c-8 6-10 12-9 16M62 72c8 6 10 12 9 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    <path d="M48 38v28M40 46h16M39 56h18M41 66h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+                                    <path d="M34 48c-3-8 0-16 6-20M62 48c3-8 0-16-6-20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/>
+                                </svg>
+                            </span>
+                        </div>
+
                         <?php else : ?>
                         <p class="hw-community__kicker"><?php
                             if ($compact) {
