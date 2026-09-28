@@ -318,3 +318,17 @@
     transform: translate3d(0, -8px, 0) rotate(var(--e-rot, 0deg));
   }
 }
+
+/* Page-shell sparse hearth: density=dense (~24 edge-biased) + motion=hearth
+   (shared --hearth visual/animation). Keep behind app content. Not the
+   16-particle Best Story / Popular HEARTH set. */
+.hw-ember-field.hw-ember-field--dense.hw-ember-field--hearth.hw-collections-app__embers,
+.hw-ember-field.hw-ember-field--dense.hw-ember-field--hearth.hw-communities-app__embers,
+.hw-ember-field.hw-ember-field--dense.hw-ember-field--hearth.hw-explore-app__embers,
+.hw-ember-field.hw-ember-field--dense.hw-ember-field--hearth.hw-feed-app__embers,
+.hw-ember-field.hw-ember-field--dense.hw-ember-field--hearth.hw-library-app__embers,
+.hw-ember-field.hw-ember-field--dense.hw-ember-field--hearth.hw-messages-app__embers,
+.hw-ember-field.hw-ember-field--dense.hw-ember-field--hearth.hw-notifications-app__embers,
+.hw-ember-field.hw-ember-field--dense.hw-ember-field--hearth.hw-home-cta__embers {
+  z-index: 0;
+}

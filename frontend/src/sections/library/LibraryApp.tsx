@@ -573,7 +573,7 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
           ) : null}
         </section>
       </Stage>
-      <EmberField density="dense" className="hw-library-app__embers" />
+      <EmberField density="dense" motion="hearth" className="hw-library-app__embers" />
 
       <PhoneSheet open={sortOpen} title="Sort" onClose={() => setSortOpen(false)}>
         <div className="hw-library-app__sort-options" role="listbox" aria-label="Sort stories">

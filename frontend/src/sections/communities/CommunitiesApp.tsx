@@ -946,7 +946,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
           )
         : null}
 
-      <EmberField density="dense" className="hw-communities-app__embers" />
+      <EmberField density="dense" motion="hearth" className="hw-communities-app__embers" />
 
       {toast ? (
         <div
