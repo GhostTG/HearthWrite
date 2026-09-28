@@ -1,0 +1,425 @@
+<?php
+/**
+ * Public Terms of Service + Privacy Policy pages (P-LEGAL).
+ *
+ * Source of truth: docs/legal/TERMS.md and docs/legal/PRIVACY.md
+ * Shortcodes: [hearthwrite_terms] [hearthwrite_privacy]
+ * Auto-ensures WP pages at /terms/ and /privacy/.
+ */
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+if (!function_exists('hw_legal_docs_dir')) {
+    function hw_legal_docs_dir() {
+        return trailingslashit(ABSPATH) . 'docs/legal/';
+    }
+}
+
+if (!function_exists('hw_legal_contact_email')) {
+    function hw_legal_contact_email() {
+        return 'support@hearthwrite.com';
+    }
+}
+
+if (!function_exists('hw_legal_urls')) {
+    function hw_legal_urls() {
+        $terms = function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('terms', '/terms/')
+            : home_url('/terms/');
+        $privacy = function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('privacy', '/privacy/')
+            : home_url('/privacy/');
+        return [
+            'terms' => $terms,
+            'privacy' => $privacy,
+        ];
+    }
+}
+
+if (!function_exists('hw_legal_is_page')) {
+    function hw_legal_is_page($which = 'any') {
+        if (!is_singular('page')) {
+            return false;
+        }
+        $post = get_queried_object();
+        if (!($post instanceof WP_Post)) {
+            return false;
+        }
+        $slug = (string) $post->post_name;
+        $content = (string) $post->post_content;
+        $is_terms = ($slug === 'terms' || has_shortcode($content, 'hearthwrite_terms'));
+        $is_privacy = ($slug === 'privacy' || has_shortcode($content, 'hearthwrite_privacy'));
+        if ($which === 'terms') {
+            return $is_terms;
+        }
+        if ($which === 'privacy') {
+            return $is_privacy;
+        }
+        return $is_terms || $is_privacy;
+    }
+}
+
+if (!function_exists('hw_legal_ensure_pages')) {
+    function hw_legal_ensure_pages() {
+        $version = 'p-legal-2026-09-28';
+        if (get_option('hw_legal_pages_v') === $version) {
+            return;
+        }
+
+        $defs = [
+            'terms' => [
+                'title' => 'Terms of Service',
+                'shortcode' => '[hearthwrite_terms]',
+                'tag' => 'hearthwrite_terms',
+            ],
+            'privacy' => [
+                'title' => 'Privacy Policy',
+                'shortcode' => '[hearthwrite_privacy]',
+                'tag' => 'hearthwrite_privacy',
+            ],
+        ];
+
+        foreach ($defs as $slug => $def) {
+            $existing = get_page_by_path($slug, OBJECT, 'page');
+            if ($existing instanceof WP_Post) {
+                $update = [
+                    'ID' => $existing->ID,
+                    'post_title' => $def['title'],
+                    'post_status' => 'publish',
+                ];
+                if (!has_shortcode((string) $existing->post_content, $def['tag'])) {
+                    $update['post_content'] = $def['shortcode'];
+                }
+                wp_update_post($update);
+                $page_id = (int) $existing->ID;
+            } else {
+                $inserted = wp_insert_post([
+                    'post_title' => $def['title'],
+                    'post_name' => $slug,
+                    'post_status' => 'publish',
+                    'post_type' => 'page',
+                    'post_content' => $def['shortcode'],
+                ], true);
+                if (is_wp_error($inserted) || !(int) $inserted) {
+                    continue;
+                }
+                $page_id = (int) $inserted;
+            }
+            update_option('hw_legal_' . $slug . '_page_id', $page_id);
+            if ($slug === 'privacy') {
+                update_option('wp_page_for_privacy_policy', $page_id);
+            }
+        }
+
+        update_option('hw_legal_pages_v', $version);
+    }
+}
+add_action('init', 'hw_legal_ensure_pages', 31);
+
+if (!function_exists('hw_legal_read_markdown')) {
+    function hw_legal_read_markdown($basename) {
+        $path = hw_legal_docs_dir() . $basename;
+        if (!is_readable($path)) {
+            return '';
+        }
+        $raw = file_get_contents($path);
+        return is_string($raw) ? $raw : '';
+    }
+}
+
+if (!function_exists('hw_legal_inline_format')) {
+    function hw_legal_inline_format($text) {
+        $text = (string) $text;
+        if ($text === '') {
+            return '';
+        }
+
+        // Split on bold / URL / email tokens; escape plain runs (UTF-8 safe).
+        $pattern = '/(\*\*(.+?)\*\*|https?:\/\/[^\s<>"\)]+|[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,})/is';
+        $parts = preg_split($pattern, $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if (!is_array($parts)) {
+            return esc_html($text);
+        }
+
+        $out = '';
+        $n = count($parts);
+        for ($i = 0; $i < $n; $i++) {
+            $chunk = $parts[$i];
+            if ($chunk === '' || $chunk === null) {
+                continue;
+            }
+            if (preg_match('/^\*\*(.+)\*\*$/s', $chunk, $m)) {
+                $out .= '<strong>' . esc_html($m[1]) . '</strong>';
+                // preg_split with capturing groups also emits the inner group — skip duplicate.
+                if (($i + 1) < $n && $parts[$i + 1] === $m[1]) {
+                    $i++;
+                }
+                continue;
+            }
+            if (preg_match('/^https?:\/\//i', $chunk)) {
+                $url = rtrim($chunk, '.,;:');
+                $out .= '<a href="' . esc_url($url) . '" rel="noopener noreferrer">' . esc_html($url) . '</a>';
+                continue;
+            }
+            if (preg_match('/^[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}$/i', $chunk)) {
+                $out .= '<a href="mailto:' . esc_attr($chunk) . '">' . esc_html($chunk) . '</a>';
+                continue;
+            }
+            $out .= esc_html($chunk);
+        }
+
+        return $out;
+    }
+}
+
+if (!function_exists('hw_legal_markdown_to_html')) {
+    function hw_legal_markdown_to_html($markdown) {
+        $markdown = str_replace(["\r\n", "\r"], "\n", (string) $markdown);
+        $lines = explode("\n", $markdown);
+        $html = '';
+        $in_list = false;
+        $para = [];
+
+        $flush_para = static function () use (&$para, &$html) {
+            if (!$para) {
+                return;
+            }
+            $joined = trim(implode(' ', $para));
+            $para = [];
+            if ($joined === '') {
+                return;
+            }
+            if (preg_match('/^\*\*[^*]+\*\*:/', $joined)) {
+                $html .= '<p class="hw-legal-doc__meta-line">' . hw_legal_inline_format($joined) . '</p>';
+                return;
+            }
+            $html .= '<p>' . hw_legal_inline_format($joined) . '</p>';
+        };
+
+        $close_list = static function () use (&$in_list, &$html) {
+            if ($in_list) {
+                $html .= '</ul>';
+                $in_list = false;
+            }
+        };
+
+        foreach ($lines as $line) {
+            $trim = rtrim($line);
+
+            if ($trim === '') {
+                $flush_para();
+                $close_list();
+                continue;
+            }
+
+            if (preg_match('/^(#{1,3})\s+(.+)$/', $trim, $m)) {
+                $flush_para();
+                $close_list();
+                $level = strlen($m[1]);
+                $tag = 'h' . $level;
+                $class = $level === 1 ? 'hw-legal-doc__title' : 'hw-legal-doc__heading';
+                $html .= '<' . $tag . ' class="' . esc_attr($class) . '">' . hw_legal_inline_format($m[2]) . '</' . $tag . '>';
+                continue;
+            }
+
+            if (preg_match('/^[-*]\s+(.+)$/', $trim, $m)) {
+                $flush_para();
+                if (!$in_list) {
+                    $html .= '<ul class="hw-legal-doc__list">';
+                    $in_list = true;
+                }
+                $html .= '<li>' . hw_legal_inline_format($m[1]) . '</li>';
+                continue;
+            }
+
+            $close_list();
+            if (substr($line, -2) === '  ' && preg_match('/^\*\*[^*]+\*\*:/', $trim)) {
+                $flush_para();
+                $html .= '<p class="hw-legal-doc__meta-line">' . hw_legal_inline_format(rtrim($trim)) . '</p>';
+                continue;
+            }
+            $para[] = $trim;
+        }
+
+        $flush_para();
+        $close_list();
+
+        return $html;
+    }
+}
+
+if (!function_exists('hw_legal_render_document')) {
+    function hw_legal_render_document($which) {
+        $which = $which === 'privacy' ? 'privacy' : 'terms';
+        $file = $which === 'privacy' ? 'PRIVACY.md' : 'TERMS.md';
+        $md = hw_legal_read_markdown($file);
+        $urls = hw_legal_urls();
+        $email = hw_legal_contact_email();
+        $other_label = $which === 'privacy' ? __('Terms of Service', 'default') : __('Privacy Policy', 'default');
+        $other_url = $which === 'privacy' ? $urls['terms'] : $urls['privacy'];
+
+        if ($md === '') {
+            return '<section class="hw-legal-doc" aria-label="' . esc_attr__('Legal document', 'default') . '">'
+                . '<p>' . esc_html__('This legal document is temporarily unavailable.', 'default') . '</p>'
+                . '</section>';
+        }
+
+        $body = hw_legal_markdown_to_html($md);
+
+        ob_start();
+        ?>
+        <article class="hw-legal-doc" data-hw-legal="<?php echo esc_attr($which); ?>">
+            <div class="hw-legal-doc__inner">
+                <nav class="hw-legal-doc__chrome" aria-label="<?php esc_attr_e('Legal documents', 'default'); ?>">
+                    <a class="hw-legal-doc__cross" href="<?php echo esc_url($other_url); ?>"><?php echo esc_html($other_label); ?></a>
+                    <span class="hw-legal-doc__chrome-sep" aria-hidden="true">&middot;</span>
+                    <a class="hw-legal-doc__mail" href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a>
+                </nav>
+                <div class="hw-legal-doc__prose">
+                    <?php echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                </div>
+                <footer class="hw-legal-doc__foot">
+                    <p>
+                        <a href="<?php echo esc_url($other_url); ?>"><?php echo esc_html($other_label); ?></a>
+                        <span aria-hidden="true"> &middot; </span>
+                        <a href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a>
+                    </p>
+                </footer>
+            </div>
+        </article>
+        <?php
+        return (string) ob_get_clean();
+    }
+}
+
+if (!function_exists('hw_legal_shortcode_terms')) {
+    function hw_legal_shortcode_terms() {
+        return hw_legal_render_document('terms');
+    }
+}
+add_shortcode('hearthwrite_terms', 'hw_legal_shortcode_terms');
+
+if (!function_exists('hw_legal_shortcode_privacy')) {
+    function hw_legal_shortcode_privacy() {
+        return hw_legal_render_document('privacy');
+    }
+}
+add_shortcode('hearthwrite_privacy', 'hw_legal_shortcode_privacy');
+
+if (!function_exists('hw_legal_enqueue_assets')) {
+    function hw_legal_enqueue_assets() {
+        if (is_admin()) {
+            return;
+        }
+        $dir = trailingslashit(get_stylesheet_directory());
+        $uri = trailingslashit(get_stylesheet_directory_uri());
+        $css = $dir . 'CSS/HearthWriteLegal.css';
+        if (!is_readable($css)) {
+            return;
+        }
+        $deps = [];
+        $fe = $dir . 'CSS/HearthWriteFrontendTokens.css';
+        if (is_readable($fe)) {
+            if (!wp_style_is('kchw-hw-frontend-tokens', 'enqueued') && !wp_style_is('kchw-hw-frontend-tokens', 'registered')) {
+                wp_enqueue_style(
+                    'kchw-hw-frontend-tokens',
+                    $uri . 'CSS/HearthWriteFrontendTokens.css',
+                    [],
+                    (string) filemtime($fe)
+                );
+            }
+            $deps[] = 'kchw-hw-frontend-tokens';
+        }
+        // After GlobalNav (pri 99) so footer-band canvas paint wins over transparent chrome seams.
+        foreach (['kchw-hw-global-nav', 'kchw-hw-theme-packs'] as $handle) {
+            if (wp_style_is($handle, 'enqueued') || wp_style_is($handle, 'registered')) {
+                $deps[] = $handle;
+            }
+        }
+        wp_enqueue_style(
+            'hw-legal',
+            $uri . 'CSS/HearthWriteLegal.css',
+            $deps,
+            (string) filemtime($css)
+        );
+    }
+}
+add_action('wp_enqueue_scripts', 'hw_legal_enqueue_assets', 110);
+
+add_filter('body_class', static function ($classes) {
+    if (!function_exists('hw_legal_is_page') || !hw_legal_is_page()) {
+        return $classes;
+    }
+    $classes[] = 'hw-legal-page';
+    $classes[] = 'hw-hide-entry-title';
+    return $classes;
+});
+
+if (!function_exists('hw_legal_footer_html')) {
+    function hw_legal_footer_html() {
+        $urls = hw_legal_urls();
+        $email = hw_legal_contact_email();
+        echo '<nav class="hw-legal-footer" aria-label="' . esc_attr__('Legal', 'default') . '">';
+        echo '<a class="hw-legal-footer__link" href="' . esc_url($urls['terms']) . '">' . esc_html__('Terms of Service', 'default') . '</a>';
+        echo '<span class="hw-legal-footer__sep" aria-hidden="true">&middot;</span>';
+        echo '<a class="hw-legal-footer__link" href="' . esc_url($urls['privacy']) . '">' . esc_html__('Privacy Policy', 'default') . '</a>';
+        echo '<span class="hw-legal-footer__sep" aria-hidden="true">&middot;</span>';
+        echo '<a class="hw-legal-footer__link" href="mailto:' . esc_attr($email) . '">' . esc_html($email) . '</a>';
+        echo '</nav>';
+    }
+}
+add_action('kadence_footer_html', 'hw_legal_footer_html', 20);
+
+if (!function_exists('hw_legal_strip_theme_credit')) {
+    /**
+     * Remove Kadence {theme-credit} placeholder (and expanded credit HTML if present).
+     * Keeps {copyright} {year} {site-title} and any custom footer HTML.
+     */
+    function hw_legal_strip_theme_credit($content) {
+        if (!is_string($content) || $content === '') {
+            return $content;
+        }
+        $content = str_replace('{theme-credit}', '', $content);
+        // Belt: expanded credit if a saved theme_mod already replaced the placeholder.
+        $stripped = preg_replace(
+            '#\s*[-]?\s*WordPress Theme by\s*<a[^>]*kadencewp\.com[^>]*>.*?</a>#i',
+            '',
+            $content
+        );
+        if (is_string($stripped)) {
+            $content = $stripped;
+        }
+        $stripped = preg_replace(
+            '#\s*<a[^>]*href=["\'][^"\']*kadencewp\.com[^"\']*["\'][^>]*>.*?</a>#i',
+            '',
+            $content
+        );
+        if (is_string($stripped)) {
+            $content = $stripped;
+        }
+        $content = trim(preg_replace('/[ \t]+/', ' ', $content));
+        return $content;
+    }
+}
+
+if (!function_exists('hw_legal_replace_kadence_credit')) {
+    function hw_legal_replace_kadence_credit($content) {
+        return hw_legal_strip_theme_credit($content);
+    }
+}
+add_filter('theme_mod_footer_html_content', 'hw_legal_replace_kadence_credit');
+
+/**
+ * Kadence option() falls back to defaults when footer_html_content is unset.
+ * That path bypasses theme_mod_* filters, so strip credit from defaults too.
+ */
+add_filter('kadence_theme_options_defaults', static function ($defaults) {
+    if (!is_array($defaults)) {
+        return $defaults;
+    }
+    if (isset($defaults['footer_html_content']) && is_string($defaults['footer_html_content'])) {
+        $defaults['footer_html_content'] = hw_legal_strip_theme_credit($defaults['footer_html_content']);
+    }
+    return $defaults;
+});
