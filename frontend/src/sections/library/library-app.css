@@ -241,7 +241,7 @@
 .hw-library-app__embers.hw-ember-field {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 0;
   width: auto;
   height: auto;
   pointer-events: none;
