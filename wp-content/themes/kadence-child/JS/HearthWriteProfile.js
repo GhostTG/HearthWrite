@@ -249,49 +249,50 @@
     /* ignore */
   }
 
-  if (root.getAttribute('data-self') !== '1') return;
+  function applyProfileMode(next) {
+    root.setAttribute('data-display-mode', next);
+    root.classList.toggle('hw-profile--author', next === 'author');
+    root.classList.toggle('hw-profile--reader', next === 'reader');
 
+    root.querySelectorAll('[data-hw-profile-mode]').forEach(function (b) {
+      var on = b.getAttribute('data-hw-profile-mode') === next;
+      b.classList.toggle('is-active', on);
+      b.disabled = false;
+    });
+
+    var pill = root.querySelector('[data-hw-role-pill]');
+    if (pill) {
+      pill.textContent = next === 'author' ? 'AUTHOR' : 'READER';
+      pill.classList.toggle('hw-profile__role-pill--author', next === 'author');
+      pill.classList.toggle('hw-profile__role-pill--reader', next === 'reader');
+    }
+
+    var grid = root.querySelector('[data-hw-overview-grid]');
+    if (grid) {
+      grid.classList.toggle('hw-profile__overview-grid--author', next === 'author');
+      grid.classList.toggle('hw-profile__overview-grid--reader', next === 'reader');
+    }
+
+    // Leaving author mode while on Stories → Overview.
+    if (next === 'reader') {
+      var storiesPanel = root.querySelector('[data-panel="stories"].is-active');
+      if (storiesPanel) {
+        activateTab('overview');
+      }
+    }
+  }
+
+  // Reader/Author switch: visitors toggle the subject's dual panes client-side;
+  // only the profile owner persists preference via AJAX.
   root.querySelectorAll('[data-hw-profile-mode]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var mode = btn.getAttribute('data-hw-profile-mode');
       if (!mode || mode === root.getAttribute('data-display-mode')) return;
+      var isSelf = root.getAttribute('data-self') === '1';
 
-      function applyMode(next) {
-        root.setAttribute('data-display-mode', next);
-        root.classList.toggle('hw-profile--author', next === 'author');
-        root.classList.toggle('hw-profile--reader', next === 'reader');
-
-        root.querySelectorAll('[data-hw-profile-mode]').forEach(function (b) {
-          var on = b.getAttribute('data-hw-profile-mode') === next;
-          b.classList.toggle('is-active', on);
-          b.disabled = false;
-        });
-
-        var pill = root.querySelector('[data-hw-role-pill]');
-        if (pill) {
-          pill.textContent = next === 'author' ? 'AUTHOR' : 'READER';
-          pill.classList.toggle('hw-profile__role-pill--author', next === 'author');
-          pill.classList.toggle('hw-profile__role-pill--reader', next === 'reader');
-        }
-
-        var grid = root.querySelector('[data-hw-overview-grid]');
-        if (grid) {
-          grid.classList.toggle('hw-profile__overview-grid--author', next === 'author');
-          grid.classList.toggle('hw-profile__overview-grid--reader', next === 'reader');
-        }
-
-        // Leaving author mode while on Stories → Overview.
-        if (next === 'reader') {
-          var storiesPanel = root.querySelector('[data-panel="stories"].is-active');
-          if (storiesPanel) {
-            activateTab('overview');
-          }
-        }
-      }
-
-      // Instant client switch when both panes are present.
       if (root.getAttribute('data-dual-mode') === '1') {
-        applyMode(mode);
+        applyProfileMode(mode);
+        if (!isSelf) return;
         var fdFast = new FormData();
         fdFast.append('action', 'hw_profile_set_display_mode');
         fdFast.append('nonce', root.getAttribute('data-nonce') || '');
@@ -303,6 +304,8 @@
         }).catch(function () {});
         return;
       }
+
+      if (!isSelf) return;
 
       var fd = new FormData();
       fd.append('action', 'hw_profile_set_display_mode');
@@ -331,6 +334,8 @@
         });
     });
   });
+
+  if (root.getAttribute('data-self') !== '1') return;
 
   var customize = root.querySelector('[data-hw-profile-customize]');
   var customizeBackdrop = root.querySelector('[data-hw-profile-customize-backdrop]');

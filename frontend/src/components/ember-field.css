@@ -318,3 +318,9 @@
     transform: translate3d(0, -8px, 0) rotate(var(--e-rot, 0deg));
   }
 }
+
+/* Sparse + hearth sit behind content. Per-app __embers rules also use z-index: 0. */
+.hw-ember-field--sparse {
+  z-index: 0;
+}
+

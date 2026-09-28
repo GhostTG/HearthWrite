@@ -61,6 +61,24 @@ const PANEL: readonly EmberParticle[] = [
   { id: "p10", kind: "ash", top: "88%", left: "38%", w: 3.5, h: 3.5, delay: "3s", duration: 25, driftX: 2, driftY: -20, rotate: -8, tone: "ash" },
 ];
 
+
+/**
+ * Site-wide sparse hearth — fewer/larger glow shapes than HEARTH (16).
+ * Warm tones + rise/flicker timing baked in. Used by Surface tone=hearth
+ * default and page shells. Best Story / Popular keep HEARTH via density=hearth.
+ */
+const SPARSE_HEARTH: readonly EmberParticle[] = [
+  { id: "s1", kind: "glow", top: "12%", left: "6%", w: 11, h: 14, delay: "0s", duration: 4.6, driftX: 5, driftY: -88, rotate: -6, tone: "ember" },
+  { id: "s2", kind: "pin", top: "18%", left: "88%", w: 9, h: 12, delay: "0.8s", duration: 4.2, driftX: -6, driftY: -82, rotate: 10, tone: "copper" },
+  { id: "s3", kind: "fleck", top: "38%", left: "4%", w: 7, h: 12, delay: "1.5s", duration: 5.0, driftX: 7, driftY: -94, rotate: 18, tone: "terracotta" },
+  { id: "s4", kind: "glow", top: "42%", left: "92%", w: 12, h: 15, delay: "0.4s", duration: 4.8, driftX: -5, driftY: -90, rotate: -8, tone: "ember" },
+  { id: "s5", kind: "pin", top: "58%", left: "10%", w: 8, h: 11, delay: "2.1s", duration: 4.0, driftX: 6, driftY: -78, rotate: 4, tone: "peach" },
+  { id: "s6", kind: "glow", top: "62%", left: "78%", w: 11, h: 14, delay: "1.2s", duration: 5.1, driftX: -7, driftY: -96, rotate: 6, tone: "ember" },
+  { id: "s7", kind: "fleck", top: "78%", left: "18%", w: 7, h: 13, delay: "0.6s", duration: 4.4, driftX: 8, driftY: -84, rotate: -14, tone: "copper" },
+  { id: "s8", kind: "pin", top: "84%", left: "86%", w: 9, h: 12, delay: "1.8s", duration: 4.7, driftX: -4, driftY: -88, rotate: 12, tone: "peach" },
+  { id: "s9", kind: "glow", top: "28%", left: "48%", w: 10, h: 13, delay: "2.4s", duration: 5.2, driftX: 3, driftY: -100, rotate: -4, tone: "ember" },
+];
+
 /** Best Story / Popular hearth — even 4×4 scatter across the surface, then rise. */
 const HEARTH: readonly EmberParticle[] = [
   { id: "h1", kind: "glow", top: "22%", left: "8%", w: 12, h: 16, delay: "0s", duration: 4.4, driftX: 4, driftY: -86, rotate: -6, tone: "ember" },
@@ -82,7 +100,20 @@ const HEARTH: readonly EmberParticle[] = [
 ];
 
 type EmberFieldProps = {
-  density?: "dense" | "panel" | "hearth";
+  /**
+   * Particle count + layout set.
+   * - dense: tiny edge-biased pins (legacy page overlay without hearth look)
+   * - panel: tiny panel pins (legacy)
+   * - sparse: site-wide sparse hearth (9 larger glow shapes + rise/flicker)
+   * - hearth: Best Story / Popular packed 16-particle set (unchanged)
+   */
+  density?: "dense" | "panel" | "sparse" | "hearth";
+  /**
+   * Compat: motion="hearth" with dense/panel selects the sparse hearth particle
+   * set (not tiny pins with only timing remapped). Prefer density="sparse".
+   * Ignored when density is already "sparse" or "hearth".
+   */
+  motion?: "default" | "hearth";
   className?: string;
 };
 
@@ -100,13 +131,41 @@ function styleOf(p: EmberParticle): CSSProperties {
   };
 }
 
-export function EmberField({ density = "panel", className = "" }: EmberFieldProps) {
-  const particles = density === "dense" ? DENSE : density === "hearth" ? HEARTH : PANEL;
+function resolveParticles(
+  density: NonNullable<EmberFieldProps["density"]>,
+  motion: NonNullable<EmberFieldProps["motion"]>,
+): { particles: readonly EmberParticle[]; densityClass: string; hearthVisual: boolean } {
+  if (density === "hearth") {
+    return { particles: HEARTH, densityClass: "hearth", hearthVisual: true };
+  }
+  // sparse density, or legacy motion=hearth on dense/panel → real sparse hearth DESIGN
+  if (density === "sparse" || motion === "hearth") {
+    return { particles: SPARSE_HEARTH, densityClass: "sparse", hearthVisual: true };
+  }
+  if (density === "dense") {
+    return { particles: DENSE, densityClass: "dense", hearthVisual: false };
+  }
+  return { particles: PANEL, densityClass: "panel", hearthVisual: false };
+}
+
+export function EmberField({
+  density = "panel",
+  motion = "default",
+  className = "",
+}: EmberFieldProps) {
+  const { particles, densityClass, hearthVisual } = resolveParticles(density, motion);
+  const classNames = [
+    "hw-ember-field",
+    `hw-ember-field--${densityClass}`,
+    // hearth density already emits --hearth; sparse needs the shared visual/animation CSS
+    hearthVisual && densityClass !== "hearth" ? "hw-ember-field--hearth" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <div
-      className={`hw-ember-field hw-ember-field--${density} ${className}`.trim()}
-      aria-hidden="true"
-    >
+    <div className={classNames} aria-hidden="true">
       {particles.map((p) => (
         <span
           key={p.id}

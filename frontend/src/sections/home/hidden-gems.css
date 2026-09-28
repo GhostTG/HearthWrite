@@ -24,8 +24,10 @@
  * When parent is a flex slot, height:100% fills the remaining column.
  */
 .hw-hidden-gems__panel {
-  --hw-gem-panel-pad: 0;
+  --hw-gem-panel-pad: 0.75rem;
   --hw-gem-panel-h: 26rem;
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 1.25rem;
@@ -36,14 +38,102 @@
   min-height: 0;
   max-height: none;
   padding: var(--hw-gem-panel-pad);
-  border-radius: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--hw-border) 62%, #c9a882 38%);
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--hw-elevated, #fffaf4) 90%, #f0e2d0 10%) 0%,
+      color-mix(in srgb, var(--hw-elevated, #fffaf4) 97%, transparent 3%) 100%
+    );
+  box-shadow:
+    0 12px 28px rgba(33, 27, 22, 0.08),
+    0 0 0 1px color-mix(in srgb, #c9a882 18%, transparent),
+    inset 0 1px 0 rgba(255, 248, 239, 0.42);
   overflow: hidden;
 }
 
-.hw-hidden-gems__panel--empty {
+/* Subtle twinkling sparkles on the gems card shell (not individual story cards). */
+.hw-hidden-gems__sparkles {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+}
+
+/* 4-point star (clip-path) + 45deg-rotated secondary = clear multi-ray glint */
+.hw-hidden-gems__sparkle {
+  --hw-sparkle-size: 0.4rem;
+  --hw-sparkle-star: polygon(
+    50% 0%,
+    58% 42%,
+    100% 50%,
+    58% 58%,
+    50% 100%,
+    42% 58%,
+    0% 50%,
+    42% 42%
+  );
+  position: absolute;
+  width: var(--hw-sparkle-size);
+  height: var(--hw-sparkle-size);
+  opacity: 0;
+  animation: hw-gem-sparkle 5.6s ease-in-out infinite;
+  background: transparent;
+  filter: drop-shadow(0 0 0.28rem color-mix(in srgb, #ffe8c8 55%, transparent))
+    drop-shadow(0 0 0.08rem rgba(255, 248, 239, 0.7));
+}
+
+.hw-hidden-gems__sparkle::before,
+.hw-hidden-gems__sparkle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  background: color-mix(in srgb, #fff8ef 88%, #c9a882 12%);
+  clip-path: var(--hw-sparkle-star);
+}
+
+/* Primary 4-point star */
+.hw-hidden-gems__sparkle::before {
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0.2rem color-mix(in srgb, #fff8ef 60%, transparent);
+}
+
+/* Secondary arms at 45deg  - reads as 8-ray sparkle / clearer star */
+.hw-hidden-gems__sparkle::after {
+  width: 68%;
+  height: 68%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  opacity: 0.9;
+  background: color-mix(in srgb, #fff8ef 78%, #c9a882 22%);
+}
+
+/* Positions around shell edges  - avoid covering title/excerpt body */
+.hw-hidden-gems__sparkle:nth-child(1) { top: 11%; left: 7%; animation-delay: 0s; animation-duration: 5.2s; }
+.hw-hidden-gems__sparkle:nth-child(2) { top: 18%; right: 9%; left: auto; animation-delay: 1.1s; animation-duration: 6.1s; }
+.hw-hidden-gems__sparkle:nth-child(3) { top: 42%; left: 3.5%; animation-delay: 2.4s; animation-duration: 5.8s; --hw-sparkle-size: 0.32rem; }
+.hw-hidden-gems__sparkle:nth-child(4) { bottom: 22%; right: 6%; top: auto; left: auto; animation-delay: 0.7s; animation-duration: 6.4s; }
+.hw-hidden-gems__sparkle:nth-child(5) { bottom: 12%; left: 28%; top: auto; animation-delay: 3.2s; animation-duration: 5.4s; --hw-sparkle-size: 0.28rem; }
+.hw-hidden-gems__sparkle:nth-child(6) { top: 8%; left: 48%; animation-delay: 1.8s; animation-duration: 7s; --hw-sparkle-size: 0.34rem; }
+.hw-hidden-gems__sparkle:nth-child(7) { bottom: 36%; right: 14%; top: auto; left: auto; animation-delay: 4.1s; animation-duration: 5.9s; --hw-sparkle-size: 0.26rem; }
+.hw-hidden-gems__sparkle:nth-child(8) { top: 28%; right: 22%; left: auto; animation-delay: 2.9s; animation-duration: 6.5s; --hw-sparkle-size: 0.3rem; }
+.hw-hidden-gems__sparkle:nth-child(9) { bottom: 8%; left: 8%; top: auto; animation-delay: 0.4s; animation-duration: 5.7s; --hw-sparkle-size: 0.24rem; }
+.hw-hidden-gems__sparkle:nth-child(10) { top: 55%; left: 12%; animation-delay: 3.6s; animation-duration: 6.2s; --hw-sparkle-size: 0.28rem; }
+
+@keyframes hw-gem-sparkle {
+  0%, 100% { opacity: 0; transform: scale(0.55); }
+  12% { opacity: 0.28; transform: scale(0.75); }
+  28% { opacity: 1; transform: scale(1); }
+  42% { opacity: 0.5; transform: scale(0.92); }
+  58% { opacity: 0; transform: scale(0.55); }
+  /* long quiet tail so they rarely overlap */
+}\r\n\r\n.hw-hidden-gems__panel--empty {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -165,7 +255,7 @@
   font-size: clamp(1.2rem, 1.05rem + 0.55vw, 1.55rem);
   line-height: 1.2;
   letter-spacing: -0.02em;
-  /* Allow long titles to wrap fully — no line clamp. */
+  /* Allow long titles to wrap fully - no line clamp. */
   overflow: visible;
   display: block;
 }
@@ -225,7 +315,7 @@
 
 @media (max-width: 980px) {
   .hw-hidden-gems__panel {
-    --hw-gem-panel-pad: 0;
+    --hw-gem-panel-pad: 0.7rem;
     --hw-gem-panel-h: 24rem;
   }
 }
@@ -249,11 +339,11 @@
   }
 
   .hw-hidden-gems__panel {
-    --hw-gem-panel-pad: 0;
+    --hw-gem-panel-pad: 0.55rem;
     --hw-gem-panel-h: auto;
     display: grid;
     grid-template-columns: 8.5rem minmax(0, 1fr);
-    position: static;
+    position: relative;
     padding-top: 0;
     grid-template-areas:
       "cover copy";
@@ -381,5 +471,10 @@
   .hw-hidden-gems__thumb,
   .hw-hidden-gems__feature-cover {
     transition: none;
+  }
+
+  .hw-hidden-gems__sparkle {
+    animation: none;
+    opacity: 0; /* no motion - hide twinkles; shell chrome stays */
   }
 }

@@ -570,29 +570,8 @@ if (!function_exists('hw_social_community_dto')) {
                 'Critique the work, not the writer.',
             ];
         }
-        // Demo member counts for empty seeded rooms (visual QA).
+        // Real membership tally only - never invent demo K-counts for seeded rooms.
         $member_count = (int) ($row['member_count'] ?? 0);
-        if ($member_count <= 0 && !empty($settings['seeded'])) {
-            $demo = [
-                'fantasy-writers' => 12400,
-                'science-fiction' => 9800,
-                'writing-critique' => 5400,
-                'romance-writers' => 7600,
-                'worldbuilding' => 4100,
-                'horror-writers' => 3200,
-                'short-story-writers' => 2900,
-                'poetry-circle' => 1800,
-                'character-craft' => 2600,
-                'writing-prompts' => 5100,
-                'indie-authors' => 3700,
-                'readers-lounge' => 8900,
-                'cozy-corner' => 2200,
-            ];
-            $slug = (string) ($row['slug'] ?? '');
-            if (isset($demo[$slug])) {
-                $member_count = $demo[$slug];
-            }
-        }
         $joined = false;
         $role = '';
         $muted_until = null;
@@ -622,7 +601,7 @@ if (!function_exists('hw_social_community_dto')) {
             'role' => $role,
             'muted_until' => $muted_until,
             'url' => home_url('/communities/?hw_community=' . rawurlencode((string) ($row['slug'] ?? ''))),
-            'last_active_at' => (string) ($row['last_active_at'] ?? $row['updated_at'] ?? $row['created_at'] ?? ''),
+            'last_active_at' => (string) ($row['last_active_at'] ?? ''),
         ];
     }
 }

@@ -240,7 +240,7 @@ export function CollectionsApp({ payload }: CollectionsAppProps) {
         ) : null}
 
       </Stage>
-      <EmberField density="dense" className="hw-collections-app__embers" />
+      <EmberField density="sparse" className="hw-collections-app__embers" />
 
       {toast ? (
         <div

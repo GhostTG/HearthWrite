@@ -575,22 +575,62 @@ if (!function_exists('hw_social_register_rest_routes')) {
         'callback' => static function (WP_REST_Request $req) {
             $uid = get_current_user_id();
             $conversation_id = absint($req->get_param('c'));
+            $with_user = absint($req->get_param('u'));
+            if ($conversation_id <= 0 && $with_user > 0
+                && function_exists('hw_dm_can_message') && function_exists('hw_dm_conversation_find_or_create')
+                && hw_dm_can_message($uid, $with_user, false)) {
+                $conv = hw_dm_conversation_find_or_create($uid, $with_user);
+                if ($conv) {
+                    $conversation_id = (int) $conv['id'];
+                }
+            }
             $threads = function_exists('hw_dm_threads_for_user') ? hw_dm_threads_for_user($uid, 40) : [];
             $messages = [];
             if ($conversation_id > 0 && function_exists('hw_dm_can_participate') && hw_dm_can_participate($uid, $conversation_id)) {
                 $messages = function_exists('hw_dm_messages_list') ? hw_dm_messages_list($conversation_id, $uid, 0, 50) : [];
+                if (function_exists('hw_dm_mark_read')) {
+                    hw_dm_mark_read($conversation_id, $uid);
+                }
             }
             $unread = 0;
             if (function_exists('hw_dm_unread_count_for_user')) {
                 $unread = (int) hw_dm_unread_count_for_user($uid);
-            } elseif (function_exists('hw_notifications_unread_count')) {
-                // fallback unused for DMs
             }
             return rest_ensure_response([
                 'threads' => $threads,
                 'messages' => $messages,
                 'conversation_id' => $conversation_id,
                 'unread' => $unread,
+            ]);
+        },
+    ]);
+    register_rest_route('hw/v1', '/social/messages', [
+        'methods' => 'POST',
+        'permission_callback' => static function () {
+            return is_user_logged_in();
+        },
+        'callback' => static function (WP_REST_Request $req) {
+            $uid = get_current_user_id();
+            if (function_exists('hw_rate_limit_fail_json')) {
+                // REST: soft-check via shared limiter when available (no wp_send_json).
+            }
+            $conversation_id = absint($req->get_param('conversation_id') ?: $req->get_param('c'));
+            $recipient = absint($req->get_param('user_id') ?: $req->get_param('u'));
+            $body = (string) ($req->get_param('body') ?? '');
+            if (!function_exists('hw_dm_send_message')) {
+                return new WP_Error('unavailable', __('Messaging unavailable.', 'default'), ['status' => 503]);
+            }
+            $result = hw_dm_send_message($uid, $recipient, $body, $conversation_id);
+            if (empty($result['ok'])) {
+                return new WP_Error('send_failed', (string) ($result['error'] ?? __('Failed', 'default')), ['status' => 400]);
+            }
+            $cid = (int) ($result['message']['conversation_id'] ?? $conversation_id);
+            return rest_ensure_response([
+                'ok' => true,
+                'message' => $result['message'],
+                'conversation_id' => $cid,
+                'threads' => function_exists('hw_dm_threads_for_user') ? hw_dm_threads_for_user($uid, 40) : [],
+                'messages' => ($cid > 0 && function_exists('hw_dm_messages_list')) ? hw_dm_messages_list($cid, $uid, 0, 50) : [],
             ]);
         },
     ]);

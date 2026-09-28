@@ -1,4 +1,3 @@
-import { EmberField } from "../../components/EmberField";
 import { Button } from "../../primitives/Button";
 import { Stack } from "../../primitives/Stack";
 import { Surface } from "../../primitives/Surface";
@@ -71,9 +70,9 @@ function CommunityCtaTexture() {
 export function CommunityCta({ cta }: CommunityCtaProps) {
   return (
     <section data-hw-section="home.cta" className="hw-motif-flow">
+      {/* Surface tone=hearth defaults to sparse hearth — no second EmberField */}
       <Surface tone="hearth" className="hw-home-cta">
         <CommunityCtaTexture />
-        <EmberField density="dense" className="hw-home-cta__embers" />
         <Stack gap="md" className="hw-home-cta__copy">
           <Text variant="title" as="h2" className="hw-home-cta__title">
             {cta.title}

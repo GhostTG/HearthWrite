@@ -30,10 +30,6 @@
   opacity: 0.9;
 }
 
-.hw-home-cta__embers.hw-ember-field {
-  z-index: 1;
-  opacity: 0.85;
-}
 
 .hw-home-cta__copy,
 .hw-home-cta__button {
@@ -94,8 +90,3 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hw-home-cta__embers {
-    display: none;
-  }
-}

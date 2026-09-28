@@ -199,7 +199,7 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
             </Button>
           </Surface>
         </Stage>
-        <EmberField density="dense" className="hw-notifications-app__embers" />
+        <EmberField density="sparse" className="hw-notifications-app__embers" />
       </div>
     );
   }
@@ -279,7 +279,7 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
           </Stack>
         )}
       </Stage>
-      <EmberField density="dense" className="hw-notifications-app__embers" />
+      <EmberField density="sparse" className="hw-notifications-app__embers" />
     </div>
   );
 }

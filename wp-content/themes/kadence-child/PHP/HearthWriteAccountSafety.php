@@ -127,6 +127,19 @@ if (!function_exists('hw_account_content_meta_query_clauses')) {
  * ---------------------------------------------------------------------- */
 
 if (!function_exists('hw_account_email_is_verified')) {
+    /**
+     * Whether the user may pass email-verification gates (import, create chapter,
+     * peer callings, etc.).
+     *
+     * - Admins always pass.
+     * - Meta `1` = verified.
+     * - Empty meta = grandfathered (pre-gate accounts).
+     * - Meta `0` = unverified: hard-block only when outbound mail is configured
+     *   so a verify path exists. When mail is unconfigured (closed-beta / no
+     *   SMTP), treat as unlocked so create/import match product copy that the
+     *   user can keep using Hearthwrite. Enabling mail later re-hardens gates
+     *   for still-unverified users without permanently setting verified=1.
+     */
     function hw_account_email_is_verified($user_id = 0) {
         $user_id = absint($user_id) ?: get_current_user_id();
         if ($user_id <= 0) {
@@ -140,6 +153,12 @@ if (!function_exists('hw_account_email_is_verified')) {
             return true;
         }
         if ($flag === '0') {
+            // Soft unlock while outbound mail cannot deliver a verify link.
+            if (function_exists('hw_account_outbound_mail_configured')
+                && !hw_account_outbound_mail_configured()
+            ) {
+                return true;
+            }
             return false;
         }
         // Empty meta = grandfathered (accounts created before verification required).
