@@ -214,13 +214,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         if ($hearth_layout && function_exists('hw_embers_balance')) {
             $embers_balance = (int) hw_embers_balance($uid);
         }
-        $identity_line_reader = ($hearth_layout && function_exists('hw_profile_identity_line'))
-            ? hw_profile_identity_line($uid, true)
-            : '';
-        $identity_line_author = ($hearth_layout && $can_author && function_exists('hw_profile_identity_line'))
-            ? hw_profile_identity_line($uid, false)
-            : '';
-        $hearth_fields = $hearth_layout ? $hearth_fields_early : [];
+                $hearth_fields = $hearth_layout ? $hearth_fields_early : [];
         $hero_stats_picks = ($hearth_layout && function_exists('hw_profile_hero_stats_get'))
             ? hw_profile_hero_stats_get($uid)
             : hw_profile_hero_stats_defaults();
@@ -323,12 +317,6 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                             <?php echo esc_html($is_author_view ? __('AUTHOR', 'default') : __('READER', 'default')); ?>
                                         </span>
                                     </p>
-                                    <?php if ($hearth_layout && $identity_line_reader !== '') : ?>
-                                        <p class="hw-profile__identity-line" data-hw-mode-pane="reader"><?php echo esc_html($identity_line_reader); ?></p>
-                                    <?php endif; ?>
-                                    <?php if ($hearth_layout && $can_author && $identity_line_author !== '') : ?>
-                                        <p class="hw-profile__identity-line" data-hw-mode-pane="author"><?php echo esc_html($identity_line_author); ?></p>
-                                    <?php endif; ?>
                                     <p class="hw-profile__meta-row">
                                         <span class="hw-profile__meta"><?php echo hw_profile_icon('calendar'); // phpcs:ignore ?>
                                             <?php

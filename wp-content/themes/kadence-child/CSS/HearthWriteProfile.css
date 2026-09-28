@@ -7130,7 +7130,93 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
   .hw-profile__meta .hw-icon-pin,
   .hw-profile__field input[name="location"],
   label.hw-profile__field:has(input[name="location"]),
-  label.hw-profile__switch:has(input[name="show_location"]) {
+  
+  /* ---- iterate B: avatar | stats one band; switch+Customize+Genre prefs one row ---- */
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-top {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    grid-template-areas:
+      "copy copy"
+      "avatar stats"
+      "actions actions" !important;
+    gap: 0.4rem 0.75rem !important;
+    align-items: center !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__identity {
+    display: contents !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__avatar-wrap,
+  .hw-profile-shell--hearth.hw-cosmetic-pack .hw-profile__avatar-wrap {
+    grid-area: avatar;
+    --hw-avatar-box: 72px;
+    align-self: center;
+    justify-self: start;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__id-copy {
+    grid-area: copy;
+    min-width: 0;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hero-stats-slot {
+    grid-area: stats;
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    width: 100%;
+    min-width: 0;
+    padding-left: 0.35rem !important;
+    padding-right: 0 !important;
+    transform: none !important;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-stats.hw-profile__stats-strip {
+    justify-content: flex-end !important;
+    flex-wrap: nowrap !important;
+    gap: 0.55rem 0.85rem !important;
+    padding: 0 !important;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-item {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hero-actions {
+    grid-area: actions;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 0.35rem !important;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__mode-switch {
+    flex: 0 0 auto;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hero-actions .hw-profile__btn,
+  .hw-profile-shell--hearth .hw-profile__hero-actions a.hw-profile__btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  /* Type/genre chip line under name — removed in markup; keep CSS hide as belt */
+  .hw-profile-shell--hearth .hw-profile__identity-line {
+    display: none !important;
+  }
+
+label.hw-profile__switch:has(input[name="show_location"]) {
     display: none !important;
   }
 }
