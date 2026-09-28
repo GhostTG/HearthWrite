@@ -331,6 +331,12 @@ if (!function_exists('hw_legal_enqueue_assets')) {
             }
             $deps[] = 'kchw-hw-frontend-tokens';
         }
+        // After GlobalNav (pri 99) so footer-band canvas paint wins over transparent chrome seams.
+        foreach (['kchw-hw-global-nav', 'kchw-hw-theme-packs'] as $handle) {
+            if (wp_style_is($handle, 'enqueued') || wp_style_is($handle, 'registered')) {
+                $deps[] = $handle;
+            }
+        }
         wp_enqueue_style(
             'hw-legal',
             $uri . 'CSS/HearthWriteLegal.css',
@@ -339,7 +345,7 @@ if (!function_exists('hw_legal_enqueue_assets')) {
         );
     }
 }
-add_action('wp_enqueue_scripts', 'hw_legal_enqueue_assets', 46);
+add_action('wp_enqueue_scripts', 'hw_legal_enqueue_assets', 110);
 
 add_filter('body_class', static function ($classes) {
     if (!function_exists('hw_legal_is_page') || !hw_legal_is_page()) {

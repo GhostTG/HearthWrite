@@ -1,5 +1,59 @@
 /* P-LEGAL — Terms / Privacy prose + site-wide footer legal chrome */
 
+/* ============================================================
+   Site footer band — match page / chrome canvas across themes.
+   GlobalNav leaves the Kadence footer transparent so body canvas
+   shows through. React shells (and some packs) wipe body to solid
+   --hw-bg while the page stage keeps an atmospheric wash, so the
+   footer reads as a flat off-strip. Paint the band with the same
+   fixed chrome/fe canvas tokens hub chrome already uses.
+============================================================ */
+
+
+/* Restore fixed chrome canvas on hub shells. Vite island CSS often
+   wipes body to solid --hw-bg after HomepageReactShell, which leaves the
+   transparent/painted footer looking like a flat off-strip under the stage. */
+body.hw-global-nav-active.hw-homepage-react-shell,
+body.hw-global-nav-active.hw-collections-react-shell,
+body.hw-global-nav-active.hw-explore-react-shell,
+body.hw-global-nav-active.hw-social-react:not(.hw-messages-page):not(.hw-notifications-page),
+body.hw-global-nav-active.hw-communities-page,
+body.hw-global-nav-active.hw-feed-page,
+body.hw-global-nav-active.hw-legal-page {
+  background: var(--hw-chrome-canvas, var(--hw-fe-canvas, var(--hw-canvas-bg, var(--hw-fe-bg, transparent)))) !important;
+  background-color: var(--hw-fe-bg, var(--hw-bg, transparent)) !important;
+  background-attachment: fixed !important;
+}
+body.hw-global-nav-active .site-footer,
+body.hw-global-nav-active #colophon,
+body.hw-global-nav-active .site-footer-wrap,
+body.hw-global-nav-active .site-top-footer-wrap,
+body.hw-global-nav-active .site-middle-footer-wrap,
+body.hw-global-nav-active .site-bottom-footer-wrap,
+body.hw-global-nav-active .site-footer-row-container,
+body.hw-global-nav-active .site-footer-row-container-inner,
+body.hw-global-nav-active .site-bottom-footer-inner-wrap {
+  background: var(--hw-chrome-canvas, var(--hw-fe-canvas, var(--hw-canvas-bg, var(--hw-fe-bg, transparent)))) !important;
+  background-color: var(--hw-fe-bg, var(--hw-bg, transparent)) !important;
+  background-attachment: fixed !important;
+  border-top: none !important;
+  box-shadow: none !important;
+  color: var(--hw-chrome-ink, var(--hw-fe-text-soft, inherit)) !important;
+}
+
+body.hw-global-nav-active .site-footer a,
+body.hw-global-nav-active #colophon a {
+  color: var(--hw-chrome-link, var(--hw-fe-text, inherit)) !important;
+}
+
+body.hw-global-nav-active .site-footer a:hover,
+body.hw-global-nav-active #colophon a:hover,
+body.hw-global-nav-active .site-footer a:focus-visible,
+body.hw-global-nav-active #colophon a:focus-visible {
+  color: var(--hw-fe-accent, var(--hw-flame-light, inherit)) !important;
+}
+
+/* Legal link row — layout only; ink follows footer band tokens */
 .hw-legal-footer {
   display: flex;
   flex-wrap: wrap;
@@ -9,23 +63,24 @@
   margin-top: 0.65rem;
   font-size: 0.9rem;
   line-height: 1.4;
-  color: var(--hw-chrome-ink, var(--hw-fe-text-soft, #5c564e));
+  color: inherit;
 }
 
 .hw-legal-footer__link {
-  color: var(--hw-chrome-link, var(--hw-fe-text, #211b16)) !important;
+  color: inherit !important;
   text-decoration: none;
   border-bottom: 1px solid transparent;
 }
 
 .hw-legal-footer__link:hover,
 .hw-legal-footer__link:focus-visible {
-  color: var(--hw-fe-accent, #b85c3a) !important;
-  border-bottom-color: rgba(184, 92, 58, 0.45);
+  color: var(--hw-fe-accent, var(--hw-flame-light, inherit)) !important;
+  border-bottom-color: color-mix(in srgb, currentColor 45%, transparent);
 }
 
 .hw-legal-footer__sep {
-  color: var(--hw-fe-muted, #8a8379);
+  color: inherit;
+  opacity: 0.72;
   user-select: none;
 }
 
