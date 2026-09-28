@@ -248,6 +248,11 @@ if (!function_exists('hw_suggestions_shortcode')) {
     kchw_hw_require_child_php('HearthWriteSuggestions.php');
 }
 
+// Creator onboarding (/creator-onboarding/) — ensure page + become-a-creator flow.
+if (!function_exists('hw_creator_onboarding_shortcode')) {
+    kchw_hw_require_child_php('HearthWriteCreatorOnboarding.php');
+}
+
 // Dual-track RPG progression + profile (after Community so shortcode can take over).
 if (!function_exists('hw_progression_install')) {
     kchw_hw_require_child_php('HearthWriteProgression.php');

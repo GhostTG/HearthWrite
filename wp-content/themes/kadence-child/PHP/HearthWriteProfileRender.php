@@ -132,9 +132,10 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $display_mode = hw_profile_display_mode_get($uid);
         $is_author_view = ($display_mode === 'author');
         $is_reader_view = !$is_author_view;
-        $is_hybrid = $can_author;
-        // Self authors get both panes in the DOM so Reader/Author switches without reload.
-        $dual_mode = ($is_self && $can_author);
+        // Self profiles always get dual panes so Reader/Author switches without reload
+        // (even with zero stories / zero author XP). Public viewers still need author signal.
+        $dual_mode = $is_self;
+        $is_hybrid = $can_author || $dual_mode;
 
         $reader_streak = (int) ($reader_signals['streak_days'] ?? get_user_meta($uid, 'hw_reader_streak_days', true));
         $author_streak = (int) get_user_meta($uid, 'hw_author_streak_days', true);
@@ -152,6 +153,11 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $studio = function_exists('hw_get_page_url_by_path')
             ? hw_get_page_url_by_path('studio', '/studio/')
             : home_url('/studio/');
+        if ($is_self && function_exists('hw_user_is_creator') && !hw_user_is_creator($uid)) {
+            $studio = function_exists('hw_get_page_url_by_path')
+                ? hw_get_page_url_by_path('creator-onboarding', '/creator-onboarding/')
+                : home_url('/creator-onboarding/');
+        }
         $joined = mysql2date('F Y', $user->user_registered);
         /* Bio lives only in About Me — never mirror it (or a tagline) beside the avatar. */
         /* Compact identity header — no cinema banner on the live profile. */
@@ -198,7 +204,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
 
         $hearth_layout = (
             (($dual_mode || $is_reader_view) && function_exists('hw_profile_render_hearth_overview'))
-            || (($dual_mode || $is_author_view) && $can_author && function_exists('hw_profile_render_hearth_author_overview'))
+            || (($dual_mode || ($is_author_view && $can_author)) && function_exists('hw_profile_render_hearth_author_overview'))
         );
         $embers_balance = 0;
         if ($hearth_layout && function_exists('hw_embers_balance')) {
@@ -351,7 +357,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 );
                                 ?>
                             <?php endif; ?>
-                            <?php if ($can_author && ($dual_mode || $is_author_view)) : ?>
+                            <?php if (($can_author || $dual_mode) && ($dual_mode || $is_author_view)) : ?>
                                 <?php
                                 hw_profile_render_hero_stats_strip(
                                     'author',
@@ -363,7 +369,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 </div>
                             <?php endif; ?>
                             <div class="hw-profile__hero-actions">
-                                <?php if ($is_self && $can_author) : ?>
+                                <?php if ($is_self) : ?>
                                     <div class="hw-profile__mode-switch" role="group" aria-label="<?php esc_attr_e('Profile display', 'default'); ?>">
                                         <button type="button" class="hw-profile__mode-btn<?php echo $is_reader_view ? ' is-active' : ''; ?>" data-hw-profile-mode="reader"><?php esc_html_e('Reader', 'default'); ?></button>
                                         <button type="button" class="hw-profile__mode-btn<?php echo $is_author_view ? ' is-active' : ''; ?>" data-hw-profile-mode="author"><?php esc_html_e('Author', 'default'); ?></button>
@@ -488,7 +494,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 ?>
                                 </div>
                             <?php endif; ?>
-                            <?php if (($dual_mode || $is_author_view) && $can_author && function_exists('hw_profile_render_hearth_author_overview')) : ?>
+                            <?php if (($dual_mode || ($is_author_view && $can_author)) && function_exists('hw_profile_render_hearth_author_overview')) : ?>
                                 <div data-hw-mode-pane="author">
                                 <?php
                                 hw_profile_render_hearth_author_overview([
@@ -508,7 +514,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                             <?php endif; ?>
                             <?php if (
                                 !(($dual_mode || $is_reader_view) && function_exists('hw_profile_render_hearth_overview'))
-                                && !(($dual_mode || $is_author_view) && $can_author && function_exists('hw_profile_render_hearth_author_overview'))
+                                && !(($dual_mode || ($is_author_view && $can_author)) && function_exists('hw_profile_render_hearth_author_overview'))
                             ) : ?>
                             <div class="hw-profile__overview-grid hw-profile__overview-grid--<?php echo esc_attr($is_reader_view ? 'reader' : 'author'); ?>" data-hw-overview-grid>
                                 <section class="hw-profile__card hw-profile__about-card">
@@ -1173,7 +1179,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         <?php
                                         $stats_catalog = hw_profile_hero_stats_catalog();
                                         $show_reader_stats_pick = true;
-                                        $show_author_stats_pick = (bool) $can_author;
+                                        $show_author_stats_pick = (bool) ($can_author || $dual_mode);
                                         ?>
                                         <fieldset class="hw-profile__hero-stats-fields">
                                             <legend><?php esc_html_e('Hero stats strip', 'default'); ?></legend>
