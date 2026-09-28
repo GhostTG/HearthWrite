@@ -447,16 +447,17 @@
   width: 100%;
   box-sizing: border-box;
   /* Overflow L3: non-visible overflow-x forces overflow-y away from visible.
-     Pad the scrollport below the cards so Join + shadows are inside the clip. */
+     Pad below cards for Join glow/shadow. Card height must come from content
+     (cqw media height), not aspect-ratio, or mid-desktop Join stays sliced. */
   overflow-x: auto;
   overflow-y: hidden;
-  padding-block: 0.2rem 2.5rem;
-  margin-bottom: -1.6rem;
+  padding-block: 0.25rem 2.75rem;
+  margin-bottom: -1.75rem;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   -ms-overflow-style: none;
   min-height: min-content;
-  height: auto;
+  height: fit-content;
   max-height: none;
 }
 
@@ -531,6 +532,8 @@
 @media (max-width: 1100px) {
   .hw-communities-app__featured-track > * {
     flex-basis: min(16rem, 78%);
+    /* cqw media height scales down with basis; keep Join in content height. */
+    min-height: min-content;
   }
 
   .hw-communities-app__grid-wrap {
