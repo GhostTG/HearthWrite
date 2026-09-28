@@ -1387,7 +1387,10 @@ body.admin-bar .hw-chapter-sidebar--right {
   cursor: pointer;
 }
 
-.hw-chapter-bottom button.hw-chapter-bottom__library {
+
+
+
+.hw-chapter-bottom a.hw-chapter-bottom__home {
   appearance: none;
   -webkit-appearance: none;
   border: 1px solid rgba(212, 165, 116, 0.2);
@@ -1400,16 +1403,9 @@ body.admin-bar .hw-chapter-sidebar--right {
   justify-content: center;
   padding: 6px 10px;
   font-size: 0.82rem;
-  font-weight: 500;
-  text-align: center;
-  box-sizing: border-box;
+  font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
-}
-
-.hw-chapter-bottom button.hw-chapter-bottom__library[aria-pressed="true"] {
-  border-color: rgba(212, 165, 116, 0.42);
-  background: rgba(180, 83, 9, 0.12);
-  color: #fde8c8;
 }
 
 /* Chapter discussion — modern card chrome (matches site editorial UI) */
@@ -2684,12 +2680,6 @@ body.hw-distraction-free .hw-chapter-reader {
 .hw-reader-theme-light .hw-chapter-bottom a:not(.hw-chapter-bottom__primary),
 .hw-reader-theme-light .hw-chapter-bottom span.hw-chapter-bottom__static,
 .hw-reader-theme-light .hw-chapter-bottom button.hw-reader-bottom-action,
-.hw-reader-theme-light .hw-chapter-bottom button.hw-chapter-bottom__library {
-  background: rgba(59, 47, 38, 0.05);
-  border-color: rgba(120, 90, 60, 0.24);
-  color: #4a3d32;
-  font-weight: 500;
-}
 
 .hw-reader-theme-light .hw-chapter-bottom button.hw-reader-bottom-like-action {
   background: rgba(180, 83, 9, 0.1);
@@ -2958,7 +2948,6 @@ body.hw-distraction-free .hw-chapter-reader {
     gap: 8px;
   }
 
-  .hw-chapter-bottom button.hw-chapter-bottom__library,
   .hw-chapter-bottom a,
   .hw-chapter-sidebar--right button.hw-reader-tool-btn,
   .hw-chapter-sidebar--right .hw-reader-tool-btn {

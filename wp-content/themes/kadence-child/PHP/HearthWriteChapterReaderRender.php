@@ -290,8 +290,6 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
             : (int) get_comments_number($chapter_id);
         $chapter_likes = (int) get_post_meta($chapter_id, 'hw_chapter_like_count', true);
         $chapter_liked = function_exists('hw_find_chapter_like') ? (bool) hw_find_chapter_like($chapter_id) : false;
-        $reader_status = function_exists('hw_hero_reader_status') ? hw_hero_reader_status($story_id) : 'none';
-        $in_currently_reading = ($reader_status === 'currently_reading');
 
         $css_path = hw_chapter_reader_resolve_theme_asset_path('CSS/HearthWriteChapterReader.css');
         $child_css_enqueued = wp_style_is('kchw-hw-chapter-reader', 'enqueued') || wp_style_is('kchw-hw-chapter-reader', 'queue');
@@ -321,16 +319,15 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
             <div class="hw-chapter-progress-chrome__inner">
                 <div class="hw-chapter-progress-chrome__head">
                     <?php
-                    $hw_leave_url = ($story_url !== '') ? $story_url : home_url('/');
-                    $hw_leave_label = ($story_url !== '') ? __('Story', 'default') : __('Home', 'default');
-                    $hw_leave_aria = ($story_url !== '')
-                        ? __('Back to story page', 'default')
-                        : __('Back to home', 'default');
+                    $hw_home_url = home_url('/');
                     ?>
-                    <a class="hw-chapter-progress-chrome__leave" href="<?php echo esc_url($hw_leave_url); ?>" data-hw-reader-leave aria-label="<?php echo esc_attr($hw_leave_aria); ?>">
+                    <a class="hw-chapter-progress-chrome__leave" href="<?php echo esc_url($hw_home_url); ?>" data-hw-reader-leave data-hw-reader-home aria-label="<?php echo esc_attr__('Back to home', 'default'); ?>">
                         <span class="hw-chapter-progress-chrome__leave-chevron" aria-hidden="true">&lsaquo;</span>
-                        <span class="hw-chapter-progress-chrome__leave-label"><?php echo esc_html($hw_leave_label); ?></span>
+                        <span class="hw-chapter-progress-chrome__leave-label"><?php echo esc_html__('Home', 'default'); ?></span>
                     </a>
+                    <?php if ($story_url !== ''): ?>
+                    <a class="hw-chapter-progress-chrome__story" href="<?php echo esc_url($story_url); ?>" data-hw-reader-story-leave aria-label="<?php echo esc_attr__('Back to story page', 'default'); ?>"><?php echo esc_html__('Story', 'default'); ?></a>
+                    <?php endif; ?>
                     <span class="hw-chapter-progress-chrome__label"><?php echo esc_html__('READING PROGRESS', 'default'); ?></span>
                     <span class="hw-chapter-progress-chrome__pct-wrap">
                         <span class="hw-chapter-progress-chrome__pct" data-hw-chapter-progress-percent data-reader-chapter-progress-percent aria-live="polite">0%</span>
@@ -522,9 +519,9 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
         <nav class="hw-chapter-bottom" aria-label="<?php echo esc_attr__('Chapter navigation', 'default'); ?>">
             <a data-hw-footer-prev aria-label="<?php echo esc_attr__('Previous chapter', 'default'); ?>" href="<?php echo esc_url($prev_url !== '' ? $prev_url : '#'); ?>"<?php echo $prev_url === '' ? ' aria-disabled="true"' : ''; ?>><?php echo esc_html__('Prev', 'default'); ?></a>
             <a href="#hw-chapter-layout-top"><?php echo esc_html__('Top', 'default'); ?></a>
-            <button type="button" class="hw-chapter-bottom__library" data-hw-add-to-library data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-reader-status="currently_reading" aria-pressed="<?php echo $in_currently_reading ? 'true' : 'false'; ?>">
-                <?php echo esc_html($in_currently_reading ? __('In Library', 'default') : __('Library', 'default')); ?>
-            </button>
+            <a class="hw-chapter-bottom__home" href="<?php echo esc_url(home_url('/')); ?>" data-hw-reader-home aria-label="<?php echo esc_attr__('Back to home', 'default'); ?>">
+                <?php echo esc_html__('Home', 'default'); ?>
+            </a>
             <span class="hw-chapter-bottom__likes">
                 <button type="button" class="hw-reader-bottom-action hw-reader-bottom-like-action" data-reader-bottom-like aria-pressed="<?php echo $chapter_liked ? 'true' : 'false'; ?>" title="<?php echo esc_attr__('Like this chapter', 'default'); ?>">
                     <?php echo $icon_heart; ?>

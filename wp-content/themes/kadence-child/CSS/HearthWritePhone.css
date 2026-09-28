@@ -722,6 +722,34 @@
     text-overflow: ellipsis;
   }
 
+  body.single-chapter .hw-chapter-progress-chrome__story {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 0.55rem;
+    border-radius: 8px;
+    border: 1px solid rgba(212, 165, 116, 0.22);
+    background: rgba(255, 255, 255, 0.03);
+    color: #f4dec0;
+    font-size: 0.72rem;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  body.single-chapter .hw-chapter-progress-chrome.is-collapsed .hw-chapter-progress-chrome__story {
+    display: none;
+  }
+
+
+
+
+
+
+
+
   body.single-chapter .hw-chapter-progress-chrome__head .hw-chapter-progress-chrome__label {
     display: none !important; /* leave + % carry the meaning on phone */
   }
@@ -987,7 +1015,6 @@
   /* Equal breathing room for icon/text chips; Continue stays proportional (not flex-grow hog) */
   body.single-chapter .hw-chapter-bottom > [data-hw-footer-prev],
   body.single-chapter .hw-chapter-bottom > a[href="#hw-chapter-layout-top"],
-  body.single-chapter .hw-chapter-bottom > .hw-chapter-bottom__library,
   body.single-chapter .hw-chapter-bottom > .hw-chapter-bottom__likes {
     flex: 1 1 0 !important;
     min-width: 0 !important;
@@ -1034,11 +1061,13 @@
     display: none;
   }
 
-  body.single-chapter .hw-chapter-bottom .hw-chapter-bottom__library {
+  body.single-chapter .hw-chapter-bottom .hw-chapter-bottom__home {
     font-size: 0.56rem;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+
 
   body.single-chapter .hw-chapter-bottom a.hw-chapter-bottom__primary {
     min-height: 44px;
