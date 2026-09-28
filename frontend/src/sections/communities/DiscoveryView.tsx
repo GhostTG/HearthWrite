@@ -153,16 +153,18 @@ export function DiscoveryView({
                   </Text>
                 </div>
                 <div className="hw-communities-app__featured-rail">
-                  {discovery.featured.map((c) => (
-                    <CommunityCard
-                      key={c.id}
-                      community={c}
-                      variant="featured"
-                      onJoin={c.joined ? undefined : onJoin}
-                      onOpen={onOpen}
-                      joining={busyId === c.id}
-                    />
-                  ))}
+                  <div className="hw-communities-app__featured-track">
+                    {discovery.featured.map((c) => (
+                      <CommunityCard
+                        key={c.id}
+                        community={c}
+                        variant="featured"
+                        onJoin={c.joined ? undefined : onJoin}
+                        onOpen={onOpen}
+                        joining={busyId === c.id}
+                      />
+                    ))}
+                  </div>
                 </div>
               </section>
             ) : null}

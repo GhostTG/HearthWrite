@@ -429,32 +429,59 @@
   gap: var(--hw-space-md);
 }
 
+/* Featured rail: outer is NOT a scrollport (avoids Overflow L3 y-clip + aspect-ratio
+   height lock that sliced Join after #68/#71). Inner track owns horizontal scroll
+   with padding-bottom so Join + fire/card shadows clear the clip edge. */
 .hw-communities-app__cards--featured,
 .hw-communities-app__featured-rail {
+  overflow: visible;
+  max-height: none;
+  min-height: min-content;
+}
+
+.hw-communities-app__featured-track {
   display: flex;
   flex-wrap: nowrap;
-  align-items: stretch;
+  align-items: flex-start;
   gap: var(--hw-space-md);
-  /* Horizontal scroll only. CSS Overflow L3: overflow-x:auto + overflow-y:visible
-     computes to overflow-y:auto and can slice Join inside the scrollport.
-     Size the rail to full card height + padding instead of relying on visible. */
+  width: 100%;
+  box-sizing: border-box;
+  /* Structural: do NOT set overflow-y:hidden. Overflow L3 turns visible to auto when
+     overflow-x is auto; with height:auto sized to content that does not clip Join.
+     No negative margin - padding is real space so card radius/shadow stay painted. */
   overflow-x: auto;
-  overflow-y: hidden;
-  padding-block: 0.2rem 0.9rem;
+  overflow-y: visible;
+  padding-block: 0.35rem 1.5rem;
+  margin-bottom: 0;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  min-height: 0;
+  height: auto;
+  max-height: none;
 }
 
-.hw-communities-app__featured-rail::-webkit-scrollbar {
+.hw-communities-app__featured-track::-webkit-scrollbar {
   display: none;
 }
 
-.hw-communities-app__featured-rail > * {
-  flex: 0 0 min(17.5rem, 80%);
-  align-self: stretch;
+.hw-communities-app__featured-track > * {
+  flex: 0 0 min(14.5rem, 80%);
+  align-self: flex-start;
   height: auto;
   max-height: none;
+  min-height: min-content;
+  scroll-snap-align: start;
+  min-width: 0;
+}
+
+/* Legacy: direct card child of rail (pre-track markup). */
+.hw-communities-app__featured-rail > .hw-community-card {
+  flex: 0 0 min(14.5rem, 80%);
+  align-self: flex-start;
+  height: auto;
+  max-height: none;
+  min-height: min-content;
   scroll-snap-align: start;
   min-width: 0;
 }
@@ -503,8 +530,10 @@
 }
 
 @media (max-width: 1100px) {
-  .hw-communities-app__featured-rail > * {
-    flex-basis: min(16rem, 78%);
+  .hw-communities-app__featured-track > * {
+    flex-basis: min(13.5rem, 78%);
+    /* Smaller than STANDARD default; keep Join in content height. */
+    min-height: min-content;
   }
 
   .hw-communities-app__grid-wrap {
@@ -1216,14 +1245,11 @@
   }
 }
 
-@media (min-width: 1920px) and (max-width: 1920px) {
-  .hw-communities-app__featured-rail > * {
-    flex-basis: 18rem;
-  }
-}
+/* LARGE (>=1921): keep full-size Featured cards. STANDARD/mid (<=1920) use
+   the smaller default flex-basis above so Join + radius clear the stage. */
 
 @media (min-width: 1921px) {
-  .hw-communities-app__featured-rail > * {
+  .hw-communities-app__featured-track > * {
     flex-basis: 20rem;
   }
 

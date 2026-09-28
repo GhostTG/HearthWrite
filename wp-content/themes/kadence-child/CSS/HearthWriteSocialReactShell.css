@@ -92,4 +92,18 @@ body.hw-social-react .hw-notifications-app {
   min-width: 0;
   margin-inline: auto;
   box-sizing: border-box;
+  /* Do not nest overflow clip under body.hw-social-react (Overflow L3). */
+  overflow-x: visible;
+  overflow-y: visible;
+}
+
+/* Kadence global.min.css sets #wrapper{overflow:clip}. That nested clip under
+   body.hw-social-react overflow-x:clip forces Overflow L3 y-nonvisible and can
+   flat-cut Featured card bottoms / Join shadow. Force visible on the chrome. */
+body.hw-social-react #wrapper,
+body.hw-social-react #wrapper.site,
+body.hw-communities-page.hw-social-react #wrapper {
+  overflow: visible !important;
+  overflow-x: visible !important;
+  overflow-y: visible !important;
 }
