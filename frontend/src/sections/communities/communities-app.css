@@ -429,32 +429,58 @@
   gap: var(--hw-space-md);
 }
 
+/* Featured rail: outer is NOT a scrollport (avoids Overflow L3 y-clip + aspect-ratio
+   height lock that sliced Join after #68/#71). Inner track owns horizontal scroll
+   with padding-bottom so Join + fire/card shadows clear the clip edge. */
 .hw-communities-app__cards--featured,
 .hw-communities-app__featured-rail {
+  overflow: visible;
+  max-height: none;
+  min-height: min-content;
+}
+
+.hw-communities-app__featured-track {
   display: flex;
   flex-wrap: nowrap;
-  align-items: stretch;
+  align-items: flex-start;
   gap: var(--hw-space-md);
-  /* Horizontal scroll only. CSS Overflow L3: overflow-x:auto + overflow-y:visible
-     computes to overflow-y:auto and can slice Join inside the scrollport.
-     Size the rail to full card height + padding instead of relying on visible. */
+  width: 100%;
+  box-sizing: border-box;
+  /* Overflow L3: non-visible overflow-x forces overflow-y away from visible.
+     Pad the scrollport below the cards so Join + shadows are inside the clip. */
   overflow-x: auto;
   overflow-y: hidden;
-  padding-block: 0.2rem 0.9rem;
+  padding-block: 0.2rem 2.5rem;
+  margin-bottom: -1.6rem;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  min-height: min-content;
+  height: auto;
+  max-height: none;
 }
 
-.hw-communities-app__featured-rail::-webkit-scrollbar {
+.hw-communities-app__featured-track::-webkit-scrollbar {
   display: none;
 }
 
-.hw-communities-app__featured-rail > * {
+.hw-communities-app__featured-track > * {
   flex: 0 0 min(17.5rem, 80%);
-  align-self: stretch;
+  align-self: flex-start;
   height: auto;
   max-height: none;
+  min-height: min-content;
+  scroll-snap-align: start;
+  min-width: 0;
+}
+
+/* Legacy: direct card child of rail (pre-track markup). */
+.hw-communities-app__featured-rail > .hw-community-card {
+  flex: 0 0 min(17.5rem, 80%);
+  align-self: flex-start;
+  height: auto;
+  max-height: none;
+  min-height: min-content;
   scroll-snap-align: start;
   min-width: 0;
 }
@@ -503,7 +529,7 @@
 }
 
 @media (max-width: 1100px) {
-  .hw-communities-app__featured-rail > * {
+  .hw-communities-app__featured-track > * {
     flex-basis: min(16rem, 78%);
   }
 
@@ -1217,13 +1243,13 @@
 }
 
 @media (min-width: 1920px) and (max-width: 1920px) {
-  .hw-communities-app__featured-rail > * {
+  .hw-communities-app__featured-track > * {
     flex-basis: 18rem;
   }
 }
 
 @media (min-width: 1921px) {
-  .hw-communities-app__featured-rail > * {
+  .hw-communities-app__featured-track > * {
     flex-basis: 20rem;
   }
 

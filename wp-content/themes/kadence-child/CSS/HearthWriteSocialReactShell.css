@@ -92,4 +92,7 @@ body.hw-social-react .hw-notifications-app {
   min-width: 0;
   margin-inline: auto;
   box-sizing: border-box;
+  /* Do not nest overflow clip under body.hw-social-react (Overflow L3). */
+  overflow-x: visible;
+  overflow-y: visible;
 }
