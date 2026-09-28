@@ -359,12 +359,16 @@
     -webkit-line-clamp: 1;
   }
 
-  /* Featured: shorter cover so meta + Join stay in content height */
+  /* Featured: full-width on phone (stacked rail); shorter cover; Join unclipped */
   .hw-community-card--featured {
     overflow: visible;
     height: auto;
     max-height: none;
     min-height: min-content;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex: 0 0 auto;
     box-shadow: var(--hw-shadow-sm);
     gap: 0;
   }

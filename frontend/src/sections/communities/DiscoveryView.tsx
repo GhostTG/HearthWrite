@@ -79,6 +79,7 @@ export function DiscoveryView({
             ) : null}
           </div>
 
+          <div className="hw-communities-app__hall-controls">
           {hubTab === "discover" ? (
             <div className="hw-communities-app__toolbar">
               <label className="hw-communities-app__search">
@@ -153,6 +154,7 @@ export function DiscoveryView({
               ))}
             </div>
           ) : null}
+          </div>
         </header>
 
         <div className="hw-communities-app__grid-wrap">
@@ -164,7 +166,7 @@ export function DiscoveryView({
                     Featured
                   </Text>
                 </div>
-                <div className="hw-communities-app__featured-rail">
+                <div className="hw-communities-app__featured-rail hw-communities-app__featured-rail--stack">
                   <div className="hw-communities-app__featured-track">
                     {discovery.featured.map((c) => (
                       <CommunityCard
