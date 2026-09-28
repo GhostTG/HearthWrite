@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { EmberField } from "../../components/EmberField";
 import { SocialPost } from "../../components/SocialPost";
@@ -946,7 +946,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
           )
         : null}
 
-      <EmberField density="dense" className="hw-communities-app__embers" />
+      <EmberField density="dense" motion="hearth" className="hw-communities-app__embers" />
 
       {toast ? (
         <div

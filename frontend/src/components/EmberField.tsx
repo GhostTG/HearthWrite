@@ -82,7 +82,15 @@ const HEARTH: readonly EmberParticle[] = [
 ];
 
 type EmberFieldProps = {
+  /** Particle count + layout set. Page shells use "dense" (~24, edge-biased). */
   density?: "dense" | "panel" | "hearth";
+  /**
+   * Visual + animation only — does NOT swap particle count/layout.
+   * Use motion="hearth" with density="dense" for page backgrounds:
+   * sparse dense count/edge bias + hearth rise/flicker/tones.
+   * Best Story / Popular keep density="hearth" (16-particle set) via Surface.
+   */
+  motion?: "default" | "hearth";
   className?: string;
 };
 
@@ -100,13 +108,47 @@ function styleOf(p: EmberParticle): CSSProperties {
   };
 }
 
-export function EmberField({ density = "panel", className = "" }: EmberFieldProps) {
-  const particles = density === "dense" ? DENSE : density === "hearth" ? HEARTH : PANEL;
+/** Boost rise travel/timing for hearth motion while keeping dense positions/sizes. */
+function withHearthMotion(particles: readonly EmberParticle[]): EmberParticle[] {
+  return particles.map((p, i) => {
+    if (p.kind === "ash") {
+      return {
+        ...p,
+        duration: 7.5 + (i % 4) * 0.5,
+        driftY: Math.min(p.driftY, -40),
+      };
+    }
+    return {
+      ...p,
+      duration: 3.9 + (i % 8) * 0.22,
+      driftY: Math.min(-72, Math.round(p.driftY * 2.6)),
+      driftX: Math.round(p.driftX * 1.25),
+    };
+  });
+}
+
+export function EmberField({
+  density = "panel",
+  motion = "default",
+  className = "",
+}: EmberFieldProps) {
+  const base = density === "dense" ? DENSE : density === "hearth" ? HEARTH : PANEL;
+  // Hearth density already carries hearth motion params; only remap sparse sets.
+  const particles =
+    motion === "hearth" && density !== "hearth" ? withHearthMotion(base) : base;
+  // density class = count/layout hook; --hearth class = shared visual/animation CSS
+  const hearthVisual = motion === "hearth" || density === "hearth";
+  const classNames = [
+    "hw-ember-field",
+    `hw-ember-field--${density}`,
+    hearthVisual && density !== "hearth" ? "hw-ember-field--hearth" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <div
-      className={`hw-ember-field hw-ember-field--${density} ${className}`.trim()}
-      aria-hidden="true"
-    >
+    <div className={classNames} aria-hidden="true">
       {particles.map((p) => (
         <span
           key={p.id}
