@@ -313,3 +313,53 @@
     justify-self: start;
   }
 }
+
+/* P-SOCIALS-MOBILE: community card phone list */
+@media (max-width: 720px) {
+  .hw-community-card--compact {
+    padding: 0.7rem 0.8rem;
+    background: color-mix(in srgb, var(--hw-elevated) 92%, transparent);
+  }
+
+  .hw-community-card__layout {
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+    grid-template-areas: "icon body actions";
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .hw-community-card__icon-link {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .hw-community-card--compact .hw-community-card__actions {
+    justify-self: end;
+    align-self: center;
+  }
+
+  .hw-community-card--compact .hw-community-card__actions .hw-btn {
+    min-height: 2.35rem;
+    min-width: 3.75rem;
+    padding-inline: 0.75rem;
+    font-size: 0.8rem;
+  }
+
+  .hw-community-card--compact .hw-community-card__desc {
+    display: none;
+  }
+
+  .hw-community-card--compact .hw-community-card__meta {
+    font-size: 0.72rem;
+  }
+
+  .hw-community-card .hw-community-card__title,
+  .hw-community-card .hw-community-card__title.hw-text--title {
+    font-size: 0.98rem;
+    -webkit-line-clamp: 1;
+  }
+
+  .hw-community-card--featured {
+    box-shadow: var(--hw-shadow-sm);
+  }
+}

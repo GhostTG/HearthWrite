@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { EmberField } from "../../components/EmberField";
+import { SocialSideNav } from "../../components/SocialSideNav";
 import type { WpMessagesBootstrap } from "../../islands/messages/bootstrap";
 import { fetchMessages, sendMessage } from "../../islands/messages/fetchMessages";
 import { Button } from "../../primitives/Button";
@@ -140,6 +141,9 @@ export function MessagesApp({ boot }: MessagesAppProps) {
   return (
     <div className="hw-messages-app hw-atmosphere-canvas hw-stage--ad-aware" data-hw-messages="react">
       <Stage density="wide" adAware pad={false} className="hw-messages-app__stage">
+        <div className="hw-messages-app__shell">
+          <SocialSideNav boot={boot} active="messages" />
+          <div className="hw-messages-app__main">
         <header className="hw-messages-app__hero">
           <Text variant="hero" as="h1">
             Messages
@@ -241,6 +245,8 @@ export function MessagesApp({ boot }: MessagesAppProps) {
               </>
             )}
           </section>
+        </div>
+          </div>
         </div>
       </Stage>
       <EmberField density="sparse" className="hw-messages-app__embers" />

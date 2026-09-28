@@ -186,3 +186,59 @@
     padding-inline: max(0.7rem, env(safe-area-inset-left));
   }
 }
+
+/* P-SOCIALS-MOBILE: feed shell phone polish */
+@media (max-width: 720px) {
+  .hw-feed-app {
+    --hw-section-gap: 0.75rem;
+    padding-top: calc(var(--hw-global-nav-h, 4.5rem) + 0.35rem);
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  .hw-feed-app__shell {
+    gap: 0.55rem;
+  }
+
+  .hw-feed-app__hero {
+    gap: 0.2rem;
+  }
+
+  .hw-feed-app__hero h1 {
+    font-size: clamp(1.4rem, 6.5vw, 1.75rem);
+    letter-spacing: -0.02em;
+  }
+
+  .hw-feed-app__lede {
+    font-size: 0.9rem;
+    line-height: 1.35;
+  }
+
+  .hw-feed-app__tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.4rem;
+    padding-bottom: 0.1rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hw-feed-app__tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hw-feed-app__chip {
+    flex: 0 0 auto;
+    min-height: 2.5rem;
+    padding: 0.4rem 0.95rem;
+    border-radius: var(--hw-radius-pill);
+    font-size: 0.82rem;
+  }
+
+  .hw-feed-app__list {
+    gap: 0.65rem;
+  }
+
+  .hw-feed-app__list.hw-stack {
+    gap: 0.65rem;
+  }
+}
