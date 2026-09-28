@@ -478,14 +478,27 @@ export function SocialPost({
                 variant="ghost"
                 size="small"
                 className="hw-social-post__expand-btn"
-                aria-expanded={showThread}
-                onClick={() => setThreadOpen((v) => !v)}
+                aria-expanded={onOpenPost ? undefined : showThread}
+                onClick={() => {
+                  if (onOpenPost) {
+                    onOpenPost(post);
+                    return;
+                  }
+                  // In-place expand only when comments are already embedded.
+                  if ((post.comments || []).length > 0) {
+                    setThreadOpen((v) => !v);
+                  }
+                }}
               >
-                {showThread
-                  ? "Hide thread"
-                  : replyCount > 0
+                {onOpenPost
+                  ? replyCount > 0
                     ? `View thread (${replyCount})`
-                    : "Show thread"}
+                    : "View thread"
+                  : showThread
+                    ? "Hide thread"
+                    : replyCount > 0
+                      ? `View thread (${replyCount})`
+                      : "Show thread"}
               </Button>
             ) : null}
             {onReply && showThread ? (

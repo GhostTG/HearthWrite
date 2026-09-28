@@ -258,6 +258,10 @@ export function FeedApp({ boot }: FeedAppProps) {
                       showReason
                       onVote={boot.loggedIn ? votePost : undefined}
                       voting={busyId === post.id}
+                      onOpenPost={(p) => {
+                        setPostId(p.id);
+                        syncFeedPostUrl(p.id, "push");
+                      }}
                     />
                   ))
                 )}
