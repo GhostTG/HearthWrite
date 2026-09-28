@@ -314,23 +314,35 @@
   }
 }
 
-/* P-SOCIALS-MOBILE: community card phone list */
+/* P-SOCIALS-MOBILE: community card phone list — full-width rows, title+meta visible */
 @media (max-width: 720px) {
   .hw-community-card--compact {
-    padding: 0.55rem 0.7rem;
+    padding: 0.65rem 0.75rem;
     background: color-mix(in srgb, var(--hw-elevated) 92%, transparent);
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    box-sizing: border-box;
   }
 
   .hw-community-card__layout {
     grid-template-columns: 2.5rem minmax(0, 1fr) auto;
     grid-template-areas: "icon body actions";
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.55rem;
+    width: 100%;
+    min-width: 0;
   }
 
   .hw-community-card__icon-link {
     width: 2.5rem;
     height: 2.5rem;
+  }
+
+  .hw-community-card--compact .hw-community-card__body {
+    min-width: 0;
+    overflow: visible;
   }
 
   .hw-community-card--compact .hw-community-card__actions {
@@ -350,30 +362,41 @@
   }
 
   .hw-community-card--compact .hw-community-card__meta {
-    font-size: 0.68rem;
+    display: block;
+    font-size: 0.72rem;
+    line-height: 1.3;
+    overflow: visible;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .hw-community-card .hw-community-card__title,
   .hw-community-card .hw-community-card__title.hw-text--title {
-    font-size: 0.92rem;
-    -webkit-line-clamp: 1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 0.95rem;
+    line-height: 1.25;
   }
 
-  /* Featured: paint full content column width on phone */
+  /* Featured: full content column — parent is featured-stack / block track */
   .hw-community-card--featured {
+    display: block;
     overflow: visible;
     height: auto;
     max-height: none;
     min-height: min-content;
-    width: 100%;
-    max-width: 100%;
-    min-width: 100%;
-    flex: none;
-    flex-basis: auto;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex: unset !important;
+    flex-basis: auto !important;
     align-self: stretch;
     box-sizing: border-box;
     box-shadow: var(--hw-shadow-sm);
     gap: 0;
+    margin: 0;
   }
 
   .hw-community-card--featured .hw-community-card__media {
