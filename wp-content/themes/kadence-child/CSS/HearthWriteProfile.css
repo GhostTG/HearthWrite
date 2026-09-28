@@ -6147,7 +6147,7 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
   gap: 0.85rem 1.35rem;
 }
 
-/* Visitor social actions sit in the hero actions row — match self switch spacing */
+/* Visitor: mode switch + social actions share hero row — give them room */
 .hw-profile-shell--v3 .hw-profile__hero-actions .hw-social-actions,
 .hw-profile-shell--hearth .hw-profile__hero-actions .hw-social-actions {
   display: inline-flex;
@@ -6159,13 +6159,29 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
 }
 
 .hw-profile-shell--hearth[data-self="0"] .hw-profile__hero-actions {
-  gap: 0.65rem;
-  max-width: min(100%, 28rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.75rem;
+  max-width: min(100%, 36rem);
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.hw-profile-shell--hearth[data-self="0"] .hw-profile__hero-actions .hw-profile__mode-switch {
+  flex: 0 0 auto;
+  order: -1;
 }
 
 .hw-profile-shell--hearth[data-self="0"] .hw-profile__hero-top {
   gap: 1.15rem 1.75rem;
   align-items: flex-end;
+}
+
+@media (max-width: 720px) {
+  .hw-profile-shell--hearth[data-self="0"] .hw-profile__hero-actions {
+    max-width: 100%;
+    justify-content: flex-start;
+  }
 }
 
 
