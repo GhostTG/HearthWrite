@@ -339,6 +339,22 @@ body.hw-profile-customize-open {
   height: 1.1rem;
 }
 
+/* Reader counterpart to author crown — open-book mark beside name */
+.hw-profile__reader-mark {
+  color: #8eb4d4;
+  display: inline-flex;
+}
+
+.hw-profile__reader-mark svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Identity Reader/Author badge chips removed (mode switch stays) */
+.hw-profile__role-pill {
+  display: none !important;
+}
+
 .hw-profile__handle-row {
   margin: 0 0 0.45rem;
   display: flex;
@@ -7134,10 +7150,10 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
     display: none !important;
   }
 
-  /* ---- iterate C: avatar raised beside name/badges; join under; controls no-scroll ----
-   * Keeps iterate B avatar|stats band (avatar spans copy+stats rows).
-   * Username+badges sit beside avatar top; join/meta under that column.
-   * Switch + Customize + Genre prefs densified to fit one viewport row (no overflow-x).
+  /* ---- iterate D: snug-fill controls; no role badges; reader mark; join+block shift ----
+   * Keeps iterate B/C avatar|stats band (avatar spans copy+stats rows).
+   * Join sits beside @handle under name; avatar+identity nudged down.
+   * Switch + Customize + Genre prefs grow to fill content width (no overflow-x, no dead gaps).
    */
   .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-top {
     display: grid !important;
@@ -7148,6 +7164,7 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
       "actions actions" !important;
     gap: 0.3rem 0.6rem !important;
     align-items: start !important;
+    padding-top: 0.45rem;
   }
 
   .hw-profile-shell--hearth .hw-profile__identity {
@@ -7160,7 +7177,7 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
     --hw-avatar-box: 64px;
     align-self: start;
     justify-self: start;
-    margin-top: 0.05rem;
+    margin-top: 0.35rem;
   }
 
   .hw-profile-shell--hearth .hw-profile__id-copy {
@@ -7168,9 +7185,10 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.12rem;
+    gap: 0.08rem;
     align-self: start;
     justify-content: flex-start;
+    margin-top: 0.35rem;
   }
 
   .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__name {
@@ -7181,8 +7199,9 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
 
   .hw-profile-shell--hearth .hw-profile__handle-row {
     margin: 0;
-    gap: 0.35rem;
+    gap: 0.4rem;
     flex-wrap: wrap;
+    align-items: center;
   }
 
   .hw-profile-shell--hearth .hw-profile__handle {
@@ -7195,8 +7214,13 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
     flex-wrap: wrap;
   }
 
-  .hw-profile-shell--hearth .hw-profile__meta {
+  .hw-profile-shell--hearth .hw-profile__meta,
+  .hw-profile-shell--hearth .hw-profile__meta--joined {
     font-size: 0.72rem;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__meta--joined {
+    opacity: 0.9;
   }
 
   .hw-profile-shell--hearth .hw-profile__hero-stats-slot {
@@ -7236,14 +7260,14 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
     font-size: 0.64rem;
   }
 
-  /* Controls row: must fit viewport — no horizontal scroll */
+    /* Controls row: snug-fill content width — equal-ish grow, no overflow-x, no big gaps */
   .hw-profile-shell--hearth .hw-profile__hero-actions {
     grid-area: actions;
     display: flex !important;
     flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    gap: 0.25rem !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    gap: 0.35rem !important;
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -7253,29 +7277,43 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
   }
 
   .hw-profile-shell--hearth .hw-profile__mode-switch {
-    flex: 0 1 auto;
+    flex: 1.35 1 0;
+    display: inline-flex;
     min-width: 0;
-    padding: 0.12rem;
-    gap: 0.08rem;
+    padding: 0.14rem;
+    gap: 0.1rem;
   }
 
   .hw-profile-shell--hearth .hw-profile__mode-btn {
-    min-height: 1.9rem;
-    padding: 0.22rem 0.48rem;
-    font-size: 0.7rem;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 2.15rem;
+    padding: 0.32rem 0.4rem;
+    font-size: 0.78rem;
     line-height: 1.1;
     white-space: nowrap;
+    text-align: center;
+    justify-content: center;
   }
 
   .hw-profile-shell--hearth .hw-profile__hero-actions .hw-profile__btn,
   .hw-profile-shell--hearth .hw-profile__hero-actions a.hw-profile__btn {
-    flex: 0 1 auto;
+    flex: 1 1 0;
     min-width: 0;
-    min-height: 1.9rem;
-    padding: 0.22rem 0.48rem;
-    font-size: 0.7rem;
+    min-height: 2.15rem;
+    padding: 0.32rem 0.4rem;
+    font-size: 0.78rem;
     line-height: 1.1;
     white-space: nowrap;
+    text-align: center;
+    justify-content: center;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Daily quests docked pill removed from profile chrome */
+  .hw-profile-shell--v3 .hw-profile__quest-chip--docked {
+    display: none !important;
   }
 
   .hw-profile-shell--hearth .hw-profile__btn--customize .hw-profile__btn-text--long {

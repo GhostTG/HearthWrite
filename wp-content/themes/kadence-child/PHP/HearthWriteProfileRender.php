@@ -310,15 +310,11 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         ?>
                                         <?php echo hw_profile_render_progression_title($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                         <span class="hw-profile__crown" data-hw-mode-pane="author" title="<?php esc_attr_e('Author', 'default'); ?>" aria-hidden="true"<?php echo $is_author_view || $dual_mode ? '' : ' hidden'; ?>><?php echo hw_profile_icon('crown'); // phpcs:ignore ?></span>
+                                        <span class="hw-profile__reader-mark" data-hw-mode-pane="reader" title="<?php esc_attr_e('Reader', 'default'); ?>" aria-hidden="true"<?php echo $is_reader_view || $dual_mode ? '' : ' hidden'; ?>><?php echo hw_profile_icon('book'); // phpcs:ignore ?></span>
                                     </h1>
                                     <p class="hw-profile__handle-row">
                                         <span class="hw-profile__handle">@<?php echo esc_html($user->user_nicename); ?></span>
-                                        <span class="hw-profile__role-pill hw-profile__role-pill--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?>" data-hw-role-pill>
-                                            <?php echo esc_html($is_author_view ? __('AUTHOR', 'default') : __('READER', 'default')); ?>
-                                        </span>
-                                    </p>
-                                    <p class="hw-profile__meta-row">
-                                        <span class="hw-profile__meta"><?php echo hw_profile_icon('calendar'); // phpcs:ignore ?>
+                                        <span class="hw-profile__meta hw-profile__meta--joined"><?php echo hw_profile_icon('calendar'); // phpcs:ignore ?>
                                             <?php
                                             echo esc_html(sprintf(
                                                 /* translators: %s: month year */
@@ -451,16 +447,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 <button type="button" class="hw-profile__tab" role="tab" aria-selected="false" data-tab="library"><?php esc_html_e('Library', 'default'); ?></button>
                             <?php endif; ?>
                         </div>
-                        <?php if ($is_self && $daily_total > 0) : ?>
-                            <button type="button" class="hw-profile__quest-chip hw-profile__quest-chip--docked" data-tab-jump="progress">
-                                <?php echo esc_html(sprintf(
-                                    /* translators: 1: done, 2: total */
-                                    __('Daily quests %1$d/%2$d', 'default'),
-                                    $daily_done,
-                                    $daily_total
-                                )); ?><?php echo $daily_done >= $daily_total ? ' ✓' : ''; ?>
-                            </button>
-                        <?php endif; ?>
+                        
                         </div>
 
                         <div class="hw-profile__panel is-active" role="tabpanel" data-panel="overview">
