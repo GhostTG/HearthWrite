@@ -246,9 +246,6 @@
     display: none;
   }
 
-  .hw-feed-app .hw-social-side-nav,
-  .hw-communities-app .hw-social-side-nav,
-  .hw-messages-app .hw-social-side-nav,
   .hw-feed-app__hero {
     display: none;
   }
