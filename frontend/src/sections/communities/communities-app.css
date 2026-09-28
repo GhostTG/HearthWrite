@@ -466,7 +466,7 @@
 }
 
 .hw-communities-app__featured-track > * {
-  flex: 0 0 min(17.5rem, 80%);
+  flex: 0 0 min(14.5rem, 80%);
   align-self: flex-start;
   height: auto;
   max-height: none;
@@ -477,7 +477,7 @@
 
 /* Legacy: direct card child of rail (pre-track markup). */
 .hw-communities-app__featured-rail > .hw-community-card {
-  flex: 0 0 min(17.5rem, 80%);
+  flex: 0 0 min(14.5rem, 80%);
   align-self: flex-start;
   height: auto;
   max-height: none;
@@ -531,8 +531,8 @@
 
 @media (max-width: 1100px) {
   .hw-communities-app__featured-track > * {
-    flex-basis: min(16rem, 78%);
-    /* cqw media height scales down with basis; keep Join in content height. */
+    flex-basis: min(13.5rem, 78%);
+    /* Smaller than STANDARD default; keep Join in content height. */
     min-height: min-content;
   }
 
@@ -1245,11 +1245,8 @@
   }
 }
 
-@media (min-width: 1920px) and (max-width: 1920px) {
-  .hw-communities-app__featured-track > * {
-    flex-basis: 18rem;
-  }
-}
+/* LARGE (>=1921): keep full-size Featured cards. STANDARD/mid (<=1920) use
+   the smaller default flex-basis above so Join + radius clear the stage. */
 
 @media (min-width: 1921px) {
   .hw-communities-app__featured-track > * {
