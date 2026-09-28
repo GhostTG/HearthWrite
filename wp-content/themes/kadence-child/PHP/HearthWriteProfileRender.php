@@ -132,9 +132,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $display_mode = hw_profile_display_mode_get($uid);
         $is_author_view = ($display_mode === 'author');
         $is_reader_view = !$is_author_view;
-        // Self profiles always get dual panes so Reader/Author switches without reload
-        // (even with zero stories / zero author XP). Public viewers still need author signal.
-        $dual_mode = $is_self;
+        // Dual panes + Reader/Author switch: self always (even with zero author signal);
+        // visitors get the same chrome when the subject has an author surface to show.
+        $dual_mode = $is_self || $can_author;
         $is_hybrid = $can_author || $dual_mode;
 
         $reader_streak = (int) ($reader_signals['streak_days'] ?? get_user_meta($uid, 'hw_reader_streak_days', true));
@@ -369,7 +369,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 </div>
                             <?php endif; ?>
                             <div class="hw-profile__hero-actions">
-                                <?php if ($is_self) : ?>
+                                <?php if ($dual_mode) : ?>
                                     <div class="hw-profile__mode-switch" role="group" aria-label="<?php esc_attr_e('Profile display', 'default'); ?>">
                                         <button type="button" class="hw-profile__mode-btn<?php echo $is_reader_view ? ' is-active' : ''; ?>" data-hw-profile-mode="reader"><?php esc_html_e('Reader', 'default'); ?></button>
                                         <button type="button" class="hw-profile__mode-btn<?php echo $is_author_view ? ' is-active' : ''; ?>" data-hw-profile-mode="author"><?php esc_html_e('Author', 'default'); ?></button>
