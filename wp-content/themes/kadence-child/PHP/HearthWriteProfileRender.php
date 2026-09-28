@@ -365,7 +365,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                     </div>
                                 <?php endif; ?>
                                 <?php if ($is_self) : ?>
-                                    <button type="button" class="hw-profile__btn hw-profile__btn--customize" data-hw-profile-toggle-customize><?php echo $hearth_layout ? esc_html__('Customize Hearth', 'default') : esc_html__('Edit Profile', 'default'); ?></button>
+                                    <button type="button" class="hw-profile__btn hw-profile__btn--customize" data-hw-profile-toggle-customize><?php if ($hearth_layout) : ?><span class="hw-profile__btn-text hw-profile__btn-text--long"><?php esc_html_e('Customize Hearth', 'default'); ?></span><span class="hw-profile__btn-text hw-profile__btn-text--short"><?php esc_html_e('Customize', 'default'); ?></span><?php else : ?><?php esc_html_e('Edit Profile', 'default'); ?><?php endif; ?></button>
                                     <?php if ($genre_onboard_html !== '') : ?>
                                         <button type="button" class="hw-profile__btn hw-profile__btn--ghost" data-hw-genre-onboard-open><?php esc_html_e('Genre prefs', 'default'); ?></button>
                                     <?php endif; ?>
