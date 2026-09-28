@@ -59,6 +59,8 @@ Guests: Explicit hidden from Explore by default. Mature shown unless opted out.
 
 New registrations get `hw_email_verified=0`. A verification email is sent only when outbound mail is configured (`hw_account_outbound_mail_configured()`). Otherwise delivery is `unconfigured` and the UI does not claim a message was sent.
 
+**Soft unlock when mail is unconfigured:** `hw_account_email_is_verified()` returns true for `hw_email_verified=0` users while outbound mail is not configured, so create/import/callings gates stay usable and match the product copy that the user can keep using Hearthwrite. When mail becomes configured, those still-unverified users are hard-blocked again until they verify (meta is not permanently set to `1`).
+
 Mail counts as configured when any of these is true:
 
 - constant `HW_OUTBOUND_MAIL`
