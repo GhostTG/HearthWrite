@@ -7462,3 +7462,35 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
     display: none;
   }
 }
+
+/* Mobile IA: Customize + genre prefs left the hero, so identity/stats sit lower under GlobalNav. */
+@media (max-width: 720px) {
+  body.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
+    padding-top: calc(var(--hw-phone-top-h, 56px) + 1.45rem) !important;
+  }
+
+  body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
+    padding-top: 3rem !important;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-top {
+    padding-top: 0.85rem !important;
+    gap: 0.75rem 0.55rem !important;
+  }
+
+  .hw-profile__activity-posts {
+    margin-top: 1.1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--hw-fe-border, rgba(33, 27, 22, 0.12));
+  }
+
+  .hw-profile__activity-posts-title,
+  .hw-profile__people-fold .hw-profile__card-head h2 {
+    margin: 0 0 0.55rem;
+    font-size: 1rem;
+  }
+
+  .hw-profile__people-fold {
+    margin-top: 0.9rem;
+  }
+}

@@ -449,4 +449,91 @@
         });
     });
   }
+
+  /* ---- Genre preferences ---- */
+  var genreRoot = root.querySelector('[data-hw-settings-genres]');
+  if (genreRoot) {
+    var genreMax = parseInt(genreRoot.getAttribute('data-hw-genre-max') || '3', 10) || 3;
+    var genreBtns = [].slice.call(genreRoot.querySelectorAll('[data-hw-settings-genre]'));
+    var genreCount = genreRoot.querySelector('[data-hw-settings-genre-count]');
+    var genreSave = genreRoot.querySelector('[data-hw-settings-genre-save]');
+    var genreReset = genreRoot.querySelector('[data-hw-settings-genre-reset]');
+
+    function selectedGenres() {
+      return genreBtns.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; })
+        .map(function (b) { return b.getAttribute('data-hw-settings-genre') || ''; })
+        .filter(Boolean);
+    }
+
+    function syncGenres() {
+      var picks = selectedGenres();
+      if (genreCount) genreCount.textContent = picks.length + ' of ' + genreMax + ' selected';
+      genreBtns.forEach(function (b) {
+        var on = b.getAttribute('aria-pressed') === 'true';
+        var lock = !on && picks.length >= genreMax;
+        b.disabled = lock;
+        b.classList.toggle('is-selected', on);
+      });
+      if (genreSave) genreSave.disabled = false;
+    }
+
+    genreBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var on = b.getAttribute('aria-pressed') === 'true';
+        if (!on && selectedGenres().length >= genreMax) return;
+        b.setAttribute('aria-pressed', on ? 'false' : 'true');
+        syncGenres();
+      });
+    });
+    syncGenres();
+
+    function saveGenres(list, doneLabel) {
+      var fd = new FormData();
+      fd.append('action', 'hw_save_reader_genres');
+      fd.append('nonce', nonce);
+      list.forEach(function (g) { fd.append('genres[]', g); });
+      if (genreSave) genreSave.disabled = true;
+      if (genreReset) genreReset.disabled = true;
+      fetch(ajax, { method: 'POST', credentials: 'same-origin', body: fd })
+        .then(function (r) { return r.json(); })
+        .then(function (json) {
+          if (genreSave) genreSave.disabled = false;
+          if (genreReset) genreReset.disabled = false;
+          if (!json || !json.success) {
+            setMsg('genres', (json && json.data && json.data.message) || i18n.error || 'Could not save.', false);
+            return;
+          }
+          var saved = (json.data && json.data.genres) || [];
+          genreBtns.forEach(function (b) {
+            var on = saved.indexOf(b.getAttribute('data-hw-settings-genre')) !== -1;
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          syncGenres();
+          setMsg('genres', doneLabel || i18n.saved || 'Saved.', true);
+        })
+        .catch(function () {
+          if (genreSave) genreSave.disabled = false;
+          if (genreReset) genreReset.disabled = false;
+          setMsg('genres', i18n.error || 'Could not save.', false);
+        });
+    }
+
+    if (genreSave) {
+      genreSave.addEventListener('click', function () {
+        var picks = selectedGenres();
+        if (!picks.length) {
+          setMsg('genres', 'Pick at least one shelf, or use Reset to clear.', false);
+          return;
+        }
+        saveGenres(picks, 'Genre preferences saved.');
+      });
+    }
+    if (genreReset) {
+      genreReset.addEventListener('click', function () {
+        genreBtns.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+        syncGenres();
+        saveGenres([], 'Genre preferences reset.');
+      });
+    }
+  }
 })();

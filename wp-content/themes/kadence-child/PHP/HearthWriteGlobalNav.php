@@ -686,6 +686,9 @@ function hw_render_global_nav() {
     $dm_count = function_exists('hw_global_nav_dm_unread_count') ? hw_global_nav_dm_unread_count($user_id) : 0;
     $write_url = hw_global_nav_write_url();
     $studio_nav_url = function_exists('hw_global_nav_studio_url') ? hw_global_nav_studio_url() : $urls['studio'];
+    $nav_display_mode = (function_exists('hw_profile_display_mode_get') && $user_id > 0)
+        ? hw_profile_display_mode_get($user_id)
+        : 'reader';
 
     $discovery_items = [
         ['label' => __('Explore', 'default'), 'path' => '/explore/', 'slug' => 'explore', 'url' => $urls['explore']],
@@ -1083,7 +1086,7 @@ function hw_render_global_nav() {
                         <?php echo $logged_in ? '' : ' data-hw-phone-login="' . esc_url($urls['login']) . '"'; ?>
                         aria-expanded="false"
                         aria-controls="hw-global-nav-account-menu"
-                        aria-label="<?php echo esc_attr($logged_in ? __('Account and notifications', 'default') : __('Sign in', 'default')); ?>"
+                        aria-label="<?php echo esc_attr($logged_in ? __('Open account menu', 'default') : __('Sign in', 'default')); ?>"
                     >
                         <?php echo $avatar_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         <?php if ($notif_count > 0) : ?>
@@ -1110,18 +1113,46 @@ function hw_render_global_nav() {
                                 </strong>
                                 <span class="hw-global-nav__dropdown-role"><?php echo esc_html($role_label); ?></span>
                             </div>
-                            <a class="hw-global-nav__profile-cta" href="<?php echo esc_url($profile_url); ?>" role="menuitem">
-                                <?php esc_html_e('View profile', 'default'); ?>
-                            </a>
                         </div>
+
+                        <?php if ($logged_in) : ?>
+                            <div
+                                class="hw-global-nav__mode-switch"
+                                data-hw-nav-mode-switch
+                                data-mode="<?php echo esc_attr($nav_display_mode); ?>"
+                                role="group"
+                                aria-label="<?php esc_attr_e('Profile display', 'default'); ?>"
+                            >
+                                <button type="button" class="hw-global-nav__mode-btn<?php echo $nav_display_mode === 'reader' ? ' is-active' : ''; ?>" data-hw-nav-mode="reader" role="menuitem"><?php esc_html_e('Reader', 'default'); ?></button>
+                                <button type="button" class="hw-global-nav__mode-btn<?php echo $nav_display_mode === 'author' ? ' is-active' : ''; ?>" data-hw-nav-mode="author" role="menuitem"><?php esc_html_e('Author', 'default'); ?></button>
+                            </div>
+                        <?php endif; ?>
 
                         <ul class="hw-global-nav__dropdown-list" role="none">
                             <li role="none">
-                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url($urls['library']); ?>" role="menuitem">
-                                    <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('book', 'hw-global-nav__icon'); ?></span>
+                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url($profile_url); ?>" role="menuitem">
+                                    <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('user', 'hw-global-nav__icon'); ?></span>
                                     <span class="hw-global-nav__dropdown-copy">
-                                        <strong><?php esc_html_e('Library', 'default'); ?></strong>
-                                        <small><?php esc_html_e('Your stories, collections & history', 'default'); ?></small>
+                                        <strong><?php esc_html_e('Profile', 'default'); ?></strong>
+                                        <small><?php esc_html_e('Your public Hearth', 'default'); ?></small>
+                                    </span>
+                                </a>
+                            </li>
+                            <li role="none">
+                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url(isset($urls['wallet']) ? $urls['wallet'] : home_url('/wallet/')); ?>" role="menuitem">
+                                    <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('fire', 'hw-global-nav__icon'); ?></span>
+                                    <span class="hw-global-nav__dropdown-copy">
+                                        <strong><?php esc_html_e('Wallet', 'default'); ?></strong>
+                                        <small><?php esc_html_e('Embers, Wisps & payouts', 'default'); ?></small>
+                                    </span>
+                                </a>
+                            </li>
+                            <li role="none">
+                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url($urls['settings']); ?>" role="menuitem">
+                                    <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('gear', 'hw-global-nav__icon'); ?></span>
+                                    <span class="hw-global-nav__dropdown-copy">
+                                        <strong><?php esc_html_e('Settings', 'default'); ?></strong>
+                                        <small><?php esc_html_e('Account, privacy & preferences', 'default'); ?></small>
                                     </span>
                                 </a>
                             </li>
@@ -1138,19 +1169,28 @@ function hw_render_global_nav() {
                                 </a>
                             </li>
                             <li role="none">
-                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url(add_query_arg('tab', 'mine', $urls['communities'])); ?>" role="menuitem">
-                                    <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('users', 'hw-global-nav__icon'); ?></span>
+                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url($urls['library']); ?>" role="menuitem">
+                                    <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('book', 'hw-global-nav__icon'); ?></span>
                                     <span class="hw-global-nav__dropdown-copy">
-                                        <strong><?php esc_html_e('Communities', 'default'); ?></strong>
-                                        <small><?php esc_html_e('Joined story & genre hearths', 'default'); ?></small>
+                                        <strong><?php esc_html_e('Library', 'default'); ?></strong>
+                                        <small><?php esc_html_e('Your stories, collections & history', 'default'); ?></small>
                                     </span>
                                 </a>
                             </li>
                         </ul>
 
                         <?php if ($logged_in) : ?>
-                            <ul class="hw-global-nav__dropdown-list hw-global-nav__dropdown-list--creator" role="none">
+                            <ul class="hw-global-nav__dropdown-list hw-global-nav__dropdown-list--secondary" role="none">
                                 <li role="none">
+                                    <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url(trailingslashit($urls['settings']) . '#appearance'); ?>" role="menuitem">
+                                        <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('moon', 'hw-global-nav__icon'); ?></span>
+                                        <span class="hw-global-nav__dropdown-copy">
+                                            <strong><?php esc_html_e('Appearance', 'default'); ?></strong>
+                                            <small><?php esc_html_e('Theme while you are logged in', 'default'); ?></small>
+                                        </span>
+                                    </a>
+                                </li>
+                                <li role="none" class="hw-global-nav__dropdown-item--desktop-studio">
                                     <a class="hw-global-nav__dropdown-link hw-global-nav__dropdown-link--studio" href="<?php echo esc_url($studio_nav_url); ?>" role="menuitem">
                                         <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('quill', 'hw-global-nav__icon'); ?></span>
                                         <span class="hw-global-nav__dropdown-copy">
@@ -1161,38 +1201,6 @@ function hw_render_global_nav() {
                                 </li>
                             </ul>
                         <?php endif; ?>
-
-                        <ul class="hw-global-nav__dropdown-list" role="none">
-                            <?php if ($logged_in) : ?>
-                            <li role="none">
-                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url(trailingslashit($urls['settings']) . '#appearance'); ?>" role="menuitem">
-                                    <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('moon', 'hw-global-nav__icon'); ?></span>
-                                    <span class="hw-global-nav__dropdown-copy">
-                                        <strong><?php esc_html_e('Appearance', 'default'); ?></strong>
-                                        <small><?php esc_html_e('Theme while you are logged in', 'default'); ?></small>
-                                    </span>
-                                </a>
-                            </li>
-                            <?php endif; ?>
-                            <li role="none">
-                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url($urls['settings']); ?>" role="menuitem">
-                                    <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('gear', 'hw-global-nav__icon'); ?></span>
-                                    <span class="hw-global-nav__dropdown-copy">
-                                        <strong><?php esc_html_e('Settings', 'default'); ?></strong>
-                                        <small><?php esc_html_e('Account, privacy & preferences', 'default'); ?></small>
-                                    </span>
-                                </a>
-                            </li>
-                            <li role="none">
-                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url(isset($urls['wallet']) ? $urls['wallet'] : home_url('/wallet/')); ?>" role="menuitem">
-                                    <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('fire', 'hw-global-nav__icon'); ?></span>
-                                    <span class="hw-global-nav__dropdown-copy">
-                                        <strong><?php esc_html_e('Wallet', 'default'); ?></strong>
-                                        <small><?php esc_html_e('Embers, Wisps & payouts', 'default'); ?></small>
-                                    </span>
-                                </a>
-                            </li>
-                        </ul>
 
                         <div class="hw-global-nav__dropdown-footer">
                             <?php if ($logged_in) : ?>
@@ -1207,7 +1215,7 @@ function hw_render_global_nav() {
                                 </a>
                             <?php endif; ?>
                         </div>
-                    </div>
+</div>
                 </div>
             </div>
         </div>
@@ -1365,13 +1373,15 @@ function hw_render_global_nav() {
             || hw_global_nav_is_active('/communities/', 'communities')
             || hw_global_nav_is_active('/messages/', 'messages')
             || hw_global_nav_is_active('/notifications/', 'notifications');
+        $phone_studio_url = $logged_in ? $studio_nav_url : $write_url;
+        $phone_studio_on = hw_global_nav_is_active('/studio/', 'studio') || hw_global_nav_is_active('/creator-onboarding/', 'creator-onboarding');
         $phone_more_items = [
+            ['label' => __('Library', 'default'), 'url' => $phone_library_url, 'path' => '/library/', 'slug' => 'library', 'icon' => 'library'],
             ['label' => __('Collections', 'default'), 'url' => $urls['collections'], 'path' => '/collections/', 'slug' => 'collections', 'icon' => 'layers'],
             ['label' => __('Job Board', 'default'), 'url' => $urls['job_board'], 'path' => '/job-board/', 'slug' => 'job-board', 'icon' => 'pin'],
             ['label' => __('Weekly Prompts', 'default'), 'url' => $urls['contests'], 'path' => '/writing-arena/', 'slug' => 'contests', 'icon' => 'quill'],
             ['label' => __('Guidebook', 'default'), 'url' => $urls['guidebook'], 'path' => '/guidebook/', 'slug' => 'guidebook', 'icon' => 'book'],
             ['label' => __('Suggestions', 'default'), 'url' => $urls['suggestions'], 'path' => '/suggestions/', 'slug' => 'suggestions', 'icon' => 'comment'],
-            ['label' => __('Studio', 'default'), 'url' => $logged_in ? $studio_nav_url : $write_url, 'path' => '/studio/', 'slug' => 'studio', 'icon' => 'edit'],
             ['label' => __('Wallet', 'default'), 'url' => isset($urls['wallet']) ? $urls['wallet'] : home_url('/wallet/'), 'path' => '/wallet/', 'slug' => 'wallet', 'icon' => 'wallet'],
             ['label' => __('Settings', 'default'), 'url' => $urls['settings'], 'path' => '/settings/', 'slug' => 'settings', 'icon' => 'gear'],
             ['label' => __('Profile', 'default'), 'url' => $profile_url, 'path' => '/profile/', 'slug' => 'profile', 'icon' => 'user'],
@@ -1393,9 +1403,11 @@ function hw_render_global_nav() {
                 <?php echo hw_global_nav_icon('compass', 'hw-phone-tab__icon'); ?>
                 <span><?php esc_html_e('Explore', 'default'); ?></span>
             </a>
-            <a class="hw-phone-tab<?php echo $phone_library_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_library_url); ?>" <?php echo $phone_library_on ? 'aria-current="page"' : ''; ?>>
-                <?php echo hw_global_nav_icon('library', 'hw-phone-tab__icon'); ?>
-                <span><?php esc_html_e('Library', 'default'); ?></span>
+            <a class="hw-phone-tab hw-phone-tab--studio<?php echo $phone_studio_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_studio_url); ?>" <?php echo $phone_studio_on ? 'aria-current="page"' : ''; ?> aria-label="<?php esc_attr_e('Studio', 'default'); ?>">
+                <span class="hw-phone-tab__studio-orb" aria-hidden="true">
+                    <?php echo hw_global_nav_icon('quill', 'hw-phone-tab__icon hw-phone-tab__icon--studio'); ?>
+                </span>
+                <span><?php esc_html_e('Studio', 'default'); ?></span>
             </a>
             <a class="hw-phone-tab<?php echo $phone_social_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_social_url); ?>" <?php echo $phone_social_on ? 'aria-current="page"' : ''; ?>>
                 <?php echo hw_global_nav_icon('users', 'hw-phone-tab__icon'); ?>

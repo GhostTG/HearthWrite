@@ -2677,9 +2677,13 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   }
 
   .hw-global-nav__menu-toggle,
-  .hw-global-nav__wallet,
-  .hw-global-nav__notif {
+  .hw-global-nav__wallet {
     display: none;
+  }
+
+  /* Bell stays reachable on phone; avatar opens the account menu, not this panel. */
+  .hw-global-nav__notif {
+    display: inline-flex;
   }
 
   .hw-global-nav__inner {
@@ -2973,5 +2977,141 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   body.hw-profile-page.hw-global-nav-active .hw-global-nav__icon-btn,
   body.hw-profile-page.hw-global-nav-active .hw-global-nav__icon {
     color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
+  }
+}
+
+/* Account menu on phone — same sheet treatment as the notifications panel */
+@media (max-width: 720px) {
+  body.hw-nav-account-open::before {
+    content: "";
+    position: fixed;
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 56px));
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 12005;
+    background: color-mix(in srgb, var(--hw-fe-text, #211b16) 28%, transparent);
+  }
+
+  body.hw-nav-account-open .hw-site-header,
+  body.hw-nav-account-open .hw-global-nav {
+    overflow: visible;
+  }
+
+  .hw-global-nav__account .hw-global-nav__dropdown:not(.hw-global-nav__dropdown--notif) {
+    position: fixed;
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 56px) + 0.4rem);
+    left: max(0.65rem, env(safe-area-inset-left, 0px));
+    right: max(0.65rem, env(safe-area-inset-right, 0px));
+    width: auto;
+    max-width: none;
+    max-height: min(32rem, calc(100dvh - var(--hw-global-nav-top, 0px) - var(--hw-global-nav-h, 56px) - var(--hw-phone-tab-h, 3.4rem) - 0.8rem));
+    overflow: auto;
+    z-index: 12020;
+  }
+
+  .hw-global-nav__dropdown-item--desktop-studio {
+    display: none;
+  }
+
+  .hw-global-nav__mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem;
+    margin: 0.15rem 0 0.7rem;
+    padding: 0.25rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--hw-fe-text, #211b16) 6%, var(--hw-fe-elevated, #fcfaf7));
+  }
+
+  .hw-global-nav__mode-btn {
+    min-height: 2.4rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--hw-nav-text-soft, #5c564e);
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .hw-global-nav__mode-btn.is-active {
+    background: var(--hw-nav-flame, #b85c3a);
+    color: #fff;
+  }
+
+  .hw-phone-tabbar {
+    align-items: flex-end;
+  }
+
+  .hw-phone-tab--studio {
+    position: relative;
+    overflow: visible;
+    justify-content: flex-end;
+    padding-top: 0;
+  }
+
+  .hw-phone-tab__studio-orb {
+    position: absolute;
+    left: 50%;
+    bottom: 1.15rem;
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    width: 3.35rem;
+    height: 3.35rem;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 30%, #ffb089, #e25a2a 42%, #9a2f14 100%);
+    color: #fff;
+    box-shadow:
+      0 8px 18px rgba(178, 62, 24, 0.38),
+      0 0 0 4px var(--hw-fe-bg, #f7f3ed);
+  }
+
+  .hw-phone-tab--studio.is-active .hw-phone-tab__studio-orb,
+  .hw-phone-tab--studio[aria-current="page"] .hw-phone-tab__studio-orb {
+    background: radial-gradient(circle at 35% 30%, #ffd0b4, #ff6a32 40%, #c2410c 100%);
+  }
+
+  .hw-phone-tab__icon--studio,
+  .hw-phone-tab--studio .hw-icon {
+    width: 1.45rem;
+    height: 1.45rem;
+    color: #fff;
+  }
+
+  .hw-phone-tab--studio > span:last-child {
+    margin-top: 2.15rem;
+    font-weight: 700;
+  }
+}
+
+@media (min-width: 721px) {
+  .hw-global-nav__mode-switch {
+    display: flex;
+    gap: 0.35rem;
+    margin: 0.1rem 0 0.75rem;
+    padding: 0.2rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--hw-fe-text, #211b16) 6%, transparent);
+  }
+
+  .hw-global-nav__mode-btn {
+    flex: 1 1 0;
+    min-height: 2.15rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--hw-nav-text-soft, #5c564e);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .hw-global-nav__mode-btn.is-active {
+    background: var(--hw-nav-flame, #b85c3a);
+    color: #fff;
   }
 }

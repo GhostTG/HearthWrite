@@ -575,16 +575,54 @@
             window.location.href = loginUrl;
             return;
           }
-          if (notifMenu) {
-            if (notifMenu.hidden) openNotif();
-            else closeNotif();
-            return;
-          }
         }
         if (accountMenu.hidden) openAccount();
         else closeAccount();
       });
     }
+
+
+    /* Reader / Author switch in account menu */
+    root.querySelectorAll("[data-hw-nav-mode]").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var mode = btn.getAttribute("data-hw-nav-mode");
+        if (!mode || mode === "reader" || mode === "author") {
+          /* ok */
+        } else {
+          return;
+        }
+        var wrap = root.querySelector("[data-hw-nav-mode-switch]");
+        var current = wrap ? wrap.getAttribute("data-mode") : "";
+        if (mode === current) return;
+        var fd = new FormData();
+        fd.append("action", "hw_profile_set_display_mode");
+        fd.append("nonce", cfg.nonce || (window.HearthwriteCore && window.HearthwriteCore.nonce) || "");
+        fd.append("mode", mode);
+        btn.disabled = true;
+        fetch(cfg.ajaxUrl || "/wp-admin/admin-ajax.php", {
+          method: "POST",
+          credentials: "same-origin",
+          body: fd,
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            btn.disabled = false;
+            if (!json || !json.success) return;
+            if (wrap) wrap.setAttribute("data-mode", mode);
+            root.querySelectorAll("[data-hw-nav-mode]").forEach(function (b) {
+              b.classList.toggle("is-active", b.getAttribute("data-hw-nav-mode") === mode);
+            });
+            var role = root.querySelector(".hw-global-nav__dropdown-role");
+            if (role) role.textContent = mode === "author" ? "Author" : "Reader";
+            if (document.querySelector("[data-hw-profile]")) {
+              window.location.reload();
+            }
+          })
+          .catch(function () { btn.disabled = false; });
+      });
+    });
 
     if (notifBtn && notifMenu) {
       notifBtn.addEventListener("click", function (e) {
