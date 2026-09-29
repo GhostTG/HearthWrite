@@ -6994,14 +6994,31 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
   }
 
   .hw-profile-shell--hearth .hw-profile__hearth-shelf-tabs {
-    gap: 0.3rem;
-    flex-wrap: wrap;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch;
+    gap: 0.2rem;
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+    margin-bottom: 0.55rem;
+    padding-bottom: 0;
   }
 
   .hw-profile-shell--hearth .hw-profile__hearth-shelf-tab {
-    min-height: 2.35rem;
-    padding: 0.3rem 0.55rem;
-    font-size: 0.78rem;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 2.1rem;
+    padding: 0.28rem 0.25rem;
+    font-size: 0.62rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    text-align: center;
+    justify-content: center;
+    display: inline-flex;
+    align-items: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* ---- Tab chrome ---- */
@@ -7166,9 +7183,13 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
       "avatar copy"
       "stats stats"
       "actions actions" !important;
-    gap: 0.28rem 0.6rem !important;
+    gap: 0.28rem 0.45rem !important;
     align-items: start !important;
     padding-top: 0.2rem;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    width: 100%;
+    max-width: none;
   }
 
   .hw-profile-shell--hearth .hw-profile__identity {
@@ -7187,25 +7208,54 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
   .hw-profile-shell--hearth .hw-profile__id-copy {
     grid-area: copy;
     min-width: 0;
+    width: 100%;
+    max-width: none;
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     gap: 0.1rem;
     align-self: start;
     justify-content: flex-start;
+    justify-self: stretch;
     margin-top: 0.1rem;
   }
 
   .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__name {
-    font-size: clamp(1.2rem, 5.4vw, 1.55rem) !important;
+    font-size: clamp(1.15rem, 5vw, 1.48rem) !important;
     line-height: 1.15;
     margin: 0;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 0.3rem 0.4rem;
+    min-width: 0;
+    width: 100%;
+    max-width: none;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__name .hw-profile__name-text {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__name .hw-cosmetic-badge,
+  .hw-profile-shell--hearth .hw-profile__name .hw-prog-title,
+  .hw-profile-shell--hearth .hw-profile__name .hw-profile__crown,
+  .hw-profile-shell--hearth .hw-profile__name .hw-profile__reader-mark {
+    flex: 0 0 auto;
+    flex-shrink: 0;
   }
 
   .hw-profile-shell--hearth .hw-profile__handle-row {
     margin: 0;
     gap: 0.35rem;
-    flex-wrap: wrap;
+    flex-wrap: nowrap !important;
     align-items: center;
+    min-width: 0;
+    width: 100%;
   }
 
   .hw-profile-shell--hearth .hw-profile__handle {
@@ -7333,6 +7383,17 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
   /* Type/genre chip line under name — removed in markup; keep CSS hide as belt */
   .hw-profile-shell--hearth .hw-profile__identity-line {
     display: none !important;
+  }
+
+  /* ---- iterate F: identity copy extends right; username+badges one row; shelf filters one row ----
+   * Copy column claims remaining hero width so name + cosmetic/title/crown marks stay nowrap.
+   * Role pills stay with @handle; join stays under the username column.
+   * My Shelf tabs forced single-row with equal shrink (Want to Read no longer alone).
+   * Iterate E locks intact: stats under avatar, snug controls, role pills, modal cap, no quests.
+   */
+  .hw-profile-shell--hearth .hw-profile__meta-row {
+    width: 100%;
+    min-width: 0;
   }
 }
 /* Customize: short label only on phone (<=720); long on desktop */
