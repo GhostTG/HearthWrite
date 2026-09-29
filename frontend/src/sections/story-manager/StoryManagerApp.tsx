@@ -38,10 +38,8 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const manageUrl = boot.manageUrl || initial.exits.manage || "";
   const isFocusShell = shell === "focus";
   const [payload, setPayload] = useState(initial);
-  const [view, setView] = useState<WorkspaceView>("overview");
+  const [view, setView] = useState<WorkspaceView>(isFocusShell ? "chapters" : "overview");
   const [writing, setWriting] = useState(false);
-  const [binderOpen, setBinderOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [chapterId, setChapterId] = useState<number | null>(null);
   const [chapterHtml, setChapterHtml] = useState("");
   const [loadedChapter, setLoadedChapter] = useState<number | null>(null);
@@ -254,8 +252,6 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     "hw-sm",
     `hw-sm--${shell}`,
     writing ? "hw-sm--writing" : "",
-    isFocusShell && !binderOpen ? "hw-sm--binder-collapsed" : "",
-    isFocusShell && binderOpen ? "hw-sm--binder-open" : "",
   ].filter(Boolean).join(" ");
 
   const identity = writing ? null : (
@@ -758,109 +754,27 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const chrome = (
     <div className="hw-sm-chrome" role="region" aria-label="Writing chrome">
       {isFocusShell ? (
-        <a className="hw-sm-btn hw-sm-btn--exit" href={manageUrl || "#"} aria-label="Exit to Studio manage">Exit</a>
+        <a className="hw-sm-btn hw-sm-btn--exit" href={manageUrl || "#"} aria-label="Back to manage">Back</a>
       ) : null}
       <p className="hw-sm-chrome__title">{payload.story.title || "Untitled story"}</p>
       <div className="hw-sm-chrome__actions">
         <p className={`hw-sm-save${saveState === "failed" ? " is-failed" : ""}${saveState === "unsaved" ? " is-unsaved" : ""}`} role="status">
           {saveLabel(saveState)}
         </p>
-        {isFocusShell ? (
-          <>
-            <button type="button" className="hw-sm-btn" onClick={() => setBinderOpen((open) => !open)}>
-              {binderOpen ? "Hide binder" : "Binder"}
-            </button>
-            <button type="button" className="hw-sm-btn" onClick={() => setDrawerOpen(true)}>Records</button>
-          </>
-        ) : null}
       </div>
     </div>
   );
 
-  const binderBackdrop = isFocusShell ? (
-    <button
-      type="button"
-      className={`hw-sm-binder-backdrop${binderOpen ? " is-open" : ""}`}
-      aria-label="Close binder"
-      hidden={!binderOpen}
-      onClick={() => setBinderOpen(false)}
-    />
-  ) : null;
-
-  const binder = isFocusShell ? (
-    <aside className="hw-sm-binder" aria-label="Story binder">
-      <div className="hw-sm-binder__head">
-        <span className="hw-sm-binder__label">Binder</span>
-        <button type="button" className="hw-sm-btn hw-sm-binder__close" onClick={() => setBinderOpen(false)}>
-          Close
-        </button>
-      </div>
-      <nav className="hw-sm-nav hw-sm-binder__nav" aria-label="Story sections">
-        {NAV.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={view === item.id && !writing ? "is-active" : ""}
-            onClick={() => {
-              if (item.id === "map") {
-                setMapFocus("");
-                setMapMode("relations");
-              }
-              show(item.id);
-              if (typeof window !== "undefined" && window.matchMedia("(max-width: 720px)").matches) {
-                setBinderOpen(false);
-              }
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-    </aside>
-  ) : null;
-
-  const drawer = isFocusShell ? (
-    <div className={`hw-sm-drawer${drawerOpen ? " is-open" : ""}`} hidden={!drawerOpen}>
-      <button type="button" className="hw-sm-drawer__backdrop" aria-label="Close records" onClick={() => setDrawerOpen(false)} />
-      <div className="hw-sm-drawer__panel" role="dialog" aria-label="Records and notes">
-        <div className="hw-sm-drawer__head">
-          <strong>Records</strong>
-          <button type="button" className="hw-sm-btn" onClick={() => setDrawerOpen(false)}>Close</button>
-        </div>
-        <div className="hw-sm-inline">
-          <button type="button" className="hw-sm-btn" onClick={() => { show("characters"); setDrawerOpen(false); }}>Characters</button>
-          <button type="button" className="hw-sm-btn" onClick={() => { show("locations"); setDrawerOpen(false); }}>Locations</button>
-          <button type="button" className="hw-sm-btn" onClick={() => { show("world"); setDrawerOpen(false); }}>World</button>
-          <button type="button" className="hw-sm-btn" onClick={() => { show("notes"); setDrawerOpen(false); }}>Notes</button>
-          <button type="button" className="hw-sm-btn" onClick={() => { setMapMode("relations"); show("map"); setDrawerOpen(false); }}>Story Map</button>
-        </div>
-      </div>
-    </div>
-  ) : null;
-
-  const phoneBar = isFocusShell ? (
-    <div className="hw-sm-phone-bar" role="toolbar" aria-label="Focus actions">
-      <button type="button" className="hw-sm-btn" onClick={() => setBinderOpen(true)}>Binder</button>
-      <button type="button" className="hw-sm-btn" onClick={() => setDrawerOpen(true)}>Codex</button>
-      <a className="hw-sm-btn" href={manageUrl || "#"}>Exit</a>
-    </div>
-  ) : null;
-
   const body = isFocusShell ? (
     <>
       {chrome}
-      {binderBackdrop}
       <div className="hw-sm-focus-layout">
-        {binder}
         <div className="hw-sm-hero">
           {notice ? <p className="hw-sm-notice" role="status">{notice}</p> : null}
           {saveState === "failed" ? <p className="hw-sm-notice">The last save did not stick.</p> : null}
-          {!writing ? identity : null}
           {work}
         </div>
       </div>
-      {drawer}
-      {phoneBar}
     </>
   ) : (
     <>

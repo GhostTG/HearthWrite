@@ -106,7 +106,7 @@ Phone (≤720, P-DISCOVER): one vertical stream. Title, subtitle, search with Fi
 
 ## Section ids (story manager)
 
-Authoring island on Manage story (`?hw_dashboard=manage&story_id=`, `shell=embedded`) and Focus write (`/studio/write/?story_id=`, `shell=focus`). Same Vite island `story-manager`; PHP boot passes `shell`, `focusUrl`, `manageUrl`, `focusEnabled`. Expand/modal UI removed — Open focus CTA on manage only. On Manage the Studio sidebar scrolls with the page; Focus hides Studio rails + global header bulk. Desktop binder starts collapsed (toggle in chrome); when open it is a slim ~240px labeled section rail — never an empty colored slab. Phone ≤720 uses binder as bottom sheet. Tokens stay the ivory/`--hw-*` catalog. Analytics stay on Studio Analytics. Opening a chapter hides the story header and nav. Flag: `HW_STORY_MANAGER_FOCUS` (default on; filter `hw_story_manager_focus_enabled`; QA `?hw_sm_focus=0|1`).
+Authoring island on Manage story (`?hw_dashboard=manage&story_id=`, `shell=embedded`) and Focus write (`/studio/write/?story_id=`, `shell=focus`). Same Vite island `story-manager`; PHP boot passes `shell`, `focusUrl`, `manageUrl`, `focusEnabled`. Expand/modal UI removed — Open focus CTA on manage only. On Manage the Studio sidebar scrolls with the page; Focus hides Studio rails + global header bulk. Focus chrome is thin only: Back→manage, story title, save state — no Binder, Records, or story-tab strip (those stay on manage). Writing canvas is a centered ~52rem manuscript column. Tokens stay the ivory/`--hw-*` catalog. Analytics stay on Studio Analytics. Opening a chapter hides the story header and nav. Flag: `HW_STORY_MANAGER_FOCUS` (default on; filter `hw_story_manager_focus_enabled`; QA `?hw_sm_focus=0|1`).
 
 | Section id | Data | Component |
 |------------|------|-----------|
@@ -117,7 +117,7 @@ Authoring island on Manage story (`?hw_dashboard=manage&story_id=`, `shell=embed
 | `storyManager.map` | links between chapters, entities, and notes; timeline axis where beats, notes, and outline items are placed in story time | `StoryMapView` |
 | `storyManager.records` | characters, locations, world entries, notes, plot threads | `Records` |
 | `storyManager.details` | reader-facing title, synopsis, cover, genres, searchable tags, rating, publication | `DetailsView` |
-| `storyManager.focus` | dedicated writing canvas chrome: Exit→manage, save state, collapsible binder, Records right-overlay drawer (backdrop; binder stays separate); phone ≤720 binder/codex sheets | `StoryManagerApp` (focus shell) |
+| `storyManager.focus` | dedicated writing canvas: Back→manage, title, save state; centered manuscript column; no Binder/Records/story-tab chrome | `StoryManagerApp` (focus shell) |
 | `storyManager.shells` | boot `shell`: embedded or focus (`data-shell`; legacy modal→focus) | `StoryManagerApp`, `hw_story_manager_render_root` |
 
 ## Section ids (communities)
