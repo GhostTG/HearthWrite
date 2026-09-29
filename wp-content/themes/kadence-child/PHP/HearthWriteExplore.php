@@ -50,7 +50,7 @@ function hw_explore_resolve_tag_term_ids($category_slug, $selected_slugs) {
 
 function hw_explore_sort_map() {
     // Public score family (Wave S / Wave 4) + catalog / utility sorts.
-    // Direction pairs (title A–Z / Z–A, word count high/low) use one key + sort_dir.
+    // Direction pairs (title Aâ€“Z / Zâ€“A, word count high/low) use one key + sort_dir.
     return [
         'momentum' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_momentum_score', 'order' => 'DESC'],
         'consistency' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_consistency_score', 'order' => 'DESC'],
@@ -77,7 +77,7 @@ function hw_explore_sort_map() {
 }
 
 /**
- * Legacy direction-encoded keys → canonical sort + direction.
+ * Legacy direction-encoded keys â†’ canonical sort + direction.
  *
  * @return array<string, array{0:string,1:string}>
  */
@@ -183,6 +183,7 @@ function hw_explore_get_story_post_type() {
 
 function hw_explore_detect_taxonomy_for_post_type($preferred, $post_type) {
     $post_type = sanitize_key((string) $post_type);
+    $fallback = '';
     foreach ((array) $preferred as $tax) {
         $tax = sanitize_key((string) $tax);
         if ($tax === '' || !taxonomy_exists($tax)) continue;
@@ -191,8 +192,13 @@ function hw_explore_detect_taxonomy_for_post_type($preferred, $post_type) {
         if (in_array($post_type, (array) ($obj->object_type ?? []), true)) {
             return $tax;
         }
+        // Prefer object_type match, but accept a registered preferred taxonomy when
+        // association is incomplete (e.g. PHP register vs Pods CPT wiring).
+        if ($fallback === '') {
+            $fallback = $tax;
+        }
     }
-    return '';
+    return $fallback;
 }
 
 function hw_explore_get_genre_source() {
@@ -302,6 +308,7 @@ function hw_explore_reclass_genre_terms_as_tags() {
         wp_delete_term((int) $genre->term_id, 'genre');
     }
     delete_transient('hw_explore_filter_schema_v1');
+    delete_transient('hw_explore_filter_schema_v2');
     update_option('hw_explore_genre_tag_reclass_v1', 1, false);
 }
 add_action('init', 'hw_explore_reclass_genre_terms_as_tags', 27);
@@ -625,7 +632,7 @@ function hw_explore_build_story_query_args(WP_REST_Request $request) {
     $story_category = hw_explore_parse_csv_or_array($request->get_param('story_category'));
     $primary_story_category = array_values(array_intersect($story_category, ['original', 'fanfiction']));
     if (!empty($primary_story_category) && taxonomy_exists('story_category')) {
-        /* OR across selected types — a story has at most one primary type */
+        /* OR across selected types â€” a story has at most one primary type */
         $tax_query[] = ['taxonomy' => 'story_category', 'field' => 'slug', 'terms' => $primary_story_category, 'operator' => 'IN'];
     }
     $short_story = $request->get_param('short_story');
@@ -639,7 +646,7 @@ function hw_explore_build_story_query_args(WP_REST_Request $request) {
     if ($rating_min !== null && $rating_min !== '') {
         $meta_query[] = ['key' => 'rating_weighted', 'value' => (float) $rating_min, 'compare' => '>=', 'type' => 'NUMERIC'];
     }
-    /* Multi length presets: short|medium|long as CSV → OR of word-count ranges */
+    /* Multi length presets: short|medium|long as CSV â†’ OR of word-count ranges */
     $length_presets = hw_explore_parse_csv_or_array($request->get_param('length'));
     $length_presets = array_values(array_intersect($length_presets, ['short', 'medium', 'long']));
     if (!empty($length_presets)) {
@@ -860,7 +867,7 @@ function hw_explore_get_grid_promos() {
     $promos = [
         [
             'id' => 'explore-arena',
-            'title' => __('This week’s Weekly Prompt', 'default'),
+            'title' => __('This weekâ€™s Weekly Prompt', 'default'),
             'url' => (string) ($urls['contests'] ?? home_url('/writing-arena/')),
             'excerpt' => __('A warm prompt, a shared hearth, and a chance to be discovered.', 'default'),
             'variant' => 'arena',
@@ -989,7 +996,7 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
             $title = get_the_title($sid);
             $url = get_permalink($sid);
             $author = get_the_author_meta('display_name', (int) get_post_field('post_author', $sid));
-            $excerpt = wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($sid)), 26, '…');
+            $excerpt = wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($sid)), 26, 'â€¦');
             $card_html = '<article class="hw-home-card hw-home-card--rail">'
                 . '<div class="hw-home-card-body">'
                 . '<h3><a href="' . esc_url($url) . '">' . esc_html((string) $title) . '</a></h3>'
@@ -1087,7 +1094,7 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
         if ($search_q !== '') {
             $response['empty_message'] = sprintf(
                 /* translators: %s: search query */
-                __('No stories match “%s”. Try fewer filters or a shorter search.', 'default'),
+                __('No stories match â€œ%sâ€. Try fewer filters or a shorter search.', 'default'),
                 $search_q
             );
         } else {
@@ -1101,7 +1108,7 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
 }
 
 function hw_explore_rest_get_filter_schema(WP_REST_Request $request) {
-    $cache_key = 'hw_explore_filter_schema_v1';
+    $cache_key = 'hw_explore_filter_schema_v2';
     $cached = get_transient($cache_key);
     if (is_array($cached) && empty($cached['diagnostics'])) {
         $response = rest_ensure_response($cached);
@@ -1582,7 +1589,7 @@ function hw_explore_sort_labels() {
 }
 
 /**
- * Suggested ranking lanes under Explore search (absorb Collections “More Ways to Discover”).
+ * Suggested ranking lanes under Explore search (absorb Collections â€œMore Ways to Discoverâ€).
  * Each `sort` key must exist in hw_explore_sort_map().
  *
  * @return list<array{sort:string,label:string}>
@@ -1619,7 +1626,7 @@ function hw_explore_simple_sort_options() {
 }
 
 /**
- * Catalog / utility sorts for the Explore “Sort by” select.
+ * Catalog / utility sorts for the Explore â€œSort byâ€ select.
  * Kept distinct from discovery ranking lanes so the dropdown is not a duplicate.
  *
  * @return list<string>
