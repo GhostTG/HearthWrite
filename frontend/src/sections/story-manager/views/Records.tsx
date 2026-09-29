@@ -307,7 +307,7 @@ export function EntityDetail({
               </select>
             </label>
             <label className="hw-sm-field">
-              <span>Axis label</span>
+              <span>Time label</span>
               <input
                 value={draft.attrs.label || draft.attrs.when || ""}
                 placeholder="Day 1, Year 3, Act II"
@@ -316,7 +316,7 @@ export function EntityDetail({
             </label>
             {draft.attrs.kind === "span" ? (
               <label className="hw-sm-field">
-                <span>End label</span>
+                <span>End time label</span>
                 <input
                   value={draft.attrs.label_end || ""}
                   placeholder="Act II ends"

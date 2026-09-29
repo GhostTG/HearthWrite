@@ -50,7 +50,13 @@ type StoryMapViewProps = {
   onLinkMarker: (markerId: number, target: LinkTarget) => void | Promise<void>;
   onUnlink: (linkId: number) => void | Promise<void>;
   onMigrateMarkers?: (markers: MarkerDraft[]) => void | Promise<void>;
+  onSaveAxisTicks?: (ticks: AxisTick[], existingId?: number) => void | Promise<void>;
 };
+
+export type AxisTick = { axis: number; label: string };
+
+const AXIS_SCALE_KIND = "axis_scale";
+
 
 const AXIS_MIN = 0;
 const AXIS_MAX = 100;
@@ -70,6 +76,7 @@ export function StoryMapView({
   onLinkMarker,
   onUnlink,
   onMigrateMarkers,
+  onSaveAxisTicks,
 }: StoryMapViewProps) {
   const objects = useMemo(() => collect(chapters, entities, notes), [chapters, entities, notes]);
   const [filter, setFilter] = useState(listFocus);
@@ -79,9 +86,18 @@ export function StoryMapView({
   const [selected, setSelected] = useState<MapObject | null>(null);
   const visible = filter ? objects.filter((row) => row.kind === filter) : objects;
   const events = useMemo(
-    () => entities.filter((row) => row.entity_type === "timeline_event").slice().sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)),
+    () =>
+      entities
+        .filter((row) => row.entity_type === "timeline_event" && row.attrs?.kind !== AXIS_SCALE_KIND)
+        .slice()
+        .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)),
     [entities],
   );
+  const scaleEntity = useMemo(
+    () => entities.find((row) => row.entity_type === "timeline_event" && row.attrs?.kind === AXIS_SCALE_KIND) || null,
+    [entities],
+  );
+  const axisTicks = useMemo(() => parseAxisTicks(scaleEntity?.attrs?.ticks || ""), [scaleEntity]);
   const markers = useMemo(() => events.map((row, index) => normalizeMarker(row, index, events.length)), [events]);
   const migratedRef = useRef(false);
 
@@ -89,7 +105,8 @@ export function StoryMapView({
     if (migratedRef.current || !onMigrateMarkers || events.length === 0) return;
     const needs = markers.filter((_marker, index) => {
       const raw = events[index];
-      return !raw?.attrs?.axis_start || !raw?.attrs?.kind;
+      if (!raw || raw.attrs?.kind === AXIS_SCALE_KIND) return false;
+      return !raw.attrs?.axis_start || !raw.attrs?.kind;
     });
     if (needs.length === 0) {
       migratedRef.current = true;
@@ -118,7 +135,7 @@ export function StoryMapView({
           <h2>Story map</h2>
           <p className="hw-sm-meta">
             {mode === "timeline"
-              ? "Chronology lives on the timeline. Add points and spans on the axis; link notes when you want â€” they are optional."
+              ? "Chronology lives on the timeline. Add points and spans on the axis; link notes when you want — they are optional."
               : "Pick a type, then select an item to see what it connects to. Open it when you want to edit."}
           </p>
         </div>
@@ -134,10 +151,13 @@ export function StoryMapView({
           notes={notes}
           chapters={chapters}
           links={links}
+          axisTicks={axisTicks}
+          axisScaleId={scaleEntity?.id}
           onOpen={onOpen}
           onSaveMarker={onSaveMarker}
           onLinkMarker={onLinkMarker}
           onUnlink={onUnlink}
+          onSaveAxisTicks={onSaveAxisTicks}
         />
       ) : (
         <div className="hw-sm-map-grid">
@@ -173,7 +193,7 @@ export function StoryMapView({
                   {neighbors.map((ref) => (
                     <li key={`${ref.kind}-${ref.id}-${ref.role || ""}`}>
                       <button type="button" onClick={() => onOpen(ref.kind, ref.id)}>
-                        <span>{kindLabel(ref.kind)}{ref.role && ref.role !== "appears" && ref.role !== "related" ? ` Â· ${ref.role}` : ""}</span>
+                        <span>{kindLabel(ref.kind)}{ref.role && ref.role !== "appears" && ref.role !== "related" ? ` · ${ref.role}` : ""}</span>
                         <strong>{ref.title}</strong>
                       </button>
                     </li>
@@ -197,20 +217,26 @@ function TimelineCanvas({
   notes,
   chapters,
   links,
+  axisTicks,
+  axisScaleId,
   onOpen,
   onSaveMarker,
   onLinkMarker,
   onUnlink,
+  onSaveAxisTicks,
 }: {
   markers: MarkerDraft[];
   entities: EntityRow[];
   notes: NoteRow[];
   chapters: ChapterRow[];
   links: StoryLink[];
+  axisTicks: AxisTick[];
+  axisScaleId?: number;
   onOpen: (kind: string, id: number) => void;
   onSaveMarker: (marker: MarkerDraft) => void | Promise<void>;
   onLinkMarker: (markerId: number, target: LinkTarget) => void | Promise<void>;
   onUnlink: (linkId: number) => void | Promise<void>;
+  onSaveAxisTicks?: (ticks: AxisTick[], existingId?: number) => void | Promise<void>;
 }) {
   const railRef = useRef<HTMLDivElement | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -218,22 +244,36 @@ function TimelineCanvas({
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [composer, setComposer] = useState<null | { kind: MarkerKind }>(null);
+  const [axisEditorOpen, setAxisEditorOpen] = useState(false);
   const [local, setLocal] = useState<Record<number, Partial<MarkerDraft>>>({});
+  const localRef = useRef(local);
+  localRef.current = local;
+
   const dragRef = useRef<null | {
     id: number;
     mode: "move" | "resize-start" | "resize-end" | "pan";
+    kind: MarkerKind | null;
+    pointerId: number;
     originX: number;
     start: number;
     end: number;
+    liveStart: number;
+    liveEnd: number;
     pan0: number;
+    viewStart: number;
+    viewSpan: number;
+    laneFreeze: Record<number, number>;
   }>(null);
   const [draggingId, setDraggingId] = useState<number | null>(null);
+  const [laneFreeze, setLaneFreeze] = useState<Record<number, number> | null>(null);
 
   const view = useMemo(() => {
     const span = AXIS_MAX / zoom;
     const start = clamp(pan, AXIS_MIN, Math.max(AXIS_MIN, AXIS_MAX - span));
     return { start, end: start + span };
   }, [pan, zoom]);
+  const viewRef = useRef(view);
+  viewRef.current = view;
 
   const display = useMemo(
     () =>
@@ -244,7 +284,41 @@ function TimelineCanvas({
     [markers, local],
   );
 
-  const lanes = useMemo(() => assignLanes(display), [display]);
+  // Keep optimistic patches until server markers catch up (avoids snap-back mid-roundtrip).
+  useEffect(() => {
+    setLocal((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const idStr of Object.keys(next)) {
+        const id = Number(idStr);
+        if (draggingId === id) continue;
+        const marker = markers.find((row) => row.id === id);
+        const patch = next[id];
+        if (!marker || !patch) {
+          delete next[id];
+          changed = true;
+          continue;
+        }
+        const startOk = patch.axis_start === undefined || Math.abs(marker.axis_start - patch.axis_start) < 0.05;
+        const endOk = patch.axis_end === undefined || Math.abs(marker.axis_end - patch.axis_end) < 0.05;
+        if (startOk && endOk) {
+          delete next[id];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [markers, draggingId]);
+
+  const lanes = useMemo(() => {
+    const assigned = assignLanes(display);
+    if (!laneFreeze) return assigned;
+    return {
+      max: Math.max(assigned.max, ...Object.values(laneFreeze), 0),
+      byId: { ...assigned.byId, ...laneFreeze },
+    };
+  }, [display, laneFreeze]);
+
   const selected = display.find((row) => row.id === selectedId) || null;
   const selectedLinks = selected?.id
     ? links.filter(
@@ -279,7 +353,7 @@ function TimelineCanvas({
     return rows;
   }, [chapters, entities, notes, selected?.id, selectedLinks]);
 
-  const ticks = useMemo(() => buildTicks(display, view.start, view.end), [display, view.end, view.start]);
+  const ticks = useMemo(() => buildTicks(display, view.start, view.end, axisTicks), [display, view.end, view.start, axisTicks]);
 
   function percent(axis: number) {
     const span = view.end - view.start || 1;
@@ -288,12 +362,16 @@ function TimelineCanvas({
 
   const persist = useCallback(
     (marker: MarkerDraft) => {
+      // Keep optimistic local position until markers prop catches up — do not clear here.
       if (marker.id) {
-        setLocal((prev) => {
-          const next = { ...prev };
-          delete next[marker.id!];
-          return next;
-        });
+        setLocal((prev) => ({
+          ...prev,
+          [marker.id!]: {
+            ...(prev[marker.id!] || {}),
+            axis_start: marker.axis_start,
+            axis_end: marker.axis_end,
+          },
+        }));
       }
       void onSaveMarker(marker);
     },
@@ -301,37 +379,60 @@ function TimelineCanvas({
   );
 
   function patchLocal(id: number, patch: Partial<MarkerDraft>) {
-    setLocal((prev) => ({ ...prev, [id]: { ...(prev[id] || {}), ...patch } }));
+    setLocal((prev) => {
+      const next = { ...prev, [id]: { ...(prev[id] || {}), ...patch } };
+      localRef.current = next;
+      return next;
+    });
+  }
+
+  function beginDrag(
+    event: ReactPointerEvent,
+    mode: "move" | "resize-start" | "resize-end" | "pan",
+    marker?: MarkerDraft,
+  ) {
+    const el = railRef.current;
+    if (!el) return;
+    const v = viewRef.current;
+    const freeze = marker?.id ? { ...(assignLanes(display).byId) } : null;
+    dragRef.current = {
+      id: marker?.id || 0,
+      mode,
+      kind: marker?.kind ?? null,
+      pointerId: event.pointerId,
+      originX: event.clientX,
+      start: marker?.axis_start ?? 0,
+      end: marker?.axis_end ?? 0,
+      liveStart: marker?.axis_start ?? 0,
+      liveEnd: marker?.axis_end ?? 0,
+      pan0: pan,
+      viewStart: v.start,
+      viewSpan: v.end - v.start || 1,
+      laneFreeze: freeze || {},
+    };
+    try {
+      el.setPointerCapture(event.pointerId);
+    } catch {
+      /* ignore */
+    }
+    if (marker?.id) {
+      setDraggingId(marker.id);
+      setSelectedId(marker.id);
+      setLaneFreeze(freeze);
+    }
   }
 
   function onPointerDownMarker(event: ReactPointerEvent, marker: MarkerDraft, mode: "move" | "resize-start" | "resize-end") {
     if (!marker.id) return;
     event.preventDefault();
     event.stopPropagation();
-    (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
-    dragRef.current = {
-      id: marker.id,
-      mode,
-      originX: event.clientX,
-      start: marker.axis_start,
-      end: marker.axis_end,
-      pan0: pan,
-    };
-    setDraggingId(marker.id);
-    setSelectedId(marker.id);
+    beginDrag(event, mode, marker);
   }
 
   function onPointerDownRail(event: ReactPointerEvent) {
-    if ((event.target as HTMLElement).closest(".hw-sm-tl-marker, .hw-sm-tl-sheet, .hw-sm-tl-toolbar, button, a, input, textarea, select, label")) return;
-    dragRef.current = {
-      id: 0,
-      mode: "pan",
-      originX: event.clientX,
-      start: 0,
-      end: 0,
-      pan0: pan,
-    };
-    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    if ((event.target as HTMLElement).closest(".hw-sm-tl-marker, .hw-sm-tl-sheet, .hw-sm-tl-toolbar, .hw-sm-tl-axis-editor, button, a, input, textarea, select, label")) return;
+    event.preventDefault();
+    beginDrag(event, "pan");
   }
 
   function onPointerMove(event: ReactPointerEvent) {
@@ -340,7 +441,7 @@ function TimelineCanvas({
     const el = railRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const deltaAxis = ((event.clientX - drag.originX) / Math.max(rect.width, 1)) * (view.end - view.start);
+    const deltaAxis = ((event.clientX - drag.originX) / Math.max(rect.width, 1)) * drag.viewSpan;
 
     if (drag.mode === "pan") {
       const span = AXIS_MAX / zoom;
@@ -348,42 +449,62 @@ function TimelineCanvas({
       return;
     }
 
-    const marker = display.find((row) => row.id === drag.id);
-    if (!marker) return;
-
     if (drag.mode === "move") {
-      if (marker.kind === "span") {
+      if (drag.kind === "span") {
         const width = Math.max(1, drag.end - drag.start);
         const nextStart = clamp(drag.start + deltaAxis, AXIS_MIN, AXIS_MAX - width);
-        patchLocal(drag.id, { axis_start: roundAxis(nextStart), axis_end: roundAxis(nextStart + width) });
+        drag.liveStart = nextStart;
+        drag.liveEnd = nextStart + width;
+        patchLocal(drag.id, { axis_start: nextStart, axis_end: nextStart + width });
       } else {
-        patchLocal(drag.id, { axis_start: roundAxis(clamp(drag.start + deltaAxis, AXIS_MIN, AXIS_MAX)) });
+        const nextStart = clamp(drag.start + deltaAxis, AXIS_MIN, AXIS_MAX);
+        drag.liveStart = nextStart;
+        drag.liveEnd = nextStart;
+        patchLocal(drag.id, { axis_start: nextStart, axis_end: nextStart });
       }
       return;
     }
 
     if (drag.mode === "resize-start") {
       const nextStart = clamp(drag.start + deltaAxis, AXIS_MIN, drag.end - 1);
-      patchLocal(drag.id, { axis_start: roundAxis(nextStart) });
+      drag.liveStart = nextStart;
+      drag.liveEnd = drag.end;
+      patchLocal(drag.id, { axis_start: nextStart });
       return;
     }
 
     if (drag.mode === "resize-end") {
       const nextEnd = clamp(drag.end + deltaAxis, drag.start + 1, AXIS_MAX);
-      patchLocal(drag.id, { axis_end: roundAxis(nextEnd) });
+      drag.liveStart = drag.start;
+      drag.liveEnd = nextEnd;
+      patchLocal(drag.id, { axis_end: nextEnd });
     }
   }
 
-  function onPointerUp() {
+  function onPointerUp(event: ReactPointerEvent) {
     const drag = dragRef.current;
+    if (!drag) return;
+    if (event.pointerId !== undefined && drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
+    const el = railRef.current;
+    try {
+      el?.releasePointerCapture(drag.pointerId);
+    } catch {
+      /* ignore */
+    }
     setDraggingId(null);
-    if (!drag || drag.mode === "pan" || !drag.id) return;
-    const marker = display.find((row) => row.id === drag.id);
-    const patch = local[drag.id];
-    if (!marker) return;
-    const next = { ...marker, ...(patch || {}) };
-    if (next.axis_start === drag.start && next.axis_end === drag.end) return;
+    setLaneFreeze(null);
+    if (drag.mode === "pan" || !drag.id) return;
+
+    const base = markers.find((row) => row.id === drag.id);
+    if (!base) return;
+    const next = {
+      ...base,
+      ...(localRef.current[drag.id] || {}),
+      axis_start: roundAxis(drag.liveStart),
+      axis_end: roundAxis(drag.liveEnd),
+    };
+    if (Math.abs(next.axis_start - drag.start) < 0.05 && Math.abs(next.axis_end - drag.end) < 0.05) return;
     persist(next);
   }
 
@@ -423,6 +544,9 @@ function TimelineCanvas({
         <div className="hw-sm-inline">
           <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setComposer({ kind: "point" })}>Add point</button>
           <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setComposer({ kind: "span" })}>Add span</button>
+          <button type="button" className="hw-sm-btn" onClick={() => setAxisEditorOpen((open) => !open)}>
+            {axisEditorOpen ? "Hide axis labels" : "Label axis"}
+          </button>
         </div>
         <div className="hw-sm-inline hw-sm-tl-zoom">
           <span className="hw-sm-kicker">Axis</span>
@@ -441,6 +565,16 @@ function TimelineCanvas({
         </div>
       </div>
 
+      {axisEditorOpen && onSaveAxisTicks ? (
+        <AxisScaleEditor
+          ticks={axisTicks}
+          onSave={(nextTicks) => {
+            void onSaveAxisTicks(nextTicks, axisScaleId);
+          }}
+          onClose={() => setAxisEditorOpen(false)}
+        />
+      ) : null}
+
       {composer ? (
         <MarkerComposer
           kind={composer.kind}
@@ -450,7 +584,7 @@ function TimelineCanvas({
       ) : null}
 
       <div
-        className="hw-sm-tl-canvas"
+        className={`hw-sm-tl-canvas${draggingId ? " is-dragging" : ""}`}
         ref={railRef}
         onPointerDown={onPointerDownRail}
         onPointerMove={onPointerMove}
@@ -460,11 +594,11 @@ function TimelineCanvas({
         aria-label="Story timeline axis"
       >
         <div className="hw-sm-tl-glow" aria-hidden="true" />
-        <div className="hw-sm-tl-rail" style={{ minHeight: `${Math.max(8, lanes.max + 1) * 3.4}rem` }}>
+        <div className="hw-sm-tl-rail" style={{ minHeight: `${Math.max(8, lanes.max + 1) * 3.55}rem` }}>
           <div className="hw-sm-tl-axis-line" aria-hidden="true" />
-          <div className="hw-sm-tl-ticks" aria-hidden="true">
+          <div className="hw-sm-tl-ticks">
             {ticks.map((tick) => (
-              <div key={tick.key} className="hw-sm-tl-tick" style={{ left: `${percent(tick.axis)}%` }}>
+              <div key={tick.key} className={`hw-sm-tl-tick${tick.authored ? " is-authored" : ""}`} style={{ left: `${percent(tick.axis)}%` }}>
                 <span>{tick.label}</span>
               </div>
             ))}
@@ -476,7 +610,7 @@ function TimelineCanvas({
               <h3>Place the story in time</h3>
               <p className="hw-sm-meta">
                 Add a <strong>point</strong> for an instant (Day 1, the vow) or a <strong>span</strong> for an interval (Act II, the siege).
-                Link a note or chapter later â€” markers stand alone on the axis.
+                Link a note or chapter later — markers stand alone on the axis. Use <strong>Label axis</strong> to name scale ticks.
               </p>
               <div className="hw-sm-inline">
                 <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setComposer({ kind: "point" })}>Add a point</button>
@@ -490,10 +624,10 @@ function TimelineCanvas({
             const lane = lanes.byId[marker.id] ?? 0;
             const left = percent(marker.axis_start);
             const width = marker.kind === "span" ? Math.max(percent(marker.axis_end) - left, 1.2) : 0;
-            const top = 2.6 + lane * 3.35;
+            const top = 2.85 + lane * 3.5;
             const timeLabel =
               marker.kind === "span"
-                ? [marker.label || formatAxis(marker.axis_start), marker.label_end || formatAxis(marker.axis_end)].filter(Boolean).join(" â†’ ")
+                ? [marker.label || formatAxis(marker.axis_start), marker.label_end || formatAxis(marker.axis_end)].filter(Boolean).join(" → ")
                 : marker.label || formatAxis(marker.axis_start);
             return (
               <article
@@ -563,7 +697,7 @@ function TimelineCanvas({
           onOpenLinked={(kind, id) => onOpen(kind, id)}
         />
       ) : (
-        <p className="hw-sm-meta hw-sm-tl-hint">Drag the canvas to pan. Drag a marker to move it; drag span edges to resize. On phone, tap a marker to edit time in the sheet.</p>
+        <p className="hw-sm-meta hw-sm-tl-hint">Drag the canvas to pan. Drag a marker to move it; drag span edges to resize. Label the axis or each point/span. On phone, tap a marker to edit in the sheet.</p>
       )}
     </div>
   );
@@ -593,13 +727,13 @@ function MarkerComposer({
     >
       <p className="hw-sm-kicker">{kind === "span" ? "New span" : "New point"}</p>
       <label>
-        <span>Label on axis</span>
-        <input value={label} placeholder={kind === "span" ? "Act II Â· begins" : "Day 1, midwinter"} onChange={(event) => setLabel(event.target.value)} />
+        <span>{kind === "span" ? "Start time label" : "Time label"}</span>
+        <input value={label} placeholder={kind === "span" ? "Act II · begins" : "Day 1, midwinter"} onChange={(event) => setLabel(event.target.value)} />
       </label>
       {kind === "span" ? (
         <label>
-          <span>End label</span>
-          <input value={labelEnd} placeholder="Act II Â· ends" onChange={(event) => setLabelEnd(event.target.value)} />
+          <span>End time label</span>
+          <input value={labelEnd} placeholder="Act II · ends" onChange={(event) => setLabelEnd(event.target.value)} />
         </label>
       ) : null}
       <label>
@@ -608,7 +742,7 @@ function MarkerComposer({
       </label>
       <label>
         <span>Notes (optional)</span>
-        <textarea rows={3} value={summary} placeholder="Optional plan text â€” not required to exist on the axis" onChange={(event) => setSummary(event.target.value)} />
+        <textarea rows={3} value={summary} placeholder="Optional plan text — not required to exist on the axis" onChange={(event) => setSummary(event.target.value)} />
       </label>
       <div className="hw-sm-inline">
         <button type="submit" className="hw-sm-btn hw-sm-btn--primary">Place on timeline</button>
@@ -697,13 +831,13 @@ function MarkerSheet({
           </select>
         </label>
         <label>
-          <span>Axis label</span>
+          <span>{kind === "span" ? "Start time label" : "Time label"}</span>
           <input value={label} placeholder="Day 1 / Year 3 / Act II" onChange={(event) => setLabel(event.target.value)} />
         </label>
         {kind === "span" ? (
           <label>
-            <span>End label</span>
-            <input value={labelEnd} onChange={(event) => setLabelEnd(event.target.value)} />
+            <span>End time label</span>
+            <input value={labelEnd} placeholder="When this span ends" onChange={(event) => setLabelEnd(event.target.value)} />
           </label>
         ) : null}
         <label>
@@ -718,7 +852,7 @@ function MarkerSheet({
           <button type="button" className="hw-sm-btn" aria-label="Nudge earlier" onClick={() => onNudge(-1)}>Nudge earlier</button>
           <button type="button" className="hw-sm-btn" aria-label="Nudge later" onClick={() => onNudge(1)}>Nudge later</button>
         </div>
-        <p className="hw-sm-meta">Axis {formatAxis(marker.axis_start)}{kind === "span" ? ` â†’ ${formatAxis(marker.axis_end)}` : ""} (story-relative)</p>
+        <p className="hw-sm-meta">Axis {formatAxis(marker.axis_start)}{kind === "span" ? ` → ${formatAxis(marker.axis_end)}` : ""} (story-relative)</p>
         <div className="hw-sm-inline">
           <button type="submit" className="hw-sm-btn hw-sm-btn--primary">Save marker</button>
           <button type="button" className="hw-sm-btn" onClick={onOpenRecord}>Open record</button>
@@ -747,7 +881,7 @@ function MarkerSheet({
         {targets.length ? (
           <div className="hw-sm-inline">
             <select value={linkId} onChange={(event) => setLinkId(event.target.value)} aria-label="Link target">
-              <option value="">Link a note, chapter, or entityâ€¦</option>
+              <option value="">Link a note, chapter, or entity…</option>
               {targets.slice(0, 80).map((target) => (
                 <option key={`${target.kind}-${target.id}`} value={`${target.kind}:${target.id}`}>
                   {target.label}: {target.title}
@@ -844,23 +978,144 @@ function assignLanes(markers: MarkerDraft[]) {
   return { byId, max: Math.max(0, ends.length - 1) };
 }
 
-function buildTicks(markers: MarkerDraft[], start: number, end: number) {
-  const labeled = markers
+function buildTicks(markers: MarkerDraft[], start: number, end: number, axisTicks: AxisTick[] = []) {
+  type Tick = { key: string; axis: number; label: string; authored?: boolean; priority: number };
+  const scale: Tick[] = axisTicks
+    .filter((tick) => tick.label.trim())
+    .map((tick, index) => ({
+      key: `s-${index}-${tick.axis}`,
+      axis: clamp(tick.axis, AXIS_MIN, AXIS_MAX),
+      label: tick.label.trim(),
+      authored: true,
+      priority: 3,
+    }));
+  const labeled: Tick[] = markers
     .filter((marker) => marker.label)
-    .map((marker) => ({ key: `m-${marker.id}-a`, axis: marker.axis_start, label: marker.label }));
-  const ends = markers
+    .map((marker) => ({ key: `m-${marker.id}-a`, axis: marker.axis_start, label: marker.label, authored: true, priority: 2 }));
+  const ends: Tick[] = markers
     .filter((marker) => marker.kind === "span" && marker.label_end)
-    .map((marker) => ({ key: `m-${marker.id}-b`, axis: marker.axis_end, label: marker.label_end }));
-  const auto = [0, 25, 50, 75, 100]
+    .map((marker) => ({ key: `m-${marker.id}-b`, axis: marker.axis_end, label: marker.label_end, authored: true, priority: 2 }));
+  const auto: Tick[] = [0, 25, 50, 75, 100]
     .filter((axis) => axis >= start && axis <= end)
-    .map((axis) => ({ key: `a-${axis}`, axis, label: formatAxis(axis) }));
-  const merged = [...labeled, ...ends];
-  if (merged.length < 2) merged.push(...auto);
+    .map((axis) => ({ key: `a-${axis}`, axis, label: formatAxis(axis), authored: false, priority: 1 }));
+  const merged = [...scale, ...labeled, ...ends];
+  if (merged.filter((tick) => tick.authored).length < 2) merged.push(...auto);
   return merged
     .filter((tick) => tick.axis >= start - 1 && tick.axis <= end + 1)
-    .sort((a, b) => a.axis - b.axis)
-    .filter((tick, index, list) => index === 0 || Math.abs(tick.axis - list[index - 1].axis) > 1.5)
-    .slice(0, 12);
+    .sort((a, b) => a.axis - b.axis || b.priority - a.priority)
+    .filter((tick, index, list) => {
+      if (index === 0) return true;
+      const prev = list[index - 1];
+      if (Math.abs(tick.axis - prev.axis) > 1.5) return true;
+      return tick.priority > prev.priority;
+    })
+    .slice(0, 14);
+}
+
+function parseAxisTicks(raw: string): AxisTick[] {
+  if (!raw || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((row) => {
+        const axis = Number((row as { axis?: unknown }).axis);
+        const label = String((row as { label?: unknown }).label || "").trim();
+        if (!Number.isFinite(axis) || !label) return null;
+        return { axis: clamp(axis, AXIS_MIN, AXIS_MAX), label };
+      })
+      .filter((row): row is AxisTick => !!row)
+      .sort((a, b) => a.axis - b.axis)
+      .slice(0, 24);
+  } catch {
+    return [];
+  }
+}
+
+function AxisScaleEditor({
+  ticks,
+  onSave,
+  onClose,
+}: {
+  ticks: AxisTick[];
+  onSave: (ticks: AxisTick[]) => void;
+  onClose: () => void;
+}) {
+  const [rows, setRows] = useState<AxisTick[]>(() => (ticks.length ? ticks.map((t) => ({ ...t })) : [
+    { axis: 0, label: "" },
+    { axis: 50, label: "" },
+    { axis: 100, label: "" },
+  ]));
+
+  useEffect(() => {
+    setRows(ticks.length ? ticks.map((t) => ({ ...t })) : [
+      { axis: 0, label: "" },
+      { axis: 50, label: "" },
+      { axis: 100, label: "" },
+    ]);
+  }, [ticks]);
+
+  return (
+    <form
+      className="hw-sm-tl-composer hw-sm-tl-axis-editor"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const cleaned = rows
+          .map((row) => ({ axis: roundAxis(clamp(Number(row.axis) || 0, AXIS_MIN, AXIS_MAX)), label: row.label.trim() }))
+          .filter((row) => row.label)
+          .sort((a, b) => a.axis - b.axis);
+        onSave(cleaned);
+        onClose();
+      }}
+    >
+      <p className="hw-sm-kicker">Axis scale labels</p>
+      <p className="hw-sm-meta">Name story-relative scale ticks (Day 1, Year 3, Act II). Not calendar dates. Point and span time labels are set on each marker.</p>
+      <ul className="hw-sm-tl-axis-rows">
+        {rows.map((row, index) => (
+          <li key={index}>
+            <label>
+              <span>Position</span>
+              <input
+                type="number"
+                min={AXIS_MIN}
+                max={AXIS_MAX}
+                step={0.5}
+                value={row.axis}
+                onChange={(event) => {
+                  const axis = Number(event.target.value);
+                  setRows((prev) => prev.map((item, i) => (i === index ? { ...item, axis: Number.isFinite(axis) ? axis : item.axis } : item)));
+                }}
+              />
+            </label>
+            <label>
+              <span>Label</span>
+              <input
+                value={row.label}
+                placeholder="Day 1 / Year 3 / Act II"
+                onChange={(event) => {
+                  const label = event.target.value;
+                  setRows((prev) => prev.map((item, i) => (i === index ? { ...item, label } : item)));
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="hw-sm-btn"
+              aria-label="Remove tick"
+              onClick={() => setRows((prev) => prev.filter((_, i) => i !== index))}
+            >
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="hw-sm-inline">
+        <button type="button" className="hw-sm-btn" onClick={() => setRows((prev) => [...prev, { axis: 25, label: "" }])}>Add tick</button>
+        <button type="submit" className="hw-sm-btn hw-sm-btn--primary">Save axis labels</button>
+        <button type="button" className="hw-sm-btn" onClick={onClose}>Cancel</button>
+      </div>
+    </form>
+  );
 }
 
 function resolveTitle(kind: string, id: number, notes: NoteRow[], chapters: ChapterRow[], entities: EntityRow[]) {
@@ -894,6 +1149,7 @@ function collect(chapters: ChapterRow[], entities: EntityRow[], notes: NoteRow[]
   chapters.forEach((chapter, index) => rows.push({ kind: "chapter", id: chapter.id, title: chapter.title || "Untitled chapter", sort: index }));
   entities
     .filter((entity) => entity.entity_type !== "outline_stage" && entity.entity_type !== "outline_item")
+    .filter((entity) => !(entity.entity_type === "timeline_event" && entity.attrs?.kind === AXIS_SCALE_KIND))
     .forEach((entity) => rows.push({ kind: entity.entity_type, id: entity.id, title: entity.name, sort: entity.sort_order }));
   notes.forEach((note) => rows.push({ kind: "note", id: note.id, title: note.title, sort: 0 }));
   return rows;

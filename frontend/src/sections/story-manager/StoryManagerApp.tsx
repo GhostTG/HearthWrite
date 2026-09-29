@@ -14,7 +14,7 @@ import { ImportPanel } from "./views/ImportPanel";
 import { OutlineView } from "./views/OutlineView";
 import { Overview } from "./views/Overview";
 import { CharacterGrid, EntityDetail, LocationGrid, NoteDetail, NotesGrid, WorldIndex } from "./views/Records";
-import { StoryMapView, markerAttrs, type MarkerDraft, type LinkTarget } from "./views/StoryMapView";
+import { StoryMapView, markerAttrs, type MarkerDraft, type LinkTarget, type AxisTick } from "./views/StoryMapView";
 
 type StoryManagerAppProps = {
   boot: StoryManagerBoot;
@@ -82,7 +82,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     .slice()
     .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
   const worldEntries = payload.entities.filter((entity) => entity.entity_type === "world_entry");
-  const events = payload.entities.filter((entity) => entity.entity_type === "timeline_event");
+  const events = payload.entities.filter((entity) => entity.entity_type === "timeline_event" && entity.attrs?.kind !== "axis_scale");
   const chapter = chapters.find((row) => row.id === chapterId) || null;
   const entity = payload.entities.find((row) => row.id === entityId) || null;
   const note = payload.notes.find((row) => row.id === noteId) || null;
@@ -781,6 +781,20 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
                   }, false);
                 }
               })().catch(fail);
+            }}
+            onSaveAxisTicks={(ticks: AxisTick[], existingId?: number) => {
+              void saveEntity({
+                id: existingId,
+                entity_type: "timeline_event",
+                name: "Axis scale",
+                summary: "Story-relative axis scale labels",
+                body: "",
+                sort_order: 0,
+                attrs: {
+                  kind: "axis_scale",
+                  ticks: JSON.stringify(ticks),
+                },
+              }, false).catch(fail);
             }}
           />
           
