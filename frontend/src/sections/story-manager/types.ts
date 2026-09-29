@@ -236,3 +236,20 @@ export const NAV: { id: WorkspaceView; label: string }[] = [
   { id: "notes", label: "Notes" },
   { id: "details", label: "Details" },
 ];
+
+export type FocusSection =
+  | "overview"
+  | "structure"
+  | "outline"
+  | "map"
+  | "records"
+  | "details";
+
+export const FOCUS_NAV: { id: FocusSection; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "structure", label: "Structure" },
+  { id: "outline", label: "Outline" },
+  { id: "map", label: "Story Map" },
+  { id: "records", label: "Records" },
+  { id: "details", label: "Details" },
+];

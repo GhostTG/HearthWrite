@@ -106,7 +106,7 @@ Phone (≤720, P-DISCOVER): one vertical stream. Title, subtitle, search with Fi
 
 ## Section ids (story manager)
 
-Authoring island on Manage story (`?hw_dashboard=manage&story_id=`, `shell=embedded`) and Focus write (`/studio/write/?story_id=`, `shell=focus`). Same Vite island `story-manager`; PHP boot passes `shell`, `focusUrl`, `manageUrl`, `focusEnabled`. Expand/modal UI removed — Open focus CTA on manage only. On Manage the Studio sidebar scrolls with the page; Focus hides Studio rails + global header bulk. Focus chrome: Exit→manage, story/chapter title, save state; collapsible Binder (chapter tree only); Records/Codex drawer (entities/notes). Manage section tab strip stays on manage only. Writing canvas is a centered ~52rem manuscript column. Phone ≤720: Binder/Codex sheets. Tokens stay the ivory/`--hw-*` catalog. Analytics stay on Studio Analytics. Opening a chapter hides the story header and nav. Flag: `HW_STORY_MANAGER_FOCUS` (default on; filter `hw_story_manager_focus_enabled`; QA `?hw_sm_focus=0|1`).
+Authoring island on Manage story (`?hw_dashboard=manage&story_id=`, `shell=embedded`) and Focus write (`/studio/write/?story_id=`, `shell=focus`). Same Vite island `story-manager`; PHP boot passes `shell`, `focusUrl`, `manageUrl`, `focusEnabled`. Expand/modal UI removed — Open focus CTA on manage only. On Manage the Studio sidebar scrolls with the page; Focus hides Studio rails + global header bulk. Focus chrome: Exit→manage, story/chapter title, save state; collapsible Binder (volumes/arcs/chapters + reorder + New chapter; Full structure opens ChaptersView); Records/Codex drawer (entities/notes). Focus has one Story Manager section strip (Overview / Structure / Outline / Story Map / Records / Details); manage keeps its own nav. Anti-triple: Binder is structure only, not a second section switcher. Writing canvas is a centered ~52rem manuscript column. Phone ≤720: Binder/Sections/Codex sheets. Tokens stay the ivory/`--hw-*` catalog. Analytics stay on Studio Analytics. Opening a chapter hides the story header and nav. Flag: `HW_STORY_MANAGER_FOCUS` (default on; filter `hw_story_manager_focus_enabled`; QA `?hw_sm_focus=0|1`).
 
 | Section id | Data | Component |
 |------------|------|-----------|
@@ -117,7 +117,7 @@ Authoring island on Manage story (`?hw_dashboard=manage&story_id=`, `shell=embed
 | `storyManager.map` | links between chapters, entities, and notes; timeline axis where beats, notes, and outline items are placed in story time | `StoryMapView` |
 | `storyManager.records` | characters, locations, world entries, notes, plot threads | `Records` |
 | `storyManager.details` | reader-facing title, synopsis, cover, genres, searchable tags, rating, publication | `DetailsView` |
-| `storyManager.focus` | dedicated writing canvas: Exit→manage, title, save state; Binder chapter tree; Records/Codex entity/note drawer; centered ~52rem manuscript; no manage section-tab strip | `StoryManagerApp` (focus shell) |
+| `storyManager.focus` | Story Manager in focus chrome: Exit→manage, title, save state; section strip; Binder structure (reorder/create); Codex while writing / full Records section; FormatBar manuscript; phone sheets | `StoryManagerApp` (focus shell) |
 | `storyManager.shells` | boot `shell`: embedded or focus (`data-shell`; legacy modal→focus) | `StoryManagerApp`, `hw_story_manager_render_root` |
 
 ## Section ids (communities)

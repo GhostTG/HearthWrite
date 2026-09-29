@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { StoryManagerBoot, StoryManagerShell } from "../../islands/story-manager/bootstrap";
 import { ChapterEditor } from "./ChapterEditor";
 import { postManager } from "./api";
 import "./story-manager.css";
 import { chapterStatusLabel, flattenChapters, publicationLabel, storyStatusLabel } from "./format";
-import type { CreateKind, EntityRow, NoteRow, SearchHit, StoryManagerPayload, WorkspaceView } from "./types";
-import { NAV } from "./types";
+import type { CreateKind, EntityRow, FocusSection, NoteRow, SearchHit, StoryManagerPayload, WorkspaceView } from "./types";
+import { FOCUS_NAV, NAV } from "./types";
 import { CreatePanel } from "./views/CreatePanel";
 import { ChaptersView, type StructureDraft } from "./views/ChaptersView";
 import { DetailsView } from "./views/DetailsView";
@@ -39,16 +39,18 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const isFocusShell = shell === "focus";
   const [payload, setPayload] = useState(initial);
   const [view, setView] = useState<WorkspaceView>(isFocusShell ? "chapters" : "overview");
+  const [focusSection, setFocusSection] = useState<FocusSection>("structure");
   const [writing, setWriting] = useState(false);
   const [binderOpen, setBinderOpen] = useState(() => {
     if (typeof window === "undefined") return true;
     return !window.matchMedia("(max-width: 720px)").matches;
   });
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
   const [codexTab, setCodexTab] = useState<"characters" | "locations" | "threads" | "world" | "notes">("characters");
+  const [recordsTab, setRecordsTab] = useState<"characters" | "locations" | "threads" | "world" | "notes">("characters");
   const [codexEntityId, setCodexEntityId] = useState<number | null>(null);
   const [codexNoteId, setCodexNoteId] = useState<number | null>(null);
-  const focusBooted = useRef(false);
   const [chapterId, setChapterId] = useState<number | null>(null);
   const [chapterHtml, setChapterHtml] = useState("");
   const [loadedChapter, setLoadedChapter] = useState<number | null>(null);
@@ -97,6 +99,22 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     setNotice(err instanceof Error ? err.message : "Something went wrong.");
   }
 
+  function syncFocusSectionFromView(next: WorkspaceView) {
+    if (!isFocusShell) return;
+    if (next === "chapters") setFocusSection("structure");
+    else if (next === "characters" || next === "locations" || next === "world" || next === "notes") {
+      setFocusSection("records");
+      setRecordsTab(
+        next === "characters" ? "characters"
+          : next === "locations" ? "locations"
+            : next === "world" ? "world"
+              : "notes",
+      );
+    } else if (next === "overview" || next === "outline" || next === "map" || next === "details") {
+      setFocusSection(next);
+    }
+  }
+
   function show(next: WorkspaceView) {
     setView(next);
     setWriting(false);
@@ -106,17 +124,80 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     setEntityId(null);
     setNoteId(null);
     setImporting(false);
+    setDrawerOpen(false);
+    setSectionsOpen(false);
+    syncFocusSectionFromView(next);
+  }
+
+  function goFocusSection(next: FocusSection) {
+    setFocusSection(next);
+    setWriting(false);
+    setPreviewHtml("");
+    setCreating(null);
+    setSearching(false);
+    setEntityId(null);
+    setNoteId(null);
+    setImporting(false);
+    setDrawerOpen(false);
+    setSectionsOpen(false);
+    if (next === "structure") setView("chapters");
+    else if (next === "records") {
+      setView(
+        recordsTab === "notes" ? "notes"
+          : recordsTab === "locations" ? "locations"
+            : recordsTab === "world" ? "world"
+              : recordsTab === "threads" ? "map"
+                : "characters",
+      );
+    } else if (next === "map") {
+      setMapFocus("");
+      setMapMode("relations");
+      setView("map");
+    } else {
+      setView(next);
+    }
+    closePhoneBinder();
+  }
+
+  function startCreateChapter() {
+    setCreating("chapter");
+    setWriting(false);
+    setFocusSection("structure");
+    setView("chapters");
+    setSearching(false);
+    setImporting(false);
+    setEntityId(null);
+    setNoteId(null);
+    setPreviewHtml("");
+    setDrawerOpen(false);
+    setSectionsOpen(false);
+    setBinderOpen(true);
+  }
+
+  function reorderBinderChapter(id: number, direction: -1 | 1) {
+    const order = chapters.map((row) => row.id);
+    const from = order.indexOf(id);
+    const to = from + direction;
+    if (from < 0 || to < 0 || to >= order.length) return;
+    const next = order.slice();
+    next.splice(from, 1);
+    next.splice(to, 0, id);
+    void postManager(boot, "hw_ad_chapter_reorder", { order: next.map(String) }, "chapters")
+      .then(() => refresh())
+      .catch(fail);
   }
 
   async function openChapter(id: number) {
     setChapterId(id);
     setView("chapters");
+    setFocusSection("structure");
     setWriting(true);
     setPreviewHtml("");
     setCreating(null);
     setEntityId(null);
     setNoteId(null);
     setImporting(false);
+    setSectionsOpen(false);
     if (loadedChapter === id && chapterHtml) return;
     setChapterHtml("");
     setLoadedChapter(null);
@@ -144,13 +225,6 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     setDrawerOpen(true);
   }
 
-  useEffect(() => {
-    if (!isFocusShell || focusBooted.current) return;
-    focusBooted.current = true;
-    const first = flattenChapters(initial.tree)[0];
-    if (first) void openChapter(first.id).catch(fail);
-  }, [isFocusShell]);
-
   function openRecord(recordKind: string, id: number) {
     setCreating(null);
     setSearching(false);
@@ -164,15 +238,33 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       setView("notes");
       setNoteId(id);
       setEntityId(null);
+      if (isFocusShell) {
+        setFocusSection("records");
+        setRecordsTab("notes");
+      }
       return;
     }
     setEntityId(id);
     setNoteId(null);
-    if (recordKind === "character") setView("characters");
-    else if (recordKind === "location") setView("locations");
-    else if (recordKind === "world_entry") setView("world");
-    else if (recordKind === "outline_item" || recordKind === "outline_stage") setView("outline");
-    else setView("map");
+    if (recordKind === "character") {
+      setView("characters");
+      if (isFocusShell) { setFocusSection("records"); setRecordsTab("characters"); }
+    } else if (recordKind === "location") {
+      setView("locations");
+      if (isFocusShell) { setFocusSection("records"); setRecordsTab("locations"); }
+    } else if (recordKind === "world_entry") {
+      setView("world");
+      if (isFocusShell) { setFocusSection("records"); setRecordsTab("world"); }
+    } else if (recordKind === "outline_item" || recordKind === "outline_stage") {
+      setView("outline");
+      if (isFocusShell) setFocusSection("outline");
+    } else if (recordKind === "plot_thread") {
+      setView("map");
+      if (isFocusShell) { setFocusSection("records"); setRecordsTab("threads"); }
+    } else {
+      setView("map");
+      if (isFocusShell) setFocusSection("map");
+    }
   }
 
   async function createChapter(title: string, position: "start" | "end" | number) {
@@ -289,6 +381,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     writing ? "hw-sm--writing" : "",
     isFocusShell && !binderOpen ? "hw-sm--binder-collapsed" : "",
     isFocusShell && binderOpen ? "hw-sm--binder-open" : "",
+    isFocusShell && sectionsOpen ? "hw-sm--sections-open" : "",
   ].filter(Boolean).join(" ");
 
   const identity = writing ? null : (
@@ -443,7 +536,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           <p className="hw-sm-meta">Opening the chapter…</p>
         ) : null}
 
-        {!searching && !writing && !creating && view === "overview" ? (
+        {!searching && !writing && !creating && view === "overview" && (!isFocusShell || focusSection === "overview") ? (
           <Overview
             story={payload.story}
             attention={payload.attention || []}
@@ -468,16 +561,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           />
         ) : null}
 
-        {!searching && !writing && !creating && view === "chapters" && !importing && isFocusShell ? (
-          <div className="hw-sm-focus-empty">
-            <p>Pick a chapter from the Binder to write.</p>
-            {!binderOpen ? (
-              <button type="button" className="hw-sm-btn hw-sm-btn--ember" onClick={() => setBinderOpen(true)}>Open Binder</button>
-            ) : null}
-          </div>
-        ) : null}
-
-        {!searching && !writing && !creating && view === "chapters" && !importing && !isFocusShell ? (
+        {!searching && !writing && !creating && view === "chapters" && !importing && (!isFocusShell || focusSection === "structure") ? (
           <ChaptersView
             tree={payload.tree}
             chapters={chapters}
@@ -579,7 +663,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           />
         ) : null}
 
-        {!searching && !writing && !creating && view === "outline" && !entity ? (
+        {!searching && !writing && !creating && view === "outline" && !entity && (!isFocusShell || focusSection === "outline") ? (
           <OutlineView
             stages={stages}
             items={outlineItems}
@@ -608,7 +692,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           />
         ) : null}
 
-        {!searching && !writing && !creating && view === "map" && !entity ? (
+        {!searching && !writing && !creating && view === "map" && !entity && (!isFocusShell || focusSection === "map") ? (
           <StoryMapView
             chapters={chapters}
             entities={payload.entities}
@@ -669,13 +753,13 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           />
         ) : null}
 
-        {!searching && !writing && !creating && view === "characters" && !entity ? (
+        {!searching && !writing && !creating && view === "characters" && !entity && (!isFocusShell || focusSection !== "records") ? (
           <CharacterGrid rows={characters} chapters={chapters} entities={payload.entities} links={payload.links} onOpen={(id) => openRecord("character", id)} onCreate={() => setCreating("character")} />
         ) : null}
-        {!searching && !writing && !creating && view === "locations" && !entity ? (
+        {!searching && !writing && !creating && view === "locations" && !entity && (!isFocusShell || focusSection !== "records") ? (
           <LocationGrid rows={locations} chapters={chapters} entities={payload.entities} links={payload.links} onOpen={(id) => openRecord("location", id)} onCreate={() => setCreating("location")} />
         ) : null}
-        {!searching && !writing && !creating && view === "world" && !entity ? (
+        {!searching && !writing && !creating && view === "world" && !entity && (!isFocusShell || focusSection !== "records") ? (
           <WorldIndex
             categories={categories}
             entries={worldEntries}
@@ -688,10 +772,93 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
             onDeleteEntries={(name) => void deleteWorldEntries(name).catch(fail)}
           />
         ) : null}
-        {!searching && !writing && !creating && view === "notes" && !note ? (
+        {!searching && !writing && !creating && view === "notes" && !note && (!isFocusShell || focusSection !== "records") ? (
           <NotesGrid notes={payload.notes} onOpen={(id) => openRecord("note", id)} onCreate={() => setCreating("note")} />
         ) : null}
-        {!searching && !writing && !creating && view === "details" ? (
+        {!searching && !writing && !creating && isFocusShell && focusSection === "records" && !entity && !(note && recordsTab === "notes") ? (
+          <section className="hw-sm-focus-records" aria-label="Records">
+            <div className="hw-sm-group-head">
+              <div>
+                <h2>Records</h2>
+                <p className="hw-sm-meta">Story bible — characters, places, threads, world, and notes. Same records as Manage.</p>
+              </div>
+            </div>
+            <div className="hw-sm-codex-tabs" role="tablist" aria-label="Record type">
+              {(
+                [
+                  ["characters", "Characters"],
+                  ["locations", "Locations"],
+                  ["threads", "Threads"],
+                  ["world", "World"],
+                  ["notes", "Notes"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={recordsTab === id}
+                  className={recordsTab === id ? "is-active" : ""}
+                  onClick={() => {
+                    setRecordsTab(id);
+                    setEntityId(null);
+                    setNoteId(null);
+                    if (id === "notes") setView("notes");
+                    else if (id === "locations") setView("locations");
+                    else if (id === "world") setView("world");
+                    else if (id === "threads") setView("map");
+                    else setView("characters");
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {recordsTab === "characters" ? (
+              <CharacterGrid rows={characters} chapters={chapters} entities={payload.entities} links={payload.links} onOpen={(id) => openRecord("character", id)} onCreate={() => setCreating("character")} />
+            ) : null}
+            {recordsTab === "locations" ? (
+              <LocationGrid rows={locations} chapters={chapters} entities={payload.entities} links={payload.links} onOpen={(id) => openRecord("location", id)} onCreate={() => setCreating("location")} />
+            ) : null}
+            {recordsTab === "threads" ? (
+              <div className="hw-sm-focus-threads">
+                <div className="hw-sm-inline" style={{ marginBottom: "0.75rem" }}>
+                  <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setCreating("plot_thread")}>New plot thread</button>
+                </div>
+                {threads.length === 0 ? <p className="hw-sm-meta">No plot threads yet.</p> : (
+                  <ul className="hw-sm-plan">
+                    {threads.map((row) => (
+                      <li key={row.id}>
+                        <button type="button" className="hw-sm-plan-title" onClick={() => openRecord("plot_thread", row.id)}>
+                          <strong>{row.name || "Untitled thread"}</strong>
+                          {row.summary ? <small>{row.summary}</small> : <small>{row.status || "open"}</small>}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : null}
+            {recordsTab === "world" ? (
+              <WorldIndex
+                categories={categories}
+                entries={worldEntries}
+                category={worldCategory}
+                onCategory={setWorldCategory}
+                onOpen={(id) => openRecord("world_entry", id)}
+                onCreate={() => setCreating("world_entry")}
+                onCustom={(name) => void changeWorldCategory(name, "add").catch(fail)}
+                onDelete={(name) => void changeWorldCategory(name, "delete").catch(fail)}
+                onDeleteEntries={(name) => void deleteWorldEntries(name).catch(fail)}
+              />
+            ) : null}
+            {recordsTab === "notes" ? (
+              <NotesGrid notes={payload.notes} onOpen={(id) => openRecord("note", id)} onCreate={() => setCreating("note")} />
+            ) : null}
+          </section>
+        ) : null}
+
+        {!searching && !writing && !creating && view === "details" && (!isFocusShell || focusSection === "details") ? (
           <DetailsView
             details={payload.details}
             publicUrl={payload.exits.public}
@@ -799,27 +966,42 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       </div>
   );
 
+  const focusSeg = (
+    <nav className="hw-sm-focus-seg" aria-label="Story Manager sections">
+      {FOCUS_NAV.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          className={!writing && focusSection === item.id ? "is-active" : ""}
+          aria-current={!writing && focusSection === item.id ? "page" : undefined}
+          onClick={() => goFocusSection(item.id)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </nav>
+  );
+
   const chrome = (
-    <div className="hw-sm-chrome" role="region" aria-label="Writing chrome">
-      {isFocusShell ? (
+    <div className="hw-sm-chrome-stack" role="region" aria-label="Story Manager focus chrome">
+      <div className="hw-sm-chrome">
         <a className="hw-sm-btn hw-sm-btn--exit" href={manageUrl || "#"} aria-label="Exit to Studio manage">Exit</a>
-      ) : null}
-      <p className="hw-sm-chrome__title">{chromeTitle}</p>
-      <div className="hw-sm-chrome__actions">
-        <p className={`hw-sm-save${saveState === "failed" ? " is-failed" : ""}${saveState === "unsaved" ? " is-unsaved" : ""}`} role="status">
-          {saveLabel(saveState)}
-        </p>
-        {isFocusShell ? (
-          <>
-            <button type="button" className="hw-sm-btn" onClick={() => setBinderOpen((open) => !open)} aria-pressed={binderOpen}>
-              {binderOpen ? "Hide binder" : "Binder"}
-            </button>
+        <p className="hw-sm-chrome__title">{chromeTitle}</p>
+        <div className="hw-sm-chrome__actions">
+          <p className={`hw-sm-save${saveState === "failed" ? " is-failed" : ""}${saveState === "unsaved" ? " is-unsaved" : ""}`} role="status">
+            {saveLabel(saveState)}
+          </p>
+          <button type="button" className="hw-sm-btn" onClick={() => setBinderOpen((open) => !open)} aria-pressed={binderOpen}>
+            {binderOpen ? "Hide binder" : "Binder"}
+          </button>
+          {writing ? (
             <button type="button" className="hw-sm-btn" onClick={() => (drawerOpen ? setDrawerOpen(false) : openCodex())} aria-pressed={drawerOpen}>
-              Records
+              Codex
             </button>
-          </>
-        ) : null}
+          ) : null}
+        </div>
       </div>
+      {focusSeg}
     </div>
   );
 
@@ -834,29 +1016,34 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   ) : null;
 
   const renderBinderChapter = (row: (typeof chapters)[number]) => (
-    <button
-      key={row.id}
-      type="button"
-      className={chapterId === row.id && writing ? "is-active" : ""}
-      onClick={() => {
-        void openChapter(row.id).catch(fail);
-        closePhoneBinder();
-      }}
-    >
-      <span className="hw-sm-binder__chapter-title">{row.title || "Untitled chapter"}</span>
-      <small className="hw-sm-binder__chapter-meta">{chapterStatusLabel(row.status)}</small>
-    </button>
+    <div key={row.id} className={`hw-sm-binder__row${chapterId === row.id && writing ? " is-active" : ""}`}>
+      <button
+        type="button"
+        className="hw-sm-binder__chapter"
+        onClick={() => {
+          void openChapter(row.id).catch(fail);
+          closePhoneBinder();
+        }}
+      >
+        <span className="hw-sm-binder__chapter-title">{row.title || "Untitled chapter"}</span>
+        <small className="hw-sm-binder__chapter-meta">{chapterStatusLabel(row.status)}</small>
+      </button>
+      <div className="hw-sm-binder__moves">
+        <button type="button" className="hw-sm-binder__move" aria-label={`Move ${row.title || "chapter"} up`} onClick={() => reorderBinderChapter(row.id, -1)}>↑</button>
+        <button type="button" className="hw-sm-binder__move" aria-label={`Move ${row.title || "chapter"} down`} onClick={() => reorderBinderChapter(row.id, 1)}>↓</button>
+      </div>
+    </div>
   );
 
   const binder = isFocusShell ? (
-    <aside className="hw-sm-binder" aria-label="Story binder">
+    <aside className="hw-sm-binder" aria-label="Story structure binder">
       <div className="hw-sm-binder__head">
         <span className="hw-sm-binder__label">Binder</span>
         <button type="button" className="hw-sm-btn hw-sm-binder__close" onClick={() => setBinderOpen(false)}>
           Close
         </button>
       </div>
-      <nav className="hw-sm-binder__tree" aria-label="Chapters">
+      <nav className="hw-sm-binder__tree" aria-label="Volumes, arcs, and chapters">
         {(payload.tree.volumes || []).map((volume) => (
           <div key={volume.id} className="hw-sm-binder__group">
             <p className="hw-sm-binder__group-label">{volume.title || "Volume"}</p>
@@ -875,8 +1062,23 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
             {(payload.tree.ungrouped || []).map(renderBinderChapter)}
           </div>
         ) : null}
-        {!chapters.length ? <p className="hw-sm-meta">No chapters yet. Add them in Manage.</p> : null}
+        {!chapters.length ? <p className="hw-sm-meta">No chapters yet. Create one below.</p> : null}
       </nav>
+      <div className="hw-sm-binder__foot">
+        <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => { startCreateChapter(); closePhoneBinder(); }}>
+          New chapter
+        </button>
+        <button
+          type="button"
+          className="hw-sm-btn"
+          onClick={() => {
+            goFocusSection("structure");
+            setBinderOpen(false);
+          }}
+        >
+          Full structure
+        </button>
+      </div>
     </aside>
   ) : null;
 
@@ -978,10 +1180,37 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     </div>
   ) : null;
 
+  const sectionsSheet = isFocusShell ? (
+    <div className={`hw-sm-sections-sheet${sectionsOpen ? " is-open" : ""}`} hidden={!sectionsOpen}>
+      <button type="button" className="hw-sm-sections-sheet__backdrop" aria-label="Close sections" onClick={() => setSectionsOpen(false)} />
+      <div className="hw-sm-sections-sheet__panel" role="dialog" aria-label="Story Manager sections">
+        <div className="hw-sm-sections-sheet__head">
+          <strong>Sections</strong>
+          <button type="button" className="hw-sm-btn" onClick={() => setSectionsOpen(false)}>Close</button>
+        </div>
+        <div className="hw-sm-sections-sheet__list">
+          {FOCUS_NAV.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={!writing && focusSection === item.id ? "is-active" : ""}
+              onClick={() => goFocusSection(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  ) : null;
+
   const phoneBar = isFocusShell ? (
     <div className="hw-sm-phone-bar" role="toolbar" aria-label="Focus actions">
-      <button type="button" className="hw-sm-btn" onClick={() => setBinderOpen(true)}>Binder</button>
-      <button type="button" className="hw-sm-btn" onClick={() => openCodex()}>Codex</button>
+      <button type="button" className="hw-sm-btn" onClick={() => { setSectionsOpen(false); setBinderOpen(true); }}>Binder</button>
+      <button type="button" className="hw-sm-btn" onClick={() => { setBinderOpen(false); setSectionsOpen(true); }} aria-pressed={sectionsOpen}>Sections</button>
+      <button type="button" className="hw-sm-btn" onClick={() => { setSectionsOpen(false); if (writing) openCodex(); else goFocusSection("records"); }}>
+        {writing ? "Codex" : "Records"}
+      </button>
       <a className="hw-sm-btn" href={manageUrl || "#"}>Exit</a>
     </div>
   ) : null;
@@ -999,6 +1228,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
         </div>
       </div>
       {drawer}
+      {sectionsSheet}
       {phoneBar}
     </>
   ) : (
