@@ -8,6 +8,7 @@ import type { CreateKind, EntityRow, FocusSection, NoteRow, SearchHit, StoryMana
 import { FOCUS_NAV, NAV } from "./types";
 import { CreatePanel } from "./views/CreatePanel";
 import { ChaptersView, type StructureDraft } from "./views/ChaptersView";
+import { FocusStructureCanvas } from "./views/FocusStructureCanvas";
 import { DetailsView } from "./views/DetailsView";
 import { ImportPanel } from "./views/ImportPanel";
 import { OutlineView } from "./views/OutlineView";
@@ -110,8 +111,10 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
             : next === "world" ? "world"
               : "notes",
       );
-    } else if (next === "overview" || next === "outline" || next === "map" || next === "details") {
+    } else if (next === "outline" || next === "map" || next === "details") {
       setFocusSection(next);
+    } else if (next === "overview") {
+      setFocusSection("structure");
     }
   }
 
@@ -379,6 +382,8 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     "hw-sm",
     `hw-sm--${shell}`,
     writing ? "hw-sm--writing" : "",
+    isFocusShell && !writing ? "hw-sm--planning" : "",
+    isFocusShell && focusSection === "structure" && !writing ? "hw-sm--structure" : "",
     isFocusShell && !binderOpen ? "hw-sm--binder-collapsed" : "",
     isFocusShell && binderOpen ? "hw-sm--binder-open" : "",
     isFocusShell && sectionsOpen ? "hw-sm--sections-open" : "",
@@ -507,7 +512,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
         ) : null}
 
         {!searching && writing && chapter && loadedChapter === chapter.id ? (
-          <div>
+          <div className={isFocusShell ? "hw-sm-paper" : undefined}>
             {!isFocusShell ? (
               <button type="button" className="hw-sm-btn hw-sm-back" onClick={() => { setWriting(false); setPreviewHtml(""); }}>Back to chapters</button>
             ) : null}
@@ -536,7 +541,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           <p className="hw-sm-meta">Opening the chapter…</p>
         ) : null}
 
-        {!searching && !writing && !creating && view === "overview" && (!isFocusShell || focusSection === "overview") ? (
+        {!searching && !writing && !creating && view === "overview" && !isFocusShell ? (
           <Overview
             story={payload.story}
             attention={payload.attention || []}
@@ -561,7 +566,41 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           />
         ) : null}
 
-        {!searching && !writing && !creating && view === "chapters" && !importing && (!isFocusShell || focusSection === "structure") ? (
+        {!searching && !writing && !creating && view === "chapters" && !importing && isFocusShell && focusSection === "structure" ? (
+          <FocusStructureCanvas
+            tree={payload.tree}
+            chapters={chapters}
+            onWrite={(id) => void openChapter(id).catch(fail)}
+            onNewChapter={() => setCreating("chapter")}
+            onReorderChapter={(id, direction) => reorderBinderChapter(id, direction)}
+            onMoveChapter={(row, volumeId, arcId) => {
+              void postManager(boot, "hw_ad_chapter_assign_structure", {
+                chapter_id: String(row.id),
+                volume_id: String(volumeId),
+                arc_id: String(arcId),
+              }, "chapters").then(() => refresh()).catch(fail);
+            }}
+            onSaveVolume={(draft: StructureDraft) => {
+              void postManager(boot, "hw_ad_volume_save", {
+                volume_id: String(draft.id),
+                title: draft.title,
+                number: String(draft.number || 1),
+                description: draft.description,
+              }, "chapters").then(() => refresh()).catch(fail);
+            }}
+            onSaveArc={(draft: StructureDraft) => {
+              void postManager(boot, "hw_ad_arc_save", {
+                arc_id: String(draft.id),
+                volume_id: String(draft.volumeId),
+                title: draft.title,
+                number: String(draft.number || 1),
+                description: draft.description,
+              }, "chapters").then(() => refresh()).catch(fail);
+            }}
+          />
+        ) : null}
+
+        {!searching && !writing && !creating && view === "chapters" && !importing && !isFocusShell ? (
           <ChaptersView
             tree={payload.tree}
             chapters={chapters}
@@ -966,14 +1005,14 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       </div>
   );
 
-  const focusSeg = (
+  const focusSeg = writing ? null : (
     <nav className="hw-sm-focus-seg" aria-label="Story Manager sections">
       {FOCUS_NAV.map((item) => (
         <button
           key={item.id}
           type="button"
-          className={!writing && focusSection === item.id ? "is-active" : ""}
-          aria-current={!writing && focusSection === item.id ? "page" : undefined}
+          className={focusSection === item.id ? "is-active" : ""}
+          aria-current={focusSection === item.id ? "page" : undefined}
           onClick={() => goFocusSection(item.id)}
         >
           {item.label}
@@ -986,6 +1025,20 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     <div className="hw-sm-chrome-stack" role="region" aria-label="Story Manager focus chrome">
       <div className="hw-sm-chrome">
         <a className="hw-sm-btn hw-sm-btn--exit" href={manageUrl || "#"} aria-label="Exit to Studio manage">Exit</a>
+        {writing ? (
+          <button
+            type="button"
+            className="hw-sm-btn hw-sm-btn--ghost"
+            onClick={() => {
+              setWriting(false);
+              setPreviewHtml("");
+              setFocusSection("structure");
+              setView("chapters");
+            }}
+          >
+            ← Structure
+          </button>
+        ) : null}
         <p className="hw-sm-chrome__title">{chromeTitle}</p>
         <div className="hw-sm-chrome__actions">
           <p className={`hw-sm-save${saveState === "failed" ? " is-failed" : ""}${saveState === "unsaved" ? " is-unsaved" : ""}`} role="status">
@@ -1062,21 +1115,26 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
             {(payload.tree.ungrouped || []).map(renderBinderChapter)}
           </div>
         ) : null}
-        {!chapters.length ? <p className="hw-sm-meta">No chapters yet. Create one below.</p> : null}
+        {!chapters.length && !(payload.tree.volumes || []).length ? (
+          <div className="hw-sm-binder__empty">
+            <p>Start your storyline</p>
+            <small>Add a chapter to write, or open Structure to add volumes and arcs.</small>
+          </div>
+        ) : null}
       </nav>
       <div className="hw-sm-binder__foot">
         <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => { startCreateChapter(); closePhoneBinder(); }}>
-          New chapter
+          Add chapter
         </button>
         <button
           type="button"
           className="hw-sm-btn"
           onClick={() => {
             goFocusSection("structure");
-            setBinderOpen(false);
+            closePhoneBinder();
           }}
         >
-          Full structure
+          Plan structure
         </button>
       </div>
     </aside>

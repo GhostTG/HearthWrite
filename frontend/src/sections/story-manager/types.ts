@@ -238,18 +238,17 @@ export const NAV: { id: WorkspaceView; label: string }[] = [
 ];
 
 export type FocusSection =
-  | "overview"
   | "structure"
   | "outline"
   | "map"
   | "records"
   | "details";
 
+/** Focus primary path: Structure → chapter (Write). Secondary tools clearly labeled. */
 export const FOCUS_NAV: { id: FocusSection; label: string }[] = [
-  { id: "overview", label: "Overview" },
   { id: "structure", label: "Structure" },
   { id: "outline", label: "Outline" },
-  { id: "map", label: "Story Map" },
+  { id: "map", label: "Map" },
   { id: "records", label: "Records" },
   { id: "details", label: "Details" },
 ];
