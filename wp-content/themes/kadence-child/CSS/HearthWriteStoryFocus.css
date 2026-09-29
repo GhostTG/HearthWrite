@@ -107,3 +107,42 @@ body.hw-story-focus-page .hw-sm {
   text-decoration: none;
   font-weight: 650;
 }
+
+
+/* Focus shell fills the viewport under any remaining chrome/admin bar. */
+body.hw-story-focus-page .hw-story-manager-mount--focus,
+body.hw-story-focus-page #hw-story-manager-root {
+  display: block;
+  width: 100%;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+body.hw-story-focus-page.admin-bar .hw-story-manager-mount--focus,
+body.hw-story-focus-page.admin-bar #hw-story-manager-root,
+body.hw-story-focus-page.admin-bar .hw-sm-focus-empty {
+  min-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - 32px);
+}
+
+@media screen and (max-width: 782px) {
+  body.hw-story-focus-page.admin-bar .hw-story-manager-mount--focus,
+  body.hw-story-focus-page.admin-bar #hw-story-manager-root,
+  body.hw-story-focus-page.admin-bar .hw-sm-focus-empty {
+    min-height: calc(100dvh - 46px);
+    max-height: calc(100dvh - 46px);
+  }
+}
+
+/* If author-dash shell markup ever wraps write, collapse the dual-rail grid. */
+body.hw-story-focus-page .hw-author-dash,
+body.hw-story-focus-page .hw-author-dashboard-shell {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  grid-template-columns: none !important;
+}

@@ -1105,12 +1105,13 @@ if (!function_exists('hw_story_manager_ajax_preview')) {
 
 if (!function_exists('hw_story_manager_normalize_shell')) {
     /**
-     * @return 'embedded'|'focus'|'modal'
+     * @return 'embedded'|'focus'
      */
     function hw_story_manager_normalize_shell($shell) {
         $shell = sanitize_key((string) $shell);
+        // Legacy "modal" maps to focus (Expand/modal UI removed; focus route only).
         if ($shell === 'focus' || $shell === 'modal') {
-            return $shell;
+            return 'focus';
         }
         return 'embedded';
     }
@@ -1120,14 +1121,14 @@ if (!function_exists('hw_story_manager_render_root')) {
     /**
      * @param int    $user_id
      * @param int    $story_id
-     * @param string $shell embedded|focus|modal
+     * @param string $shell embedded|focus
      */
     function hw_story_manager_render_root($user_id, $story_id, $shell = 'embedded') {
         unset($user_id);
         $story_id = (int) $story_id;
         $shell = hw_story_manager_normalize_shell($shell);
         $focus_on = function_exists('hw_story_manager_focus_enabled') ? hw_story_manager_focus_enabled() : true;
-        if (!$focus_on && ($shell === 'focus' || $shell === 'modal')) {
+        if (!$focus_on && $shell === 'focus') {
             $shell = 'embedded';
         }
         if (function_exists('hw_frontend_enqueue_island')) {

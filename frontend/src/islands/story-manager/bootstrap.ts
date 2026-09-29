@@ -1,4 +1,4 @@
-export type StoryManagerShell = "embedded" | "focus" | "modal";
+export type StoryManagerShell = "embedded" | "focus";
 
 export type StoryManagerBoot = {
   ajaxUrl: string;
@@ -20,7 +20,8 @@ declare global {
 
 function normalizeShell(value: unknown): StoryManagerShell {
   const shell = String(value || "").toLowerCase();
-  if (shell === "focus" || shell === "modal") return shell;
+  // Legacy "modal" boot values map to focus (Expand/modal UI removed).
+  if (shell === "focus" || shell === "modal") return "focus";
   return "embedded";
 }
 

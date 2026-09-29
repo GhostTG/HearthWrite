@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { useMemo, useState } from "react";
 import type { StoryManagerBoot, StoryManagerShell } from "../../islands/story-manager/bootstrap";
 import { ChapterEditor } from "./ChapterEditor";
 import { postManager } from "./api";
@@ -37,13 +36,15 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     initial.exits.focus ||
     (focusEnabled && storyIdForFocus > 0 ? `/studio/write/?story_id=${storyIdForFocus}` : "");
   const manageUrl = boot.manageUrl || initial.exits.manage || "";
-  const isFocusShell = shell === "focus" || shell === "modal";
+  const isFocusShell = shell === "focus";
   const [payload, setPayload] = useState(initial);
   const [view, setView] = useState<WorkspaceView>("overview");
   const [writing, setWriting] = useState(false);
-  const [binderOpen, setBinderOpen] = useState(true);
+  const [binderOpen, setBinderOpen] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return !window.matchMedia("(max-width: 720px)").matches;
+  });
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [modalOpen, setModalOpen] = useState(false);
   const [chapterId, setChapterId] = useState<number | null>(null);
   const [chapterHtml, setChapterHtml] = useState("");
   const [loadedChapter, setLoadedChapter] = useState<number | null>(null);
@@ -251,21 +252,6 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   }
 
 
-  useEffect(() => {
-    if (!modalOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.classList.add("hw-sm-modal-open");
-    document.body.style.overflow = "hidden";
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setModalOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.classList.remove("hw-sm-modal-open");
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [modalOpen]);
 
   const rootClass = [
     "hw-sm",
@@ -775,7 +761,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const chrome = (
     <div className="hw-sm-chrome" role="region" aria-label="Writing chrome">
       {isFocusShell ? (
-        <a className="hw-sm-btn" href={manageUrl || "#"}>{isFocusShell ? "Exit → Studio manage" : "Manage"}</a>
+        <a className="hw-sm-btn hw-sm-btn--exit" href={manageUrl || "#"} aria-label="Exit to Studio manage">Exit</a>
       ) : null}
       <p className="hw-sm-chrome__title">{payload.story.title || "Untitled story"}</p>
       <div className="hw-sm-chrome__actions">
@@ -794,9 +780,24 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     </div>
   );
 
+  const binderBackdrop = isFocusShell ? (
+    <button
+      type="button"
+      className={`hw-sm-binder-backdrop${binderOpen ? " is-open" : ""}`}
+      aria-label="Close binder"
+      hidden={!binderOpen}
+      onClick={() => setBinderOpen(false)}
+    />
+  ) : null;
+
   const binder = isFocusShell ? (
     <aside className="hw-sm-binder" aria-label="Story binder">
-      <span className="hw-sm-binder__label">Binder</span>
+      <div className="hw-sm-binder__head">
+        <span className="hw-sm-binder__label">Binder</span>
+        <button type="button" className="hw-sm-btn hw-sm-binder__close" onClick={() => setBinderOpen(false)}>
+          Close
+        </button>
+      </div>
       <nav className="hw-sm-nav" aria-label="Story">
         {NAV.map((item) => (
           <button
@@ -848,15 +849,10 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     </div>
   ) : null;
 
-  const embeddedCta = !isFocusShell && focusEnabled ? (
-    <div className="hw-sm-embedded-cta">
-      <button type="button" className="hw-sm-btn" onClick={() => setModalOpen(true)} aria-label="Expand full screen">Expand</button>
-    </div>
-  ) : null;
-
   const body = isFocusShell ? (
     <>
       {chrome}
+      {binderBackdrop}
       <div className="hw-sm-focus-layout">
         {binder}
         <div className="hw-sm-hero">
@@ -871,28 +867,10 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     </>
   ) : (
     <>
-      {embeddedCta}
       {identity}
       {notice ? <p className="hw-sm-notice" role="status">{notice}</p> : null}
       {saveState === "failed" ? <p className="hw-sm-notice">The last save did not stick.</p> : null}
-      {!modalOpen ? work : null}
-      {modalOpen && focusEnabled
-        ? createPortal(
-            <div className="hw-sm hw-sm--modal" role="dialog" aria-modal="true" aria-label="Expanded story workspace">
-              <div className="hw-sm-chrome hw-sm-chrome--modal">
-                <button type="button" className="hw-sm-btn hw-sm-btn--modal-close" onClick={() => setModalOpen(false)}>Close</button>
-                <p className="hw-sm-chrome__title">{payload.story.title || "Untitled story"}</p>
-                <div className="hw-sm-chrome__actions">
-                  <p className={`hw-sm-save${saveState === "failed" ? " is-failed" : ""}${saveState === "unsaved" ? " is-unsaved" : ""}`} role="status">{saveLabel(saveState)}</p>
-                </div>
-              </div>
-              <div className="hw-sm-modal__body">
-                <div className="hw-sm-hero">{work}</div>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
+      {work}
     </>
   );
 

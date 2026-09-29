@@ -106,7 +106,7 @@ Phone (≤720, P-DISCOVER): one vertical stream. Title, subtitle, search with Fi
 
 ## Section ids (story manager)
 
-Authoring island on Manage story (`?hw_dashboard=manage&story_id=`, `shell=embedded`) and Focus write (`/studio/write/?story_id=`, `shell=focus`; optional `shell=modal`). Same Vite island `story-manager`; PHP boot passes `shell`, `focusUrl`, `manageUrl`, `focusEnabled`. On Manage the Studio sidebar scrolls with the page; Focus hides Studio rails + global header bulk. Tokens stay the ivory/`--hw-*` catalog. Analytics stay on Studio Analytics. Opening a chapter hides the story header and nav. Flag: `HW_STORY_MANAGER_FOCUS` (default on; filter `hw_story_manager_focus_enabled`; QA `?hw_sm_focus=0|1`).
+Authoring island on Manage story (`?hw_dashboard=manage&story_id=`, `shell=embedded`) and Focus write (`/studio/write/?story_id=`, `shell=focus`). Same Vite island `story-manager`; PHP boot passes `shell`, `focusUrl`, `manageUrl`, `focusEnabled`. Expand/modal UI removed — Open focus CTA on manage only. On Manage the Studio sidebar scrolls with the page; Focus hides Studio rails + global header bulk. Tokens stay the ivory/`--hw-*` catalog. Analytics stay on Studio Analytics. Opening a chapter hides the story header and nav. Flag: `HW_STORY_MANAGER_FOCUS` (default on; filter `hw_story_manager_focus_enabled`; QA `?hw_sm_focus=0|1`).
 
 | Section id | Data | Component |
 |------------|------|-----------|
@@ -117,8 +117,8 @@ Authoring island on Manage story (`?hw_dashboard=manage&story_id=`, `shell=embed
 | `storyManager.map` | links between chapters, entities, and notes; timeline axis where beats, notes, and outline items are placed in story time | `StoryMapView` |
 | `storyManager.records` | characters, locations, world entries, notes, plot threads | `Records` |
 | `storyManager.details` | reader-facing title, synopsis, cover, genres, searchable tags, rating, publication | `DetailsView` |
-| `storyManager.focus` | dedicated writing canvas chrome: Exit→manage, save state, collapsible binder, records drawer; phone ≤720 binder/codex sheets | `StoryManagerApp` (focus/modal shell) |
-| `storyManager.shells` | boot `shell`: embedded, focus, or modal (`data-shell`) | `StoryManagerApp`, `hw_story_manager_render_root` |
+| `storyManager.focus` | dedicated writing canvas chrome: Exit→manage, save state, collapsible binder, records drawer; phone ≤720 binder/codex sheets | `StoryManagerApp` (focus shell) |
+| `storyManager.shells` | boot `shell`: embedded or focus (`data-shell`; legacy modal→focus) | `StoryManagerApp`, `hw_story_manager_render_root` |
 
 ## Section ids (communities)
 
