@@ -1500,6 +1500,28 @@
   --hw-sm-tl-shadow: color-mix(in srgb, var(--hw-sm-tl-ink) 14%, transparent);
 }
 
+.hw-sm-tl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.hw-sm-tl-head .hw-sm-kicker {
+  margin: 0 0 0.2rem;
+}
+
+.hw-sm-tl-head .hw-sm-meta {
+  margin: 0;
+  max-width: 42rem;
+}
+
+.hw-sm-tl-head > .hw-sm-btn {
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+
 .hw-sm-tl-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -1577,7 +1599,7 @@
 
 .hw-sm-tl-canvas {
   position: relative;
-  overflow: hidden;
+  overflow: auto;
   min-height: 18rem;
   border-radius: 22px;
   border: 1px solid var(--hw-sm-tl-line);
@@ -1678,6 +1700,45 @@
   font-weight: 780;
   letter-spacing: 0.01em;
   color: var(--hw-sm-tl-ember-deep);
+}
+
+.hw-sm-tl-tick--preview {
+  opacity: 0.72;
+  z-index: 2;
+}
+
+.hw-sm-tl-tick--preview::before {
+  height: 1.55rem;
+  background: color-mix(in srgb, var(--hw-sm-tl-ember) 55%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hw-sm-tl-surface) 70%, transparent);
+}
+
+.hw-sm-tl-tick--preview span {
+  color: var(--hw-sm-tl-ember-deep);
+  font-style: italic;
+  border-radius: 999px;
+  padding: 0.08rem 0.45rem;
+  background: color-mix(in srgb, var(--hw-sm-tl-surface) 82%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--hw-sm-tl-ember) 45%, transparent);
+}
+
+.hw-sm-tl-flows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+.hw-sm-tl-flow {
+  stroke: color-mix(in srgb, var(--hw-sm-tl-ember-deep) 70%, transparent);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  fill: none;
+  opacity: 0.85;
+  filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--hw-sm-tl-surface) 55%, transparent));
 }
 
 .hw-sm-tl-empty {
@@ -2132,7 +2193,7 @@ body.admin-bar .hw-sm--focus {
 }
 
 .hw-sm--focus.hw-sm--writing .hw-sm-work {
-  width: min(72ch, 100%);
+  width: min(96ch, 100%);
   max-width: 100%;
   margin: 0 auto;
 }
@@ -2459,6 +2520,7 @@ body.admin-bar .hw-sm--focus {
 }
 
 .hw-sm-binder__move {
+  font-family: "Segoe UI Symbol", "Apple Color Emoji", "Noto Sans Symbols", sans-serif;
   appearance: none;
   border: 1px solid var(--hw-sm-line);
   background: var(--hw-elevated, #fffaf4);
@@ -3009,12 +3071,17 @@ body.admin-bar .hw-sm--focus {
 }
 
 .hw-sm--focus.hw-sm--planning .hw-sm-create {
-  max-width: 36rem;
-  padding: 1.25rem 1.35rem;
+  max-width: min(56rem, 100%);
+  width: 100%;
+  padding: 1.35rem 1.5rem;
   border-radius: 1rem;
   border: 1px solid color-mix(in srgb, var(--hw-sm-line) 80%, var(--hw-sm-ember) 20%);
   background: var(--hw-elevated, #fffaf4);
   box-shadow: 0 14px 32px color-mix(in srgb, var(--hw-sm-ink, #211b16) 6%, transparent);
+}
+
+.hw-sm--focus.hw-sm--planning .hw-sm-create textarea {
+  min-height: 12rem;
 }
 
 .hw-sm--focus .hw-sm-focus-seg {

@@ -6,6 +6,7 @@ import type { StructureDraft } from "./ChaptersView";
 type FocusStructureCanvasProps = {
   tree: StoryTree;
   chapters: ChapterRow[];
+  creatingChapterActive?: boolean;
   onWrite: (id: number) => void;
   onNewChapter: () => void;
   onReorderChapter: (id: number, direction: -1 | 1) => void;
@@ -19,6 +20,7 @@ type DraftState = StructureDraft | null;
 export function FocusStructureCanvas({
   tree,
   chapters,
+  creatingChapterActive = false,
   onWrite,
   onNewChapter,
   onReorderChapter,
@@ -164,7 +166,7 @@ export function FocusStructureCanvas({
           <button type="button" className="hw-sm-btn" onClick={startVolume}>
             Add volume
           </button>
-          <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={onNewChapter}>
+          <button type="button" className={`hw-sm-btn${creatingChapterActive ? " is-active" : ""}`} onClick={onNewChapter}>
             Add chapter
           </button>
         </div>
@@ -213,7 +215,7 @@ export function FocusStructureCanvas({
               <button type="button" className="hw-sm-btn hw-sm-btn--ember" onClick={startVolume}>
                 Add volume
               </button>
-              <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={onNewChapter}>
+              <button type="button" className={`hw-sm-btn${creatingChapterActive ? " is-active" : ""}`} onClick={onNewChapter}>
                 Add chapter
               </button>
             </div>
@@ -237,7 +239,7 @@ export function FocusStructureCanvas({
                   <button type="button" className="hw-sm-btn" onClick={() => startArc(volume)}>
                     Add arc
                   </button>
-                  <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={onNewChapter}>
+                  <button type="button" className={`hw-sm-btn${creatingChapterActive ? " is-active" : ""}`} onClick={onNewChapter}>
                     Add chapter
                   </button>
                 </div>
@@ -284,7 +286,7 @@ export function FocusStructureCanvas({
                   <p className="hw-sm-canvas__eyebrow">{volumes.length ? "Ungrouped" : "Manuscript"}</p>
                   <h3>{volumes.length ? "Chapters outside volumes" : "Chapters"}</h3>
                 </div>
-                <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={onNewChapter}>
+                <button type="button" className={`hw-sm-btn${creatingChapterActive ? " is-active" : ""}`} onClick={onNewChapter}>
                   Add chapter
                 </button>
               </header>

@@ -22,7 +22,7 @@ type StoryManagerAppProps = {
 };
 
 function saveLabel(state: "saved" | "unsaved" | "saving" | "failed") {
-  if (state === "saving") return "Savingâ€¦";
+  if (state === "saving") return "Saving…";
   if (state === "unsaved") return "Unsaved";
   if (state === "failed") return "Save failed";
   return "Saved";
@@ -305,7 +305,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       media_id: String(next.media_id || 0),
       sort_order: String(next.sort_order || 0),
       attrs: JSON.stringify(next.attrs || {}),
-      base_updated_at: next.updated_at || "",
+      ...(next.updated_at ? { base_updated_at: next.updated_at } : {}),
     });
     const saved = data.entity as EntityRow | undefined;
     await refresh();
@@ -359,7 +359,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       link_role: "plot",
     });
     await refresh();
-    setNotice(`Plot thread â€œ${name}â€ is attached to ${entity.name}.`);
+    setNotice(`Plot thread “${name}” is attached to ${entity.name}.`);
   }
 
   async function saveNote(next: Partial<NoteRow> & { title: string }) {
@@ -538,7 +538,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
         ) : null}
 
         {!searching && writing && chapter && loadedChapter !== chapter.id ? (
-          <p className="hw-sm-meta">Opening the chapterâ€¦</p>
+          <p className="hw-sm-meta">Opening the chapter…</p>
         ) : null}
 
         {!searching && !writing && !creating && view === "overview" && !isFocusShell ? (
@@ -570,6 +570,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           <FocusStructureCanvas
             tree={payload.tree}
             chapters={chapters}
+            creatingChapterActive={creating === "chapter"}
             onWrite={(id) => void openChapter(id).catch(fail)}
             onNewChapter={() => setCreating("chapter")}
             onReorderChapter={(id, direction) => reorderBinderChapter(id, direction)}
@@ -614,12 +615,12 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
               void postManager(boot, "hw_ad_chapter_duplicate", { chapter_id: String(id) }, "chapters").then(() => refresh()).catch(fail);
             }}
             onDelete={(row) => {
-              if (!window.confirm(`Delete â€œ${row.title || "this chapter"}â€?`)) return;
+              if (!window.confirm(`Delete “${row.title || "this chapter"}”?`)) return;
               void postManager(boot, "hw_ad_chapter_delete", { chapter_id: String(row.id) }, "chapters").then(() => refresh()).catch(fail);
             }}
             onStatus={(row, status) => {
               const verb = status === "publish" ? "Publish" : "Unpublish";
-              if (!window.confirm(`${verb} â€œ${row.title || "this chapter"}â€?`)) return;
+              if (!window.confirm(`${verb} “${row.title || "this chapter"}”?`)) return;
               void postManager(boot, "hw_ad_chapter_get", { chapter_id: String(row.id) }, "chapters")
                 .then((data) => postManager(boot, "hw_ad_chapter_save", {
                   chapter_id: String(row.id),
@@ -754,13 +755,13 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
                 attrs: markerAttrs(marker),
               }, false).catch(fail);
             }}
-            onLinkMarker={(markerId: number, target: LinkTarget) => {
+            onLinkMarker={(markerId: number, target: LinkTarget, role = "timeline") => {
               void postManager(boot, "hw_story_manager_link_set", {
                 from_kind: "entity",
                 from_id: String(markerId),
-                to_kind: target.kind,
+                to_kind: target.kind === "entity" ? "entity" : target.kind,
                 to_id: String(target.id),
-                link_role: "timeline",
+                link_role: role,
               }).then(() => refresh()).catch(fail);
             }}
             onUnlink={(linkId: number) => {
@@ -783,6 +784,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
               })().catch(fail);
             }}
             onSaveAxisTicks={(ticks: AxisTick[], existingId?: number) => {
+              const existing = payload.entities.find((row) => row.id === existingId);
               void saveEntity({
                 id: existingId,
                 entity_type: "timeline_event",
@@ -790,6 +792,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
                 summary: "Story-relative axis scale labels",
                 body: "",
                 sort_order: 0,
+                updated_at: existing?.updated_at,
                 attrs: {
                   kind: "axis_scale",
                   ticks: JSON.stringify(ticks),
@@ -827,7 +830,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
             <div className="hw-sm-group-head">
               <div>
                 <h2>Records</h2>
-                <p className="hw-sm-meta">Story bible â€” characters, places, threads, world, and notes. Same records as Manage.</p>
+                <p className="hw-sm-meta">Story bible — characters, places, threads, world, and notes. Same records as Manage.</p>
               </div>
             </div>
             <div className="hw-sm-codex-tabs" role="tablist" aria-label="Record type">
@@ -945,7 +948,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
             onOpen={openRecord}
             onSave={(next) => void saveEntity(next).catch(fail)}
             onDelete={() => {
-              if (!window.confirm(`Delete â€œ${entity.name}â€?`)) return;
+              if (!window.confirm(`Delete “${entity.name}”?`)) return;
               void postManager(boot, "hw_story_manager_entity_delete", { id: String(entity.id) })
                 .then(() => refresh())
                 .then(() => setEntityId(null))
@@ -1002,7 +1005,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
             onBack={() => setNoteId(null)}
             onSave={(next) => void saveNote(next).catch(fail)}
             onDelete={() => {
-              if (!window.confirm(`Delete â€œ${note.title}â€?`)) return;
+              if (!window.confirm(`Delete “${note.title}”?`)) return;
               void postManager(boot, "hw_story_manager_note_delete", { id: String(note.id) })
                 .then(() => refresh())
                 .then(() => setNoteId(null))
@@ -1044,7 +1047,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
               setView("chapters");
             }}
           >
-            â† Structure
+            ← Structure
           </button>
         ) : null}
         <p className="hw-sm-chrome__title">{chromeTitle}</p>
@@ -1090,8 +1093,8 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
         <small className="hw-sm-binder__chapter-meta">{chapterStatusLabel(row.status)}</small>
       </button>
       <div className="hw-sm-binder__moves">
-        <button type="button" className="hw-sm-binder__move" aria-label={`Move ${row.title || "chapter"} up`} onClick={() => reorderBinderChapter(row.id, -1)}>â†‘</button>
-        <button type="button" className="hw-sm-binder__move" aria-label={`Move ${row.title || "chapter"} down`} onClick={() => reorderBinderChapter(row.id, 1)}>â†“</button>
+        <button type="button" className="hw-sm-binder__move" aria-label={`Move ${row.title || "chapter"} up`} onClick={() => reorderBinderChapter(row.id, -1)}>↑</button>
+        <button type="button" className="hw-sm-binder__move" aria-label={`Move ${row.title || "chapter"} down`} onClick={() => reorderBinderChapter(row.id, 1)}>↓</button>
       </div>
     </div>
   );
@@ -1131,7 +1134,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
         ) : null}
       </nav>
       <div className="hw-sm-binder__foot">
-        <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => { startCreateChapter(); closePhoneBinder(); }}>
+        <button type="button" className={`hw-sm-btn${creating === "chapter" ? " is-active" : ""}`} onClick={() => { startCreateChapter(); closePhoneBinder(); }}>
           Add chapter
         </button>
         <button

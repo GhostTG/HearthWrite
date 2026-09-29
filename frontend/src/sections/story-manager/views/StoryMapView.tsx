@@ -47,7 +47,7 @@ type StoryMapViewProps = {
   onMode: (mode: "relations" | "timeline") => void;
   onOpen: (kind: string, id: number) => void;
   onSaveMarker: (marker: MarkerDraft) => void | Promise<void>;
-  onLinkMarker: (markerId: number, target: LinkTarget) => void | Promise<void>;
+  onLinkMarker: (markerId: number, target: LinkTarget, role?: string) => void | Promise<void>;
   onUnlink: (linkId: number) => void | Promise<void>;
   onMigrateMarkers?: (markers: MarkerDraft[]) => void | Promise<void>;
   onSaveAxisTicks?: (ticks: AxisTick[], existingId?: number) => void | Promise<void>;
@@ -60,7 +60,7 @@ const AXIS_SCALE_KIND = "axis_scale";
 
 const AXIS_MIN = 0;
 const AXIS_MAX = 100;
-const LINK_ROLES = new Set(["timeline", "placed", "related", "appears"]);
+const LINK_ROLES = new Set(["timeline", "timeline_flow", "flow", "placed", "related", "appears"]);
 
 export function StoryMapView({
   chapters,
@@ -234,7 +234,7 @@ function TimelineCanvas({
   axisScaleId?: number;
   onOpen: (kind: string, id: number) => void;
   onSaveMarker: (marker: MarkerDraft) => void | Promise<void>;
-  onLinkMarker: (markerId: number, target: LinkTarget) => void | Promise<void>;
+  onLinkMarker: (markerId: number, target: LinkTarget, role?: string) => void | Promise<void>;
   onUnlink: (linkId: number) => void | Promise<void>;
   onSaveAxisTicks?: (ticks: AxisTick[], existingId?: number) => void | Promise<void>;
 }) {
@@ -245,6 +245,7 @@ function TimelineCanvas({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [composer, setComposer] = useState<null | { kind: MarkerKind }>(null);
   const [axisEditorOpen, setAxisEditorOpen] = useState(false);
+  const [draftTicks, setDraftTicks] = useState<AxisTick[] | null>(null);
   const [local, setLocal] = useState<Record<number, Partial<MarkerDraft>>>({});
   const localRef = useRef(local);
   localRef.current = local;
@@ -353,7 +354,25 @@ function TimelineCanvas({
     return rows;
   }, [chapters, entities, notes, selected?.id, selectedLinks]);
 
-  const ticks = useMemo(() => buildTicks(display, view.start, view.end, axisTicks), [display, view.end, view.start, axisTicks]);
+  const ticks = useMemo(
+    () => buildTicks(display, view.start, view.end, axisTicks),
+    [display, view.end, view.start, axisTicks],
+  );
+  const previewTicks = axisEditorOpen && draftTicks
+    ? draftTicks.filter((tick) => Number.isFinite(tick.axis))
+    : [];
+  const flowLinks = useMemo(() => {
+    const eventIds = new Set(display.map((row) => row.id).filter(Boolean) as number[]);
+    return links
+      .filter((link) => link.link_role === "timeline_flow" || link.link_role === "flow")
+      .map((link) => {
+        const fromId = link.from_kind === "entity" ? link.from_id : 0;
+        const toId = link.to_kind === "entity" ? link.to_id : 0;
+        if (!eventIds.has(fromId) || !eventIds.has(toId) || fromId === toId) return null;
+        return { id: link.id, fromId, toId };
+      })
+      .filter((row): row is { id: number; fromId: number; toId: number } => !!row);
+  }, [display, links]);
 
   function percent(axis: number) {
     const span = view.end - view.start || 1;
@@ -540,16 +559,58 @@ function TimelineCanvas({
 
   return (
     <div className="hw-sm-tl">
+      <div className="hw-sm-tl-head">
+        <div>
+          <p className="hw-sm-kicker">Timeline axis</p>
+          <p className="hw-sm-meta">Story-relative scale. Name Day 1 / Year 3 / Act II ticks, then place points and spans.</p>
+        </div>
+        {onSaveAxisTicks ? (
+          <button
+            type="button"
+            className={"hw-sm-btn" + (axisEditorOpen ? " is-active" : "")}
+            onClick={() =>
+              setAxisEditorOpen((open) => {
+                const next = !open;
+                if (next) {
+                  setDraftTicks(axisTicks.length ? axisTicks.map((t) => ({ ...t })) : [
+                    { axis: 0, label: "" },
+                    { axis: 50, label: "" },
+                    { axis: 100, label: "" },
+                  ]);
+                } else {
+                  setDraftTicks(null);
+                }
+                return next;
+              })
+            }
+          >
+            {axisEditorOpen ? "Hide axis labels" : "Label axis"}
+          </button>
+        ) : null}
+      </div>
+
+      {axisEditorOpen && onSaveAxisTicks ? (
+        <AxisScaleEditor
+          ticks={axisTicks}
+          onDraftChange={setDraftTicks}
+          onSave={(nextTicks) => {
+            void onSaveAxisTicks(nextTicks, axisScaleId);
+            setDraftTicks(nextTicks);
+          }}
+          onClose={() => {
+            setAxisEditorOpen(false);
+            setDraftTicks(null);
+          }}
+        />
+      ) : null}
+
       <div className="hw-sm-tl-toolbar">
         <div className="hw-sm-inline">
           <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setComposer({ kind: "point" })}>Add point</button>
           <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setComposer({ kind: "span" })}>Add span</button>
-          <button type="button" className="hw-sm-btn" onClick={() => setAxisEditorOpen((open) => !open)}>
-            {axisEditorOpen ? "Hide axis labels" : "Label axis"}
-          </button>
         </div>
         <div className="hw-sm-inline hw-sm-tl-zoom">
-          <span className="hw-sm-kicker">Axis</span>
+          <span className="hw-sm-kicker">View</span>
           <button type="button" className="hw-sm-btn" aria-label="Zoom out" onClick={() => setZoom((value) => clamp(Number((value - 0.25).toFixed(2)), 0.75, 4))}>Zoom out</button>
           <button type="button" className="hw-sm-btn" aria-label="Zoom in" onClick={() => setZoom((value) => clamp(Number((value + 0.25).toFixed(2)), 0.75, 4))}>Zoom in</button>
           <button
@@ -564,16 +625,6 @@ function TimelineCanvas({
           </button>
         </div>
       </div>
-
-      {axisEditorOpen && onSaveAxisTicks ? (
-        <AxisScaleEditor
-          ticks={axisTicks}
-          onSave={(nextTicks) => {
-            void onSaveAxisTicks(nextTicks, axisScaleId);
-          }}
-          onClose={() => setAxisEditorOpen(false)}
-        />
-      ) : null}
 
       {composer ? (
         <MarkerComposer
@@ -594,15 +645,51 @@ function TimelineCanvas({
         aria-label="Story timeline axis"
       >
         <div className="hw-sm-tl-glow" aria-hidden="true" />
-        <div className="hw-sm-tl-rail" style={{ minHeight: `${Math.max(8, lanes.max + 1) * 3.55}rem` }}>
+        <div className="hw-sm-tl-rail" style={{ minHeight: `${Math.max(10, (lanes.max + 1) * 4.85 + 3.5)}rem` }}>
           <div className="hw-sm-tl-axis-line" aria-hidden="true" />
           <div className="hw-sm-tl-ticks">
             {ticks.map((tick) => (
-              <div key={tick.key} className={`hw-sm-tl-tick${tick.authored ? " is-authored" : ""}`} style={{ left: `${percent(tick.axis)}%` }}>
+              <div key={tick.key} className={"hw-sm-tl-tick" + (tick.authored ? " is-authored" : "")} style={{ left: percent(tick.axis) + "%" }}>
                 <span>{tick.label}</span>
               </div>
             ))}
+            {previewTicks.map((tick, index) => (
+              <div
+                key={"preview-" + index + "-" + tick.axis}
+                className="hw-sm-tl-tick hw-sm-tl-tick--preview"
+                style={{ left: percent(clamp(tick.axis, AXIS_MIN, AXIS_MAX)) + "%" }}
+                aria-hidden="true"
+              >
+                <span>{tick.label.trim() || formatAxis(tick.axis)}</span>
+              </div>
+            ))}
           </div>
+
+          <svg
+            className="hw-sm-tl-flows"
+            viewBox={"0 0 1000 " + Math.max(420, (lanes.max + 1) * 90 + 120)}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            {flowLinks.map((flow) => {
+              const from = display.find((row) => row.id === flow.fromId);
+              const to = display.find((row) => row.id === flow.toId);
+              if (!from || !from.id || !to || !to.id) return null;
+              const x1 = (from.kind === "span" ? (from.axis_start + from.axis_end) / 2 : from.axis_start) * 10;
+              const x2 = (to.kind === "span" ? (to.axis_start + to.axis_end) / 2 : to.axis_start) * 10;
+              const y1 = (3.15 + (lanes.byId[from.id] ?? 0) * 4.85 + 1.15) * 16;
+              const y2 = (3.15 + (lanes.byId[to.id] ?? 0) * 4.85 + 1.15) * 16;
+              const midY = Math.min(y1, y2) - 28;
+              return (
+                <path
+                  key={flow.id}
+                  className="hw-sm-tl-flow"
+                  d={"M " + x1 + " " + y1 + " Q " + ((x1 + x2) / 2) + " " + midY + " " + x2 + " " + y2}
+                  fill="none"
+                />
+              );
+            })}
+          </svg>
 
           {display.length === 0 && !composer ? (
             <div className="hw-sm-tl-empty">
@@ -624,7 +711,7 @@ function TimelineCanvas({
             const lane = lanes.byId[marker.id] ?? 0;
             const left = percent(marker.axis_start);
             const width = marker.kind === "span" ? Math.max(percent(marker.axis_end) - left, 1.2) : 0;
-            const top = 2.85 + lane * 3.5;
+            const top = 3.15 + lane * 4.85;
             const timeLabel =
               marker.kind === "span"
                 ? [marker.label || formatAxis(marker.axis_start), marker.label_end || formatAxis(marker.axis_end)].filter(Boolean).join(" → ")
@@ -688,11 +775,12 @@ function TimelineCanvas({
           notes={notes}
           chapters={chapters}
           targets={linkTargets}
+          markers={display}
           onClose={() => setSheetOpen(false)}
           onOpenRecord={() => onOpen("timeline_event", selected.id!)}
           onSave={(draft) => persist({ ...selected, ...draft })}
           onNudge={(delta) => nudge(selected, delta)}
-          onLink={(target) => selected.id && void onLinkMarker(selected.id, target)}
+          onLink={(target, role) => selected.id && void onLinkMarker(selected.id, target, role)}
           onUnlink={(linkId) => void onUnlink(linkId)}
           onOpenLinked={(kind, id) => onOpen(kind, id)}
         />
@@ -760,6 +848,7 @@ function MarkerSheet({
   notes,
   chapters,
   targets,
+  markers = [],
   onClose,
   onOpenRecord,
   onSave,
@@ -779,9 +868,10 @@ function MarkerSheet({
   onOpenRecord: () => void;
   onSave: (draft: Partial<MarkerDraft>) => void;
   onNudge: (delta: number) => void;
-  onLink: (target: LinkTarget) => void;
+  onLink: (target: LinkTarget, role?: string) => void;
   onUnlink: (linkId: number) => void;
   onOpenLinked: (kind: string, id: number) => void;
+  markers?: MarkerDraft[];
 }) {
   const [name, setName] = useState(marker.name);
   const [label, setLabel] = useState(marker.label);
@@ -860,6 +950,29 @@ function MarkerSheet({
       </form>
 
       <div className="hw-sm-tl-links">
+        <h4>Flow</h4>
+        <p className="hw-sm-meta">Draw a connection line to another marker to organize eventful stretches.</p>
+        <div className="hw-sm-inline">
+          <select
+            defaultValue=""
+            aria-label="Connect flow to marker"
+            onChange={(event) => {
+              const id = Number(event.target.value);
+              if (!id) return;
+              const other = markers.find((row) => row.id === id);
+              if (!other || !other.id) return;
+              onLink({ kind: "entity", id: other.id, title: other.name, label: "Timeline" }, "timeline_flow");
+              event.currentTarget.value = "";
+            }}
+          >
+            <option value="">Connect flow to…</option>
+            {markers
+              .filter((row) => row.id && row.id !== marker.id)
+              .map((row) => (
+                <option key={row.id} value={row.id}>{row.name}</option>
+              ))}
+          </select>
+        </div>
         <h4>Links</h4>
         <p className="hw-sm-meta">Optional. Unlinking does not remove the marker or its place in time.</p>
         {links.length === 0 ? <p className="hw-sm-meta">No notes, chapters, or entities linked yet.</p> : null}
@@ -960,18 +1073,19 @@ function assignLanes(markers: MarkerDraft[]) {
   const sorted = markers
     .slice()
     .filter((row) => row.id)
-    .sort((a, b) => a.axis_start - b.axis_start || (a.axis_end - a.axis_start) - (b.axis_end - b.axis_start));
+    .sort((a, b) => a.axis_start - b.axis_start || a.id! - b.id! || (a.axis_end - a.axis_start) - (b.axis_end - b.axis_start));
   const ends: number[] = [];
   const byId: Record<number, number> = {};
   sorted.forEach((marker) => {
+    // Same-time (or near) markers always stack on a fresh lane so cards are not clipped under each other.
     const start = marker.axis_start;
-    const end = marker.kind === "span" ? marker.axis_end : marker.axis_start + 0.8;
-    let lane = ends.findIndex((busy) => busy <= start);
+    const footprint = marker.kind === "span" ? Math.max(marker.axis_end, marker.axis_start + 1) : marker.axis_start + 2.5;
+    let lane = ends.findIndex((busy) => busy <= start - 0.05);
     if (lane < 0) {
       lane = ends.length;
-      ends.push(end);
+      ends.push(footprint);
     } else {
-      ends[lane] = end;
+      ends[lane] = footprint;
     }
     byId[marker.id!] = lane;
   });
@@ -1034,10 +1148,12 @@ function parseAxisTicks(raw: string): AxisTick[] {
 
 function AxisScaleEditor({
   ticks,
+  onDraftChange,
   onSave,
   onClose,
 }: {
   ticks: AxisTick[];
+  onDraftChange?: (ticks: AxisTick[]) => void;
   onSave: (ticks: AxisTick[]) => void;
   onClose: () => void;
 }) {
@@ -1047,12 +1163,19 @@ function AxisScaleEditor({
     { axis: 100, label: "" },
   ]));
 
+  function updateRows(next: AxisTick[]) {
+    setRows(next);
+    onDraftChange?.(next);
+  }
+
   useEffect(() => {
-    setRows(ticks.length ? ticks.map((t) => ({ ...t })) : [
+    const next = ticks.length ? ticks.map((t) => ({ ...t })) : [
       { axis: 0, label: "" },
       { axis: 50, label: "" },
       { axis: 100, label: "" },
-    ]);
+    ];
+    setRows(next);
+    onDraftChange?.(next);
   }, [ticks]);
 
   return (
@@ -1083,7 +1206,7 @@ function AxisScaleEditor({
                 value={row.axis}
                 onChange={(event) => {
                   const axis = Number(event.target.value);
-                  setRows((prev) => prev.map((item, i) => (i === index ? { ...item, axis: Number.isFinite(axis) ? axis : item.axis } : item)));
+                  updateRows(rows.map((item, i) => (i === index ? { ...item, axis: Number.isFinite(axis) ? axis : item.axis } : item)));
                 }}
               />
             </label>
@@ -1094,7 +1217,7 @@ function AxisScaleEditor({
                 placeholder="Day 1 / Year 3 / Act II"
                 onChange={(event) => {
                   const label = event.target.value;
-                  setRows((prev) => prev.map((item, i) => (i === index ? { ...item, label } : item)));
+                  updateRows(rows.map((item, i) => (i === index ? { ...item, label } : item)));
                 }}
               />
             </label>
@@ -1102,7 +1225,7 @@ function AxisScaleEditor({
               type="button"
               className="hw-sm-btn"
               aria-label="Remove tick"
-              onClick={() => setRows((prev) => prev.filter((_, i) => i !== index))}
+              onClick={() => updateRows(rows.filter((_, i) => i !== index))}
             >
               Remove
             </button>
@@ -1110,7 +1233,7 @@ function AxisScaleEditor({
         ))}
       </ul>
       <div className="hw-sm-inline">
-        <button type="button" className="hw-sm-btn" onClick={() => setRows((prev) => [...prev, { axis: 25, label: "" }])}>Add tick</button>
+        <button type="button" className="hw-sm-btn" onClick={() => updateRows([...rows, { axis: 25, label: "" }])}>Add tick</button>
         <button type="submit" className="hw-sm-btn hw-sm-btn--primary">Save axis labels</button>
         <button type="button" className="hw-sm-btn" onClick={onClose}>Cancel</button>
       </div>
