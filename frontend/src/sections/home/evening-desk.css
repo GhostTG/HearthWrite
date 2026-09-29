@@ -1083,10 +1083,11 @@
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--hw-border) 65%, transparent);
   box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 40%, transparent),
-    0 8px 16px rgba(12, 8, 5, 0.16),
-    0 2px 6px rgba(12, 8, 5, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    0 1px 0 color-mix(in srgb, #fff 55%, transparent),
+    0 16px 28px rgba(12, 8, 5, 0.36),
+    0 6px 12px rgba(12, 8, 5, 0.24),
+    0 1px 3px rgba(12, 8, 5, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 .hw-evening-desk__also-rail .hw-continue-card__cover {
@@ -1276,36 +1277,36 @@
   }
 
   .hw-evening-desk__also {
-    /* Compress secondary continue strip so Open-on-table + streak/prompt keep air. */
-    padding: 0.32rem 0.6rem;
+    /* Compact secondary strip, not a second hero. Open-on-table keeps the table. */
+    padding: 0.18rem 0.45rem;
   }
 
   .hw-evening-desk__also-rail {
-    gap: 0.45rem;
-    padding: 0.05rem 0;
+    gap: 0.32rem;
+    padding: 0.02rem 0;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card {
-    grid-template-columns: 2.55rem minmax(0, 1fr);
-    column-gap: 0.4rem;
-    row-gap: 0.04rem;
-    width: min(13.5rem, 34vw);
-    min-width: 11rem;
-    max-width: 14.75rem;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    column-gap: 0.28rem;
+    row-gap: 0.02rem;
+    width: min(11rem, 28vw);
+    min-width: 9rem;
+    max-width: 12rem;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card__cover-wrap {
-    width: 2.55rem;
-    min-width: 2.55rem;
-    border-radius: 0.42rem;
+    width: 2rem;
+    min-width: 2rem;
+    border-radius: 0.38rem;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card__title {
-    font-size: 0.76rem;
+    font-size: 0.68rem;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card__progress-line {
-    font-size: 0.64rem;
+    font-size: 0.58rem;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card__bar {
@@ -1371,33 +1372,33 @@
   }
 
   .hw-evening-desk__also {
-    padding: 0.24rem 0.5rem;
+    padding: 0.1rem 0.38rem;
   }
 
   .hw-evening-desk__also-rail {
-    gap: 0.35rem;
+    gap: 0.24rem;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card {
-    grid-template-columns: 2.25rem minmax(0, 1fr);
-    column-gap: 0.32rem;
-    width: min(12.25rem, 32vw);
-    min-width: 10rem;
-    max-width: 13.25rem;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    column-gap: 0.22rem;
+    width: min(10rem, 26vw);
+    min-width: 8.25rem;
+    max-width: 11rem;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card__cover-wrap {
-    width: 2.25rem;
-    min-width: 2.25rem;
-    border-radius: 0.38rem;
+    width: 1.75rem;
+    min-width: 1.75rem;
+    border-radius: 0.32rem;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card__title {
-    font-size: 0.7rem;
+    font-size: 0.64rem;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card__progress-line {
-    font-size: 0.58rem;
+    font-size: 0.54rem;
   }
 }
 
