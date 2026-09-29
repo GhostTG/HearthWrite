@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { StoryManagerBoot, StoryManagerShell } from "../../islands/story-manager/bootstrap";
 import { ChapterEditor } from "./ChapterEditor";
 import { postManager } from "./api";
 import "./story-manager.css";
-import { flattenChapters, publicationLabel, storyStatusLabel } from "./format";
+import { chapterStatusLabel, flattenChapters, publicationLabel, storyStatusLabel } from "./format";
 import type { CreateKind, EntityRow, NoteRow, SearchHit, StoryManagerPayload, WorkspaceView } from "./types";
 import { NAV } from "./types";
 import { CreatePanel } from "./views/CreatePanel";
@@ -40,6 +40,15 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const [payload, setPayload] = useState(initial);
   const [view, setView] = useState<WorkspaceView>(isFocusShell ? "chapters" : "overview");
   const [writing, setWriting] = useState(false);
+  const [binderOpen, setBinderOpen] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return !window.matchMedia("(max-width: 720px)").matches;
+  });
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [codexTab, setCodexTab] = useState<"characters" | "locations" | "threads" | "world" | "notes">("characters");
+  const [codexEntityId, setCodexEntityId] = useState<number | null>(null);
+  const [codexNoteId, setCodexNoteId] = useState<number | null>(null);
+  const focusBooted = useRef(false);
   const [chapterId, setChapterId] = useState<number | null>(null);
   const [chapterHtml, setChapterHtml] = useState("");
   const [loadedChapter, setLoadedChapter] = useState<number | null>(null);
@@ -115,6 +124,32 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     setChapterHtml(String(data.content || ""));
     setLoadedChapter(id);
   }
+
+  const codexEntity = payload.entities.find((row) => row.id === codexEntityId) || null;
+  const codexNote = payload.notes.find((row) => row.id === codexNoteId) || null;
+  const chromeTitle = [
+    payload.story.title || "Untitled story",
+    writing && chapter ? (chapter.title || "Untitled chapter") : "",
+  ].filter(Boolean).join(" · ");
+
+  function closePhoneBinder() {
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 720px)").matches) {
+      setBinderOpen(false);
+    }
+  }
+
+  function openCodex() {
+    setCodexEntityId(null);
+    setCodexNoteId(null);
+    setDrawerOpen(true);
+  }
+
+  useEffect(() => {
+    if (!isFocusShell || focusBooted.current) return;
+    focusBooted.current = true;
+    const first = flattenChapters(initial.tree)[0];
+    if (first) void openChapter(first.id).catch(fail);
+  }, [isFocusShell]);
 
   function openRecord(recordKind: string, id: number) {
     setCreating(null);
@@ -252,6 +287,8 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     "hw-sm",
     `hw-sm--${shell}`,
     writing ? "hw-sm--writing" : "",
+    isFocusShell && !binderOpen ? "hw-sm--binder-collapsed" : "",
+    isFocusShell && binderOpen ? "hw-sm--binder-open" : "",
   ].filter(Boolean).join(" ");
 
   const identity = writing ? null : (
@@ -378,7 +415,9 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
 
         {!searching && writing && chapter && loadedChapter === chapter.id ? (
           <div>
-            <button type="button" className="hw-sm-btn hw-sm-back" onClick={() => { setWriting(false); setPreviewHtml(""); }}>Back to chapters</button>
+            {!isFocusShell ? (
+              <button type="button" className="hw-sm-btn hw-sm-back" onClick={() => { setWriting(false); setPreviewHtml(""); }}>Back to chapters</button>
+            ) : null}
             {previewHtml ? (
               <article className="hw-sm-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} />
             ) : (
@@ -429,7 +468,16 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           />
         ) : null}
 
-        {!searching && !writing && !creating && view === "chapters" && !importing ? (
+        {!searching && !writing && !creating && view === "chapters" && !importing && isFocusShell ? (
+          <div className="hw-sm-focus-empty">
+            <p>Pick a chapter from the Binder to write.</p>
+            {!binderOpen ? (
+              <button type="button" className="hw-sm-btn hw-sm-btn--ember" onClick={() => setBinderOpen(true)}>Open Binder</button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!searching && !writing && !creating && view === "chapters" && !importing && !isFocusShell ? (
           <ChaptersView
             tree={payload.tree}
             chapters={chapters}
@@ -754,27 +802,204 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const chrome = (
     <div className="hw-sm-chrome" role="region" aria-label="Writing chrome">
       {isFocusShell ? (
-        <a className="hw-sm-btn hw-sm-btn--exit" href={manageUrl || "#"} aria-label="Back to manage">Back</a>
+        <a className="hw-sm-btn hw-sm-btn--exit" href={manageUrl || "#"} aria-label="Exit to Studio manage">Exit</a>
       ) : null}
-      <p className="hw-sm-chrome__title">{payload.story.title || "Untitled story"}</p>
+      <p className="hw-sm-chrome__title">{chromeTitle}</p>
       <div className="hw-sm-chrome__actions">
         <p className={`hw-sm-save${saveState === "failed" ? " is-failed" : ""}${saveState === "unsaved" ? " is-unsaved" : ""}`} role="status">
           {saveLabel(saveState)}
         </p>
+        {isFocusShell ? (
+          <>
+            <button type="button" className="hw-sm-btn" onClick={() => setBinderOpen((open) => !open)} aria-pressed={binderOpen}>
+              {binderOpen ? "Hide binder" : "Binder"}
+            </button>
+            <button type="button" className="hw-sm-btn" onClick={() => (drawerOpen ? setDrawerOpen(false) : openCodex())} aria-pressed={drawerOpen}>
+              Records
+            </button>
+          </>
+        ) : null}
       </div>
     </div>
   );
 
+  const binderBackdrop = isFocusShell ? (
+    <button
+      type="button"
+      className={`hw-sm-binder-backdrop${binderOpen ? " is-open" : ""}`}
+      aria-label="Close binder"
+      hidden={!binderOpen}
+      onClick={() => setBinderOpen(false)}
+    />
+  ) : null;
+
+  const renderBinderChapter = (row: (typeof chapters)[number]) => (
+    <button
+      key={row.id}
+      type="button"
+      className={chapterId === row.id && writing ? "is-active" : ""}
+      onClick={() => {
+        void openChapter(row.id).catch(fail);
+        closePhoneBinder();
+      }}
+    >
+      <span className="hw-sm-binder__chapter-title">{row.title || "Untitled chapter"}</span>
+      <small className="hw-sm-binder__chapter-meta">{chapterStatusLabel(row.status)}</small>
+    </button>
+  );
+
+  const binder = isFocusShell ? (
+    <aside className="hw-sm-binder" aria-label="Story binder">
+      <div className="hw-sm-binder__head">
+        <span className="hw-sm-binder__label">Binder</span>
+        <button type="button" className="hw-sm-btn hw-sm-binder__close" onClick={() => setBinderOpen(false)}>
+          Close
+        </button>
+      </div>
+      <nav className="hw-sm-binder__tree" aria-label="Chapters">
+        {(payload.tree.volumes || []).map((volume) => (
+          <div key={volume.id} className="hw-sm-binder__group">
+            <p className="hw-sm-binder__group-label">{volume.title || "Volume"}</p>
+            {(volume.arcs || []).map((arc) => (
+              <div key={arc.id} className="hw-sm-binder__subgroup">
+                <p className="hw-sm-binder__group-label hw-sm-binder__group-label--arc">{arc.title || "Arc"}</p>
+                {(arc.chapters || []).map(renderBinderChapter)}
+              </div>
+            ))}
+            {(volume.volume_only || []).map(renderBinderChapter)}
+          </div>
+        ))}
+        {(payload.tree.ungrouped || []).length ? (
+          <div className="hw-sm-binder__group">
+            <p className="hw-sm-binder__group-label">Chapters</p>
+            {(payload.tree.ungrouped || []).map(renderBinderChapter)}
+          </div>
+        ) : null}
+        {!chapters.length ? <p className="hw-sm-meta">No chapters yet. Add them in Manage.</p> : null}
+      </nav>
+    </aside>
+  ) : null;
+
+  const codexRows =
+    codexTab === "characters" ? characters
+    : codexTab === "locations" ? locations
+    : codexTab === "threads" ? threads
+    : codexTab === "world" ? worldEntries
+    : [];
+
+  const drawer = isFocusShell ? (
+    <div className={`hw-sm-drawer${drawerOpen ? " is-open" : ""}`} hidden={!drawerOpen}>
+      <button type="button" className="hw-sm-drawer__backdrop" aria-label="Close records" onClick={() => setDrawerOpen(false)} />
+      <div className="hw-sm-drawer__panel" role="dialog" aria-label="Records and notes">
+        <div className="hw-sm-drawer__head">
+          <strong>Records</strong>
+          <button type="button" className="hw-sm-btn" onClick={() => setDrawerOpen(false)}>Close</button>
+        </div>
+        {codexEntity || codexNote ? (
+          <div className="hw-sm-codex-detail">
+            <button
+              type="button"
+              className="hw-sm-btn hw-sm-back"
+              onClick={() => {
+                setCodexEntityId(null);
+                setCodexNoteId(null);
+              }}
+            >
+              Back to list
+            </button>
+            {codexEntity ? (
+              <>
+                <p className="hw-sm-codex-detail__kind">{codexEntity.entity_type.replace(/_/g, " ")}</p>
+                <h3>{codexEntity.name}</h3>
+                {codexEntity.summary ? <p className="hw-sm-meta">{codexEntity.summary}</p> : null}
+                {codexEntity.body ? (
+                  <div className="hw-sm-codex-detail__body" dangerouslySetInnerHTML={{ __html: codexEntity.body }} />
+                ) : null}
+              </>
+            ) : null}
+            {codexNote ? (
+              <>
+                <p className="hw-sm-codex-detail__kind">Note · {codexNote.category}</p>
+                <h3>{codexNote.title}</h3>
+                {codexNote.body ? (
+                  <div className="hw-sm-codex-detail__body" dangerouslySetInnerHTML={{ __html: codexNote.body }} />
+                ) : (
+                  <p className="hw-sm-meta">No note body yet.</p>
+                )}
+              </>
+            ) : null}
+          </div>
+        ) : (
+          <>
+            <div className="hw-sm-codex-tabs" role="tablist" aria-label="Record type">
+              {(
+                [
+                  ["characters", "Characters"],
+                  ["locations", "Locations"],
+                  ["threads", "Threads"],
+                  ["world", "World"],
+                  ["notes", "Notes"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={codexTab === id}
+                  className={codexTab === id ? "is-active" : ""}
+                  onClick={() => setCodexTab(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <ul className="hw-sm-codex-list">
+              {codexTab === "notes"
+                ? (payload.notes.length ? payload.notes.map((row) => (
+                    <li key={row.id}>
+                      <button type="button" onClick={() => { setCodexNoteId(row.id); setCodexEntityId(null); }}>
+                        <strong>{row.title || "Untitled note"}</strong>
+                        <small>{row.category}{row.note_state ? ` · ${row.note_state}` : ""}</small>
+                      </button>
+                    </li>
+                  )) : <li className="hw-sm-meta">No notes yet.</li>)
+                : (codexRows.length ? codexRows.map((row) => (
+                    <li key={row.id}>
+                      <button type="button" onClick={() => { setCodexEntityId(row.id); setCodexNoteId(null); }}>
+                        <strong>{row.name || "Untitled"}</strong>
+                        {row.summary ? <small>{row.summary}</small> : <small>{row.status || row.entity_type.replace(/_/g, " ")}</small>}
+                      </button>
+                    </li>
+                  )) : <li className="hw-sm-meta">Nothing here yet. Add records in Manage.</li>)}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
+  ) : null;
+
+  const phoneBar = isFocusShell ? (
+    <div className="hw-sm-phone-bar" role="toolbar" aria-label="Focus actions">
+      <button type="button" className="hw-sm-btn" onClick={() => setBinderOpen(true)}>Binder</button>
+      <button type="button" className="hw-sm-btn" onClick={() => openCodex()}>Codex</button>
+      <a className="hw-sm-btn" href={manageUrl || "#"}>Exit</a>
+    </div>
+  ) : null;
+
   const body = isFocusShell ? (
     <>
       {chrome}
+      {binderBackdrop}
       <div className="hw-sm-focus-layout">
+        {binder}
         <div className="hw-sm-hero">
           {notice ? <p className="hw-sm-notice" role="status">{notice}</p> : null}
           {saveState === "failed" ? <p className="hw-sm-notice">The last save did not stick.</p> : null}
           {work}
         </div>
       </div>
+      {drawer}
+      {phoneBar}
     </>
   ) : (
     <>
