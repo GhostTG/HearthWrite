@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { kindLabel, linkedTo, relativeTime } from "../format";
 import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
 import { NOTE_CATEGORIES } from "../types";
@@ -28,7 +28,7 @@ export function CharacterGrid({ rows, chapters, entities, links, onOpen, onCreat
                 <strong>{row.name}</strong>
                 <span className="hw-sm-role">{row.attrs.role || "Character"}</span>
                 {row.summary ? <p>{row.summary}</p> : null}
-                <small>{chapterCount} {chapterCount === 1 ? "chapter" : "chapters"} · {plots} {plots === 1 ? "plot" : "plots"}</small>
+                <small>{chapterCount} {chapterCount === 1 ? "chapter" : "chapters"} Â· {plots} {plots === 1 ? "plot" : "plots"}</small>
               </button>
             </li>
           );
@@ -59,7 +59,7 @@ export function LocationGrid({ rows, chapters, entities, links, onOpen, onCreate
                 <span className="hw-sm-role">{row.attrs.kind || "Place"}</span>
                 {row.summary ? <p>{row.summary}</p> : null}
                 <small>
-                  {refs.filter((ref) => ref.kind === "chapter").length} chapters · {refs.filter((ref) => ref.kind === "character").length} characters
+                  {refs.filter((ref) => ref.kind === "chapter").length} chapters Â· {refs.filter((ref) => ref.kind === "character").length} characters
                 </small>
               </button>
             </li>
@@ -295,11 +295,63 @@ export function EntityDetail({
         </label>
       ) : null}
       {entity.entity_type === "timeline_event" ? (
-        <label className="hw-sm-field">
-          <span>When</span>
-          <input value={draft.attrs.when || ""} placeholder="Day 14, or three years earlier" onChange={(event) => setDraft({ ...draft, attrs: { ...draft.attrs, when: event.target.value } })} />
-        </label>
-      ) : null}
+          <>
+            <label className="hw-sm-field">
+              <span>Marker kind</span>
+              <select
+                value={draft.attrs.kind === "span" ? "span" : "point"}
+                onChange={(event) => setDraft({ ...draft, attrs: { ...draft.attrs, kind: event.target.value } })}
+              >
+                <option value="point">Point</option>
+                <option value="span">Span</option>
+              </select>
+            </label>
+            <label className="hw-sm-field">
+              <span>Axis label</span>
+              <input
+                value={draft.attrs.label || draft.attrs.when || ""}
+                placeholder="Day 1, Year 3, Act II"
+                onChange={(event) => setDraft({ ...draft, attrs: { ...draft.attrs, label: event.target.value, when: event.target.value } })}
+              />
+            </label>
+            {draft.attrs.kind === "span" ? (
+              <label className="hw-sm-field">
+                <span>End label</span>
+                <input
+                  value={draft.attrs.label_end || ""}
+                  placeholder="Act II ends"
+                  onChange={(event) => setDraft({ ...draft, attrs: { ...draft.attrs, label_end: event.target.value } })}
+                />
+              </label>
+            ) : null}
+            <div className="hw-sm-inline">
+              <label className="hw-sm-field">
+                <span>Axis start</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.1}
+                  value={draft.attrs.axis_start || ""}
+                  onChange={(event) => setDraft({ ...draft, attrs: { ...draft.attrs, axis_start: event.target.value } })}
+                />
+              </label>
+              {draft.attrs.kind === "span" ? (
+                <label className="hw-sm-field">
+                  <span>Axis end</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.1}
+                    value={draft.attrs.axis_end || ""}
+                    onChange={(event) => setDraft({ ...draft, attrs: { ...draft.attrs, axis_end: event.target.value } })}
+                  />
+                </label>
+              ) : null}
+            </div>
+          </>
+        ) : null}
       {entity.entity_type === "world_entry" ? (
         <label className="hw-sm-field">
           <span>Category</span>
@@ -363,7 +415,7 @@ export function EntityDetail({
               .map((chapter) => (
                 <li key={chapter.id}>
                   <button type="button" className="hw-sm-plan-title" onClick={() => onOpen("chapter", chapter.id)}>
-                    {chapter.chapter_number ? `Chapter ${chapter.chapter_number} — ` : ""}
+                    {chapter.chapter_number ? `Chapter ${chapter.chapter_number} â€” ` : ""}
                     {chapter.title || "Untitled chapter"}
                   </button>
                 </li>
@@ -429,7 +481,7 @@ export function EntityDetail({
           <ul className="hw-sm-plan">
             {refs.filter((ref) => ref.kind === "character" && ref.role && ref.role !== "appears" && ref.role !== "related").map((ref) => (
               <li key={`${ref.id}-${ref.role}`}>
-                <span>{entity.name} → {ref.role} → {ref.title}</span>
+                <span>{entity.name} â†’ {ref.role} â†’ {ref.title}</span>
                 <button type="button" onClick={() => onOpen("character", ref.id)}>{ref.title}</button>
               </li>
             ))}
@@ -536,7 +588,7 @@ export function NoteDetail({
   return (
     <article className="hw-sm-detail">
       <button type="button" className="hw-sm-btn" onClick={onBack}>Back</button>
-      <p className="hw-sm-kicker">Note · {state === "saving" ? "Saving" : state === "unsaved" ? "Unsaved" : "Saved"}</p>
+      <p className="hw-sm-kicker">Note Â· {state === "saving" ? "Saving" : state === "unsaved" ? "Unsaved" : "Saved"}</p>
       <label className="hw-sm-field">
         <span>Title</span>
         <input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
