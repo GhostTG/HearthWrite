@@ -5822,6 +5822,7 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
   color: var(--hw-fe-accent-strong, #8f4027) !important;
 }
 
+/* Identity cluster: surface tokens (cream on cinema, ink on identity/parchment) — beat Kadence inherit */
 .hw-profile-shell .hw-profile__name,
 .hw-profile-shell--v3 .hw-profile__name,
 .hw-profile-shell .hw-profile__name-text,
@@ -5830,7 +5831,11 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
 .hw-profile-shell--v3 .hw-profile__tagline,
 .hw-profile-shell .hw-profile__identity-line,
 .hw-profile-shell--hearth .hw-profile__identity-line,
-.hw-profile-shell--hearth .hw-profile__tagline,
+.hw-profile-shell--hearth .hw-profile__tagline {
+  color: var(--hw-pf-ink, var(--hw-fe-text, #211b16)) !important;
+  text-shadow: none !important;
+}
+
 .hw-profile-shell .hw-profile__about-body,
 .hw-profile-shell--v3 .hw-profile__about-body,
 .hw-profile-shell .hw-profile__about-body p,
@@ -5842,7 +5847,10 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
   text-shadow: none !important;
 }
 
-.hw-profile-shell .hw-profile__handle,
+.hw-profile-shell .hw-profile__handle {
+  color: var(--hw-pf-muted, var(--hw-fe-muted, #8a8379)) !important;
+}
+
 .hw-profile-shell .hw-profile__meta,
 .hw-profile-shell--v3 .hw-profile__meta-row,
 .hw-profile-shell--v3 .hw-profile__tags-label,
@@ -5850,6 +5858,25 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
 .hw-profile-shell--v3 .hw-profile__reading-meta,
 .hw-profile-shell--v3 .hw-profile__activity-meta {
   color: var(--hw-fe-muted, #8a8379) !important;
+}
+
+.hw-profile-shell .hw-profile__name .hw-profile__crown {
+  color: var(--hw-pf-gold, var(--hw-fe-accent-light, #c9724f)) !important;
+}
+
+.hw-profile-shell .hw-profile__name .hw-profile__reader-mark {
+  color: #8eb4d4 !important;
+}
+
+.hw-profile-shell .hw-profile__role-pill--author,
+.hw-profile-shell .hw-profile__role-pill--reader {
+  color: #fcfaf7 !important;
+}
+
+/* Progression pill keeps tier colors; never inherit low-contrast body text */
+.hw-profile-shell .hw-profile__name .hw-prog-title {
+  opacity: 1 !important;
+  -webkit-text-fill-color: unset;
 }
 
 .hw-profile-shell .hw-profile__mode-switch {
@@ -7227,15 +7254,17 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
     display: flex !important;
     flex-wrap: nowrap !important;
     align-items: center;
+    justify-content: flex-start !important;
     gap: 0.3rem 0.4rem;
     min-width: 0;
-    width: 100%;
-    max-width: none;
+    width: auto;
+    max-width: 100%;
   }
 
+  /* iterate G: name-text must NOT grow — Rising Flame + crown/reader nest beside name */
   .hw-profile-shell--hearth .hw-profile__name .hw-profile__name-text {
     min-width: 0;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -7247,6 +7276,8 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
   .hw-profile-shell--hearth .hw-profile__name .hw-profile__reader-mark {
     flex: 0 0 auto;
     flex-shrink: 0;
+    margin-left: 0 !important;
+    margin-right: 0;
   }
 
   .hw-profile-shell--hearth .hw-profile__handle-row {
@@ -7394,6 +7425,31 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
   .hw-profile-shell--hearth .hw-profile__meta-row {
     width: 100%;
     min-width: 0;
+  }
+
+  /* ---- iterate G: readable identity contrast + Rising Flame/role SVG nest with name ----
+   * Name/handle/crown/reader/prog-title use surface tokens (not low-contrast inherit).
+   * Progression + crown/reader are flex siblings after name-text — no margin-left:auto / space-between pin.
+   * E/F locks intact: stats under avatar, snug controls, R/A pills, join under @user, modal ~75vh,
+   * Daily quests gone, Messages out of More, no location, My Shelf one row.
+   */
+  .hw-profile-shell--hearth .hw-profile__name,
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__name,
+  .hw-profile-shell--hearth .hw-profile__name .hw-profile__name-text {
+    color: var(--hw-pf-ink, var(--hw-fe-text, #211b16)) !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__handle {
+    color: var(--hw-pf-muted, var(--hw-fe-muted, #8a8379)) !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__name .hw-prog-title,
+  .hw-profile-shell--hearth .hw-profile__name .hw-profile__crown,
+  .hw-profile-shell--hearth .hw-profile__name .hw-profile__reader-mark,
+  .hw-profile-shell--hearth .hw-profile__name .hw-cosmetic-badge {
+    margin-left: 0 !important;
+    position: static !important;
+    inset: auto !important;
   }
 }
 /* Customize: short label only on phone (<=720); long on desktop */
