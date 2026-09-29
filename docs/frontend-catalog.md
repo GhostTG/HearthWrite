@@ -117,7 +117,7 @@ Authoring island on Manage story (`?hw_dashboard=manage&story_id=`, `shell=embed
 | `storyManager.map` | links between chapters, entities, and notes; timeline axis where beats, notes, and outline items are placed in story time | `StoryMapView` |
 | `storyManager.records` | characters, locations, world entries, notes, plot threads | `Records` |
 | `storyManager.details` | reader-facing title, synopsis, cover, genres, searchable tags, rating, publication | `DetailsView` |
-| `storyManager.focus` | dedicated writing canvas chrome: Exit→manage, save state, collapsible binder, records drawer; phone ≤720 binder/codex sheets | `StoryManagerApp` (focus shell) |
+| `storyManager.focus` | dedicated writing canvas chrome: Exit→manage, save state, collapsible binder, Records right-overlay drawer (backdrop; binder stays separate); phone ≤720 binder/codex sheets | `StoryManagerApp` (focus shell) |
 | `storyManager.shells` | boot `shell`: embedded or focus (`data-shell`; legacy modal→focus) | `StoryManagerApp`, `hw_story_manager_render_root` |
 
 ## Section ids (communities)

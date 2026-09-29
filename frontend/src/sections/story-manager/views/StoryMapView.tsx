@@ -130,8 +130,8 @@ export function StoryMapView({ chapters, entities, notes, links, mode, listFocus
           </div>
           {current ? (
             <>
-              <button type="button" className="hw-sm-drawer-backdrop" aria-label="Close inspection" onClick={() => setSelected(null)} />
-              <aside className="hw-sm-drawer" role="dialog" aria-label={current.title}>
+              <button type="button" className="hw-sm-inspect-backdrop" aria-label="Close inspection" onClick={() => setSelected(null)} />
+              <aside className="hw-sm-inspect" role="dialog" aria-label={current.title}>
                 <button type="button" className="hw-sm-btn" onClick={() => setSelected(null)}>Close</button>
                 <p className="hw-sm-kicker">{kindLabel(current.kind)}</p>
                 <h3>{current.title}</h3>

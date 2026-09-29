@@ -423,7 +423,7 @@
   display: block;
 }
 
-.hw-sm-drawer-backdrop {
+.hw-sm-inspect-backdrop {
   position: fixed;
   inset: 0;
   border: 0;
@@ -431,7 +431,7 @@
   z-index: 40;
 }
 
-.hw-sm-drawer {
+.hw-sm-inspect {
   position: fixed;
   top: 7.25rem;
   right: 1rem;
@@ -450,7 +450,7 @@
   box-shadow: 0 18px 40px rgba(33, 27, 22, 0.16);
 }
 
-.hw-sm-drawer ul {
+.hw-sm-inspect ul {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -459,7 +459,7 @@
   gap: 0.55rem;
 }
 
-.hw-sm-drawer ul button {
+.hw-sm-inspect ul button {
   background: transparent;
   border: 0;
   padding: 0;
@@ -1451,7 +1451,7 @@
   background: rgba(184, 92, 58, 0.06);
 }
 
-.hw-sm-drawer ul button {
+.hw-sm-inspect ul button {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1672,6 +1672,7 @@
 
 .hw-sm--focus {
   --hw-sm-chrome-h: 3.25rem;
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
@@ -1894,10 +1895,32 @@ body.admin-bar .hw-sm--focus {
 }
 
 .hw-sm-drawer {
-  position: fixed;
+  /* Records overlay: cover focus shell only (not WP admin bar). Reset legacy map-inspect card rules. */
+  position: absolute;
   inset: 0;
-  z-index: 20;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  display: block;
+  gap: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   pointer-events: none;
+}
+
+.hw-sm-drawer[hidden] {
+  display: none !important;
 }
 
 .hw-sm-drawer.is-open {
@@ -1907,8 +1930,11 @@ body.admin-bar .hw-sm--focus {
 .hw-sm-drawer__backdrop {
   position: absolute;
   inset: 0;
+  z-index: 0;
   background: color-mix(in srgb, var(--hw-sm-ink) 35%, transparent);
   border: 0;
+  padding: 0;
+  margin: 0;
   cursor: pointer;
 }
 
@@ -1916,15 +1942,27 @@ body.admin-bar .hw-sm--focus {
   position: absolute;
   top: 0;
   right: 0;
+  bottom: 0;
+  left: auto;
+  z-index: 1;
+  box-sizing: border-box;
   width: min(24rem, 92vw);
-  height: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: none;
   background: var(--hw-elevated, #fffaf4);
+  border: 0;
   border-left: 1px solid var(--hw-sm-line);
-  padding: 1rem;
+  border-radius: 0;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0));
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
   box-shadow: var(--hw-fe-shadow-md, 0 12px 32px rgba(36, 33, 29, 0.12));
   transform: translateX(100%);
   transition: transform 160ms ease;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .hw-sm-drawer.is-open .hw-sm-drawer__panel {
@@ -1936,7 +1974,22 @@ body.admin-bar .hw-sm--focus {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  margin: 0 0 0.25rem;
+  flex: 0 0 auto;
+  padding-top: 0.15rem;
+}
+
+.hw-sm-drawer__head strong {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.hw-sm-drawer .hw-sm-inline {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
 }
 
 .hw-sm-phone-bar {
@@ -2054,14 +2107,19 @@ body.admin-bar .hw-sm--focus {
   }
 
   .hw-sm-drawer__panel {
-    width: 100%;
-    height: min(78vh, 100%);
+    left: 0;
+    right: 0;
     top: auto;
     bottom: 0;
+    width: 100%;
+    max-width: none;
+    height: min(78vh, 100%);
+    max-height: min(78vh, 100%);
     border-left: 0;
     border-top: 1px solid var(--hw-sm-line);
     border-radius: 1rem 1rem 0 0;
     transform: translateY(100%);
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0));
   }
 
   .hw-sm-drawer.is-open .hw-sm-drawer__panel {
