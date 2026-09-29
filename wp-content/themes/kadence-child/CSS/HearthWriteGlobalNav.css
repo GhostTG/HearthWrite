@@ -2349,7 +2349,8 @@ body.admin-bar .hw-global-nav__mobile {
 
   .hw-site-header,
   .hw-global-nav {
-    overflow-x: clip;
+    /* iterate H: was overflow-x:clip — clipped Hearthwrite wordmark on narrow phones */
+    overflow-x: visible;
     max-width: 100%;
   }
 
@@ -2375,7 +2376,11 @@ body.admin-bar .hw-global-nav__mobile {
 
   .hw-global-nav__brand {
     font-size: 1.18rem;
-    min-width: 0;
+    /* iterate H: keep full wordmark; never shrink/clip under actions */
+    min-width: max-content;
+    flex: 0 0 auto;
+    flex-shrink: 0;
+    overflow: visible;
   }
 
   .hw-global-nav__brand-text {
@@ -2928,5 +2933,56 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   body.single-chapter.hw-global-nav-active,
   body.hw-distraction-free.hw-global-nav-active {
     padding-bottom: 0;
+  }
+}
+
+/* ============================================================
+   iterate H / P-PROFILE-MOBILE #79 — brand wordmark readable + unclipped
+   Forced theme-aware ink on all packs; phone profile bar opaque so dark-on-dark
+   cannot hide Hearthwrite; z-index keeps mark above page wash.
+============================================================ */
+.hw-site-header.hw-global-nav .hw-global-nav__brand,
+.hw-global-nav .hw-global-nav__brand {
+  color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
+  position: relative;
+  z-index: 2;
+  overflow: visible;
+}
+
+.hw-site-header.hw-global-nav .hw-global-nav__brand-text,
+.hw-global-nav .hw-global-nav__brand-text {
+  color: inherit !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  white-space: nowrap !important;
+  max-width: none !important;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 720px) {
+  /* Opaque phone chrome on profile (overrides transparent desktop bleed) so brand ink contrasts */
+  body.hw-profile-page.hw-global-nav-active .hw-site-header.hw-global-nav,
+  body.hw-profile-page.hw-global-nav-active .hw-global-nav {
+    background: var(--hw-fe-bg, #f7f3ed) !important;
+    background-color: var(--hw-fe-bg, #f7f3ed) !important;
+    border-bottom: 1px solid var(--hw-fe-border, rgba(33, 27, 22, 0.12)) !important;
+    overflow: visible !important;
+    overflow-x: visible !important;
+  }
+
+  body.hw-global-nav-active .hw-global-nav__brand,
+  body.hw-global-nav-active .hw-global-nav__brand-text {
+    color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
+  }
+
+  .hw-global-nav__left {
+    overflow: visible;
+  }
+
+  .hw-global-nav__brand {
+    flex: 0 0 auto;
+    flex-shrink: 0;
+    min-width: max-content;
+    overflow: visible;
   }
 }

@@ -7252,7 +7252,7 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
     line-height: 1.15;
     margin: 0;
     display: flex !important;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     align-items: center;
     justify-content: flex-start !important;
     gap: 0.3rem 0.4rem;
@@ -7261,12 +7261,14 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
     max-width: 100%;
   }
 
-  /* iterate G: name-text must NOT grow — Rising Flame + crown/reader nest beside name */
+  /* iterate H: display name fully visible — no truncate/ellipsis; name keeps intrinsic width.
+   Rising Flame + crown/reader stay flex-shrink:0 and wrap under name if needed (not far-right). */
   .hw-profile-shell--hearth .hw-profile__name .hw-profile__name-text {
-    min-width: 0;
-    flex: 0 1 auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: 0 0 auto;
+    min-width: auto;
+    max-width: none;
+    overflow: visible;
+    text-overflow: unset;
     white-space: nowrap;
   }
 
@@ -7427,7 +7429,9 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
     min-width: 0;
   }
 
-  /* ---- iterate G: readable identity contrast + Rising Flame/role SVG nest with name ----
+  /* ---- iterate H: full display name + G contrast locks ----
+   * Display name never ellipsizes; badges wrap after name rather than eating name width.
+   * ---- iterate G: readable identity contrast + Rising Flame/role SVG nest with name ----
    * Name/handle/crown/reader/prog-title use surface tokens (not low-contrast inherit).
    * Progression + crown/reader are flex siblings after name-text — no margin-left:auto / space-between pin.
    * E/F locks intact: stats under avatar, snug controls, R/A pills, join under @user, modal ~75vh,
