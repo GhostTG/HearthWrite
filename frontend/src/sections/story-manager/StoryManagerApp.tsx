@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import type { StoryManagerBoot, StoryManagerShell } from "../../islands/story-manager/bootstrap";
 import { ChapterEditor } from "./ChapterEditor";
 import { postManager } from "./api";
@@ -248,6 +249,23 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     await refresh();
     if (saved?.id) openRecord("note", saved.id);
   }
+
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.classList.add("hw-sm-modal-open");
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.classList.remove("hw-sm-modal-open");
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [modalOpen]);
 
   const rootClass = [
     "hw-sm",
@@ -830,9 +848,8 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     </div>
   ) : null;
 
-  const embeddedCta = !isFocusShell && focusEnabled && focusUrl ? (
+  const embeddedCta = !isFocusShell && focusEnabled ? (
     <div className="hw-sm-embedded-cta">
-      <a className="hw-sm-btn hw-sm-btn--ember" href={focusUrl}>Open focus</a>
       <button type="button" className="hw-sm-btn" onClick={() => setModalOpen(true)} aria-label="Expand full screen">Expand</button>
     </div>
   ) : null;
@@ -859,19 +876,23 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       {notice ? <p className="hw-sm-notice" role="status">{notice}</p> : null}
       {saveState === "failed" ? <p className="hw-sm-notice">The last save did not stick.</p> : null}
       {!modalOpen ? work : null}
-      {modalOpen && focusEnabled ? (
-        <div className="hw-sm hw-sm--modal" role="dialog" aria-modal="true" aria-label="Focus write">
-          <div className="hw-sm-chrome">
-            <button type="button" className="hw-sm-btn" onClick={() => setModalOpen(false)}>Close</button>
-            <p className="hw-sm-chrome__title">{payload.story.title || "Untitled story"}</p>
-            <div className="hw-sm-chrome__actions">
-              <p className={`hw-sm-save${saveState === "failed" ? " is-failed" : ""}${saveState === "unsaved" ? " is-unsaved" : ""}`} role="status">{saveLabel(saveState)}</p>
-              {focusUrl ? <a className="hw-sm-btn hw-sm-btn--ember" href={focusUrl}>Open focus route</a> : null}
-            </div>
-          </div>
-          <div className="hw-sm-hero">{work}</div>
-        </div>
-      ) : null}
+      {modalOpen && focusEnabled
+        ? createPortal(
+            <div className="hw-sm hw-sm--modal" role="dialog" aria-modal="true" aria-label="Expanded story workspace">
+              <div className="hw-sm-chrome hw-sm-chrome--modal">
+                <button type="button" className="hw-sm-btn hw-sm-btn--modal-close" onClick={() => setModalOpen(false)}>Close</button>
+                <p className="hw-sm-chrome__title">{payload.story.title || "Untitled story"}</p>
+                <div className="hw-sm-chrome__actions">
+                  <p className={`hw-sm-save${saveState === "failed" ? " is-failed" : ""}${saveState === "unsaved" ? " is-unsaved" : ""}`} role="status">{saveLabel(saveState)}</p>
+                </div>
+              </div>
+              <div className="hw-sm-modal__body">
+                <div className="hw-sm-hero">{work}</div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 

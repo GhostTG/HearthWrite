@@ -1,4 +1,4 @@
-/* Focus write route — hide Studio dual rails + global header bulk; ivory canvas */
+/* Focus write route — hide Studio dual rails + global/Kadence header bulk; ivory canvas */
 
 body.hw-story-focus-page {
   --hw-studio-canvas: var(--hw-fe-canvas, var(--hw-fe-bg, #f7f3ed));
@@ -6,14 +6,23 @@ body.hw-story-focus-page {
   overflow-x: clip;
 }
 
+/* HW chrome + Kadence fallback header (nav filter turns off HW nav, Kadence masthead can remain). */
 body.hw-story-focus-page .hw-site-header,
 body.hw-story-focus-page .hw-global-nav,
+body.hw-story-focus-page #masthead,
+body.hw-story-focus-page .site-header,
+body.hw-story-focus-page #mobile-header,
+body.hw-story-focus-page .mobile-header,
+body.hw-story-focus-page .kadence-header-nav,
 body.hw-story-focus-page .hw-author-dash__sidebar,
 body.hw-story-focus-page .hw-author-dash__sidebar-toggle,
 body.hw-story-focus-page .kadence-entry-header,
 body.hw-story-focus-page .entry-hero,
 body.hw-story-focus-page .page-header,
-body.hw-story-focus-page article.page > header.entry-header {
+body.hw-story-focus-page article.page > header.entry-header,
+body.hw-story-focus-page .site-footer,
+body.hw-story-focus-page footer#colophon,
+body.hw-story-focus-page #colophon {
   display: none !important;
 }
 
@@ -32,18 +41,46 @@ body.hw-story-focus-page .content-bg,
 body.hw-story-focus-page .content-wrap,
 body.hw-story-focus-page article.page,
 body.hw-story-focus-page .entry-content,
-body.hw-story-focus-page .entry-content-wrap {
+body.hw-story-focus-page .entry-content-wrap,
+body.hw-story-focus-page .wp-site-blocks {
   background: transparent !important;
   box-shadow: none !important;
   max-width: none !important;
   width: 100% !important;
   padding: 0 !important;
   margin: 0 !important;
+  border: 0 !important;
+}
+
+body.hw-story-focus-page.hw-global-nav-active {
+  padding-top: 0 !important;
 }
 
 body.hw-story-focus-page .hw-story-manager-mount,
 body.hw-story-focus-page .hw-sm-focus-empty {
-  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+body.hw-story-focus-page.admin-bar .hw-story-manager-mount,
+body.hw-story-focus-page.admin-bar .hw-sm-focus-empty {
+  min-height: calc(100dvh - 32px);
+}
+
+@media screen and (max-width: 782px) {
+  body.hw-story-focus-page.admin-bar .hw-story-manager-mount,
+  body.hw-story-focus-page.admin-bar .hw-sm-focus-empty {
+    min-height: calc(100dvh - 46px);
+  }
+}
+
+/* Match manage Story Manager token surface when Studio AD CSS is not on this route. */
+body.hw-story-focus-page .hw-sm {
+  --hw-sm-ink: var(--hw-text, #211b16);
+  --hw-sm-muted: var(--hw-text-muted, #6d6258);
+  --hw-sm-line: var(--hw-border-strong, rgba(33, 27, 22, 0.28));
+  --hw-sm-ember: var(--hw-accent, #b85c3a);
+  --hw-sm-ember-deep: var(--hw-accent-strong, #8d3f28);
+  background: var(--hw-bg, #f7f3ed);
 }
 
 .hw-sm-focus-empty {

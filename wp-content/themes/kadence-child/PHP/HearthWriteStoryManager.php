@@ -1259,12 +1259,15 @@ if (!function_exists('hw_story_manager_enqueue_focus_chrome')) {
             return;
         }
         $css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteStoryFocus.css';
-        if (!is_readable($css)) {
-            return;
+        if (is_readable($css)) {
+            $uri = trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteStoryFocus.css';
+            $ver = (string) filemtime($css);
+            wp_enqueue_style('kchw-hw-story-focus', $uri, ['kchw-hw-design-tokens'], $ver);
         }
-        $uri = trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteStoryFocus.css';
-        $ver = (string) filemtime($css);
-        wp_enqueue_style('kchw-hw-story-focus', $uri, [], $ver);
+        // Enqueue island in head (shortcode render can be too late for CSS).
+        if (function_exists('hw_frontend_enqueue_island')) {
+            hw_frontend_enqueue_island('story-manager');
+        }
     }
 }
 add_action('wp_enqueue_scripts', 'hw_story_manager_enqueue_focus_chrome', 40);

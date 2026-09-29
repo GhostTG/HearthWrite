@@ -1672,9 +1672,25 @@
 
 .hw-sm--focus,
 .hw-sm--modal {
-  min-height: 100vh;
+  min-height: 100dvh;
   padding: 0;
   background: var(--hw-bg, #f7f3ed);
+}
+
+.hw-sm--focus .hw-sm-overview,
+.hw-sm--modal .hw-sm-overview {
+  max-width: min(56rem, 100%);
+}
+
+.hw-sm--focus .hw-sm-guide,
+.hw-sm--modal .hw-sm-guide {
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 17.5rem));
+  justify-content: start;
+}
+
+.hw-sm--focus .hw-sm-identity,
+.hw-sm--modal .hw-sm-identity {
+  max-width: min(56rem, 100%);
 }
 
 .hw-sm--embedded {
@@ -1721,7 +1737,7 @@
   display: grid;
   grid-template-columns: minmax(12rem, 22%) minmax(0, 1fr);
   gap: 0;
-  min-height: calc(100vh - 3.2rem);
+  min-height: calc(100dvh - 3.2rem);
   align-items: stretch;
 }
 
@@ -1735,7 +1751,7 @@
   background: var(--hw-elevated, #fffaf4);
   padding: 0.75rem 0.65rem 1.5rem;
   overflow: auto;
-  max-height: calc(100vh - 3.2rem);
+  max-height: calc(100dvh - 3.2rem);
   position: sticky;
   top: 3.2rem;
 }
@@ -1850,12 +1866,73 @@
   display: none;
 }
 
+/* Above HW global nav (~12000) and below WP admin bar (99999). */
 .hw-sm--modal {
   position: fixed;
   inset: 0;
-  z-index: 40;
-  overflow: auto;
+  z-index: 13050;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
   box-shadow: none;
+  padding: 0;
+  padding-top: env(safe-area-inset-top, 0);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  background: var(--hw-bg, #f7f3ed);
+}
+
+body.admin-bar .hw-sm--modal {
+  top: 32px;
+  height: calc(100dvh - 32px);
+  max-height: calc(100dvh - 32px);
+}
+
+@media screen and (max-width: 782px) {
+  body.admin-bar .hw-sm--modal {
+    top: 46px;
+    height: calc(100dvh - 46px);
+    max-height: calc(100dvh - 46px);
+  }
+}
+
+.hw-sm--modal .hw-sm-chrome,
+.hw-sm-chrome--modal {
+  position: relative;
+  top: auto;
+  flex: 0 0 auto;
+  z-index: 2;
+  padding-left: max(1rem, env(safe-area-inset-left, 0));
+  padding-right: max(1rem, env(safe-area-inset-right, 0));
+}
+
+.hw-sm-btn--modal-close {
+  flex: 0 0 auto;
+  font-weight: 750;
+}
+
+.hw-sm-modal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hw-sm--modal .hw-sm-hero {
+  padding: 1rem clamp(0.9rem, 2.5vw, 2rem) 2rem;
+}
+
+body.hw-sm-modal-open {
+  overflow: hidden !important;
+}
+
+body.hw-sm-modal-open .hw-site-header,
+body.hw-sm-modal-open .hw-global-nav {
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 .hw-sm-embedded-cta {
@@ -1888,7 +1965,7 @@
   .hw-sm--focus.hw-sm--binder-collapsed .hw-sm-focus-layout,
   .hw-sm--modal.hw-sm--binder-collapsed .hw-sm-focus-layout {
     grid-template-columns: minmax(0, 1fr);
-    min-height: calc(100vh - 6.5rem);
+    min-height: calc(100dvh - 6.5rem);
   }
 
   .hw-sm-binder {
