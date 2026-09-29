@@ -93,14 +93,14 @@ function useDeskScale(): DeskScale {
 /** Cover width caps (px). small is tablet/phone only; desktop uses standard/large. */
 const CARD_HARD_CAP: Record<DeskScale, number> = {
   small: 3.5 * 16,
-  /* STANDARD laptops: ~5rem cap so covers cannot refill the shorter Popular floor. */
-  standard: 5.0 * 16,
+  /* STANDARD laptops: ~6.5rem mid cap - between peek-only and prior 7rem. */
+  standard: 6.5 * 16,
   large: 12.5 * 16,
 };
 
 const META_RESERVE: Record<DeskScale, number> = {
   small: 34,
-  standard: 28,
+  standard: 34,
   large: 54,
 };
 
