@@ -612,7 +612,9 @@
             if (!json || !json.success) return;
             if (wrap) wrap.setAttribute("data-mode", mode);
             root.querySelectorAll("[data-hw-nav-mode]").forEach(function (b) {
-              b.classList.toggle("is-active", b.getAttribute("data-hw-nav-mode") === mode);
+              var on = b.getAttribute("data-hw-nav-mode") === mode;
+              b.classList.toggle("is-active", on);
+              b.setAttribute("aria-pressed", on ? "true" : "false");
             });
             var role = root.querySelector(".hw-global-nav__dropdown-role");
             if (role) role.textContent = mode === "author" ? "Author" : "Reader";
