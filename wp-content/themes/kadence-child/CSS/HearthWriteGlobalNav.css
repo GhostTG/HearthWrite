@@ -2986,3 +2986,9 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     overflow: visible;
   }
 }
+
+/* P-PROFILE-MOBILE #79 iterate I: readable wordmark ink only; preserve in-theme header chrome. */
+.hw-site-header.hw-global-nav .hw-global-nav__brand-text,
+.hw-global-nav .hw-global-nav__brand-text {
+  color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
+}
