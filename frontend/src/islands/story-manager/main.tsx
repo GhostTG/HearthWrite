@@ -8,7 +8,7 @@ import { getStoryManagerBoot } from "./bootstrap";
 
 const rootEl = document.getElementById("hw-story-manager-root");
 if (rootEl) {
-  const boot = getStoryManagerBoot();
+  const boot = getStoryManagerBoot(rootEl);
   void postManager(boot, "hw_story_manager_bootstrap", {})
     .then((payload) => {
       createRoot(rootEl).render(

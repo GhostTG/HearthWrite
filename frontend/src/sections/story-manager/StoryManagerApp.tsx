@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { StoryManagerBoot } from "../../islands/story-manager/bootstrap";
+import type { StoryManagerBoot, StoryManagerShell } from "../../islands/story-manager/bootstrap";
 import { ChapterEditor } from "./ChapterEditor";
 import { postManager } from "./api";
 import "./story-manager.css";
@@ -20,10 +20,25 @@ type StoryManagerAppProps = {
   initial: StoryManagerPayload;
 };
 
+function saveLabel(state: "saved" | "unsaved" | "saving" | "failed") {
+  if (state === "saving") return "Saving…";
+  if (state === "unsaved") return "Unsaved";
+  if (state === "failed") return "Save failed";
+  return "Saved";
+}
+
 export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
+  const shell: StoryManagerShell = boot.shell || "embedded";
+  const focusEnabled = boot.focusEnabled !== false;
+  const focusUrl = boot.focusUrl || initial.exits.focus || "";
+  const manageUrl = boot.manageUrl || initial.exits.manage || "";
+  const isFocusShell = shell === "focus" || shell === "modal";
   const [payload, setPayload] = useState(initial);
   const [view, setView] = useState<WorkspaceView>("overview");
   const [writing, setWriting] = useState(false);
+  const [binderOpen, setBinderOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
   const [chapterId, setChapterId] = useState<number | null>(null);
   const [chapterHtml, setChapterHtml] = useState("");
   const [loadedChapter, setLoadedChapter] = useState<number | null>(null);
@@ -230,9 +245,15 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     if (saved?.id) openRecord("note", saved.id);
   }
 
-  return (
-    <div className={`hw-sm${writing ? " hw-sm--writing" : ""}`}>
-      {writing ? null : (
+  const rootClass = [
+    "hw-sm",
+    `hw-sm--${shell}`,
+    writing ? "hw-sm--writing" : "",
+    isFocusShell && !binderOpen ? "hw-sm--binder-collapsed" : "",
+    isFocusShell && binderOpen ? "hw-sm--binder-open" : "",
+  ].filter(Boolean).join(" ");
+
+  const identity = writing ? null : (
         <>
           <header className="hw-sm-identity">
         <div className="hw-sm-cover" aria-hidden={!payload.story.cover_url}>
@@ -316,11 +337,9 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
         ))}
       </nav>
         </>
-      )}
+  );
 
-      {notice ? <p className="hw-sm-notice" role="status">{notice}</p> : null}
-      {saveState === "failed" ? <p className="hw-sm-notice">The last save did not stick.</p> : null}
-
+  const work = (
       <div className="hw-sm-work">
         {searching ? (
           <section>
@@ -726,6 +745,128 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           />
         ) : null}
       </div>
+  );
+
+  const chrome = (
+    <div className="hw-sm-chrome" role="region" aria-label="Writing chrome">
+      {isFocusShell ? (
+        <a className="hw-sm-btn" href={manageUrl || "#"}>{isFocusShell ? "Exit → Studio manage" : "Manage"}</a>
+      ) : null}
+      <p className="hw-sm-chrome__title">{payload.story.title || "Untitled story"}</p>
+      <div className="hw-sm-chrome__actions">
+        <p className={`hw-sm-save${saveState === "failed" ? " is-failed" : ""}${saveState === "unsaved" ? " is-unsaved" : ""}`} role="status">
+          {saveLabel(saveState)}
+        </p>
+        {isFocusShell ? (
+          <>
+            <button type="button" className="hw-sm-btn" onClick={() => setBinderOpen((open) => !open)}>
+              {binderOpen ? "Hide binder" : "Binder"}
+            </button>
+            <button type="button" className="hw-sm-btn" onClick={() => setDrawerOpen(true)}>Records</button>
+          </>
+        ) : null}
+      </div>
     </div>
   );
+
+  const binder = isFocusShell ? (
+    <aside className="hw-sm-binder" aria-label="Story binder">
+      <span className="hw-sm-binder__label">Binder</span>
+      <nav className="hw-sm-nav" aria-label="Story">
+        {NAV.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={view === item.id && !writing ? "is-active" : ""}
+            onClick={() => {
+              if (item.id === "map") {
+                setMapFocus("");
+                setMapMode("relations");
+              }
+              show(item.id);
+              if (typeof window !== "undefined" && window.matchMedia("(max-width: 720px)").matches) {
+                setBinderOpen(false);
+              }
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
+    </aside>
+  ) : null;
+
+  const drawer = isFocusShell ? (
+    <div className={`hw-sm-drawer${drawerOpen ? " is-open" : ""}`} hidden={!drawerOpen}>
+      <button type="button" className="hw-sm-drawer__backdrop" aria-label="Close records" onClick={() => setDrawerOpen(false)} />
+      <div className="hw-sm-drawer__panel" role="dialog" aria-label="Records and notes">
+        <div className="hw-sm-drawer__head">
+          <strong>Records</strong>
+          <button type="button" className="hw-sm-btn" onClick={() => setDrawerOpen(false)}>Close</button>
+        </div>
+        <div className="hw-sm-inline">
+          <button type="button" className="hw-sm-btn" onClick={() => { show("characters"); setDrawerOpen(false); }}>Characters</button>
+          <button type="button" className="hw-sm-btn" onClick={() => { show("locations"); setDrawerOpen(false); }}>Locations</button>
+          <button type="button" className="hw-sm-btn" onClick={() => { show("world"); setDrawerOpen(false); }}>World</button>
+          <button type="button" className="hw-sm-btn" onClick={() => { show("notes"); setDrawerOpen(false); }}>Notes</button>
+          <button type="button" className="hw-sm-btn" onClick={() => { setMapMode("relations"); show("map"); setDrawerOpen(false); }}>Story Map</button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  const phoneBar = isFocusShell ? (
+    <div className="hw-sm-phone-bar" role="toolbar" aria-label="Focus actions">
+      <button type="button" className="hw-sm-btn" onClick={() => setBinderOpen(true)}>Binder</button>
+      <button type="button" className="hw-sm-btn" onClick={() => setDrawerOpen(true)}>Codex</button>
+      <a className="hw-sm-btn" href={manageUrl || "#"}>Exit</a>
+    </div>
+  ) : null;
+
+  const embeddedCta = !isFocusShell && focusEnabled && focusUrl ? (
+    <div className="hw-sm-embedded-cta">
+      <a className="hw-sm-btn hw-sm-btn--ember" href={focusUrl}>Open focus</a>
+      <button type="button" className="hw-sm-btn" onClick={() => setModalOpen(true)} aria-label="Expand full screen">Expand</button>
+    </div>
+  ) : null;
+
+  const body = isFocusShell ? (
+    <>
+      {chrome}
+      <div className="hw-sm-focus-layout">
+        {binder}
+        <div className="hw-sm-hero">
+          {notice ? <p className="hw-sm-notice" role="status">{notice}</p> : null}
+          {saveState === "failed" ? <p className="hw-sm-notice">The last save did not stick.</p> : null}
+          {!writing ? identity : null}
+          {work}
+        </div>
+      </div>
+      {drawer}
+      {phoneBar}
+    </>
+  ) : (
+    <>
+      {embeddedCta}
+      {identity}
+      {notice ? <p className="hw-sm-notice" role="status">{notice}</p> : null}
+      {saveState === "failed" ? <p className="hw-sm-notice">The last save did not stick.</p> : null}
+      {!modalOpen ? work : null}
+      {modalOpen && focusEnabled ? (
+        <div className="hw-sm hw-sm--modal" role="dialog" aria-modal="true" aria-label="Focus write">
+          <div className="hw-sm-chrome">
+            <button type="button" className="hw-sm-btn" onClick={() => setModalOpen(false)}>Close</button>
+            <p className="hw-sm-chrome__title">{payload.story.title || "Untitled story"}</p>
+            <div className="hw-sm-chrome__actions">
+              <p className={`hw-sm-save${saveState === "failed" ? " is-failed" : ""}${saveState === "unsaved" ? " is-unsaved" : ""}`} role="status">{saveLabel(saveState)}</p>
+              {focusUrl ? <a className="hw-sm-btn hw-sm-btn--ember" href={focusUrl}>Open focus route</a> : null}
+            </div>
+          </div>
+          <div className="hw-sm-hero">{work}</div>
+        </div>
+      ) : null}
+    </>
+  );
+
+  return <div className={rootClass}>{body}</div>;
 }

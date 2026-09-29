@@ -185,6 +185,8 @@ export type StoryManagerPayload = {
     details: string;
     chapters: string;
     public: string;
+    manage?: string;
+    focus?: string;
   };
 };
 
