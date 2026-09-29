@@ -218,7 +218,7 @@
   .hw-communities-app__grid-wrap {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.4rem;
   }
 
   .hw-social-side-nav {
@@ -246,18 +246,18 @@
     display: none;
   }
 
-  .hw-feed-app .hw-social-side-nav,
-  .hw-communities-app .hw-social-side-nav,
-  .hw-messages-app .hw-social-side-nav,
   .hw-feed-app__hero {
     display: none;
   }
 
   .hw-feed-app__tabs {
     position: sticky;
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
+    /* Sit under SideNav strip (~3.4rem) so filters are not a muddy overlapping slab */
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px) + 3.4rem);
     z-index: 4;
-    background: var(--hw-bg, #f7f3ed);
+    background: transparent;
+    background-image: none;
+    box-shadow: none;
   }
 
   .hw-communities-app__members,
@@ -265,15 +265,20 @@
     grid-template-columns: 1fr;
   }
 
-  /* Thumb targets — Open/Join/Create CTAs and filter pills/chips stay >=44px. */
-  .hw-communities-app .hw-btn--small,
-  .hw-communities-app .hw-btn--ghost {
-    min-height: 2.75rem;
+  /* Thumb targets: Join/Open stay tappable; filter chrome denser than 44px. */
+  .hw-communities-app .hw-btn--small:not(.hw-communities-app__create--inline),
+  .hw-communities-app .hw-community-card .hw-btn--ghost,
+  .hw-communities-app .hw-community-card .hw-btn--primary {
+    min-height: 2.5rem;
+  }
+
+  .hw-communities-app__create--inline.hw-btn--small {
+    min-height: 2.15rem;
   }
 
   .hw-communities-app__pill,
   .hw-communities-app__chip {
-    min-height: 2.75rem;
+    min-height: 1.85rem;
     align-items: center;
   }
 

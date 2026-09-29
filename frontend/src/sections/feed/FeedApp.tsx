@@ -21,7 +21,6 @@ type FeedAppProps = {
 const TABS: { key: FeedTab; label: string }[] = [
   { key: "for_you", label: "For You" },
   { key: "following", label: "Following" },
-  { key: "communities", label: "Communities" },
 ];
 
 export function FeedApp({ boot }: FeedAppProps) {
@@ -259,6 +258,33 @@ export function FeedApp({ boot }: FeedAppProps) {
                       showReason
                       onVote={boot.loggedIn ? votePost : undefined}
                       voting={busyId === post.id}
+                      onOpenPost={(p) => {
+                        setPostId(p.id);
+                        syncFeedPostUrl(p.id, "push");
+                      }}
+                      fetchComments={async (p) => {
+                        const restPosts =
+                          boot.restPosts ||
+                          `${String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/social/posts`;
+                        const full = await fetchSocialPost(restPosts, p.id, boot.restNonce);
+                        const rows = full.comments || [];
+                        setPayload((prev) => {
+                          if (!prev) return prev;
+                          return {
+                            ...prev,
+                            items: prev.items.map((row) =>
+                              row.id === p.id
+                                ? {
+                                    ...row,
+                                    comments: rows,
+                                    comment_count: full.comment_count ?? rows.length,
+                                  }
+                                : row,
+                            ),
+                          };
+                        });
+                        return rows;
+                      }}
                     />
                   ))
                 )}

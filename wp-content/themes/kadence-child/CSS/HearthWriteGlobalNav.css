@@ -2349,7 +2349,8 @@ body.admin-bar .hw-global-nav__mobile {
 
   .hw-site-header,
   .hw-global-nav {
-    overflow-x: clip;
+    /* iterate H: was overflow-x:clip — clipped Hearthwrite wordmark on narrow phones */
+    overflow-x: visible;
     max-width: 100%;
   }
 
@@ -2375,7 +2376,11 @@ body.admin-bar .hw-global-nav__mobile {
 
   .hw-global-nav__brand {
     font-size: 1.18rem;
-    min-width: 0;
+    /* iterate H: keep full wordmark; never shrink/clip under actions */
+    min-width: max-content;
+    flex: 0 0 auto;
+    flex-shrink: 0;
+    overflow: visible;
   }
 
   .hw-global-nav__brand-text {
@@ -2661,9 +2666,10 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     top: var(--hw-global-nav-top, 0px);
     /* --hw-nav-bar-bg is transparent so the page wash shows through the desktop bar.
        A fixed phone bar has content scrolling under it, so it needs an opaque fill. */
-    background: var(--hw-fe-bg, #f7f3ed);
-    background-color: var(--hw-fe-bg, #f7f3ed);
+    background: var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed));
+    background-color: var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed));
     border-bottom: 1px solid var(--hw-fe-border, rgba(33, 27, 22, 0.12));
+    color: var(--hw-nav-text, var(--hw-fe-text, #211b16));
   }
 
   body.hw-global-nav-active:not(.single-chapter) {
@@ -2928,5 +2934,44 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   body.single-chapter.hw-global-nav-active,
   body.hw-distraction-free.hw-global-nav-active {
     padding-bottom: 0;
+  }
+}
+/* ============================================================
+   iterate K / P-PROFILE-MOBILE #79 - transparent header + readable wordmark
+   Keep the profile chrome transparent so the theme wash remains visible.
+   Keep the theme-aware wordmark/icon ink and existing control chrome.
+   Do not reintroduce overflow/min-width chrome hacks.
+============================================================ */
+.hw-site-header.hw-global-nav .hw-global-nav__brand,
+.hw-global-nav .hw-global-nav__brand {
+  color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
+  position: relative;
+  z-index: 2;
+}
+
+.hw-site-header.hw-global-nav .hw-global-nav__brand-text,
+.hw-global-nav .hw-global-nav__brand-text {
+  color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
+}
+
+@media (max-width: 720px) {
+  /* Transparent phone header on profile; preserve theme-aware ink over the wash. */
+  body.hw-profile-page.hw-global-nav-active .hw-site-header.hw-global-nav,
+  body.hw-profile-page.hw-global-nav-active .hw-global-nav {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
+  }
+
+  body.hw-profile-page.hw-global-nav-active .hw-global-nav__brand,
+  body.hw-profile-page.hw-global-nav-active .hw-global-nav__brand-text,
+  body.hw-profile-page.hw-global-nav-active .hw-global-nav__icon-btn,
+  body.hw-profile-page.hw-global-nav-active .hw-global-nav__icon {
+    color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
   }
 }

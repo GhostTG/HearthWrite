@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../primitives/Button";
 import { Text } from "../primitives/Text";
@@ -30,8 +30,13 @@ type SocialPostProps = {
    * Set false to always show the full thread (e.g. a dedicated thread view).
    */
   collapseThread?: boolean;
-  /** Open the dedicated post page. */
+  /** Open the dedicated post page (body click only — not View thread). */
   onOpenPost?: (post: PostDTO) => void;
+  /**
+   * Load comments when expanding an in-place thread that has comment_count
+   * but no embedded comments (feed list cards).
+   */
+  fetchComments?: (post: PostDTO) => Promise<PostCommentDTO[]>;
   className?: string;
 };
 
@@ -277,6 +282,7 @@ export function SocialPost({
   showReason = true,
   collapseThread = true,
   onOpenPost,
+  fetchComments,
   className = "",
 }: SocialPostProps) {
   const authorName = post.author?.name || "Member";
@@ -298,14 +304,42 @@ export function SocialPost({
   const [replyTarget, setReplyTarget] = useState<PostCommentDTO | null>(null);
   const [replyBody, setReplyBody] = useState("");
   const [threadOpen, setThreadOpen] = useState(!collapseThread);
+  const [fetchedComments, setFetchedComments] = useState<PostCommentDTO[] | null>(null);
+  const [threadLoading, setThreadLoading] = useState(false);
 
-  const comments = post.comments || [];
+  useEffect(() => {
+    setFetchedComments(null);
+    setThreadOpen(!collapseThread);
+    setThreadLoading(false);
+  }, [post.id, collapseThread]);
+
+  const comments = fetchedComments ?? post.comments ?? [];
   const tree = useMemo(() => buildCommentTree(comments), [comments]);
   const isMine = !!currentUserId && post.author?.id === currentUserId;
   const canModerate = !!onDelete && (!!post.can_moderate || isMine);
   const score = netScore(post.score, post.up_count, post.down_count);
   const replyCount = comments.length || post.comment_count || 0;
   const showThread = threadOpen || !collapseThread;
+
+  const toggleThread = () => {
+    const opening = !threadOpen;
+    setThreadOpen(opening);
+    if (!opening) return;
+    const embedded = (fetchedComments ?? post.comments ?? []).length;
+    const count = post.comment_count || 0;
+    if (embedded > 0 || count <= 0 || !fetchComments || threadLoading) return;
+    setThreadLoading(true);
+    void fetchComments(post)
+      .then((rows) => {
+        setFetchedComments(rows || []);
+      })
+      .catch((err) => {
+        console.error(err);
+      })
+      .finally(() => {
+        setThreadLoading(false);
+      });
+  };
 
   const openReply = (comment: PostCommentDTO | null) => {
     if (collapseThread) setThreadOpen(true);
@@ -479,13 +513,16 @@ export function SocialPost({
                 size="small"
                 className="hw-social-post__expand-btn"
                 aria-expanded={showThread}
-                onClick={() => setThreadOpen((v) => !v)}
+                disabled={threadLoading}
+                onClick={toggleThread}
               >
-                {showThread
-                  ? "Hide thread"
-                  : replyCount > 0
-                    ? `View thread (${replyCount})`
-                    : "Show thread"}
+                {threadLoading
+                  ? "Loading thread..."
+                  : showThread
+                    ? "Hide thread"
+                    : replyCount > 0
+                      ? `View thread (${replyCount})`
+                      : "Show thread"}
               </Button>
             ) : null}
             {onReply && showThread ? (
@@ -511,11 +548,7 @@ export function SocialPost({
                 Delete
               </Button>
             ) : null}
-            {!showThread && replyCount > 0 ? (
-              <Text variant="meta" as="span" className="hw-social-post__comments">
-                {replyCount} {replyCount === 1 ? "reply" : "replies"}
-              </Text>
-            ) : null}
+
           </footer>
 
           {showThread && composerOpen && onReply ? (
@@ -579,6 +612,10 @@ export function SocialPost({
                 />
               ))}
             </div>
+          ) : null}
+          {showThread && !tree.length && threadLoading ? (
+            <Text variant="meta" as="p" className="hw-social-post__thread-status">
+              Loading replies...</Text>
           ) : null}
         </div>
       </div>

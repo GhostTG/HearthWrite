@@ -188,20 +188,34 @@
 
 @media (max-width: 960px) {
   .hw-social-side-nav {
-    position: static;
+    position: sticky;
+    top: var(--hw-global-nav-h, 4.5rem);
+    z-index: 35;
     min-height: 0;
     width: 100%;
     max-width: 100%;
     min-width: 0;
-    padding: 0.4rem;
-    gap: 0.45rem;
-    border-radius: var(--hw-radius-md);
+    padding: 0.35rem 0.15rem;
+    gap: 0;
+    border-radius: 0;
+    /* Match ivory page canvas — drop muddy elevated color-mix slab. */
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .hw-social-side-nav__primary {
+    margin: 0;
   }
 
   .hw-social-side-nav__list {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.25rem;
+    gap: 0.2rem;
+    padding: 0.2rem;
+    border-radius: var(--hw-radius-pill);
+    border: 1px solid color-mix(in srgb, var(--hw-border) 70%, transparent);
+    background: color-mix(in srgb, var(--hw-fe-canvas, #f7f3ed) 88%, transparent);
   }
 
   .hw-social-side-nav__link {
@@ -210,15 +224,24 @@
     justify-content: center;
     align-items: center;
     min-width: 0;
-    min-height: 2.75rem;
-    padding: 0.4rem 0.2rem;
-    gap: 0.15rem;
+    min-height: 3rem;
+    padding: 0.35rem 0.15rem;
+    gap: 0.2rem;
     white-space: normal;
     text-align: center;
+    border-radius: var(--hw-radius-pill);
   }
 
   .hw-social-side-nav__link.is-active {
-    box-shadow: inset 0 -3px 0 var(--hw-accent);
+    box-shadow: none;
+    background: color-mix(in srgb, var(--hw-accent) 16%, var(--hw-elevated));
+    color: var(--hw-text);
+  }
+
+  .hw-social-side-nav__icon {
+    display: block;
+    width: 1.15rem;
+    height: 1.15rem;
   }
 
   .hw-social-side-nav__label {
@@ -226,18 +249,26 @@
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
-    line-height: 1.15;
-    font-size: 0.68rem;
+    line-height: 1.1;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
   }
 
-  /* Communities tab already lists memberships — keep the rail from expanding the page. */
+  /* Memberships live on Communities — hide mine rail on phone strip. */
   .hw-social-side-nav__mine {
     display: none;
   }
 }
 
 @media (max-width: 640px) {
-  .hw-social-side-nav__icon {
-    display: none;
+  .hw-social-side-nav {
+    padding-inline: 0;
+  }
+
+  .hw-social-side-nav__list {
+    gap: 0.1rem;
   }
 }
+

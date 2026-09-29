@@ -39,6 +39,21 @@
   margin-inline: auto;
 }
 
+.hw-messages-app__shell {
+  display: grid;
+  grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
+  gap: var(--hw-space-lg);
+  align-items: start;
+  width: 100%;
+}
+
+.hw-messages-app__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-section-gap);
+  min-width: 0;
+}
+
 .hw-messages-app .hw-messages-app__stage.hw-stage,
 .hw-messages-app .hw-messages-app__stage.hw-stage--wide,
 .hw-messages-app .hw-messages-app__stage.hw-stage--ad-aware {
@@ -335,5 +350,29 @@
 @media (max-width: 720px) {
   .hw-messages-app__composer {
     padding-bottom: calc(0.65rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* P-SOCIALS-MOBILE: messages social shell */
+@media (max-width: 960px) {
+  .hw-messages-app__shell {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+
+  .hw-messages-app {
+    padding-inline: max(0.85rem, env(safe-area-inset-left));
+  }
+}
+
+@media (max-width: 720px) {
+  .hw-messages-app {
+    --hw-section-gap: 0.75rem;
+    padding-top: calc(var(--hw-global-nav-h, 4.5rem) + 0.35rem);
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  .hw-messages-app__hero h1 {
+    font-size: clamp(1.35rem, 6vw, 1.7rem);
   }
 }

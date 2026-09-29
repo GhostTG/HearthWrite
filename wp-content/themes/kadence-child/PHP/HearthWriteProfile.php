@@ -1370,7 +1370,7 @@ if (!function_exists('hw_profile_customize_get')) {
                 : [],
             'show_writing' => ((string) get_user_meta($user_id, 'hw_profile_show_writing', true) !== '0'),
             'show_reading' => ((string) get_user_meta($user_id, 'hw_profile_show_reading', true) === '1'),
-            'show_location' => ((string) get_user_meta($user_id, 'hw_profile_show_location', true) !== '0'),
+            'show_location' => false, /* Tre lock 2026-09-28: location feature removed */
             'show_social' => ((string) get_user_meta($user_id, 'hw_profile_show_social', true) !== '0'),
             'show_shelf' => ((string) get_user_meta($user_id, 'hw_profile_show_shelf', true) !== '0'),
             'currently_writing' => (string) get_user_meta($user_id, 'hw_profile_currently_writing', true),

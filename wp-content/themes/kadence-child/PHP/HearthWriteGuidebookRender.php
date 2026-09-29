@@ -417,13 +417,13 @@ if (!function_exists('hw_guidebook_render_catalog_folios')) {
                 (string) ($def['blurb'] ?? ''),
             ]);
             ?>
-            <section
+            <details
                 class="hw-gb-folio"
                 data-section="<?php echo esc_attr($slug); ?>"
                 data-search="<?php echo esc_attr($sec_hay); ?>"
                 data-count="<?php echo esc_attr((string) $count); ?>"
             >
-                <header class="hw-gb-folio__head">
+                <summary class="hw-gb-folio__head">
                     <span class="hw-gb-folio__icon" aria-hidden="true"><?php echo hw_guidebook_icon($def['icon']); // phpcs:ignore ?></span>
                     <div class="hw-gb-folio__titles">
                         <h2>
@@ -432,16 +432,19 @@ if (!function_exists('hw_guidebook_render_catalog_folios')) {
                         </h2>
                         <p><?php echo esc_html($def['blurb']); ?></p>
                     </div>
+                    <span class="hw-gb-folio__chev" aria-hidden="true"></span>
+                </summary>
+                <div class="hw-gb-folio__body">
                     <a class="hw-gb-folio__all" href="<?php echo esc_url($url); ?>">
                         <?php esc_html_e('View all', 'default'); ?>
                     </a>
-                </header>
-                <ul class="hw-gb-dir">
-                    <?php foreach ($articles as $post) {
-                        echo hw_guidebook_render_article_card($post, 'dir'); // phpcs:ignore
-                    } ?>
-                </ul>
-            </section>
+                    <ul class="hw-gb-dir">
+                        <?php foreach ($articles as $post) {
+                            echo hw_guidebook_render_article_card($post, 'dir'); // phpcs:ignore
+                        } ?>
+                    </ul>
+                </div>
+            </details>
             <?php
         endforeach;
         return (string) ob_get_clean();
@@ -601,8 +604,8 @@ if (!function_exists('hw_guidebook_render_landing')) {
                         <?php foreach ($grouped['sections'] as $sec_block) :
                             $count = count($sec_block['articles']);
                             ?>
-                            <section class="hw-gb-folio" data-section="<?php echo esc_attr($sec_block['slug']); ?>">
-                                <header class="hw-gb-folio__head">
+                            <details class="hw-gb-folio" open data-section="<?php echo esc_attr($sec_block['slug']); ?>">
+                                <summary class="hw-gb-folio__head">
                                     <span class="hw-gb-folio__icon" aria-hidden="true"><?php echo hw_guidebook_icon($sec_block['icon']); // phpcs:ignore ?></span>
                                     <div class="hw-gb-folio__titles">
                                         <h2>
@@ -613,20 +616,23 @@ if (!function_exists('hw_guidebook_render_landing')) {
                                             <p><?php echo esc_html($sec_block['blurb']); ?></p>
                                         <?php endif; ?>
                                     </div>
+                                    <span class="hw-gb-folio__chev" aria-hidden="true"></span>
+                                </summary>
+                                <div class="hw-gb-folio__body">
                                     <a class="hw-gb-folio__all" href="<?php echo esc_url($sec_block['url']); ?>">
                                         <?php esc_html_e('View all', 'default'); ?>
                                     </a>
-                                </header>
-                                <ul class="hw-gb-dir">
-                                    <?php foreach ($sec_block['articles'] as $post) {
-                                        echo hw_guidebook_render_article_card($post, 'dir'); // phpcs:ignore
-                                    } ?>
-                                </ul>
-                            </section>
+                                    <ul class="hw-gb-dir">
+                                        <?php foreach ($sec_block['articles'] as $post) {
+                                            echo hw_guidebook_render_article_card($post, 'dir'); // phpcs:ignore
+                                        } ?>
+                                    </ul>
+                                </div>
+                            </details>
                         <?php endforeach; ?>
                         <?php if (!empty($grouped['loose'])) : ?>
-                            <section class="hw-gb-folio hw-gb-folio--loose">
-                                <header class="hw-gb-folio__head">
+                            <details class="hw-gb-folio hw-gb-folio--loose" open>
+                                <summary class="hw-gb-folio__head">
                                     <div class="hw-gb-folio__titles">
                                         <h2>
                                             <?php
@@ -639,13 +645,16 @@ if (!function_exists('hw_guidebook_render_landing')) {
                                             <em class="hw-gb-count"><?php echo esc_html((string) count($grouped['loose'])); ?></em>
                                         </h2>
                                     </div>
-                                </header>
-                                <ul class="hw-gb-dir">
-                                    <?php foreach ($grouped['loose'] as $post) {
-                                        echo hw_guidebook_render_article_card($post, 'dir'); // phpcs:ignore
-                                    } ?>
-                                </ul>
-                            </section>
+                                    <span class="hw-gb-folio__chev" aria-hidden="true"></span>
+                                </summary>
+                                <div class="hw-gb-folio__body">
+                                    <ul class="hw-gb-dir">
+                                        <?php foreach ($grouped['loose'] as $post) {
+                                            echo hw_guidebook_render_article_card($post, 'dir'); // phpcs:ignore
+                                        } ?>
+                                    </ul>
+                                </div>
+                            </details>
                         <?php endif; ?>
                     <?php endif; ?>
                 </div>
@@ -670,47 +679,54 @@ if (!function_exists('hw_guidebook_render_sidebar')) {
         $defs = hw_guidebook_section_defs();
         ob_start();
         ?>
-        <nav class="hw-gb-sidebar" aria-label="<?php esc_attr_e('Guidebook sections', 'default'); ?>" data-hw-gb-sidebar>
-            <a class="hw-gb-sidebar__home" href="<?php echo esc_url(hw_guidebook_home_url()); ?>"><?php esc_html_e('Guidebook home', 'default'); ?></a>
-            <?php foreach ($defs as $slug => $def) :
-                $term = get_term_by('slug', $slug, HW_GUIDE_SECTION_TAX);
-                if (!$term || is_wp_error($term) || hw_guidebook_section_count((int) $term->term_id) <= 0) {
-                    continue;
-                }
-                $open = ($current_section_slug === $slug);
-                $term_url = get_term_link($term);
-                if (is_wp_error($term_url)) {
-                    $term_url = hw_guidebook_home_url();
-                }
-                $articles = hw_guidebook_query_articles([
-                    'posts_per_page' => 30,
-                    'tax_query' => [[
-                        'taxonomy' => HW_GUIDE_SECTION_TAX,
-                        'field' => 'slug',
-                        'terms' => [$slug],
-                    ]],
-                ]);
-                ?>
-                <details class="hw-gb-sidebar__section" <?php echo $open ? 'open' : ''; ?>>
-                    <summary>
-                        <span aria-hidden="true"><?php echo hw_guidebook_icon($def['icon']); // phpcs:ignore ?></span>
-                        <?php echo esc_html($def['title']); ?>
-                    </summary>
-                    <ul>
-                        <li><a href="<?php echo esc_url($term_url); ?>"><?php esc_html_e('Section overview', 'default'); ?></a></li>
-                        <?php foreach ($articles as $p) : ?>
-                            <li>
-                                <a
-                                    class="<?php echo ((int) $p->ID === (int) $current_post_id) ? 'is-active' : ''; ?>"
-                                    href="<?php echo esc_url(get_permalink($p)); ?>"
-                                    <?php echo ((int) $p->ID === (int) $current_post_id) ? 'aria-current="page"' : ''; ?>
-                                ><?php echo esc_html(get_the_title($p)); ?></a>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                </details>
-            <?php endforeach; ?>
-        </nav>
+        <details class="hw-gb-nav-drawer" data-hw-gb-nav-drawer>
+            <summary class="hw-gb-nav-drawer__summary">
+                <span class="hw-gb-nav-drawer__label"><?php esc_html_e('Browse Guidebook', 'default'); ?></span>
+                <span class="hw-gb-nav-drawer__hint"><?php esc_html_e('Sections & topics', 'default'); ?></span>
+                <span class="hw-gb-folio__chev" aria-hidden="true"></span>
+            </summary>
+            <nav class="hw-gb-sidebar" aria-label="<?php esc_attr_e('Guidebook sections', 'default'); ?>" data-hw-gb-sidebar>
+                <a class="hw-gb-sidebar__home" href="<?php echo esc_url(hw_guidebook_home_url()); ?>"><?php esc_html_e('Guidebook home', 'default'); ?></a>
+                <?php foreach ($defs as $slug => $def) :
+                    $term = get_term_by('slug', $slug, HW_GUIDE_SECTION_TAX);
+                    if (!$term || is_wp_error($term) || hw_guidebook_section_count((int) $term->term_id) <= 0) {
+                        continue;
+                    }
+                    $open = ($current_section_slug === $slug);
+                    $term_url = get_term_link($term);
+                    if (is_wp_error($term_url)) {
+                        $term_url = hw_guidebook_home_url();
+                    }
+                    $articles = hw_guidebook_query_articles([
+                        'posts_per_page' => 30,
+                        'tax_query' => [[
+                            'taxonomy' => HW_GUIDE_SECTION_TAX,
+                            'field' => 'slug',
+                            'terms' => [$slug],
+                        ]],
+                    ]);
+                    ?>
+                    <details class="hw-gb-sidebar__section" <?php echo $open ? 'open' : ''; ?>>
+                        <summary>
+                            <span aria-hidden="true"><?php echo hw_guidebook_icon($def['icon']); // phpcs:ignore ?></span>
+                            <?php echo esc_html($def['title']); ?>
+                        </summary>
+                        <ul>
+                            <li><a href="<?php echo esc_url($term_url); ?>"><?php esc_html_e('Section overview', 'default'); ?></a></li>
+                            <?php foreach ($articles as $p) : ?>
+                                <li>
+                                    <a
+                                        class="<?php echo ((int) $p->ID === (int) $current_post_id) ? 'is-active' : ''; ?>"
+                                        href="<?php echo esc_url(get_permalink($p)); ?>"
+                                        <?php echo ((int) $p->ID === (int) $current_post_id) ? 'aria-current="page"' : ''; ?>
+                                    ><?php echo esc_html(get_the_title($p)); ?></a>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </details>
+                <?php endforeach; ?>
+            </nav>
+        </details>
         <?php
         return (string) ob_get_clean();
     }

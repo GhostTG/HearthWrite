@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { EmberField } from "../../components/EmberField";
 import { SocialPost } from "../../components/SocialPost";
@@ -35,6 +35,7 @@ import {
 } from "./CommunityManagePanel";
 import { DiscoveryView } from "./DiscoveryView";
 import { SocialSideNav } from "../../components/SocialSideNav";
+import { usePhone } from "../../phone";
 import { PostFocusView } from "../social/PostFocusView";
 import "./communities-app.css";
 
@@ -96,6 +97,8 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
     try {
       const t = new URLSearchParams(window.location.search).get("tab");
       if (t === "mine" || t === "invites") return "mine";
+      const hash = (window.location.hash || "").replace(/^#/, "").toLowerCase();
+      if (hash === "joined") return "mine";
     } catch {
       /* ignore */
     }
@@ -1050,6 +1053,9 @@ function CommunityRoomView({
     if (threadSort === "hot") return (b.score || 0) - (a.score || 0);
     return Date.parse(b.created_at || "") - Date.parse(a.created_at || "");
   });
+  const [infoPanel, setInfoPanel] = useState<"about" | "members" | "rules" | null>(null);
+  const isPhone = usePhone();
+  const infoTitles = { about: "About", members: "Members", rules: "Rules" } as const;
 
   return (
     <div className="hw-communities-app__room">
@@ -1108,6 +1114,24 @@ function CommunityRoomView({
           </div>
         </div>
       </header>
+
+      <div
+        className="hw-communities-app__room-info-controls"
+        role="group"
+        aria-label="Community info"
+      >
+        {(["about", "members", "rules"] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            className={`hw-communities-app__pill${infoPanel === key ? " is-active" : ""}`}
+            aria-pressed={infoPanel === key}
+            onClick={() => setInfoPanel((prev) => (prev === key ? null : key))}
+          >
+            {infoTitles[key]}
+          </button>
+        ))}
+      </div>
 
       <div className="hw-communities-app__room-tabs" role="tablist" aria-label="Room sections">
         {tabs.map((tab) => (
@@ -1336,7 +1360,7 @@ function CommunityRoomView({
           ) : null}
         </div>
 
-        <aside className="hw-communities-app__room-aside">
+        <aside className={`hw-communities-app__room-aside${isPhone ? " hw-communities-app__room-aside--phone-hide" : ""}`}>
           <Surface tone="soft" className="hw-communities-app__aside-panel">
             <Text variant="title" as="h2" className="hw-communities-app__aside-title">
               About
@@ -1398,6 +1422,89 @@ function CommunityRoomView({
           </Surface>
         </aside>
       </div>
+
+      {infoPanel
+        ? createPortal(
+            <div
+              className="hw-communities-app__modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="hw-community-info-title"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setInfoPanel(null);
+              }}
+            >
+              <Surface tone="solid" className="hw-communities-app__modal-panel hw-communities-app__info-panel">
+                <div className="hw-communities-app__info-panel-head">
+                  <Text variant="title" as="h2" id="hw-community-info-title">
+                    {infoTitles[infoPanel]}
+                  </Text>
+                  <Button variant="ghost" size="small" onClick={() => setInfoPanel(null)}>
+                    Close
+                  </Button>
+                </div>
+                {infoPanel === "about" ? (
+                  <div className="hw-communities-app__info-panel-body">
+                    <Text variant="body" as="p">
+                      {room.about?.description || c.description || "No description yet."}
+                    </Text>
+                    {room.about?.created_at ? (
+                      <Text variant="meta" as="p">
+                        Founded {room.about.created_at}
+                      </Text>
+                    ) : null}
+                    <Text variant="meta" as="p">
+                      {metaBits.join(" · ")}
+                    </Text>
+                  </div>
+                ) : null}
+                {infoPanel === "rules" ? (
+                  <div className="hw-communities-app__info-panel-body">
+                    {rules.length === 0 ? (
+                      <Text variant="meta" as="p">
+                        Be kind and stay on topic.
+                      </Text>
+                    ) : (
+                      <ol className="hw-communities-app__rules">
+                        {rules.map((rule, i) => (
+                          <li key={i} className="hw-communities-app__rule">
+                            {rule}
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </div>
+                ) : null}
+                {infoPanel === "members" ? (
+                  <div className="hw-communities-app__info-panel-body">
+                    {room.members.length === 0 ? (
+                      <Text variant="meta" as="p">
+                        No members yet.
+                      </Text>
+                    ) : (
+                      <div className="hw-communities-app__members hw-communities-app__members--modal">
+                        {room.members.map((m) => (
+                          <a key={m.id} className="hw-communities-app__member" href={m.url || "#"}>
+                            {m.avatar ? (
+                              <img src={m.avatar} alt="" />
+                            ) : (
+                              <span>{m.name.slice(0, 1)}</span>
+                            )}
+                            <div>
+                              <strong>{m.name}</strong>
+                              {m.role ? <em>{m.role}</em> : null}
+                            </div>
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+              </Surface>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

@@ -339,6 +339,18 @@ body.hw-profile-customize-open {
   height: 1.1rem;
 }
 
+/* Reader counterpart to author crown — open-book mark beside name */
+.hw-profile__reader-mark {
+  color: #8eb4d4;
+  display: inline-flex;
+}
+
+.hw-profile__reader-mark svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+
 .hw-profile__handle-row {
   margin: 0 0 0.45rem;
   display: flex;
@@ -5810,6 +5822,7 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
   color: var(--hw-fe-accent-strong, #8f4027) !important;
 }
 
+/* Identity cluster: surface tokens (cream on cinema, ink on identity/parchment) — beat Kadence inherit */
 .hw-profile-shell .hw-profile__name,
 .hw-profile-shell--v3 .hw-profile__name,
 .hw-profile-shell .hw-profile__name-text,
@@ -5818,7 +5831,11 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
 .hw-profile-shell--v3 .hw-profile__tagline,
 .hw-profile-shell .hw-profile__identity-line,
 .hw-profile-shell--hearth .hw-profile__identity-line,
-.hw-profile-shell--hearth .hw-profile__tagline,
+.hw-profile-shell--hearth .hw-profile__tagline {
+  color: var(--hw-pf-ink, var(--hw-fe-text, #211b16)) !important;
+  text-shadow: none !important;
+}
+
 .hw-profile-shell .hw-profile__about-body,
 .hw-profile-shell--v3 .hw-profile__about-body,
 .hw-profile-shell .hw-profile__about-body p,
@@ -5830,7 +5847,10 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
   text-shadow: none !important;
 }
 
-.hw-profile-shell .hw-profile__handle,
+.hw-profile-shell .hw-profile__handle {
+  color: var(--hw-pf-muted, var(--hw-fe-muted, #8a8379)) !important;
+}
+
 .hw-profile-shell .hw-profile__meta,
 .hw-profile-shell--v3 .hw-profile__meta-row,
 .hw-profile-shell--v3 .hw-profile__tags-label,
@@ -5838,6 +5858,25 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
 .hw-profile-shell--v3 .hw-profile__reading-meta,
 .hw-profile-shell--v3 .hw-profile__activity-meta {
   color: var(--hw-fe-muted, #8a8379) !important;
+}
+
+.hw-profile-shell .hw-profile__name .hw-profile__crown {
+  color: var(--hw-pf-gold, var(--hw-fe-accent-light, #c9724f)) !important;
+}
+
+.hw-profile-shell .hw-profile__name .hw-profile__reader-mark {
+  color: #8eb4d4 !important;
+}
+
+.hw-profile-shell .hw-profile__role-pill--author,
+.hw-profile-shell .hw-profile__role-pill--reader {
+  color: #fcfaf7 !important;
+}
+
+/* Progression pill keeps tier colors; never inherit low-contrast body text */
+.hw-profile-shell .hw-profile__name .hw-prog-title {
+  opacity: 1 !important;
+  -webkit-text-fill-color: unset;
 }
 
 .hw-profile-shell .hw-profile__mode-switch {
@@ -6390,6 +6429,13 @@ body.hw-profile-page .hw-prog-progress--balanced {
    Progress path modal — ivory (profile)
 ============================================================ */
 
+/* iterate E: sticky path-modal head on phone (reach close while scrolling) */
+@media (max-width: 720px) {
+  body.hw-profile-page .hw-prog-path-modal__head {
+    background: var(--hw-fe-elevated, #fcfaf7) !important;
+    border-bottom: 1px solid var(--hw-fe-border, #d9d2c6);
+  }
+}
 body.hw-profile-page .hw-prog-path-modal__backdrop {
   background: rgba(33, 27, 22, 0.48) !important;
   backdrop-filter: blur(5px);
@@ -6718,5 +6764,701 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
     width: 100%;
     height: auto;
     aspect-ratio: 2 / 3;
+  }
+}
+
+/* ============================================================
+ * P-PROFILE-MOBILE phone densify + reorient (<=720)
+ * Placed at file end so overrides beat desktop :not(:has())
+ * grid-column placements and earlier 720 partials.
+ * Desktop >=721 unchanged.
+ * ============================================================ */
+@media (max-width: 720px) {
+  .hw-profile-shell--v3.hw-profile-shell--hearth {
+    --hw-hearth-width: 100%;
+    --hw-hearth-row1-min-h: 0px;
+    --hw-hearth-row2-min-h: 0px;
+    --hw-hearth-shelf-body-min-h: 0px;
+    padding-left: 0.7rem !important;
+    padding-right: 0.7rem !important;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
+    padding-top: calc(var(--hw-phone-top-h, 56px) + 0.45rem) !important;
+    padding-bottom: 0.3rem !important;
+    margin-bottom: 0.3rem;
+    min-height: 0 !important;
+  }
+
+  body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
+    padding-top: 2rem !important;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-top {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas:
+      "identity"
+      "stats"
+      "actions" !important;
+    gap: 0.45rem !important;
+    padding-left: 0.15rem !important;
+    padding-right: 0.15rem !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__identity {
+    gap: 0.7rem !important;
+    align-items: center;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__avatar-wrap,
+  .hw-profile-shell--hearth.hw-cosmetic-pack .hw-profile__avatar-wrap {
+    --hw-avatar-box: 64px;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__name {
+    font-size: clamp(1.35rem, 6.2vw, 1.75rem) !important;
+    line-height: 1.15;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__identity-line,
+  .hw-profile-shell--hearth .hw-profile__tagline {
+    font-size: 0.86rem;
+    line-height: 1.35;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__meta-row {
+    gap: 0.35rem 0.65rem;
+    flex-wrap: wrap;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__meta {
+    font-size: 0.78rem;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-stats.hw-profile__stats-strip {
+    justify-content: flex-start !important;
+    flex-wrap: wrap;
+    gap: 0.55rem 1rem !important;
+    padding: 0 !important;
+    overflow: visible;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-item {
+    min-width: 0;
+    flex: 0 0 auto;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-value {
+    font-size: 1.05rem !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-label {
+    font-size: 0.68rem;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem !important;
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__mode-switch {
+    flex: 0 0 auto;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__mode-btn {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hero-actions .hw-profile__btn,
+  .hw-profile-shell--hearth .hw-profile__hero-actions a.hw-profile__btn {
+    min-height: 2.5rem;
+    padding: 0.4rem 0.75rem;
+    font-size: 0.82rem;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__stage {
+    margin-top: 0 !important;
+    padding-left: 0.15rem !important;
+    padding-right: 0.15rem !important;
+    gap: 0.7rem;
+  }
+
+  /* ---- Overview hearth grid: FORCE single column (beat :not(:has) cols) ---- */
+  .hw-profile-shell--hearth .hw-profile__hearth-grid,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    gap: 0.7rem !important;
+    margin-top: 0.35rem;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-grid > *,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author > *,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-about,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-shelf,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-reading,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-project,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-around,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-writing-stats,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-badges,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-guestbook,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid:not(:has(.hw-profile__hearth-reading)):not(:has(.hw-profile__hearth-project)) .hw-profile__hearth-around,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid:not(:has(.hw-profile__hearth-reading)):not(:has(.hw-profile__hearth-project)) .hw-profile__hearth-writing-stats,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid:not(:has(.hw-profile__hearth-reading)):not(:has(.hw-profile__hearth-project)) .hw-profile__hearth-badges,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-about,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-shelf,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-reading,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-project,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-around,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-writing-stats,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-badges,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid--author .hw-profile__hearth-guestbook {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    grid-area: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    align-self: stretch !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__card,
+  .hw-profile-shell--hearth .hw-profile__hearth-about,
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf,
+  .hw-profile-shell--hearth .hw-profile__hearth-reading,
+  .hw-profile-shell--hearth .hw-profile__hearth-project,
+  .hw-profile-shell--hearth .hw-profile__hearth-around,
+  .hw-profile-shell--hearth .hw-profile__hearth-writing-stats,
+  .hw-profile-shell--hearth .hw-profile__hearth-badges,
+  .hw-profile-shell--hearth .hw-profile__hearth-guestbook,
+  .hw-profile-shell--v3 .hw-profile__activity-panel,
+  .hw-profile-shell--v3 .hw-profile__people-panel {
+    padding: 0.75rem 0.8rem 0.85rem !important;
+    border-radius: 12px;
+    box-sizing: border-box;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__card-head {
+    gap: 0.4rem 0.55rem;
+    margin-bottom: 0.45rem;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__card-head h2 {
+    font-size: 1rem;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__about-body,
+  .hw-profile-shell--hearth .hw-profile__about-body p {
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-metrics {
+    gap: 0.45rem !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-metrics li {
+    padding: 0.4rem 0.15rem !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__badge-showcase,
+  .hw-profile-shell--hearth .hw-profile__hearth-badges .hw-profile__badge-showcase {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.55rem 0.45rem !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-badges .hw-prog-medal__seal-wrap {
+    width: 64px !important;
+    height: 64px !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-rail {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    overflow: visible !important;
+    gap: 0.55rem !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book {
+    flex: none !important;
+    min-width: 0 !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book img,
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book .hw-profile__story-ph {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 2 / 3;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-reading-body,
+  .hw-profile-shell--hearth .hw-profile__hearth-project .hw-profile__hearth-reading-body {
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 0.65rem !important;
+    overflow: visible !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-reading-cover {
+    max-width: 38% !important;
+    width: 38% !important;
+    flex-shrink: 0;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch;
+    gap: 0.2rem;
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+    margin-bottom: 0.55rem;
+    padding-bottom: 0;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 2.1rem;
+    padding: 0.28rem 0.25rem;
+    font-size: 0.62rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    text-align: center;
+    justify-content: center;
+    display: inline-flex;
+    align-items: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ---- Tab chrome ---- */
+  .hw-profile-shell--v3 .hw-profile__tablist-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.3rem;
+    margin-bottom: 0.15rem;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__tablist-row .hw-profile__tablist {
+    display: flex;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    gap: 0.1rem;
+    touch-action: pan-x;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    padding-bottom: 0.1rem;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__tablist-row .hw-profile__tab {
+    flex: 0 0 auto;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__quest-chip--docked {
+    align-self: flex-start;
+    margin: 0;
+    min-height: 2.35rem;
+    font-size: 0.78rem;
+  }
+
+  /* ---- Progress tab ---- */
+  .hw-profile-shell--v3 .hw-profile__progress-layout,
+  .hw-profile-shell--v3 .hw-profile__progress-track {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  body.hw-profile-page .hw-prog-aside-card {
+    padding: 0.75rem 0.8rem !important;
+  }
+
+  body.hw-profile-page .hw-prog-progress--balanced {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  /* ---- Stories tab ---- */
+  .hw-profile-shell--v3 .hw-profile__stories-grid,
+  .hw-profile-shell--v3 .hw-profile__shelf--full {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.65rem !important;
+  }
+
+  /* ---- Activity tab ---- */
+  .hw-profile-shell--v3 .hw-profile__activity-filters {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    padding-bottom: 0.15rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__activity-filter {
+    flex: 0 0 auto;
+    min-height: 2.2rem;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__activity-feed,
+  .hw-profile-shell--v3 .hw-notifications__feed--activity {
+    gap: 0.45rem !important;
+  }
+
+  .hw-profile-shell--v3 .hw-notifications__card {
+    padding: 0.65rem 0.7rem !important;
+  }
+
+  .hw-profile-shell--v3 .hw-notifications__item-title {
+    font-size: 0.88rem;
+  }
+
+  /* ---- Posts tab ---- */
+  .hw-profile__posts-list {
+    gap: 0.55rem;
+  }
+
+  .hw-profile__posts-list .hw-profile__hint,
+  .hw-profile__panel .hw-profile__hint {
+    font-size: 0.9rem;
+    padding: 0.85rem 0.4rem;
+  }
+
+  /* ---- Communities tab ---- */
+  .hw-profile__hearths,
+  .hw-profile-shell--v3 .hw-profile__hearths--compact {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.55rem !important;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__hearth {
+    min-width: 0;
+  }
+
+  /* ---- People tab ---- */
+  .hw-profile-shell--v3 .hw-profile__people-panel {
+    gap: 0.55rem;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__people-panel ul,
+  .hw-profile-shell--v3 .hw-profile__people-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+
+  /* ---- Library tab (self) ---- */
+  .hw-profile__library {
+    gap: 0.55rem;
+  }
+
+  .hw-profile-shell--v3 .hw-profile__lib-card,
+  .hw-profile-shell--v3 .hw-profile__continue-card {
+    padding: 0.65rem 0.7rem !important;
+  }
+
+  /* Location never surfaces on phone chrome either */
+  .hw-profile__meta .hw-icon-pin,
+  .hw-profile__field input[name="location"],
+  label.hw-profile__field:has(input[name="location"]),
+  label.hw-profile__switch:has(input[name="show_location"]) {
+    display: none !important;
+  }
+
+  /* ---- iterate E: stats under avatar; badges+join restored; shorter snug controls ----
+   * Avatar | name/badges/@handle/join; stats centered under profile picture (full band).
+   * Reader/Author role pills returned; join below @handle again.
+   * Switch + Customize + Genre prefs keep snug-fill, slightly shorter than D.
+   * Daily quests docked pill stays gone.
+   */
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-top {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    grid-template-areas:
+      "avatar copy"
+      "stats stats"
+      "actions actions" !important;
+    gap: 0.28rem 0.45rem !important;
+    align-items: start !important;
+    padding-top: 0.2rem;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    width: 100%;
+    max-width: none;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__identity {
+    display: contents !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__avatar-wrap,
+  .hw-profile-shell--hearth.hw-cosmetic-pack .hw-profile__avatar-wrap {
+    grid-area: avatar;
+    --hw-avatar-box: 64px;
+    align-self: start;
+    justify-self: start;
+    margin-top: 0.1rem;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__id-copy {
+    grid-area: copy;
+    min-width: 0;
+    width: 100%;
+    max-width: none;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    align-self: start;
+    justify-content: flex-start;
+    justify-self: stretch;
+    margin-top: 0.1rem;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__name {
+    font-size: clamp(1.15rem, 5vw, 1.48rem) !important;
+    line-height: 1.15;
+    margin: 0;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 0.3rem 0.4rem;
+    min-width: 0;
+    width: auto;
+    max-width: 100%;
+  }
+
+  /* iterate H: display name fully visible — no truncate/ellipsis; name keeps intrinsic width.
+   Rising Flame + crown/reader stay flex-shrink:0 and wrap under name if needed (not far-right). */
+  .hw-profile-shell--hearth .hw-profile__name .hw-profile__name-text {
+    flex: 0 0 auto;
+    min-width: auto;
+    max-width: none;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: nowrap;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__name .hw-cosmetic-badge,
+  .hw-profile-shell--hearth .hw-profile__name .hw-prog-title,
+  .hw-profile-shell--hearth .hw-profile__name .hw-profile__crown,
+  .hw-profile-shell--hearth .hw-profile__name .hw-profile__reader-mark {
+    flex: 0 0 auto;
+    flex-shrink: 0;
+    margin-left: 0 !important;
+    margin-right: 0;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__handle-row {
+    margin: 0;
+    gap: 0.35rem;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__handle {
+    font-size: 0.78rem;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__role-pill {
+    display: inline-flex !important;
+    padding: 0.12rem 0.5rem;
+    font-size: 0.62rem;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__meta-row {
+    margin: 0;
+    gap: 0.3rem 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__meta,
+  .hw-profile-shell--hearth .hw-profile__meta--joined {
+    font-size: 0.72rem;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hero-stats-slot {
+    grid-area: stats;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    align-self: center;
+    width: 100%;
+    min-width: 0;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    transform: none !important;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-stats.hw-profile__stats-strip {
+    justify-content: center !important;
+    flex-wrap: nowrap !important;
+    gap: 0.45rem 0.85rem !important;
+    padding: 0.1rem 0 !important;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-item {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-value {
+    font-size: 1rem !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-label {
+    font-size: 0.64rem;
+  }
+
+  /* Controls row: snug-fill, slightly shorter than iterate D */
+  .hw-profile-shell--hearth .hw-profile__hero-actions {
+    grid-area: actions;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    gap: 0.3rem !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: auto;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__mode-switch {
+    flex: 1.35 1 0;
+    display: inline-flex;
+    min-width: 0;
+    padding: 0.1rem;
+    gap: 0.08rem;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__mode-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 1.95rem;
+    padding: 0.24rem 0.35rem;
+    font-size: 0.74rem;
+    line-height: 1.1;
+    white-space: nowrap;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hero-actions .hw-profile__btn,
+  .hw-profile-shell--hearth .hw-profile__hero-actions a.hw-profile__btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 1.95rem;
+    padding: 0.24rem 0.35rem;
+    font-size: 0.74rem;
+    line-height: 1.1;
+    white-space: nowrap;
+    text-align: center;
+    justify-content: center;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Daily quests docked pill removed from profile chrome */
+  .hw-profile-shell--v3 .hw-profile__quest-chip--docked {
+    display: none !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__btn--customize .hw-profile__btn-text--long {
+    display: none;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__btn--customize .hw-profile__btn-text--short {
+    display: inline;
+  }
+
+  /* Type/genre chip line under name — removed in markup; keep CSS hide as belt */
+  .hw-profile-shell--hearth .hw-profile__identity-line {
+    display: none !important;
+  }
+
+  /* ---- iterate F: identity copy extends right; username+badges one row; shelf filters one row ----
+   * Copy column claims remaining hero width so name + cosmetic/title/crown marks stay nowrap.
+   * Role pills stay with @handle; join stays under the username column.
+   * My Shelf tabs forced single-row with equal shrink (Want to Read no longer alone).
+   * Iterate E locks intact: stats under avatar, snug controls, role pills, modal cap, no quests.
+   */
+  .hw-profile-shell--hearth .hw-profile__meta-row {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* ---- iterate H: full display name + G contrast locks ----
+   * Display name never ellipsizes; badges wrap after name rather than eating name width.
+   * ---- iterate G: readable identity contrast + Rising Flame/role SVG nest with name ----
+   * Name/handle/crown/reader/prog-title use surface tokens (not low-contrast inherit).
+   * Progression + crown/reader are flex siblings after name-text — no margin-left:auto / space-between pin.
+   * E/F locks intact: stats under avatar, snug controls, R/A pills, join under @user, modal ~75vh,
+   * Daily quests gone, Messages out of More, no location, My Shelf one row.
+   */
+  .hw-profile-shell--hearth .hw-profile__name,
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__name,
+  .hw-profile-shell--hearth .hw-profile__name .hw-profile__name-text {
+    color: var(--hw-pf-ink, var(--hw-fe-text, #211b16)) !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__handle {
+    color: var(--hw-pf-muted, var(--hw-fe-muted, #8a8379)) !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__name .hw-prog-title,
+  .hw-profile-shell--hearth .hw-profile__name .hw-profile__crown,
+  .hw-profile-shell--hearth .hw-profile__name .hw-profile__reader-mark,
+  .hw-profile-shell--hearth .hw-profile__name .hw-cosmetic-badge {
+    margin-left: 0 !important;
+    position: static !important;
+    inset: auto !important;
+  }
+}
+/* Customize: short label only on phone (<=720); long on desktop */
+@media (min-width: 721px) {
+  .hw-profile-shell--hearth .hw-profile__btn--customize .hw-profile__btn-text--short {
+    display: none;
   }
 }

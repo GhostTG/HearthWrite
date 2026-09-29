@@ -33,6 +33,10 @@ export function getWpMessagesBootstrap(): WpMessagesBootstrap {
     loggedIn: boot.loggedIn ? Number(boot.loggedIn) : 0,
     loginUrl: boot.loginUrl ? String(boot.loginUrl) : undefined,
     homeUrl: boot.homeUrl ? String(boot.homeUrl) : undefined,
+    profileUrl: boot.profileUrl ? String(boot.profileUrl) : undefined,
+    communitiesUrl: boot.communitiesUrl ? String(boot.communitiesUrl) : undefined,
+    feedUrl: boot.feedUrl ? String(boot.feedUrl) : undefined,
     messagesUrl: boot.messagesUrl ? String(boot.messagesUrl) : undefined,
+    notificationsUrl: boot.notificationsUrl ? String(boot.notificationsUrl) : undefined,
   };
 }
