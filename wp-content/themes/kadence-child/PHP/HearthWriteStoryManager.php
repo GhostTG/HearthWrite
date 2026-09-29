@@ -68,8 +68,11 @@ if (!function_exists('hw_story_manager_focus_url')) {
     function hw_story_manager_focus_url($story_id) {
         $story_id = (int) $story_id;
         $base = function_exists('hw_get_page_url_by_path')
-            ? hw_get_page_url_by_path('studio/write', '/studio/write/')
-            : home_url('/studio/write/');
+            ? (string) hw_get_page_url_by_path('studio/write', '/studio/write/')
+            : '';
+        if ($base === '') {
+            $base = home_url('/studio/write/');
+        }
         return $story_id > 0 ? add_query_arg(['story_id' => $story_id], $base) : $base;
     }
 }

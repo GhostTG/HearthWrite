@@ -30,7 +30,11 @@ function saveLabel(state: "saved" | "unsaved" | "saving" | "failed") {
 export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const shell: StoryManagerShell = boot.shell || "embedded";
   const focusEnabled = boot.focusEnabled !== false;
-  const focusUrl = boot.focusUrl || initial.exits.focus || "";
+  const storyIdForFocus = boot.storyId || initial.story?.id || 0;
+  const focusUrl =
+    boot.focusUrl ||
+    initial.exits.focus ||
+    (focusEnabled && storyIdForFocus > 0 ? `/studio/write/?story_id=${storyIdForFocus}` : "");
   const manageUrl = boot.manageUrl || initial.exits.manage || "";
   const isFocusShell = shell === "focus" || shell === "modal";
   const [payload, setPayload] = useState(initial);
@@ -270,6 +274,9 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           </p>
           <div className="hw-sm-identity-bar">
             <div className="hw-sm-inline">
+              {!isFocusShell && focusEnabled && focusUrl ? (
+                <a className="hw-sm-btn hw-sm-btn--ember" href={focusUrl}>Open focus</a>
+              ) : null}
               {payload.exits.public ? <a className="hw-sm-btn" href={payload.exits.public}>View story</a> : null}
               <button type="button" className="hw-sm-btn" onClick={() => show("details")}>Edit details</button>
               <details className="hw-sm-menu">
