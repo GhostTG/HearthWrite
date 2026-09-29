@@ -1,6 +1,6 @@
 <?php
 /**
- * Genre seed, story_category, story_tag taxonomies, update-frequency sync.
+ * Genre/story_tag/story_status registration + seed, story_category, update-frequency sync.
  * Loaded by HearthWriteCoreSystems.php.
  */
 if (!defined('ABSPATH')) {
@@ -64,12 +64,17 @@ add_action('init', static function () {
     if (is_admin() || (defined('WP_INSTALLING') && WP_INSTALLING)) {
         return;
     }
+    // v4: force reseed after live sites bumped to 3 while genre taxonomy was missing.
+    $target = 4;
     $v = (int) get_option('hw_genre_core_seed_version', 0);
-    if ($v >= 3) {
+    if ($v >= $target) {
         return;
     }
-    hw_genre_ensure_core_terms();
-    update_option('hw_genre_core_seed_version', 3, false);
+    $report = hw_genre_ensure_core_terms();
+    if (!empty($report['errors']) && in_array('genre_taxonomy_missing', $report['errors'], true)) {
+        return;
+    }
+    update_option('hw_genre_core_seed_version', $target, false);
 }, 25);
 
 /**
@@ -104,6 +109,108 @@ function hw_register_story_category_taxonomy() {
     ]);
 }
 add_action('init', 'hw_register_story_category_taxonomy', 5);
+
+function hw_register_genre_taxonomy() {
+    if (taxonomy_exists('genre')) {
+        return;
+    }
+    register_taxonomy('genre', ['story'], [
+        'labels' => [
+            'name' => _x('Genres', 'taxonomy general name', 'default'),
+            'singular_name' => _x('Genre', 'taxonomy singular name', 'default'),
+            'search_items' => __('Search Genres', 'default'),
+            'all_items' => __('All Genres', 'default'),
+            'edit_item' => __('Edit Genre', 'default'),
+            'update_item' => __('Update Genre', 'default'),
+            'add_new_item' => __('Add New Genre', 'default'),
+            'new_item_name' => __('New Genre Name', 'default'),
+            'menu_name' => __('Genres', 'default'),
+        ],
+        'public' => true,
+        'show_ui' => true,
+        'show_in_menu' => true,
+        'show_in_nav_menus' => false,
+        'show_in_rest' => true,
+        'show_admin_column' => true,
+        'hierarchical' => false,
+        'rewrite' => ['slug' => 'genre', 'with_front' => false],
+    ]);
+}
+add_action('init', 'hw_register_genre_taxonomy', 5);
+
+function hw_register_story_tag_taxonomy() {
+    if (taxonomy_exists('story_tag')) {
+        return;
+    }
+    register_taxonomy('story_tag', ['story'], [
+        'labels' => [
+            'name' => _x('Story Tags', 'taxonomy general name', 'default'),
+            'singular_name' => _x('Story Tag', 'taxonomy singular name', 'default'),
+            'search_items' => __('Search Story Tags', 'default'),
+            'all_items' => __('All Story Tags', 'default'),
+            'edit_item' => __('Edit Story Tag', 'default'),
+            'update_item' => __('Update Story Tag', 'default'),
+            'add_new_item' => __('Add New Story Tag', 'default'),
+            'new_item_name' => __('New Story Tag Name', 'default'),
+            'menu_name' => __('Story Tags', 'default'),
+        ],
+        'public' => true,
+        'show_ui' => true,
+        'show_in_menu' => true,
+        'show_in_nav_menus' => false,
+        'show_in_rest' => true,
+        'show_admin_column' => true,
+        'hierarchical' => false,
+        'rewrite' => ['slug' => 'story-tag', 'with_front' => false],
+    ]);
+}
+add_action('init', 'hw_register_story_tag_taxonomy', 5);
+
+function hw_register_story_status_taxonomy() {
+    if (taxonomy_exists('story_status')) {
+        return;
+    }
+    register_taxonomy('story_status', ['story'], [
+        'labels' => [
+            'name' => _x('Story Statuses', 'taxonomy general name', 'default'),
+            'search_items' => __('Search Story Statuses', 'default'),
+            'all_items' => __('All Story Statuses', 'default'),
+            'edit_item' => __('Edit Story Status', 'default'),
+            'update_item' => __('Update Story Status', 'default'),
+            'add_new_item' => __('Add New Story Status', 'default'),
+            'new_item_name' => __('New Story Status Name', 'default'),
+            'menu_name' => __('Story Status', 'default'),
+        ],
+        'public' => true,
+        'show_ui' => true,
+        'show_in_menu' => true,
+        'show_in_nav_menus' => false,
+        'show_in_rest' => true,
+        'show_admin_column' => true,
+        'hierarchical' => false,
+        'rewrite' => ['slug' => 'story-status', 'with_front' => false],
+    ]);
+}
+add_action('init', 'hw_register_story_status_taxonomy', 5);
+
+function hw_story_status_seed_default_terms() {
+    if (!taxonomy_exists('story_status')) {
+        return;
+    }
+    $defs = [
+        'ongoing' => __('Ongoing', 'default'),
+        'completed' => __('Completed', 'default'),
+        'hiatus' => __('Hiatus / On Hold', 'default'),
+    ];
+    foreach ($defs as $slug => $label) {
+        if (term_exists($slug, 'story_status')) {
+            continue;
+        }
+        wp_insert_term($label, 'story_status', ['slug' => $slug]);
+    }
+}
+add_action('init', 'hw_story_status_seed_default_terms', 15);
+
 
 function hw_story_category_seed_default_terms() {
     if (!taxonomy_exists('story_category')) {
@@ -393,7 +500,7 @@ function hw_story_tag_resolve_canonical_category($name, $slug = '') {
 }
 
 function hw_story_tag_audit_and_seed_categories() {
-    $taxonomy_version = 3;
+    $taxonomy_version = 4;
     $report = [
         'checked_at' => current_time('mysql'),
         'added_tags' => [],
@@ -533,7 +640,7 @@ function hw_story_tag_assign_category_on_term_change($term_id, $tt_id = 0) {
     $term = get_term($term_id, 'story_tag');
     if (!$term instanceof WP_Term || is_wp_error($term)) return;
     $taxonomy_version = (int) get_option('hw_story_tag_taxonomy_version', 3);
-    if ($taxonomy_version <= 0) $taxonomy_version = 3;
+    if ($taxonomy_version <= 0) $taxonomy_version = 4;
     $locked = (int) get_term_meta($term_id, 'hw_story_tag_category_locked', true) === 1;
     $cats = hw_story_tag_category_defs();
     $resolved = hw_story_tag_resolve_canonical_category((string) $term->name, (string) $term->slug);
@@ -555,13 +662,17 @@ add_action('init', static function () {
     if (is_admin() || (defined('WP_INSTALLING') && WP_INSTALLING)) {
         return;
     }
-    $target_version = 3;
+    // v4: force reseed after live sites stored version while story_tag taxonomy was missing.
+    $target_version = 4;
     $v = (int) get_option('hw_story_tag_taxonomy_version', 0);
     if ($v >= $target_version) {
         return;
     }
-    hw_story_tag_audit_and_seed_categories();
-    update_option('hw_story_tag_category_seed_version', 3, false);
+    $report = hw_story_tag_audit_and_seed_categories();
+    if (!empty($report['taxonomy_missing'])) {
+        return;
+    }
+    update_option('hw_story_tag_category_seed_version', $target_version, false);
 }, 26);
 
 function hw_story_compute_updates_per_week($story_id, $window_days = 60) {
