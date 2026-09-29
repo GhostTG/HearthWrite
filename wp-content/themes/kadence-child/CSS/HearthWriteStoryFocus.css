@@ -146,3 +146,28 @@ body.hw-story-focus-page .hw-author-dashboard-shell {
   min-height: 0 !important;
   grid-template-columns: none !important;
 }
+
+/* Focus shell: no leftover Studio rail / empty colored slabs beside the manuscript. */
+body.hw-story-focus-page .hw-author-dash__sidebar,
+body.hw-story-focus-page .hw-author-dash__rail,
+body.hw-story-focus-page .hw-author-dash__nav {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+body.hw-story-focus-page .hw-sm--focus.hw-sm--binder-collapsed .hw-sm-focus-layout {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+body.hw-story-focus-page .hw-sm--focus .hw-sm-hero,
+body.hw-story-focus-page .hw-sm--focus .hw-sm-work,
+body.hw-story-focus-page .hw-sm--focus .hw-sm-overview {
+  background: transparent;
+}
+

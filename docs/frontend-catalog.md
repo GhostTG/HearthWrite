@@ -106,7 +106,7 @@ Phone (≤720, P-DISCOVER): one vertical stream. Title, subtitle, search with Fi
 
 ## Section ids (story manager)
 
-Authoring island on Manage story (`?hw_dashboard=manage&story_id=`, `shell=embedded`) and Focus write (`/studio/write/?story_id=`, `shell=focus`). Same Vite island `story-manager`; PHP boot passes `shell`, `focusUrl`, `manageUrl`, `focusEnabled`. Expand/modal UI removed — Open focus CTA on manage only. On Manage the Studio sidebar scrolls with the page; Focus hides Studio rails + global header bulk. Tokens stay the ivory/`--hw-*` catalog. Analytics stay on Studio Analytics. Opening a chapter hides the story header and nav. Flag: `HW_STORY_MANAGER_FOCUS` (default on; filter `hw_story_manager_focus_enabled`; QA `?hw_sm_focus=0|1`).
+Authoring island on Manage story (`?hw_dashboard=manage&story_id=`, `shell=embedded`) and Focus write (`/studio/write/?story_id=`, `shell=focus`). Same Vite island `story-manager`; PHP boot passes `shell`, `focusUrl`, `manageUrl`, `focusEnabled`. Expand/modal UI removed — Open focus CTA on manage only. On Manage the Studio sidebar scrolls with the page; Focus hides Studio rails + global header bulk. Desktop binder starts collapsed (toggle in chrome); when open it is a slim ~240px labeled section rail — never an empty colored slab. Phone ≤720 uses binder as bottom sheet. Tokens stay the ivory/`--hw-*` catalog. Analytics stay on Studio Analytics. Opening a chapter hides the story header and nav. Flag: `HW_STORY_MANAGER_FOCUS` (default on; filter `hw_story_manager_focus_enabled`; QA `?hw_sm_focus=0|1`).
 
 | Section id | Data | Component |
 |------------|------|-----------|

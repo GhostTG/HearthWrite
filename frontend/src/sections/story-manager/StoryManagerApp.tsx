@@ -40,10 +40,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const [payload, setPayload] = useState(initial);
   const [view, setView] = useState<WorkspaceView>("overview");
   const [writing, setWriting] = useState(false);
-  const [binderOpen, setBinderOpen] = useState(() => {
-    if (typeof window === "undefined") return true;
-    return !window.matchMedia("(max-width: 720px)").matches;
-  });
+  const [binderOpen, setBinderOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [chapterId, setChapterId] = useState<number | null>(null);
   const [chapterHtml, setChapterHtml] = useState("");
@@ -798,7 +795,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           Close
         </button>
       </div>
-      <nav className="hw-sm-nav" aria-label="Story">
+      <nav className="hw-sm-nav hw-sm-binder__nav" aria-label="Story sections">
         {NAV.map((item) => (
           <button
             key={item.id}

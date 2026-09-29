@@ -1694,16 +1694,16 @@ body.admin-bar .hw-sm--focus {
 }
 
 .hw-sm--focus .hw-sm-overview {
-  max-width: min(56rem, 100%);
+  max-width: min(64rem, 100%);
 }
 
 .hw-sm--focus .hw-sm-guide {
-  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 17.5rem));
-  justify-content: start;
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  justify-content: stretch;
 }
 
 .hw-sm--focus .hw-sm-identity {
-  max-width: min(56rem, 100%);
+  max-width: min(64rem, 100%);
 }
 
 .hw-sm--embedded {
@@ -1728,7 +1728,9 @@ body.admin-bar .hw-sm--focus {
 
 .hw-sm-btn--exit {
   flex: 0 0 auto;
+  flex-shrink: 0;
   font-weight: 750;
+  white-space: nowrap;
 }
 
 .hw-sm-chrome__title {
@@ -1757,7 +1759,7 @@ body.admin-bar .hw-sm--focus {
 
 .hw-sm-focus-layout {
   display: grid;
-  grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
   flex: 1 1 auto;
   min-height: 0;
@@ -1765,8 +1767,8 @@ body.admin-bar .hw-sm--focus {
   overflow: hidden;
 }
 
-.hw-sm--focus.hw-sm--binder-collapsed .hw-sm-focus-layout {
-  grid-template-columns: minmax(0, 1fr);
+.hw-sm--focus.hw-sm--binder-open .hw-sm-focus-layout {
+  grid-template-columns: 15rem minmax(0, 1fr);
 }
 
 .hw-sm-binder-backdrop {
@@ -1774,9 +1776,12 @@ body.admin-bar .hw-sm--focus {
 }
 
 .hw-sm-binder {
+  box-sizing: border-box;
+  width: 15rem;
+  max-width: 15rem;
   border-right: 1px solid var(--hw-sm-line);
-  background: var(--hw-elevated, #fffaf4);
-  padding: 0.75rem 0.65rem 1.5rem;
+  background: color-mix(in srgb, var(--hw-bg, #f7f3ed) 88%, var(--hw-elevated, #fffaf4) 12%);
+  padding: 0.65rem 0.55rem 1.25rem;
   overflow: auto;
   min-height: 0;
   height: 100%;
@@ -1796,12 +1801,12 @@ body.admin-bar .hw-sm--focus {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.55rem;
 }
 
 .hw-sm-binder__label {
   display: block;
-  margin: 0 0.4rem;
+  margin: 0 0.25rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-size: 0.68rem;
@@ -1813,19 +1818,51 @@ body.admin-bar .hw-sm--focus {
   display: none;
 }
 
-.hw-sm-binder .hw-sm-nav {
+.hw-sm-binder .hw-sm-nav,
+.hw-sm-binder__nav {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.hw-sm-binder .hw-sm-nav button {
-  text-align: left;
+.hw-sm-binder .hw-sm-nav button,
+.hw-sm-binder__nav button {
+  appearance: none;
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
   width: 100%;
+  text-align: left;
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--hw-sm-line);
+  border-radius: 8px;
+  border-bottom: 1px solid var(--hw-sm-line);
+  background: var(--hw-sm-control, var(--hw-elevated, #fffaf4));
+  color: var(--hw-sm-ink, #211b16);
+  font: 700 0.84rem/1.2 var(--hw-font-ui, "DM Sans", sans-serif);
+  box-shadow: 0 1px 0 rgba(33, 27, 22, 0.04);
+  cursor: pointer;
+}
+
+.hw-sm-binder .hw-sm-nav button:hover,
+.hw-sm-binder .hw-sm-nav button:focus-visible,
+.hw-sm-binder__nav button:hover,
+.hw-sm-binder__nav button:focus-visible {
+  border-color: var(--hw-sm-ember);
+  color: var(--hw-sm-ember-deep);
+}
+
+.hw-sm-binder .hw-sm-nav button.is-active,
+.hw-sm-binder__nav button.is-active {
+  background: var(--hw-sm-ember);
+  border-color: var(--hw-sm-ember-deep);
+  border-bottom-color: var(--hw-sm-ember-deep);
+  color: #fff;
 }
 
 .hw-sm-hero {
@@ -1839,6 +1876,8 @@ body.admin-bar .hw-sm--focus {
 
 .hw-sm--focus .hw-sm-hero {
   max-width: none;
+  background: transparent;
+  color: var(--hw-sm-ink);
 }
 
 .hw-sm--focus.hw-sm--writing .hw-sm-hero {
@@ -1846,8 +1885,8 @@ body.admin-bar .hw-sm--focus {
 }
 
 .hw-sm--focus .hw-sm-work {
-  max-width: min(52rem, 100%);
-  margin: 0 auto;
+  max-width: min(64rem, 100%);
+  margin: 0;
 }
 
 .hw-sm--focus.hw-sm--writing .hw-sm-work {
@@ -1925,7 +1964,8 @@ body.admin-bar .hw-sm--focus {
   }
 
   .hw-sm-focus-layout,
-  .hw-sm--focus.hw-sm--binder-collapsed .hw-sm-focus-layout {
+  .hw-sm--focus.hw-sm--binder-collapsed .hw-sm-focus-layout,
+  .hw-sm--focus.hw-sm--binder-open .hw-sm-focus-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1953,11 +1993,13 @@ body.admin-bar .hw-sm--focus {
     bottom: 0;
     top: auto;
     width: 100%;
+    max-width: none;
     height: auto;
     max-height: min(70dvh, 28rem);
     border-right: 0;
     border-top: 1px solid var(--hw-sm-line);
     border-radius: 1rem 1rem 0 0;
+    background: var(--hw-elevated, #fffaf4);
     z-index: 18;
     transform: translateY(110%);
     transition: transform 160ms ease;
