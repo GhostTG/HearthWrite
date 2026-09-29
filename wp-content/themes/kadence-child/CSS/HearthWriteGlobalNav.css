@@ -2937,9 +2937,9 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   }
 }
 /* ============================================================
-   iterate J / P-PROFILE-MOBILE #79 - theme-aware header BAR + readable wordmark
-   Restore opaque phone profile bar from theme surface tokens (--hw-fe-bg /
-   --hw-cosmetic-theme-fallback + border/ink). Keep iterate I wordmark color.
+   iterate K / P-PROFILE-MOBILE #79 - transparent header + readable wordmark
+   Keep the profile chrome transparent so the theme wash remains visible.
+   Keep the theme-aware wordmark/icon ink and existing control chrome.
    Do not reintroduce overflow/min-width chrome hacks.
 ============================================================ */
 .hw-site-header.hw-global-nav .hw-global-nav__brand,
@@ -2955,12 +2955,16 @@ body.single-story.hw-global-nav-active #colophon a:hover {
 }
 
 @media (max-width: 720px) {
-  /* Opaque phone chrome on profile — match page pack (dark/light); override transparent bleed */
+  /* Transparent phone header on profile; preserve theme-aware ink over the wash. */
   body.hw-profile-page.hw-global-nav-active .hw-site-header.hw-global-nav,
   body.hw-profile-page.hw-global-nav-active .hw-global-nav {
-    background: var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed)) !important;
-    background-color: var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed)) !important;
-    border-bottom: 1px solid var(--hw-fe-border, rgba(33, 27, 22, 0.12)) !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
   }
 
