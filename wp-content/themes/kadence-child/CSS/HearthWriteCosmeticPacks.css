@@ -713,6 +713,7 @@ body.hw-profile-page.hw-cosmetic-pack--emberline {
     radial-gradient(ellipse 28% 22% at 8% 18%, rgba(201, 114, 79, 0.12), transparent 70%),
     linear-gradient(180deg, #f7f3ed 0%, #f3ebe3 100%);
 }
+body.hw-profile-page.hw-cosmetic-pack--emberline,
 .hw-profile-shell.hw-cosmetic-pack--emberline {
   --hw-fe-bg: #f7f3ed;
   --hw-fe-bg-soft: #f3ebe3;
@@ -740,6 +741,7 @@ body.hw-profile-page.hw-cosmetic-pack--inkline {
     linear-gradient(128deg, transparent 0 79%, #161311 79.1%),
     linear-gradient(180deg, #f7f3ed 0%, #f4efe8 100%);
 }
+body.hw-profile-page.hw-cosmetic-pack--inkline,
 .hw-profile-shell.hw-cosmetic-pack--inkline {
   --hw-fe-bg: #f7f3ed;
   --hw-fe-bg-soft: #f1ebe2;
@@ -769,6 +771,7 @@ body.hw-profile-page.hw-cosmetic-pack--steel-night {
     radial-gradient(ellipse 40% 30% at 92% 0%, rgba(107, 159, 239, 0.12), transparent 58%),
     linear-gradient(180deg, #0b1018 0%, #08090b 100%);
 }
+body.hw-profile-page.hw-cosmetic-pack--steel-night,
 .hw-profile-shell.hw-cosmetic-pack--steel-night {
   --hw-fe-bg: #08090b;
   --hw-fe-bg-soft: #12161e;
@@ -799,6 +802,7 @@ body.hw-profile-page.hw-cosmetic-pack--rose-binding {
     radial-gradient(ellipse 26% 22% at 10% 20%, rgba(212, 160, 171, 0.16), transparent 70%),
     linear-gradient(180deg, #f8f1f3 0%, #f3e8eb 100%);
 }
+body.hw-profile-page.hw-cosmetic-pack--rose-binding,
 .hw-profile-shell.hw-cosmetic-pack--rose-binding {
   --hw-fe-bg: #f7f0f2;
   --hw-fe-bg-soft: #f3e8eb;
@@ -827,6 +831,7 @@ body.hw-profile-page.hw-cosmetic-pack--archive-brass {
     radial-gradient(ellipse 40% 30% at 92% 4%, rgba(196, 165, 116, 0.16), transparent 60%),
     linear-gradient(180deg, #16130f 0%, #0f0d0b 100%);
 }
+body.hw-profile-page.hw-cosmetic-pack--archive-brass,
 .hw-profile-shell.hw-cosmetic-pack--archive-brass {
   --hw-fe-bg: #0f0d0b;
   --hw-fe-bg-soft: #1a1612;
@@ -857,6 +862,7 @@ body.hw-profile-page.hw-cosmetic-pack--first-flame {
     radial-gradient(ellipse 46% 34% at 88% 0%, rgba(232, 165, 75, 0.2), transparent 58%),
     linear-gradient(180deg, #1a140f 0%, #140f0c 100%);
 }
+body.hw-profile-page.hw-cosmetic-pack--first-flame,
 .hw-profile-shell.hw-cosmetic-pack--first-flame {
   --hw-fe-bg: #140f0c;
   --hw-fe-bg-soft: #1c1612;

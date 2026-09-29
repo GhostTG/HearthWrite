@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Hearthwrite global navigation + profile dropdown (sitewide).
  * Premium fantasy-literary chrome — replaces Kadence masthead visually, not structurally.
@@ -1138,7 +1138,7 @@ function hw_render_global_nav() {
                                 </a>
                             </li>
                             <li role="none">
-                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url(trailingslashit($urls['communities']) . '#joined'); ?>" role="menuitem">
+                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url(add_query_arg('tab', 'mine', $urls['communities'])); ?>" role="menuitem">
                                     <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('users', 'hw-global-nav__icon'); ?></span>
                                     <span class="hw-global-nav__dropdown-copy">
                                         <strong><?php esc_html_e('Communities', 'default'); ?></strong>

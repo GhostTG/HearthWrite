@@ -214,13 +214,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         if ($hearth_layout && function_exists('hw_embers_balance')) {
             $embers_balance = (int) hw_embers_balance($uid);
         }
-        $identity_line_reader = ($hearth_layout && function_exists('hw_profile_identity_line'))
-            ? hw_profile_identity_line($uid, true)
-            : '';
-        $identity_line_author = ($hearth_layout && $can_author && function_exists('hw_profile_identity_line'))
-            ? hw_profile_identity_line($uid, false)
-            : '';
-        $hearth_fields = $hearth_layout ? $hearth_fields_early : [];
+                $hearth_fields = $hearth_layout ? $hearth_fields_early : [];
         $hero_stats_picks = ($hearth_layout && function_exists('hw_profile_hero_stats_get'))
             ? hw_profile_hero_stats_get($uid)
             : hw_profile_hero_stats_defaults();
@@ -316,6 +310,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         ?>
                                         <?php echo hw_profile_render_progression_title($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                         <span class="hw-profile__crown" data-hw-mode-pane="author" title="<?php esc_attr_e('Author', 'default'); ?>" aria-hidden="true"<?php echo $is_author_view || $dual_mode ? '' : ' hidden'; ?>><?php echo hw_profile_icon('crown'); // phpcs:ignore ?></span>
+                                        <span class="hw-profile__reader-mark" data-hw-mode-pane="reader" title="<?php esc_attr_e('Reader', 'default'); ?>" aria-hidden="true"<?php echo $is_reader_view || $dual_mode ? '' : ' hidden'; ?>><?php echo hw_profile_icon('book'); // phpcs:ignore ?></span>
                                     </h1>
                                     <p class="hw-profile__handle-row">
                                         <span class="hw-profile__handle">@<?php echo esc_html($user->user_nicename); ?></span>
@@ -323,16 +318,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                             <?php echo esc_html($is_author_view ? __('AUTHOR', 'default') : __('READER', 'default')); ?>
                                         </span>
                                     </p>
-                                    <?php if ($hearth_layout && $identity_line_reader !== '') : ?>
-                                        <p class="hw-profile__identity-line" data-hw-mode-pane="reader"><?php echo esc_html($identity_line_reader); ?></p>
-                                    <?php endif; ?>
-                                    <?php if ($hearth_layout && $can_author && $identity_line_author !== '') : ?>
-                                        <p class="hw-profile__identity-line" data-hw-mode-pane="author"><?php echo esc_html($identity_line_author); ?></p>
-                                    <?php endif; ?>
                                     <p class="hw-profile__meta-row">
-                                        <?php if (!empty($cx['show_location']) && $cx['location'] !== '') : ?>
-                                            <span class="hw-profile__meta"><?php echo hw_profile_icon('pin'); // phpcs:ignore ?> <?php echo esc_html($cx['location']); ?></span>
-                                        <?php endif; ?>
                                         <span class="hw-profile__meta"><?php echo hw_profile_icon('calendar'); // phpcs:ignore ?>
                                             <?php
                                             echo esc_html(sprintf(
@@ -380,7 +366,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                     </div>
                                 <?php endif; ?>
                                 <?php if ($is_self) : ?>
-                                    <button type="button" class="hw-profile__btn hw-profile__btn--customize" data-hw-profile-toggle-customize><?php echo $hearth_layout ? esc_html__('Customize Hearth', 'default') : esc_html__('Edit Profile', 'default'); ?></button>
+                                    <button type="button" class="hw-profile__btn hw-profile__btn--customize" data-hw-profile-toggle-customize><?php if ($hearth_layout) : ?><span class="hw-profile__btn-text hw-profile__btn-text--long"><?php esc_html_e('Customize Hearth', 'default'); ?></span><span class="hw-profile__btn-text hw-profile__btn-text--short"><?php esc_html_e('Customize', 'default'); ?></span><?php else : ?><?php esc_html_e('Edit Profile', 'default'); ?><?php endif; ?></button>
                                     <?php if ($genre_onboard_html !== '') : ?>
                                         <button type="button" class="hw-profile__btn hw-profile__btn--ghost" data-hw-genre-onboard-open><?php esc_html_e('Genre prefs', 'default'); ?></button>
                                     <?php endif; ?>
@@ -466,16 +452,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 <button type="button" class="hw-profile__tab" role="tab" aria-selected="false" data-tab="library"><?php esc_html_e('Library', 'default'); ?></button>
                             <?php endif; ?>
                         </div>
-                        <?php if ($is_self && $daily_total > 0) : ?>
-                            <button type="button" class="hw-profile__quest-chip hw-profile__quest-chip--docked" data-tab-jump="progress">
-                                <?php echo esc_html(sprintf(
-                                    /* translators: 1: done, 2: total */
-                                    __('Daily quests %1$d/%2$d', 'default'),
-                                    $daily_done,
-                                    $daily_total
-                                )); ?><?php echo $daily_done >= $daily_total ? ' ✓' : ''; ?>
-                            </button>
-                        <?php endif; ?>
+                        
                         </div>
 
                         <div class="hw-profile__panel is-active" role="tabpanel" data-panel="overview">
@@ -1094,9 +1071,6 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         <label class="hw-profile__field"><?php esc_html_e('About Me', 'default'); ?>
                                             <textarea name="bio" rows="6" maxlength="600" placeholder="<?php echo esc_attr__('Tell readers who you are…', 'default'); ?>"><?php echo esc_textarea($bio); ?></textarea>
                                         </label>
-                                        <label class="hw-profile__field"><?php esc_html_e('Location', 'default'); ?>
-                                            <input type="text" name="location" maxlength="80" value="<?php echo esc_attr($cx['location']); ?>" />
-                                        </label>
                                         <label class="hw-profile__field"><?php esc_html_e('Currently writing', 'default'); ?>
                                             <input type="text" name="currently_writing" maxlength="120" value="<?php echo esc_attr($cx['currently_writing']); ?>" />
                                         </label>
@@ -1266,7 +1240,6 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                             <legend><?php esc_html_e('About Me Showcase', 'default'); ?></legend>
                                             <label class="hw-profile__switch"><input type="checkbox" name="show_writing" value="1" <?php checked(!empty($cx['show_writing'])); ?> /><span><?php esc_html_e('Writing status (author view)', 'default'); ?></span></label>
                                             <label class="hw-profile__switch"><input type="checkbox" name="show_reading" value="1" <?php checked(!empty($cx['show_reading'])); ?> /><span><?php esc_html_e('Currently reading (public)', 'default'); ?></span></label>
-                                            <label class="hw-profile__switch"><input type="checkbox" name="show_location" value="1" <?php checked(!empty($cx['show_location'])); ?> /><span><?php esc_html_e('Location', 'default'); ?></span></label>
                                             <label class="hw-profile__switch"><input type="checkbox" name="show_social" value="1" <?php checked(!empty($cx['show_social'])); ?> /><span><?php esc_html_e('Social links', 'default'); ?></span></label>
                                             <label class="hw-profile__switch"><input type="checkbox" name="show_shelf" value="1" <?php checked(!empty($cx['show_shelf'])); ?> /><span><?php esc_html_e('Story shelf (author view)', 'default'); ?></span></label>
                                         </fieldset>

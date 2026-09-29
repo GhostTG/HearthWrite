@@ -93,6 +93,9 @@
       if (!needle) {
         folios.forEach(function (folio) {
           folio.hidden = false;
+          if (folio.tagName === 'DETAILS') {
+            folio.open = false;
+          }
           var countEl = folio.querySelector('.hw-gb-count');
           var full = folio.getAttribute('data-count');
           if (countEl && full != null) {
@@ -134,6 +137,9 @@
         });
 
         folio.hidden = shown === 0;
+        if (folio.tagName === 'DETAILS') {
+          folio.open = shown > 0;
+        }
         var countEl = folio.querySelector('.hw-gb-count');
         if (countEl) {
           countEl.textContent = String(shown);
@@ -192,12 +198,28 @@
     }
 
     var active = root.querySelector('.hw-gb-sidebar a.is-active');
-    if (active && typeof active.scrollIntoView === 'function') {
+    var navDrawer = root.querySelector('[data-hw-gb-nav-drawer]');
+
+    function scrollActiveIntoView() {
+      if (!active || typeof active.scrollIntoView !== 'function') {
+        return;
+      }
       try {
         active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       } catch (e) {
         active.scrollIntoView(false);
       }
+    }
+
+    // Nav drawer loads collapsed — only scroll the active topic once the user expands it.
+    if (navDrawer && active) {
+      navDrawer.addEventListener('toggle', function () {
+        if (navDrawer.open) {
+          scrollActiveIntoView();
+        }
+      });
+    } else if (active) {
+      scrollActiveIntoView();
     }
 
     bindLiveSearch(root);

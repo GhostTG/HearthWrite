@@ -500,7 +500,6 @@
     fd.append('nonce', root.getAttribute('data-nonce') || '');
     fd.append('bio', val('bio'));
     fd.append('tagline', val('tagline'));
-    fd.append('location', val('location'));
     fd.append('currently_writing', val('currently_writing'));
     fd.append('banner_source', val('banner_source') || 'none');
     fd.append('banner_preset', val('banner_preset') || '');
@@ -515,7 +514,6 @@
     fd.append('cosmetic_pack', radio('cosmetic_pack') || '');
     fd.append('show_writing', checked('show_writing'));
     fd.append('show_reading', checked('show_reading'));
-    fd.append('show_location', checked('show_location'));
     fd.append('show_social', checked('show_social'));
     fd.append('show_shelf', checked('show_shelf'));
     fd.append('show_progression_title', checked('show_progression_title'));

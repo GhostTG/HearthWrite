@@ -1306,18 +1306,36 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .hw-prog-wall {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* iterate E: cap path modal so close stays reachable on phone */
   .hw-prog-path-modal {
     padding: 0.65rem;
+    padding-top: max(0.65rem, env(safe-area-inset-top, 0px));
+    padding-bottom: max(0.65rem, env(safe-area-inset-bottom, 0px));
+    align-items: start;
+    place-items: start center;
   }
 
   .hw-prog-path-modal__card {
-    max-height: 94vh;
-    padding: 0.95rem;
+    max-height: min(75vh, calc(100dvh - 3.25rem));
+    padding: 0.85rem 0.9rem 0.95rem;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  .hw-prog-path-modal__head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: -0.85rem -0.9rem 0.55rem;
+    padding: 0.75rem 0.9rem 0.65rem;
+    background: inherit;
+    backdrop-filter: blur(8px);
   }
 }
 
