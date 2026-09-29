@@ -75,6 +75,8 @@ add_action('init', static function () {
         return;
     }
     update_option('hw_genre_core_seed_version', $target, false);
+    delete_transient('hw_explore_filter_schema_v1');
+    delete_transient('hw_explore_filter_schema_v2');
 }, 25);
 
 /**
@@ -135,6 +137,7 @@ function hw_register_genre_taxonomy() {
         'hierarchical' => false,
         'rewrite' => ['slug' => 'genre', 'with_front' => false],
     ]);
+    register_taxonomy_for_object_type('genre', 'story');
 }
 add_action('init', 'hw_register_genre_taxonomy', 5);
 
@@ -163,6 +166,7 @@ function hw_register_story_tag_taxonomy() {
         'hierarchical' => false,
         'rewrite' => ['slug' => 'story-tag', 'with_front' => false],
     ]);
+    register_taxonomy_for_object_type('story_tag', 'story');
 }
 add_action('init', 'hw_register_story_tag_taxonomy', 5);
 
@@ -190,6 +194,7 @@ function hw_register_story_status_taxonomy() {
         'hierarchical' => false,
         'rewrite' => ['slug' => 'story-status', 'with_front' => false],
     ]);
+    register_taxonomy_for_object_type('story_status', 'story');
 }
 add_action('init', 'hw_register_story_status_taxonomy', 5);
 
@@ -673,6 +678,8 @@ add_action('init', static function () {
         return;
     }
     update_option('hw_story_tag_category_seed_version', $target_version, false);
+    delete_transient('hw_explore_filter_schema_v1');
+    delete_transient('hw_explore_filter_schema_v2');
 }, 26);
 
 function hw_story_compute_updates_per_week($story_id, $window_days = 60) {
