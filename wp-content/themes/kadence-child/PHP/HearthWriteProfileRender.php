@@ -314,7 +314,12 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                     </h1>
                                     <p class="hw-profile__handle-row">
                                         <span class="hw-profile__handle">@<?php echo esc_html($user->user_nicename); ?></span>
-                                        <span class="hw-profile__meta hw-profile__meta--joined"><?php echo hw_profile_icon('calendar'); // phpcs:ignore ?>
+                                        <span class="hw-profile__role-pill hw-profile__role-pill--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?>" data-hw-role-pill>
+                                            <?php echo esc_html($is_author_view ? __('AUTHOR', 'default') : __('READER', 'default')); ?>
+                                        </span>
+                                    </p>
+                                    <p class="hw-profile__meta-row">
+                                        <span class="hw-profile__meta"><?php echo hw_profile_icon('calendar'); // phpcs:ignore ?>
                                             <?php
                                             echo esc_html(sprintf(
                                                 /* translators: %s: month year */
