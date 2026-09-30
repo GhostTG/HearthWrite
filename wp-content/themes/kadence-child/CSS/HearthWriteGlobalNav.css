@@ -2693,7 +2693,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   :root {
     --hw-global-nav-h: 56px;
     --hw-phone-top-h: 56px;
-    --hw-phone-tab-h: calc(4.35rem + env(safe-area-inset-bottom, 0px));
+    --hw-phone-tab-h: calc(4.55rem + env(safe-area-inset-bottom, 0px));
     --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
   }
 
@@ -2771,16 +2771,17 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     z-index: 12010;
     left: 0;
     right: 0;
-    bottom: 0; /* flush — no dead gap under bar (safe-area via padding) */
+    bottom: 0; /* flush to bottom + safe-area via padding — no dead gap */
     width: auto;
     height: auto;
-    min-height: calc(4.15rem + env(safe-area-inset-bottom, 0px));
+    min-height: calc(4.35rem + env(safe-area-inset-bottom, 0px));
     margin: 0;
-    padding: 1.05rem max(0.35rem, env(safe-area-inset-left, 0px)) calc(0.4rem + env(safe-area-inset-bottom, 0px)) max(0.35rem, env(safe-area-inset-right, 0px));
+    /* Top pad clears the continuous center scoop; side pad is safe-area only (edge-flush dock) */
+    padding: 1.35rem max(0.15rem, env(safe-area-inset-left, 0px)) calc(0.32rem + env(safe-area-inset-bottom, 0px)) max(0.15rem, env(safe-area-inset-right, 0px));
     box-sizing: border-box;
     align-items: flex-end;
     justify-content: space-around;
-    gap: 0.1rem;
+    gap: 0.08rem;
     background: transparent;
     background-color: transparent;
     background-image: none;
@@ -2790,22 +2791,10 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     font-family: var(--hw-fe-font-ui, "DM Sans", system-ui, sans-serif);
   }
 
-  /* Center scoop bump — same fill as dock plate; merges into bar top edge */
+  /* Iterate F: no separate circular bump — scoop lives in the single ::before mask path */
   .hw-phone-tabbar::after {
-    display: block;
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 0.55rem);
-    transform: translateX(-50%);
-    width: 4.1rem;
-    height: 4.1rem;
-    border-radius: 50%;
-    z-index: 0;
-    pointer-events: none;
-    background: var(--hw-fe-panel-solid, var(--hw-fe-elevated, #2e1d15));
-    background-color: var(--hw-fe-panel-solid, var(--hw-fe-elevated, #2e1d15));
-    box-shadow: 0 -4px 14px rgba(12, 6, 3, 0.22);
+    display: none;
+    content: none;
   }
 
   body.hw-global-nav-active .site-footer,
@@ -3156,27 +3145,33 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     color: #fff;
   }
 
-  /* Studio center — scooped dock (iterate E): solid opaque plate + circular scoop bump (::after).
-     Rejects Batch D SVG mask (bar clipped / icons floated / content showed through). */
+  /* Studio center — iterate F continuous scooped dock (single SVG mask silhouette).
+     Edge-to-edge + flush bottom; bar material flows into center hump (architecture ref).
+     Rejects iterate E plate + separate circular bump; keeps Batch D scoop idea without floating side insets. */
   .hw-phone-tabbar::before {
     content: "";
     position: absolute;
-    left: max(0.4rem, env(safe-area-inset-left, 0px));
-    right: max(0.4rem, env(safe-area-inset-right, 0px));
+    left: 0;
+    right: 0;
+    top: 0;
     bottom: 0;
-    top: auto;
-    height: calc(3.55rem + env(safe-area-inset-bottom, 0px));
     z-index: 0;
     pointer-events: none;
     background: var(--hw-fe-panel-solid, var(--hw-fe-elevated, #2e1d15));
     background-color: var(--hw-fe-panel-solid, var(--hw-fe-elevated, #2e1d15));
-    border: 1px solid color-mix(in srgb, var(--hw-fe-border, rgba(33, 27, 22, 0.14)) 70%, transparent);
-    border-radius: 1.35rem 1.35rem 0 0;
-    box-shadow:
-      0 -8px 28px rgba(12, 6, 3, 0.28),
-      inset 0 1px 0 color-mix(in srgb, #fff 14%, transparent);
-    -webkit-mask-image: none;
-    mask-image: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    /* drop-shadow follows masked alpha so silhouette stays one shape */
+    filter: drop-shadow(0 -6px 20px rgba(12, 6, 3, 0.34));
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2088'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2034%20H140%20C152%2034%20162%205%20195%205%20C228%205%20238%2034%20250%2034%20H390%20V88%20H0%20Z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2088'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2034%20H140%20C152%2034%20162%205%20195%205%20C228%205%20238%2034%20250%2034%20H390%20V88%20H0%20Z'/%3E%3C/svg%3E");
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center bottom;
+    mask-position: center bottom;
   }
 
   .hw-phone-tab {
@@ -3188,27 +3183,27 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     position: relative;
     overflow: visible;
     justify-content: flex-end;
-    gap: 0.18rem;
+    gap: 0.12rem;
     padding-top: 0;
     padding-bottom: 0.28rem;
     z-index: 2;
   }
 
-  /* Well unused — scoop bump is .hw-phone-tabbar::after */
+  /* Well unused — continuous scoop is the ::before mask path */
   .hw-phone-tab__studio-well {
     display: none !important;
   }
 
   .hw-phone-tab__studio-orb {
-    position: relative;
-    left: auto;
-    top: auto;
-    transform: none;
+    position: absolute;
+    left: 50%;
+    top: 0.05rem;
+    transform: translateX(-50%);
     display: grid;
     place-items: center;
-    width: 2.9rem;
-    height: 2.9rem;
-    margin: -1.5rem auto 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
     flex: 0 0 auto;
     border-radius: 999px;
     background: radial-gradient(
@@ -3239,14 +3234,14 @@ body.single-story.hw-global-nav-active #colophon a:hover {
 
   .hw-phone-tab__icon--studio,
   .hw-phone-tab--studio .hw-icon {
-    width: 1.58rem;
-    height: 1.58rem;
+    width: 1.5rem;
+    height: 1.5rem;
     color: #fff;
   }
 
   .hw-phone-tab--studio > span:last-child {
     margin-top: 0;
-    padding-top: 0;
+    padding-top: 2.85rem; /* room for absolute orb nesting in scoop */
     font-weight: 700;
     font-size: 0.68rem;
     line-height: 1.1;
