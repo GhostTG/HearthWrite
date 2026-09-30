@@ -47,6 +47,12 @@
 /wp-content/debug.log
 /wp-content/index.php
 
+# Root-level agent/browser scratch (NOT the WP uploads dir above).
+# Holds throwaway Chrome user-data-dirs, screenshots, and grep dumps.
+# Note: leading slash is required — `/wp-content/uploads/` above does not
+# match this path, which is why it kept showing up in git status.
+/uploads/
+
 # OS / editor
 Thumbs.db
 .DS_Store
@@ -65,6 +71,8 @@ Thumbs.db
 
 # Vite island build output
 /wp-content/themes/kadence-child/app/
+# Dated app/ snapshots (regenerable from source via the Vite build)
+/wp-content/themes/kadence-child/app.bak*/
 
 # Composer (dev tooling only; composer.lock IS committed)
 /vendor/

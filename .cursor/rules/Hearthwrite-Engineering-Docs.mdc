@@ -61,6 +61,8 @@ These `.cursor/rules/*.mdc` files are active—follow them on every task:
 | `Hearthwrite-CSS-Standards.mdc` | Scoped CSS, theme, responsiveness |
 | `Hearthwrite-Design-Precedence.mdc` | Brand locks beat generic frontend/UI skills |
 | `Hearthwrite-Recraft-Visuals.mdc` | CSS/geometric mockups by default; Recraft only when explicitly requested |
+| `Hearthwrite-Visual-Verification.mdc` | No PowerShell pixel loops; DOM measurement + correct-viewport captures |
+| `Hearthwrite-Context-Economy.mdc` | Ranged reads over whole-file dumps; never `git checkout --` own work |
 | `graphify.mdc` | Graph-first orientation when `graphify-out/` exists |
 | `Hearthwrite-Engineering-Docs.mdc` | This index (docs + skills + subagents) |
 

@@ -1,0 +1,36 @@
+---
+description: Keep agent turns cheap — ranged reads, no self-destructive revert loops
+alwaysApply: true
+---
+
+# Agent context & revision economy (Hearthwrite)
+
+This repo is large (`HearthWriteGlobalNav.css` is ~2,938 lines; the PHP nav file ~1,338).
+Unbounded reads and redo loops make simple tasks slow. Rules:
+
+## Read narrowly
+
+- **Never** read a whole file over ~400 lines. Use `graphify query` / `explain` first, then
+  `Read` with `offset`/`limit` around the known region.
+- Prefer `Grep` to locate a symbol, then read ±40 lines.
+- Do not re-read the same file region across turns; keep the ranges you already have.
+
+## Verify, don't sprawl
+
+- Batch independent measurement calls into one turn instead of a navigate → eval → screenshot
+  → eval → screenshot loop.
+- When a browser capture is unreliable, fix the capture (see
+  `Hearthwrite-Visual-Verification.mdc`) instead of adding more probes.
+
+## Protect in-flight work
+
+- **Never** run `git checkout -- <file>` (or `git restore`) on your own edits because the user
+  rejected a pass. That discards work and forces a full re-exploration.
+- Use `git stash push -m "<msg>" -- <path>` so the attempt stays recoverable, or work on a
+  branch.
+- On rejection, diff what changed, state the specific regression, and correct it in place.
+
+## Scope of edits
+
+- Touch the smallest set of files that resolves the request. The 2026-09-30 pass edited two
+  CSS files and left the surface worse; a single scoped block beat a broad rewrite.
