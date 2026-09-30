@@ -720,7 +720,7 @@ body.hw-arena-page .entry-content {
     position: static; /* glass abs-pos against .hw-arena__hero (just above invite) */
     z-index: 2;
     margin-bottom: 0.15rem;
-    /* height follows title/lede — no min-height band under short copy */
+    /* height follows title/lede ï¿½ no min-height band under short copy */
     /* no padding-right on chrome â€” only title/lede clear the glass */
     overflow: visible; /* glass may extend near tabs as bg prop; tabs z=6 above */
   }
@@ -2198,3 +2198,73 @@ body.hw-arena-page .entry-content {
   }
 }
 
+
+/* Batch D: Write invitation chrome + sticky prompt body */
+.hw-arena__invite-kicker {
+  margin: 0 0 0.2rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 750;
+  color: var(--hw-arena-flame);
+}
+.hw-arena__title--invite { font-style: italic; }
+.hw-arena-write__chip-prompt-title {
+  margin: 0;
+  font-family: var(--hw-arena-font-display);
+  font-size: 0.98rem;
+  font-style: italic;
+  font-weight: 600;
+  color: var(--hw-arena-ink);
+  line-height: 1.25;
+}
+.hw-arena-write__chip-body,
+.hw-arena-write__chip-body p {
+  margin: 0.25rem 0 0;
+  font-family: var(--hw-arena-font-body);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--hw-arena-soft);
+  font-style: normal;
+  font-weight: 400;
+}
+.hw-arena-write__chip-body p:last-child { margin-bottom: 0; }
+
+@media (max-width: 720px) {
+  .hw-arena[data-view="write"] .hw-arena__chrome {
+    position: sticky;
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
+    z-index: 7;
+    background: color-mix(in srgb, var(--hw-arena-card, var(--hw-fe-elevated, #fcfaf7)) 92%, transparent);
+    backdrop-filter: blur(8px);
+    padding-bottom: 0.35rem;
+  }
+  .hw-arena-write__chip {
+    display: grid !important;
+    gap: 0.2rem;
+    position: sticky;
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px) + 3.35rem);
+    z-index: 6;
+    margin: 0 0 0.65rem;
+    padding: 0.55rem 0.75rem 0.6rem;
+    border-radius: 12px;
+    border: 1px solid var(--hw-arena-line);
+    background: color-mix(in srgb, var(--hw-arena-card) 94%, var(--hw-arena-flame) 6%);
+    box-shadow: var(--hw-fe-shadow-sm, 0 4px 14px rgba(36, 33, 29, 0.06));
+    max-height: min(38vh, 12.5rem);
+    overflow: auto;
+  }
+  .hw-arena-write__chip .hw-arena-write__kicker { margin: 0; font-size: 0.65rem; }
+  .hw-arena-write__prompt { display: none; }
+  .hw-arena-write__toolbar-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem;
+  }
+  .hw-arena-write__toolbar-actions .hw-arena-btn {
+    width: 100%;
+    min-height: 2.55rem;
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
+}

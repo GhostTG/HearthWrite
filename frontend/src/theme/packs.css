@@ -8,6 +8,7 @@
  * midnight — black ink + steel blue
  * parchment — warm charcoal + brass
  */
+html[data-hw-theme="ember"][data-hw-scheme="dark"],
 html[data-hw-theme="cinder"] {
   --hw-bg: #1f140f;
   --hw-bg-soft: #2a1810;

@@ -770,3 +770,33 @@ body.hw-settings-page article.page {
     max-width: 4.85rem;
   }
 }
+
+.hw-settings__genre-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.hw-settings__genre {
+  min-height: 2.4rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--hw-fe-border, #e4ded4);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.hw-settings__genre.is-selected,
+.hw-settings__genre[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--hw-nav-flame, #b85c3a);
+  color: #fff;
+}
+
+.hw-settings__genre:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

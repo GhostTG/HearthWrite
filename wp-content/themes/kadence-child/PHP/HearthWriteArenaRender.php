@@ -300,6 +300,7 @@ function hw_arena_shortcode($atts = []) {
     $write_url = add_query_arg('hw_arena_view', 'write', hw_arena_url());
     $archive_url = add_query_arg('hw_arena_view', 'archive', hw_arena_url());
     $hub_url = hw_arena_url();
+    $prompt = function_exists('hw_arena_get_active_prompt') ? hw_arena_get_active_prompt() : null;
     $body = hw_arena_render_view_body($view, [
         'sort' => isset($_GET['hw_arena_sort']) ? sanitize_key(wp_unslash((string) $_GET['hw_arena_sort'])) : '',
         'page' => isset($_GET['hw_arena_page']) ? absint($_GET['hw_arena_page']) : 0,
@@ -312,8 +313,13 @@ function hw_arena_shortcode($atts = []) {
         <div class="hw-arena" data-hw-arena data-view="<?php echo esc_attr($view); ?>">
         <header class="hw-arena__hero">
             <div class="hw-arena__chrome">
-                <h1 class="hw-arena__title"><?php esc_html_e('Weekly Prompt', 'default'); ?></h1>
-                <p class="hw-arena__lede"><?php esc_html_e('Answer the week’s invitation. Vote on fellow writers. Earn Wanderer XP and Weekly Prompt badges.', 'default'); ?></p>
+                <?php if ($view === 'write' && $prompt instanceof WP_Post): ?>
+                    <p class="hw-arena__invite-kicker"><?php esc_html_e('This week’s invitation', 'default'); ?></p>
+                    <h1 class="hw-arena__title hw-arena__title--invite"><?php echo esc_html(get_the_title($prompt)); ?></h1>
+                <?php else: ?>
+                    <h1 class="hw-arena__title"><?php esc_html_e('Weekly Prompt', 'default'); ?></h1>
+                    <p class="hw-arena__lede"><?php esc_html_e('Answer the week’s invitation. Vote on fellow writers. Earn Wanderer XP and Weekly Prompt badges.', 'default'); ?></p>
+                <?php endif; ?>
                 <?php echo hw_arena_render_header_hourglass('', 'hero'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             </div>
             <nav class="hw-arena__tabs" aria-label="<?php esc_attr_e('Weekly Prompt sections', 'default'); ?>">
@@ -977,7 +983,8 @@ function hw_arena_render_write_panel($prompt, $meta, $mine) {
              data-frozen="<?php echo $frozen ? '1' : '0'; ?>">
                 <div class="hw-arena-write__chip">
             <p class="hw-arena-write__kicker"><?php esc_html_e('This week’s invitation', 'default'); ?></p>
-            <strong class="hw-arena-write__chip-title"><?php echo esc_html(get_the_title($prompt)); ?></strong>
+            <p class="hw-arena-write__chip-prompt-title"><?php echo esc_html(get_the_title($prompt)); ?></p>
+            <div class="hw-arena-write__chip-title hw-arena-write__chip-body"><?php echo wp_kses_post(wpautop($prompt->post_content)); ?></div>
             <?php if (!empty($meta['ends_at'])): ?>
                 <span class="hw-arena-write__chip-meta"><?php echo esc_html(hw_arena_ends_in_label((string) $meta['ends_at']) ?: sprintf(__('Deadline: %s', 'default'), $meta['ends_at'])); ?></span>
             <?php endif; ?>
@@ -986,6 +993,10 @@ function hw_arena_render_write_panel($prompt, $meta, $mine) {
             <p class="hw-arena-write__kicker"><?php esc_html_e('This week’s invitation', 'default'); ?></p>
             <h2><?php echo esc_html(get_the_title($prompt)); ?></h2>
             <div class="hw-arena-write__body"><?php echo wp_kses_post(wpautop($prompt->post_content)); ?></div>
+            <?php if (!empty($meta['ends_at'])): ?>
+                <p class="hw-arena-write__deadline"><?php echo esc_html(hw_arena_ends_in_label((string) $meta['ends_at']) ?: sprintf(__('Deadline: %s', 'default'), $meta['ends_at'])); ?></p>
+            <?php endif; ?>
+        </div>
             <?php if (!empty($meta['ends_at'])): ?>
                 <p class="hw-arena-write__deadline"><?php echo esc_html(hw_arena_ends_in_label((string) $meta['ends_at']) ?: sprintf(__('Deadline: %s', 'default'), $meta['ends_at'])); ?></p>
             <?php endif; ?>
@@ -1013,7 +1024,7 @@ function hw_arena_render_write_panel($prompt, $meta, $mine) {
                     </div>
                     <div class="hw-arena-write__toolbar-actions">
                         <button type="button" class="hw-arena-btn hw-arena-btn--ghost" data-hw-arena-save><?php esc_html_e('Save draft', 'default'); ?></button>
-                        <button type="submit" class="hw-arena-btn hw-arena-btn--primary" data-hw-arena-submit><?php esc_html_e('Submit to Weekly Prompt', 'default'); ?></button>
+                        <button type="submit" class="hw-arena-btn hw-arena-btn--primary" data-hw-arena-submit><?php esc_html_e('Submit', 'default'); ?></button>
                     </div>
                 </div>
                 <p class="hw-arena-write__hint"><?php echo esc_html(sprintf(__('%1$d–%2$d words. One published entry per prompt — submit freezes your text.', 'default'), (int) $cfg['min_words'], (int) $cfg['max_words'])); ?></p>

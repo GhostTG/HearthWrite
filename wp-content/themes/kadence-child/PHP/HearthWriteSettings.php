@@ -659,6 +659,7 @@ if (!function_exists('hw_settings_shortcode')) {
         $uid = get_current_user_id();
         $user = get_userdata($uid);
         $current = function_exists('hw_ui_theme_get') ? hw_ui_theme_get($uid) : 'ember';
+        if ($current === 'cinder') { $current = 'ember'; }
         $catalog = function_exists('hw_ui_theme_catalog') ? hw_ui_theme_catalog() : [];
         $privacy = hw_account_privacy_get($uid);
         $status = hw_account_status($uid);
@@ -743,6 +744,10 @@ if (!function_exists('hw_settings_shortcode')) {
                         <strong><?php esc_html_e('Privacy', 'default'); ?></strong>
                         <small><?php esc_html_e('Profile & reading content', 'default'); ?></small>
                     </a>
+                    <a class="hw-settings__rail-link" href="#genres" data-hw-settings-nav="genres">
+                        <strong><?php esc_html_e('Genre preferences', 'default'); ?></strong>
+                        <small><?php esc_html_e('Shelves that shape discovery', 'default'); ?></small>
+                    </a>
                     <a class="hw-settings__rail-link" href="#notifications" data-hw-settings-nav="notifications">
                         <strong><?php esc_html_e('Notifications', 'default'); ?></strong>
                         <small><?php esc_html_e('Inbox & email toggles', 'default'); ?></small>
@@ -751,9 +756,9 @@ if (!function_exists('hw_settings_shortcode')) {
                         <strong><?php esc_html_e('Data & safety', 'default'); ?></strong>
                         <small><?php esc_html_e('Pause, export, delete', 'default'); ?></small>
                     </a>
-                    <a class="hw-settings__rail-link" href="<?php echo esc_url($profile_url . '#customize'); ?>">
+                    <a class="hw-settings__rail-link" href="<?php echo esc_url($profile_url); ?>">
                         <strong><?php esc_html_e('Public profile', 'default'); ?></strong>
-                        <small><?php esc_html_e('Customize Hearth', 'default'); ?></small>
+                        <small><?php esc_html_e('Open your Hearth', 'default'); ?></small>
                     </a>
                     <a class="hw-settings__rail-link" href="<?php echo esc_url($notif_url); ?>">
                         <strong><?php esc_html_e('Inbox', 'default'); ?></strong>
@@ -765,7 +770,7 @@ if (!function_exists('hw_settings_shortcode')) {
                     <section class="hw-settings__panel" id="appearance" data-hw-settings-panel="appearance">
                         <div class="hw-settings__panel-head">
                             <h2><?php esc_html_e('Site appearance', 'default'); ?></h2>
-                            <p><?php esc_html_e('Colors the whole site while you are logged in. The nav bar switches Ember and Cinder; Midnight and Parchment stay here. Guests remember that pair in a cookie.', 'default'); ?></p>
+                            <p><?php esc_html_e('Colors the whole site while you are logged in. Each appearance has a light and dark twin — the header toggle keeps your current theme and only flips light/dark. Cinder now lives inside Ember as its dark mode.', 'default'); ?></p>
                         </div>
 
                         <form class="hw-settings__appearance-form" data-hw-settings-appearance>
@@ -992,6 +997,65 @@ if (!function_exists('hw_settings_shortcode')) {
                                     <?php hw_settings_render_field_msg('content'); ?>
                                 </div>
                             </form>
+                        </div>
+                    </section>
+
+                    
+                    <section class="hw-settings__panel" id="genres" data-hw-settings-panel="genres" hidden>
+                        <div class="hw-settings__panel-head">
+                            <h2><?php esc_html_e('Genre preferences', 'default'); ?></h2>
+                            <p><?php esc_html_e('Pick up to three shelves. Reset clears them so discovery starts fresh.', 'default'); ?></p>
+                        </div>
+                        <div class="hw-settings__card" data-hw-settings-genres data-hw-genre-max="3">
+                            <?php
+                            $genre_saved = function_exists('hw_profile_reader_genre_prefs')
+                                ? hw_profile_reader_genre_prefs($uid)
+                                : [];
+                            $genre_terms = function_exists('hw_homepage_genre_entry_tiles') ? hw_homepage_genre_entry_tiles(12) : [];
+                            if (!$genre_terms && function_exists('hw_collections_genre_slugs_ordered')) {
+                                foreach (hw_collections_genre_slugs_ordered() as $bucket) {
+                                    $genre_terms[] = [
+                                        'slug' => sanitize_key((string) $bucket),
+                                        'name' => function_exists('hw_collections_genre_label')
+                                            ? hw_collections_genre_label($bucket)
+                                            : ucwords(str_replace('_', ' ', (string) $bucket)),
+                                    ];
+                                }
+                            }
+                            ?>
+                            <?php if ($genre_terms) : ?>
+                                <div class="hw-settings__genre-grid" role="group" aria-label="<?php esc_attr_e('Genre preferences', 'default'); ?>">
+                                    <?php foreach ($genre_terms as $term) :
+                                        $slug = sanitize_key((string) ($term['slug'] ?? ''));
+                                        if ($slug === '') {
+                                            continue;
+                                        }
+                                        $on = in_array($slug, $genre_saved, true);
+                                        ?>
+                                        <button
+                                            type="button"
+                                            class="hw-settings__genre<?php echo $on ? ' is-selected' : ''; ?>"
+                                            data-hw-settings-genre="<?php echo esc_attr($slug); ?>"
+                                            aria-pressed="<?php echo $on ? 'true' : 'false'; ?>"
+                                        ><?php echo esc_html((string) ($term['name'] ?? $slug)); ?></button>
+                                    <?php endforeach; ?>
+                                </div>
+                                <p class="hw-settings__hint" data-hw-settings-genre-count>
+                                    <?php echo esc_html(sprintf(
+                                        /* translators: 1: selected count, 2: max */
+                                        __('%1$d of %2$d selected', 'default'),
+                                        count($genre_saved),
+                                        3
+                                    )); ?>
+                                </p>
+                                <div class="hw-settings__actions">
+                                    <button type="button" class="hw-settings__btn hw-settings__btn--primary" data-hw-settings-genre-save><?php esc_html_e('Save genre preferences', 'default'); ?></button>
+                                    <button type="button" class="hw-settings__btn hw-settings__btn--ghost" data-hw-settings-genre-reset><?php esc_html_e('Reset', 'default'); ?></button>
+                                    <?php hw_settings_render_field_msg('genres'); ?>
+                                </div>
+                            <?php else : ?>
+                                <p class="hw-settings__hint"><?php esc_html_e('Genre shelves are not available yet.', 'default'); ?></p>
+                            <?php endif; ?>
                         </div>
                     </section>
 
