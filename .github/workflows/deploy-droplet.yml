@@ -84,10 +84,13 @@ jobs:
             exit 1
           fi
           git checkout main
+          # Droplet checkout can accumulate dirty tracked assets (binary/line-ending
+          # drift). Discard them so a clean fast-forward can proceed; never leave
+          # divergent commits — ff-only below still enforces ancestry.
           if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-            echo "Refusing deploy: tracked files on the droplet differ from HEAD." >&2
+            echo "Discarding dirty tracked files on droplet before fast-forward:" >&2
             git status --short --untracked-files=no >&2
-            exit 1
+            git reset --hard HEAD
           fi
           if ! git merge-base --is-ancestor HEAD "${sha}"; then
             echo "Refusing deploy: droplet main ($(git rev-parse --short HEAD)) is not an ancestor of ${sha}." >&2
