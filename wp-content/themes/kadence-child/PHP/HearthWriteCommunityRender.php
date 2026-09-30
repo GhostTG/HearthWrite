@@ -397,25 +397,6 @@ if (!function_exists('hw_community_render_topics_panel')) {
         }
 
         $banner_url = '';
-        $genre_slug = '';
-        if ($scope_type === 'genre') {
-            $term = get_term($scope_id);
-            if ($term && !is_wp_error($term)) {
-                $genre_slug = (string) $term->slug;
-            }
-        }
-        if (function_exists('hw_community_asset_url') && !$is_platform && !$comments_only && !$compact) {
-            if ($scope_type === 'story' && function_exists('hw_community_story_banner_url')) {
-                $banner_url = hw_community_story_banner_url($scope_id);
-            } elseif ($genre_slug !== '' && function_exists('hw_community_room_art_for_key')) {
-                $banner_url = hw_community_room_art_for_key($genre_slug);
-            } else {
-                $banner_url = hw_community_asset_url('hw-communities-story-tab-wash.webp')
-                    ?: (function_exists('hw_community_room_art_for_key')
-                        ? hw_community_room_art_for_key('hearth')
-                        : hw_community_asset_url('hw-room-wash-hearth-study.webp'));
-            }
-        }
         $suggestion_total = ($is_platform && function_exists('hw_suggestions_count_topics'))
             ? hw_suggestions_count_topics($filter_tag)
             : 0;

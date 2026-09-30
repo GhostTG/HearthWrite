@@ -205,11 +205,6 @@ if (!function_exists('hw_homepage_prepare_react_island_assets')) {
 
         wp_register_script('hw-home-boot', false, [], null, true);
         wp_enqueue_script('hw-home-boot');
-        $grain_rel = 'assets/backgrounds/hw-home-watercolor-grain-ember-v13c.webp';
-        $grain_uri = '';
-        if (function_exists('kchw_hw_child_asset_uri') && is_readable(get_stylesheet_directory() . '/' . $grain_rel)) {
-            $grain_uri = kchw_hw_child_asset_uri($grain_rel);
-        }
         $nav_urls = function_exists('hw_global_nav_urls') ? hw_global_nav_urls() : [];
         $boot = [
             'restHome' => rest_url('hw/v1/home'),
@@ -218,7 +213,6 @@ if (!function_exists('hw_homepage_prepare_react_island_assets')) {
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('hw_story_nonce'),
             'assetBase' => function_exists('hw_frontend_app_uri') ? hw_frontend_app_uri() : '',
-            'heroGrain' => $grain_uri,
             'homeUrl' => home_url('/'),
             'exploreUrl' => !empty($nav_urls['explore']) ? (string) $nav_urls['explore'] : home_url('/explore/'),
             'studioUrl' => function_exists('hw_global_nav_write_url')

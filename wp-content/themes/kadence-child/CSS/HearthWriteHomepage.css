@@ -3306,26 +3306,11 @@ body.hw-homepage-bleed .hw-homepage-shell--v11{
 }
 
 /* ============================================================
-   Hearth Wash — homepage atmosphere experiment
+   D2 Quiet hearth flanks — homepage atmosphere
    Continuous plate + veil live in HearthWriteSidePanels.css.
    This block: transparent chrome so plate shows through, and
    solid UI so features keep priority over atmosphere.
-   Off by default. Enable: define HW_HOME_HEARTH_WASH true in wp-config.
    ============================================================ */
-
-/* Let the wash plate show through — no opaque void slab over art */
-body.hw-hearth-wash-home.hw-homepage-bleed .site,
-body.hw-hearth-wash-home.hw-homepage-bleed main,
-body.hw-hearth-wash-home.hw-homepage-bleed .site-main,
-body.hw-hearth-wash-home.hw-homepage-bleed .content-area,
-body.hw-hearth-wash-home.hw-homepage-bleed .entry-content,
-body.hw-hearth-wash-home.hw-homepage-bleed .entry-content-wrap,
-body.hw-hearth-wash-home.hw-homepage-bleed .hw-homepage-outer,
-body.hw-hearth-wash-home.hw-homepage-bleed .hw-homepage-outer--hearth-wash,
-body.hw-hearth-wash-home.hw-homepage-bleed .site-main article:not(.hw-featured-final-card):not(.hw-home-gem-panel),
-body.hw-hearth-wash-home.hw-homepage-bleed main article:not(.hw-featured-final-card):not(.hw-home-gem-panel){
-  background:transparent!important;
-}
 
 /* D2 Quiet hearth flanks — transparent chrome only (not story cards) */
 body.hw-hearth-flanks-home.hw-homepage-bleed .site,
@@ -3382,27 +3367,11 @@ body.hw-hearth-flanks-home .hw-homepage-shell--v11 .hw-home-section-trending .hw
 }
 
 /* Soft ember under body only (fallback + warmth under plate) */
-body.hw-hearth-wash-home.hw-homepage-bleed{
-  background:var(--hw-ember-bg)!important;
-  background-color:var(--hw-canvas-surface, #0a0a0a)!important;
-  background-attachment:fixed!important;
-}
-
 body.hw-hearth-flanks-home.hw-homepage-bleed{
   /* Homepage canvas + plate/veil supply atmosphere */
   background:var(--hw-ember-bg)!important;
   background-color:var(--hw-canvas-surface, #0a0a0a)!important;
   background-attachment:fixed!important;
-}
-
-body.hw-hearth-wash-home.hw-homepage-bleed .site-header,
-body.hw-hearth-wash-home.hw-homepage-bleed #masthead,
-body.hw-hearth-wash-home.hw-homepage-bleed .site-header-wrap,
-body.hw-hearth-wash-home.hw-homepage-bleed .site-main-header-wrap,
-body.hw-hearth-wash-home.hw-homepage-bleed .site-header-row-container,
-body.hw-hearth-wash-home.hw-homepage-bleed .site-header-row-container-inner{
-  background:color-mix(in srgb, var(--hw-bg, #0f0a08) 92%, transparent)!important;
-  background-attachment:scroll!important;
 }
 
 body.hw-hearth-flanks-home.hw-homepage-bleed .site-header,
@@ -3413,130 +3382,6 @@ body.hw-hearth-flanks-home.hw-homepage-bleed .site-header-row-container,
 body.hw-hearth-flanks-home.hw-homepage-bleed .site-header-row-container-inner{
   background:color-mix(in srgb, var(--hw-bg, #0f0a08) 92%, transparent)!important;
   background-attachment:scroll!important;
-}
-
-.hw-homepage-outer--hearth-wash > .hw-homepage-shell{
-  position:relative;
-  z-index:1;
-}
-
-/* Frosted glass surfaces — slight wash bleed, assets stay crisp
-   (high-alpha charcoal + light backdrop blur; covers/images stay opaque) */
-body.hw-hearth-wash-home .hw-homepage-shell--v11{
-  --hw-glass-fill:linear-gradient(180deg, rgba(var(--hw-card-2-rgb), 0.88) 0%, rgba(var(--hw-card-rgb), 0.92) 100%);
-  --hw-glass-fill-soft:linear-gradient(180deg, rgba(var(--hw-card-2-rgb), 0.82) 0%, rgba(var(--hw-card-rgb), 0.88) 100%);
-  --hw-glass-blur:blur(10px) saturate(1.08);
-  --hw-glass-edge:0 0 0 1px rgba(var(--hw-gold-rgb),  0.16) inset, 0 1px 0 rgba(var(--hw-text-rgb),  0.06) inset;
-}
-
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-featured-final-card{
-  background:var(--hw-glass-fill)!important;
-  -webkit-backdrop-filter:var(--hw-glass-blur);
-  backdrop-filter:var(--hw-glass-blur);
-  box-shadow:0 22px 50px rgba(0,0,0,.55), var(--hw-glass-edge);
-}
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-featured-final-card.is-active{
-  background:linear-gradient(180deg, rgba(var(--hw-card-2-rgb), 0.9) 0%, rgba(var(--hw-bg-deep-rgb), 0.94) 100%)!important;
-  opacity:1;
-}
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-featured-final--cinematic .hw-featured-final-card.is-prev,
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-featured-final--cinematic .hw-featured-final-card.is-next{
-  opacity:.94;
-}
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-featured-final--cinematic .hw-featured-final-info{
-  background:transparent!important;
-  -webkit-backdrop-filter:none;
-  backdrop-filter:none;
-}
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-featured-final--soft-stack .hw-featured-final-card.is-active{
-  background:linear-gradient(145deg, rgba(36, 22, 16, 0.86), rgba(16, 10, 7, 0.92))!important;
-}
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-featured-final--cinematic .hw-featured-final-cover,
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-featured-final--cinematic .hw-featured-final-cover img{
-  isolation:isolate;
-}
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-featured-final--cinematic .hw-featured-final-arrow{
-  background:rgba(15,10,8,.78)!important;
-  -webkit-backdrop-filter:blur(8px);
-  backdrop-filter:blur(8px);
-}
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-featured-final-prev,
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-featured-final-next,
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-strip-nav{
-  background:rgba(15,10,8,.78)!important;
-  -webkit-backdrop-filter:blur(8px);
-  backdrop-filter:blur(8px);
-}
-
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-prompt-band{
-  background:
-    radial-gradient(90% 140% at 0% 50%, rgba(var(--hw-flame-rgb), .14), transparent 58%),
-    radial-gradient(70% 120% at 100% 80%, rgba(251,191,36,.07), transparent 52%),
-    linear-gradient(165deg, var(--hw-panel-soft, rgba(35, 22, 16, 0.86)), var(--hw-panel, rgba(14, 9, 6, 0.9)))!important;
-  -webkit-backdrop-filter:var(--hw-glass-blur);
-  backdrop-filter:var(--hw-glass-blur);
-  box-shadow:0 12px 28px rgba(0,0,0,.36), var(--hw-glass-edge);
-}
-
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-feature-card,
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-continue-card,
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-latest-card{
-  position:relative;
-  isolation:isolate;
-  background:var(--hw-glass-fill)!important;
-  background-image:var(--hw-glass-fill)!important;
-  -webkit-backdrop-filter:var(--hw-glass-blur);
-  backdrop-filter:var(--hw-glass-blur);
-  box-shadow:0 16px 36px rgba(0,0,0,.4), var(--hw-glass-edge);
-}
-/* No solid underpaint — glass must transmit the wash */
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-continue-card::before,
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-latest-card::before{
-  content:none;
-}
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-continue-cover,
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-continue-cover img,
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-update-thumb,
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-update-thumb img{
-  isolation:isolate;
-  background:var(--hw-bg-soft, #140a05);
-}
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-latest-card .hw-home-updates-list{
-  background:rgba(8,5,4,.35)!important;
-}
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-update-row{
-  background:rgba(18,12,8,.72)!important;
-  -webkit-backdrop-filter:blur(4px);
-  backdrop-filter:blur(4px);
-}
-
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-card{
-  background:var(--hw-glass-fill-soft)!important;
-  -webkit-backdrop-filter:blur(8px) saturate(1.06);
-  backdrop-filter:blur(8px) saturate(1.06);
-  box-shadow:0 12px 28px rgba(0,0,0,.34), var(--hw-glass-edge);
-}
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-card--rail .hw-home-card-body{
-  background:linear-gradient(180deg, rgba(var(--hw-card-rgb), 0.86), rgba(var(--hw-bg-deep-rgb), 0.9))!important;
-  -webkit-backdrop-filter:blur(6px);
-  backdrop-filter:blur(6px);
-}
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-card-cover,
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-card-cover img{
-  isolation:isolate;
-}
-
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-community-cta,
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-empty-cta{
-  background:var(--hw-glass-fill)!important;
-  -webkit-backdrop-filter:var(--hw-glass-blur);
-  backdrop-filter:var(--hw-glass-blur);
-  box-shadow:0 18px 44px rgba(0,0,0,.38), var(--hw-glass-edge);
-}
-
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-section-trending .hw-home-section-head,
-body.hw-hearth-wash-home .hw-homepage-shell--v11 .hw-home-section-trending .hw-home-card-strip{
-  isolation:isolate;
 }
 
 /* —— Shared content rail: prompt / genre / mid-row / trending —— */

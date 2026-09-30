@@ -2,7 +2,7 @@
 
 Procedural 2.5D object rendering for the Vite frontend. Physical metaphors (books, shelves, and later embers / badges / bookmarks) are composed from **layers**, not flat UI rectangles with gradients.
 
-Related: [`frontend-architecture.md`](frontend-architecture.md), [`frontend-catalog.md`](frontend-catalog.md), [`css-system.md`](css-system.md), [`art-direction.md`](art-direction.md).
+Related: [`frontend-architecture.md`](frontend-architecture.md), [`frontend-catalog.md`](frontend-catalog.md), [`css-system.md`](css-system.md).
 
 ## Occupancy rule (hybrid identity)
 

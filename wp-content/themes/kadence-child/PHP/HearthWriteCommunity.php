@@ -19,77 +19,6 @@ if (!function_exists('hw_community_table')) {
     }
 }
 
-if (!function_exists('hw_community_asset_url')) {
-    /**
-     * Theme URI for a file under assets/communities/, if readable.
-     * That directory is the only copy. The React island does not bundle these plates.
-     *
-     * @param string $file Basename (e.g. hw-communities-hub-atmosphere.webp).
-     */
-    function hw_community_asset_url($file) {
-        $file = ltrim(str_replace(['..', '\\'], '', (string) $file), '/');
-        if ($file === '' || !function_exists('get_stylesheet_directory')) {
-            return '';
-        }
-        $path = trailingslashit(get_stylesheet_directory()) . 'assets/communities/' . $file;
-        if (!is_readable($path)) {
-            return '';
-        }
-        return trailingslashit(get_stylesheet_directory_uri()) . 'assets/communities/' . $file;
-    }
-}
-
-if (!function_exists('hw_community_room_art_catalog')) {
-    /**
-     * Hearth Wash watercolor room banners for genre cards and story fallbacks.
-     *
-     * @return list<string>
-     */
-    function hw_community_room_art_catalog() {
-        return [
-            'hw-room-wash-hearth-study.webp',
-            'hw-room-wash-rain-window.webp',
-            'hw-room-wash-garden-dusk.webp',
-            'hw-room-wash-night-desk.webp',
-            'hw-room-wash-cafe-corner.webp',
-            'hw-room-wash-shelf-glow.webp',
-        ];
-    }
-}
-
-if (!function_exists('hw_community_room_art_for_key')) {
-    /**
-     * Stable room art URL for a genre slug / story id key.
-     */
-    function hw_community_room_art_for_key($key) {
-        $key = strtolower(trim((string) $key));
-        $catalog = hw_community_room_art_catalog();
-        if (!$catalog) {
-            return '';
-        }
-        $pref = [
-            'action' => 'hw-room-wash-garden-dusk.webp',
-            'adventure' => 'hw-room-wash-garden-dusk.webp',
-            'fantasy' => 'hw-room-wash-night-desk.webp',
-            'romance' => 'hw-room-wash-hearth-study.webp',
-            'mystery' => 'hw-room-wash-rain-window.webp',
-            'horror' => 'hw-room-wash-rain-window.webp',
-            'thriller' => 'hw-room-wash-rain-window.webp',
-            'historical' => 'hw-room-wash-hearth-study.webp',
-            'science-fiction' => 'hw-room-wash-night-desk.webp',
-            'sci-fi' => 'hw-room-wash-night-desk.webp',
-            'comedy' => 'hw-room-wash-cafe-corner.webp',
-            'drama' => 'hw-room-wash-hearth-study.webp',
-            'slice-of-life' => 'hw-room-wash-cafe-corner.webp',
-        ];
-        $file = $pref[$key] ?? '';
-        if ($file === '') {
-            $file = $catalog[abs(crc32($key !== '' ? $key : 'room')) % count($catalog)];
-        }
-        return hw_community_asset_url($file);
-    }
-}
-
 if (!function_exists('hw_community_story_primary_genre_slug')) {
     /**
      * First genre term slug on a story (stable banner key).
@@ -105,33 +34,6 @@ if (!function_exists('hw_community_story_primary_genre_slug')) {
         }
         $first = reset($terms);
         return $first && !empty($first->slug) ? sanitize_title((string) $first->slug) : '';
-    }
-}
-
-if (!function_exists('hw_community_story_banner_url')) {
-    /**
-     * Hearth Wash banner for story community surfaces (compact tab + full space).
-     * Prefer genre-keyed wash rooms; never use retired photoreal / cinema heroes.
-     */
-    function hw_community_story_banner_url($story_id) {
-        $story_id = absint($story_id);
-        $genre = function_exists('hw_community_story_primary_genre_slug')
-            ? hw_community_story_primary_genre_slug($story_id)
-            : '';
-        if ($genre !== '' && function_exists('hw_community_room_art_for_key')) {
-            $url = hw_community_room_art_for_key($genre);
-            if ($url !== '') {
-                return $url;
-            }
-        }
-        if (function_exists('hw_community_room_art_for_key')) {
-            $url = hw_community_room_art_for_key('story-' . $story_id);
-            if ($url !== '') {
-                return $url;
-            }
-        }
-        return hw_community_asset_url('hw-communities-story-tab-wash.webp')
-            ?: hw_community_asset_url('hw-room-wash-hearth-study.webp');
     }
 }
 

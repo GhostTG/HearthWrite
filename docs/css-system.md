@@ -15,7 +15,6 @@ Engineering reference for **how Hearthwrite looks and how styles are organized**
 | Homepage / discovery chrome | [`HearthWriteHomepage.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css) | `.hw-homepage-shell` (often inlined from PHP) |
 | React homepage shell | [`HearthWriteHomepageReactShell.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css) | `body.hw-homepage-react-shell` — cinematic ivory shell (Collections-parity stage) |
 | React Library shell | [`HearthWriteLibraryReactShell.css`](../wp-content/themes/kadence-child/CSS/HearthWriteLibraryReactShell.css) | `body.hw-library-react-shell` — `#hw-library-root` only |
-| Rankings board (retired) | [`HearthWriteRankings.css`](../wp-content/themes/kadence-child/CSS/HearthWriteRankings.css) | `.hw-rk` — not enqueued; `/rankings/` 301s to Collections |
 | RPG Profile | [`HearthWriteProfile.css`](../wp-content/themes/kadence-child/CSS/HearthWriteProfile.css) | `body.hw-profile-page`, `.hw-profile-shell` — ivory via `--hw-fe-*` (reader + author modes) |
 | Notifications inbox | [`HearthWriteNotifications.css`](../wp-content/themes/kadence-child/CSS/HearthWriteNotifications.css) | `body.hw-notifications-page`, `/notifications/` |
 | Settings hub | [`HearthWriteSettings.css`](../wp-content/themes/kadence-child/CSS/HearthWriteSettings.css) | `.hw-settings`, `/settings/` |
@@ -40,7 +39,7 @@ Engineering reference for **how Hearthwrite looks and how styles are organized**
 ## Visual philosophy
 
 1. **Immersive, warm, cinematic** — Default **React light** UI reads as **warm ivory editorial** (`#F7F3ED` canvas, ember accents): a literary community space—not clinical white SaaS, not fantasy parchment chrome. PHP hubs (Weekly Prompts, Guidebook, Suggestions, **Profile**) use the same `--hw-fe-*` ivory pack as nav; other classic/dark packs remain ember-on-void where those packs apply. (“Warmth” is **color atmosphere**, not aged-paper card chrome.)
-2. **Layered depth** — Backgrounds stack **soft radial light pools + very subtle paper texture** (~2–4% opacity) so pages feel lit and tactile rather than flat white. Prefer geometric CSS atmosphere over painted illustration plates. React section zones use restrained ambient washes (see `frontend/src/tokens/atmosphere.css`). Legacy Hearth Wash notes in [`art-direction.md`](art-direction.md) are **retired**.
+2. **Layered depth** — Backgrounds stack **soft radial light pools + very subtle paper texture** (~2–4% opacity) so pages feel lit and tactile rather than flat white. Prefer geometric CSS atmosphere over painted illustration plates. React section zones use restrained ambient washes (see `frontend/src/tokens/atmosphere.css`). The Hearth Wash watercolor direction has been retired.
 3. **Typography-led hierarchy** — Display moments use **Playfair**; long reading and body UI use **Lora** (or system serif fallbacks). Scale with **`clamp()`** so hero titles survive phones without separate HTML per breakpoint. Faces are self-hosted under `kadence-child/assets/fonts/` so first paint does not wait on `fonts.googleapis.com`.
 4. **Restraint on chrome** — Borders stay soft; shadows deepen space (`--hw-shadow-*`) instead of hard outlines. Interactive panels stay **modern elevated surfaces**; keep painterly washes out of product chrome.
 5. **Additive polish** — Prefer small motion (fade-lift, shimmer) and token tweaks over redesigns that churn selectors. Visual budget: mostly clean surface + whitespace, then subtle geometric atmosphere, then sparse ember accents.
@@ -366,7 +365,7 @@ Quick matrix for `ember` / `cinder` / `midnight` / `parchment` (logged-in + meta
 
 **Known hardcoded leftovers (punch-list, not blocking v1):**
 
-- Painted atmosphere plates (homepage hearth wash, rankings wash) are still photographic/watercolor assets — packs apply **hue-shift + themed veils** so fire-orange art does not fight cinder/midnight/parchment chrome. Dedicated Recraft plates per pack remain a Phase 5 upgrade.
+- Painted atmosphere plates (homepage hearth wash, rankings wash) were removed with the retired Hearth Wash direction — packs now apply **hue-shift + themed veils** via CSS tokens so fire-orange art does not fight cinder/midnight/parchment chrome. Dedicated Recraft plates per pack remain a Phase 5 upgrade.
 - Chapter reader **light mode** stays a separate concern by design.
 - A few Studio Almanac / KPI chart accents may still use local `--hw-kpi-*` colors.
 - Genre chip colors stay fixed (not remapped per UI theme).

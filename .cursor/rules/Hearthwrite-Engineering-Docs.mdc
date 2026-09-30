@@ -28,7 +28,6 @@ Source of truth for behavior. **Read relevant files** (Read tool) before changin
 | `docs/frontend-architecture.md` | React islands, Vite, flags, JSON contracts |
 | `docs/frontend-catalog.md` | Token groups, type scale, section ids, DTOs |
 | `docs/visual-object-system.md` | Procedural 2.5D books/shelf object system |
-| `docs/art-direction.md` | **Retired** — historical Hearth Wash notes only; not a design lock |
 | `docs/guidebook-system.md` | User Guidebook CPT / hub |
 | `docs/weekly-prompt.md` | Weekly Prompt |
 | `docs/progression-system.md` | Dual-track RPG profile (Wanderer / Emberwright) |

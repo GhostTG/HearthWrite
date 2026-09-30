@@ -1108,7 +1108,7 @@ function kchw_hw_is_hearthwrite_collection_archive_route() {
 
 /**
  * Homepage / Explore / Collections surfaces that use bleed chrome + homepage CSS.
- * (Name is historical — no longer tied to PNG side pillars.)
+ * (Name is historical — the "side panels" are now the D2 Quiet hearth flanks.)
  */
 function kchw_hw_side_panels_active() {
     if (is_admin()) {
@@ -1143,47 +1143,6 @@ function kchw_hw_side_panels_active() {
 }
 
 /**
- * Ember PNG side pillars — off by default (legacy fantasy columns).
- * Enable: define HW_SIDE_PILLARS as true in wp-config.php, or:
- *   add_filter( 'hw_side_pillars_enabled', '__return_true' );
- */
-function kchw_hw_side_pillars_enabled() {
-    if (defined('HW_SIDE_PILLARS')) {
-        return (bool) HW_SIDE_PILLARS;
-    }
-    return (bool) apply_filters('hw_side_pillars_enabled', false);
-}
-
-function kchw_hw_render_side_pillars_markup() {
-    static $rendered = false;
-    if ($rendered || !kchw_hw_side_pillars_enabled() || !kchw_hw_side_panels_active()) {
-        return;
-    }
-    // Hearth Wash or D2 Quiet flanks replace legacy pillars.
-    if (
-        function_exists('hw_homepage_is_bleed_page')
-        && hw_homepage_is_bleed_page()
-        && (
-            (function_exists('hw_homepage_hearth_wash_enabled') && hw_homepage_hearth_wash_enabled())
-            || (function_exists('hw_homepage_hearth_flanks_enabled') && hw_homepage_hearth_flanks_enabled())
-        )
-    ) {
-        return;
-    }
-    $rendered = true;
-
-    $left_rel = 'assets/backgrounds/hw-side-pillar-left.png';
-    $right_rel = 'assets/backgrounds/hw-side-pillar-right.png';
-    $left_src = esc_url(kchw_hw_child_asset_uri($left_rel) . '?v=' . rawurlencode(kchw_hw_child_asset_ver($left_rel)));
-    $right_src = esc_url(kchw_hw_child_asset_uri($right_rel) . '?v=' . rawurlencode(kchw_hw_child_asset_ver($right_rel)));
-
-    echo '<div class="hw-side-pillars" aria-hidden="true">';
-    echo '<img class="hw-side-pillar hw-side-pillar--left" src="' . $left_src . '" alt="" decoding="async" loading="eager" />';
-    echo '<img class="hw-side-pillar hw-side-pillar--right" src="' . $right_src . '" alt="" decoding="async" loading="eager" />';
-    echo '</div>';
-}
-
-/**
  * Homepage D2 Quiet atmosphere — single full-bleed plate from chosen mockup.
  * Body-level fixed; must not live inside .hw-homepage-outer.
  */
@@ -1209,89 +1168,22 @@ function kchw_hw_render_hearth_flanks_markup() {
     ) {
         return;
     }
-    if (function_exists('hw_homepage_hearth_wash_enabled') && hw_homepage_hearth_wash_enabled()) {
-        return;
-    }
     $urls = hw_homepage_hearth_flanks_urls();
     if (empty($urls['atmosphere'])) {
         return;
     }
     $rendered = true;
     $atm = esc_url($urls['atmosphere']);
-    $grain = '';
-    if (function_exists('hw_homepage_hearth_wash_urls')) {
-        $wash = hw_homepage_hearth_wash_urls();
-        $grain = (string) ($wash['grain'] ?? '');
-    }
-    $grain_style = $grain !== ''
-        ? ' style="--hw-wash-grain:url(\'' . esc_url($grain) . '\')"'
-        : '';
 
-    echo '<div class="hw-hearth-flanks" aria-hidden="true"' . $grain_style . '>';
+    echo '<div class="hw-hearth-flanks" aria-hidden="true">';
     echo '<img class="hw-hearth-flanks__plate" src="' . $atm . '" alt="" decoding="async" loading="eager" />';
     echo '<div class="hw-hearth-flanks__veil"></div>';
-    if ($grain !== '') {
-        echo '<div class="hw-hearth-flanks__grain"></div>';
-    }
     echo '<div class="hw-hearth-flanks__ember"></div>';
     echo '</div>';
 }
 
-/**
- * Homepage Hearth Wash side flanks — body-level fixed (same layer model as pillars).
- * Must not live inside .hw-homepage-outer or overflow/stacking clips them.
- */
-function kchw_hw_render_hearth_wash_flanks_markup() {
-    static $rendered = false;
-    if ($rendered || is_admin()) {
-        return;
-    }
-    if (
-        function_exists('hw_homepage_react_enabled')
-        && hw_homepage_react_enabled()
-        && function_exists('hw_homepage_is_bleed_page')
-        && hw_homepage_is_bleed_page()
-    ) {
-        return;
-    }
-    if (
-        !function_exists('hw_homepage_hearth_wash_enabled')
-        || !hw_homepage_hearth_wash_enabled()
-        || !function_exists('hw_homepage_is_bleed_page')
-        || !hw_homepage_is_bleed_page()
-        || !function_exists('hw_homepage_hearth_wash_urls')
-    ) {
-        return;
-    }
-    $urls = hw_homepage_hearth_wash_urls();
-    if (empty($urls['atmosphere'])) {
-        return;
-    }
-    $rendered = true;
-    $atm = esc_url($urls['atmosphere']);
-    $grain_style = '';
-    if (!empty($urls['grain'])) {
-        $grain_style = ' style="--hw-wash-grain:url(\'' . esc_url($urls['grain']) . '\')"';
-    }
-
-    /* Full-bleed plate + soft side boosts (one continuous room, not three columns). */
-    echo '<div class="hw-hearth-wash" aria-hidden="true"' . $grain_style . '>';
-    echo '<img class="hw-hearth-wash__plate" src="' . $atm . '" alt="" decoding="async" loading="eager" />';
-    echo '<div class="hw-hearth-wash__veil"></div>';
-    echo '<img class="hw-hearth-wash__flank hw-hearth-wash__flank--left" src="' . $atm . '" alt="" decoding="async" loading="eager" />';
-    echo '<img class="hw-hearth-wash__flank hw-hearth-wash__flank--right" src="' . $atm . '" alt="" decoding="async" loading="eager" />';
-    if (!empty($urls['grain'])) {
-        echo '<div class="hw-hearth-wash__grain"></div>';
-    }
-    echo '</div>';
-}
-
-add_action('wp_body_open', 'kchw_hw_render_side_pillars_markup', 1);
-add_action('wp_footer', 'kchw_hw_render_side_pillars_markup', 9999);
 add_action('wp_body_open', 'kchw_hw_render_hearth_flanks_markup', 2);
 add_action('wp_footer', 'kchw_hw_render_hearth_flanks_markup', 9998);
-add_action('wp_body_open', 'kchw_hw_render_hearth_wash_flanks_markup', 3);
-add_action('wp_footer', 'kchw_hw_render_hearth_wash_flanks_markup', 9997);
 
 add_action('template_redirect', static function () {
     if (!kchw_hw_side_panels_active() || headers_sent()) {
@@ -1380,19 +1272,12 @@ add_action('wp_enqueue_scripts', static function () {
             ['kchw-hw-design-tokens'],
             kchw_hw_child_asset_ver('CSS/HearthWriteHomepage.css')
         );
-        $need_side_panels_css = kchw_hw_side_pillars_enabled()
-            || (
-                function_exists('hw_homepage_hearth_wash_enabled')
-                && hw_homepage_hearth_wash_enabled()
-                && function_exists('hw_homepage_is_bleed_page')
-                && hw_homepage_is_bleed_page()
-            )
-            || (
-                function_exists('hw_homepage_hearth_flanks_enabled')
-                && hw_homepage_hearth_flanks_enabled()
-                && function_exists('hw_homepage_is_bleed_page')
-                && hw_homepage_is_bleed_page()
-            );
+        $need_side_panels_css = (
+            function_exists('hw_homepage_hearth_flanks_enabled')
+            && hw_homepage_hearth_flanks_enabled()
+            && function_exists('hw_homepage_is_bleed_page')
+            && hw_homepage_is_bleed_page()
+        );
         if ($need_side_panels_css) {
             wp_enqueue_style(
                 'kchw-hw-side-panels',

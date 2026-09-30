@@ -168,11 +168,11 @@ Three separate talk products — do not conflate:
 
 | Channel | Job | Code |
 |---------|-----|------|
-| **Community** (story tab + `/communities/`) | Long-form story/genre topics | Data/AJAX in [`HearthWriteCommunity.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCommunity.php); board HTML in [`HearthWriteCommunityRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCommunityRender.php) (`hw_community_render_topics_panel`, compact pulse on story tab). Full rooms use a right rail for capped members + room rules (`hw_community_list_members` / `hw_community_rules`); polished charcoal panels + room banners (`hw-room-wash-*` via `hw_community_story_banner_url`) in `HearthWriteCommunity.css` |
+| **Community** (story tab + `/communities/`) | Long-form story/genre topics | Data/AJAX in [`HearthWriteCommunity.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCommunity.php); board HTML in [`HearthWriteCommunityRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCommunityRender.php) (`hw_community_render_topics_panel`, compact pulse on story tab). Full rooms use a right rail for capped members + room rules (`hw_community_list_members` / `hw_community_rules`); polished charcoal panels in `HearthWriteCommunity.css` |
 | **Discussion** (chapter reader) | Chapter-local comments | [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) + reader JS |
 | **Reviews** (story tab) | Ratings + written judgment | Ratings / review AJAX |
 
-Story tab Community is live (not a placeholder). Chapter Discussion stays chapter-scoped. Visual language: watercolor atmosphere art + polished product UI (not aged parchment).
+Story tab Community is live (not a placeholder). Chapter Discussion stays chapter-scoped. Visual language: polished product UI (not aged parchment).
 
 ---
 

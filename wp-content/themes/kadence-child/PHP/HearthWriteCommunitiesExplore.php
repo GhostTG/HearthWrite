@@ -193,12 +193,6 @@ if (!function_exists('hw_communities_user_joined_spaces')) {
                 if (is_readable($icon_path)) {
                     $icon = trailingslashit(get_stylesheet_directory_uri()) . $icon_rel;
                     $cover = $icon;
-                } elseif (function_exists('hw_community_room_art_for_key')) {
-                    $art_key = $genre_slug !== '' ? str_replace('_', '-', $genre_slug) : 'genre';
-                    if ($art_key === 'sci-fi') {
-                        $art_key = 'sci-fi';
-                    }
-                    $cover = hw_community_room_art_for_key($art_key);
                 }
             }
             $out[] = [
@@ -454,12 +448,6 @@ if (!function_exists('hw_communities_render_explore_hub')) {
                         <?php foreach ($joined as $space) :
                             $cover = (string) ($space['cover'] ?? '');
                             $scope_type = (string) ($space['scope_type'] ?? '');
-                            if ($cover === '' && $scope_type === 'genre' && function_exists('hw_community_room_art_for_key')) {
-                                $cover = hw_community_room_art_for_key((string) ($space['label'] ?? 'genre'));
-                            }
-                            if ($cover === '' && function_exists('hw_community_room_art_for_key')) {
-                                $cover = hw_community_room_art_for_key($scope_type . '-' . (int) ($space['scope_id'] ?? 0));
-                            }
                             $initial = mb_substr((string) ($space['label'] ?? '?'), 0, 1);
                             $last = (string) ($space['last_activity'] ?? '');
                             $last_ts = $last !== '' ? (int) strtotime($last) : 0;
@@ -563,7 +551,7 @@ if (!function_exists('hw_communities_render_explore_hub')) {
                         $search_blob = strtolower($term->name . ' ' . $desc . ' genre');
                         $act_ts = !empty($stats['last']) ? (string) strtotime((string) $stats['last']) : '0';
                         $space_url = hw_community_space_url('genre', $tid);
-                        $art = function_exists('hw_community_room_art_for_key') ? hw_community_room_art_for_key($slug) : '';
+                        $art = '';
                         $act_label = function_exists('hw_communities_hub_activity_label')
                             ? hw_communities_hub_activity_label((string) ($stats['last'] ?? ''))
                             : '';
@@ -623,12 +611,6 @@ if (!function_exists('hw_communities_render_explore_hub')) {
                         $topics = (int) ($stats['topics'] ?? 0);
                         $title = get_the_title($sid);
                         $cover = (string) (get_the_post_thumbnail_url($sid, 'large') ?: '');
-                        if ($cover === '' && $genre_slugs && function_exists('hw_community_room_art_for_key')) {
-                            $cover = hw_community_room_art_for_key($genre_slugs[0]);
-                        }
-                        if ($cover === '' && function_exists('hw_community_room_art_for_key')) {
-                            $cover = hw_community_room_art_for_key('story-' . $sid);
-                        }
                         $raw_ex = (string) get_post_field('post_excerpt', $sid);
                         if ($raw_ex === '') {
                             $raw_ex = (string) get_post_field('post_content', $sid);

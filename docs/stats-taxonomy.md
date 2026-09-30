@@ -69,7 +69,7 @@ Dedication: `hw_chapter_discussion_reader_fan_profile`, `hw_reader_dedication_ti
 | Item | Detail |
 |------|--------|
 | Route | `/collections/` (legacy `/rankings/` → 301 redirect) |
-| Code | Shelves via Collections snapshot + React hub; scoring helpers in `PHP/HearthWriteRankings.php`; retired podium HTML in `HearthWriteRankingsRender.php` (not auto-loaded) |
+| Code | Shelves via Collections snapshot + React hub; scoring helpers in `PHP/HearthWriteRankings.php` |
 | Switcher | Momentum, Popular, Consistency, Hidden Gem, Bingeable, Critically Acclaimed (on Collections / Explore) |
 | Data | Prefer collections/home snapshot ID lists; cached meta `ORDER BY` fallback — no per-request full-catalog recompute |
 

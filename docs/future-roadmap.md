@@ -82,7 +82,7 @@ Public **Strongest Fans** shelves/sorts are **retired**. Legacy Collections slug
 
 ## Rankings board (retired → Collections)
 
-Standalone `/rankings/` is retired. Ranked shelves live on **Collections**; legacy URLs 301 to `/collections/`. Scoring helpers in `HearthWriteRankings.php` remain for snapshots. Retired podium HTML is in `HearthWriteRankingsRender.php` (not auto-loaded).
+Standalone `/rankings/` is retired. Ranked shelves live on **Collections**; legacy URLs 301 to `/collections/`. Scoring helpers in `HearthWriteRankings.php` remain for snapshots.
 
 ## Author dashboard integrity
 
