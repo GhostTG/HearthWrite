@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0",
+  "description": "Live URL import corpus for --live-smoke. Metadata-only assertions (title / platform / chapter count); full prose is never committed. Each entry is fetched at test time and discarded. Prefer public-domain or CC-licensed works where possible; non-open works are acceptable here because only short metadata is stored. See live-corpus.json.example for the full platform template.",
+  "entries": [
+    {
+      "id": "live-royalroad-mol",
+      "platform": "royalroad",
+      "url": "https://www.royalroad.com/fiction/21220/mother-of-learning",
+      "source": "nobody103 (RoyalRoad)",
+      "license": "CC BY-NC-SA (test-only; prose not stored)",
+      "expect": {
+        "title_contains": "Mother of Learning",
+        "chapter_count_min": 100,
+        "quality_tier": "certified"
+      }
+    },
+    {
+      "id": "live-scribblehub-tlm",
+      "platform": "scribblehub",
+      "url": "https://www.scribblehub.com/series/24532/the-legendary-mechanic/",
+      "source": "translation (ScribbleHub)",
+      "license": "copyright (test-only; prose not stored)",
+      "expect": {
+        "title_contains": "Legendary Mechanic",
+        "chapter_count_min": 100,
+        "quality_tier": "certified"
+      }
+    }
+  ]
+}

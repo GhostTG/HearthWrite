@@ -1,0 +1,90 @@
+{
+  "version": "1.0.0",
+  "description": "Template for tests/import/live-corpus.json. Copy to live-corpus.json and fill in real, stable story URLs. Metadata-only: title / chapter-count are asserted, full prose is never committed. Prefer public-domain (e.g. Project Gutenberg) or CC-licensed works; a non-open work is acceptable only because no prose is stored.",
+  "entries": [
+    {
+      "id": "live-royalroad",
+      "platform": "royalroad",
+      "url": "https://www.royalroad.com/fiction/YOUR_ID/slug",
+      "source": "author / site",
+      "license": "public-domain | CC | test-only (prose not stored)",
+      "expect": { "title_contains": "Expected Title", "chapter_count_min": 1, "quality_tier": "certified" }
+    },
+    {
+      "id": "live-scribblehub",
+      "platform": "scribblehub",
+      "url": "https://www.scribblehub.com/series/YOUR_ID/slug/",
+      "source": "author / site",
+      "license": "public-domain | CC | test-only (prose not stored)",
+      "expect": { "title_contains": "Expected Title", "chapter_count_min": 1, "quality_tier": "certified" }
+    },
+    {
+      "id": "live-ao3",
+      "platform": "archiveofourown",
+      "url": "https://archiveofourown.org/works/YOUR_WORK_ID",
+      "source": "author / AO3",
+      "license": "public-domain | CC | test-only (prose not stored)",
+      "expect": { "chapter_count_min": 1, "quality_tier": "certified" }
+    },
+    {
+      "id": "live-wattpad",
+      "platform": "wattpad",
+      "url": "https://www.wattpad.com/story/YOUR_STORY_ID",
+      "source": "author / site",
+      "license": "public-domain | CC | test-only (prose not stored)",
+      "expect": { "chapter_count_min": 1, "quality_tier": "certified" }
+    },
+    {
+      "id": "live-inkitt",
+      "platform": "inkitt",
+      "url": "https://www.inkitt.com/stories/YOUR_STORY_ID",
+      "source": "author / site",
+      "license": "public-domain | CC | test-only (prose not stored)",
+      "expect": { "chapter_count_min": 1, "quality_tier": "certified" }
+    },
+    {
+      "id": "live-tapas",
+      "platform": "tapas",
+      "url": "https://tapas.io/series/YOUR_SERIES",
+      "source": "author / site",
+      "license": "public-domain | CC | test-only (prose not stored)",
+      "expect": { "chapter_count_min": 1, "quality_tier": "certified" }
+    },
+    {
+      "id": "live-fanfiction",
+      "platform": "fanfiction",
+      "url": "https://www.fanfiction.net/s/YOUR_STORY_ID/1/",
+      "source": "author / site",
+      "license": "public-domain | CC | test-only (prose not stored)",
+      "expect": { "chapter_count_min": 1, "quality_tier": "certified" }
+    },
+    {
+      "id": "live-webnovel",
+      "platform": "webnovel",
+      "url": "https://www.webnovel.com/book/YOUR_BOOK",
+      "source": "author / site",
+      "license": "public-domain | CC | test-only (prose not stored)",
+      "expect": { "chapter_count_min": 1, "quality_tier": "certified" }
+    },
+    {
+      "id": "live-spacebattles",
+      "platform": "spacebattles",
+      "url": "https://forums.spacebattles.com/threads/YOUR_THREAD.ID/threadmarks",
+      "source": "author / forum",
+      "license": "public-domain | CC | test-only (prose not stored)",
+      "expect": { "chapter_count_min": 1, "quality_tier": "certified" }
+    },
+    {
+      "id": "live-sufficientvelocity",
+      "platform": "sufficientvelocity",
+      "url": "https://forums.sufficientvelocity.com/threads/YOUR_THREAD.ID/threadmarks",
+      "source": "author / forum",
+      "license": "public-domain | CC | test-only (prose not stored)",
+      "expect": { "chapter_count_min": 1, "quality_tier": "certified" }
+    }
+  ],
+  "_notes": [
+    "Patreon is 'assisted' tier and returns no chapters (export/paste guidance only) — not a live-fetch target; leave it out of the corpus.",
+    "Some hosts (RoyalRoad, ScribbleHub, FanFiction.net) sit behind Cloudflare/bot challenges; a blocked fetch is reported as a warning, not a failure."
+  ]
+}

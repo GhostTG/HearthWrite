@@ -17,6 +17,7 @@ if (php_sapi_name() !== 'cli') {
     exit('CLI only');
 }
 
+function hw_import_test_main(array $argv) {
 $started = microtime(true);
 $theme_dir = dirname(__DIR__);
 $wp_root = dirname($theme_dir, 3);
@@ -35,12 +36,12 @@ foreach ($args as $arg) {
 $manifest_path = $theme_dir . '/tests/import/manifest.json';
 if (!is_readable($manifest_path)) {
     fwrite(STDERR, "Manifest not found: {$manifest_path}\n");
-    exit(2);
+    return 2;
 }
 $manifest = json_decode(file_get_contents($manifest_path), true);
 if (!is_array($manifest)) {
     fwrite(STDERR, "Invalid manifest JSON\n");
-    exit(2);
+    return 2;
 }
 
 hw_import_test_bootstrap();
@@ -85,7 +86,7 @@ foreach ($sections_to_run as $name) {
             break;
         default:
             fwrite(STDERR, "Unknown section: {$name}\n");
-            exit(2);
+            return 2;
     }
 }
 
@@ -157,7 +158,8 @@ if ($as_json) {
     hw_import_test_print_report($report);
 }
 
-exit($failed > 0 ? 1 : 0);
+    return $failed > 0 ? 1 : 0;
+}
 
 /* ─── Bootstrap ───────────────────────────────────────────────────── */
 
@@ -379,49 +381,74 @@ function hw_import_test_run_url_adapters(array $manifest, $theme_dir, $live_smok
     }
 
     if ($live_smoke) {
-        $live_urls = hw_import_test_live_urls($theme_dir);
-        $live = [
-            [
-                'id' => 'live-royalroad',
-                'platform' => 'royalroad',
-                'url' => (string) ($live_urls['royalroad'] ?? ''),
-            ],
-            [
-                'id' => 'live-scribblehub',
-                'platform' => 'scribblehub',
-                'url' => (string) ($live_urls['scribblehub'] ?? ''),
-            ],
-        ];
-        foreach ($live as $row) {
+        foreach (hw_import_test_live_corpus($theme_dir) as $row) {
+            $row = (array) $row;
             $section['total']++;
-            if ($row['url'] === '') {
+            $id = (string) ($row['id'] ?? 'live');
+            $platform = (string) ($row['platform'] ?? '');
+            $url = (string) ($row['url'] ?? '');
+            $expect = (array) ($row['expect'] ?? []);
+
+            if ($url === '' || $platform === '') {
                 $section['warned']++;
                 $section['cases'][] = [
-                    'id' => $row['id'],
+                    'id' => $id,
                     'status' => 'warn',
-                    'note' => 'Set HW_IMPORT_LIVE_RR_URL / HW_IMPORT_LIVE_SH_URL, tests/import/live-urls.local.json, or hw_import_test_live_*_url filter',
+                    'note' => 'Live corpus entry missing url/platform. See tests/import/live-corpus.json.example',
                 ];
-                $section['findings'][] = hw_import_test_finding($row['id'], 'Live smoke URL not configured', 'url', 'low');
+                $section['findings'][] = hw_import_test_finding($id, 'Live corpus entry missing url/platform', 'url', 'low');
                 continue;
             }
-            $parsed = hw_import_parse_url($row['url'], ['fill_bodies' => false]);
+
+            $parsed = hw_import_parse_url($url, ['fill_bodies' => false]);
+            $warnings_text = strtolower(implode(' ', (array) ($parsed['warnings'] ?? [])));
+            // A blocked/timed-out fetch is an availability problem, not a parser
+            // regression. Warn (do not fail) so nightly smoke stays meaningful.
+            if (preg_match('/bot challenge|cloudflare|http \d+|could not fetch|empty response|timed? ?out|redirect target/i', $warnings_text) === 1) {
+                $section['warned']++;
+                $section['cases'][] = [
+                    'id' => $id,
+                    'status' => 'warn',
+                    'note' => 'Fetch unavailable (not a parser regression): ' . $warnings_text,
+                ];
+                $section['findings'][] = hw_import_test_finding($id, 'Live fetch unavailable (not a parser regression): ' . $warnings_text, 'url', 'low');
+                continue;
+            }
+
             $checks = [];
             $chapters = (array) ($parsed['chapters'] ?? []);
-            $checks[] = hw_import_test_check('chapters', count($chapters) >= 1, 'Live URL parse returned no chapters');
             $title = trim((string) ($parsed['title'] ?? ''));
-            $checks[] = hw_import_test_check('title', $title !== '', 'Live parse missing title');
-            $platform = (string) ($parsed['platform'] ?? '');
-            $checks[] = hw_import_test_check(
-                'platform',
-                $platform === $row['platform'],
-                'Expected platform=' . $row['platform'] . ', got ' . $platform
-            );
+            $got_platform = (string) ($parsed['platform'] ?? '');
             $tier = (string) ($parsed['quality_tier'] ?? '');
-            $checks[] = hw_import_test_check(
-                'quality_tier',
-                $tier === 'certified',
-                'Expected certified quality_tier, got ' . $tier
-            );
+
+            $checks[] = hw_import_test_check('chapters', count($chapters) >= 1, 'Live URL parse returned no chapters');
+            $checks[] = hw_import_test_check('title', $title !== '', 'Live parse missing title');
+            $checks[] = hw_import_test_check('platform', $got_platform === $platform, 'Expected platform=' . $platform . ', got ' . $got_platform);
+
+            if (!empty($expect['title_contains'])) {
+                $checks[] = hw_import_test_check(
+                    'title_contains',
+                    stripos($title, (string) $expect['title_contains']) !== false,
+                    'Expected title containing "' . $expect['title_contains'] . '", got "' . $title . '"'
+                );
+            }
+            if (!empty($expect['chapter_count_min'])) {
+                $checks[] = hw_import_test_check(
+                    'chapter_count_min',
+                    count($chapters) >= (int) $expect['chapter_count_min'],
+                    'Expected >= ' . $expect['chapter_count_min'] . ' chapters, got ' . count($chapters)
+                );
+            }
+            if (!empty($expect['quality_tier'])) {
+                $checks[] = hw_import_test_check(
+                    'quality_tier',
+                    $tier === (string) $expect['quality_tier'],
+                    'Expected quality_tier=' . $expect['quality_tier'] . ', got ' . $tier
+                );
+            } else {
+                $checks[] = hw_import_test_check('quality_tier', $tier === 'certified', 'Expected certified quality_tier, got ' . $tier);
+            }
+
             $chrome_hits = [];
             foreach (array_slice($chapters, 0, 8) as $ch) {
                 $ch_title = (string) ($ch['title'] ?? '');
@@ -438,7 +465,7 @@ function hw_import_test_run_url_adapters(array $manifest, $theme_dir, $live_smok
             if (empty($failed_checks)) {
                 $section['passed']++;
                 $section['cases'][] = [
-                    'id' => $row['id'],
+                    'id' => $id,
                     'status' => 'pass',
                     'chapter_count' => count($chapters),
                     'title' => $title,
@@ -447,12 +474,12 @@ function hw_import_test_run_url_adapters(array $manifest, $theme_dir, $live_smok
             } else {
                 $section['failed']++;
                 $section['cases'][] = [
-                    'id' => $row['id'],
+                    'id' => $id,
                     'status' => 'fail',
                     'checks' => $checks,
                 ];
                 $section['findings'][] = hw_import_test_finding(
-                    $row['id'],
+                    $id,
                     'Live smoke failed: ' . implode('; ', array_column($failed_checks, 'message'))
                         . ($warn_note !== '' ? ' | ' . $warn_note : ''),
                     'url',
@@ -496,6 +523,43 @@ function hw_import_test_run_url_adapters(array $manifest, $theme_dir, $live_smok
     }
 
     return $section;
+}
+
+/**
+ * Resolve the live URL import corpus for --live-smoke.
+ *
+ * Prefers tests/import/live-corpus.json (metadata-only entries across all
+ * adapters). Falls back to the legacy RR/SH env/local.json behavior when no
+ * corpus file exists, so existing local configs keep working.
+ *
+ * @return list<array{id:string,platform:string,url:string,expect?:array<string,mixed>}>
+ */
+function hw_import_test_live_corpus($theme_dir) {
+    $corpus_path = $theme_dir . '/tests/import/live-corpus.json';
+    if (is_readable($corpus_path)) {
+        $json = json_decode((string) file_get_contents($corpus_path), true);
+        if (is_array($json) && !empty($json['entries']) && is_array($json['entries'])) {
+            $out = [];
+            foreach ($json['entries'] as $entry) {
+                if (is_array($entry) && !empty($entry['url']) && !empty($entry['platform'])) {
+                    $out[] = $entry;
+                }
+            }
+            if (!empty($out)) {
+                return $out;
+            }
+        }
+    }
+
+    $legacy = hw_import_test_live_urls($theme_dir);
+    $out = [];
+    if ($legacy['royalroad'] !== '') {
+        $out[] = ['id' => 'live-royalroad', 'platform' => 'royalroad', 'url' => $legacy['royalroad']];
+    }
+    if ($legacy['scribblehub'] !== '') {
+        $out[] = ['id' => 'live-scribblehub', 'platform' => 'scribblehub', 'url' => $legacy['scribblehub']];
+    }
+    return $out;
 }
 
 /**
@@ -1300,7 +1364,7 @@ function hw_import_test_print_report(array $report) {
         echo "--- Section: {$name} ---\n";
         echo "  {$sec['passed']}/{$sec['total']} passed\n";
         foreach ((array) ($sec['cases'] ?? []) as $case) {
-            $mark = ($case['status'] ?? '') === 'pass' ? '[PASS]' : '[FAIL]';
+            $mark = ($case['status'] ?? '') === 'pass' ? '[PASS]' : (($case['status'] ?? '') === 'warn' ? '[WARN]' : '[FAIL]');
             echo "  {$mark} {$case['id']}\n";
             if (($case['status'] ?? '') !== 'pass' && !empty($case['checks'])) {
                 foreach ($case['checks'] as $check) {
@@ -1325,4 +1389,10 @@ function hw_import_test_print_report(array $report) {
     }
 
     echo "Tip: use --json for machine-readable output suitable for automation reports.\n";
+}
+
+/* ─── Entrypoint ─────────────────────────────────────────────────── */
+
+if (php_sapi_name() === 'cli' && !defined('HW_IMPORT_TEST_LIBRARY')) {
+    exit((int) hw_import_test_main($argv));
 }
