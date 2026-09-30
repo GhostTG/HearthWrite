@@ -13,8 +13,9 @@
         raf = 0;
         var y = window.scrollY || window.pageYOffset || 0;
         var t = Math.max(0, Math.min(1, y / 96));
-        header.style.setProperty("--hw-header-vignette-opacity", String(0.08 + t * 0.92));
-        header.style.setProperty("--hw-header-vignette-extra", (6 + t * 34).toFixed(1) + "px");
+        /* Rest (scrollY=0): fully clear. Soften only as content scrolls under header. */
+        header.style.setProperty("--hw-header-vignette-opacity", String(t * 0.72));
+        header.style.setProperty("--hw-header-vignette-extra", (t * 28).toFixed(1) + "px");
       }
       function onScroll() {
         if (raf) return;

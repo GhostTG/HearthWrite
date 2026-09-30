@@ -22,7 +22,7 @@
 
 /* Shared pack helpers — canvas + studio/home aliases */
 html[data-hw-theme="ember"][data-hw-scheme="dark"],
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"],
+html[data-hw-theme="cinder"],
 html[data-hw-theme="midnight"]:not([data-hw-scheme="light"]),
 html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) {
   --hw-ember-bg: var(--hw-canvas-bg);
@@ -190,74 +190,74 @@ html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"]
     0 0 0 3px rgba(var(--hw-flame-rgb), 0.28);
 }
 
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-btn,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-row,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-pill,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-menu summary,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-prose,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm .ProseMirror,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm textarea,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm select,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-btn, html[data-hw-theme="cinder"] .hw-sm-btn,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-row, html[data-hw-theme="cinder"] .hw-sm-row,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-pill, html[data-hw-theme="cinder"] .hw-sm-pill,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-menu summary, html[data-hw-theme="cinder"] .hw-sm-menu summary,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-prose, html[data-hw-theme="cinder"] .hw-sm-prose,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm .ProseMirror, html[data-hw-theme="cinder"] .hw-sm .ProseMirror,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm textarea, html[data-hw-theme="cinder"] .hw-sm textarea,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm select, html[data-hw-theme="cinder"] .hw-sm select,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), html[data-hw-theme="cinder"] .hw-sm input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
   background-color: var(--hw-elevated);
   color: var(--hw-text);
 }
 
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm textarea::placeholder,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm input::placeholder {
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm textarea::placeholder, html[data-hw-theme="cinder"] .hw-sm textarea::placeholder,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm input::placeholder, html[data-hw-theme="cinder"] .hw-sm input::placeholder {
   color: var(--hw-text-muted);
 }
 
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-btn--primary,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-btn--tool.is-active,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-row.is-active,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-btn.is-active {
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-btn--primary, html[data-hw-theme="cinder"] .hw-sm-btn--primary,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-btn--tool.is-active, html[data-hw-theme="cinder"] .hw-sm-btn--tool.is-active,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-row.is-active, html[data-hw-theme="cinder"] .hw-sm-row.is-active,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-btn.is-active, html[data-hw-theme="cinder"] .hw-sm-btn.is-active {
   background-color: var(--hw-flame);
   color: #fff;
 }
 
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-btn--primary:hover,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-btn--tool.is-active:hover,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-row.is-active:hover,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-btn.is-active:hover {
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-btn--primary:hover, html[data-hw-theme="cinder"] .hw-sm-btn--primary:hover,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-btn--tool.is-active:hover, html[data-hw-theme="cinder"] .hw-sm-btn--tool.is-active:hover,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-row.is-active:hover, html[data-hw-theme="cinder"] .hw-sm-row.is-active:hover,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-btn.is-active:hover, html[data-hw-theme="cinder"] .hw-sm-btn.is-active:hover {
   background-color: var(--hw-flame-deep);
   color: #fff;
 }
 
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-btn--danger {
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-btn--danger, html[data-hw-theme="cinder"] .hw-sm-btn--danger {
   background-color: transparent;
   color: var(--hw-accent-strong);
 }
 
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-guide button:hover,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-sm-guide button:focus-visible {
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-guide button:hover, html[data-hw-theme="cinder"] .hw-sm-guide button:hover,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-guide button:focus-visible, html[data-hw-theme="cinder"] .hw-sm-guide button:focus-visible {
   background-color: var(--hw-card-2);
   color: var(--hw-text);
 }
 
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-hidden-gems__shuffle {
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-hidden-gems__shuffle, html[data-hw-theme="cinder"] .hw-hidden-gems__shuffle {
   color: var(--hw-accent-strong);
 }
 
 /* Grey stage floors baked into older island CSS. Token wins once the island is rebuilt. */
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-genre-heatmap__cell,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-genre-explorer__stage,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] .hw-genre-spotlight__aside {
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-genre-heatmap__cell, html[data-hw-theme="cinder"] .hw-genre-heatmap__cell,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-genre-explorer__stage, html[data-hw-theme="cinder"] .hw-genre-explorer__stage,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-genre-spotlight__aside, html[data-hw-theme="cinder"] .hw-genre-spotlight__aside {
   background-color: var(--hw-stage-floor);
 }
 
 /* Cinder atmosphere — keep ember heat on legacy wash plates */
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] body.hw-hearth-wash-home .hw-hearth-wash__plate,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] body.hw-hearth-wash-home .hw-hearth-wash__flank,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] body.hw-hearth-flanks-home .hw-hearth-flanks__plate,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] body.hw-rk-hearth-wash .hw-rk-page-wash__plate {
+html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-hearth-wash-home .hw-hearth-wash__plate, html[data-hw-theme="cinder"] body.hw-hearth-wash-home .hw-hearth-wash__plate,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-hearth-wash-home .hw-hearth-wash__flank, html[data-hw-theme="cinder"] body.hw-hearth-wash-home .hw-hearth-wash__flank,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-hearth-flanks-home .hw-hearth-flanks__plate, html[data-hw-theme="cinder"] body.hw-hearth-flanks-home .hw-hearth-flanks__plate,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-rk-hearth-wash .hw-rk-page-wash__plate, html[data-hw-theme="cinder"] body.hw-rk-hearth-wash .hw-rk-page-wash__plate {
   filter: saturate(0.9) brightness(0.78) contrast(1.05) !important;
   opacity: 0.48;
 }
 
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] body.hw-hearth-wash-home .hw-hearth-wash__veil,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] body.hw-hearth-flanks-home .hw-hearth-flanks__veil,
-html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] body.hw-rk-hearth-wash .hw-rk-page-wash__veil {
+html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-hearth-wash-home .hw-hearth-wash__veil, html[data-hw-theme="cinder"] body.hw-hearth-wash-home .hw-hearth-wash__veil,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-hearth-flanks-home .hw-hearth-flanks__veil, html[data-hw-theme="cinder"] body.hw-hearth-flanks-home .hw-hearth-flanks__veil,
+html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-rk-hearth-wash .hw-rk-page-wash__veil, html[data-hw-theme="cinder"] body.hw-rk-hearth-wash .hw-rk-page-wash__veil {
   background:
     radial-gradient(ellipse 60% 72% at 50% 40%, rgba(22, 15, 12, 0.82) 0%, rgba(22, 15, 12, 0.5) 48%, transparent 78%),
     linear-gradient(90deg,

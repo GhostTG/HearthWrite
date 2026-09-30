@@ -249,7 +249,7 @@ body.hw-global-nav-active.hw-nav-notif-open {
 /* Batch D: soft scroll-tracking vignette under header so content never collides with nav ink */
 .hw-site-header.hw-global-nav {
   --hw-header-vignette-opacity: 0;
-  --hw-header-vignette-extra: 0.35rem;
+  --hw-header-vignette-extra: 0px;
 }
 
 .hw-site-header.hw-global-nav::before {
@@ -259,14 +259,15 @@ body.hw-global-nav-active.hw-nav-notif-open {
   left: 0;
   right: 0;
   top: 0;
-  height: calc(100% + var(--hw-header-vignette-extra, 0.35rem));
+  /* Cap to sticky header chrome + short fade - never a full-viewport dim layer */
+  height: calc(var(--hw-global-nav-h, 64px) + var(--hw-header-vignette-extra, 0px));
+  max-height: calc(var(--hw-global-nav-h, 64px) + 2.5rem);
   z-index: 0;
-  pointer-events: none;
+  pointer-events: none !important;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--hw-fe-bg, #f7f3ed) 94%, transparent) 0%,
-    color-mix(in srgb, var(--hw-fe-bg, #f7f3ed) 72%, transparent) 48%,
-    color-mix(in srgb, var(--hw-fe-bg, #f7f3ed) 28%, transparent) 78%,
+    color-mix(in srgb, var(--hw-fe-bg, #f7f3ed) 92%, transparent) 0%,
+    color-mix(in srgb, var(--hw-fe-bg, #f7f3ed) 55%, transparent) 55%,
     transparent 100%
   );
   opacity: var(--hw-header-vignette-opacity, 0);
