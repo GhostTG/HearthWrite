@@ -84,7 +84,7 @@ if (!function_exists('hw_icon')) {
         'minus' => '<circle cx="12" cy="12" r="9"/><path d="M7.5 12h9"/>',
         'check' => '<circle cx="12" cy="12" r="9"/><path d="m7.7 12.2 2.7 2.7 6-6"/>',
         'close' => '<circle cx="12" cy="12" r="9"/><path d="m8.5 8.5 7 7M15.5 8.5l-7 7"/>',
-        'more' => '<path d="M12 5.2h.01M12 12h.01M12 18.8h.01"/>',
+        'more' => '<path d="M12 5h.01M12 12h.01M12 19h.01"/>', /* iterate I: bolder vertical dots */
         'sparkles' => '<path d="M12 2.5 14.2 8l5.3 2-5.3 2L12 17.5 9.8 12l-5.3-2 5.3-2z"/><path d="M4.5 14.5 5.6 17l2.4.9-2.4.9-1.1 2.7-1.1-2.7-2.4-.9 2.4-.9z"/><path d="M19 3.5l.8 2.1 2.2.8-2.2.8L19 9.5l-.8-2.3-2.2-.8 2.2-.8z"/>',
         'book' => '<path d="M4 5.5c0-1.1.9-2 2-2h6v16H6c-1.1 0-2 .9-2 2z"/><path d="M20 5.5c0-1.1-.9-2-2-2h-6v16h6c1.1 0 2 .9 2 2z"/><path d="M7 7h3M7 10h3M14 7h3M14 10h3"/>',
         'quill' => '<path d="M15.5 3.5c-4.8 1.1-8 4.5-8 9.2v4.1h4.2c4.7 0 8-3.2 8.8-9.8-1.4 1.4-3.2 2.2-5.2 2.4 1.4-1.8 1.7-3.6.2-5.9z"/><path d="M8 16c2.5-3.5 5-5.8 9-7"/><path d="M6 20h8"/>',
@@ -275,6 +275,11 @@ if (!function_exists('hw_icon_pack_inline_css')) {
 
     .hw-icon[class*="hw-icon-genre-"] svg {
         stroke-width: 2.1;
+    }
+
+    /* Iterate I: vertical more-dots need heavier stroke to match outline icons */
+    .hw-icon-more svg {
+        stroke-width: 2.65;
     }
 </style>
 HW_ICON_PACK_CSS;

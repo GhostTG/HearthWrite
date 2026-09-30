@@ -2694,7 +2694,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     --hw-global-nav-h: 56px;
     --hw-phone-top-h: 56px;
     /* Iterate H: slimmer chrome; dock fill/ink match phone header theme tokens (not hardcoded brown) */
-    --hw-phone-tab-h: calc(3.45rem + env(safe-area-inset-bottom, 0px));
+    --hw-phone-tab-h: calc(3.65rem + env(safe-area-inset-bottom, 0px));
     --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
     --hw-phone-dock-fill: var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed));
     --hw-phone-dock-ink: var(--hw-nav-text, var(--hw-fe-text, #211b16));
@@ -2778,10 +2778,10 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     bottom: 0; /* flush to bottom + safe-area via padding — no dead gap */
     width: auto;
     height: auto;
-    min-height: calc(3.15rem + env(safe-area-inset-bottom, 0px));
+    min-height: calc(3.45rem + env(safe-area-inset-bottom, 0px));
     margin: 0;
     /* Iterate G: tighter top pad for thinner scoop; side pad safe-area only */
-    padding: 0.48rem max(0.15rem, env(safe-area-inset-left, 0px)) calc(0.14rem + env(safe-area-inset-bottom, 0px)) max(0.15rem, env(safe-area-inset-right, 0px));
+    padding: 0.88rem max(0.15rem, env(safe-area-inset-left, 0px)) calc(0.18rem + env(safe-area-inset-bottom, 0px)) max(0.15rem, env(safe-area-inset-right, 0px));
     box-sizing: border-box;
     align-items: flex-end;
     justify-content: space-around;
@@ -2818,7 +2818,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     min-width: 0;
     min-height: 44px;
     margin: 0;
-    padding: 0.15rem 0.1rem 0.28rem;
+    padding: 0.28rem 0.1rem 0.28rem; /* iterate I: icons nest inside raised plate */
     border: 0;
     background: transparent;
     color: var(--hw-phone-dock-ink-muted, var(--hw-nav-text-soft, var(--hw-fe-text-soft, #5c564e)));
@@ -2835,6 +2835,17 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     width: 1.18rem;
     height: 1.18rem;
     stroke-width: 1.45;
+  }
+
+  /* Iterate I: More (vertical dots) reads tiny vs home/compass/users — enlarge + weight */
+  .hw-phone-tab .hw-icon-more,
+  .hw-phone-tab .hw-phone-tab__icon.hw-icon-more {
+    width: 1.38rem;
+    height: 1.38rem;
+  }
+
+  .hw-phone-tab .hw-icon-more svg {
+    stroke-width: 2.85;
   }
 
   .hw-phone-tab.is-active,
@@ -3151,9 +3162,9 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     color: #fff;
   }
 
-  /* Studio center — iterate H continuous scooped dock (single SVG mask silhouette).
-     Keeps F edge-to-edge architecture; pronounced scoop rise + thinner plate under/beside orb.
-     Iterate H: dock fill = phone header fill (cosmetic-theme-fallback / fe-bg). */
+  /* Studio center — iterate I continuous scooped dock (single SVG mask silhouette).
+     Keeps F edge-to-edge architecture; tighter scoop hugs Studio orb; plate tall enough
+     that side icons sit fully inside with clear top padding. Dock fill = phone header. */
   .hw-phone-tabbar::before {
     content: "";
     position: absolute;
@@ -3170,8 +3181,8 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     box-shadow: none;
     /* drop-shadow follows masked alpha so silhouette stays one shape */
     filter: drop-shadow(0 -4px 14px color-mix(in srgb, var(--hw-fe-text, #211b16) 18%, transparent));
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2054'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2024%20H145%20C157%2024%20168%202%20195%202%20C222%202%20233%2024%20245%2024%20H390%20V54%20H0%20Z'/%3E%3C/svg%3E");
-    mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2054'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2024%20H145%20C157%2024%20168%202%20195%202%20C222%202%20233%2024%20245%2024%20H390%20V54%20H0%20Z'/%3E%3C/svg%3E");
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2058'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2018%20H174%20C177%2018%20180%203%20195%202%20C210%203%20213%2018%20216%2018%20H390%20V58%20H0%20Z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2058'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2018%20H174%20C177%2018%20180%203%20195%202%20C210%203%20213%2018%20216%2018%20H390%20V58%20H0%20Z'/%3E%3C/svg%3E");
     -webkit-mask-size: 100% 100%;
     mask-size: 100% 100%;
     -webkit-mask-repeat: no-repeat;
