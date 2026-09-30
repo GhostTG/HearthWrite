@@ -80,7 +80,12 @@
     appearanceForm.addEventListener('change', function (e) {
       var t = e.target;
       if (!t || t.name !== 'theme' || !t.checked) return;
-      document.documentElement.setAttribute('data-hw-theme', t.value || 'ember');
+      var pack = t.value || 'ember';
+      if (pack === 'cinder') pack = 'ember';
+      document.documentElement.setAttribute('data-hw-theme', pack);
+      if (!document.documentElement.getAttribute('data-hw-scheme')) {
+        document.documentElement.setAttribute('data-hw-scheme', pack === 'ember' ? 'light' : 'dark');
+      }
     });
 
     appearanceForm.addEventListener('submit', function (e) {
@@ -95,7 +100,11 @@
           if (btn) btn.disabled = false;
           if (json && json.success) {
             var saved = (json.data && json.data.theme) || theme;
-            document.documentElement.setAttribute('data-hw-theme', saved);
+            var pack = saved === 'cinder' ? 'ember' : saved;
+            document.documentElement.setAttribute('data-hw-theme', pack);
+            if (json.data && json.data.scheme) {
+              document.documentElement.setAttribute('data-hw-scheme', json.data.scheme);
+            }
             setMsg('appearance', 'Appearance saved.', true);
             return;
           }

@@ -745,7 +745,8 @@ function hw_render_global_nav() {
     $embers_label = function_exists('hw_embers_label') ? hw_embers_label(true) : __('Embers', 'default');
     $wisps_label = function_exists('hw_wisps_label') ? hw_wisps_label(true) : __('Wisps', 'default');
     $theme_now = function_exists('hw_ui_theme_current') ? hw_ui_theme_current() : 'ember';
-    $theme_dark = $theme_now === 'cinder';
+    $theme_scheme = function_exists('hw_ui_scheme_current') ? hw_ui_scheme_current() : 'light';
+    $theme_dark = $theme_scheme === 'dark';
     $theme_cookie_path = defined('COOKIEPATH') && COOKIEPATH ? COOKIEPATH : '/';
     ?>
     <header class="hw-site-header hw-global-nav" data-hw-global-nav role="banner">
@@ -913,11 +914,11 @@ function hw_render_global_nav() {
                     data-auth="<?php echo $logged_in ? 'user' : 'guest'; ?>"
                     data-cookie-path="<?php echo esc_attr($theme_cookie_path); ?>"
                     aria-label="<?php echo esc_attr($theme_dark
-                        ? __('Dark mode on. Switch to Ember.', 'default')
-                        : __('Light mode on. Switch to Cinder.', 'default')); ?>"
+                        ? __('Dark mode on. Switch to light.', 'default')
+                        : __('Light mode on. Switch to dark.', 'default')); ?>"
                 >
                     <span class="hw-theme-mode__glyph" aria-hidden="true"></span>
-                    <span class="screen-reader-text"><?php echo esc_html($theme_dark ? __('Cinder', 'default') : __('Ember', 'default')); ?></span>
+                    <span class="screen-reader-text"><?php echo esc_html($theme_dark ? __('Dark', 'default') : __('Light', 'default')); ?></span>
                 </button>
                 <?php
                 echo hw_global_nav_render_search_shell([
@@ -1151,18 +1152,6 @@ function hw_render_global_nav() {
                                         <strong><?php esc_html_e('Settings', 'default'); ?></strong>
                                         <small><?php esc_html_e('Account, privacy & preferences', 'default'); ?></small>
                                     </span>
-                                </a>
-                            </li>
-                            <li role="none">
-                                <a class="hw-global-nav__dropdown-link" href="<?php echo esc_url($urls['notifications']); ?>" role="menuitem">
-                                    <span class="hw-global-nav__dropdown-icon"><?php echo hw_global_nav_icon('bell', 'hw-global-nav__icon'); ?></span>
-                                    <span class="hw-global-nav__dropdown-copy">
-                                        <strong><?php esc_html_e('Notifications', 'default'); ?></strong>
-                                        <small><?php esc_html_e('Chapters, replies & reports', 'default'); ?></small>
-                                    </span>
-                                    <?php if ($notif_count > 0) : ?>
-                                        <span class="hw-global-nav__dropdown-badge"><?php echo esc_html($notif_count > 9 ? '9+' : (string) $notif_count); ?></span>
-                                    <?php endif; ?>
                                 </a>
                             </li>
                             <li role="none">

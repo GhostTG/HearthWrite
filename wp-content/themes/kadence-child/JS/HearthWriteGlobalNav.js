@@ -4,6 +4,26 @@
   document.addEventListener("DOMContentLoaded", function () {
     var root = document.querySelector("[data-hw-global-nav]");
     if (!root) return;
+    /* Batch D: soft scroll-tracking header vignette (all resolutions) */
+    (function setupHeaderVignette() {
+      var header = root.closest(".hw-site-header") || root;
+      if (!header || !header.style) return;
+      var raf = 0;
+      function paint() {
+        raf = 0;
+        var y = window.scrollY || window.pageYOffset || 0;
+        var t = Math.max(0, Math.min(1, y / 96));
+        header.style.setProperty("--hw-header-vignette-opacity", String(0.08 + t * 0.92));
+        header.style.setProperty("--hw-header-vignette-extra", (6 + t * 34).toFixed(1) + "px");
+      }
+      function onScroll() {
+        if (raf) return;
+        raf = window.requestAnimationFrame(paint);
+      }
+      paint();
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
+    })();
 
     var cfg = window.HearthwriteGlobalNav || {};
     var themeMode = root.querySelector("[data-hw-theme-mode]");
@@ -11,28 +31,33 @@
       themeMode.addEventListener("click", function () {
         if (themeMode.disabled) return;
         var html = document.documentElement;
-        var current = html.getAttribute("data-hw-theme") || "ember";
-        var next = current === "cinder" ? "ember" : "cinder";
-        var previous = current;
-        function paint(theme) {
-          html.setAttribute("data-hw-theme", theme);
-          var dark = theme === "cinder";
+        var pack = html.getAttribute("data-hw-theme") || "ember";
+        if (pack === "cinder") pack = "ember";
+        var currentScheme = html.getAttribute("data-hw-scheme") || (pack === "ember" ? "light" : "dark");
+        var nextScheme = currentScheme === "dark" ? "light" : "dark";
+        var previousScheme = currentScheme;
+        function paint(scheme) {
+          html.setAttribute("data-hw-theme", pack);
+          html.setAttribute("data-hw-scheme", scheme);
+          var dark = scheme === "dark";
           themeMode.setAttribute("aria-checked", dark ? "true" : "false");
           themeMode.setAttribute(
             "aria-label",
-            dark ? "Dark mode on. Switch to Ember." : "Light mode on. Switch to Cinder."
+            dark ? "Dark mode on. Switch to light." : "Light mode on. Switch to dark."
           );
           var sr = themeMode.querySelector(".screen-reader-text");
-          if (sr) sr.textContent = dark ? "Cinder" : "Ember";
+          if (sr) sr.textContent = dark ? "Dark" : "Light";
         }
-        function guestCookie(theme, clear) {
+        function guestCookie(scheme, clear) {
           var path = themeMode.getAttribute("data-cookie-path") || "/";
           var secure = window.location.protocol === "https:" ? "; Secure" : "";
           if (clear) {
             document.cookie = "hw_ui_theme_guest=; Path=" + path + "; Max-Age=0; SameSite=Lax" + secure;
+            document.cookie = "hw_ui_scheme_guest=; Path=" + path + "; Max-Age=0; SameSite=Lax" + secure;
             return;
           }
-          document.cookie = "hw_ui_theme_guest=" + theme + "; Path=" + path + "; Max-Age=31536000; SameSite=Lax" + secure;
+          document.cookie = "hw_ui_theme_guest=" + pack + "; Path=" + path + "; Max-Age=31536000; SameSite=Lax" + secure;
+          document.cookie = "hw_ui_scheme_guest=" + scheme + "; Path=" + path + "; Max-Age=31536000; SameSite=Lax" + secure;
         }
         function dropThemeQuery() {
           if (!window.history || !window.history.replaceState || !window.URL) return;
@@ -41,10 +66,10 @@
           url.searchParams.delete("hw_theme");
           window.history.replaceState(null, "", url.pathname + url.search + url.hash);
         }
-        paint(next);
+        paint(nextScheme);
         dropThemeQuery();
         if (themeMode.getAttribute("data-auth") !== "user") {
-          guestCookie(next, false);
+          guestCookie(nextScheme, false);
           return;
         }
         guestCookie("", true);
@@ -52,7 +77,8 @@
         var fd = new FormData();
         fd.append("action", "hw_ui_theme_save");
         fd.append("nonce", cfg.nonce || "");
-        fd.append("theme", next);
+        fd.append("theme", pack);
+        fd.append("scheme", nextScheme);
         fetch(cfg.ajaxUrl || "/wp-admin/admin-ajax.php", {
           method: "POST",
           credentials: "same-origin",
@@ -61,15 +87,18 @@
           .then(function (r) { return r.json(); })
           .then(function (json) {
             themeMode.disabled = false;
-            if (json && json.success && json.data && json.data.theme) {
-              paint(json.data.theme);
+            if (json && json.success && json.data) {
+              if (json.data.theme) {
+                pack = json.data.theme === "cinder" ? "ember" : json.data.theme;
+              }
+              paint(json.data.scheme || nextScheme);
               return;
             }
-            paint(previous);
+            paint(previousScheme);
           })
           .catch(function () {
             themeMode.disabled = false;
-            paint(previous);
+            paint(previousScheme);
           });
       });
     }

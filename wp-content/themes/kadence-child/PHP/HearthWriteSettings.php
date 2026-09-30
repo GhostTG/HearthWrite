@@ -659,6 +659,7 @@ if (!function_exists('hw_settings_shortcode')) {
         $uid = get_current_user_id();
         $user = get_userdata($uid);
         $current = function_exists('hw_ui_theme_get') ? hw_ui_theme_get($uid) : 'ember';
+        if ($current === 'cinder') { $current = 'ember'; }
         $catalog = function_exists('hw_ui_theme_catalog') ? hw_ui_theme_catalog() : [];
         $privacy = hw_account_privacy_get($uid);
         $status = hw_account_status($uid);
@@ -769,7 +770,7 @@ if (!function_exists('hw_settings_shortcode')) {
                     <section class="hw-settings__panel" id="appearance" data-hw-settings-panel="appearance">
                         <div class="hw-settings__panel-head">
                             <h2><?php esc_html_e('Site appearance', 'default'); ?></h2>
-                            <p><?php esc_html_e('Colors the whole site while you are logged in. The nav bar switches Ember and Cinder; Midnight and Parchment stay here. Guests remember that pair in a cookie.', 'default'); ?></p>
+                            <p><?php esc_html_e('Colors the whole site while you are logged in. Each appearance has a light and dark twin — the header toggle keeps your current theme and only flips light/dark. Cinder now lives inside Ember as its dark mode.', 'default'); ?></p>
                         </div>
 
                         <form class="hw-settings__appearance-form" data-hw-settings-appearance>
