@@ -138,7 +138,9 @@ jobs:
         run: |
           set -euo pipefail
           tmp="$(mktemp)"
-          code="$(curl -sS -L --max-time 30 -o "$tmp" -w '%{http_code}' https://hearthwrite.com/)"
+          # Browser UA — bare curl is often 403'd by the edge WAF from Actions IPs.
+          ua='Mozilla/5.0 (compatible; HearthWriteDeploySmoke/1.0)'
+          code="$(curl -sS -L --max-time 30 -A "$ua" -o "$tmp" -w '%{http_code}' https://hearthwrite.com/)"
           if [ "$code" != "200" ]; then
             echo "::error::https://hearthwrite.com/ returned HTTP ${code}"
             exit 1
@@ -152,7 +154,7 @@ jobs:
             https://*) css_url="$css_ref" ;;
             *) css_url="https://hearthwrite.com${css_ref}" ;;
           esac
-          css_code="$(curl -sS -L --max-time 30 -o /dev/null -w '%{http_code}' "$css_url")"
+          css_code="$(curl -sS -L --max-time 30 -A "$ua" -o /dev/null -w '%{http_code}' "$css_url")"
           if [ "$css_code" != "200" ]; then
             echo "::error::${css_url} returned HTTP ${css_code}"
             exit 1

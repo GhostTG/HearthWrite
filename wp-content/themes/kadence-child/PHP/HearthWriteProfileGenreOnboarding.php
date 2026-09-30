@@ -27,11 +27,13 @@ if (!function_exists('hw_profile_genre_onboarding_force_preview')) {
         if ((int) get_current_user_id() !== (int) $user_id || (int) $user_id <= 0) {
             return false;
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable self-preview query argument.
         if (!isset($_GET['hw_genre_onboard'])) {
             return false;
         }
-        return sanitize_key(wp_unslash((string) $_GET['hw_genre_onboard'])) === '1'
-            || sanitize_key(wp_unslash((string) $_GET['hw_genre_onboard'])) === 'preview';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable self-preview query argument.
+        $flag = sanitize_key(wp_unslash((string) $_GET['hw_genre_onboard']));
+        return $flag === '1' || $flag === 'preview';
     }
 }
 
