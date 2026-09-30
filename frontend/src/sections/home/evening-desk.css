@@ -1079,10 +1079,15 @@
   min-width: 2.15rem;
   height: auto;
   aspect-ratio: 2 / 3;
-  border-radius: 0.3rem;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--hw-border) 65%, transparent);
   box-shadow:
-    0 10px 18px rgba(33, 27, 22, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    0 1px 0 color-mix(in srgb, #fff 55%, transparent),
+    0 16px 28px rgba(12, 8, 5, 0.36),
+    0 6px 12px rgba(12, 8, 5, 0.24),
+    0 1px 3px rgba(12, 8, 5, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 .hw-evening-desk__also-rail .hw-continue-card__cover {
@@ -1272,38 +1277,41 @@
   }
 
   .hw-evening-desk__also {
-    padding: 0.5rem 0.75rem;
+    /* Mid landing: larger continue chips without rivaling Open-on-table. */
+    padding: 0.3rem 0.56rem;
   }
 
   .hw-evening-desk__also-rail {
-    gap: 0.6rem;
+    gap: 0.44rem;
+    padding: 0.05rem 0;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card {
-    grid-template-columns: 3.5rem minmax(0, 1fr);
-    column-gap: 0.55rem;
-    row-gap: 0.1rem;
-    width: min(17rem, 40vw);
-    min-width: 14rem;
-    max-width: 18.5rem;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    column-gap: 0.4rem;
+    row-gap: 0.04rem;
+    width: min(13.5rem, 33.5vw);
+    min-width: 10.9rem;
+    max-width: 14.6rem;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card__cover-wrap {
-    width: 3.5rem;
-    min-width: 3.5rem;
-    border-radius: 0.45rem;
+    width: 3.25rem;
+    min-width: 3.25rem;
+    border-radius: 0.42rem;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card__title {
-    font-size: 0.9rem;
+    font-size: 0.77rem;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card__progress-line {
-    font-size: 0.75rem;
+    font-size: 0.64rem;
   }
 
   .hw-evening-desk__also-rail .hw-continue-card__bar {
-    height: 0.18rem;
+    height: 0.13rem;
+    margin: 0.02rem 0 0;
   }
 
   .hw-evening-desk__streak {
@@ -1348,6 +1356,53 @@
   .hw-evening-desk__night-inset {
     width: min(58%, 26rem);
     height: min(104%, 36rem);
+  }
+}
+
+/* Short desk: larger also-rail + tighter book so Popular gains first-view, hero doesn't grow. */
+@media (min-width: 981px) and (max-height: 900px) {
+  .hw-evening-desk__table {
+    gap: 0.32rem;
+    padding: 0.5rem;
+  }
+
+  .hw-evening-desk__book {
+    padding: 0.32rem 0.48rem;
+    gap: 0.48rem;
+  }
+
+  .hw-evening-desk__title {
+    font-size: clamp(1.12rem, 0.98rem + 0.42vw, 1.48rem);
+  }
+
+  .hw-evening-desk__also {
+    padding: 0.22rem 0.48rem;
+  }
+
+  .hw-evening-desk__also-rail {
+    gap: 0.34rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    column-gap: 0.32rem;
+    width: min(12.4rem, 31.5vw);
+    min-width: 10.15rem;
+    max-width: 13.4rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card__cover-wrap {
+    width: 2.75rem;
+    min-width: 2.75rem;
+    border-radius: 0.38rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card__title {
+    font-size: 0.71rem;
+  }
+
+  .hw-evening-desk__also-rail .hw-continue-card__progress-line {
+    font-size: 0.58rem;
   }
 }
 

@@ -201,10 +201,19 @@
 }
 
 .hw-home-popular__item .hw-story-card__cover {
+  /* Lifted paper, same family as the story modal — not a flat slab. */
+  border-radius: var(--hw-radius-md, 0.75rem);
+  border: 1px solid color-mix(in srgb, var(--hw-border) 65%, transparent);
   box-shadow:
-    0 1px 2px color-mix(in srgb, #2a2118 6%, transparent),
-    0 4px 12px color-mix(in srgb, #2a2118 7%, transparent),
-    inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+    0 1px 0 color-mix(in srgb, #fff 62%, transparent),
+    0 22px 36px rgba(12, 8, 5, 0.4),
+    0 10px 18px rgba(12, 8, 5, 0.26),
+    0 2px 5px rgba(12, 8, 5, 0.18),
+    inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent);
+}
+
+.hw-home-popular__item .hw-story-card--layout-rail {
+  border-radius: var(--hw-radius-md, 0.75rem);
 }
 
 @media (max-width: 720px) {
