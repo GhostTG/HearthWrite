@@ -2693,23 +2693,44 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   :root {
     --hw-global-nav-h: 56px;
     --hw-phone-top-h: 56px;
-    /* Iterate H: slimmer chrome; dock fill/ink match phone header theme tokens (not hardcoded brown) */
-    --hw-phone-tab-h: calc(3.65rem + env(safe-area-inset-bottom, 0px));
+    /* Dock fill/ink = same tokens as the phone header */
+    --hw-phone-tab-h: calc(5.6rem + env(safe-area-inset-bottom, 0px));
     --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
     --hw-phone-dock-fill: var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed));
     --hw-phone-dock-ink: var(--hw-nav-text, var(--hw-fe-text, #211b16));
     --hw-phone-dock-ink-muted: var(--hw-nav-text-soft, var(--hw-fe-text-soft, #5c564e));
   }
 
-  body.hw-global-nav-active .hw-site-header.hw-global-nav {
-    position: fixed;
-    top: var(--hw-global-nav-top, 0px);
-    /* --hw-nav-bar-bg is transparent so the page wash shows through the desktop bar.
-       A fixed phone bar has content scrolling under it, so it needs an opaque fill. */
-    background: var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed));
-    background-color: var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed));
-    border-bottom: 1px solid var(--hw-fe-border, rgba(33, 27, 22, 0.12));
+  /* Beat homepage/collections transparent-absolute chrome — phone header is full-bleed opaque */
+  body.hw-global-nav-active .hw-site-header.hw-global-nav,
+  body.hw-homepage-bleed.hw-global-nav-active .hw-site-header.hw-global-nav,
+  body.hw-homepage-react.hw-global-nav-active .hw-site-header.hw-global-nav,
+  body.hw-homepage-react-shell.hw-global-nav-active .hw-site-header.hw-global-nav,
+  body.hw-collections-page.hw-global-nav-active .hw-site-header.hw-global-nav,
+  body.hw-explore-page.hw-global-nav-active .hw-site-header.hw-global-nav,
+  body.hw-profile-page.hw-global-nav-active .hw-site-header.hw-global-nav,
+  body.hw-communities-page.hw-global-nav-active .hw-site-header.hw-global-nav {
+    position: fixed !important;
+    top: var(--hw-global-nav-top, 0px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    /* Same fill as dock — no seam under admin bar / above content */
+    background: var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed)) !important;
+    background-color: var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed)) !important;
     color: var(--hw-nav-text, var(--hw-fe-text, #211b16));
+  }
+
+  .hw-global-nav__inner,
+  .hw-site-header__inner {
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
   }
 
   body.hw-global-nav-active:not(.single-chapter) {
@@ -2770,33 +2791,60 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   }
 
   .hw-phone-tabbar {
+    /*
+      Tight well: SVG R=26 @ cy=30/38, plate y=34.
+      Tiny ease into the circular arc — circle owns the collar, not extra humps.
+    */
+    --hw-phone-orb-d: 2.35rem;
+    --hw-phone-orb-clear: 0.52rem;
+    /* R_phys = 26/72 * hump-w = orb/2 + clear */
+    --hw-phone-hump-w: calc((var(--hw-phone-orb-d) / 2 + var(--hw-phone-orb-clear)) * 72 / 26);
+    --hw-phone-hump-h: calc(var(--hw-phone-hump-w) * 38 / 72);
+    --hw-phone-collar-rise: calc(var(--hw-phone-hump-h) * 34 / 38);
+    --hw-phone-orb-center: calc(var(--hw-phone-hump-h) * 30 / 38);
     display: flex;
     position: fixed;
     z-index: 12010;
-    left: 0;
-    right: 0;
-    bottom: 0; /* flush to bottom + safe-area via padding — no dead gap */
-    width: auto;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
     height: auto;
-    min-height: calc(3.45rem + env(safe-area-inset-bottom, 0px));
-    margin: 0;
-    /* Iterate G: tighter top pad for thinner scoop; side pad safe-area only */
-    padding: 0.88rem max(0.15rem, env(safe-area-inset-left, 0px)) calc(0.18rem + env(safe-area-inset-bottom, 0px)) max(0.15rem, env(safe-area-inset-right, 0px));
+    min-height: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+    margin: 0 !important;
+    padding: var(--hw-phone-collar-rise) max(0.15rem, env(safe-area-inset-left, 0px)) env(safe-area-inset-bottom, 0px) max(0.15rem, env(safe-area-inset-right, 0px));
     box-sizing: border-box;
     align-items: flex-end;
-    justify-content: space-around;
-    gap: 0.06rem;
+    justify-content: space-evenly;
+    gap: 0;
     background: transparent;
     background-color: transparent;
     background-image: none;
-    border-top: none;
-    box-shadow: none;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     overflow: visible;
     font-family: var(--hw-fe-font-ui, "DM Sans", system-ui, sans-serif);
-    color: var(--hw-phone-dock-ink, var(--hw-nav-text, var(--hw-fe-text, #211b16)));
+    color: var(--hw-phone-dock-ink, var(--hw-fe-text, #211b16));
   }
 
-  /* Iterate F: no separate circular bump — scoop lives in the single ::before mask path */
+  /* Soft-filleted circular hump (inline SVG) — same fill as plate */
+  .hw-phone-tabbar__hump {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+    width: var(--hw-phone-hump-w);
+    height: var(--hw-phone-hump-h);
+    color: var(--hw-phone-dock-fill, var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed)));
+    z-index: 0;
+    pointer-events: none;
+    overflow: visible;
+    display: block;
+  }
+
+  /* Pseudo circle retired — hump SVG owns the collar silhouette */
   .hw-phone-tabbar::after {
     display: none;
     content: none;
@@ -2818,10 +2866,10 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     min-width: 0;
     min-height: 44px;
     margin: 0;
-    padding: 0.28rem 0.1rem 0.28rem; /* iterate I: icons nest inside raised plate */
+    padding: 0.15rem 0.1rem 0.22rem;
     border: 0;
     background: transparent;
-    color: var(--hw-phone-dock-ink-muted, var(--hw-nav-text-soft, var(--hw-fe-text-soft, #5c564e)));
+    color: var(--hw-phone-dock-ink-muted, var(--hw-phone-dock-ink, var(--hw-fe-text-soft, #5c564e)));
     font: inherit;
     font-size: 0.62rem;
     font-weight: 500;
@@ -3162,15 +3210,13 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     color: #fff;
   }
 
-  /* Studio center — iterate I continuous scooped dock (single SVG mask silhouette).
-     Keeps F edge-to-edge architecture; tighter scoop hugs Studio orb; plate tall enough
-     that side icons sit fully inside with clear top padding. Dock fill = phone header. */
+  /* Opaque edge-flush plate — overlaps hump join so fill is continuous */
   .hw-phone-tabbar::before {
     content: "";
     position: absolute;
     left: 0;
     right: 0;
-    top: 0;
+    top: calc(var(--hw-phone-collar-rise) - 2px);
     bottom: 0;
     z-index: 0;
     pointer-events: none;
@@ -3179,16 +3225,9 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     border: none;
     border-radius: 0;
     box-shadow: none;
-    /* drop-shadow follows masked alpha so silhouette stays one shape */
-    filter: drop-shadow(0 -4px 14px color-mix(in srgb, var(--hw-fe-text, #211b16) 18%, transparent));
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2058'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2018%20H174%20C177%2018%20180%203%20195%202%20C210%203%20213%2018%20216%2018%20H390%20V58%20H0%20Z'/%3E%3C/svg%3E");
-    mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2058'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2018%20H174%20C177%2018%20180%203%20195%202%20C210%203%20213%2018%20216%2018%20H390%20V58%20H0%20Z'/%3E%3C/svg%3E");
-    -webkit-mask-size: 100% 100%;
-    mask-size: 100% 100%;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    -webkit-mask-position: center bottom;
-    mask-position: center bottom;
+    filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .hw-phone-tab {
@@ -3199,14 +3238,16 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   .hw-phone-tab--studio {
     position: relative;
     overflow: visible;
+    align-self: stretch;
+    /* Reach into hump zone so orb can be centered with equal clearance */
+    margin-top: calc(-1 * var(--hw-phone-collar-rise));
+    padding-top: var(--hw-phone-collar-rise);
     justify-content: flex-end;
-    gap: 0.32rem;
-    padding-top: 0;
-    padding-bottom: 0.22rem;
+    gap: 0.1rem;
+    padding-bottom: 0.28rem;
     z-index: 2;
   }
 
-  /* Well unused — continuous scoop is the ::before mask path */
   .hw-phone-tab__studio-well {
     display: none !important;
   }
@@ -3214,12 +3255,13 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   .hw-phone-tab__studio-orb {
     position: absolute;
     left: 50%;
-    top: -0.22rem;
+    /* Orb center = SVG circle center — equal collar air top/sides */
+    top: calc(var(--hw-phone-orb-center) - (var(--hw-phone-orb-d) / 2));
     transform: translateX(-50%);
     display: grid;
     place-items: center;
-    width: 2.45rem;
-    height: 2.45rem;
+    width: var(--hw-phone-orb-d);
+    height: var(--hw-phone-orb-d);
     margin: 0;
     flex: 0 0 auto;
     border-radius: 999px;
@@ -3230,9 +3272,9 @@ body.single-story.hw-global-nav-active #colophon a:hover {
       var(--hw-fe-accent-strong, #8f4027) 100%
     );
     color: #fff;
-    border: 1.5px solid color-mix(in srgb, var(--hw-fe-accent-strong, #8f4027) 40%, #fff 12%);
+    border: 0;
     box-shadow:
-      0 4px 14px rgba(143, 64, 39, 0.36),
+      0 3px 10px rgba(143, 64, 39, 0.32),
       inset 0 1px 0 rgba(255, 255, 255, 0.28);
   }
 
@@ -3251,22 +3293,22 @@ body.single-story.hw-global-nav-active #colophon a:hover {
 
   .hw-phone-tab__icon--studio,
   .hw-phone-tab--studio .hw-icon {
-    width: 1.28rem;
-    height: 1.28rem;
+    width: 1.35rem;
+    height: 1.35rem;
     color: #fff;
     stroke-width: 1.45;
   }
 
   .hw-phone-tab--studio > span:last-child {
     margin-top: 0;
-    padding-top: 2.7rem; /* iterate H: air under orb; thinner plate keeps label clear of scoop SVG */
+    padding-top: calc(var(--hw-phone-orb-d) + 0.2rem);
     font-weight: 500;
     font-size: 0.62rem;
     letter-spacing: 0.03em;
     line-height: 1.1;
     position: relative;
     z-index: 2;
-    color: var(--hw-phone-dock-ink-muted, var(--hw-nav-text-soft, var(--hw-fe-text-soft, #5c564e)));
+    color: var(--hw-phone-dock-ink-muted, var(--hw-phone-dock-ink, var(--hw-fe-text-soft, #5c564e)));
   }
 
   .hw-phone-tab--studio.is-active > span:last-child,

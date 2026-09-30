@@ -1372,6 +1372,15 @@ function hw_render_global_nav() {
         }
         ?>
         <nav class="hw-phone-tabbar" data-hw-phone-tabbar aria-label="<?php esc_attr_e('Primary', 'default'); ?>">
+            <?php
+            /*
+             * Slight ease from flat plate into circular well around Studio.
+             * Circle does the curvature; slopes stay short (no shoulder humps).
+             */
+            ?>
+            <svg class="hw-phone-tabbar__hump" viewBox="0 0 72 38" aria-hidden="true" focusable="false">
+                <path fill="currentColor" d="M0 38V34H3C9 34 10.5 29 11.3 22A26 26 0 0 1 60.7 22C61.5 29 63 34 69 34H72V38H0Z"/>
+            </svg>
             <a class="hw-phone-tab<?php echo $phone_home_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['home']); ?>" <?php echo $phone_home_on ? 'aria-current="page"' : ''; ?>>
                 <?php echo hw_global_nav_icon('home', 'hw-phone-tab__icon'); ?>
                 <span><?php esc_html_e('Home', 'default'); ?></span>
