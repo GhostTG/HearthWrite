@@ -4,6 +4,27 @@
   document.addEventListener("DOMContentLoaded", function () {
     var root = document.querySelector("[data-hw-global-nav]");
     if (!root) return;
+    /* Batch D: soft scroll-tracking header vignette (all resolutions) */
+    (function setupHeaderVignette() {
+      var header = root.closest(".hw-site-header") || root;
+      if (!header || !header.style) return;
+      var raf = 0;
+      function paint() {
+        raf = 0;
+        var y = window.scrollY || window.pageYOffset || 0;
+        var t = Math.max(0, Math.min(1, y / 96));
+        /* Rest (scrollY=0): fully clear. Soften only as content scrolls under header. */
+        header.style.setProperty("--hw-header-vignette-opacity", String(t * 0.72));
+        header.style.setProperty("--hw-header-vignette-extra", (t * 28).toFixed(1) + "px");
+      }
+      function onScroll() {
+        if (raf) return;
+        raf = window.requestAnimationFrame(paint);
+      }
+      paint();
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
+    })();
 
     var cfg = window.HearthwriteGlobalNav || {};
     var themeMode = root.querySelector("[data-hw-theme-mode]");
@@ -11,28 +32,33 @@
       themeMode.addEventListener("click", function () {
         if (themeMode.disabled) return;
         var html = document.documentElement;
-        var current = html.getAttribute("data-hw-theme") || "ember";
-        var next = current === "cinder" ? "ember" : "cinder";
-        var previous = current;
-        function paint(theme) {
-          html.setAttribute("data-hw-theme", theme);
-          var dark = theme === "cinder";
+        var pack = html.getAttribute("data-hw-theme") || "ember";
+        if (pack === "cinder") pack = "ember";
+        var currentScheme = html.getAttribute("data-hw-scheme") || (pack === "ember" ? "light" : "dark");
+        var nextScheme = currentScheme === "dark" ? "light" : "dark";
+        var previousScheme = currentScheme;
+        function paint(scheme) {
+          html.setAttribute("data-hw-theme", pack);
+          html.setAttribute("data-hw-scheme", scheme);
+          var dark = scheme === "dark";
           themeMode.setAttribute("aria-checked", dark ? "true" : "false");
           themeMode.setAttribute(
             "aria-label",
-            dark ? "Dark mode on. Switch to Ember." : "Light mode on. Switch to Cinder."
+            dark ? "Dark mode on. Switch to light." : "Light mode on. Switch to dark."
           );
           var sr = themeMode.querySelector(".screen-reader-text");
-          if (sr) sr.textContent = dark ? "Cinder" : "Ember";
+          if (sr) sr.textContent = dark ? "Dark" : "Light";
         }
-        function guestCookie(theme, clear) {
+        function guestCookie(scheme, clear) {
           var path = themeMode.getAttribute("data-cookie-path") || "/";
           var secure = window.location.protocol === "https:" ? "; Secure" : "";
           if (clear) {
             document.cookie = "hw_ui_theme_guest=; Path=" + path + "; Max-Age=0; SameSite=Lax" + secure;
+            document.cookie = "hw_ui_scheme_guest=; Path=" + path + "; Max-Age=0; SameSite=Lax" + secure;
             return;
           }
-          document.cookie = "hw_ui_theme_guest=" + theme + "; Path=" + path + "; Max-Age=31536000; SameSite=Lax" + secure;
+          document.cookie = "hw_ui_theme_guest=" + pack + "; Path=" + path + "; Max-Age=31536000; SameSite=Lax" + secure;
+          document.cookie = "hw_ui_scheme_guest=" + scheme + "; Path=" + path + "; Max-Age=31536000; SameSite=Lax" + secure;
         }
         function dropThemeQuery() {
           if (!window.history || !window.history.replaceState || !window.URL) return;
@@ -41,10 +67,10 @@
           url.searchParams.delete("hw_theme");
           window.history.replaceState(null, "", url.pathname + url.search + url.hash);
         }
-        paint(next);
+        paint(nextScheme);
         dropThemeQuery();
         if (themeMode.getAttribute("data-auth") !== "user") {
-          guestCookie(next, false);
+          guestCookie(nextScheme, false);
           return;
         }
         guestCookie("", true);
@@ -52,7 +78,8 @@
         var fd = new FormData();
         fd.append("action", "hw_ui_theme_save");
         fd.append("nonce", cfg.nonce || "");
-        fd.append("theme", next);
+        fd.append("theme", pack);
+        fd.append("scheme", nextScheme);
         fetch(cfg.ajaxUrl || "/wp-admin/admin-ajax.php", {
           method: "POST",
           credentials: "same-origin",
@@ -61,15 +88,18 @@
           .then(function (r) { return r.json(); })
           .then(function (json) {
             themeMode.disabled = false;
-            if (json && json.success && json.data && json.data.theme) {
-              paint(json.data.theme);
+            if (json && json.success && json.data) {
+              if (json.data.theme) {
+                pack = json.data.theme === "cinder" ? "ember" : json.data.theme;
+              }
+              paint(json.data.scheme || nextScheme);
               return;
             }
-            paint(previous);
+            paint(previousScheme);
           })
           .catch(function () {
             themeMode.disabled = false;
-            paint(previous);
+            paint(previousScheme);
           });
       });
     }
@@ -575,16 +605,56 @@
             window.location.href = loginUrl;
             return;
           }
-          if (notifMenu) {
-            if (notifMenu.hidden) openNotif();
-            else closeNotif();
-            return;
-          }
         }
         if (accountMenu.hidden) openAccount();
         else closeAccount();
       });
     }
+
+
+    /* Reader / Author switch in account menu */
+    root.querySelectorAll("[data-hw-nav-mode]").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var mode = btn.getAttribute("data-hw-nav-mode");
+        if (!mode || mode === "reader" || mode === "author") {
+          /* ok */
+        } else {
+          return;
+        }
+        var wrap = root.querySelector("[data-hw-nav-mode-switch]");
+        var current = wrap ? wrap.getAttribute("data-mode") : "";
+        if (mode === current) return;
+        var fd = new FormData();
+        fd.append("action", "hw_profile_set_display_mode");
+        fd.append("nonce", cfg.nonce || (window.HearthwriteCore && window.HearthwriteCore.nonce) || "");
+        fd.append("mode", mode);
+        btn.disabled = true;
+        fetch(cfg.ajaxUrl || "/wp-admin/admin-ajax.php", {
+          method: "POST",
+          credentials: "same-origin",
+          body: fd,
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            btn.disabled = false;
+            if (!json || !json.success) return;
+            if (wrap) wrap.setAttribute("data-mode", mode);
+            root.querySelectorAll("[data-hw-nav-mode]").forEach(function (b) {
+              var on = b.getAttribute("data-hw-nav-mode") === mode;
+              b.classList.toggle("is-active", on);
+              b.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+            var role = root.querySelector(".hw-global-nav__dropdown-role");
+            if (role) role.textContent = mode === "author" ? "Author" : "Reader";
+            if (document.querySelector("[data-hw-profile]")) {
+              window.location.reload();
+            }
+          })
+          .catch(function () { btn.disabled = false; });
+      });
+    });
 
     if (notifBtn && notifMenu) {
       notifBtn.addEventListener("click", function (e) {

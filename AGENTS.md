@@ -66,6 +66,8 @@ Always follow:
 - [Hearthwrite-CSS-Standards.mdc](.cursor/rules/Hearthwrite-CSS-Standards.mdc)
 - [Hearthwrite-Design-Precedence.mdc](.cursor/rules/Hearthwrite-Design-Precedence.mdc) — brand locks beat generic frontend/UI skills
 - [Hearthwrite-Recraft-Visuals.mdc](.cursor/rules/Hearthwrite-Recraft-Visuals.mdc) — CSS/geometric mockups by default; Recraft only when explicitly requested
+- [Hearthwrite-Visual-Verification.mdc](.cursor/rules/Hearthwrite-Visual-Verification.mdc) — verify UI without pixel-sampling workarounds
+- [Hearthwrite-Context-Economy.mdc](.cursor/rules/Hearthwrite-Context-Economy.mdc) — ranged reads, no self-destructive revert loops
 - [graphify.mdc](.cursor/rules/graphify.mdc) — graph-first exploration when graph exists
 - [Hearthwrite-Engineering-Docs.mdc](.cursor/rules/Hearthwrite-Engineering-Docs.mdc) — master index (docs + skills + subagents)
 

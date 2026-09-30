@@ -6,6 +6,9 @@
   root.setAttribute('data-bound', '1');
 
   function activateTab(id) {
+    if (id === 'posts') id = 'activity';
+    if (id === 'people') id = 'communities';
+    if (id === 'library') id = 'overview';
     var tabs = root.querySelector('[data-hw-profile-tabs]');
     if (!tabs || !id) return;
     tabs.querySelectorAll('[role="tab"][data-tab]').forEach(function (b) {

@@ -185,6 +185,8 @@ export type StoryManagerPayload = {
     details: string;
     chapters: string;
     public: string;
+    manage?: string;
+    focus?: string;
   };
 };
 
@@ -232,5 +234,21 @@ export const NAV: { id: WorkspaceView; label: string }[] = [
   { id: "locations", label: "Locations" },
   { id: "world", label: "World" },
   { id: "notes", label: "Notes" },
+  { id: "details", label: "Details" },
+];
+
+export type FocusSection =
+  | "structure"
+  | "outline"
+  | "map"
+  | "records"
+  | "details";
+
+/** Focus primary path: Structure → chapter (Write). Secondary tools clearly labeled. */
+export const FOCUS_NAV: { id: FocusSection; label: string }[] = [
+  { id: "structure", label: "Structure" },
+  { id: "outline", label: "Outline" },
+  { id: "map", label: "Map" },
+  { id: "records", label: "Records" },
   { id: "details", label: "Details" },
 ];

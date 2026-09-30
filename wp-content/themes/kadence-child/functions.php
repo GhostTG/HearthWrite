@@ -482,8 +482,10 @@ add_action('wp', static function () {
     $content = (string) $post->post_content;
     if (
         $post->post_name === 'studio'
+        || $post->post_name === 'write'
         || has_shortcode($content, 'hearthwrite_author_dashboard')
         || has_shortcode($content, 'hearthwrite_author_dashboard_stories')
+        || has_shortcode($content, 'hearthwrite_story_focus')
     ) {
         kchw_hw_load_author_dashboard();
     }

@@ -1,0 +1,40 @@
+---
+description: How to verify UI visually without burning the turn on pixel-sampling workarounds
+alwaysApply: true
+---
+
+# Visual verification (Hearthwrite)
+
+## The constraint
+
+Image attachments and `Read` on a PNG **may not deliver pixels** — the tool can return only
+a path placeholder (`Read image file: <path>`) with no visual content. Assume image-blindness
+until proven otherwise in the session.
+
+**Do not** compensate by reconstructing images in PowerShell. Concretely, banned:
+
+- `System.Drawing` `GetPixel` loops / raster sweeps to build ASCII maps or color grids
+- Decoding `Page.captureScreenshot` base64 out of `browser-logs/*.json` by hand
+- Repeated `Runtime.evaluate` probe loops for the same geometry
+
+These cost thousands of interop calls and a new process per call, and they were the single
+biggest time sink in the 2026-09-30 mobile-nav task (~12 such calls in one turn).
+
+## Do this instead
+
+1. **Shrink before analysing.** Downscale/crop to ~≤1200 px wide (~150–300 KB) and retry the
+   read. Smaller images are far more likely to render.
+2. **Use the existing Playwright mobile project** — `infra/browser/playwright.config.js`
+   defines `mobile` at 390×844, which captures the *emulated* viewport correctly. Ad-hoc
+   `browser_take_screenshot` has returned 1920×1080 instead of the emulated size, which
+   invalidates the shot.
+3. **Measure the DOM, not pixels.** One `Runtime.evaluate` returning
+   `getBoundingClientRect()` + `getComputedStyle()` answers geometry and color questions
+   exactly, in a single call.
+4. **Need a color?** Sample a handful of named points in **one** call. Never sweep a raster.
+5. **Verify the viewport actually applied** before trusting any screenshot.
+
+## Stop condition
+
+If two visual-verification attempts disagree or fail, **stop and ask the user** rather than
+escalating the workaround. Say plainly that images are not rendering.

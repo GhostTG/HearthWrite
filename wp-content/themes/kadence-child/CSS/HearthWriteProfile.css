@@ -7462,3 +7462,96 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
     display: none;
   }
 }
+
+/* Mobile IA: Customize + genre prefs left the hero, so identity/stats sit lower under GlobalNav. */
+/* Lock: Reader/Author switch off profile page on phone — lives only in header account menu. */
+@media (max-width: 720px) {
+  body.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
+    padding-top: calc(var(--hw-phone-top-h, 56px) + 1.45rem) !important;
+  }
+
+  body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
+    padding-top: 3rem !important;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-top {
+    padding-top: 0.85rem !important;
+    gap: 0.75rem 0.55rem !important;
+  }
+
+  .hw-profile__activity-posts {
+    margin-top: 1.1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--hw-fe-border, rgba(33, 27, 22, 0.12));
+  }
+
+  .hw-profile__activity-posts-title,
+  .hw-profile__people-fold .hw-profile__card-head h2 {
+    margin: 0 0 0.55rem;
+    font-size: 1rem;
+  }
+
+  .hw-profile__people-fold {
+    margin-top: 0.9rem;
+  }
+
+  /* Reader/Author switch: account menu only on <=720 (keep desktop profile switch). */
+  .hw-profile-shell .hw-profile__mode-switch {
+    display: none !important;
+  }
+
+  /* Self hero-actions only held the mode switch after Customize/genres left chrome. */
+  .hw-profile-shell--hearth[data-self="1"] .hw-profile__hero-actions {
+    display: none !important;
+  }
+}
+
+/* Batch D: center profile stats + SVGs on <=720 */
+@media (max-width: 720px) {
+  .hw-profile-shell--hearth .hw-profile__hero-stats-slot {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    transform: none !important;
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-stats.hw-profile__stats-strip {
+    justify-content: center !important;
+    align-items: flex-end !important;
+    flex-wrap: nowrap !important;
+    gap: 0.45rem 0.85rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-item {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: center !important;
+    flex: 0 0 auto !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__stats-strip-icon svg {
+    display: block;
+    margin: 0 auto;
+  }
+}

@@ -8,6 +8,10 @@ const boot = {
   storyManagerNonce: "storybook",
   storyNonce: "storybook",
   storyId: 1,
+  shell: "embedded" as const,
+  focusEnabled: true,
+  focusUrl: "/studio/write/?story_id=1",
+  manageUrl: "/studio/?hw_dashboard=manage&story_id=1",
 };
 
 const meta = {
@@ -24,4 +28,11 @@ export const Planning: Story = {
 
 export const EmptyManuscript: Story = {
   args: { boot, initial: MOCK_STORY_MANAGER_EMPTY },
+};
+
+export const FocusShell: Story = {
+  args: {
+    boot: { ...boot, shell: "focus" },
+    initial: MOCK_STORY_MANAGER,
+  },
 };

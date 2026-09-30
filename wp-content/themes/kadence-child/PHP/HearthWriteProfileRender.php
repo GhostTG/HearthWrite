@@ -271,7 +271,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                         <div class="hw-profile__hero-veil" aria-hidden="true"></div>
                         <div class="hw-profile__hero-top">
                             <div class="hw-profile__identity">
-                                <div class="hw-profile__avatar-wrap hw-profile__avatar-wrap--<?php echo esc_attr($cx['frame']); ?>"<?php echo $is_self ? ' data-hw-profile-avatar-trigger role="button" tabindex="0" aria-label="' . esc_attr__('Change profile photo', 'default') . '"' : ''; ?>>
+                                <div class="hw-profile__avatar-wrap hw-profile__avatar-wrap--<?php echo esc_attr($cx['frame']); ?>"<?php echo $is_self ? ' data-hw-profile-avatar-trigger role="button" tabindex="0" aria-label="' . esc_attr__('Edit profile', 'default') . '"' : ''; ?>>
                                     <?php echo get_avatar($uid, 128, '', $user->display_name, ['class' => 'hw-profile__avatar']); // phpcs:ignore ?>
                                     <?php
                                     if (function_exists('hw_cosmetics_render_frame')) {
@@ -281,8 +281,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                     }
                                     ?>
                                     <?php
-                                    $pack_on = function_exists('hw_cosmetic_pack_get') && hw_cosmetic_pack_get($uid) !== '';
-                                    if ($is_self && !$pack_on) :
+                                    if ($is_self) :
                                         ?>
                                         <span class="hw-profile__avatar-edit" aria-hidden="true"><?php echo hw_profile_icon('edit'); // phpcs:ignore ?></span>
                                     <?php endif; ?>
@@ -366,10 +365,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                     </div>
                                 <?php endif; ?>
                                 <?php if ($is_self) : ?>
-                                    <button type="button" class="hw-profile__btn hw-profile__btn--customize" data-hw-profile-toggle-customize><?php if ($hearth_layout) : ?><span class="hw-profile__btn-text hw-profile__btn-text--long"><?php esc_html_e('Customize Hearth', 'default'); ?></span><span class="hw-profile__btn-text hw-profile__btn-text--short"><?php esc_html_e('Customize', 'default'); ?></span><?php else : ?><?php esc_html_e('Edit Profile', 'default'); ?><?php endif; ?></button>
-                                    <?php if ($genre_onboard_html !== '') : ?>
-                                        <button type="button" class="hw-profile__btn hw-profile__btn--ghost" data-hw-genre-onboard-open><?php esc_html_e('Genre prefs', 'default'); ?></button>
-                                    <?php endif; ?>
+                                    <?php /* Customize + genre prefs left the profile chrome. Pencil opens edit; genres live in Settings. */ ?>
                                 <?php elseif (is_user_logged_in() && function_exists('hw_social_render_profile_actions')) : ?>
                                     <?php hw_social_render_profile_actions($uid, $viewer_id); ?>
                                 <?php endif; ?>
@@ -443,14 +439,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 <button type="button" class="hw-profile__tab" role="tab" aria-selected="false" data-tab="stories" data-hw-mode-pane="author"><?php esc_html_e('Stories', 'default'); ?></button>
                             <?php endif; ?>
                             <button type="button" class="hw-profile__tab" role="tab" aria-selected="false" data-tab="activity"><?php esc_html_e('Activity', 'default'); ?></button>
-                            <button type="button" class="hw-profile__tab" role="tab" aria-selected="false" data-tab="posts"><?php esc_html_e('Posts', 'default'); ?></button>
                             <button type="button" class="hw-profile__tab" role="tab" aria-selected="false" data-tab="communities"><?php esc_html_e('Communities', 'default'); ?></button>
-                            <?php if (function_exists('hw_social_messaging_enabled') && hw_social_messaging_enabled()) : ?>
-                                <button type="button" class="hw-profile__tab" role="tab" aria-selected="false" data-tab="people"><?php esc_html_e('People', 'default'); ?></button>
-                            <?php endif; ?>
-                            <?php if ($is_self) : ?>
-                                <button type="button" class="hw-profile__tab" role="tab" aria-selected="false" data-tab="library"><?php esc_html_e('Library', 'default'); ?></button>
-                            <?php endif; ?>
                         </div>
                         
                         </div>
@@ -501,9 +490,6 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 <section class="hw-profile__card hw-profile__about-card">
                                     <div class="hw-profile__card-head">
                                         <h2><span class="hw-profile__card-icon" aria-hidden="true"><?php echo hw_profile_icon('user'); // phpcs:ignore ?></span><?php esc_html_e('About Me', 'default'); ?></h2>
-                                        <?php if ($is_self) : ?>
-                                            <button type="button" class="hw-profile__linkish" data-hw-profile-toggle-customize><?php esc_html_e('Edit', 'default'); ?></button>
-                                        <?php endif; ?>
                                     </div>
                                     <div class="hw-profile__about-body" data-hw-profile-bio-text>
                                         <?php
@@ -882,10 +868,10 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 <?php else : ?>
                                     <p class="hw-profile__hint hw-profile__activity-empty"><?php esc_html_e('Activity will show up as you read, review, publish, and join conversations.', 'default'); ?></p>
                                 <?php endif; ?>
-                            </section>
-                        </div>
 
-                        <div class="hw-profile__panel" role="tabpanel" data-panel="posts" hidden>
+                                <div class="hw-profile__activity-posts">
+                                    <h3 class="hw-profile__activity-posts-title"><?php esc_html_e('Posts', 'default'); ?></h3>
+
                             <?php if ($profile_posts) : ?>
                                 <ul class="hw-profile__posts-list">
                                     <?php foreach ($profile_posts as $pp) :
@@ -925,6 +911,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                     <?php endif; ?>
                                 </p>
                             <?php endif; ?>
+                        
+                                </div>
+                            </section>
                         </div>
 
                         <div class="hw-profile__panel" role="tabpanel" data-panel="communities" hidden>
@@ -962,55 +951,16 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                     <a href="<?php echo esc_url(home_url('/communities/')); ?>"><?php esc_html_e('Browse rooms', 'default'); ?></a>
                                 </p>
                             <?php endif; ?>
-                        </div>
-
-                        <?php if (function_exists('hw_social_messaging_enabled') && hw_social_messaging_enabled()) : ?>
-                        <div class="hw-profile__panel" role="tabpanel" data-panel="people" hidden>
-                            <?php
-                            if (function_exists('hw_social_render_people_panel')) {
-                                hw_social_render_people_panel($uid, $viewer_for_activity, $is_self);
-                            }
-                            ?>
-                        </div>
-                        <?php endif; ?>
-
-                        <?php if ($is_self) : ?>
-                        <div class="hw-profile__panel" role="tabpanel" data-panel="library" hidden>
-                            <?php if ($continue_cards) : ?>
-                                <section class="hw-profile__card">
-                                    <div class="hw-profile__card-head"><h2><?php esc_html_e('Continue reading', 'default'); ?></h2></div>
-                                    <div class="hw-profile__continue-row">
-                                        <?php foreach ($continue_cards as $card) : ?>
-                                            <a class="hw-profile__continue-card" href="<?php echo esc_url($card['url']); ?>">
-                                                <?php if ($card['thumb'] !== '') : ?>
-                                                    <img src="<?php echo esc_url($card['thumb']); ?>" alt="" loading="lazy" />
-                                                <?php else : ?>
-                                                    <span class="hw-profile__story-ph" aria-hidden="true"></span>
-                                                <?php endif; ?>
-                                                <strong><?php echo esc_html($card['title']); ?></strong>
-                                                <span class="hw-profile__progress-track"><span style="width:<?php echo esc_attr((string) (int) $card['progress']); ?>%"></span></span>
-                                            </a>
-                                        <?php endforeach; ?>
-                                    </div>
+                        
+                            <?php if (function_exists('hw_social_messaging_enabled') && hw_social_messaging_enabled() && function_exists('hw_social_render_people_panel')) : ?>
+                                <section class="hw-profile__card hw-profile__people-fold" aria-label="<?php esc_attr_e('People', 'default'); ?>">
+                                    <div class="hw-profile__card-head"><h2><?php esc_html_e('People', 'default'); ?></h2></div>
+                                    <?php hw_social_render_people_panel($uid, $viewer_for_activity, $is_self); ?>
                                 </section>
                             <?php endif; ?>
-                            <?php if ($lib) : ?>
-                                <div class="hw-profile__library">
-                                    <a class="hw-profile__lib-card" href="<?php echo esc_url($lib['library_url']); ?>">
-                                        <strong><?php echo esc_html((string) (int) $lib['continue']); ?></strong>
-                                        <span><?php esc_html_e('Continue', 'default'); ?></span>
-                                    </a>
-                                    <?php foreach (['currently_reading' => __('Currently reading', 'default'), 'completed' => __('Completed', 'default'), 'want_to_read' => __('Want to read', 'default'), 'on_hold' => __('On hold', 'default')] as $sk => $sl) : ?>
-                                        <a class="hw-profile__lib-card" href="<?php echo esc_url($lib['library_url']); ?>">
-                                            <strong><?php echo esc_html((string) (int) ($lib['shelves'][$sk] ?? 0)); ?></strong>
-                                            <span><?php echo esc_html($sl); ?></span>
-                                        </a>
-                                    <?php endforeach; ?>
-                                </div>
-                            <?php endif; ?>
                         </div>
-                        <?php endif; ?>
-                    </div><!-- .hw-profile__tabs -->
+
+                        </div><!-- .hw-profile__tabs -->
                     </div><!-- .hw-profile__stage -->
                 </div>
 
@@ -1290,9 +1240,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
 
             </div>
 
-            <?php if ($genre_onboard_html !== '') : ?>
-                <?php echo $genre_onboard_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-            <?php endif; ?>
+            <?php /* Genre prefs moved to Settings. */ ?>
 
             <?php if ($hearth_layout) : ?>
                 <footer class="hw-profile__hearth-foot" aria-hidden="false">

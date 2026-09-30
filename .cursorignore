@@ -1,0 +1,35 @@
+# Agent / browser scratch (root-level, NOT the WP uploads dir)
+/uploads/
+
+# WordPress core (also gitignored; never edited in this repo)
+/wp-admin/
+/wp-includes/
+/wp-content/plugins/
+/wp-content/uploads/
+/wp-content/fonts/
+/wp-content/wflogs/
+
+# Vendored PHP deps
+/vendor/
+
+# Node deps + Vite build output
+/node_modules/
+/frontend/node_modules/
+/infra/browser/node_modules/
+/wp-content/themes/kadence-child/app/
+/wp-content/themes/kadence-child/app.bak*/
+
+# Graphify dumps (regenerable via `graphify update .`)
+/graphify-out/
+/frontend/graphify-out/
+/frontend/src/sections/home/graphify-out/
+
+# QA / browser automation artifacts
+/.playwright-mcp/
+/infra/browser/test-results/
+/infra/browser/playwright-report/
+/infra/browser/.auth/
+
+# Infra runtime: backups + generated reports
+/infra/backups/
+/infra/reports/
