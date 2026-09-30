@@ -2283,6 +2283,7 @@ body.admin-bar .hw-global-nav__mobile {
 
 @media (max-width: 720px) {
   /* Soft scrim under the fixed header so chrome stays tappable */
+  /* Theme-safe dark scrim — never mix with --hw-fe-text (ivory on Ember dark = white wash) */
   body.hw-nav-notif-open::before {
     content: "";
     position: fixed;
@@ -2291,7 +2292,7 @@ body.admin-bar .hw-global-nav__mobile {
     bottom: 0;
     left: 0;
     z-index: 12005;
-    background: color-mix(in srgb, var(--hw-fe-text, #211b16) 28%, transparent);
+    background: rgba(18, 10, 6, 0.52);
     pointer-events: auto;
   }
 
@@ -2299,6 +2300,7 @@ body.admin-bar .hw-global-nav__mobile {
   body.hw-nav-notif-open .hw-global-nav {
     overflow: visible;
     overflow-x: visible;
+    z-index: 12030;
   }
 
   .hw-global-nav__dropdown--notif {
@@ -2315,6 +2317,8 @@ body.admin-bar .hw-global-nav__mobile {
     z-index: 12020;
     padding: 0.55rem 0.55rem 0.45rem;
     transform-origin: top center;
+    background: var(--hw-fe-panel-solid, var(--hw-nav-panel, #fcfaf7));
+    background-color: var(--hw-fe-panel-solid, var(--hw-nav-panel, #fcfaf7));
     box-shadow:
       0 18px 48px rgba(36, 33, 29, 0.16),
       0 2px 0 color-mix(in srgb, #fff 55%, transparent) inset;
@@ -2689,7 +2693,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   :root {
     --hw-global-nav-h: 56px;
     --hw-phone-top-h: 56px;
-    --hw-phone-tab-h: calc(4.55rem + env(safe-area-inset-bottom, 0px));
+    --hw-phone-tab-h: calc(4.35rem + env(safe-area-inset-bottom, 0px));
     --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
   }
 
@@ -2756,39 +2760,23 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     border-radius: 999px;
   }
 
+  /* Iterate E: avatar must stay clean — count lives on bell only */
   .hw-phone-account-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    position: absolute;
-    top: -7px;
-    right: -7px;
-    z-index: 2;
-    min-width: 1.05rem;
-    height: 1.05rem;
-    padding: 0 0.2rem;
-    border-radius: 999px;
-    border: 2px solid var(--hw-fe-bg, #f7f3ed);
-    background: var(--hw-nav-flame, #b85c3a);
-    color: #fff;
-    font-size: 0.62rem;
-    font-weight: 700;
-    line-height: 1;
-    pointer-events: none;
+    display: none !important;
   }
 
   .hw-phone-tabbar {
     display: flex;
     position: fixed;
     z-index: 12010;
-    left: max(0.55rem, env(safe-area-inset-left, 0px));
-    right: max(0.55rem, env(safe-area-inset-right, 0px));
-    bottom: max(0.4rem, env(safe-area-inset-bottom, 0px));
+    left: 0;
+    right: 0;
+    bottom: 0; /* flush — no dead gap under bar (safe-area via padding) */
     width: auto;
     height: auto;
-    min-height: 3.85rem;
+    min-height: calc(4.15rem + env(safe-area-inset-bottom, 0px));
     margin: 0;
-    padding: 1.15rem 0.15rem 0.4rem;
+    padding: 1.05rem max(0.35rem, env(safe-area-inset-left, 0px)) calc(0.4rem + env(safe-area-inset-bottom, 0px)) max(0.35rem, env(safe-area-inset-right, 0px));
     box-sizing: border-box;
     align-items: flex-end;
     justify-content: space-around;
@@ -2802,10 +2790,22 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     font-family: var(--hw-fe-font-ui, "DM Sans", system-ui, sans-serif);
   }
 
-  /* No edge-bleed cover needed for floating dock. */
+  /* Center scoop bump — same fill as dock plate; merges into bar top edge */
   .hw-phone-tabbar::after {
-    display: none;
-    content: none;
+    display: block;
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 0.55rem);
+    transform: translateX(-50%);
+    width: 4.1rem;
+    height: 4.1rem;
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--hw-fe-panel-solid, var(--hw-fe-elevated, #2e1d15));
+    background-color: var(--hw-fe-panel-solid, var(--hw-fe-elevated, #2e1d15));
+    box-shadow: 0 -4px 14px rgba(12, 6, 3, 0.22);
   }
 
   body.hw-global-nav-active .site-footer,
@@ -2819,17 +2819,18 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 0.12rem;
+    justify-content: flex-end;
+    gap: 0.14rem;
     min-width: 0;
     min-height: 44px;
     margin: 0;
-    padding: 0.2rem 0.1rem 0.35rem;
+    padding: 0.15rem 0.1rem 0.28rem;
     border: 0;
     background: transparent;
-    color: var(--hw-nav-muted);
+    color: var(--hw-nav-text-soft, var(--hw-fe-text-soft, #ead6c2));
     font: inherit;
     font-size: 0.68rem;
+    font-weight: 600;
     letter-spacing: 0.01em;
     text-decoration: none;
     cursor: pointer;
@@ -3018,7 +3019,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     bottom: 0;
     left: 0;
     z-index: 12005;
-    background: color-mix(in srgb, var(--hw-fe-text, #211b16) 28%, transparent);
+    background: rgba(18, 10, 6, 0.52);
     pointer-events: auto;
   }
 
@@ -3155,32 +3156,27 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     color: #fff;
   }
 
-  /* Studio center — continuous scooped floating dock (Batch D; rejects radial-mask orphan) */
-  /* Shape: SVG mask path with smooth upward center scoop; orb nests in the scoop. */
+  /* Studio center — scooped dock (iterate E): solid opaque plate + circular scoop bump (::after).
+     Rejects Batch D SVG mask (bar clipped / icons floated / content showed through). */
   .hw-phone-tabbar::before {
     content: "";
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
+    left: max(0.4rem, env(safe-area-inset-left, 0px));
+    right: max(0.4rem, env(safe-area-inset-right, 0px));
     bottom: 0;
+    top: auto;
+    height: calc(3.55rem + env(safe-area-inset-bottom, 0px));
     z-index: 0;
     pointer-events: none;
-    background: var(--hw-fe-bg, #f7f3ed);
-    background-color: var(--hw-fe-bg, #f7f3ed);
-    border: none;
-    border-radius: 0;
+    background: var(--hw-fe-panel-solid, var(--hw-fe-elevated, #2e1d15));
+    background-color: var(--hw-fe-panel-solid, var(--hw-fe-elevated, #2e1d15));
+    border: 1px solid color-mix(in srgb, var(--hw-fe-border, rgba(33, 27, 22, 0.14)) 70%, transparent);
+    border-radius: 1.35rem 1.35rem 0 0;
     box-shadow:
-      0 10px 28px rgba(33, 27, 22, 0.14),
-      0 1px 0 color-mix(in srgb, #fff 55%, transparent);
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20390%2078'%20preserveAspectRatio%3D'none'%3E%3Cpath%20fill%3D'black'%20d%3D'M28%2030%20C28%2030%2028%2030%2042%2030%20H138%20C152%2030%20162%206%20195%206%20C228%206%20238%2030%20252%2030%20H348%20C362%2030%20362%2030%20362%2030%20C375%2030%20384%2039%20384%2052%20V78%20H6%20V52%20C6%2039%2015%2030%2028%2030%20Z'%2F%3E%3C%2Fsvg%3E");
-    mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20390%2078'%20preserveAspectRatio%3D'none'%3E%3Cpath%20fill%3D'black'%20d%3D'M28%2030%20C28%2030%2028%2030%2042%2030%20H138%20C152%2030%20162%206%20195%206%20C228%206%20238%2030%20252%2030%20H348%20C362%2030%20362%2030%20362%2030%20C375%2030%20384%2039%20384%2052%20V78%20H6%20V52%20C6%2039%2015%2030%2028%2030%20Z'%2F%3E%3C%2Fsvg%3E");
-    -webkit-mask-size: 100% 100%;
-    mask-size: 100% 100%;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    -webkit-mask-position: center;
-    mask-position: center;
+      0 -8px 28px rgba(12, 6, 3, 0.28),
+      inset 0 1px 0 color-mix(in srgb, #fff 14%, transparent);
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .hw-phone-tab {
@@ -3192,24 +3188,28 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     position: relative;
     overflow: visible;
     justify-content: flex-end;
+    gap: 0.18rem;
     padding-top: 0;
+    padding-bottom: 0.28rem;
     z-index: 2;
   }
 
-  /* Well retired — scoop is architectural in the bar mask itself */
+  /* Well unused — scoop bump is .hw-phone-tabbar::after */
   .hw-phone-tab__studio-well {
     display: none !important;
   }
 
   .hw-phone-tab__studio-orb {
-    position: absolute;
-    left: 50%;
-    top: 0.05rem;
-    transform: translateX(-50%);
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
     display: grid;
     place-items: center;
-    width: 2.55rem;
-    height: 2.55rem;
+    width: 2.9rem;
+    height: 2.9rem;
+    margin: -1.5rem auto 0;
+    flex: 0 0 auto;
     border-radius: 999px;
     background: radial-gradient(
       circle at 32% 28%,
@@ -3218,39 +3218,46 @@ body.single-story.hw-global-nav-active #colophon a:hover {
       var(--hw-fe-accent-strong, #8f4027) 100%
     );
     color: #fff;
-    border: 1px solid color-mix(in srgb, var(--hw-fe-accent-strong, #8f4027) 48%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--hw-fe-accent-strong, #8f4027) 40%, #fff 12%);
     box-shadow:
-      0 3px 10px rgba(143, 64, 39, 0.28),
-      inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      0 4px 14px rgba(143, 64, 39, 0.36),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
   }
 
   .hw-phone-tab--studio.is-active .hw-phone-tab__studio-orb,
   .hw-phone-tab--studio[aria-current="page"] .hw-phone-tab__studio-orb {
     background: radial-gradient(
       circle at 32% 28%,
-      color-mix(in srgb, var(--hw-fe-accent-light, #c9724f) 90%, #fff) 0%,
+      color-mix(in srgb, var(--hw-fe-accent-light, #c9724f) 88%, #fff) 0%,
       var(--hw-fe-accent, #b85c3a) 48%,
       var(--hw-fe-accent-strong, #8f4027) 100%
     );
     box-shadow:
-      0 3px 12px rgba(143, 64, 39, 0.32),
-      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      0 4px 16px rgba(143, 64, 39, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
   }
 
   .hw-phone-tab__icon--studio,
   .hw-phone-tab--studio .hw-icon {
-    width: 1.22rem;
-    height: 1.22rem;
+    width: 1.58rem;
+    height: 1.58rem;
     color: #fff;
   }
 
   .hw-phone-tab--studio > span:last-child {
-    margin-top: 0.05rem;
+    margin-top: 0;
     padding-top: 0;
     font-weight: 700;
-    line-height: 1.15;
+    font-size: 0.68rem;
+    line-height: 1.1;
     position: relative;
     z-index: 2;
+    color: var(--hw-nav-text-soft, var(--hw-fe-text-soft, #ead6c2));
+  }
+
+  .hw-phone-tab--studio.is-active > span:last-child,
+  .hw-phone-tab--studio[aria-current="page"] > span:last-child {
+    color: var(--hw-nav-flame, var(--hw-fe-accent, #b85c3a));
   }
 
 }

@@ -1090,9 +1090,6 @@ function hw_render_global_nav() {
                         aria-label="<?php echo esc_attr($logged_in ? __('Open account menu', 'default') : __('Sign in', 'default')); ?>"
                     >
                         <?php echo $avatar_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                        <?php if ($notif_count > 0) : ?>
-                            <span class="hw-phone-account-badge" aria-hidden="true"><?php echo esc_html($notif_count > 9 ? '9+' : (string) $notif_count); ?></span>
-                        <?php endif; ?>
                     </button>
 
                     <div
