@@ -66,7 +66,7 @@ $report = [
 
 $sections_to_run = [];
 if ($section === 'all') {
-    $sections_to_run = ['parser', 'url', 'gate', 'trust', 'fuzz', 'endpoint'];
+    $sections_to_run = ['parser', 'url', 'gate', 'trust', 'fuzz', 'fuzz-url', 'endpoint'];
 } else {
     $sections_to_run = [$section];
 }
@@ -87,6 +87,9 @@ foreach ($sections_to_run as $name) {
             break;
         case 'fuzz':
             $report['sections']['fuzz'] = hw_import_test_run_fuzzer($fuzz_iterations);
+            break;
+        case 'fuzz-url':
+            $report['sections']['fuzz-url'] = hw_import_test_run_url_fuzzer($manifest, $theme_dir);
             break;
         case 'endpoint':
             $report['sections']['endpoint'] = hw_import_test_run_endpoint_smoke();
@@ -180,6 +183,7 @@ function hw_import_test_bootstrap() {
     $trust_file = dirname(__DIR__) . '/PHP/HearthWriteStoryTrust.php';
     $rate_file = dirname(__DIR__) . '/PHP/HearthWriteRateLimit.php';
     $fuzzer_file = dirname(__DIR__) . '/tools/hw-import-doc-fuzzer.php';
+    $url_fuzzer_file = dirname(__DIR__) . '/tools/hw-import-url-fuzzer.php';
     if (is_readable($data_file)) {
         require_once $data_file;
     }
@@ -197,6 +201,9 @@ function hw_import_test_bootstrap() {
     }
     if (is_readable($fuzzer_file)) {
         require_once $fuzzer_file;
+    }
+    if (is_readable($url_fuzzer_file)) {
+        require_once $url_fuzzer_file;
     }
     if (function_exists('hw_import_ensure_parsers')) {
         hw_import_ensure_parsers();

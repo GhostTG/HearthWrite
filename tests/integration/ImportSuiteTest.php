@@ -63,6 +63,10 @@ final class ImportSuiteTest extends HearthwriteTestCase {
         $this->assertSectionPasses(hw_import_test_run_fuzzer());
     }
 
+    public function test_url_fuzzer_invariants_pass() {
+        $this->assertSectionPasses(hw_import_test_run_url_fuzzer(self::$manifest, self::$theme_dir));
+    }
+
     private function assertSectionPasses(array $section) {
         $this->assertSame(
             0,
