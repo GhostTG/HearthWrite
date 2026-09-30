@@ -1,0 +1,824 @@
+<?php
+/**
+ * HearthWrite — Public-Domain Library Importer (Project Gutenberg).
+ *
+ * CLI one-shot: downloads ~25 public-domain classics from Project Gutenberg,
+ * parses them into chapters, and imports them as published Hearthwrite
+ * stories + chapters (faithful title/author/year/synopsis/genre/chapters).
+ *
+ * Usage (from this directory or any path):
+ *   php tools/hw-import-public-domain.php                  # import all
+ *   php tools/hw-import-public-domain.php --dry-run        # download+parse, no DB writes
+ *   php tools/hw-import-public-domain.php --only 43,84     # import only these Gutenberg IDs
+ *
+ * Idempotent: stories carry `hw_pd_gutenberg_id` meta and are skipped on re-run.
+ */
+
+error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE & ~E_WARNING);
+
+if (empty($_SERVER['HTTP_HOST'])) { $_SERVER['HTTP_HOST'] = 'localhost'; }
+if (empty($_SERVER['SERVER_NAME'])) { $_SERVER['SERVER_NAME'] = 'localhost'; }
+if (empty($_SERVER['REQUEST_URI'])) { $_SERVER['REQUEST_URI'] = '/'; }
+if (!defined('DISABLE_WP_CRON')) { define('DISABLE_WP_CRON', true); }
+
+@ini_set('max_execution_time', '0');
+@ini_set('memory_limit', '768M');
+set_time_limit(0);
+
+require dirname(__DIR__) . '/wp-load.php';
+
+if (!function_exists('wp_insert_post')) {
+    fwrite(STDERR, "WordPress did not load.\n");
+    exit(1);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   CONFIG — 25 public-domain classics
+   ═══════════════════════════════════════════════════════════════════ */
+
+// Genre slug => label. IDs are resolved at runtime from the DB.
+$HW_PD_BOOKS = [
+    [
+        'id' => 1342, 'title' => 'Pride and Prejudice', 'author' => 'Jane Austen', 'year' => 1813,
+        'genres' => ['Romance', 'Drama'], 'rating' => 'everyone',
+        'synopsis' => 'Elizabeth Bennet, the spirited second daughter of a country gentleman, spars with the proud and wealthy Mr. Darcy while her sisters seek advantageous marriages. As first impressions give way to understanding, Jane Austen unfolds her sharpest and most beloved comedy of manners.',
+    ],
+    [
+        'id' => 84, 'title' => 'Frankenstein; Or, The Modern Prometheus', 'author' => 'Mary Shelley', 'year' => 1818,
+        'genres' => ['Horror', 'Science-Fiction'], 'rating' => 'teen',
+        'synopsis' => 'Driven by ambition, young scientist Victor Frankenstein assembles a living creature from dead flesh and recoils in horror at what he has made. The Creature\'s lonely quest for compassion and revenge becomes a harrowing meditation on creation, responsibility, and what truly makes a monster.',
+    ],
+    [
+        'id' => 43, 'title' => 'The Strange Case of Dr. Jekyll and Mr. Hyde', 'author' => 'Robert Louis Stevenson', 'year' => 1886,
+        'genres' => ['Horror', 'Mystery'], 'rating' => 'teen',
+        'synopsis' => 'Respected London doctor Henry Jekyll devises a potion that separates his good and evil natures, unleashing the brutish Edward Hyde. As Hyde\'s crimes mount, lawyer Gabriel Utterson uncovers the horrifying truth that binds the two men together.',
+    ],
+    [
+        'id' => 35, 'title' => 'The Time Machine', 'author' => 'H. G. Wells', 'year' => 1895,
+        'genres' => ['Science-Fiction'], 'rating' => 'everyone',
+        'synopsis' => 'A Victorian inventor travels more than eight hundred thousand years into the future and finds humanity divided into the gentle Eloi and the subterranean Morlocks. His journey grows steadily darker as he realizes the far future holds terror, not utopia.',
+    ],
+    [
+        'id' => 36, 'title' => 'The War of the Worlds', 'author' => 'H. G. Wells', 'year' => 1898,
+        'genres' => ['Science-Fiction', 'Thriller'], 'rating' => 'teen',
+        'synopsis' => 'When Martians land in England, their heat-rays and towering fighting machines lay waste to everything in their path. One narrator\'s desperate flight chronicles humanity\'s struggle against a superior and merciless invader.',
+    ],
+    [
+        'id' => 5230, 'title' => 'The Invisible Man', 'author' => 'H. G. Wells', 'year' => 1897,
+        'genres' => ['Science-Fiction', 'Thriller'], 'rating' => 'teen',
+        'synopsis' => 'Scientist Griffin discovers how to make himself invisible but not how to reverse the process, and his descent into isolation, violence, and madness terrorizes a quiet rural English town.',
+    ],
+    [
+        'id' => 159, 'title' => 'The Island of Doctor Moreau', 'author' => 'H. G. Wells', 'year' => 1896,
+        'genres' => ['Science-Fiction', 'Horror'], 'rating' => 'teen',
+        'synopsis' => 'Shipwrecked Edward Prendick lands on a remote island where the brilliant and amoral Dr. Moreau surgically transforms animals into human-like beings. What begins as scientific curiosity curdles into nightmare.',
+    ],
+    [
+        'id' => 120, 'title' => 'Treasure Island', 'author' => 'Robert Louis Stevenson', 'year' => 1883,
+        'genres' => ['Adventure'], 'rating' => 'everyone',
+        'synopsis' => 'Young Jim Hawkins finds a pirate\'s map and joins a voyage to a distant island in search of buried treasure. Aboard ship, the charming cook Long John Silver plots mutiny in this classic tale of adventure and treachery.',
+    ],
+    [
+        'id' => 244, 'title' => 'A Study in Scarlet', 'author' => 'Arthur Conan Doyle', 'year' => 1887,
+        'genres' => ['Mystery'], 'rating' => 'everyone',
+        'synopsis' => 'Sherlock Holmes and Dr. Watson meet for the first time and take rooms at 221B Baker Street. Their first case together — a murder in an empty house — leads from the streets of London to the deserts of the American West.',
+    ],
+    [
+        'id' => 2097, 'title' => 'The Sign of the Four', 'author' => 'Arthur Conan Doyle', 'year' => 1890,
+        'genres' => ['Mystery'], 'rating' => 'everyone',
+        'synopsis' => 'A young woman\'s missing father, a stolen treasure from India, and a one-legged man with a blowpipe draw Holmes and Watson into a case of greed, betrayal, and revenge.',
+    ],
+    [
+        'id' => 11, 'title' => 'Alice\'s Adventures in Wonderland', 'author' => 'Lewis Carroll', 'year' => 1865,
+        'genres' => ['Fantasy'], 'rating' => 'everyone',
+        'synopsis' => 'Bored on a riverbank, young Alice follows a White Rabbit down a rabbit hole into a topsy-turvy world of talking animals, mad tea parties, and a capricious Queen. Wonderland\'s dream-logic has delighted readers since 1865.',
+    ],
+    [
+        'id' => 12, 'title' => 'Through the Looking-Glass', 'author' => 'Lewis Carroll', 'year' => 1871,
+        'genres' => ['Fantasy'], 'rating' => 'everyone',
+        'synopsis' => 'Alice steps through the drawing-room mirror into a chessboard world where everything runs backward. As she journeys from pawn to queen, she meets Tweedledum and Tweedledee, Humpty Dumpty, and the gentle White Knight.',
+    ],
+    [
+        'id' => 55, 'title' => 'The Wonderful Wizard of Oz', 'author' => 'L. Frank Baum', 'year' => 1900,
+        'genres' => ['Fantasy', 'Adventure'], 'rating' => 'everyone',
+        'synopsis' => 'A cyclone carries Dorothy and her dog Toto from Kansas to the magical Land of Oz. To find her way home, she follows the Yellow Brick Road with a Scarecrow, a Tin Woodman, and a Cowardly Lion to seek the great Wizard.',
+    ],
+    [
+        'id' => 16, 'title' => 'Peter Pan', 'author' => 'J. M. Barrie', 'year' => 1911,
+        'genres' => ['Fantasy'], 'rating' => 'everyone',
+        'synopsis' => 'Wendy Darling and her brothers fly away with Peter Pan to Neverland, an island of fairies, pirates, and lost boys. There they battle Captain Hook and confront the choice between eternal childhood and growing up.',
+    ],
+    [
+        'id' => 174, 'title' => 'The Picture of Dorian Gray', 'author' => 'Oscar Wilde', 'year' => 1890,
+        'genres' => ['Drama', 'Horror'], 'rating' => 'teen',
+        'synopsis' => 'Beautiful young Dorian Gray wishes his portrait would age instead of him — and the wish comes true. As he sinks into a life of sin and excess, the hidden picture records the corruption his face never shows.',
+    ],
+    [
+        'id' => 215, 'title' => 'The Call of the Wild', 'author' => 'Jack London', 'year' => 1903,
+        'genres' => ['Adventure'], 'rating' => 'everyone',
+        'synopsis' => 'Stolen from a comfortable California home, Buck is thrust into the brutal life of a Yukon sled dog during the Klondike gold rush. Stripped of civilization, he answers the primal call of the wild.',
+    ],
+    [
+        'id' => 46, 'title' => 'A Christmas Carol', 'author' => 'Charles Dickens', 'year' => 1843,
+        'genres' => ['Fantasy', 'Drama'], 'rating' => 'everyone',
+        'synopsis' => 'Miserly Ebenezer Scrooge is visited by the ghost of his partner Jacob Marley and the Spirits of Christmas Past, Present, and Yet to Come. One night of visions teaches a cold heart to find warmth again.',
+    ],
+    [
+        'id' => 41, 'title' => 'The Legend of Sleepy Hollow', 'author' => 'Washington Irving', 'year' => 1820,
+        'genres' => ['Horror', 'Fantasy'], 'rating' => 'everyone', 'short' => true,
+        'synopsis' => 'Superstitious schoolmaster Ichabod Crane courts Katrina Van Tassel in the haunted glen of Sleepy Hollow, only to meet a terrifying rival — the Headless Horseman — on a fateful ride home.',
+    ],
+    [
+        'id' => 1952, 'title' => 'The Yellow Wallpaper', 'author' => 'Charlotte Perkins Gilman', 'year' => 1892,
+        'genres' => ['Horror'], 'rating' => 'teen', 'short' => true,
+        'synopsis' => 'Confined by her husband to a room with yellow wallpaper as a "rest cure," a woman\'s journal records her slow descent into obsession and madness. A landmark story of patriarchal control and mental illness.',
+    ],
+    [
+        'id' => 209, 'title' => 'The Turn of the Screw', 'author' => 'Henry James', 'year' => 1898,
+        'genres' => ['Horror'], 'rating' => 'teen',
+        'synopsis' => 'A young governess arrives at a remote English estate to care for two orphaned children. She becomes convinced the house is haunted by ghosts with designs on her charges — but the true horror may lie elsewhere.',
+    ],
+    [
+        'id' => 64317, 'title' => 'The Great Gatsby', 'author' => 'F. Scott Fitzgerald', 'year' => 1925,
+        'genres' => ['Drama', 'Romance'], 'rating' => 'everyone',
+        'synopsis' => 'Mysterious millionaire Jay Gatsby throws lavish parties on Long Island, hoping to recapture the love of Daisy Buchanan. Narrator Nick Carraway witnesses the glittering — and hollow — promise of the American Dream.',
+    ],
+    [
+        'id' => 74, 'title' => 'The Adventures of Tom Sawyer', 'author' => 'Mark Twain', 'year' => 1876,
+        'genres' => ['Adventure', 'Comedy'], 'rating' => 'everyone',
+        'synopsis' => 'Mischievous Tom Sawyer skips school, chases adventure on the Mississippi, and falls for Becky Thatcher. Along with his friend Huck Finn, he stumbles into a mystery that tests his courage.',
+    ],
+    [
+        'id' => 910, 'title' => 'White Fang', 'author' => 'Jack London', 'year' => 1906,
+        'genres' => ['Adventure'], 'rating' => 'everyone',
+        'synopsis' => 'Born wild in the Yukon, the wolf-dog White Fang endures hardship and cruelty at the hands of men before a kind master earns his loyalty. A gripping tale of the wild tamed by love.',
+    ],
+    [
+        'id' => 2852, 'title' => 'The Hound of the Baskervilles', 'author' => 'Arthur Conan Doyle', 'year' => 1902,
+        'genres' => ['Mystery', 'Horror'], 'rating' => 'teen',
+        'synopsis' => 'Sherlock Holmes investigates the death of Sir Charles Baskerville, found dead on the moors with the footprints of a gigantic hound nearby. A family curse and a spectral beast haunt the foggy Devonshire landscape.',
+    ],
+    [
+        'id' => 17396, 'title' => 'The Secret Garden', 'author' => 'Frances Hodgson Burnett', 'year' => 1911,
+        'genres' => ['Drama', 'Fantasy'], 'rating' => 'everyone',
+        'synopsis' => 'Orphaned and spoiled, Mary Lennox is sent to her uncle\'s bleak Yorkshire estate. She discovers a hidden, locked garden and, with new friends, brings it — and herself — back to life.',
+    ],
+];
+
+/* ═══════════════════════════════════════════════════════════════════
+   HELPERS
+   ═══════════════════════════════════════════════════════════════════ */
+
+if (!defined('HW_PD_NUMWORDS')) {
+    define('HW_PD_NUMWORDS', 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred');
+}
+
+function hw_pd_log($msg) {
+    fwrite(STDERR, $msg . "\n");
+}
+
+function hw_pd_download($url, $timeout = 90) {
+    if (!function_exists('curl_init')) {
+        return false;
+    }
+    $ch = curl_init();
+    curl_setopt_array($ch, [
+        CURLOPT_URL            => $url,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS      => 5,
+        CURLOPT_TIMEOUT        => $timeout,
+        CURLOPT_CONNECTTIMEOUT => 30,
+        CURLOPT_USERAGENT      => 'HearthWrite-PublicDomain-Importer/1.0',
+        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_SSL_VERIFYHOST => 0,
+    ]);
+    $data = curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($code >= 200 && $code < 300 && is_string($data) && $data !== '') {
+        return $data;
+    }
+    return false;
+}
+
+/**
+ * Convert Gutenberg wrapped plain text into HTML paragraphs.
+ */
+function hw_pd_text_to_html($text) {
+    $text = str_replace(["\r\n", "\r"], "\n", (string) $text);
+    $paras = preg_split('/\n\s*\n/', trim($text));
+    $out = [];
+    foreach ((array) $paras as $p) {
+        $p = trim((string) preg_replace('/\s*\n\s*/', ' ', (string) $p));
+        if ($p === '') {
+            continue;
+        }
+        $out[] = '<p>' . esc_html($p) . '</p>';
+    }
+    return implode("\n", $out);
+}
+
+function hw_pd_word_count($text) {
+    $text = trim(wp_strip_all_tags((string) $text));
+    if ($text === '') {
+        return 0;
+    }
+    return str_word_count($text);
+}
+
+/**
+ * Split Gutenberg body text into chapters.
+ *
+ * @return array{chapters:list<array{title:string,content:string,word_count:int}>, warnings:list<string>}
+ */
+function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
+    $raw = str_replace(["\r\n", "\r"], "\n", (string) $raw);
+
+    // Trim to between the Project Gutenberg START / END markers.
+    if (preg_match('/\*\*\*\s*START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[^*]*\*\*\*/i', $raw, $m, PREG_OFFSET_CAPTURE)) {
+        $raw = substr($raw, $m[0][1] + strlen($m[0][0]));
+    }
+    if (preg_match('/\*\*\*\s*END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[^*]*\*\*\*/i', $raw, $m, PREG_OFFSET_CAPTURE)) {
+        $raw = substr($raw, 0, $m[0][1]);
+    }
+
+    $lines = explode("\n", $raw);
+    $n = count($lines);
+    $title_norm = strtolower(trim((string) $expected_title));
+    $norm = static function ($s) { return preg_replace('/[^a-z0-9]+/', '', strtolower((string) $s)); };
+    $author_norm = $norm($author_name);
+
+    // Candidate headings with a kind tag: [line_index, title, kind].
+    $cands = [];
+
+    // Pass 1: word-prefixed + named headings.
+    for ($i = 0; $i < $n; $i++) {
+        $t = trim($lines[$i]);
+        if ($t === '' || mb_strlen($t) > 90) continue;
+        if (hw_pd_is_word_heading($t)) $cands[] = [$i, $t, 'word'];
+        elseif (hw_pd_is_named_heading($t)) $cands[] = [$i, $t, 'named'];
+    }
+
+    // Pass 2: standalone roman/arabic numerals — sequence only (>= 3).
+    $numerals = [];
+    for ($i = 0; $i < $n; $i++) {
+        $t = trim($lines[$i]);
+        if (preg_match('/^(?:[IVXLCDM]{1,7}|\d{1,3})\.?$/', $t)) $numerals[] = [$i, $t];
+    }
+    if (count($numerals) >= 3) {
+        $have = [];
+        foreach ($cands as $c) $have[$c[0]] = true;
+        foreach ($numerals as $nm) {
+            if (!isset($have[$nm[0]])) $cands[] = [$nm[0], $nm[1], 'numeral'];
+        }
+    }
+
+    // Pass 3: all-caps title lines appearing >= 2 times (TOC + body).
+    $caps = [];
+    for ($i = 0; $i < $n; $i++) {
+        $t = trim($lines[$i]);
+        if (mb_strlen($t) < 5 || mb_strlen($t) > 45) continue;
+        if (preg_match('/[a-z]/', $t)) continue;
+        if (!preg_match('/[A-Z]/', $t)) continue;
+        if (preg_match('/[,;]$/', $t)) continue;          // salutation "MY DEAR HOLMES,"
+        if (preg_match('/^[A-Z]\.\s*[A-Z]\.?$/', $t)) continue; // initials "J. T."
+        if (hw_pd_is_boilerplate($t)) continue;
+        if ($title_norm !== '' && strtolower(trim($t, " .")) === $title_norm) continue;
+        if ($author_norm !== '' && $norm($t) === $author_norm) continue; // author credit
+        $caps[$t][] = $i;
+    }
+    if (!empty($caps)) {
+        $have = [];
+        foreach ($cands as $c) $have[$c[0]] = true;
+        foreach ($caps as $cap_title => $idxs) {
+            if (count($idxs) >= 2) {
+                foreach ($idxs as $i) {
+                    if (!isset($have[$i])) $cands[] = [$i, $cap_title, 'caps'];
+                }
+            }
+        }
+    }
+
+    usort($cands, static function ($a, $b) { return $a[0] <=> $b[0]; });
+
+    // Drop a 'named' heading that immediately follows a numeral/word heading (it is a subtitle).
+    $filtered = [];
+    $prev = null;
+    foreach ($cands as $c) {
+        if ($c[2] === 'named' && $prev !== null && in_array($prev[2], ['numeral', 'word'], true) && ($c[0] - $prev[0]) <= 2) {
+            continue;
+        }
+        $filtered[] = $c;
+        $prev = $c;
+    }
+    $cands = $filtered;
+    $headings = array_map(static function ($c) { return [$c[0], $c[1]]; }, $cands);
+    $hcount = count($headings);
+
+    // No headings at all → single chapter fallback.
+    if ($hcount === 0) {
+        $body = implode("\n", $lines);
+        $body = trim(preg_replace('/^[ \t]*(?:Title:|Author:|Release date:|Language:|Character set encoding:).*$/mi', '', $body));
+        if (hw_pd_word_count($body) < 40) {
+            return ['chapters' => [], 'warnings' => ['no headings and too little text']];
+        }
+        return [
+            'chapters' => [[
+                'title' => 'Chapter 1',
+                'content' => hw_pd_text_to_html($body),
+                'word_count' => hw_pd_word_count($body),
+            ]],
+            'warnings' => ['no chapter headings — imported as a single chapter'],
+        ];
+    }
+
+    // First heading with >= 25 words body (skips title page / TOC).
+    $start_idx = null;
+    for ($k = 0; $k < $hcount; $k++) {
+        $s = $headings[$k][0] + 1;
+        $e = ($k + 1 < $hcount) ? $headings[$k + 1][0] : $n;
+        if (hw_pd_word_count(implode("\n", array_slice($lines, $s, max(0, $e - $s)))) >= 25) { $start_idx = $k; break; }
+    }
+    if ($start_idx === null) $start_idx = 0;
+
+    $chapters = [];
+    $warnings = [];
+    for ($k = $start_idx; $k < $hcount; $k++) {
+        $heading_line = $headings[$k][0];
+        $heading_text = $headings[$k][1];
+
+        $body_start = $heading_line + 1;
+        $body_end = ($k + 1 < $hcount) ? $headings[$k + 1][0] : $n;
+        $body_lines = array_slice($lines, $body_start, max(0, $body_end - $body_start));
+        while (!empty($body_lines) && trim($body_lines[0]) === '') {
+            array_shift($body_lines);
+        }
+
+        $title = $heading_text;
+        if (!empty($body_lines) && hw_pd_is_subtitle($body_lines[0])
+            && ($title_norm === '' || strtolower(trim($body_lines[0], " .")) !== $title_norm)) {
+            $title = $title . ' — ' . trim($body_lines[0]);
+            array_shift($body_lines);
+            while (!empty($body_lines) && trim($body_lines[0]) === '') {
+                array_shift($body_lines);
+            }
+        }
+
+        $body = trim(implode("\n", $body_lines));
+        if ($body === '') continue;
+        $wc = hw_pd_word_count($body);
+        if ($wc === 0) continue;
+        $chapters[] = [
+            'title'      => $title,
+            'content'    => hw_pd_text_to_html($body),
+            'word_count' => $wc,
+        ];
+    }
+
+    // Post-filter: a leading out-of-order roman numeral is front matter
+    // (e.g. Gatsby "IX" stub before "I", or a prologue labelled "XXIV").
+    if (count($chapters) >= 2) {
+        $t1 = preg_replace('/\s*[—\-–].*$/', '', $chapters[0]['title']);
+        $t2 = preg_replace('/\s*[—\-–].*$/', '', $chapters[1]['title']);
+        $r1 = hw_pd_roman_to_int($t1);
+        $r2 = hw_pd_roman_to_int($t2);
+        if ($r1 > 1 && $r2 === 1) {
+            if ($chapters[0]['word_count'] < 1000) {
+                array_shift($chapters);
+            } else {
+                $chapters[0]['title'] = 'Prologue';
+            }
+        }
+    }
+
+    if (empty($chapters)) {
+        $warnings[] = 'headings found but no chapter content could be extracted';
+    }
+
+    return ['chapters' => $chapters, 'warnings' => $warnings];
+}
+
+if (!function_exists('hw_pd_is_word_heading')) {
+    function hw_pd_is_word_heading($t) {
+        return (bool) preg_match('/^(?:chapter|chapt\.?|chap\.?|stave|part|book|act|scene|letter|adventure|volume|vol\.?|canto)\s+(?:\d+|[IVXLCDM]+|' . HW_PD_NUMWORDS . ')\b/i', (string) $t);
+    }
+}
+if (!function_exists('hw_pd_is_named_heading')) {
+    function hw_pd_is_named_heading($t) {
+        if (!preg_match('/^[A-Z]/', (string) $t)) return false;
+        if (mb_strlen((string) $t) > 45) return false;
+        return (bool) preg_match('/^(?:prologue|epilogue|introduction|preface|afterword|foreword|interlude|dedication|appendix|acknowledgements?)\b/i', (string) $t);
+    }
+}
+if (!function_exists('hw_pd_is_boilerplate')) {
+    function hw_pd_is_boilerplate($t) {
+        return (bool) preg_match('/^(?:the end|end of|finis|contents|by\s+|illustrations?|notes?|footnotes?|index|glossary|bibliography|transcriber|transcribers?|title\s*:|author\s*:|release\s*date|language\s*:|character\s*set)/i', (string) $t);
+    }
+}
+if (!function_exists('hw_pd_is_subtitle')) {
+    function hw_pd_is_subtitle($line) {
+        $line = trim((string) $line);
+        if ($line === '' || mb_strlen($line) > 70 || mb_strlen($line) < 2) return false;
+        if (preg_match('/^\[/', $line)) return false; // Gutenberg "[Illustration ...]" markers
+        if (preg_match('/^(?:chapter|ch\.?|part|act|book|volume|vol\.?|scene|episode|prologue|epilogue|stave|letter|adventure|canto)\b/i', $line)) return false;
+        if (preg_match('/^(?:\*{3,}|-{3,}|_{3,}|={3,}|end of chapter\b|fin\b)/i', $line)) return false;
+        if (preg_match('/[.!?]["\')\]]*$/u', $line)) return false;
+        if (preg_match('/\.\s+[A-Za-z]/', $line)) return false;
+        if (substr_count($line, ' ') > 8) return false;
+        $words = preg_split('/\s+/', $line) ?: [];
+        if (count($words) >= 2) {
+            $lower = 0;
+            foreach ($words as $w) if ($w !== '' && preg_match('/^[a-z]/', $w)) $lower++;
+            if ($lower >= 2) return false;
+        }
+        return true;
+    }
+}
+if (!function_exists('hw_pd_roman_to_int')) {
+    function hw_pd_roman_to_int($s) {
+        $s = strtoupper(trim((string) $s));
+        if ($s === '' || !preg_match('/^[IVXLCDM]+\.?$/', $s)) return 0;
+        $s = rtrim($s, '.');
+        $map = ['I' => 1, 'V' => 5, 'X' => 10, 'L' => 50, 'C' => 100, 'D' => 500, 'M' => 1000];
+        $val = 0; $prev = 0;
+        for ($i = strlen($s) - 1; $i >= 0; $i--) {
+            $cur = $map[$s[$i]] ?? 0;
+            if ($cur === 0) return 0;
+            if ($cur < $prev) $val -= $cur; else { $val += $cur; $prev = $cur; }
+        }
+        return $val;
+    }
+}
+
+/**
+ * Get-or-create a WP user for an author (attribution only).
+ */
+function hw_pd_author_user($author_name) {
+    static $cache = [];
+    $slug = sanitize_title($author_name);
+    if ($slug === '') {
+        $slug = 'public-domain';
+    }
+    if (isset($cache[$slug])) {
+        return $cache[$slug];
+    }
+    $existing = username_exists($slug);
+    if ($existing) {
+        $cache[$slug] = (int) $existing;
+        return $cache[$slug];
+    }
+    $uid = wp_insert_user([
+        'user_login'   => $slug,
+        'user_pass'    => wp_generate_password(24, true, true),
+        'user_email'   => $slug . '@publicdomain.local',
+        'display_name' => $author_name,
+        'nickname'     => $author_name,
+        'role'         => 'subscriber',
+    ]);
+    if (is_wp_error($uid)) {
+        hw_pd_log('  ! could not create author user ' . $author_name . ': ' . $uid->get_error_message());
+        $cache[$slug] = 0;
+        return 0;
+    }
+    $cache[$slug] = (int) $uid;
+    return (int) $uid;
+}
+
+/**
+ * Resolve genre names → term IDs (cached).
+ */
+function hw_pd_genre_ids() {
+    static $map = null;
+    if ($map === null) {
+        $map = [];
+        if (taxonomy_exists('genre')) {
+            $terms = get_terms(['taxonomy' => 'genre', 'hide_empty' => false]);
+            if (!is_wp_error($terms)) {
+                foreach ($terms as $term) {
+                    $map[$term->name] = (int) $term->term_id;
+                }
+            }
+        }
+    }
+    return $map;
+}
+
+function hw_pd_story_status_term_id($slug) {
+    if (!taxonomy_exists('story_status')) {
+        return 0;
+    }
+    $term = term_exists($slug, 'story_status');
+    if ($term) {
+        return (int) (is_array($term) ? $term['term_id'] : $term);
+    }
+    $created = wp_insert_term(ucfirst($slug), 'story_status', ['slug' => $slug]);
+    if (is_wp_error($created)) {
+        return 0;
+    }
+    return (int) $created['term_id'];
+}
+
+function hw_pd_story_category_term_id($slug) {
+    if (!taxonomy_exists('story_category')) {
+        return 0;
+    }
+    $term = term_exists($slug, 'story_category');
+    if ($term) {
+        return (int) (is_array($term) ? $term['term_id'] : $term);
+    }
+    return 0;
+}
+
+function hw_pd_attach_cover($story_id, $gutenberg_id, $title) {
+    $url = 'https://www.gutenberg.org/cache/epub/' . $gutenberg_id . '/pg' . $gutenberg_id . '.cover.medium.jpg';
+    $bytes = hw_pd_download($url, 60);
+    if ($bytes === false || strlen($bytes) < 1000) {
+        return 0;
+    }
+    $tmp = tempnam(sys_get_temp_dir(), 'hwpd_cover_');
+    if (!$tmp) {
+        return 0;
+    }
+    file_put_contents($tmp, $bytes);
+
+    require_once ABSPATH . 'wp-admin/includes/media.php';
+    require_once ABSPATH . 'wp-admin/includes/image.php';
+    require_once ABSPATH . 'wp-admin/includes/file.php';
+
+    $file_array = [
+        'name'     => 'pg' . $gutenberg_id . '-cover.jpg',
+        'tmp_name' => $tmp,
+    ];
+    $attach_id = media_handle_sideload($file_array, (int) $story_id, $title);
+    @unlink($tmp);
+    if (is_wp_error($attach_id)) {
+        return 0;
+    }
+    set_post_thumbnail((int) $story_id, (int) $attach_id);
+    return (int) $attach_id;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   IMPORT
+   ═══════════════════════════════════════════════════════════════════ */
+
+function hw_pd_import_book(array $book, $dry_run = false) {
+    $gid = (int) $book['id'];
+
+    // Skip if already imported (idempotent).
+    if (!$dry_run) {
+        $existing = get_posts([
+            'post_type'   => 'story',
+            'post_status' => ['publish', 'draft', 'private', 'pending'],
+            'meta_key'    => 'hw_pd_gutenberg_id',
+            'meta_value'  => (string) $gid,
+            'numberposts' => 1,
+            'fields'      => 'ids',
+        ]);
+        if (!empty($existing)) {
+            return ['status' => 'skipped', 'reason' => 'already imported (story ' . $existing[0] . ')'];
+        }
+    }
+
+    // Download text.
+    $urls = [
+        'https://www.gutenberg.org/cache/epub/' . $gid . '/pg' . $gid . '.txt',
+        'https://www.gutenberg.org/files/' . $gid . '/' . $gid . '-0.txt',
+        'https://www.gutenberg.org/files/' . $gid . '/' . $gid . '.txt',
+    ];
+    $raw = false;
+    foreach ($urls as $u) {
+        $raw = hw_pd_download($u, 120);
+        if ($raw !== false) {
+            break;
+        }
+    }
+    if ($raw === false) {
+        return ['status' => 'failed', 'reason' => 'could not download text'];
+    }
+
+    // Sanity check the title against the header.
+    if (preg_match('/^Title:\s*(.+)$/mi', $raw, $tm)) {
+        $header_title = trim($tm[1]);
+        // Fuzzy compare (first 40 chars, alnum only).
+        $norm = static function ($s) {
+            $s = strtolower((string) $s);
+            $s = preg_replace('/[^a-z0-9]+/', '', $s);
+            return substr($s, 0, 40);
+        };
+        if ($norm($header_title) !== $norm($book['title']) && strpos($norm($book['title']), $norm($header_title)) === false && strpos($norm($header_title), $norm($book['title'])) === false) {
+            return ['status' => 'failed', 'reason' => 'title mismatch (header="' . $header_title . '")'];
+        }
+    }
+
+    $split = hw_pd_split_gutenberg($raw, $book['title'], $book['author']);
+    $chapters = $split['chapters'];
+    if (empty($chapters)) {
+        return ['status' => 'failed', 'reason' => 'no chapters parsed: ' . implode('; ', $split['warnings'])];
+    }
+
+    if ($dry_run) {
+        return [
+            'status'      => 'dry',
+            'chapters'    => count($chapters),
+            'words'       => array_sum(array_column($chapters, 'word_count')),
+            'first'       => $chapters[0]['title'],
+            'warnings'    => $split['warnings'],
+        ];
+    }
+
+    // Author user.
+    $author_uid = hw_pd_author_user($book['author']);
+    if ($author_uid <= 0) {
+        $author_uid = 1; // fall back to admin
+    }
+
+    // Story post.
+    $story_date = $book['year'] . '-01-01 00:00:00';
+    $story_id = wp_insert_post([
+        'post_type'    => 'story',
+        'post_status'  => 'publish',
+        'post_title'   => $book['title'],
+        'post_content' => '',
+        'post_excerpt' => $book['synopsis'],
+        'post_author'  => $author_uid,
+        'post_date'    => $story_date,
+    ], true);
+    if (is_wp_error($story_id) || !$story_id) {
+        return ['status' => 'failed', 'reason' => 'could not create story'];
+    }
+    $story_id = (int) $story_id;
+
+    // Editorial meta.
+    update_post_meta($story_id, 'hw_story_synopsis', (string) $book['synopsis']);
+    update_post_meta($story_id, 'hw_story_pitch', (string) $book['synopsis']);
+    update_post_meta($story_id, 'hw_story_content_rating', (string) $book['rating']);
+    update_post_meta($story_id, 'story_status', 'completed');
+    update_post_meta($story_id, 'hw_story_language', 'english');
+    update_post_meta($story_id, 'hw_story_original_language', 'english');
+    update_post_meta($story_id, 'hw_create_story_mode', 'fresh');
+    if (!empty($book['short'])) {
+        update_post_meta($story_id, 'hw_story_is_short_story', '1');
+    }
+    // Provenance (custom, non-import meta so no ownership gate applies).
+    update_post_meta($story_id, 'hw_pd_gutenberg_id', (string) $gid);
+    update_post_meta($story_id, 'hw_pd_source_url', 'https://www.gutenberg.org/ebooks/' . $gid);
+    update_post_meta($story_id, 'hw_last_updated_ts', time());
+
+    // Taxonomies.
+    if (taxonomy_exists('genre')) {
+        $gmap = hw_pd_genre_ids();
+        $term_ids = [];
+        foreach ($book['genres'] as $gname) {
+            if (isset($gmap[$gname])) {
+                $term_ids[] = $gmap[$gname];
+            }
+        }
+        if (!empty($term_ids)) {
+            wp_set_object_terms($story_id, $term_ids, 'genre', false);
+        }
+    }
+    if (taxonomy_exists('story_status')) {
+        $sid_term = hw_pd_story_status_term_id('completed');
+        if ($sid_term) {
+            wp_set_object_terms($story_id, [$sid_term], 'story_status', false);
+        }
+    }
+    if (taxonomy_exists('story_category')) {
+        $cat_slug = !empty($book['short']) ? 'short-story' : 'original';
+        $cat_id = hw_pd_story_category_term_id($cat_slug);
+        if ($cat_id) {
+            wp_set_object_terms($story_id, [$cat_id], 'story_category', false);
+        }
+    }
+
+    // Cover.
+    $cover_id = hw_pd_attach_cover($story_id, $gid, $book['title']);
+    $cover_note = $cover_id > 0 ? 'cover ok' : 'cover skipped';
+
+    // Chapters.
+    $chapter_ids = [];
+    $num = 0;
+    foreach ($chapters as $ch) {
+        $num++;
+        $ch_date = gmdate('Y-m-d H:i:s', strtotime($story_date) + ($num * 60));
+        $cid = wp_insert_post([
+            'post_type'    => 'chapter',
+            'post_status'  => 'publish',
+            'post_title'   => $ch['title'],
+            'post_content' => $ch['content'],
+            'post_author'  => $author_uid,
+            'post_date'    => $ch_date,
+        ], true);
+        if (is_wp_error($cid) || !$cid) {
+            continue;
+        }
+        $cid = (int) $cid;
+        update_post_meta($cid, 'story', $story_id);
+        update_post_meta($cid, 'chapter_number', $num);
+        update_post_meta($cid, 'hw_chapter_word_count', (int) $ch['word_count']);
+        $chapter_ids[] = $cid;
+    }
+
+    // Rebuild the chapter catalog (order by chapter_number, word count, latest/first).
+    if (function_exists('hw_story_refresh_chapter_catalog')) {
+        hw_story_refresh_chapter_catalog($story_id);
+    } else {
+        update_post_meta($story_id, 'hw_story_chapter_ids', $chapter_ids);
+        update_post_meta($story_id, 'hw_story_published_chapter_count', count($chapter_ids));
+        update_post_meta($story_id, 'hw_story_word_count_cached', array_sum(array_column($chapters, 'word_count')));
+    }
+    // Pin first/latest explicitly: the catalog's "latest" scan uses Unix timestamps,
+    // which are negative for pre-1970 publication dates and would resolve to 0.
+    if (!empty($chapter_ids)) {
+        update_post_meta($story_id, 'hw_first_chapter_id', $chapter_ids[0]);
+        update_post_meta($story_id, 'hw_latest_chapter_id', $chapter_ids[count($chapter_ids) - 1]);
+    }
+
+    return [
+        'status'   => 'imported',
+        'story_id' => $story_id,
+        'chapters' => count($chapter_ids),
+        'words'    => array_sum(array_column($chapters, 'word_count')),
+        'author'   => $book['author'],
+        'cover'    => $cover_note,
+        'warnings' => $split['warnings'],
+    ];
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MAIN
+   ═══════════════════════════════════════════════════════════════════ */
+
+$argv = isset($_SERVER['argv']) ? $_SERVER['argv'] : [];
+$dry_run = in_array('--dry-run', $argv, true);
+$only_ids = [];
+for ($ai = 0; $ai < count($argv); $ai++) {
+    $a = $argv[$ai];
+    $val = null;
+    if ($a === '--only' && isset($argv[$ai + 1])) {
+        $val = $argv[$ai + 1];
+        $ai++;
+    } elseif (strpos($a, '--only=') === 0) {
+        $val = substr($a, 7);
+    }
+    if ($val !== null) {
+        foreach (explode(',', $val) as $part) {
+            $part = (int) trim($part);
+            if ($part > 0) {
+                $only_ids[] = $part;
+            }
+        }
+    }
+}
+
+hw_pd_log('HearthWrite public-domain import' . ($dry_run ? ' (DRY RUN)' : ''));
+hw_pd_log('genre taxonomy: ' . (taxonomy_exists('genre') ? 'ok' : 'MISSING'));
+hw_pd_log('story CPT: ' . (post_type_exists('story') ? 'ok' : 'MISSING'));
+hw_pd_log('');
+
+$summary = [];
+foreach ($HW_PD_BOOKS as $book) {
+    if (!empty($only_ids) && !in_array((int) $book['id'], $only_ids, true)) {
+        continue;
+    }
+    $label = str_pad('[' . $book['id'] . '] ' . $book['title'], 60);
+    $res = hw_pd_import_book($book, $dry_run);
+    $summary[] = array_merge(['id' => $book['id'], 'title' => $book['title']], $res);
+
+    $line = $label . ' => ' . $res['status'];
+    if (isset($res['chapters'])) {
+        $line .= ' (' . $res['chapters'] . ' ch';
+        if (isset($res['words'])) {
+            $line .= ', ' . number_format($res['words']) . ' w';
+        }
+        $line .= ')';
+    }
+    if (!empty($res['reason'])) {
+        $line .= ' — ' . $res['reason'];
+    }
+    if (isset($res['cover'])) {
+        $line .= ' [' . $res['cover'] . ']';
+    }
+    if (!empty($res['warnings'])) {
+        $line .= ' [warn: ' . implode(' | ', $res['warnings']) . ']';
+    }
+    hw_pd_log($line);
+}
+
+hw_pd_log('');
+$counts = [];
+foreach ($summary as $s) {
+    $st = $s['status'];
+    $counts[$st] = ($counts[$st] ?? 0) + 1;
+}
+$total_words = array_sum(array_map(static function ($s) { return (int) ($s['words'] ?? 0); }, $summary));
+$total_chapters = array_sum(array_map(static function ($s) { return (int) ($s['chapters'] ?? 0); }, $summary));
+hw_pd_log('SUMMARY: ' . implode(', ', array_map(static function ($k) use ($counts) { return $k . '=' . $counts[$k]; }, array_keys($counts))));
+if (!$dry_run) {
+    hw_pd_log('Total stories imported: ' . ($counts['imported'] ?? 0));
+    hw_pd_log('Total chapters: ' . $total_chapters);
+    hw_pd_log('Total words: ' . number_format($total_words));
+}
+hw_pd_log('Done.');
