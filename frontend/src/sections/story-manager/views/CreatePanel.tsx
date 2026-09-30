@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import type { ChapterRow, CreateKind, EntityRow } from "../types";
 
 type CreatePanelProps = {
@@ -58,7 +58,7 @@ export function CreatePanel({ kind, chapters, stages, categories, onCancel, onCh
           attrs: {
             ...(kind === "character" && extra ? { role: extra } : {}),
             ...(kind === "world_entry" && category ? { category } : {}),
-            ...(kind === "timeline_event" && extra ? { when: extra } : {}),
+            ...(kind === "timeline_event" ? { kind: "point", label: extra, when: extra, axis_start: "20", axis_end: "20" } : {}),
           },
         });
       }}
@@ -87,11 +87,11 @@ export function CreatePanel({ kind, chapters, stages, categories, onCancel, onCh
         </label>
       ) : null}
       {kind === "timeline_event" ? (
-        <label className="hw-sm-field">
-          <span>When</span>
-          <input value={extra} placeholder="Day 1, winter, after chapter 8" onChange={(event) => setExtra(event.target.value)} />
-        </label>
-      ) : null}
+          <label className="hw-sm-field">
+            <span>Axis label</span>
+            <input value={extra} placeholder="Day 1, Year 3, Act II" onChange={(event) => setExtra(event.target.value)} />
+          </label>
+        ) : null}
       {kind === "outline_item" ? (
         <label className="hw-sm-field">
           <span>Stage</span>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import type { StoryManagerBoot, StoryManagerShell } from "../../islands/story-manager/bootstrap";
 import { ChapterEditor } from "./ChapterEditor";
 import { postManager } from "./api";
@@ -14,7 +14,7 @@ import { ImportPanel } from "./views/ImportPanel";
 import { OutlineView } from "./views/OutlineView";
 import { Overview } from "./views/Overview";
 import { CharacterGrid, EntityDetail, LocationGrid, NoteDetail, NotesGrid, WorldIndex } from "./views/Records";
-import { StoryMapView } from "./views/StoryMapView";
+import { StoryMapView, markerAttrs, type MarkerDraft, type LinkTarget, type AxisTick } from "./views/StoryMapView";
 
 type StoryManagerAppProps = {
   boot: StoryManagerBoot;
@@ -82,7 +82,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     .slice()
     .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
   const worldEntries = payload.entities.filter((entity) => entity.entity_type === "world_entry");
-  const events = payload.entities.filter((entity) => entity.entity_type === "timeline_event");
+  const events = payload.entities.filter((entity) => entity.entity_type === "timeline_event" && entity.attrs?.kind !== "axis_scale");
   const chapter = chapters.find((row) => row.id === chapterId) || null;
   const entity = payload.entities.find((row) => row.id === entityId) || null;
   const note = payload.notes.find((row) => row.id === noteId) || null;
@@ -214,7 +214,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const chromeTitle = [
     payload.story.title || "Untitled story",
     writing && chapter ? (chapter.title || "Untitled chapter") : "",
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join(" Â· ");
 
   function closePhoneBinder() {
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 720px)").matches) {
@@ -305,7 +305,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       media_id: String(next.media_id || 0),
       sort_order: String(next.sort_order || 0),
       attrs: JSON.stringify(next.attrs || {}),
-      base_updated_at: next.updated_at || "",
+      ...(next.updated_at ? { base_updated_at: next.updated_at } : {}),
     });
     const saved = data.entity as EntityRow | undefined;
     await refresh();
@@ -400,9 +400,9 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           {payload.story.author ? <p className="hw-sm-by">by {payload.story.author}</p> : null}
           <p className="hw-sm-meta">
             {publicationLabel(payload.story.status)}
-            {storyState ? ` · ${storyState}` : ""}
-            {` · ${payload.story.chapter_count} chapter${payload.story.chapter_count === 1 ? "" : "s"}`}
-            {payload.story.genres.length ? ` · ${payload.story.genres.join(" · ")}` : ""}
+            {storyState ? ` Â· ${storyState}` : ""}
+            {` Â· ${payload.story.chapter_count} chapter${payload.story.chapter_count === 1 ? "" : "s"}`}
+            {payload.story.genres.length ? ` Â· ${payload.story.genres.join(" Â· ")}` : ""}
           </p>
           <div className="hw-sm-identity-bar">
             <div className="hw-sm-inline">
@@ -570,6 +570,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           <FocusStructureCanvas
             tree={payload.tree}
             chapters={chapters}
+            creatingChapterActive={creating === "chapter"}
             onWrite={(id) => void openChapter(id).catch(fail)}
             onNewChapter={() => setCreating("chapter")}
             onReorderChapter={(id, direction) => reorderBinderChapter(id, direction)}
@@ -732,7 +733,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
         ) : null}
 
         {!searching && !writing && !creating && view === "map" && !entity && (!isFocusShell || focusSection === "map") ? (
-          <StoryMapView
+                    <StoryMapView
             chapters={chapters}
             entities={payload.entities}
             notes={payload.notes}
@@ -742,54 +743,64 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
             listFocus={mapFocus}
             listFocusToken={mapFocusToken}
             onOpen={openRecord}
-            onSaveBeat={(beat) => {
+            onSaveMarker={(marker: MarkerDraft) => {
               void saveEntity({
-                id: beat.id,
+                id: marker.id,
                 entity_type: "timeline_event",
-                name: beat.name,
-                summary: beat.summary,
-                body: beat.body || "",
-                sort_order: beat.sort_order,
-                updated_at: beat.updated_at,
-                attrs: { ...(beat.attrs || {}), when: beat.when },
+                name: marker.name,
+                summary: marker.summary,
+                body: marker.body || "",
+                sort_order: marker.sort_order,
+                updated_at: marker.updated_at,
+                attrs: markerAttrs(marker),
               }, false).catch(fail);
             }}
-            onPlace={(source, insertBeforeId) => {
+            onLinkMarker={(markerId: number, target: LinkTarget, role = "timeline") => {
+              void postManager(boot, "hw_story_manager_link_set", {
+                from_kind: "entity",
+                from_id: String(markerId),
+                to_kind: target.kind === "entity" ? "entity" : target.kind,
+                to_id: String(target.id),
+                link_role: role,
+              }).then(() => refresh()).catch(fail);
+            }}
+            onUnlink={(linkId: number) => {
+              void postManager(boot, "hw_story_manager_link_unset", { id: String(linkId) }).then(() => refresh()).catch(fail);
+            }}
+            onMigrateMarkers={(markers: MarkerDraft[]) => {
               void (async () => {
-                const saved = await saveEntity({
-                  entity_type: "timeline_event",
-                  name: source.title,
-                  summary: source.summary,
-                  attrs: { when: "" },
-                  sort_order: events.length + 1,
-                }, false);
-                if (!saved?.id) return;
-                await postManager(boot, "hw_story_manager_link_set", {
-                  from_kind: "entity",
-                  from_id: String(saved.id),
-                  to_kind: source.kind,
-                  to_id: String(source.id),
-                  link_role: "placed",
-                });
-                const ids = events.map((row) => row.id);
-                const at = insertBeforeId ? ids.indexOf(insertBeforeId) : -1;
-                if (at >= 0) ids.splice(at, 0, saved.id);
-                else ids.push(saved.id);
-                for (let index = 0; index < ids.length; index += 1) {
-                  const row = ids[index] === saved.id ? saved : events.find((item) => item.id === ids[index]);
-                  if (row) await saveEntity({ ...row, entity_type: "timeline_event", name: row.name, sort_order: index + 1 }, false);
+                for (const marker of markers) {
+                  await saveEntity({
+                    id: marker.id,
+                    entity_type: "timeline_event",
+                    name: marker.name,
+                    summary: marker.summary,
+                    body: marker.body || "",
+                    sort_order: marker.sort_order,
+                    updated_at: marker.updated_at,
+                    attrs: markerAttrs(marker),
+                  }, false);
                 }
               })().catch(fail);
             }}
-            onReorderEvents={(ids) => {
-              void (async () => {
-                for (let index = 0; index < ids.length; index += 1) {
-                  const row = events.find((item) => item.id === ids[index]);
-                  if (row) await saveEntity({ ...row, sort_order: index + 1 }, false);
-                }
-              })().catch(fail);
+            onSaveAxisTicks={(ticks: AxisTick[], existingId?: number) => {
+              const existing = payload.entities.find((row) => row.id === existingId);
+              void saveEntity({
+                id: existingId,
+                entity_type: "timeline_event",
+                name: "Axis scale",
+                summary: "Story-relative axis scale labels",
+                body: "",
+                sort_order: 0,
+                updated_at: existing?.updated_at,
+                attrs: {
+                  kind: "axis_scale",
+                  ticks: JSON.stringify(ticks),
+                },
+              }, false).catch(fail);
             }}
           />
+          
         ) : null}
 
         {!searching && !writing && !creating && view === "characters" && !entity && (!isFocusShell || focusSection !== "records") ? (
@@ -1123,7 +1134,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
         ) : null}
       </nav>
       <div className="hw-sm-binder__foot">
-        <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => { startCreateChapter(); closePhoneBinder(); }}>
+        <button type="button" className={`hw-sm-btn${creating === "chapter" ? " is-active" : ""}`} onClick={() => { startCreateChapter(); closePhoneBinder(); }}>
           Add chapter
         </button>
         <button
@@ -1179,7 +1190,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
             ) : null}
             {codexNote ? (
               <>
-                <p className="hw-sm-codex-detail__kind">Note · {codexNote.category}</p>
+                <p className="hw-sm-codex-detail__kind">Note Â· {codexNote.category}</p>
                 <h3>{codexNote.title}</h3>
                 {codexNote.body ? (
                   <div className="hw-sm-codex-detail__body" dangerouslySetInnerHTML={{ __html: codexNote.body }} />
@@ -1219,7 +1230,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
                     <li key={row.id}>
                       <button type="button" onClick={() => { setCodexNoteId(row.id); setCodexEntityId(null); }}>
                         <strong>{row.title || "Untitled note"}</strong>
-                        <small>{row.category}{row.note_state ? ` · ${row.note_state}` : ""}</small>
+                        <small>{row.category}{row.note_state ? ` Â· ${row.note_state}` : ""}</small>
                       </button>
                     </li>
                   )) : <li className="hw-sm-meta">No notes yet.</li>)
