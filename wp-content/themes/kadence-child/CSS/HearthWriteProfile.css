@@ -7464,6 +7464,7 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
 }
 
 /* Mobile IA: Customize + genre prefs left the hero, so identity/stats sit lower under GlobalNav. */
+/* Lock: Reader/Author switch off profile page on phone — lives only in header account menu. */
 @media (max-width: 720px) {
   body.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
     padding-top: calc(var(--hw-phone-top-h, 56px) + 1.45rem) !important;
@@ -7492,5 +7493,15 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
 
   .hw-profile__people-fold {
     margin-top: 0.9rem;
+  }
+
+  /* Reader/Author switch: account menu only on <=720 (keep desktop profile switch). */
+  .hw-profile-shell .hw-profile__mode-switch {
+    display: none !important;
+  }
+
+  /* Self hero-actions only held the mode switch after Customize/genres left chrome. */
+  .hw-profile-shell--hearth[data-self="1"] .hw-profile__hero-actions {
+    display: none !important;
   }
 }

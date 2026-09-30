@@ -1395,6 +1395,7 @@ function hw_render_global_nav() {
                 <span><?php esc_html_e('Explore', 'default'); ?></span>
             </a>
             <a class="hw-phone-tab hw-phone-tab--studio<?php echo $phone_studio_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_studio_url); ?>" <?php echo $phone_studio_on ? 'aria-current="page"' : ''; ?> aria-label="<?php esc_attr_e('Studio', 'default'); ?>">
+                <span class="hw-phone-tab__studio-well" aria-hidden="true"></span>
                 <span class="hw-phone-tab__studio-orb" aria-hidden="true">
                     <?php echo hw_global_nav_icon('quill', 'hw-phone-tab__icon hw-phone-tab__icon--studio'); ?>
                 </span>
