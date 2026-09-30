@@ -27,9 +27,13 @@ $args = array_slice($argv, 1);
 $as_json = in_array('--json', $args, true);
 $live_smoke = in_array('--live-smoke', $args, true);
 $section = 'all';
+$fuzz_iterations = 0;
 foreach ($args as $arg) {
     if (strpos($arg, '--section=') === 0) {
         $section = substr($arg, 10);
+    }
+    if (strpos($arg, '--fuzz-iterations=') === 0) {
+        $fuzz_iterations = (int) substr($arg, 18);
     }
 }
 
@@ -62,7 +66,7 @@ $report = [
 
 $sections_to_run = [];
 if ($section === 'all') {
-    $sections_to_run = ['parser', 'url', 'gate', 'trust', 'endpoint'];
+    $sections_to_run = ['parser', 'url', 'gate', 'trust', 'fuzz', 'endpoint'];
 } else {
     $sections_to_run = [$section];
 }
@@ -80,6 +84,9 @@ foreach ($sections_to_run as $name) {
             break;
         case 'trust':
             $report['sections']['trust'] = hw_import_test_run_trust_gates();
+            break;
+        case 'fuzz':
+            $report['sections']['fuzz'] = hw_import_test_run_fuzzer($fuzz_iterations);
             break;
         case 'endpoint':
             $report['sections']['endpoint'] = hw_import_test_run_endpoint_smoke();
@@ -164,11 +171,15 @@ if ($as_json) {
 /* ─── Bootstrap ───────────────────────────────────────────────────── */
 
 function hw_import_test_bootstrap() {
+    if (!defined('HW_IMPORT_TEST_LIBRARY')) {
+        define('HW_IMPORT_TEST_LIBRARY', true);
+    }
     $data_file = dirname(__DIR__) . '/PHP/HearthWriteAuthorDashboardCreateStoryData.php';
     $parser_file = dirname(__DIR__) . '/PHP/HearthWriteImportParsers.php';
     $url_file = dirname(__DIR__) . '/PHP/HearthWriteImportUrl.php';
     $trust_file = dirname(__DIR__) . '/PHP/HearthWriteStoryTrust.php';
     $rate_file = dirname(__DIR__) . '/PHP/HearthWriteRateLimit.php';
+    $fuzzer_file = dirname(__DIR__) . '/tools/hw-import-doc-fuzzer.php';
     if (is_readable($data_file)) {
         require_once $data_file;
     }
@@ -183,6 +194,9 @@ function hw_import_test_bootstrap() {
     }
     if (is_readable($trust_file)) {
         require_once $trust_file;
+    }
+    if (is_readable($fuzzer_file)) {
+        require_once $fuzzer_file;
     }
     if (function_exists('hw_import_ensure_parsers')) {
         hw_import_ensure_parsers();
