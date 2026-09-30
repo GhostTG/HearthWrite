@@ -1,0 +1,157 @@
+# Vite writes hashed island CSS/JS to wp-content/themes/kadence-child/app/
+# (outDir, emptyOutDir, gitignored). A git pull on the droplet updates PHP only,
+# so this workflow builds that bundle in CI and rsyncs it after a fast-forward.
+name: HearthWrite Deploy Droplet
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-droplet
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # workflow_dispatch can target any branch; only main is production.
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      # frontend/package.json has no engines field. Node 20 matches infra-browser-smoke.yml.
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build Vite islands
+        working-directory: frontend
+        run: npm run build
+
+      - name: Configure SSH
+        env:
+          DROPLET_SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
+          DROPLET_SSH_KNOWN_HOSTS: ${{ secrets.DROPLET_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DROPLET_SSH_KEY:-}" ] || [ -z "${DROPLET_SSH_KNOWN_HOSTS:-}" ]; then
+            echo "::error::DROPLET_SSH_KEY and DROPLET_SSH_KNOWN_HOSTS must be set"
+            exit 1
+          fi
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$DROPLET_SSH_KEY" | tr -d '\r' > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          if ! grep -q 'PRIVATE KEY' "$HOME/.ssh/id_ed25519"; then
+            echo "::error::DROPLET_SSH_KEY does not look like a private key"
+            exit 1
+          fi
+          printf '%s\n' "$DROPLET_SSH_KNOWN_HOSTS" | tr -d '\r' > "$HOME/.ssh/known_hosts"
+          chmod 644 "$HOME/.ssh/known_hosts"
+
+      - name: Fast-forward droplet checkout
+        env:
+          DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
+          DROPLET_USER: ${{ secrets.DROPLET_USER }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ssh \
+            -i "$HOME/.ssh/id_ed25519" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "${DROPLET_USER}@${DROPLET_HOST}" \
+            bash -s -- "$DEPLOY_SHA" <<'EOF'
+          set -euo pipefail
+          sha="$1"
+          cd /var/www/hearthwrite
+          git rev-parse --is-inside-work-tree >/dev/null
+          export GIT_TERMINAL_PROMPT=0
+          git fetch origin
+          if ! git cat-file -e "${sha}^{commit}" >/dev/null 2>&1; then
+            echo "Deploy commit ${sha} is not in the droplet repo after git fetch." >&2
+            exit 1
+          fi
+          git checkout main
+          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+            echo "Refusing deploy: tracked files on the droplet differ from HEAD." >&2
+            git status --short --untracked-files=no >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD "${sha}"; then
+            echo "Refusing deploy: droplet main ($(git rev-parse --short HEAD)) is not an ancestor of ${sha}." >&2
+            echo "Fast-forward only. Divergent server commits were left in place." >&2
+            exit 1
+          fi
+          git merge --ff-only "${sha}"
+          test "$(git rev-parse HEAD)" = "${sha}"
+          EOF
+
+      - name: Rsync Vite app bundle
+        env:
+          DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
+          DROPLET_USER: ${{ secrets.DROPLET_USER }}
+        run: |
+          set -euo pipefail
+          src="wp-content/themes/kadence-child/app"
+          test -f "${src}/.vite/manifest.json"
+          shopt -s nullglob
+          css=( "${src}"/assets/home-*.css )
+          if [ "${#css[@]}" -eq 0 ]; then
+            echo "::error::Build did not emit ${src}/assets/home-*.css"
+            exit 1
+          fi
+          rsync -az --delete \
+            -e "ssh -i $HOME/.ssh/id_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes" \
+            "${src}/" \
+            "${DROPLET_USER}@${DROPLET_HOST}:/var/www/hearthwrite/wp-content/themes/kadence-child/app/"
+
+      - name: Fix app directory ownership
+        env:
+          DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
+          DROPLET_USER: ${{ secrets.DROPLET_USER }}
+        run: |
+          set -euo pipefail
+          ssh \
+            -i "$HOME/.ssh/id_ed25519" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "${DROPLET_USER}@${DROPLET_HOST}" \
+            chown -R www-data:www-data /var/www/hearthwrite/wp-content/themes/kadence-child/app
+
+      - name: Smoke homepage and island CSS
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp)"
+          code="$(curl -sS -L --max-time 30 -o "$tmp" -w '%{http_code}' https://hearthwrite.com/)"
+          if [ "$code" != "200" ]; then
+            echo "::error::https://hearthwrite.com/ returned HTTP ${code}"
+            exit 1
+          fi
+          css_ref="$(grep -m 1 -oE 'https://hearthwrite.com/wp-content/themes/kadence-child/app/assets/home-[A-Za-z0-9._-]+\.css|/wp-content/themes/kadence-child/app/assets/home-[A-Za-z0-9._-]+\.css' "$tmp" || true)"
+          if [ -z "$css_ref" ]; then
+            echo "::error::Homepage HTML does not reference home-*.css under the theme app assets path"
+            exit 1
+          fi
+          case "$css_ref" in
+            https://*) css_url="$css_ref" ;;
+            *) css_url="https://hearthwrite.com${css_ref}" ;;
+          esac
+          css_code="$(curl -sS -L --max-time 30 -o /dev/null -w '%{http_code}' "$css_url")"
+          if [ "$css_code" != "200" ]; then
+            echo "::error::${css_url} returned HTTP ${css_code}"
+            exit 1
+          fi
+          echo "Homepage 200; ${css_url} 200"

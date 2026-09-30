@@ -103,6 +103,48 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 
 ---
 
+## Public branding (head + footer)
+
+Front-end WordPress/Kadence watermarks are stripped in [`HearthWritePublicBranding.php`](../wp-content/themes/kadence-child/PHP/HearthWritePublicBranding.php), loaded from `functions.php` before other modules.
+
+| Signal | Source on hearthwrite.com | What the child theme does |
+|--------|---------------------------|----------------------------|
+| `<meta name="generator" content="WordPress …">` | `wp_head` → `wp_generator()` | `the_generator` returns empty; `wp_generator` is removed from `wp_head` |
+| oEmbed `<link rel="alternate" … wp-json/oembed>` and `wp-embedded-content` iframes | `wp_oembed_add_discovery_links` + rich oEmbed HTML | Discovery links removed. `oembed_response_data` is forced to `type=link` (no iframe HTML). Open Graph from `HearthWriteSeoTitles.php` stays |
+| Footer `© {year} {site} - WordPress Theme by Kadence WP` | Kadence 1.5.2 default `footer_html_content` = `{copyright} {year} {site-title} {theme-credit}`. `Kadence\footer_html()` swaps `{theme-credit}` for a kadencewp.com link and does not filter the HTML | `theme_mod_footer_html_content` and `kadence_theme_options_defaults` drop `{theme-credit}`. Rendered `kadence_footer_html` output is filtered again so a saved Customizer string cannot bring the credit back |
+
+The copyright line (`© {year} {site title}`) stays. REST API discovery (`api.w.org`) and the RSD link stay; they are not what Discord/Slack unfurl.
+
+### Optional one-time Customizer clear
+
+Code is enough. The live credit matches Kadence’s **default**, so `footer_html_content` may be unset. Do **not** delete the whole theme-mods option — that wipes header, colors, and layout.
+
+Theme mods for the active child live in option `theme_mods_{stylesheet}` (this install: `theme_mods_kadence-child`), array key `footer_html_content`.
+
+Inspect, then set a credit-free value if you want the Customizer field itself to match the front end:
+
+```bash
+wp theme mod get footer_html_content
+wp theme mod set footer_html_content '{copyright} {year} {site-title}'
+```
+
+Equivalent, still scoped to that one key (do not `wp option delete theme_mods_kadence-child`):
+
+```bash
+wp option patch update theme_mods_kadence-child footer_html_content '{copyright} {year} {site-title}'
+```
+
+Avoid raw SQL. The option is a serialized array; a partial `UPDATE` corrupts every Kadence setting.
+
+### Checking a shared link after deploy
+
+Unfurl caches are per exact URL.
+
+- Browser: hard-refresh the page (Ctrl+Shift+R / Cmd+Shift+R) and view source. Generator meta and the Kadence/WordPress footer credit should be gone. If a page cache is on, purge it once.
+- Slack: remove the old unfurl, paste again, and use the unfurl menu’s refresh. A one-time `https://hearthwrite.com/?preview=1` is a new cache key.
+- Discord: delete the message and paste again. If the old card remains, share `https://hearthwrite.com/?v=1` once (Discord caches the exact URL).
+- Facebook: Sharing Debugger → Scrape Again. LinkedIn has its own post inspector. iMessage caches until the URL changes.
+
 ## Child theme structure
 
 ```
@@ -133,6 +175,7 @@ kadence-child/
     HearthWriteModerationAdmin.php   # wp-admin Moderation inbox + bulk actions
     HearthWriteChapterDiscussion.php
     HearthWriteMetricsEngine.php
+    HearthWritePublicBranding.php    # Generator, oEmbed chrome, Kadence footer credit
     HearthWriteIconsPack.php
   CSS/   HearthWrite*.css
   JS/    HearthWrite*.js

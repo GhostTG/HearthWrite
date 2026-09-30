@@ -38,6 +38,13 @@ function kchw_hw_require_child_php(string $basename): bool {
     return true;
 }
 
+// Head/footer watermarks (generator, oEmbed chrome, Kadence {theme-credit}).
+// Register before other modules so kadence_theme_options_defaults is in place
+// before Kadence caches defaults on wp_loaded.
+if (!function_exists('hw_public_branding_register')) {
+    kchw_hw_require_child_php('HearthWritePublicBranding.php');
+}
+
 /**
  * Canonical child-theme module list (order matters).
  *
