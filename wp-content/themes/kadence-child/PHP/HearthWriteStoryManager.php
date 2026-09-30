@@ -30,6 +30,72 @@ if (!function_exists('hw_story_manager_react_enabled')) {
     }
 }
 
+if (!function_exists('hw_story_manager_focus_enabled')) {
+    /**
+     * Focus writing shell (dedicated /studio/write/ route). Default ON for develop/smoke.
+     * Override: define('HW_STORY_MANAGER_FOCUS', false) or filter hw_story_manager_focus_enabled.
+     * QA: ?hw_sm_focus=0|1
+     */
+    function hw_story_manager_focus_enabled() {
+        if (isset($_GET['hw_sm_focus'])) {
+            $v = sanitize_key((string) wp_unslash($_GET['hw_sm_focus']));
+            if ($v === '0' || $v === 'off' || $v === 'false') {
+                return false;
+            }
+            if ($v === '1' || $v === 'on' || $v === 'true') {
+                return true;
+            }
+        }
+        if (defined('HW_STORY_MANAGER_FOCUS')) {
+            return (bool) HW_STORY_MANAGER_FOCUS;
+        }
+        return (bool) apply_filters('hw_story_manager_focus_enabled', true);
+    }
+}
+
+if (!function_exists('hw_story_manager_manage_url')) {
+    function hw_story_manager_manage_url($story_id) {
+        $story_id = (int) $story_id;
+        $query = $story_id > 0 ? ['story_id' => $story_id] : [];
+        if (function_exists('hw_author_dashboard_panel_url')) {
+            return hw_author_dashboard_panel_url('manage', $query);
+        }
+        return add_query_arg(array_merge(['hw_dashboard' => 'manage'], $query), home_url('/studio/'));
+    }
+}
+
+if (!function_exists('hw_story_manager_focus_url')) {
+    function hw_story_manager_focus_url($story_id) {
+        $story_id = (int) $story_id;
+        $base = function_exists('hw_get_page_url_by_path')
+            ? (string) hw_get_page_url_by_path('studio/write', '/studio/write/')
+            : '';
+        if ($base === '') {
+            $base = home_url('/studio/write/');
+        }
+        return $story_id > 0 ? add_query_arg(['story_id' => $story_id], $base) : $base;
+    }
+}
+
+if (!function_exists('hw_story_manager_is_write_page')) {
+    function hw_story_manager_is_write_page() {
+        if (is_admin()) {
+            return false;
+        }
+        if (!is_page()) {
+            return false;
+        }
+        $post = get_queried_object();
+        if (!$post instanceof WP_Post) {
+            return false;
+        }
+        if (has_shortcode((string) $post->post_content, 'hearthwrite_story_focus')) {
+            return true;
+        }
+        return $post->post_name === 'write' && $post->post_parent > 0;
+    }
+}
+
 if (!function_exists('hw_story_manager_table')) {
     function hw_story_manager_table($suffix) {
         return hw_table_name($suffix);
@@ -568,6 +634,8 @@ if (!function_exists('hw_story_manager_bootstrap_payload')) {
                 'details' => $details,
                 'chapters' => function_exists('hw_author_dashboard_panel_url') ? hw_author_dashboard_panel_url('chapters', ['story_id' => $story_id]) : '',
                 'public' => $post ? (string) get_permalink($post) : '',
+                'manage' => function_exists('hw_story_manager_manage_url') ? hw_story_manager_manage_url($story_id) : '',
+                'focus' => function_exists('hw_story_manager_focus_url') ? hw_story_manager_focus_url($story_id) : '',
             ],
         ];
     }
@@ -1035,10 +1103,34 @@ if (!function_exists('hw_story_manager_ajax_preview')) {
     }
 }
 
+if (!function_exists('hw_story_manager_normalize_shell')) {
+    /**
+     * @return 'embedded'|'focus'
+     */
+    function hw_story_manager_normalize_shell($shell) {
+        $shell = sanitize_key((string) $shell);
+        // Legacy "modal" maps to focus (Expand/modal UI removed; focus route only).
+        if ($shell === 'focus' || $shell === 'modal') {
+            return 'focus';
+        }
+        return 'embedded';
+    }
+}
+
 if (!function_exists('hw_story_manager_render_root')) {
-    function hw_story_manager_render_root($user_id, $story_id) {
+    /**
+     * @param int    $user_id
+     * @param int    $story_id
+     * @param string $shell embedded|focus
+     */
+    function hw_story_manager_render_root($user_id, $story_id, $shell = 'embedded') {
         unset($user_id);
         $story_id = (int) $story_id;
+        $shell = hw_story_manager_normalize_shell($shell);
+        $focus_on = function_exists('hw_story_manager_focus_enabled') ? hw_story_manager_focus_enabled() : true;
+        if (!$focus_on && $shell === 'focus') {
+            $shell = 'embedded';
+        }
         if (function_exists('hw_frontend_enqueue_island')) {
             hw_frontend_enqueue_island('story-manager');
         }
@@ -1048,10 +1140,19 @@ if (!function_exists('hw_story_manager_render_root')) {
             'storyManagerNonce' => wp_create_nonce('hw_story_manager'),
             'storyNonce' => wp_create_nonce('hw_story_nonce'),
             'storyId' => $story_id,
+            'shell' => $shell,
+            'focusEnabled' => $focus_on,
+            'focusUrl' => function_exists('hw_story_manager_focus_url') ? hw_story_manager_focus_url($story_id) : '',
+            'manageUrl' => function_exists('hw_story_manager_manage_url') ? hw_story_manager_manage_url($story_id) : '',
         ];
         ob_start();
         ?>
-        <div id="hw-story-manager-root" class="hw-story-manager-mount" data-story-id="<?php echo esc_attr((string) $story_id); ?>"></div>
+        <div
+            id="hw-story-manager-root"
+            class="hw-story-manager-mount hw-story-manager-mount--<?php echo esc_attr($shell); ?>"
+            data-story-id="<?php echo esc_attr((string) $story_id); ?>"
+            data-shell="<?php echo esc_attr($shell); ?>"
+        ></div>
         <script>
         window.HearthwriteStoryManager = <?php echo wp_json_encode($boot); ?>;
         </script>
@@ -1059,6 +1160,154 @@ if (!function_exists('hw_story_manager_render_root')) {
         return (string) ob_get_clean();
     }
 }
+
+if (!function_exists('hw_story_manager_ensure_write_page')) {
+    /**
+     * Ensure /studio/write/ exists as a child of Studio with the focus shortcode.
+     */
+    function hw_story_manager_ensure_write_page() {
+        if (is_admin() && !wp_doing_ajax()) {
+            return;
+        }
+        $stored_id = (int) get_option('hw_studio_write_page_id', 0);
+        if ($stored_id > 0) {
+            $stored = get_post($stored_id);
+            if ($stored instanceof WP_Post && $stored->post_type === 'page' && $stored->post_status === 'publish') {
+                return;
+            }
+        }
+        $existing = get_page_by_path('studio/write', OBJECT, 'page');
+        if ($existing instanceof WP_Post) {
+            if ($existing->post_status !== 'publish') {
+                wp_update_post(['ID' => $existing->ID, 'post_status' => 'publish']);
+            }
+            if (!has_shortcode((string) $existing->post_content, 'hearthwrite_story_focus')) {
+                wp_update_post([
+                    'ID' => $existing->ID,
+                    'post_content' => '[hearthwrite_story_focus]',
+                ]);
+            }
+            update_option('hw_studio_write_page_id', $existing->ID);
+            return;
+        }
+        $parent = get_page_by_path('studio', OBJECT, 'page');
+        $parent_id = $parent instanceof WP_Post ? (int) $parent->ID : 0;
+        $page_id = wp_insert_post([
+            'post_title' => 'Write',
+            'post_name' => 'write',
+            'post_status' => 'publish',
+            'post_type' => 'page',
+            'post_parent' => $parent_id,
+            'post_content' => '[hearthwrite_story_focus]',
+        ], true);
+        if (!is_wp_error($page_id) && $page_id) {
+            update_option('hw_studio_write_page_id', (int) $page_id);
+            flush_rewrite_rules(false);
+        }
+    }
+}
+add_action('init', 'hw_story_manager_ensure_write_page', 13);
+
+if (!function_exists('hw_story_manager_body_class_focus')) {
+    function hw_story_manager_body_class_focus($classes) {
+        if (function_exists('hw_story_manager_is_write_page') && hw_story_manager_is_write_page()) {
+            $classes[] = 'hw-story-focus-page';
+            $classes[] = 'hw-author-dashboard-page';
+        }
+        return $classes;
+    }
+}
+add_filter('body_class', 'hw_story_manager_body_class_focus');
+
+add_filter('hw_global_nav_should_render', static function ($should) {
+    if (function_exists('hw_story_manager_is_write_page') && hw_story_manager_is_write_page()) {
+        return false;
+    }
+    return $should;
+});
+
+add_action('template_redirect', static function () {
+    if (!function_exists('hw_story_manager_is_write_page') || !hw_story_manager_is_write_page()) {
+        return;
+    }
+    if (!is_user_logged_in()) {
+        $login = function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('login', '/login/')
+            : wp_login_url(home_url(isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '/studio/write/'));
+        wp_safe_redirect($login);
+        exit;
+    }
+    if (!function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
+        $onboarding = function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('creator-onboarding', '/creator-onboarding/')
+            : home_url('/creator-onboarding/');
+        wp_safe_redirect($onboarding);
+        exit;
+    }
+    if (function_exists('hw_story_manager_focus_enabled') && !hw_story_manager_focus_enabled()) {
+        $story_id = isset($_GET['story_id']) ? absint($_GET['story_id']) : 0;
+        $dest = function_exists('hw_story_manager_manage_url')
+            ? hw_story_manager_manage_url($story_id)
+            : home_url('/studio/?hw_dashboard=manage');
+        wp_safe_redirect($dest);
+        exit;
+    }
+}, 4);
+
+if (!function_exists('hw_story_manager_enqueue_focus_chrome')) {
+    function hw_story_manager_enqueue_focus_chrome() {
+        if (!function_exists('hw_story_manager_is_write_page') || !hw_story_manager_is_write_page()) {
+            return;
+        }
+        $css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteStoryFocus.css';
+        if (is_readable($css)) {
+            $uri = trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteStoryFocus.css';
+            $ver = (string) filemtime($css);
+            wp_enqueue_style('kchw-hw-story-focus', $uri, ['kchw-hw-design-tokens'], $ver);
+        }
+        // Enqueue island in head (shortcode render can be too late for CSS).
+        if (function_exists('hw_frontend_enqueue_island')) {
+            hw_frontend_enqueue_island('story-manager');
+        }
+    }
+}
+add_action('wp_enqueue_scripts', 'hw_story_manager_enqueue_focus_chrome', 40);
+
+if (!function_exists('hw_story_manager_shortcode_focus')) {
+    function hw_story_manager_shortcode_focus($atts = []) {
+        $atts = shortcode_atts(['shell' => 'focus'], (array) $atts, 'hearthwrite_story_focus');
+        if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
+            return '';
+        }
+        $story_id = isset($_GET['story_id']) ? absint($_GET['story_id']) : 0;
+        if ($story_id <= 0 || !function_exists('hw_ad_chapter_user_can_edit_story') || !hw_ad_chapter_user_can_edit_story($story_id)) {
+            $stories = function_exists('hw_author_dashboard_panel_url')
+                ? hw_author_dashboard_panel_url('stories')
+                : home_url('/studio/?hw_dashboard=stories');
+            ob_start();
+            ?>
+            <section class="hw-sm-focus-empty">
+                <p class="hw-sm-kicker"><?php esc_html_e('Focus write', 'default'); ?></p>
+                <h1><?php esc_html_e('Pick a story to write', 'default'); ?></h1>
+                <p><?php esc_html_e('Open Focus from Manage Story, or choose a title in Studio.', 'default'); ?></p>
+                <a class="hw-sm-btn" href="<?php echo esc_url($stories); ?>"><?php esc_html_e('My stories', 'default'); ?></a>
+            </section>
+            <?php
+            return (string) ob_get_clean();
+        }
+        $shell = function_exists('hw_story_manager_normalize_shell')
+            ? hw_story_manager_normalize_shell($atts['shell'])
+            : 'focus';
+        if ($shell === 'embedded') {
+            $shell = 'focus';
+        }
+        return function_exists('hw_story_manager_render_root')
+            ? hw_story_manager_render_root(get_current_user_id(), $story_id, $shell)
+            : '';
+    }
+}
+add_shortcode('hearthwrite_story_focus', 'hw_story_manager_shortcode_focus');
+
 
 add_action('init', static function () {
     if (function_exists('hw_story_manager_install')) {
