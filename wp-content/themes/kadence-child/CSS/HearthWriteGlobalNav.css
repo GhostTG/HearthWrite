@@ -3129,7 +3129,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     color: #fff;
   }
 
-  /* Studio center — cutout/well docked into bar (not orphan FAB) */
+  /* Studio center — scooped bar + bordered dock collar (readable when page≈bar cream) */
   .hw-phone-tabbar {
     align-items: flex-end;
     overflow: visible;
@@ -3140,7 +3140,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     box-shadow: none;
   }
 
-  /* Painted bar surface with circular scoop at center top */
+  /* Bar surface with circular bite; dock well supplies the curved top silhouette */
   .hw-phone-tabbar::before {
     content: "";
     position: absolute;
@@ -3154,20 +3154,19 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     background-color: var(--hw-fe-bg, #f7f3ed);
     border-top: 1px solid var(--hw-fe-border, rgba(33, 27, 22, 0.12));
     -webkit-mask-image: radial-gradient(
-      circle 1.58rem at 50% 0.05rem,
+      circle 1.85rem at 50% 0.02rem,
       transparent 0,
-      transparent calc(1.58rem - 0.6px),
-      #000 calc(1.58rem + 0.4px)
+      transparent calc(1.85rem - 0.7px),
+      #000 calc(1.85rem + 0.4px)
     );
     mask-image: radial-gradient(
-      circle 1.58rem at 50% 0.05rem,
+      circle 1.85rem at 50% 0.02rem,
       transparent 0,
-      transparent calc(1.58rem - 0.6px),
-      #000 calc(1.58rem + 0.4px)
+      transparent calc(1.85rem - 0.7px),
+      #000 calc(1.85rem + 0.4px)
     );
   }
 
-  /* Safe-area skirt below bar — keep opaque (bar bg is now on ::before) */
   .hw-phone-tabbar::after {
     background: var(--hw-fe-bg, #f7f3ed);
     background-color: var(--hw-fe-bg, #f7f3ed);
@@ -3186,31 +3185,32 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     z-index: 2;
   }
 
-  /* Bar-colored collar that fills the scoop and docks the orb */
+  /* Bar-colored dock that fills the scoop; border draws the continuous curved rim */
   .hw-phone-tab__studio-well {
     position: absolute;
     left: 50%;
-    bottom: 1.28rem;
+    bottom: 1.15rem;
     transform: translateX(-50%);
-    width: 3.15rem;
-    height: 3.15rem;
+    width: 3.35rem;
+    height: 3.35rem;
     border-radius: 999px;
     background: var(--hw-fe-bg, #f7f3ed);
+    border: 1px solid var(--hw-fe-border, rgba(33, 27, 22, 0.12));
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--hw-fe-border, rgba(33, 27, 22, 0.12)) 85%, transparent),
-      inset 0 1px 2px rgba(33, 27, 22, 0.06);
+      0 1px 0 color-mix(in srgb, #fff 55%, transparent),
+      inset 0 1px 2px rgba(33, 27, 22, 0.04);
     pointer-events: none;
   }
 
   .hw-phone-tab__studio-orb {
     position: absolute;
     left: 50%;
-    bottom: 1.48rem;
+    bottom: 1.42rem;
     transform: translateX(-50%);
     display: grid;
     place-items: center;
-    width: 2.55rem;
-    height: 2.55rem;
+    width: 2.4rem;
+    height: 2.4rem;
     border-radius: 999px;
     background: radial-gradient(
       circle at 32% 28%,
@@ -3219,9 +3219,9 @@ body.single-story.hw-global-nav-active #colophon a:hover {
       var(--hw-fe-accent-strong, #8f4027) 100%
     );
     color: #fff;
-    border: 1px solid color-mix(in srgb, var(--hw-fe-accent-strong, #8f4027) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--hw-fe-accent-strong, #8f4027) 48%, transparent);
     box-shadow:
-      0 2px 8px rgba(143, 64, 39, 0.22),
+      0 2px 6px rgba(143, 64, 39, 0.2),
       inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
 
@@ -3234,26 +3234,24 @@ body.single-story.hw-global-nav-active #colophon a:hover {
       var(--hw-fe-accent-strong, #8f4027) 100%
     );
     box-shadow:
-      0 3px 10px rgba(143, 64, 39, 0.28),
+      0 2px 8px rgba(143, 64, 39, 0.26),
       inset 0 1px 0 rgba(255, 255, 255, 0.26);
   }
 
   .hw-phone-tab--studio.is-active .hw-phone-tab__studio-well,
   .hw-phone-tab--studio[aria-current="page"] .hw-phone-tab__studio-well {
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 22%, var(--hw-fe-border, rgba(33, 27, 22, 0.12))),
-      inset 0 1px 2px rgba(33, 27, 22, 0.05);
+    border-color: color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 22%, var(--hw-fe-border, rgba(33, 27, 22, 0.12)));
   }
 
   .hw-phone-tab__icon--studio,
   .hw-phone-tab--studio .hw-icon {
-    width: 1.28rem;
-    height: 1.28rem;
+    width: 1.22rem;
+    height: 1.22rem;
     color: #fff;
   }
 
   .hw-phone-tab--studio > span:last-child {
-    margin-top: 0.12rem;
+    margin-top: 0.1rem;
     padding-top: 0;
     font-weight: 700;
     line-height: 1.15;
