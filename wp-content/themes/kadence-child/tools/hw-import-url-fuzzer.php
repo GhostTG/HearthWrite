@@ -69,13 +69,34 @@ if (!function_exists('hw_import_url_fuzzer_mutations')) {
 
 /* ─── Mutators ───────────────────────────────────────────────────── */
 
+if (!function_exists('hw_import_url_fuzzer_content_paths')) {
+    /**
+     * Platform-specific "content path" hrefs — links that a chrome widget might
+     * point at (e.g. a "latest updates" sidebar linking straight into a chapter).
+     * These are the URLs the document-wide adapter fallbacks must NOT ingest.
+     *
+     * @return list<string>
+     */
+    function hw_import_url_fuzzer_content_paths($platform) {
+        $map = [
+            'royalroad'       => ['/fiction/1/x/chapter/42/newest'],
+            'scribblehub'     => ['/read/42/chapter/1'],
+            'archiveofourown' => ['/works/123/chapters/42'],
+            'inkitt'          => ['/chapters/42'],
+            'tapas'           => ['/episode/42'],
+            'webnovel'        => ['/catalog/42'],
+        ];
+        return isset($map[$platform]) ? $map[$platform] : [];
+    }
+}
+
 if (!function_exists('hw_import_url_fuzzer_mutate')) {
     /**
      * Apply a mutation to ($html, $url), returning ['html' => ..., 'url' => ...].
      *
      * @return array{html:string,url:string}
      */
-    function hw_import_url_fuzzer_mutate($html, $url, $mutation, HW_Import_Doc_Rng $rng) {
+    function hw_import_url_fuzzer_mutate($html, $url, $mutation, HW_Import_Doc_Rng $rng, $platform = '') {
         switch ($mutation) {
             case 'identity':
                 return ['html' => $html, 'url' => $url];
@@ -175,6 +196,14 @@ if (!function_exists('hw_import_url_fuzzer_mutate')) {
                 $body->appendChild($nav);
                 $body->appendChild($dom->createElement('footer', 'Site chrome'));
                 $aside = $dom->createElement('aside');
+                $aside->appendChild($dom->createElement('h2', 'Latest updates'));
+                // A "latest updates" sidebar links straight into content paths;
+                // adapters must not ingest these as chapters of this story.
+                foreach (hw_import_url_fuzzer_content_paths($platform) as $idx => $content_href) {
+                    $link = $dom->createElement('a', 'Latest chapter ' . ($idx + 1));
+                    $link->setAttribute('href', $content_href);
+                    $aside->appendChild($link);
+                }
                 $aside->appendChild($dom->createElement('h2', 'Advertisement'));
                 $body->appendChild($aside);
                 return ['html' => $dom->saveHTML(), 'url' => $url];
@@ -399,7 +428,7 @@ if (!function_exists('hw_import_test_run_url_fuzzer')) {
                 $case_id = 'fuzz-url-' . $base_id . '-' . $mutation;
 
                 $rng = hw_import_url_fuzzer_rng($seed);
-                $mut = hw_import_url_fuzzer_mutate($html, $source_url, $mutation, $rng);
+                $mut = hw_import_url_fuzzer_mutate($html, $source_url, $mutation, $rng, $base['platform']);
                 $parsed = hw_import_parse_url($mut['url'], ['html' => $mut['html'], 'fill_bodies' => false]);
 
                 $checks = hw_import_url_fuzzer_assert($parsed, $baseline, $mutation, $kind);

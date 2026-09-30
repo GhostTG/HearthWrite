@@ -301,6 +301,22 @@ if (!function_exists('hw_import_url_strip_chrome')) {
     }
 }
 
+if (!function_exists('hw_import_url_chrome_ancestors')) {
+    /**
+     * XPath predicate excluding links nested inside site chrome.
+     *
+     * Mirrors the tag set in hw_import_url_strip_chrome() (minus script/style,
+     * which never contain content links). Adapters append this to their
+     * document-wide link fallbacks so a "related series" / recommendations
+     * widget linking into the content path is not ingested as a chapter.
+     *
+     * @return string XPath predicate (leading brackets included).
+     */
+    function hw_import_url_chrome_ancestors() {
+        return '[not(ancestor::nav or ancestor::footer or ancestor::aside or ancestor::header)]';
+    }
+}
+
 /* ─── Orchestration ──────────────────────────────────────────────── */
 
 if (!function_exists('hw_import_parse_url')) {

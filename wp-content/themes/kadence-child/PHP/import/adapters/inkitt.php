@@ -31,7 +31,7 @@ if (!function_exists('hw_import_url_inkitt_parse_fiction')) {
         $seen = [];
         $order = 0;
         $max = hw_import_url_max_chapters();
-        $links = $xp->query('//*[contains(@class,"chapters") or contains(@class,"chapter-list") or @id="chapters"]//a[contains(@href,"/chapters/") or contains(@href,"/stories/")] | //a[contains(@href,"/chapters/")]');
+        $links = $xp->query('//*[contains(@class,"chapters") or contains(@class,"chapter-list") or @id="chapters"]//a[contains(@href,"/chapters/") or contains(@href,"/stories/")] | //a[contains(@href,"/chapters/")]' . hw_import_url_chrome_ancestors());
         if ($links) {
             foreach ($links as $a) {
                 if (!($a instanceof DOMElement)) {
