@@ -134,29 +134,44 @@ jobs:
             "${DROPLET_USER}@${DROPLET_HOST}" \
             chown -R www-data:www-data /var/www/hearthwrite/wp-content/themes/kadence-child/app
 
+      # Hit the site from the droplet (loopback). Public edge WAF often 403s Actions IPs.
       - name: Smoke homepage and island CSS
+        env:
+          DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
+          DROPLET_USER: ${{ secrets.DROPLET_USER }}
+          DEPLOY_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          ssh \
+            -i "$HOME/.ssh/id_ed25519" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "${DROPLET_USER}@${DROPLET_HOST}" \
+            bash -s -- "$DEPLOY_SHA" <<'EOF'
+          set -euo pipefail
+          sha="$1"
+          cd /var/www/hearthwrite
+          test "$(git rev-parse HEAD)" = "${sha}"
+          test -f wp-content/themes/kadence-child/app/.vite/manifest.json
           tmp="$(mktemp)"
-          # Browser UA — bare curl is often 403'd by the edge WAF from Actions IPs.
-          ua='Mozilla/5.0 (compatible; HearthWriteDeploySmoke/1.0)'
-          code="$(curl -sS -L --max-time 30 -A "$ua" -o "$tmp" -w '%{http_code}' https://hearthwrite.com/)"
+          code="$(curl -sS -L --max-time 30 -o "$tmp" -w '%{http_code}' --resolve hearthwrite.com:80:127.0.0.1 http://hearthwrite.com/ || true)"
           if [ "$code" != "200" ]; then
-            echo "::error::https://hearthwrite.com/ returned HTTP ${code}"
+            code="$(curl -sS -L --max-time 30 -o "$tmp" -w '%{http_code}' http://127.0.0.1/ || true)"
+          fi
+          if [ "$code" != "200" ]; then
+            echo "Droplet homepage smoke returned HTTP ${code}" >&2
             exit 1
           fi
-          css_ref="$(grep -m 1 -oE 'https://hearthwrite.com/wp-content/themes/kadence-child/app/assets/home-[A-Za-z0-9._-]+\.css|/wp-content/themes/kadence-child/app/assets/home-[A-Za-z0-9._-]+\.css' "$tmp" || true)"
+          css_ref="$(grep -m 1 -oE '/wp-content/themes/kadence-child/app/assets/home-[A-Za-z0-9._-]+\.css' "$tmp" || true)"
           if [ -z "$css_ref" ]; then
-            echo "::error::Homepage HTML does not reference home-*.css under the theme app assets path"
+            echo "Homepage HTML does not reference home-*.css under theme app assets" >&2
             exit 1
           fi
-          case "$css_ref" in
-            https://*) css_url="$css_ref" ;;
-            *) css_url="https://hearthwrite.com${css_ref}" ;;
-          esac
-          css_code="$(curl -sS -L --max-time 30 -A "$ua" -o /dev/null -w '%{http_code}' "$css_url")"
+          css_code="$(curl -sS -L --max-time 30 -o /dev/null -w '%{http_code}' "http://127.0.0.1${css_ref}")"
           if [ "$css_code" != "200" ]; then
-            echo "::error::${css_url} returned HTTP ${css_code}"
+            echo "Island CSS ${css_ref} returned HTTP ${css_code}" >&2
             exit 1
           fi
-          echo "Homepage 200; ${css_url} 200"
+          echo "Droplet HEAD=${sha}; homepage 200; ${css_ref} 200"
+          EOF
