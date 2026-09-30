@@ -2693,8 +2693,17 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   :root {
     --hw-global-nav-h: 56px;
     --hw-phone-top-h: 56px;
-    --hw-phone-tab-h: calc(4.55rem + env(safe-area-inset-bottom, 0px));
+    /* Iterate G: slimmer chrome + dedicated deep ember dock (not panel-solid ivory wash) */
+    --hw-phone-tab-h: calc(4.05rem + env(safe-area-inset-bottom, 0px));
     --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
+    --hw-phone-dock-fill: #2a1810;
+    --hw-phone-dock-ink: #ead6c2;
+    --hw-phone-dock-ink-muted: color-mix(in srgb, #ead6c2 80%, transparent);
+  }
+
+  html[data-hw-scheme="dark"] {
+    /* Elevated brown panel on void canvas — still deep, not muddy */
+    --hw-phone-dock-fill: #321f16;
   }
 
   body.hw-global-nav-active .hw-site-header.hw-global-nav {
@@ -2774,14 +2783,14 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     bottom: 0; /* flush to bottom + safe-area via padding — no dead gap */
     width: auto;
     height: auto;
-    min-height: calc(4.35rem + env(safe-area-inset-bottom, 0px));
+    min-height: calc(3.85rem + env(safe-area-inset-bottom, 0px));
     margin: 0;
-    /* Top pad clears the continuous center scoop; side pad is safe-area only (edge-flush dock) */
-    padding: 1.35rem max(0.15rem, env(safe-area-inset-left, 0px)) calc(0.32rem + env(safe-area-inset-bottom, 0px)) max(0.15rem, env(safe-area-inset-right, 0px));
+    /* Iterate G: tighter top pad for thinner scoop; side pad safe-area only */
+    padding: 0.92rem max(0.15rem, env(safe-area-inset-left, 0px)) calc(0.26rem + env(safe-area-inset-bottom, 0px)) max(0.15rem, env(safe-area-inset-right, 0px));
     box-sizing: border-box;
     align-items: flex-end;
     justify-content: space-around;
-    gap: 0.08rem;
+    gap: 0.06rem;
     background: transparent;
     background-color: transparent;
     background-image: none;
@@ -2789,6 +2798,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     box-shadow: none;
     overflow: visible;
     font-family: var(--hw-fe-font-ui, "DM Sans", system-ui, sans-serif);
+    color: var(--hw-phone-dock-ink, #ead6c2);
   }
 
   /* Iterate F: no separate circular bump — scoop lives in the single ::before mask path */
@@ -2816,19 +2826,20 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     padding: 0.15rem 0.1rem 0.28rem;
     border: 0;
     background: transparent;
-    color: var(--hw-nav-text-soft, var(--hw-fe-text-soft, #ead6c2));
+    color: var(--hw-phone-dock-ink-muted, var(--hw-phone-dock-ink, #ead6c2));
     font: inherit;
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
     text-decoration: none;
     cursor: pointer;
   }
 
   .hw-phone-tab__icon,
   .hw-phone-tab .hw-icon {
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.18rem;
+    height: 1.18rem;
+    stroke-width: 1.45;
   }
 
   .hw-phone-tab.is-active,
@@ -3145,9 +3156,9 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     color: #fff;
   }
 
-  /* Studio center — iterate F continuous scooped dock (single SVG mask silhouette).
-     Edge-to-edge + flush bottom; bar material flows into center hump (architecture ref).
-     Rejects iterate E plate + separate circular bump; keeps Batch D scoop idea without floating side insets. */
+  /* Studio center — iterate G continuous scooped dock (single SVG mask silhouette).
+     Keeps F edge-to-edge architecture; thinner tighter scoop rise (architecture ref).
+     Deep premium ember dock fill (theme-aware); not panel-solid ivory wash. */
   .hw-phone-tabbar::before {
     content: "";
     position: absolute;
@@ -3157,15 +3168,15 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     bottom: 0;
     z-index: 0;
     pointer-events: none;
-    background: var(--hw-fe-panel-solid, var(--hw-fe-elevated, #2e1d15));
-    background-color: var(--hw-fe-panel-solid, var(--hw-fe-elevated, #2e1d15));
+    background: var(--hw-phone-dock-fill, #2a1810);
+    background-color: var(--hw-phone-dock-fill, #2a1810);
     border: none;
     border-radius: 0;
     box-shadow: none;
     /* drop-shadow follows masked alpha so silhouette stays one shape */
-    filter: drop-shadow(0 -6px 20px rgba(12, 6, 3, 0.34));
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2088'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2034%20H140%20C152%2034%20162%205%20195%205%20C228%205%20238%2034%20250%2034%20H390%20V88%20H0%20Z'/%3E%3C/svg%3E");
-    mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2088'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2034%20H140%20C152%2034%20162%205%20195%205%20C228%205%20238%2034%20250%2034%20H390%20V88%20H0%20Z'/%3E%3C/svg%3E");
+    filter: drop-shadow(0 -5px 16px rgba(12, 6, 3, 0.30));
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2072'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2020%20H155%20C165%2020%20173%208%20195%208%20C217%208%20225%2020%20235%2020%20H390%20V72%20H0%20Z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2072'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2020%20H155%20C165%2020%20173%208%20195%208%20C217%208%20225%2020%20235%2020%20H390%20V72%20H0%20Z'/%3E%3C/svg%3E");
     -webkit-mask-size: 100% 100%;
     mask-size: 100% 100%;
     -webkit-mask-repeat: no-repeat;
@@ -3183,9 +3194,9 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     position: relative;
     overflow: visible;
     justify-content: flex-end;
-    gap: 0.12rem;
+    gap: 0.08rem;
     padding-top: 0;
-    padding-bottom: 0.28rem;
+    padding-bottom: 0.22rem;
     z-index: 2;
   }
 
@@ -3197,12 +3208,12 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   .hw-phone-tab__studio-orb {
     position: absolute;
     left: 50%;
-    top: 0.05rem;
+    top: 0.02rem;
     transform: translateX(-50%);
     display: grid;
     place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2.45rem;
+    height: 2.45rem;
     margin: 0;
     flex: 0 0 auto;
     border-radius: 999px;
@@ -3234,20 +3245,22 @@ body.single-story.hw-global-nav-active #colophon a:hover {
 
   .hw-phone-tab__icon--studio,
   .hw-phone-tab--studio .hw-icon {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.28rem;
+    height: 1.28rem;
     color: #fff;
+    stroke-width: 1.45;
   }
 
   .hw-phone-tab--studio > span:last-child {
     margin-top: 0;
-    padding-top: 2.85rem; /* room for absolute orb nesting in scoop */
-    font-weight: 700;
-    font-size: 0.68rem;
+    padding-top: 2.45rem; /* room for absolute orb nesting in thinner scoop */
+    font-weight: 500;
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
     line-height: 1.1;
     position: relative;
     z-index: 2;
-    color: var(--hw-nav-text-soft, var(--hw-fe-text-soft, #ead6c2));
+    color: var(--hw-phone-dock-ink-muted, var(--hw-phone-dock-ink, #ead6c2));
   }
 
   .hw-phone-tab--studio.is-active > span:last-child,
