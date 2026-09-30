@@ -2694,7 +2694,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     --hw-global-nav-h: 56px;
     --hw-phone-top-h: 56px;
     /* Iterate H: slimmer chrome; dock fill/ink match phone header theme tokens (not hardcoded brown) */
-    --hw-phone-tab-h: calc(4.05rem + env(safe-area-inset-bottom, 0px));
+    --hw-phone-tab-h: calc(3.45rem + env(safe-area-inset-bottom, 0px));
     --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
     --hw-phone-dock-fill: var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed));
     --hw-phone-dock-ink: var(--hw-nav-text, var(--hw-fe-text, #211b16));
@@ -2778,10 +2778,10 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     bottom: 0; /* flush to bottom + safe-area via padding — no dead gap */
     width: auto;
     height: auto;
-    min-height: calc(3.85rem + env(safe-area-inset-bottom, 0px));
+    min-height: calc(3.15rem + env(safe-area-inset-bottom, 0px));
     margin: 0;
     /* Iterate G: tighter top pad for thinner scoop; side pad safe-area only */
-    padding: 0.92rem max(0.15rem, env(safe-area-inset-left, 0px)) calc(0.26rem + env(safe-area-inset-bottom, 0px)) max(0.15rem, env(safe-area-inset-right, 0px));
+    padding: 0.48rem max(0.15rem, env(safe-area-inset-left, 0px)) calc(0.14rem + env(safe-area-inset-bottom, 0px)) max(0.15rem, env(safe-area-inset-right, 0px));
     box-sizing: border-box;
     align-items: flex-end;
     justify-content: space-around;
@@ -3152,7 +3152,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   }
 
   /* Studio center — iterate H continuous scooped dock (single SVG mask silhouette).
-     Keeps F edge-to-edge architecture; thinner tighter scoop rise (architecture ref).
+     Keeps F edge-to-edge architecture; pronounced scoop rise + thinner plate under/beside orb.
      Iterate H: dock fill = phone header fill (cosmetic-theme-fallback / fe-bg). */
   .hw-phone-tabbar::before {
     content: "";
@@ -3170,8 +3170,8 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     box-shadow: none;
     /* drop-shadow follows masked alpha so silhouette stays one shape */
     filter: drop-shadow(0 -4px 14px color-mix(in srgb, var(--hw-fe-text, #211b16) 18%, transparent));
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2072'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2020%20H155%20C165%2020%20173%208%20195%208%20C217%208%20225%2020%20235%2020%20H390%20V72%20H0%20Z'/%3E%3C/svg%3E");
-    mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2072'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2020%20H155%20C165%2020%20173%208%20195%208%20C217%208%20225%2020%20235%2020%20H390%20V72%20H0%20Z'/%3E%3C/svg%3E");
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2054'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2024%20H145%20C157%2024%20168%202%20195%202%20C222%202%20233%2024%20245%2024%20H390%20V54%20H0%20Z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20390%2054'%20preserveAspectRatio='none'%3E%3Cpath%20fill='black'%20d='M0%2024%20H145%20C157%2024%20168%202%20195%202%20C222%202%20233%2024%20245%2024%20H390%20V54%20H0%20Z'/%3E%3C/svg%3E");
     -webkit-mask-size: 100% 100%;
     mask-size: 100% 100%;
     -webkit-mask-repeat: no-repeat;
@@ -3189,7 +3189,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     position: relative;
     overflow: visible;
     justify-content: flex-end;
-    gap: 0.28rem;
+    gap: 0.32rem;
     padding-top: 0;
     padding-bottom: 0.22rem;
     z-index: 2;
@@ -3203,7 +3203,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   .hw-phone-tab__studio-orb {
     position: absolute;
     left: 50%;
-    top: 0.02rem;
+    top: -0.22rem;
     transform: translateX(-50%);
     display: grid;
     place-items: center;
@@ -3248,7 +3248,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
 
   .hw-phone-tab--studio > span:last-child {
     margin-top: 0;
-    padding-top: 2.85rem; /* iterate H: clearer air between scoop/orb and Studio label */
+    padding-top: 2.7rem; /* iterate H: air under orb; thinner plate keeps label clear of scoop SVG */
     font-weight: 500;
     font-size: 0.62rem;
     letter-spacing: 0.03em;
