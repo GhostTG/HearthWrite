@@ -66,7 +66,7 @@ $report = [
 
 $sections_to_run = [];
 if ($section === 'all') {
-    $sections_to_run = ['parser', 'url', 'gate', 'trust', 'fuzz', 'fuzz-url', 'flow', 'endpoint'];
+    $sections_to_run = ['parser', 'url', 'gate', 'trust', 'fuzz', 'fuzz-url', 'flow', 'scale', 'hostile', 'endpoint'];
 } else {
     $sections_to_run = [$section];
 }
@@ -93,6 +93,12 @@ foreach ($sections_to_run as $name) {
             break;
         case 'flow':
             $report['sections']['flow'] = hw_import_test_run_flow_properties();
+            break;
+        case 'scale':
+            $report['sections']['scale'] = hw_import_test_run_scale();
+            break;
+        case 'hostile':
+            $report['sections']['hostile'] = hw_import_test_run_hostile_files();
             break;
         case 'endpoint':
             $report['sections']['endpoint'] = hw_import_test_run_endpoint_smoke();
@@ -188,6 +194,7 @@ function hw_import_test_bootstrap() {
     $fuzzer_file = dirname(__DIR__) . '/tools/hw-import-doc-fuzzer.php';
     $url_fuzzer_file = dirname(__DIR__) . '/tools/hw-import-url-fuzzer.php';
     $flow_fuzzer_file = dirname(__DIR__) . '/tools/hw-import-flow-fuzzer.php';
+    $scale_fuzzer_file = dirname(__DIR__) . '/tools/hw-import-scale-fuzzer.php';
     if (is_readable($data_file)) {
         require_once $data_file;
     }
@@ -211,6 +218,9 @@ function hw_import_test_bootstrap() {
     }
     if (is_readable($flow_fuzzer_file)) {
         require_once $flow_fuzzer_file;
+    }
+    if (is_readable($scale_fuzzer_file)) {
+        require_once $scale_fuzzer_file;
     }
     if (function_exists('hw_import_ensure_parsers')) {
         hw_import_ensure_parsers();

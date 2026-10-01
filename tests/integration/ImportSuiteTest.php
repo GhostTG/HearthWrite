@@ -67,6 +67,14 @@ final class ImportSuiteTest extends HearthwriteTestCase {
         $this->assertSectionPasses(hw_import_test_run_url_fuzzer(self::$manifest, self::$theme_dir));
     }
 
+    public function test_scale_cases_pass() {
+        $this->assertSectionPasses(hw_import_test_run_scale());
+    }
+
+    public function test_hostile_file_cases_pass() {
+        $this->assertSectionPasses(hw_import_test_run_hostile_files());
+    }
+
     private function assertSectionPasses(array $section) {
         $this->assertSame(
             0,
