@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CommunityCard } from "../../components/CommunityCard";
 import { SocialSideNav } from "../../components/SocialSideNav";
+import { communityColorTheme } from "../../lib/communityColorTheme";
+import { formatCommunityActivity } from "../../lib/formatCommunityActivity";
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
 import { usePhone } from "../../phone";
 import { Button } from "../../primitives/Button";
@@ -59,6 +61,25 @@ export function DiscoveryView({
   const filterRef = useRef<HTMLDivElement>(null);
   const activeCategoryLabel =
     discovery.categories.find((c) => c.key === category)?.label ?? "Filter";
+  const hero = discovery.hero ?? { title: "Communities", subtitle: "", blurb: "" };
+  const circleCount = discovery.communities.length;
+  const memberTotal = discovery.communities.reduce(
+    (sum, c) => sum + (Number(c.member_count) || 0),
+    0,
+  );
+  const categoryLabelFor = (c: CommunityDTO) =>
+    discovery.categories.find((cat) => cat.key === c.category_key)?.label ?? "";
+  const mostActive = useMemo(() => {
+    const stamp = (c: CommunityDTO) => {
+      const raw = c.last_active_at || "";
+      const t = Date.parse(raw.includes("T") ? raw : raw.replace(" ", "T"));
+      return Number.isNaN(t) ? 0 : t;
+    };
+    return [...discovery.communities]
+      .filter((c) => stamp(c) > 0)
+      .sort((a, b) => stamp(b) - stamp(a))
+      .slice(0, 5);
+  }, [discovery.communities]);
 
   useEffect(() => {
     if (!filterOpen) return;
@@ -78,17 +99,6 @@ export function DiscoveryView({
     };
   }, [filterOpen]);
 
-  const featuredCards = discovery.featured.map((c) => (
-    <CommunityCard
-      key={c.id}
-      community={c}
-      variant="featured"
-      onJoin={c.joined ? undefined : onJoin}
-      onOpen={onOpen}
-      joining={busyId === c.id}
-    />
-  ));
-
   return (
     <div className="hw-communities-app__shell" data-hw-section="communities.discovery">
       <SocialSideNav
@@ -100,50 +110,152 @@ export function DiscoveryView({
       <div className="hw-communities-app__layout">
         <header className="hw-communities-app__hall">
           <div className="hw-communities-app__hall-top">
-            <div className="hw-communities-app__hall-copy">
-              <Text variant="title" as="h1" className="hw-communities-app__hall-title">
-                Communities
+            <div
+              className="hw-communities-app__hero-copy hw-motif-ghost"
+              data-hw-ghost={hero.title}
+            >
+              <Text variant="label" as="p" className="hw-communities-app__hero-kicker">
+                {circleCount} {circleCount === 1 ? "circle" : "circles"}
+                {memberTotal ? ` · ${memberTotal.toLocaleString()} members` : ""}
               </Text>
-              <Text variant="body" as="p" className="hw-communities-app__hall-lede">
-                Find a circle, join the table, write together.
+              <Text variant="title" as="h1" className="hw-communities-app__hero-title">
+                {hero.title}
+              </Text>
+              <Text variant="body" as="p" className="hw-communities-app__hero-lede">
+                {hero.subtitle}
               </Text>
             </div>
-            {canCreate ? (
-              <Button
-                variant="ghost"
-                className="hw-communities-app__create--desktop"
-                onClick={onOpenCreate}
-              >
-                Create community
-              </Button>
-            ) : null}
           </div>
 
           <div className="hw-communities-app__hall-controls">
-            {hubTab === "discover" ? (
-              <div className="hw-communities-app__toolbar">
-                <label className="hw-communities-app__search">
-                  <span className="hw-communities-app__sr-only">Search communities</span>
-                  <input
-                    type="search"
-                    placeholder="Search communities…"
-                    value={search}
-                    onChange={(e) => onSearch(e.target.value)}
-                  />
-                </label>
-                {canCreate ? (
-                  <Button
-                    variant="primary"
-                    size="small"
-                    className="hw-communities-app__create--inline"
-                    onClick={onOpenCreate}
-                    aria-label="Create community"
+            <div className="hw-communities-app__searchbar">
+              <svg
+                className="hw-communities-app__searchbar-icon"
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M11 5a6 6 0 1 1 0 12 6 6 0 0 1 0-12z M16.4 16.4 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <input
+                type="search"
+                placeholder="Search communities…"
+                aria-label="Search communities"
+                value={search}
+                onChange={(e) => onSearch(e.target.value)}
+              />
+              <kbd className="hw-communities-app__searchbar-kbd">⌘K</kbd>
+              {canCreate ? (
+                <Button
+                  variant="primary"
+                  size="small"
+                  className="hw-communities-app__searchbar-create"
+                  onClick={onOpenCreate}
+                >
+                  Create community
+                </Button>
+              ) : null}
+            </div>
+
+            <div
+              className="hw-communities-app__control-band"
+              role="group"
+              aria-label="Community filters"
+            >
+              <div className="hw-communities-app__seg" role="tablist" aria-label="Community views">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={hubTab === "discover"}
+                  className={`hw-communities-app__pill${hubTab === "discover" ? " is-active" : ""}`}
+                  onClick={() => onHubTab("discover")}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={hubTab === "mine"}
+                  className={`hw-communities-app__pill${hubTab === "mine" ? " is-active" : ""}`}
+                  onClick={() => onHubTab("mine")}
+                >
+                  Mine
+                  {inviteCount ? (
+                    <span className="hw-communities-app__pill-badge">{inviteCount}</span>
+                  ) : null}
+                </button>
+              </div>
+
+              {hubTab === "discover" ? (
+                <div className="hw-communities-app__filter" ref={filterRef}>
+                  <button
+                    type="button"
+                    className={`hw-communities-app__filter-btn${category !== "all" ? " is-active" : ""}`}
+                    aria-haspopup="menu"
+                    aria-expanded={filterOpen}
+                    aria-controls="hw-communities-filter-menu"
+                    onClick={() => setFilterOpen((v) => !v)}
                   >
-                    Create
-                  </Button>
-                ) : null}
+                    <svg
+                      className="hw-communities-app__filter-icon"
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="M4 5h16l-6.2 7.2V19l-3.6 1.8v-8.6L4 5z"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span className="hw-communities-app__filter-label">
+                      {category !== "all" ? activeCategoryLabel : "Filter"}
+                    </span>
+                  </button>
+                  {filterOpen ? (
+                    <div
+                      id="hw-communities-filter-menu"
+                      className="hw-communities-app__filter-menu"
+                      role="menu"
+                      aria-label="Categories"
+                    >
+                      {discovery.categories.map((cat) => (
+                        <button
+                          key={cat.key}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={category === cat.key}
+                          className={`hw-communities-app__filter-item${category === cat.key ? " is-active" : ""}`}
+                          onClick={() => {
+                            onCategory(cat.key);
+                            setFilterOpen(false);
+                          }}
+                        >
+                          {cat.label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {hubTab === "discover" ? (
                 <label className="hw-communities-app__sort">
-                  <span>Sort</span>
+                  <span className="hw-communities-app__sr-only">Sort communities</span>
                   <select
                     value={sortBy}
                     onChange={(e) => onSortBy(e.target.value as "active" | "members" | "name")}
@@ -153,148 +265,45 @@ export function DiscoveryView({
                     <option value="name">Name</option>
                   </select>
                 </label>
-              </div>
-            ) : canCreate ? (
-              <div className="hw-communities-app__toolbar hw-communities-app__toolbar--mine">
-                <Button
-                  variant="primary"
-                  size="small"
-                  className="hw-communities-app__create--inline"
-                  onClick={onOpenCreate}
-                  aria-label="Create community"
-                >
-                  Create
-                </Button>
-              </div>
-            ) : null}
-
-            <div
-              className="hw-communities-app__control-band"
-              role="group"
-              aria-label="Community filters"
-            >
-              <div className="hw-communities-app__control-band-row">
-                <div className="hw-communities-app__pills" role="tablist" aria-label="Community views">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={hubTab === "discover"}
-                    className={`hw-communities-app__pill${hubTab === "discover" ? " is-active" : ""}`}
-                    onClick={() => onHubTab("discover")}
-                  >
-                    All
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={hubTab === "mine"}
-                    className={`hw-communities-app__pill${hubTab === "mine" ? " is-active" : ""}`}
-                    onClick={() => onHubTab("mine")}
-                  >
-                    Mine
-                    {inviteCount ? (
-                      <span className="hw-communities-app__pill-badge">{inviteCount}</span>
-                    ) : null}
-                  </button>
-                </div>
-
-                {hubTab === "discover" ? (
-                  <div className="hw-communities-app__filter" ref={filterRef}>
-                    <button
-                      type="button"
-                      className={`hw-communities-app__filter-btn${category !== "all" ? " is-active" : ""}`}
-                      aria-label="Filter"
-                      aria-haspopup="menu"
-                      aria-expanded={filterOpen}
-                      aria-controls="hw-communities-filter-menu"
-                      onClick={() => setFilterOpen((v) => !v)}
-                    >
-                      <svg
-                        className="hw-communities-app__filter-icon"
-                        viewBox="0 0 24 24"
-                        width="16"
-                        height="16"
-                        aria-hidden="true"
-                        focusable="false"
-                      >
-                        <path
-                          d="M4 5h16l-6.2 7.2V19l-3.6 1.8v-8.6L4 5z"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                      {category !== "all" ? (
-                        <span className="hw-communities-app__filter-value">{activeCategoryLabel}</span>
-                      ) : null}
-                    </button>
-                    {filterOpen ? (
-                      <div
-                        id="hw-communities-filter-menu"
-                        className="hw-communities-app__filter-menu"
-                        role="menu"
-                        aria-label="Categories"
-                      >
-                        {discovery.categories.map((cat) => (
-                          <button
-                            key={cat.key}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={category === cat.key}
-                            className={`hw-communities-app__filter-item${category === cat.key ? " is-active" : ""}`}
-                            onClick={() => {
-                              onCategory(cat.key);
-                              setFilterOpen(false);
-                            }}
-                          >
-                            {cat.label}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Desktop category chips (≥721). Phone uses Filter dropdown above. */}
-              {hubTab === "discover" && !isPhone ? (
-                <div className="hw-communities-app__categories" role="group" aria-label="Categories">
-                  {discovery.categories.map((cat) => (
-                    <button
-                      key={cat.key}
-                      type="button"
-                      className={`hw-communities-app__chip hw-communities-app__chip--soft${category === cat.key ? " is-active" : ""}`}
-                      onClick={() => onCategory(cat.key)}
-                    >
-                      {cat.label}
-                    </button>
-                  ))}
-                </div>
               ) : null}
             </div>
+
+            {/* Desktop category chips (≥721). Phone uses Filter dropdown above. */}
+            {hubTab === "discover" && !isPhone ? (
+              <div className="hw-communities-app__categories" role="group" aria-label="Categories">
+                {discovery.categories.map((cat) => (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    className={`hw-communities-app__chip hw-communities-app__chip--soft${category === cat.key ? " is-active" : ""}`}
+                    onClick={() => onCategory(cat.key)}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
         </header>
 
+        {hubTab === "discover" && discovery.featured.length ? (
+          <section
+            className="hw-communities-app__section hw-communities-app__featured-hero"
+            id="hw-communities-featured"
+          >
+            <CommunityCard
+              community={discovery.featured[0]}
+              variant="hero"
+              categoryLabel={categoryLabelFor(discovery.featured[0])}
+              onJoin={discovery.featured[0].joined ? undefined : onJoin}
+              onOpen={onOpen}
+              joining={busyId === discovery.featured[0].id}
+            />
+          </section>
+        ) : null}
+
         <div className="hw-communities-app__grid-wrap">
           <div className="hw-communities-app__main">
-            {hubTab === "discover" && discovery.featured.length ? (
-              <section className="hw-communities-app__section" id="hw-communities-featured">
-                <div className="hw-communities-app__section-head">
-                  <Text variant="title" as="h2">
-                    Featured
-                  </Text>
-                </div>
-                {isPhone ? (
-                  <div className="hw-communities-app__featured-stack">{featuredCards}</div>
-                ) : (
-                  <div className="hw-communities-app__featured-rail">
-                    <div className="hw-communities-app__featured-track">{featuredCards}</div>
-                  </div>
-                )}
-              </section>
-            ) : null}
 
             {hubTab === "mine" && inviteCount ? (
               <section className="hw-communities-app__section">
@@ -361,6 +370,7 @@ export function DiscoveryView({
                       key={c.id}
                       community={c}
                       variant="compact"
+                      categoryLabel={categoryLabelFor(c)}
                       onJoin={c.joined ? undefined : onJoin}
                       onOpen={onOpen}
                       joining={busyId === c.id}
@@ -372,37 +382,74 @@ export function DiscoveryView({
           </div>
 
           <aside className="hw-communities-app__rails">
-            <Surface tone="soft" className="hw-communities-app__rail hw-communities-app__rail--topics">
+            <Surface
+              tone="soft"
+              className="hw-communities-app__rail hw-communities-app__rail--active"
+            >
               <div className="hw-communities-app__section-head">
                 <Text variant="title" as="h2">
-                  Topics
+                  Most active now
                 </Text>
               </div>
-              <Stack gap="xs">
-                {discovery.popular_topics.map((topic) => (
-                  <button
-                    key={topic.id}
-                    type="button"
-                    className="hw-communities-app__topic"
-                    onClick={() => {
-                      onHubTab("discover");
-                      onSearch(topic.name);
-                    }}
-                  >
-                    <Text variant="body" as="span" className="hw-communities-app__topic-name">
-                      {topic.name}
-                    </Text>
-                    <Text variant="meta" as="span" className="hw-communities-app__topic-count">
-                      {topic.count.toLocaleString()} stories
-                    </Text>
-                  </button>
-                ))}
-                {discovery.popular_topics.length === 0 ? (
+              <div className="hw-communities-app__active-list">
+                {mostActive.map((c) => {
+                  const theme = communityColorTheme(c.id, c.slug);
+                  const active = formatCommunityActivity(c.last_active_at);
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className="hw-communities-app__active-item"
+                      onClick={() => onOpen(c)}
+                    >
+                      {c.icon ? (
+                        <img
+                          className="hw-communities-app__active-icon"
+                          src={c.icon}
+                          alt=""
+                        />
+                      ) : (
+                        <span
+                          className="hw-communities-app__active-icon"
+                          style={{ background: theme.base, color: theme.ink }}
+                          aria-hidden="true"
+                        >
+                          {c.name.slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
+                      <span className="hw-communities-app__active-copy">
+                        <Text
+                          variant="body"
+                          as="span"
+                          className="hw-communities-app__active-name"
+                        >
+                          {c.name}
+                        </Text>
+                        <Text
+                          variant="meta"
+                          as="span"
+                          className="hw-communities-app__active-meta"
+                        >
+                          {c.member_count === 1
+                            ? "1 member"
+                            : `${c.member_count.toLocaleString()} members`}
+                        </Text>
+                      </span>
+                      {active ? (
+                        <span className="hw-communities-app__active-live">
+                          <i aria-hidden="true" />
+                          {active}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+                {mostActive.length === 0 ? (
                   <Text variant="meta" as="p">
-                    Topics will appear here.
+                    Activity will appear here.
                   </Text>
                 ) : null}
-              </Stack>
+              </div>
             </Surface>
 
             <Surface tone="soft" className="hw-communities-app__rail hw-communities-app__rail--recommended">
