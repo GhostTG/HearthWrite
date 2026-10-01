@@ -23,6 +23,9 @@ parameters:
         - wp-content/themes/kadence-child/PHP
         # WP_UnitTestCase and the test factories live here, not in wordpress-stubs.
         - vendor/wp-phpunit/wp-phpunit/includes
+        # Import test harness: functions are required by the integration tests at
+        # runtime but live outside the analysed paths.
+        - wp-content/themes/kadence-child/tools
 
     bootstrapFiles:
         - tests/phpstan-bootstrap.php

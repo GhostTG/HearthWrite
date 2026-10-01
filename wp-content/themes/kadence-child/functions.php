@@ -1093,7 +1093,7 @@ function kchw_hw_child_asset_uri($relative_with_forward_slashes) {
  * regardless of how the asset was enqueued. Falls back to source when no
  * minified file is present, so it is safe even before the build has run.
  */
-function kchw_hw_serve_minified_asset($src) {
+function kchw_hw_serve_minified_asset(string|false $src): string|false {
     if ((defined('SCRIPT_DEBUG') && SCRIPT_DEBUG) || !is_string($src) || $src === '') {
         return $src;
     }

@@ -53,6 +53,9 @@
 # match this path, which is why it kept showing up in git status.
 /uploads/
 
+# Design mockups — throwaway HTML/PNG explorations; not part of the theme
+/design-mockups/
+
 # OS / editor
 Thumbs.db
 .DS_Store

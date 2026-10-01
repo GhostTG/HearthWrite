@@ -42,12 +42,15 @@ final class ImportLiveCorpusTest extends HearthwriteTestCase {
         );
     }
 
-    public function test_live_corpus_smoke() {
+    public function test_live_corpus_smoke(): void {
         $section = hw_import_test_run_url_adapters(self::$manifest, self::$theme_dir, true);
         $this->assertSame(0, (int) ($section['failed'] ?? 0), $this->findingsMessage($section));
     }
 
-    private function findingsMessage(array $section) {
+    /**
+     * @param array<string, mixed> $section
+     */
+    private function findingsMessage(array $section): string {
         $msgs = [];
         foreach ((array) ($section['findings'] ?? []) as $f) {
             if (($f['severity'] ?? '') !== 'low') {
