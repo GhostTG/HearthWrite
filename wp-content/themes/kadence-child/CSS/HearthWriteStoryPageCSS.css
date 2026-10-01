@@ -1257,6 +1257,7 @@ button.hw-cover-wrap:hover .hw-cover {
   font-size: 1.08rem;
   font-weight: 900;
   letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
 .hw-side-recommend-copy {
@@ -1278,6 +1279,7 @@ button.hw-cover-wrap:hover .hw-cover {
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 0.16em;
+  white-space: nowrap;
 }
 
 .hw-side-card-footnote:hover {
@@ -2786,6 +2788,17 @@ body.hw-modal-open {
 .hw-chapter-list {
   display: grid;
   gap: 12px;
+}
+
+/*
+ * Chapter search toggles the [hidden] attribute on items/groups. The
+ * `display: grid !important` rules below override the UA `[hidden]{display:none}`,
+ * so filtered chapters would otherwise stay visible. This scoped, higher-
+ * specificity override restores the hide.
+ */
+.hw-tab-panel[data-panel="chapters"] .hw-chapter-item[hidden],
+.hw-chapter-list .hw-chapter-item[hidden] {
+  display: none !important;
 }
 
 .hw-chapter-item,
@@ -6462,7 +6475,7 @@ body.single-story .hw-featured-reviews {
   --hw-quiet-action-gap-y: clamp(0.45rem, 0.25rem + 0.2vw, 0.7rem);
   --hw-quiet-action-gap-x: clamp(0.45rem, 0.25rem + 0.25vw, 0.85rem);
   --hw-quiet-action-mt: clamp(0.65rem, 0.4rem + 0.3vw, 1.1rem);
-  --hw-quiet-side-max: clamp(7.5rem, 5rem + 2.2vw, 11rem);
+  --hw-quiet-side-max: clamp(10rem, 5rem + 2.2vw, 11.5rem);
   --hw-quiet-cta-h: clamp(2.2rem, 1.7rem + 0.45vw, 2.7rem);
   --hw-quiet-cta-fs: clamp(0.78rem, 0.6rem + 0.2vw, 0.95rem);
   --hw-quiet-ledger-fs: clamp(0.82rem, 0.65rem + 0.16vw, 1rem);
