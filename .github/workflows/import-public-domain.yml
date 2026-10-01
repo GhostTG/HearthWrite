@@ -1,0 +1,99 @@
+# One-click public-domain library import.
+#
+# Runs tools/hw-import-public-domain.php on the production droplet and then
+# force-rebuilds the Home + Collections discovery snapshots so the newly
+# imported stories actually appear in Home / Explore / Collections (those
+# surfaces read precomputed snapshots, not live queries).
+#
+# Manual only — never triggers on push. Deploy moves code; this moves *data*,
+# so it stays a deliberate, gated action.
+name: HearthWrite Import Public-Domain Library
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Import mode'
+        required: true
+        type: choice
+        default: import
+        options:
+          - import
+          - dry-run
+
+concurrency:
+  group: import-public-domain
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          DROPLET_SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
+          DROPLET_SSH_KNOWN_HOSTS: ${{ secrets.DROPLET_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DROPLET_SSH_KEY:-}" ] || [ -z "${DROPLET_SSH_KNOWN_HOSTS:-}" ]; then
+            echo "::error::DROPLET_SSH_KEY and DROPLET_SSH_KNOWN_HOSTS must be set"
+            exit 1
+          fi
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$DROPLET_SSH_KEY" | tr -d '\r' > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          if ! grep -q 'PRIVATE KEY' "$HOME/.ssh/id_ed25519"; then
+            echo "::error::DROPLET_SSH_KEY does not look like a private key"
+            exit 1
+          fi
+          printf '%s\n' "$DROPLET_SSH_KNOWN_HOSTS" | tr -d '\r' > "$HOME/.ssh/known_hosts"
+          chmod 644 "$HOME/.ssh/known_hosts"
+
+      - name: Import books and rebuild snapshots
+        env:
+          DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
+          DROPLET_USER: ${{ secrets.DROPLET_USER }}
+          MODE: ${{ github.event.inputs.mode }}
+        run: |
+          set -euo pipefail
+          ssh \
+            -i "$HOME/.ssh/id_ed25519" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "${DROPLET_USER}@${DROPLET_HOST}" \
+            bash -s -- "$MODE" <<'EOF'
+          set -euo pipefail
+          mode="${1:-import}"
+          cd /var/www/hearthwrite
+          git rev-parse --is-inside-work-tree >/dev/null
+
+          # Run PHP as the web user so uploads/db stay owned correctly.
+          run_as_web() {
+            if [ "$(id -u)" = "0" ]; then
+              sudo -u www-data "$@"
+            else
+              "$@"
+            fi
+          }
+
+          if [ "$mode" = "dry-run" ]; then
+            echo "== DRY RUN: download + parse, no DB writes =="
+            run_as_web php tools/hw-import-public-domain.php --dry-run
+            echo "Dry run complete."
+            exit 0
+          fi
+
+          echo "== Import public-domain books (idempotent) =="
+          run_as_web php tools/hw-import-public-domain.php
+
+          echo "== Rebuild discovery snapshots (home + collections) =="
+          run_as_web php -r 'require "/var/www/hearthwrite/wp-load.php"; if (function_exists("hw_home_build_snapshot_v1")) { hw_home_build_snapshot_v1(true); echo "home snapshot rebuilt\n"; } else { echo "hw_home_build_snapshot_v1 missing\n"; } if (function_exists("hw_collections_build_snapshot_v1")) { hw_collections_build_snapshot_v1(true); echo "collections snapshot rebuilt\n"; } else { echo "hw_collections_build_snapshot_v1 missing\n"; }'
+
+          echo "Import + snapshot rebuild complete."
+          EOF
