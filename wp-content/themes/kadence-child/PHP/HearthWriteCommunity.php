@@ -1257,36 +1257,6 @@ if (!function_exists('hw_communities_ensure_page')) {
 add_action('init', 'hw_communities_ensure_page', 13);
 
 
-if (!function_exists("hw_profile_resolve_user_id")) {
-    function hw_profile_resolve_user_id($atts = []) {
-        $atts = (array) $atts;
-        $uid = isset($atts["user"]) ? absint($atts["user"]) : 0;
-        if ($uid <= 0 && isset($_GET["user"])) {
-            $uid = absint($_GET["user"]);
-        }
-        if ($uid <= 0 && isset($_GET["author"])) {
-            $by = get_user_by("slug", sanitize_title(wp_unslash((string) $_GET["author"])));
-            if ($by) {
-                $uid = (int) $by->ID;
-            }
-        }
-        if ($uid <= 0) {
-            $uid = get_current_user_id();
-        }
-        return $uid;
-    }
-}
-
-if (!function_exists('hw_profile_get_bio')) {
-    function hw_profile_get_bio($user_id) {
-        $user_id = (int) $user_id;
-        if ($user_id <= 0) {
-            return '';
-        }
-        return trim((string) get_user_meta($user_id, 'hw_profile_bio', true));
-    }
-}
-
 // hearthwrite_profile shortcode: HearthWriteProfile.php (RPG profile) — do not register here.
 
 if (!defined('HW_COMMUNITY_DIGEST_CRON')) {
