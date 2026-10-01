@@ -3301,7 +3301,9 @@ body.single-story.hw-global-nav-active #colophon a:hover {
 
   .hw-phone-tab--studio > span:last-child {
     margin-top: 0;
-    padding-top: calc(var(--hw-phone-orb-d) + 0.2rem);
+    /* Clear only the orb's dock overhang (most of the orb lives in the hump),
+       not the full orb height — this is what keeps the bar short. */
+    padding-top: 1.3rem;
     font-weight: 500;
     font-size: 0.62rem;
     letter-spacing: 0.03em;
