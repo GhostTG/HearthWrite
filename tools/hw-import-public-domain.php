@@ -423,6 +423,10 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
         $raw = substr($raw, 0, $m[0][1]);
     }
 
+    // Strip scan-page markers ("0349m", "20009m") and illustration placeholders.
+    $raw = preg_replace('/^\s*\d{3,6}m\s*$/m', '', $raw);
+    $raw = preg_replace('/^\s*\[Illustration[^\]]*\]\s*$/m', '', $raw);
+
     $lines = explode("\n", $raw);
     $n = count($lines);
     $title_norm = strtolower(trim((string) $expected_title));
@@ -432,25 +436,35 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
     // Candidate headings with a kind tag: [line_index, title, kind].
     $cands = [];
 
-    // Pass 1: word-prefixed + named headings.
+    // Pass 1: word-prefixed + named + roman-title + section headings.
+    // (No short length cap — long chapter/volume titles are legitimate; a cap here
+    //  silently dropped long TOC lines and created phantom chapters.)
     for ($i = 0; $i < $n; $i++) {
         $t = trim($lines[$i]);
-        if ($t === '' || mb_strlen($t) > 90) continue;
+        if ($t === '' || mb_strlen($t) > 200) continue;
         if (hw_pd_is_word_heading($t)) $cands[] = [$i, $t, 'word'];
         elseif (hw_pd_is_named_heading($t)) $cands[] = [$i, $t, 'named'];
+        elseif (hw_pd_is_roman_title_heading($t)) $cands[] = [$i, $t, 'roman_title'];
+        elseif (hw_pd_is_section_heading($t)) $cands[] = [$i, $t, 'section'];
     }
 
     // Pass 2: standalone roman/arabic numerals — sequence only (>= 3).
-    $numerals = [];
-    for ($i = 0; $i < $n; $i++) {
-        $t = trim($lines[$i]);
-        if (preg_match('/^(?:[IVXLCDM]{1,7}|\d{1,3})\.?$/', $t)) $numerals[] = [$i, $t];
-    }
-    if (count($numerals) >= 3) {
-        $have = [];
-        foreach ($cands as $c) $have[$c[0]] = true;
-        foreach ($numerals as $nm) {
-            if (!isset($have[$nm[0]])) $cands[] = [$nm[0], $nm[1], 'numeral'];
+    // Skip when the book already uses "I. TITLE" story headings (collections):
+    // a bare "I."/"II." there is an internal section marker, not a chapter.
+    $roman_title_count = 0;
+    foreach ($cands as $c) { if ($c[2] === 'roman_title') $roman_title_count++; }
+    if ($roman_title_count < 3) {
+        $numerals = [];
+        for ($i = 0; $i < $n; $i++) {
+            $t = trim($lines[$i]);
+            if (preg_match('/^(?:[IVXLCDM]{1,7}|\d{1,3})\.?$/', $t)) $numerals[] = [$i, $t];
+        }
+        if (count($numerals) >= 3) {
+            $have = [];
+            foreach ($cands as $c) $have[$c[0]] = true;
+            foreach ($numerals as $nm) {
+                if (!isset($have[$nm[0]])) $cands[] = [$nm[0], $nm[1], 'numeral'];
+            }
         }
     }
 
@@ -493,7 +507,7 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
         $prev = $c;
     }
     $cands = $filtered;
-    $headings = array_map(static function ($c) { return [$c[0], $c[1]]; }, $cands);
+    $headings = $cands; // [line_index, title, kind]
     $hcount = count($headings);
 
     // No headings at all → single chapter fallback.
@@ -513,17 +527,21 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
         ];
     }
 
-    // First heading with >= 25 words body (skips title page / TOC).
+    // First heading with a real chapter-sized body (skips title page / TOC entries,
+    // whose "body" is just the next TOC line). Higher threshold avoids phantom
+    // chapters when a TOC line was missed and its neighbour accumulated two titles.
     $start_idx = null;
     for ($k = 0; $k < $hcount; $k++) {
         $s = $headings[$k][0] + 1;
         $e = ($k + 1 < $hcount) ? $headings[$k + 1][0] : $n;
-        if (hw_pd_word_count(implode("\n", array_slice($lines, $s, max(0, $e - $s)))) >= 25) { $start_idx = $k; break; }
+        if (hw_pd_word_count(implode("\n", array_slice($lines, $s, max(0, $e - $s)))) >= 80) { $start_idx = $k; break; }
     }
     if ($start_idx === null) $start_idx = 0;
 
     $chapters = [];
     $warnings = [];
+    $part_prefix = '';
+    $prepend_lines = []; // content accumulated under volume/part/book dividers
     for ($k = $start_idx; $k < $hcount; $k++) {
         $heading_line = $headings[$k][0];
         $heading_text = $headings[$k][1];
@@ -535,6 +553,15 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
             array_shift($body_lines);
         }
 
+        // Volume / part / book / period dividers become a prefix on the next
+        // chapter (their short interstitial text is carried forward, never a
+        // standalone empty chapter).
+        if (hw_pd_is_divider_heading($heading_text)) {
+            $part_prefix = hw_pd_clean_divider($heading_text);
+            $prepend_lines = array_merge($prepend_lines, $body_lines);
+            continue;
+        }
+
         $title = $heading_text;
         if (!empty($body_lines) && hw_pd_is_subtitle($body_lines[0])
             && ($title_norm === '' || strtolower(trim($body_lines[0], " .")) !== $title_norm)) {
@@ -543,6 +570,14 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
             while (!empty($body_lines) && trim($body_lines[0]) === '') {
                 array_shift($body_lines);
             }
+        }
+        if ($part_prefix !== '') {
+            $title = $part_prefix . ' — ' . $title;
+            $part_prefix = '';
+        }
+        if (!empty($prepend_lines)) {
+            $body_lines = array_merge($prepend_lines, $body_lines);
+            $prepend_lines = [];
         }
 
         $body = trim(implode("\n", $body_lines));
@@ -577,6 +612,42 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
     }
 
     return ['chapters' => $chapters, 'warnings' => $warnings];
+}
+
+/**
+ * "II. THE RED-HEADED LEAGUE" — roman numeral + all-caps title (story collections
+ * whose entries are not prefixed with CHAPTER/ADVENTURE). Title is any non-empty
+ * suffix with no lowercase, so curly quotes / dashes never break the match.
+ */
+function hw_pd_is_roman_title_heading($t) {
+    $t = (string) $t;
+    if (!preg_match('/^[IVXLCDM]{1,7}\.\s+(\S.{2,})$/', $t, $m)) return false;
+    return !preg_match('/[a-z]/', $m[1]);
+}
+
+/**
+ * "§ 1 Of the Nature of Flatland" — section-sign prefixed section heading.
+ */
+function hw_pd_is_section_heading($t) {
+    return (bool) preg_match('/^§\s*\d{1,2}\.?\s+[A-Z]/u', (string) $t);
+}
+
+/**
+ * Structural dividers (volume / part / book / period) that group chapters into
+ * arcs rather than acting as chapter content themselves.
+ */
+function hw_pd_is_divider_heading($t) {
+    $t = trim((string) $t);
+    if (preg_match('/^(?:volume|vol\.?|part|book|period|epoch|section)\b/i', $t)) return true;
+    if (preg_match('/^(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\s+(?:period|part|epoch|volume|book|section)\b/i', $t)) return true;
+    return false;
+}
+
+function hw_pd_clean_divider($t) {
+    $t = trim((string) $t);
+    $t = preg_replace('/\s*[—\-–].*$/', '', $t); // drop trailing subtitle
+    $t = preg_replace('/\s+/', ' ', $t);
+    return ucwords(strtolower($t));
 }
 
 if (!function_exists('hw_pd_is_word_heading')) {
@@ -972,12 +1043,49 @@ function hw_pd_import_book(array $book, $dry_run = false) {
     ];
 }
 
+/**
+ * Delete all previously-imported public-domain stories, their chapters, and
+ * their cover attachments, so a fixed parser can re-import cleanly.
+ */
+function hw_pd_delete_imported() {
+    $stories = get_posts([
+        'post_type'   => 'story',
+        'post_status' => 'any',
+        'meta_key'    => 'hw_pd_gutenberg_id',
+        'numberposts' => -1,
+        'fields'      => 'ids',
+    ]);
+    $removed = 0;
+    foreach ((array) $stories as $sid) {
+        $sid = (int) $sid;
+        $thumb = (int) get_post_thumbnail_id($sid);
+        $chapters = get_posts([
+            'post_type'   => 'chapter',
+            'post_status' => 'any',
+            'numberposts' => -1,
+            'meta_key'    => 'story',
+            'meta_value'  => $sid,
+            'fields'      => 'ids',
+        ]);
+        foreach ((array) $chapters as $cid) {
+            wp_delete_post((int) $cid, true);
+        }
+        wp_delete_post($sid, true);
+        if ($thumb > 0) {
+            wp_delete_attachment($thumb, true);
+        }
+        $removed++;
+    }
+    return $removed;
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    MAIN
    ═══════════════════════════════════════════════════════════════════ */
 
 $argv = isset($_SERVER['argv']) ? $_SERVER['argv'] : [];
 $dry_run = in_array('--dry-run', $argv, true);
+$reimport = in_array('--reimport', $argv, true);
 $only_ids = [];
 for ($ai = 0; $ai < count($argv); $ai++) {
     $a = $argv[$ai];
@@ -996,6 +1104,11 @@ for ($ai = 0; $ai < count($argv); $ai++) {
             }
         }
     }
+}
+
+if ($reimport && !$dry_run) {
+    $removed = hw_pd_delete_imported();
+    hw_pd_log('Reimport: removed ' . $removed . ' previously-imported stories.');
 }
 
 hw_pd_log('HearthWrite public-domain import' . ($dry_run ? ' (DRY RUN)' : ''));
