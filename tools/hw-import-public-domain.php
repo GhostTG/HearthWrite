@@ -165,6 +165,186 @@ $HW_PD_BOOKS = [
     ],
 ];
 
+/*
+ * Second batch — 25 more public-domain classics, spread evenly across the ten
+ * core genres (2–3 each). `tags` are Hearthwrite story_tag labels drawn from the
+ * starter vocabulary so they resolve to the correct category (trope / setting /
+ * protagonist / theme / tone / narrative_style).
+ */
+$HW_PD_BOOKS_MORE = [
+    // ── Fantasy (3) ────────────────────────────────────────────────
+    [
+        'id' => 236, 'title' => 'The Jungle Book', 'author' => 'Rudyard Kipling', 'year' => 1894,
+        'genres' => ['Fantasy'], 'rating' => 'everyone',
+        'tags' => ['Found Family', 'Coming of Age', 'Episodic', 'Wholesome'],
+        'synopsis' => 'Orphaned boy Mowgli is raised by wolves in the Indian jungle, learning its laws from Baloo the bear and Bagheera the panther while the tiger Shere Khan hunts him. Kipling\'s tales explore freedom, belonging, and the pull between the wild and civilization.',
+    ],
+    [
+        'id' => 289, 'title' => 'The Wind in the Willows', 'author' => 'Kenneth Grahame', 'year' => 1908,
+        'genres' => ['Fantasy'], 'rating' => 'everyone',
+        'tags' => ['Slice of Life', 'Found Family', 'Lighthearted', 'Wholesome'],
+        'synopsis' => 'Mole, Rat, Toad, and Badger share gentle adventures along the riverbank and in the Wild Wood. When the irrepressible Toad\'s motorcar obsession lands him in trouble, his friends must rescue both his home and his good name.',
+    ],
+    [
+        'id' => 708, 'title' => 'The Princess and the Goblin', 'author' => 'George MacDonald', 'year' => 1872,
+        'genres' => ['Fantasy'], 'rating' => 'everyone',
+        'tags' => ['Coming of Age', 'High Fantasy', 'Wholesome'],
+        'synopsis' => 'Young Princess Irene, aided by her mysterious great-great-grandmother and the miner boy Curdie, discovers a race of goblins plotting beneath the mountain. George MacDonald\'s fairy tale is a classic of courage, trust, and quiet magic.',
+    ],
+
+    // ── Science-Fiction (3) ────────────────────────────────────────
+    [
+        'id' => 164, 'title' => 'Twenty Thousand Leagues Under the Sea', 'author' => 'Jules Verne', 'year' => 1870,
+        'genres' => ['Science-Fiction'], 'rating' => 'everyone',
+        'tags' => ['Third Person', 'Survival', 'Futuristic'],
+        'synopsis' => 'Professor Aronnax, his servant Conseil, and harpooner Ned Land are taken aboard the submarine Nautilus by the enigmatic Captain Nemo. Their journey beneath the world\'s oceans becomes a voyage of wonders and deepening peril.',
+    ],
+    [
+        'id' => 97, 'title' => 'Flatland', 'author' => 'Edwin A. Abbott', 'year' => 1884,
+        'genres' => ['Science-Fiction'], 'rating' => 'everyone',
+        'tags' => ['First Person', 'Satire', 'Alternate World', 'Satirical Comedy'],
+        'synopsis' => 'A Square living in a two-dimensional world of geometric beings encounters the third dimension and struggles to imagine what lies beyond his own plane. Abbott\'s mathematical satire remains a brilliant allegory of perception and social hierarchy.',
+    ],
+    [
+        'id' => 139, 'title' => 'The Lost World', 'author' => 'Arthur Conan Doyle', 'year' => 1912,
+        'genres' => ['Science-Fiction'], 'rating' => 'everyone',
+        'tags' => ['Third Person', 'Survival', 'Alternate World'],
+        'synopsis' => 'Professor Challenger leads an expedition to a remote South American plateau where dinosaurs and prehistoric creatures still roam. What begins as a scientific quest becomes a fight for survival in a forgotten world.',
+    ],
+
+    // ── Romance (2) ────────────────────────────────────────────────
+    [
+        'id' => 768, 'title' => 'Wuthering Heights', 'author' => 'Emily Bronte', 'year' => 1847,
+        'genres' => ['Romance'], 'rating' => 'teen',
+        'tags' => ['Revenge', 'Dark', 'Angst', 'Multiple POV'],
+        'synopsis' => 'The passionate, doomed bond between Catherine Earnshaw and the foundling Heathcliff wreaks havoc across two generations on the Yorkshire moors. Emily Bronte\'s only novel is a dark masterpiece of love, revenge, and obsession.',
+    ],
+    [
+        'id' => 1260, 'title' => 'Jane Eyre', 'author' => 'Charlotte Bronte', 'year' => 1847,
+        'genres' => ['Romance'], 'rating' => 'teen',
+        'tags' => ['Female Lead', 'First Person', 'Coming of Age', 'Slow Burn Romance'],
+        'synopsis' => 'Orphaned and plain, Jane Eyre endures hardship to become a governess at Thornfield Hall, where she falls for the brooding Mr. Rochester. But his house hides a secret that will test her independence and integrity.',
+    ],
+
+    // ── Mystery (3) ────────────────────────────────────────────────
+    [
+        'id' => 1661, 'title' => 'The Adventures of Sherlock Holmes', 'author' => 'Arthur Conan Doyle', 'year' => 1892,
+        'genres' => ['Mystery'], 'rating' => 'everyone',
+        'tags' => ['Murder Mystery', 'Detective Lead', 'First Person', 'Episodic'],
+        'synopsis' => 'Sherlock Holmes and Dr. Watson take on twelve celebrated cases, from the Red-headed League to the Speckled Band. These stories established the detective genre and its most famous partnership.',
+    ],
+    [
+        'id' => 583, 'title' => 'The Woman in White', 'author' => 'Wilkie Collins', 'year' => 1859,
+        'genres' => ['Mystery'], 'rating' => 'everyone',
+        'tags' => ['Conspiracy', 'Multiple POV', 'Historical'],
+        'synopsis' => 'Drawing master Walter Hartright encounters a mysterious woman in white on a moonlit London road and is drawn into a conspiracy of stolen identity and inheritance. Wilkie Collins\' sensation novel is among the earliest mystery thrillers.',
+    ],
+    [
+        'id' => 155, 'title' => 'The Moonstone', 'author' => 'Wilkie Collins', 'year' => 1868,
+        'genres' => ['Mystery'], 'rating' => 'everyone',
+        'tags' => ['Artifact Hunting', 'Murder Mystery', 'Multiple POV', 'Historical'],
+        'synopsis' => 'A priceless Indian diamond vanishes from a Yorkshire country house on the night of Rachel Verinder\'s birthday, leaving suspicion on everyone present. Told through multiple narrators, this is widely considered the first English detective novel.',
+    ],
+
+    // ── Thriller (2) ───────────────────────────────────────────────
+    [
+        'id' => 558, 'title' => 'The Thirty-Nine Steps', 'author' => 'John Buchan', 'year' => 1915,
+        'genres' => ['Thriller'], 'rating' => 'teen',
+        'tags' => ['Conspiracy', 'Action Heavy', 'First Person', 'Tense'],
+        'synopsis' => 'Richard Hannay, bored with London, is pulled into a web of murder, espionage, and a mysterious cipher when a stranger is killed in his flat. Pursued across Scotland, he must unmask a conspiracy to steal Britain\'s secrets.',
+    ],
+    [
+        'id' => 1184, 'title' => 'The Count of Monte Cristo', 'author' => 'Alexandre Dumas', 'year' => 1844,
+        'genres' => ['Thriller'], 'rating' => 'teen',
+        'tags' => ['Revenge', 'Betrayal', 'Third Person', 'Historical'],
+        'synopsis' => 'Wrongfully imprisoned Edmond Dantes escapes after fourteen years with a hidden treasure and reinvents himself as the Count of Monte Cristo. His meticulous campaign of revenge and eventual reckoning is one of literature\'s great sagas.',
+    ],
+
+    // ── Horror (2) ─────────────────────────────────────────────────
+    [
+        'id' => 345, 'title' => 'Dracula', 'author' => 'Bram Stoker', 'year' => 1897,
+        'genres' => ['Horror'], 'rating' => 'teen',
+        'tags' => ['Dark', 'Multiple POV', 'Paranormal Investigation', 'Atmospheric'],
+        'synopsis' => 'Jonathan Harker visits a Transylvanian castle to assist Count Dracula, only to find himself a prisoner of a vampire. The Count\'s pursuit of Harker\'s fiancee and her friends becomes a battle of wits and wills.',
+    ],
+    [
+        'id' => 175, 'title' => 'The Phantom of the Opera', 'author' => 'Gaston Leroux', 'year' => 1910,
+        'genres' => ['Horror'], 'rating' => 'teen',
+        'tags' => ['Forbidden Love', 'Dark', 'Melancholic', 'Historical'],
+        'synopsis' => 'Beneath the Paris Opera House, a disfigured musical genius known as the Phantom exerts a terrifying hold over the young singer Christine. His love, obsession, and cruelty fuel a Gothic romance of music and madness.',
+    ],
+
+    // ── Adventure (3) ──────────────────────────────────────────────
+    [
+        'id' => 103, 'title' => 'Around the World in Eighty Days', 'author' => 'Jules Verne', 'year' => 1873,
+        'genres' => ['Adventure'], 'rating' => 'everyone',
+        'tags' => ['Episodic', 'Hopeful', 'Third Person'],
+        'synopsis' => 'Phlegmatic Englishman Phileas Fogg wagers half his fortune that he can circle the globe in eighty days. With his valet Passepartout, he races trains, ships, and elephants — pursued by a detective convinced he is a thief.',
+    ],
+    [
+        'id' => 2166, 'title' => 'King Solomon\'s Mines', 'author' => 'H. Rider Haggard', 'year' => 1885,
+        'genres' => ['Adventure'], 'rating' => 'teen',
+        'tags' => ['Artifact Hunting', 'Survival', 'First Person', 'Historical'],
+        'synopsis' => 'Big-game hunter Allan Quatermain leads an expedition into uncharted Africa to find a missing brother and the fabled diamond mines of King Solomon. The journey descends into tribal war and a lost kingdom.',
+    ],
+    [
+        'id' => 95, 'title' => 'The Prisoner of Zenda', 'author' => 'Anthony Hope', 'year' => 1894,
+        'genres' => ['Adventure'], 'rating' => 'everyone',
+        'tags' => ['Political Intrigue', 'Third Person', 'Historical'],
+        'synopsis' => 'English gentleman Rudolf Rassendyll, visiting Ruritania, discovers he is the exact double of the soon-to-be-crowned king. When the king is abducted, Rudolf must impersonate him to save the throne.',
+    ],
+
+    // ── Action (2) ─────────────────────────────────────────────────
+    [
+        'id' => 1257, 'title' => 'The Three Musketeers', 'author' => 'Alexandre Dumas', 'year' => 1844,
+        'genres' => ['Action'], 'rating' => 'teen',
+        'tags' => ['Action Heavy', 'Found Family', 'Loyalty', 'Historical'],
+        'synopsis' => 'Young d\'Artagnan travels to Paris to join the King\'s Musketeers and befriends Athos, Porthos, and Aramis. Together they foil the schemes of Cardinal Richelieu and the treacherous Milady de Winter.',
+    ],
+    [
+        'id' => 60, 'title' => 'The Scarlet Pimpernel', 'author' => 'Baroness Orczy', 'year' => 1905,
+        'genres' => ['Action'], 'rating' => 'everyone',
+        'tags' => ['Political Intrigue', 'Justice', 'Third Person', 'Historical'],
+        'synopsis' => 'During the French Revolution, a mysterious Englishman known as the Scarlet Pimpernel smuggles doomed aristocrats to safety. The elusive hero\'s identity becomes the obsession of the French agent Chauvelin.',
+    ],
+
+    // ── Drama (3) ──────────────────────────────────────────────────
+    [
+        'id' => 2554, 'title' => 'Crime and Punishment', 'author' => 'Fyodor Dostoevsky', 'year' => 1866,
+        'genres' => ['Drama'], 'rating' => 'teen',
+        'tags' => ['Morally Gray Protagonist', 'Redemption', 'Dark', 'Psychological Horror'],
+        'synopsis' => 'Impoverished ex-student Raskolnikov commits a murder he believes justified by intellect, only to be consumed by guilt and paranoia. Dostoevsky\'s psychological novel is a profound study of crime, conscience, and redemption.',
+    ],
+    [
+        'id' => 1399, 'title' => 'Anna Karenina', 'author' => 'Leo Tolstoy', 'year' => 1877,
+        'genres' => ['Drama'], 'rating' => 'teen',
+        'tags' => ['Toxic Relationship', 'Loss', 'Melancholic', 'Multiple POV'],
+        'synopsis' => 'Anna Karenina leaves her husband for the dashing Count Vronsky, defying Russian society and setting her happiness against its rigid judgment. Tolstoy\'s epic weaves her tragedy with the steadier love of Levin and Kitty.',
+    ],
+    [
+        'id' => 160, 'title' => 'The Awakening', 'author' => 'Kate Chopin', 'year' => 1899,
+        'genres' => ['Drama'], 'rating' => 'teen',
+        'tags' => ['Female Lead', 'Identity', 'Freedom', 'Melancholic'],
+        'synopsis' => 'Edna Pontellier, a New Orleans wife and mother, awakens to her own desires and independence over one transformative summer. Kate Chopin\'s landmark novel of a woman\'s self-discovery scandalized its era.',
+    ],
+
+    // ── Comedy (2) ─────────────────────────────────────────────────
+    [
+        'id' => 308, 'title' => 'Three Men in a Boat', 'author' => 'Jerome K. Jerome', 'year' => 1889,
+        'genres' => ['Comedy'], 'rating' => 'everyone',
+        'tags' => ['Satirical Comedy', 'Slice of Life', 'First Person', 'Lighthearted'],
+        'synopsis' => 'Three friends and a dog set out on a boating holiday up the Thames, expecting idyllic leisure and finding comic misadventure. Jerome\'s rambling, self-deprecating humor has made it an enduring comic classic.',
+    ],
+    [
+        'id' => 1026, 'title' => 'The Diary of a Nobody', 'author' => 'George Grossmith', 'year' => 1892,
+        'genres' => ['Comedy'], 'rating' => 'everyone',
+        'tags' => ['Satirical Comedy', 'Slice of Life', 'First Person', 'Lighthearted'],
+        'synopsis' => 'City clerk Charles Pooter records the small triumphs and endless humiliations of suburban life in his painfully earnest diary. Grossmith\'s deadpan satire of Victorian respectability is a cornerstone of English comic fiction.',
+    ],
+];
+
+$HW_PD_ALL_BOOKS = array_merge($HW_PD_BOOKS, $HW_PD_BOOKS_MORE);
+
 /* ═══════════════════════════════════════════════════════════════════
    HELPERS
    ═══════════════════════════════════════════════════════════════════ */
@@ -530,6 +710,46 @@ function hw_pd_story_category_term_id($slug) {
     return 0;
 }
 
+/**
+ * Assign Hearthwrite story_tag terms (get-or-create by name). The
+ * created_story_tag hook (HearthWriteDiscoveryTaxonomy) classifies each tag
+ * into its category (trope/setting/protagonist/theme/tone/narrative_style).
+ *
+ * @return int number of tags assigned
+ */
+function hw_pd_assign_tags($story_id, array $tag_names) {
+    if (empty($tag_names) || !taxonomy_exists('story_tag')) {
+        return 0;
+    }
+    $ids = [];
+    foreach ($tag_names as $name) {
+        $name = trim((string) $name);
+        if ($name === '') {
+            continue;
+        }
+        $slug = function_exists('hw_story_tag_normalize_slug')
+            ? hw_story_tag_normalize_slug($name)
+            : sanitize_title($name);
+        $term = term_exists($name, 'story_tag');
+        if (!$term) {
+            $term = term_exists($slug, 'story_tag');
+        }
+        if ($term) {
+            $ids[] = (int) (is_array($term) ? $term['term_id'] : $term);
+            continue;
+        }
+        $ins = wp_insert_term($name, 'story_tag', ['slug' => $slug]);
+        if (is_wp_error($ins)) {
+            continue;
+        }
+        $ids[] = (int) $ins['term_id'];
+    }
+    if (!empty($ids)) {
+        wp_set_object_terms($story_id, $ids, 'story_tag', false);
+    }
+    return count($ids);
+}
+
 function hw_pd_attach_cover($story_id, $gutenberg_id, $title) {
     $url = 'https://www.gutenberg.org/cache/epub/' . $gutenberg_id . '/pg' . $gutenberg_id . '.cover.medium.jpg';
     $bytes = hw_pd_download($url, 60);
@@ -693,6 +913,11 @@ function hw_pd_import_book(array $book, $dry_run = false) {
         }
     }
 
+    // Hearthwrite story tags (categorized).
+    if (!empty($book['tags'])) {
+        hw_pd_assign_tags($story_id, (array) $book['tags']);
+    }
+
     // Cover.
     $cover_id = hw_pd_attach_cover($story_id, $gid, $book['title']);
     $cover_note = $cover_id > 0 ? 'cover ok' : 'cover skipped';
@@ -779,7 +1004,7 @@ hw_pd_log('story CPT: ' . (post_type_exists('story') ? 'ok' : 'MISSING'));
 hw_pd_log('');
 
 $summary = [];
-foreach ($HW_PD_BOOKS as $book) {
+foreach ($HW_PD_ALL_BOOKS as $book) {
     if (!empty($only_ids) && !in_array((int) $book['id'], $only_ids, true)) {
         continue;
     }
