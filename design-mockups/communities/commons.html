@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en" data-hw-theme="ember">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Communities — “The Commons” concept</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Lora:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --hw-bg: #f7f3ed;
+    --hw-bg-soft: #f1ebe2;
+    --hw-card: #efe8dc;
+    --hw-card-2: #e8e0d2;
+    --hw-elevated: #fcfaf7;
+    --hw-text: #211b16;
+    --hw-text-soft: #5c564e;
+    --hw-muted: #6b645c;
+    --hw-accent: #b85c3a;
+    --hw-accent-strong: #8f4027;
+    --hw-accent-light: #c9724f;
+    --hw-accent-rgb: 184, 92, 58;
+    --hw-ambient-ember: rgba(184, 92, 58, 0.07);
+    --hw-border: #e4ded4;
+    --hw-border-strong: rgba(184, 92, 58, 0.35);
+    --hw-border-subtle: rgba(33, 27, 22, 0.07);
+    --hw-success: #4f7658;
+    --hw-on-accent: #ffffff;
+    --hw-font-display: "Playfair Display", Georgia, serif;
+    --hw-font-body: Lora, Georgia, serif;
+    --hw-font-ui: "DM Sans", "Segoe UI", system-ui, sans-serif;
+    --hw-radius-sm: 8px; --hw-radius-md: 12px; --hw-radius-lg: 16px; --hw-radius-xl: 20px; --hw-radius-2xl: 24px; --hw-radius-pill: 999px;
+    --hw-shadow-sm: 0 4px 14px rgba(36, 33, 29, 0.06);
+    --hw-shadow-md: 0 12px 32px rgba(36, 33, 29, 0.08);
+    --hw-shadow-lg: 0 24px 56px rgba(36, 33, 29, 0.1);
+    --hw-shadow-fire: 0 8px 24px rgba(184, 92, 58, 0.18);
+    --stage: min(1400px, 100% - 3rem);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--hw-font-body); color: var(--hw-text);
+    background:
+      radial-gradient(ellipse 70% 45% at 50% -8%, var(--hw-ambient-ember), transparent 55%),
+      radial-gradient(ellipse 55% 40% at 90% 95%, rgba(184,92,58,0.04), transparent 50%),
+      linear-gradient(180deg, var(--hw-bg) 0%, var(--hw-bg-soft) 48%, var(--hw-bg) 100%);
+    min-height: 100vh; -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: var(--hw-font-ui); }
+
+  .wrap { max-width: var(--stage); margin: 0 auto; padding: 1.75rem 0 4rem; }
+
+  /* Header row */
+  .head { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .head h1 { margin: 0; font-family: var(--hw-font-display); font-weight: 600; font-size: 1.7rem; letter-spacing: -0.02em; }
+  .seg { display: inline-flex; padding: 0.22rem; gap: 0.15rem; border: 1px solid var(--hw-border); border-radius: var(--hw-radius-pill); background: var(--hw-elevated); }
+  .seg button { padding: 0.45rem 1rem; border: 0; border-radius: var(--hw-radius-pill); background: transparent; color: var(--hw-muted); font-weight: 650; font-size: 0.84rem; cursor: pointer; }
+  .seg button.is-active { background: var(--hw-text); color: var(--hw-bg); }
+  .head .spacer { flex: 1; }
+  .search { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1rem; border: 1px solid var(--hw-border); border-radius: var(--hw-radius-pill); background: var(--hw-elevated); box-shadow: var(--hw-shadow-sm); color: var(--hw-muted); font-family: var(--hw-font-ui); font-size: 0.86rem; width: min(22rem, 100%); }
+  .btn { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1.1rem; border-radius: var(--hw-radius-pill); font-family: var(--hw-font-ui); font-weight: 650; font-size: 0.86rem; cursor: pointer; border: 1px solid transparent; transition: transform .14s, box-shadow .14s, background .14s; }
+  .btn--primary { background: var(--hw-accent); color: var(--hw-on-accent); box-shadow: var(--hw-shadow-fire); }
+  .btn--primary:hover { background: var(--hw-accent-strong); transform: translateY(-1px); }
+  .btn--ghost { background: transparent; color: var(--hw-text); border-color: var(--hw-border); }
+  .btn--ghost:hover { border-color: var(--hw-border-strong); background: rgba(184,92,58,0.05); }
+  .btn--sm { padding: 0.45rem 0.95rem; font-size: 0.8rem; }
+
+  .chips { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
+  .chip { padding: 0.42rem 0.9rem; border-radius: var(--hw-radius-pill); border: 1px solid var(--hw-border); background: var(--hw-elevated); color: var(--hw-text-soft); font-family: var(--hw-font-ui); font-weight: 600; font-size: 0.82rem; cursor: pointer; }
+  .chip:hover { border-color: var(--hw-border-strong); color: var(--hw-text); }
+  .chip.is-active { background: var(--hw-text); color: var(--hw-bg); border-color: var(--hw-text); }
+
+  .sub { margin-top: 0.5rem; color: var(--hw-text-soft); font-size: 0.95rem; }
+
+  /* Bento grid */
+  .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1rem; margin-top: 1.5rem; }
+  .hero-tile { grid-column: span 7; grid-row: span 2; }
+  .side-tile { grid-column: span 5; }
+  .tile { grid-column: span 3; }
+
+  .panel {
+    position: relative; border-radius: var(--hw-radius-xl); overflow: hidden;
+    border: 1px solid var(--hw-border); background: var(--hw-elevated);
+    box-shadow: var(--hw-shadow-sm); transition: transform .18s, box-shadow .18s; cursor: pointer; isolation: isolate;
+  }
+  .panel:hover { transform: translateY(-3px); box-shadow: var(--hw-shadow-md); }
+
+  .hero-tile .panel { height: 100%; display: flex; flex-direction: column; }
+  .hero-tile .cover { position: relative; flex: 1; min-height: 16rem; }
+  .hero-tile .cover .scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18,12,8,0.05), rgba(18,12,8,0.78) 92%); }
+  .hero-tile .badge { position: absolute; top: 1rem; left: 1rem; padding: 0.3rem 0.75rem; border-radius: var(--hw-radius-pill); background: rgba(252,250,247,0.92); color: var(--hw-text); font-family: var(--hw-font-ui); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+  .hero-tile .body { position: absolute; left: 1.1rem; right: 1.1rem; bottom: 1.1rem; color: #fff; }
+  .hero-tile h3 { margin: 0 0 0.35rem; font-family: var(--hw-font-display); font-weight: 600; font-size: 1.7rem; line-height: 1.05; }
+  .hero-tile p { margin: 0 0 0.7rem; font-size: 0.9rem; line-height: 1.45; color: rgba(255,255,255,0.88); max-width: 46ch; }
+  .hero-tile .foot { display: flex; align-items: center; gap: 0.6rem; }
+  .avatars { display: flex; }
+  .avatars .a { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid rgba(252,250,247,0.9); display: grid; place-items: center; font-family: var(--hw-font-ui); font-size: 0.6rem; font-weight: 700; color: #fff; margin-left: -0.45rem; }
+  .avatars .a:first-child { margin-left: 0; }
+  .hero-tile .meta { font-family: var(--hw-font-ui); font-size: 0.8rem; color: rgba(255,255,255,0.92); }
+  .hero-tile .join { margin-left: auto; }
+  .live { display: inline-flex; align-items: center; gap: 0.35rem; font-family: var(--hw-font-ui); font-size: 0.72rem; font-weight: 650; }
+  .live i { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: #7fd08a; animation: pulse 2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(127,208,138,0.55); } 70% { box-shadow: 0 0 0 7px rgba(127,208,138,0); } 100% { box-shadow: 0 0 0 0 rgba(127,208,138,0); } }
+
+  /* Side mini tiles (most active) */
+  .mini { display: flex; align-items: center; gap: 0.75rem; padding: 0.85rem 1rem; }
+  .mini .dot-tile { width: 2.4rem; height: 2.4rem; border-radius: 0.7rem; display: grid; place-items: center; color: #fff; font-family: var(--hw-font-display); font-weight: 700; font-size: 0.95rem; flex: 0 0 auto; }
+  .mini .info { min-width: 0; flex: 1; }
+  .mini h4 { margin: 0; font-family: var(--hw-font-ui); font-size: 0.92rem; font-weight: 650; }
+  .mini .meta { margin: 0.1rem 0 0; font-family: var(--hw-font-ui); font-size: 0.74rem; color: var(--hw-muted); }
+  .mini .live { color: var(--hw-success); font-size: 0.7rem; }
+  .mini .live i { background: var(--hw-success); }
+
+  /* Regular tiles */
+  .tile .panel { padding: 0.95rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+  .tile .top { display: flex; align-items: center; gap: 0.6rem; }
+  .tile .dot-tile { width: 2.3rem; height: 2.3rem; border-radius: 0.7rem; display: grid; place-items: center; color: #fff; font-family: var(--hw-font-display); font-weight: 700; font-size: 0.9rem; flex: 0 0 auto; }
+  .tile h4 { margin: 0; font-family: var(--hw-font-ui); font-size: 0.95rem; font-weight: 650; line-height: 1.15; }
+  .tile .cat { font-family: var(--hw-font-ui); font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--hw-accent); margin-top: 0.12rem; }
+  .tile .desc { margin: 0; color: var(--hw-text-soft); font-size: 0.8rem; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tile .foot { display: flex; align-items: center; gap: 0.5rem; margin-top: auto; }
+  .tile .meta { font-family: var(--hw-font-ui); font-size: 0.74rem; color: var(--hw-muted); }
+  .tile .join { margin-left: auto; }
+  .tile .mini-strip { height: 0.28rem; border-radius: var(--hw-radius-pill); background: linear-gradient(90deg, var(--hw-accent-light), var(--hw-accent)); opacity: 0.5; }
+
+  .sect-head { display: flex; align-items: baseline; justify-content: space-between; margin: 2.25rem 0 1rem; }
+  .sect-head h2 { margin: 0; font-family: var(--hw-font-display); font-weight: 600; font-size: 1.4rem; }
+  .sect-head a { font-family: var(--hw-font-ui); font-size: 0.82rem; font-weight: 650; color: var(--hw-accent); text-decoration: none; }
+
+  .note { margin-top: 3rem; padding: 0.9rem 1.1rem; border: 1px dashed var(--hw-border-strong); border-radius: var(--hw-radius-md); color: var(--hw-muted); font-family: var(--hw-font-ui); font-size: 0.8rem; line-height: 1.5; }
+
+  @media (max-width: 1000px) {
+    .hero-tile { grid-column: span 12; }
+    .side-tile { grid-column: span 6; }
+    .tile { grid-column: span 6; }
+  }
+  @media (max-width: 640px) {
+    .side-tile, .tile { grid-column: span 12; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <h1>Communities</h1>
+      <div class="seg">
+        <button class="is-active">Discover</button>
+        <button>Mine</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="search">⌕&nbsp; Search circles, topics…</div>
+      <button class="btn btn--primary">+ Create</button>
+    </div>
+    <p class="sub">A living commons of writers and readers — drop in, find your circle, keep the fire going.</p>
+    <div class="chips">
+      <button class="chip is-active">All</button>
+      <button class="chip">Fantasy</button>
+      <button class="chip">Sci-Fi</button>
+      <button class="chip">Romance</button>
+      <button class="chip">Mystery</button>
+      <button class="chip">Horror</button>
+      <button class="chip">Historical</button>
+      <button class="chip">Poetry</button>
+      <button class="chip">Craft</button>
+    </div>
+
+    <div class="bento">
+      <!-- Hero featured tile -->
+      <div class="hero-tile">
+        <div class="panel">
+          <div class="cover" style="background:linear-gradient(152deg,hsl(16 46% 70%) 0%,hsl(16 58% 44%) 45%,hsl(224 46% 26%) 100%)">
+            <div class="scrim"></div>
+            <span class="badge">Featured · Fantasy</span>
+            <div class="body">
+              <h3>Fantasy Writers Guild</h3>
+              <p>Forge worlds, swap spells, and beta-read each other&rsquo;s epics. Worldbuilding sprints every Thursday, critique circles all week.</p>
+              <div class="foot">
+                <div class="avatars"><span class="a" style="background:#b85c3a">J</span><span class="a" style="background:#5b7fa5">K</span><span class="a" style="background:#4f7658">M</span><span class="a" style="background:#c47a8a">+</span></div>
+                <span class="meta">12,480 members</span>
+                <span class="live" style="color:#cff5d6"><i></i>312 active</span>
+                <button class="btn btn--primary btn--sm join">Join</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Most active mini rail -->
+      <div class="side-tile" style="grid-row: span 2">
+        <div class="panel" style="padding: 1rem">
+          <div class="sect-head" style="margin: 0 0 0.5rem"><h2 style="font-size:1.05rem">Most active now</h2><a href="#">All →</a></div>
+          <div class="mini"><span class="dot-tile" style="background:linear-gradient(140deg,#c47a8a,#8a3d45)">R</span><div class="info"><h4>Romance Readers &amp; Writers</h4><div class="meta">15,770 members</div></div><span class="live"><i></i>540</span></div>
+          <div class="mini"><span class="dot-tile" style="background:linear-gradient(140deg,#5b7fa5,#35507a)">S</span><div class="info"><h4>Science Fiction &amp; Spec</h4><div class="meta">9,210 members</div></div><span class="live"><i></i>208</span></div>
+          <div class="mini"><span class="dot-tile" style="background:linear-gradient(140deg,#4f8f8a,#2f5f5b)">C</span><div class="info"><h4>Writing Craft &amp; Critique</h4><div class="meta">8,330 members</div></div><span class="live"><i></i>166</span></div>
+          <div class="mini"><span class="dot-tile" style="background:linear-gradient(140deg,#6b5f8a,#453c5e)">M</span><div class="info"><h4>Mystery &amp; Crime</h4><div class="meta">6,540 members</div></div><span class="live"><i></i>124</span></div>
+        </div>
+      </div>
+
+      <!-- Regular tiles -->
+      <div class="tile"><div class="panel">
+        <div class="top"><span class="dot-tile" style="background:linear-gradient(140deg,#7a3d3d,#4a2323)">H</span><div><h4>Horror Collective</h4><div class="cat">Horror</div></div></div>
+        <p class="desc">Dread, atmosphere, and things that go bump in the night. Friday fright sprints.</p>
+        <div class="foot"><span class="meta">4,990</span><button class="btn btn--ghost btn--sm join">Join</button></div>
+        <div class="mini-strip"></div>
+      </div></div>
+
+      <div class="tile"><div class="panel">
+        <div class="top"><span class="dot-tile" style="background:linear-gradient(140deg,#b7833d,#7a5a24)">H</span><div><h4>Historical Fiction</h4><div class="cat">Historical</div></div></div>
+        <p class="desc">Research tips, period voice, and faithful worlds. Era-accurate notes.</p>
+        <div class="foot"><span class="meta">2,870</span><button class="btn btn--ghost btn--sm join">Join</button></div>
+        <div class="mini-strip"></div>
+      </div></div>
+
+      <div class="tile"><div class="panel">
+        <div class="top"><span class="dot-tile" style="background:linear-gradient(140deg,#5c564e,#3a3630)">P</span><div><h4>Poetry &amp; Prose</h4><div class="cat">Literary</div></div></div>
+        <p class="desc">Verse, flash, and lyric fiction. Daily prompts and gentle feedback.</p>
+        <div class="foot"><span class="meta">3,120</span><button class="btn btn--ghost btn--sm join">Join</button></div>
+        <div class="mini-strip"></div>
+      </div></div>
+
+      <div class="tile"><div class="panel">
+        <div class="top"><span class="dot-tile" style="background:linear-gradient(140deg,#4f8f8a,#2f5f5b)">Q</span><div><h4>Query &amp; Publishing</h4><div class="cat">Craft</div></div></div>
+        <p class="desc">Query letters, agents, and the road to readers. Pitch swaps weekly.</p>
+        <div class="foot"><span class="meta">5,180</span><button class="btn btn--ghost btn--sm join">Join</button></div>
+        <div class="mini-strip"></div>
+      </div></div>
+
+      <div class="tile"><div class="panel">
+        <div class="top"><span class="dot-tile" style="background:linear-gradient(140deg,#b85c28,#8a4216)">A</span><div><h4>Adventure &amp; Action</h4><div class="cat">Adventure</div></div></div>
+        <p class="desc">High stakes, big set pieces, relentless pacing. Fight-scene clinics.</p>
+        <div class="foot"><span class="meta">4,210</span><button class="btn btn--ghost btn--sm join">Join</button></div>
+        <div class="mini-strip"></div>
+      </div></div>
+
+      <div class="tile"><div class="panel">
+        <div class="top"><span class="dot-tile" style="background:linear-gradient(140deg,#c47a8a,#8a3d45)">R</span><div><h4>Romance Subplots</h4><div class="cat">Romance</div></div></div>
+        <p class="desc">Craft the subplot that sells the whole book. Trope of the month.</p>
+        <div class="foot"><span class="meta">6,910</span><button class="btn btn--ghost btn--sm join">Join</button></div>
+        <div class="mini-strip"></div>
+      </div></div>
+
+      <div class="tile"><div class="panel">
+        <div class="top"><span class="dot-tile" style="background:linear-gradient(140deg,#5b7fa5,#35507a)">E</span><div><h4>Epic Fantasy</h4><div class="cat">Fantasy</div></div></div>
+        <p class="desc">Maps, magic systems, and multi-book arcs. Deep worldbuilding critique.</p>
+        <div class="foot"><span class="meta">7,420</span><button class="btn btn--ghost btn--sm join">Join</button></div>
+        <div class="mini-strip"></div>
+      </div></div>
+
+      <div class="tile"><div class="panel">
+        <div class="top"><span class="dot-tile" style="background:linear-gradient(140deg,#6b5f8a,#453c5e)">T</span><div><h4>Thriller Writers</h4><div class="cat">Thriller</div></div></div>
+        <p class="desc">Pacing, twists, and ticking clocks. Weekly first-page hook clinic.</p>
+        <div class="foot"><span class="meta">3,840</span><button class="btn btn--ghost btn--sm join">Join</button></div>
+        <div class="mini-strip"></div>
+      </div></div>
+    </div>
+
+    <div class="note">
+      <strong>Concept B — “The Commons.”</strong> A bento-grid dashboard: one cinematic featured hero tile, a live “most active now” rail, and a dense directory of compact tiles. Fewer, cleaner controls (segmented control + search + single Create). Same ivory/ember tokens; all cover art is CSS gradients. Static mockup — not wired to the React island.
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en" data-hw-theme="ember">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Poem — “Broadside” reading concept</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Lora:ital,wght@0,400;0,500;1,400;1,500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --hw-bg: #f7f3ed;
+    --hw-bg-soft: #f1ebe2;
+    --hw-surface: #efe8dc;
+    --hw-elevated: #fcfaf7;
+    --hw-panel: rgba(252, 250, 247, 0.94);
+    --hw-text: #211b16;
+    --hw-text-strong: #211b16;
+    --hw-text-soft: #5c564e;
+    --hw-muted: #6b645c;
+    --hw-accent: #b85c3a;
+    --hw-accent-strong: #8f4027;
+    --hw-accent-light: #c9724f;
+    --hw-accent-rgb: 184, 92, 58;
+    --hw-ambient-ember: rgba(184, 92, 58, 0.08);
+    --hw-ambient-cream: rgba(241, 235, 226, 0.72);
+    --hw-border: #e4ded4;
+    --hw-border-strong: rgba(184, 92, 58, 0.35);
+    --hw-border-subtle: rgba(33, 27, 22, 0.07);
+    --hw-on-accent: #ffffff;
+    --hw-font-display: "Playfair Display", Georgia, serif;
+    --hw-font-body: Lora, Georgia, serif;
+    --hw-font-ui: "DM Sans", "Segoe UI", system-ui, sans-serif;
+    --hw-radius-sm: 8px;
+    --hw-radius-md: 12px;
+    --hw-radius-lg: 16px;
+    --hw-radius-xl: 20px;
+    --hw-radius-2xl: 24px;
+    --hw-radius-pill: 999px;
+    --hw-shadow-sm: 0 4px 14px rgba(36, 33, 29, 0.06);
+    --hw-shadow-md: 0 12px 32px rgba(36, 33, 29, 0.08);
+    --hw-shadow-lg: 0 24px 56px rgba(36, 33, 29, 0.1);
+    --hw-shadow-fire: 0 8px 24px rgba(184, 92, 58, 0.18);
+    --measure: 42ch;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--hw-font-body);
+    color: var(--hw-text);
+    background:
+      radial-gradient(ellipse 62% 46% at 50% -6%, var(--hw-ambient-ember), transparent 60%),
+      radial-gradient(ellipse 40% 34% at 50% 108%, rgba(184,92,58,0.05), transparent 55%),
+      linear-gradient(180deg, var(--hw-bg) 0%, var(--hw-bg-soft) 55%, var(--hw-bg) 100%);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: var(--hw-font-ui); }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0.85rem 1.5rem;
+    background: rgba(247, 243, 237, 0.82);
+    backdrop-filter: blur(14px) saturate(1.1);
+    -webkit-backdrop-filter: blur(14px) saturate(1.1);
+    border-bottom: 1px solid var(--hw-border-subtle);
+  }
+  .topbar .brand { font-family: var(--hw-font-display); font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; }
+  .topbar .brand span { color: var(--hw-accent); }
+  .topbar .crumb { font-family: var(--hw-font-ui); font-size: 0.8rem; font-weight: 600; color: var(--hw-muted); padding-left: 0.5rem; border-left: 1px solid var(--hw-border); }
+  .topbar .search-mini {
+    margin-left: auto; width: min(20rem, 34vw);
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.5rem 0.9rem; border: 1px solid var(--hw-border);
+    border-radius: var(--hw-radius-pill); background: var(--hw-elevated);
+    color: var(--hw-muted); font-family: var(--hw-font-ui); font-size: 0.85rem;
+  }
+  .topbar .avatar { width: 2rem; height: 2rem; border-radius: 50%; background: linear-gradient(140deg, var(--hw-accent-light), var(--hw-accent-strong)); color: #fff; display: grid; place-items: center; font-family: var(--hw-font-ui); font-weight: 700; font-size: 0.8rem; }
+
+  .stage { max-width: 1040px; margin: 0 auto; padding: 1.75rem 1.5rem 5rem; }
+
+  /* ---- Breadcrumb / collection context ---- */
+  .breadcrumb { font-family: var(--hw-font-ui); font-size: 0.8rem; color: var(--hw-muted); display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+  .breadcrumb a { color: var(--hw-accent); font-weight: 600; }
+  .breadcrumb .sep { opacity: 0.45; }
+
+  /* ---- Reading shell ---- */
+  .reading { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 2.5rem; margin-top: 1.4rem; align-items: start; }
+
+  .broadside {
+    position: relative; isolation: isolate; border: 1px solid var(--hw-border); border-radius: var(--hw-radius-2xl);
+    background: var(--hw-elevated); box-shadow: var(--hw-shadow-lg); padding: clamp(2rem, 5vw, 3.4rem) clamp(1.6rem, 5vw, 3.4rem) clamp(2.2rem, 5vw, 3rem);
+  }
+  .broadside .glow {
+    position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 0%, var(--hw-ambient-ember), transparent 60%),
+      radial-gradient(ellipse 45% 35% at 92% 100%, rgba(184,92,58,0.06), transparent 55%);
+  }
+  .broadside .rule { width: 3rem; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--hw-accent), var(--hw-accent-light)); margin-bottom: 1.5rem; }
+
+  .broadside .tag { font-family: var(--hw-font-ui); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--hw-accent); }
+  .broadside h1 { margin: 0.55rem 0 0.2rem; font-family: var(--hw-font-display); font-weight: 600; font-size: clamp(1.9rem, 4vw, 2.8rem); line-height: 1.08; letter-spacing: -0.02em; }
+  .broadside .byline { margin: 0; color: var(--hw-muted); font-family: var(--hw-font-ui); font-size: 0.9rem; }
+  .broadside .meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+  .broadside .meta .pill { font-family: var(--hw-font-ui); font-size: 0.74rem; font-weight: 600; color: var(--hw-text-soft); border: 1px solid var(--hw-border); border-radius: var(--hw-radius-pill); padding: 0.28rem 0.7rem; background: var(--hw-bg); }
+
+  .broadside .verse {
+    margin: 1.9rem auto 0; max-width: var(--measure); white-space: pre-line;
+    font-family: var(--hw-font-body); font-size: clamp(1.12rem, 1.6vw, 1.3rem); line-height: 1.78; color: var(--hw-text-strong);
+  }
+  .broadside .verse .stanza { display: block; margin: 0 0 1.5em; }
+  .broadside .verse .first-line::first-letter {
+    font-family: var(--hw-font-display); font-size: 3.1em; line-height: 0.82; float: left; padding-right: 0.12em; padding-top: 0.04em;
+    color: var(--hw-accent); font-weight: 600;
+  }
+
+  .broadside .actions { display: flex; align-items: center; gap: 0.7rem; margin-top: 2rem; padding-top: 1.4rem; border-top: 1px solid var(--hw-border); flex-wrap: wrap; }
+  .icon-btn { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1rem; border-radius: var(--hw-radius-pill); border: 1px solid var(--hw-border); background: transparent; color: var(--hw-text-soft); font-family: var(--hw-font-ui); font-weight: 650; font-size: 0.84rem; cursor: pointer; transition: all .16s; }
+  .icon-btn:hover { border-color: var(--hw-border-strong); color: var(--hw-text); background: rgba(184,92,58,0.05); }
+  .icon-btn.is-fav { color: var(--hw-accent); border-color: var(--hw-border-strong); }
+  .icon-btn svg { width: 1rem; height: 1rem; }
+  .broadside .actions .spacer { flex: 1; }
+  .broadside .actions .read-count { font-family: var(--hw-font-ui); font-size: 0.78rem; color: var(--hw-muted); }
+
+  /* ---- Side rail ---- */
+  .aside { position: sticky; top: 5.5rem; display: flex; flex-direction: column; gap: 1.1rem; }
+  .panel { border: 1px solid var(--hw-border); border-radius: var(--hw-radius-xl); background: var(--hw-elevated); padding: 1.05rem 1.1rem; box-shadow: var(--hw-shadow-sm); }
+  .panel h3 { margin: 0 0 0.7rem; font-family: var(--hw-font-ui); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.11em; color: var(--hw-muted); }
+  .panel .kv { display: flex; flex-direction: column; gap: 0.5rem; }
+  .panel .kv .row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; font-family: var(--hw-font-ui); font-size: 0.82rem; }
+  .panel .kv .row .k { color: var(--hw-muted); }
+  .panel .kv .row .v { color: var(--hw-text); font-weight: 600; text-align: right; }
+  .panel .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .panel .tag { font-family: var(--hw-font-ui); font-size: 0.72rem; color: var(--hw-text-soft); border: 1px solid var(--hw-border); border-radius: var(--hw-radius-pill); padding: 0.22rem 0.6rem; }
+
+  .collection-card { display: flex; gap: 0.8rem; align-items: center; padding: 0.8rem; border: 1px solid var(--hw-border); border-radius: var(--hw-radius-lg); background: var(--hw-elevated); cursor: pointer; transition: all .16s; }
+  .collection-card:hover { border-color: var(--hw-border-strong); }
+  .collection-card .thumb { width: 2.9rem; height: 2.9rem; border-radius: var(--hw-radius-md); flex: 0 0 auto; box-shadow: var(--hw-shadow-sm); }
+  .collection-card .info { min-width: 0; }
+  .collection-card .info .t { font-family: var(--hw-font-display); font-weight: 600; font-size: 0.98rem; line-height: 1.2; }
+  .collection-card .info .m { font-family: var(--hw-font-ui); font-size: 0.74rem; color: var(--hw-muted); }
+
+  .more-list { display: flex; flex-direction: column; gap: 0.35rem; }
+  .more-item { padding: 0.55rem 0.7rem; border-radius: var(--hw-radius-md); cursor: pointer; transition: background .14s; }
+  .more-item:hover { background: rgba(33,27,22,0.04); }
+  .more-item .t { font-family: var(--hw-font-display); font-weight: 600; font-size: 0.95rem; }
+  .more-item .m { font-family: var(--hw-font-ui); font-size: 0.72rem; color: var(--hw-muted); }
+
+  /* ---- Next poem footer ---- */
+  .next { margin-top: 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.3rem; border: 1px solid var(--hw-border); border-radius: var(--hw-radius-xl); background: var(--hw-elevated); box-shadow: var(--hw-shadow-sm); }
+  .next .label { font-family: var(--hw-font-ui); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.11em; color: var(--hw-muted); }
+  .next .t { font-family: var(--hw-font-display); font-weight: 600; font-size: 1.05rem; margin-top: 0.1rem; }
+  .next .m { font-family: var(--hw-font-ui); font-size: 0.76rem; color: var(--hw-muted); }
+  .btn { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.62rem 1.15rem; border-radius: var(--hw-radius-pill); font-family: var(--hw-font-ui); font-weight: 650; font-size: 0.88rem; cursor: pointer; border: 1px solid transparent; transition: transform .14s ease, box-shadow .14s ease, background .14s; }
+  .btn--ghost { background: transparent; color: var(--hw-text); border-color: var(--hw-border); }
+  .btn--ghost:hover { border-color: var(--hw-border-strong); background: rgba(184,92,58,0.05); }
+
+  .note { margin-top: 3rem; padding: 0.9rem 1.1rem; border: 1px dashed var(--hw-border-strong); border-radius: var(--hw-radius-md); color: var(--hw-muted); font-family: var(--hw-font-ui); font-size: 0.8rem; line-height: 1.5; }
+
+  @media (max-width: 900px) {
+    .reading { grid-template-columns: 1fr; }
+    .aside { position: static; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Hearth<span>write</span></div>
+    <div class="crumb">Poetry</div>
+    <div class="search-mini">⌕&nbsp; Search poems, poets, forms…</div>
+    <div class="avatar">T</div>
+  </header>
+
+  <div class="stage">
+    <nav class="breadcrumb">
+      <a href="#">Poetry</a><span class="sep">›</span>
+      <a href="#">Collections</a><span class="sep">›</span>
+      <a href="#">Ember Almanac</a><span class="sep">›</span>
+      <span>What the Wicks Remember</span>
+    </nav>
+
+    <div class="reading">
+      <article class="broadside">
+        <div class="glow"></div>
+        <div class="rule"></div>
+        <span class="tag">Poem · Free verse</span>
+        <h1>What the Wicks Remember</h1>
+        <p class="byline">by <strong>M. Halloran</strong> · from <em>Ember Almanac</em></p>
+
+        <div class="meta">
+          <span class="pill">9 lines</span>
+          <span class="pill">2 stanzas</span>
+          <span class="pill">~20 sec read</span>
+          <span class="pill">First published 6 Oct</span>
+        </div>
+
+        <div class="verse">
+          <span class="stanza"><span class="first-line">The wick forgets nothing.</span>
+It keeps the smoke’s arithmetic,
+the shape of every moth
+that ever died for light.</span>
+          <span class="stanza">In the morning, ash
+spells a name in the grate.
+We sweep it up
+and call it weather.</span>
+        </div>
+
+        <div class="actions">
+          <button class="icon-btn is-fav"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.7-9C.6 8.5 2.5 5 6 5c2 0 3.4 1 4.3 2.2L12 8.6l1.7-1.4C14.6 6 16 5 18 5c3.5 0 5.4 3.5 3.7 7-2.2 4.4-9.7 9-9.7 9z"/></svg> 204</button>
+          <button class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 12h8M12 8v8" stroke-linecap="round"/><circle cx="12" cy="12" r="9"/></svg> Add to collection</button>
+          <button class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/></svg> Share</button>
+          <button class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6" stroke-linecap="round"/><path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke-linecap="round" stroke-linejoin="round"/></svg> Read aloud</button>
+          <span class="spacer"></span>
+          <span class="read-count">1,204 reads</span>
+        </div>
+      </article>
+
+      <aside class="aside">
+        <div class="panel">
+          <h3>About this poem</h3>
+          <div class="kv">
+            <div class="row"><span class="k">Form</span><span class="v">Free verse</span></div>
+            <div class="row"><span class="k">Meter</span><span class="v">Unmetered</span></div>
+            <div class="row"><span class="k">Lines</span><span class="v">9</span></div>
+            <div class="row"><span class="k">Stanzas</span><span class="v">2</span></div>
+            <div class="row"><span class="k">Language</span><span class="v">English</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Tags</h3>
+          <div class="tags">
+            <span class="tag">hearth</span><span class="tag">memory</span><span class="tag">winter</span><span class="tag">ash</span><span class="tag">light</span>
+          </div>
+        </div>
+
+        <div class="panel" style="padding:0.9rem;">
+          <h3>From the collection</h3>
+          <div class="collection-card">
+            <div class="thumb" style="background:radial-gradient(ellipse at 24% 18%, rgba(255,255,255,0.18), transparent 55%), linear-gradient(140deg, hsl(16 46% 58%), hsl(16 54% 38%))"></div>
+            <div class="info"><div class="t">Ember Almanac</div><div class="m">40 poems · M. Halloran</div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>More by M. Halloran</h3>
+          <div class="more-list">
+            <div class="more-item"><div class="t">The Lantern Clerk</div><div class="m">Free verse · 11 lines</div></div>
+            <div class="more-item"><div class="t">Ember Almanac</div><div class="m">Sestina · 39 lines</div></div>
+            <div class="more-item"><div class="t">Arrivals</div><div class="m">Free verse · 14 lines</div></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="next">
+      <div>
+        <div class="label">Next in Ember Almanac</div>
+        <div class="t">The Lantern Clerk</div>
+        <div class="m">Free verse · 11 lines</div>
+      </div>
+      <button class="btn btn--ghost">Next poem →</button>
+    </div>
+
+    <div class="note">
+      <strong>Poem reading concept — “Broadside.”</strong> A poem is read as <strong>verse, not a chapter</strong>: the body renders with <code>white-space: pre-line</code> so line breaks and stanza gaps are sacred, wrapped to a comfortable <code>--hw-measure</code> (~42ch), with a Playfair drop cap and generous leading. Meta is form/meter/line count (not chapter count); the side rail carries collection context and “more by this poet.” No AI imagery — the ember glow and chapbook thumb are pure CSS. Static mockup; not wired to a React island.
+    </div>
+  </div>
+</body>
+</html>

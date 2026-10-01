@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en" data-hw-theme="ember">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Poetry — “Hearth” hub concept</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Lora:ital,wght@0,400;0,500;1,400;1,500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --hw-bg: #f7f3ed;
+    --hw-bg-soft: #f1ebe2;
+    --hw-surface: #efe8dc;
+    --hw-card: #efe8dc;
+    --hw-card-2: #e8e0d2;
+    --hw-elevated: #fcfaf7;
+    --hw-panel: rgba(252, 250, 247, 0.94);
+    --hw-panel-soft: rgba(239, 232, 220, 0.82);
+    --hw-text: #211b16;
+    --hw-text-strong: #211b16;
+    --hw-text-soft: #5c564e;
+    --hw-muted: #6b645c;
+    --hw-accent: #b85c3a;
+    --hw-accent-strong: #8f4027;
+    --hw-accent-light: #c9724f;
+    --hw-accent-rgb: 184, 92, 58;
+    --hw-ambient-ember: rgba(184, 92, 58, 0.07);
+    --hw-ambient-cream: rgba(241, 235, 226, 0.72);
+    --hw-border: #e4ded4;
+    --hw-border-strong: rgba(184, 92, 58, 0.35);
+    --hw-border-subtle: rgba(33, 27, 22, 0.07);
+    --hw-success: #4f7658;
+    --hw-on-accent: #ffffff;
+    --hw-font-display: "Playfair Display", Georgia, serif;
+    --hw-font-body: Lora, Georgia, serif;
+    --hw-font-ui: "DM Sans", "Segoe UI", system-ui, sans-serif;
+    --hw-radius-sm: 8px;
+    --hw-radius-md: 12px;
+    --hw-radius-lg: 16px;
+    --hw-radius-xl: 20px;
+    --hw-radius-2xl: 24px;
+    --hw-radius-pill: 999px;
+    --hw-shadow-sm: 0 4px 14px rgba(36, 33, 29, 0.06);
+    --hw-shadow-md: 0 12px 32px rgba(36, 33, 29, 0.08);
+    --hw-shadow-lg: 0 24px 56px rgba(36, 33, 29, 0.1);
+    --hw-shadow-fire: 0 8px 24px rgba(184, 92, 58, 0.18);
+    --stage: min(1500px, 100% - 3rem);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--hw-font-body);
+    color: var(--hw-text);
+    background:
+      radial-gradient(ellipse 70% 45% at 50% -8%, var(--hw-ambient-ember), transparent 55%),
+      radial-gradient(ellipse 55% 40% at 90% 96%, rgba(184,92,58,0.04), transparent 50%),
+      radial-gradient(ellipse 50% 35% at 6% 82%, var(--hw-ambient-cream), transparent 55%),
+      linear-gradient(180deg, var(--hw-bg) 0%, var(--hw-bg-soft) 48%, var(--hw-bg) 100%);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: var(--hw-font-ui); }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0.85rem 1.5rem;
+    background: rgba(247, 243, 237, 0.82);
+    backdrop-filter: blur(14px) saturate(1.1);
+    -webkit-backdrop-filter: blur(14px) saturate(1.1);
+    border-bottom: 1px solid var(--hw-border-subtle);
+  }
+  .topbar .brand { font-family: var(--hw-font-display); font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; }
+  .topbar .brand span { color: var(--hw-accent); }
+  .topbar .crumb { font-family: var(--hw-font-ui); font-size: 0.8rem; font-weight: 600; color: var(--hw-muted); padding-left: 0.5rem; border-left: 1px solid var(--hw-border); }
+  .topbar .search-mini {
+    margin-left: auto; width: min(20rem, 34vw);
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.5rem 0.9rem; border: 1px solid var(--hw-border);
+    border-radius: var(--hw-radius-pill); background: var(--hw-elevated);
+    color: var(--hw-muted); font-family: var(--hw-font-ui); font-size: 0.85rem;
+  }
+  .topbar .avatar { width: 2rem; height: 2rem; border-radius: 50%; background: linear-gradient(140deg, var(--hw-accent-light), var(--hw-accent-strong)); color: #fff; display: grid; place-items: center; font-family: var(--hw-font-ui); font-weight: 700; font-size: 0.8rem; }
+
+  .stage { max-width: var(--stage); margin: 0 auto; padding: 1.75rem 0 4rem; }
+
+  /* ---- Hero ---- */
+  .hero { position: relative; padding: 0.5rem 0 0.25rem; }
+  .hero .ghost {
+    position: absolute; left: -0.04em; top: 0.2em; z-index: 0; pointer-events: none;
+    font-family: var(--hw-font-display); font-size: clamp(3rem, 6vw, 5.5rem); font-weight: 600; font-style: italic;
+    line-height: 0.85; letter-spacing: -0.03em; color: var(--hw-text); opacity: 0.045; white-space: nowrap;
+  }
+  .hero .kicker { position: relative; z-index: 1; font-family: var(--hw-font-ui); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.18em; color: var(--hw-accent); }
+  .hero h1 { position: relative; z-index: 1; margin: 0.4rem 0 0.5rem; font-family: var(--hw-font-display); font-weight: 600; font-size: clamp(1.9rem, 3.4vw, 3.1rem); line-height: 1.05; letter-spacing: -0.02em; max-width: 26ch; }
+  .hero h1 em { font-style: italic; color: var(--hw-accent); }
+  .hero .lede { position: relative; z-index: 1; margin: 0; max-width: 46rem; color: var(--hw-text-soft); font-size: 1.02rem; line-height: 1.55; }
+  .hero .meta-row { position: relative; z-index: 1; display: flex; align-items: center; gap: 1rem; margin-top: 1.1rem; flex-wrap: wrap; }
+  .hero .stat { display: flex; align-items: baseline; gap: 0.4rem; font-family: var(--hw-font-ui); }
+  .hero .stat b { font-size: 1.05rem; font-weight: 700; }
+  .hero .stat span { color: var(--hw-muted); font-size: 0.82rem; }
+
+  .searchbar { position: relative; z-index: 2; display: flex; align-items: center; gap: 0.75rem; margin-top: 1.4rem; max-width: 46rem; padding: 0.45rem 0.5rem 0.45rem 1.05rem; border: 1px solid var(--hw-border); border-radius: var(--hw-radius-pill); background: var(--hw-elevated); box-shadow: var(--hw-shadow-md); }
+  .searchbar svg { width: 1.1rem; height: 1.1rem; color: var(--hw-muted); flex: 0 0 auto; }
+  .searchbar input { flex: 1; min-width: 0; border: 0; background: transparent; font-family: var(--hw-font-body); font-size: 1rem; color: var(--hw-text); outline: none; }
+  .searchbar input::placeholder { color: var(--hw-muted); }
+  .searchbar kbd { font-family: var(--hw-font-ui); font-size: 0.72rem; color: var(--hw-muted); border: 1px solid var(--hw-border); border-radius: 6px; padding: 0.1rem 0.45rem; }
+  .searchbar .btn { flex: 0 0 auto; }
+
+  .btn { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.62rem 1.15rem; border-radius: var(--hw-radius-pill); font-family: var(--hw-font-ui); font-weight: 650; font-size: 0.88rem; cursor: pointer; border: 1px solid transparent; transition: transform .14s ease, box-shadow .14s ease, background .14s; }
+  .btn--primary { background: var(--hw-accent); color: var(--hw-on-accent); box-shadow: var(--hw-shadow-fire); }
+  .btn--primary:hover { background: var(--hw-accent-strong); transform: translateY(-1px); }
+  .btn--ghost { background: transparent; color: var(--hw-text); border-color: var(--hw-border); }
+  .btn--ghost:hover { border-color: var(--hw-border-strong); background: rgba(184,92,58,0.05); }
+  .btn--sm { padding: 0.45rem 0.95rem; font-size: 0.82rem; }
+
+  /* ---- Form chips (not genre chips) ---- */
+  .chips { display: flex; gap: 0.5rem; margin-top: 1.1rem; flex-wrap: wrap; }
+  .chip { padding: 0.45rem 0.95rem; border-radius: var(--hw-radius-pill); border: 1px solid var(--hw-border); background: var(--hw-elevated); color: var(--hw-text-soft); font-family: var(--hw-font-ui); font-weight: 600; font-size: 0.82rem; cursor: pointer; transition: all .14s; }
+  .chip:hover { border-color: var(--hw-border-strong); color: var(--hw-text); }
+  .chip.is-active { background: var(--hw-text); color: var(--hw-bg); border-color: var(--hw-text); }
+  .chip .count { opacity: 0.55; font-weight: 500; margin-left: 0.3rem; }
+
+  /* ---- Section ---- */
+  .section { margin-top: 2.7rem; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+  .section-head h2 { margin: 0; font-family: var(--hw-font-display); font-weight: 600; font-size: 1.5rem; letter-spacing: -0.01em; }
+  .section-head .sub { color: var(--hw-muted); font-family: var(--hw-font-ui); font-size: 0.82rem; }
+  .section-head .see-all { font-family: var(--hw-font-ui); font-size: 0.82rem; font-weight: 650; color: var(--hw-accent); }
+  .section-head .see-all:hover { text-decoration: underline; }
+
+  /* ---- Poem of the day (excerpt-first feature) ---- */
+  .featured {
+    position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(16rem, 0.95fr);
+    border: 1px solid var(--hw-border); border-radius: var(--hw-radius-2xl); overflow: hidden;
+    background: var(--hw-elevated); box-shadow: var(--hw-shadow-md);
+  }
+  .featured .wash {
+    position: absolute; inset: 0; z-index: -2;
+    background:
+      radial-gradient(ellipse 80% 90% at 14% 18%, rgba(184,92,58,0.13), transparent 55%),
+      radial-gradient(ellipse 60% 80% at 96% 92%, rgba(184,92,58,0.08), transparent 55%),
+      linear-gradient(120deg, #fbf7f1 0%, #f4ede2 55%, #f0e6d6 100%);
+  }
+  .featured .verse { padding: 2.1rem 2.2rem 1.9rem; display: flex; flex-direction: column; justify-content: center; }
+  .featured .verse .tag { align-self: flex-start; font-family: var(--hw-font-ui); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--hw-accent); border: 1px solid var(--hw-border-strong); border-radius: var(--hw-radius-pill); padding: 0.26rem 0.7rem; background: rgba(252,250,247,0.7); }
+  .featured .verse h3 { margin: 0.9rem 0 0.1rem; font-family: var(--hw-font-display); font-weight: 600; font-size: clamp(1.5rem, 2.4vw, 2.1rem); line-height: 1.1; letter-spacing: -0.01em; }
+  .featured .verse .byline { margin: 0.1rem 0 0.9rem; color: var(--hw-muted); font-family: var(--hw-font-ui); font-size: 0.85rem; }
+  .featured .verse .lines {
+    margin: 0; white-space: pre-line; font-family: var(--hw-font-body); font-style: italic;
+    font-size: clamp(1.05rem, 1.5vw, 1.28rem); line-height: 1.62; color: var(--hw-text-soft);
+  }
+  .featured .verse .cta-row { display: flex; align-items: center; gap: 0.8rem; margin-top: 1.4rem; flex-wrap: wrap; }
+  .featured .aside { padding: 2.1rem 2.2rem 1.9rem; border-left: 1px solid var(--hw-border); display: flex; flex-direction: column; justify-content: center; gap: 0.9rem; background: rgba(247,243,237,0.55); }
+  .featured .aside .row { display: flex; flex-direction: column; gap: 0.15rem; }
+  .featured .aside .row .k { font-family: var(--hw-font-ui); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--hw-muted); }
+  .featured .aside .row .v { font-size: 1rem; color: var(--hw-text); font-family: var(--hw-font-body); }
+  .featured .aside .divider { height: 1px; background: var(--hw-border); margin: 0.1rem 0; }
+  .featured .aside .quote { font-family: var(--hw-font-body); font-style: italic; color: var(--hw-text-soft); font-size: 0.95rem; line-height: 1.55; }
+
+  /* ---- Verse card (poem = excerpt, not cover) ---- */
+  .rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15.5rem, 17.5rem); gap: 1rem; overflow-x: auto; padding-bottom: 1.25rem; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .rail::-webkit-scrollbar { display: none; }
+  .rail > * { scroll-snap-align: start; }
+
+  .poem-card {
+    display: flex; flex-direction: column; gap: 0.7rem;
+    border: 1px solid var(--hw-border); border-radius: var(--hw-radius-xl);
+    background: var(--hw-elevated); padding: 1.15rem 1.2rem 1.1rem;
+    box-shadow: var(--hw-shadow-sm); cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .poem-card:hover { transform: translateY(-3px); box-shadow: var(--hw-shadow-md); border-color: var(--hw-border-strong); }
+  .poem-card .top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+  .poem-card .form { font-family: var(--hw-font-ui); font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--hw-accent); }
+  .poem-card .lines-count { font-family: var(--hw-font-ui); font-size: 0.72rem; color: var(--hw-muted); white-space: nowrap; }
+  .poem-card .excerpt {
+    white-space: pre-line; font-family: var(--hw-font-body); font-style: italic;
+    font-size: 0.98rem; line-height: 1.58; color: var(--hw-text-soft); min-height: 6.1em;
+  }
+  .poem-card .title { font-family: var(--hw-font-display); font-weight: 600; font-size: 1.12rem; line-height: 1.15; color: var(--hw-text); }
+  .poem-card .poet { font-family: var(--hw-font-ui); font-size: 0.8rem; color: var(--hw-muted); }
+  .poem-card .foot { display: flex; align-items: center; gap: 0.55rem; margin-top: auto; padding-top: 0.15rem; }
+  .poem-card .fav { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; font-family: var(--hw-font-ui); font-size: 0.78rem; color: var(--hw-muted); }
+  .poem-card .fav svg { width: 0.95rem; height: 0.95rem; }
+
+  /* ---- Collection (chapbook) card ---- */
+  .chap { display: flex; flex-direction: column; border-radius: var(--hw-radius-xl); overflow: hidden; box-shadow: var(--hw-shadow-md); cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
+  .chap:hover { transform: translateY(-3px); box-shadow: var(--hw-shadow-lg); }
+  .chap .cover { position: relative; aspect-ratio: 3 / 2; display: grid; place-items: center; isolation: isolate; color: #fff; }
+  .chap .cover .t { position: relative; z-index: 1; text-align: center; padding: 0 1.2rem; font-family: var(--hw-font-display); font-weight: 600; font-size: 1.3rem; line-height: 1.2; text-shadow: 0 2px 14px rgba(18,12,8,0.35); }
+  .chap .cover .n { position: absolute; z-index: 1; bottom: 0.85rem; left: 1rem; font-family: var(--hw-font-ui); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.85; }
+  .chap .cover .geo { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+  .chap .body { padding: 0.85rem 1rem 0.95rem; background: var(--hw-elevated); border: 1px solid var(--hw-border); border-top: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+  .chap .body .poet { font-family: var(--hw-font-ui); font-size: 0.8rem; color: var(--hw-muted); }
+  .chap .body .meta { font-family: var(--hw-font-ui); font-size: 0.74rem; color: var(--hw-muted); }
+
+  /* ---- All poems grid ---- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+
+  .note { margin-top: 3rem; padding: 0.9rem 1.1rem; border: 1px dashed var(--hw-border-strong); border-radius: var(--hw-radius-md); color: var(--hw-muted); font-family: var(--hw-font-ui); font-size: 0.8rem; line-height: 1.5; }
+
+  @media (max-width: 900px) {
+    .featured { grid-template-columns: 1fr; }
+    .featured .aside { border-left: 0; border-top: 1px solid var(--hw-border); }
+    .hero .ghost { display: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Hearth<span>write</span></div>
+    <div class="crumb">Poetry</div>
+    <div class="search-mini">⌕&nbsp; Search poems, poets, forms…</div>
+    <div class="avatar">T</div>
+  </header>
+
+  <div class="stage">
+    <section class="hero">
+      <span class="ghost">Poetry</span>
+      <div class="kicker">Poetry · 1,240 poems · 86 collections · 214 poets</div>
+      <h1>Every line gets <em>its own room.</em></h1>
+      <p class="lede">Stories live in chapters. Poems live in stanzas, line breaks, and the silence between them — so Hearthwrite gives verse a home that respects the page the way it was written.</p>
+
+      <div class="searchbar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input placeholder="Search by line, poet, or form — “what the wicks remember”" />
+        <kbd>⌘K</kbd>
+        <button class="btn btn--primary">+ Submit a poem</button>
+      </div>
+
+      <div class="chips">
+        <button class="chip is-active">All forms</button>
+        <button class="chip">Free verse <span class="count">412</span></button>
+        <button class="chip">Haiku <span class="count">188</span></button>
+        <button class="chip">Sonnet <span class="count">96</span></button>
+        <button class="chip">Villanelle <span class="count">34</span></button>
+        <button class="chip">Ghazal <span class="count">22</span></button>
+        <button class="chip">Prose poem <span class="count">71</span></button>
+        <button class="chip">Sestina <span class="count">18</span></button>
+      </div>
+    </section>
+
+    <!-- Poem of the day -->
+    <section class="section">
+      <div class="section-head">
+        <h2>Poem of the day</h2>
+        <span class="sub">Chosen by the ember — rotates daily</span>
+      </div>
+      <div class="featured">
+        <div class="wash"></div>
+        <div class="verse">
+          <span class="tag">Poem of the day</span>
+          <h3>What the Wicks Remember</h3>
+          <p class="byline">by M. Halloran · Free verse</p>
+          <blockquote class="lines">The wick forgets nothing.
+It keeps the smoke’s arithmetic,
+the shape of every moth
+that ever died for light.
+
+In the morning, ash
+spells a name in the grate.
+We sweep it up
+and call it weather.</blockquote>
+          <div class="cta-row">
+            <button class="btn btn--primary">Read the full poem</button>
+            <button class="btn btn--ghost btn--sm">♡ Save</button>
+            <button class="btn btn--ghost btn--sm">⊕ Add to collection</button>
+          </div>
+        </div>
+        <div class="aside">
+          <div class="row"><span class="k">Form</span><span class="v">Free verse</span></div>
+          <div class="row"><span class="k">Lines</span><span class="v">9 lines · 2 stanzas</span></div>
+          <div class="row"><span class="k">Read time</span><span class="v">~20 seconds</span></div>
+          <div class="divider"></div>
+          <div class="row"><span class="k">From the collection</span><span class="v">Ember Almanac</span></div>
+          <p class="quote">“Weather wearing a coat” — the poem readers saved most this week.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fresh ink rail -->
+    <section class="section">
+      <div class="section-head">
+        <h2>Fresh ink</h2>
+        <a class="see-all" href="#">See all new poems →</a>
+      </div>
+      <div class="rail">
+        <div class="poem-card">
+          <div class="top"><span class="form">Haiku</span><span class="lines-count">3 lines</span></div>
+          <div class="excerpt">low tide leaves the quay
+a ledger of wet stones —
+someone counts the rain</div>
+          <div class="title">Harbor, Low Tide</div>
+          <div class="poet">by R. Sable</div>
+          <div class="foot"><span class="fav">♡ 128</span></div>
+        </div>
+        <div class="poem-card">
+          <div class="top"><span class="form">Lyric</span><span class="lines-count">4 lines</span></div>
+          <div class="excerpt">Give me the dry branch,
+the splinter, the twist of birch bark —
+I will make you a morning
+from what the storm left.</div>
+          <div class="title">Kindling</div>
+          <div class="poet">by I. Vale</div>
+          <div class="foot"><span class="fav">♡ 96</span></div>
+        </div>
+        <div class="poem-card">
+          <div class="top"><span class="form">Free verse</span><span class="lines-count">11 lines</span></div>
+          <div class="excerpt">He trims the flame to a coin,
+slides it into its cage of glass,
+and signs the log in ink
+the color of a closed sea.</div>
+          <div class="title">The Lantern Clerk</div>
+          <div class="poet">by M. Halloran</div>
+          <div class="foot"><span class="fav">♡ 204</span></div>
+        </div>
+        <div class="poem-card">
+          <div class="top"><span class="form">Prose poem</span><span class="lines-count">4 lines</span></div>
+          <div class="excerpt">Rain counts the roofs of the harbor town,
+one by one, like a debt
+the sky means to keep paying.</div>
+          <div class="title">Rain Counts</div>
+          <div class="poet">by A. Fern</div>
+          <div class="foot"><span class="fav">♡ 71</span></div>
+        </div>
+        <div class="poem-card">
+          <div class="top"><span class="form">Ballad</span><span class="lines-count">4 lines</span></div>
+          <div class="excerpt">I kept the candle at the sill
+for the ship that did not come;
+the wax burned down to a coin,
+and the coin burned down to none.</div>
+          <div class="title">Vigil</div>
+          <div class="poet">by R. Sable</div>
+          <div class="foot"><span class="fav">♡ 143</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collections rail -->
+    <section class="section">
+      <div class="section-head">
+        <h2>Collections</h2>
+        <span class="sub">Chapbooks, not novels</span>
+      </div>
+      <div class="rail">
+        <div class="chap">
+          <div class="cover">
+            <div class="geo" style="background:radial-gradient(ellipse at 24% 18%, rgba(255,255,255,0.18), transparent 55%), linear-gradient(140deg, hsl(16 46% 58%), hsl(16 54% 38%))"></div>
+            <div class="t">Ember Almanac</div>
+            <div class="n">40 poems · M. Halloran</div>
+          </div>
+          <div class="body"><span class="poet">M. Halloran</span><span class="meta">A year marked in seed and cinder.</span></div>
+        </div>
+        <div class="chap">
+          <div class="cover">
+            <div class="geo" style="background:radial-gradient(ellipse at 76% 22%, rgba(255,255,255,0.16), transparent 55%), linear-gradient(140deg, hsl(210 34% 54%), hsl(214 40% 34%))"></div>
+            <div class="t">Salt &amp; Quiet</div>
+            <div class="n">28 poems · R. Sable</div>
+          </div>
+          <div class="body"><span class="poet">R. Sable</span><span class="meta">Coastline verse and tide tables.</span></div>
+        </div>
+        <div class="chap">
+          <div class="cover">
+            <div class="geo" style="background:radial-gradient(ellipse at 30% 80%, rgba(255,255,255,0.14), transparent 55%), linear-gradient(140deg, hsl(170 40% 50%), hsl(170 46% 32%))"></div>
+            <div class="t">Green Roofs</div>
+            <div class="n">22 poems · A. Fern</div>
+          </div>
+          <div class="body"><span class="poet">A. Fern</span><span class="meta">Small seasons under the eaves.</span></div>
+        </div>
+        <div class="chap">
+          <div class="cover">
+            <div class="geo" style="background:radial-gradient(ellipse at 70% 20%, rgba(255,255,255,0.16), transparent 55%), linear-gradient(140deg, hsl(40 48% 54%), hsl(40 52% 36%))"></div>
+            <div class="t">Vigils &amp; Wicks</div>
+            <div class="n">16 poems · I. Vale</div>
+          </div>
+          <div class="body"><span class="poet">I. Vale</span><span class="meta">Lyrics for the long dark.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- All poems grid -->
+    <section class="section">
+      <div class="section-head">
+        <h2>All poems</h2>
+        <div class="chips" style="margin:0">
+          <button class="chip is-active">Recent</button>
+          <button class="chip">Most read</button>
+          <button class="chip">Most saved</button>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="poem-card">
+          <div class="top"><span class="form">Villanelle</span><span class="lines-count">19 lines</span></div>
+          <div class="excerpt">The marsh keeps its salt in the open,
+white on the staves of the old pier.
+Quiet, too, is a thing you can keep —</div>
+          <div class="title">Salt &amp; Quiet</div>
+          <div class="poet">by R. Sable</div>
+          <div class="foot"><span class="fav">♡ 118</span></div>
+        </div>
+        <div class="poem-card">
+          <div class="top"><span class="form">Sestina</span><span class="lines-count">39 lines</span></div>
+          <div class="excerpt">Mark the year in embers:
+what the hearth forgave,
+what the ash remembered.
+All of it, seed and cinder,</div>
+          <div class="title">Ember Almanac</div>
+          <div class="poet">by M. Halloran</div>
+          <div class="foot"><span class="fav">♡ 87</span></div>
+        </div>
+        <div class="poem-card">
+          <div class="top"><span class="form">Ghazal</span><span class="lines-count">12 lines</span></div>
+          <div class="excerpt">The door was left ajar, love,
+in a house made of tide.
+Come back by the low road, love,
+where the lamps are lit wide.</div>
+          <div class="title">House Made of Tide</div>
+          <div class="poet">by N. Ashur</div>
+          <div class="foot"><span class="fav">♡ 66</span></div>
+        </div>
+        <div class="poem-card">
+          <div class="top"><span class="form">Free verse</span><span class="lines-count">14 lines</span></div>
+          <div class="excerpt">All arrivals keep a ledger:
+the gull’s shadow on the roof,
+the mail that never came,
+the one lamp that stayed lit.</div>
+          <div class="title">Arrivals</div>
+          <div class="poet">by A. Fern</div>
+          <div class="foot"><span class="fav">♡ 92</span></div>
+        </div>
+        <div class="poem-card">
+          <div class="top"><span class="form">Haiku</span><span class="lines-count">3 lines</span></div>
+          <div class="excerpt">evening snow, the stove
+counts its own embers —
+a cup cools on the sill</div>
+          <div class="title">Winter Count</div>
+          <div class="poet">by I. Vale</div>
+          <div class="foot"><span class="fav">♡ 74</span></div>
+        </div>
+        <div class="poem-card">
+          <div class="top"><span class="form">Sonnet</span><span class="lines-count">14 lines</span></div>
+          <div class="excerpt">If I could fold the dark into a page
+and press it like a flower gone to seed,
+I’d keep the kindling of a colder age
+and warm the words a later reader needs.</div>
+          <div class="title">To the Late Reader</div>
+          <div class="poet">by R. Sable</div>
+          <div class="foot"><span class="fav">♡ 151</span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="note">
+      <strong>Poetry hub concept — “Hearth.”</strong> The key move versus story discovery: poems are presented <strong>excerpt-first</strong> — the card body is the verse itself with line breaks preserved (<code>white-space: pre-line</code>), not a 2:3 cover. Metadata is <strong>form + line count</strong> instead of genre + chapter count; collections are thin <strong>chapbooks</strong>, not novel spines. No AI imagery — every visual is CSS gradients + geometry. Static mockup; not wired to a React island.
+    </div>
+  </div>
+</body>
+</html>
