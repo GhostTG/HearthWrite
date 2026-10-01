@@ -1,0 +1,82 @@
+name: HearthWrite Import Live Smoke
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Daily 07:30 UTC — fetches the live-corpus URLs and asserts metadata.
+    - cron: '30 7 * * *'
+
+jobs:
+  live-smoke:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: hearthwrite_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      HW_TEST_DB_NAME: hearthwrite_tests
+      HW_TEST_DB_USER: root
+      HW_TEST_DB_PASSWORD: ''
+      HW_TEST_DB_HOST: 127.0.0.1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, mbstring, zip, dom, xml, simplexml, tokenizer
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Resolve WordPress version from wp-phpunit
+        id: wp
+        run: |
+          set -euo pipefail
+          version=$(php -r '
+            $lock = json_decode(file_get_contents("composer.lock"), true);
+            foreach ($lock["packages-dev"] as $p) {
+              if ($p["name"] === "wp-phpunit/wp-phpunit") { echo ltrim($p["version"], "v"); }
+            }
+          ')
+          if [ -z "$version" ]; then
+            echo "::error::Could not resolve wp-phpunit version from composer.lock"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch WordPress core
+        run: |
+          set -euo pipefail
+          version="${{ steps.wp.outputs.version }}"
+          curl -sSL -o /tmp/wordpress.tar.gz "https://wordpress.org/wordpress-${version}.tar.gz"
+          tar -xzf /tmp/wordpress.tar.gz -C /tmp
+          rsync -a --exclude 'wp-content' /tmp/wordpress/ ./
+          test -f wp-settings.php || { echo "::error::WordPress core missing after extract"; exit 1; }
+
+      - name: Run live corpus smoke
+        run: vendor/bin/phpunit -c phpunit-integration.xml.dist --group live
+
+      - name: Upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: import-live-smoke-report
+          path: infra/reports/
+          if-no-files-found: ignore
+          retention-days: 7

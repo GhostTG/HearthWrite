@@ -36,7 +36,7 @@ Then use the Recraft MCP (`user-recraft`):
 - Interactive UI stays modern glass/matte product chrome — not aged parchment / wax seals
 - Prefer geometric or clean graphic assets that compose with CSS tokens over painterly full-bleed washes unless the user asks otherwise
 
-Legacy Recraft prompt notes in `docs/art-direction.md` are **historical only**.
+Legacy Recraft prompt notes (former `docs/art-direction.md`) were removed.
 
 ## Scope
 

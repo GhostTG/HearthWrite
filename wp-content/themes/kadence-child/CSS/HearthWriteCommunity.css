@@ -3238,7 +3238,7 @@ html.hw-community-members-open {
   color: var(--hw-cex-muted);
 }
 
-/* Space / thread heroes — same Hearth Wash language */
+/* Space / thread heroes */
 .hw-community--space .hw-community__hero,
 .hw-community--polished .hw-community__hero {
   border-radius: 18px;

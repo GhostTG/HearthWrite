@@ -90,7 +90,7 @@ Sidebars hide at `max-width: 1180px`. Bottom actions are two columns until **640
 
 ### Rankings
 
-`/rankings/` 301s to Collections (`PHP/HearthWriteRankings.php`). `HearthWriteRankings.css` is not enqueued (`docs/css-system.md`).
+`/rankings/` 301s to Collections (`PHP/HearthWriteRankings.php`).
 
 `CollectionsApp` swaps in `CollectionsPhone` when `usePhone()` is true (≤720). That view is a two-column tile grid (`collections-phone.css`, `grid-template-columns: 1fr 1fr`) and a full-width list. Desktop shelves and the genre spotlight are not rendered. No comp.
 

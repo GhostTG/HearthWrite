@@ -22,58 +22,16 @@ if (!function_exists('hw_profile_banner_asset_url')) {
 
 if (!function_exists('hw_profile_banner_presets')) {
     /**
-     * Curated Hearth Wash banner plates (theme assets).
+     * Curated banner presets (theme assets).
+     *
+     * The retired Hearth Wash watercolor plates were removed, so the preset
+     * gallery is intentionally empty until a replacement plate set is locked.
+     * Custom uploads remain available.
      *
      * @return array<string,array{label:string,url:string}>
      */
     function hw_profile_banner_presets() {
-        $candidates = [
-            'rain-window' => [
-                'label' => __('Rainy window', 'default'),
-                'path' => 'assets/communities/hw-room-wash-rain-window.webp',
-            ],
-            'hearth-study' => [
-                'label' => __('Lantern study', 'default'),
-                'path' => 'assets/communities/hw-room-wash-hearth-study.webp',
-            ],
-            'cafe-corner' => [
-                'label' => __('Café corner', 'default'),
-                'path' => 'assets/communities/hw-room-wash-cafe-corner.webp',
-            ],
-            'garden-dusk' => [
-                'label' => __('Garden dusk', 'default'),
-                'path' => 'assets/communities/hw-room-wash-garden-dusk.webp',
-            ],
-            'night-desk' => [
-                'label' => __('Night desk', 'default'),
-                'path' => 'assets/communities/hw-room-wash-night-desk.webp',
-            ],
-            'shelf-glow' => [
-                'label' => __('Shelf glow', 'default'),
-                'path' => 'assets/communities/hw-room-wash-shelf-glow.webp',
-            ],
-            'hearth-hero' => [
-                'label' => __('Hearth glow', 'default'),
-                'path' => 'assets/backgrounds/hw-hearth-wash-hero-v15.png',
-            ],
-            'communities-hero' => [
-                'label' => __('Commons wash', 'default'),
-                'path' => 'assets/communities/hw-communities-hero-wash.webp',
-            ],
-        ];
-
-        $out = [];
-        foreach ($candidates as $key => $row) {
-            $url = hw_profile_banner_asset_url($row['path']);
-            if ($url === '') {
-                continue;
-            }
-            $out[$key] = [
-                'label' => (string) $row['label'],
-                'url' => $url,
-            ];
-        }
-        return $out;
+        return [];
     }
 }
 
@@ -439,7 +397,7 @@ if (!function_exists('hw_profile_render_banner_customize_fieldset')) {
         ?>
         <fieldset class="hw-profile__banner-fieldset" data-hw-profile-banner-customize>
             <legend><?php esc_html_e('Profile banner', 'default'); ?></legend>
-            <p class="hw-profile__hint"><?php esc_html_e('Atmosphere behind your hero. Presets use Hearth Wash art from the theme.', 'default'); ?></p>
+            <p class="hw-profile__hint"><?php esc_html_e('Atmosphere behind your hero. Choose a preset or upload your own banner.', 'default'); ?></p>
 
             <input type="hidden" name="banner_source" value="<?php echo esc_attr($source === 'legacy' ? 'upload' : $source); ?>" data-hw-banner-source />
             <input type="hidden" name="banner_preset" value="<?php echo esc_attr($active_preset); ?>" data-hw-banner-preset />

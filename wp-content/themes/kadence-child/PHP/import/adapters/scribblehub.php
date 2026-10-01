@@ -59,7 +59,7 @@ if (!function_exists('hw_import_url_sh_parse_series')) {
         $seen = [];
         $order = 0;
         $max = hw_import_url_max_chapters();
-        $links = $xp->query('//div[contains(@class,"toc_") or contains(@id,"toc")]//a[contains(@href,"/read/")] | //a[contains(@href,"/read/") and contains(@href,"/chapter/")]');
+        $links = $xp->query('//div[contains(@class,"toc_") or contains(@id,"toc")]//a[contains(@href,"/read/")] | //a[contains(@href,"/read/") and contains(@href,"/chapter/")]' . hw_import_url_chrome_ancestors());
         if ($links) {
             foreach ($links as $a) {
                 if (!($a instanceof DOMElement)) {

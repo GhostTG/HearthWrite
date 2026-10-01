@@ -33,7 +33,6 @@ Read relevant files before implementing or debugging.
 | [docs/frontend-architecture.md](docs/frontend-architecture.md) | React islands, Vite bridge, flags |
 | [docs/frontend-catalog.md](docs/frontend-catalog.md) | Tokens, type, sections, DTOs |
 | [docs/visual-object-system.md](docs/visual-object-system.md) | Procedural 2.5D books/shelf object system |
-| [docs/art-direction.md](docs/art-direction.md) | **Retired** — historical Hearth Wash notes only |
 | [docs/monetization-system.md](docs/monetization-system.md) | Monetization (Wallet `/wallet/`, Premium `/premium/`, Stripe, immersive ads) |
 | [docs/author-dashboard.md](docs/author-dashboard.md) | Author dashboard |
 | [docs/writing-tree.md](docs/writing-tree.md) | Writing tree |
@@ -85,7 +84,7 @@ Read the skill file when the task matches:
 
 Supporting reference: [hearthwrite-reference.md](.cursor/skills/debug-wordpress-interaction-issues/hearthwrite-reference.md)
 
-**UI precedence:** [Hearthwrite-Design-Precedence.mdc](.cursor/rules/Hearthwrite-Design-Precedence.mdc) — brand/CSS locks beat generic frontend skill defaults (Hearth Wash retired).
+**UI precedence:** [Hearthwrite-Design-Precedence.mdc](.cursor/rules/Hearthwrite-Design-Precedence.mdc) — brand/CSS locks beat generic frontend skill defaults.
 
 ## Subagents (`.cursor/agents/`)
 

@@ -44,6 +44,20 @@ export default defineConfig({
         library: path.resolve(dirname, "src/islands/library/main.tsx"),
         "story-manager": path.resolve(dirname, "src/islands/story-manager/main.tsx"),
       },
+      output: {
+        // Stable, cacheable vendor chunks. React/react-dom are shared across all
+        // nine islands; tiptap (and its ProseMirror core) is heavy and only used
+        // by story-manager, so isolating it keeps editor edits from re-downloading
+        // the rest of the shared runtime.
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (id.includes("@tiptap") || id.includes("prosemirror")) return "tiptap";
+          if (id.includes("node_modules/react") || id.includes("node_modules/scheduler")) {
+            return "react";
+          }
+          return "vendor";
+        },
+      },
     },
   },
   test: {

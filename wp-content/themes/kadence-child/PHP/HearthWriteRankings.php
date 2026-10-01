@@ -1,7 +1,6 @@
 <?php
 /**
  * Rankings scoring helpers (Collections React + snapshots) and `/rankings/` 301.
- * Retired podium HTML lives in HearthWriteRankingsRender.php (not auto-loaded).
  *
  * Shortcode: [hearthwrite_rankings]
  */
@@ -421,9 +420,6 @@ add_filter('body_class', static function ($classes) {
     if (hw_rankings_is_board_page()) {
         $classes[] = 'hw-rk-page';
         $classes[] = 'hw-hide-entry-title';
-        if (function_exists('hw_rankings_hearth_wash_enabled') && hw_rankings_hearth_wash_enabled()) {
-            $classes[] = 'hw-rk-hearth-wash';
-        }
     }
     return $classes;
 });
@@ -476,20 +472,3 @@ if (!function_exists('hw_rankings_ensure_page')) {
     }
 }
 
-/**
- * Retired board markup. Not auto-loaded — `/rankings/` redirects to Collections.
- */
-if (!function_exists('hw_rankings_load_render')) {
-    function hw_rankings_load_render() {
-        static $loaded = false;
-        if ($loaded || function_exists('hw_rankings_render_board')) {
-            $loaded = true;
-            return;
-        }
-        $path = __DIR__ . '/HearthWriteRankingsRender.php';
-        if (is_readable($path)) {
-            require_once $path;
-        }
-        $loaded = true;
-    }
-}

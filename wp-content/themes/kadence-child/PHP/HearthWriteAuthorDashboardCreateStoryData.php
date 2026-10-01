@@ -19,7 +19,12 @@ if (is_readable($hw_cs_import_data)) {
 
 if (!function_exists('hw_author_dashboard_create_story_url')) {
     function hw_author_dashboard_create_story_url(array $query = []) {
-        return hw_author_dashboard_panel_url('create-story', $query);
+        // hw_author_dashboard_panel_url() lives in the lazy-loaded
+        // HearthWriteAuthorDashboard.php. This file is also required by the story
+        // manager workspace without that core, so guard the call.
+        return function_exists('hw_author_dashboard_panel_url')
+            ? hw_author_dashboard_panel_url('create-story', $query)
+            : '';
     }
 }
 
@@ -432,7 +437,9 @@ if (!function_exists('hw_cs_create_story_from_payload')) {
         return [
             'ok' => true,
             'story_id' => $story_id,
-            'redirect' => hw_author_dashboard_panel_url('stories'),
+            'redirect' => function_exists('hw_author_dashboard_panel_url')
+                ? hw_author_dashboard_panel_url('stories')
+                : '',
             'message' => __('Story draft saved.', 'default'),
         ];
     }

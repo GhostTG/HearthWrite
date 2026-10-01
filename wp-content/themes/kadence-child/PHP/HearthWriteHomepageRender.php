@@ -117,9 +117,6 @@ function hw_homepage_shortcode_php($atts = []) {
         }
     }
 
-    $hearth_wash = hw_homepage_hearth_wash_enabled();
-    $hearth_wash_urls = $hearth_wash ? hw_homepage_hearth_wash_urls() : ['atmosphere' => '', 'grain' => ''];
-    $hearth_wash_active = $hearth_wash && $hearth_wash_urls['atmosphere'] !== '';
     $nav_urls = function_exists('hw_global_nav_urls') ? hw_global_nav_urls() : [];
     $explore_url = !empty($nav_urls['explore']) ? (string) $nav_urls['explore'] : home_url('/explore/');
     $studio_url = !empty($nav_urls['studio']) ? (string) $nav_urls['studio'] : home_url('/studio/');
@@ -135,7 +132,7 @@ function hw_homepage_shortcode_php($atts = []) {
     $cta_label = (string) ($cta['action_label'] ?? __('Come sit', 'default'));
 
     ob_start(); ?>
-    <div class="hw-homepage-outer<?php echo $hearth_wash_active ? ' hw-homepage-outer--hearth-wash' : ''; ?>" data-hw-homepage-outer>
+    <div class="hw-homepage-outer" data-hw-homepage-outer>
     <section class="hw-homepage-shell hw-homepage-shell--v11" data-hw-homepage>
         <section class="hw-home-welcome" aria-labelledby="hw-home-welcome-title">
             <div class="hw-home-welcome__glow" aria-hidden="true"></div>

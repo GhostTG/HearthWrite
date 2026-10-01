@@ -47,9 +47,7 @@ function hw_homepage_body_class_bleed($classes) {
         return $classes;
     }
     $classes[] = 'hw-homepage-bleed';
-    if (hw_homepage_hearth_wash_enabled()) {
-        $classes[] = 'hw-hearth-wash-home';
-    } elseif (function_exists('hw_homepage_hearth_flanks_enabled') && hw_homepage_hearth_flanks_enabled()) {
+    if (function_exists('hw_homepage_hearth_flanks_enabled') && hw_homepage_hearth_flanks_enabled()) {
         $classes[] = 'hw-hearth-flanks-home';
     }
     return $classes;
@@ -63,7 +61,6 @@ add_action('wp', static function () {
  * Homepage D2 Quiet hearth flanks (shelves L / fireplace R) — on by default for bleed homepage.
  * Off: define HW_HOME_HEARTH_FLANKS as false, or:
  *   add_filter( 'hw_homepage_hearth_flanks_enabled', '__return_false' );
- * Skipped when full Hearth Wash is enabled.
  */
 function hw_homepage_hearth_flanks_enabled() {
     if (defined('HW_HOME_HEARTH_FLANKS')) {
@@ -104,19 +101,6 @@ function hw_homepage_hearth_flanks_urls() {
 }
 
 /**
- * Homepage Hearth Wash atmosphere experiment (off by default).
- * Enable: define HW_HOME_HEARTH_WASH as true in wp-config.php, or:
- *   add_filter( 'hw_homepage_hearth_wash_enabled', '__return_true' );
- * See docs/art-direction.md.
- */
-function hw_homepage_hearth_wash_enabled() {
-    if (defined('HW_HOME_HEARTH_WASH')) {
-        return (bool) HW_HOME_HEARTH_WASH;
-    }
-    return (bool) apply_filters('hw_homepage_hearth_wash_enabled', false);
-}
-
-/**
  * React homepage island (on by default). Disable:
  *   define('HW_HOMEPAGE_REACT', false);
  * QA: ?hw_ui=php forces PHP fallback; ?hw_ui=react forces the island
@@ -132,43 +116,6 @@ if (!function_exists('hw_homepage_react_enabled')) {
         }
         return (bool) apply_filters('hw_homepage_react_enabled', true);
     }
-}
-
-/**
- * Resolved atmosphere + grain URLs for homepage wash layers (empty if missing).
- *
- * @return array{atmosphere:string,grain:string}
- */
-function hw_homepage_hearth_wash_urls() {
-    static $cached = null;
-    if ($cached !== null) {
-        return $cached;
-    }
-    $base = trailingslashit(get_stylesheet_directory());
-    $uri_base = trailingslashit(get_stylesheet_directory_uri());
-    $pick = static function (array $rels) use ($base, $uri_base) {
-        foreach ($rels as $rel) {
-            $rel = ltrim((string) $rel, '/');
-            $path = $base . $rel;
-            if (!is_readable($path)) {
-                continue;
-            }
-            return $uri_base . $rel . '?v=' . rawurlencode((string) filemtime($path));
-        }
-        return '';
-    };
-    $cached = [
-        'atmosphere' => $pick([
-            'assets/backgrounds/hw-hearth-wash-hero-v15.png',
-            'assets/backgrounds/hw-hearth-wash-hero-v14.png',
-            'assets/backgrounds/hw-home-atmosphere-watercolor-v13b-ember-a.webp',
-            'assets/backgrounds/hw-home-atmosphere-watercolor-v12-wide.png',
-        ]),
-        'grain' => $pick([
-            'assets/backgrounds/hw-home-watercolor-grain-ember-v13c.webp',
-        ]),
-    ];
-    return $cached;
 }
 
 /**

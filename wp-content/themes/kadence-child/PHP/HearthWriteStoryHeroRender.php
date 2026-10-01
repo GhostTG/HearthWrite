@@ -1035,7 +1035,8 @@ function hw_story_hero_shortcode_html($atts = []) {
                     <p class="hw-toc-total-line"><strong data-hw-toc-chapter-total><?php echo esc_html(number_format_i18n($toc_total_chapters)); ?></strong> <?php echo esc_html(_n('chapter', 'chapters', $toc_total_chapters, 'default')); ?></p>
                     <?php
 
-                    $render_chapter = function ($row) { ?>
+                    $render_chapter = function ($row) {
+                        $state = $row['read_state'] ?? 'unread'; ?>
                         <article
                             class="hw-chapter-item"
                             data-title="<?php echo esc_attr($row['title_search']); ?>"
@@ -1055,11 +1056,11 @@ function hw_story_hero_shortcode_html($atts = []) {
                                     </span>
                                 </span>
                             </a>
-                            <span class="hw-chapter-read-state hw-chapter-read-state-<?php echo esc_attr($row['read_state']); ?>">
+                            <span class="hw-chapter-read-state hw-chapter-read-state-<?php echo esc_attr($state); ?>">
                                 <?php
-                                echo $row['read_state'] === 'last_read'
+                                echo $state === 'last_read'
                                     ? 'Last Read'
-                                    : ($row['read_state'] === 'read' ? 'Read' : 'Unread');
+                                    : ($state === 'read' ? 'Read' : 'Unread');
                                 ?>
                             </span>
                             <span

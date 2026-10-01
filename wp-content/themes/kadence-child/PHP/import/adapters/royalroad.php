@@ -94,7 +94,7 @@ if (!function_exists('hw_import_url_rr_parse_fiction')) {
             }
         }
         if (!$link_nodes) {
-            $found = $xp->query('//a[contains(@href,"/fiction/") and contains(@href,"/chapter/")]');
+            $found = $xp->query('//a[contains(@href,"/fiction/") and contains(@href,"/chapter/")]' . hw_import_url_chrome_ancestors());
             if ($found) {
                 foreach ($found as $node) {
                     $link_nodes[] = $node;

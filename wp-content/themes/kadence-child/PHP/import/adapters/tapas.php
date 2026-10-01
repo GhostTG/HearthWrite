@@ -42,7 +42,7 @@ if (!function_exists('hw_import_url_tapas_parse_fiction')) {
         $seen = [];
         $order = 0;
         $max = hw_import_url_max_chapters();
-        $links = $xp->query('//*[contains(@class,"episode-list") or contains(@class,"chapter-list") or @id="episode-list"]//a[@href] | //a[contains(@href,"/episode/") or contains(@href,"/chapter/")]');
+        $links = $xp->query('//*[contains(@class,"episode-list") or contains(@class,"chapter-list") or @id="episode-list"]//a[@href] | //a[contains(@href,"/episode/") or contains(@href,"/chapter/")]' . hw_import_url_chrome_ancestors());
         if ($links) {
             foreach ($links as $a) {
                 if (!($a instanceof DOMElement)) {

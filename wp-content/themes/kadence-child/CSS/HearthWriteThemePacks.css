@@ -246,18 +246,13 @@ html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-genre-spotlight__aside, h
   background-color: var(--hw-stage-floor);
 }
 
-/* Cinder atmosphere — keep ember heat on legacy wash plates */
-html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-hearth-wash-home .hw-hearth-wash__plate, html[data-hw-theme="cinder"] body.hw-hearth-wash-home .hw-hearth-wash__plate,
-html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-hearth-wash-home .hw-hearth-wash__flank, html[data-hw-theme="cinder"] body.hw-hearth-wash-home .hw-hearth-wash__flank,
-html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-hearth-flanks-home .hw-hearth-flanks__plate, html[data-hw-theme="cinder"] body.hw-hearth-flanks-home .hw-hearth-flanks__plate,
-html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-rk-hearth-wash .hw-rk-page-wash__plate, html[data-hw-theme="cinder"] body.hw-rk-hearth-wash .hw-rk-page-wash__plate {
+/* Cinder atmosphere — keep ember heat on hearth flanks */
+html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-hearth-flanks-home .hw-hearth-flanks__plate, html[data-hw-theme="cinder"] body.hw-hearth-flanks-home .hw-hearth-flanks__plate {
   filter: saturate(0.9) brightness(0.78) contrast(1.05) !important;
   opacity: 0.48;
 }
 
-html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-hearth-wash-home .hw-hearth-wash__veil, html[data-hw-theme="cinder"] body.hw-hearth-wash-home .hw-hearth-wash__veil,
-html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-hearth-flanks-home .hw-hearth-flanks__veil, html[data-hw-theme="cinder"] body.hw-hearth-flanks-home .hw-hearth-flanks__veil,
-html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-rk-hearth-wash .hw-rk-page-wash__veil, html[data-hw-theme="cinder"] body.hw-rk-hearth-wash .hw-rk-page-wash__veil {
+html[data-hw-theme="ember"][data-hw-scheme="dark"] body.hw-hearth-flanks-home .hw-hearth-flanks__veil, html[data-hw-theme="cinder"] body.hw-hearth-flanks-home .hw-hearth-flanks__veil {
   background:
     radial-gradient(ellipse 60% 72% at 50% 40%, rgba(22, 15, 12, 0.82) 0%, rgba(22, 15, 12, 0.5) 48%, transparent 78%),
     linear-gradient(90deg,
@@ -409,17 +404,12 @@ html[data-hw-theme="midnight"]:not([data-hw-scheme="light"]) {
 }
 
 /* Atmosphere — cool cast on plates; veil stays black-heavy */
-html[data-hw-theme="midnight"]:not([data-hw-scheme="light"]) body.hw-hearth-wash-home .hw-hearth-wash__plate,
-html[data-hw-theme="midnight"]:not([data-hw-scheme="light"]) body.hw-hearth-wash-home .hw-hearth-wash__flank,
-html[data-hw-theme="midnight"]:not([data-hw-scheme="light"]) body.hw-hearth-flanks-home .hw-hearth-flanks__plate,
-html[data-hw-theme="midnight"]:not([data-hw-scheme="light"]) body.hw-rk-hearth-wash .hw-rk-page-wash__plate {
+html[data-hw-theme="midnight"]:not([data-hw-scheme="light"]) body.hw-hearth-flanks-home .hw-hearth-flanks__plate {
   filter: saturate(0.28) brightness(0.62) hue-rotate(190deg) contrast(1.12) grayscale(0.15) !important;
   opacity: 0.42;
 }
 
-html[data-hw-theme="midnight"]:not([data-hw-scheme="light"]) body.hw-hearth-wash-home .hw-hearth-wash__veil,
-html[data-hw-theme="midnight"]:not([data-hw-scheme="light"]) body.hw-hearth-flanks-home .hw-hearth-flanks__veil,
-html[data-hw-theme="midnight"]:not([data-hw-scheme="light"]) body.hw-rk-hearth-wash .hw-rk-page-wash__veil {
+html[data-hw-theme="midnight"]:not([data-hw-scheme="light"]) body.hw-hearth-flanks-home .hw-hearth-flanks__veil {
   background:
     radial-gradient(ellipse 62% 74% at 50% 42%, rgba(5, 5, 6, 0.88) 0%, rgba(5, 5, 6, 0.58) 46%, transparent 78%),
     linear-gradient(90deg,
@@ -570,17 +560,12 @@ html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) {
 }
 
 /* Parchment atmosphere — soft brass tip, dark center */
-html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) body.hw-hearth-wash-home .hw-hearth-wash__plate,
-html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) body.hw-hearth-wash-home .hw-hearth-wash__flank,
-html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) body.hw-hearth-flanks-home .hw-hearth-flanks__plate,
-html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) body.hw-rk-hearth-wash .hw-rk-page-wash__plate {
+html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) body.hw-hearth-flanks-home .hw-hearth-flanks__plate {
   filter: saturate(0.65) brightness(0.88) hue-rotate(18deg) sepia(0.18) !important;
   opacity: 0.5;
 }
 
-html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) body.hw-hearth-wash-home .hw-hearth-wash__veil,
-html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) body.hw-hearth-flanks-home .hw-hearth-flanks__veil,
-html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) body.hw-rk-hearth-wash .hw-rk-page-wash__veil {
+html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) body.hw-hearth-flanks-home .hw-hearth-flanks__veil {
   background:
     radial-gradient(ellipse 58% 72% at 50% 40%, rgba(10, 9, 8, 0.78) 0%, rgba(10, 9, 8, 0.45) 48%, transparent 78%),
     linear-gradient(90deg,

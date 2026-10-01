@@ -460,6 +460,38 @@ if (!function_exists('hw_import_parse_text')) {
     }
 }
 
+if (!function_exists('hw_import_normalize_encoding')) {
+    /**
+     * Normalize raw document bytes to UTF-8, handling BOMs and common encodings.
+     *
+     * - Strips a UTF-8 BOM.
+     * - Decodes UTF-16 (LE/BE) via their BOMs.
+     * - Otherwise detects among UTF-8, Windows-1252, ISO-8859-1 — preferring
+     *   Windows-1252 over ISO-8859-1 so the 0x80–0x9F range is decoded as
+     *   punctuation rather than C1 control characters.
+     *
+     * @param string $raw Raw bytes.
+     * @return string UTF-8 text.
+     */
+    function hw_import_normalize_encoding($raw) {
+        $raw = (string) $raw;
+        if ($raw === '') {
+            return $raw;
+        }
+        if (substr($raw, 0, 3) === "\xEF\xBB\xBF") {
+            return substr($raw, 3);
+        }
+        if (substr($raw, 0, 2) === "\xFF\xFE") {
+            return mb_convert_encoding(substr($raw, 2), 'UTF-8', 'UTF-16LE');
+        }
+        if (substr($raw, 0, 2) === "\xFE\xFF") {
+            return mb_convert_encoding(substr($raw, 2), 'UTF-8', 'UTF-16BE');
+        }
+        $enc = mb_detect_encoding($raw, ['UTF-8', 'Windows-1252', 'ISO-8859-1'], true);
+        return mb_convert_encoding($raw, 'UTF-8', $enc ?: 'Windows-1252');
+    }
+}
+
 /* ─── TXT / MD parser ─────────────────────────────────────────────── */
 
 if (!function_exists('hw_import_parse_txt')) {
@@ -471,7 +503,7 @@ if (!function_exists('hw_import_parse_txt')) {
             return $result;
         }
 
-        $raw = mb_convert_encoding($raw, 'UTF-8', mb_detect_encoding($raw, 'UTF-8,ISO-8859-1,Windows-1252', true) ?: 'UTF-8');
+        $raw = hw_import_normalize_encoding($raw);
         $raw = str_replace(["\r\n", "\r"], "\n", $raw);
 
         // Multi-pass chapter detection: try strict patterns first, then relaxed ones.
@@ -499,6 +531,10 @@ if (!function_exists('hw_import_parse_txt')) {
             '/^scene[ \t]+\d+(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
             // "Episode" with number
             '/^episode[ \t]+\d+(?:[ \t]*[.:)\-—–][ \t]*|[ \t]+)?.*$/mi',
+            // CJK chapter markers: 第1章, 第N話, 第N節, 第N回, 第N卷; also 章N / N章.
+            '/^第\s*[0-9〇一二三四五六七八九十百千零]+[章話節回卷][ \t]*.*$/mu',
+            '/^[0-9〇一二三四五六七八九十百千零]+[章話節回卷][ \t]*.*$/mu',
+            '/^[章話節回卷][ \t]*[0-9〇一二三四五六七八九十百千零]+[ \t]*.*$/mu',
         ];
 
         // Relaxed: short standalone lines surrounded by blank lines (likely titles)
@@ -1080,41 +1116,55 @@ if (!function_exists('hw_import_parse_epub')) {
 
             $body_html = '';
             $body_el = $body_nodes->item(0);
+
+            // Split the body into sections at heading elements (h1–h6). This
+            // supports the common EPUB layout where many chapters live inside a
+            // single XHTML spine item, not just one chapter per file.
+            $sections = [];
+            $current_title = '';
+            $current_html = '';
             foreach ($body_el->childNodes as $child) {
-                $body_html .= $ch_dom->saveHTML($child);
-            }
-
-            $body_html = hw_import_sanitize_html($body_html);
-            $plain = trim(wp_strip_all_tags($body_html));
-            if (mb_strlen($plain) < 5) {
-                continue;
-            }
-
-            $ch_title = '';
-            foreach (['h1', 'h2', 'h3'] as $htag) {
-                $headings = $ch_dom->getElementsByTagName($htag);
-                if ($headings->length > 0) {
-                    $ch_title = trim($headings->item(0)->textContent);
-                    break;
+                $is_heading = $child instanceof DOMElement
+                    && in_array(strtolower($child->tagName), ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], true);
+                if ($is_heading) {
+                    if ($current_html !== '' || $current_title !== '') {
+                        $sections[] = ['title' => $current_title, 'html' => $current_html];
+                    }
+                    $current_title = trim($child->textContent);
+                    $current_html = '';
+                    continue;
                 }
+                $current_html .= $ch_dom->saveHTML($child);
+            }
+            if ($current_html !== '' || $current_title !== '') {
+                $sections[] = ['title' => $current_title, 'html' => $current_html];
             }
 
-            $needs_review = false;
-            $review_reason = '';
-            $wc = hw_import_word_count($body_html);
-            if ($wc < 10) {
-                $needs_review = true;
-                $review_reason = __('Very short section — may be a title page, table of contents, or formatting artifact.', 'default');
-            }
-            if ($ch_title === '') {
-                $ch_title = sprintf(__('Chapter %d', 'default'), $order);
-                $needs_review = true;
-                $review_reason = $review_reason ?: __('No chapter title detected.', 'default');
-            }
+            foreach ($sections as $section) {
+                $body_html = hw_import_sanitize_html($section['html']);
+                $plain = trim(wp_strip_all_tags($body_html));
+                if (mb_strlen($plain) < 5) {
+                    continue;
+                }
 
-            $result['chapters'][] = hw_import_make_chapter($ch_title, $body_html, $order, $needs_review, $review_reason);
-            $total_wc += $wc;
-            $order++;
+                $ch_title = trim($section['title']);
+                $needs_review = false;
+                $review_reason = '';
+                $wc = hw_import_word_count($body_html);
+                if ($wc < 10) {
+                    $needs_review = true;
+                    $review_reason = __('Very short section — may be a title page, table of contents, or formatting artifact.', 'default');
+                }
+                if ($ch_title === '') {
+                    $ch_title = sprintf(__('Chapter %d', 'default'), $order);
+                    $needs_review = true;
+                    $review_reason = $review_reason ?: __('No chapter title detected.', 'default');
+                }
+
+                $result['chapters'][] = hw_import_make_chapter($ch_title, $body_html, $order, $needs_review, $review_reason);
+                $total_wc += $wc;
+                $order++;
+            }
         }
 
         $zip->close();

@@ -41,7 +41,7 @@ if (!function_exists('hw_import_url_webnovel_parse_fiction')) {
         $seen = [];
         $order = 0;
         $max = hw_import_url_max_chapters();
-        $links = $xp->query('//*[contains(@class,"chapter-item") or contains(@class,"catalog") or @id="chapterList"]//a[@href] | //a[contains(@href,"/catalog/") or contains(@href,"/r/")]');
+        $links = $xp->query('//*[contains(@class,"chapter-item") or contains(@class,"catalog") or @id="chapterList"]//a[@href] | //a[contains(@href,"/catalog/") or contains(@href,"/r/")]' . hw_import_url_chrome_ancestors());
         if ($links) {
             foreach ($links as $a) {
                 if (!($a instanceof DOMElement)) {

@@ -1,4 +1,4 @@
-/* Hearthwrite side atmosphere — legacy pillars + D2 Quiet hearth flanks + Hearth Wash. */
+/* Hearthwrite side atmosphere — D2 Quiet hearth flanks. */
 
 body.hw-homepage-bleed,
 body.hw-explore-page,
@@ -10,57 +10,10 @@ body.hw-collections-page {
   --hw-ember-bg: var(--hw-home-canvas-bg, var(--hw-canvas-bg));
 }
 
-.hw-side-pillars {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 30;
-}
-
-.hw-side-pillar {
-  position: fixed;
-  top: 0;
-  height: 100dvh;
-  /* Prior working size — do not shrink to gutter-only. */
-  width: clamp(260px, 18vw, 460px);
-  opacity: 0.94;
-  pointer-events: none;
-  object-fit: cover;
-}
-
-.hw-side-pillar--left {
-  left: 0;
-  object-position: 78% top;
-  filter: saturate(0.95) brightness(1.06);
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 55%, rgba(0, 0, 0, 0.75) 78%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 55%, rgba(0, 0, 0, 0.75) 78%, transparent 100%);
-}
-
-.hw-side-pillar--right {
-  left: auto;
-  right: 0;
-  object-position: 22% top;
-  filter: saturate(0.95) brightness(1.06);
-  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 55%, rgba(0, 0, 0, 0.75) 78%, transparent 100%);
-  mask-image: linear-gradient(to left, #000 0%, #000 55%, rgba(0, 0, 0, 0.75) 78%, transparent 100%);
-}
-
-@media (max-width: 1279px) {
-  .hw-side-pillars,
-  .hw-side-pillar {
-    display: none !important;
-  }
-}
-
 /* -------------------------------------------------------------------------
    D2 Quiet — one full-bleed plate from the chosen mockup (vivid, no doubling).
    Toggle: HW_HOME_HEARTH_FLANKS / hw_homepage_hearth_flanks_enabled.
    ------------------------------------------------------------------------- */
-body.hw-hearth-flanks-home .hw-side-pillars,
-body.hw-hearth-flanks-home .hw-side-pillar {
-  display: none !important;
-}
-
 body.hw-hearth-flanks-home .hw-hearth-flanks {
   position: fixed;
   inset: 0;
@@ -98,17 +51,6 @@ body.hw-hearth-flanks-home .hw-hearth-flanks__veil {
       color-mix(in srgb, var(--hw-bg, #0f0a08) 32%, transparent) 45%,
       color-mix(in srgb, var(--hw-bg-deep, #080504) 62%, transparent) 100%);
   mix-blend-mode: normal;
-}
-
-body.hw-hearth-flanks-home .hw-hearth-flanks__grain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: var(--hw-wash-grain);
-  background-size: 420px 420px;
-  background-repeat: repeat;
-  opacity: 0.08;
-  mix-blend-mode: overlay;
 }
 
 body.hw-hearth-flanks-home .hw-hearth-flanks__ember {
@@ -156,114 +98,6 @@ body.hw-hearth-flanks-home .hw-homepage-outer {
     right: -18%;
     top: 0;
     opacity: 0.7;
-  }
-}
-
-/* Hearth Wash — continuous cinematic plate (homepage experiment)
-   Sits behind UI (z-index 0). Opaque cards keep priority; plate + soft
-   veil kill the hard void/flank seam. */
-body.hw-hearth-wash-home .hw-side-pillars,
-body.hw-hearth-wash-home .hw-side-pillar,
-body.hw-hearth-wash-home .hw-hearth-flanks {
-  display: none !important;
-}
-
-body.hw-hearth-wash-home .hw-hearth-wash {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-}
-
-/* One room atmosphere — even pigment to the edges, soft not harsh */
-body.hw-hearth-wash-home .hw-hearth-wash__plate {
-  position: absolute;
-  inset: -8%;
-  width: 116%;
-  height: 116%;
-  object-fit: cover;
-  object-position: 50% 42%;
-  opacity: 0.62;
-  filter: saturate(1.06) brightness(0.94);
-}
-
-/* Soft center darken for UI; light warm edge hold (not ember blaze) */
-body.hw-hearth-wash-home .hw-hearth-wash__veil {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 58% 72% at 50% 40%, rgba(8, 5, 3, 0.68) 0%, rgba(8, 5, 3, 0.36) 48%, transparent 78%),
-    linear-gradient(90deg,
-      rgba(90, 48, 22, 0.18) 0%,
-      rgba(55, 30, 14, 0.1) 12%,
-      transparent 28%,
-      transparent 72%,
-      rgba(55, 30, 14, 0.1) 88%,
-      rgba(100, 52, 22, 0.2) 100%),
-    linear-gradient(180deg, rgba(10, 7, 5, 0.4) 0%, transparent 18%, transparent 78%, rgba(10, 7, 5, 0.5) 100%);
-  mix-blend-mode: normal;
-}
-
-/* Side boosts — gentle, long soft dissolves */
-body.hw-hearth-wash-home .hw-hearth-wash__flank {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  width: clamp(340px, 30vw, 600px);
-  opacity: 0.68;
-  object-fit: cover;
-  filter: saturate(1.08) brightness(1.01);
-}
-
-body.hw-hearth-wash-home .hw-hearth-wash__flank--left {
-  left: 0;
-  object-position: 8% 42%;
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 32%, rgba(0, 0, 0, 0.6) 58%, rgba(0, 0, 0, 0.2) 80%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 32%, rgba(0, 0, 0, 0.6) 58%, rgba(0, 0, 0, 0.2) 80%, transparent 100%);
-}
-
-body.hw-hearth-wash-home .hw-hearth-wash__flank--right {
-  left: auto;
-  right: 0;
-  object-position: 92% 48%;
-  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 32%, rgba(0, 0, 0, 0.6) 58%, rgba(0, 0, 0, 0.2) 80%, transparent 100%);
-  mask-image: linear-gradient(to left, #000 0%, #000 32%, rgba(0, 0, 0, 0.6) 58%, rgba(0, 0, 0, 0.2) 80%, transparent 100%);
-}
-
-body.hw-hearth-wash-home .hw-hearth-wash__grain {
-  position: absolute;
-  inset: 0;
-  background-image: var(--hw-wash-grain);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  opacity: 0.045;
-  mix-blend-mode: overlay;
-}
-
-/* Keep chrome above the wash stack */
-body.hw-hearth-wash-home .site,
-body.hw-hearth-wash-home #wrapper,
-body.hw-hearth-wash-home .site-header,
-body.hw-hearth-wash-home #masthead,
-body.hw-hearth-wash-home .hw-homepage-outer {
-  position: relative;
-  z-index: 1;
-}
-
-@media (max-width: 1279px) {
-  body.hw-hearth-wash-home .hw-hearth-wash__plate {
-    opacity: 0.42;
-    object-position: 70% 32%;
-  }
-  body.hw-hearth-wash-home .hw-hearth-wash__flank {
-    display: none;
-  }
-  body.hw-hearth-wash-home .hw-hearth-wash__veil {
-    background:
-      radial-gradient(ellipse 70% 80% at 50% 36%, rgba(8, 5, 3, 0.72) 0%, rgba(8, 5, 3, 0.4) 52%, transparent 78%),
-      linear-gradient(180deg, rgba(10, 7, 5, 0.5) 0%, transparent 22%, transparent 72%, rgba(10, 7, 5, 0.55) 100%);
   }
 }
 

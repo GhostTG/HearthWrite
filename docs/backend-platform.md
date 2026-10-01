@@ -43,7 +43,7 @@ Lazy-loaded from child (not parsed on every front request):
 - `HearthWriteGuidebookSeed.php` — admin seed bootstrap (`hw_guidebook_load_seed()`) and `tools/hw-gb-seed-refresh.php`
 - `HearthWriteGuidebookRender.php` — `/guidebook/` hub HTML, search, enqueue (`hw_guidebook_load_render()`). CPT + URLs stay in `HearthWriteGuidebook.php`
 - `HearthWriteQuestBoardRender.php` — `/job-board/` and `hw_calling_claim` (quarantine + settle hooks stay in `HearthWriteQuestBoard.php`; CallingStore stays always-loaded)
-- `HearthWriteRankingsRender.php` — retired podium HTML; not auto-loaded (`hw_rankings_load_render()` only). Scoring helpers stay in `HearthWriteRankings.php`
+- Rankings scoring helpers stay in `HearthWriteRankings.php` (the retired podium board was removed).
 - `HearthWriteProgressionRender.php` — `/profile/` and `/studio/` (icons stay in `HearthWriteProgressionIcons.php`)
 - `HearthWriteHomepageRender.php` — PHP homepage carousel HTML; loaded only when homepage React is off (`hw_homepage_load_php_render()`). Payload + React island stay in `HearthWriteHomepage.php`
 - `HearthWriteExploreRender.php` — PHP Explore filter chrome; loaded only when Explore React is off (`hw_explore_load_php_render()`). REST stays in `HearthWriteExplore.php`

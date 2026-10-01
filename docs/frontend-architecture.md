@@ -21,7 +21,7 @@ Related: [`frontend-catalog.md`](frontend-catalog.md), [`homepage-architecture.m
 - Weekly Prompt keeps `HearthWriteArena.php` + Data + Progress always loaded (homepage card, cron XP, profile/nav stats). Hub UI (`HearthWriteArenaRender.php`), AJAX, and admin screens load on `/writing-arena/`, `hw_arena_*` AJAX, and wp-admin.
 - Guidebook article seed (`HearthWriteGuidebookSeed.php`) loads on admin seed bootstrap and the CLI refresh tool — not on every front request. Hub HTML (`HearthWriteGuidebookRender.php`) loads on `/guidebook/`. CPT, `/help/` redirect, and topic URLs stay in `HearthWriteGuidebook.php`.
 - Job Board keeps quarantine, catalog, claim/settle hooks, and URLs in `HearthWriteQuestBoard.php`. Hub UI (`HearthWriteQuestBoardRender.php`) loads on `/job-board/` and `hw_calling_claim`. CallingStore stays always-loaded so discovery quarantine still sees peer claims.
-- Rankings scoring helpers (`hw_rankings_category_defs`, `hw_rankings_resolve_ids_for_category`) stay always-loaded for Collections React. Retired podium HTML (`HearthWriteRankingsRender.php`) is not auto-loaded; `/rankings/` still 301s to Collections.
+- Rankings scoring helpers (`hw_rankings_category_defs`, `hw_rankings_resolve_ids_for_category`) stay always-loaded for Collections React. `/rankings/` still 301s to Collections.
 - Progression icons (`HearthWriteProgressionIcons.php`) stay always-loaded. Seals/medals/path panels (`HearthWriteProgressionRender.php`) load on `/profile/` and `/studio/`.
 - Collection **archive** uses Homepage CSS (cards) + `HearthWriteCollectionArchive.css`. It does **not** enqueue the Collections hub sheet/JS.
 - PHP fallback HTML for React-owned hubs is lazy-loaded (`hw_*_load_php_render()`): [`HearthWriteHomepageRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepageRender.php), [`HearthWriteExploreRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteExploreRender.php), [`HearthWriteCollectionsRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCollectionsRender.php), [`HearthWriteLibraryRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteLibraryRender.php). Default-on React never parses those files. Payload/REST/archive stay always-loaded. Do not delete the fallback HTML until after a soak.
@@ -38,7 +38,7 @@ When a React island owns the page, skip the corresponding PHP sheets. Explore/Co
 
 | React flag | Skip | Keep |
 |------------|------|------|
-| `HW_HOMEPAGE_REACT` | `HearthWriteHomepage.css`, side-panel/hearth-wash markup | Shell CSS + island |
+| `HW_HOMEPAGE_REACT` | `HearthWriteHomepage.css`, side-panel/hearth-flanks markup | Shell CSS + island |
 | `HW_EXPLORE_REACT` | Homepage CSS, `HearthWriteExplore.css` / `.js` | Explore React shell + island |
 | `HW_COLLECTIONS_REACT` | Homepage CSS, Collections hub CSS/JS on the hub | Collections React shell + island; archive still uses Homepage CSS + `HearthWriteCollectionArchive.css` (not the hub sheet) |
 | `HW_COMMUNITIES_REACT` | `HearthWriteCommunity.css` + explore JS on the hub | Story Community tab; `?hw_space=` PHP rooms |

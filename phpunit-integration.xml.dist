@@ -22,6 +22,7 @@
     <groups>
         <exclude>
             <group>ms-required</group>
+            <group>live</group>
         </exclude>
     </groups>
 

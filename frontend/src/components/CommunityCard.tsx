@@ -10,8 +10,10 @@ import "./community-card.css";
 
 type CommunityCardProps = {
   community: CommunityDTO;
-  /** Featured = occupancy rail card; compact = club row. */
-  variant?: "featured" | "compact";
+  /** Featured = occupancy rail card; compact = club row; hero = full-width cinematic tile. */
+  variant?: "featured" | "compact" | "hero";
+  /** Human category label (from discovery categories) for the compact kicker / hero badge. */
+  categoryLabel?: string;
   onJoin?: (community: CommunityDTO) => void;
   onOpen?: (community: CommunityDTO) => void;
   joining?: boolean;
@@ -28,6 +30,7 @@ function formatMembers(n: number): string {
 export function CommunityCard({
   community,
   variant = "compact",
+  categoryLabel = "",
   onJoin,
   onOpen,
   joining = false,
@@ -70,6 +73,86 @@ export function CommunityCard({
     </Button>
   );
 
+  if (variant === "hero") {
+    const heroJoinControl = community.joined ? (
+      <Button variant="primary" size="small" onClick={openCommunity}>
+        Open
+      </Button>
+    ) : onJoin ? (
+      <Button
+        variant="primary"
+        size="small"
+        disabled={joining}
+        onClick={() => onJoin(community)}
+      >
+        {joining ? "Joining…" : "Join"}
+      </Button>
+    ) : (
+      <Button variant="primary" size="small" onClick={openCommunity}>
+        View
+      </Button>
+    );
+    return (
+      <article
+        className="hw-community-card hw-community-card--hero"
+        data-hw-community-id={community.id}
+      >
+        <a
+          className="hw-community-card__hero-link"
+          href={community.url}
+          aria-label={community.name}
+          onClick={(e) => {
+            if (!onOpen) return;
+            e.preventDefault();
+            onOpen(community);
+          }}
+        >
+          <span
+            className={`hw-community-card__hero-cover${
+              hasCover ? "" : " hw-community-card__hero-cover--swatch"
+            }`}
+            style={communityCoverStyle(theme, hasCover ? community.cover : undefined)}
+          >
+            <span className="hw-community-card__hero-scrim" aria-hidden="true" />
+            <span className="hw-community-card__hero-badge">
+              {categoryLabel ? `Featured · ${categoryLabel}` : "Featured"}
+            </span>
+            <span className="hw-community-card__hero-copy">
+              <Text
+                variant="title"
+                as="span"
+                className="hw-community-card__hero-title"
+              >
+                {community.name}
+              </Text>
+              {community.description ? (
+                <Text
+                  variant="body"
+                  as="span"
+                  className="hw-community-card__hero-desc"
+                >
+                  {community.description}
+                </Text>
+              ) : null}
+            </span>
+          </span>
+        </a>
+        <div className="hw-community-card__hero-foot">
+          <span className="hw-community-card__hero-meta">
+            <span>{membersLabel}</span>
+            {activeLabel ? (
+              <span className="hw-community-card__hero-live">
+                <i aria-hidden="true" />
+                {activeLabel}
+              </span>
+            ) : null}
+          </span>
+          <span className="hw-community-card__hero-join">{heroJoinControl}</span>
+        </div>
+      </article>
+    );
+  }
+
   if (!featured) {
     return (
       <article
@@ -100,6 +183,11 @@ export function CommunityCard({
             )}
           </a>
           <div className="hw-community-card__body">
+            {categoryLabel ? (
+              <Text variant="label" as="p" className="hw-community-card__category">
+                {categoryLabel}
+              </Text>
+            ) : null}
             <Text variant="title" as="h3" className="hw-community-card__title">
               <a
                 href={community.url}

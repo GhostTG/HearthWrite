@@ -666,7 +666,7 @@ function hw_recalculate_story_ratings($story_id) {
 
     hw_ratings_sync_legacy_story_meta($story_id, $breakdown, $rating_count, $recommend_count, $not_recommend_count);
 
-    if (defined('WP_DEBUG') && WP_DEBUG) {
+    if (defined('WP_DEBUG') && WP_DEBUG && $rating_count > 0) {
         error_log(sprintf('[HW ratings] story_id=%d public=%.2f raw=%.2f confidence=%.2f count=%d', $story_id, $public_score, (float) ($breakdown['overall']['raw'] ?? 0), $confidence, $rating_count));
     }
 
