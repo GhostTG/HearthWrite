@@ -38,7 +38,7 @@ if (!function_exists('hw_profile_resolve_user_id')) {
      * Resolve a target user ID from shortcode/query args, defaulting to the
      * current user. Prefers `?user=`, then `?author=` (by slug), then self.
      *
-     * @param array $atts
+     * @param array<string, mixed> $atts
      * @return int
      */
     function hw_profile_resolve_user_id($atts = []) {

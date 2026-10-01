@@ -396,7 +396,6 @@ if (!function_exists('hw_community_render_topics_panel')) {
             }
         }
 
-        $banner_url = '';
         $suggestion_total = ($is_platform && function_exists('hw_suggestions_count_topics'))
             ? hw_suggestions_count_topics($filter_tag)
             : 0;
@@ -458,16 +457,9 @@ if (!function_exists('hw_community_render_topics_panel')) {
             } else {
                 $hero_class .= ' hw-community__hero--cinema';
             }
-            if ($banner_url !== '') {
-                $hero_class .= ' has-media';
-            }
             ?>
             <header class="<?php echo esc_attr($hero_class); ?>">
-                <?php if ($banner_url !== '') : ?>
-                    <img class="hw-community__hero-media" src="<?php echo esc_url($banner_url); ?>" alt="" decoding="async" fetchpriority="high" />
-                    <div class="hw-community__hero-veil" aria-hidden="true"></div>
-                    <div class="hw-community__hero-grain" aria-hidden="true"></div>
-                <?php elseif ($compact) : ?>
+                <?php if ($compact) : ?>
                     <div class="hw-community__intro-glow" aria-hidden="true"></div>
                 <?php else : ?>
                     <div class="hw-community__hero-veil" aria-hidden="true"></div>

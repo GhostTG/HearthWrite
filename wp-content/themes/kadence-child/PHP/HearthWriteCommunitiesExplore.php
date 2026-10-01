@@ -551,7 +551,6 @@ if (!function_exists('hw_communities_render_explore_hub')) {
                         $search_blob = strtolower($term->name . ' ' . $desc . ' genre');
                         $act_ts = !empty($stats['last']) ? (string) strtotime((string) $stats['last']) : '0';
                         $space_url = hw_community_space_url('genre', $tid);
-                        $art = '';
                         $act_label = function_exists('hw_communities_hub_activity_label')
                             ? hw_communities_hub_activity_label((string) ($stats['last'] ?? ''))
                             : '';
@@ -571,9 +570,6 @@ if (!function_exists('hw_communities_render_explore_hub')) {
                             aria-label="<?php echo esc_attr(sprintf(__('Open %s community', 'default'), $term->name)); ?>"
                         >
                             <div class="hw-cex__door-art" aria-hidden="true">
-                                <?php if ($art !== '') : ?>
-                                    <img src="<?php echo esc_url($art); ?>" alt="" decoding="async" loading="lazy" />
-                                <?php endif; ?>
                                 <span class="hw-cex__door-veil"></span>
                                 <span class="hw-cex__door-ember"></span>
                             </div>

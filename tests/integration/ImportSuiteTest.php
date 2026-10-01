@@ -43,39 +43,42 @@ final class ImportSuiteTest extends HearthwriteTestCase {
         );
     }
 
-    public function test_parser_fixtures_all_pass() {
+    public function test_parser_fixtures_all_pass(): void {
         $this->assertSectionPasses(hw_import_test_run_parser_fixtures(self::$manifest, self::$theme_dir));
     }
 
-    public function test_url_adapter_fixtures_all_pass() {
+    public function test_url_adapter_fixtures_all_pass(): void {
         $this->assertSectionPasses(hw_import_test_run_url_adapters(self::$manifest, self::$theme_dir, false));
     }
 
-    public function test_publish_gate_cases_all_pass() {
+    public function test_publish_gate_cases_all_pass(): void {
         $this->assertSectionPasses(hw_import_test_run_publish_gate(self::$manifest));
     }
 
-    public function test_trust_gates_all_pass() {
+    public function test_trust_gates_all_pass(): void {
         $this->assertSectionPasses(hw_import_test_run_trust_gates());
     }
 
-    public function test_fuzzer_roundtrip_invariants_pass() {
+    public function test_fuzzer_roundtrip_invariants_pass(): void {
         $this->assertSectionPasses(hw_import_test_run_fuzzer());
     }
 
-    public function test_url_fuzzer_invariants_pass() {
+    public function test_url_fuzzer_invariants_pass(): void {
         $this->assertSectionPasses(hw_import_test_run_url_fuzzer(self::$manifest, self::$theme_dir));
     }
 
-    public function test_scale_cases_pass() {
+    public function test_scale_cases_pass(): void {
         $this->assertSectionPasses(hw_import_test_run_scale());
     }
 
-    public function test_hostile_file_cases_pass() {
+    public function test_hostile_file_cases_pass(): void {
         $this->assertSectionPasses(hw_import_test_run_hostile_files());
     }
 
-    private function assertSectionPasses(array $section) {
+    /**
+     * @param array<string, mixed> $section
+     */
+    private function assertSectionPasses(array $section): void {
         $this->assertSame(
             0,
             (int) ($section['failed'] ?? 0),
@@ -83,7 +86,10 @@ final class ImportSuiteTest extends HearthwriteTestCase {
         );
     }
 
-    private function findingsMessage(array $section) {
+    /**
+     * @param array<string, mixed> $section
+     */
+    private function findingsMessage(array $section): string {
         $msgs = [];
         foreach ((array) ($section['findings'] ?? []) as $f) {
             $msgs[] = '[' . ($f['severity'] ?? '?') . '] ' . ($f['id'] ?? '?') . ': ' . ($f['symptom'] ?? '');
