@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Live URL import corpus for --live-smoke. Metadata-only assertions (title / platform / chapter count); full prose is never committed. Each entry is fetched at test time and discarded. Prefer public-domain or CC-licensed works where possible; non-open works are acceptable here because only short metadata is stored. See live-corpus.json.example for the full platform template.",
   "entries": [
     {
@@ -25,6 +25,36 @@
         "chapter_count_min": 100,
         "quality_tier": "certified"
       }
+    },
+    {
+      "id": "live-ao3-kikofluffypants",
+      "platform": "archiveofourown",
+      "url": "https://archiveofourown.org/works/163355",
+      "source": "The Adventures of Kiko Fluffy Pants (AO3)",
+      "license": "copyright (test-only; prose not stored)",
+      "expect": {
+        "title_contains": "Kiko Fluffy Pants",
+        "chapter_count_min": 1,
+        "quality_tier": "certified"
+      }
+    },
+    {
+      "id": "live-sufficiantvelocity-pilotquest",
+      "platform": "sufficientvelocity",
+      "url": "https://forums.sufficientvelocity.com/threads/8440/threadmarks",
+      "source": "Pilot Quest (Sufficient Velocity)",
+      "license": "copyright (test-only; prose not stored)",
+      "expect": {
+        "title_contains": "Pilot Quest",
+        "chapter_count_min": 1,
+        "quality_tier": "certified"
+      }
     }
+  ],
+  "_notes": [
+    "Patreon is 'assisted' tier and returns no chapters (export/paste guidance only) — not a live-fetch target; leave it out of the corpus.",
+    "Some hosts (RoyalRoad, ScribbleHub, FanFiction.net, SpaceBattles) sit behind Cloudflare/bot challenges; a blocked fetch is reported as a warning, not a failure.",
+    "Tapas is JS-rendered: the fiction page returns no static episode links, so a raw HTML fetch finds zero chapters. Tapas URL import needs a rendered-page source or API before it can join the live corpus.",
+    "Wattpad, Inkitt, and WebNovel are not yet in the corpus (challenge-gated or unstable URLs); add verified, stable story URLs per live-corpus.json.example."
   ]
 }
