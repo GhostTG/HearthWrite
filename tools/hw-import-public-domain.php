@@ -563,13 +563,10 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
         }
 
         $title = $heading_text;
-        if (!empty($body_lines) && hw_pd_is_subtitle($body_lines[0])
-            && ($title_norm === '' || strtolower(trim($body_lines[0], " .")) !== $title_norm)) {
-            $title = $title . ' — ' . trim($body_lines[0]);
-            array_shift($body_lines);
-            while (!empty($body_lines) && trim($body_lines[0]) === '') {
-                array_shift($body_lines);
-            }
+        $sub = hw_pd_extract_subtitle($body_lines, $title_norm);
+        if ($sub['title'] !== '') {
+            $title = $title . ' — ' . $sub['title'];
+            $body_lines = $sub['rest'];
         }
         if ($part_prefix !== '') {
             $title = $part_prefix . ' — ' . $title;
@@ -667,23 +664,80 @@ if (!function_exists('hw_pd_is_boilerplate')) {
         return (bool) preg_match('/^(?:the end|end of|finis|contents|by\s+|illustrations?|notes?|footnotes?|index|glossary|bibliography|transcriber|transcribers?|title\s*:|author\s*:|release\s*date|language\s*:|character\s*set)/i', (string) $t);
     }
 }
-if (!function_exists('hw_pd_is_subtitle')) {
-    function hw_pd_is_subtitle($line) {
+if (!function_exists('hw_pd_is_title_line')) {
+    /**
+     * Is this a chapter-title line (as opposed to the start of prose)?
+     * True for all-caps titles ("IN WHICH PHILEAS FOGG…") and title-case titles
+     * ("The Goblins in the King's House"). False for sentence-case prose, which
+     * is lowercase-dominant after the first word and usually ends in a period.
+     */
+    function hw_pd_is_title_line($line) {
         $line = trim((string) $line);
-        if ($line === '' || mb_strlen($line) > 70 || mb_strlen($line) < 2) return false;
-        if (preg_match('/^\[/', $line)) return false; // Gutenberg "[Illustration ...]" markers
+        if ($line === '' || mb_strlen($line) > 90) return false;
+        if (preg_match('/^\[/', $line)) return false; // "[Illustration ...]" markers
         if (preg_match('/^(?:chapter|ch\.?|part|act|book|volume|vol\.?|scene|episode|prologue|epilogue|stave|letter|adventure|canto)\b/i', $line)) return false;
-        if (preg_match('/^(?:\*{3,}|-{3,}|_{3,}|={3,}|end of chapter\b|fin\b)/i', $line)) return false;
-        if (preg_match('/[.!?]["\')\]]*$/u', $line)) return false;
-        if (preg_match('/\.\s+[A-Za-z]/', $line)) return false;
-        if (substr_count($line, ' ') > 8) return false;
+        if (preg_match('/^(?:\*{3,}|-{3,}|_{3,}|={3,})/', $line)) return false;
+        // Column-aligned TOC/list entry: "I  IS IT A GHOST?" / "II  THE NEW MARGARITA"
+        // (numeral + wide gap). A first-person title ("I Talk with a Tempter") uses
+        // a single space and is left alone.
+        if (preg_match('/^(?:[IVXLCDM]{1,7}|\d{1,3})\s{2,}\S/', $line)) return false;
+        // Fully-quoted line immediately after a heading is a title/epigraph,
+        // even when its casing is unusual ("I was the Flail of the Lord").
+        if (preg_match('/^["\x{201C}\x{2018}\x{00AB}]/u', $line) && preg_match('/["\x{201D}\x{2019}\x{00BB}][.?!]?$/u', $line)) return true;
+
         $words = preg_split('/\s+/', $line) ?: [];
-        if (count($words) >= 2) {
-            $lower = 0;
-            foreach ($words as $w) if ($w !== '' && preg_match('/^[a-z]/', $w)) $lower++;
-            if ($lower >= 2) return false;
+        $upper = 0; $lower = 0; $total = 0;
+        foreach ($words as $w) {
+            $w = ltrim($w, "\"'“”‘’([{«");
+            if ($w === '') continue;
+            $total++;
+            if (preg_match('/^[A-Z0-9]/', $w)) $upper++;
+            elseif (preg_match('/^[a-z]/', $w)) $lower++;
         }
+        if ($total === 0 || $upper === 0) return false;
+        if ($lower === 0) return true;                 // all-caps title (may end with punctuation)
+        if ($total > 10) return false;                 // long line reads as prose
+        if ($upper < $lower) return false;             // sentence case → prose
+        if (preg_match('/\.\s*$/', $line)) return false; // ends in a full stop → prose
         return true;
+    }
+}
+
+if (!function_exists('hw_pd_extract_subtitle')) {
+    /**
+     * Pull a chapter subtitle block off the front of body lines. The block is
+     * one or more consecutive title-like lines (all-caps titles often wrap to a
+     * second line); it ends at a blank line or at the first prose line.
+     *
+     * @param array<int,string> $body_lines lines after the heading (leading blanks already stripped)
+     * @param string $book_title_norm normalized book title (to avoid merging the book title itself)
+     * @return array{title:string,rest:array<int,string>}
+     */
+    function hw_pd_extract_subtitle(array $body_lines, $book_title_norm = '') {
+        $parts = [];
+        $idx = 0;
+        $n = count($body_lines);
+        while ($idx < $n && count($parts) < 4) {
+            $line = trim((string) $body_lines[$idx]);
+            if ($line === '') break;
+            if (!hw_pd_is_title_line($line)) break;
+            $parts[] = $line;
+            $idx++;
+        }
+        if (empty($parts)) {
+            return ['title' => '', 'rest' => $body_lines];
+        }
+        $title = trim(implode(' ', $parts));
+        // Don't merge the book's own title line (e.g. collection title pages).
+        $norm = static function ($s) { return preg_replace('/[^a-z0-9]+/', '', strtolower((string) $s)); };
+        if ($book_title_norm !== '' && $norm($title) === $book_title_norm) {
+            return ['title' => '', 'rest' => $body_lines];
+        }
+        $rest = array_slice($body_lines, $idx);
+        while (!empty($rest) && trim($rest[0]) === '') {
+            array_shift($rest);
+        }
+        return ['title' => $title, 'rest' => $rest];
     }
 }
 if (!function_exists('hw_pd_roman_to_int')) {
