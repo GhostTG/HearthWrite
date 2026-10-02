@@ -136,6 +136,21 @@ foreach ($story_ids as $sid) {
         hw_recalculate_all_story_aggregates($sid);
     }
 
+    // Backdate the attribution account so the young-account discovery delay
+    // (HW_STORY_TRUST_NEW_ACCOUNT_HOURS) does not suppress these historical
+    // public-domain authors. The books are not detected as imports
+    // (hw_create_story_mode is "fresh"), so a brand-new account would otherwise
+    // fail hw_story_discovery_eligible() and vanish from the homepage snapshot.
+    $author_id = (int) get_post_field('post_author', $sid);
+    if ($author_id > 0) {
+        global $wpdb;
+        $wpdb->update(
+            $wpdb->users,
+            ['user_registered' => '2024-01-01 00:00:00'],
+            ['ID' => $author_id]
+        );
+    }
+
     // Genre fix for the SF classics (see $hw_pd_sf_gutenberg_ids above).
     $gid = (string) get_post_meta($sid, 'hw_pd_gutenberg_id', true);
     if ($gid !== '' && in_array((int) $gid, $hw_pd_sf_gutenberg_ids, true) && taxonomy_exists('genre')) {

@@ -45,6 +45,11 @@ if (!function_exists('hw_public_branding_register')) {
     kchw_hw_require_child_php('HearthWritePublicBranding.php');
 }
 
+// Fallback registration for the Pods-backed `story` / `chapter` post types.
+// Loaded unconditionally so discovery, singular templates, and permalinks keep
+// working on hosts where Pods is absent. No-op when Pods already registers them.
+kchw_hw_require_child_php('HearthWritePostTypes.php');
+
 /**
  * Canonical child-theme module list (order matters).
  *

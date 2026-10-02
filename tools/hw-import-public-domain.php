@@ -770,6 +770,7 @@ function hw_pd_author_user($author_name) {
     }
     $existing = username_exists($slug);
     if ($existing) {
+        hw_pd_author_user_backdate((int) $existing);
         $cache[$slug] = (int) $existing;
         return $cache[$slug];
     }
@@ -786,8 +787,28 @@ function hw_pd_author_user($author_name) {
         $cache[$slug] = 0;
         return 0;
     }
+    hw_pd_author_user_backdate((int) $uid);
     $cache[$slug] = (int) $uid;
     return (int) $uid;
+}
+
+/**
+ * Backdate an attribution account so the platform's young-account discovery
+ * delay does not suppress these historical public-domain authors (they are not
+ * imports under hw_story_is_import(), so a brand-new account would otherwise
+ * keep their books off every discovery shelf for HW_STORY_TRUST_NEW_ACCOUNT_HOURS).
+ */
+function hw_pd_author_user_backdate($user_id) {
+    $user_id = (int) $user_id;
+    if ($user_id <= 0) {
+        return;
+    }
+    global $wpdb;
+    $wpdb->update(
+        $wpdb->users,
+        ['user_registered' => '2024-01-01 00:00:00'],
+        ['ID' => $user_id]
+    );
 }
 
 /**
