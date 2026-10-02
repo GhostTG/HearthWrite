@@ -392,6 +392,7 @@ function hw_story_tag_explicit_override_map() {
         'low-fantasy' => 'setting',
         'world-type' => 'setting',
         'science-fiction' => 'trope',
+        'classics' => 'theme',
     ];
 }
 

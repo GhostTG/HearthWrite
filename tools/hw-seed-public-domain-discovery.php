@@ -102,6 +102,14 @@ $zero_floats = [
     'hw_review_conversion_rate',
 ];
 
+// SF classics were imported with the label "Science-Fiction", which never
+// matched the seeded "Science Fiction" genre term (slug `science-fiction`),
+// leaving them with no genre. Re-attach the canonical genre for these Gutenberg
+// IDs (Frankenstein, The Time Machine, War of the Worlds, The Invisible Man,
+// The Island of Doctor Moreau, 20k Leagues, Flatland, The Lost World).
+$hw_pd_sf_gutenberg_ids = [84, 35, 36, 5230, 159, 164, 97, 139];
+$hw_pd_classic_baseline = defined('HW_CLASSIC_BASELINE_SCORE') ? (float) HW_CLASSIC_BASELINE_SCORE : 2.0;
+
 $seeded = 0;
 foreach ($story_ids as $sid) {
     $sid = (int) $sid;
@@ -127,6 +135,46 @@ foreach ($story_ids as $sid) {
     if (function_exists('hw_recalculate_all_story_aggregates')) {
         hw_recalculate_all_story_aggregates($sid);
     }
+
+    // Genre fix for the SF classics (see $hw_pd_sf_gutenberg_ids above).
+    $gid = (string) get_post_meta($sid, 'hw_pd_gutenberg_id', true);
+    if ($gid !== '' && in_array((int) $gid, $hw_pd_sf_gutenberg_ids, true) && taxonomy_exists('genre')) {
+        $sf_term = term_exists('science-fiction', 'genre');
+        if ($sf_term) {
+            $sf_id = (int) (is_array($sf_term) ? $sf_term['term_id'] : $sf_term);
+            wp_set_object_terms($sid, [$sf_id], 'genre', true);
+        }
+    }
+
+    // Provenance tag: "Classics".
+    if (taxonomy_exists('story_tag')) {
+        $c_term = term_exists('classics', 'story_tag');
+        if (!$c_term) {
+            $c_term = wp_insert_term('Classics', 'story_tag', ['slug' => 'classics']);
+        }
+        if (!is_wp_error($c_term)) {
+            $c_id = (int) (is_array($c_term) ? $c_term['term_id'] : $c_term);
+            wp_set_object_terms($sid, [$c_id], 'story_tag', true);
+        }
+    }
+
+    // Small, honest baseline so the books clear "score > 0" gates and interleave
+    // at the bottom of discovery lists. Real reader activity outranks these.
+    foreach ([
+        'hw_momentum_score',
+        'hw_hidden_gem_score',
+        'hw_bingeability_score',
+        'hw_fandom_score',
+        'hw_consistency_score',
+        'hw_critical_score',
+        'hw_popularity_score',
+    ] as $score_key) {
+        $cur = (float) get_post_meta($sid, $score_key, true);
+        if ($cur <= 0) {
+            update_post_meta($sid, $score_key, $hw_pd_classic_baseline);
+        }
+    }
+
     $seeded++;
 }
 

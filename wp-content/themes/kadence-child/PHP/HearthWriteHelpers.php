@@ -19,6 +19,32 @@ if (!function_exists('hw_score_to_stored')) {
     }
 }
 
+if (!defined('HW_CLASSIC_BASELINE_SCORE')) {
+    define('HW_CLASSIC_BASELINE_SCORE', 2.0);
+}
+if (!defined('HW_CLASSIC_BASELINE_POPULARITY')) {
+    define('HW_CLASSIC_BASELINE_POPULARITY', 2.0);
+}
+
+if (!function_exists('hw_story_is_classic')) {
+    /**
+     * True when a story is an imported public-domain classic (Project Gutenberg
+     * et al). Detected by the `classics` story_tag term or the import provenance
+     * meta, so it also matches older imports that predate the tag.
+     */
+    function hw_story_is_classic($story_id) {
+        $story_id = (int) $story_id;
+        if ($story_id <= 0) {
+            return false;
+        }
+        $meta = get_post_meta($story_id, 'hw_pd_gutenberg_id', true);
+        if ($meta !== '' && $meta !== null && $meta !== false) {
+            return true;
+        }
+        return has_term('classics', 'story_tag', $story_id);
+    }
+}
+
 if (!function_exists('hw_public_story_badges')) {
     /**
      * Reader-facing discovery badges (plain language, no percentile jargon).

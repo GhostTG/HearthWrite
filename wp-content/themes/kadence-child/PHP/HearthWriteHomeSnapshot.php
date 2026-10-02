@@ -178,6 +178,7 @@ function hw_home_build_snapshot_v1($force = false) {
                 'hw_recent_unique_reader_count_7d' => $recent_unique,
                 'hw_recent_open_count_7d' => $recent_open,
                 'recent_ts' => $recent_ts,
+                '_is_classic' => hw_story_is_classic($sid),
             ];
         }
 
@@ -208,6 +209,9 @@ function hw_home_build_snapshot_v1($force = false) {
 
         foreach ($rows as $sid => $meta) {
             $popularity = hw_home_compute_popularity_score($meta, $norm, $bench_pre);
+            if ($popularity <= 0 && !empty($meta['_is_classic'])) {
+                $popularity = (float) HW_CLASSIC_BASELINE_POPULARITY;
+            }
             update_post_meta($sid, 'hw_popularity_score', hw_score_to_stored($popularity));
             $rows[$sid]['hw_popularity_score'] = $popularity;
         }
@@ -243,7 +247,7 @@ function hw_home_build_snapshot_v1($force = false) {
             if ((float) $meta['hw_momentum_score'] <= 0) {
                 $trending_reasons[] = 'momentum score <= 0';
             }
-            if ($trending_ok && (float) $meta['hw_momentum_score'] > 0) {
+            if (($trending_ok || !empty($meta['_is_classic'])) && (float) $meta['hw_momentum_score'] > 0) {
                 $trend_score = !empty($sorted_for_rank)
                     && function_exists('hw_ranking_composite_for_metric_slug')
                     ? hw_ranking_composite_for_metric_slug('momentum', $rows[$sid], $sorted_for_rank)
@@ -262,7 +266,7 @@ function hw_home_build_snapshot_v1($force = false) {
             if ((float) $popularity <= 0) {
                 $popular_reasons[] = 'popularity score <= 0';
             }
-            if ($popular_ok && $popularity > 0) {
+            if (($popular_ok || !empty($meta['_is_classic'])) && $popularity > 0) {
                 $pop_sort = !empty($sorted_for_rank)
                     && function_exists('hw_ranking_composite_for_metric_slug')
                     ? hw_ranking_composite_for_metric_slug('popularity_stored', $rows[$sid], $sorted_for_rank)
