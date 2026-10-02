@@ -450,12 +450,16 @@ function hw_collections_build_snapshot_v1($force = false) {
             $pub = (int) get_post_time('U', true, $sid);
             $meta_row['_pub_ts'] = $pub;
             $meta_row['_age_days'] = $pub > 0 ? max(0, ($now_ts - $pub) / DAY_IN_SECONDS) : 9999;
+            $meta_row['_is_classic'] = hw_story_is_classic($sid);
             $rows[$sid] = $meta_row;
         }
 
         $bench_pre = function_exists('hw_ranking_build_benchmark_pack') ? hw_ranking_build_benchmark_pack($rows) : null;
         foreach ($rows as $sid => $mrow) {
             $pv = (float) hw_home_compute_popularity_score($mrow, $norm, $bench_pre);
+            if ($pv <= 0 && !empty($mrow['_is_classic'])) {
+                $pv = (float) HW_CLASSIC_BASELINE_POPULARITY;
+            }
             $rows[$sid]['hw_popularity_score'] = $pv;
             update_post_meta((int) $sid, 'hw_popularity_score', hw_score_to_stored($pv));
         }
@@ -504,7 +508,7 @@ function hw_collections_build_snapshot_v1($force = false) {
 
         $crit = [];
         foreach ($rows as $sid => $m) {
-            if ((int) $m['rating_count'] < 5 || (float) $m['rating_weighted'] < 3.2) {
+            if (empty($m['_is_classic']) && ((int) $m['rating_count'] < 5 || (float) $m['rating_weighted'] < 3.2)) {
                 continue;
             }
             $sc = (float) ($m['hw_critical_score'] ?? 0);
@@ -538,7 +542,7 @@ function hw_collections_build_snapshot_v1($force = false) {
         foreach ($rows as $sid => $m) {
             $popular_ok = ((int) $m['hw_story_unique_reader_count'] >= 25) && ((int) $m['rating_count'] >= 5);
             $pv = (float) ($m['hw_popularity_score'] ?? 0);
-            if (!$popular_ok || $pv <= 0) {
+            if ((!$popular_ok && empty($m['_is_classic'])) || $pv <= 0) {
                 continue;
             }
             $pop[] = ['id' => (int) $sid, 'score' => $sort_c('popularity_stored', $m, $sorted_for_rank)];
@@ -588,7 +592,7 @@ function hw_collections_build_snapshot_v1($force = false) {
         foreach ($rows as $sid => $m) {
             $trending_ok = ((int) $m['hw_recent_unique_reader_count_7d'] >= 5) || ((int) $m['hw_recent_open_count_7d'] >= 10);
             $mv = (float) ($m['hw_momentum_score'] ?? 0);
-            if (!$trending_ok || $mv <= 0) {
+            if ((!$trending_ok && empty($m['_is_classic'])) || $mv <= 0) {
                 continue;
             }
             $trend[] = ['id' => (int) $sid, 'score' => $sort_c('momentum', $m, $sorted_for_rank)];
