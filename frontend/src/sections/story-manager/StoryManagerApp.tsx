@@ -375,8 +375,8 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     }
     const row = payload.entities.find((item) => item.id === id);
     if (row?.entity_type === "timeline_event") {
-      // Markers belong to the map; their sheet is already open on the canvas.
-      setMode("map");
+      // Markers belong to the timeline; their sheet is already open on the canvas.
+      setMode("timeline");
       return;
     }
     setMode("records");
@@ -594,7 +594,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       />
     );
 
-  const mapSurface = (
+  const timelineSurface = (
     <StoryMapView
       canvasOnly
       chapters={chapters}
@@ -902,20 +902,30 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const overviewSurface = (
     <Overview
       storyTitle={storyTitle}
+      coverUrl={payload.story.cover_url || payload.details.cover_url || ""}
+      synopsis={payload.story.synopsis || payload.details.synopsis || ""}
       tree={payload.tree}
       chapters={chapters}
       continueChapter={payload.continue_chapter}
       lastChapterId={lastChapterId}
+      release={payload.release}
       onOpenChapter={(id) => void openChapter(id).catch(fail)}
-      onAddChapter={(title) => addChapter(title, null)}
+      onAddChapter={(title, slot) => addChapter(title, slot)}
       onMode={(next) => goMode(next)}
+      onMove={(id, target) => void moveChapterTo(id, target)}
+      onAddVolume={(title) => addVolume(title)}
+      onAddArc={(volumeId, title) => addArc(volumeId, title)}
+      onRename={(kind, id, title) => renameGroup(kind, id, title)}
+      onSchedule={(id, when) => release({ op: "set", chapter_id: String(id), schedule: when })}
+      onClearSchedule={(id) => release({ op: "clear", chapter_id: String(id) })}
+      onCadence={(everyDays, time) => release({ op: "cadence", every_days: String(everyDays), time })}
     />
   );
 
   const center = utility ? utilitySurface
     : mode === "overview" ? overviewSurface
       : mode === "outline" ? outlineSurface
-        : mode === "map" ? mapSurface
+        : mode === "timeline" ? timelineSurface
           : mode === "records" ? recordsSurface
             : writeSurface;
 
@@ -1068,7 +1078,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
               Back to {mode === "write" ? "the page" : mode === "overview" ? "overview" : DESK_MODES.find((item) => item.id === mode)?.label.toLowerCase()}
             </button>
           ) : null}
-          <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${mode === "map" && !utility ? " is-wide" : ""}`}>{center}</div>
+          <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${mode === "timeline" && !utility ? " is-wide" : ""}`}>{center}</div>
           {paperEdge}
         </main>
         {notesOpen && phone ? (

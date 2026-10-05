@@ -51,7 +51,7 @@ type StoryMapViewProps = {
   onUnlink: (linkId: number) => void | Promise<void>;
   onMigrateMarkers?: (markers: MarkerDraft[]) => void | Promise<void>;
   onSaveAxisTicks?: (ticks: AxisTick[], existingId?: number) => void | Promise<void>;
-  /** Desk Map mode: the canvas only, no section header or relations toggle. */
+  /** Desk Timeline mode: the canvas only, no section header or relations toggle. */
   canvasOnly?: boolean;
 };
 
@@ -135,7 +135,7 @@ export function StoryMapView({
     <section className={`hw-sm-map${canvasOnly ? " hw-sm-map--canvas" : ""}`}>
       {canvasOnly ? null : <div className="hw-sm-group-head">
         <div>
-          <h2>Story map</h2>
+          <h2>Timeline</h2>
           <p className="hw-sm-meta">
             {mode === "timeline"
               ? "Chronology lives on the timeline. Add points and spans on the axis; link notes when you want — they are optional."
