@@ -313,22 +313,45 @@
   color: var(--hw-accent-strong);
 }
 
-/* Laptop/desktop: cap feature cover so details/actions stay visible when the mid band is tall. */
+/* Laptop/desktop: cap feature cover (middle ground - not giant, room for excerpt+CTA). */
 @media (min-width: 981px) {
   .hw-hidden-gems__feature {
-    max-height: 18.5rem;
+    max-height: 20rem;
     align-self: center;
   }
 
   .hw-hidden-gems__feature-cover {
-    max-height: 18.5rem;
+    max-height: 20rem;
+  }
+
+  /* Keep synopsis + CTA from collapsing under thumbs/title when the slot is tight. */
+  .hw-hidden-gems__excerpt {
+    flex: 1 1 auto;
+    min-height: 2.9em;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+
+  .hw-hidden-gems__actions {
+    flex-shrink: 0;
   }
 }
 
 @media (min-width: 981px) and (max-height: 900px) {
   .hw-hidden-gems__feature,
   .hw-hidden-gems__feature-cover {
-    max-height: 14.5rem;
+    max-height: 17rem;
+  }
+
+  .hw-hidden-gems__excerpt {
+    min-height: 2.6em;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  /* Slightly denser thumbs so title/meta/excerpt/CTA fit beside the cover. */
+  .hw-hidden-gems__thumb {
+    width: 3.35rem;
   }
 }
 
