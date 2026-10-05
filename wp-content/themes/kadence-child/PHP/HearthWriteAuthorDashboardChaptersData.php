@@ -58,6 +58,7 @@ if (!function_exists('hw_ad_chapter_list_for_story')) {
                 'chapter_number' => $num > 0 ? $num : (int) $p->menu_order,
                 'excerpt' => wp_trim_words(wp_strip_all_tags((string) $p->post_content), 24),
                 'scheduled' => $p->post_status === 'future' ? get_date_from_gmt($p->post_date_gmt, 'c') : '',
+                'released_at' => $p->post_status === 'publish' && $p->post_date_gmt ? get_date_from_gmt($p->post_date_gmt, 'c') : '',
                 'created' => get_the_date('M j', $p),
                 'edit_url' => get_edit_post_link($p->ID, 'raw'),
                 'view_url' => get_permalink($p),

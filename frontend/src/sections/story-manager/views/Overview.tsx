@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { StructureTree, type MoveTarget } from "../StructureTree";
 import type { ChapterRow, StoryTree } from "../types";
-import { chapterStatusLabel, scheduleLabel } from "../format";
 import type { Slot } from "../treeOps";
 
 type OverviewProps = {
@@ -56,6 +55,7 @@ export function Overview({
   const [busy, setBusy] = useState(false);
   const [everyDays, setEveryDays] = useState(release?.every_days || 7);
   const [releaseTime, setReleaseTime] = useState(release?.time || "09:00");
+  const [scheduleEditId, setScheduleEditId] = useState<number | null>(null);
 
   function submitAdd(event: FormEvent) {
     event.preventDefault();
@@ -147,7 +147,9 @@ export function Overview({
       <section className="hw-sm-home-structure" aria-label="Structure">
         <div className="hw-sm-home-structure-head">
           <h3>Structure</h3>
-          <p className="hw-sm-home-structure-hint">Drag chapters to reorder. Open one to write.</p>
+          <p className="hw-sm-home-structure-hint">
+            Drag the grip to reorder. Open a title to write. Use Set date to schedule that chapter.
+          </p>
         </div>
         <StructureTree
           tree={tree}
@@ -159,13 +161,25 @@ export function Overview({
           onAddVolume={onAddVolume}
           onAddArc={onAddArc}
           onRename={onRename}
+          scheduleEditId={scheduleEditId}
+          onEditSchedule={(id) => setScheduleEditId((curr) => (curr === id ? null : id))}
+          onSchedule={(id, when) => {
+            onSchedule(id, when);
+            setScheduleEditId(null);
+          }}
+          onClearSchedule={(id) => {
+            onClearSchedule(id);
+            setScheduleEditId(null);
+          }}
         />
       </section>
 
       <section className="hw-sm-home-publish" aria-label="Publishing and schedule">
         <div className="hw-sm-home-structure-head">
           <h3>Publishing</h3>
-          <p className="hw-sm-home-structure-hint">Set a release rhythm, or schedule one chapter at a time.</p>
+          <p className="hw-sm-home-structure-hint">
+            Set a release rhythm for unpublished chapters. For one chapter, use Set date in Structure.
+          </p>
         </div>
         <form
           className="hw-sm-home-cadence"
@@ -174,9 +188,10 @@ export function Overview({
             onCadence(everyDays, releaseTime);
           }}
         >
-          <label>
-            Every
+          <p className="hw-sm-home-cadence-line">
+            <span className="hw-sm-home-cadence-text">Every</span>
             <input
+              className="hw-sm-home-cadence-days"
               type="number"
               min={1}
               max={90}
@@ -184,79 +199,20 @@ export function Overview({
               aria-label="Days between releases"
               onChange={(event) => setEveryDays(Number(event.target.value))}
             />
-            days
-          </label>
-          <label>
-            at
-            <input type="time" value={releaseTime} aria-label="Release time" onChange={(event) => setReleaseTime(event.target.value)} />
-          </label>
-          <button type="submit" className="hw-sm-btn">
-            Apply to unpublished
-          </button>
+            <span className="hw-sm-home-cadence-text">days at</span>
+            <input
+              className="hw-sm-home-cadence-time"
+              type="time"
+              value={releaseTime}
+              aria-label="Release time"
+              onChange={(event) => setReleaseTime(event.target.value)}
+            />
+            <button type="submit" className="hw-sm-btn hw-sm-home-cadence-apply">
+              Apply to unpublished
+            </button>
+          </p>
         </form>
-        <ul className="hw-sm-home-schedule-list">
-          {chapters.map((row) => (
-            <ScheduleRow key={row.id} row={row} onOpen={onOpenChapter} onSchedule={onSchedule} onClearSchedule={onClearSchedule} />
-          ))}
-        </ul>
       </section>
     </div>
   );
-}
-
-function ScheduleRow({
-  row,
-  onOpen,
-  onSchedule,
-  onClearSchedule,
-}: {
-  row: ChapterRow;
-  onOpen: (id: number) => void;
-  onSchedule: (id: number, when: string) => void;
-  onClearSchedule: (id: number) => void;
-}) {
-  const [when, setWhen] = useState(() => localInput(row.scheduled || ""));
-  const stamp = row.scheduled ? scheduleLabel(row.scheduled) : "";
-  return (
-    <li className="hw-sm-home-schedule-row">
-      <button type="button" className="hw-sm-home-schedule-open" onClick={() => onOpen(row.id)}>
-        <strong>{row.title || "Untitled chapter"}</strong>
-        <small>
-          {chapterStatusLabel(row.status)}
-          {stamp ? ` · ${stamp}` : ""}
-        </small>
-      </button>
-      <form
-        className="hw-sm-home-schedule-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!when) return;
-          onSchedule(row.id, when);
-        }}
-      >
-        <input
-          type="datetime-local"
-          value={when}
-          aria-label={`Release time for ${row.title || "chapter"}`}
-          onChange={(event) => setWhen(event.target.value)}
-        />
-        <button type="submit" className="hw-sm-btn">
-          Set
-        </button>
-        {row.status === "future" || row.scheduled ? (
-          <button type="button" className="hw-sm-textbtn" onClick={() => onClearSchedule(row.id)}>
-            Clear
-          </button>
-        ) : null}
-      </form>
-    </li>
-  );
-}
-
-function localInput(iso: string) {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

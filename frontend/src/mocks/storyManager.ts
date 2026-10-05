@@ -50,6 +50,8 @@ export const MOCK_STORY_MANAGER: StoryManagerPayload = {
                 purpose: "Establish the gate as a character.",
                 word_count: 2140,
                 modified_gmt: "2026-09-22 18:00:00",
+                scheduled: "",
+                released_at: "",
                 links: [{ kind: "character", id: 1, name: "Mara" }],
               },
             ],

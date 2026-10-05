@@ -53,6 +53,16 @@ export function scheduleLabel(iso: string) {
   return date.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
+/** Published → release date; future → slated date; else Unscheduled. */
+export function chapterReleaseLabel(row: { status: string; scheduled?: string; released_at?: string }) {
+  if (row.status === "publish") {
+    const when = row.released_at || row.scheduled || "";
+    return when ? `Released ${scheduleLabel(when)}` : "Published";
+  }
+  if (row.scheduled) return `Slated ${scheduleLabel(row.scheduled)}`;
+  return "Unscheduled";
+}
+
 export function publicationLabel(status: string) {
   if (status === "publish") return "Published";
   if (status === "private") return "Private";

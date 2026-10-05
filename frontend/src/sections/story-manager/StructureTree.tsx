@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { chapterStatusLabel, flattenChapters } from "./format";
+import { chapterReleaseLabel, chapterStatusLabel, flattenChapters, scheduleLabel } from "./format";
 import { neighbourMove, type Slot } from "./treeOps";
 import type { ChapterRow, StoryTree } from "./types";
 
@@ -15,9 +15,86 @@ type StructureTreeProps = {
   onAddVolume?: (title: string) => void | Promise<void>;
   onAddArc?: (volumeId: number, title: string) => void | Promise<void>;
   onRename?: (kind: "volume" | "arc", id: number, title: string) => void | Promise<void>;
+  /** Overview: which chapter's schedule panel is open. */
+  scheduleEditId?: number | null;
+  onEditSchedule?: (id: number) => void;
+  onSchedule?: (id: number, when: string) => void;
+  onClearSchedule?: (id: number) => void;
 };
 
 type Hint = { id: number; pos: "before" | "after" } | { slot: string } | null;
+
+function localScheduleInput(iso: string) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function ChapterSchedulePanel({
+  row,
+  onSchedule,
+  onClearSchedule,
+  onClose,
+}: {
+  row: ChapterRow;
+  onSchedule: (id: number, when: string) => void;
+  onClearSchedule: (id: number) => void;
+  onClose: () => void;
+}) {
+  const [when, setWhen] = useState(() => localScheduleInput(row.scheduled || row.released_at || ""));
+  const published = row.status === "publish";
+  return (
+    <form
+      className="hw-sm-tree-schedule-panel"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (published) return;
+        if (!when) return;
+        onSchedule(row.id, when);
+      }}
+    >
+      <p className="hw-sm-tree-schedule-lead">
+        {published
+          ? (row.released_at ? `Released ${scheduleLabel(row.released_at)}.` : "This chapter is already published.")
+          : "Choose when this chapter should release."}
+      </p>
+      {!published ? (
+        <>
+          <label className="hw-sm-tree-schedule-field">
+            <span>Release on</span>
+            <input
+              type="datetime-local"
+              value={when}
+              aria-label={`Release time for ${row.title || "chapter"}`}
+              onChange={(event) => setWhen(event.target.value)}
+            />
+          </label>
+          <div className="hw-sm-tree-schedule-actions">
+            <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={!when}>
+              Save date
+            </button>
+            {row.scheduled || row.status === "future" ? (
+              <button type="button" className="hw-sm-textbtn" onClick={() => onClearSchedule(row.id)}>
+                Clear
+              </button>
+            ) : null}
+            <button type="button" className="hw-sm-textbtn" onClick={onClose}>
+              Cancel
+            </button>
+          </div>
+        </>
+      ) : (
+        <button type="button" className="hw-sm-textbtn" onClick={onClose}>
+          Close
+        </button>
+      )}
+    </form>
+  );
+}
+
+
 
 function slotKey(slot: Slot) {
   return `${slot.volumeId}:${slot.arcId}`;
@@ -120,7 +197,7 @@ function InlineTitle({ title, onSave }: { title: string; onSave?: (title: string
   );
 }
 
-export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddChapter, onAddVolume, onAddArc, onRename }: StructureTreeProps) {
+export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddChapter, onAddVolume, onAddArc, onRename, scheduleEditId = null, onEditSchedule, onSchedule, onClearSchedule }: StructureTreeProps) {
   const flat = flattenChapters(tree);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
     try {
@@ -217,36 +294,55 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
       current ? "is-current" : "",
       dragId === row.id ? "is-dragging" : "",
       hinted ? `is-drop-${hinted}` : "",
+      scheduleEditId === row.id ? "is-scheduling" : "",
     ].filter(Boolean).join(" ");
     const number = flat.findIndex((item) => item.id === row.id) + 1;
+    const release = chapterReleaseLabel(row);
+    const showSchedule = outline && !!onEditSchedule;
     return (
       <li key={row.id} className={classes} data-chapter-row={row.id}>
-        <span
-          className="hw-sm-tree-grip"
-          aria-hidden="true"
-          title="Drag to move"
-          onPointerDown={(event) => startDrag(event, row.id)}
-        />
-        <button
-          type="button"
-          className="hw-sm-tree-open"
-          aria-current={current ? "true" : undefined}
-          aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-          onClick={() => onOpen(row.id)}
-          onKeyDown={(event) => keyMove(event, row.id)}
-        >
-          <span className="hw-sm-tree-num">{number}</span>
-          <span className="hw-sm-tree-title">{row.title || "Untitled chapter"}</span>
-          {outline ? (
-            <span className="hw-sm-tree-meta">
-              {chapterStatusLabel(row.status)}
-              {row.word_count ? ` · ${row.word_count.toLocaleString()} words` : ""}
-            </span>
-          ) : row.status !== "publish" ? (
-            <span className="hw-sm-tree-meta">{chapterStatusLabel(row.status)}</span>
+        <div className="hw-sm-tree-chapter-main">
+          <span
+            className="hw-sm-tree-grip"
+            aria-hidden="true"
+            title="Drag to move"
+            onPointerDown={(event) => startDrag(event, row.id)}
+          />
+          <button
+            type="button"
+            className="hw-sm-tree-open"
+            aria-current={current ? "true" : undefined}
+            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+            onClick={() => onOpen(row.id)}
+            onKeyDown={(event) => keyMove(event, row.id)}
+          >
+            <span className="hw-sm-tree-num">{number}</span>
+            <span className="hw-sm-tree-title">{row.title || "Untitled chapter"}</span>
+            {outline ? (
+              <span className="hw-sm-tree-meta">
+                {chapterStatusLabel(row.status)}
+                {row.word_count ? ` · ${row.word_count.toLocaleString()} words` : ""}
+                {` · ${release}`}
+              </span>
+            ) : row.status !== "publish" ? (
+              <span className="hw-sm-tree-meta">{chapterStatusLabel(row.status)}</span>
+            ) : null}
+          </button>
+          {showSchedule ? (
+            <button
+              type="button"
+              className={`hw-sm-tree-schedule-btn${scheduleEditId === row.id ? " is-open" : ""}`}
+              aria-expanded={scheduleEditId === row.id}
+              onClick={() => onEditSchedule?.(row.id)}
+            >
+              {row.status === "publish" ? "Release date" : row.scheduled ? "Edit date" : "Set date"}
+            </button>
           ) : null}
-        </button>
+        </div>
         {outline && row.summary ? <p className="hw-sm-tree-summary">{row.summary}</p> : null}
+        {showSchedule && scheduleEditId === row.id && onSchedule && onClearSchedule ? (
+          <ChapterSchedulePanel row={row} onSchedule={onSchedule} onClearSchedule={onClearSchedule} onClose={() => onEditSchedule?.(row.id)} />
+        ) : null}
       </li>
     );
   }

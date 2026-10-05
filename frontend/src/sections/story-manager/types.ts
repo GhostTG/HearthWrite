@@ -13,6 +13,8 @@ export type ChapterRow = {
   arc_id?: number;
   view_url?: string;
   scheduled?: string;
+  /** ISO / parseable date when a published chapter went live. */
+  released_at?: string;
   links?: LinkName[];
 };
 
