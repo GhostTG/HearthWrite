@@ -45,7 +45,7 @@ $HW_PD_BOOKS = [
     ],
     [
         'id' => 84, 'title' => 'Frankenstein; Or, The Modern Prometheus', 'author' => 'Mary Shelley', 'year' => 1818,
-        'genres' => ['Horror', 'Science-Fiction'], 'rating' => 'teen',
+        'genres' => ['Horror', 'Science Fiction'], 'rating' => 'teen',
         'synopsis' => 'Driven by ambition, young scientist Victor Frankenstein assembles a living creature from dead flesh and recoils in horror at what he has made. The Creature\'s lonely quest for compassion and revenge becomes a harrowing meditation on creation, responsibility, and what truly makes a monster.',
     ],
     [
@@ -55,22 +55,22 @@ $HW_PD_BOOKS = [
     ],
     [
         'id' => 35, 'title' => 'The Time Machine', 'author' => 'H. G. Wells', 'year' => 1895,
-        'genres' => ['Science-Fiction'], 'rating' => 'everyone',
+        'genres' => ['Science Fiction'], 'rating' => 'everyone',
         'synopsis' => 'A Victorian inventor travels more than eight hundred thousand years into the future and finds humanity divided into the gentle Eloi and the subterranean Morlocks. His journey grows steadily darker as he realizes the far future holds terror, not utopia.',
     ],
     [
         'id' => 36, 'title' => 'The War of the Worlds', 'author' => 'H. G. Wells', 'year' => 1898,
-        'genres' => ['Science-Fiction', 'Thriller'], 'rating' => 'teen',
+        'genres' => ['Science Fiction', 'Thriller'], 'rating' => 'teen',
         'synopsis' => 'When Martians land in England, their heat-rays and towering fighting machines lay waste to everything in their path. One narrator\'s desperate flight chronicles humanity\'s struggle against a superior and merciless invader.',
     ],
     [
         'id' => 5230, 'title' => 'The Invisible Man', 'author' => 'H. G. Wells', 'year' => 1897,
-        'genres' => ['Science-Fiction', 'Thriller'], 'rating' => 'teen',
+        'genres' => ['Science Fiction', 'Thriller'], 'rating' => 'teen',
         'synopsis' => 'Scientist Griffin discovers how to make himself invisible but not how to reverse the process, and his descent into isolation, violence, and madness terrorizes a quiet rural English town.',
     ],
     [
         'id' => 159, 'title' => 'The Island of Doctor Moreau', 'author' => 'H. G. Wells', 'year' => 1896,
-        'genres' => ['Science-Fiction', 'Horror'], 'rating' => 'teen',
+        'genres' => ['Science Fiction', 'Horror'], 'rating' => 'teen',
         'synopsis' => 'Shipwrecked Edward Prendick lands on a remote island where the brilliant and amoral Dr. Moreau surgically transforms animals into human-like beings. What begins as scientific curiosity curdles into nightmare.',
     ],
     [
@@ -195,19 +195,19 @@ $HW_PD_BOOKS_MORE = [
     // ── Science-Fiction (3) ────────────────────────────────────────
     [
         'id' => 164, 'title' => 'Twenty Thousand Leagues Under the Sea', 'author' => 'Jules Verne', 'year' => 1870,
-        'genres' => ['Science-Fiction'], 'rating' => 'everyone',
+        'genres' => ['Science Fiction'], 'rating' => 'everyone',
         'tags' => ['Third Person', 'Survival', 'Futuristic'],
         'synopsis' => 'Professor Aronnax, his servant Conseil, and harpooner Ned Land are taken aboard the submarine Nautilus by the enigmatic Captain Nemo. Their journey beneath the world\'s oceans becomes a voyage of wonders and deepening peril.',
     ],
     [
         'id' => 97, 'title' => 'Flatland', 'author' => 'Edwin A. Abbott', 'year' => 1884,
-        'genres' => ['Science-Fiction'], 'rating' => 'everyone',
+        'genres' => ['Science Fiction'], 'rating' => 'everyone',
         'tags' => ['First Person', 'Satire', 'Alternate World', 'Satirical Comedy'],
         'synopsis' => 'A Square living in a two-dimensional world of geometric beings encounters the third dimension and struggles to imagine what lies beyond his own plane. Abbott\'s mathematical satire remains a brilliant allegory of perception and social hierarchy.',
     ],
     [
         'id' => 139, 'title' => 'The Lost World', 'author' => 'Arthur Conan Doyle', 'year' => 1912,
-        'genres' => ['Science-Fiction'], 'rating' => 'everyone',
+        'genres' => ['Science Fiction'], 'rating' => 'everyone',
         'tags' => ['Third Person', 'Survival', 'Alternate World'],
         'synopsis' => 'Professor Challenger leads an expedition to a remote South American plateau where dinosaurs and prehistoric creatures still roam. What begins as a scientific quest becomes a fight for survival in a forgotten world.',
     ],
@@ -770,6 +770,7 @@ function hw_pd_author_user($author_name) {
     }
     $existing = username_exists($slug);
     if ($existing) {
+        hw_pd_author_user_backdate((int) $existing);
         $cache[$slug] = (int) $existing;
         return $cache[$slug];
     }
@@ -786,8 +787,28 @@ function hw_pd_author_user($author_name) {
         $cache[$slug] = 0;
         return 0;
     }
+    hw_pd_author_user_backdate((int) $uid);
     $cache[$slug] = (int) $uid;
     return (int) $uid;
+}
+
+/**
+ * Backdate an attribution account so the platform's young-account discovery
+ * delay does not suppress these historical public-domain authors (they are not
+ * imports under hw_story_is_import(), so a brand-new account would otherwise
+ * keep their books off every discovery shelf for HW_STORY_TRUST_NEW_ACCOUNT_HOURS).
+ */
+function hw_pd_author_user_backdate($user_id) {
+    $user_id = (int) $user_id;
+    if ($user_id <= 0) {
+        return;
+    }
+    global $wpdb;
+    $wpdb->update(
+        $wpdb->users,
+        ['user_registered' => '2024-01-01 00:00:00'],
+        ['ID' => $user_id]
+    );
 }
 
 /**
@@ -1038,10 +1059,11 @@ function hw_pd_import_book(array $book, $dry_run = false) {
         }
     }
 
-    // Hearthwrite story tags (categorized).
-    if (!empty($book['tags'])) {
-        hw_pd_assign_tags($story_id, (array) $book['tags']);
-    }
+    // Hearthwrite story tags (categorized) + the "Classics" provenance tag so
+    // imported public-domain works are marked and can interleave in discovery.
+    $pd_tag_names = (array) ($book['tags'] ?? []);
+    $pd_tag_names[] = 'Classics';
+    hw_pd_assign_tags($story_id, array_values(array_unique($pd_tag_names)));
 
     // Cover.
     $cover_id = hw_pd_attach_cover($story_id, $gid, $book['title']);

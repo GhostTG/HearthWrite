@@ -1,9 +1,10 @@
 # One-click public-domain library import.
 #
-# Runs tools/hw-import-public-domain.php on the production droplet and then
-# force-rebuilds the Home + Collections discovery snapshots so the newly
-# imported stories actually appear in Home / Explore / Collections (those
-# surfaces read precomputed snapshots, not live queries).
+# Runs tools/hw-import-public-domain.php on the production droplet, then
+# tools/hw-seed-public-domain-discovery.php to backfill zero-valued discovery
+# meta + recalc scores (so the books appear in Explore's default "Trending"
+# sort, which excludes posts lacking hw_momentum_score) and force-rebuilds the
+# Home + Collections snapshots.
 #
 # Manual only — never triggers on push. Deploy moves code; this moves *data*,
 # so it stays a deliberate, gated action.
@@ -92,8 +93,8 @@ jobs:
           echo "== Import public-domain books (idempotent) =="
           run_as_web php tools/hw-import-public-domain.php
 
-          echo "== Rebuild discovery snapshots (home + collections) =="
-          run_as_web php -r 'require "/var/www/hearthwrite/wp-load.php"; if (function_exists("hw_home_build_snapshot_v1")) { hw_home_build_snapshot_v1(true); echo "home snapshot rebuilt\n"; } else { echo "hw_home_build_snapshot_v1 missing\n"; } if (function_exists("hw_collections_build_snapshot_v1")) { hw_collections_build_snapshot_v1(true); echo "collections snapshot rebuilt\n"; } else { echo "hw_collections_build_snapshot_v1 missing\n"; }'
+          echo "== Seed discovery meta + rebuild snapshots (home + collections) =="
+          run_as_web php tools/hw-seed-public-domain-discovery.php
 
-          echo "Import + snapshot rebuild complete."
+          echo "Import + discovery seed + snapshot rebuild complete."
           EOF

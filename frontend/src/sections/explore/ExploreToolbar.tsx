@@ -256,19 +256,7 @@ export function ExploreToolbar({
             {filterCount > 0 ? <span className="hw-explore-toolbar__count">{filterCount}</span> : null}
           </button>
         </div>
-        <div className="hw-explore-toolbar__lanes" role="list" aria-label="Suggested ranking lanes">
-          {lanes.map((lane) => (
-            <button
-              key={lane.sort}
-              type="button"
-              role="listitem"
-              className={`hw-explore-toolbar__lane${query.lane === lane.sort ? " is-active" : ""}`}
-              onClick={() => onLaneChange(lane.sort)}
-            >
-              {lane.label}
-            </button>
-          ))}
-        </div>
+        {/* Batch J: no quick-search lane chips on phone — Filters (+ Sort, which still lists ranking lanes) only. */}
         <div className="hw-explore-toolbar__sortline">
           <span className="hw-explore-toolbar__sort-label" id={`${sortListId}-label`}>
             Sort

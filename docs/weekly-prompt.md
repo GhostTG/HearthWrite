@@ -114,6 +114,8 @@ Front CSS/JS: `CSS/HearthWriteArena.css`, `JS/HearthWriteArena.js` (enqueued by 
 
 **Phone (≤720, P-PROMPT-HUB):** Compact “Weekly Prompt” chrome + sticky Hub/Write/Leaderboard/Archive pills (≥44px). The **invitation card is the first-screen composition** (theme/week, prompt title H2, body, meta chips, primary CTA ≥48px) with the constructed hourglass as in-card object art. **Your week** streak strip sits under the invite; Rules / Leaderboard / Past become collapsible sheets. Responses stay a dense vertical letter stack with Vote thumb-first and Top votes/Newest on one row. Write collapses the duplicate prompt hero into a sticky chip and docks Save/Submit above `--hw-phone-tab-h`. Empty active week keeps the invite shell plus a soft archive teaser.
 
+**Batch J (2026-10):** Write no longer repeats the prompt title — the hero shows the plain “Weekly Prompt” title band on every tab, and the phone sticky chip carries the prompt **body** only (kicker + body + deadline). The phone hourglass is a small top-right background prop (absolute, z 0, behind the title/lede, which clear it). Desktop Write keeps the prompt title once, in the panel prompt block.
+
 **Desktop (≥721):** Cinematic right-anchored hourglass on `.hw-arena__hero` (invite art hidden); 2-column main + aside unchanged in spirit (sheet chrome collapses to static panels). Sand phase: mid-week while more than a day remains, last-day sand otherwise (`hw_arena_render_header_hourglass()`).
 
 Draft SVG art comps are not live. The design-kit mockup notes that used to live beside the theme were removed from the tree; recover them from git history if needed ([`assets/design-kit-v2/mockups/README.md`](../wp-content/themes/kadence-child/assets/design-kit-v2/mockups/README.md)).

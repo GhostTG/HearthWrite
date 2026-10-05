@@ -726,35 +726,36 @@ body.hw-arena-page .entry-content {
   }
 
   /*
-   * Higher specificity beats base .hw-arena-hourglass
-   * (width:min(15rem,36vw) + bottom:-2.45rem + right:0).
-   * bottom:-2.45rem is poison on phone � fully reset.
-   * Size: ~10rem absolute bg prop (z-index 0) bottom-anchored to hero (just above invite); title/lede clear, tabs overlap.
+   * Batch J lock: phone hourglass = background prop, TOP-RIGHT of the hero,
+   * scaled down, out of flow (absolute), behind text (z 0), never occluding copy.
+   * Higher specificity beats base .hw-arena-hourglass (bottom:-2.45rem + width:min(15rem,36vw))
+   * and HearthWritePhone.css (width:min(70vw,16rem) + margin-inline:auto).
    */
   .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero {
     display: block !important;
     position: absolute;
-    top: auto; /* hero-anchored: bottom near invite; sits a bit higher than chrome-top:0 */
-    /* push clearly past the right edge so shift is obvious on ~390px phones */
-    right: -1.75rem;
-    bottom: 0; /* hero bottom = just above .hw-arena__panel invite card */
+    top: -0.35rem;
+    right: -0.35rem;
+    bottom: auto;
     left: auto;
-    width: 10rem;
-    max-width: 10rem;
-    max-height: 15rem;
+    width: 3.75rem;
+    max-width: 3.75rem;
+    max-height: 5.65rem;
     height: auto;
-    opacity: 0.78;
+    margin: 0;
+    opacity: 0.72;
     z-index: 0;
     pointer-events: none;
-    overflow: hidden; /* clip glass itself; hero/chrome overflow stays visible */
+    overflow: hidden;
   }
 
   .hw-arena__hero .hw-arena-hourglass.hw-arena-hourglass--hero .hw-arena-hourglass__svg {
     display: block;
     width: 100%;
-    max-width: 10rem;
+    max-width: 3.75rem;
     height: auto;
-    max-height: 15rem;
+    max-height: 5.65rem;
+    margin: 0;
     object-fit: contain;
   }
 
@@ -763,7 +764,7 @@ body.hw-arena-page .entry-content {
     position: relative;
     z-index: 2;
     max-width: none;
-    padding-right: 5.5rem; /* small title clearance for the ~10rem glass */
+    padding-right: 4.25rem; /* clears the ~3.75rem top-right glass */
     white-space: nowrap;
     margin-bottom: 0.2rem;
     font-size: clamp(1.05rem, 0.95rem + 1.2vw, 1.2rem);
@@ -776,7 +777,7 @@ body.hw-arena-page .entry-content {
     position: relative;
     z-index: 2;
     max-width: none;
-    padding-right: 4.5rem; /* wider lede box; keep a small glass clearance */
+    padding-right: 4.25rem; /* clears the ~3.75rem top-right glass */
     margin-bottom: 0;
     font-size: 0.78rem;
     line-height: 1.35;
@@ -1171,7 +1172,7 @@ body.hw-arena-page .entry-content {
     height: 18px;
   }
 
-  /* Write: collapse hero weight; sticky chip + sticky Save/Submit above tab bar */
+  /* Write: collapse hero weight; prompt chip + Save/Submit stay in normal flow */
   .hw-arena[data-view="write"] .hw-arena__lede {
     display: none;
   }
@@ -1188,9 +1189,7 @@ body.hw-arena-page .entry-content {
   .hw-arena-write__chip {
     display: grid;
     gap: 0.15rem;
-    position: sticky;
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px) + 3.15rem);
-    z-index: 5;
+    position: static;
     margin: 0 0 0.75rem;
     padding: 0.55rem 0.75rem;
     border-radius: 12px;
@@ -1204,15 +1203,6 @@ body.hw-arena-page .entry-content {
     font-size: 0.65rem;
   }
 
-  .hw-arena-write__chip-title {
-    font-family: var(--hw-arena-font-display);
-    font-size: 0.98rem;
-    font-style: italic;
-    font-weight: 600;
-    color: var(--hw-arena-ink);
-    line-height: 1.25;
-  }
-
   .hw-arena-write__chip-meta {
     font-size: 0.75rem;
     color: var(--hw-arena-muted);
@@ -1222,20 +1212,17 @@ body.hw-arena-page .entry-content {
     display: none;
   }
 
+  /* Normal flow at the end of the form (not pinned above the tab bar). */
   .hw-arena-write__toolbar {
-    position: sticky;
-    bottom: var(--hw-phone-tab-h, 3.4rem);
-    z-index: 5;
+    position: static;
     display: grid;
     grid-template-columns: 1fr;
     gap: 0.45rem;
-    margin: 0.75rem -0.15rem 0;
-    padding: 0.65rem 0.75rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
+    margin: 0.75rem 0 0;
+    padding: 0.65rem 0.75rem;
     border: 1px solid var(--hw-arena-line);
-    border-radius: 14px 14px 0 0;
-    background: color-mix(in srgb, var(--hw-arena-card) 94%, transparent);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 -6px 18px rgba(36, 33, 29, 0.08);
+    border-radius: 14px;
+    background: var(--hw-arena-card);
   }
 
   .hw-arena-write__toolbar-meta {
@@ -2199,25 +2186,7 @@ body.hw-arena-page .entry-content {
 }
 
 
-/* Batch D: Write invitation chrome + sticky prompt body */
-.hw-arena__invite-kicker {
-  margin: 0 0 0.2rem;
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-weight: 750;
-  color: var(--hw-arena-flame);
-}
-.hw-arena__title--invite { font-style: italic; }
-.hw-arena-write__chip-prompt-title {
-  margin: 0;
-  font-family: var(--hw-arena-font-display);
-  font-size: 0.98rem;
-  font-style: italic;
-  font-weight: 600;
-  color: var(--hw-arena-ink);
-  line-height: 1.25;
-}
+/* Batch D/J: phone Write chip carries the prompt BODY only (the header shows the prompt title). */
 .hw-arena-write__chip-body,
 .hw-arena-write__chip-body p {
   margin: 0.25rem 0 0;
@@ -2230,31 +2199,39 @@ body.hw-arena-page .entry-content {
 }
 .hw-arena-write__chip-body p:last-child { margin-bottom: 0; }
 
+/* Header prompt title: only shown on phone Write (see the max-width: 720px block below). */
+.hw-arena__title-prompt { display: none; }
+
 @media (max-width: 720px) {
+  /* Batch J: Write chrome = same plain compact title band as other tabs (no sticky frosted box beside the glass). */
   .hw-arena[data-view="write"] .hw-arena__chrome {
-    position: sticky;
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
-    z-index: 7;
-    background: color-mix(in srgb, var(--hw-arena-card, var(--hw-fe-elevated, #fcfaf7)) 92%, transparent);
-    backdrop-filter: blur(8px);
-    padding-bottom: 0.35rem;
+    position: static;
+    background: none;
+    backdrop-filter: none;
+    padding-bottom: 0;
+    border: 0;
+    box-shadow: none;
   }
   .hw-arena-write__chip {
     display: grid !important;
     gap: 0.2rem;
-    position: sticky;
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px) + 3.35rem);
-    z-index: 6;
+    position: static;
     margin: 0 0 0.65rem;
     padding: 0.55rem 0.75rem 0.6rem;
     border-radius: 12px;
     border: 1px solid var(--hw-arena-line);
     background: color-mix(in srgb, var(--hw-arena-card) 94%, var(--hw-arena-flame) 6%);
     box-shadow: var(--hw-fe-shadow-sm, 0 4px 14px rgba(36, 33, 29, 0.06));
-    max-height: min(38vh, 12.5rem);
-    overflow: auto;
   }
   .hw-arena-write__chip .hw-arena-write__kicker { margin: 0; font-size: 0.65rem; }
+  /* Phone Write header: the live prompt's title replaces "Weekly Prompt"; it wraps
+     instead of truncating and keeps the right padding that clears the hourglass prop. */
+  .hw-arena[data-view="write"] .hw-arena__title.has-prompt-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .hw-arena[data-view="write"] .hw-arena__title.has-prompt-title .hw-arena__title-product { display: none; }
+  .hw-arena[data-view="write"] .hw-arena__title.has-prompt-title .hw-arena__title-prompt { display: inline; }
   .hw-arena-write__prompt { display: none; }
   .hw-arena-write__toolbar-actions {
     display: grid;
