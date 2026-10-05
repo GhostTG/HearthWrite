@@ -477,9 +477,361 @@ if (!function_exists('hw_account_is_orphan_author')) {
         if ((string) get_user_meta($user_id, 'hw_is_orphan_author', true) === '1') {
             return true;
         }
+        if (sanitize_key((string) get_user_meta($user_id, 'hw_author_kind', true)) === 'orphan') {
+            return true;
+        }
         return $user_id === (int) get_option('hw_orphan_author_id', 0);
     }
 }
+
+/* -------------------------------------------------------------------------
+ * Imported / attribution-only authors
+ *
+ * Public-domain classics are credited to WP users created by
+ * tools/hw-import-public-domain.php (`<slug>@publicdomain.local`). They keep
+ * post_author, story bylines, display_name, and header author search, but
+ * they are not members: hidden from the WP Users default view, social graph,
+ * community member lists, and digests, and they can never sign in or reset a
+ * password. The deleted-account "Former author" orphan is attribution-only too.
+ *
+ * Markers (any one is enough):
+ *   - user meta hw_author_kind = imported (+ optional hw_imported_source)
+ *   - role hw_imported_author (no capabilities)
+ *   - email on the imported-author domain (pre-backfill fallback)
+ * Backfill: tools/hw-backfill-imported-authors.php
+ * ---------------------------------------------------------------------- */
+
+if (!defined('HW_IMPORTED_AUTHOR_ROLE')) {
+    define('HW_IMPORTED_AUTHOR_ROLE', 'hw_imported_author');
+}
+
+if (!function_exists('hw_account_imported_author_email_domain')) {
+    /**
+     * Email domain used for generated attribution accounts.
+     */
+    function hw_account_imported_author_email_domain(): string {
+        $domain = (string) apply_filters('hw_account_imported_author_email_domain', 'publicdomain.local');
+        return strtolower(ltrim(trim($domain), '@'));
+    }
+}
+
+if (!function_exists('hw_account_email_is_imported_author_domain')) {
+    function hw_account_email_is_imported_author_domain($email): bool {
+        $email = strtolower(trim((string) $email));
+        $domain = hw_account_imported_author_email_domain();
+        if ($email === '' || $domain === '') {
+            return false;
+        }
+        $suffix = '@' . $domain;
+        return substr($email, -strlen($suffix)) === $suffix;
+    }
+}
+
+if (!function_exists('hw_account_register_imported_author_role')) {
+    /**
+     * Register the capability-less attribution role (idempotent; roles persist
+     * in the DB so this only writes once).
+     */
+    function hw_account_register_imported_author_role() {
+        if (!function_exists('get_role') || get_role(HW_IMPORTED_AUTHOR_ROLE)) {
+            return;
+        }
+        add_role(
+            HW_IMPORTED_AUTHOR_ROLE,
+            __('Imported author (attribution only)', 'default'),
+            []
+        );
+    }
+}
+add_action('init', 'hw_account_register_imported_author_role', 5);
+
+if (!function_exists('hw_account_author_kind')) {
+    /**
+     * @return string imported|orphan|'' (member)
+     */
+    function hw_account_author_kind($user_id): string {
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return '';
+        }
+        return sanitize_key((string) get_user_meta($user_id, 'hw_author_kind', true));
+    }
+}
+
+if (!function_exists('hw_account_is_imported_author')) {
+    /**
+     * True for imported / classic attribution accounts (not real members).
+     * Administrators are never treated as imported (lockout safety).
+     */
+    function hw_account_is_imported_author($user_id): bool {
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return false;
+        }
+        $user = get_userdata($user_id);
+        if (!$user) {
+            return false;
+        }
+        if (user_can($user, 'manage_options')) {
+            return false;
+        }
+        if (hw_account_author_kind($user_id) === 'imported') {
+            return true;
+        }
+        if (in_array(HW_IMPORTED_AUTHOR_ROLE, (array) $user->roles, true)) {
+            return true;
+        }
+        return hw_account_email_is_imported_author_domain($user->user_email);
+    }
+}
+
+if (!function_exists('hw_account_is_attribution_only')) {
+    /**
+     * Imported author OR deleted-account orphan: a byline holder, not a member.
+     */
+    function hw_account_is_attribution_only($user_id): bool {
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return false;
+        }
+        if (hw_account_is_imported_author($user_id)) {
+            return true;
+        }
+        return function_exists('hw_account_is_orphan_author') && hw_account_is_orphan_author($user_id);
+    }
+}
+
+if (!function_exists('hw_account_attribution_cache_flush')) {
+    function hw_account_attribution_cache_flush() {
+        wp_cache_delete('attribution_only_ids', 'hw_account');
+    }
+}
+
+if (!function_exists('hw_account_mark_imported_author')) {
+    /**
+     * Mark a user as an imported attribution account (meta + capability-less
+     * role). Never touches password, display name, email, or post_author.
+     * Refuses privileged users.
+     *
+     * @return bool True when the user is (now) marked.
+     */
+    function hw_account_mark_imported_author($user_id, $source = '', $set_role = true): bool {
+        $user_id = absint($user_id);
+        $user = $user_id > 0 ? get_userdata($user_id) : false;
+        if (!$user) {
+            return false;
+        }
+        if (user_can($user, 'manage_options') || user_can($user, 'edit_others_posts')) {
+            return false;
+        }
+        update_user_meta($user_id, 'hw_author_kind', 'imported');
+        $source = sanitize_text_field((string) $source);
+        if ($source !== '') {
+            update_user_meta($user_id, 'hw_imported_source', $source);
+        }
+        if ($set_role) {
+            hw_account_register_imported_author_role();
+            $roles = array_values((array) $user->roles);
+            if ($roles !== [HW_IMPORTED_AUTHOR_ROLE]) {
+                $user->set_role(HW_IMPORTED_AUTHOR_ROLE);
+            }
+        }
+        update_user_meta($user_id, 'show_admin_bar_front', 'false');
+        hw_account_attribution_cache_flush();
+        return true;
+    }
+}
+
+if (!function_exists('hw_account_attribution_only_user_ids')) {
+    /**
+     * IDs of every attribution-only account (imported + orphan). Small set;
+     * cached for five minutes.
+     *
+     * @return int[]
+     */
+    function hw_account_attribution_only_user_ids(): array {
+        $cached = wp_cache_get('attribution_only_ids', 'hw_account');
+        if (is_array($cached)) {
+            return $cached;
+        }
+        global $wpdb;
+        $cap_key = $wpdb->get_blog_prefix() . 'capabilities';
+        $domain = hw_account_imported_author_email_domain();
+        $email_like = $domain !== '' ? '%@' . $wpdb->esc_like($domain) : '';
+        $meta_ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT user_id FROM {$wpdb->usermeta}
+             WHERE (meta_key = 'hw_author_kind' AND meta_value IN ('imported', 'orphan'))
+                OR (meta_key = 'hw_is_orphan_author' AND meta_value = '1')
+                OR (meta_key = %s AND meta_value LIKE %s)",
+            $cap_key,
+            '%' . $wpdb->esc_like('"' . HW_IMPORTED_AUTHOR_ROLE . '"') . '%'
+        ));
+        $email_ids = $email_like !== ''
+            ? $wpdb->get_col($wpdb->prepare("SELECT ID FROM {$wpdb->users} WHERE user_email LIKE %s", $email_like))
+            : [];
+        $ids = array_merge((array) $meta_ids, (array) $email_ids);
+        $orphan = (int) get_option('hw_orphan_author_id', 0);
+        if ($orphan > 0) {
+            $ids[] = $orphan;
+        }
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        // Lockout safety: never hide administrators.
+        $ids = array_values(array_filter($ids, static function ($id) {
+            return !user_can((int) $id, 'manage_options');
+        }));
+        $ids = array_values(array_map('intval', (array) apply_filters('hw_account_attribution_only_user_ids', $ids)));
+        wp_cache_set('attribution_only_ids', $ids, 'hw_account', 5 * MINUTE_IN_SECONDS);
+        return $ids;
+    }
+}
+
+if (!function_exists('hw_account_member_user_query_args')) {
+    /**
+     * Add attribution-only exclusions to get_users() / WP_User_Query args so
+     * member lists, digests, and blasts only reach real members.
+     *
+     * @param array<string,mixed> $args
+     * @return array<string,mixed>
+     */
+    function hw_account_member_user_query_args(array $args = []): array {
+        $hide = hw_account_attribution_only_user_ids();
+        if (!$hide) {
+            return $args;
+        }
+        if (!empty($args['include'])) {
+            $include = array_values(array_diff(array_map('intval', (array) $args['include']), $hide));
+            // Empty include = "no restriction" in WP_User_Query; force no match.
+            $args['include'] = $include ?: [0];
+            return $args;
+        }
+        $exclude = isset($args['exclude']) ? array_map('intval', (array) $args['exclude']) : [];
+        $args['exclude'] = array_values(array_unique(array_merge($exclude, $hide)));
+        return $args;
+    }
+}
+
+/* --- WP Admin Users list: hide attribution-only by default ------------- */
+
+if (!function_exists('hw_account_users_list_mode')) {
+    /**
+     * @return string ''|all|only
+     */
+    function hw_account_users_list_mode(): string {
+        if (!isset($_GET['hw_show_imported'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            return '';
+        }
+        $raw = sanitize_key(wp_unslash((string) $_GET['hw_show_imported'])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        if ($raw === 'only') {
+            return 'only';
+        }
+        return $raw === '' || $raw === '0' ? '' : 'all';
+    }
+}
+
+add_filter('users_list_table_query_args', static function ($args) {
+    if (!is_array($args)) {
+        return $args;
+    }
+    $mode = hw_account_users_list_mode();
+    if ($mode === 'all') {
+        return $args;
+    }
+    if ($mode === 'only') {
+        $ids = hw_account_attribution_only_user_ids();
+        $args['include'] = $ids ?: [0];
+        return $args;
+    }
+    if (!empty($args['role']) && $args['role'] === HW_IMPORTED_AUTHOR_ROLE) {
+        return $args;
+    }
+    return hw_account_member_user_query_args($args);
+});
+
+add_filter('views_users', static function ($views) {
+    if (!is_array($views)) {
+        return $views;
+    }
+    $count = count(hw_account_attribution_only_user_ids());
+    $mode = hw_account_users_list_mode();
+    $current = $mode === 'only' ? ' class="current" aria-current="page"' : '';
+    $views['hw_attribution_only'] = sprintf(
+        '<a href="%s"%s>%s <span class="count">(%d)</span></a>',
+        esc_url(add_query_arg('hw_show_imported', 'only', admin_url('users.php'))),
+        $current,
+        esc_html__('Imported authors', 'default'),
+        $count
+    );
+    if ($mode === 'only' && isset($views['all'])) {
+        $views['all'] = str_replace([' class="current"', ' aria-current="page"'], '', (string) $views['all']);
+    }
+    return $views;
+});
+
+/* --- Sign-in / password reset: attribution accounts never authenticate - */
+
+add_filter('authenticate', static function ($user) {
+    if ($user instanceof WP_User && hw_account_is_attribution_only((int) $user->ID)) {
+        return new WP_Error(
+            'hw_attribution_only',
+            __('<strong>Error:</strong> This account cannot sign in.', 'default')
+        );
+    }
+    return $user;
+}, 99);
+
+add_filter('allow_password_reset', static function ($allow, $user_id) {
+    if (hw_account_is_attribution_only((int) $user_id)) {
+        return false;
+    }
+    return $allow;
+}, 10, 2);
+
+add_filter('wp_is_application_passwords_available_for_user', static function ($available, $user) {
+    if ($user instanceof WP_User && hw_account_is_attribution_only((int) $user->ID)) {
+        return false;
+    }
+    return $available;
+}, 10, 2);
+
+// Drop any lingering session (e.g. cookie minted before marking).
+add_action('init', static function () {
+    $uid = get_current_user_id();
+    if ($uid <= 0 || !hw_account_is_attribution_only($uid)) {
+        return;
+    }
+    if (class_exists('WP_Session_Tokens')) {
+        WP_Session_Tokens::get_instance($uid)->destroy_all();
+    }
+    wp_clear_auth_cookie();
+    wp_set_current_user(0);
+}, 1);
+
+// Never try to email generated attribution addresses.
+add_filter('pre_wp_mail', static function ($short, $atts) {
+    if ($short !== null || !is_array($atts)) {
+        return $short;
+    }
+    $to = $atts['to'] ?? [];
+    if (is_string($to)) {
+        $to = explode(',', $to);
+    }
+    $to = array_filter(array_map('trim', (array) $to));
+    if (!$to) {
+        return $short;
+    }
+    foreach ($to as $addr) {
+        if (preg_match('/<([^>]+)>/', (string) $addr, $m)) {
+            $addr = $m[1];
+        }
+        $addr = strtolower(trim((string) $addr));
+        $is_attr = hw_account_email_is_imported_author_domain($addr)
+            || substr($addr, -strlen('@hearthwrite.invalid')) === '@hearthwrite.invalid';
+        if (!$is_attr) {
+            return $short;
+        }
+    }
+    return false;
+}, 10, 2);
 
 add_filter('the_author', static function ($name) {
     $uid = (int) get_the_author_meta('ID');

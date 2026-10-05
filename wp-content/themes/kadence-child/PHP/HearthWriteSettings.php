@@ -166,6 +166,10 @@ if (!function_exists('hw_account_orphan_author_id')) {
             return 0;
         }
         update_user_meta((int) $uid, 'hw_is_orphan_author', '1');
+        update_user_meta((int) $uid, 'hw_author_kind', 'orphan');
+        if (function_exists('hw_account_attribution_cache_flush')) {
+            hw_account_attribution_cache_flush();
+        }
         update_user_meta((int) $uid, 'hw_profile_bio', __('This account holds stories kept online after an author left Hearthwrite.', 'default'));
         update_option('hw_orphan_author_id', (int) $uid, false);
         return (int) $uid;

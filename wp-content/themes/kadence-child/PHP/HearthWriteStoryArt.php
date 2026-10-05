@@ -663,6 +663,11 @@ if (!function_exists('hw_story_art_daily_tick')) {
         );
         foreach ((array) $users as $uid) {
             $uid = absint($uid);
+            if (function_exists('hw_account_is_attribution_only') && hw_account_is_attribution_only($uid)) {
+                // Nobody can sign in to review; drop the counter instead of notifying.
+                delete_user_meta($uid, 'hw_art_digest_pending');
+                continue;
+            }
             $n = (int) get_user_meta($uid, 'hw_art_digest_pending', true);
             if ($n <= 0) {
                 continue;

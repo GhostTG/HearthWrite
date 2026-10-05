@@ -98,7 +98,13 @@ if (!function_exists('hw_social_user_exists')) {
         if ($user_id <= 0) {
             return false;
         }
-        if (function_exists('hw_account_is_orphan_author') && hw_account_is_orphan_author($user_id)) {
+        // Imported/classic authors and the deleted-account orphan are byline
+        // holders, not members: no follows, friends, or DMs.
+        if (function_exists('hw_account_is_attribution_only')) {
+            if (hw_account_is_attribution_only($user_id)) {
+                return false;
+            }
+        } elseif (function_exists('hw_account_is_orphan_author') && hw_account_is_orphan_author($user_id)) {
             return false;
         }
         return (bool) get_userdata($user_id);
@@ -171,6 +177,24 @@ if (!function_exists('hw_user_follow_toggle')) {
         $followee_id = absint($followee_id);
         if ($follower_id <= 0 || $followee_id <= 0 || $follower_id === $followee_id) {
             return ['ok' => false, 'following' => false, 'error' => __('Invalid member.', 'default')];
+        }
+        if (function_exists('hw_account_is_attribution_only') && hw_account_is_attribution_only($followee_id)) {
+            // Not followable; still let a reader clear a follow made before the split.
+            $old_tbl = hw_social_table('hw_user_follows');
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $old_id = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT id FROM %i WHERE follower_id=%d AND followee_id=%d",
+                $old_tbl,
+                $follower_id,
+                $followee_id
+            ));
+            if ($old_id > 0) {
+                $wpdb->delete($old_tbl, ['id' => $old_id], ['%d']);
+                hw_social_adjust_count_meta($follower_id, 'hw_social_following_count', -1);
+                hw_social_adjust_count_meta($followee_id, 'hw_social_follower_count', -1);
+                return ['ok' => true, 'following' => false];
+            }
+            return ['ok' => false, 'following' => false, 'error' => __('Not allowed.', 'default')];
         }
         if (!hw_social_user_exists($followee_id) || !hw_social_can_initiate($follower_id)) {
             return ['ok' => false, 'following' => false, 'error' => __('Not allowed.', 'default')];
@@ -568,6 +592,9 @@ if (!function_exists('hw_social_follow_list')) {
         }
         $out = [];
         foreach ($ids ?: [] as $id) {
+            if (function_exists('hw_account_is_attribution_only') && hw_account_is_attribution_only((int) $id)) {
+                continue;
+            }
             $out[] = hw_social_user_card((int) $id);
         }
         return $out;
@@ -593,6 +620,9 @@ if (!function_exists('hw_social_friend_list')) {
         ));
         $out = [];
         foreach ($ids ?: [] as $id) {
+            if (function_exists('hw_account_is_attribution_only') && hw_account_is_attribution_only((int) $id)) {
+                continue;
+            }
             $out[] = hw_social_user_card((int) $id);
         }
         return $out;
@@ -619,12 +649,18 @@ if (!function_exists('hw_social_friend_requests_list')) {
         ), ARRAY_A);
         $incoming = [];
         foreach ($incoming_rows ?: [] as $row) {
+            if (function_exists('hw_account_is_attribution_only') && hw_account_is_attribution_only((int) ($row['requester_id'] ?? 0))) {
+                continue;
+            }
             $card = hw_social_user_card((int) ($row['requester_id'] ?? 0));
             $card['created_at'] = (string) ($row['created_at'] ?? '');
             $incoming[] = $card;
         }
         $outgoing = [];
         foreach ($outgoing_rows ?: [] as $row) {
+            if (function_exists('hw_account_is_attribution_only') && hw_account_is_attribution_only((int) ($row['recipient_id'] ?? 0))) {
+                continue;
+            }
             $card = hw_social_user_card((int) ($row['recipient_id'] ?? 0));
             $card['created_at'] = (string) ($row['created_at'] ?? '');
             $outgoing[] = $card;
