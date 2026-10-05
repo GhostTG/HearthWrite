@@ -184,3 +184,34 @@
     padding: var(--hw-space-sm);
   }
 }
+
+.hw-notifications-app__status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 0.9rem;
+}
+
+.hw-notifications-app__retry {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--hw-border) 70%, var(--hw-accent) 30%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hw-elevated) 80%, transparent);
+  color: var(--hw-text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+}
+
+.hw-notifications-app__retry:hover,
+.hw-notifications-app__retry:focus-visible {
+  border-color: var(--hw-accent);
+  color: var(--hw-accent);
+}
+
+.hw-notifications-app__retry:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
