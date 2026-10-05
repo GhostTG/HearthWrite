@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 const COACH_KEY = "hw-sm-coach-dismissed-v1";
 
@@ -28,8 +29,10 @@ const TIPS = [
 export function SmCoach() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     try {
       if (window.localStorage.getItem(COACH_KEY) === "1") return;
     } catch {
@@ -47,12 +50,23 @@ export function SmCoach() {
     setOpen(false);
   }
 
-  if (!open) return null;
+  function next() {
+    setStep((n) => Math.min(n + 1, TIPS.length - 1));
+  }
+
+  if (!open || !mounted || typeof document === "undefined") return null;
   const tip = TIPS[step];
   const last = step >= TIPS.length - 1;
 
-  return (
-    <div className="hw-sm-coach" role="dialog" aria-label="Story Manager tips" aria-modal="false">
+  const node = (
+    <div
+      className="hw-sm-coach"
+      role="dialog"
+      aria-label="Story Manager tips"
+      aria-modal="false"
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
+    >
       <div className="hw-sm-coach-card">
         <p className="hw-sm-coach-kicker">
           Tip {step + 1} of {TIPS.length}
@@ -60,15 +74,15 @@ export function SmCoach() {
         <h3>{tip.title}</h3>
         <p>{tip.body}</p>
         <div className="hw-sm-coach-actions">
-          <button type="button" className="hw-sm-textbtn" onClick={dismiss}>
+          <button type="button" className="hw-sm-textbtn hw-sm-coach-skip" onClick={dismiss}>
             Skip tips
           </button>
           {last ? (
-            <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={dismiss}>
+            <button type="button" className="hw-sm-btn hw-sm-btn--primary hw-sm-coach-next" onClick={dismiss}>
               Got it
             </button>
           ) : (
-            <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setStep((n) => n + 1)}>
+            <button type="button" className="hw-sm-btn hw-sm-btn--primary hw-sm-coach-next" onClick={next}>
               Next
             </button>
           )}
@@ -76,4 +90,6 @@ export function SmCoach() {
       </div>
     </div>
   );
+
+  return createPortal(node, document.body);
 }
