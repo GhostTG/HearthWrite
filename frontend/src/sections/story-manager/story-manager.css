@@ -5052,23 +5052,26 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 }
 
 
-/* Story Manager first-visit coach */
+/* Story Manager first-visit coach (portaled to body — above desk stacking) */
 .hw-sm-coach {
   position: fixed;
-  right: 1.1rem;
-  bottom: 1.1rem;
-  z-index: 80;
-  max-width: min(22rem, calc(100vw - 2rem));
-  pointer-events: none;
+  right: max(1rem, env(safe-area-inset-right, 0px));
+  bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  left: auto;
+  z-index: 10050;
+  width: min(22rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  pointer-events: auto;
+  isolation: isolate;
 }
 
 .hw-sm-coach-card {
   pointer-events: auto;
   padding: 1rem 1.05rem 0.9rem;
   border-radius: 14px;
-  border: 1px solid var(--hw-sm-hair);
-  background: color-mix(in srgb, var(--hw-sm-paper) 92%, white);
-  box-shadow: 0 16px 40px color-mix(in srgb, var(--hw-sm-ink) 18%, transparent);
+  border: 1px solid var(--hw-sm-hair, rgba(33, 27, 22, 0.12));
+  background: color-mix(in srgb, var(--hw-sm-paper, #f7f3ed) 92%, white);
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--hw-sm-ink, #211b16) 18%, transparent);
 }
 
 .hw-sm-coach-kicker {
@@ -5077,20 +5080,20 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--hw-sm-ember);
+  color: var(--hw-sm-ember, #b85c3a);
 }
 
 .hw-sm-coach-card h3 {
   margin: 0 0 0.35rem;
   font-size: 1.05rem;
-  color: var(--hw-sm-ink);
+  color: var(--hw-sm-ink, #211b16);
 }
 
 .hw-sm-coach-card p {
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.45;
-  color: var(--hw-sm-muted);
+  color: var(--hw-sm-muted, #6b635b);
 }
 
 .hw-sm-coach-actions {
@@ -5099,6 +5102,49 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   align-items: center;
   gap: 0.65rem;
   margin-top: 0.85rem;
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+}
+
+.hw-sm-coach-actions .hw-sm-coach-skip,
+.hw-sm-coach-actions .hw-sm-coach-next {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  min-height: 2.75rem;
+  padding-left: 0.9rem;
+  padding-right: 0.9rem;
+  touch-action: manipulation;
+}
+
+@media (max-width: 720px) {
+  .hw-sm-coach {
+    left: max(0.75rem, env(safe-area-inset-left, 0px));
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    bottom: max(5.25rem, calc(env(safe-area-inset-bottom, 0px) + 4.5rem));
+    width: auto;
+    max-width: none;
+  }
+
+  .hw-sm-coach-card {
+    padding: 1.05rem 1.1rem 1rem;
+  }
+
+  .hw-sm-coach-actions {
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .hw-sm-coach-actions .hw-sm-coach-skip,
+  .hw-sm-coach-actions .hw-sm-coach-next {
+    min-height: 3rem;
+    flex: 1 1 auto;
+  }
+
+  .hw-sm-coach-actions .hw-sm-coach-next {
+    flex: 1.2 1 auto;
+  }
 }
 
 .hw-sm-desk .hw-sm-home-structure .hw-sm-tree-chapter-main,

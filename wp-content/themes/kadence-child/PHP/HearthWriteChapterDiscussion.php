@@ -378,6 +378,10 @@ function hw_chapter_discussion_author_payload($story_id, $user_id, $reader_key, 
 
 /**
  * Whether the current reader authored a chapter comment (logged-in user_id or guest reader_key).
+ *
+ * @param int    $user_id    Comment author user id (0 for guests).
+ * @param string $reader_key Guest/reader key stored on the comment.
+ * @return bool
  */
 function hw_chapter_discussion_comment_is_mine($user_id, $reader_key) {
     $user_id = (int) $user_id;
@@ -593,6 +597,8 @@ add_action('wp_ajax_nopriv_hw_submit_chapter_comment', 'hw_ajax_submit_chapter_c
 
 /**
  * Soft-delete own chapter comment (status → deleted). Guests match via reader_key.
+ *
+ * @return void
  */
 function hw_ajax_delete_chapter_comment() {
     check_ajax_referer('hw_story_nonce', 'nonce');
