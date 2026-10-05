@@ -6,51 +6,6 @@
   min-width: 0;
 }
 
-.hw-genre-heatmap__chrome {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.65rem 1rem;
-  padding-bottom: 0.55rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--hw-border) 55%, transparent);
-}
-
-.hw-genre-heatmap__ranges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.hw-genre-heatmap__range {
-  appearance: none;
-  margin: 0;
-  padding: 0.38rem 0.78rem;
-  border: 0;
-  border-radius: 0.55rem;
-  background: transparent;
-  color: var(--hw-text-muted);
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition:
-    background var(--hw-duration-fast) var(--hw-ease-out),
-    color var(--hw-duration-fast) var(--hw-ease-out);
-}
-
-.hw-genre-heatmap__range:hover {
-  color: var(--hw-text);
-}
-
-.hw-genre-heatmap__range.is-active {
-  background: color-mix(in srgb, var(--hw-text) 88%, #2a2118);
-  color: #fcfaf7;
-}
-
 .hw-genre-heatmap__layout {
   display: grid;
   grid-template-columns: minmax(14rem, 0.85fr) minmax(0, 2.4fr);
@@ -68,11 +23,18 @@
   padding: 0.35rem 0.15rem 0.5rem;
 }
 
+/*
+ * Batch J: theme-safe type. Intro copy sits on the page canvas, so it must use
+ * theme tokens only (no hard ivory ink / --hw-text-tinted fills that vanish on
+ * Cinder / Midnight / Parchment packs).
+ */
 .hw-genre-heatmap__kicker {
   margin: 0;
+  font-family: var(--hw-font-ui);
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--hw-accent) 70%, var(--hw-text-muted));
+  color: var(--hw-accent-light, var(--hw-accent));
+  color: color-mix(in srgb, var(--hw-accent) 55%, var(--hw-text));
   font-size: 0.72rem;
   font-weight: 700;
 }
@@ -88,8 +50,9 @@
 
 .hw-genre-heatmap__body {
   margin: 0;
-  max-width: 28ch;
-  color: var(--hw-text-soft);
+  max-width: 32ch;
+  font-family: var(--hw-font-body);
+  color: var(--hw-text-soft, var(--hw-text));
   font-size: 0.95rem;
   line-height: 1.5;
 }
@@ -97,14 +60,20 @@
 .hw-genre-heatmap__cta.hw-btn {
   margin-top: 0.35rem;
   border-radius: 0.55rem;
-  background: color-mix(in srgb, var(--hw-text) 90%, #1c1814);
+  background: var(--hw-accent);
   border-color: transparent;
-  color: #fcfaf7;
+  color: var(--hw-cta-ink, #fff);
+  font-family: var(--hw-font-ui);
 }
 
-.hw-genre-heatmap__cta.hw-btn:hover {
-  background: color-mix(in srgb, var(--hw-text) 78%, var(--hw-accent));
-  color: #fcfaf7;
+.hw-genre-heatmap__cta.hw-btn:hover,
+.hw-genre-heatmap__cta.hw-btn:focus-visible {
+  background: var(--hw-accent-strong, var(--hw-accent));
+  color: var(--hw-cta-ink, #fff);
+}
+
+.hw-genre-heatmap__cta.hw-btn .hw-icon {
+  color: currentColor;
 }
 
 .hw-genre-heatmap__motto {
@@ -112,11 +81,12 @@
   padding-top: 0.85rem;
   border-top: 1px solid color-mix(in srgb, var(--hw-border) 55%, transparent);
   width: 100%;
+  font-family: var(--hw-font-ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-size: 0.68rem;
   font-weight: 700;
-  color: var(--hw-text-muted);
+  color: var(--hw-text-muted, var(--hw-text-soft));
 }
 
 .hw-genre-heatmap__map {
@@ -291,6 +261,7 @@
 }
 
 .hw-genre-heatmap__share {
+  font-family: var(--hw-font-ui);
   font-size: 0.78rem;
   font-weight: 650;
   color: color-mix(in srgb, #fcfaf7 78%, transparent);
@@ -349,18 +320,6 @@
 
   .hw-genre-heatmap__motto {
     margin-top: 0.5rem;
-  }
-}
-
-@media (max-width: 720px) {
-  .hw-genre-heatmap__ranges {
-    justify-content: flex-start;
-    width: 100%;
-  }
-
-  .hw-genre-heatmap__range {
-    min-height: 44px;
-    padding-inline: 0.85rem;
   }
 }
 

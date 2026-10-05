@@ -329,8 +329,9 @@
     position: relative;
   }
 
-  .hw-hidden-gems__head {
-    padding-right: 5.25rem;
+  .hw-hidden-gems__head--shuffle {
+    position: relative;
+    padding-right: 6rem;
   }
 
   .hw-hidden-gems__head .hw-text--title {
@@ -372,21 +373,25 @@
     display: contents;
   }
 
+  /* Batch J: top-right of the section head — outside the story-details panel. */
   .hw-hidden-gems__shuffle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     position: absolute;
-    top: 0;
+    top: 50%;
     right: 0;
     z-index: 2;
-    min-height: 0;
-    padding: 0.22rem 0.62rem;
+    transform: translateY(-50%);
+    min-height: 2.25rem;
+    margin: 0;
+    padding: 0.3rem 0.85rem;
     border-radius: 999px;
     border: 1px solid color-mix(in srgb, var(--hw-accent) 45%, var(--hw-border));
     background: var(--hw-elevated, #fff);
     color: var(--hw-accent-strong, var(--hw-accent));
-    font-size: 0.7rem;
+    font-family: var(--hw-font-ui);
+    font-size: 0.76rem;
     font-weight: 650;
     line-height: 1.2;
     cursor: pointer;

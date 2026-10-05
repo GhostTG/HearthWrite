@@ -17,6 +17,9 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_register_fallback_story_post_types')) {
+    /**
+     * @return void
+     */
     function hw_register_fallback_story_post_types() {
         $registered = false;
 

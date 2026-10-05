@@ -492,3 +492,115 @@
     display: flex;
   }
 }
+
+/*
+ * Batch J lock (<=720): story-card modal content is NON-scrollable.
+ * Everything (cover, title, meta, blurb, CTA) fits the visible dialog:
+ * cover scales with viewport height, type + CTA step down slightly, the blurb
+ * line-clamps, and the CTA never shrinks. No overflow:auto anywhere inside.
+ */
+@media (max-width: 720px) {
+  .hw-home-popular-modal {
+    padding: 0.75rem 0.75rem calc(var(--hw-phone-tab-h, 3.4rem) + 0.75rem);
+    overscroll-behavior: contain;
+  }
+
+  .hw-home-popular-modal__dialog {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - var(--hw-phone-tab-h, 3.4rem) - 1.5rem);
+    max-height: calc(100dvh - var(--hw-phone-tab-h, 3.4rem) - 1.5rem);
+    overflow: hidden;
+  }
+
+  .hw-home-popular-modal__body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+    min-height: 0;
+    padding: 0.95rem 1rem 1rem;
+    overflow: hidden;
+  }
+
+  .hw-home-popular-modal__cover-wrap {
+    flex: 0 0 auto;
+    align-self: center;
+    width: auto;
+    max-width: none;
+    height: clamp(6.5rem, 26dvh, 12rem);
+    aspect-ratio: 2 / 3;
+    margin-inline: auto;
+  }
+
+  .hw-home-popular-modal__copy {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-height: 0;
+    padding-top: 0;
+    overflow: hidden;
+  }
+
+  .hw-home-popular-modal__story-title {
+    font-size: 1.12rem;
+    line-height: 1.18;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .hw-home-popular-modal__genre,
+  .hw-home-popular-modal__meta {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    flex-shrink: 0;
+  }
+
+  .hw-home-popular-modal__excerpt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+    min-height: 0;
+    flex: 0 1 auto;
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+
+  .hw-home-popular-modal__actions {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+    margin-top: auto;
+    padding-top: 0.35rem;
+  }
+
+  .hw-home-popular-modal__actions .hw-btn {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 720px) and (max-height: 640px) {
+  .hw-home-popular-modal__cover-wrap {
+    height: clamp(5.5rem, 20dvh, 8rem);
+  }
+
+  .hw-home-popular-modal__excerpt {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
