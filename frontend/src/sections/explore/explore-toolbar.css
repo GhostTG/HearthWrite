@@ -551,26 +551,8 @@
   line-height: 1.05;
 }
 
+/* Batch J: phone Explore has no quick-search lane chips (Filters + Sort only). */
 .hw-explore-toolbar--phone .hw-explore-toolbar__lanes {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 0.45rem;
-  width: 100%;
-  min-width: 0;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-x pan-y;
-  scrollbar-width: none;
-  padding-bottom: 0.1rem;
-}
-
-.hw-explore-toolbar--phone .hw-explore-toolbar__lane {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  min-height: 44px;
-  padding: 0 0.95rem;
-  white-space: nowrap;
+  display: none;
 }
 

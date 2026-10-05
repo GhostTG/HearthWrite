@@ -31,6 +31,9 @@ if (!function_exists('hw_story_is_classic')) {
      * True when a story is an imported public-domain classic (Project Gutenberg
      * et al). Detected by the `classics` story_tag term or the import provenance
      * meta, so it also matches older imports that predate the tag.
+     *
+     * @param int|string $story_id
+     * @return bool
      */
     function hw_story_is_classic($story_id) {
         $story_id = (int) $story_id;

@@ -3,8 +3,6 @@ import type { CardDTO } from "../types/card";
 import type { GenreBucket } from "../types/genre";
 import type { GenreTileDTO, PopularTagDTO } from "../types/home";
 
-export type GenreHeatRange = "today" | "7d" | "30d" | "all";
-
 export type GenreHeatTag = {
   name: string;
   slug: string;
@@ -16,17 +14,12 @@ export type GenreHeatCell = {
   name: string;
   url: string;
   bucket: GenreBucket;
+  /** Real views only (genre.views, else summed real story views). 0 = unknown — never synthesized. */
   views: number;
-  share: number;
+  /** Real published story count for the genre term (0 = unknown). */
+  stories: number;
   tags: GenreHeatTag[];
   span: "hero" | "large" | "mid" | "small";
-};
-
-const RANGE_SCALE: Record<GenreHeatRange, number> = {
-  today: 0.08,
-  "7d": 0.42,
-  "30d": 0.78,
-  all: 1,
 };
 
 function storyGenreKeys(story: CardDTO): string[] {
@@ -35,27 +28,28 @@ function storyGenreKeys(story: CardDTO): string[] {
     .filter(Boolean);
 }
 
-function formatViewsProxy(count: number, index: number): number {
-  const base = Math.max(1, count) * 2400;
-  const wobble = ((index * 137) % 900) * 11;
-  return base + wobble;
-}
-
 /**
  * Build treemap cells from homepage genres + story/tag pools.
- * Views prefer explicit genre.views, else sum matching story views, else count proxy.
+ *
+ * Batch J: no placeholder stats. Views come from `genre.views` when the server
+ * sends them, else the sum of real (non-dummy, de-duplicated) story views.
+ * No count-based view proxy, no time-range scaling, no borrowed tags.
  */
 export function buildGenreHeatmap(
   genres: GenreTileDTO[],
   stories: CardDTO[],
   tags: PopularTagDTO[],
-  range: GenreHeatRange = "7d",
   limit = 9,
 ): GenreHeatCell[] {
   if (!genres.length) return [];
 
+  const seen = new Set<string>();
   const viewsByGenre = new Map<string, number>();
   for (const story of stories) {
+    if (!story || story.is_dummy) continue;
+    const id = String(story.id ?? story.url ?? "");
+    if (id && seen.has(id)) continue;
+    if (id) seen.add(id);
     const keys = storyGenreKeys(story);
     if (!keys.length || !(story.views > 0)) continue;
     const share = story.views / keys.length;
@@ -71,19 +65,13 @@ export function buildGenreHeatmap(
       slug: t.slug,
       url: t.url || `/explore/?tag=${encodeURIComponent(t.slug)}`,
     }));
-  const scale = RANGE_SCALE[range] ?? 1;
 
-  const cells = genres.map((genre, index) => {
+  const cells = genres.map((genre) => {
     const key = genre.name.trim().toLowerCase();
     const bucket = genreBucketFromSlug(genre.slug, genre.bucket);
     const fromStories = Math.round(viewsByGenre.get(key) ?? 0);
-    const viewsRaw =
-      typeof genre.views === "number" && genre.views > 0
-        ? genre.views
-        : fromStories > 0
-          ? fromStories
-          : formatViewsProxy(genre.count, index);
-    const views = Math.max(1, Math.round(viewsRaw * scale));
+    const views =
+      typeof genre.views === "number" && genre.views > 0 ? Math.round(genre.views) : fromStories;
     const ownTags: GenreHeatTag[] = (genre.tags ?? [])
       .filter(Boolean)
       .slice(0, 4)
@@ -96,28 +84,20 @@ export function buildGenreHeatmap(
           url: match?.url || `/explore/?tag=${encodeURIComponent(slug)}`,
         };
       });
-    const fallbackTags: GenreHeatTag[] = [];
-    if (tagPool.length) {
-      for (let i = 0; i < 4; i += 1) {
-        fallbackTags.push(tagPool[(index + i) % tagPool.length]);
-      }
-    }
     return {
       slug: genre.slug,
       name: genre.name,
       url: genre.url,
       bucket,
-      views,
-      share: 0,
-      tags: (ownTags.length ? ownTags : fallbackTags).slice(0, 4),
+      views: Math.max(0, views),
+      stories: Math.max(0, Math.round(Number(genre.count) || 0)),
+      tags: ownTags,
       span: "small" as GenreHeatCell["span"],
     };
   });
 
-  cells.sort((a, b) => b.views - a.views || a.name.localeCompare(b.name));
-  const total = cells.reduce((sum, cell) => sum + cell.views, 0) || 1;
+  cells.sort((a, b) => b.views - a.views || b.stories - a.stories || a.name.localeCompare(b.name));
   cells.forEach((cell, i) => {
-    cell.share = cell.views / total;
     if (i === 0) cell.span = "hero";
     else if (i === 1) cell.span = "large";
     else if (i <= 3) cell.span = "mid";

@@ -300,7 +300,10 @@ function hw_arena_shortcode($atts = []) {
     $write_url = add_query_arg('hw_arena_view', 'write', hw_arena_url());
     $archive_url = add_query_arg('hw_arena_view', 'archive', hw_arena_url());
     $hub_url = hw_arena_url();
-    $prompt = function_exists('hw_arena_get_active_prompt') ? hw_arena_get_active_prompt() : null;
+    // Phone Write header names the live prompt instead of the product (CSS shows it <=720 on Write only).
+    $hero_prompt = hw_arena_get_active_prompt();
+    $hero_prompt_meta = $hero_prompt ? hw_arena_get_prompt_meta((int) $hero_prompt->ID) : [];
+    $hero_prompt_title = ($hero_prompt && ($hero_prompt_meta['status'] ?? '') === 'active') ? (string) get_the_title($hero_prompt) : '';
     $body = hw_arena_render_view_body($view, [
         'sort' => isset($_GET['hw_arena_sort']) ? sanitize_key(wp_unslash((string) $_GET['hw_arena_sort'])) : '',
         'page' => isset($_GET['hw_arena_page']) ? absint($_GET['hw_arena_page']) : 0,
@@ -313,13 +316,9 @@ function hw_arena_shortcode($atts = []) {
         <div class="hw-arena" data-hw-arena data-view="<?php echo esc_attr($view); ?>">
         <header class="hw-arena__hero">
             <div class="hw-arena__chrome">
-                <?php if ($view === 'write' && $prompt instanceof WP_Post): ?>
-                    <p class="hw-arena__invite-kicker"><?php esc_html_e('This week’s invitation', 'default'); ?></p>
-                    <h1 class="hw-arena__title hw-arena__title--invite"><?php echo esc_html(get_the_title($prompt)); ?></h1>
-                <?php else: ?>
-                    <h1 class="hw-arena__title"><?php esc_html_e('Weekly Prompt', 'default'); ?></h1>
-                    <p class="hw-arena__lede"><?php esc_html_e('Answer the week’s invitation. Vote on fellow writers. Earn Wanderer XP and Weekly Prompt badges.', 'default'); ?></p>
-                <?php endif; ?>
+                <?php /* Batch J: product title on every view; on phone Write the live prompt's title replaces it (desktop unchanged). */ ?>
+                <h1 class="hw-arena__title<?php echo $hero_prompt_title !== '' ? ' has-prompt-title' : ''; ?>"><span class="hw-arena__title-product"><?php esc_html_e('Weekly Prompt', 'default'); ?></span><?php if ($hero_prompt_title !== ''): ?><span class="hw-arena__title-prompt"><?php echo esc_html($hero_prompt_title); ?></span><?php endif; ?></h1>
+                <p class="hw-arena__lede"><?php esc_html_e('Answer the week’s invitation. Vote on fellow writers. Earn Wanderer XP and Weekly Prompt badges.', 'default'); ?></p>
                 <?php echo hw_arena_render_header_hourglass('', 'hero'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             </div>
             <nav class="hw-arena__tabs" aria-label="<?php esc_attr_e('Weekly Prompt sections', 'default'); ?>">
@@ -981,22 +980,19 @@ function hw_arena_render_write_panel($prompt, $meta, $mine) {
              data-min-words="<?php echo esc_attr((string) ($cfg['min_words'] ?? 50)); ?>"
              data-max-words="<?php echo esc_attr((string) ($cfg['max_words'] ?? 2500)); ?>"
              data-frozen="<?php echo $frozen ? '1' : '0'; ?>">
-                <div class="hw-arena-write__chip">
+        <?php /* Phone (<=720) sticky chip: prompt body only — no prompt title. */ ?>
+        <div class="hw-arena-write__chip">
             <p class="hw-arena-write__kicker"><?php esc_html_e('This week’s invitation', 'default'); ?></p>
-            <p class="hw-arena-write__chip-prompt-title"><?php echo esc_html(get_the_title($prompt)); ?></p>
-            <div class="hw-arena-write__chip-title hw-arena-write__chip-body"><?php echo wp_kses_post(wpautop($prompt->post_content)); ?></div>
+            <div class="hw-arena-write__chip-body"><?php echo wp_kses_post(wpautop($prompt->post_content)); ?></div>
             <?php if (!empty($meta['ends_at'])): ?>
                 <span class="hw-arena-write__chip-meta"><?php echo esc_html(hw_arena_ends_in_label((string) $meta['ends_at']) ?: sprintf(__('Deadline: %s', 'default'), $meta['ends_at'])); ?></span>
             <?php endif; ?>
         </div>
-<div class="hw-arena-write__prompt">
+        <?php /* Desktop (>=721) prompt block: keeps the prompt title (hero no longer repeats it). */ ?>
+        <div class="hw-arena-write__prompt">
             <p class="hw-arena-write__kicker"><?php esc_html_e('This week’s invitation', 'default'); ?></p>
             <h2><?php echo esc_html(get_the_title($prompt)); ?></h2>
             <div class="hw-arena-write__body"><?php echo wp_kses_post(wpautop($prompt->post_content)); ?></div>
-            <?php if (!empty($meta['ends_at'])): ?>
-                <p class="hw-arena-write__deadline"><?php echo esc_html(hw_arena_ends_in_label((string) $meta['ends_at']) ?: sprintf(__('Deadline: %s', 'default'), $meta['ends_at'])); ?></p>
-            <?php endif; ?>
-        </div>
             <?php if (!empty($meta['ends_at'])): ?>
                 <p class="hw-arena-write__deadline"><?php echo esc_html(hw_arena_ends_in_label((string) $meta['ends_at']) ?: sprintf(__('Deadline: %s', 'default'), $meta['ends_at'])); ?></p>
             <?php endif; ?>

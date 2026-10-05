@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type CSSProperties } from "react";
+import { useId, useMemo, type CSSProperties } from "react";
 import { Button } from "../../primitives/Button";
 import { Icon } from "../../primitives/Icon";
 import { Text } from "../../primitives/Text";
@@ -6,11 +6,7 @@ import { GenreStageArt } from "../../components/GenreStageArt";
 import { genreColorToken } from "../../components/genreColors";
 import { hwBootUrl } from "../../lib/siteHref";
 import { usePhone } from "../../phone";
-import {
-  buildGenreHeatmap,
-  formatViewCount,
-  type GenreHeatRange,
-} from "../../lib/buildGenreHeatmap";
+import { buildGenreHeatmap, formatViewCount, type GenreHeatCell } from "../../lib/buildGenreHeatmap";
 import type { CardDTO } from "../../types/card";
 import type { GenreTileDTO, PopularTagDTO } from "../../types/home";
 import "./genre-heatmap.css";
@@ -21,20 +17,36 @@ type GenreHeatmapProps = {
   tags?: PopularTagDTO[];
 };
 
-const RANGES: { id: GenreHeatRange; label: string }[] = [
-  { id: "today", label: "Today" },
-  { id: "7d", label: "7 days" },
-  { id: "30d", label: "30 days" },
-  { id: "all", label: "All time" },
-];
+function storiesLabel(n: number): string {
+  return `${n.toLocaleString()} ${n === 1 ? "story" : "stories"}`;
+}
+
+/** Batch J: only real numbers — views when known, else story count, else nothing. */
+function cellStats(cell: GenreHeatCell): { primary: string; secondary: string; aria: string } {
+  const stories = cell.stories > 0 ? storiesLabel(cell.stories) : "";
+  if (cell.views > 0) {
+    return {
+      primary: formatViewCount(cell.views),
+      secondary: stories ? `views · ${stories}` : "views",
+      aria: [`${formatViewCount(cell.views)} views`, stories].filter(Boolean).join(", "),
+    };
+  }
+  if (cell.stories > 0) {
+    return {
+      primary: cell.stories.toLocaleString(),
+      secondary: cell.stories === 1 ? "story" : "stories",
+      aria: stories,
+    };
+  }
+  return { primary: "", secondary: "", aria: "" };
+}
 
 export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) {
   const titleId = useId();
   const phone = usePhone();
-  const [range, setRange] = useState<GenreHeatRange>("7d");
   const cells = useMemo(
-    () => buildGenreHeatmap(genres, stories, tags, range, phone ? genres.length : 9),
-    [genres, stories, tags, range, phone],
+    () => buildGenreHeatmap(genres, stories, tags, phone ? genres.length : 9),
+    [genres, stories, tags, phone],
   );
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/");
 
@@ -54,22 +66,9 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
           <Text variant="title" as="h2" id={titleId} className="hw-genre-heatmap__title">
             What&apos;s burning right now?
           </Text>
-          <div className="hw-genre-heatmap__ranges" role="group" aria-label="Heatmap time range">
-            {RANGES.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`hw-genre-heatmap__range${range === item.id ? " is-active" : ""}`}
-                aria-pressed={range === item.id}
-                onClick={() => setRange(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
           <Text variant="body" as="p" className="hw-genre-heatmap__body">
-            A live look at the genres and tags capturing the most attention on Hearthwrite. The
-            more it glows, the more the community is reading.
+            The genres and tags drawing readers on Hearthwrite. The bigger the tile, the more the
+            community is reading.
           </Text>
           <Button href={exploreUrl} variant="primary" size="small" className="hw-genre-heatmap__cta">
             Explore all genres
@@ -81,7 +80,7 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
         <div className="hw-genre-heatmap__map" role="list">
           {cells.map((cell) => {
             const dye = genreColorToken(cell.bucket);
-            const sharePct = Math.max(1, Math.round(cell.share * 100));
+            const stats = cellStats(cell);
             const genreHref = cell.url || exploreUrl;
             return (
               <div
@@ -93,16 +92,16 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
                 <a
                   className="hw-genre-heatmap__cell-hit"
                   href={genreHref}
-                  aria-label={`${cell.name}. ${formatViewCount(cell.views)} views, ${sharePct}% of site views.`}
+                  aria-label={stats.aria ? `${cell.name}. ${stats.aria}.` : cell.name}
                 />
                 <div className="hw-genre-heatmap__art" aria-hidden="true">
                   <GenreStageArt bucket={cell.bucket} />
                   <span className="hw-genre-heatmap__grain" />
                   <span className="hw-genre-heatmap__scrim" />
                 </div>
-                <span className="hw-genre-heatmap__views">{formatViewCount(cell.views)}</span>
+                {stats.primary ? <span className="hw-genre-heatmap__views">{stats.primary}</span> : null}
                 <span className="hw-genre-heatmap__name">{cell.name}</span>
-                <span className="hw-genre-heatmap__share">{sharePct}% of site views</span>
+                {stats.secondary ? <span className="hw-genre-heatmap__share">{stats.secondary}</span> : null}
                 {cell.tags.length ? (
                   <ul className="hw-genre-heatmap__tags">
                     {cell.tags.map((tag) => (
