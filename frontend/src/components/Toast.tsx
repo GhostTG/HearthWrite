@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "./toast.css";
 
 export type ToastTone = "ok" | "err" | "neutral";
@@ -49,9 +49,10 @@ type UseToastOptions = {
 
 export function useToast(options: UseToastOptions = {}) {
   const [toast, setToast] = useState<ToastState>(null);
+  const preferGlobal = options.preferGlobal !== false;
 
-  const showToast = (message: string, tone: ToastTone = "ok") => {
-    if (options.preferGlobal !== false && typeof window !== "undefined") {
+  const showToast = useCallback((message: string, tone: ToastTone = "ok") => {
+    if (preferGlobal && typeof window !== "undefined") {
       const globalToast = (window as Window & { hwToast?: (m: string, o?: { tone?: string }) => void })
         .hwToast;
       if (typeof globalToast === "function") {
@@ -64,12 +65,14 @@ export function useToast(options: UseToastOptions = {}) {
     window.setTimeout(() => {
       setToast((prev) => (prev?.id === id ? null : prev));
     }, tone === "err" ? 4200 : 3200);
-  };
+  }, [preferGlobal]);
+
+  const dismissToast = useCallback(() => setToast(null), []);
 
   return {
     toast,
     showToast,
-    dismissToast: () => setToast(null),
-    ToastSlot: () => <Toast toast={toast} onDismiss={() => setToast(null)} />,
+    dismissToast,
+    ToastSlot: () => <Toast toast={toast} onDismiss={dismissToast} />,
   };
 }

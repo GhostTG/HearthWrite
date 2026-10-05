@@ -119,28 +119,40 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
     loggedIn ? Math.max(0, Number(boot.unreadCount || 0)) : 0,
   );
 
+  const [reloadToken, setReloadToken] = useState(0);
+
   useEffect(() => {
     if (!loggedIn) return;
     let cancelled = false;
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     setLoading(true);
-    void fetchNotifications(boot.restNotifications, boot.restNonce)
+    setError("");
+    void fetchNotifications(boot.restNotifications, boot.restNonce, controller?.signal)
       .then((data) => {
         if (cancelled) return;
         setPayload(data);
         setCategory(firstCategoryWithItems(data));
         setUnreadOverride(null);
+        setError("");
       })
       .catch((err) => {
+        if (cancelled || (err && (err as { name?: string }).name === "AbortError")) return;
         console.error(err);
-        if (!cancelled) setError("Could not load notifications.");
+        const status = typeof err === "object" && err && "status" in err ? Number((err as { status?: number }).status) : 0;
+        setError(
+          status === 429
+            ? "Too many requests. Wait a moment, then retry."
+            : "Could not load notifications.",
+        );
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
+      controller?.abort();
     };
-  }, [boot.restNotifications, boot.restNonce, loggedIn]);
+  }, [boot.restNotifications, boot.restNonce, loggedIn, reloadToken]);
 
   const items = useMemo(() => {
     if (!payload) return [];
@@ -252,7 +264,19 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
           })}
         </Cluster>
 
-        {error ? <p className="hw-notifications-app__status">{error}</p> : null}
+        {error ? (
+          <div className="hw-notifications-app__status-row">
+            <p className="hw-notifications-app__status">{error}</p>
+            <button
+              type="button"
+              className="hw-notifications-app__retry"
+              disabled={loading}
+              onClick={() => setReloadToken((n) => n + 1)}
+            >
+              Retry
+            </button>
+          </div>
+        ) : null}
         {loading ? <p className="hw-notifications-app__status">Loading…</p> : null}
 
         {!loading && (

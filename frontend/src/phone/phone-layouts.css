@@ -95,8 +95,13 @@
 
   .hw-evening-desk__continue {
     min-height: 48px;
-    width: min(100%, 16rem);
+    width: auto;
+    min-width: min(100%, 11rem);
+    max-width: 100%;
     justify-content: center;
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
   }
 
   .hw-evening-desk__side {

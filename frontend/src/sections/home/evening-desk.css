@@ -226,9 +226,12 @@
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.55rem;
   margin-top: auto;
   padding-top: 0.75rem;
+  min-width: 0;
+  overflow: visible;
 }
 
 .hw-home-app .hw-evening-desk a.hw-evening-desk__continue.hw-btn--primary {
@@ -238,6 +241,11 @@
   font-size: 0.9rem;
   font-weight: 750;
   letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  max-width: none;
+  flex: 0 0 auto;
   box-shadow:
     0 8px 18px rgba(var(--hw-accent-rgb), 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
@@ -1744,15 +1752,25 @@
   }
 
   .hw-evening-desk__ctas {
-    width: min(100%, 16rem);
+    width: 100%;
+    max-width: 100%;
     margin-top: 0.15rem;
     padding-top: 0;
+    justify-content: center;
+    overflow: visible;
   }
 
-  .hw-evening-desk__continue {
-    width: 100%;
+  .hw-evening-desk__continue,
+  .hw-home-app .hw-evening-desk a.hw-evening-desk__continue.hw-btn--primary {
+    width: auto;
+    min-width: min(100%, 10.5rem);
+    max-width: 100%;
     min-height: 2.35rem;
     justify-content: center;
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+    box-sizing: border-box;
   }
 
   .hw-home-app .hw-evening-desk__side {
