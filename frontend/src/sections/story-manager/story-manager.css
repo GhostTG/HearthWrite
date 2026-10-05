@@ -5144,14 +5144,6 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   max-width: 100%;
 }
 
-.hw-sm-desk .hw-sm-tree-chapter-main > .hw-sm-tree-release {
-  flex: 0 0 auto;
-  max-width: 9rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .hw-sm-desk .hw-sm-tree-open {
   flex-wrap: nowrap;
 }
@@ -5161,10 +5153,37 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   min-width: 0;
 }
 
-.hw-sm-desk .hw-sm-tree-open .hw-sm-tree-meta {
+/* Second line under title: status · words · full release date (wraps, never ellipsized) */
+.hw-sm-desk .hw-sm-tree-chapter-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.65rem;
+  margin: 0.05rem 0 0.35rem 1.85rem;
+  min-width: 0;
+}
+
+.hw-sm-desk .hw-sm-tree-chapter-meta .hw-sm-tree-meta {
   flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
+}
+
+.hw-sm-desk .hw-sm-tree-chapter-meta .hw-sm-tree-release {
+  flex: 1 1 auto;
+  max-width: none;
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.35;
+}
+
+.hw-sm-desk .hw-sm-tree-release {
+  max-width: none;
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
 }

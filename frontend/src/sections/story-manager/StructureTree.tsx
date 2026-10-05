@@ -318,32 +318,35 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
           >
             <span className="hw-sm-tree-num">{number}</span>
             <span className="hw-sm-tree-title">{row.title || "Untitled chapter"}</span>
-            {outline ? (
-              <span className="hw-sm-tree-meta">
-                {chapterStatusLabel(row.status)}
-                {row.word_count ? ` · ${row.word_count.toLocaleString()} words` : ""}
-              </span>
-            ) : row.status !== "publish" ? (
+            {!outline && row.status !== "publish" ? (
               <span className="hw-sm-tree-meta">{chapterStatusLabel(row.status)}</span>
             ) : null}
           </button>
-          {showSchedule ? (
-            <button
-              type="button"
-              className={`hw-sm-tree-release${scheduleEditId === row.id ? " is-open" : ""}`}
-              aria-expanded={scheduleEditId === row.id}
-              title="Edit release date"
-              onClick={(event) => {
-                event.stopPropagation();
-                onEditSchedule?.(row.id);
-              }}
-            >
-              {release}
-            </button>
-          ) : outline ? (
-            <span className="hw-sm-tree-release is-static">{release}</span>
-          ) : null}
         </div>
+        {outline ? (
+          <div className="hw-sm-tree-chapter-meta">
+            <span className="hw-sm-tree-meta">
+              {chapterStatusLabel(row.status)}
+              {row.word_count ? ` · ${row.word_count.toLocaleString()} words` : ""}
+            </span>
+            {showSchedule ? (
+              <button
+                type="button"
+                className={`hw-sm-tree-release${scheduleEditId === row.id ? " is-open" : ""}`}
+                aria-expanded={scheduleEditId === row.id}
+                title="Edit release date"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onEditSchedule?.(row.id);
+                }}
+              >
+                {release}
+              </button>
+            ) : (
+              <span className="hw-sm-tree-release is-static">{release}</span>
+            )}
+          </div>
+        ) : null}
         {outline && row.summary ? <p className="hw-sm-tree-summary">{row.summary}</p> : null}
         {showSchedule && scheduleEditId === row.id && onSchedule && onClearSchedule ? (
           <ChapterSchedulePanel row={row} onSchedule={onSchedule} onClearSchedule={onClearSchedule} onClose={() => onEditSchedule?.(row.id)} />
