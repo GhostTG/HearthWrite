@@ -1,22 +1,14 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { StoryCard } from "../../components/StoryCard";
-import { Button } from "../../primitives/Button";
 import { Icon } from "../../primitives/Icon";
 import { Text } from "../../primitives/Text";
-import { genreBucketFromSlug } from "../../components/GenreIcon";
-import { genreColorToken } from "../../components/genreColors";
 import { useMediaMax, useSwipeNav } from "../../lib/useSwipeNav";
 import type { CardDTO } from "../../types/card";
+import { useHomeStoryModal } from "./useHomeStoryModal";
 import "./popular-rail.css";
 
 type PopularRailProps = {
   stories: CardDTO[];
-};
-
-type OpenDetail = {
-  story: CardDTO;
-  origin: DOMRect;
 };
 
 const DESKTOP_VISIBLE = 8;
@@ -132,9 +124,7 @@ export function PopularRail({ stories }: PopularRailProps) {
   const [index, setIndex] = useState(0);
   const viewportRef = useRef<HTMLDivElement>(null);
   const [cardPx, setCardPx] = useState(0);
-  const [open, setOpen] = useState<OpenDetail | null>(null);
-  const [entered, setEntered] = useState(false);
-  const titleId = useId();
+  const { openStory, modal } = useHomeStoryModal();
 
   useEffect(() => {
     setIndex((prev) => Math.min(prev, maxIndex));
@@ -167,32 +157,6 @@ export function PopularRail({ stories }: PopularRailProps) {
     return () => ro.disconnect();
   }, [visibleCount, nativeRail, scale]);
 
-  useEffect(() => {
-    if (!open) {
-      setEntered(false);
-      return;
-    }
-    const id = window.requestAnimationFrame(() => setEntered(true));
-    return () => window.cancelAnimationFrame(id);
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setEntered(false);
-        window.setTimeout(() => setOpen(null), 220);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  const close = () => {
-    setEntered(false);
-    window.setTimeout(() => setOpen(null), 220);
-  };
-
   const canPrev = index > 0;
   const canNext = index < maxIndex;
   const showNav = !nativeRail && filteredStories.length > visibleCount;
@@ -206,98 +170,6 @@ export function PopularRail({ stories }: PopularRailProps) {
   });
 
   if (!stories.length) return null;
-
-  const openStory = open?.story ?? null;
-  const bucket = openStory
-    ? genreBucketFromSlug(openStory.genre || "", undefined)
-    : "fantasy";
-  const readUrl = openStory?.chapter_url || openStory?.url || "#";
-
-  const modal =
-    open && openStory
-      ? createPortal(
-          <div
-            className={`hw-home-popular-modal${entered ? " hw-home-popular-modal--open" : ""}`}
-            role="presentation"
-            onClick={close}
-          >
-            <div
-              className="hw-home-popular-modal__dialog"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={titleId}
-              style={
-                {
-                  "--hw-spine-origin-x": `${open.origin.left + open.origin.width / 2}px`,
-                  "--hw-spine-origin-y": `${open.origin.top + open.origin.height / 2}px`,
-                  "--hw-popular-modal-bg": genreColorToken(bucket),
-                } as CSSProperties
-              }
-              onClick={(event) => event.stopPropagation()}
-            >
-              <button
-                type="button"
-                className="hw-home-popular-modal__close"
-                onClick={close}
-                aria-label="Close"
-              >
-                ×
-              </button>
-              <div className="hw-home-popular-modal__body">
-                <div className="hw-home-popular-modal__cover-wrap" aria-hidden="true">
-                  {openStory.cover ? (
-                    <img
-                      className="hw-home-popular-modal__cover-img"
-                      src={openStory.cover}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <div className="hw-home-popular-modal__cover-fallback" />
-                  )}
-                </div>
-                <div className="hw-home-popular-modal__copy">
-                  {openStory.genre ? (
-                    <Text variant="label" as="p" className="hw-home-popular-modal__genre">
-                      {openStory.genre}
-                    </Text>
-                  ) : null}
-                  <Text
-                    variant="title"
-                    as="h3"
-                    id={titleId}
-                    className="hw-home-popular-modal__story-title"
-                  >
-                    {openStory.title}
-                  </Text>
-                  <Text variant="meta" as="p" className="hw-home-popular-modal__meta">
-                    {[
-                      openStory.author,
-                      openStory.rating > 0 ? `★ ${openStory.rating.toFixed(1)}` : "",
-                      openStory.readers > 0 ? `${openStory.readers} readers` : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </Text>
-                  {openStory.excerpt ? (
-                    <Text variant="body" as="p" className="hw-home-popular-modal__excerpt">
-                      {openStory.excerpt}
-                    </Text>
-                  ) : null}
-                  <div className="hw-home-popular-modal__actions">
-                    <Button href={readUrl} variant="primary" size="small">
-                      Open story
-                      <Icon name="chevron" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )
-      : null;
 
   return (
     <section
@@ -390,7 +262,7 @@ export function PopularRail({ stories }: PopularRailProps) {
                   story={story}
                   layout="rail"
                   hoverReveal={scale === "large"}
-                  onActivate={(s, origin) => setOpen({ story: s, origin })}
+                  onActivate={openStory}
                 />
               </div>
             ))}

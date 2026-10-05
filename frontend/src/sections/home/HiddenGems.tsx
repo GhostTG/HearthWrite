@@ -3,7 +3,9 @@ import { Button } from "../../primitives/Button";
 import { Text } from "../../primitives/Text";
 import { Vessel } from "../../visual";
 import { hwBootUrl } from "../../lib/siteHref";
+import { useMediaMax } from "../../lib/useSwipeNav";
 import type { CardDTO } from "../../types/card";
+import { useHomeStoryModal } from "./useHomeStoryModal";
 import "./hidden-gems.css";
 
 type HiddenGemsProps = {
@@ -23,6 +25,10 @@ export function HiddenGems({ stories }: HiddenGemsProps) {
     [stories],
   );
   const [activeIndex, setActiveIndex] = useState(0);
+  // Laptop/desktop/tablet (>720): feature cover click opens the Home story-detail
+  // modal (same surface as Popular). Phone (<=720) keeps cover tap -> story page.
+  const compact = useMediaMax(720);
+  const { openStory, modal } = useHomeStoryModal();
 
   useEffect(() => {
     setActiveIndex((i) => (realStories.length ? Math.min(i, realStories.length - 1) : 0));
@@ -122,6 +128,12 @@ export function HiddenGems({ stories }: HiddenGemsProps) {
           className="hw-hidden-gems__feature"
           href={active?.url || readUrl}
           aria-label={active ? `Open ${active.title}` : "Selected story"}
+          aria-haspopup={!compact && active ? "dialog" : undefined}
+          onClick={(event) => {
+            if (compact || !active) return;
+            event.preventDefault();
+            openStory(active, event.currentTarget.getBoundingClientRect());
+          }}
         >
           <span
             className="hw-hidden-gems__feature-cover"
@@ -201,6 +213,7 @@ export function HiddenGems({ stories }: HiddenGemsProps) {
           ) : null}
         </div>
       </div>
+      {modal}
     </section>
   );
 }
