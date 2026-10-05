@@ -214,10 +214,11 @@ export const NOTE_CATEGORIES = [
   "scene",
 ] as const;
 
-/** Desk modes swap the center only. There are no peer destinations beside the page. */
-export type DeskMode = "write" | "outline" | "map" | "records";
+/** Desk modes swap the center only. Overview is the story home; Write opens a chapter. */
+export type DeskMode = "overview" | "write" | "outline" | "map" | "records";
 
 export const DESK_MODES: { id: DeskMode; label: string }[] = [
+  { id: "overview", label: "Overview" },
   { id: "write", label: "Write" },
   { id: "outline", label: "Outline" },
   { id: "map", label: "Map" },

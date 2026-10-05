@@ -86,7 +86,11 @@ export function FormatBar({ editor, onLink }: FormatBarProps) {
         <Tool label="Link" active={!!editor?.isActive("link")} onMouseDown={keepFocus(onLink)}>
           <LinkIcon />
         </Tool>
-        <Tool label="Scene break" active={false} onMouseDown={keepFocus(() => editor?.chain().focus().setHorizontalRule().run())}>
+        <Tool label="Scene break" active={false} onMouseDown={keepFocus(() => {
+          if (!editor) return;
+          const ok = editor.chain().focus().setHorizontalRule().run();
+          if (!ok) editor.chain().focus().insertContent('<hr class="hw-scene-break"><p></p>').run();
+        })}>
           <SceneIcon />
         </Tool>
       </div>

@@ -9,6 +9,7 @@ import { CHAPTER_NOTE_ROLE, chapterNoteIds, flattenChapters, noteChapterId, note
 import { chapterSlot, moveChapter, type Slot } from "./treeOps";
 import type { ChapterRow, CreateKind, DeskMode, EntityRow, NoteRow, SaveState, StoryManagerPayload } from "./types";
 import { DESK_MODES } from "./types";
+import { Overview } from "./views/Overview";
 import { CreatePanel } from "./views/CreatePanel";
 import { ChaptersView, type StructureDraft } from "./views/ChaptersView";
 import { DetailsView } from "./views/DetailsView";
@@ -94,7 +95,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const phone = usePhone();
 
   const [payload, setPayload] = useState(initial);
-  const [mode, setMode] = useState<DeskMode>("write");
+  const [mode, setMode] = useState<DeskMode>("overview");
   const [utility, setUtility] = useState<Utility>(null);
   const [binderOpen, setBinderOpen] = useState(() => typeof window === "undefined" || !window.matchMedia(PHONE_QUERY).matches);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -192,22 +193,19 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     setLoadedChapter(id);
   }
 
-  // Land in the chapter that was open last, else the most recent, else the first.
+  // Bare story open lands on Overview. Deep links with chapter_id open that chapter in Write.
   useEffect(() => {
     if (landed.current) return;
     landed.current = true;
-    if (!chapters.length) return;
-    let stored = 0;
+    let deep = 0;
     try {
-      stored = Number(window.localStorage.getItem(lastChapterKey(storyId)) || 0);
+      deep = Number(new URLSearchParams(window.location.search).get("chapter_id") || 0);
     } catch {
-      stored = 0;
+      deep = 0;
     }
-    const pick =
-      chapters.find((row) => row.id === stored) ||
-      chapters.find((row) => row.id === payload.continue_chapter?.id) ||
-      chapters[0];
-    if (pick) void openChapter(pick.id).catch(fail);
+    if (deep > 0 && chapters.some((row) => row.id === deep)) {
+      void openChapter(deep).catch(fail);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -529,6 +527,11 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
 
   const writeSurface = noChapters ? (
     <DeskEmpty sentence="No chapters yet." verb="Add chapter" placeholder="Chapter title" onAdd={(title) => addChapter(title, null).catch(fail)} />
+  ) : !chapterId ? (
+    <div className="hw-sm-desk-empty">
+      <p>Pick a chapter from Overview or the binder to write.</p>
+      <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => goMode("overview")}>Back to Overview</button>
+    </div>
   ) : !chapter || loadedChapter !== chapter.id ? (
     <p className="hw-sm-page-loading" role="status">Opening the chapter…</p>
   ) : previewHtml ? (
@@ -544,7 +547,27 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       content={chapterHtml}
       onState={setSaveState}
       onError={setSaveError}
-      onSaved={() => void refresh()}
+      onSaved={(id, modifiedGmt, _wordCount, title, html) => {
+        setChapterHtml(html);
+        setPayload((prev) => {
+          const patchChapter = (row: ChapterRow): ChapterRow =>
+            row.id === id ? { ...row, title, modified_gmt: modifiedGmt } : row;
+          return {
+            ...prev,
+            tree: {
+              volumes: (prev.tree.volumes || []).map((volume) => ({
+                ...volume,
+                arcs: (volume.arcs || []).map((arc) => ({
+                  ...arc,
+                  chapters: (arc.chapters || []).map(patchChapter),
+                })),
+                volume_only: (volume.volume_only || []).map(patchChapter),
+              })),
+              ungrouped: (prev.tree.ungrouped || []).map(patchChapter),
+            },
+          };
+        });
+      }}
       onCapture={(name, type) => void saveEntity({ entity_type: type, name }).catch(fail)}
       onPreview={() => {
         void postManager(boot, "hw_story_manager_preview", { chapter_id: String(chapter.id) })
@@ -869,11 +892,32 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       />
     ) : null;
 
+  let lastChapterId: number | null = null;
+  try {
+    lastChapterId = Number(window.localStorage.getItem(lastChapterKey(storyId)) || 0) || null;
+  } catch {
+    lastChapterId = null;
+  }
+
+  const overviewSurface = (
+    <Overview
+      storyTitle={storyTitle}
+      tree={payload.tree}
+      chapters={chapters}
+      continueChapter={payload.continue_chapter}
+      lastChapterId={lastChapterId}
+      onOpenChapter={(id) => void openChapter(id).catch(fail)}
+      onAddChapter={(title) => addChapter(title, null)}
+      onMode={(next) => goMode(next)}
+    />
+  );
+
   const center = utility ? utilitySurface
-    : mode === "outline" ? outlineSurface
-      : mode === "map" ? mapSurface
-        : mode === "records" ? recordsSurface
-          : writeSurface;
+    : mode === "overview" ? overviewSurface
+      : mode === "outline" ? outlineSurface
+        : mode === "map" ? mapSurface
+          : mode === "records" ? recordsSurface
+            : writeSurface;
 
   const writing = mode === "write" && !utility;
   const chipName = chapter ? chapter.title || "Untitled chapter" : storyTitle;
@@ -1021,7 +1065,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
         <main className="hw-sm-paper2" aria-label={writing ? "Chapter page" : "Story"}>
           {utility ? (
             <button type="button" className="hw-sm-textbtn hw-sm-paper2-back" onClick={() => setUtility(null)}>
-              Back to {mode === "write" ? "the page" : DESK_MODES.find((item) => item.id === mode)?.label.toLowerCase()}
+              Back to {mode === "write" ? "the page" : mode === "overview" ? "overview" : DESK_MODES.find((item) => item.id === mode)?.label.toLowerCase()}
             </button>
           ) : null}
           <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${mode === "map" && !utility ? " is-wide" : ""}`}>{center}</div>
