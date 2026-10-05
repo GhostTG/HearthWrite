@@ -40,7 +40,10 @@
     width: 100%;
     height: auto;
     min-height: 0;
-    padding: 0.65rem 0.8rem 0.75rem;
+    flex: 0 0 auto;
+    /* Room under Continue reading so the pill curve is not cropped. */
+    padding: 0.65rem 0.8rem 1.15rem;
+    overflow: visible;
   }
 
   .hw-evening-desk__cover {
@@ -93,6 +96,13 @@
     display: none;
   }
 
+  .hw-evening-desk__ctas {
+    flex: 0 0 auto;
+    margin-top: 0.35rem;
+    padding-bottom: 0.2rem;
+    overflow: visible;
+  }
+
   .hw-evening-desk__continue {
     min-height: 48px;
     width: auto;
@@ -102,6 +112,7 @@
     white-space: nowrap;
     overflow: visible;
     text-overflow: clip;
+    flex: 0 0 auto;
   }
 
   .hw-evening-desk__side {
