@@ -86,13 +86,23 @@ export function HiddenGems({ stories }: HiddenGemsProps) {
       className="hw-hidden-gems"
       aria-labelledby={labelId}
     >
-      <header className="hw-hidden-gems__head">
+      <header className="hw-hidden-gems__head hw-hidden-gems__head--shuffle">
         <Text variant="label" as="p">
           Quiet finds
         </Text>
         <Text variant="title" as="h2" id={labelId}>
           Hidden Gems
         </Text>
+        {/* Batch J: Shuffle lives top-right in the section head, outside the story-details panel (phone only). */}
+        <button
+          type="button"
+          className="hw-hidden-gems__shuffle"
+          onClick={shuffle}
+          disabled={realStories.length < 2}
+          aria-label="Shuffle hidden gem"
+        >
+          Shuffle
+        </button>
       </header>
 
       <div className="hw-hidden-gems__panel">
@@ -108,14 +118,6 @@ export function HiddenGems({ stories }: HiddenGemsProps) {
           <span className="hw-hidden-gems__sparkle" />
           <span className="hw-hidden-gems__sparkle" />
         </div>
-        <button
-          type="button"
-          className="hw-hidden-gems__shuffle"
-          onClick={shuffle}
-          disabled={realStories.length < 2}
-        >
-          Shuffle
-        </button>
         <a
           className="hw-hidden-gems__feature"
           href={active?.url || readUrl}
