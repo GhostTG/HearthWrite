@@ -1588,30 +1588,26 @@
 @media (max-width: 720px) {
   .hw-home-app .hw-evening-desk {
     box-sizing: border-box;
-    height: calc(
+    /* Content-sized so the Continue pill is never cropped by a viewport lock. */
+    height: auto;
+    max-height: none;
+    min-height: calc(
       100svh
       - var(--hw-global-nav-h, 56px)
       - var(--hw-home-top-inset, 0.45rem)
       - var(--hw-phone-tab-h, 3.4rem)
     );
-    max-height: calc(
-      100svh
-      - var(--hw-global-nav-h, 56px)
-      - var(--hw-home-top-inset, 0.45rem)
-      - var(--hw-phone-tab-h, 3.4rem)
-    );
-    min-height: 0;
   }
 
   .hw-home-app .hw-evening-desk__table {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    height: 100%;
+    height: auto;
     min-height: 0;
     gap: 0.35rem;
     padding: 0.4rem;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .hw-home-app .hw-evening-desk__book {
@@ -1623,11 +1619,13 @@
     text-align: center;
     gap: 0.35rem;
     width: 100%;
-    flex: 1 1 auto;
+    /* Size to cover + title + CTA; do not shrink under the Continue button. */
+    flex: 0 0 auto;
     height: auto;
     /* Do not use min-height: 0 here. With size containment that collapsed the card. */
     min-height: auto;
-    padding: 0.55rem 0.7rem 0.6rem;
+    /* Extra bottom pad so the full pill curve sits inside the card. */
+    padding: 0.55rem 0.7rem 1.15rem;
     overflow: hidden;
     box-sizing: border-box;
     /* Inline size only. `size` containment collapsed the cover when height was 0. */
@@ -1687,7 +1685,9 @@
     width: 100%;
     height: auto;
     flex: 0 0 auto;
+    min-height: auto;
     z-index: 1;
+    overflow: visible;
   }
 
   /*
@@ -1754,10 +1754,14 @@
   .hw-evening-desk__ctas {
     width: 100%;
     max-width: 100%;
-    margin-top: 0.15rem;
-    padding-top: 0;
+    margin-top: 0.35rem;
+    margin-bottom: 0;
+    padding-top: 0.1rem;
+    padding-bottom: 0.25rem;
     justify-content: center;
     overflow: visible;
+    flex: 0 0 auto;
+    flex-shrink: 0;
   }
 
   .hw-evening-desk__continue,
@@ -1765,12 +1769,14 @@
     width: auto;
     min-width: min(100%, 10.5rem);
     max-width: 100%;
-    min-height: 2.35rem;
+    min-height: 2.75rem;
     justify-content: center;
     white-space: nowrap;
     overflow: visible;
     text-overflow: clip;
     box-sizing: border-box;
+    flex: 0 0 auto;
+    flex-shrink: 0;
   }
 
   .hw-home-app .hw-evening-desk__side {
