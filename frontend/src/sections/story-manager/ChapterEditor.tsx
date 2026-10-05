@@ -17,13 +17,15 @@ type ChapterEditorProps = {
   onState: (state: SaveState) => void;
   onCapture: (name: string, type: "character" | "location") => void;
   onPreview: () => void;
+  /** One quiet line under the save chip; never a modal. */
+  onError?: (message: string) => void;
 };
 
 function draftKey(id: number) {
   return `hw-sm-chapter-${id}`;
 }
 
-export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapture, onPreview }: ChapterEditorProps) {
+export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapture, onPreview, onError }: ChapterEditorProps) {
   const modified = useRef(chapter.modified_gmt || "");
   const timer = useRef<number | null>(null);
   const [title, setTitle] = useState(chapter.title || "");
@@ -146,10 +148,13 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
       window.localStorage.removeItem(draftKey(chapter.id));
       onSaved(chapter.id, modified.current, Number(data.word_count || 0), named);
       onState("saved");
+      onError?.("");
     } catch (err) {
       onState("failed");
       if (err instanceof ManagerRequestError && err.status === 409) {
-        window.alert(err.message);
+        onError?.(err.message || "This chapter changed in another tab. Reload to see it; your text is kept here.");
+      } else {
+        onError?.(err instanceof Error && err.message ? err.message : "Could not save. Your text is kept on this device.");
       }
     }
   }
@@ -171,63 +176,81 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
     editor?.chain().focus().setLink({ href: href.trim() }).run();
   }
 
+  const published = chapter.status === "publish";
+
   return (
-    <div className="hw-sm-editor">
-      <label className="hw-sm-field">
-        <span className="hw-sm-kicker">Chapter title</span>
-        <input
-          className="hw-sm-chapter-title"
-          value={title}
-          placeholder="Name this chapter"
-          aria-label="Chapter title"
-          onChange={(event) => {
-            setTitle(event.target.value);
-            onState("unsaved");
-          }}
-          onBlur={() => void save("autosave")}
-        />
-      </label>
+    <div
+      className="hw-sm-editor hw-sm-page-editor"
+      onKeyDown={(event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+          event.preventDefault();
+          if (timer.current) window.clearTimeout(timer.current);
+          void save("autosave");
+        }
+      }}
+    >
+      <input
+        className="hw-sm-page-title"
+        value={title}
+        placeholder="Untitled chapter"
+        aria-label="Chapter title"
+        onChange={(event) => {
+          setTitle(event.target.value);
+          onState("unsaved");
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            editor?.commands.focus("start");
+          }
+        }}
+        onBlur={() => void save("autosave")}
+      />
       <FormatBar editor={editor} onLink={setLink} />
       <EditorContent editor={editor} />
-      <details className="hw-sm-notes">
-        <summary>Chapter notes</summary>
-        <div className="hw-sm-intent">
-          <label className="hw-sm-field">
-            <span>Summary</span>
-            <textarea
-              value={summary}
-              placeholder="What happens in this chapter"
-              onChange={(event) => {
-                setSummary(event.target.value);
-                onState("unsaved");
-              }}
-              onBlur={() => void save("autosave")}
-              rows={3}
-            />
-          </label>
-          <label className="hw-sm-field">
-            <span>Purpose</span>
-            <textarea
-              value={purpose}
-              placeholder="Why this chapter is in the story"
-              onChange={(event) => {
-                setPurpose(event.target.value);
-                onState("unsaved");
-              }}
-              onBlur={() => void save("autosave")}
-              rows={3}
-            />
-          </label>
+      <div className="hw-sm-page-foot">
+        <details className="hw-sm-page-details">
+          <summary>Summary and purpose</summary>
+          <div className="hw-sm-intent">
+            <label className="hw-sm-field">
+              <span>Summary</span>
+              <textarea
+                value={summary}
+                placeholder="What happens in this chapter"
+                onChange={(event) => {
+                  setSummary(event.target.value);
+                  onState("unsaved");
+                }}
+                onBlur={() => void save("autosave")}
+                rows={3}
+              />
+            </label>
+            <label className="hw-sm-field">
+              <span>Purpose</span>
+              <textarea
+                value={purpose}
+                placeholder="Why this chapter is in the story"
+                onChange={(event) => {
+                  setPurpose(event.target.value);
+                  onState("unsaved");
+                }}
+                onBlur={() => void save("autosave")}
+                rows={3}
+              />
+            </label>
+          </div>
+        </details>
+        <div className="hw-sm-page-actions">
+          <span className="hw-sm-page-capture">
+            Selection to
+            <button type="button" className="hw-sm-textbtn" onMouseDown={(event) => event.preventDefault()} onClick={() => capture("character")}>character</button>
+            <button type="button" className="hw-sm-textbtn" onMouseDown={(event) => event.preventDefault()} onClick={() => capture("location")}>location</button>
+          </span>
+          <button type="button" className="hw-sm-btn" onClick={onPreview}>Preview</button>
+          {published ? null : (
+            <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => void save("publish")}>Publish</button>
+          )}
         </div>
-      </details>
-      <div className="hw-sm-toolbar hw-sm-toolbar--capture">
-        <button type="button" className="hw-sm-btn" onClick={() => capture("character")}>Save selection as character</button>
-        <button type="button" className="hw-sm-btn" onClick={() => capture("location")}>Save selection as location</button>
-      </div>
-      <div className="hw-sm-editor-actions">
-        <button type="button" className="hw-sm-btn" onClick={() => void save("autosave")}>Save draft</button>
-        <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => void save("publish")}>Publish chapter</button>
-        <button type="button" className="hw-sm-btn" onClick={onPreview}>Preview</button>
       </div>
     </div>
   );

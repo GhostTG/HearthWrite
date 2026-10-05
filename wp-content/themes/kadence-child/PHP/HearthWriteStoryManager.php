@@ -892,8 +892,9 @@ if (!function_exists('hw_story_manager_ajax_note_save')) {
             'note_state' => $state,
             'updated_at' => $now,
         ];
-        if ($data['title'] === '') {
-            wp_send_json_error(['message' => 'Title is required.']);
+        // Desk notes: the title is optional, but an empty note is not saved.
+        if ($data['title'] === '' && trim(wp_strip_all_tags($data['body'])) === '') {
+            wp_send_json_error(['message' => 'Write something in the note first.']);
         }
         if ($id > 0) {
             if (!hw_story_manager_endpoint_belongs($story_id, 'note', $id)) {

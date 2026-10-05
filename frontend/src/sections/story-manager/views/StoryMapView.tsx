@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { kindLabel, linkedTo } from "../format";
+import { kindLabel, linkedTo, noteTitle } from "../format";
 import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
 
 type MapObject = { kind: string; id: number; title: string; sort: number };
@@ -51,6 +51,8 @@ type StoryMapViewProps = {
   onUnlink: (linkId: number) => void | Promise<void>;
   onMigrateMarkers?: (markers: MarkerDraft[]) => void | Promise<void>;
   onSaveAxisTicks?: (ticks: AxisTick[], existingId?: number) => void | Promise<void>;
+  /** Desk Map mode: the canvas only, no section header or relations toggle. */
+  canvasOnly?: boolean;
 };
 
 export type AxisTick = { axis: number; label: string };
@@ -77,6 +79,7 @@ export function StoryMapView({
   onUnlink,
   onMigrateMarkers,
   onSaveAxisTicks,
+  canvasOnly = false,
 }: StoryMapViewProps) {
   const objects = useMemo(() => collect(chapters, entities, notes), [chapters, entities, notes]);
   const [filter, setFilter] = useState(listFocus);
@@ -129,8 +132,8 @@ export function StoryMapView({
     : [];
 
   return (
-    <section className="hw-sm-map">
-      <div className="hw-sm-group-head">
+    <section className={`hw-sm-map${canvasOnly ? " hw-sm-map--canvas" : ""}`}>
+      {canvasOnly ? null : <div className="hw-sm-group-head">
         <div>
           <h2>Story map</h2>
           <p className="hw-sm-meta">
@@ -143,8 +146,8 @@ export function StoryMapView({
           <button type="button" className={`hw-sm-btn${mode === "relations" ? " is-active" : ""}`} onClick={() => onMode("relations")}>Relationships</button>
           <button type="button" className={`hw-sm-btn${mode === "timeline" ? " is-active" : ""}`} onClick={() => onMode("timeline")}>Timeline</button>
         </div>
-      </div>
-      {mode === "timeline" ? (
+      </div>}
+      {mode === "timeline" || canvasOnly ? (
         <TimelineCanvas
           markers={markers}
           entities={entities}
@@ -339,7 +342,7 @@ function TimelineCanvas({
     const rows: LinkTarget[] = [];
     notes.forEach((note) => {
       const key = `note:${note.id}`;
-      if (!used.has(key)) rows.push({ kind: "note", id: note.id, title: note.title, label: "Note" });
+      if (!used.has(key)) rows.push({ kind: "note", id: note.id, title: noteTitle(note), label: "Note" });
     });
     chapters.forEach((chapter) => {
       const key = `chapter:${chapter.id}`;
@@ -606,8 +609,9 @@ function TimelineCanvas({
 
       <div className="hw-sm-tl-toolbar">
         <div className="hw-sm-inline">
-          <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setComposer({ kind: "point" })}>Add point</button>
-          <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setComposer({ kind: "span" })}>Add span</button>
+          {/* One ember primary per surface: the empty card owns it until a marker exists. */}
+          <button type="button" className={`hw-sm-btn${display.length ? " hw-sm-btn--primary" : ""}`} onClick={() => setComposer({ kind: "point" })}>Add point</button>
+          <button type="button" className="hw-sm-btn" onClick={() => setComposer({ kind: "span" })}>Add span</button>
         </div>
         <div className="hw-sm-inline hw-sm-tl-zoom">
           <span className="hw-sm-kicker">View</span>
@@ -693,15 +697,9 @@ function TimelineCanvas({
 
           {display.length === 0 && !composer ? (
             <div className="hw-sm-tl-empty">
-              <p className="hw-sm-kicker">Your chronology</p>
-              <h3>Place the story in time</h3>
-              <p className="hw-sm-meta">
-                Add a <strong>point</strong> for an instant (Day 1, the vow) or a <strong>span</strong> for an interval (Act II, the siege).
-                Link a note or chapter later — markers stand alone on the axis. Use <strong>Label axis</strong> to name scale ticks.
-              </p>
+              <p>Nothing is on the timeline yet. Points mark a moment (Day 1); spans mark a stretch (Act II).</p>
               <div className="hw-sm-inline">
                 <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setComposer({ kind: "point" })}>Add a point</button>
-                <button type="button" className="hw-sm-btn" onClick={() => setComposer({ kind: "span" })}>Add a span</button>
               </div>
             </div>
           ) : null}
@@ -1242,7 +1240,7 @@ function AxisScaleEditor({
 }
 
 function resolveTitle(kind: string, id: number, notes: NoteRow[], chapters: ChapterRow[], entities: EntityRow[]) {
-  if (kind === "note") return notes.find((row) => row.id === id)?.title || `Note #${id}`;
+  if (kind === "note") { const row = notes.find((item) => item.id === id); return row ? noteTitle(row) : `Note #${id}`; }
   if (kind === "chapter") return chapters.find((row) => row.id === id)?.title || `Chapter #${id}`;
   return entities.find((row) => row.id === id)?.name || `Entity #${id}`;
 }
@@ -1274,6 +1272,6 @@ function collect(chapters: ChapterRow[], entities: EntityRow[], notes: NoteRow[]
     .filter((entity) => entity.entity_type !== "outline_stage" && entity.entity_type !== "outline_item")
     .filter((entity) => !(entity.entity_type === "timeline_event" && entity.attrs?.kind === AXIS_SCALE_KIND))
     .forEach((entity) => rows.push({ kind: entity.entity_type, id: entity.id, title: entity.name, sort: entity.sort_order }));
-  notes.forEach((note) => rows.push({ kind: "note", id: note.id, title: note.title, sort: 0 }));
+  notes.forEach((note) => rows.push({ kind: "note", id: note.id, title: noteTitle(note), sort: 0 }));
   return rows;
 }
