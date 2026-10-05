@@ -38,14 +38,19 @@ export function FeedApp({ boot }: FeedAppProps) {
     setError("");
     void fetchFeed(boot.restFeed, tab, 1, boot.restNonce)
       .then((data) => {
-        if (!cancelled) setPayload(data);
+        if (cancelled) return;
+        setPayload(data);
+        setError("");
       })
       .catch((err) => {
+        if (cancelled) return;
         console.error(err);
-        if (!cancelled) {
-          setError("Could not load feed.");
-          showToast("Could not load feed.", "err");
-        }
+        const message = String((err as Error)?.message || "");
+        const msg = /\b429\b/.test(message)
+          ? "Too many requests. Wait a moment, then retry."
+          : "Could not load feed.";
+        setError(msg);
+        showToast(msg, "err");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

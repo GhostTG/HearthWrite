@@ -24,14 +24,6 @@ type EveningDeskProps = {
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-function shortChapter(label?: string): string {
-  const raw = (label || "").trim();
-  if (!raw) return "";
-  const match = raw.match(/ch(?:apter)?\.?\s*(\d+)/i);
-  if (match) return `Ch. ${match[1]}`;
-  return raw.length > 18 ? `${raw.slice(0, 16)}…` : raw;
-}
-
 function streakTier(days: number): { key: string; label: string } {
   if (days >= 30) return { key: "inferno", label: "Inferno" };
   if (days >= 14) return { key: "blaze", label: "Blaze" };
@@ -209,12 +201,8 @@ export function EveningDesk({
   const storyUrl = fromContinue
     ? primaryContinue?.url || readUrl
     : featured?.story.url || readUrl;
-  const chapterLabel = shortChapter(
-    fromContinue
-      ? primaryContinue?.last_chapter
-      : featured?.story.last_chapter || featured?.status,
-  );
-  const continueCta = chapterLabel ? `Continue ${chapterLabel}` : "Continue reading";
+  /* Short fixed label — never "Continue {story/chapter title}" (clips on phone). */
+  const continueCta = "Continue reading";
   const hasPrimary = Boolean(title);
   const streakAria =
     days <= 0 ? "Reading streak" : days === 1 ? "1-day streak" : `${days}-day streak`;
