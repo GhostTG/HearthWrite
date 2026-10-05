@@ -27,6 +27,8 @@ export type MarkerDraft = {
   label: string;
   label_end: string;
   track: number;
+  /** -1 = above axis, 1 = below. Persisted as attrs.side. */
+  side: -1 | 1;
   color: string;
   sort_order: number;
   updated_at?: string;
@@ -259,17 +261,20 @@ function TimelineCanvas({
     kind: MarkerKind | null;
     pointerId: number;
     originX: number;
+    originY: number;
     start: number;
     end: number;
+    startSide: -1 | 1;
     liveStart: number;
     liveEnd: number;
+    liveSide: -1 | 1;
     pan0: number;
     viewStart: number;
     viewSpan: number;
-    laneFreeze: Record<number, number>;
+    laneFreeze: Record<number, { side: -1 | 1; rank: number }>;
   }>(null);
   const [draggingId, setDraggingId] = useState<number | null>(null);
-  const [laneFreeze, setLaneFreeze] = useState<Record<number, number> | null>(null);
+  const [laneFreeze, setLaneFreeze] = useState<Record<number, { side: -1 | 1; rank: number }> | null>(null);
 
   const view = useMemo(() => {
     const span = AXIS_MAX / zoom;
@@ -305,7 +310,8 @@ function TimelineCanvas({
         }
         const startOk = patch.axis_start === undefined || Math.abs(marker.axis_start - patch.axis_start) < 0.05;
         const endOk = patch.axis_end === undefined || Math.abs(marker.axis_end - patch.axis_end) < 0.05;
-        if (startOk && endOk) {
+        const sideOk = patch.side === undefined || patch.side === marker.side;
+        if (startOk && endOk && sideOk) {
           delete next[id];
           changed = true;
         }
@@ -317,10 +323,9 @@ function TimelineCanvas({
   const lanes = useMemo(() => {
     const assigned = assignLanes(display);
     if (!laneFreeze) return assigned;
-    return {
-      max: Math.max(assigned.max, ...Object.values(laneFreeze), 0),
-      byId: { ...assigned.byId, ...laneFreeze },
-    };
+    const merged = { ...assigned.byId, ...laneFreeze };
+    const maxRank = Math.max(0, ...Object.values(merged).map((p) => p.rank));
+    return { byId: merged, max: Math.max(assigned.max, maxRank) };
   }, [display, laneFreeze]);
 
   const selected = display.find((row) => row.id === selectedId) || null;
@@ -417,16 +422,20 @@ function TimelineCanvas({
     if (!el) return;
     const v = viewRef.current;
     const freeze = marker?.id ? { ...(assignLanes(display).byId) } : null;
+    const startSide: -1 | 1 = marker?.side === 1 ? 1 : -1;
     dragRef.current = {
       id: marker?.id || 0,
       mode,
       kind: marker?.kind ?? null,
       pointerId: event.pointerId,
       originX: event.clientX,
+      originY: event.clientY,
       start: marker?.axis_start ?? 0,
       end: marker?.axis_end ?? 0,
+      startSide,
       liveStart: marker?.axis_start ?? 0,
       liveEnd: marker?.axis_end ?? 0,
+      liveSide: startSide,
       pan0: pan,
       viewStart: v.start,
       viewSpan: v.end - v.start || 1,
@@ -472,17 +481,25 @@ function TimelineCanvas({
     }
 
     if (drag.mode === "move") {
+      const midY = rect.top + rect.height / 2;
+      const nextSide: -1 | 1 = event.clientY < midY ? -1 : 1;
+      drag.liveSide = nextSide;
       if (drag.kind === "span") {
         const width = Math.max(1, drag.end - drag.start);
         const nextStart = clamp(drag.start + deltaAxis, AXIS_MIN, AXIS_MAX - width);
         drag.liveStart = nextStart;
         drag.liveEnd = nextStart + width;
-        patchLocal(drag.id, { axis_start: nextStart, axis_end: nextStart + width });
+        patchLocal(drag.id, { axis_start: nextStart, axis_end: nextStart + width, side: nextSide });
       } else {
         const nextStart = clamp(drag.start + deltaAxis, AXIS_MIN, AXIS_MAX);
         drag.liveStart = nextStart;
         drag.liveEnd = nextStart;
-        patchLocal(drag.id, { axis_start: nextStart, axis_end: nextStart });
+        patchLocal(drag.id, { axis_start: nextStart, axis_end: nextStart, side: nextSide });
+      }
+      // Keep stacked ranks stable while dragging; only flip the moved beat's side.
+      {
+        const base = drag.laneFreeze[drag.id] || { side: drag.startSide, rank: 0 };
+        setLaneFreeze({ ...drag.laneFreeze, [drag.id]: { side: nextSide, rank: base.rank } });
       }
       return;
     }
@@ -525,8 +542,10 @@ function TimelineCanvas({
       ...(localRef.current[drag.id] || {}),
       axis_start: roundAxis(drag.liveStart),
       axis_end: roundAxis(drag.liveEnd),
+      side: drag.liveSide,
     };
-    if (Math.abs(next.axis_start - drag.start) < 0.05 && Math.abs(next.axis_end - drag.end) < 0.05) return;
+    const axisSame = Math.abs(next.axis_start - drag.start) < 0.05 && Math.abs(next.axis_end - drag.end) < 0.05;
+    if (axisSame && next.side === drag.startSide) return;
     persist(next);
   }
 
@@ -554,6 +573,7 @@ function TimelineCanvas({
       label: draft.label,
       label_end: draft.label_end,
       track: 0,
+      side: -1,
       color: "",
       sort_order: markers.length + 1,
     });
@@ -682,8 +702,10 @@ function TimelineCanvas({
               const railRem = railHeightRem(lanes.max);
               const x1 = (from.kind === "span" ? (from.axis_start + from.axis_end) / 2 : from.axis_start) * 10;
               const x2 = (to.kind === "span" ? (to.axis_start + to.axis_end) / 2 : to.axis_start) * 10;
-              const y1 = markerCenterY(lanes.byId[from.id] ?? 0, railRem) * 16;
-              const y2 = markerCenterY(lanes.byId[to.id] ?? 0, railRem) * 16;
+              const fromPlace = lanes.byId[from.id] || { side: (from.side === 1 ? 1 : -1) as -1 | 1, rank: 0 };
+              const toPlace = lanes.byId[to.id] || { side: (to.side === 1 ? 1 : -1) as -1 | 1, rank: 0 };
+              const y1 = markerCenterY(fromPlace, railRem) * 16;
+              const y2 = markerCenterY(toPlace, railRem) * 16;
               const midY = (y1 + y2) / 2 - 36;
               return (
                 <path
@@ -707,8 +729,8 @@ function TimelineCanvas({
 
           {display.map((marker) => {
             if (!marker.id) return null;
-            const lane = lanes.byId[marker.id] ?? 0;
-            const place = lanePlacement(lane);
+            const lane = lanes.byId[marker.id] || { side: (marker.side === 1 ? 1 : -1) as -1 | 1, rank: 0 };
+            const place = lanePlacement(lane.side, lane.rank);
             const left = percent(marker.axis_start);
             const width = marker.kind === "span" ? Math.max(percent(marker.axis_end) - left, 1.2) : 0;
             const title = marker.name || "Untitled";
@@ -1045,6 +1067,8 @@ export function normalizeMarker(entity: EntityRow, index: number, total: number)
   const label = entity.attrs.label || entity.attrs.when || "";
   const label_end = entity.attrs.label_end || "";
   const track = Number.parseInt(entity.attrs.track || "0", 10) || 0;
+  const sideRaw = String(entity.attrs.side || "").toLowerCase();
+  const side: -1 | 1 = sideRaw === "below" || sideRaw === "1" || sideRaw === "under" ? 1 : -1;
   return {
     id: entity.id,
     name: entity.name,
@@ -1055,6 +1079,7 @@ export function normalizeMarker(entity: EntityRow, index: number, total: number)
     label,
     label_end,
     track,
+    side,
     color: entity.attrs.color || "",
     sort_order: entity.sort_order,
     updated_at: entity.updated_at,
@@ -1072,6 +1097,7 @@ export function markerAttrs(marker: MarkerDraft): Record<string, string> {
     label: marker.label,
     label_end: marker.label_end,
     track: String(marker.track || 0),
+    side: marker.side === 1 ? "below" : "above",
   };
   if (marker.color) attrs.color = marker.color;
   if (marker.label && !attrs.when) attrs.when = marker.label;
@@ -1082,21 +1108,20 @@ export function markerAttrs(marker: MarkerDraft): Record<string, string> {
 const LANE_PITCH = 5.85;
 const FIRST_OFFSET = 3.55;
 
-function lanePlacement(laneIndex: number) {
-  const side = laneIndex % 2 === 0 ? -1 : 1;
-  const rank = Math.floor(laneIndex / 2);
-  const offsetRem = FIRST_OFFSET + rank * LANE_PITCH;
+type LanePlace = { side: -1 | 1; rank: number; offsetRem: number; above: boolean };
+
+function lanePlacement(side: -1 | 1, rank: number): LanePlace {
+  const offsetRem = FIRST_OFFSET + Math.max(0, rank) * LANE_PITCH;
   return { side, rank, offsetRem, above: side < 0 };
 }
 
-function railHeightRem(maxLane: number) {
-  const maxRank = Math.floor(Math.max(0, maxLane) / 2);
-  const half = FIRST_OFFSET + maxRank * LANE_PITCH + 3.4;
+function railHeightRem(maxRank: number) {
+  const half = FIRST_OFFSET + Math.max(0, maxRank) * LANE_PITCH + 3.4;
   return Math.max(28, half * 2 + 1.5);
 }
 
-function markerCenterY(laneIndex: number, railRem: number) {
-  const { side, offsetRem } = lanePlacement(laneIndex);
+function markerCenterY(place: { side: -1 | 1; rank: number }, railRem: number) {
+  const { side, offsetRem } = lanePlacement(place.side, place.rank);
   return railRem / 2 + side * offsetRem;
 }
 
@@ -1105,25 +1130,29 @@ function assignLanes(markers: MarkerDraft[]) {
     .slice()
     .filter((row) => row.id)
     .sort((a, b) => a.axis_start - b.axis_start || a.id! - b.id! || (a.axis_end - a.axis_start) - (b.axis_end - b.axis_start));
-  const ends: number[] = [];
-  const byId: Record<number, number> = {};
+  const aboveEnds: number[] = [];
+  const belowEnds: number[] = [];
+  const byId: Record<number, { side: -1 | 1; rank: number }> = {};
   sorted.forEach((marker) => {
-    // Same-time (or near) markers always stack on a fresh lane so cards are not clipped under each other.
+    const side: -1 | 1 = marker.side === 1 ? 1 : -1;
+    const ends = side < 0 ? aboveEnds : belowEnds;
     const start = marker.axis_start;
     const footprint = marker.kind === "span" ? Math.max(marker.axis_end, marker.axis_start + 1) : marker.axis_start + 3.2;
-    let lane = ends.findIndex((busy) => busy <= start - 0.05);
-    if (lane < 0) {
-      lane = ends.length;
+    let rank = ends.findIndex((busy) => busy <= start - 0.05);
+    if (rank < 0) {
+      rank = ends.length;
       ends.push(footprint);
     } else {
-      ends[lane] = footprint;
+      ends[rank] = footprint;
     }
-    byId[marker.id!] = lane;
+    byId[marker.id!] = { side, rank };
   });
-  return { byId, max: Math.max(0, ends.length - 1) };
+  const maxRank = Math.max(0, aboveEnds.length - 1, belowEnds.length - 1);
+  return { byId, max: maxRank };
 }
 
-function buildTicks(markers: MarkerDraft[], start: number, end: number, axisTicks: AxisTick[] = []) {
+function buildTicks(_markers: MarkerDraft[], start: number, end: number, axisTicks: AxisTick[] = []) {
+  // Axis ticks are scale-only. Beat titles live only on the cards — never under anchors.
   type Tick = { key: string; axis: number; label: string; authored?: boolean; priority: number };
   const scale: Tick[] = axisTicks
     .filter((tick) => tick.label.trim())
@@ -1134,20 +1163,10 @@ function buildTicks(markers: MarkerDraft[], start: number, end: number, axisTick
       authored: true,
       priority: 3,
     }));
-  const labeled: Tick[] = markers
-    .filter((marker) => {
-      const label = (marker.label || "").trim();
-      if (!label) return false;
-      return label.toLowerCase() !== (marker.name || "").trim().toLowerCase();
-    })
-    .map((marker) => ({ key: `m-${marker.id}-a`, axis: marker.axis_start, label: marker.label, authored: true, priority: 2 }));
-  const ends: Tick[] = markers
-    .filter((marker) => marker.kind === "span" && marker.label_end)
-    .map((marker) => ({ key: `m-${marker.id}-b`, axis: marker.axis_end, label: marker.label_end, authored: true, priority: 2 }));
   const auto: Tick[] = [0, 25, 50, 75, 100]
     .filter((axis) => axis >= start && axis <= end)
     .map((axis) => ({ key: `a-${axis}`, axis, label: formatAxis(axis), authored: false, priority: 1 }));
-  const merged = [...scale, ...labeled, ...ends];
+  const merged = [...scale];
   if (merged.filter((tick) => tick.authored).length < 2) merged.push(...auto);
   return merged
     .filter((tick) => tick.axis >= start - 1 && tick.axis <= end + 1)

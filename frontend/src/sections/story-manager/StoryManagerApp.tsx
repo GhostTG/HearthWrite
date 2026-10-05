@@ -12,7 +12,6 @@ import { DESK_MODES } from "./types";
 import { Overview } from "./views/Overview";
 import { SmCoach } from "./SmCoach";
 import { CreatePanel } from "./views/CreatePanel";
-import { ChaptersView, type StructureDraft } from "./views/ChaptersView";
 import { DetailsView } from "./views/DetailsView";
 import { ImportPanel } from "./views/ImportPanel";
 import { EntityDetail, WorldIndex } from "./views/Records";
@@ -342,24 +341,6 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     await refresh();
   }
 
-  function saveVolumeDraft(draft: StructureDraft) {
-    void postManager(boot, "hw_ad_volume_save", {
-      volume_id: String(draft.id),
-      title: draft.title,
-      number: String(draft.number || 1),
-      description: draft.description,
-    }, "chapters").then(() => refresh()).catch(fail);
-  }
-
-  function saveArcDraft(draft: StructureDraft) {
-    void postManager(boot, "hw_ad_arc_save", {
-      arc_id: String(draft.id),
-      volume_id: String(draft.volumeId),
-      title: draft.title,
-      number: String(draft.number || 1),
-      description: draft.description,
-    }, "chapters").then(() => refresh()).catch(fail);
-  }
 
   function openRecord(kind: string, id: number) {
     if (kind === "chapter") {
@@ -503,22 +484,6 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     if (phone) setBinderOpen(false);
   }
 
-  function setChapterStatus(row: ChapterRow, status: string) {
-    const verb = status === "publish" ? "Publish" : "Unpublish";
-    if (!window.confirm(`${verb} “${row.title || "this chapter"}”?`)) return;
-    void postManager(boot, "hw_ad_chapter_get", { chapter_id: String(row.id) }, "chapters")
-      .then((data) => postManager(boot, "hw_ad_chapter_save", {
-        chapter_id: String(row.id),
-        title: String(data.title || row.title || "Untitled chapter"),
-        content: String(data.content || "<p></p>"),
-        summary: String(data.summary || ""),
-        purpose: String(data.purpose || ""),
-        status,
-        autosave: "0",
-      }, "chapters"))
-      .then(() => refresh())
-      .catch(fail);
-  }
 
   function release(body: Record<string, string>) {
     void postManager(boot, "hw_ad_chapter_release", body, "chapters").then(() => refresh()).catch(fail);
@@ -838,58 +803,13 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
         }}
       />
     ) : utility === "publishing" ? (
-      <ChaptersView
-        tree={payload.tree}
-        chapters={chapters}
-        onNew={() => {
-          setUtility(null);
-          setMode("outline");
-        }}
-        onImport={() => setUtility("import")}
-        onEdit={(id) => void openChapter(id).catch(fail)}
-        onReorder={(ids) => {
-          void postManager(boot, "hw_ad_chapter_reorder", { order: ids.map(String) }, "chapters").then(() => refresh()).catch(fail);
-        }}
-        onDuplicate={(id) => {
-          void postManager(boot, "hw_ad_chapter_duplicate", { chapter_id: String(id) }, "chapters").then(() => refresh()).catch(fail);
-        }}
-        onDelete={(row) => {
-          if (!window.confirm(`Delete “${row.title || "this chapter"}”?`)) return;
-          void postManager(boot, "hw_ad_chapter_delete", { chapter_id: String(row.id) }, "chapters")
-            .then(() => {
-              if (row.id === chapterId) {
-                setChapterId(null);
-                setLoadedChapter(null);
-              }
-              return refresh();
-            })
-            .catch(fail);
-        }}
-        onStatus={setChapterStatus}
-        onMove={(row, volumeId, arcId) => {
-          void assign(row.id, { volumeId, arcId }).then(() => refresh()).catch(fail);
-        }}
-        onMoveChapters={(ids, volumeId, arcId) => {
-          void (async () => {
-            for (const id of ids) await assign(id, { volumeId, arcId });
-            await refresh();
-          })().catch(fail);
-        }}
-        onMoveArc={(arc, volumeId) => {
-          void postManager(boot, "hw_ad_arc_save", {
-            arc_id: String(arc.id),
-            volume_id: String(volumeId),
-            title: arc.title,
-            number: String(arc.number || 1),
-            description: arc.description || "",
-          }, "chapters").then(() => refresh()).catch(fail);
-        }}
-        onSchedule={(id, when) => release({ op: "set", chapter_id: String(id), schedule: when })}
-        onClearSchedule={(id) => release({ op: "clear", chapter_id: String(id) })}
-        onCadence={(everyDays, time) => release({ op: "cadence", every_days: String(everyDays), time })}
+      <PublishingCadence
         release={payload.release}
-        onSaveVolume={saveVolumeDraft}
-        onSaveArc={saveArcDraft}
+        onCadence={(everyDays, time) => release({ op: "cadence", every_days: String(everyDays), time })}
+        onBackToOverview={() => {
+          setUtility(null);
+          setMode("overview");
+        }}
       />
     ) : null;
 
@@ -978,7 +898,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           <summary>Story</summary>
           <div className="hw-sm-storymenu-list" onClick={closeStoryMenu}>
             <button type="button" onClick={() => setUtility("details")}>Story details</button>
-            <button type="button" onClick={() => setUtility("publishing")}>Publishing and schedule</button>
+            <button type="button" onClick={() => setUtility("publishing")}>Release rhythm</button>
             <button type="button" onClick={() => setUtility("import")}>Import chapters</button>
             {payload.exits.public ? <a href={payload.exits.public}>View story</a> : null}
             {!isFocusShell && focusEnabled && focusUrl ? <a href={focusUrl}>Full-screen desk</a> : null}
@@ -1089,5 +1009,64 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
         {notesSheet}
       </div>
     </div>
+  );
+}
+
+function PublishingCadence({
+  release,
+  onCadence,
+  onBackToOverview,
+}: {
+  release?: { every_days: number; time: string };
+  onCadence: (everyDays: number, time: string) => void;
+  onBackToOverview: () => void;
+}) {
+  const [everyDays, setEveryDays] = useState(release?.every_days || 7);
+  const [releaseTime, setReleaseTime] = useState(release?.time || "09:00");
+  return (
+    <section className="hw-sm-home-publish" aria-label="Release rhythm">
+      <div className="hw-sm-home-structure-head">
+        <h3>Release rhythm</h3>
+        <p className="hw-sm-home-structure-hint">
+          Apply a repeating cadence to unpublished chapters. Per-chapter dates are edited on Overview Structure — click Released, Slated, or Unscheduled on a row.
+        </p>
+      </div>
+      <form
+        className="hw-sm-home-cadence"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onCadence(everyDays, releaseTime);
+        }}
+      >
+        <p className="hw-sm-home-cadence-line">
+          <span className="hw-sm-home-cadence-text">Every</span>
+          <input
+            className="hw-sm-home-cadence-days"
+            type="number"
+            min={1}
+            max={90}
+            value={everyDays}
+            aria-label="Days between releases"
+            onChange={(event) => setEveryDays(Number(event.target.value))}
+          />
+          <span className="hw-sm-home-cadence-text">days at</span>
+          <input
+            className="hw-sm-home-cadence-time"
+            type="time"
+            value={releaseTime}
+            aria-label="Release time"
+            onChange={(event) => setReleaseTime(event.target.value)}
+          />
+          <button type="submit" className="hw-sm-btn hw-sm-home-cadence-apply">
+            Apply to unpublished
+          </button>
+        </p>
+      </form>
+      <p className="hw-sm-home-structure-hint" style={{ marginTop: "1rem" }}>
+        <button type="button" className="hw-sm-textbtn" onClick={onBackToOverview}>
+          Back to Overview Structure
+        </button>
+      </p>
+    </section>
   );
 }

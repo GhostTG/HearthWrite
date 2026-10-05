@@ -45,51 +45,44 @@ function ChapterSchedulePanel({
 }) {
   const [when, setWhen] = useState(() => localScheduleInput(row.scheduled || row.released_at || ""));
   const published = row.status === "publish";
+  if (published) {
+    return (
+      <div className="hw-sm-tree-schedule-inline" role="group" aria-label="Release date">
+        <span className="hw-sm-tree-schedule-note">
+          {row.released_at ? `Released ${scheduleLabel(row.released_at)}` : "Already published"}
+        </span>
+        <button type="button" className="hw-sm-textbtn" onClick={onClose}>
+          Done
+        </button>
+      </div>
+    );
+  }
   return (
     <form
-      className="hw-sm-tree-schedule-panel"
+      className="hw-sm-tree-schedule-inline"
       onSubmit={(event) => {
         event.preventDefault();
-        if (published) return;
         if (!when) return;
         onSchedule(row.id, when);
       }}
     >
-      <p className="hw-sm-tree-schedule-lead">
-        {published
-          ? (row.released_at ? `Released ${scheduleLabel(row.released_at)}.` : "This chapter is already published.")
-          : "Choose when this chapter should release."}
-      </p>
-      {!published ? (
-        <>
-          <label className="hw-sm-tree-schedule-field">
-            <span>Release on</span>
-            <input
-              type="datetime-local"
-              value={when}
-              aria-label={`Release time for ${row.title || "chapter"}`}
-              onChange={(event) => setWhen(event.target.value)}
-            />
-          </label>
-          <div className="hw-sm-tree-schedule-actions">
-            <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={!when}>
-              Save date
-            </button>
-            {row.scheduled || row.status === "future" ? (
-              <button type="button" className="hw-sm-textbtn" onClick={() => onClearSchedule(row.id)}>
-                Clear
-              </button>
-            ) : null}
-            <button type="button" className="hw-sm-textbtn" onClick={onClose}>
-              Cancel
-            </button>
-          </div>
-        </>
-      ) : (
-        <button type="button" className="hw-sm-textbtn" onClick={onClose}>
-          Close
+      <input
+        type="datetime-local"
+        value={when}
+        aria-label={`Release time for ${row.title || "chapter"}`}
+        onChange={(event) => setWhen(event.target.value)}
+      />
+      <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={!when}>
+        Save
+      </button>
+      {row.scheduled || row.status === "future" ? (
+        <button type="button" className="hw-sm-textbtn" onClick={() => onClearSchedule(row.id)}>
+          Clear
         </button>
-      )}
+      ) : null}
+      <button type="button" className="hw-sm-textbtn" onClick={onClose}>
+        Cancel
+      </button>
     </form>
   );
 }

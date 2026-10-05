@@ -102,7 +102,7 @@ export function Overview({
       <div className="hw-sm-home-structure-head">
         <h3>Publishing</h3>
         <p className="hw-sm-home-structure-hint">
-          Set a release rhythm for unpublished chapters. In Structure, click a chapter&apos;s date to schedule that one.
+          Release rhythm for unpublished chapters. Per-chapter dates live in Structure below — click a date to edit it there.
         </p>
       </div>
       <form
