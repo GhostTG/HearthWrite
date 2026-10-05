@@ -5153,37 +5153,40 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   min-width: 0;
 }
 
-/* Second line under title: status · words · full release date (wraps, never ellipsized) */
-.hw-sm-desk .hw-sm-tree-chapter-meta {
+/* Same row, right side: status · words · full release date — never truncated */
+.hw-sm-desk .hw-sm-tree-chapter-aside {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.65rem;
-  margin: 0.05rem 0 0.35rem 1.85rem;
-  min-width: 0;
-}
-
-.hw-sm-desk .hw-sm-tree-chapter-meta .hw-sm-tree-meta {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: visible;
-  text-overflow: unset;
-  white-space: normal;
-}
-
-.hw-sm-desk .hw-sm-tree-chapter-meta .hw-sm-tree-release {
-  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin: 0;
+  min-width: max-content;
   max-width: none;
-  overflow: visible;
-  text-overflow: unset;
-  white-space: normal;
-  text-align: left;
-  line-height: 1.35;
+  white-space: nowrap;
 }
 
+.hw-sm-desk .hw-sm-tree-chapter-aside .hw-sm-tree-meta {
+  flex: 0 0 auto;
+  overflow: visible;
+  text-overflow: unset;
+  white-space: nowrap;
+}
+
+.hw-sm-desk .hw-sm-tree-chapter-aside .hw-sm-tree-release,
 .hw-sm-desk .hw-sm-tree-release {
+  flex: 0 0 auto;
   max-width: none;
   overflow: visible;
   text-overflow: unset;
-  white-space: normal;
+  white-space: nowrap;
+}
+
+.hw-sm-desk .hw-sm-tree-chapter-main {
+  min-height: 3.1rem;
+}
+
+.hw-sm-desk .hw-sm-home-structure .hw-sm-tree-chapter-main,
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-chapter-main {
+  min-height: 3.5rem;
 }
