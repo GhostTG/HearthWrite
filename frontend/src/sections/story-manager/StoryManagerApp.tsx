@@ -10,6 +10,7 @@ import { chapterSlot, moveChapter, type Slot } from "./treeOps";
 import type { ChapterRow, CreateKind, DeskMode, EntityRow, NoteRow, SaveState, StoryManagerPayload } from "./types";
 import { DESK_MODES } from "./types";
 import { Overview } from "./views/Overview";
+import { SmCoach } from "./SmCoach";
 import { CreatePanel } from "./views/CreatePanel";
 import { ChaptersView, type StructureDraft } from "./views/ChaptersView";
 import { DetailsView } from "./views/DetailsView";
@@ -1059,6 +1060,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
 
   return (
     <div className={rootClass}>
+      <SmCoach />
       {zen ? (
         <>
           <button type="button" className="hw-sm-zen-edge" onClick={exitZen} aria-label="Show binder and modes (Esc)">

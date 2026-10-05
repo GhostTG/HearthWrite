@@ -97,10 +97,53 @@ export function Overview({
     </header>
   );
 
+  const publishing = (
+    <section className="hw-sm-home-publish" aria-label="Publishing and schedule">
+      <div className="hw-sm-home-structure-head">
+        <h3>Publishing</h3>
+        <p className="hw-sm-home-structure-hint">
+          Set a release rhythm for unpublished chapters. In Structure, click a chapter&apos;s date to schedule that one.
+        </p>
+      </div>
+      <form
+        className="hw-sm-home-cadence"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onCadence(everyDays, releaseTime);
+        }}
+      >
+        <p className="hw-sm-home-cadence-line">
+          <span className="hw-sm-home-cadence-text">Every</span>
+          <input
+            className="hw-sm-home-cadence-days"
+            type="number"
+            min={1}
+            max={90}
+            value={everyDays}
+            aria-label="Days between releases"
+            onChange={(event) => setEveryDays(Number(event.target.value))}
+          />
+          <span className="hw-sm-home-cadence-text">days at</span>
+          <input
+            className="hw-sm-home-cadence-time"
+            type="time"
+            value={releaseTime}
+            aria-label="Release time"
+            onChange={(event) => setReleaseTime(event.target.value)}
+          />
+          <button type="submit" className="hw-sm-btn hw-sm-home-cadence-apply">
+            Apply to unpublished
+          </button>
+        </p>
+      </form>
+    </section>
+  );
+
   if (!hasStructure) {
     return (
       <div className="hw-sm-home">
         {identity}
+        {publishing}
         <div className="hw-sm-desk-empty">
           <p>This story has no chapters yet. Add one to start writing, or open Outline to plan volumes and arcs.</p>
           {addForm || (
@@ -144,11 +187,13 @@ export function Overview({
         </button>
       </section>
 
+      {publishing}
+
       <section className="hw-sm-home-structure" aria-label="Structure">
         <div className="hw-sm-home-structure-head">
           <h3>Structure</h3>
           <p className="hw-sm-home-structure-hint">
-            Drag the grip to reorder. Open a title to write. Use Set date to schedule that chapter.
+            Drag the grip to reorder. Open a title to write. Click the date (or Unscheduled) to set a release.
           </p>
         </div>
         <StructureTree
@@ -172,46 +217,6 @@ export function Overview({
             setScheduleEditId(null);
           }}
         />
-      </section>
-
-      <section className="hw-sm-home-publish" aria-label="Publishing and schedule">
-        <div className="hw-sm-home-structure-head">
-          <h3>Publishing</h3>
-          <p className="hw-sm-home-structure-hint">
-            Set a release rhythm for unpublished chapters. For one chapter, use Set date in Structure.
-          </p>
-        </div>
-        <form
-          className="hw-sm-home-cadence"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onCadence(everyDays, releaseTime);
-          }}
-        >
-          <p className="hw-sm-home-cadence-line">
-            <span className="hw-sm-home-cadence-text">Every</span>
-            <input
-              className="hw-sm-home-cadence-days"
-              type="number"
-              min={1}
-              max={90}
-              value={everyDays}
-              aria-label="Days between releases"
-              onChange={(event) => setEveryDays(Number(event.target.value))}
-            />
-            <span className="hw-sm-home-cadence-text">days at</span>
-            <input
-              className="hw-sm-home-cadence-time"
-              type="time"
-              value={releaseTime}
-              aria-label="Release time"
-              onChange={(event) => setReleaseTime(event.target.value)}
-            />
-            <button type="submit" className="hw-sm-btn hw-sm-home-cadence-apply">
-              Apply to unpublished
-            </button>
-          </p>
-        </form>
       </section>
     </div>
   );

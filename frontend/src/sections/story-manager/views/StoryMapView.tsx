@@ -649,7 +649,7 @@ function TimelineCanvas({
         aria-label="Story timeline axis"
       >
         <div className="hw-sm-tl-glow" aria-hidden="true" />
-        <div className="hw-sm-tl-rail" style={{ minHeight: `${Math.max(10, (lanes.max + 1) * 4.85 + 3.5)}rem` }}>
+        <div className="hw-sm-tl-rail" style={{ minHeight: `${railHeightRem(lanes.max)}rem` }}>
           <div className="hw-sm-tl-axis-line" aria-hidden="true" />
           <div className="hw-sm-tl-ticks">
             {ticks.map((tick) => (
@@ -671,7 +671,7 @@ function TimelineCanvas({
 
           <svg
             className="hw-sm-tl-flows"
-            viewBox={"0 0 1000 " + Math.max(420, (lanes.max + 1) * 90 + 120)}
+            viewBox={"0 0 1000 " + Math.max(640, railHeightRem(lanes.max) * 16)}
             preserveAspectRatio="none"
             aria-hidden="true"
           >
@@ -679,11 +679,12 @@ function TimelineCanvas({
               const from = display.find((row) => row.id === flow.fromId);
               const to = display.find((row) => row.id === flow.toId);
               if (!from || !from.id || !to || !to.id) return null;
+              const railRem = railHeightRem(lanes.max);
               const x1 = (from.kind === "span" ? (from.axis_start + from.axis_end) / 2 : from.axis_start) * 10;
               const x2 = (to.kind === "span" ? (to.axis_start + to.axis_end) / 2 : to.axis_start) * 10;
-              const y1 = (3.15 + (lanes.byId[from.id] ?? 0) * 4.85 + 1.15) * 16;
-              const y2 = (3.15 + (lanes.byId[to.id] ?? 0) * 4.85 + 1.15) * 16;
-              const midY = Math.min(y1, y2) - 28;
+              const y1 = markerCenterY(lanes.byId[from.id] ?? 0, railRem) * 16;
+              const y2 = markerCenterY(lanes.byId[to.id] ?? 0, railRem) * 16;
+              const midY = (y1 + y2) / 2 - 36;
               return (
                 <path
                   key={flow.id}
@@ -697,7 +698,7 @@ function TimelineCanvas({
 
           {display.length === 0 && !composer ? (
             <div className="hw-sm-tl-empty">
-              <p>Nothing is on the timeline yet. Points mark a moment (Day 1); spans mark a stretch (Act II).</p>
+              <p>Nothing is on the timeline yet. Points mark a moment (Day 1); spans mark a stretch (Act II). Place beats above or below the axis.</p>
               <div className="hw-sm-inline">
                 <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setComposer({ kind: "point" })}>Add a point</button>
               </div>
@@ -707,21 +708,33 @@ function TimelineCanvas({
           {display.map((marker) => {
             if (!marker.id) return null;
             const lane = lanes.byId[marker.id] ?? 0;
+            const place = lanePlacement(lane);
             const left = percent(marker.axis_start);
             const width = marker.kind === "span" ? Math.max(percent(marker.axis_end) - left, 1.2) : 0;
-            const top = 3.15 + lane * 4.85;
+            const title = marker.name || "Untitled";
             const timeLabel =
               marker.kind === "span"
                 ? [marker.label || formatAxis(marker.axis_start), marker.label_end || formatAxis(marker.axis_end)].filter(Boolean).join(" → ")
                 : marker.label || formatAxis(marker.axis_start);
+            const showWhen = timeLabel.trim().toLowerCase() !== title.trim().toLowerCase();
+            const sideClass = place.above ? "hw-sm-tl-marker--above" : "hw-sm-tl-marker--below";
             return (
               <article
                 key={marker.id}
-                className={`hw-sm-tl-marker hw-sm-tl-marker--${marker.kind}${selectedId === marker.id ? " is-selected" : ""}${draggingId === marker.id ? " is-dragging" : ""}`}
+                className={`hw-sm-tl-marker hw-sm-tl-marker--${marker.kind} ${sideClass}${selectedId === marker.id ? " is-selected" : ""}${draggingId === marker.id ? " is-dragging" : ""}`}
                 style={
                   marker.kind === "span"
-                    ? { left: `${left}%`, width: `${width}%`, top: `${top}rem` }
-                    : { left: `${left}%`, top: `${top}rem` }
+                    ? {
+                        left: `${left}%`,
+                        width: `${width}%`,
+                        top: "50%",
+                        ["--hw-sm-tl-stem" as string]: `${place.offsetRem}rem`,
+                      }
+                    : {
+                        left: `${left}%`,
+                        top: "50%",
+                        ["--hw-sm-tl-stem" as string]: `${place.offsetRem}rem`,
+                      }
                 }
                 onPointerDown={(event) => onPointerDownMarker(event, marker, "move")}
                 onClick={() => {
@@ -730,33 +743,31 @@ function TimelineCanvas({
                 }}
                 onDoubleClick={() => onOpen("timeline_event", marker.id!)}
               >
+                <span className="hw-sm-tl-stem" aria-hidden="true" />
                 {marker.kind === "span" ? (
-                  <>
+                  <div className="hw-sm-tl-span-row">
                     <button
                       type="button"
                       className="hw-sm-tl-handle hw-sm-tl-handle--start"
-                      aria-label={`Resize start of ${marker.name}`}
+                      aria-label={`Resize start of ${title}`}
                       onPointerDown={(event) => onPointerDownMarker(event, marker, "resize-start")}
                     />
                     <div className="hw-sm-tl-span-body">
-                      <p className="hw-sm-tl-when">{timeLabel}</p>
-                      <h3>{marker.name}</h3>
+                      {showWhen ? <p className="hw-sm-tl-when">{timeLabel}</p> : null}
+                      <h3>{title}</h3>
                     </div>
                     <button
                       type="button"
                       className="hw-sm-tl-handle hw-sm-tl-handle--end"
-                      aria-label={`Resize end of ${marker.name}`}
+                      aria-label={`Resize end of ${title}`}
                       onPointerDown={(event) => onPointerDownMarker(event, marker, "resize-end")}
                     />
-                  </>
+                  </div>
                 ) : (
-                  <>
-                    <span className="hw-sm-tl-dot" aria-hidden="true" />
-                    <div className="hw-sm-tl-point-card">
-                      <p className="hw-sm-tl-when">{timeLabel}</p>
-                      <h3>{marker.name}</h3>
-                    </div>
-                  </>
+                  <div className="hw-sm-tl-point-card">
+                    {showWhen ? <p className="hw-sm-tl-when">{timeLabel}</p> : null}
+                    <h3>{title}</h3>
+                  </div>
                 )}
               </article>
             );
@@ -1067,6 +1078,28 @@ export function markerAttrs(marker: MarkerDraft): Record<string, string> {
   return attrs;
 }
 
+
+const LANE_PITCH = 5.85;
+const FIRST_OFFSET = 3.55;
+
+function lanePlacement(laneIndex: number) {
+  const side = laneIndex % 2 === 0 ? -1 : 1;
+  const rank = Math.floor(laneIndex / 2);
+  const offsetRem = FIRST_OFFSET + rank * LANE_PITCH;
+  return { side, rank, offsetRem, above: side < 0 };
+}
+
+function railHeightRem(maxLane: number) {
+  const maxRank = Math.floor(Math.max(0, maxLane) / 2);
+  const half = FIRST_OFFSET + maxRank * LANE_PITCH + 3.4;
+  return Math.max(28, half * 2 + 1.5);
+}
+
+function markerCenterY(laneIndex: number, railRem: number) {
+  const { side, offsetRem } = lanePlacement(laneIndex);
+  return railRem / 2 + side * offsetRem;
+}
+
 function assignLanes(markers: MarkerDraft[]) {
   const sorted = markers
     .slice()
@@ -1077,7 +1110,7 @@ function assignLanes(markers: MarkerDraft[]) {
   sorted.forEach((marker) => {
     // Same-time (or near) markers always stack on a fresh lane so cards are not clipped under each other.
     const start = marker.axis_start;
-    const footprint = marker.kind === "span" ? Math.max(marker.axis_end, marker.axis_start + 1) : marker.axis_start + 2.5;
+    const footprint = marker.kind === "span" ? Math.max(marker.axis_end, marker.axis_start + 1) : marker.axis_start + 3.2;
     let lane = ends.findIndex((busy) => busy <= start - 0.05);
     if (lane < 0) {
       lane = ends.length;
@@ -1102,7 +1135,11 @@ function buildTicks(markers: MarkerDraft[], start: number, end: number, axisTick
       priority: 3,
     }));
   const labeled: Tick[] = markers
-    .filter((marker) => marker.label)
+    .filter((marker) => {
+      const label = (marker.label || "").trim();
+      if (!label) return false;
+      return label.toLowerCase() !== (marker.name || "").trim().toLowerCase();
+    })
     .map((marker) => ({ key: `m-${marker.id}-a`, axis: marker.axis_start, label: marker.label, authored: true, priority: 2 }));
   const ends: Tick[] = markers
     .filter((marker) => marker.kind === "span" && marker.label_end)

@@ -228,16 +228,23 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
   }
 
   function hintAt(x: number, y: number): Hint {
-    const el = document.elementFromPoint(x, y) as HTMLElement | null;
-    if (!el) return null;
-    const row = el.closest<HTMLElement>("[data-chapter-row]");
-    if (row) {
+    const rows = Array.from(document.querySelectorAll<HTMLElement>("[data-chapter-row]"));
+    let best: { id: number; pos: "before" | "after"; score: number } | null = null;
+    for (const row of rows) {
       const id = Number(row.dataset.chapterRow || 0);
-      if (!id) return null;
+      if (!id) continue;
       const box = row.getBoundingClientRect();
-      return { id, pos: y < box.top + box.height / 2 ? "before" : "after" };
+      if (x < box.left - 48 || x > box.right + 48) continue;
+      const mid = box.top + box.height / 2;
+      const pos: "before" | "after" = y < mid ? "before" : "after";
+      const inside = y >= box.top - 10 && y <= box.bottom + 10;
+      const edge = pos === "before" ? box.top : box.bottom;
+      const score = inside ? Math.abs(y - mid) * 0.15 : Math.abs(y - edge);
+      if (!best || score < best.score) best = { id, pos, score };
     }
-    const group = el.closest<HTMLElement>("[data-slot]");
+    if (best && best.score < 96) return { id: best.id, pos: best.pos };
+    const el = document.elementFromPoint(x, y) as HTMLElement | null;
+    const group = el?.closest<HTMLElement>("[data-slot]");
     if (group?.dataset.slot) return { slot: group.dataset.slot };
     return null;
   }
@@ -322,7 +329,6 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
               <span className="hw-sm-tree-meta">
                 {chapterStatusLabel(row.status)}
                 {row.word_count ? ` · ${row.word_count.toLocaleString()} words` : ""}
-                {` · ${release}`}
               </span>
             ) : row.status !== "publish" ? (
               <span className="hw-sm-tree-meta">{chapterStatusLabel(row.status)}</span>
@@ -331,12 +337,18 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
           {showSchedule ? (
             <button
               type="button"
-              className={`hw-sm-tree-schedule-btn${scheduleEditId === row.id ? " is-open" : ""}`}
+              className={`hw-sm-tree-release${scheduleEditId === row.id ? " is-open" : ""}`}
               aria-expanded={scheduleEditId === row.id}
-              onClick={() => onEditSchedule?.(row.id)}
+              title="Edit release date"
+              onClick={(event) => {
+                event.stopPropagation();
+                onEditSchedule?.(row.id);
+              }}
             >
-              {row.status === "publish" ? "Release date" : row.scheduled ? "Edit date" : "Set date"}
+              {release}
             </button>
+          ) : outline ? (
+            <span className="hw-sm-tree-release is-static">{release}</span>
           ) : null}
         </div>
         {outline && row.summary ? <p className="hw-sm-tree-summary">{row.summary}</p> : null}
