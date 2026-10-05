@@ -1172,7 +1172,7 @@ body.hw-arena-page .entry-content {
     height: 18px;
   }
 
-  /* Write: collapse hero weight; sticky chip + sticky Save/Submit above tab bar */
+  /* Write: collapse hero weight; prompt chip + Save/Submit stay in normal flow */
   .hw-arena[data-view="write"] .hw-arena__lede {
     display: none;
   }
@@ -1189,9 +1189,7 @@ body.hw-arena-page .entry-content {
   .hw-arena-write__chip {
     display: grid;
     gap: 0.15rem;
-    position: sticky;
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px) + 3.15rem);
-    z-index: 5;
+    position: static;
     margin: 0 0 0.75rem;
     padding: 0.55rem 0.75rem;
     border-radius: 12px;
@@ -1214,20 +1212,17 @@ body.hw-arena-page .entry-content {
     display: none;
   }
 
+  /* Normal flow at the end of the form (not pinned above the tab bar). */
   .hw-arena-write__toolbar {
-    position: sticky;
-    bottom: var(--hw-phone-tab-h, 3.4rem);
-    z-index: 5;
+    position: static;
     display: grid;
     grid-template-columns: 1fr;
     gap: 0.45rem;
-    margin: 0.75rem -0.15rem 0;
-    padding: 0.65rem 0.75rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
+    margin: 0.75rem 0 0;
+    padding: 0.65rem 0.75rem;
     border: 1px solid var(--hw-arena-line);
-    border-radius: 14px 14px 0 0;
-    background: color-mix(in srgb, var(--hw-arena-card) 94%, transparent);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 -6px 18px rgba(36, 33, 29, 0.08);
+    border-radius: 14px;
+    background: var(--hw-arena-card);
   }
 
   .hw-arena-write__toolbar-meta {
@@ -2191,7 +2186,7 @@ body.hw-arena-page .entry-content {
 }
 
 
-/* Batch D/J: sticky Write chip carries the prompt BODY only (no prompt title). */
+/* Batch D/J: phone Write chip carries the prompt BODY only (the header shows the prompt title). */
 .hw-arena-write__chip-body,
 .hw-arena-write__chip-body p {
   margin: 0.25rem 0 0;
@@ -2203,6 +2198,9 @@ body.hw-arena-page .entry-content {
   font-weight: 400;
 }
 .hw-arena-write__chip-body p:last-child { margin-bottom: 0; }
+
+/* Header prompt title: only shown on phone Write (see the max-width: 720px block below). */
+.hw-arena__title-prompt { display: none; }
 
 @media (max-width: 720px) {
   /* Batch J: Write chrome = same plain compact title band as other tabs (no sticky frosted box beside the glass). */
@@ -2217,19 +2215,23 @@ body.hw-arena-page .entry-content {
   .hw-arena-write__chip {
     display: grid !important;
     gap: 0.2rem;
-    position: sticky;
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px) + 3.35rem);
-    z-index: 6;
+    position: static;
     margin: 0 0 0.65rem;
     padding: 0.55rem 0.75rem 0.6rem;
     border-radius: 12px;
     border: 1px solid var(--hw-arena-line);
     background: color-mix(in srgb, var(--hw-arena-card) 94%, var(--hw-arena-flame) 6%);
     box-shadow: var(--hw-fe-shadow-sm, 0 4px 14px rgba(36, 33, 29, 0.06));
-    max-height: min(38vh, 12.5rem);
-    overflow: auto;
   }
   .hw-arena-write__chip .hw-arena-write__kicker { margin: 0; font-size: 0.65rem; }
+  /* Phone Write header: the live prompt's title replaces "Weekly Prompt"; it wraps
+     instead of truncating and keeps the right padding that clears the hourglass prop. */
+  .hw-arena[data-view="write"] .hw-arena__title.has-prompt-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .hw-arena[data-view="write"] .hw-arena__title.has-prompt-title .hw-arena__title-product { display: none; }
+  .hw-arena[data-view="write"] .hw-arena__title.has-prompt-title .hw-arena__title-prompt { display: inline; }
   .hw-arena-write__prompt { display: none; }
   .hw-arena-write__toolbar-actions {
     display: grid;

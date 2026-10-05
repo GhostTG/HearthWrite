@@ -300,6 +300,10 @@ function hw_arena_shortcode($atts = []) {
     $write_url = add_query_arg('hw_arena_view', 'write', hw_arena_url());
     $archive_url = add_query_arg('hw_arena_view', 'archive', hw_arena_url());
     $hub_url = hw_arena_url();
+    // Phone Write header names the live prompt instead of the product (CSS shows it <=720 on Write only).
+    $hero_prompt = hw_arena_get_active_prompt();
+    $hero_prompt_meta = $hero_prompt ? hw_arena_get_prompt_meta((int) $hero_prompt->ID) : [];
+    $hero_prompt_title = ($hero_prompt && ($hero_prompt_meta['status'] ?? '') === 'active') ? (string) get_the_title($hero_prompt) : '';
     $body = hw_arena_render_view_body($view, [
         'sort' => isset($_GET['hw_arena_sort']) ? sanitize_key(wp_unslash((string) $_GET['hw_arena_sort'])) : '',
         'page' => isset($_GET['hw_arena_page']) ? absint($_GET['hw_arena_page']) : 0,
@@ -312,8 +316,8 @@ function hw_arena_shortcode($atts = []) {
         <div class="hw-arena" data-hw-arena data-view="<?php echo esc_attr($view); ?>">
         <header class="hw-arena__hero">
             <div class="hw-arena__chrome">
-                <?php /* Batch J: one product title on every view (Write no longer repeats the prompt title beside the hourglass). */ ?>
-                <h1 class="hw-arena__title"><?php esc_html_e('Weekly Prompt', 'default'); ?></h1>
+                <?php /* Batch J: product title on every view; on phone Write the live prompt's title replaces it (desktop unchanged). */ ?>
+                <h1 class="hw-arena__title<?php echo $hero_prompt_title !== '' ? ' has-prompt-title' : ''; ?>"><span class="hw-arena__title-product"><?php esc_html_e('Weekly Prompt', 'default'); ?></span><?php if ($hero_prompt_title !== ''): ?><span class="hw-arena__title-prompt"><?php echo esc_html($hero_prompt_title); ?></span><?php endif; ?></h1>
                 <p class="hw-arena__lede"><?php esc_html_e('Answer the week’s invitation. Vote on fellow writers. Earn Wanderer XP and Weekly Prompt badges.', 'default'); ?></p>
                 <?php echo hw_arena_render_header_hourglass('', 'hero'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             </div>
