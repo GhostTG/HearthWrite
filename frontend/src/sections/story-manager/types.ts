@@ -194,17 +194,6 @@ export type SearchHit = { kind: string; id: number; title: string; snippet: stri
 
 export type SaveState = "saved" | "unsaved" | "saving" | "failed";
 
-export type WorkspaceView =
-  | "overview"
-  | "chapters"
-  | "outline"
-  | "map"
-  | "characters"
-  | "locations"
-  | "world"
-  | "notes"
-  | "details";
-
 export type CreateKind =
   | "chapter"
   | "character"
@@ -225,30 +214,12 @@ export const NOTE_CATEGORIES = [
   "scene",
 ] as const;
 
-export const NAV: { id: WorkspaceView; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "chapters", label: "Chapters" },
-  { id: "outline", label: "Outline" },
-  { id: "map", label: "Story Map" },
-  { id: "characters", label: "Characters" },
-  { id: "locations", label: "Locations" },
-  { id: "world", label: "World" },
-  { id: "notes", label: "Notes" },
-  { id: "details", label: "Details" },
-];
+/** Desk modes swap the center only. There are no peer destinations beside the page. */
+export type DeskMode = "write" | "outline" | "map" | "records";
 
-export type FocusSection =
-  | "structure"
-  | "outline"
-  | "map"
-  | "records"
-  | "details";
-
-/** Focus primary path: Structure → chapter (Write). Secondary tools clearly labeled. */
-export const FOCUS_NAV: { id: FocusSection; label: string }[] = [
-  { id: "structure", label: "Structure" },
+export const DESK_MODES: { id: DeskMode; label: string }[] = [
+  { id: "write", label: "Write" },
   { id: "outline", label: "Outline" },
   { id: "map", label: "Map" },
   { id: "records", label: "Records" },
-  { id: "details", label: "Details" },
 ];

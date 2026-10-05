@@ -10,6 +10,35 @@ export function flattenChapters(tree: StoryTree): ChapterRow[] {
   return rows;
 }
 
+/** Sheet notes hang off their chapter with this link role. */
+export const CHAPTER_NOTE_ROLE = "chapter_note";
+
+export function noteChapterId(links: StoryLink[], noteId: number): number {
+  for (const link of links) {
+    if (link.from_kind === "chapter" && link.to_kind === "note" && link.to_id === noteId) return link.from_id;
+    if (link.from_kind === "note" && link.to_kind === "chapter" && link.from_id === noteId) return link.to_id;
+  }
+  return 0;
+}
+
+export function chapterNoteIds(links: StoryLink[], chapterId: number): Set<number> {
+  const ids = new Set<number>();
+  for (const link of links) {
+    if (link.from_kind === "chapter" && link.from_id === chapterId && link.to_kind === "note") ids.add(link.to_id);
+    if (link.to_kind === "chapter" && link.to_id === chapterId && link.from_kind === "note") ids.add(link.from_id);
+  }
+  return ids;
+}
+
+/** Notes may be body-only; label them by their first words. */
+export function noteTitle(note: { title?: string; body?: string }) {
+  const title = (note.title || "").trim();
+  if (title) return title;
+  const text = (note.body || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  if (!text) return "Untitled note";
+  return text.length > 48 ? `${text.slice(0, 47).trimEnd()}…` : text;
+}
+
 export function chapterStatusLabel(status: string) {
   if (status === "publish") return "Published";
   if (status === "future") return "Scheduled";
@@ -106,7 +135,7 @@ export function linkedTo(
       if (chapter) out.push({ kind: "chapter", id: chapter.id, title: chapter.title || "Untitled chapter", role: link.link_role });
     } else if (otherKind === "note") {
       const note = notes.find((row) => row.id === otherId);
-      if (note) out.push({ kind: "note", id: note.id, title: note.title, role: link.link_role });
+      if (note) out.push({ kind: "note", id: note.id, title: noteTitle(note), role: link.link_role });
     }
   }
   return out;
