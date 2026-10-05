@@ -48,6 +48,13 @@
           );
           var sr = themeMode.querySelector(".screen-reader-text");
           if (sr) sr.textContent = dark ? "Dark" : "Light";
+          if (
+            window.HearthWriteChapterReader &&
+            typeof window.HearthWriteChapterReader.setThemeFromSiteScheme === "function" &&
+            document.querySelector(".hw-chapter-reader[data-hw-chapter-layout-v1]")
+          ) {
+            window.HearthWriteChapterReader.setThemeFromSiteScheme(scheme);
+          }
         }
         function guestCookie(scheme, clear) {
           var path = themeMode.getAttribute("data-cookie-path") || "/";

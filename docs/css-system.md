@@ -22,6 +22,7 @@ Engineering reference for **how Hearthwrite looks and how styles are organized**
 | Collection archive | [`HearthWriteCollectionArchive.css`](../wp-content/themes/kadence-child/CSS/HearthWriteCollectionArchive.css) | `/collections/{slug}/` — Kadence unbox + archive grid (not the Collections hub sheet) |
 | Progression v2 | [`HearthWriteProgression.css`](../wp-content/themes/kadence-child/CSS/HearthWriteProgression.css) | `.hw-prog-*`, profile Progress tab when v2 enabled |
 | Frontend tokens (ivory) | [`HearthWriteFrontendTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css) | `--hw-fe-*` for nav + light PHP hubs (Weekly Prompt, Guidebook, Suggestions, Profile); locks response textarea resize + pairs with `JS/HearthWriteTextareaAutogrow.js` |
+| **Controls kit v2** | [`HearthWriteControls.css`](../wp-content/themes/kadence-child/CSS/HearthWriteControls.css) | Shared interactive chrome (`.hw-btn`, `.hw-chip`, `.hw-seg`, `.hw-tabs`, `.hw-badge`, `.hw-input`) — enqueued after ThemePacks as `kchw-hw-controls`. Mockup: `assets/design-kit-v2/mockups/controls-kit.html` |
 | Weekly Prompt | [`HearthWriteArena.css`](../wp-content/themes/kadence-child/CSS/HearthWriteArena.css) | `body.hw-arena-page`, `.hw-arena` — ivory via `--hw-fe-*` |
 | Guidebook | [`HearthWriteGuidebook.css`](../wp-content/themes/kadence-child/CSS/HearthWriteGuidebook.css) | `body.hw-guidebook-page`, `.hw-gb` — ivory via `--hw-fe-*` |
 | Suggestions | [`HearthWriteSuggestions.css`](../wp-content/themes/kadence-child/CSS/HearthWriteSuggestions.css) | `body.hw-suggestions-page`, `.hw-suggestions` — ivory via `--hw-fe-*` |
@@ -76,7 +77,7 @@ Curated **token remaps** for logged-in users. Same `--hw-*` **and** `--hw-fe-*` 
 
 | Rule | Detail |
 |------|--------|
-| **Mechanism** | [`HearthWriteThemePacks.css`](../wp-content/themes/kadence-child/CSS/HearthWriteThemePacks.css) after DesignTokens + FrontendTokens — **no** per-theme surface CSS forks |
+| **Mechanism** | [`HearthWriteThemePacks.css`](../wp-content/themes/kadence-child/CSS/HearthWriteThemePacks.css) after DesignTokens + FrontendTokens; [`HearthWriteControls.css`](../wp-content/themes/kadence-child/CSS/HearthWriteControls.css) after packs — **no** per-theme surface CSS forks |
 | **Catalog / sanitize** | [`HearthWriteUiTheme.php`](../wp-content/themes/kadence-child/PHP/HearthWriteUiTheme.php) — `hw_ui_theme_catalog()`, `hw_ui_theme_sanitize()`, `hw_ui_theme_get()` |
 | **Allowlist (v1)** | `ember` (default), `cinder`, `midnight`, `parchment` — free for all accounts |
 | **Storage** | User meta `hw_ui_theme` — **separate** from profile shell `hw_profile_theme` / accent / frame |
@@ -230,12 +231,38 @@ Hearthwrite uses a shared **desktop stage ladder** in [`HearthWriteDesignTokens.
 
 ## Interaction styling
 
+### Controls kit v2 (canonical chrome)
+
+Shared interactive language lives in [`HearthWriteControls.css`](../wp-content/themes/kadence-child/CSS/HearthWriteControls.css) (PHP) and `frontend/src/primitives/{button,chip,segmented}.css` (React). Surface sheets **position and space** controls; they do not invent new button recipes.
+
+| Role | Classes | Geometry |
+|------|---------|----------|
+| Primary CTA | `.hw-btn.hw-btn--primary` | 40×10px radius (48×12 hero via `--lg` / `--hero`) · solid accent · weight 600 |
+| Secondary | `.hw-btn--secondary` (`.hw-btn--ghost` alias) | surface-2 fill, no border |
+| Quiet / danger | `.hw-btn--quiet` / `--danger` | 36px, transparent; danger uses `--hw-control-danger` |
+| Icon | `.hw-btn--icon` (+ `--primary` for circular send) | 36 default · 32 small · 40 lg |
+| Chip / filter | `.hw-chip` | 32×pill; selected **inverts** to ink on canvas |
+| Segmented | `.hw-seg` / `.hw-seg__btn` | pill track + surface-1 thumb |
+| Tabs | `.hw-tabs` / `.hw-tabs__btn` | underline 2px accent when `.is-on` |
+| Badge | `.hw-badge` | 22×6px radius · 11px 600 caps |
+| Input | `.hw-input` (+ `.hw-field`) | 40×10px · hairline · focus accent ring |
+
+**Depth tokens** (packs remap): `--hw-surface-1/2/3`, `--hw-hairline`, `--hw-accent-hover/press/ink/tint/ring`, `--hw-control-h*`, `--hw-control-radius*`.
+
+**Rules:** one primary per view · pills only for chips/seg · weight 500/600 in chrome · shadows only on floating menus/toasts · no Unicode glyph icons in chrome · nothing interactive under 32px · `prefers-reduced-motion` honored · `:focus-visible` uses 3px `--hw-accent-ring`.
+
+**Icons:** PHP `hw_icon($name)` in [`HearthWriteIconsPack.php`](../wp-content/themes/kadence-child/PHP/HearthWriteIconsPack.php); React `Icon` in `frontend/src/primitives/Icon.tsx` + `iconPaths.ts`. Control chrome uses stroke SVGs (`chevron-up/down`, `send`, `arrow-left`, …) — not Unicode ▲▼→←. Aliases: `trash`→`delete`, `upvote`→`chevron-up`, `envelope`→`mail`.
+
+**Migration:** alias legacy classes beside kit classes (`class="hw-messages__btn hw-btn hw-btn--primary"`); retire legacy selectors in a later phase. Shortcodes, AJAX actions, nonces, and `data-hw-*` hooks stay untouched. Paint owners: React hubs when `HW_*_REACT` is on (edit `frontend/` + rebuild); PHP fallbacks only for `?hw_ui=php` / story boards / reader. **Do not** put ivory hub `hw-seg` / `hw-btn` on chapter-reader tools or discussion — those stay on reader `--hw-disc-*` / `--hw-tools-*` charcoal glass chrome (`.hw-reader-discussion--hearth`, `.hw-reader-tools--hearth`). After editing theme CSS/JS under `kadence-child`, run `npm run minify:theme` in `frontend/` — with `SCRIPT_DEBUG` off WordPress serves `.min.*` siblings. Migrated live: React Messages, React Communities composer/toast/segmented sort, SocialPost reply composer, Feed tabs, PHP story/Suggestions composers; reader discussion + tools hearth chrome.
+
+**Toast / confirm:** Sitewide `kchw-hw-toast` (`HearthWriteToast.js`) exposes `window.hwToast(message, { tone?, duration? })` and `window.hwConfirm(message, opts) → Promise<boolean>`. Chrome lives in Controls.css (`.hw-toast*`, `.hw-confirm*`). React mirrors via `Toast` / `useToast` (`preferGlobal` defaults on so islands share the PHP host). Prefer toast over `alert()` on high-traffic AJAX surfaces; use confirm for destructive actions.
+
+### Other interaction notes
+
 - **Links:** Default `var(--hw-gold)` → hover `var(--hw-flame-light)` with **short color/opacity transition** (~0.18s).
-- **Buttons:** Inherit font; cursor pointer inside `.hw-story-page`; **focus-visible** ring: **2px** gold outline, **3px** offset (explicit block in story CSS).
 - **Kadence accent remap:** Customizer defaults (`--global-palette1` / `--global-palette-highlight` / button bg) are remapped to `var(--hw-flame)` / `var(--hw-gold)` in [`HearthWriteDesignTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteDesignTokens.css) (and theme packs) and reinforced via late `wp_add_inline_style` on `kadence-global` in `functions.php` so packs can recolor Kadence chrome without fighting Customizer blue.
-- **Kadence button hover fill:** Parent `global.min.css` sets `button:hover/focus/active` to `--global-palette-btn-bg-hover` (flame orange). DesignTokens resets that fill/color on generic buttons so sections and ghost controls stay transparent; `.hw-btn--primary` keeps its ember fill.
-- **Global ember dynamics:** Default buttons get a short lift + ember glow on hover/active (respects `prefers-reduced-motion`); surface sheets override with higher-specificity rules when needed.
-- **Active / selected:** `is-active`, `is-selected`, `aria-pressed` mirrored in class toggles for chips, tools, review votes.
+- **Kadence button hover fill:** Parent `global.min.css` sets `button:hover/focus/active` to `--global-palette-btn-bg-hover` (flame orange). DesignTokens resets that fill/color on generic buttons so sections and ghost controls stay transparent; `.hw-btn--primary` keeps its ember fill via Controls.css.
+- **Active / selected:** `is-on`, `is-active`, `aria-pressed` / `aria-selected` mirrored for chips, tools, review votes.
 - **Micro-feedback:** `hw-action-pop` keyframes (tiny lift + scale) for successful toggles; JS may add **`hw-action-pulse-inline`** (story hero inline) for the same idea—keep duration **&lt; 250ms**.
 
 ---

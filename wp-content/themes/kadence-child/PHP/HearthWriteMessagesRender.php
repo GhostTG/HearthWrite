@@ -190,8 +190,8 @@ if (!function_exists('hw_messages_shortcode_php')) {
                                     </div>
                                 </div>
                                 <div class="hw-messages__request-actions">
-                                    <button type="button" class="hw-messages__btn hw-messages__btn--primary" data-hw-request-accept="<?php echo esc_attr((string) (int) ($req['id'] ?? 0)); ?>"><?php esc_html_e('Accept', 'default'); ?></button>
-                                    <button type="button" class="hw-messages__btn hw-messages__btn--ghost" data-hw-request-decline="<?php echo esc_attr((string) (int) ($req['id'] ?? 0)); ?>"><?php esc_html_e('Decline', 'default'); ?></button>
+                                    <button type="button" class="hw-messages__btn hw-btn hw-btn--primary hw-btn--small" data-hw-request-accept="<?php echo esc_attr((string) (int) ($req['id'] ?? 0)); ?>"><?php esc_html_e('Accept', 'default'); ?></button>
+                                    <button type="button" class="hw-messages__btn hw-btn hw-btn--secondary hw-btn--small" data-hw-request-decline="<?php echo esc_attr((string) (int) ($req['id'] ?? 0)); ?>"><?php esc_html_e('Decline', 'default'); ?></button>
                                 </div>
                             </li>
                         <?php endforeach; ?>
@@ -243,15 +243,15 @@ if (!function_exists('hw_messages_shortcode_php')) {
                         <h2><?php esc_html_e('Select a conversation', 'default'); ?></h2>
                         <p><?php esc_html_e('Pick a thread on the left, or message a friend from their profile.', 'default'); ?></p>
                         <div class="hw-messages__pane-empty-actions">
-                            <a class="hw-messages__btn hw-messages__btn--primary" href="<?php echo esc_url($profile_url); ?>"><?php esc_html_e('Browse profiles', 'default'); ?></a>
-                            <a class="hw-messages__btn hw-messages__btn--ghost" href="<?php echo esc_url($communities_url); ?>"><?php esc_html_e('Join communities', 'default'); ?></a>
+                            <a class="hw-messages__btn hw-btn hw-btn--primary" href="<?php echo esc_url($profile_url); ?>"><?php esc_html_e('Browse profiles', 'default'); ?></a>
+                            <a class="hw-messages__btn hw-btn hw-btn--secondary" href="<?php echo esc_url($communities_url); ?>"><?php esc_html_e('Join communities', 'default'); ?></a>
                         </div>
                     </div>
 
                     <div class="hw-messages__conversation" data-hw-messages-conversation<?php echo $active_conv > 0 ? '' : ' hidden'; ?>>
                         <header class="hw-messages__conv-head" data-hw-messages-conv-head>
                             <button type="button" class="hw-messages__back" data-hw-messages-back aria-label="<?php esc_attr_e('Back to conversations', 'default'); ?>">
-                                <span aria-hidden="true">←</span>
+                                <?php echo function_exists('hw_icon') ? hw_icon('arrow-left', 'hw-messages__icon') : '<span aria-hidden="true">←</span>'; ?>
                             </button>
                             <div class="hw-messages__conv-identity" data-hw-messages-conv-identity></div>
                         </header>
@@ -261,8 +261,8 @@ if (!function_exists('hw_messages_shortcode_php')) {
                             <div class="hw-messages__composer-field">
                                 <textarea id="hw-messages-body" name="body" rows="1" maxlength="<?php echo esc_attr((string) HW_DM_BODY_MAX); ?>" placeholder="<?php esc_attr_e('Write a message…', 'default'); ?>"></textarea>
                             </div>
-                            <button type="submit" class="hw-messages__send" aria-label="<?php esc_attr_e('Send message', 'default'); ?>">
-                                <span aria-hidden="true">→</span>
+                            <button type="submit" class="hw-messages__send hw-btn hw-btn--icon hw-btn--primary" aria-label="<?php esc_attr_e('Send message', 'default'); ?>">
+                                <?php echo function_exists('hw_icon') ? hw_icon('send', 'hw-messages__icon') : '<span aria-hidden="true">→</span>'; ?>
                                 <span class="screen-reader-text"><?php esc_html_e('Send', 'default'); ?></span>
                             </button>
                         </form>

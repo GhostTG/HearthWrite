@@ -4,13 +4,28 @@
   height: 1em;
   flex-shrink: 0;
   fill: currentColor;
+  vertical-align: -0.125em;
+}
+
+.hw-icon--sm {
+  width: 1rem;
+  height: 1rem;
 }
 
 .hw-icon--md {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.hw-icon--lg {
   width: 1.25rem;
   height: 1.25rem;
 }
 
 .hw-icon--stroke {
+  fill: none;
+}
+
+.hw-icon--stroke g {
   fill: none;
 }

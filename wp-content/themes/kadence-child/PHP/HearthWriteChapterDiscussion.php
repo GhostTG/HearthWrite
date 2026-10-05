@@ -361,6 +361,7 @@ function hw_chapter_discussion_author_payload($story_id, $user_id, $reader_key, 
         : ['badge_html' => '', 'username_effect' => '', 'pack_id' => '', 'frame_html' => '', 'frame_url' => ''];
     return [
         'name' => $name !== '' ? $name : 'Reader',
+        'user_id' => $user_id,
         'avatar' => $avatar ? esc_url_raw($avatar) : '',
         'fan_label' => (string) $fan['label'],
         'dedication_tier' => (string) ($fan['tier'] ?? 'new-reader'),
@@ -373,6 +374,20 @@ function hw_chapter_discussion_author_payload($story_id, $user_id, $reader_key, 
         'frame_html' => (string) ($flair['frame_html'] ?? ''),
         'frame_url' => (string) ($flair['frame_url'] ?? ''),
     ];
+}
+
+/**
+ * Whether the current reader authored a chapter comment (logged-in user_id or guest reader_key).
+ */
+function hw_chapter_discussion_comment_is_mine($user_id, $reader_key) {
+    $user_id = (int) $user_id;
+    $reader_key = (string) $reader_key;
+    $uid = function_exists('hw_chapter_discussion_reader_user_id') ? (int) hw_chapter_discussion_reader_user_id() : (int) get_current_user_id();
+    if ($uid > 0 && $user_id === $uid) {
+        return true;
+    }
+    $mine_key = function_exists('hw_current_user_or_guest_key') ? (string) hw_current_user_or_guest_key() : '';
+    return $mine_key !== '' && $reader_key !== '' && $mine_key === $reader_key;
 }
 
 /**
@@ -436,10 +451,12 @@ function hw_ajax_get_chapter_comments() {
     $out = [];
     foreach ((array) $rows as $r) {
         $cid = (int) $r['id'];
+        $author_uid = (int) ($r['user_id'] ?? 0);
+        $author_key = (string) ($r['reader_key'] ?? '');
         $author = hw_chapter_discussion_author_payload(
             (int) ($r['story_id'] ?? 0),
-            (int) ($r['user_id'] ?? 0),
-            (string) ($r['reader_key'] ?? ''),
+            $author_uid,
+            $author_key,
             (string) ($r['created_at'] ?? '')
         );
         $out[] = [
@@ -451,6 +468,8 @@ function hw_ajax_get_chapter_comments() {
             'score' => (int) $r['up_count'] - (int) $r['down_count'],
             'created_at' => $r['created_at'],
             'my_vote' => isset($mine[$cid]) ? $mine[$cid] : 0,
+            'is_mine' => hw_chapter_discussion_comment_is_mine($author_uid, $author_key),
+            'author_user_id' => $author_uid,
             'author' => $author,
         ];
     }
@@ -563,12 +582,78 @@ function hw_ajax_submit_chapter_comment() {
             'score' => 0,
             'created_at' => $now,
             'my_vote' => 0,
+            'is_mine' => true,
+            'author_user_id' => $store_uid > 0 ? $store_uid : 0,
             'author' => $author,
         ],
     ]);
 }
 add_action('wp_ajax_hw_submit_chapter_comment', 'hw_ajax_submit_chapter_comment');
 add_action('wp_ajax_nopriv_hw_submit_chapter_comment', 'hw_ajax_submit_chapter_comment');
+
+/**
+ * Soft-delete own chapter comment (status → deleted). Guests match via reader_key.
+ */
+function hw_ajax_delete_chapter_comment() {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('chapter_comment_delete', 20, 60);
+    }
+
+    $comment_id = isset($_POST['comment_id']) ? absint($_POST['comment_id']) : 0;
+    $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
+
+    if ($comment_id <= 0 || !hw_chapter_discussion_can_access_chapter($chapter_id)) {
+        wp_send_json_error(['message' => 'Invalid comment or chapter.']);
+    }
+
+    global $wpdb;
+    $table = hw_table_name('hw_chapter_comments');
+    $row = $wpdb->get_row(
+        $wpdb->prepare(
+            "SELECT id, chapter_id, user_id, reader_key, status FROM {$table} WHERE id = %d AND chapter_id = %d LIMIT 1",
+            $comment_id,
+            $chapter_id
+        ),
+        ARRAY_A
+    );
+    if (empty($row['id'])) {
+        wp_send_json_error(['message' => 'Comment not found.']);
+    }
+    if ((string) ($row['status'] ?? '') === 'deleted') {
+        wp_send_json_success(['comment_id' => $comment_id, 'deleted' => true]);
+    }
+    if (!hw_chapter_discussion_comment_is_mine((int) ($row['user_id'] ?? 0), (string) ($row['reader_key'] ?? ''))) {
+        wp_send_json_error(['message' => 'You can only delete your own comments.'], 403);
+    }
+
+    $updated = $wpdb->update(
+        $table,
+        ['status' => 'deleted', 'updated_at' => hw_now_mysql()],
+        ['id' => $comment_id],
+        ['%s', '%s'],
+        ['%d']
+    );
+    if ($updated === false) {
+        wp_send_json_error(['message' => 'Could not delete comment.']);
+    }
+
+    /**
+     * Fires after a chapter discussion comment is soft-deleted.
+     *
+     * @param int $comment_id
+     * @param int $chapter_id
+     */
+    do_action('hw_chapter_comment_deleted', $comment_id, $chapter_id);
+
+    wp_send_json_success([
+        'comment_id' => $comment_id,
+        'deleted' => true,
+        'comment_count' => hw_chapter_discussion_comment_count($chapter_id),
+    ]);
+}
+add_action('wp_ajax_hw_delete_chapter_comment', 'hw_ajax_delete_chapter_comment');
+add_action('wp_ajax_nopriv_hw_delete_chapter_comment', 'hw_ajax_delete_chapter_comment');
 
 function hw_ajax_vote_chapter_comment() {
     check_ajax_referer('hw_story_nonce', 'nonce');

@@ -351,9 +351,9 @@ body .hw-btn--primary:active,
 body a.hw-btn--primary:hover,
 body a.hw-btn--primary:focus,
 body a.hw-btn--primary:active {
-  background: var(--hw-flame-deep, var(--hw-accent-strong, #8f4027));
+  background: var(--hw-accent-hover, var(--hw-flame-deep, var(--hw-accent-strong, #8f4027)));
   background-image: none;
-  color: #fff;
+  color: var(--hw-accent-ink, #fff6ea);
 }
 
 :where(

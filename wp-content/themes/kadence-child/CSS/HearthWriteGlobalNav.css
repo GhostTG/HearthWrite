@@ -112,12 +112,17 @@ body.hw-homepage-bleed:not(.hw-homepage-react):not(.hw-homepage-react-shell) {
   background-attachment: fixed;
 }
 
-/* Dark reading surfaces — DesignTokens --hw-bg stays charcoal */
+/* Dark reading surfaces — DesignTokens --hw-bg stays charcoal.
+   Nav ink must follow the page void (cream), not the light-scheme ivory fe-text. */
 body.single-story.hw-global-nav-active,
 body.single-chapter.hw-global-nav-active {
   --hw-chrome-canvas: var(--hw-bg, #0f0a08);
   --hw-chrome-ink: var(--hw-muted, #b89c84);
   --hw-chrome-link: var(--hw-text-soft, #ead6c2);
+  --hw-nav-text: var(--hw-text, #fff4e8);
+  --hw-nav-text-soft: var(--hw-text-soft, #ead6c2);
+  --hw-nav-muted: var(--hw-muted, #b89c84);
+  --hw-text-rgb: 255, 244, 232;
 }
 
 /* Default pages: warm ivory canvas under nav chrome */

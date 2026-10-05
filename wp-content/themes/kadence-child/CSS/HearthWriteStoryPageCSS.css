@@ -1899,7 +1899,10 @@ body.hw-modal-open {
 
 .hw-review-votes button .hw-icon,
 .hw-review-votes__btn .hw-icon {
-  display: none !important;
+  display: inline-flex;
+  width: 1em;
+  height: 1em;
+  color: currentColor;
 }
 
 .hw-review-votes button:hover,

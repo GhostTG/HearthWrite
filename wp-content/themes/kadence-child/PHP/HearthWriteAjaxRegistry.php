@@ -152,6 +152,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_set_chapter_emoji_reaction' => ['auth' => 'guest', 'limit' => 60],
             'hw_submit_chapter_comment' => ['auth' => 'guest', 'limit' => 10, 'window' => 300],
             'hw_vote_chapter_comment' => ['auth' => 'guest', 'limit' => 60],
+            'hw_delete_chapter_comment' => ['auth' => 'guest', 'limit' => 20],
 
             /* Legacy story-room communities */
             'hw_community_create_reply' => ['limit' => 20],

@@ -32,7 +32,7 @@ body.hw-homepage-react-shell .hw-homepage-shell a.hw-btn--primary:active,
 .hw-library-app a.hw-btn--primary:focus,
 .hw-library-app a.hw-btn--primary:focus-visible,
 .hw-library-app a.hw-btn--primary:active {
-  color: #fff;
+  color: var(--hw-accent-ink, #fff6ea);
 }
 
 #hw-home-root,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { EmberField } from "../../components/EmberField";
 import { SocialPost } from "../../components/SocialPost";
+import { useToast } from "../../components/Toast";
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
 import {
   fetchCommunitiesDiscovery,
@@ -15,7 +16,9 @@ import {
   communityCoverStyle,
 } from "../../lib/communityColorTheme";
 import { Button } from "../../primitives/Button";
+import { Chip } from "../../primitives/Chip";
 import { Cluster } from "../../primitives/Cluster";
+import { Segmented } from "../../primitives/Segmented";
 import { Stack } from "../../primitives/Stack";
 import { Stage } from "../../primitives/Stage";
 import { Surface } from "../../primitives/Surface";
@@ -133,17 +136,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<"active" | "members" | "name">("active");
   const [threadSort, setThreadSort] = useState<"hot" | "new">("new");
-  const [toast, setToast] = useState<{ id: number; message: string; tone: "ok" | "err" } | null>(
-    null,
-  );
-
-  const showToast = useCallback((message: string, tone: "ok" | "err" = "ok") => {
-    const id = Date.now();
-    setToast({ id, message, tone });
-    window.setTimeout(() => {
-      setToast((prev) => (prev?.id === id ? null : prev));
-    }, 2600);
-  }, []);
+  const { showToast, ToastSlot } = useToast();
 
   const reloadDiscovery = useCallback(async () => {
     const data = await fetchCommunitiesDiscovery(boot.restCommunities, boot.restNonce);
@@ -950,16 +943,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
         : null}
 
       <EmberField density="sparse" className="hw-communities-app__embers" />
-
-      {toast ? (
-        <div
-          className={`hw-communities-app__toast hw-communities-app__toast--${toast.tone}`}
-          role="status"
-          aria-live="polite"
-        >
-          {toast.message}
-        </div>
-      ) : null}
+      <ToastSlot />
     </div>
   );
 }
@@ -1164,6 +1148,7 @@ function CommunityRoomView({
                   </label>
                   <textarea
                     id="hw-community-composer"
+                    className="hw-input"
                     value={composer}
                     onChange={(e) => onComposerChange(e.target.value)}
                     rows={3}
@@ -1171,17 +1156,18 @@ function CommunityRoomView({
                   />
                   <div className="hw-communities-app__tag-row">
                     {composerTags.map((tag) => (
-                      <button
+                      <Chip
                         key={tag}
-                        type="button"
+                        selected
                         className="hw-communities-app__tag-chip"
                         onClick={() => onRemoveTag(tag)}
+                        aria-label={`Remove tag ${tag}`}
                       >
                         {tag} ×
-                      </button>
+                      </Chip>
                     ))}
                     <input
-                      className="hw-communities-app__composer-tags"
+                      className="hw-communities-app__composer-tags hw-input"
                       value={tagDraft}
                       onChange={(e) => onTagDraftChange(e.target.value)}
                       onKeyDown={(e) => {
@@ -1211,22 +1197,16 @@ function CommunityRoomView({
                 <p className="hw-communities-app__empty">Join this community to post.</p>
               )}
 
-              <div className="hw-communities-app__thread-sort" role="group" aria-label="Sort threads">
-                <button
-                  type="button"
-                  className={`hw-communities-app__pill${threadSort === "hot" ? " is-active" : ""}`}
-                  onClick={() => onThreadSort("hot")}
-                >
-                  Hot
-                </button>
-                <button
-                  type="button"
-                  className={`hw-communities-app__pill${threadSort === "new" ? " is-active" : ""}`}
-                  onClick={() => onThreadSort("new")}
-                >
-                  New
-                </button>
-              </div>
+              <Segmented
+                className="hw-communities-app__thread-sort"
+                ariaLabel="Sort threads"
+                value={threadSort}
+                onChange={onThreadSort}
+                options={[
+                  { value: "hot", label: "Hot" },
+                  { value: "new", label: "New" },
+                ]}
+              />
 
               {discussion.length === 0 ? (
                 <p className="hw-communities-app__empty">

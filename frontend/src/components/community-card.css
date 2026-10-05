@@ -490,9 +490,9 @@
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgba(18, 12, 8, 0.06) 0%,
-    rgba(18, 12, 8, 0.18) 44%,
-    rgba(18, 12, 8, 0.82) 100%
+    rgba(18, 12, 8, 0.12) 0%,
+    rgba(18, 12, 8, 0.28) 40%,
+    rgba(18, 12, 8, 0.88) 100%
   );
 }
 
@@ -536,7 +536,8 @@
 }
 
 .hw-community-card__hero-desc {
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 246, 234, 0.92);
+  text-shadow: 0 1px 2px rgba(12, 8, 6, 0.45);
   font-size: clamp(0.82rem, 0.75rem + 0.4vw, 0.98rem);
   line-height: 1.5;
   max-width: 60ch;

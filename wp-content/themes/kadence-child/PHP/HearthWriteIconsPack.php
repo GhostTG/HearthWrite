@@ -125,6 +125,14 @@ if (!function_exists('hw_icon')) {
         'thumbs-down' => '<path d="M7 14V3H3v11z"/><path d="M7 14l5 7 1.2-1.1c.8-.8.9-2 .4-3L12.2 14H19a2 2 0 0 0 2-2.3l-1-5.8A3 3 0 0 0 17.1 3H7"/>',
         'arrow-up' => '<circle cx="12" cy="12" r="9"/><path d="M12 17V7M8 11l4-4 4 4"/>',
         'arrow-down' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M8 13l4 4 4-4"/>',
+        /* Compact chevrons — votes, back/send chrome (no circle) */
+        'chevron-up' => '<path d="m6 14 6-6 6 6"/>',
+        'chevron-down' => '<path d="m6 10 6 6 6-6"/>',
+        'chevron-left' => '<path d="m14 6-6 6 6 6"/>',
+        'chevron-right' => '<path d="m10 6 6 6-6 6"/>',
+        'arrow-left' => '<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>',
+        'arrow-right' => '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+        'reply' => '<path d="M9 17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="m15 15 4 4-4 4"/><path d="M19 19H11"/>',
         'share' => '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.8 10.8 15.2 6.2M8.8 13.2l6.4 4.6"/>',
         'flag' => '<path d="M6 21V4"/><path d="M6 4c4-2 7 2 12 0v10c-5 2-8-2-12 0"/>',
         'warning' => '<path d="M12 3 22 20H2z"/><path d="M12 9v5M12 17h.01"/>',
@@ -207,6 +215,13 @@ if (!function_exists('hw_icon')) {
         'comments' => 'comment',
         'stats' => 'chart',
         'analytics' => 'pie-chart',
+        'trash' => 'delete',
+        'chevron' => 'chevron-right',
+        'people' => 'users',
+        'envelope' => 'mail',
+        'upvote' => 'chevron-up',
+        'downvote' => 'chevron-down',
+        'back' => 'arrow-left',
     ];
 
     if (!isset($icons[$name]) && isset($aliases[$name])) {

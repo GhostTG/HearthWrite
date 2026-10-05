@@ -188,6 +188,21 @@ html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"]
   --hw-search-focus-glow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     0 0 0 3px rgba(var(--hw-flame-rgb), 0.28);
+
+  /* Controls kit — solid depth ladder + accent interaction */
+  --hw-surface-1: #2a1b14;
+  --hw-surface-2: #3a261c;
+  --hw-surface-3: #48301f;
+  --hw-hairline: rgba(255, 244, 232, 0.1);
+  --hw-accent-hover: #d0714c;
+  --hw-accent-press: #a24f2f;
+  --hw-accent-ink: #fff6ea;
+  --hw-accent-tint: rgba(var(--hw-accent-rgb), 0.16);
+  --hw-accent-ring: rgba(var(--hw-accent-rgb), 0.32);
+  --hw-control-danger: #ff8a7a;
+  --hw-control-float-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.05) inset;
 }
 
 html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-btn, html[data-hw-theme="cinder"] .hw-sm-btn,
@@ -401,6 +416,21 @@ html[data-hw-theme="midnight"]:not([data-hw-scheme="light"]) {
   --hw-search-focus-glow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 0 0 3px rgba(var(--hw-flame-rgb), 0.28);
+
+  /* Controls kit */
+  --hw-surface-1: var(--hw-elevated);
+  --hw-surface-2: var(--hw-card-2);
+  --hw-surface-3: color-mix(in srgb, var(--hw-card-2) 70%, var(--hw-text) 30%);
+  --hw-hairline: rgba(255, 255, 255, 0.1);
+  --hw-accent-hover: var(--hw-flame-light);
+  --hw-accent-press: var(--hw-flame-deep);
+  --hw-accent-ink: #eef0f3;
+  --hw-accent-tint: rgba(var(--hw-accent-rgb), 0.16);
+  --hw-accent-ring: rgba(var(--hw-accent-rgb), 0.32);
+  --hw-control-danger: #ff8a7a;
+  --hw-control-float-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.5),
+    0 1px 0 rgba(255, 255, 255, 0.05) inset;
 }
 
 /* Atmosphere — cool cast on plates; veil stays black-heavy */
@@ -557,6 +587,21 @@ html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) {
   --hw-search-focus-glow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     0 0 0 3px rgba(var(--hw-flame-rgb), 0.26);
+
+  /* Controls kit */
+  --hw-surface-1: var(--hw-elevated);
+  --hw-surface-2: var(--hw-card-2);
+  --hw-surface-3: color-mix(in srgb, var(--hw-card-2) 72%, var(--hw-text) 28%);
+  --hw-hairline: rgba(var(--hw-text-rgb), 0.1);
+  --hw-accent-hover: var(--hw-flame-light);
+  --hw-accent-press: var(--hw-flame-deep);
+  --hw-accent-ink: #f2ebe1;
+  --hw-accent-tint: rgba(var(--hw-accent-rgb), 0.16);
+  --hw-accent-ring: rgba(var(--hw-accent-rgb), 0.32);
+  --hw-control-danger: #ff8a7a;
+  --hw-control-float-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.05) inset;
 }
 
 /* Parchment atmosphere — soft brass tip, dark center */
@@ -678,6 +723,17 @@ html[data-hw-theme="midnight"][data-hw-scheme="light"] {
   --hw-nav-flame: var(--hw-flame);
   --hw-nav-flame-light: var(--hw-flame-light);
   --hw-nav-gold: var(--hw-gold);
+  /* Controls kit — light midnight */
+  --hw-surface-1: var(--hw-elevated);
+  --hw-surface-2: var(--hw-card);
+  --hw-surface-3: var(--hw-card-2);
+  --hw-hairline: rgba(18, 20, 26, 0.12);
+  --hw-accent-hover: var(--hw-flame-light);
+  --hw-accent-press: var(--hw-flame-deep);
+  --hw-accent-ink: #ffffff;
+  --hw-accent-tint: rgba(var(--hw-accent-rgb), 0.12);
+  --hw-accent-ring: rgba(var(--hw-accent-rgb), 0.26);
+  --hw-control-danger: var(--hw-red);
   color-scheme: light;
 }
 
@@ -771,5 +827,16 @@ html[data-hw-theme="parchment"][data-hw-scheme="light"] {
   --hw-nav-flame: var(--hw-flame);
   --hw-nav-flame-light: var(--hw-flame-light);
   --hw-nav-gold: var(--hw-gold);
+  /* Controls kit — light parchment */
+  --hw-surface-1: var(--hw-elevated);
+  --hw-surface-2: var(--hw-card);
+  --hw-surface-3: var(--hw-card-2);
+  --hw-hairline: rgba(28, 22, 16, 0.12);
+  --hw-accent-hover: var(--hw-flame-light);
+  --hw-accent-press: var(--hw-flame-deep);
+  --hw-accent-ink: #ffffff;
+  --hw-accent-tint: rgba(var(--hw-accent-rgb), 0.12);
+  --hw-accent-ring: rgba(var(--hw-accent-rgb), 0.26);
+  --hw-control-danger: var(--hw-red);
   color-scheme: light;
 }

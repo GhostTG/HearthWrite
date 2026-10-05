@@ -153,7 +153,7 @@ if (!function_exists('hw_chapter_reader_render_discussion_section')) {
         $discussion_cta = __('Join the conversation', 'default');
         ob_start();
         ?>
-        <section class="hw-reader-discussion" data-reader-discussion data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>">
+        <section class="hw-reader-discussion hw-reader-discussion--hearth" data-reader-discussion data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>">
             <div class="hw-discussion-header">
                 <button type="button" class="hw-discussion-toggle" data-discussion-toggle aria-expanded="false">
                     <span class="hw-discussion-title-wrap">
@@ -164,34 +164,50 @@ if (!function_exists('hw_chapter_reader_render_discussion_section')) {
                     <span class="hw-discussion-cta"><?php echo esc_html($discussion_cta); ?></span>
                 </button>
                 <button type="button" class="hw-discussion-chevron-toggle" data-discussion-toggle aria-expanded="false" aria-label="<?php echo esc_attr__('Show or hide discussion', 'default'); ?>">
-                    <span class="hw-discussion-chevron" aria-hidden="true">⌄</span>
+                    <span class="hw-discussion-chevron" aria-hidden="true"><?php echo function_exists('hw_icon') ? hw_icon('chevron-down', 'hw-discussion-chevron__icon') : '⌄'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                 </button>
             </div>
             <div class="hw-discussion-panel" data-discussion-panel hidden>
-                <form class="hw-discussion-form" data-discussion-form>
-                    <div class="hw-discussion-composer">
-                        <div class="hw-discussion-form-avatar"><img src="https://www.gravatar.com/avatar/?d=mp&amp;s=64" alt=""></div>
-                        <div class="hw-discussion-composer-main">
-                            <textarea name="comment" placeholder="<?php echo esc_attr($discussion_cta . '...'); ?>"></textarea>
-                            <div class="hw-discussion-form-actions">
-                                <button type="submit" class="hw-discussion-submit"><?php echo esc_html__('Post Comment', 'default'); ?></button>
-                            </div>
-                        </div>
+                <form class="hw-discussion-form hw-discussion-composer" data-discussion-form data-compose-max="2000">
+                    <label class="screen-reader-text" for="hw-discussion-compose-<?php echo esc_attr((string) $chapter_id); ?>"><?php echo esc_html__('Write a comment', 'default'); ?></label>
+                    <textarea
+                        id="hw-discussion-compose-<?php echo esc_attr((string) $chapter_id); ?>"
+                        name="comment"
+                        rows="1"
+                        maxlength="2000"
+                        data-discussion-compose
+                        placeholder="<?php echo esc_attr__('Write a message…', 'default'); ?>"
+                    ></textarea>
+                    <div class="hw-discussion-composer__bar">
+                        <button type="button" class="hw-discussion-composer__ibtn" data-discussion-attach disabled aria-disabled="true" title="<?php echo esc_attr__('Attachments coming soon', 'default'); ?>" aria-label="<?php echo esc_attr__('Attach', 'default'); ?>">
+                            <span class="hw-icon hw-icon-attach" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><path d="m21 12-8.5 8.5a5 5 0 0 1-7-7L14 5a3.3 3.3 0 0 1 4.7 4.7L10.5 18a1.6 1.6 0 0 1-2.3-2.3L16 8"/></svg></span>
+                        </button>
+                        <button type="button" class="hw-discussion-composer__ibtn" data-discussion-emoji aria-label="<?php echo esc_attr__('Insert emoji', 'default'); ?>">
+                            <span class="hw-icon hw-icon-emoji" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 10h.01M15 10h.01"/></svg></span>
+                        </button>
+                        <span class="hw-discussion-composer__sp" aria-hidden="true"></span>
+                        <span class="hw-discussion-composer__count" data-discussion-char-count>0 / 2000</span>
+                        <button type="submit" class="hw-discussion-composer__send" aria-label="<?php echo esc_attr__('Send comment', 'default'); ?>" disabled>
+                            <span class="hw-icon hw-icon-send" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><path d="M5 12h13M12 6l6 6-6 6"/></svg></span>
+                        </button>
                     </div>
                 </form>
-                <label class="hw-discussion-sort">
-                    <span class="hw-discussion-sort-label"><?php echo esc_html__('Sort by', 'default'); ?></span>
-                    <span class="hw-discussion-sort-shell">
-                        <select data-discussion-sort>
-                            <option value="newest"><?php echo esc_html__('Newest', 'default'); ?></option>
-                            <option value="top"><?php echo esc_html__('Top', 'default'); ?></option>
-                            <option value="oldest"><?php echo esc_html__('Oldest', 'default'); ?></option>
-                        </select>
-                        <span class="hw-discussion-sort-arrow" aria-hidden="true">⌄</span>
-                    </span>
-                </label>
+                <div class="hw-discussion-toolbar">
+                    <p class="hw-discussion-toolbar__hint"><?php echo esc_html__('Chapter thread', 'default'); ?></p>
+                    <label class="hw-discussion-sort">
+                        <span class="hw-discussion-sort-label"><?php echo esc_html__('Sort', 'default'); ?></span>
+                        <span class="hw-discussion-sort-shell">
+                            <select data-discussion-sort>
+                                <option value="newest"><?php echo esc_html__('Newest', 'default'); ?></option>
+                                <option value="top"><?php echo esc_html__('Top', 'default'); ?></option>
+                                <option value="oldest"><?php echo esc_html__('Oldest', 'default'); ?></option>
+                            </select>
+                            <span class="hw-discussion-sort-arrow" aria-hidden="true"><?php echo function_exists('hw_icon') ? hw_icon('chevron-down', 'hw-discussion-sort-arrow__icon') : '⌄'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                        </span>
+                    </label>
+                </div>
                 <div class="hw-discussion-comments" data-discussion-comments>
-                    <div class="hw-chapter-discussion-empty"><?php echo esc_html__('No comments yet. Be the first to start the discussion.', 'default'); ?></div>
+                    <div class="hw-chapter-discussion-empty"><?php echo esc_html__('No comments yet. Be the first spark in this chapter.', 'default'); ?></div>
                 </div>
             </div>
         </section>
@@ -453,12 +469,12 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
             <aside class="hw-chapter-sidebar hw-chapter-sidebar--right" aria-label="<?php echo esc_attr__('Reading tools', 'default'); ?>">
                 <div class="hw-reader-panel hw-reader-panel--tools">
                     <button type="button" class="hw-reader-phone-sheet-close" data-hw-phone-sheet-dismiss aria-label="<?php echo esc_attr__('Close reading settings', 'default'); ?>">×</button>
-                    <div class="hw-reader-tools">
-                        <h3><?php echo esc_html__('READING TOOLS', 'default'); ?></h3>
+                    <div class="hw-reader-tools hw-reader-tools--hearth">
+                        <h3><?php echo esc_html__('Reading tools', 'default'); ?></h3>
                         <div class="hw-reader-tools__block">
                             <div class="hw-reader-tools__legend"><?php echo esc_html__('Typography', 'default'); ?></div>
                             <div class="hw-reader-tools__group" role="group" aria-label="<?php echo esc_attr__('Font size', 'default'); ?>">
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--text" data-reader-font="decrease" aria-pressed="false"><span class="hw-reader-tool-btn__text">A-</span></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--text" data-reader-font="decrease" aria-pressed="false"><span class="hw-reader-tool-btn__text">A−</span></button>
                                 <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--text is-selected" data-reader-font="default" aria-pressed="true"><span class="hw-reader-tool-btn__text">A</span></button>
                                 <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--text" data-reader-font="increase" aria-pressed="false"><span class="hw-reader-tool-btn__text">A+</span></button>
                             </div>

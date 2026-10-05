@@ -334,6 +334,10 @@ if (!function_exists('hw_feature_promo_should_render_strip')) {
         if (!function_exists('hw_global_nav_should_render') || !hw_global_nav_should_render()) {
             return false;
         }
+        // Reading surfaces — keep chrome clear of promo banners.
+        if (is_singular(['story', 'chapter'])) {
+            return false;
+        }
         if (hw_feature_promo_homepage_arena_band_active()) {
             return false;
         }

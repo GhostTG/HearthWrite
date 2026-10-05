@@ -169,10 +169,14 @@ if (!function_exists('hw_quest_board_enqueue_assets')) {
             );
         }
         if (is_readable($js)) {
+            $js_deps = [];
+            if (wp_script_is('kchw-hw-toast', 'registered') || wp_script_is('kchw-hw-toast', 'enqueued')) {
+                $js_deps[] = 'kchw-hw-toast';
+            }
             wp_enqueue_script(
                 'hw-quest-board',
                 $uri . '/JS/HearthWriteQuestBoard.js',
-                [],
+                $js_deps,
                 (string) filemtime($js),
                 true
             );

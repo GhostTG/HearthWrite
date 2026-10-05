@@ -1,20 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { EmberField } from "../../components/EmberField";
 import { SocialSideNav } from "../../components/SocialSideNav";
+import { useToast } from "../../components/Toast";
 import type { WpMessagesBootstrap } from "../../islands/messages/bootstrap";
 import { fetchMessages, sendMessage } from "../../islands/messages/fetchMessages";
 import { Button } from "../../primitives/Button";
+import { Icon } from "../../primitives/Icon";
+import { IconButton } from "../../primitives/IconButton";
 import { Stack } from "../../primitives/Stack";
 import { Stage } from "../../primitives/Stage";
 import { Surface } from "../../primitives/Surface";
 import { Text } from "../../primitives/Text";
-import type { MessagesPayload } from "../../types/social";
+import type { DirectMessage, MessagesPayload } from "../../types/social";
 import "./messages-app.css";
 
 type MessagesAppProps = {
   boot: WpMessagesBootstrap;
 };
+
+type UiMessage = DirectMessage & {
+  pending?: boolean;
+  failed?: boolean;
+  tempId?: string;
+};
+
+const GROUP_MS = 5 * 60 * 1000;
 
 function syncConversationToUrl(id: number, withUserId = 0) {
   const url = new URL(window.location.href);
@@ -30,34 +41,138 @@ function syncConversationToUrl(id: number, withUserId = 0) {
   window.history.replaceState({}, "", next);
 }
 
+function parseTs(m: UiMessage): number {
+  if (m.created_at_iso) {
+    const iso = Date.parse(m.created_at_iso);
+    if (!Number.isNaN(iso)) return iso;
+  }
+  if (m.created_at) {
+    const t = Date.parse(String(m.created_at).replace(" ", "T"));
+    if (!Number.isNaN(t)) return t;
+  }
+  return 0;
+}
+
+function dayKey(ts: number): string {
+  if (!ts) return "";
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+function dayLabel(ts: number): string {
+  if (!ts) return "";
+  const d = new Date(ts);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = today - day;
+  if (diff === 0) return "Today";
+  if (diff === 86400000) return "Yesterday";
+  try {
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  } catch {
+    return dayKey(ts);
+  }
+}
+
+function formatTime(m: UiMessage): string {
+  if (m.created_at_relative) return m.created_at_relative;
+  const ts = parseTs(m);
+  if (!ts) return m.created_at || "";
+  try {
+    return new Date(ts).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  } catch {
+    return m.created_at || "";
+  }
+}
+
+function fullTimestamp(m: UiMessage): string {
+  const ts = parseTs(m);
+  if (!ts) return m.created_at || "";
+  try {
+    return new Date(ts).toLocaleString();
+  } catch {
+    return m.created_at || "";
+  }
+}
+
+type BubbleRow =
+  | { kind: "day"; key: string; label: string }
+  | { kind: "msg"; key: string; msg: UiMessage; cont: boolean; showTime: boolean };
+
+function buildRows(messages: UiMessage[]): BubbleRow[] {
+  const rows: BubbleRow[] = [];
+  let prev: UiMessage | null = null;
+  let prevDay = "";
+  let lastMsgIndex = -1;
+  for (const m of messages) {
+    const ts = parseTs(m);
+    const dk = dayKey(ts);
+    if (dk && dk !== prevDay) {
+      rows.push({ kind: "day", key: `day-${dk}`, label: dayLabel(ts) });
+      prevDay = dk;
+      prev = null;
+      lastMsgIndex = -1;
+    }
+    const cont = !!(
+      prev &&
+      prev.sender_id === m.sender_id &&
+      prev.mine === m.mine &&
+      !prev.pending &&
+      !m.pending &&
+      ts &&
+      parseTs(prev) &&
+      ts - parseTs(prev) <= GROUP_MS
+    );
+    if (cont && lastMsgIndex >= 0) {
+      const prior = rows[lastMsgIndex];
+      if (prior && prior.kind === "msg" && !prior.msg.pending && !prior.msg.failed) {
+        prior.showTime = false;
+      }
+    }
+    rows.push({
+      kind: "msg",
+      key: m.tempId || String(m.id),
+      msg: m,
+      cont,
+      showTime: true,
+    });
+    lastMsgIndex = rows.length - 1;
+    prev = m;
+  }
+  return rows;
+}
+
 export function MessagesApp({ boot }: MessagesAppProps) {
   const loggedIn = !!boot.loggedIn;
   const withUserId = boot.withUserId || 0;
   const [conversationId, setConversationId] = useState(boot.conversationId || 0);
   const [payload, setPayload] = useState<MessagesPayload | null>(null);
   const [loading, setLoading] = useState(loggedIn);
-  const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [pending, setPending] = useState<UiMessage[]>([]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const { showToast, ToastSlot } = useToast();
 
   const load = useCallback(
     async (cid: number, uid = 0) => {
       setLoading(true);
-      setError("");
       try {
         const data = await fetchMessages(boot.restMessages, cid, boot.restNonce, uid);
         setPayload(data);
+        setPending([]);
         const nextId = data.conversation_id || cid;
         setConversationId(nextId);
         if (nextId > 0) syncConversationToUrl(nextId);
       } catch (err) {
         console.error(err);
-        setError("Could not load messages.");
+        showToast("Could not load messages.", "err");
       } finally {
         setLoading(false);
       }
     },
-    [boot.restMessages, boot.restNonce],
+    [boot.restMessages, boot.restNonce, showToast],
   );
 
   useEffect(() => {
@@ -69,19 +184,44 @@ export function MessagesApp({ boot }: MessagesAppProps) {
   const selectThread = useCallback(
     (id: number) => {
       setConversationId(id);
+      setPending([]);
       syncConversationToUrl(id);
       void load(id);
     },
     [load],
   );
 
+  const messages = useMemo(() => {
+    const server = (payload?.messages || []) as UiMessage[];
+    return pending.length ? [...server, ...pending] : server;
+  }, [payload?.messages, pending]);
+
+  const rows = useMemo(() => buildRows(messages), [messages]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [rows.length, conversationId]);
+
   const onSend = useCallback(
     async (e: FormEvent) => {
       e.preventDefault();
       const body = draft.trim();
       if (!body || sending) return;
+      const tempId = `tmp-${Date.now()}`;
+      const optimistic: UiMessage = {
+        id: -Date.now(),
+        sender_id: 0,
+        body,
+        mine: true,
+        pending: true,
+        tempId,
+        created_at_iso: new Date().toISOString(),
+      };
+      setPending((prev) => [...prev, optimistic]);
+      setDraft("");
       setSending(true);
-      setError("");
       try {
         const result = await sendMessage(
           boot.restMessages,
@@ -91,9 +231,9 @@ export function MessagesApp({ boot }: MessagesAppProps) {
           boot.restNonce,
         );
         const nextId = result.conversation_id || conversationId;
-        setDraft("");
         setConversationId(nextId);
         syncConversationToUrl(nextId);
+        setPending([]);
         if (result.threads || result.messages) {
           setPayload({
             threads: result.threads || payload?.threads || [],
@@ -106,12 +246,27 @@ export function MessagesApp({ boot }: MessagesAppProps) {
         }
       } catch (err) {
         console.error(err);
-        setError(err instanceof Error ? err.message : "Could not send.");
+        setPending((prev) =>
+          prev.map((m) =>
+            m.tempId === tempId ? { ...m, pending: false, failed: true } : m,
+          ),
+        );
+        showToast(err instanceof Error ? err.message : "Could not send.", "err");
       } finally {
         setSending(false);
       }
     },
-    [boot.restMessages, boot.restNonce, conversationId, draft, load, payload, sending, withUserId],
+    [
+      boot.restMessages,
+      boot.restNonce,
+      conversationId,
+      draft,
+      load,
+      payload,
+      sending,
+      showToast,
+      withUserId,
+    ],
   );
 
   if (!loggedIn) {
@@ -140,112 +295,159 @@ export function MessagesApp({ boot }: MessagesAppProps) {
 
   return (
     <div className="hw-messages-app hw-atmosphere-canvas hw-stage--ad-aware" data-hw-messages="react">
+      <ToastSlot />
       <Stage density="wide" adAware pad={false} className="hw-messages-app__stage">
         <div className="hw-messages-app__shell">
           <SocialSideNav boot={boot} active="messages" />
           <div className="hw-messages-app__main">
-        <header className="hw-messages-app__hero">
-          <Text variant="hero" as="h1">
-            Messages
-          </Text>
-          {payload && payload.unread > 0 ? (
-            <Text variant="meta" as="p">
-              {payload.unread} unread
-            </Text>
-          ) : null}
-        </header>
+            <header className="hw-messages-app__hero">
+              <Text variant="hero" as="h1">
+                Messages
+              </Text>
+              {payload && payload.unread > 0 ? (
+                <Text variant="meta" as="p">
+                  {payload.unread} unread
+                </Text>
+              ) : null}
+            </header>
 
-        {error ? <p className="hw-messages-app__status">{error}</p> : null}
-        {loading && !payload ? <p className="hw-messages-app__status">Loading…</p> : null}
+            {loading && !payload ? <p className="hw-messages-app__status">Loading…</p> : null}
 
-        <div
-          className="hw-messages-app__layout"
-          data-hw-section="messages.hub"
-          data-hw-phone-pane={paneOpen ? "thread" : "list"}
-        >
-          <aside className="hw-messages-app__threads">
-            {(payload?.threads || []).length === 0 && !loading ? (
-              <p className="hw-messages-app__status">No conversations yet.</p>
-            ) : (
-              (payload?.threads || []).map((thread) => (
-                <button
-                  key={thread.id}
-                  type="button"
-                  className={`hw-messages-app__thread${thread.id === conversationId ? " is-active" : ""}`}
-                  onClick={() => selectThread(thread.id)}
-                >
-                  {thread.other?.avatar ? (
-                    <img src={thread.other.avatar} alt="" />
-                  ) : (
-                    <span className="hw-messages-app__avatar-fallback">
-                      {(thread.other?.name || "?").slice(0, 1)}
-                    </span>
-                  )}
-                  <span className="hw-messages-app__thread-body">
-                    <strong>{thread.other?.name || "Member"}</strong>
-                    <em>{thread.preview || "No messages yet"}</em>
-                  </span>
-                  {thread.unread > 0 ? (
-                    <span className="hw-messages-app__badge">{thread.unread}</span>
-                  ) : null}
-                </button>
-              ))
-            )}
-          </aside>
-
-          <section className="hw-messages-app__pane">
-            {!paneOpen ? (
-              <p className="hw-messages-app__status">Select a conversation.</p>
-            ) : (
-              <>
-                <div className="hw-messages-app__pane-head">
-                  <button
-                    type="button"
-                    className="hw-messages-app__back"
-                    onClick={() => selectThread(0)}
-                  >
-                    Back
-                  </button>
-                  <Text variant="title" as="h2">
-                    {activeThread?.other?.name || "Conversation"}
-                  </Text>
-                </div>
-                <Stack gap="sm" className="hw-messages-app__bubbles">
-                  {(payload?.messages || []).map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={`hw-messages-app__bubble${msg.mine ? " is-mine" : ""}`}
+            <div
+              className="hw-messages-app__layout"
+              data-hw-section="messages.hub"
+              data-hw-phone-pane={paneOpen ? "thread" : "list"}
+            >
+              <aside className="hw-messages-app__threads">
+                {(payload?.threads || []).length === 0 && !loading ? (
+                  <p className="hw-messages-app__status">No conversations yet.</p>
+                ) : (
+                  (payload?.threads || []).map((thread) => (
+                    <button
+                      key={thread.id}
+                      type="button"
+                      className={`hw-messages-app__thread${thread.id === conversationId ? " is-active" : ""}`}
+                      onClick={() => selectThread(thread.id)}
                     >
-                      {msg.deleted ? <em>Message deleted</em> : msg.body}
+                      {thread.other?.avatar ? (
+                        <img src={thread.other.avatar} alt="" />
+                      ) : (
+                        <span className="hw-messages-app__avatar-fallback">
+                          {(thread.other?.name || "?").slice(0, 1)}
+                        </span>
+                      )}
+                      <span className="hw-messages-app__thread-body">
+                        <strong>{thread.other?.name || "Member"}</strong>
+                        <em>{thread.preview || "No messages yet"}</em>
+                      </span>
+                      {thread.unread > 0 ? (
+                        <span className="hw-messages-app__badge">{thread.unread}</span>
+                      ) : null}
+                    </button>
+                  ))
+                )}
+              </aside>
+
+              <section className="hw-messages-app__pane">
+                {!paneOpen ? (
+                  <p className="hw-messages-app__status">Select a conversation.</p>
+                ) : (
+                  <>
+                    <div className="hw-messages-app__pane-head">
+                      <IconButton
+                        className="hw-messages-app__back"
+                        label="Back to conversations"
+                        size="small"
+                        onClick={() => selectThread(0)}
+                      >
+                        <Icon name="arrow-left" size="sm" />
+                      </IconButton>
+                      <Text variant="title" as="h2">
+                        {activeThread?.other?.name || "Conversation"}
+                      </Text>
                     </div>
-                  ))}
-                  {(payload?.messages || []).length === 0 ? (
-                    <p className="hw-messages-app__status">
-                      Say hello — your first message starts the conversation.
-                    </p>
-                  ) : null}
-                </Stack>
-                <form className="hw-messages-app__composer" onSubmit={onSend}>
-                  <label className="screen-reader-text" htmlFor="hw-messages-app-body">
-                    Message
-                  </label>
-                  <textarea
-                    id="hw-messages-app-body"
-                    rows={1}
-                    maxLength={2000}
-                    value={draft}
-                    placeholder="Write a message…"
-                    onChange={(ev) => setDraft(ev.target.value)}
-                    disabled={sending}
-                  />
-                  <Button type="submit" variant="primary" disabled={sending || !draft.trim()}>
-                    {sending ? "Sending…" : "Send"}
-                  </Button>
-                </form>
-              </>
-            )}
-          </section>
-        </div>
+                    <div className="hw-messages-app__bubbles" ref={scrollRef} role="log" aria-live="polite">
+                      <Stack gap="xs">
+                        {rows.map((row) =>
+                          row.kind === "day" ? (
+                            <div key={row.key} className="hw-messages-app__day">
+                              {row.label}
+                            </div>
+                          ) : (
+                            <div
+                              key={row.key}
+                              className={[
+                                "hw-messages-app__msg",
+                                row.msg.mine ? "is-mine" : "",
+                                row.cont ? "is-cont" : "",
+                                row.msg.pending ? "is-pending" : "",
+                                row.msg.failed ? "is-failed" : "",
+                              ]
+                                .filter(Boolean)
+                                .join(" ")}
+                            >
+                              <article className="hw-messages-app__bubble">
+                                <p>
+                                  {row.msg.deleted ? <em>Message deleted</em> : row.msg.body}
+                                </p>
+                              </article>
+                              {row.showTime ? (
+                                <time
+                                  className="hw-messages-app__msg-time"
+                                  title={fullTimestamp(row.msg)}
+                                  dateTime={row.msg.created_at_iso || undefined}
+                                >
+                                  {row.msg.pending
+                                    ? "Sending…"
+                                    : row.msg.failed
+                                      ? "Could not send."
+                                      : formatTime(row.msg)}
+                                </time>
+                              ) : null}
+                            </div>
+                          ),
+                        )}
+                        {rows.length === 0 ? (
+                          <p className="hw-messages-app__status hw-messages-app__scroll-empty">
+                            Say hello — your first message starts the conversation.
+                          </p>
+                        ) : null}
+                      </Stack>
+                    </div>
+                    <form className="hw-messages-app__composer" onSubmit={onSend}>
+                      <label className="screen-reader-text" htmlFor="hw-messages-app-body">
+                        Message
+                      </label>
+                      <textarea
+                        id="hw-messages-app-body"
+                        className="hw-input"
+                        rows={1}
+                        maxLength={2000}
+                        value={draft}
+                        placeholder="Write a message…"
+                        onChange={(ev) => setDraft(ev.target.value)}
+                        onKeyDown={(ev) => {
+                          if (ev.key === "Enter" && !ev.shiftKey) {
+                            ev.preventDefault();
+                            ev.currentTarget.form?.requestSubmit();
+                          }
+                        }}
+                        disabled={sending}
+                      />
+                      <IconButton
+                        type="submit"
+                        variant="primary"
+                        label="Send message"
+                        disabled={sending || !draft.trim()}
+                        className="hw-messages-app__send"
+                      >
+                        <Icon name="send" size="sm" />
+                      </IconButton>
+                    </form>
+                  </>
+                )}
+              </section>
+            </div>
           </div>
         </div>
       </Stage>

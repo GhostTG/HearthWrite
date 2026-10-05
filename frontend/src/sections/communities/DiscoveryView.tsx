@@ -110,10 +110,7 @@ export function DiscoveryView({
       <div className="hw-communities-app__layout">
         <header className="hw-communities-app__hall">
           <div className="hw-communities-app__hall-top">
-            <div
-              className="hw-communities-app__hero-copy hw-motif-ghost"
-              data-hw-ghost={hero.title}
-            >
+            <div className="hw-communities-app__hero-copy">
               <Text variant="label" as="p" className="hw-communities-app__hero-kicker">
                 {circleCount} {circleCount === 1 ? "circle" : "circles"}
                 {memberTotal ? ` · ${memberTotal.toLocaleString()} members` : ""}
@@ -128,37 +125,38 @@ export function DiscoveryView({
           </div>
 
           <div className="hw-communities-app__hall-controls">
-            <div className="hw-communities-app__searchbar">
-              <svg
-                className="hw-communities-app__searchbar-icon"
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path
-                  d="M11 5a6 6 0 1 1 0 12 6 6 0 0 1 0-12z M16.4 16.4 20 20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+            <div className="hw-communities-app__search-row">
+              <div className="hw-communities-app__searchbar">
+                <svg
+                  className="hw-communities-app__searchbar-icon"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M11 5a6 6 0 1 1 0 12 6 6 0 0 1 0-12z M16.4 16.4 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <input
+                  type="search"
+                  placeholder="Search communities…"
+                  aria-label="Search communities"
+                  value={search}
+                  onChange={(e) => onSearch(e.target.value)}
                 />
-              </svg>
-              <input
-                type="search"
-                placeholder="Search communities…"
-                aria-label="Search communities"
-                value={search}
-                onChange={(e) => onSearch(e.target.value)}
-              />
-              <kbd className="hw-communities-app__searchbar-kbd">⌘K</kbd>
+              </div>
               {canCreate ? (
                 <Button
                   variant="primary"
                   size="small"
-                  className="hw-communities-app__searchbar-create"
+                  className="hw-communities-app__create"
                   onClick={onOpenCreate}
                 >
                   Create community

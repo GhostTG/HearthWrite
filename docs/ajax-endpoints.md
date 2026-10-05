@@ -84,6 +84,7 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | `hw_get_chapter_comments` | Discussion | Yes | Chapter reader discussion |
 | `hw_submit_chapter_comment` | Discussion | Yes | Chapter reader discussion |
 | `hw_vote_chapter_comment` | Discussion | Yes | Chapter reader discussion |
+| `hw_delete_chapter_comment` | Discussion | Yes | Soft-delete own chapter comment |
 | `hw_get_chapter_emoji_reactions` | Discussion | Yes | Stubbed — chapter emoji retired |
 | `hw_set_chapter_emoji_reaction` | Discussion | Yes | Stubbed — chapter emoji retired |
 | `hw_recalculate_story_metrics` | Metrics | Yes* | Debug / manual recalc |
@@ -309,7 +310,7 @@ Handlers in [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-ch
 |--|--|
 | **Purpose** | Load approved threaded comments for a chapter. |
 | **POST fields** | `action`, `nonce`, **`chapter_id`** |
-| **Success `data`** | `comments[]` — `id`, `parent_id`, `content`, `up_count`, `down_count`, `score`, `created_at`, `my_vote`, `author` |
+| **Success `data`** | `comments[]` — `id`, `parent_id`, `content`, `up_count`, `down_count`, `score`, `created_at`, `my_vote`, `is_mine`, `author_user_id`, `author` |
 | **Writes** | Read-only (`hw_chapter_comments`, join votes for `my_vote`) |
 | **Scaling** | Full thread per chapter — consider pagination if threads grow large (not implemented) |
 
@@ -333,6 +334,15 @@ Handlers in [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-ch
 | **Success `data`** | `comment_id`, `active`, `my_vote`, `upvotes`, `downvotes`, `net_score`, `score` |
 | **Helpers** | `hw_chapter_discussion_recount_comment_votes` |
 | **Writes** | **`hw_chapter_comment_votes`**; updates denormalized `up_count` / `down_count` on comment row |
+
+### `hw_delete_chapter_comment`
+
+| | |
+|--|--|
+| **Purpose** | Soft-delete own chapter comment (`status=deleted`). Guests match via `reader_key`. |
+| **POST fields** | `action`, `nonce`, **`comment_id`**, **`chapter_id`** |
+| **Success `data`** | `comment_id`, `deleted`, `comment_count` |
+| **Writes** | **`hw_chapter_comments`** UPDATE `status` |
 
 ### `hw_get_chapter_emoji_reactions` (stubbed)
 
@@ -626,6 +636,7 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_story_trust_report` | guest | write | 10/300s | yes | yes | `hw_story_trust_ajax_report` |
 | `hw_story_trust_staff_lookup` | `cap:edit_others_posts` | read | 60/60s | — | yes | `hw_story_trust_ajax_staff_lookup` |
 | `hw_submit_chapter_comment` | guest | write | 10/300s | yes | yes | `hw_ajax_submit_chapter_comment` |
+| `hw_delete_chapter_comment` | guest | write | 20/60s | yes | yes | `hw_ajax_delete_chapter_comment` |
 | `hw_submit_review` | guest | write | 10/300s | yes | yes | `hw_ajax_submit_review` |
 | `hw_suggestions_set_roadmap_status` | `cap:edit_others_posts` | write | 30/60s | — | yes | `(closure)` |
 | `hw_toggle_chapter_like` | guest | write | 60/60s | yes | yes | `hw_ajax_toggle_chapter_like` |

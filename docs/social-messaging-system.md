@@ -23,7 +23,9 @@ Related: [`account-settings.md`](account-settings.md), [`interaction-system.md`]
 
 Feature flag: `hw_social_messaging_enabled` filter / option `hw_social_messaging_enabled` (default on).
 
-**React UI:** When `hw_messages_react_enabled()` is on (default), `[hearthwrite_messages]` mounts `#hw-messages-root` (see [`social-system.md`](social-system.md)). PHP helpers and tables stay in `HearthWriteMessages.php`. Inbox HTML is [`HearthWriteMessagesRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteMessagesRender.php) (`hw_messages_load_php_render()` when React is off).
+**React UI (default / paint owner):** When `hw_messages_react_enabled()` is on (default), `[hearthwrite_messages]` mounts `#hw-messages-root` → `MessagesApp` (see [`social-system.md`](social-system.md)). Kit chrome: solid-accent mine bubbles, day separators + 5‑minute grouping, relative timestamps, circular send `IconButton`, optimistic pending/failed send, `useToast`/`hwToast`. Rebuild `frontend` for the island to ship. PHP helpers and tables stay in `HearthWriteMessages.php`.
+
+**PHP inbox (React off):** Same kit patterns in `HearthWriteMessagesRender.php` + `HearthWriteMessages.js` / CSS. AJAX/REST actions, nonces, and `data-hw-*` hooks unchanged.
 
 Related social layer (communities, posts, feed): [`social-system.md`](social-system.md).
 

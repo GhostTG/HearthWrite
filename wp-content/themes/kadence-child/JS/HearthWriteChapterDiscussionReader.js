@@ -1,8 +1,19 @@
 (function () {
   'use strict';
 
-  var VOTE_GLYPH_UP = '▲';
-  var VOTE_GLYPH_DOWN = '▼';
+  var VOTE_GLYPH_UP =
+    '<span class="hw-icon hw-icon-chevron-up hw-review-votes__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><path d="m6 14 6-6 6 6"/></svg></span>';
+  var VOTE_GLYPH_DOWN =
+    '<span class="hw-icon hw-icon-chevron-down hw-review-votes__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><path d="m6 10 6 6 6-6"/></svg></span>';
+
+  function notifyDiscussion(message, tone) {
+    if (typeof window.hwToast === 'function') {
+      window.hwToast(message, { tone: tone || 'err' });
+      return;
+    }
+    // eslint-disable-next-line no-console
+    console.warn('[HW Discussion]', message);
+  }
 
   function cfgActions(cfg) {
     var d = (cfg && cfg.discussionActions) || {};
@@ -63,8 +74,8 @@
       '" data-story-id="' +
       sid +
       '">' +
-      '<textarea name="comment" rows="3" maxlength="5000" placeholder="Join the discussion..."></textarea>' +
-      '<button type="submit">Post</button>' +
+      '<textarea class="hw-input" name="comment" rows="3" maxlength="5000" placeholder="Join the discussion..."></textarea>' +
+      '<button type="submit" class="hw-btn hw-btn--primary hw-btn--small">Post</button>' +
       '</form>' +
       '<div class="hw-chapter-comments" data-chapter-comments></div>' +
       '</section>'
@@ -191,12 +202,20 @@
       story_id: form.getAttribute('data-story-id'),
       content: content
     }).then(function (res) {
-      if (!res || !res.success) return;
+      if (!res || !res.success) {
+        notifyDiscussion(
+          (res && res.data && res.data.message) || 'Could not post comment.',
+          'err'
+        );
+        return;
+      }
       if (ta) ta.value = '';
       var sec = root.querySelector(
         '[data-hw-stream-chapter][data-chapter-id="' + form.getAttribute('data-chapter-id') + '"]'
       );
       if (sec) refreshDiscussionFromServer(sec, cfg);
+    }).catch(function () {
+      notifyDiscussion('Could not post comment.', 'err');
     });
   });
 

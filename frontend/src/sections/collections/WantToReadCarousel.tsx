@@ -257,7 +257,7 @@ export function WantToReadCarousel({ stories, exploreUrl, libraryUrl }: WantToRe
               aria-label="Previous cover"
               onClick={() => goBy(-1)}
             >
-              <Icon name="chevron" />
+              <Icon name="chevron-right" />
             </button>
             <button
               type="button"
@@ -265,7 +265,7 @@ export function WantToReadCarousel({ stories, exploreUrl, libraryUrl }: WantToRe
               aria-label="Next cover"
               onClick={() => goBy(1)}
             >
-              <Icon name="chevron" />
+              <Icon name="chevron-right" />
             </button>
           </div>
         ) : null}

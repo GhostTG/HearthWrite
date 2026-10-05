@@ -35,9 +35,13 @@ export function FeaturedStoryStackCard({ story, active, onSelect }: FeaturedStor
         aria-hidden="true"
       />
       <span className="hw-featured-story-stack-card__shade" aria-hidden="true" />
-      <Text variant="label" as="span" className="hw-featured-story-stack-card__title">
-        {story.title}
-      </Text>
+      {story.is_dummy ? (
+        <span className="hw-featured-story-stack-card__vessel" aria-hidden="true" />
+      ) : (
+        <Text variant="label" as="span" className="hw-featured-story-stack-card__title">
+          {story.title}
+        </Text>
+      )}
     </button>
   );
 }

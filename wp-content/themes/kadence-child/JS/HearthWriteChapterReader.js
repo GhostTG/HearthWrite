@@ -43,8 +43,37 @@
   /** Blocks duplicate vote POSTs per comment until the prior request settles. */
   var pendingCommentVotes = new Set();
 
-  var VOTE_GLYPH_UP = '▲';
-  var VOTE_GLYPH_DOWN = '▼';
+  var VOTE_GLYPH_UP =
+    '<span class="hw-icon hw-icon-arrow-up hw-review-votes__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>';
+  var VOTE_GLYPH_DOWN =
+    '<span class="hw-icon hw-icon-arrow-down hw-review-votes__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>';
+  var CHEVRON_DOWN =
+    '<span class="hw-icon hw-icon-chevron-down" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><path d="m6 10 6 6 6-6"/></svg></span>';
+  var REPLY_GLYPH =
+    '<span class="hw-icon hw-icon-reply" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><path d="M9 17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-5 4z"/></svg></span>';
+  var MORE_GLYPH =
+    '<span class="hw-icon hw-icon-more" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><circle cx="5" cy="12" r="1.35"/><circle cx="12" cy="12" r="1.35"/><circle cx="19" cy="12" r="1.35"/></svg></span>';
+  var FLAG_GLYPH =
+    '<span class="hw-icon hw-icon-flag" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><path d="M6 21V4"/><path d="M6 4c4-2 7 2 12 0v10c-5 2-8-2-12 0"/></svg></span>';
+  var DELETE_GLYPH =
+    '<span class="hw-icon hw-icon-delete" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></svg></span>';
+  var ATTACH_GLYPH =
+    '<span class="hw-icon hw-icon-attach" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><path d="m21 12-8.5 8.5a5 5 0 0 1-7-7L14 5a3.3 3.3 0 0 1 4.7 4.7L10.5 18a1.6 1.6 0 0 1-2.3-2.3L16 8"/></svg></span>';
+  var EMOJI_GLYPH =
+    '<span class="hw-icon hw-icon-emoji" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 10h.01M15 10h.01"/></svg></span>';
+  var SEND_GLYPH =
+    '<span class="hw-icon hw-icon-send" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><path d="M5 12h13M12 6l6 6-6 6"/></svg></span>';
+  var DISCUSSION_COMPOSE_MAX = 2000;
+
+  function notifyDiscussion(message, tone) {
+    if (typeof window.hwToast === 'function') {
+      window.hwToast(message, { tone: tone || 'err' });
+      return;
+    }
+    // eslint-disable-next-line no-console
+    console.warn('[HW Discussion]', message);
+  }
+
 
   var TOOL_DEFAULTS = {
     fontScale: 1,
@@ -285,13 +314,50 @@
     }
   }
 
-  function applyReaderTheme(root, themeClass) {
+  function syncSiteSchemeChrome(scheme) {
+    var html = document.documentElement;
+    var pack = html.getAttribute('data-hw-theme') || 'ember';
+    if (pack === 'cinder') pack = 'ember';
+    html.setAttribute('data-hw-theme', pack);
+    html.setAttribute('data-hw-scheme', scheme === 'light' ? 'light' : 'dark');
+    var themeMode = document.querySelector('[data-hw-theme-mode]');
+    if (!themeMode) return;
+    var dark = scheme !== 'light';
+    themeMode.setAttribute('aria-checked', dark ? 'true' : 'false');
+    themeMode.setAttribute(
+      'aria-label',
+      dark ? 'Dark mode on. Switch to light.' : 'Light mode on. Switch to dark.'
+    );
+    var sr = themeMode.querySelector('.screen-reader-text');
+    if (sr) sr.textContent = dark ? 'Dark' : 'Light';
+  }
+
+  function applyReaderTheme(root, themeClass, opts) {
+    if (!root) root = document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
+    if (!root) return;
+    opts = opts || {};
     READER_THEMES.forEach(function (cls) {
       if (cls) root.classList.remove(cls);
     });
     if (themeClass) root.classList.add(themeClass);
     writeReaderTheme(themeClass);
+    var isLight = themeClass === 'hw-reader-theme-light';
+    document.body.classList.toggle('hw-reader-page-light', isLight);
+    document.documentElement.setAttribute(
+      'data-hw-reader-scheme',
+      isLight ? 'light' : themeClass === 'hw-reader-theme-ember' ? 'ember' : 'dark'
+    );
     syncReaderThemeButtons(root);
+    if (!opts.fromSite) {
+      syncSiteSchemeChrome(isLight ? 'light' : 'dark');
+    }
+  }
+
+  function setThemeFromSiteScheme(scheme) {
+    var root = document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
+    if (!root) return;
+    var next = scheme === 'light' ? 'hw-reader-theme-light' : '';
+    applyReaderTheme(root, next, { fromSite: true });
   }
 
   function syncReaderThemeButtons(root) {
@@ -312,6 +378,11 @@
     var next = READER_THEMES[(idx + 1) % READER_THEMES.length];
     applyReaderTheme(root, next);
   }
+
+  window.HearthWriteChapterReader = Object.assign(window.HearthWriteChapterReader || {}, {
+    setThemeFromSiteScheme: setThemeFromSiteScheme,
+    applyReaderTheme: applyReaderTheme
+  });
 
   function readWidthPreset() {
     return WIDTH_PRESET_DEFAULT;
@@ -423,26 +494,81 @@
     applyReaderTheme(root, readReaderTheme());
   }
 
+  /** Reader UI session ends after this idle gap away from the chapter page. */
+  var READER_SESSION_IDLE_MS = 5 * 60 * 1000;
+
   function initSessionTimeSpent(root) {
     var el = root.querySelector('[data-hw-time-spent]');
     if (!el) return;
-    var key = 'hw:readerSessionStart:' + String(root.getAttribute('data-hw-story-id') || 'default');
-    var start = 0;
-    try {
-      start = Number(window.sessionStorage.getItem(key) || 0) || 0;
-      if (!start) {
-        start = Date.now();
-        window.sessionStorage.setItem(key, String(start));
+    var storyId = String(root.getAttribute('data-hw-story-id') || 'default');
+    var keyStart = 'hw:readerSessionStart:' + storyId;
+    var keyActive = 'hw:readerSessionLastActive:' + storyId;
+    var start = Date.now();
+
+    function store(key, value) {
+      try {
+        window.sessionStorage.setItem(key, String(value));
+      } catch (_e) {
+        // ignore
       }
-    } catch (_e) {
-      start = Date.now();
     }
+
+    function readNum(key) {
+      try {
+        return Number(window.sessionStorage.getItem(key) || 0) || 0;
+      } catch (_e) {
+        return 0;
+      }
+    }
+
+    function ensureSession(forceNew) {
+      var now = Date.now();
+      var last = readNum(keyActive);
+      var existing = readNum(keyStart);
+      if (forceNew || !existing || !last || now - last > READER_SESSION_IDLE_MS) {
+        start = now;
+        store(keyStart, start);
+      } else {
+        start = existing;
+      }
+      store(keyActive, now);
+      return start;
+    }
+
+    function markActive() {
+      var now = Date.now();
+      var last = readNum(keyActive);
+      if (last && now - last > READER_SESSION_IDLE_MS) {
+        start = now;
+        store(keyStart, start);
+      }
+      store(keyActive, now);
+    }
+
+    start = ensureSession(false);
+
     function tick() {
+      if (document.visibilityState === 'hidden') return;
+      markActive();
       var mins = Math.max(0, Math.floor((Date.now() - start) / 60000));
       el.textContent = mins < 1 ? 'Just started this session' : mins + ' min this session';
     }
+
+    function onLeave() {
+      store(keyActive, Date.now());
+    }
+
     tick();
-    window.setInterval(tick, 30000);
+    window.setInterval(tick, 15000);
+    window.addEventListener('pagehide', onLeave);
+    window.addEventListener('beforeunload', onLeave);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') onLeave();
+      else {
+        start = ensureSession(false);
+        tick();
+      }
+    });
   }
 
   function createChapterSeparator() {
@@ -1039,8 +1165,10 @@
     var discussionCta = String(cfg.discussionCta || 'Talk about this chapter');
     var icons = (cfg && cfg.icons) || {};
     var iconComment = String(icons.comment || '💬');
+    var chapterId = String(payload.chapter_id || 0);
+    var composeId = 'hw-discussion-compose-' + chapterId;
     return (
-      '<section class="hw-reader-discussion" data-reader-discussion data-chapter-id="' + String(payload.chapter_id || 0) + '">' +
+      '<section class="hw-reader-discussion hw-reader-discussion--hearth" data-reader-discussion data-chapter-id="' + chapterId + '">' +
       '  <div class="hw-discussion-header">' +
       '    <button type="button" class="hw-discussion-toggle" data-discussion-toggle aria-expanded="false">' +
       '      <span class="hw-discussion-title-wrap">' +
@@ -1051,34 +1179,37 @@
       '      <span class="hw-discussion-cta">' + discussionCta + '</span>' +
       '    </button>' +
       '    <button type="button" class="hw-discussion-chevron-toggle" data-discussion-toggle aria-expanded="false" aria-label="Show or hide discussion">' +
-      '      <span class="hw-discussion-chevron" aria-hidden="true">⌄</span>' +
+      '      <span class="hw-discussion-chevron" aria-hidden="true">' + CHEVRON_DOWN + '</span>' +
       '    </button>' +
       '  </div>' +
       '  <div class="hw-discussion-panel" data-discussion-panel hidden>' +
-      '    <form class="hw-discussion-form" data-discussion-form>' +
-      '      <div class="hw-discussion-composer">' +
-      '        <div class="hw-discussion-form-avatar"><img src="https://www.gravatar.com/avatar/?d=mp&s=64" alt=""></div>' +
-      '        <div class="hw-discussion-composer-main">' +
-      '          <textarea name="comment" placeholder="' + String(discussionCta).replace(/"/g, '&quot;') + '..."></textarea>' +
-      '          <div class="hw-discussion-form-actions">' +
-      '        <button type="submit" class="hw-discussion-submit">Post Comment</button>' +
-      '          </div>' +
-      '        </div>' +
+      '    <form class="hw-discussion-form hw-discussion-composer" data-discussion-form data-compose-max="' + DISCUSSION_COMPOSE_MAX + '">' +
+      '      <label class="screen-reader-text" for="' + composeId + '">Write a comment</label>' +
+      '      <textarea id="' + composeId + '" name="comment" rows="1" maxlength="' + DISCUSSION_COMPOSE_MAX + '" data-discussion-compose placeholder="Write a message…"></textarea>' +
+      '      <div class="hw-discussion-composer__bar">' +
+      '        <button type="button" class="hw-discussion-composer__ibtn" data-discussion-attach disabled aria-disabled="true" title="Attachments coming soon" aria-label="Attach">' + ATTACH_GLYPH + '</button>' +
+      '        <button type="button" class="hw-discussion-composer__ibtn" data-discussion-emoji aria-label="Insert emoji">' + EMOJI_GLYPH + '</button>' +
+      '        <span class="hw-discussion-composer__sp" aria-hidden="true"></span>' +
+      '        <span class="hw-discussion-composer__count" data-discussion-char-count>0 / ' + DISCUSSION_COMPOSE_MAX + '</span>' +
+      '        <button type="submit" class="hw-discussion-composer__send" aria-label="Send comment" disabled>' + SEND_GLYPH + '</button>' +
       '      </div>' +
       '    </form>' +
-      '    <label class="hw-discussion-sort">' +
-      '      <span class="hw-discussion-sort-label">Sort by</span>' +
-      '      <span class="hw-discussion-sort-shell">' +
-      '        <select data-discussion-sort>' +
-      '          <option value="newest">Newest</option>' +
-      '          <option value="top">Top</option>' +
-      '          <option value="oldest">Oldest</option>' +
-      '        </select>' +
-      '        <span class="hw-discussion-sort-arrow" aria-hidden="true">⌄</span>' +
-      '      </span>' +
-      '    </label>' +
+      '    <div class="hw-discussion-toolbar">' +
+      '      <p class="hw-discussion-toolbar__hint">Chapter thread</p>' +
+      '      <label class="hw-discussion-sort">' +
+      '        <span class="hw-discussion-sort-label">Sort</span>' +
+      '        <span class="hw-discussion-sort-shell">' +
+      '          <select data-discussion-sort>' +
+      '            <option value="newest">Newest</option>' +
+      '            <option value="top">Top</option>' +
+      '            <option value="oldest">Oldest</option>' +
+      '          </select>' +
+      '          <span class="hw-discussion-sort-arrow" aria-hidden="true">' + CHEVRON_DOWN + '</span>' +
+      '        </span>' +
+      '      </label>' +
+      '    </div>' +
       '    <div class="hw-discussion-comments" data-discussion-comments>' +
-      '      <div class="hw-chapter-discussion-empty">No comments yet. Be the first to start the discussion.</div>' +
+      '      <div class="hw-chapter-discussion-empty">No comments yet. Be the first spark in this chapter.</div>' +
       '    </div>' +
       '  </div>' +
       '</section>'
@@ -1465,7 +1596,22 @@
     window.localStorage.setItem(STORAGE_KEYS.width, String(vals.width));
   }
 
+  function lineHeightPresetForValue(lh) {
+    var n = snapReaderLineHeight(lh);
+    var best = 'default';
+    var bestDist = Infinity;
+    Object.keys(READER_LH_PRESETS).forEach(function (key) {
+      var dist = Math.abs(Number(READER_LH_PRESETS[key]) - n);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = key;
+      }
+    });
+    return best;
+  }
+
   function syncToolButtonState(root, vals) {
+    var linePreset = lineHeightPresetForValue(vals.lineHeight);
     root.querySelectorAll('[data-reader-font],[data-reader-line-height],[data-reader-width]').forEach(function (btn) {
       var active = false;
       var fontMode = btn.getAttribute('data-reader-font');
@@ -1474,9 +1620,7 @@
       if (fontMode === 'default' && vals.fontScale === READER_FONT_DEFAULT) active = true;
       if (fontMode === 'decrease' && vals.fontScale < READER_FONT_DEFAULT) active = true;
       if (fontMode === 'increase' && vals.fontScale > READER_FONT_DEFAULT) active = true;
-      if (lineMode === 'default' && vals.lineHeight === READER_LH_DEFAULT) active = true;
-      if (lineMode === 'decrease' && vals.lineHeight <= READER_LH_PRESETS.decrease + 0.01) active = true;
-      if (lineMode === 'increase' && vals.lineHeight >= READER_LH_PRESETS.increase - 0.01) active = true;
+      if (lineMode) active = lineMode === linePreset;
       if (widthMode === 'default' && vals.width === READER_WIDTH_DEFAULT) active = true;
       if (widthMode === 'decrease' && vals.width < READER_WIDTH_DEFAULT) active = true;
       if (widthMode === 'increase' && vals.width > READER_WIDTH_DEFAULT) active = true;
@@ -1996,11 +2140,22 @@
       '</header>' +
       '<div class="hw-discussion-comment-body"></div>' +
       '<footer class="hw-discussion-comment-actions">' +
-      '<button type="button" class="hw-discussion-reply" data-comment-reply>Reply</button>' +
-      '<div class="hw-discussion-comment-votes hw-review-votes" data-comment-vote-box role="group" aria-label="Comment votes">' +
+      '<div class="hw-discussion-comment-acts">' +
+      '<div class="hw-discussion-comment-votes hw-review-votes hw-discussion-vote-rail" data-comment-vote-box role="group" aria-label="Comment votes">' +
       '<button type="button" class="hw-review-vote hw-discussion-vote hw-review-votes__btn" data-comment-vote="1" aria-pressed="false" aria-label="Upvote">' + VOTE_GLYPH_UP + '</button>' +
       '<span class="hw-discussion-comment-score hw-review-votes__score" data-comment-score>' + String(score) + '</span>' +
       '<button type="button" class="hw-review-vote hw-discussion-vote hw-review-votes__btn" data-comment-vote="-1" aria-pressed="false" aria-label="Downvote">' + VOTE_GLYPH_DOWN + '</button>' +
+      '</div>' +
+      '<button type="button" class="hw-discussion-reply" data-comment-reply>' + REPLY_GLYPH + '<span>Reply</span></button>' +
+      '<div class="hw-discussion-more">' +
+      '<button type="button" class="hw-discussion-more__btn" data-comment-more aria-haspopup="menu" aria-expanded="false" aria-label="More comment actions">' + MORE_GLYPH + '</button>' +
+      '<div class="hw-discussion-more__menu" data-comment-more-menu hidden role="menu">' +
+      '<button type="button" role="menuitem" data-comment-report>' + FLAG_GLYPH + '<span>Report</span></button>' +
+      (dataObj.is_mine
+        ? '<button type="button" role="menuitem" class="is-danger" data-comment-delete>' + DELETE_GLYPH + '<span>Delete</span></button>'
+        : '') +
+      '</div>' +
+      '</div>' +
       '</div>' +
       '</footer>' +
       '<div class="hw-discussion-reply-slot" data-reply-slot hidden></div>' +
@@ -2010,8 +2165,32 @@
     if (bodyEl) bodyEl.textContent = String(dataObj.content != null ? dataObj.content : contentFallback || '');
     item.setAttribute('data-comment-id', commentId);
     item.setAttribute('data-my-vote', String(myVote));
+    if (dataObj.is_mine) item.setAttribute('data-comment-mine', '1');
+    var authorUid =
+      dataObj.author_user_id != null
+        ? dataObj.author_user_id
+        : author.user_id != null
+          ? author.user_id
+          : '';
+    if (authorUid !== '' && authorUid != null) item.setAttribute('data-author-user-id', String(authorUid));
     setDiscussionCommentVoteUI(item, myVote, score);
     return item;
+  }
+
+  function closeDiscussionMoreMenus(exceptRoot) {
+    document.querySelectorAll('.hw-discussion-more.is-open').forEach(function (root) {
+      if (exceptRoot && root === exceptRoot) return;
+      root.classList.remove('is-open');
+      var btn = root.querySelector('[data-comment-more]');
+      var menu = root.querySelector('[data-comment-more-menu]');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      if (menu) menu.hidden = true;
+    });
+  }
+
+  function discussionActionName(cfg, key, fallback) {
+    var map = (cfg && cfg.discussionActions) || {};
+    return String(map[key] || fallback || '');
   }
 
   function computeVoteTransition(prevVote, clickedVote, prevScore) {
@@ -2051,6 +2230,46 @@
     });
   }
 
+  function composeMaxFromForm(form) {
+    var raw = form && form.getAttribute('data-compose-max');
+    var n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : DISCUSSION_COMPOSE_MAX;
+  }
+
+  function syncDiscussionCharCount(form) {
+    if (!form) return;
+    var ta = form.querySelector('textarea');
+    var countEl = form.querySelector('[data-discussion-char-count]');
+    if (!ta || !countEl) return;
+    var max = composeMaxFromForm(form);
+    var len = String(ta.value || '').length;
+    countEl.textContent = String(len) + ' / ' + String(max);
+    countEl.classList.toggle('is-near-limit', len >= max - 40);
+    countEl.classList.toggle('is-at-limit', len >= max);
+    var send = form.querySelector('.hw-discussion-composer__send, [type="submit"]');
+    if (send) send.disabled = len === 0;
+  }
+
+  function insertTextAtCursor(ta, text) {
+    if (!ta) return;
+    var start = typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length;
+    var end = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : start;
+    var before = String(ta.value || '').slice(0, start);
+    var after = String(ta.value || '').slice(end);
+    var max = Number(ta.getAttribute('maxlength') || DISCUSSION_COMPOSE_MAX) || DISCUSSION_COMPOSE_MAX;
+    var next = before + text + after;
+    if (next.length > max) {
+      next = next.slice(0, max);
+    }
+    ta.value = next;
+    var caret = Math.min(before.length + text.length, next.length);
+    ta.focus();
+    try {
+      ta.setSelectionRange(caret, caret);
+    } catch (_e) { /* ignore */ }
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   function toggleReplyComposer(commentEl) {
     if (!commentEl) return;
     var slot = commentEl.querySelector('[data-reply-slot]');
@@ -2067,30 +2286,39 @@
     var authorName = authorEl ? authorEl.textContent.trim() : 'Reader';
     var parentId = String(commentEl.getAttribute('data-comment-id') || '');
     var form = document.createElement('form');
-    form.className = 'hw-discussion-reply-form';
+    form.className = 'hw-discussion-form hw-discussion-composer hw-discussion-reply-form';
     form.setAttribute('data-reply-form', '');
     form.setAttribute('data-parent-id', parentId);
-    var ta = document.createElement('textarea');
-    ta.name = 'reply';
-    ta.rows = 2;
-    ta.placeholder = 'Reply to ' + authorName + '…';
-    var actions = document.createElement('div');
-    actions.className = 'hw-discussion-reply-actions';
-    var cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.setAttribute('data-reply-cancel', '');
-    cancel.textContent = 'Cancel';
-    var submit = document.createElement('button');
-    submit.type = 'submit';
-    submit.textContent = 'Reply';
-    actions.appendChild(cancel);
-    actions.appendChild(submit);
-    form.appendChild(ta);
-    form.appendChild(actions);
+    form.setAttribute('data-compose-max', String(DISCUSSION_COMPOSE_MAX));
+    form.innerHTML =
+      '<label class="screen-reader-text">Reply</label>' +
+      '<textarea name="reply" rows="1" maxlength="' +
+      DISCUSSION_COMPOSE_MAX +
+      '" data-discussion-compose placeholder="Reply to ' +
+      authorName.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;') +
+      '…"></textarea>' +
+      '<div class="hw-discussion-composer__bar">' +
+      '<button type="button" class="hw-discussion-composer__ibtn" data-discussion-attach disabled aria-disabled="true" title="Attachments coming soon" aria-label="Attach">' +
+      ATTACH_GLYPH +
+      '</button>' +
+      '<button type="button" class="hw-discussion-composer__ibtn" data-discussion-emoji aria-label="Insert emoji">' +
+      EMOJI_GLYPH +
+      '</button>' +
+      '<button type="button" class="hw-discussion-composer__cancel" data-reply-cancel>Cancel</button>' +
+      '<span class="hw-discussion-composer__sp" aria-hidden="true"></span>' +
+      '<span class="hw-discussion-composer__count" data-discussion-char-count>0 / ' +
+      DISCUSSION_COMPOSE_MAX +
+      '</span>' +
+      '<button type="submit" class="hw-discussion-composer__send" aria-label="Send reply" disabled>' +
+      SEND_GLYPH +
+      '</button>' +
+      '</div>';
     slot.appendChild(form);
     slot.hidden = false;
     slot.setAttribute('data-reply-open', '1');
-    ta.focus();
+    var ta = form.querySelector('textarea');
+    syncDiscussionCharCount(form);
+    if (ta) ta.focus();
   }
 
   function openAllEmojiModal(section) {
@@ -2212,7 +2440,7 @@
       if (!list.querySelector('.hw-chapter-discussion-empty')) {
         var empty = document.createElement('div');
         empty.className = 'hw-chapter-discussion-empty';
-        empty.textContent = 'No comments yet. Be the first to start the discussion.';
+        empty.textContent = 'No comments yet. Be the first spark in this chapter.';
         list.appendChild(empty);
       }
       return;
@@ -2281,6 +2509,9 @@
 
   function hydrateDiscussionOnOpen(section, cfg) {
     if (!section) return;
+    section.querySelectorAll('.hw-discussion-composer').forEach(function (form) {
+      syncDiscussionCharCount(form);
+    });
     reloadDiscussionCommentsList(section, cfg);
   }
 
@@ -2451,9 +2682,12 @@
         score: 0,
         my_vote: 0,
         parent_id: 0,
+        is_mine: true,
         created_at: new Date().toISOString(),
         author: { name: 'Reader', fan_label: 'New Reader', time_ago: 'Just now', avatar: 'https://www.gravatar.com/avatar/?d=mp&s=64' }
       };
+    } else if (data.is_mine == null) {
+      data.is_mine = true;
     }
     var pid = Number(data.parent_id || 0) || 0;
     var opts = {};
@@ -2591,12 +2825,18 @@
             if (sortTrigR) sortTrigR.dispatchEvent(new Event('change', { bubbles: true }));
           } else {
             console.warn('[HW Discussion] reply submit failed', jsonR || txtR);
+            notifyDiscussion(
+              (jsonR && jsonR.data && jsonR.data.message) || 'Could not post reply.',
+              'err'
+            );
           }
         } catch (errR) {
           console.warn('[HW Discussion] reply submit error', errR);
+          notifyDiscussion('Could not post reply.', 'err');
         }
       } else {
         console.warn('[HW Discussion] reply submit missing ajax/nonce');
+        notifyDiscussion('Could not post reply.', 'err');
       }
       return;
     }
@@ -2647,16 +2887,23 @@
           persistedComment = json.data && json.data.comment ? json.data.comment : null;
         } else {
           console.warn('[HW Discussion] backend unavailable or returned non-success; rendering local-only comment', json || txt);
+          notifyDiscussion(
+            (json && json.data && json.data.message) || 'Comment saved locally — could not reach the server.',
+            'err'
+          );
         }
       } catch (err) {
         console.warn('[HW Discussion] submit request failed; rendering local-only comment', err);
+        notifyDiscussion('Comment saved locally — could not reach the server.', 'err');
       }
     } else {
       console.warn('[HW Discussion] missing ajax endpoint or nonce; rendering local-only comment');
+      notifyDiscussion('Comment saved locally — could not reach the server.', 'err');
     }
 
     appendLocalDiscussionComment(section, content, persisted, persistedComment || null);
     textarea.value = '';
+    syncDiscussionCharCount(form);
     var sortTrig = section.querySelector('[data-discussion-sort]');
     if (sortTrig) sortTrig.dispatchEvent(new Event('change', { bubbles: true }));
   });
@@ -2668,6 +2915,15 @@
       var section = toggle.closest('[data-reader-discussion]');
       if (!section) return;
       toggleDiscussion(section);
+      return;
+    }
+
+    var emojiBtn = event.target.closest('[data-discussion-emoji]');
+    if (emojiBtn) {
+      event.preventDefault();
+      var formEmoji = emojiBtn.closest('form');
+      var taEmoji = formEmoji ? formEmoji.querySelector('textarea') : null;
+      insertTextAtCursor(taEmoji, '🙂');
       return;
     }
 
@@ -2712,10 +2968,15 @@
         } else {
           setDiscussionCommentVoteUI(commentEl, prevVote, prevScore);
           console.warn('[HW Discussion Vote] backend failed; reverted UI', res);
+          notifyDiscussion(
+            (res && res.data && res.data.message) || 'Could not save vote.',
+            'err'
+          );
         }
       }).catch(function () {
         pendingCommentVotes.delete(commentId);
         setDiscussionCommentVoteUI(commentEl, prevVote, prevScore);
+        notifyDiscussion('Could not save vote.', 'err');
       });
       return;
     }
@@ -2734,19 +2995,147 @@
     var replyBtn = event.target.closest('[data-comment-reply]');
     if (replyBtn) {
       event.preventDefault();
+      closeDiscussionMoreMenus(null);
       var commentElR = replyBtn.closest('.hw-discussion-comment');
       console.log('[HW Discussion] reply clicked');
       if (commentElR) toggleReplyComposer(commentElR);
       return;
     }
+
+    var moreBtn = event.target.closest('[data-comment-more]');
+    if (moreBtn) {
+      event.preventDefault();
+      var moreRoot = moreBtn.closest('.hw-discussion-more');
+      if (!moreRoot) return;
+      var menu = moreRoot.querySelector('[data-comment-more-menu]');
+      var willOpen = !moreRoot.classList.contains('is-open');
+      closeDiscussionMoreMenus(willOpen ? moreRoot : null);
+      moreRoot.classList.toggle('is-open', willOpen);
+      moreBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (menu) menu.hidden = !willOpen;
+      return;
+    }
+
+    var reportBtn = event.target.closest('[data-comment-report]');
+    if (reportBtn) {
+      event.preventDefault();
+      var commentElRep = reportBtn.closest('.hw-discussion-comment');
+      var sectionRep = reportBtn.closest('[data-reader-discussion]');
+      closeDiscussionMoreMenus(null);
+      if (!commentElRep || !sectionRep) return;
+      var cfgRep = window.HearthWriteChapterReader || {};
+      var ajaxRep = discussionAjaxConfig(cfgRep);
+      var commentIdRep = String(commentElRep.getAttribute('data-comment-id') || '');
+      if (!ajaxRep.ajaxUrl || !ajaxRep.nonce || !/^\d+$/.test(commentIdRep)) {
+        notifyDiscussion('Sign in to report a comment.', 'err');
+        return;
+      }
+      var reason = window.prompt('Why are you reporting this comment? (spam, harassment, other)', 'spam');
+      if (reason == null) return;
+      reason = String(reason).trim();
+      if (!reason) {
+        notifyDiscussion('Report cancelled — a reason is required.', 'err');
+        return;
+      }
+      var reportAction = discussionActionName(cfgRep, 'reportComment', 'hw_moderation_report');
+      var subjectUid = String(commentElRep.getAttribute('data-author-user-id') || '0');
+      postDiscussionAction(cfgRep, reportAction, {
+        content_type: 'comment',
+        content_ref: 'chapter_comment:' + commentIdRep,
+        reason: reason,
+        subject_user_id: subjectUid,
+        note: 'Chapter discussion comment'
+      }).then(function (res) {
+        if (res && res.success) {
+          notifyDiscussion('Report submitted. Thanks for helping keep the hearth safe.', 'ok');
+        } else {
+          notifyDiscussion(
+            (res && res.data && res.data.message) || 'Could not submit report. You may need to sign in.',
+            'err'
+          );
+        }
+      }).catch(function () {
+        notifyDiscussion('Could not submit report.', 'err');
+      });
+      return;
+    }
+
+    var deleteBtn = event.target.closest('[data-comment-delete]');
+    if (deleteBtn) {
+      event.preventDefault();
+      var commentElDel = deleteBtn.closest('.hw-discussion-comment');
+      var sectionDel = deleteBtn.closest('[data-reader-discussion]');
+      closeDiscussionMoreMenus(null);
+      if (!commentElDel || !sectionDel) return;
+      if (!window.confirm('Delete this comment? This cannot be undone.')) return;
+      var commentIdDel = String(commentElDel.getAttribute('data-comment-id') || '');
+      var chapterIdDel = sectionDel.dataset ? String(sectionDel.dataset.chapterId || '') : '';
+      var cfgDel = window.HearthWriteChapterReader || {};
+
+      function removeCommentFromDom() {
+        var thread = commentElDel.closest('.hw-discussion-thread');
+        var repliesHost = commentElDel.parentElement;
+        commentElDel.remove();
+        if (thread && !thread.querySelector('.hw-discussion-comment')) {
+          thread.remove();
+        } else if (repliesHost && repliesHost.hasAttribute('data-replies') && !repliesHost.querySelector('.hw-discussion-comment')) {
+          repliesHost.innerHTML = '';
+        }
+        updateDiscussionCommentCount(sectionDel);
+        var listDel = sectionDel.querySelector('[data-discussion-comments]');
+        if (listDel && !listDel.querySelector('.hw-discussion-comment')) {
+          listDel.innerHTML = '<div class="hw-chapter-discussion-empty">No comments yet. Be the first spark in this chapter.</div>';
+        }
+      }
+
+      if (commentElDel.hasAttribute('data-comment-local-only') || commentIdDel.indexOf('local_') === 0 || !/^\d+$/.test(commentIdDel)) {
+        removeCommentFromDom();
+        notifyDiscussion('Comment deleted.', 'ok');
+        return;
+      }
+
+      var deleteAction = discussionActionName(cfgDel, 'deleteComment', 'hw_delete_chapter_comment');
+      postDiscussionAction(cfgDel, deleteAction, {
+        comment_id: commentIdDel,
+        chapter_id: chapterIdDel
+      }).then(function (res) {
+        if (res && res.success) {
+          removeCommentFromDom();
+          if (res.data && res.data.comment_count != null) {
+            var countEl = sectionDel.querySelector('[data-discussion-count]');
+            if (countEl) countEl.textContent = String(res.data.comment_count);
+          }
+          notifyDiscussion('Comment deleted.', 'ok');
+        } else {
+          notifyDiscussion((res && res.data && res.data.message) || 'Could not delete comment.', 'err');
+        }
+      }).catch(function () {
+        notifyDiscussion('Could not delete comment.', 'err');
+      });
+      return;
+    }
+
+    if (!event.target.closest('.hw-discussion-more')) {
+      closeDiscussionMoreMenus(null);
+    }
   });
 
   document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      closeDiscussionMoreMenus(null);
+    }
     if (event.key !== 'Enter' && event.key !== ' ') return;
     var pill = event.target.closest('.hw-discussion-chevron-toggle');
     if (!pill) return;
     event.preventDefault();
     pill.click();
+  });
+
+  document.addEventListener('input', function (event) {
+    var ta = event.target.closest('[data-discussion-compose], .hw-discussion-composer textarea, .hw-discussion-reply-form textarea');
+    if (!ta) return;
+    var form = ta.closest('form');
+    if (form) syncDiscussionCharCount(form);
   });
 
   document.addEventListener('change', function (event) {

@@ -1,9 +1,12 @@
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
 import "./button.css";
 
+export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger" | "ghost" | "link";
+export type ButtonSize = "md" | "small" | "lg";
+
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & {
-  variant?: "primary" | "ghost" | "link";
-  size?: "md" | "small" | "lg";
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   href?: string;
   onClick?: (event: MouseEvent<HTMLElement>) => void;
   children: ReactNode;

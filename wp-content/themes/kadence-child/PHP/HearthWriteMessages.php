@@ -346,13 +346,19 @@ if (!function_exists('hw_dm_messages_list')) {
         foreach (array_reverse($rows ?: []) as $row) {
             $sender_id = (int) ($row['sender_id'] ?? 0);
             $deleted = !empty($row['deleted_by_sender']) && $sender_id === $user_id;
+            $created = (string) ($row['created_at'] ?? '');
+            $ts = $created !== '' ? strtotime($created) : false;
             $out[] = [
                 'id' => (int) ($row['id'] ?? 0),
                 'sender_id' => $sender_id,
                 'body' => $deleted ? '' : (string) ($row['body'] ?? ''),
                 'deleted' => $deleted,
                 'mine' => $sender_id === $user_id,
-                'created_at' => (string) ($row['created_at'] ?? ''),
+                'created_at' => $created,
+                'created_at_relative' => $created !== '' && function_exists('hw_messages_format_thread_time')
+                    ? hw_messages_format_thread_time($created)
+                    : '',
+                'created_at_iso' => $ts ? gmdate('c', $ts) : '',
             ];
         }
         return $out;
@@ -683,6 +689,9 @@ if (!function_exists('hw_messages_enqueue_styles')) {
         if (wp_style_is('kchw-hw-design-tokens', 'registered') || wp_style_is('kchw-hw-design-tokens', 'enqueued')) {
             $deps[] = 'kchw-hw-design-tokens';
         }
+        if (wp_style_is('kchw-hw-controls', 'registered') || wp_style_is('kchw-hw-controls', 'enqueued')) {
+            $deps[] = 'kchw-hw-controls';
+        }
         wp_enqueue_style('hearthwrite-messages', $uri . 'CSS/HearthWriteMessages.css', $deps, (string) filemtime($css));
         $done = true;
     }
@@ -703,13 +712,20 @@ if (!function_exists('hw_messages_enqueue_assets')) {
             $uri = trailingslashit(get_stylesheet_directory_uri());
             $js = $dir . 'JS/HearthWriteMessages.js';
             if (is_readable($js) && is_user_logged_in()) {
-                wp_enqueue_script('hearthwrite-messages', $uri . 'JS/HearthWriteMessages.js', [], (string) filemtime($js), true);
+                $deps = [];
+                if (wp_script_is('kchw-hw-toast', 'registered') || wp_script_is('kchw-hw-toast', 'enqueued')) {
+                    $deps[] = 'kchw-hw-toast';
+                }
+                wp_enqueue_script('hearthwrite-messages', $uri . 'JS/HearthWriteMessages.js', $deps, (string) filemtime($js), true);
                 wp_localize_script('hearthwrite-messages', 'hwMessages', [
                     'ajax' => admin_url('admin-ajax.php'),
                     'i18n' => [
                         'sendFailed' => __('Could not send message.', 'default'),
+                        'loadFailed' => __('Could not load messages.', 'default'),
                         'emptyThread' => __('Say hello — your first message starts the conversation.', 'default'),
                         'deleted' => __('(message removed)', 'default'),
+                        'today' => __('Today', 'default'),
+                        'yesterday' => __('Yesterday', 'default'),
                     ],
                 ]);
             }

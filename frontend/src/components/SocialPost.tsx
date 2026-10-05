@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../primitives/Button";
+import { Icon } from "../primitives/Icon";
 import { Text } from "../primitives/Text";
 import type { PostCommentDTO, PostDTO, SocialUserCard } from "../types/social";
 import "./social-post.css";
@@ -146,7 +147,7 @@ function VoteControls({ score, myVote, disabled, onVote, size = "md", label }: V
         aria-label="Upvote"
         onClick={() => onVote?.(1)}
       >
-        <span aria-hidden="true">▲</span>
+        <Icon name="chevron-up" size="sm" />
       </button>
       <span className="hw-social-vote__score" aria-live="polite">
         {score}
@@ -159,7 +160,7 @@ function VoteControls({ score, myVote, disabled, onVote, size = "md", label }: V
         aria-label="Downvote"
         onClick={() => onVote?.(-1)}
       >
-        <span aria-hidden="true">▼</span>
+        <Icon name="chevron-down" size="sm" />
       </button>
     </div>
   );
@@ -556,17 +557,18 @@ export function SocialPost({
               {replyTarget ? (
                 <Text variant="meta" as="p" className="hw-social-post__composer-target">
                   Replying to {replyTarget.author?.name || "Member"}
-                  <button
-                    type="button"
+                  <Button
+                    variant="quiet"
+                    size="small"
                     className="hw-social-post__composer-cancel"
                     onClick={closeReply}
                   >
                     Cancel
-                  </button>
+                  </Button>
                 </Text>
               ) : null}
               <textarea
-                className="hw-social-post__composer-input"
+                className="hw-social-post__composer-input hw-input"
                 value={replyBody}
                 onChange={(e) => setReplyBody(e.target.value)}
                 rows={2}
@@ -582,7 +584,7 @@ export function SocialPost({
                   {commenting ? "Posting…" : "Reply"}
                 </Button>
                 {!replyTarget ? (
-                  <Button variant="ghost" size="small" onClick={closeReply}>
+                  <Button variant="secondary" size="small" onClick={closeReply}>
                     Cancel
                   </Button>
                 ) : null}

@@ -41,6 +41,9 @@ export const TOKEN_GROUPS = [
 export const COMPONENTS = [
   { id: "Text", kind: "primitive", path: "frontend/src/primitives/Text.tsx" },
   { id: "Button", kind: "primitive", path: "frontend/src/primitives/Button.tsx" },
+  { id: "IconButton", kind: "primitive", path: "frontend/src/primitives/IconButton.tsx" },
+  { id: "Chip", kind: "primitive", path: "frontend/src/primitives/Chip.tsx" },
+  { id: "Segmented", kind: "primitive", path: "frontend/src/primitives/Segmented.tsx" },
   { id: "Surface", kind: "primitive", path: "frontend/src/primitives/Surface.tsx" },
   { id: "Stack", kind: "primitive", path: "frontend/src/primitives/Stack.tsx" },
   { id: "Cluster", kind: "primitive", path: "frontend/src/primitives/Cluster.tsx" },
