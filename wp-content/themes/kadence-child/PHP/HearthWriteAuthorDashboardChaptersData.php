@@ -58,6 +58,7 @@ if (!function_exists('hw_ad_chapter_list_for_story')) {
                 'chapter_number' => $num > 0 ? $num : (int) $p->menu_order,
                 'excerpt' => wp_trim_words(wp_strip_all_tags((string) $p->post_content), 24),
                 'scheduled' => $p->post_status === 'future' ? get_date_from_gmt($p->post_date_gmt, 'c') : '',
+                'released_at' => $p->post_status === 'publish' && $p->post_date_gmt ? get_date_from_gmt($p->post_date_gmt, 'c') : '',
                 'created' => get_the_date('M j', $p),
                 'edit_url' => get_edit_post_link($p->ID, 'raw'),
                 'view_url' => get_permalink($p),
@@ -176,6 +177,16 @@ function hw_ad_ajax_chapter_save() {
         $existing = get_post($chapter_id);
         if (!$existing || $existing->post_type !== 'chapter' || !hw_ad_chapter_user_can_edit_story((int) get_post_meta($chapter_id, 'story', true))) {
             wp_send_json_error(['message' => 'Invalid chapter.'], 403);
+        }
+        // Refuse to wipe existing manuscript body with an empty save unless explicitly allowed.
+        $incoming_empty = trim(wp_strip_all_tags($content)) === '';
+        $existing_text = trim(wp_strip_all_tags((string) $existing->post_content));
+        $allow_empty = isset($_POST['allow_empty']) && sanitize_text_field(wp_unslash((string) $_POST['allow_empty'])) === '1';
+        if ($incoming_empty && $existing_text !== '' && !$allow_empty) {
+            wp_send_json_error([
+                'message' => __('Save blocked: refusing to overwrite chapter text with an empty body.', 'default'),
+                'code' => 'refuse_empty_overwrite',
+            ], 400);
         }
         if ($autosave) {
             $base = isset($_POST['base_modified_gmt']) ? sanitize_text_field(wp_unslash((string) $_POST['base_modified_gmt'])) : '';

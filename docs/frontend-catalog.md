@@ -10,11 +10,11 @@ New CSS variables must join a group or they do not ship. Hex lives only in token
 
 | Group | File | Examples |
 |-------|------|----------|
-| Color / canvas | `frontend/src/tokens/color.css` | `--hw-bg`, `--hw-surface`, `--hw-elevated`, `--hw-text`, `--hw-accent`, `--hw-ambient-ember`, `--hw-ambient-cream`, `--hw-texture-opacity`, `--hw-border-soft`, `--hw-success`, `--hw-warning`, `--hw-error`, `--hw-genre-*` |
+| Color / canvas | `frontend/src/tokens/color.css` | `--hw-bg`, `--hw-surface`, `--hw-elevated`, `--hw-surface-1/2/3`, `--hw-hairline`, `--hw-text`, `--hw-accent`, `--hw-accent-hover/press/ink/tint/ring`, `--hw-control-*`, `--hw-ambient-ember`, `--hw-ambient-cream`, `--hw-texture-opacity`, `--hw-border-soft`, `--hw-success`, `--hw-warning`, `--hw-error`, `--hw-genre-*` |
 | Atmosphere | `frontend/src/tokens/atmosphere.css` | `.hw-atmosphere-canvas`, `.hw-atmosphere-zone--*`, `.hw-motif-ring`, `.hw-motif-flow`, `.hw-motif-ghost` |
 | Typography | `frontend/src/tokens/typography.css` | `--hw-font-display` (Playfair), `--hw-font-body` (Lora), `--hw-font-ui` (DM Sans), `--hw-type-xs` … `--hw-type-hero`. Faces ship from PHP `HearthWriteFonts.css` (self-hosted); islands must not `@import` Google Fonts. |
 | Space | `frontend/src/tokens/space.css` | `--hw-space-2xs` … `--hw-space-3xl` |
-| Radius | `frontend/src/tokens/radius.css` | `--hw-radius-sm` … `--hw-radius-2xl`, `--hw-radius-pill` |
+| Radius | `frontend/src/tokens/radius.css` | `--hw-radius-sm` … `--hw-radius-2xl`, `--hw-radius-pill`, `--hw-radius-control` (10px actions) |
 | Shadow | `frontend/src/tokens/shadow.css` | `--hw-shadow-sm/md/lg`, `--hw-shadow-fire` |
 | Motion | `frontend/src/tokens/motion.css` | `--hw-duration-fast`, `--hw-ease-out` |
 | Layout | `frontend/src/tokens/layout.css` | `--hw-stage-*`, `--hw-bp-*`, `--hw-phone-top-h` / `--hw-phone-tab-h` / `--hw-phone-pad` (phone cut only), `--hw-section-gap`, `--hw-grid-gap`, `--hw-card-min`, `--hw-card-rail-min`, `--hw-card-aspect`, `--hw-measure*`, `--hw-page-pad`, `--hw-ad-rail` |
@@ -48,7 +48,8 @@ Reader-only `--hw-reader-*` wait until Wave 5; they belong on the reader root, n
 
 | Name | Kind | Notes |
 |------|------|--------|
-| Text, Button, Surface, Stack, Cluster, Icon, Stage | primitive | Stage owns page width; no product copy |
+| Text, Button, IconButton, Chip, Segmented, Surface, Stack, Cluster, Icon, Stage | primitive | Controls kit v2: primary/secondary/quiet/danger (+ ghost alias); chips invert when selected; `Icon` names align with PHP `hw_icon()` (chevron-*, send, reply, heart, …); Stage owns page width; no product copy |
+| Toast, useToast | feedback | Mirrors PHP `hwToast`; `useToast({ preferGlobal })` delegates to the site host when present. Used by Messages + Communities (replaces one-off toast hosts). |
 | DiscoveryGrid | primitive | Fluid discovery columns |
 | StoryCard | composite | density `default` \| `compact` \| `ranked`; layout `rail` \| `grid`; hover cover blurb from `excerpt`; optional cover `progress` (Continue) |
 | PromoCard | composite | Sponsored / internal promo cell for DiscoveryGrid |

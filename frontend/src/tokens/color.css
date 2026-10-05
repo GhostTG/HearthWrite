@@ -83,6 +83,30 @@
   --hw-surface-warm: var(--hw-bg);
   --hw-surface-elevated: var(--hw-elevated);
 
+  /* Controls kit — solid depth ladder + accent interaction */
+  --hw-surface-1: #fcfaf7;
+  --hw-surface-2: #ede6da;
+  --hw-surface-3: #e3dbcd;
+  --hw-hairline: #e2dbd0;
+  --hw-accent-hover: #a64f30;
+  --hw-accent-press: #8f4027;
+  --hw-accent-ink: #fff6ea;
+  --hw-accent-tint: rgba(var(--hw-accent-rgb), 0.12);
+  --hw-accent-ring: rgba(var(--hw-accent-rgb), 0.26);
+  --hw-control-danger: var(--hw-error);
+  --hw-control-h-sm: 32px;
+  --hw-control-h-quiet: 36px;
+  --hw-control-h: 40px;
+  --hw-control-h-hero: 48px;
+  --hw-control-radius: 10px;
+  --hw-control-radius-sm: 8px;
+  --hw-control-radius-hero: 12px;
+  --hw-control-radius-badge: 6px;
+  --hw-control-size: 14.5px;
+  --hw-control-size-sm: 13.5px;
+  --hw-control-weight: 500;
+  --hw-control-weight-strong: 600;
+
   /* Canvas — ivory + soft light pools (texture layered in app shells) */
   --hw-canvas-surface: var(--hw-bg);
   --hw-canvas-bg:

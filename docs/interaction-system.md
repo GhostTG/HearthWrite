@@ -258,6 +258,7 @@ Coverage is enforced rather than trusted:
 | `hw_get_chapter_comments` | nopriv | Discussion thread |
 | `hw_submit_chapter_comment` | nopriv | New comment / reply |
 | `hw_vote_chapter_comment` | nopriv | Comment score |
+| `hw_delete_chapter_comment` | nopriv | Soft-delete own comment |
 | `hw_get_chapter_emoji_reactions` | nopriv | Emoji counts + mine |
 | `hw_set_chapter_emoji_reaction` | nopriv | Set/clear chapter emoji |
 

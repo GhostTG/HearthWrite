@@ -1074,6 +1074,14 @@ function kchw_hw_child_asset_path($relative_with_forward_slashes) {
  */
 function kchw_hw_child_asset_ver($relative_with_forward_slashes) {
     $path = kchw_hw_child_asset_path($relative_with_forward_slashes);
+    // When SCRIPT_DEBUG is off, the browser is served the `.min` sibling — bust
+    // cache from that file's mtime so stale min builds cannot hide source edits.
+    if (!(defined('SCRIPT_DEBUG') && SCRIPT_DEBUG) && is_string($path) && $path !== '') {
+        $min = preg_replace('/\.(css|js)$/i', '.min.$1', $path);
+        if (is_string($min) && is_readable($min)) {
+            return (string) filemtime($min);
+        }
+    }
     if (is_readable($path)) {
         return (string) filemtime($path);
     }
@@ -1287,6 +1295,21 @@ add_action('wp_enqueue_scripts', static function () {
         ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens'],
         kchw_hw_child_asset_ver('CSS/HearthWriteThemePacks.css')
     );
+    // Shared interactive chrome (buttons, chips, tabs, inputs) — after packs so remaps apply.
+    wp_enqueue_style(
+        'kchw-hw-controls',
+        kchw_hw_child_asset_uri('CSS/HearthWriteControls.css'),
+        ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens', 'kchw-hw-theme-packs'],
+        kchw_hw_child_asset_ver('CSS/HearthWriteControls.css')
+    );
+    // Shared toast + confirm sheet (window.hwToast / window.hwConfirm).
+    wp_enqueue_script(
+        'kchw-hw-toast',
+        kchw_hw_child_asset_uri('JS/HearthWriteToast.js'),
+        [],
+        kchw_hw_child_asset_ver('JS/HearthWriteToast.js'),
+        true
+    );
 
     $need_homepage_css = kchw_hw_side_panels_active();
     $explore = kchw_hw_queried_post_has_shortcode('hearthwrite_explore');
@@ -1478,6 +1501,8 @@ add_action('wp_enqueue_scripts', static function () {
                     'getComments' => 'hw_get_chapter_comments',
                     'submitComment' => 'hw_submit_chapter_comment',
                     'voteComment' => 'hw_vote_chapter_comment',
+                    'deleteComment' => 'hw_delete_chapter_comment',
+                    'reportComment' => 'hw_moderation_report',
                     'getEmoji' => 'hw_get_chapter_emoji_reactions',
                     'setEmoji' => 'hw_set_chapter_emoji_reaction',
                 ],

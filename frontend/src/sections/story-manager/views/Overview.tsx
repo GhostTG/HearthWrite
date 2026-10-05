@@ -1,107 +1,222 @@
-import type { AttentionItem, RecentItem, StoryManagerPayload } from "../types";
-import { kindLabel, publicationLabel, relativeTime, storyStatusLabel } from "../format";
+import { useState, type FormEvent } from "react";
+import { StructureTree, type MoveTarget } from "../StructureTree";
+import type { ChapterRow, StoryTree } from "../types";
+import type { Slot } from "../treeOps";
 
 type OverviewProps = {
-  story: StoryManagerPayload["story"];
-  attention: AttentionItem[];
-  recent: RecentItem[];
-  onAttention: (item: AttentionItem) => void;
-  onRecent: (item: RecentItem) => void;
-  onCreate: (kind: "chapter" | "character" | "plot_thread" | "note") => void;
+  storyTitle: string;
+  coverUrl: string;
+  synopsis: string;
+  tree: StoryTree;
+  chapters: ChapterRow[];
+  continueChapter: ChapterRow | null;
+  lastChapterId: number | null;
+  release?: { every_days: number; time: string };
+  onOpenChapter: (id: number) => void;
+  onAddChapter: (title: string, slot: Slot | null) => Promise<void>;
+  onMode: (mode: "outline" | "timeline" | "records") => void;
+  onMove: (id: number, target: MoveTarget) => void;
+  onAddVolume: (title: string) => Promise<void>;
+  onAddArc: (volumeId: number, title: string) => Promise<void>;
+  onRename: (kind: "volume" | "arc", id: number, title: string) => Promise<void>;
+  onSchedule: (id: number, when: string) => void;
+  onClearSchedule: (id: number) => void;
+  onCadence: (everyDays: number, time: string) => void;
 };
 
-const ACTIONS: { kind: "chapter" | "character" | "plot_thread" | "note"; title: string; detail: string }[] = [
-  { kind: "chapter", title: "New chapter", detail: "Add a chapter to the manuscript, then write it." },
-  { kind: "character", title: "New character", detail: "Add someone to the cast. Plot threads attach on their page." },
-  { kind: "plot_thread", title: "New plot thread", detail: "A conflict or question the story follows, separate from a chapter." },
-  { kind: "note", title: "New note", detail: "An idea that is not a chapter, character, or place yet." },
-];
-
 export function Overview({
-  story,
-  attention,
-  recent,
-  onAttention,
-  onRecent,
-  onCreate,
+  storyTitle,
+  coverUrl,
+  synopsis,
+  tree,
+  chapters,
+  continueChapter,
+  lastChapterId,
+  release,
+  onOpenChapter,
+  onAddChapter,
+  onMode,
+  onMove,
+  onAddVolume,
+  onAddArc,
+  onRename,
+  onSchedule,
+  onClearSchedule,
+  onCadence,
 }: OverviewProps) {
-  const storyState = storyStatusLabel(story.story_status);
+  const continueRow =
+    (lastChapterId ? chapters.find((row) => row.id === lastChapterId) : null) ||
+    continueChapter ||
+    chapters[0] ||
+    null;
+  const hasStructure = chapters.length > 0 || (tree.volumes || []).length > 0;
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [everyDays, setEveryDays] = useState(release?.every_days || 7);
+  const [releaseTime, setReleaseTime] = useState(release?.time || "09:00");
+  const [scheduleEditId, setScheduleEditId] = useState<number | null>(null);
+
+  function submitAdd(event: FormEvent) {
+    event.preventDefault();
+    const title = value.trim();
+    if (!title || busy) return;
+    setBusy(true);
+    void onAddChapter(title, null).finally(() => {
+      setBusy(false);
+      setOpen(false);
+      setValue("");
+    });
+  }
+
+  const addForm = open ? (
+    <form className="hw-sm-tree-addform" onSubmit={submitAdd}>
+      <input
+        autoFocus
+        value={value}
+        placeholder="Chapter title"
+        aria-label="Chapter title"
+        onChange={(event) => setValue(event.target.value)}
+      />
+      <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={busy || !value.trim()}>
+        Add chapter
+      </button>
+    </form>
+  ) : null;
+
+  const identity = (
+    <header className="hw-sm-home-identity">
+      <div className={`hw-sm-home-cover${coverUrl ? "" : " is-empty"}`} aria-hidden={!coverUrl}>
+        {coverUrl ? <img src={coverUrl} alt="" /> : <span>No cover yet</span>}
+      </div>
+      <div className="hw-sm-home-identity-copy">
+        <p className="hw-sm-home-kicker">Story home</p>
+        <h2>{storyTitle || "Untitled story"}</h2>
+        {synopsis ? <p className="hw-sm-home-synopsis">{synopsis}</p> : <p className="hw-sm-home-synopsis is-empty">No synopsis yet. Add one in Story details.</p>}
+      </div>
+    </header>
+  );
+
+  const publishing = (
+    <section className="hw-sm-home-publish" aria-label="Publishing and schedule">
+      <div className="hw-sm-home-structure-head">
+        <h3>Publishing</h3>
+        <p className="hw-sm-home-structure-hint">
+          Release rhythm for unpublished chapters. Per-chapter dates live in Structure below — click a date to edit it there.
+        </p>
+      </div>
+      <form
+        className="hw-sm-home-cadence"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onCadence(everyDays, releaseTime);
+        }}
+      >
+        <p className="hw-sm-home-cadence-line">
+          <span className="hw-sm-home-cadence-text">Every</span>
+          <input
+            className="hw-sm-home-cadence-days"
+            type="number"
+            min={1}
+            max={90}
+            value={everyDays}
+            aria-label="Days between releases"
+            onChange={(event) => setEveryDays(Number(event.target.value))}
+          />
+          <span className="hw-sm-home-cadence-text">days at</span>
+          <input
+            className="hw-sm-home-cadence-time"
+            type="time"
+            value={releaseTime}
+            aria-label="Release time"
+            onChange={(event) => setReleaseTime(event.target.value)}
+          />
+          <button type="submit" className="hw-sm-btn hw-sm-home-cadence-apply">
+            Apply to unpublished
+          </button>
+        </p>
+      </form>
+    </section>
+  );
+
+  if (!hasStructure) {
+    return (
+      <div className="hw-sm-home">
+        {identity}
+        {publishing}
+        <div className="hw-sm-desk-empty">
+          <p>This story has no chapters yet. Add one to start writing, or open Outline to plan volumes and arcs.</p>
+          {addForm || (
+            <div className="hw-sm-home-actions">
+              <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setOpen(true)}>
+                Add chapter
+              </button>
+              <button type="button" className="hw-sm-textbtn" onClick={() => onMode("outline")}>
+                Open Outline
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="hw-sm-overview">
-      <section className="hw-sm-desk-intro">
-        <h2>What to do next</h2>
-        <p className="hw-sm-meta">
-          The row above moves between chapters, cast, world, and the story map. The cards below create something new.
-        </p>
-      </section>
+    <div className="hw-sm-home">
+      {identity}
 
-      <section>
-        <h2>Create</h2>
-        <div className="hw-sm-guide" aria-label="Create">
-          {ACTIONS.map((action) => (
-            <button key={action.kind} type="button" onClick={() => onCreate(action.kind)}>
-              <strong>{action.title}</strong>
-              <span>{action.detail}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <h2>Publication</h2>
-        <div className="hw-sm-facts" aria-label="Story status">
-          <button type="button" onClick={() => onAttention({ id: "publication", label: "", reason: "", action: "", target: "details" })}>
-            <span>Who can see it</span>
-            <strong>{publicationLabel(story.status)}</strong>
-            <small>Publication. Opens story details.</small>
+      <section className="hw-sm-home-actions" aria-label="Next actions">
+        {continueRow ? (
+          <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => onOpenChapter(continueRow.id)}>
+            Continue {continueRow.title || "chapter"}
           </button>
-          <button type="button" onClick={() => onAttention({ id: "status", label: "", reason: "", action: "", target: "details" })}>
-            <span>Where the serial stands</span>
-            <strong>{storyState || "Not set"}</strong>
-            <small>Story status, such as Ongoing. Opens story details.</small>
+        ) : null}
+        {addForm || (
+          <button type="button" className="hw-sm-btn" onClick={() => setOpen(true)}>
+            Add chapter
           </button>
-        </div>
-      </section>
-
-      {attention.length > 0 ? (
-        <section className="hw-sm-attention">
-          <h2>Needs attention</h2>
-          <p className="hw-sm-meta">These are missing pieces readers will notice. Each one opens the place to fix it.</p>
-          <ul>
-            {attention.map((item) => (
-              <li key={item.id}>
-                <div>
-                  <strong>{item.label}</strong>
-                  <small>{item.reason}</small>
-                </div>
-                <button type="button" className="hw-sm-btn" onClick={() => onAttention(item)}>
-                  {item.action}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <section className="hw-sm-recent-block">
-        <h2>Recently edited</h2>
-        <p className="hw-sm-meta">Chapters, characters, and notes you changed, newest first. Open one to keep going.</p>
-        {recent.length === 0 ? (
-          <p className="hw-sm-meta">Nothing has been edited yet.</p>
-        ) : (
-          <ul className="hw-sm-recent">
-            {recent.map((item) => (
-              <li key={`${item.kind}-${item.id}`}>
-                <button type="button" onClick={() => onRecent(item)}>
-                  <span>{kindLabel(item.kind)}</span>
-                  <strong>{item.title}</strong>
-                  <small>{relativeTime(item.updated_at)}</small>
-                </button>
-              </li>
-            ))}
-          </ul>
         )}
+        <button type="button" className="hw-sm-textbtn" onClick={() => onMode("outline")}>
+          Outline
+        </button>
+        <button type="button" className="hw-sm-textbtn" onClick={() => onMode("timeline")}>
+          Timeline
+        </button>
+        <button type="button" className="hw-sm-textbtn" onClick={() => onMode("records")}>
+          Records
+        </button>
+      </section>
+
+      {publishing}
+
+      <section className="hw-sm-home-structure" aria-label="Structure">
+        <div className="hw-sm-home-structure-head">
+          <h3>Structure</h3>
+          <p className="hw-sm-home-structure-hint">
+            Drag the grip to reorder. Open a title to write. Click the date (or Unscheduled) to set a release.
+          </p>
+        </div>
+        <StructureTree
+          tree={tree}
+          variant="outline"
+          currentId={continueRow?.id || null}
+          onOpen={onOpenChapter}
+          onMove={onMove}
+          onAddChapter={(title, slot) => onAddChapter(title, slot)}
+          onAddVolume={onAddVolume}
+          onAddArc={onAddArc}
+          onRename={onRename}
+          scheduleEditId={scheduleEditId}
+          onEditSchedule={(id) => setScheduleEditId((curr) => (curr === id ? null : id))}
+          onSchedule={(id, when) => {
+            onSchedule(id, when);
+            setScheduleEditId(null);
+          }}
+          onClearSchedule={(id) => {
+            onClearSchedule(id);
+            setScheduleEditId(null);
+          }}
+        />
       </section>
     </div>
   );

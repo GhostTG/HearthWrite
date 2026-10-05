@@ -1,109 +1,202 @@
+/**
+ * Controls kit v2 — mirrored from HearthWriteControls.css.
+ * Tokens: --hw-surface-*, --hw-accent-*, --hw-control-*.
+ */
 .hw-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--hw-space-xs);
-  border: 1px solid transparent;
-  border-radius: var(--hw-radius-pill);
+  gap: 8px;
+  box-sizing: border-box;
+  height: var(--hw-control-h);
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--hw-control-radius);
+  background: transparent;
+  color: var(--hw-text);
   font-family: var(--hw-font-ui);
-  font-size: var(--hw-type-sm);
-  font-weight: 600;
+  font-size: var(--hw-control-size);
+  font-weight: var(--hw-control-weight);
+  letter-spacing: 0;
   line-height: 1;
   text-decoration: none;
   cursor: pointer;
   transition:
     background-color var(--hw-duration-fast) var(--hw-ease-out),
     color var(--hw-duration-fast) var(--hw-ease-out),
-    border-color var(--hw-duration-fast) var(--hw-ease-out),
-    transform var(--hw-duration-fast) var(--hw-ease-out),
-    box-shadow var(--hw-duration-fast) var(--hw-ease-out);
+    box-shadow var(--hw-duration-fast) var(--hw-ease-out),
+    transform 0.08s ease,
+    opacity var(--hw-duration-fast) var(--hw-ease-out);
+}
+
+.hw-btn:focus {
+  outline: none;
+}
+
+.hw-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--hw-accent-ring);
+}
+
+.hw-btn:disabled,
+.hw-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
 }
 
 .hw-btn--primary {
   background: var(--hw-accent);
-  color: #fff;
-  padding: 0.75rem 1.25rem;
-  box-shadow: var(--hw-shadow-fire);
+  color: var(--hw-accent-ink);
+  font-weight: var(--hw-control-weight-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .hw-btn--primary:hover,
 .hw-btn--primary:focus,
 .hw-btn--primary:focus-visible,
 .hw-btn--primary:active {
-  background: var(--hw-flame-deep, var(--hw-accent-strong));
-  color: #fff;
+  background: var(--hw-accent-hover);
+  color: var(--hw-accent-ink);
+}
+
+.hw-btn--primary:active {
+  background: var(--hw-accent-press);
+  transform: translateY(1px);
 }
 
 .hw-btn--primary .hw-icon {
-  color: #fff;
+  color: var(--hw-accent-ink);
 }
 
+.hw-btn--secondary,
 .hw-btn--ghost {
-  background: transparent;
+  background: var(--hw-surface-2);
   color: var(--hw-text);
-  border-color: var(--hw-border);
-  padding: 0.7rem 1.15rem;
+  border: 0;
+  box-shadow: none;
 }
 
+.hw-btn--secondary:hover,
 .hw-btn--ghost:hover {
-  border-color: var(--hw-border-strong);
-  color: var(--hw-accent-strong);
+  background: var(--hw-surface-3);
+  color: var(--hw-text);
+}
+
+.hw-btn--quiet {
+  height: var(--hw-control-h-quiet);
+  padding: 0 10px;
+  background: transparent;
+  color: var(--hw-text-soft);
+}
+
+.hw-btn--quiet:hover {
+  background: var(--hw-surface-2);
+  color: var(--hw-text);
+}
+
+.hw-btn--danger {
+  height: var(--hw-control-h-quiet);
+  padding: 0 10px;
+  background: transparent;
+  color: var(--hw-control-danger);
+}
+
+.hw-btn--danger:hover {
+  background: var(--hw-accent-tint);
+  color: var(--hw-control-danger);
 }
 
 .hw-btn--link {
+  height: auto;
+  padding: 0;
+  border-radius: 0;
   background: transparent;
   color: var(--hw-text);
-  border-color: transparent;
-  padding: 0;
-  font-weight: 700;
+  font-weight: var(--hw-control-weight-strong);
   text-decoration: underline;
   text-underline-offset: 0.2em;
-  border-radius: 0;
   box-shadow: none;
 }
 
 .hw-btn--link:hover {
-  color: var(--hw-accent-strong);
+  color: var(--hw-accent);
 }
 
-.hw-btn--small {
-  padding: 0.45rem 0.85rem;
-  font-size: var(--hw-type-xs);
+.hw-btn--icon {
+  width: var(--hw-control-h-quiet);
+  height: var(--hw-control-h-quiet);
+  padding: 0;
+  background: transparent;
+  color: var(--hw-text-soft);
 }
 
-.hw-btn--lg {
-  min-height: clamp(3.15rem, 3.6vw, 3.75rem);
-  padding: clamp(0.95rem, 1.15vw, 1.15rem) clamp(1.55rem, 2vw, 2.1rem);
-  font-family: var(--hw-font-display);
-  font-size: clamp(1.08rem, 0.9rem + 0.45vw, 1.35rem);
-  font-weight: 700;
-  letter-spacing: 0.01em;
+.hw-btn--icon:hover {
+  background: var(--hw-surface-2);
+  color: var(--hw-text);
 }
 
-.hw-btn--lg.hw-btn--primary {
-  box-shadow:
-    var(--hw-shadow-fire),
-    0 12px 28px rgba(var(--hw-accent-rgb), 0.28);
+.hw-btn--icon.is-on,
+.hw-btn--icon[aria-pressed="true"] {
+  background: var(--hw-accent-tint);
+  color: var(--hw-accent);
+}
+
+.hw-btn--icon.hw-btn--primary {
+  width: var(--hw-control-h);
+  height: var(--hw-control-h);
+  border-radius: 50%;
+  color: var(--hw-accent-ink);
+}
+
+.hw-btn--icon.hw-btn--primary:hover {
+  background: var(--hw-accent-hover);
+  color: var(--hw-accent-ink);
+}
+
+.hw-btn--small,
+.hw-btn--sm {
+  height: var(--hw-control-h-sm);
+  padding: 0 12px;
+  border-radius: var(--hw-control-radius-sm);
+  font-size: var(--hw-control-size-sm);
+}
+
+.hw-btn--small.hw-btn--icon,
+.hw-btn--sm.hw-btn--icon {
+  width: var(--hw-control-h-sm);
+  height: var(--hw-control-h-sm);
+  padding: 0;
+}
+
+.hw-btn--lg,
+.hw-btn--hero {
+  height: var(--hw-control-h-hero);
+  min-height: 0;
+  padding: 0 22px;
+  border-radius: var(--hw-control-radius-hero);
+  font-family: var(--hw-font-ui);
+  font-size: 16px;
+  font-weight: var(--hw-control-weight-strong);
+  letter-spacing: 0;
+}
+
+.hw-btn--lg.hw-btn--primary,
+.hw-btn--hero.hw-btn--primary {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .hw-btn--lg.hw-btn--primary:hover,
-.hw-btn--lg.hw-btn--primary:focus,
-.hw-btn--lg.hw-btn--primary:active {
-  color: #fff;
-  transform: translateY(-2px);
-  box-shadow:
-    var(--hw-shadow-fire),
-    0 16px 32px rgba(var(--hw-accent-rgb), 0.34);
-}
-
-.hw-btn--lg.hw-btn--ghost {
-  min-height: clamp(3rem, 3.4vw, 3.5rem);
-  padding-inline: clamp(1.35rem, 1.7vw, 1.85rem);
-  font-size: clamp(1rem, 0.85rem + 0.35vw, 1.2rem);
+.hw-btn--hero.hw-btn--primary:hover {
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hw-btn--lg.hw-btn--primary:hover {
+  .hw-btn {
+    transition: none;
+  }
+
+  .hw-btn--primary:active {
     transform: none;
   }
 }

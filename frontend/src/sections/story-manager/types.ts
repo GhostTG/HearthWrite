@@ -13,6 +13,8 @@ export type ChapterRow = {
   arc_id?: number;
   view_url?: string;
   scheduled?: string;
+  /** ISO / parseable date when a published chapter went live. */
+  released_at?: string;
   links?: LinkName[];
 };
 
@@ -194,17 +196,6 @@ export type SearchHit = { kind: string; id: number; title: string; snippet: stri
 
 export type SaveState = "saved" | "unsaved" | "saving" | "failed";
 
-export type WorkspaceView =
-  | "overview"
-  | "chapters"
-  | "outline"
-  | "map"
-  | "characters"
-  | "locations"
-  | "world"
-  | "notes"
-  | "details";
-
 export type CreateKind =
   | "chapter"
   | "character"
@@ -225,30 +216,13 @@ export const NOTE_CATEGORIES = [
   "scene",
 ] as const;
 
-export const NAV: { id: WorkspaceView; label: string }[] = [
+/** Desk modes swap the center only. Overview is the story home; Write opens a chapter. */
+export type DeskMode = "overview" | "write" | "outline" | "timeline" | "records";
+
+export const DESK_MODES: { id: DeskMode; label: string }[] = [
   { id: "overview", label: "Overview" },
-  { id: "chapters", label: "Chapters" },
+  { id: "write", label: "Write" },
   { id: "outline", label: "Outline" },
-  { id: "map", label: "Story Map" },
-  { id: "characters", label: "Characters" },
-  { id: "locations", label: "Locations" },
-  { id: "world", label: "World" },
-  { id: "notes", label: "Notes" },
-  { id: "details", label: "Details" },
-];
-
-export type FocusSection =
-  | "structure"
-  | "outline"
-  | "map"
-  | "records"
-  | "details";
-
-/** Focus primary path: Structure → chapter (Write). Secondary tools clearly labeled. */
-export const FOCUS_NAV: { id: FocusSection; label: string }[] = [
-  { id: "structure", label: "Structure" },
-  { id: "outline", label: "Outline" },
-  { id: "map", label: "Map" },
+  { id: "timeline", label: "Timeline" },
   { id: "records", label: "Records" },
-  { id: "details", label: "Details" },
 ];

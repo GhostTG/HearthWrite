@@ -5,4 +5,6 @@
   --hw-radius-xl: 20px;
   --hw-radius-2xl: 24px;
   --hw-radius-pill: 999px;
+  /* Controls kit — actions/inputs use 10px; pills reserved for chips/seg */
+  --hw-radius-control: var(--hw-control-radius, 10px);
 }

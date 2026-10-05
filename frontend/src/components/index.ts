@@ -18,4 +18,6 @@ export { PromoCard } from "./PromoCard";
 export { CommunityCard } from "./CommunityCard";
 export { SocialPost } from "./SocialPost";
 export { SocialSideNav } from "./SocialSideNav";
+export { Toast, useToast } from "./Toast";
+export type { ToastState, ToastTone } from "./Toast";
 export type { PromoCardDTO, PromoCardVariant } from "./PromoCard";

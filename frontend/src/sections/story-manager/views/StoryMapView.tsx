@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { kindLabel, linkedTo } from "../format";
+import { kindLabel, linkedTo, noteTitle } from "../format";
 import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
 
 type MapObject = { kind: string; id: number; title: string; sort: number };
@@ -27,6 +27,8 @@ export type MarkerDraft = {
   label: string;
   label_end: string;
   track: number;
+  /** -1 = above axis, 1 = below. Persisted as attrs.side. */
+  side: -1 | 1;
   color: string;
   sort_order: number;
   updated_at?: string;
@@ -51,6 +53,8 @@ type StoryMapViewProps = {
   onUnlink: (linkId: number) => void | Promise<void>;
   onMigrateMarkers?: (markers: MarkerDraft[]) => void | Promise<void>;
   onSaveAxisTicks?: (ticks: AxisTick[], existingId?: number) => void | Promise<void>;
+  /** Desk Timeline mode: the canvas only, no section header or relations toggle. */
+  canvasOnly?: boolean;
 };
 
 export type AxisTick = { axis: number; label: string };
@@ -77,6 +81,7 @@ export function StoryMapView({
   onUnlink,
   onMigrateMarkers,
   onSaveAxisTicks,
+  canvasOnly = false,
 }: StoryMapViewProps) {
   const objects = useMemo(() => collect(chapters, entities, notes), [chapters, entities, notes]);
   const [filter, setFilter] = useState(listFocus);
@@ -129,10 +134,10 @@ export function StoryMapView({
     : [];
 
   return (
-    <section className="hw-sm-map">
-      <div className="hw-sm-group-head">
+    <section className={`hw-sm-map${canvasOnly ? " hw-sm-map--canvas" : ""}`}>
+      {canvasOnly ? null : <div className="hw-sm-group-head">
         <div>
-          <h2>Story map</h2>
+          <h2>Timeline</h2>
           <p className="hw-sm-meta">
             {mode === "timeline"
               ? "Chronology lives on the timeline. Add points and spans on the axis; link notes when you want — they are optional."
@@ -143,8 +148,8 @@ export function StoryMapView({
           <button type="button" className={`hw-sm-btn${mode === "relations" ? " is-active" : ""}`} onClick={() => onMode("relations")}>Relationships</button>
           <button type="button" className={`hw-sm-btn${mode === "timeline" ? " is-active" : ""}`} onClick={() => onMode("timeline")}>Timeline</button>
         </div>
-      </div>
-      {mode === "timeline" ? (
+      </div>}
+      {mode === "timeline" || canvasOnly ? (
         <TimelineCanvas
           markers={markers}
           entities={entities}
@@ -256,17 +261,20 @@ function TimelineCanvas({
     kind: MarkerKind | null;
     pointerId: number;
     originX: number;
+    originY: number;
     start: number;
     end: number;
+    startSide: -1 | 1;
     liveStart: number;
     liveEnd: number;
+    liveSide: -1 | 1;
     pan0: number;
     viewStart: number;
     viewSpan: number;
-    laneFreeze: Record<number, number>;
+    laneFreeze: Record<number, { side: -1 | 1; rank: number }>;
   }>(null);
   const [draggingId, setDraggingId] = useState<number | null>(null);
-  const [laneFreeze, setLaneFreeze] = useState<Record<number, number> | null>(null);
+  const [laneFreeze, setLaneFreeze] = useState<Record<number, { side: -1 | 1; rank: number }> | null>(null);
 
   const view = useMemo(() => {
     const span = AXIS_MAX / zoom;
@@ -302,7 +310,8 @@ function TimelineCanvas({
         }
         const startOk = patch.axis_start === undefined || Math.abs(marker.axis_start - patch.axis_start) < 0.05;
         const endOk = patch.axis_end === undefined || Math.abs(marker.axis_end - patch.axis_end) < 0.05;
-        if (startOk && endOk) {
+        const sideOk = patch.side === undefined || patch.side === marker.side;
+        if (startOk && endOk && sideOk) {
           delete next[id];
           changed = true;
         }
@@ -314,10 +323,9 @@ function TimelineCanvas({
   const lanes = useMemo(() => {
     const assigned = assignLanes(display);
     if (!laneFreeze) return assigned;
-    return {
-      max: Math.max(assigned.max, ...Object.values(laneFreeze), 0),
-      byId: { ...assigned.byId, ...laneFreeze },
-    };
+    const merged = { ...assigned.byId, ...laneFreeze };
+    const maxRank = Math.max(0, ...Object.values(merged).map((p) => p.rank));
+    return { byId: merged, max: Math.max(assigned.max, maxRank) };
   }, [display, laneFreeze]);
 
   const selected = display.find((row) => row.id === selectedId) || null;
@@ -339,7 +347,7 @@ function TimelineCanvas({
     const rows: LinkTarget[] = [];
     notes.forEach((note) => {
       const key = `note:${note.id}`;
-      if (!used.has(key)) rows.push({ kind: "note", id: note.id, title: note.title, label: "Note" });
+      if (!used.has(key)) rows.push({ kind: "note", id: note.id, title: noteTitle(note), label: "Note" });
     });
     chapters.forEach((chapter) => {
       const key = `chapter:${chapter.id}`;
@@ -414,16 +422,20 @@ function TimelineCanvas({
     if (!el) return;
     const v = viewRef.current;
     const freeze = marker?.id ? { ...(assignLanes(display).byId) } : null;
+    const startSide: -1 | 1 = marker?.side === 1 ? 1 : -1;
     dragRef.current = {
       id: marker?.id || 0,
       mode,
       kind: marker?.kind ?? null,
       pointerId: event.pointerId,
       originX: event.clientX,
+      originY: event.clientY,
       start: marker?.axis_start ?? 0,
       end: marker?.axis_end ?? 0,
+      startSide,
       liveStart: marker?.axis_start ?? 0,
       liveEnd: marker?.axis_end ?? 0,
+      liveSide: startSide,
       pan0: pan,
       viewStart: v.start,
       viewSpan: v.end - v.start || 1,
@@ -469,17 +481,25 @@ function TimelineCanvas({
     }
 
     if (drag.mode === "move") {
+      const midY = rect.top + rect.height / 2;
+      const nextSide: -1 | 1 = event.clientY < midY ? -1 : 1;
+      drag.liveSide = nextSide;
       if (drag.kind === "span") {
         const width = Math.max(1, drag.end - drag.start);
         const nextStart = clamp(drag.start + deltaAxis, AXIS_MIN, AXIS_MAX - width);
         drag.liveStart = nextStart;
         drag.liveEnd = nextStart + width;
-        patchLocal(drag.id, { axis_start: nextStart, axis_end: nextStart + width });
+        patchLocal(drag.id, { axis_start: nextStart, axis_end: nextStart + width, side: nextSide });
       } else {
         const nextStart = clamp(drag.start + deltaAxis, AXIS_MIN, AXIS_MAX);
         drag.liveStart = nextStart;
         drag.liveEnd = nextStart;
-        patchLocal(drag.id, { axis_start: nextStart, axis_end: nextStart });
+        patchLocal(drag.id, { axis_start: nextStart, axis_end: nextStart, side: nextSide });
+      }
+      // Keep stacked ranks stable while dragging; only flip the moved beat's side.
+      {
+        const base = drag.laneFreeze[drag.id] || { side: drag.startSide, rank: 0 };
+        setLaneFreeze({ ...drag.laneFreeze, [drag.id]: { side: nextSide, rank: base.rank } });
       }
       return;
     }
@@ -522,8 +542,10 @@ function TimelineCanvas({
       ...(localRef.current[drag.id] || {}),
       axis_start: roundAxis(drag.liveStart),
       axis_end: roundAxis(drag.liveEnd),
+      side: drag.liveSide,
     };
-    if (Math.abs(next.axis_start - drag.start) < 0.05 && Math.abs(next.axis_end - drag.end) < 0.05) return;
+    const axisSame = Math.abs(next.axis_start - drag.start) < 0.05 && Math.abs(next.axis_end - drag.end) < 0.05;
+    if (axisSame && next.side === drag.startSide) return;
     persist(next);
   }
 
@@ -551,6 +573,7 @@ function TimelineCanvas({
       label: draft.label,
       label_end: draft.label_end,
       track: 0,
+      side: -1,
       color: "",
       sort_order: markers.length + 1,
     });
@@ -606,8 +629,9 @@ function TimelineCanvas({
 
       <div className="hw-sm-tl-toolbar">
         <div className="hw-sm-inline">
-          <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setComposer({ kind: "point" })}>Add point</button>
-          <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setComposer({ kind: "span" })}>Add span</button>
+          {/* One ember primary per surface: the empty card owns it until a marker exists. */}
+          <button type="button" className={`hw-sm-btn${display.length ? " hw-sm-btn--primary" : ""}`} onClick={() => setComposer({ kind: "point" })}>Add point</button>
+          <button type="button" className="hw-sm-btn" onClick={() => setComposer({ kind: "span" })}>Add span</button>
         </div>
         <div className="hw-sm-inline hw-sm-tl-zoom">
           <span className="hw-sm-kicker">View</span>
@@ -645,7 +669,7 @@ function TimelineCanvas({
         aria-label="Story timeline axis"
       >
         <div className="hw-sm-tl-glow" aria-hidden="true" />
-        <div className="hw-sm-tl-rail" style={{ minHeight: `${Math.max(10, (lanes.max + 1) * 4.85 + 3.5)}rem` }}>
+        <div className="hw-sm-tl-rail" style={{ minHeight: `${railHeightRem(lanes.max)}rem` }}>
           <div className="hw-sm-tl-axis-line" aria-hidden="true" />
           <div className="hw-sm-tl-ticks">
             {ticks.map((tick) => (
@@ -667,7 +691,7 @@ function TimelineCanvas({
 
           <svg
             className="hw-sm-tl-flows"
-            viewBox={"0 0 1000 " + Math.max(420, (lanes.max + 1) * 90 + 120)}
+            viewBox={"0 0 1000 " + Math.max(640, railHeightRem(lanes.max) * 16)}
             preserveAspectRatio="none"
             aria-hidden="true"
           >
@@ -675,11 +699,14 @@ function TimelineCanvas({
               const from = display.find((row) => row.id === flow.fromId);
               const to = display.find((row) => row.id === flow.toId);
               if (!from || !from.id || !to || !to.id) return null;
+              const railRem = railHeightRem(lanes.max);
               const x1 = (from.kind === "span" ? (from.axis_start + from.axis_end) / 2 : from.axis_start) * 10;
               const x2 = (to.kind === "span" ? (to.axis_start + to.axis_end) / 2 : to.axis_start) * 10;
-              const y1 = (3.15 + (lanes.byId[from.id] ?? 0) * 4.85 + 1.15) * 16;
-              const y2 = (3.15 + (lanes.byId[to.id] ?? 0) * 4.85 + 1.15) * 16;
-              const midY = Math.min(y1, y2) - 28;
+              const fromPlace = lanes.byId[from.id] || { side: (from.side === 1 ? 1 : -1) as -1 | 1, rank: 0 };
+              const toPlace = lanes.byId[to.id] || { side: (to.side === 1 ? 1 : -1) as -1 | 1, rank: 0 };
+              const y1 = markerCenterY(fromPlace, railRem) * 16;
+              const y2 = markerCenterY(toPlace, railRem) * 16;
+              const midY = (y1 + y2) / 2 - 36;
               return (
                 <path
                   key={flow.id}
@@ -693,37 +720,43 @@ function TimelineCanvas({
 
           {display.length === 0 && !composer ? (
             <div className="hw-sm-tl-empty">
-              <p className="hw-sm-kicker">Your chronology</p>
-              <h3>Place the story in time</h3>
-              <p className="hw-sm-meta">
-                Add a <strong>point</strong> for an instant (Day 1, the vow) or a <strong>span</strong> for an interval (Act II, the siege).
-                Link a note or chapter later — markers stand alone on the axis. Use <strong>Label axis</strong> to name scale ticks.
-              </p>
+              <p>Nothing is on the timeline yet. Points mark a moment (Day 1); spans mark a stretch (Act II). Place beats above or below the axis.</p>
               <div className="hw-sm-inline">
                 <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setComposer({ kind: "point" })}>Add a point</button>
-                <button type="button" className="hw-sm-btn" onClick={() => setComposer({ kind: "span" })}>Add a span</button>
               </div>
             </div>
           ) : null}
 
           {display.map((marker) => {
             if (!marker.id) return null;
-            const lane = lanes.byId[marker.id] ?? 0;
+            const lane = lanes.byId[marker.id] || { side: (marker.side === 1 ? 1 : -1) as -1 | 1, rank: 0 };
+            const place = lanePlacement(lane.side, lane.rank);
             const left = percent(marker.axis_start);
             const width = marker.kind === "span" ? Math.max(percent(marker.axis_end) - left, 1.2) : 0;
-            const top = 3.15 + lane * 4.85;
+            const title = marker.name || "Untitled";
             const timeLabel =
               marker.kind === "span"
                 ? [marker.label || formatAxis(marker.axis_start), marker.label_end || formatAxis(marker.axis_end)].filter(Boolean).join(" → ")
                 : marker.label || formatAxis(marker.axis_start);
+            const showWhen = timeLabel.trim().toLowerCase() !== title.trim().toLowerCase();
+            const sideClass = place.above ? "hw-sm-tl-marker--above" : "hw-sm-tl-marker--below";
             return (
               <article
                 key={marker.id}
-                className={`hw-sm-tl-marker hw-sm-tl-marker--${marker.kind}${selectedId === marker.id ? " is-selected" : ""}${draggingId === marker.id ? " is-dragging" : ""}`}
+                className={`hw-sm-tl-marker hw-sm-tl-marker--${marker.kind} ${sideClass}${selectedId === marker.id ? " is-selected" : ""}${draggingId === marker.id ? " is-dragging" : ""}`}
                 style={
                   marker.kind === "span"
-                    ? { left: `${left}%`, width: `${width}%`, top: `${top}rem` }
-                    : { left: `${left}%`, top: `${top}rem` }
+                    ? {
+                        left: `${left}%`,
+                        width: `${width}%`,
+                        top: "50%",
+                        ["--hw-sm-tl-stem" as string]: `${place.offsetRem}rem`,
+                      }
+                    : {
+                        left: `${left}%`,
+                        top: "50%",
+                        ["--hw-sm-tl-stem" as string]: `${place.offsetRem}rem`,
+                      }
                 }
                 onPointerDown={(event) => onPointerDownMarker(event, marker, "move")}
                 onClick={() => {
@@ -732,33 +765,31 @@ function TimelineCanvas({
                 }}
                 onDoubleClick={() => onOpen("timeline_event", marker.id!)}
               >
+                <span className="hw-sm-tl-stem" aria-hidden="true" />
                 {marker.kind === "span" ? (
-                  <>
+                  <div className="hw-sm-tl-span-row">
                     <button
                       type="button"
                       className="hw-sm-tl-handle hw-sm-tl-handle--start"
-                      aria-label={`Resize start of ${marker.name}`}
+                      aria-label={`Resize start of ${title}`}
                       onPointerDown={(event) => onPointerDownMarker(event, marker, "resize-start")}
                     />
                     <div className="hw-sm-tl-span-body">
-                      <p className="hw-sm-tl-when">{timeLabel}</p>
-                      <h3>{marker.name}</h3>
+                      {showWhen ? <p className="hw-sm-tl-when">{timeLabel}</p> : null}
+                      <h3>{title}</h3>
                     </div>
                     <button
                       type="button"
                       className="hw-sm-tl-handle hw-sm-tl-handle--end"
-                      aria-label={`Resize end of ${marker.name}`}
+                      aria-label={`Resize end of ${title}`}
                       onPointerDown={(event) => onPointerDownMarker(event, marker, "resize-end")}
                     />
-                  </>
+                  </div>
                 ) : (
-                  <>
-                    <span className="hw-sm-tl-dot" aria-hidden="true" />
-                    <div className="hw-sm-tl-point-card">
-                      <p className="hw-sm-tl-when">{timeLabel}</p>
-                      <h3>{marker.name}</h3>
-                    </div>
-                  </>
+                  <div className="hw-sm-tl-point-card">
+                    {showWhen ? <p className="hw-sm-tl-when">{timeLabel}</p> : null}
+                    <h3>{title}</h3>
+                  </div>
                 )}
               </article>
             );
@@ -1036,6 +1067,8 @@ export function normalizeMarker(entity: EntityRow, index: number, total: number)
   const label = entity.attrs.label || entity.attrs.when || "";
   const label_end = entity.attrs.label_end || "";
   const track = Number.parseInt(entity.attrs.track || "0", 10) || 0;
+  const sideRaw = String(entity.attrs.side || "").toLowerCase();
+  const side: -1 | 1 = sideRaw === "below" || sideRaw === "1" || sideRaw === "under" ? 1 : -1;
   return {
     id: entity.id,
     name: entity.name,
@@ -1046,6 +1079,7 @@ export function normalizeMarker(entity: EntityRow, index: number, total: number)
     label,
     label_end,
     track,
+    side,
     color: entity.attrs.color || "",
     sort_order: entity.sort_order,
     updated_at: entity.updated_at,
@@ -1063,10 +1097,32 @@ export function markerAttrs(marker: MarkerDraft): Record<string, string> {
     label: marker.label,
     label_end: marker.label_end,
     track: String(marker.track || 0),
+    side: marker.side === 1 ? "below" : "above",
   };
   if (marker.color) attrs.color = marker.color;
   if (marker.label && !attrs.when) attrs.when = marker.label;
   return attrs;
+}
+
+
+const LANE_PITCH = 5.85;
+const FIRST_OFFSET = 3.55;
+
+type LanePlace = { side: -1 | 1; rank: number; offsetRem: number; above: boolean };
+
+function lanePlacement(side: -1 | 1, rank: number): LanePlace {
+  const offsetRem = FIRST_OFFSET + Math.max(0, rank) * LANE_PITCH;
+  return { side, rank, offsetRem, above: side < 0 };
+}
+
+function railHeightRem(maxRank: number) {
+  const half = FIRST_OFFSET + Math.max(0, maxRank) * LANE_PITCH + 3.4;
+  return Math.max(28, half * 2 + 1.5);
+}
+
+function markerCenterY(place: { side: -1 | 1; rank: number }, railRem: number) {
+  const { side, offsetRem } = lanePlacement(place.side, place.rank);
+  return railRem / 2 + side * offsetRem;
 }
 
 function assignLanes(markers: MarkerDraft[]) {
@@ -1074,25 +1130,29 @@ function assignLanes(markers: MarkerDraft[]) {
     .slice()
     .filter((row) => row.id)
     .sort((a, b) => a.axis_start - b.axis_start || a.id! - b.id! || (a.axis_end - a.axis_start) - (b.axis_end - b.axis_start));
-  const ends: number[] = [];
-  const byId: Record<number, number> = {};
+  const aboveEnds: number[] = [];
+  const belowEnds: number[] = [];
+  const byId: Record<number, { side: -1 | 1; rank: number }> = {};
   sorted.forEach((marker) => {
-    // Same-time (or near) markers always stack on a fresh lane so cards are not clipped under each other.
+    const side: -1 | 1 = marker.side === 1 ? 1 : -1;
+    const ends = side < 0 ? aboveEnds : belowEnds;
     const start = marker.axis_start;
-    const footprint = marker.kind === "span" ? Math.max(marker.axis_end, marker.axis_start + 1) : marker.axis_start + 2.5;
-    let lane = ends.findIndex((busy) => busy <= start - 0.05);
-    if (lane < 0) {
-      lane = ends.length;
+    const footprint = marker.kind === "span" ? Math.max(marker.axis_end, marker.axis_start + 1) : marker.axis_start + 3.2;
+    let rank = ends.findIndex((busy) => busy <= start - 0.05);
+    if (rank < 0) {
+      rank = ends.length;
       ends.push(footprint);
     } else {
-      ends[lane] = footprint;
+      ends[rank] = footprint;
     }
-    byId[marker.id!] = lane;
+    byId[marker.id!] = { side, rank };
   });
-  return { byId, max: Math.max(0, ends.length - 1) };
+  const maxRank = Math.max(0, aboveEnds.length - 1, belowEnds.length - 1);
+  return { byId, max: maxRank };
 }
 
-function buildTicks(markers: MarkerDraft[], start: number, end: number, axisTicks: AxisTick[] = []) {
+function buildTicks(_markers: MarkerDraft[], start: number, end: number, axisTicks: AxisTick[] = []) {
+  // Axis ticks are scale-only. Beat titles live only on the cards — never under anchors.
   type Tick = { key: string; axis: number; label: string; authored?: boolean; priority: number };
   const scale: Tick[] = axisTicks
     .filter((tick) => tick.label.trim())
@@ -1103,16 +1163,10 @@ function buildTicks(markers: MarkerDraft[], start: number, end: number, axisTick
       authored: true,
       priority: 3,
     }));
-  const labeled: Tick[] = markers
-    .filter((marker) => marker.label)
-    .map((marker) => ({ key: `m-${marker.id}-a`, axis: marker.axis_start, label: marker.label, authored: true, priority: 2 }));
-  const ends: Tick[] = markers
-    .filter((marker) => marker.kind === "span" && marker.label_end)
-    .map((marker) => ({ key: `m-${marker.id}-b`, axis: marker.axis_end, label: marker.label_end, authored: true, priority: 2 }));
   const auto: Tick[] = [0, 25, 50, 75, 100]
     .filter((axis) => axis >= start && axis <= end)
     .map((axis) => ({ key: `a-${axis}`, axis, label: formatAxis(axis), authored: false, priority: 1 }));
-  const merged = [...scale, ...labeled, ...ends];
+  const merged = [...scale];
   if (merged.filter((tick) => tick.authored).length < 2) merged.push(...auto);
   return merged
     .filter((tick) => tick.axis >= start - 1 && tick.axis <= end + 1)
@@ -1242,7 +1296,7 @@ function AxisScaleEditor({
 }
 
 function resolveTitle(kind: string, id: number, notes: NoteRow[], chapters: ChapterRow[], entities: EntityRow[]) {
-  if (kind === "note") return notes.find((row) => row.id === id)?.title || `Note #${id}`;
+  if (kind === "note") { const row = notes.find((item) => item.id === id); return row ? noteTitle(row) : `Note #${id}`; }
   if (kind === "chapter") return chapters.find((row) => row.id === id)?.title || `Chapter #${id}`;
   return entities.find((row) => row.id === id)?.name || `Entity #${id}`;
 }
@@ -1274,6 +1328,6 @@ function collect(chapters: ChapterRow[], entities: EntityRow[], notes: NoteRow[]
     .filter((entity) => entity.entity_type !== "outline_stage" && entity.entity_type !== "outline_item")
     .filter((entity) => !(entity.entity_type === "timeline_event" && entity.attrs?.kind === AXIS_SCALE_KIND))
     .forEach((entity) => rows.push({ kind: entity.entity_type, id: entity.id, title: entity.name, sort: entity.sort_order }));
-  notes.forEach((note) => rows.push({ kind: "note", id: note.id, title: note.title, sort: 0 }));
+  notes.forEach((note) => rows.push({ kind: "note", id: note.id, title: noteTitle(note), sort: 0 }));
   return rows;
 }

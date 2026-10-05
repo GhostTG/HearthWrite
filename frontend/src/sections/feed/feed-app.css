@@ -87,6 +87,15 @@
   color: var(--hw-text-soft);
 }
 
+.hw-feed-app__tabs {
+  display: flex;
+  align-items: center;
+}
+
+.hw-feed-app__tabs .hw-seg {
+  flex-shrink: 0;
+}
+
 .hw-feed-app__chip {
   appearance: none;
   border: 1px solid var(--hw-border);

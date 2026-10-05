@@ -5,6 +5,21 @@
     return window.HWQuestBoard || {};
   }
 
+  function notify(message, tone) {
+    if (typeof window.hwToast === 'function') {
+      window.hwToast(message, { tone: tone || 'err' });
+      return;
+    }
+    window.alert(message);
+  }
+
+  function confirmAction(message, opts) {
+    if (typeof window.hwConfirm === 'function') {
+      return window.hwConfirm(message, opts || {});
+    }
+    return Promise.resolve(window.confirm(message));
+  }
+
   function onReady(fn) {
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', fn);
@@ -135,7 +150,7 @@
           var msg = (json && json.data && json.data.message)
             || (c.i18n && c.i18n.error)
             || 'Error';
-          window.alert(msg);
+          notify(msg);
           btn.disabled = false;
           return;
         }
@@ -151,7 +166,7 @@
         window.location.reload();
       })
       .catch(function () {
-        window.alert((c.i18n && c.i18n.error) || 'Error');
+        notify((c.i18n && c.i18n.error) || 'Error');
         btn.disabled = false;
       });
   }
@@ -258,7 +273,7 @@
           var msg = (json && json.data && json.data.message)
             || (c.i18n && c.i18n.error)
             || 'Error';
-          window.alert(msg);
+          notify(msg);
           if (submit) {
             submit.disabled = false;
             submit.textContent = (c.i18n && c.i18n.postCalling) || 'Post a job';
@@ -273,7 +288,7 @@
         window.location.reload();
       })
       .catch(function () {
-        window.alert((c.i18n && c.i18n.error) || 'Error');
+        notify((c.i18n && c.i18n.error) || 'Error');
         if (submit) {
           submit.disabled = false;
           submit.textContent = (c.i18n && c.i18n.postCalling) || 'Post a job';
@@ -293,13 +308,13 @@
       evidence: ta.value || ''
     }).then(function (json) {
       if (!json || !json.success) {
-        window.alert((json && json.data && json.data.message) || 'Submit failed');
+        notify((json && json.data && json.data.message) || 'Submit failed');
         if (btn) btn.disabled = false;
         return;
       }
       window.location.reload();
     }).catch(function () {
-      window.alert('Network error');
+      notify('Network error');
       if (btn) btn.disabled = false;
     });
   }
@@ -310,13 +325,13 @@
     btn.disabled = true;
     postAjax('hw_calling_accept_peer', { claim_id: claimId }).then(function (json) {
       if (!json || !json.success) {
-        window.alert((json && json.data && json.data.message) || 'Accept failed');
+        notify((json && json.data && json.data.message) || 'Accept failed');
         btn.disabled = false;
         return;
       }
       window.location.reload();
     }).catch(function () {
-      window.alert('Network error');
+      notify('Network error');
       btn.disabled = false;
     });
   }
@@ -331,13 +346,13 @@
     btn.disabled = true;
     postAjax('hw_calling_reject_peer', { claim_id: claimId, reason: reason }).then(function (json) {
       if (!json || !json.success) {
-        window.alert((json && json.data && json.data.message) || 'Reject failed');
+        notify((json && json.data && json.data.message) || 'Reject failed');
         btn.disabled = false;
         return;
       }
       window.location.reload();
     }).catch(function () {
-      window.alert('Network error');
+      notify('Network error');
       btn.disabled = false;
     });
   }
@@ -345,20 +360,25 @@
   function cancelPeer(btn) {
     var callingId = btn.getAttribute('data-calling-id');
     if (!callingId) return;
-    if (!window.confirm('Cancel this job? Unused Embers will be refunded. Active claims still settle.')) {
-      return;
-    }
-    btn.disabled = true;
-    postAjax('hw_calling_cancel_peer', { calling_id: callingId }).then(function (json) {
-      if (!json || !json.success) {
-        window.alert((json && json.data && json.data.message) || 'Cancel failed');
+    confirmAction('Cancel this job? Unused Embers will be refunded. Active claims still settle.', {
+      title: 'Cancel job',
+      confirmLabel: 'Cancel job',
+      cancelLabel: 'Keep job',
+      danger: true,
+    }).then(function (ok) {
+      if (!ok) return;
+      btn.disabled = true;
+      postAjax('hw_calling_cancel_peer', { calling_id: callingId }).then(function (json) {
+        if (!json || !json.success) {
+          notify((json && json.data && json.data.message) || 'Cancel failed');
+          btn.disabled = false;
+          return;
+        }
+        window.location.reload();
+      }).catch(function () {
+        notify('Network error');
         btn.disabled = false;
-        return;
-      }
-      window.location.reload();
-    }).catch(function () {
-      window.alert('Network error');
-      btn.disabled = false;
+      });
     });
   }
 
@@ -376,14 +396,14 @@
       notes: notes
     }).then(function (json) {
       if (!json || !json.success) {
-        window.alert((json && json.data && json.data.message) || 'Could not open dispute');
+        notify((json && json.data && json.data.message) || 'Could not open dispute');
         btn.disabled = false;
         return;
       }
-      window.alert((json.data && json.data.message) || 'Dispute opened.');
+      notify((json.data && json.data.message) || 'Dispute opened.', 'ok');
       window.location.reload();
     }).catch(function () {
-      window.alert('Network error');
+      notify('Network error');
       btn.disabled = false;
     });
   }

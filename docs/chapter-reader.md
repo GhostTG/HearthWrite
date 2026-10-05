@@ -27,8 +27,8 @@ Related: [`tracking-system.md`](tracking-system.md), [`interaction-system.md`](i
 ## Immersive reading design
 
 - **Distraction-free:** `hw:readerDistractionFree` in `localStorage` toggles `body` / reader classes; wider column presets apply (`FOCUS_WIDTH_PRESETS`).
-- **Themes:** `hw:readerTheme` stores optional class names (`hw-reader-theme-ember`, `hw-reader-theme-light`).
-- **Typography:** CSS variables `--hw-reader-font-scale`, `--hw-reader-line-height`, `--hw-reader-width` driven from tool controls; width uses named presets (narrow 640 / comfortable 820 / wide 1200). Line spacing uses compact 1.2 / comfortable 1.75 / spacious 2.25. Font decrease/increase support **hold-to-repeat**. Persisted under `hw:readerFontScale`, `hw:readerLineHeight`, `hw:readerWidth`, `hw:readerWidthPreset`. The layout center column tracks `--hw-reader-width` so Wide expands the text column (not only a capped grid cell).
+- **Themes:** `hw:readerTheme` stores optional class names (`hw-reader-theme-ember`, `hw-reader-theme-light`). On chapter pages the global nav light/dark control (`data-hw-theme-mode`) syncs with the reader via `HearthWriteChapterReader.setThemeFromSiteScheme`; reader tool theme changes also update `html[data-hw-scheme]` so nav + reader stay aligned. Light mode paints the page void (`body.hw-reader-page-light`) — not only the reader shell.
+- **Typography / tools chrome:** CSS variables `--hw-reader-font-scale`, `--hw-reader-line-height`, `--hw-reader-width` driven from tool controls; width uses named presets (narrow 640 / comfortable 820 / wide 1200). Line spacing uses compact 1.2 / comfortable 1.75 / spacious 2.25. Font decrease/increase support **hold-to-repeat**. Persisted under `hw:readerFontScale`, `hw:readerLineHeight`, `hw:readerWidth`, `hw:readerWidthPreset`. The layout center column tracks `--hw-reader-width` so Wide expands the text column (not only a capped grid cell). Tools UI uses `.hw-reader-tools--hearth` dark-glass segmented tracks (not ivory hub `hw-seg`). After editing reader CSS/JS, run `npm run minify:theme` in `frontend/` — production serves `.min.*` siblings when `SCRIPT_DEBUG` is off.
 - **Scene breaks:** an `<hr class="hw-scene-break">` inside `.hw-chapter-body` renders as a centered break. Chapter summary, purpose, and the story brief are author-only meta and are not part of this HTML.
 - **Modals / drawers:** Discussion can open in animated panels (`toggleDiscussion`). Chapter emoji picker is retired (stubbed AJAX; UI removed from discussion shell).
 
@@ -86,7 +86,7 @@ Loaded from **`hw_enqueue_chapter_tracking_script()`** in `HearthWriteTracking1.
 ## Session behavior
 
 - **Tracking session:** `HearthwriteChapter` localStorage session id passed to every `hw_track_*` POST as `session_id`.
-- **Reader session timer:** `sessionStorage` key **`hw:readerSessionStart:{storyId}`** stores session start epoch ms for the sidebar **`[data-hw-time-spent]`** label (`initSessionTimeSpent`).
+- **Reader session timer:** `sessionStorage` keys **`hw:readerSessionStart:{storyId}`** + **`hw:readerSessionLastActive:{storyId}`** drive the sidebar **`[data-hw-time-spent]`** label (`initSessionTimeSpent`). A gap of **5 minutes** away from the chapter page (navigate away / hide tab) starts a new UI session.
 - **Server session rows:** `hw_tracking_sessions` updated from PHP when chapter open/time handlers run (`hw_tracking_session()`).
 
 ---
@@ -96,7 +96,7 @@ Loaded from **`hw_enqueue_chapter_tracking_script()`** in `HearthWriteTracking1.
 ### Split responsibilities
 
 - **Rich drawer (stream):** `HearthWriteChapterDiscussionReader.js` injects **`[data-chapter-discussion]`** into `[data-hw-discussion-drawer]` when a section is appended or opened; uses **`discussionActions`** map from `HearthWriteChapterReader` localized config (`hw_get_chapter_comments`, `hw_submit_chapter_comment`, `hw_vote_chapter_comment`). Emoji actions are stubbed server-side — do not treat as live product.
-- **Inline discussion in reader markup:** `HearthWriteChapterReader.js` also contains substantial **discussion UI** (forms, replies, votes, optimistic local comments when AJAX fails, `pendingCommentVotes` dedupe). Same nonce/ajax surface.
+- **Inline discussion in reader markup:** PHP `hw_chapter_reader_render_discussion_section()` is the default paint path; `HearthWriteChapterReader.js` mirrors it for stream injects (forms, replies, votes, optimistic local comments when AJAX fails, `pendingCommentVotes` dedupe). Same nonce/ajax surface. Visual owner: `.hw-reader-discussion--hearth` with `--hw-disc-*` tokens remapped under dark / ember / light (filled Post Comment, toolbar + sort, horizontal vote rail, composer label). Do not alias ivory hub `hw-seg` / `hw-btn` onto reader tools or discussion. Failures surface via `hwToast` when available.
 
 ### Backend
 
@@ -163,7 +163,7 @@ All `localStorage` writes are wrapped in `try/catch` where implemented (auto-adv
 | `hw_track_scroll_milestone` | 25 / 50 / 75 / 90 % document milestones (inline tracker). |
 | `hw_track_chapter_time` | Dwell seconds batches. |
 | `hw_complete_chapter` | Completion mark + discovery recalc. |
-| `hw_get_chapter_comments` / `hw_submit_chapter_comment` / `hw_vote_chapter_comment` | Threaded discussion. |
+| `hw_get_chapter_comments` / `hw_submit_chapter_comment` / `hw_vote_chapter_comment` / `hw_delete_chapter_comment` | Threaded discussion (⋯ menu: report via `hw_moderation_report`, delete if yours). |
 | `hw_get_chapter_emoji_reactions` / `hw_set_chapter_emoji_reaction` | Stubbed / retired — do not wire UI. |
 
 Shared nonce: **`hw_story_nonce`** (localized as `likeNonce` / `discussionNonce` on chapter singular).

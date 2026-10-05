@@ -10,6 +10,7 @@
   var i18n = cfg.i18n || {};
   var activeConv = parseInt(root.getAttribute('data-active-conv') || '0', 10) || 0;
   var pollTimer = null;
+  var GROUP_MS = 5 * 60 * 1000;
 
   var pane = root.querySelector('[data-hw-messages-pane]');
   var empty = root.querySelector('[data-hw-messages-empty]');
@@ -21,6 +22,17 @@
   var backBtn = root.querySelector('[data-hw-messages-back]');
   var unreadPill = root.querySelector('[data-hw-messages-unread-pill]');
   var unreadCountEl = root.querySelector('[data-hw-messages-unread-count]');
+
+  function toast(message, tone) {
+    if (typeof window.hwToast === 'function') {
+      window.hwToast(message, { tone: tone || 'err' });
+      return;
+    }
+    if (tone === 'err' && message) {
+      // eslint-disable-next-line no-console
+      console.warn('[hw-messages]', message);
+    }
+  }
 
   function post(action, fields) {
     var fd = new FormData();
@@ -43,6 +55,135 @@
       badge.textContent = count > 9 ? '9+' : String(count);
       badge.hidden = count <= 0;
     }
+  }
+
+  function parseTs(m) {
+    if (m && m.created_at_iso) {
+      var iso = Date.parse(m.created_at_iso);
+      if (!isNaN(iso)) return iso;
+    }
+    if (m && m.created_at) {
+      var t = Date.parse(String(m.created_at).replace(' ', 'T'));
+      if (!isNaN(t)) return t;
+    }
+    return 0;
+  }
+
+  function dayKey(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function dayLabel(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    var day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    var diff = today - day;
+    if (diff === 0) return i18n.today || 'Today';
+    if (diff === 86400000) return i18n.yesterday || 'Yesterday';
+    try {
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch (e) {
+      return dayKey(ts);
+    }
+  }
+
+  function formatTime(m) {
+    if (m && m.created_at_relative) return m.created_at_relative;
+    var ts = parseTs(m);
+    if (!ts) return m && m.created_at ? String(m.created_at) : '';
+    try {
+      return new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    } catch (e) {
+      return String(m.created_at || '');
+    }
+  }
+
+  function fullTimestamp(m) {
+    var ts = parseTs(m);
+    if (!ts) return m && m.created_at ? String(m.created_at) : '';
+    try {
+      return new Date(ts).toLocaleString();
+    } catch (e) {
+      return String(m.created_at || '');
+    }
+  }
+
+  function appendDay(label) {
+    var day = document.createElement('div');
+    day.className = 'hw-messages__day';
+    day.textContent = label;
+    scroll.appendChild(day);
+  }
+
+  function appendBubble(m, opts) {
+    opts = opts || {};
+    var el = document.createElement('article');
+    el.className =
+      'hw-messages__bubble' +
+      (m.mine ? ' is-mine' : '') +
+      (opts.cont ? ' is-cont' : '') +
+      (opts.pending ? ' is-pending' : '') +
+      (opts.failed ? ' is-failed' : '');
+    if (m.id) el.setAttribute('data-message-id', String(m.id));
+    if (opts.tempId) el.setAttribute('data-temp-id', opts.tempId);
+
+    var body = document.createElement('p');
+    body.textContent = m.deleted ? i18n.deleted || '(message removed)' : m.body || '';
+    el.appendChild(body);
+
+    if (!opts.cont || opts.pending || opts.failed) {
+      var t = document.createElement('time');
+      t.textContent = opts.pending
+        ? '…'
+        : opts.failed
+          ? i18n.sendFailed || 'Could not send.'
+          : formatTime(m);
+      var full = fullTimestamp(m);
+      if (full) t.title = full;
+      if (m.created_at_iso) t.dateTime = m.created_at_iso;
+      el.appendChild(t);
+    }
+
+    scroll.appendChild(el);
+    return el;
+  }
+
+  function renderMessages(messages) {
+    if (!scroll) return;
+    scroll.innerHTML = '';
+    if (!messages || !messages.length) {
+      var emptyMsg = document.createElement('p');
+      emptyMsg.className = 'hw-messages__scroll-empty';
+      emptyMsg.textContent = i18n.emptyThread || 'Say hello — your first message starts the conversation.';
+      scroll.appendChild(emptyMsg);
+      return;
+    }
+
+    var prev = null;
+    var prevDay = '';
+    messages.forEach(function (m) {
+      var ts = parseTs(m);
+      var dk = dayKey(ts);
+      if (dk && dk !== prevDay) {
+        appendDay(dayLabel(ts));
+        prevDay = dk;
+        prev = null;
+      }
+      var cont =
+        prev &&
+        prev.sender_id === m.sender_id &&
+        prev.mine === m.mine &&
+        ts &&
+        parseTs(prev) &&
+        ts - parseTs(prev) <= GROUP_MS;
+      appendBubble(m, { cont: !!cont });
+      prev = m;
+    });
+    scroll.scrollTop = scroll.scrollHeight;
   }
 
   function renderConvHead(btn) {
@@ -82,7 +223,10 @@
     if (convWrap) convWrap.hidden = false;
     renderConvHead(btn);
     root.querySelectorAll('[data-hw-messages-thread]').forEach(function (threadBtn) {
-      threadBtn.classList.toggle('is-active', parseInt(threadBtn.getAttribute('data-hw-messages-thread') || '0', 10) === id);
+      threadBtn.classList.toggle(
+        'is-active',
+        parseInt(threadBtn.getAttribute('data-hw-messages-thread') || '0', 10) === id
+      );
     });
     if (btn) {
       btn.classList.remove('is-unread');
@@ -102,36 +246,13 @@
     if (empty) empty.hidden = false;
   }
 
-  function renderMessages(messages) {
-    if (!scroll) return;
-    scroll.innerHTML = '';
-    if (!messages || !messages.length) {
-      var emptyMsg = document.createElement('p');
-      emptyMsg.className = 'hw-messages__scroll-empty';
-      emptyMsg.textContent = i18n.emptyThread || 'Say hello — your first message starts the conversation.';
-      scroll.appendChild(emptyMsg);
-      return;
-    }
-    messages.forEach(function (m) {
-      var el = document.createElement('article');
-      el.className = 'hw-messages__bubble' + (m.mine ? ' is-mine' : '');
-      var body = document.createElement('p');
-      body.textContent = m.deleted ? (i18n.deleted || '(message removed)') : (m.body || '');
-      el.appendChild(body);
-      if (m.created_at) {
-        var t = document.createElement('time');
-        t.textContent = m.created_at;
-        el.appendChild(t);
-      }
-      scroll.appendChild(el);
-    });
-    scroll.scrollTop = scroll.scrollHeight;
-  }
-
   function loadMessages(convId) {
     post('hw_dm_messages', { conversation_id: convId })
       .then(function (json) {
-        if (!json || !json.success) return;
+        if (!json || !json.success) {
+          toast((json && json.data && json.data.message) || i18n.loadFailed || 'Could not load messages.', 'err');
+          return;
+        }
         renderMessages(json.data && json.data.messages);
         return post('hw_dm_mark_read', { conversation_id: convId });
       })
@@ -140,7 +261,9 @@
           setUnreadCount(json.data.unread_total);
         }
       })
-      .catch(function () {});
+      .catch(function () {
+        toast(i18n.loadFailed || 'Could not load messages.', 'err');
+      });
   }
 
   root.querySelectorAll('[data-hw-messages-thread]').forEach(function (btn) {
@@ -174,23 +297,55 @@
       var body = (bodyInput.value || '').trim();
       if (!body) return;
       var sendBtn = composer.querySelector('.hw-messages__send');
+      var tempId = 'tmp-' + Date.now();
+      var emptyMsg = scroll && scroll.querySelector('.hw-messages__scroll-empty');
+      if (emptyMsg) emptyMsg.remove();
+
+      var pending = appendBubble(
+        {
+          body: body,
+          mine: true,
+          created_at_iso: new Date().toISOString(),
+          created_at_relative: '',
+        },
+        { pending: true, tempId: tempId }
+      );
+      if (scroll) scroll.scrollTop = scroll.scrollHeight;
+
+      bodyInput.value = '';
+      bodyInput.style.height = 'auto';
       bodyInput.disabled = true;
       if (sendBtn) sendBtn.disabled = true;
+
       post('hw_dm_send', { conversation_id: activeConv, body: body })
         .then(function (json) {
           bodyInput.disabled = false;
           if (sendBtn) sendBtn.disabled = false;
+          bodyInput.focus();
           if (json && json.success) {
-            bodyInput.value = '';
-            bodyInput.style.height = 'auto';
+            // Refresh thread so server ids / relative times land; pending node is replaced.
             loadMessages(activeConv);
             return;
           }
-          alert((json && json.data && json.data.message) || i18n.sendFailed || 'Could not send.');
+          if (pending) {
+            pending.classList.remove('is-pending');
+            pending.classList.add('is-failed');
+            var t = pending.querySelector('time');
+            if (t) t.textContent = i18n.sendFailed || 'Could not send.';
+          }
+          toast((json && json.data && json.data.message) || i18n.sendFailed || 'Could not send.', 'err');
         })
         .catch(function () {
           bodyInput.disabled = false;
           if (sendBtn) sendBtn.disabled = false;
+          bodyInput.focus();
+          if (pending) {
+            pending.classList.remove('is-pending');
+            pending.classList.add('is-failed');
+            var t = pending.querySelector('time');
+            if (t) t.textContent = i18n.sendFailed || 'Could not send.';
+          }
+          toast(i18n.sendFailed || 'Could not send.', 'err');
         });
     });
   }
@@ -216,10 +371,21 @@
     btn.addEventListener('click', function () {
       var uid = btn.getAttribute('data-hw-request-accept');
       btn.disabled = true;
-      post('hw_friend_request_respond', { user_id: uid, accept: '1' }).then(function () {
-        var card = btn.closest('[data-hw-request-user]');
-        if (card) card.remove();
-      });
+      post('hw_friend_request_respond', { user_id: uid, accept: '1' })
+        .then(function (json) {
+          if (!json || !json.success) {
+            btn.disabled = false;
+            toast((json && json.data && json.data.message) || 'Could not accept request.', 'err');
+            return;
+          }
+          var card = btn.closest('[data-hw-request-user]');
+          if (card) card.remove();
+          toast('Friend request accepted.', 'ok');
+        })
+        .catch(function () {
+          btn.disabled = false;
+          toast('Could not accept request.', 'err');
+        });
     });
   });
 
@@ -227,10 +393,20 @@
     btn.addEventListener('click', function () {
       var uid = btn.getAttribute('data-hw-request-decline');
       btn.disabled = true;
-      post('hw_friend_request_respond', { user_id: uid, accept: '' }).then(function () {
-        var card = btn.closest('[data-hw-request-user]');
-        if (card) card.remove();
-      });
+      post('hw_friend_request_respond', { user_id: uid, accept: '' })
+        .then(function (json) {
+          if (!json || !json.success) {
+            btn.disabled = false;
+            toast((json && json.data && json.data.message) || 'Could not decline request.', 'err');
+            return;
+          }
+          var card = btn.closest('[data-hw-request-user]');
+          if (card) card.remove();
+        })
+        .catch(function () {
+          btn.disabled = false;
+          toast('Could not decline request.', 'err');
+        });
     });
   });
 

@@ -101,6 +101,17 @@ html[data-hw-theme="cinder"] {
   --hw-fe-shadow-md: var(--hw-shadow-md);
   --hw-fe-shadow-lg: var(--hw-shadow-lg);
   --hw-fe-shadow-fire: var(--hw-shadow-fire);
+  /* Controls kit */
+  --hw-surface-1: #2a1b14;
+  --hw-surface-2: #3a261c;
+  --hw-surface-3: #48301f;
+  --hw-hairline: rgba(255, 244, 232, 0.1);
+  --hw-accent-hover: #d0714c;
+  --hw-accent-press: #a24f2f;
+  --hw-accent-ink: #fff6ea;
+  --hw-accent-tint: rgba(var(--hw-accent-rgb), 0.16);
+  --hw-accent-ring: rgba(var(--hw-accent-rgb), 0.32);
+  --hw-control-danger: #ff8a7a;
   color-scheme: dark;
 }
 
@@ -193,6 +204,17 @@ html[data-hw-theme="midnight"] {
   --hw-fe-shadow-md: var(--hw-shadow-md);
   --hw-fe-shadow-lg: var(--hw-shadow-lg);
   --hw-fe-shadow-fire: var(--hw-shadow-fire);
+  /* Controls kit */
+  --hw-surface-1: var(--hw-elevated);
+  --hw-surface-2: var(--hw-card-2);
+  --hw-surface-3: color-mix(in srgb, var(--hw-card-2) 70%, var(--hw-text) 30%);
+  --hw-hairline: rgba(255, 255, 255, 0.1);
+  --hw-accent-hover: var(--hw-flame-light);
+  --hw-accent-press: var(--hw-flame-deep);
+  --hw-accent-ink: #eef0f3;
+  --hw-accent-tint: rgba(var(--hw-accent-rgb), 0.16);
+  --hw-accent-ring: rgba(var(--hw-accent-rgb), 0.32);
+  --hw-control-danger: #ff8a7a;
   color-scheme: dark;
 }
 
@@ -285,5 +307,16 @@ html[data-hw-theme="parchment"] {
   --hw-fe-shadow-md: var(--hw-shadow-md);
   --hw-fe-shadow-lg: var(--hw-shadow-lg);
   --hw-fe-shadow-fire: var(--hw-shadow-fire);
+  /* Controls kit */
+  --hw-surface-1: var(--hw-elevated);
+  --hw-surface-2: var(--hw-card-2);
+  --hw-surface-3: color-mix(in srgb, var(--hw-card-2) 72%, var(--hw-text) 28%);
+  --hw-hairline: rgba(var(--hw-text-rgb), 0.1);
+  --hw-accent-hover: var(--hw-flame-light);
+  --hw-accent-press: var(--hw-flame-deep);
+  --hw-accent-ink: #f2ebe1;
+  --hw-accent-tint: rgba(var(--hw-accent-rgb), 0.16);
+  --hw-accent-ring: rgba(var(--hw-accent-rgb), 0.32);
+  --hw-control-danger: #ff8a7a;
   color-scheme: dark;
 }

@@ -726,7 +726,11 @@
         } catch (e) {}
       })
       .catch(function () {
-        window.alert("Could not refresh audience analytics right now.");
+        if (typeof window.hwToast === "function") {
+          window.hwToast("Could not refresh audience analytics right now.", { tone: "err" });
+        } else {
+          window.alert("Could not refresh audience analytics right now.");
+        }
       })
       .finally(function () {
         setControlsLoading(false);

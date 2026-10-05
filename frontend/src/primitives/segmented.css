@@ -1,0 +1,50 @@
+.hw-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--hw-surface-2);
+}
+
+.hw-seg__btn {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background: transparent;
+  color: var(--hw-text-soft);
+  font-family: var(--hw-font-ui);
+  font-size: var(--hw-control-size-sm);
+  font-weight: var(--hw-control-weight);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--hw-duration-fast) var(--hw-ease-out),
+    color var(--hw-duration-fast) var(--hw-ease-out),
+    box-shadow var(--hw-duration-fast) var(--hw-ease-out);
+}
+
+.hw-seg__btn:hover {
+  color: var(--hw-text);
+}
+
+.hw-seg__btn:focus {
+  outline: none;
+}
+
+.hw-seg__btn:focus-visible {
+  box-shadow: 0 0 0 3px var(--hw-accent-ring);
+}
+
+.hw-seg__btn.is-on,
+.hw-seg__btn[aria-pressed="true"],
+.hw-seg__btn[aria-selected="true"] {
+  background: var(--hw-surface-1);
+  color: var(--hw-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-seg__btn {
+    transition: none;
+  }
+}

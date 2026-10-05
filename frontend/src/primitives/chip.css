@@ -1,0 +1,52 @@
+.hw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: var(--hw-control-h-sm);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background: var(--hw-surface-2);
+  color: var(--hw-text-soft);
+  font-family: var(--hw-font-ui);
+  font-size: var(--hw-control-size-sm);
+  font-weight: var(--hw-control-weight);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--hw-duration-fast) var(--hw-ease-out),
+    color var(--hw-duration-fast) var(--hw-ease-out);
+}
+
+.hw-chip:hover {
+  background: var(--hw-surface-3);
+  color: var(--hw-text);
+}
+
+.hw-chip:focus {
+  outline: none;
+}
+
+.hw-chip:focus-visible {
+  box-shadow: 0 0 0 3px var(--hw-accent-ring);
+}
+
+.hw-chip.is-on,
+.hw-chip[aria-pressed="true"],
+.hw-chip[aria-selected="true"] {
+  background: var(--hw-text);
+  color: var(--hw-bg);
+}
+
+.hw-chip__count {
+  font-size: 12px;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-chip {
+    transition: none;
+  }
+}

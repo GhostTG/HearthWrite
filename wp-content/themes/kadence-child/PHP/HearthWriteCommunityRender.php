@@ -15,9 +15,9 @@ if (!function_exists('hw_community_render_vote_rail')) {
         ob_start();
         ?>
         <div class="hw-community-votes" data-hw-community-votes data-target-type="<?php echo esc_attr($target_type); ?>" data-target-id="<?php echo esc_attr((string) $target_id); ?>">
-            <button type="button" class="hw-community-votes__btn<?php echo $mine === 1 ? ' is-active' : ''; ?>" data-vote="1" aria-label="<?php echo esc_attr__('Upvote', 'default'); ?>">▲</button>
+            <button type="button" class="hw-community-votes__btn<?php echo $mine === 1 ? ' is-active' : ''; ?>" data-vote="1" aria-label="<?php echo esc_attr__('Upvote', 'default'); ?>"><?php echo function_exists('hw_icon') ? hw_icon('chevron-up', 'hw-community-votes__icon') : '▲'; ?></button>
             <span class="hw-community-votes__score" data-hw-community-score><?php echo esc_html((string) $score); ?></span>
-            <button type="button" class="hw-community-votes__btn<?php echo $mine === -1 ? ' is-active' : ''; ?>" data-vote="-1" aria-label="<?php echo esc_attr__('Downvote', 'default'); ?>">▼</button>
+            <button type="button" class="hw-community-votes__btn<?php echo $mine === -1 ? ' is-active' : ''; ?>" data-vote="-1" aria-label="<?php echo esc_attr__('Downvote', 'default'); ?>"><?php echo function_exists('hw_icon') ? hw_icon('chevron-down', 'hw-community-votes__icon') : '▼'; ?></button>
         </div>
         <?php
         return (string) ob_get_clean();
@@ -62,12 +62,12 @@ if (!function_exists('hw_community_render_mod_actions')) {
         ?>
         <div class="hw-community__mod-row">
             <?php if ($author_id !== $viewer_id) : ?>
-                <button type="button" class="hw-community__report" data-hw-community-report data-target-type="<?php echo esc_attr($target_type); ?>" data-target-id="<?php echo esc_attr((string) $target_id); ?>">
+                <button type="button" class="hw-community__report hw-btn hw-btn--quiet hw-btn--small" data-hw-community-report data-target-type="<?php echo esc_attr($target_type); ?>" data-target-id="<?php echo esc_attr((string) $target_id); ?>">
                     <?php echo esc_html__('Report', 'default'); ?>
                 </button>
             <?php endif; ?>
             <?php if ($can_mod) : ?>
-                <button type="button" class="hw-community__mod" data-hw-community-mod data-target-type="<?php echo esc_attr($target_type); ?>" data-target-id="<?php echo esc_attr((string) $target_id); ?>" data-status="<?php echo esc_attr($status === 'hidden' ? 'visible' : 'hidden'); ?>">
+                <button type="button" class="hw-community__mod hw-btn hw-btn--quiet hw-btn--small" data-hw-community-mod data-target-type="<?php echo esc_attr($target_type); ?>" data-target-id="<?php echo esc_attr((string) $target_id); ?>" data-status="<?php echo esc_attr($status === 'hidden' ? 'visible' : 'hidden'); ?>">
                     <?php echo esc_html($status === 'hidden' ? __('Unhide', 'default') : __('Hide', 'default')); ?>
                 </button>
             <?php endif; ?>
@@ -186,12 +186,12 @@ if (!function_exists('hw_community_render_side_rail')) {
             >
                 <header class="hw-community__members-modal__head">
                     <h3 id="hw-community-members-dialog-title"><?php echo esc_html__('All members', 'default'); ?></h3>
-                    <button type="button" class="hw-community__members-modal__close" data-hw-community-members-close aria-label="<?php echo esc_attr__('Close', 'default'); ?>">×</button>
+                    <button type="button" class="hw-community__members-modal__close hw-btn hw-btn--icon hw-btn--quiet" data-hw-community-members-close aria-label="<?php echo esc_attr__('Close', 'default'); ?>"><?php echo function_exists('hw_icon') ? hw_icon('close', 'hw-community__members-modal__close-icon') : '<span aria-hidden="true">×</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
                 </header>
                 <div class="hw-community__members-modal__body">
                     <ul class="hw-community__member-list hw-community__member-list--full" data-hw-community-members-full></ul>
                     <p class="hw-community__rail-empty" data-hw-community-members-empty hidden><?php echo esc_html__('No members to show.', 'default'); ?></p>
-                    <button type="button" class="hw-community__members-more" data-hw-community-members-more hidden>
+                    <button type="button" class="hw-community__members-more hw-btn hw-btn--secondary hw-btn--small" data-hw-community-members-more hidden>
                         <?php echo esc_html__('Load more', 'default'); ?>
                     </button>
                 </div>
@@ -284,7 +284,7 @@ if (!function_exists('hw_community_render_reply_node')) {
                     (string) ($reply['status'] ?? 'visible')
                 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php if ($logged_in) : ?>
-                    <button type="button" class="hw-community__reply-to" data-hw-community-reply-to="<?php echo esc_attr((string) $id); ?>" data-author="<?php echo esc_attr($reply['author_name']); ?>">
+                    <button type="button" class="hw-community__reply-to hw-btn hw-btn--quiet hw-btn--small" data-hw-community-reply-to="<?php echo esc_attr((string) $id); ?>" data-author="<?php echo esc_attr($reply['author_name']); ?>">
                         <?php echo esc_html__('Reply', 'default'); ?>
                     </button>
                 <?php endif; ?>
@@ -568,17 +568,17 @@ if (!function_exists('hw_community_render_topics_panel')) {
                         ?>
                         <?php if ($compact) : ?>
                             <p class="hw-community__links">
-                                <a class="hw-community__cta-primary" href="<?php echo esc_url($space_url); ?>"><?php echo esc_html__('Open full story discussion', 'default'); ?></a>
-                                <a class="hw-community__cta-ghost" href="<?php echo esc_url($react_hub); ?>"><?php echo esc_html__('Communities hub', 'default'); ?></a>
+                                <a class="hw-community__cta-primary hw-btn hw-btn--primary" href="<?php echo esc_url($space_url); ?>"><?php echo esc_html__('Open full story discussion', 'default'); ?></a>
+                                <a class="hw-community__cta-ghost hw-btn hw-btn--secondary" href="<?php echo esc_url($react_hub); ?>"><?php echo esc_html__('Communities hub', 'default'); ?></a>
                             </p>
                         <?php elseif (!$is_platform) : ?>
                             <p class="hw-community__links">
                                 <?php if ($react_room !== '') : ?>
-                                    <a class="hw-community__cta-primary" href="<?php echo esc_url($react_room); ?>"><?php echo esc_html__('Open Communities room', 'default'); ?></a>
+                                    <a class="hw-community__cta-primary hw-btn hw-btn--primary" href="<?php echo esc_url($react_room); ?>"><?php echo esc_html__('Open Communities room', 'default'); ?></a>
                                 <?php else : ?>
-                                    <a class="hw-community__cta-primary" href="<?php echo esc_url($react_hub); ?>"><?php echo esc_html__('Open Communities', 'default'); ?></a>
+                                    <a class="hw-community__cta-primary hw-btn hw-btn--primary" href="<?php echo esc_url($react_hub); ?>"><?php echo esc_html__('Open Communities', 'default'); ?></a>
                                 <?php endif; ?>
-                                <a class="hw-community__cta-ghost" href="<?php echo esc_url($react_hub); ?>"><?php echo esc_html__('← Communities hub', 'default'); ?></a>
+                                <a class="hw-community__cta-ghost hw-btn hw-btn--secondary" href="<?php echo esc_url($react_hub); ?>"><?php echo esc_html__('← Communities hub', 'default'); ?></a>
                             </p>
                         <?php endif; ?>
                     <?php endif; ?>
@@ -695,8 +695,8 @@ if (!function_exists('hw_community_render_topics_panel')) {
                             <input type="hidden" name="topic_id" value="<?php echo esc_attr((string) $topic_id); ?>" />
                             <input type="hidden" name="parent_reply_id" value="0" data-hw-community-parent-reply />
                             <div class="hw-community__reply-actions">
-                                <button type="submit"><?php echo $comments_only ? esc_html__('Post comment', 'default') : esc_html__('Post reply', 'default'); ?></button>
-                                <button type="button" class="hw-community__reply-cancel" data-hw-community-reply-cancel hidden><?php echo esc_html__('Cancel', 'default'); ?></button>
+                                <button type="submit" class="hw-btn hw-btn--primary hw-btn--small"><?php echo $comments_only ? esc_html__('Post comment', 'default') : esc_html__('Post reply', 'default'); ?></button>
+                                <button type="button" class="hw-community__reply-cancel hw-btn hw-btn--quiet hw-btn--small" data-hw-community-reply-cancel hidden><?php echo esc_html__('Cancel', 'default'); ?></button>
                             </div>
                         </form>
                     <?php else : ?>
@@ -736,7 +736,7 @@ if (!function_exists('hw_community_render_topics_panel')) {
                                     <?php endforeach; ?>
                                 </div>
                                 <input type="hidden" name="tag" value="<?php echo esc_attr($composer_default_tag); ?>" data-hw-suggestions-tag />
-                                <button type="submit" class="hw-suggestions__submit"><?php echo esc_html__('Submit suggestion', 'default'); ?></button>
+                                <button type="submit" class="hw-suggestions__submit hw-btn hw-btn--primary"><?php echo esc_html__('Submit suggestion', 'default'); ?></button>
                             </div>
                         </form>
                     <?php else : ?>
@@ -802,7 +802,7 @@ if (!function_exists('hw_community_render_topics_panel')) {
                                     ? __('No suggestions in this category yet.', 'default')
                                     : __('No suggestions yet — be the first to share feedback.', 'default')); ?></p>
                                 <?php if ($logged_in) : ?>
-                                    <button type="button" class="hw-suggestions__empty-cta" data-hw-suggestions-focus-composer><?php esc_html_e('Write the first suggestion', 'default'); ?></button>
+                                    <button type="button" class="hw-suggestions__empty-cta hw-btn hw-btn--primary" data-hw-suggestions-focus-composer><?php esc_html_e('Write the first suggestion', 'default'); ?></button>
                                 <?php endif; ?>
                             </div>
                         <?php else : ?>
@@ -887,7 +887,7 @@ if (!function_exists('hw_community_render_topics_panel')) {
                         <label><?php echo esc_html__('Opening post', 'default'); ?>
                             <textarea class="hw-autogrow" name="body" rows="5" required maxlength="4000"></textarea>
                         </label>
-                        <button type="submit"><?php echo esc_html__('Create topic', 'default'); ?></button>
+                        <button type="submit" class="hw-btn hw-btn--primary"><?php echo esc_html__('Create topic', 'default'); ?></button>
                     </form>
                 <?php else : ?>
                     <p class="hw-community__hint"><?php echo esc_html__('Log in to start a topic.', 'default'); ?></p>
@@ -1050,9 +1050,16 @@ if (!function_exists('hw_community_render_topics_panel')) {
               if (membersMore) membersMore.disabled = false;
             });
           }
+          function notify(msg, tone) {
+            if (typeof window.hwToast === 'function') {
+              window.hwToast(msg, { tone: tone || 'err' });
+              return;
+            }
+            window.alert(msg);
+          }
           function needLogin() {
             if (loggedIn) return false;
-            alert('Log in to vote or react.');
+            notify('Log in to vote or react.', 'neutral');
             return true;
           }
           function paintReactions(box, reactions) {
@@ -1140,7 +1147,7 @@ if (!function_exists('hw_community_render_topics_panel')) {
                 vote: voteBtn.getAttribute('data-vote') || '0'
               }).then(function (json) {
                 if (!(json && json.success && json.data)) {
-                  alert((json && json.data && json.data.message) || 'Vote failed');
+                  notify((json && json.data && json.data.message) || 'Vote failed');
                   return;
                 }
                 var scoreEl = rail.querySelector('[data-hw-community-score]');
@@ -1164,7 +1171,7 @@ if (!function_exists('hw_community_render_topics_panel')) {
                 if (json && json.success && json.data) {
                   paintReactions(box, json.data.reactions || []);
                 } else {
-                  alert((json && json.data && json.data.message) || 'Reaction failed');
+                  notify((json && json.data && json.data.message) || 'Reaction failed');
                 }
               });
               return;
@@ -1180,8 +1187,8 @@ if (!function_exists('hw_community_render_topics_panel')) {
                 target_id: reportBtn.getAttribute('data-target-id') || '0',
                 reason: reason.trim()
               }).then(function (json) {
-                if (json && json.success) alert('Report submitted. Moderators will review it.');
-                else alert((json && json.data && json.data.message) || 'Report failed');
+                if (json && json.success) notify('Report submitted. Moderators will review it.', 'ok');
+                else notify((json && json.data && json.data.message) || 'Report failed');
               });
               return;
             }
@@ -1195,7 +1202,7 @@ if (!function_exists('hw_community_render_topics_panel')) {
                 status: modBtn.getAttribute('data-status') || 'hidden'
               }).then(function (json) {
                 if (json && json.success) location.reload();
-                else alert((json && json.data && json.data.message) || 'Moderation failed');
+                else notify((json && json.data && json.data.message) || 'Moderation failed');
               });
             }
           });
@@ -1212,12 +1219,12 @@ if (!function_exists('hw_community_render_topics_panel')) {
                 title = body.split(/\r?\n/)[0].trim().slice(0, 100);
               }
               if (!title) {
-                alert('Add a short title or a first line for your suggestion.');
+                notify('Add a short title or a first line for your suggestion.', 'neutral');
                 return;
               }
               post('hw_community_create_topic', { title: title, body: body, tag: tag }).then(function (json) {
                 if (json && json.success && json.data && json.data.url) location.href = json.data.url;
-                else alert((json && json.data && json.data.message) || 'Could not create topic');
+                else notify((json && json.data && json.data.message) || 'Could not create topic');
               });
             });
           }
@@ -1229,7 +1236,7 @@ if (!function_exists('hw_community_render_topics_panel')) {
               var parentId = parentInput ? parentInput.value : '0';
               post('hw_community_create_reply', { body: body, topic_id: topicId, parent_reply_id: parentId }).then(function (json) {
                 if (json && json.success) location.reload();
-                else alert((json && json.data && json.data.message) || 'Could not post reply');
+                else notify((json && json.data && json.data.message) || 'Could not post reply');
               });
             });
           }

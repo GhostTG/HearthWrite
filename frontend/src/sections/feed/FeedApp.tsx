@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { EmberField } from "../../components/EmberField";
 import { SocialPost } from "../../components/SocialPost";
 import { SocialSideNav } from "../../components/SocialSideNav";
+import { useToast } from "../../components/Toast";
 import type { WpFeedBootstrap } from "../../islands/feed/bootstrap";
 import { fetchFeed } from "../../islands/feed/fetchFeed";
 import { fetchCommunitiesDiscovery } from "../../islands/communities/fetchCommunities";
 import { fetchSocialPost } from "../../islands/social/fetchSocialPost";
 import { postAjax } from "../../lib/socialAjax";
-import { Cluster } from "../../primitives/Cluster";
+import { Segmented } from "../../primitives/Segmented";
 import { Stack } from "../../primitives/Stack";
 import { Stage } from "../../primitives/Stage";
 import { Text } from "../../primitives/Text";
@@ -17,11 +18,6 @@ import "./feed-app.css";
 type FeedAppProps = {
   boot: WpFeedBootstrap;
 };
-
-const TABS: { key: FeedTab; label: string }[] = [
-  { key: "for_you", label: "For You" },
-  { key: "following", label: "Following" },
-];
 
 export function FeedApp({ boot }: FeedAppProps) {
   const [tab, setTab] = useState<FeedTab>("for_you");
@@ -34,6 +30,7 @@ export function FeedApp({ boot }: FeedAppProps) {
   const [focusPost, setFocusPost] = useState<PostDTO | null>(null);
   const [focusLoading, setFocusLoading] = useState(false);
   const [focusError, setFocusError] = useState("");
+  const { showToast, ToastSlot } = useToast();
 
   useEffect(() => {
     let cancelled = false;
@@ -45,7 +42,10 @@ export function FeedApp({ boot }: FeedAppProps) {
       })
       .catch((err) => {
         console.error(err);
-        if (!cancelled) setError("Could not load feed.");
+        if (!cancelled) {
+          setError("Could not load feed.");
+          showToast("Could not load feed.", "err");
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -53,7 +53,7 @@ export function FeedApp({ boot }: FeedAppProps) {
     return () => {
       cancelled = true;
     };
-  }, [boot.restFeed, boot.restNonce, tab]);
+  }, [boot.restFeed, boot.restNonce, showToast, tab]);
 
   useEffect(() => {
     if (!boot.loggedIn || !boot.restCommunities) return;
@@ -173,7 +173,10 @@ export function FeedApp({ boot }: FeedAppProps) {
         boot,
       );
       setBusyId(null);
-      if (!result.ok || !result.data?.comment) return;
+      if (!result.ok || !result.data?.comment) {
+        showToast(result.message || "Could not post reply.", "err");
+        return;
+      }
       const comment = result.data.comment;
       setFocusPost((prev) =>
         prev && prev.id === post.id
@@ -185,11 +188,12 @@ export function FeedApp({ boot }: FeedAppProps) {
           : prev,
       );
     },
-    [boot],
+    [boot, showToast],
   );
 
   return (
     <div className="hw-feed-app hw-atmosphere-canvas hw-stage--ad-aware" data-hw-feed="react">
+      <ToastSlot />
       <Stage density="wide" adAware pad={false} className="hw-feed-app__stage">
         {postId > 0 ? (
           <PostFocusView
@@ -224,18 +228,17 @@ export function FeedApp({ boot }: FeedAppProps) {
               </Text>
             </header>
 
-            <Cluster gap="sm" className="hw-feed-app__tabs" data-hw-section="feed.stream">
-              {TABS.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  className={`hw-feed-app__chip${tab === t.key ? " is-active" : ""}`}
-                  onClick={() => setTab(t.key)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </Cluster>
+            <div className="hw-feed-app__tabs" data-hw-section="feed.stream">
+              <Segmented
+                ariaLabel="Feed view"
+                value={tab}
+                onChange={setTab}
+                options={[
+                  { value: "for_you", label: "For You" },
+                  { value: "following", label: "Following" },
+                ]}
+              />
+            </div>
 
             {error ? <p className="hw-feed-app__status">{error}</p> : null}
             {loading ? <p className="hw-feed-app__status">Loading…</p> : null}
@@ -246,9 +249,7 @@ export function FeedApp({ boot }: FeedAppProps) {
                   <p className="hw-feed-app__status">
                     {tab === "following"
                       ? "Follow writers to see their posts here."
-                      : tab === "communities"
-                        ? "Join communities to fill this tab."
-                        : "Nothing in For You yet — explore communities to get started."}
+                      : "Nothing in For You yet — explore communities to get started."}
                   </p>
                 ) : (
                   payload.items.map((post) => (

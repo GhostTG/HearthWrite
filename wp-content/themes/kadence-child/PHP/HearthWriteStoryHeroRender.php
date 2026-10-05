@@ -1312,7 +1312,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                                                     data-review-id="<?php echo (int) $review_id; ?>"
                                                     data-vote-value="1"
                                                     aria-label="<?php echo esc_attr__('Upvote', 'default'); ?>"
-                                                >▲</button>
+                                                ><?php echo function_exists('hw_icon') ? hw_icon('chevron-up', 'hw-review-votes__icon') : '▲'; ?></button>
                                                 <strong class="hw-review-votes__score" data-hw-review-net-score="<?php echo (int) $review_id; ?>">
                                                     <?php echo esc_html($net_score); ?>
                                                 </strong>
@@ -1323,7 +1323,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                                                     data-review-id="<?php echo (int) $review_id; ?>"
                                                     data-vote-value="-1"
                                                     aria-label="<?php echo esc_attr__('Downvote', 'default'); ?>"
-                                                >▼</button>
+                                                ><?php echo function_exists('hw_icon') ? hw_icon('chevron-down', 'hw-review-votes__icon') : '▼'; ?></button>
                                             </div>
                                         </div>
                                     </footer>
@@ -1477,7 +1477,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                                             data-review-id="<?php echo (int) $review_id; ?>"
                                             data-vote-value="1"
                                             aria-label="<?php echo esc_attr__('Upvote', 'default'); ?>"
-                                        >▲</button>
+                                        ><?php echo function_exists('hw_icon') ? hw_icon('chevron-up', 'hw-review-votes__icon') : '▲'; ?></button>
                                         <strong class="hw-review-votes__score" data-hw-review-net-score="<?php echo (int) $review_id; ?>">
                                             <?php echo esc_html($net_score); ?>
                                         </strong>
@@ -1488,7 +1488,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                                             data-review-id="<?php echo (int) $review_id; ?>"
                                             data-vote-value="-1"
                                             aria-label="<?php echo esc_attr__('Downvote', 'default'); ?>"
-                                        >▼</button>
+                                        ><?php echo function_exists('hw_icon') ? hw_icon('chevron-down', 'hw-review-votes__icon') : '▼'; ?></button>
                                     </div>
                                 </div>
                             </article>

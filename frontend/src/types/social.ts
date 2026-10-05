@@ -233,6 +233,8 @@ export type DirectMessage = {
   deleted?: boolean;
   mine: boolean;
   created_at?: string;
+  created_at_iso?: string;
+  created_at_relative?: string;
 };
 
 export type MessagesPayload = {
