@@ -785,26 +785,35 @@ button.hw-global-nav__link--menu {
   background: color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 20%, var(--hw-fe-elevated, #fcfaf7));
 }
 
-/* Write CTA — orange pill restored; kill only faint rectangular outline around it */
+/* Write CTA - orange pill only; no rectangular wrapper/plate/outline around it */
 .hw-global-nav__write-item {
-  /* contain:paint was reading as a faint rect wrapper around the pill */
-  contain: none;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  outline: none;
+  /* contain:paint painted a faint rect plate the size of the pill bbox */
+  contain: none !important;
+  overflow: visible !important;
+  isolation: auto;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  filter: none !important;
+  padding: 0 !important;
+  margin: 0;
+  list-style: none;
 }
 
 .hw-global-nav__link--write {
   margin-left: 4px;
   padding: 0.5rem 1rem;
-  border: 0;
-  border-radius: var(--hw-fe-radius-pill, 999px);
+  border: 0 !important;
+  border-radius: var(--hw-fe-radius-pill, 999px) !important;
   color: #fff;
   background: var(--hw-fe-accent, #b85c3a);
+  /* Soft ember glow only - no sharp/rect ring */
   box-shadow: var(--hw-fe-shadow-fire, 0 8px 24px rgba(184, 92, 58, 0.18));
   font-weight: 700;
-  outline: none;
+  outline: none !important;
+  outline-offset: 0 !important;
 }
 
 .hw-global-nav__link--write::after {
@@ -854,7 +863,17 @@ button.hw-global-nav__link--menu {
 .hw-site-header.hw-global-nav a.hw-global-nav__link--write {
   background: var(--hw-fe-accent, #b85c3a) !important;
   color: #fff !important;
+  border-radius: var(--hw-fe-radius-pill, 999px) !important;
   box-shadow: var(--hw-fe-shadow-fire, 0 8px 24px rgba(184, 92, 58, 0.18)) !important;
+  outline: none !important;
+}
+.hw-site-header.hw-global-nav .hw-global-nav__write-item {
+  contain: none !important;
+  overflow: visible !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  filter: none !important;
 }
 
 /* Icon buttons (search, notifications) */
