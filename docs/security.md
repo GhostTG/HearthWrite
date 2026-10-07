@@ -31,7 +31,7 @@ Defense in depth if a payload is mis-localized or returned from REST:
 
 AJAX is limited **before dispatch** by `hw_ajax_registry_guard()` — every registered `hw_*` action has a bucket. See [`ajax-endpoints.md`](ajax-endpoints.md).
 
-REST under `/hw/v1/` and `/hearthwrite/v1/` is limited by `hw_security_rest_pre_dispatch` (default 120/min per reader). Webhooks and the AJAX REST bridge keep their own buckets so they are not double-counted.
+REST under `/hw/v1/` and `/hearthwrite/v1/` is limited by `hw_security_rest_pre_dispatch` **per guest cookie / logged-in user** (not per Cloudflare edge IP). Defaults (2026-10-07 loosen): **480/min** general, **600/min** public browse (`home`, `explore`, `library`, `collections`, `chapter-reader`), **240/min** social messages/notifications, **30/min** explore diagnostic. Override via filter `hw_security_rest_rate_limit`. Webhooks and the AJAX REST bridge keep their own buckets so they are not double-counted.
 
 ## Supabase
 

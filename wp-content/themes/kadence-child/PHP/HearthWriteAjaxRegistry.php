@@ -59,8 +59,8 @@ if (!function_exists('hw_ajax_action_registry')) {
         $registry = [
             /* Weekly Prompt — HearthWriteArenaAjax.php */
             'hw_arena_admin_mod' => ['auth' => 'cap:edit_others_posts', 'limit' => 30],
-            'hw_arena_fragment' => ['mutating' => false, 'auth' => 'guest', 'limit' => 90],
-            'hw_arena_fragment' => ['mutating' => false, 'auth' => 'guest', 'limit' => 90],
+            'hw_arena_fragment' => ['mutating' => false, 'auth' => 'guest', 'limit' => 180],
+            'hw_arena_fragment' => ['mutating' => false, 'auth' => 'guest', 'limit' => 180],
             'hw_arena_leaderboard' => ['mutating' => false, 'auth' => 'guest', 'limit' => 120],
             'hw_arena_report' => ['limit' => 10, 'window' => 300],
             'hw_arena_save_draft' => ['limit' => 60],
