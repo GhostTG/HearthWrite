@@ -222,9 +222,18 @@
   border: 1px solid color-mix(in srgb, var(--hw-text) 35%, var(--hw-border));
   border-radius: var(--hw-radius-sm);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: clamp(0.78rem, 0.72rem + 0.2vw, 0.88rem);
-  padding: 0.6rem 1.1rem;
+  letter-spacing: 0.04em;
+  font-size: clamp(0.72rem, 0.68rem + 0.15vw, 0.82rem);
+  padding: 0.45rem 0.85rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.hw-best-story__actions {
+  overflow: visible;
+  min-height: 0;
 }
 
 .hw-best-story__empty {
@@ -285,5 +294,39 @@
 
   .hw-best-story__stats {
     justify-content: center;
+  }
+}
+
+/* Laptop: author/title stay readable inside fold-sized mid (no overflow past card) */
+@media (min-width: 721px) {
+  .hw-best-story__surface {
+    overflow: hidden;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .hw-best-story__copy {
+    overflow: hidden;
+    padding-block: 0.2rem;
+    gap: 0.22rem;
+  }
+
+  .hw-best-story__author {
+    margin-top: 0.28rem;
+    flex-shrink: 0;
+  }
+
+  .hw-best-story__title {
+    flex-shrink: 0;
+  }
+
+  .hw-best-story__excerpt {
+    -webkit-line-clamp: 3;
+  }
+
+  .hw-best-story__actions {
+    margin-top: 0.55rem;
+    flex-shrink: 0;
+    overflow: visible;
   }
 }

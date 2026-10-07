@@ -5,27 +5,22 @@
   width: 100%;
 }
 
-/* Exactly 8 across on wide explore stage; cards grow to fill the row */
+/* 8 across at laptop/desktop mid-width+; smaller cards via denser columns + tighter gap */
 .hw-explore-results__grid.hw-discovery-grid {
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: clamp(0.9rem, 1.15vw, 1.4rem);
+  gap: clamp(0.5rem, 0.75vw, 0.95rem);
 }
 
-@media (max-width: 1680px) {
+/* Narrow laptop / large tablet - still dense, not phone */
+@media (max-width: 1024px) {
   .hw-explore-results__grid.hw-discovery-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 1280px) {
-  .hw-explore-results__grid.hw-discovery-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 860px) {
   .hw-explore-results__grid.hw-discovery-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

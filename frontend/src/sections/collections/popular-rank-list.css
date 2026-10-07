@@ -99,3 +99,29 @@
     flex: none;
   }
 }
+
+/* Laptop: stretch Popular to Best Story band height (no short stub) */
+@media (min-width: 721px) {
+  .hw-popular-rank-list,
+  .hw-popular-rank-list__surface {
+    height: 100%;
+    min-height: 100%;
+  }
+
+  .hw-popular-rank-list__surface {
+    overflow: hidden;
+  }
+}
+
+/* Keep Want-to-Read bookmark fully visible on popular list rows */
+.hw-popular-rank-list__row .hw-rank-list-row-frame {
+  overflow: visible;
+}
+.hw-popular-rank-list__scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+.hw-popular-rank-list__row .hw-rank-list-row__bookmark {
+  z-index: 4;
+}

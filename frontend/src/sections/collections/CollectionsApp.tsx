@@ -103,9 +103,21 @@ export function CollectionsApp({ payload }: CollectionsAppProps) {
     }, 2600);
   }, []);
 
+  const requireLogin = useCallback(() => {
+    if (boot.loggedIn) return false;
+    const login =
+      (typeof boot.loginUrl === "string" && boot.loginUrl) ||
+      "/wp-login.php";
+    window.location.href = login;
+    return true;
+  }, [boot.loggedIn, boot.loginUrl]);
+
   const toggleWantToRead = useCallback(
     async (story: CardDTO) => {
-      if (!boot.loggedIn || !boot.nonce || story.id <= 0 || story.is_dummy) return;
+      if (story.id <= 0 || story.is_dummy) return;
+      // Guests see the control; click prompts login / create account (WP login page).
+      if (requireLogin()) return;
+      if (!boot.nonce) return;
 
       let shouldRun = true;
       setBusyIds((prev) => {
@@ -168,16 +180,14 @@ export function CollectionsApp({ payload }: CollectionsAppProps) {
         });
       }
     },
-    [boot, payload.want_to_read, savedIds, showToast],
+    [boot, payload.want_to_read, requireLogin, savedIds, showToast],
   );
 
-  const bookmarkProps = boot.loggedIn
-    ? {
-        isWantToRead: (id: number) => savedIds.has(id),
-        onToggleWantToRead: toggleWantToRead,
-        isBookmarkBusy: (id: number) => busyIds.has(id),
-      }
-    : undefined;
+  const bookmarkProps = {
+    isWantToRead: (id: number) => savedIds.has(id),
+    onToggleWantToRead: toggleWantToRead,
+    isBookmarkBusy: (id: number) => busyIds.has(id),
+  };
 
   return (
     <div

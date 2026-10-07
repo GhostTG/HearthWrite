@@ -152,7 +152,15 @@ function GenreRail({
     return (
       <PhoneRail label={genre.label} seeAllHref={genre.browse_url} seeAllLabel="Browse">
         {phoneStories.map((story) => (
-          <StoryCard key={story.id} story={story} density="compact" layout="rail" />
+          <StoryCard
+            key={story.id}
+            story={story}
+            density="compact"
+            layout="rail"
+            wantToRead={isWantToRead?.(story.id) ?? false}
+            onToggleWantToRead={onToggleWantToRead}
+            bookmarkBusy={isBookmarkBusy?.(story.id) ?? false}
+          />
         ))}
       </PhoneRail>
     );

@@ -610,6 +610,9 @@ if (!function_exists('hw_collections_prepare_react_island_assets')) {
             ),
             'popularUrl' => home_url('/collections/most-popular/'),
             'homeUrl' => home_url('/'),
+            'loginUrl' => wp_login_url(
+                (is_singular() && get_permalink()) ? (string) get_permalink() : home_url('/collections/')
+            ),
             'loggedIn' => is_user_logged_in() ? 1 : 0,
         ];
         wp_add_inline_script('hw-collections-boot', 'window.HearthwriteCollections=' . wp_json_encode($boot) . ';', 'before');

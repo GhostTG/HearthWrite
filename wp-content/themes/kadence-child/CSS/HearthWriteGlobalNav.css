@@ -123,6 +123,8 @@ body.single-chapter.hw-global-nav-active {
   --hw-nav-text-soft: var(--hw-text-soft, #ead6c2);
   --hw-nav-muted: var(--hw-muted, #b89c84);
   --hw-text-rgb: 255, 244, 232;
+  /* Story gradients must not parallax against fixed chrome canvas */
+  background-attachment: scroll !important;
 }
 
 /* Default pages: warm ivory canvas under nav chrome */
@@ -783,19 +785,35 @@ button.hw-global-nav__link--menu {
   background: color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 20%, var(--hw-fe-elevated, #fcfaf7));
 }
 
-/* Write CTA */
+/* Write CTA - orange pill only; no rectangular wrapper/plate/outline around it */
 .hw-global-nav__write-item {
-  contain: paint;
+  /* contain:paint painted a faint rect plate the size of the pill bbox */
+  contain: none !important;
+  overflow: visible !important;
+  isolation: auto;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  filter: none !important;
+  padding: 0 !important;
+  margin: 0;
+  list-style: none;
 }
 
 .hw-global-nav__link--write {
   margin-left: 4px;
   padding: 0.5rem 1rem;
-  border-radius: var(--hw-fe-radius-pill, 999px);
+  border: 0 !important;
+  border-radius: var(--hw-fe-radius-pill, 999px) !important;
   color: #fff;
   background: var(--hw-fe-accent, #b85c3a);
+  /* Soft ember glow only - no sharp/rect ring */
   box-shadow: var(--hw-fe-shadow-fire, 0 8px 24px rgba(184, 92, 58, 0.18));
   font-weight: 700;
+  outline: none !important;
+  outline-offset: 0 !important;
 }
 
 .hw-global-nav__link--write::after {
@@ -808,6 +826,7 @@ button.hw-global-nav__link--menu {
   background: var(--hw-flame-deep, var(--hw-fe-accent-strong, #8f4027));
   box-shadow: 0 10px 26px rgba(184, 92, 58, 0.22);
   transform: translateY(-1px);
+  outline: none;
 }
 
 .hw-global-nav__write-icon {
@@ -818,6 +837,43 @@ button.hw-global-nav__link--menu {
 
 .hw-global-nav__write-icon .hw-icon {
   stroke: currentColor;
+}
+
+/* Kill faint gray/rect outline from base .hw-global-nav__link + DesignTokens a:focus-visible */
+.hw-global-nav__link.hw-global-nav__link--write:focus,
+.hw-global-nav__link.hw-global-nav__link--write:focus-visible,
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write:focus,
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  /* Keep orange pill; drop the gray focus halo that reads as a rect around it */
+  box-shadow: 0 10px 26px rgba(184, 92, 58, 0.22) !important;
+}
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write,
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write:hover,
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write:active {
+  border: 0 !important;
+  outline: none !important;
+}
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write:hover,
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write:active {
+  background: var(--hw-flame-deep, var(--hw-fe-accent-strong, #8f4027)) !important;
+  color: #fff !important;
+}
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write {
+  background: var(--hw-fe-accent, #b85c3a) !important;
+  color: #fff !important;
+  border-radius: var(--hw-fe-radius-pill, 999px) !important;
+  box-shadow: var(--hw-fe-shadow-fire, 0 8px 24px rgba(184, 92, 58, 0.18)) !important;
+  outline: none !important;
+}
+.hw-site-header.hw-global-nav .hw-global-nav__write-item {
+  contain: none !important;
+  overflow: visible !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  filter: none !important;
 }
 
 /* Icon buttons (search, notifications) */
