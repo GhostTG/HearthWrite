@@ -16,10 +16,12 @@ function formatCount(count: number): string {
 
 /**
  * Cap chips to whole tags that fit inside the fixed list box.
- * Does not grow the container - hides any chip that would clip.
+ * Never leaves zero visible when tags exist; does not grow the container.
  */
 function fitVisibleTags(list: HTMLUListElement) {
   const items = Array.from(list.children) as HTMLElement[];
+  if (!items.length) return;
+
   for (const li of items) {
     li.hidden = false;
   }
@@ -29,23 +31,26 @@ function fitVisibleTags(list: HTMLUListElement) {
   const scrollX = style.overflowX === "auto" || style.overflowX === "scroll";
   if (scrollX) return;
 
-  const maxBottom = list.clientHeight;
-  const maxRight = list.clientWidth;
-  if (maxBottom <= 0 || maxRight <= 0) return;
+  // Wait for a real layout box; leave all visible until then.
+  const listRect = list.getBoundingClientRect();
+  if (listRect.width < 8 || listRect.height < 8) return;
 
-  let clipping = false;
-  for (const li of items) {
-    if (clipping) {
-      li.hidden = true;
-      continue;
+  let firstClip = -1;
+  for (let i = 0; i < items.length; i++) {
+    const r = items[i].getBoundingClientRect();
+    // Compare to list box (not offsetParent) - offsetTop/Left were wrong and hid everything.
+    if (r.bottom > listRect.bottom + 1 || r.right > listRect.right + 1) {
+      firstClip = i;
+      break;
     }
-    // 1px tolerance for subpixel rounding
-    const bottom = li.offsetTop + li.offsetHeight;
-    const right = li.offsetLeft + li.offsetWidth;
-    if (bottom > maxBottom + 1 || right > maxRight + 1) {
-      li.hidden = true;
-      clipping = true;
-    }
+  }
+
+  // Nothing overflows, or even the first chip would clip: keep all visible
+  // (CSS overflow:hidden is the safety net; never show an empty list).
+  if (firstClip <= 0) return;
+
+  for (let i = firstClip; i < items.length; i++) {
+    items[i].hidden = true;
   }
 }
 
