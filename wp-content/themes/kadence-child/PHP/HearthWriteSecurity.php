@@ -229,8 +229,10 @@ if (!function_exists('hw_security_rest_is_ours')) {
 
 if (!function_exists('hw_security_rest_pre_dispatch')) {
     /**
-     * Rate-limit Hearthwrite REST namespaces. Webhooks and the AJAX REST
-     * bridge keep their own tighter buckets.
+     * Rate-limit Hearthwrite REST namespaces (per guest cookie / user).
+     * Default 480/min; public browse routes 600/min; social 240/min;
+     * explore diagnostic 30/min. Webhooks and the AJAX REST bridge keep
+     * their own tighter buckets.
      *
      * @param mixed           $result
      * @param WP_REST_Server  $server
@@ -251,13 +253,36 @@ if (!function_exists('hw_security_rest_pre_dispatch')) {
         if (!function_exists('hw_rate_limit_allow')) {
             return $result;
         }
-        $limit = 120;
+        // Browse/smoke was tripping 120/min on live (same guest cookie): homepage
+        // fan-out + CF speculation + a retry or second tab burned the bucket, then
+        // the next click returned rate_limited. Loosen public reads; keep abuse
+        // endpoints tighter. Filter: hw_security_rest_rate_limit.
+        $limit = 480;
         $window = 60;
         if (strpos($route, '/explore/diagnostic') !== false) {
-            $limit = 20;
+            $limit = 30;
         } elseif (strpos($route, '/social/messages') !== false || strpos($route, '/social/notifications') !== false) {
-            $limit = 60;
+            $limit = 240;
+        } elseif (
+            strpos($route, '/hw/v1/home') === 0
+            || strpos($route, '/hw/v1/explore') === 0
+            || strpos($route, '/hw/v1/library') === 0
+            || strpos($route, '/hw/v1/collections') === 0
+            || strpos($route, '/hearthwrite/v1/chapter-reader') === 0
+            || strpos($route, '/hearthwrite/v1/library') === 0
+        ) {
+            $limit = 600;
         }
+        /**
+         * @param array{limit:int,window:int} $limits
+         * @param string                      $route
+         */
+        $limits = apply_filters('hw_security_rest_rate_limit', [
+            'limit' => $limit,
+            'window' => $window,
+        ], $route);
+        $limit = max(1, (int) ($limits['limit'] ?? $limit));
+        $window = max(1, (int) ($limits['window'] ?? $window));
         $bucket = 'rest_' . substr(md5($route), 0, 16);
         if (hw_rate_limit_allow($bucket, $limit, $window)) {
             return $result;
