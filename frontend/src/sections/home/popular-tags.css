@@ -41,6 +41,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  /* Fixed slot clips; JS hides whole chips that would half-clip. Do not grow. */
+  overflow: hidden;
 }
 
 .hw-popular-tags__chip {

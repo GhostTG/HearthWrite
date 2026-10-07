@@ -1,4 +1,4 @@
-import { useId, useMemo } from "react";
+import { useId, useLayoutEffect, useMemo, useRef } from "react";
 import { Text } from "../../primitives/Text";
 import { hwBootUrl } from "../../lib/siteHref";
 import type { PopularTagDTO } from "../../types/home";
@@ -14,8 +14,49 @@ function formatCount(count: number): string {
   return String(Math.round(count));
 }
 
+/**
+ * Cap chips to whole tags that fit inside the fixed list box.
+ * Never leaves zero visible when tags exist; does not grow the container.
+ */
+function fitVisibleTags(list: HTMLUListElement) {
+  const items = Array.from(list.children) as HTMLElement[];
+  if (!items.length) return;
+
+  for (const li of items) {
+    li.hidden = false;
+  }
+
+  // Phone/tablet uses horizontal scroll - never hide chips there.
+  const style = getComputedStyle(list);
+  const scrollX = style.overflowX === "auto" || style.overflowX === "scroll";
+  if (scrollX) return;
+
+  // Wait for a real layout box; leave all visible until then.
+  const listRect = list.getBoundingClientRect();
+  if (listRect.width < 8 || listRect.height < 8) return;
+
+  let firstClip = -1;
+  for (let i = 0; i < items.length; i++) {
+    const r = items[i].getBoundingClientRect();
+    // Compare to list box (not offsetParent) - offsetTop/Left were wrong and hid everything.
+    if (r.bottom > listRect.bottom + 1 || r.right > listRect.right + 1) {
+      firstClip = i;
+      break;
+    }
+  }
+
+  // Nothing overflows, or even the first chip would clip: keep all visible
+  // (CSS overflow:hidden is the safety net; never show an empty list).
+  if (firstClip <= 0) return;
+
+  for (let i = firstClip; i < items.length; i++) {
+    items[i].hidden = true;
+  }
+}
+
 export function PopularTags({ tags = [] }: PopularTagsProps) {
   const titleId = useId();
+  const listRef = useRef<HTMLUListElement>(null);
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/");
   const items = useMemo(
     () =>
@@ -24,6 +65,22 @@ export function PopularTags({ tags = [] }: PopularTagsProps) {
         .slice(0, 24),
     [tags],
   );
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list || !items.length) return;
+
+    const run = () => fitVisibleTags(list);
+    run();
+
+    const ro = new ResizeObserver(run);
+    ro.observe(list);
+    window.addEventListener("resize", run);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", run);
+    };
+  }, [items]);
 
   if (!items.length) return null;
 
@@ -41,7 +98,7 @@ export function PopularTags({ tags = [] }: PopularTagsProps) {
           Explore →
         </a>
       </header>
-      <ul className="hw-popular-tags__list">
+      <ul className="hw-popular-tags__list" ref={listRef}>
         {items.map((tag) => (
           <li key={tag.slug}>
             <a className="hw-popular-tags__chip" href={tag.url || exploreUrl}>
