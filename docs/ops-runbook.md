@@ -159,7 +159,7 @@ with the `private_paths` check.
 
 Shared helper: `PHP/HearthWriteRateLimit.php` (`hw_rate_limit_allow` / `hw_rate_limit_fail_json`).  
 AJAX: every registered `hw_*` action is limited pre-dispatch (`HearthWriteAjaxRegistry.php`).  
-REST: `hw/v1` and `hearthwrite/v1` reads are limited in `HearthWriteSecurity.php`.  
+REST: `hw/v1` and `hearthwrite/v1` reads are limited in `HearthWriteSecurity.php` (browse 600/min, default 480/min, social 240/min; filter `hw_security_rest_rate_limit`).
 Publish gates: `hw_publish_gate_story` / `hw_publish_gate_chapter`.  
 Catalog: `docs/ajax-endpoints.md` (Security → Rate-limit coverage) and [`security.md`](security.md).
 
