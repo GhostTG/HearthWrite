@@ -287,3 +287,25 @@
     justify-content: center;
   }
 }
+
+/* Laptop: keep author/title/blurb unclipped; cover scales with room */
+@media (min-width: 721px) {
+  .hw-best-story__surface {
+    overflow: visible;
+    min-height: 100%;
+  }
+
+  .hw-best-story__copy {
+    overflow: visible;
+    padding-block: 0.25rem;
+    gap: 0.28rem;
+  }
+
+  .hw-best-story__author {
+    margin-top: 0.35rem;
+  }
+
+  .hw-best-story__excerpt {
+    -webkit-line-clamp: 4;
+  }
+}

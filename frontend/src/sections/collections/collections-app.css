@@ -265,6 +265,41 @@
   }
 }
 
+/* Laptop (>=721): un-squash Best Story + Popular - shared row height, no clip */
+@media (min-width: 721px) and (max-width: 1440px),
+       (min-width: 721px) and (max-height: 920px) {
+  .hw-collections-app {
+    --hw-collections-top-inset: 1.25rem;
+    --hw-collections-fold-bottom: clamp(1.15rem, 2.2vh, 2rem);
+    --hw-collections-cover: clamp(10.5rem, 18vh, 14rem);
+    --hw-collections-panel-pad: clamp(1rem, 1.35vw, 1.45rem);
+  }
+
+  .hw-collections-app__fold {
+    height: auto;
+    max-height: none;
+    min-height: min(var(--hw-collections-fold-h), 100%);
+    overflow: visible;
+  }
+
+  .hw-collections-app__mid-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .hw-collections-app__mid {
+    align-items: stretch;
+    min-height: clamp(22rem, 46vh, 30rem);
+    overflow: visible;
+  }
+
+  .hw-collections-app__mid > [data-hw-section] {
+    height: auto;
+    min-height: 100%;
+    align-self: stretch;
+  }
+}
 @media (max-width: 1100px) {
   .hw-collections-app {
     --hw-collections-cover: clamp(9.5rem, 28vw, 13rem);

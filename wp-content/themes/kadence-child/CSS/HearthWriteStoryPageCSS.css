@@ -119,11 +119,11 @@ body.single-story .content-bg {
   background:
     linear-gradient(
       180deg,
-      rgba(12, 6, 4, 0.98) 0%,
-      rgba(10, 5, 4, 1) 70%,
-      rgba(7, 3, 3, 1) 100%
+      color-mix(in srgb, var(--hw-story-void) 92%, #2a1810) 0%,
+      var(--hw-story-void) 72%,
+      var(--hw-story-void) 100%
     ) !important;
-  background-color: #070303 !important;
+  background-color: var(--hw-story-void) !important;
   border-bottom: 0 !important;
   box-shadow: none !important;
 }
@@ -152,7 +152,7 @@ body.single-story .hw-story-page {
    Paint the void on body so transparent Kadence footer does not flash a
    warmer theme color under the story shell. */
 body.single-story {
-  --hw-story-void: #070303;
+  --hw-story-void: var(--hw-bg, var(--hw-canvas-bg, #1a120c));
   overflow-x: clip;
   background-color: var(--hw-story-void) !important;
   background-image: none !important;
@@ -270,12 +270,23 @@ body.single-story .site-footer-wrap,
 body.single-story .site-footer-row-container,
 body.single-story .site-footer-row-container-inner,
 body.single-story .site-bottom-footer-wrap,
-body.single-story .site-bottom-footer-wrap .site-footer-row-container-inner {
+body.single-story .site-bottom-footer-wrap .site-footer-row-container-inner,
+body.single-story.hw-global-nav-active .site-footer,
+body.single-story.hw-global-nav-active #colophon,
+body.single-story.hw-global-nav-active .site-footer-wrap,
+body.single-story.hw-global-nav-active .site-top-footer-wrap,
+body.single-story.hw-global-nav-active .site-middle-footer-wrap,
+body.single-story.hw-global-nav-active .site-bottom-footer-wrap,
+body.single-story.hw-global-nav-active .site-footer-row-container,
+body.single-story.hw-global-nav-active .site-footer-row-container-inner,
+body.single-story.hw-global-nav-active .site-bottom-footer-inner-wrap {
+  /* One continuous themed surface: no black interstitial / third brown */
   margin-top: 0 !important;
-  color: var(--hw-chrome-ink, var(--hw-muted)) !important;
-  background: #070303 !important;
-  background-color: #070303 !important;
+  color: var(--hw-chrome-ink, var(--hw-muted, #b89c84)) !important;
+  background: var(--hw-story-void) !important;
+  background-color: var(--hw-story-void) !important;
   background-image: none !important;
+  background-attachment: scroll !important;
   border-top: 0 !important;
   box-shadow: none !important;
 }

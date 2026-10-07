@@ -1,4 +1,4 @@
-﻿/* Currency product name: Embers (internal helpers remain hw_hearthcoin_*). */
+/* Currency product name: Embers (internal helpers remain hw_hearthcoin_*). */
 
 /* Warm ivory editorial — matches --hw-fe-* / Arena / Profile */
 body.hw-quest-board-page,
@@ -903,14 +903,14 @@ body.hw-job-board-page .entry-content .hw-qb__search-input:focus {
 }
 
 .hw-qb__board-main {
-  border: 1px solid rgba(232, 196, 138, 0.16);
-  border-radius: 20px;
-  background:
-    linear-gradient(180deg, rgba(var(--hw-text-rgb),  0.03), transparent 28%),
-    linear-gradient(165deg, var(--hw-fe-elevated, #fcfaf7), var(--hw-fe-surface, #efe8dc));
-  padding: 0.9rem 1rem 1.05rem;
-  box-shadow: var(--hw-qb-shadow-sm);
+  /* Soften: no hard elevated slab vs page canvas. */
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
 }
+
 
 .hw-qb__filters {
   display: flex;
@@ -2471,20 +2471,15 @@ body.hw-job-board-page .entry-content .hw-qb__search-input:focus {
 }
 
 .hw-qb__desk {
+  /* Soften header-zone desk: match page surface, no wood-plank slab */
   position: relative;
   margin: 0 0 0.95rem;
-  padding: 0.75rem 0.8rem 0.85rem;
-  border-radius: 20px;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--hw-qb-panel-2) 82%, #c9b79a) 0 11px,
-      color-mix(in srgb, var(--hw-qb-panel) 78%, #d8c8ae) 11px 22px
-    );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    var(--hw-qb-shadow-sm);
+  padding: 0.55rem 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
+
 
 .hw-qb__hero-ticket {
   display: grid;

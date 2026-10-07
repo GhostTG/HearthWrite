@@ -783,18 +783,20 @@ button.hw-global-nav__link--menu {
   background: color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 20%, var(--hw-fe-elevated, #fcfaf7));
 }
 
-/* Write CTA */
+/* Write CTA: blend with nav; ember ink only (no gray/rect chrome slab) */
 .hw-global-nav__write-item {
-  contain: paint;
+  contain: none;
 }
 
 .hw-global-nav__link--write {
   margin-left: 4px;
-  padding: 0.5rem 1rem;
-  border-radius: var(--hw-fe-radius-pill, 999px);
-  color: #fff;
-  background: var(--hw-fe-accent, #b85c3a);
-  box-shadow: var(--hw-fe-shadow-fire, 0 8px 24px rgba(184, 92, 58, 0.18));
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 0;
+  color: var(--hw-fe-accent, var(--hw-flame, #b85c3a));
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
   font-weight: 700;
 }
 
@@ -804,10 +806,15 @@ button.hw-global-nav__link--menu {
 
 .hw-global-nav__link--write:hover,
 .hw-global-nav__link--write:focus-visible {
-  color: #fff;
-  background: var(--hw-flame-deep, var(--hw-fe-accent-strong, #8f4027));
-  box-shadow: 0 10px 26px rgba(184, 92, 58, 0.22);
-  transform: translateY(-1px);
+  color: var(--hw-flame-deep, var(--hw-fe-accent-strong, #8f4027));
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.hw-global-nav__link--write.is-active {
+  color: var(--hw-fe-accent, var(--hw-flame, #b85c3a));
 }
 
 .hw-global-nav__write-icon {
@@ -818,6 +825,25 @@ button.hw-global-nav__link--menu {
 
 .hw-global-nav__write-icon .hw-icon {
   stroke: currentColor;
+}
+
+/* Kill DesignTokens / theme button chrome that re-paints a Write slab */
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write,
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write:hover,
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write:focus,
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write:focus-visible,
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write:active {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+  color: var(--hw-fe-accent, var(--hw-flame, #b85c3a)) !important;
+}
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write:hover,
+.hw-site-header.hw-global-nav a.hw-global-nav__link--write:focus-visible {
+  color: var(--hw-flame-deep, var(--hw-fe-accent-strong, #8f4027)) !important;
 }
 
 /* Icon buttons (search, notifications) */
