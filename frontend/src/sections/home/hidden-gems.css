@@ -179,7 +179,10 @@
   gap: 0.75rem;
   min-width: 0;
   min-height: 0;
-  height: 100%;
+  /* Grid stretch fills the right pane; avoid % height that collapses when panel height is flex-auto. */
+  align-self: stretch;
+  height: auto;
+  max-height: 100%;
   overflow: hidden;
 }
 
@@ -314,7 +317,8 @@
 }
 
 /* Laptop/desktop: rebalance inside the gems panel instead of growing the band.
-   Smaller cover + denser thumbs + compact title/meta so excerpt and CTA always fit. */
+   Main cover stretches flush with thumbs top + CTA bottom; secondary thumbs a touch larger;
+   compact title/meta so excerpt and CTA always fit. */
 @media (min-width: 981px) {
   .hw-home-slot--gems .hw-hidden-gems__panel {
     container: hw-gems / size;
@@ -327,14 +331,15 @@
 
   .hw-hidden-gems__feature {
     display: flex;
-    align-items: center;
+    /* Stretch cover flush: top with thumbs, bottom with CTA row. */
+    align-items: stretch;
     align-self: stretch;
     height: 100%;
     max-height: none;
   }
 
   .hw-hidden-gems__feature-cover {
-    height: min(100%, 15rem);
+    height: 100%;
     max-height: none;
   }
 
@@ -347,7 +352,7 @@
   }
 
   .hw-hidden-gems__thumb {
-    width: 2.5rem;
+    width: 3.15rem;
   }
 
   .hw-hidden-gems__details {
@@ -378,7 +383,7 @@
   }
 
   .hw-hidden-gems__excerpt {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     min-height: calc(2 * 1.42em);
     margin-top: 0.1rem;
     font-size: 0.86rem;
@@ -389,6 +394,7 @@
 
   .hw-hidden-gems__actions {
     flex-wrap: nowrap;
+    flex-shrink: 0;
     gap: 0.6rem;
     margin-top: auto;
     padding-top: 0.35rem;
@@ -406,23 +412,42 @@
     white-space: nowrap;
   }
 
-  /* Short panel (e.g. 1536x864 / 1366x768): tighter thumbs + cover, 3-line excerpt. */
+  /* Short panel (e.g. 1536x864 / 1366x768): slim ~0.75rem inset around the cover, 3-line excerpt. */
   @container hw-gems (max-height: 17.5rem) {
     .hw-hidden-gems__feature-cover {
-      height: min(100%, 13rem);
+      height: 100%;
     }
 
     .hw-hidden-gems__thumb {
-      width: 2.2rem;
+      width: 2.85rem;
     }
 
     .hw-hidden-gems__main {
-      gap: 0.45rem;
+      gap: 0.4rem;
     }
 
     .hw-hidden-gems__excerpt {
       -webkit-line-clamp: 3;
       line-clamp: 3;
+    }
+  }
+
+  /* Narrow panel (e.g. 1280px laptops): trim cover width + CTA row so Read this gem + Story page both stay whole. */
+  @container hw-gems (max-width: 25rem) {
+    .hw-hidden-gems__feature-cover {
+      height: 100%;
+    }
+
+    .hw-hidden-gems__actions {
+      gap: 0.5rem;
+    }
+
+    .hw-hidden-gems__actions .hw-btn {
+      padding: 0 0.7rem;
+    }
+
+    .hw-hidden-gems__more {
+      font-size: 0.78rem;
     }
   }
 
@@ -444,7 +469,7 @@
   /* Extreme fallback: single-line title + smaller thumbs. */
   @container hw-gems (max-height: 13rem) {
     .hw-hidden-gems__thumb {
-      width: 1.9rem;
+      width: 2.5rem;
     }
 
     .hw-hidden-gems__title,
