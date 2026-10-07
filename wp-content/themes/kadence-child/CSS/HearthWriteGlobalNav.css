@@ -123,6 +123,8 @@ body.single-chapter.hw-global-nav-active {
   --hw-nav-text-soft: var(--hw-text-soft, #ead6c2);
   --hw-nav-muted: var(--hw-muted, #b89c84);
   --hw-text-rgb: 255, 244, 232;
+  /* Story gradients must not parallax against fixed chrome canvas */
+  background-attachment: scroll !important;
 }
 
 /* Default pages: warm ivory canvas under nav chrome */

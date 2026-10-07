@@ -6835,3 +6835,28 @@ body.single-story .hw-story-page--quiet-stage .hw-hero-progress,
     min-height: 48px !important;
   }
 }
+
+/* Kill sliding/parallax gradient motion on story pages (static wash only) */
+body.single-story,
+body.single-story.hw-global-nav-active {
+  background-attachment: scroll !important;
+}
+body.single-story .hw-story-page::before,
+body.single-story .hw-hero-bg,
+body.single-story .hw-hero::before,
+body.single-story .hw-hero::after,
+body.single-story .hw-hero-overlay,
+body.single-story .content-bg,
+body.single-story .entry-content-wrap,
+body.single-story .entry-content.single-content {
+  animation: none !important;
+  transition: background 0s, background-position 0s, background-size 0s, filter 0s, opacity 0s, transform 0s !important;
+}
+body.single-story .hw-hero-bg {
+  /* Freeze cover wash — no drift via fixed attachment or animated position */
+  background-attachment: scroll !important;
+  background-position: center 28% !important;
+}
+body.single-story .hw-hero--dye-void .hw-hero-bg {
+  background-position: 0 0 !important;
+}

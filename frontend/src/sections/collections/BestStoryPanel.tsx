@@ -182,7 +182,7 @@ export function BestStoryPanel({
             </div>
             <div className="hw-best-story__actions">
               <Button variant="ghost" size="md" href={story.url} className="hw-best-story__read-more">
-                Read more
+                Read
               </Button>
             </div>
           </div>

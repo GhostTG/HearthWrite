@@ -226,3 +226,14 @@
     transition: none;
   }
 }
+
+/* Keep Want-to-Read bookmark fully visible on shelf list cards */
+.hw-collections-shelves__item .hw-story-card-frame {
+  overflow: visible;
+}
+.hw-collections-shelves__track {
+  overflow-y: visible;
+}
+.hw-collections-shelves__item .hw-story-card__bookmark {
+  z-index: 6;
+}

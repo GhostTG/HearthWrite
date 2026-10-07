@@ -474,3 +474,13 @@
     animation: none;
   }
 }
+
+/* Keep Want-to-Read bookmark fully visible on genre list cards */
+.hw-genre-spotlight__rail-wrap .hw-story-card-frame,
+.hw-genre-spotlight__rail .hw-story-card-frame {
+  overflow: visible;
+}
+.hw-genre-spotlight__rail-wrap .hw-story-card__bookmark,
+.hw-genre-spotlight__rail .hw-story-card__bookmark {
+  z-index: 6;
+}

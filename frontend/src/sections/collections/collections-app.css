@@ -273,7 +273,7 @@
     --hw-collections-fold-bottom: clamp(0.85rem, 1.6vh, 1.5rem);
     --hw-collections-section-gap: clamp(0.45rem, 0.8vw, 0.75rem);
     /* Mid cover scales to leftover fold — keep author/title room without blowing fold */
-    --hw-collections-cover: clamp(8rem, 13vh, 11rem);
+    --hw-collections-cover: clamp(8.25rem, 13.5vh, 11.25rem);
     --hw-collections-panel-pad: clamp(0.75rem, 1vw, 1.1rem);
     --hw-collections-shadow-pad: 0.55rem;
   }
@@ -291,7 +291,7 @@
   .hw-collections-app__fold > .hw-want-to-read {
     flex: 0 0 auto;
     margin-top: 0.15rem;
-    max-height: 34%;
+    max-height: 40%;
   }
 
   .hw-collections-app__mid-wrap {

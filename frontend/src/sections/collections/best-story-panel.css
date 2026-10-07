@@ -222,9 +222,18 @@
   border: 1px solid color-mix(in srgb, var(--hw-text) 35%, var(--hw-border));
   border-radius: var(--hw-radius-sm);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: clamp(0.78rem, 0.72rem + 0.2vw, 0.88rem);
-  padding: 0.6rem 1.1rem;
+  letter-spacing: 0.04em;
+  font-size: clamp(0.72rem, 0.68rem + 0.15vw, 0.82rem);
+  padding: 0.45rem 0.85rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.hw-best-story__actions {
+  overflow: visible;
+  min-height: 0;
 }
 
 .hw-best-story__empty {
@@ -313,5 +322,11 @@
 
   .hw-best-story__excerpt {
     -webkit-line-clamp: 3;
+  }
+
+  .hw-best-story__actions {
+    margin-top: 0.55rem;
+    flex-shrink: 0;
+    overflow: visible;
   }
 }

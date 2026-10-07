@@ -112,3 +112,16 @@
     overflow: hidden;
   }
 }
+
+/* Keep Want-to-Read bookmark fully visible on popular list rows */
+.hw-popular-rank-list__row .hw-rank-list-row-frame {
+  overflow: visible;
+}
+.hw-popular-rank-list__scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+.hw-popular-rank-list__row .hw-rank-list-row__bookmark {
+  z-index: 4;
+}
