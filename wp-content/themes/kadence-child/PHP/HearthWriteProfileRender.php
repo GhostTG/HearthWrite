@@ -42,6 +42,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         if (function_exists('hw_account_is_orphan_author') && hw_account_is_orphan_author($uid) && !$is_self) {
             return '<p class="hw-profile__hint">' . esc_html__('This is a system account for stories kept online after an author left.', 'default') . '</p>';
         }
+        if (function_exists('hw_account_is_imported_author') && hw_account_is_imported_author($uid)) {
+            return hw_profile_render_imported_author_notice($user);
+        }
         $bio = function_exists('hw_profile_get_bio') ? hw_profile_get_bio($uid) : (string) get_user_meta($uid, 'hw_profile_bio', true);
         $digest_on = $is_self && ((string) get_user_meta($uid, 'hw_email_community_digest', true) === '1');
         $commons_trust = function_exists('hw_community_user_rep_total')
@@ -1252,5 +1255,47 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         </div>
         <?php
         return ob_get_clean();
+    }
+}
+
+if (!function_exists('hw_profile_render_imported_author_notice')) {
+    /**
+     * Attribution card for imported / classic authors (not member accounts).
+     * Keeps the byline name and lists their published works; no social,
+     * progression, or member chrome.
+     *
+     * @param WP_User $user
+     */
+    function hw_profile_render_imported_author_notice($user) {
+        $uid = (int) $user->ID;
+        $story_ids = get_posts([
+            'post_type' => 'story',
+            'post_status' => 'publish',
+            'author' => $uid,
+            'posts_per_page' => 50,
+            'orderby' => 'title',
+            'order' => 'ASC',
+            'fields' => 'ids',
+            'no_found_rows' => true,
+        ]);
+        ob_start();
+        ?>
+        <section class="hw-profile__card hw-profile--attribution" data-hw-profile-attribution>
+            <div class="hw-profile__card-head">
+                <h2><?php echo esc_html((string) $user->display_name); ?></h2>
+                <p class="hw-profile__hint">
+                    <?php esc_html_e('Classic author. These public-domain works were imported to Hearthwrite for reading; this is an attribution page, not a member account.', 'default'); ?>
+                </p>
+            </div>
+            <?php if ($story_ids) : ?>
+                <ul class="hw-profile__attribution-works">
+                    <?php foreach ($story_ids as $sid) : ?>
+                        <li><a href="<?php echo esc_url(get_permalink((int) $sid)); ?>"><?php echo esc_html(get_the_title((int) $sid)); ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </section>
+        <?php
+        return (string) ob_get_clean();
     }
 }

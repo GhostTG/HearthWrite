@@ -710,6 +710,9 @@ if (!function_exists('hw_community_list_members')) {
             if ($uid <= 0) {
                 continue;
             }
+            if (function_exists('hw_account_is_attribution_only') && hw_account_is_attribution_only($uid)) {
+                continue;
+            }
             $user = get_userdata($uid);
             if (!$user) {
                 continue;
@@ -1294,15 +1297,22 @@ if (!function_exists('hw_community_run_weekly_digest')) {
             return;
         }
         $since = gmdate('Y-m-d H:i:s', time() - WEEK_IN_SECONDS);
-        $users = get_users([
+        $digest_args = [
             'meta_key' => 'hw_email_community_digest',
             'meta_value' => '1',
             'fields' => ['ID', 'user_email', 'display_name'],
             'number' => 200,
-        ]);
+        ];
+        if (function_exists('hw_account_member_user_query_args')) {
+            $digest_args = hw_account_member_user_query_args($digest_args);
+        }
+        $users = get_users($digest_args);
         foreach ($users as $user) {
             $uid = (int) $user->ID;
             if (empty($user->user_email)) {
+                continue;
+            }
+            if (function_exists('hw_account_is_attribution_only') && hw_account_is_attribution_only($uid)) {
                 continue;
             }
             if (function_exists('hw_account_is_paused') && hw_account_is_paused($uid)) {

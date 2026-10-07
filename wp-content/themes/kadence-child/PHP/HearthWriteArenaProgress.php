@@ -99,12 +99,16 @@ function hw_arena_notify_prompt_live($prompt_id) {
         }
     }
     foreach (['hw_email_community_digest', 'hw_arena_prompt_alerts'] as $meta_key) {
-        $users = get_users([
+        $blast_args = [
             'fields' => 'ID',
             'meta_key' => $meta_key,
             'meta_value' => '1',
             'number' => 200,
-        ]);
+        ];
+        if (function_exists('hw_account_member_user_query_args')) {
+            $blast_args = hw_account_member_user_query_args($blast_args);
+        }
+        $users = get_users($blast_args);
         foreach ((array) $users as $uid) {
             $ids[(int) $uid] = true;
         }
@@ -114,6 +118,9 @@ function hw_arena_notify_prompt_live($prompt_id) {
     $n = 0;
     foreach (array_keys($ids) as $uid) {
         if ($uid <= 0) {
+            continue;
+        }
+        if (function_exists('hw_account_is_attribution_only') && hw_account_is_attribution_only($uid)) {
             continue;
         }
         hw_arena_notify($uid, 'arena_prompt_live', $payload);
