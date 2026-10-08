@@ -426,10 +426,11 @@
     var topProgress = root.querySelector('[data-reader-top-progress], .hw-chapter-progress-chrome');
     if (chrome) {
       chrome.hidden = !on;
-      if (on) {
+      if (on && !isNarrowReaderViewport()) {
         chrome.classList.add('hw-focus-toolbar-visible');
         chrome.classList.remove('hw-focus-toolbar-hidden');
       } else {
+        /* Phone starts hidden: the exit X appears only on upward scroll. */
         chrome.classList.remove('hw-focus-toolbar-visible');
         chrome.classList.add('hw-focus-toolbar-hidden');
       }
@@ -439,8 +440,17 @@
     root.querySelectorAll('[data-hw-distraction-toggle]').forEach(function (btn) {
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    root.querySelectorAll('[data-hw-distraction-exit]').forEach(function (btn) {
+      btn.classList.remove('is-exit-pressed');
+      btn.removeAttribute('data-hw-exit-arm');
+    });
     if (toolSettings) applyReaderWidth(root, toolSettings, null);
     if (on) initFocusToolbarAutoHide(root);
+  }
+
+  /** Phone reader sheet. Desktop distraction-free chrome stays on the wider layout. */
+  function isNarrowReaderViewport() {
+    return !!(window.matchMedia && window.matchMedia('(max-width: 720px)').matches);
   }
 
   function initFocusToolbarAutoHide(root) {
@@ -449,14 +459,15 @@
     chrome._hwFocusToolbarWired = true;
     var lastScrollY = getDocumentScrollY();
     var ticking = false;
+    var PHONE_SCROLL_THRESHOLD = 10;
 
     function showToolbar() {
       chrome.classList.add('hw-focus-toolbar-visible');
       chrome.classList.remove('hw-focus-toolbar-hidden');
     }
 
-    function hideToolbar() {
-      if (getDocumentScrollY() < 100) return;
+    function hideToolbar(force) {
+      if (!force && getDocumentScrollY() < 100) return;
       chrome.classList.add('hw-focus-toolbar-hidden');
       chrome.classList.remove('hw-focus-toolbar-visible');
     }
@@ -467,8 +478,13 @@
       window.requestAnimationFrame(function () {
         var y = getDocumentScrollY();
         var delta = y - lastScrollY;
-        if (y < 100) showToolbar();
-        else if (delta > 8) hideToolbar();
+        if (isNarrowReaderViewport()) {
+          /* Hidden at the top and while scrolling down; reveal on upward scroll. */
+          if (y <= 12) hideToolbar(true);
+          else if (delta <= -PHONE_SCROLL_THRESHOLD) showToolbar();
+          else if (delta >= PHONE_SCROLL_THRESHOLD) hideToolbar(true);
+        } else if (y < 100) showToolbar();
+        else if (delta > 8) hideToolbar(false);
         else if (delta < -8) showToolbar();
         lastScrollY = y;
         ticking = false;
@@ -477,16 +493,33 @@
 
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('mousemove', function (event) {
+      if (isNarrowReaderViewport()) return;
       if (event && event.clientY < 90) showToolbar();
     }, { passive: true });
     window.addEventListener(
       'touchstart',
       function (event) {
+        if (isNarrowReaderViewport()) return;
         var touch = event.touches && event.touches[0];
         if (touch && touch.clientY < 120) showToolbar();
       },
       { passive: true }
     );
+    chrome.addEventListener('pointerdown', function (event) {
+      var exitBtn = event.target && event.target.closest ? event.target.closest('[data-hw-distraction-exit]') : null;
+      if (!exitBtn || !isNarrowReaderViewport()) return;
+      exitBtn.classList.add('is-exit-pressed');
+    });
+    if (window.matchMedia) {
+      var narrowMq = window.matchMedia('(max-width: 720px)');
+      var onNarrowChange = function () {
+        if (!document.body.classList.contains('hw-distraction-free')) return;
+        if (narrowMq.matches) hideToolbar(true);
+        else showToolbar();
+      };
+      if (narrowMq.addEventListener) narrowMq.addEventListener('change', onNarrowChange);
+      else if (narrowMq.addListener) narrowMq.addListener(onNarrowChange);
+    }
   }
 
   function initDistractionMode(root, toolSettings) {
@@ -3381,8 +3414,25 @@
       var distractionToggle = event.target.closest('[data-hw-distraction-toggle]');
       if (distractionToggle) {
         var nextDistraction = !readDistraction();
-        writeDistraction(nextDistraction);
-        applyDistractionMode(root, nextDistraction, toolSettings);
+        function commitDistraction() {
+          writeDistraction(nextDistraction);
+          applyDistractionMode(root, nextDistraction, toolSettings);
+        }
+        /* Phone exit X: same handler, after a short red flash. */
+        var phoneExitFlash = !nextDistraction
+          && distractionToggle.hasAttribute('data-hw-distraction-exit')
+          && isNarrowReaderViewport();
+        if (phoneExitFlash) {
+          if (distractionToggle.getAttribute('data-hw-exit-arm') === '1') return;
+          distractionToggle.setAttribute('data-hw-exit-arm', '1');
+          distractionToggle.classList.add('is-exit-pressed');
+          window.setTimeout(function () {
+            distractionToggle.removeAttribute('data-hw-exit-arm');
+            commitDistraction();
+          }, 140);
+          return;
+        }
+        commitDistraction();
         return;
       }
 

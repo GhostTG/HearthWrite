@@ -2914,6 +2914,11 @@ body.admin-bar .hw-chapter-sidebar--right {
   white-space: nowrap;
 }
 
+/* X is the phone exit glyph (≤720px). Desktop keeps the text label. */
+.hw-reader-focus-exit__icon {
+  display: none;
+}
+
 .hw-reader-focus-quick {
   display: inline-flex;
   gap: 6px;
