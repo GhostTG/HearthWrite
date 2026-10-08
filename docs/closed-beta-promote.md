@@ -18,7 +18,7 @@ After `main` and `develop` exist, treat `pre-market-launch-snapshot` as legacy. 
 1. Land feature work on `develop`. Pull requests are preferred.
 2. Gate on the [pre-launch / before deploy checklist](ops-runbook.md#pre-launch-before-deploy-checklist): `php infra/bin/hw-infra.php drift --ci`, `report`, backup, and `test` as appropriate for the change.
 3. Open a pull request from `develop` into `main`. Merge when the gate is clean and the diff is the one you mean to ship.
-4. Merging into `main` runs [Deploy droplet](../.github/workflows/deploy-droplet.yml): fast-forward `/var/www/hearthwrite` to that commit, then rsync the CI-built Vite bundle into `wp-content/themes/kadence-child/app/` (gitignored, so a git pull does not update island CSS/JS). Re-run from Actions → HearthWrite Deploy Droplet → Run workflow (branch `main`).
+4. Merging into `main` runs [Deploy droplet](../.github/workflows/deploy-droplet.yml): fast-forward `/var/www/hearthwrite` to that commit, rsync the CI-built Vite bundle into `wp-content/themes/kadence-child/app/` (gitignored, so a git pull does not update island CSS/JS), then re-own `wp-content` write dirs (`upgrade`, `plugins`, `uploads`, `themes`, and `cache` / `mu-plugins` when present) to `www-data` so dashboard plugin/theme updates can mkdir. Re-run from Actions → HearthWrite Deploy Droplet → Run workflow (branch `main`). Check **Permissions only** to re-apply that ownership without a Vite rebuild, git fast-forward, or rsync.
 5. On the hoster database, review a dry run, then apply:
 
    ```bash
