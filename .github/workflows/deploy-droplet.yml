@@ -1,12 +1,21 @@
 # Vite writes hashed island CSS/JS to wp-content/themes/kadence-child/app/
 # (outDir, emptyOutDir, gitignored). A git pull on the droplet updates PHP only,
 # so this workflow builds that bundle in CI and rsyncs it after a fast-forward.
+#
+# workflow_dispatch input permissions_only re-applies wp-content ownership
+# without the Vite build, git fast-forward, or rsync.
 name: HearthWrite Deploy Droplet
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      permissions_only:
+        description: 'Permissions only — skip Vite build, git fast-forward, and rsync; re-apply wp-content ownership'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-droplet
@@ -25,6 +34,7 @@ jobs:
 
       # frontend/package.json has no engines field. Node 20 matches infra-browser-smoke.yml.
       - name: Setup Node
+        if: ${{ github.event_name == 'push' || inputs.permissions_only != true }}
         uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -32,10 +42,12 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install frontend dependencies
+        if: ${{ github.event_name == 'push' || inputs.permissions_only != true }}
         working-directory: frontend
         run: npm ci
 
       - name: Build Vite islands
+        if: ${{ github.event_name == 'push' || inputs.permissions_only != true }}
         working-directory: frontend
         run: npm run build
 
@@ -60,6 +72,7 @@ jobs:
           chmod 644 "$HOME/.ssh/known_hosts"
 
       - name: Fast-forward droplet checkout
+        if: ${{ github.event_name == 'push' || inputs.permissions_only != true }}
         env:
           DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
           DROPLET_USER: ${{ secrets.DROPLET_USER }}
@@ -102,6 +115,7 @@ jobs:
           EOF
 
       - name: Rsync Vite app bundle
+        if: ${{ github.event_name == 'push' || inputs.permissions_only != true }}
         env:
           DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
           DROPLET_USER: ${{ secrets.DROPLET_USER }}
@@ -120,7 +134,14 @@ jobs:
             "${src}/" \
             "${DROPLET_USER}@${DROPLET_HOST}:/var/www/hearthwrite/wp-content/themes/kadence-child/app/"
 
-      - name: Fix app directory ownership
+      # Ownership: PHP (www-data) must mkdir wp-content/upgrade/* for dashboard
+      # plugin/theme updates. Git fast-forward and the app rsync run as the SSH
+      # user and must keep working. .git is outside this tree and is not touched.
+      # Root SSH (today's chown of kadence-child/app has no sudo): chown
+      # www-data:www-data, dirs 755, files 644. Root can still fetch/merge/rsync.
+      # Non-root SSH: do not take ownership away from the deploy user. Group
+      # www-data, setgid dirs 2775, files 664 (never 777) so both can write.
+      - name: Fix wp-content write ownership
         env:
           DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
           DROPLET_USER: ${{ secrets.DROPLET_USER }}
@@ -132,10 +153,112 @@ jobs:
             -o BatchMode=yes \
             -o StrictHostKeyChecking=yes \
             "${DROPLET_USER}@${DROPLET_HOST}" \
-            chown -R www-data:www-data /var/www/hearthwrite/wp-content/themes/kadence-child/app
+            bash -s <<'EOF'
+          set -euo pipefail
+          wc=/var/www/hearthwrite/wp-content
+          if [ ! -d "$wc" ]; then
+            echo "Missing ${wc}" >&2
+            exit 1
+          fi
+
+          mkdir -p \
+            "${wc}/upgrade" \
+            "${wc}/upgrade-temp-backup" \
+            "${wc}/uploads" \
+            "${wc}/plugins" \
+            "${wc}/themes"
+
+          targets=(
+            "${wc}/upgrade"
+            "${wc}/upgrade-temp-backup"
+            "${wc}/uploads"
+            "${wc}/plugins"
+            "${wc}/themes"
+          )
+          for extra in cache mu-plugins; do
+            if [ -d "${wc}/${extra}" ]; then
+              targets+=("${wc}/${extra}")
+            fi
+          done
+          # Rsynced bundle. themes/ already includes it; chown it explicitly too.
+          if [ -d "${wc}/themes/kadence-child/app" ]; then
+            targets+=("${wc}/themes/kadence-child/app")
+          fi
+
+          in_web_group() {
+            id -nG | tr ' ' '\n' | grep -qx www-data
+          }
+
+          apply_tree() {
+            local path="$1"
+            if [ "$(id -u)" -eq 0 ]; then
+              chown -R www-data:www-data "$path"
+              find "$path" -type d -exec chmod 755 {} +
+              find "$path" -type f -exec chmod 644 {} +
+              return 0
+            fi
+            if ! in_web_group; then
+              echo "SSH user $(id -un) is not root and is not in group www-data." >&2
+              echo "Refusing to chown ${path} to www-data; the next git fast-forward or rsync would be unable to write it." >&2
+              exit 1
+            fi
+            chgrp -R www-data "$path"
+            find "$path" -type d -exec chmod 2775 {} +
+            find "$path" -type f -exec chmod 664 {} +
+          }
+
+          if [ "$(id -u)" -eq 0 ]; then
+            chown www-data:www-data "$wc"
+            chmod 755 "$wc"
+          else
+            if ! in_web_group; then
+              echo "SSH user $(id -un) is not root and is not in group www-data." >&2
+              exit 1
+            fi
+            chgrp www-data "$wc"
+            chmod 2775 "$wc"
+          fi
+
+          for path in "${targets[@]}"; do
+            apply_tree "$path"
+          done
+
+          probe="${wc}/upgrade/.hw-perm-probe"
+          rm -rf "$probe"
+          exec_probe=0
+          if [ "$(id -u)" -eq 0 ]; then
+            if command -v runuser >/dev/null 2>&1; then
+              runuser -u www-data -- mkdir -- "$probe"
+              runuser -u www-data -- rmdir -- "$probe"
+            else
+              su -s /bin/sh www-data -c 'mkdir -- "$1" && rmdir -- "$1"' _ "$probe"
+            fi
+            exec_probe=1
+          elif sudo -n -u www-data true >/dev/null 2>&1; then
+            sudo -n -u www-data mkdir -- "$probe"
+            sudo -n -u www-data rmdir -- "$probe"
+            exec_probe=1
+          else
+            # No root and no passwordless sudo. Group-write model: upgrade must
+            # be grouped www-data and group-writable. Cannot exec as www-data.
+            perm="$(stat -c '%A' "${wc}/upgrade")"
+            group="$(stat -c '%G' "${wc}/upgrade")"
+            if [ "$group" != "www-data" ] || [ "${perm:5:1}" != "w" ]; then
+              echo "Could not prove www-data can mkdir under ${wc}/upgrade (${group} ${perm})." >&2
+              exit 1
+            fi
+            echo "upgrade is ${group} ${perm}; skipped exec probe (SSH user is not root)"
+          fi
+
+          stat -c '%U:%G %a %n' "$wc" "${targets[@]}"
+          if [ "$exec_probe" -eq 1 ]; then
+            echo "www-data can create directories under ${wc}/upgrade"
+          fi
+          EOF
 
       # Hit the site from the droplet (loopback). Public edge WAF often 403s Actions IPs.
       - name: Smoke homepage and island CSS
+        if: ${{ github.event_name == 'push' || inputs.permissions_only != true }}
         env:
           DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
           DROPLET_USER: ${{ secrets.DROPLET_USER }}
