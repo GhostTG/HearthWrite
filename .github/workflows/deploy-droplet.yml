@@ -134,11 +134,16 @@ jobs:
             "${src}/" \
             "${DROPLET_USER}@${DROPLET_HOST}:/var/www/hearthwrite/wp-content/themes/kadence-child/app/"
 
-      # Ownership: PHP (www-data) must mkdir wp-content/upgrade/* for dashboard
-      # plugin/theme updates. Git fast-forward and the app rsync run as the SSH
-      # user and must keep working. .git is outside this tree and is not touched.
+      # Ownership: PHP (www-data) must mkdir wp-content/upgrade/* and write
+      # wp-content/languages (translation packs) for dashboard plugin/theme
+      # updates. A read-only diagnostics block logs disk, PHP user, ownership,
+      # FS_METHOD, and non-www-data paths before any chown. Git fast-forward
+      # and the app rsync run as the SSH user and must keep working. .git is
+      # outside this tree and is not touched. WordPress core (wp-admin,
+      # wp-includes, and the web root files) is reported only, never chowned.
       # Root SSH (today's chown of kadence-child/app has no sudo): chown
-      # www-data:www-data, dirs 755, files 644. Root can still fetch/merge/rsync.
+      # www-data:www-data, dirs 755, files 644 (never 777). Root can still
+      # fetch/merge/rsync.
       # Non-root SSH: do not take ownership away from the deploy user. Group
       # www-data, setgid dirs 2775, files 664 (never 777) so both can write.
       - name: Fix wp-content write ownership
@@ -161,12 +166,80 @@ jobs:
             exit 1
           fi
 
+          # Paths whose owner is not www-data:www-data. Same predicate before
+          # and after the fix. Missing roots are skipped so an absent languages
+          # dir does not fail the read-only pass.
+          list_non_www_data() {
+            local roots=()
+            local sub
+            for sub in plugins themes languages upgrade upgrade-temp-backup; do
+              if [ -d "${wc}/${sub}" ]; then
+                roots+=("${wc}/${sub}")
+              fi
+            done
+            if [ "${#roots[@]}" -eq 0 ]; then
+              return 0
+            fi
+            find "${roots[@]}" \( ! -user www-data -o ! -group www-data \) -print
+          }
+
+          echo "===== wp-content permission diagnostics (read-only) ====="
+
+          echo "--- disk space (/var/www) ---"
+          df -h /var/www 2>&1 | head -n 50 || true
+          df -i /var/www 2>&1 | head -n 50 || true
+
+          echo "--- php and web server process users ---"
+          ps -eo user=,comm= 2>&1 | grep -Ei 'php|apache|httpd|nginx|lsws' | sort | uniq -c | head -n 50 || true
+
+          echo "--- php-fpm pool user/group ---"
+          grep -nE '^[[:space:]]*(user|group)[[:space:]]*=' /etc/php/*/fpm/pool.d/*.conf 2>&1 | head -n 50 || true
+
+          echo "--- stat core paths (report only; not chowned) ---"
+          stat -c '%U:%G %a %n' \
+            /var/www/hearthwrite \
+            /var/www/hearthwrite/wp-admin \
+            /var/www/hearthwrite/wp-includes \
+            /var/www/hearthwrite/wp-config.php \
+            /var/www/hearthwrite/index.php \
+            /var/www/hearthwrite/wp-content \
+            2>&1 | head -n 50 || true
+
+          echo "--- stat wp-content top-level directories ---"
+          find "$wc" -mindepth 1 -maxdepth 1 -type d -exec stat -c '%U:%G %a %n' {} + 2>&1 | head -n 50 || true
+
+          echo "--- wp-config.php FS_METHOD / FS_CHMOD lines ---"
+          grep -nE "FS_METHOD|FS_CHMOD" /var/www/hearthwrite/wp-config.php 2>&1 | head -n 50 || true
+
+          echo "--- ownership roots ---"
+          {
+            for sub in plugins themes languages upgrade upgrade-temp-backup; do
+              if [ -d "${wc}/${sub}" ]; then
+                echo "present ${wc}/${sub}"
+              else
+                echo "missing ${wc}/${sub}"
+              fi
+            done
+          } 2>&1 | head -n 50 || true
+
+          echo "--- entries not owned by www-data:www-data ---"
+          echo "count:"
+          list_non_www_data 2>/dev/null | wc -l | head -n 50 || true
+          echo "paths:"
+          list_non_www_data 2>&1 | head -n 50 || true
+
+          echo "--- symlinks in plugins and themes ---"
+          find "${wc}/plugins" "${wc}/themes" -type l -print 2>&1 | head -n 50 || true
+
+          echo "===== end permission diagnostics ====="
+
           mkdir -p \
             "${wc}/upgrade" \
             "${wc}/upgrade-temp-backup" \
             "${wc}/uploads" \
             "${wc}/plugins" \
-            "${wc}/themes"
+            "${wc}/themes" \
+            "${wc}/languages"
 
           targets=(
             "${wc}/upgrade"
@@ -174,6 +247,7 @@ jobs:
             "${wc}/uploads"
             "${wc}/plugins"
             "${wc}/themes"
+            "${wc}/languages"
           )
           for extra in cache mu-plugins; do
             if [ -d "${wc}/${extra}" ]; then
@@ -222,6 +296,39 @@ jobs:
           for path in "${targets[@]}"; do
             apply_tree "$path"
           done
+
+          # Non-fatal. Upgrade's mkdir probe does not show a plugin directory
+          # www-data still cannot create files in. Root only; runuser needs it.
+          echo "--- plugin directory write probe ---"
+          if [ "$(id -u)" -eq 0 ] && command -v runuser >/dev/null 2>&1 && [ -d "${wc}/plugins" ]; then
+            probe_checked=0
+            probe_failed=0
+            while IFS= read -r d; do
+              [ -n "$d" ] || continue
+              probe_checked=$((probe_checked + 1))
+              if runuser -u www-data -- touch "$d/.hw-probe" && rm -f "$d/.hw-probe"; then
+                :
+              else
+                probe_failed=$((probe_failed + 1))
+                echo "www-data touch failed: ${d}"
+              fi
+            done < <(find "${wc}/plugins" -mindepth 1 -maxdepth 1 -type d -print || true)
+            echo "plugin write probe: ${probe_failed} failed of ${probe_checked} top-level plugin directories"
+          else
+            echo "plugin write probe skipped (requires root, runuser, and ${wc}/plugins)"
+          fi
+
+          echo "--- non-www-data count after fix ---"
+          after_count="$(list_non_www_data 2>/dev/null | wc -l | tr -d '[:space:]' || true)"
+          if [ "$(id -u)" -eq 0 ]; then
+            echo "non-www-data count after fix: ${after_count:-unknown} (expected 0)"
+            if [ -n "${after_count}" ] && [ "${after_count}" != "0" ]; then
+              echo "remaining paths:"
+              list_non_www_data 2>&1 | head -n 50 || true
+            fi
+          else
+            echo "non-www-data count after fix: ${after_count:-unknown}"
+          fi
 
           probe="${wc}/upgrade/.hw-perm-probe"
           rm -rf "$probe"
