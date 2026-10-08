@@ -88,6 +88,12 @@ jobs:
             bash -s -- "$DEPLOY_SHA" <<'EOF'
           set -euo pipefail
           sha="$1"
+          # Idempotent. The ownership step leaves the repo directory root:www-data,
+          # not www-data, so root can still fast-forward. safe.directory covers a
+          # Git "dubious ownership" refusal if that check still fires.
+          if ! git config --global --get-all safe.directory 2>/dev/null | grep -qx '/var/www/hearthwrite'; then
+            git config --global --add safe.directory /var/www/hearthwrite
+          fi
           cd /var/www/hearthwrite
           git rev-parse --is-inside-work-tree >/dev/null
           export GIT_TERMINAL_PROMPT=0
@@ -134,11 +140,16 @@ jobs:
             "${src}/" \
             "${DROPLET_USER}@${DROPLET_HOST}:/var/www/hearthwrite/wp-content/themes/kadence-child/app/"
 
-      # Ownership: PHP (www-data) must mkdir wp-content/upgrade/* for dashboard
-      # plugin/theme updates. Git fast-forward and the app rsync run as the SSH
-      # user and must keep working. .git is outside this tree and is not touched.
-      # Root SSH (today's chown of kadence-child/app has no sudo): chown
-      # www-data:www-data, dirs 755, files 644. Root can still fetch/merge/rsync.
+      # Diagnostics run first (disk, PHP user, ownership, FS_METHOD, fatals)
+      # so the log shows the before state. Then, as root: www-data must be able
+      # to write WordPress core and all of wp-content for dashboard updates.
+      # chown -R www-data:www-data on wp-admin, wp-includes, and wp-content;
+      # dirs 755, files 644 (never 777). Root core files (index.php, xmlrpc.php,
+      # license.txt, readme.html, wp-*.php) become www-data:www-data 644,
+      # except wp-config.php. The repo directory itself is root:www-data 2775
+      # so root can still git fast-forward. www-data must not own the repo
+      # root, or Git rejects it as dubious ownership. .git, wp-config.php,
+      # infra/, frontend/, docs/, tools/, and vendor/ are not touched.
       # Non-root SSH: do not take ownership away from the deploy user. Group
       # www-data, setgid dirs 2775, files 664 (never 777) so both can write.
       - name: Fix wp-content write ownership
@@ -155,18 +166,183 @@ jobs:
             "${DROPLET_USER}@${DROPLET_HOST}" \
             bash -s <<'EOF'
           set -euo pipefail
+          hw=/var/www/hearthwrite
           wc=/var/www/hearthwrite/wp-content
           if [ ! -d "$wc" ]; then
             echo "Missing ${wc}" >&2
             exit 1
           fi
 
+          # Paths whose owner is not www-data:www-data. Same predicate before
+          # and after the fix. Missing roots are skipped so an absent languages
+          # dir does not fail the read-only pass.
+          list_non_www_data() {
+            local roots=()
+            local sub
+            for sub in plugins themes languages upgrade upgrade-temp-backup; do
+              if [ -d "${wc}/${sub}" ]; then
+                roots+=("${wc}/${sub}")
+              fi
+            done
+            if [ "${#roots[@]}" -eq 0 ]; then
+              return 0
+            fi
+            find "${roots[@]}" \( ! -user www-data -o ! -group www-data \) -print
+          }
+
+          # Core paths plus wp-content. Never wp-config.php, the repo root,
+          # .git, infra, frontend, docs, tools, or vendor.
+          append_write_check_paths() {
+            local -n _dest=$1
+            local -n _missing=$2
+            local p
+            for p in \
+              "${hw}/wp-admin" \
+              "${hw}/wp-includes" \
+              "${hw}/wp-content" \
+              "${hw}/index.php" \
+              "${hw}/xmlrpc.php" \
+              "${hw}/license.txt" \
+              "${hw}/readme.html"
+            do
+              if [ -e "$p" ] || [ -L "$p" ]; then
+                _dest+=("$p")
+              else
+                _missing+=("missing ${p}")
+              fi
+            done
+            # Do not save/restore via $(shopt -p): under set -e that assignment
+            # exits the script when namerefs are in scope (bash 5.2).
+            shopt -s nullglob
+            for p in "${hw}"/wp-*.php; do
+              if [ "$(basename "$p")" = "wp-config.php" ]; then
+                continue
+              fi
+              _dest+=("$p")
+            done
+            shopt -u nullglob
+          }
+
+          echo "===== wp-content permission diagnostics (read-only) ====="
+
+          echo "--- disk space (/var/www) ---"
+          df -h /var/www 2>&1 | head -n 50 || true
+          df -i /var/www 2>&1 | head -n 50 || true
+
+          echo "--- php and web server process users ---"
+          ps -eo user=,comm= 2>&1 | grep -Ei 'php|apache|httpd|nginx|lsws' | sort | uniq -c | head -n 50 || true
+
+          echo "--- php-fpm pool user/group ---"
+          grep -nE '^[[:space:]]*(user|group)[[:space:]]*=' /etc/php/*/fpm/pool.d/*.conf 2>&1 | head -n 50 || true
+
+          echo "--- stat core paths (report only; not chowned) ---"
+          stat -c '%U:%G %a %n' \
+            /var/www/hearthwrite \
+            /var/www/hearthwrite/wp-admin \
+            /var/www/hearthwrite/wp-includes \
+            /var/www/hearthwrite/wp-config.php \
+            /var/www/hearthwrite/index.php \
+            /var/www/hearthwrite/wp-content \
+            2>&1 | head -n 50 || true
+
+          echo "--- stat wp-content top-level directories ---"
+          find "$wc" -mindepth 1 -maxdepth 1 -type d -exec stat -c '%U:%G %a %n' {} + 2>&1 | head -n 50 || true
+
+          echo "--- wp-config.php FS_METHOD / FS_CHMOD lines ---"
+          grep -nE "FS_METHOD|FS_CHMOD" /var/www/hearthwrite/wp-config.php 2>&1 | head -n 50 || true
+
+          echo "--- ownership roots ---"
+          {
+            for sub in plugins themes languages upgrade upgrade-temp-backup; do
+              if [ -d "${wc}/${sub}" ]; then
+                echo "present ${wc}/${sub}"
+              else
+                echo "missing ${wc}/${sub}"
+              fi
+            done
+          } 2>&1 | head -n 50 || true
+
+          echo "--- entries not owned by www-data:www-data ---"
+          echo "count:"
+          list_non_www_data 2>/dev/null | wc -l | head -n 50 || true
+          echo "paths:"
+          list_non_www_data 2>&1 | head -n 50 || true
+
+          echo "--- symlinks in plugins and themes ---"
+          find "${wc}/plugins" "${wc}/themes" -type l -print 2>&1 | head -n 50 || true
+
+          echo "--- stat file.php and version.php (report only) ---"
+          stat -c '%U:%G %a %n' \
+            /var/www/hearthwrite/wp-admin/includes/file.php \
+            /var/www/hearthwrite/wp-includes/version.php \
+            2>&1 | head -n 50 || true
+
+          # Before state. wp-config.php is omitted (wp-*.php would include it).
+          # find ! -writable is access(W_OK) as www-data: a 644 file owned by
+          # www-data is writable; the same mode owned by someone else is not.
+          echo "--- entries not writable by www-data (wp-config.php excluded) ---"
+          nw_paths=()
+          nw_missing=()
+          append_write_check_paths nw_paths nw_missing
+          if [ "${#nw_missing[@]}" -gt 0 ]; then
+            printf '%s\n' "${nw_missing[@]}" | head -n 50 || true
+          fi
+          if [ "$(id -u)" -ne 0 ] || ! command -v runuser >/dev/null 2>&1; then
+            echo "skipped not-writable scan (requires root and runuser)"
+          elif [ "${#nw_paths[@]}" -eq 0 ]; then
+            echo "count:"
+            echo "0"
+          else
+            echo "count:"
+            runuser -u www-data -- find "${nw_paths[@]}" ! -writable -print 2>/dev/null | wc -l | head -n 50 || true
+            echo "paths:"
+            runuser -u www-data -- find "${nw_paths[@]}" ! -writable -print 2>&1 | head -n 50 || true
+          fi
+
+          # Last matching fatals only. Truncated so a stack trace cannot fill the log.
+          # Looking for failures on wp-admin/user-edit.php or profile.php.
+          echo "--- PHP Fatal / Uncaught (last 20 matching lines) ---"
+          fatal_logs=()
+          if [ -f "${hw}/wp-content/debug.log" ]; then
+            fatal_logs+=("${hw}/wp-content/debug.log")
+          else
+            echo "missing ${hw}/wp-content/debug.log"
+          fi
+          shopt -s nullglob
+          php_fpm_logs=(/var/log/php*-fpm.log)
+          shopt -u nullglob
+          if [ "${#php_fpm_logs[@]}" -eq 0 ]; then
+            echo "missing /var/log/php*-fpm.log"
+          else
+            for f in "${php_fpm_logs[@]}"; do
+              if [ -f "$f" ]; then
+                fatal_logs+=("$f")
+              fi
+            done
+          fi
+          for f in /var/log/nginx/error.log /var/log/apache2/error.log; do
+            if [ -f "$f" ]; then
+              fatal_logs+=("$f")
+            else
+              echo "missing ${f}"
+            fi
+          done
+          if [ "${#fatal_logs[@]}" -gt 0 ]; then
+            for f in "${fatal_logs[@]}"; do
+              echo "--- ${f} ---"
+              grep -E 'PHP Fatal|Uncaught' "$f" 2>&1 | tail -n 20 | cut -c1-400 || true
+            done
+          fi
+
+          echo "===== end permission diagnostics ====="
+
           mkdir -p \
             "${wc}/upgrade" \
             "${wc}/upgrade-temp-backup" \
             "${wc}/uploads" \
             "${wc}/plugins" \
-            "${wc}/themes"
+            "${wc}/themes" \
+            "${wc}/languages"
 
           targets=(
             "${wc}/upgrade"
@@ -174,6 +350,7 @@ jobs:
             "${wc}/uploads"
             "${wc}/plugins"
             "${wc}/themes"
+            "${wc}/languages"
           )
           for extra in cache mu-plugins; do
             if [ -d "${wc}/${extra}" ]; then
@@ -208,8 +385,63 @@ jobs:
           }
 
           if [ "$(id -u)" -eq 0 ]; then
-            chown www-data:www-data "$wc"
-            chmod 755 "$wc"
+            own_tree() {
+              local path="$1"
+              chown -R www-data:www-data "$path"
+              find "$path" -type d -exec chmod 755 {} +
+              find "$path" -type f -exec chmod 644 {} +
+            }
+            own_core_file() {
+              local f="$1"
+              if [ -L "$f" ]; then
+                chown -h www-data:www-data "$f"
+                echo "symlink left unfollowed: ${f}"
+                return 0
+              fi
+              if [ ! -e "$f" ]; then
+                echo "missing core file ${f}"
+                return 0
+              fi
+              chown www-data:www-data "$f"
+              chmod 644 "$f"
+            }
+
+            own_tree "${hw}/wp-admin"
+            own_tree "${hw}/wp-includes"
+            # All of wp-content, not only the write-subdir list.
+            own_tree "$wc"
+
+            for f in \
+              "${hw}/index.php" \
+              "${hw}/xmlrpc.php" \
+              "${hw}/license.txt" \
+              "${hw}/readme.html"
+            do
+              own_core_file "$f"
+            done
+            shopt -s nullglob
+            for f in "${hw}"/wp-*.php; do
+              if [ "$(basename "$f")" = "wp-config.php" ]; then
+                continue
+              fi
+              own_core_file "$f"
+            done
+            shopt -u nullglob
+
+            # Directory only. Not -R, and not www-data: a www-data-owned repo
+            # root makes root's git fast-forward fail as dubious ownership.
+            # Leaves .git, wp-config.php, infra/, frontend/, docs/, tools/, vendor/.
+            chown root:www-data "$hw"
+            chmod 2775 "$hw"
+
+            echo "--- stat after fix ---"
+            after_stat=( "$hw" "${hw}/wp-admin" "${hw}/wp-includes" "${hw}/index.php" "$wc" )
+            for extra in wp-config.php .git infra frontend docs tools vendor; do
+              if [ -e "${hw}/${extra}" ] || [ -L "${hw}/${extra}" ]; then
+                after_stat+=("${hw}/${extra}")
+              fi
+            done
+            stat -c '%U:%G %a %n' "${after_stat[@]}" 2>&1 | head -n 50 || true
           else
             if ! in_web_group; then
               echo "SSH user $(id -un) is not root and is not in group www-data." >&2
@@ -217,11 +449,64 @@ jobs:
             fi
             chgrp www-data "$wc"
             chmod 2775 "$wc"
+            for path in "${targets[@]}"; do
+              apply_tree "$path"
+            done
           fi
 
-          for path in "${targets[@]}"; do
-            apply_tree "$path"
-          done
+          # Non-fatal. Upgrade's mkdir probe does not show a plugin directory
+          # www-data still cannot create files in. Root only; runuser needs it.
+          echo "--- plugin directory write probe ---"
+          if [ "$(id -u)" -eq 0 ] && command -v runuser >/dev/null 2>&1 && [ -d "${wc}/plugins" ]; then
+            probe_checked=0
+            probe_failed=0
+            while IFS= read -r d; do
+              [ -n "$d" ] || continue
+              probe_checked=$((probe_checked + 1))
+              if runuser -u www-data -- touch "$d/.hw-probe" && rm -f "$d/.hw-probe"; then
+                :
+              else
+                probe_failed=$((probe_failed + 1))
+                echo "www-data touch failed: ${d}"
+              fi
+            done < <(find "${wc}/plugins" -mindepth 1 -maxdepth 1 -type d -print || true)
+            echo "plugin write probe: ${probe_failed} failed of ${probe_checked} top-level plugin directories"
+          else
+            echo "plugin write probe skipped (requires root, runuser, and ${wc}/plugins)"
+          fi
+
+          echo "--- non-www-data count after fix ---"
+          after_count="$(list_non_www_data 2>/dev/null | wc -l | tr -d '[:space:]' || true)"
+          if [ "$(id -u)" -eq 0 ]; then
+            echo "non-www-data count after fix: ${after_count:-unknown} (expected 0)"
+            if [ -n "${after_count}" ] && [ "${after_count}" != "0" ]; then
+              echo "remaining paths:"
+              list_non_www_data 2>&1 | head -n 50 || true
+            fi
+          else
+            echo "non-www-data count after fix: ${after_count:-unknown}"
+          fi
+
+          echo "--- not writable by www-data after fix ---"
+          if [ "$(id -u)" -eq 0 ] && command -v runuser >/dev/null 2>&1; then
+            post_paths=()
+            post_missing=()
+            append_write_check_paths post_paths post_missing
+            if [ "${#post_paths[@]}" -eq 0 ]; then
+              echo "not-writable count after fix: unknown (expected 0)"
+              echo "WARN not-writable count after fix is unknown, expected 0"
+            else
+              post_count="$(runuser -u www-data -- find "${post_paths[@]}" ! -writable -print 2>/dev/null | wc -l | tr -d '[:space:]' || true)"
+              echo "not-writable count after fix: ${post_count:-unknown} (expected 0)"
+              if [ "${post_count:-}" != "0" ]; then
+                echo "WARN not-writable count after fix is ${post_count:-unknown}, expected 0"
+                echo "remaining paths:"
+                runuser -u www-data -- find "${post_paths[@]}" ! -writable -print 2>&1 | head -n 50 || true
+              fi
+            fi
+          else
+            echo "skipped not-writable recheck (requires root and runuser)"
+          fi
 
           probe="${wc}/upgrade/.hw-perm-probe"
           rm -rf "$probe"
