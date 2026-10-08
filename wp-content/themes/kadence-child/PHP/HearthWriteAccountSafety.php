@@ -841,12 +841,92 @@ add_filter('the_author', static function ($name) {
     return $name;
 });
 
-add_filter('author_link', static function ($link, $author_id) {
-    if (function_exists('hw_account_is_orphan_author') && hw_account_is_orphan_author((int) $author_id)) {
-        return home_url('/');
+/* --- Author URLs: HearthWrite profile, not the WP author archive -------- */
+
+if (!function_exists('hw_account_author_front_url')) {
+    /**
+     * Public URL for a user. Real members use the HearthWrite profile
+     * (`/profile/?user=ID` via hw_profile_url_for_user). Attribution-only
+     * accounts — imported classics (`hw_author_kind=imported`) and the
+     * deleted-account orphan ("Former author") — stay on the home URL.
+     *
+     * @param int    $author_id
+     * @param string $fallback  Used only when the profile helper is unavailable.
+     * @return string
+     */
+    function hw_account_author_front_url($author_id, $fallback = ''): string {
+        $author_id = absint($author_id);
+        if ($author_id <= 0 || hw_account_is_attribution_only($author_id)) {
+            return home_url('/');
+        }
+        if (function_exists('hw_profile_url_for_user')) {
+            return (string) hw_profile_url_for_user($author_id);
+        }
+        return $fallback !== '' ? (string) $fallback : home_url('/');
     }
-    return $link;
+}
+
+add_filter('author_link', static function ($link, $author_id) {
+    return hw_account_author_front_url((int) $author_id, (string) $link);
 }, 10, 2);
+
+add_filter('user_row_actions', static function ($actions, $user_object) {
+    if (!is_array($actions) || !($user_object instanceof WP_User)) {
+        return $actions;
+    }
+    $url = hw_account_author_front_url((int) $user_object->ID);
+    $actions['view'] = sprintf(
+        '<a href="%s" aria-label="%s">%s</a>',
+        esc_url($url),
+        esc_attr(sprintf(
+            /* translators: %s: User display name. */
+            __('View profile: %s', 'default'),
+            $user_object->display_name
+        )),
+        esc_html__('View', 'default')
+    );
+    return $actions;
+}, 10, 2);
+
+if (!function_exists('hw_account_redirect_author_archive')) {
+    /**
+     * Pretty author archives (`/author/<slug>/`) are unused. 301 them to the
+     * HearthWrite profile, or home when the user is missing or attribution-only.
+     *
+     * `?author=N` probes are already 301'd home by hw_security_block_author_enum()
+     * on template_redirect priority 0, before this runs.
+     */
+    function hw_account_redirect_author_archive() {
+        if (is_admin() || wp_doing_ajax() || wp_doing_cron()) {
+            return;
+        }
+        if (defined('REST_REQUEST') && REST_REQUEST) {
+            return;
+        }
+        if (!is_author()) {
+            return;
+        }
+        $author_id = (int) get_queried_object_id();
+        if ($author_id <= 0) {
+            $author_id = absint(get_query_var('author'));
+        }
+        if ($author_id <= 0) {
+            $slug = sanitize_title((string) get_query_var('author_name'));
+            if ($slug !== '') {
+                $user = get_user_by('slug', $slug);
+                if ($user instanceof WP_User) {
+                    $author_id = (int) $user->ID;
+                }
+            }
+        }
+        $target = $author_id > 0
+            ? hw_account_author_front_url($author_id)
+            : home_url('/');
+        wp_safe_redirect($target, 301);
+        exit;
+    }
+}
+add_action('template_redirect', 'hw_account_redirect_author_archive', 1);
 
 if (!function_exists('hw_account_schedule_cron')) {
     function hw_account_schedule_cron() {
