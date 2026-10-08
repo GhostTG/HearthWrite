@@ -137,8 +137,9 @@ jobs:
       # Ownership: PHP (www-data) must mkdir wp-content/upgrade/* and write
       # wp-content/languages (translation packs) for dashboard plugin/theme
       # updates. A read-only diagnostics block logs disk, PHP user, ownership,
-      # FS_METHOD, non-www-data paths, and paths not writable by www-data
-      # before any chown. Git fast-forward and the app rsync run as the SSH
+      # FS_METHOD, non-www-data paths, paths not writable by www-data, and
+      # the last PHP Fatal / Uncaught lines before any chown. Git fast-forward
+      # and the app rsync run as the SSH
       # user and must keep working. .git is outside this tree and is not
       # touched. WordPress core (wp-admin, wp-includes, root core files,
       # wp-config.php, and the repo root) is reported only, never chowned
@@ -282,6 +283,41 @@ jobs:
             runuser -u www-data -- find "${nw_paths[@]}" ! -writable -print 2>/dev/null | wc -l | head -n 50 || true
             echo "paths:"
             runuser -u www-data -- find "${nw_paths[@]}" ! -writable -print 2>&1 | head -n 50 || true
+          fi
+
+          # Last matching fatals only. Truncated so a stack trace cannot fill the log.
+          # Looking for failures on wp-admin/user-edit.php or profile.php.
+          echo "--- PHP Fatal / Uncaught (last 20 matching lines) ---"
+          fatal_logs=()
+          if [ -f "${hw}/wp-content/debug.log" ]; then
+            fatal_logs+=("${hw}/wp-content/debug.log")
+          else
+            echo "missing ${hw}/wp-content/debug.log"
+          fi
+          shopt -s nullglob
+          php_fpm_logs=(/var/log/php*-fpm.log)
+          shopt -u nullglob
+          if [ "${#php_fpm_logs[@]}" -eq 0 ]; then
+            echo "missing /var/log/php*-fpm.log"
+          else
+            for f in "${php_fpm_logs[@]}"; do
+              if [ -f "$f" ]; then
+                fatal_logs+=("$f")
+              fi
+            done
+          fi
+          for f in /var/log/nginx/error.log /var/log/apache2/error.log; do
+            if [ -f "$f" ]; then
+              fatal_logs+=("$f")
+            else
+              echo "missing ${f}"
+            fi
+          done
+          if [ "${#fatal_logs[@]}" -gt 0 ]; then
+            for f in "${fatal_logs[@]}"; do
+              echo "--- ${f} ---"
+              grep -E 'PHP Fatal|Uncaught' "$f" 2>&1 | tail -n 20 | cut -c1-400 || true
+            done
           fi
 
           echo "===== end permission diagnostics ====="
