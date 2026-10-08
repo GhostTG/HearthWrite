@@ -137,10 +137,12 @@ jobs:
       # Ownership: PHP (www-data) must mkdir wp-content/upgrade/* and write
       # wp-content/languages (translation packs) for dashboard plugin/theme
       # updates. A read-only diagnostics block logs disk, PHP user, ownership,
-      # FS_METHOD, and non-www-data paths before any chown. Git fast-forward
-      # and the app rsync run as the SSH user and must keep working. .git is
-      # outside this tree and is not touched. WordPress core (wp-admin,
-      # wp-includes, and the web root files) is reported only, never chowned.
+      # FS_METHOD, non-www-data paths, and paths not writable by www-data
+      # before any chown. Git fast-forward and the app rsync run as the SSH
+      # user and must keep working. .git is outside this tree and is not
+      # touched. WordPress core (wp-admin, wp-includes, root core files,
+      # wp-config.php, and the repo root) is reported only, never chowned
+      # or chmodded.
       # Root SSH (today's chown of kadence-child/app has no sudo): chown
       # www-data:www-data, dirs 755, files 644 (never 777). Root can still
       # fetch/merge/rsync.
@@ -230,6 +232,57 @@ jobs:
 
           echo "--- symlinks in plugins and themes ---"
           find "${wc}/plugins" "${wc}/themes" -type l -print 2>&1 | head -n 50 || true
+
+          echo "--- stat file.php and version.php (report only) ---"
+          stat -c '%U:%G %a %n' \
+            /var/www/hearthwrite/wp-admin/includes/file.php \
+            /var/www/hearthwrite/wp-includes/version.php \
+            2>&1 | head -n 50 || true
+
+          # Detection only. Do not chown or chmod these paths. wp-config.php is
+          # omitted on purpose (wp-*.php would otherwise include it).
+          # find ! -writable is access(W_OK): mode 644 matches even if www-data owns the file.
+          echo "--- entries not writable by www-data (wp-config.php excluded) ---"
+          hw=/var/www/hearthwrite
+          nw_paths=()
+          nw_missing=()
+          for p in \
+            "${hw}/wp-admin" \
+            "${hw}/wp-includes" \
+            "${hw}/wp-content" \
+            "${hw}/index.php" \
+            "${hw}/xmlrpc.php" \
+            "${hw}/license.txt" \
+            "${hw}/readme.html"
+          do
+            if [ -e "$p" ] || [ -L "$p" ]; then
+              nw_paths+=("$p")
+            else
+              nw_missing+=("missing ${p}")
+            fi
+          done
+          shopt -s nullglob
+          for p in "${hw}"/wp-*.php; do
+            if [ "$(basename "$p")" = "wp-config.php" ]; then
+              continue
+            fi
+            nw_paths+=("$p")
+          done
+          shopt -u nullglob
+          if [ "${#nw_missing[@]}" -gt 0 ]; then
+            printf '%s\n' "${nw_missing[@]}" | head -n 50 || true
+          fi
+          if [ "$(id -u)" -ne 0 ] || ! command -v runuser >/dev/null 2>&1; then
+            echo "skipped not-writable scan (requires root and runuser)"
+          elif [ "${#nw_paths[@]}" -eq 0 ]; then
+            echo "count:"
+            echo "0"
+          else
+            echo "count:"
+            runuser -u www-data -- find "${nw_paths[@]}" ! -writable -print 2>/dev/null | wc -l | head -n 50 || true
+            echo "paths:"
+            runuser -u www-data -- find "${nw_paths[@]}" ! -writable -print 2>&1 | head -n 50 || true
+          fi
 
           echo "===== end permission diagnostics ====="
 
