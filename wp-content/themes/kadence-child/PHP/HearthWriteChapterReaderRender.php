@@ -369,7 +369,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
             </button>
         </div>
         <div class="hw-reader-focus-chrome" data-hw-focus-chrome data-hw-focus-toolbar hidden>
-            <button type="button" class="hw-reader-focus-exit" data-hw-distraction-toggle data-hw-distraction-exit aria-label="<?php echo esc_attr__('Exit distraction-free mode', 'default'); ?>"><?php echo esc_html__('Exit', 'default'); ?></button>
+            <button type="button" class="hw-reader-focus-exit" data-hw-distraction-toggle data-hw-distraction-exit aria-label="<?php echo esc_attr__('Exit distraction-free mode', 'default'); ?>"><span class="hw-reader-focus-exit__label"><?php echo esc_html__('Exit', 'default'); ?></span><svg class="hw-reader-focus-exit__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
             <div class="hw-reader-focus-toolbar" role="toolbar" aria-label="<?php echo esc_attr__('Quick reading controls', 'default'); ?>">
                 <div class="hw-reader-focus-group" role="group" aria-label="<?php echo esc_attr__('Font size', 'default'); ?>">
                     <button type="button" class="hw-reader-focus-quick-btn" data-hw-focus-font-down title="<?php echo esc_attr__('Smaller text', 'default'); ?>">A-</button>
