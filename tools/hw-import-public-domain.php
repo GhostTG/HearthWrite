@@ -771,6 +771,20 @@ function hw_pd_author_user($author_name) {
     $existing = username_exists($slug);
     if ($existing) {
         hw_pd_author_user_backdate((int) $existing);
+        // Only re-tag accounts this importer made (or already tagged) so a
+        // real member who happens to own the slug is never locked out.
+        $existing_user = get_userdata((int) $existing);
+        $looks_imported = $existing_user && (
+            (function_exists('hw_account_email_is_imported_author_domain')
+                && hw_account_email_is_imported_author_domain($existing_user->user_email))
+            || substr(strtolower((string) $existing_user->user_email), -strlen('@publicdomain.local')) === '@publicdomain.local'
+            || (string) get_user_meta((int) $existing, 'hw_author_kind', true) === 'imported'
+        );
+        if ($looks_imported) {
+            hw_pd_mark_imported_author((int) $existing);
+        } else {
+            hw_pd_log('  ! author username ' . $slug . ' belongs to a non-imported account; attributing without re-tagging.');
+        }
         $cache[$slug] = (int) $existing;
         return $cache[$slug];
     }
@@ -788,8 +802,37 @@ function hw_pd_author_user($author_name) {
         return 0;
     }
     hw_pd_author_user_backdate((int) $uid);
+    hw_pd_mark_imported_author((int) $uid);
     $cache[$slug] = (int) $uid;
     return (int) $uid;
+}
+
+/**
+ * Tag an attribution account as imported (meta hw_author_kind=imported,
+ * hw_imported_source=gutenberg, capability-less hw_imported_author role) so it
+ * is hidden from member lists and can never sign in. Never changes password,
+ * display name, or post_author.
+ */
+function hw_pd_mark_imported_author($user_id) {
+    $user_id = (int) $user_id;
+    if ($user_id <= 0) {
+        return;
+    }
+    if (function_exists('hw_account_mark_imported_author')) {
+        hw_account_mark_imported_author($user_id, 'gutenberg');
+        return;
+    }
+    // Theme helper unavailable: write the same markers directly.
+    $user = get_userdata($user_id);
+    if (!$user || user_can($user, 'manage_options') || user_can($user, 'edit_others_posts')) {
+        return;
+    }
+    update_user_meta($user_id, 'hw_author_kind', 'imported');
+    update_user_meta($user_id, 'hw_imported_source', 'gutenberg');
+    if (!get_role('hw_imported_author')) {
+        add_role('hw_imported_author', 'Imported author (attribution only)', []);
+    }
+    $user->set_role('hw_imported_author');
 }
 
 /**
