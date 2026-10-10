@@ -1,0 +1,42 @@
+---
+description: The Room design direction — one lamp, objects over cards, CSS/SVG only, behind the hw-room flag. Use when implementing or revising Room UI, or when this rule is @-mentioned.
+globs: frontend/src/**,wp-content/themes/kadence-child/**
+alwaysApply: false
+---
+
+# The Room
+
+Source of truth: `docs/design/room/HEARTHWRITE-DESIGN-ARCHITECTURE.md`. Page plan: `docs/design/room/PAGE-REDESIGN-PLAN.md`. Prompts: `docs/design/room/prompts/`.
+
+The Room is a place, not a feed. One lamp lights every page. Books, notes, tickets, and plaques are objects in a scene. The reader is the quietest room. Geometry is CSS, SVG, and type. Ship only behind the `hw-room` flag (`html[data-hw-room="1"]`, body class `hw-room`). Flag off leaves current pages unchanged.
+
+- **One lamp.** Glow, shadow, vignette, and highlight come from `--hw-lamp` and `--hw-lamp-*`. No decorative glow without that source.
+- **Objects over cards.** Book, Shelf, Paper, Ticket, Plaque, Ribbon, Coals/Lamp. A new card style needs a new object justification.
+- **No generated art.** No illustrations, raster art, photo textures, or Recraft. Grain is `feTurbulence` or a CSS gradient.
+- **CSS/SVG only.** No site-wide WebGL or canvas.
+- **Do not copy Quibble's expanding card** (a card that expands sideways into a detail panel).
+- **Shelf reveal is pull and bookplate.** The book moves toward the viewer. A paper bookplate hangs below the rail. Touch opens the Flyleaf sheet.
+- **Packs.** ember, cinder, midnight, and parchment are all supported from the start. Surfaces stay `--hw-*` / `--hw-fe-*`. The room layer only adds `--hw-room-*` and `--hw-lamp-*`.
+- **Time of day is the default**, with a light/dark override (Lamp: Auto / Day / Dusk / Night).
+- **Tokens only.** No hex and no one-off font-size in `islands/`. Order is tokens, then primitives, then components, then sections.
+- **Flag.** Legacy CSS that would fight the room gets `:not(.hw-room)` in the same change. Flag off is not a restyle.
+- **Occupancy.** Real content is an object. Empty slots are Vessels. Never fake books, members, or tickets. Procedural covers are only a fallback for a real story with no cover.
+- **Wisps only.** No other currency in new UI.
+- **Static-first.** Motion can be removed without losing information (`prefers-reduced-motion`, `data-hw-fx`). §5.6 budgets are acceptance criteria.
+- **One paint owner.** React hubs stay React. PHP surfaces reuse the same class names. Do not re-implement PHP write paths in React.
+- **Contracts.** Shortcodes, AJAX actions, nonces, and REST routes stay. Additive keys only, listed in architecture §8.4.
+- **Port geometry, not the Python.** `docs/design/room/assets/snippets/reference/` produced the mock-ups. Implement §4–§5.
+
+## Resolved decisions (Tre, 2026-10-10)
+
+These override any `[DECISION NEEDED]` or `[ASSUMPTION]` still printed in architecture §0.2 and in `PAGE-REDESIGN-PLAN.md`.
+
+1. **Default look.** Time of day sets the scheme (Day = ivory, Dusk/Night = dark). Users override with the existing light/dark controls, exposed as Lamp: Auto / Day / Dusk / Night.
+2. **Paper objects** (notes, bookplates, catalog cards, tickets) are allowed as flat scene objects. The parchment and wax-seal ban still applies to UI chrome.
+3. **Font.** Self-host Cormorant Garamond (2 weights, subset) for italic accents. Fall back to Lora Italic if it cannot be installed.
+4. **Theme packs.** All four packs ship in Phase 0. Acceptance includes pack × time × page (4 × 3 × 6 key pages) with contrast probes. Do not stage packs.
+5. **Per-story Mood** stays an optional later phase.
+
+## Phase 0 note — precedence file is not edited here
+
+**Do not edit `Hearthwrite-Design-Precedence.mdc` in the handoff.** Tre approved amending it in Phase 0: ivory by day, evening scheme by time of day, under pack ember, when the Room flag is on. Until that amendment lands, the always-on precedence rule still locks warm ivory as the default hub chrome. If a Room task and that file disagree, stop and report the conflict unless the task is the Phase 0 precedence edit itself.

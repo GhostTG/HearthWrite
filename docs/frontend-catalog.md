@@ -4,6 +4,8 @@ Human index of tokens, type, theme packs, components, sections, and DTOs. Storyb
 
 Architecture and flags: [`frontend-architecture.md`](frontend-architecture.md). PHP token names stay aligned with [`css-system.md`](css-system.md).
 
+Room design handoff (not a catalog token group yet): [The Room](design/room/README.md).
+
 ## Token groups
 
 New CSS variables must join a group or they do not ship. Hex lives only in token/theme files.
