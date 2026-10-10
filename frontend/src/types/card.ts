@@ -9,6 +9,7 @@ export type CardDTO = {
   rating: number;
   readers: number;
   views: number;
+  /** Hover blurb — story hook (`hw_story_subtitle`), not full synopsis. */
   excerpt: string;
   /** All genre labels when hydrated for featured surfaces. */
   genres?: string[];

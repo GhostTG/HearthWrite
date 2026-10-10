@@ -112,7 +112,7 @@ Hearthwrite runs a **two-currency** wallet on the shared append-only ledger (`hw
 
 Logged-in **global nav** shows both balances in one chip: flame icon = Embers, ascending soft motes (`wisp` icon) = Wisps — linking to Profile → Progress.
 
-Peer **Wisp and Ember transfers** live on the Wallet (and Progress still exposes Wisps): look up a username, confirm identity (avatar + meta), accept a finality ToS, then send. Embers are listed first (warm/red); Wisps second (cool/blue). Wisps transfer 1:1 on the soft ledger. Embers take a platform peer-gift fee (default 5%) so cash-backed gifts stay solvent before cash-out. Transfers cannot be reversed by support. Blocked relationships cannot transfer. Recent activity names the counterpart (“Sent Embers to Ada”, “Received Wisps from Kai”).
+Peer **Wisp and Ember transfers** live on the Wallet (Progress still exposes a compact Wisp send). Look up a username, confirm identity (avatar + meta), accept a finality ToS, then send. Embers are listed first (warm/red); Wisps second (cool/blue). Wisps transfer 1:1 on the soft ledger. Embers take a platform peer-gift fee (default 5%) so cash-backed gifts stay solvent before cash-out. Transfers cannot be reversed by support. Blocked relationships cannot transfer. **Recent activity** (counterpart labels like “Sent Embers to Ada”, “Received Wisps from Kai”) is Wallet-only — not on Profile → Progress.
 
 
 ### Embers (hard)

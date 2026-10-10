@@ -92,12 +92,20 @@
 .hw-genre-heatmap__map {
   display: grid;
   grid-template-columns: 1.55fr 1.15fr 0.95fr 0.85fr;
-  grid-template-rows: 1.35fr 1fr 0.85fr;
+  /*
+   * Pure `fr` rows + overflow:hidden squashed the bottom band on short
+   * viewports (share/CTA clipped). minmax floors keep every tile readable;
+   * the map grows instead of clipping.
+   */
+  grid-template-rows: minmax(11rem, 1.35fr) minmax(8.25rem, 1fr) minmax(7.5rem, 0.85fr);
   gap: 3px;
-  min-height: clamp(22rem, 42vh, 30rem);
+  min-height: clamp(28rem, 50vh, 36rem);
+  /* Top pad absorbs hover lift so overflow:hidden doesn’t shear tile tops. */
+  padding-top: 3px;
   border-radius: 0.35rem;
   overflow: hidden;
   background: color-mix(in srgb, var(--hw-border) 40%, transparent);
+  box-sizing: border-box;
 }
 
 .hw-genre-heatmap__cell {
@@ -128,6 +136,7 @@
 .hw-genre-heatmap__cell:hover,
 .hw-genre-heatmap__cell:focus-within {
   z-index: 1;
+  /* Keep lift inside the map’s 3px top pad (avoids rounded-edge shear). */
   transform: translateY(-2px);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, #fcfaf7 22%, transparent),
@@ -302,6 +311,16 @@
   display: none;
 }
 
+/* Bottom-band tiles are short — drop the trailing cue so share text isn’t clipped. */
+.hw-genre-heatmap__cell--small .hw-genre-heatmap__go {
+  display: none;
+}
+
+.hw-genre-heatmap__cell--small {
+  padding: 0.7rem 0.75rem 0.65rem;
+  gap: 0.12rem;
+}
+
 .hw-genre-heatmap__go {
   margin-top: auto;
   padding-top: 0.55rem;
@@ -315,7 +334,7 @@
   }
 
   .hw-genre-heatmap__map {
-    min-height: 26rem;
+    min-height: 30rem;
   }
 
   .hw-genre-heatmap__motto {

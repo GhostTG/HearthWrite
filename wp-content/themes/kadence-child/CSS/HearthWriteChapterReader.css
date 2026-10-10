@@ -300,14 +300,12 @@ body.single-chapter .site-main-header-wrap {
   justify-self: start;
   display: block;
   box-sizing: border-box;
-  position: sticky;
-  top: 72px;
+  /* Normal document flow — scrolls with the page (no nested TOC scroll). */
+  position: relative;
   align-self: start;
-  max-height: calc(100vh - 84px);
-  overflow-x: visible;
-  overflow-y: auto;
+  max-height: none;
+  overflow: visible;
   z-index: 6;
-  overscroll-behavior: contain;
 }
 
 .hw-chapter-main {
@@ -381,14 +379,12 @@ body.single-chapter .site-main-header-wrap {
   overscroll-behavior: contain;
 }
 
-body.admin-bar .hw-chapter-sidebar--left,
 body.admin-bar .hw-chapter-sidebar--right {
   top: 104px;
   max-height: calc(100vh - 116px);
 }
 
 @media screen and (max-width: 782px) {
-  body.admin-bar .hw-chapter-sidebar--left,
   body.admin-bar .hw-chapter-sidebar--right {
     top: 118px;
     max-height: calc(100vh - 130px);
@@ -918,9 +914,8 @@ body.admin-bar .hw-chapter-sidebar--right {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: min(48vh, 380px);
-  overflow-y: auto;
-  overflow-x: visible;
+  max-height: none;
+  overflow: visible;
   box-sizing: border-box;
 }
 
@@ -2626,15 +2621,65 @@ body.admin-bar .hw-chapter-sidebar--right {
 /* --- Reader polish v2: progress chrome, TOC, ornament, distraction-free, bottom nav --- */
 
 .hw-chapter-progress-chrome__head {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   margin-bottom: 8px;
 }
 
+.hw-chapter-progress-chrome__leave {
+  grid-column: 1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: #f4dec0;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.hw-chapter-progress-chrome__leave:hover {
+  color: #ffe7c4;
+}
+
+.hw-chapter-progress-chrome__story {
+  grid-column: 2;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 165, 116, 0.28);
+  background: rgba(255, 255, 255, 0.03);
+  color: #f4dec0;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.hw-chapter-progress-chrome__story:hover {
+  border-color: rgba(232, 196, 138, 0.48);
+  color: #ffe7c4;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hw-chapter-progress-chrome__status {
+  grid-column: 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
 .hw-chapter-progress-chrome__head .hw-chapter-progress-chrome__label {
   margin-bottom: 0;
+  white-space: nowrap;
 }
 
 .hw-chapter-progress-chrome__pct-wrap {

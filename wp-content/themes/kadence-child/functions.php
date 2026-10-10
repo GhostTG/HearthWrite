@@ -1442,13 +1442,15 @@ add_action('wp_enqueue_scripts', static function () {
             ['kchw-hw-design-tokens', 'kchw-hw-fonts'],
             kchw_hw_child_asset_ver('CSS/HearthWriteStoryPageCSS.css')
         );
+        /* Head + defer: cover-dye can run right after parse (less light-pack FOUC). */
         wp_enqueue_script(
             'kchw-hw-story-frontend',
             kchw_hw_child_asset_uri('JS/HearthWriteStoryFrontendJS.js'),
             [],
             kchw_hw_child_asset_ver('JS/HearthWriteStoryFrontendJS.js'),
-            true
+            false
         );
+        wp_script_add_data('kchw-hw-story-frontend', 'strategy', 'defer');
         // Story tabs/JS expect HearthwriteCore; CoreSystems.php may not load when WPCode owns Core — merge here.
         $hw_story_core_json = wp_json_encode([
             'ajaxUrl' => admin_url('admin-ajax.php'),

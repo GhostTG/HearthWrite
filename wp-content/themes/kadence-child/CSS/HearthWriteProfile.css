@@ -124,8 +124,9 @@ body.hw-profile-page article.page > header.entry-header {
   isolation: isolate;
 }
 
-/* Cinema hero stays legible on banner art (light type on atmosphere) */
-.hw-profile-shell .hw-profile__hero--cinema {
+/* Cinema hero stays legible on banner art (light type on atmosphere).
+   Pack-equipped shells keep pack tokens — cream lock would erase the look. */
+.hw-profile-shell:not(.hw-cosmetic-pack) .hw-profile__hero--cinema {
   --hw-pf-ink: #fcfaf7;
   --hw-pf-soft: rgba(252, 250, 247, 0.92);
   --hw-pf-muted: rgba(252, 250, 247, 0.72);
@@ -1585,7 +1586,7 @@ body.hw-profile-customize-open {
   box-shadow: none !important;
   min-height: clamp(280px, 36vh, 420px);
   padding:
-    calc(var(--hw-global-nav-h, 68px) + clamp(0.35rem, 1.2vw, 0.85rem))
+    calc(var(--hw-global-nav-h, 68px) + clamp(1.5rem, 3vw, 2.5rem))
     clamp(1.15rem, 4vw, 2rem)
     clamp(4.5rem, 9vw, 6.5rem) !important;
   align-items: flex-end;
@@ -1600,12 +1601,12 @@ body.hw-profile-customize-open {
 }
 
 body.admin-bar.hw-profile-page .hw-profile-shell--v3 .hw-profile__hero--cinema {
-  padding-top: calc(32px + var(--hw-global-nav-h, 68px) + clamp(0.35rem, 1.2vw, 0.85rem)) !important;
+  padding-top: calc(32px + var(--hw-global-nav-h, 68px) + clamp(1.5rem, 3vw, 2.5rem)) !important;
 }
 
 @media screen and (max-width: 782px) {
   body.admin-bar.hw-profile-page .hw-profile-shell--v3 .hw-profile__hero--cinema {
-    padding-top: calc(46px + var(--hw-global-nav-h, 62px) + clamp(0.35rem, 1.2vw, 0.85rem)) !important;
+    padding-top: calc(46px + var(--hw-global-nav-h, 62px) + clamp(1.5rem, 3vw, 2.5rem)) !important;
   }
 }
 
@@ -3756,11 +3757,16 @@ html.hw-profile-genre-onboard-open {
 
 .hw-profile-shell--v3.hw-profile-shell--hearth {
   --hw-hearth-width: min(var(--hw-stage-cozy, 1480px), calc(100vw - 2 * var(--hw-stage-pad-sm, 1rem)));
-  /* Row 1 stays stable when My Shelf switches to an empty list. */
-  --hw-hearth-row1-min-h: clamp(17.5rem, 26vw, 21rem);
-  --hw-hearth-shelf-body-min-h: clamp(11.5rem, 16vw, 14rem);
-  --hw-hearth-row2-min-h: clamp(15rem, 24vw, 19rem);
-  --hw-hearth-reading-cover-max: calc(var(--hw-hearth-row2-min-h) - 3.75rem);
+  /*
+   * Desktop fold: keep Overview rows 1–2 in the first viewport at all heights.
+   * Chrome ≈ nav + identity band + tabs + gaps (not width-driven row mins).
+   */
+  --hw-hearth-fold-chrome: 18.5rem;
+  --hw-hearth-fold-budget: max(22rem, calc(100dvh - var(--hw-hearth-fold-chrome)));
+  --hw-hearth-row1-min-h: clamp(12.25rem, calc(var(--hw-hearth-fold-budget) * 0.48), 18.25rem);
+  --hw-hearth-shelf-body-min-h: clamp(8.75rem, calc(var(--hw-hearth-row1-min-h) - 5.25rem), 12.25rem);
+  --hw-hearth-row2-min-h: clamp(11.25rem, calc(var(--hw-hearth-fold-budget) * 0.46), 16.25rem);
+  --hw-hearth-reading-cover-max: calc(var(--hw-hearth-row2-min-h) - 3.5rem);
   max-width: none !important;
   width: 100% !important;
   padding-left: clamp(0.75rem, 2vw, 1.25rem) !important;
@@ -3780,9 +3786,10 @@ html.hw-profile-genre-onboard-open {
 
 .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero-top {
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  /* Equal side rails so the stats strip sits on the true page center. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: end;
-  gap: 1rem 2rem;
+  gap: 1rem 1.5rem;
   width: 100% !important;
   max-width: var(--hw-hearth-width) !important;
   margin-left: auto !important;
@@ -3794,7 +3801,9 @@ html.hw-profile-genre-onboard-open {
 
 .hw-profile-shell--hearth .hw-profile__identity {
   grid-column: 1;
+  justify-self: start;
   flex: 0 0 auto;
+  min-width: 0;
 }
 
 .hw-profile-shell--hearth .hw-profile__hero-stats-slot {
@@ -3803,9 +3812,8 @@ html.hw-profile-genre-onboard-open {
   justify-content: center;
   align-items: flex-end;
   min-width: 0;
-  /* Keep strip clear of Reader/Author mode switch on the right */
-  padding-right: clamp(1.25rem, 3.5vw, 2.75rem);
-  transform: translateX(clamp(-2.25rem, -3.5vw, -0.85rem));
+  padding-right: 0;
+  transform: none;
 }
 
 .hw-profile-shell--hearth .hw-profile__hero-actions {
@@ -3813,6 +3821,7 @@ html.hw-profile-genre-onboard-open {
   justify-self: end;
   align-self: end;
   flex: 0 0 auto;
+  min-width: 0;
 }
 
 /* Align hero band with the content column below */
@@ -3823,18 +3832,18 @@ html.hw-profile-genre-onboard-open {
   align-items: center;
   min-height: clamp(260px, 34vh, 400px);
   padding:
-    calc(var(--hw-global-nav-h, 68px) + clamp(0.25rem, 0.9vw, 0.65rem))
+    calc(var(--hw-global-nav-h, 68px) + clamp(1.5rem, 3vw, 2.5rem))
     0
     clamp(4.25rem, 8.5vw, 6rem) !important;
 }
 
 body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--cinema {
-  padding-top: calc(32px + var(--hw-global-nav-h, 68px) + clamp(0.25rem, 0.9vw, 0.65rem)) !important;
+  padding-top: calc(32px + var(--hw-global-nav-h, 68px) + clamp(1.5rem, 3vw, 2.5rem)) !important;
 }
 
 @media screen and (max-width: 782px) {
   body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--cinema {
-    padding-top: calc(46px + var(--hw-global-nav-h, 62px) + clamp(0.25rem, 0.9vw, 0.65rem)) !important;
+    padding-top: calc(46px + var(--hw-global-nav-h, 62px) + clamp(1.5rem, 3vw, 2.5rem)) !important;
   }
 }
 
@@ -3981,21 +3990,25 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
   min-height: var(--hw-hearth-row1-min-h);
   height: 100%;
   align-self: stretch;
-  /* Head + tabs + stacked panels: inactive panels still size the body row. */
+  /* Head + tabs stay natural; body fills leftover (minmax 0 so fold max-height can shrink it). */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(var(--hw-hearth-shelf-body-min-h), auto);
+  grid-template-rows: auto auto minmax(0, 1fr);
   align-content: stretch;
 }
 
 .hw-profile-shell--hearth .hw-profile__hearth-shelf > .hw-profile__card-head {
   grid-row: 1;
   grid-column: 1;
+  min-height: 0;
+  flex-shrink: 0;
 }
 
 .hw-profile-shell--hearth .hw-profile__hearth-shelf > .hw-profile__hearth-shelf-tabs {
   grid-row: 2;
   grid-column: 1;
+  flex-shrink: 0;
+  align-self: start;
 }
 
 /*
@@ -4005,12 +4018,14 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
 .hw-profile-shell--hearth .hw-profile__hearth-shelf-panel {
   grid-row: 3;
   grid-column: 1;
-  min-height: var(--hw-hearth-shelf-body-min-h);
+  min-height: 0;
+  height: 100%;
   display: flex !important;
   flex-direction: column;
   visibility: hidden;
   pointer-events: none;
   z-index: 0;
+  overflow: hidden;
 }
 
 .hw-profile-shell--hearth .hw-profile__hearth-shelf-panel.is-active {
@@ -4021,13 +4036,15 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
 
 .hw-profile-shell--hearth .hw-profile__hearth-shelf-rail {
   flex: 1 1 auto;
-  min-height: var(--hw-hearth-shelf-body-min-h);
-  align-content: start;
+  min-height: 0;
+  height: 100%;
+  align-content: stretch;
+  align-items: stretch;
 }
 
 .hw-profile-shell--hearth .hw-profile__hearth-empty {
   flex: 1 1 auto;
-  min-height: var(--hw-hearth-shelf-body-min-h);
+  min-height: 0;
   display: flex;
   align-items: center;
   margin: 0;
@@ -4155,10 +4172,13 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
 .hw-profile__hearth-shelf-tabs {
   display: flex;
   flex-wrap: nowrap;
+  align-items: center;
   gap: 0.35rem;
   overflow-x: auto;
-  padding-bottom: 0.35rem;
-  margin-bottom: 0.65rem;
+  overflow-y: visible;
+  min-height: 2.15rem;
+  padding-bottom: 0.2rem;
+  margin-bottom: 0.5rem;
   scrollbar-width: thin;
 }
 
@@ -4168,6 +4188,8 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
   background: rgba(255, 255, 255, 0.03);
   color: var(--hw-pf-muted);
   font-size: 0.72rem;
+  line-height: 1.2;
+  min-height: 1.85rem;
   padding: 0.35rem 0.65rem;
   border-radius: 999px;
   cursor: pointer;
@@ -4188,35 +4210,55 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
 }
 
 .hw-profile__hearth-shelf-book {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 0.3rem;
   text-decoration: none;
   color: inherit;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
+  align-content: start;
 }
 
 .hw-profile__hearth-shelf-book img,
 .hw-profile__hearth-shelf-book .hw-profile__story-ph {
   width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
   aspect-ratio: 2 / 3;
-  height: auto;
   border-radius: 8px;
   object-fit: cover;
-  border: 1px solid rgba(var(--hw-gold-rgb),  0.12);
+  border: 1px solid rgba(var(--hw-gold-rgb), 0.12);
 }
 
 .hw-profile__hearth-shelf-book-title {
-  font-size: 0.65rem;
-  line-height: 1.25;
-  color: var(--hw-pf-soft);
+  font-family: var(--hw-pf-ui, var(--hw-fe-font-ui, "DM Sans", "Segoe UI", system-ui, sans-serif));
+  font-size: 0.72rem;
+  font-weight: 550;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--hw-pf-ink, var(--hw-fe-text, #211b16));
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  flex-shrink: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+.hw-profile__hearth-shelf-book .hw-profile__progress-track,
+.hw-profile__hearth-shelf-book-meta {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .hw-profile__hearth-shelf-book .hw-profile__progress-track {
+  display: block;
   height: 3px;
   margin-top: 0.15rem;
 }
@@ -5668,7 +5710,7 @@ body.hw-profile-page .hw-profile-shell textarea::placeholder {
   margin: 0 0 1rem;
   min-height: 0;
   padding:
-    calc(var(--hw-global-nav-h, 68px) + clamp(0.85rem, 2vw, 1.35rem))
+    calc(var(--hw-global-nav-h, 68px) + clamp(1.5rem, 3vw, 2.5rem))
     clamp(1rem, 3vw, 1.5rem)
     clamp(1rem, 2vw, 1.35rem) !important;
   border-radius: 16px;
@@ -5682,12 +5724,12 @@ body.hw-profile-page .hw-profile-shell textarea::placeholder {
 }
 
 body.admin-bar.hw-profile-page .hw-profile-shell .hw-profile__hero--identity {
-  padding-top: calc(32px + var(--hw-global-nav-h, 68px) + clamp(0.85rem, 2vw, 1.35rem)) !important;
+  padding-top: calc(32px + var(--hw-global-nav-h, 68px) + clamp(1.5rem, 3vw, 2.5rem)) !important;
 }
 
 @media screen and (max-width: 782px) {
   body.admin-bar.hw-profile-page .hw-profile-shell .hw-profile__hero--identity {
-    padding-top: calc(46px + var(--hw-global-nav-h, 62px) + clamp(0.85rem, 2vw, 1.35rem)) !important;
+    padding-top: calc(46px + var(--hw-global-nav-h, 62px) + clamp(1.5rem, 3vw, 2.5rem)) !important;
   }
 }
 
@@ -5712,7 +5754,7 @@ body.admin-bar.hw-profile-page .hw-profile-shell .hw-profile__hero--identity {
   align-items: stretch;
   min-height: 0;
   padding:
-    calc(var(--hw-global-nav-h, 68px) + clamp(0.85rem, 2vw, 1.35rem))
+    calc(var(--hw-global-nav-h, 68px) + clamp(1.5rem, 3vw, 2.5rem))
     0
     clamp(0.85rem, 2vw, 1.25rem) !important;
   margin: 0 0 0.85rem;
@@ -5723,36 +5765,122 @@ body.admin-bar.hw-profile-page .hw-profile-shell .hw-profile__hero--identity {
 }
 
 body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
-  padding-top: calc(32px + var(--hw-global-nav-h, 68px) + clamp(0.85rem, 2vw, 1.35rem)) !important;
+  padding-top: calc(32px + var(--hw-global-nav-h, 68px) + clamp(1.5rem, 3vw, 2.5rem)) !important;
 }
 
 @media screen and (max-width: 782px) {
   body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
-    padding-top: calc(46px + var(--hw-global-nav-h, 62px) + clamp(0.75rem, 2vw, 1.15rem)) !important;
+    padding-top: calc(46px + var(--hw-global-nav-h, 62px) + clamp(1.35rem, 3vw, 2.25rem)) !important;
   }
 }
 
 /*
- * Smaller viewports: size Overview rows 1–2 to fill the first screen
- * and keep the Guestbook (row 3) below the fold on load.
+ * All desktop heights: lock Overview rows 1–2 into the first viewport and keep
+ * Guestbook (row 3) below the fold on load. Shorter viewports also compact the
+ * identity band so the page does not feel face-hugging.
  */
-@media (max-height: 880px) and (min-width: 1025px) {
-  .hw-profile-shell--v3.hw-profile-shell--hearth {
-    /* Match real chrome (admin bar + nav + identity + tabs) so rows 1–2 fill the fold. */
-    --hw-hearth-fold-budget: calc(100vh - 28rem);
-    --hw-hearth-row1-min-h: max(11.5rem, calc(var(--hw-hearth-fold-budget) * 0.48));
-    --hw-hearth-row2-min-h: max(12rem, calc(var(--hw-hearth-fold-budget) * 0.5));
-    --hw-hearth-reading-cover-max: calc(var(--hw-hearth-row2-min-h) - 3.25rem);
+@media (min-width: 1025px) {
+  body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth {
+    --hw-hearth-fold-chrome: 20.5rem;
   }
 
-  /* Shell already clears fixed nav — reclaim that space for the two content rows. */
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-about,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-shelf {
+    min-height: var(--hw-hearth-row1-min-h);
+    max-height: var(--hw-hearth-row1-min-h);
+    overflow: hidden;
+  }
+
+  /* Fold lock: size the whole book card to the 2:3 cover so title/progress match. */
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-panel,
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-rail,
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book {
+    min-height: 0;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book {
+    --hw-shelf-cover-max-h: calc(var(--hw-hearth-shelf-body-min-h) - 2.75rem);
+    --hw-shelf-cover-w: min(100%, calc(var(--hw-shelf-cover-max-h) * 2 / 3));
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    width: var(--hw-shelf-cover-w);
+    max-width: 100%;
+    height: auto;
+    justify-self: start;
+    grid-template-rows: none;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book img,
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book .hw-profile__story-ph {
+    aspect-ratio: 2 / 3;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    flex: 0 0 auto;
+    display: block;
+    object-fit: cover;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book-title,
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book .hw-profile__progress-track,
+  .hw-profile-shell--hearth .hw-profile__hearth-shelf-book-meta {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-reading,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-project,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-around,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-writing-stats,
+  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-badges {
+    min-height: var(--hw-hearth-row2-min-h);
+    max-height: var(--hw-hearth-row2-min-h);
+    overflow: hidden;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-about .hw-profile__about-body {
+    overflow: hidden;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-writing-stats .hw-profile__hearth-metrics,
+  .hw-profile-shell--hearth .hw-profile__hearth-around .hw-profile__hearth-metrics {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .hw-profile-shell--hearth .hw-profile__hearth-reading-body,
+  .hw-profile-shell--hearth .hw-profile__hearth-project .hw-profile__hearth-reading-body {
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+/* Laptop / short desktop: compact the identity band so rows 1–2 are not crushed.
+   Keep a clear gap under the fixed nav — do not collapse padding-top to near-zero. */
+@media (max-height: 1080px) and (min-width: 1025px) {
+  .hw-profile-shell--v3.hw-profile-shell--hearth {
+    --hw-hearth-fold-chrome: 17.75rem;
+  }
+
   .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
-    padding: 0.35rem 0 0.25rem !important;
+    padding:
+      calc(var(--hw-global-nav-h, 68px) + clamp(1.35rem, 2.6vw, 2.15rem))
+      0
+      0.25rem !important;
     margin-bottom: 0.2rem;
   }
 
   body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
-    padding-top: 0.35rem !important;
+    padding-top: calc(32px + var(--hw-global-nav-h, 68px) + clamp(1.35rem, 2.6vw, 2.15rem)) !important;
+  }
+
+  body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth {
+    --hw-hearth-fold-chrome: 19.75rem;
   }
 
   .hw-profile-shell--v3.hw-profile-shell--hearth.hw-cosmetic-pack .hw-profile__avatar-wrap {
@@ -5773,38 +5901,48 @@ body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .h
     font-size: clamp(1.45rem, 3.2vh, 2rem);
   }
 
-  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-about,
-  .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-shelf {
-    min-height: var(--hw-hearth-row1-min-h);
-    max-height: var(--hw-hearth-row1-min-h);
-    overflow: hidden;
-  }
-
   .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-reading,
   .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-project,
   .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-around,
   .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-writing-stats,
   .hw-profile-shell--hearth .hw-profile__hearth-grid .hw-profile__hearth-badges {
-    min-height: var(--hw-hearth-row2-min-h);
-    max-height: var(--hw-hearth-row2-min-h);
-    overflow: hidden;
     padding: 0.85rem 0.95rem 0.9rem;
   }
 
   .hw-profile-shell--hearth .hw-profile__hearth-reading-body,
   .hw-profile-shell--hearth .hw-profile__hearth-project .hw-profile__hearth-reading-body {
     align-items: center;
-    min-height: 0;
-    overflow: hidden;
   }
 
   .hw-profile-shell--hearth .hw-profile__hearth-reading-cover {
     align-self: center;
     max-width: min(44%, 8.25rem);
   }
+}
 
-  .hw-profile-shell--hearth .hw-profile__hearth-about .hw-profile__about-body {
-    overflow: hidden;
+/* Narrow desktop stacks stats under identity — budget a taller chrome band. */
+@media (max-width: 1360px) and (min-width: 1025px) {
+  .hw-profile-shell--v3.hw-profile-shell--hearth {
+    --hw-hearth-fold-chrome: 21.5rem;
+  }
+
+  body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth {
+    --hw-hearth-fold-chrome: 23.5rem;
+  }
+}
+
+/* Short laptop heights: keep both content rows fully above the fold. */
+@media (max-height: 800px) and (min-width: 1025px) {
+  .hw-profile-shell--v3.hw-profile-shell--hearth {
+    --hw-hearth-row1-min-h: clamp(10rem, 21vh, 13.25rem);
+    --hw-hearth-row2-min-h: clamp(9.5rem, 19vh, 12.25rem);
+    --hw-hearth-shelf-body-min-h: clamp(6.25rem, calc(var(--hw-hearth-row1-min-h) - 4.5rem), 8.75rem);
+    --hw-hearth-reading-cover-max: calc(var(--hw-hearth-row2-min-h) - 3rem);
+  }
+
+  .hw-profile-shell--v3.hw-profile-shell--hearth.hw-cosmetic-pack .hw-profile__avatar-wrap {
+    --hw-avatar-box: clamp(64px, 8vh, 88px);
+    margin-block: 0.3rem !important;
   }
 }
 
@@ -6662,7 +6800,7 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
    and the tab row shared its line with the quest chip so the last tab could not scroll. */
 @media (max-width: 720px) {
   body.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
-    padding-top: calc(var(--hw-phone-top-h, 56px) + 0.5rem) !important;
+    padding-top: calc(var(--hw-phone-top-h, 56px) + 1.15rem) !important;
     padding-bottom: 0.35rem !important;
     margin-bottom: 0.35rem;
   }
@@ -6671,7 +6809,7 @@ body.hw-profile-page .hw-prog-path-modal .hw-prog-medal__bar > span {
      pushed the name ~90px below the header. */
   body.admin-bar.hw-profile-page .hw-profile-shell .hw-profile__hero--identity,
   body.admin-bar.hw-profile-page .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--identity {
-    padding-top: 2.15rem !important;
+    padding-top: 2.75rem !important;
   }
 
   .hw-profile-shell--v3.hw-profile-shell--hearth .hw-profile__hero--cinema {

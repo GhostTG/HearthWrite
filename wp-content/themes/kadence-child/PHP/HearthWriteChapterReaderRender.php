@@ -344,10 +344,12 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                     <?php if ($story_url !== ''): ?>
                     <a class="hw-chapter-progress-chrome__story" href="<?php echo esc_url($story_url); ?>" data-hw-reader-story-leave aria-label="<?php echo esc_attr__('Back to story page', 'default'); ?>"><?php echo esc_html__('Story', 'default'); ?></a>
                     <?php endif; ?>
-                    <span class="hw-chapter-progress-chrome__label"><?php echo esc_html__('READING PROGRESS', 'default'); ?></span>
-                    <span class="hw-chapter-progress-chrome__pct-wrap">
-                        <span class="hw-chapter-progress-chrome__pct" data-hw-chapter-progress-percent data-reader-chapter-progress-percent aria-live="polite">0%</span>
-                        <span class="hw-chapter-progress-chrome__check" data-hw-chapter-progress-check hidden aria-hidden="true">✓</span>
+                    <span class="hw-chapter-progress-chrome__status">
+                        <span class="hw-chapter-progress-chrome__label"><?php echo esc_html__('READING PROGRESS', 'default'); ?></span>
+                        <span class="hw-chapter-progress-chrome__pct-wrap">
+                            <span class="hw-chapter-progress-chrome__pct" data-hw-chapter-progress-percent data-reader-chapter-progress-percent aria-live="polite">0%</span>
+                            <span class="hw-chapter-progress-chrome__check" data-hw-chapter-progress-check hidden aria-hidden="true">✓</span>
+                        </span>
                     </span>
                 </div>
                 <span class="hw-chapter-progress-chrome__label hw-sr-compat" data-hw-chapter-progress-label aria-live="polite" hidden><?php echo esc_html__('0% through chapter', 'default'); ?></span>

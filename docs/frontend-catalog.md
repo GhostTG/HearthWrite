@@ -51,7 +51,7 @@ Reader-only `--hw-reader-*` wait until Wave 5; they belong on the reader root, n
 | Text, Button, IconButton, Chip, Segmented, Surface, Stack, Cluster, Icon, Stage | primitive | Controls kit v2: primary/secondary/quiet/danger (+ ghost alias); chips invert when selected; `Icon` names align with PHP `hw_icon()` (chevron-*, send, reply, heart, …); Stage owns page width; no product copy |
 | Toast, useToast | feedback | Mirrors PHP `hwToast`; `useToast({ preferGlobal })` delegates to the site host when present. Used by Messages + Communities (replaces one-off toast hosts). |
 | DiscoveryGrid | primitive | Fluid discovery columns |
-| StoryCard | composite | density `default` \| `compact` \| `ranked`; layout `rail` \| `grid`; hover cover blurb from `excerpt`; optional cover `progress` (Continue) |
+| StoryCard | composite | density `default` \| `compact` \| `ranked`; layout `rail` \| `grid`; hover cover blurb from `excerpt` (story hook / `hw_story_subtitle`, via `hw_story_card_excerpt()`); optional cover `progress` (Continue) |
 | PromoCard | composite | Sponsored / internal promo cell for DiscoveryGrid |
 | Rail, HeroSlide, CinematicHeroSlide, GenreChip, PromptBand, ContinueCard, FeaturedStoryStackCard | composite | Built from primitives + tokens |
 | BookSpine, StoryCover, ShelfScene, Vessel, EmberCore | visual object | Procedural books + shelf + empty vessels + streak ember ([`visual-object-system.md`](visual-object-system.md)) |

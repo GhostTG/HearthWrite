@@ -116,14 +116,9 @@ body.single-story .wp-site-blocks {
 body.single-story .entry-content-wrap,
 body.single-story .entry-content.single-content,
 body.single-story .content-bg {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(12, 6, 4, 0.98) 0%,
-      rgba(10, 5, 4, 1) 70%,
-      rgba(7, 3, 3, 1) 100%
-    ) !important;
-  background-color: #070303 !important;
+  background: var(--hw-story-void, #070303) !important;
+  background-color: var(--hw-story-void, #070303) !important;
+  background-image: none !important;
   border-bottom: 0 !important;
   box-shadow: none !important;
 }
@@ -149,19 +144,41 @@ body.single-story .hw-story-page {
 }
 
 /* 100vw full-bleed + extended .hw-hero-bg must not create a page scrollbar.
-   Paint the void on body so transparent Kadence footer does not flash a
-   warmer theme color under the story shell. */
+   First-paint dark reading shell (cream ink) so light ThemePacks / --hw-fe-bg
+   never flash ivory before cover-dye JS runs. JS then remints void + ink. */
 body.single-story {
   --hw-story-void: #070303;
+  --hw-bg-deep: #070303;
+  --hw-bg: #0c0806;
+  --hw-bg-soft: #120c0a;
+  --hw-chrome-canvas: var(--hw-story-void);
+  --hw-chrome-ink: #b89c84;
+  --hw-chrome-link: #ead6c2;
+  --hw-text: #fff4e8;
+  --hw-text-strong: #fff8ef;
+  --hw-text-soft: #ead6c2;
+  --hw-text-muted: #b89c84;
+  --hw-muted: #b89c84;
+  --hw-muted-2: #9a8470;
+  --hw-text-rgb: 255, 244, 232;
+  --hw-nav-text: #fff4e8;
+  --hw-nav-text-soft: #ead6c2;
+  --hw-nav-muted: #b89c84;
   overflow-x: clip;
+  background: var(--hw-story-void) !important;
   background-color: var(--hw-story-void) !important;
   background-image: none !important;
+  color: var(--hw-text);
 }
 
 body.single-story #wrapper,
 body.single-story #inner-wrap,
-body.single-story .content-bg {
+body.single-story .content-bg,
+body.single-story #page,
+body.single-story .site {
+  background: var(--hw-story-void) !important;
   background-color: var(--hw-story-void) !important;
+  background-image: none !important;
 }
 
 body.single-story .hw-story-page::before {
@@ -173,15 +190,14 @@ body.single-story .hw-story-page::before {
   background:
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--hw-story-void) 72%, transparent) 0%,
-      color-mix(in srgb, var(--hw-story-void) 58%, transparent) 10%,
-      color-mix(in srgb, var(--hw-bg, var(--hw-story-void)) 46%, transparent) 34%,
-      color-mix(in srgb, var(--hw-story-void) 78%, transparent) 72%,
+      color-mix(in srgb, var(--hw-story-void) 88%, transparent) 0%,
+      color-mix(in srgb, var(--hw-story-void) 70%, transparent) 14%,
+      color-mix(in srgb, var(--hw-bg, var(--hw-story-void)) 55%, transparent) 40%,
       var(--hw-story-void) 100%
     ),
     radial-gradient(
       circle at 50% 22%,
-      rgba(var(--hw-flame-rgb), 0.16),
+      rgba(var(--hw-flame-rgb, 196, 90, 34), 0.12),
       transparent 44%
     );
 }
@@ -263,20 +279,34 @@ body.single-story .main-navigation a:hover {
   color: var(--hw-flame-light) !important;
 }
 
+/* One void plane for every Kadence footer row — no black-over-burgundy seam. */
+body.single-story.hw-global-nav-active footer,
+body.single-story.hw-global-nav-active .site-footer,
+body.single-story.hw-global-nav-active #colophon,
+body.single-story.hw-global-nav-active .site-footer-wrap,
+body.single-story.hw-global-nav-active .site-top-footer-wrap,
+body.single-story.hw-global-nav-active .site-middle-footer-wrap,
+body.single-story.hw-global-nav-active .site-bottom-footer-wrap,
+body.single-story.hw-global-nav-active .site-footer-row-container,
+body.single-story.hw-global-nav-active .site-footer-row-container-inner,
+body.single-story.hw-global-nav-active .site-bottom-footer-inner-wrap,
 body.single-story footer,
 body.single-story .site-footer,
 body.single-story #colophon,
 body.single-story .site-footer-wrap,
+body.single-story .site-top-footer-wrap,
+body.single-story .site-middle-footer-wrap,
+body.single-story .site-bottom-footer-wrap,
 body.single-story .site-footer-row-container,
 body.single-story .site-footer-row-container-inner,
-body.single-story .site-bottom-footer-wrap,
-body.single-story .site-bottom-footer-wrap .site-footer-row-container-inner {
+body.single-story .site-bottom-footer-inner-wrap {
   margin-top: 0 !important;
-  color: var(--hw-chrome-ink, var(--hw-muted)) !important;
-  background: #070303 !important;
-  background-color: #070303 !important;
+  color: var(--hw-chrome-ink, var(--hw-muted, #b89c84)) !important;
+  background: var(--hw-story-void, #070303) !important;
+  background-color: var(--hw-story-void, #070303) !important;
   background-image: none !important;
   border-top: 0 !important;
+  border-bottom: 0 !important;
   box-shadow: none !important;
 }
 
@@ -285,16 +315,22 @@ body.single-story .site-footer {
   border-top: 0 !important;
 }
 
+body.single-story.hw-global-nav-active footer a,
+body.single-story.hw-global-nav-active .site-footer a,
+body.single-story.hw-global-nav-active #colophon a,
 body.single-story footer a,
 body.single-story .site-footer a,
 body.single-story #colophon a {
-  color: var(--hw-text-soft) !important;
+  color: var(--hw-chrome-link, var(--hw-text-soft, #ead6c2)) !important;
 }
 
+body.single-story.hw-global-nav-active footer a:hover,
+body.single-story.hw-global-nav-active .site-footer a:hover,
+body.single-story.hw-global-nav-active #colophon a:hover,
 body.single-story footer a:hover,
 body.single-story .site-footer a:hover,
 body.single-story #colophon a:hover {
-  color: var(--hw-flame-light) !important;
+  color: var(--hw-flame-light, #ff8a1f) !important;
 }
 
 /* ============================================================
@@ -721,7 +757,7 @@ button.hw-cover-wrap:hover .hw-cover {
 }
 
 .hw-story-author {
-  margin-top: 12px;
+  margin-top: 0.35rem;
   color: var(--hw-text-soft);
   font-size: 1.02rem;
 }
@@ -6510,7 +6546,14 @@ body.single-story .hw-featured-reviews {
 .hw-story-page--quiet-stage .hw-story-title {
   font-size: var(--hw-quiet-title);
   letter-spacing: -0.03em;
+  line-height: 0.92;
+  margin-bottom: 0;
   text-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* Pull byline up under display type (Playfair leaves a tall line box). */
+.hw-story-page--quiet-stage .hw-story-author {
+  margin-top: -0.15rem;
 }
 
 .hw-story-page--quiet-stage .hw-action-row {

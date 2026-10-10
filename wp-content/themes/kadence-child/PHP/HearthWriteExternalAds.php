@@ -133,7 +133,7 @@ if (!function_exists('hw_explore_get_internal_grid_promos')) {
                 'excerpt' => __('Answer callings, earn XP, and keep the ember burning.', 'default'),
                 'variant' => 'feature',
                 'cta_label' => __('Open board', 'default'),
-                'sponsor_label' => __('From Hearthwrite', 'default'),
+                'sponsor_label' => __('Hearthwrite', 'default'),
             ],
         ];
     }

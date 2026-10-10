@@ -346,9 +346,11 @@ if (!function_exists('hw_rankings_build_rows')) {
                     ? (int) hw_get_int_meta($sid, 'total_views')
                     : max(0, (int) get_post_meta($sid, 'total_views', true)));
             if (!isset($card['excerpt']) || trim((string) $card['excerpt']) === '') {
-                $card['excerpt'] = has_excerpt($sid)
-                    ? (string) get_the_excerpt($sid)
-                    : (string) wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $sid)), 28);
+                $card['excerpt'] = function_exists('hw_story_card_excerpt')
+                    ? hw_story_card_excerpt($sid, 28)
+                    : (has_excerpt($sid)
+                        ? (string) get_the_excerpt($sid)
+                        : '');
             }
             $page_count = function_exists('hw_home_get_story_chapter_count')
                 ? (int) hw_home_get_story_chapter_count($sid)

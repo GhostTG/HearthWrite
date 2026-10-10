@@ -50,11 +50,15 @@
    * Nav + footer + body must use this (fixed) so chrome seams disappear.
    * Does not override DesignTokens --hw-canvas-bg (dark) so story/chapter stay charcoal.
    */
+  /* Flat base + top light pool only. A vertical fixed wash makes the
+     footer strip (viewport bottom) read as a different band from the stage. */
   --hw-fe-canvas:
     radial-gradient(ellipse 70% 45% at 50% -8%, rgba(var(--hw-fe-accent-rgb), 0.07), transparent 55%),
-    radial-gradient(ellipse 55% 40% at 88% 92%, rgba(var(--hw-fe-accent-rgb), 0.04), transparent 50%),
-    radial-gradient(ellipse 50% 35% at 8% 78%, rgba(241, 235, 226, 0.72), transparent 55%),
-    linear-gradient(180deg, var(--hw-fe-bg) 0%, var(--hw-fe-bg-soft) 48%, var(--hw-fe-bg) 100%);
+    var(--hw-fe-bg);
+
+  /* Paper grain — shared by body chrome + React atmosphere canvases */
+  --hw-texture-opacity: 0.03;
+  --hw-noise-svg: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
 }
 
 /*

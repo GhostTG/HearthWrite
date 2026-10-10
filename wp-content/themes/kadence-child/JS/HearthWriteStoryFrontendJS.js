@@ -52,6 +52,11 @@ function hwClamp(n, min, max) {
 }
 
 function hwPackCoverPalette(flame, flameLight, flameDeep, gold, voidRgb, bg, bgSoft, card, card2) {
+  /* Cream ink on dark dyed shells — ThemePacks light --hw-text* must not win. */
+  const ink = hwHslToRgb(36, 0.22, 0.94);
+  const inkStrong = hwHslToRgb(36, 0.18, 0.97);
+  const inkSoft = hwHslToRgb(32, 0.28, 0.86);
+  const inkMuted = hwHslToRgb(28, 0.22, 0.68);
   return {
     "--hw-story-void": hwCoverHex(voidRgb),
     "--hw-bg-deep": hwCoverHex(voidRgb),
@@ -72,7 +77,20 @@ function hwPackCoverPalette(flame, flameLight, flameDeep, gold, voidRgb, bg, bgS
     "--hw-gold-rgb": hwCoverChannel(gold),
     "--hw-accent": hwCoverHex(flame),
     "--hw-accent-light": hwCoverHex(flameLight),
-    "--hw-cta": hwCoverHex(flame)
+    "--hw-cta": hwCoverHex(flame),
+    "--hw-text": hwCoverHex(ink),
+    "--hw-text-strong": hwCoverHex(inkStrong),
+    "--hw-text-soft": hwCoverHex(inkSoft),
+    "--hw-text-muted": hwCoverHex(inkMuted),
+    "--hw-muted": hwCoverHex(inkMuted),
+    "--hw-muted-2": hwCoverHex(hwHslToRgb(28, 0.16, 0.58)),
+    "--hw-text-rgb": hwCoverChannel(ink),
+    "--hw-chrome-canvas": hwCoverHex(voidRgb),
+    "--hw-chrome-ink": hwCoverHex(inkMuted),
+    "--hw-chrome-link": hwCoverHex(inkSoft),
+    "--hw-nav-text": hwCoverHex(ink),
+    "--hw-nav-text-soft": hwCoverHex(inkSoft),
+    "--hw-nav-muted": hwCoverHex(inkMuted)
   };
 }
 
@@ -205,22 +223,61 @@ function hwApplyCoverDye(root) {
     const palette = hwSampleCoverPalette(img);
     if (!palette) return;
     const page = root.classList.contains("hw-story-page") ? root : document.querySelector(".hw-story-page");
+    const bodyKeys = [
+      "--hw-story-void",
+      "--hw-bg",
+      "--hw-bg-deep",
+      "--hw-bg-soft",
+      "--hw-bg-deep-rgb",
+      "--hw-text",
+      "--hw-text-strong",
+      "--hw-text-soft",
+      "--hw-text-muted",
+      "--hw-muted",
+      "--hw-muted-2",
+      "--hw-text-rgb",
+      "--hw-chrome-canvas",
+      "--hw-chrome-ink",
+      "--hw-chrome-link",
+      "--hw-nav-text",
+      "--hw-nav-text-soft",
+      "--hw-nav-muted",
+      "--hw-flame",
+      "--hw-flame-light",
+      "--hw-flame-rgb",
+      "--hw-flame-light-rgb"
+    ];
     if (page) {
       Object.keys(palette).forEach(function (key) {
         page.style.setProperty(key, palette[key]);
       });
     }
-    document.body.style.setProperty("--hw-story-void", palette["--hw-story-void"]);
+    bodyKeys.forEach(function (key) {
+      if (palette[key]) document.body.style.setProperty(key, palette[key]);
+    });
+    document.documentElement.style.setProperty("--hw-story-void", palette["--hw-story-void"]);
   };
 
   if (img.complete) paint();
   else img.addEventListener("load", paint, { once: true });
 }
 
-document.addEventListener("DOMContentLoaded", function () {
+function hwBootStoryCoverDye() {
   const root = document.querySelector("[data-hw-story-root]");
   if (!root) return;
   hwApplyCoverDye(root);
+}
+
+/* Run as soon as possible — waiting only for DOMContentLoaded flashes light packs. */
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", hwBootStoryCoverDye, { once: true });
+} else {
+  hwBootStoryCoverDye();
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  const root = document.querySelector("[data-hw-story-root]");
+  if (!root) return;
   const hasCore = typeof HearthwriteCore !== "undefined";
 
   const storyId = root.dataset.storyId;

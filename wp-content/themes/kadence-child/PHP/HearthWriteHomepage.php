@@ -158,6 +158,34 @@ function hw_homepage_enqueue_assets() {
     }
 }
 
+if (!function_exists('hw_story_card_excerpt')) {
+    /**
+     * Hover-card blurb text: subtitle/hook first, then legacy post_excerpt.
+     * Never falls back to full synopsis or post body.
+     *
+     * @param int $story_id
+     * @param int $words Trim length; 0 keeps the full hook line.
+     */
+    function hw_story_card_excerpt($story_id, $words = 28) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return '';
+        }
+        $hook = trim((string) get_post_meta($story_id, 'hw_story_subtitle', true));
+        if ($hook !== '') {
+            $clean = wp_strip_all_tags($hook);
+            return $words > 0 ? (string) wp_trim_words($clean, $words) : $clean;
+        }
+        if (has_excerpt($story_id)) {
+            $ex = trim(wp_strip_all_tags((string) get_the_excerpt($story_id)));
+            if ($ex !== '') {
+                return $words > 0 ? (string) wp_trim_words($ex, $words) : $ex;
+            }
+        }
+        return '';
+    }
+}
+
 function hw_home_get_story_card_data($story_id) {
     $story_id = absint($story_id);
     if ($story_id <= 0 || get_post_type($story_id) !== 'story' || get_post_status($story_id) !== 'publish') return null;
@@ -176,9 +204,7 @@ function hw_home_get_story_card_data($story_id) {
         'rating' => (float) get_post_meta($story_id, 'rating_weighted', true),
         'readers' => (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true),
         'views' => function_exists('hw_get_int_meta') ? (int) hw_get_int_meta($story_id, 'total_views') : max(0, (int) get_post_meta($story_id, 'total_views', true)),
-        'excerpt' => has_excerpt($story_id)
-            ? (string) get_the_excerpt($story_id)
-            : (string) wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $story_id)), 24),
+        'excerpt' => hw_story_card_excerpt($story_id, 28),
     ];
 }
 

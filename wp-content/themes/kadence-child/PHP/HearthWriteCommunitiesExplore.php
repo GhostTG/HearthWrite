@@ -607,11 +607,9 @@ if (!function_exists('hw_communities_render_explore_hub')) {
                         $topics = (int) ($stats['topics'] ?? 0);
                         $title = get_the_title($sid);
                         $cover = (string) (get_the_post_thumbnail_url($sid, 'large') ?: '');
-                        $raw_ex = (string) get_post_field('post_excerpt', $sid);
-                        if ($raw_ex === '') {
-                            $raw_ex = (string) get_post_field('post_content', $sid);
-                        }
-                        $excerpt = wp_trim_words(wp_strip_all_tags($raw_ex), 16);
+                        $excerpt = function_exists('hw_story_card_excerpt')
+                            ? hw_story_card_excerpt($sid, 16)
+                            : wp_trim_words(wp_strip_all_tags((string) get_post_field('post_excerpt', $sid)), 16);
                         $search_blob = strtolower($title . ' ' . implode(' ', $genre_names) . ' ' . $excerpt);
                         $act_ts = !empty($stats['last']) ? (string) strtotime((string) $stats['last']) : '0';
                         $space_url = hw_community_space_url('story', $sid);

@@ -112,17 +112,21 @@ body.hw-homepage-bleed:not(.hw-homepage-react):not(.hw-homepage-react-shell) {
   background-attachment: fixed;
 }
 
-/* Dark reading surfaces — DesignTokens --hw-bg stays charcoal.
-   Nav ink must follow the page void (cream), not the light-scheme ivory fe-text. */
+/* Dark reading surfaces — follow story void (cover-dye remints --hw-story-void / --hw-bg).
+   Nav ink is cream, not light-scheme ivory fe-text. Beat body --hw-fe-bg ivory canvas. */
 body.single-story.hw-global-nav-active,
 body.single-chapter.hw-global-nav-active {
-  --hw-chrome-canvas: var(--hw-bg, #0f0a08);
+  --hw-chrome-canvas: var(--hw-story-void, var(--hw-bg, #0f0a08));
   --hw-chrome-ink: var(--hw-muted, #b89c84);
   --hw-chrome-link: var(--hw-text-soft, #ead6c2);
   --hw-nav-text: var(--hw-text, #fff4e8);
   --hw-nav-text-soft: var(--hw-text-soft, #ead6c2);
   --hw-nav-muted: var(--hw-muted, #b89c84);
   --hw-text-rgb: 255, 244, 232;
+  --hw-phone-dock-fill: var(--hw-story-void, var(--hw-bg, #0f0a08));
+  background: var(--hw-story-void, var(--hw-bg, #0f0a08)) !important;
+  background-color: var(--hw-story-void, var(--hw-bg, #0f0a08)) !important;
+  background-image: none !important;
 }
 
 /* Default pages: warm ivory canvas under nav chrome */
@@ -2669,13 +2673,22 @@ body.hw-author-dashboard-page.hw-global-nav-active .site-footer-row-container-in
   box-shadow: none !important;
 }
 
-/* Story pages — dark chrome ink on dark canvas */
+/* Story pages — dark chrome ink on dark canvas; vignette uses void not ivory */
 body.single-story.hw-global-nav-active .hw-site-header,
 body.single-story.hw-global-nav-active .hw-global-nav {
   --hw-nav-text: var(--hw-text, #fff4e8);
   --hw-nav-text-soft: var(--hw-text-soft, #ead6c2);
   --hw-nav-muted: var(--hw-muted, #b89c84);
   color: var(--hw-nav-text);
+}
+
+body.single-story.hw-global-nav-active .hw-site-header.hw-global-nav::before {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--hw-story-void, #070303) 88%, transparent) 0%,
+    color-mix(in srgb, var(--hw-story-void, #070303) 45%, transparent) 55%,
+    transparent 100%
+  );
 }
 
 body.single-story.hw-global-nav-active .site-footer a:hover,
@@ -2707,7 +2720,7 @@ body.single-story.hw-global-nav-active #colophon a:hover {
   }
 
   /* Beat homepage/collections transparent-absolute chrome — phone header is full-bleed opaque */
-  body.hw-global-nav-active .hw-site-header.hw-global-nav,
+  body.hw-global-nav-active:not(.single-story) .hw-site-header.hw-global-nav,
   body.hw-homepage-bleed.hw-global-nav-active .hw-site-header.hw-global-nav,
   body.hw-homepage-react.hw-global-nav-active .hw-site-header.hw-global-nav,
   body.hw-homepage-react-shell.hw-global-nav-active .hw-site-header.hw-global-nav,
@@ -2729,6 +2742,24 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     background: var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed)) !important;
     background-color: var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed)) !important;
     color: var(--hw-nav-text, var(--hw-fe-text, #211b16));
+  }
+
+  /* Story phone — void chrome (not ivory hub header/dock) */
+  body.single-story.hw-global-nav-active .hw-site-header.hw-global-nav {
+    position: fixed !important;
+    top: var(--hw-global-nav-top, 0px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    background: var(--hw-story-void, #070303) !important;
+    background-color: var(--hw-story-void, #070303) !important;
+    color: var(--hw-nav-text, #fff4e8);
+  }
+
+  body.single-story.hw-global-nav-active {
+    --hw-phone-dock-fill: var(--hw-story-void, #070303);
+    --hw-phone-dock-ink: var(--hw-nav-text, #fff4e8);
+    --hw-phone-dock-ink-muted: var(--hw-nav-text-soft, #ead6c2);
   }
 
   .hw-global-nav__inner,

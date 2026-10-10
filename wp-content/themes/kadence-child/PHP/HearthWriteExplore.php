@@ -881,7 +881,7 @@ function hw_explore_get_grid_promos() {
             'excerpt' => __('Answer callings, earn XP, and keep the ember burning.', 'default'),
             'variant' => 'feature',
             'cta_label' => __('Open board', 'default'),
-            'sponsor_label' => __('From Hearthwrite', 'default'),
+            'sponsor_label' => __('Hearthwrite', 'default'),
         ],
     ];
 
@@ -905,7 +905,7 @@ function hw_explore_render_promo_card_html(array $promo) {
     if ($label === '') {
         $labels = [
             'external' => __('Sponsored', 'default'),
-            'internal' => __('From Hearthwrite', 'default'),
+            'internal' => __('Hearthwrite', 'default'),
             'story' => __('Promoted story', 'default'),
             'arena' => __('Weekly Prompts', 'default'),
             'competition' => __('Competition', 'default'),
@@ -918,27 +918,46 @@ function hw_explore_render_promo_card_html(array $promo) {
     $excerpt = (string) ($promo['excerpt'] ?? '');
     $cta = (string) ($promo['cta_label'] ?? '');
     $cover = (string) ($promo['cover'] ?? '');
+    $is_text = $cover === '';
     $cover_style = $cover !== '' ? ' style="background-image:url(' . esc_url($cover) . ')"' : '';
+    $card_class = 'hw-promo-card hw-promo-card--' . $variant . ($is_text ? ' hw-promo-card--text' : '');
 
     ob_start();
     ?>
     <a
-      class="hw-promo-card hw-promo-card--<?php echo esc_attr($variant); ?>"
+      class="<?php echo esc_attr($card_class); ?>"
       href="<?php echo esc_url($url); ?>"
       data-hw-promo-id="<?php echo esc_attr((string) ($promo['id'] ?? '')); ?>"
       data-hw-promo-variant="<?php echo esc_attr($variant); ?>"
     >
-      <span class="hw-promo-card__badge"><?php echo esc_html($label); ?></span>
-      <span class="hw-promo-card__cover" aria-hidden="true"<?php echo $cover_style; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>></span>
-      <span class="hw-promo-card__body">
-        <span class="hw-promo-card__title"><?php echo esc_html($title); ?></span>
-        <?php if ($excerpt !== '') : ?>
-          <span class="hw-promo-card__excerpt"><?php echo esc_html($excerpt); ?></span>
-        <?php endif; ?>
-        <?php if ($cta !== '') : ?>
-          <span class="hw-promo-card__cta"><?php echo esc_html($cta); ?></span>
+      <?php if (!$is_text) : ?>
+        <span class="hw-promo-card__badge"><?php echo esc_html($label); ?></span>
+      <?php endif; ?>
+      <span class="hw-promo-card__cover<?php echo $is_text ? ' hw-promo-card__cover--text' : ''; ?>"<?php echo $is_text ? '' : ' aria-hidden="true"'; ?><?php echo $cover_style; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+        <?php if ($is_text) : ?>
+          <span class="hw-promo-card__badge"><?php echo esc_html($label); ?></span>
+          <span class="hw-promo-card__body hw-promo-card__body--stage">
+            <span class="hw-promo-card__title"><?php echo esc_html($title); ?></span>
+            <?php if ($excerpt !== '') : ?>
+              <span class="hw-promo-card__excerpt"><?php echo esc_html($excerpt); ?></span>
+            <?php endif; ?>
+            <?php if ($cta !== '') : ?>
+              <span class="hw-promo-card__cta"><?php echo esc_html($cta); ?></span>
+            <?php endif; ?>
+          </span>
         <?php endif; ?>
       </span>
+      <?php if (!$is_text) : ?>
+        <span class="hw-promo-card__body">
+          <span class="hw-promo-card__title"><?php echo esc_html($title); ?></span>
+          <?php if ($excerpt !== '') : ?>
+            <span class="hw-promo-card__excerpt"><?php echo esc_html($excerpt); ?></span>
+          <?php endif; ?>
+          <?php if ($cta !== '') : ?>
+            <span class="hw-promo-card__cta"><?php echo esc_html($cta); ?></span>
+          <?php endif; ?>
+        </span>
+      <?php endif; ?>
     </a>
     <?php
     return (string) ob_get_clean();
@@ -996,7 +1015,9 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
             $title = get_the_title($sid);
             $url = get_permalink($sid);
             $author = get_the_author_meta('display_name', (int) get_post_field('post_author', $sid));
-            $excerpt = wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($sid)), 26, 'â€¦');
+            $excerpt = function_exists('hw_story_card_excerpt')
+                ? hw_story_card_excerpt($sid, 26)
+                : wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($sid)), 26, '…');
             $card_html = '<article class="hw-home-card hw-home-card--rail">'
                 . '<div class="hw-home-card-body">'
                 . '<h3><a href="' . esc_url($url) . '">' . esc_html((string) $title) . '</a></h3>'
@@ -1019,7 +1040,9 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
                 'rating' => (float) get_post_meta($sid, 'rating_weighted', true),
                 'readers' => (int) get_post_meta($sid, 'hw_story_unique_reader_count', true),
                 'views' => (int) get_post_meta($sid, 'total_views', true),
-                'excerpt' => wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($sid)), 24),
+                'excerpt' => function_exists('hw_story_card_excerpt')
+                    ? hw_story_card_excerpt($sid, 24)
+                    : wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($sid)), 24),
                 'tags' => [],
             ];
         }

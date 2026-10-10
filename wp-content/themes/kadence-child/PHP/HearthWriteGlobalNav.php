@@ -626,7 +626,9 @@ function hw_nav_search_format_story($story_id) {
         'cover' => (string) (get_the_post_thumbnail_url($story_id, 'medium') ?: ''),
         'author' => $author_id > 0 ? (string) get_the_author_meta('display_name', $author_id) : '',
         'rating' => (float) get_post_meta($story_id, 'rating_weighted', true),
-        'excerpt' => (string) wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $story_id)), 18),
+        'excerpt' => function_exists('hw_story_card_excerpt')
+            ? hw_story_card_excerpt($story_id, 18)
+            : (string) wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $story_id)), 18),
         'tags' => [],
         'chapters' => 0,
     ];

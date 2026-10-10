@@ -24,10 +24,10 @@
   min-width: min(18.5rem, 80vw);
   padding: 0.9rem 1rem;
   border-radius: 14px;
-  border: 1px solid var(--hw-border, #e4ded4);
-  background: var(--hw-fe-elevated, #fcfaf7);
-  color: var(--hw-fe-text, #211b16);
-  box-shadow: 0 16px 36px rgba(33, 27, 22, 0.12);
+  border: 1px solid color-mix(in srgb, var(--hw-gold, #c9a882) 28%, transparent);
+  background: color-mix(in srgb, var(--hw-card, #1a1210) 92%, var(--hw-bg-deep, #070303));
+  color: var(--hw-text, #fff4e8);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
 }
 
 .hw-story-page .hw-story-boost__lead,
@@ -36,7 +36,7 @@
   margin: 0 0 0.65rem;
   font-size: 0.85rem;
   line-height: 1.45;
-  color: var(--hw-fe-text-soft, #5c564e);
+  color: var(--hw-text-soft, #ead6c2);
 }
 
 .hw-story-page .hw-story-boost__form {
@@ -54,24 +54,24 @@
 .hw-story-page .hw-story-boost__form input {
   padding: 0.45rem 0.6rem;
   border-radius: 8px;
-  border: 1px solid var(--hw-fe-border, #e4ded4);
+  border: 1px solid color-mix(in srgb, var(--hw-text, #fff4e8) 18%, transparent);
   font: inherit;
-  color: var(--hw-fe-text, #211b16);
-  background: #fff;
+  color: var(--hw-text, #fff4e8);
+  background: color-mix(in srgb, var(--hw-bg-deep, #070303) 70%, var(--hw-card, #1a1210));
 }
 
 .hw-story-page .hw-story-boost__submit {
   border: 0;
   border-radius: 999px;
   padding: 0.55rem 0.9rem;
-  background: linear-gradient(135deg, #c45a22, #8f4027);
-  color: #fff4e8;
+  background: linear-gradient(135deg, var(--hw-flame, #c45a22), var(--hw-flame-deep, #8f4027));
+  color: var(--hw-text, #fff4e8);
   font-weight: 700;
   cursor: pointer;
 }
 
 .hw-story-page .hw-story-boost__hint a {
-  color: #8f4027;
+  color: var(--hw-flame-light, #ff8a1f);
   font-weight: 700;
 }
 

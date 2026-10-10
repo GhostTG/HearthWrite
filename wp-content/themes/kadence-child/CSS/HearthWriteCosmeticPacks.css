@@ -654,12 +654,15 @@
 
 /* ----- Atmosphere + shell tokens (never theme.png) ----- */
 body.hw-profile-page.hw-has-cosmetic-theme {
+  /* Shorthand first so Profile's `background:` cannot leave a stale image layer. */
+  background: var(--hw-cosmetic-theme-fallback, #f7f3ed) !important;
   background-color: var(--hw-cosmetic-theme-fallback, #f7f3ed) !important;
   background-image: var(--hw-cosmetic-theme-wash, none) !important;
   background-size: auto, auto, auto, auto, auto !important;
   background-repeat: no-repeat !important;
   background-position: top left, top right, center, top center, top center !important;
   background-attachment: fixed !important;
+  color: var(--hw-fe-text, #211b16);
 }
 
 body.hw-profile-page.hw-has-cosmetic-theme::before,
@@ -677,12 +680,32 @@ body.hw-profile-page.hw-has-cosmetic-theme .hw-profile-shell {
   background: transparent !important;
 }
 
-body.hw-profile-page.hw-has-cosmetic-theme .hw-profile-shell .hw-profile__hero--cinema {
+/*
+ * Pack look unit: cinema band must not clip ornate frames, and must not keep
+ * the banner-legibility cream --hw-pf-* lock (that made light packs look like
+ * "only the page went black" / dark packs look unchanged).
+ */
+body.hw-profile-page.hw-has-cosmetic-theme .hw-profile-shell .hw-profile__hero--cinema,
+.hw-profile-shell.hw-cosmetic-pack .hw-profile__hero--cinema {
+  overflow: visible !important;
   --hw-pf-ink: var(--hw-fe-text);
   --hw-pf-soft: var(--hw-fe-text-soft);
   --hw-pf-muted: var(--hw-fe-muted);
   --hw-pf-gold: var(--hw-fe-accent-light);
   --hw-pf-line: var(--hw-fe-border);
+  --hw-pf-flame: var(--hw-fe-accent);
+  --hw-pf-accent: var(--hw-fe-accent);
+  --hw-pf-accent-rgb: var(--hw-fe-accent-rgb);
+  --hw-pf-deep: var(--hw-fe-bg);
+  --hw-pf-glass: var(--hw-fe-elevated);
+  --hw-pf-glass-2: var(--hw-fe-bg-soft);
+}
+
+body.hw-profile-page.hw-has-cosmetic-theme .hw-profile-shell .hw-profile__hero-top,
+.hw-profile-shell.hw-cosmetic-pack .hw-profile__hero-top,
+body.hw-profile-page.hw-has-cosmetic-theme .hw-profile-shell .hw-profile__identity,
+.hw-profile-shell.hw-cosmetic-pack .hw-profile__identity {
+  overflow: visible !important;
 }
 
 body.hw-profile-page.hw-has-cosmetic-theme .hw-profile-shell .hw-profile__hero-veil {
@@ -701,6 +724,13 @@ body.hw-profile-page.hw-has-cosmetic-theme .hw-profile-shell .hw-profile__hero-v
   --hw-pf-deep: var(--hw-fe-bg);
   --hw-pf-accent: var(--hw-fe-accent);
   --hw-pf-accent-rgb: var(--hw-fe-accent-rgb);
+  /* Legacy shell rules still read --hw-text / --hw-bg — keep them on-pack. */
+  --hw-bg: var(--hw-fe-bg);
+  --hw-bg-soft: var(--hw-fe-bg-soft);
+  --hw-text: var(--hw-fe-text);
+  --hw-text-soft: var(--hw-fe-text-soft);
+  --hw-muted: var(--hw-fe-muted);
+  --hw-text-rgb: var(--hw-fe-text-rgb);
   color: var(--hw-fe-text);
 }
 

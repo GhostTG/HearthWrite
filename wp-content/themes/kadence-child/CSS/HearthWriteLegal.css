@@ -1,29 +1,58 @@
 /* P-LEGAL — Terms / Privacy prose + site-wide footer legal chrome */
 
 /* ============================================================
-   Site footer band — match page / chrome canvas across themes.
-   GlobalNav leaves the Kadence footer transparent so body canvas
-   shows through. React shells (and some packs) wipe body to solid
-   --hw-bg while the page stage keeps an atmospheric wash, so the
-   footer reads as a flat off-strip. Paint the band with the same
-   fixed chrome/fe canvas tokens hub chrome already uses.
+   Site footer band — continuous with page chrome canvas.
+   GlobalNav keeps the Kadence footer transparent so the body
+   fixed --hw-fe-canvas wash shows through. React hub stages also
+   apply .hw-atmosphere-canvas grain that used to end at the app
+   root, leaving a lighter flat footer strip. Fix: restore body
+   canvas, keep footer transparent, and paint one fixed grain on
+   body so texture continues under the footer.
 ============================================================ */
 
-
-/* Restore fixed chrome canvas on hub shells. Vite island CSS often
-   wipes body to solid --hw-bg after HomepageReactShell, which leaves the
-   transparent/painted footer looking like a flat off-strip under the stage. */
+/* Restore fixed chrome canvas on hub / surface shells. */
 body.hw-global-nav-active.hw-homepage-react-shell,
 body.hw-global-nav-active.hw-collections-react-shell,
+body.hw-global-nav-active.hw-collections-page,
 body.hw-global-nav-active.hw-explore-react-shell,
+body.hw-global-nav-active.hw-explore-page,
 body.hw-global-nav-active.hw-social-react:not(.hw-messages-page):not(.hw-notifications-page),
 body.hw-global-nav-active.hw-communities-page,
 body.hw-global-nav-active.hw-feed-page,
-body.hw-global-nav-active.hw-legal-page {
-  background: var(--hw-chrome-canvas, var(--hw-fe-canvas, var(--hw-canvas-bg, var(--hw-fe-bg, transparent)))) !important;
-  background-color: var(--hw-fe-bg, var(--hw-bg, transparent)) !important;
+body.hw-global-nav-active.hw-legal-page,
+body.hw-global-nav-active.hw-guidebook-page,
+body.hw-global-nav-active.hw-settings-page,
+body.hw-global-nav-active.hw-quest-board-page,
+body.hw-global-nav-active.hw-job-board-page,
+body.hw-global-nav-active.hw-wallet-page,
+body.hw-global-nav-active.hw-profile-page,
+body.hw-global-nav-active.hw-suggestions-page,
+body.hw-global-nav-active.hw-library-react-shell {
+  background: var(--hw-chrome-canvas, var(--hw-fe-canvas, var(--hw-fe-bg, #f7f3ed))) !important;
+  background-color: var(--hw-fe-bg, #f7f3ed) !important;
   background-attachment: fixed !important;
 }
+
+/* One viewport-fixed grain — continues under transparent footer */
+body.hw-global-nav-active::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--hw-texture-opacity, 0.03);
+  mix-blend-mode: multiply;
+  background-image: var(--hw-paper-grain-url, var(--hw-noise-svg));
+  background-size: 280px 280px;
+  background-repeat: repeat;
+}
+
+/* Avoid double grain where React atmosphere canvases also paint texture */
+body.hw-global-nav-active .hw-atmosphere-canvas::before {
+  opacity: 0 !important;
+}
+
+/* Footer stays transparent — body canvas + grain show through (no off-strip) */
 body.hw-global-nav-active .site-footer,
 body.hw-global-nav-active #colophon,
 body.hw-global-nav-active .site-footer-wrap,
@@ -33,9 +62,9 @@ body.hw-global-nav-active .site-bottom-footer-wrap,
 body.hw-global-nav-active .site-footer-row-container,
 body.hw-global-nav-active .site-footer-row-container-inner,
 body.hw-global-nav-active .site-bottom-footer-inner-wrap {
-  background: var(--hw-chrome-canvas, var(--hw-fe-canvas, var(--hw-canvas-bg, var(--hw-fe-bg, transparent)))) !important;
-  background-color: var(--hw-fe-bg, var(--hw-bg, transparent)) !important;
-  background-attachment: fixed !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
   border-top: none !important;
   box-shadow: none !important;
   color: var(--hw-chrome-ink, var(--hw-fe-text-soft, inherit)) !important;

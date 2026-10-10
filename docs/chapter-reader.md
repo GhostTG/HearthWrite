@@ -235,7 +235,7 @@ Shared nonce: **`hw_story_nonce`** (localized as `likeNonce` / `discussionNonce`
 - Bottom nav and TOC collapse patterns live in CSS (reader-specific breakpoints).
 - Touch: passive scroll listeners help main-thread jank; large tap targets for like / discussion toggles.
 - **Viewport-based chapter detection** uses a ~22% reading line and treats the **last chapter whose title has crossed that line** as current. Progress ticks listen on `window` / `document` / `body` scroll (capture) plus a **200ms poll**; next-chapter payloads are warmed on init.
-- **Sticky reader chrome:** Left TOC and right tools/book-progress sidebars are `position: sticky` on desktop. Theme/ancestor `overflow: clip` is forced `visible` on `body.single-chapter` so sticky is not disabled while scrolling the multi-chapter stream. The sidebar kicker and TOC structure line use the volume title once (`hw_story_chapter_structure_label`), then the arc title and chapter number.
+- **Reader chrome:** Right tools/book-progress sidebar is `position: sticky` on desktop. Left TOC stays in normal document flow (no nested scroll) so it moves with the page. Theme/ancestor `overflow: clip` is forced `visible` on `body.single-chapter` so sticky tools are not disabled while scrolling the multi-chapter stream. The sidebar kicker and TOC structure line use the volume title once (`hw_story_chapter_structure_label`), then the arc title and chapter number.
 
 ---
 
