@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearthwrite — D1 + scroll-into-preview (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  color: #f2e6d6;
+  background: #0a0706;
+  -webkit-font-smoothing: antialiased;
+}
+:root {
+  --void: #060202;
+  --flame: #c4633f;
+  --flame-rgb: 196, 99, 63;
+  --gold: #e0b56a;
+  --gold-rgb: 224, 181, 106;
+  --cream: #fff4e8;
+  --muted: rgba(242, 230, 214, 0.55);
+  --soft: rgba(242, 230, 214, 0.78);
+}
+
+.page { max-width: 1180px; margin: 0 auto; padding: 40px 28px 96px; }
+.page h1 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: 2.05rem;
+  margin: 0 0 10px;
+  color: var(--cream);
+}
+.lede {
+  margin: 0 0 12px;
+  max-width: 68ch;
+  color: #9a8b7c;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+.feas {
+  margin: 0 0 28px;
+  padding: 1rem 1.15rem;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--gold-rgb), 0.18);
+  background: rgba(16, 10, 8, 0.75);
+  max-width: 76ch;
+}
+.feas h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 750;
+}
+.feas p { margin: 0 0 0.65rem; font-size: 0.88rem; line-height: 1.55; color: #cbb9a6; }
+.feas p:last-child { margin-bottom: 0; }
+.feas strong { color: var(--cream); font-weight: 650; }
+.feas ul { margin: 0.35rem 0 0; padding-left: 1.15rem; color: #cbb9a6; font-size: 0.86rem; line-height: 1.5; }
+.feas li { margin-bottom: 0.3rem; }
+
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 40px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 12px 0;
+  background: linear-gradient(180deg, #0a0706 75%, transparent);
+}
+.toc a {
+  color: var(--soft);
+  text-decoration: none;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.2);
+  background: rgba(16, 10, 8, 0.92);
+}
+.toc a:hover { color: var(--gold); }
+
+.comp { scroll-margin-top: 64px; margin-bottom: 72px; }
+.comp-head { margin-bottom: 14px; }
+.comp-head h2 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: 1.5rem;
+  margin: 0 0 6px;
+  color: var(--cream);
+}
+.comp-head p {
+  margin: 0;
+  color: #9a8b7c;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  max-width: 70ch;
+}
+.idea {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.frame {
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(var(--gold-rgb), 0.12);
+  background: var(--void);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+
+.cover {
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 18%, rgba(255, 180, 90, 0.32), transparent 55%),
+    radial-gradient(circle at 28% 72%, rgba(196, 99, 63, 0.55), transparent 45%),
+    linear-gradient(165deg, #3a1c12 0%, #160a06 50%, #080303 100%);
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.5);
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 14% 20% auto;
+  height: 34%;
+  border: 1px solid rgba(224, 181, 106, 0.28);
+  border-radius: 3px;
+  background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,0.4));
+}
+.cover::after {
+  content: "EMBER\A ROAD";
+  white-space: pre;
+  position: absolute;
+  left: 0; right: 0; bottom: 13%;
+  text-align: center;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  color: rgba(255, 244, 232, 0.88);
+  line-height: 1.35;
+}
+
+/* Shared D1 hero (rating under cover) */
+.d1 {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1.15fr) minmax(200px, 250px);
+  background:
+    radial-gradient(ellipse 55% 70% at 18% 35%, rgba(var(--flame-rgb), 0.26), transparent 58%),
+    linear-gradient(180deg, #160c09 0%, #060202 100%);
+}
+.d1-cover {
+  padding: 36px 24px 32px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.d1-cover .cover { width: 100%; }
+.d1-rating {
+  text-align: left;
+  padding-top: 0.15rem;
+}
+.d1-rating .n {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--gold);
+}
+.d1-rating .stars {
+  color: var(--gold);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  margin: 0.25rem 0 0.2rem;
+}
+.d1-rating .rec {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--cream);
+}
+.d1-rating .rec span {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 0.1rem;
+}
+.d1-rating a {
+  display: inline-block;
+  margin-top: 0.4rem;
+  color: var(--gold);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.d1-cover .micro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
+.d1-cover .micro b { color: var(--soft); }
+
+.d1-center {
+  padding: 44px 24px 32px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border-left: 1px solid rgba(var(--gold-rgb), 0.1);
+  border-right: 1px solid rgba(var(--gold-rgb), 0.1);
+}
+.kicker {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.d1-center h3 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2.2rem, 1.5rem + 2vw, 3.3rem);
+  margin: 0.2rem 0 0.35rem;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--cream);
+}
+.by { font-size: 0.9rem; color: var(--soft); margin-bottom: 0.75rem; }
+.by em {
+  font-style: italic;
+  color: var(--gold);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 1.05rem;
+}
+.blurb {
+  margin: 0 0 1.15rem;
+  max-width: 36ch;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.cta-row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+.cta {
+  min-height: 2.5rem;
+  padding: 0 1.15rem;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(180deg, #d0704c, #b4532f);
+  color: #fff6ea;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.ghost {
+  min-height: 2.5rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+  background: transparent;
+  color: var(--soft);
+  font-weight: 650;
+  font-size: 0.76rem;
+}
+
+.d1-toc {
+  padding: 26px 20px 28px 16px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.modes {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.9rem;
+  flex-wrap: wrap;
+}
+.modes button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.1rem;
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+}
+.modes button.is-on {
+  color: var(--cream);
+  border-bottom-color: var(--flame);
+}
+.label {
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(224, 181, 106, 0.55);
+  font-weight: 750;
+  margin-bottom: 0.55rem;
+}
+.d1-toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  mask-image: linear-gradient(180deg, #000 72%, transparent);
+}
+.d1-toc li {
+  display: grid;
+  grid-template-columns: 1.85rem 1fr;
+  gap: 0.5rem;
+  padding: 0.5rem 0.3rem;
+  border-top: 1px solid rgba(255, 244, 232, 0.06);
+}
+.d1-toc li:first-child { border-top: 0; }
+.d1-toc .num {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 1rem;
+  color: rgba(224, 181, 106, 0.55);
+}
+.d1-toc .ttl { font-size: 0.82rem; font-weight: 600; color: var(--soft); line-height: 1.25; }
+.d1-toc .meta { font-size: 0.66rem; color: var(--muted); margin-top: 0.12rem; }
+.d1-toc li.is-now {
+  background: linear-gradient(90deg, rgba(196, 99, 63, 0.18), transparent);
+  margin: 0 -0.3rem;
+  padding-left: 0.6rem;
+  padding-right: 0.6rem;
+  border-radius: 8px;
+  border-top-color: transparent;
+}
+.d1-toc li.is-now .num { color: var(--gold); }
+.d1-toc li.is-now .ttl { color: var(--cream); }
+.footer-link {
+  margin-top: 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+/* Preview shared */
+.prose {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 1.15rem;
+  line-height: 1.65;
+  color: rgba(242, 230, 214, 0.84);
+}
+.prose p { margin: 0 0 1em; }
+.prose p:last-child { margin-bottom: 0; }
+.drop::first-letter {
+  float: left;
+  font-size: 3.2rem;
+  line-height: 0.85;
+  padding-right: 0.35rem;
+  color: var(--gold);
+}
+
+/* ============================================================
+   P1 — Soft preview curtain under D1
+============================================================ */
+.p1-preview {
+  position: relative;
+  padding: 0 0 36px;
+  background: linear-gradient(180deg, #0a0504 0%, #060202 100%);
+  border-top: 1px solid rgba(var(--gold-rgb), 0.1);
+}
+.p1-bridge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 1.15rem 1rem 0.35rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.p1-bridge .chev {
+  width: 18px;
+  height: 18px;
+  border-right: 1.5px solid rgba(var(--gold-rgb), 0.55);
+  border-bottom: 1.5px solid rgba(var(--gold-rgb), 0.55);
+  transform: rotate(45deg);
+  opacity: 0.7;
+  animation: bob 1.8s ease-in-out infinite;
+}
+@keyframes bob {
+  0%, 100% { transform: rotate(45deg) translate(-2px, -2px); opacity: 0.45; }
+  50% { transform: rotate(45deg) translate(2px, 2px); opacity: 0.9; }
+}
+.p1-sheet {
+  width: min(42rem, calc(100% - 64px));
+  margin: 0.5rem auto 0;
+  padding: 2rem 2.25rem 2.5rem;
+  border-radius: 16px;
+  border: 1px solid rgba(var(--gold-rgb), 0.12);
+  background: rgba(12, 8, 6, 0.72);
+  position: relative;
+  overflow: hidden;
+}
+.p1-sheet .ch-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 750;
+  margin-bottom: 0.35rem;
+}
+.p1-sheet h4 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: 1.55rem;
+  margin: 0 0 1.15rem;
+  color: var(--cream);
+}
+.p1-sheet .fade {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 7.5rem;
+  background: linear-gradient(180deg, transparent, #0a0605 70%);
+  pointer-events: none;
+}
+.p1-sheet .handoff {
+  position: absolute;
+  left: 0; right: 0; bottom: 1.15rem;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+}
+.p1-sheet .handoff .cta { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45); }
+
+/* ============================================================
+   P2 — Continuous column: D1 collapses into reading strip
+============================================================ */
+.p2-wrap {
+  /* mock shows scrolled state conceptually with sticky slim bar */
+}
+.p2-sticky {
+  display: none;
+}
+.p2.is-demo .p2-sticky {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 1.25rem;
+  background: rgba(10, 6, 5, 0.94);
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.14);
+  backdrop-filter: blur(10px);
+}
+.p2-sticky .mini-cover {
+  width: 28px;
+  height: 42px;
+  border-radius: 4px;
+  border: 1px solid rgba(var(--gold-rgb), 0.3);
+  background:
+    radial-gradient(circle at 40% 30%, rgba(255,180,90,0.4), transparent 55%),
+    linear-gradient(165deg, #3a1c12, #0c0604);
+  flex-shrink: 0;
+}
+.p2-sticky .meta {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.78rem;
+  color: var(--soft);
+}
+.p2-sticky .meta strong {
+  display: block;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--cream);
+}
+.p2-sticky .score {
+  font-family: "Instrument Serif", Georgia, serif;
+  color: var(--gold);
+  font-size: 1.15rem;
+}
+.p2-read {
+  padding: 2.5rem 0 3rem;
+  background:
+    radial-gradient(ellipse 50% 30% at 50% 0%, rgba(var(--flame-rgb), 0.1), transparent 55%),
+    #070303;
+}
+.p2-read-inner {
+  width: min(40rem, calc(100% - 64px));
+  margin: 0 auto;
+}
+.p2-read .ch-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 750;
+  margin-bottom: 0.35rem;
+}
+.p2-read h4 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: 1.7rem;
+  margin: 0 0 1.25rem;
+  color: var(--cream);
+}
+.p2-note {
+  margin-top: 1.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px dashed rgba(var(--gold-rgb), 0.25);
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.demo-toggle {
+  margin: 0 0 12px;
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.demo-toggle button {
+  min-height: 2rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.25);
+  background: rgba(16, 10, 8, 0.8);
+  color: var(--soft);
+  font-size: 0.74rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.demo-toggle button.is-on {
+  color: #fff6ea;
+  border-color: transparent;
+  background: linear-gradient(180deg, #d0704c, #b4532f);
+}
+
+/* ============================================================
+   P3 — Split: TOC stays; preview replaces center as you commit
+============================================================ */
+.p3 .d1 { min-height: 520px; }
+.p3-stage {
+  border-top: 1px solid rgba(var(--gold-rgb), 0.1);
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  min-height: 420px;
+  background: #070303;
+}
+.p3-rail {
+  padding: 24px 20px;
+  border-right: 1px solid rgba(var(--gold-rgb), 0.1);
+  background: #0b0705;
+}
+.p3-rail .label { margin-bottom: 0.75rem; }
+.p3-rail .item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid rgba(255, 244, 232, 0.06);
+  font-size: 0.8rem;
+  color: var(--soft);
+}
+.p3-rail .item:first-of-type { border-top: 0; }
+.p3-rail .item span { color: var(--muted); font-size: 0.7rem; }
+.p3-rail .item.is-on {
+  color: var(--cream);
+  background: linear-gradient(90deg, rgba(196, 99, 63, 0.16), transparent);
+  margin: 0 -0.5rem;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  border-radius: 8px;
+}
+.p3-article {
+  padding: 36px 40px 40px;
+  position: relative;
+}
+.p3-article .ch-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 750;
+}
+.p3-article h4 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: 1.65rem;
+  margin: 0.3rem 0 1.1rem;
+  color: var(--cream);
+}
+.p3-article .endcap {
+  margin-top: 1.75rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid rgba(var(--gold-rgb), 0.14);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.p3-article .endcap p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  max-width: 32ch;
+  line-height: 1.45;
+}
+
+/* ============================================================
+   P4 — Immersive handoff: preview bleeds full-bleed under hero
+============================================================ */
+.p4-bleed {
+  position: relative;
+  padding: 2.75rem 0 4rem;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 0%, rgba(var(--flame-rgb), 0.18), transparent 55%),
+    #050202;
+}
+.p4-bleed::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--flame-rgb), 0.35), transparent 65%);
+  filter: blur(8px);
+  pointer-events: none;
+}
+.p4-column {
+  width: min(38rem, calc(100% - 72px));
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+.p4-column .enter {
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+.p4-column .enter .line {
+  display: inline-block;
+  width: 48px;
+  height: 1px;
+  background: rgba(var(--gold-rgb), 0.45);
+  vertical-align: middle;
+  margin: 0 0.75rem;
+}
+.p4-column .enter span {
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 750;
+}
+.p4-column h4 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: 1.75rem;
+  margin: 0 0 0.35rem;
+  color: var(--cream);
+  text-align: center;
+}
+.p4-column .sub {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 1.75rem;
+}
+.p4-gate {
+  margin-top: 2rem;
+  text-align: center;
+  padding: 1.5rem 1rem 0;
+  border-top: 1px solid rgba(var(--gold-rgb), 0.12);
+}
+.p4-gate p {
+  margin: 0 0 0.85rem;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.p4-gate .ghost { margin-left: 0.35rem; }
+
+@media (max-width: 900px) {
+  .d1, .p3-stage { grid-template-columns: 1fr; }
+  .d1-cover { max-width: 220px; }
+  .p1-sheet, .p2-read-inner, .p4-column { width: calc(100% - 32px); }
+  .p1-sheet { padding: 1.5rem 1.25rem 2.25rem; }
+  .p3-article { padding: 28px 20px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>D1 + scroll into the story</h1>
+  <p class="lede">
+    Locked: D1 three-column hero, with <strong style="color:#e2cdb7;font-weight:600">rating under the cover</strong>
+    in the left column. Below: four ways the page can invite a scroll into chapter one / a preview.
+  </p>
+
+  <section class="feas" aria-label="Feasibility">
+    <h2>1 · Is this possible?</h2>
+    <p>
+      <strong>Yes.</strong> Obsidian has no prior decision note on this — treating it as a new product choice.
+      Today the story page and chapter reader are intentionally separate (story = shell/social/TOC;
+      chapter = immersive stream + tracking). That does <em>not</em> block a scroll preview; it just
+      means we should pick a depth:
+    </p>
+    <ul>
+      <li><strong>A · Preview band (ship-first):</strong> Render the opening of chapter 1 (or N paragraphs) on the story page in PHP. Fade + “Continue reading” links to the chapter URL. No reader JS on story. Lowest risk.</li>
+      <li><strong>B · Preview → handoff:</strong> Same band, but past a scroll threshold we soft-navigate into the chapter reader (or hydrate via existing <code>hearthwrite/v1/chapter-reader/{id}</code>) so the next scroll feels continuous. Medium work; tracking stays on the chapter URL once committed.</li>
+      <li><strong>C · True in-place stream:</strong> Embed a limited reader stream under the story hero and reuse stream append. Possible, but couples story enqueue/CSS/tracking with the chapter stack — biggest engineering + SEO/URL care.</li>
+    </ul>
+    <p>
+      Recommendation for mockups below: design for <strong>A/B</strong> (preview that feels like entering the book),
+      leave C as a later ambition once the interaction feels right.
+    </p>
+  </section>
+
+  <nav class="toc">
+    <a href="#p1">P1 · Curtain preview</a>
+    <a href="#p2">P2 · Sticky handoff</a>
+    <a href="#p3">P3 · Stage swap</a>
+    <a href="#p4">P4 · Bleed into prose</a>
+  </nav>
+
+  <!-- shared hero snippet via repetition for mock clarity -->
+
+  <section class="comp" id="p1">
+    <div class="comp-head">
+      <h2>P1 — Curtain preview under D1</h2>
+      <p>
+        Keep the full D1 hero. Under it, a gentle “scroll to begin” cue and a faded chapter sheet —
+        first ~2 paragraphs, then a curtain with Continue. Closest to ship-first (depth A).
+      </p>
+      <span class="idea">Rating · left with cover · Preview · faded sheet · Handoff · CTA on curtain</span>
+    </div>
+    <div class="frame">
+      <div class="d1">
+        <aside class="d1-cover">
+          <div class="cover" role="img" aria-label="Story cover"></div>
+          <div class="d1-rating">
+            <div class="n">4.7</div>
+            <div class="stars">★★★★☆</div>
+            <div class="rec">92%<span>recommend</span></div>
+            <a href="#">View full breakdown</a>
+          </div>
+          <div class="micro">
+            <span><b>128k</b> views</span>
+            <span><b>4.8k</b> follows</span>
+            <span><b>64</b> ch</span>
+          </div>
+        </aside>
+        <div class="d1-center">
+          <div class="kicker">Hearthwrite Story</div>
+          <h3>The Ember Road</h3>
+          <div class="by">by Mira Ashwood · <em>Ongoing</em></div>
+          <p class="blurb">A courier on a dying flame-road carries one sealed letter across three kingdoms before the last waystation goes dark.</p>
+          <div class="cta-row">
+            <button type="button" class="cta">Continue · Ch. 64</button>
+            <button type="button" class="ghost">Follow</button>
+            <button type="button" class="ghost">Lists</button>
+          </div>
+        </div>
+        <aside class="d1-toc">
+          <div class="modes">
+            <button type="button" class="is-on">Chapters</button>
+            <button type="button">Reviews</button>
+            <button type="button">Art</button>
+            <button type="button">About</button>
+          </div>
+          <div class="label">Contents</div>
+          <ol>
+            <li class="is-now"><span class="num">1</span><div><div class="ttl">The Letter</div><div class="meta">Start here · preview below</div></div></li>
+            <li><span class="num">2</span><div><div class="ttl">Waystation Dust</div><div class="meta">—</div></div></li>
+            <li><span class="num">3</span><div><div class="ttl">Coal Marks</div><div class="meta">—</div></div></li>
+            <li><span class="num">64</span><div><div class="ttl">Ash at the Gate</div><div class="meta">Latest</div></div></li>
+          </ol>
+          <a class="footer-link" href="#">Browse all 64 →</a>
+        </aside>
+      </div>
+      <div class="p1-preview">
+        <div class="p1-bridge">
+          <span>Scroll to begin</span>
+          <div class="chev" aria-hidden="true"></div>
+        </div>
+        <div class="p1-sheet">
+          <div class="ch-label">Chapter 1</div>
+          <h4>The Letter</h4>
+          <div class="prose">
+            <p class="drop">The gate did not burn so much as remember burning. Heat ghosted off the iron like a held breath, and every courier who passed claimed they could still smell the first fire — the one that taught the road to glow.</p>
+            <p>Mira kept the letter against her ribs, under the coat, under the fear. Seals were for people who believed paper could outrun kingdoms. She believed in distance.</p>
+            <p>Behind her, the waystation bell rang once — not for arrival, not for departure, but for the hour the road decided who it would still carry.</p>
+          </div>
+          <div class="fade"></div>
+          <div class="handoff">
+            <button type="button" class="cta">Continue into chapter 1</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="comp p2-wrap" id="p2">
+    <div class="comp-head">
+      <h2>P2 — Sticky handoff (hero compresses while reading)</h2>
+      <p>
+        Same D1 at rest. As the reader scrolls into the preview, the hero collapses into a slim
+        sticky bar (cover thumbnail + title + score) so identity stays present without eating the
+        prose. Depth B behavior.
+      </p>
+      <span class="idea">Rating stays with cover · even when compressed into the sticky bar</span>
+    </div>
+    <div class="demo-toggle">
+      <button type="button" class="is-on" data-p2="rest">At rest</button>
+      <button type="button" data-p2="scrolled">Scrolled into preview</button>
+    </div>
+    <div class="frame p2" id="p2-frame">
+      <div class="p2-sticky">
+        <div class="mini-cover" aria-hidden="true"></div>
+        <div class="meta">
+          <strong>The Ember Road</strong>
+          Ch. 1 · The Letter · Mira Ashwood
+        </div>
+        <div class="score">4.7</div>
+        <button type="button" class="ghost">Follow</button>
+      </div>
+      <div class="d1" data-p2-hero>
+        <aside class="d1-cover">
+          <div class="cover" role="img" aria-label="Story cover"></div>
+          <div class="d1-rating">
+            <div class="n">4.7</div>
+            <div class="stars">★★★★☆</div>
+            <div class="rec">92%<span>recommend</span></div>
+            <a href="#">View full breakdown</a>
+          </div>
+          <div class="micro">
+            <span><b>128k</b> views</span>
+            <span><b>4.8k</b> follows</span>
+          </div>
+        </aside>
+        <div class="d1-center">
+          <div class="kicker">Hearthwrite Story</div>
+          <h3>The Ember Road</h3>
+          <div class="by">by Mira Ashwood · <em>Ongoing</em></div>
+          <p class="blurb">A courier on a dying flame-road carries one sealed letter across three kingdoms before the last waystation goes dark.</p>
+          <div class="cta-row">
+            <button type="button" class="cta">Continue · Ch. 64</button>
+            <button type="button" class="ghost">Follow</button>
+            <button type="button" class="ghost">Lists</button>
+          </div>
+        </div>
+        <aside class="d1-toc">
+          <div class="modes">
+            <button type="button" class="is-on">Chapters</button>
+            <button type="button">Reviews</button>
+            <button type="button">Art</button>
+          </div>
+          <div class="label">Contents</div>
+          <ol>
+            <li class="is-now"><span class="num">1</span><div><div class="ttl">The Letter</div><div class="meta">Reading</div></div></li>
+            <li><span class="num">2</span><div><div class="ttl">Waystation Dust</div><div class="meta">—</div></div></li>
+            <li><span class="num">64</span><div><div class="ttl">Ash at the Gate</div><div class="meta">Latest</div></div></li>
+          </ol>
+        </aside>
+      </div>
+      <div class="p2-read">
+        <div class="p2-read-inner">
+          <div class="ch-label">Chapter 1</div>
+          <h4>The Letter</h4>
+          <div class="prose">
+            <p class="drop">The gate did not burn so much as remember burning. Heat ghosted off the iron like a held breath, and every courier who passed claimed they could still smell the first fire — the one that taught the road to glow.</p>
+            <p>Mira kept the letter against her ribs, under the coat, under the fear. Seals were for people who believed paper could outrun kingdoms. She believed in distance.</p>
+            <p>Behind her, the waystation bell rang once — not for arrival, not for departure, but for the hour the road decided who it would still carry.</p>
+            <p>She stepped onto the ember seam. The stones under her boots were warm the way a sleeping animal is warm — not invitation, not warning. Recognition.</p>
+          </div>
+          <div class="p2-note">
+            Demo toggle above flips between full D1 hero and the compressed sticky state you’d see after scrolling into the preview. In product, that transition would be scroll-driven.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="comp p3" id="p3">
+    <div class="comp-head">
+      <h2>P3 — Stage swap: preview owns the lower canvas</h2>
+      <p>
+        D1 hero stays for identity. Below it, a two-column reading stage: slim chapter rail left,
+        prose right. Feels like you’ve already entered the book while still on the story URL —
+        good bridge toward depth B without full reader chrome yet.
+      </p>
+      <span class="idea">Hero = D1 · Stage = reader-lite · Rating stays left under cover</span>
+    </div>
+    <div class="frame">
+      <div class="d1">
+        <aside class="d1-cover">
+          <div class="cover" role="img" aria-label="Story cover"></div>
+          <div class="d1-rating">
+            <div class="n">4.7</div>
+            <div class="stars">★★★★☆</div>
+            <div class="rec">92%<span>recommend</span></div>
+            <a href="#">View full breakdown</a>
+          </div>
+          <div class="micro">
+            <span><b>128k</b> views</span>
+            <span><b>4.8k</b> follows</span>
+          </div>
+        </aside>
+        <div class="d1-center">
+          <div class="kicker">Hearthwrite Story</div>
+          <h3>The Ember Road</h3>
+          <div class="by">by Mira Ashwood · <em>Ongoing</em></div>
+          <p class="blurb">A courier on a dying flame-road carries one sealed letter across three kingdoms before the last waystation goes dark.</p>
+          <div class="cta-row">
+            <button type="button" class="cta">Jump to latest</button>
+            <button type="button" class="ghost">Follow</button>
+            <button type="button" class="ghost">Lists</button>
+          </div>
+        </div>
+        <aside class="d1-toc">
+          <div class="modes">
+            <button type="button">Reviews</button>
+            <button type="button">Art</button>
+            <button type="button">About</button>
+            <button type="button">Stats</button>
+          </div>
+          <div class="label">Social</div>
+          <ol>
+            <li><span class="num">·</span><div><div class="ttl">316 reviews</div><div class="meta">Open tab</div></div></li>
+            <li><span class="num">·</span><div><div class="ttl">12 art pieces</div><div class="meta">Open tab</div></div></li>
+            <li><span class="num">·</span><div><div class="ttl">Community</div><div class="meta">Topics</div></div></li>
+          </ol>
+          <a class="footer-link" href="#">Chapters live in the stage ↓</a>
+        </aside>
+      </div>
+      <div class="p3-stage">
+        <aside class="p3-rail">
+          <div class="label">Chapters</div>
+          <div class="item is-on"><div>1 · The Letter</div><span>now</span></div>
+          <div class="item"><div>2 · Waystation Dust</div><span></span></div>
+          <div class="item"><div>3 · Coal Marks</div><span></span></div>
+          <div class="item"><div>4 · Night Toll</div><span></span></div>
+          <div class="item"><div>…</div><span></span></div>
+          <div class="item"><div>64 · Ash at the Gate</div><span>new</span></div>
+        </aside>
+        <article class="p3-article">
+          <div class="ch-label">Chapter 1 · preview</div>
+          <h4>The Letter</h4>
+          <div class="prose">
+            <p class="drop">The gate did not burn so much as remember burning. Heat ghosted off the iron like a held breath, and every courier who passed claimed they could still smell the first fire — the one that taught the road to glow.</p>
+            <p>Mira kept the letter against her ribs, under the coat, under the fear. Seals were for people who believed paper could outrun kingdoms. She believed in distance.</p>
+            <p>Behind her, the waystation bell rang once — not for arrival, not for departure, but for the hour the road decided who it would still carry.</p>
+          </div>
+          <div class="endcap">
+            <p>End of preview. Full chapter opens in the reader with tracking, tools, and stream.</p>
+            <button type="button" class="cta">Enter full chapter</button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="comp" id="p4">
+    <div class="comp-head">
+      <h2>P4 — Bleed into prose (most cinematic)</h2>
+      <p>
+        After D1, the page atmosphere drops into a full-bleed reading column — no card chrome.
+        A quiet threshold marks “you’re in the book.” Continue commits to the chapter URL / stream.
+      </p>
+      <span class="idea">No sheet · prose is the stage · gate before full reader</span>
+    </div>
+    <div class="frame">
+      <div class="d1">
+        <aside class="d1-cover">
+          <div class="cover" role="img" aria-label="Story cover"></div>
+          <div class="d1-rating">
+            <div class="n">4.7</div>
+            <div class="stars">★★★★☆</div>
+            <div class="rec">92%<span>recommend</span></div>
+            <a href="#">View full breakdown</a>
+          </div>
+          <div class="micro">
+            <span><b>128k</b> views</span>
+            <span><b>4.8k</b> follows</span>
+          </div>
+        </aside>
+        <div class="d1-center">
+          <div class="kicker">Hearthwrite Story</div>
+          <h3>The Ember Road</h3>
+          <div class="by">by Mira Ashwood · <em>Ongoing</em></div>
+          <p class="blurb">A courier on a dying flame-road carries one sealed letter across three kingdoms before the last waystation goes dark.</p>
+          <div class="cta-row">
+            <button type="button" class="cta">Continue · Ch. 64</button>
+            <button type="button" class="ghost">Follow</button>
+            <button type="button" class="ghost">Lists</button>
+          </div>
+        </div>
+        <aside class="d1-toc">
+          <div class="modes">
+            <button type="button" class="is-on">Chapters</button>
+            <button type="button">Reviews</button>
+            <button type="button">Art</button>
+            <button type="button">About</button>
+          </div>
+          <div class="label">Contents</div>
+          <ol>
+            <li class="is-now"><span class="num">1</span><div><div class="ttl">The Letter</div><div class="meta">Below</div></div></li>
+            <li><span class="num">2</span><div><div class="ttl">Waystation Dust</div><div class="meta">—</div></div></li>
+            <li><span class="num">64</span><div><div class="ttl">Ash at the Gate</div><div class="meta">Latest</div></div></li>
+          </ol>
+        </aside>
+      </div>
+      <div class="p4-bleed">
+        <div class="p4-column">
+          <div class="enter">
+            <span class="line"></span>
+            <span>Begin</span>
+            <span class="line"></span>
+          </div>
+          <h4>The Letter</h4>
+          <div class="sub">Chapter 1 · The Ember Road</div>
+          <div class="prose">
+            <p class="drop">The gate did not burn so much as remember burning. Heat ghosted off the iron like a held breath, and every courier who passed claimed they could still smell the first fire — the one that taught the road to glow.</p>
+            <p>Mira kept the letter against her ribs, under the coat, under the fear. Seals were for people who believed paper could outrun kingdoms. She believed in distance.</p>
+            <p>Behind her, the waystation bell rang once — not for arrival, not for departure, but for the hour the road decided who it would still carry.</p>
+            <p>She stepped onto the ember seam. The stones under her boots were warm the way a sleeping animal is warm — not invitation, not warning. Recognition.</p>
+          </div>
+          <div class="p4-gate">
+            <p>You’ve crossed into the story. Keep going in the full reader — tools, progress, and the next chapters await.</p>
+            <button type="button" class="cta">Continue reading</button>
+            <button type="button" class="ghost">Back to story details</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const frame = document.getElementById('p2-frame');
+  const hero = frame && frame.querySelector('[data-p2-hero]');
+  const buttons = document.querySelectorAll('[data-p2]');
+  if (!frame || !hero) return;
+  buttons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      buttons.forEach(function (b) { b.classList.toggle('is-on', b === btn); });
+      const scrolled = btn.getAttribute('data-p2') === 'scrolled';
+      frame.classList.toggle('is-demo', scrolled);
+      hero.style.display = scrolled ? 'none' : '';
+    });
+  });
+})();
+</script>
+</body>
+</html>
