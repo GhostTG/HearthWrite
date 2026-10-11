@@ -1,43 +1,113 @@
-# The Room — design handoff
+# The Room — design and rollout docs
 
-Design brief for the Room direction. It is not shipped product behavior and it does not change theme or React code. The source of truth is [HEARTHWRITE-DESIGN-ARCHITECTURE.md](HEARTHWRITE-DESIGN-ARCHITECTURE.md). The page plan is [PAGE-REDESIGN-PLAN.md](PAGE-REDESIGN-PLAN.md). Mock-ups and the generators that produced them are in [assets/](assets/README.md).
+The Room is the Oct 11 HearthWrite redesign. It ships behind a flag, one small PR per slice. With the flag off, nothing changes for anyone.
 
-## How to use this in Cursor
+**Status (2026-10-11):** the implementation plan is drafted and waiting for Tre's review. Phase 0 hasn't started. Live status is in [PROGRESS.md](PROGRESS.md).
 
-1. Open [HEARTHWRITE-DESIGN-ARCHITECTURE.md](HEARTHWRITE-DESIGN-ARCHITECTURE.md) and read §0 before any implementation.
-2. @-mention the project rule `Hearthwrite-Room-Design` (`.cursor/rules/Hearthwrite-Room-Design.mdc`). It is requestable and glob-attached. It is not always on.
-3. Paste [prompts/00-master.md](prompts/00-master.md) once per session, then paste one phase file from [prompts/](prompts/). Paste one slice inside a phase file. Each slice is one small PR into `develop`.
+## Start here
 
-`Hearthwrite-Design-Precedence.mdc` stays the always-on brand lock until Phase 0 amends it. That amendment is approved and not part of this handoff: ivory by day, evening scheme by time of day, under pack ember. See the note in the Room rule.
+- **Tre:**
+  1. Read [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md) §0 (one page).
+  2. Read §9.1–§9.2 (open items and decisions).
+  3. Answer O1, D1, D2, D5 and D6 before week 1.
+- **Orchestrator:** paste plan §5.1 into a new chat. It reads PROGRESS.md and picks the next ready slice.
+- **Agent working one slice:** read only that slice's block in plan §3 and the inputs it lists. The Room rules below attach automatically by glob, or you can @-mention them.
 
-## Phases
+## Phase status
 
-Status is unchecked until the matching code lands. Exit criteria are in architecture §8.3.
+| Phase | Slices | Status | Gate |
+|---|---|---|---|
+| Planning | — | Draft ready for Tre | plan reviewed |
+| 0 Foundations | 16 | Not started | G-P0 |
+| 1A Shared kit and asset sets | 16 | Not started | G-P1A |
+| 1B Flagship pages (story, reader, home, auth, 404) | 19 | Not started | G-P1B |
+| 2 Discovery and library | 9 | Not started | G-P2 |
+| 3 Social and economy | 11 | Not started | G-P3 |
+| 4 Writer tools and utility pages | 21 | Not started | G-P4 |
+| 5 Default-on and cleanup | 13 | Not started | G-P5 |
 
-- [ ] **0 — Foundations** — [prompts/phase-0-foundations.md](prompts/phase-0-foundations.md). Flag off in production. Tokens, flag, time/fx boot, Lamp and Effects controls, all four packs, cover/book/shelf/reveal, nav skin, harness.
-- [ ] **1 — Flagship** — [prompts/phase-1-flagship.md](prompts/phase-1-flagship.md). Home, story page, reader, login/register, global nav, mantel footer, empty/404.
-- [ ] **2 — Discovery and library** — [prompts/phase-2-discovery-library.md](prompts/phase-2-discovery-library.md). Explore, Collections, Library, Weekly Prompt.
-- [ ] **3 — Social and economy** — [prompts/phase-3-social-economy.md](prompts/phase-3-social-economy.md). Jobs Board, community/messages/notifications, profile, shop, guidebook/support.
-- [ ] **4 — Writer tools and polish** — [prompts/phase-4-writer-polish.md](prompts/phase-4-writer-polish.md). Studio, settings, optional per-story Mood, view transitions, flag default on, legacy cleanup.
-- [ ] **5 — Optional** — [prompts/phase-5-optional.md](prompts/phase-5-optional.md). Ambient audio and seasonal rooms. Out of scope for now.
+The orchestrator updates this table when a phase gate is signed off in PROGRESS.md.
 
-After a PR, [prompts/review.md](prompts/review.md) is the review paste.
+### Pages
 
-## Resolved decisions (Tre, 2026-10-10)
+A page is **Done** when all of its slices are merged and Tre has smoked it on a real phone on live (plan §7.1).
 
-From architecture §0.2a. These override leftover `[DECISION NEEDED]` / `[ASSUMPTION]` lines in §0.2 and the open-decisions paragraph in the page plan.
+| Page | Slices | Done |
+|---|---|---|
+| Story (R1) | P1B-01 … P1B-08 | — |
+| Reader (R2) | P1B-09, P1B-10 | — |
+| Home (R3) | P1B-11 … P1B-15 | — |
+| Auth and onboarding (R4) | P1B-16, P1B-17 | — |
+| 404 (R5) | P1B-18 | — |
+| Explore (R6) | P2-01, P2-02 | — |
+| Collections and archive (R7, R8, R10) | P2-03 … P2-05 | — |
+| Library (R9) | P2-06, P2-07 | — |
+| Weekly Prompt (R11) | P2-08, P2-09 | — |
+| Communities, feed, messages, notifications (R12–R15) | P3-01 … P3-05 | — |
+| Profile (R16) | P3-06, P3-07 | — |
+| Jobs Board, Shop, Wallet, Premium (R17–R20) | P3-08 … P3-11 | — |
+| Studio (R21–R27) | P4-01 … P4-10 | — |
+| Story Manager and Focus (R28, R29) | P4-11 … P4-15 | — |
+| Settings, Guidebook, Suggestions, Launch, Legal (R30–R34) | P4-16 … P4-20 | — |
+| Emails and admin, verify only (R35, R36) | P4-21 | — |
 
-1. Time of day sets the default scheme (Day = ivory, Dusk/Night = dark). Light/dark override is the Lamp control: Auto / Day / Dusk / Night. Amend `Hearthwrite-Design-Precedence.mdc` in Phase 0.
-2. Paper objects (notes, bookplates, catalog cards, tickets) are flat scene objects. The parchment and wax-seal ban still applies to UI chrome.
-3. Self-host Cormorant Garamond (2 weights, subset) for italic accents, or fall back to Lora Italic.
-4. All four packs (ember, cinder, midnight, parchment) are in Phase 0, with a pack × time × page contrast matrix. Do not stage packs.
-5. Per-story Mood stays an optional later phase.
+## Document index
 
-## Open items
+**Status meanings:**
+- **Current:** follow it.
+- **Reference:** background; follow it only where a Current doc points to it.
+- **Superseded:** don't follow it where it conflicts with a Current doc.
 
-- Precedence file is unchanged. Always-on ivory-default guidance and this direction disagree until the Phase 0 amendment.
-- Architecture §0.2 and `PAGE-REDESIGN-PLAN.md` still describe items 1–4 as open. §0.2a wins.
-- Architecture §8.5 and §9 still say `docs/room-design.md` and `docs/room-design-assets/`. The files live in this folder. The prompts use these paths.
-- `[VERIFY]` markers remain (token paths, Safari gradient stops, cover-palette tooling, PHP lint commands). Time-of-day boundaries in §3.3 are still marked as tunable.
-- `assets/round2-home-shelves-geo.jpg` still shows the rejected sideways card. Shelf reveal reference is `assets/shelf-card-hero.jpg`.
-- Mock-up shelves use invented titles as concept art. Production occupancy still forbids fake books.
+| Document | What it is | Status |
+|---|---|---|
+| [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md) | Order of work: 105 slices, routing, prompts, verification, release, rollback, risks, contradictions | **Current** |
+| [PROGRESS.md](PROGRESS.md) | Live tracker: slice status, environment, decisions, open items, run and smoke logs | **Current** |
+| [STORY-PAGE-SPEC.md](STORY-PAGE-SPEC.md) | Story page (R1) spec, matching the v3A mockups | **Current**. P0-02 corrects a few names (plan §9.5 #9, #11, #12). |
+| [SHELF-DETAIL-OPTIONS.md](SHELF-DETAIL-OPTIONS.md) | Shelf interaction: hover-light plus a click preview modal | **Current** (locked) |
+| [ROLLOUT-CHECKLIST.md](ROLLOUT-CHECKLIST.md) | Checklist IDs (G0, S1, A, R, C), per-page "what changes", the DoD in §5 | **Current**. The plan maps every ID to slices. P0-02 fixes stale lines (§9.5). |
+| [ASSET-PIPELINE.md](ASSET-PIPELINE.md) | Asset tiers T0–T3, budgets, the generator pipeline, `color-mix()` degradation (§9) | **Current**. Its raster limits are corrected to 1 prop, ≤ 40 KB, in P0-02. |
+| [HEARTHWRITE-DESIGN-ARCHITECTURE.md](HEARTHWRITE-DESIGN-ARCHITECTURE.md) | Design architecture | **Current** from the Oct 11 revision. Older sections are **Reference**. The §5.6 budgets wait on D6. |
+| [HANDOFF-TO-CODE-N-DEV.md](HANDOFF-TO-CODE-N-DEV.md) | The Oct 11 handoff letter and reading order | Reference |
+| [PLANNING-BRIEF.md](PLANNING-BRIEF.md) | The brief that produced the plan | Reference |
+| [PAGE-REDESIGN-PLAN.md](PAGE-REDESIGN-PLAN.md) | The earlier page-by-page plan | **Superseded** where it conflicts with the plan |
+| [prompts/](prompts/) | The earlier per-phase prompts (`00-master`, `phase-0` … `phase-5`, `review`) | **Superseded**. Use plan §5. |
+| [assets/pipeline/](assets/pipeline/) | Python, Blender and shell generators; `budgets.json`; QA scripts | **Current**. P0-09 moves it to `design/assets/pipeline/`. It needs Python ≥ 3.12 until then. |
+| [assets/pipeline/templates/](assets/pipeline/templates/) | ASSET-SET-BRIEF, PAGE-IMPLEMENTATION-PROMPT, REVIEW-CHECKLIST | ASSET-SET-BRIEF is Current. PAGE-IMPLEMENTATION-PROMPT is superseded by plan §5.2. REVIEW-CHECKLIST is Current once P0-02 fixes its raster limit. |
+| [assets/home/](assets/home/) | Home v2 mockups (day, dusk, night, packs, phone, dusk without Blender), modal and hover studies, shelf-detail A/B/C | **Current**. Waiting on Tre's final sign-off (O3). |
+| [assets/story-v3A/](assets/story-v3A/) | Story v3A mockups: tabs, day, phone, theme variants | **Current** (locked) |
+| `assets/pages-*.jpg` | Early concepts for Collections, Explore, Login and Weekly Prompt, plus a phone Flyleaf sheet | Reference. These are not approved mockups (O2). The Flyleaf sheet is superseded. |
+| `assets/round2-*.jpg`, `assets/shelf-card-*.jpg` | Round-2 geometry studies and the Pull & bookplate shelf cards | **Superseded** by the Oct 11 direction |
+| [assets/snippets/](assets/snippets/) | CSS and Python reference snippets | Reference. `book3d-pull.css`, `bookplate.css` and `flyleaf.css` are **superseded**. |
+| [assets/README.md](assets/README.md), [assets/README-bundle.md](assets/README-bundle.md) | Asset notes | Reference. P0-02 fixes their `.png` → `.jpg` links. |
+
+## Rules
+
+| Rule | Scope | Notes |
+|---|---|---|
+| `.cursor/rules/Hearthwrite-Design-Precedence.mdc` | always on | The brand locks. Only slice P0-01 amends it, with a "Room surfaces" section (plan §8.3). |
+| `.cursor/rules/Hearthwrite-Room-Design.mdc` | glob: `frontend/src/**`, theme | The Room direction. Several lines are superseded by the Oct 11 decisions; P0-01 edits them (plan §8.3). **Until then, its Phase 0 note binds.** |
+| `.cursor/rules/Hearthwrite-Room-Rollout.mdc` | glob: Room docs and code | How to work a slice: scope, the flag-off rule, guards, PR transport, stop rules |
+| `.cursor/rules/Hearthwrite-Room-Assets.mdc` | glob: pipeline, `dist/`, visual and token files | Art policy, tiers, budgets, colour only through tokens, the cover port |
+| `.cursor/rules/Hearthwrite-Room-Verification.mdc` | glob: `infra/browser/**`, Room CI, PROGRESS.md | Matrix, probes, baselines, evidence, who runs what |
+
+The three Room rules are subordinate to every always-on rule. When a Room rule and an always-on rule disagree, the agent stops and reports the conflict; it doesn't edit either rule.
+
+## Decisions and open items
+
+- **Locked decisions:** plan §1, and PROGRESS.md › Decisions log.
+- **Open items from Tre (O1–O3):** plan §9.1.
+  - O1: live Deploy Droplet target, and who flips the flag
+  - O2: order of the missing mockups
+  - O3: final visual sign-off on Home v2
+- **New decisions (D1–D9):** plan §9.2. D1, D2, D5 and D6 are needed before week 1.
+- **Contradictions between the docs and the tree:** plan §9.5 (53 items).
+
+## Working a slice (summary)
+
+The full procedure is in plan §2.3 and §5.
+
+1. The orchestrator picks a **Ready** slice from PROGRESS.md.
+2. A cloud agent implements it on `room/<slice-id>-<slug>` and opens a draft PR into `develop`. The prompt is plan §5.2.
+3. The verifier runs the matrix and the flag-off baselines on Tre's XAMPP and posts the numbers (plan §5.3).
+4. The reviewer checks the diff, the slice block and the evidence (plan §5.4).
+5. Tre squash-merges. After the next promote, Tre smokes it on a phone on live with `?hw_room=1`.

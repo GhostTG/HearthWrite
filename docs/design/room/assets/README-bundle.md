@@ -1,0 +1,1 @@
+Bundle note: PNG originals are omitted to keep the zip small; every image has a JPG twin (README.md lists .png names). Source generators for Home/story mockups are not included except assets/pipeline/.

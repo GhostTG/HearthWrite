@@ -1,0 +1,295 @@
+# The Room — Progress
+
+This is the live tracker for [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md). The plan holds the order of work and the slice definitions; this file holds where each slice stands.
+
+**Last updated:** 2026-10-11 · planning pass (nothing implemented, nothing committed)
+**Phase:** Planning done; waiting on Tre's answers to O1, D1, D2, D5 and D6 before Phase 0 starts.
+
+---
+
+## How to update this file
+
+| Who | Edits | When |
+|---|---|---|
+| Implementer | its own row in the slice tracker: status "In PR #n", with the PR link | in the slice's own PR |
+| Verifier | nothing here; posts the evidence table as a PR comment | — |
+| Orchestrator | post-merge states (Merged, Smoked, Live), the run log, the environment table, phase gates | in the next slice PR it opens. No status-only PRs are needed. |
+| Tre | sign-offs, decision answers, the smoke and Lighthouse log, flag-ramp entries | directly, or by telling the orchestrator |
+
+**Rules for edits:**
+- Keep one line per slice and change only the cells you own.
+- If two PRs change neighbouring rows, git may report a conflict. Keep both rows' new values.
+- Evidence files stay in `infra/reports/room-evidence/<slice-id>/`, which is local and gitignored. This file carries only a one-line summary and the PR link.
+
+**Status legend:**
+
+| Status | Meaning |
+|---|---|
+| Waiting | a dependency isn't merged yet |
+| Needs Tre (D#/O#) | blocked on that decision or open item |
+| Ready | every dependency is merged and nothing blocks it; the orchestrator may start it |
+| In PR #n | the implementer is working, or the draft PR is open |
+| Verifying | the verifier is running the matrix on XAMPP |
+| Changes requested | the verifier or reviewer found issues. Note the fix round: r1 or r2. |
+| Merged | squash-merged into `develop` by Tre |
+| Smoked | Tre has checked it on a real phone on live (after a promote, with `?hw_room=1`) |
+| Live | visible to users (beta or everyone) through the flag ramp |
+| Done (verify-only) | a verify-only slice whose check passed with no code change |
+
+---
+
+## Phase status
+
+| Phase | Slices | Gate | Status | Tre sign-off |
+|---|---|---|---|---|
+| Planning | — | plan reviewed | Draft ready for Tre | — |
+| 0 Foundations | 16 | G-P0 | Not started | — |
+| 1A Shared kit and asset sets | 16 | G-P1A | Not started | — |
+| 1B Flagship pages | 19 | G-P1B | Not started | — |
+| 2 Discovery and library | 9 | G-P2 | Not started | — |
+| 3 Social and economy | 11 | G-P3 | Not started | — |
+| 4 Writer tools and utility pages | 21 | G-P4 | Not started | — |
+| 5 Default-on and cleanup | 13 | G-P5 | Not started | — |
+
+### Phase gate checklist
+
+Full conditions are in plan §3 (each phase header) and §7.2.
+
+- [ ] **G-P0:**
+  - P0-01 approved and merged
+  - flag-off zero diff on every route (P0-16)
+  - `@room-blank` green
+  - drift PASS on XAMPP and on the server
+  - CI workflows green
+  - the Environment table below complete
+- [ ] **G-P1A:**
+  - Sets 1–3 meet their exit checklists
+  - T1 of the kit on `/privacy/`, one story page and `/settings/`
+  - the older-Safari `color-mix()` smoke
+- [ ] **G-P1B:**
+  - R1–R5 at their tiers
+  - Lighthouse on live for story, home and reader
+  - Tre's phone smokes
+  - P1B-19 merged
+- [ ] **G-P2:** every Phase 2 page Smoked, with Lighthouse for each hub.
+- [ ] **G-P3:** every Phase 3 page Smoked, and the cosmetics regression green.
+- [ ] **G-P4:** every R page Smoked.
+- [ ] **G-P5:**
+  - the soak complete (A-18)
+  - deletion slices merged
+  - P5-12 and P5-13 merged
+
+---
+
+## Environment (P0-03 fills this in)
+
+| Item | XAMPP (`develop`) | Production (`main`) |
+|---|---|---|
+| Site path / URL | `C:\xampp\htdocs\WordPressWebsite` · `http://localhost/WordPressWebsite` [confirm] | `/var/www/hearthwrite` · `https://hearthwrite.com` |
+| Git working copy? Which branch? | [VERIFY] | deployed by Deploy Droplet from `main` |
+| PHP version | | |
+| GD / Imagick | GD yes · Imagick no (2026-10-11) | [VERIFY] |
+| `KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP` | | [VERIFY] |
+| `SCRIPT_DEBUG` / `WP_DEBUG` | | |
+| `HW_ROOM_UI` / `HW_ROOM_SURFACES` / `HW_ROOM_QA_ANY_VISITOR` | not defined | not defined (must never define `HW_ROOM_QA_ANY_VISITOR`) |
+| WPCode #432–#445, #568, #574–#589 (PHP, CSS, JS) active? | | [VERIFY]; note #445 "Story Page CSS v2" |
+| Snippet #434 still the hero snippet? | | |
+| Page cache / CDN | | [VERIFY] (R-24) |
+| WP-CLI available | | [VERIFY] (A-19) |
+| Uploads writable (for `hw-room-covers/`) | | [VERIFY] (A-09) |
+| `/docs/`, `/design/`, `/infra/` reachable over HTTP | n/a | [VERIFY] (R-30) |
+| OPcache reset procedure | | [VERIFY] |
+| Node / npm | | n/a |
+| Python (pipeline needs ≥ 3.12) | `py -3.11` only; the `python` command is the Store stub (2026-10-11) | n/a |
+| Playwright browsers installed (`infra/browser`) | [VERIFY] | n/a |
+| Fixture seed run (`infra/bin/hw-room-fixtures.php`) | not yet (P0-14) | never |
+
+---
+
+## Decisions log
+
+### Locked (do not reopen)
+
+| Date | Decision |
+|---|---|
+| 2026-10-10 | Default look follows the time of day: Day is ivory, Dusk and Night are dark. Paper objects are allowed as scene objects. Per-story Mood comes later. See `Hearthwrite-Room-Design.mdc`; parts are superseded below. |
+| 2026-10-11 | CSS/SVG/geometric art only; no AI art. |
+| 2026-10-11 | The Blender hourglass is **dropped** in favour of a pure SVG hourglass. The Blender book stack is **approved**, with an SVG fallback: one raster prop, ≤ 40 KB per page. |
+| 2026-10-11 | The cover generator is ported to PHP. |
+| 2026-10-11 | The `color-mix()` floor is Safari 16.2+ and Firefox 113+, with no precomputed fallback. |
+| 2026-10-11 | Home shelf rows 2–3 render lazily, using the cheaper cover tier. |
+| 2026-10-11 | Four packs from day one. The Lamp control is Auto / Day / Dusk / Night. Non-scene pages collapse to Day and Dark. |
+| 2026-10-11 | Shelf detail: hover-light plus a click preview modal, as a bottom sheet on phones. Follow, not Like (Share stays). No first-lines strip. |
+
+### Awaiting Tre
+
+Plan §9.2 has the details and alternatives for each.
+
+| # | Decision | Planner recommendation | Blocks | Answer | Date |
+|---|---|---|---|---|---|
+| D1 | Pack and scheme mapping under the Room | Room-only Cinder un-fold; under the Room, Cinder, Midnight and Parchment are always dark | P0-06, P0-08, P0-13 | | |
+| D2 | Lamp transport | Optional `room_time` on `hw_ui_theme_save`, stored in `hw_room_time` meta or a cookie | P0-07 | | |
+| D3 | Preview state fields | Additive `following`, `status`, `chapter_count` and `progress` on the spine-detail response | P1B-13 | | |
+| D4 | Procedural cover delivery | `hw_room_cover_url()` replaces `via.placeholder.com` on Room surfaces | P1A-13 | | |
+| D5 | Purple: cover tints and the `#cdb8ff` moon glow | Cap the chroma of hues 280–330°; swap the moon glow for a cool-neutral token | P0-01, P0-11, P1A-14 | | |
+| D6 | Byte budgets | `budgets.json` is authoritative; 3 Cormorant faces, Latin preloaded, Latin-Ext via `unicode-range` | P0-04, P0-15, P1A-14 | | |
+| D7 | Effects control | None user-facing; `data-hw-fx` set automatically (the default applies unless Tre objects) | P0-07, P4-16 | | |
+| D8 | Share handler JS | A ~30-line delegated handler in StoryFrontendJS (the default applies unless Tre objects) | P1B-03 | | |
+| D9 | Preview scope | Every Home shelf or rail that opens a story; HiddenGems keeps its panel (the default applies unless Tre objects) | P1B-13 | | |
+
+---
+
+## Open items (carried in from Tre)
+
+| # | Item | Planner proposal (plan §9.1) | Blocks | Status |
+|---|---|---|---|---|
+| O1 | Live Deploy Droplet target, and who flips the flag | Option A (dark launch) plus option C (LAN smoke); only Tre flips the flag | "Smoked" states; ramp L1–L3 | Open |
+| O2 | Order of the missing mockups | Reader → Login → Explore → Collections → Library → Weekly Prompt → Profile → Communities → Shop → Studio shell → Story Manager / Focus → Settings › Appearance | every slice marked [O2] | Open |
+| O3 | Tre's final visual sign-off on Home v2, plus the story Day drafts and the compact-bar mockup | Home v2 before P1A-14; the story items before P1B-07 | P1A-14, P1B-07, P1B-08, P1B-11 | Open |
+
+---
+
+## Slice tracker
+
+The columns:
+- **Runner** is implementation tier and place / review tier (plan §0.2).
+- **Evidence** is a one-line summary from the verifier's comment.
+- **Smoked** is the date of Tre's real-phone check on live.
+
+| ID | Slice | Depends on | Needs | Runner | Status | PR | Evidence | Smoked |
+|---|---|---|---|---|---|---|---|---|
+| P0-01 | Precedence and Room-rule amendment | — | D5 | A local / Tre | Needs Tre (D5) | | | |
+| P0-02 | Bundle docs and doc corrections | — | — | C local / B | Ready | | | |
+| P0-03 | Live-copy and environment audit | — | — | C local + Tre / Tre | Ready | | | |
+| P0-04 | Cormorant Garamond fonts | — | D6 | C cloud / B | Needs Tre (D6) | | | |
+| P0-05 | Room flag core | — | — | B cloud / B | Ready | | | |
+| P0-06 | Time, scheme and pack boot | P0-05 | D1 | B cloud / A | Waiting | | | |
+| P0-07 | Lamp control and nav switch | P0-06 | D2 | B cloud / B | Waiting | | | |
+| P0-08 | Page palette tokens `--hw-pg-*` | P0-01, P0-05 | D1 | B cloud / A | Waiting | | | |
+| P0-09 | Pipeline rehome and portability | P0-02 | — | B cloud / B | Waiting | | | |
+| P0-10 | Scene tokens into dist | P0-06, P0-09 | — | B cloud / B | Waiting | | | |
+| P0-11 | Cover palette algorithm and fixtures | — | D5 | B cloud / A | Needs Tre (D5) | | | |
+| P0-12 | Cover palette hooks and backfill | P0-11 | — | B cloud / B | Waiting | | | |
+| P0-13 | Matrix harness core | P0-06 | — | B cloud / B | Waiting | | | |
+| P0-14 | Probes and fixtures | P0-13 | — | B cloud / B | Waiting | | | |
+| P0-15 | Guard rails, frontend CI, asset CI | P0-08, P0-09 | — | B cloud / A | Waiting | | | |
+| P0-16 | Flag-off baselines and drift | P0-03, P0-13, P0-14 | — | C local + Tre / Tre | Waiting | | | |
+| P1A-01 | Set 1: defs, paper objects, icons, partial | P0-05, P0-09, P0-10 | — | B cloud / B | Waiting | | | |
+| P1A-02 | Page palette provider and utilities | P0-08, P0-15, P0-16 | — | B cloud / B | Waiting | | | |
+| P1A-03 | Controls kit | P0-08, P0-15, P0-16 | — | B cloud / B | Waiting | | | |
+| P1A-04 | Global nav: desktop | P1A-02, P1A-03, P0-04, P0-07 | — | B cloud / A | Waiting | | | |
+| P1A-05 | Global nav: phone bars | P1A-04 | — | B cloud / B | Waiting | | | |
+| P1A-06 | Footer | P1A-02 | — | B cloud / B | Waiting | | | |
+| P1A-07 | Cards and cover frame | P1A-03, P0-12 | — | B cloud / A | Waiting | | | |
+| P1A-08 | Overlay primitive | P1A-03 | — | B cloud / A | Waiting | | | |
+| P1A-09 | PHP overlays, menus, toasts | P1A-03 | — | B cloud / B | Waiting | | | |
+| P1A-10 | Forms and validation | P1A-03 | — | B cloud / B | Waiting | | | |
+| P1A-11 | Empty, loading, error states | P1A-01, P1A-03 | — | B cloud / B | Waiting | | | |
+| P1A-12 | Cover generator: PHP port | P0-09 | — | B cloud / A | Waiting | | | |
+| P1A-13 | Cover delivery and spine kit | P0-10, P1A-07, P1A-12 | D4 | B cloud / B | Waiting | | | |
+| P1A-14 | Scene kit layers | P1A-01 | O3 | B Grok Bot or cloud / A | Waiting | | | |
+| P1A-15 | Scene kit render | P1A-02, P1A-14 | — | B cloud / A | Waiting | | | |
+| P1A-16 | Book-stack prop and SVG fallback | P1A-14 | — | C Grok Bot + B cloud / B | Waiting | | | |
+| P1B-01 | Story legacy-CSS audit | P0-03, P0-16 | — | B cloud / B | Waiting | | | |
+| P1B-02 | Story: shell, palette, hero | P0-12, P1A-02…P1A-11, P1B-01 | — | B cloud / A | Waiting | | | |
+| P1B-03 | Story: tabs, Chapters, rail, Share, Follow | P1B-02 | D8 | B cloud / B | Waiting | | | |
+| P1B-04 | Story: Overview and Stats | P1B-03 | — | B cloud / B | Waiting | | | |
+| P1B-05 | Story: Reviews, Art, modals | P1B-04 | — | B cloud / B | Waiting | | | |
+| P1B-06 | Story: Community, Boost, Trust | P1B-05 | — | B cloud / B | Waiting | | | |
+| P1B-07 | Story: compact bar, phone pinned bar | P1B-06 | O3 | B cloud / A | Waiting | | | |
+| P1B-08 | Story: Day pass, full matrix, docs | P1B-07 | O3 | B cloud / B | Waiting | | | |
+| P1B-09 | Reader: title opener and chrome | P0-03, P1A-04, P1A-05, P1A-09 | O2 | B cloud / B | Waiting | | | |
+| P1B-10 | Reader: discussion, DF, mobile | P1B-09 | — | B cloud / B | Waiting | | | |
+| P1B-11 | Home: scene hero | P1A-04, P1A-07, P1A-15, P1A-16 | O3 | B cloud / A | Waiting | | | |
+| P1B-12 | Home: shelves, hover-light, lazy rows | P1A-13, P1B-11 | — | B cloud / B | Waiting | | | |
+| P1B-13 | Home: preview modal and actions | P1A-08, P1B-12 | D3, D9 | B cloud / A | Waiting | | | |
+| P1B-14 | Home: phone sheet and phone scene | P1B-13 | — | B cloud / B | Waiting | | | |
+| P1B-15 | Home: 12-look matrix, perf, wide stage | P1B-14 | — | B cloud / B | Waiting | | | |
+| P1B-16 | Auth: login, register, lost password | P1A-10, P1A-15 | O2 | B cloud / B | Waiting | | | |
+| P1B-17 | Onboarding steps | P1B-16 | — | B cloud / B | Waiting | | | |
+| P1B-18 | 404 and shared empty/error adoption | P1A-11 | — | B cloud / B | Waiting | | | |
+| P1B-19 | Phone-smoke fix bundle | P1B-08, P1B-10, P1B-15, P1B-17, P1B-18 | — | B cloud / B | Waiting | | | |
+| P2-01 | Explore: toolbar and filters | P1A-03, P1A-07, P1A-08 | O2 | B cloud / B | Waiting | | | |
+| P2-02 | Explore: results, PromoCards, phone | P2-01 | — | B cloud / B | Waiting | | | |
+| P2-03 | Collections: WTR, Best Story, rank list | P1A-07 | O2 | B cloud / B | Waiting | | | |
+| P2-04 | Collections: shelves, directory, modal | P1A-08, P2-03 | — | B cloud / B | Waiting | | | |
+| P2-05 | Collection archive | P2-03 | — | B cloud / B | Waiting | | | |
+| P2-06 | Library: shelf-wall, Continue, shelves | P1A-15, P1B-12, P1B-13 | O2 | B cloud / A | Waiting | | | |
+| P2-07 | Library: history, lists, empty, phone | P2-06 | — | B cloud / B | Waiting | | | |
+| P2-08 | Weekly Prompt: desk band, prompt block | P1A-03, P1A-15 | O2 | B cloud / B | Waiting | | | |
+| P2-09 | Weekly Prompt: write, leaderboard, archive | P1A-10, P2-08 | — | B cloud / B | Waiting | | | |
+| P3-01 | Communities: discovery | P1A-07, P1A-08 | O2 | B cloud / B | Waiting | | | |
+| P3-02 | Communities: room view, PHP board | P1B-06, P3-01 | — | B cloud / A | Waiting | | | |
+| P3-03 | Feed and post focus | P3-01 | — | B cloud / B | Waiting | | | |
+| P3-04 | Messages | P3-01 | — | B cloud / B | Waiting | | | |
+| P3-05 | Notifications | P3-01 | — | C→B cloud / B | Waiting | | | |
+| P3-06 | Profile: header, stats, stories | P1A-02, P1A-07 | O2 | B cloud / B | Waiting | | | |
+| P3-07 | Profile: Customize Hearth, Progress, cosmetics | P1A-11, P3-06 | — | B cloud / A | Waiting | | | |
+| P3-08 | Jobs Board | P2-02 | — | B cloud / B | Waiting | | | |
+| P3-09 | Shop / cosmetics | P1A-07 | O2 | B cloud / B | Waiting | | | |
+| P3-10 | Wallet and Embers | P1A-03, P1A-09 | — | B cloud / B | Waiting | | | |
+| P3-11 | Premium | P1A-03 | — | C→B cloud / B | Waiting | | | |
+| P4-01 | Studio: shell frame | P1A-03, P1A-04, P1A-11 | O2 | B cloud / A | Waiting | | | |
+| P4-02 | Studio: Overview | P4-01 | — | B cloud / B | Waiting | | | |
+| P4-03 | Studio: phone and matrix | P4-02 | — | B cloud / B | Waiting | | | |
+| P4-04 | Studio: Stories | P4-01 | — | B cloud / B | Waiting | | | |
+| P4-05 | Studio: Analytics and Audience | P1B-04, P4-01 | — | B cloud / B | Waiting | | | |
+| P4-06 | Studio: Almanac | P4-05 | — | B cloud / B | Waiting | | | |
+| P4-07 | Studio: Chapters | P4-01 | — | B cloud / B | Waiting | | | |
+| P4-08 | Studio: Community and Art queue | P1B-05, P4-01 | — | B cloud / B | Waiting | | | |
+| P4-09 | Studio: Monetization | P4-01 | — | B cloud / B | Waiting | | | |
+| P4-10 | Studio: Create Story and import | P1A-10, P4-01 | — | B cloud / B | Waiting | | | |
+| P4-11 | Story Manager: shell and panels | P4-01 | O2 | B cloud / A | Waiting | | | |
+| P4-12 | Story Manager: views, editor chrome | P4-11 | — | B cloud / B | Waiting | | | |
+| P4-13 | Story Manager: phone sheets, matrix | P4-12 | — | B cloud / B | Waiting | | | |
+| P4-14 | Focus write: desktop chrome | P4-13 | O2 | B cloud / B | Waiting | | | |
+| P4-15 | Focus write: phone and matrix | P4-14 | — | B cloud / B | Waiting | | | |
+| P4-16 | Settings and Appearance | P0-07, P1A-03, P1A-10 | O2 | B cloud / B | Waiting | | | |
+| P4-17 | Guidebook and Help | P1A-02, P1A-03 | — | B cloud / B | Waiting | | | |
+| P4-18 | Suggestions | P1A-03 | — | C→B cloud / B | Waiting | | | |
+| P4-19 | Launch / marketing pages | P4-17 | — | C→B cloud / B | Waiting | | | |
+| P4-20 | Legal | P4-17 | — | C→B cloud / B | Waiting | | | |
+| P4-21 | Verify only: emails and admin | P4-16 | — | C local / B | Waiting | | | |
+| P5-01 | Default on (keep `?hw_room=0` one release) | Gate P4 | — | C local + Tre / A | Waiting | | | |
+| P5-02 | Delete legacy: kit, nav, phone bars, footer | P5-01 + soak | — | B cloud / B | Waiting | | | |
+| P5-03 | Delete legacy: story page | P5-01 + soak | — | B cloud / A | Waiting | | | |
+| P5-04 | Delete legacy: reader | P5-01 + soak | — | B cloud / B | Waiting | | | |
+| P5-05 | Delete legacy: home, auth, 404 | P5-01 + soak | — | B cloud / B | Waiting | | | |
+| P5-06 | Delete legacy: explore, collections, archive, library | P5-01 + soak | — | B cloud / B | Waiting | | | |
+| P5-07 | Delete legacy: weekly prompt, jobs | P5-01 + soak | — | B cloud / B | Waiting | | | |
+| P5-08 | Delete legacy: communities, feed, messages, notifications | P5-01 + soak | — | B cloud / B | Waiting | | | |
+| P5-09 | Delete legacy: profile, shop, wallet, premium | P5-01 + soak | — | B cloud / B | Waiting | | | |
+| P5-10 | Delete legacy: studio, story manager, focus | P5-01 + soak | — | B cloud / B | Waiting | | | |
+| P5-11 | Delete legacy: settings, guidebook, suggestions, launch, legal | P5-01 + soak | — | B cloud / B | Waiting | | | |
+| P5-12 | Docs and rules merge | P5-02…P5-11 | — | A local / Tre | Waiting | | | |
+| P5-13 | Retire unused tokens and assets | P5-12 | — | B cloud / B | Waiting | | | |
+
+---
+
+## Run log
+
+There is one row per implementation, verification or review run. The orchestrator fills it in (plan §4.4).
+
+| Date | Slice | Role | Tier | Runs | Fix round | Escalated? | Notes |
+|---|---|---|---|---|---|---|---|
+| 2026-10-11 | — | planning | A | 1 | — | — | IMPLEMENTATION-PLAN, PROGRESS, README and three Room rules drafted; nothing committed |
+
+---
+
+## Smoke and Lighthouse log
+
+Tre fills this in (plan §6.3, §7.3).
+
+| Date | Env | Page | Look | Device | Result | Lighthouse legacy → Room | Notes |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | |
+
+---
+
+## Flag ramp log
+
+Only Tre flips the flag (plan §7.3).
+
+| Date | Stage (L0–L3) | Change | By | Rollback rehearsed? | Notes |
+|---|---|---|---|---|---|
+| | | | | | |

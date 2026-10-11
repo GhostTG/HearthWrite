@@ -1,0 +1,12 @@
+{
+  "_doc": "Asset budgets enforced by qa_assets.py. gzip = what the browser downloads; raw = what the parser sees.",
+  "scene-home":   {"gzip_kb": 45, "raw_kb": 450, "max_filter_refs": 70, "max_elements": 3500},
+  "cover-shelf":  {"gzip_kb": 2.5, "raw_kb": 8,   "max_filter_refs": 12},
+  "cover-hero":   {"gzip_kb": 4.0, "raw_kb": 12,  "max_filter_refs": 16},
+  "hw-defs":      {"gzip_kb": 3,   "raw_kb": 14},
+  "raster-prop":  {"webp_kb": 40,  "avif_kb": 25, "max_px_w": 640, "max_per_page": 1, "max_total_kb": 40},
+  "page":         {"lcp_ms": 2500, "dom_nodes": 5000, "svg_filter_elements": 200},
+  "contrast":     {"text": 4.5, "large_text": 3.0},
+  "allowed_literal_hex": ["#000","#000000","#fff","#ffffff","#fff4dc","#fff2c0","#fffbe6","#fff0b0","#ffd27a","#cdb8ff","#f6e8c0","#fff4cf","#0a1030","#fff3e0","#ffe8cf","#ff9a6a","#7a2e18","#f3e6c6","#b9a278","#f0e2c2","#b8a07a","#8a6a2a","#e0c070","#fff2d0","#ffe9bd","#1a0b06","#050302","#120a07","#1c0e08"],
+  "_hex_note": "Neutral light/shadow primitives, celestial bodies, paper-object chrome and foil are the only literal colours allowed in scene/cover partials. Everything else must be var(--hw-*) / color-mix()."
+}
