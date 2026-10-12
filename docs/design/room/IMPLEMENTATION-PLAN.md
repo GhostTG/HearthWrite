@@ -299,11 +299,10 @@ Blocking open items and decisions are shown in brackets.
 - Follow is `data-hw-action="toggle-interaction" data-type="follow"` (lines 225–238).
 - Tabs are `nav.hw-tabs[data-hw-tabs]` (line 626), with panels from line 659.
 
-**Pipeline** (`docs/design/room/assets/pipeline/`)
-- Standard-library Python for tokens, budget and dist.
-- Requires Python ≥ 3.12: `covers.py:43` uses a backslash inside an f-string, and 3.11.3 fails on it (tested).
-- Hard-codes `/usr/bin/google-chrome` and `/workspace/...` defaults.
-- `hw_tokens.token_css()` emits `.hw-room[data-hw-theme="…"][data-hw-time="…"]` selectors (line 126).
+**Pipeline** (`design/assets/pipeline/`; moved from `docs/design/room/assets/pipeline/` in P0-09)
+- Standard-library Python for tokens, budget and dist. Python 3.10 or newer: the f-string backslashes in `covers.py` and `build_home_v2.py` were lifted out of the expressions in P0-09.
+- `HW_CHROME` defaults to `/usr/bin/google-chrome`. `HW_FONTS` and `BLENDER` are environment-only. `run.sh` pins `SVGO` to `npx --yes svgo@3.3.5`.
+- `hw_tokens.token_css()` emits `.hw-room[data-hw-theme="…"][data-hw-time="…"]` selectors (line 126). P0-10 changes that selector.
 
 ### 2.2 Where things land
 
@@ -311,8 +310,8 @@ Blocking open items and decisions are shown in brackets.
 |---|---|---|
 | Specs, plan, tracker, audits | `docs/design/room/` (`audits/` added by P1B-01) | exists; bundle committed in #123; doc corrections are P0-02 |
 | Mockups (JPG only) | `docs/design/room/assets/{home,story-v3A}/`, `docs/design/room/assets/*.jpg` | exists (45 JPG files, 11.6 MB) |
-| Generators, budgets, templates | `design/assets/pipeline/`, moved from `docs/design/room/assets/pipeline/` by P0-09 (matches ASSET-PIPELINE §2) | planned |
-| Asset-set briefs | `design/assets/sets/<set-id>/` | planned (P0-09, then per set) |
+| Generators, budgets, templates | `design/assets/pipeline/`, moved from `docs/design/room/assets/pipeline/` by P0-09 (matches ASSET-PIPELINE §2) | moved |
+| Asset-set briefs | `design/assets/sets/<set-id>/` | set1–set3 `brief.md` copies landed in P0-09; later slices fill the fields |
 | Built assets (committed, never hand-edited) | `wp-content/themes/kadence-child/assets/room/dist/`: `room-tokens.css`, `hw-defs.svg`, `partials/`, `covers/`, `props/`, `manifest.json` | planned (P0-10, then 1A) |
 | Room PHP | `PHP/HearthWriteRoom.php` (flag, boot, enqueue, `hw_room_partial()`), `PHP/HearthWriteCoverPalette.php`, `PHP/HearthWriteRoomCovers.php` | planned |
 | Room CSS for PHP surfaces | `CSS/HearthWriteRoomTokens.css` (page tokens), `CSS/HearthWriteRoom.css` (shared kit), `CSS/HearthWriteRoom<Surface>.css` per PHP surface; each enqueued only when that surface is on | planned [ASSUMPTION A-03] |
@@ -455,7 +454,7 @@ Do this before editing PHP that has, or once had, a WPCode twin: story hero, sho
   - **Commit** every untracked or modified file under `docs/design/room/` in `C:\Users\Tre\hr-room-plan`:
     - The bundle docs: ASSET-PIPELINE, HANDOFF-TO-CODE-N-DEV, PLANNING-BRIEF, ROLLOUT-CHECKLIST, SHELF-DETAIL-OPTIONS, STORY-PAGE-SPEC.
     - The planning files: README, IMPLEMENTATION-PLAN, PROGRESS.
-    - The asset folders and notes: `assets/home/`, `assets/story-v3A/`, `assets/pipeline/`, `assets/README-bundle.md`.
+    - The asset folders and notes: `assets/home/`, `assets/story-v3A/`, `assets/pipeline/` (moved to `design/assets/pipeline/` by P0-09), `assets/README-bundle.md`.
     - The real edits to HEARTHWRITE-DESIGN-ARCHITECTURE, PAGE-REDESIGN-PLAN and `assets/README.md`.
   - **Also commit** `.cursor/rules/Hearthwrite-Room-{Rollout,Assets,Verification}.mdc`.
   - **Correct the doc text** (text only, no code):
@@ -748,7 +747,7 @@ Do this before editing PHP that has, or once had, a WPCode twin: story hero, sho
   - on Linux CI, for every mode
   - on Tre's Windows machine through Git Bash, for the tokens, budget and dist modes
 - **Files / areas:**
-  - **Move:** `git mv docs/design/room/assets/pipeline design/assets/pipeline` — the whole folder: `run.sh`, `py/`, `blender/`, `templates/`, `budgets.json`, `svgo.config.mjs`, `.gitignore`.
+  - **Move** (moved by this slice): `git mv docs/design/room/assets/pipeline design/assets/pipeline` — the whole folder: `run.sh`, `py/`, `blender/`, `templates/`, `budgets.json`, `svgo.config.mjs`, `.gitignore`.
   - **NEW** `design/assets/README.md` — the caption table plus a pointer to the mockups in `docs/design/room/assets/`.
   - **NEW** `design/assets/sets/set1-shared-kit/`, `set2-covers/` and `set3-home-scene/`, each with a brief copied from `templates/ASSET-SET-BRIEF.md`.
   - **EDIT** `py/covers.py:43`, plus any other f-string with a backslash in an expression, so the code runs on Python 3.10 or newer.
@@ -3165,7 +3164,7 @@ The plan cites these items by number. "Fix in" names the slice that corrects it;
 | 35 | `run.sh` setup copies TTF names from `HW_FONTS`. | The theme ships hashed WOFF2 names, and Cormorant isn't in the theme yet. | Make the font paths configurable | P0-09 |
 | 36 | The pipeline docs assume `/workspace/...` paths, a fixed Chrome path and Blender. | `covers.py:43` needs Python ≥ 3.12 (a PEP 701 f-string). `run.sh` doesn't run on Tre's Windows machine. | Make it portable | P0-09 |
 | 37 | The architecture doc's mockup sections and `assets/README.md` reference `.png`. This regressed from the #122 version. | The repo contains only `.jpg`, so the README links are broken. | Fix the references | P0-02 |
-| 38 | STORY-PAGE-SPEC and the asset notes cite `assets/story-v3A/src/…` and `assets/home/src/` as the recipe sources. | Those folders don't exist; the sources are in `assets/pipeline/`. | Fix the paths | P0-02 |
+| 38 | STORY-PAGE-SPEC and the asset notes cite `assets/story-v3A/src/…` and `assets/home/src/` as the recipe sources. | Those folders don't exist; the sources are in `design/assets/pipeline/` (moved from `docs/design/room/assets/pipeline/` by P0-09). | Fix the paths | P0-02 |
 | 39 | Architecture §5.6: ≤ 18 KB gzip and ≤ 450 nodes per scene variant; Room JS ≤ 18 KB per island. | `budgets.json`: scene-home 45 KB gzip and 3,500 elements (measured on Home v2). | D6 | P0-02 |
 | **Process and docs** | | | | |
 | 40 | ROLLOUT uses branches like `room/r1-…`; `templates/PAGE-IMPLEMENTATION-PROMPT.md:3` uses `feat/room-<page>`. | The brief allows only the transport branch a PR needs. | `room/<slice-id>-<slug>` (§2.3) | P0-02, P0-09 |

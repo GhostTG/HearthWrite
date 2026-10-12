@@ -52,7 +52,7 @@ All 1440px unless noted. Example content, dark scheme (ember), teal story palett
 | **Day (ivory) — phone, 390 @2x** (draft) | [story-v3A-day-phone.jpg](assets/story-v3A/story-v3A-day-phone.jpg) |
 | Same page in teal / crimson / violet | [story-v3-theme-variants.jpg](assets/story-v3A/story-v3-theme-variants.jpg) |
 
-The JPG mockups are in `assets/story-v3A/`. `assets/story-v3A/src/` is not in the repo; generators that shipped are in `assets/pipeline/` (plan §9.5 #38). §13 is the old recipe, kept as history.
+The JPG mockups are in `assets/story-v3A/`. `assets/story-v3A/src/` is not in the repo; generators that shipped are in `design/assets/pipeline/` (moved from `docs/design/room/assets/pipeline/` in P0-09; plan §9.5 #38). §13 is the old recipe, kept as history.
 
 **Known gaps in the mockups (do not read them as spec)**
 - The Day (ivory) variant is mocked **for the Chapters tab and the phone only** (draft, teal story; needs Tre's sign-off). The other five tabs in Day follow the same token swap (§4.4) and are not separately mocked.
@@ -416,7 +416,7 @@ All under `wp-content/themes/kadence-child/` unless noted. Production may run PH
 
 ## 13. Lightweight mockup build recipe (for future mockups)
 
-The paths in this section (`assets/story-v3A/src/`, `day.py`, `build.py`) are not in the repo. Generators that shipped are in `assets/pipeline/` (plan §9.5 #38). The steps below are the old recipe, kept as history.
+The paths in this section (`assets/story-v3A/src/`, `day.py`, `build.py`) are not in the repo. Generators that shipped are in `design/assets/pipeline/` (moved from `docs/design/room/assets/pipeline/` in P0-09; plan §9.5 #38). The steps below are the old recipe, kept as history.
 
 Goal: a believable mockup in minutes, with no heavy generator pipeline.
 

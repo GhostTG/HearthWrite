@@ -4,6 +4,7 @@
                    python3 qa_assets.py raster [dir]            Blender webp/avif size + pixel-width budget
 Exit code 1 on any FAIL (wire into CI / `make qa`)."""
 import os,sys,json,re,gzip,io
+CHROME=os.environ.get('HW_CHROME','/usr/bin/google-chrome')
 HERE=os.path.dirname(os.path.abspath(__file__)); B=json.load(open(os.path.join(HERE,'budgets.json')))
 DIST=os.path.abspath(sys.argv[2] if len(sys.argv)>2 and not sys.argv[2].endswith('.html') and sys.argv[1] in('budget','diff') else os.path.join(HERE,'..','build','dist'))
 fails=[]
@@ -46,7 +47,7 @@ def diff():
     def page(svg): return f'<!doctype html><meta charset=utf-8><style>{css}html,body{{margin:0;background:#000}}.hw-room{{position:relative;width:1440px;height:900px;overflow:hidden}}</style><div class="hw-room" data-hw-theme="ember" data-hw-time="dusk">{hw_filters.hw_defs()}{svg}</div>'
     shots=[]
     with sync_playwright() as p:
-        b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); pg=b.new_page(viewport={'width':1440,'height':900})
+        b=p.chromium.launch(executable_path=CHROME,args=['--no-sandbox']); pg=b.new_page(viewport={'width':1440,'height':900})
         for mini in (False,True):
             html=os.path.join(DIST,'_diff-%s.html'%('min' if mini else 'raw')); open(html,'w').write(page(read('partials/scene-home.svg',mini)))
             pg.goto('file://'+html); pg.wait_for_timeout(500); shots.append(Image.open(io.BytesIO(pg.screenshot())).convert('RGB'))
@@ -56,7 +57,7 @@ def diff():
 def perf(page,w=1440):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); pg=b.new_page(viewport={'width':int(w),'height':900})
+        b=p.chromium.launch(executable_path=CHROME,args=['--no-sandbox']); pg=b.new_page(viewport={'width':int(w),'height':900})
         pg.add_init_script("window.__lcp=0;new PerformanceObserver(l=>{for(const e of l.getEntries())window.__lcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true})")
         pg.goto('file://'+os.path.abspath(page)); pg.wait_for_timeout(1500)
         m=pg.evaluate("""()=>({lcp:window.__lcp,fcp:(performance.getEntriesByName('first-contentful-paint')[0]||{}).startTime||0,nodes:document.getElementsByTagName('*').length,

@@ -1,6 +1,6 @@
 # HearthWrite — Asset pipeline (the reusable system for Room art)
 
-> Status: draft for Tre's review, Oct 11 2026. **Not pushed.** Written by Grok Bot from the working Home v2 build (`/workspace/hearthwrite-mockups/src9`, mockups in `/workspace/hearthwrite-mockups/out9`, reviewed copies in `assets/home/home-v2-*.jpg`). Every command below was run on this box; the working copy of the scripts is `assets/pipeline/` (runner: `assets/pipeline/run.sh`).
+> Status: source of truth for the generator, updated P0-09 (2026-10-12). Moved from `docs/design/room/assets/pipeline/` to `design/assets/pipeline/`. Written by Grok Bot from the working Home v2 build (`/workspace/hearthwrite-mockups/src9`, mockups in `/workspace/hearthwrite-mockups/out9`, reviewed copies in `docs/design/room/assets/home/home-v2-*.jpg`). The runner is `design/assets/pipeline/run.sh`.
 > Companions: `HEARTHWRITE-DESIGN-ARCHITECTURE.md` (tokens, packs, Oct 11 principle revision), `ROLLOUT-CHECKLIST.md` (§3A asset-set gate + per-page DoD), `STORY-PAGE-SPEC.md`.
 
 **One-line summary:** a *generator* (Python) turns **tokens + geometry + a shared filter library** into **inline SVG partials and one tokens CSS file**. Pages only ever consume the built files, and every colour in them is a CSS variable, so Day/Dusk/Night and the four packs recolour art without regenerating it. A QA gate (`./run.sh qa`) blocks any asset that is too heavy, has a hard-coded colour, animates under reduced motion, or fails contrast.
@@ -24,7 +24,7 @@ Rule of thumb: start at T0, go up only when the mockup needs it. A T3 prop must 
 
 ### 1.2 Asset classes (what exists, tier, budget)
 
-Budgets are enforced by `assets/pipeline/py/budgets.json`. "Measured" = from the Home v2 build on Oct 11.
+Budgets are enforced by `design/assets/pipeline/py/budgets.json`. "Measured" = from the Home v2 build on Oct 11.
 
 | Class | Examples | Tier | Budget | Measured | Use when |
 |---|---|---|---|---|---|
@@ -53,7 +53,7 @@ Source and build output are separate. Built files are committed (the theme must 
 
 ```
 design/assets/                          # SOURCE (not shipped)
-  README.md                             # caption table (exists today as hearthwrite-design/assets/README.md)
+  README.md                             # caption table, plus a pointer to the mockups in docs/design/room/assets/
   pipeline/                             # generators + runner (this folder; see below)
     run.sh  README.md  .gitignore
     py/        hw_tokens.py  hw_filters.py  hw_covers.py  hw_scene.py  covers.py  geo.py  booklib.py
@@ -85,10 +85,10 @@ theme/assets/room/                      # BUILT (shipped; kadence-child)
 
 ## 3. Generator workflow (exact commands)
 
-All commands run from `assets/pipeline/`. `./run.sh` has no `make` dependency (no `make` on this box). Output goes to `build/`.
+All commands run from `design/assets/pipeline/`. `./run.sh` has no `make` dependency. Output goes to `build/` (gitignored). Tokens, `qa-budget` and `python3 py/dist_build.py --no-svgo` need Python 3.10 or newer and nothing else. `HW_FONTS` and `BLENDER` are environment-only: render targets error when `HW_FONTS` is unset, and Blender targets error when `BLENDER` is unset. `run.sh` pins `SVGO` to `npx --yes svgo@3.3.5` (latest SVGO 3; the config uses the SVGO 3 `preset-default` override API). Screenshot QA reads `HW_CHROME`, defaulting to `/usr/bin/google-chrome`.
 
 ```bash
-cd /workspace/hearthwrite-design/assets/pipeline
+cd design/assets/pipeline
 ./run.sh setup        # mkdirs, copies the 7 font files (HW_FONTS=…/fonts) into build/html/fonts
 ./run.sh tokens       # python3 py/hw_tokens.py -> room-tokens.css   (Time × Pack variables)
 ./run.sh kit          # tokens + hw-defs + scene partial + 27 covers -> svgo -> manifest.json   (~12 s)
@@ -103,7 +103,7 @@ cd /workspace/hearthwrite-design/assets/pipeline
 1. **Tokens:** `python3 py/hw_tokens.py` writes `room-tokens.css` (12 blocks = 3 times × 4 packs; 3.6 KB gzip).
 2. **Shared defs:** `hw_filters.hw_defs()` returns one `<svg class="hw-defs">` with every filter/gradient (§5).
 3. **Geometry:** `hw_scene.desktop_scene()` / `hw_covers.enhanced(kind, id, title, author, palette, tier)` emit SVG strings that reference only `var(--hw-*)`, `color-mix(in srgb, var(--hw-…) NN%, …)` and `url(#hw-f-*)`.
-4. **Optimise:** `dist_build.py` runs `/workspace/toolchain/bin/svgo --config py/svgo.config.mjs in.svg -o out.min.svg`. The config keeps `id`s, `var()`/`color-mix()` and explicit width/height (the default preset strips them). `qa diff` proves the minified scene renders within 0.008 % of the raw one (limit 0.3 %).
+4. **Optimise:** `dist_build.py` runs `$SVGO --config py/svgo.config.mjs in.svg -o out.min.svg`. `run.sh` sets `SVGO` to `npx --yes svgo@3.3.5`. The config keeps `id`s, `var()`/`color-mix()` and explicit width/height (the default preset strips them). `qa diff` proves the minified scene renders within 0.008 % of the raw one (limit 0.3 %).
 5. **Assemble:** inline as a partial (scene, covers) or as one sprite (`hw-defs.svg`, icons). Never `<img src=x.svg>` for anything that needs CSS variables (variables do not cross the `<img>` boundary).
 
 Inkscape is for one-off geometry (boolean path ops for silhouettes, `object-to-path` for text outlines); output goes back through the Python generator as path data, never as a hand-edited dist file:
@@ -115,7 +115,7 @@ NO_AT_BRIDGE=1 inkscape in.svg --actions="select-all:all;object-to-path;export-f
 ### 3.2 Blender path (T3, hero props only)
 
 ```bash
-OUT=$PWD/build/renders/bookstack.png SMP=160 /workspace/toolchain/bin/blender-4.5 -b -P blender/bl_bookstack.py
+OUT=$PWD/build/renders/bookstack.png SMP=160 "$BLENDER" -b -P blender/bl_bookstack.py
 python3 py/bl_post.py build/renders/bookstack.png build/html/blender/bookstack 640   # trim alpha, ≤640 px, writes .webp + .avif
 ```
 - Use **Blender 4.5 portable** (OIDN denoise works); the apt 4.3 build crashes on denoise.
@@ -200,7 +200,7 @@ Run `./run.sh qa` (exit code 1 on any failure; wire into CI). It chains:
 
 **Real-device gate (not automated):** Tre smokes Home on his phone (390) and on a mid-range Android before an asset set is called done. **Lighthouse mobile ≥ 80 and ≤ 5 points worse than legacy** (checklist §5) is measured on `develop` staging, not file://.
 
-**Review checklist** (copy into the PR: `assets/pipeline/templates/REVIEW-CHECKLIST.md`): look (reads as the mockup at 100 % and 50 %, consistent light, no hard rims, ≥ 3 depth layers, nothing busier than the approved mockup) · tokens (no hex, recolours in all packs, time modes pass) · perf (budgets, filter limits) · a11y (decorative `aria-hidden`, text ≥ 4.5:1, reduced-motion static, forced-colors fallback) · raster (Tre approved, size limits, page works without it).
+**Review checklist** (copy into the PR: `design/assets/pipeline/templates/REVIEW-CHECKLIST.md`): look (reads as the mockup at 100 % and 50 %, consistent light, no hard rims, ≥ 3 depth layers, nothing busier than the approved mockup) · tokens (no hex, recolours in all packs, time modes pass) · perf (budgets, filter limits) · a11y (decorative `aria-hidden`, text ≥ 4.5:1, reduced-motion static, forced-colors fallback) · raster (Tre approved, size limits, page works without it).
 
 ---
 
@@ -286,4 +286,4 @@ Order follows the rollout order, cheapest first:
 Floor detail (grid lines, wood grain, rug) is drawn once, directly after the base floor and **before** anything that stands on it (bookcase, fireplace + hearth slab, desk, props). Never draw floor lines after objects. Objects that sit on the floor get a slab/foot with a front-edge highlight and a blurred contact shadow (see `hearth slab` in `hw_scene.py`). Check at Day/Dusk/Night, phone and all packs with a zoom crop of the hearth base.
 
 ## Shelf interaction assets (LOCKED Oct 11)
-Hover/focus = brass picture-light fixture + light cone (SVG, T0, one gradient, no filter) + sibling dim; click = **story preview modal** (dialog ≥ 721 px, bottom sheet ≤ 720 px) with the cover on a lit ledge (hero-tier cover, `hw-f-rim`, brass/wood tokens only). No First-lines strip; actions are Read / Continue, Add to shelf, **Follow**, Share. Generator: `assets/pipeline/py/build_modal.py` + `render_modal.py` (`./run.sh modal`); mockups `modal-dusk/day/phone-dusk`, `shelf-hover-dusk`. Spec: `SHELF-DETAIL-OPTIONS.md` § MODAL-SPEC. Budget: the modal is rendered on demand (one hero cover, one `backdrop-filter` scrim); nothing is added to the shelf's initial weight.
+Hover/focus = brass picture-light fixture + light cone (SVG, T0, one gradient, no filter) + sibling dim; click = **story preview modal** (dialog ≥ 721 px, bottom sheet ≤ 720 px) with the cover on a lit ledge (hero-tier cover, `hw-f-rim`, brass/wood tokens only). No First-lines strip; actions are Read / Continue, Add to shelf, **Follow**, Share. Generator: `design/assets/pipeline/py/build_modal.py` + `render_modal.py` (`./run.sh modal`); mockups `modal-dusk/day/phone-dusk`, `shelf-hover-dusk`. Spec: `SHELF-DETAIL-OPTIONS.md` § MODAL-SPEC. Budget: the modal is rendered on demand (one hero cover, one `backdrop-filter` scrim); nothing is added to the shelf's initial weight.

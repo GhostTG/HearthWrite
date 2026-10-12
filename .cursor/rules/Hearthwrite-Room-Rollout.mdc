@@ -1,6 +1,6 @@
 ---
 description: How to work one Room rollout slice — scope, flag-off zero diff, legacy guards, contracts, PR transport, build hygiene, stop rules. Use for any Room implementation slice, or when this rule is @-mentioned.
-globs: docs/design/room/**,frontend/src/tokens/room.css,frontend/src/visual/room/**,wp-content/themes/kadence-child/PHP/HearthWriteRoom*.php,wp-content/themes/kadence-child/PHP/HearthWriteCoverPalette.php,wp-content/themes/kadence-child/CSS/HearthWriteRoom*.css,wp-content/themes/kadence-child/assets/room/**
+globs: docs/design/room/**,design/assets/pipeline/**,design/assets/sets/**,frontend/src/tokens/room.css,frontend/src/visual/room/**,wp-content/themes/kadence-child/PHP/HearthWriteRoom*.php,wp-content/themes/kadence-child/PHP/HearthWriteCoverPalette.php,wp-content/themes/kadence-child/CSS/HearthWriteRoom*.css,wp-content/themes/kadence-child/assets/room/**
 alwaysApply: false
 ---
 

@@ -29,8 +29,9 @@ def cover(kind,cid,title,author,pal=None,body=True):
 <linearGradient id="{cid}m3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f3e44"/><stop offset="1" stop-color="#071f24"/></linearGradient>
 <radialGradient id="{cid}g"><stop offset="0" stop-color="#ffd896" stop-opacity=".95"/><stop offset=".35" stop-color="#f2b45a" stop-opacity=".45"/><stop offset="1" stop-color="#f2b45a" stop-opacity="0"/></radialGradient>
 <filter id="{cid}b"><feGaussianBlur stdDeviation="1.4"/></filter>'''
+        lantern_moon='<circle cx="150" cy="104" r="15" fill="#f6e6bd" opacity=".9"/>' if body else ''
         art=f'''<rect width="200" height="300" fill="url(#{cid}a)"/>
-{("<circle cx=\"150\" cy=\"104\" r=\"15\" fill=\"#f6e6bd\" opacity=\".9\"/>" if body else "")}
+{lantern_moon}
 <path d="M0 190 L34 140 L58 168 L92 118 L128 172 L158 144 L200 188 V300 H0Z" fill="url(#{cid}m1)"/>
 <path d="M0 218 L40 168 L72 204 L112 150 L150 206 L178 180 L200 204 V300 H0Z" fill="url(#{cid}m2)"/>
 <path d="M0 252 L46 206 L86 240 L126 196 L168 240 L200 222 V300 H0Z" fill="url(#{cid}m3)"/>

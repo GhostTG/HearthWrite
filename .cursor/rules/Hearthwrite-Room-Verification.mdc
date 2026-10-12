@@ -1,6 +1,6 @@
 ---
 description: How Room slices are verified — who runs what, matrix looks and tiers, QA URLs, probe thresholds, flag-off baselines, evidence locations, and what to do when images don't render. Use when running or changing Room verification, or when this rule is @-mentioned.
-globs: infra/browser/**,docs/design/room/PROGRESS.md,frontend/scripts/check-room-*.mjs,.github/workflows/frontend-ci.yml,.github/workflows/room-*.yml
+globs: infra/browser/**,docs/design/room/PROGRESS.md,design/assets/pipeline/**,frontend/scripts/check-room-*.mjs,.github/workflows/frontend-ci.yml,.github/workflows/room-*.yml
 alwaysApply: false
 ---
 

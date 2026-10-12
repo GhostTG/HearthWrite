@@ -162,7 +162,8 @@ def shelves(W,RB,TT,rows_meta,per_row,width_scale,x0,props,gap=(14,20),plate=Tru
 def shelf_props(W,PH,RB,props):
     """SVG overlay: lamp on shelf 1, bookends + stacks (shared scene vocabulary)"""
     lb,ll,hd=lamp(1352,RB[0],.9,34,u='sl')
-    o=f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{PH}" style="position:absolute;inset:0;z-index:12;pointer-events:none"><defs>{S.BC_DEFS().replace("id=\"rao\"","id=\"rao2\"").replace("id=\"rsl\"","id=\"rsl2\"").replace("id=\"rsr\"","id=\"rsr2\"").replace("id=\"rcg\"","id=\"rcg2\"")}</defs>'
+    defs=S.BC_DEFS().replace('id="rao"','id="rao2"').replace('id="rsl"','id="rsl2"').replace('id="rsr"','id="rsr2"').replace('id="rcg"','id="rcg2"')
+    o=f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{PH}" style="position:absolute;inset:0;z-index:12;pointer-events:none"><defs>{defs}</defs>'
     o+=lb
     # bookend + stack on shelf 2 right, bookend at right of shelf 3, leaning spine books on shelf 3 left? (kept minimal)
     o+=bookend(1300,RB[1],-1,46)

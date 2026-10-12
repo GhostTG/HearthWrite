@@ -71,8 +71,9 @@ A page is **Done** when all of its slices are merged and Tre has smoked it on a 
 | [PLANNING-BRIEF.md](PLANNING-BRIEF.md) | The brief that produced the plan | Reference |
 | [PAGE-REDESIGN-PLAN.md](PAGE-REDESIGN-PLAN.md) | The earlier page-by-page plan | **Superseded** where it conflicts with the plan |
 | [prompts/](prompts/) | The earlier per-phase prompts (`00-master`, `phase-0` … `phase-5`, `review`) | **Superseded**. Use plan §5. |
-| [assets/pipeline/](assets/pipeline/) | Python, Blender and shell generators; `budgets.json`; QA scripts | **Current**. P0-09 moves it to `design/assets/pipeline/`. It needs Python ≥ 3.12 until then. |
-| [assets/pipeline/templates/](assets/pipeline/templates/) | ASSET-SET-BRIEF, PAGE-IMPLEMENTATION-PROMPT, REVIEW-CHECKLIST | ASSET-SET-BRIEF is Current. PAGE-IMPLEMENTATION-PROMPT is superseded by plan §5.2. REVIEW-CHECKLIST is Current (raster limit corrected). |
+| [design/assets/pipeline/](../../../design/assets/pipeline/) | Python, Blender and shell generators; `budgets.json`; QA scripts | **Current**. Moved from `docs/design/room/assets/pipeline/` in P0-09. Python 3.10 or newer. |
+| [design/assets/pipeline/templates/](../../../design/assets/pipeline/templates/) | ASSET-SET-BRIEF, PAGE-IMPLEMENTATION-PROMPT, REVIEW-CHECKLIST | ASSET-SET-BRIEF is Current. PAGE-IMPLEMENTATION-PROMPT is superseded by plan §5.2. REVIEW-CHECKLIST is Current (raster limit corrected). |
+| [design/assets/README.md](../../../design/assets/README.md) | Caption table for the mockups, plus the pipeline and set index | **Current** (P0-09). Mockup JPGs stay in [assets/](assets/). |
 | [assets/home/](assets/home/) | Home v2 mockups (day, dusk, night, packs, phone, dusk without Blender), modal and hover studies, shelf-detail A/B/C | **Current**. Waiting on Tre's final sign-off (O3). |
 | [assets/story-v3A/](assets/story-v3A/) | Story v3A mockups: tabs, day, phone, theme variants | **Current** (locked) |
 | `assets/pages-*.jpg` | Early concepts for Collections, Explore, Login and Weekly Prompt, plus a phone Flyleaf sheet | Reference. These are not approved mockups (O2). The Flyleaf sheet is superseded. |

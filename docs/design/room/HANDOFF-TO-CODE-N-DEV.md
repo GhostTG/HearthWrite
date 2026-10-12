@@ -23,7 +23,7 @@
 | `assets/home/home-v2-*.jpg` | Home v2 day/dusk/night/phone/packs (current) · `home-day.jpg` earlier draft |
 | `assets/story-v3A/*.jpg` | story page A, dark + day drafts, six tabs + phone |
 | `assets/*.jpg`, `assets/README.md`, `assets/snippets/` | older concepts + CSS/SVG snippets |
-| `assets/pipeline/` | generators, Blender scripts, QA gate, templates, `run.sh` (needs this box's toolchain to run) |
+| `assets/pipeline/` | generators, Blender scripts, QA gate, templates, `run.sh`. **Moved** in P0-09 to `design/assets/pipeline/` (this row is the Oct 11 bundle path). Tokens, budget and dist run on Python 3.10+; Blender stays environment-only. |
 
 ## Confirm with Tre
 *(Resolved Oct 11, not open: shelf details = hover-light + click modal; phone bottom sheet; no first lines; Follow replaces Like. Just verify the site's existing follow control in the repo.)*
