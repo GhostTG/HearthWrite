@@ -164,7 +164,7 @@ The columns:
 | P0-03 | Live-copy and environment audit | — | — | C local + Tre / Tre | Ready | | | |
 | P0-04 | Cormorant Garamond fonts | — | — | C cloud / B | In PR #128 | https://github.com/GhostTG/HearthWrite/pull/128 | Latin 71.3 KB; flag-off requests no Cormorant (implementer) | |
 | P0-05 | Room flag core | — | — | B cloud / B | In PR #126 | https://github.com/GhostTG/HearthWrite/pull/126 | | |
-| P0-06 | Time, scheme and pack boot | P0-05 | — | B cloud / A | Waiting | | | |
+| P0-06 | Time, scheme and pack boot | P0-05 | — | B cloud / A | In PR #133 | https://github.com/GhostTG/HearthWrite/pull/133 | Unit 35/35; node vm guest 10:00 corrects to day; flag-off source unchanged | |
 | P0-07 | Lamp control and nav switch | P0-06 | — | B cloud / B | Waiting | | | |
 | P0-08 | Page palette tokens `--hw-pg-*` | P0-01, P0-05 | — | B cloud / A | Waiting | | | |
 | P0-09 | Pipeline rehome and portability | P0-02 | — | B cloud / B | Waiting | | | |
