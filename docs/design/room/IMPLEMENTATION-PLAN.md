@@ -406,6 +406,7 @@ Do this before editing PHP that has, or once had, a WPCode twin: story hero, sho
 **Exit gate G-P0.**
 - Flag-off is a zero diff on every route in `infra/browser/helpers/room-routes.js`.
 - With `?hw_room=1`, the harness is green on the self-test page (`/privacy/` [ASSUMPTION A-06]).
+- On localhost, LCP and CLS are advisory (recorded, not a fail). A production-like run with those budgets enforced is a follow-up, not a blocker for this gate.
 - Tre has approved P0-01.
 - PROGRESS.md §Environment is filled in.
 
@@ -935,7 +936,8 @@ Do this before editing PHP that has, or once had, a WPCode twin: story hero, sho
 - **Risks:**
   - Contrast over gradients is approximate, so it samples the worst named point.
   - The new dev dependency needs `npm ci` in `infra/browser`, which isn't an install on Tre's machine until the verifier runs it.
-  - **Gating scope (2026-10-12, Tre).** Contrast, focus, axe, reduced motion and reduced transparency gate on Room surfaces only: `[data-hw-room-root]`, `.hw-room-root`, `[data-hw-room-owned]`, `.hw-room-owned`, and their descendants. `html[data-hw-room]` and `body.hw-room` are the page stamp, not a surface. Flag-on pages with no surface pass those probes. Thresholds on a surface are unchanged. Legacy misses are listed in PROGRESS.md. Fixture self-tests have no `data-hw-room` and still scan the whole document. LCP, CLS, DOM count and the filtered-element budget stay page-wide.
+  - **Gating scope (2026-10-12, Tre).** Contrast, focus, axe, reduced motion and reduced transparency gate on Room surfaces only: `[data-hw-room-root]`, `.hw-room-root`, `[data-hw-room-owned]`, `.hw-room-owned`, and their descendants. `html[data-hw-room]` and `body.hw-room` are the page stamp, not a surface. Flag-on pages with no surface pass those probes. Thresholds on a surface are unchanged. Legacy misses are listed in PROGRESS.md. Fixture self-tests have no `data-hw-room` and still scan the whole document. DOM count and the filtered-element budget stay page-wide and always fail the run.
+  - **Local perf (2026-10-12, Tre).** LCP (≤ 2500 ms) and CLS (≤ 0.05) are advisory when the page host is localhost, 127.0.0.1, or ::1: the harness warns and records the numbers, and does not fail. `ROOM_PERF_MODE=advisory` forces that mode. `ROOM_PERF_MODE=enforced` fails the run, including on localhost. Staging and production enforce both budgets. The production-like run is a G-P0 follow-up. See `docs/perf/SITE-SPEED-PLAN.md`.
 
 #### P0-15 · Guard rails, frontend CI and asset CI
 - **Maps:** G0.8.
@@ -2760,7 +2762,7 @@ Check, in order:
 | Keyboard | focus visible; dialog traps and returns focus; Tab order unchanged | scripted walk in the matrix; Tre spot-checks | verifier, Tre |
 | Reduced motion, transparency, save-data | no running animations; no blur under reduced transparency; the SVG prop under save-data or `fx=off` | `emulateMedia`, `?hw_fx=off` | verifier |
 | 200% zoom | no clipped text or controls | `document.documentElement.style.fontSize='200%'` at 1440, then a check for overflow or clipping | verifier |
-| Perf, indicative | LCP ≤ 2.5 s; CLS regression ≤ 0.05; DOM ≤ 5,000; filtered elements ≤ 200; added CSS/JS ≤ +20 KB gzip per page [ASSUMPTION A-21] | `room-probes.js` on XAMPP | verifier |
+| Perf, indicative | LCP ≤ 2.5 s; CLS ≤ 0.05; DOM ≤ 5,000; filtered elements ≤ 200; added CSS/JS ≤ +20 KB gzip per page [ASSUMPTION A-21]. On localhost, LCP and CLS are advisory (`ROOM_PERF_MODE`, default advisory): warn and record, do not fail. Enforced on any other host. DOM and filter budgets always fail. | `room-probes.js` | verifier |
 | Perf, real | Lighthouse mobile ≥ 80 and at most 5 points below legacy | Chrome DevTools Lighthouse on live: `?hw_room=1` vs `?hw_room=0`, as an admin | Tre, at page completion and phase exit |
 | Cosmetics regression | frame, badge and username-effect boxes: diff ≤ 0.002, flag on vs off | crops of the fixture users in the matrix | verifier |
 | Data contracts | no change outside §1 | `C:\xampp\php\php.exe infra\bin\hw-ajax-inventory.php` diffed before and after; `check-room-guards.mjs --contracts`; reviewer | verifier, reviewer |
