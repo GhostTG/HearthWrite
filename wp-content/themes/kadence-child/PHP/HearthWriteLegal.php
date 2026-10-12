@@ -356,17 +356,43 @@ add_filter('body_class', static function ($classes) {
     return $classes;
 });
 
+if (!function_exists('hw_legal_footer_links_html')) {
+    /**
+     * Legal link row. Order is Terms, Privacy, then the contact email.
+     *
+     * @param array{terms:string,privacy:string} $urls
+     * @param string                             $email
+     * @return string
+     */
+    function hw_legal_footer_links_html($urls, $email) {
+        return '<a class="hw-legal-footer__link" href="' . esc_url($urls['terms']) . '">' . esc_html__('Terms of Service', 'default') . '</a>'
+            . '<span class="hw-legal-footer__sep" aria-hidden="true">&middot;</span>'
+            . '<a class="hw-legal-footer__link" href="' . esc_url($urls['privacy']) . '">' . esc_html__('Privacy Policy', 'default') . '</a>'
+            . '<span class="hw-legal-footer__sep" aria-hidden="true">&middot;</span>'
+            . '<a class="hw-legal-footer__link" href="mailto:' . esc_attr($email) . '">' . esc_html($email) . '</a>';
+    }
+}
+
 if (!function_exists('hw_legal_footer_html')) {
     function hw_legal_footer_html() {
         $urls = hw_legal_urls();
         $email = hw_legal_contact_email();
-        echo '<nav class="hw-legal-footer" aria-label="' . esc_attr__('Legal', 'default') . '">';
-        echo '<a class="hw-legal-footer__link" href="' . esc_url($urls['terms']) . '">' . esc_html__('Terms of Service', 'default') . '</a>';
-        echo '<span class="hw-legal-footer__sep" aria-hidden="true">&middot;</span>';
-        echo '<a class="hw-legal-footer__link" href="' . esc_url($urls['privacy']) . '">' . esc_html__('Privacy Policy', 'default') . '</a>';
-        echo '<span class="hw-legal-footer__sep" aria-hidden="true">&middot;</span>';
-        echo '<a class="hw-legal-footer__link" href="mailto:' . esc_attr($email) . '">' . esc_html($email) . '</a>';
-        echo '</nav>';
+        $links = hw_legal_footer_links_html($urls, $email);
+        $label = esc_attr__('Legal', 'default');
+        if (function_exists('hw_room_ui_enabled') && hw_room_ui_enabled()) {
+            $class = 'hw-footer';
+            if (function_exists('hw_room_is_scene_request') && hw_room_is_scene_request()) {
+                $class .= ' hw-footer--mantel';
+            }
+            echo '<div class="' . esc_attr($class) . '" data-hw-room-owned="footer">';
+            echo '<p class="hw-footer__wordmark">' . esc_html('Hearthwrite') . '</p>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in hw_legal_footer_links_html().
+            echo '<nav class="hw-legal-footer" aria-label="' . $label . '">' . $links . '</nav>';
+            echo '</div>';
+            return;
+        }
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in hw_legal_footer_links_html().
+        echo '<nav class="hw-legal-footer" aria-label="' . $label . '">' . $links . '</nav>';
     }
 }
 add_action('kadence_footer_html', 'hw_legal_footer_html', 20);

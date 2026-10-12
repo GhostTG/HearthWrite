@@ -207,7 +207,7 @@ The columns:
 | P1A-03 | Controls kit | P0-08, P0-15, P0-16 | — | B cloud / B | In PR #143 | https://github.com/GhostTG/HearthWrite/pull/143 | Guards PASS; RoomFlag 32/32; Storybook 6/6; flag-off sheet not enqueued. T2 /settings/ needs verifier | |
 | P1A-04 | Global nav: desktop | P1A-02, P1A-03, P0-04, P0-07 | — | B cloud / A | Waiting | | | |
 | P1A-05 | Global nav: phone bars | P1A-04 | — | B cloud / B | Waiting | | | |
-| P1A-06 | Footer | P1A-02 | — | B cloud / B | Waiting | | | |
+| P1A-06 | Footer | P1A-02 | — | B cloud / B | In PR #149 | https://github.com/GhostTG/HearthWrite/pull/149 | Guards PASS; unit 101/101; ratchet PASS; flag-off legal row locked. T2 /privacy/ and / needs verifier | |
 | P1A-07 | Cards and cover frame | P1A-03, P0-12 | — | B cloud / A | Waiting | | | |
 | P1A-08 | Overlay primitive | P1A-03 | — | B cloud / A | Waiting | | | |
 | P1A-09 | PHP overlays, menus, toasts | P1A-03 | — | B cloud / B | In PR #148 | https://github.com/GhostTG/HearthWrite/pull/148 | Guards PASS; unit 97/97 (1289); Storybook 6/6; ratchet 60; build PASS. T2 story + /settings/ needs verifier | |
