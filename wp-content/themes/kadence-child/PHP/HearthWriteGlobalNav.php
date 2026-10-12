@@ -750,6 +750,48 @@ function hw_render_global_nav() {
     $theme_scheme = function_exists('hw_ui_scheme_current') ? hw_ui_scheme_current() : 'light';
     $theme_dark = $theme_scheme === 'dark';
     $theme_cookie_path = defined('COOKIEPATH') && COOKIEPATH ? COOKIEPATH : '/';
+    $room_lamp = null;
+    if (function_exists('hw_room_ui_enabled') && hw_room_ui_enabled()) {
+        $lamp_pref = function_exists('hw_room_time_pref') ? hw_room_time_pref() : 'auto';
+        if (!in_array($lamp_pref, ['auto', 'day', 'dusk', 'night'], true)) {
+            $lamp_pref = 'auto';
+        }
+        $lamp_bounds = function_exists('hw_room_time_bounds')
+            ? hw_room_time_bounds()
+            : ['day' => 6, 'dusk' => 17, 'night' => 21];
+        $lamp_pack = function_exists('hw_room_pack_current') ? hw_room_pack_current() : $theme_now;
+        $lamp_time = function_exists('hw_room_time_resolved') ? hw_room_time_resolved() : 'dusk';
+        $lamp_scheme = function_exists('hw_room_scheme_for')
+            ? hw_room_scheme_for($lamp_pack, $lamp_time)
+            : ($theme_dark ? 'dark' : 'light');
+        $lamp_names = [
+            'auto' => __('Auto', 'default'),
+            'day' => __('Day', 'default'),
+            'dusk' => __('Dusk', 'default'),
+            'night' => __('Night', 'default'),
+        ];
+        $lamp_next = [
+            'auto' => 'day',
+            'day' => 'dusk',
+            'dusk' => 'night',
+            'night' => 'auto',
+        ];
+        $room_lamp = [
+            'pref' => $lamp_pref,
+            'scene' => function_exists('hw_room_is_scene_request') && hw_room_is_scene_request(),
+            'day' => (int) $lamp_bounds['day'],
+            'dusk' => (int) $lamp_bounds['dusk'],
+            'night' => (int) $lamp_bounds['night'],
+            'dark' => $lamp_scheme === 'dark',
+            'name' => $lamp_names[$lamp_pref],
+            'label' => sprintf(
+                /* translators: 1: current lamp name, 2: next lamp name */
+                __('Lamp: %1$s. Next is %2$s.', 'default'),
+                $lamp_names[$lamp_pref],
+                $lamp_names[$lamp_next[$lamp_pref]]
+            ),
+        ];
+    }
     ?>
     <header class="hw-site-header hw-global-nav" data-hw-global-nav role="banner">
         <div class="hw-site-header__inner hw-global-nav__inner">
@@ -907,6 +949,27 @@ function hw_render_global_nav() {
             </nav>
 
             <div class="hw-global-nav__actions hw-site-header__right">
+                <?php if (is_array($room_lamp)) : ?>
+                <button
+                    type="button"
+                    class="hw-theme-mode"
+                    data-hw-theme-mode
+                    data-hw-room-time="<?php echo esc_attr($room_lamp['pref']); ?>"
+                    data-hw-scene="<?php echo $room_lamp['scene'] ? '1' : '0'; ?>"
+                    data-hw-day="<?php echo (int) $room_lamp['day']; ?>"
+                    data-hw-dusk="<?php echo (int) $room_lamp['dusk']; ?>"
+                    data-hw-night="<?php echo (int) $room_lamp['night']; ?>"
+                    data-hw-lamp-dark="<?php echo $room_lamp['dark'] ? '1' : '0'; ?>"
+                    data-auth="<?php echo $logged_in ? 'user' : 'guest'; ?>"
+                    data-cookie-path="<?php echo esc_attr($theme_cookie_path); ?>"
+                    aria-label="<?php echo esc_attr($room_lamp['label']); ?>"
+                >
+                    <span class="hw-theme-mode__glyph" aria-hidden="true"></span>
+                    <span class="hw-theme-mode__badge" data-hw-lamp-badge<?php echo $room_lamp['pref'] === 'auto' ? '' : ' hidden'; ?> aria-hidden="true">A</span>
+                    <span class="screen-reader-text" data-hw-lamp-name><?php echo esc_html($room_lamp['name']); ?></span>
+                </button>
+                <span class="screen-reader-text" data-hw-lamp-live aria-live="polite"></span>
+                <?php else : ?>
                 <button
                     type="button"
                     class="hw-theme-mode"
@@ -922,6 +985,7 @@ function hw_render_global_nav() {
                     <span class="hw-theme-mode__glyph" aria-hidden="true"></span>
                     <span class="screen-reader-text"><?php echo esc_html($theme_dark ? __('Dark', 'default') : __('Light', 'default')); ?></span>
                 </button>
+                <?php endif; ?>
                 <?php
                 echo hw_global_nav_render_search_shell([
                     'variant'    => 'desktop',

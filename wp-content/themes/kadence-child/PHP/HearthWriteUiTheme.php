@@ -273,23 +273,94 @@ add_action('wp_head', static function () {
     echo "<style id=\"hw-ivory-hub-canvas\">html,body{background-color:#f7f3ed}</style>\n";
 }, 0);
 
+if (!function_exists('hw_ui_theme_save_apply')) {
+    /**
+     * Persist one theme-save body. The AJAX callback has already checked the nonce and login.
+     *
+     * Room off matches the previous payload: cinder folds to ember + dark, and
+     * room_time is neither stored nor returned.
+     * Room on stores cinder as typed with scheme dark (D1). A posted room_time
+     * of auto|day|dusk|night is stored in hw_room_time, and the response includes
+     * that key (D2). Invalid room_time is ignored.
+     *
+     * @param int                  $user_id
+     * @param bool                 $room_on Whether this request has the Room on.
+     * @param array<string, mixed> $body    Sanitized theme, scheme, and room_time fields.
+     * @return array{theme:string,scheme:string,room_time?:string}
+     */
+    function hw_ui_theme_save_apply($user_id, $room_on, array $body = []) {
+        $user_id = absint($user_id);
+        $room_on = (bool) $room_on;
+        $raw = sanitize_key((string) ($body['theme'] ?? ''));
+
+        if ($raw === 'cinder' && !$room_on) {
+            return [
+                'theme' => (string) hw_ui_theme_set($user_id, 'ember'),
+                'scheme' => (string) hw_ui_scheme_set($user_id, 'dark'),
+            ];
+        }
+
+        if ($raw === 'cinder') {
+            update_user_meta($user_id, 'hw_ui_theme', 'cinder');
+            $saved = 'cinder';
+            $scheme = hw_ui_scheme_set($user_id, 'dark');
+        } else {
+            $saved = $raw !== '' ? hw_ui_theme_set($user_id, $raw) : hw_ui_theme_get($user_id);
+            if (!empty($body['has_scheme'])) {
+                $scheme = hw_ui_scheme_set($user_id, sanitize_key((string) ($body['scheme'] ?? '')));
+            } else {
+                $scheme = hw_ui_scheme_get($user_id, $saved);
+            }
+        }
+
+        if ($room_on) {
+            $stored_theme = sanitize_key((string) get_user_meta($user_id, 'hw_ui_theme', true));
+            if (in_array($stored_theme, ['ember', 'cinder', 'midnight', 'parchment'], true)) {
+                $saved = $stored_theme;
+            }
+        }
+
+        $payload = [
+            'theme' => (string) $saved,
+            'scheme' => (string) $scheme,
+        ];
+        if (!$room_on) {
+            return $payload;
+        }
+
+        $room_time = sanitize_key((string) get_user_meta($user_id, 'hw_room_time', true));
+        if (!in_array($room_time, ['auto', 'day', 'dusk', 'night'], true)) {
+            $room_time = 'auto';
+        }
+        if (!empty($body['has_room_time'])) {
+            $posted = sanitize_key((string) ($body['room_time'] ?? ''));
+            if (function_exists('hw_room_time_token')) {
+                $posted = hw_room_time_token($posted);
+            } elseif (!in_array($posted, ['auto', 'day', 'dusk', 'night'], true)) {
+                $posted = '';
+            }
+            if ($posted !== '') {
+                update_user_meta($user_id, 'hw_room_time', $posted);
+                $room_time = $posted;
+            }
+        }
+        $payload['room_time'] = $room_time;
+        return $payload;
+    }
+}
+
 add_action('wp_ajax_hw_ui_theme_save', static function () {
     check_ajax_referer('hw_story_nonce', 'nonce');
     if (!is_user_logged_in()) {
         wp_send_json_error(['message' => __('Login required', 'default')], 401);
     }
-    $uid = get_current_user_id();
-    $raw = isset($_POST['theme']) ? sanitize_key((string) wp_unslash($_POST['theme'])) : '';
-    if ($raw === 'cinder') {
-        $saved = hw_ui_theme_set($uid, 'ember');
-        $scheme = hw_ui_scheme_set($uid, 'dark');
-        wp_send_json_success(['theme' => $saved, 'scheme' => $scheme]);
-    }
-    $saved = $raw !== '' ? hw_ui_theme_set($uid, $raw) : hw_ui_theme_get($uid);
-    if (isset($_POST['scheme'])) {
-        $scheme = hw_ui_scheme_set($uid, sanitize_key((string) wp_unslash($_POST['scheme'])));
-    } else {
-        $scheme = hw_ui_scheme_get($uid, $saved);
-    }
-    wp_send_json_success(['theme' => $saved, 'scheme' => $scheme]);
+    $room_on = function_exists('hw_room_ui_enabled') && hw_room_ui_enabled();
+    $body = [
+        'theme' => isset($_POST['theme']) ? sanitize_key((string) wp_unslash($_POST['theme'])) : '',
+        'has_scheme' => isset($_POST['scheme']),
+        'scheme' => isset($_POST['scheme']) ? sanitize_key((string) wp_unslash($_POST['scheme'])) : '',
+        'has_room_time' => isset($_POST['room_time']),
+        'room_time' => isset($_POST['room_time']) ? sanitize_key((string) wp_unslash($_POST['room_time'])) : '',
+    ];
+    wp_send_json_success(hw_ui_theme_save_apply(get_current_user_id(), $room_on, $body));
 });

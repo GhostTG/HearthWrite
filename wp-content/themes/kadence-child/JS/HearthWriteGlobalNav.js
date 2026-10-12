@@ -28,9 +28,130 @@
 
     var cfg = window.HearthwriteGlobalNav || {};
     var themeMode = root.querySelector("[data-hw-theme-mode]");
+
+    function cycleRoomLamp() {
+      var html = document.documentElement;
+      var order = ["auto", "day", "dusk", "night"];
+      var names = { auto: "Auto", day: "Day", dusk: "Dusk", night: "Night" };
+      var nextName = { auto: "Day", day: "Dusk", dusk: "Night", night: "Auto" };
+      var current = themeMode.getAttribute("data-hw-room-time") || "auto";
+      var idx = order.indexOf(current);
+      if (idx < 0) idx = 0;
+      var next = order[(idx + 1) % order.length];
+      var previous = current;
+      var pack = html.getAttribute("data-hw-theme") || "ember";
+
+      function hourAttr(name, fallback) {
+        var n = parseInt(themeMode.getAttribute(name), 10);
+        return n === n ? n : fallback;
+      }
+
+      function resolve(pref) {
+        if (pref === "day" || pref === "dusk" || pref === "night") return pref;
+        var day = hourAttr("data-hw-day", 6);
+        var dusk = hourAttr("data-hw-dusk", 17);
+        var night = hourAttr("data-hw-night", 21);
+        var hr = (new Date()).getHours();
+        if (hr >= day && hr < dusk) return "day";
+        if ((hr >= dusk && hr < night) || (day > 0 && hr === day - 1)) return "dusk";
+        return "night";
+      }
+
+      function paint(pref) {
+        var time = resolve(pref);
+        var scheme = pack === "ember" && time === "day" ? "light" : "dark";
+        var scene = themeMode.getAttribute("data-hw-scene") === "1";
+        html.setAttribute("data-hw-theme", pack);
+        html.setAttribute("data-hw-scheme", scheme);
+        if (scene) html.setAttribute("data-hw-time", time);
+        else html.removeAttribute("data-hw-time");
+        if (scheme === "dark") {
+          var ivory = document.getElementById("hw-ivory-hub-canvas");
+          if (ivory && ivory.parentNode) ivory.parentNode.removeChild(ivory);
+        }
+        var name = names[pref] || "Auto";
+        var label = "Lamp: " + name + ". Next is " + (nextName[pref] || "Day") + ".";
+        themeMode.setAttribute("data-hw-room-time", pref);
+        themeMode.setAttribute("data-hw-lamp-dark", scheme === "dark" ? "1" : "0");
+        themeMode.setAttribute("aria-label", label);
+        var sr = themeMode.querySelector("[data-hw-lamp-name]");
+        if (sr) sr.textContent = name;
+        var badge = themeMode.querySelector("[data-hw-lamp-badge]");
+        if (badge) badge.hidden = pref !== "auto";
+        var live = themeMode.parentElement ? themeMode.parentElement.querySelector("[data-hw-lamp-live]") : null;
+        if (live) live.textContent = label;
+        var radios = document.querySelectorAll("[data-hw-settings-appearance] [name='room_time']");
+        radios.forEach(function (radio) {
+          radio.checked = radio.value === pref;
+        });
+        if (
+          window.HearthWriteChapterReader &&
+          typeof window.HearthWriteChapterReader.setThemeFromSiteScheme === "function" &&
+          document.querySelector(".hw-chapter-reader[data-hw-chapter-layout-v1]")
+        ) {
+          window.HearthWriteChapterReader.setThemeFromSiteScheme(scheme);
+        }
+      }
+
+      function writeCookie(pref) {
+        var path = themeMode.getAttribute("data-cookie-path") || "/";
+        var secure = window.location.protocol === "https:" ? "; Secure" : "";
+        document.cookie = "hw_room_time=" + pref + "; Path=" + path + "; Max-Age=31536000; SameSite=Lax" + secure;
+      }
+
+      function dropTimeQuery() {
+        if (!window.history || !window.history.replaceState || !window.URL) return;
+        var url = new URL(window.location.href);
+        if (!url.searchParams.has("hw_room_time")) return;
+        url.searchParams.delete("hw_room_time");
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      }
+
+      paint(next);
+      dropTimeQuery();
+      if (themeMode.getAttribute("data-auth") !== "user") {
+        writeCookie(next);
+        return;
+      }
+      themeMode.disabled = true;
+      var fd = new FormData();
+      fd.append("action", "hw_ui_theme_save");
+      fd.append("nonce", cfg.nonce || "");
+      fd.append("room_time", next);
+      var ajaxUrl = cfg.ajaxUrl || "/wp-admin/admin-ajax.php";
+      ajaxUrl += (ajaxUrl.indexOf("?") === -1 ? "?" : "&") + "hw_room=1";
+      fetch(ajaxUrl, {
+        method: "POST",
+        credentials: "same-origin",
+        body: fd
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (json) {
+          themeMode.disabled = false;
+          if (json && json.success && json.data && json.data.room_time) {
+            if (json.data.theme && json.data.theme !== pack) {
+              pack = json.data.theme;
+              paint(json.data.room_time);
+            } else if (json.data.room_time !== next) {
+              paint(json.data.room_time);
+            }
+            return;
+          }
+          paint(previous);
+        })
+        .catch(function () {
+          themeMode.disabled = false;
+          paint(previous);
+        });
+    }
+
     if (themeMode) {
       themeMode.addEventListener("click", function () {
         if (themeMode.disabled) return;
+        if (document.documentElement.getAttribute("data-hw-room") === "1") {
+          cycleRoomLamp();
+          return;
+        }
         var html = document.documentElement;
         var pack = html.getAttribute("data-hw-theme") || "ember";
         if (pack === "cinder") pack = "ember";
