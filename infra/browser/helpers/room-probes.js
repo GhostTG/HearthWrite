@@ -9,12 +9,30 @@
  *
  * Contrast reads computed colours in one evaluate and ratios them here. Named glow
  * points only — never a raster sweep.
+ *
+ * Gating scope (Tre, 2026-10-12): when `html[data-hw-room="1"]`, contrast, focus,
+ * axe, reduced motion and reduced transparency measure Room surfaces only.
+ * A surface is `[data-hw-room-root]`, `.hw-room-root`, `[data-hw-room-owned]`
+ * or `.hw-room-owned`, plus descendants. The page stamp (`html[data-hw-room]`,
+ * `body.hw-room`) is not a surface, and `[data-hw-room-time]` on the legacy lamp
+ * is not one either. Flag-on pages with no surface pass those probes. Thresholds
+ * on a surface are unchanged, including the "no text sample" failure. Fixture
+ * pages with no `data-hw-room` still scan the whole document. LCP, CLS, DOM count
+ * and the filtered-element budget stay page-wide.
  */
 const fs = require('fs');
 const path = require('path');
 
 const TEXT_SAMPLE = 'h1,h2,h3,h4,p,a,button,label,li';
 const SAMPLE_CAP = 40;
+const ROOM_SURFACE_SELECTORS = [
+  '[data-hw-room-root]',
+  '.hw-room-root',
+  '[data-hw-room-owned]',
+  '.hw-room-owned',
+];
+const ROOM_SURFACE_SELECTOR = ROOM_SURFACE_SELECTORS.join(', ');
+const FOCUS_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const CLS_MAX = 0.05;
 const NON_TEXT_MIN = 3;
 const FAINT_ALPHA = { light: 0.66, dark: 0.55 };
@@ -258,11 +276,16 @@ function judgeText(sample, layers, pageBg, scheme, limits) {
       failures.push(`faint text alpha ${round2(alpha)} < ${faintFloor} at ${node.where}`);
     }
   }
-  if (!sample.texts || !sample.texts.length) failures.push('text contrast: no text sample');
+  if ((!sample.texts || !sample.texts.length) && sample.scopeMode !== 'empty') {
+    failures.push('text contrast: no text sample');
+  }
   return { minTextContrast: round2(minRatio), minTextWhere: minWhere, minTextTarget: minTarget, bodyContrast: round2(bodyContrast), failures };
 }
 
 function judgeFocus(focus, limits) {
+  if (focus && focus.mode === 'skipped') {
+    return { minFocusContrast: null, focusMode: 'skipped', failures: [] };
+  }
   if (!focus || focus.mode === 'none') {
     return { minFocusContrast: null, focusMode: 'none', failures: ['focus ring missing'] };
   }
@@ -353,6 +376,7 @@ function buildResult(metrics, limits) {
     filteredElements: metrics.filteredElements || 0,
     runningAnimations: metrics.runningAnimations || 0,
     reducedTransparencyBlurs: metrics.reducedTransparencyBlurs || 0,
+    probeScope: metrics.scopeMode || 'document',
     failures,
   };
 }
@@ -384,12 +408,23 @@ function publicSummary(result) {
     filteredElements: result.filteredElements,
     runningAnimations: result.runningAnimations,
     reducedTransparencyBlurs: result.reducedTransparencyBlurs,
+    probeScope: result.probeScope || 'document',
     failures: result.failures,
   };
 }
 
 async function readSample(page) {
-  return page.evaluate((selector) => {
+  return page.evaluate(({ textSelector, surfaceSelector, focusSelector, sampleCap }) => {
+    function resolveRoomScope() {
+      const roomOn = document.documentElement.getAttribute('data-hw-room') === '1';
+      if (!roomOn) return { mode: 'document', roots: [] };
+      const matched = Array.from(document.querySelectorAll(surfaceSelector));
+      const roots = matched.filter((el) => !matched.some((other) => other !== el && other.contains(el)));
+      if (!roots.length) return { mode: 'empty', roots: [] };
+      return { mode: 'room', roots };
+    }
+
+    const scope = resolveRoomScope();
     const root = document.documentElement;
     const style = getComputedStyle(root);
     const tint = style.getPropertyValue('--hw-pg-tint-rgb').trim();
@@ -407,7 +442,24 @@ async function readSample(page) {
     const tokenBg = resolve(style.getPropertyValue('--hw-pg-bg').trim());
     const pageBg = tokenBg || getComputedStyle(document.body).backgroundColor;
     const texts = [];
-    for (const el of document.querySelectorAll(selector)) {
+    /** @type {Element[]} */
+    let nodes = [];
+    if (scope.mode === 'document') {
+      nodes = Array.from(document.querySelectorAll(textSelector));
+    } else if (scope.mode === 'room') {
+      const seen = new Set();
+      for (const surface of scope.roots) {
+        const list = [];
+        if (surface.matches(textSelector)) list.push(surface);
+        surface.querySelectorAll(textSelector).forEach((el) => list.push(el));
+        for (const el of list) {
+          if (seen.has(el)) continue;
+          seen.add(el);
+          nodes.push(el);
+        }
+      }
+    }
+    for (const el of nodes) {
       const raw = (el.innerText || '').replace(/\s+/g, ' ').trim();
       if (!raw) continue;
       const rect = el.getBoundingClientRect();
@@ -438,12 +490,33 @@ async function readSample(page) {
         backgrounds,
         rect: { x: rect.x, y: rect.y, w: rect.width, h: rect.height },
       });
-      if (texts.length >= 40) break;
+      if (texts.length >= sampleCap) break;
     }
-    const focusable = document.querySelector('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    let focusable = null;
+    if (scope.mode === 'document') {
+      focusable = document.querySelector(focusSelector);
+    } else if (scope.mode === 'room') {
+      for (const surface of scope.roots) {
+        if (surface.matches(focusSelector)) {
+          focusable = surface;
+          break;
+        }
+        const found = surface.querySelector(focusSelector);
+        if (found) {
+          focusable = found;
+          break;
+        }
+      }
+    }
     let focus = { mode: 'none', color: '', background: '' };
-    if (focusable instanceof HTMLElement) {
-      focusable.focus();
+    if (scope.mode === 'empty' || (scope.mode === 'room' && !(focusable instanceof HTMLElement))) {
+      focus = { mode: 'skipped', color: '', background: '' };
+    } else if (focusable instanceof HTMLElement) {
+      try {
+        focusable.focus({ focusVisible: true });
+      } catch (err) {
+        focusable.focus();
+      }
       const cs = getComputedStyle(focusable);
       const width = parseFloat(cs.outlineWidth) || 0;
       if (cs.outlineStyle === 'auto') {
@@ -475,8 +548,15 @@ async function readSample(page) {
       viewport: { w: window.innerWidth, h: window.innerHeight },
       domNodes: document.getElementsByTagName('*').length,
       filteredElements,
+      scopeMode: scope.mode,
+      scopeCount: scope.roots.length,
     };
-  }, TEXT_SAMPLE);
+  }, {
+    textSelector: TEXT_SAMPLE,
+    surfaceSelector: ROOM_SURFACE_SELECTOR,
+    focusSelector: FOCUS_SELECTOR,
+    sampleCap: SAMPLE_CAP,
+  });
 }
 
 async function readPerf(page) {
@@ -521,26 +601,55 @@ async function emulateQuiet(page) {
 
 async function readMotion(page) {
   await emulateQuiet(page);
-  return page.evaluate(() => {
-    const runningAnimations = document.getAnimations().filter((anim) => anim.playState === 'running').length;
+  return page.evaluate((surfaceSelector) => {
+    function resolveRoomScope() {
+      const roomOn = document.documentElement.getAttribute('data-hw-room') === '1';
+      if (!roomOn) return { mode: 'document', roots: [] };
+      const matched = Array.from(document.querySelectorAll(surfaceSelector));
+      const roots = matched.filter((el) => !matched.some((other) => other !== el && other.contains(el)));
+      if (!roots.length) return { mode: 'empty', roots: [] };
+      return { mode: 'room', roots };
+    }
+    function inRoom(el, scope) {
+      if (scope.mode === 'document') return true;
+      if (scope.mode === 'empty' || !el || !el.closest) return false;
+      return scope.roots.some((root) => root === el || root.contains(el));
+    }
+    const scope = resolveRoomScope();
+    const runningAnimations = document.getAnimations().filter((anim) => {
+      if (anim.playState !== 'running') return false;
+      const target = anim.effect && anim.effect.target;
+      return inRoom(target, scope);
+    }).length;
     let reducedTransparencyBlurs = 0;
     const reduceTransparency = window.matchMedia('(prefers-reduced-transparency: reduce)').matches;
-    if (reduceTransparency) {
-      for (const el of document.querySelectorAll('*')) {
+    if (reduceTransparency && scope.mode !== 'empty') {
+      const nodes = scope.mode === 'document'
+        ? Array.from(document.querySelectorAll('*'))
+        : scope.roots.flatMap((root) => [root, ...root.querySelectorAll('*')]);
+      const seen = new Set();
+      for (const el of nodes) {
+        if (seen.has(el)) continue;
+        seen.add(el);
         const cs = getComputedStyle(el);
         const backdrop = cs.backdropFilter || '';
         const filter = cs.filter || '';
         if (backdrop.includes('blur(') || filter.includes('blur(')) reducedTransparencyBlurs += 1;
       }
     }
-    return { runningAnimations, reducedTransparencyBlurs, reduceTransparency };
-  });
+    return { runningAnimations, reducedTransparencyBlurs, reduceTransparency, scopeMode: scope.mode };
+  }, ROOM_SURFACE_SELECTOR);
 }
 
-async function readAxe(page) {
+async function readAxe(page, scopeMode) {
+  if (scopeMode === 'empty') {
+    return { serious: 0, critical: 0, rules: [] };
+  }
   const imported = require('@axe-core/playwright');
   const AxeBuilder = imported.default || imported.AxeBuilder || imported;
-  const results = await new AxeBuilder({ page }).exclude('#wpadminbar').analyze();
+  let builder = new AxeBuilder({ page }).exclude('#wpadminbar');
+  if (scopeMode === 'room') builder = builder.include(ROOM_SURFACE_SELECTORS);
+  const results = await builder.analyze();
   const rules = [];
   let serious = 0;
   let critical = 0;
@@ -561,7 +670,7 @@ async function collect(page, opts) {
   const limits = loadBudgets();
   const sample = await readSample(page);
   const perf = await readPerf(page);
-  const axe = await readAxe(page);
+  const axe = await readAxe(page, sample.scopeMode);
   const motion = await readMotion(page);
   return buildResult({
     ...sample,
@@ -578,6 +687,39 @@ async function attach(testInfo, record) {
     contentType: 'application/json',
   });
 }
+
+function scopedPage(body, extraCss) {
+  return `<!DOCTYPE html><html lang="en" data-hw-room="1"><head><title>Probe scope</title>
+    <style>
+      body { background: rgb(255, 255, 255); margin: 0; }
+      a.legacy, .faint { color: rgb(180, 180, 180); font-size: 16px; }
+      [data-hw-room-root] p { color: rgb(0, 0, 0); font-size: 16px; }
+      [data-hw-room-root] p.faint, p.faint[data-hw-room-owned] { color: rgb(180, 180, 180); font-size: 16px; }
+      .glass { backdrop-filter: blur(8px); background: rgba(255, 255, 255, 0.4); }
+      @keyframes hw-probe-spin { to { transform: rotate(1turn); } }
+      .spin { width: 24px; height: 24px; background: rgb(0, 0, 0); animation: hw-probe-spin 1s linear infinite; }
+      button { color: rgb(255, 255, 255); background: rgb(0, 0, 0); border: 0; }
+      button.room-ok:focus, button.room-ok:focus-visible { outline: 3px solid rgb(0, 0, 0); }
+      ${extraCss || ''}
+    </style></head><body>
+    ${body}
+    </body></html>`;
+}
+
+const LEGACY_CHROME = `
+  <a class="legacy" href="/terms/">Terms of Service</a>
+  <a class="legacy" href="mailto:support@example.com">support@hearthwrite.com</a>
+  <a class="legacy" href="/jobs/">View Job Board</a>
+  <a class="legacy" href="/studio/">Write</a>
+  <div class="glass"></div>
+  <button type="button"></button>
+  <div class="spin"></div>`;
+
+const HEALTHY_ROOT = `
+  <div data-hw-room-root>
+    <p>Readable Room sentence on white.</p>
+    <button type="button" class="room-ok">Continue</button>
+  </div>`;
 
 const FIXTURES = {
   pass: `<!DOCTYPE html><html lang="en"><head><title>Probe pass</title>
@@ -634,6 +776,38 @@ const FIXTURES = {
     <div class="glass"><p>Readable sentence on white.</p></div>
     <button type="button">Continue</button>
     </body></html>`,
+  legacyOutside: scopedPage(LEGACY_CHROME),
+  legacyBesideRoom: scopedPage(LEGACY_CHROME + HEALTHY_ROOT),
+  roomLowContrast: scopedPage(`
+    <div data-hw-room-root>
+      <p class="faint">Low contrast Room sentence.</p>
+      <button type="button" class="room-ok">Continue</button>
+    </div>`),
+  roomAxe: scopedPage(`
+    <div data-hw-room-root>
+      <p>Readable Room sentence on white.</p>
+      <button type="button" class="room-ok"></button>
+    </div>`),
+  roomBlur: scopedPage(`
+    <div data-hw-room-root>
+      <div class="glass"><p>Readable Room sentence on white.</p></div>
+      <button type="button" class="room-ok">Continue</button>
+    </div>`),
+  roomMotion: scopedPage(`
+    <div data-hw-room-root>
+      <p>Readable Room sentence on white.</p>
+      <button type="button" class="room-ok">Continue</button>
+      <div class="spin"></div>
+    </div>`),
+  roomFocusMissing: scopedPage(`
+    <div data-hw-room-root>
+      <p>Readable Room sentence on white.</p>
+      <button type="button">Continue</button>
+    </div>`, '[data-hw-room-root] button:focus, [data-hw-room-root] button:focus-visible { outline: none; box-shadow: none; }'),
+  roomOwnedFaint: scopedPage(`
+    <p class="faint" data-hw-room-owned>Owned faint line on white.</p>
+    <button type="button" class="room-ok" data-hw-room-owned>Continue</button>`),
+  roomNoText: scopedPage('<div data-hw-room-root><span>Decorative only</span></div>'),
 };
 
 function selfCheck() {
@@ -746,12 +920,82 @@ function selfCheck() {
     axeThrew = /axe serious 1/.test(/** @type {Error} */ (err).message);
   }
   if (!axeThrew) throw new Error('axe serious did not fail the probe');
+
+  const quiet = {
+    scheme: 'light',
+    pageBg: 'rgb(255, 255, 255)',
+    glow: '',
+    viewport: { w: 390, h: 844 },
+    texts: [],
+    focus: { mode: 'skipped' },
+    axe: { serious: 0, critical: 0, rules: [] },
+    lcpMs: 10,
+    cls: 0,
+    domNodes: 8,
+    filteredElements: 0,
+    runningAnimations: 0,
+    reducedTransparencyBlurs: 0,
+  };
+  const emptyScope = buildResult({ ...quiet, scopeMode: 'empty' }, limits);
+  assertPassing(emptyScope);
+  if (emptyScope.probeScope !== 'empty') throw new Error(`empty scope recorded ${emptyScope.probeScope}`);
+
+  let roomEmptyThrew = false;
+  try {
+    assertPassing(buildResult({ ...quiet, scopeMode: 'room' }, limits));
+  } catch (err) {
+    roomEmptyThrew = /no text sample/.test(/** @type {Error} */ (err).message);
+  }
+  if (!roomEmptyThrew) throw new Error('room surface with no text sample did not fail');
+
+  const roomBad = buildResult({
+    scopeMode: 'room',
+    scheme: 'light',
+    pageBg: 'rgb(255, 255, 255)',
+    glow: '',
+    viewport: { w: 390, h: 844 },
+    texts: [{
+      tag: 'p',
+      where: 'p#room: Low contrast sentence',
+      color: 'rgb(180, 180, 180)',
+      opacity: 1,
+      fontSize: 16,
+      fontWeight: 400,
+      backgrounds: ['rgb(255, 255, 255)'],
+      rect: { x: 0, y: 0, w: 200, h: 24 },
+    }],
+    focus: { mode: 'ua' },
+    axe: { serious: 0, critical: 0, rules: [] },
+    lcpMs: 10,
+    cls: 0,
+    domNodes: 8,
+    filteredElements: 0,
+    runningAnimations: 0,
+    reducedTransparencyBlurs: 0,
+  }, limits);
+  let roomBadThrew = false;
+  try {
+    assertPassing(roomBad);
+  } catch (err) {
+    roomBadThrew = /text contrast/.test(/** @type {Error} */ (err).message);
+  }
+  if (!roomBadThrew) throw new Error('room surface low contrast did not fail');
+
+  let emptyBlurThrew = false;
+  try {
+    assertPassing(buildResult({ ...quiet, scopeMode: 'empty', reducedTransparencyBlurs: 2 }, limits));
+  } catch (err) {
+    emptyBlurThrew = /reduced transparency/.test(/** @type {Error} */ (err).message);
+  }
+  if (!emptyBlurThrew) throw new Error('a handed blur count must still fail the judge');
+
   console.log('room-probes self-check ok');
 }
 
 module.exports = {
   FIXTURES,
   SAMPLE_CAP,
+  ROOM_SURFACE_SELECTOR,
   loadBudgets,
   contrastRatio,
   parseGlow,

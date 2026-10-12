@@ -935,6 +935,7 @@ Do this before editing PHP that has, or once had, a WPCode twin: story hero, sho
 - **Risks:**
   - Contrast over gradients is approximate, so it samples the worst named point.
   - The new dev dependency needs `npm ci` in `infra/browser`, which isn't an install on Tre's machine until the verifier runs it.
+  - **Gating scope (2026-10-12, Tre).** Contrast, focus, axe, reduced motion and reduced transparency gate on Room surfaces only: `[data-hw-room-root]`, `.hw-room-root`, `[data-hw-room-owned]`, `.hw-room-owned`, and their descendants. `html[data-hw-room]` and `body.hw-room` are the page stamp, not a surface. Flag-on pages with no surface pass those probes. Thresholds on a surface are unchanged. Legacy misses are listed in PROGRESS.md. Fixture self-tests have no `data-hw-room` and still scan the whole document. LCP, CLS, DOM count and the filtered-element budget stay page-wide.
 
 #### P0-15 · Guard rails, frontend CI and asset CI
 - **Maps:** G0.8.

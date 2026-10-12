@@ -2,7 +2,7 @@
 
 This is the live tracker for [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md). The plan holds the order of work and the slice definitions; this file holds where each slice stands.
 
-**Last updated:** 2026-10-12 · P0-02 doc corrections. O1, D1, D2, D5 and D6 accepted. O2, O3, D3 and D4 stay open.
+**Last updated:** 2026-10-12 · P0-03 live audit and Room-surface probe scope. O1, D1, D2, D5 and D6 accepted. O2, O3, D3 and D4 stay open.
 **Phase:** Phase 0 in progress (P0-02). The bundle, plan and Room rules landed in #123.
 
 ---
@@ -62,6 +62,15 @@ Full conditions are in plan §3 (each phase header) and §7.2.
   - drift PASS on XAMPP and on the server
   - CI workflows green
   - the Environment table below complete
+
+**G-P0 still open after the 2026-10-12 live audit:**
+
+- Server `drift --ci` is a warning, not PASS. The only failing check is stale `docs/ajax-endpoints.md` on live (live predates #129). Every other drift check passed, and schema is applied 7/7.
+- HTTP reachability (R-30) is PASS: those paths return 403. The OPcache reset procedure and the launch-page HEAD checks were not in Tre's report.
+- XAMPP `wp-config.php` flags are still blank.
+- Flag-off baselines are on #139, squash-merged as `1dd132f2` (28/28 on the routes that harness covers, not every route in `room-routes.js`).
+- Flag-on probes are scoped to Room surfaces in this change. An XAMPP re-run of `@room-blank` / `@room-boot` with `?hw_room=1` is still required before the harness line can be checked.
+
 - [ ] **G-P1A:**
   - Sets 1–3 meet their exit checklists
   - T1 of the kit on `/privacy/`, one story page and `/settings/`
@@ -87,22 +96,44 @@ Full conditions are in plan §3 (each phase header) and §7.2.
 |---|---|---|
 | Site path / URL | Portable XAMPP on Tre's stick: `D:\HearthWrite-Portable\xampp\htdocs\WordPressWebsite` · `http://localhost/WordPressWebsite` (2026-10-12) | `/var/www/hearthwrite` · `https://hearthwrite.com` |
 | Git working copy? Which branch? | yes; Tre's local branches (WIP on `local/*`); P0-16 checked out 724d4bd1 and 79e27e61 detached, then restored (2026-10-12) | deployed by Deploy Droplet from `main` |
-| PHP version | 8.2.12 (portable XAMPP) | |
-| GD / Imagick | GD yes · Imagick no (2026-10-11) | [VERIFY] |
-| `KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP` | | [VERIFY] |
-| `SCRIPT_DEBUG` / `WP_DEBUG` | | |
-| `HW_ROOM_UI` / `HW_ROOM_SURFACES` / `HW_ROOM_QA_ANY_VISITOR` | not defined | not defined (must never define `HW_ROOM_QA_ANY_VISITOR`) |
-| WPCode #432–#445, #568, #574–#589 (PHP, CSS, JS) active? | | [VERIFY]; note #445 "Story Page CSS v2" |
-| Snippet #434 still the hero snippet? | | |
-| Page cache / CDN | | [VERIFY] (R-24) |
-| WP-CLI available | | [VERIFY] (A-19) |
-| Uploads writable (for `hw-room-covers/`) | | [VERIFY] (A-09) |
-| `/docs/`, `/design/`, `/infra/` reachable over HTTP | n/a | [VERIFY] (R-30) |
-| OPcache reset procedure | | [VERIFY] |
+| PHP version | 8.2.12 (portable XAMPP) | 8.3.6 CLI, OPcache on (2026-10-12) |
+| GD / Imagick | GD yes · Imagick no (2026-10-11) | `gd` and `intl` present; imagick absent (2026-10-12) |
+| `KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP` | | `true` (2026-10-12) |
+| `SCRIPT_DEBUG` / `WP_DEBUG` | | `WP_DEBUG=false`; `SCRIPT_DEBUG` not set (2026-10-12) |
+| `HW_ROOM_UI` / `HW_ROOM_SURFACES` / `HW_ROOM_QA_ANY_VISITOR` | not defined | Confirmed absent: no `HW_ROOM` constant (2026-10-12). `HW_ROOM_QA_ANY_VISITOR` must stay undefined. |
+| WPCode #432–#445, #568, #574–#589 (PHP, CSS, JS) active? | | Only snippets 105 and 106, both draft; no overlaps. #432–#445, #568 and #574–#589 are not in the inventory. #445 is not active (2026-10-12). |
+| Snippet #434 still the hero snippet? | | Not present. The inventory is only #105 and #106 (2026-10-12). |
+| Page cache / CDN | | Cloudflare in front of hearthwrite.com, confirmed (2026-10-12). R-24: a cached HTML response can freeze server-rendered time, scheme and `?hw_room=1`. |
+| WP-CLI available | | 2.12.0 at `/usr/local/bin/wp` (2026-10-12) (A-19) |
+| Uploads writable (for `hw-room-covers/`) | | `uploads_ok` (2026-10-12) (A-09) |
+| `/docs/`, `/design/`, `/infra/` reachable over HTTP | n/a | PASS (2026-10-12, from outside). `https://hearthwrite.com/docs/`, `/design/`, `/infra/`, `/docs/ajax-endpoints.md` and `/infra/bin/hw-infra.php` all return 403 (blocked). |
+| OPcache reset procedure | | OPcache is on for the 8.3.6 CLI build (2026-10-12). Reset procedure [VERIFY]. |
 | Node / npm | Node v24.19.0 | n/a |
 | Python (pipeline needs ≥ 3.12) | `py -3.11` only; the `python` command is the Store stub (2026-10-11) | n/a |
 | Playwright browsers installed (`infra/browser`) | No Chrome; harness runs with `PLAYWRIGHT_CHANNEL=msedge` (system Edge); admin state from `infra/bin/hw-playwright-auth.php` (2026-10-12) | n/a |
 | Fixture seed run (`infra/bin/hw-room-fixtures.php`) | not yet (P0-14) | never |
+| MariaDB | | 10.11.14 (2026-10-12) |
+| OS | | Ubuntu kernel 6.8 (2026-10-12) |
+| `hw-infra.php drift --ci` | PASS (PR #139, 2026-10-12) | WARNING overall: `docs/ajax-endpoints.md` is stale on live (live predates #129). All other drift checks pass. Schema applied 7/7 (2026-10-12). |
+
+**Differences, XAMPP vs live (2026-10-12).** PHP is 8.2.12 on XAMPP and 8.3.6 CLI on live. Imagick is absent in both places. Live also has `gd` and `intl`. XAMPP drift is PASS. Live drift is a warning only because `docs/ajax-endpoints.md` on the server is older than #129.
+
+**Still open for P0-03.** The OPcache reset procedure. Launch pages `/creators/`, `/migrate-from-royal-road/`, `/originality/` and `/how-rankings-work/` were not checked. XAMPP `wp-config.php` flags (`KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP`, `SCRIPT_DEBUG`, `WP_DEBUG`) were not in the P0-16 report. HTTP reachability (R-30) is PASS: the five paths above return 403. No active snippet overlaps a Room file, so nothing is filed against P1B-02 or P1B-09.
+
+### Legacy probe findings (not a Phase 0 gate)
+
+Recorded from the flag-on harness on XAMPP (PR #139, 2026-10-12). `@room-blank` and `@room-boot` failed 42 of 59 tests on pre-Room chrome while `?hw_room=1` was set. 17 passed (flag-off checks and the `@room-probes` fixtures). Tre approved scoping the gating probes to Room surfaces. These issues stay tracked so the slice that owns each surface fixes them when it marks a Room root. Thresholds on a marked surface do not change.
+
+| Issue | Where it showed up | Fix when |
+|---|---|---|
+| Text contrast about 2.07:1 | Terms of Service, support email, View Job Board, and Write links (footer and nav) | The slice that skins that chrome (nav P1A-04 / P1A-05, footer P1A-06, jobs P3-08) |
+| Focus ring missing or too faint | Legacy focusables. Nav links use `:focus-visible` with a low-alpha outline, and several controls set `outline: none`. | The same slices, once their markup is a Room surface |
+| `prefers-reduced-transparency` still blurs | Legacy frosted chrome (`backdrop-filter: blur` on the nav flyout and other shells) | The slice that owns that chrome |
+| One critical axe failure per page | `aria-allowed-attr` and `button-name` (an unnamed button) | The slice that owns that control |
+
+**Gating contract.** Probes throw for contrast, focus, axe, reduced motion and reduced transparency only inside `[data-hw-room-root]`, `.hw-room-root`, `[data-hw-room-owned]` or `.hw-room-owned`. `html[data-hw-room="1"]` and `body.hw-room` are the page stamp, not a surface. `[data-hw-room-time]` on the legacy lamp stays out of scope until the nav slice marks it. A marked surface with no measurable text fails. Page budgets (LCP, CLS, DOM nodes, filtered-element count) stay page-wide. Fixture self-tests have no `data-hw-room` and still scan the whole document.
+
+A later Room slice must mark the UI it paints. Unmarked UI is not gated.
 
 ---
 
@@ -161,7 +192,7 @@ The columns:
 |---|---|---|---|---|---|---|---|---|
 | P0-01 | Precedence and Room-rule amendment | — | — | A local / Tre | In PR #124 | https://github.com/GhostTG/HearthWrite/pull/124 | Tre wording applied; rg empty | |
 | P0-02 | Bundle docs and doc corrections | — | — | C local / B | In PR #125 | https://github.com/GhostTG/HearthWrite/pull/125 | Docs-only; README links 52/52; no code | |
-| P0-03 | Live-copy and environment audit | — | — | C local + Tre / Tre | Ready | | | |
+| P0-03 | Live-copy and environment audit | — | — | C local + Tre / Tre | In PR | | Live 2026-10-12: PHP 8.3.6 vs XAMPP 8.2.12; gd+intl, no imagick; loader true; WP_DEBUG false; no HW_ROOM constant; Cloudflare; WP-CLI 2.12.0; uploads_ok; WPCode 105+106 draft only, no overlap. Drift warning: stale ajax-endpoints.md (predates #129); other checks pass; schema 7/7. HTTP reachability, OPcache reset, launch pages, XAMPP wp-config flags still open | |
 | P0-04 | Cormorant Garamond fonts | — | — | C cloud / B | In PR #128 | https://github.com/GhostTG/HearthWrite/pull/128 | Latin 71.3 KB; flag-off requests no Cormorant (implementer) | |
 | P0-05 | Room flag core | — | — | B cloud / B | In PR #126 | https://github.com/GhostTG/HearthWrite/pull/126 | | |
 | P0-06 | Time, scheme and pack boot | P0-05 | — | B cloud / A | In PR #133 | https://github.com/GhostTG/HearthWrite/pull/133 | Unit 35/35; node vm guest 10:00 corrects to day; flag-off source unchanged | |
@@ -172,9 +203,9 @@ The columns:
 | P0-11 | Cover palette algorithm and fixtures | — | — | B cloud / A | In PR #127 | https://github.com/GhostTG/HearthWrite/pull/127 | | |
 | P0-12 | Cover palette hooks and backfill | P0-11 | — | B cloud / B | In PR #130 | https://github.com/GhostTG/HearthWrite/pull/130 | Schedule guard + dry-run unit tests; sampler skips only data-hw-palette=meta; backfill not executed | |
 | P0-13 | Matrix harness core | P0-06 | — | B cloud / B | In PR #135 | https://github.com/GhostTG/HearthWrite/pull/135 | Stub: @room-blank 18/18, @room-boot 36/36; XAMPP verifier still required | |
-| P0-14 | Probes and fixtures | P0-13 | — | B cloud / B | In PR #138 | https://github.com/GhostTG/HearthWrite/pull/138 | Probes throw: contrast 2.07, axe critical button-name, reduced motion, reduced-transparency blur. Fixture self-check ok. XAMPP /privacy/ and a live seed still required | |
+| P0-14 | Probes and fixtures | P0-13 | — | B cloud / B | In PR #138 | https://github.com/GhostTG/HearthWrite/pull/138 | Self-check ok. Gating probes scoped to Room surfaces (Tre 2026-10-12); legacy chrome tracked below and is not a gate. XAMPP /privacy/ re-run and a live seed still required | |
 | P0-15 | Guard rails, frontend CI, asset CI | P0-08, P0-09 | — | B cloud / A | In PR #136 | https://github.com/GhostTG/HearthWrite/pull/136 | Guards self-test PASS; lint ratchet (60 pre-existing, not a failing gate) | |
-| P0-16 | Flag-off baselines and drift | P0-03, P0-13, P0-14 | — | C local + Tre / Tre | Verified locally (PR open) | | Flag-off baselines 724d4bd1 (pre-P0-05) vs develop 79e27e61: 28/28 pass at maxDiffPixelRatio 0.002 (/privacy/ 5 looks + admin; / and story 556 T3 looks + admin; 390 and 1440). drift --ci PASS. hw-infra test: only 2 SchemaMigrateTest lock cases fail (not Room). Flag-on @room-blank/@room-boot: 42 fail on probes (legacy chrome contrast, focus ring, blur, axe critical); 17 pass (flag-off checks + @room-probes) | |
+| P0-16 | Flag-off baselines and drift | P0-03, P0-13, P0-14 | — | C local + Tre / Tre | Verified locally (PR open) | https://github.com/GhostTG/HearthWrite/pull/139 | Flag-off baselines 724d4bd1 (pre-P0-05) vs develop 79e27e61: 28/28 pass at maxDiffPixelRatio 0.002 (/privacy/ 5 looks + admin; / and story 556 T3 looks + admin; 390 and 1440). drift --ci PASS. hw-infra test: only 2 SchemaMigrateTest lock cases fail (not Room). Flag-on @room-blank/@room-boot: 42 fail on probes (legacy chrome contrast, focus ring, blur, axe critical); 17 pass (flag-off checks + @room-probes). Probe scope approved; see legacy list. Squash-merged as 1dd132f2 | |
 | P1A-01 | Set 1: defs, paper objects, icons, partial | P0-05, P0-09, P0-10 | — | B cloud / B | Waiting | | | |
 | P1A-02 | Page palette provider and utilities | P0-08, P0-15, P0-16 | — | B cloud / B | Waiting | | | |
 | P1A-03 | Controls kit | P0-08, P0-15, P0-16 | — | B cloud / B | Waiting | | | |
@@ -275,7 +306,8 @@ There is one row per implementation, verification or review run. The orchestrato
 |---|---|---|---|---|---|---|---|
 | 2026-10-11 | — | planning | A | 1 | — | — | IMPLEMENTATION-PLAN, PROGRESS, README and three Room rules drafted; nothing committed |
 | 2026-10-12 | P0-02 | implementer | C | 1 | — | — | Doc corrections and the accepted O1/D1/D2/D5/D6 record. Draft PR #125. Bundle, plan and rules were already on develop (#123). |
-| 2026-10-12 | P0-16 | verifier | C | 1 | — | — | Baselines 724d4bd1 vs 79e27e61 on XAMPP: 28/28 flag-off pass; drift PASS; flag-on probes fail on legacy chrome (42 tests), for Phase 1 styling or probe scoping |
+| 2026-10-12 | P0-16 | verifier | C | 1 | — | — | Baselines 724d4bd1 vs 79e27e61 on XAMPP: 28/28 flag-off pass; drift PASS; flag-on probes fail on legacy chrome (42 tests), for Phase 1 styling or probe scoping. PR #139, squash-merged as 1dd132f2. |
+| 2026-10-12 | P0-03 | implementer | C | 1 | — | — | Live audit recorded from Tre. Gating probes scoped to Room surfaces; legacy chrome listed in this file. Flag stays off. |
 
 ---
 
