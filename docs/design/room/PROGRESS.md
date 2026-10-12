@@ -209,7 +209,7 @@ The columns:
 | P1A-05 | Global nav: phone bars | P1A-04 | — | B cloud / B | Waiting | | | |
 | P1A-06 | Footer | P1A-02 | — | B cloud / B | Waiting | | | |
 | P1A-07 | Cards and cover frame | P1A-03, P0-12 | — | B cloud / A | Waiting | | | |
-| P1A-08 | Overlay primitive | P1A-03 | — | B cloud / A | Waiting | | | |
+| P1A-08 | Overlay primitive | P1A-03 | — | B cloud / A | In PR #150 | https://github.com/GhostTG/HearthWrite/pull/150 | Guards PASS; unit 83/83; Storybook 6/6; flag-off renders nothing; no production dialog.css. Page route needs verifier (P1B-13) | |
 | P1A-09 | PHP overlays, menus, toasts | P1A-03 | — | B cloud / B | In PR #148 | https://github.com/GhostTG/HearthWrite/pull/148 | Guards PASS; unit 97/97 (1289); Storybook 6/6; ratchet 60; build PASS. T2 story + /settings/ needs verifier | |
 | P1A-10 | Forms and validation | P1A-03 | — | B cloud / B | In PR #147 | https://github.com/GhostTG/HearthWrite/pull/147 | Guards PASS; unit 98/98; Storybook 6/6; flag-off marks absent. T2 /login/ and /settings/ needs verifier | |
 | P1A-11 | Empty, loading, error states | P1A-01, P1A-03 | — | B cloud / B | In PR #146 | https://github.com/GhostTG/HearthWrite/pull/146 | Guards PASS; unit 84/84; Storybook 9/9; qa-budget PASS. T3 /library/ needs verifier | |
