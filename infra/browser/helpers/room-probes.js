@@ -17,8 +17,14 @@
  * `body.hw-room`) is not a surface, and `[data-hw-room-time]` on the legacy lamp
  * is not one either. Flag-on pages with no surface pass those probes. Thresholds
  * on a surface are unchanged, including the "no text sample" failure. Fixture
- * pages with no `data-hw-room` still scan the whole document. LCP, CLS, DOM count
- * and the filtered-element budget stay page-wide.
+ * pages with no `data-hw-room` still scan the whole document. DOM count and the
+ * filtered-element budget stay page-wide and always fail the run.
+ *
+ * LCP (≤ 2500 ms) and CLS (≤ 0.05) are advisory on local XAMPP: the values are
+ * recorded and warned, and they do not fail the run. Advisory is the default when
+ * the page host is localhost, 127.0.0.1, or ::1. `ROOM_PERF_MODE=advisory` forces
+ * that, and `ROOM_PERF_MODE=enforced` forces a failure, including on localhost.
+ * Any other host (staging or production) enforces both budgets.
  */
 const fs = require('fs');
 const path = require('path');
@@ -304,13 +310,35 @@ function judgeFocus(focus, limits) {
   return { minFocusContrast: round2(ratio), minNonTextContrast: round2(ratio), focusMode: focus.mode, failures, limits };
 }
 
+/**
+ * LCP and CLS are advisory on local XAMPP and enforced on any other host.
+ * `ROOM_PERF_MODE=advisory|enforced` overrides the host. DOM and filter budgets always fail the run.
+ * @param {string} [pageUrl]
+ * @param {string} [override]
+ */
+function resolvePerfMode(pageUrl, override) {
+  const forced = String(override || process.env.ROOM_PERF_MODE || '').trim().toLowerCase();
+  if (forced === 'advisory' || forced === 'enforced') return forced;
+  let host = '';
+  try {
+    host = new URL(String(pageUrl || '')).hostname.toLowerCase();
+  } catch (err) {
+    host = '';
+  }
+  if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]') return 'advisory';
+  return 'enforced';
+}
+
 function judgePerformance(metrics, limits) {
   const failures = [];
+  const warnings = [];
+  const advisory = metrics.perfMode === 'advisory';
+  const timing = advisory ? warnings : failures;
   if (metrics.lcpMs != null && metrics.lcpMs > limits.lcpMs) {
-    failures.push(`LCP ${Math.round(metrics.lcpMs)} ms > ${limits.lcpMs} ms`);
+    timing.push(`LCP ${Math.round(metrics.lcpMs)} ms > ${limits.lcpMs} ms`);
   }
   if (metrics.cls != null && metrics.cls > CLS_MAX) {
-    failures.push(`CLS ${round2(metrics.cls)} > ${CLS_MAX}`);
+    timing.push(`CLS ${round2(metrics.cls)} > ${CLS_MAX}`);
   }
   if (metrics.domNodes > limits.domNodes) {
     failures.push(`DOM nodes ${metrics.domNodes} > ${limits.domNodes}`);
@@ -318,7 +346,7 @@ function judgePerformance(metrics, limits) {
   if (metrics.filteredElements > limits.filteredElements) {
     failures.push(`filtered elements ${metrics.filteredElements} > ${limits.filteredElements}`);
   }
-  return failures;
+  return { failures, warnings };
 }
 
 function judgeMotion(metrics) {
@@ -352,12 +380,13 @@ function buildResult(metrics, limits) {
   const layers = parseGlow(metrics.glow || '');
   const text = judgeText(metrics, layers, pageBg.slice(0, 3), metrics.scheme === 'light' ? 'light' : 'dark', limits);
   const focus = judgeFocus(metrics.focus, limits);
+  const perf = judgePerformance(metrics, limits);
   const failures = [
     ...text.failures,
     ...focus.failures,
     ...judgeAxe(metrics.axe || {}),
     ...judgeMotion(metrics),
-    ...judgePerformance(metrics, limits),
+    ...perf.failures,
   ];
   return {
     minTextContrast: text.minTextContrast,
@@ -377,6 +406,8 @@ function buildResult(metrics, limits) {
     runningAnimations: metrics.runningAnimations || 0,
     reducedTransparencyBlurs: metrics.reducedTransparencyBlurs || 0,
     probeScope: metrics.scopeMode || 'document',
+    perfMode: metrics.perfMode === 'advisory' ? 'advisory' : 'enforced',
+    perfWarnings: perf.warnings,
     failures,
   };
 }
@@ -409,6 +440,8 @@ function publicSummary(result) {
     runningAnimations: result.runningAnimations,
     reducedTransparencyBlurs: result.reducedTransparencyBlurs,
     probeScope: result.probeScope || 'document',
+    perfMode: result.perfMode || 'enforced',
+    perfWarnings: result.perfWarnings || [],
     failures: result.failures,
   };
 }
@@ -672,13 +705,20 @@ async function collect(page, opts) {
   const perf = await readPerf(page);
   const axe = await readAxe(page, sample.scopeMode);
   const motion = await readMotion(page);
-  return buildResult({
+  const pageUrl = page && typeof page.url === 'function' ? page.url() : '';
+  const perfMode = resolvePerfMode(pageUrl, opts && opts.perfMode);
+  const result = buildResult({
     ...sample,
     ...perf,
     ...motion,
     axe,
+    perfMode,
     scheme: opts && opts.scheme ? opts.scheme : 'light',
   }, limits);
+  if (result.perfWarnings.length) {
+    console.warn(`Room probe advisory (${result.perfMode}, ${pageUrl || 'no url'}):\n- ${result.perfWarnings.join('\n- ')}`);
+  }
+  return result;
 }
 
 async function attach(testInfo, record) {
@@ -989,6 +1029,66 @@ function selfCheck() {
   }
   if (!emptyBlurThrew) throw new Error('a handed blur count must still fail the judge');
 
+  const readable = {
+    scheme: 'light',
+    pageBg: 'rgb(255, 255, 255)',
+    glow: '',
+    viewport: { w: 390, h: 844 },
+    texts: [{
+      tag: 'p',
+      where: 'p: Readable',
+      color: 'rgb(0, 0, 0)',
+      opacity: 1,
+      fontSize: 16,
+      fontWeight: 400,
+      backgrounds: ['rgb(255, 255, 255)'],
+      rect: { x: 0, y: 0, w: 200, h: 24 },
+    }],
+    focus: { mode: 'ua' },
+    axe: { serious: 0, critical: 0, rules: [] },
+    lcpMs: 9000,
+    cls: 0.08,
+    domNodes: 20,
+    filteredElements: 0,
+    runningAnimations: 0,
+    reducedTransparencyBlurs: 0,
+  };
+  let enforcedThrew = false;
+  try {
+    assertPassing(buildResult({ ...readable, perfMode: 'enforced' }, limits));
+  } catch (err) {
+    const message = /** @type {Error} */ (err).message;
+    enforcedThrew = /LCP 9000 ms/.test(message) && /CLS 0.08/.test(message);
+  }
+  if (!enforcedThrew) throw new Error('enforced mode must fail LCP and CLS');
+
+  const advisory = buildResult({ ...readable, perfMode: 'advisory' }, limits);
+  assertPassing(advisory);
+  if (advisory.perfMode !== 'advisory') throw new Error('advisory mode not recorded');
+  if (!advisory.perfWarnings.some((line) => /LCP 9000 ms/.test(line))) throw new Error('advisory LCP was not recorded');
+  if (!advisory.perfWarnings.some((line) => /CLS 0.08/.test(line))) throw new Error('advisory CLS was not recorded');
+
+  let advisoryDomThrew = false;
+  try {
+    assertPassing(buildResult({ ...readable, perfMode: 'advisory', domNodes: 9000 }, limits));
+  } catch (err) {
+    advisoryDomThrew = /DOM nodes 9000/.test(/** @type {Error} */ (err).message);
+  }
+  if (!advisoryDomThrew) throw new Error('advisory mode must still fail the DOM budget');
+
+  const savedPerfMode = process.env.ROOM_PERF_MODE;
+  delete process.env.ROOM_PERF_MODE;
+  if (resolvePerfMode('http://localhost/WordPressWebsite/') !== 'advisory') throw new Error('localhost must default to advisory');
+  if (resolvePerfMode('http://127.0.0.1/WordPressWebsite/') !== 'advisory') throw new Error('127.0.0.1 must default to advisory');
+  if (resolvePerfMode('https://hearthwrite.com/') !== 'enforced') throw new Error('live host must default to enforced');
+  if (resolvePerfMode('about:blank') !== 'enforced') throw new Error('blank fixtures must default to enforced');
+  process.env.ROOM_PERF_MODE = 'enforced';
+  if (resolvePerfMode('http://localhost/WordPressWebsite/') !== 'enforced') throw new Error('ROOM_PERF_MODE=enforced must override localhost');
+  process.env.ROOM_PERF_MODE = 'advisory';
+  if (resolvePerfMode('https://hearthwrite.com/') !== 'advisory') throw new Error('ROOM_PERF_MODE=advisory must override live');
+  if (savedPerfMode == null) delete process.env.ROOM_PERF_MODE;
+  else process.env.ROOM_PERF_MODE = savedPerfMode;
+
   console.log('room-probes self-check ok');
 }
 
@@ -996,6 +1096,7 @@ module.exports = {
   FIXTURES,
   SAMPLE_CAP,
   ROOM_SURFACE_SELECTOR,
+  resolvePerfMode,
   loadBudgets,
   contrastRatio,
   parseGlow,

@@ -58,7 +58,7 @@ Full protocol: plan §6 in `docs/design/room/IMPLEMENTATION-PLAN.md`. Verifier p
 | Non-text and focus contrast | ≥ 3:1 |
 | axe | 0 serious, 0 critical |
 | Overflow | `scrollWidth ≤ innerWidth` |
-| Performance on XAMPP | LCP ≤ 2.5 s; CLS regression ≤ 0.05; ≤ 5,000 DOM nodes; ≤ 200 SVG filter elements; added CSS/JS ≤ +20 KB gzip per page [ASSUMPTION] |
+| Performance on XAMPP | LCP ≤ 2.5 s and CLS ≤ 0.05 are advisory on localhost (warn and record; `ROOM_PERF_MODE=enforced` to fail). DOM ≤ 5,000 and ≤ 200 filtered elements always fail. Added CSS/JS ≤ +20 KB gzip per page [ASSUMPTION]. A production-like host enforces LCP and CLS. |
 | Lighthouse mobile | ≥ 80, and no more than 5 points below legacy. Tre runs it on live. |
 | Cosmetics (frames, badges, username effects) | diff ≤ 0.002, flag on vs off |
 

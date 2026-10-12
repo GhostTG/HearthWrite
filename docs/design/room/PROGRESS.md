@@ -2,7 +2,7 @@
 
 This is the live tracker for [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md). The plan holds the order of work and the slice definitions; this file holds where each slice stands.
 
-**Last updated:** 2026-10-12 · P0-03 live audit and Room-surface probe scope. O1, D1, D2, D5 and D6 accepted. O2, O3, D3 and D4 stay open.
+**Last updated:** 2026-10-12 · P0-16 local LCP/CLS advisory and site speed plan. O1, D1, D2, D5 and D6 accepted. O2, O3, D3 and D4 stay open.
 **Phase:** Phase 0 in progress (P0-02). The bundle, plan and Room rules landed in #123.
 
 ---
@@ -55,21 +55,17 @@ This is the live tracker for [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md). T
 
 Full conditions are in plan §3 (each phase header) and §7.2.
 
-- [ ] **G-P0:**
+- [x] **G-P0:** met on `d97ec6cc` (2026-10-12), with local LCP/CLS deferred to a production-like run (follow-up).
   - P0-01 approved and merged
-  - flag-off zero diff on every route (P0-16)
-  - `@room-blank` green
-  - drift PASS on XAMPP and on the server
+  - flag-off zero diff on the harness routes (P0-16): 28/28 vs `724d4bd1`
+  - `@room-blank` / `@room-boot` green for contrast, focus, axe, and blur
+  - drift PASS on XAMPP; server drift is a warning only (stale `docs/ajax-endpoints.md`)
   - CI workflows green
   - the Environment table below complete
 
-**G-P0 still open after the 2026-10-12 live audit:**
+**G-P0 call (Tre, 2026-10-12).** Met on `d97ec6cc`. Flag-off baselines vs `724d4bd1` were 28/28. Flag-on was 42 pass and 26 fail; every failure was LCP between 2540 ms and 12900 ms, and 3 story looks also had CLS 0.06. Contrast, focus, axe, and blur all passed. LCP (≤ 2500 ms) and CLS (≤ 0.05) are advisory on localhost after this change, and enforced on any other host. Follow-up: run the same matrix on a production-like URL with `ROOM_PERF_MODE=enforced` (the default off localhost) and hold those two budgets. The speed work is `docs/perf/SITE-SPEED-PLAN.md`.
 
-- Server `drift --ci` is a warning, not PASS. The only failing check is stale `docs/ajax-endpoints.md` on live (live predates #129). Every other drift check passed, and schema is applied 7/7.
-- HTTP reachability (R-30) is PASS: those paths return 403. The OPcache reset procedure and the launch-page HEAD checks were not in Tre's report.
-- XAMPP `wp-config.php` flags are still blank.
-- Flag-off baselines are on #139, squash-merged as `1dd132f2` (28/28 on the routes that harness covers, not every route in `room-routes.js`).
-- Flag-on probes are scoped to Room surfaces in this change. An XAMPP re-run of `@room-blank` / `@room-boot` with `?hw_room=1` is still required before the harness line can be checked.
+Still tracked, and not reopening this gate: server `drift --ci` warns because live `docs/ajax-endpoints.md` predates #129 (other checks pass, schema 7/7); the OPcache reset procedure; launch-page HEAD checks; XAMPP `wp-config.php` flags; flag-off coverage is the harness routes, not every path in `room-routes.js`. HTTP reachability (R-30) is PASS (403).
 
 - [ ] **G-P1A:**
   - Sets 1–3 meet their exit checklists
@@ -205,7 +201,7 @@ The columns:
 | P0-13 | Matrix harness core | P0-06 | — | B cloud / B | In PR #135 | https://github.com/GhostTG/HearthWrite/pull/135 | Stub: @room-blank 18/18, @room-boot 36/36; XAMPP verifier still required | |
 | P0-14 | Probes and fixtures | P0-13 | — | B cloud / B | In PR #138 | https://github.com/GhostTG/HearthWrite/pull/138 | Self-check ok. Gating probes scoped to Room surfaces (Tre 2026-10-12); legacy chrome tracked below and is not a gate. XAMPP /privacy/ re-run and a live seed still required | |
 | P0-15 | Guard rails, frontend CI, asset CI | P0-08, P0-09 | — | B cloud / A | In PR #136 | https://github.com/GhostTG/HearthWrite/pull/136 | Guards self-test PASS; lint ratchet (60 pre-existing, not a failing gate) | |
-| P0-16 | Flag-off baselines and drift | P0-03, P0-13, P0-14 | — | C local + Tre / Tre | Verified locally (PR open) | https://github.com/GhostTG/HearthWrite/pull/139 | Flag-off baselines 724d4bd1 (pre-P0-05) vs develop 79e27e61: 28/28 pass at maxDiffPixelRatio 0.002 (/privacy/ 5 looks + admin; / and story 556 T3 looks + admin; 390 and 1440). drift --ci PASS. hw-infra test: only 2 SchemaMigrateTest lock cases fail (not Room). Flag-on @room-blank/@room-boot: 42 fail on probes (legacy chrome contrast, focus ring, blur, axe critical); 17 pass (flag-off checks + @room-probes). Probe scope approved; see legacy list. Squash-merged as 1dd132f2 | |
+| P0-16 | Flag-off baselines and drift | P0-03, P0-13, P0-14 | — | C local + Tre / Tre | In PR | | On d97ec6cc: flag-off 28/28 vs 724d4bd1. Flag-on 42 pass / 26 fail, all LCP 2540–12900 ms (3 story CLS 0.06); contrast, focus, axe, blur pass. LCP/CLS advisory on localhost, enforced otherwise. G-P0 met with a production-like perf follow-up. #139 squash-merged as 1dd132f2 | |
 | P1A-01 | Set 1: defs, paper objects, icons, partial | P0-05, P0-09, P0-10 | — | B cloud / B | Waiting | | | |
 | P1A-02 | Page palette provider and utilities | P0-08, P0-15, P0-16 | — | B cloud / B | Waiting | | | |
 | P1A-03 | Controls kit | P0-08, P0-15, P0-16 | — | B cloud / B | Waiting | | | |
@@ -308,6 +304,7 @@ There is one row per implementation, verification or review run. The orchestrato
 | 2026-10-12 | P0-02 | implementer | C | 1 | — | — | Doc corrections and the accepted O1/D1/D2/D5/D6 record. Draft PR #125. Bundle, plan and rules were already on develop (#123). |
 | 2026-10-12 | P0-16 | verifier | C | 1 | — | — | Baselines 724d4bd1 vs 79e27e61 on XAMPP: 28/28 flag-off pass; drift PASS; flag-on probes fail on legacy chrome (42 tests), for Phase 1 styling or probe scoping. PR #139, squash-merged as 1dd132f2. |
 | 2026-10-12 | P0-03 | implementer | C | 1 | — | — | Live audit recorded from Tre. HTTP reachability PASS (403 on /docs/, /design/, /infra/, ajax-endpoints.md, hw-infra.php). Gating probes scoped to Room surfaces. `@room-probes` 14/14 on the agent VM (Chrome, room-390). XAMPP `@room-blank` not re-run. Flag stays off. PR #140. |
+| 2026-10-12 | P0-16 | verifier | C | 1 | — | — | XAMPP on d97ec6cc: flag-off 28/28 vs 724d4bd1. Flag-on 42 pass, 26 fail. Every fail is LCP 2540–12900 ms; 3 story looks also CLS 0.06. Contrast, focus, axe, and blur passed. Tre: G-P0 met, LCP/CLS advisory on localhost, enforced on a production-like run (follow-up). |
 
 ---
 
