@@ -3,6 +3,7 @@ import { useLayoutEffect } from "react";
 
 const meta = {
   title: "Tokens/Room heading font",
+  tags: ["room"],
   parameters: { layout: "fullscreen" },
 } satisfies Meta;
 

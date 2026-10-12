@@ -3,6 +3,7 @@ import { useLayoutEffect } from "react";
 
 const meta = {
   title: "Tokens/Room page palette",
+  tags: ["room"],
   parameters: { layout: "padded" },
 } satisfies Meta;
 
