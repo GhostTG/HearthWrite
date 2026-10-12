@@ -202,7 +202,7 @@ The columns:
 | P0-14 | Probes and fixtures | P0-13 | — | B cloud / B | In PR #138 | https://github.com/GhostTG/HearthWrite/pull/138 | Self-check ok. Gating probes scoped to Room surfaces (Tre 2026-10-12); legacy chrome tracked below and is not a gate. XAMPP /privacy/ re-run and a live seed still required | |
 | P0-15 | Guard rails, frontend CI, asset CI | P0-08, P0-09 | — | B cloud / A | In PR #136 | https://github.com/GhostTG/HearthWrite/pull/136 | Guards self-test PASS; lint ratchet (60 pre-existing, not a failing gate) | |
 | P0-16 | Flag-off baselines and drift | P0-03, P0-13, P0-14 | — | C local + Tre / Tre | In PR #141 | https://github.com/GhostTG/HearthWrite/pull/141 | On d97ec6cc: flag-off 28/28 vs 724d4bd1. Flag-on 42 pass / 26 fail, all LCP 2540–12900 ms (3 story CLS 0.06); contrast, focus, axe, blur pass. LCP/CLS advisory on localhost, enforced otherwise. G-P0 met with a production-like perf follow-up. #139 squash-merged as 1dd132f2 | |
-| P1A-01 | Set 1: defs, paper objects, icons, partial | P0-05, P0-09, P0-10 | — | B cloud / B | Waiting | | | |
+| P1A-01 | Set 1: defs, paper objects, icons, partial | P0-05, P0-09, P0-10 | — | B cloud / B | In PR #142 | https://github.com/GhostTG/HearthWrite/pull/142 | Budget PASS; unit 82/82; story 2/2; one defs sprite, flag-off empty (implementer). T3 @room-blank not run | |
 | P1A-02 | Page palette provider and utilities | P0-08, P0-15, P0-16 | — | B cloud / B | Waiting | | | |
 | P1A-03 | Controls kit | P0-08, P0-15, P0-16 | — | B cloud / B | Waiting | | | |
 | P1A-04 | Global nav: desktop | P1A-02, P1A-03, P0-04, P0-07 | — | B cloud / A | Waiting | | | |
