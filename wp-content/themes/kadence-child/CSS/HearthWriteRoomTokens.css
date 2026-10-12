@@ -3,7 +3,8 @@
  * files. Every rule is under html[data-hw-room="1"].
  * D1: Ember Day, Ember Dark, Cinder, Midnight, Parchment. The other packs are
  * dark only. D5: hues 280–330° stay at OKLCH C ≤ 0.04. No moon-glow purple.
- * Sticky offset is --hw-global-nav-h. Headings use --hw-font-heading-room.
+ * Sticky offset is --hw-global-nav-h. The Room alias is --hw-nav-h.
+ * Headings use --hw-font-heading-room.
  */
 
 html[data-hw-room="1"] {
@@ -29,6 +30,7 @@ html[data-hw-room="1"] {
   --hw-pg-z-sheet: 70;
   --hw-pg-z-toast: 80;
   --hw-pg-sticky-top: var(--hw-global-nav-h, 68px);
+  --hw-nav-h: var(--hw-global-nav-h);
 }
 
 html[data-hw-room="1"][data-hw-fx="off"] {

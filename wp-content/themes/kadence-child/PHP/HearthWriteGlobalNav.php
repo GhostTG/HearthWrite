@@ -792,8 +792,15 @@ function hw_render_global_nav() {
             ),
         ];
     }
+    /*
+     * The focus probe owns this header, the nav root. Flag off prints nothing,
+     * so the markup matches. Keyboard order is unchanged.
+     */
+    $room_nav_owned = (function_exists('hw_room_ui_enabled') && hw_room_ui_enabled())
+        ? ' data-hw-room-owned="nav"'
+        : '';
     ?>
-    <header class="hw-site-header hw-global-nav" data-hw-global-nav role="banner">
+    <header class="hw-site-header hw-global-nav" data-hw-global-nav<?php echo $room_nav_owned; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> role="banner">
         <div class="hw-site-header__inner hw-global-nav__inner">
             <div class="hw-global-nav__left">
                 <button
