@@ -2,9 +2,10 @@
 /**
  * Room matrix probes (P0-14): axe, contrast over the glow, focus, perf, reduced motion.
  *
- * These throw. Storybook a11y is `test: 'todo'` today (plan §9.5 #49), so a violation
- * there never fails a run. Do not copy that. `assertPassing` raises on any miss, and
- * the self-check exits 1 if a low-contrast sample is treated as a pass.
+ * These throw. Storybook's default a11y mode stays `test: 'todo'`. Room stories
+ * opt into `test: 'error'` when a title segment is exactly `Room` or the story
+ * carries the `room` tag (P0-15, `frontend/.storybook/preview.tsx`). `assertPassing`
+ * raises on any miss, and the self-check exits 1 if a low-contrast sample is treated as a pass.
  *
  * Contrast reads computed colours in one evaluate and ratios them here. Named glow
  * points only — never a raster sweep.
