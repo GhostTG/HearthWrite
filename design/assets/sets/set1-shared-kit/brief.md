@@ -1,10 +1,22 @@
-# Asset set brief — Set 1: shared kit   (copy per set; commit next to the set's src)
+# Asset set brief — Set 1: shared kit
 
-- **Atmosphere level served:** none | tint-only | scene   (ROLLOUT-CHECKLIST §1a)
-- **Pages that consume it:** R? R? …
-- **Tier per asset:** T0 CSS-only | T1 SVG procedural | T2 SVG + shared filters | T3 Blender raster (needs Tre approval)
-- **Inputs (CSS vars it reads):** `--hw-…` list (must exist in `room-tokens.css`)
-- **Slots/props it exposes:** names + viewBox sizes
-- **Budgets (from budgets.json):** gzip __ KB / raw __ KB / filter refs __ / elements __
-- **Reference:** mockup file + date; Tre sign-off: [ ] yes (date)
-- **Exit checklist:** [ ] `./run.sh qa` PASS  [ ] 12 renders (or 5 for non-scene) screenshot-reviewed  [ ] reduced-motion static  [ ] no hex  [ ] manifest.json version bumped  [ ] README row added to `design/assets/README.md`
+- **Atmosphere level served:** none, tint-only, and scene. The sprite and paper shapes are available wherever the Room flag is on. Scene pages are the ones that place the note, ticket and tag in a composition. Buttons and chips stay with P1A-03.
+- **Pages that consume it:** every Room page, through `hw_room_partial()` (PHP) or `RoomDefs` (React). This slice does not mount them on a route. `/privacy/` is the T3 check for the verifier.
+- **Tier per asset:**
+  - `hw-defs.svg` — T2 shared filters and gradients (one `svg[data-hw-defs]` per page)
+  - `partials/paper-note.svg` — T2, viewBox `0 0 232 280`, fold and pin, `hw-f-paper`
+  - `partials/paper-ticket.svg` — T2, viewBox `0 0 320 120`, side notches and a dashed tear
+  - `partials/paper-tag.svg` — T2, viewBox `0 0 120 36`, pointed end and a hole
+  - Icons — T1, already in `hw_icon()` and `frontend/src/primitives/iconPaths.ts`. No second sprite.
+- **Inputs (CSS vars it reads):** `--hw-room-paper`, `--hw-room-paper-ink`, `--hw-room-paper-cta`, `--hw-room-near`, `--hw-room-glow` (all in `room-tokens.css`). Filters themselves stay colour-neutral.
+- **Slots/props it exposes:** `paper-note`, `paper-ticket`, `paper-tag`. Words are live HTML next to the shape, never inside the SVG. Optional `hw_room_partial()` `class` is a token list only.
+- **Budgets (from budgets.json):** `hw-defs` gzip 3 KB / raw 14 KB. `paper` gzip 1.5 KB / raw 6 KB / 4 filter refs. No raster prop.
+- **Reference:** architecture §4.6–§4.7 and ASSET-PIPELINE §5. Bookplate is not in this set (superseded on Home). Tre sign-off: [ ] yes
+- **Exit checklist:**
+  - [x] `qa_assets.py budget` PASS on a `dist_build.py --no-svgo` rebuild (full `./run.sh qa` needs Chrome, fonts and Blender; not this slice)
+  - [ ] 12 renders screenshot-reviewed — verifier T3 on `/privacy/` (`@room-blank`)
+  - [x] reduced-motion static (no `<animate>` and no CSS animation in the partials)
+  - [x] no hex in the paper partials (defs keep the allow-listed foil and neutral stops)
+  - [x] `manifest.json` version bumped for the committed sprite and partials
+  - [x] README row updated in `design/assets/README.md`
+- **Still later in Set 1:** button / chip / tab skins (P1A-03). Lamp bloom, window shaft, vignette and dust motes (scene kit, P1A-14).

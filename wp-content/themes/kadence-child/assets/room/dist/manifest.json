@@ -1,4 +1,25 @@
 {
- "version": "bf5dd3d859",
- "files": {}
+ "version": "db954aa54b",
+ "files": {
+  "hw-defs.svg": {
+   "raw": 9553,
+   "svgo": null,
+   "gzip": 1728
+  },
+  "partials/paper-note.svg": {
+   "raw": 666,
+   "svgo": null,
+   "gzip": 348
+  },
+  "partials/paper-tag.svg": {
+   "raw": 444,
+   "svgo": null,
+   "gzip": 284
+  },
+  "partials/paper-ticket.svg": {
+   "raw": 737,
+   "svgo": null,
+   "gzip": 352
+  }
+ }
 }

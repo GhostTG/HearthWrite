@@ -4,6 +4,7 @@
   "cover-shelf":  {"gzip_kb": 2.5, "raw_kb": 8,   "max_filter_refs": 12},
   "cover-hero":   {"gzip_kb": 4.0, "raw_kb": 12,  "max_filter_refs": 16},
   "hw-defs":      {"gzip_kb": 3,   "raw_kb": 14},
+  "paper":        {"gzip_kb": 1.5, "raw_kb": 6, "max_filter_refs": 4},
   "raster-prop":  {"webp_kb": 40,  "avif_kb": 25, "max_px_w": 640, "max_per_page": 1, "max_total_kb": 40},
   "page":         {"lcp_ms": 2500, "dom_nodes": 5000, "svg_filter_elements": 200},
   "contrast":     {"text": 4.5, "large_text": 3.0},

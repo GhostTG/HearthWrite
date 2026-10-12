@@ -63,6 +63,7 @@ export const COMPONENTS = [
   { id: "BookshelfRow", kind: "composite", path: "frontend/src/components/BookshelfRow.tsx" },
   { id: "StoryBook", kind: "composite", path: "frontend/src/components/StoryBook.tsx" },
   { id: "BookSpine", kind: "visual", path: "frontend/src/visual/BookSpine.tsx" },
+  { id: "RoomDefs", kind: "visual", path: "frontend/src/visual/room/RoomDefs.tsx" },
   { id: "ShelfScene", kind: "visual", path: "frontend/src/visual/ShelfScene.tsx" },
   { id: "FeaturedStoryStackCard", kind: "composite", path: "frontend/src/components/FeaturedStoryStackCard.tsx" },
   { id: "RankListRow", kind: "composite", path: "frontend/src/components/RankListRow.tsx" },

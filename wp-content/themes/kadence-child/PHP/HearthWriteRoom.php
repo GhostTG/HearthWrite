@@ -32,7 +32,12 @@ if (!function_exists('hw_room_reset_request_cache')) {
      * @return void
      */
     function hw_room_reset_request_cache() {
-        unset($GLOBALS['hw_room_ui_enabled_cache'], $GLOBALS['hw_room_cormorant_600_latin_relative']);
+        unset(
+            $GLOBALS['hw_room_ui_enabled_cache'],
+            $GLOBALS['hw_room_cormorant_600_latin_relative'],
+            $GLOBALS['hw_room_defs_printed'],
+            $GLOBALS['hw_room_dist_file_cache']
+        );
     }
 }
 
@@ -1121,6 +1126,200 @@ if (!function_exists('hw_room_print_boot_script')) {
             return;
         }
         echo $script; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Payload is JSON_HEX_* encoded. The script body is static.
+    }
+}
+
+if (!function_exists('hw_room_partial_name')) {
+    /**
+     * Safe partial slug. Empty when the name could leave dist/partials/.
+     *
+     * @param mixed $name
+     * @return string
+     */
+    function hw_room_partial_name($name) {
+        $name = strtolower(trim((string) $name));
+        if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $name) !== 1) {
+            return '';
+        }
+        return $name;
+    }
+}
+
+if (!function_exists('hw_room_svg_is_safe')) {
+    /**
+     * Built SVG is decorative markup. Reject script and embedded HTML.
+     *
+     * @param string $svg
+     * @return bool
+     */
+    function hw_room_svg_is_safe($svg) {
+        if ($svg === '' || stripos($svg, '<svg') === false) {
+            return false;
+        }
+        if (stripos($svg, '<script') !== false || stripos($svg, 'javascript:') !== false) {
+            return false;
+        }
+        if (preg_match('/\son[a-z]+\s*=/i', $svg) === 1 || stripos($svg, '<foreignObject') !== false) {
+            return false;
+        }
+        return true;
+    }
+}
+
+if (!function_exists('hw_room_dist_svg')) {
+    /**
+     * SVG under assets/room/dist, cached with wp_cache by the manifest version.
+     *
+     * @param string $relative Path relative to dist/, with no directory escape.
+     * @return string
+     */
+    function hw_room_dist_svg($relative) {
+        $relative = ltrim(str_replace('\\', '/', (string) $relative), '/');
+        if ($relative === '' || strpos($relative, '..') !== false) {
+            return '';
+        }
+        if (preg_match('#^[a-z0-9][a-z0-9./-]*\.svg$#', $relative) !== 1) {
+            return '';
+        }
+        $version = hw_room_scene_tokens_version();
+        if ($version === '') {
+            $version = '0';
+        }
+        $cache_key = $version . '|' . $relative;
+        if (!isset($GLOBALS['hw_room_dist_file_cache']) || !is_array($GLOBALS['hw_room_dist_file_cache'])) {
+            $GLOBALS['hw_room_dist_file_cache'] = [];
+        }
+        if (isset($GLOBALS['hw_room_dist_file_cache'][$cache_key]) && is_string($GLOBALS['hw_room_dist_file_cache'][$cache_key])) {
+            return $GLOBALS['hw_room_dist_file_cache'][$cache_key];
+        }
+        $group = 'hw_room';
+        $wp_key = 'svg_' . md5($cache_key);
+        if (function_exists('wp_cache_get')) {
+            $cached = wp_cache_get($wp_key, $group);
+            if (is_string($cached) && $cached !== '') {
+                $GLOBALS['hw_room_dist_file_cache'][$cache_key] = $cached;
+                return $cached;
+            }
+        }
+        $path = hw_room_theme_path('assets/room/dist/' . $relative);
+        if ($path === '') {
+            return '';
+        }
+        $raw = file_get_contents($path);
+        if (!is_string($raw) || !hw_room_svg_is_safe($raw)) {
+            return '';
+        }
+        $GLOBALS['hw_room_dist_file_cache'][$cache_key] = $raw;
+        if (function_exists('wp_cache_set')) {
+            wp_cache_set($wp_key, $raw, $group);
+        }
+        return $raw;
+    }
+}
+
+if (!function_exists('hw_room_svg_ensure_aria')) {
+    /**
+     * Decorative partials are hidden from the accessibility tree.
+     *
+     * @param string $svg
+     * @return string
+     */
+    function hw_room_svg_ensure_aria($svg) {
+        if (stripos($svg, 'aria-hidden=') !== false) {
+            return $svg;
+        }
+        $with = preg_replace('/<svg\b/i', '<svg aria-hidden="true"', $svg, 1);
+        return is_string($with) ? $with : $svg;
+    }
+}
+
+if (!function_exists('hw_room_partial_opt_class')) {
+    /**
+     * Optional class list from hw_room_partial() opts. Empty when it is not a class token list.
+     *
+     * @param array<string,mixed> $opts
+     * @return string
+     */
+    function hw_room_partial_opt_class(array $opts) {
+        if (!isset($opts['class']) || is_array($opts['class']) || is_object($opts['class'])) {
+            return '';
+        }
+        $class = trim((string) $opts['class']);
+        if ($class === '' || preg_match('/^[A-Za-z0-9_-]+(?: [A-Za-z0-9_-]+)*$/', $class) !== 1) {
+            return '';
+        }
+        return $class;
+    }
+}
+
+if (!function_exists('hw_room_svg_add_class')) {
+    /**
+     * Append a sanitized class to the root svg.
+     *
+     * @param string $svg
+     * @param string $class
+     * @return string
+     */
+    function hw_room_svg_add_class($svg, $class) {
+        if ($class === '') {
+            return $svg;
+        }
+        if (preg_match('/<svg\b[^>]*\bclass="/i', $svg) === 1) {
+            $with = preg_replace('/(<svg\b[^>]*\bclass=")([^"]*)(")/i', '$1$2 ' . $class . '$3', $svg, 1);
+            return is_string($with) ? $with : $svg;
+        }
+        $with = preg_replace('/<svg\b/i', '<svg class="' . $class . '"', $svg, 1);
+        return is_string($with) ? $with : $svg;
+    }
+}
+
+if (!function_exists('hw_room_defs_once')) {
+    /**
+     * Print hw-defs.svg once per request, and only while the Room is on.
+     *
+     * @return void
+     */
+    function hw_room_defs_once() {
+        if (!hw_room_ui_enabled() || !empty($GLOBALS['hw_room_defs_printed'])) {
+            return;
+        }
+        $svg = hw_room_dist_svg('hw-defs.svg');
+        if ($svg === '') {
+            return;
+        }
+        $GLOBALS['hw_room_defs_printed'] = true;
+        echo $svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built dist SVG, screened by hw_room_svg_is_safe().
+    }
+}
+
+if (!function_exists('hw_room_partial')) {
+    /**
+     * Echo one built partial from dist/partials/<name>.svg.
+     *
+     * No output when the Room is off, the name is unsafe, or the file is missing.
+     * The shared defs sprite is printed once ahead of the first partial.
+     * Text is live HTML beside the shape, never an option baked into the SVG.
+     *
+     * @param string              $name Partial slug, such as paper-note.
+     * @param array<string,mixed> $opts Optional `class` (token list only).
+     * @return void
+     */
+    function hw_room_partial($name, array $opts = []) {
+        if (!hw_room_ui_enabled()) {
+            return;
+        }
+        $slug = hw_room_partial_name($name);
+        if ($slug === '') {
+            return;
+        }
+        $svg = hw_room_dist_svg('partials/' . $slug . '.svg');
+        if ($svg === '') {
+            return;
+        }
+        hw_room_defs_once();
+        $svg = hw_room_svg_ensure_aria($svg);
+        $svg = hw_room_svg_add_class($svg, hw_room_partial_opt_class($opts));
+        echo $svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built dist SVG, screened by hw_room_svg_is_safe().
     }
 }
 

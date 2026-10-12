@@ -17,6 +17,10 @@ export default defineConfig({
   },
   base: "./",
   server: {
+    // RoomDefs imports hw-defs.svg?raw from the theme dist, outside this Vite root (A-04).
+    fs: {
+      allow: [dirname, path.resolve(dirname, "..")],
+    },
     proxy: {
       "/wp-json": {
         target: "http://localhost/WordPressWebsite",

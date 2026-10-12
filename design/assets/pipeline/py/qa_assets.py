@@ -19,7 +19,7 @@ def budget():
     man=json.load(open(os.path.join(DIST,'manifest.json')))
     print('version',man['version'],' covers checked:',sum('covers/' in f for f in man['files']))
     for f in man['files']:
-        kind='scene-home' if 'scene-home' in f else 'hw-defs' if 'hw-defs' in f else 'cover-shelf'
+        kind='scene-home' if 'scene-home' in f else 'hw-defs' if 'hw-defs' in f else 'paper' if '/paper-' in f or f.startswith('paper-') else 'cover-shelf'
         bud=B[kind]; s=read(f); gz=len(gzip.compress(s.encode(),9))
         if kind!='cover-shelf': print(f'{f}  raw {kb(len(s))}KB  gzip {kb(gz)}KB  [{kind}]')
         chk(gz/1024<=bud['gzip_kb'],f'{f}: gzip {kb(gz)}KB <= {bud["gzip_kb"]}KB',quiet=kind=='cover-shelf')

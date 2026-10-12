@@ -83,7 +83,7 @@ theme/assets/room/                      # BUILT (shipped; kadence-child)
 
 Selectors are `:root[data-hw-room="1"][data-hw-theme="…"][data-hw-time="…"]`. The boot puts those attributes on `<html>` and the class `hw-room` on `<body>`, so a `.hw-room[data-hw-theme][data-hw-time]` rule never matches. `kchw-hw-room-scene-tokens` is enqueued from `HearthWriteRoom.php` only when the current scene surface (`home`, `auth`, `library`, `weekly-prompt`) is enabled, with `manifest.json`'s `version` as the query string. Flag-off and non-scene pages do not request the file. There is no `.min.css` sibling; the theme's minified-asset filter serves this generated file as-is.
 
-**Integration in the theme (for Cursor):** `hw_room_partial($name)` (P1A-01) will read `dist/partials/<name>.svg` and echo it inline inside `body.hw-room`, with the scene variables resolving from the `<html>` attributes above. `hw-defs.svg` is output once. Page tokens stay `kchw-hw-room-tokens` (`HearthWriteRoomTokens.css`).
+**Integration in the theme (for Cursor):** `hw_room_partial($name)` reads `dist/partials/<name>.svg`, caches it with `wp_cache` keyed by `manifest.json` `version`, and echoes it inline with `aria-hidden="true"`. It prints `hw-defs.svg` once per request (`svg[data-hw-defs]`). Both no-op unless `hw_room_ui_enabled()` is true. Scene variables resolve from the `<html>` attributes above. React mounts the same sprite through `RoomDefs`. Page tokens stay `kchw-hw-room-tokens` (`HearthWriteRoomTokens.css`).
 
 ---
 
@@ -237,10 +237,10 @@ Gate: no page PR may consume an asset set that is not `Built + QA green + Tre-ap
 
 ### Set 1 — Shared kit *(unblocks every page; ~2–3 days of Grok Bot time)*
 - [ ] Tokens generator promoted from mockup: `room-tokens.css` for the full 4 packs × (Day/Dusk/Night) with `--hw-pg-*` mapping (S1.5)
-- [ ] `hw-defs` library finalised: materials, rim/foil/bloom/shadow, gradients (this doc §5) + fixtures
-- [ ] Paper-object kit: note, ticket, tag (bookplate optional; superseded on Home) (T0 + `hw-f-paper`), text live HTML
-- [ ] Buttons / chips / tabs visuals for `none`/`tint-only` pages (T0, no filters) — specified with S1.3
-- [ ] Icon sprite (nav, controls, status; `currentColor`)
+- [x] `hw-defs` library finalised: materials, rim/foil/bloom/shadow, gradients (this doc §5) + fixtures (P1A-01). The sprite carries `data-hw-defs="1"`.
+- [x] Paper-object kit: note, ticket, tag (bookplate optional; superseded on Home) (T0 + `hw-f-paper`), text live HTML (P1A-01, `partials/paper-*.svg`)
+- [ ] Buttons / chips / tabs visuals for `none`/`tint-only` pages (T0, no filters) — specified with S1.3 (P1A-03)
+- [x] Icons: nav, controls and status stay in `hw_icon()` and `frontend/src/primitives/iconPaths.ts` (`currentColor`, 24 px grid). No second icon sprite (P1A-01).
 - [ ] Light effects: lamp bloom, window shaft, vignette, dust motes as reusable partial snippets
 - [ ] QA gate wired to CI; `budgets.json` reviewed by Tre
 - **Exit:** `./run.sh qa` green; Storybook/fixture page shows each piece in 4 packs × Day/Dark.
