@@ -6,37 +6,33 @@ alwaysApply: false
 
 # The Room
 
-Source of truth: `docs/design/room/HEARTHWRITE-DESIGN-ARCHITECTURE.md`. Page plan: `docs/design/room/PAGE-REDESIGN-PLAN.md`. Prompts: `docs/design/room/prompts/`.
+Source of truth: `docs/design/room/IMPLEMENTATION-PLAN.md`, `docs/design/room/STORY-PAGE-SPEC.md`, `docs/design/room/SHELF-DETAIL-OPTIONS.md`, `docs/design/room/ROLLOUT-CHECKLIST.md`, and `docs/design/room/ASSET-PIPELINE.md`. `docs/design/room/PAGE-REDESIGN-PLAN.md` and `docs/design/room/prompts/` are superseded where they conflict.
 
 The Room is a place, not a feed. One lamp lights every page. Books, notes, tickets, and plaques are objects in a scene. The reader is the quietest room. Geometry is CSS, SVG, and type. Ship only behind the `hw-room` flag (`html[data-hw-room="1"]`, body class `hw-room`). Flag off leaves current pages unchanged.
 
 - **One lamp.** Glow, shadow, vignette, and highlight come from `--hw-lamp` and `--hw-lamp-*`. No decorative glow without that source.
 - **Objects over cards.** Book, Shelf, Paper, Ticket, Plaque, Ribbon, Coals/Lamp. A new card style needs a new object justification.
-- **No generated art.** No illustrations, raster art, photo textures, or Recraft. Grain is `feTurbulence` or a CSS gradient.
-- **CSS/SVG only.** No site-wide WebGL or canvas.
+- **Art tiers.** Tiers T0–T3, with one approved raster prop (book stack) and an SVG fallback. The hourglass is SVG. Grain is `feTurbulence` or a CSS gradient.
+- **CSS/SVG only.** No site-wide WebGL or canvas. Approved raster props are allowed (max 1 per page, ≤ 40 KB).
 - **Do not copy Quibble's expanding card** (a card that expands sideways into a detail panel).
-- **Shelf reveal is pull and bookplate.** The book moves toward the viewer. A paper bookplate hangs below the rail. Touch opens the Flyleaf sheet.
-- **Packs.** ember, cinder, midnight, and parchment are all supported from the start. Surfaces stay `--hw-*` / `--hw-fe-*`. The room layer only adds `--hw-room-*` and `--hw-lamp-*`.
+- **Shelf interaction.** Hover-light plus a click preview modal, with a bottom sheet on phones (SHELF-DETAIL-OPTIONS, LOCKED).
+- **Packs.** ember, cinder, midnight, and parchment are all supported from the start. Surfaces stay `--hw-*` / `--hw-fe-*`. The room layer adds `--hw-room-*`, `--hw-lamp-*`, and `--hw-pg-*` (the page palette contract).
 - **Time of day is the default**, with a light/dark override (Lamp: Auto / Day / Dusk / Night).
 - **Tokens only.** No hex and no one-off font-size in `islands/`. Order is tokens, then primitives, then components, then sections.
 - **Flag.** Legacy CSS that would fight the room gets `:not(.hw-room)` in the same change. Flag off is not a restyle.
 - **Occupancy.** Real content is an object. Empty slots are Vessels. Never fake books, members, or tickets. Procedural covers are only a fallback for a real story with no cover.
-- **Wisps only.** No other currency in new UI.
+- **Currencies.** No new currencies. Embers (hard) and Wisps (soft) display as they do today (`docs/monetization-system.md`).
 - **Static-first.** Motion can be removed without losing information (`prefers-reduced-motion`, `data-hw-fx`). §5.6 budgets are acceptance criteria.
 - **One paint owner.** React hubs stay React. PHP surfaces reuse the same class names. Do not re-implement PHP write paths in React.
 - **Contracts.** Shortcodes, AJAX actions, nonces, and REST routes stay. Additive keys only, listed in architecture §8.4.
-- **Port geometry, not the Python.** `docs/design/room/assets/snippets/reference/` produced the mock-ups. Implement §4–§5.
+- **Generated assets.** Generated assets come from the pipeline, and the cover generator is ported to PHP and checked against golden files.
 
 ## Resolved decisions (Tre, 2026-10-10)
 
 These override any `[DECISION NEEDED]` or `[ASSUMPTION]` still printed in architecture §0.2 and in `PAGE-REDESIGN-PLAN.md`.
 
 1. **Default look.** Time of day sets the scheme (Day = ivory, Dusk/Night = dark). Users override with the existing light/dark controls, exposed as Lamp: Auto / Day / Dusk / Night.
-2. **Paper objects** (notes, bookplates, catalog cards, tickets) are allowed as flat scene objects. The parchment and wax-seal ban still applies to UI chrome.
-3. **Font.** Self-host Cormorant Garamond (2 weights, subset) for italic accents. Fall back to Lora Italic if it cannot be installed.
-4. **Theme packs.** All four packs ship in Phase 0. Acceptance includes pack × time × page (4 × 3 × 6 key pages) with contrast probes. Do not stage packs.
+2. **Paper objects** (notes, name plates, catalog cards, tickets) are allowed as flat scene objects. The parchment and wax-seal ban still applies to UI chrome.
+3. **Font.** Cormorant headings 500/600 plus Italic 400, with Lora Italic as the fallback.
+4. **Theme packs.** All four packs ship in Phase 0. Non-scene pages collapse to Day and Dark. The matrix tiers are in IMPLEMENTATION-PLAN §6.2. Do not stage packs.
 5. **Per-story Mood** stays an optional later phase.
-
-## Phase 0 note — precedence file is not edited here
-
-**Do not edit `Hearthwrite-Design-Precedence.mdc` in the handoff.** Tre approved amending it in Phase 0: ivory by day, evening scheme by time of day, under pack ember, when the Room flag is on. Until that amendment lands, the always-on precedence rule still locks warm ivory as the default hub chrome. If a Room task and that file disagree, stop and report the conflict unless the task is the Phase 0 precedence edit itself.

@@ -64,6 +64,11 @@ These `.cursor/rules/*.mdc` files are active—follow them on every task:
 | `Hearthwrite-Context-Economy.mdc` | Ranged reads over whole-file dumps; never `git checkout --` own work |
 | `graphify.mdc` | Graph-first orientation when `graphify-out/` exists |
 | `Hearthwrite-Engineering-Docs.mdc` | This index (docs + skills + subagents) |
+| `Hearthwrite-Room-Design.mdc` | Room design direction (glob / @-mention; subordinate to Design Precedence) |
+| `Hearthwrite-Room-Rollout.mdc` | One Room slice: scope, flag-off zero diff, guards, PR evidence (glob / @-mention) |
+| `Hearthwrite-Room-Assets.mdc` | Room art tiers, budgets, token colour, pipeline assets, PHP cover port (glob / @-mention) |
+| `Hearthwrite-Room-Verification.mdc` | Room matrix, probes, flag-off baselines, evidence (glob / @-mention) |
+| `context-routing.mdc` | Graphify for where code lives; Obsidian vault for why |
 
 ## 3. Skills (read when the task matches)
 
