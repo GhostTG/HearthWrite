@@ -2645,7 +2645,8 @@ body:not(.hw-room) .hw-site-header.hw-global-nav .hw-global-nav__icon-btn {
 }
 
 @media (max-width: 720px) {
-  .hw-site-header.hw-global-nav .hw-global-nav__icon-btn {
+  /* Room (P1A-05): phone icon ink follows the page palette. Flag off is unchanged. */
+  body:not(.hw-room) .hw-site-header.hw-global-nav .hw-global-nav__icon-btn {
     color: var(--hw-fe-text) !important;
   }
 }
@@ -3135,9 +3136,10 @@ body.single-story.hw-global-nav-active #colophon a:hover {
 }
 
 @media (max-width: 720px) {
-  /* Transparent phone header on profile; preserve theme-aware ink over the wash. */
-  body.hw-profile-page.hw-global-nav-active .hw-site-header.hw-global-nav,
-  body.hw-profile-page.hw-global-nav-active .hw-global-nav {
+  /* Transparent phone header on profile; preserve theme-aware ink over the wash.
+     Room (P1A-05): :not(.hw-room), matching the desktop guard. Position rules stay. */
+  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-site-header.hw-global-nav,
+  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav {
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
@@ -3148,10 +3150,10 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
   }
 
-  body.hw-profile-page.hw-global-nav-active .hw-global-nav__brand,
-  body.hw-profile-page.hw-global-nav-active .hw-global-nav__brand-text,
-  body.hw-profile-page.hw-global-nav-active .hw-global-nav__icon-btn,
-  body.hw-profile-page.hw-global-nav-active .hw-global-nav__icon {
+  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__brand,
+  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__brand-text,
+  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__icon-btn,
+  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__icon {
     color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
   }
 }
