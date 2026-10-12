@@ -17,4 +17,6 @@ export { SectionHead } from "./SectionHead";
 export { DiscoveryGrid } from "./DiscoveryGrid";
 export { Skeleton } from "./Skeleton";
 export type { SkeletonProps } from "./Skeleton";
+export { Dialog } from "./Dialog";
+export type { DialogProps } from "./Dialog";
 
