@@ -246,10 +246,13 @@ export function ExploreResults({
           {mixed.map((entry) => {
             if (entry.kind === "promo") {
               return (
-                <PromoCard
+                <div
                   key={`promo-${entry.item.id}-${entry.slotIndex}`}
-                  promo={entry.item}
-                />
+                  className="hw-promo-card-slot"
+                  role="listitem"
+                >
+                  <PromoCard promo={entry.item} />
+                </div>
               );
             }
             const item = entry.item;

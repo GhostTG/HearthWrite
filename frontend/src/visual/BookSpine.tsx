@@ -4,6 +4,7 @@ import "./tokens/object.css";
 import "./lighting.css";
 import "./materials.css";
 import "./book-spine.css";
+import "../components/room-cards.css";
 
 export type BookSpineProps = {
   title: string;

@@ -1,5 +1,6 @@
 import type { CardDTO } from "../types/card";
 import type { ContinueDTO, HomePayload } from "../types/home";
+import { applyRoomHomeSlots } from "./roomCardSlots";
 
 export const HOME_SLOT_TARGETS = {
   featured: 5,
@@ -400,7 +401,7 @@ export function fillHomeCardSlots(payload: HomePayload): HomePayload {
       DUMMY_STORIES.map(asCard),
       HOME_SLOT_TARGETS.featured,
     );
-    return {
+    return applyRoomHomeSlots({
       ...payload,
       hero_slides: padHeroSlides(payload.hero_slides),
       featured_stories: featured,
@@ -424,7 +425,7 @@ export function fillHomeCardSlots(payload: HomePayload): HomePayload {
           ? payload.reading_ritual.week_marks
           : undefined,
       },
-    };
+    });
   }
 
   const cards = DUMMY_STORIES.map(asCard);
@@ -477,7 +478,7 @@ export function fillHomeCardSlots(payload: HomePayload): HomePayload {
         ? Array.from(new Map(gemFallback.map((s) => [s.id, s])).values()).slice(0, 6)
         : [];
 
-  return {
+  return applyRoomHomeSlots({
     ...payload,
     hero_slides,
     featured_stories: featured,
@@ -511,7 +512,7 @@ export function fillHomeCardSlots(payload: HomePayload): HomePayload {
       ...payload.flags,
       preview_fill: true,
     },
-  };
+  });
 }
 
 function attachGenreStories(

@@ -1,7 +1,6 @@
 /* Room controls kit (P1A-03).
-   Twin: wp-content/themes/kadence-child/CSS/HearthWriteRoom.css
-   Keep the declarations in these two files the same. P1A-02 may add
-   utilities above the controls block in the theme file only.
+   Twin: the controls block in wp-content/themes/kadence-child/CSS/HearthWriteRoom.css.
+   Keep those control declarations the same. P1A-02 utilities sit above the controls block in the theme file only. The cards block lives in room-cards.css.
    Flag off: html has no data-hw-room and body has no hw-room, so nothing here matches.
    Colour comes from --hw-pg-* (with the existing --hw-* names only as a fallback).
    Legacy kit rules are left untouched: these selectors outrank them, and a

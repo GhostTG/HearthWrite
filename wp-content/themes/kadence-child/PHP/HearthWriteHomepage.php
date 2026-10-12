@@ -1130,11 +1130,23 @@ function hw_home_render_card($story, $for_rail = false, $variant = '', $rank = 0
     $rank = max(0, (int) $rank);
     $genre_label = (string) ($story['genre'] ?? '');
     $genre_slug = sanitize_title($genre_label);
+    $room_on = function_exists('hw_room_ui_enabled') && hw_room_ui_enabled();
+    $cover_url = (string) ($story['cover'] ?? '');
+    $cover_alt = ($room_on && function_exists('hw_room_cover_alt'))
+        ? hw_room_cover_alt((string) ($story['title'] ?? ''))
+        : (string) ($story['title'] ?? '');
+    $cover_tint = ($room_on && function_exists('hw_room_card_tint_value'))
+        ? hw_room_card_tint_value((int) ($story['id'] ?? 0))
+        : '';
     ?>
     <article class="hw-home-card<?php echo $rail . ($rising_card ? ' hw-home-card--rising' : '') . ($extra_class !== '' ? esc_attr($extra_class) : ''); ?><?php echo $rank > 0 ? ' hw-home-card--ranked' : ''; ?>">
-        <a class="hw-home-card-cover" href="<?php echo esc_url($story['url']); ?>">
+        <a class="hw-home-card-cover" href="<?php echo esc_url($story['url']); ?>"<?php echo $cover_tint !== '' ? ' style="' . esc_attr('--hw-card-tint:' . $cover_tint) . '"' : ''; ?>>
             <?php if ($rank > 0): ?><?php echo hw_home_card_rank_markup($rank); ?><?php endif; ?>
-            <img src="<?php echo esc_url($story['cover']); ?>" alt="<?php echo esc_attr($story['title']); ?>" loading="<?php echo $rank === 1 ? 'eager' : 'lazy'; ?>" decoding="async">
+            <?php if ($room_on && $cover_url === ''): ?>
+                <span class="hw-home-card-imprint"><?php echo esc_html((string) ($story['title'] ?? '')); ?></span>
+            <?php else: ?>
+                <img src="<?php echo esc_url($cover_url); ?>" alt="<?php echo esc_attr($cover_alt); ?>" loading="<?php echo $rank === 1 ? 'eager' : 'lazy'; ?>" decoding="async">
+            <?php endif; ?>
         </a>
         <div class="hw-home-card-body">
             <?php if ($genre_label !== ''): ?>
@@ -1225,8 +1237,22 @@ function hw_home_render_latest_update_row($story) {
     $readers = max(0, (int) ($story['readers'] ?? 0));
     ?>
     <article class="hw-home-update-row">
-        <a class="hw-home-update-cover" href="<?php echo esc_url($link); ?>">
-            <img src="<?php echo esc_url($story['cover']); ?>" alt="<?php echo esc_attr($story['title']); ?>" loading="lazy" decoding="async">
+        <?php
+        $update_room = function_exists('hw_room_ui_enabled') && hw_room_ui_enabled();
+        $update_cover = (string) ($story['cover'] ?? '');
+        $update_alt = ($update_room && function_exists('hw_room_cover_alt'))
+            ? hw_room_cover_alt((string) ($story['title'] ?? ''))
+            : (string) ($story['title'] ?? '');
+        $update_tint = ($update_room && function_exists('hw_room_card_tint_value'))
+            ? hw_room_card_tint_value($story_id)
+            : '';
+        ?>
+        <a class="hw-home-update-cover" href="<?php echo esc_url($link); ?>"<?php echo $update_tint !== '' ? ' style="' . esc_attr('--hw-card-tint:' . $update_tint) . '"' : ''; ?>>
+            <?php if ($update_room && $update_cover === ''): ?>
+                <span class="hw-home-card-imprint"><?php echo esc_html((string) ($story['title'] ?? '')); ?></span>
+            <?php else: ?>
+                <img src="<?php echo esc_url($update_cover); ?>" alt="<?php echo esc_attr($update_alt); ?>" loading="lazy" decoding="async">
+            <?php endif; ?>
         </a>
         <div class="hw-home-update-main">
             <div class="hw-home-update-top">

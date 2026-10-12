@@ -1528,3 +1528,94 @@ if (!function_exists('hw_room_register_hooks')) {
 }
 
 hw_room_register_hooks();
+
+if (!function_exists('hw_room_card_tint_from_palette')) {
+    /**
+     * Tint hex from a hw_cover_palette value, or '' when it is missing or unsafe.
+     *
+     * Accepts the stored JSON string or an already-decoded array. The only
+     * accepted tint is a #RGB / #RRGGBB / #RRGGBBAA token so it can be printed
+     * as a custom property.
+     *
+     * @param mixed $raw
+     * @return string
+     */
+    function hw_room_card_tint_from_palette($raw) {
+        if (is_string($raw)) {
+            $raw = trim($raw);
+            if ($raw === '') {
+                return '';
+            }
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : null;
+        }
+        if (!is_array($raw)) {
+            return '';
+        }
+        $tint = isset($raw['tint']) ? trim((string) $raw['tint']) : '';
+        if (preg_match('/^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/', $tint) !== 1) {
+            return '';
+        }
+        return strtolower($tint);
+    }
+}
+
+if (!function_exists('hw_room_card_tint_value')) {
+    /**
+     * Cover tint for a story card, or '' when the Room is off or no palette exists.
+     *
+     * Reads the existing hw_cover_palette meta. It does not write meta and it
+     * does not add the value to any React DTO.
+     *
+     * @param int $story_id
+     * @return string
+     */
+    function hw_room_card_tint_value($story_id) {
+        if (!hw_room_ui_enabled()) {
+            return '';
+        }
+        $story_id = (int) $story_id;
+        if ($story_id <= 0 || !function_exists('get_post_meta')) {
+            return '';
+        }
+        $raw = get_post_meta($story_id, 'hw_cover_palette', true);
+        return hw_room_card_tint_from_palette($raw);
+    }
+}
+
+if (!function_exists('hw_room_cover_alt')) {
+    /**
+     * Accessible cover name. Room on: "Cover of {title}". Flag off: the title.
+     *
+     * @param string $title
+     * @return string
+     */
+    function hw_room_cover_alt($title) {
+        $title = (string) $title;
+        if (!hw_room_ui_enabled()) {
+            return $title;
+        }
+        return 'Cover of ' . $title;
+    }
+}
+
+if (!function_exists('hw_room_render_card_vessel')) {
+    /**
+     * Geometric empty card slot. Returns false and prints nothing when the Room is off.
+     *
+     * @return bool True when the vessel was printed.
+     */
+    function hw_room_render_card_vessel() {
+        if (!hw_room_ui_enabled()) {
+            return false;
+        }
+        // Static vessel markup. No user data, no catalog title.
+        echo '<article class="hw-home-card hw-home-card--rail hw-card-vessel-slot" aria-hidden="true">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo '<div class="hw-card-vessel">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo '<svg class="hw-card-vessel__mark" viewBox="0 0 80 80" aria-hidden="true" focusable="false">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo '<path d="M40 10 L66 40 L40 70 L14 40 Z" fill="none" stroke="currentColor" stroke-width="1.3"></path>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo '<path d="M40 24 L54 40 L40 56 L26 40 Z" fill="currentColor" opacity="0.22"></path>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo '</svg></div></article>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        return true;
+    }
+}

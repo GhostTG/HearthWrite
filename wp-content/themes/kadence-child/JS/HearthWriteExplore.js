@@ -464,13 +464,28 @@
       btn.setAttribute('aria-label', bookmarkLabel(!!isActive));
     }
 
+    function roomPaintOn() {
+      return document.documentElement.getAttribute('data-hw-room') === '1';
+    }
+
+    function roomVesselMarkup() {
+      return '<div class="hw-card-vessel" role="img" aria-label="Open slot">'
+        + '<svg class="hw-card-vessel__mark" viewBox="0 0 80 80" aria-hidden="true" focusable="false">'
+        + '<path d="M40 10 L66 40 L40 70 L14 40 Z" fill="none" stroke="currentColor" stroke-width="1.3"></path>'
+        + '<path d="M40 24 L54 40 L40 56 L26 40 Z" fill="currentColor" opacity="0.22"></path>'
+        + '</svg></div>';
+    }
+
     function cardMarkup(item) {
       if (item && item._promo) {
         return '<div class="hw-explore-card-wrap hw-explore-card-wrap--promo" role="listitem">'
           + (item.card_html || '')
           + '</div>';
       }
-      if (item._dummy) return '<div class="hw-explore-card-wrap hw-explore-card-wrap--dummy">' + (item.card_html || '') + '</div>';
+      if (item._dummy) {
+        var dummyHtml = roomPaintOn() ? roomVesselMarkup() : (item.card_html || '');
+        return '<div class="hw-explore-card-wrap hw-explore-card-wrap--dummy">' + dummyHtml + '</div>';
+      }
       var isActive = !!(item.is_want_to_read || item.reader_status === 'want_to_read');
       var active = isActive ? ' is-active' : '';
       var pressed = isActive ? 'true' : 'false';

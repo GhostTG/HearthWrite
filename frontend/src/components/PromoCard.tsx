@@ -1,5 +1,6 @@
 import { Text } from "../primitives/Text";
 import "./promo-card.css";
+import "./room-cards.css";
 
 export type PromoCardVariant =
   | "external"
@@ -74,7 +75,6 @@ export function PromoCard({ promo, className = "" }: PromoCardProps) {
       data-hw-promo-variant={variant}
       data-hw-ad-slot={promo.adSlot || undefined}
       data-hw-network-unit={promo.networkUnit || undefined}
-      role="listitem"
     >
       {!isTextPromo ? badge : null}
       <span
