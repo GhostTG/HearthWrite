@@ -1,3 +1,226 @@
+/* Room kit. Every rule is under html[data-hw-room="1"].
+ * Page roots own --hw-pg-* through .hw-pg-root. Pack defaults stay in the
+ * token sheet. An inline style on the root overrides base channels, and the
+ * derived channels are restated here so they resolve on this element.
+ * One glow layer: .hw-pg-glow paints --hw-pg-glow and nothing else.
+ */
+
+html[data-hw-room="1"] .hw-pg-root {
+  position: relative;
+  isolation: isolate;
+  background: var(--hw-pg-bg);
+  color: var(--hw-pg-text);
+  font-family: var(--hw-pg-font-body);
+  font-variant-numeric: lining-nums;
+  --hw-pg-focus: var(--hw-pg-accent);
+}
+
+html[data-hw-room="1"][data-hw-scheme="light"] .hw-pg-root {
+  --hw-pg-muted: rgba(var(--hw-pg-text-rgb), 0.8);
+  --hw-pg-faint: rgba(var(--hw-pg-text-rgb), 0.68);
+  --hw-pg-ghost: rgba(var(--hw-pg-text-rgb), 0.32);
+  --hw-pg-line: rgba(var(--hw-pg-text-rgb), 0.16);
+  --hw-pg-line-soft: rgba(var(--hw-pg-text-rgb), 0.09);
+  --hw-pg-surf: rgba(var(--hw-pg-text-rgb), 0.035);
+}
+
+html[data-hw-room="1"][data-hw-scheme="dark"] .hw-pg-root {
+  --hw-pg-muted: rgba(var(--hw-pg-text-rgb), 0.66);
+  --hw-pg-faint: rgba(var(--hw-pg-text-rgb), 0.58);
+  --hw-pg-ghost: rgba(var(--hw-pg-text-rgb), 0.32);
+  --hw-pg-line: rgba(var(--hw-pg-text-rgb), 0.12);
+  --hw-pg-line-soft: rgba(var(--hw-pg-text-rgb), 0.07);
+  --hw-pg-surf: rgba(var(--hw-pg-text-rgb), 0.035);
+}
+
+html[data-hw-room="1"] .hw-pg-root[data-hw-scheme="light"] {
+  --hw-pg-muted: rgba(var(--hw-pg-text-rgb), 0.8);
+  --hw-pg-faint: rgba(var(--hw-pg-text-rgb), 0.68);
+  --hw-pg-ghost: rgba(var(--hw-pg-text-rgb), 0.32);
+  --hw-pg-line: rgba(var(--hw-pg-text-rgb), 0.16);
+  --hw-pg-line-soft: rgba(var(--hw-pg-text-rgb), 0.09);
+  --hw-pg-surf: rgba(var(--hw-pg-text-rgb), 0.035);
+}
+
+html[data-hw-room="1"] .hw-pg-root[data-hw-scheme="dark"] {
+  --hw-pg-muted: rgba(var(--hw-pg-text-rgb), 0.66);
+  --hw-pg-faint: rgba(var(--hw-pg-text-rgb), 0.58);
+  --hw-pg-ghost: rgba(var(--hw-pg-text-rgb), 0.32);
+  --hw-pg-line: rgba(var(--hw-pg-text-rgb), 0.12);
+  --hw-pg-line-soft: rgba(var(--hw-pg-text-rgb), 0.07);
+  --hw-pg-surf: rgba(var(--hw-pg-text-rgb), 0.035);
+}
+
+html[data-hw-room="1"][data-hw-theme="ember"][data-hw-scheme="light"] .hw-pg-root {
+  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.27), rgba(var(--hw-pg-tint-rgb), 0.09) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.09), transparent);
+}
+
+html[data-hw-room="1"][data-hw-theme="ember"][data-hw-scheme="dark"] .hw-pg-root {
+  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.42), rgba(var(--hw-pg-tint-rgb), 0.14) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.2), transparent);
+}
+
+html[data-hw-room="1"][data-hw-theme="cinder"] .hw-pg-root,
+html[data-hw-room="1"][data-hw-theme="midnight"] .hw-pg-root,
+html[data-hw-room="1"][data-hw-theme="parchment"] .hw-pg-root {
+  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.32), rgba(var(--hw-pg-tint-rgb), 0.1) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.1), transparent);
+}
+
+html[data-hw-room="1"] .hw-pg-root[data-hw-theme="ember"][data-hw-scheme="light"] {
+  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.27), rgba(var(--hw-pg-tint-rgb), 0.09) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.09), transparent);
+}
+
+html[data-hw-room="1"] .hw-pg-root[data-hw-theme="ember"][data-hw-scheme="dark"] {
+  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.42), rgba(var(--hw-pg-tint-rgb), 0.14) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.2), transparent);
+}
+
+html[data-hw-room="1"] .hw-pg-root[data-hw-theme="cinder"][data-hw-scheme],
+html[data-hw-room="1"] .hw-pg-root[data-hw-theme="midnight"][data-hw-scheme],
+html[data-hw-room="1"] .hw-pg-root[data-hw-theme="parchment"][data-hw-scheme] {
+  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.32), rgba(var(--hw-pg-tint-rgb), 0.1) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.1), transparent);
+}
+
+html[data-hw-room="1"] .hw-pg-glow {
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  top: 0;
+  height: min(1150px, 130vh);
+  pointer-events: none;
+  background: var(--hw-pg-glow);
+}
+
+html[data-hw-room="1"] .hw-pg-hairline {
+  height: 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--hw-pg-line);
+}
+
+html[data-hw-room="1"] .hw-pg-hairline--soft {
+  border-top-color: var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-pg-section-head {
+  display: grid;
+  gap: var(--hw-space-xs);
+  margin: 0;
+  padding: 0 0 var(--hw-space-sm);
+  border-bottom: 1px solid var(--hw-pg-line);
+  color: var(--hw-pg-text);
+}
+
+html[data-hw-room="1"] .hw-pg-section-head__kicker {
+  margin: 0;
+  font-family: var(--hw-pg-font-ui);
+  font-size: var(--hw-pg-type-kicker);
+  font-weight: 600;
+  letter-spacing: var(--hw-pg-tracking-kicker);
+  text-transform: uppercase;
+  color: var(--hw-pg-accent);
+}
+
+html[data-hw-room="1"] .hw-pg-section-head__title {
+  margin: 0;
+  font-family: var(--hw-pg-font-display);
+  font-size: var(--hw-pg-type-title);
+  font-weight: 500;
+  line-height: var(--hw-pg-leading-display);
+  color: var(--hw-pg-text);
+}
+
+html[data-hw-room="1"] .hw-pg-section-head__meta {
+  margin: 0;
+  font-family: var(--hw-pg-font-ui);
+  font-size: var(--hw-pg-type-ui);
+  color: var(--hw-pg-muted);
+}
+
+html[data-hw-room="1"] .hw-pg-type-display {
+  margin: 0;
+  font-family: var(--hw-pg-font-display);
+  font-size: var(--hw-pg-type-display);
+  font-weight: 500;
+  line-height: var(--hw-pg-leading-display);
+  color: var(--hw-pg-text);
+}
+
+html[data-hw-room="1"] .hw-pg-type-title {
+  margin: 0;
+  font-family: var(--hw-pg-font-display);
+  font-size: var(--hw-pg-type-title);
+  font-weight: 500;
+  line-height: var(--hw-pg-leading-display);
+  color: var(--hw-pg-text);
+}
+
+html[data-hw-room="1"] .hw-pg-type-body {
+  margin: 0;
+  font-family: var(--hw-pg-font-body);
+  font-size: var(--hw-pg-type-body);
+  font-weight: 400;
+  line-height: var(--hw-pg-leading-body);
+  color: var(--hw-pg-text);
+}
+
+html[data-hw-room="1"] .hw-pg-type-meta {
+  margin: 0;
+  font-family: var(--hw-pg-font-ui);
+  font-size: var(--hw-pg-type-ui);
+  font-weight: 500;
+  color: var(--hw-pg-muted);
+}
+
+html[data-hw-room="1"] .hw-pg-type-label {
+  margin: 0;
+  font-family: var(--hw-pg-font-ui);
+  font-size: var(--hw-pg-type-kicker);
+  font-weight: 600;
+  letter-spacing: var(--hw-pg-tracking-kicker);
+  text-transform: uppercase;
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-pg-root .hw-text--hero,
+html[data-hw-room="1"] .hw-pg-root .hw-text--display {
+  font-family: var(--hw-pg-font-display);
+  font-size: var(--hw-pg-type-display);
+  font-weight: 500;
+  line-height: var(--hw-pg-leading-display);
+  color: var(--hw-pg-text);
+}
+
+html[data-hw-room="1"] .hw-pg-root .hw-text--title,
+html[data-hw-room="1"] .hw-pg-root .hw-text--subtitle {
+  font-family: var(--hw-pg-font-display);
+  font-size: var(--hw-pg-type-title);
+  font-weight: 500;
+  line-height: var(--hw-pg-leading-display);
+  color: var(--hw-pg-text);
+}
+
+html[data-hw-room="1"] .hw-pg-root .hw-text--body {
+  font-family: var(--hw-pg-font-body);
+  font-size: var(--hw-pg-type-body);
+  line-height: var(--hw-pg-leading-body);
+  color: var(--hw-pg-text);
+}
+
+html[data-hw-room="1"] .hw-pg-root .hw-text--meta {
+  font-family: var(--hw-pg-font-ui);
+  font-size: var(--hw-pg-type-ui);
+  color: var(--hw-pg-muted);
+}
+
+html[data-hw-room="1"] .hw-pg-root .hw-text--label,
+html[data-hw-room="1"] .hw-pg-root .hw-text--kicker {
+  font-family: var(--hw-pg-font-ui);
+  font-size: var(--hw-pg-type-kicker);
+  font-weight: 600;
+  letter-spacing: var(--hw-pg-tracking-kicker);
+  text-transform: uppercase;
+  color: var(--hw-pg-faint);
+}
+
 /* Room controls kit (P1A-03).
    Twin: wp-content/themes/kadence-child/CSS/HearthWriteRoom.css
    Keep the declarations in these two files the same. P1A-02 may add

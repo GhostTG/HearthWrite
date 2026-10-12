@@ -23,7 +23,7 @@ New CSS variables must join a group or they do not ship. Hex lives only in token
 | Room page palette | `frontend/src/tokens/room.css` (PHP mirror `CSS/HearthWriteRoomTokens.css`) | `--hw-pg-bg`, `--hw-pg-tint`, `--hw-pg-accent`, `--hw-pg-on-accent`, `--hw-pg-text` and their `-rgb` twins; `--hw-pg-muted`, `--hw-pg-faint`, `--hw-pg-ghost`, `--hw-pg-line`, `--hw-pg-line-soft`, `--hw-pg-surf`, `--hw-pg-glow`, `--hw-pg-focus`. Type: `--hw-pg-font-display` → `--hw-font-heading-room`, plus `--hw-pg-font-body` / `--hw-pg-font-ui` and the page type steps. Motion `--hw-pg-dur-*` (zeroed when `data-hw-fx="off"` or reduced motion). Z-index `--hw-pg-z-nav` 50, `--hw-pg-z-reader` 60, `--hw-pg-z-sheet` 70, `--hw-pg-z-toast` 80. Sticky top `--hw-pg-sticky-top` → `--hw-global-nav-h`. Five looks under `html[data-hw-room="1"]` (D1). Hex only in the two token files. |
 | Phone layouts | `frontend/src/phone/phone-layouts.css` | Recomposition at `max-width: 720px` for Home, Explore, Collections, Library, and social hubs. Not loaded as a separate island. |
 
-`Text` is the only component that chooses a type step (`hero` \| `title` \| `body` \| `meta` \| `label`).
+`Text` chooses the type step (`hero` \| `title` \| `body` \| `meta` \| `label`, plus Room `display` \| `subtitle` \| `kicker`). Room steps use `--hw-pg-type-*` and apply under `html[data-hw-room="1"]`.
 
 Breakpoint px constants for Storybook/tests: [`frontend/src/tokens/breakpoints.ts`](../frontend/src/tokens/breakpoints.ts) (`HW_BREAKPOINTS`, `HW_VIEWPORT_PRESETS`). Keep in sync with `--hw-bp-*`.
 
@@ -31,7 +31,8 @@ Breakpoint px constants for Storybook/tests: [`frontend/src/tokens/breakpoints.t
 
 | Primitive | Role |
 |-----------|------|
-| **Stage** | Page max-width + horizontal pad; density `wide` \| `content` \| `cozy` \| `rail`; optional `adAware` for ≥1680 ad-rail cap |
+| **Stage** | Page max-width + horizontal pad; density `wide` \| `content` \| `cozy` \| `rail`; optional `adAware` for ≥1680 ad-rail cap. `variant="room"` is a `.hw-pg-root` (optional one `.hw-pg-glow`, optional sanitized palette override) and paints only under `html[data-hw-room="1"]` |
+| **SectionHead** | Room section pattern: kicker, title, meta. Classes `.hw-pg-section-head` and the page type steps |
 | **DiscoveryGrid** | `auto-fill` + `minmax(var(--hw-card-min), 1fr)` — columns grow with viewport; cards stay bounded |
 | **Rail** | Horizontal scroll strip using `--hw-card-rail-min` (not a fixed column count) |
 | **PromoCard** | Same grid cell as StoryCard; labeled sponsored / internal / arena / etc. Optional `adHtml` / `adSlot` for network creative inside the cover frame |
@@ -51,7 +52,7 @@ Reader-only `--hw-reader-*` wait until Wave 5; they belong on the reader root, n
 
 | Name | Kind | Notes |
 |------|------|--------|
-| Text, Button, IconButton, Chip, Segmented, Surface, Stack, Cluster, Icon, Stage | primitive | Controls kit v2: primary/secondary/quiet/danger (+ ghost alias); chips invert when selected; `Icon` names align with PHP `hw_icon()` (chevron-*, send, reply, heart, …); Stage owns page width; no product copy. Room on (`html[data-hw-room="1"]`): `room-controls.css` reskins Button, IconButton, Chip and Segmented from `--hw-pg-*` (accent pill, outline, underline tabs, Follow toggle). Flag off leaves the kit v2 rules in force. |
+| Text, Button, IconButton, Chip, Segmented, Surface, Stack, Cluster, Icon, Stage, SectionHead | primitive | Controls kit v2: primary/secondary/quiet/danger (+ ghost alias); chips invert when selected; `Icon` names align with PHP `hw_icon()` (chevron-*, send, reply, heart, …); Stage owns page width; SectionHead is the Room section pattern; no product copy. Room on (`html[data-hw-room="1"]`): `room-controls.css` reskins Button, IconButton, Chip and Segmented from `--hw-pg-*` (accent pill, outline, underline tabs, Follow toggle). Flag off leaves the kit v2 rules in force. |
 | Toast, useToast | feedback | Mirrors PHP `hwToast`; `useToast({ preferGlobal })` delegates to the site host when present. Used by Messages + Communities (replaces one-off toast hosts). |
 | DiscoveryGrid | primitive | Fluid discovery columns |
 | StoryCard | composite | density `default` \| `compact` \| `ranked`; layout `rail` \| `grid`; hover cover blurb from `excerpt` (story hook / `hw_story_subtitle`, via `hw_story_card_excerpt()`); optional cover `progress` (Continue) |

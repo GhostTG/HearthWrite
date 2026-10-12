@@ -10,6 +10,10 @@
  * data-hw-time. A head script corrects auto time from the browser clock.
  * The chapter reader's theme class and storage are not touched.
  *
+ * The page palette helper returns a sanitized inline style of --hw-pg-* only.
+ * Pack defaults stay in the token sheet. A null cover channel is omitted so
+ * the token wins. Cover-compute pack literals stay in HearthWriteCoverPalette.php.
+ *
  * Precedence when not in wp-admin (admin-ajax is allowed):
  *   1. ?hw_room=1|0, if QA is allowed
  *   2. HW_ROOM_UI constant, when defined
@@ -1345,6 +1349,157 @@ if (!function_exists('hw_room_partial')) {
         $svg = hw_room_svg_ensure_aria($svg);
         $svg = hw_room_svg_add_class($svg, hw_room_partial_opt_class($opts));
         echo $svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built dist SVG, screened by hw_room_svg_is_safe().
+    }
+}
+
+if (!function_exists('hw_room_pg_color')) {
+    /**
+     * Six-digit hex, or empty when the value is not a plain colour.
+     *
+     * @param mixed $value
+     * @return string
+     */
+    function hw_room_pg_color($value) {
+        if (!is_string($value)) {
+            return '';
+        }
+        $value = strtolower(trim($value));
+        if (preg_match('/^#([0-9a-f]{6})$/', $value, $match) !== 1) {
+            return '';
+        }
+        return '#' . $match[1];
+    }
+}
+
+if (!function_exists('hw_room_pg_rgb')) {
+    /**
+     * Comma-separated channels for a colour hw_room_pg_color() accepted.
+     *
+     * @param string $hex
+     * @return string
+     */
+    function hw_room_pg_rgb($hex) {
+        $hex = ltrim($hex, '#');
+        return hexdec(substr($hex, 0, 2)) . ', ' . hexdec(substr($hex, 2, 2)) . ', ' . hexdec(substr($hex, 4, 2));
+    }
+}
+
+if (!function_exists('hw_room_pg_pack_key')) {
+    /**
+     * Cover-palette key for a pack.
+     *
+     * ember follows the request scheme. ember_light and ember_dark are explicit.
+     * Cinder, midnight and parchment stay dark (D1).
+     *
+     * @param string $pack
+     * @return string
+     */
+    function hw_room_pg_pack_key($pack) {
+        $token = hw_room_token($pack);
+        if (in_array($token, ['ember_light', 'ember_dark', 'cinder', 'midnight', 'parchment'], true)) {
+            return $token;
+        }
+        if ($token !== 'ember') {
+            return '';
+        }
+        $scheme = hw_room_scheme_for('ember', hw_room_time_resolved());
+        return $scheme === 'light' ? 'ember_light' : 'ember_dark';
+    }
+}
+
+if (!function_exists('hw_room_pg_colors_for')) {
+    /**
+     * Channels a page root may override.
+     *
+     * Ember may take the cover background. Other packs keep the pack background
+     * and only take tint and accent. Text stays the pack token.
+     * A null or rejected value is an empty string so the token is left alone.
+     *
+     * @param array<mixed> $palette
+     * @param string       $key
+     * @return array{bg:string,tint:string,accent:string,on_accent:string}
+     */
+    function hw_room_pg_colors_for(array $palette, $key) {
+        $ember = $key === 'ember_light' || $key === 'ember_dark';
+        $colors = [
+            'bg' => '',
+            'tint' => '',
+            'accent' => '',
+            'on_accent' => '',
+        ];
+        if ($ember) {
+            $field = $key === 'ember_light' ? 'bg_light' : 'bg_dark';
+            $colors['bg'] = hw_room_pg_color($palette[$field] ?? null);
+        }
+        $colors['tint'] = hw_room_pg_color($palette['tint'] ?? null);
+        $accents = isset($palette['accents']) && is_array($palette['accents']) ? $palette['accents'] : [];
+        $on_accents = isset($palette['on_accents']) && is_array($palette['on_accents']) ? $palette['on_accents'] : [];
+        $colors['accent'] = hw_room_pg_color($accents[$key] ?? null);
+        $colors['on_accent'] = hw_room_pg_color($on_accents[$key] ?? null);
+        foreach (['bg', 'tint', 'accent'] as $flat) {
+            if (!$ember && $flat === 'bg') {
+                continue;
+            }
+            if (isset($palette[$flat]) && is_string($palette[$flat])) {
+                $color = hw_room_pg_color($palette[$flat]);
+                if ($color !== '') {
+                    $colors[$flat] = $color;
+                }
+            }
+        }
+        if (isset($palette['on_accent']) && is_string($palette['on_accent'])) {
+            $color = hw_room_pg_color($palette['on_accent']);
+            if ($color !== '') {
+                $colors['on_accent'] = $color;
+            }
+        }
+        return $colors;
+    }
+}
+
+if (!function_exists('hw_room_pg_style_attr')) {
+    /**
+     * Sanitized inline style for a page root, or empty when the Room is off.
+     *
+     * Only --hw-pg-* custom properties are emitted. Anything that is not a
+     * six-digit hex is dropped. Callers print the return value as a style
+     * attribute on the page root.
+     *
+     * @param array<mixed> $palette Cover meta or a flat override.
+     * @param string       $pack    ember|cinder|midnight|parchment, or an explicit ember_light|ember_dark key.
+     * @return string
+     */
+    function hw_room_pg_style_attr(array $palette, string $pack): string {
+        if (!hw_room_ui_enabled()) {
+            return '';
+        }
+        $key = hw_room_pg_pack_key($pack);
+        if ($key === '') {
+            return '';
+        }
+        $names = [
+            'bg' => 'bg',
+            'tint' => 'tint',
+            'accent' => 'accent',
+            'on_accent' => 'on-accent',
+        ];
+        $parts = [];
+        foreach (hw_room_pg_colors_for($palette, $key) as $channel => $hex) {
+            if ($hex === '' || !isset($names[$channel])) {
+                continue;
+            }
+            $parts[] = '--hw-pg-' . $names[$channel] . ':' . $hex;
+            $parts[] = '--hw-pg-' . $names[$channel] . '-rgb:' . hw_room_pg_rgb($hex);
+        }
+        if ($parts === []) {
+            return '';
+        }
+        $style = implode(';', $parts);
+        $piece = '--hw-pg-[a-z0-9-]+:(?:#[0-9a-f]{6}|[0-9]{1,3}, [0-9]{1,3}, [0-9]{1,3})';
+        if (preg_match('/^' . $piece . '(?:;' . $piece . ')*$/', $style) !== 1) {
+            return '';
+        }
+        return $style;
     }
 }
 

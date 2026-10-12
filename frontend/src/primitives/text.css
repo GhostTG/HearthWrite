@@ -43,3 +43,28 @@
   text-transform: uppercase;
   color: var(--hw-accent);
 }
+
+html[data-hw-room="1"] .hw-text--display {
+  font-family: var(--hw-pg-font-display);
+  font-size: var(--hw-pg-type-display);
+  font-weight: 500;
+  line-height: var(--hw-pg-leading-display);
+  color: var(--hw-pg-text);
+}
+
+html[data-hw-room="1"] .hw-text--subtitle {
+  font-family: var(--hw-pg-font-display);
+  font-size: var(--hw-pg-type-title);
+  font-weight: 500;
+  line-height: var(--hw-pg-leading-display);
+  color: var(--hw-pg-text);
+}
+
+html[data-hw-room="1"] .hw-text--kicker {
+  font-family: var(--hw-pg-font-ui);
+  font-size: var(--hw-pg-type-kicker);
+  font-weight: 600;
+  letter-spacing: var(--hw-pg-tracking-kicker);
+  text-transform: uppercase;
+  color: var(--hw-pg-faint);
+}
