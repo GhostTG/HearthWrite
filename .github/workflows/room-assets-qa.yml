@@ -2,9 +2,10 @@ name: HearthWrite Room asset QA
 
 # Path-filtered. Rebuilds the kit with dist_build.py --no-svgo, which is the
 # portable P0-09 path (Python 3.10+, no SVGO binary). qa_assets.py budget
-# reads the raw SVG when a .min.svg sibling is absent. The committed
-# assets/room/dist tree, once a later slice adds it, must match this rebuild.
-# Manifest keys that look like timestamps are ignored.
+# reads the raw SVG when a .min.svg sibling is absent. P0-10 committed scene
+# tokens only, so a committed file must match the rebuild, and files the
+# rebuild emits that are not committed yet are not a failure. Manifest
+# timestamp keys are ignored when the two file sets are the same.
 
 on:
   pull_request:

@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
 """Compare a rebuilt Room dist directory to the committed tree.
 
-Manifest keys whose names look like timestamps are ignored. A missing or
-empty committed directory passes: P0-10 is the first slice that commits
-assets/room/dist. Exit 1 when file bytes drift.
+P0-10 committed scene tokens only. A full ``dist_build.py`` rebuild also
+emits covers, the scene partial, and hw-defs, which land in later slices.
+Files the rebuild produces but that are not committed yet are not a failure.
+A committed file the rebuild does not produce is a failure. Every committed
+file other than manifest.json must match the rebuild byte for byte.
+
+manifest.json is compared, ignoring timestamp-like keys, only when the
+committed file set equals the rebuild. A tokens-only manifest is not the
+full-kit manifest.
+
+A missing or empty committed directory passes. Exit 1 on drift.
 """
 import json
 import sys
@@ -43,19 +51,23 @@ def main() -> int:
         return 0
     left = file_list(rebuilt)
     right = file_list(committed)
-    if left != right:
-        only_rebuilt = sorted(set(left) - set(right))
-        only_committed = sorted(set(right) - set(left))
-        print("compare-room-dist: FAIL file list differs")
-        if only_rebuilt:
-            print("  only in rebuild:", ", ".join(only_rebuilt[:12]))
-        if only_committed:
-            print("  only in committed:", ", ".join(only_committed[:12]))
+    only_rebuilt = sorted(set(left) - set(right))
+    only_committed = sorted(set(right) - set(left))
+    if only_committed:
+        print("compare-room-dist: FAIL committed files are not in the rebuild")
+        print("  only in committed:", ", ".join(only_committed[:12]))
         return 1
-    for rel in left:
+    if only_rebuilt:
+        print(
+            f"compare-room-dist: {len(only_rebuilt)} rebuild file(s) are not committed yet"
+        )
+    same_set = not only_rebuilt and not only_committed
+    for rel in right:
         rebuilt_file = rebuilt / rel
         committed_file = committed / rel
         if rel.endswith("manifest.json"):
+            if not same_set:
+                continue
             rebuilt_manifest = strip_stamps(json.loads(rebuilt_file.read_text()))
             committed_manifest = strip_stamps(json.loads(committed_file.read_text()))
             if rebuilt_manifest != committed_manifest:
@@ -65,7 +77,7 @@ def main() -> int:
         if rebuilt_file.read_bytes() != committed_file.read_bytes():
             print(f"compare-room-dist: FAIL {rel}")
             return 1
-    print(f"compare-room-dist: PASS ({len(left)} files)")
+    print(f"compare-room-dist: PASS ({len(right)} committed file(s) match)")
     return 0
 
 
