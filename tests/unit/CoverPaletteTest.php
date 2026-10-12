@@ -168,6 +168,102 @@ final class CoverPaletteTest extends HearthwriteUnitTestCase {
         $this->assertEqualsWithDelta(0.40, $a[0][0], 0.02);
     }
 
+    public function test_thumbnail_meta_on_a_story_schedules_one_event(): void {
+        Functions\when('get_post_type')->justReturn('story');
+        Functions\when('wp_next_scheduled')->justReturn(false);
+        $scheduled = null;
+        Functions\when('wp_schedule_single_event')->alias(static function ($when, $hook, $args) use (&$scheduled) {
+            $scheduled = [$when, $hook, $args];
+            return true;
+        });
+
+        hw_cp_on_cover_meta_changed(9, 42, '_thumbnail_id', 100);
+
+        $this->assertIsArray($scheduled);
+        $this->assertEqualsWithDelta(time() + 5, $scheduled[0], 2);
+        $this->assertSame('hw_cover_palette_compute_event', $scheduled[1]);
+        $this->assertSame([42], $scheduled[2]);
+    }
+
+    public function test_a_pending_event_is_not_scheduled_again(): void {
+        Functions\when('get_post_type')->justReturn('story');
+        Functions\when('wp_next_scheduled')->justReturn(time() + 3);
+        Functions\expect('wp_schedule_single_event')->never();
+
+        hw_cp_on_cover_meta_changed(9, 42, '_thumbnail_id', 100);
+        $this->assertFalse(hw_cp_schedule_palette(42));
+    }
+
+    public function test_palette_meta_itself_does_not_schedule(): void {
+        Functions\expect('wp_schedule_single_event')->never();
+        Functions\expect('get_post_type')->never();
+
+        hw_cp_on_cover_meta_changed(1, 42, 'hw_cover_palette', '{}');
+        $this->assertFalse(hw_cp_cover_meta_targets_story(42, 'hw_cover_palette'));
+    }
+
+    public function test_a_non_story_thumbnail_does_not_schedule(): void {
+        Functions\when('get_post_type')->justReturn('post');
+        Functions\expect('wp_schedule_single_event')->never();
+
+        hw_cp_on_cover_meta_changed([4, 5], 77, '_thumbnail_id', '');
+        $this->assertFalse(hw_cp_cover_meta_targets_story(77, '_thumbnail_id'));
+    }
+
+    public function test_missing_cover_writes_empty_v2_meta(): void {
+        Functions\when('get_post_type')->justReturn('story');
+        Functions\when('get_post_thumbnail_id')->justReturn(0);
+        Functions\when('get_post_meta')->justReturn('');
+        $written = null;
+        Functions\when('update_post_meta')->alias(static function ($id, $key, $value) use (&$written) {
+            $written = [$id, $key, $value];
+            return true;
+        });
+
+        hw_cover_palette_run_scheduled('42');
+
+        $this->assertNotNull($written);
+        $this->assertSame(42, $written[0]);
+        $this->assertSame('hw_cover_palette', $written[1]);
+        $decoded = json_decode((string) $written[2], true);
+        $this->assertIsArray($decoded);
+        $this->assertSame(2, $decoded['v']);
+        $this->assertNull($decoded['tint']);
+        $this->assertNull($decoded['accents']['ember_dark']);
+    }
+
+    public function test_backfill_dry_run_lists_stories_and_writes_nothing(): void {
+        Functions\expect('update_post_meta')->never();
+        Functions\expect('get_post_thumbnail_id')->never();
+
+        $result = hw_cover_palette_backfill_ids([11, 0, '12'], false);
+
+        $this->assertTrue($result['dry_run']);
+        $this->assertSame([11, 12], $result['listed']);
+        $this->assertSame(0, $result['written']);
+    }
+
+    public function test_backfill_execute_writes_and_live_host_is_production(): void {
+        Functions\when('get_post_type')->justReturn('story');
+        Functions\when('get_post_thumbnail_id')->justReturn(0);
+        Functions\when('get_post_meta')->justReturn('');
+        $writes = 0;
+        Functions\when('update_post_meta')->alias(static function () use (&$writes) {
+            $writes++;
+            return true;
+        });
+
+        $result = hw_cover_palette_backfill_ids([3], true);
+
+        $this->assertFalse($result['dry_run']);
+        $this->assertSame(1, $result['written']);
+        $this->assertSame(1, $writes);
+        $this->assertTrue(hw_cp_backfill_is_production('https://hearthwrite.com/'));
+        $this->assertTrue(hw_cp_backfill_is_production('https://www.hearthwrite.com/a'));
+        $this->assertFalse(hw_cp_backfill_is_production('http://localhost/WordPressWebsite/'));
+        $this->assertFalse(hw_cp_backfill_is_production(''));
+    }
+
     /**
      * @param array{v:int,hue:?int,chroma:?float,tint:?string,bg_dark:?string,bg_light:?string,accent_hue:?int,accents:array<string,?string>,on_accents:array<string,?string>} $palette
      */

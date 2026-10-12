@@ -212,7 +212,18 @@ function hwSampleCoverPalette(img) {
   return hwPackCoverPalette(flame, flameLight, flameDeep, gold, voidRgb, bg, bgSoft, card, card2);
 }
 
+function hwStoryHeroHasMetaPalette(root) {
+  if (!root || !root.getAttribute) return false;
+  if (root.getAttribute("data-hw-palette") === "meta") return true;
+  const page = root.classList && root.classList.contains("hw-story-page")
+    ? root
+    : (root.querySelector ? root.querySelector(".hw-story-page") : null);
+  return !!(page && page.getAttribute("data-hw-palette") === "meta");
+}
+
 function hwApplyCoverDye(root) {
+  /* P1B-02 stamps this when hw_cover_palette is in use. Until then the sampler runs. */
+  if (hwStoryHeroHasMetaPalette(root)) return;
   const img = root.querySelector("img.hw-cover");
   if (!img) return;
   const src = img.getAttribute("src") || "";

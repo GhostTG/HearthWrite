@@ -240,6 +240,7 @@ flowchart TB
 - **Modals:** Review + cover modals portaled to `body`, **`hw-modal-open`** on body while open.
 - **Stars:** `data-hw-star-slider` syncs hidden inputs for review submit payload.
 - **Story view:** Initial track call if present in JS (`hw_track_story_view`) for total/unique view meta.
+- **Cover dye:** `hwApplyCoverDye()` samples `img.hw-cover` and sets `--hw-story-void` and the related tokens. It skips that sample only when the hero has `data-hw-palette="meta"`. Nothing stamps that attribute yet (P1B-02), so the sampler still runs. Server-side `hw_cover_palette` is story meta (see [`database-schema.md`](database-schema.md)); it is not read by the page in this slice.
 
 ---
 

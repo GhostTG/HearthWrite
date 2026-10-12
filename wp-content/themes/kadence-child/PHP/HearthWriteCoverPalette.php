@@ -3,7 +3,10 @@
  * Cover palette v2 (Room P0-11).
  *
  * Pure OKLCH math: a 64px sample, seeded k-means, contrast guards.
- * Not hooked to cover changes (P0-12). Loading it does not change a page.
+ * P0-12 stores the result in story meta `hw_cover_palette` when the featured
+ * image changes, and exposes a dry-run-by-default WP-CLI backfill.
+ * Nothing here paints a page. The JS sampler still runs until a later slice
+ * stamps `data-hw-palette="meta"` on the hero.
  *
  * D5 (Tre, 2026-10-12): hues 280–330° are chroma-capped (OKLCH C ≤ 0.04)
  * so they read as grey-mauve. The cap is filterable
@@ -11,8 +14,14 @@
  * `#cdb8ff` via hw_cp_moon_glow(). Scene files still carry the old literal
  * until P1A-14.
  *
- * Pack fallback hex comes from STORY-PAGE-SPEC §4.4 and hw_tokens.py.
+ * Pack fallback colours come from STORY-PAGE-SPEC §4.4 and hw_tokens.py.
  * null in the result means "use that pack value".
+ *
+ * Follow-up (not this slice): read those pack colours from the token files
+ * once P0-08 lands `--hw-pg-*`. They are not in CSS/HearthWriteThemePacks.css
+ * or frontend/src/tokens yet, and the live `--hw-bg` values are different
+ * colours. Swapping them would change the P0-11 guards. The literals below
+ * stay until that token file exists.
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -27,6 +36,8 @@ function hw_cp_pack_keys(): array {
 
 /**
  * Room pack colours used when a guard fails or the cover has no chroma.
+ *
+ * Hex stays here until the page-palette token file exists. See the file docblock.
  *
  * @return array{bg:string,text:string,tint:string,accent:string,on_accent:string,light:bool}
  */
@@ -759,3 +770,274 @@ function hw_cp_resolve_path(int|string $attachment_id_or_path): ?string {
     }
     return $file;
 }
+
+/**
+ * Approved story meta key. JSON string, schema version 2.
+ */
+function hw_cover_palette_meta_key(): string {
+    return 'hw_cover_palette';
+}
+
+/**
+ * @param array{v:int,hue:?int,chroma:?float,tint:?string,bg_dark:?string,bg_light:?string,accent_hue:?int,accents:array<string,?string>,on_accents:array<string,?string>} $palette
+ */
+function hw_cp_encode_palette(array $palette): string {
+    if (function_exists('wp_json_encode')) {
+        $json = wp_json_encode($palette);
+    } else {
+        $json = json_encode($palette);
+    }
+    return is_string($json) ? $json : '{}';
+}
+
+/**
+ * Cover changes are the featured image (`_thumbnail_id` on post type `story`).
+ * See HearthWriteHomepage.php hw_home_get_story_card_data(), which reads that
+ * image with get_the_post_thumbnail_url().
+ */
+function hw_cp_cover_meta_targets_story(int $object_id, string $meta_key): bool {
+    if ($meta_key !== '_thumbnail_id' || $object_id <= 0) {
+        return false;
+    }
+    if (!function_exists('get_post_type')) {
+        return false;
+    }
+    return get_post_type($object_id) === 'story';
+}
+
+/**
+ * Schedule one compute five seconds out. A pending event for this story is left alone.
+ *
+ * Not gated on hw_room_ui_enabled(): cover edits happen in wp-admin, where that
+ * helper is always false, and this write has no rendered output.
+ */
+function hw_cp_schedule_palette(int $story_id): bool {
+    if ($story_id <= 0 || !function_exists('wp_schedule_single_event')) {
+        return false;
+    }
+    $hook = 'hw_cover_palette_compute_event';
+    $args = [$story_id];
+    if (function_exists('wp_next_scheduled') && wp_next_scheduled($hook, $args)) {
+        return false;
+    }
+    wp_schedule_single_event(time() + 5, $hook, $args);
+    return true;
+}
+
+/**
+ * added_post_meta, updated_post_meta, and deleted_post_meta.
+ *
+ * @param mixed $meta_id
+ * @param mixed $object_id
+ * @param mixed $meta_key
+ * @param mixed $meta_value
+ */
+function hw_cp_on_cover_meta_changed($meta_id, $object_id, $meta_key, $meta_value = null): void {
+    unset($meta_id, $meta_value);
+    $object_id = (int) $object_id;
+    $meta_key = is_string($meta_key) ? $meta_key : '';
+    if (!hw_cp_cover_meta_targets_story($object_id, $meta_key)) {
+        return;
+    }
+    hw_cp_schedule_palette($object_id);
+}
+
+/**
+ * @param array{v:int,hue:?int,chroma:?float,tint:?string,bg_dark:?string,bg_light:?string,accent_hue:?int,accents:array<string,?string>,on_accents:array<string,?string>} $palette
+ */
+function hw_cover_palette_write(int $story_id, array $palette): bool {
+    if ($story_id <= 0 || !function_exists('update_post_meta')) {
+        return false;
+    }
+    $key = hw_cover_palette_meta_key();
+    $json = hw_cp_encode_palette($palette);
+    if (function_exists('get_post_meta')) {
+        $current = get_post_meta($story_id, $key, true);
+        if (is_string($current) && $current === $json) {
+            return true;
+        }
+    }
+    update_post_meta($story_id, $key, $json);
+    return true;
+}
+
+/**
+ * Cron handler for hw_cover_palette_compute_event.
+ *
+ * @param mixed $story_id
+ */
+function hw_cover_palette_run_scheduled($story_id): void {
+    $story_id = (int) $story_id;
+    if ($story_id <= 0) {
+        return;
+    }
+    if (function_exists('get_post_type') && get_post_type($story_id) !== 'story') {
+        return;
+    }
+    $thumb = 0;
+    if (function_exists('get_post_thumbnail_id')) {
+        $thumb = (int) get_post_thumbnail_id($story_id);
+    }
+    if ($thumb > 0) {
+        $palette = hw_cover_palette_compute($thumb);
+    } else {
+        $palette = hw_cp_empty_palette();
+    }
+    hw_cover_palette_write($story_id, $palette);
+}
+
+/**
+ * True for the live site. WP's default environment type is "production" even
+ * on XAMPP, so the host is the check. Dry-run is still the default everywhere.
+ */
+function hw_cp_backfill_is_production(?string $home_url = null): bool {
+    if ($home_url === null) {
+        if (!function_exists('home_url')) {
+            return false;
+        }
+        $home_url = (string) home_url('/');
+    }
+    $host = strtolower((string) parse_url($home_url, PHP_URL_HOST));
+    if ($host === '') {
+        return false;
+    }
+    return $host === 'hearthwrite.com' || str_ends_with($host, '.hearthwrite.com');
+}
+
+/**
+ * Story ids only. Weekly Prompt and every other post type stay out of this query.
+ *
+ * @return list<int>
+ */
+function hw_cp_query_story_ids(int $batch, int $page): array {
+    $batch = max(1, $batch);
+    $page = max(1, $page);
+    if (!class_exists('WP_Query')) {
+        return [];
+    }
+    $query = new WP_Query([
+        'post_type' => 'story',
+        'post_status' => ['publish', 'draft', 'pending', 'private', 'future'],
+        'posts_per_page' => $batch,
+        'paged' => $page,
+        'fields' => 'ids',
+        'orderby' => 'ID',
+        'order' => 'ASC',
+        'no_found_rows' => true,
+        'ignore_sticky_posts' => true,
+    ]);
+    $posts = $query->posts ?? [];
+    if (!is_array($posts)) {
+        return [];
+    }
+    $ids = [];
+    foreach ($posts as $id) {
+        $id = (int) $id;
+        if ($id > 0) {
+            $ids[] = $id;
+        }
+    }
+    return $ids;
+}
+
+/**
+ * @param list<int|string> $story_ids
+ * @return array{dry_run:bool,listed:list<int>,written:int}
+ */
+function hw_cover_palette_backfill_ids(array $story_ids, bool $execute): array {
+    $listed = [];
+    $written = 0;
+    foreach ($story_ids as $story_id) {
+        $story_id = (int) $story_id;
+        if ($story_id <= 0) {
+            continue;
+        }
+        $listed[] = $story_id;
+        if (!$execute) {
+            continue;
+        }
+        hw_cover_palette_run_scheduled($story_id);
+        $written++;
+    }
+    return [
+        'dry_run' => !$execute,
+        'listed' => $listed,
+        'written' => $written,
+    ];
+}
+
+/**
+ * WP-CLI: `wp hearthwrite room palette-backfill [--batch=50] [--dry-run] [--execute]`.
+ *
+ * Dry-run is the default. `--execute` writes. Both flags together stay a dry run.
+ * `--execute` on hearthwrite.com is refused. This process must not be aimed at production.
+ *
+ * @param array<string,mixed> $assoc
+ */
+function hw_cp_cli_palette_backfill(array $assoc): void {
+    if (!class_exists('WP_CLI')) {
+        return;
+    }
+    $batch = isset($assoc['batch']) ? (int) $assoc['batch'] : 50;
+    if ($batch < 1) {
+        $batch = 50;
+    }
+    if ($batch > 200) {
+        $batch = 200;
+    }
+    $execute = !empty($assoc['execute']) && empty($assoc['dry-run']);
+    if ($execute && hw_cp_backfill_is_production()) {
+        WP_CLI::error('Refusing to write hw_cover_palette on production (hearthwrite.com). Run without --execute.');
+    }
+
+    $page = 1;
+    $listed = [];
+    do {
+        $chunk = hw_cp_query_story_ids($batch, $page);
+        if ($chunk === []) {
+            break;
+        }
+        foreach ($chunk as $story_id) {
+            $listed[] = $story_id;
+            $cover = 0;
+            if (function_exists('get_post_thumbnail_id')) {
+                $cover = (int) get_post_thumbnail_id($story_id);
+            }
+            WP_CLI::log('story ' . $story_id . ' cover ' . ($cover > 0 ? (string) $cover : 'none'));
+        }
+        if ($execute) {
+            hw_cover_palette_backfill_ids($chunk, true);
+        }
+        $page++;
+    } while (count($chunk) === $batch);
+
+    $count = count($listed);
+    if ($execute) {
+        WP_CLI::success('Wrote hw_cover_palette for ' . $count . ' stories.');
+        return;
+    }
+    WP_CLI::success('Dry run: ' . $count . ' stories. No meta written. Pass --execute to write. Refused on hearthwrite.com.');
+}
+
+/**
+ * Register cover hooks. No-op when WordPress hooks are absent (unit tests).
+ */
+function hw_cover_palette_register_hooks(): void {
+    if (function_exists('add_action')) {
+        add_action('added_post_meta', 'hw_cp_on_cover_meta_changed', 10, 4);
+        add_action('updated_post_meta', 'hw_cp_on_cover_meta_changed', 10, 4);
+        add_action('deleted_post_meta', 'hw_cp_on_cover_meta_changed', 10, 4);
+        add_action('hw_cover_palette_compute_event', 'hw_cover_palette_run_scheduled', 10, 1);
+    }
+    if (defined('WP_CLI') && WP_CLI && class_exists('WP_CLI')) {
+        WP_CLI::add_command(
+            'hearthwrite room palette-backfill',
+            static function ($args, $assoc_args): void {
+                unset($args);
+                hw_cp_cli_palette_backfill(is_array($assoc_args) ? $assoc_args : []);
+            }
+        );
+    }
+}
+
+hw_cover_palette_register_hooks();

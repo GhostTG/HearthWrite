@@ -45,8 +45,8 @@ if (!function_exists('hw_public_branding_register')) {
     kchw_hw_require_child_php('HearthWritePublicBranding.php');
 }
 
-// Cover palette math only. No hooks and no output, so flag-off pages are unchanged.
-// P0-12 is what stores hw_cover_palette when a cover changes.
+// Cover palette math and cover-change hooks (P0-12). No page output.
+// Nothing reads hw_cover_palette until a later slice stamps data-hw-palette="meta".
 if (!function_exists('hw_cover_palette_compute')) {
     kchw_hw_require_child_php('HearthWriteCoverPalette.php');
 }

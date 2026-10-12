@@ -711,8 +711,15 @@ flowchart TB
 | `hw_chapter_like_count` | `hw_chapter_likes` |
 | Discovery scores (`hw_momentum_score`, …) | `hw_tracking_recalc_discovery` reading meta + events |
 | Comment scores | `hw_chapter_comments` + `hw_chapter_comment_votes` |
+| `hw_cover_palette` | Story featured image (`_thumbnail_id`). JSON v2 string written by `hw_cover_palette_run_scheduled`. Not a Pods field. |
 
 **Philosophy:** Tables hold **row-level truth** for interactions; meta holds **precomputed scalars** for loops, shortcodes, and ranking snapshots.
+
+### Cover palette (`hw_cover_palette`)
+
+Story post meta, not a custom table and not a Pods field. `HearthWriteCoverPalette.php` watches `added_post_meta`, `updated_post_meta`, and `deleted_post_meta` for `_thumbnail_id` on post type `story`, then schedules `hw_cover_palette_compute_event` five seconds later. The handler stores a JSON string, version `2` (`tint`, `bg_dark`, `bg_light`, `accents`, `on_accents`). A null colour means “use the pack value”. Stories with no meta still use the JS cover sampler.
+
+Backfill is WP-CLI only: `wp hearthwrite room palette-backfill`. It is a dry run unless `--execute` is passed, and `--execute` is refused when the site host is `hearthwrite.com`. It queries `story` posts only.
 
 ---
 
