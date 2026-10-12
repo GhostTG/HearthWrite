@@ -79,8 +79,22 @@ const preview: Preview = {
   parameters: {
     layout: "fullscreen",
     backgrounds: { disable: true },
+    // Existing stories stay on todo (or their own story-level override).
+    // Room stories opt into a failing a11y run via a `Room` title segment
+    // or the `room` tag. parameters.fileName is unset when hooks run, so
+    // a path check cannot see src/visual/room/.
     a11y: { test: "todo" },
   },
+  beforeEach: async (context) => {
+    if (!isRoomStory(context)) return;
+    const params = context.parameters as { a11y?: { test?: string } };
+    params.a11y = { ...(params.a11y ?? {}), test: "error" };
+  },
 };
+
+function isRoomStory(context: { title: string; tags?: string[] }): boolean {
+  if (context.tags?.includes("room")) return true;
+  return context.title.split("/").some((segment) => segment.trim() === "Room");
+}
 
 export default preview;

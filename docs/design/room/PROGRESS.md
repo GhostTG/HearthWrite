@@ -173,7 +173,7 @@ The columns:
 | P0-12 | Cover palette hooks and backfill | P0-11 | — | B cloud / B | In PR #130 | https://github.com/GhostTG/HearthWrite/pull/130 | Schedule guard + dry-run unit tests; sampler skips only data-hw-palette=meta; backfill not executed | |
 | P0-13 | Matrix harness core | P0-06 | — | B cloud / B | In PR #135 | https://github.com/GhostTG/HearthWrite/pull/135 | Stub: @room-blank 18/18, @room-boot 36/36; XAMPP verifier still required | |
 | P0-14 | Probes and fixtures | P0-13 | — | B cloud / B | Waiting | | | |
-| P0-15 | Guard rails, frontend CI, asset CI | P0-08, P0-09 | — | B cloud / A | Waiting | | | |
+| P0-15 | Guard rails, frontend CI, asset CI | P0-08, P0-09 | — | B cloud / A | In PR #136 | https://github.com/GhostTG/HearthWrite/pull/136 | Guards self-test PASS; lint ratchet (60 pre-existing, not a failing gate) | |
 | P0-16 | Flag-off baselines and drift | P0-03, P0-13, P0-14 | — | C local + Tre / Tre | Waiting | | | |
 | P1A-01 | Set 1: defs, paper objects, icons, partial | P0-05, P0-09, P0-10 | — | B cloud / B | Waiting | | | |
 | P1A-02 | Page palette provider and utilities | P0-08, P0-15, P0-16 | — | B cloud / B | Waiting | | | |
