@@ -648,7 +648,7 @@ async function readAxe(page, scopeMode) {
   const imported = require('@axe-core/playwright');
   const AxeBuilder = imported.default || imported.AxeBuilder || imported;
   let builder = new AxeBuilder({ page }).exclude('#wpadminbar');
-  if (scopeMode === 'room') builder = builder.include(ROOM_SURFACE_SELECTORS);
+  if (scopeMode === 'room') builder = builder.include(ROOM_SURFACE_SELECTOR);
   const results = await builder.analyze();
   const rules = [];
   let serious = 0;

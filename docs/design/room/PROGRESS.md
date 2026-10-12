@@ -192,7 +192,7 @@ The columns:
 |---|---|---|---|---|---|---|---|---|
 | P0-01 | Precedence and Room-rule amendment | — | — | A local / Tre | In PR #124 | https://github.com/GhostTG/HearthWrite/pull/124 | Tre wording applied; rg empty | |
 | P0-02 | Bundle docs and doc corrections | — | — | C local / B | In PR #125 | https://github.com/GhostTG/HearthWrite/pull/125 | Docs-only; README links 52/52; no code | |
-| P0-03 | Live-copy and environment audit | — | — | C local + Tre / Tre | In PR | | Live 2026-10-12: PHP 8.3.6 vs XAMPP 8.2.12; gd+intl, no imagick; loader true; WP_DEBUG false; no HW_ROOM constant; Cloudflare; WP-CLI 2.12.0; uploads_ok; WPCode 105+106 draft only, no overlap. Drift warning: stale ajax-endpoints.md (predates #129); other checks pass; schema 7/7. HTTP reachability, OPcache reset, launch pages, XAMPP wp-config flags still open | |
+| P0-03 | Live-copy and environment audit | — | — | C local + Tre / Tre | In PR #140 | https://github.com/GhostTG/HearthWrite/pull/140 | Live 2026-10-12: PHP 8.3.6 vs XAMPP 8.2.12; gd+intl, no imagick; loader true; WP_DEBUG false; no HW_ROOM constant; Cloudflare; WP-CLI 2.12.0; uploads_ok; WPCode 105+106 draft only, no overlap. Drift warning: stale ajax-endpoints.md (predates #129); other checks pass; schema 7/7. HTTP reachability, OPcache reset, launch pages, XAMPP wp-config flags still open | |
 | P0-04 | Cormorant Garamond fonts | — | — | C cloud / B | In PR #128 | https://github.com/GhostTG/HearthWrite/pull/128 | Latin 71.3 KB; flag-off requests no Cormorant (implementer) | |
 | P0-05 | Room flag core | — | — | B cloud / B | In PR #126 | https://github.com/GhostTG/HearthWrite/pull/126 | | |
 | P0-06 | Time, scheme and pack boot | P0-05 | — | B cloud / A | In PR #133 | https://github.com/GhostTG/HearthWrite/pull/133 | Unit 35/35; node vm guest 10:00 corrects to day; flag-off source unchanged | |
@@ -307,7 +307,7 @@ There is one row per implementation, verification or review run. The orchestrato
 | 2026-10-11 | — | planning | A | 1 | — | — | IMPLEMENTATION-PLAN, PROGRESS, README and three Room rules drafted; nothing committed |
 | 2026-10-12 | P0-02 | implementer | C | 1 | — | — | Doc corrections and the accepted O1/D1/D2/D5/D6 record. Draft PR #125. Bundle, plan and rules were already on develop (#123). |
 | 2026-10-12 | P0-16 | verifier | C | 1 | — | — | Baselines 724d4bd1 vs 79e27e61 on XAMPP: 28/28 flag-off pass; drift PASS; flag-on probes fail on legacy chrome (42 tests), for Phase 1 styling or probe scoping. PR #139, squash-merged as 1dd132f2. |
-| 2026-10-12 | P0-03 | implementer | C | 1 | — | — | Live audit recorded from Tre. Gating probes scoped to Room surfaces; legacy chrome listed in this file. Flag stays off. |
+| 2026-10-12 | P0-03 | implementer | C | 1 | — | — | Live audit recorded from Tre. Gating probes scoped to Room surfaces. `@room-probes` 14/14 on the agent VM (Chrome, room-390). XAMPP `@room-blank` not re-run. Flag stays off. PR #140. |
 
 ---
 
