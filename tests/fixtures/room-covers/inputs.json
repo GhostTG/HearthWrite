@@ -1,0 +1,135 @@
+{
+  "inputs": [
+    {
+      "file": "01-fantasy-shelf-ember.svg",
+      "story_id": 101,
+      "tier": "shelf",
+      "title": "The Lantern Road",
+      "author": "M. Ashgrove",
+      "genre": "fantasy",
+      "pack": "ember",
+      "palette": null
+    },
+    {
+      "file": "02-fantasy-hero-cinder.svg",
+      "story_id": 102,
+      "tier": "hero",
+      "title": "Ash & Ember",
+      "author": "J. Veloso",
+      "genre": "fantasy",
+      "pack": "cinder",
+      "palette": null
+    },
+    {
+      "file": "03-scifi-shelf-midnight.svg",
+      "story_id": 203,
+      "tier": "shelf",
+      "title": "Stars Over Ninefold",
+      "author": "T. Lindqvist",
+      "genre": "science-fiction",
+      "pack": "midnight",
+      "palette": null
+    },
+    {
+      "file": "04-scifi-hero-parchment.svg",
+      "story_id": 204,
+      "tier": "hero",
+      "title": "A Quiet Kingdom",
+      "author": "E. Marlowe",
+      "genre": "sci-fi",
+      "pack": "parchment",
+      "palette": null
+    },
+    {
+      "file": "05-romance-shelf-parchment.svg",
+      "story_id": 305,
+      "tier": "shelf",
+      "title": "The Herbalist's Daughter",
+      "author": "I. Fenn",
+      "genre": "romance",
+      "pack": "parchment",
+      "palette": null
+    },
+    {
+      "file": "06-romance-hero-ember.svg",
+      "story_id": 306,
+      "tier": "hero",
+      "title": "Half Light",
+      "author": "C. Dray",
+      "genre": "romance",
+      "pack": "ember",
+      "palette": null
+    },
+    {
+      "file": "07-mystery-shelf-cinder.svg",
+      "story_id": 407,
+      "tier": "shelf",
+      "title": "Paper Cities",
+      "author": "N. Haas",
+      "genre": "mystery",
+      "pack": "cinder",
+      "palette": null
+    },
+    {
+      "file": "08-thriller-hero-midnight.svg",
+      "story_id": 508,
+      "tier": "hero",
+      "title": "The Tide Keeper",
+      "author": "S. Imani",
+      "genre": "thriller",
+      "pack": "midnight",
+      "palette": null
+    },
+    {
+      "file": "09-horror-shelf-ember.svg",
+      "story_id": 609,
+      "tier": "shelf",
+      "title": "Neon Parish",
+      "author": "V. Corbin",
+      "genre": "horror",
+      "pack": "ember",
+      "palette": null
+    },
+    {
+      "file": "10-comedy-hero-cinder.svg",
+      "story_id": 710,
+      "tier": "hero",
+      "title": "Fault Lines",
+      "author": "D. Aoki",
+      "genre": "comedy",
+      "pack": "cinder",
+      "palette": null
+    },
+    {
+      "file": "11-adventure-shelf-midnight.svg",
+      "story_id": 811,
+      "tier": "shelf",
+      "title": "The Open Door",
+      "author": "L. Marchetti",
+      "genre": "adventure",
+      "pack": "midnight",
+      "palette": null
+    },
+    {
+      "file": "12-historical-hero-ember-palette.svg",
+      "story_id": 912,
+      "tier": "hero",
+      "title": "Where the Doors Go",
+      "author": "U. Lang",
+      "genre": "historical",
+      "pack": "ember",
+      "palette": {
+        "v": 2,
+        "tint": "#ffd27a",
+        "bg_dark": "#0a1030",
+        "bg_light": "#fff4dc",
+        "accents": {
+          "ember_dark": "#e0c070",
+          "cinder": "#ff9a6a",
+          "midnight": "#b9a278",
+          "parchment": "#8a6a2a"
+        }
+      }
+    }
+  ]
+}
