@@ -813,6 +813,31 @@ if (!function_exists('hw_room_enqueue_tokens')) {
     }
 }
 
+if (!function_exists('hw_room_enqueue_kit')) {
+    /**
+     * Enqueue the shared Room kit after page tokens. No-op when the flag is off.
+     *
+     * Handle kchw-hw-room is the sheet P1A-02 also extends. Controls live in it now.
+     *
+     * @return void
+     */
+    function hw_room_enqueue_kit() {
+        if (!hw_room_ui_enabled()) {
+            return;
+        }
+        if (!function_exists('wp_enqueue_style') || !function_exists('kchw_hw_child_asset_uri') || !function_exists('kchw_hw_child_asset_ver')) {
+            return;
+        }
+        $relative = 'CSS/HearthWriteRoom.css';
+        wp_enqueue_style(
+            'kchw-hw-room',
+            kchw_hw_child_asset_uri($relative),
+            ['kchw-hw-room-tokens'],
+            kchw_hw_child_asset_ver($relative)
+        );
+    }
+}
+
 if (!function_exists('hw_room_scene_tokens_version')) {
     /**
      * manifest.json version for the generated scene sheet, or empty.
@@ -1340,6 +1365,7 @@ if (!function_exists('hw_room_register_hooks')) {
         add_filter('language_attributes', 'hw_room_language_attributes', 21);
         add_filter('body_class', 'hw_room_body_class');
         add_action('wp_enqueue_scripts', 'hw_room_enqueue_tokens', 11);
+        add_action('wp_enqueue_scripts', 'hw_room_enqueue_kit', 12);
         add_action('wp_enqueue_scripts', 'hw_room_enqueue_scene_tokens', 11);
         add_action('wp_head', 'hw_room_print_boot_script', 0);
         add_action('wp_head', 'hw_room_preload_cormorant', 1);
