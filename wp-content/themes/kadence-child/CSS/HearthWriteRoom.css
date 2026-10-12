@@ -1408,3 +1408,96 @@ html[data-hw-room="1"][data-hw-scheme="light"] :is(
     transition: none;
   }
 }
+
+/* P1A-06 footer. Hairline band, centred wordmark, existing legal links.
+   Scene pages add .hw-footer--mantel; P1A-15 paints that hook.
+   Legacy footer colour is !important in GlobalNav and Legal. Those rules
+   read --hw-chrome-link and --hw-fe-accent, so this band sets them to
+   page tokens. Flag off does not match html[data-hw-room="1"]. */
+
+html[data-hw-room="1"] .hw-footer {
+  --hw-chrome-link: var(--hw-pg-text);
+  --hw-fe-accent: var(--hw-pg-accent);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 1.5rem max(1rem, env(safe-area-inset-right, 0px)) 1.75rem max(1rem, env(safe-area-inset-left, 0px));
+  background: var(--hw-pg-bg);
+  color: var(--hw-pg-text);
+  border-top: 1px solid var(--hw-pg-line);
+  text-align: center;
+}
+
+html[data-hw-room="1"] .hw-footer--mantel {
+  position: relative;
+}
+
+html[data-hw-room="1"] .hw-footer__wordmark {
+  margin: 0 0 0.35rem;
+  font-family: var(--hw-pg-font-display);
+  font-weight: 500;
+  font-size: clamp(1.35rem, 4vw, 1.75rem);
+  line-height: 1.15;
+  color: var(--hw-pg-text);
+  overflow-wrap: anywhere;
+}
+
+html[data-hw-room="1"] .hw-footer .hw-legal-footer {
+  max-width: 100%;
+  margin-top: 0;
+  justify-content: center;
+  color: var(--hw-pg-text);
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+html[data-hw-room="1"] .hw-footer .hw-legal-footer__link {
+  color: var(--hw-pg-text);
+  border-bottom-color: transparent;
+  overflow-wrap: anywhere;
+}
+
+html[data-hw-room="1"] .hw-footer .hw-legal-footer__link:hover,
+html[data-hw-room="1"] .hw-footer .hw-legal-footer__link:active {
+  color: var(--hw-pg-accent);
+}
+
+html[data-hw-room="1"] .hw-footer .hw-legal-footer__link:focus-visible {
+  color: var(--hw-pg-text);
+  outline: 3px solid var(--hw-pg-focus);
+  outline-offset: 3px;
+  border-bottom-color: transparent;
+}
+
+html[data-hw-room="1"] .hw-footer .hw-legal-footer__sep {
+  color: var(--hw-pg-text);
+  opacity: 1;
+}
+
+@media (max-width: 720px) {
+  html[data-hw-room="1"] body.hw-global-nav-active .site-footer,
+  html[data-hw-room="1"] body.hw-global-nav-active #colophon {
+    display: block;
+  }
+
+  html[data-hw-room="1"] .hw-footer {
+    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 1.25rem);
+  }
+
+  html[data-hw-room="1"] .hw-footer .hw-legal-footer__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding-inline: 0.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-hw-room="1"] .hw-footer,
+  html[data-hw-room="1"] .hw-footer .hw-legal-footer__link {
+    transition: none;
+  }
+}
