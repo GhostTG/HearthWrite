@@ -274,7 +274,7 @@ There is one row per implementation, verification or review run. The orchestrato
 | Date | Slice | Role | Tier | Runs | Fix round | Escalated? | Notes |
 |---|---|---|---|---|---|---|---|
 | 2026-10-11 | — | planning | A | 1 | — | — | IMPLEMENTATION-PLAN, PROGRESS, README and three Room rules drafted; nothing committed |
-| 2026-10-12 | P0-02 | implementer | C | 1 | — | — | Doc corrections and the accepted O1/D1/D2/D5/D6 record. The bundle, plan and rules were already on develop (#123). |
+| 2026-10-12 | P0-02 | implementer | C | 1 | — | — | Doc corrections and the accepted O1/D1/D2/D5/D6 record. Draft PR #125. Bundle, plan and rules were already on develop (#123). |
 
 ---
 
