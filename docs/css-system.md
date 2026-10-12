@@ -33,6 +33,19 @@ Room design handoff (not current product CSS): [The Room](design/room/README.md)
 | Other | `HearthWriteExplore.css`, `HearthWriteCollections.css`, `HearthWriteCommunity.css`, … | Feature-specific shells |
 | **React islands** | [`frontend/src/tokens/`](../frontend/src/tokens/) + built `kadence-child/app/` | Canonical tokens for **new** UI. Names match PHP `--hw-*`. See [`frontend-catalog.md`](frontend-catalog.md). Communities hub (`communities-app.css`) is a hall of hearths: no photo banner, ivory Ember canvas, featured occupancy rail, stacked room identity (banner contained, identity row below); LARGE density only at `min-width: 1921px`. |
 
+**Room boot (only while the Room flag is on).** `HearthWriteRoom.php` stamps these on `<html>` after the UI-theme attributes. Flag off leaves the page source without the boot script and without these changes.
+
+| Attribute | Rule |
+|-----------|------|
+| `data-hw-scheme` | Replaced from pack + resolved time. **Ember** is `light` at Day and `dark` at Dusk and Night. **Cinder, Midnight and Parchment** are always `dark`. Their light twins remain only with the flag off. |
+| `data-hw-theme` | Re-stamped to `cinder` when the stored user meta, guest cookie or QA `?hw_theme=` value is `cinder`. The legacy sanitizer still folds `cinder` into Ember dark when the flag is off. |
+| `data-hw-time` | `day`, `dusk` or `night` on scene pages only: Home, auth (`/login/`, `/register/`), Library, Weekly Prompt. Story, the chapter reader and other pages do not carry it. |
+| `data-hw-fx` | `full`, or QA `?hw_fx=off\|lite\|full`. A synchronous `wp_head` script (priority 0, after the ivory hub style) may set `lite` before paint for reduced motion, reduced transparency, `prefers-contrast: more`, save-data, `deviceMemory <= 2` or `hardwareConcurrency <= 2`. A QA value is left as sent. |
+
+Time preference is `auto`, `day`, `dusk` or `night`, in this order: QA `?hw_room_time=` (same audience as `?hw_room=`), user meta `hw_room_time`, the `hw_room_time` cookie for guests, then `auto`. Signed-in users do not fall through to the guest cookie. Auto reads the `hw_tz` cookie, an IANA name accepted only when it is in `timezone_identifiers_list()`. A missing or rejected cookie boots as `dusk`. The head script re-resolves `auto` from the browser hour, writes `hw_tz` for one year (`Path=/`, `SameSite=Lax`, `Secure` on https), removes `#hw-ivory-hub-canvas` when the resolved scheme is dark, and repeats on a persisted `pageshow`. Default bounds are day 6–16, dusk 17–20 plus the hour before day (hour 5), and night otherwise, through the `hw_room_time_bounds` filter (`day`, `dusk`, `night` start hours).
+
+The boot script does not read or write the chapter reader's theme class or `localStorage`. The reader's own theme stays on the reader script.
+
 **Inline / dynamic CSS**
 
 - Story hero may ship **`<style id="hw-inline-polish-v2">`** from [`HearthWriteStoryHeroRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStoryHeroRender.php) for rapid layout polish scoped under `.hw-story-page`.

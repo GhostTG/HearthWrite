@@ -1,9 +1,14 @@
 <?php
 /**
- * Room flag: one server-side answer for whether the Room is on.
+ * Room flag and first-paint boot.
  *
  * Flag off is a strict no-op. Nothing here prints, enqueues, or stamps
  * `<html>` / `<body>` unless hw_room_ui_enabled() is true for this request.
+ *
+ * With the Room on, the boot stamps scheme, pack and fx before paint.
+ * Cinder stays its own pack only on that path (D1). Scene pages also get
+ * data-hw-time. A head script corrects auto time from the browser clock.
+ * The chapter reader's theme class and storage are not touched.
  *
  * Precedence when not in wp-admin (admin-ajax is allowed):
  *   1. ?hw_room=1|0, if QA is allowed
@@ -270,9 +275,441 @@ if (!function_exists('hw_room_surface_enabled')) {
     }
 }
 
+if (!function_exists('hw_room_token')) {
+    /**
+     * Lowercase key token. Digits, underscore and hyphen only.
+     *
+     * @param mixed $value
+     * @return string
+     */
+    function hw_room_token($value) {
+        if (is_array($value) || is_object($value)) {
+            return '';
+        }
+        $token = strtolower(trim((string) $value));
+        $token = preg_replace('/[^a-z0-9_\-]/', '', $token);
+        return is_string($token) ? $token : '';
+    }
+}
+
+if (!function_exists('hw_room_one_of')) {
+    /**
+     * @param mixed    $value
+     * @param string[] $allowed
+     * @return string
+     */
+    function hw_room_one_of($value, array $allowed) {
+        $token = hw_room_token($value);
+        return in_array($token, $allowed, true) ? $token : '';
+    }
+}
+
+if (!function_exists('hw_room_request_text')) {
+    /**
+     * One sanitized string from a request bag. Arrays and objects are rejected.
+     *
+     * @param array<mixed> $bag
+     * @param string       $key
+     * @return string
+     */
+    function hw_room_request_text(array $bag, $key) {
+        if (!isset($bag[$key]) || is_array($bag[$key]) || is_object($bag[$key])) {
+            return '';
+        }
+        $raw = $bag[$key];
+        if (function_exists('wp_unslash')) {
+            $raw = wp_unslash($raw);
+        }
+        if (is_array($raw) || is_object($raw)) {
+            return '';
+        }
+        $text = (string) $raw;
+        if (function_exists('sanitize_text_field')) {
+            $text = sanitize_text_field($text);
+        }
+        return trim($text);
+    }
+}
+
+if (!function_exists('hw_room_time_token')) {
+    /**
+     * @param mixed $value
+     * @return string Empty when the value is not auto|day|dusk|night.
+     */
+    function hw_room_time_token($value) {
+        return hw_room_one_of($value, ['auto', 'day', 'dusk', 'night']);
+    }
+}
+
+if (!function_exists('hw_room_fx_token')) {
+    /**
+     * @param mixed $value
+     * @return string Empty when the value is not off|lite|full.
+     */
+    function hw_room_fx_token($value) {
+        return hw_room_one_of($value, ['off', 'lite', 'full']);
+    }
+}
+
+if (!function_exists('hw_room_qa_query_token')) {
+    /**
+     * QA query token, or empty when QA is not allowed or the value is not in the list.
+     *
+     * @param string   $key
+     * @param string[] $allowed
+     * @return string
+     */
+    function hw_room_qa_query_token($key, array $allowed) {
+        if (!hw_room_ui_qa_allowed() || !isset($_GET[$key])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            return '';
+        }
+        // QA paint override. There is no form and no nonce; capability is checked above.
+        $text = hw_room_request_text($_GET, $key); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        return hw_room_one_of($text, $allowed);
+    }
+}
+
+if (!function_exists('hw_room_time_pref')) {
+    /**
+     * Lamp preference: auto, day, dusk or night.
+     *
+     * Order: QA ?hw_room_time=, user meta hw_room_time, guest cookie hw_room_time, auto.
+     * A signed-in user with no meta stays on auto. The guest cookie is not a fallback for them.
+     *
+     * @return string
+     */
+    function hw_room_time_pref() {
+        $qa = hw_room_qa_query_token('hw_room_time', ['auto', 'day', 'dusk', 'night']);
+        if ($qa !== '') {
+            return $qa;
+        }
+        if (function_exists('is_user_logged_in') && is_user_logged_in()) {
+            $user_id = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
+            if ($user_id > 0 && function_exists('get_user_meta')) {
+                $meta = hw_room_time_token(get_user_meta($user_id, 'hw_room_time', true));
+                if ($meta !== '') {
+                    return $meta;
+                }
+            }
+            return 'auto';
+        }
+        $cookie = hw_room_time_token(hw_room_request_text($_COOKIE, 'hw_room_time'));
+        return $cookie !== '' ? $cookie : 'auto';
+    }
+}
+
+if (!function_exists('hw_room_time_bounds')) {
+    /**
+     * Hour bounds for auto time. Invalid filter values fall back to the defaults.
+     *
+     * day is inclusive, dusk and night are the first hour of the next band.
+     * The hour before day counts as dusk (dawn). Defaults: 6, 17, 21.
+     *
+     * @return array{day:int,dusk:int,night:int}
+     */
+    function hw_room_time_bounds() {
+        $defaults = [
+            'day' => 6,
+            'dusk' => 17,
+            'night' => 21,
+        ];
+        if (!function_exists('apply_filters')) {
+            return $defaults;
+        }
+        $raw = apply_filters('hw_room_time_bounds', $defaults);
+        if (!is_array($raw)) {
+            return $defaults;
+        }
+        $bounds = $defaults;
+        foreach (['day', 'dusk', 'night'] as $key) {
+            if (isset($raw[$key]) && is_numeric($raw[$key])) {
+                $bounds[$key] = (int) $raw[$key];
+            }
+        }
+        if ($bounds['day'] < 0 || $bounds['day'] >= $bounds['dusk'] || $bounds['dusk'] >= $bounds['night'] || $bounds['night'] > 24) {
+            return $defaults;
+        }
+        return $bounds;
+    }
+}
+
+if (!function_exists('hw_room_resolve_time')) {
+    /**
+     * Pure time resolution. An explicit preference wins. Auto uses $hour.
+     *
+     * @param mixed $pref
+     * @param int   $hour
+     * @return string day|dusk|night
+     */
+    function hw_room_resolve_time($pref, int $hour) {
+        $token = hw_room_time_token($pref);
+        if ($token !== '' && $token !== 'auto') {
+            return $token;
+        }
+        $hour = $hour % 24;
+        if ($hour < 0) {
+            $hour += 24;
+        }
+        $bounds = hw_room_time_bounds();
+        if ($hour >= $bounds['day'] && $hour < $bounds['dusk']) {
+            return 'day';
+        }
+        if ($hour >= $bounds['dusk'] && $hour < $bounds['night']) {
+            return 'dusk';
+        }
+        if ($bounds['day'] > 0 && $hour === $bounds['day'] - 1) {
+            return 'dusk';
+        }
+        return 'night';
+    }
+}
+
+if (!function_exists('hw_room_tz_cookie')) {
+    /**
+     * IANA zone from the hw_tz cookie, or empty when it is missing or not in the identifier list.
+     *
+     * The cookie is client-written. It is never passed to a timezone constructor
+     * unless timezone_identifiers_list() contains that exact string.
+     *
+     * @return string
+     */
+    function hw_room_tz_cookie() {
+        $tz = hw_room_request_text($_COOKIE, 'hw_tz');
+        if ($tz === '' || strlen($tz) > 64 || preg_match('/^[A-Za-z0-9_+\-\/]+$/', $tz) !== 1) {
+            return '';
+        }
+        static $allowed = null;
+        if ($allowed === null) {
+            $list = timezone_identifiers_list();
+            $allowed = [];
+            foreach ($list as $name) {
+                $allowed[$name] = true;
+            }
+        }
+        return isset($allowed[$tz]) ? $tz : '';
+    }
+}
+
+if (!function_exists('hw_room_clock_hour')) {
+    /**
+     * Current hour in the hw_tz zone, or null when the cookie cannot be used.
+     *
+     * A missing cookie is the first-visit boot. Callers treat null as dusk.
+     *
+     * @return int|null
+     */
+    function hw_room_clock_hour() {
+        $tz = hw_room_tz_cookie();
+        if ($tz === '') {
+            return null;
+        }
+        try {
+            $now = new DateTimeImmutable('now', new DateTimeZone($tz));
+        } catch (Exception $e) {
+            unset($e);
+            return null;
+        }
+        return (int) $now->format('G');
+    }
+}
+
+if (!function_exists('hw_room_time_resolved')) {
+    /**
+     * Resolved day|dusk|night for this request.
+     *
+     * Auto with no valid hw_tz cookie boots as dusk. The head script corrects it.
+     *
+     * @return string
+     */
+    function hw_room_time_resolved() {
+        $pref = hw_room_time_pref();
+        if ($pref !== 'auto') {
+            return hw_room_resolve_time($pref, 0);
+        }
+        $hour = hw_room_clock_hour();
+        if ($hour === null) {
+            return 'dusk';
+        }
+        return hw_room_resolve_time('auto', $hour);
+    }
+}
+
+if (!function_exists('hw_room_pack_candidate')) {
+    /**
+     * Stored, guest or QA pack before the legacy cinder fold.
+     *
+     * QA ?hw_theme= wins, using the Room QA gate. Empty when nothing is set.
+     *
+     * @return string
+     */
+    function hw_room_pack_candidate() {
+        $pack = '';
+        if (function_exists('is_user_logged_in') && is_user_logged_in()) {
+            $user_id = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
+            if ($user_id > 0 && function_exists('get_user_meta')) {
+                $pack = hw_room_token(get_user_meta($user_id, 'hw_ui_theme', true));
+            }
+        } else {
+            $name = function_exists('hw_ui_theme_guest_cookie') ? (string) hw_ui_theme_guest_cookie() : 'hw_ui_theme_guest';
+            $pack = hw_room_token(hw_room_request_text($_COOKIE, $name));
+        }
+        if (hw_room_ui_qa_allowed() && isset($_GET['hw_theme'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $override = hw_room_token(hw_room_request_text($_GET, 'hw_theme')); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            if ($override !== '') {
+                $pack = $override;
+            }
+        }
+        return $pack;
+    }
+}
+
+if (!function_exists('hw_room_pack_current')) {
+    /**
+     * Pack for this request.
+     *
+     * Flag off returns hw_ui_theme_current(), which still folds cinder into ember.
+     * Flag on returns cinder when the stored, guest or QA value is cinder (D1).
+     * UiTheme is not edited: the fold lives in its return value, so this reads the raw value beside it.
+     *
+     * @return string
+     */
+    function hw_room_pack_current() {
+        $legacy = function_exists('hw_ui_theme_current') ? (string) hw_ui_theme_current() : 'ember';
+        if (!hw_room_ui_enabled()) {
+            return $legacy;
+        }
+        $raw = hw_room_pack_candidate();
+        if (in_array($raw, ['ember', 'cinder', 'midnight', 'parchment'], true)) {
+            return $raw;
+        }
+        if (in_array($legacy, ['ember', 'midnight', 'parchment'], true)) {
+            return $legacy;
+        }
+        return 'ember';
+    }
+}
+
+if (!function_exists('hw_room_scheme_for')) {
+    /**
+     * Scheme for a pack and a resolved time.
+     *
+     * Ember is light by day and dark at dusk and night.
+     * Cinder, midnight and parchment are always dark (D1).
+     *
+     * @param mixed $pack
+     * @param mixed $time
+     * @return string light|dark
+     */
+    function hw_room_scheme_for($pack, $time) {
+        $pack_token = hw_room_token($pack);
+        $time_token = hw_room_time_token($time);
+        if ($pack_token === 'ember' && $time_token === 'day') {
+            return 'light';
+        }
+        return 'dark';
+    }
+}
+
+if (!function_exists('hw_room_fx_current')) {
+    /**
+     * Server fx tier. QA ?hw_fx=off|lite|full wins. Otherwise full.
+     *
+     * The head script may still lower an unlocked value to lite before paint.
+     *
+     * @return string
+     */
+    function hw_room_fx_current() {
+        $qa = hw_room_qa_query_token('hw_fx', ['off', 'lite', 'full']);
+        return $qa !== '' ? $qa : 'full';
+    }
+}
+
+if (!function_exists('hw_room_is_scene_request')) {
+    /**
+     * Scene pages carry data-hw-time. Home, auth, library and the weekly prompt.
+     *
+     * Other pages, including story and the chapter reader, do not.
+     *
+     * @return bool
+     */
+    function hw_room_is_scene_request() {
+        if (function_exists('hw_homepage_is_bleed_page') && hw_homepage_is_bleed_page()) {
+            return true;
+        }
+        if (function_exists('is_front_page') && is_front_page()) {
+            return true;
+        }
+        if (function_exists('hw_auth_is_page') && hw_auth_is_page()) {
+            return true;
+        }
+        if (function_exists('hw_library_is_page') && hw_library_is_page()) {
+            return true;
+        }
+        if (function_exists('is_page') && is_page('library')) {
+            return true;
+        }
+        if (function_exists('hw_arena_request_is_hub') && hw_arena_request_is_hub()) {
+            return true;
+        }
+        return false;
+    }
+}
+
+if (!function_exists('hw_room_set_html_attr')) {
+    /**
+     * Replace or append one double-quoted html attribute.
+     *
+     * Values passed here are allowlisted tokens.
+     *
+     * @param string $output
+     * @param string $name
+     * @param string $value
+     * @return string
+     */
+    function hw_room_set_html_attr($output, $name, $value) {
+        if (!preg_match('/^data-hw-[a-z0-9\-]+$/', $name)) {
+            return $output;
+        }
+        if (function_exists('esc_attr')) {
+            $value = esc_attr($value);
+        }
+        $attr = $name . '="' . $value . '"';
+        $pattern = '/\s*' . preg_quote($name, '/') . '=(?:"[^"]*"|\'[^\']*\')/';
+        if (preg_match($pattern, $output) === 1) {
+            $replaced = preg_replace($pattern, ' ' . $attr, $output, 1);
+            return is_string($replaced) ? $replaced : $output;
+        }
+        $trimmed = trim($output);
+        if ($trimmed === '') {
+            return $attr;
+        }
+        return $trimmed . ' ' . $attr;
+    }
+}
+
+if (!function_exists('hw_room_remove_html_attr')) {
+    /**
+     * @param string $output
+     * @param string $name
+     * @return string
+     */
+    function hw_room_remove_html_attr($output, $name) {
+        if (!preg_match('/^data-hw-[a-z0-9\-]+$/', $name)) {
+            return $output;
+        }
+        $pattern = '/\s*' . preg_quote($name, '/') . '=(?:"[^"]*"|\'[^\']*\')/';
+        $replaced = preg_replace($pattern, '', $output, 1);
+        return is_string($replaced) ? $replaced : $output;
+    }
+}
+
 if (!function_exists('hw_room_language_attributes')) {
     /**
-     * Append data-hw-room="1" after UiTheme (priority 20). Append only.
+     * Stamp Room attributes after UiTheme (priority 20).
+     *
+     * Flag off returns the string unchanged. Flag on replaces data-hw-scheme,
+     * re-stamps data-hw-theme="cinder" when that pack applies, adds data-hw-time
+     * on scene pages only, adds data-hw-fx, and appends data-hw-room="1" once.
      *
      * @param mixed $output
      * @return mixed
@@ -284,15 +721,23 @@ if (!function_exists('hw_room_language_attributes')) {
         if (!is_string($output)) {
             $output = '';
         }
-        if (stripos($output, 'data-hw-room=') !== false) {
-            return $output;
+        $pack = hw_room_pack_current();
+        $time = hw_room_time_resolved();
+        $scheme = hw_room_scheme_for($pack, $time);
+        if ($pack === 'cinder') {
+            $output = hw_room_set_html_attr($output, 'data-hw-theme', 'cinder');
         }
-        $trimmed = trim($output);
-        $attr = 'data-hw-room="1"';
-        if ($trimmed === '') {
-            return $attr;
+        $output = hw_room_set_html_attr($output, 'data-hw-scheme', $scheme);
+        if (hw_room_is_scene_request()) {
+            $output = hw_room_set_html_attr($output, 'data-hw-time', $time);
+        } else {
+            $output = hw_room_remove_html_attr($output, 'data-hw-time');
         }
-        return $trimmed . ' ' . $attr;
+        $output = hw_room_set_html_attr($output, 'data-hw-fx', hw_room_fx_current());
+        if (stripos($output, 'data-hw-room=') === false) {
+            $output = hw_room_set_html_attr($output, 'data-hw-room', '1');
+        }
+        return $output;
     }
 }
 
@@ -475,11 +920,127 @@ if (!function_exists('hw_room_preload_cormorant')) {
     }
 }
 
+if (!function_exists('hw_room_json')) {
+    /**
+     * JSON for the boot script. Structural quotes stay so the object literal parses.
+     *
+     * @param mixed $data
+     * @return string
+     */
+    function hw_room_json($data) {
+        $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+        if (function_exists('wp_json_encode')) {
+            $json = wp_json_encode($data, $flags);
+            if (is_string($json) && $json !== '') {
+                return $json;
+            }
+        }
+        $json = json_encode($data, $flags);
+        return is_string($json) ? $json : '{}';
+    }
+}
+
+if (!function_exists('hw_room_boot_payload')) {
+    /**
+     * Values the head script needs. Pack and preference are allowlisted.
+     *
+     * @return array{pref:string,day:int,dusk:int,night:int,pack:string,scene:bool,fxLock:bool}
+     */
+    function hw_room_boot_payload() {
+        $bounds = hw_room_time_bounds();
+        $pack = hw_room_pack_current();
+        if (!in_array($pack, ['ember', 'cinder', 'midnight', 'parchment'], true)) {
+            $pack = 'ember';
+        }
+        return [
+            'pref' => hw_room_time_pref(),
+            'day' => (int) $bounds['day'],
+            'dusk' => (int) $bounds['dusk'],
+            'night' => (int) $bounds['night'],
+            'pack' => $pack,
+            'scene' => hw_room_is_scene_request(),
+            'fxLock' => hw_room_qa_query_token('hw_fx', ['off', 'lite', 'full']) !== '',
+        ];
+    }
+}
+
+if (!function_exists('hw_room_boot_script')) {
+    /**
+     * Synchronous head script. Empty when the Room is off.
+     *
+     * It re-resolves auto from the local hour, writes hw_tz, lowers fx to lite
+     * when a heuristic matches, and removes the ivory hub style when the scheme
+     * is dark. It does not call the reader or write reader storage.
+     *
+     * @return string
+     */
+    function hw_room_boot_script() {
+        if (!hw_room_ui_enabled()) {
+            return '';
+        }
+        $json = hw_room_json(hw_room_boot_payload());
+        $js = <<<'JS'
+(function (c) {
+  function run() {
+    var hr = (new Date()).getHours();
+    var pref = c.pref;
+    var time = pref === "day" || pref === "dusk" || pref === "night" ? pref : (hr >= c.day && hr < c.dusk ? "day" : ((hr >= c.dusk && hr < c.night) || (c.day > 0 && hr === c.day - 1) ? "dusk" : "night"));
+    var scheme = c.pack === "ember" && time === "day" ? "light" : "dark";
+    var el = document.documentElement;
+    el.setAttribute("data-hw-scheme", scheme);
+    if (c.scene) { el.setAttribute("data-hw-time", time); } else { el.removeAttribute("data-hw-time"); }
+    if (scheme === "dark") {
+      var ivory = document.getElementById("hw-ivory-hub-canvas");
+      if (ivory && ivory.parentNode) { ivory.parentNode.removeChild(ivory); }
+    }
+    if (!c.fxLock) {
+      var lite = false;
+      try {
+        var m = window.matchMedia;
+        if (m && (m("(prefers-reduced-motion: reduce)").matches || m("(prefers-reduced-transparency: reduce)").matches || m("(prefers-contrast: more)").matches)) { lite = true; }
+        var n = navigator;
+        if ((n.connection && n.connection.saveData) || (typeof n.deviceMemory === "number" && n.deviceMemory <= 2) || (typeof n.hardwareConcurrency === "number" && n.hardwareConcurrency <= 2)) { lite = true; }
+      } catch (err) {}
+      if (lite) { el.setAttribute("data-hw-fx", "lite"); }
+    }
+    try {
+      var tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || "";
+      if (/^[A-Za-z0-9_+\-\/]{1,64}$/.test(tz)) {
+        document.cookie = "hw_tz=" + encodeURIComponent(tz) + ";Path=/;Max-Age=31536000;SameSite=Lax" + (location.protocol === "https:" ? ";Secure" : "");
+      }
+    } catch (err2) {}
+  }
+  run();
+  window.addEventListener("pageshow", function (ev) { if (ev.persisted) { run(); } });
+})(__HW_ROOM_BOOT__);
+JS;
+        $js = str_replace('__HW_ROOM_BOOT__', $json, $js);
+        return "<script id=\"hw-room-boot\">\n" . $js . "</script>\n";
+    }
+}
+
+if (!function_exists('hw_room_print_boot_script')) {
+    /**
+     * Print the boot script at wp_head priority 0, after UiTheme's ivory style.
+     *
+     * @return void
+     */
+    function hw_room_print_boot_script() {
+        $script = hw_room_boot_script();
+        if ($script === '') {
+            return;
+        }
+        echo $script; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Payload is JSON_HEX_* encoded. The script body is static.
+    }
+}
+
 if (!function_exists('hw_room_register_hooks')) {
     /**
      * Register Room stamps. Callbacks no-op while the flag is off.
      *
-     * language_attributes runs at 21, after UiTheme's priority 20, and only appends.
+     * language_attributes runs at 21, after UiTheme's priority 20.
+     * The boot script is wp_head priority 0, registered after UiTheme's ivory
+     * style, so it can remove that style before paint when the scheme is dark.
      *
      * @return void
      */
@@ -490,6 +1051,7 @@ if (!function_exists('hw_room_register_hooks')) {
         add_filter('language_attributes', 'hw_room_language_attributes', 21);
         add_filter('body_class', 'hw_room_body_class');
         add_action('wp_enqueue_scripts', 'hw_room_enqueue_tokens', 11);
+        add_action('wp_head', 'hw_room_print_boot_script', 0);
         add_action('wp_head', 'hw_room_preload_cormorant', 1);
     }
 }

@@ -237,17 +237,18 @@ final class RoomFlagTest extends HearthwriteUnitTestCase {
         $this->assertSame($classes, hw_room_body_class($classes));
         hw_room_enqueue_tokens();
         $this->expectOutputString('');
+        hw_room_print_boot_script();
         hw_room_preload_cormorant();
     }
 
     public function test_flag_on_stamps_html_and_body_without_duplicating(): void {
         $this->boot(['manage_options' => true, 'hw_room' => '1']);
         $this->assertSame(
-            'lang="en-US" data-hw-room="1"',
+            'lang="en-US" data-hw-scheme="dark" data-hw-fx="full" data-hw-room="1"',
             hw_room_language_attributes('lang="en-US"')
         );
         $this->assertSame(
-            'lang="en-US" data-hw-room="1"',
+            'lang="en-US" data-hw-room="1" data-hw-scheme="dark" data-hw-fx="full"',
             hw_room_language_attributes('lang="en-US" data-hw-room="1"')
         );
         $this->assertSame(
@@ -343,6 +344,12 @@ CSS;
         Monkey\Functions\when('is_admin')->justReturn(!empty($state['is_admin']));
         Monkey\Functions\when('wp_doing_ajax')->justReturn(!empty($state['ajax']));
         Monkey\Functions\when('is_user_logged_in')->justReturn(!empty($state['logged_in']));
+        Monkey\Functions\when('is_front_page')->justReturn(false);
+        Monkey\Functions\when('hw_homepage_is_bleed_page')->justReturn(false);
+        Monkey\Functions\when('hw_auth_is_page')->justReturn(false);
+        Monkey\Functions\when('hw_library_is_page')->justReturn(false);
+        Monkey\Functions\when('is_page')->justReturn(false);
+        Monkey\Functions\when('hw_arena_request_is_hub')->justReturn(false);
         Monkey\Functions\when('current_user_can')->alias(static function ($cap) use ($state) {
             return $cap === 'manage_options' && !empty($state['manage_options']);
         });
