@@ -34,12 +34,19 @@ function hw_room_fixtures_argv() {
     return isset($_SERVER['argv']) && is_array($_SERVER['argv']) ? $_SERVER['argv'] : [];
 }
 
+/**
+ * @param string $flag
+ * @return bool
+ */
 function hw_room_fixtures_flag($flag) {
     return in_array($flag, hw_room_fixtures_argv(), true);
 }
 
 /**
  * Local hosts only. Ports are stripped. LAN and production hosts are refused.
+ *
+ * @param string $host
+ * @return bool
  */
 function hw_room_fixtures_host_is_local($host) {
     $host = strtolower(trim((string) $host));
@@ -56,6 +63,9 @@ function hw_room_fixtures_host_is_local($host) {
 /**
  * Empty string means the run may proceed.
  *
+ * @param bool $debug
+ * @param string $host
+ * @param bool $yes
  * @return string
  */
 function hw_room_fixtures_refusal($debug, $host, $yes) {
@@ -95,6 +105,10 @@ function hw_room_fixtures_manifest() {
 /**
  * How many fixture chapters still need creating. A second run with the same
  * count returns 0.
+ *
+ * @param int $have
+ * @param int $want
+ * @return int
  */
 function hw_room_fixtures_chapter_delta($have, $want) {
     $have = (int) $have;
@@ -105,6 +119,9 @@ function hw_room_fixtures_chapter_delta($have, $want) {
     return $want - $have;
 }
 
+/**
+ * @return void
+ */
 function hw_room_fixtures_self_check() {
     $keys = [];
     foreach (hw_room_fixtures_manifest() as $row) {
@@ -162,6 +179,9 @@ function hw_room_fixtures_self_check() {
     fwrite(STDOUT, "hw-room-fixtures self-check ok\n");
 }
 
+/**
+ * @return void
+ */
 function hw_room_fixtures_run() {
 $wp_load = dirname(__DIR__, 2) . '/wp-load.php';
 if (!is_file($wp_load)) {
@@ -251,6 +271,9 @@ fwrite(STDOUT, wp_json_encode($report) . "\n");
 }
 
 /**
+ * @param string $login
+ * @param string $role
+ * @param string $display
  * @return int
  */
 function hw_room_fixtures_user($login, $role, $display) {
@@ -274,7 +297,9 @@ function hw_room_fixtures_user($login, $role, $display) {
 
 /**
  * @param array{key:string,title:string,cover:string} $row
+ * @param int $author_id
  * @param array<string,string> $covers
+ * @return int
  */
 function hw_room_fixtures_upsert_story(array $row, $author_id, array $covers) {
     global $wpdb;
@@ -314,7 +339,10 @@ function hw_room_fixtures_upsert_story(array $row, $author_id, array $covers) {
 }
 
 /**
+ * @param int $story_id
+ * @param string $cover
  * @param array<string,string> $covers
+ * @return void
  */
 function hw_room_fixtures_cover($story_id, $cover, array $covers) {
     $previous = (string) get_post_meta($story_id, '_hw_room_fixture_cover', true);
@@ -355,6 +383,10 @@ function hw_room_fixtures_cover($story_id, $cover, array $covers) {
 }
 
 /**
+ * @param int $story_id
+ * @param string $key
+ * @param int $want
+ * @param int $author_id
  * @param array{created_chapters:int,removed_chapters:int} $report
  * @return array<int,int>
  */
@@ -401,6 +433,12 @@ function hw_room_fixtures_sync_chapters($story_id, $key, $want, $author_id, arra
     return $ids;
 }
 
+/**
+ * @param int $story_id
+ * @param int $reader_id
+ * @param string $reader_key
+ * @return void
+ */
 function hw_room_fixtures_review($story_id, $reader_id, $reader_key) {
     if (!function_exists('hw_review_upsert')) {
         fwrite(STDERR, "Review store is missing.\n");
@@ -423,6 +461,13 @@ function hw_room_fixtures_review($story_id, $reader_id, $reader_key) {
     }
 }
 
+/**
+ * @param int $story_id
+ * @param int $chapter_id
+ * @param int $reader_id
+ * @param string $reader_key
+ * @return void
+ */
 function hw_room_fixtures_progress($story_id, $chapter_id, $reader_id, $reader_key) {
     if ($chapter_id <= 0) {
         return;
@@ -451,6 +496,12 @@ function hw_room_fixtures_progress($story_id, $chapter_id, $reader_id, $reader_k
     }
 }
 
+/**
+ * @param string $reader_key
+ * @param int $story_a
+ * @param int $story_b
+ * @return int
+ */
 function hw_room_fixtures_list($reader_key, $story_a, $story_b) {
     global $wpdb;
     if (!function_exists('hw_table_name')) {
@@ -497,6 +548,8 @@ function hw_room_fixtures_list($reader_key, $story_a, $story_b) {
 }
 
 /**
+ * @param int $author_id
+ * @param int $story_id
  * @return array{id:int,slug:string}
  */
 function hw_room_fixtures_community($author_id, $story_id) {
@@ -516,6 +569,8 @@ function hw_room_fixtures_community($author_id, $story_id) {
 }
 
 /**
+ * @param int $author_id
+ * @param int $reader_id
  * @return array{frame:string,badge:string}
  */
 function hw_room_fixtures_cosmetics($author_id, $reader_id) {
@@ -532,6 +587,11 @@ function hw_room_fixtures_cosmetics($author_id, $reader_id) {
     return ['frame' => 'border-ember-rim', 'badge' => 'badge-spark-reader'];
 }
 
+/**
+ * @param int $user_id
+ * @param string $slug
+ * @return void
+ */
 function hw_room_fixtures_equip($user_id, $slug) {
     $item = hw_cosmetics_get_item_by_slug($slug);
     if (!$item || empty($item['id'])) {
