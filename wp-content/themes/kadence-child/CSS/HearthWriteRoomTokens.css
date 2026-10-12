@@ -1,0 +1,9 @@
+/**
+ * Room page-palette tokens.
+ *
+ * Enqueued as kchw-hw-room-tokens, after kchw-hw-controls, only when
+ * hw_room_ui_enabled() is true. Flag off never requests this file.
+ * P0-08 fills the empty block below. No colour literals belong in this file
+ * until that slice; rules stay under html[data-hw-room="1"].
+ */
+html[data-hw-room="1"]{}

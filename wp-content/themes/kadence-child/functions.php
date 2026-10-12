@@ -284,6 +284,12 @@ if (!function_exists('hw_progression_render_icon')) {
 if (!function_exists('hw_ui_theme_catalog')) {
     kchw_hw_require_child_php('HearthWriteUiTheme.php');
 }
+// Room flag. Loaded on every request, not only when the child-PHP loader flag
+// is on, so the stamps exist even if WPCode never defined them. The guard
+// keeps a later duplicate from fataling. Flag off is a no-op inside the module.
+if (!function_exists('hw_room_ui_enabled')) {
+    kchw_hw_require_child_php('HearthWriteRoom.php');
+}
 if (!function_exists('hw_cosmetic_packs_catalog')) {
     kchw_hw_require_child_php('HearthWriteCosmeticPacks.php');
 }
