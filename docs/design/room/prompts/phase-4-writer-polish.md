@@ -1,3 +1,5 @@
+> **Superseded where it conflicts — see [IMPLEMENTATION-PLAN](../IMPLEMENTATION-PLAN.md).**
+
 # Phase 4 — Writer tools and polish
 
 Paste this file once per slice. One PR per page or per cleanup (§8.5). Architecture §8.3. §9.2 supplies the page template. The flag-default and legacy-cleanup work is §8.5 P4-last, which has no separate §9 prompt.

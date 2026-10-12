@@ -1,3 +1,5 @@
+> **Superseded where it conflicts — see [IMPLEMENTATION-PLAN](../IMPLEMENTATION-PLAN.md).**
+
 # Phase 5 — Optional
 
 Architecture §8.3 marks this phase out of scope. §9 has no implementation prompt for it. Do not start it from this handoff.

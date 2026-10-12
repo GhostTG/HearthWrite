@@ -2,8 +2,8 @@
 
 This is the live tracker for [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md). The plan holds the order of work and the slice definitions; this file holds where each slice stands.
 
-**Last updated:** 2026-10-11 · planning pass (nothing implemented, nothing committed)
-**Phase:** Planning done; waiting on Tre's answers to O1, D1, D2, D5 and D6 before Phase 0 starts.
+**Last updated:** 2026-10-12 · P0-02 doc corrections. O1, D1, D2, D5 and D6 accepted. O2, O3, D3 and D4 stay open.
+**Phase:** Phase 0 in progress (P0-02). The bundle, plan and Room rules landed in #123.
 
 ---
 
@@ -43,7 +43,7 @@ This is the live tracker for [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md). T
 | Phase | Slices | Gate | Status | Tre sign-off |
 |---|---|---|---|---|
 | Planning | — | plan reviewed | Draft ready for Tre | — |
-| 0 Foundations | 16 | G-P0 | Not started | — |
+| 0 Foundations | 16 | G-P0 | P0-02 in progress | — |
 | 1A Shared kit and asset sets | 16 | G-P1A | Not started | — |
 | 1B Flagship pages | 19 | G-P1B | Not started | — |
 | 2 Discovery and library | 9 | G-P2 | Not started | — |
@@ -120,6 +120,11 @@ Full conditions are in plan §3 (each phase header) and §7.2.
 | 2026-10-11 | Home shelf rows 2–3 render lazily, using the cheaper cover tier. |
 | 2026-10-11 | Four packs from day one. The Lamp control is Auto / Day / Dusk / Night. Non-scene pages collapse to Day and Dark. |
 | 2026-10-11 | Shelf detail: hover-light plus a click preview modal, as a bottom sheet on phones. Follow, not Like (Share stays). No first-lines strip. |
+| 2026-10-12 | **O1.** Dark launch (option A): the flag stays off, slices merge to `develop` and are verified on XAMPP, then promote with `HW_ROOM_UI` undefined. LAN smoke (option C) for earlier catches. Only Tre flips the flag. |
+| 2026-10-12 | **D1.** Cinder is its own pack only under the Room. The legacy sanitizer still folds `cinder` into Ember dark, so flag-off is unchanged. Under the Room, Ember is light by Day and dark at Dusk and Night. Cinder, Midnight and Parchment are always dark; their light twins appear only with the flag off. |
+| 2026-10-12 | **D2.** Lamp transport is an optional `room_time` field (`auto`, `day`, `dusk`, `night`) on the existing `hw_ui_theme_save` action, plus a `room_time` key on its response. Store it in `hw_room_time` user meta; guests use a cookie. The nonce is unchanged. |
+| 2026-10-12 | **D5.** Cap the chroma of hues 280–330° (OKLCH C ≤ 0.04), including cover tints, so they read as grey-mauve. Swap the moon glow (`#cdb8ff`) for a cool-neutral token. |
+| 2026-10-12 | **D6.** `budgets.json` is authoritative for scenes. Three Cormorant Garamond faces (500, 600, Italic 400) load only when the Room flag is on: Latin preloaded, Latin-Ext via `unicode-range`. |
 
 ### Awaiting Tre
 
@@ -127,12 +132,8 @@ Plan §9.2 has the details and alternatives for each.
 
 | # | Decision | Planner recommendation | Blocks | Answer | Date |
 |---|---|---|---|---|---|
-| D1 | Pack and scheme mapping under the Room | Room-only Cinder un-fold; under the Room, Cinder, Midnight and Parchment are always dark | P0-06, P0-08, P0-13 | | |
-| D2 | Lamp transport | Optional `room_time` on `hw_ui_theme_save`, stored in `hw_room_time` meta or a cookie | P0-07 | | |
 | D3 | Preview state fields | Additive `following`, `status`, `chapter_count` and `progress` on the spine-detail response | P1B-13 | | |
 | D4 | Procedural cover delivery | `hw_room_cover_url()` replaces `via.placeholder.com` on Room surfaces | P1A-13 | | |
-| D5 | Purple: cover tints and the `#cdb8ff` moon glow | Cap the chroma of hues 280–330°; swap the moon glow for a cool-neutral token | P0-01, P0-11, P1A-14 | | |
-| D6 | Byte budgets | `budgets.json` is authoritative; 3 Cormorant faces, Latin preloaded, Latin-Ext via `unicode-range` | P0-04, P0-15, P1A-14 | | |
 | D7 | Effects control | None user-facing; `data-hw-fx` set automatically (the default applies unless Tre objects) | P0-07, P4-16 | | |
 | D8 | Share handler JS | A ~30-line delegated handler in StoryFrontendJS (the default applies unless Tre objects) | P1B-03 | | |
 | D9 | Preview scope | Every Home shelf or rail that opens a story; HiddenGems keeps its panel (the default applies unless Tre objects) | P1B-13 | | |
@@ -143,7 +144,7 @@ Plan §9.2 has the details and alternatives for each.
 
 | # | Item | Planner proposal (plan §9.1) | Blocks | Status |
 |---|---|---|---|---|
-| O1 | Live Deploy Droplet target, and who flips the flag | Option A (dark launch) plus option C (LAN smoke); only Tre flips the flag | "Smoked" states; ramp L1–L3 | Open |
+| O1 | Live Deploy Droplet target, and who flips the flag | Option A (dark launch, flag off) plus option C (LAN smoke); only Tre flips the flag | "Smoked" states; ramp L1–L3 | Accepted 2026-10-12 |
 | O2 | Order of the missing mockups | Reader → Login → Explore → Collections → Library → Weekly Prompt → Profile → Communities → Shop → Studio shell → Story Manager / Focus → Settings › Appearance | every slice marked [O2] | Open |
 | O3 | Tre's final visual sign-off on Home v2, plus the story Day drafts and the compact-bar mockup | Home v2 before P1A-14; the story items before P1B-07 | P1A-14, P1B-07, P1B-08, P1B-11 | Open |
 
@@ -158,17 +159,17 @@ The columns:
 
 | ID | Slice | Depends on | Needs | Runner | Status | PR | Evidence | Smoked |
 |---|---|---|---|---|---|---|---|---|
-| P0-01 | Precedence and Room-rule amendment | — | D5 | A local / Tre | Needs Tre (D5) | | | |
-| P0-02 | Bundle docs and doc corrections | — | — | C local / B | Ready | | | |
+| P0-01 | Precedence and Room-rule amendment | — | — | A local / Tre | Ready | | | |
+| P0-02 | Bundle docs and doc corrections | — | — | C local / B | In PR #125 | https://github.com/GhostTG/HearthWrite/pull/125 | Docs-only; README links 52/52; no code | |
 | P0-03 | Live-copy and environment audit | — | — | C local + Tre / Tre | Ready | | | |
-| P0-04 | Cormorant Garamond fonts | — | D6 | C cloud / B | Needs Tre (D6) | | | |
+| P0-04 | Cormorant Garamond fonts | — | — | C cloud / B | Ready | | | |
 | P0-05 | Room flag core | — | — | B cloud / B | Ready | | | |
-| P0-06 | Time, scheme and pack boot | P0-05 | D1 | B cloud / A | Waiting | | | |
-| P0-07 | Lamp control and nav switch | P0-06 | D2 | B cloud / B | Waiting | | | |
-| P0-08 | Page palette tokens `--hw-pg-*` | P0-01, P0-05 | D1 | B cloud / A | Waiting | | | |
+| P0-06 | Time, scheme and pack boot | P0-05 | — | B cloud / A | Waiting | | | |
+| P0-07 | Lamp control and nav switch | P0-06 | — | B cloud / B | Waiting | | | |
+| P0-08 | Page palette tokens `--hw-pg-*` | P0-01, P0-05 | — | B cloud / A | Waiting | | | |
 | P0-09 | Pipeline rehome and portability | P0-02 | — | B cloud / B | Waiting | | | |
 | P0-10 | Scene tokens into dist | P0-06, P0-09 | — | B cloud / B | Waiting | | | |
-| P0-11 | Cover palette algorithm and fixtures | — | D5 | B cloud / A | Needs Tre (D5) | | | |
+| P0-11 | Cover palette algorithm and fixtures | — | — | B cloud / A | Ready | | | |
 | P0-12 | Cover palette hooks and backfill | P0-11 | — | B cloud / B | Waiting | | | |
 | P0-13 | Matrix harness core | P0-06 | — | B cloud / B | Waiting | | | |
 | P0-14 | Probes and fixtures | P0-13 | — | B cloud / B | Waiting | | | |
@@ -273,6 +274,7 @@ There is one row per implementation, verification or review run. The orchestrato
 | Date | Slice | Role | Tier | Runs | Fix round | Escalated? | Notes |
 |---|---|---|---|---|---|---|---|
 | 2026-10-11 | — | planning | A | 1 | — | — | IMPLEMENTATION-PLAN, PROGRESS, README and three Room rules drafted; nothing committed |
+| 2026-10-12 | P0-02 | implementer | C | 1 | — | — | Doc corrections and the accepted O1/D1/D2/D5/D6 record. Draft PR #125. Bundle, plan and rules were already on develop (#123). |
 
 ---
 

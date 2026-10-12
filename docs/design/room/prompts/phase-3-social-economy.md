@@ -1,3 +1,5 @@
+> **Superseded where it conflicts — see [IMPLEMENTATION-PLAN](../IMPLEMENTATION-PLAN.md).**
+
 # Phase 3 — Social and economy
 
 Paste this file once per page. One PR per page (§8.5, §9.2 "P2 / P3 / P4 pages"). Architecture §8.3. Cosmetics regression suite stays green (§8.6).

@@ -1,3 +1,5 @@
+> **Superseded where it conflicts — see [IMPLEMENTATION-PLAN](../IMPLEMENTATION-PLAN.md).**
+
 # Review prompt
 
 Paste after any Room PR. Source: architecture §9.2. Brief path updated to this repo.

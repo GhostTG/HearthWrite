@@ -52,7 +52,7 @@ All 1440px unless noted. Example content, dark scheme (ember), teal story palett
 | **Day (ivory) — phone, 390 @2x** (draft) | [story-v3A-day-phone.jpg](assets/story-v3A/story-v3A-day-phone.jpg) |
 | Same page in teal / crimson / violet | [story-v3-theme-variants.jpg](assets/story-v3A/story-v3-theme-variants.jpg) |
 
-Source (HTML/CSS/Python recipe) is in `assets/story-v3A/src/` (see §13).
+The JPG mockups are in `assets/story-v3A/`. `assets/story-v3A/src/` is not in the repo; generators that shipped are in `assets/pipeline/` (plan §9.5 #38). §13 is the old recipe, kept as history.
 
 **Known gaps in the mockups (do not read them as spec)**
 - The Day (ivory) variant is mocked **for the Chapters tab and the phone only** (draft, teal story; needs Tre's sign-off). The other five tabs in Day follow the same token swap (§4.4) and are not separately mocked.
@@ -92,7 +92,7 @@ Vertical rhythm: 8px base, section gaps 64/72px desktop, 48px tablet, 40px phone
 - Six tabs in this order (existing panel keys): **Chapters** (default, shows chapter count), Overview, Stats, Reviews (count), Art (count), Community (count). Counts are quiet 11px numerals. A tab with a disabled feature (`hw_story_art_tab_enabled` false) is not rendered.
 - Style: caps UI sans 12px +.16em; inactive faint, active `--hw-pg-text` with a 2px `--hw-pg-accent` underline sitting on the bottom hairline. No pills, no boxes, no icons.
 - Right cluster: `Share` (text) and `Follow` (accent text; becomes `Following` + check state). These are the existing hero actions, not new endpoints.
-- **Sticky**: `position: sticky; top: var(--hw-nav-h)` **[VERIFY nav height token / admin-bar offset]**. At rest it is transparent. Once stuck (IntersectionObserver on a 1px sentinel above it, **not** a scroll listener) it gets `background: rgba(var(--hw-pg-bg-rgb), .88)` + `backdrop-filter: blur(12px) saturate(1.1)`; with `prefers-reduced-transparency`, `prefers-contrast: more` or no `backdrop-filter` support it is solid `--hw-pg-bg`. Bottom hairline stays.
+- **Sticky**: `position: sticky; top: var(--hw-global-nav-h)` (68, 64 or 56 px). **[VERIFY admin-bar offset]**. At rest it is transparent. Once stuck (IntersectionObserver on a 1px sentinel above it, **not** a scroll listener) it gets `background: rgba(var(--hw-pg-bg-rgb), .88)` + `backdrop-filter: blur(12px) saturate(1.1)`; with `prefers-reduced-transparency`, `prefers-contrast: more` or no `backdrop-filter` support it is solid `--hw-pg-bg`. Bottom hairline stays.
 - **Hero on every tab; compact sticky bar on scroll only.** The full hero renders above all six tabs and nothing about it changes when the tab changes. The only condensing is the **compact sticky bar** (§3.2a) that appears once the hero has scrolled away. **Decided by Tre, Oct 11.**
 - Keyboard: this is a `role="tablist"` pattern (§7).
 - Switching tabs: toggle `is-active` on the matching `section.hw-tab-panel[data-panel]` (existing); update `location.hash`; if the tab nav is stuck, scroll the panel top to just under it (`scroll-margin-top`), otherwise do not scroll.
@@ -148,11 +148,11 @@ Once the hero has scrolled away, the stuck tab bar gains the story's identity an
 | Aspect | Spec |
 |---|---|
 | **What it is** | The existing stuck tab bar with two extra clusters: left = cover thumbnail + title; right = the Continue button (replaces `Share` / `Follow` while the bar is compact). The six tabs stay in the middle. One bar, not a second bar. |
-| **Appear threshold** | When the hero's **action row** (the Continue / Add to shelf row) has fully left the viewport above the sticky offset (`top: var(--hw-nav-h)`). One IntersectionObserver on the action row (`rootMargin: calc(-1 * var(--hw-nav-h)) 0px 0px 0px`, threshold 0); `isIntersecting === false` and the row is above the viewport ⇒ compact. Never a scroll listener. It appears exactly when the hero's own Continue is no longer visible, so there is never a duplicate Continue on screen. |
+| **Appear threshold** | When the hero's **action row** (the Continue / Add to shelf row) has fully left the viewport above the sticky offset (`top: var(--hw-global-nav-h)`). One IntersectionObserver on the action row (`rootMargin: calc(-1 * var(--hw-global-nav-h)) 0px 0px 0px`, threshold 0); `isIntersecting === false` and the row is above the viewport ⇒ compact. Never a scroll listener. It appears exactly when the hero's own Continue is no longer visible, so there is never a duplicate Continue on screen. |
 | **Disappear** | As soon as the action row intersects again (scrolling back up). No hysteresis needed (the observer fires once per crossing). |
 | **Height** | **64px, identical to the tab bar at rest**, so nothing shifts when it appears (CLS 0). Cover thumbnail 28×42px (2:3, 3px radius, hairline ring); title Cormorant 20px/500, one line, ellipsis, max-width 320px; Continue pill 40px high (min 150px), accent fill, label `Continue · Ch. 7` / `Start reading` / `Read again`. |
 | **Transition** | Opacity 0→1 and 4px translateY, 160ms `--hw-ease-out`, with the stuck background. Under `prefers-reduced-motion` it appears instantly with no movement. |
-| **Rendering** | Server-rendered once, inside the tab bar, with `hidden` + `inert` while the hero is visible; the observer toggles a class and removes `hidden`/`inert`. The Continue button reuses the hero's `data-hw-action="continue"` contract and handler (same href/progress logic); do not duplicate nonces or ids (use a class, not the hero button's `id`). |
+| **Rendering** | Server-rendered once, inside the tab bar, with `hidden` + `inert` while the hero is visible; the observer toggles a class and removes `hidden`/`inert`. Continue is the hero's existing anchor, `a.hw-primary-btn` inside `.hw-action-row` (`HearthWriteStoryHeroRender.php`). Restyle that anchor; reuse its href and progress logic. It is not a `data-hw-action="continue"` control. Do not duplicate nonces or ids (use a class, not the hero anchor's `id`). |
 | **Content states** | No progress → `Start reading` (chapter 1). Complete → `Read again`. No chapters published → no Continue; thumbnail + title only. No cover → the placeholder cover at thumbnail size. Long titles ellipsise (full title in `title`). Locked/early-access chapters never become the target. |
 | **A11y** | Thumbnail `alt=""` (decorative; the title is adjacent). Title is plain text in a `span`, **not** a heading (the page has one `h1`). The cluster is not focusable; only the Continue button is, with the accessible name `Continue reading {title}, chapter 7` (or `Start reading {title}`). While hidden it is `inert`/`aria-hidden` so it is not in the tab order or the accessibility tree. Appearing does **not** move focus and is **not** announced (no live region). Contrast: same tokens as the hero (title ≥ 7:1, Continue label on accent ≥ 4.5:1, accent ≥ 4.5:1 on the stuck bar background, probed on all 5 backgrounds). Focus ring as elsewhere. Pointer target ≥ 40px (desktop), 44px (touch). |
 | **Responsive** | ≥ 1100px: thumbnail + title + tabs + Continue. 721–1099px: thumbnail only (title hidden), tabs scroll if they do not fit, Continue shows the short label. |
@@ -346,7 +346,7 @@ All under `wp-content/themes/kadence-child/` unless noted. Production may run PH
 | Controls | `CSS/HearthWriteControls.css` (`.hw-btn`, `.hw-chip`, `.hw-tabs`, `.hw-badge`) | Do **not** fork. Story tab nav restyle is scoped `.hw-story-page--room .hw-tabs`; the shared kit changes belong to Phase 1 (S1.3). |
 | Art tab | `PHP/HearthWriteStoryArt.php` (`hw_story_art_render_tab`) | Markup for columns masonry; keep AJAX + moderation; no new endpoints. |
 | Community tab | `hw_community_render_topics_panel()` | Restyle rows; data unchanged. |
-| Reviews | `PHP/HearthWriteReviewStore.php`, `hw_hero_get_reviews` | Markup only; keep the 10-item cap + load more. |
+| Reviews | `PHP/HearthWriteReviewStore.php` (`hw_review_cards()`, called from `HearthWriteStoryHeroRender.php`) | Markup only; keep the 10-item cap + load more. `hw_hero_get_reviews()` does not exist. |
 | Chapter list | `hw_hero_get_chapters`, `HearthWriteStoryStructure.php` (volumes/arcs) | Markup only; one state class per row (`is-read/is-current/is-locked`). |
 | Boost / trust / ads mocks | `HearthWriteStoryBoost.css`, `HearthWriteStoryTrust.css`, `HearthWriteStoryAdsMock.css` | Not restyled in this spec; check they don't break on `--room` (no external ads in the story chrome per ad rules). |
 | Docs to update when shipped | `docs/story-page-system.md`, `docs/css-system.md`, `docs/frontend-catalog.md` | Replace "Quiet Stage / dye-void" prose with this spec's structure; add `--hw-pg-*` token group. |
@@ -415,6 +415,8 @@ All under `wp-content/themes/kadence-child/` unless noted. Production may run PH
 1. The compact sticky bar and the phone bottom bar with thumbnail are not mocked yet; add them to the next story mockup pass.
 
 ## 13. Lightweight mockup build recipe (for future mockups)
+
+The paths in this section (`assets/story-v3A/src/`, `day.py`, `build.py`) are not in the repo. Generators that shipped are in `assets/pipeline/` (plan §9.5 #38). The steps below are the old recipe, kept as history.
 
 Goal: a believable mockup in minutes, with no heavy generator pipeline.
 

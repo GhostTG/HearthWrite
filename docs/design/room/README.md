@@ -2,14 +2,14 @@
 
 The Room is the Oct 11 HearthWrite redesign. It ships behind a flag, one small PR per slice. With the flag off, nothing changes for anyone.
 
-**Status (2026-10-11):** the implementation plan is drafted and waiting for Tre's review. Phase 0 hasn't started. Live status is in [PROGRESS.md](PROGRESS.md).
+**Status (2026-10-12):** O1, D1, D2, D5 and D6 are accepted. O2, O3, D3 and D4 stay open. Live status is in [PROGRESS.md](PROGRESS.md).
 
 ## Start here
 
 - **Tre:**
   1. Read [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md) §0 (one page).
   2. Read §9.1–§9.2 (open items and decisions).
-  3. Answer O1, D1, D2, D5 and D6 before week 1.
+  3. O1, D1, D2, D5 and D6 were accepted on 2026-10-12. O2, O3, D3 and D4 are still open.
 - **Orchestrator:** paste plan §5.1 into a new chat. It reads PROGRESS.md and picks the next ready slice.
 - **Agent working one slice:** read only that slice's block in plan §3 and the inputs it lists. The Room rules below attach automatically by glob, or you can @-mention them.
 
@@ -18,7 +18,7 @@ The Room is the Oct 11 HearthWrite redesign. It ships behind a flag, one small P
 | Phase | Slices | Status | Gate |
 |---|---|---|---|
 | Planning | — | Draft ready for Tre | plan reviewed |
-| 0 Foundations | 16 | Not started | G-P0 |
+| 0 Foundations | 16 | P0-02 in progress | G-P0 |
 | 1A Shared kit and asset sets | 16 | Not started | G-P1A |
 | 1B Flagship pages (story, reader, home, auth, 404) | 19 | Not started | G-P1B |
 | 2 Discovery and library | 9 | Not started | G-P2 |
@@ -62,23 +62,23 @@ A page is **Done** when all of its slices are merged and Tre has smoked it on a 
 |---|---|---|
 | [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md) | Order of work: 105 slices, routing, prompts, verification, release, rollback, risks, contradictions | **Current** |
 | [PROGRESS.md](PROGRESS.md) | Live tracker: slice status, environment, decisions, open items, run and smoke logs | **Current** |
-| [STORY-PAGE-SPEC.md](STORY-PAGE-SPEC.md) | Story page (R1) spec, matching the v3A mockups | **Current**. P0-02 corrects a few names (plan §9.5 #9, #11, #12). |
+| [STORY-PAGE-SPEC.md](STORY-PAGE-SPEC.md) | Story page (R1) spec, matching the v3A mockups | **Current**. P0-02 corrected the names in plan §9.5 #9, #11 and #12. |
 | [SHELF-DETAIL-OPTIONS.md](SHELF-DETAIL-OPTIONS.md) | Shelf interaction: hover-light plus a click preview modal | **Current** (locked) |
-| [ROLLOUT-CHECKLIST.md](ROLLOUT-CHECKLIST.md) | Checklist IDs (G0, S1, A, R, C), per-page "what changes", the DoD in §5 | **Current**. The plan maps every ID to slices. P0-02 fixes stale lines (§9.5). |
-| [ASSET-PIPELINE.md](ASSET-PIPELINE.md) | Asset tiers T0–T3, budgets, the generator pipeline, `color-mix()` degradation (§9) | **Current**. Its raster limits are corrected to 1 prop, ≤ 40 KB, in P0-02. |
-| [HEARTHWRITE-DESIGN-ARCHITECTURE.md](HEARTHWRITE-DESIGN-ARCHITECTURE.md) | Design architecture | **Current** from the Oct 11 revision. Older sections are **Reference**. The §5.6 budgets wait on D6. |
+| [ROLLOUT-CHECKLIST.md](ROLLOUT-CHECKLIST.md) | Checklist IDs (G0, S1, A, R, C), per-page "what changes", the DoD in §5 | **Current**. The plan maps every ID to slices. P0-02 corrected the stale lines (§9.5). |
+| [ASSET-PIPELINE.md](ASSET-PIPELINE.md) | Asset tiers T0–T3, budgets, the generator pipeline, `color-mix()` degradation (§9) | **Current**. Raster limit is 1 prop, ≤ 40 KB per page. |
+| [HEARTHWRITE-DESIGN-ARCHITECTURE.md](HEARTHWRITE-DESIGN-ARCHITECTURE.md) | Design architecture | **Current** from the Oct 11 revision. Older sections are **Reference**. §5.6 carries the D6 note (accepted 2026-10-12). |
 | [HANDOFF-TO-CODE-N-DEV.md](HANDOFF-TO-CODE-N-DEV.md) | The Oct 11 handoff letter and reading order | Reference |
 | [PLANNING-BRIEF.md](PLANNING-BRIEF.md) | The brief that produced the plan | Reference |
 | [PAGE-REDESIGN-PLAN.md](PAGE-REDESIGN-PLAN.md) | The earlier page-by-page plan | **Superseded** where it conflicts with the plan |
 | [prompts/](prompts/) | The earlier per-phase prompts (`00-master`, `phase-0` … `phase-5`, `review`) | **Superseded**. Use plan §5. |
 | [assets/pipeline/](assets/pipeline/) | Python, Blender and shell generators; `budgets.json`; QA scripts | **Current**. P0-09 moves it to `design/assets/pipeline/`. It needs Python ≥ 3.12 until then. |
-| [assets/pipeline/templates/](assets/pipeline/templates/) | ASSET-SET-BRIEF, PAGE-IMPLEMENTATION-PROMPT, REVIEW-CHECKLIST | ASSET-SET-BRIEF is Current. PAGE-IMPLEMENTATION-PROMPT is superseded by plan §5.2. REVIEW-CHECKLIST is Current once P0-02 fixes its raster limit. |
+| [assets/pipeline/templates/](assets/pipeline/templates/) | ASSET-SET-BRIEF, PAGE-IMPLEMENTATION-PROMPT, REVIEW-CHECKLIST | ASSET-SET-BRIEF is Current. PAGE-IMPLEMENTATION-PROMPT is superseded by plan §5.2. REVIEW-CHECKLIST is Current (raster limit corrected). |
 | [assets/home/](assets/home/) | Home v2 mockups (day, dusk, night, packs, phone, dusk without Blender), modal and hover studies, shelf-detail A/B/C | **Current**. Waiting on Tre's final sign-off (O3). |
 | [assets/story-v3A/](assets/story-v3A/) | Story v3A mockups: tabs, day, phone, theme variants | **Current** (locked) |
 | `assets/pages-*.jpg` | Early concepts for Collections, Explore, Login and Weekly Prompt, plus a phone Flyleaf sheet | Reference. These are not approved mockups (O2). The Flyleaf sheet is superseded. |
 | `assets/round2-*.jpg`, `assets/shelf-card-*.jpg` | Round-2 geometry studies and the Pull & bookplate shelf cards | **Superseded** by the Oct 11 direction |
 | [assets/snippets/](assets/snippets/) | CSS and Python reference snippets | Reference. `book3d-pull.css`, `bookplate.css` and `flyleaf.css` are **superseded**. |
-| [assets/README.md](assets/README.md), [assets/README-bundle.md](assets/README-bundle.md) | Asset notes | Reference. P0-02 fixes their `.png` → `.jpg` links. |
+| [assets/README.md](assets/README.md), [assets/README-bundle.md](assets/README-bundle.md) | Asset notes | Reference. JPG links restored in P0-02. |
 
 ## Rules
 
@@ -96,10 +96,10 @@ The three Room rules are subordinate to every always-on rule. When a Room rule a
 
 - **Locked decisions:** plan §1, and PROGRESS.md › Decisions log.
 - **Open items from Tre (O1–O3):** plan §9.1.
-  - O1: live Deploy Droplet target, and who flips the flag
-  - O2: order of the missing mockups
-  - O3: final visual sign-off on Home v2
-- **New decisions (D1–D9):** plan §9.2. D1, D2, D5 and D6 are needed before week 1.
+  - O1: accepted 2026-10-12 — dark launch, flag off, LAN smoke, only Tre flips the flag
+  - O2: order of the missing mockups (open)
+  - O3: final visual sign-off on Home v2 (open)
+- **New decisions (D1–D9):** plan §9.2. D1, D2, D5 and D6 were accepted on 2026-10-12. D3 and D4 stay open. D7–D9 keep their defaults unless Tre objects.
 - **Contradictions between the docs and the tree:** plan §9.5 (53 items).
 
 ## Working a slice (summary)

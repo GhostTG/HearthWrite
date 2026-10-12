@@ -1,3 +1,5 @@
+> **Superseded where it conflicts — see [IMPLEMENTATION-PLAN](IMPLEMENTATION-PLAN.md).**
+
 # HearthWrite — Page-by-page redesign plan ("The Room")
 
 Companion to `HEARTHWRITE-DESIGN-ARCHITECTURE.md` (the build brief). Written 2026-10-10. Same constraints: CSS/SVG/geometric only (no generated or commissioned art), static-first/motion-ready, Wisps-only economy, Weekly Prompt hourglass is a small background prop (top-right, scaled down, out of flow) that never sits behind text, `develop` is trunk, genuine page redesigns grounded in peer patterns (not regression cleanup).
@@ -6,7 +8,7 @@ Companion to `HEARTHWRITE-DESIGN-ARCHITECTURE.md` (the build brief). Written 202
 
 **Precedent Tre flagged:** adopting the Room direction means *every* page is redesigned. This plan prices that honestly: 17 page types, **2 XL, 7 L, 7 M, 1 S** of work, most of it cheap *after* Phase 0 because every page reuses the same 7 object types.
 
-**Shelf card decision (SUPERSEDED Oct 11 by the locked hover-light + click preview modal, see `SHELF-DETAIL-OPTIONS.md`):** the shelf reveal is **A "Pull & bookplate"** (book pulls forward in 3D, paper bookplate hangs under the rail; on touch it opens a Flyleaf bottom sheet). Not the sideways-expanding card. See `assets/shelf-card-hero.png`, `assets/shelf-card-compare.png`.
+**Shelf card decision (SUPERSEDED Oct 11 by the locked hover-light + click preview modal, see `SHELF-DETAIL-OPTIONS.md`):** the shelf reveal is **A "Pull & bookplate"** (book pulls forward in 3D, paper bookplate hangs under the rail; on touch it opens a Flyleaf bottom sheet). Not the sideways-expanding card. See `assets/shelf-card-hero.jpg`, `assets/shelf-card-compare.jpg`.
 
 **Open decisions before Phase 1** (details in the architecture doc §0.2): (1) Ember ivory default vs dark Room (proposed: ember pack keeps ivory by day, uses its existing dark scheme at dusk/night); (2) paper/bookplate objects vs the "no parchment chrome" rule (proposed: allowed as scene objects, flat and straight-edged); (3) new italic font (Cormorant) vs Lora italic; (4) per-story Mood field.
 
@@ -41,7 +43,7 @@ Companion to `HEARTHWRITE-DESIGN-ARCHITECTURE.md` (the build brief). Written 202
 ## Page specs
 
 #### Home — **scene KEPT (Tre, Oct 11)**; Atmosphere = `scene`
-- **Mock-up:** **`assets/home/home-day.jpg`** (Day, draft, current: room scene kept, fades into shelves, Pull & bookplate reveal) · older Dusk: `assets/round2-home-room-geo.png (+ round2-home-phone-geo.png)` (its shelf mockup shows the rejected sideways card). **Status: draft day only; needs dusk/night versions and Tre sign-off.**
+- **Mock-up:** **`assets/home/home-day.jpg`** (Day, draft, current: room scene kept, fades into shelves, Pull & bookplate reveal) · older Dusk: `assets/round2-home-room-geo.jpg (+ round2-home-phone-geo.jpg)` (its shelf mockup shows the rejected sideways card). **Status: draft day only; needs dusk/night versions and Tre sign-off.**
 - **Route / files:** / (React island `home`, `HomeApp.tsx` Evening Desk)
 - **Room / metaphor:** **The Room** — a lit hearth room. Continue-reading book on the desk, streak coals in the fireplace, Weekly Prompt note pinned by the hourglass, discovery rails are shelves on the wall.
 - **Layout concept:** Hero = layered SVG room (RoomScene, 5 layers) filling the first viewport under the frosted nav; greeting + one primary action over the dark zone of the wall. Below the fold, rails become wall-mounted shelves (Shelf + Book + ShelfReveal) separated by wall wash, not cards-on-canvas. Order: Room → Popular shelf → Hidden gems shelf → Genre drawers (existing `GenreDrawers`, re-skinned as a drawer cabinet) → Latest updates (ledger list) → Community CTA (chairs around hearth Plaque) → footer mantel.
@@ -61,7 +63,7 @@ Companion to `HEARTHWRITE-DESIGN-ARCHITECTURE.md` (the build brief). Written 202
   - [ ] Existing REST contract `hw/v1/home` unchanged.
 
 #### Explore
-- **Mock-up:** `assets/pages-explore.png`
+- **Mock-up:** `assets/pages-explore.jpg`
 - **Route / files:** /explore/ (island `explore`, `ExploreApp.tsx`)
 - **Room / metaphor:** **The Library Stacks** — tall bookcases in aisles; filters are the aisle signs and a brass catalog drawer.
 - **Layout concept:** Left/top: aisle-sign filter rail (genre, status, length, sort) styled as a brass plaque row + a card-catalog drawer for advanced filters (replaces modal). Results: fluid grid of Books on continuous shelves (rows separated by rails, auto-fill columns via `--hw-card-min`). Result count and sort sit on a shelf-end label. Pagination = "next stack" bookmark ribbon.
@@ -79,7 +81,7 @@ Companion to `HEARTHWRITE-DESIGN-ARCHITECTURE.md` (the build brief). Written 202
   - [ ] Axe: no critical violations; focus ring visible on every interactive book.
 
 #### Collections
-- **Mock-up:** `assets/pages-collections.png`
+- **Mock-up:** `assets/pages-collections.jpg`
 - **Route / files:** /collections/ (island `collections`; archive `/collections/{slug}/` stays PHP)
 - **Room / metaphor:** **The Curator's Hall** — display cases and a brass ranking board.
 - **Layout concept:** Want-to-Read coverflow -> glass display case row with the lamp spotlight (reuse lift concept B sparingly here as the one editorial exception). Best Story -> large case with Flyleaf-style jacket text. Popular ranks 1-16 -> brass numbered plaques on a long shelf. Genre spotlight -> tabbed drawer fronts. Shelves (Consistently Updated, Trending, Hidden gems, Critically acclaimed) -> four labeled shelves.
@@ -106,7 +108,7 @@ Companion to `HEARTHWRITE-DESIGN-ARCHITECTURE.md` (the build brief). Written 202
 - **Acceptance:** see STORY-PAGE-SPEC §10.
 
 #### Reader (+ distraction-free)
-- **Mock-up:** `assets/round2-reader-geo-opening.png, round2-reader-geo-body.png`
+- **Mock-up:** `assets/round2-reader-geo-opening.jpg, round2-reader-geo-body.jpg`
 - **Route / files:** `singular chapter` (PHP `HearthWriteChapterReaderRender.php`/`HearthWriteChapterReader.css/js`)
 - **Room / metaphor:** **The Page** — night reading; the lamp narrows to the page.
 - **Layout concept:** Title-page opener per chapter (chapter label, display title, ornament divider, drop-cap first paragraph). Prose column on `--hw-measure` with reader prefs (font scale, line height, width) unchanged. Chrome = one frosted pill (progress, TOC, settings) that appears on scroll-up; slim progress thread at the very top. Mood chip bottom-center (author-chosen ambience, optional). Distraction-free: pill reduced to a single X (already shipped #121), appears only on scroll-up.
@@ -124,7 +126,7 @@ Companion to `HEARTHWRITE-DESIGN-ARCHITECTURE.md` (the build brief). Written 202
   - [ ] Reading column contrast >= 7:1 for body text in all reader themes.
 
 #### Weekly Prompt (hub / write / leaderboard / archive)
-- **Mock-up:** `assets/pages-weekly-prompt.png`
+- **Mock-up:** `assets/pages-weekly-prompt.jpg`
 - **Route / files:** `/writing-arena/` (PHP `HearthWriteArenaRender.php`, CSS `HearthWriteArena.css`)
 - **Room / metaphor:** **The Writing Desk** — a desk by the window; the hourglass is a background prop that never sits behind text.
 - **Layout concept:** Hub: desk scene at top (window, hourglass at far right on the desk edge, pinned PaperNote with prompt text in the clear zone). Below: sections as desk-drawer panels — Write (paper sheet editor), Entries (stack of Notes), Leaderboard (brass plaques on the mantel), Archive (card-catalog drawers by week). Write: full-width paper sheet with lamp pool; timer shown as the hourglass (decorative) plus text countdown.
@@ -239,7 +241,7 @@ Companion to `HEARTHWRITE-DESIGN-ARCHITECTURE.md` (the build brief). Written 202
   - [ ] Changing it updates `data-hw-time` live without reload.
 
 #### Login / Register / onboarding
-- **Mock-up:** `assets/pages-login.png`
+- **Mock-up:** `assets/pages-login.jpg`
 - **Route / files:** `/login/`, `/register/` (PHP `HearthWriteAuth.php`)
 - **Room / metaphor:** **The Threshold** — a lit door at dusk; signing in opens it.
 - **Layout concept:** Centered arched door SVG (frame, panels, brass handle, light spilling from the crack). Form sits in a paper plaque on the door or beside it. On success, door opens (scale/opacity) into Home room. Onboarding: "pick your seat and lamp" = choose genres (existing genre onboarding) as books taken from a shelf into your bag.

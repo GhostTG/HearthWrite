@@ -1,3 +1,5 @@
+> **Superseded where it conflicts — see [IMPLEMENTATION-PLAN](../IMPLEMENTATION-PLAN.md).**
+
 # Phase 0 — Foundations
 
 Paste this file's header plus ONE slice. Do not combine slices into one PR. Architecture §8.3 exit criteria and §8.5 rows P0-2 through P0-7. §9.2 is the source of the four slices below. There is no §9 prompt for §8.5 P0-3 (Settings Lamp + Effects); that row is called out at the bottom.

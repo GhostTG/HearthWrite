@@ -64,15 +64,15 @@ Markers:
 The fix limit is two rounds per tier, then the slice escalates one tier. After two escalations, stop and ask Tre.
 
 **What the tree changed in the plan.** These are the biggest findings; the full list is in §9.5.
-1. **Deploys.** Deploy Droplet deploys only `main`, to production, and there is no staging. The brief's "phone smoke on live before `main`" can't happen as written; see the O1 options in §7.3.
-2. **Cinder.** Cinder isn't a separate pack in code; it's folded into Ember dark. Midnight and Parchment have light twins. "Four packs from day one" therefore needs a Room-only un-fold (D1).
+1. **Deploys.** Deploy Droplet deploys only `main`, to production, and there is no staging. The brief's "phone smoke on live before `main`" can't happen as written. O1 was accepted on 2026-10-12: dark launch (option A) plus LAN smoke (option C); only Tre flips the flag (§7.3, §9.1).
+2. **Cinder.** Cinder isn't a separate pack in code; it's folded into Ember dark. Midnight and Parchment have light twins. D1 was accepted on 2026-10-12: Cinder is its own pack only under the Room (§9.2).
 3. **Home preview modal.** It needs follow state, status and chapter count, and no current endpoint returns them. `hw_toggle_interaction` is a toggle, so without the initial state, pressing Follow could unfollow (D3).
 4. **Scene tokens.** The generated scene-token selectors (`.hw-room[data-hw-theme][data-hw-time]`) can't match the boot. The boot puts those attributes on `<html>` and the class on `<body>`. P0-10 fixes the selectors.
 5. **Legacy CSS.** It carries 4,179 `!important` declarations: story 937, community 883, profile 622. Every page slice guards the legacy rules in the same PR, and the story page gets an audit slice first.
 6. **Pipeline.** It needs Python ≥ 3.12, Linux paths, Chrome at a fixed path and Blender, so it can't run on Tre's machine today. P0-09 rehomes it and makes it portable.
 7. **Matrix.** The visual matrix needs a running WordPress, and only Tre's XAMPP qualifies. Verification therefore runs locally and implementation runs in the cloud.
 
-**Needs Tre before week 1.** Answer O1 (release path) and D1, D2, D5, D6, which block Phase 0 slices. Every other item can wait for the slice it blocks (§9.1, §9.2).
+**Answered 2026-10-12.** O1, D1, D2, D5 and D6 are accepted (§9.1, §9.2). O2, O3, D3 and D4 stay open and still block the slices named there. D7–D9 keep their defaults unless Tre objects.
 
 ---
 
@@ -309,7 +309,7 @@ Blocking open items and decisions are shown in brackets.
 
 | What | Where | State |
 |---|---|---|
-| Specs, plan, tracker, audits | `docs/design/room/` (`audits/` added by P1B-01) | exists; bundle uncommitted until P0-02 |
+| Specs, plan, tracker, audits | `docs/design/room/` (`audits/` added by P1B-01) | exists; bundle committed in #123; doc corrections are P0-02 |
 | Mockups (JPG only) | `docs/design/room/assets/{home,story-v3A}/`, `docs/design/room/assets/*.jpg` | exists (45 JPG files, 11.6 MB) |
 | Generators, budgets, templates | `design/assets/pipeline/`, moved from `docs/design/room/assets/pipeline/` by P0-09 (matches ASSET-PIPELINE §2) | planned |
 | Asset-set briefs | `design/assets/sets/<set-id>/` | planned (P0-09, then per set) |
@@ -2855,7 +2855,7 @@ Audit and verify-only slices may start before their phase gate.
 
 ### 7.3 Release
 
-**The reality.** `develop` exists only on XAMPP. Deploy Droplet deploys only `main`, to hearthwrite.com (`.github/workflows/deploy-droplet.yml`). There is no staging environment, so the brief's "main only after Tre's phone smoke against live" can't run in that order. Tre chooses the path (O1). The options:
+**The reality.** `develop` exists only on XAMPP. Deploy Droplet deploys only `main`, to hearthwrite.com (`.github/workflows/deploy-droplet.yml`). There is no staging environment, so the brief's "main only after Tre's phone smoke against live" can't run in that order. Tre accepted O1 on 2026-10-12: option A (dark launch, flag off) plus option C (LAN smoke). Only Tre flips the flag. The options:
 
 | Option | How | Cost | Risk |
 |---|---|---|---|
@@ -2863,7 +2863,7 @@ Audit and verify-only slices may start before their phase gate.
 | **B, staging** | A second vhost or droplet deployed from `develop`, with its own copy of the database. Phone smoke and Lighthouse happen there, before the promote. | infrastructure and database-sync effort; a new workflow (its own slice) | parity drift between staging and production |
 | **C, LAN smoke** | XAMPP is reachable from Tre's phone over the LAN, through a local `WP_HOME` / `WP_SITEURL` switch in `wp-config.php`. | low | not "live": different PHP, database and network |
 
-**Recommendation.** Use A for the real smoke, plus C for earlier catches. Who flips the flag is part of O1; until then, **only Tre** flips it.
+**Chosen (O1, 2026-10-12).** Use A for the real smoke, plus C for earlier catches. **Only Tre** flips the flag.
 
 **The flag ramp**, under option A:
 
@@ -2982,8 +2982,7 @@ lines below replace the matching locks above for that surface. Flag-off surfaces
 - Type: Cormorant Garamond headings (500/600, Italic 400) with Lora Italic fallback; body type unchanged.
 - Art: CSS/SVG/geometric only; no AI or painted art, no Recraft for the Room. One approved Blender raster
   prop (book stack, ≤ 40 KB, ≤ 640 px, SVG fallback); any other raster prop needs Tre's approval.
-- Cover-derived colour (`hw_cover_palette`) is content colour, clamped for contrast. <<D5 wording, e.g.:
-  hues 280–330° are chroma-capped so the page never reads purple.>>
+- Cover-derived colour (`hw_cover_palette`) is content colour, clamped for contrast. Hues 280–330° are chroma-capped (OKLCH C ≤ 0.04), including the moon glow, so the page never reads purple. (D5, accepted by Tre 2026-10-12.)
 - Colour only through tokens: `--hw-pg-*` (page), `--hw-room-*` (scene), existing `--hw-*` / `--hw-fe-*`.
 - Shelf interaction: hover-light plus a click preview modal (bottom sheet on phones); Follow, not Like.
 - The occupancy lock above is unchanged.
@@ -3024,27 +3023,29 @@ lines below replace the matching locks above for that surface. Flag-off surfaces
 
 These come from Tre's message, quoted exactly: "live Deploy Droplet target and who flips the flag, order of the missing mockups, Tre's final visual sign-off on Home v2." They are expanded with brief §6.
 
-| # | Open item | What the tree shows | Planner proposal | Blocks | Needed by |
+**Accepted by Tre, 2026-10-12:** O1 — dark launch (option A, flag off), LAN smoke (option C), and only Tre flips the flag. O2 and O3 stay open.
+
+| # | Open item | What the tree shows | Planner proposal | Blocks | Needed by | Status |
 |---|---|---|---|---|---|
-| **O1** | **Live Deploy Droplet target, and who flips the flag.** Brief §6.1 also asks whether staging exists for Lighthouse. | `deploy-droplet.yml` deploys only `main`, to production (`/var/www/hearthwrite`). `develop` exists only on XAMPP. There is no staging. | Option A (dark launch) plus option C (LAN smoke); §7.3. Only Tre flips the flag. Lighthouse runs on live as an admin with `?hw_room=1`. | the "Smoked" state for every page; ramp stages L1–L3; P0-03's server rows | before week 1 |
-| **O2** | **Order of the missing mockups.** Brief §6.2 lists Reader, Explore, Collections, Login, Library, Profile, Weekly Prompt, Studio shell, Settings › Appearance, Shop. | Only Story (v3A) and Home v2 have mockups in the bundle. | Follow the critical path: 1 Reader (P1B-09) · 2 Login (P1B-16) · 3 Explore (P2-01) · 4 Collections (P2-03) · 5 Library (P2-06) · 6 Weekly Prompt (P2-08) · 7 Profile (P3-06) · 8 Communities hub, room and feed (P3-01) · 9 Shop (P3-09) · 10 Studio shell (P4-01) · 11 Story Manager and Focus (P4-11, P4-14) · 12 Settings › Appearance (P4-16). Items 8 and 11 aren't on the brief's list [ASSUMPTION: they need one too]. Grok Bot drafts them in parallel, geometric only. | every slice marked [O2] | Reader by Phase 1B week 2 |
-| **O3** | **Tre's final visual sign-off on Home v2.** Brief §6.3 adds the story-page Day drafts and the compact sticky-bar mockup. The Home pack-variant proof has been delivered as `assets/home/home-v2-packs.jpg`. | — | Sign off on Home v2 before P1A-14 starts. Sign off on the story Day drafts and the compact bar before P1B-07 and P1B-08. | P1A-14, P1B-07, P1B-08, P1B-11 | P1A-14 starts in Phase 1A week 1 |
+| **O1** | **Live Deploy Droplet target, and who flips the flag.** Brief §6.1 also asks whether staging exists for Lighthouse. | `deploy-droplet.yml` deploys only `main`, to production (`/var/www/hearthwrite`). `develop` exists only on XAMPP. There is no staging. | Option A (dark launch) plus option C (LAN smoke); §7.3. Only Tre flips the flag. Lighthouse runs on live as an admin with `?hw_room=1`. | the "Smoked" state for every page; ramp stages L1–L3; P0-03's server rows | before week 1 | **Accepted 2026-10-12** |
+| **O2** | **Order of the missing mockups.** Brief §6.2 lists Reader, Explore, Collections, Login, Library, Profile, Weekly Prompt, Studio shell, Settings › Appearance, Shop. | Only Story (v3A) and Home v2 have mockups in the bundle. | Follow the critical path: 1 Reader (P1B-09) · 2 Login (P1B-16) · 3 Explore (P2-01) · 4 Collections (P2-03) · 5 Library (P2-06) · 6 Weekly Prompt (P2-08) · 7 Profile (P3-06) · 8 Communities hub, room and feed (P3-01) · 9 Shop (P3-09) · 10 Studio shell (P4-01) · 11 Story Manager and Focus (P4-11, P4-14) · 12 Settings › Appearance (P4-16). Items 8 and 11 aren't on the brief's list [ASSUMPTION: they need one too]. Grok Bot drafts them in parallel, geometric only. | every slice marked [O2] | Reader by Phase 1B week 2 | Open |
+| **O3** | **Tre's final visual sign-off on Home v2.** Brief §6.3 adds the story-page Day drafts and the compact sticky-bar mockup. The Home pack-variant proof has been delivered as `assets/home/home-v2-packs.jpg`. | — | Sign off on Home v2 before P1A-14 starts. Sign off on the story Day drafts and the compact bar before P1B-07 and P1B-08. | P1A-14, P1B-07, P1B-08, P1B-11 | P1A-14 starts in Phase 1A week 1 | Open |
 
 ### 9.2 New decisions found by this pass (D1–D9)
 
-D1–D6 block the slices named. For D7–D9, the recommendation applies unless Tre objects.
+**Accepted by Tre, 2026-10-12:** D1, D2, D5 and D6, each as the recommendation in the table. D3 and D4 stay open and still block the slices named. For D7–D9, the recommendation applies unless Tre objects.
 
-| # | Decision | Recommendation | Alternatives | Blocks |
+| # | Decision | Recommendation | Alternatives | Blocks | Status |
 |---|---|---|---|---|
-| **D1** | **Pack and scheme mapping under the Room.** "Four packs from day one" is locked, but the tree folds Cinder into Ember dark, and Midnight and Parchment have light twins. | A Room-only un-fold. The Room path stores and reads `cinder`; the legacy sanitizer keeps folding it into Ember dark, so flag-off is unchanged. Under the Room, Ember is light by Day and dark at Dusk and Night. Cinder, Midnight and Parchment are always dark, and their light twins appear only with the flag off. | Un-fold Cinder everywhere, which changes what legacy users see. Or ship three packs, which contradicts the locked decision. | P0-06, P0-08, the P0-13 looks |
-| **D2** | **How the Lamp setting is sent and stored.** | Add an optional `room_time` field (`auto`, `day`, `dusk` or `night`) to the existing `hw_ui_theme_save` action, and a `room_time` key to its response. Store it in `hw_room_time` user meta; guests use a cookie. Nothing is removed, and the nonce is unchanged. | A new AJAX action, which adds surface area. | P0-07 |
-| **D3** | **The fields the preview modal needs.** | Add read-only fields to the spine-detail REST response used by `fetchSpineDetail`: `following` for the current user, `status`, `chapter_count`, and `progress` for logged-in users. The fields are additive, and the cache is keyed per user only for `following` and `progress`. | A second request when the modal opens, which adds latency. Or drop Follow from the modal, which contradicts a locked decision. | P1B-13 |
-| **D4** | **How procedural covers are delivered.** | Under the Room, the no-cover fallback becomes `hw_room_cover_url($id, $tier)`, a cached SVG in `uploads/hw-room-covers/`. It replaces `via.placeholder.com`. Flag-off is unchanged. | Inline SVG per card (heavier HTML). Or keep the placeholder. | P1A-13 |
-| **D5** | **Purple.** The brand bans purple, but cover-derived tints can be violet, and the night scene's moon glow is lavender `#cdb8ff` (§9.5 #53). | Cap the chroma of hues 280–330° (OKLCH C ≤ 0.04) so they read as grey-mauve. The policy is filterable, and the P0-01 wording is in §8.3. Swap the moon glow for a cool-neutral token. | Shift those tints to the nearest allowed hue. Or exempt content colour from the ban. | P0-01, P0-11, P1A-14 |
-| **D6** | **Byte budgets.** Architecture §5.6 allows ≤ 2 WOFF2 files totalling ≤ 40 KB, and ≤ 18 KB gzip and ≤ 450 nodes per scene variant. `budgets.json` says 45 KB gzip and 3,500 elements, measured on Home v2. The Oct 11 lock asks for three Cormorant faces with Latin-Ext. | Make `budgets.json` authoritative for scenes. For fonts, use three faces with Latin preloaded under the flag and Latin-Ext through `unicode-range`. Cap the Latin set at 90 KB [ASSUMPTION; P0-04 measures it]. | Drop Latin-Ext. Use a variable font. Or trim the scenes to the 18 KB budget (redrawing Home v2). | P0-04, P0-15, P1A-14 |
-| **D7** | **Effects control.** The architecture docs and the old prompts include a user-facing Effects toggle; the Oct 11 decisions mention only the Lamp. | No user-facing control. `data-hw-fx` is set automatically from reduced motion, reduced transparency, contrast preference, save-data and device memory, with `?hw_fx=off` for QA. | Add an Effects row to Settings › Appearance. | P0-07 scope, P4-16 |
-| **D8** | **Share needs JavaScript.** STORY-PAGE-SPEC allows no new JS beyond the compact-bar observer and the tab switcher, but Share has no handler. | A delegated handler of about 30 lines in `HearthWriteStoryFrontendJS.js`: `navigator.share`, with a copy-link fallback and a toast. No endpoint. | Make Share a plain link with no handler. | P1B-03 |
-| **D9** | **Where the preview modal is used.** | Under the Room, every Home shelf or rail that opens a story uses the single preview: PopularRail, StorySpineShelf and GenreSpineShowcase. HiddenGems keeps its inline feature panel [ASSUMPTION]. On phones it opens as a bottom sheet (locked). | Also convert HiddenGems. | P1B-13 |
+| **D1** | **Pack and scheme mapping under the Room.** "Four packs from day one" is locked, but the tree folds Cinder into Ember dark, and Midnight and Parchment have light twins. | A Room-only un-fold. The Room path stores and reads `cinder`; the legacy sanitizer keeps folding it into Ember dark, so flag-off is unchanged. Under the Room, Ember is light by Day and dark at Dusk and Night. Cinder, Midnight and Parchment are always dark, and their light twins appear only with the flag off. | Un-fold Cinder everywhere, which changes what legacy users see. Or ship three packs, which contradicts the locked decision. | P0-06, P0-08, the P0-13 looks | **Accepted 2026-10-12.** Cinder is its own pack only under the Room. |
+| **D2** | **How the Lamp setting is sent and stored.** | Add an optional `room_time` field (`auto`, `day`, `dusk` or `night`) to the existing `hw_ui_theme_save` action, and a `room_time` key to its response. Store it in `hw_room_time` user meta; guests use a cookie. Nothing is removed, and the nonce is unchanged. | A new AJAX action, which adds surface area. | P0-07 | **Accepted 2026-10-12.** `room_time` via the existing theme-save action. |
+| **D3** | **The fields the preview modal needs.** | Add read-only fields to the spine-detail REST response used by `fetchSpineDetail`: `following` for the current user, `status`, `chapter_count`, and `progress` for logged-in users. The fields are additive, and the cache is keyed per user only for `following` and `progress`. | A second request when the modal opens, which adds latency. Or drop Follow from the modal, which contradicts a locked decision. | P1B-13 | Open |
+| **D4** | **How procedural covers are delivered.** | Under the Room, the no-cover fallback becomes `hw_room_cover_url($id, $tier)`, a cached SVG in `uploads/hw-room-covers/`. It replaces `via.placeholder.com`. Flag-off is unchanged. | Inline SVG per card (heavier HTML). Or keep the placeholder. | P1A-13 | Open |
+| **D5** | **Purple.** The brand bans purple, but cover-derived tints can be violet, and the night scene's moon glow is lavender `#cdb8ff` (§9.5 #53). | Cap the chroma of hues 280–330° (OKLCH C ≤ 0.04) so they read as grey-mauve. The policy is filterable, and the P0-01 wording is in §8.3. Swap the moon glow for a cool-neutral token. | Shift those tints to the nearest allowed hue. Or exempt content colour from the ban. | P0-01, P0-11, P1A-14 | **Accepted 2026-10-12.** Chroma cap, including the moon glow. |
+| **D6** | **Byte budgets.** Architecture §5.6 allows ≤ 2 WOFF2 files totalling ≤ 40 KB, and ≤ 18 KB gzip and ≤ 450 nodes per scene variant. `budgets.json` says 45 KB gzip and 3,500 elements, measured on Home v2. The Oct 11 lock asks for three Cormorant faces with Latin-Ext. | Make `budgets.json` authoritative for scenes. For fonts, use three faces with Latin preloaded under the flag and Latin-Ext through `unicode-range`. Cap the Latin set at 90 KB [ASSUMPTION; P0-04 measures it]. | Drop Latin-Ext. Use a variable font. Or trim the scenes to the 18 KB budget (redrawing Home v2). | P0-04, P0-15, P1A-14 | **Accepted 2026-10-12.** `budgets.json` for scenes, and three Cormorant faces under the flag. The 90 KB Latin cap stays an assumption for P0-04 to measure. |
+| **D7** | **Effects control.** The architecture docs and the old prompts include a user-facing Effects toggle; the Oct 11 decisions mention only the Lamp. | No user-facing control. `data-hw-fx` is set automatically from reduced motion, reduced transparency, contrast preference, save-data and device memory, with `?hw_fx=off` for QA. | Add an Effects row to Settings › Appearance. | P0-07 scope, P4-16 | Default applies unless Tre objects |
+| **D8** | **Share needs JavaScript.** STORY-PAGE-SPEC allows no new JS beyond the compact-bar observer and the tab switcher, but Share has no handler. | A delegated handler of about 30 lines in `HearthWriteStoryFrontendJS.js`: `navigator.share`, with a copy-link fallback and a toast. No endpoint. | Make Share a plain link with no handler. | P1B-03 | Default applies unless Tre objects |
+| **D9** | **Where the preview modal is used.** | Under the Room, every Home shelf or rail that opens a story uses the single preview: PopularRail, StorySpineShelf and GenreSpineShowcase. HiddenGems keeps its inline feature panel [ASSUMPTION]. On phones it opens as a bottom sheet (locked). | Also convert HiddenGems. | P1B-13 | Default applies unless Tre objects |
 
 ### 9.3 Risk register
 
@@ -3117,6 +3118,8 @@ Tre may veto any of these. Each is used in the slice named.
 ### 9.5 Contradictions between the docs and the tree
 
 The plan cites these items by number. "Fix in" names the slice that corrects it; P0-02 handles the doc-text corrections.
+
+**P0-02 (2026-10-12)** corrected the doc text for #1 and #2 (ROLLOUT §6 branch names and the O1 release path), #7, #9, #11, #12, #13, #15 (the `create-story` key), #23, #29, #37, #38, #39, #40, #42 (superseded banners) and #48. Still open for their later slices: #14 (R23 audience sub-tab, P4-05), #18 (favourite note), #22 (`hw_room_partial()`, P1A-01), and the art-queue half of #15 (P4-08).
 
 | # | Docs say | Tree (or another doc) says | Resolution | Fix in |
 |---|---|---|---|---|

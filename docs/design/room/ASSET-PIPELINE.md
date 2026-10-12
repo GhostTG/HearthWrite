@@ -20,7 +20,7 @@
 | **T2** | Procedural SVG using the **shared filter/light library** (§5): texture, rim light, foil, bloom, soft shadow | inline SVG partial + one `hw-defs` sprite per page | no |
 | **T3** | **Blender hero prop**, rendered once from geometry (no painted/AI art), transparent | WebP (+AVIF), ≤ 640 px wide | **yes, per prop** (it is raster) |
 
-Rule of thumb: start at T0, go up only when the mockup needs it. A T3 prop must have a T2/T1 fallback so the page still works if the file is missing (the Home mockup ships `home-v2-dusk-no-blender-fallback.png` to prove this). T3 props are positioned inside the SVG scene as `<image data-hw-prop="blender">`, tinted per pack/time by `filter: var(--hw-prop-filter)`.
+Rule of thumb: start at T0, go up only when the mockup needs it. A T3 prop must have a T2/T1 fallback so the page still works if the file is missing (the Home mockup ships `home-v2-dusk-no-blender-fallback.jpg` to prove this). T3 props are positioned inside the SVG scene as `<image data-hw-prop="blender">`, tinted per pack/time by `filter: var(--hw-prop-filter)`.
 
 ### 1.2 Asset classes (what exists, tier, budget)
 
@@ -43,7 +43,7 @@ Budgets are enforced by `assets/pipeline/py/budgets.json`. "Measured" = from the
 |---|---|
 | `none` | T0 only (flat `--hw-pg-bg`, one glow if the page has a cover hero), icons |
 | `tint-only` | T0 + a ≤ 64 px mark (T1), covers, icons, plaques |
-| `scene` | everything above + scene layers, props, light effects, ≤ 3 T3 props |
+| `scene` | everything above + scene layers, props, light effects, 1 T3 prop, ≤ 40 KB per page |
 
 ---
 
@@ -121,7 +121,7 @@ python3 py/bl_post.py build/renders/bookstack.png build/html/blender/bookstack 6
 - Use **Blender 4.5 portable** (OIDN denoise works); the apt 4.3 build crashes on denoise.
 - Geometry only (lathes, extrusions, bevels, procedural materials). No image textures, no painted art. Transparent background (`film_transparent`), neutral-warm world light, exposure ≈ −0.9 so the PNG is a *mid-tone prop* that the page lights via `--hw-prop-filter` (brightness/saturate/hue-rotate per time & pack).
 - `look-dev`: `SMP=24` ≈ seconds; final: `SMP=160` ≈ 1–2 min per prop on this box (book test: 50 s at 1200² / 160 spp).
-- Output must pass `./run.sh qa-raster` (≤ 40 KB webp, ≤ 25 KB avif, ≤ 640 px, ≤ 3 per page, ≤ 90 KB total). The page markup uses `<image href="…webp">` with the SVG shadow ellipse underneath; AVIF via `<picture>` when the prop is outside the SVG.
+- Output must pass `./run.sh qa-raster` (1 prop, ≤ 40 KB per page; also ≤ 25 KB avif and ≤ 640 px wide). The page markup uses `<image href="…webp">` with the SVG shadow ellipse underneath; AVIF via `<picture>` when the prop is outside the SVG.
 
 ### 3.3 Mockup build (not shipped)
 
@@ -192,7 +192,7 @@ Run `./run.sh qa` (exit code 1 on any failure; wire into CI). It chains:
 | **No hex** | same | zero literal hex outside the allow-list; ≥ 200 `var(--hw-*)` refs in a scene | 0 literals; 3 832 var refs |
 | **No animation in static art** | same | no `<animate>` / CSS animation in partials | pass |
 | svgo safety | `qa_assets.py diff` | svgo'd render within 0.3 % mean pixel diff of raw | 0.008 % |
-| Raster budget | `qa_assets.py raster` | ≤ 40 KB webp, ≤ 25 KB avif, ≤ 640 px, ≤ 3 per page, ≤ 90 KB | 25 KB total, 2 props |
+| Raster budget | `qa_assets.py raster` | 1 prop, ≤ 40 KB per page (≤ 40 KB webp, ≤ 25 KB avif, ≤ 640 px) | 25 KB total, 2 props (measured before the 1-prop limit; the book stack is the only approved prop) |
 | Page perf | `qa_assets.py perf page.html` | LCP ≤ 2.5 s, DOM nodes ≤ 5 000, filtered elements ≤ 200, **0 running animations under `prefers-reduced-motion`** | LCP 0.35 s (file://, indicative), **4 734 nodes, 178 filtered elements** (near the limit, see risks), 0 animations |
 | Contrast | `contrast_probe.py page.html [w] [--min 4.5]` | worst-case contrast of every `[data-probe]` text vs the rendered background ≥ min | 4.68 / 4.85 / 4.85 / 4.85 (ember / cinder / midnight / parchment) |
 
