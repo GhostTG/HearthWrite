@@ -160,7 +160,7 @@ The columns:
 | ID | Slice | Depends on | Needs | Runner | Status | PR | Evidence | Smoked |
 |---|---|---|---|---|---|---|---|---|
 | P0-01 | Precedence and Room-rule amendment | — | — | A local / Tre | Ready | | | |
-| P0-02 | Bundle docs and doc corrections | — | — | C local / B | In PR | | | |
+| P0-02 | Bundle docs and doc corrections | — | — | C local / B | In PR #125 | https://github.com/GhostTG/HearthWrite/pull/125 | Docs-only; README links 52/52; no code | |
 | P0-03 | Live-copy and environment audit | — | — | C local + Tre / Tre | Ready | | | |
 | P0-04 | Cormorant Garamond fonts | — | — | C cloud / B | Ready | | | |
 | P0-05 | Room flag core | — | — | B cloud / B | Ready | | | |
