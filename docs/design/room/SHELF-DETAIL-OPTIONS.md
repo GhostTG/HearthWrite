@@ -9,7 +9,7 @@
 > Current mockups: `modal-dusk.png`, `modal-day.png` (Day shows the *Following* state), `modal-phone-dusk.png`, `shelf-hover-dusk.png`.
 
 
-> Draft for Tre, Oct 11 2026 · not pushed. Mockups (dusk, 1440 crop): `shelf-detail-A.png`, `-B.png`, `-C.png`; Day side by side: `shelf-detail-compare-day.png` (all in `/workspace/hearthwrite-mockups/out9/`, JPG copies in `assets/home/`). Generator: `assets/pipeline/py/build_shelf_detail.py` (`./run.sh shelf-detail`).
+> Draft for Tre, Oct 11 2026 · not pushed. Mockups (dusk, 1440 crop): `shelf-detail-A.png`, `-B.png`, `-C.png`; Day side by side: `shelf-detail-compare-day.png` (all in `/workspace/hearthwrite-mockups/out9/`, JPG copies in `assets/home/`). Generator: `design/assets/pipeline/py/build_shelf_detail.py` (`./run.sh shelf-detail`).
 > Context: today's Home v2 uses a pulled-forward book with a paper bookplate hanging under the rail (see `home-v2-dusk.jpg`, "The Gilded Hour"). These are three genuinely different ways to show a story's details, all in the Room language (brass, paper, lamp light), none sideways-expanding, none Quibble-like. Same content in each: genre/status, number, title, author, 2-line synopsis, rating/readers/chapters, Read + Add to shelf.
 
 ## A — Reading nook (details on the shelf's back panel)
@@ -61,7 +61,7 @@ Caveats: all three are static mockups. Hover, focus, tap and keyboard behaviour 
 
 # MODAL-SPEC — on-click story preview modal (Tre's alternative, Oct 11)
 
-Mockups (in `/workspace/hearthwrite-mockups/out9/`, JPG copies in `assets/home/`): `modal-dusk.png`, `modal-day.png` (1440×900 viewport crops), `shelf-hover-dusk.png` (hover/focus state), `modal-phone-dusk.png` (390@2x bottom sheet). Generator: `assets/pipeline/py/build_modal.py` + `render_modal.py` (`./run.sh modal`).
+Mockups (in `/workspace/hearthwrite-mockups/out9/`, JPG copies in `assets/home/`): `modal-dusk.png`, `modal-day.png` (1440×900 viewport crops), `shelf-hover-dusk.png` (hover/focus state), `modal-phone-dusk.png` (390@2x bottom sheet). Generator: `design/assets/pipeline/py/build_modal.py` + `render_modal.py` (`./run.sh modal`).
 
 ## What it is
 Two linked states, nothing else on the shelf changes:

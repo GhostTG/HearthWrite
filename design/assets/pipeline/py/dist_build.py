@@ -5,9 +5,15 @@
   covers/<n>.svg         enhanced covers (shelf tier)              <- hw_covers.py + booklib.LIB
   manifest.json          sizes (raw / svgo / gzip), version hash
 then svgo (config: svgo.config.mjs; ids/filters preserved).   usage: python3 dist_build.py [--no-svgo]"""
-import os,sys,json,gzip,hashlib,subprocess,shutil,re
+import os,sys,json,gzip,hashlib,subprocess,shutil,re,shlex
 HERE=os.path.dirname(os.path.abspath(__file__)); DIST=os.environ.get('HW_DIST',os.path.join(HERE,'..','build','dist')); DIST=os.path.abspath(DIST)
-SVGO=os.environ.get('SVGO',next((x for x in ('/workspace/toolchain/bin/svgo','svgo') if x=='svgo' or os.path.exists(x))))
+def svgo_argv():
+    """run.sh exports SVGO as `npx --yes svgo@<pin>`. A single token still works for a local binary."""
+    raw=os.environ.get('SVGO','').strip()
+    if raw: return shlex.split(raw, posix=True)
+    legacy='/workspace/toolchain/bin/svgo'
+    if os.path.exists(legacy): return [legacy]
+    return ['svgo']
 import hw_tokens, hw_filters, hw_covers, hw_scene
 from booklib import LIB
 for d in ('partials','covers'): os.makedirs(os.path.join(DIST,d),exist_ok=True)
@@ -24,7 +30,8 @@ opt={}
 if '--no-svgo' not in sys.argv:
     for f in files:
         src=os.path.join(DIST,f); dst=src.replace('.svg','.min.svg')
-        r=subprocess.run([SVGO,'--config',os.path.join(HERE,'svgo.config.mjs'),src,'-o',dst],capture_output=True,text=True)
+        cmd=svgo_argv()+['--config',os.path.join(HERE,'svgo.config.mjs'),src,'-o',dst]
+        r=subprocess.run(cmd,capture_output=True,text=True,shell=(os.name=='nt'))
         if r.returncode: print('svgo failed',f,r.stderr[:200]); continue
         opt[f]=os.path.getsize(dst)
 man={'version':hashlib.sha1(b''.join(open(os.path.join(DIST,f),'rb').read() for f in sorted(files))).hexdigest()[:10],'files':{}}

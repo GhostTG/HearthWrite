@@ -1,6 +1,7 @@
 """Contrast probe: worst-case WCAG contrast of every [data-probe] text element against what is actually rendered behind it.
 usage: python3 contrast_probe.py page.html [width] [--min 4.5]   (exit 1 if any element < min)"""
 import sys,io,json,os
+CHROME=os.environ.get('HW_CHROME','/usr/bin/google-chrome')
 from playwright.sync_api import sync_playwright
 from PIL import Image
 import numpy as np
@@ -11,7 +12,7 @@ def main():
     mn=float(sys.argv[sys.argv.index('--min')+1]) if '--min' in sys.argv else 4.5
     quiet='--quiet' in sys.argv
     with sync_playwright() as p:
-        b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); pg=b.new_page(viewport={'width':W,'height':900})
+        b=p.chromium.launch(executable_path=CHROME,args=['--no-sandbox']); pg=b.new_page(viewport={'width':W,'height':900})
         pg.goto('file://'+os.path.abspath(src)); pg.wait_for_timeout(900)
         els=pg.evaluate('''()=>{const c=document.createElement('canvas').getContext('2d');return [...document.querySelectorAll('[data-probe]')].map(e=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);c.fillStyle='#000';c.fillStyle=cs.color;const col=c.fillStyle;
           let hex=col; if(col[0]!='#'){const m=col.match(/[\\d.]+/g);hex='#'+m.slice(0,3).map(x=>(+x|0).toString(16).padStart(2,'0')).join('')}

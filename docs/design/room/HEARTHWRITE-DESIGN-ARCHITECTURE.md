@@ -401,7 +401,7 @@ Variants are **separate SVG compositions from the same part functions** (as `hom
 
 ### 5.6 Performance budgets (acceptance criteria)
 
-> **D6, accepted by Tre 2026-10-12.** For scenes, [`budgets.json`](assets/pipeline/py/budgets.json) is authoritative (scene-home ≤ 45 KB gzip, ≤ 3,500 elements). The "Room SVG markup" row below is historical. Fonts are three Cormorant Garamond faces (500, 600, and Italic 400), loaded only when the Room flag is on: Latin preloaded, Latin-Ext through `unicode-range`. The two-face font row below is historical.
+> **D6, accepted by Tre 2026-10-12.** For scenes, [`budgets.json`](../../../design/assets/pipeline/py/budgets.json) is authoritative (scene-home ≤ 45 KB gzip, ≤ 3,500 elements). The "Room SVG markup" row below is historical. Fonts are three Cormorant Garamond faces (500, 600, and Italic 400), loaded only when the Room flag is on: Latin preloaded, Latin-Ext through `unicode-range`. The two-face font row below is historical.
 
 | Budget | Target |
 |---|---|
