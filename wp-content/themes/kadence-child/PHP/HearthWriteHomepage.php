@@ -165,6 +165,7 @@ if (!function_exists('hw_story_card_excerpt')) {
      *
      * @param int $story_id
      * @param int $words Trim length; 0 keeps the full hook line.
+     * @return string
      */
     function hw_story_card_excerpt($story_id, $words = 28) {
         $story_id = absint($story_id);
