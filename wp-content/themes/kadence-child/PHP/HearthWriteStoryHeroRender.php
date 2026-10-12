@@ -40,7 +40,10 @@ function hw_story_hero_shortcode_html($atts = []) {
 
     $cover_url = get_the_post_thumbnail_url($story_id, 'large');
     if (!$cover_url) {
-        $cover_url = 'https://via.placeholder.com/520x780?text=Hearthwrite';
+        $legacy = 'https://via.placeholder.com/520x780?text=Hearthwrite';
+        $cover_url = function_exists('hw_room_nocover_url')
+            ? hw_room_nocover_url((int) $story_id, 'hero', 'story', $legacy)
+            : $legacy;
     }
 
     $latest_chapter = hw_hero_get_latest_chapter($story_id);

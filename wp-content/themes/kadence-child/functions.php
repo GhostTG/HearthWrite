@@ -296,6 +296,11 @@ if (!function_exists('hw_ui_theme_catalog')) {
 if (!function_exists('hw_room_ui_enabled')) {
     kchw_hw_require_child_php('HearthWriteRoom.php');
 }
+// Procedural covers. Loaded with the flag module so the cache stream is
+// registered before template_redirect. Flag off returns the legacy URL.
+if (!function_exists('hw_room_cover_svg')) {
+    kchw_hw_require_child_php('HearthWriteRoomCovers.php');
+}
 if (!function_exists('hw_cosmetic_packs_catalog')) {
     kchw_hw_require_child_php('HearthWriteCosmeticPacks.php');
 }

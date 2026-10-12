@@ -232,7 +232,7 @@ flowchart TB
 
 **Written during snapshot:** `hw_popularity_score` (per story).
 
-**Also used in hero/rows:** `total_views`, genre terms, cover, excerpt (via `hw_home_get_story_card_data`).
+**Also used in hero/rows:** `total_views`, genre terms, cover, excerpt (via `hw_home_get_story_card_data`). When the Room home surface is on and a story has no featured image, that cover is `hw_room_cover_url($id, 'shelf')`, a cached procedural SVG. Flag off keeps the external placeholder.
 
 ---
 

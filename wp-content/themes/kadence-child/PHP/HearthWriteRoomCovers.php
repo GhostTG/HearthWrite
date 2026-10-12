@@ -7,10 +7,16 @@
  * Python reference (tests/fixtures/room-covers). Colour is var(--cv-0..4) with
  * allow-listed fallbacks. Geometry is seeded xorshift32 from the story id.
  *
- * This file registers no hooks and prints nothing. hw_room_cover_svg() returns
- * an empty string when the Room flag function exists and is off, so a later
- * caller cannot paint with the flag off. Delivery (cache, homepage fallback)
- * is P1A-13 and is not wired here.
+ * hw_room_cover_svg() returns an empty string when the Room flag function
+ * exists and is off, so a caller cannot paint with the flag off.
+ *
+ * P1A-13 delivery: hw_room_cover_url() writes
+ * uploads/hw-room-covers/<id>-<tier>-<pack>-<ver>.svg and returns that URL.
+ * The version changes when the title, author, genre or palette changes, and
+ * older versions for that id, tier and pack are deleted. If the uploads
+ * directory cannot be written, the URL is a same-origin stream that sends
+ * the SVG with image/svg+xml and a long cache lifetime. The flag-off
+ * no-cover string stays on the legacy caller.
  *
  * @package Hearthwrite
  */
@@ -1017,4 +1023,432 @@ if (!function_exists('hw_room_cover_enhanced')) {
         $parts .= '</g>';
         return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style="display:block" aria-hidden="true">' . $parts . '</svg>';
     }
+}
+
+if (!function_exists('hw_room_cover_response_headers')) {
+    /**
+     * Headers for a cached cover response. The file URL is immutable because
+     * the version is in the name, so a long cache lifetime is safe.
+     *
+     * @return array<string,string>
+     */
+    function hw_room_cover_response_headers(): array {
+        return [
+            'Content-Type' => 'image/svg+xml; charset=utf-8',
+            'Cache-Control' => 'public, max-age=31536000, immutable',
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+    }
+}
+
+if (!function_exists('hw_room_cover_cache_bind')) {
+    /**
+     * Point the cache at a directory for tests. Null, null restores uploads.
+     */
+    function hw_room_cover_cache_bind(?string $dir, ?string $baseurl): void {
+        if ($dir === null && $baseurl === null) {
+            unset($GLOBALS['hw_room_cover_cache_dir'], $GLOBALS['hw_room_cover_cache_baseurl']);
+            return;
+        }
+        $GLOBALS['hw_room_cover_cache_dir'] = (string) $dir;
+        $GLOBALS['hw_room_cover_cache_baseurl'] = (string) $baseurl;
+    }
+}
+
+if (!function_exists('hw_room_cover_cache_dir')) {
+    function hw_room_cover_cache_dir(): string {
+        if (array_key_exists('hw_room_cover_cache_dir', $GLOBALS) && is_string($GLOBALS['hw_room_cover_cache_dir'])) {
+            return rtrim(str_replace('\\', '/', $GLOBALS['hw_room_cover_cache_dir']), '/');
+        }
+        if (!function_exists('wp_upload_dir')) {
+            return '';
+        }
+        $uploads = wp_upload_dir();
+        if (!is_array($uploads) || !empty($uploads['error']) || empty($uploads['basedir'])) {
+            return '';
+        }
+        return rtrim(str_replace('\\', '/', (string) $uploads['basedir']), '/') . '/hw-room-covers';
+    }
+}
+
+if (!function_exists('hw_room_cover_cache_baseurl')) {
+    function hw_room_cover_cache_baseurl(): string {
+        if (array_key_exists('hw_room_cover_cache_baseurl', $GLOBALS) && is_string($GLOBALS['hw_room_cover_cache_baseurl'])) {
+            return rtrim($GLOBALS['hw_room_cover_cache_baseurl'], '/');
+        }
+        if (!function_exists('wp_upload_dir')) {
+            return '';
+        }
+        $uploads = wp_upload_dir();
+        if (!is_array($uploads) || !empty($uploads['error']) || empty($uploads['baseurl'])) {
+            return '';
+        }
+        return rtrim((string) $uploads['baseurl'], '/') . '/hw-room-covers';
+    }
+}
+
+if (!function_exists('hw_room_cover_palette_stamp')) {
+    /**
+     * @param array<string,mixed>|null $palette
+     */
+    function hw_room_cover_palette_stamp(?array $palette): string {
+        if (!is_array($palette) || $palette === []) {
+            return '';
+        }
+        $sorted = hw_room_cover_ksort_deep($palette);
+        $json = json_encode($sorted);
+        return is_string($json) ? $json : '';
+    }
+}
+
+if (!function_exists('hw_room_cover_ksort_deep')) {
+    /**
+     * @param array<mixed> $value
+     * @return array<mixed>
+     */
+    function hw_room_cover_ksort_deep(array $value): array {
+        foreach ($value as $key => $item) {
+            if (is_array($item)) {
+                $value[$key] = hw_room_cover_ksort_deep($item);
+            }
+        }
+        ksort($value);
+        return $value;
+    }
+}
+
+if (!function_exists('hw_room_cover_delivery_opts')) {
+    /**
+     * Title, author, genre and pack used both to draw and to name the cache file.
+     *
+     * @param array<string,mixed> $opts
+     * @return array<string,mixed>
+     */
+    function hw_room_cover_delivery_opts(int $story_id, array $opts): array {
+        if ((!isset($opts['title']) || (string) $opts['title'] === '') && $story_id > 0 && function_exists('get_the_title')) {
+            $opts['title'] = (string) get_the_title($story_id);
+        }
+        if ((!isset($opts['author']) || (string) $opts['author'] === '') && $story_id > 0 && function_exists('get_post_field') && function_exists('get_the_author_meta')) {
+            $author_id = (int) get_post_field('post_author', $story_id);
+            if ($author_id > 0) {
+                $opts['author'] = (string) get_the_author_meta('display_name', $author_id);
+            }
+        }
+        if ((!isset($opts['genre']) || (string) $opts['genre'] === '') && $story_id > 0 && function_exists('get_the_terms')) {
+            $terms = get_the_terms($story_id, 'genre');
+            if (is_array($terms) && isset($terms[0]->name)) {
+                $opts['genre'] = (string) $terms[0]->name;
+            }
+        }
+        if (!isset($opts['pack']) || (string) $opts['pack'] === '') {
+            $opts['pack'] = function_exists('hw_room_pack_current') ? (string) hw_room_pack_current() : 'ember';
+        }
+        $opts['pack'] = hw_room_cover_pack_key((string) $opts['pack']);
+        return $opts;
+    }
+}
+
+if (!function_exists('hw_room_cover_cache_ver')) {
+    /**
+     * Changes when the title, author, genre, pack or palette changes.
+     *
+     * @param array<string,mixed> $opts
+     */
+    function hw_room_cover_cache_ver(int $story_id, array $opts): string {
+        $title = hw_room_cover_clip((string) ($opts['title'] ?? ''), 120);
+        $author = hw_room_cover_clip((string) ($opts['author'] ?? ''), 80);
+        $genre = (string) ($opts['genre'] ?? '');
+        $pack = hw_room_cover_pack_key((string) ($opts['pack'] ?? 'ember'));
+        $stamp = hw_room_cover_palette_stamp(hw_room_cover_palette_input($story_id, $opts));
+        return substr(hash('sha256', $title . "\n" . $author . "\n" . $genre . "\n" . $pack . "\n" . $stamp), 0, 12);
+    }
+}
+
+if (!function_exists('hw_room_cover_cache_name')) {
+    function hw_room_cover_cache_name(int $story_id, string $tier, string $pack, string $ver): string {
+        if ($story_id <= 0 || !in_array($tier, ['shelf', 'hero', 'thumb'], true)) {
+            return '';
+        }
+        $pack = hw_room_cover_pack_key($pack);
+        if (preg_match('/^[a-f0-9]{12}$/', $ver) !== 1) {
+            return '';
+        }
+        return $story_id . '-' . $tier . '-' . $pack . '-' . $ver . '.svg';
+    }
+}
+
+if (!function_exists('hw_room_cover_svg_is_safe')) {
+    function hw_room_cover_svg_is_safe(string $svg): bool {
+        return strncmp($svg, '<svg', 4) === 0 && stripos($svg, '<script') === false;
+    }
+}
+
+if (!function_exists('hw_room_cover_ensure_dir')) {
+    function hw_room_cover_ensure_dir(string $dir): bool {
+        if ($dir === '') {
+            return false;
+        }
+        if (!is_dir($dir)) {
+            $parent = dirname($dir);
+            if ($parent !== '' && is_file($parent)) {
+                return false;
+            }
+            if (function_exists('wp_mkdir_p')) {
+                if (!wp_mkdir_p($dir)) {
+                    return false;
+                }
+            } elseif (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+                return false;
+            }
+        }
+        if (!is_writable($dir)) {
+            return false;
+        }
+        $htaccess = $dir . '/.htaccess';
+        $rules = "<IfModule mod_mime.c>\nAddType image/svg+xml .svg\n</IfModule>\n"
+            . "<IfModule mod_headers.c>\n<FilesMatch \"\\.svg$\">\n"
+            . "Header set Content-Type \"image/svg+xml; charset=utf-8\"\n"
+            . "Header set Cache-Control \"public, max-age=31536000, immutable\"\n"
+            . "Header set X-Content-Type-Options \"nosniff\"\n"
+            . "</FilesMatch>\n</IfModule>\n";
+        if (!is_file($htaccess) || file_get_contents($htaccess) !== $rules) {
+            file_put_contents($htaccess, $rules, LOCK_EX);
+        }
+        return true;
+    }
+}
+
+if (!function_exists('hw_room_cover_prune')) {
+    function hw_room_cover_prune(string $dir, int $story_id, string $tier, string $pack, string $keep): void {
+        $prefix = $dir . '/' . $story_id . '-' . $tier . '-' . hw_room_cover_pack_key($pack) . '-';
+        $found = glob($prefix . '*.svg');
+        if (!is_array($found)) {
+            return;
+        }
+        foreach ($found as $path) {
+            if (basename((string) $path) !== $keep) {
+                unlink((string) $path);
+            }
+        }
+    }
+}
+
+if (!function_exists('hw_room_cover_cached_body')) {
+    function hw_room_cover_cached_body(int $story_id, string $tier, string $pack, string $ver): string {
+        $name = hw_room_cover_cache_name($story_id, $tier, $pack, $ver);
+        $dir = hw_room_cover_cache_dir();
+        if ($name === '' || $dir === '') {
+            return '';
+        }
+        $path = $dir . '/' . $name;
+        if (!is_file($path)) {
+            return '';
+        }
+        $body = file_get_contents($path);
+        return is_string($body) ? $body : '';
+    }
+}
+
+if (!function_exists('hw_room_cover_write')) {
+    function hw_room_cover_write(int $story_id, string $tier, string $pack, string $ver, string $svg): string {
+        $name = hw_room_cover_cache_name($story_id, $tier, $pack, $ver);
+        $dir = hw_room_cover_cache_dir();
+        $base = hw_room_cover_cache_baseurl();
+        if ($name === '' || $dir === '' || $base === '' || !hw_room_cover_svg_is_safe($svg)) {
+            return '';
+        }
+        if (!hw_room_cover_ensure_dir($dir)) {
+            return '';
+        }
+        $path = $dir . '/' . $name;
+        if (!is_file($path) && file_put_contents($path, $svg, LOCK_EX) === false) {
+            return '';
+        }
+        hw_room_cover_prune($dir, $story_id, $tier, $pack, $name);
+        return $base . '/' . $name;
+    }
+}
+
+if (!function_exists('hw_room_cover_stream_url')) {
+    function hw_room_cover_stream_url(int $story_id, string $tier, string $pack, string $ver): string {
+        if (!function_exists('add_query_arg') || !function_exists('home_url')) {
+            return '';
+        }
+        return (string) add_query_arg(
+            [
+                'hw_room_cover' => (string) $story_id,
+                'hw_room_cover_tier' => $tier,
+                'hw_room_cover_pack' => $pack,
+                'hw_room_cover_ver' => $ver,
+            ],
+            home_url('/')
+        );
+    }
+}
+
+if (!function_exists('hw_room_cover_inline_url')) {
+    function hw_room_cover_inline_url(string $svg): string {
+        return 'data:image/svg+xml;charset=UTF-8,' . rawurlencode($svg);
+    }
+}
+
+if (!function_exists('hw_room_cover_url')) {
+    /**
+     * Public URL of the procedural cover for a story that has no image.
+     *
+     * Empty when the Room flag function exists and is off. The file name is
+     * <id>-<tier>-<pack>-<ver>.svg under uploads/hw-room-covers/.
+     *
+     * @param array<string,mixed> $opts
+     */
+    function hw_room_cover_url(int $story_id, string $tier = 'shelf', array $opts = []): string {
+        if (function_exists('hw_room_ui_enabled') && !hw_room_ui_enabled()) {
+            return '';
+        }
+        $story_id = max(0, $story_id);
+        if (!in_array($tier, ['shelf', 'hero', 'thumb'], true)) {
+            $tier = 'shelf';
+        }
+        if ($story_id <= 0) {
+            return '';
+        }
+        $opts = hw_room_cover_delivery_opts($story_id, $opts);
+        $pack = (string) $opts['pack'];
+        $ver = hw_room_cover_cache_ver($story_id, $opts);
+        $cached = hw_room_cover_cached_body($story_id, $tier, $pack, $ver);
+        if (hw_room_cover_svg_is_safe($cached)) {
+            $name = hw_room_cover_cache_name($story_id, $tier, $pack, $ver);
+            $base = hw_room_cover_cache_baseurl();
+            if ($name !== '' && $base !== '') {
+                return $base . '/' . $name;
+            }
+        }
+        $svg = hw_room_cover_svg($story_id, $tier, $opts);
+        if (!hw_room_cover_svg_is_safe($svg)) {
+            return '';
+        }
+        $stored = hw_room_cover_write($story_id, $tier, $pack, $ver, $svg);
+        if ($stored !== '') {
+            return $stored;
+        }
+        $stream = hw_room_cover_stream_url($story_id, $tier, $pack, $ver);
+        if ($stream !== '') {
+            return $stream;
+        }
+        return hw_room_cover_inline_url($svg);
+    }
+}
+
+if (!function_exists('hw_room_nocover_url')) {
+    /**
+     * Room surfaces use the procedural cover. Every other request keeps $legacy.
+     */
+    function hw_room_nocover_url(int $story_id, string $tier, string $surface, string $legacy): string {
+        if ($story_id > 0 && function_exists('hw_room_surface_enabled') && hw_room_surface_enabled($surface)) {
+            $url = hw_room_cover_url($story_id, $tier);
+            if ($url !== '') {
+                return $url;
+            }
+            return '';
+        }
+        return $legacy;
+    }
+}
+
+if (!function_exists('hw_room_cover_request_text')) {
+    /**
+     * One token from the public cover query. Arrays are rejected.
+     * The response is a public image, the same as a file in uploads, so there is no nonce.
+     */
+    // Public image GET. The value is unslashed, then reduced to a cache token.
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput
+    function hw_room_cover_request_text(string $key): string {
+        if (!isset($_GET[$key]) || is_array($_GET[$key]) || is_object($_GET[$key])) {
+            return '';
+        }
+        $raw = $_GET[$key];
+        if (function_exists('wp_unslash')) {
+            $raw = wp_unslash($raw);
+        }
+        if (!is_string($raw)) {
+            return '';
+        }
+        $clean = preg_replace('/[^A-Za-z0-9_\-]/', '', trim($raw));
+        return is_string($clean) ? $clean : '';
+    }
+    // phpcs:enable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput
+}
+
+if (!function_exists('hw_room_cover_request_result')) {
+    /**
+     * Body and headers for the stream fallback. A version that is not the
+     * current cover, and is not already on disk, is a miss.
+     *
+     * @return array{status:int,headers:array<string,string>,body:string}
+     */
+    function hw_room_cover_request_result(): array {
+        $miss = [
+            'status' => 404,
+            'headers' => [
+                'Content-Type' => 'text/plain; charset=utf-8',
+                'Cache-Control' => 'no-store',
+            ],
+            'body' => '',
+        ];
+        $story_id = (int) hw_room_cover_request_text('hw_room_cover');
+        $tier = hw_room_cover_request_text('hw_room_cover_tier');
+        if (!in_array($tier, ['shelf', 'hero', 'thumb'], true)) {
+            $tier = 'shelf';
+        }
+        $pack = hw_room_cover_pack_key(hw_room_cover_request_text('hw_room_cover_pack'));
+        $ver = hw_room_cover_request_text('hw_room_cover_ver');
+        if ($story_id <= 0 || preg_match('/^[a-f0-9]{12}$/', $ver) !== 1) {
+            return $miss;
+        }
+        $body = hw_room_cover_cached_body($story_id, $tier, $pack, $ver);
+        if (!hw_room_cover_svg_is_safe($body)) {
+            $opts = hw_room_cover_delivery_opts($story_id, ['pack' => $pack]);
+            if (!hash_equals(hw_room_cover_cache_ver($story_id, $opts), $ver)) {
+                return $miss;
+            }
+            $body = hw_room_cover_svg($story_id, $tier, $opts);
+            if (!hw_room_cover_svg_is_safe($body)) {
+                return $miss;
+            }
+            hw_room_cover_write($story_id, $tier, $pack, $ver, $body);
+        }
+        return [
+            'status' => 200,
+            'headers' => hw_room_cover_response_headers(),
+            'body' => $body,
+        ];
+    }
+}
+
+if (!function_exists('hw_room_cover_maybe_send')) {
+    /**
+     * Stream a cover when the file cache could not be written.
+     * Flag off leaves the request on the normal template.
+     */
+    function hw_room_cover_maybe_send(): void {
+        if (hw_room_cover_request_text('hw_room_cover') === '') {
+            return;
+        }
+        if (function_exists('hw_room_ui_enabled') && !hw_room_ui_enabled()) {
+            return;
+        }
+        $result = hw_room_cover_request_result();
+        if (!headers_sent()) {
+            http_response_code($result['status']);
+            foreach ($result['headers'] as $name => $value) {
+                header($name . ': ' . $value);
+            }
+        }
+        echo $result['body']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        exit;
+    }
+}
+
+if (function_exists('add_action')) {
+    add_action('template_redirect', 'hw_room_cover_maybe_send', 0);
 }

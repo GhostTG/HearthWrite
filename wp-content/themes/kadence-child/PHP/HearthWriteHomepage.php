@@ -194,7 +194,12 @@ function hw_home_get_story_card_data($story_id) {
     $terms = get_the_terms($story_id, 'genre');
     $genre = (!empty($terms) && !is_wp_error($terms) && !empty($terms[0]->name)) ? (string) $terms[0]->name : 'Fantasy';
     $cover = get_the_post_thumbnail_url($story_id, 'large');
-    if (!$cover) $cover = 'https://via.placeholder.com/480x720?text=Hearthwrite';
+    if (!$cover) {
+        $legacy = 'https://via.placeholder.com/480x720?text=Hearthwrite';
+        $cover = function_exists('hw_room_nocover_url')
+            ? hw_room_nocover_url($story_id, 'shelf', 'home', $legacy)
+            : $legacy;
+    }
     return [
         'id' => $story_id,
         'title' => (string) get_the_title($story_id),
