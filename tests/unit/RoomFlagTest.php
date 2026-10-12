@@ -225,6 +225,7 @@ final class RoomFlagTest extends HearthwriteUnitTestCase {
         $this->assertContains(['language_attributes', 'hw_room_language_attributes', 21], $seen);
         $this->assertContains(['body_class', 'hw_room_body_class', 10], $seen);
         $this->assertContains(['wp_enqueue_scripts', 'hw_room_enqueue_tokens', 11], $seen);
+        $this->assertContains(['wp_enqueue_scripts', 'hw_room_enqueue_kit', 12], $seen);
         $this->assertContains(['wp_enqueue_scripts', 'hw_room_enqueue_scene_tokens', 11], $seen);
         $this->assertContains(['wp_head', 'hw_room_preload_cormorant', 1], $seen);
     }
@@ -237,6 +238,7 @@ final class RoomFlagTest extends HearthwriteUnitTestCase {
         $classes = ['home', 'wp-theme-kadence'];
         $this->assertSame($classes, hw_room_body_class($classes));
         hw_room_enqueue_tokens();
+        hw_room_enqueue_kit();
         Monkey\Functions\when('is_front_page')->justReturn(true);
         hw_room_enqueue_scene_tokens();
         $this->expectOutputString('');
@@ -280,6 +282,23 @@ final class RoomFlagTest extends HearthwriteUnitTestCase {
                 'kchw-hw-room-tokens',
                 'https://example.test/CSS/HearthWriteRoomTokens.css',
                 ['kchw-hw-controls'],
+                'test-ver',
+            ],
+        ], $calls);
+    }
+
+    public function test_kit_sheet_follows_tokens_only_when_on(): void {
+        $this->boot(['manage_options' => true, 'hw_room' => '1']);
+        $calls = [];
+        Monkey\Functions\when('wp_enqueue_style')->alias(static function () use (&$calls) {
+            $calls[] = func_get_args();
+        });
+        hw_room_enqueue_kit();
+        $this->assertSame([
+            [
+                'kchw-hw-room',
+                'https://example.test/CSS/HearthWriteRoom.css',
+                ['kchw-hw-room-tokens'],
                 'test-ver',
             ],
         ], $calls);
