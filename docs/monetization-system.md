@@ -1,5 +1,7 @@
 # Hearthwrite Monetization System
 
+The [Monetization Architecture Spec](monetization/MONETIZATION-SPEC.md) supersedes this doc for fees and the ledger; this doc's Wisps rules still take precedence.
+
 # Core Philosophy
 
 Hearthwrite’s monetization system is designed around five primary goals:
