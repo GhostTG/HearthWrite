@@ -1,1 +1,1 @@
-Bundle note: PNG originals are omitted to keep the zip small; every image has a JPG twin (README.md lists .png names). Source generators for Home/story mockups are not included except assets/pipeline/.
+Bundle note: the zip omitted the original PNG renders. Every image in this folder is a JPG. [README.md](README.md) links those JPG files. Source generators for the Home and story mockups live in `pipeline/` (`story-v3A/src/` and `home/src/` are not in this bundle).

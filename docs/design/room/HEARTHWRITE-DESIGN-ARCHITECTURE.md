@@ -296,7 +296,7 @@ Replaces the streak card. `EmberCore` (existing) generalized: N logs (= streak d
 
 ### 4.5 **Shelf card reveal — chosen concept: A "Pull & bookplate"** (replaces any expand-sideways card)
 > **SUPERSEDED (Tre, Oct 11):** the shelf reveal is now the hover/focus light (lift 12 px, row dims, picture-light, no text) + a click-to-open story preview modal (phone: bottom sheet; no first-lines; Follow not Like). See `SHELF-DETAIL-OPTIONS.md` § MODAL-SPEC. The text below is kept as history; do not build the bookplate.
-Visuals: `assets/shelf-card-hero.png`, states `assets/shelf-card-states.png`, comparison `assets/shelf-card-compare.png`, phone sheet `assets/pages-phone-flyleaf-sheet.png`. CSS reference: `assets/snippets/book3d-pull.css`, `assets/snippets/bookplate.css`.
+Visuals: `assets/shelf-card-hero.jpg`, states `assets/shelf-card-states.jpg`, comparison `assets/shelf-card-compare.jpg`, phone sheet `assets/pages-phone-flyleaf-sheet.jpg`. CSS reference: `assets/snippets/book3d-pull.css`, `assets/snippets/bookplate.css`.
 
 **Behavior (pointer, `@media (hover: hover) and (pointer: fine)`):**
 | State | Trigger | Visual | Timing |
@@ -400,6 +400,9 @@ Variants are **separate SVG compositions from the same part functions** (as `hom
 `teardrop(cx, by, h, w, lean)` returns a closed cubic path (base at `by`, tip at `by-h`); a flame = 7 stacked teardrops from dark red `#9a2f1c` through `#dd6a2c`, `#e8a24a`, `#f6c466` to core `#fff0cf` (scales .34–1.0 of height, lean ±14), plus a screen-blended blurred glow underlay (`#e8743a` α .55 blur 16; `#f2b45a` α .5 blur 8).
 
 ### 5.6 Performance budgets (acceptance criteria)
+
+> **D6, accepted by Tre 2026-10-12.** For scenes, [`budgets.json`](assets/pipeline/py/budgets.json) is authoritative (scene-home ≤ 45 KB gzip, ≤ 3,500 elements). The "Room SVG markup" row below is historical. Fonts are three Cormorant Garamond faces (500, 600, and Italic 400), loaded only when the Room flag is on: Latin preloaded, Latin-Ext through `unicode-range`. The two-face font row below is historical.
+
 | Budget | Target |
 |---|---|
 | Room SVG markup | ≤ 70 KB uncompressed / ≤ 18 KB gzip per variant; ≤ 450 DOM nodes (desktop), ≤ 300 (phone) |
@@ -446,7 +449,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
 ### 6.1 Specs
 
 #### Home
-- **Mock-up:** `assets/round2-home-room-geo.png (+ round2-home-phone-geo.png)`
+- **Mock-up:** `assets/round2-home-room-geo.jpg (+ round2-home-phone-geo.jpg)`
 - **Route / files:** / (React island `home`, `HomeApp.tsx` Evening Desk)
 - **Room / metaphor:** **The Room** — a lit hearth room. Continue-reading book on the desk, streak coals in the fireplace, Weekly Prompt note pinned by the hourglass, discovery rails are shelves on the wall.
 - **Layout concept:** Hero = layered SVG room (RoomScene, 5 layers) filling the first viewport under the frosted nav; greeting + one primary action over the dark zone of the wall. Below the fold, rails become wall-mounted shelves (Shelf + Book + ShelfReveal) separated by wall wash, not cards-on-canvas. Order: Room → Popular shelf → Hidden gems shelf → Genre drawers (existing `GenreDrawers`, re-skinned as a drawer cabinet) → Latest updates (ledger list) → Community CTA (chairs around hearth Plaque) → footer mantel.
@@ -466,7 +469,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
   - [ ] Existing REST contract `hw/v1/home` unchanged.
 
 #### Explore
-- **Mock-up:** `assets/pages-explore.png`
+- **Mock-up:** `assets/pages-explore.jpg`
 - **Route / files:** /explore/ (island `explore`, `ExploreApp.tsx`)
 - **Room / metaphor:** **The Library Stacks** — tall bookcases in aisles; filters are the aisle signs and a brass catalog drawer.
 - **Layout concept:** Left/top: aisle-sign filter rail (genre, status, length, sort) styled as a brass plaque row + a card-catalog drawer for advanced filters (replaces modal). Results: fluid grid of Books on continuous shelves (rows separated by rails, auto-fill columns via `--hw-card-min`). Result count and sort sit on a shelf-end label. Pagination = "next stack" bookmark ribbon.
@@ -484,7 +487,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
   - [ ] Axe: no critical violations; focus ring visible on every interactive book.
 
 #### Collections
-- **Mock-up:** `assets/pages-collections.png`
+- **Mock-up:** `assets/pages-collections.jpg`
 - **Route / files:** /collections/ (island `collections`; archive `/collections/{slug}/` stays PHP)
 - **Room / metaphor:** **The Curator's Hall** — display cases and a brass ranking board.
 - **Layout concept:** Want-to-Read coverflow -> glass display case row with the lamp spotlight (reuse lift concept B sparingly here as the one editorial exception). Best Story -> large case with Flyleaf-style jacket text. Popular ranks 1-16 -> brass numbered plaques on a long shelf. Genre spotlight -> tabbed drawer fronts. Shelves (Consistently Updated, Trending, Hidden gems, Critically acclaimed) -> four labeled shelves.
@@ -502,7 +505,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
 #### Story page
 > **SUPERSEDED (Oct 11):** the locked story page is direction A "Quiet Editorial" — see `STORY-PAGE-SPEC.md`. The concept below ("The Book Opens", cover-palette backdrop with rim glow, ribbon, contents list) is idea history only.
 
-- **Mock-up:** `assets/round2-story-geo-top.png, round2-story-geo-toc.png`
+- **Mock-up:** `assets/round2-story-geo-top.jpg, round2-story-geo-toc.jpg`
 - **Route / files:** `singular story` (PHP `HearthWriteStoryHeroRender.php`, CSS `HearthWriteStoryPageCSS.css`; not a React island)
 - **Room / metaphor:** **The Book Opens** — the cover has been picked off the shelf and set under the lamp.
 - **Layout concept:** Cover-derived backdrop (palette, not blurred photo), large cover object with rim glow (min 260px wide desktop), display-serif title, logline, one primary Read button + Add to shelf. Tabs (Chapters / About / Reviews / Community / Art) under a ribbon. Chapters tab = typeset contents (title, ornament, dotted leader, read-time) with bookmark ribbon on progress; metadata (dates, hearts) quiet and right-aligned.
@@ -520,7 +523,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
   - [ ] JSON-LD unchanged.
 
 #### Reader (+ distraction-free)
-- **Mock-up:** `assets/round2-reader-geo-opening.png, round2-reader-geo-body.png`
+- **Mock-up:** `assets/round2-reader-geo-opening.jpg, round2-reader-geo-body.jpg`
 - **Route / files:** `singular chapter` (PHP `HearthWriteChapterReaderRender.php`/`HearthWriteChapterReader.css/js`)
 - **Room / metaphor:** **The Page** — night reading; the lamp narrows to the page.
 - **Layout concept:** Title-page opener per chapter (chapter label, display title, ornament divider, drop-cap first paragraph). Prose column on `--hw-measure` with reader prefs (font scale, line height, width) unchanged. Chrome = one frosted pill (progress, TOC, settings) that appears on scroll-up; slim progress thread at the very top. Mood chip bottom-center (author-chosen ambience, optional). Distraction-free: pill reduced to a single X (already shipped #121), appears only on scroll-up.
@@ -538,7 +541,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
   - [ ] Reading column contrast >= 7:1 for body text in all reader themes.
 
 #### Weekly Prompt (hub / write / leaderboard / archive)
-- **Mock-up:** `assets/pages-weekly-prompt.png`
+- **Mock-up:** `assets/pages-weekly-prompt.jpg`
 - **Route / files:** `/writing-arena/` (PHP `HearthWriteArenaRender.php`, CSS `HearthWriteArena.css`)
 - **Room / metaphor:** **The Writing Desk** — a desk by the window; the hourglass is a background prop that never sits behind text.
 - **Layout concept:** Hub: desk scene at top (window, hourglass at far right on the desk edge, pinned PaperNote with prompt text in the clear zone). Below: sections as desk-drawer panels — Write (paper sheet editor), Entries (stack of Notes), Leaderboard (brass plaques on the mantel), Archive (card-catalog drawers by week). Write: full-width paper sheet with lamp pool; timer shown as the hourglass (decorative) plus text countdown.
@@ -653,7 +656,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
   - [ ] Changing it updates `data-hw-time` live without reload.
 
 #### Login / Register / onboarding
-- **Mock-up:** `assets/pages-login.png`
+- **Mock-up:** `assets/pages-login.jpg`
 - **Route / files:** `/login/`, `/register/` (PHP `HearthWriteAuth.php`)
 - **Room / metaphor:** **The Threshold** — a lit door at dusk; signing in opens it.
 - **Layout concept:** Centered arched door SVG (frame, panels, brass handle, light spilling from the crack). Form sits in a paper plaque on the door or beside it. On success, door opens (scale/opacity) into Home room. Onboarding: "pick your seat and lamp" = choose genres (existing genre onboarding) as books taken from a shelf into your bag.
@@ -888,7 +891,7 @@ Contrast per §2.5; text over scenes only in zones with guaranteed ≥ 4.5:1 (me
 ### 9.1 Master prompt (paste once per session, or pin as a rule)
 ```
 You are implementing the "Room" design direction for HearthWrite (GhostTG/HearthWrite, trunk = develop).
-Authoritative brief: docs/room-design.md (= HEARTHWRITE-DESIGN-ARCHITECTURE.md). Mock-ups: docs/room-design-assets/*.png.
+Authoritative brief: docs/room-design.md (= HEARTHWRITE-DESIGN-ARCHITECTURE.md). Mock-ups: docs/design/room/assets/*.jpg.
 
 Hard constraints (never violate):
 - CSS/SVG/type only. NO generated, commissioned or raster illustrations. No Recraft.
@@ -966,4 +969,4 @@ Review this PR against docs/room-design.md: occupancy rule, no raster art, no si
 | `assets/snippets/frosted-nav-glow-btn.css` | nav, CTA glow, ghost button, pinned note |
 | `assets/snippets/grain.css` | film grain + vignette |
 | `assets/snippets/reference/` | full Python sources of the mock-ups (`covers.py`, `geo.py`, `rooms.py`, `booklib.py`, `build_cards.py`, CSS) — reference only |
-| `assets/*.png` | mock-ups: `shelf-card-hero`, `shelf-card-states`, `shelf-card-compare`, `shelf-card-a/b/c`, round-2 home/story/reader/phone/lighting (see list in `assets/README.md`) |
+| `assets/*.jpg` | mock-ups: `shelf-card-hero`, `shelf-card-states`, `shelf-card-compare`, `shelf-card-a/b/c`, round-2 home/story/reader/phone/lighting (see list in `assets/README.md`) |

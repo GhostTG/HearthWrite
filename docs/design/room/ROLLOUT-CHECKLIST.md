@@ -36,7 +36,7 @@ Mockup values: **LOCKED** (approved by Tre) · **NEEDS MOCKUP** · **PATTERN-DER
 | R7 | Collections hub | 2 | 2 | L | NEEDS MOCKUP | tint-only ✔ | Mockup needed | |
 | R8 | Collection archive | 2 | 3 | M | PATTERN-DERIVED | tint-only ✔ | Not started | |
 | R9 | Library | 2 | 4 | M | NEEDS MOCKUP | scene ✔ (shelves only) | Mockup needed | |
-| R10 | Rankings / leaderboards | 2 | 5 | M | PATTERN-DERIVED | tint-only ✔ | Not started | |
+| R10 | Rankings / leaderboards | 2 | 5 | M | N/A | n/a | Retired; 301 to Collections | |
 | R11 | Weekly Prompt (hub / write / leaderboard / archive) | 2 | 6 | L | NEEDS MOCKUP | scene ✔ (desk band) | Mockup needed | |
 | R12 | Communities (discovery + room) | 3 | 1 | L | NEEDS MOCKUP | tint-only ✔ | Mockup needed | |
 | R13 | Social feed + post focus | 3 | 2 | M | PATTERN-DERIVED | none ✔ | Not started | |
@@ -61,7 +61,7 @@ Mockup values: **LOCKED** (approved by Tre) · **NEEDS MOCKUP** · **PATTERN-DER
 | R32 | Suggestions | 4 | 12 | S | PATTERN-DERIVED | none ✔ | Not started | |
 | R33 | Launch / marketing pages | 4 | 13 | S | PATTERN-DERIVED | tint-only ✔ | Not started | |
 | R34 | Legal (Privacy, Terms) | 4 | 14 | S | PATTERN-DERIVED | none ✔ | Not started | |
-| R35 | Transactional emails | 4 | 15 | S | N/A UNTIL VERIFIED | N/A | Not started | |
+| R35 | Transactional emails | 4 | 15 | S | N/A | N/A | No-op; all mail is plain text | |
 | R36 | Admin-facing (wp-admin, Arena admin, Moderation admin, login logo) | 4 | 16 | S | OUT OF SCOPE | N/A | Not started | |
 | C1–C4 | Phase 5 cleanup (flip default, delete legacy, merge docs, retire dead assets) | 5 | — | M | — | — | Not started | |
 
@@ -115,7 +115,7 @@ Every other page is pattern-derived: no mockup, but the PR must attach screensho
 | R2 Reader | `none` for the body; `tint-only` for the chapter title opener | Long-form reading; nothing may compete with the text. Reader keeps its own light / sepia / dark theme |
 | R4 Login / Register | `scene` (compact threshold: door + warm light, one screen tall) | First impression; short page, no running text, the old door idea is kept as a prop |
 | R5 404 / empty states | `tint-only` | Needs personality but must stay tiny and fast; a ≤ 64px vessel mark is enough |
-| R6 Explore, R8 Collection archive, R10 Rankings | `tint-only` | Dense grids and lists; the covers are the colour |
+| R6 Explore, R8 Collection archive | `tint-only` | Dense grids and lists; the covers are the colour. R10 Rankings is retired; 301 to Collections |
 | R7 Collections hub | `tint-only` | Curated shelves are carried by covers and type; the old "curator's hall" scenery is not needed for it to feel special |
 | R9 Library | `scene` limited to a **shelf wall** (wood rail + alcove as on Home, no furniture) | It is literally the reader's shelves; reuses the Home shelf components |
 | R11 Weekly Prompt | `scene` limited to a **desk band** in the header (window, hourglass at top-right, scaled down, out of flow) | The prompt is timed; the hourglass prop is kept, and the prompt text sits in a clear zone |
@@ -220,6 +220,7 @@ Everything below is flagged, and ships behind `hw-room`. Pages must not start un
 - **What changes:** Port the room layers as typed SVG parts with CSS-variable colours; scene palettes for Day / Dusk / Night (the Day palette is the one in `assets/home/home-day.jpg`: ivory wall, sunlit window, quiet frosted chrome); **the scene is recoloured by pack (Tre, Oct 11): cinder, midnight and parchment recolour the Home scene — wall, wood, stone, floor, desk, lamp/fire light, window sky and glow all come from CSS variables derived from the active pack's tokens, not only the chrome around the scene.** Implementation rule: `--hw-room-*` = f(pack seed tokens, time); no hex inside the scene components; one small scene seed per pack (wall, wood, stone, light colour, sky hue shift) plus the time lighting parameters. Midnight = cool silver light and blue-grey walls; parchment = pale brass and warm paper walls; cinder = clay on deep brown; ember = the current look; reserved rects so no text overlaps the hourglass or the lamp's hot zone; static-first with the flame as the only default animation. **Props are kept** (Tre, Oct 11): hourglass (small, top-right on Weekly Prompt, out of flow), lamp, streak coals, mantel, door.
 - **Mockup:** DRAFT — `assets/home/home-day.jpg` (Day, ember). **Needed: a pack-variant proof mockup** (Home hero, same composition, in cinder / midnight / parchment at least at Dusk; plus ember Dusk and Night). `assets/round2-home-room-geo.jpg` (Dusk, older: shows the sideways shelf card that was rejected, use for the room only).
 - **Extra DoD:** **Pack-variant proof required:** the Home scene in all four packs × Day/Dusk/Night (12 renders) with text-over-scene contrast ≥ 4.5:1 measured in each, and a proof mockup (below) before the kit is built. Scene never behind running text; Playwright geometry test for reserved rects; static fallback under reduced motion / save-data; scene region is one inline SVG (≤ 400 nodes) per page.
+- **Budgets (D6, accepted by Tre 2026-10-12):** `budgets.json` is authoritative for scenes (scene-home ≤ 45 KB gzip, ≤ 3,500 elements). That supersedes architecture §5.6's ≤ 18 KB gzip / ≤ 450 node figures, and the "≤ 400 nodes" figure in the Extra DoD above where they disagree. Fonts: three Cormorant Garamond faces (500, 600, Italic 400), loaded only when the Room flag is on — Latin preloaded, Latin-Ext via `unicode-range`.
 - [ ] Implemented · [ ] Storybook · [ ] Matrix Tier 1 shots attached · [ ] DoD (§5) · [ ] `docs/css-system.md` / `frontend-catalog.md` updated
 
 ## 3A. Asset-set gate (Phase 1A, runs in parallel with the shared kit; **no page PR may consume art that has not passed this gate**)
@@ -232,7 +233,7 @@ Full system, commands, budgets and build order: **[`ASSET-PIPELINE.md`](ASSET-PI
 - [ ] Built from the generator (never hand-edited): `./run.sh kit` output copied to `theme/assets/room/dist/`, `manifest.json` version recorded in the PR.
 - [ ] `./run.sh qa` green: size / filter refs / element budgets, **zero literal hex** outside the allow-list, svgo render diff < 0.3 %, raster budget, no animation in static art, perf (DOM ≤ 5 000, filtered elements ≤ 200, LCP ≤ 2.5 s), contrast probe ≥ 4.5:1 for all packs and times of the page's tier.
 - [ ] Recolours correctly in cinder / midnight / parchment and Day / Dusk / Night (scene pages) or Day / Dark (others) — screenshots attached.
-- [ ] **Any Blender (T3) prop is called out in the PR and approved by Tre**, has an SVG fallback, and fits ≤ 40 KB webp / ≤ 640 px / ≤ 3 per page.
+- [ ] **Any Blender (T3) prop is called out in the PR and approved by Tre**, has an SVG fallback, and fits 1 prop, ≤ 40 KB per page (≤ 40 KB webp, ≤ 640 px wide).
 - [ ] Reduced-motion, reduced-transparency and save-data fallbacks defined; decorative SVG `aria-hidden`.
 - [ ] `assets/README.md` caption rows added; `ASSET-PIPELINE.md` §5 table updated if a filter was added.
 
@@ -279,7 +280,7 @@ Order inside a phase is the recommended build order. **Phase 1B** starts after 1
 - **Mockup status:** DRAFT (day only) — `assets/home/home-day.jpg` (1440, full page). **Needs a dusk and a night version, a pack-variant proof (cinder / midnight / parchment) and Tre sign-off.** The round-2 Home mockups remain valid for the room itself, but their sideways-expanding shelf card is rejected, and "Pull & bookplate" is **superseded** by the LOCKED shelf interaction below
 - **Shelf interaction (LOCKED, Tre Oct 11; full spec: `SHELF-DETAIL-OPTIONS.md` § MODAL-SPEC):** hover/focus = book lifts 12 px, the rest of the row dims to ~50 %, brass picture-light on the book, **no text, no plaque**; click/Enter opens a **story preview modal** (≥ 721 px) with the cover on a lit ledge, details typeset on the right, actions **Read / Continue · Add to shelf · Follow/Following · Share**, "View story page →", close ✕. **Phone (≤ 720): bottom sheet replaces navigate-to-story.** **No "First lines" strip. Follow, not Like.** Dialog semantics, focus trap, Esc, return focus, scroll lock, reduced motion. Reuse the existing Hidden Gems modal logic and the site's existing follow control **[VERIFY]**. Mockups: `assets/home/modal-dusk.jpg`, `modal-day.jpg`, `modal-phone-dusk.jpg`, `shelf-hover-dusk.jpg`. The hanging bookplate in the Home v2 renders is superseded (shows in the current renders only as a placeholder).
 - **Atmosphere:** scene ✔ (Tre: "the homepage retains the scenery") — the room scene stays above the fold; shelves below sit on the same continuous wall with a fade between them (no seam). Props kept: lamp, hourglass on the sill, streak coals, mantel.
-- **What changes:** Keep section order and data (`hw_home_snapshot_v1`, `GET hw/v1/home/spine`). **Keep the room scene** (decided by Tre, Oct 11): window, shelves, desk, lamp, hourglass, streak coals, mantel and the pinned Weekly Prompt note all stay, lit by time of day, **and recoloured by pack** (cinder, midnight and parchment recolour the scene itself via CSS variables, not only the chrome; see S1.9). Keep it elegant: content (the Continue book, covers, titles) is still the hero, the scene sits behind and around it, no text over busy scene art, and the room hands over to the shelves with a fade (no seam). Shelves below use the A "Pull & bookplate" card; section headers are plain type.
+- **What changes:** Keep section order and data (`hw_home_snapshot_v1`, `GET hw/v1/home/spine`). **Keep the room scene** (decided by Tre, Oct 11): window, shelves, desk, lamp, hourglass, streak coals, mantel and the pinned Weekly Prompt note all stay, lit by time of day, **and recoloured by pack** (cinder, midnight and parchment recolour the scene itself via CSS variables, not only the chrome; see S1.9). Keep it elegant: content (the Continue book, covers, titles) is still the hero, the scene sits behind and around it, no text over busy scene art, and the room hands over to the shelves with a fade (no seam). Shelves below use hover-light + preview modal (SHELF-DETAIL-OPTIONS); section headers are plain type.
 - **Test matrix:** Tier 1 (see §7)
 - **Page-specific DoD:** `#hw-home-root` hydrates; ad rules (no external ads in hero); phone 390 no horizontal overflow; wide stage (~2360px) checked at 1920 and 2560; snapshot data contract unchanged; Hidden Gems / popular tags fit-cap behaviour preserved.
 - [ ] Shelf interaction built to the LOCKED spec (hover-light, preview modal, phone bottom sheet, Follow action; no First lines) · [ ] Mockup approved (or pattern reviewed) · [ ] PR opened (`room/r3-…`) · [ ] Page DoD §5 ticked · [ ] Matrix screenshots attached · [ ] Tre phone smoke on `develop` · [ ] Tracker updated
@@ -356,9 +357,9 @@ Order inside a phase is the recommended build order. **Phase 1B** starts after 1
 - **Phase / order / effort:** 2 / 5 / M
 - **Route / files:** `PHP/HearthWriteRankings.php`, `HearthWriteRankingBenchmarks.php` [VERIFY route/template]
 - **Depends on:** R7
-- **Mockup status:** PATTERN-DERIVED — from the R7 `PopularRankList`
-- **Atmosphere:** tint-only ✔
-- **What changes:** Rank list pattern; medals simplified to numerals + a single accent.
+- **Mockup status:** N/A — the page is retired
+- **Atmosphere:** n/a
+- **What changes:** Retired; 301 to Collections. Verify the redirect only. Do not restyle a Rankings page.
 - **Test matrix:** Tier 3 (see §7)
 - **Page-specific DoD:** Rank medal normalisation scripts untouched; tie handling.
 - [ ] Mockup approved (or pattern reviewed) · [ ] PR opened (`room/r10-…`) · [ ] Page DoD §5 ticked · [ ] Matrix screenshots attached · [ ] Tre phone smoke on `develop` · [ ] Tracker updated
@@ -545,7 +546,7 @@ Order inside a phase is the recommended build order. **Phase 1B** starts after 1
 
 #### R27 Studio: Create Story + import
 - **Phase / order / effort:** 4 / 7 / M
-- **Route / files:** `hw_dashboard=create` · `CSS/HearthWriteAuthorDashboardCreateStory.css`, import UI
+- **Route / files:** `hw_dashboard=create-story` · `CSS/HearthWriteAuthorDashboardCreateStory.css`, import UI
 - **Depends on:** R21, S1.7
 - **Mockup status:** PATTERN-DERIVED
 - **Atmosphere:** none ✔
@@ -633,11 +634,11 @@ Order inside a phase is the recommended build order. **Phase 1B** starts after 1
 
 #### R35 Transactional emails
 - **Phase / order / effort:** 4 / 15 / S
-- **Route / files:** `wp_mail` templates [VERIFY whether custom HTML exists]
+- **Route / files:** `wp_mail` calls. No mail call sets an HTML content type.
 - **Depends on:** —
-- **Mockup status:** N/A UNTIL VERIFIED
+- **Mockup status:** N/A
 - **Atmosphere:** n/a
-- **What changes:** If custom HTML exists: wordmark in Cormorant, ivory neutral background, one accent button. If plain text: no work.
+- **What changes:** No-op; all mail is plain text.
 - **Test matrix:** Tier 3 (see §7)
 - **Page-specific DoD:** Email-client safe (no CSS variables; inline hex is allowed here only).
 - [ ] Mockup approved (or pattern reviewed) · [ ] PR opened (`room/r35-…`) · [ ] Page DoD §5 ticked · [ ] Matrix screenshots attached · [ ] Tre phone smoke on `develop` · [ ] Tracker updated
@@ -680,13 +681,13 @@ A page/PR is done only when all of these are true:
 
 ## 6. PR-slicing guide
 
-- **Base:** `develop` (trunk). One **branch and PR per page** (`room/r1-story`, `room/r6-explore`, …). Shared work (G0.x, S1.x) goes in its own small PRs first. Tweaks after review go on the same PR/branch, no extra branches per tweak.
+- **Base:** `develop` (trunk). Branch naming follows [IMPLEMENTATION-PLAN](IMPLEMENTATION-PLAN.md) §2.3: `room/<slice-id>-<slug>`, one PR into `develop`. The `room/r1-story` examples in the §4 checkboxes are the old names. Shared work goes in its own slice PRs first. Tweaks after review go on the same PR/branch, no extra branches per tweak.
 - **Size:** ≤ ~600 changed lines excluding generated `.min.*` and baselines. If a page is bigger, split by layer, never by half-page: (1) tokens/markup, (2) styles, (3) states/phone, (4) matrix fixes. The story page is split by tab pairs (see `STORY-PAGE-SPEC.md` §11).
 - **Flag:** every PR ships behind `hw-room` (per-surface filter `hw_room_surface_enabled`). Flag OFF must be a zero diff.
 - **Order of merge:** G0.x → S1.1–S1.5 → S1.6–S1.8 → R1 (story) → R2 (reader) → R3 (home, after its mockup) → R4/R5 → Phase 2 → Phase 3 → Phase 4 → Phase 5.
 - **Who:** planning, mockups and per-PR review (against this file and screenshots) by Grok Bot; bulk implementation by Code N Dev / a cloud agent with a mid-tier coding model, one PR per page with the page's section from §4, the spec, and §5 attached.
-- **Verification before asking Tre:** run the matrix harness, attach screenshots, open `https://hearthwrite.com/?hw_room=1` (after Deploy Droplet) on phone for the flagship pages.
-- **Release:** merge to `develop`, Tre smokes; only then `develop` → `main` + Deploy Droplet. Never ship a page to `main` with unticked DoD boxes.
+- **Verification before asking Tre:** run the matrix harness on XAMPP and attach screenshots. Earlier phone catches use LAN smoke (plan §7.3 option C). A live phone check is after a promote, at `https://hearthwrite.com/<page>?hw_room=1` as an admin, with the flag still off.
+- **Release:** O1, accepted by Tre 2026-10-12. Dark launch (plan §7.3 option A): merge to `develop` with the flag off, verify on XAMPP, then promote `develop` → `main` with `HW_ROOM_UI` undefined. LAN smoke (option C) catches issues earlier. Only Tre flips the flag. Never ship a page to `main` with unticked DoD boxes.
 - **Commit hygiene:** squash-merge into `develop`, tracker updated in the same PR, no unrelated drive-by edits, no pushes of generated assets without the `.min.*` rebuild.
 
 PR description template:
@@ -727,7 +728,7 @@ PR description template:
 
 **Behaviour checks:** reduced motion on; 200% zoom; keyboard only; slow 3G emulation for first paint (no wrong-scheme flash); `?hw_ui=php` fallback pages still load; chapter reader light/sepia/dark (own theme) unaffected by site pack.
 
-**Existing commands to run (from `docs/release-quality-checklist.md`):** `php infra/bin/hw-infra.php drift --ci`, `cd infra/browser && npm run test:smoke && npm run test:phase2`, Storybook a11y (`npm run test:storybook:a11y`). The existing "Theme pack matrix" lists only Ember / Midnight / Parchment — **add Cinder** when the new matrix lands.
+**Existing commands to run (from `docs/release-quality-checklist.md`):** `php infra/bin/hw-infra.php drift --ci`, `cd infra/browser && npm run test:smoke && npm run test:phase2`, Storybook a11y (`npm run test:storybook:a11y`). Cinder is already in the release checklist (`docs/release-quality-checklist.md` lists ember, cinder, midnight and parchment).
 
 ## 8. Suggested calendar (effort only, one engineer + review)
 

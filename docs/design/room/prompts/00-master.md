@@ -1,3 +1,5 @@
+> **Superseded where it conflicts — see [IMPLEMENTATION-PLAN](../IMPLEMENTATION-PLAN.md).**
+
 # Master prompt
 
 Paste this whole file once per session. Phase files in this folder assume it. Source: architecture §9.1. The brief path below is the file in this repo. §9 still says `docs/room-design.md`.

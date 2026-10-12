@@ -1,3 +1,5 @@
+> **Superseded where it conflicts — see [IMPLEMENTATION-PLAN](../IMPLEMENTATION-PLAN.md).**
+
 # Phase 1 — Flagship
 
 Paste this file's header plus ONE slice. Architecture §8.3 and §9.2 (P1-A, P1-B). §8.5 rows P1-1 through P1-6.

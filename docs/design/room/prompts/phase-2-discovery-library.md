@@ -1,3 +1,5 @@
+> **Superseded where it conflicts — see [IMPLEMENTATION-PLAN](../IMPLEMENTATION-PLAN.md).**
+
 # Phase 2 — Discovery and library
 
 Paste this file once per page. One PR per page (§8.5, §9.2 "P2 / P3 / P4 pages"). Architecture §8.3.
