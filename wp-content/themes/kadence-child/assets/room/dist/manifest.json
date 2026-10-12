@@ -1,5 +1,5 @@
 {
- "version": "db954aa54b",
+ "version": "2a71a6e646",
  "files": {
   "hw-defs.svg": {
    "raw": 9553,
@@ -20,6 +20,36 @@
    "raw": 737,
    "svgo": null,
    "gzip": 352
+  },
+  "partials/mark-desk.svg": {
+   "raw": 425,
+   "svgo": null,
+   "gzip": 261
+  },
+  "partials/mark-door.svg": {
+   "raw": 359,
+   "svgo": null,
+   "gzip": 263
+  },
+  "partials/mark-hearth.svg": {
+   "raw": 598,
+   "svgo": null,
+   "gzip": 293
+  },
+  "partials/mark-lamp.svg": {
+   "raw": 586,
+   "svgo": null,
+   "gzip": 302
+  },
+  "partials/mark-shelf.svg": {
+   "raw": 412,
+   "svgo": null,
+   "gzip": 259
+  },
+  "partials/mark-vessel.svg": {
+   "raw": 378,
+   "svgo": null,
+   "gzip": 258
   }
  }
 }

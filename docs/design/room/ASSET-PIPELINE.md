@@ -264,7 +264,7 @@ Gate: no page PR may consume an asset set that is not `Built + QA green + Tre-ap
 ### Set 4 — Per-page atmosphere assets, by atmosphere level *(only after Sets 1–3)*
 Order follows the rollout order, cheapest first:
 - [ ] **4a `none` pages** (Story, Reader body, Feed, Messages, Notifications, Studio, Settings…): no asset set — T0 page tint + glow from S1.5. *Cost: 0.*
-- [ ] **4b `tint-only` pages** (Explore, Collections, Rankings, Communities, Profile, Shop, Premium, 404): a ≤ 64 px vessel/lamp mark (T1), hairline shelf rule, optional coals strip for Profile. *~0.5 day total.*
+- [x] **4b `tint-only` marks** (P1A-11): six ≤ 64 px T1 partials (`mark-vessel`, `mark-lamp`, `mark-shelf`, `mark-door`, `mark-hearth`, `mark-desk`). `mark-shelf` is the empty hairline shelf. `mark-hearth` is the cold coals mark. Page adoption stays with P1B-18, P3-07 and P4-19.
 - [ ] **4c `scene` pages, reusing Set 3 layers:** Login threshold (door + warm light, one screen tall) → Library shelf wall → Weekly Prompt desk band (window + small hourglass top-right). *~2–3 days each; no new T3 props unless approved.*
 - [ ] **4d** optional seasonal / cosmetic scene accents (post-launch)
 

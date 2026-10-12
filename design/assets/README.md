@@ -13,6 +13,7 @@ Source for the Room generators and the asset-set briefs. Built files are never h
 | [sets/set1-shared-kit/brief.md](sets/set1-shared-kit/brief.md) | Set 1 shared kit: `hw-defs`, paper note / ticket / tag, icons via the existing icon systems (P1A-01) |
 | [sets/set2-covers/brief.md](sets/set2-covers/brief.md) | Set 2 covers |
 | [sets/set3-home-scene/brief.md](sets/set3-home-scene/brief.md) | Set 3 home scene |
+| [sets/set4b-tint-marks/brief.md](sets/set4b-tint-marks/brief.md) | Set 4b tint-only marks: six 64 px partials (`mark-vessel`, `mark-lamp`, `mark-shelf`, `mark-door`, `mark-hearth`, `mark-desk`) from `hw_marks.py` (P1A-11) |
 
 `run.sh tokens` and `run.sh qa-budget` need Python 3.10 or newer. `HW_FONTS` and `BLENDER` are environment-only. Screenshot QA reads `HW_CHROME` (default `/usr/bin/google-chrome`). `run.sh` pins SVGO to `npx --yes svgo@3.3.5`.
 

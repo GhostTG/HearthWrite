@@ -2,6 +2,7 @@
   room-tokens.css        generated tokens (time x pack)           <- hw_tokens.py
   hw-defs.svg            shared filter/gradient library (sprite)  <- hw_filters.py
   partials/paper-*.svg   note, ticket, tag (text stays HTML)       <- hw_filters.paper_partials()
+  partials/mark-*.svg    Set 4b tint-only marks, 64 px             <- hw_marks.mark_partials()
   partials/scene-home.svg   desktop room scene (all colour = vars) <- hw_scene.py
   covers/<n>.svg         enhanced covers (shelf tier)              <- hw_covers.py + booklib.LIB
   manifest.json          sizes (raw / svgo / gzip), version hash
@@ -15,7 +16,7 @@ def svgo_argv():
     legacy='/workspace/toolchain/bin/svgo'
     if os.path.exists(legacy): return [legacy]
     return ['svgo']
-import hw_tokens, hw_filters, hw_covers, hw_scene
+import hw_tokens, hw_filters, hw_covers, hw_marks, hw_scene
 from booklib import LIB
 for d in ('partials','covers'): os.makedirs(os.path.join(DIST,d),exist_ok=True)
 def w(rel,s): open(os.path.join(DIST,rel),'w').write(s); return rel
@@ -24,6 +25,8 @@ w('room-tokens.css',hw_tokens.token_css())
 w('hw-defs.svg',hw_filters.hw_defs()); files.append('hw-defs.svg')
 for paper_name, paper_svg in hw_filters.paper_partials():
     rel=f'partials/{paper_name}.svg'; w(rel, paper_svg); files.append(rel)
+for mark_name, mark_svg in hw_marks.mark_partials():
+    rel=f'partials/{mark_name}.svg'; w(rel, mark_svg); files.append(rel)
 scene,_=hw_scene.desktop_scene(props='svg'); w('partials/scene-home.svg',scene); files.append('partials/scene-home.svg')
 for i,(k,t,a,p) in enumerate(LIB):
     slug=re.sub(r'[^a-z0-9]+','-',t.lower().replace('|',' ')).strip('-')
@@ -43,4 +46,4 @@ for f in files:
     man['files'][f]={'raw':raw[f],'svgo':opt.get(f),'gzip':len(gzip.compress(data,9))}
 json.dump(man,open(os.path.join(DIST,'manifest.json'),'w'),indent=1)
 tot=sum(v['gzip'] for v in man['files'].values()); print('dist',DIST,'files',len(files),'version',man['version'],'total gzip',tot)
-for f in ('hw-defs.svg','partials/paper-note.svg','partials/paper-ticket.svg','partials/paper-tag.svg','partials/scene-home.svg'): print(' ',f,man['files'][f])
+for f in ('hw-defs.svg','partials/paper-note.svg','partials/paper-ticket.svg','partials/paper-tag.svg','partials/mark-vessel.svg','partials/mark-lamp.svg','partials/mark-shelf.svg','partials/scene-home.svg'): print(' ',f,man['files'][f])

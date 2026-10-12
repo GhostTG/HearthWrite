@@ -19,7 +19,7 @@ def budget():
     man=json.load(open(os.path.join(DIST,'manifest.json')))
     print('version',man['version'],' covers checked:',sum('covers/' in f for f in man['files']))
     for f in man['files']:
-        kind='scene-home' if 'scene-home' in f else 'hw-defs' if 'hw-defs' in f else 'paper' if '/paper-' in f or f.startswith('paper-') else 'cover-shelf'
+        kind='scene-home' if 'scene-home' in f else 'hw-defs' if 'hw-defs' in f else 'paper' if '/paper-' in f or f.startswith('paper-') else 'mark' if '/mark-' in f or f.startswith('mark-') else 'cover-shelf'
         bud=B[kind]; s=read(f); gz=len(gzip.compress(s.encode(),9))
         if kind!='cover-shelf': print(f'{f}  raw {kb(len(s))}KB  gzip {kb(gz)}KB  [{kind}]')
         chk(gz/1024<=bud['gzip_kb'],f'{f}: gzip {kb(gz)}KB <= {bud["gzip_kb"]}KB',quiet=kind=='cover-shelf')
@@ -28,6 +28,14 @@ def budget():
             n=len(re.findall(r'filter[=:]\s*"?\(?url\(#hw-f-',s)); chk(n<=bud['max_filter_refs'],f'{f}: {n} filter refs <= {bud["max_filter_refs"]}',quiet=kind=='cover-shelf')
         if 'max_elements' in bud:
             n=len(re.findall(r'<(?:rect|path|circle|ellipse|polygon|line|g|use|image)\b',s)); chk(n<=bud['max_elements'],f'{f}: {n} elements <= {bud["max_elements"]}')
+        if kind=='mark':
+            dims=re.findall(r'\b(?:width|height)="([0-9.]+)"', s)
+            cap=bud.get('max_px', 64)
+            chk(len(dims)>=2 and all(float(n)<=cap for n in dims), f'{f}: width and height <= {cap}px')
+            chk('viewBox="0 0 64 64"' in s, f'{f}: viewBox is 0 0 64 64')
+            chk('aria-hidden="true"' in s, f'{f}: aria-hidden')
+            chk('<animate' not in s and 'animation' not in s and '<text' not in s, f'{f}: static, no text')
+            chk('book' not in s.lower(), f'{f}: no book geometry')
         if kind=='hw-defs': continue
         hexes=[h.lower() for h in re.findall(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b',s) if not h.lower().startswith('#hw')]
         # ignore url(#id) refs: they start with # followed by non-hex ids; hex regex would also match ids like #rcg -> only 3-hex words; filter by known ids
