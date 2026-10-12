@@ -85,9 +85,9 @@ Full conditions are in plan §3 (each phase header) and §7.2.
 
 | Item | XAMPP (`develop`) | Production (`main`) |
 |---|---|---|
-| Site path / URL | `C:\xampp\htdocs\WordPressWebsite` · `http://localhost/WordPressWebsite` [confirm] | `/var/www/hearthwrite` · `https://hearthwrite.com` |
-| Git working copy? Which branch? | [VERIFY] | deployed by Deploy Droplet from `main` |
-| PHP version | | |
+| Site path / URL | Portable XAMPP on Tre's stick: `D:\HearthWrite-Portable\xampp\htdocs\WordPressWebsite` · `http://localhost/WordPressWebsite` (2026-10-12) | `/var/www/hearthwrite` · `https://hearthwrite.com` |
+| Git working copy? Which branch? | yes; Tre's local branches (WIP on `local/*`); P0-16 checked out 724d4bd1 and 79e27e61 detached, then restored (2026-10-12) | deployed by Deploy Droplet from `main` |
+| PHP version | 8.2.12 (portable XAMPP) | |
 | GD / Imagick | GD yes · Imagick no (2026-10-11) | [VERIFY] |
 | `KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP` | | [VERIFY] |
 | `SCRIPT_DEBUG` / `WP_DEBUG` | | |
@@ -99,9 +99,9 @@ Full conditions are in plan §3 (each phase header) and §7.2.
 | Uploads writable (for `hw-room-covers/`) | | [VERIFY] (A-09) |
 | `/docs/`, `/design/`, `/infra/` reachable over HTTP | n/a | [VERIFY] (R-30) |
 | OPcache reset procedure | | [VERIFY] |
-| Node / npm | | n/a |
+| Node / npm | Node v24.19.0 | n/a |
 | Python (pipeline needs ≥ 3.12) | `py -3.11` only; the `python` command is the Store stub (2026-10-11) | n/a |
-| Playwright browsers installed (`infra/browser`) | [VERIFY] | n/a |
+| Playwright browsers installed (`infra/browser`) | No Chrome; harness runs with `PLAYWRIGHT_CHANNEL=msedge` (system Edge); admin state from `infra/bin/hw-playwright-auth.php` (2026-10-12) | n/a |
 | Fixture seed run (`infra/bin/hw-room-fixtures.php`) | not yet (P0-14) | never |
 
 ---
@@ -174,7 +174,7 @@ The columns:
 | P0-13 | Matrix harness core | P0-06 | — | B cloud / B | In PR #135 | https://github.com/GhostTG/HearthWrite/pull/135 | Stub: @room-blank 18/18, @room-boot 36/36; XAMPP verifier still required | |
 | P0-14 | Probes and fixtures | P0-13 | — | B cloud / B | In PR #138 | https://github.com/GhostTG/HearthWrite/pull/138 | Probes throw: contrast 2.07, axe critical button-name, reduced motion, reduced-transparency blur. Fixture self-check ok. XAMPP /privacy/ and a live seed still required | |
 | P0-15 | Guard rails, frontend CI, asset CI | P0-08, P0-09 | — | B cloud / A | In PR #136 | https://github.com/GhostTG/HearthWrite/pull/136 | Guards self-test PASS; lint ratchet (60 pre-existing, not a failing gate) | |
-| P0-16 | Flag-off baselines and drift | P0-03, P0-13, P0-14 | — | C local + Tre / Tre | Waiting | | | |
+| P0-16 | Flag-off baselines and drift | P0-03, P0-13, P0-14 | — | C local + Tre / Tre | Verified locally (PR open) | | Flag-off baselines 724d4bd1 (pre-P0-05) vs develop 79e27e61: 28/28 pass at maxDiffPixelRatio 0.002 (/privacy/ 5 looks + admin; / and story 556 T3 looks + admin; 390 and 1440). drift --ci PASS. hw-infra test: only 2 SchemaMigrateTest lock cases fail (not Room). Flag-on @room-blank/@room-boot: 42 fail on probes (legacy chrome contrast, focus ring, blur, axe critical); 17 pass (flag-off checks + @room-probes) | |
 | P1A-01 | Set 1: defs, paper objects, icons, partial | P0-05, P0-09, P0-10 | — | B cloud / B | Waiting | | | |
 | P1A-02 | Page palette provider and utilities | P0-08, P0-15, P0-16 | — | B cloud / B | Waiting | | | |
 | P1A-03 | Controls kit | P0-08, P0-15, P0-16 | — | B cloud / B | Waiting | | | |
@@ -275,6 +275,7 @@ There is one row per implementation, verification or review run. The orchestrato
 |---|---|---|---|---|---|---|---|
 | 2026-10-11 | — | planning | A | 1 | — | — | IMPLEMENTATION-PLAN, PROGRESS, README and three Room rules drafted; nothing committed |
 | 2026-10-12 | P0-02 | implementer | C | 1 | — | — | Doc corrections and the accepted O1/D1/D2/D5/D6 record. Draft PR #125. Bundle, plan and rules were already on develop (#123). |
+| 2026-10-12 | P0-16 | verifier | C | 1 | — | — | Baselines 724d4bd1 vs 79e27e61 on XAMPP: 28/28 flag-off pass; drift PASS; flag-on probes fail on legacy chrome (42 tests), for Phase 1 styling or probe scoping |
 
 ---
 
