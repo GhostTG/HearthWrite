@@ -4,7 +4,7 @@ Human index of tokens, type, theme packs, components, sections, and DTOs. Storyb
 
 Architecture and flags: [`frontend-architecture.md`](frontend-architecture.md). PHP token names stay aligned with [`css-system.md`](css-system.md).
 
-Room design handoff (not a catalog token group yet): [The Room](design/room/README.md).
+Room page palette (flag on only): the token group below. Design handoff: [The Room](design/room/README.md).
 
 ## Token groups
 
@@ -14,12 +14,13 @@ New CSS variables must join a group or they do not ship. Hex lives only in token
 |-------|------|----------|
 | Color / canvas | `frontend/src/tokens/color.css` | `--hw-bg`, `--hw-surface`, `--hw-elevated`, `--hw-surface-1/2/3`, `--hw-hairline`, `--hw-text`, `--hw-accent`, `--hw-accent-hover/press/ink/tint/ring`, `--hw-control-*`, `--hw-ambient-ember`, `--hw-ambient-cream`, `--hw-texture-opacity`, `--hw-border-soft`, `--hw-success`, `--hw-warning`, `--hw-error`, `--hw-genre-*` |
 | Atmosphere | `frontend/src/tokens/atmosphere.css` | `.hw-atmosphere-canvas`, `.hw-atmosphere-zone--*`, `.hw-motif-ring`, `.hw-motif-flow`, `.hw-motif-ghost` |
-| Typography | `frontend/src/tokens/typography.css` | `--hw-font-display` (Playfair), `--hw-font-body` (Lora), `--hw-font-ui` (DM Sans), `--hw-type-xs` … `--hw-type-hero`. Faces ship from PHP `HearthWriteFonts.css` (self-hosted); islands must not `@import` Google Fonts. |
+| Typography | `frontend/src/tokens/typography.css` | `--hw-font-display` (Playfair), `--hw-font-body` (Lora), `--hw-font-ui` (DM Sans), `--hw-font-heading-room` (Cormorant Garamond, Lora Italic fallback; only while `html[data-hw-room="1"]`), `--hw-type-xs` … `--hw-type-hero`. Faces ship from PHP `HearthWriteFonts.css` (self-hosted); islands must not `@import` Google Fonts. |
 | Space | `frontend/src/tokens/space.css` | `--hw-space-2xs` … `--hw-space-3xl` |
 | Radius | `frontend/src/tokens/radius.css` | `--hw-radius-sm` … `--hw-radius-2xl`, `--hw-radius-pill`, `--hw-radius-control` (10px actions) |
 | Shadow | `frontend/src/tokens/shadow.css` | `--hw-shadow-sm/md/lg`, `--hw-shadow-fire` |
 | Motion | `frontend/src/tokens/motion.css` | `--hw-duration-fast`, `--hw-ease-out` |
 | Layout | `frontend/src/tokens/layout.css` | `--hw-stage-*`, `--hw-bp-*`, `--hw-phone-top-h` / `--hw-phone-tab-h` / `--hw-phone-pad` (phone cut only), `--hw-section-gap`, `--hw-grid-gap`, `--hw-card-min`, `--hw-card-rail-min`, `--hw-card-aspect`, `--hw-measure*`, `--hw-page-pad`, `--hw-ad-rail` |
+| Room page palette | `frontend/src/tokens/room.css` (PHP mirror `CSS/HearthWriteRoomTokens.css`) | `--hw-pg-bg`, `--hw-pg-tint`, `--hw-pg-accent`, `--hw-pg-on-accent`, `--hw-pg-text` and their `-rgb` twins; `--hw-pg-muted`, `--hw-pg-faint`, `--hw-pg-ghost`, `--hw-pg-line`, `--hw-pg-line-soft`, `--hw-pg-surf`, `--hw-pg-glow`, `--hw-pg-focus`. Type: `--hw-pg-font-display` → `--hw-font-heading-room`, plus `--hw-pg-font-body` / `--hw-pg-font-ui` and the page type steps. Motion `--hw-pg-dur-*` (zeroed when `data-hw-fx="off"` or reduced motion). Z-index `--hw-pg-z-nav` 50, `--hw-pg-z-reader` 60, `--hw-pg-z-sheet` 70, `--hw-pg-z-toast` 80. Sticky top `--hw-pg-sticky-top` → `--hw-global-nav-h`. Five looks under `html[data-hw-room="1"]` (D1). Hex only in the two token files. |
 | Phone layouts | `frontend/src/phone/phone-layouts.css` | Recomposition at `max-width: 720px` for Home, Explore, Collections, Library, and social hubs. Not loaded as a separate island. |
 
 `Text` is the only component that chooses a type step (`hero` \| `title` \| `body` \| `meta` \| `label`).
@@ -44,7 +45,7 @@ Reader-only `--hw-reader-*` wait until Wave 5; they belong on the reader root, n
 
 ## Theme packs
 
-`ember` (default `:root` — warm ivory editorial canvas, not fantasy parchment), `midnight`, `parchment` — remaps of the same `--hw-*` names under `html[data-hw-theme]`. Same contract as [`HearthWriteThemePacks.css`](../wp-content/themes/kadence-child/CSS/HearthWriteThemePacks.css). Storybook toolbar switches packs. Default light React canvas uses `--hw-home-canvas-bg` (ivory + soft ambient pools) plus optional paper grain via `.hw-atmosphere-canvas`.
+`ember` (default `:root` — warm ivory editorial canvas, not fantasy parchment), `midnight`, `parchment` — remaps of the same `--hw-*` names under `html[data-hw-theme]`. Same contract as [`HearthWriteThemePacks.css`](../wp-content/themes/kadence-child/CSS/HearthWriteThemePacks.css). Storybook toolbar switches packs, scheme, Room on/off and time. `cinder` is in that toolbar; `applyThemePack()` folds it to ember dark unless the Room flag is on (D1). Default light React canvas uses `--hw-home-canvas-bg` (ivory + soft ambient pools) plus optional paper grain via `.hw-atmosphere-canvas`.
 
 ## Components
 

@@ -14,8 +14,8 @@ const roomStack = "var(--hw-font-heading-room)";
 
 /**
  * Three Cormorant Garamond faces under the Room flag, plus the Lora Italic
- * fallback used when the family file is missing. Production does not reference
- * --hw-font-heading-room until P0-08.
+ * fallback used when the family file is missing. The page palette reads
+ * --hw-font-heading-room as --hw-pg-font-display.
  */
 function Specimen() {
   useLayoutEffect(() => {
