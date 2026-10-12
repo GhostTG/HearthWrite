@@ -13,7 +13,7 @@ The Room is a place, not a feed. One lamp lights every page. Books, notes, ticke
 - **One lamp.** Glow, shadow, vignette, and highlight come from `--hw-lamp` and `--hw-lamp-*`. No decorative glow without that source.
 - **Objects over cards.** Book, Shelf, Paper, Ticket, Plaque, Ribbon, Coals/Lamp. A new card style needs a new object justification.
 - **Art tiers.** Tiers T0–T3, with one approved raster prop (book stack) and an SVG fallback. The hourglass is SVG. Grain is `feTurbulence` or a CSS gradient.
-- **CSS/SVG only.** No site-wide WebGL or canvas.
+- **CSS/SVG only.** No site-wide WebGL or canvas. Approved raster props are allowed (max 1 per page, ≤ 40 KB).
 - **Do not copy Quibble's expanding card** (a card that expands sideways into a detail panel).
 - **Shelf interaction.** Hover-light plus a click preview modal, with a bottom sheet on phones (SHELF-DETAIL-OPTIONS, LOCKED).
 - **Packs.** ember, cinder, midnight, and parchment are all supported from the start. Surfaces stay `--hw-*` / `--hw-fe-*`. The room layer adds `--hw-room-*`, `--hw-lamp-*`, and `--hw-pg-*` (the page palette contract).
@@ -32,7 +32,7 @@ The Room is a place, not a feed. One lamp lights every page. Books, notes, ticke
 These override any `[DECISION NEEDED]` or `[ASSUMPTION]` still printed in architecture §0.2 and in `PAGE-REDESIGN-PLAN.md`.
 
 1. **Default look.** Time of day sets the scheme (Day = ivory, Dusk/Night = dark). Users override with the existing light/dark controls, exposed as Lamp: Auto / Day / Dusk / Night.
-2. **Paper objects** (notes, bookplates, catalog cards, tickets) are allowed as flat scene objects. The parchment and wax-seal ban still applies to UI chrome.
+2. **Paper objects** (notes, name plates, catalog cards, tickets) are allowed as flat scene objects. The parchment and wax-seal ban still applies to UI chrome.
 3. **Font.** Cormorant headings 500/600 plus Italic 400, with Lora Italic as the fallback.
 4. **Theme packs.** All four packs ship in Phase 0. Non-scene pages collapse to Day and Dark. The matrix tiers are in IMPLEMENTATION-PLAN §6.2. Do not stage packs.
 5. **Per-story Mood** stays an optional later phase.

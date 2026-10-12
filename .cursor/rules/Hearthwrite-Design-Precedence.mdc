@@ -58,13 +58,14 @@ lines below replace the matching locks above for that surface. Flag-off surfaces
 - Packs: ember, cinder, midnight and parchment all recolour Room surfaces; scene pages also vary by time.
 - Atmosphere is per page — none / tint-only / scene (ROLLOUT §1a). Content is the hero. The story page is
   "none": one background, one glow.
-- Paper objects (notes, bookplates, catalog cards, tickets) are allowed as flat scene objects on scene pages
+- Paper objects (notes, name plates, catalog cards, tickets) are allowed as flat scene objects on scene pages
   only. Torn parchment, wax seals and watercolor remain banned as UI chrome.
 - Type: Cormorant Garamond headings (500/600, Italic 400) with Lora Italic fallback; body type unchanged.
 - Art: CSS/SVG/geometric only; no AI or painted art, no Recraft for the Room. One approved Blender raster
   prop (book stack, ≤ 40 KB, ≤ 640 px, SVG fallback); any other raster prop needs Tre's approval.
 - Cover-derived colour (`hw_cover_palette`) is content colour, clamped for contrast. Hues 280–330° are
-  chroma-capped so the page never reads purple, including the moon glow.
+  chroma-capped (OKLCH C ≤ 0.04) so the page never reads purple, including the moon glow, which uses
+  the cool-neutral token.
 - Colour only through tokens: `--hw-pg-*` (page), `--hw-room-*` (scene), existing `--hw-*` / `--hw-fe-*`.
 - Shelf interaction: hover-light plus a click preview modal (bottom sheet on phones); Follow, not Like.
 - The occupancy lock above is unchanged.
