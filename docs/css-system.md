@@ -45,6 +45,8 @@ Room design handoff (not current product CSS): [The Room](design/room/README.md)
 
 Time preference is `auto`, `day`, `dusk` or `night`, in this order: QA `?hw_room_time=` (same audience as `?hw_room=`), user meta `hw_room_time`, the `hw_room_time` cookie for guests, then `auto`. Signed-in users do not fall through to the guest cookie. Auto reads the `hw_tz` cookie, an IANA name accepted only when it is in `timezone_identifiers_list()`. A missing or rejected cookie boots as `dusk`. The head script re-resolves `auto` from the browser hour, writes `hw_tz` for one year (`Path=/`, `SameSite=Lax`, `Secure` on https), removes `#hw-ivory-hub-canvas` when the resolved scheme is dark, and repeats on a persisted `pageshow`. Default bounds are day 6–16, dusk 17–20 plus the hour before day (hour 5), and night otherwise, through the `hw_room_time_bounds` filter (`day`, `dusk`, `night` start hours).
 
+The lamp control writes that preference while the Room is on. Settings → Appearance offers Auto / Day / Dusk / Night, and the nav switch cycles the same order and shows an "A" badge on Auto. Signed-in users post optional `room_time` on the existing `hw_ui_theme_save` action; guests write cookie `hw_room_time`. Non-scene pages still do not carry `data-hw-time`: Dusk and Night share the dark scheme. Flag off, the nav switch remains the light/dark toggle and does not send `room_time`.
+
 The boot script does not read or write the chapter reader's theme class or `localStorage`. The reader's own theme stays on the reader script.
 
 **Inline / dynamic CSS**

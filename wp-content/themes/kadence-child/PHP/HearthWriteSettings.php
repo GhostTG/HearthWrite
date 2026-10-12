@@ -662,9 +662,47 @@ if (!function_exists('hw_settings_shortcode')) {
 
         $uid = get_current_user_id();
         $user = get_userdata($uid);
+        $room_on = function_exists('hw_room_ui_enabled') && hw_room_ui_enabled();
         $current = function_exists('hw_ui_theme_get') ? hw_ui_theme_get($uid) : 'ember';
         if ($current === 'cinder') { $current = 'ember'; }
+        if ($room_on) {
+            $raw_theme = sanitize_key((string) get_user_meta($uid, 'hw_ui_theme', true));
+            if (in_array($raw_theme, ['ember', 'cinder', 'midnight', 'parchment'], true)) {
+                $current = $raw_theme;
+            }
+        }
         $catalog = function_exists('hw_ui_theme_catalog') ? hw_ui_theme_catalog() : [];
+        $theme_choices = $catalog;
+        $lamp_pref = 'auto';
+        $lamp_bounds = ['day' => 6, 'dusk' => 17, 'night' => 21];
+        $lamp_scene = false;
+        if ($room_on) {
+            $theme_choices = [];
+            foreach ($catalog as $pack_id => $pack) {
+                $theme_choices[$pack_id] = $pack;
+                if ($pack_id === 'ember') {
+                    $theme_choices['cinder'] = [
+                        'label' => __('Cinder', 'default'),
+                        'blurb' => __('Deep hearth dark. Stays dark at every lamp time.', 'default'),
+                        'swatch' => [
+                            'bg' => 'var(--hw-bg)',
+                            'accent' => 'var(--hw-accent)',
+                            'text' => 'var(--hw-text)',
+                        ],
+                    ];
+                }
+            }
+            if (function_exists('hw_room_time_pref')) {
+                $lamp_pref = hw_room_time_pref();
+            }
+            if (!in_array($lamp_pref, ['auto', 'day', 'dusk', 'night'], true)) {
+                $lamp_pref = 'auto';
+            }
+            if (function_exists('hw_room_time_bounds')) {
+                $lamp_bounds = hw_room_time_bounds();
+            }
+            $lamp_scene = function_exists('hw_room_is_scene_request') && hw_room_is_scene_request();
+        }
         $privacy = hw_account_privacy_get($uid);
         $status = hw_account_status($uid);
         $delete_at = (int) get_user_meta($uid, 'hw_account_delete_at', true);
@@ -738,7 +776,7 @@ if (!function_exists('hw_settings_shortcode')) {
                 <nav class="hw-settings__rail" aria-label="<?php esc_attr_e('Settings sections', 'default'); ?>">
                     <a class="hw-settings__rail-link is-active" href="#appearance" data-hw-settings-nav="appearance">
                         <strong><?php esc_html_e('Appearance', 'default'); ?></strong>
-                        <small><?php esc_html_e('Site color theme', 'default'); ?></small>
+                        <small><?php echo esc_html($room_on ? __('Lamp and color theme', 'default') : __('Site color theme', 'default')); ?></small>
                     </a>
                     <a class="hw-settings__rail-link" href="#account" data-hw-settings-nav="account">
                         <strong><?php esc_html_e('Account', 'default'); ?></strong>
@@ -774,12 +812,43 @@ if (!function_exists('hw_settings_shortcode')) {
                     <section class="hw-settings__panel" id="appearance" data-hw-settings-panel="appearance">
                         <div class="hw-settings__panel-head">
                             <h2><?php esc_html_e('Site appearance', 'default'); ?></h2>
-                            <p><?php esc_html_e('Colors the whole site while you are logged in. Each appearance has a light and dark twin — the header toggle keeps your current theme and only flips light/dark. Cinder now lives inside Ember as its dark mode.', 'default'); ?></p>
+                            <?php if ($room_on) : ?>
+                                <p><?php esc_html_e('Colors the whole site while you are logged in. The lamp sets Auto, Day, Dusk, or Night. Ember is light by Day and dark at Dusk and Night. Cinder, Midnight, and Parchment stay dark.', 'default'); ?></p>
+                            <?php else : ?>
+                                <p><?php esc_html_e('Colors the whole site while you are logged in. Each appearance has a light and dark twin — the header toggle keeps your current theme and only flips light/dark. Cinder now lives inside Ember as its dark mode.', 'default'); ?></p>
+                            <?php endif; ?>
                         </div>
 
                         <form class="hw-settings__appearance-form" data-hw-settings-appearance>
+                            <?php if ($room_on) : ?>
+                                <fieldset
+                                    class="hw-settings__fieldset"
+                                    data-hw-settings-lamp
+                                    data-hw-scene="<?php echo $lamp_scene ? '1' : '0'; ?>"
+                                    data-hw-day="<?php echo (int) $lamp_bounds['day']; ?>"
+                                    data-hw-dusk="<?php echo (int) $lamp_bounds['dusk']; ?>"
+                                    data-hw-night="<?php echo (int) $lamp_bounds['night']; ?>"
+                                >
+                                    <legend><?php esc_html_e('Lamp', 'default'); ?></legend>
+                                    <?php
+                                    $lamp_options = [
+                                        'auto' => __('Auto', 'default'),
+                                        'day' => __('Day', 'default'),
+                                        'dusk' => __('Dusk', 'default'),
+                                        'night' => __('Night', 'default'),
+                                    ];
+                                    foreach ($lamp_options as $lamp_value => $lamp_label) :
+                                        ?>
+                                        <label class="hw-settings__choice">
+                                            <input type="radio" name="room_time" value="<?php echo esc_attr($lamp_value); ?>" <?php checked($lamp_pref, $lamp_value); ?> />
+                                            <span><strong><?php echo esc_html($lamp_label); ?></strong></span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </fieldset>
+                                <p class="hw-settings__hint"><?php esc_html_e('Dusk and Night change the room scenes; other pages use one dark look', 'default'); ?></p>
+                            <?php endif; ?>
                             <div class="hw-settings__theme-grid" role="radiogroup" aria-label="<?php esc_attr_e('Site theme', 'default'); ?>">
-                                <?php foreach ($catalog as $pack_id => $pack) :
+                                <?php foreach ($theme_choices as $pack_id => $pack) :
                                     $sw = is_array($pack['swatch'] ?? null) ? $pack['swatch'] : [];
                                     $bg = (string) ($sw['bg'] ?? '#0a0a0a');
                                     $accent = (string) ($sw['accent'] ?? '#f97316');

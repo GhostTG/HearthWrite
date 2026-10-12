@@ -901,6 +901,36 @@ button.hw-global-nav__link--menu {
   box-shadow: inset -6px -1px 0 1px var(--hw-fe-text, #211b16);
 }
 
+/* Room lamp. The badge element exists only while the Room is on. */
+body.hw-room .hw-theme-mode {
+  position: relative;
+}
+
+body.hw-room .hw-theme-mode__badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 999px;
+  background: var(--hw-fe-accent);
+  color: var(--hw-accent-ink);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 0.95rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+body.hw-room .hw-theme-mode__badge[hidden] {
+  display: none;
+}
+
+body.hw-room .hw-theme-mode[data-hw-lamp-dark="1"] .hw-theme-mode__glyph {
+  background: transparent;
+  box-shadow: inset -6px -1px 0 1px var(--hw-fe-text);
+}
+
 .hw-global-nav__badge {
   position: absolute;
   top: 4px;

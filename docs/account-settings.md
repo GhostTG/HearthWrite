@@ -6,7 +6,7 @@ Shortcode: `[hearthwrite_settings]` · Modules: `HearthWriteSettings.php` (hub U
 
 | Panel | Hash | Purpose |
 |-------|------|---------|
-| Appearance | `#appearance` | Site UI theme packs (`hw_ui_theme`: ember, cinder, midnight, parchment). Nav bar switch toggles Ember and Cinder wherever the header is shown; guests remember that pair in cookie `hw_ui_theme_guest` |
+| Appearance | `#appearance` | Site UI theme packs (`hw_ui_theme`: ember, midnight, parchment; `cinder` is its own pack only while the Room is on). Flag off, the nav switch toggles light and dark, guests remember that pair in cookie `hw_ui_theme_guest`, and a posted `cinder` still folds to ember dark. With the Room on, Appearance adds a Lamp control (Auto / Day / Dusk / Night) and a Cinder option. The nav switch cycles the same four lamp values and shows an "A" badge on Auto. Signed-in users save optional `room_time` through `hw_ui_theme_save` into meta `hw_room_time`. Guests write cookie `hw_room_time`. Dusk and Night share one dark look on non-scene pages (`data-hw-time` stays off those pages). There is no Effects control. |
 | Account | `#account` | Password; email change; email verification |
 | Privacy | `#privacy` | Profile visibility, hide reading, mature/explicit Explore prefs |
 | Notifications | `#notifications` | Shared prefs form (`hw_notifications_render_prefs_form` in `HearthWriteNotificationsRender.php`, loaded on `/settings/`) |
