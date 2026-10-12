@@ -93,6 +93,11 @@ function hw_collections_pad_rail_dummy_preview_cards(array $rows, $limit) {
     if (!hw_collections_visual_dummy_cards_allowed()) {
         return array_values($rows);
     }
+    // Dummy preview cards are not stories. Under the Room they would request
+    // via.placeholder.com and read as fake books, so the rail keeps real rows only.
+    if (function_exists('hw_room_surface_enabled') && hw_room_surface_enabled('collections')) {
+        return array_values($rows);
+    }
     $out = [];
     foreach ($rows as $row) {
         if (!empty($row['_hw_placeholder'])) {

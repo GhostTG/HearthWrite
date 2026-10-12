@@ -370,6 +370,22 @@
   }
 }
 
+/* Room spine kit (P1A-13). The lift takes --hw-spine-N so pack and time
+   recolour the dye the bands and grain already read. Flag off: html has no
+   data-hw-room, so the genre dye on the button is unchanged. */
+html[data-hw-room="1"] .hw-book-spine[data-hw-spine="0"] .hw-book-spine__lift { --hw-book-dye: var(--hw-spine-0); }
+html[data-hw-room="1"] .hw-book-spine[data-hw-spine="1"] .hw-book-spine__lift { --hw-book-dye: var(--hw-spine-1); }
+html[data-hw-room="1"] .hw-book-spine[data-hw-spine="2"] .hw-book-spine__lift { --hw-book-dye: var(--hw-spine-2); }
+html[data-hw-room="1"] .hw-book-spine[data-hw-spine="3"] .hw-book-spine__lift { --hw-book-dye: var(--hw-spine-3); }
+html[data-hw-room="1"] .hw-book-spine[data-hw-spine="4"] .hw-book-spine__lift { --hw-book-dye: var(--hw-spine-4); }
+html[data-hw-room="1"] .hw-book-spine[data-hw-spine="5"] .hw-book-spine__lift { --hw-book-dye: var(--hw-spine-5); }
+html[data-hw-room="1"] .hw-book-spine[data-hw-spine="6"] .hw-book-spine__lift { --hw-book-dye: var(--hw-spine-6); }
+html[data-hw-room="1"] .hw-book-spine[data-hw-spine="7"] .hw-book-spine__lift { --hw-book-dye: var(--hw-spine-7); }
+html[data-hw-room="1"] .hw-book-spine[data-hw-spine="8"] .hw-book-spine__lift { --hw-book-dye: var(--hw-spine-8); }
+html[data-hw-room="1"] .hw-book-spine[data-hw-spine="9"] .hw-book-spine__lift { --hw-book-dye: var(--hw-spine-9); }
+html[data-hw-room="1"] .hw-book-spine[data-hw-spine="10"] .hw-book-spine__lift { --hw-book-dye: var(--hw-spine-10); }
+html[data-hw-room="1"] .hw-book-spine[data-hw-spine="11"] .hw-book-spine__lift { --hw-book-dye: var(--hw-spine-11); }
+
 /* Storybook / isolated demos — flow layout instead of shelf absolute. */
 .hw-book-spine.hw-book-spine--demo {
   position: relative;
