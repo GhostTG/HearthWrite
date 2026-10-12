@@ -45,6 +45,12 @@ if (!function_exists('hw_public_branding_register')) {
     kchw_hw_require_child_php('HearthWritePublicBranding.php');
 }
 
+// Cover palette math only. No hooks and no output, so flag-off pages are unchanged.
+// P0-12 is what stores hw_cover_palette when a cover changes.
+if (!function_exists('hw_cover_palette_compute')) {
+    kchw_hw_require_child_php('HearthWriteCoverPalette.php');
+}
+
 // Fallback registration for the Pods-backed `story` / `chapter` post types.
 // Loaded unconditionally so discovery, singular templates, and permalinks keep
 // working on hosts where Pods is absent. No-op when Pods already registers them.
