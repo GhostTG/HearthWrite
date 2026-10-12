@@ -162,6 +162,8 @@ Homepage / Explore / Collections / Library / social hubs are **default-on**. Log
 
 No island PR without a catalog entry (token group, component, or section id) and a Storybook story. UI review checks islands against the catalog, not neighboring PHP CSS.
 
+`RoomDefs` (`frontend/src/visual/room/RoomDefs.tsx`) imports `assets/room/dist/hw-defs.svg?raw` and renders it only when `data-hw-room="1"`. Vite dev allows that theme path (`server.fs.allow` includes the repo root). Islands do not import it until a later slice mounts it, so a flag-off build does not ship the sprite.
+
 ## Room frontend CI
 
 Pull requests into `develop` that touch `frontend/**`, the child theme `CSS/` or `JS/` directories, or `design/assets/**` run [`.github/workflows/frontend-ci.yml`](../.github/workflows/frontend-ci.yml): Node 20, `npm ci`, the ESLint ratchet, `npm run build`, and `node frontend/scripts/check-room-guards.mjs --all`.

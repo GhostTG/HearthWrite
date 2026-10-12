@@ -58,6 +58,7 @@ Reader-only `--hw-reader-*` wait until Wave 5; they belong on the reader root, n
 | PromoCard | composite | Sponsored / internal promo cell for DiscoveryGrid |
 | Rail, HeroSlide, CinematicHeroSlide, GenreChip, PromptBand, ContinueCard, FeaturedStoryStackCard | composite | Built from primitives + tokens |
 | BookSpine, StoryCover, ShelfScene, Vessel, EmberCore | visual object | Procedural books + shelf + empty vessels + streak ember ([`visual-object-system.md`](visual-object-system.md)) |
+| RoomDefs | visual | Shared `hw-defs` sprite. Imports the built `assets/room/dist/hw-defs.svg?raw` and mounts it only while `html[data-hw-room="1"]`. One sprite per page. Paper shapes are `hw_room_partial()` / the same dist partials; their words stay HTML. Icons stay `hw_icon()` and `iconPaths.ts`. |
 
 ## Section ids (homepage)
 

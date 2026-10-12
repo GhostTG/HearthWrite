@@ -10,7 +10,7 @@ Source for the Room generators and the asset-set briefs. Built files are never h
 |---|---|
 | [pipeline/](pipeline/) | `run.sh`, Python generators, Blender book-stack script, templates, `budgets.json` |
 | [pipeline/templates/ASSET-SET-BRIEF.md](pipeline/templates/ASSET-SET-BRIEF.md) | Brief copied into each set folder |
-| [sets/set1-shared-kit/brief.md](sets/set1-shared-kit/brief.md) | Set 1 shared kit (fields filled by later slices) |
+| [sets/set1-shared-kit/brief.md](sets/set1-shared-kit/brief.md) | Set 1 shared kit: `hw-defs`, paper note / ticket / tag, icons via the existing icon systems (P1A-01) |
 | [sets/set2-covers/brief.md](sets/set2-covers/brief.md) | Set 2 covers |
 | [sets/set3-home-scene/brief.md](sets/set3-home-scene/brief.md) | Set 3 home scene |
 

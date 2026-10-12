@@ -75,4 +75,37 @@ GRADIENTS='''
 <path id="hw-p-board" d="M0 0 H196.5 A3.5 3.5 0 0 1 200 3.5 V296.5 A3.5 3.5 0 0 1 196.5 300 H0 Z"/>
 '''
 def hw_defs():
-    return '<svg class="hw-defs" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>'+''.join(FILTERS)+GRADIENTS+'</defs></svg>'
+    # data-hw-defs marks the one sprite. Pages that inline two partials must still have a single match.
+    return '<svg class="hw-defs" data-hw-defs="1" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false"><defs>'+''.join(FILTERS)+GRADIENTS+'</defs></svg>'
+
+def _paper(name, view_w, view_h, body):
+    """Decorative paper shape. Text stays in HTML. No ids, so two inlines cannot collide."""
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" class="hw-paper hw-paper-{name}" data-hw-partial="paper-{name}" '
+        f'viewBox="0 0 {view_w} {view_h}" width="{view_w}" height="{view_h}" aria-hidden="true" focusable="false">{body}</svg>\n'
+    )
+
+def paper_partials():
+    """Set 1 paper objects: note, ticket, tag. Colour is var(--hw-room-*) / color-mix only.
+
+    Grain uses the shared hw-f-paper filter. Fold, pin, notches and the tag hole are geometry.
+    """
+    note = _paper('note', 232, 280,
+        '<path fill="var(--hw-room-paper)" d="M0 0H232V258L210 280H0Z"/>'
+        '<path fill="var(--hw-room-paper)" d="M0 0H232V258L210 280H0Z" filter="url(#hw-f-paper)" opacity=".42" style="mix-blend-mode:soft-light"/>'
+        '<path fill="color-mix(in srgb, var(--hw-room-paper) 58%, var(--hw-room-near))" d="M210 258H232L210 280Z"/>'
+        '<circle cx="116" cy="14" r="9" fill="var(--hw-room-paper-cta)"/>'
+        '<circle cx="113" cy="11" r="3" fill="color-mix(in srgb, var(--hw-room-glow) 72%, var(--hw-room-paper))"/>')
+    ticket = _paper('ticket', 320, 120,
+        '<path fill="var(--hw-room-paper)" d="M16 8H304A8 8 0 0 1 312 16V44A12 12 0 0 0 312 68V104A8 8 0 0 1 304 112H16A8 8 0 0 1 8 104V68A12 12 0 0 0 8 44V16A8 8 0 0 1 16 8Z"/>'
+        '<path fill="var(--hw-room-paper)" d="M16 8H304A8 8 0 0 1 312 16V44A12 12 0 0 0 312 68V104A8 8 0 0 1 304 112H16A8 8 0 0 1 8 104V68A12 12 0 0 0 8 44V16A8 8 0 0 1 16 8Z" filter="url(#hw-f-paper)" opacity=".42" style="mix-blend-mode:soft-light"/>'
+        '<path fill="none" stroke="var(--hw-room-paper-ink)" stroke-opacity=".4" stroke-width="1.25" stroke-dasharray="3 4" d="M248 20V100"/>')
+    tag = _paper('tag', 120, 36,
+        '<path fill="var(--hw-room-paper)" d="M0 4H88L116 18L88 32H0Z"/>'
+        '<path fill="var(--hw-room-paper)" d="M0 4H88L116 18L88 32H0Z" filter="url(#hw-f-paper)" opacity=".4" style="mix-blend-mode:soft-light"/>'
+        '<circle cx="16" cy="18" r="4" fill="var(--hw-room-near)"/>')
+    return (
+        ('paper-note', note),
+        ('paper-ticket', ticket),
+        ('paper-tag', tag),
+    )
