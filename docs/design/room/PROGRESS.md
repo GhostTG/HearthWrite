@@ -173,7 +173,7 @@ The columns:
 | P0-12 | Cover palette hooks and backfill | P0-11 | — | B cloud / B | Waiting | | | |
 | P0-13 | Matrix harness core | P0-06 | — | B cloud / B | Waiting | | | |
 | P0-14 | Probes and fixtures | P0-13 | — | B cloud / B | Waiting | | | |
-| P0-15 | Guard rails, frontend CI, asset CI | P0-08, P0-09 | — | B cloud / A | Waiting | | | |
+| P0-15 | Guard rails, frontend CI, asset CI | P0-08, P0-09 | — | B cloud / A | In PR | | Guards self-test PASS; lint ratchet (60 pre-existing, not a failing gate) | |
 | P0-16 | Flag-off baselines and drift | P0-03, P0-13, P0-14 | — | C local + Tre / Tre | Waiting | | | |
 | P1A-01 | Set 1: defs, paper objects, icons, partial | P0-05, P0-09, P0-10 | — | B cloud / B | Waiting | | | |
 | P1A-02 | Page palette provider and utilities | P0-08, P0-15, P0-16 | — | B cloud / B | Waiting | | | |

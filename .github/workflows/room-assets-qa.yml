@@ -1,0 +1,35 @@
+name: HearthWrite Room asset QA
+
+# Path-filtered. Rebuilds the kit with dist_build.py --no-svgo, which is the
+# portable P0-09 path (Python 3.10+, no SVGO binary). qa_assets.py budget
+# reads the raw SVG when a .min.svg sibling is absent. The committed
+# assets/room/dist tree, once a later slice adds it, must match this rebuild.
+# Manifest keys that look like timestamps are ignored.
+
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - "design/assets/**"
+      - "wp-content/themes/kadence-child/assets/room/dist/**"
+      - ".github/workflows/room-assets-qa.yml"
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Rebuild, budget, and diff
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          export HW_DIST="$tmp"
+          python design/assets/pipeline/py/dist_build.py --no-svgo
+          python design/assets/pipeline/py/qa_assets.py budget "$tmp"
+          python frontend/scripts/compare-room-dist.py "$tmp" wp-content/themes/kadence-child/assets/room/dist
