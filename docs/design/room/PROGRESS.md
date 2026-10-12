@@ -162,7 +162,7 @@ The columns:
 | P0-01 | Precedence and Room-rule amendment | — | — | A local / Tre | In PR #124 | https://github.com/GhostTG/HearthWrite/pull/124 | Tre wording applied; rg empty | |
 | P0-02 | Bundle docs and doc corrections | — | — | C local / B | In PR #125 | https://github.com/GhostTG/HearthWrite/pull/125 | Docs-only; README links 52/52; no code | |
 | P0-03 | Live-copy and environment audit | — | — | C local + Tre / Tre | Ready | | | |
-| P0-04 | Cormorant Garamond fonts | — | — | C cloud / B | Ready | | | |
+| P0-04 | Cormorant Garamond fonts | — | — | C cloud / B | In PR #128 | https://github.com/GhostTG/HearthWrite/pull/128 | Latin 71.3 KB; flag-off requests no Cormorant (implementer) | |
 | P0-05 | Room flag core | — | — | B cloud / B | In PR #126 | https://github.com/GhostTG/HearthWrite/pull/126 | | |
 | P0-06 | Time, scheme and pack boot | P0-05 | — | B cloud / A | Waiting | | | |
 | P0-07 | Lamp control and nav switch | P0-06 | — | B cloud / B | Waiting | | | |
