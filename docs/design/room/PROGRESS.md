@@ -170,7 +170,7 @@ The columns:
 | P0-09 | Pipeline rehome and portability | P0-02 | — | B cloud / B | In PR #131 | https://github.com/GhostTG/HearthWrite/pull/131 | tokens + qa-budget PASS on 3.11 and 3.12; dist diff empty (implementer) | |
 | P0-10 | Scene tokens into dist | P0-06, P0-09 | — | B cloud / B | Waiting | | | |
 | P0-11 | Cover palette algorithm and fixtures | — | — | B cloud / A | In PR #127 | https://github.com/GhostTG/HearthWrite/pull/127 | | |
-| P0-12 | Cover palette hooks and backfill | P0-11 | — | B cloud / B | Waiting | | | |
+| P0-12 | Cover palette hooks and backfill | P0-11 | — | B cloud / B | In PR #130 | https://github.com/GhostTG/HearthWrite/pull/130 | Schedule guard + dry-run unit tests; sampler skips only data-hw-palette=meta; backfill not executed | |
 | P0-13 | Matrix harness core | P0-06 | — | B cloud / B | Waiting | | | |
 | P0-14 | Probes and fixtures | P0-13 | — | B cloud / B | Waiting | | | |
 | P0-15 | Guard rails, frontend CI, asset CI | P0-08, P0-09 | — | B cloud / A | Waiting | | | |
