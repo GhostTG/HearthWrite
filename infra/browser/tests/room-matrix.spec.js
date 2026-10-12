@@ -111,6 +111,7 @@ test.describe('room projects', () => {
       await page.setContent(probes.FIXTURES.pass, { waitUntil: 'load' });
       const result = await probes.collect(page, { scheme: 'light' });
       probes.assertPassing(result);
+      expect(result.probeScope).toBe('document');
       expect(result.axeSerious).toBe(0);
       expect(result.axeCritical).toBe(0);
       expect(result.minTextContrast).toBeGreaterThanOrEqual(4.5);
@@ -195,6 +196,229 @@ test.describe('room projects', () => {
         path: 'setContent:blur',
         look: 'blur',
         room: false,
+        pass: true,
+        expectedProbeFailure: true,
+        probeError: message,
+        ...probes.publicSummary(result),
+      });
+    });
+
+    test('flag-on page with no Room surface ignores legacy chrome', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.legacyOutside, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      probes.assertPassing(result);
+      expect(result.probeScope).toBe('empty');
+      expect(result.reducedTransparencyBlurs).toBe(0);
+      expect(result.runningAnimations).toBe(0);
+      expect(result.axeSerious + result.axeCritical).toBe(0);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:legacy-outside',
+        look: 'legacy-outside',
+        room: true,
+        pass: true,
+        ...probes.publicSummary(result),
+      });
+    });
+
+    test('legacy chrome beside a Room root is not gated', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.legacyBesideRoom, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      probes.assertPassing(result);
+      expect(result.probeScope).toBe('room');
+      expect(result.minTextContrast).toBeGreaterThanOrEqual(4.5);
+      expect(result.minTextWhere || '').toMatch(/Readable Room/);
+      expect(result.minTextWhere || '').not.toMatch(/Terms of Service/);
+      expect(result.reducedTransparencyBlurs).toBe(0);
+      expect(result.runningAnimations).toBe(0);
+      expect(result.axeSerious + result.axeCritical).toBe(0);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:legacy-beside-room',
+        look: 'legacy-beside-room',
+        room: true,
+        pass: true,
+        ...probes.publicSummary(result),
+      });
+    });
+
+    test('low contrast inside the Room root fails', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.roomLowContrast, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      let message = '';
+      try {
+        probes.assertPassing(result);
+      } catch (err) {
+        message = err && err.message ? err.message : String(err);
+      }
+      expect(result.probeScope).toBe('room');
+      expect(message).toMatch(/text contrast/);
+      expect(result.minTextContrast).toBeLessThan(4.5);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:room-low-contrast',
+        look: 'room-low-contrast',
+        room: true,
+        pass: true,
+        expectedProbeFailure: true,
+        probeError: message,
+        ...probes.publicSummary(result),
+      });
+    });
+
+    test('unnamed button inside the Room root fails axe', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.roomAxe, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      let message = '';
+      try {
+        probes.assertPassing(result);
+      } catch (err) {
+        message = err && err.message ? err.message : String(err);
+      }
+      expect(result.probeScope).toBe('room');
+      expect(message).toMatch(/axe serious|axe .*critical/);
+      expect(result.axeSerious + result.axeCritical).toBeGreaterThan(0);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:room-axe',
+        look: 'room-axe',
+        room: true,
+        pass: true,
+        expectedProbeFailure: true,
+        probeError: message,
+        ...probes.publicSummary(result),
+      });
+    });
+
+    test('blur inside the Room root fails reduced transparency', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.roomBlur, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      let message = '';
+      try {
+        probes.assertPassing(result);
+      } catch (err) {
+        message = err && err.message ? err.message : String(err);
+      }
+      expect(result.probeScope).toBe('room');
+      expect(message).toMatch(/reduced transparency/);
+      expect(result.reducedTransparencyBlurs).toBeGreaterThan(0);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:room-blur',
+        look: 'room-blur',
+        room: true,
+        pass: true,
+        expectedProbeFailure: true,
+        probeError: message,
+        ...probes.publicSummary(result),
+      });
+    });
+
+    test('animation inside the Room root fails reduced motion', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.roomMotion, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      let message = '';
+      try {
+        probes.assertPassing(result);
+      } catch (err) {
+        message = err && err.message ? err.message : String(err);
+      }
+      expect(result.probeScope).toBe('room');
+      expect(message).toMatch(/reduced motion/);
+      expect(result.runningAnimations).toBeGreaterThan(0);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:room-motion',
+        look: 'room-motion',
+        room: true,
+        pass: true,
+        expectedProbeFailure: true,
+        probeError: message,
+        ...probes.publicSummary(result),
+      });
+    });
+
+    test('missing focus ring inside the Room root fails', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.roomFocusMissing, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      let message = '';
+      try {
+        probes.assertPassing(result);
+      } catch (err) {
+        message = err && err.message ? err.message : String(err);
+      }
+      expect(result.probeScope).toBe('room');
+      expect(message).toMatch(/focus ring missing/);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:room-focus',
+        look: 'room-focus',
+        room: true,
+        pass: true,
+        expectedProbeFailure: true,
+        probeError: message,
+        ...probes.publicSummary(result),
+      });
+    });
+
+    test('Room-owned selector outside a root is still gated', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.roomOwnedFaint, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      let message = '';
+      try {
+        probes.assertPassing(result);
+      } catch (err) {
+        message = err && err.message ? err.message : String(err);
+      }
+      expect(result.probeScope).toBe('room');
+      expect(message).toMatch(/text contrast/);
+      expect(result.minTextWhere || '').toMatch(/Owned faint/);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:room-owned',
+        look: 'room-owned',
+        room: true,
+        pass: true,
+        expectedProbeFailure: true,
+        probeError: message,
+        ...probes.publicSummary(result),
+      });
+    });
+
+    test('Room root with no measurable text fails', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.roomNoText, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      let message = '';
+      try {
+        probes.assertPassing(result);
+      } catch (err) {
+        message = err && err.message ? err.message : String(err);
+      }
+      expect(result.probeScope).toBe('room');
+      expect(message).toMatch(/no text sample/);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:room-no-text',
+        look: 'room-no-text',
+        room: true,
         pass: true,
         expectedProbeFailure: true,
         probeError: message,
