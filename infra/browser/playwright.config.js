@@ -33,6 +33,28 @@ function chromeProject(name, viewport, userAgent) {
   return { name, use };
 }
 
+function roomProject(name, viewport, extra) {
+  const project = chromeProject(name, viewport, extra && extra.userAgent);
+  project.testMatch = /room-.*\.spec\.js/;
+  if (extra && extra.hasTouch) {
+    project.use.hasTouch = true;
+  }
+  return project;
+}
+
+function roomSha() {
+  const sha = process.env.HW_ROOM_BASE_SHA || '';
+  return /^[A-Za-z0-9._-]{4,80}$/.test(sha) ? sha : '';
+}
+
+function roomRun() {
+  const life = process.env.npm_lifecycle_event || '';
+  if (life.startsWith('test:room')) return true;
+  return process.argv.some((arg) => String(arg).includes('room-'));
+}
+
+const phoneUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Mobile/15E148 Safari/604.1';
+
 module.exports = defineConfig({
   testDir: './tests',
   timeout: 60_000,
@@ -40,7 +62,25 @@ module.exports = defineConfig({
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never', outputFolder: 'playwright-report' }],
+    ...(roomRun() ? [['./helpers/room-matrix.js', { sliceId: process.env.HW_ROOM_SLICE || 'P0-13' }]] : []),
+  ],
+  ...(roomSha() && roomRun()
+    ? {
+        snapshotPathTemplate: [
+          '..',
+          'reports',
+          'room-baselines',
+          roomSha(),
+          '{platform}',
+          '{projectName}',
+          '{testFileName}',
+          '{arg}{ext}',
+        ].join('/'),
+      }
+    : {}),
   use: {
     baseURL,
     trace: 'on-first-retry',
@@ -58,5 +98,12 @@ module.exports = defineConfig({
       { width: 390, height: 844 },
       'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Mobile/15E148 Safari/604.1',
     ),
+    roomProject('room-360', { width: 360, height: 780 }),
+    roomProject('room-390', { width: 390, height: 844 }, { hasTouch: true, userAgent: phoneUA }),
+    roomProject('room-768', { width: 768, height: 1024 }),
+    roomProject('room-1024', { width: 1024, height: 768 }),
+    roomProject('room-1440', { width: 1440, height: 900 }),
+    roomProject('room-1920', { width: 1920, height: 1080 }),
+    roomProject('room-2560', { width: 2560, height: 1440 }),
   ],
 });
