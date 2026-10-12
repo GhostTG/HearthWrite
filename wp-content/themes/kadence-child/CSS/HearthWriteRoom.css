@@ -1685,7 +1685,7 @@ html[data-hw-room="1"] .hw-card-vessel-slot .hw-vessel__motif {
    Quiet full-bleed bar. Scene pages frost only at fx=full.
    Stacking stays at the legacy 12000. --hw-pg-z-nav is for new layers;
    P1A-09 sheets use a 12100 ceiling until the bar actually moves.
-   Phone paint (max-width 720px) stays with P1A-05.
+   Phone bars are the block after this one (P1A-05).
    Dropdowns, the mobile sheet and toasts stay with P1A-09. */
 
 html[data-hw-room="1"] :where(h1, h2, h3, h4, h5, h6) {
@@ -1822,6 +1822,239 @@ html[data-hw-room="1"] body.hw-room .hw-theme-mode__badge {
       background: var(--hw-pg-bg);
       background-color: var(--hw-pg-bg);
       background-image: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+}
+
+/* Phone bars (P1A-05).
+   Slim top bar + the existing edge-to-edge dock. The hump SVG and the Studio
+   circle keep their geometry; both take --hw-pg-bg so the plate stays one fill.
+   Frost lives on the top-bar ::before only. backdrop-filter on the header would
+   trap the fixed dock inside the 56px bar.
+   Stacking stays 12000 / 12010. --hw-phone-top-h stays 56px.
+   React's 3.4rem tab height becomes the theme's 4rem plus the safe area (A-15). */
+
+@media (max-width: 720px) {
+  html[data-hw-room="1"] {
+    --hw-phone-tab-h: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  html[data-hw-room="1"] body.hw-room .hw-site-header.hw-global-nav {
+    --hw-cosmetic-theme-fallback: var(--hw-pg-bg);
+    --hw-story-void: var(--hw-pg-bg);
+    --hw-phone-dock-fill: var(--hw-pg-bg);
+    --hw-phone-dock-ink: var(--hw-pg-text);
+    --hw-phone-dock-ink-muted: var(--hw-pg-muted);
+    --hw-nav-text: var(--hw-pg-text);
+    --hw-nav-text-soft: var(--hw-pg-muted);
+    --hw-nav-muted: var(--hw-pg-muted);
+    --hw-nav-flame: var(--hw-pg-accent);
+    --hw-nav-gold: var(--hw-pg-accent);
+    --hw-nav-border: var(--hw-pg-line);
+    --hw-nav-panel: var(--hw-pg-bg);
+    --hw-search-text: var(--hw-pg-text);
+    --hw-text-rgb: var(--hw-pg-text-rgb);
+    --hw-flame-rgb: var(--hw-pg-accent-rgb);
+    --hw-chrome-ink: var(--hw-pg-muted);
+    --hw-chrome-link: var(--hw-pg-text);
+    z-index: 12000;
+    color: var(--hw-pg-text);
+    background: var(--hw-pg-bg);
+    background-color: var(--hw-pg-bg);
+    background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html[data-hw-room="1"] body.hw-room .hw-site-header.hw-global-nav::before {
+    opacity: 0;
+    height: 100%;
+    max-height: none;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html[data-hw-room="1"] body.hw-room .hw-site-header.hw-global-nav::after {
+    display: block;
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--hw-pg-line);
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  html[data-hw-room="1"][data-hw-time][data-hw-fx="full"] body.hw-room .hw-site-header.hw-global-nav {
+    --hw-cosmetic-theme-fallback: transparent;
+    background: transparent;
+    background-color: transparent;
+  }
+
+  html[data-hw-room="1"][data-hw-time][data-hw-fx="full"] body.hw-room .hw-site-header.hw-global-nav::before {
+    opacity: 1;
+    background: color-mix(in srgb, var(--hw-pg-bg) 84%, transparent);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  }
+
+  html[data-hw-room="1"] .hw-global-nav__brand-text {
+    font-family: var(--hw-pg-font-display);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  html[data-hw-room="1"] .hw-global-nav__brand-mark {
+    filter: none;
+    color: var(--hw-pg-accent);
+  }
+
+  html[data-hw-room="1"] .hw-site-header.hw-global-nav .hw-global-nav__icon-btn,
+  html[data-hw-room="1"] .hw-theme-mode {
+    color: var(--hw-pg-text);
+    border-color: var(--hw-pg-line);
+  }
+
+  html[data-hw-room="1"] body.hw-room .hw-global-nav :focus-visible {
+    outline: 3px solid var(--hw-pg-focus);
+    outline-offset: 2px;
+  }
+
+  html[data-hw-room="1"] .hw-phone-tabbar {
+    z-index: 12010;
+    color: var(--hw-pg-text);
+    background: transparent;
+    background-color: transparent;
+    background-image: none;
+  }
+
+  html[data-hw-room="1"] .hw-phone-tabbar::before {
+    background: var(--hw-pg-bg);
+    background-color: var(--hw-pg-bg);
+  }
+
+  /* Fill is currentColor. A background on the SVG would square off the hump. */
+  html[data-hw-room="1"] .hw-phone-tabbar__hump {
+    color: var(--hw-pg-bg);
+    background: none;
+    background-color: transparent;
+  }
+
+  html[data-hw-room="1"] .hw-phone-tab {
+    color: var(--hw-pg-muted);
+    min-height: 44px;
+  }
+
+  html[data-hw-room="1"] .hw-phone-tab.is-active,
+  html[data-hw-room="1"] .hw-phone-tab[aria-current="page"] {
+    color: var(--hw-pg-accent);
+  }
+
+  html[data-hw-room="1"] .hw-phone-tab__badge {
+    background: var(--hw-pg-accent);
+    color: var(--hw-pg-on-accent);
+  }
+
+  html[data-hw-room="1"] .hw-phone-tab__studio-orb {
+    background: radial-gradient(
+      circle at 32% 28%,
+      color-mix(in srgb, var(--hw-pg-accent) 78%, var(--hw-pg-on-accent)) 0%,
+      var(--hw-pg-accent) 52%,
+      color-mix(in srgb, var(--hw-pg-accent) 68%, var(--hw-pg-text)) 100%
+    );
+    color: var(--hw-pg-on-accent);
+    box-shadow:
+      0 3px 10px rgba(var(--hw-pg-accent-rgb), 0.32),
+      inset 0 1px 0 rgba(var(--hw-pg-on-accent-rgb), 0.35);
+  }
+
+  html[data-hw-room="1"] .hw-phone-tab--studio.is-active .hw-phone-tab__studio-orb,
+  html[data-hw-room="1"] .hw-phone-tab--studio[aria-current="page"] .hw-phone-tab__studio-orb {
+    background: radial-gradient(
+      circle at 32% 28%,
+      color-mix(in srgb, var(--hw-pg-accent) 64%, var(--hw-pg-on-accent)) 0%,
+      var(--hw-pg-accent) 48%,
+      color-mix(in srgb, var(--hw-pg-accent) 72%, var(--hw-pg-text)) 100%
+    );
+    box-shadow:
+      0 4px 16px rgba(var(--hw-pg-accent-rgb), 0.4),
+      inset 0 1px 0 rgba(var(--hw-pg-on-accent-rgb), 0.4);
+  }
+
+  html[data-hw-room="1"] .hw-phone-tab__icon--studio,
+  html[data-hw-room="1"] .hw-phone-tab--studio .hw-icon {
+    color: var(--hw-pg-on-accent);
+  }
+
+  html[data-hw-room="1"] .hw-phone-tab--studio > span:last-child {
+    color: var(--hw-pg-muted);
+  }
+
+  html[data-hw-room="1"] .hw-phone-tab--studio.is-active > span:last-child,
+  html[data-hw-room="1"] .hw-phone-tab--studio[aria-current="page"] > span:last-child {
+    color: var(--hw-pg-accent);
+  }
+
+  html[data-hw-room="1"] .hw-phone-more__backdrop {
+    background: color-mix(in srgb, var(--hw-pg-text) 36%, transparent);
+  }
+
+  html[data-hw-room="1"] .hw-phone-more__sheet {
+    background: var(--hw-pg-bg);
+    color: var(--hw-pg-text);
+    border: 1px solid var(--hw-pg-line);
+    box-shadow: none;
+  }
+
+  html[data-hw-room="1"] .hw-phone-more__head {
+    font-family: var(--hw-pg-font-display);
+    color: var(--hw-pg-text);
+  }
+
+  html[data-hw-room="1"] .hw-phone-more__link,
+  html[data-hw-room="1"] .hw-phone-more__logout {
+    color: var(--hw-pg-text);
+    border-bottom-color: var(--hw-pg-line);
+  }
+
+  html[data-hw-room="1"] .hw-phone-more__link.is-active {
+    color: var(--hw-pg-accent);
+  }
+}
+
+@media (max-width: 720px) and (prefers-reduced-transparency: reduce) {
+  html[data-hw-room="1"][data-hw-time][data-hw-fx="full"] body.hw-room .hw-site-header.hw-global-nav {
+    --hw-cosmetic-theme-fallback: var(--hw-pg-bg);
+    background: var(--hw-pg-bg);
+    background-color: var(--hw-pg-bg);
+    background-image: none;
+  }
+
+  html[data-hw-room="1"][data-hw-time][data-hw-fx="full"] body.hw-room .hw-site-header.hw-global-nav::before {
+    opacity: 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  @media (max-width: 720px) {
+    html[data-hw-room="1"][data-hw-time][data-hw-fx="full"] body.hw-room .hw-site-header.hw-global-nav {
+      --hw-cosmetic-theme-fallback: var(--hw-pg-bg);
+      background: var(--hw-pg-bg);
+      background-color: var(--hw-pg-bg);
+      background-image: none;
+    }
+
+    html[data-hw-room="1"][data-hw-time][data-hw-fx="full"] body.hw-room .hw-site-header.hw-global-nav::before {
+      opacity: 0;
+      background: none;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
