@@ -3,6 +3,39 @@
 > Version 1.0 · written 2026-10-10 · audience: an AI coding agent (Cursor, strong model) plus Code N Dev reviewing PRs.
 > Owner decisions come from Tre. Anything marked **[ASSUMPTION]** was inferred and needs confirmation; **[VERIFY]** means "read the file/behaviour in the repo before relying on it". The repo was inspected remotely (`GhostTG/HearthWrite`, branch `develop`) by reading the file tree and the docs/tokens named in §8; implementation files were **not** opened line-by-line.
 
+## Design principle revision (Oct 11, updated with Tre's answers) — READ FIRST
+
+Tre reviewed the story-page redesign and **rejected heavy scenery on the story page** (full-page landscape, moon, road, pines) as "too much, takes away from the story", and **rejected the centered cover-forward layout**. He locked direction **A "Quiet Editorial"** (see `STORY-PAGE-SPEC.md`). He then clarified (Oct 11, evening) that this is **not a site-wide ban on scenery**: *"The homepage retains the scenery… Some pages need scenery more than others — the story page does not need it."* Props (Weekly Prompt hourglass, coals, mantel, door) are **kept**.
+
+The principle going forward:
+
+- **Chrome is quiet everywhere; the content (cover, title, text) is the hero on every page.**
+- **Atmosphere is decided per page** and recorded in the Atmosphere column of `ROLLOUT-CHECKLIST.md` (§0, §1a): `none` (story page, utility/reading pages), `tint-only` (one soft glow, no scene), or `scene` (an SVG room scene in a defined region: **Home is `scene`**, confirmed). Other pages carry a proposed level for Tre to confirm.
+- **One continuous background colour with no seam between sections** on every page, including `scene` pages (the Home day mockup fades the room into the shelf wall).
+- **Hairline dividers, generous whitespace, strong typography** (Cormorant Garamond display, Lora body; Lora Italic fallback).
+- **Theming through CSS variables** per story (from the cover) and per pack: the `--hw-pg-bg / --hw-pg-tint / --hw-pg-accent / --hw-pg-text` contract in `STORY-PAGE-SPEC.md` §4. On the story page the accent also changes per story (clamped for contrast); ember takes the full story-tinted background, the other packs take the glow only.
+- Still locked: CSS/SVG/geometric only; four packs from the start; time-of-day default with a light/dark override; paper objects allowed (not as chrome); the Weekly Prompt hourglass is a small background prop (top-right, scaled down, out of flow, never occluding text).
+
+**What this changes in this document** (the old "everything becomes a scene" and the first Oct 11 "no scenery anywhere" readings are both replaced by the per-page rule):
+
+| Section | Status |
+|---|---|
+| §1 "grand room" vision and non-goals wording | Applies to pages whose Atmosphere is `scene` (Home confirmed; Login, Library shelf wall, Weekly Prompt desk band proposed). Not a site-wide look. |
+| §5 SVG room system (layer stack, compositions, animation, flame) | **Valid for `scene` pages** (Home first). Do not build scenes for `none` / `tint-only` pages. Mockups: `assets/home/home-day.jpg` (Day, current), `assets/round2-home-room-geo.jpg` (Dusk, older). |
+| §3 Light system (lamp, shafts, haze, fire, vignette, time-of-day scene palettes) | **Kept for `scene` pages** (Day / Dusk / Night lighting; the Day palette is in `home-day.jpg`). Elsewhere reduced to scheme selection (ember Day = light; Dusk/Night = dark; other packs dark) + one soft glow. |
+| §4 components: RoomScene, Mantel footer, Hourglass, Lamp, Door, Streak Coals, Title-page opener scene parts | **Kept** for `scene` pages (props are kept). Not used on `none` / `tint-only` pages. Book object + procedural cover **fallback**, shelf reveal (A "Pull & bookplate"; shelves only), Plaque/Paper where content needs them, Buttons/Inputs, EmptyState/Vessel apply everywhere. |
+| §6 per-page "room metaphor" and layout concepts (e.g. Curator's Hall, Notice Board) | Superseded by the per-page entries in `ROLLOUT-CHECKLIST.md`; read a page's metaphor as live guidance only if its Atmosphere is `scene`. Story page: `STORY-PAGE-SPEC.md` ("The Book Opens" is retired). |
+| §6.1 Story page spec | **Replaced** by `STORY-PAGE-SPEC.md`. |
+| §7 Motion (shared-element transitions, micro-interactions catalogue) | Keep minimal. Scene motion (flame flicker, light drift) is allowed only inside a `scene` region, static under reduced motion; no parallax anywhere unless a page entry says so. Cover→story→reader transition stays an optional late-phase item. |
+| §8.3 phased build order | Replaced by the phases in `ROLLOUT-CHECKLIST.md` (0 gate, 1A shell incl. S1.9 scene kit, 1B flagship pages, 2–4, 5 cleanup). Flag, PR slicing and verification rules in §8.4–§8.7 still apply. |
+| §9 prompts | Add: "follow STORY-PAGE-SPEC.md and ROLLOUT-CHECKLIST.md; respect the page's Atmosphere level (§1a); do not add scenery to `none` / `tint-only` pages". |
+
+Unchanged and still binding: §0.1 existing rules, §0.2a resolved decisions, §2 token and font plumbing (add the `--hw-pg-*` contract), §3.3 time-of-day *logic*, §3.4 packs/cosmetics interaction, §8.4 flag + scoping strategy, §8.6 verification, §8.7 accessibility. Mock-ups in `assets/` named `round2-*`, `pages-*`, `shelf-card-*` document the older heavy direction: use them for room/prop details (Home, Login, Weekly Prompt, Library shelves) and for the cover and shelf-card objects; do **not** copy their page layouts onto `none` pages, and do not use the sideways-expanding card in `round2-home-shelves-geo` (rejected). **Day (ivory) mockups now exist:** `assets/home/home-day.jpg` and `assets/story-v3A/story-v3A-day-*.jpg` (drafts).
+
+**Resolved by Tre, Oct 11 (later the same day):** all Atmosphere levels approved · pages without a scene have **Day + Dark only** (no separate Dusk/Night); scene pages keep Day/Dusk/Night · cinder, midnight and parchment **recolour the Home scene** from pack tokens (pack-variant proof mockup needed) · story page gets the compact sticky bar · Home keeps its scene · story accent per story · full hero above every story tab · cinder/midnight/parchment tint the glow only (ember keeps the full tinted background) · Day mockups wanted · props kept. See `ROLLOUT-CHECKLIST.md` §10.
+
+---
+
 ## How to use this document
 
 1. Read §0 (precedence + conflicts) first. It lists where this design collides with existing repo rules and what must be decided before coding.
@@ -175,10 +208,11 @@ resolveTime(userPref, now, pack):
   if 17 <= h < 21 (or h==5): dusk      # dusk covers 5:00–5:59 as "dawn" using dusk palette
   else: night
 ```
+- **Scene vs non-scene pages (Tre, Oct 11).** `data-hw-time` keeps three values (`day|dusk|night`) and is read **only by pages whose Atmosphere is `scene`** (Home, Login, Library shelf wall, Weekly Prompt desk band). Every other page reads `data-hw-scheme` (`light|dark`): `day` ⇒ light, `dusk` and `night` ⇒ **the same dark scheme**. So pages with Atmosphere `none` / `tint-only` have **two looks, Day and Dark**, and no separate dusk-vs-night tokens exist for page surfaces. The scene palettes (`--hw-room-*`) are the only place Dusk and Night differ.
 - **Boundaries** are tokens in JS (`ROOM_TIME_BOUNDS = {dayStart:6, duskStart:17, nightStart:21}`) **[ASSUMPTION]**; tune after Tre sees it.
 - **Server boot**: PHP stamps `data-hw-time` using the *user's last known* time (cookie `hw_tz` offset) or `dusk` for first-time guests, to avoid a flash; a 12-line inline script in `<head>` corrects it before first paint using the browser clock.
 - **User override** (Settings > Appearance, and the nav switch): `auto | day | dusk | night`, stored in user meta `hw_room_time` (logged in) and cookie `hw_room_time` (guests). Nav switch cycles Auto → Day → Dusk → Night; **Auto** shows a small "A" badge.
-- **Pack interaction** (§0.2): if pack = `ember`: `day` ⇒ `data-hw-scheme="light"` (ivory), `dusk|night` ⇒ `data-hw-scheme="dark"`. If pack ∈ {cinder, midnight, parchment}: scheme is always dark; `data-hw-time` still changes the **scene** (sky, shaft, lamp/fire intensity) but the page surfaces stay the pack's.
+- **Pack interaction** (§0.2): if pack = `ember`: `day` ⇒ `data-hw-scheme="light"` (ivory), `dusk|night` ⇒ `data-hw-scheme="dark"`. If pack ∈ {cinder, midnight, parchment}: scheme is always dark; `data-hw-time` still changes the **scene** (sky, shaft, lamp/fire intensity) and, per Tre (Oct 11), **the scene itself is recoloured by the pack** (see §3.4); page surfaces stay the pack's.
 - **`prefers-color-scheme`**: used only as the *initial auto hint when there is no stored preference and no local-time basis* (e.g., SSR with no cookie): `dark` ⇒ `dusk`, `light` ⇒ `day`. Once the browser clock is available, local time wins. An explicit user pref always wins.
 - **`prefers-reduced-motion: reduce`**: forces `--hw-dur-*` ⇒ 0, stops flame/ember/breathing, disables the time crossfade (hard switch) and View Transitions (§7). Parallax off.
 - **`prefers-reduced-transparency` / `prefers-contrast: more`** **[VERIFY support]**: set `--hw-room-glass-blur: 0`, replace glass with solid `--hw-room-ink-2`, raise `--hw-room-text-dim` to α .8.
@@ -188,7 +222,7 @@ resolveTime(userPref, now, pack):
 ### 3.4 Interaction with cosmetics, profile themes and packs
 | Thing | Rule |
 |---|---|
-| UI theme pack (`ember|cinder|midnight|parchment`) | Chooses **surfaces** (`--hw-*`, `--hw-fe-*`). Room adds only `--hw-room-*` + `--hw-lamp-*`. Lamp color follows pack via adapters (midnight = cold silver lamp, parchment = pale brass). |
+| UI theme pack (`ember|cinder|midnight|parchment`) | Chooses **surfaces** (`--hw-*`, `--hw-fe-*`) **and recolours the scene** (Tre, Oct 11): `--hw-room-*` (wall, pattern, wood, stone, floor, desk, rail, silhouette ink, paper, haze, sky tint, glow) and `--hw-lamp-*` are derived from the active pack's tokens plus the time lighting parameters (`--hw-room-*` = f(pack seed, time)). Each pack defines one small **scene seed** (wall, wood, stone, light colour, sky hue shift): midnight = cold silver light and blue-grey walls, parchment = pale brass and warm paper walls, cinder = clay on deep brown, ember = the current look. No hex inside scene components. The Home scene must be proven in all 4 packs × Day/Dusk/Night (contrast of text over the scene ≥ 4.5:1 in each) before it ships; a pack-variant proof mockup comes first. |
 | Cosmetic packs (frame, badge, username effect, profile atmosphere; meta `hw_cosmetic_pack`) | Stay scoped to avatars/usernames and `.hw-profile-shell`. A cosmetic atmosphere may set `--hw-room-accent` and `--hw-room-glow` **inside `.hw-profile-shell` only**. It must not set `--hw-lamp`, `--hw-room-wall-*` or `data-hw-time`. Frames and username effects keep rendering unchanged inside notes/plaques (visual regression test, §8.6). |
 | Profile shell theme (`hw_profile_theme`/accent/frame meta) | Unchanged; independent of site pack. |
 | Chapter reader light theme | Separate concern (existing rule). Reader light = paper reader; it ignores `data-hw-time=day` room surfaces. |
@@ -261,7 +295,8 @@ export function renderCoverSvg(spec: CoverSpec, uid: string, opts?: { body?: boo
 Replaces the streak card. `EmberCore` (existing) generalized: N logs (= streak days up to 7 shown, remainder as a numeral), glow intensity ∝ `min(days/14, 1)`; zero streak ⇒ cold hearth Vessel ("No fire yet — read tonight"). Flame is the `teardrop()` layered path (§5.3). Text alternative: "Reading streak: 5 days" always visible as a caption (Cormorant italic 18px amber, never relies on color).
 
 ### 4.5 **Shelf card reveal — chosen concept: A "Pull & bookplate"** (replaces any expand-sideways card)
-Visuals: `assets/shelf-card-hero.jpg`, states `assets/shelf-card-states.jpg`, comparison `assets/shelf-card-compare.jpg`, phone sheet `assets/pages-phone-flyleaf-sheet.jpg`. CSS reference: `assets/snippets/book3d-pull.css`, `assets/snippets/bookplate.css`.
+> **SUPERSEDED (Tre, Oct 11):** the shelf reveal is now the hover/focus light (lift 12 px, row dims, picture-light, no text) + a click-to-open story preview modal (phone: bottom sheet; no first-lines; Follow not Like). See `SHELF-DETAIL-OPTIONS.md` § MODAL-SPEC. The text below is kept as history; do not build the bookplate.
+Visuals: `assets/shelf-card-hero.png`, states `assets/shelf-card-states.png`, comparison `assets/shelf-card-compare.png`, phone sheet `assets/pages-phone-flyleaf-sheet.png`. CSS reference: `assets/snippets/book3d-pull.css`, `assets/snippets/bookplate.css`.
 
 **Behavior (pointer, `@media (hover: hover) and (pointer: fine)`):**
 | State | Trigger | Visual | Timing |
@@ -312,7 +347,7 @@ Standard component `EmptyState({scene: 'unlit-lamp'|'empty-shelf'|'closed-door'|
 
 ### 4.15 Mantel footer, Hourglass prop, Lamp, Door
 - **Mantel footer**: wood rail (`--hw-room-rail`) with 3–5 silhouettes (candle, vase, frame) in `--hw-room-near`; link columns above; legal row below. Static.
-- **Hourglass** (`hourglass()` in `geo.py`): decorative SVG, ≤ 90 nodes, sand glow ∝ lamp; **never behind text** (reserved column).
+- **Hourglass** (`hourglass()` in `geo.py`): decorative SVG, ≤ 90 nodes, sand glow ∝ lamp; **kept** (Tre, Oct 11). On the Weekly Prompt page it is a small background prop: **top-right, scaled down, out of flow, never occluding text** (reserved column). On Home it sits on the window sill as part of the scene.
 - **Lamp** (`lamp()` in `geo.py`): articulated banker lamp silhouette + cone/pool layers; props: `x, y, scale, face(deg)`, `on` (defaults to `--hw-lamp`).
 - **Door** (login): arch frame, two panels, brass handle, light spill polygon; opens by `scaleX` of panels (decorative, 420ms).
 
@@ -411,7 +446,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
 ### 6.1 Specs
 
 #### Home
-- **Mock-up:** `assets/round2-home-room-geo.jpg`, `assets/round2-home-phone-geo.jpg`
+- **Mock-up:** `assets/round2-home-room-geo.png (+ round2-home-phone-geo.png)`
 - **Route / files:** / (React island `home`, `HomeApp.tsx` Evening Desk)
 - **Room / metaphor:** **The Room** — a lit hearth room. Continue-reading book on the desk, streak coals in the fireplace, Weekly Prompt note pinned by the hourglass, discovery rails are shelves on the wall.
 - **Layout concept:** Hero = layered SVG room (RoomScene, 5 layers) filling the first viewport under the frosted nav; greeting + one primary action over the dark zone of the wall. Below the fold, rails become wall-mounted shelves (Shelf + Book + ShelfReveal) separated by wall wash, not cards-on-canvas. Order: Room → Popular shelf → Hidden gems shelf → Genre drawers (existing `GenreDrawers`, re-skinned as a drawer cabinet) → Latest updates (ledger list) → Community CTA (chairs around hearth Plaque) → footer mantel.
@@ -431,7 +466,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
   - [ ] Existing REST contract `hw/v1/home` unchanged.
 
 #### Explore
-- **Mock-up:** `assets/pages-explore.jpg`
+- **Mock-up:** `assets/pages-explore.png`
 - **Route / files:** /explore/ (island `explore`, `ExploreApp.tsx`)
 - **Room / metaphor:** **The Library Stacks** — tall bookcases in aisles; filters are the aisle signs and a brass catalog drawer.
 - **Layout concept:** Left/top: aisle-sign filter rail (genre, status, length, sort) styled as a brass plaque row + a card-catalog drawer for advanced filters (replaces modal). Results: fluid grid of Books on continuous shelves (rows separated by rails, auto-fill columns via `--hw-card-min`). Result count and sort sit on a shelf-end label. Pagination = "next stack" bookmark ribbon.
@@ -449,7 +484,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
   - [ ] Axe: no critical violations; focus ring visible on every interactive book.
 
 #### Collections
-- **Mock-up:** `assets/pages-collections.jpg`
+- **Mock-up:** `assets/pages-collections.png`
 - **Route / files:** /collections/ (island `collections`; archive `/collections/{slug}/` stays PHP)
 - **Room / metaphor:** **The Curator's Hall** — display cases and a brass ranking board.
 - **Layout concept:** Want-to-Read coverflow -> glass display case row with the lamp spotlight (reuse lift concept B sparingly here as the one editorial exception). Best Story -> large case with Flyleaf-style jacket text. Popular ranks 1-16 -> brass numbered plaques on a long shelf. Genre spotlight -> tabbed drawer fronts. Shelves (Consistently Updated, Trending, Hidden gems, Critically acclaimed) -> four labeled shelves.
@@ -465,7 +500,9 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
   - [ ] Period switch does not reload; no CLS.
 
 #### Story page
-- **Mock-up:** `assets/round2-story-geo-top.jpg`, `assets/round2-story-geo-toc.jpg`
+> **SUPERSEDED (Oct 11):** the locked story page is direction A "Quiet Editorial" — see `STORY-PAGE-SPEC.md`. The concept below ("The Book Opens", cover-palette backdrop with rim glow, ribbon, contents list) is idea history only.
+
+- **Mock-up:** `assets/round2-story-geo-top.png, round2-story-geo-toc.png`
 - **Route / files:** `singular story` (PHP `HearthWriteStoryHeroRender.php`, CSS `HearthWriteStoryPageCSS.css`; not a React island)
 - **Room / metaphor:** **The Book Opens** — the cover has been picked off the shelf and set under the lamp.
 - **Layout concept:** Cover-derived backdrop (palette, not blurred photo), large cover object with rim glow (min 260px wide desktop), display-serif title, logline, one primary Read button + Add to shelf. Tabs (Chapters / About / Reviews / Community / Art) under a ribbon. Chapters tab = typeset contents (title, ornament, dotted leader, read-time) with bookmark ribbon on progress; metadata (dates, hearts) quiet and right-aligned.
@@ -483,7 +520,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
   - [ ] JSON-LD unchanged.
 
 #### Reader (+ distraction-free)
-- **Mock-up:** `assets/round2-reader-geo-opening.jpg`, `assets/round2-reader-geo-body.jpg`
+- **Mock-up:** `assets/round2-reader-geo-opening.png, round2-reader-geo-body.png`
 - **Route / files:** `singular chapter` (PHP `HearthWriteChapterReaderRender.php`/`HearthWriteChapterReader.css/js`)
 - **Room / metaphor:** **The Page** — night reading; the lamp narrows to the page.
 - **Layout concept:** Title-page opener per chapter (chapter label, display title, ornament divider, drop-cap first paragraph). Prose column on `--hw-measure` with reader prefs (font scale, line height, width) unchanged. Chrome = one frosted pill (progress, TOC, settings) that appears on scroll-up; slim progress thread at the very top. Mood chip bottom-center (author-chosen ambience, optional). Distraction-free: pill reduced to a single X (already shipped #121), appears only on scroll-up.
@@ -501,7 +538,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
   - [ ] Reading column contrast >= 7:1 for body text in all reader themes.
 
 #### Weekly Prompt (hub / write / leaderboard / archive)
-- **Mock-up:** `assets/pages-weekly-prompt.jpg`
+- **Mock-up:** `assets/pages-weekly-prompt.png`
 - **Route / files:** `/writing-arena/` (PHP `HearthWriteArenaRender.php`, CSS `HearthWriteArena.css`)
 - **Room / metaphor:** **The Writing Desk** — a desk by the window; the hourglass is a background prop that never sits behind text.
 - **Layout concept:** Hub: desk scene at top (window, hourglass at far right on the desk edge, pinned PaperNote with prompt text in the clear zone). Below: sections as desk-drawer panels — Write (paper sheet editor), Entries (stack of Notes), Leaderboard (brass plaques on the mantel), Archive (card-catalog drawers by week). Write: full-width paper sheet with lamp pool; timer shown as the hourglass (decorative) plus text countdown.
@@ -592,7 +629,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
 - **Room / metaphor:** **The Curio Cabinet** — glass cabinet of frames, badges, packs; price shown in Wisps only.
 - **Layout concept:** Cabinet grid of glass-front cells (Plaque + preview); selecting an item opens a flyleaf-style panel with live preview on the mantel. Wisps balance shown as a small lantern jar in the header. No other currencies or prices.
 - **Shared components:** Plaque, Flyleaf panel, Mantel preview, Buttons, Chip
-- **Keeps:** Cosmetics AJAX/earn rules, pack catalog, previews (`theme.jpg` stays shop-only).
+- **Keeps:** Cosmetics AJAX/earn rules, pack catalog, previews (`theme.png` stays shop-only).
 - **Changes:** Grid of cards -> cabinet; preview in context.
 - **Light (day/dusk/night):** Cabinet lit from inside (inner glow), outside lamp on.
 - **Mobile:** Two-column cabinet, bottom sheet preview.
@@ -616,7 +653,7 @@ Every page type on the live site. Effort S ≤ 1d, M 2–4d, L 1–2w, XL 2w+. A
   - [ ] Changing it updates `data-hw-time` live without reload.
 
 #### Login / Register / onboarding
-- **Mock-up:** `assets/pages-login.jpg`
+- **Mock-up:** `assets/pages-login.png`
 - **Route / files:** `/login/`, `/register/` (PHP `HearthWriteAuth.php`)
 - **Room / metaphor:** **The Threshold** — a lit door at dusk; signing in opens it.
 - **Layout concept:** Centered arched door SVG (frame, panels, brass handle, light spilling from the crack). Form sits in a paper plaque on the door or beside it. On success, door opens (scale/opacity) into Home room. Onboarding: "pick your seat and lamp" = choose genres (existing genre onboarding) as books taken from a shelf into your bag.
@@ -851,7 +888,7 @@ Contrast per §2.5; text over scenes only in zones with guaranteed ≥ 4.5:1 (me
 ### 9.1 Master prompt (paste once per session, or pin as a rule)
 ```
 You are implementing the "Room" design direction for HearthWrite (GhostTG/HearthWrite, trunk = develop).
-Authoritative brief: docs/room-design.md (= HEARTHWRITE-DESIGN-ARCHITECTURE.md). Mock-ups: docs/room-design-assets/*.jpg.
+Authoritative brief: docs/room-design.md (= HEARTHWRITE-DESIGN-ARCHITECTURE.md). Mock-ups: docs/room-design-assets/*.png.
 
 Hard constraints (never violate):
 - CSS/SVG/type only. NO generated, commissioned or raster illustrations. No Recraft.
@@ -929,4 +966,4 @@ Review this PR against docs/room-design.md: occupancy rule, no raster art, no si
 | `assets/snippets/frosted-nav-glow-btn.css` | nav, CTA glow, ghost button, pinned note |
 | `assets/snippets/grain.css` | film grain + vignette |
 | `assets/snippets/reference/` | full Python sources of the mock-ups (`covers.py`, `geo.py`, `rooms.py`, `booklib.py`, `build_cards.py`, CSS) — reference only |
-| `assets/*.jpg` | mock-ups: `shelf-card-hero`, `shelf-card-states`, `shelf-card-compare`, `shelf-card-a/b/c`, round-2 home/story/reader/phone/lighting (see list in `assets/README.md`) |
+| `assets/*.png` | mock-ups: `shelf-card-hero`, `shelf-card-states`, `shelf-card-compare`, `shelf-card-a/b/c`, round-2 home/story/reader/phone/lighting (see list in `assets/README.md`) |
