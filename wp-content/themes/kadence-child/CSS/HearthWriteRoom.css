@@ -1087,3 +1087,324 @@ html[data-hw-fx="off"] body.hw-room :is(.hw-toast, .hw-global-nav__dropdown, .hw
   animation: none;
   transition: none;
 }
+
+/* Forms and validation (P1A-10).
+   Not part of the P1A-03 controls twin above. Storybook imports this file.
+   Underline at rest, focus ring, tinted fill. Error and valid states carry a
+   shape (exclamation, check), not colour alone. Labels stay in the flow.
+   Legacy Controls, Auth and Settings rules are left untouched: these selectors
+   outrank them. A :not(.hw-room) guard would raise flag-off specificity.
+   Flag off: html has no data-hw-room and body has no hw-room, so nothing matches. */
+
+:is(html[data-hw-room="1"], body.hw-room) {
+  --hw-room-field-fill: color-mix(in srgb, var(--hw-pg-tint, var(--hw-room-ctrl-accent)) 18%, var(--hw-pg-bg, transparent));
+  --hw-room-field-line: color-mix(in srgb, var(--hw-room-ctrl-text) 62%, var(--hw-room-field-fill));
+  --hw-room-field-danger: color-mix(in srgb, var(--hw-control-danger, var(--hw-red)) 72%, var(--hw-room-ctrl-text));
+  --hw-room-field-ok: color-mix(in srgb, var(--hw-pg-accent, var(--hw-room-ctrl-accent)) 72%, var(--hw-room-ctrl-text));
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-field, .hw-auth__field:not(.hw-auth__remember), .hw-settings__label) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-field, .hw-auth__field:not(.hw-auth__remember), .hw-settings__label) > :is(.hw-field__label, .hw-auth__label, span) {
+  grid-row: 1;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-field, .hw-auth__field:not(.hw-auth__remember), .hw-settings__label) > :is(input, textarea, select) {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) .hw-field > :is(.hw-field__help, .hw-field__error) {
+  grid-row: 3;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-field, .hw-auth__field, .hw-settings__form, .hw-auth__form) :is(input, textarea, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-field__label, .hw-auth__label, .hw-settings__label > span, .hw-settings__fieldset legend) {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--hw-room-ctrl-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(
+  .hw-field,
+  .hw-auth__field,
+  .hw-auth__form,
+  .hw-settings__label,
+  .hw-settings__form
+) :is(
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"], [type="range"], [type="color"]),
+  textarea,
+  select
+),
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-input, .hw-auth__input):not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="range"], [type="color"]) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  height: auto;
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid transparent;
+  border-bottom-color: var(--hw-room-field-line);
+  border-radius: 0.35rem 0.35rem 0 0;
+  background: var(--hw-room-field-fill);
+  color: var(--hw-room-ctrl-text);
+  caret-color: var(--hw-room-ctrl-text);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.4;
+  box-shadow: none;
+  appearance: none;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-field, .hw-auth__form, .hw-settings__label, .hw-settings__form) textarea,
+:is(html[data-hw-room="1"], body.hw-room) textarea.hw-input {
+  min-height: 6.5rem;
+  resize: vertical;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-field, .hw-auth__form, .hw-settings__form) select,
+:is(html[data-hw-room="1"], body.hw-room) select.hw-input {
+  appearance: auto;
+  padding-right: 2rem;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-input, .hw-auth__input, .hw-settings__label input, .hw-auth__form input, .hw-field input, .hw-field textarea)::placeholder {
+  color: var(--hw-pg-faint, var(--hw-pg-muted, var(--hw-room-ctrl-text)));
+  opacity: 1;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(
+  .hw-input,
+  .hw-auth__input,
+  .hw-auth__form input,
+  .hw-auth__form textarea,
+  .hw-auth__form select,
+  .hw-field input,
+  .hw-field textarea,
+  .hw-field select,
+  .hw-settings__label input,
+  .hw-settings__form textarea,
+  .hw-settings__form select,
+  .hw-settings__choice input,
+  .hw-settings__check input,
+  .hw-auth__check input
+):focus-visible {
+  outline: 3px solid var(--hw-room-ctrl-focus);
+  outline-offset: 2px;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-input, .hw-auth__input, .hw-settings__label input, .hw-auth__form input, .hw-field textarea, .hw-field select):is(.is-invalid, [aria-invalid="true"]) {
+  border-bottom-width: 2px;
+  border-bottom-color: var(--hw-room-field-danger);
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-input, .hw-auth__input, .hw-settings__label input, .hw-field textarea, .hw-field select):is(.is-valid, :user-valid):not(:disabled):not(.is-invalid):not([aria-invalid="true"]) {
+  border-bottom-color: var(--hw-room-field-ok);
+  padding-right: 2.25rem;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-field, .hw-auth__field:not(.hw-auth__remember), .hw-settings__label):has(:is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="hidden"]):is(.is-valid, :user-valid):not(:disabled)):not(:has(:is(.is-invalid, [aria-invalid="true"])))::after {
+  content: "";
+  grid-row: 2;
+  grid-column: 1;
+  justify-self: end;
+  align-self: center;
+  width: 0.45rem;
+  height: 0.75rem;
+  margin-right: 0.85rem;
+  border-right: 2px solid var(--hw-room-field-ok);
+  border-bottom: 2px solid var(--hw-room-field-ok);
+  transform: rotate(45deg);
+  pointer-events: none;
+  z-index: 1;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-input, .hw-auth__input, .hw-settings__label input, .hw-field textarea, .hw-field select, .hw-auth__form input, .hw-settings__choice input, .hw-settings__check input, .hw-auth__check input):is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-field__help, .hw-settings__hint) {
+  margin: 0;
+  color: var(--hw-pg-muted, var(--hw-room-ctrl-text));
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(
+  .hw-field:has(:is(.is-invalid, [aria-invalid="true"])) .hw-field__help,
+  .hw-field__error,
+  .hw-auth__notice--err,
+  .hw-settings__msg.is-error
+):not([hidden]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--hw-room-field-danger);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(
+  .hw-field:has(:is(.is-invalid, [aria-invalid="true"])) .hw-field__help,
+  .hw-field__error,
+  .hw-auth__notice--err,
+  .hw-settings__msg.is-error
+):not([hidden])::before {
+  content: "";
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  margin-top: 0.15em;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background:
+    linear-gradient(currentColor, currentColor) center 28% / 1.5px 0.38em no-repeat,
+    linear-gradient(currentColor, currentColor) center 78% / 1.5px 1.5px no-repeat;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-auth__notice--ok, .hw-settings__msg.is-ok):not([hidden]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0;
+  color: var(--hw-room-field-ok);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-auth__notice--ok, .hw-settings__msg.is-ok):not([hidden])::before {
+  content: "";
+  flex: none;
+  width: 0.4rem;
+  height: 0.7rem;
+  margin-top: 0.15rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(
+  .hw-auth__form input[type="checkbox"],
+  .hw-auth__check input,
+  .hw-settings__check input,
+  .hw-settings__choice input,
+  .hw-field input[type="checkbox"],
+  .hw-field input[type="radio"]
+) {
+  width: 1.125rem;
+  height: 1.125rem;
+  min-width: 1.125rem;
+  min-height: 1.125rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--hw-room-ctrl-accent);
+  flex: none;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(.hw-auth__check, .hw-settings__check, .hw-settings__choice) {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--hw-room-ctrl-text);
+}
+
+:is(html[data-hw-room="1"], body.hw-room) .hw-settings__choice {
+  border-color: var(--hw-room-field-line);
+  background: var(--hw-room-field-fill);
+}
+
+:is(html[data-hw-room="1"], body.hw-room) .hw-settings__choice:has(input:checked) {
+  border-color: var(--hw-room-ctrl-accent);
+  box-shadow: inset 0 0 0 1px var(--hw-room-ctrl-accent);
+  background: var(--hw-room-field-fill);
+}
+
+:is(html[data-hw-room="1"], body.hw-room) .hw-settings__choice :is(strong, small) {
+  overflow-wrap: anywhere;
+}
+
+html[data-hw-room="1"][data-hw-scheme="dark"] :is(
+  .hw-input,
+  .hw-auth__input,
+  .hw-auth__form input,
+  .hw-auth__form textarea,
+  .hw-auth__form select,
+  .hw-field input,
+  .hw-field textarea,
+  .hw-field select,
+  .hw-settings__label input,
+  .hw-settings__form textarea,
+  .hw-settings__form select
+) {
+  color-scheme: dark;
+}
+
+html[data-hw-room="1"][data-hw-scheme="light"] :is(
+  .hw-input,
+  .hw-auth__input,
+  .hw-auth__form input,
+  .hw-auth__form textarea,
+  .hw-auth__form select,
+  .hw-field input,
+  .hw-field textarea,
+  .hw-field select,
+  .hw-settings__label input,
+  .hw-settings__form textarea,
+  .hw-settings__form select
+) {
+  color-scheme: light;
+}
+
+:is(html[data-hw-room="1"], body.hw-room) :is(
+  .hw-input,
+  .hw-auth__input,
+  .hw-settings__label input,
+  .hw-auth__form input,
+  .hw-field input,
+  .hw-field textarea,
+  .hw-field select
+):is(:-webkit-autofill, :autofill) {
+  -webkit-text-fill-color: var(--hw-room-ctrl-text);
+  caret-color: var(--hw-room-ctrl-text);
+  box-shadow: inset 0 0 0 1000px var(--hw-room-field-fill);
+  /* Delays the UA yellow/white fill. Kept under reduced motion: it is not a visible animation. */
+  transition: background-color 86400s ease-out 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(html[data-hw-room="1"], body.hw-room) :is(
+    .hw-input,
+    .hw-auth__input,
+    .hw-field input,
+    .hw-field textarea,
+    .hw-field select,
+    .hw-settings__label input,
+    .hw-auth__form input
+  ) {
+    transition: none;
+  }
+}
