@@ -5,6 +5,7 @@ export type {
   BookPresentation,
   BookStorySeed,
   BookTypeTreatment,
+  RoomMarkName,
   VesselMotif,
   VisualObjectKind,
 } from "./types";

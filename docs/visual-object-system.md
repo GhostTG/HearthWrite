@@ -115,6 +115,8 @@ Cover-facing book object. Reuses `deriveBookPresentation` dye/material; thicknes
 
 Empty-slot chrome: framed ivory panel, grain, geometric motif. Used for dummy hero peeks, no-Continue, no-Latest, zero-streak. Not a dashed fake cover.
 
+While the Room flag is on, the same component is the shared empty and error state. `mark` swaps the motif for a Set 4b partial (`mark-vessel`, `mark-lamp`, `mark-shelf`, `mark-door`, `mark-hearth`, `mark-desk`): 64 px, `aria-hidden`, token colour only. The shelf mark is empty rails. None of the marks draw a book. `tone="error"` is `role="alert"` plus one sentence and one action. Loading is `Skeleton`, and its sheen is static under reduced motion and `data-hw-fx="off"`. Flag off does not show the mark.
+
 ## EmberCore
 
 Layered ember for Reading Streak when `streak_days > 0`. Geometry + irregular glow; heat scales with days. Zero streak uses Vessel.

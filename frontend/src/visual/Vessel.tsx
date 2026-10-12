@@ -1,11 +1,25 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { VesselMotif } from "./types";
+import { RoomMark } from "./RoomMark";
+import type { RoomMarkName, VesselMotif } from "./types";
+import "./room-states.css";
 import "./vessel.css";
+
+export type VesselTone = "empty" | "error";
 
 export type VesselProps = {
   label?: string;
   motif?: VesselMotif;
   variant?: "panel" | "portrait" | "banner" | "compact";
+  /**
+   * Empty keeps role="note". Error uses role="alert" and states the failure in `label`.
+   * One sentence in `label`, one action in `children`.
+   */
+  tone?: VesselTone;
+  /**
+   * Set 4b mark (64 px). Omit it and the geometric motif stays.
+   * While the Room flag is off the mark is hidden, so existing vessels do not change.
+   */
+  mark?: RoomMarkName;
   className?: string;
   style?: CSSProperties;
   children?: ReactNode;
@@ -59,18 +73,27 @@ export function Vessel({
   label = "",
   motif = "diamond",
   variant = "panel",
+  tone = "empty",
+  mark,
   className = "",
   style,
   children,
 }: VesselProps) {
-  const rootClass = ["hw-vessel", variant !== "panel" ? `hw-vessel--${variant}` : "", className.trim()]
+  const rootClass = [
+    "hw-vessel",
+    variant !== "panel" ? `hw-vessel--${variant}` : "",
+    tone === "error" ? "hw-vessel--error" : "",
+    mark ? "hw-vessel--marked" : "",
+    className.trim(),
+  ]
     .filter(Boolean)
     .join(" ");
 
   return (
-    <div className={rootClass} style={style} role="note">
+    <div className={rootClass} style={style} role={tone === "error" ? "alert" : "note"}>
       <span className="hw-vessel__grain" aria-hidden="true" />
       <VesselMotifArt motif={motif} />
+      {mark ? <RoomMark name={mark} /> : null}
       {label ? <p className="hw-vessel__copy">{label}</p> : null}
       {children}
     </div>

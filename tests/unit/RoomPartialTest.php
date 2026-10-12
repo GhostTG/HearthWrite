@@ -34,6 +34,7 @@ final class RoomPartialTest extends HearthwriteUnitTestCase {
         hw_room_defs_once();
         hw_room_partial('paper-note');
         hw_room_partial('paper-ticket');
+        hw_room_partial('mark-lamp');
     }
 
     public function test_two_partials_print_defs_once(): void {
@@ -71,6 +72,35 @@ final class RoomPartialTest extends HearthwriteUnitTestCase {
         hw_room_partial('../hw-defs');
         hw_room_partial('paper-note.svg');
         hw_room_partial('scene-home');
+    }
+
+    public function test_tint_marks_are_sixty_four_and_hidden(): void {
+        $names = ['vessel', 'lamp', 'shelf', 'door', 'hearth', 'desk'];
+        $root = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/assets/room/dist/partials/';
+        foreach ($names as $name) {
+            $svg = file_get_contents($root . 'mark-' . $name . '.svg');
+            $this->assertIsString($svg);
+            $this->assertStringContainsString('width="64"', $svg);
+            $this->assertStringContainsString('height="64"', $svg);
+            $this->assertStringContainsString('viewBox="0 0 64 64"', $svg);
+            $this->assertStringContainsString('aria-hidden="true"', $svg);
+            $this->assertStringContainsString('data-hw-partial="mark-' . $name . '"', $svg);
+            $this->assertStringNotContainsString('#', $svg);
+            $this->assertStringNotContainsString('<text', $svg);
+            $this->assertStringNotContainsString('<animate', $svg);
+            $this->assertStringNotContainsString('book', strtolower($svg));
+        }
+
+        $this->boot(true);
+        ob_start();
+        hw_room_partial('mark-shelf');
+        hw_room_partial('mark-lamp', ['class' => 'is-quiet']);
+        $html = (string) ob_get_clean();
+        $this->assertSame(1, substr_count($html, 'data-hw-defs="1"'));
+        $this->assertSame(1, substr_count($html, 'data-hw-partial="mark-shelf"'));
+        $this->assertSame(1, substr_count($html, 'data-hw-partial="mark-lamp"'));
+        $this->assertStringContainsString('is-quiet', $html);
+        $this->assertGreaterThanOrEqual(2, substr_count($html, 'aria-hidden="true"'));
     }
 
     public function test_unsafe_class_is_dropped(): void {

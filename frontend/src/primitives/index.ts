@@ -15,4 +15,6 @@ export { Stage } from "./Stage";
 export type { StageDensity, StageVariant, RoomPaletteOverride } from "./Stage";
 export { SectionHead } from "./SectionHead";
 export { DiscoveryGrid } from "./DiscoveryGrid";
+export { Skeleton } from "./Skeleton";
+export type { SkeletonProps } from "./Skeleton";
 

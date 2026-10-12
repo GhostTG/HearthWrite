@@ -212,7 +212,7 @@ The columns:
 | P1A-08 | Overlay primitive | P1A-03 | — | B cloud / A | Waiting | | | |
 | P1A-09 | PHP overlays, menus, toasts | P1A-03 | — | B cloud / B | Waiting | | | |
 | P1A-10 | Forms and validation | P1A-03 | — | B cloud / B | Waiting | | | |
-| P1A-11 | Empty, loading, error states | P1A-01, P1A-03 | — | B cloud / B | Waiting | | | |
+| P1A-11 | Empty, loading, error states | P1A-01, P1A-03 | — | B cloud / B | In PR #146 | https://github.com/GhostTG/HearthWrite/pull/146 | Guards PASS; unit 84/84; Storybook 9/9; qa-budget PASS. T3 /library/ needs verifier | |
 | P1A-12 | Cover generator: PHP port | P0-09 | — | B cloud / A | In PR #144 | https://github.com/GhostTG/HearthWrite/pull/144 | PHPUnit 12/12 golden match; qa_assets budget PASS; guards PASS | |
 | P1A-13 | Cover delivery and spine kit | P0-10, P1A-07, P1A-12 | D4 | B cloud / B | Waiting | | | |
 | P1A-14 | Scene kit layers | P1A-01 | O3 | B Grok Bot or cloud / A | Waiting | | | |

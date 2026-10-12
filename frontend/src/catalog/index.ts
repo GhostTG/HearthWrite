@@ -51,6 +51,7 @@ export const COMPONENTS = [
   { id: "Stage", kind: "primitive", path: "frontend/src/primitives/Stage.tsx" },
   { id: "SectionHead", kind: "primitive", path: "frontend/src/primitives/SectionHead.tsx" },
   { id: "DiscoveryGrid", kind: "primitive", path: "frontend/src/primitives/DiscoveryGrid.tsx" },
+  { id: "Skeleton", kind: "primitive", path: "frontend/src/primitives/Skeleton.tsx" },
   { id: "StoryCard", kind: "composite", path: "frontend/src/components/StoryCard.tsx" },
   { id: "PromoCard", kind: "composite", path: "frontend/src/components/PromoCard.tsx" },
   { id: "Rail", kind: "composite", path: "frontend/src/components/Rail.tsx" },
