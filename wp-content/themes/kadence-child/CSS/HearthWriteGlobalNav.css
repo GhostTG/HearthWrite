@@ -388,13 +388,14 @@ body.hw-communities-page.hw-global-nav-active .hw-global-nav {
   right: 0;
 }
 
-/* Communities / profile / story — transparent chrome over body canvas */
-body.hw-communities-page.hw-global-nav-active .hw-site-header,
-body.hw-communities-page.hw-global-nav-active .hw-global-nav,
-body.hw-profile-page.hw-global-nav-active .hw-site-header,
-body.hw-profile-page.hw-global-nav-active .hw-global-nav,
-body.single-story.hw-global-nav-active .hw-site-header,
-body.single-story.hw-global-nav-active .hw-global-nav {
+/* Communities / profile / story — transparent chrome over body canvas.
+   Room (P1A-04): :not(.hw-room) so the desktop bar can paint. Position rules stay. */
+body.hw-communities-page.hw-global-nav-active:not(.hw-room) .hw-site-header,
+body.hw-communities-page.hw-global-nav-active:not(.hw-room) .hw-global-nav,
+body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-site-header,
+body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav,
+body.single-story.hw-global-nav-active:not(.hw-room) .hw-site-header,
+body.single-story.hw-global-nav-active:not(.hw-room) .hw-global-nav {
   background: transparent !important;
   background-color: transparent !important;
   backdrop-filter: none !important;
@@ -1167,7 +1168,6 @@ body.hw-room .hw-theme-mode[data-hw-lamp-dark="1"] .hw-theme-mode__glyph {
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: 0.01em;
-  outline: none !important;
   box-shadow: none !important;
   -webkit-appearance: none;
   appearance: none;
@@ -1180,7 +1180,6 @@ body.hw-room .hw-theme-mode[data-hw-lamp-dark="1"] .hw-theme-mode__glyph {
 
 .hw-site-header .hw-nav-search__input:focus,
 .hw-site-header .hw-nav-search__input:focus-visible {
-  outline: none !important;
   box-shadow: none !important;
   border: 0 !important;
   background: transparent !important;
@@ -1510,7 +1509,6 @@ body.hw-room .hw-theme-mode[data-hw-lamp-dark="1"] .hw-theme-mode__glyph {
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: 0.01em;
-  outline: none !important;
   box-shadow: none !important;
   -webkit-appearance: none;
   appearance: none;
@@ -1523,10 +1521,31 @@ body.hw-room .hw-theme-mode[data-hw-lamp-dark="1"] .hw-theme-mode__glyph {
 
 .hw-nav-search--embedded .hw-nav-search__input:focus,
 .hw-nav-search--embedded .hw-nav-search__input:focus-visible {
-  outline: none !important;
   box-shadow: none !important;
   border: 0 !important;
   background: transparent !important;
+}
+
+/* Room (P1A-04): flag-off keeps the suppressed search outline. Phone widths
+   stay suppressed too, so P1A-05 still starts from today's pixels. */
+body:not(.hw-room) .hw-site-header .hw-nav-search__input,
+body:not(.hw-room) .hw-site-header .hw-nav-search__input:focus,
+body:not(.hw-room) .hw-site-header .hw-nav-search__input:focus-visible,
+body:not(.hw-room) .hw-nav-search--embedded .hw-nav-search__input,
+body:not(.hw-room) .hw-nav-search--embedded .hw-nav-search__input:focus,
+body:not(.hw-room) .hw-nav-search--embedded .hw-nav-search__input:focus-visible {
+  outline: none !important;
+}
+
+@media (max-width: 720px) {
+  .hw-site-header .hw-nav-search__input,
+  .hw-site-header .hw-nav-search__input:focus,
+  .hw-site-header .hw-nav-search__input:focus-visible,
+  .hw-nav-search--embedded .hw-nav-search__input,
+  .hw-nav-search--embedded .hw-nav-search__input:focus,
+  .hw-nav-search--embedded .hw-nav-search__input:focus-visible {
+    outline: none !important;
+  }
 }
 
 .hw-nav-search--embedded .hw-nav-search__input::selection {
@@ -2619,7 +2638,16 @@ body.error404 button[type="submit"] {
 .hw-site-header.hw-global-nav .hw-global-nav__icon-btn {
   padding: 0 !important;
   background-color: rgba(var(--hw-text-rgb),  0.04) !important;
-  color: var(--hw-fe-text, #211b16) !important;
+}
+
+body:not(.hw-room) .hw-site-header.hw-global-nav .hw-global-nav__icon-btn {
+  color: var(--hw-fe-text) !important;
+}
+
+@media (max-width: 720px) {
+  .hw-site-header.hw-global-nav .hw-global-nav__icon-btn {
+    color: var(--hw-fe-text) !important;
+  }
 }
 
 .hw-site-header.hw-global-nav .hw-global-nav__icon-btn .hw-icon,
@@ -2689,8 +2717,8 @@ body.hw-author-dashboard-page.hw-global-nav-active {
   --hw-chrome-canvas: var(--hw-studio-canvas, var(--hw-fe-canvas, var(--hw-fe-bg, #f7f3ed)));
 }
 
-body.hw-author-dashboard-page.hw-global-nav-active .hw-site-header,
-body.hw-author-dashboard-page.hw-global-nav-active .hw-global-nav,
+body.hw-author-dashboard-page.hw-global-nav-active:not(.hw-room) .hw-site-header,
+body.hw-author-dashboard-page.hw-global-nav-active:not(.hw-room) .hw-global-nav,
 body.hw-author-dashboard-page.hw-global-nav-active .site-footer,
 body.hw-author-dashboard-page.hw-global-nav-active #colophon,
 body.hw-author-dashboard-page.hw-global-nav-active .site-footer-wrap,
