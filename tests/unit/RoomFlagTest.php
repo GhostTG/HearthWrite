@@ -225,6 +225,7 @@ final class RoomFlagTest extends HearthwriteUnitTestCase {
         $this->assertContains(['language_attributes', 'hw_room_language_attributes', 21], $seen);
         $this->assertContains(['body_class', 'hw_room_body_class', 10], $seen);
         $this->assertContains(['wp_enqueue_scripts', 'hw_room_enqueue_tokens', 11], $seen);
+        $this->assertContains(['wp_enqueue_scripts', 'hw_room_enqueue_scene_tokens', 11], $seen);
         $this->assertContains(['wp_head', 'hw_room_preload_cormorant', 1], $seen);
     }
 
@@ -236,6 +237,8 @@ final class RoomFlagTest extends HearthwriteUnitTestCase {
         $classes = ['home', 'wp-theme-kadence'];
         $this->assertSame($classes, hw_room_body_class($classes));
         hw_room_enqueue_tokens();
+        Monkey\Functions\when('is_front_page')->justReturn(true);
+        hw_room_enqueue_scene_tokens();
         $this->expectOutputString('');
         hw_room_print_boot_script();
         hw_room_preload_cormorant();
@@ -280,6 +283,134 @@ final class RoomFlagTest extends HearthwriteUnitTestCase {
                 'test-ver',
             ],
         ], $calls);
+    }
+
+    public function test_generated_scene_selectors_target_html_not_the_body_class(): void {
+        $css = file_get_contents(dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/assets/room/dist/room-tokens.css');
+        $this->assertIsString($css);
+        $this->assertStringContainsString('do not edit', $css);
+        $this->assertDoesNotMatchRegularExpression('/\.hw-room\[data-hw-theme/', $css);
+        $count = preg_match_all(
+            '/:root\[data-hw-room="1"\]\[data-hw-theme="(ember|cinder|midnight|parchment)"\]\[data-hw-time="(day|dusk|night)"\]\{/',
+            $css,
+            $matches
+        );
+        $this->assertSame(12, $count);
+        $pairs = [];
+        foreach ($matches[1] as $index => $pack) {
+            $pairs[] = $pack . '/' . $matches[2][$index];
+        }
+        sort($pairs);
+        $expected = [];
+        foreach (['cinder', 'ember', 'midnight', 'parchment'] as $pack) {
+            foreach (['day', 'dusk', 'night'] as $time) {
+                $expected[] = $pack . '/' . $time;
+            }
+        }
+        $this->assertSame($expected, $pairs);
+        $this->assertStringContainsString('--hw-room-wall-a:', $css);
+        $this->assertStringContainsString('--hw-spine-0:', $css);
+        $this->assertStringContainsString('--hw-spine-11:', $css);
+        $this->assertStringContainsString('--hw-lamp:', $css);
+        $this->assertStringContainsString('--hw-fire:', $css);
+        $this->assertDoesNotMatchRegularExpression('/--hw-room-wall:/', $css);
+    }
+
+    public function test_scene_tokens_enqueue_on_home_with_the_manifest_version(): void {
+        $this->boot(['manage_options' => true, 'hw_room' => '1']);
+        Monkey\Functions\when('is_front_page')->justReturn(true);
+        $this->stub_scene_dist('abc123def0');
+        $calls = [];
+        Monkey\Functions\when('wp_enqueue_style')->alias(static function () use (&$calls) {
+            $calls[] = func_get_args();
+        });
+        hw_room_enqueue_scene_tokens();
+        $this->assertSame([
+            [
+                'kchw-hw-room-scene-tokens',
+                'https://example.test/assets/room/dist/room-tokens.css',
+                [],
+                'abc123def0',
+            ],
+        ], $calls);
+    }
+
+    public function test_scene_tokens_enqueue_on_auth_library_and_weekly_prompt(): void {
+        $cases = [
+            'auth' => static function () {
+                Monkey\Functions\when('hw_auth_is_page')->justReturn(true);
+            },
+            'library' => static function () {
+                Monkey\Functions\when('is_page')->alias(static function ($slug) {
+                    return $slug === 'library';
+                });
+            },
+            'weekly-prompt' => static function () {
+                Monkey\Functions\when('hw_arena_request_is_hub')->justReturn(true);
+            },
+        ];
+        foreach ($cases as $mark => $prime) {
+            $this->boot(['manage_options' => true, 'hw_room' => '1']);
+            $prime();
+            $this->stub_scene_dist('abc123def0');
+            $calls = [];
+            Monkey\Functions\when('wp_enqueue_style')->alias(static function () use (&$calls) {
+                $calls[] = func_get_args();
+            });
+            hw_room_enqueue_scene_tokens();
+            $this->assertCount(1, $calls, $mark);
+            $this->assertSame('kchw-hw-room-scene-tokens', $calls[0][0], $mark);
+        }
+    }
+
+    public function test_scene_tokens_are_not_requested_off_flag_or_off_scene(): void {
+        $this->boot(['manage_options' => true, 'hw_room' => '1']);
+        $this->stub_scene_dist('abc123def0');
+        $off_scene = [];
+        Monkey\Functions\when('wp_enqueue_style')->alias(static function () use (&$off_scene) {
+            $off_scene[] = func_get_args();
+        });
+        hw_room_enqueue_scene_tokens();
+        $this->assertSame([], $off_scene);
+
+        $this->boot();
+        Monkey\Functions\when('is_front_page')->justReturn(true);
+        $this->stub_scene_dist('abc123def0');
+        $flag_off = [];
+        Monkey\Functions\when('wp_enqueue_style')->alias(static function () use (&$flag_off) {
+            $flag_off[] = func_get_args();
+        });
+        hw_room_enqueue_scene_tokens();
+        $this->assertSame([], $flag_off);
+    }
+
+    public function test_scene_tokens_skip_when_the_manifest_version_is_unusable(): void {
+        $this->boot(['manage_options' => true, 'hw_room' => '1']);
+        Monkey\Functions\when('is_front_page')->justReturn(true);
+        $this->stub_scene_dist('not-a-version');
+        $calls = [];
+        Monkey\Functions\when('wp_enqueue_style')->alias(static function () use (&$calls) {
+            $calls[] = func_get_args();
+        });
+        hw_room_enqueue_scene_tokens();
+        $this->assertSame([], $calls);
+    }
+
+    /**
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
+    public function test_scene_tokens_skip_when_the_surface_allow_list_excludes_it(): void {
+        define('HW_ROOM_SURFACES', 'story');
+        $this->boot(['manage_options' => true, 'hw_room' => '1']);
+        Monkey\Functions\when('is_front_page')->justReturn(true);
+        $this->stub_scene_dist('abc123def0');
+        $calls = [];
+        Monkey\Functions\when('wp_enqueue_style')->alias(static function () use (&$calls) {
+            $calls[] = func_get_args();
+        });
+        hw_room_enqueue_scene_tokens();
+        $this->assertSame([], $calls);
     }
 
     public function test_cormorant_parser_keeps_latin_600_and_skips_ext_and_italic(): void {
@@ -371,6 +502,30 @@ CSS;
             return $value;
         });
         Monkey\Functions\when('esc_url')->returnArg(1);
+    }
+
+    /**
+     * @param bool $write_font
+     * @return void
+     */
+    /**
+     * @param string $version
+     * @return void
+     */
+    private function stub_scene_dist($version) {
+        if ($this->theme_dir !== '' && is_dir($this->theme_dir)) {
+            $this->remove_tree($this->theme_dir);
+            $this->theme_dir = '';
+        }
+        $this->theme_dir = sys_get_temp_dir() . '/hw-room-scene-' . bin2hex(random_bytes(4));
+        mkdir($this->theme_dir . '/assets/room/dist', 0777, true);
+        file_put_contents($this->theme_dir . '/assets/room/dist/room-tokens.css', "/* do not edit */\n");
+        file_put_contents(
+            $this->theme_dir . '/assets/room/dist/manifest.json',
+            json_encode(['version' => $version, 'files' => []])
+        );
+        Monkey\Functions\when('get_stylesheet_directory')->justReturn($this->theme_dir);
+        Monkey\Functions\when('get_stylesheet_directory_uri')->justReturn('https://example.test');
     }
 
     /**

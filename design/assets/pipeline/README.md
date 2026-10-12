@@ -5,7 +5,7 @@ Generators, QA and runner for HearthWrite Room art. Full explanation: `docs/desi
 Moved here from `docs/design/room/assets/pipeline/` in P0-09.
 
 ```
-./run.sh tokens     # room-tokens.css (Python 3.10+; no fonts, no Blender)
+./run.sh tokens     # $HW_DIST/room-tokens.css + manifest.json (default build/dist; Python 3.10+; no fonts, no Blender)
 ./run.sh qa-budget  # size / filter / hex gate against $HW_DIST (default build/dist)
 ./run.sh kit        # tokens + hw-defs + scene + covers -> svgo -> build/dist (+ manifest.json)
 ./run.sh blender    # book stack only (hourglass is pure SVG) -> build/html/blender/*.webp/.avif
