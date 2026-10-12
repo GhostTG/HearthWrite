@@ -47,3 +47,24 @@ Those skills are for craft quality (hierarchy, a11y, polish, anti-slop). They mu
 | Revive Hearth Wash / watercolor atmosphere as default | Geometric CSS + ivory hubs; follow the user’s explicit brief if they ask for new art |
 
 Use the skills to raise craft *within* these locks. If a recommendation would make the page look like another brand, discard it.
+
+## Room surfaces (only when the Room flag is on)
+
+When `html[data-hw-room="1"]` / `body.hw-room` is present (docs/design/room/IMPLEMENTATION-PLAN.md), the
+lines below replace the matching locks above for that surface. Flag-off surfaces keep every lock above.
+
+- Default look: Ember by Day stays warm ivory. Ember at Dusk/Night uses the evening dark scheme chosen by
+  local time; the Lamp control (Auto / Day / Dusk / Night) overrides. Non-scene pages use only Day or Dark.
+- Packs: ember, cinder, midnight and parchment all recolour Room surfaces; scene pages also vary by time.
+- Atmosphere is per page — none / tint-only / scene (ROLLOUT §1a). Content is the hero. The story page is
+  "none": one background, one glow.
+- Paper objects (notes, bookplates, catalog cards, tickets) are allowed as flat scene objects on scene pages
+  only. Torn parchment, wax seals and watercolor remain banned as UI chrome.
+- Type: Cormorant Garamond headings (500/600, Italic 400) with Lora Italic fallback; body type unchanged.
+- Art: CSS/SVG/geometric only; no AI or painted art, no Recraft for the Room. One approved Blender raster
+  prop (book stack, ≤ 40 KB, ≤ 640 px, SVG fallback); any other raster prop needs Tre's approval.
+- Cover-derived colour (`hw_cover_palette`) is content colour, clamped for contrast. Hues 280–330° are
+  chroma-capped so the page never reads purple, including the moon glow.
+- Colour only through tokens: `--hw-pg-*` (page), `--hw-room-*` (scene), existing `--hw-*` / `--hw-fe-*`.
+- Shelf interaction: hover-light plus a click preview modal (bottom sheet on phones); Follow, not Like.
+- The occupancy lock above is unchanged.
