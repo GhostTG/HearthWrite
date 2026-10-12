@@ -48,6 +48,15 @@ QA URLs are `?hw_room=1&hw_theme=<pack>&hw_room_time=<day|dusk|night>&hw_fx=off`
 
 Each run writes `infra/reports/room-evidence/<slice>/summary.json` (default slice `P0-13`, override `HW_ROOM_SLICE`) plus viewport screenshots. That directory is gitignored.
 
+Room-on visits also run `helpers/room-probes.js` (P0-14). The summary records minimum text contrast, focus contrast, axe serious/critical counts, LCP, CLS, DOM nodes and filtered elements. The probe throws on a miss (axe serious or critical, text under 4.5:1, focus under 3:1, LCP/CLS/DOM/filter budgets, or motion that ignores reduced motion). That is deliberate: Storybook a11y is still `test: 'todo'` until P0-15. `@room-probes` proves the throw on a fixture page and does not need WordPress:
+
+```bash
+cd infra/browser
+HW_ROOM_SLICE=P0-14 npm run test:room -- --project=room-390 --grep @room-probes
+```
+
+Local content for those pages is `php infra/bin/hw-room-fixtures.php --yes` on a WP_DEBUG localhost. It refuses any other host. `--self-check` does not load WordPress.
+
 Flag-off baselines (plan §6.6), captured per PR and not committed:
 
 ```bash

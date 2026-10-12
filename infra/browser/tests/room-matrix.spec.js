@@ -2,6 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const matrix = require('../helpers/room-matrix');
 const routes = require('../helpers/room-routes');
+const probes = require('../helpers/room-probes');
 
 const cfg = routes.loadUrlsConfig();
 const inventory = routes.routeInventory(cfg);
@@ -72,6 +73,133 @@ test.describe('room projects', () => {
       test.skip(!matrix.baselineMode(), 'baseline scripts only');
       skipWidth(testInfo, matrix.BASELINE_WIDTHS, 'flag-off baseline');
       await matrix.runAdminBaseline(browser, testInfo, expect, { cfg, route: privacy });
+    });
+  });
+
+  test.describe('@room-probes', () => {
+    test.beforeEach(({ }, testInfo) => {
+      skipWidth(testInfo, [390], '@room-probes');
+    });
+
+    test('low-contrast node fails the probe', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.lowContrast, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      let message = '';
+      try {
+        probes.assertPassing(result);
+      } catch (err) {
+        message = err && err.message ? err.message : String(err);
+      }
+      expect(message, 'probe must throw, not report-only').toMatch(/Room probe failed/);
+      expect(message).toMatch(/text contrast/);
+      expect(result.minTextContrast).toBeLessThan(4.5);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:low-contrast',
+        look: 'low-contrast',
+        room: false,
+        pass: true,
+        expectedProbeFailure: true,
+        probeError: message,
+        ...probes.publicSummary(result),
+      });
+    });
+
+    test('readable fixture passes and records numbers', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.pass, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      probes.assertPassing(result);
+      expect(result.axeSerious).toBe(0);
+      expect(result.axeCritical).toBe(0);
+      expect(result.minTextContrast).toBeGreaterThanOrEqual(4.5);
+      expect(result.domNodes).toBeGreaterThan(0);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:pass',
+        look: 'pass',
+        room: false,
+        pass: true,
+        ...probes.publicSummary(result),
+      });
+    });
+
+    test('unnamed button fails axe', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.axeSerious, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      let message = '';
+      try {
+        probes.assertPassing(result);
+      } catch (err) {
+        message = err && err.message ? err.message : String(err);
+      }
+      expect(message).toMatch(/axe serious|axe .*critical/);
+      expect(result.axeSerious + result.axeCritical).toBeGreaterThan(0);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:axe',
+        look: 'axe-serious',
+        room: false,
+        pass: true,
+        expectedProbeFailure: true,
+        probeError: message,
+        ...probes.publicSummary(result),
+      });
+    });
+
+    test('animation that ignores reduced motion fails', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.motion, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      let message = '';
+      try {
+        probes.assertPassing(result);
+      } catch (err) {
+        message = err && err.message ? err.message : String(err);
+      }
+      expect(message).toMatch(/reduced motion/);
+      expect(result.runningAnimations).toBeGreaterThan(0);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:motion',
+        look: 'motion',
+        room: false,
+        pass: true,
+        expectedProbeFailure: true,
+        probeError: message,
+        ...probes.publicSummary(result),
+      });
+    });
+
+    test('blur that ignores reduced transparency fails', async ({ page }, testInfo) => {
+      await page.setContent(probes.FIXTURES.blur, { waitUntil: 'load' });
+      const result = await probes.collect(page, { scheme: 'light' });
+      let message = '';
+      try {
+        probes.assertPassing(result);
+      } catch (err) {
+        message = err && err.message ? err.message : String(err);
+      }
+      expect(message).toMatch(/reduced transparency/);
+      expect(result.reducedTransparencyBlurs).toBeGreaterThan(0);
+      await probes.attach(testInfo, {
+        tag: '@room-probes',
+        project: testInfo.project.name,
+        routeId: 'probe-fixture',
+        path: 'setContent:blur',
+        look: 'blur',
+        room: false,
+        pass: true,
+        expectedProbeFailure: true,
+        probeError: message,
+        ...probes.publicSummary(result),
+      });
     });
   });
 

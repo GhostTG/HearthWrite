@@ -379,6 +379,10 @@ async function runLook(page, context, testInfo, expect, opts) {
     }
     expect(pageErrors, 'uncaught page errors').toEqual([]);
     const screenshot = await saveEvidence(page, evidenceFile(opts.tag, testInfo.project.name, opts.route.id, opts.look.id));
+    const roomProbes = require('./room-probes');
+    const measured = await roomProbes.collect(page, { scheme: opts.look.scheme });
+    Object.assign(record, roomProbes.publicSummary(measured));
+    roomProbes.assertPassing(measured);
     Object.assign(record, {
       viewport,
       stamps: { early, late },
