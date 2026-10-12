@@ -137,6 +137,9 @@ function hw_home_pad_strip_rows(array $rows, array $snapshot, $target = 6) {
 }
 
 function hw_home_render_placeholder_rising_card($slot) {
+    if (function_exists('hw_room_render_card_vessel') && hw_room_render_card_vessel()) {
+        return;
+    }
     ?>
     <article class="hw-home-card hw-home-card--rising hw-home-card--placeholder" aria-hidden="true">
         <div class="hw-home-card-cover hw-home-card-cover--placeholder" role="presentation"></div>
@@ -153,6 +156,9 @@ function hw_home_render_placeholder_rising_card($slot) {
 }
 
 function hw_home_render_placeholder_strip_card($slot) {
+    if (function_exists('hw_room_render_card_vessel') && hw_room_render_card_vessel()) {
+        return;
+    }
     ?>
     <article class="hw-home-card hw-home-card--rail hw-home-card--placeholder" aria-hidden="true">
         <div class="hw-home-card-cover hw-home-card-cover--placeholder" role="presentation"></div>

@@ -1,6 +1,7 @@
 import { Text } from "../primitives/Text";
 import type { GenreTileDTO } from "../types/home";
 import "./genre-chip.css";
+import "./room-cards.css";
 
 type GenreChipProps = {
   genre: GenreTileDTO;

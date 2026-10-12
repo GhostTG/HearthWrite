@@ -1,3 +1,15 @@
+.hw-promo-card-slot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.hw-promo-card-slot > .hw-promo-card {
+  flex: 1 1 auto;
+  height: 100%;
+}
+
 .hw-promo-card {
   display: flex;
   flex-direction: column;

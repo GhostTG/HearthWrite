@@ -22,6 +22,8 @@ export type VesselProps = {
   mark?: RoomMarkName;
   className?: string;
   style?: CSSProperties;
+  /** Hide the note role when the vessel sits inside a named slot. */
+  decorative?: boolean;
   children?: ReactNode;
 };
 
@@ -77,6 +79,7 @@ export function Vessel({
   mark,
   className = "",
   style,
+  decorative = false,
   children,
 }: VesselProps) {
   const rootClass = [
@@ -89,8 +92,15 @@ export function Vessel({
     .filter(Boolean)
     .join(" ");
 
+  const role = decorative ? undefined : tone === "error" ? "alert" : "note";
+
   return (
-    <div className={rootClass} style={style} role={tone === "error" ? "alert" : "note"}>
+    <div
+      className={rootClass}
+      style={style}
+      role={role}
+      aria-hidden={decorative ? true : undefined}
+    >
       <span className="hw-vessel__grain" aria-hidden="true" />
       <VesselMotifArt motif={motif} />
       {mark ? <RoomMark name={mark} /> : null}
