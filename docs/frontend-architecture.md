@@ -68,10 +68,11 @@ Object rendering conventions: [`visual-object-system.md`](visual-object-system.m
 
 ## Feature flags
 
-Shared helper: `hw_react_flag_enabled()` in [`HearthWriteCoreFoundation.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCoreFoundation.php). Order: `?hw_ui=php|react` (QA) → `HW_*_REACT` constant if defined → `apply_filters(..., true)`.
+Shared helper for React islands: `hw_react_flag_enabled()` in [`HearthWriteCoreFoundation.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCoreFoundation.php). Order: `?hw_ui=php|react` (QA) → `HW_*_REACT` constant if defined → `apply_filters(..., true)`. `HW_ROOM_UI` is not a React island flag and does not use that helper.
 
 | Flag | Default | Notes |
 |------|---------|--------|
+| `HW_ROOM_UI` | **off** | `hw_room_ui_enabled()` in [`HearthWriteRoom.php`](../wp-content/themes/kadence-child/PHP/HearthWriteRoom.php). Order: `?hw_room=1\|0` (QA) → `HW_ROOM_UI` if defined → user meta `hw_room_beta` → `apply_filters('hw_room_ui_enabled', false)`. When on, stamps `html[data-hw-room="1"]` and body class `hw-room`, and enqueues `kchw-hw-room-tokens`. Per-surface: `hw_room_surface_enabled()`. QA: `manage_options`, any logged-in user when `WP_DEBUG`, or any visitor when local `HW_ROOM_QA_ANY_VISITOR` is true. `?hw_room=0` beats the constant. wp-admin is never stamped. Optional `HW_ROOM_SURFACES` comma list limits surfaces. |
 | `HW_HOMEPAGE_REACT` | **on** | `hw_homepage_react_enabled()` |
 | `HW_COLLECTIONS_REACT` | **on** | `hw_collections_react_enabled()` |
 | `HW_EXPLORE_REACT` | **on** | `hw_explore_react_enabled()` |
