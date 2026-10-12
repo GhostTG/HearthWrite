@@ -7,6 +7,13 @@
 # SVGO is pinned for `kit`. Override with SVGO= when a local binary should win.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; PY="$HERE/py"; BL="$HERE/blender"; B="$HERE/build"
+# Python targets run inside py/. A relative HW_DIST is the caller's path (repo root in the P0-10 command).
+if [ -n "${HW_DIST:-}" ]; then
+  case "$HW_DIST" in
+    /*) ;;
+    *) HW_DIST="$PWD/$HW_DIST" ;;
+  esac
+fi
 export HW_HTML="${HW_HTML:-$B/html}" HW_DIST="${HW_DIST:-$B/dist}" HW_OUT="${HW_OUT:-$B/out}"
 # Last SVGO 3 release. py/svgo.config.mjs uses the SVGO 3 preset-default override API.
 SVGO_PIN="3.3.5"

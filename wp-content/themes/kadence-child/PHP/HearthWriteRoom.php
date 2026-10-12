@@ -624,6 +624,48 @@ if (!function_exists('hw_room_fx_current')) {
     }
 }
 
+if (!function_exists('hw_room_scene_surfaces')) {
+    /**
+     * Atmosphere `scene` surfaces. The boot stamps data-hw-time only on these.
+     *
+     * @return string[]
+     */
+    function hw_room_scene_surfaces() {
+        return ['home', 'auth', 'library', 'weekly-prompt'];
+    }
+}
+
+if (!function_exists('hw_room_request_scene_surface')) {
+    /**
+     * Scene surface for this request, or an empty string.
+     *
+     * Same detectors as the time stamp, in the same order.
+     *
+     * @return string
+     */
+    function hw_room_request_scene_surface() {
+        if (function_exists('hw_homepage_is_bleed_page') && hw_homepage_is_bleed_page()) {
+            return 'home';
+        }
+        if (function_exists('is_front_page') && is_front_page()) {
+            return 'home';
+        }
+        if (function_exists('hw_auth_is_page') && hw_auth_is_page()) {
+            return 'auth';
+        }
+        if (function_exists('hw_library_is_page') && hw_library_is_page()) {
+            return 'library';
+        }
+        if (function_exists('is_page') && is_page('library')) {
+            return 'library';
+        }
+        if (function_exists('hw_arena_request_is_hub') && hw_arena_request_is_hub()) {
+            return 'weekly-prompt';
+        }
+        return '';
+    }
+}
+
 if (!function_exists('hw_room_is_scene_request')) {
     /**
      * Scene pages carry data-hw-time. Home, auth, library and the weekly prompt.
@@ -633,25 +675,8 @@ if (!function_exists('hw_room_is_scene_request')) {
      * @return bool
      */
     function hw_room_is_scene_request() {
-        if (function_exists('hw_homepage_is_bleed_page') && hw_homepage_is_bleed_page()) {
-            return true;
-        }
-        if (function_exists('is_front_page') && is_front_page()) {
-            return true;
-        }
-        if (function_exists('hw_auth_is_page') && hw_auth_is_page()) {
-            return true;
-        }
-        if (function_exists('hw_library_is_page') && hw_library_is_page()) {
-            return true;
-        }
-        if (function_exists('is_page') && is_page('library')) {
-            return true;
-        }
-        if (function_exists('hw_arena_request_is_hub') && hw_arena_request_is_hub()) {
-            return true;
-        }
-        return false;
+        $surface = hw_room_request_scene_surface();
+        return $surface !== '' && in_array($surface, hw_room_scene_surfaces(), true);
     }
 }
 
@@ -779,6 +804,71 @@ if (!function_exists('hw_room_enqueue_tokens')) {
             kchw_hw_child_asset_uri($relative),
             ['kchw-hw-controls'],
             kchw_hw_child_asset_ver($relative)
+        );
+    }
+}
+
+if (!function_exists('hw_room_scene_tokens_version')) {
+    /**
+     * manifest.json version for the generated scene sheet, or empty.
+     *
+     * @return string
+     */
+    function hw_room_scene_tokens_version() {
+        $path = hw_room_theme_path('assets/room/dist/manifest.json');
+        if ($path === '') {
+            return '';
+        }
+        $raw = file_get_contents($path);
+        if (!is_string($raw) || $raw === '') {
+            return '';
+        }
+        $data = json_decode($raw, true);
+        if (!is_array($data) || !isset($data['version']) || is_array($data['version']) || is_object($data['version'])) {
+            return '';
+        }
+        $version = strtolower(trim((string) $data['version']));
+        if (preg_match('/^[a-f0-9]{10}$/', $version) !== 1) {
+            return '';
+        }
+        return $version;
+    }
+}
+
+if (!function_exists('hw_room_enqueue_scene_tokens')) {
+    /**
+     * Enqueue generated scene tokens on an enabled scene surface.
+     *
+     * The sheet's selectors are :root[data-hw-room="1"][data-hw-theme][data-hw-time].
+     * Those attributes are on <html>. body.hw-room is the class and is not the selector.
+     * Flag-off and non-scene requests do not enqueue the file.
+     *
+     * @return void
+     */
+    function hw_room_enqueue_scene_tokens() {
+        $surface = hw_room_request_scene_surface();
+        if ($surface === '' || !in_array($surface, hw_room_scene_surfaces(), true)) {
+            return;
+        }
+        if (!hw_room_surface_enabled($surface)) {
+            return;
+        }
+        if (!function_exists('wp_enqueue_style') || !function_exists('kchw_hw_child_asset_uri')) {
+            return;
+        }
+        $relative = 'assets/room/dist/room-tokens.css';
+        if (hw_room_theme_path($relative) === '') {
+            return;
+        }
+        $version = hw_room_scene_tokens_version();
+        if ($version === '') {
+            return;
+        }
+        wp_enqueue_style(
+            'kchw-hw-room-scene-tokens',
+            kchw_hw_child_asset_uri($relative),
+            [],
+            $version
         );
     }
 }
@@ -1051,6 +1141,7 @@ if (!function_exists('hw_room_register_hooks')) {
         add_filter('language_attributes', 'hw_room_language_attributes', 21);
         add_filter('body_class', 'hw_room_body_class');
         add_action('wp_enqueue_scripts', 'hw_room_enqueue_tokens', 11);
+        add_action('wp_enqueue_scripts', 'hw_room_enqueue_scene_tokens', 11);
         add_action('wp_head', 'hw_room_print_boot_script', 0);
         add_action('wp_head', 'hw_room_preload_cormorant', 1);
     }
