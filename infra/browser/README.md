@@ -31,6 +31,34 @@ Copy `infra/config/urls.local.json.example` → `infra/config/urls.local.json` a
 
 `base_url` must match your local WordPress path (default `http://localhost/WordPressWebsite`).
 
+## Room matrix
+
+`npm run test:room` renders routes across pack, time and breakpoint. The `room-*` projects (`room-360` through `room-2560`) match only `room-*.spec.js`. Desktop, tablet and mobile are unchanged, and `npm run test:smoke` does not run Room tests.
+
+```bash
+cd infra/browser
+npm install
+npm run test:room -- --grep @room-blank
+npm run test:room -- --grep @room-boot
+```
+
+`@room-blank` is the harness self-test: `/privacy/`, five looks (E-Day, E-Dark, Cinder, Midnight, Parchment), at 360, 390 and 1440. `@room-boot` is the boot check deferred from P0-05 and P0-06: `/`, `/privacy/`, and a story page when `sample_story_id` or `HW_ROOM_STORY_ID` is set. T3 looks, same widths. Both read `data-hw-room`, `data-hw-theme`, `data-hw-scheme`, `data-hw-time` and `data-hw-fx`, and fail if `window.innerWidth` is not the project width.
+
+QA URLs are `?hw_room=1&hw_theme=<pack>&hw_room_time=<day|dusk|night>&hw_fx=off`. Guest cookies `hw_ui_theme_guest`, `hw_ui_scheme_guest` and `hw_room_time` are set as well. Those params apply for an admin (`npm run auth:admin` writes `.auth/admin.json`) or when local `wp-config.php` defines `HW_ROOM_QA_ANY_VISITOR`. A guest `?hw_room=1` is ignored without that constant.
+
+Each run writes `infra/reports/room-evidence/<slice>/summary.json` (default slice `P0-13`, override `HW_ROOM_SLICE`) plus viewport screenshots. That directory is gitignored.
+
+Flag-off baselines (plan §6.6), captured per PR and not committed:
+
+```bash
+cd infra/browser
+export HW_ROOM_BASE_SHA="<base-sha>"
+npm run test:room:baseline:capture -- --grep @room-blank
+npm run test:room:baseline -- --grep @room-blank
+```
+
+Snapshots go to `infra/reports/room-baselines/<sha>/<platform>/…` with `maxDiffPixelRatio` 0.002. Dynamic regions (dates, counts, ads, avatars) are masked. Two flag-off modes: a guest with the pack cookie and no `hw_room` param, and an admin with `?hw_room=0`.
+
 ## Import suite (PHP, not Playwright)
 
 ```bash

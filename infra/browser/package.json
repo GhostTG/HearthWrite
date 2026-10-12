@@ -8,6 +8,9 @@
     "test:phase2": "playwright test --grep @phase2 --project=desktop",
     "test:visual": "playwright test --grep @visual",
     "test:update-baselines": "playwright test --grep @visual --update-snapshots",
+    "test:room": "playwright test --project=room-360 --project=room-390 --project=room-768 --project=room-1024 --project=room-1440 --project=room-1920 --project=room-2560",
+    "test:room:baseline:capture": "playwright test --project=room-360 --project=room-390 --project=room-768 --project=room-1024 --project=room-1440 --project=room-1920 --project=room-2560 --update-snapshots",
+    "test:room:baseline": "playwright test --project=room-360 --project=room-390 --project=room-768 --project=room-1024 --project=room-1440 --project=room-1920 --project=room-2560",
     "auth:admin": "php ../../bin/hw-playwright-auth.php .auth/admin.json"
   },
   "devDependencies": {
