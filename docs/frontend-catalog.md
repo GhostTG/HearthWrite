@@ -53,7 +53,7 @@ Reader-only `--hw-reader-*` wait until Wave 5; they belong on the reader root, n
 | Name | Kind | Notes |
 |------|------|--------|
 | Text, Button, IconButton, Chip, Segmented, Surface, Stack, Cluster, Icon, Stage, SectionHead, Skeleton | primitive | Controls kit v2: primary/secondary/quiet/danger (+ ghost alias); chips invert when selected; `Icon` names align with PHP `hw_icon()` (chevron-*, send, reply, heart, …); Stage owns page width; SectionHead is the Room section pattern; no product copy. Room on (`html[data-hw-room="1"]`): `room-controls.css` reskins Button, IconButton, Chip and Segmented from `--hw-pg-*` (accent pill, outline, underline tabs, Follow toggle). `Skeleton` is the Room loading placeholder (lines, optional block). Its sheen stops under reduced motion and `data-hw-fx="off"`. Flag off leaves the kit v2 rules in force. |
-| Toast, useToast | feedback | Mirrors PHP `hwToast`; `useToast({ preferGlobal })` delegates to the site host when present. Used by Messages + Communities (replaces one-off toast hosts). |
+| Toast, useToast | feedback | Mirrors PHP `hwToast`; `useToast({ preferGlobal })` delegates to the site host when present. Used by Messages + Communities (replaces one-off toast hosts). Room on: `toast.css` paints the same quiet surface as the PHP overlay block (page background, hairline, no blur, toast above sheets). Flag off keeps the ink-inverted toast. |
 | DiscoveryGrid | primitive | Fluid discovery columns |
 | StoryCard | composite | density `default` \| `compact` \| `ranked`; layout `rail` \| `grid`; hover cover blurb from `excerpt` (story hook / `hw_story_subtitle`, via `hw_story_card_excerpt()`); optional cover `progress` (Continue) |
 | PromoCard | composite | Sponsored / internal promo cell for DiscoveryGrid |

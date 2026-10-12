@@ -70,6 +70,9 @@ function loadAllowedLiterals() {
 
 function hexPathAllowed(file) {
   const path = file.replaceAll("\\", "/");
+  // A rewritten .min sibling is one line, so a source edit looks like every
+  // legacy colour was added. --min checks the sibling. The source is scanned.
+  if (path.endsWith(".min.css") || path.endsWith(".min.js")) return true;
   if (path.startsWith("frontend/src/tokens/")) return true;
   if (path === "frontend/src/theme/packs.css") return true;
   if (path === themeRoot + "CSS/HearthWriteDesignTokens.css") return true;
@@ -369,6 +372,12 @@ async function runSelfTest() {
     allowed,
   );
   check("seeded hex in a token file is allowed", hexToken.length === 0);
+
+  const hexMin = hexFindings(
+    [{ path: themeRoot + "CSS/HearthWriteStoryPageCSS.min.css", added: [`color:${bad}`], removed: [], binary: false }],
+    allowed,
+  );
+  check("generated min sibling is not a hex source", hexMin.length === 0);
 
   const hexLiteral = hexFindings(
     [{ path: section, added: [`  color: ${literal};`], removed: [], binary: false }],

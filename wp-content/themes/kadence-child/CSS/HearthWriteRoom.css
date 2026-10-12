@@ -698,3 +698,392 @@ html[data-hw-fx="off"] body.hw-room .hw-room-skeleton__line {
     background-position: -100% 0;
   }
 }
+
+/* Room overlays, menus and toasts (P1A-09).
+   Quiet surfaces: page background, a hairline, no blur, no paper texture.
+   No JS. Flag off does not match these selectors.
+   Legacy nav, the phone tab bar and reader chrome still paint up to 12100
+   until P1A-04, P1A-05 and P1B-09. Sheets and toasts keep the §4.1 gaps
+   (70, then 80) above that ceiling, so the order is nav menus, sheets, toasts.
+   Story-page !important paint is gated with :where(body:not(.hw-room)). */
+
+html[data-hw-room="1"],
+body.hw-room {
+  --hw-room-z-ceiling: 12100;
+  --hw-room-z-sheet: calc(var(--hw-room-z-ceiling) + var(--hw-pg-z-sheet, 70));
+  --hw-room-z-toast: calc(var(--hw-room-z-ceiling) + var(--hw-pg-z-toast, 80));
+  --hw-room-overlay-bg: var(--hw-pg-bg, var(--hw-bg));
+  --hw-room-overlay-ink: var(--hw-pg-text, var(--hw-text));
+  --hw-room-overlay-muted: var(--hw-pg-muted, var(--hw-text-soft));
+  --hw-room-overlay-line: var(--hw-pg-line, var(--hw-hairline));
+  --hw-room-overlay-scrim: color-mix(in srgb, black 46%, transparent);
+  --hw-room-overlay-shadow: 0 18px 48px color-mix(in srgb, var(--hw-pg-text, var(--hw-text)) 22%, transparent);
+}
+
+html[data-hw-room="1"] :is(
+  .hw-cover-modal,
+  .hw-review-modal,
+  .hw-story-art__lightbox,
+  [data-hw-description-modal],
+  [data-hw-rating-modal],
+  [data-hw-art-lightbox],
+  [data-hw-art-submit-modal],
+  .hw-confirm-host,
+  .hw-body-dropdown,
+  .hw-status-menu,
+  .hw-list-menu,
+  .hw-sort-menu,
+  .hw-review-dropdown-menu
+),
+body.hw-room :is(
+  .hw-cover-modal,
+  .hw-review-modal,
+  .hw-story-art__lightbox,
+  [data-hw-description-modal],
+  [data-hw-rating-modal],
+  [data-hw-art-lightbox],
+  [data-hw-art-submit-modal],
+  .hw-confirm-host,
+  .hw-body-dropdown,
+  .hw-status-menu,
+  .hw-list-menu,
+  .hw-sort-menu,
+  .hw-review-dropdown-menu
+) {
+  z-index: var(--hw-room-z-sheet);
+}
+
+html[data-hw-room="1"] :is(
+  .hw-cover-modal-backdrop,
+  .hw-review-modal-backdrop,
+  .hw-story-art__lightbox-backdrop,
+  .hw-confirm-host,
+  .hw-global-nav__mobile-backdrop
+),
+body.hw-room :is(
+  .hw-cover-modal-backdrop,
+  .hw-review-modal-backdrop,
+  .hw-story-art__lightbox-backdrop,
+  .hw-confirm-host,
+  .hw-global-nav__mobile-backdrop
+) {
+  background: var(--hw-room-overlay-scrim);
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-hw-room="1"] body.hw-nav-notif-open::before,
+html[data-hw-room="1"] body.hw-nav-account-open::before,
+body.hw-room.hw-nav-notif-open::before,
+body.hw-room.hw-nav-account-open::before {
+  background: var(--hw-room-overlay-scrim);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-hw-room="1"] :is(
+  .hw-confirm__panel,
+  .hw-review-modal-panel,
+  .hw-cover-modal-panel,
+  .hw-body-dropdown,
+  .hw-status-menu,
+  .hw-list-menu,
+  .hw-sort-menu,
+  .hw-review-dropdown-menu,
+  .hw-global-nav__dropdown,
+  .hw-global-nav__mobile-sheet,
+  .hw-nav-search__preview
+),
+body.hw-room :is(
+  .hw-confirm__panel,
+  .hw-review-modal-panel,
+  .hw-cover-modal-panel,
+  .hw-body-dropdown,
+  .hw-status-menu,
+  .hw-list-menu,
+  .hw-sort-menu,
+  .hw-review-dropdown-menu,
+  .hw-global-nav__dropdown,
+  .hw-global-nav__mobile-sheet,
+  .hw-nav-search__preview
+) {
+  background: var(--hw-room-overlay-bg);
+  background-image: none;
+  color: var(--hw-room-overlay-ink);
+  border: 1px solid var(--hw-room-overlay-line);
+  box-shadow: var(--hw-room-overlay-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-hw-room="1"] .hw-site-header .hw-nav-search__preview,
+body.hw-room .hw-site-header .hw-nav-search__preview,
+html[data-hw-room="1"] .hw-global-nav__dropdown,
+body.hw-room .hw-global-nav__dropdown {
+  --hw-nav-text: var(--hw-room-overlay-ink);
+  --hw-nav-text-soft: var(--hw-room-overlay-muted);
+  --hw-nav-muted: var(--hw-pg-faint, var(--hw-room-overlay-muted));
+}
+
+html[data-hw-room="1"] .hw-body-dropdown,
+body.hw-room .hw-body-dropdown {
+  position: fixed;
+  display: grid;
+  min-width: 17.5rem;
+  max-width: calc(100vw - 1.5rem);
+  max-height: min(26rem, 70dvh);
+  overflow: auto;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  border-radius: var(--hw-radius-lg, 18px);
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+html[data-hw-room="1"] :is(.hw-body-dropdown, .hw-status-menu, .hw-list-menu, .hw-sort-menu, .hw-review-dropdown-menu) button,
+body.hw-room :is(.hw-body-dropdown, .hw-status-menu, .hw-list-menu, .hw-sort-menu, .hw-review-dropdown-menu) button {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  color: var(--hw-room-overlay-ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--hw-radius-sm, 10px);
+  box-shadow: none;
+  text-align: left;
+}
+
+html[data-hw-room="1"] :is(.hw-body-dropdown, .hw-status-menu, .hw-list-menu, .hw-sort-menu, .hw-review-dropdown-menu) button:is(:hover, :focus-visible, .is-active),
+body.hw-room :is(.hw-body-dropdown, .hw-status-menu, .hw-list-menu, .hw-sort-menu, .hw-review-dropdown-menu) button:is(:hover, :focus-visible, .is-active) {
+  background: var(--hw-pg-surf, transparent);
+  color: var(--hw-room-overlay-ink);
+  box-shadow: inset 0 0 0 1px var(--hw-room-overlay-line);
+}
+
+html[data-hw-room="1"] .hw-list-menu button small,
+body.hw-room .hw-list-menu button small {
+  color: var(--hw-room-overlay-muted);
+}
+
+html[data-hw-room="1"] :is(.hw-cover-modal-close, .hw-review-modal-head button, .hw-story-art__lightbox-close),
+body.hw-room :is(.hw-cover-modal-close, .hw-review-modal-head button, .hw-story-art__lightbox-close) {
+  color: var(--hw-room-overlay-ink);
+  background: var(--hw-room-overlay-bg);
+  border: 1px solid var(--hw-room-overlay-line);
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-story-art__lightbox-caption,
+body.hw-room .hw-story-art__lightbox-caption,
+html[data-hw-room="1"] .hw-confirm__body,
+body.hw-room .hw-confirm__body {
+  color: var(--hw-room-overlay-muted);
+}
+
+html[data-hw-room="1"] .hw-confirm__title,
+body.hw-room .hw-confirm__title,
+html[data-hw-room="1"] .hw-review-modal-head h2,
+body.hw-room .hw-review-modal-head h2,
+html[data-hw-room="1"] :is(.hw-global-nav__dropdown-identity strong, .hw-global-nav__dropdown-name, .hw-global-nav__notif-title),
+body.hw-room :is(.hw-global-nav__dropdown-identity strong, .hw-global-nav__dropdown-name, .hw-global-nav__notif-title) {
+  font-family: var(--hw-pg-font-display, var(--hw-font-heading-room, var(--hw-font-heading)));
+  color: var(--hw-room-overlay-ink);
+}
+
+html[data-hw-room="1"] :is(.hw-global-nav__dropdown-link, .hw-global-nav__mobile-sheet a),
+body.hw-room :is(.hw-global-nav__dropdown-link, .hw-global-nav__mobile-sheet a) {
+  color: var(--hw-room-overlay-ink);
+}
+
+html[data-hw-room="1"] .hw-global-nav__dropdown-link:is(:hover, :focus-visible),
+body.hw-room .hw-global-nav__dropdown-link:is(:hover, :focus-visible) {
+  background: var(--hw-pg-surf, transparent);
+  color: var(--hw-room-overlay-ink);
+  box-shadow: inset 0 0 0 1px var(--hw-room-overlay-line);
+}
+
+html[data-hw-room="1"] .hw-global-nav__dropdown-icon,
+body.hw-room .hw-global-nav__dropdown-icon {
+  background: var(--hw-pg-surf, transparent);
+  color: var(--hw-pg-accent, var(--hw-accent));
+  box-shadow: inset 0 0 0 1px var(--hw-room-overlay-line);
+}
+
+html[data-hw-room="1"] .hw-global-nav__dropdown-list,
+body.hw-room .hw-global-nav__dropdown-list,
+html[data-hw-room="1"] .hw-global-nav__notif-head,
+body.hw-room .hw-global-nav__notif-head {
+  border-color: var(--hw-room-overlay-line);
+}
+
+html[data-hw-room="1"] .hw-global-nav__dropdown-copy small,
+html[data-hw-room="1"] .hw-global-nav__dropdown-role,
+html[data-hw-room="1"] .hw-global-nav__dropdown-identity span,
+body.hw-room .hw-global-nav__dropdown-copy small,
+body.hw-room .hw-global-nav__dropdown-role,
+body.hw-room .hw-global-nav__dropdown-identity span {
+  color: var(--hw-room-overlay-muted);
+}
+
+html[data-hw-room="1"] .hw-toast-host,
+body.hw-room .hw-toast-host {
+  z-index: var(--hw-room-z-toast);
+}
+
+html[data-hw-room="1"] .hw-toast,
+body.hw-room .hw-toast {
+  background: var(--hw-room-overlay-bg);
+  color: var(--hw-room-overlay-ink);
+  border: 1px solid var(--hw-room-overlay-line);
+  border-radius: var(--hw-radius-md, 14px);
+  box-shadow: var(--hw-room-overlay-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-hw-room="1"] .hw-toast--ok,
+body.hw-room .hw-toast--ok {
+  box-shadow: inset 3px 0 0 var(--hw-pg-accent), var(--hw-room-overlay-shadow);
+}
+
+html[data-hw-room="1"] .hw-toast--err,
+body.hw-room .hw-toast--err {
+  background: var(--hw-room-overlay-bg);
+  color: var(--hw-room-overlay-ink);
+  box-shadow: inset 3px 0 0 var(--hw-control-danger, var(--hw-pg-accent)), var(--hw-room-overlay-shadow);
+}
+
+html[data-hw-room="1"] .hw-toast--neutral,
+body.hw-room .hw-toast--neutral {
+  background: var(--hw-room-overlay-bg);
+  color: var(--hw-room-overlay-ink);
+}
+
+html[data-hw-room="1"] :is(
+  .hw-body-dropdown button,
+  .hw-global-nav__dropdown-link,
+  .hw-cover-modal-close,
+  .hw-review-modal-head button,
+  .hw-story-art__lightbox-close,
+  .hw-toast
+):focus-visible,
+body.hw-room :is(
+  .hw-body-dropdown button,
+  .hw-global-nav__dropdown-link,
+  .hw-cover-modal-close,
+  .hw-review-modal-head button,
+  .hw-story-art__lightbox-close,
+  .hw-toast
+):focus-visible {
+  outline: 3px solid var(--hw-pg-focus, var(--hw-pg-accent, var(--hw-accent)));
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  html[data-hw-room="1"] .hw-body-dropdown,
+  body.hw-room .hw-body-dropdown {
+    border-radius: 1rem 1rem 0 0;
+  }
+
+  html[data-hw-room="1"] .hw-body-dropdown::before,
+  body.hw-room .hw-body-dropdown::before {
+    content: "";
+    justify-self: center;
+    width: 2.5rem;
+    height: 0.25rem;
+    border-radius: var(--hw-radius-pill, 999px);
+    background: var(--hw-room-overlay-line);
+    pointer-events: none;
+  }
+
+  html[data-hw-room="1"] .hw-global-nav__account .hw-global-nav__dropdown:not(.hw-global-nav__dropdown--notif),
+  body.hw-room .hw-global-nav__account .hw-global-nav__dropdown:not(.hw-global-nav__dropdown--notif),
+  html[data-hw-room="1"] .hw-global-nav__account .hw-global-nav__dropdown-footer,
+  body.hw-room .hw-global-nav__account .hw-global-nav__dropdown-footer {
+    background: var(--hw-room-overlay-bg);
+    background-image: none;
+    color: var(--hw-room-overlay-ink);
+    border-color: var(--hw-room-overlay-line);
+  }
+
+  html[data-hw-room="1"] :is(.hw-cover-modal-close, .hw-review-modal-head button, .hw-story-art__lightbox-close, .hw-global-nav__mobile-sheet a, .hw-global-nav__mobile-sheet button),
+  body.hw-room :is(.hw-cover-modal-close, .hw-review-modal-head button, .hw-story-art__lightbox-close, .hw-global-nav__mobile-sheet a, .hw-global-nav__mobile-sheet button) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-hw-room="1"] :is(.hw-toast, .hw-global-nav__dropdown, .hw-global-nav__mobile-sheet),
+  body.hw-room :is(.hw-toast, .hw-global-nav__dropdown, .hw-global-nav__mobile-sheet) {
+    animation: none;
+    transition: none;
+  }
+
+  html[data-hw-room="1"] .hw-toast,
+  body.hw-room .hw-toast {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-hw-room="1"] :is(
+    .hw-cover-modal,
+    .hw-cover-modal-backdrop,
+    .hw-cover-modal-panel,
+    .hw-review-modal,
+    .hw-review-modal-backdrop,
+    .hw-review-modal-panel,
+    .hw-story-art__lightbox,
+    .hw-story-art__lightbox-backdrop,
+    .hw-confirm-host,
+    .hw-confirm__panel,
+    .hw-body-dropdown,
+    .hw-status-menu,
+    .hw-list-menu,
+    .hw-sort-menu,
+    .hw-review-dropdown-menu,
+    .hw-global-nav__dropdown,
+    .hw-global-nav__mobile-sheet,
+    .hw-global-nav__mobile-backdrop,
+    .hw-nav-search__preview,
+    .hw-toast,
+    .hw-toast-host
+  ),
+  body.hw-room :is(
+    .hw-cover-modal,
+    .hw-cover-modal-backdrop,
+    .hw-cover-modal-panel,
+    .hw-review-modal,
+    .hw-review-modal-backdrop,
+    .hw-review-modal-panel,
+    .hw-story-art__lightbox,
+    .hw-story-art__lightbox-backdrop,
+    .hw-confirm-host,
+    .hw-confirm__panel,
+    .hw-body-dropdown,
+    .hw-status-menu,
+    .hw-list-menu,
+    .hw-sort-menu,
+    .hw-review-dropdown-menu,
+    .hw-global-nav__dropdown,
+    .hw-global-nav__mobile-sheet,
+    .hw-global-nav__mobile-backdrop,
+    .hw-nav-search__preview,
+    .hw-toast,
+    .hw-toast-host
+  ) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+html[data-hw-fx="off"][data-hw-room="1"] :is(.hw-toast, .hw-global-nav__dropdown, .hw-global-nav__mobile-sheet),
+html[data-hw-fx="off"] body.hw-room :is(.hw-toast, .hw-global-nav__dropdown, .hw-global-nav__mobile-sheet) {
+  animation: none;
+  transition: none;
+}

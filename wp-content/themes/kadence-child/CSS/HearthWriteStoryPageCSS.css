@@ -4423,11 +4423,14 @@ body.single-story .hw-featured-reviews {
   box-shadow: 0 30px 90px rgba(0,0,0,.82) !important;
 }
 
-.hw-review-modal,
-.hw-cover-modal,
-[data-hw-description-modal],
-[data-hw-rating-modal],
-[data-hw-art-lightbox] {
+/* P1A-09: :where() keeps this flag-off specificity. Room sheets use --hw-pg-z-sheet. */
+:where(body:not(.hw-room)) :is(
+  .hw-review-modal,
+  .hw-cover-modal,
+  [data-hw-description-modal],
+  [data-hw-rating-modal],
+  [data-hw-art-lightbox]
+) {
   z-index: 2147483646 !important;
 }
 
@@ -4440,7 +4443,8 @@ body.single-story .hw-featured-reviews {
   display: none !important;
 }
 
-.hw-body-dropdown {
+/* P1A-09: paint and stacking stay here only while the Room flag is off. */
+:where(body:not(.hw-room)) .hw-body-dropdown {
   position: fixed !important;
   display: grid !important;
   z-index: 2147483647 !important;
@@ -4459,7 +4463,7 @@ body.single-story .hw-featured-reviews {
   pointer-events: auto !important;
 }
 
-.hw-body-dropdown button {
+:where(body:not(.hw-room)) .hw-body-dropdown button {
   display: block !important;
   width: 100% !important;
   padding: 10px 12px !important;
@@ -4470,8 +4474,8 @@ body.single-story .hw-featured-reviews {
   text-align: left !important;
 }
 
-.hw-body-dropdown button:hover,
-.hw-body-dropdown button.is-active {
+:where(body:not(.hw-room)) .hw-body-dropdown button:hover,
+:where(body:not(.hw-room)) .hw-body-dropdown button.is-active {
   background: rgba(var(--hw-flame-rgb), .16) !important;
 }
 
