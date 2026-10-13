@@ -1,5 +1,6 @@
 import { useEffect, type CSSProperties } from "react";
 import { Stage } from "../../primitives/Stage";
+import { roomUiEnabled } from "../../lib/roomUi";
 import { EveningDesk } from "./EveningDesk";
 import { PopularRail } from "./PopularRail";
 import { HiddenGems } from "./HiddenGems";
@@ -9,6 +10,8 @@ import { CommunityCta } from "./CommunityCta";
 import { GenreHeatmap } from "./GenreHeatmap";
 import { StorySpineShelf } from "./StorySpineShelf";
 import { fillHomeCardSlots } from "../../lib/fillHomeCardSlots";
+import { homeRoomHeroBound } from "./room/homeRoomRegistry";
+import { HomeRoomSlot } from "./room/HomeRoomSlot";
 import { getWpBootstrap } from "../../islands/home/bootstrap";
 import { usePhone } from "../../phone";
 import type { CardDTO } from "../../types/card";
@@ -37,16 +40,18 @@ export function HomeApp({ payload }: HomeAppProps) {
   const view = fillHomeCardSlots(payload);
   const phone = usePhone();
   const boot = getWpBootstrap();
+  const room = roomUiEnabled() && homeRoomHeroBound();
   const grainStyle = {
     "--hw-paper-grain-url": `url("${paperGrain}")`,
   } as CSSProperties;
 
   useEffect(() => {
+    if (room) return;
     const root = document.getElementById("hw-home-root");
     if (root) {
       root.style.setProperty("--hw-paper-grain-url", `url("${paperGrain}")`);
     }
-  }, []);
+  }, [room]);
 
   const popularSource =
     (view.popular?.length ? view.popular : null) ??
@@ -115,20 +120,37 @@ export function HomeApp({ payload }: HomeAppProps) {
 
   return (
     <div
-      className="hw-home-app hw-home-app--evening-desk hw-atmosphere-canvas hw-stage--ad-aware"
+      className={
+        room
+          ? "hw-home-app hw-home-app--room hw-stage--ad-aware"
+          : "hw-home-app hw-home-app--evening-desk hw-atmosphere-canvas hw-stage--ad-aware"
+      }
       data-hw-homepage="react"
-      style={grainStyle}
+      data-hw-room-root={room ? "" : undefined}
+      style={room ? undefined : grainStyle}
     >
+      {room ? (
+        <HomeRoomSlot
+          prompt={view.prompt}
+          ritual={view.reading_ritual}
+          continueItems={view.continue_items ?? []}
+          continueOne={view.continue}
+        />
+      ) : null}
       <Stage density="wide" adAware pad={false} className="hw-home-app__stage">
-        <div className="hw-home-first-view">
-          <EveningDesk
-            slides={view.hero_slides ?? []}
-            ritual={view.reading_ritual}
-            prompt={view.prompt}
-            continueItems={view.continue_items ?? []}
-          />
+        {room ? (
           <PopularRail stories={popularStories} />
-        </div>
+        ) : (
+          <div className="hw-home-first-view">
+            <EveningDesk
+              slides={view.hero_slides ?? []}
+              ritual={view.reading_ritual}
+              prompt={view.prompt}
+              continueItems={view.continue_items ?? []}
+            />
+            <PopularRail stories={popularStories} />
+          </div>
+        )}
 
         <div className="hw-home-mid-pair">
           <div className="hw-home-mid-stack">

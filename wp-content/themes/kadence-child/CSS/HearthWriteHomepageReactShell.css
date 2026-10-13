@@ -89,3 +89,14 @@ body.hw-homepage-react-shell .hw-home-admin-footer-slot {
   padding-inline: var(--hw-hero-gutter, 1.5rem);
   text-align: center;
 }
+
+/* Room home: the scene owns the canvas. Flag-off keeps the ivory shell above. */
+body.hw-homepage-react-shell:not(.hw-room) .hw-home-react-shell {
+  background: transparent;
+}
+
+body.hw-homepage-react-shell.hw-room {
+  background: var(--hw-room-page);
+  background-color: var(--hw-room-page);
+  color: var(--hw-room-ink);
+}
