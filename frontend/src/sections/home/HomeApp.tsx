@@ -71,11 +71,12 @@ export function HomeApp({ payload }: HomeAppProps) {
   const popularBesidesDesk = popularSource.filter(
     (story) => !story.is_dummy && !leadIds.has(story.id),
   );
-  const popularStories = phone
+  const popularStories = (phone
     ? popularBesidesDesk.length
       ? popularBesidesDesk
       : popularSource.filter((story) => !story.is_dummy)
-    : popularSource;
+    : popularSource
+  ).filter((story) => !(room && story.is_dummy));
   const gemPool = uniqueStories([view.hidden_gems]);
   const primaryId = phone ? (view.continue_items ?? [])[0]?.id : undefined;
   const gemsBesidesHero = primaryId ? gemPool.filter((story) => story.id !== primaryId) : gemPool;

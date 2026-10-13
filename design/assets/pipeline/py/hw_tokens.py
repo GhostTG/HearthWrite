@@ -104,7 +104,17 @@ def block(time,pack):
         V.update(ink='#2a1608',ink2='#4a2e18',ink3='#412a14',accent='#74390b',accent_ink='#fff6e8',cta='#8f5410',page=V['wall_b'])
         if pack!='ember': pass   # packs are always dark scheme; day is only requested with ember
     else:
-        if pack=='ember': V.update(ink='#f3e8d2',ink2='#d9cdb6',ink3='#bfb29a',accent='#f2b45a',accent_ink='#2a1608',cta='#f2b45a',page=V['wall_b'])
+        if pack=='ember':
+            # Original Ember dark from ThemePacks (origin/main). Page, accent and
+            # glow stay off the Room amber and the extra dusk browns.
+            V.update(ink='#fff4e8',ink2='#ead6c2',ink3='#b89c84',accent='#e7b08a',accent_ink='#1a0f08',cta='#c9724f',page='#1f140f')
+            V['glow']='#c9724f'
+            V['lamp_mid']=hexmix(V['glow'],'#ffffff',.25)
+            if time=='dusk':
+                V['pat']='#b85c3a'
+                V.update(wall_a='#2e1d15',wall_b='#1f140f',wood='#3c261b',wood_hi='#e7b08a',back='#160f0c',stone_a='#3c261b',stone_b='#2a1810',stone_edge='#5c4a32',floor_a='#2a1810',floor_b='#160f0c',desk_top='#5c4a32',desk_front='#2e1d15',desk_body='#160f0c',near='#160f0c',spmix='#1f140f')
+            else:
+                V['wall_b']='#1f140f'
         else: V.update(ink=P['ink'],ink2=P['ink2'],ink3=hexmix(P['ink2'],P['page'],.1),accent=P['accent'],accent_ink='#1a120a',cta=P['accent'],page=P['page'])
     pr=P.get('prop',(1,1,0)); V['prop_b']=num.pop('prop_b'); V['_prop']=pr
     return V,num
@@ -142,16 +152,22 @@ def write_scene_tokens(dest=None):
     open(os.path.join(dest,'room-tokens.css'),'w').write(css)
     version=hashlib.sha1(css.encode('utf-8')).hexdigest()[:10]
     man_path=os.path.join(dest,'manifest.json')
-    files={}
+    prev={}
     if os.path.isfile(man_path):
         try:
-            prev=json.load(open(man_path))
-            if isinstance(prev, dict) and isinstance(prev.get('files'), dict):
-                files={k:v for k,v in prev['files'].items() if isinstance(k, str) and not k.endswith('.css')}
+            loaded=json.load(open(man_path))
+            if isinstance(loaded, dict):
+                prev=loaded
         except (OSError, ValueError, json.JSONDecodeError):
-            files={}
+            prev={}
+    files={}
+    if isinstance(prev.get('files'), dict):
+        files={k:v for k,v in prev['files'].items() if isinstance(k, str) and not k.endswith('.css')}
+    out=dict(prev)
+    out['version']=version
+    out['files']=files
     with open(man_path,'w') as fh:
-        json.dump({'version':version,'files':files}, fh, indent=1)
+        json.dump(out, fh, indent=1)
         fh.write('\n')
     gz=len(gzip.compress(css.encode('utf-8'), 9))
     blocks=css.count(':root[data-hw-room="1"]')

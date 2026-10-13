@@ -44,11 +44,11 @@ function hw_cp_pack_keys(): array {
 function hw_cp_pack_fallback(string $pack): array {
     $packs = [
         'ember_dark' => [
-            'bg' => '#150d0a',
-            'text' => '#f3e8d2',
-            'tint' => '#f2b45a',
-            'accent' => '#f2b45a',
-            'on_accent' => '#2a1608',
+            'bg' => '#1f140f',
+            'text' => '#fff4e8',
+            'tint' => '#c9724f',
+            'accent' => '#e7b08a',
+            'on_accent' => '#1a0f08',
             'light' => false,
         ],
         'ember_light' => [
