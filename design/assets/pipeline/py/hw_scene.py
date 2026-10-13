@@ -84,6 +84,36 @@ def flat_stack(cx,ybase,w=64):
         y-=t
     return o
 
+# Home desk stack. The composed scene keeps the contact shadow; the books are the HTML prop.
+BOOKSTACK_CX,BOOKSTACK_Y,BOOKSTACK_W=1050,634,70
+# Blender frame used when the raster exists: 84×41, centred on the same spot as the SVG shadow.
+BOOKSTACK_RASTER={'x':1008,'y':597,'w':84,'h':41}
+
+def bookstack_frame(cx=BOOKSTACK_CX,ybase=BOOKSTACK_Y,w=BOOKSTACK_W):
+    """Scene-pixel box of flat_stack. Same Random(4) sequence as that function."""
+    rnd=random.Random(4); y=float(ybase); minx=1e9; maxx=-1e9; miny=1e9; maxy=-1e9
+    for wd,t in ((w,11),(w-8,9),(w-16,8)):
+        x=cx-wd/2+rnd.uniform(-3,3); top=y-t
+        minx=min(minx,x); maxx=max(maxx,x+wd); miny=min(miny,top); maxy=max(maxy,y); y=top
+    x0=math.floor(minx); y0=math.floor(miny)
+    return {'x':int(x0),'y':int(y0),'w':int(math.ceil(maxx)-x0),'h':int(math.ceil(maxy)-y0)}
+
+def prop_bookstack_svg(cx=BOOKSTACK_CX,ybase=BOOKSTACK_Y,w=BOOKSTACK_W):
+    """Standalone SVG fallback. Tokens come from the page; hw-defs supplies the shade."""
+    box=bookstack_frame(cx,ybase,w)
+    body=flat_stack(cx,ybase,w)
+    svg=(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box["x"]} {box["y"]} {box["w"]} {box["h"]}" '
+         f'width="{box["w"]}" height="{box["h"]}" style="display:block;width:100%;height:100%" aria-hidden="true">{body}</svg>')
+    return svg, box
+
+def bookstack_manifest(raster=None):
+    """manifest.json props.bookstack. raster is None until a file passes the budget."""
+    _svg, box=prop_bookstack_svg()
+    return {'bookstack':{
+        'scene':'home','layer':'desk','fallback':'partials/prop-bookstack.svg',
+        'svg':box,'raster':raster,
+    }}
+
 def bookcase(x,y,w,h,rows=6,bays=2,seed=11):
     rh=(h-110)/rows
     o=lg('rbc',0,0,0,1,[(0,mx(V('wood'),NEAR,.25),1),(1,mx(V('wood'),NEAR,.6),1)])  # unused placeholder to keep ids stable
@@ -502,10 +532,13 @@ def desktop_fragments(W=1440,H=900,props='svg',prop_href=None):
                +open_book(812,640,1.0))
     lb,ll,hd=lamp(976,634,1.0,36)
     if props=='blender':
-        bw_,bh_=84,41
-        stack=f'<ellipse cx="1050" cy="637" rx="46" ry="4.5" fill="#000" opacity=".55" filter="url(#hw-f-blur4)"/><image href="{prop_href}bookstack.webp" x="{1050-bw_/2}" y="{636-bh_+2}" width="{bw_}" height="{bh_}" style="filter:var(--hw-prop-filter)" data-hw-prop="blender"/>'
+        bw_,bh_=BOOKSTACK_RASTER['w'],BOOKSTACK_RASTER['h']
+        stack=f'<ellipse cx="1050" cy="637" rx="46" ry="4.5" fill="#000" opacity=".55" filter="url(#hw-f-blur4)"/><image href="{prop_href}bookstack.webp" x="{BOOKSTACK_RASTER["x"]}" y="{BOOKSTACK_RASTER["y"]}" width="{bw_}" height="{bh_}" style="filter:var(--hw-prop-filter)" data-hw-prop="blender"/>'
+    elif props=='slot':
+        # Books are the HTML prop (partials/prop-bookstack.svg or the raster picture). Shadow stays here.
+        stack=f'<ellipse cx="1050" cy="636" rx="42" ry="4" fill="#000" opacity=".5" filter="url(#hw-f-blur4)"/>'
     else:
-        stack=f'<ellipse cx="1050" cy="636" rx="42" ry="4" fill="#000" opacity=".5" filter="url(#hw-f-blur4)"/>'+flat_stack(1050,634,70)
+        stack=f'<ellipse cx="1050" cy="636" rx="42" ry="4" fill="#000" opacity=".5" filter="url(#hw-f-blur4)"/>'+flat_stack(BOOKSTACK_CX,BOOKSTACK_Y,BOOKSTACK_W)
     # One screen group for the pools and one for the edge spills, same as the pre-split scene.
     # Splitting those parents would blend each glow with the room separately.
     pools=(f'<defs>{rgb("rpool",[(0,V("lamp-mid"),.6),(1,V("lamp-mid"),0)])}{rgb("rfgl",[(0,V("fg0"),.42),(.35,V("fg1"),.2),(1,V("fg1"),0)])}{rgb("rwlg",[(0,V("glow"),.34),(.5,V("glow"),.1),(1,V("glow"),0)])}</defs>'
@@ -594,7 +627,7 @@ _LAYER_PRELUDE={'shelf':BC_DEFS,'fire':BC_DEFS}
 
 def layer_partials(W=1440,H=900):
     """Desktop kit layers, each a full-viewBox SVG so a page can stack the ones it needs."""
-    frags,_=desktop_fragments(W,H,props='svg')
+    frags,_=desktop_fragments(W,H,props='slot')
     grouped=[]; index={}
     for name, inner, box in frags:
         if name not in index:

@@ -1,8 +1,15 @@
+import type { CSSProperties } from "react";
 import { RoomDefs, useHwRoomFlag } from "./RoomDefs";
 import "./room-scene.css";
 import sceneHome from "../../../../wp-content/themes/kadence-child/assets/room/dist/partials/scene-home.svg?raw";
 import sceneHomePhone from "../../../../wp-content/themes/kadence-child/assets/room/dist/partials/scene-home-phone.svg?raw";
+import bookstackSvg from "../../../../wp-content/themes/kadence-child/assets/room/dist/partials/prop-bookstack.svg?raw";
 import manifestRaw from "../../../../wp-content/themes/kadence-child/assets/room/dist/manifest.json?raw";
+
+const bookstackRasterUrls = import.meta.glob(
+  "../../../../wp-content/themes/kadence-child/assets/room/dist/props/bookstack.{webp,avif}",
+  { eager: true, query: "?url", import: "default" },
+) as Record<string, string>;
 
 export type RoomSceneId = "home" | "home-phone";
 
@@ -104,6 +111,140 @@ function keepLayers(svg: string, allow: ReadonlySet<string>): string {
   return out + svg.slice(cursor);
 }
 
+type BookstackBox = { x: number; y: number; w: number; h: number };
+
+type BookstackRaster = BookstackBox & {
+  webp: string;
+  avif: string;
+  width: number;
+  height: number;
+};
+
+type BookstackProp = {
+  scene: string;
+  layer: string;
+  svg: BookstackBox;
+  raster: BookstackRaster | null;
+};
+
+function isBox(row: unknown): row is BookstackBox {
+  if (!row || typeof row !== "object") return false;
+  const item = row as Record<string, unknown>;
+  return (["x", "y", "w", "h"] as const).every((key) => {
+    const n = item[key];
+    return typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 10000;
+  }) && (item.w as number) >= 1 && (item.h as number) >= 1;
+}
+
+function scenePct(part: number, whole: number): string {
+  if (whole <= 0) return "0";
+  const text = ((part / whole) * 100).toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+  return text === "" ? "0" : text;
+}
+
+function boxStyle(box: BookstackBox, sceneW: number, sceneH: number): CSSProperties {
+  return {
+    position: "absolute",
+    left: `${scenePct(box.x, sceneW)}%`,
+    top: `${scenePct(box.y, sceneH)}%`,
+    width: `${scenePct(box.w, sceneW)}%`,
+    height: `${scenePct(box.h, sceneH)}%`,
+    pointerEvents: "none",
+  };
+}
+
+function bookstackRasterSrc(kind: "webp" | "avif"): string {
+  const suffix = `bookstack.${kind}`;
+  for (const [key, url] of Object.entries(bookstackRasterUrls)) {
+    if (key.endsWith(suffix) && typeof url === "string" && url !== "") return url;
+  }
+  return "";
+}
+
+function manifestBookstack(): BookstackProp | null {
+  try {
+    const data = JSON.parse(manifestRaw) as { props?: { bookstack?: unknown } };
+    const row = data.props?.bookstack;
+    if (!row || typeof row !== "object") return null;
+    const item = row as Record<string, unknown>;
+    if (item.scene !== "home" || item.layer !== "desk" || !isBox(item.svg)) return null;
+    let raster: BookstackRaster | null = null;
+    if (item.raster && typeof item.raster === "object") {
+      const file = item.raster as Record<string, unknown>;
+      if (
+        typeof file.x === "number" &&
+        typeof file.y === "number" &&
+        typeof file.w === "number" &&
+        typeof file.h === "number" &&
+        typeof file.webp === "string" &&
+        typeof file.avif === "string" &&
+        typeof file.width === "number" &&
+        typeof file.height === "number" &&
+        file.w >= 1 &&
+        file.h >= 1 &&
+        file.width >= 1 &&
+        file.height >= 1 &&
+        file.width <= 640 &&
+        file.height <= 640 &&
+        file.x >= 0 &&
+        file.y >= 0 &&
+        file.x <= 10000 &&
+        file.y <= 10000 &&
+        file.w <= 10000 &&
+        file.h <= 10000
+      ) {
+        raster = {
+          x: file.x,
+          y: file.y,
+          w: file.w,
+          h: file.h,
+          webp: file.webp,
+          avif: file.avif,
+          width: file.width,
+          height: file.height,
+        };
+      }
+    }
+    return { scene: "home", layer: "desk", svg: item.svg, raster };
+  } catch {
+    return null;
+  }
+}
+
+function bookstackMarkup(svg: string): string {
+  if (!svg.includes("<svg") || svg.includes("<script") || /javascript:/i.test(svg)) return "";
+  return svg;
+}
+
+function RoomBookstack({ sceneW, sceneH }: { sceneW: number; sceneH: number }) {
+  const prop = manifestBookstack();
+  const svg = bookstackMarkup(bookstackSvg);
+  if (!prop || svg === "") return null;
+  const webp = prop.raster ? bookstackRasterSrc("webp") : "";
+  const avif = prop.raster ? bookstackRasterSrc("avif") : "";
+  if (prop.raster && webp !== "") {
+    return (
+      <div className="hw-room-scene__prop" data-hw-prop="bookstack" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+        <picture className="hw-room-scene__prop-raster" style={boxStyle(prop.raster, sceneW, sceneH)}>
+          {avif !== "" ? <source type="image/avif" srcSet={avif} /> : null}
+          <img src={webp} width={prop.raster.width} height={prop.raster.height} alt="" decoding="async" />
+        </picture>
+        <div className="hw-room-scene__prop-fallback" style={boxStyle(prop.svg, sceneW, sceneH)} dangerouslySetInnerHTML={{ __html: svg }} />
+      </div>
+    );
+  }
+  return (
+    <div
+      className="hw-room-scene__prop hw-room-scene__prop-fallback"
+      data-hw-prop="bookstack"
+      data-hw-prop-kind="svg"
+      aria-hidden="true"
+      style={boxStyle(prop.svg, sceneW, sceneH)}
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
+}
+
 function prepareScene(scene: RoomSceneId, layers: readonly string[] | undefined): PreparedScene | null {
   let svg = SOURCES[scene];
   if (!svg.includes("<svg")) return null;
@@ -133,10 +274,12 @@ export function RoomScene({ scene, layers, reserved }: RoomSceneProps) {
   const prepared = prepareScene(scene, layers);
   if (!prepared) return null;
   const slots = reserved ?? prepared.reserved;
+  const showBooks = scene === "home" && (!layers || layers.includes("desk"));
   return (
     <div className="hw-room-scene" data-hw-scene={scene} style={{ aspectRatio: `${prepared.w} / ${prepared.h}` }}>
       <RoomDefs />
       <div className="hw-room-scene__art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: prepared.svg }} />
+      {showBooks ? <RoomBookstack sceneW={prepared.w} sceneH={prepared.h} /> : null}
       {slots.length > 0 ? (
         <div className="hw-room-scene__slots" aria-hidden="true">
           {slots.map((rect) => (
