@@ -2,7 +2,7 @@
 
 This is the live tracker for [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md). The plan holds the order of work and the slice definitions; this file holds where each slice stands.
 
-**Last updated:** 2026-10-12 · P0-16 local LCP/CLS advisory and site speed plan. O1, D1, D2, D5 and D6 accepted. O2, O3, D3 and D4 stay open.
+**Last updated:** 2026-10-13 · P1A-15 scene kit render. O1, D1, D2, D5 and D6 accepted. O3 Home v2 accepted 2026-10-12; story Day drafts and the compact bar stay open. O2, D3 and D4 stay open.
 **Phase:** Phase 0 in progress (P0-02). The bundle, plan and Room rules landed in #123.
 
 ---
@@ -174,7 +174,7 @@ Plan §9.2 has the details and alternatives for each.
 |---|---|---|---|---|
 | O1 | Live Deploy Droplet target, and who flips the flag | Option A (dark launch, flag off) plus option C (LAN smoke); only Tre flips the flag | "Smoked" states; ramp L1–L3 | Accepted 2026-10-12 |
 | O2 | Order of the missing mockups | Reader → Login → Explore → Collections → Library → Weekly Prompt → Profile → Communities → Shop → Studio shell → Story Manager / Focus → Settings › Appearance | every slice marked [O2] | Open |
-| O3 | Tre's final visual sign-off on Home v2, plus the story Day drafts and the compact-bar mockup | Home v2 before P1A-14; the story items before P1B-07 | P1A-14, P1B-07, P1B-08, P1B-11 | Open |
+| O3 | Tre's final visual sign-off on Home v2, plus the story Day drafts and the compact-bar mockup | Home v2 before P1A-14; the story items before P1B-07 | P1A-14, P1B-07, P1B-08, P1B-11 | Home v2 accepted 2026-10-12. Story Day drafts and the compact bar stay open |
 
 ---
 
@@ -217,7 +217,7 @@ The columns:
 | P1A-12 | Cover generator: PHP port | P0-09 | — | B cloud / A | In PR #144 | https://github.com/GhostTG/HearthWrite/pull/144 | PHPUnit 12/12 golden match; qa_assets budget PASS; guards PASS | |
 | P1A-13 | Cover delivery and spine kit | P0-10, P1A-07, P1A-12 | D4 | B cloud / B | In PR #153 | https://github.com/GhostTG/HearthWrite/pull/153 | Guards PASS; unit 108/108; ratchet 60; build PASS; Storybook 4/4. T2 / no-cover needs verifier | |
 | P1A-14 | Scene kit layers | P1A-01 | O3 | B Grok Bot or cloud / A | In PR #155 | https://github.com/GhostTG/HearthWrite/pull/155 | Layers + phone scene; qa-budget PASS; reserved rects clear of window, hourglass, lamp shade, firebox. O3 sign-off still open | |
-| P1A-15 | Scene kit render | P1A-02, P1A-14 | — | B cloud / A | Waiting | | | |
+| P1A-15 | Scene kit render | P1A-02, P1A-14 | — | B cloud / A | In PR | | Guards PASS; unit 113/113 (RoomScene 5/5); Storybook 4/4 (12 looks, reserved geometry, flame, flag-off); build PASS; ESLint ratchet 60, new files clean. Home chunk omits the scene. Matrix 390/1440: 20 passed, 36 skipped, 22 failed on the guest QA gate (no admin storage); flag-off boot passed | |
 | P1A-16 | Book-stack prop and SVG fallback | P1A-14 | — | C Grok Bot + B cloud / B | Waiting | | | |
 | P1B-01 | Story legacy-CSS audit | P0-03, P0-16 | — | B cloud / B | Waiting | | | |
 | P1B-02 | Story: shell, palette, hero | P0-12, P1A-02…P1A-11, P1B-01 | — | B cloud / A | Waiting | | | |
