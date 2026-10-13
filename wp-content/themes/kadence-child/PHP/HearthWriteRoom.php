@@ -1586,6 +1586,281 @@ if (!function_exists('hw_room_scene_reserved')) {
     }
 }
 
+if (!function_exists('hw_room_save_data_on')) {
+    /**
+     * True when the request asks for Save-Data.
+     *
+     * @return bool
+     */
+    function hw_room_save_data_on() {
+        if (!isset($_SERVER['HTTP_SAVE_DATA'])) {
+            return false;
+        }
+        return strtolower(trim((string) $_SERVER['HTTP_SAVE_DATA'])) === 'on';
+    }
+}
+
+if (!function_exists('hw_room_bookstack_box')) {
+    /**
+     * Scene-pixel box, or null when a side is missing or out of range.
+     *
+     * @param mixed $row
+     * @return array{x:int,y:int,w:int,h:int}|null
+     */
+    function hw_room_bookstack_box($row) {
+        if (!is_array($row)) {
+            return null;
+        }
+        $box = [];
+        foreach (['x', 'y', 'w', 'h'] as $key) {
+            if (!isset($row[$key]) || is_array($row[$key]) || is_object($row[$key]) || !is_numeric($row[$key])) {
+                return null;
+            }
+            $n = (int) $row[$key];
+            if ((float) $row[$key] !== (float) $n || $n < 0 || $n > 10000) {
+                return null;
+            }
+            $box[$key] = $n;
+        }
+        if ($box['w'] < 1 || $box['h'] < 1) {
+            return null;
+        }
+        return $box;
+    }
+}
+
+if (!function_exists('hw_room_bookstack_record')) {
+    /**
+     * Home book-stack placement from the manifest, or null.
+     *
+     * @return array<string,mixed>|null
+     */
+    function hw_room_bookstack_record() {
+        $path = hw_room_theme_path('assets/room/dist/manifest.json');
+        if ($path === '') {
+            return null;
+        }
+        $raw = file_get_contents($path);
+        $data = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($data) || !isset($data['props']['bookstack']) || !is_array($data['props']['bookstack'])) {
+            return null;
+        }
+        $prop = $data['props']['bookstack'];
+        if (($prop['scene'] ?? '') !== 'home' || ($prop['layer'] ?? '') !== 'desk') {
+            return null;
+        }
+        if (hw_room_bookstack_box($prop['svg'] ?? null) === null) {
+            return null;
+        }
+        $fallback = isset($prop['fallback']) ? (string) $prop['fallback'] : '';
+        if ($fallback !== 'partials/prop-bookstack.svg') {
+            return null;
+        }
+        return $prop;
+    }
+}
+
+if (!function_exists('hw_room_bookstack_attr_url')) {
+    /**
+     * Absolute or root-relative URL safe to put in src or srcset.
+     *
+     * @param string $url
+     * @return string
+     */
+    function hw_room_bookstack_attr_url($url) {
+        $url = trim((string) $url);
+        $absolute = preg_match('#\Ahttps?://[^\s"\'<>]+$#', $url) === 1;
+        $rooted = preg_match('#\A/[^\s"\'<>]+$#', $url) === 1;
+        if (!$absolute && !$rooted) {
+            return '';
+        }
+        if (function_exists('esc_url')) {
+            return (string) esc_url($url);
+        }
+        return $url;
+    }
+}
+
+if (!function_exists('hw_room_dist_url')) {
+    /**
+     * Public URL for a webp or avif under assets/room/dist, or empty.
+     *
+     * @param string $relative
+     * @return string
+     */
+    function hw_room_dist_url($relative) {
+        $relative = ltrim(str_replace('\\', '/', (string) $relative), '/');
+        if ($relative === '' || strpos($relative, '..') !== false) {
+            return '';
+        }
+        if (preg_match('#\A[a-z0-9][a-z0-9./-]*\.(?:webp|avif)\z#', $relative) !== 1) {
+            return '';
+        }
+        if (hw_room_theme_path('assets/room/dist/' . $relative) === '') {
+            return '';
+        }
+        if (!function_exists('get_stylesheet_directory_uri')) {
+            return '';
+        }
+        $base = rtrim((string) get_stylesheet_directory_uri(), '/');
+        if ($base === '') {
+            return '';
+        }
+        return hw_room_bookstack_attr_url($base . '/assets/room/dist/' . $relative);
+    }
+}
+
+if (!function_exists('hw_room_bookstack_raster_urls')) {
+    /**
+     * webp and avif URLs when the manifest raster is present and inside the byte budget.
+     *
+     * @param mixed $raster
+     * @return array{webp:string,avif:string,width:int,height:int,box:array{x:int,y:int,w:int,h:int}}|null
+     */
+    function hw_room_bookstack_raster_urls($raster) {
+        if (!is_array($raster) || hw_room_bookstack_box($raster) === null) {
+            return null;
+        }
+        $width = isset($raster['width']) ? (int) $raster['width'] : 0;
+        $height = isset($raster['height']) ? (int) $raster['height'] : 0;
+        if ($width < 1 || $height < 1 || $width > 640 || $height > 640) {
+            return null;
+        }
+        $webp_rel = isset($raster['webp']) ? (string) $raster['webp'] : '';
+        $webp_path = hw_room_theme_path('assets/room/dist/' . ltrim($webp_rel, '/'));
+        if ($webp_path === '') {
+            return null;
+        }
+        $webp_size = filesize($webp_path);
+        if ($webp_size === false || $webp_size > 40 * 1024) {
+            return null;
+        }
+        $avif_rel = isset($raster['avif']) ? (string) $raster['avif'] : '';
+        $avif_url = '';
+        if ($avif_rel !== '') {
+            $avif_path = hw_room_theme_path('assets/room/dist/' . ltrim($avif_rel, '/'));
+            if ($avif_path === '') {
+                return null;
+            }
+            $avif_size = filesize($avif_path);
+            if ($avif_size === false || $avif_size > 25 * 1024) {
+                return null;
+            }
+            $avif_url = hw_room_dist_url($avif_rel);
+            if ($avif_url === '') {
+                return null;
+            }
+        }
+        $webp_url = hw_room_dist_url($webp_rel);
+        if ($webp_url === '') {
+            return null;
+        }
+        $box = hw_room_bookstack_box($raster);
+        return [
+            'webp' => $webp_url,
+            'avif' => $avif_url,
+            'width' => $width,
+            'height' => $height,
+            'box' => $box,
+        ];
+    }
+}
+
+if (!function_exists('hw_room_bookstack_style')) {
+    /**
+     * Inline placement so the prop sits on the scene without the React stylesheet.
+     *
+     * @param array{x:int,y:int,w:int,h:int} $box
+     * @param int $scene_w
+     * @param int $scene_h
+     * @return string
+     */
+    function hw_room_bookstack_style(array $box, $scene_w, $scene_h) {
+        return 'position:absolute;left:' . hw_room_scene_pct($box['x'], $scene_w)
+            . '%;top:' . hw_room_scene_pct($box['y'], $scene_h)
+            . '%;width:' . hw_room_scene_pct($box['w'], $scene_w)
+            . '%;height:' . hw_room_scene_pct($box['h'], $scene_h)
+            . '%;pointer-events:none';
+    }
+}
+
+if (!function_exists('hw_room_bookstack_html')) {
+    /**
+     * One book stack: a picture when a raster URL is passed, otherwise the SVG fallback.
+     *
+     * The SVG is the path for fx off, fx lite, and Save-Data. Width and height stay
+     * on the image or the SVG so the box does not shift.
+     *
+     * @param array{x:int,y:int,w:int,h:int} $svg_box
+     * @param string                         $svg
+     * @param int                            $scene_w
+     * @param int                            $scene_h
+     * @param array{webp:string,avif:string,width:int,height:int,box:array{x:int,y:int,w:int,h:int}}|null $raster
+     * @return string
+     */
+    function hw_room_bookstack_html(array $svg_box, $svg, $scene_w, $scene_h, $raster) {
+        if ($svg === '' || !hw_room_svg_is_safe($svg)) {
+            return '';
+        }
+        if (is_array($raster)) {
+            $webp = hw_room_bookstack_attr_url($raster['webp']);
+            if ($webp === '') {
+                $raster = null;
+            }
+        }
+        if (is_array($raster)) {
+            $avif = $raster['avif'] === '' ? '' : hw_room_bookstack_attr_url($raster['avif']);
+            $style = hw_room_bookstack_style($raster['box'], $scene_w, $scene_h);
+            $html = '<div class="hw-room-scene__prop" data-hw-prop="bookstack" aria-hidden="true">';
+            $html .= '<picture class="hw-room-scene__prop-raster" style="' . $style . '">';
+            if ($avif !== '') {
+                $html .= '<source type="image/avif" srcset="' . $avif . '">';
+            }
+            $html .= '<img src="' . $webp . '" width="' . (int) $raster['width'] . '" height="' . (int) $raster['height'] . '" alt="" decoding="async" style="display:block;width:100%;height:100%;filter:var(--hw-prop-filter)">';
+            $html .= '</picture>';
+            $html .= '<div class="hw-room-scene__prop-fallback" style="' . hw_room_bookstack_style($svg_box, $scene_w, $scene_h) . '">' . $svg . '</div>';
+            $html .= '</div>';
+            return $html;
+        }
+        $style = hw_room_bookstack_style($svg_box, $scene_w, $scene_h);
+        return '<div class="hw-room-scene__prop hw-room-scene__prop-fallback" data-hw-prop="bookstack" data-hw-prop-kind="svg" aria-hidden="true" style="' . $style . '">' . $svg . '</div>';
+    }
+}
+
+if (!function_exists('hw_room_bookstack_markup')) {
+    /**
+     * Book stack for the home scene, or empty when the desk layer is omitted.
+     *
+     * @param string              $scene
+     * @param array<string,bool>|null $layers
+     * @param int                 $scene_w
+     * @param int                 $scene_h
+     * @return string
+     */
+    function hw_room_bookstack_markup($scene, $layers, $scene_w, $scene_h) {
+        if ($scene !== 'home') {
+            return '';
+        }
+        if (is_array($layers) && !isset($layers['desk'])) {
+            return '';
+        }
+        $prop = hw_room_bookstack_record();
+        if ($prop === null) {
+            return '';
+        }
+        $svg_box = hw_room_bookstack_box($prop['svg']);
+        if ($svg_box === null) {
+            return '';
+        }
+        $svg = hw_room_dist_svg('partials/prop-bookstack.svg');
+        $raster = null;
+        if (hw_room_fx_current() === 'full' && !hw_room_save_data_on()) {
+            $raster = hw_room_bookstack_raster_urls($prop['raster'] ?? null);
+        }
+        return hw_room_bookstack_html($svg_box, $svg, $scene_w, $scene_h, $raster);
+    }
+}
+
 if (!function_exists('hw_room_scene')) {
     /**
      * Echo one built scene inside a fixed aspect box.
@@ -1630,6 +1905,10 @@ if (!function_exists('hw_room_scene')) {
         echo '<div class="hw-room-scene__art" aria-hidden="true">';
         echo $svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built dist SVG, screened by hw_room_svg_is_safe().
         echo '</div>';
+        $books = hw_room_bookstack_markup($slug, $layers, $box['w'], $box['h']);
+        if ($books !== '') {
+            echo $books; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dist SVG or an allowlisted prop URL.
+        }
         $reserved = hw_room_scene_reserved($slug, $opts);
         if ($reserved !== []) {
             echo '<div class="hw-room-scene__slots" aria-hidden="true">';

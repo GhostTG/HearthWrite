@@ -100,6 +100,20 @@ export const Home: Story = {
     const filtered = root.querySelectorAll("[filter], filter");
     await expect(filtered.length).toBeLessThanOrEqual(200);
     await expectClear(root);
+    const prop = root.querySelector("[data-hw-prop='bookstack']");
+    await expect(prop).toBeTruthy();
+    const picture = root.querySelector("picture.hw-room-scene__prop-raster");
+    if (picture) {
+      const img = picture.querySelector("img");
+      await expect(img?.getAttribute("decoding")).toBe("async");
+      await expect(Number(img?.getAttribute("width"))).toBeGreaterThan(0);
+      await expect(Number(img?.getAttribute("height"))).toBeGreaterThan(0);
+    } else {
+      const svg = prop?.querySelector("svg");
+      await expect(svg?.getAttribute("width")).toBe("71");
+      await expect(svg?.getAttribute("height")).toBe("28");
+      await expect(svg?.getAttribute("viewBox")).toBe("1013 606 71 28");
+    }
 
     const html = document.documentElement;
     for (const pack of PACKS) {
@@ -124,6 +138,11 @@ export const Home: Story = {
     for (const fx of ["lite", "off"] as const) {
       html.setAttribute("data-hw-fx", fx);
       await expect(getComputedStyle(flame).animationName).toBe("none");
+      if (picture) {
+        await expect(getComputedStyle(picture).display).toBe("none");
+        const fallback = root.querySelector(".hw-room-scene__prop-fallback");
+        await expect(fallback ? getComputedStyle(fallback).display : "").toBe("block");
+      }
     }
     html.removeAttribute("data-hw-fx");
   },
@@ -140,6 +159,7 @@ export const Phone: Story = {
     const root = canvasElement as HTMLElement;
     await expect(root.querySelector('[data-hw-scene="home-phone"]')).toBeTruthy();
     await expect(root.querySelectorAll(".hw-room-flame").length).toBe(0);
+    await expect(root.querySelector("[data-hw-prop]")).toBeNull();
     await expectClear(root);
   },
 };
@@ -157,6 +177,7 @@ export const Layers: Story = {
     await expect(root.querySelector('[data-hw-layer="window"]')).toBeTruthy();
     await expect(root.querySelector('[data-hw-layer="lamp"]')).toBeNull();
     await expect(root.querySelector('[data-hw-layer="fire"]')).toBeNull();
+    await expect(root.querySelector("[data-hw-prop]")).toBeNull();
     await expect(root.querySelectorAll("[data-hw-reserved]").length).toBe(0);
   },
 };
@@ -172,5 +193,6 @@ export const FlagOff: Story = {
     await expect(canvasElement.querySelectorAll(".hw-room-scene").length).toBe(0);
     await expect(canvasElement.querySelectorAll("svg.hw-scene").length).toBe(0);
     await expect(canvasElement.querySelectorAll("svg[data-hw-defs]").length).toBe(0);
+    await expect(canvasElement.querySelectorAll("[data-hw-prop]").length).toBe(0);
   },
 };

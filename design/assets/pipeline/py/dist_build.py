@@ -6,7 +6,9 @@
   partials/scene-home.svg   desktop room scene (layers, all colour = vars) <- hw_scene.py
   partials/scene-home-phone.svg  390 phone scene, same layer functions
   partials/layer-*.svg   desktop kit layers (wall, floor, window, shelf, fire, desk, lamp, hourglass, dust, foreground)
-  manifest.json          sizes plus reserved / busy text rects
+  partials/prop-bookstack.svg  SVG fallback for the one raster prop (books are not baked into the scene)
+  props/bookstack.webp .avif    copied only when a render is present and inside the raster budget
+  manifest.json          sizes plus reserved / busy text rects and props.bookstack
   covers/<n>.svg         enhanced covers (shelf tier)              <- hw_covers.py + booklib.LIB
   manifest.json          sizes (raw / svgo / gzip), version hash
 then svgo (config: svgo.config.mjs; ids/filters preserved).   usage: python3 dist_build.py [--no-svgo]"""
@@ -21,6 +23,42 @@ def svgo_argv():
     return ['svgo']
 import hw_tokens, hw_filters, hw_covers, hw_marks, hw_scene
 from booklib import LIB
+
+def adopt_bookstack(dist):
+    """Copy the Blender book stack into dist/props when it passes the raster budget. Otherwise SVG only."""
+    src_dir=os.path.join(HERE,'..','build','html','blender')
+    webp=os.path.join(src_dir,'bookstack.webp')
+    if not os.path.isfile(webp):
+        return None
+    bud=json.load(open(os.path.join(HERE,'budgets.json')))['raster-prop']
+    try:
+        from PIL import Image
+    except ImportError:
+        print('bookstack: Pillow missing, SVG only')
+        return None
+    im=Image.open(webp)
+    wbytes=os.path.getsize(webp)
+    if wbytes>bud['webp_kb']*1024 or im.width>bud['max_px_w']:
+        print('bookstack webp over budget (%d B, %d px), SVG only'%(wbytes,im.width))
+        return None
+    avif=os.path.join(src_dir,'bookstack.avif')
+    abytes=os.path.getsize(avif) if os.path.isfile(avif) else 0
+    if os.path.isfile(avif) and abytes>bud['avif_kb']*1024:
+        print('bookstack avif over budget (%d B), SVG only'%abytes)
+        return None
+    if wbytes+abytes>bud['max_total_kb']*1024:
+        print('bookstack raster total over budget, SVG only')
+        return None
+    out=os.path.join(dist,'props')
+    os.makedirs(out,exist_ok=True)
+    shutil.copyfile(webp,os.path.join(out,'bookstack.webp'))
+    rel_avif=''
+    if os.path.isfile(avif):
+        shutil.copyfile(avif,os.path.join(out,'bookstack.avif'))
+        rel_avif='props/bookstack.avif'
+    box=hw_scene.BOOKSTACK_RASTER
+    return {'webp':'props/bookstack.webp','avif':rel_avif,'x':box['x'],'y':box['y'],'w':box['w'],'h':box['h'],'width':int(im.width),'height':int(im.height)}
+
 for d in ('partials','covers'): os.makedirs(os.path.join(DIST,d),exist_ok=True)
 def w(rel,s): open(os.path.join(DIST,rel),'w').write(s); return rel
 files=[]
@@ -30,10 +68,12 @@ for paper_name, paper_svg in hw_filters.paper_partials():
     rel=f'partials/{paper_name}.svg'; w(rel, paper_svg); files.append(rel)
 for mark_name, mark_svg in hw_marks.mark_partials():
     rel=f'partials/{mark_name}.svg'; w(rel, mark_svg); files.append(rel)
-scene,_=hw_scene.desktop_scene(props='svg'); w('partials/scene-home.svg',scene); files.append('partials/scene-home.svg')
+scene,_=hw_scene.desktop_scene(props='slot'); w('partials/scene-home.svg',scene); files.append('partials/scene-home.svg')
 w('partials/scene-home-phone.svg',hw_scene.phone_scene()); files.append('partials/scene-home-phone.svg')
 for layer_name, layer_svg in hw_scene.layer_partials():
     rel=f'partials/layer-{layer_name}.svg'; w(rel, layer_svg); files.append(rel)
+prop_svg,_box=hw_scene.prop_bookstack_svg(); w('partials/prop-bookstack.svg',prop_svg); files.append('partials/prop-bookstack.svg')
+bookstack_raster=adopt_bookstack(DIST)
 for i,(k,t,a,p) in enumerate(LIB):
     slug=re.sub(r'[^a-z0-9]+','-',t.lower().replace('|',' ')).strip('-')
     w(f'covers/{i:02d}-{k}-{slug}.svg',hw_covers.enhanced(k,f'c{i:02d}',t,a,p,tier='shelf')); files.append(f'covers/{i:02d}-{k}-{slug}.svg')
@@ -47,7 +87,7 @@ if '--no-svgo' not in sys.argv:
         if r.returncode: print('svgo failed',f,r.stderr[:200]); continue
         opt[f]=os.path.getsize(dst)
 man={'version':hashlib.sha1(b''.join(open(os.path.join(DIST,f),'rb').read() for f in sorted(files))).hexdigest()[:10],'files':{},
-     'reserved':hw_scene.RESERVED,'busy':hw_scene.BUSY}
+     'reserved':hw_scene.RESERVED,'busy':hw_scene.BUSY,'props':hw_scene.bookstack_manifest(bookstack_raster)}
 for f in files:
     m=os.path.join(DIST,f.replace('.svg','.min.svg')); data=open(m if os.path.exists(m) else os.path.join(DIST,f),'rb').read()
     man['files'][f]={'raw':raw[f],'svgo':opt.get(f),'gzip':len(gzip.compress(data,9))}

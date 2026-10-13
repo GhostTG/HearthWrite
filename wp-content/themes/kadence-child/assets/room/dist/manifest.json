@@ -1,5 +1,5 @@
 {
- "version": "8bee777bf4",
+ "version": "18ac515094",
  "files": {
   "hw-defs.svg": {
    "raw": 9553,
@@ -7,9 +7,9 @@
    "gzip": 1728
   },
   "partials/layer-desk.svg": {
-   "raw": 9425,
+   "raw": 7148,
    "svgo": null,
-   "gzip": 1497
+   "gzip": 1236
   },
   "partials/layer-dust.svg": {
    "raw": 7691,
@@ -107,9 +107,14 @@
    "gzip": 9986
   },
   "partials/scene-home.svg": {
-   "raw": 357775,
+   "raw": 355498,
    "svgo": null,
-   "gzip": 33190
+   "gzip": 32942
+  },
+  "partials/prop-bookstack.svg": {
+   "raw": 2435,
+   "svgo": null,
+   "gzip": 477
   }
  },
  "reserved": {
@@ -235,5 +240,19 @@
     "h": 70
    }
   ]
+ },
+ "props": {
+  "bookstack": {
+   "scene": "home",
+   "layer": "desk",
+   "fallback": "partials/prop-bookstack.svg",
+   "svg": {
+    "x": 1013,
+    "y": 606,
+    "w": 71,
+    "h": 28
+   },
+   "raster": null
+  }
  }
 }

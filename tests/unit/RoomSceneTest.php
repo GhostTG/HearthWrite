@@ -14,6 +14,7 @@ final class RoomSceneTest extends HearthwriteUnitTestCase {
 
     protected function tear_down() {
         $_GET = [];
+        unset($_SERVER['HTTP_SAVE_DATA']);
         if (function_exists('hw_room_reset_request_cache')) {
             hw_room_reset_request_cache();
         }
@@ -43,6 +44,13 @@ final class RoomSceneTest extends HearthwriteUnitTestCase {
         $this->assertSame(0, substr_count($html, '<script'));
         $this->assertLessThanOrEqual(200, substr_count($html, 'filter='));
         $this->assertReservedClear($html);
+        $this->assertSame(1, substr_count($html, 'data-hw-prop="bookstack"'));
+        $this->assertSame(1, substr_count($html, 'data-hw-prop-kind="svg"'));
+        $this->assertStringContainsString('viewBox="1013 606 71 28"', $html);
+        $this->assertStringContainsString('width="71"', $html);
+        $this->assertStringContainsString('height="28"', $html);
+        $this->assertStringNotContainsString('<picture', $html);
+        $this->assertStringNotContainsString('<img', $html);
     }
 
     public function test_phone_scene_uses_the_phone_box(): void {
@@ -55,6 +63,7 @@ final class RoomSceneTest extends HearthwriteUnitTestCase {
         $this->assertStringContainsString('style="aspect-ratio:390 / 844"', $html);
         $this->assertSame(0, substr_count($html, 'hw-room-flame'));
         $this->assertStringContainsString('data-hw-reserved="greet"', $html);
+        $this->assertStringNotContainsString('data-hw-prop', $html);
     }
 
     public function test_unknown_scene_and_unsafe_class_stay_quiet(): void {
@@ -78,6 +87,70 @@ final class RoomSceneTest extends HearthwriteUnitTestCase {
         $this->assertSame(0, substr_count($html, 'data-hw-layer="lamp"'));
         $this->assertSame(0, substr_count($html, 'data-hw-layer="fire"'));
         $this->assertSame(0, substr_count($html, 'data-hw-reserved'));
+        $this->assertStringNotContainsString('data-hw-prop', $html);
+    }
+
+    public function test_fx_off_and_save_data_use_the_svg_fallback(): void {
+        $this->boot(true);
+        $_GET['hw_fx'] = 'off';
+        ob_start();
+        hw_room_scene('home');
+        $off = (string) ob_get_clean();
+        $this->assertStringContainsString('data-hw-prop-kind="svg"', $off);
+        $this->assertStringNotContainsString('<picture', $off);
+
+        $_GET['hw_fx'] = 'full';
+        $_SERVER['HTTP_SAVE_DATA'] = 'on';
+        ob_start();
+        hw_room_scene('home');
+        $saved = (string) ob_get_clean();
+        $this->assertStringContainsString('data-hw-prop-kind="svg"', $saved);
+        $this->assertStringNotContainsString('<img', $saved);
+    }
+
+    public function test_picture_has_explicit_size_and_async_decoding(): void {
+        Monkey\Functions\when('esc_url')->returnArg(1);
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="1013 606 71 28" width="71" height="28" aria-hidden="true"></svg>';
+        $html = hw_room_bookstack_html(
+            ['x' => 1013, 'y' => 606, 'w' => 71, 'h' => 28],
+            $svg,
+            1440,
+            900,
+            [
+                'webp' => 'https://example.test/bookstack.webp',
+                'avif' => 'https://example.test/bookstack.avif',
+                'width' => 320,
+                'height' => 160,
+                'box' => ['x' => 1008, 'y' => 597, 'w' => 84, 'h' => 41],
+            ]
+        );
+        $this->assertStringContainsString('<picture class="hw-room-scene__prop-raster"', $html);
+        $this->assertStringContainsString('type="image/avif"', $html);
+        $this->assertStringContainsString('srcset="https://example.test/bookstack.avif"', $html);
+        $this->assertStringContainsString('src="https://example.test/bookstack.webp"', $html);
+        $this->assertStringContainsString('width="320"', $html);
+        $this->assertStringContainsString('height="160"', $html);
+        $this->assertStringContainsString('decoding="async"', $html);
+        $this->assertStringContainsString('hw-room-scene__prop-fallback', $html);
+        $this->assertStringContainsString('viewBox="1013 606 71 28"', $html);
+        $this->assertStringNotContainsString('<script', $html);
+
+        $fallback = hw_room_bookstack_html(
+            ['x' => 1013, 'y' => 606, 'w' => 71, 'h' => 28],
+            $svg,
+            1440,
+            900,
+            [
+                'webp' => 'javascript:alert(1)',
+                'avif' => '',
+                'width' => 320,
+                'height' => 160,
+                'box' => ['x' => 1008, 'y' => 597, 'w' => 84, 'h' => 41],
+            ]
+        );
+        $this->assertStringNotContainsString('<picture', $fallback);
+        $this->assertStringContainsString('data-hw-prop-kind="svg"', $fallback);
+        $this->assertStringNotContainsString('javascript:', $fallback);
     }
 
     /**
@@ -129,5 +202,6 @@ final class RoomSceneTest extends HearthwriteUnitTestCase {
         );
         Monkey\Functions\when('wp_cache_get')->justReturn(false);
         Monkey\Functions\when('wp_cache_set')->justReturn(true);
+        Monkey\Functions\when('esc_url')->returnArg(1);
     }
 }

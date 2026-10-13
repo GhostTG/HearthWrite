@@ -60,3 +60,48 @@ html[data-hw-room="1"] .hw-room-scene__slots {
     animation: hw-room-flicker 3.2s ease-in-out infinite alternate;
   }
 }
+
+/* Book stack. The raster picture sits on the desk. fx off, fx lite, Save-Data,
+   and reduced transparency use the inline SVG instead. */
+html[data-hw-room="1"] .hw-room-scene__prop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-scene__prop-raster,
+html[data-hw-room="1"] .hw-room-scene__prop-fallback {
+  position: absolute;
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-scene__prop-raster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: var(--hw-prop-filter);
+}
+
+html[data-hw-room="1"] .hw-room-scene__prop:has(.hw-room-scene__prop-raster) .hw-room-scene__prop-fallback {
+  display: none;
+}
+
+html[data-hw-room="1"][data-hw-fx="off"] .hw-room-scene__prop-raster,
+html[data-hw-room="1"][data-hw-fx="lite"] .hw-room-scene__prop-raster {
+  display: none;
+}
+
+html[data-hw-room="1"][data-hw-fx="off"] .hw-room-scene__prop-fallback,
+html[data-hw-room="1"][data-hw-fx="lite"] .hw-room-scene__prop-fallback {
+  display: block;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-reduced-data: reduce) {
+  html[data-hw-room="1"] .hw-room-scene__prop-raster {
+    display: none;
+  }
+
+  html[data-hw-room="1"] .hw-room-scene__prop-fallback {
+    display: block;
+  }
+}
