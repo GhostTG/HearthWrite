@@ -3,7 +3,10 @@
   hw-defs.svg            shared filter/gradient library (sprite)  <- hw_filters.py
   partials/paper-*.svg   note, ticket, tag (text stays HTML)       <- hw_filters.paper_partials()
   partials/mark-*.svg    Set 4b tint-only marks, 64 px             <- hw_marks.mark_partials()
-  partials/scene-home.svg   desktop room scene (all colour = vars) <- hw_scene.py
+  partials/scene-home.svg   desktop room scene (layers, all colour = vars) <- hw_scene.py
+  partials/scene-home-phone.svg  390 phone scene, same layer functions
+  partials/layer-*.svg   desktop kit layers (wall, floor, window, shelf, fire, desk, lamp, hourglass, dust, foreground)
+  manifest.json          sizes plus reserved / busy text rects
   covers/<n>.svg         enhanced covers (shelf tier)              <- hw_covers.py + booklib.LIB
   manifest.json          sizes (raw / svgo / gzip), version hash
 then svgo (config: svgo.config.mjs; ids/filters preserved).   usage: python3 dist_build.py [--no-svgo]"""
@@ -28,6 +31,9 @@ for paper_name, paper_svg in hw_filters.paper_partials():
 for mark_name, mark_svg in hw_marks.mark_partials():
     rel=f'partials/{mark_name}.svg'; w(rel, mark_svg); files.append(rel)
 scene,_=hw_scene.desktop_scene(props='svg'); w('partials/scene-home.svg',scene); files.append('partials/scene-home.svg')
+w('partials/scene-home-phone.svg',hw_scene.phone_scene()); files.append('partials/scene-home-phone.svg')
+for layer_name, layer_svg in hw_scene.layer_partials():
+    rel=f'partials/layer-{layer_name}.svg'; w(rel, layer_svg); files.append(rel)
 for i,(k,t,a,p) in enumerate(LIB):
     slug=re.sub(r'[^a-z0-9]+','-',t.lower().replace('|',' ')).strip('-')
     w(f'covers/{i:02d}-{k}-{slug}.svg',hw_covers.enhanced(k,f'c{i:02d}',t,a,p,tier='shelf')); files.append(f'covers/{i:02d}-{k}-{slug}.svg')
@@ -40,7 +46,8 @@ if '--no-svgo' not in sys.argv:
         r=subprocess.run(cmd,capture_output=True,text=True,shell=(os.name=='nt'))
         if r.returncode: print('svgo failed',f,r.stderr[:200]); continue
         opt[f]=os.path.getsize(dst)
-man={'version':hashlib.sha1(b''.join(open(os.path.join(DIST,f),'rb').read() for f in sorted(files))).hexdigest()[:10],'files':{}}
+man={'version':hashlib.sha1(b''.join(open(os.path.join(DIST,f),'rb').read() for f in sorted(files))).hexdigest()[:10],'files':{},
+     'reserved':hw_scene.RESERVED,'busy':hw_scene.BUSY}
 for f in files:
     m=os.path.join(DIST,f.replace('.svg','.min.svg')); data=open(m if os.path.exists(m) else os.path.join(DIST,f),'rb').read()
     man['files'][f]={'raw':raw[f],'svgo':opt.get(f),'gzip':len(gzip.compress(data,9))}

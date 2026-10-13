@@ -256,9 +256,9 @@ Gate: no page PR may consume an asset set that is not `Built + QA green + Tre-ap
 ### Set 3 — Home scene *(R3 + S1.9 scene kit; ~1–1.5 weeks)*
 - [x] Prototype built and QA-green: `scene-home.svg` (31.9 KB gzip), tokens for 12 renders, 1 Blender prop (book stack; hourglass is SVG) (this doc's mockups)
 - [ ] Tre signs off Home v2 Day/Dusk/Night + pack proof (this deliverable) (Blender book stack approved, hourglass dropped: Tre Oct 11)
-- [ ] Split the scene into reusable **kit layers**: wall, window+sky, fireplace, bookcase, desk, floor, lamp, hourglass, incense, corner plant on stand, dust (so Login/Library/Prompt reuse them)
+- [x] Split the scene into reusable **kit layers**: wall, floor, window+shaft, shelf, fire, desk, lamp, hourglass, dust, foreground (P1A-14). Incense and the corner plant stay inside the hourglass and foreground layers. Login/Library/Prompt call the same functions with their own geometry.
 - [ ] Perf pass (decided): shelf rows 2–3 render lazily (`content-visibility`) with the cheaper `thumb`/`shelf` cover tier; measure, filter budget ≤ 160 on real devices
-- [ ] Phone scene (390) built from the same layers (not a crop)
+- [x] Phone scene (390) built from the same layers (not a crop) (P1A-14, `scene-home-phone.svg`)
 - **Exit:** 12 renders (3 times × 4 packs) pass contrast ≥ 4.5:1; reduced-motion fallback; Tre smoke.
 
 ### Set 4 — Per-page atmosphere assets, by atmosphere level *(only after Sets 1–3)*

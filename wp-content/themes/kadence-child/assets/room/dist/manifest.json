@@ -1,25 +1,60 @@
 {
- "version": "2a71a6e646",
+ "version": "8bee777bf4",
  "files": {
   "hw-defs.svg": {
    "raw": 9553,
    "svgo": null,
    "gzip": 1728
   },
-  "partials/paper-note.svg": {
-   "raw": 666,
+  "partials/layer-desk.svg": {
+   "raw": 9425,
    "svgo": null,
-   "gzip": 348
+   "gzip": 1497
   },
-  "partials/paper-tag.svg": {
-   "raw": 444,
+  "partials/layer-dust.svg": {
+   "raw": 7691,
    "svgo": null,
-   "gzip": 284
+   "gzip": 1114
   },
-  "partials/paper-ticket.svg": {
-   "raw": 737,
+  "partials/layer-fire.svg": {
+   "raw": 39691,
    "svgo": null,
-   "gzip": 352
+   "gzip": 5245
+  },
+  "partials/layer-floor.svg": {
+   "raw": 4838,
+   "svgo": null,
+   "gzip": 1039
+  },
+  "partials/layer-foreground.svg": {
+   "raw": 7058,
+   "svgo": null,
+   "gzip": 1320
+  },
+  "partials/layer-hourglass.svg": {
+   "raw": 9211,
+   "svgo": null,
+   "gzip": 1525
+  },
+  "partials/layer-lamp.svg": {
+   "raw": 5976,
+   "svgo": null,
+   "gzip": 1310
+  },
+  "partials/layer-shelf.svg": {
+   "raw": 263296,
+   "svgo": null,
+   "gzip": 20724
+  },
+  "partials/layer-wall.svg": {
+   "raw": 1278,
+   "svgo": null,
+   "gzip": 568
+  },
+  "partials/layer-window.svg": {
+   "raw": 11228,
+   "svgo": null,
+   "gzip": 2206
   },
   "partials/mark-desk.svg": {
    "raw": 425,
@@ -50,6 +85,155 @@
    "raw": 378,
    "svgo": null,
    "gzip": 258
+  },
+  "partials/paper-note.svg": {
+   "raw": 666,
+   "svgo": null,
+   "gzip": 348
+  },
+  "partials/paper-tag.svg": {
+   "raw": 444,
+   "svgo": null,
+   "gzip": 284
+  },
+  "partials/paper-ticket.svg": {
+   "raw": 737,
+   "svgo": null,
+   "gzip": 352
+  },
+  "partials/scene-home-phone.svg": {
+   "raw": 90084,
+   "svgo": null,
+   "gzip": 9986
+  },
+  "partials/scene-home.svg": {
+   "raw": 357775,
+   "svgo": null,
+   "gzip": 33190
   }
+ },
+ "reserved": {
+  "scene-home": [
+   {
+    "id": "nav",
+    "x": 40,
+    "y": 20,
+    "w": 1360,
+    "h": 62
+   },
+   {
+    "id": "greet",
+    "x": 62,
+    "y": 116,
+    "w": 470,
+    "h": 150
+   },
+   {
+    "id": "prompt",
+    "x": 898,
+    "y": 118,
+    "w": 232,
+    "h": 220
+   },
+   {
+    "id": "plaque",
+    "x": 508,
+    "y": 700,
+    "w": 580,
+    "h": 134
+   },
+   {
+    "id": "streak",
+    "x": 62,
+    "y": 778,
+    "w": 330,
+    "h": 100
+   }
+  ],
+  "scene-home-phone": [
+   {
+    "id": "nav",
+    "x": 14,
+    "y": 12,
+    "w": 362,
+    "h": 50
+   },
+   {
+    "id": "greet",
+    "x": 22,
+    "y": 92,
+    "w": 300,
+    "h": 120
+   },
+   {
+    "id": "streak",
+    "x": 22,
+    "y": 222,
+    "w": 250,
+    "h": 90
+   },
+   {
+    "id": "plaque",
+    "x": 14,
+    "y": 690,
+    "w": 362,
+    "h": 118
+   }
+  ]
+ },
+ "busy": {
+  "scene-home": [
+   {
+    "id": "window",
+    "x": 1146,
+    "y": 150,
+    "w": 236,
+    "h": 425
+   },
+   {
+    "id": "hourglass",
+    "x": 1150,
+    "y": 472,
+    "w": 92,
+    "h": 124
+   },
+   {
+    "id": "lamp",
+    "x": 864,
+    "y": 434,
+    "w": 120,
+    "h": 100
+   },
+   {
+    "id": "fire",
+    "x": 129,
+    "y": 419,
+    "w": 202,
+    "h": 341
+   }
+  ],
+  "scene-home-phone": [
+   {
+    "id": "window",
+    "x": 208,
+    "y": 330,
+    "w": 164,
+    "h": 210
+   },
+   {
+    "id": "hourglass",
+    "x": 215,
+    "y": 467,
+    "w": 66,
+    "h": 88
+   },
+   {
+    "id": "lamp",
+    "x": 228,
+    "y": 472,
+    "w": 70,
+    "h": 70
+   }
+  ]
  }
 }
