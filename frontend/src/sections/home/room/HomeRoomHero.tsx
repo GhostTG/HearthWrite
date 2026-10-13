@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { Button } from "../../../primitives/Button";
 import { hwBootUrl } from "../../../lib/siteHref";
 import { usePhone } from "../../../phone";
@@ -9,28 +8,6 @@ import { bindHomeRoomHero, type HomeRoomHeroProps } from "./homeRoomRegistry";
 import "./home-room.css";
 
 const { RoomScene } = await import("../../../visual/room/RoomScene");
-
-type Box = { w: number; h: number };
-type Rect = { x: number; y: number; w: number; h: number };
-
-/** Manifest `reserved` for scene-home (1440×900), plus the mockup desk book. */
-const DESK: Box = { w: 1440, h: 900 };
-const DESK_RECT = {
-  greet: { x: 62, y: 116, w: 470, h: 150 },
-  prompt: { x: 898, y: 118, w: 232, h: 220 },
-  plaque: { x: 508, y: 700, w: 580, h: 134 },
-  streak: { x: 62, y: 778, w: 330, h: 100 },
-  book: { x: 566, y: 394, w: 158, h: 246 },
-} as const;
-
-/** Manifest `reserved` for scene-home-phone (390×844). No prompt rect. */
-const PHONE: Box = { w: 390, h: 844 };
-const PHONE_RECT = {
-  greet: { x: 22, y: 92, w: 300, h: 120 },
-  streak: { x: 22, y: 222, w: 250, h: 90 },
-  plaque: { x: 14, y: 690, w: 362, h: 118 },
-  book: { x: 44, y: 300, w: 112, h: 174 },
-} as const;
 
 const GREETING = {
   day: {
@@ -56,15 +33,6 @@ function sceneTime(): keyof typeof GREETING {
   return "dusk";
 }
 
-function slotStyle(rect: Rect, box: Box): CSSProperties {
-  return {
-    left: `${(rect.x / box.w) * 100}%`,
-    top: `${(rect.y / box.h) * 100}%`,
-    width: `${(rect.w / box.w) * 100}%`,
-    height: `${(rect.h / box.h) * 100}%`,
-  };
-}
-
 /** A real in-progress story. Featured slides are not a stand-in book. */
 function continueOnDesk(items: ContinueDTO[], one?: ContinueDTO | null): ContinueDTO | null {
   const queue = items.length ? items : one ? [one] : [];
@@ -83,11 +51,9 @@ function weekMarks(ritual: ReadingRitualDTO | null | undefined, days: number): n
 
 function PromptNote({
   prompt,
-  style,
   flow = false,
 }: {
   prompt: PromptDTO;
-  style?: CSSProperties;
   flow?: boolean;
 }) {
   const title = prompt.has_active && prompt.title?.trim() ? prompt.title.trim() : "This week's invitation";
@@ -98,7 +64,6 @@ function PromptNote({
   return (
     <aside
       className={`hw-home-room__prompt${flow ? " hw-home-room__prompt--flow" : ""}`}
-      style={style}
       aria-label="Weekly prompt"
       data-hw-reserved={flow ? undefined : "prompt"}
     >
@@ -124,8 +89,6 @@ export function HomeRoomHero({
   const book = continueOnDesk(continueItems, continueOne);
   const days = ritual?.streak_days ?? 0;
   const marks = weekMarks(ritual, days);
-  const box = phone ? PHONE : DESK;
-  const rect = phone ? PHONE_RECT : DESK_RECT;
   const streakLabel = days <= 0 ? "Light a coal tonight" : days === 1 ? "1-night streak" : `${days}-night streak`;
   const sub = book ? (phone ? greet.phone : greet.sub) : "The desk is clear.";
 
@@ -139,13 +102,13 @@ export function HomeRoomHero({
       <div className="hw-home-room__stage">
         <RoomScene scene={phone ? "home-phone" : "home"} />
         <div className="hw-home-room__layer">
-          <div className="hw-home-room__greet" style={slotStyle(rect.greet, box)} data-hw-reserved="greet">
+          <div className="hw-home-room__greet" data-hw-reserved="greet">
             <h1 className="hw-home-room__greet-title">{greet.title}</h1>
             <p className="hw-home-room__greet-sub">{sub}</p>
           </div>
 
           {book ? (
-            <div className="hw-home-room__book" style={slotStyle(rect.book, box)}>
+            <div className="hw-home-room__book">
               <StoryCover
                 href={book.url || "#"}
                 title={book.title}
@@ -162,7 +125,6 @@ export function HomeRoomHero({
           {book ? (
             <div
               className="hw-home-room__plaque hw-home-room__glass"
-              style={slotStyle(rect.plaque, box)}
               data-hw-reserved="plaque"
             >
               <div className="hw-home-room__plaque-copy">
@@ -190,7 +152,6 @@ export function HomeRoomHero({
 
           <div
             className="hw-home-room__streak hw-home-room__glass"
-            style={slotStyle(rect.streak, box)}
             data-hw-reserved="streak"
           >
             <div className="hw-home-room__streak-row">
@@ -205,7 +166,7 @@ export function HomeRoomHero({
             {days > 0 ? <p className="hw-home-room__streak-cap">Light a coal tonight</p> : null}
           </div>
 
-          {phone ? null : <PromptNote prompt={prompt} style={slotStyle(DESK_RECT.prompt, DESK)} />}
+          {phone ? null : <PromptNote prompt={prompt} />}
         </div>
         <div className="hw-home-room__fade" aria-hidden="true" />
       </div>

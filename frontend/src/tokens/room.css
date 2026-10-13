@@ -67,13 +67,15 @@ html[data-hw-room="1"] .hw-pg-swatch[data-hw-theme="ember"][data-hw-scheme="ligh
   --hw-pg-focus: var(--hw-pg-accent);
 }
 
+/* Ember Dark matches origin/main ThemePacks: bg, flame-light tint, accent-strong, cta ink, cream text.
+   Not the Room amber highlight or the extra brown page. */
 html[data-hw-room="1"][data-hw-theme="ember"][data-hw-scheme="dark"],
 html[data-hw-room="1"] .hw-pg-swatch[data-hw-theme="ember"][data-hw-scheme="dark"] {
-  --hw-pg-bg: #150d0a; --hw-pg-bg-rgb: 21, 13, 10;
-  --hw-pg-tint: #f2b45a; --hw-pg-tint-rgb: 242, 180, 90;
-  --hw-pg-accent: #f2b45a; --hw-pg-accent-rgb: 242, 180, 90;
-  --hw-pg-on-accent: #2a1608; --hw-pg-on-accent-rgb: 42, 22, 8;
-  --hw-pg-text: #f3e8d2; --hw-pg-text-rgb: 243, 232, 210;
+  --hw-pg-bg: #1f140f; --hw-pg-bg-rgb: 31, 20, 15;
+  --hw-pg-tint: #c9724f; --hw-pg-tint-rgb: 201, 114, 79;
+  --hw-pg-accent: #e7b08a; --hw-pg-accent-rgb: 231, 176, 138;
+  --hw-pg-on-accent: #1a0f08; --hw-pg-on-accent-rgb: 26, 15, 8;
+  --hw-pg-text: #fff4e8; --hw-pg-text-rgb: 255, 244, 232;
   --hw-pg-muted: rgba(var(--hw-pg-text-rgb), 0.66);
   --hw-pg-faint: rgba(var(--hw-pg-text-rgb), 0.58);
   --hw-pg-ghost: rgba(var(--hw-pg-text-rgb), 0.32);

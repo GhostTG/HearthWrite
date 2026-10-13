@@ -64,25 +64,18 @@ async function waitFor(root: HTMLElement, selector: string) {
   return null;
 }
 
-function boxText(el: HTMLElement) {
-  const r = el.getBoundingClientRect();
-  return `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`;
-}
-
-function boxesAlign(root: HTMLElement, id: string) {
-  const slot = root.querySelector(`.hw-room-scene__slot[data-hw-reserved="${id}"]`);
-  const copy = root.querySelector(`.hw-home-room__layer [data-hw-reserved="${id}"]`);
-  if (!(slot instanceof HTMLElement) || !(copy instanceof HTMLElement)) return `missing ${id}`;
-  const a = slot.getBoundingClientRect();
-  const b = copy.getBoundingClientRect();
-  const ok =
-    a.width >= 8 &&
-    a.height >= 8 &&
-    Math.abs(a.left - b.left) < 3 &&
-    Math.abs(a.top - b.top) < 3 &&
-    Math.abs(a.width - b.width) < 3 &&
-    Math.abs(a.height - b.height) < 3;
-  return ok ? "ok" : `${id} slot ${boxText(slot)} copy ${boxText(copy)}`;
+function heroFits(root: HTMLElement) {
+  const stage = root.querySelector(".hw-home-room__stage");
+  if (!(stage instanceof HTMLElement)) return "missing stage";
+  const box = stage.getBoundingClientRect();
+  if (box.height <= 0) return "stage has no height";
+  if (box.height > window.innerHeight * 0.5) return `stage ${Math.round(box.height)} > half viewport`;
+  const button = stage.querySelector(".hw-home-room__plaque a, .hw-home-room__plaque button");
+  if (!(button instanceof HTMLElement)) return "missing continue button";
+  const hit = button.getBoundingClientRect();
+  if (hit.height < 16) return "continue button has no height";
+  if (hit.top < box.top - 1 || hit.bottom > box.bottom + 1) return "continue button is clipped";
+  return "ok";
 }
 
 export const FlagOff: Story = {
@@ -102,11 +95,11 @@ export const SceneHero: Story = {
     await expect(canvasElement.querySelector(".hw-evening-desk")).toBeNull();
     await expect(canvasElement.textContent?.includes("Echoes of the Shifting City")).toBe(true);
     await expect(canvasElement.textContent?.includes("The Lantern Road")).toBe(false);
-    await expect(boxesAlign(canvasElement, "greet")).toBe("ok");
-    await expect(boxesAlign(canvasElement, "streak")).toBe("ok");
-    const plaque = canvasElement.querySelector(".hw-home-room__plaque");
-    await expect(plaque).toBeTruthy();
-    await expect(boxesAlign(canvasElement, "plaque")).toBe("ok");
+    await expect(canvasElement.querySelector("[data-hw-reserved='greet']")).toBeTruthy();
+    await expect(canvasElement.querySelector("[data-hw-reserved='streak']")).toBeTruthy();
+    await expect(canvasElement.querySelector(".hw-home-room__plaque")).toBeTruthy();
+    await expect(heroFits(canvasElement)).toBe("ok");
+    await expect(canvasElement.querySelector(".hw-home-popular .hw-card-vessel-slot")).toBeNull();
     const nodes = canvasElement.querySelectorAll("*").length;
     let filtered = 0;
     canvasElement.querySelectorAll("*").forEach((el) => {
@@ -129,6 +122,6 @@ export const EmptyDesk: Story = {
     await expect(canvasElement.querySelector(".hw-home-room__plaque")).toBeNull();
     await expect(canvasElement.querySelector("[data-hw-section='home.evening-desk']")).toBeNull();
     await expect(canvasElement.textContent).toContain("The desk is clear.");
-    await expect(boxesAlign(canvasElement, "greet")).toBe("ok");
+    await expect(canvasElement.querySelector("[data-hw-reserved='greet']")).toBeTruthy();
   },
 };

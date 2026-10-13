@@ -96,7 +96,7 @@ body.hw-homepage-react-shell:not(.hw-room) .hw-home-react-shell {
 }
 
 body.hw-homepage-react-shell.hw-room {
-  background: var(--hw-room-page);
-  background-color: var(--hw-room-page);
-  color: var(--hw-room-ink);
+  background: var(--hw-canvas-bg, var(--hw-bg));
+  background-color: var(--hw-bg);
+  color: var(--hw-text);
 }
