@@ -1,0 +1,270 @@
+/* Home scene hero. Colour is --hw-room-* and --hw-pg-* only.
+   Loaded by a flag-gated dynamic import. Selectors still require the flag. */
+
+html[data-hw-room="1"] .hw-home-app--room {
+  padding: 0 0 var(--hw-space-3xl);
+  background: var(--hw-room-page);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-home-app__stage {
+  padding-inline: clamp(0.55rem, 1.2vw, 1rem);
+}
+
+/* Legacy first-view grid clips the desk and stacks cards over the hero.
+   Under the Room the scene is the first view; that grid must not cover it. */
+html[data-hw-room="1"] .hw-home-app--room .hw-evening-desk {
+  display: none;
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-home-first-view {
+  display: block;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+html[data-hw-room="1"] .hw-home-room {
+  align-self: stretch;
+  width: 100%;
+}
+
+html[data-hw-room="1"] .hw-home-room__stage {
+  position: relative;
+  width: 100%;
+}
+
+html[data-hw-room="1"] .hw-home-room__layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-home-room__fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: 16%;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, var(--hw-room-wall-b));
+}
+
+html[data-hw-room="1"] .hw-home-room__greet,
+html[data-hw-room="1"] .hw-home-room__prompt,
+html[data-hw-room="1"] .hw-home-room__book,
+html[data-hw-room="1"] .hw-home-room__plaque,
+html[data-hw-room="1"] .hw-home-room__streak {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+html[data-hw-room="1"] .hw-home-room__greet-title,
+html[data-hw-room="1"] .hw-home-room__plaque-title,
+html[data-hw-room="1"] .hw-home-room__prompt-title,
+html[data-hw-room="1"] .hw-home-room__streak-label {
+  margin: 0;
+  font-family: var(--hw-pg-font-display);
+  font-weight: 600;
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-home-room__greet-title {
+  font-size: var(--hw-type-hero);
+  line-height: var(--hw-pg-leading-display);
+  letter-spacing: -0.012em;
+}
+
+html[data-hw-room="1"] .hw-home-room__greet-sub,
+html[data-hw-room="1"] .hw-home-room__plaque-chapter,
+html[data-hw-room="1"] .hw-home-room__prompt-detail,
+html[data-hw-room="1"] .hw-home-room__streak-cap {
+  margin: 0.35rem 0 0;
+  font-family: var(--hw-pg-font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: var(--hw-pg-type-body);
+  line-height: 1.25;
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-home-room__kicker {
+  margin: 0;
+  font-family: var(--hw-pg-font-ui);
+  font-size: var(--hw-pg-type-kicker);
+  font-weight: 600;
+  letter-spacing: var(--hw-pg-tracking-kicker);
+  text-transform: uppercase;
+  color: var(--hw-room-accent);
+}
+
+html[data-hw-room="1"] .hw-home-room__glass {
+  border-radius: 1.125rem;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--hw-room-wall-a) calc(var(--hw-glass-a) * 100%), transparent),
+    color-mix(in srgb, var(--hw-room-wall-b) calc(var(--hw-glass-b) * 100%), transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--hw-room-wood-hi) 22%, transparent),
+    0 1rem 2rem color-mix(in srgb, var(--hw-room-near) 28%, transparent);
+  backdrop-filter: blur(18px);
+}
+
+html[data-hw-room="1"] .hw-home-room__book {
+  z-index: 2;
+}
+
+html[data-hw-room="1"] .hw-home-room__book .hw-story-cover {
+  width: 100%;
+  height: 100%;
+}
+
+html[data-hw-room="1"] .hw-home-room__plaque {
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+html[data-hw-room="1"] .hw-home-room__plaque-copy {
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-home-room__plaque-title {
+  font-size: var(--hw-pg-type-title);
+  line-height: 1.05;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-home-room__plaque-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+}
+
+html[data-hw-room="1"] .hw-home-room__prog {
+  display: block;
+  width: 7.5rem;
+  height: 0.2rem;
+  border-radius: 0.2rem;
+  background: color-mix(in srgb, var(--hw-room-ink) 18%, transparent);
+}
+
+html[data-hw-room="1"] .hw-home-room__prog > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--hw-room-cta);
+}
+
+html[data-hw-room="1"] .hw-home-room__streak-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+html[data-hw-room="1"] .hw-home-room__streak-label {
+  font-size: var(--hw-pg-type-title);
+  line-height: 1;
+}
+
+html[data-hw-room="1"] .hw-home-room__coals {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
+
+html[data-hw-room="1"] .hw-home-room__coal {
+  width: 1.15rem;
+  height: 1rem;
+  background: var(--hw-room-stone-b);
+  clip-path: polygon(14% 18%, 45% 0, 82% 10%, 100% 48%, 86% 88%, 48% 100%, 10% 84%, 0 46%);
+}
+
+html[data-hw-room="1"] .hw-home-room__coal.is-on {
+  background: radial-gradient(
+    60% 60% at 50% 55%,
+    var(--hw-room-flame-4) 0%,
+    var(--hw-room-fg0) 30%,
+    var(--hw-room-fg1) 60%,
+    var(--hw-room-flame-0) 100%
+  );
+}
+
+html[data-hw-room="1"] .hw-home-room__prompt {
+  z-index: 2;
+  padding: 0.85rem 0.9rem 1rem;
+  color: var(--hw-room-paper-ink);
+  background: linear-gradient(
+    160deg,
+    var(--hw-room-paper),
+    color-mix(in srgb, var(--hw-room-paper) 78%, var(--hw-room-glow))
+  );
+  transform: rotate(2.2deg);
+  filter: drop-shadow(0 0.8rem 0.7rem color-mix(in srgb, var(--hw-room-near) 45%, transparent));
+}
+
+html[data-hw-room="1"] .hw-home-room__prompt-title {
+  margin-top: 0.35rem;
+  font-size: var(--hw-pg-type-title);
+  line-height: 1.05;
+  color: var(--hw-room-paper-ink);
+}
+
+html[data-hw-room="1"] .hw-home-room__prompt .hw-home-room__kicker {
+  color: var(--hw-room-paper-acc);
+}
+
+html[data-hw-room="1"] .hw-home-room__prompt-detail {
+  color: var(--hw-room-paper-ink2);
+}
+
+html[data-hw-room="1"] .hw-home-room__prompt-link {
+  display: inline-block;
+  margin-top: 0.55rem;
+  font-family: var(--hw-pg-font-ui);
+  font-size: var(--hw-pg-type-kicker);
+  font-weight: 700;
+  letter-spacing: var(--hw-pg-tracking-ui);
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--hw-room-accent-ink);
+  background: var(--hw-room-paper-cta);
+  border-radius: 999px;
+  padding: 0.45rem 0.75rem;
+}
+
+html[data-hw-room="1"] .hw-home-room__prompt--flow {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: min(22rem, calc(100% - 2rem));
+  height: auto;
+  margin: 1rem auto 0;
+  overflow: visible;
+  transform: none;
+}
+
+html[data-hw-room="1"] .hw-home-room a:focus-visible,
+html[data-hw-room="1"] .hw-home-room button:focus-visible {
+  outline: 2px solid var(--hw-pg-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-hw-room="1"] .hw-home-room__glass {
+    backdrop-filter: none;
+  }
+}
