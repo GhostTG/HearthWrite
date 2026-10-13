@@ -1,38 +1,12 @@
 """Home v2, phone (390 wide).  Same scene vocabulary + same tokens as desktop."""
 import random
 import hw_scene as S
-from hw_scene import V, mx, lg, rgb, rr, texture, lamp, OP, SCREEN, NEAR, HI
+from hw_scene import V
 from build_home_v2 import *
 
 def phone_scene(W=390,H=844,props='svg'):
-    FY=560
-    o=f'<svg class="hw-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" style="position:absolute;inset:0"><defs>{S.BC_DEFS()}</defs>'
-    o+=f'<defs>{lg("rwl",0,0,0,1,[(0,V("wall_a"),1),(1,V("wall_b"),1)])}<pattern id="rpat" width="48" height="48" patternUnits="userSpaceOnUse"><g fill="none" stroke="{V("pat")}" stroke-width="1" style="opacity:var(--hw-pat-o)"><path d="M24 2 L46 24 L24 46 L2 24Z"/><circle cx="24" cy="24" r="2" fill="{V("pat")}"/></g></pattern></defs>'
-    o+=rr(0,0,W,H,'url(#rwl)')+rr(0,0,W,FY+40,'url(#rpat)')+texture(0,0,W,FY+40,'plaster','soft-light',.5)
-    wx,wy,ww,wh=212,150,150,262
-    o+=S.window(wx,wy,ww,wh)
-    o+=(f'<defs>{lg("rshf",0,0,1,1,[(0,V("shaft_col"),.42),(.6,V("shaft_col"),.14),(1,V("shaft_col"),0)])}<clipPath id="rshc"><rect width="{W}" height="{FY+40}"/></clipPath>{lg("rshf2",1,0,0,1,[(0,"#fffbe6",.8),(.7,"#fff2c0",.25),(1,"#fff2c0",0)])}</defs><g clip-path="url(#rshc)">'
-        f'<g style="{SCREEN};opacity:min(1,var(--hw-shaft-s))"><polygon points="{wx+8},{wy+120} {wx+ww-8},{wy+60} {wx-70},{FY+40} {wx-210},{FY+40}" fill="url(#rshf)" filter="url(#hw-f-blur16)"/></g>'
-        f'<g style="opacity:min(1,var(--hw-shaft-n))"><polygon points="{wx+8},{wy+130} {wx+ww-8},{wy+70} {wx-50},{FY+30} {wx-230},{FY+30}" fill="url(#rshf2)" filter="url(#hw-f-blur30)"/></g></g>')
-    o+=rr(wx-24,wy+wh,W-wx+24,14,V('stone_a'))+texture(wx-24,wy+wh,W-wx+24,14,'stone','soft-light',.7)+rr(wx-24,wy+wh,W-wx+24,1.8,V('stone_edge'),'opacity=".9"')
-    o+=rr(wx-18,wy+wh+14,W-wx+18,FY-wy-wh-14,mx(V('wall_b'),NEAR,.35))
-    o+=S.bookcase(18,320,160,264,2,2,17)
-    o+=f'<defs>{lg("rshd",0,0,1,0,[(0,"#000",.5),(1,"#000",0)])}</defs><rect x="0" y="290" width="200" height="300" fill="url(#rshd)"/>'
-    base=wy+wh+7
-    hg=S.hourglass_svg(258,base,.78,shadow=False)   # pure SVG
-    o+=S.sill_props(258,base,hg,330,.72,14,uid='psl')
-    o+=f'<ellipse cx="195" cy="{FY+70}" rx="260" ry="16" fill="#000" opacity=".5" filter="url(#hw-f-blur8)"/>'
-    d,yb=S.desk(-10,W+10,FY,34,H,fx=10); o+=d
-    o+=S.open_book(112,FY+22,.62)
-    lb,ll,hd=lamp(308,FY+24,.78,34); o+=lb
-    o+=f'<defs>{rgb("rwlg",[(0,V("glow"),.32),(.5,V("glow"),.1),(1,V("glow"),0)])}{rgb("rpool",[(0,V("lamp-mid"),.55),(1,V("lamp-mid"),0)])}{rgb("rcl",[(0,V("fg0"),.5),(1,V("fg1"),0)])}</defs>'
-    o+=(f'<g style="{SCREEN}"><g style="{OP("lamp")}"><ellipse cx="250" cy="330" rx="300" ry="260" fill="url(#rwlg)"/><ellipse cx="170" cy="{FY+20}" rx="140" ry="14" fill="url(#rpool)"/></g>'
-        f'<g style="{OP("fire")}"><ellipse cx="90" cy="740" rx="220" ry="120" fill="url(#rcl)"/></g></g>')
-    o+=ll
-    o+=S.motes((150,270,430,560),16,3,(.7,1,1.2))+S.motes((60,200,150,360),20,4,(.7,1,1.2))
-    o+=S.curtain(W-26,W,FY)
-    o+=f'<defs><radialGradient id="rvg" cx=".5" cy=".42" r=".8"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" style="stop-color:{V("vig-col")}"/></radialGradient>{lg("rtf",0,0,0,1,[(0,V("topf-col"),1),(1,V("topf-col"),0)])}</defs><rect width="{W}" height="{H}" fill="url(#rvg)" style="opacity:var(--hw-vig-o)"/><rect width="{W}" height="150" fill="url(#rtf)" style="opacity:var(--hw-topf-o)"/>'
-    return o+'</svg>'
+    """Phone hero uses the kit layers from hw_scene, placed for 390 (not a crop)."""
+    return S.phone_scene(W,H,props)
 
 def phone(time='dusk',pack='ember',props='svg'):
     W=390; HERO=844

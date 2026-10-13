@@ -413,65 +413,197 @@ def corner_plant(x,base,s=.42):
     o+=plant(x,base-st-92*s,s)
     return o
 
-def desktop_scene(W=1440,H=900,props='svg',prop_href=None):
+def _g(layer, inner, box=None):
+    """One kit layer. `box` is the busy-art rect text must stay clear of, in scene pixels."""
+    attr=''
+    if box:
+        x,y,w,h=box
+        attr=f' data-hw-box="{int(x)},{int(y)},{int(w)},{int(h)}"'
+    return f'<g data-hw-layer="{layer}"{attr}>{inner}</g>'
+
+def _svg_doc(inner, W, H):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" aria-hidden="true">{inner}</svg>')
+
+def _scene_doc(inner, W, H, defs=''):
+    return (f'<svg class="hw-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
+            f'style="position:absolute;inset:0" aria-hidden="true"><defs>{defs}</defs>{inner}</svg>')
+
+def _rect(i,x,y,w,h):
+    return {'id':i,'x':int(x),'y':int(y),'w':int(w),'h':int(h)}
+
+# Busy rects are the objects text must not cover (S1.9): window glass, hourglass, lamp shade, firebox.
+# Spills and glows stay out of this set — the plaque sits in the lamp's cone, on the desk.
+DESKTOP_BUSY={
+    'window':(1146,150,236,425),
+    'hourglass':(1150,472,92,124),   # glass + glow at (1196, sill 586)
+    'lamp':(864,434,120,100),         # shade only, lamp(976,634)
+    'fire':(129,419,202,341),         # firebox interior, fireplace(50,372,360,388)
+}
+PHONE_BUSY={
+    'window':(208,330,164,210),
+    'hourglass':(215,467,66,88),      # scale .7 on the lowered sill
+    'lamp':(228,472,70,70),           # shade only, lamp(300,638,.72)
+}
+
+# Text boxes from the Home v2 mockup (build_home_v2.py / build_phone.py). Phone window sits below them.
+RESERVED={
+    'scene-home':[
+        _rect('nav',40,20,1360,62),
+        _rect('greet',62,116,470,150),
+        _rect('prompt',898,118,232,220),
+        _rect('plaque',508,700,580,134),
+        _rect('streak',62,778,330,100),
+    ],
+    'scene-home-phone':[
+        _rect('nav',14,12,362,50),
+        _rect('greet',22,92,300,120),
+        _rect('streak',22,222,250,90),
+        _rect('plaque',14,690,362,118),
+    ],
+}
+BUSY={
+    'scene-home':[_rect(k,*v) for k,v in DESKTOP_BUSY.items()],
+    'scene-home-phone':[_rect(k,*v) for k,v in PHONE_BUSY.items()],
+}
+
+def _paint(frags):
+    return ''.join(_g(name, inner, box) for name, inner, box in frags)
+
+def desktop_fragments(W=1440,H=900,props='svg',prop_href=None):
+    """Home layers in paint order. Two fragments can share a name when a prop is split around another."""
     FY=690
-    o=f'<svg class="hw-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" style="position:absolute;inset:0"><defs>{BC_DEFS()}</defs>'
-    # wall
-    o+=f'<defs>{lg("rwl",0,0,0,1,[(0,V("wall_a"),1),(1,V("wall_b"),1)])}{lg("rfl",0,0,0,1,[(0,V("floor_a"),1),(1,V("floor_b"),1)])}<pattern id="rpat" width="56" height="56" patternUnits="userSpaceOnUse"><g fill="none" stroke="{V("pat")}" stroke-width="1" style="opacity:var(--hw-pat-o)"><path d="M28 2 L54 28 L28 54 L2 28Z"/><circle cx="28" cy="28" r="2" fill="{V("pat")}"/><path d="M0 0 L8 0 M0 0 L0 8 M56 0 L48 0 M56 0 L56 8 M0 56 L8 56 M0 56 L0 48 M56 56 L48 56 M56 56 L56 48"/></g></pattern></defs>'
-    o+=rr(0,0,W,H,'url(#rwl)')+rr(0,0,W,FY,'url(#rpat)')+texture(0,0,W,FY,'plaster','soft-light',.5)
-    o+=rr(0,FY-18,W,18,mx(V('wall_b'),NEAR,.35))+rr(0,FY-18,W,1.5,HI,'opacity=".35"')+rr(0,FY,W,H-FY,'url(#rfl)')
-    # floor detail (grid, wood grain, rug) is drawn BEFORE every object that stands on it (fireplace, hearth slab, bookcase, desk)
-    o+=floorboards(720,W,H,FY)+texture(0,FY,W,H-FY,'wood','soft-light',.45)
-    o+=rug(262,842,330,66)
-    # window + shafts
-    wx,wy,ww,wh=1146,150,236,425
-    o+=window(wx,wy,ww,wh)
+    wx,wy,ww,wh=DESKTOP_BUSY['window']
+    wall=(f'<defs>{lg("rwl",0,0,0,1,[(0,V("wall_a"),1),(1,V("wall_b"),1)])}<pattern id="rpat" width="56" height="56" patternUnits="userSpaceOnUse"><g fill="none" stroke="{V("pat")}" stroke-width="1" style="opacity:var(--hw-pat-o)"><path d="M28 2 L54 28 L28 54 L2 28Z"/><circle cx="28" cy="28" r="2" fill="{V("pat")}"/><path d="M0 0 L8 0 M0 0 L0 8 M56 0 L48 0 M56 0 L56 8 M0 56 L8 56 M0 56 L0 48 M56 56 L48 56 M56 56 L56 48"/></g></pattern></defs>'
+          +rr(0,0,W,H,'url(#rwl)')+rr(0,0,W,FY,'url(#rpat)')+texture(0,0,W,FY,'plaster','soft-light',.5)
+          +rr(0,FY-18,W,18,mx(V('wall_b'),NEAR,.35))+rr(0,FY-18,W,1.5,HI,'opacity=".35"'))
+    # floor detail (grid, wood grain, rug) is drawn BEFORE every object that stands on it
+    floor=(f'<defs>{lg("rfl",0,0,0,1,[(0,V("floor_a"),1),(1,V("floor_b"),1)])}</defs>'
+           +rr(0,FY,W,H-FY,'url(#rfl)')
+           +floorboards(720,W,H,FY)+texture(0,FY,W,H-FY,'wood','soft-light',.45)
+           +rug(262,842,330,66))
     sh=(f'<defs>{lg("rshf",0,0,1,1,[(0,V("shaft_col"),.42),(.6,V("shaft_col"),.14),(1,V("shaft_col"),0)])}<clipPath id="rshc"><rect width="{W}" height="{FY+120}"/></clipPath></defs>'
         f'<g clip-path="url(#rshc)">'
         f'<g style="{SCREEN};opacity:min(1,var(--hw-shaft-s))"><polygon points="{wx+10},{wy+170} {wx+ww-10},{wy+80} {wx-170},{FY+120} {wx-440},{FY+120}" fill="url(#rshf)" filter="url(#hw-f-blur16)"/><polygon points="{wx+60},{wy+210} {wx+150},{wy+170} {wx-60},{FY+90} {wx-190},{FY+110}" fill="url(#rshf)" opacity=".7" filter="url(#hw-f-blur8)"/></g>'
         f'<g style="opacity:min(1,var(--hw-shaft-n))"><polygon points="{wx+10},{wy+190} {wx+ww-10},{wy+90} {wx-120},{FY+100} {wx-470},{FY+100}" fill="url(#rshf2)" filter="url(#hw-f-blur30)"/></g></g>'
         f'<defs>{lg("rshf2",1,0,0,1,[(0,"#fffbe6",.8),(.7,"#fff2c0",.25),(1,"#fff2c0",0)])}</defs>')
-    o+=sh
-    o+=sill_and_seat(wx,wy,ww,wh,W,FY)
-    # bookcase
-    o+=bookcase(548,108,330,582,6,2,11)
-    o+=f'<defs>{lg("rshd",0,0,1,0,[(0,"#000",.5),(1,"#000",0)])}</defs><rect x="534" y="84" width="358" height="606" fill="url(#rshd)"/>'
-    # fireplace
-    fp,fi=fireplace(50,372,360,388); o+=fp+mantel_items(50,372,360)
-    o+=f'<ellipse cx="{fi["cx"]}" cy="{fi["floor"]+9}" rx="{360/2+34}" ry="9" fill="#000" opacity=".55" filter="url(#hw-f-blur4)"/>'   # slab contact shadow on the floor
-    o+=f'<defs>{lg("rhz",0,0,0,1,[(0,V("haze"),0),(.7,V("haze"),1),(1,V("haze"),.6)])}</defs><rect x="0" y="260" width="{W}" height="{FY-260}" fill="url(#rhz)" style="opacity:calc(var(--hw-haze-o)*.55)"/>'
-    # props on sill: base sits mid-way on the sill top surface
+    window_layer=window(wx,wy,ww,wh)+sh+sill_and_seat(wx,wy,ww,wh,W,FY)
+    shelf=bookcase(548,108,330,582,6,2,11)+f'<defs>{lg("rshd",0,0,1,0,[(0,"#000",.5),(1,"#000",0)])}</defs><rect x="534" y="84" width="358" height="606" fill="url(#rshd)"/>'
+    fp,fi=fireplace(50,372,360,388)
+    fire=(fp+mantel_items(50,372,360)
+          +f'<ellipse cx="{fi["cx"]}" cy="{fi["floor"]+9}" rx="{360/2+34}" ry="9" fill="#000" opacity=".55" filter="url(#hw-f-blur4)"/>'
+          +f'<defs>{lg("rhz",0,0,0,1,[(0,V("haze"),0),(.7,V("haze"),1),(1,V("haze"),.6)])}</defs><rect x="0" y="260" width="{W}" height="{FY-260}" fill="url(#rhz)" style="opacity:calc(var(--hw-haze-o)*.55)"/>')
     base=wy+wh+11
     hg=hourglass_svg(1196,base,1.0,shadow=False)   # pure SVG (Blender hourglass dropped, Tre Oct 11)
-    o+=sill_props(1196,base,hg,1282,1.0,22)
-    o+=f'<ellipse cx="800" cy="{FY+40}" rx="420" ry="26" fill="#000" opacity=".55" filter="url(#hw-f-blur16)"/>'
-    d,yb=desk(480,1100,600,52,H); o+=d
-    o+=f'<ellipse cx="620" cy="640" rx="86" ry="8" fill="#000" opacity=".6" filter="url(#hw-f-blur4)"/>'
-    o+=open_book(812,640,1.0)
-    lb,ll,hd=lamp(976,634,1.0,36); o+=lb
-    # desk props right of lamp
+    hour=sill_props(1196,base,hg,1282,1.0,22)
+    d,yb=desk(480,1100,600,52,H)
+    desk_body=(f'<ellipse cx="800" cy="{FY+40}" rx="420" ry="26" fill="#000" opacity=".55" filter="url(#hw-f-blur16)"/>'
+               +d
+               +f'<ellipse cx="620" cy="640" rx="86" ry="8" fill="#000" opacity=".6" filter="url(#hw-f-blur4)"/>'
+               +open_book(812,640,1.0))
+    lb,ll,hd=lamp(976,634,1.0,36)
     if props=='blender':
         bw_,bh_=84,41
-        o+=f'<ellipse cx="1050" cy="637" rx="46" ry="4.5" fill="#000" opacity=".55" filter="url(#hw-f-blur4)"/><image href="{prop_href}bookstack.webp" x="{1050-bw_/2}" y="{636-bh_+2}" width="{bw_}" height="{bh_}" style="filter:var(--hw-prop-filter)" data-hw-prop="blender"/>'
-    else: o+=f'<ellipse cx="1050" cy="636" rx="42" ry="4" fill="#000" opacity=".5" filter="url(#hw-f-blur4)"/>'+flat_stack(1050,634,70)
-    # desk-top lamp pool + window patch
-    o+=f'<defs>{rgb("rpool",[(0,V("lamp-mid"),.6),(1,V("lamp-mid"),0)])}{rgb("rfgl",[(0,V("fg0"),.42),(.35,V("fg1"),.2),(1,V("fg1"),0)])}{rgb("rwlg",[(0,V("glow"),.34),(.5,V("glow"),.1),(1,V("glow"),0)])}</defs>'
-    o+=(f'<g style="{SCREEN}"><g style="{OP("fire",1)}"><ellipse cx="{fi["cx"]}" cy="640" rx="560" ry="420" fill="url(#rfgl)"/><ellipse cx="{fi["cx"]}" cy="835" rx="360" ry="70" fill="url(#rfgl)"/></g>'
-        f'<g style="{OP("lamp",1)}"><ellipse cx="870" cy="330" rx="520" ry="420" fill="url(#rwlg)"/><ellipse cx="830" cy="628" rx="200" ry="22" fill="url(#rpool)"/><ellipse cx="1000" cy="610" rx="110" ry="12" fill="url(#rpool)"/></g></g>')
-    o+=ll
-    # firelight and lamp spill on bookcase edge
-    o+=(f'<defs>{rgb("rfs",[(0,V("fg0"),.32),(1,V("fg0"),0)])}{rgb("rls",[(0,V("glow"),.34),(1,V("glow"),0)])}</defs><g style="{SCREEN}">'
-        f'<ellipse cx="548" cy="400" rx="120" ry="300" fill="url(#rfs)" style="{OP("fire",.9)}"/><ellipse cx="878" cy="400" rx="110" ry="280" fill="url(#rls)" style="{OP("lamp",.6)}"/></g>')
-    # sun-morning warm wash (soft-light), dust motes in shaft and lamp cone
-    o+=f'<defs>{lg("rday",1,0,0,1,[(0,"#fff2c0",.5),(1,"#fff2c0",0)])}</defs><rect width="{W}" height="{H}" fill="url(#rday)" style="mix-blend-mode:soft-light;{OP("sun",1)}"/>'
-    o+=motes((wx-420,wx-30,wy+200,FY+60),46,3)+motes((760,985,470,615),26,8,(.7,1,1.3))
-    # embers rising
+        stack=f'<ellipse cx="1050" cy="637" rx="46" ry="4.5" fill="#000" opacity=".55" filter="url(#hw-f-blur4)"/><image href="{prop_href}bookstack.webp" x="{1050-bw_/2}" y="{636-bh_+2}" width="{bw_}" height="{bh_}" style="filter:var(--hw-prop-filter)" data-hw-prop="blender"/>'
+    else:
+        stack=f'<ellipse cx="1050" cy="636" rx="42" ry="4" fill="#000" opacity=".5" filter="url(#hw-f-blur4)"/>'+flat_stack(1050,634,70)
+    # One screen group for the pools and one for the edge spills, same as the pre-split scene.
+    # Splitting those parents would blend each glow with the room separately.
+    pools=(f'<defs>{rgb("rpool",[(0,V("lamp-mid"),.6),(1,V("lamp-mid"),0)])}{rgb("rfgl",[(0,V("fg0"),.42),(.35,V("fg1"),.2),(1,V("fg1"),0)])}{rgb("rwlg",[(0,V("glow"),.34),(.5,V("glow"),.1),(1,V("glow"),0)])}</defs>'
+           f'<g style="{SCREEN}"><g style="{OP("fire",1)}"><ellipse cx="{fi["cx"]}" cy="640" rx="560" ry="420" fill="url(#rfgl)"/><ellipse cx="{fi["cx"]}" cy="835" rx="360" ry="70" fill="url(#rfgl)"/></g>'
+           f'<g style="{OP("lamp",1)}"><ellipse cx="870" cy="330" rx="520" ry="420" fill="url(#rwlg)"/><ellipse cx="830" cy="628" rx="200" ry="22" fill="url(#rpool)"/><ellipse cx="1000" cy="610" rx="110" ry="12" fill="url(#rpool)"/></g></g>'
+           +ll)
+    edges=(f'<defs>{rgb("rfs",[(0,V("fg0"),.32),(1,V("fg0"),0)])}{rgb("rls",[(0,V("glow"),.34),(1,V("glow"),0)])}</defs><g style="{SCREEN}">'
+           f'<ellipse cx="548" cy="400" rx="120" ry="300" fill="url(#rfs)" style="{OP("fire",.9)}"/><ellipse cx="878" cy="400" rx="110" ry="280" fill="url(#rls)" style="{OP("lamp",.6)}"/></g>')
     q=random.Random(9)
     em=''.join(f'<circle cx="{fi["cx"]+q.uniform(-90,90)*(1+i/30):.0f}" cy="{fi["floor"]-80-q.uniform(0,300):.0f}" r="{q.choice([1.1,1.5,2,2.6])}" fill="{V("ember-dot")}" opacity="{q.uniform(.4,.95):.2f}"/>' for i in range(18))
-    o+=f'<g style="{SCREEN};{OP("fire",1)}"><g filter="url(#hw-f-blur1)">{em}</g></g>'
-    # foreground: plant, curtain, vignette, top fade
-    o+=curtain(W-70,W,FY)
-    o+=corner_plant(1360,726,.4)   # tucked into the right corner against the curtain wall
-    o+=f'<defs><radialGradient id="rvg" cx=".5" cy=".46" r=".78"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" style="stop-color:{V("vig-col")}"/></radialGradient>{lg("rtf",0,0,0,1,[(0,V("topf-col"),1),(1,V("topf-col"),0)])}</defs><rect width="{W}" height="{H}" fill="url(#rvg)" style="opacity:var(--hw-vig-o)"/><rect width="{W}" height="170" fill="url(#rtf)" style="opacity:var(--hw-topf-o)"/>'
-    o+=f'<rect width="{W}" height="{H}" fill="#0a1030" style="mix-blend-mode:multiply;opacity:calc(var(--hw-stars)*.1)"/>'
-    return o+'</svg>', fi
+    dust=(motes((wx-420,wx-30,wy+200,FY+60),46,3)+motes((760,985,470,615),26,8,(.7,1,1.3))
+          +f'<g style="{SCREEN};{OP("fire",1)}"><g filter="url(#hw-f-blur1)">{em}</g></g>')
+    day=f'<defs>{lg("rday",1,0,0,1,[(0,"#fff2c0",.5),(1,"#fff2c0",0)])}</defs><rect width="{W}" height="{H}" fill="url(#rday)" style="mix-blend-mode:soft-light;{OP("sun",1)}"/>'
+    rest=(curtain(W-70,W,FY)+corner_plant(1360,726,.4)
+          +f'<defs><radialGradient id="rvg" cx=".5" cy=".46" r=".78"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" style="stop-color:{V("vig-col")}"/></radialGradient>{lg("rtf",0,0,0,1,[(0,V("topf-col"),1),(1,V("topf-col"),0)])}</defs><rect width="{W}" height="{H}" fill="url(#rvg)" style="opacity:var(--hw-vig-o)"/><rect width="{W}" height="170" fill="url(#rtf)" style="opacity:var(--hw-topf-o)"/>'
+          +f'<rect width="{W}" height="{H}" fill="#0a1030" style="mix-blend-mode:multiply;opacity:calc(var(--hw-stars)*.1)"/>')
+    frags=[
+        ('wall',wall,None),
+        ('floor',floor,None),
+        ('window',window_layer,DESKTOP_BUSY['window']),
+        ('shelf',shelf,None),
+        ('fire',fire,DESKTOP_BUSY['fire']),
+        ('hourglass',hour,DESKTOP_BUSY['hourglass']),
+        ('desk',desk_body,None),
+        ('lamp',lb,DESKTOP_BUSY['lamp']),
+        ('desk',stack,None),
+        ('lamp',pools,None),
+        ('lamp',edges,None),
+        ('foreground',day,None),
+        ('dust',dust,None),
+        ('foreground',rest,None),
+    ]
+    return frags, fi
+
+def desktop_scene(W=1440,H=900,props='svg',prop_href=None):
+    frags,fi=desktop_fragments(W,H,props,prop_href)
+    return _scene_doc(_paint(frags), W, H, BC_DEFS()), fi
+
+def phone_fragments(W=390,H=844,props='svg'):
+    """Same layer names as the desktop kit, placed for 390 rather than cropped. props is accepted so callers match desktop_scene."""
+    del props
+    FY=620
+    wx,wy,ww,wh=PHONE_BUSY['window']
+    wall=(f'<defs>{lg("rwl",0,0,0,1,[(0,V("wall_a"),1),(1,V("wall_b"),1)])}<pattern id="rpat" width="48" height="48" patternUnits="userSpaceOnUse"><g fill="none" stroke="{V("pat")}" stroke-width="1" style="opacity:var(--hw-pat-o)"><path d="M24 2 L46 24 L24 46 L2 24Z"/><circle cx="24" cy="24" r="2" fill="{V("pat")}"/></g></pattern></defs>'
+          +rr(0,0,W,H,'url(#rwl)')+rr(0,0,W,FY+40,'url(#rpat)')+texture(0,0,W,FY+40,'plaster','soft-light',.5))
+    window_layer=(window(wx,wy,ww,wh)
+        +(f'<defs>{lg("rshf",0,0,1,1,[(0,V("shaft_col"),.42),(.6,V("shaft_col"),.14),(1,V("shaft_col"),0)])}<clipPath id="rshc"><rect width="{W}" height="{FY+40}"/></clipPath>{lg("rshf2",1,0,0,1,[(0,"#fffbe6",.8),(.7,"#fff2c0",.25),(1,"#fff2c0",0)])}</defs><g clip-path="url(#rshc)">'
+          f'<g style="{SCREEN};opacity:min(1,var(--hw-shaft-s))"><polygon points="{wx+8},{wy+120} {wx+ww-8},{wy+60} {wx-70},{FY+40} {wx-210},{FY+40}" fill="url(#rshf)" filter="url(#hw-f-blur16)"/></g>'
+          f'<g style="opacity:min(1,var(--hw-shaft-n))"><polygon points="{wx+8},{wy+130} {wx+ww-8},{wy+70} {wx-50},{FY+30} {wx-230},{FY+30}" fill="url(#rshf2)" filter="url(#hw-f-blur30)"/></g></g>')
+        +rr(wx-24,wy+wh,W-wx+24,14,V('stone_a'))+texture(wx-24,wy+wh,W-wx+24,14,'stone','soft-light',.7)+rr(wx-24,wy+wh,W-wx+24,1.8,V('stone_edge'),'opacity=".9"')
+        +rr(wx-18,wy+wh+14,W-wx+18,FY-wy-wh-14,mx(V('wall_b'),NEAR,.35)))
+    shelf=bookcase(16,328,168,250,2,2,17)+f'<defs>{lg("rshd",0,0,1,0,[(0,"#000",.5),(1,"#000",0)])}</defs><rect x="0" y="300" width="190" height="280" fill="url(#rshd)"/>'
+    base=wy+wh+7
+    hg=hourglass_svg(248,base,.7,shadow=False)
+    hour=sill_props(248,base,hg,330,.62,14,uid='psl')
+    d,yb=desk(-10,W+10,FY,34,H,fx=10)
+    desk_body=f'<ellipse cx="195" cy="{FY+70}" rx="260" ry="16" fill="#000" opacity=".5" filter="url(#hw-f-blur8)"/>'+d+open_book(112,FY+22,.62)
+    lb,ll,hd=lamp(300,FY+18,.72,34)
+    fire=(f'<defs>{rgb("rcl",[(0,V("fg0"),.5),(1,V("fg1"),0)])}</defs>'
+          f'<g style="{SCREEN}"><g style="{OP("fire")}"><ellipse cx="90" cy="760" rx="160" ry="80" fill="url(#rcl)"/></g></g>')
+    lamp_spill=(f'<defs>{rgb("rwlg",[(0,V("glow"),.32),(.5,V("glow"),.1),(1,V("glow"),0)])}{rgb("rpool",[(0,V("lamp-mid"),.55),(1,V("lamp-mid"),0)])}</defs>'
+                f'<g style="{SCREEN}"><g style="{OP("lamp")}"><ellipse cx="250" cy="360" rx="220" ry="180" fill="url(#rwlg)"/><ellipse cx="170" cy="{FY+20}" rx="140" ry="14" fill="url(#rpool)"/></g></g>'
+                +ll)
+    dust=motes((150,270,430,560),16,3,(.7,1,1.2))+motes((60,200,150,360),20,4,(.7,1,1.2))
+    fore=(curtain(W-26,W,FY)
+          +f'<defs><radialGradient id="rvg" cx=".5" cy=".42" r=".8"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" style="stop-color:{V("vig-col")}"/></radialGradient>{lg("rtf",0,0,0,1,[(0,V("topf-col"),1),(1,V("topf-col"),0)])}</defs><rect width="{W}" height="{H}" fill="url(#rvg)" style="opacity:var(--hw-vig-o)"/><rect width="{W}" height="150" fill="url(#rtf)" style="opacity:var(--hw-topf-o)"/>')
+    return [
+        ('wall',wall,None),
+        ('window',window_layer,PHONE_BUSY['window']),
+        ('shelf',shelf,None),
+        ('hourglass',hour,PHONE_BUSY['hourglass']),
+        ('desk',desk_body,None),
+        ('lamp',lb,PHONE_BUSY['lamp']),
+        ('fire',fire,None),
+        ('lamp',lamp_spill,None),
+        ('dust',dust,None),
+        ('foreground',fore,None),
+    ]
+
+def phone_scene(W=390,H=844,props='svg'):
+    frags=phone_fragments(W,H,props)
+    return _scene_doc(_paint(frags), W, H, BC_DEFS())
+
+# Standalone partials need the shared candle/shelf gradients. The composed scene keeps one copy on the root.
+_LAYER_PRELUDE={'shelf':BC_DEFS,'fire':BC_DEFS}
+
+def layer_partials(W=1440,H=900):
+    """Desktop kit layers, each a full-viewBox SVG so a page can stack the ones it needs."""
+    frags,_=desktop_fragments(W,H,props='svg')
+    grouped=[]; index={}
+    for name, inner, box in frags:
+        if name not in index:
+            index[name]=len(grouped)
+            grouped.append([name,[]])
+        grouped[index[name]][1].append((inner,box))
+    out=[]
+    for name, parts in grouped:
+        pre=_LAYER_PRELUDE[name]() if name in _LAYER_PRELUDE else ''
+        body=pre+''.join(_g(name, inner, box) for inner, box in parts)
+        out.append((name, _svg_doc(body, W, H)))
+    return out

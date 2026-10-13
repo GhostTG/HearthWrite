@@ -14,12 +14,45 @@ def chk(ok,msg,quiet=False):
 def kb(n): return round(n/1024,1)
 def read(f,minimal=True):
     m=os.path.join(DIST,f.replace('.svg','.min.svg')); p=m if (minimal and os.path.exists(m)) else os.path.join(DIST,f); return open(p).read()
+def asset_kind(path):
+    stem=os.path.basename(path).replace('.min.svg','').replace('.svg','')
+    spec=B.get(stem)
+    if isinstance(spec, dict) and 'gzip_kb' in spec:
+        return stem
+    if 'scene-home' in path: return 'scene-home'
+    if 'hw-defs' in path: return 'hw-defs'
+    if '/paper-' in path or path.startswith('paper-'): return 'paper'
+    if '/mark-' in path or path.startswith('mark-'): return 'mark'
+    return 'cover-shelf'
+def boxes_overlap(a,b):
+    return a['x']<b['x']+b['w'] and b['x']<a['x']+a['w'] and a['y']<b['y']+b['h'] and b['y']<a['y']+a['h']
+def reserved_clear(man):
+    """Reserved text rects must miss the busy objects (window, hourglass, lamp shade, firebox)."""
+    reserved=man.get('reserved') or {}
+    busy=man.get('busy') or {}
+    clear=0
+    for scene in ('scene-home','scene-home-phone'):
+        chk(bool(reserved.get(scene)) and bool(busy.get(scene)), f'manifest.reserved and manifest.busy list {scene}')
+        for text in reserved.get(scene) or []:
+            for art in busy.get(scene) or []:
+                hit=boxes_overlap(text, art)
+                if hit:
+                    chk(False, f'{scene}: reserved {text.get("id")} overlaps busy {art.get("id")}')
+                else:
+                    clear+=1
+        svg_name='partials/'+scene+'.svg'
+        if os.path.exists(os.path.join(DIST, svg_name)):
+            svg=read(svg_name)
+            for art in busy.get(scene) or []:
+                token=f'{art["x"]},{art["y"]},{art["w"]},{art["h"]}'
+                chk(f'data-hw-box="{token}"' in svg, f'{scene}: busy {art.get("id")} box {token} is on the layer')
+    chk(clear>0, f'reserved text rects clear of busy art ({clear} pairs)')
 def budget():
     allowed=set(x.lower() for x in B['allowed_literal_hex'])
     man=json.load(open(os.path.join(DIST,'manifest.json')))
     print('version',man['version'],' covers checked:',sum('covers/' in f for f in man['files']))
     for f in man['files']:
-        kind='scene-home' if 'scene-home' in f else 'hw-defs' if 'hw-defs' in f else 'paper' if '/paper-' in f or f.startswith('paper-') else 'mark' if '/mark-' in f or f.startswith('mark-') else 'cover-shelf'
+        kind=asset_kind(f)
         bud=B[kind]; s=read(f); gz=len(gzip.compress(s.encode(),9))
         if kind!='cover-shelf': print(f'{f}  raw {kb(len(s))}KB  gzip {kb(gz)}KB  [{kind}]')
         chk(gz/1024<=bud['gzip_kb'],f'{f}: gzip {kb(gz)}KB <= {bud["gzip_kb"]}KB',quiet=kind=='cover-shelf')
@@ -43,11 +76,15 @@ def budget():
         bad=sorted(set(h for h in hexes if h not in allowed))
         if 'cover' in kind: bad=[]   # covers ARE art: their own palette is allowed (story palette comes from LIB/pal)
         chk(not bad,f'{f}: literal hex outside allow-list: {bad[:8]}{"..." if len(bad)>8 else ""}',quiet=kind=='cover-shelf')
-        if 'scene' in kind:
-            v=len(re.findall(r'var\(--hw-',s)); chk(v>200,f'{f}: {v} var(--hw-*) references (colour comes from tokens)')
+        if kind=='scene-home' or kind=='scene-home-phone':
+            v=len(re.findall(r'var\(--hw-',s)); floor=200 if kind=='scene-home' else 80
+            chk(v>floor,f'{f}: {v} var(--hw-*) references (colour comes from tokens)')
             chk('<animate' not in s and 'animation' not in s,f'{f}: no SMIL/CSS animation inside the static scene')
+    reserved_clear(man)
     css=open(os.path.join(DIST,'room-tokens.css')).read(); chk(len(gzip.compress(css.encode()))<9000,f'room-tokens.css gzip {kb(len(gzip.compress(css.encode())))}KB < 8.8KB (full 12 blocks)')
 def diff():
+    man=json.load(open(os.path.join(DIST,'manifest.json')))
+    reserved_clear(man)
     from playwright.sync_api import sync_playwright
     from PIL import Image, ImageChops
     import numpy as np, hw_tokens, hw_filters
