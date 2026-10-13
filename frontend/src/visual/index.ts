@@ -33,3 +33,6 @@ export type { EmberCoreProps } from "./EmberCore";
 
 export { GenreSeal } from "./GenreSeal";
 export type { GenreSealProps } from "./GenreSeal";
+
+export { RoomScene } from "./room/RoomScene";
+export type { RoomSceneId, RoomSceneProps, RoomSceneRect } from "./room/RoomScene";

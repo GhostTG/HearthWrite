@@ -1326,6 +1326,7 @@ if (!function_exists('hw_room_partial')) {
      * Echo one built partial from dist/partials/<name>.svg.
      *
      * No output when the Room is off, the name is unsafe, or the file is missing.
+     * Scene files (scene-*) are not partials; hw_room_scene() renders those.
      * The shared defs sprite is printed once ahead of the first partial.
      * Text is live HTML beside the shape, never an option baked into the SVG.
      *
@@ -1338,7 +1339,7 @@ if (!function_exists('hw_room_partial')) {
             return;
         }
         $slug = hw_room_partial_name($name);
-        if ($slug === '') {
+        if ($slug === '' || strncmp($slug, 'scene-', 6) === 0) {
             return;
         }
         $svg = hw_room_dist_svg('partials/' . $slug . '.svg');
@@ -1349,6 +1350,300 @@ if (!function_exists('hw_room_partial')) {
         $svg = hw_room_svg_ensure_aria($svg);
         $svg = hw_room_svg_add_class($svg, hw_room_partial_opt_class($opts));
         echo $svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built dist SVG, screened by hw_room_svg_is_safe().
+    }
+}
+
+if (!function_exists('hw_room_scene_id')) {
+    /**
+     * Scene slug. home and home-phone are the built kit. Empty when it is not.
+     *
+     * @param mixed $scene
+     * @return string
+     */
+    function hw_room_scene_id($scene) {
+        $scene = hw_room_partial_name($scene);
+        if ($scene === 'home' || $scene === 'home-phone') {
+            return $scene;
+        }
+        return '';
+    }
+}
+
+if (!function_exists('hw_room_scene_layers')) {
+    /**
+     * Allow-list of layer names, or null when every layer stays.
+     *
+     * @param array<string,mixed> $opts
+     * @return array<string,bool>|null
+     */
+    function hw_room_scene_layers(array $opts) {
+        if (!array_key_exists('layers', $opts) || !is_array($opts['layers'])) {
+            return null;
+        }
+        $allow = [];
+        foreach ($opts['layers'] as $name) {
+            $name = strtolower(trim((string) $name));
+            if (preg_match('/^[a-z0-9-]+$/', $name) === 1) {
+                $allow[$name] = true;
+            }
+        }
+        return $allow;
+    }
+}
+
+if (!function_exists('hw_room_scene_element_end')) {
+    /**
+     * Index just after the group that opens at $open.
+     *
+     * @param string $svg
+     * @param int    $open
+     * @return int
+     */
+    function hw_room_scene_element_end($svg, $open) {
+        $tag_end = strpos($svg, '>', $open);
+        $len = strlen($svg);
+        if ($tag_end === false) {
+            return $len;
+        }
+        if ($tag_end > $open && $svg[$tag_end - 1] === '/') {
+            return $tag_end + 1;
+        }
+        $depth = 1;
+        $i = $tag_end + 1;
+        while ($i < $len && $depth > 0) {
+            $next_open = strpos($svg, '<g', $i);
+            $next_close = strpos($svg, '</g>', $i);
+            if ($next_close === false) {
+                return $len;
+            }
+            $is_group = false;
+            if ($next_open !== false && $next_open < $next_close) {
+                $ch = ($next_open + 2 < $len) ? $svg[$next_open + 2] : '';
+                $is_group = ($ch === ' ' || $ch === '>' || $ch === '/' || $ch === "\n" || $ch === "\r" || $ch === "\t");
+            }
+            if ($is_group) {
+                $depth++;
+                $i = $next_open + 2;
+                continue;
+            }
+            $depth--;
+            $i = $next_close + 4;
+        }
+        return $i;
+    }
+}
+
+if (!function_exists('hw_room_scene_keep_layers')) {
+    /**
+     * Drop data-hw-layer groups whose name is not in the allow-list.
+     *
+     * @param string              $svg
+     * @param array<string,bool>  $allow
+     * @return string
+     */
+    function hw_room_scene_keep_layers($svg, array $allow) {
+        $out = '';
+        $cursor = 0;
+        $needle = 'data-hw-layer="';
+        $needle_len = strlen($needle);
+        while (($attr = strpos($svg, $needle, $cursor)) !== false) {
+            $start = strrpos(substr($svg, 0, $attr), '<g');
+            if ($start === false || $start < $cursor) {
+                break;
+            }
+            if (strpos(substr($svg, $start, $attr - $start), '>') !== false) {
+                $cursor = $attr + $needle_len;
+                continue;
+            }
+            $quote = strpos($svg, '"', $attr + $needle_len);
+            if ($quote === false) {
+                break;
+            }
+            $name = substr($svg, $attr + $needle_len, $quote - ($attr + $needle_len));
+            $end = hw_room_scene_element_end($svg, $start);
+            $out .= substr($svg, $cursor, $start - $cursor);
+            if (isset($allow[$name])) {
+                $out .= substr($svg, $start, $end - $start);
+            }
+            $cursor = $end;
+        }
+        return $out . substr($svg, $cursor);
+    }
+}
+
+if (!function_exists('hw_room_scene_mark_flame')) {
+    /**
+     * Mark the fireplace flame group. The blur underlay and the motes stay still.
+     *
+     * @param string $svg
+     * @return string
+     */
+    function hw_room_scene_mark_flame($svg) {
+        $from = '<g filter="url(#hw-f-blur1)"><path';
+        $to = '<g class="hw-room-flame" filter="url(#hw-f-blur1)"><path';
+        return str_replace($from, $to, $svg);
+    }
+}
+
+if (!function_exists('hw_room_scene_viewbox')) {
+    /**
+     * viewBox width and height, or null.
+     *
+     * @param string $svg
+     * @return array{w:int,h:int}|null
+     */
+    function hw_room_scene_viewbox($svg) {
+        if (preg_match('/viewBox="0 0 (\d+) (\d+)"/', $svg, $match) !== 1) {
+            return null;
+        }
+        return ['w' => (int) $match[1], 'h' => (int) $match[2]];
+    }
+}
+
+if (!function_exists('hw_room_scene_pct')) {
+    /**
+     * Percent of the viewBox, trimmed so the style attribute stays short.
+     *
+     * @param float $part
+     * @param int   $whole
+     * @return string
+     */
+    function hw_room_scene_pct($part, $whole) {
+        if ($whole <= 0) {
+            return '0';
+        }
+        $text = number_format(((float) $part / $whole) * 100, 4, '.', '');
+        $text = rtrim(rtrim($text, '0'), '.');
+        return $text === '' ? '0' : $text;
+    }
+}
+
+if (!function_exists('hw_room_scene_rect')) {
+    /**
+     * One reserved rect, or null when the row is not four safe numbers and an id.
+     *
+     * @param mixed $row
+     * @return array{id:string,x:int,y:int,w:int,h:int}|null
+     */
+    function hw_room_scene_rect($row) {
+        if (!is_array($row)) {
+            return null;
+        }
+        $id = isset($row['id']) ? strtolower(trim((string) $row['id'])) : '';
+        if (preg_match('/^[a-z0-9-]+$/', $id) !== 1) {
+            return null;
+        }
+        $rect = ['id' => $id];
+        foreach (['x', 'y', 'w', 'h'] as $key) {
+            if (!isset($row[$key]) || is_array($row[$key]) || is_object($row[$key]) || !is_numeric($row[$key])) {
+                return null;
+            }
+            $n = (int) $row[$key];
+            if ((float) $row[$key] !== (float) $n || $n < 0 || $n > 10000) {
+                return null;
+            }
+            $rect[$key] = $n;
+        }
+        if ($rect['w'] < 1 || $rect['h'] < 1) {
+            return null;
+        }
+        return $rect;
+    }
+}
+
+if (!function_exists('hw_room_scene_reserved')) {
+    /**
+     * Reserved text boxes for a scene. Opts override the manifest.
+     *
+     * @param string              $scene
+     * @param array<string,mixed> $opts
+     * @return array<int,array{id:string,x:int,y:int,w:int,h:int}>
+     */
+    function hw_room_scene_reserved($scene, array $opts) {
+        $rows = null;
+        if (array_key_exists('reserved', $opts)) {
+            $rows = is_array($opts['reserved']) ? $opts['reserved'] : [];
+        } else {
+            $path = hw_room_theme_path('assets/room/dist/manifest.json');
+            if ($path === '') {
+                return [];
+            }
+            $raw = file_get_contents($path);
+            $data = is_string($raw) ? json_decode($raw, true) : null;
+            $key = 'scene-' . $scene;
+            $rows = (is_array($data) && isset($data['reserved'][$key]) && is_array($data['reserved'][$key]))
+                ? $data['reserved'][$key]
+                : [];
+        }
+        $out = [];
+        foreach ($rows as $row) {
+            $rect = hw_room_scene_rect($row);
+            if ($rect !== null) {
+                $out[] = $rect;
+            }
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('hw_room_scene')) {
+    /**
+     * Echo one built scene inside a fixed aspect box.
+     *
+     * No output when the Room is off, the scene is unknown, or the file is missing.
+     * Text stays in HTML over the reserved slots. The SVG is decorative.
+     * Intensities (--hw-lamp, --hw-fire, --hw-shaft) come from the scene token sheet.
+     *
+     * @param string              $scene home or home-phone.
+     * @param array<string,mixed> $opts  Optional layers, reserved, and class.
+     * @return void
+     */
+    function hw_room_scene($scene, array $opts = []) {
+        if (!hw_room_ui_enabled()) {
+            return;
+        }
+        $slug = hw_room_scene_id($scene);
+        if ($slug === '') {
+            return;
+        }
+        $svg = hw_room_dist_svg('partials/scene-' . $slug . '.svg');
+        if ($svg === '' || !hw_room_svg_is_safe($svg)) {
+            return;
+        }
+        $layers = hw_room_scene_layers($opts);
+        if ($layers !== null) {
+            $svg = hw_room_scene_keep_layers($svg, $layers);
+        }
+        $svg = hw_room_scene_mark_flame($svg);
+        $svg = hw_room_svg_ensure_aria($svg);
+        $box = hw_room_scene_viewbox($svg);
+        if ($box === null) {
+            return;
+        }
+        hw_room_defs_once();
+        $class = 'hw-room-scene';
+        $extra = hw_room_partial_opt_class($opts);
+        if ($extra !== '') {
+            $class .= ' ' . $extra;
+        }
+        echo '<div class="' . $class . '" data-hw-scene="' . $slug . '" style="aspect-ratio:' . $box['w'] . ' / ' . $box['h'] . '">';
+        echo '<div class="hw-room-scene__art" aria-hidden="true">';
+        echo $svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built dist SVG, screened by hw_room_svg_is_safe().
+        echo '</div>';
+        $reserved = hw_room_scene_reserved($slug, $opts);
+        if ($reserved !== []) {
+            echo '<div class="hw-room-scene__slots" aria-hidden="true">';
+            foreach ($reserved as $rect) {
+                echo '<div class="hw-room-scene__slot" data-hw-reserved="' . $rect['id'] . '" data-hw-box="'
+                    . $rect['x'] . ',' . $rect['y'] . ',' . $rect['w'] . ',' . $rect['h']
+                    . '" style="left:' . hw_room_scene_pct($rect['x'], $box['w'])
+                    . '%;top:' . hw_room_scene_pct($rect['y'], $box['h'])
+                    . '%;width:' . hw_room_scene_pct($rect['w'], $box['w'])
+                    . '%;height:' . hw_room_scene_pct($rect['h'], $box['h']) . '%"></div>';
+            }
+            echo '</div>';
+        }
+        echo '</div>';
     }
 }
 

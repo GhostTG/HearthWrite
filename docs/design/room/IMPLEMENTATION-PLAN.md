@@ -72,7 +72,7 @@ The fix limit is two rounds per tier, then the slice escalates one tier. After t
 6. **Pipeline.** It needs Python ≥ 3.12, Linux paths, Chrome at a fixed path and Blender, so it can't run on Tre's machine today. P0-09 rehomes it and makes it portable.
 7. **Matrix.** The visual matrix needs a running WordPress, and only Tre's XAMPP qualifies. Verification therefore runs locally and implementation runs in the cloud.
 
-**Answered 2026-10-12.** O1, D1, D2, D5 and D6 are accepted (§9.1, §9.2). O2, O3, D3 and D4 stay open and still block the slices named there. D7–D9 keep their defaults unless Tre objects.
+**Answered 2026-10-12.** O1, D1, D2, D5 and D6 are accepted (§9.1, §9.2). O3 Home v2 was accepted the same day. O2, D3 and D4 stay open, and the story Day drafts and compact bar in O3 stay open; those still block the slices named there. D7–D9 keep their defaults unless Tre objects.
 
 ---
 
@@ -3025,13 +3025,13 @@ lines below replace the matching locks above for that surface. Flag-off surfaces
 
 These come from Tre's message, quoted exactly: "live Deploy Droplet target and who flips the flag, order of the missing mockups, Tre's final visual sign-off on Home v2." They are expanded with brief §6.
 
-**Accepted by Tre, 2026-10-12:** O1 — dark launch (option A, flag off), LAN smoke (option C), and only Tre flips the flag. O2 and O3 stay open.
+**Accepted by Tre, 2026-10-12:** O1 — dark launch (option A, flag off), LAN smoke (option C), and only Tre flips the flag. O3 Home v2 was accepted the same day. O2 stays open. The story Day drafts and the compact bar in O3 stay open.
 
 | # | Open item | What the tree shows | Planner proposal | Blocks | Needed by | Status |
 |---|---|---|---|---|---|
 | **O1** | **Live Deploy Droplet target, and who flips the flag.** Brief §6.1 also asks whether staging exists for Lighthouse. | `deploy-droplet.yml` deploys only `main`, to production (`/var/www/hearthwrite`). `develop` exists only on XAMPP. There is no staging. | Option A (dark launch) plus option C (LAN smoke); §7.3. Only Tre flips the flag. Lighthouse runs on live as an admin with `?hw_room=1`. | the "Smoked" state for every page; ramp stages L1–L3; P0-03's server rows | before week 1 | **Accepted 2026-10-12** |
 | **O2** | **Order of the missing mockups.** Brief §6.2 lists Reader, Explore, Collections, Login, Library, Profile, Weekly Prompt, Studio shell, Settings › Appearance, Shop. | Only Story (v3A) and Home v2 have mockups in the bundle. | Follow the critical path: 1 Reader (P1B-09) · 2 Login (P1B-16) · 3 Explore (P2-01) · 4 Collections (P2-03) · 5 Library (P2-06) · 6 Weekly Prompt (P2-08) · 7 Profile (P3-06) · 8 Communities hub, room and feed (P3-01) · 9 Shop (P3-09) · 10 Studio shell (P4-01) · 11 Story Manager and Focus (P4-11, P4-14) · 12 Settings › Appearance (P4-16). Items 8 and 11 aren't on the brief's list [ASSUMPTION: they need one too]. Grok Bot drafts them in parallel, geometric only. | every slice marked [O2] | Reader by Phase 1B week 2 | Open |
-| **O3** | **Tre's final visual sign-off on Home v2.** Brief §6.3 adds the story-page Day drafts and the compact sticky-bar mockup. The Home pack-variant proof has been delivered as `assets/home/home-v2-packs.jpg`. | — | Sign off on Home v2 before P1A-14 starts. Sign off on the story Day drafts and the compact bar before P1B-07 and P1B-08. | P1A-14, P1B-07, P1B-08, P1B-11 | P1A-14 starts in Phase 1A week 1 | Open |
+| **O3** | **Tre's final visual sign-off on Home v2.** Brief §6.3 adds the story-page Day drafts and the compact sticky-bar mockup. The Home pack-variant proof has been delivered as `assets/home/home-v2-packs.jpg`. | — | Sign off on Home v2 before P1A-14 starts. Sign off on the story Day drafts and the compact bar before P1B-07 and P1B-08. | P1A-14, P1B-07, P1B-08, P1B-11 | P1A-14 starts in Phase 1A week 1 | Home v2 accepted 2026-10-12. Story Day drafts and the compact bar stay open |
 
 ### 9.2 New decisions found by this pass (D1–D9)
 
