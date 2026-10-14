@@ -153,17 +153,35 @@ export function PopularRail({ stories }: PopularRailProps) {
     if (nativeRail) return;
     const el = viewportRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
+    // The section width is not changed by the cards or by a scrollbar on the
+    // track. Measuring the viewport itself feeds card size back into the observer.
+    const host = el.parentElement instanceof HTMLElement ? el.parentElement : el;
+    let lockedWidth = -1;
     const measure = () => {
-      const width = el.clientWidth;
-      const height = el.clientHeight;
+      const width = host.clientWidth;
+      if (width <= 0) return;
+      // A classic scrollbar is ~15px. Ignore that twitch so the row cannot
+      // resize itself into and out of overflow.
+      if (lockedWidth > 0 && Math.abs(width - lockedWidth) < 18) return;
+      lockedWidth = width;
       const slot = Math.max(0, (width - GAP_PX * (visibleCount - 1)) / visibleCount);
-      const metaReserve = META_RESERVE[scale];
-      const maxByHeight = height > 0 ? Math.max(64, (height - metaReserve) * (2 / 3)) : slot;
-      setCardPx(Math.min(slot, maxByHeight, CARD_HARD_CAP[scale]));
+      const cap = CARD_HARD_CAP[scale];
+      let next = Math.min(slot, cap);
+      // Height cap only for a fixed band. A content-sized row's height is the
+      // cards, so using it to pick the card width oscillates when titles wrap.
+      const specified = getComputedStyle(host).height;
+      if (specified.endsWith("px")) {
+        const height = el.clientHeight;
+        const metaReserve = META_RESERVE[scale];
+        const maxByHeight = height > 0 ? Math.max(64, (height - metaReserve) * (2 / 3)) : next;
+        next = Math.min(next, maxByHeight);
+      }
+      const rounded = Math.max(0, Math.floor(next));
+      setCardPx((prev) => (prev === rounded ? prev : rounded));
     };
     measure();
     const ro = new ResizeObserver(measure);
-    ro.observe(el);
+    ro.observe(host);
     return () => ro.disconnect();
   }, [visibleCount, nativeRail, scale]);
 
