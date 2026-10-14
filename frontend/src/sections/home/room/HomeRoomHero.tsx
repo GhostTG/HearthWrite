@@ -100,7 +100,7 @@ export function HomeRoomHero({
       aria-label="Home"
     >
       <div className="hw-home-room__stage">
-        <RoomScene scene={phone ? "home-phone" : "home"} />
+        <RoomScene scene="home" />
         <div className="hw-home-room__layer">
           <div className="hw-home-room__greet" data-hw-reserved="greet">
             <h1 className="hw-home-room__greet-title">{greet.title}</h1>
