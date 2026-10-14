@@ -497,13 +497,16 @@ html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room .site-footer-wrap {
 
 @media (max-width: 720px) {
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__stage {
-    height: 64svh;
+    /* Full-bleed scene through the desk, with the plaque and prompt heading
+       above the phone tab bar. */
+    height: calc(100svh - 17.75rem);
   }
 
-  /* Phone kit is 390×844. Scale it so the wall, window, and desk fit the stage. */
+  /* Phone kit is 390×844, full width. Shift up so the stage ends at scene y 670
+     (desk front is y 654) instead of cropping the lamp off the desktop. */
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__frame {
-    --hw-home-frame-w: min(100cqi, calc((100cqb - var(--hw-global-nav-h, 68px) - 1rem) * 390 / 540));
-    top: calc(var(--hw-global-nav-h, 68px) + 0.5rem - (92 / 390) * var(--hw-home-frame-w));
+    --hw-home-frame-w: 100cqi;
+    top: calc(100cqb - (670 / 390) * var(--hw-home-frame-w));
     left: 50%;
     width: var(--hw-home-frame-w);
     aspect-ratio: 390 / 844;
@@ -512,7 +515,7 @@ html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room .site-footer-wrap {
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__greet {
     left: 5.64%;
-    top: 10.9%;
+    top: 22.3%;
     width: 77%;
   }
 
@@ -529,21 +532,24 @@ html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room .site-footer-wrap {
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__streak {
     left: 5.64%;
-    top: 21.5%;
+    top: 31%;
     width: 64%;
     padding: 0.4rem 0.7rem 0.35rem;
   }
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__streak-label,
-  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__plaque-title {
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__plaque-title,
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__prompt-title {
     font-size: var(--hw-pg-type-title);
   }
 
+  /* Standing book sits on the desk (top y=620, front y=654 of 844),
+     between the open book (cx 112) and the lamp (x 300). */
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__book {
-    left: 11.3%;
-    top: 35.5%;
-    bottom: auto;
-    width: 28.7%;
+    left: 40%;
+    top: auto;
+    bottom: 23.5%;
+    width: 17%;
   }
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__book .hw-story-cover {
