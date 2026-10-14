@@ -66,15 +66,33 @@ async function waitFor(root: HTMLElement, selector: string) {
 
 function heroFits(root: HTMLElement) {
   const stage = root.querySelector(".hw-home-room__stage");
-  if (!(stage instanceof HTMLElement)) return "missing stage";
+  const scene = root.querySelector(".hw-room-scene");
+  const below = root.querySelector(".hw-home-room__below");
+  if (!(stage instanceof HTMLElement) || !(scene instanceof HTMLElement) || !(below instanceof HTMLElement)) {
+    return "missing stage";
+  }
   const box = stage.getBoundingClientRect();
-  if (box.height <= 0) return "stage has no height";
-  if (box.height > window.innerHeight * 0.5) return `stage ${Math.round(box.height)} > half viewport`;
-  const button = stage.querySelector(".hw-home-room__plaque a, .hw-home-room__plaque button");
+  const sceneBox = scene.getBoundingClientRect();
+  const belowBox = below.getBoundingClientRect();
+  if (box.height <= 0 || sceneBox.height <= 0) return "stage has no height";
+  if (Math.abs(sceneBox.height - box.height) > 2 || Math.abs(sceneBox.width - box.width) > 2) {
+    return "scene does not fill the stage";
+  }
+  if (box.height > 28 * 16 + 2) return `stage ${Math.round(box.height)} is taller than 28rem`;
+  if (belowBox.top < box.bottom - 1) return "cards overlay the scene";
+  const button = below.querySelector(".hw-home-room__plaque a, .hw-home-room__plaque button");
   if (!(button instanceof HTMLElement)) return "missing continue button";
   const hit = button.getBoundingClientRect();
   if (hit.height < 16) return "continue button has no height";
-  if (hit.top < box.top - 1 || hit.bottom > box.bottom + 1) return "continue button is clipped";
+  if (hit.top < belowBox.top - 1 || hit.bottom > belowBox.bottom + 1) return "continue button is clipped";
+  const prompt = root.querySelector(".hw-home-room__prompt:not(.hw-home-room__prompt--flow)");
+  if (prompt instanceof HTMLElement) {
+    const promptBox = prompt.getBoundingClientRect();
+    if (getComputedStyle(prompt).transform !== "none") return "prompt is rotated";
+    if (promptBox.left < box.left - 1 || promptBox.right > box.right + 1 || promptBox.bottom > box.bottom + 1) {
+      return "prompt is outside the scene";
+    }
+  }
   return "ok";
 }
 

@@ -122,53 +122,53 @@ export function HomeRoomHero({
             </div>
           ) : null}
 
-          {book ? (
-            <div
-              className="hw-home-room__plaque hw-home-room__glass"
-              data-hw-reserved="plaque"
-            >
-              <div className="hw-home-room__plaque-copy">
-                <p className="hw-home-room__kicker">On the desk</p>
-                <h2 className="hw-home-room__plaque-title">{book.title}</h2>
-                {book.last_chapter ? <p className="hw-home-room__plaque-chapter">{book.last_chapter}</p> : null}
-              </div>
-              <div className="hw-home-room__plaque-actions">
-                <Button href={book.url || "#"} size="small">
-                  Continue
-                </Button>
-                <span
-                  className="hw-home-room__prog"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.max(0, Math.min(100, book.progress))}
-                  aria-label="Reading progress"
-                >
-                  <span style={{ width: `${Math.max(0, Math.min(100, book.progress))}%` }} />
-                </span>
-              </div>
-            </div>
-          ) : null}
-
-          <div
-            className="hw-home-room__streak hw-home-room__glass"
-            data-hw-reserved="streak"
-          >
-            <div className="hw-home-room__streak-row">
-              <p className="hw-home-room__streak-label">{streakLabel}</p>
-              {days > 0 ? <p className="hw-home-room__kicker">This week</p> : null}
-            </div>
-            <div className="hw-home-room__coals" aria-hidden="true">
-              {marks.map((mark, index) => (
-                <span key={index} className={`hw-home-room__coal${mark ? " is-on" : ""}`} />
-              ))}
-            </div>
-            {days > 0 ? <p className="hw-home-room__streak-cap">Light a coal tonight</p> : null}
-          </div>
-
           {phone ? null : <PromptNote prompt={prompt} />}
         </div>
         <div className="hw-home-room__fade" aria-hidden="true" />
+      </div>
+      <div className="hw-home-room__below">
+        <div
+          className="hw-home-room__streak hw-home-room__glass"
+          data-hw-reserved="streak"
+        >
+          <div className="hw-home-room__streak-row">
+            <p className="hw-home-room__streak-label">{streakLabel}</p>
+            {days > 0 ? <p className="hw-home-room__kicker">This week</p> : null}
+          </div>
+          <div className="hw-home-room__coals" aria-hidden="true">
+            {marks.map((mark, index) => (
+              <span key={index} className={`hw-home-room__coal${mark ? " is-on" : ""}`} />
+            ))}
+          </div>
+          {days > 0 ? <p className="hw-home-room__streak-cap">Light a coal tonight</p> : null}
+        </div>
+        {book ? (
+          <div
+            className="hw-home-room__plaque hw-home-room__glass"
+            data-hw-reserved="plaque"
+          >
+            <div className="hw-home-room__plaque-copy">
+              <p className="hw-home-room__kicker">On the desk</p>
+              <h2 className="hw-home-room__plaque-title">{book.title}</h2>
+              {book.last_chapter ? <p className="hw-home-room__plaque-chapter">{book.last_chapter}</p> : null}
+            </div>
+            <div className="hw-home-room__plaque-actions">
+              <Button href={book.url || "#"} size="small">
+                Continue
+              </Button>
+              <span
+                className="hw-home-room__prog"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.max(0, Math.min(100, book.progress))}
+                aria-label="Reading progress"
+              >
+                <span style={{ width: `${Math.max(0, Math.min(100, book.progress))}%` }} />
+              </span>
+            </div>
+          </div>
+        ) : null}
       </div>
       {phone ? <PromptNote prompt={prompt} flow /> : null}
     </section>

@@ -38,13 +38,19 @@ html[data-hw-room="1"] .hw-home-room {
   width: 100%;
 }
 
+/* One aspect-ratio unit. Height stays modest so the cards below still clear the fold.
+   Width follows the scene ratio, so the art is never cropped by a height cap. */
 html[data-hw-room="1"] .hw-home-room__stage {
-  --hw-home-hero-h: min(44vh, calc(100svh - var(--hw-global-nav-h, 68px) - 0.75rem));
+  --hw-home-cards-h: 9.25rem;
+  --hw-home-scene-max-h: min(28rem, calc(100svh - var(--hw-global-nav-h, 68px) - var(--hw-home-cards-h)));
   position: relative;
-  width: 100%;
-  height: var(--hw-home-hero-h);
-  max-height: var(--hw-home-hero-h);
-  overflow: hidden;
+  width: min(100%, calc(var(--hw-home-scene-max-h) * 1440 / 900));
+  aspect-ratio: 1440 / 900;
+  height: auto;
+  max-height: none;
+  margin-inline: auto;
+  overflow: visible;
+  container-type: inline-size;
 }
 
 html[data-hw-room="1"] .hw-home-room .hw-room-scene {
@@ -52,19 +58,13 @@ html[data-hw-room="1"] .hw-home-room .hw-room-scene {
   inset: 0;
   width: 100%;
   height: 100%;
-  transform: scale(1.18);
-  transform-origin: 50% 72%;
+  transform: none;
 }
 
 html[data-hw-room="1"] .hw-home-room__layer {
   position: absolute;
   inset: 0;
   z-index: 2;
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(6.5rem, 0.46fr) minmax(0, 0.9fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 0.45rem 1rem;
-  padding: clamp(0.65rem, 1.6vh, 1.1rem) clamp(0.85rem, 2.4vw, 2rem) clamp(0.55rem, 1.2vh, 0.85rem);
   pointer-events: none;
 }
 
@@ -84,7 +84,6 @@ html[data-hw-room="1"] .hw-home-room__prompt,
 html[data-hw-room="1"] .hw-home-room__book,
 html[data-hw-room="1"] .hw-home-room__plaque,
 html[data-hw-room="1"] .hw-home-room__streak {
-  position: relative;
   box-sizing: border-box;
   min-width: 0;
   overflow: visible;
@@ -92,30 +91,40 @@ html[data-hw-room="1"] .hw-home-room__streak {
 }
 
 html[data-hw-room="1"] .hw-home-room__greet {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: start;
+  position: absolute;
+  left: 6%;
+  top: 16%;
+  width: 36%;
+  z-index: 2;
 }
 
 html[data-hw-room="1"] .hw-home-room__prompt:not(.hw-home-room__prompt--flow) {
-  grid-column: 3;
-  grid-row: 1 / span 2;
-  align-self: start;
-  width: auto;
+  position: absolute;
+  left: 48%;
+  top: 13%;
+  width: 28%;
   height: auto;
   margin: 0;
+  z-index: 2;
 }
 
-html[data-hw-room="1"] .hw-home-room__streak {
-  grid-column: 1;
-  grid-row: 3;
-  align-self: end;
+html[data-hw-room="1"] .hw-home-room__below {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.75rem;
+  width: min(100%, 64rem);
+  margin: 0.75rem auto 0;
+  position: relative;
+  z-index: 2;
 }
 
+html[data-hw-room="1"] .hw-home-room__streak,
 html[data-hw-room="1"] .hw-home-room__plaque {
-  grid-column: 2 / span 2;
-  grid-row: 3;
-  align-self: end;
+  position: relative;
+  flex: 1 1 16rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 html[data-hw-room="1"] .hw-home-room__greet-title,
@@ -129,7 +138,7 @@ html[data-hw-room="1"] .hw-home-room__streak-label {
 }
 
 html[data-hw-room="1"] .hw-home-room__greet-title {
-  font-size: var(--hw-type-xl);
+  font-size: clamp(1.65rem, 5.4cqw, 2.75rem);
   line-height: var(--hw-leading-tight);
   letter-spacing: -0.012em;
 }
@@ -172,26 +181,24 @@ html[data-hw-room="1"] .hw-home-room__glass {
 }
 
 html[data-hw-room="1"] .hw-home-room__book {
-  grid-column: 2;
-  grid-row: 2;
-  z-index: 2;
-  align-self: end;
-  justify-self: center;
+  position: absolute;
+  left: 41%;
+  bottom: 17%;
+  z-index: 3;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+  width: 9.5%;
+  height: auto;
   perspective: 900px;
 }
 
 html[data-hw-room="1"] .hw-home-room__book .hw-story-cover {
   position: relative;
   z-index: 1;
-  width: min(100%, 8.75rem);
+  width: 100%;
   height: auto;
-  max-height: 100%;
+  max-height: none;
   aspect-ratio: 2 / 3;
   transform: rotateX(8deg) rotateY(-16deg);
   transform-origin: 50% 100%;
@@ -310,7 +317,7 @@ html[data-hw-room="1"] .hw-home-room__prompt {
     var(--hw-room-paper),
     color-mix(in srgb, var(--hw-room-paper) 78%, var(--hw-room-glow))
   );
-  transform: rotate(2.2deg);
+  transform: none;
   filter: drop-shadow(0 0.8rem 0.7rem color-mix(in srgb, var(--hw-room-near) 45%, transparent));
 }
 
@@ -424,44 +431,36 @@ html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room .site-footer-wrap {
   color: var(--hw-text);
 }
 
-@media (max-width: 1440px), (max-height: 900px) {
-  html[data-hw-room="1"] .hw-home-room__stage {
-    --hw-home-hero-h: min(36vh, calc(100svh - var(--hw-global-nav-h, 68px) - 0.5rem));
-  }
-}
-
 @media (max-width: 720px) {
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__stage {
-    --hw-home-hero-h: min(42vh, calc(100svh - var(--hw-global-nav-h, 68px) - 0.5rem));
-  }
-
-  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__layer {
-    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
-    gap: 0.35rem 0.65rem;
-  }
-
-  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__greet,
-  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__streak {
-    grid-column: 1 / -1;
+    --hw-home-scene-max-h: min(22rem, calc(100svh - var(--hw-global-nav-h, 56px) - var(--hw-phone-tab-h, 4rem) - 16rem));
+    width: min(100%, calc(var(--hw-home-scene-max-h) * 390 / 844));
+    aspect-ratio: 390 / 844;
   }
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__greet {
-    grid-row: 1;
-  }
-
-  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__streak {
-    grid-row: 2;
+    left: 8%;
+    top: 12%;
+    width: 84%;
   }
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__book {
-    grid-column: 1;
-    grid-row: 3;
+    left: 18%;
+    bottom: 22%;
+    width: 22%;
+  }
+
+  html[data-hw-room="1"] .hw-home-room__below {
+    width: min(100%, calc(100% - 1.5rem));
   }
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__plaque {
-    grid-column: 1 / -1;
-    grid-row: 4;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  html[data-hw-room="1"] .hw-home-app--room {
+    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 1rem);
   }
 }
 
