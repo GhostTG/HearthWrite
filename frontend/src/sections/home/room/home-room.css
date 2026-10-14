@@ -1,5 +1,7 @@
 /* Home scene hero. Colour is --hw-room-* and --hw-pg-* only.
-   Loaded by a flag-gated dynamic import. Selectors still require the flag. */
+   Loaded by a flag-gated dynamic import. Selectors still require the flag.
+   The built scene stays 1440/900 (phone 390/844). The stage covers the first
+   viewport; the frame keeps that aspect and is only cropped above the bookcase. */
 
 html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room {
   background: var(--hw-canvas-bg, var(--hw-bg));
@@ -12,7 +14,7 @@ html[data-hw-room="1"] .hw-hearth-flanks {
 }
 
 html[data-hw-room="1"] .hw-home-app--room {
-  padding: var(--hw-global-nav-h, 68px) 0 var(--hw-space-3xl);
+  padding: 0 0 var(--hw-space-3xl);
   background: transparent;
   color: var(--hw-text);
 }
@@ -38,21 +40,28 @@ html[data-hw-room="1"] .hw-home-room {
   width: 100%;
 }
 
-/* Phone keeps the 1440/900 frame. From 721px up the stage is a full-width banner:
-   wall and floor stretch, and .hw-room-pin props keep their aspect. Height stays
-   modest so the streak and On the desk cards still clear the fold. */
+/* One viewport. The fixed header overlays the top wall, the way the
+   1440×900 mockup reserves the nav inside the scene. Popular starts at the fold. */
 html[data-hw-room="1"] .hw-home-room__stage {
-  --hw-home-cards-h: 9.25rem;
-  --hw-home-scene-max-h: min(28rem, calc(100svh - var(--hw-global-nav-h, 68px) - var(--hw-home-cards-h)));
-  --hw-home-pin-center: 56.7361%;
+  --hw-home-clear: calc(var(--hw-global-nav-h, 68px) + 0.75rem);
   position: relative;
-  width: min(100%, calc(var(--hw-home-scene-max-h) * 1440 / 900));
+  width: 100%;
+  height: 100svh;
+  overflow: hidden;
+  container-type: size;
+  background:
+    linear-gradient(180deg, var(--hw-room-wall-a) 0%, var(--hw-room-wall-b) 70%, var(--hw-room-floor-b) 100%);
+}
+
+html[data-hw-room="1"] .hw-home-room__frame {
+  --hw-home-frame-w: min(100cqi, calc((100cqb - var(--hw-home-clear) - 0.5rem) * 1440 / 762));
+  position: absolute;
+  left: 50%;
+  top: calc(var(--hw-home-clear) - (116 / 1440) * var(--hw-home-frame-w));
+  width: var(--hw-home-frame-w);
   aspect-ratio: 1440 / 900;
-  height: auto;
-  max-height: none;
-  margin-inline: auto;
-  overflow: visible;
-  container-type: inline-size;
+  transform: translateX(-50%);
+  container-type: size;
 }
 
 html[data-hw-room="1"] .hw-home-room .hw-room-scene {
@@ -60,13 +69,20 @@ html[data-hw-room="1"] .hw-home-room .hw-room-scene {
   inset: 0;
   width: 100%;
   height: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+  transform: none;
+}
+
+html[data-hw-room="1"] .hw-home-room .hw-room-pin,
+html[data-hw-room="1"] .hw-home-room .hw-room-scene__prop {
   transform: none;
 }
 
 html[data-hw-room="1"] .hw-home-room__layer {
   position: absolute;
+  z-index: 3;
   inset: 0;
-  z-index: 2;
   pointer-events: none;
 }
 
@@ -75,8 +91,8 @@ html[data-hw-room="1"] .hw-home-room__fade {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 1;
-  height: 22%;
+  z-index: 2;
+  height: 9%;
   pointer-events: none;
   background: linear-gradient(180deg, transparent, var(--hw-bg));
 }
@@ -85,48 +101,96 @@ html[data-hw-room="1"] .hw-home-room__greet,
 html[data-hw-room="1"] .hw-home-room__prompt,
 html[data-hw-room="1"] .hw-home-room__book,
 html[data-hw-room="1"] .hw-home-room__plaque,
-html[data-hw-room="1"] .hw-home-room__streak {
+html[data-hw-room="1"] .hw-home-room__streak,
+html[data-hw-room="1"] .hw-home-room__shelves {
   box-sizing: border-box;
   min-width: 0;
   overflow: visible;
   pointer-events: auto;
 }
 
+/* Scene coordinates from the approved 1440×900 hero (build_home_v2.py). */
 html[data-hw-room="1"] .hw-home-room__greet {
   position: absolute;
-  left: 6%;
-  top: 16%;
-  width: 36%;
+  left: 4.3056%;
+  top: 12.8889%;
+  width: 32.6389%;
   z-index: 2;
 }
 
 html[data-hw-room="1"] .hw-home-room__prompt:not(.hw-home-room__prompt--flow) {
   position: absolute;
-  left: 48%;
-  top: 13%;
-  width: 28%;
+  left: 62.3611%;
+  top: 14%;
+  width: 16.1111%;
   height: auto;
   margin: 0;
-  z-index: 2;
+  z-index: 4;
+  transform: rotate(1.5deg);
+  transform-origin: 50% 0;
 }
 
-html[data-hw-room="1"] .hw-home-room__below {
+html[data-hw-room="1"] .hw-home-room__book {
+  position: absolute;
+  left: 39.3056%;
+  top: 43.7778%;
+  z-index: 3;
   display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 0.75rem;
-  width: min(100%, 64rem);
-  margin: 0.75rem auto 0;
-  position: relative;
-  z-index: 2;
+  align-items: flex-end;
+  justify-content: center;
+  width: 10.9722%;
+  height: auto;
+  perspective: 900px;
 }
 
-html[data-hw-room="1"] .hw-home-room__streak,
+html[data-hw-room="1"] .hw-home-room__streak {
+  position: absolute;
+  left: 4.3056%;
+  top: 86.4444%;
+  width: 22.9167%;
+  z-index: 4;
+}
+
 html[data-hw-room="1"] .hw-home-room__plaque {
-  position: relative;
-  flex: 1 1 16rem;
-  min-width: 0;
-  max-width: 100%;
+  position: absolute;
+  left: 35.2778%;
+  top: 77.7778%;
+  width: 40.2778%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+html[data-hw-room="1"] .hw-home-room__shelves {
+  position: absolute;
+  left: 50%;
+  top: 92%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translateX(-50%);
+  font-family: var(--hw-pg-font-ui);
+  font-size: var(--hw-pg-type-kicker);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--hw-room-ink2);
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-home-room__shelves-mark {
+  display: block;
+  width: 1px;
+  height: 1.1rem;
+  background: linear-gradient(transparent, var(--hw-room-accent));
 }
 
 html[data-hw-room="1"] .hw-home-room__greet-title,
@@ -140,7 +204,7 @@ html[data-hw-room="1"] .hw-home-room__streak-label {
 }
 
 html[data-hw-room="1"] .hw-home-room__greet-title {
-  font-size: clamp(1.65rem, 5.4cqw, 2.75rem);
+  font-size: 5.42cqi;
   line-height: var(--hw-leading-tight);
   letter-spacing: -0.012em;
 }
@@ -153,7 +217,7 @@ html[data-hw-room="1"] .hw-home-room__streak-cap {
   font-family: var(--hw-pg-font-display);
   font-style: italic;
   font-weight: 500;
-  font-size: var(--hw-pg-type-body);
+  font-size: 1.8cqi;
   line-height: 1.25;
   color: var(--hw-room-ink2);
 }
@@ -170,7 +234,7 @@ html[data-hw-room="1"] .hw-home-room__kicker {
 
 html[data-hw-room="1"] .hw-home-room__glass {
   border-radius: 1.125rem;
-  padding: 0.75rem 1rem;
+  padding: 0.85rem 1.15rem;
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--hw-room-wall-a) calc(var(--hw-glass-a) * 100%), transparent),
@@ -182,27 +246,14 @@ html[data-hw-room="1"] .hw-home-room__glass {
   backdrop-filter: blur(18px);
 }
 
-html[data-hw-room="1"] .hw-home-room__book {
-  position: absolute;
-  left: 36%;
-  bottom: 29%;
-  z-index: 3;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: 7.6%;
-  height: auto;
-  perspective: 900px;
-}
-
 html[data-hw-room="1"] .hw-home-room__book .hw-story-cover {
   position: relative;
   z-index: 1;
   width: 100%;
   height: auto;
   max-height: none;
-  aspect-ratio: 2 / 3;
-  transform: rotateX(3deg) rotateY(-12deg);
+  aspect-ratio: 158 / 246;
+  transform: rotate(-1.5deg);
   transform-origin: 50% 100%;
 }
 
@@ -233,20 +284,12 @@ html[data-hw-room="1"] .hw-home-room__book .hw-story-cover__lift {
   transform: none;
 }
 
-html[data-hw-room="1"] .hw-home-room__plaque {
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
 html[data-hw-room="1"] .hw-home-room__plaque-copy {
   min-width: 0;
 }
 
 html[data-hw-room="1"] .hw-home-room__plaque-title {
-  font-size: var(--hw-pg-type-title);
+  font-size: 2.92cqi;
   line-height: 1.05;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -264,9 +307,9 @@ html[data-hw-room="1"] .hw-home-room__plaque-actions {
 html[data-hw-room="1"] .hw-home-room__prog {
   display: block;
   width: 7.5rem;
-  height: 0.2rem;
+  height: 0.28rem;
   border-radius: 0.2rem;
-  background: color-mix(in srgb, var(--hw-room-ink) 18%, transparent);
+  background: color-mix(in srgb, var(--hw-room-ink) 35%, transparent);
 }
 
 html[data-hw-room="1"] .hw-home-room__prog > span {
@@ -284,7 +327,7 @@ html[data-hw-room="1"] .hw-home-room__streak-row {
 }
 
 html[data-hw-room="1"] .hw-home-room__streak-label {
-  font-size: var(--hw-pg-type-title);
+  font-size: 1.53cqi;
   line-height: 1;
 }
 
@@ -295,8 +338,9 @@ html[data-hw-room="1"] .hw-home-room__coals {
 }
 
 html[data-hw-room="1"] .hw-home-room__coal {
-  width: 1.15rem;
-  height: 1rem;
+  width: 1.55cqi;
+  height: 1.35cqi;
+  flex: 0 0 auto;
   background: color-mix(in srgb, var(--hw-room-ink) 70%, var(--hw-room-stone-edge));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-ink) 45%, transparent);
   clip-path: polygon(14% 18%, 45% 0, 82% 10%, 100% 48%, 86% 88%, 48% 100%, 10% 84%, 0 46%);
@@ -313,7 +357,7 @@ html[data-hw-room="1"] .hw-home-room__coal.is-on {
 }
 
 html[data-hw-room="1"] .hw-home-room__prompt {
-  z-index: 2;
+  z-index: 4;
   padding: 0.85rem 0.9rem 1rem;
   color: var(--hw-room-paper-ink);
   background: linear-gradient(
@@ -321,13 +365,25 @@ html[data-hw-room="1"] .hw-home-room__prompt {
     var(--hw-room-paper),
     color-mix(in srgb, var(--hw-room-paper) 78%, var(--hw-room-glow))
   );
-  transform: none;
   filter: drop-shadow(0 0.8rem 0.7rem color-mix(in srgb, var(--hw-room-near) 45%, transparent));
+}
+
+html[data-hw-room="1"] .hw-home-room__prompt::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -0.45rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-left: -0.35rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--hw-room-flame-3), var(--hw-room-paper-cta) 55%, var(--hw-room-flame-0));
+  box-shadow: 0 0.25rem 0.35rem color-mix(in srgb, var(--hw-room-near) 55%, transparent);
 }
 
 html[data-hw-room="1"] .hw-home-room__prompt-title {
   margin-top: 0.35rem;
-  font-size: var(--hw-pg-type-title);
+  font-size: 1.85cqi;
   line-height: 1.05;
   color: var(--hw-room-paper-ink);
 }
@@ -359,11 +415,15 @@ html[data-hw-room="1"] .hw-home-room__prompt--flow {
   position: relative;
   left: auto;
   top: auto;
-  width: min(22rem, calc(100% - 2rem));
+  width: min(22rem, calc(100% - 1.5rem));
   height: auto;
-  margin: 1rem auto 0;
+  margin: 0.75rem auto 0;
   overflow: visible;
   transform: none;
+}
+
+html[data-hw-room="1"] .hw-home-room__prompt--flow::before {
+  content: none;
 }
 
 /* One page under the scene: drop legacy shells, placeholder frames, and mismatched bands. */
@@ -435,74 +495,86 @@ html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room .site-footer-wrap {
   color: var(--hw-text);
 }
 
-@media (min-width: 721px) {
-  html[data-hw-room="1"] .hw-home-room__stage {
-    container-type: size;
-    width: 100%;
-    height: var(--hw-home-scene-max-h);
-    max-height: var(--hw-home-scene-max-h);
-    aspect-ratio: auto;
-    margin-inline: 0;
-  }
-
-  /* Counter the viewBox stretch. 1440/900 is the scene aspect. */
-  html[data-hw-room="1"] .hw-home-room .hw-room-pin {
-    transform-box: view-box;
-    transform-origin: var(--hw-pin-x) var(--hw-pin-y);
-    transform: scaleX(calc(1440 * 100cqh / (900 * 100cqw)));
-  }
-
-  html[data-hw-room="1"] .hw-home-room .hw-room-scene__prop {
-    transform-origin: var(--hw-home-pin-center) 50%;
-    transform: scaleX(calc(1440 * 100cqh / (900 * 100cqw)));
-  }
-
-  /* Headline stays on the left wall, in scene pixels, not a share of the banner. */
-  html[data-hw-room="1"] .hw-home-room__greet {
-    left: calc(0.06 * 1440 / 900 * 100cqh);
-    width: calc(0.36 * 1440 / 900 * 100cqh);
-  }
-
-  /* Weekly prompt and the desk book stay with the center cluster (origin x=817). */
-  html[data-hw-room="1"] .hw-home-room__prompt:not(.hw-home-room__prompt--flow) {
-    left: calc(817 / 1440 * 100cqw + (0.48 * 1440 - 817) / 900 * 100cqh);
-    width: calc(0.28 * 1440 / 900 * 100cqh);
-  }
-
-  html[data-hw-room="1"] .hw-home-room__book {
-    left: calc(817 / 1440 * 100cqw + (0.36 * 1440 - 817) / 900 * 100cqh);
-    width: calc(0.076 * 1440 / 900 * 100cqh);
-  }
-}
-
 @media (max-width: 720px) {
-  /* Same wide room as desktop, inset to the card column. Height follows 1440/900,
-     so a phone gets a short banner instead of a portrait strip. */
-  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__stage,
-  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__below,
-  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__prompt--flow {
-    width: calc(100% - 1.5rem);
-    margin-inline: auto;
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__stage {
+    /* Full-bleed scene through the desk, with the plaque and prompt heading
+       above the phone tab bar. */
+    height: calc(100svh - 17.75rem);
   }
 
-  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__stage {
-    aspect-ratio: 1440 / 900;
-    max-height: none;
+  /* Phone kit is 390×844, full width. Shift up so the stage ends at scene y 670
+     (desk front is y 654) instead of cropping the lamp off the desktop. */
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__frame {
+    --hw-home-frame-w: 100cqi;
+    top: calc(100cqb - (670 / 390) * var(--hw-home-frame-w));
+    left: 50%;
+    width: var(--hw-home-frame-w);
+    aspect-ratio: 390 / 844;
+    transform: translateX(-50%);
+  }
+
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__greet {
+    left: 5.64%;
+    top: 22.3%;
+    width: 77%;
+  }
+
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__greet-title {
+    font-size: clamp(1.75rem, 8.2vw, 2.4rem);
+  }
+
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__greet-sub,
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__plaque-chapter,
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__prompt-detail,
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__streak-cap {
+    font-size: var(--hw-pg-type-body);
+  }
+
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__streak {
+    left: 5.64%;
+    top: 31%;
+    width: 64%;
+    padding: 0.4rem 0.7rem 0.35rem;
+  }
+
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__streak-label,
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__plaque-title,
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__prompt-title {
+    font-size: var(--hw-pg-type-title);
+  }
+
+  /* Standing book sits on the desk (top y=620, front y=654 of 844),
+     between the open book (cx 112) and the lamp (x 300). */
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__book {
+    left: 40%;
+    top: auto;
+    bottom: 23.5%;
+    width: 17%;
+  }
+
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__book .hw-story-cover {
+    aspect-ratio: 112 / 174;
+  }
+
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__coal {
+    width: 0.95rem;
+    height: 0.82rem;
+  }
+
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__plaque {
+    position: relative;
+    left: auto;
+    top: auto;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    width: calc(100% - 1.5rem);
+    max-width: 100%;
+    margin: 0.75rem auto 0;
   }
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__prompt--flow {
     margin-top: 0.75rem;
-  }
-
-  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__greet {
-    left: 6%;
-    top: 10%;
-    width: 46%;
-  }
-
-  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__plaque {
-    flex-wrap: nowrap;
-    align-items: center;
   }
 
   html[data-hw-room="1"] .hw-home-app--room {
