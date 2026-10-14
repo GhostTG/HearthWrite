@@ -1,7 +1,8 @@
 /* Home scene hero. Colour is --hw-room-* and --hw-pg-* only.
    Loaded by a flag-gated dynamic import. Selectors still require the flag.
-   The built scene stays 1440/900 (phone 390/844). The stage covers the first
-   viewport; the frame keeps that aspect and is only cropped above the bookcase. */
+   The built scene stays 1440/900 (phone 390/844) and scales uniformly.
+   Wall, floor, and wainscot continue past that frame so the sides are the
+   same room. The stage is the first viewport; cards sit above the page fade. */
 
 html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room {
   background: var(--hw-canvas-bg, var(--hw-bg));
@@ -41,27 +42,59 @@ html[data-hw-room="1"] .hw-home-room {
 }
 
 /* One viewport. The fixed header overlays the top wall, the way the
-   1440×900 mockup reserves the nav inside the scene. Popular starts at the fold. */
+   1440×900 mockup reserves the nav inside the scene. Popular starts at the fold.
+   820 scene-px from the headline line to just under the streak leaves the
+   cards above the page fade at laptop height. */
 html[data-hw-room="1"] .hw-home-room__stage {
   --hw-home-clear: calc(var(--hw-global-nav-h, 68px) + 0.75rem);
+  --hw-home-fade: clamp(3.25rem, 8vh, 5.75rem);
   position: relative;
   width: 100%;
   height: 100svh;
   overflow: hidden;
   container-type: size;
-  background:
-    linear-gradient(180deg, var(--hw-room-wall-a) 0%, var(--hw-room-wall-b) 70%, var(--hw-room-floor-b) 100%);
+  background: var(--hw-room-wall-b);
 }
 
 html[data-hw-room="1"] .hw-home-room__frame {
-  --hw-home-frame-w: min(100cqi, calc((100cqb - var(--hw-home-clear) - 0.5rem) * 1440 / 762));
+  --hw-home-frame-w: min(100cqi, calc((100cqb - var(--hw-home-clear) - var(--hw-home-fade)) * 1440 / 820));
   position: absolute;
   left: 50%;
   top: calc(var(--hw-home-clear) - (116 / 1440) * var(--hw-home-frame-w));
   width: var(--hw-home-frame-w);
   aspect-ratio: 1440 / 900;
   transform: translateX(-50%);
+}
+
+/* ViewBox starts at x=-2000 so scene x=0 meets the frame's left edge.
+   The box is wider than the stage; the stage clips it. Uniform scale. */
+html[data-hw-room="1"] .hw-home-room__bleed {
+  --hw-home-frame-w: min(100cqi, calc((100cqb - var(--hw-home-clear) - var(--hw-home-fade)) * 1440 / 820));
+  position: absolute;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  top: calc(var(--hw-home-clear) - (116 / 1440) * var(--hw-home-frame-w));
+  left: calc(50% - var(--hw-home-frame-w) * 1.888889);
+  width: calc(var(--hw-home-frame-w) * 5440 / 1440);
+  height: calc(var(--hw-home-frame-w) * 1300 / 1440);
+}
+
+html[data-hw-room="1"] .hw-home-room__bleed-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+html[data-hw-room="1"] .hw-home-room__frame {
+  z-index: 1;
   container-type: size;
+}
+
+/* Feather the built scene into the bleed. The right fade covers the curtain. */
+html[data-hw-room="1"] .hw-home-room:not(.hw-home-room--phone) .hw-room-scene {
+  mask-image: linear-gradient(90deg, transparent, black 2%, black 93%, transparent);
 }
 
 html[data-hw-room="1"] .hw-home-room .hw-room-scene {
@@ -92,9 +125,9 @@ html[data-hw-room="1"] .hw-home-room__fade {
   right: 0;
   bottom: 0;
   z-index: 2;
-  height: 9%;
+  height: var(--hw-home-fade, 9%);
   pointer-events: none;
-  background: linear-gradient(180deg, transparent, var(--hw-bg));
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--hw-bg) 35%, transparent) 42%, var(--hw-bg) 100%);
 }
 
 html[data-hw-room="1"] .hw-home-room__greet,
@@ -500,6 +533,11 @@ html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room .site-footer-wrap {
     /* Full-bleed scene through the desk, with the plaque and prompt heading
        above the phone tab bar. */
     height: calc(100svh - 17.75rem);
+  }
+
+  html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__fade {
+    height: 9%;
+    background: linear-gradient(180deg, transparent, var(--hw-bg));
   }
 
   /* Phone kit is 390×844, full width. Shift up so the stage ends at scene y 670

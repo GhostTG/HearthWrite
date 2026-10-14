@@ -50,6 +50,140 @@ function weekMarks(ritual: ReadingRitualDTO | null | undefined, days: number): n
   return Array.from({ length: 7 }, (_, index) => (index < Math.min(7, Math.max(0, days)) ? 1 : 0));
 }
 
+/** Floor seams from the built scene (vanishing point 720, boards from y 690 to 900). */
+function floorboardPath(): string {
+  const vx = 720;
+  const step = (1440 / 18) * 0.55;
+  let d = "";
+  for (let i = -48; i <= 48; i += 1) {
+    const x = vx + i * step;
+    const x0 = vx + (x - vx) * 0.38;
+    d += `M${x0.toFixed(1)} 690L${x.toFixed(1)} 900`;
+  }
+  return d;
+}
+
+const FLOORBOARDS = floorboardPath();
+/** Same tile as the scene wall so plaster and wood grain keep the scene's scale. */
+const BLEED_TILES = [-2880, -1440, 0, 1440, 2880];
+
+/**
+ * Wall, wallpaper, wainscot, floor, and light in the scene's own 1440×900
+ * space, drawn past the viewBox so the sides match the built art. The frame
+ * scales uniformly; this layer does not stretch the props.
+ */
+function RoomBleed() {
+  return (
+    <div className="hw-home-room__bleed" aria-hidden="true">
+      <svg className="hw-home-room__bleed-art" viewBox="-2000 0 5440 1300" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="hw-home-bleed-wall" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="900">
+            <stop offset="0" stopColor="var(--hw-room-wall-a)" />
+            <stop offset="1" stopColor="var(--hw-room-wall-b)" />
+          </linearGradient>
+          <linearGradient id="hw-home-bleed-floor" gradientUnits="userSpaceOnUse" x1="0" y1="690" x2="0" y2="900">
+            <stop offset="0" stopColor="var(--hw-room-floor-a)" />
+            <stop offset="1" stopColor="var(--hw-room-floor-b)" />
+          </linearGradient>
+          <pattern id="hw-home-bleed-pat" width="56" height="56" patternUnits="userSpaceOnUse">
+            <g fill="none" stroke="var(--hw-room-pat)" strokeWidth="1" style={{ opacity: "var(--hw-pat-o)" }}>
+              <path d="M28 2 L54 28 L28 54 L2 28Z" />
+              <circle cx="28" cy="28" r="2" fill="var(--hw-room-pat)" />
+              <path d="M0 0 L8 0 M0 0 L0 8 M56 0 L48 0 M56 0 L56 8 M0 56 L8 56 M0 56 L0 48 M56 56 L48 56 M56 56 L56 48" />
+            </g>
+          </pattern>
+          <linearGradient id="hw-home-bleed-day" gradientUnits="userSpaceOnUse" x1="1440" y1="0" x2="0" y2="900">
+            <stop offset="0" stopColor="var(--hw-room-topf-col)" stopOpacity="0.5" />
+            <stop offset="1" stopColor="var(--hw-room-topf-col)" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="hw-home-bleed-top" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="170">
+            <stop offset="0" stopColor="var(--hw-room-topf-col)" />
+            <stop offset="1" stopColor="var(--hw-room-topf-col)" stopOpacity="0" />
+          </linearGradient>
+          <radialGradient id="hw-home-bleed-fire" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stopColor="var(--hw-room-fg0)" stopOpacity="0.42" />
+            <stop offset="0.35" stopColor="var(--hw-room-fg1)" stopOpacity="0.2" />
+            <stop offset="1" stopColor="var(--hw-room-fg1)" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="hw-home-bleed-lamp" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stopColor="var(--hw-room-glow)" stopOpacity="0.34" />
+            <stop offset="0.5" stopColor="var(--hw-room-glow)" stopOpacity="0.1" />
+            <stop offset="1" stopColor="var(--hw-room-glow)" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient
+            id="hw-home-bleed-vig"
+            gradientUnits="userSpaceOnUse"
+            cx="720"
+            cy="414"
+            r="702"
+            gradientTransform="translate(720 414) scale(1.6 1) translate(-720 -414)"
+          >
+            <stop offset="0.45" stopColor="black" stopOpacity="0" />
+            <stop offset="1" stopColor="var(--hw-room-vig-col)" />
+          </radialGradient>
+        </defs>
+        <rect x="-2000" y="0" width="5440" height="900" fill="url(#hw-home-bleed-wall)" />
+        <rect x="-2000" y="0" width="5440" height="690" fill="url(#hw-home-bleed-pat)" />
+        {BLEED_TILES.map((x) => (
+          <rect
+            key={`plaster-${x}`}
+            x={x}
+            y="0"
+            width="1440"
+            height="690"
+            filter="url(#hw-f-plaster)"
+            style={{ mixBlendMode: "soft-light", opacity: 0.5 }}
+          />
+        ))}
+        <rect
+          x="-2000"
+          y="672"
+          width="5440"
+          height="18"
+          fill="color-mix(in srgb, var(--hw-room-wall-b), var(--hw-room-near) 35%)"
+        />
+        <rect x="-2000" y="672" width="5440" height="1.5" fill="var(--hw-room-wood-hi)" opacity="0.35" />
+        <rect x="-2000" y="690" width="5440" height="210" fill="url(#hw-home-bleed-floor)" />
+        <rect x="-2000" y="900" width="5440" height="400" fill="var(--hw-room-floor-b)" />
+        <path d={FLOORBOARDS} fill="none" stroke="var(--hw-room-near)" strokeWidth="1.4" opacity="0.5" />
+        {BLEED_TILES.map((x) => (
+          <rect
+            key={`wood-${x}`}
+            x={x}
+            y="690"
+            width="1440"
+            height="210"
+            filter="url(#hw-f-wood)"
+            style={{ mixBlendMode: "soft-light", opacity: 0.45 }}
+          />
+        ))}
+        <rect
+          x="-2000"
+          y="0"
+          width="5440"
+          height="900"
+          fill="url(#hw-home-bleed-day)"
+          style={{ mixBlendMode: "soft-light", opacity: "min(1, var(--hw-sun))" }}
+        />
+        <g style={{ mixBlendMode: "screen" }}>
+          <ellipse cx="230" cy="640" rx="560" ry="420" fill="url(#hw-home-bleed-fire)" style={{ opacity: "min(1, var(--hw-fire))" }} />
+          <ellipse cx="870" cy="330" rx="520" ry="420" fill="url(#hw-home-bleed-lamp)" style={{ opacity: "min(1, var(--hw-lamp))" }} />
+        </g>
+        <rect x="-2000" y="0" width="5440" height="1300" fill="url(#hw-home-bleed-vig)" style={{ opacity: "var(--hw-vig-o)" }} />
+        <rect x="-2000" y="0" width="5440" height="170" fill="url(#hw-home-bleed-top)" style={{ opacity: "var(--hw-topf-o)" }} />
+        <rect
+          x="-2000"
+          y="0"
+          width="5440"
+          height="1300"
+          fill="var(--hw-room-sky1)"
+          style={{ mixBlendMode: "multiply", opacity: "calc(var(--hw-stars) * 0.1)" }}
+        />
+      </svg>
+    </div>
+  );
+}
+
 function scrollToShelves(event: MouseEvent<HTMLButtonElement>) {
   event.preventDefault();
   const shelves = document.querySelector(".hw-home-popular");
@@ -181,6 +315,7 @@ export function HomeRoomHero({
       aria-label="Home"
     >
       <div className="hw-home-room__stage">
+        {phone ? null : <RoomBleed />}
         <div className="hw-home-room__frame">
           <RoomScene scene={phone ? "home-phone" : "home"} />
           <div className="hw-home-room__layer">
