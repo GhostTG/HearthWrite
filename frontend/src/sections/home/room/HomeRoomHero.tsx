@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { Button } from "../../../primitives/Button";
 import { hwBootUrl } from "../../../lib/siteHref";
 import { usePhone } from "../../../phone";
@@ -49,6 +50,12 @@ function weekMarks(ritual: ReadingRitualDTO | null | undefined, days: number): n
   return Array.from({ length: 7 }, (_, index) => (index < Math.min(7, Math.max(0, days)) ? 1 : 0));
 }
 
+function scrollToShelves(event: MouseEvent<HTMLButtonElement>) {
+  event.preventDefault();
+  const shelves = document.querySelector(".hw-home-popular");
+  if (shelves instanceof HTMLElement) shelves.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function PromptNote({
   prompt,
   flow = false,
@@ -77,6 +84,58 @@ function PromptNote({
   );
 }
 
+function StreakCard({
+  days,
+  marks,
+  label,
+}: {
+  days: number;
+  marks: number[];
+  label: string;
+}) {
+  return (
+    <div className="hw-home-room__streak hw-home-room__glass" data-hw-reserved="streak">
+      <div className="hw-home-room__streak-row">
+        <p className="hw-home-room__streak-label">{label}</p>
+        {days > 0 ? <p className="hw-home-room__kicker">This week</p> : null}
+      </div>
+      <div className="hw-home-room__coals" aria-hidden="true">
+        {marks.map((mark, index) => (
+          <span key={index} className={`hw-home-room__coal${mark ? " is-on" : ""}`} />
+        ))}
+      </div>
+      {days > 0 ? <p className="hw-home-room__streak-cap">Light a coal tonight</p> : null}
+    </div>
+  );
+}
+
+function DeskPlaque({ book }: { book: ContinueDTO }) {
+  return (
+    <div className="hw-home-room__plaque hw-home-room__glass" data-hw-reserved="plaque">
+      <div className="hw-home-room__plaque-copy">
+        <p className="hw-home-room__kicker">On the desk</p>
+        <h2 className="hw-home-room__plaque-title">{book.title}</h2>
+        {book.last_chapter ? <p className="hw-home-room__plaque-chapter">{book.last_chapter}</p> : null}
+      </div>
+      <div className="hw-home-room__plaque-actions">
+        <Button href={book.url || "#"} size="small">
+          Continue
+        </Button>
+        <span
+          className="hw-home-room__prog"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.max(0, Math.min(100, book.progress))}
+          aria-label="Reading progress"
+        >
+          <span style={{ width: `${Math.max(0, Math.min(100, book.progress))}%` }} />
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function HomeRoomHero({
   prompt,
   ritual,
@@ -92,6 +151,28 @@ export function HomeRoomHero({
   const streakLabel = days <= 0 ? "Light a coal tonight" : days === 1 ? "1-night streak" : `${days}-night streak`;
   const sub = book ? (phone ? greet.phone : greet.sub) : "The desk is clear.";
 
+  const greetBlock = (
+    <div className="hw-home-room__greet" data-hw-reserved="greet">
+      <h1 className="hw-home-room__greet-title">{greet.title}</h1>
+      <p className="hw-home-room__greet-sub">{sub}</p>
+    </div>
+  );
+
+  const bookBlock = book ? (
+    <div className="hw-home-room__book">
+      <StoryCover
+        href={book.url || "#"}
+        title={book.title}
+        cover={book.cover}
+        presentation={deriveBookPresentation({
+          id: book.id ?? 0,
+          title: book.title,
+          dye: "var(--hw-room-wood)",
+        })}
+      />
+    </div>
+  ) : null;
+
   return (
     <section
       className={`hw-home-room${phone ? " hw-home-room--phone" : ""}`}
@@ -100,76 +181,25 @@ export function HomeRoomHero({
       aria-label="Home"
     >
       <div className="hw-home-room__stage">
-        <RoomScene scene="home" />
-        <div className="hw-home-room__layer">
-          <div className="hw-home-room__greet" data-hw-reserved="greet">
-            <h1 className="hw-home-room__greet-title">{greet.title}</h1>
-            <p className="hw-home-room__greet-sub">{sub}</p>
+        <div className="hw-home-room__frame">
+          <RoomScene scene={phone ? "home-phone" : "home"} />
+          <div className="hw-home-room__layer">
+            {greetBlock}
+            {bookBlock}
+            {phone ? null : <PromptNote prompt={prompt} />}
+            <StreakCard days={days} marks={marks} label={streakLabel} />
+            {phone || !book ? null : <DeskPlaque book={book} />}
+            {phone ? null : (
+              <button type="button" className="hw-home-room__shelves" onClick={scrollToShelves}>
+                <span className="hw-home-room__shelves-mark" aria-hidden="true" />
+                The shelves
+              </button>
+            )}
           </div>
-
-          {book ? (
-            <div className="hw-home-room__book">
-              <StoryCover
-                href={book.url || "#"}
-                title={book.title}
-                cover={book.cover}
-                presentation={deriveBookPresentation({
-                  id: book.id ?? 0,
-                  title: book.title,
-                  dye: "var(--hw-room-wood)",
-                })}
-              />
-            </div>
-          ) : null}
-
-          {phone ? null : <PromptNote prompt={prompt} />}
         </div>
         <div className="hw-home-room__fade" aria-hidden="true" />
       </div>
-      <div className="hw-home-room__below">
-        <div
-          className="hw-home-room__streak hw-home-room__glass"
-          data-hw-reserved="streak"
-        >
-          <div className="hw-home-room__streak-row">
-            <p className="hw-home-room__streak-label">{streakLabel}</p>
-            {days > 0 ? <p className="hw-home-room__kicker">This week</p> : null}
-          </div>
-          <div className="hw-home-room__coals" aria-hidden="true">
-            {marks.map((mark, index) => (
-              <span key={index} className={`hw-home-room__coal${mark ? " is-on" : ""}`} />
-            ))}
-          </div>
-          {days > 0 ? <p className="hw-home-room__streak-cap">Light a coal tonight</p> : null}
-        </div>
-        {book ? (
-          <div
-            className="hw-home-room__plaque hw-home-room__glass"
-            data-hw-reserved="plaque"
-          >
-            <div className="hw-home-room__plaque-copy">
-              <p className="hw-home-room__kicker">On the desk</p>
-              <h2 className="hw-home-room__plaque-title">{book.title}</h2>
-              {book.last_chapter ? <p className="hw-home-room__plaque-chapter">{book.last_chapter}</p> : null}
-            </div>
-            <div className="hw-home-room__plaque-actions">
-              <Button href={book.url || "#"} size="small">
-                Continue
-              </Button>
-              <span
-                className="hw-home-room__prog"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.max(0, Math.min(100, book.progress))}
-                aria-label="Reading progress"
-              >
-                <span style={{ width: `${Math.max(0, Math.min(100, book.progress))}%` }} />
-              </span>
-            </div>
-          </div>
-        ) : null}
-      </div>
+      {phone && book ? <DeskPlaque book={book} /> : null}
       {phone ? <PromptNote prompt={prompt} flow /> : null}
     </section>
   );

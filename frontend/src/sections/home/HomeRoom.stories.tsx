@@ -66,32 +66,45 @@ async function waitFor(root: HTMLElement, selector: string) {
 
 function heroFits(root: HTMLElement) {
   const stage = root.querySelector(".hw-home-room__stage");
+  const frame = root.querySelector(".hw-home-room__frame");
   const scene = root.querySelector(".hw-room-scene");
-  const below = root.querySelector(".hw-home-room__below");
-  if (!(stage instanceof HTMLElement) || !(scene instanceof HTMLElement) || !(below instanceof HTMLElement)) {
+  if (!(stage instanceof HTMLElement) || !(frame instanceof HTMLElement) || !(scene instanceof HTMLElement)) {
     return "missing stage";
   }
-  const box = stage.getBoundingClientRect();
+  const stageBox = stage.getBoundingClientRect();
+  const frameBox = frame.getBoundingClientRect();
   const sceneBox = scene.getBoundingClientRect();
-  const belowBox = below.getBoundingClientRect();
-  if (box.height <= 0 || sceneBox.height <= 0) return "stage has no height";
-  if (Math.abs(sceneBox.height - box.height) > 2 || Math.abs(sceneBox.width - box.width) > 2) {
-    return "scene does not fill the stage";
+  if (stageBox.height < 120 || frameBox.height < 80) return "stage has no height";
+  const phone = root.querySelector(".hw-home-room--phone");
+  const target = phone ? 390 / 844 : 1440 / 900;
+  const ratio = frameBox.width / frameBox.height;
+  if (Math.abs(ratio - target) / target > 0.04) return `frame aspect ${ratio.toFixed(3)}`;
+  if (Math.abs(sceneBox.width - frameBox.width) > 3 || Math.abs(sceneBox.height - frameBox.height) > 3) {
+    return "scene does not fill the frame";
   }
-  if (box.height > 28 * 16 + 2) return `stage ${Math.round(box.height)} is taller than 28rem`;
-  if (belowBox.top < box.bottom - 1) return "cards overlay the scene";
-  const button = below.querySelector(".hw-home-room__plaque a, .hw-home-room__plaque button");
-  if (!(button instanceof HTMLElement)) return "missing continue button";
-  const hit = button.getBoundingClientRect();
-  if (hit.height < 16) return "continue button has no height";
-  if (hit.top < belowBox.top - 1 || hit.bottom > belowBox.bottom + 1) return "continue button is clipped";
+  const pin = root.querySelector(".hw-room-pin");
+  if (pin instanceof HTMLElement) {
+    const transform = getComputedStyle(pin).transform;
+    if (transform && transform !== "none") return "prop is stretched";
+  }
   const prompt = root.querySelector(".hw-home-room__prompt:not(.hw-home-room__prompt--flow)");
   if (prompt instanceof HTMLElement) {
     const promptBox = prompt.getBoundingClientRect();
-    if (getComputedStyle(prompt).transform !== "none") return "prompt is rotated";
-    if (promptBox.left < box.left - 1 || promptBox.right > box.right + 1 || promptBox.bottom > box.bottom + 1) {
+    if (promptBox.left < stageBox.left - 2 || promptBox.right > stageBox.right + 2 || promptBox.bottom > stageBox.bottom + 2) {
       return "prompt is outside the scene";
     }
+  }
+  const plaque = root.querySelector(".hw-home-room__plaque");
+  const button = root.querySelector(".hw-home-room__plaque a, .hw-home-room__plaque button");
+  if (!(plaque instanceof HTMLElement) || !(button instanceof HTMLElement)) return "missing continue button";
+  const plaqueBox = plaque.getBoundingClientRect();
+  const hit = button.getBoundingClientRect();
+  if (hit.height < 16) return "continue button has no height";
+  if (phone) {
+    if (plaqueBox.top < stageBox.bottom - 2) return "phone plaque overlays the scene";
+    if (plaqueBox.right > window.innerWidth + 1) return "phone plaque overflows";
+  } else if (plaqueBox.top < stageBox.top || plaqueBox.bottom > stageBox.bottom + 2 || plaqueBox.right > stageBox.right + 2) {
+    return "plaque is outside the stage";
   }
   return "ok";
 }
