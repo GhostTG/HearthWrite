@@ -454,9 +454,14 @@ def _g(layer, inner, box=None):
 def _svg_doc(inner, W, H):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" aria-hidden="true">{inner}</svg>')
 
-def _scene_doc(inner, W, H, defs=''):
-    return (f'<svg class="hw-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
+def _scene_doc(inner, W, H, defs='', ratio=''):
+    extra=f' preserveAspectRatio="{ratio}"' if ratio else ''
+    return (f'<svg class="hw-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}"{extra} '
             f'style="position:absolute;inset:0" aria-hidden="true"><defs>{defs}</defs>{inner}</svg>')
+
+def _pin(inner, x_pct):
+    """Keep a prop's aspect when the scene viewBox is stretched. Origin is a viewBox percentage."""
+    return f'<g class="hw-room-pin" style="--hw-pin-x:{x_pct:.4f}%;--hw-pin-y:50%">{inner}</g>'
 
 def _rect(i,x,y,w,h):
     return {'id':i,'x':int(x),'y':int(y),'w':int(w),'h':int(h)}
@@ -499,8 +504,12 @@ BUSY={
 def _paint(frags):
     return ''.join(_g(name, inner, box) for name, inner, box in frags)
 
-def desktop_fragments(W=1440,H=900,props='svg',prop_href=None):
-    """Home layers in paint order. Two fragments can share a name when a prop is split around another."""
+def desktop_fragments(W=1440,H=900,props='svg',prop_href=None,pins=False):
+    """Home layers in paint order. Two fragments can share a name when a prop is split around another.
+
+    pins wraps side and desk props so a wider banner can stretch wall and floor
+    without squashing the fireplace, shelf, desk, or window.
+    """
     FY=690
     wx,wy,ww,wh=DESKTOP_BUSY['window']
     wall=(f'<defs>{lg("rwl",0,0,0,1,[(0,V("wall_a"),1),(1,V("wall_b"),1)])}<pattern id="rpat" width="56" height="56" patternUnits="userSpaceOnUse"><g fill="none" stroke="{V("pat")}" stroke-width="1" style="opacity:var(--hw-pat-o)"><path d="M28 2 L54 28 L28 54 L2 28Z"/><circle cx="28" cy="28" r="2" fill="{V("pat")}"/><path d="M0 0 L8 0 M0 0 L0 8 M56 0 L48 0 M56 0 L56 8 M0 56 L8 56 M0 56 L0 48 M56 56 L48 56 M56 56 L56 48"/></g></pattern></defs>'
@@ -509,8 +518,9 @@ def desktop_fragments(W=1440,H=900,props='svg',prop_href=None):
     # floor detail (grid, wood grain, rug) is drawn BEFORE every object that stands on it
     floor=(f'<defs>{lg("rfl",0,0,0,1,[(0,V("floor_a"),1),(1,V("floor_b"),1)])}</defs>'
            +rr(0,FY,W,H-FY,'url(#rfl)')
-           +floorboards(720,W,H,FY)+texture(0,FY,W,H-FY,'wood','soft-light',.45)
-           +rug(262,842,330,66))
+           +floorboards(720,W,H,FY)+texture(0,FY,W,H-FY,'wood','soft-light',.45))
+    rug_markup=rug(262,842,330,66)
+    floor+=_pin(rug_markup,0) if pins else rug_markup
     sh=(f'<defs>{lg("rshf",0,0,1,1,[(0,V("shaft_col"),.42),(.6,V("shaft_col"),.14),(1,V("shaft_col"),0)])}<clipPath id="rshc"><rect width="{W}" height="{FY+120}"/></clipPath></defs>'
         f'<g clip-path="url(#rshc)">'
         f'<g style="{SCREEN};opacity:min(1,var(--hw-shaft-s))"><polygon points="{wx+10},{wy+170} {wx+ww-10},{wy+80} {wx-170},{FY+120} {wx-440},{FY+120}" fill="url(#rshf)" filter="url(#hw-f-blur16)"/><polygon points="{wx+60},{wy+210} {wx+150},{wy+170} {wx-60},{FY+90} {wx-190},{FY+110}" fill="url(#rshf)" opacity=".7" filter="url(#hw-f-blur8)"/></g>'
@@ -519,9 +529,11 @@ def desktop_fragments(W=1440,H=900,props='svg',prop_href=None):
     window_layer=window(wx,wy,ww,wh)+sh+sill_and_seat(wx,wy,ww,wh,W,FY)
     shelf=bookcase(548,108,330,582,6,2,11)+f'<defs>{lg("rshd",0,0,1,0,[(0,"#000",.5),(1,"#000",0)])}</defs><rect x="534" y="84" width="358" height="606" fill="url(#rshd)"/>'
     fp,fi=fireplace(50,372,360,388)
-    fire=(fp+mantel_items(50,372,360)
-          +f'<ellipse cx="{fi["cx"]}" cy="{fi["floor"]+9}" rx="{360/2+34}" ry="9" fill="#000" opacity=".55" filter="url(#hw-f-blur4)"/>'
-          +f'<defs>{lg("rhz",0,0,0,1,[(0,V("haze"),0),(.7,V("haze"),1),(1,V("haze"),.6)])}</defs><rect x="0" y="260" width="{W}" height="{FY-260}" fill="url(#rhz)" style="opacity:calc(var(--hw-haze-o)*.55)"/>')
+    fire_prop=(fp+mantel_items(50,372,360)
+          +f'<ellipse cx="{fi["cx"]}" cy="{fi["floor"]+9}" rx="{360/2+34}" ry="9" fill="#000" opacity=".55" filter="url(#hw-f-blur4)"/>')
+    fire_haze=(f'<defs>{lg("rhz",0,0,0,1,[(0,V("haze"),0),(.7,V("haze"),1),(1,V("haze"),.6)])}</defs>'
+               f'<rect x="0" y="260" width="{W}" height="{FY-260}" fill="url(#rhz)" style="opacity:calc(var(--hw-haze-o)*.55)"/>')
+    fire=(_pin(fire_prop,0) if pins else fire_prop)+fire_haze
     base=wy+wh+11
     hg=hourglass_svg(1196,base,1.0,shadow=False)   # pure SVG (Blender hourglass dropped, Tre Oct 11)
     hour=sill_props(1196,base,hg,1282,1.0,22)
@@ -541,10 +553,23 @@ def desktop_fragments(W=1440,H=900,props='svg',prop_href=None):
         stack=f'<ellipse cx="1050" cy="636" rx="42" ry="4" fill="#000" opacity=".5" filter="url(#hw-f-blur4)"/>'+flat_stack(BOOKSTACK_CX,BOOKSTACK_Y,BOOKSTACK_W)
     # One screen group for the pools and one for the edge spills, same as the pre-split scene.
     # Splitting those parents would blend each glow with the room separately.
+    fire_glow=f'<g style="{OP("fire",1)}"><ellipse cx="{fi["cx"]}" cy="640" rx="560" ry="420" fill="url(#rfgl)"/><ellipse cx="{fi["cx"]}" cy="835" rx="360" ry="70" fill="url(#rfgl)"/></g>'
+    lamp_glow=f'<g style="{OP("lamp",1)}"><ellipse cx="870" cy="330" rx="520" ry="420" fill="url(#rwlg)"/><ellipse cx="830" cy="628" rx="200" ry="22" fill="url(#rpool)"/><ellipse cx="1000" cy="610" rx="110" ry="12" fill="url(#rpool)"/></g>'
+    cone=ll
+    if pins:
+        center=817/W*100
+        fire_glow=_pin(fire_glow,0)
+        lamp_glow=_pin(lamp_glow,center)
+        cone=_pin(cone,center)
+        window_layer=_pin(window_layer,100)
+        shelf=_pin(shelf,center)
+        hour=_pin(hour,100)
+        desk_body=_pin(desk_body,center)
+        lb=_pin(lb,center)
+        stack=_pin(stack,center)
     pools=(f'<defs>{rgb("rpool",[(0,V("lamp-mid"),.6),(1,V("lamp-mid"),0)])}{rgb("rfgl",[(0,V("fg0"),.42),(.35,V("fg1"),.2),(1,V("fg1"),0)])}{rgb("rwlg",[(0,V("glow"),.34),(.5,V("glow"),.1),(1,V("glow"),0)])}</defs>'
-           f'<g style="{SCREEN}"><g style="{OP("fire",1)}"><ellipse cx="{fi["cx"]}" cy="640" rx="560" ry="420" fill="url(#rfgl)"/><ellipse cx="{fi["cx"]}" cy="835" rx="360" ry="70" fill="url(#rfgl)"/></g>'
-           f'<g style="{OP("lamp",1)}"><ellipse cx="870" cy="330" rx="520" ry="420" fill="url(#rwlg)"/><ellipse cx="830" cy="628" rx="200" ry="22" fill="url(#rpool)"/><ellipse cx="1000" cy="610" rx="110" ry="12" fill="url(#rpool)"/></g></g>'
-           +ll)
+           f'<g style="{SCREEN}">{fire_glow}{lamp_glow}</g>'
+           +cone)
     edges=(f'<defs>{rgb("rfs",[(0,V("fg0"),.32),(1,V("fg0"),0)])}{rgb("rls",[(0,V("glow"),.34),(1,V("glow"),0)])}</defs><g style="{SCREEN}">'
            f'<ellipse cx="548" cy="400" rx="120" ry="300" fill="url(#rfs)" style="{OP("fire",.9)}"/><ellipse cx="878" cy="400" rx="110" ry="280" fill="url(#rls)" style="{OP("lamp",.6)}"/></g>')
     q=random.Random(9)
@@ -552,7 +577,10 @@ def desktop_fragments(W=1440,H=900,props='svg',prop_href=None):
     dust=(motes((wx-420,wx-30,wy+200,FY+60),46,3)+motes((760,985,470,615),26,8,(.7,1,1.3))
           +f'<g style="{SCREEN};{OP("fire",1)}"><g filter="url(#hw-f-blur1)">{em}</g></g>')
     day=f'<defs>{lg("rday",1,0,0,1,[(0,"#fff2c0",.5),(1,"#fff2c0",0)])}</defs><rect width="{W}" height="{H}" fill="url(#rday)" style="mix-blend-mode:soft-light;{OP("sun",1)}"/>'
-    rest=(curtain(W-70,W,FY)+corner_plant(1360,726,.4)
+    edge=curtain(W-70,W,FY)+corner_plant(1360,726,.4)
+    if pins:
+        edge=_pin(edge,100)
+    rest=(edge
           +f'<defs><radialGradient id="rvg" cx=".5" cy=".46" r=".78"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" style="stop-color:{V("vig-col")}"/></radialGradient>{lg("rtf",0,0,0,1,[(0,V("topf-col"),1),(1,V("topf-col"),0)])}</defs><rect width="{W}" height="{H}" fill="url(#rvg)" style="opacity:var(--hw-vig-o)"/><rect width="{W}" height="170" fill="url(#rtf)" style="opacity:var(--hw-topf-o)"/>'
           +f'<rect width="{W}" height="{H}" fill="#0a1030" style="mix-blend-mode:multiply;opacity:calc(var(--hw-stars)*.1)"/>')
     frags=[
@@ -574,8 +602,8 @@ def desktop_fragments(W=1440,H=900,props='svg',prop_href=None):
     return frags, fi
 
 def desktop_scene(W=1440,H=900,props='svg',prop_href=None):
-    frags,fi=desktop_fragments(W,H,props,prop_href)
-    return _scene_doc(_paint(frags), W, H, BC_DEFS()), fi
+    frags,fi=desktop_fragments(W,H,props,prop_href,pins=True)
+    return _scene_doc(_paint(frags), W, H, BC_DEFS(), ratio='none'), fi
 
 def phone_fragments(W=390,H=844,props='svg'):
     """Same layer names as the desktop kit, placed for 390 rather than cropped. props is accepted so callers match desktop_scene."""

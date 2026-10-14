@@ -38,11 +38,13 @@ html[data-hw-room="1"] .hw-home-room {
   width: 100%;
 }
 
-/* One aspect-ratio unit. Height stays modest so the cards below still clear the fold.
-   Width follows the scene ratio, so the art is never cropped by a height cap. */
+/* Phone keeps the 1440/900 frame. From 721px up the stage is a full-width banner:
+   wall and floor stretch, and .hw-room-pin props keep their aspect. Height stays
+   modest so the streak and On the desk cards still clear the fold. */
 html[data-hw-room="1"] .hw-home-room__stage {
   --hw-home-cards-h: 9.25rem;
   --hw-home-scene-max-h: min(28rem, calc(100svh - var(--hw-global-nav-h, 68px) - var(--hw-home-cards-h)));
+  --hw-home-pin-center: 56.7361%;
   position: relative;
   width: min(100%, calc(var(--hw-home-scene-max-h) * 1440 / 900));
   aspect-ratio: 1440 / 900;
@@ -431,6 +433,46 @@ html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room #colophon,
 html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room .site-footer-wrap {
   background: var(--hw-bg);
   color: var(--hw-text);
+}
+
+@media (min-width: 721px) {
+  html[data-hw-room="1"] .hw-home-room__stage {
+    container-type: size;
+    width: 100%;
+    height: var(--hw-home-scene-max-h);
+    max-height: var(--hw-home-scene-max-h);
+    aspect-ratio: auto;
+    margin-inline: 0;
+  }
+
+  /* Counter the viewBox stretch. 1440/900 is the scene aspect. */
+  html[data-hw-room="1"] .hw-home-room .hw-room-pin {
+    transform-box: view-box;
+    transform-origin: var(--hw-pin-x) var(--hw-pin-y);
+    transform: scaleX(calc(1440 * 100cqh / (900 * 100cqw)));
+  }
+
+  html[data-hw-room="1"] .hw-home-room .hw-room-scene__prop {
+    transform-origin: var(--hw-home-pin-center) 50%;
+    transform: scaleX(calc(1440 * 100cqh / (900 * 100cqw)));
+  }
+
+  /* Headline stays on the left wall, in scene pixels, not a share of the banner. */
+  html[data-hw-room="1"] .hw-home-room__greet {
+    left: calc(0.06 * 1440 / 900 * 100cqh);
+    width: calc(0.36 * 1440 / 900 * 100cqh);
+  }
+
+  /* Weekly prompt and the desk book stay with the center cluster (origin x=817). */
+  html[data-hw-room="1"] .hw-home-room__prompt:not(.hw-home-room__prompt--flow) {
+    left: calc(817 / 1440 * 100cqw + (0.48 * 1440 - 817) / 900 * 100cqh);
+    width: calc(0.28 * 1440 / 900 * 100cqh);
+  }
+
+  html[data-hw-room="1"] .hw-home-room__book {
+    left: calc(817 / 1440 * 100cqw + (0.36 * 1440 - 817) / 900 * 100cqh);
+    width: calc(0.076 * 1440 / 900 * 100cqh);
+  }
 }
 
 @media (max-width: 720px) {

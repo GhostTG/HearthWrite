@@ -1,5 +1,5 @@
 {
- "version": "88db3f565e",
+ "version": "985dc3a510",
  "files": {
   "hw-defs.svg": {
    "raw": 9553,
@@ -107,9 +107,9 @@
    "gzip": 9986
   },
   "partials/scene-home.svg": {
-   "raw": 355498,
+   "raw": 356365,
    "svgo": null,
-   "gzip": 32942
+   "gzip": 33114
   },
   "partials/prop-bookstack.svg": {
    "raw": 2435,
