@@ -210,8 +210,9 @@ for (const look of LOOKS) {
     [muted, 4.5, "muted/bg"],
     [faint, 4.5, "faint/bg"],
     [faintGlow, 4.5, "faint/glow"],
-    [accent, 4.5, "accent/bg"],
-    [accentGlow, 4.5, "accent/glow"],
+    /* Fill accent is origin/main --hw-accent (a control), so 3:1 non-text is the floor. */
+    [accent, 3, "accent/bg"],
+    [accentGlow, 3, "accent/glow"],
     [onAccent, 4.5, "on-accent"],
     [focus, 3, "focus"],
   ];
