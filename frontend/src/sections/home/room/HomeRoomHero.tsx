@@ -2,8 +2,6 @@ import type { MouseEvent } from "react";
 import { Button } from "../../../primitives/Button";
 import { hwBootUrl } from "../../../lib/siteHref";
 import { usePhone } from "../../../phone";
-import { deriveBookPresentation } from "../../../visual/deriveBookPresentation";
-import { StoryCover } from "../../../visual/StoryCover";
 import type { ContinueDTO, PromptDTO, ReadingRitualDTO } from "../../../types/home";
 import { bindHomeRoomHero, type HomeRoomHeroProps } from "./homeRoomRegistry";
 import "./home-room.css";
@@ -50,15 +48,20 @@ function weekMarks(ritual: ReadingRitualDTO | null | undefined, days: number): n
   return Array.from({ length: 7 }, (_, index) => (index < Math.min(7, Math.max(0, days)) ? 1 : 0));
 }
 
-/** Floor seams from the built scene (vanishing point 720, boards from y 690 to 900). */
+/** Floor seams from the built scene. Vanishing point 720; boards run from y 690 through the bleed. */
 function floorboardPath(): string {
   const vx = 720;
+  const y0 = 690;
+  const yScene = 900;
+  const yEnd = 1300;
   const step = (1440 / 18) * 0.55;
+  const span = yScene - y0;
   let d = "";
   for (let i = -48; i <= 48; i += 1) {
-    const x = vx + i * step;
-    const x0 = vx + (x - vx) * 0.38;
-    d += `M${x0.toFixed(1)} 690L${x.toFixed(1)} 900`;
+    const xScene = vx + i * step;
+    const x0 = vx + (xScene - vx) * 0.38;
+    const xEnd = xScene + (xScene - x0) * ((yEnd - yScene) / span);
+    d += `M${x0.toFixed(1)} ${y0}L${xEnd.toFixed(1)} ${yEnd}`;
   }
   return d;
 }
@@ -81,8 +84,9 @@ function RoomBleed() {
             <stop offset="0" stopColor="var(--hw-room-wall-a)" />
             <stop offset="1" stopColor="var(--hw-room-wall-b)" />
           </linearGradient>
-          <linearGradient id="hw-home-bleed-floor" gradientUnits="userSpaceOnUse" x1="0" y1="690" x2="0" y2="900">
+          <linearGradient id="hw-home-bleed-floor" gradientUnits="userSpaceOnUse" x1="0" y1="690" x2="0" y2="1300">
             <stop offset="0" stopColor="var(--hw-room-floor-a)" />
+            <stop offset="0.42" stopColor="var(--hw-room-floor-b)" />
             <stop offset="1" stopColor="var(--hw-room-floor-b)" />
           </linearGradient>
           <pattern id="hw-home-bleed-pat" width="56" height="56" patternUnits="userSpaceOnUse">
@@ -127,9 +131,9 @@ function RoomBleed() {
         {BLEED_TILES.map((x) => (
           <rect
             key={`plaster-${x}`}
-            x={x}
+            x={x - 24}
             y="0"
-            width="1440"
+            width="1488"
             height="690"
             filter="url(#hw-f-plaster)"
             style={{ mixBlendMode: "soft-light", opacity: 0.5 }}
@@ -143,20 +147,26 @@ function RoomBleed() {
           fill="color-mix(in srgb, var(--hw-room-wall-b), var(--hw-room-near) 35%)"
         />
         <rect x="-2000" y="672" width="5440" height="1.5" fill="var(--hw-room-wood-hi)" opacity="0.35" />
-        <rect x="-2000" y="690" width="5440" height="210" fill="url(#hw-home-bleed-floor)" />
-        <rect x="-2000" y="900" width="5440" height="400" fill="var(--hw-room-floor-b)" />
-        <path d={FLOORBOARDS} fill="none" stroke="var(--hw-room-near)" strokeWidth="1.4" opacity="0.5" />
+        <rect x="-2000" y="690" width="5440" height="610" fill="url(#hw-home-bleed-floor)" />
         {BLEED_TILES.map((x) => (
           <rect
             key={`wood-${x}`}
-            x={x}
+            x={x - 24}
             y="690"
-            width="1440"
-            height="210"
+            width="1488"
+            height="610"
             filter="url(#hw-f-wood)"
             style={{ mixBlendMode: "soft-light", opacity: 0.45 }}
           />
         ))}
+        <g aria-hidden="true">
+          <ellipse cx="262" cy="842" rx="330" ry="66" fill="color-mix(in srgb, var(--hw-room-floor-a), var(--hw-room-fg1) 40%)" />
+          <ellipse cx="262" cy="842" rx="304" ry="61" fill="none" stroke="var(--hw-room-glow)" strokeWidth="2.2" opacity="0.45" />
+          <ellipse cx="262" cy="842" rx="264" ry="53" fill="none" stroke="var(--hw-room-fg1)" strokeWidth="1.2" opacity="0.45" />
+          <ellipse cx="262" cy="842" rx="205" ry="41" fill="none" stroke="var(--hw-room-glow)" strokeWidth="2.2" opacity="0.4" />
+          <ellipse cx="262" cy="842" rx="132" ry="26" fill="none" stroke="var(--hw-room-fg1)" strokeWidth="1.2" opacity="0.4" />
+        </g>
+        <path d={FLOORBOARDS} fill="none" stroke="var(--hw-room-near)" strokeWidth="1.4" opacity="0.55" />
         <rect
           x="-2000"
           y="0"
@@ -184,6 +194,45 @@ function RoomBleed() {
   );
 }
 
+function FloorPlanks() {
+  return (
+    <svg className="hw-home-room__planks" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <clipPath id="hw-home-plank-clip" clipPathUnits="userSpaceOnUse">
+          <path fillRule="evenodd" d="M0 690H1440V900H0Z M490 668H1110V900H490Z M36 690H424V770H36Z" />
+        </clipPath>
+      </defs>
+      <path
+        d={FLOORBOARDS}
+        clipPath="url(#hw-home-plank-clip)"
+        fill="none"
+        stroke="var(--hw-room-near)"
+        strokeWidth="1.4"
+        opacity="0.55"
+      />
+    </svg>
+  );
+}
+
+function DeskBook({ book }: { book: ContinueDTO }) {
+  return (
+    <a className="hw-home-room__book" href={book.url || "#"} aria-label={`Continue ${book.title}`}>
+      <span className="hw-home-room__book-shadow" aria-hidden="true" />
+      <span className="hw-home-room__book-obj">
+        <span className="hw-home-room__book-pages" aria-hidden="true" />
+        <span className="hw-home-room__book-board" aria-hidden="true" />
+        <span className="hw-home-room__book-spine" aria-hidden="true" />
+        <span className="hw-home-room__book-face">
+          {book.cover ? (
+            <img src={book.cover} alt="" />
+          ) : (
+            <span className="hw-home-room__book-fallback">{book.title}</span>
+          )}
+        </span>
+      </span>
+    </a>
+  );
+}
 function scrollToShelves(event: MouseEvent<HTMLButtonElement>) {
   event.preventDefault();
   const shelves = document.querySelector(".hw-home-popular");
@@ -209,8 +258,10 @@ function PromptNote({
       data-hw-reserved={flow ? undefined : "prompt"}
     >
       <p className="hw-home-room__kicker">Weekly prompt</p>
+      <span className="hw-home-room__prompt-rule" aria-hidden="true" />
       <h2 className="hw-home-room__prompt-title">{title}</h2>
       {detail ? <p className="hw-home-room__prompt-detail">{detail}</p> : null}
+      <span className="hw-home-room__prompt-rule" aria-hidden="true" />
       <a className="hw-home-room__prompt-link" href={href}>
         Write your response
       </a>
@@ -292,20 +343,7 @@ export function HomeRoomHero({
     </div>
   );
 
-  const bookBlock = book ? (
-    <div className="hw-home-room__book">
-      <StoryCover
-        href={book.url || "#"}
-        title={book.title}
-        cover={book.cover}
-        presentation={deriveBookPresentation({
-          id: book.id ?? 0,
-          title: book.title,
-          dye: "var(--hw-room-wood)",
-        })}
-      />
-    </div>
-  ) : null;
+  const bookBlock = book ? <DeskBook book={book} /> : null;
 
   return (
     <section
@@ -318,7 +356,10 @@ export function HomeRoomHero({
         {phone ? null : <RoomBleed />}
         <div className="hw-home-room__frame">
           <RoomScene scene={phone ? "home-phone" : "home"} />
-          <div className="hw-home-room__layer">
+          {phone ? null : <FloorPlanks />}
+        </div>
+        <div className="hw-home-room__fade" aria-hidden="true" />
+        <div className="hw-home-room__layer">
             {greetBlock}
             {bookBlock}
             {phone ? null : <PromptNote prompt={prompt} />}
@@ -330,9 +371,7 @@ export function HomeRoomHero({
                 The shelves
               </button>
             )}
-          </div>
         </div>
-        <div className="hw-home-room__fade" aria-hidden="true" />
       </div>
       {phone && book ? <DeskPlaque book={book} /> : null}
       {phone ? <PromptNote prompt={prompt} flow /> : null}
