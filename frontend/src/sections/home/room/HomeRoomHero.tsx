@@ -1,4 +1,5 @@
 import type { MouseEvent } from "react";
+import { StoryBook } from "../../../components/StoryBook";
 import { Button } from "../../../primitives/Button";
 import { hwBootUrl } from "../../../lib/siteHref";
 import { usePhone } from "../../../phone";
@@ -48,7 +49,11 @@ function weekMarks(ritual: ReadingRitualDTO | null | undefined, days: number): n
   return Array.from({ length: 7 }, (_, index) => (index < Math.min(7, Math.max(0, days)) ? 1 : 0));
 }
 
-/** Floor seams from the built scene. Vanishing point 720; boards run from y 690 through the bleed. */
+/**
+ * Same seams as the built scene (`floorboards`, n=18): boards run away from
+ * vanishing point 720. Extended below y 900 so the side bands stay continuous.
+ * Drawn only in the bleed, behind the scene, so furniture covers them.
+ */
 function floorboardPath(): string {
   const vx = 720;
   const y0 = 690;
@@ -57,18 +62,57 @@ function floorboardPath(): string {
   const step = (1440 / 18) * 0.55;
   const span = yScene - y0;
   let d = "";
-  for (let i = -48; i <= 48; i += 1) {
+  for (let i = -18; i <= 18; i += 1) {
     const xScene = vx + i * step;
     const x0 = vx + (xScene - vx) * 0.38;
     const xEnd = xScene + (xScene - x0) * ((yEnd - yScene) / span);
-    d += `M${x0.toFixed(1)} ${y0}L${xEnd.toFixed(1)} ${yEnd}`;
+    d += `M${x0.toFixed(0)} ${y0}L${xEnd.toFixed(0)} ${yEnd}`;
   }
   return d;
 }
 
 const FLOORBOARDS = floorboardPath();
-/** Same tile as the scene wall so plaster and wood grain keep the scene's scale. */
+/** One tile per scene width. Overlapping tiles double the soft-light grain into a vertical band. */
 const BLEED_TILES = [-2880, -1440, 0, 1440, 2880];
+
+/** Faceted ember lumps. Flat sides and a jagged crown, wider than they are tall. */
+const COALS = [
+  {
+    rim: "M2 16 L1 11 L5 7 L8 10 L12 4 L16 8 L21 5 L26 9 L28 15 L24 21 L16 24 L8 22 L4 18 Z",
+    mid: "M6 16 L5 12 L9 10 L12 12 L15 8 L19 11 L22 15 L19 19 L13 20 L8 18 Z",
+    core: "M11 15 L13 12 L17 13 L16 17 L12 18 Z",
+  },
+  {
+    rim: "M3 18 L2 12 L6 6 L11 9 L14 3 L19 7 L24 4 L29 11 L27 18 L21 23 L12 25 L6 21 Z",
+    mid: "M7 17 L6 12 L10 9 L14 11 L17 7 L21 11 L23 16 L19 20 L12 21 L8 18 Z",
+    core: "M12 16 L15 12 L19 14 L17 18 L13 18 Z",
+  },
+  {
+    rim: "M4 17 L1 13 L4 8 L9 11 L11 5 L17 3 L22 8 L27 6 L30 13 L26 20 L18 24 L9 22 L5 19 Z",
+    mid: "M7 16 L6 12 L10 11 L13 8 L17 7 L21 11 L23 16 L18 19 L12 20 L8 17 Z",
+    core: "M12 15 L15 11 L19 13 L17 17 L13 17 Z",
+  },
+  {
+    rim: "M2 15 L4 8 L8 5 L10 9 L15 2 L20 6 L25 3 L29 10 L28 17 L22 23 L13 25 L6 20 Z",
+    mid: "M6 15 L7 10 L11 9 L14 6 L18 8 L22 12 L22 17 L16 20 L10 19 Z",
+    core: "M11 14 L14 10 L18 12 L16 16 L12 16 Z",
+  },
+  {
+    rim: "M3 19 L1 12 L5 6 L9 9 L13 4 L18 7 L23 3 L28 8 L30 16 L25 22 L15 25 L7 21 Z",
+    mid: "M6 17 L5 12 L9 9 L13 11 L16 8 L21 11 L23 16 L18 20 L11 20 L7 17 Z",
+    core: "M12 16 L14 12 L18 13 L17 17 L13 18 Z",
+  },
+  {
+    rim: "M2 14 L5 7 L9 10 L12 4 L17 6 L21 2 L26 7 L29 14 L24 21 L14 24 L6 20 L3 16 Z",
+    mid: "M6 15 L8 10 L12 9 L15 6 L19 9 L22 14 L19 18 L12 19 L8 16 Z",
+    core: "M12 14 L15 10 L18 13 L16 16 L12 16 Z",
+  },
+  {
+    rim: "M4 18 L2 11 L7 5 L11 8 L15 3 L20 6 L24 4 L29 12 L27 19 L20 24 L10 23 L5 19 Z",
+    mid: "M7 16 L6 11 L11 8 L15 10 L18 7 L22 12 L22 17 L16 20 L10 19 Z",
+    core: "M12 15 L15 11 L18 13 L16 17 L12 17 Z",
+  },
+] as const;
 
 /**
  * Wall, wallpaper, wainscot, floor, and light in the scene's own 1440×900
@@ -131,9 +175,9 @@ function RoomBleed() {
         {BLEED_TILES.map((x) => (
           <rect
             key={`plaster-${x}`}
-            x={x - 24}
+            x={x}
             y="0"
-            width="1488"
+            width="1440"
             height="690"
             filter="url(#hw-f-plaster)"
             style={{ mixBlendMode: "soft-light", opacity: 0.5 }}
@@ -151,10 +195,21 @@ function RoomBleed() {
         {BLEED_TILES.map((x) => (
           <rect
             key={`wood-${x}`}
-            x={x - 24}
+            x={x}
             y="690"
-            width="1488"
-            height="610"
+            width="1440"
+            height="210"
+            filter="url(#hw-f-wood)"
+            style={{ mixBlendMode: "soft-light", opacity: 0.45 }}
+          />
+        ))}
+        {BLEED_TILES.map((x) => (
+          <rect
+            key={`wood-ext-${x}`}
+            x={x}
+            y="900"
+            width="1440"
+            height="400"
             filter="url(#hw-f-wood)"
             style={{ mixBlendMode: "soft-light", opacity: 0.45 }}
           />
@@ -166,7 +221,7 @@ function RoomBleed() {
           <ellipse cx="262" cy="842" rx="205" ry="41" fill="none" stroke="var(--hw-room-glow)" strokeWidth="2.2" opacity="0.4" />
           <ellipse cx="262" cy="842" rx="132" ry="26" fill="none" stroke="var(--hw-room-fg1)" strokeWidth="1.2" opacity="0.4" />
         </g>
-        <path d={FLOORBOARDS} fill="none" stroke="var(--hw-room-near)" strokeWidth="1.4" opacity="0.55" />
+        <path d={FLOORBOARDS} fill="none" stroke="var(--hw-room-near)" strokeWidth="1.4" opacity="0.5" />
         <rect
           x="-2000"
           y="0"
@@ -194,43 +249,11 @@ function RoomBleed() {
   );
 }
 
-function FloorPlanks() {
-  return (
-    <svg className="hw-home-room__planks" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <clipPath id="hw-home-plank-clip" clipPathUnits="userSpaceOnUse">
-          <path fillRule="evenodd" d="M0 690H1440V900H0Z M490 668H1110V900H490Z M36 690H424V770H36Z" />
-        </clipPath>
-      </defs>
-      <path
-        d={FLOORBOARDS}
-        clipPath="url(#hw-home-plank-clip)"
-        fill="none"
-        stroke="var(--hw-room-near)"
-        strokeWidth="1.4"
-        opacity="0.55"
-      />
-    </svg>
-  );
-}
-
 function DeskBook({ book }: { book: ContinueDTO }) {
   return (
-    <a className="hw-home-room__book" href={book.url || "#"} aria-label={`Continue ${book.title}`}>
-      <span className="hw-home-room__book-shadow" aria-hidden="true" />
-      <span className="hw-home-room__book-obj">
-        <span className="hw-home-room__book-pages" aria-hidden="true" />
-        <span className="hw-home-room__book-board" aria-hidden="true" />
-        <span className="hw-home-room__book-spine" aria-hidden="true" />
-        <span className="hw-home-room__book-face">
-          {book.cover ? (
-            <img src={book.cover} alt="" />
-          ) : (
-            <span className="hw-home-room__book-fallback">{book.title}</span>
-          )}
-        </span>
-      </span>
-    </a>
+    <div className="hw-home-room__book">
+      <StoryBook title={book.title} url={book.url || "#"} cover={book.cover} ctaLabel="Continue" />
+    </div>
   );
 }
 function scrollToShelves(event: MouseEvent<HTMLButtonElement>) {
@@ -258,14 +281,34 @@ function PromptNote({
       data-hw-reserved={flow ? undefined : "prompt"}
     >
       <p className="hw-home-room__kicker">Weekly prompt</p>
-      <span className="hw-home-room__prompt-rule" aria-hidden="true" />
       <h2 className="hw-home-room__prompt-title">{title}</h2>
-      {detail ? <p className="hw-home-room__prompt-detail">{detail}</p> : null}
-      <span className="hw-home-room__prompt-rule" aria-hidden="true" />
+      {detail ? (
+        <>
+          <span className="hw-home-room__prompt-rule hw-home-room__prompt-rule--title" aria-hidden="true" />
+          <span className="hw-home-room__prompt-rule hw-home-room__prompt-rule--time" aria-hidden="true" />
+          <p className="hw-home-room__prompt-detail">{detail}</p>
+        </>
+      ) : null}
       <a className="hw-home-room__prompt-link" href={href}>
         Write your response
       </a>
     </aside>
+  );
+}
+
+function Coal({ index, on }: { index: number; on: boolean }) {
+  const coal = COALS[index % COALS.length];
+  const mid = on ? "var(--hw-room-flame-0)" : "color-mix(in srgb, var(--hw-room-near) 62%, var(--hw-room-wood))";
+  const core = on ? "var(--hw-room-flame-2)" : "color-mix(in srgb, var(--hw-room-near) 78%, var(--hw-room-wood-hi))";
+  return (
+    <svg className={`hw-home-room__coal${on ? " is-on" : ""}`} viewBox="0 0 30 26" aria-hidden="true">
+      <path d={coal.rim} fill="var(--hw-room-near)" />
+      <path d={coal.mid} fill={mid} />
+      <path d={coal.core} fill={core} />
+      {on ? (
+        <path d={coal.core} fill="var(--hw-room-flame-3)" transform="translate(15 13) scale(0.42) translate(-15 -13)" />
+      ) : null}
+    </svg>
   );
 }
 
@@ -286,7 +329,7 @@ function StreakCard({
       </div>
       <div className="hw-home-room__coals" aria-hidden="true">
         {marks.map((mark, index) => (
-          <span key={index} className={`hw-home-room__coal${mark ? " is-on" : ""}`} />
+          <Coal key={index} index={index} on={mark === 1} />
         ))}
       </div>
       {days > 0 ? <p className="hw-home-room__streak-cap">Light a coal tonight</p> : null}
@@ -353,10 +396,9 @@ export function HomeRoomHero({
       aria-label="Home"
     >
       <div className="hw-home-room__stage">
-        {phone ? null : <RoomBleed />}
         <div className="hw-home-room__frame">
+          {phone ? null : <RoomBleed />}
           <RoomScene scene={phone ? "home-phone" : "home"} />
-          {phone ? null : <FloorPlanks />}
         </div>
         <div className="hw-home-room__fade" aria-hidden="true" />
         <div className="hw-home-room__layer">
