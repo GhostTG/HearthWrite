@@ -1,4 +1,10 @@
 <?php
+// CLI-only maintenance script: refuse any web request before output or WP bootstrap.
+// Run with `php <file>` or `wp eval-file <file>`. See tools/README.md.
+if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg') {
+    http_response_code(404);
+    exit;
+}
 /** CLI-only one-time WPCode sync. Run: php hw-sync-wpcode-cli.php */
 if (php_sapi_name() !== 'cli') {
     exit('CLI only');
