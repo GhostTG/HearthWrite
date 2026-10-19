@@ -52,24 +52,61 @@ type LaidOutSpine = {
   left: number;
 };
 
-/** Room: every spine the same size and upright, so no story gets a bigger book. */
+/** Room: equal width and height. Lean and lift stay on the presentation. */
 function equalRoomSpine(p: BookPresentation, phone: boolean): BookPresentation {
-  const widthPx = phone ? 34 : 46;
-  const heightPx = phone ? 176 : 232;
+  const widthPx = 30;
+  const heightPx = phone ? 168 : 206;
   return {
     ...p,
     widthPx,
     heightPx,
-    rotateDeg: 0,
-    yOffsetPx: 0,
     styleVars: {
       ...p.styleVars,
       "--hw-book-w": `${widthPx}px`,
       "--hw-book-h": `${heightPx}px`,
-      "--hw-book-rotate": "0deg",
-      "--hw-book-y": "0px",
     },
   };
+}
+
+function RoomEndPanel({ side }: { side: "l" | "r" }) {
+  const uid = useId().replace(/:/g, "");
+  const face = `hwEndFace${side}${uid}`;
+  const inner = `hwEndInner${side}${uid}`;
+  const grain = `hwEndGrain${side}${uid}`;
+  return (
+    <svg
+      className={`hw-room-spine-end hw-room-spine-end--${side}`}
+      viewBox="0 0 40 300"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={face} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="var(--hw-room-near)" />
+          <stop offset="0.25" stopColor="var(--hw-room-wood)" />
+          <stop offset="0.6" stopColor="var(--hw-room-desk-top)" />
+          <stop offset="1" stopColor="var(--hw-room-desk-body)" />
+        </linearGradient>
+        <linearGradient id={inner} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--hw-room-wood-hi)" />
+          <stop offset="0.5" stopColor="var(--hw-room-wood)" />
+          <stop offset="1" stopColor="var(--hw-room-near)" />
+        </linearGradient>
+        <filter id={grain} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.5 0.012" numOctaves="3" seed="4" />
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.2 -0.35" />
+        </filter>
+      </defs>
+      <path d="M28 4 L40 16 V262 L28 262 Z" fill={`url(#${inner})`} />
+      <path d="M28 4 L40 16" stroke="var(--hw-room-lamp-hi)" opacity="0.35" />
+      <path d="M0 300 V30 Q0 6 16 4 Q24 3 28 4 V300 H22 Q14 284 6 300 Z" fill={`url(#${face})`} />
+      <path d="M0 300 V30 Q0 6 16 4 Q24 3 28 4 V300 H22 Q14 284 6 300 Z" filter={`url(#${grain})`} opacity="0.55" />
+      <path d="M1 298 V30 Q1 7 16 5" fill="none" stroke="var(--hw-room-lamp-hi)" strokeWidth="1.2" opacity="0.35" />
+      <rect x="8" y="36" width="12" height="200" rx="1" fill="none" stroke="var(--hw-room-near)" opacity="0.45" />
+      <circle cx="14" cy="267" r="1.6" fill="var(--hw-room-near)" />
+      <circle cx="14" cy="267" r="0.7" fill="var(--hw-room-lamp-mid)" opacity="0.6" />
+    </svg>
+  );
 }
 
 function sortSpines(items: SpineIndexDTO[], sort: SpineSort): SpineIndexDTO[] {
@@ -198,8 +235,9 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
   const phone = usePhone();
   const sorted = useMemo(() => {
     const next = sortSpines(items, sort);
-    return phone ? next.slice(0, 10) : next;
-  }, [items, sort, phone]);
+    const ordered = room && sort === "published" ? [...next].reverse() : next;
+    return phone && !room ? ordered.slice(0, 10) : ordered;
+  }, [items, sort, phone, room]);
   const sparse = sorted.length > 0 && sorted.length < SPARSE_COUNT;
 
   const laidOut = useMemo((): { rows: LaidOutSpine[]; trackWidth: number; lefts: number[] } => {
@@ -308,23 +346,35 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
   const visible = laidOut.rows.slice(range.start, range.end);
 
   return (
-    <section data-hw-section="home.spine_shelf" className="hw-story-spine-shelf" aria-labelledby={titleId}>
+    <section
+      data-hw-section="home.spine_shelf"
+      className={room ? "hw-story-spine-shelf hw-story-spine-shelf--room" : "hw-story-spine-shelf"}
+      aria-labelledby={titleId}
+    >
       <header className="hw-story-spine-shelf__header">
         <div className="hw-story-spine-shelf__heading">
           <Text variant="label" as="h2" id={titleId} className="hw-story-spine-shelf__title">
             Story shelf
           </Text>
           <p className="hw-story-spine-shelf__sub">
-            Every published story, lined as a living timeline of the hearth.
+            {room
+              ? "Every published story, spine out."
+              : "Every published story, lined as a living timeline of the hearth."}
           </p>
         </div>
         <div className="hw-story-spine-shelf__sorts" role="group" aria-label="Sort spines">
           {(
-            [
-              ["published", "Date published"],
-              ["readers", "Most readers"],
-              ["genre", "Genre"],
-            ] as const
+            (room && phone
+              ? [
+                  ["published", "Date"],
+                  ["readers", "Readers"],
+                  ["genre", "Genre"],
+                ]
+              : [
+                  ["published", "Date published"],
+                  ["readers", "Most readers"],
+                  ["genre", "Genre"],
+                ]) as ReadonlyArray<readonly [SpineSort, string]>
           ).map(([value, label]) => (
             <button
               key={value}
@@ -339,6 +389,9 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
         </div>
       </header>
 
+      <div className={room ? "hw-room-spine-unit" : undefined}>
+        {room ? <RoomEndPanel side="l" /> : null}
+        {room && !phone ? <RoomEndPanel side="r" /> : null}
       <div
         ref={scrollerRef}
         className={`hw-story-spine-shelf__scroller${sparse ? " hw-story-spine-shelf__scroller--sparse" : ""}${sorting ? " is-sorting" : ""}`}
@@ -359,6 +412,36 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
           ))}
         </ShelfScene>
       </div>
+      </div>
+      {room ? (
+        <div className="hw-room-spine-foot">
+          <span>
+            {phone
+              ? `${sorted.length} stories · swipe the shelf`
+              : `${sorted.length} stories · ${
+                  sort === "readers" ? "most readers first" : sort === "genre" ? "grouped by genre" : "newest on the left"
+                }`}
+          </span>
+          {phone ? null : (
+            <span className="hw-room-spine-foot__arrows">
+              <button
+                type="button"
+                aria-label="Scroll stories left"
+                onClick={() => scrollerRef.current?.scrollBy({ left: -Math.max(240, viewportW * 0.8), behavior: "smooth" })}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                aria-label="Scroll stories right"
+                onClick={() => scrollerRef.current?.scrollBy({ left: Math.max(240, viewportW * 0.8), behavior: "smooth" })}
+              >
+                ›
+              </button>
+            </span>
+          )}
+        </div>
+      ) : null}
 
       {open ? (
         <div

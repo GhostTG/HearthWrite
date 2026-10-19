@@ -8,7 +8,11 @@ html[data-hw-room="1"] .hw-home-app--room {
 html[data-hw-room="1"] .hw-home-app--room .hw-home-app__stage {
   position: relative;
   isolation: isolate;
-  background: transparent;
+  background:
+    radial-gradient(38% 26rem at 88% 24rem, color-mix(in srgb, var(--hw-room-lamp-mid) 10%, transparent), transparent 70%),
+    radial-gradient(30% 44rem at 26% 94rem, color-mix(in srgb, var(--hw-room-shaft-col) 6%, transparent), transparent 70%),
+    radial-gradient(60% 38rem at 20% 100%, color-mix(in srgb, var(--hw-room-lamp-mid) 9%, transparent), transparent 70%),
+    transparent;
 }
 
 html[data-hw-room="1"] .hw-home-app__diamond {
@@ -19,10 +23,10 @@ html[data-hw-room="1"] .hw-home-app__diamond {
   width: 100vw;
   z-index: 0;
   pointer-events: none;
-  color: var(--hw-room-pat);
-  opacity: calc(var(--hw-pat-o) * 2.5);
-  -webkit-mask-image: linear-gradient(180deg, transparent, var(--hw-room-ink) 6rem);
-  mask-image: linear-gradient(180deg, transparent, var(--hw-room-ink) 6rem);
+  color: var(--hw-room-glow);
+  opacity: 0.085;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--hw-room-ink) 140px, var(--hw-room-ink) calc(100% - 200px), transparent);
+  mask-image: linear-gradient(180deg, transparent 0, var(--hw-room-ink) 140px, var(--hw-room-ink) calc(100% - 200px), transparent);
 }
 
 html[data-hw-room="1"] .hw-home-app__diamond svg {
@@ -36,27 +40,60 @@ html[data-hw-room="1"] .hw-home-app--room .hw-home-app__stage > :not(.hw-home-ap
   z-index: 1;
 }
 
+html[data-hw-room="1"] .hw-home-app--room .hw-home-slot,
+html[data-hw-room="1"] .hw-home-app--room .hw-home-slot--gems,
+html[data-hw-room="1"] .hw-home-app--room .hw-home-slot--tags,
+html[data-hw-room="1"] .hw-home-app--room .hw-home-slot--latest,
+html[data-hw-room="1"] .hw-home-app--room .hw-home-slot--spine {
+  overflow: visible;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-pair {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: clamp(1.5rem, 3vw, 3rem);
+  align-items: start;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin-bottom: 5.5rem;
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-stack {
+  height: auto;
+  min-height: 0;
+}
+
 html[data-hw-room="1"] .hw-room-kicker {
-  margin: 0 0 0.2rem;
+  margin: 0 0 0.35rem;
   font-family: var(--hw-pg-font-ui);
   font-size: var(--hw-pg-type-kicker);
   font-weight: 600;
   letter-spacing: var(--hw-pg-tracking-kicker);
   text-transform: uppercase;
-  color: var(--hw-room-accent);
+  color: var(--hw-room-glow);
 }
 
 html[data-hw-room="1"] .hw-room-title {
   margin: 0;
   font-family: var(--hw-pg-font-display);
-  font-size: var(--hw-pg-type-title);
-  font-weight: 500;
-  line-height: 1.05;
+  font-size: clamp(1.9rem, 2.4vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--hw-room-ink);
 }
 
 html[data-hw-room="1"] .hw-room-sub {
-  margin: 0.25rem 0 0;
+  margin: 0.35rem 0 0;
   font-family: var(--hw-pg-font-display);
   font-style: italic;
   font-weight: 400;
@@ -65,12 +102,18 @@ html[data-hw-room="1"] .hw-room-sub {
 }
 
 html[data-hw-room="1"] .hw-room-viewall {
+  display: inline-flex;
+  align-items: center;
   font-family: var(--hw-pg-font-ui);
   font-size: var(--hw-pg-type-ui);
+  font-weight: 600;
   letter-spacing: var(--hw-pg-tracking-ui);
   text-transform: uppercase;
   text-decoration: none;
-  color: var(--hw-room-accent);
+  color: var(--hw-room-glow);
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-glow) 40%, transparent);
 }
 
 html[data-hw-room="1"] .hw-room-viewall:hover {
@@ -79,22 +122,24 @@ html[data-hw-room="1"] .hw-room-viewall:hover {
 
 html[data-hw-room="1"] .hw-room-chip {
   appearance: none;
-  border: 1px solid color-mix(in srgb, var(--hw-room-accent) 45%, transparent);
-  border-radius: var(--hw-radius-pill);
-  background: transparent;
-  color: var(--hw-room-ink2);
+  border: 0;
+  cursor: pointer;
   font-family: var(--hw-pg-font-ui);
   font-size: var(--hw-pg-type-ui);
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  padding: 0.32rem 0.7rem;
-  cursor: pointer;
+  color: var(--hw-room-ink2);
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
 }
 
 html[data-hw-room="1"] .hw-room-chip.is-on {
-  background: var(--hw-room-cta);
-  border-color: var(--hw-room-cta);
-  color: var(--hw-room-accent-ink);
+  background: var(--hw-pg-accent);
+  color: var(--hw-pg-on-accent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-room-paper) 18%, transparent);
 }
 
 html[data-hw-room="1"] .hw-room-follow,
@@ -102,23 +147,31 @@ html[data-hw-room="1"] .hw-room-read {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid transparent;
-  border-radius: var(--hw-radius-pill);
-  background: var(--hw-room-cta);
-  color: var(--hw-room-accent-ink);
-  font-family: var(--hw-pg-font-ui);
-  font-size: var(--hw-pg-type-ui);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: none;
-  padding: 0.32rem 0.75rem;
+  border: 0;
   cursor: pointer;
+  text-decoration: none;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-pg-on-accent);
+  background: var(--hw-pg-accent);
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-room-paper) 18%, transparent);
 }
 
+html[data-hw-room="1"] .hw-room-read--xs {
+  font-size: 0.54rem;
+  padding: 0.22rem 0.65rem;
+}
+
+html[data-hw-room="1"] .hw-room-read--ol,
 html[data-hw-room="1"] .hw-room-follow.is-on {
   background: transparent;
-  color: var(--hw-room-accent);
-  border-color: color-mix(in srgb, var(--hw-room-accent) 70%, transparent);
+  color: var(--hw-room-glow);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-glow) 55%, transparent);
 }
 
 html[data-hw-room="1"] .hw-room-follow:disabled {
@@ -139,35 +192,26 @@ html[data-hw-room="1"] .hw-room-sr {
 }
 
 html[data-hw-room="1"] .hw-room-lower a:focus-visible,
-html[data-hw-room="1"] .hw-room-lower button:focus-visible,
-html[data-hw-room="1"] .hw-room-popular a:focus-visible,
-html[data-hw-room="1"] .hw-room-popular button:focus-visible,
-html[data-hw-room="1"] .hw-room-gems a:focus-visible,
-html[data-hw-room="1"] .hw-room-gems button:focus-visible,
-html[data-hw-room="1"] .hw-room-latest a:focus-visible,
-html[data-hw-room="1"] .hw-room-latest button:focus-visible,
-html[data-hw-room="1"] .hw-room-pulse-section a:focus-visible,
-html[data-hw-room="1"] .hw-room-pulse-section button:focus-visible {
+html[data-hw-room="1"] .hw-room-lower button:focus-visible {
   outline: 2px solid var(--hw-pg-focus);
   outline-offset: 2px;
 }
 
 html[data-hw-room="1"] .hw-room-empty {
-  margin: 0;
-  padding: 1rem 0.5rem 1.2rem;
-  color: var(--hw-room-ink2);
+  margin: 0.5rem 0 0;
   font-family: var(--hw-pg-font-body);
+  color: var(--hw-room-ink2);
 }
 
 html[data-hw-room="1"] .hw-story-book.hw-room-face {
-  height: auto;
   width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
 }
 
 html[data-hw-room="1"] .hw-story-book.hw-room-face .hw-story-book__body {
-  display: block;
-  height: auto;
-  transform: none;
+  height: 100%;
+  transition: transform var(--hw-pg-dur-hover) var(--hw-pg-ease);
 }
 
 html[data-hw-room="1"] .hw-story-book.hw-room-face .hw-story-book__spine,
@@ -181,482 +225,421 @@ html[data-hw-room="1"] .hw-story-book.hw-room-face .hw-story-book__status {
 }
 
 html[data-hw-room="1"] .hw-story-book.hw-room-face .hw-story-book__cover {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2 / 3;
-  border-radius: var(--hw-radius-sm);
-  box-shadow: 0 0.4rem 0.75rem color-mix(in srgb, var(--hw-room-near) 45%, transparent);
+  border-radius: 2px 3px 3px 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
 }
 
-html[data-hw-room="1"] .hw-story-book.hw-room-face .hw-story-book__cover::before {
-  content: none;
+html[data-hw-room="1"] .hw-room-woodgrain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 3px,
+    color-mix(in srgb, var(--hw-room-near) 42%, transparent) 3px 4px
+  );
 }
 
-html[data-hw-room="1"] .hw-room-plank {
-  position: relative;
+html[data-hw-room="1"] .hw-room-woodgrain--v {
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 3px,
+    color-mix(in srgb, var(--hw-room-near) 38%, transparent) 3px 4px
+  );
 }
 
-
-
-html[data-hw-room="1"] .hw-room-plank__lip {
-  height: 0.72rem;
-  background: linear-gradient(180deg, var(--hw-room-wood-hi), var(--hw-room-desk-top) 40%, var(--hw-room-desk-front));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--hw-room-lamp-hi) 35%, transparent),
-    0 0.55rem 0.75rem color-mix(in srgb, var(--hw-room-near) 50%, transparent);
-}
+/* ---- Popular shelf ---------------------------------------------------- */
 
 html[data-hw-room="1"] .hw-room-popular {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
+  position: relative;
+  z-index: 4;
+  margin-bottom: 4.5rem;
 }
 
 html[data-hw-room="1"] .hw-room-popular:hover,
 html[data-hw-room="1"] .hw-room-popular:focus-within {
-  z-index: 4;
+  z-index: 6;
 }
 
 html[data-hw-room="1"] .hw-room-popular__head,
 html[data-hw-room="1"] .hw-room-gems__head,
-html[data-hw-room="1"] .hw-room-latest__head {
+html[data-hw-room="1"] .hw-room-latest__head,
+html[data-hw-room="1"] .hw-room-classics__head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-bottom: 1.4rem;
 }
 
 html[data-hw-room="1"] .hw-room-popular__tools,
+html[data-hw-room="1"] .hw-room-latest__tools,
+html[data-hw-room="1"] .hw-room-classics__tools,
 html[data-hw-room="1"] .hw-room-popular__genres,
-html[data-hw-room="1"] .hw-room-latest__switch {
+html[data-hw-room="1"] .hw-room-latest__switch,
+html[data-hw-room="1"] .hw-room-classics__chips {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
-html[data-hw-room="1"] .hw-room-popular__track {
+html[data-hw-room="1"] .hw-room-popular__stage {
   position: relative;
-  z-index: 1;
+}
+
+html[data-hw-room="1"] .hw-room-popular__sconce {
+  display: none;
+}
+
+html[data-hw-room="1"] .hw-room-popular__scroll {
+  position: relative;
+}
+
+html[data-hw-room="1"] .hw-room-popular__row,
+html[data-hw-room="1"] .hw-room-popular__ranks {
   display: flex;
   align-items: flex-end;
-  gap: 0.7rem;
-  margin: 0;
-  padding: 1rem 0.75rem 0.55rem;
-  overflow-x: auto;
-  scrollbar-color: var(--hw-room-wood-hi) transparent;
+  gap: clamp(0.45rem, 1.1vw, 1.15rem);
+}
+
+html[data-hw-room="1"] .hw-room-popular__item,
+html[data-hw-room="1"] .hw-room-popular__rank {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 6.5rem;
 }
 
 html[data-hw-room="1"] .hw-room-popular__item {
-  flex: 0 0 6.25rem;
-  min-width: 6.25rem;
-  scroll-snap-align: start;
-}
-
-html[data-hw-room="1"] .hw-story-book.hw-room-face:hover .hw-story-book__body,
-html[data-hw-room="1"] .hw-story-book.hw-room-face:focus-within .hw-story-book__body {
-  transform: none;
-}
-
-html[data-hw-room="1"] .hw-room-popular__item .hw-story-book__body {
-  transition: transform var(--hw-pg-dur-hover) var(--hw-pg-ease);
-}
-
-html[data-hw-room="1"] .hw-room-popular__track:hover .hw-room-popular__item,
-html[data-hw-room="1"] .hw-room-popular__track:focus-within .hw-room-popular__item {
-  opacity: 0.55;
+  position: relative;
+  z-index: 6;
 }
 
 html[data-hw-room="1"] .hw-room-popular__item:hover,
 html[data-hw-room="1"] .hw-room-popular__item:focus-within {
-  opacity: 1;
+  z-index: 8;
 }
 
-html[data-hw-room="1"] .hw-room-popular__item:hover .hw-story-book.hw-room-face .hw-story-book__body,
-html[data-hw-room="1"] .hw-room-popular__item:focus-within .hw-story-book.hw-room-face .hw-story-book__body {
+html[data-hw-room="1"] .hw-room-popular__item:hover .hw-story-book__body,
+html[data-hw-room="1"] .hw-room-popular__item:focus-within .hw-story-book__body {
   transform: translateY(-0.75rem);
 }
 
+html[data-hw-room="1"] .hw-room-popular__dim {
+  position: absolute;
+  inset: 0 0 auto 0;
+  aspect-ratio: 2 / 3;
+  width: 100%;
+  pointer-events: none;
+  border-radius: 2px;
+  background: linear-gradient(
+    270deg,
+    color-mix(in srgb, var(--hw-room-lamp-hi) calc(var(--hw-pop-lit, 0) * 100%), transparent),
+    color-mix(in srgb, var(--hw-room-near) calc(var(--hw-pop-dk, 0) * 100%), transparent)
+  );
+}
+
+html[data-hw-room="1"] .hw-room-popular__lampslot,
+html[data-hw-room="1"] .hw-room-popular__rank-gap {
+  position: relative;
+  flex: 0 0 9.5rem;
+  width: 9.5rem;
+  align-self: flex-end;
+}
+
+html[data-hw-room="1"] .hw-room-popular__lamp {
+  position: absolute;
+  right: 0;
+  bottom: -1.15rem;
+  width: 11rem;
+  height: auto;
+  overflow: visible;
+  z-index: 9;
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-popular__plank {
+  position: relative;
+  z-index: 7;
+  height: 1.35rem;
+  margin-top: -0.15rem;
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    var(--hw-room-wood-hi) 0,
+    var(--hw-room-desk-top) 2px,
+    var(--hw-room-wood) 6px,
+    var(--hw-room-desk-body) 60%,
+    var(--hw-room-near)
+  );
+  box-shadow:
+    0 2px 0 color-mix(in srgb, var(--hw-room-near) 40%, transparent),
+    0 1.4rem 1.4rem -0.4rem color-mix(in srgb, var(--hw-room-near) 65%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-popular__plank::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0.45rem;
+  z-index: 2;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    90deg,
+    transparent 30%,
+    color-mix(in srgb, var(--hw-room-lamp-hi) 55%, transparent) 78%,
+    color-mix(in srgb, var(--hw-room-lamp-mid) 25%, transparent) 92%,
+    transparent
+  );
+}
+
+html[data-hw-room="1"] .hw-room-popular__bracket {
+  position: absolute;
+  top: 78%;
+  width: 1.7rem;
+  height: 2.3rem;
+  z-index: 6;
+}
+
+html[data-hw-room="1"] .hw-room-popular__bracket--a { left: 7%; }
+html[data-hw-room="1"] .hw-room-popular__bracket--b { left: 46%; }
+html[data-hw-room="1"] .hw-room-popular__bracket--c { right: 14%; }
+
 html[data-hw-room="1"] .hw-room-popular__rank {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.05rem;
-  margin: 0.35rem 0 0;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0.55rem 0 0;
   font-family: var(--hw-pg-font-ui);
-  font-size: var(--hw-pg-type-ui);
-  line-height: 1.2;
-  color: var(--hw-room-ink2);
-  text-align: center;
-  white-space: nowrap;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--hw-pg-faint);
 }
 
 html[data-hw-room="1"] .hw-room-popular__num {
-  color: var(--hw-room-accent);
+  font-family: var(--hw-pg-font-display);
+  font-style: italic;
   font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-room-popular__ember {
+  width: 0.35rem;
+  height: 0.45rem;
+  border-radius: 40% 40% 45% 45%;
+  background: linear-gradient(180deg, var(--hw-room-flame-3), var(--hw-room-flame-1));
 }
 
 html[data-hw-room="1"] .hw-room-popular__card {
-  width: min(20rem, 100%);
-  padding: 0.95rem 1rem 1rem;
-  background: var(--hw-room-paper);
+  position: absolute;
+  z-index: 40;
+  left: 50%;
+  top: calc(100% + 2.75rem);
+  width: min(20.5rem, 70vw);
+  padding: 0.9rem 1.05rem 0.85rem;
+  border-radius: 3px;
   color: var(--hw-room-paper-ink);
-  border-radius: var(--hw-radius-md);
-  box-shadow: 0 0.9rem 1.5rem color-mix(in srgb, var(--hw-room-near) 48%, transparent);
+  background: linear-gradient(180deg, var(--hw-room-paper), var(--hw-room-paper-acc, var(--hw-room-paper)));
+  box-shadow:
+    0 1.6rem 3rem color-mix(in srgb, var(--hw-room-near) 60%, transparent),
+    inset 0 0 1.6rem color-mix(in srgb, var(--hw-room-wood-hi) 28%, transparent);
+  transform: translateX(-50%) rotate(-0.6deg);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
+html[data-hw-room="1"] .hw-room-popular__item:hover .hw-room-popular__card,
+html[data-hw-room="1"] .hw-room-popular__item:focus-within .hw-room-popular__card {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+html[data-hw-room="1"] .hw-room-popular__item:first-child .hw-room-popular__card {
+  left: 0;
+  transform: rotate(-0.6deg);
+}
+
+html[data-hw-room="1"] .hw-room-popular__row .hw-room-popular__item:nth-last-child(2) .hw-room-popular__card {
+  left: auto;
+  right: 0;
+  transform: rotate(-0.6deg);
+}
+
+html[data-hw-room="1"] .hw-room-popular__cord {
+  position: absolute;
+  top: -2.5rem;
+  width: 1.5px;
+  height: 2.6rem;
+  background: linear-gradient(180deg, var(--hw-room-wood), var(--hw-room-lamp-mid));
+}
+
+html[data-hw-room="1"] .hw-room-popular__cord--l { left: 18%; }
+html[data-hw-room="1"] .hw-room-popular__cord--r { right: 18%; }
+
 html[data-hw-room="1"] .hw-room-popular__card-kicker {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
   margin: 0;
   font-family: var(--hw-pg-font-ui);
-  font-size: var(--hw-pg-type-kicker);
-  letter-spacing: var(--hw-pg-tracking-ui);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--hw-room-paper-acc);
+  color: var(--hw-room-paper-cta, var(--hw-room-glow));
 }
 
 html[data-hw-room="1"] .hw-room-popular__card-title {
-  margin: 0.3rem 0 0;
+  margin: 0.45rem 0 0;
   font-family: var(--hw-pg-font-display);
-  font-size: var(--hw-pg-type-title);
+  font-size: 1.4rem;
   font-weight: 600;
-  line-height: 1.05;
+  line-height: 1.1;
   color: var(--hw-room-paper-ink);
 }
 
 html[data-hw-room="1"] .hw-room-popular__card-author,
-html[data-hw-room="1"] .hw-room-popular__blurb,
 html[data-hw-room="1"] .hw-room-popular__stats {
-  margin: 0.35rem 0 0;
+  margin: 0.2rem 0 0;
   font-family: var(--hw-pg-font-body);
-  font-size: var(--hw-pg-type-ui);
-  line-height: 1.45;
-  color: var(--hw-room-paper-ink2);
+  font-size: 0.78rem;
+  color: var(--hw-room-paper-ink2, var(--hw-room-ink2));
 }
 
 html[data-hw-room="1"] .hw-room-popular__card-author {
   font-family: var(--hw-pg-font-display);
   font-style: italic;
   font-size: 1rem;
-  color: var(--hw-room-paper-ink);
 }
 
 html[data-hw-room="1"] .hw-room-popular__blurb {
+  margin: 0.45rem 0 0;
+  padding: 0.5rem 0 0.55rem;
+  border-top: 1px solid color-mix(in srgb, var(--hw-room-wood) 35%, transparent);
+  font-family: var(--hw-pg-font-body);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--hw-room-paper-ink);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 0.95rem;
 }
 
 html[data-hw-room="1"] .hw-room-popular__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: 0.75rem;
-}
-
-html[data-hw-room="1"] .hw-room-popular__card .hw-room-follow,
-html[data-hw-room="1"] .hw-room-popular__card .hw-room-read {
-  background: var(--hw-room-paper-cta);
-  color: var(--hw-room-accent-ink);
-}
-
-html[data-hw-room="1"] .hw-room-popular__card .hw-room-follow.is-on {
-  background: transparent;
-  color: var(--hw-room-paper-acc);
-  border-color: color-mix(in srgb, var(--hw-room-paper-acc) 70%, transparent);
-}
-
-html[data-hw-room="1"] .hw-room-gems,
-html[data-hw-room="1"] .hw-room-latest {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  min-width: 0;
-}
-
-
-
-
-
-
-
-
-
-html[data-hw-room="1"] .hw-room-gems__cover {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2 / 3;
-  object-fit: cover;
-  border-radius: var(--hw-radius-sm);
-  box-shadow: 0 0.35rem 0.7rem color-mix(in srgb, var(--hw-room-near) 50%, transparent);
-}
-
-
-
-
-
-
-html[data-hw-room="1"] .hw-room-latest__card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.35rem 0.75rem 0.7rem;
-  border: 1px solid color-mix(in srgb, var(--hw-room-wood-hi) 40%, transparent);
-  border-radius: var(--hw-radius-lg);
-  background: color-mix(in srgb, var(--hw-room-back) 72%, transparent);
-}
-
-html[data-hw-room="1"] .hw-room-latest__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-html[data-hw-room="1"] .hw-room-latest__item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  justify-content: space-between;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.55rem 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--hw-room-wood-hi) 28%, transparent);
-}
-
-html[data-hw-room="1"] .hw-room-latest__main {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  min-width: 0;
-  text-decoration: none;
-  color: inherit;
-}
-
-html[data-hw-room="1"] .hw-room-latest__cover {
-  flex: 0 0 auto;
-  width: 2.4rem;
-  height: 3.5rem;
-  object-fit: cover;
-  border-radius: var(--hw-radius-sm);
-  background: color-mix(in srgb, var(--hw-room-paper) 12%, transparent);
-}
-
-html[data-hw-room="1"] .hw-room-latest__copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 0.08rem;
-}
-
-html[data-hw-room="1"] .hw-room-latest__story {
-  font-family: var(--hw-pg-font-display);
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--hw-room-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-html[data-hw-room="1"] .hw-room-latest__chapter,
-html[data-hw-room="1"] .hw-room-latest__author,
-html[data-hw-room="1"] .hw-room-latest__when {
-  font-family: var(--hw-pg-font-ui);
-  font-size: var(--hw-pg-type-ui);
-  color: var(--hw-room-ink2);
-}
-
-html[data-hw-room="1"] .hw-room-latest__chapter {
-  color: var(--hw-room-accent);
-}
-
-html[data-hw-room="1"] .hw-room-latest__all {
-  align-self: flex-end;
+  gap: 0.6rem;
   margin-top: 0.35rem;
 }
 
-html[data-hw-room="1"] .hw-home-app--room .hw-room-pulse {
-  position: relative;
-  padding: 0.55rem;
-  border-radius: var(--hw-radius-md);
-  background: linear-gradient(180deg, var(--hw-room-wood-hi), var(--hw-room-wood) 14%, var(--hw-room-desk-front));
-  box-shadow:
-    0 0 2.4rem color-mix(in srgb, var(--hw-room-glow) 40%, transparent),
-    0 0.8rem 1.2rem color-mix(in srgb, var(--hw-room-near) 42%, transparent);
-}
-
-html[data-hw-room="1"] .hw-home-app--room .hw-room-pulse::before {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  right: 10%;
-  top: -1.2rem;
-  width: 8rem;
-  height: 4.5rem;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--hw-room-lamp-hi) 55%, transparent), transparent 70%);
-}
-
-
-
-html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__title,
-html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__body,
-html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__motto {
-  color: var(--hw-room-ink2);
-}
-
-html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__title {
-  font-family: var(--hw-pg-font-display);
-  font-weight: 500;
-  color: var(--hw-room-ink);
-}
-
-html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__kicker,
-html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__motto {
-  color: var(--hw-room-accent);
-}
-
-
-
-
-@media (max-width: 720px) {
-  html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-pair {
-    grid-template-columns: 1fr;
-    height: auto;
-    min-height: 0;
-    max-height: none;
-  }
-
-  html[data-hw-room="1"] .hw-room-popular__track {
-    scroll-snap-type: x mandatory;
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__item {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__when {
-    grid-column: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html[data-hw-room="1"] .hw-room-popular__item .hw-story-book__body,
-  html[data-hw-room="1"] .hw-room-popular__item:hover .hw-story-book.hw-room-face .hw-story-book__body,
-  html[data-hw-room="1"] .hw-room-popular__item:focus-within .hw-story-book.hw-room-face .hw-story-book__body {
-    transition: none;
-    transform: none;
-  }
-}
-
-/* ---- P1B-12b fix pass ------------------------------------------------- */
-
-/* Mid band: arched window ~2/3, Latest updates ~1/3, height follows content. */
-@media (min-width: 721px) {
-  html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-pair {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    align-items: start;
-    height: auto;
-    min-height: 0;
-    max-height: none;
-  }
-}
-
-html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-stack {
-  height: auto;
-}
-
-/* ---- Popular: the original lit shelf. Dark recess, plank, lamp at the end. */
-html[data-hw-room="1"] .hw-room-popular__plank {
-  border-radius: var(--hw-radius-md) var(--hw-radius-md) 0 0;
-  /* Soft shadowed recess, no hard panel edge: fades out at the sides and top. */
-  background: radial-gradient(ellipse 62% 95% at 50% 100%, color-mix(in srgb, var(--hw-room-near) 62%, transparent), color-mix(in srgb, var(--hw-room-near) 28%, transparent) 70%, transparent);
-}
-
-html[data-hw-room="1"] .hw-room-popular__row {
+html[data-hw-room="1"] .hw-room-popular__acts {
   display: flex;
-  align-items: flex-end;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+html[data-hw-room="1"] .hw-room-popular__card .hw-room-follow {
+  background: transparent;
+  color: var(--hw-room-paper-cta, var(--hw-room-glow));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-pg-accent) 50%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-popular__card .hw-room-follow::before {
+  content: "+ ";
+}
+
+html[data-hw-room="1"] .hw-room-popular__card .hw-room-follow.is-on::before {
+  content: none;
+}
+
+/* ---- Window + latest -------------------------------------------------- */
+
+html[data-hw-room="1"] .hw-room-gems,
+html[data-hw-room="1"] .hw-room-latest {
   min-width: 0;
 }
 
-html[data-hw-room="1"] .hw-room-popular__row > .hw-room-popular__track,
-html[data-hw-room="1"] .hw-room-popular__row > .hw-room-empty {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-/* Lamp has its own slot after the last book, so it can never sit on a cover. */
-html[data-hw-room="1"] .hw-room-popular__lampslot {
-  position: relative;
-  z-index: 2;
-  flex: 0 0 10rem;
-  align-self: stretch;
-  pointer-events: none;
-}
-
-html[data-hw-room="1"] .hw-room-popular__lamp {
-  position: absolute;
-  right: 0.4rem;
-  bottom: 0;
-  width: 10rem;
-  height: auto;
-  overflow: visible;
-}
-
-/* ---- Hidden Gems window ------------------------------------------------ */
 html[data-hw-room="1"] .hw-room-gems__window {
   position: relative;
-  padding: 0 0.9rem;
 }
 
-/* Casing: deep wood frame that follows the arch (border-radius + layered shadows). */
-html[data-hw-room="1"] .hw-room-gems__casing {
+html[data-hw-room="1"] .hw-room-gems__frame {
   position: relative;
-  overflow: hidden;
-  border-radius: 50% 50% 0 0 / clamp(5rem, 10vw, 8.5rem) clamp(5rem, 10vw, 8.5rem) 0 0;
-  padding: clamp(5rem, 10vw, 8.5rem) 0.65rem 0.65rem;
-  background:
-    radial-gradient(ellipse at 70% 0%, color-mix(in srgb, var(--hw-room-shaft-col) 22%, transparent), transparent 55%),
-    linear-gradient(180deg, var(--hw-room-sky0), var(--hw-room-sky1) 55%, var(--hw-room-sky2));
-  box-shadow:
-    0 0 0 0.55rem var(--hw-room-wood),
-    0 0 0 0.7rem var(--hw-room-wood-hi),
-    0 0 1.4rem 0.7rem color-mix(in srgb, var(--hw-room-shaft-col) 10%, transparent),
-    0 1.6rem 2.4rem color-mix(in srgb, var(--hw-room-near) 55%, transparent),
-    inset 0 0 0 0.5rem var(--hw-room-wood),
-    inset 0 0 0 0.62rem color-mix(in srgb, var(--hw-room-wood-hi) 55%, transparent),
-    inset 0 0.9rem 1.2rem color-mix(in srgb, var(--hw-room-near) 45%, transparent),
-    inset 0 0 3rem color-mix(in srgb, var(--hw-room-shaft-col) 14%, transparent);
+  width: 100%;
 }
 
-html[data-hw-room="1"] .hw-room-gems__arch {
+html[data-hw-room="1"] .hw-room-gems__glass {
   position: absolute;
-  left: 0.5rem;
-  right: 0.5rem;
-  top: 0.5rem;
-  width: calc(100% - 1rem);
-  height: calc(clamp(5rem, 10vw, 8.5rem) - 0.5rem);
+  overflow: hidden;
+  z-index: 1;
+  background:
+    radial-gradient(70% 30% at 74% 8%, color-mix(in srgb, var(--hw-room-shaft-col) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--hw-room-sky0), var(--hw-room-sky1) 30%, var(--hw-room-sky2) 62%, var(--hw-room-sky3));
+}
+
+html[data-hw-room="1"] .hw-room-gems__star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--hw-room-paper);
+  box-shadow: 0 0 4px color-mix(in srgb, var(--hw-room-paper) 70%, transparent);
 }
 
 html[data-hw-room="1"] .hw-room-gems__moon {
   position: absolute;
-  top: clamp(0.9rem, 1.8vw, 1.4rem);
-  right: 20%;
-  width: clamp(3.4rem, 6vw, 5.5rem);
+  left: 58%;
+  top: 0;
+  width: 34%;
   height: auto;
+  pointer-events: none;
 }
 
-/* Transom bar + glass grid. Mullions are each pane's own wood outline. */
+html[data-hw-room="1"] .hw-room-gems__hills {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 22%;
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-gems__beams {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-gems__glass-inset {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 3.5rem color-mix(in srgb, var(--hw-room-shaft-col) 10%, transparent),
+    inset 0.8rem 1rem 1.6rem color-mix(in srgb, var(--hw-room-near) 55%, transparent);
+}
+
 html[data-hw-room="1"] .hw-room-gems__panes {
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  z-index: 4;
   display: grid;
-  grid-template-columns: repeat(var(--hw-room-gems-cols, 4), minmax(0, 1fr));
-  gap: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 0.45rem solid var(--hw-room-wood);
 }
 
 html[data-hw-room="1"] .hw-room-gems__pane {
@@ -664,110 +647,884 @@ html[data-hw-room="1"] .hw-room-gems__pane {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
   min-width: 0;
-  min-height: 9rem;
-  padding: 0.85rem 0.6rem 0.75rem;
-  text-align: center;
-  background:
-    linear-gradient(125deg, color-mix(in srgb, var(--hw-room-paper) 9%, transparent) 0 18%, transparent 30%),
-    color-mix(in srgb, var(--hw-room-sky0) 30%, transparent);
-  box-shadow:
-    0 0 0 0.25rem var(--hw-room-wood),
-    inset 0 1px 0 color-mix(in srgb, var(--hw-room-paper) 22%, transparent),
-    inset 0 0 1.2rem color-mix(in srgb, var(--hw-room-paper) 6%, transparent);
+  min-height: 0;
+  padding-top: 0.7rem;
 }
 
-html[data-hw-room="1"] .hw-room-gems__pane--glass {
-  background:
-    linear-gradient(125deg, color-mix(in srgb, var(--hw-room-paper) 9%, transparent) 0 18%, transparent 30%),
-    transparent;
-}
-
-html[data-hw-room="1"] .hw-room-gems__cover-link {
+html[data-hw-room="1"] .hw-room-gems__book {
   display: block;
-  width: min(62%, 7.5rem);
+  width: 58%;
+  max-width: 6.5rem;
+  text-decoration: none;
+}
+
+html[data-hw-room="1"] .hw-room-gems__book img,
+html[data-hw-room="1"] .hw-room-gems__book .hw-room-titlecover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 0.4rem 0.7rem color-mix(in srgb, var(--hw-room-near) 55%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-gems__stand {
+  width: 62%;
+  max-width: 6.6rem;
+  height: 0.35rem;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--hw-room-desk-top), var(--hw-room-wood));
+  box-shadow: 0 0.35rem 0.45rem color-mix(in srgb, var(--hw-room-near) 55%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-gems__cap {
+  position: absolute;
+  left: 0.35rem;
+  right: 0.35rem;
+  bottom: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 html[data-hw-room="1"] .hw-room-gems__name {
-  margin: 0.15rem 0 0;
-  width: 100%;
+  margin: 0;
+  max-width: 100%;
+  height: 2.36em;
   font-family: var(--hw-pg-font-display);
-  font-size: clamp(0.85rem, 0.7rem + 0.35vw, 1.05rem);
+  font-size: clamp(0.72rem, 0.9vw, 0.86rem);
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.18;
   color: var(--hw-room-paper);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--hw-room-near) 95%, transparent);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+html[data-hw-room="1"] .hw-room-gems__ln {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.3rem 0 0;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--hw-room-paper) 82%, transparent);
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-room-gems__svg {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-gems__sill {
+  position: relative;
+  z-index: 7;
+  margin: -0.2rem -0.8rem 0;
+}
+
+html[data-hw-room="1"] .hw-room-gems__sill-lip {
+  display: block;
+  height: 0.7rem;
+  background: linear-gradient(180deg, var(--hw-room-stone-edge), color-mix(in srgb, var(--hw-room-shaft-col) 18%, var(--hw-room-stone-a)));
+  clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%);
+}
+
+html[data-hw-room="1"] .hw-room-gems__sill-body {
+  display: block;
+  height: 1.15rem;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 14px, color-mix(in srgb, var(--hw-room-near) 18%, transparent) 14px 15px),
+    linear-gradient(180deg, var(--hw-room-stone-edge), var(--hw-room-stone-a) 30%, var(--hw-room-stone-b));
+  box-shadow: 0 0.45rem 0.5rem color-mix(in srgb, var(--hw-room-near) 50%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-gems__spill {
+  display: block;
+  width: calc(100% + 2rem);
+  margin-left: -1rem;
+  height: 7.5rem;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-tags {
+  margin-top: 3.5rem;
+}
+
+html[data-hw-room="1"] .hw-room-tags .hw-popular-tags__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+html[data-hw-room="1"] .hw-room-tags .hw-popular-tags__title {
+  font-family: var(--hw-pg-font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-room-tags .hw-popular-tags__all {
+  font-family: var(--hw-pg-font-ui);
+  font-size: var(--hw-pg-type-ui);
+  letter-spacing: var(--hw-pg-tracking-ui);
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-room-tags .hw-popular-tags__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  height: auto;
+  max-height: none;
+  margin-top: 0.85rem;
+  overflow: visible;
+}
+
+html[data-hw-room="1"] .hw-room-tags .hw-popular-tags__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.7rem 0.4rem 0.55rem;
+  border-radius: 3px;
+  text-decoration: none;
+  font-family: var(--hw-pg-font-body);
+  font-size: 0.88rem;
+  color: var(--hw-room-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hw-room-paper) 5%, transparent), color-mix(in srgb, var(--hw-room-paper) 2%, transparent));
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+}
+
+html[data-hw-room="1"] .hw-room-tags .hw-popular-tags__chip::before {
+  content: "";
+  width: 0.32rem;
+  height: 0.32rem;
+  transform: rotate(45deg);
+  background: var(--hw-room-glow);
+  opacity: 0.7;
+}
+
+html[data-hw-room="1"] .hw-room-tags .hw-popular-tags__count {
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-room-latest__list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+html[data-hw-room="1"] .hw-room-latest__day {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0.7rem 0 0.15rem;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-room-latest__day::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hw-room-glow) 30%, transparent), transparent);
+}
+
+html[data-hw-room="1"] .hw-room-latest__item {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  gap: 0.85rem;
+  align-items: center;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-room-latest__thumb {
+  width: 2.5rem;
+  height: 3.6rem;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+html[data-hw-room="1"] .hw-room-latest__thumb img,
+html[data-hw-room="1"] .hw-room-latest__thumb .hw-room-titlecover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html[data-hw-room="1"] .hw-room-latest__copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-room-latest__story {
+  font-family: var(--hw-pg-font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--hw-room-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-html[data-hw-room="1"] .hw-room-gems__meta {
-  margin: 0;
+html[data-hw-room="1"] .hw-room-latest__chapter {
+  font-family: var(--hw-pg-font-display);
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--hw-room-glow);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-hw-room="1"] .hw-room-latest__meta {
+  margin-top: 0.15rem;
   font-family: var(--hw-pg-font-ui);
-  font-size: 0.72rem;
-  color: color-mix(in srgb, var(--hw-room-paper) 78%, transparent);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-room-latest__meta b {
+  margin: 0 0.35rem;
+  color: var(--hw-pg-ghost);
+  font-weight: 600;
+}
+
+html[data-hw-room="1"] .hw-room-latest__all {
+  align-self: flex-end;
+  margin-top: 0.9rem;
+}
+
+html[data-hw-room="1"] .hw-room-latest {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- Classics bookcase ------------------------------------------------ */
+
+html[data-hw-room="1"] .hw-room-classics {
+  margin: 1rem 0 6rem;
+}
+
+html[data-hw-room="1"] .hw-room-classics__case {
+  position: relative;
+  padding: 0 1.6rem 0.4rem;
+}
+
+html[data-hw-room="1"] .hw-room-classics__crown {
+  position: relative;
+  height: 3.6rem;
+  margin: 0 -0.8rem;
+  z-index: 8;
+}
+
+html[data-hw-room="1"] .hw-room-classics__c1,
+html[data-hw-room="1"] .hw-room-classics__c2,
+html[data-hw-room="1"] .hw-room-classics__c3 {
+  position: absolute;
+  display: block;
+}
+
+html[data-hw-room="1"] .hw-room-classics__c1 {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0.95rem;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--hw-room-wood-hi), var(--hw-room-wood) 30%, var(--hw-room-desk-body));
+  box-shadow: 0 0.25rem 0.45rem color-mix(in srgb, var(--hw-room-near) 50%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-classics__c2 {
+  left: 0.45rem;
+  right: 0.45rem;
+  top: 0.95rem;
+  height: 0.7rem;
+  background: repeating-linear-gradient(90deg, var(--hw-room-wood) 0 10px, var(--hw-room-near) 10px 16px);
+  box-shadow: inset 0 3px 4px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-classics__c3 {
+  left: 0.2rem;
+  right: 0.2rem;
+  top: 1.65rem;
+  height: 1.85rem;
+  background: linear-gradient(180deg, var(--hw-room-desk-top), var(--hw-room-wood) 50%, var(--hw-room-near));
+  box-shadow: 0 0.6rem 1rem color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-classics__plaque {
+  position: absolute;
+  left: 50%;
+  top: 1.3rem;
+  z-index: 3;
+  transform: translateX(-50%);
+  padding: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--hw-room-lamp-mid), var(--hw-room-wood));
+  box-shadow: 0 3px 6px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-classics__plaque span {
+  display: block;
+  padding: 0.35rem 1.2rem;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--hw-room-paper);
+  background: linear-gradient(180deg, var(--hw-room-wood), var(--hw-room-near));
+}
+
+html[data-hw-room="1"] .hw-room-classics__block,
+html[data-hw-room="1"] .hw-room-classics__plinth-block {
+  position: absolute;
+  width: 3.1rem;
+  z-index: 10;
+  border-radius: 2px;
+}
+
+html[data-hw-room="1"] .hw-room-classics__block {
+  top: 0;
+  height: 3.6rem;
+  background: linear-gradient(180deg, var(--hw-room-wood-hi), var(--hw-room-wood) 45%, var(--hw-room-near));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--hw-room-lamp-hi) 30%, transparent),
+    0 0.5rem 0.8rem color-mix(in srgb, var(--hw-room-near) 55%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-classics__block::after,
+html[data-hw-room="1"] .hw-room-classics__plinth-block::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: -0.58rem 0 0 -0.58rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--hw-room-wood-hi) 0 3px, var(--hw-room-near) 3px 4px, var(--hw-room-desk-top) 4px 7px, var(--hw-room-near) 7px 8px, var(--hw-room-wood) 8px 10px, var(--hw-room-near) 10px 11px);
+}
+
+html[data-hw-room="1"] .hw-room-classics__block--tl,
+html[data-hw-room="1"] .hw-room-classics__plinth-block--l { left: -0.2rem; }
+html[data-hw-room="1"] .hw-room-classics__block--tr,
+html[data-hw-room="1"] .hw-room-classics__plinth-block--r { right: -0.2rem; }
+
+html[data-hw-room="1"] .hw-room-classics__plinth-block {
+  bottom: 0;
+  height: 3.6rem;
+  background: linear-gradient(180deg, var(--hw-room-wood), var(--hw-room-near) 50%, var(--hw-room-back));
+  box-shadow: 0 1rem 1.4rem color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-classics__stile {
+  position: absolute;
+  top: 3.6rem;
+  bottom: 0;
+  width: 1.7rem;
+  z-index: 7;
+  background: linear-gradient(90deg, var(--hw-room-near), var(--hw-room-wood) 30%, var(--hw-room-desk-top) 55%, var(--hw-room-desk-body));
+}
+
+html[data-hw-room="1"] .hw-room-classics__stile--l { left: 0.15rem; }
+html[data-hw-room="1"] .hw-room-classics__stile--r { right: 0.15rem; }
+
+html[data-hw-room="1"] .hw-room-classics__light {
+  position: absolute;
+  left: 50%;
+  top: 2.4rem;
+  width: min(100%, 52rem);
+  height: auto;
+  margin-left: min(50%, 26rem);
+  transform: translateX(-100%);
+  z-index: 9;
+  overflow: visible;
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-classics__bay {
+  position: relative;
+  min-height: 12rem;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-room-near) 55%, transparent), color-mix(in srgb, var(--hw-room-near) 12%, transparent) 40%, color-mix(in srgb, var(--hw-room-near) 40%, transparent)),
+    repeating-linear-gradient(90deg, var(--hw-room-near) 0 1px, var(--hw-room-desk-body) 1px 2px, transparent 2px 6rem),
+    linear-gradient(90deg, var(--hw-room-back), var(--hw-room-desk-body) 50%, var(--hw-room-back));
+}
+
+html[data-hw-room="1"] .hw-room-classics__wash {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(60% 46% at 50% 0%, color-mix(in srgb, var(--hw-room-lamp-hi) 34%, transparent), color-mix(in srgb, var(--hw-room-lamp-mid) 14%, transparent) 50%, transparent 80%);
+}
+
+html[data-hw-room="1"] .hw-room-classics__books {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding: 1.1rem 1.2rem 0;
+}
+
+html[data-hw-room="1"] .hw-room-classics__book {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 6.5rem;
+  filter: drop-shadow(0 6px 6px color-mix(in srgb, var(--hw-room-near) 55%, transparent));
+}
+
+html[data-hw-room="1"] .hw-room-classics__shelf,
+html[data-hw-room="1"] .hw-room-classics__plinth {
+  position: relative;
+}
+
+html[data-hw-room="1"] .hw-room-classics__shelf {
+  height: 1.25rem;
+  z-index: 8;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--hw-room-wood-hi), var(--hw-room-desk-top) 8px, var(--hw-room-wood) 70%, var(--hw-room-near));
+  box-shadow: 0 1.1rem 1.5rem color-mix(in srgb, var(--hw-room-near) 65%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-classics__plinth {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.7rem;
+  min-height: 3rem;
+  margin: 0 -0.6rem;
+  padding: 0.7rem 2.4rem 0.4rem;
+  background: linear-gradient(180deg, var(--hw-room-near), var(--hw-room-desk-body) 40%, var(--hw-room-near));
+}
+
+html[data-hw-room="1"] .hw-room-classics__tag {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 6.5rem;
+  margin: 0;
+  text-align: center;
+  padding: 0.25rem 0 0.3rem;
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--hw-room-paper), var(--hw-room-paper-acc, var(--hw-room-paper)));
+  box-shadow: 0 2px 3px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-classics__tag b,
+html[data-hw-room="1"] .hw-room-classics__tag span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-html[data-hw-room="1"] .hw-room-gems__pane .hw-room-follow {
-  padding: 0.2rem 0.6rem;
-  font-size: 0.66rem;
+html[data-hw-room="1"] .hw-room-classics__tag b {
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.52rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hw-room-paper-ink);
 }
 
-/* Moonbeams: soft diagonal shafts across the glass. */
-html[data-hw-room="1"] .hw-room-gems__beams {
+html[data-hw-room="1"] .hw-room-classics__tag span {
+  font-family: var(--hw-pg-font-display);
+  font-style: italic;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--hw-room-paper-cta, var(--hw-room-glow));
+}
+
+html[data-hw-room="1"] .hw-room-classics__base {
+  position: absolute;
+  left: -0.4rem;
+  right: -0.4rem;
+  bottom: -0.35rem;
+  height: 0.55rem;
+  z-index: 11;
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--hw-room-wood), var(--hw-room-near));
+  box-shadow: 0 0.35rem 0.55rem color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+}
+
+/* ---- Pulse ------------------------------------------------------------ */
+
+html[data-hw-room="1"] .hw-room-pulse-section {
+  margin-bottom: 5.5rem;
+}
+
+html[data-hw-room="1"] .hw-room-pulse-key {
+  margin: 0.4rem 0 0;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-room-pulse {
+  position: relative;
+  padding: 0.9rem;
+  border-radius: 5px;
+  background: linear-gradient(180deg, var(--hw-room-desk-top), var(--hw-room-wood) 8%, var(--hw-room-near));
+  box-shadow:
+    0 2.2rem 4rem color-mix(in srgb, var(--hw-room-near) 55%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--hw-room-lamp-hi) 25%, transparent);
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-room-pulse::before {
+  content: "";
   position: absolute;
   inset: 0;
-  z-index: 2;
+  border-radius: inherit;
   pointer-events: none;
-  background:
-    linear-gradient(112deg, transparent 52%, color-mix(in srgb, var(--hw-room-shaft-col) 12%, transparent) 56%, transparent 63%),
-    linear-gradient(112deg, transparent 64%, color-mix(in srgb, var(--hw-room-shaft-col) 9%, transparent) 67%, transparent 72%);
-  mix-blend-mode: screen;
+  opacity: 0.4;
+  mix-blend-mode: multiply;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 4px,
+    color-mix(in srgb, var(--hw-room-near) 35%, transparent) 4px 5px
+  );
 }
 
-/* Stone sill, wider than the casing, then moonlight falling into the room. */
-html[data-hw-room="1"] .hw-room-gems__sill {
+html[data-hw-room="1"] .hw-room-pulse__map {
   position: relative;
-  z-index: 1;
-  height: 0.95rem;
-  margin: 1.05rem -1.6rem 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  aspect-ratio: var(--hw-room-pulse-aspect, 1.76);
   border-radius: 2px;
-  background: linear-gradient(180deg, var(--hw-room-stone-edge), var(--hw-room-stone-a) 35%, var(--hw-room-stone-b));
-  box-shadow: 0 0.6rem 0.9rem color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+  overflow: hidden;
+  background: var(--hw-room-back);
+  box-shadow: inset 0 0 0 2px var(--hw-room-near), inset 0 0 2.4rem color-mix(in srgb, var(--hw-room-near) 80%, transparent);
 }
 
-html[data-hw-room="1"] .hw-room-gems__spill {
+html[data-hw-room="1"] .hw-room-pulse__tile {
   position: absolute;
-  z-index: 0;
-  left: 6%;
-  right: -4%;
-  top: 100%;
-  height: 7rem;
-  pointer-events: none;
-  clip-path: polygon(6% 0, 94% 0, 100% 100%, 22% 100%);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--hw-room-shaft-col) 16%, transparent), transparent);
-  filter: blur(6px);
+  box-sizing: border-box;
+  padding: 3px;
 }
 
-/* Title cover: used when a story has no cover art. */
+html[data-hw-room="1"] .hw-room-pulse__hit {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 3px;
+  text-decoration: none;
+  color: var(--hw-room-paper);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-lamp-hi) 12%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-pulse__mosaic {
+  position: absolute;
+  inset: -0.4rem;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--hw-room-near) 55%, transparent) 0 7%, transparent 7%),
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--hw-room-pulse-dye, var(--hw-room-glow)) 72%, var(--hw-room-paper)) 0 1.15rem,
+      transparent 1.15rem 1.45rem
+    ),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 1.65rem,
+      color-mix(in srgb, var(--hw-room-near) 45%, transparent) 1.65rem 1.9rem
+    );
+  background-position: var(--hw-room-pulse-shift, 0) var(--hw-room-pulse-shift, 0);
+}
+
+html[data-hw-room="1"] .hw-room-pulse__hit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--hw-room-pulse-dye, var(--hw-room-glow)) 45%, transparent),
+    color-mix(in srgb, var(--hw-room-pulse-dye, var(--hw-room-glow)) 85%, var(--hw-room-near)) 78%
+  );
+  opacity: 0.92;
+}
+
+html[data-hw-room="1"] .hw-room-pulse__label {
+  position: absolute;
+  left: 0.8rem;
+  right: 0.7rem;
+  bottom: 0.7rem;
+  z-index: 3;
+}
+
+html[data-hw-room="1"] .hw-room-pulse__name {
+  display: block;
+  font-family: var(--hw-pg-font-display);
+  font-weight: 600;
+  font-size: 1.15rem;
+  color: var(--hw-room-paper);
+  text-shadow: 0 2px 12px color-mix(in srgb, var(--hw-room-near) 85%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-pulse__count {
+  display: block;
+  margin-top: 0.2rem;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--hw-room-paper) 90%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-pulse__tile--xl .hw-room-pulse__name { font-size: 2rem; }
+html[data-hw-room="1"] .hw-room-pulse__tile--lg .hw-room-pulse__name { font-size: 1.35rem; }
+html[data-hw-room="1"] .hw-room-pulse__tile--sm .hw-room-pulse__name { font-size: 0.9rem; }
+html[data-hw-room="1"] .hw-room-pulse__tile--sm .hw-room-pulse__count { font-size: 0.52rem; letter-spacing: 0.06em; }
+
+html[data-hw-room="1"] .hw-room-pulse__map::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(60% 70% at 10% 0%, color-mix(in srgb, var(--hw-room-lamp-mid) 18%, transparent), transparent 70%);
+}
+
+html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__title {
+  font-family: var(--hw-pg-font-display);
+  font-weight: 600;
+  font-size: clamp(2rem, 2.6vw, 2.5rem);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__body,
+html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__motto {
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__kicker,
+html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__motto {
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__motto {
+  font-family: var(--hw-pg-font-display);
+  font-style: italic;
+  font-size: 1.25rem;
+}
+
+/* ---- Story shelf ------------------------------------------------------ */
+
+html[data-hw-room="1"] .hw-home-app--room .hw-story-spine-shelf__title {
+  font-family: var(--hw-pg-font-display);
+  font-size: var(--hw-pg-type-title);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-story-spine-shelf__sub {
+  font-family: var(--hw-pg-font-display);
+  font-style: italic;
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-story-spine-shelf--room .hw-story-spine-shelf__sort {
+  font-family: var(--hw-pg-font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+html[data-hw-room="1"] .hw-room-spine-unit {
+  position: relative;
+  margin: 0 1.5rem;
+}
+
+html[data-hw-room="1"] .hw-room-spine-end {
+  position: absolute;
+  top: 0;
+  bottom: 0.2rem;
+  width: 2.4rem;
+  height: auto;
+  z-index: 8;
+  pointer-events: none;
+  filter: drop-shadow(0 1rem 1rem color-mix(in srgb, var(--hw-room-near) 55%, transparent));
+}
+
+html[data-hw-room="1"] .hw-room-spine-end--l { left: -1.35rem; }
+html[data-hw-room="1"] .hw-room-spine-end--r { right: -1.35rem; transform: scaleX(-1); }
+
+html[data-hw-room="1"] .hw-story-spine-shelf--room .hw-shelf-scene__track {
+  height: 16.5rem;
+  min-height: 16.5rem;
+}
+
+html[data-hw-room="1"] .hw-story-spine-shelf--room .hw-shelf-scene__plank-top,
+html[data-hw-room="1"] .hw-story-spine-shelf--room .hw-shelf-scene__plank-front {
+  background: linear-gradient(180deg, var(--hw-room-wood-hi), var(--hw-room-desk-top) 30%, var(--hw-room-wood));
+  border-color: color-mix(in srgb, var(--hw-room-lamp-hi) 25%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-spine-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.9rem;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-room-spine-foot__arrows {
+  display: flex;
+  gap: 0.45rem;
+}
+
+html[data-hw-room="1"] .hw-room-spine-foot__arrows button {
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--hw-room-ink);
+  font-size: 1rem;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+}
+
+/* ---- Fireplace CTA ---------------------------------------------------- */
+
+html[data-hw-room="1"] .hw-room-hearth {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(16rem, 28rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: end;
+  margin-top: 2rem;
+  padding: 1.5rem 0 0.5rem;
+  overflow: hidden;
+  border-top: 1px solid var(--hw-pg-line-soft);
+  background:
+    radial-gradient(40% 80% at 18% 100%, color-mix(in srgb, var(--hw-room-lamp-mid) 20%, transparent), transparent 70%),
+    linear-gradient(180deg, transparent, color-mix(in srgb, var(--hw-room-back) 55%, transparent));
+}
+
+html[data-hw-room="1"] .hw-room-hearth__fire {
+  position: relative;
+  min-height: 16rem;
+}
+
+html[data-hw-room="1"] .hw-room-hearth__fire svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+html[data-hw-room="1"] .hw-room-hearth__ember {
+  position: absolute;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: var(--hw-room-flame-3);
+  box-shadow: 0 0 0.45rem var(--hw-room-flame-2);
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-hearth__ember--a { left: 28%; bottom: 38%; }
+html[data-hw-room="1"] .hw-room-hearth__ember--b { left: 48%; bottom: 52%; }
+html[data-hw-room="1"] .hw-room-hearth__ember--c { left: 62%; bottom: 30%; opacity: 0.7; }
+
+html[data-hw-room="1"] .hw-room-hearth__copy {
+  padding-bottom: 1.4rem;
+}
+
+html[data-hw-room="1"] .hw-room-hearth__title {
+  margin: 0;
+  font-family: var(--hw-pg-font-display);
+  font-size: clamp(2rem, 3vw, 2.8rem);
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-room-hearth__body {
+  margin: 0.7rem 0 1.1rem;
+  max-width: 38rem;
+  font-family: var(--hw-pg-font-display);
+  font-style: italic;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-room-hearth__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
 html[data-hw-room="1"] .hw-room-titlecover {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
+  gap: 0.35rem;
   width: 100%;
   aspect-ratio: 2 / 3;
-  padding: 0.6rem 0.45rem;
+  padding: 0.4rem;
   box-sizing: border-box;
   overflow: hidden;
-  border-radius: var(--hw-radius-sm);
+  border-radius: 2px;
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--hw-room-near) 40%, transparent) 0 6%, transparent 9%),
     linear-gradient(160deg, color-mix(in srgb, var(--hw-room-titlecover-dye, var(--hw-room-cta)) 78%, var(--hw-room-near)), color-mix(in srgb, var(--hw-room-titlecover-dye, var(--hw-room-cta)) 45%, var(--hw-room-near)));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-paper) 14%, transparent);
   color: var(--hw-room-paper);
   text-align: center;
 }
@@ -784,182 +1541,147 @@ html[data-hw-room="1"] .hw-room-titlecover__title {
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-family: var(--hw-pg-font-display);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 600;
   line-height: 1.15;
 }
 
-/* ---- Hearth Pulse treemap ---------------------------------------------- */
-html[data-hw-room="1"] .hw-room-pulse__map {
-  position: relative;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  aspect-ratio: var(--hw-room-pulse-aspect, 1.6);
-  border-radius: var(--hw-radius-sm);
-  overflow: hidden;
-  background: var(--hw-room-near);
-}
-
-html[data-hw-room="1"] .hw-room-pulse__tile {
-  position: absolute;
-  box-sizing: border-box;
-  padding: 2px;
-}
-
-html[data-hw-room="1"] .hw-room-pulse__hit {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border-radius: 3px;
-  text-decoration: none;
-  color: var(--hw-room-paper);
-  background: color-mix(in srgb, var(--hw-room-pulse-dye) 55%, var(--hw-room-near));
-}
-
-/* Mosaic of tiny face-out covers: dyed boards in columns, gutters, shelf rows. */
-html[data-hw-room="1"] .hw-room-pulse__mosaic {
-  position: absolute;
-  inset: 0;
-  background:
-    repeating-linear-gradient(180deg, transparent 0 2.1rem, color-mix(in srgb, var(--hw-room-near) 75%, transparent) 2.1rem 2.35rem),
-    repeating-linear-gradient(90deg, transparent 0 1.3rem, color-mix(in srgb, var(--hw-room-near) 70%, transparent) 1.3rem 1.5rem),
-    repeating-linear-gradient(90deg,
-      color-mix(in srgb, var(--hw-room-pulse-dye) 88%, var(--hw-room-paper)) 0 1.5rem,
-      color-mix(in srgb, var(--hw-room-pulse-dye) 70%, var(--hw-room-near)) 1.5rem 3rem,
-      color-mix(in srgb, var(--hw-room-pulse-dye) 82%, var(--hw-room-cta)) 3rem 4.5rem,
-      color-mix(in srgb, var(--hw-room-pulse-dye) 60%, var(--hw-room-near)) 4.5rem 6rem),
-    var(--hw-room-pulse-dye);
-  background-position: 0 0, 0 0, var(--hw-room-pulse-shift, 0%) 0, 0 0;
-  opacity: 0.9;
-  transition: opacity var(--hw-pg-dur-hover) var(--hw-pg-ease), transform var(--hw-pg-dur-hover) var(--hw-pg-ease);
-}
-
-html[data-hw-room="1"] .hw-room-pulse__mosaic::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--hw-room-near) 88%, transparent));
-}
-
-html[data-hw-room="1"] .hw-room-pulse__hit:hover .hw-room-pulse__mosaic,
-html[data-hw-room="1"] .hw-room-pulse__hit:focus-visible .hw-room-pulse__mosaic {
-  opacity: 1;
-  transform: scale(1.03);
-}
-
-html[data-hw-room="1"] .hw-room-pulse__label {
-  position: absolute;
-  left: 0.6rem;
-  right: 0.5rem;
-  bottom: 0.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
-html[data-hw-room="1"] .hw-room-pulse__name {
-  font-family: var(--hw-pg-font-display);
-  font-weight: 600;
-  font-size: 1rem;
-  line-height: 1.05;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-html[data-hw-room="1"] .hw-room-pulse__count {
-  font-family: var(--hw-pg-font-ui);
-  font-size: var(--hw-pg-type-ui);
-  color: color-mix(in srgb, var(--hw-room-paper) 80%, transparent);
-  white-space: nowrap;
-}
-
-html[data-hw-room="1"] .hw-room-pulse__tile--xl .hw-room-pulse__name { font-size: 1.85rem; }
-html[data-hw-room="1"] .hw-room-pulse__tile--lg .hw-room-pulse__name { font-size: 1.35rem; }
-html[data-hw-room="1"] .hw-room-pulse__tile--sm .hw-room-pulse__name { font-size: 0.82rem; }
-html[data-hw-room="1"] .hw-room-pulse__tile--sm .hw-room-pulse__label { left: 0.35rem; bottom: 0.3rem; }
-
-/* ---- Story shelf: the original spine shelf, Room colours, no panel ----- */
-html[data-hw-room="1"] .hw-home-app--room .hw-story-spine-shelf__title {
-  font-family: var(--hw-pg-font-display);
-  font-size: var(--hw-pg-type-title);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--hw-room-ink);
-}
-
-html[data-hw-room="1"] .hw-home-app--room .hw-story-spine-shelf__sub {
-  font-family: var(--hw-pg-font-display);
-  font-style: italic;
-  color: var(--hw-room-ink2);
-}
-
 @media (max-width: 720px) {
-  html[data-hw-room="1"] .hw-room-popular__lampslot {
-    flex-basis: 5.5rem;
+  html[data-hw-room="1"] .hw-home-app__diamond {
+    opacity: 0.07;
   }
 
-  html[data-hw-room="1"] .hw-room-popular__lamp {
-    width: 5.5rem;
+  html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-pair {
+    grid-template-columns: 1fr;
+    gap: 3rem;
+    margin-bottom: 3.5rem;
   }
 
-  html[data-hw-room="1"] .hw-room-gems__window {
-    padding: 0 0.6rem;
+  html[data-hw-room="1"] .hw-room-popular__head,
+  html[data-hw-room="1"] .hw-room-gems__head,
+  html[data-hw-room="1"] .hw-room-latest__head,
+  html[data-hw-room="1"] .hw-room-classics__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.7rem;
   }
 
-  html[data-hw-room="1"] .hw-room-gems__panes {
-    grid-template-columns: repeat(min(2, var(--hw-room-gems-cols, 2)), minmax(0, 1fr));
+  html[data-hw-room="1"] .hw-room-popular__tools,
+  html[data-hw-room="1"] .hw-room-classics__tools {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: nowrap;
   }
 
-  html[data-hw-room="1"] .hw-room-gems__sill {
-    margin: 1.05rem -0.9rem 0;
+  html[data-hw-room="1"] .hw-room-popular__genres,
+  html[data-hw-room="1"] .hw-room-classics__chips {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  html[data-hw-room="1"] .hw-room-popular__sconce {
+    display: block;
+    position: absolute;
+    left: 0.4rem;
+    top: -0.2rem;
+    width: 9rem;
+    z-index: 9;
+    pointer-events: none;
+  }
+
+  html[data-hw-room="1"] .hw-room-popular__stage {
+    padding-top: 1.6rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-popular__scroll {
+    overflow-x: auto;
+    margin: 0 -0.25rem;
+    padding: 0 0.25rem 0.3rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-popular__row,
+  html[data-hw-room="1"] .hw-room-popular__ranks {
+    width: max-content;
+    gap: 0.85rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-popular__item,
+  html[data-hw-room="1"] .hw-room-popular__rank {
+    flex: 0 0 6rem;
+    max-width: none;
+  }
+
+  html[data-hw-room="1"] .hw-room-popular__lampslot,
+  html[data-hw-room="1"] .hw-room-popular__rank-gap,
+  html[data-hw-room="1"] .hw-room-popular__card,
+  html[data-hw-room="1"] .hw-room-popular__bracket--c {
+    display: none;
+  }
+
+  html[data-hw-room="1"] .hw-room-gems__name {
+    font-size: 0.78rem;
+    height: 2.3em;
+  }
+
+  html[data-hw-room="1"] .hw-room-classics {
+    margin-bottom: 3.5rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-classics__case {
+    padding: 0 0.7rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-classics__books,
+  html[data-hw-room="1"] .hw-room-classics__plinth {
+    justify-content: flex-start;
+    overflow: hidden;
+  }
+
+  html[data-hw-room="1"] .hw-room-classics__book,
+  html[data-hw-room="1"] .hw-room-classics__tag {
+    flex: 0 0 6rem;
+    max-width: none;
+  }
+
+  html[data-hw-room="1"] .hw-room-classics__block,
+  html[data-hw-room="1"] .hw-room-classics__plinth-block {
+    width: 2rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-pulse-key,
+  html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__motto {
+    display: none;
+  }
+
+  html[data-hw-room="1"] .hw-room-spine-unit {
+    margin-left: 1.1rem;
+    margin-right: 0;
+  }
+
+  html[data-hw-room="1"] .hw-room-spine-end--r {
+    display: none;
+  }
+
+  html[data-hw-room="1"] .hw-room-hearth {
+    grid-template-columns: 1fr;
+    margin: 0;
+    padding: 0 0 1rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-hearth__fire {
+    min-height: 0;
+  }
+
+  html[data-hw-room="1"] .hw-room-hearth__copy {
+    padding: 0 0.2rem 0.4rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-hw-room="1"] .hw-room-pulse__mosaic {
+  html[data-hw-room="1"] .hw-room-popular__item .hw-story-book__body,
+  html[data-hw-room="1"] .hw-room-popular__item:hover .hw-story-book__body,
+  html[data-hw-room="1"] .hw-room-popular__item:focus-within .hw-story-book__body {
     transition: none;
-  }
-
-  html[data-hw-room="1"] .hw-room-pulse__hit:hover .hw-room-pulse__mosaic,
-  html[data-hw-room="1"] .hw-room-pulse__hit:focus-visible .hw-room-pulse__mosaic {
     transform: none;
   }
-}
-
-/* Latest updates in the 1/3 column: copy | Follow, time under the copy. */
-html[data-hw-room="1"] .hw-home-app--room .hw-room-latest__item {
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 0.6rem;
-  row-gap: 0;
-}
-
-html[data-hw-room="1"] .hw-home-app--room .hw-room-latest__when {
-  grid-column: 1;
-  grid-row: 2;
-  padding-left: 3.05rem;
-}
-
-html[data-hw-room="1"] .hw-home-app--room .hw-room-latest__item .hw-room-follow {
-  grid-column: 2;
-  grid-row: 1;
-  padding: 0.24rem 0.65rem;
-  font-size: 0.68rem;
-}
-
-html[data-hw-room="1"] .hw-home-app--room .hw-room-latest__chapter {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-html[data-hw-room="1"] .hw-home-app--room .hw-room-latest__main {
-  grid-column: 1;
-  grid-row: 1;
 }

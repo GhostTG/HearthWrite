@@ -8,6 +8,7 @@ import { PopularTags } from "./PopularTags";
 import { LatestUpdates } from "./LatestUpdates";
 import { CommunityCta } from "./CommunityCta";
 import { GenreHeatmap } from "./GenreHeatmap";
+import { RoomClassicsShelf } from "./RoomClassicsShelf";
 import { StorySpineShelf } from "./StorySpineShelf";
 import { fillHomeCardSlots } from "../../lib/fillHomeCardSlots";
 import { homeRoomHeroBound } from "./room/homeRoomRegistry";
@@ -23,6 +24,26 @@ import "./room-lower.css";
 type HomeAppProps = {
   payload: HomePayload;
 };
+
+function byRatingThenReaders(a: CardDTO, b: CardDTO): number {
+  return (b.rating || 0) - (a.rating || 0) || (b.readers || 0) - (a.readers || 0) || a.id - b.id;
+}
+
+/** Room window is always eight panes. Real hidden gems first, then other real home stories. */
+function fillRoomGems(view: HomePayload): CardDTO[] {
+  const primary = uniqueStories([view.hidden_gems]).slice(0, 8);
+  if (primary.length >= 8) return primary;
+  const seen = new Set(primary.map((story) => story.id));
+  const fill = uniqueStories([
+    view.popular,
+    view.trending,
+    view.featured_stories,
+    view.latest,
+  ])
+    .filter((story) => !seen.has(story.id))
+    .sort(byRatingThenReaders);
+  return [...primary, ...fill].slice(0, 8);
+}
 
 function uniqueStories(lists: Array<CardDTO[] | undefined>): CardDTO[] {
   const seen = new Set<number>();
@@ -110,7 +131,7 @@ export function HomeApp({ payload }: HomeAppProps) {
     ]).filter((story) => story.id !== primaryId);
     phoneGems = catalog.length >= 2 ? catalog : uniqueStories([phoneGems, catalog]);
   }
-  const gemStories = phone ? phoneGems.slice(0, 8) : (view.hidden_gems ?? []);
+  const gemStories = room ? fillRoomGems(view) : phone ? phoneGems.slice(0, 8) : (view.hidden_gems ?? []);
 
   const heatStories = [
     ...(view.popular ?? []),
@@ -149,9 +170,14 @@ export function HomeApp({ payload }: HomeAppProps) {
           <div className="hw-home-app__diamond" aria-hidden="true">
             <svg>
               <defs>
-                <pattern id="hw-home-lower-diamond" width="56" height="56" patternUnits="userSpaceOnUse">
-                  <path d="M28 2 L54 28 L28 54 L2 28 Z" fill="none" stroke="currentColor" strokeWidth="1" />
-                  <circle cx="28" cy="28" r="1.4" fill="currentColor" />
+                <pattern id="hw-home-lower-diamond" width="64" height="64" patternUnits="userSpaceOnUse">
+                  <path d="M32 0 L64 32 L32 64 L0 32 Z" fill="none" stroke="currentColor" strokeWidth="0.8" />
+                  <path d="M32 10 L54 32 L32 54 L10 32 Z" fill="none" stroke="currentColor" strokeWidth="0.4" opacity="0.55" />
+                  <circle cx="32" cy="32" r="1.3" fill="currentColor" />
+                  <circle cx="0" cy="0" r="1" fill="currentColor" />
+                  <circle cx="64" cy="0" r="1" fill="currentColor" />
+                  <circle cx="0" cy="64" r="1" fill="currentColor" />
+                  <circle cx="64" cy="64" r="1" fill="currentColor" />
                 </pattern>
               </defs>
               <rect width="100%" height="100%" fill="url(#hw-home-lower-diamond)" />
@@ -185,6 +211,10 @@ export function HomeApp({ payload }: HomeAppProps) {
             <LatestUpdates latest={view.latest} followed={view.followed_updates} />
           </div>
         </div>
+
+        {room ? (
+          <RoomClassicsShelf restHome={String(boot.restHome || "")} restNonce={boot.restNonce} />
+        ) : null}
 
         <GenreHeatmap
           genres={view.genres ?? []}

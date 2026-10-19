@@ -1,7 +1,10 @@
+import { useId } from "react";
 import { Button } from "../../primitives/Button";
 import { Stack } from "../../primitives/Stack";
 import { Surface } from "../../primitives/Surface";
 import { Text } from "../../primitives/Text";
+import { hwBootUrl } from "../../lib/siteHref";
+import { roomUiEnabled } from "../../lib/roomUi";
 import type { HomeCta } from "../../types/home";
 import "./community-cta.css";
 
@@ -67,7 +70,77 @@ function CommunityCtaTexture() {
   );
 }
 
+function RoomHearth({ cta }: CommunityCtaProps) {
+  const uid = useId().replace(/:/g, "");
+  const stone = `hwHearthStone${uid}`;
+  const glow = `hwHearthGlow${uid}`;
+  const communities = hwBootUrl("communitiesUrl", "/communities/");
+  return (
+    <section data-hw-section="home.cta" className="hw-room-hearth">
+      <div className="hw-room-hearth__fire" aria-hidden="true">
+        <svg viewBox="0 0 440 340">
+          <defs>
+            <linearGradient id={stone} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="var(--hw-room-stone-a)" />
+              <stop offset="1" stopColor="var(--hw-room-stone-b)" />
+            </linearGradient>
+            <radialGradient id={glow} cx="0.5" cy="0.85" r="0.7">
+              <stop offset="0" stopColor="var(--hw-room-flame-4)" stopOpacity="0.95" />
+              <stop offset="0.3" stopColor="var(--hw-room-flame-2)" stopOpacity="0.7" />
+              <stop offset="0.7" stopColor="var(--hw-room-flame-0)" stopOpacity="0.25" />
+              <stop offset="1" stopColor="var(--hw-room-near)" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          {Array.from({ length: 9 }, (_, row) => {
+            const y = 70 + row * 28;
+            const off = row % 2 ? 0 : 26;
+            return Array.from({ length: 8 }, (_, k) => (
+              <rect
+                key={`${row}-${k}`}
+                x={60 + off + (k - 1) * 52}
+                y={y}
+                width="50"
+                height="26"
+                rx="3"
+                fill={`url(#${stone})`}
+                opacity={0.75 + ((row + k) % 3) * 0.08}
+              />
+            ));
+          })}
+          <rect x="40" y="52" width="360" height="22" rx="2" fill="var(--hw-room-stone-edge)" />
+          <rect x="40" y="52" width="360" height="3" fill="var(--hw-room-wood-hi)" />
+          <rect x="34" y="70" width="372" height="6" fill="var(--hw-room-near)" />
+          <path d="M130 340 V190 Q130 130 220 130 Q310 130 310 190 V340 Z" fill="var(--hw-room-near)" />
+          <path d="M130 340 V190 Q130 130 220 130 Q310 130 310 190 V340 Z" fill={`url(#${glow})`} />
+          <path d="M176 330 C170 290 196 270 194 236 C214 262 210 280 222 290 C226 262 238 248 236 214 C262 250 270 290 262 330 Z" fill="var(--hw-room-flame-1)" />
+          <path d="M192 330 C190 300 206 290 206 266 C220 286 220 300 226 306 C230 290 238 280 240 262 C254 290 254 312 248 330 Z" fill="var(--hw-room-flame-3)" />
+          <path d="M206 330 C206 314 214 306 216 292 C224 306 226 318 232 330 Z" fill="var(--hw-room-flame-4)" />
+          <rect x="70" y="18" width="10" height="34" fill="var(--hw-room-paper)" />
+          <path d="M75 4 C79 10 79 14 75 18 C71 14 71 10 75 4 Z" fill="var(--hw-room-flame-3)" />
+        </svg>
+        <span className="hw-room-hearth__ember hw-room-hearth__ember--a" />
+        <span className="hw-room-hearth__ember hw-room-hearth__ember--b" />
+        <span className="hw-room-hearth__ember hw-room-hearth__ember--c" />
+      </div>
+      <div className="hw-room-hearth__copy">
+        <p className="hw-room-kicker">Join the hearth</p>
+        <h2 className="hw-room-hearth__title">{cta.title}</h2>
+        <p className="hw-room-hearth__body">{cta.body}</p>
+        <div className="hw-room-hearth__acts">
+          <a className="hw-room-read" href={cta.action_url}>
+            {cta.action_label}
+          </a>
+          <a className="hw-room-read hw-room-read--ol" href={communities}>
+            Communities
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function CommunityCta({ cta }: CommunityCtaProps) {
+  if (roomUiEnabled()) return <RoomHearth cta={cta} />;
   return (
     <section data-hw-section="home.cta" className="hw-motif-flow">
       {/* Surface tone=hearth defaults to sparse hearth — no second EmberField */}

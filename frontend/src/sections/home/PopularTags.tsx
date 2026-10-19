@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useMemo, useRef } from "react";
 import { Text } from "../../primitives/Text";
 import { hwBootUrl } from "../../lib/siteHref";
+import { roomUiEnabled } from "../../lib/roomUi";
 import type { PopularTagDTO } from "../../types/home";
 import "./popular-tags.css";
 
@@ -56,6 +57,7 @@ function fitVisibleTags(list: HTMLUListElement) {
 
 export function PopularTags({ tags = [] }: PopularTagsProps) {
   const titleId = useId();
+  const room = roomUiEnabled();
   const listRef = useRef<HTMLUListElement>(null);
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/");
   const items = useMemo(
@@ -87,7 +89,7 @@ export function PopularTags({ tags = [] }: PopularTagsProps) {
   return (
     <section
       data-hw-section="home.popular-tags"
-      className="hw-popular-tags"
+      className={room ? "hw-popular-tags hw-room-tags" : "hw-popular-tags"}
       aria-labelledby={titleId}
     >
       <header className="hw-popular-tags__header">
@@ -95,7 +97,7 @@ export function PopularTags({ tags = [] }: PopularTagsProps) {
           Popular tags
         </Text>
         <a className="hw-popular-tags__all" href={exploreUrl}>
-          Explore →
+          {room ? "All tags" : "Explore →"}
         </a>
       </header>
       <ul className="hw-popular-tags__list" ref={listRef}>

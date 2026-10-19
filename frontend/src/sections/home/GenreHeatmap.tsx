@@ -57,6 +57,27 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
   );
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/");
   const room = roomUiEnabled();
+  const pulseCells = useMemo(() => {
+    if (!room || !phone) return cells;
+    const sized = cells.filter((cell) => cell.stories > 0).sort((a, b) => b.stories - a.stories);
+    if (sized.length <= 5) return sized;
+    const head = sized.slice(0, 5);
+    const rest = sized.slice(5);
+    const stories = rest.reduce((sum, cell) => sum + cell.stories, 0);
+    return [
+      ...head,
+      {
+        slug: "more-genres",
+        name: `${rest.length} more genres`,
+        url: exploreUrl,
+        bucket: head[0]?.bucket ?? "fantasy",
+        views: 0,
+        stories,
+        tags: [],
+        span: "small" as const,
+      },
+    ];
+  }, [cells, room, phone, exploreUrl]);
 
   if (!cells.length) return null;
 
@@ -76,9 +97,10 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
           </Text>
           <Text variant="body" as="p" className="hw-genre-heatmap__body">
             {room
-              ? "Every genre on the shelves. The bigger the patch, the more stories it holds."
+              ? "Every genre on the shelves, sized by how many stories it holds. The bigger the patch, the more stories live there."
               : "The genres and tags drawing readers on Hearthwrite. The bigger the tile, the more the community is reading."}
           </Text>
+          {room ? <p className="hw-room-pulse-key">1 patch = 1 genre · size = number of stories</p> : null}
           <Button href={exploreUrl} variant="primary" size="small" className="hw-genre-heatmap__cta">
             Explore all genres
             <Icon name="chevron" />
@@ -88,7 +110,7 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
 
         <HeatFrame room={room}>
         {room ? (
-          <RoomPulseMap cells={cells} fallbackUrl={exploreUrl} aspect={phone ? 1 : 1.6} />
+          <RoomPulseMap cells={pulseCells} fallbackUrl={exploreUrl} aspect={phone ? 0.74 : 1.76} />
         ) : (
         <div className="hw-genre-heatmap__map" role="list">
           {cells.map((cell) => {
