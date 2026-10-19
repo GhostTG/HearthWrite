@@ -49,6 +49,7 @@
         if (y <= h) {
           header.classList.remove("is-nav-floating", "is-nav-tucked", "is-nav-armed");
           lastY = y;
+          syncBody();
           return;
         }
         if (!header.classList.contains("is-nav-floating")) {
@@ -62,6 +63,11 @@
         if (busy() || delta <= -STEP) header.classList.remove("is-nav-tucked");
         else if (delta >= STEP) header.classList.add("is-nav-tucked");
         if (Math.abs(delta) >= STEP) lastY = y;
+        syncBody();
+      }
+      /* Lets sticky bars that sit under the nav close the gap while it is tucked. */
+      function syncBody() {
+        body.classList.toggle("hw-nav-tucked", header.classList.contains("is-nav-tucked"));
       }
       function onScroll() {
         if (raf) return;
@@ -71,6 +77,7 @@
       window.addEventListener("scroll", onScroll, { passive: true });
       header.addEventListener("focusin", function () {
         header.classList.remove("is-nav-tucked");
+        syncBody();
       });
     })();
 

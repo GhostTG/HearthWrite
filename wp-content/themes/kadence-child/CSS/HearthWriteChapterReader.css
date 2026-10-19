@@ -3582,3 +3582,17 @@ body.single-chapter.hw-distraction-free.hw-global-nav-active {
 body.hw-distraction-free.hw-focus-pill-off .hw-reader-focus-foot {
   display: none !important;
 }
+
+/* Reader page only: the site nav bar takes the reading surface, not the
+   page brown the Room bar paints elsewhere. Every reader theme, Room on or off. */
+html body.single-chapter.hw-global-nav-active .hw-site-header.hw-global-nav {
+  background: var(--hw-reader-void) !important;
+  background-color: var(--hw-reader-void) !important;
+  background-image: none !important;
+}
+
+html body.single-chapter.hw-global-nav-active.hw-reader-page-light .hw-site-header.hw-global-nav,
+html body.single-chapter.hw-global-nav-active:has(.hw-chapter-reader.hw-reader-theme-light) .hw-site-header.hw-global-nav {
+  background: var(--hw-reader-void-light) !important;
+  background-color: var(--hw-reader-void-light) !important;
+}
