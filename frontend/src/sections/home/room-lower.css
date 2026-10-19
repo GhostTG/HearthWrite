@@ -931,21 +931,39 @@ html[data-hw-room="1"] .hw-room-latest {
   flex-direction: column;
 }
 
-/* ---- Classics bookcase ------------------------------------------------ */
+/* ---- Classics bookcase (ported from mockup r5: .case5 / crown5 / cblk / pblk / stile / bay5 / cshelf / plinth5 / ctag) ---- */
 
 html[data-hw-room="1"] .hw-room-classics {
-  margin: 1rem 0 6rem;
+  margin-bottom: 6.5rem;
 }
 
 html[data-hw-room="1"] .hw-room-classics__case {
+  /* r5 browns and brass, mapped to the closest Room tokens. */
+  --cl-w0: color-mix(in srgb, var(--hw-room-wood-hi) 45%, var(--hw-spine-2));
+  --cl-w1: color-mix(in srgb, var(--hw-spine-9) 75%, var(--hw-spine-2));
+  --cl-w2: var(--hw-spine-9);
+  --cl-w3: color-mix(in srgb, var(--hw-spine-9) 55%, var(--hw-room-desk-top));
+  --cl-w4: var(--hw-room-desk-top);
+  --cl-w5: var(--hw-room-wood);
+  --cl-w6: color-mix(in srgb, var(--hw-room-wood) 75%, var(--hw-room-near));
+  --cl-sh: var(--hw-room-near);
+  --cl-hi: var(--hw-room-lamp-hi);
+  --cl-brass1: var(--hw-spine-2);
+  --cl-brass2: var(--hw-spine-6);
+  --cl-paper-a: var(--hw-room-paper);
+  --cl-paper-b: color-mix(in srgb, var(--hw-room-paper) 84%, var(--hw-room-paper-ink2));
+  --cl-rail: linear-gradient(180deg, color-mix(in srgb, var(--hw-spine-2) 80%, var(--hw-room-lamp-hi)) 0, var(--hw-spine-2) 2px, var(--cl-w1) 8px, var(--cl-w3) 70%, var(--cl-w4));
+  --cl-book: 104px;
   position: relative;
-  padding: 0 1.6rem 0.4rem;
+  padding: 0 30px 8px;
+  isolation: isolate;
 }
 
+/* Crown: c1 cap moulding, c2 dentil band, c3 frieze. */
 html[data-hw-room="1"] .hw-room-classics__crown {
   position: relative;
-  height: 3.6rem;
-  margin: 0 -0.8rem;
+  height: 58px;
+  margin: 0 -16px;
   z-index: 8;
 }
 
@@ -954,239 +972,473 @@ html[data-hw-room="1"] .hw-room-classics__c2,
 html[data-hw-room="1"] .hw-room-classics__c3 {
   position: absolute;
   display: block;
+  overflow: hidden;
 }
 
 html[data-hw-room="1"] .hw-room-classics__c1 {
   left: 0;
   right: 0;
   top: 0;
-  height: 0.95rem;
+  height: 16px;
   border-radius: 2px;
-  background: linear-gradient(180deg, var(--hw-room-wood-hi), var(--hw-room-wood) 30%, var(--hw-room-desk-body));
-  box-shadow: 0 0.25rem 0.45rem color-mix(in srgb, var(--hw-room-near) 50%, transparent);
+  background: linear-gradient(180deg, var(--cl-w0), var(--cl-w1) 30%, var(--cl-w3));
+  box-shadow: 0 4px 8px color-mix(in srgb, var(--cl-sh) 50%, transparent);
 }
 
 html[data-hw-room="1"] .hw-room-classics__c2 {
-  left: 0.45rem;
-  right: 0.45rem;
-  top: 0.95rem;
-  height: 0.7rem;
-  background: repeating-linear-gradient(90deg, var(--hw-room-wood) 0 10px, var(--hw-room-near) 10px 16px);
-  box-shadow: inset 0 3px 4px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+  left: 8px;
+  right: 8px;
+  top: 16px;
+  height: 12px;
+  background: repeating-linear-gradient(90deg, var(--cl-w3) 0 10px, var(--cl-w5) 10px 16px);
+  box-shadow: inset 0 3px 4px color-mix(in srgb, var(--cl-sh) 60%, transparent);
 }
 
 html[data-hw-room="1"] .hw-room-classics__c3 {
-  left: 0.2rem;
-  right: 0.2rem;
-  top: 1.65rem;
-  height: 1.85rem;
-  background: linear-gradient(180deg, var(--hw-room-desk-top), var(--hw-room-wood) 50%, var(--hw-room-near));
-  box-shadow: 0 0.6rem 1rem color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+  left: 4px;
+  right: 4px;
+  top: 28px;
+  height: 30px;
+  background: linear-gradient(180deg, var(--cl-w2), color-mix(in srgb, var(--cl-w2) 50%, var(--cl-w4)) 50%, var(--cl-w4));
+  box-shadow: 0 10px 18px color-mix(in srgb, var(--cl-sh) 60%, transparent);
 }
 
+html[data-hw-room="1"] .hw-room-classics__c1::after,
+html[data-hw-room="1"] .hw-room-classics__c3::after,
+html[data-hw-room="1"] .hw-room-classics__stile::after,
+html[data-hw-room="1"] .hw-room-classics__block::before,
+html[data-hw-room="1"] .hw-room-classics__plinth-block::after,
+html[data-hw-room="1"] .hw-room-classics__bay::after,
+html[data-hw-room="1"] .hw-room-classics__shelf::after,
+html[data-hw-room="1"] .hw-room-classics__plinth::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--cl-sh) 18%, transparent) 0 1px, transparent 1px 7px, color-mix(in srgb, var(--cl-sh) 10%, transparent) 7px 9px, transparent 9px 17px);
+  opacity: 0.6;
+  mix-blend-mode: multiply;
+}
+
+html[data-hw-room="1"] .hw-room-classics__stile::after,
+html[data-hw-room="1"] .hw-room-classics__plinth-block::after,
+html[data-hw-room="1"] .hw-room-classics__bay::after {
+  background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--cl-sh) 18%, transparent) 0 1px, transparent 1px 9px, color-mix(in srgb, var(--cl-sh) 10%, transparent) 9px 11px, transparent 11px 23px);
+}
+
+/* Brass plaque centred on the crown. */
 html[data-hw-room="1"] .hw-room-classics__plaque {
   position: absolute;
   left: 50%;
-  top: 1.3rem;
+  top: 22px;
   z-index: 3;
   transform: translateX(-50%);
   padding: 3px;
   border-radius: 2px;
-  background: linear-gradient(180deg, var(--hw-room-lamp-mid), var(--hw-room-wood));
-  box-shadow: 0 3px 6px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+  background: linear-gradient(180deg, var(--cl-brass1), var(--cl-brass2));
+  box-shadow: 0 3px 6px color-mix(in srgb, var(--cl-sh) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--cl-hi) 40%, transparent);
 }
 
-html[data-hw-room="1"] .hw-room-classics__plaque span {
+html[data-hw-room="1"] .hw-room-classics__plaque > span {
   display: block;
-  padding: 0.35rem 1.2rem;
+  padding: 6px 22px;
   font-family: var(--hw-pg-font-ui);
-  font-size: 0.62rem;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: var(--hw-room-paper);
-  background: linear-gradient(180deg, var(--hw-room-wood), var(--hw-room-near));
+  white-space: nowrap;
+  color: var(--cl-paper-a);
+  background: linear-gradient(180deg, var(--cl-w3), var(--cl-w4));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cl-w4) 35%, transparent);
+  text-shadow: 0 -1px 0 color-mix(in srgb, var(--cl-sh) 60%, transparent);
 }
 
+html[data-hw-room="1"] .hw-room-classics__pin {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--cl-w3);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cl-hi) 30%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-classics__pin--l { left: 6px; }
+html[data-hw-room="1"] .hw-room-classics__pin--r { right: 6px; }
+
+/* Fluted side posts, crown to base. */
+html[data-hw-room="1"] .hw-room-classics__stile {
+  position: absolute;
+  top: 58px;
+  bottom: 0;
+  width: 42px;
+  z-index: 7;
+  overflow: hidden;
+  background: linear-gradient(90deg, var(--cl-w5), var(--cl-w3) 30%, var(--cl-w2) 55%, var(--cl-w4));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--cl-sh) 60%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-classics__stile::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  top: 30px;
+  bottom: 70px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--cl-sh) 45%, transparent) 0 2px, color-mix(in srgb, var(--cl-hi) 8%, transparent) 2px 4px, transparent 4px 6px);
+}
+
+html[data-hw-room="1"] .hw-room-classics__stile--l { left: -12px; }
+html[data-hw-room="1"] .hw-room-classics__stile--r { right: -12px; }
+
+/* Corner blocks with turned rosettes (top) and panelled plinth blocks (bottom). */
 html[data-hw-room="1"] .hw-room-classics__block,
 html[data-hw-room="1"] .hw-room-classics__plinth-block {
   position: absolute;
-  width: 3.1rem;
+  width: 52px;
   z-index: 10;
-  border-radius: 2px;
+  overflow: hidden;
 }
 
 html[data-hw-room="1"] .hw-room-classics__block {
   top: 0;
-  height: 3.6rem;
-  background: linear-gradient(180deg, var(--hw-room-wood-hi), var(--hw-room-wood) 45%, var(--hw-room-near));
+  height: 58px;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--cl-w0) 0 3px, var(--cl-w4) 3px 4px, var(--cl-w2) 4px 7px, var(--cl-w5) 7px 8px, var(--cl-w1) 8px 10px, var(--cl-w5) 10px 11px, transparent 11.5px),
+    linear-gradient(180deg, var(--cl-w1), var(--cl-w3) 45%, var(--cl-w4));
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--hw-room-lamp-hi) 30%, transparent),
-    0 0.5rem 0.8rem color-mix(in srgb, var(--hw-room-near) 55%, transparent);
+    inset 0 1px 0 color-mix(in srgb, var(--cl-hi) 30%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--cl-sh) 45%, transparent),
+    inset 0 -3px 0 color-mix(in srgb, var(--cl-sh) 35%, transparent),
+    0 8px 14px color-mix(in srgb, var(--cl-sh) 55%, transparent);
 }
 
-html[data-hw-room="1"] .hw-room-classics__block::after,
-html[data-hw-room="1"] .hw-room-classics__plinth-block::after {
+html[data-hw-room="1"] .hw-room-classics__block::after {
   content: "";
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 1.15rem;
-  height: 1.15rem;
-  margin: -0.58rem 0 0 -0.58rem;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, var(--hw-room-wood-hi) 0 3px, var(--hw-room-near) 3px 4px, var(--hw-room-desk-top) 4px 7px, var(--hw-room-near) 7px 8px, var(--hw-room-wood) 8px 10px, var(--hw-room-near) 10px 11px);
+  inset: 7px;
+  border-radius: 1px;
+  box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--cl-sh) 50%, transparent), inset -1px -1px 0 color-mix(in srgb, var(--cl-hi) 14%, transparent);
 }
-
-html[data-hw-room="1"] .hw-room-classics__block--tl,
-html[data-hw-room="1"] .hw-room-classics__plinth-block--l { left: -0.2rem; }
-html[data-hw-room="1"] .hw-room-classics__block--tr,
-html[data-hw-room="1"] .hw-room-classics__plinth-block--r { right: -0.2rem; }
 
 html[data-hw-room="1"] .hw-room-classics__plinth-block {
   bottom: 0;
-  height: 3.6rem;
-  background: linear-gradient(180deg, var(--hw-room-wood), var(--hw-room-near) 50%, var(--hw-room-back));
-  box-shadow: 0 1rem 1.4rem color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+  height: 62px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--cl-w3), var(--cl-w4) 50%, var(--cl-w6));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--cl-hi) 22%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--cl-sh) 45%, transparent),
+    0 18px 26px color-mix(in srgb, var(--cl-sh) 60%, transparent);
 }
 
-html[data-hw-room="1"] .hw-room-classics__stile {
+html[data-hw-room="1"] .hw-room-classics__plinth-block::before {
+  content: "";
   position: absolute;
-  top: 3.6rem;
-  bottom: 0;
-  width: 1.7rem;
-  z-index: 7;
-  background: linear-gradient(90deg, var(--hw-room-near), var(--hw-room-wood) 30%, var(--hw-room-desk-top) 55%, var(--hw-room-desk-body));
+  inset: 9px 8px;
+  box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--cl-sh) 50%, transparent), inset -1px -1px 0 color-mix(in srgb, var(--cl-hi) 12%, transparent);
 }
 
-html[data-hw-room="1"] .hw-room-classics__stile--l { left: 0.15rem; }
-html[data-hw-room="1"] .hw-room-classics__stile--r { right: 0.15rem; }
+html[data-hw-room="1"] .hw-room-classics__block--tl,
+html[data-hw-room="1"] .hw-room-classics__plinth-block--l { left: -18px; }
+html[data-hw-room="1"] .hw-room-classics__block--tr,
+html[data-hw-room="1"] .hw-room-classics__plinth-block--r { right: -18px; }
 
+html[data-hw-room="1"] .hw-room-classics__base {
+  position: absolute;
+  left: -20px;
+  right: -20px;
+  bottom: 0;
+  height: 10px;
+  z-index: 11;
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--cl-w1), var(--cl-w4));
+  box-shadow: 0 6px 10px color-mix(in srgb, var(--cl-sh) 60%, transparent);
+}
+
+/* Long brass picture light on two stems. */
 html[data-hw-room="1"] .hw-room-classics__light {
   position: absolute;
   left: 50%;
-  top: 2.4rem;
-  width: min(100%, 52rem);
-  height: auto;
-  margin-left: min(50%, 26rem);
-  transform: translateX(-100%);
+  top: 44px;
   z-index: 9;
+  width: min(900px, calc(100% - 60px));
+  height: auto;
+  transform: translateX(-50%);
   overflow: visible;
   pointer-events: none;
 }
 
+/* Dark back panel with depth. */
 html[data-hw-room="1"] .hw-room-classics__bay {
   position: relative;
-  min-height: 12rem;
+  height: 236px;
   overflow: hidden;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--hw-room-near) 55%, transparent), color-mix(in srgb, var(--hw-room-near) 12%, transparent) 40%, color-mix(in srgb, var(--hw-room-near) 40%, transparent)),
-    repeating-linear-gradient(90deg, var(--hw-room-near) 0 1px, var(--hw-room-desk-body) 1px 2px, transparent 2px 6rem),
-    linear-gradient(90deg, var(--hw-room-back), var(--hw-room-desk-body) 50%, var(--hw-room-back));
+    linear-gradient(180deg, color-mix(in srgb, var(--cl-sh) 55%, transparent), color-mix(in srgb, var(--cl-sh) 15%, transparent) 30%, color-mix(in srgb, var(--cl-sh) 10%, transparent) 80%, color-mix(in srgb, var(--cl-sh) 40%, transparent)),
+    repeating-linear-gradient(90deg, var(--cl-w5) 0 1px, var(--cl-w4) 1px 2px, transparent 2px 96px),
+    linear-gradient(90deg, var(--cl-w6), var(--cl-w5) 50%, var(--cl-w6));
 }
 
+/* Warm wash from the picture light down onto the books. */
 html[data-hw-room="1"] .hw-room-classics__wash {
   position: absolute;
   left: 12%;
   right: 12%;
   top: 0;
-  bottom: 0;
+  height: 236px;
   z-index: 3;
   pointer-events: none;
   mix-blend-mode: screen;
   background:
-    radial-gradient(60% 46% at 50% 0%, color-mix(in srgb, var(--hw-room-lamp-hi) 34%, transparent), color-mix(in srgb, var(--hw-room-lamp-mid) 14%, transparent) 50%, transparent 80%);
+    radial-gradient(60% 46% at 50% 0%, color-mix(in srgb, var(--cl-hi) 34%, transparent), color-mix(in srgb, var(--hw-room-flame-4) 14%, transparent) 50%, transparent 80%),
+    radial-gradient(80% 90% at 50% 0%, color-mix(in srgb, var(--hw-room-flame-4) 10%, transparent), transparent 70%);
+}
+
+html[data-hw-room="1"] .hw-room-classics__books,
+html[data-hw-room="1"] .hw-room-classics__plinth {
+  display: grid;
+  grid-template-columns: repeat(var(--hw-cl-n, 9), var(--cl-book));
+  justify-content: space-between;
+  margin: 0;
+  padding: 0 24px;
+  list-style: none;
 }
 
 html[data-hw-room="1"] .hw-room-classics__books {
-  position: relative;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 4;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.7rem;
-  padding: 1.1rem 1.2rem 0;
+  align-items: end;
 }
 
 html[data-hw-room="1"] .hw-room-classics__book {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 6.5rem;
-  filter: drop-shadow(0 6px 6px color-mix(in srgb, var(--hw-room-near) 55%, transparent));
+  position: relative;
+  width: var(--cl-book);
+  height: calc(var(--cl-book) * 1.5);
+  filter: drop-shadow(0 6px 6px color-mix(in srgb, var(--cl-sh) 55%, transparent));
 }
 
-html[data-hw-room="1"] .hw-room-classics__shelf,
+/* Bound book (r5 .bk / .bin / .bcv / .bsp / .btp / .bpg / .bev). */
+html[data-hw-room="1"] .hw-room-cbook {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 2px 3px 3px 2px;
+}
+
+html[data-hw-room="1"] .hw-room-cbook__in {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  transition: transform var(--hw-pg-dur-hover, 0.2s) var(--hw-pg-ease, ease);
+}
+
+html[data-hw-room="1"] .hw-room-cbook:is(:hover, :focus-visible) .hw-room-cbook__in {
+  transform: translateY(-8px);
+}
+
+html[data-hw-room="1"] .hw-room-cbook:focus-visible {
+  outline: 2px solid var(--hw-pg-focus);
+  outline-offset: 4px;
+}
+
+html[data-hw-room="1"] .hw-room-cbook__cv {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 2px 3px 3px 2px;
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--cl-sh) 60%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-cbook__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+html[data-hw-room="1"] .hw-room-cbook__title {
+  font-family: var(--hw-pg-font-display);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+html[data-hw-room="1"] .hw-room-cbook__author {
+  font-family: var(--hw-pg-font-ui);
+  font-weight: 600;
+  font-size: 7.5px;
+  letter-spacing: 0.3em;
+}
+
+html[data-hw-room="1"] .hw-room-cbook__sp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 9%;
+  border-radius: 2px 0 0 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cl-sh) 70%, transparent), color-mix(in srgb, var(--cl-sh) 20%, transparent) 55%, color-mix(in srgb, var(--cl-hi) 20%, transparent) 78%, color-mix(in srgb, var(--cl-sh) 40%, transparent));
+}
+
+html[data-hw-room="1"] .hw-room-cbook__tp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cl-hi) 85%, transparent), color-mix(in srgb, var(--cl-hi) 30%, transparent));
+}
+
+html[data-hw-room="1"] .hw-room-cbook__pg {
+  position: absolute;
+  right: -5px;
+  top: 3px;
+  bottom: 1px;
+  width: 5px;
+  border-radius: 0 2px 2px 0;
+  background: repeating-linear-gradient(180deg, var(--cl-paper-a) 0 1px, color-mix(in srgb, var(--cl-paper-b) 70%, var(--hw-room-paper-ink2)) 1px 2px);
+  transform: skewY(-5deg);
+  transform-origin: left;
+  box-shadow: inset -2px 0 3px color-mix(in srgb, var(--cl-sh) 40%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-cbook__ev {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 50%, color-mix(in srgb, var(--hw-room-flame-4) 14%, transparent));
+}
+
+/* Shelf board between the posts: front lip and contact shadow. */
+html[data-hw-room="1"] .hw-room-classics__shelf {
+  position: relative;
+  height: 22px;
+  z-index: 8;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--cl-rail);
+  box-shadow: 0 -3px 6px color-mix(in srgb, var(--cl-sh) 55%, transparent), 0 20px 28px color-mix(in srgb, var(--cl-sh) 65%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-classics__shelf::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--cl-hi) 22%, transparent);
+}
+
+/* Plinth with paper labels (surname + year). */
 html[data-hw-room="1"] .hw-room-classics__plinth {
   position: relative;
-}
-
-html[data-hw-room="1"] .hw-room-classics__shelf {
-  height: 1.25rem;
-  z-index: 8;
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--hw-room-wood-hi), var(--hw-room-desk-top) 8px, var(--hw-room-wood) 70%, var(--hw-room-near));
-  box-shadow: 0 1.1rem 1.5rem color-mix(in srgb, var(--hw-room-near) 65%, transparent);
-}
-
-html[data-hw-room="1"] .hw-room-classics__plinth {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.7rem;
-  min-height: 3rem;
-  margin: 0 -0.6rem;
-  padding: 0.7rem 2.4rem 0.4rem;
-  background: linear-gradient(180deg, var(--hw-room-near), var(--hw-room-desk-body) 40%, var(--hw-room-near));
+  height: 50px;
+  margin: 0 -12px;
+  padding: 12px 36px 0;
+  background: linear-gradient(180deg, var(--cl-w5), var(--cl-w4) 40%, var(--cl-w5));
+  box-shadow: 0 24px 40px color-mix(in srgb, var(--cl-sh) 60%, transparent);
+  align-items: start;
 }
 
 html[data-hw-room="1"] .hw-room-classics__tag {
   position: relative;
   z-index: 2;
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 6.5rem;
+  width: var(--cl-book);
   margin: 0;
+  padding: 4px 0 5px;
   text-align: center;
-  padding: 0.25rem 0 0.3rem;
   border-radius: 1px;
-  background: linear-gradient(180deg, var(--hw-room-paper), var(--hw-room-paper-acc, var(--hw-room-paper)));
-  box-shadow: 0 2px 3px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
-}
-
-html[data-hw-room="1"] .hw-room-classics__tag b,
-html[data-hw-room="1"] .hw-room-classics__tag span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  background: linear-gradient(180deg, var(--cl-paper-a), var(--cl-paper-b));
+  box-shadow: 0 2px 3px color-mix(in srgb, var(--cl-sh) 60%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--hw-room-paper-ink2) 30%, transparent);
 }
 
 html[data-hw-room="1"] .hw-room-classics__tag b {
+  display: block;
+  overflow: hidden;
   font-family: var(--hw-pg-font-ui);
-  font-size: 0.52rem;
-  letter-spacing: 0.12em;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--hw-room-paper-ink);
 }
 
 html[data-hw-room="1"] .hw-room-classics__tag span {
-  font-family: var(--hw-pg-font-display);
+  display: block;
+  margin-top: 1px;
+  font-family: var(--hw-pg-font-body);
+  font-size: 11px;
   font-style: italic;
-  font-size: 0.7rem;
   font-weight: 500;
-  color: var(--hw-room-paper-cta, var(--hw-room-glow));
+  line-height: 1.1;
+  color: var(--hw-room-paper-acc);
 }
 
-html[data-hw-room="1"] .hw-room-classics__base {
-  position: absolute;
-  left: -0.4rem;
-  right: -0.4rem;
-  bottom: -0.35rem;
-  height: 0.55rem;
-  z-index: 11;
-  border-radius: 1px;
-  background: linear-gradient(180deg, var(--hw-room-wood), var(--hw-room-near));
-  box-shadow: 0 0.35rem 0.55rem color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+@media (max-width: 720px) {
+  html[data-hw-room="1"] .hw-room-classics__case {
+    --cl-book: 84px;
+    padding: 0 14px 8px;
+  }
+
+  html[data-hw-room="1"] .hw-room-classics__crown {
+    margin: 0 -8px;
+  }
+
+  html[data-hw-room="1"] .hw-room-classics__bay {
+    height: 172px;
+  }
+
+  html[data-hw-room="1"] .hw-room-classics__books,
+  html[data-hw-room="1"] .hw-room-classics__plinth {
+    justify-content: start;
+    column-gap: 14px;
+    overflow: hidden;
+  }
+
+  html[data-hw-room="1"] .hw-room-classics__books {
+    padding: 0 14px;
+  }
+
+  html[data-hw-room="1"] .hw-room-classics__plinth {
+    padding: 10px 0 0 26px;
+  }
+
+  html[data-hw-room="1"] .hw-room-classics__stile {
+    width: 24px;
+  }
+
+  html[data-hw-room="1"] .hw-room-classics__stile--l { left: -8px; }
+  html[data-hw-room="1"] .hw-room-classics__stile--r { right: -8px; }
+
+  html[data-hw-room="1"] .hw-room-classics__block,
+  html[data-hw-room="1"] .hw-room-classics__plinth-block {
+    width: 34px;
+  }
+
+  html[data-hw-room="1"] .hw-room-classics__block--tl,
+  html[data-hw-room="1"] .hw-room-classics__plinth-block--l { left: -10px; }
+  html[data-hw-room="1"] .hw-room-classics__block--tr,
+  html[data-hw-room="1"] .hw-room-classics__plinth-block--r { right: -10px; }
+
+  html[data-hw-room="1"] .hw-room-classics__light {
+    top: 46px;
+    width: calc(100% - 40px);
+  }
+
+  html[data-hw-room="1"] .hw-room-classics__plaque > span {
+    padding: 5px 14px;
+    letter-spacing: 0.26em;
+  }
 }
 
 /* ---- Pulse ------------------------------------------------------------ */
@@ -1627,27 +1879,6 @@ html[data-hw-room="1"] .hw-room-titlecover__title {
     margin-bottom: 3.5rem;
   }
 
-  html[data-hw-room="1"] .hw-room-classics__case {
-    padding: 0 0.7rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-classics__books,
-  html[data-hw-room="1"] .hw-room-classics__plinth {
-    justify-content: flex-start;
-    overflow: hidden;
-  }
-
-  html[data-hw-room="1"] .hw-room-classics__book,
-  html[data-hw-room="1"] .hw-room-classics__tag {
-    flex: 0 0 6rem;
-    max-width: none;
-  }
-
-  html[data-hw-room="1"] .hw-room-classics__block,
-  html[data-hw-room="1"] .hw-room-classics__plinth-block {
-    width: 2rem;
-  }
-
   html[data-hw-room="1"] .hw-room-pulse-key,
   html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__motto {
     display: none;
@@ -1737,4 +1968,122 @@ html[data-hw-room="1"] .hw-home-app--room .hw-room-popular {
 /* Opaque cream paper, as in the mockup (the accent stop read as an orange wash). */
 html[data-hw-room="1"] .hw-room-popular__card {
   background: linear-gradient(180deg, var(--hw-room-paper), color-mix(in srgb, var(--hw-room-paper) 88%, var(--hw-room-paper-ink2)));
+}
+
+/* ---- P1B-13c: Hidden Gems + Latest fit one screen (1440x900, 1366x768) ---- */
+
+/* Room Home renders no ads: give the stage the mockup's ~1312px at 1440. */
+html[data-hw-room="1"] .hw-home-app--room.hw-stage--ad-aware {
+  --hw-ad-rail: 64px;
+}
+
+@media (min-width: 721px) {
+  html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-pair {
+    margin-bottom: 4rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-gems__head,
+  html[data-hw-room="1"] .hw-room-latest__head {
+    margin-bottom: 1rem;
+  }
+
+  /* No empty light band under the sill; the sill closes the window. */
+  html[data-hw-room="1"] .hw-room-gems__spill {
+    display: none;
+  }
+
+  html[data-hw-room="1"] .hw-room-gems__pane {
+    padding-top: 0.5rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-gems__book {
+    width: 38%;
+    max-width: 3.7rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-gems__stand {
+    width: 44%;
+    max-width: 4.2rem;
+    height: 0.28rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-gems__cap {
+    bottom: 0.35rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-gems__name {
+    height: auto;
+    font-size: 0.74rem;
+    line-height: 1.2;
+    -webkit-line-clamp: 1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    display: block;
+  }
+
+  html[data-hw-room="1"] .hw-room-gems__ln {
+    gap: 0.35rem;
+    margin-top: 0.2rem;
+    font-size: 0.56rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-gems__ln .hw-room-read--xs {
+    min-height: 0;
+    padding: 0.18rem 0.5rem;
+    font-size: 0.5rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-tags {
+    margin-top: 1.75rem;
+  }
+
+  /* Latest: compact rows (about 7 visible), View all at the foot. */
+  html[data-hw-room="1"] .hw-room-latest__item {
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    gap: 0.7rem;
+    padding: 0.4rem 0;
+  }
+
+  html[data-hw-room="1"] .hw-room-latest__thumb {
+    width: 2rem;
+    height: 2.9rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-latest__story {
+    font-size: 0.92rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-latest__chapter {
+    font-size: 0.82rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-latest__meta {
+    margin-top: 0.1rem;
+    font-size: 0.56rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-latest__day {
+    margin: 0.4rem 0 0.1rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-latest__all {
+    margin-top: 0.6rem;
+  }
+}
+
+/* Popular tags take their own height under the window (the slot was fixed and
+   the list spilled into the Classics heading at 1366 and 1440). */
+html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-stack > .hw-home-slot--tags {
+  flex: 0 0 auto;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+}
+
+/* Phone: the stacked column fills the width (it shrank to its content). */
+@media (max-width: 720px) {
+  html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-pair > * {
+    align-self: stretch;
+    width: 100%;
+  }
 }

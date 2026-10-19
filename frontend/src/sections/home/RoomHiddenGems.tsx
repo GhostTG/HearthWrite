@@ -30,12 +30,12 @@ type Geom = {
 
 function windowGeom(phone: boolean): Geom {
   const W = phone ? 358 : 764;
-  const G0 = phone ? 26 : 46;
+  const G0 = phone ? 26 : 34;
   const cols = phone ? 2 : 4;
   const rows = phone ? 4 : 2;
-  const paneH = phone ? 236 : 250;
-  const RY = phone ? 104 : 212;
-  const ring = phone ? 12 : 20;
+  const paneH = phone ? 236 : 150;
+  const RY = phone ? 104 : 118;
+  const ring = phone ? 12 : 16;
   const GW = W - 2 * G0;
   const RX = GW / 2;
   const SPR = G0 + RY;
