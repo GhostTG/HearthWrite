@@ -75,44 +75,15 @@ const FLOORBOARDS = floorboardPath();
 /** One tile per scene width. Overlapping tiles double the soft-light grain into a vertical band. */
 const BLEED_TILES = [-2880, -1440, 0, 1440, 2880];
 
-/** Faceted ember lumps. Flat sides and a jagged crown, wider than they are tall. */
-const COALS = [
-  {
-    rim: "M2 16 L1 11 L5 7 L8 10 L12 4 L16 8 L21 5 L26 9 L28 15 L24 21 L16 24 L8 22 L4 18 Z",
-    mid: "M6 16 L5 12 L9 10 L12 12 L15 8 L19 11 L22 15 L19 19 L13 20 L8 18 Z",
-    core: "M11 15 L13 12 L17 13 L16 17 L12 18 Z",
-  },
-  {
-    rim: "M3 18 L2 12 L6 6 L11 9 L14 3 L19 7 L24 4 L29 11 L27 18 L21 23 L12 25 L6 21 Z",
-    mid: "M7 17 L6 12 L10 9 L14 11 L17 7 L21 11 L23 16 L19 20 L12 21 L8 18 Z",
-    core: "M12 16 L15 12 L19 14 L17 18 L13 18 Z",
-  },
-  {
-    rim: "M4 17 L1 13 L4 8 L9 11 L11 5 L17 3 L22 8 L27 6 L30 13 L26 20 L18 24 L9 22 L5 19 Z",
-    mid: "M7 16 L6 12 L10 11 L13 8 L17 7 L21 11 L23 16 L18 19 L12 20 L8 17 Z",
-    core: "M12 15 L15 11 L19 13 L17 17 L13 17 Z",
-  },
-  {
-    rim: "M2 15 L4 8 L8 5 L10 9 L15 2 L20 6 L25 3 L29 10 L28 17 L22 23 L13 25 L6 20 Z",
-    mid: "M6 15 L7 10 L11 9 L14 6 L18 8 L22 12 L22 17 L16 20 L10 19 Z",
-    core: "M11 14 L14 10 L18 12 L16 16 L12 16 Z",
-  },
-  {
-    rim: "M3 19 L1 12 L5 6 L9 9 L13 4 L18 7 L23 3 L28 8 L30 16 L25 22 L15 25 L7 21 Z",
-    mid: "M6 17 L5 12 L9 9 L13 11 L16 8 L21 11 L23 16 L18 20 L11 20 L7 17 Z",
-    core: "M12 16 L14 12 L18 13 L17 17 L13 18 Z",
-  },
-  {
-    rim: "M2 14 L5 7 L9 10 L12 4 L17 6 L21 2 L26 7 L29 14 L24 21 L14 24 L6 20 L3 16 Z",
-    mid: "M6 15 L8 10 L12 9 L15 6 L19 9 L22 14 L19 18 L12 19 L8 16 Z",
-    core: "M12 14 L15 10 L18 13 L16 16 L12 16 Z",
-  },
-  {
-    rim: "M4 18 L2 11 L7 5 L11 8 L15 3 L20 6 L24 4 L29 12 L27 19 L20 24 L10 23 L5 19 Z",
-    mid: "M7 16 L6 11 L11 8 L15 10 L18 7 L22 12 L22 17 L16 20 L10 19 Z",
-    core: "M12 15 L15 11 L18 13 L16 17 L12 17 Z",
-  },
-] as const;
+/**
+ * One soft ember lump for every coal: a smooth blob, two gentle facet planes,
+ * and a warm core. Shared outline so the seven sit at one size on one baseline.
+ */
+const COAL_RIM = "M32 11C46 8 57 16 59 28C61 39 52 48 38 50C24 52 10 45 8 33C6 21 15 12 32 11Z";
+const COAL_HI = "M14 32C16 16 32 12 50 22C44 30 30 36 18 34C14 33 12 33 14 32Z";
+const COAL_LO = "M16 38C28 34 46 36 54 44C46 52 28 54 16 48C10 44 10 40 16 38Z";
+const COAL_CORE = "M28 20C36 18 43 24 41 31C39 36 32 38 26 34C20 30 21 22 28 20Z";
+const COAL_CLIP = "translate(33 31) scale(0.88) translate(-33 -31)";
 
 /**
  * Wall, wallpaper, wainscot, floor, and light in the scene's own 1440×900
@@ -297,17 +268,27 @@ function PromptNote({
 }
 
 function Coal({ index, on }: { index: number; on: boolean }) {
-  const coal = COALS[index % COALS.length];
-  const mid = on ? "var(--hw-room-flame-0)" : "color-mix(in srgb, var(--hw-room-near) 62%, var(--hw-room-wood))";
-  const core = on ? "var(--hw-room-flame-2)" : "color-mix(in srgb, var(--hw-room-near) 78%, var(--hw-room-wood-hi))";
+  const clipId = `hw-home-coal-clip-${index}`;
+  const softId = `hw-home-coal-soft-${index}`;
   return (
-    <svg className={`hw-home-room__coal${on ? " is-on" : ""}`} viewBox="0 0 30 26" aria-hidden="true">
-      <path d={coal.rim} fill="var(--hw-room-near)" />
-      <path d={coal.mid} fill={mid} />
-      <path d={coal.core} fill={core} />
-      {on ? (
-        <path d={coal.core} fill="var(--hw-room-flame-3)" transform="translate(15 13) scale(0.42) translate(-15 -13)" />
-      ) : null}
+    <svg className={`hw-home-room__coal${on ? " is-on" : ""}`} viewBox="0 0 64 56" aria-hidden="true">
+      <defs>
+        <clipPath id={clipId}>
+          <path d={COAL_RIM} transform={COAL_CLIP} />
+        </clipPath>
+        <filter id={softId} x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="3" />
+        </filter>
+      </defs>
+      <path className="hw-home-room__coal-rim" d={COAL_RIM} />
+      <g clipPath={`url(#${clipId})`}>
+        <path className="hw-home-room__coal-body" d={COAL_RIM} />
+        <g filter={`url(#${softId})`}>
+          <path className="hw-home-room__coal-lo" d={COAL_LO} />
+          <path className="hw-home-room__coal-hi" d={COAL_HI} />
+          <path className="hw-home-room__coal-core" d={COAL_CORE} />
+        </g>
+      </g>
     </svg>
   );
 }

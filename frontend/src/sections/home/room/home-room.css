@@ -241,6 +241,7 @@ html[data-hw-room="1"] .hw-home-room__streak {
   top: 86.4444%;
   width: 22.9167%;
   z-index: 4;
+  overflow: hidden;
 }
 
 html[data-hw-room="1"] .hw-home-room__plaque {
@@ -387,6 +388,7 @@ html[data-hw-room="1"] .hw-home-room__streak-label {
 
 html[data-hw-room="1"] .hw-home-room__coals {
   display: flex;
+  align-items: flex-end;
   gap: 0.45rem;
   margin-top: 0.45rem;
 }
@@ -394,13 +396,54 @@ html[data-hw-room="1"] .hw-home-room__coals {
 html[data-hw-room="1"] .hw-home-room__coal {
   display: block;
   width: 2.15cqi;
-  height: 1.86cqi;
+  height: auto;
+  aspect-ratio: 64 / 56;
   flex: 0 0 auto;
   overflow: visible;
 }
 
+html[data-hw-room="1"] .hw-home-room__coal-rim {
+  fill: color-mix(in srgb, var(--hw-room-flame-0) 64%, var(--hw-room-near));
+}
+
+html[data-hw-room="1"] .hw-home-room__coal-body {
+  fill: color-mix(in srgb, var(--hw-room-flame-0) 50%, var(--hw-room-near));
+}
+
+html[data-hw-room="1"] .hw-home-room__coal-hi {
+  fill: color-mix(in srgb, var(--hw-room-flame-1) 58%, var(--hw-room-near));
+}
+
+html[data-hw-room="1"] .hw-home-room__coal-lo {
+  fill: color-mix(in srgb, var(--hw-room-flame-0) 32%, var(--hw-room-near));
+}
+
+html[data-hw-room="1"] .hw-home-room__coal-core {
+  fill: color-mix(in srgb, var(--hw-room-flame-1) 40%, var(--hw-room-near));
+}
+
+html[data-hw-room="1"] .hw-home-room__coal.is-on .hw-home-room__coal-rim {
+  fill: var(--hw-room-flame-1);
+}
+
+html[data-hw-room="1"] .hw-home-room__coal.is-on .hw-home-room__coal-body {
+  fill: var(--hw-room-flame-2);
+}
+
+html[data-hw-room="1"] .hw-home-room__coal.is-on .hw-home-room__coal-hi {
+  fill: color-mix(in srgb, var(--hw-room-flame-3) 75%, var(--hw-room-flame-2));
+}
+
+html[data-hw-room="1"] .hw-home-room__coal.is-on .hw-home-room__coal-lo {
+  fill: color-mix(in srgb, var(--hw-room-flame-1) 42%, var(--hw-room-flame-2));
+}
+
+html[data-hw-room="1"] .hw-home-room__coal.is-on .hw-home-room__coal-core {
+  fill: var(--hw-room-flame-3);
+}
+
 html[data-hw-room="1"] .hw-home-room__coal.is-on {
-  filter: drop-shadow(0 0 0.22cqi color-mix(in srgb, var(--hw-room-flame-1) 80%, transparent));
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--hw-room-flame-2) 62%, transparent));
 }
 
 html[data-hw-room="1"] .hw-home-room__prompt {
@@ -649,7 +692,7 @@ html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room .site-footer-wrap {
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__coal {
     width: 0.95rem;
-    height: 0.95rem;
+    height: auto;
   }
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__plaque {
