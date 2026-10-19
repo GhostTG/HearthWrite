@@ -241,9 +241,13 @@ function PromptNote({
   flow?: boolean;
 }) {
   const title = prompt.has_active && prompt.title?.trim() ? prompt.title.trim() : "This week's invitation";
-  const detail = prompt.has_active
-    ? prompt.time_remaining?.trim() || prompt.excerpt?.trim() || ""
+  const excerpt = prompt.has_active
+    ? prompt.excerpt?.trim() || ""
     : "A new Weekly Prompt will appear here soon.";
+  const timeLeft = prompt.has_active ? prompt.time_remaining?.trim() || "" : "";
+  const body = excerpt || timeLeft;
+  /* Second rule only when something sits between it and the title rule. */
+  const timeRule = Boolean(excerpt && timeLeft);
   const href = prompt.url || hwBootUrl("arenaUrl", "/writing-arena/");
   return (
     <aside
@@ -253,13 +257,10 @@ function PromptNote({
     >
       <p className="hw-home-room__kicker">Weekly prompt</p>
       <h2 className="hw-home-room__prompt-title">{title}</h2>
-      {detail ? (
-        <>
-          <span className="hw-home-room__prompt-rule hw-home-room__prompt-rule--title" aria-hidden="true" />
-          <span className="hw-home-room__prompt-rule hw-home-room__prompt-rule--time" aria-hidden="true" />
-          <p className="hw-home-room__prompt-detail">{detail}</p>
-        </>
-      ) : null}
+      {body ? <span className="hw-home-room__prompt-rule hw-home-room__prompt-rule--title" aria-hidden="true" /> : null}
+      {excerpt ? <p className="hw-home-room__prompt-detail hw-home-room__prompt-excerpt">{excerpt}</p> : null}
+      {timeRule ? <span className="hw-home-room__prompt-rule hw-home-room__prompt-rule--time" aria-hidden="true" /> : null}
+      {timeLeft ? <p className="hw-home-room__prompt-detail hw-home-room__prompt-time">{timeLeft}</p> : null}
       <a className="hw-home-room__prompt-link" href={href}>
         Write your response
       </a>

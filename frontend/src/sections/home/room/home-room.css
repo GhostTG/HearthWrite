@@ -191,38 +191,75 @@ html[data-hw-room="1"] .hw-home-room__prompt:not(.hw-home-room__prompt--flow) {
   transform-origin: 50% 0;
 }
 
-/* Library book, scaled to the desk. Bottom sits on the slab (scene y 630).
-   Height stays under the lamp (shade top ~ y 463, base y 634). */
+/* Library book standing on the desk top, left of the open book (scene x 568-718),
+   like the mockup. Base level with the open book (scene y 642), clear of the lamp. */
 html[data-hw-room="1"] .hw-home-room__book {
   position: absolute;
-  left: 34.7%;
-  top: 54.6%;
+  left: 39.4%;
+  top: 47.6%;
   z-index: 3;
-  width: 7.8%;
-  height: 18.4%;
+  width: 10.4%;
+  height: 23.8%;
 }
 
 html[data-hw-room="1"] .hw-home-room__book .hw-story-book {
   --hw-shelf-book-h: 100%;
-  --hw-book-spine-w: 11%;
-  --hw-book-pages-w: 8%;
+  --hw-book-spine-w: 6%;
+  --hw-book-pages-w: 3%;
   width: 100%;
   height: 100%;
 }
 
-html[data-hw-room="1"] .hw-home-room__book .hw-story-book__cover::before {
-  width: 8%;
+/* No card behind the book: square, flush board edges and a thin page block. */
+html[data-hw-room="1"] .hw-home-room__book .hw-story-book__body {
+  transform: none;
 }
 
+html[data-hw-room="1"] .hw-home-room__book .hw-story-book__spine {
+  border-radius: 2px 0 0 2px;
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-home-room__book .hw-story-book__cover {
+  border-radius: 0 2px 2px 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-home-room__book .hw-story-book__cover::before {
+  width: 5%;
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-home-room__book .hw-story-book__pages {
+  top: 1.5%;
+  bottom: 1.5%;
+  border-radius: 0 1px 1px 0;
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-home-room__book .hw-story-book__pages::before {
+  content: none;
+}
+
+/* Contact shadow on the desk top, not a glow under a card. */
 html[data-hw-room="1"] .hw-home-room__book .hw-story-book__shadow {
-  bottom: -0.12rem;
-  height: 0.4rem;
-  filter: blur(3px);
+  left: -4%;
+  right: -10%;
+  bottom: -0.2rem;
+  height: 0.45rem;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--hw-room-near) 70%, transparent), transparent 72%);
+  filter: blur(2px);
 }
 
 html[data-hw-room="1"] .hw-home-room__book .hw-story-book:hover .hw-story-book__body,
 html[data-hw-room="1"] .hw-home-room__book .hw-story-book:focus-within .hw-story-book__body {
-  transform: perspective(920px) rotateY(-9deg);
+  transform: translateY(-2px);
+}
+
+html[data-hw-room="1"] .hw-home-room__book .hw-story-book:hover .hw-story-book__cover,
+html[data-hw-room="1"] .hw-home-room__book .hw-story-book:focus-within .hw-story-book__cover {
+  box-shadow: none;
 }
 
 html[data-hw-room="1"] .hw-home-room__book .hw-story-book__title,
@@ -496,12 +533,13 @@ html[data-hw-room="1"] .hw-home-room__prompt-rule {
   background: color-mix(in srgb, var(--hw-room-paper-ink) 28%, transparent);
 }
 
+/* Title, rule, excerpt, rule, time left. Each rule gets clear air on both sides. */
 html[data-hw-room="1"] .hw-home-room__prompt-rule--title {
-  margin: 0.42rem 0 0;
+  margin: 0.6rem 0 0.55rem;
 }
 
 html[data-hw-room="1"] .hw-home-room__prompt-rule--time {
-  margin: 0.28rem 0 0.38rem;
+  margin: 0.6rem 0 0.5rem;
 }
 
 html[data-hw-room="1"] .hw-home-room__prompt-detail {
@@ -509,6 +547,14 @@ html[data-hw-room="1"] .hw-home-room__prompt-detail {
   border: 0;
   font-size: 1.15cqi;
   color: var(--hw-room-paper-ink2);
+}
+
+html[data-hw-room="1"] .hw-home-room__prompt-excerpt {
+  max-width: 24em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
 
 html[data-hw-room="1"] .hw-home-room__prompt-link {
@@ -683,11 +729,11 @@ html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room .site-footer-wrap {
   /* Between the open book (cx 112) and the lamp (x 300). Base on the desk (y 636).
      Height stays under the lamp (~128 scene px). */
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__book {
-    left: 44.9%;
-    top: 64.2%;
+    left: 41.8%;
+    top: 67.2%;
     bottom: auto;
-    width: 19.7%;
-    height: 13.5%;
+    width: 14.6%;
+    height: 10.1%;
   }
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__coal {
@@ -713,11 +759,11 @@ html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room .site-footer-wrap {
   }
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__prompt-rule--title {
-    margin-top: 0.32rem;
+    margin: 0.45rem 0 0.4rem;
   }
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__prompt-rule--time {
-    margin: 0.2rem 0 0.28rem;
+    margin: 0.45rem 0 0.35rem;
   }
 
   html[data-hw-room="1"] .hw-home-room--phone .hw-home-room__prompt-link {
