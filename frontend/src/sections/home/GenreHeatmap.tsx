@@ -1,10 +1,11 @@
-import { useId, useMemo, type CSSProperties } from "react";
+import { useId, useMemo, type CSSProperties, type ReactNode } from "react";
 import { Button } from "../../primitives/Button";
 import { Icon } from "../../primitives/Icon";
 import { Text } from "../../primitives/Text";
 import { GenreStageArt } from "../../components/GenreStageArt";
 import { genreColorToken } from "../../components/genreColors";
 import { hwBootUrl } from "../../lib/siteHref";
+import { roomUiEnabled } from "../../lib/roomUi";
 import { usePhone } from "../../phone";
 import { buildGenreHeatmap, formatViewCount, type GenreHeatCell } from "../../lib/buildGenreHeatmap";
 import type { CardDTO } from "../../types/card";
@@ -41,6 +42,11 @@ function cellStats(cell: GenreHeatCell): { primary: string; secondary: string; a
   return { primary: "", secondary: "", aria: "" };
 }
 
+function HeatFrame({ room, children }: { room: boolean; children: ReactNode }) {
+  if (!room) return children;
+  return <div className="hw-room-pulse">{children}</div>;
+}
+
 export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) {
   const titleId = useId();
   const phone = usePhone();
@@ -49,13 +55,14 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
     [genres, stories, tags, phone],
   );
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/");
+  const room = roomUiEnabled();
 
   if (!cells.length) return null;
 
   return (
     <section
       data-hw-section="home.genre-heatmap"
-      className="hw-genre-heatmap"
+      className={room ? "hw-genre-heatmap hw-room-pulse-section" : "hw-genre-heatmap"}
       aria-labelledby={titleId}
     >
       <div className="hw-genre-heatmap__layout">
@@ -64,12 +71,13 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
             The hearth pulse
           </Text>
           <Text variant="title" as="h2" id={titleId} className="hw-genre-heatmap__title">
-            What&apos;s burning right now?
+            {room ? "Hearth Pulse" : "What's burning right now?"}
           </Text>
           <Text variant="body" as="p" className="hw-genre-heatmap__body">
             The genres and tags drawing readers on Hearthwrite. The bigger the tile, the more the
             community is reading.
           </Text>
+          {room ? <p className="hw-room-pulse__range">Last 7 days</p> : null}
           <Button href={exploreUrl} variant="primary" size="small" className="hw-genre-heatmap__cta">
             Explore all genres
             <Icon name="chevron" />
@@ -77,6 +85,7 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
           <p className="hw-genre-heatmap__motto">Stories move people.</p>
         </aside>
 
+        <HeatFrame room={room}>
         <div className="hw-genre-heatmap__map" role="list">
           {cells.map((cell) => {
             const dye = genreColorToken(cell.bucket);
@@ -120,6 +129,7 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
             );
           })}
         </div>
+        </HeatFrame>
       </div>
     </section>
   );

@@ -18,6 +18,7 @@ import type { CardDTO } from "../../types/card";
 import type { HomePayload } from "../../types/home";
 import paperGrain from "../../assets/textures/paper-grain.webp";
 import "./home-app.css";
+import "./room-lower.css";
 
 type HomeAppProps = {
   payload: HomePayload;
@@ -138,7 +139,25 @@ export function HomeApp({ payload }: HomeAppProps) {
           continueOne={view.continue}
         />
       ) : null}
-      <Stage density="wide" adAware pad={false} className="hw-home-app__stage">
+      <Stage
+        density="wide"
+        adAware
+        pad={false}
+        className={room ? "hw-home-app__stage hw-room-lower" : "hw-home-app__stage"}
+      >
+        {room ? (
+          <div className="hw-home-app__diamond" aria-hidden="true">
+            <svg>
+              <defs>
+                <pattern id="hw-home-lower-diamond" width="56" height="56" patternUnits="userSpaceOnUse">
+                  <path d="M28 2 L54 28 L28 54 L2 28 Z" fill="none" stroke="currentColor" strokeWidth="1" />
+                  <circle cx="28" cy="28" r="1.4" fill="currentColor" />
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#hw-home-lower-diamond)" />
+            </svg>
+          </div>
+        ) : null}
         {room ? (
           <PopularRail stories={popularStories} />
         ) : (

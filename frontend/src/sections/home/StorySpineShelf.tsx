@@ -14,7 +14,9 @@ import { usePhone } from "../../phone";
 import { Button } from "../../primitives/Button";
 import { Icon } from "../../primitives/Icon";
 import { Text } from "../../primitives/Text";
+import { roomUiEnabled } from "../../lib/roomUi";
 import { fetchSpineDetail, fetchSpineIndex } from "../../lib/fetchSpine";
+import { RoomStoryShelf } from "./RoomStoryShelf";
 import type { GenreBucket } from "../../types/genre";
 import type { SpineDetailDTO, SpineIndexDTO, SpineSort } from "../../types/spine";
 import {
@@ -92,6 +94,11 @@ function findStartIndex(lefts: number[], scrollLeft: number): number {
 }
 
 export function StorySpineShelf({ restSpine, restNonce }: StorySpineShelfProps) {
+  if (roomUiEnabled()) return <RoomStoryShelf restSpine={restSpine} restNonce={restNonce} />;
+  return <StorySpineShelfDesk restSpine={restSpine} restNonce={restNonce} />;
+}
+
+function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
   const titleId = useId();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [items, setItems] = useState<SpineIndexDTO[]>([]);
