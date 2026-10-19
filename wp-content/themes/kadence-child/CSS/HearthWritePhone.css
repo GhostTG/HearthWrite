@@ -1353,6 +1353,22 @@
     display: none !important;
   }
 
+  /* Progress pill toggle sits beside the X, same round chrome. */
+  body.single-chapter.hw-distraction-free .hw-reader-focus-chrome {
+    gap: 0.4rem;
+    flex-direction: row-reverse;
+  }
+
+  body.single-chapter.hw-distraction-free .hw-reader-focus-pill-toggle {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 999px;
+    border: 1px solid var(--hw-reader-ui-border-strong);
+    background: var(--hw-reader-ui-surface-strong);
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body.single-chapter.hw-distraction-free .hw-reader-focus-foot {
     bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
     left: 50%;

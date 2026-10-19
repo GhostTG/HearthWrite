@@ -26,6 +26,54 @@
       window.addEventListener("resize", onScroll, { passive: true });
     })();
 
+    /* Hide the bar while scrolling down; bring it back on any scroll up.
+       Uses `top`, not transform, so the fixed phone dock is never re-parented. */
+    (function setupNavAutoHide() {
+      var header = root.closest(".hw-site-header") || root;
+      var body = document.body;
+      if (!header || !body || body.classList.contains("single-chapter")) return;
+      var OPEN = /\bhw-nav-(menu|search|account|notif)-open\b/;
+      var STEP = 6;
+      var lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+      var raf = 0;
+      function busy() {
+        var active = document.activeElement;
+        return OPEN.test(body.className) || (active && active !== body && header.contains(active) && active.matches(":focus-visible"));
+      }
+      function update() {
+        raf = 0;
+        var y = Math.max(0, window.scrollY || window.pageYOffset || 0);
+        var delta = y - lastY;
+        var h = header.offsetHeight || 64;
+        header.style.setProperty("--hw-nav-tuck", h + 12 + "px");
+        if (y <= h) {
+          header.classList.remove("is-nav-floating", "is-nav-tucked", "is-nav-armed");
+          lastY = y;
+          return;
+        }
+        if (!header.classList.contains("is-nav-floating")) {
+          /* Entering float while heading down: start tucked so nothing pops in. */
+          header.classList.add("is-nav-tucked");
+          header.classList.add("is-nav-floating");
+          window.requestAnimationFrame(function () {
+            if (header.classList.contains("is-nav-floating")) header.classList.add("is-nav-armed");
+          });
+        }
+        if (busy() || delta <= -STEP) header.classList.remove("is-nav-tucked");
+        else if (delta >= STEP) header.classList.add("is-nav-tucked");
+        if (Math.abs(delta) >= STEP) lastY = y;
+      }
+      function onScroll() {
+        if (raf) return;
+        raf = window.requestAnimationFrame(update);
+      }
+      update();
+      window.addEventListener("scroll", onScroll, { passive: true });
+      header.addEventListener("focusin", function () {
+        header.classList.remove("is-nav-tucked");
+      });
+    })();
+
     var cfg = window.HearthwriteGlobalNav || {};
     var themeMode = root.querySelector("[data-hw-theme-mode]");
 

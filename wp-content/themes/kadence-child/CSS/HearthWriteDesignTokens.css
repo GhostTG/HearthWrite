@@ -5,6 +5,9 @@
  */
 
 :root {
+  /* Chapter reader page surface (dark/ember, light). Top band and void use these. */
+  --hw-reader-void: #050201;
+  --hw-reader-void-light: #efe4d6;
   /* Canvas */
   --hw-bg: #0f0a08;
   --hw-bg-soft: #140a05;

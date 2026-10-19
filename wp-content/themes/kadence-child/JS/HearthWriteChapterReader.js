@@ -17,6 +17,7 @@
 
   var AUTO_ADVANCE_KEY = 'hw_reader_auto_advance';
   var DISTRACTION_KEY = 'hw:readerDistractionFree';
+  var FOCUS_PILL_KEY = 'hw:readerFocusPillHidden';
   var READER_THEME_KEY = 'hw:readerTheme';
   var READER_THEMES = ['', 'hw-reader-theme-ember', 'hw-reader-theme-light'];
   var COMPLETE_THRESHOLD = 99.4;
@@ -415,6 +416,33 @@
     });
   }
 
+  function readFocusPillHidden() {
+    try {
+      return window.localStorage.getItem(FOCUS_PILL_KEY) === '1';
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function writeFocusPillHidden(v) {
+    try {
+      window.localStorage.setItem(FOCUS_PILL_KEY, v ? '1' : '0');
+    } catch (_e) {
+      // ignore storage failure
+    }
+  }
+
+  /** Distraction-free progress pill: hidden or shown, remembered per browser. */
+  function applyFocusPill(root, hidden) {
+    document.body.classList.toggle('hw-focus-pill-off', !!hidden);
+    var label = hidden ? 'Show progress' : 'Hide progress';
+    root.querySelectorAll('[data-hw-focus-pill-toggle]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
+    });
+  }
+
   function applyDistractionMode(root, on, toolSettings) {
     document.body.classList.toggle('hw-distraction-free', !!on);
     root.classList.toggle('hw-reader--focus-mode', !!on);
@@ -524,6 +552,7 @@
 
   function initDistractionMode(root, toolSettings) {
     applyDistractionMode(root, readDistraction(), toolSettings);
+    applyFocusPill(root, readFocusPillHidden());
     applyReaderTheme(root, readReaderTheme());
   }
 
@@ -3408,6 +3437,15 @@
           .then(function () {
             addLibraryBtn.disabled = false;
           });
+        return;
+      }
+
+      var pillToggle = event.target.closest('[data-hw-focus-pill-toggle]');
+      if (pillToggle) {
+        event.preventDefault();
+        var nextPillHidden = !readFocusPillHidden();
+        writeFocusPillHidden(nextPillHidden);
+        applyFocusPill(root, nextPillHidden);
         return;
       }
 
