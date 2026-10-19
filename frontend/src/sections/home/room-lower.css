@@ -1704,3 +1704,37 @@ html[data-hw-room="1"] .hw-home-app--room .hw-room-tags .hw-popular-tags__list {
 html[data-hw-room="1"] .hw-home-app--room .hw-room-classics {
   margin-top: 3rem;
 }
+
+/* Gems: sill tucks under the frame's bottom rail (the frame SVG letterboxes a little). */
+html[data-hw-room="1"] .hw-room-gems__sill {
+  margin-top: -1.7rem;
+}
+
+/* Pulse: row gutters on top so the tiles read as shelves of little covers,
+   with alternating cover tones and a title band on each. */
+html[data-hw-room="1"] .hw-room-pulse__mosaic {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 1.65rem, color-mix(in srgb, var(--hw-room-near) 80%, transparent) 1.65rem 1.95rem),
+    repeating-linear-gradient(180deg, transparent 0 0.35rem, color-mix(in srgb, var(--hw-room-paper) 28%, transparent) 0.35rem 0.5rem, transparent 0.5rem 1.95rem),
+    repeating-linear-gradient(90deg, transparent 0 1.15rem, color-mix(in srgb, var(--hw-room-near) 75%, transparent) 1.15rem 1.45rem),
+    repeating-linear-gradient(90deg,
+      color-mix(in srgb, var(--hw-room-pulse-dye, var(--hw-room-glow)) 78%, var(--hw-room-paper)) 0 1.45rem,
+      color-mix(in srgb, var(--hw-room-pulse-dye, var(--hw-room-glow)) 70%, var(--hw-room-near)) 1.45rem 2.9rem,
+      color-mix(in srgb, var(--hw-room-pulse-dye, var(--hw-room-glow)) 82%, var(--hw-room-cta)) 2.9rem 4.35rem);
+  background-position: var(--hw-room-pulse-shift, 0) 0;
+}
+
+/* The Popular hover card hangs over Hidden Gems: lift the Popular block above later sections. */
+html[data-hw-room="1"] .hw-home-app--room .hw-home-app__stage > :has(.hw-room-popular) {
+  z-index: 6;
+}
+html[data-hw-room="1"] .hw-home-app--room .hw-home-app__stage > .hw-room-popular,
+html[data-hw-room="1"] .hw-home-app--room .hw-room-popular {
+  position: relative;
+  z-index: 6;
+}
+
+/* Opaque cream paper, as in the mockup (the accent stop read as an orange wash). */
+html[data-hw-room="1"] .hw-room-popular__card {
+  background: linear-gradient(180deg, var(--hw-room-paper), color-mix(in srgb, var(--hw-room-paper) 88%, var(--hw-room-paper-ink2)));
+}
