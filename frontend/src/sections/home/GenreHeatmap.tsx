@@ -10,6 +10,7 @@ import { usePhone } from "../../phone";
 import { buildGenreHeatmap, formatViewCount, type GenreHeatCell } from "../../lib/buildGenreHeatmap";
 import type { CardDTO } from "../../types/card";
 import type { GenreTileDTO, PopularTagDTO } from "../../types/home";
+import { RoomPulseMap } from "./RoomPulseMap";
 import "./genre-heatmap.css";
 
 type GenreHeatmapProps = {
@@ -74,10 +75,10 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
             {room ? "Hearth Pulse" : "What's burning right now?"}
           </Text>
           <Text variant="body" as="p" className="hw-genre-heatmap__body">
-            The genres and tags drawing readers on Hearthwrite. The bigger the tile, the more the
-            community is reading.
+            {room
+              ? "Every genre on the shelves. The bigger the patch, the more stories it holds."
+              : "The genres and tags drawing readers on Hearthwrite. The bigger the tile, the more the community is reading."}
           </Text>
-          {room ? <p className="hw-room-pulse__range">Last 7 days</p> : null}
           <Button href={exploreUrl} variant="primary" size="small" className="hw-genre-heatmap__cta">
             Explore all genres
             <Icon name="chevron" />
@@ -86,6 +87,9 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
         </aside>
 
         <HeatFrame room={room}>
+        {room ? (
+          <RoomPulseMap cells={cells} fallbackUrl={exploreUrl} aspect={phone ? 1 : 1.6} />
+        ) : (
         <div className="hw-genre-heatmap__map" role="list">
           {cells.map((cell) => {
             const dye = genreColorToken(cell.bucket);
@@ -129,6 +133,7 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
             );
           })}
         </div>
+        )}
         </HeatFrame>
       </div>
     </section>

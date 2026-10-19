@@ -16,7 +16,6 @@ import { Icon } from "../../primitives/Icon";
 import { Text } from "../../primitives/Text";
 import { roomUiEnabled } from "../../lib/roomUi";
 import { fetchSpineDetail, fetchSpineIndex } from "../../lib/fetchSpine";
-import { RoomStoryShelf } from "./RoomStoryShelf";
 import type { GenreBucket } from "../../types/genre";
 import type { SpineDetailDTO, SpineIndexDTO, SpineSort } from "../../types/spine";
 import {
@@ -52,6 +51,26 @@ type LaidOutSpine = {
   presentation: BookPresentation;
   left: number;
 };
+
+/** Room: every spine the same size and upright, so no story gets a bigger book. */
+function equalRoomSpine(p: BookPresentation, phone: boolean): BookPresentation {
+  const widthPx = phone ? 34 : 46;
+  const heightPx = phone ? 176 : 232;
+  return {
+    ...p,
+    widthPx,
+    heightPx,
+    rotateDeg: 0,
+    yOffsetPx: 0,
+    styleVars: {
+      ...p.styleVars,
+      "--hw-book-w": `${widthPx}px`,
+      "--hw-book-h": `${heightPx}px`,
+      "--hw-book-rotate": "0deg",
+      "--hw-book-y": "0px",
+    },
+  };
+}
 
 function sortSpines(items: SpineIndexDTO[], sort: SpineSort): SpineIndexDTO[] {
   const next = [...items];
@@ -94,12 +113,12 @@ function findStartIndex(lefts: number[], scrollLeft: number): number {
 }
 
 export function StorySpineShelf({ restSpine, restNonce }: StorySpineShelfProps) {
-  if (roomUiEnabled()) return <RoomStoryShelf restSpine={restSpine} restNonce={restNonce} />;
   return <StorySpineShelfDesk restSpine={restSpine} restNonce={restNonce} />;
 }
 
 function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
   const titleId = useId();
+  const room = roomUiEnabled();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [items, setItems] = useState<SpineIndexDTO[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -192,11 +211,12 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
           : 7;
     const presentations = sorted.map((item) => {
       const bucket = genreBucketFromSlug(item.genre_slug, item.genre_bucket);
-      return deriveBookPresentation({
+      const p = deriveBookPresentation({
         id: item.id,
         title: item.title,
         dye: genreColorToken(bucket),
       });
+      return room ? equalRoomSpine(p, phone) : p;
     });
     const pad = sparse ? Math.max(12, gap / 2) : 6;
     const { lefts, trackWidth } = layoutSpineOffsets(presentations, gap, pad);
@@ -214,7 +234,7 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
       lefts,
       trackWidth: Math.max(viewportW || 0, trackWidth),
     };
-  }, [sorted, sparse, viewportW]);
+  }, [sorted, sparse, viewportW, room, phone]);
 
   const range = useMemo(() => {
     const { rows, lefts } = laidOut;
@@ -390,7 +410,7 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
                       ? "Pulling the bookmark…"
                       : [
                           detail?.author,
-                          formatPublished(detail?.published_at, detail?.published_ts || open.item.published_ts),
+                          room ? "" : formatPublished(detail?.published_at, detail?.published_ts || open.item.published_ts),
                           `${formatReaders(detail?.readers ?? open.item.readers)} readers`,
                         ]
                           .filter(Boolean)

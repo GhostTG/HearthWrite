@@ -4,7 +4,7 @@ import { hwBootUrl } from "../../lib/siteHref";
 import type { CardDTO } from "../../types/card";
 import { RoomFollowButton } from "./RoomFollowButton";
 import { RoomLamp } from "./RoomLamp";
-import { formatCompact } from "./roomFormat";
+import { countLabel } from "./roomFormat";
 
 type RoomPopularRailProps = {
   stories: CardDTO[];
@@ -88,9 +88,8 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
         </div>
       </header>
 
-      <div className="hw-room-plank">
-        <div className="hw-room-plank__glow" aria-hidden="true" />
-        <RoomLamp className="hw-room-plank__lamp" />
+      <div className="hw-room-plank hw-room-popular__plank">
+        <div className="hw-room-popular__row">
         {shown.length ? (
           <div className="hw-room-popular__track" role="list">
             {shown.map((story, index) => (
@@ -110,10 +109,10 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
                 />
                 <p
                   className="hw-room-popular__rank"
-                  aria-label={`Rank ${index + 1}, ${formatCompact(story.readers)} reads`}
+                  aria-label={`Rank ${index + 1}, ${countLabel(story.readers, "read")}`}
                 >
                   <span className="hw-room-popular__num">{index + 1}</span>
-                  <span>{formatCompact(story.readers)} reads</span>
+                  <span>{countLabel(story.readers, "read")}</span>
                 </p>
               </div>
             ))}
@@ -121,6 +120,10 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
         ) : (
           <p className="hw-room-empty">No popular stories in this genre yet.</p>
         )}
+          <div className="hw-room-popular__lampslot" aria-hidden="true">
+            <RoomLamp className="hw-room-popular__lamp" />
+          </div>
+        </div>
         <div className="hw-room-plank__lip" aria-hidden="true" />
       </div>
 
@@ -135,7 +138,7 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
           <p className="hw-room-popular__stats">
             {[
               active.rating > 0 ? `${active.rating.toFixed(1)} rating` : "",
-              `${formatCompact(active.readers)} reads`,
+              countLabel(active.readers, "read"),
             ]
               .filter(Boolean)
               .join(" · ")}

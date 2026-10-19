@@ -1,15 +1,22 @@
 /* Room home lower half. Every rule is under the room flag.
    Colour is --hw-room-* / --hw-pg-* / existing --hw-* only. */
 
+html[data-hw-room="1"] .hw-home-app--room {
+  overflow-x: clip;
+}
+
 html[data-hw-room="1"] .hw-home-app--room .hw-home-app__stage {
   position: relative;
   isolation: isolate;
-  background: var(--hw-bg);
+  background: transparent;
 }
 
 html[data-hw-room="1"] .hw-home-app__diamond {
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
   z-index: 0;
   pointer-events: none;
   color: var(--hw-room-pat);
@@ -139,8 +146,6 @@ html[data-hw-room="1"] .hw-room-gems a:focus-visible,
 html[data-hw-room="1"] .hw-room-gems button:focus-visible,
 html[data-hw-room="1"] .hw-room-latest a:focus-visible,
 html[data-hw-room="1"] .hw-room-latest button:focus-visible,
-html[data-hw-room="1"] .hw-room-spine a:focus-visible,
-html[data-hw-room="1"] .hw-room-spine button:focus-visible,
 html[data-hw-room="1"] .hw-room-pulse-section a:focus-visible,
 html[data-hw-room="1"] .hw-room-pulse-section button:focus-visible {
   outline: 2px solid var(--hw-pg-focus);
@@ -190,35 +195,9 @@ html[data-hw-room="1"] .hw-story-book.hw-room-face .hw-story-book__cover::before
 
 html[data-hw-room="1"] .hw-room-plank {
   position: relative;
-  background: linear-gradient(180deg, var(--hw-room-back), var(--hw-room-near));
-  border-radius: var(--hw-radius-md) var(--hw-radius-md) 0 0;
-  box-shadow: inset 0 0 2.5rem color-mix(in srgb, var(--hw-room-near) 55%, transparent);
 }
 
-html[data-hw-room="1"] .hw-room-plank__glow {
-  position: absolute;
-  z-index: 0;
-  right: 0;
-  top: 0;
-  bottom: 0.7rem;
-  width: 9rem;
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse at 80% 42%,
-    color-mix(in srgb, var(--hw-room-lamp-hi) 50%, transparent),
-    transparent 72%
-  );
-}
 
-html[data-hw-room="1"] .hw-room-plank__lamp {
-  position: absolute;
-  z-index: 2;
-  right: 0.15rem;
-  bottom: 0.45rem;
-  width: 6.75rem;
-  height: auto;
-  pointer-events: none;
-}
 
 html[data-hw-room="1"] .hw-room-plank__lip {
   height: 0.72rem;
@@ -241,8 +220,7 @@ html[data-hw-room="1"] .hw-room-popular:focus-within {
 
 html[data-hw-room="1"] .hw-room-popular__head,
 html[data-hw-room="1"] .hw-room-gems__head,
-html[data-hw-room="1"] .hw-room-latest__head,
-html[data-hw-room="1"] .hw-room-spine__head {
+html[data-hw-room="1"] .hw-room-latest__head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -252,29 +230,26 @@ html[data-hw-room="1"] .hw-room-spine__head {
 
 html[data-hw-room="1"] .hw-room-popular__tools,
 html[data-hw-room="1"] .hw-room-popular__genres,
-html[data-hw-room="1"] .hw-room-latest__switch,
-html[data-hw-room="1"] .hw-room-spine__sorts {
+html[data-hw-room="1"] .hw-room-latest__switch {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
 }
 
-html[data-hw-room="1"] .hw-room-popular__track,
-html[data-hw-room="1"] .hw-room-spine__track {
+html[data-hw-room="1"] .hw-room-popular__track {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: flex-end;
   gap: 0.7rem;
   margin: 0;
-  padding: 1rem 6rem 0.55rem 0.75rem;
+  padding: 1rem 0.75rem 0.55rem;
   overflow-x: auto;
   scrollbar-color: var(--hw-room-wood-hi) transparent;
 }
 
-html[data-hw-room="1"] .hw-room-popular__item,
-html[data-hw-room="1"] .hw-room-spine__item {
+html[data-hw-room="1"] .hw-room-popular__item {
   flex: 0 0 6.25rem;
   min-width: 6.25rem;
   scroll-snap-align: start;
@@ -304,8 +279,7 @@ html[data-hw-room="1"] .hw-room-popular__item:focus-within .hw-story-book.hw-roo
   transform: translateY(-0.75rem);
 }
 
-html[data-hw-room="1"] .hw-room-popular__rank,
-html[data-hw-room="1"] .hw-room-spine__date {
+html[data-hw-room="1"] .hw-room-popular__rank {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -396,64 +370,20 @@ html[data-hw-room="1"] .hw-room-popular__card .hw-room-follow.is-on {
 }
 
 html[data-hw-room="1"] .hw-room-gems,
-html[data-hw-room="1"] .hw-room-latest,
-html[data-hw-room="1"] .hw-room-spine {
+html[data-hw-room="1"] .hw-room-latest {
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
   min-width: 0;
 }
 
-html[data-hw-room="1"] .hw-room-gems__window {
-  background: var(--hw-room-desk-front);
-  padding: 0 0.5rem;
-  border-radius: 0 0 var(--hw-radius-md) var(--hw-radius-md);
-}
 
-html[data-hw-room="1"] .hw-room-gems__lunette {
-  margin: 0 -0.5rem;
-}
 
-html[data-hw-room="1"] .hw-room-gems__lunette svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
 
-html[data-hw-room="1"] .hw-room-gems__body {
-  position: relative;
-  background: var(--hw-room-wood);
-  padding: 0.35rem;
-}
 
-html[data-hw-room="1"] .hw-room-gems__panes {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.35rem;
-}
 
-html[data-hw-room="1"] .hw-room-gems__pane {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.28rem;
-  min-width: 0;
-  min-height: 8rem;
-  padding: 0.55rem 0.3rem 0.5rem;
-  text-align: center;
-  background: linear-gradient(180deg, var(--hw-room-sky1), var(--hw-room-sky0));
-}
 
-html[data-hw-room="1"] .hw-room-gems__pane--open {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--hw-room-paper) 8%, transparent), transparent 30%),
-    linear-gradient(180deg, var(--hw-room-sky1), var(--hw-room-sky0));
-}
 
-html[data-hw-room="1"] .hw-room-gems__cover-link {
-  display: block;
-  width: 72%;
-}
 
 html[data-hw-room="1"] .hw-room-gems__cover {
   display: block;
@@ -465,53 +395,10 @@ html[data-hw-room="1"] .hw-room-gems__cover {
   box-shadow: 0 0.35rem 0.7rem color-mix(in srgb, var(--hw-room-near) 50%, transparent);
 }
 
-html[data-hw-room="1"] .hw-room-gems__cover--empty {
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--hw-room-paper) 12%, transparent);
-  color: var(--hw-room-paper);
-  font-size: var(--hw-pg-type-ui);
-}
 
-html[data-hw-room="1"] .hw-room-gems__name {
-  margin: 0;
-  max-width: 100%;
-  font-family: var(--hw-pg-font-display);
-  font-size: 0.95rem;
-  font-weight: 600;
-  line-height: 1.15;
-  color: var(--hw-room-paper);
-}
 
-html[data-hw-room="1"] .hw-room-gems__meta {
-  margin: 0;
-  font-family: var(--hw-pg-font-ui);
-  font-size: var(--hw-pg-type-ui);
-  color: color-mix(in srgb, var(--hw-room-paper) 78%, transparent);
-}
 
-html[data-hw-room="1"] .hw-room-gems__frost {
-  position: absolute;
-  inset: 0.35rem;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--hw-room-paper) 22%, transparent), transparent 16%),
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--hw-room-paper) 14%, transparent),
-      transparent 7%,
-      transparent 93%,
-      color-mix(in srgb, var(--hw-room-paper) 14%, transparent)
-    );
-  box-shadow: inset 0 0 1.4rem color-mix(in srgb, var(--hw-room-paper) 16%, transparent);
-}
 
-html[data-hw-room="1"] .hw-room-gems__sill {
-  height: 0.8rem;
-  margin: 0 -0.15rem;
-  background: linear-gradient(180deg, var(--hw-room-wood-hi), var(--hw-room-desk-top) 42%, var(--hw-room-desk-front));
-  box-shadow: 0 0.45rem 0.6rem color-mix(in srgb, var(--hw-room-near) 40%, transparent);
-}
 
 html[data-hw-room="1"] .hw-room-latest__card {
   display: flex;
@@ -612,19 +499,7 @@ html[data-hw-room="1"] .hw-home-app--room .hw-room-pulse::before {
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--hw-room-lamp-hi) 55%, transparent), transparent 70%);
 }
 
-html[data-hw-room="1"] .hw-home-app--room .hw-room-pulse .hw-genre-heatmap__map {
-  background: color-mix(in srgb, var(--hw-room-near) 28%, transparent);
-  border-radius: var(--hw-radius-sm);
-}
 
-html[data-hw-room="1"] .hw-room-pulse__range {
-  margin: 0;
-  font-family: var(--hw-pg-font-ui);
-  font-size: var(--hw-pg-type-ui);
-  letter-spacing: var(--hw-pg-tracking-ui);
-  text-transform: uppercase;
-  color: var(--hw-room-accent);
-}
 
 html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__title,
 html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__body,
@@ -643,23 +518,8 @@ html[data-hw-room="1"] .hw-room-pulse-section .hw-genre-heatmap__motto {
   color: var(--hw-room-accent);
 }
 
-html[data-hw-room="1"] .hw-room-spine {
-  gap: 1.15rem;
-}
 
-html[data-hw-room="1"] .hw-room-spine__plank + .hw-room-spine__plank {
-  margin-top: 0.35rem;
-}
 
-html[data-hw-room="1"] .hw-room-spine__more {
-  margin: 0;
-  text-align: center;
-  font-family: var(--hw-pg-font-ui);
-  font-size: var(--hw-pg-type-ui);
-  letter-spacing: var(--hw-pg-tracking-ui);
-  text-transform: uppercase;
-  color: var(--hw-room-ink2);
-}
 
 @media (max-width: 720px) {
   html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-pair {
@@ -669,13 +529,8 @@ html[data-hw-room="1"] .hw-room-spine__more {
     max-height: none;
   }
 
-  html[data-hw-room="1"] .hw-room-popular__track,
-  html[data-hw-room="1"] .hw-room-spine__track {
+  html[data-hw-room="1"] .hw-room-popular__track {
     scroll-snap-type: x mandatory;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__panes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   html[data-hw-room="1"] .hw-room-latest__item {
@@ -694,4 +549,417 @@ html[data-hw-room="1"] .hw-room-spine__more {
     transition: none;
     transform: none;
   }
+}
+
+/* ---- P1B-12b fix pass ------------------------------------------------- */
+
+/* Mid band: arched window ~2/3, Latest updates ~1/3, height follows content. */
+@media (min-width: 721px) {
+  html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-pair {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-stack {
+  height: auto;
+}
+
+/* ---- Popular: the original lit shelf. Dark recess, plank, lamp at the end. */
+html[data-hw-room="1"] .hw-room-popular__plank {
+  border-radius: var(--hw-radius-md) var(--hw-radius-md) 0 0;
+  /* Soft shadowed recess, no hard panel edge: fades out at the sides and top. */
+  background: radial-gradient(ellipse 62% 95% at 50% 100%, color-mix(in srgb, var(--hw-room-near) 62%, transparent), color-mix(in srgb, var(--hw-room-near) 28%, transparent) 70%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-popular__row {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-room-popular__row > .hw-room-popular__track,
+html[data-hw-room="1"] .hw-room-popular__row > .hw-room-empty {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Lamp has its own slot after the last book, so it can never sit on a cover. */
+html[data-hw-room="1"] .hw-room-popular__lampslot {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 10rem;
+  align-self: stretch;
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-popular__lamp {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0;
+  width: 10rem;
+  height: auto;
+  overflow: visible;
+}
+
+/* ---- Hidden Gems window ------------------------------------------------ */
+html[data-hw-room="1"] .hw-room-gems__window {
+  position: relative;
+  padding: 0 0.9rem;
+}
+
+/* Casing: deep wood frame that follows the arch (border-radius + layered shadows). */
+html[data-hw-room="1"] .hw-room-gems__casing {
+  position: relative;
+  overflow: hidden;
+  border-radius: 50% 50% 0 0 / clamp(5rem, 10vw, 8.5rem) clamp(5rem, 10vw, 8.5rem) 0 0;
+  padding: clamp(5rem, 10vw, 8.5rem) 0.65rem 0.65rem;
+  background:
+    radial-gradient(ellipse at 70% 0%, color-mix(in srgb, var(--hw-room-shaft-col) 22%, transparent), transparent 55%),
+    linear-gradient(180deg, var(--hw-room-sky0), var(--hw-room-sky1) 55%, var(--hw-room-sky2));
+  box-shadow:
+    0 0 0 0.55rem var(--hw-room-wood),
+    0 0 0 0.7rem var(--hw-room-wood-hi),
+    0 0 1.4rem 0.7rem color-mix(in srgb, var(--hw-room-shaft-col) 10%, transparent),
+    0 1.6rem 2.4rem color-mix(in srgb, var(--hw-room-near) 55%, transparent),
+    inset 0 0 0 0.5rem var(--hw-room-wood),
+    inset 0 0 0 0.62rem color-mix(in srgb, var(--hw-room-wood-hi) 55%, transparent),
+    inset 0 0.9rem 1.2rem color-mix(in srgb, var(--hw-room-near) 45%, transparent),
+    inset 0 0 3rem color-mix(in srgb, var(--hw-room-shaft-col) 14%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-gems__arch {
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  top: 0.5rem;
+  width: calc(100% - 1rem);
+  height: calc(clamp(5rem, 10vw, 8.5rem) - 0.5rem);
+}
+
+html[data-hw-room="1"] .hw-room-gems__moon {
+  position: absolute;
+  top: clamp(0.9rem, 1.8vw, 1.4rem);
+  right: 20%;
+  width: clamp(3.4rem, 6vw, 5.5rem);
+  height: auto;
+}
+
+/* Transom bar + glass grid. Mullions are each pane's own wood outline. */
+html[data-hw-room="1"] .hw-room-gems__panes {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--hw-room-gems-cols, 4), minmax(0, 1fr));
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 0.45rem solid var(--hw-room-wood);
+}
+
+html[data-hw-room="1"] .hw-room-gems__pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  min-height: 9rem;
+  padding: 0.85rem 0.6rem 0.75rem;
+  text-align: center;
+  background:
+    linear-gradient(125deg, color-mix(in srgb, var(--hw-room-paper) 9%, transparent) 0 18%, transparent 30%),
+    color-mix(in srgb, var(--hw-room-sky0) 30%, transparent);
+  box-shadow:
+    0 0 0 0.25rem var(--hw-room-wood),
+    inset 0 1px 0 color-mix(in srgb, var(--hw-room-paper) 22%, transparent),
+    inset 0 0 1.2rem color-mix(in srgb, var(--hw-room-paper) 6%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-gems__pane--glass {
+  background:
+    linear-gradient(125deg, color-mix(in srgb, var(--hw-room-paper) 9%, transparent) 0 18%, transparent 30%),
+    transparent;
+}
+
+html[data-hw-room="1"] .hw-room-gems__cover-link {
+  display: block;
+  width: min(62%, 7.5rem);
+}
+
+html[data-hw-room="1"] .hw-room-gems__name {
+  margin: 0.15rem 0 0;
+  width: 100%;
+  font-family: var(--hw-pg-font-display);
+  font-size: clamp(0.85rem, 0.7rem + 0.35vw, 1.05rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--hw-room-paper);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-hw-room="1"] .hw-room-gems__meta {
+  margin: 0;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.72rem;
+  color: color-mix(in srgb, var(--hw-room-paper) 78%, transparent);
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-room-gems__pane .hw-room-follow {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.66rem;
+}
+
+/* Moonbeams: soft diagonal shafts across the glass. */
+html[data-hw-room="1"] .hw-room-gems__beams {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(112deg, transparent 52%, color-mix(in srgb, var(--hw-room-shaft-col) 12%, transparent) 56%, transparent 63%),
+    linear-gradient(112deg, transparent 64%, color-mix(in srgb, var(--hw-room-shaft-col) 9%, transparent) 67%, transparent 72%);
+  mix-blend-mode: screen;
+}
+
+/* Stone sill, wider than the casing, then moonlight falling into the room. */
+html[data-hw-room="1"] .hw-room-gems__sill {
+  position: relative;
+  z-index: 1;
+  height: 0.95rem;
+  margin: 1.05rem -1.6rem 0;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--hw-room-stone-edge), var(--hw-room-stone-a) 35%, var(--hw-room-stone-b));
+  box-shadow: 0 0.6rem 0.9rem color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-gems__spill {
+  position: absolute;
+  z-index: 0;
+  left: 6%;
+  right: -4%;
+  top: 100%;
+  height: 7rem;
+  pointer-events: none;
+  clip-path: polygon(6% 0, 94% 0, 100% 100%, 22% 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hw-room-shaft-col) 16%, transparent), transparent);
+  filter: blur(6px);
+}
+
+/* Title cover: used when a story has no cover art. */
+html[data-hw-room="1"] .hw-room-titlecover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  padding: 0.6rem 0.45rem;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: var(--hw-radius-sm);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--hw-room-near) 40%, transparent) 0 6%, transparent 9%),
+    linear-gradient(160deg, color-mix(in srgb, var(--hw-room-titlecover-dye, var(--hw-room-cta)) 78%, var(--hw-room-near)), color-mix(in srgb, var(--hw-room-titlecover-dye, var(--hw-room-cta)) 45%, var(--hw-room-near)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-paper) 14%, transparent);
+  color: var(--hw-room-paper);
+  text-align: center;
+}
+
+html[data-hw-room="1"] .hw-room-titlecover__rule {
+  width: 40%;
+  height: 1px;
+  background: color-mix(in srgb, var(--hw-room-paper) 55%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-titlecover__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: var(--hw-pg-font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+/* ---- Hearth Pulse treemap ---------------------------------------------- */
+html[data-hw-room="1"] .hw-room-pulse__map {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  aspect-ratio: var(--hw-room-pulse-aspect, 1.6);
+  border-radius: var(--hw-radius-sm);
+  overflow: hidden;
+  background: var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-room-pulse__tile {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 2px;
+}
+
+html[data-hw-room="1"] .hw-room-pulse__hit {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 3px;
+  text-decoration: none;
+  color: var(--hw-room-paper);
+  background: color-mix(in srgb, var(--hw-room-pulse-dye) 55%, var(--hw-room-near));
+}
+
+/* Mosaic of tiny face-out covers: dyed boards in columns, gutters, shelf rows. */
+html[data-hw-room="1"] .hw-room-pulse__mosaic {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 2.1rem, color-mix(in srgb, var(--hw-room-near) 75%, transparent) 2.1rem 2.35rem),
+    repeating-linear-gradient(90deg, transparent 0 1.3rem, color-mix(in srgb, var(--hw-room-near) 70%, transparent) 1.3rem 1.5rem),
+    repeating-linear-gradient(90deg,
+      color-mix(in srgb, var(--hw-room-pulse-dye) 88%, var(--hw-room-paper)) 0 1.5rem,
+      color-mix(in srgb, var(--hw-room-pulse-dye) 70%, var(--hw-room-near)) 1.5rem 3rem,
+      color-mix(in srgb, var(--hw-room-pulse-dye) 82%, var(--hw-room-cta)) 3rem 4.5rem,
+      color-mix(in srgb, var(--hw-room-pulse-dye) 60%, var(--hw-room-near)) 4.5rem 6rem),
+    var(--hw-room-pulse-dye);
+  background-position: 0 0, 0 0, var(--hw-room-pulse-shift, 0%) 0, 0 0;
+  opacity: 0.9;
+  transition: opacity var(--hw-pg-dur-hover) var(--hw-pg-ease), transform var(--hw-pg-dur-hover) var(--hw-pg-ease);
+}
+
+html[data-hw-room="1"] .hw-room-pulse__mosaic::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--hw-room-near) 88%, transparent));
+}
+
+html[data-hw-room="1"] .hw-room-pulse__hit:hover .hw-room-pulse__mosaic,
+html[data-hw-room="1"] .hw-room-pulse__hit:focus-visible .hw-room-pulse__mosaic {
+  opacity: 1;
+  transform: scale(1.03);
+}
+
+html[data-hw-room="1"] .hw-room-pulse__label {
+  position: absolute;
+  left: 0.6rem;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-room-pulse__name {
+  font-family: var(--hw-pg-font-display);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.05;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-room-pulse__count {
+  font-family: var(--hw-pg-font-ui);
+  font-size: var(--hw-pg-type-ui);
+  color: color-mix(in srgb, var(--hw-room-paper) 80%, transparent);
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-room-pulse__tile--xl .hw-room-pulse__name { font-size: 1.85rem; }
+html[data-hw-room="1"] .hw-room-pulse__tile--lg .hw-room-pulse__name { font-size: 1.35rem; }
+html[data-hw-room="1"] .hw-room-pulse__tile--sm .hw-room-pulse__name { font-size: 0.82rem; }
+html[data-hw-room="1"] .hw-room-pulse__tile--sm .hw-room-pulse__label { left: 0.35rem; bottom: 0.3rem; }
+
+/* ---- Story shelf: the original spine shelf, Room colours, no panel ----- */
+html[data-hw-room="1"] .hw-home-app--room .hw-story-spine-shelf__title {
+  font-family: var(--hw-pg-font-display);
+  font-size: var(--hw-pg-type-title);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-story-spine-shelf__sub {
+  font-family: var(--hw-pg-font-display);
+  font-style: italic;
+  color: var(--hw-room-ink2);
+}
+
+@media (max-width: 720px) {
+  html[data-hw-room="1"] .hw-room-popular__lampslot {
+    flex-basis: 5.5rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-popular__lamp {
+    width: 5.5rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-gems__window {
+    padding: 0 0.6rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-gems__panes {
+    grid-template-columns: repeat(min(2, var(--hw-room-gems-cols, 2)), minmax(0, 1fr));
+  }
+
+  html[data-hw-room="1"] .hw-room-gems__sill {
+    margin: 1.05rem -0.9rem 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-hw-room="1"] .hw-room-pulse__mosaic {
+    transition: none;
+  }
+
+  html[data-hw-room="1"] .hw-room-pulse__hit:hover .hw-room-pulse__mosaic,
+  html[data-hw-room="1"] .hw-room-pulse__hit:focus-visible .hw-room-pulse__mosaic {
+    transform: none;
+  }
+}
+
+/* Latest updates in the 1/3 column: copy | Follow, time under the copy. */
+html[data-hw-room="1"] .hw-home-app--room .hw-room-latest__item {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.6rem;
+  row-gap: 0;
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-room-latest__when {
+  grid-column: 1;
+  grid-row: 2;
+  padding-left: 3.05rem;
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-room-latest__item .hw-room-follow {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 0.24rem 0.65rem;
+  font-size: 0.68rem;
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-room-latest__chapter {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-room-latest__main {
+  grid-column: 1;
+  grid-row: 1;
 }
