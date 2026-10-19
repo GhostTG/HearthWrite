@@ -1685,3 +1685,22 @@ html[data-hw-room="1"] .hw-room-titlecover__title {
     transform: none;
   }
 }
+
+/* Popular tags wrap to as many rows as they need (the legacy fixed band clipped them). */
+html[data-hw-room="1"] .hw-home-app--room .hw-home-slot--tags,
+html[data-hw-room="1"] .hw-home-app--room .hw-home-slot--tags .hw-popular-tags,
+html[data-hw-room="1"] .hw-home-app--room .hw-home-slot--tags .hw-popular-tags__list {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-room-tags,
+html[data-hw-room="1"] .hw-home-app--room .hw-room-tags .hw-popular-tags__list {
+  flex: 0 0 auto;
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-room-classics {
+  margin-top: 3rem;
+}

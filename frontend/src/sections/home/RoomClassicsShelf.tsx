@@ -73,7 +73,8 @@ export function RoomClassicsShelf({ restHome, restNonce }: RoomClassicsShelfProp
     const next = genre === "all"
       ? items
       : items.filter((story) => (story.genre || "").trim().toLowerCase() === genre);
-    return phone ? next.slice(0, 5) : next;
+    // The case holds one row: 9 on desktop (as in the mockup), 5 on phones.
+    return next.slice(0, phone ? 5 : 9);
   }, [items, genre, phone]);
 
   if (!ready || items.length === 0) return null;
