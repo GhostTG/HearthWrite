@@ -58,17 +58,25 @@ Also: root `PROJECT_STATE.md`, `ARCHITECTURE.md`, `ACTIVE_SNIPPETS.md`, `KNOWN_I
 
 ## Rules (`.cursor/rules/`)
 
-Always follow:
+All 14 rule files. **Always on:**
 
-- [Hearthwrite-Core-Engineering-Standards.mdc](.cursor/rules/Hearthwrite-Core-Engineering-Standards.mdc)
-- [WordPress-Architecture-Standards.mdc](.cursor/rules/WordPress-Architecture-Standards.mdc)
-- [Hearthwrite-CSS-Standards.mdc](.cursor/rules/Hearthwrite-CSS-Standards.mdc)
+- [Hearthwrite-Core-Engineering-Standards.mdc](.cursor/rules/Hearthwrite-Core-Engineering-Standards.mdc) — scale, stability, incremental edits
+- [WordPress-Architecture-Standards.mdc](.cursor/rules/WordPress-Architecture-Standards.mdc) — shortcodes, AJAX, tables, Pods, helpers
+- [Hearthwrite-CSS-Standards.mdc](.cursor/rules/Hearthwrite-CSS-Standards.mdc) — scoped CSS, theme, responsiveness
 - [Hearthwrite-Design-Precedence.mdc](.cursor/rules/Hearthwrite-Design-Precedence.mdc) — brand locks beat generic frontend/UI skills
 - [Hearthwrite-Recraft-Visuals.mdc](.cursor/rules/Hearthwrite-Recraft-Visuals.mdc) — CSS/geometric mockups by default; Recraft only when explicitly requested
 - [Hearthwrite-Visual-Verification.mdc](.cursor/rules/Hearthwrite-Visual-Verification.mdc) — verify UI without pixel-sampling workarounds
 - [Hearthwrite-Context-Economy.mdc](.cursor/rules/Hearthwrite-Context-Economy.mdc) — ranged reads, no self-destructive revert loops
-- [graphify.mdc](.cursor/rules/graphify.mdc) — graph-first exploration when graph exists
 - [Hearthwrite-Engineering-Docs.mdc](.cursor/rules/Hearthwrite-Engineering-Docs.mdc) — master index (docs + skills + subagents)
+- [graphify.mdc](.cursor/rules/graphify.mdc) — use graphify only if `graphify-out/` is fresh (< 7 days); otherwise `rg`, and say so
+- [context-routing.mdc](.cursor/rules/context-routing.mdc) — graph (if fresh) for *where*, Obsidian vault (if connected) for *why*; else `rg` + `docs/`
+
+**Room (attach by file glob or @-mention):**
+
+- [Hearthwrite-Room-Design.mdc](.cursor/rules/Hearthwrite-Room-Design.mdc) — Room design direction (subordinate to Design Precedence)
+- [Hearthwrite-Room-Rollout.mdc](.cursor/rules/Hearthwrite-Room-Rollout.mdc) — one Room slice: scope, flag-off zero diff, guards, PR evidence
+- [Hearthwrite-Room-Assets.mdc](.cursor/rules/Hearthwrite-Room-Assets.mdc) — Room art tiers, budgets, token colour, pipeline assets
+- [Hearthwrite-Room-Verification.mdc](.cursor/rules/Hearthwrite-Room-Verification.mdc) — Room matrix, probes, flag-off baselines, evidence
 
 ## Skills (`.cursor/skills/`)
 

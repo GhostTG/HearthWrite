@@ -62,13 +62,13 @@ These `.cursor/rules/*.mdc` files are active—follow them on every task:
 | `Hearthwrite-Recraft-Visuals.mdc` | CSS/geometric mockups by default; Recraft only when explicitly requested |
 | `Hearthwrite-Visual-Verification.mdc` | No PowerShell pixel loops; DOM measurement + correct-viewport captures |
 | `Hearthwrite-Context-Economy.mdc` | Ranged reads over whole-file dumps; never `git checkout --` own work |
-| `graphify.mdc` | Graph-first orientation when `graphify-out/` exists |
+| `graphify.mdc` | Use graphify only when `graphify-out/` is fresh (< 7 days); otherwise `rg` and say so |
 | `Hearthwrite-Engineering-Docs.mdc` | This index (docs + skills + subagents) |
 | `Hearthwrite-Room-Design.mdc` | Room design direction (glob / @-mention; subordinate to Design Precedence) |
 | `Hearthwrite-Room-Rollout.mdc` | One Room slice: scope, flag-off zero diff, guards, PR evidence (glob / @-mention) |
 | `Hearthwrite-Room-Assets.mdc` | Room art tiers, budgets, token colour, pipeline assets, PHP cover port (glob / @-mention) |
 | `Hearthwrite-Room-Verification.mdc` | Room matrix, probes, flag-off baselines, evidence (glob / @-mention) |
-| `context-routing.mdc` | Graphify for where code lives; Obsidian vault for why |
+| `context-routing.mdc` | Graphify (if fresh) for where code lives; Obsidian vault (if connected) for why; else `rg` + `docs/` |
 
 ## 3. Skills (read when the task matches)
 
