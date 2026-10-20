@@ -35,7 +35,7 @@ function windowGeom(phone: boolean, wall = false): Geom {
   const cols = phone ? 2 : 3;
   const rows = phone ? 4 : 3;
   /* Wall: taller panes so the larger cover and its title both fit. */
-  const paneH = phone ? 236 : wall ? 246 : 214;
+  const paneH = phone ? 236 : wall ? 282 : 214;
   const RY = phone ? 104 : 150;
   const ring = phone ? 12 : 16;
   const GW = W - 2 * G0;
@@ -48,6 +48,12 @@ function windowGeom(phone: boolean, wall = false): Geom {
   const H = GB + 18;
   /* The stone sill is drawn in the same SVG, under the bottom rail. */
   return { W, H, boxH: GB + 40, G0, GW, RX, RY, SPR, GH, GB, MUL, CW, cols, rows, paneH, ring };
+}
+
+/** Length class so long titles step down a size and wrap instead of clipping. */
+function gemNameClass(title: string): string {
+  const n = title.length;
+  return n > 30 ? " hw-room-gems__name--xlong" : n > 18 ? " hw-room-gems__name--long" : "";
 }
 
 function arch(x0: number, x1: number, top: number, bot: number, spr: number): string {
@@ -243,7 +249,7 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
                   </a>
                   <span className="hw-room-gems__stand" aria-hidden="true" />
                   <div className="hw-room-gems__cap">
-                    <h3 className="hw-room-gems__name">{decodeTitle(story.title)}</h3>
+                    <h3 className={`hw-room-gems__name${gemNameClass(decodeTitle(story.title))}`}>{decodeTitle(story.title)}</h3>
                   </div>
                 </article>
               ) : (

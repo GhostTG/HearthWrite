@@ -125,6 +125,7 @@ html[data-hw-room="1"] .hw-room-wall__side {
   width: var(--hw-wall-side);
   z-index: 1;
   overflow: hidden;
+  container-type: size;
   background:
     repeating-linear-gradient(90deg, transparent 0 9px, color-mix(in srgb, var(--hw-room-near) 16%, transparent) 9px 10px, transparent 10px 23px, color-mix(in srgb, var(--hw-wall-hi) 3%, transparent) 23px 24px),
     linear-gradient(180deg, var(--hw-wall-1), var(--hw-wall-0) 70%);
@@ -170,33 +171,6 @@ html[data-hw-room="1"] .hw-room-wall__side::after {
 
 html[data-hw-room="1"] .hw-room-wall__side--l::after { right: 0; }
 html[data-hw-room="1"] .hw-room-wall__side--r::after { left: 0; }
-
-html[data-hw-room="1"] .hw-room-wall__panel {
-  position: absolute;
-  z-index: 1;
-  border-radius: 2px;
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--hw-wall-3) 22%, transparent),
-    color-mix(in srgb, var(--hw-wall-1) 10%, transparent) 50%,
-    color-mix(in srgb, var(--hw-wall-0) 25%, transparent));
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--hw-room-near) 55%, transparent),
-    0 0 0 5px color-mix(in srgb, var(--hw-wall-2) 55%, transparent),
-    0 0 0 6px color-mix(in srgb, var(--hw-room-near) 45%, transparent),
-    inset 2px 2px 0 color-mix(in srgb, var(--hw-wall-hi) 7%, transparent),
-    inset -2px -2px 0 color-mix(in srgb, var(--hw-room-near) 45%, transparent),
-    inset 0 0 40px color-mix(in srgb, var(--hw-room-near) 35%, transparent);
-}
-
-html[data-hw-room="1"] .hw-room-wall__panel::before {
-  content: "";
-  position: absolute;
-  inset: 18px;
-  border-radius: 1px;
-  box-shadow:
-    inset 1px 1px 0 color-mix(in srgb, var(--hw-room-near) 50%, transparent),
-    inset -1px -1px 0 color-mix(in srgb, var(--hw-wall-hi) 6%, transparent);
-}
 
 html[data-hw-room="1"] .hw-room-wall__dado {
   position: absolute;
@@ -1250,4 +1224,198 @@ html[data-hw-room="1"] .hw-room-lower--wall .hw-room-hearth {
   html[data-hw-room="1"] .hw-room-wall .hw-room-tags--drawers .hw-popular-tags__chip {
     transition: none;
   }
+}
+
+/* ==== P1B-14c polish: lights that light the room, Gems panes, short Latest ==== */
+
+/* Wall sconce: a warm pool on the panelling around the flame, falling off
+   downward onto the dado and whatever hangs nearby. Sits under the feature. */
+html[data-hw-room="1"] .hw-room-wall__pool {
+  position: absolute;
+  z-index: 1;
+  width: 130cqw;
+  max-width: 460px;
+  aspect-ratio: 1 / 1.35;
+  translate: -50% -34%;
+  pointer-events: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side at 50% 34%, color-mix(in srgb, var(--hw-wall-core) 34%, transparent), color-mix(in srgb, var(--hw-wall-lamp) 16%, transparent) 24%, color-mix(in srgb, var(--hw-wall-lamp) 6%, transparent) 58%, transparent 100%);
+  mix-blend-mode: screen;
+}
+
+/* A second, tighter warm wash over the sconce and its neighbours (soft-light keeps texture). */
+html[data-hw-room="1"] .hw-room-wall__pool::after {
+  content: "";
+  position: absolute;
+  inset: 18% 22% 30%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--hw-wall-lamp) 55%, transparent), transparent);
+  mix-blend-mode: soft-light;
+}
+
+/* Picture lights: brighter cone onto the books/frame below, plus a wide pool on the back wall. */
+/* The cone is a trapezoid wider than the lamp, soft at its sides (horizontal
+   gradient) and fading downward (mask), so it never shows a hard edge. */
+html[data-hw-room="1"] .hw-room-wall__plight::after {
+  left: -22%;
+  right: -22%;
+  height: 300px;
+  clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+  background: linear-gradient(90deg, transparent 4%, color-mix(in srgb, var(--hw-wall-lamp) 28%, transparent) 30%, color-mix(in srgb, var(--hw-wall-lamp) 30%, transparent) 50%, color-mix(in srgb, var(--hw-wall-lamp) 28%, transparent) 70%, transparent 96%);
+  -webkit-mask-image: linear-gradient(180deg, var(--hw-room-near), color-mix(in srgb, var(--hw-room-near) 35%, transparent) 55%, transparent);
+  mask-image: linear-gradient(180deg, var(--hw-room-near), color-mix(in srgb, var(--hw-room-near) 35%, transparent) 55%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall__plight::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: -34%;
+  right: -34%;
+  height: 360px;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 30% at 50% 0%, color-mix(in srgb, var(--hw-wall-core) 30%, transparent), transparent 100%),
+    radial-gradient(50% 72% at 50% 0%, color-mix(in srgb, var(--hw-wall-lamp) 16%, transparent), color-mix(in srgb, var(--hw-wall-lamp) 5%, transparent) 60%, transparent 100%);
+  mix-blend-mode: screen;
+}
+
+/* Pendant lamps: a soft cone straight down and a pool where it lands. */
+html[data-hw-room="1"] .hw-room-wall__pendant b::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 280px;
+  height: 330px;
+  translate: -50% 0;
+  pointer-events: none;
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  background: linear-gradient(90deg, transparent 6%, color-mix(in srgb, var(--hw-wall-lamp) 24%, transparent) 50%, transparent 94%);
+  -webkit-mask-image: linear-gradient(180deg, var(--hw-room-near), color-mix(in srgb, var(--hw-room-near) 30%, transparent) 55%, transparent);
+  mask-image: linear-gradient(180deg, var(--hw-room-near), color-mix(in srgb, var(--hw-room-near) 30%, transparent) 55%, transparent);
+  mix-blend-mode: screen;
+}
+
+html[data-hw-room="1"] .hw-room-wall__pendant::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 520px;
+  height: 420px;
+  translate: -50% 0;
+  pointer-events: none;
+  background: radial-gradient(50% 60% at 50% 0%, color-mix(in srgb, var(--hw-wall-lamp) 14%, transparent), color-mix(in srgb, var(--hw-wall-lamp) 4%, transparent) 60%, transparent);
+  mix-blend-mode: screen;
+}
+
+/* Shelf edges catch the light from above: brightest under the lamp, falling off to the ends. */
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular__plank,
+html[data-hw-room="1"] .hw-room-wall .hw-room-classics__case--wall .hw-room-classics__shelf {
+  position: relative;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular__plank::before,
+html[data-hw-room="1"] .hw-room-wall .hw-room-classics__case--wall .hw-room-classics__shelf::before,
+html[data-hw-room="1"] .hw-room-ledge__plank::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 100%;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 6%, color-mix(in srgb, var(--hw-wall-core) 70%, transparent) 50%, transparent 94%) top / 100% 2px no-repeat,
+    radial-gradient(40% 120% at 50% 0%, color-mix(in srgb, var(--hw-wall-lamp) 30%, transparent), transparent);
+  mix-blend-mode: screen;
+  box-shadow: 0 -8px 18px -10px color-mix(in srgb, var(--hw-wall-lamp) 45%, transparent);
+}
+
+/* ---- Hidden Gems: every cover sits inside its pane with even margins ---- */
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems__pane {
+  container-type: size;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems--covers .hw-room-gems__book {
+  display: flex;
+  justify-content: center;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  margin: 7cqh 0 0;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems--covers .hw-room-gems__book img,
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems--covers .hw-room-gems__book .hw-room-titlecover {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 2 / 3;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems--covers .hw-room-gems__stand {
+  flex: 0 0 auto;
+  width: 64cqw;
+  height: 3px;
+  margin: 0 auto 4cqh;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems--covers .hw-room-gems__cap {
+  flex: 0 0 auto;
+  width: calc(100% - 10cqw);
+  margin: 0 auto 6cqh;
+  padding: 0.2rem 0.3rem;
+  /* Same title box in every pane (two lines of the base size) so covers match. */
+  min-height: calc(2 * 1.14 * clamp(10px, 9cqw, 15px) + 0.4rem);
+  justify-content: center;
+}
+
+/* Full title, always: fluid size from the pane width, a step down for long
+   titles, wrapping onto two or three lines. No ellipsis, no clamp. */
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems--covers .hw-room-gems__name {
+  display: block;
+  height: auto;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: unset;
+  font-size: clamp(10px, 9cqw, 15px);
+  line-height: 1.14;
+  text-wrap: balance;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems--covers .hw-room-gems__name--long {
+  font-size: clamp(10px, 8cqw, 13.5px);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems--covers .hw-room-gems__name--xlong {
+  font-size: clamp(10.5px, 7.6cqw, 12.5px);
+}
+
+/* ---- Latest: slips keep a normal height; a short list leaves plain wall ---- */
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__list ul {
+  flex: 0 0 auto;
+  grid-auto-rows: clamp(84px, 6.3vw, 110px);
+  align-content: start;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__list,
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__list > div {
+  flex: 0 0 auto;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__end {
+  margin: 1.4rem 0 0;
+  text-align: center;
+  font-family: var(--hw-pg-font-display);
+  font-style: italic;
+  font-size: 0.92rem;
+  color: color-mix(in srgb, var(--hw-room-paper) 46%, transparent);
 }

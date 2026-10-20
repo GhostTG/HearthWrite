@@ -358,11 +358,12 @@ function SconceFeature() {
 
 type FeatureKey = "map" | "clock" | "niche" | "sconce" | "bookshelf" | "letter" | "manuscript" | "silhouettes" | "globe";
 
-const FEATURES: Record<FeatureKey, { el: () => ReactNode; w: number; dark?: boolean }> = {
+/* `light`: where the flame sits inside the feature (feature px), for the wall light pool. */
+const FEATURES: Record<FeatureKey, { el: () => ReactNode; w: number; dark?: boolean; light?: [number, number] }> = {
   map: { el: () => <MapFeature />, w: 210, dark: true },
   clock: { el: () => <ClockFeature />, w: 84 },
   niche: { el: () => <NicheFeature />, w: 110 },
-  sconce: { el: () => <SconceFeature />, w: 120 },
+  sconce: { el: () => <SconceFeature />, w: 120, light: [60, 47] },
   bookshelf: { el: () => <BookshelfFeature />, w: 200 },
   letter: { el: () => <LetterFeature />, w: 150, dark: true },
   manuscript: { el: () => <ManuscriptFeature />, w: 120, dark: true },
@@ -370,38 +371,39 @@ const FEATURES: Record<FeatureKey, { el: () => ReactNode; w: number; dark?: bool
   globe: { el: () => <GlobeFeature />, w: 120 },
 };
 
-/** Panel rect and feature position, in mockup px on a 350px side wall of height H. */
-type SideSpec = { panels: Array<[number, number, number, number]>; feature: FeatureKey; at: [number, number] };
+/** Feature position, in mockup px on a 350px side wall of height H. */
+type SideSpec = { feature: FeatureKey; at: [number, number] };
 type LevelSpec = { H: number; tall?: boolean; l: SideSpec; r: SideSpec };
 
 /* r11a SP11 table. One side of each level is dressed high and the other low;
-   no feature repeats on the same level, and each side keeps a clear panel. */
+   no feature repeats on the same level. The rest of each side is plain walnut
+   panelling (ad space); no empty raised panels or inlay frames. */
 const LEVELS: Record<RoomWallName, LevelSpec> = {
   popular: {
     H: 380,
-    l: { panels: [[60, 190, 260, 160]], feature: "map", at: [90, 30] },
-    r: { panels: [[40, 28, 270, 190]], feature: "clock", at: [150, 232] },
+    l: { feature: "map", at: [90, 30] },
+    r: { feature: "clock", at: [150, 232] },
   },
   latest: {
     H: 712,
     tall: true,
-    l: { panels: [[40, 250, 270, 170], [40, 476, 270, 210]], feature: "niche", at: [130, 50] },
-    r: { panels: [[30, 30, 240, 394], [40, 476, 270, 210]], feature: "sconce", at: [214, 60] },
+    l: { feature: "niche", at: [130, 50] },
+    r: { feature: "sconce", at: [214, 60] },
   },
   pulse: {
     H: 470,
-    l: { panels: [[50, 200, 270, 240]], feature: "bookshelf", at: [110, 50] },
-    r: { panels: [[30, 28, 270, 250]], feature: "letter", at: [150, 300] },
+    l: { feature: "bookshelf", at: [110, 50] },
+    r: { feature: "letter", at: [150, 300] },
   },
   classics: {
     H: 372,
-    l: { panels: [[140, 28, 190, 316]], feature: "sconce", at: [10, 140] },
-    r: { panels: [[20, 28, 170, 316]], feature: "manuscript", at: [206, 80] },
+    l: { feature: "sconce", at: [10, 140] },
+    r: { feature: "manuscript", at: [206, 80] },
   },
   story: {
     H: 420,
-    l: { panels: [[50, 190, 270, 206]], feature: "silhouettes", at: [100, 28] },
-    r: { panels: [[30, 28, 250, 224]], feature: "globe", at: [180, 266] },
+    l: { feature: "silhouettes", at: [100, 28] },
+    r: { feature: "globe", at: [180, 266] },
   },
 };
 
@@ -420,13 +422,12 @@ function Side({ spec, H, tall, side }: { spec: SideSpec; H: number; tall?: boole
   return (
     <div className={`hw-room-wall__side hw-room-wall__side--${side}`} aria-hidden="true">
       {tall ? <i className="hw-room-wall__dado" style={{ top: pct(H * 0.64 - 14, H) }} /> : null}
-      {spec.panels.map(([x, y, w, h]) => (
+      {feature.light ? (
         <i
-          key={`${x}-${y}`}
-          className="hw-room-wall__panel"
-          style={{ left: pct(x, SIDE_W), top: pct(y, H), width: pct(w, SIDE_W), height: pct(h, H) }}
+          className="hw-room-wall__pool"
+          style={{ left: pct(spec.at[0] + feature.light[0], SIDE_W), top: `calc(${pct(spec.at[1], H)} + ${((feature.light[1] / SIDE_W) * 100).toFixed(3)}cqw)` }}
         />
-      ))}
+      ) : null}
       <span className={`hw-room-wall__fx hw-room-wall__fx--${spec.feature}${feature.dark ? " is-paper" : ""}`} style={featureStyle}>
         {feature.el()}
       </span>

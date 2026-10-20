@@ -168,6 +168,9 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
           ))}
         </div>
       )}
+      {wall && rows.length > 0 && rows.length < WALL_ROWS ? (
+        <p className="hw-room-latest__end">That&rsquo;s everything new for now.</p>
+      ) : null}
       {phone || wall ? null : (
         <a className="hw-room-viewall hw-room-latest__all" href={exploreUrl}>
           View all
