@@ -1,3 +1,4 @@
+import { roomUiEnabled } from "./roomUi";
 import type { CardDTO } from "../types/card";
 import type { ContinueDTO, HomePayload } from "../types/home";
 import { applyRoomHomeSlots } from "./roomCardSlots";
@@ -484,7 +485,7 @@ export function fillHomeCardSlots(payload: HomePayload): HomePayload {
     featured_stories: featured,
     continue_items,
     continue: payload.continue ?? continue_items[0] ?? null,
-    latest: padById(payload.latest ?? [], latest, HOME_SLOT_TARGETS.latest),
+    latest: padById(payload.latest ?? [], latest, roomUiEnabled() ? 14 : HOME_SLOT_TARGETS.latest),
     followed_updates: padById(payload.followed_updates ?? [], followed, HOME_SLOT_TARGETS.followed),
     trending: padById(payload.trending ?? [], cards, HOME_SLOT_TARGETS.trending),
     popular: padById(payload.popular ?? payload.trending ?? [], cards, HOME_SLOT_TARGETS.popular),

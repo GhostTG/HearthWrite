@@ -29,10 +29,10 @@ function byRatingThenReaders(a: CardDTO, b: CardDTO): number {
   return (b.rating || 0) - (a.rating || 0) || (b.readers || 0) - (a.readers || 0) || a.id - b.id;
 }
 
-/** Room window is always eight panes. Real hidden gems first, then other real home stories. */
+/** Room window: nine panes on the desk (3x3), eight on the phone. Real hidden gems first, then other real home stories. */
 function fillRoomGems(view: HomePayload): CardDTO[] {
-  const primary = uniqueStories([view.hidden_gems]).slice(0, 8);
-  if (primary.length >= 8) return primary;
+  const primary = uniqueStories([view.hidden_gems]).slice(0, 9);
+  if (primary.length >= 9) return primary;
   const seen = new Set(primary.map((story) => story.id));
   const fill = uniqueStories([
     view.popular,
@@ -42,7 +42,7 @@ function fillRoomGems(view: HomePayload): CardDTO[] {
   ])
     .filter((story) => !seen.has(story.id))
     .sort(byRatingThenReaders);
-  return [...primary, ...fill].slice(0, 8);
+  return [...primary, ...fill].slice(0, 9);
 }
 
 function uniqueStories(lists: Array<CardDTO[] | undefined>): CardDTO[] {

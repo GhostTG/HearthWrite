@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, useLayoutEffect, useRef } from "react";
 import { hwBootUrl } from "../../lib/siteHref";
 import type { CardDTO } from "../../types/card";
 import { usePhone } from "../../phone";
@@ -19,11 +19,49 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
   const [mode, setMode] = useState<LatestMode>("all");
   const phone = usePhone();
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/");
+  /* Desk: as many rows as fit beside Gems + Popular tags, so both columns end together. */
+  const [fit, setFit] = useState(6);
+  const ceiling = useRef(99);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (phone) return undefined;
+    const section = sectionRef.current;
+    const stack = section?.closest(".hw-home-mid-pair")?.querySelector<HTMLElement>(".hw-home-mid-stack");
+    if (!section || !stack) return undefined;
+    let lastAvail = -1;
+    const measure = () => {
+      const availNow = Math.round(stack.getBoundingClientRect().height);
+      if (Math.abs(availNow - lastAvail) > 2) {
+        lastAvail = availNow;
+        ceiling.current = 99;
+      }
+      const items = section.querySelectorAll<HTMLElement>(".hw-room-latest__item");
+      const list = section.querySelector<HTMLElement>(".hw-room-latest__list");
+      const all = section.querySelector<HTMLElement>(".hw-room-latest__all");
+      if (!items.length || !list || !all) return;
+      const rowH = items[0].getBoundingClientRect().height || 1;
+      const natural = list.getBoundingClientRect().bottom - section.getBoundingClientRect().top + all.offsetHeight + 12;
+      const avail = stack.getBoundingClientRect().height;
+      setFit((n) => {
+        if (natural > avail + 1) {
+          ceiling.current = Math.min(ceiling.current, n - 1);
+          return Math.max(4, n - 1);
+        }
+        const extra = Math.floor((avail - natural) / rowH);
+        if (extra < 1) return n;
+        return Math.max(4, Math.min(n + extra, 14, ceiling.current));
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(stack);
+    return () => ro.disconnect();
+  });
 
   const rows = useMemo(() => {
     const source = mode === "follow" ? followed : latest.length ? latest : followed;
-    return source.filter((story) => story && !story.is_dummy && story.id > 0).slice(0, 6);
-  }, [mode, latest, followed, phone]);
+    return source.filter((story) => story && !story.is_dummy && story.id > 0).slice(0, phone ? 6 : fit);
+  }, [mode, latest, followed, phone, fit]);
 
   const groups = useMemo(() => {
     const buckets: Record<(typeof DAY_ORDER)[number], CardDTO[]> = {
@@ -41,7 +79,7 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
       : "New chapters will land here when they publish.";
 
   return (
-    <section className="hw-room-latest" data-hw-section="home.latest" aria-labelledby={titleId}>
+    <section ref={sectionRef} className="hw-room-latest" data-hw-section="home.latest" aria-labelledby={titleId}>
       <header className="hw-room-latest__head">
         <div>
           <p className="hw-room-kicker">Fresh ink</p>

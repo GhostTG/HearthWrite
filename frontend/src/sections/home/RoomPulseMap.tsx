@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties } from "react";
 import { genreColorToken } from "../../components/genreColors";
+import { GenreStageArt } from "../../components/GenreStageArt";
 import type { GenreHeatCell } from "../../lib/buildGenreHeatmap";
 import { squarify } from "./roomTreemap";
 
@@ -49,7 +50,10 @@ export function RoomPulseMap({ cells, fallbackUrl, aspect }: RoomPulseMapProps) 
             }
           >
             <a className="hw-room-pulse__hit" href={item.url || fallbackUrl}>
-              <span className="hw-room-pulse__mosaic" aria-hidden="true" />
+              <span className="hw-room-pulse__art" aria-hidden="true">
+                <GenreStageArt bucket={item.bucket} />
+              </span>
+              <span className="hw-room-pulse__scrim" aria-hidden="true" />
               <span className="hw-room-pulse__label">
                 <span className="hw-room-pulse__name">{item.name}</span>
                 <span className="hw-room-pulse__count">{storiesLabel(item.stories)}</span>

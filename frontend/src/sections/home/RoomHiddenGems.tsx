@@ -31,15 +31,15 @@ type Geom = {
 function windowGeom(phone: boolean): Geom {
   const W = phone ? 358 : 764;
   const G0 = phone ? 26 : 34;
-  const cols = phone ? 2 : 4;
-  const rows = phone ? 4 : 2;
-  const paneH = phone ? 236 : 186;
-  const RY = phone ? 104 : 118;
+  const cols = phone ? 2 : 3;
+  const rows = phone ? 4 : 3;
+  const paneH = phone ? 236 : 214;
+  const RY = phone ? 104 : 150;
   const ring = phone ? 12 : 16;
   const GW = W - 2 * G0;
   const RX = GW / 2;
   const SPR = G0 + RY;
-  const MUL = cols === 4 ? 10 : 8;
+  const MUL = phone ? 8 : 10;
   const CW = (GW - (cols - 1) * MUL) / cols;
   const GH = RY + MUL + paneH * rows + MUL * (rows - 1);
   const GB = G0 + GH;
@@ -82,10 +82,10 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
   const g = windowGeom(phone);
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/?sort_by=hidden_gem");
   const real = useMemo(
-    () => stories.filter((story) => story && !story.is_dummy && story.id > 0).slice(0, 8),
-    [stories],
+    () => stories.filter((story) => story && !story.is_dummy && story.id > 0).slice(0, g.cols * g.rows),
+    [stories, g.cols, g.rows],
   );
-  const panes = Array.from({ length: 8 }, (_, index) => real[index] ?? null);
+  const panes = Array.from({ length: g.cols * g.rows }, (_, index) => real[index] ?? null);
   const night = stars(5, phone ? 28 : 60);
   const far = stars(6, phone ? 14 : 26);
 
@@ -168,7 +168,7 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
           <h2 id={titleId} className="hw-room-title">
             Hidden Gems
           </h2>
-          <p className="hw-room-sub">Eight quiet ones, one in every pane</p>
+          <p className="hw-room-sub">{phone ? "Eight" : "Nine"} quiet ones, one in every pane</p>
         </div>
         <a className="hw-room-viewall" href={exploreUrl}>
           View all

@@ -81,7 +81,15 @@ if (!function_exists('hw_home_build_public_payload')) {
         $hidden_gem_low_data = !empty($snapshot['hidden_gem_low_data']);
         $preview_fill = hw_home_preview_fill_allowed($snapshot);
         $featured_stories = hw_home_build_featured_stories_cards(5);
-        $latest = hw_home_enrich_update_cards($recent, 9);
+        // Room Home: the Latest column runs beside Gems + Popular tags, so it can use more
+        // recent rows (same card shape; only the count changes). Flag off keeps 6/9.
+        $latest_source = $recent;
+        $latest_limit = 9;
+        if (function_exists('hw_room_ui_enabled') && hw_room_ui_enabled()) {
+            $latest_source = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('recent_ids'), 14);
+            $latest_limit = 14;
+        }
+        $latest = hw_home_enrich_update_cards($latest_source, $latest_limit);
         $followed_updates = hw_home_enrich_update_cards(is_array($followed) ? $followed : [], 9);
 
         // Always pad featured to 5 for even carousel density (presentation-only dummies).

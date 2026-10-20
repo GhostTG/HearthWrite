@@ -2448,3 +2448,86 @@ html[data-hw-room="1"] .hw-home-app--room .hw-home-app__stage::before {
     radial-gradient(28% 44rem at 32% 94rem, color-mix(in srgb, var(--hw-room-shaft-col) 6%, transparent), transparent 70%),
     radial-gradient(50% 38rem at 30% 100%, color-mix(in srgb, var(--hw-room-lamp-mid) 9%, transparent), transparent 70%);
 }
+
+/* ---- P1B-13e (pass 6): 3x3 Gems window, Latest runs beside Gems + tags,
+   Hearth Pulse tiles wear the genre stage art. ---- */
+@media (min-width: 721px) {
+  /* Latest fills the column height; View all sits on the tags' bottom line. */
+  html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-pair > .hw-home-slot--latest {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+
+  html[data-hw-room="1"] .hw-home-app--room .hw-home-slot--latest > .hw-room-latest {
+    flex: 1 1 auto;
+  }
+
+  html[data-hw-room="1"] .hw-room-latest__all {
+    margin-top: auto;
+  }
+
+  html[data-hw-room="1"] .hw-room-latest__list {
+    margin-bottom: 0.75rem;
+  }
+
+  /* Wider 3-column panes: the book can stand a little taller. */
+  html[data-hw-room="1"] .hw-room-gems__book {
+    width: 38%;
+  }
+
+  html[data-hw-room="1"] .hw-room-gems__stand {
+    width: 46%;
+  }
+}
+
+/* Pulse tiles: the genre poster scenes (GenreStageArt), tinted toward the genre
+   dye, with a bottom scrim so the label stays readable. Area still = story count. */
+html[data-hw-room="1"] .hw-room-pulse__art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-pulse__art .hw-genre-stage-art__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: transform var(--hw-pg-dur-hover, 0.2s) var(--hw-pg-ease, ease);
+}
+
+html[data-hw-room="1"] .hw-room-pulse__hit:hover .hw-genre-stage-art__svg,
+html[data-hw-room="1"] .hw-room-pulse__hit:focus-visible .hw-genre-stage-art__svg {
+  transform: scale(1.04);
+}
+
+html[data-hw-room="1"] .hw-room-pulse__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--hw-room-near) 82%, transparent) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-room-pulse-dye, var(--hw-room-glow)) 22%, transparent), color-mix(in srgb, var(--hw-room-pulse-dye, var(--hw-room-glow)) 30%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-pulse-dye, var(--hw-room-glow)) 55%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-pulse__label {
+  z-index: 2;
+}
+
+html[data-hw-room="1"] .hw-room-pulse__name {
+  text-shadow: 0 1px 10px color-mix(in srgb, var(--hw-room-near) 90%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-hw-room="1"] .hw-room-pulse__art .hw-genre-stage-art__svg {
+    transition: none;
+  }
+}
+
+html[data-hw-room="1"] .hw-room-pulse__hit::after {
+  content: none;
+}
