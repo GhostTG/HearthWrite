@@ -1,0 +1,1253 @@
+/* Room Home lower half on the desk: the r11a library wall.
+   Rendered only by the Room desk tree (HomeApp `wall`), so every rule is
+   under html[data-hw-room="1"] and .hw-room-wall / .hw-room-lower--wall.
+   Colour is --hw-room-* / --hw-spine-* / --hw-pg-* only; the --hw-wall-*
+   aliases below are colour-mixes of those tokens. */
+
+html[data-hw-room="1"] .hw-room-lower--wall {
+  --hw-wall-0: color-mix(in srgb, var(--hw-room-wood) 38%, var(--hw-room-near));
+  --hw-wall-1: color-mix(in srgb, color-mix(in srgb, var(--hw-room-wood) 70%, var(--hw-spine-9)) 62%, var(--hw-room-near));
+  --hw-wall-2: color-mix(in srgb, var(--hw-room-wood) 74%, var(--hw-spine-9));
+  --hw-wall-3: color-mix(in srgb, var(--hw-room-desk-top) 62%, var(--hw-spine-9));
+  --hw-wall-4: color-mix(in srgb, var(--hw-spine-9) 72%, var(--hw-room-wood-hi));
+  --hw-wall-brass: var(--hw-spine-2);
+  --hw-wall-brass-hi: color-mix(in srgb, var(--hw-spine-2) 50%, var(--hw-room-lamp-hi));
+  --hw-wall-brass-lo: var(--hw-spine-6);
+  --hw-wall-paper-a: var(--hw-room-paper);
+  --hw-wall-paper-b: color-mix(in srgb, var(--hw-room-paper) 76%, var(--hw-spine-8));
+  --hw-wall-ink: var(--hw-room-paper-ink);
+  --hw-wall-ink2: var(--hw-room-paper-ink2);
+  --hw-wall-kick: var(--hw-room-paper-acc);
+  --hw-wall-core: var(--hw-room-flame-4);
+  --hw-wall-lamp: var(--hw-room-lamp-mid);
+  --hw-wall-hi: var(--hw-room-lamp-hi);
+  --hw-wall-shade: color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+  --hw-wall-rail-h: clamp(54px, 3.15vw, 64px);
+  --hw-wall-side: calc(50vw - 50%);
+  --hw-wall-post: 12px;
+}
+
+/* The stage's old full-bleed glows and diamond lattice belong to the stacked layout. */
+html[data-hw-room="1"] .hw-home-app--room .hw-home-app__stage.hw-room-lower--wall::before {
+  content: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+}
+
+/* Wall body behind every level, edge to edge. */
+html[data-hw-room="1"] .hw-room-wall::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  z-index: -1;
+  background: linear-gradient(180deg, var(--hw-wall-1), var(--hw-wall-0));
+}
+
+/* ---- Crown moulding: fillet, cove, dentil bead, frieze. Starts below the hero. ---- */
+html[data-hw-room="1"] .hw-room-wall__crown {
+  position: relative;
+  height: 70px;
+  z-index: 3;
+}
+
+html[data-hw-room="1"] .hw-room-wall__crown > i {
+  position: absolute;
+  left: calc(50% - 50vw);
+  width: 100vw;
+}
+
+html[data-hw-room="1"] .hw-room-wall__crown-a {
+  top: 0;
+  height: 10px;
+  background: linear-gradient(180deg, var(--hw-wall-4), var(--hw-wall-3) 60%, var(--hw-wall-1));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-wall-hi) 22%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall__crown-b {
+  top: 10px;
+  height: 22px;
+  background: linear-gradient(180deg, var(--hw-wall-0) 0, var(--hw-wall-1) 30%, var(--hw-wall-2) 70%, var(--hw-wall-4) 96%, var(--hw-wall-3));
+  box-shadow: inset 0 6px 8px color-mix(in srgb, var(--hw-room-near) 55%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall__crown-b::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  opacity: 0.55;
+  background: repeating-linear-gradient(90deg, var(--hw-wall-brass-lo) 0 10px, var(--hw-wall-1) 10px 16px);
+}
+
+html[data-hw-room="1"] .hw-room-wall__crown-c {
+  top: 32px;
+  height: 38px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 5px, color-mix(in srgb, var(--hw-room-near) 18%, transparent) 5px 6px),
+    linear-gradient(180deg, var(--hw-wall-3), var(--hw-wall-2) 55%, var(--hw-wall-1));
+  box-shadow: 0 14px 22px color-mix(in srgb, var(--hw-room-near) 55%, transparent), inset 0 2px 0 color-mix(in srgb, var(--hw-wall-hi) 12%, transparent);
+}
+
+/* ---- Level: rail (headings), two side walls, centre bay ---- */
+html[data-hw-room="1"] .hw-room-wall__level {
+  position: relative;
+}
+
+html[data-hw-room="1"] .hw-room-wall__rail {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  height: var(--hw-wall-rail-h);
+  z-index: 2;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 7px, color-mix(in srgb, var(--hw-room-near) 14%, transparent) 7px 8px),
+    linear-gradient(180deg, var(--hw-wall-3) 0, var(--hw-wall-2) 45%, var(--hw-wall-1));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--hw-wall-hi) 20%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--hw-room-near) 70%, transparent),
+    0 10px 16px color-mix(in srgb, var(--hw-room-near) 55%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall__side {
+  position: absolute;
+  top: var(--hw-wall-rail-h);
+  bottom: 0;
+  width: var(--hw-wall-side);
+  z-index: 1;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 9px, color-mix(in srgb, var(--hw-room-near) 16%, transparent) 9px 10px, transparent 10px 23px, color-mix(in srgb, var(--hw-wall-hi) 3%, transparent) 23px 24px),
+    linear-gradient(180deg, var(--hw-wall-1), var(--hw-wall-0) 70%);
+}
+
+html[data-hw-room="1"] .hw-room-wall__side--l {
+  right: 100%;
+  background-color: var(--hw-wall-0);
+}
+
+html[data-hw-room="1"] .hw-room-wall__side--r {
+  left: 100%;
+}
+
+/* Fade toward the viewport edge so the outer wall recedes. */
+html[data-hw-room="1"] .hw-room-wall__side::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall__side--l::before {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hw-room-near) 55%, transparent), transparent 40%);
+}
+
+html[data-hw-room="1"] .hw-room-wall__side--r::before {
+  background: linear-gradient(270deg, color-mix(in srgb, var(--hw-room-near) 55%, transparent), transparent 40%);
+}
+
+/* Inner edge where the side wall meets the shelving. */
+html[data-hw-room="1"] .hw-room-wall__side::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  z-index: 4;
+  background: linear-gradient(90deg, var(--hw-wall-0), var(--hw-wall-2) 45%, var(--hw-wall-1));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--hw-room-near) 70%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall__side--l::after { right: 0; }
+html[data-hw-room="1"] .hw-room-wall__side--r::after { left: 0; }
+
+html[data-hw-room="1"] .hw-room-wall__panel {
+  position: absolute;
+  z-index: 1;
+  border-radius: 2px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--hw-wall-3) 22%, transparent),
+    color-mix(in srgb, var(--hw-wall-1) 10%, transparent) 50%,
+    color-mix(in srgb, var(--hw-wall-0) 25%, transparent));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--hw-room-near) 55%, transparent),
+    0 0 0 5px color-mix(in srgb, var(--hw-wall-2) 55%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--hw-room-near) 45%, transparent),
+    inset 2px 2px 0 color-mix(in srgb, var(--hw-wall-hi) 7%, transparent),
+    inset -2px -2px 0 color-mix(in srgb, var(--hw-room-near) 45%, transparent),
+    inset 0 0 40px color-mix(in srgb, var(--hw-room-near) 35%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall__panel::before {
+  content: "";
+  position: absolute;
+  inset: 18px;
+  border-radius: 1px;
+  box-shadow:
+    inset 1px 1px 0 color-mix(in srgb, var(--hw-room-near) 50%, transparent),
+    inset -1px -1px 0 color-mix(in srgb, var(--hw-wall-hi) 6%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall__dado {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12px;
+  z-index: 2;
+  background: linear-gradient(180deg, var(--hw-wall-3), var(--hw-wall-2) 45%, var(--hw-wall-1));
+  box-shadow: 0 5px 8px color-mix(in srgb, var(--hw-room-near) 50%, transparent), inset 0 1px 0 color-mix(in srgb, var(--hw-wall-hi) 16%, transparent);
+}
+
+/* Features: dim, never mirrored (see RoomWall LEVELS). */
+html[data-hw-room="1"] .hw-room-wall__fx {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  opacity: 0.8;
+  filter: saturate(0.8) brightness(0.82);
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall__fx.is-paper {
+  filter: saturate(0.75) brightness(0.66);
+}
+
+html[data-hw-room="1"] .hw-room-wall__fx-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+html[data-hw-room="1"] .hw-room-wall__fx-svg--framed {
+  filter: drop-shadow(0 8px 9px color-mix(in srgb, var(--hw-room-near) 60%, transparent));
+}
+
+/* ---- Bay and compartments ---- */
+html[data-hw-room="1"] .hw-room-wall__bay {
+  position: relative;
+  z-index: 3;
+}
+
+html[data-hw-room="1"] .hw-room-wall__cmp {
+  position: relative;
+  isolation: isolate;
+  padding: 0 clamp(18px, 1.4vw, 28px);
+}
+
+/* Recessed back of the compartment with a soft light from the top. */
+html[data-hw-room="1"] .hw-room-wall__cmp::before {
+  content: "";
+  position: absolute;
+  top: var(--hw-wall-rail-h);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  background:
+    radial-gradient(46% 62% at 50% 0%, color-mix(in srgb, var(--hw-wall-lamp) 13%, transparent), color-mix(in srgb, var(--hw-wall-lamp) 4%, transparent) 50%, transparent 78%),
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-wall-0) 88%, var(--hw-room-back)), var(--hw-wall-0));
+  box-shadow:
+    inset 0 18px 22px color-mix(in srgb, var(--hw-room-near) 70%, transparent),
+    inset 10px 0 18px color-mix(in srgb, var(--hw-room-near) 45%, transparent),
+    inset -10px 0 18px color-mix(in srgb, var(--hw-room-near) 45%, transparent);
+}
+
+/* Long brass picture light under the rail. */
+html[data-hw-room="1"] .hw-room-wall__plight {
+  position: absolute;
+  top: calc(var(--hw-wall-rail-h) + 8px);
+  left: 50%;
+  width: min(54%, 660px);
+  height: 9px;
+  z-index: 6;
+  transform: translateX(-50%);
+  border-radius: 5px;
+  background: linear-gradient(180deg, var(--hw-wall-brass-hi), var(--hw-wall-brass) 45%, var(--hw-wall-brass-lo));
+  box-shadow: 0 3px 5px var(--hw-wall-shade), 0 6px 0 -3px color-mix(in srgb, var(--hw-wall-hi) 85%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall__plight::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 2%;
+  right: 2%;
+  height: 210px;
+  pointer-events: none;
+  clip-path: polygon(0 0, 100% 0, 112% 100%, -12% 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hw-wall-lamp) 22%, transparent), color-mix(in srgb, var(--hw-wall-lamp) 6%, transparent) 55%, transparent);
+  mix-blend-mode: screen;
+}
+
+/* Small hanging dome lamp (Latest, tags). */
+html[data-hw-room="1"] .hw-room-wall__pendant {
+  position: absolute;
+  top: var(--hw-wall-rail-h);
+  left: 50%;
+  width: 2px;
+  height: 18px;
+  z-index: 6;
+  transform: translateX(-50%);
+  background: var(--hw-wall-brass-lo);
+}
+
+html[data-hw-room="1"] .hw-room-wall__pendant b {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 34px;
+  height: 14px;
+  transform: translateX(-50%);
+  border-radius: 34px 34px 3px 3px;
+  background: linear-gradient(180deg, var(--hw-wall-brass), var(--hw-wall-brass-lo));
+  box-shadow: 0 10px 0 -5px var(--hw-wall-core), 0 14px 26px 8px color-mix(in srgb, var(--hw-wall-lamp) 28%, transparent);
+}
+
+/* Posts between compartments of one level (no frames around ads). */
+html[data-hw-room="1"] .hw-room-wall__pair {
+  display: grid;
+  gap: var(--hw-wall-post);
+  align-items: stretch;
+}
+
+html[data-hw-room="1"] .hw-room-wall__pair > .hw-room-wall__cmp + .hw-room-wall__cmp::after {
+  content: "";
+  position: absolute;
+  top: var(--hw-wall-rail-h);
+  bottom: 0;
+  left: calc(-1 * var(--hw-wall-post));
+  width: var(--hw-wall-post);
+  z-index: 7;
+  background: linear-gradient(90deg, var(--hw-wall-1), var(--hw-wall-3) 45%, var(--hw-wall-1));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--hw-room-near) 65%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall__pair--latest {
+  grid-template-columns: minmax(0, 624fr) minmax(0, 564fr);
+}
+
+html[data-hw-room="1"] .hw-room-wall__pair--pulse {
+  grid-template-columns: minmax(0, 760fr) minmax(0, 428fr);
+}
+
+/* ---- Section headings sit on the rail ---- */
+html[data-hw-room="1"] .hw-room-wall :is(.hw-room-popular__head, .hw-room-latest__head, .hw-room-gems__head, .hw-room-classics__head, .hw-room-pulse__head, .hw-popular-tags__header, .hw-room-ledge__head) {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: var(--hw-wall-rail-h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+html[data-hw-room="1"] .hw-room-wall :is(.hw-room-popular__head, .hw-room-latest__head, .hw-room-gems__head, .hw-room-classics__head, .hw-room-pulse__head, .hw-room-ledge__head) > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 0.85rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-kicker {
+  margin: 0;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-title,
+html[data-hw-room="1"] .hw-room-wall .hw-popular-tags__title {
+  margin: 0;
+  font-family: var(--hw-pg-font-display);
+  font-size: clamp(1.3rem, 1.32vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-sub {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(0.82rem, 0.8vw, 0.95rem);
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-room-wall :is(.hw-room-popular__tools, .hw-room-latest__tools, .hw-room-classics__tools, .hw-room-ledge__tools) {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: nowrap;
+}
+
+html[data-hw-room="1"] .hw-room-wall :is(.hw-room-popular__genres, .hw-room-latest__switch, .hw-room-classics__chips, .hw-room-ledge__sorts) {
+  display: flex;
+  gap: 0.15rem;
+  flex-wrap: nowrap;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-chip {
+  padding: 0.32rem 0.55rem;
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  color: var(--hw-pg-faint);
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-chip.is-on {
+  color: var(--hw-room-ink);
+  background: color-mix(in srgb, var(--hw-room-near) 62%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-wall-hi) 12%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-viewall,
+html[data-hw-room="1"] .hw-room-wall .hw-popular-tags__all {
+  padding: 0.3rem 0;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--hw-room-glow);
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-viewall:hover,
+html[data-hw-room="1"] .hw-room-wall .hw-popular-tags__all:hover {
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-viewall::after {
+  content: "\2192";
+  margin-left: 0.45em;
+  font-size: 1.15em;
+  letter-spacing: 0;
+}
+
+/* ---- Popular: face-out covers under a picture light, its own level ---- */
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular {
+  --pop-w: clamp(88px, 5.9vw, 122px);
+  --pop-gap: clamp(18px, 1.6vw, 34px);
+  margin: 0;
+  padding-bottom: 30px;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular__stage {
+  padding-top: 46px;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular__scroll {
+  overflow: visible;
+}
+
+html[data-hw-room="1"] .hw-room-wall :is(.hw-room-popular__row, .hw-room-popular__ranks) {
+  justify-content: center;
+  gap: var(--pop-gap);
+  padding: 0;
+}
+
+html[data-hw-room="1"] .hw-room-wall :is(.hw-room-popular__item, .hw-room-popular__rank) {
+  flex: 0 0 var(--pop-w);
+  width: var(--pop-w);
+  max-width: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular__item .hw-story-book {
+  filter: drop-shadow(0 10px 10px color-mix(in srgb, var(--hw-room-near) 60%, transparent));
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular__plank {
+  height: 12px;
+  margin: 0 4px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--hw-wall-4), var(--hw-wall-3) 30%, var(--hw-wall-1));
+  box-shadow: 0 10px 16px color-mix(in srgb, var(--hw-room-near) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--hw-wall-hi) 35%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular__ranks {
+  margin-top: 16px;
+  align-items: flex-start;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular__rank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.18rem;
+  margin: 0;
+  text-align: center;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular__num {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular__name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: var(--hw-pg-font-display);
+  font-size: clamp(0.84rem, 0.78vw, 0.98rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0;
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular__reads {
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-pg-ghost);
+}
+
+/* Hover card hangs under the titles. */
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular__card {
+  top: calc(100% + 5.6rem);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-popular__cord {
+  display: none;
+}
+
+/* The Popular hover card hangs over the next level. */
+html[data-hw-room="1"] .hw-room-wall__level--popular {
+  z-index: 6;
+}
+
+/* ---- Latest: two columns of paper slips under a pendant ---- */
+html[data-hw-room="1"] .hw-room-wall .hw-home-slot--latest,
+html[data-hw-room="1"] .hw-room-wall .hw-home-slot--gems,
+html[data-hw-room="1"] .hw-room-wall .hw-home-slot--tags,
+html[data-hw-room="1"] .hw-room-wall .hw-home-slot--spine {
+  overflow: visible;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-home-slot--spine {
+  padding: 0 clamp(18px, 1.4vw, 28px);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-home-slot--latest {
+  padding: 0 clamp(16px, 1.25vw, 24px) 26px;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__list {
+  flex: 1 1 auto;
+  margin: 0;
+  padding-top: 54px;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__list {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__list > div {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__list ul {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: clamp(10px, 0.75vw, 14px) clamp(10px, 0.75vw, 14px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(26px, 1.75vw, 34px) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.7rem;
+  min-height: 0;
+  margin: 0;
+  align-content: center;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--hw-wall-paper-a), var(--hw-wall-paper-b));
+  box-shadow: 0 6px 10px color-mix(in srgb, var(--hw-room-near) 55%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--hw-wall-ink2) 22%, transparent);
+  transform: rotate(var(--slip-r, 0deg));
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__item:nth-child(4n + 1) { --slip-r: -0.5deg; }
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__item:nth-child(4n + 2) { --slip-r: 0.3deg; }
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__item:nth-child(4n + 3) { --slip-r: 0.4deg; }
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__item:nth-child(4n) { --slip-r: -0.3deg; }
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--hw-room-near) 40%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__copy {
+  min-width: 0;
+  padding-right: 2.6rem;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__story {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--hw-pg-font-display);
+  font-size: clamp(0.84rem, 0.74vw, 0.95rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--hw-wall-ink);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__chapter {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--hw-pg-font-display);
+  font-style: italic;
+  font-size: clamp(0.76rem, 0.66vw, 0.86rem);
+  color: var(--hw-wall-kick);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__meta {
+  display: block;
+  margin-top: 0.15rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.54rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hw-wall-ink2);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__meta b {
+  margin: 0 0.3em;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest__item .hw-room-read {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  padding: 0.16rem 0.45rem;
+  font-size: 0.48rem;
+  color: var(--hw-pg-on-accent);
+  background: var(--hw-pg-accent);
+  box-shadow: none;
+}
+
+/* ---- Hidden Gems: the moon window; covers lead, title under each ---- */
+html[data-hw-room="1"] .hw-room-wall .hw-home-slot--gems {
+  padding: 0 clamp(14px, 1.1vw, 22px) 22px;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems__window {
+  margin-top: 6px;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems__pane {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 0 2.2cqi;
+}
+
+/* No reader line or Read pill: the cover grows into the room it left (title kept). */
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems--covers .hw-room-gems__book {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  width: 50%;
+  max-width: none;
+  margin: 0 auto;
+  transform: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems--covers .hw-room-gems__stand {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  width: 60%;
+  height: 0.6cqi;
+  min-height: 3px;
+  margin: 0 auto 0.8cqi;
+  transform: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems--covers .hw-room-gems__cap {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: calc(100% - 0.6rem);
+  padding: 0.22rem 0.25rem;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-gems--covers .hw-room-gems__name {
+  display: block;
+  height: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: clamp(0.72rem, 2cqi, 0.95rem);
+  line-height: 1.2;
+}
+
+/* ---- Hearth Pulse: gilt frame under a picture light ---- */
+html[data-hw-room="1"] .hw-room-wall .hw-room-pulse-section--wall {
+  margin: 0;
+  padding-bottom: 34px;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-pulse--gilt {
+  width: min(100%, 684px);
+  margin: 40px auto 0;
+  padding: 12px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--hw-wall-brass-hi), var(--hw-wall-brass) 30%, var(--hw-wall-brass-lo) 70%, var(--hw-wall-brass));
+  box-shadow:
+    0 18px 30px color-mix(in srgb, var(--hw-room-near) 65%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 50%, transparent),
+    inset 0 0 0 5px color-mix(in srgb, var(--hw-wall-1) 80%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-pulse--gilt::before {
+  content: none;
+}
+
+/* ---- Popular tags: drawer fronts with paper label cards ---- */
+html[data-hw-room="1"] .hw-room-wall .hw-home-slot--tags {
+  padding: 0 clamp(14px, 1.1vw, 22px) 30px;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-tags--drawers {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-popular-tags__header {
+  justify-content: flex-start;
+  align-items: center;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-popular-tags__header .hw-popular-tags__all {
+  margin-left: auto;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-tags--drawers .hw-popular-tags__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 56px 0 0;
+  overflow: visible;
+  list-style: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-tags--drawers .hw-popular-tags__list > li {
+  display: block;
+  margin: 0;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-tags--drawers .hw-popular-tags__chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: clamp(40px, 2.7vw, 50px);
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 2px;
+  text-decoration: none;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 6px, color-mix(in srgb, var(--hw-room-near) 14%, transparent) 6px 7px),
+    linear-gradient(180deg, var(--hw-wall-3), var(--hw-wall-2) 55%, var(--hw-wall-1));
+  box-shadow:
+    0 4px 8px color-mix(in srgb, var(--hw-room-near) 55%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--hw-wall-hi) 18%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--hw-room-near) 55%, transparent);
+  transition: transform var(--hw-pg-dur-hover) var(--hw-pg-ease);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-tags--drawers .hw-popular-tags__chip:hover,
+html[data-hw-room="1"] .hw-room-wall .hw-room-tags--drawers .hw-popular-tags__chip:focus-visible {
+  transform: translateY(2px);
+}
+
+/* Brass pull under the label. */
+html[data-hw-room="1"] .hw-room-wall .hw-room-tags--drawers .hw-popular-tags__chip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 22px;
+  height: 3px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--hw-wall-brass-hi), var(--hw-wall-brass-lo));
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-tags--drawers .hw-popular-tags__chip::before {
+  content: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-tags--drawers .hw-popular-tags__name {
+  max-width: 70%;
+  margin-top: -5px;
+  line-height: 1.25;
+  padding: 0.2rem 0.3rem 0.2rem 0.55rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-radius: 1px 0 0 1px;
+  font-family: var(--hw-pg-font-display);
+  font-size: clamp(0.72rem, 0.66vw, 0.84rem);
+  font-weight: 600;
+  color: var(--hw-wall-ink);
+  background: linear-gradient(180deg, var(--hw-wall-paper-a), var(--hw-wall-paper-b));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hw-wall-brass) 70%, transparent), 0 1px 2px var(--hw-wall-shade);
+}
+
+/* The count sits on the same paper label, after the name. */
+html[data-hw-room="1"] .hw-room-wall .hw-room-tags--drawers .hw-popular-tags__count {
+  align-self: center;
+  margin: -5px 0 0 -0.35rem;
+  padding: 0 0.55rem 0 0.25rem;
+  border-radius: 0 1px 1px 0;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.56rem;
+  font-weight: 700;
+  line-height: calc(clamp(0.72rem, 0.66vw, 0.84rem) * 1.25 + 0.4rem);
+  color: var(--hw-wall-kick);
+  background: linear-gradient(180deg, var(--hw-wall-paper-a), var(--hw-wall-paper-b));
+  box-shadow: 1px 0 0 0 color-mix(in srgb, var(--hw-wall-brass) 70%, transparent), 0 1px 0 0 color-mix(in srgb, var(--hw-wall-brass) 70%, transparent), 0 -1px 0 0 color-mix(in srgb, var(--hw-wall-brass) 70%, transparent);
+}
+
+/* ---- Classics: a level of the wall (no case), plaque + light + one row ---- */
+html[data-hw-room="1"] .hw-room-wall .hw-room-classics {
+  container-type: inline-size;
+  margin: 0;
+  padding-bottom: 26px;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-classics__case--wall {
+  --cl-book: clamp(84px, 8cqi, 104px);
+  padding: 72px 6px 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-classics__case--wall::before,
+html[data-hw-room="1"] .hw-room-wall .hw-room-classics__case--wall::after {
+  content: none;
+}
+
+/* The plaque hangs under the rail; the picture light sits below it. */
+html[data-hw-room="1"] .hw-room-wall__level--classics .hw-room-wall__plight {
+  top: calc(var(--hw-wall-rail-h) + 50px);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-classics__plaque--wall {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 8;
+  transform: translateX(-50%);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-classics__case--wall .hw-room-classics__bay {
+  height: calc(var(--cl-book) * 1.5 + 34px);
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-classics__case--wall .hw-room-classics__wash {
+  display: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-classics__case--wall .hw-room-classics__shelf {
+  height: 14px;
+  margin: 0 -6px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--hw-wall-4), var(--hw-wall-3) 30%, var(--hw-wall-1));
+  box-shadow: 0 10px 16px color-mix(in srgb, var(--hw-room-near) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--hw-wall-hi) 35%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-classics__case--wall .hw-room-classics__plinth {
+  height: auto;
+  margin: 0;
+  padding: 14px 24px 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* ---- Story shelf: one row, lit shelf edge ---- */
+html[data-hw-room="1"] .hw-room-wall .hw-story-spine-shelf--wall {
+  margin: 0;
+  padding: 0 0 22px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-room-wall .hw-room-ledge {
+  position: relative;
+  padding-top: 52px;
+}
+
+html[data-hw-room="1"] .hw-room-ledge__host {
+  position: relative;
+  height: var(--ledge-h);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__row {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+html[data-hw-room="1"] .hw-room-ledge__glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 54px;
+  height: 80px;
+  z-index: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--hw-wall-lamp) 20%, transparent), color-mix(in srgb, var(--hw-wall-lamp) 5%, transparent) 45%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__spine {
+  --w: calc(36px * var(--ledge-s));
+  position: absolute;
+  bottom: 0;
+  z-index: 2;
+  width: var(--w);
+  height: var(--ledge-h);
+  padding: 0;
+  border: 0;
+  border-radius: 2px 2px 1px 1px;
+  cursor: pointer;
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--hw-room-near) 50%, transparent),
+      color-mix(in srgb, var(--hw-room-paper) 5%, transparent) 20%,
+      color-mix(in srgb, var(--hw-room-paper) 17%, transparent) 40%,
+      color-mix(in srgb, var(--hw-room-near) 4%, transparent) 62%,
+      color-mix(in srgb, var(--hw-room-near) 55%, transparent)),
+    var(--c);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--hw-room-paper) 22%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--hw-room-near) 65%, transparent),
+    3px 0 6px color-mix(in srgb, var(--hw-room-near) 45%, transparent);
+  transition: translate var(--hw-pg-dur-hover) var(--hw-pg-ease), filter var(--hw-pg-dur-hover) var(--hw-pg-ease);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__spine:hover,
+html[data-hw-room="1"] .hw-room-ledge__spine:focus-visible {
+  translate: 0 -8px;
+  filter: brightness(1.12);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__spine i {
+  position: absolute;
+  display: block;
+}
+
+html[data-hw-room="1"] .hw-room-ledge__spine .rb {
+  left: 0;
+  right: 0;
+  height: 7px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hw-room-paper) 22%, transparent), color-mix(in srgb, var(--hw-room-near) 5%, transparent) 45%, color-mix(in srgb, var(--hw-room-near) 45%, transparent));
+  box-shadow: 0 1px 1px color-mix(in srgb, var(--hw-room-near) 40%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__spine .gr {
+  left: 3px;
+  right: 3px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--hw-wall-brass-lo), var(--hw-wall-brass-hi), var(--hw-wall-brass));
+}
+
+html[data-hw-room="1"] .hw-room-ledge__spine .lb {
+  left: 4px;
+  right: 4px;
+  height: 13%;
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--hw-wall-paper-a), var(--hw-wall-paper-b));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-wall-ink2) 35%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__spine .cb {
+  left: 0;
+  right: 0;
+  background: color-mix(in srgb, var(--hw-room-near) 38%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-room-paper) 12%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__spine .dm {
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  transform: rotate(45deg);
+  background: var(--hw-wall-brass);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__spine .tl {
+  position: absolute;
+  left: 50%;
+  top: var(--ty, 50%);
+  width: calc(var(--ledge-h) - 70px * var(--ledge-s));
+  overflow: hidden;
+  transform: translate(-50%, -50%) rotate(90deg);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-family: var(--hw-pg-font-display);
+  font-size: var(--fs, 11px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--hw-room-paper) 92%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__spine .tl.g {
+  font-style: italic;
+  color: var(--hw-wall-brass-hi);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__flat {
+  position: absolute;
+  z-index: 2;
+  height: calc(28px * var(--ledge-s));
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-room-paper) 18%, transparent), color-mix(in srgb, var(--hw-room-near) 5%, transparent) 40%, color-mix(in srgb, var(--hw-room-near) 50%, transparent)),
+    var(--c);
+  box-shadow:
+    0 0 0 0.5px color-mix(in srgb, var(--hw-room-near) 65%, transparent),
+    0 3px 5px color-mix(in srgb, var(--hw-room-near) 50%, transparent),
+    inset 2px 0 0 color-mix(in srgb, var(--hw-room-paper) 12%, transparent);
+  transition: filter var(--hw-pg-dur-hover) var(--hw-pg-ease);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__flat:hover,
+html[data-hw-room="1"] .hw-room-ledge__flat:focus-visible {
+  filter: brightness(1.15);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__flat::before,
+html[data-hw-room="1"] .hw-room-ledge__flat::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  background: linear-gradient(180deg, var(--hw-wall-brass-hi), var(--hw-wall-brass-lo));
+}
+
+html[data-hw-room="1"] .hw-room-ledge__flat::before { left: 12px; }
+html[data-hw-room="1"] .hw-room-ledge__flat::after { right: 12px; }
+
+html[data-hw-room="1"] .hw-room-ledge__flat span {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 50%;
+  overflow: hidden;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-family: var(--hw-pg-font-display);
+  font-size: calc(10.5px * var(--ledge-s));
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: color-mix(in srgb, var(--hw-room-paper) 92%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__bookend {
+  position: absolute;
+  bottom: 0;
+  z-index: 3;
+  width: calc(30px * var(--ledge-s));
+  pointer-events: none;
+  filter: drop-shadow(2px 4px 4px color-mix(in srgb, var(--hw-room-near) 60%, transparent));
+}
+
+html[data-hw-room="1"] .hw-room-ledge__candle {
+  position: absolute;
+  z-index: 3;
+  width: calc(30px * var(--ledge-s));
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-room-ledge__bookend-svg,
+html[data-hw-room="1"] .hw-room-ledge__candle-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+html[data-hw-room="1"] .hw-room-ledge__flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hw-room-ledge-flicker 2.6s ease-in-out infinite;
+}
+
+@keyframes hw-room-ledge-flicker {
+  0%, 100% { transform: scale(1, 1); }
+  40% { transform: scale(0.92, 1.08); }
+  70% { transform: scale(1.04, 0.95); }
+}
+
+/* Shelf board with a lit front edge. */
+html[data-hw-room="1"] .hw-room-ledge__plank {
+  position: relative;
+  z-index: 4;
+  height: 22px;
+  margin: 0 calc(-1 * clamp(18px, 1.4vw, 28px));
+  background:
+    repeating-linear-gradient(90deg, transparent 0 5px, color-mix(in srgb, var(--hw-room-near) 18%, transparent) 5px 6px),
+    linear-gradient(180deg, var(--hw-wall-4), var(--hw-wall-3) 30%, var(--hw-wall-1));
+  box-shadow: 0 10px 16px color-mix(in srgb, var(--hw-room-near) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--hw-wall-hi) 35%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__plank::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--hw-wall-core) 85%, transparent) 8%, var(--hw-wall-core) 50%, color-mix(in srgb, var(--hw-wall-core) 85%, transparent) 92%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hw-pg-ghost);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__arrows {
+  display: flex;
+  gap: 0.3rem;
+}
+
+html[data-hw-room="1"] .hw-room-ledge__arrows button {
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.95rem;
+  color: var(--hw-room-ink2);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+}
+
+html[data-hw-room="1"] .hw-room-ledge__arrows button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---- Wall base: skirting the hearth stands in front of ---- */
+html[data-hw-room="1"] .hw-room-wall__base {
+  position: relative;
+  height: 26px;
+}
+
+html[data-hw-room="1"] .hw-room-wall__base::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 7px, color-mix(in srgb, var(--hw-room-near) 14%, transparent) 7px 8px),
+    linear-gradient(180deg, var(--hw-wall-3), var(--hw-wall-2) 50%, var(--hw-wall-1));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-wall-hi) 18%, transparent), 0 16px 28px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-lower--wall .hw-room-hearth {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 4rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-hw-room="1"] .hw-room-ledge__flame {
+    animation: none;
+  }
+
+  html[data-hw-room="1"] .hw-room-ledge__spine,
+  html[data-hw-room="1"] .hw-room-wall .hw-room-tags--drawers .hw-popular-tags__chip {
+    transition: none;
+  }
+}

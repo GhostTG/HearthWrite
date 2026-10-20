@@ -4,6 +4,10 @@ import type { CardDTO } from "../../types/card";
 import { usePhone } from "../../phone";
 import { RoomTitleCover } from "./RoomTitleCover";
 import { decodeTitle, updateDayBucket } from "./roomFormat";
+import { useRoomWall } from "./roomWallContext";
+
+/* Wall: two columns of six paper slips beside the Gems window. */
+const WALL_ROWS = 12;
 
 type RoomLatestUpdatesProps = {
   latest: CardDTO[];
@@ -18,13 +22,14 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
   const titleId = useId();
   const [mode, setMode] = useState<LatestMode>("all");
   const phone = usePhone();
+  const wall = useRoomWall();
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/");
   /* Desk: as many rows as fit beside Gems + Popular tags, so both columns end together. */
   const [fit, setFit] = useState(6);
   const ceiling = useRef(99);
   const sectionRef = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (phone) return undefined;
+    if (phone || wall) return undefined;
     const section = sectionRef.current;
     const stack = section?.closest(".hw-home-mid-pair")?.querySelector<HTMLElement>(".hw-home-mid-stack");
     if (!section || !stack) return undefined;
@@ -60,18 +65,20 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
 
   const rows = useMemo(() => {
     const source = mode === "follow" ? followed : latest.length ? latest : followed;
-    return source.filter((story) => story && !story.is_dummy && story.id > 0).slice(0, phone ? 6 : fit);
-  }, [mode, latest, followed, phone, fit]);
+    return source.filter((story) => story && !story.is_dummy && story.id > 0).slice(0, phone ? 6 : wall ? WALL_ROWS : fit);
+  }, [mode, latest, followed, phone, wall, fit]);
 
   const groups = useMemo(() => {
+    /* Wall: one run of slips, newest first; the slip carries its own date line. */
+    if (wall) return rows.length ? [{ day: "", rows }] : [];
     const buckets: Record<(typeof DAY_ORDER)[number], CardDTO[]> = {
       Today: [],
       Yesterday: [],
       Earlier: [],
     };
     for (const story of rows) buckets[updateDayBucket(story.updated_label)].push(story);
-    return DAY_ORDER.filter((day) => buckets[day].length > 0).map((day) => ({ day, rows: buckets[day] }));
-  }, [rows]);
+    return DAY_ORDER.filter((day) => buckets[day].length > 0).map((day) => ({ day: day as string, rows: buckets[day] }));
+  }, [rows, wall]);
 
   const emptyCopy =
     mode === "follow"
@@ -86,7 +93,7 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
           <h2 id={titleId} className="hw-room-title">
             Latest updates
           </h2>
-          <p className="hw-room-sub">Newest chapters first</p>
+          {wall ? null : <p className="hw-room-sub">Newest chapters first</p>}
         </div>
         <div className="hw-room-latest__tools">
           <div className="hw-room-latest__switch" role="group" aria-label="Update source">
@@ -111,6 +118,10 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
             <a className="hw-room-viewall" href={exploreUrl}>
               All
             </a>
+          ) : wall ? (
+            <a className="hw-room-viewall hw-room-viewall--arrow" href={exploreUrl}>
+              All updates
+            </a>
           ) : null}
         </div>
       </header>
@@ -120,8 +131,8 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
       ) : (
         <div className="hw-room-latest__list">
           {groups.map((group) => (
-            <div key={group.day}>
-              <p className="hw-room-latest__day">{group.day}</p>
+            <div key={group.day || "all"}>
+              {group.day ? <p className="hw-room-latest__day">{group.day}</p> : null}
               <ul>
                 {group.rows.map((story) => {
                   const href = story.chapter_url || story.url;
@@ -157,7 +168,7 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
           ))}
         </div>
       )}
-      {phone ? null : (
+      {phone || wall ? null : (
         <a className="hw-room-viewall hw-room-latest__all" href={exploreUrl}>
           View all
         </a>

@@ -1875,6 +1875,17 @@ html[data-hw-room="1"] .hw-room-titlecover__title {
     height: 2.3em;
   }
 
+  /* No reader line or Read pill on Gems: the cover takes the space (2:3 kept). */
+  html[data-hw-room="1"] .hw-room-gems--covers .hw-room-gems__book {
+    width: 66%;
+    max-width: 7.4rem;
+  }
+
+  html[data-hw-room="1"] .hw-room-gems--covers .hw-room-gems__stand {
+    width: 72%;
+    max-width: 8rem;
+  }
+
   html[data-hw-room="1"] .hw-room-classics {
     margin-bottom: 3.5rem;
   }
@@ -1977,99 +1988,8 @@ html[data-hw-room="1"] .hw-home-app--room.hw-stage--ad-aware {
   --hw-ad-rail: 64px;
 }
 
-@media (min-width: 721px) {
-  html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-pair {
-    margin-bottom: 4rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__head,
-  html[data-hw-room="1"] .hw-room-latest__head {
-    margin-bottom: 1rem;
-  }
-
-  /* No empty light band under the sill; the sill closes the window. */
-  html[data-hw-room="1"] .hw-room-gems__spill {
-    display: none;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__pane {
-    padding-top: 0.5rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__book {
-    width: 38%;
-    max-width: 3.7rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__stand {
-    width: 44%;
-    max-width: 4.2rem;
-    height: 0.28rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__cap {
-    bottom: 0.35rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__name {
-    height: auto;
-    font-size: 0.74rem;
-    line-height: 1.2;
-    -webkit-line-clamp: 1;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    display: block;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__ln {
-    gap: 0.35rem;
-    margin-top: 0.2rem;
-    font-size: 0.56rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__ln .hw-room-read--xs {
-    min-height: 0;
-    padding: 0.18rem 0.5rem;
-    font-size: 0.5rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-tags {
-    margin-top: 1.75rem;
-  }
-
-  /* Latest: compact rows (about 7 visible), View all at the foot. */
-  html[data-hw-room="1"] .hw-room-latest__item {
-    grid-template-columns: 2rem minmax(0, 1fr) auto;
-    gap: 0.7rem;
-    padding: 0.4rem 0;
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__thumb {
-    width: 2rem;
-    height: 2.9rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__story {
-    font-size: 0.92rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__chapter {
-    font-size: 0.82rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__meta {
-    margin-top: 0.1rem;
-    font-size: 0.56rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__day {
-    margin: 0.4rem 0 0.1rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__all {
-    margin-top: 0.6rem;
-  }
-}
+/* P1B-13c desktop sizing for the stacked Gems + Latest layout was replaced by the
+   r11a wall (room-wall.css). */
 
 /* Popular tags take their own height under the window (the slot was fixed and
    the list spilled into the Classics heading at 1366 and 1440). */
@@ -2099,158 +2019,6 @@ html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-stack > .hw-home-slot--ta
   html[data-hw-room="1"] .hw-home-app--room .hw-home-app__stage.hw-stage--ad-aware {
     --hw-room-gutter: clamp(1rem, calc(25vw - 204px), 25rem);
     --hw-stage-usable: min(100%, calc(100vw - 2 * var(--hw-room-gutter)), clamp(1128px, calc(62.5vw + 48px), 1328px));
-  }
-
-  /* Gems + Latest: the window column leads, Latest is narrower with fuller rows. */
-  html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-pair {
-    grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
-    gap: clamp(2rem, 3.2vw, 3.5rem);
-    margin-bottom: 3.5rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__frame {
-    container-type: inline-size;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__svg {
-    overflow: visible;
-  }
-
-  /* The sill is part of the window SVG now; the loose HTML ledge goes. */
-  html[data-hw-room="1"] .hw-room-gems__sill,
-  html[data-hw-room="1"] .hw-room-gems__spill {
-    display: none;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__pane {
-    padding-top: 1.8cqi;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__book {
-    width: 41%;
-    max-width: none;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__stand {
-    width: 49%;
-    max-width: none;
-    height: 0.6cqi;
-    min-height: 3px;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__cap {
-    left: 0.3rem;
-    right: 0.3rem;
-    bottom: 1.1cqi;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__name {
-    font-size: clamp(0.74rem, 1.85cqi, 1rem);
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__ln {
-    gap: 0.4rem;
-    margin-top: 0.5cqi;
-    font-size: clamp(0.58rem, 1.3cqi, 0.72rem);
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__ln .hw-room-read--xs {
-    padding: 0.2rem 0.6rem;
-    font-size: clamp(0.52rem, 1.15cqi, 0.64rem);
-  }
-
-  /* Latest rows sized to the column: real thumbs, readable title lines. */
-  html[data-hw-room="1"] .hw-room-latest__item {
-    grid-template-columns: clamp(2.4rem, 2.25vw, 2.9rem) minmax(0, 1fr) auto;
-    gap: clamp(0.8rem, 1vw, 1.1rem);
-    padding: clamp(0.45rem, 0.45vw, 0.6rem) 0;
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__thumb {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 2 / 3;
-    box-shadow: 0 0.3rem 0.5rem color-mix(in srgb, var(--hw-room-near) 55%, transparent);
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__story {
-    font-size: clamp(1rem, 1.05vw, 1.2rem);
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__chapter {
-    font-size: clamp(0.86rem, 0.9vw, 1rem);
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__meta {
-    margin-top: 0.2rem;
-    font-size: clamp(0.58rem, 0.62vw, 0.68rem);
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__day {
-    margin: 0.6rem 0 0.15rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-tags {
-    margin-top: 2rem;
-  }
-
-  /* Classics: same bookcase, sized to the column. */
-  html[data-hw-room="1"] .hw-home-app--room .hw-room-classics {
-    container-type: inline-size;
-    margin-top: 2.5rem;
-    margin-bottom: 4.5rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-classics__case {
-    --cl-book: clamp(74px, 7cqi, 92px);
-  }
-
-  html[data-hw-room="1"] .hw-room-classics__bay,
-  html[data-hw-room="1"] .hw-room-classics__wash {
-    height: calc(var(--cl-book) * 1.5 + 62px);
-  }
-
-  html[data-hw-room="1"] .hw-room-classics__light {
-    top: 40px;
-    width: min(760px, calc(100% - 80px));
-  }
-
-  /* Popular: covers grow a little past 1440; brackets sit under the plank
-     with the rank line below them, so nothing crosses text. */
-  html[data-hw-room="1"] .hw-room-popular__item {
-    max-width: clamp(6.5rem, 6vw, 7.5rem);
-  }
-
-  html[data-hw-room="1"] .hw-room-popular__bracket {
-    top: 100%;
-    width: 1.05rem;
-    height: 1.15rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-popular__bracket--a { left: 1.2%; }
-  html[data-hw-room="1"] .hw-room-popular__bracket--b { left: 49.5%; }
-  html[data-hw-room="1"] .hw-room-popular__bracket--c { right: 4.5rem; left: auto; }
-
-  html[data-hw-room="1"] .hw-room-popular__ranks {
-    margin-top: 1.3rem;
-  }
-
-  html[data-hw-room="1"] .hw-room-popular__rank {
-    margin-top: 0;
-  }
-
-  /* Hover card hangs below the rank line; no cords across the labels. */
-  html[data-hw-room="1"] .hw-room-popular__card {
-    top: calc(100% + 4.35rem);
-  }
-
-  html[data-hw-room="1"] .hw-room-popular__cord {
-    display: none;
-  }
-
-  /* Lamp base on the plank's top face (base dome ends 2/250 above the SVG foot). */
-  html[data-hw-room="1"] .hw-room-popular__lamp {
-    bottom: -0.2rem;
   }
 }
 
@@ -2451,36 +2219,6 @@ html[data-hw-room="1"] .hw-home-app--room .hw-home-app__stage::before {
 
 /* ---- P1B-13e (pass 6): 3x3 Gems window, Latest runs beside Gems + tags,
    Hearth Pulse tiles wear the genre stage art. ---- */
-@media (min-width: 721px) {
-  /* Latest fills the column height; View all sits on the tags' bottom line. */
-  html[data-hw-room="1"] .hw-home-app--room .hw-home-mid-pair > .hw-home-slot--latest {
-    align-self: stretch;
-    display: flex;
-    flex-direction: column;
-  }
-
-  html[data-hw-room="1"] .hw-home-app--room .hw-home-slot--latest > .hw-room-latest {
-    flex: 1 1 auto;
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__all {
-    margin-top: auto;
-  }
-
-  html[data-hw-room="1"] .hw-room-latest__list {
-    margin-bottom: 0.75rem;
-  }
-
-  /* Wider 3-column panes: the book can stand a little taller. */
-  html[data-hw-room="1"] .hw-room-gems__book {
-    width: 38%;
-  }
-
-  html[data-hw-room="1"] .hw-room-gems__stand {
-    width: 46%;
-  }
-}
-
 /* Pulse tiles: the genre poster scenes (GenreStageArt), tinted toward the genre
    dye, with a bottom scrim so the label stays readable. Area still = story count. */
 html[data-hw-room="1"] .hw-room-pulse__art {

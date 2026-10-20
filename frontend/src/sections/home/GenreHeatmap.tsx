@@ -11,6 +11,7 @@ import { buildGenreHeatmap, formatViewCount, type GenreHeatCell } from "../../li
 import type { CardDTO } from "../../types/card";
 import type { GenreTileDTO, PopularTagDTO } from "../../types/home";
 import { RoomPulseMap } from "./RoomPulseMap";
+import { useRoomWall } from "./roomWallContext";
 import "./genre-heatmap.css";
 
 type GenreHeatmapProps = {
@@ -57,6 +58,7 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
   );
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/");
   const room = roomUiEnabled();
+  const wall = useRoomWall();
   const pulseCells = useMemo(() => {
     if (!room || !phone) return cells;
     const sized = cells.filter((cell) => cell.stories > 0).sort((a, b) => b.stories - a.stories);
@@ -80,6 +82,32 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
   }, [cells, room, phone, exploreUrl]);
 
   if (!cells.length) return null;
+
+  if (wall) {
+    return (
+      <section
+        data-hw-section="home.genre-heatmap"
+        className="hw-genre-heatmap hw-room-pulse-section hw-room-pulse-section--wall"
+        aria-labelledby={titleId}
+      >
+        <header className="hw-room-pulse__head">
+          <div>
+            <p className="hw-room-kicker">The hearth pulse</p>
+            <h2 id={titleId} className="hw-room-title">
+              Hearth Pulse
+            </h2>
+            <p className="hw-room-sub">Sized by how many stories each genre holds</p>
+          </div>
+          <a className="hw-room-viewall hw-room-viewall--arrow" href={exploreUrl}>
+            Explore genres
+          </a>
+        </header>
+        <div className="hw-room-pulse hw-room-pulse--gilt">
+          <RoomPulseMap cells={pulseCells} fallbackUrl={exploreUrl} aspect={1.86} />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section

@@ -13,6 +13,7 @@ import { StorySpineShelf } from "./StorySpineShelf";
 import { fillHomeCardSlots } from "../../lib/fillHomeCardSlots";
 import { homeRoomHeroBound } from "./room/homeRoomRegistry";
 import { HomeRoomSlot } from "./room/HomeRoomSlot";
+import { RoomWallBase, RoomWallCompartment, RoomWallCrown, RoomWallLevel } from "./RoomWall";
 import { getWpBootstrap } from "../../islands/home/bootstrap";
 import { usePhone } from "../../phone";
 import type { CardDTO } from "../../types/card";
@@ -20,6 +21,7 @@ import type { HomePayload } from "../../types/home";
 import paperGrain from "../../assets/textures/paper-grain.webp";
 import "./home-app.css";
 import "./room-lower.css";
+import "./room-wall.css";
 
 type HomeAppProps = {
   payload: HomePayload;
@@ -63,6 +65,8 @@ export function HomeApp({ payload }: HomeAppProps) {
   const phone = usePhone();
   const boot = getWpBootstrap();
   const room = roomUiEnabled() && homeRoomHeroBound();
+  /* Room on the desk: the r11a library wall. The phone keeps the stacked Room layout. */
+  const wall = room && !phone;
   const grainStyle = {
     "--hw-paper-grain-url": `url("${paperGrain}")`,
   } as CSSProperties;
@@ -160,6 +164,53 @@ export function HomeApp({ payload }: HomeAppProps) {
           continueOne={view.continue}
         />
       ) : null}
+      {wall ? (
+        <Stage density="wide" adAware pad={false} className="hw-home-app__stage hw-room-lower hw-room-lower--wall">
+          <div className="hw-room-wall">
+            <RoomWallCrown />
+            <RoomWallLevel name="popular">
+              <RoomWallCompartment>
+                <PopularRail stories={popularStories} />
+              </RoomWallCompartment>
+            </RoomWallLevel>
+            <RoomWallLevel name="latest">
+              <div className="hw-room-wall__pair hw-room-wall__pair--latest">
+                <RoomWallCompartment light="pendant" className="hw-home-slot hw-home-slot--latest">
+                  <LatestUpdates latest={view.latest} followed={view.followed_updates} />
+                </RoomWallCompartment>
+                <RoomWallCompartment light="none" className="hw-home-slot hw-home-slot--gems">
+                  <HiddenGems stories={gemStories} />
+                </RoomWallCompartment>
+              </div>
+            </RoomWallLevel>
+            <RoomWallLevel name="pulse">
+              <div className="hw-room-wall__pair hw-room-wall__pair--pulse">
+                <RoomWallCompartment>
+                  <GenreHeatmap genres={view.genres ?? []} stories={heatStories} tags={view.popular_tags ?? []} />
+                </RoomWallCompartment>
+                <RoomWallCompartment light="pendant" className="hw-home-slot hw-home-slot--tags">
+                  <PopularTags tags={view.popular_tags ?? []} />
+                </RoomWallCompartment>
+              </div>
+            </RoomWallLevel>
+            <RoomWallLevel name="classics">
+              <RoomWallCompartment>
+                <RoomClassicsShelf restHome={String(boot.restHome || "")} restNonce={boot.restNonce} />
+              </RoomWallCompartment>
+            </RoomWallLevel>
+            <RoomWallLevel name="story">
+              <RoomWallCompartment className="hw-home-slot hw-home-slot--spine">
+                <StorySpineShelf
+                  restSpine={String(boot.restSpine || `${boot.restHome.replace(/\/?$/, "")}/spine`)}
+                  restNonce={boot.restNonce}
+                />
+              </RoomWallCompartment>
+            </RoomWallLevel>
+            <RoomWallBase />
+          </div>
+          <CommunityCta cta={view.cta} />
+        </Stage>
+      ) : (
       <Stage
         density="wide"
         adAware
@@ -231,6 +282,7 @@ export function HomeApp({ payload }: HomeAppProps) {
 
         <CommunityCta cta={view.cta} />
       </Stage>
+      )}
     </div>
   );
 }

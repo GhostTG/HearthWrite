@@ -6,6 +6,7 @@ import type { CardDTO } from "../../types/card";
 import { RoomFollowButton } from "./RoomFollowButton";
 import { RoomLamp, RoomSconce } from "./RoomLamp";
 import { countLabel, decodeTitle } from "./roomFormat";
+import { useRoomWall } from "./roomWallContext";
 
 type RoomPopularRailProps = {
   stories: CardDTO[];
@@ -25,6 +26,7 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
   const titleId = useId();
   const [genreFilter, setGenreFilter] = useState("all");
   const phone = usePhone();
+  const wall = useRoomWall();
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/");
 
   const real = useMemo(() => stories.filter((story) => story && !story.is_dummy && story.id > 0), [stories]);
@@ -89,9 +91,11 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
 
       {shown.length ? (
         <div className="hw-room-popular__stage">
-          <div className="hw-room-popular__sconce" aria-hidden="true">
-            <RoomSconce />
-          </div>
+          {wall ? null : (
+            <div className="hw-room-popular__sconce" aria-hidden="true">
+              <RoomSconce />
+            </div>
+          )}
           <div className="hw-room-popular__scroll">
             <div className="hw-room-popular__row" role="list">
               {shown.map((story, index) => {
@@ -145,15 +149,21 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
                   </div>
                 );
               })}
-              <div className="hw-room-popular__lampslot" aria-hidden="true">
-                <RoomLamp className="hw-room-popular__lamp" />
-              </div>
+              {wall ? null : (
+                <div className="hw-room-popular__lampslot" aria-hidden="true">
+                  <RoomLamp className="hw-room-popular__lamp" />
+                </div>
+              )}
             </div>
             <div className="hw-room-plank hw-room-popular__plank" aria-hidden="true">
               <span className="hw-room-woodgrain" />
-              <Bracket className="hw-room-popular__bracket hw-room-popular__bracket--a" />
-              <Bracket className="hw-room-popular__bracket hw-room-popular__bracket--b" />
-              <Bracket className="hw-room-popular__bracket hw-room-popular__bracket--c" />
+              {wall ? null : (
+                <>
+                  <Bracket className="hw-room-popular__bracket hw-room-popular__bracket--a" />
+                  <Bracket className="hw-room-popular__bracket hw-room-popular__bracket--b" />
+                  <Bracket className="hw-room-popular__bracket hw-room-popular__bracket--c" />
+                </>
+              )}
             </div>
             <div className="hw-room-popular__ranks">
               {shown.map((story, index) => (
@@ -162,12 +172,22 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
                   className="hw-room-popular__rank"
                   aria-label={`Rank ${index + 1}, ${countLabel(story.readers, "read")}`}
                 >
-                  <span className="hw-room-popular__num">{index + 1}</span>
-                  <span className="hw-room-popular__ember" aria-hidden="true" />
-                  <span>{countLabel(story.readers, "read")}</span>
+                  {wall ? (
+                    <>
+                      <span className="hw-room-popular__num">{`No. ${index + 1}`}</span>
+                      <span className="hw-room-popular__name">{decodeTitle(story.title)}</span>
+                      <span className="hw-room-popular__reads">{countLabel(story.readers, "read")}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="hw-room-popular__num">{index + 1}</span>
+                      <span className="hw-room-popular__ember" aria-hidden="true" />
+                      <span>{countLabel(story.readers, "read")}</span>
+                    </>
+                  )}
                 </p>
               ))}
-              <span className="hw-room-popular__rank-gap" aria-hidden="true" />
+              {wall ? null : <span className="hw-room-popular__rank-gap" aria-hidden="true" />}
             </div>
           </div>
         </div>

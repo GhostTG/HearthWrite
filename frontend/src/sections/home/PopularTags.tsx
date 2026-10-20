@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useMemo, useRef } from "react";
 import { Text } from "../../primitives/Text";
 import { hwBootUrl } from "../../lib/siteHref";
 import { roomUiEnabled } from "../../lib/roomUi";
+import { useRoomWall } from "./roomWallContext";
 import type { PopularTagDTO } from "../../types/home";
 import "./popular-tags.css";
 
@@ -58,14 +59,16 @@ function fitVisibleTags(list: HTMLUListElement) {
 export function PopularTags({ tags = [] }: PopularTagsProps) {
   const titleId = useId();
   const room = roomUiEnabled();
+  /* Wall: twelve drawers, two columns of six. */
+  const wall = useRoomWall();
   const listRef = useRef<HTMLUListElement>(null);
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/");
   const items = useMemo(
     () =>
       (tags ?? [])
         .filter((tag) => tag?.name && tag?.slug)
-        .slice(0, 24),
-    [tags],
+        .slice(0, wall ? 12 : 24),
+    [tags, wall],
   );
 
   useLayoutEffect(() => {
@@ -89,15 +92,16 @@ export function PopularTags({ tags = [] }: PopularTagsProps) {
   return (
     <section
       data-hw-section="home.popular-tags"
-      className={room ? "hw-popular-tags hw-room-tags" : "hw-popular-tags"}
+      className={room ? `hw-popular-tags hw-room-tags${wall ? " hw-room-tags--drawers" : ""}` : "hw-popular-tags"}
       aria-labelledby={titleId}
     >
       <header className="hw-popular-tags__header">
+        {wall ? <p className="hw-room-kicker">Find by feel</p> : null}
         <Text variant="label" as="h2" id={titleId} className="hw-popular-tags__title">
           Popular tags
         </Text>
         <a className="hw-popular-tags__all" href={exploreUrl}>
-          {room ? "All tags" : "Explore →"}
+          {wall ? "All tags →" : room ? "All tags" : "Explore →"}
         </a>
       </header>
       <ul className="hw-popular-tags__list" ref={listRef}>

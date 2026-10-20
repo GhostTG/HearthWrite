@@ -3,7 +3,8 @@ import { hwBootUrl } from "../../lib/siteHref";
 import { usePhone } from "../../phone";
 import type { CardDTO } from "../../types/card";
 import { RoomTitleCover } from "./RoomTitleCover";
-import { countLabel, decodeTitle } from "./roomFormat";
+import { decodeTitle } from "./roomFormat";
+import { useRoomWall } from "./roomWallContext";
 
 type RoomHiddenGemsProps = {
   stories: CardDTO[];
@@ -28,12 +29,13 @@ type Geom = {
   ring: number;
 };
 
-function windowGeom(phone: boolean): Geom {
+function windowGeom(phone: boolean, wall = false): Geom {
   const W = phone ? 358 : 764;
   const G0 = phone ? 26 : 34;
   const cols = phone ? 2 : 3;
   const rows = phone ? 4 : 3;
-  const paneH = phone ? 236 : 214;
+  /* Wall: taller panes so the larger cover and its title both fit. */
+  const paneH = phone ? 236 : wall ? 246 : 214;
   const RY = phone ? 104 : 150;
   const ring = phone ? 12 : 16;
   const GW = W - 2 * G0;
@@ -79,7 +81,8 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
   const titleId = useId();
   const uid = useId().replace(/:/g, "");
   const phone = usePhone();
-  const g = windowGeom(phone);
+  const wall = useRoomWall();
+  const g = windowGeom(phone, wall);
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/?sort_by=hidden_gem");
   const real = useMemo(
     () => stories.filter((story) => story && !story.is_dummy && story.id > 0).slice(0, g.cols * g.rows),
@@ -161,14 +164,14 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
   }
 
   return (
-    <section className="hw-room-gems" data-hw-section="home.gems" aria-labelledby={titleId}>
+    <section className="hw-room-gems hw-room-gems--covers" data-hw-section="home.gems" aria-labelledby={titleId}>
       <header className="hw-room-gems__head">
         <div>
           <p className="hw-room-kicker">Quiet quality</p>
           <h2 id={titleId} className="hw-room-title">
             Hidden Gems
           </h2>
-          <p className="hw-room-sub">{phone ? "Eight" : "Nine"} quiet ones, one in every pane</p>
+          <p className="hw-room-sub">{wall ? "Nine quiet ones" : `${phone ? "Eight" : "Nine"} quiet ones, one in every pane`}</p>
         </div>
         <a className="hw-room-viewall" href={exploreUrl}>
           View all
@@ -241,13 +244,6 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
                   <span className="hw-room-gems__stand" aria-hidden="true" />
                   <div className="hw-room-gems__cap">
                     <h3 className="hw-room-gems__name">{decodeTitle(story.title)}</h3>
-                    <p className="hw-room-gems__ln">
-                      <span>{countLabel(story.readers, "reader")}</span>
-                      <a className="hw-room-read hw-room-read--xs" href={story.chapter_url || story.url}>
-                        Read
-                        <span className="hw-room-sr">{` ${decodeTitle(story.title)}`}</span>
-                      </a>
-                    </p>
                   </div>
                 </article>
               ) : (

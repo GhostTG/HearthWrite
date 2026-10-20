@@ -25,6 +25,9 @@ import {
   layoutSpineOffsets,
   type BookPresentation,
 } from "../../visual";
+import { RoomStoryLedge } from "./RoomStoryLedge";
+import { useRoomWall } from "./roomWallContext";
+import { hwBootUrl } from "../../lib/siteHref";
 import "./story-spine-shelf.css";
 
 const OVERSCAN = 12;
@@ -156,6 +159,7 @@ export function StorySpineShelf({ restSpine, restNonce }: StorySpineShelfProps) 
 function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
   const titleId = useId();
   const room = roomUiEnabled();
+  const wall = useRoomWall();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [items, setItems] = useState<SpineIndexDTO[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -342,15 +346,55 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
   }
 
   const detail = open?.detail ?? null;
+  const sortNote = sort === "readers" ? "most readers first" : sort === "genre" ? "grouped by genre" : "newest on the left";
   const readUrl = detail?.chapter_url || detail?.url || open?.item.url || "#";
   const visible = laidOut.rows.slice(range.start, range.end);
 
   return (
     <section
       data-hw-section="home.spine_shelf"
-      className={room ? "hw-story-spine-shelf hw-story-spine-shelf--room" : "hw-story-spine-shelf"}
+      className={room ? `hw-story-spine-shelf hw-story-spine-shelf--room${wall ? " hw-story-spine-shelf--wall" : ""}` : "hw-story-spine-shelf"}
       aria-labelledby={titleId}
     >
+      {wall ? (
+        <>
+          <header className="hw-story-spine-shelf__header hw-room-ledge__head">
+            <div>
+              <p className="hw-room-kicker">Every published story</p>
+              <h2 id={titleId} className="hw-room-title">
+                Story shelf
+              </h2>
+              <p className="hw-room-sub">Spine out, newest on the left</p>
+            </div>
+            <div className="hw-room-ledge__tools">
+              <div className="hw-room-ledge__sorts" role="group" aria-label="Sort spines">
+                {(
+                  [
+                    ["published", "Newest"],
+                    ["readers", "Most readers"],
+                    ["genre", "Genre"],
+                  ] as ReadonlyArray<readonly [SpineSort, string]>
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`hw-room-chip${sort === value ? " is-on" : ""}`}
+                    aria-pressed={sort === value}
+                    onClick={() => setSort(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <a className="hw-room-viewall hw-room-viewall--arrow" href={hwBootUrl("exploreUrl", "/explore/")}>
+                Browse all
+              </a>
+            </div>
+          </header>
+          <RoomStoryLedge items={sorted} sortNote={sortNote} onOpen={openSpine} />
+        </>
+      ) : (
+      <>
       <header className="hw-story-spine-shelf__header">
         <div className="hw-story-spine-shelf__heading">
           <Text variant="label" as="h2" id={titleId} className="hw-story-spine-shelf__title">
@@ -418,9 +462,7 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
           <span>
             {phone
               ? `${sorted.length} stories · swipe the shelf`
-              : `${sorted.length} stories · ${
-                  sort === "readers" ? "most readers first" : sort === "genre" ? "grouped by genre" : "newest on the left"
-                }`}
+              : `${sorted.length} stories · ${sortNote}`}
           </span>
           {phone ? null : (
             <span className="hw-room-spine-foot__arrows">
@@ -442,6 +484,8 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
           )}
         </div>
       ) : null}
+      </>
+      )}
 
       {open ? (
         <div

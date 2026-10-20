@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { hwBootUrl } from "../../lib/siteHref";
+import { useRoomWall } from "./roomWallContext";
 import { usePhone } from "../../phone";
 import type { CardDTO } from "../../types/card";
 
@@ -234,6 +235,7 @@ export function RoomClassicsShelf({ restHome, restNonce }: RoomClassicsShelfProp
   const titleId = useId();
   const uid = useId().replace(/:/g, "");
   const phone = usePhone();
+  const wall = useRoomWall();
   const [items, setItems] = useState<ClassicCard[]>([]);
   const [ready, setReady] = useState(false);
   const [genre, setGenre] = useState("all");
@@ -332,37 +334,50 @@ export function RoomClassicsShelf({ restHome, restNonce }: RoomClassicsShelfProp
       {shown.length === 0 ? (
         <p className="hw-room-empty">No classics in this genre yet.</p>
       ) : (
-        <div className="hw-room-classics__case" style={{ "--hw-cl-n": String(phone ? 5 : 9) } as CSSProperties}>
-          <div className="hw-room-classics__crown" aria-hidden="true">
-            <span className="hw-room-classics__c1" />
-            <span className="hw-room-classics__c2" />
-            <span className="hw-room-classics__c3" />
-            <span className="hw-room-classics__plaque">
+        <div className={`hw-room-classics__case${wall ? " hw-room-classics__case--wall" : ""}`} style={{ "--hw-cl-n": String(phone ? 5 : 9) } as CSSProperties}>
+          {wall ? (
+            /* Wall: the shelf is a level of the library wall, not a case; only the plaque stays. */
+            <span className="hw-room-classics__plaque hw-room-classics__plaque--wall" aria-hidden="true">
               <i className="hw-room-classics__pin hw-room-classics__pin--l" />
               <span>The Classics</span>
               <i className="hw-room-classics__pin hw-room-classics__pin--r" />
             </span>
-          </div>
-          <span className="hw-room-classics__stile hw-room-classics__stile--l" aria-hidden="true" />
-          <span className="hw-room-classics__stile hw-room-classics__stile--r" aria-hidden="true" />
-          <span className="hw-room-classics__block hw-room-classics__block--tl" aria-hidden="true" />
-          <span className="hw-room-classics__block hw-room-classics__block--tr" aria-hidden="true" />
-          <span className="hw-room-classics__plinth-block hw-room-classics__plinth-block--l" aria-hidden="true" />
-          <span className="hw-room-classics__plinth-block hw-room-classics__plinth-block--r" aria-hidden="true" />
-          <span className="hw-room-classics__base" aria-hidden="true" />
-          <svg className="hw-room-classics__light" viewBox="0 0 900 40" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
-            <defs>
-              <linearGradient id={brass} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="var(--hw-spine-2)" />
-                <stop offset="0.5" stopColor="var(--hw-spine-6)" />
-                <stop offset="1" stopColor="var(--hw-room-desk-top)" />
-              </linearGradient>
-            </defs>
-            <path d="M240 0 V14 Q240 22 252 24 H300 M660 0 V14 Q660 22 648 24 H600" stroke="var(--hw-spine-6)" strokeWidth="4" fill="none" />
-            <rect x="150" y="20" width="600" height="13" rx="6.5" fill={`url(#${brass})`} />
-            <rect x="156" y="31" width="588" height="3" rx="1.5" fill="var(--hw-room-lamp-hi)" />
-            <rect x="156" y="22" width="588" height="1.2" fill="var(--hw-room-lamp-hi)" opacity=".35" />
-          </svg>
+          ) : (
+            <>
+              <div className="hw-room-classics__crown" aria-hidden="true">
+                <span className="hw-room-classics__c1" />
+                <span className="hw-room-classics__c2" />
+                <span className="hw-room-classics__c3" />
+                <span className="hw-room-classics__plaque">
+                  <i className="hw-room-classics__pin hw-room-classics__pin--l" />
+                  <span>The Classics</span>
+                  <i className="hw-room-classics__pin hw-room-classics__pin--r" />
+                </span>
+              </div>
+              <span className="hw-room-classics__stile hw-room-classics__stile--l" aria-hidden="true" />
+              <span className="hw-room-classics__stile hw-room-classics__stile--r" aria-hidden="true" />
+              <span className="hw-room-classics__block hw-room-classics__block--tl" aria-hidden="true" />
+              <span className="hw-room-classics__block hw-room-classics__block--tr" aria-hidden="true" />
+              <span className="hw-room-classics__plinth-block hw-room-classics__plinth-block--l" aria-hidden="true" />
+              <span className="hw-room-classics__plinth-block hw-room-classics__plinth-block--r" aria-hidden="true" />
+              <span className="hw-room-classics__base" aria-hidden="true" />
+            </>
+          )}
+          {wall ? null : (
+            <svg className="hw-room-classics__light" viewBox="0 0 900 40" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
+              <defs>
+                <linearGradient id={brass} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="var(--hw-spine-2)" />
+                  <stop offset="0.5" stopColor="var(--hw-spine-6)" />
+                  <stop offset="1" stopColor="var(--hw-room-desk-top)" />
+                </linearGradient>
+              </defs>
+              <path d="M240 0 V14 Q240 22 252 24 H300 M660 0 V14 Q660 22 648 24 H600" stroke="var(--hw-spine-6)" strokeWidth="4" fill="none" />
+              <rect x="150" y="20" width="600" height="13" rx="6.5" fill={`url(#${brass})`} />
+              <rect x="156" y="31" width="588" height="3" rx="1.5" fill="var(--hw-room-lamp-hi)" />
+              <rect x="156" y="22" width="588" height="1.2" fill="var(--hw-room-lamp-hi)" opacity=".35" />
+            </svg>
+          )}
           <div className="hw-room-classics__bay">
             <span className="hw-room-classics__wash" aria-hidden="true" />
             <div className="hw-room-classics__books" role="list">
