@@ -2229,10 +2229,21 @@ html[data-hw-room="1"] .hw-room-pulse__art {
   pointer-events: none;
 }
 
+/* Crop anchor (P1B-14b): the scenes put their subject at x 38-100% of a 4:3
+   canvas, so tall/narrow tiles keep a 4:3 box (at least tile-wide) anchored at
+   70% instead of a centre slice. Wide tiles fall back to full-width slice.
+   `translate` is its own property, so the hover `transform: scale()` stacks. */
 html[data-hw-room="1"] .hw-room-pulse__art .hw-genre-stage-art__svg {
   display: block;
-  width: 100%;
+  position: absolute;
+  top: 0;
+  left: 70%;
   height: 100%;
+  width: auto;
+  min-width: 100%;
+  max-width: none;
+  aspect-ratio: 4 / 3;
+  translate: -70% 0;
   transition: transform var(--hw-pg-dur-hover, 0.2s) var(--hw-pg-ease, ease);
 }
 
@@ -2259,6 +2270,29 @@ html[data-hw-room="1"] .hw-room-pulse__label {
 html[data-hw-room="1"] .hw-room-pulse__name {
   text-shadow: 0 1px 10px color-mix(in srgb, var(--hw-room-near) 90%, transparent);
 }
+
+/* Narrow tiles (phone 2-col Pulse): the label measures its own width and the
+   name shrinks only as far as its longest word needs (--hw-room-pulse-ch, set
+   per tile) rather than clipping ("Fantas"). min() keeps every size variant
+   unchanged wherever it already fits. */
+html[data-hw-room="1"] .hw-room-pulse__label {
+  container-type: inline-size;
+}
+
+html[data-hw-room="1"] .hw-room-pulse__tile .hw-room-pulse__name {
+  font-size: min(var(--hw-room-pulse-fs, 1.15rem), 100cqi / (var(--hw-room-pulse-ch, 9) * 0.6));
+  line-height: 1.1;
+  overflow-wrap: break-word;
+}
+
+html[data-hw-room="1"] .hw-room-pulse__tile .hw-room-pulse__count {
+  font-size: min(var(--hw-room-pulse-cs, 0.62rem), 9.5cqi);
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-room-pulse__tile--xl { --hw-room-pulse-fs: 2rem; }
+html[data-hw-room="1"] .hw-room-pulse__tile--lg { --hw-room-pulse-fs: 1.35rem; }
+html[data-hw-room="1"] .hw-room-pulse__tile--sm { --hw-room-pulse-fs: 0.9rem; --hw-room-pulse-cs: 0.52rem; }
 
 @media (prefers-reduced-motion: reduce) {
   html[data-hw-room="1"] .hw-room-pulse__art .hw-genre-stage-art__svg {

@@ -46,6 +46,7 @@ export function RoomPulseMap({ cells, fallbackUrl, aspect }: RoomPulseMapProps) 
                 ["--hw-room-pulse-dye" as string]: genreColorToken(item.bucket),
                 ["--hw-room-pulse-heat" as string]: String(Math.round((item.stories / top) * 100)),
                 ["--hw-room-pulse-shift" as string]: `${(index * 37) % 100}%`,
+                ["--hw-room-pulse-ch" as string]: String(Math.max(4, ...item.name.split(/\s+/).map((word) => word.length))),
               } as CSSProperties
             }
           >
