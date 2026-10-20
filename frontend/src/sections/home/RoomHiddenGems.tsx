@@ -33,7 +33,7 @@ function windowGeom(phone: boolean): Geom {
   const G0 = phone ? 26 : 34;
   const cols = phone ? 2 : 4;
   const rows = phone ? 4 : 2;
-  const paneH = phone ? 236 : 150;
+  const paneH = phone ? 236 : 186;
   const RY = phone ? 104 : 118;
   const ring = phone ? 12 : 16;
   const GW = W - 2 * G0;
@@ -44,7 +44,8 @@ function windowGeom(phone: boolean): Geom {
   const GH = RY + MUL + paneH * rows + MUL * (rows - 1);
   const GB = G0 + GH;
   const H = GB + 18;
-  return { W, H, boxH: H + 40, G0, GW, RX, RY, SPR, GH, GB, MUL, CW, cols, rows, paneH, ring };
+  /* The stone sill is drawn in the same SVG, under the bottom rail. */
+  return { W, H, boxH: GB + 40, G0, GW, RX, RY, SPR, GH, GB, MUL, CW, cols, rows, paneH, ring };
 }
 
 function arch(x0: number, x1: number, top: number, bot: number, spr: number): string {
@@ -297,6 +298,10 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
                 <path d={stoneInner} fill="var(--hw-room-paper)" />
                 <path d={woodInner} fill="var(--hw-room-near)" />
               </mask>
+              <linearGradient id={id("sillTop")} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="var(--hw-room-stone-a)" />
+                <stop offset="1" stopColor="var(--hw-room-stone-edge)" />
+              </linearGradient>
               <mask id={id("glassM")}>
                 <path d={woodInner} fill="var(--hw-room-paper)" />
               </mask>
@@ -336,6 +341,18 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
               {vbars.map((x) => (
                 <rect key={`v-${x}`} x={x} y={g.SPR} width={g.MUL} height={g.GB - g.SPR} fill={`url(#${id("vert")})`} />
               ))}
+            </g>
+            <g className="hw-room-gems__svgsill">
+              <rect x={-8} y={g.GB + 34} width={g.W + 16} height={8} fill="var(--hw-room-near)" opacity="0.6" filter={`url(#${id("shadow")})`} />
+              <path d={`M${g.ring - 2} ${g.GB + 10} H${g.W - g.ring + 2} L${g.W + 10} ${g.GB + 19} H-10 Z`} fill={`url(#${id("sillTop")})`} />
+              <rect x={-10} y={g.GB + 19} width={g.W + 20} height={18} fill={`url(#${id("stone")})`} />
+              <rect x={-10} y={g.GB + 19} width={g.W + 20} height={18} filter={`url(#${id("stoneN")})`} opacity="0.55" />
+              {Array.from({ length: 7 }, (_, k) => (
+                <path key={`sj-${k}`} d={`M${((g.W / 8) * (k + 1)).toFixed(0)} ${g.GB + 20} V${g.GB + 36}`} stroke="var(--hw-room-near)" strokeWidth="1.2" opacity="0.35" />
+              ))}
+              <path d={`M-10 ${g.GB + 19.5} H${g.W + 10}`} stroke="var(--hw-room-stone-edge)" strokeWidth="1.4" opacity="0.9" />
+              <path d={`M${g.ring - 2} ${g.GB + 10.5} H${g.W - g.ring + 2}`} stroke="var(--hw-room-near)" strokeWidth="1.6" opacity="0.7" />
+              <path d={`M-10 ${g.GB + 36.5} H${g.W + 10}`} stroke="var(--hw-room-near)" strokeWidth="2" />
             </g>
           </svg>
         </div>

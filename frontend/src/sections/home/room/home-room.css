@@ -787,3 +787,26 @@ html[data-hw-room="1"] .hw-home-room button:focus-visible {
     backdrop-filter: none;
   }
 }
+
+/* Pass 5: snap the scene frame to whole pixels. A fractional left edge made the
+   bleed tile and the scene's own wall grain both half-cover one column, which
+   read as a 1px light line down the left of the hero at 1920 and 2560. */
+html[data-hw-room="1"] .hw-home-room:not(.hw-home-room--phone) .hw-home-room__frame {
+  width: round(down, var(--hw-home-frame-w), 2px);
+  left: round(down, calc(50% - round(down, var(--hw-home-frame-w), 2px) / 2), 1px);
+  transform: none;
+}
+
+/* Weekly Prompt: no rule between title and body; note capped near the mockup's width. */
+html[data-hw-room="1"] .hw-home-room__prompt:not(.hw-home-room__prompt--flow) {
+  max-width: 21cqi;
+}
+
+html[data-hw-room="1"] .hw-home-room__prompt-rule--title {
+  display: none;
+}
+
+html[data-hw-room="1"] .hw-home-room__prompt-excerpt {
+  max-width: none;
+  margin-top: 0.45rem;
+}

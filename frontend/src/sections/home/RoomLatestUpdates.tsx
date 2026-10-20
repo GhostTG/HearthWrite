@@ -22,7 +22,7 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
 
   const rows = useMemo(() => {
     const source = mode === "follow" ? followed : latest.length ? latest : followed;
-    return source.filter((story) => story && !story.is_dummy && story.id > 0).slice(0, phone ? 6 : 7);
+    return source.filter((story) => story && !story.is_dummy && story.id > 0).slice(0, 6);
   }, [mode, latest, followed, phone]);
 
   const groups = useMemo(() => {

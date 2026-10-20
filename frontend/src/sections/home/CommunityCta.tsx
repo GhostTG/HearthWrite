@@ -81,8 +81,8 @@ function RoomHearth({ cta }: CommunityCtaProps) {
         <svg viewBox="0 0 440 340">
           <defs>
             <linearGradient id={stone} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="var(--hw-room-stone-a)" />
-              <stop offset="1" stopColor="var(--hw-room-stone-b)" />
+              <stop offset="0" stopColor="color-mix(in srgb, var(--hw-room-stone-edge) 62%, var(--hw-room-wood))" />
+              <stop offset="1" stopColor="color-mix(in srgb, var(--hw-room-stone-a) 70%, var(--hw-room-wood))" />
             </linearGradient>
             <radialGradient id={glow} cx="0.5" cy="0.85" r="0.7">
               <stop offset="0" stopColor="var(--hw-room-flame-4)" stopOpacity="0.95" />
@@ -90,33 +90,71 @@ function RoomHearth({ cta }: CommunityCtaProps) {
               <stop offset="0.7" stopColor="var(--hw-room-flame-0)" stopOpacity="0.25" />
               <stop offset="1" stopColor="var(--hw-room-near)" stopOpacity="0" />
             </radialGradient>
+            <linearGradient id={`${stone}M`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="var(--hw-room-wood-hi)" />
+              <stop offset="0.22" stopColor="var(--hw-room-desk-top)" />
+              <stop offset="0.7" stopColor="var(--hw-room-wood)" />
+              <stop offset="1" stopColor="var(--hw-room-desk-body)" />
+            </linearGradient>
+            <radialGradient id={`${glow}H`} cx="0.5" cy="0.78" r="0.62">
+              <stop offset="0" stopColor="var(--hw-room-flame-2)" stopOpacity="0.38" />
+              <stop offset="0.55" stopColor="var(--hw-room-flame-0)" stopOpacity="0.12" />
+              <stop offset="1" stopColor="var(--hw-room-flame-0)" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id={`${glow}S`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="var(--hw-room-near)" />
+              <stop offset="0.6" stopColor="var(--hw-room-near)" stopOpacity="0.4" />
+              <stop offset="1" stopColor="var(--hw-room-near)" stopOpacity="0" />
+            </linearGradient>
           </defs>
-          {Array.from({ length: 9 }, (_, row) => {
-            const y = 70 + row * 28;
-            const off = row % 2 ? 0 : 26;
-            return Array.from({ length: 8 }, (_, k) => (
-              <rect
-                key={`${row}-${k}`}
-                x={60 + off + (k - 1) * 52}
-                y={y}
-                width="50"
-                height="26"
-                rx="3"
-                fill={`url(#${stone})`}
-                opacity={0.75 + ((row + k) % 3) * 0.08}
-              />
-            ));
+          {/* Chimney breast: mortar behind, warm-stone bricks, firelight on the face. */}
+          <rect x="52" y="74" width="336" height="266" fill="var(--hw-room-near)" />
+          {Array.from({ length: 10 }, (_, row) => {
+            const y = 76 + row * 26.4;
+            const off = row % 2 ? 0 : 24;
+            return Array.from({ length: 8 }, (_, k) => {
+              const x = 30 + off + k * 48;
+              const x0 = Math.max(54, x);
+              const x1 = Math.min(386, x + 46);
+              if (x1 - x0 < 6) return null;
+              return (
+                <rect
+                  key={`${row}-${k}`}
+                  x={x0}
+                  y={y}
+                  width={x1 - x0}
+                  height="24"
+                  rx="2"
+                  fill={`url(#${stone})`}
+                  opacity={0.78 + ((row * 3 + k) % 4) * 0.06}
+                />
+              );
+            });
           })}
-          <rect x="40" y="52" width="360" height="22" rx="2" fill="var(--hw-room-stone-edge)" />
-          <rect x="40" y="52" width="360" height="3" fill="var(--hw-room-wood-hi)" />
-          <rect x="34" y="70" width="372" height="6" fill="var(--hw-room-near)" />
-          <path d="M130 340 V190 Q130 130 220 130 Q310 130 310 190 V340 Z" fill="var(--hw-room-near)" />
-          <path d="M130 340 V190 Q130 130 220 130 Q310 130 310 190 V340 Z" fill={`url(#${glow})`} />
+          <rect x="52" y="74" width="336" height="266" fill={`url(#${glow}H)`} />
+          {/* Walnut mantel shelf with a brass bead, corbel under it. */}
+          <rect x="44" y="71" width="352" height="6" fill="var(--hw-room-near)" opacity="0.45" />
+          <rect x="28" y="44" width="384" height="16" rx="2" fill={`url(#${stone}M)`} />
+          <rect x="28" y="44" width="384" height="1.6" fill="var(--hw-room-lamp-hi)" opacity="0.55" />
+          <rect x="44" y="60" width="352" height="10" fill="var(--hw-room-wood)" />
+          <rect x="44" y="69" width="352" height="2" fill="var(--hw-room-near)" opacity="0.8" />
+          {/* Firebox: stone voussoir arch, soot falling into the opening, hearth slab. */}
+          <path d="M120 340 V192 Q120 118 220 118 Q320 118 320 192 V340 Z" fill={`url(#${stone})`} />
+          <path d="M120 340 V192 Q120 118 220 118 Q320 118 320 192 V340" fill="none" stroke="var(--hw-room-near)" strokeWidth="1.5" opacity="0.6" />
+          <path d="M132 340 V194 Q132 132 220 132 Q308 132 308 194 V340 Z" fill="var(--hw-room-near)" />
+          <path d="M132 340 V194 Q132 132 220 132 Q308 132 308 194 V340 Z" fill={`url(#${glow})`} />
+          <path d="M132 260 V194 Q132 132 220 132 Q308 132 308 194 V260 Z" fill={`url(#${glow}S)`} />
           <path d="M176 330 C170 290 196 270 194 236 C214 262 210 280 222 290 C226 262 238 248 236 214 C262 250 270 290 262 330 Z" fill="var(--hw-room-flame-1)" />
           <path d="M192 330 C190 300 206 290 206 266 C220 286 220 300 226 306 C230 290 238 280 240 262 C254 290 254 312 248 330 Z" fill="var(--hw-room-flame-3)" />
           <path d="M206 330 C206 314 214 306 216 292 C224 306 226 318 232 330 Z" fill="var(--hw-room-flame-4)" />
-          <rect x="70" y="18" width="10" height="34" fill="var(--hw-room-paper)" />
-          <path d="M75 4 C79 10 79 14 75 18 C71 14 71 10 75 4 Z" fill="var(--hw-room-flame-3)" />
+          <rect x="168" y="326" width="104" height="8" rx="4" fill="var(--hw-room-desk-body)" />
+          <rect x="182" y="320" width="80" height="7" rx="3.5" fill="var(--hw-room-wood)" transform="rotate(-4 222 324)" />
+          <rect x="96" y="334" width="248" height="6" rx="1" fill="var(--hw-room-stone-edge)" opacity="0.8" />
+          {/* Candle in a brass dish. */}
+          <ellipse cx="75" cy="43" rx="11" ry="2.6" fill="var(--hw-spine-2)" />
+          <rect x="70" y="14" width="10" height="28" rx="1" fill="var(--hw-room-paper)" />
+          <path d="M75 0 C79 6 79 10 75 14 C71 10 71 6 75 0 Z" fill="var(--hw-room-flame-3)" />
+          <circle cx="75" cy="8" r="12" fill="var(--hw-room-lamp-hi)" opacity="0.18" />
         </svg>
         <span className="hw-room-hearth__ember hw-room-hearth__ember--a" />
         <span className="hw-room-hearth__ember hw-room-hearth__ember--b" />
