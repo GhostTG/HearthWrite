@@ -195,7 +195,7 @@ export function RoomStoryLedge({ items, sortNote, onOpen }: RoomStoryLedgeProps)
 
   useEffect(() => setPage(0), [items]);
 
-  const s = width > 0 ? Math.max(0.78, Math.min(1.12, (width - 48) / BASE_W)) : 1;
+  const s = width > 0 ? Math.max(0.5, Math.min(1.12, (width - 48) / BASE_W)) : 1;
   const perPage = useMemo(() => layout(items, 0, s).count || 1, [items, s]);
   const pages = Math.max(1, Math.ceil(items.length / perPage));
   const current = Math.min(page, pages - 1);

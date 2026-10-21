@@ -1438,3 +1438,62 @@ html[data-hw-room="1"] .hw-room-wall__pendant::after,
 html[data-hw-room="1"] .hw-room-wall__pendant b::after {
   opacity: clamp(0.32, var(--hw-lamp, 1), 1);
 }
+
+/* ==== P1B-14e: tablet widths (721-1199px) on the wall ====
+   The bay is only ~650-1100px here. Rail heads drop the kicker and subtitle,
+   chips stay on one line, Popular and Classics size their books to fit the
+   row instead of clipping, and Latest runs one column of six slips. */
+@media (max-width: 1199px) {
+  html[data-hw-room="1"] .hw-room-wall :is(.hw-room-popular__head, .hw-room-latest__head, .hw-room-gems__head, .hw-room-classics__head, .hw-room-pulse__head, .hw-room-ledge__head) .hw-room-sub,
+  html[data-hw-room="1"] .hw-room-wall .hw-room-kicker {
+    display: none;
+  }
+
+  html[data-hw-room="1"] .hw-room-wall .hw-room-chip {
+    padding: 0.3rem 0.42rem;
+    white-space: nowrap;
+  }
+
+  html[data-hw-room="1"] .hw-room-wall .hw-room-viewall,
+  html[data-hw-room="1"] .hw-room-wall .hw-popular-tags__all {
+    white-space: nowrap;
+  }
+
+  html[data-hw-room="1"] .hw-room-wall .hw-room-popular {
+    --pop-gap: 10px;
+    --pop-w: calc((100% - 7 * 10px) / 8);
+  }
+
+  html[data-hw-room="1"] .hw-room-wall .hw-room-classics__case--wall {
+    --cl-book: clamp(52px, 8cqi, 104px);
+  }
+
+  html[data-hw-room="1"] .hw-room-wall .hw-room-latest__list ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-hw-room="1"] .hw-room-wall .hw-room-latest__item:nth-child(n + 7) {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  html[data-hw-room="1"] .hw-room-wall .hw-room-popular__genres .hw-room-chip:nth-child(n + 4),
+  html[data-hw-room="1"] .hw-room-wall .hw-room-classics__chips .hw-room-chip:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+/* P1B-14e: narrow tablet rail heads (Latest title vs its chips) */
+@media (max-width: 899px) {
+  html[data-hw-room="1"] .hw-room-wall :is(.hw-room-popular__head, .hw-room-latest__head, .hw-room-gems__head, .hw-room-classics__head, .hw-room-pulse__head, .hw-popular-tags__header, .hw-room-ledge__head) {
+    gap: 0.5rem;
+  }
+  html[data-hw-room="1"] .hw-room-wall :is(.hw-room-latest__head, .hw-room-gems__head, .hw-room-pulse__head, .hw-popular-tags__header) .hw-room-title {
+    font-size: 1.12rem;
+  }
+  html[data-hw-room="1"] .hw-room-wall .hw-room-latest__tools {
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+}
