@@ -1419,3 +1419,22 @@ html[data-hw-room="1"] .hw-room-wall .hw-room-latest__end {
   font-size: 0.92rem;
   color: color-mix(in srgb, var(--hw-room-paper) 46%, transparent);
 }
+
+/* ==== P1B-14d: Day (ivory) mode on the wall ====
+   The walnut stays dark-ish in Day, but Day tokens flip --hw-room-ink and the
+   --hw-pg-* text to dark ink, which disappears on the rail. Re-point text on the
+   wall to the paper tone, and let the lamps step down with --hw-lamp (0 by day)
+   so screen-blended pools don't wash the lighter wood out. Night/dusk unchanged. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-room-wall {
+  --hw-room-ink: var(--hw-room-paper);
+  --hw-pg-faint: color-mix(in srgb, var(--hw-room-paper) 74%, transparent);
+  --hw-pg-ghost: color-mix(in srgb, var(--hw-room-paper) 52%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-wall__pool,
+html[data-hw-room="1"] .hw-room-wall__plight::before,
+html[data-hw-room="1"] .hw-room-wall__plight::after,
+html[data-hw-room="1"] .hw-room-wall__pendant::after,
+html[data-hw-room="1"] .hw-room-wall__pendant b::after {
+  opacity: clamp(0.32, var(--hw-lamp, 1), 1);
+}
