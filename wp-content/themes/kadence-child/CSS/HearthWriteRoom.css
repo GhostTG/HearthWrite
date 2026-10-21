@@ -1503,6 +1503,257 @@ html[data-hw-room="1"] .hw-footer .hw-legal-footer__sep {
 }
 
 
+/* P1B-15 footer: the floor of the room (all Room pages).
+   A skirting board, then floorboards running toward the viewer, with the
+   wordmark, legal links and copyright on the boards. Edge to edge, no frame.
+   Legacy GlobalNav/Legal rules force #colophon and its Kadence wrappers to a
+   transparent background and set link colour with !important through
+   --hw-chrome-link / --hw-fe-accent. So the floor is painted on #colophon's
+   own pseudo-elements (never targeted by those rules) and the link colours
+   are set through those two variables. No body-class dependency: every rule
+   keys off html[data-hw-room="1"] and #colophon. Flag off matches nothing. */
+
+html[data-hw-room="1"] #colophon {
+  /* Off-Home pages carry only the page palette (--hw-pg-*): wood is the
+     page accent mixed into the page's dark end. */
+  --hw-ft-near: var(--hw-pg-bg);
+  --hw-ft-0: color-mix(in srgb, var(--hw-pg-accent) 14%, var(--hw-ft-near));
+  --hw-ft-1: color-mix(in srgb, var(--hw-pg-accent) 22%, var(--hw-ft-near));
+  --hw-ft-2: color-mix(in srgb, var(--hw-pg-accent) 32%, var(--hw-ft-near));
+  --hw-ft-3: color-mix(in srgb, var(--hw-pg-accent) 42%, var(--hw-ft-near));
+  --hw-ft-4: color-mix(in srgb, var(--hw-pg-tint) 30%, var(--hw-ft-3));
+  --hw-ft-hi: var(--hw-pg-tint);
+  --hw-ft-brass: color-mix(in srgb, var(--hw-pg-tint) 60%, var(--hw-pg-accent));
+  --hw-ft-flame: var(--hw-pg-accent);
+  --hw-ft-ink: var(--hw-pg-text);
+  --hw-ft-ink2: color-mix(in srgb, var(--hw-pg-text) 86%, transparent);
+  --hw-ft-faint: color-mix(in srgb, var(--hw-pg-text) 55%, transparent);
+  --hw-ft-link-hover: var(--hw-pg-tint);
+  --hw-ft-col: min(calc(100% - 2rem), clamp(1080px, 62.5vw, 1280px));
+  /* Firelight on the boards. Home sets these where the hearth stands. */
+  --hw-ft-fire: 0;
+  --hw-ft-fire-x: 50%;
+  position: relative;
+  isolation: isolate;
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  color: var(--hw-ft-ink);
+}
+
+/* Light page schemes: the floor is still dark wood, so its dark end is the
+   page ink warmed with the accent, and the text on it is the page paper. */
+html[data-hw-room="1"][data-hw-scheme="light"] #colophon {
+  --hw-ft-near: color-mix(in srgb, var(--hw-pg-accent) 30%, var(--hw-pg-text));
+  --hw-ft-ink: var(--hw-pg-bg);
+  --hw-ft-ink2: color-mix(in srgb, var(--hw-pg-bg) 86%, transparent);
+  --hw-ft-faint: color-mix(in srgb, var(--hw-pg-bg) 70%, transparent);
+}
+
+/* Scene pages (Home) carry the Room scene palette: the same wood as the r11a
+   library wall, so the floor reads as the base of that room. */
+html[data-hw-room="1"][data-hw-time] #colophon {
+  --hw-ft-near: var(--hw-room-near);
+  --hw-ft-0: color-mix(in srgb, var(--hw-room-wood) 38%, var(--hw-room-near));
+  --hw-ft-1: color-mix(in srgb, color-mix(in srgb, var(--hw-room-wood) 70%, var(--hw-spine-9)) 62%, var(--hw-room-near));
+  --hw-ft-2: color-mix(in srgb, var(--hw-room-wood) 74%, var(--hw-spine-9));
+  --hw-ft-3: color-mix(in srgb, var(--hw-room-desk-top) 62%, var(--hw-spine-9));
+  --hw-ft-4: color-mix(in srgb, var(--hw-spine-9) 72%, var(--hw-room-wood-hi));
+  --hw-ft-hi: var(--hw-room-lamp-hi);
+  --hw-ft-brass: var(--hw-spine-2);
+  --hw-ft-flame: var(--hw-room-flame-2);
+  --hw-ft-ink: var(--hw-room-ink);
+  --hw-ft-ink2: var(--hw-room-ink2);
+  --hw-ft-faint: color-mix(in srgb, var(--hw-room-ink) 55%, transparent);
+  --hw-ft-link-hover: var(--hw-room-glow);
+}
+
+/* Day: the boards are wood, so text takes the paper tone (as on the wall). */
+html[data-hw-room="1"][data-hw-time="day"] #colophon {
+  --hw-ft-ink: var(--hw-room-paper);
+  --hw-ft-ink2: color-mix(in srgb, var(--hw-room-paper) 86%, transparent);
+  --hw-ft-faint: color-mix(in srgb, var(--hw-room-paper) 72%, transparent);
+}
+
+/* Skirting board: highlight bead, cap, face, base shadow. */
+html[data-hw-room="1"] #colophon::before {
+  content: "";
+  display: block;
+  height: 30px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--hw-ft-hi) 30%, var(--hw-ft-4)) 0 1px,
+    var(--hw-ft-4) 1px 4px,
+    var(--hw-ft-3) 4px 7px,
+    var(--hw-ft-1) 7px 9px,
+    var(--hw-ft-3) 9px 24px,
+    var(--hw-ft-2) 24px 28px,
+    var(--hw-ft-near) 28px 30px);
+  box-shadow: 0 10px 18px color-mix(in srgb, var(--hw-ft-near) 70%, transparent);
+}
+
+/* Floorboards under the skirting: plank seams that widen toward the viewer,
+   staggered butt joints per row, a fine grain, the wall's shadow, and
+   firelight on Home. Painted on the widget area (full width, never targeted
+   by the legacy rules, which paint opaque backgrounds on the Kadence rows on
+   story pages) so it sits above every wrapper background and below the text. */
+html[data-hw-room="1"] #colophon .footer-widget-area-inner {
+  isolation: isolate;
+}
+
+html[data-hw-room="1"] #colophon .footer-widget-area-inner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(26% 150% at var(--hw-ft-fire-x) 0, color-mix(in srgb, var(--hw-ft-flame) calc(30% * var(--hw-ft-fire)), transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-ft-near) 75%, transparent), transparent 40px),
+    linear-gradient(180deg, transparent 22px, color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 22px 24px, color-mix(in srgb, var(--hw-ft-hi) 7%, transparent) 24px 25px, transparent 25px, transparent 47px, color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 47px 49px, color-mix(in srgb, var(--hw-ft-hi) 7%, transparent) 49px 50px, transparent 50px, transparent 75px, color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 75px 77px, color-mix(in srgb, var(--hw-ft-hi) 7%, transparent) 77px 78px, transparent 78px, transparent 107px, color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 107px 109px, color-mix(in srgb, var(--hw-ft-hi) 7%, transparent) 109px 110px, transparent 110px, transparent 142px, color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 142px 144px, color-mix(in srgb, var(--hw-ft-hi) 7%, transparent) 144px 145px, transparent 145px, transparent 184px, color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 184px 186px, color-mix(in srgb, var(--hw-ft-hi) 7%, transparent) 186px 187px, transparent 187px, transparent 232px, color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 232px 234px, color-mix(in srgb, var(--hw-ft-hi) 7%, transparent) 234px 235px, transparent 235px, transparent 286px, color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 286px 288px, color-mix(in srgb, var(--hw-ft-hi) 7%, transparent) 288px 289px, transparent 289px),
+    linear-gradient(90deg, transparent calc(100% - 2px), color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 0) calc(50% + 90px) 0px / 620px 22px repeat-x,
+    linear-gradient(90deg, transparent calc(100% - 2px), color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 0) calc(50% + 380px) 24px / 560px 23px repeat-x,
+    linear-gradient(90deg, transparent calc(100% - 2px), color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 0) calc(50% + 210px) 49px / 700px 26px repeat-x,
+    linear-gradient(90deg, transparent calc(100% - 2px), color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 0) calc(50% + 520px) 77px / 640px 30px repeat-x,
+    linear-gradient(90deg, transparent calc(100% - 2px), color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 0) calc(50% + 40px) 109px / 760px 33px repeat-x,
+    linear-gradient(90deg, transparent calc(100% - 2px), color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 0) calc(50% + 300px) 144px / 680px 40px repeat-x,
+    linear-gradient(90deg, transparent calc(100% - 2px), color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 0) calc(50% + 470px) 186px / 740px 46px repeat-x,
+    linear-gradient(90deg, transparent calc(100% - 2px), color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 0) calc(50% + 160px) 234px / 700px 52px repeat-x,
+    linear-gradient(90deg, transparent calc(100% - 2px), color-mix(in srgb, var(--hw-ft-near) 85%, transparent) 0) calc(50% + 610px) 288px / 780px 58px repeat-x,
+    repeating-linear-gradient(90deg, transparent 0 3px, color-mix(in srgb, var(--hw-ft-near) 12%, transparent) 3px 4px, transparent 4px 13px, color-mix(in srgb, var(--hw-ft-hi) 3%, transparent) 13px 14px),
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-ft-2) 80%, var(--hw-ft-1)), var(--hw-ft-1) 90px, var(--hw-ft-0));
+}
+
+/* Kadence wrappers: no padding, no width cap; the row lines up with the content column. */
+html[data-hw-room="1"] #colophon .site-container,
+html[data-hw-room="1"] #colophon .site-footer-row-container-inner,
+html[data-hw-room="1"] #colophon .site-bottom-footer-inner-wrap,
+html[data-hw-room="1"] #colophon .site-footer-section,
+html[data-hw-room="1"] #colophon .footer-widget-area {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+html[data-hw-room="1"] #colophon .footer-widget-area-inner {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding-inline: calc((100% - var(--hw-ft-col)) / 2);
+}
+
+/* Brass diamond on the skirting bead, centred. */
+html[data-hw-room="1"] #colophon .footer-widget-area-inner::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -26px;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%) rotate(45deg);
+  background: linear-gradient(135deg, var(--hw-ft-hi), var(--hw-ft-brass) 55%, var(--hw-ft-2));
+  box-shadow: 0 0 0 2px var(--hw-ft-near), 0 0 10px color-mix(in srgb, var(--hw-ft-hi) 40%, transparent);
+}
+
+/* One line on the boards: wordmark left, links centred, copyright right. */
+html[data-hw-room="1"] #colophon .hw-footer {
+  --hw-chrome-link: var(--hw-ft-ink2);
+  --hw-fe-accent: var(--hw-ft-link-hover);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 3.4rem 13rem 3.6rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--hw-ft-ink);
+  text-align: left;
+}
+
+html[data-hw-room="1"] #colophon .hw-footer__wordmark {
+  margin: 0;
+  font-size: 1.7rem;
+  color: var(--hw-ft-ink);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--hw-ft-near) 80%, transparent);
+}
+
+html[data-hw-room="1"] #colophon .hw-footer .hw-legal-footer {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 0.2rem 0.5rem;
+  font-size: 0.78rem;
+  color: var(--hw-ft-ink2);
+}
+
+html[data-hw-room="1"] #colophon .hw-footer .hw-legal-footer__link,
+html[data-hw-room="1"] #colophon .hw-footer .hw-legal-footer__sep {
+  color: var(--hw-ft-ink2);
+}
+
+html[data-hw-room="1"] #colophon .hw-footer .hw-legal-footer__link:hover,
+html[data-hw-room="1"] #colophon .hw-footer .hw-legal-footer__link:active {
+  color: var(--hw-ft-link-hover);
+}
+
+html[data-hw-room="1"] #colophon .footer-html {
+  position: absolute;
+  right: calc((100% - var(--hw-ft-col)) / 2);
+  top: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+html[data-hw-room="1"] #colophon .footer-html p {
+  margin: 0;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hw-ft-faint);
+}
+
+@media (min-width: 1200px) {
+  html[data-hw-room="1"] #colophon .hw-footer {
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-hw-room="1"] #colophon .footer-widget-area-inner {
+    display: flex;
+    flex-direction: column;
+    padding-inline: 1rem;
+  }
+
+  html[data-hw-room="1"] #colophon .hw-footer {
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 3rem 0 0.6rem;
+    text-align: center;
+  }
+
+  html[data-hw-room="1"] #colophon .hw-footer .hw-legal-footer {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 1.2rem;
+  }
+
+  html[data-hw-room="1"] #colophon .hw-footer .hw-legal-footer__sep {
+    display: none;
+  }
+
+  html[data-hw-room="1"] #colophon .footer-html {
+    order: 2;
+    position: static;
+    transform: none;
+    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 1.25rem);
+    text-align: center;
+  }
+}
+
 /* Cards and cover frame (P1A-07).
    Twin: frontend/src/components/room-cards.css
    Cover is 2:3 with a hairline ring and soft shadow. --hw-card-tint is optional

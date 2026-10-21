@@ -1497,3 +1497,95 @@ html[data-hw-room="1"] .hw-room-wall__pendant b::after {
     flex-shrink: 0;
   }
 }
+/* ==== P1B-15: the hearth wall runs down to the footer's floor ==== */
+/* The hearth stands against wainscot panelling, edge to edge. Stiles sit on
+   the shelving bay's edges (the posts above) and mid side wall, so none runs
+   through the copy. The floor itself is the footer (HearthWriteRoom.css). */
+html[data-hw-room="1"] .hw-home-app--room .hw-room-hearth {
+  --hw-wall-0: color-mix(in srgb, var(--hw-room-wood) 38%, var(--hw-room-near));
+  --hw-wall-1: color-mix(in srgb, color-mix(in srgb, var(--hw-room-wood) 70%, var(--hw-spine-9)) 62%, var(--hw-room-near));
+  --hw-wall-2: color-mix(in srgb, var(--hw-room-wood) 74%, var(--hw-spine-9));
+  --hw-wall-3: color-mix(in srgb, var(--hw-room-desk-top) 62%, var(--hw-spine-9));
+  --hw-wall-4: color-mix(in srgb, var(--hw-spine-9) 72%, var(--hw-room-wood-hi));
+  --hw-wall-hi: var(--hw-room-lamp-hi);
+  --hw-hearth-bay: 100cqi;
+  --hw-hearth-fire-x: calc(50% - 0.3 * var(--hw-hearth-bay));
+  container-type: inline-size;
+  overflow: visible;
+  isolation: isolate;
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-room-hearth::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  pointer-events: none;
+  background:
+    radial-gradient(34% 70% at var(--hw-hearth-fire-x) 100%, color-mix(in srgb, var(--hw-room-flame-2) calc(22% * var(--hw-fire, 1)), transparent), transparent 72%),
+    linear-gradient(90deg, transparent calc(calc((50% - var(--hw-hearth-bay) / 2) / 2) - 15px), color-mix(in srgb, var(--hw-room-near) 55%, transparent) calc(calc((50% - var(--hw-hearth-bay) / 2) / 2) - 15px) calc(calc((50% - var(--hw-hearth-bay) / 2) / 2) - 14px), color-mix(in srgb, var(--hw-wall-0) 60%, var(--hw-wall-1)) calc(calc((50% - var(--hw-hearth-bay) / 2) / 2) - 14px) calc(calc((50% - var(--hw-hearth-bay) / 2) / 2) + 14px), color-mix(in srgb, var(--hw-wall-hi) 9%, var(--hw-wall-2)) calc(calc((50% - var(--hw-hearth-bay) / 2) / 2) + 14px) calc(calc((50% - var(--hw-hearth-bay) / 2) / 2) + 16px), transparent calc(calc((50% - var(--hw-hearth-bay) / 2) / 2) + 16px), transparent calc(calc(50% - var(--hw-hearth-bay) / 2) - 15px), color-mix(in srgb, var(--hw-room-near) 55%, transparent) calc(calc(50% - var(--hw-hearth-bay) / 2) - 15px) calc(calc(50% - var(--hw-hearth-bay) / 2) - 14px), color-mix(in srgb, var(--hw-wall-0) 60%, var(--hw-wall-1)) calc(calc(50% - var(--hw-hearth-bay) / 2) - 14px) calc(calc(50% - var(--hw-hearth-bay) / 2) + 14px), color-mix(in srgb, var(--hw-wall-hi) 9%, var(--hw-wall-2)) calc(calc(50% - var(--hw-hearth-bay) / 2) + 14px) calc(calc(50% - var(--hw-hearth-bay) / 2) + 16px), transparent calc(calc(50% - var(--hw-hearth-bay) / 2) + 16px), transparent calc(calc(50% + var(--hw-hearth-bay) / 2) - 15px), color-mix(in srgb, var(--hw-room-near) 55%, transparent) calc(calc(50% + var(--hw-hearth-bay) / 2) - 15px) calc(calc(50% + var(--hw-hearth-bay) / 2) - 14px), color-mix(in srgb, var(--hw-wall-0) 60%, var(--hw-wall-1)) calc(calc(50% + var(--hw-hearth-bay) / 2) - 14px) calc(calc(50% + var(--hw-hearth-bay) / 2) + 14px), color-mix(in srgb, var(--hw-wall-hi) 9%, var(--hw-wall-2)) calc(calc(50% + var(--hw-hearth-bay) / 2) + 14px) calc(calc(50% + var(--hw-hearth-bay) / 2) + 16px), transparent calc(calc(50% + var(--hw-hearth-bay) / 2) + 16px), transparent calc(calc(100% - (50% - var(--hw-hearth-bay) / 2) / 2) - 15px), color-mix(in srgb, var(--hw-room-near) 55%, transparent) calc(calc(100% - (50% - var(--hw-hearth-bay) / 2) / 2) - 15px) calc(calc(100% - (50% - var(--hw-hearth-bay) / 2) / 2) - 14px), color-mix(in srgb, var(--hw-wall-0) 60%, var(--hw-wall-1)) calc(calc(100% - (50% - var(--hw-hearth-bay) / 2) / 2) - 14px) calc(calc(100% - (50% - var(--hw-hearth-bay) / 2) / 2) + 14px), color-mix(in srgb, var(--hw-wall-hi) 9%, var(--hw-wall-2)) calc(calc(100% - (50% - var(--hw-hearth-bay) / 2) / 2) + 14px) calc(calc(100% - (50% - var(--hw-hearth-bay) / 2) / 2) + 16px), transparent calc(calc(100% - (50% - var(--hw-hearth-bay) / 2) / 2) + 16px)),
+    linear-gradient(180deg, var(--hw-wall-0) 0 34px, color-mix(in srgb, var(--hw-wall-hi) 8%, var(--hw-wall-2)) 34px 36px, transparent 36px calc(100% - 30px), color-mix(in srgb, var(--hw-room-near) 55%, transparent) calc(100% - 30px) calc(100% - 28px), var(--hw-wall-0) calc(100% - 28px)),
+    linear-gradient(180deg, var(--hw-wall-2), var(--hw-wall-1) 70%);
+}
+
+/* Day: wood behind the copy, so it takes the paper tone (as P1B-14d on the wall). */
+html[data-hw-room="1"][data-hw-time="day"] .hw-home-app--room .hw-room-hearth {
+  --hw-room-ink: var(--hw-room-paper);
+  --hw-room-ink2: color-mix(in srgb, var(--hw-room-paper) 86%, transparent);
+  --hw-room-ink3: color-mix(in srgb, var(--hw-room-paper) 72%, transparent);
+  --hw-pg-text: var(--hw-room-paper);
+  --hw-pg-faint: color-mix(in srgb, var(--hw-room-paper) 74%, transparent);
+}
+
+/* Firelight from this hearth falls on the footer's floorboards. */
+html[data-hw-room="1"] body:has(.hw-home-app--room .hw-room-hearth) #colophon {
+  --hw-ft-fire: var(--hw-fire, 1);
+  --hw-ft-fire-x: calc(50% - 0.3 * min(calc(100% - 2rem), clamp(1080px, 62.5vw, 1280px)));
+}
+
+@media (min-width: 721px) {
+  /* Close the seam between the wall's skirting and the hearth. */
+  html[data-hw-room="1"] .hw-room-lower--wall .hw-room-hearth::before {
+    top: -32px;
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-hw-room="1"] body:has(.hw-home-app--room .hw-room-hearth) #colophon {
+    --hw-ft-fire-x: 50%;
+  }
+
+  html[data-hw-room="1"] body .hw-home-app--room {
+    padding-bottom: 0;
+  }
+
+  html[data-hw-room="1"] .hw-home-app--room .hw-room-hearth {
+    --hw-hearth-fire-x: 50%;
+    border-top: 0;
+  }
+
+  /* One wide panel on the phone so no stile runs through the copy. */
+  html[data-hw-room="1"] .hw-home-app--room .hw-room-hearth::before {
+    background:
+      radial-gradient(60% 50% at 50% 30%, color-mix(in srgb, var(--hw-room-flame-2) calc(18% * var(--hw-fire, 1)), transparent), transparent 72%),
+      linear-gradient(90deg, color-mix(in srgb, var(--hw-wall-0) 60%, var(--hw-wall-1)) 0 10px, color-mix(in srgb, var(--hw-wall-hi) 9%, var(--hw-wall-2)) 10px 12px, transparent 12px calc(100% - 12px), color-mix(in srgb, var(--hw-room-near) 55%, transparent) calc(100% - 12px) calc(100% - 10px), color-mix(in srgb, var(--hw-wall-0) 60%, var(--hw-wall-1)) calc(100% - 10px)),
+      linear-gradient(180deg, var(--hw-wall-2), var(--hw-wall-1) 70%);
+  }
+
+  /* No wall above on the phone: start the panelling with a moulded rail. */
+  html[data-hw-room="1"] .hw-home-app--room .hw-room-hearth::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    height: 14px;
+    pointer-events: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--hw-wall-hi) 30%, var(--hw-wall-4)) 0 1px, var(--hw-wall-4) 1px 4px, var(--hw-wall-3) 4px 10px, var(--hw-wall-1) 10px 12px, var(--hw-room-near) 12px 14px);
+    box-shadow: 0 6px 12px color-mix(in srgb, var(--hw-room-near) 55%, transparent);
+  }
+}
