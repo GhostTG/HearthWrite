@@ -3537,3 +3537,62 @@ body.single-chapter .hw-emoji-choice:active {
   box-shadow: none;
 }
 
+
+/* Top band matches the reading surface in every reader theme.
+   The site nav void (--hw-story-void, else --hw-bg) is the Ember page brown. */
+body.single-chapter.hw-global-nav-active {
+  --hw-story-void: var(--hw-reader-void);
+}
+
+body.single-chapter.hw-global-nav-active.hw-reader-page-light,
+body.single-chapter.hw-global-nav-active:has(.hw-chapter-reader.hw-reader-theme-light) {
+  --hw-story-void: var(--hw-reader-void-light);
+}
+
+/* Distraction-free hides the site nav, so it reserves no band above the page. */
+body.single-chapter.hw-distraction-free.hw-global-nav-active {
+  padding-top: 0 !important;
+}
+
+/* Distraction-free progress pill toggle (remembered in localStorage). */
+.hw-reader-focus-pill-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.hw-reader-focus-pill-toggle svg {
+  display: block;
+}
+
+.hw-reader-focus-pill-toggle__slash {
+  opacity: 0;
+}
+
+.hw-reader-focus-pill-toggle[aria-pressed="true"] .hw-reader-focus-pill-toggle__slash {
+  opacity: 1;
+}
+
+.hw-reader-focus-pill-toggle:focus-visible {
+  outline: 2px solid var(--hw-reader-ui-ring);
+  outline-offset: 2px;
+}
+
+body.hw-distraction-free.hw-focus-pill-off .hw-reader-focus-foot {
+  display: none !important;
+}
+
+/* Reader page only: the site nav bar takes the reading surface, not the
+   page brown the Room bar paints elsewhere. Every reader theme, Room on or off. */
+html body.single-chapter.hw-global-nav-active .hw-site-header.hw-global-nav {
+  background: var(--hw-reader-void) !important;
+  background-color: var(--hw-reader-void) !important;
+  background-image: none !important;
+}
+
+html body.single-chapter.hw-global-nav-active.hw-reader-page-light .hw-site-header.hw-global-nav,
+html body.single-chapter.hw-global-nav-active:has(.hw-chapter-reader.hw-reader-theme-light) .hw-site-header.hw-global-nav {
+  background: var(--hw-reader-void-light) !important;
+  background-color: var(--hw-reader-void-light) !important;
+}

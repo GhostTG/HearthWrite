@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { roomUiEnabled } from "../../lib/roomUi";
 import { StoryCard } from "../../components/StoryCard";
+import { RoomPopularRail } from "./RoomPopularRail";
 import { Button } from "../../primitives/Button";
 import { Icon } from "../../primitives/Icon";
 import { Text } from "../../primitives/Text";
@@ -106,6 +108,11 @@ const META_RESERVE: Record<DeskScale, number> = {
 
 /** Popular rail: click->modal all widths; LARGE hover blurbs (additive); touch layout <=720. */
 export function PopularRail({ stories }: PopularRailProps) {
+  if (roomUiEnabled()) return <RoomPopularRail stories={stories} />;
+  return <PopularRailDesk stories={stories} />;
+}
+
+function PopularRailDesk({ stories }: PopularRailProps) {
   const visibleCount = useVisibleCount();
   const nativeRail = useMediaMax(720);
   const scale = useDeskScale();

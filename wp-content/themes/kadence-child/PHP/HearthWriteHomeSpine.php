@@ -129,9 +129,106 @@ if (!function_exists('hw_home_spine_story_detail')) {
     }
 }
 
+if (!defined('HW_HOME_CLASSICS_TRANSIENT')) {
+    define('HW_HOME_CLASSICS_TRANSIENT', 'hw_home_classics_v1');
+}
+
+if (!function_exists('hw_home_clear_classics_cache')) {
+    function hw_home_clear_classics_cache() {
+        delete_transient(HW_HOME_CLASSICS_TRANSIENT);
+    }
+}
+
+if (!function_exists('hw_home_get_classics')) {
+    /**
+     * Published classics for the Room bookcase.
+     * A classic is hw_story_is_classic(): Gutenberg import meta or the classics tag.
+     *
+     * @return array{items:list<array<string,mixed>>}
+     */
+    function hw_home_get_classics() {
+        $cached = get_transient(HW_HOME_CLASSICS_TRANSIENT);
+        if (is_array($cached) && isset($cached['items']) && is_array($cached['items'])) {
+            return $cached;
+        }
+
+        $ids = [];
+        $meta_q = new WP_Query([
+            'post_type' => 'story',
+            'post_status' => 'publish',
+            'posts_per_page' => 24,
+            'orderby' => 'date',
+            'order' => 'ASC',
+            'fields' => 'ids',
+            'no_found_rows' => true,
+            'meta_query' => [[
+                'key' => 'hw_pd_gutenberg_id',
+                'value' => '',
+                'compare' => '!=',
+            ]],
+        ]);
+        foreach ((array) $meta_q->posts as $story_id) {
+            $ids[] = (int) $story_id;
+        }
+
+        if (count($ids) < 24) {
+            $tag_q = new WP_Query([
+                'post_type' => 'story',
+                'post_status' => 'publish',
+                'posts_per_page' => 24,
+                'orderby' => 'date',
+                'order' => 'ASC',
+                'fields' => 'ids',
+                'no_found_rows' => true,
+                'post__not_in' => $ids ?: [0],
+                'tax_query' => [[
+                    'taxonomy' => 'story_tag',
+                    'field' => 'slug',
+                    'terms' => ['classics'],
+                ]],
+            ]);
+            foreach ((array) $tag_q->posts as $story_id) {
+                $ids[] = (int) $story_id;
+                if (count($ids) >= 24) {
+                    break;
+                }
+            }
+        }
+
+        $items = [];
+        foreach ($ids as $story_id) {
+            if ($story_id <= 0) {
+                continue;
+            }
+            if (function_exists('hw_story_is_classic') && !hw_story_is_classic($story_id)) {
+                continue;
+            }
+            if (!function_exists('hw_home_get_story_card_data')) {
+                continue;
+            }
+            $card = hw_home_get_story_card_data($story_id);
+            if (!is_array($card)) {
+                continue;
+            }
+            $card['year'] = (int) get_post_time('Y', true, $story_id);
+            $items[] = $card;
+            if (count($items) >= 24) {
+                break;
+            }
+        }
+
+        $payload = ['items' => $items];
+        set_transient(HW_HOME_CLASSICS_TRANSIENT, $payload, DAY_IN_SECONDS);
+        return $payload;
+    }
+}
+
 add_action('hw_home_snapshot_built', static function () {
     if (function_exists('hw_home_build_spine_index')) {
         hw_home_build_spine_index(true);
+    }
+    if (function_exists('hw_home_clear_classics_cache')) {
+        hw_home_clear_classics_cache();
     }
 }, 20);
 
@@ -143,6 +240,17 @@ add_action('rest_api_init', static function () {
                 return new WP_Error('hw_spine_missing', __('Spine index unavailable', 'default'), ['status' => 500]);
             }
             return rest_ensure_response(hw_home_get_spine_index());
+        },
+        'permission_callback' => '__return_true',
+    ]);
+
+    register_rest_route('hw/v1', '/home/classics', [
+        'methods' => WP_REST_Server::READABLE,
+        'callback' => static function () {
+            if (!function_exists('hw_home_get_classics')) {
+                return new WP_Error('hw_classics_missing', __('Classics unavailable', 'default'), ['status' => 500]);
+            }
+            return rest_ensure_response(hw_home_get_classics());
         },
         'permission_callback' => '__return_true',
     ]);

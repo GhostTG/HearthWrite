@@ -385,6 +385,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 </div>
                 <button type="button" class="hw-reader-focus-quick-btn hw-reader-focus-quick-btn--theme" data-hw-focus-theme title="<?php echo esc_attr__('Theme', 'default'); ?>">☽</button>
             </div>
+            <button type="button" class="hw-reader-focus-quick-btn hw-reader-focus-pill-toggle" data-hw-focus-pill-toggle aria-pressed="false" aria-label="<?php echo esc_attr__('Hide progress', 'default'); ?>" title="<?php echo esc_attr__('Hide progress', 'default'); ?>"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><rect x="3.5" y="8.5" width="17" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6" y="11" width="6.5" height="2" rx="1" fill="currentColor"/><path class="hw-reader-focus-pill-toggle__slash" d="M4 20L20 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
         </div>
         <div class="hw-reader-focus-foot" data-hw-focus-foot hidden>
             <span data-hw-focus-progress-status><?php echo esc_html__('0% through chapter', 'default'); ?></span>
