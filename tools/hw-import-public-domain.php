@@ -457,8 +457,17 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
     // Pass 2: standalone roman/arabic numerals — sequence only (>= 3).
     // Skip when the book already uses "I. TITLE" story headings (collections):
     // a bare "I."/"II." there is an internal section marker, not a chapter.
+    // Count only roman-title headings that start real text. A table of contents
+    // lists "I. TITLE" lines back to back; those must not hide a body that uses a
+    // bare "I." numeral line (Moreau, War of the Worlds, Treasure Island).
     $roman_title_count = 0;
-    foreach ($cands as $c) { if ($c[2] === 'roman_title') $roman_title_count++; }
+    $cand_count = count($cands);
+    foreach ($cands as $ci => $c) {
+        if ($c[2] !== 'roman_title') continue;
+        $s = $c[0] + 1;
+        $e = ($ci + 1 < $cand_count) ? $cands[$ci + 1][0] : $n;
+        if (hw_pd_word_count(implode("\n", array_slice($lines, $s, max(0, $e - $s)))) >= 80) $roman_title_count++;
+    }
     if ($roman_title_count < 3) {
         $numerals = [];
         for ($i = 0; $i < $n; $i++) {
@@ -551,6 +560,13 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
         if (hw_pd_word_count(implode("\n", array_slice($lines, $s, max(0, $e - $s)))) >= 80) { $start_idx = $k; break; }
     }
     if ($start_idx === null) $start_idx = 0;
+    // Keep a "BOOK ONE" / "PART ONE" divider sitting just above the first chapter,
+    // so chapter 1 carries its Book/Part like the later ones do.
+    if ($start_idx > 0
+        && hw_pd_is_divider_heading($headings[$start_idx - 1][1])
+        && ($headings[$start_idx][0] - $headings[$start_idx - 1][0]) <= 12) {
+        $start_idx--;
+    }
 
     $chapters = [];
     $warnings = [];
@@ -618,11 +634,42 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
         }
     }
 
+    // Repair a single misprinted chapter numeral (Treasure Island's source prints
+    // "XXVII" between XVI and XVIII): only when both neighbours agree.
+    $cc = count($chapters);
+    for ($k = 1; $k + 1 < $cc; $k++) {
+        $prev = hw_pd_lead_roman($chapters[$k - 1]['title']);
+        $cur = hw_pd_lead_roman($chapters[$k]['title']);
+        $next = hw_pd_lead_roman($chapters[$k + 1]['title']);
+        if (!$prev || !$cur || !$next) continue;
+        if ($next['n'] === $prev['n'] + 2 && $cur['n'] !== $prev['n'] + 1) {
+            $chapters[$k]['title'] = $cur['before'] . hw_pd_int_to_roman($prev['n'] + 1) . $cur['after'];
+        }
+    }
+
     if (empty($chapters)) {
         $warnings[] = 'headings found but no chapter content could be extracted';
     }
 
     return ['chapters' => $chapters, 'warnings' => $warnings];
+}
+
+/**
+ * Leading chapter numeral of a built title ("XVI — ...", "Part Four — XVI — ...").
+ * Returns ['before', 'n', 'after'] or null.
+ */
+function hw_pd_lead_roman($title) {
+    if (!preg_match('/^((?:[A-Z][a-z]+ [A-Za-z]+ — )?)([IVXLC]{1,7})(\.?(?:\s+—.*)?)$/u', (string) $title, $m)) return null;
+    $n = hw_pd_roman_to_int($m[2]);
+    if ($n < 1) return null;
+    return ['before' => $m[1], 'n' => $n, 'after' => $m[3]];
+}
+
+function hw_pd_int_to_roman($n) {
+    $map = ['M' => 1000, 'CM' => 900, 'D' => 500, 'CD' => 400, 'C' => 100, 'XC' => 90, 'L' => 50, 'XL' => 40, 'X' => 10, 'IX' => 9, 'V' => 5, 'IV' => 4, 'I' => 1];
+    $out = '';
+    foreach ($map as $r => $v) { while ($n >= $v) { $out .= $r; $n -= $v; } }
+    return $out;
 }
 
 /**
@@ -758,7 +805,9 @@ if (!function_exists('hw_pd_is_title_line')) {
         }
         if ($total === 0 || $upper === 0) return false;
         if ($lower === 0) return true;                 // all-caps title (may end with punctuation)
-        if ($total > 10) return false;                 // long line reads as prose
+        // Long line reads as prose, unless it is a "Narrative Continued by the
+        // Doctor: End of the First Day's Fighting" style title (colon, title case).
+        if ($total > 10 && !($total <= 14 && strpos($line, ':') !== false && $upper > $lower)) return false;
         if ($upper < $lower) return false;             // sentence case → prose
         if (preg_match('/\.\s*$/', $line)) return false; // ends in a full stop → prose
         return true;
