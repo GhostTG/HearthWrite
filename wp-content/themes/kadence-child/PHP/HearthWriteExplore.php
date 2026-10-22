@@ -378,61 +378,88 @@ function hw_explore_apply_sort_to_args(array &$args, $sort_by, $sort_dir, $lane 
         && !empty($sort_config['orderby'])
         && $sort_config['orderby'] === 'meta_value_num';
 
-    if ($primary_is_meta && $use_lane_secondary) {
-        $primary_meta = sanitize_key((string) $sort_config['meta_key']);
-        $meta_query = isset($args['meta_query']) && is_array($args['meta_query'])
-            ? $args['meta_query']
-            : [];
-        $named = [
-            'relation' => 'AND',
-            'explore_primary_sort' => [
-                'key' => $primary_meta,
-                'type' => 'NUMERIC',
-                'compare' => 'EXISTS',
-            ],
-            'explore_lane_sort' => [
-                'key' => $lane_meta,
-                'type' => 'NUMERIC',
-                'compare' => 'EXISTS',
-            ],
-        ];
-        if (!empty($meta_query)) {
-            $args['meta_query'] = [
-                'relation' => 'AND',
-                $named,
-                $meta_query,
-            ];
-        } else {
-            $args['meta_query'] = $named;
-        }
-        $args['orderby'] = [
-            'explore_primary_sort' => $sort_dir,
-            'explore_lane_sort' => 'DESC',
-            'modified' => 'DESC',
-        ];
-        return;
-    }
-
+    /* Score sorts (Trending, Readers, ...) must not drop stories that have no score yet.
+       Ordering a WP_Query by meta_key / an EXISTS clause turns into an INNER JOIN and
+       silently hides them, so these sorts go through hw_explore_meta_sort_clauses():
+       one indexed lookup per story, scored stories first, unscored ones at the end. */
+    $order = [];
     if ($primary_is_meta) {
-        $args['meta_key'] = sanitize_key((string) $sort_config['meta_key']);
-        $args['orderby'] = ['meta_value_num' => $sort_dir, 'modified' => 'DESC'];
-        return;
-    }
-
-    if (!empty($sort_config['orderby'])) {
-        $primary = (string) $sort_config['orderby'];
+        $order[] = ['meta', sanitize_key((string) $sort_config['meta_key']), $sort_dir];
         if ($use_lane_secondary) {
-            $args['meta_key'] = $lane_meta;
-            $args['orderby'] = [
-                $primary => $sort_dir,
-                'meta_value_num' => 'DESC',
-            ];
+            $order[] = ['meta', $lane_meta, 'DESC'];
+        }
+        $order[] = ['col', 'modified', 'DESC'];
+    } elseif (!empty($sort_config['orderby'])) {
+        $primary = (string) $sort_config['orderby'];
+        if ($use_lane_secondary && hw_explore_sort_column($primary) !== '') {
+            $order[] = ['col', $primary, $sort_dir];
+            $order[] = ['meta', $lane_meta, 'DESC'];
+        } else {
+            $args['orderby'] = $primary;
+            $args['order'] = $sort_dir;
             return;
         }
-        $args['orderby'] = $primary;
-        $args['order'] = $sort_dir;
+    }
+    if (!empty($order)) {
+        /* Plain fallback order if the clauses filter is not running for some reason. */
+        $args['orderby'] = 'modified';
+        $args['order'] = 'DESC';
+        $args['hw_explore_order'] = $order;
     }
 }
+
+/**
+ * Posts column for a simple WP orderby name, or '' when not supported here.
+ */
+function hw_explore_sort_column($orderby) {
+    $map = ['date' => 'post_date', 'modified' => 'post_modified', 'title' => 'post_title', 'ID' => 'ID'];
+    return $map[(string) $orderby] ?? '';
+}
+
+/**
+ * ORDER BY for Explore's score sorts (query var `hw_explore_order`). Stories without
+ * the score sort after every scored story instead of being dropped from results.
+ */
+function hw_explore_meta_sort_clauses($clauses, $query) {
+    if (!($query instanceof WP_Query)) {
+        return $clauses;
+    }
+    $order = $query->get('hw_explore_order');
+    if (empty($order) || !is_array($order)) {
+        return $clauses;
+    }
+    global $wpdb;
+    $parts = [];
+    foreach ($order as $item) {
+        if (!is_array($item) || count($item) < 3) {
+            continue;
+        }
+        $dir = strtoupper((string) $item[2]) === 'ASC' ? 'ASC' : 'DESC';
+        if ($item[0] === 'meta') {
+            $key = sanitize_key((string) $item[1]);
+            if ($key === '') {
+                continue;
+            }
+            $value = $wpdb->prepare(
+                "(SELECT MAX(CAST(hw_pm.meta_value AS DECIMAL(30,10))) FROM {$wpdb->postmeta} hw_pm WHERE hw_pm.post_id = {$wpdb->posts}.ID AND hw_pm.meta_key = %s)",
+                $key
+            );
+            $parts[] = "({$value} IS NULL) ASC";
+            $parts[] = "{$value} {$dir}";
+        } elseif ($item[0] === 'col') {
+            $col = hw_explore_sort_column((string) $item[1]);
+            if ($col !== '') {
+                $parts[] = "{$wpdb->posts}.{$col} {$dir}";
+            }
+        }
+    }
+    if (!empty($parts)) {
+        $parts[] = "{$wpdb->posts}.ID DESC";
+        $clauses['orderby'] = implode(', ', $parts);
+    }
+    return $clauses;
+}
+add_filter('posts_clauses', 'hw_explore_meta_sort_clauses', 20, 2);
 
 function hw_explore_query_stories($filters = []) {
     $filters = is_array($filters) ? $filters : [];
