@@ -500,6 +500,14 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
         }
     }
 
+    // Pass 4 (only when nothing else matched): use the book's own Contents list.
+    // Some books (e.g. The Jungle Book) title each story in plain mixed case with
+    // no "Chapter" word, so the passes above find nothing. Each Contents entry
+    // that later appears again as a standalone line becomes a heading.
+    if (empty($cands)) {
+        $cands = hw_pd_contents_headings($lines);
+    }
+
     usort($cands, static function ($a, $b) { return $a[0] <=> $b[0]; });
 
     // Drop a 'named' heading that immediately follows a numeral/word heading (it is a subtitle).
@@ -615,6 +623,54 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
     }
 
     return ['chapters' => $chapters, 'warnings' => $warnings];
+}
+
+/**
+ * Headings taken from a "Contents" list: each entry that reappears later as a
+ * standalone line (blank line before and after) marks the start of a section.
+ * Returns [] unless at least 3 entries are found, so it cannot invent a split.
+ */
+function hw_pd_contents_headings(array $lines) {
+    $n = count($lines);
+    $toc_at = null;
+    for ($i = 0; $i < $n; $i++) {
+        if (preg_match('/^\s*(?:table of\s+)?contents\.?\s*$/i', $lines[$i])) { $toc_at = $i; break; }
+    }
+    if ($toc_at === null) return [];
+
+    // Collect entries until the first run of 2+ blank lines after the list starts.
+    $entries = [];
+    $blank = 0;
+    $end = $toc_at;
+    for ($i = $toc_at + 1; $i < $n; $i++) {
+        $t = trim($lines[$i]);
+        if ($t === '') {
+            $blank++;
+            if ($blank >= 2 && !empty($entries)) { $end = $i; break; }
+            continue;
+        }
+        $blank = 0;
+        if (mb_strlen($t) > 80) return []; // prose, not a list
+        $entries[] = $t;
+        $end = $i;
+        if (count($entries) > 200) return [];
+    }
+    if (count($entries) < 3) return [];
+
+    $found = [];
+    $from = $end + 1;
+    foreach ($entries as $entry) {
+        for ($i = $from; $i < $n; $i++) {
+            if (trim($lines[$i]) !== $entry) continue;
+            $before = ($i === 0) || trim($lines[$i - 1]) === '';
+            $after = ($i + 1 >= $n) || trim($lines[$i + 1]) === '';
+            if (!$before || !$after) continue;
+            $found[] = [$i, $entry, 'contents'];
+            $from = $i + 1;
+            break;
+        }
+    }
+    return count($found) >= 3 ? $found : [];
 }
 
 /**
