@@ -32,7 +32,7 @@ Mockup values: **LOCKED** (approved by Tre) · **NEEDS MOCKUP** · **PATTERN-DER
 | R3 | Home | 1B | 3 | XL | DRAFT (day only) | scene ✔ | Mockup draft — needs dusk/night versions, pack-variant proof + Tre sign-off | |
 | R4 | Login / Register / Lost password / onboarding | 1B | 4 | M | NEEDS MOCKUP | scene ✔ | Mockup needed | |
 | R5 | 404, empty, and offline / "could not load" states | 1B | 5 | S | PATTERN-DERIVED | tint-only ✔ | Not started | |
-| R6 | Explore | 2 | 1 | L | NEEDS MOCKUP | tint-only ✔ | Mockup needed | |
+| R6 | Explore | 2 | 1 | L | LOCKED (r6c, night) · day = untuned | scene ✔ (window header + side bookcases) | `On develop` (smoke pending) | Room flag only; flag-off unchanged |
 | R7 | Collections hub | 2 | 2 | L | NEEDS MOCKUP | tint-only ✔ | Mockup needed | |
 | R8 | Collection archive | 2 | 3 | M | PATTERN-DERIVED | tint-only ✔ | Not started | |
 | R9 | Library | 2 | 4 | M | NEEDS MOCKUP | scene ✔ (shelves only) | Mockup needed | |
@@ -115,7 +115,8 @@ Every other page is pattern-derived: no mockup, but the PR must attach screensho
 | R2 Reader | `none` for the body; `tint-only` for the chapter title opener | Long-form reading; nothing may compete with the text. Reader keeps its own light / sepia / dark theme |
 | R4 Login / Register | `scene` (compact threshold: door + warm light, one screen tall) | First impression; short page, no running text, the old door idea is kept as a prop |
 | R5 404 / empty states | `tint-only` | Needs personality but must stay tiny and fast; a ≤ 64px vessel mark is enough |
-| R6 Explore, R8 Collection archive | `tint-only` | Dense grids and lists; the covers are the colour. R10 Rankings is retired; 301 to Collections |
+| R6 Explore | `scene` limited to a **window header + side bookcases** (r6c, approved); no lamp over the grid | Tre approved r6c; the grid itself stays plain so the covers are the colour |
+| R8 Collection archive | `tint-only` | Dense grids and lists; the covers are the colour. R10 Rankings is retired; 301 to Collections |
 | R7 Collections hub | `tint-only` | Curated shelves are carried by covers and type; the old "curator's hall" scenery is not needed for it to feel special |
 | R9 Library | `scene` limited to a **shelf wall** (wood rail + alcove as on Home, no furniture) | It is literally the reader's shelves; reuses the Home shelf components |
 | R11 Weekly Prompt | `scene` limited to a **desk band** in the header (window, hourglass at top-right, scaled down, out of flow) | The prompt is timed; the hourglass prop is kept, and the prompt text sits in a clear zone |
@@ -313,12 +314,13 @@ Order inside a phase is the recommended build order. **Phase 1B** starts after 1
 - **Phase / order / effort:** 2 / 1 / L
 - **Route / files:** `/explore/` · island `explore` (`ExploreApp.tsx`, `ExploreToolbar`, `ExploreResults`), `CSS/HearthWriteExploreReactShell.css`, PHP fallback `HearthWriteExploreRender.php` (`?hw_ui=php`)
 - **Depends on:** S1.4, S1.3
-- **Mockup status:** NEEDS MOCKUP
-- **Atmosphere:** tint-only ✔ — dense grid; covers carry colour.
+- **Mockup status:** LOCKED — r6c (`room-mockups/out/explore-r6c-*`), Tre: "lets implement this design" + Maturity filter
+- **Atmosphere:** scene ✔ (changed from tint-only) — moonlit window header between full-height side bookcases (`dist/partials/explore-stacks.svg`); covers carry colour in the grid.
 - **What changes:** Toolbar (search, lanes, filters, sort) as quiet controls; `DiscoveryGrid` of `StoryCard`; PromoCards stay labelled; filters keyboard-focusable. Phone P-DISCOVER vertical stream with ⋮ list-add and preview modal preserved.
 - **Test matrix:** Tier 1 (see §7)
 - **Page-specific DoD:** `insertPromoSlots` placement unchanged; 8-up grid at wide widths keeps working; ad rules (external ads only in Explore/Collections PromoCards).
-- [ ] Mockup approved (or pattern reviewed) · [ ] PR opened (`room/r6-…`) · [ ] Page DoD §5 ticked · [ ] Matrix screenshots attached · [ ] Tre phone smoke on `develop` · [ ] Tracker updated
+- [x] Mockup approved (r6c) · [ ] PR opened (built straight on `develop`, no branch) · [ ] Page DoD §5 ticked · [x] Matrix screenshots attached (`room-mockups/out/explore-build-*`) · [ ] Tre phone smoke on `develop` · [x] Tracker updated
+- **Built (room flag on):** `frontend/src/sections/explore/room/` (ExploreRoom, ExploreRoomFilters, explore-room.css). Grid 6/5/4/3/2 columns at ≥1200/1024/768/560/phone; rank ribbons; paper hover card with Read + Follow; filters modal (desktop) / bottom sheet (phone). New server-side filters: Maturity (`content_rating`, ANDed with the reader's content settings, explicit stays hidden for guests), Language (`language`), Updated within (`updated_within`). Chapters range not added. In-grid PromoCards kept; no 160×600 side ads. Bookcases hidden below 1024.
 
 #### R7 Collections hub
 - **Phase / order / effort:** 2 / 2 / L

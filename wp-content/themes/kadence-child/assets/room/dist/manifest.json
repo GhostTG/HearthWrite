@@ -115,6 +115,11 @@
    "raw": 2435,
    "svgo": null,
    "gzip": 477
+  },
+  "partials/explore-stacks.svg": {
+   "raw": 276562,
+   "svgo": null,
+   "gzip": 21161
   }
  },
  "reserved": {

@@ -24,6 +24,8 @@ import { ExploreResults } from "./ExploreResults";
 import { ExploreToolbar } from "./ExploreToolbar";
 import type { ReaderListRow } from "./ExplorePhoneCard";
 import { postRegistryAction } from "../../lib/registryAjax";
+import { roomUiEnabled } from "../../lib/roomUi";
+import { ExploreRoom } from "./room/ExploreRoom";
 import "./explore-app.css";
 
 export type ExploreFixture = {
@@ -56,6 +58,10 @@ function countActiveFilters(query: ExploreQueryState): number {
   n += Object.values(query.excludedTags).reduce((sum, list) => sum + list.length, 0);
   if (query.genreMatchMode === "all" && query.genres.length > 1) n += 1;
   if (query.tagMatchMode === "all" && Object.values(query.tags).some((l) => l.length)) n += 1;
+  n += query.contentRatings?.length ?? 0;
+  n += query.languages?.length ?? 0;
+  if (query.updatedWithin) n += 1;
+  if (!query.lengths.length && ((query.lengthMin ?? 0) > 0 || (query.lengthMax ?? 0) > 0)) n += 1;
   return n;
 }
 
@@ -262,6 +268,79 @@ export function ExploreApp({
     },
     [boot, fixture, showToast],
   );
+
+  const onLaneChange = (lane: string) => {
+    const catalogOn = isExploreCatalogSort(query.sortBy);
+    applyQuery({
+      ...query,
+      lane,
+      /* Keep catalog Sort by when set; otherwise order by the new list. */
+      sortBy: catalogOn ? query.sortBy : lane,
+      sortDir: catalogOn ? query.sortDir : "desc",
+    });
+  };
+  const onCatalogSortChange = (sort: string) => {
+    if (!sort) {
+      applyQuery({ ...query, sortBy: query.lane || query.sortBy, sortDir: "desc" });
+      return;
+    }
+    /* Catalog sort keeps the active ranking list selected. */
+    applyQuery({ ...query, sortBy: sort, sortDir: defaultExploreSortDir(sort) });
+  };
+  const toastNode = toast ? (
+    <div
+      className={`hw-explore-app__toast hw-explore-app__toast--${toast.tone}`}
+      role="status"
+      aria-live="polite"
+    >
+      <span className="hw-explore-app__toast-mark" aria-hidden="true">
+        {toast.tone === "ok" ? "✓" : "!"}
+      </span>
+      <span>{toast.message}</span>
+    </div>
+  ) : null;
+
+  /* Room Phase 2 (R6): the stacks. Flag off keeps the original Explore below untouched. */
+  if (roomUiEnabled() && !forcePhone) {
+    return (
+      <div className="hw-explore-app hw-explore-app--room" data-hw-explore="react">
+        <ExploreRoom
+          boot={boot}
+          query={query}
+          draft={draft}
+          schema={schema}
+          payload={payload}
+          loading={loading}
+          error={error}
+          searchValue={searchValue}
+          filterCount={countActiveFilters(query)}
+          filtersOpen={filtersOpen}
+          countFilters={countActiveFilters}
+          onSearchChange={setSearchValue}
+          onSearchSubmit={() => applyQuery({ ...query, search: searchValue })}
+          applyQuery={applyQuery}
+          onLaneChange={onLaneChange}
+          onCatalogSortChange={onCatalogSortChange}
+          onPageChange={(page) => {
+            setQuery((q) => ({ ...q, page }));
+            document.querySelector(".hw-exr__crown")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+          onOpenFilters={() => {
+            setDraft({ ...query, search: searchValue });
+            setFiltersOpen(true);
+          }}
+          onCloseFilters={() => setFiltersOpen(false)}
+          onDraftChange={setDraft}
+          onApplyDraft={() => {
+            applyQuery(draft);
+            setFiltersOpen(false);
+          }}
+          onReset={resetFilters}
+        />
+        {toastNode}
+      </div>
+    );
+  }
 
   return (
     <div className="hw-explore-app hw-atmosphere-canvas hw-stage--ad-aware" data-hw-explore="react">

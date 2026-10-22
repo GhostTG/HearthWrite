@@ -102,6 +102,15 @@ export type ExploreQueryState = {
   /** Tag category slug → excluded term slugs */
   excludedTags: Record<string, string[]>;
   tagMatchMode: "any" | "all";
+  /** Maturity ratings to show (everyone|teen|mature|explicit). Empty = any the reader's settings allow. */
+  contentRatings?: string[];
+  /** Story languages (english|spanish|french|german). Empty = any. */
+  languages?: string[];
+  /** week | month | 3months | year. Empty = any time. */
+  updatedWithin?: string;
+  /** Custom word range, used only when no length preset is picked. 0 = open. */
+  lengthMin?: number;
+  lengthMax?: number;
 };
 
 export const DEFAULT_EXPLORE_QUERY: ExploreQueryState = {

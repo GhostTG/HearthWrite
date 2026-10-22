@@ -36,10 +36,17 @@ export function buildExploreStoriesParams(query: ExploreQueryState): URLSearchPa
     params.set("story_category", query.storyCategories.join(","));
   }
   if (query.lengths.length) params.set("length", query.lengths.join(","));
+  else {
+    if ((query.lengthMin ?? 0) > 0) params.set("length_words_min", String(query.lengthMin));
+    if ((query.lengthMax ?? 0) > 0) params.set("length_words_max", String(query.lengthMax));
+  }
   if (query.shortStory) params.set("short_story", "1");
   if (query.ratingMin > 0) params.set("rating_min", String(query.ratingMin));
   if (query.updatesMin > 0) params.set("updates_per_week_min", String(query.updatesMin));
   if (query.tagMatchMode === "all") params.set("tag_match_mode", "all");
+  if (query.contentRatings?.length) params.set("content_rating", query.contentRatings.join(","));
+  if (query.languages?.length) params.set("language", query.languages.join(","));
+  if (query.updatedWithin) params.set("updated_within", query.updatedWithin);
   for (const [cat, slugs] of Object.entries(query.tags)) {
     if (slugs.length) params.set(cat, slugs.join(","));
   }
@@ -217,6 +224,10 @@ export function readExploreQueryFromUrl(defaultSort: string): Partial<ExploreQue
   if (genre) {
     out.genres = genre.split(",").map((g) => g.trim()).filter(Boolean);
   }
+  const rating = params.get("content_rating");
+  if (rating) {
+    out.contentRatings = rating.split(",").map((r) => r.trim()).filter(Boolean);
+  }
   return out;
 }
 
@@ -237,6 +248,8 @@ export function syncExploreQueryToUrl(query: ExploreQueryState): void {
   }
   if (query.genres.length) params.set("genre", query.genres.join(","));
   else params.delete("genre");
+  if (query.contentRatings?.length) params.set("content_rating", query.contentRatings.join(","));
+  else params.delete("content_rating");
   const tagSlugs = Object.values(query.tags).flat().filter(Boolean);
   if (tagSlugs.length) params.set("tag", tagSlugs.join(","));
   else params.delete("tag");

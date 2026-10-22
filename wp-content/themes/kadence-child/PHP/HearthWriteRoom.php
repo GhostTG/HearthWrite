@@ -640,7 +640,7 @@ if (!function_exists('hw_room_scene_surfaces')) {
      * @return string[]
      */
     function hw_room_scene_surfaces() {
-        return ['home', 'auth', 'library', 'weekly-prompt'];
+        return ['home', 'auth', 'library', 'weekly-prompt', 'explore'];
     }
 }
 
@@ -671,13 +671,16 @@ if (!function_exists('hw_room_request_scene_surface')) {
         if (function_exists('hw_arena_request_is_hub') && hw_arena_request_is_hub()) {
             return 'weekly-prompt';
         }
+        if (function_exists('hw_explore_is_page') && function_exists('did_action') && did_action('wp') && hw_explore_is_page()) {
+            return 'explore';
+        }
         return '';
     }
 }
 
 if (!function_exists('hw_room_is_scene_request')) {
     /**
-     * Scene pages carry data-hw-time. Home, auth, library and the weekly prompt.
+     * Scene pages carry data-hw-time. Home, auth, library, the weekly prompt and Explore.
      *
      * Other pages, including story and the chapter reader, do not.
      *

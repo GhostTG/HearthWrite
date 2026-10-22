@@ -685,6 +685,55 @@ function hw_explore_build_story_query_args(WP_REST_Request $request) {
     if ($upd_max !== null && $upd_max !== '') {
         $meta_query[] = ['key' => 'hw_updates_per_week', 'value' => (float) $upd_max, 'compare' => '<=', 'type' => 'NUMERIC'];
     }
+    /* Maturity: everyone|teen|mature|explicit. Unrated stories count as Everyone.
+       The reader's content settings are ANDed in below, so a rating they hide never shows. */
+    $content_ratings = array_values(array_intersect(
+        hw_explore_parse_csv_or_array($request->get_param('content_rating')),
+        ['everyone', 'teen', 'mature', 'explicit']
+    ));
+    if (!empty($content_ratings)) {
+        $rating_or = [
+            'relation' => 'OR',
+            ['key' => 'hw_story_content_rating', 'value' => $content_ratings, 'compare' => 'IN'],
+        ];
+        if (in_array('everyone', $content_ratings, true)) {
+            $rating_or[] = ['key' => 'hw_story_content_rating', 'compare' => 'NOT EXISTS'];
+            $rating_or[] = ['key' => 'hw_story_content_rating', 'value' => '', 'compare' => '='];
+        }
+        $meta_query[] = $rating_or;
+    }
+    /* Language: english|spanish|french|german. Stories saved before the field default to English. */
+    $languages = array_values(array_intersect(
+        hw_explore_parse_csv_or_array($request->get_param('language')),
+        ['english', 'spanish', 'french', 'german']
+    ));
+    if (!empty($languages)) {
+        $language_or = [
+            'relation' => 'OR',
+            ['key' => 'hw_story_language', 'value' => $languages, 'compare' => 'IN'],
+        ];
+        if (in_array('english', $languages, true)) {
+            $language_or[] = ['key' => 'hw_story_language', 'compare' => 'NOT EXISTS'];
+            $language_or[] = ['key' => 'hw_story_language', 'value' => '', 'compare' => '='];
+        }
+        $meta_query[] = $language_or;
+    }
+    /* Updated within: week|month|3months|year, from the last published chapter time. */
+    $updated_within = sanitize_key((string) $request->get_param('updated_within'));
+    $updated_spans = [
+        'week' => 7 * DAY_IN_SECONDS,
+        'month' => 30 * DAY_IN_SECONDS,
+        '3months' => 90 * DAY_IN_SECONDS,
+        'year' => 365 * DAY_IN_SECONDS,
+    ];
+    if (isset($updated_spans[$updated_within])) {
+        $meta_query[] = [
+            'key' => 'hw_last_updated_ts',
+            'value' => time() - $updated_spans[$updated_within],
+            'compare' => '>=',
+            'type' => 'NUMERIC',
+        ];
+    }
     if (function_exists('hw_account_content_meta_query_clauses')) {
         foreach (hw_account_content_meta_query_clauses(get_current_user_id()) as $clause) {
             $meta_query[] = $clause;
