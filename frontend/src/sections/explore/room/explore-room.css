@@ -33,7 +33,11 @@ html[data-hw-room="1"] .hw-explore-app--room {
   }
 }
 
-/* ---- page + side bookcases ------------------------------------------------ */
+/* ---- page + side walls ---------------------------------------------------- */
+/* R7 "Arched niches": open plaster either side of the stacks, one lit vignette per
+   column (partials/explore-niches-l|r.svg: Home's spines, flat stack, bookend and
+   hourglass). The pieces are pinned to the column top or bottom inside the SVG;
+   the wall, window graze, crown and floor are drawn here. */
 
 html[data-hw-room="1"] .hw-explore-react-shell {
   isolation: isolate;
@@ -48,6 +52,12 @@ html[data-hw-room="1"] .hw-explore-react-shell:not(body) {
   position: relative;
 }
 
+/* HearthWriteLegal paints this body its light page colour with !important; under the
+   Room the body is the room's dark base, so nothing light shows past the floor. */
+html[data-hw-room="1"] body.hw-global-nav-active.hw-explore-react-shell {
+  background-color: var(--hw-room-near) !important;
+}
+
 html[data-hw-room="1"] .hw-ex-stacks {
   position: absolute;
   inset: 0;
@@ -57,40 +67,59 @@ html[data-hw-room="1"] .hw-ex-stacks {
 }
 
 html[data-hw-room="1"] .hw-ex-stacks__col {
+  --hw-ex-wall: color-mix(in srgb,
+    color-mix(in srgb, var(--hw-room-wall-b), var(--hw-room-near) 35%),
+    color-mix(in srgb, var(--hw-room-wall-b), var(--hw-room-wood) 35%) 45%);
+  --hw-ex-shade: color-mix(in srgb, var(--hw-room-near) 40%, transparent);
+  --hw-ex-graze: color-mix(in srgb, var(--hw-room-shaft-col) 11%, transparent);
   position: absolute;
   top: 0;
   bottom: 0;
   width: var(--hw-ex-side);
   overflow: hidden;
+  background-color: var(--hw-ex-wall);
 }
 
+/* The moon window's cool light grazes the wall beside the header; the outer
+   edge falls into shadow. */
 html[data-hw-room="1"] .hw-ex-stacks__col--l {
   left: 0;
-  transform: scaleX(-1);
+  background-image:
+    radial-gradient(110% 420px at 100% 200px, var(--hw-ex-graze), transparent 72%),
+    linear-gradient(90deg, var(--hw-ex-shade), transparent 70%);
 }
 
 html[data-hw-room="1"] .hw-ex-stacks__col--r {
   right: 0;
+  background-image:
+    radial-gradient(110% 420px at 0 200px, var(--hw-ex-graze), transparent 72%),
+    linear-gradient(270deg, var(--hw-ex-shade), transparent 70%);
 }
 
-html[data-hw-room="1"] .hw-ex-stacks__svg {
+html[data-hw-room="1"] .hw-exn__svg {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+  overflow: hidden;
 }
 
-/* Same warm wash the mockup lays over the cases. */
-html[data-hw-room="1"] .hw-ex-stacks__col::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  mix-blend-mode: multiply;
-  opacity: 0.45;
-  background: color-mix(in srgb, var(--hw-room-lamp-mid) 62%, var(--hw-room-wood));
+/* Large cut from a 240px column up; the compact cut below that. */
+html[data-hw-room="1"] .hw-exn__p--sm {
+  display: none;
 }
 
-/* Crown moulding across the top of each case. */
+@media (max-width: 1759px) {
+  html[data-hw-room="1"] .hw-exn__p--lg {
+    display: none;
+  }
+  html[data-hw-room="1"] .hw-exn__p--sm {
+    display: inline;
+  }
+}
+
+/* Crown moulding just under the nav. */
 html[data-hw-room="1"] .hw-ex-stacks__col::before {
   content: "";
   position: absolute;
@@ -98,35 +127,36 @@ html[data-hw-room="1"] .hw-ex-stacks__col::before {
   left: 0;
   right: 0;
   top: 0;
-  height: 30px;
+  height: 12px;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--hw-room-lamp-hi) 40%, transparent) 0 1.5px, transparent 1.5px 8px,
-      color-mix(in srgb, var(--hw-room-wood) 30%, var(--hw-room-near)) 8px 14px, var(--hw-room-near) 14px);
-  box-shadow: 0 6px 12px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-wall-hi) 35%, transparent) 0 1.5px, transparent 1.5px),
+    var(--hw-wall-2);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--hw-room-near) 40%, transparent);
 }
 
-/* Big screens draw the books a little larger so the cases don't look like wallpaper. */
-@media (min-width: 1600px) {
-  html[data-hw-room="1"] .hw-ex-stacks__svg {
-    width: calc(100% / 1.12);
-    height: calc(100% / 1.12);
-    transform: scale(1.12);
-    transform-origin: 0 0;
-  }
-}
-
-@media (min-width: 1800px) {
-  html[data-hw-room="1"] .hw-ex-stacks__svg {
-    width: calc(100% / 1.25);
-    height: calc(100% / 1.25);
-    transform: scale(1.25);
-  }
+/* The stacks' floor runs on under both walls (same boards as .hw-exr__floor). */
+html[data-hw-room="1"] .hw-ex-stacks__col::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 96px;
+  background:
+    linear-gradient(180deg, var(--hw-wall-3), var(--hw-wall-1)) top / 100% 14px no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-room-near) 70%, transparent), transparent) 0 14px / 100% 18px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 210px, color-mix(in srgb, var(--hw-room-near) 60%, transparent) 210px 212px),
+    linear-gradient(180deg, var(--hw-room-floor-a), var(--hw-room-floor-b));
 }
 
 html[data-hw-room="1"] .hw-explore-app.hw-explore-app--room {
   position: relative;
   z-index: 1;
-  display: block;
+  /* Column so a short result page still fills the app's min-height and the floor
+     lands on the footer instead of leaving a band of page background above it. */
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: none;
   margin: 0;
@@ -136,10 +166,16 @@ html[data-hw-room="1"] .hw-explore-app.hw-explore-app--room {
 
 html[data-hw-room="1"] .hw-exr {
   position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
 }
 
 html[data-hw-room="1"] .hw-exr__bay {
   position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   width: var(--hw-ex-bay);
   margin: 0 auto;
 }
@@ -513,6 +549,7 @@ html[data-hw-room="1"] .hw-exr__perpage option {
 html[data-hw-room="1"] .hw-exr__cmp {
   position: relative;
   z-index: 3;
+  flex: 1 0 auto;
   padding: 0 var(--hw-ex-pad) 34px;
 }
 
@@ -1213,7 +1250,7 @@ html[data-hw-room="1"] .hw-exr__floor::before {
   }
 }
 
-/* Below 1024 the side cases would be slivers: the stacks take the full width. */
+/* Below 1024 the side walls would be slivers: the stacks take the full width. */
 @media (max-width: 1023px) {
   html[data-hw-room="1"] .hw-ex-stacks {
     display: none;

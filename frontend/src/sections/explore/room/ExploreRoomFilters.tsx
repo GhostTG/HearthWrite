@@ -296,6 +296,18 @@ export function ExploreRoomFilters({
     setActive(key);
   };
 
+  /* The tag dropdown hangs below its field; on short screens (1440x900) its footer
+     fell under the pane's bottom edge. Scroll the pane just enough to show it all. */
+  const hasMatches = matches.length > 0;
+  useEffect(() => {
+    if (!hasMatches) return;
+    const pane = paneRef.current;
+    const ta = pane?.querySelector<HTMLElement>(".hw-exr__ta");
+    if (!pane || !ta) return;
+    const over = ta.getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom + 12;
+    if (over > 0) pane.scrollBy({ top: over });
+  }, [hasMatches, typed]);
+
   const onTypeKey = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape" && typed) {
       event.stopPropagation();

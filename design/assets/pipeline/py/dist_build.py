@@ -73,8 +73,9 @@ w('partials/scene-home-phone.svg',hw_scene.phone_scene()); files.append('partial
 for layer_name, layer_svg in hw_scene.layer_partials():
     rel=f'partials/layer-{layer_name}.svg'; w(rel, layer_svg); files.append(rel)
 prop_svg,_box=hw_scene.prop_bookstack_svg(); w('partials/prop-bookstack.svg',prop_svg); files.append('partials/prop-bookstack.svg')
-# Explore side bookcases (Room R6): Home's bookcase pieces as one repeating shelf tile.
-w('partials/explore-stacks.svg',explore_stacks.stacks_svg()); files.append('partials/explore-stacks.svg')
+# Explore side walls (Room R7 v2 "Arched niches"): one lit niche per column, Home's spines.
+for niche_name, niche_fn in explore_stacks.PARTIALS:
+    rel=f'partials/{niche_name}.svg'; w(rel, niche_fn()); files.append(rel)
 bookstack_raster=adopt_bookstack(DIST)
 for i,(k,t,a,p) in enumerate(LIB):
     slug=re.sub(r'[^a-z0-9]+','-',t.lower().replace('|',' ')).strip('-')

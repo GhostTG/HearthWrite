@@ -1,5 +1,5 @@
 {
- "version": "985dc3a510",
+ "version": "922fab8c12",
  "files": {
   "hw-defs.svg": {
    "raw": 9553,
@@ -116,10 +116,15 @@
    "svgo": null,
    "gzip": 477
   },
-  "partials/explore-stacks.svg": {
-   "raw": 276562,
+  "partials/explore-niches-l.svg": {
+   "raw": 49571,
    "svgo": null,
-   "gzip": 21161
+   "gzip": 4425
+  },
+  "partials/explore-niches-r.svg": {
+   "raw": 34538,
+   "svgo": null,
+   "gzip": 3512
   }
  },
  "reserved": {
