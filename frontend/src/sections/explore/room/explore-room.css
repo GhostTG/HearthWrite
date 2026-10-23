@@ -36,10 +36,16 @@ html[data-hw-room="1"] .hw-explore-app--room {
 /* ---- page + side bookcases ------------------------------------------------ */
 
 html[data-hw-room="1"] .hw-explore-react-shell {
-  position: relative;
   isolation: isolate;
   overflow-x: clip;
   background: var(--hw-room-near);
+}
+
+/* The shell class is on both <body> and <main>; only <main> anchors the stacks.
+   A positioned <body> made the absolute site nav's admin-bar top:32px count from
+   the body (already 32px down), so logged-in users saw the nav 32px below Home's. */
+html[data-hw-room="1"] .hw-explore-react-shell:not(body) {
+  position: relative;
 }
 
 html[data-hw-room="1"] .hw-ex-stacks {
