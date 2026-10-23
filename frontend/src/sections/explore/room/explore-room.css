@@ -2315,3 +2315,70 @@ html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr__hd {
     transition: none;
   }
 }
+
+/* ---- Day (light) mode ------------------------------------------------------
+   Day flips the room ink (--hw-room-ink*, --hw-pg-*) to dark, but the stacks'
+   walnut rail and compartment stay dark, so titles, authors, stats, lanes,
+   sort and the pager went dark-on-dark. As on Home's wall (room-wall.css
+   P1B-14d), text on the wood takes the paper tone. Paper surfaces (the search
+   glass, sort menu, promo cards, filters modal) keep dark ink, but their pale
+   gold accents and 32-68% greys were too faint on paper, so they take the
+   room accent and Home's paper-card ink. Night/dusk and flag-off are untouched. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr {
+  /* Day ink saved before the wood re-points it, for paper cards on the wood. */
+  --hw-exr-day-ink: var(--hw-room-ink);
+  --hw-exr-day-ink2: var(--hw-room-ink2);
+  --hw-exr-day-ink3: var(--hw-room-ink3);
+  --hw-exr-day-text: var(--hw-pg-text);
+  --hw-exr-day-muted: var(--hw-pg-muted);
+  --hw-exr-day-line: var(--hw-pg-line);
+  --hw-exr-day-line-soft: var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr :is(.hw-exr__rail, .hw-exr__cmp) {
+  --hw-room-ink: var(--hw-room-paper);
+  --hw-room-ink2: color-mix(in srgb, var(--hw-room-paper) 92%, transparent);
+  --hw-room-ink3: color-mix(in srgb, var(--hw-room-paper) 88%, transparent);
+  --hw-pg-text: var(--hw-room-paper);
+  --hw-pg-muted: color-mix(in srgb, var(--hw-room-paper) 90%, transparent);
+  --hw-pg-faint: color-mix(in srgb, var(--hw-room-paper) 86%, transparent);
+  --hw-pg-ghost: color-mix(in srgb, var(--hw-room-paper) 80%, transparent);
+  --hw-pg-line: color-mix(in srgb, var(--hw-room-paper) 22%, transparent);
+  --hw-pg-line-soft: color-mix(in srgb, var(--hw-room-paper) 12%, transparent);
+}
+
+/* Paper cards that sit on the wood get the Day ink back. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp :is(.hw-promo-card, .hw-exr__pop, .hw-exr__peek) {
+  --hw-room-ink: var(--hw-exr-day-ink);
+  --hw-room-ink2: var(--hw-exr-day-ink2);
+  --hw-room-ink3: var(--hw-exr-day-ink3);
+  --hw-pg-text: var(--hw-exr-day-text);
+  --hw-pg-muted: var(--hw-exr-day-muted);
+  --hw-pg-line: var(--hw-exr-day-line);
+  --hw-pg-line-soft: var(--hw-exr-day-line-soft);
+}
+
+/* Paper surfaces: the room accent for links and marks, Home's paper-card ink
+   for the quiet text. */
+html[data-hw-room="1"][data-hw-time="day"] :is(.hw-exr__glass, .hw-exr__pop, .hw-exr__peek, .hw-promo-card, .hw-exr-filters__mx) {
+  --hw-room-glow: var(--hw-room-accent);
+  --hw-pg-faint: var(--hw-room-paper-ink2);
+  --hw-pg-ghost: var(--hw-room-paper-ink2);
+}
+
+/* Tints inside paper surfaces mix toward the walnut "near" tone, which turns
+   fields and selected rows brown under dark ink by day. Use the paper wall. */
+html[data-hw-room="1"][data-hw-time="day"] :is(.hw-exr__pop, .hw-exr-filters__mx) > *,
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__glass .hw-exr__sf {
+  --hw-room-near: var(--hw-room-wall-b);
+}
+
+/* The keyboard row in the tag search: a light accent wash, not walnut. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr-filters__mx .hw-exr__tarow.is-kb {
+  background: color-mix(in srgb, var(--hw-room-accent) 12%, var(--hw-room-wall-a));
+}
+
+/* The top rank ribbon is gold; dark ink reads on it, white does not. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__rk.is-top i {
+  color: var(--hw-room-paper-ink);
+}
