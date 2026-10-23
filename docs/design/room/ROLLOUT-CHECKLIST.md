@@ -33,7 +33,7 @@ Mockup values: **LOCKED** (approved by Tre) · **NEEDS MOCKUP** · **PATTERN-DER
 | R4 | Login / Register / Lost password / onboarding | 1B | 4 | M | NEEDS MOCKUP | scene ✔ | Mockup needed | |
 | R5 | 404, empty, and offline / "could not load" states | 1B | 5 | S | PATTERN-DERIVED | tint-only ✔ | Not started | |
 | R6 | Explore | 2 | 1 | L | LOCKED (r6c, night) · day = untuned | scene ✔ (window header + side bookcases) | `On develop` (smoke pending) | Room flag only; flag-off unchanged |
-| R7 | Collections hub | 2 | 2 | L | NEEDS MOCKUP | tint-only ✔ | Mockup needed | |
+| R7 | Collections hub | 2 | 2 | L | LOCKED (r6b) | scene ✔ (reading-chair hero + side vignettes) | `On develop` (smoke pending) | Room flag only; flag-off unchanged |
 | R8 | Collection archive | 2 | 3 | M | PATTERN-DERIVED | tint-only ✔ | Not started | |
 | R9 | Library | 2 | 4 | M | NEEDS MOCKUP | scene ✔ (shelves only) | Mockup needed | |
 | R10 | Rankings / leaderboards | 2 | 5 | M | N/A | n/a | Retired; 301 to Collections | |
@@ -117,7 +117,7 @@ Every other page is pattern-derived: no mockup, but the PR must attach screensho
 | R5 404 / empty states | `tint-only` | Needs personality but must stay tiny and fast; a ≤ 64px vessel mark is enough |
 | R6 Explore | `scene` limited to a **window header + side bookcases** (r6c, approved); no lamp over the grid | Tre approved r6c; the grid itself stays plain so the covers are the colour |
 | R8 Collection archive | `tint-only` | Dense grids and lists; the covers are the colour. R10 Rankings is retired; 301 to Collections |
-| R7 Collections hub | `tint-only` | Curated shelves are carried by covers and type; the old "curator's hall" scenery is not needed for it to feel special |
+| R7 Collections hub | `scene` — reading-chair hero (wingback + linen-shade floor lamp) on one plaster wall, asymmetric side vignettes (r6b, approved) | Tre approved r6b; the shelves stay covers-first on wood ledges, the lamps light the wall |
 | R9 Library | `scene` limited to a **shelf wall** (wood rail + alcove as on Home, no furniture) | It is literally the reader's shelves; reuses the Home shelf components |
 | R11 Weekly Prompt | `scene` limited to a **desk band** in the header (window, hourglass at top-right, scaled down, out of flow) | The prompt is timed; the hourglass prop is kept, and the prompt text sits in a clear zone |
 | R12 Communities | `tint-only` | Lists and conversations |
@@ -326,12 +326,13 @@ Order inside a phase is the recommended build order. **Phase 1B** starts after 1
 - **Phase / order / effort:** 2 / 2 / L
 - **Route / files:** `/collections/` · island `collections` (`WantToReadCarousel`, `BestStoryPanel`, `PopularRankList`, `CollectionsShelves`), `CSS/HearthWriteCollectionsReactShell.css`
 - **Depends on:** S1.4
-- **Mockup status:** NEEDS MOCKUP
+- **Mockup status:** LOCKED - r6b "Reading Chair" (`room-mockups/out/collections-r6b-*`), Tre approved 23 Oct 2026
 - **Atmosphere:** tint-only ✔ — curated shelves are covers and type.
 - **What changes:** Keep sections; the old heavy shelf/hall scenery is not carried over (`tint-only`); quiet rank list, Want-to-Read carousel as covers on the page tint. Phone directory + vertical cards + detail modal preserved.
 - **Test matrix:** Tier 2 (see §7)
 - **Page-specific DoD:** Period switch (Daily/…) and WTR above-the-fold behaviour from #113 preserved; guest bookmark behaviour preserved.
-- [ ] Mockup approved (or pattern reviewed) · [ ] PR opened (`room/r7-…`) · [ ] Page DoD §5 ticked · [ ] Matrix screenshots attached · [ ] Tre phone smoke on `develop` · [ ] Tracker updated
+- [x] Mockup approved (r6b) · [ ] PR opened (built straight on `develop`, no branch) · [ ] Page DoD 5 ticked · [x] Matrix screenshots attached (`room-mockups/out/collections-build-*`) · [ ] Tre phone smoke on `develop` · [x] Tracker updated
+- **Built (room flag on):** `frontend/src/sections/collections/room/` (CollectionsRoom.tsx, collections-room.css); art from `design/assets/pipeline/py/collections_room.py` + `collections_props.py` (9 partials: hero, side-l, side-r, their `-lt` light layers, floor, wall, phone). Sections: greeting in the hero; Want to Read (7 covers + "more saved" tile, real shelf, empty state for guests); the board (Best Story on a lamplit lectern with stats + Read / Follow / Save, Popular 10 in two columns, Daily/Weekly/All Time); curated shelves of 8 on wood ledges with rank ribbons and View all; Genre spotlight. Promos only on the first shelf via `insertPromoSlots`; no 160x600 side ads. Side vignettes hidden below 1024; phone uses the r6b phone band with sideways-scrolling shelves (replaces `CollectionsPhone` under the flag). Bookmark controls only for logged-in readers.
 
 #### R8 Collection archive
 - **Phase / order / effort:** 2 / 3 / M

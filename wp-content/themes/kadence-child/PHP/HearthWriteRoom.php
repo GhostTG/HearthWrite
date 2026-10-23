@@ -640,7 +640,7 @@ if (!function_exists('hw_room_scene_surfaces')) {
      * @return string[]
      */
     function hw_room_scene_surfaces() {
-        return ['home', 'auth', 'library', 'weekly-prompt', 'explore'];
+        return ['home', 'auth', 'library', 'weekly-prompt', 'explore', 'collections'];
     }
 }
 
@@ -674,13 +674,16 @@ if (!function_exists('hw_room_request_scene_surface')) {
         if (function_exists('hw_explore_is_page') && function_exists('did_action') && did_action('wp') && hw_explore_is_page()) {
             return 'explore';
         }
+        if (function_exists('hw_collections_react_shell_active') && function_exists('did_action') && did_action('wp') && hw_collections_react_shell_active()) {
+            return 'collections';
+        }
         return '';
     }
 }
 
 if (!function_exists('hw_room_is_scene_request')) {
     /**
-     * Scene pages carry data-hw-time. Home, auth, library, the weekly prompt and Explore.
+     * Scene pages carry data-hw-time. Home, auth, library, the weekly prompt, Explore and Collections.
      *
      * Other pages, including story and the chapter reader, do not.
      *

@@ -21,7 +21,7 @@ def svgo_argv():
     legacy='/workspace/toolchain/bin/svgo'
     if os.path.exists(legacy): return [legacy]
     return ['svgo']
-import hw_tokens, hw_filters, hw_covers, hw_marks, hw_scene, explore_stacks
+import hw_tokens, hw_filters, hw_covers, hw_marks, hw_scene, explore_stacks, collections_room
 from booklib import LIB
 
 def adopt_bookstack(dist):
@@ -76,6 +76,9 @@ prop_svg,_box=hw_scene.prop_bookstack_svg(); w('partials/prop-bookstack.svg',pro
 # Explore side walls (Room R7 v2 "Arched niches"): one lit niche per column, Home's spines.
 for niche_name, niche_fn in explore_stacks.PARTIALS:
     rel=f'partials/{niche_name}.svg'; w(rel, niche_fn()); files.append(rel)
+# Collections Room r6b "Reading Chair": hero corner, side-wall vignettes, floor, plaster, phone band.
+for part_name, part_fn in collections_room.PARTIALS:
+    rel=f'partials/{part_name}.svg'; w(rel, part_fn()); files.append(rel)
 bookstack_raster=adopt_bookstack(DIST)
 for i,(k,t,a,p) in enumerate(LIB):
     slug=re.sub(r'[^a-z0-9]+','-',t.lower().replace('|',' ')).strip('-')

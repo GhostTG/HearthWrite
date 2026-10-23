@@ -1,0 +1,1077 @@
+/* Room Collections (Phase 2, R7 r6b "Reading Chair"). Every rule is under the room flag.
+   Colour is --hw-room-* / --hw-spine-* / --hw-pg-* / --hw-genre-* tokens only (the
+   --hw-wall-* aliases are colour-mixes of those, as in explore-room.css).
+   Layers: .hw-colr-room (wall, hero corner, side vignettes, floor; from the shell
+   template) < #hw-collections-root (this tree) < .hw-colr-lt (lamp light, screen). */
+
+html[data-hw-room="1"] .hw-collections-react-shell {
+  --hw-ex-bay: min(1280px, calc(100vw - 240px));
+  --hw-ex-side: calc((100% - var(--hw-ex-bay)) / 2);
+  --hw-ex-pad: 28px;
+  --hw-colr-hb: 316px;
+  --hw-colr-gap: 22px;
+  --hw-colr-floor: 150px;
+  /* One plaster wall, edge to edge (the r6b WALLP mix). */
+  --hw-colr-wall: color-mix(in srgb,
+    color-mix(in srgb, var(--hw-room-wall-b), var(--hw-room-near) 35%),
+    color-mix(in srgb, var(--hw-room-wall-b), var(--hw-room-wood) 35%) 30%);
+  --hw-colr-amb: 0.38;
+  /* Lamp light: full at night, a trace by day (--hw-lamp is 0 by day). */
+  --hw-colr-lamp: min(1, calc(var(--hw-lamp, 1) * 0.9 + 0.1));
+  --hw-wall-0: color-mix(in srgb, var(--hw-room-wood) 38%, var(--hw-room-near));
+  --hw-wall-1: color-mix(in srgb, color-mix(in srgb, var(--hw-room-wood) 70%, var(--hw-spine-9)) 62%, var(--hw-room-near));
+  --hw-wall-2: color-mix(in srgb, var(--hw-room-wood) 74%, var(--hw-spine-9));
+  --hw-wall-3: color-mix(in srgb, var(--hw-room-desk-top) 62%, var(--hw-spine-9));
+  --hw-wall-4: color-mix(in srgb, var(--hw-spine-9) 72%, var(--hw-room-wood-hi));
+  --hw-wall-brass: var(--hw-spine-2);
+  --hw-wall-brass-hi: color-mix(in srgb, var(--hw-spine-2) 50%, var(--hw-room-lamp-hi));
+  --hw-wall-brass-lo: var(--hw-spine-6);
+  --hw-wall-lamp: var(--hw-room-lamp-mid);
+  --hw-wall-hi: var(--hw-room-lamp-hi);
+  --hw-wall-shade: color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+}
+
+@media (min-width: 1600px) {
+  html[data-hw-room="1"] .hw-collections-react-shell {
+    --hw-colr-hb: 376px;
+  }
+}
+
+/* HearthWriteLegal paints this body light with !important; under the Room it is the
+   room's dark base, so nothing light shows past the floor. */
+html[data-hw-room="1"] body.hw-global-nav-active.hw-collections-react-shell {
+  background-color: var(--hw-room-near) !important;
+  /* GlobalNav exempts .hw-collections-page from its body padding (the flag-off hero runs
+     under the nav); the room starts under the nav, as Explore's does. */
+  padding-top: var(--hw-global-nav-h);
+}
+
+html[data-hw-room="1"] body.hw-collections-react-shell main.site-main.hw-collections-react-shell {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  background: var(--hw-colr-wall);
+}
+
+html[data-hw-room="1"] body.hw-collections-react-shell #hw-collections-root {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+/* ---- the room behind and the light in front ------------------------------ */
+
+html[data-hw-room="1"] .hw-colr-room,
+html[data-hw-room="1"] .hw-colr-lt {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The wall colour sits on the back layer itself: the layer is its own stacking context, so the
+   plaster grain (soft-light) needs the colour inside it to blend with. */
+html[data-hw-room="1"] .hw-colr-room {
+  z-index: 0;
+  background: var(--hw-colr-wall);
+}
+
+html[data-hw-room="1"] .hw-colr-lt {
+  z-index: 2;
+  mix-blend-mode: screen;
+  opacity: var(--hw-colr-lamp);
+}
+
+/* Ambient falloff toward the room's edges and the floor. */
+html[data-hw-room="1"] .hw-colr-room::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--hw-room-near) calc(var(--hw-colr-amb) * 100%), transparent),
+      transparent 16%, transparent 84%,
+      color-mix(in srgb, var(--hw-room-near) calc(var(--hw-colr-amb) * 100%), transparent)),
+    linear-gradient(180deg, transparent 70%,
+      color-mix(in srgb, var(--hw-room-near) calc(var(--hw-colr-amb) * 40%), transparent));
+}
+
+html[data-hw-room="1"] .hw-colr-room__wall {
+  position: absolute;
+  inset: 0;
+}
+
+html[data-hw-room="1"] .hw-colr-room__wall svg {
+  display: block;
+  mix-blend-mode: soft-light;
+  opacity: 0.32;
+}
+
+/* The reading corner hangs off the content's right edge; its band runs the full width. */
+html[data-hw-room="1"] .hw-colr-room__hero {
+  position: absolute;
+  top: 0;
+  left: calc(var(--hw-ex-side) + var(--hw-ex-bay));
+  width: 1px;
+  height: calc(var(--hw-colr-hb) + 16px);
+}
+
+html[data-hw-room="1"] .hw-colr-room__side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--hw-ex-side);
+}
+
+html[data-hw-room="1"] .hw-colr-room__side--l {
+  left: 0;
+}
+
+html[data-hw-room="1"] .hw-colr-room__side--r {
+  right: 0;
+}
+
+html[data-hw-room="1"] .hw-colr-room__floor {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1px;
+  height: var(--hw-colr-floor);
+}
+
+html[data-hw-room="1"] .hw-colr-room__phone {
+  display: none;
+}
+
+html[data-hw-room="1"] :is(.hw-colr-room, .hw-colr-lt) svg {
+  overflow: visible;
+}
+
+/* Each partial carries a cut per breakpoint; only one shows. */
+html[data-hw-room="1"] .hw-colr-p {
+  display: none;
+}
+
+html[data-hw-room="1"] .hw-colr-p--all {
+  display: inline;
+}
+
+@media (min-width: 1600px) {
+  html[data-hw-room="1"] .hw-colr__svg--hero .hw-colr-p--lg,
+  html[data-hw-room="1"] .hw-colr__svg--hero-lt .hw-colr-p--lg {
+    display: inline;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1599px) {
+  html[data-hw-room="1"] .hw-colr__svg--hero .hw-colr-p--sm,
+  html[data-hw-room="1"] .hw-colr__svg--hero-lt .hw-colr-p--sm {
+    display: inline;
+  }
+}
+
+@media (min-width: 1900px) {
+  html[data-hw-room="1"] .hw-colr-room__side .hw-colr-p--lg,
+  html[data-hw-room="1"] .hw-colr-lt .hw-colr-room__side .hw-colr-p--lg {
+    display: inline;
+  }
+}
+
+@media (min-width: 1600px) and (max-width: 1899px) {
+  html[data-hw-room="1"] .hw-colr-room__side .hw-colr-p--md {
+    display: inline;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1599px) {
+  html[data-hw-room="1"] .hw-colr-room__side .hw-colr-p--sm {
+    display: inline;
+  }
+}
+
+/* ---- the tree ------------------------------------------------------------ */
+
+html[data-hw-room="1"] .hw-colr {
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-colr__hero {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  height: var(--hw-colr-hb);
+}
+
+html[data-hw-room="1"] .hw-colr__greet {
+  position: absolute;
+  left: calc(var(--hw-ex-side) + 54px);
+  top: 56px;
+  max-width: 400px;
+}
+
+html[data-hw-room="1"] .hw-colr__greet .hw-exr__gt {
+  font-size: 3.8rem;
+}
+
+html[data-hw-room="1"] .hw-colr__greet .hw-exr__gs {
+  margin-top: 0.4rem;
+  font-size: 1.16rem;
+}
+
+html[data-hw-room="1"] .hw-colr__gnote {
+  margin: 1rem 0 0;
+  font: 600 0.62rem var(--hw-pg-font-ui);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-colr__gnote b {
+  font-weight: 700;
+  color: var(--hw-room-accent);
+}
+
+@media (min-width: 1600px) {
+  html[data-hw-room="1"] .hw-colr__greet {
+    left: calc(var(--hw-ex-side) + 64px);
+    top: 66px;
+    max-width: 440px;
+  }
+  html[data-hw-room="1"] .hw-colr__greet .hw-exr__gt {
+    font-size: 4.6rem;
+  }
+  html[data-hw-room="1"] .hw-colr__greet .hw-exr__gs {
+    font-size: 1.34rem;
+  }
+}
+
+html[data-hw-room="1"] .hw-colr__bay {
+  position: relative;
+  z-index: 2;
+  flex: 1 0 auto;
+  width: var(--hw-ex-bay);
+  margin: 0 auto;
+}
+
+html[data-hw-room="1"] .hw-colr__floor {
+  flex: none;
+  height: var(--hw-colr-floor);
+}
+
+html[data-hw-room="1"] .hw-colr__sec {
+  position: relative;
+  z-index: 1;
+}
+
+/* A hovered shelf's paper card rides over the next rail. */
+html[data-hw-room="1"] .hw-colr__sec:hover,
+html[data-hw-room="1"] .hw-colr__sec:focus-within {
+  z-index: 5;
+}
+
+html[data-hw-room="1"] .hw-colr :is(.hw-exr__rail, .hw-exr__crown) {
+  border-radius: 2px;
+}
+
+html[data-hw-room="1"] .hw-colr .hw-exr__rs {
+  max-width: 560px;
+}
+
+html[data-hw-room="1"] .hw-colr .hw-exr__rtools .hw-exr__reads {
+  margin-right: 0.6rem;
+}
+
+html[data-hw-room="1"] .hw-colr .hw-exr__viewall {
+  text-decoration: none;
+}
+
+/* The compartment is the plaster itself, with a faint pool from above. */
+html[data-hw-room="1"] .hw-colr__cmp {
+  position: relative;
+  padding: 0 var(--hw-ex-pad) 30px;
+}
+
+html[data-hw-room="1"] .hw-colr__cmp::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(60% 240px at 50% 0%,
+    color-mix(in srgb, var(--hw-wall-lamp) 9%, transparent), transparent 72%);
+  opacity: var(--hw-colr-lamp);
+}
+
+/* Brass picture lamp over each shelf; its light is real (screen-blended). */
+html[data-hw-room="1"] .hw-colr__plight {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: min(54%, 660px);
+  height: 9px;
+  margin: 0 auto;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(180deg, var(--hw-wall-brass-hi), var(--hw-wall-brass) 45%, var(--hw-wall-brass-lo));
+  box-shadow: 0 2px 4px var(--hw-wall-shade);
+}
+
+html[data-hw-room="1"] .hw-colr__plight::after {
+  content: "";
+  position: absolute;
+  left: -70%;
+  right: -70%;
+  top: 9px;
+  height: 300px;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: var(--hw-colr-lamp);
+  background: radial-gradient(50% 100% at 50% 0%,
+    color-mix(in srgb, var(--hw-wall-lamp) 22%, transparent),
+    color-mix(in srgb, var(--hw-wall-lamp) 6%, transparent) 50%, transparent 76%);
+}
+
+/* Rows of covers standing on a wood ledge. The ledge sits under the covers:
+   cover height = column width x 1.5, from the row's own width (cqw). */
+html[data-hw-room="1"] .hw-colr__row {
+  --hw-colr-cols: 8;
+  --hw-colr-pt: 22px;
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(var(--hw-colr-cols), minmax(0, 1fr));
+  column-gap: var(--hw-colr-gap);
+  padding-top: var(--hw-colr-pt);
+}
+
+html[data-hw-room="1"] .hw-colr__shelf .hw-colr__row {
+  --hw-colr-pt: 14px;
+}
+
+html[data-hw-room="1"] .hw-colr__row--5 {
+  --hw-colr-cols: 5;
+  --hw-colr-pt: 8px;
+}
+
+html[data-hw-room="1"] .hw-colr__row::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: -14px;
+  right: -14px;
+  top: calc(var(--hw-colr-pt) - 2px
+    + (100cqw - (var(--hw-colr-cols) - 1) * var(--hw-colr-gap)) / var(--hw-colr-cols) * 1.5);
+  height: 12px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--hw-wall-3), var(--hw-wall-2) 45%, var(--hw-wall-1));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--hw-wall-hi) 30%, transparent),
+    0 10px 14px color-mix(in srgb, var(--hw-room-near) 75%, transparent);
+}
+
+html[data-hw-room="1"] .hw-colr__row .hw-exr__nm {
+  margin-top: 12px;
+  font-size: 0.98rem;
+}
+
+html[data-hw-room="1"] .hw-colr__row .hw-exr__au {
+  font-size: 0.82rem;
+}
+
+/* Paper hover card: opens right, and inward on the last two columns. */
+html[data-hw-room="1"] .hw-colr__row .hw-exr__item:nth-child(n) .hw-room-popular__card.hw-exr__peek {
+  left: -14px;
+  right: auto;
+}
+
+html[data-hw-room="1"] .hw-colr__row > .hw-exr__item:nth-child(8n) .hw-room-popular__card.hw-exr__peek,
+html[data-hw-room="1"] .hw-colr__row > .hw-exr__item:nth-child(8n - 1) .hw-room-popular__card.hw-exr__peek,
+html[data-hw-room="1"] .hw-colr__row--5 > .hw-exr__item:nth-child(5n) .hw-room-popular__card.hw-exr__peek,
+html[data-hw-room="1"] .hw-colr__row--5 > .hw-exr__item:nth-child(5n - 1) .hw-room-popular__card.hw-exr__peek {
+  left: auto;
+  right: -14px;
+}
+
+html[data-hw-room="1"] .hw-colr__pr {
+  flex-wrap: wrap;
+}
+
+html[data-hw-room="1"] .hw-room-read--ol.is-on {
+  box-shadow: inset 0 0 0 1px var(--hw-room-glow);
+}
+
+/* Want to Read: the "+N more saved" tile closes a full row. */
+html[data-hw-room="1"] .hw-colr__more {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  aspect-ratio: 2 / 3;
+  border-radius: 3px;
+  text-decoration: none;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 13px, color-mix(in srgb, var(--hw-room-near) 30%, transparent) 13px 14px),
+    linear-gradient(180deg, var(--hw-wall-2), var(--hw-wall-1));
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line), 0 10px 14px var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-colr__more b {
+  font: 600 2.1rem/1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-colr__more span {
+  font: italic 400 0.9rem var(--hw-pg-font-display);
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-colr__moreit .hw-exr__nm {
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-colr__empty {
+  padding: 34px 6px 8px;
+  text-align: left;
+}
+
+html[data-hw-room="1"] .hw-colr__empty-t {
+  margin: 0;
+  font: 600 1.6rem/1.1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-colr__empty-s {
+  margin: 0.4rem 0 0;
+  font: italic 400 1.05rem/1.4 var(--hw-pg-font-display);
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-colr__empty-a {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+html[data-hw-room="1"] .hw-colr__none {
+  margin: 1rem 0 0;
+  font: italic 400 1rem var(--hw-pg-font-display);
+  color: var(--hw-room-ink2);
+}
+
+/* ---- the board: Best story on a lamplit stand, Popular beside it ---------- */
+
+html[data-hw-room="1"] .hw-colr__board {
+  display: grid;
+  grid-template-columns: 520px minmax(0, 1fr);
+  gap: 30px;
+  padding-top: 6px;
+}
+
+html[data-hw-room="1"] .hw-colr__stand {
+  position: relative;
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+  padding: 26px 6px 0;
+}
+
+html[data-hw-room="1"] .hw-colr__lmp {
+  position: absolute;
+  z-index: 3;
+  left: 14px;
+  top: 0;
+  width: 172px;
+  height: 9px;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(180deg, var(--hw-wall-brass-hi), var(--hw-wall-brass) 45%, var(--hw-wall-brass-lo));
+  box-shadow: 0 2px 4px var(--hw-wall-shade);
+}
+
+html[data-hw-room="1"] .hw-colr__lmp::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  width: 3px;
+  height: 14px;
+  margin-left: -1.5px;
+  background: var(--hw-wall-brass-lo);
+}
+
+html[data-hw-room="1"] .hw-colr__lmp::after {
+  content: "";
+  position: absolute;
+  left: -70px;
+  right: -70px;
+  top: 9px;
+  height: 420px;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: var(--hw-colr-lamp);
+  background: radial-gradient(52% 88% at 50% 0%,
+    color-mix(in srgb, var(--hw-wall-lamp) 46%, transparent),
+    color-mix(in srgb, var(--hw-wall-lamp) 14%, transparent) 55%, transparent 78%);
+}
+
+html[data-hw-room="1"] .hw-colr__bk {
+  position: relative;
+  z-index: 2;
+}
+
+html[data-hw-room="1"] .hw-colr__bk .hw-exr__book {
+  filter: drop-shadow(0 14px 14px color-mix(in srgb, var(--hw-room-near) 70%, transparent));
+}
+
+html[data-hw-room="1"] .hw-colr__bk .hw-exr__dim {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hw-room-lamp-hi) 14%, transparent), transparent 45%);
+}
+
+html[data-hw-room="1"] .hw-colr__lect {
+  display: block;
+  width: calc(100% + 20px);
+  height: 58px;
+  margin: -10px -10px 0;
+}
+
+html[data-hw-room="1"] .hw-colr__lect-pool {
+  mix-blend-mode: screen;
+  opacity: var(--hw-colr-lamp);
+}
+
+html[data-hw-room="1"] .hw-colr__bs {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-colr__bs .hw-exr__hk {
+  margin-top: 6px;
+}
+
+html[data-hw-room="1"] .hw-colr__bt {
+  margin: 0.4rem 0 0;
+  font: 600 1.9rem/1.02 var(--hw-pg-font-display);
+}
+
+html[data-hw-room="1"] .hw-colr__bt a {
+  color: var(--hw-room-ink);
+  text-decoration: none;
+}
+
+html[data-hw-room="1"] .hw-colr__bt a:hover {
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-colr__ba {
+  margin: 0.3rem 0 0;
+  font: italic 400 1.05rem var(--hw-pg-font-display);
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-colr__bp {
+  margin: 0.7rem 0 0;
+  font: 400 0.9rem/1.55 var(--hw-pg-font-body);
+  color: var(--hw-room-ink2);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+html[data-hw-room="1"] .hw-colr__stat {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem 0.8rem;
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-colr__stat div {
+  font: 600 1.2rem/1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-colr__stat span {
+  display: block;
+  margin-top: 0.2rem;
+  font: 600 0.52rem var(--hw-pg-font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-colr__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 1rem;
+}
+
+html[data-hw-room="1"] .hw-colr__ledger {
+  position: relative;
+  min-width: 0;
+  padding: 8px 0 0 30px;
+  border-left: 1px solid var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-colr__lhd {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+
+html[data-hw-room="1"] .hw-colr__lt {
+  margin: 0;
+  font: 600 1.35rem/1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-colr__ls {
+  margin-left: 0.6rem;
+  font: italic 400 0.9rem var(--hw-pg-font-display);
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-colr__lcols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 30px;
+}
+
+html[data-hw-room="1"] .hw-colr__lcol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+html[data-hw-room="1"] .hw-colr__prb {
+  display: grid;
+  grid-template-columns: 38px 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  height: 76px;
+  margin: 0;
+  border-bottom: 1px solid var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-colr__pn {
+  font: 600 2rem/1 var(--hw-pg-font-display);
+  font-variant-numeric: lining-nums;
+  text-align: right;
+  color: var(--hw-room-ink3);
+}
+
+html[data-hw-room="1"] .hw-colr__pn.is-top {
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-colr__pth.hw-exr__book {
+  display: block;
+  filter: drop-shadow(0 5px 6px color-mix(in srgb, var(--hw-room-near) 75%, transparent));
+}
+
+html[data-hw-room="1"] .hw-colr__pth .hw-exr__body {
+  display: block;
+}
+
+html[data-hw-room="1"] .hw-colr__pth .hw-exr__cover::before {
+  width: 4px;
+}
+
+html[data-hw-room="1"] .hw-colr__ptx {
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-colr__pq1 {
+  display: block;
+  font: 600 1.1rem/1.12 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-hw-room="1"] .hw-colr__pq1:hover {
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-colr__pq2 {
+  display: block;
+  margin-top: 0.15rem;
+  font: italic 400 0.95rem/1.2 var(--hw-pg-font-display);
+  color: var(--hw-room-ink2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-hw-room="1"] .hw-colr__ptx .hw-exr__meta {
+  display: block;
+  margin-top: 0.45rem;
+}
+
+@media (min-width: 1600px) {
+  html[data-hw-room="1"] .hw-colr__board {
+    grid-template-columns: 560px minmax(0, 1fr);
+  }
+  html[data-hw-room="1"] .hw-colr__stand {
+    grid-template-columns: 214px minmax(0, 1fr);
+  }
+  html[data-hw-room="1"] .hw-colr__lmp {
+    left: 18px;
+    width: 190px;
+  }
+  html[data-hw-room="1"] .hw-colr__bt {
+    font-size: 2.15rem;
+  }
+  html[data-hw-room="1"] .hw-colr__prb {
+    grid-template-columns: 44px 52px minmax(0, 1fr);
+    height: 82px;
+  }
+  html[data-hw-room="1"] .hw-colr__pn {
+    font-size: 2.3rem;
+  }
+  html[data-hw-room="1"] .hw-colr__pq1 {
+    font-size: 1.2rem;
+  }
+}
+
+/* ---- genre spotlight ------------------------------------------------------ */
+
+html[data-hw-room="1"] .hw-colr__spot {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 30px;
+  padding-top: 24px;
+}
+
+html[data-hw-room="1"] .hw-colr__spot > * {
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-colr__gpanel {
+  position: relative;
+  height: 296px;
+  overflow: hidden;
+  border-radius: 0.7rem;
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line), 0 16px 30px var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-colr__gart {
+  position: absolute;
+  inset: 0;
+}
+
+html[data-hw-room="1"] .hw-colr__gart > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+html[data-hw-room="1"] .hw-colr__gpanel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 15%, color-mix(in srgb, var(--hw-room-near) 88%, transparent) 78%);
+}
+
+html[data-hw-room="1"] .hw-colr__gtx {
+  position: absolute;
+  z-index: 2;
+  left: 20px;
+  right: 20px;
+  bottom: 18px;
+}
+
+html[data-hw-room="1"] .hw-colr__gtx > b {
+  display: block;
+  font: 600 2.2rem/1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-colr__gtx > p {
+  margin: 0.4rem 0 0.75rem;
+  font: italic 400 1rem/1.35 var(--hw-pg-font-display);
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-colr__gstats {
+  display: flex;
+  gap: 1.1rem;
+  margin-bottom: 0.85rem;
+}
+
+html[data-hw-room="1"] .hw-colr__gstats div {
+  font: 600 1.15rem/1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-colr__gstats span {
+  display: block;
+  margin-top: 0.2rem;
+  font: 600 0.5rem var(--hw-pg-font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-colr__gstats em {
+  font-style: normal;
+  color: var(--hw-room-glow);
+}
+
+@media (min-width: 1600px) {
+  html[data-hw-room="1"] .hw-colr__spot {
+    grid-template-columns: 420px minmax(0, 1fr);
+  }
+  html[data-hw-room="1"] .hw-colr__gpanel {
+    height: 318px;
+  }
+}
+
+/* ---- toast (paper pill) ---------------------------------------------------- */
+
+html[data-hw-room="1"] .hw-colr__toast {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 1.1rem;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, var(--hw-room-paper), color-mix(in srgb, var(--hw-room-paper) 88%, var(--hw-room-paper-acc, var(--hw-room-paper))));
+  box-shadow: 0 18px 34px var(--hw-room-near);
+  font: 600 0.95rem var(--hw-pg-font-display);
+  color: var(--hw-room-paper-ink);
+}
+
+html[data-hw-room="1"] .hw-colr__toast-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font: 700 0.7rem var(--hw-pg-font-ui);
+  color: var(--hw-pg-on-accent);
+  background: var(--hw-room-paper-cta);
+}
+
+/* ---- smaller screens ------------------------------------------------------- */
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  html[data-hw-room="1"] .hw-colr__board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-hw-room="1"] .hw-colr__ledger {
+    padding: 24px 0 0;
+    border-left: 0;
+  }
+}
+
+/* Below 1024 the side walls go; the reading corner is the 330px phone band. */
+@media (max-width: 1023px) {
+  html[data-hw-room="1"] .hw-collections-react-shell {
+    --hw-colr-hb: 330px;
+    --hw-ex-pad: 14px;
+    --hw-colr-gap: 14px;
+    --hw-colr-floor: 110px;
+  }
+  html[data-hw-room="1"] .hw-colr-room__hero,
+  html[data-hw-room="1"] .hw-colr-room__side {
+    display: none;
+  }
+  html[data-hw-room="1"] .hw-colr-room__phone {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 330px;
+  }
+  html[data-hw-room="1"] .hw-colr-room__phone svg {
+    display: block;
+  }
+  html[data-hw-room="1"] .hw-colr__greet {
+    left: 18px;
+    right: 18px;
+    top: 20px;
+    max-width: 300px;
+  }
+  html[data-hw-room="1"] .hw-colr__greet .hw-exr__gt {
+    font-size: 2.4rem;
+  }
+  html[data-hw-room="1"] .hw-colr__greet .hw-exr__gs {
+    font-size: 0.98rem;
+    max-width: 230px;
+  }
+  html[data-hw-room="1"] .hw-colr__gnote {
+    margin-top: 0.6rem;
+    font-size: 0.52rem;
+    max-width: 210px;
+    line-height: 1.6;
+  }
+  html[data-hw-room="1"] .hw-colr__bay {
+    width: auto;
+    margin: 0;
+  }
+  /* Explore stacks its phone rail head centred; r6b keeps kick + title left, View all right. */
+  html[data-hw-room="1"] .hw-colr .hw-exr__rail {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    row-gap: 0.2rem;
+    padding: 0.55rem 14px;
+  }
+  html[data-hw-room="1"] .hw-colr .hw-exr__rhead {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+  }
+  html[data-hw-room="1"] .hw-colr .hw-exr__rs {
+    display: none;
+  }
+  html[data-hw-room="1"] .hw-colr .hw-exr__rtools {
+    flex-wrap: wrap;
+  }
+  html[data-hw-room="1"] .hw-colr .hw-exr__rtools .hw-exr__reads {
+    display: none;
+  }
+  /* Rows scroll sideways; the ledge runs the whole strip. */
+  html[data-hw-room="1"] .hw-colr__row,
+  html[data-hw-room="1"] .hw-colr__row--5 {
+    container-type: normal;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 112px;
+    justify-content: start;
+    margin: 0 calc(var(--hw-ex-pad) * -1);
+    padding: var(--hw-colr-pt) var(--hw-ex-pad) 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  html[data-hw-room="1"] .hw-colr__row > * {
+    scroll-snap-align: start;
+  }
+  html[data-hw-room="1"] .hw-colr__row::before {
+    left: 0;
+    right: auto;
+    width: 100%;
+    min-width: calc(var(--hw-ex-pad) * 2 + var(--hw-colr-n, 8) * 126px);
+    top: calc(var(--hw-colr-pt) + 168px - 2px);
+  }
+  html[data-hw-room="1"] .hw-colr__row .hw-exr__nm {
+    font-size: 0.9rem;
+  }
+  /* No hover on touch: the paper card stays shut. */
+  html[data-hw-room="1"] .hw-colr__row .hw-exr__item .hw-room-popular__card.hw-exr__peek {
+    display: none;
+  }
+  html[data-hw-room="1"] .hw-colr__board,
+  html[data-hw-room="1"] .hw-colr__spot {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  html[data-hw-room="1"] .hw-colr__stand {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 16px;
+    padding: 22px 0 0;
+  }
+  html[data-hw-room="1"] .hw-colr__lmp {
+    left: 0;
+    width: 120px;
+  }
+  html[data-hw-room="1"] .hw-colr__bt {
+    font-size: 1.5rem;
+  }
+  html[data-hw-room="1"] .hw-colr__bp {
+    -webkit-line-clamp: 3;
+  }
+  html[data-hw-room="1"] .hw-colr__ledger {
+    padding: 0;
+    border-left: 0;
+  }
+  html[data-hw-room="1"] .hw-colr__lcols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-hw-room="1"] .hw-colr__prb {
+    grid-template-columns: 34px 40px minmax(0, 1fr);
+    gap: 12px;
+    height: 68px;
+  }
+  html[data-hw-room="1"] .hw-colr__pn {
+    font-size: 1.7rem;
+  }
+  html[data-hw-room="1"] .hw-colr__gpanel {
+    height: 280px;
+  }
+  html[data-hw-room="1"] .hw-colr__gstats {
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  html[data-hw-room="1"] .hw-colr__lcols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 24px;
+  }
+}
+
+/* ---- Day (light) mode ------------------------------------------------------
+   By day the plaster goes light so the dark day ink and the room accent read
+   (AA). The walnut rails take paper ink from the Explore day block (the root
+   carries .hw-exr). Pale gold on the plaster becomes the accent; the few dark
+   pieces on the plaster (the more-saved tile, the genre panel) keep paper ink
+   and the day gold. Night/dusk and flag-off are untouched. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-collections-react-shell {
+  --hw-colr-wall: color-mix(in srgb, var(--hw-room-wall-b) 90%, var(--hw-room-wood));
+  --hw-colr-amb: 0.12;
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-colr {
+  --hw-colr-day-glow: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-colr :is(.hw-colr__hero, .hw-colr__cmp) {
+  --hw-room-glow: var(--hw-room-accent);
+  --hw-room-ink3: var(--hw-room-ink2);
+  --hw-pg-faint: var(--hw-room-ink2);
+  --hw-pg-ghost: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-colr .hw-colr__greet .hw-exr__gt {
+  text-shadow: 0 2px 18px color-mix(in srgb, var(--hw-room-paper) 50%, transparent);
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-colr :is(.hw-colr__more, .hw-colr__gpanel) {
+  --hw-room-ink: var(--hw-room-paper);
+  --hw-room-ink2: color-mix(in srgb, var(--hw-room-paper) 92%, transparent);
+  --hw-pg-faint: color-mix(in srgb, var(--hw-room-paper) 86%, transparent);
+  --hw-room-glow: var(--hw-colr-day-glow);
+}
+
+/* Day's gold top ribbon turns accent on the plaster; it takes paper numerals. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-colr .hw-colr__cmp .hw-exr__rk.is-top i {
+  color: var(--hw-room-paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-hw-room="1"] .hw-colr .hw-exr__body {
+    transition: none;
+  }
+}

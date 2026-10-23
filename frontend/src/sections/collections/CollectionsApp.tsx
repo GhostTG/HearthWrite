@@ -17,6 +17,8 @@ import { GenreSpotlight } from "./GenreSpotlight";
 import { PopularRankList } from "./PopularRankList";
 import { WantToReadCarousel } from "./WantToReadCarousel";
 import { CollectionsPhone } from "./CollectionsPhone";
+import { roomUiEnabled } from "../../lib/roomUi";
+import { CollectionsRoom } from "./room/CollectionsRoom";
 import "./collections-app.css";
 
 type CollectionsAppProps = {
@@ -178,6 +180,28 @@ export function CollectionsApp({ payload }: CollectionsAppProps) {
         isBookmarkBusy: (id: number) => busyIds.has(id),
       }
     : undefined;
+
+  /* Room flag only: the r6b reading room. Flag-off renders the page below unchanged. */
+  if (roomUiEnabled()) {
+    return (
+      <CollectionsRoom
+        boot={boot}
+        wantToRead={wantToReadBase}
+        board={boardForPeriod(payload, period)}
+        period={period}
+        onPeriodChange={setPeriod}
+        shelves={payload.shelves ?? []}
+        spotlight={payload.genre_spotlight}
+        promos={payload.promos ?? []}
+        promoRules={payload.promo_rules}
+        bookmark={bookmarkProps}
+        exploreUrl={exploreUrl}
+        libraryUrl={libraryUrl}
+        popularUrl={popularUrl}
+        toast={toast}
+      />
+    );
+  }
 
   return (
     <div
