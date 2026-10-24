@@ -283,6 +283,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
 
         $story_chapter_count = $total_chapters;
         $story_total_read_min = 0;
+        $hw_rr_mins = [];
         foreach ($rows as $toc_row) {
             $toc_cid = (int) ($toc_row['id'] ?? 0);
             if ($toc_cid <= 0) {
@@ -292,6 +293,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 ? hw_chapter_word_count($toc_cid)
                 : str_word_count(wp_strip_all_tags((string) get_post_field('post_content', $toc_cid)));
             $story_total_read_min += max(1, (int) ceil($wc / 225));
+            $hw_rr_mins[$toc_cid] = max(1, (int) ceil($wc / 225));
         }
 
         $toc_slice = $rows;
@@ -325,9 +327,13 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
         $svg_col_standard = '<svg class="hw-reader-tool-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="7" y="4" width="10" height="16" rx="1.5"/><path d="M10 8h4M10 12h4M10 16h4"/></svg>';
         $svg_col_wide = '<svg class="hw-reader-tool-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="16" rx="1.5"/><path d="M3 12h2M19 12h2"/><path d="M3.6 10.3 2 12l1.6 1.7M20.4 10.3 22 12l-1.6 1.7"/></svg>';
 
+        /* Room reader ("Margins"). Every addition below is gated, so flag-off output is unchanged. */
+        $hw_rr = function_exists('hw_room_reader_enabled') && hw_room_reader_enabled();
+        $hw_rr_tint = ($hw_rr && function_exists('hw_room_card_tint_value')) ? (string) hw_room_card_tint_value($story_id) : '';
+
         ob_start();
         ?>
-<div class="hw-chapter-reader" id="hw-chapter-layout-top" data-hw-chapter-layout-v1 data-hw-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" data-hw-story-id="<?php echo esc_attr((string) $story_id); ?>" data-hw-total-chapters="<?php echo esc_attr((string) max(1, $total_chapters)); ?>" data-hw-next-chapter-id="<?php echo esc_attr((string) $next_id); ?>" data-hw-next-chapter-url="<?php echo esc_url($next_url); ?>">
+<div class="hw-chapter-reader<?php echo $hw_rr ? ' hw-chapter-reader--room' : ''; ?>"<?php echo $hw_rr_tint !== '' ? ' style="--hw-rr-tint:' . esc_attr($hw_rr_tint) . '"' : ''; ?> id="hw-chapter-layout-top" data-hw-chapter-layout-v1 data-hw-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" data-hw-story-id="<?php echo esc_attr((string) $story_id); ?>" data-hw-total-chapters="<?php echo esc_attr((string) max(1, $total_chapters)); ?>" data-hw-next-chapter-id="<?php echo esc_attr((string) $next_id); ?>" data-hw-next-chapter-url="<?php echo esc_url($next_url); ?>">
         <?php if ($css !== ''): ?>
 <style id="hw-chapter-reader-css"><?php echo $css; ?></style>
         <?php endif; ?>
@@ -344,6 +350,9 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                     <?php if ($story_url !== ''): ?>
                     <a class="hw-chapter-progress-chrome__story" href="<?php echo esc_url($story_url); ?>" data-hw-reader-story-leave aria-label="<?php echo esc_attr__('Back to story page', 'default'); ?>"><?php echo esc_html__('Story', 'default'); ?></a>
                     <?php endif; ?>
+<?php if ($hw_rr) : ?>
+                    <span class="hw-rr-bar__title"><span class="hw-rr-bar__story"><?php echo esc_html($story_title); ?></span><span class="hw-rr-bar__dot" aria-hidden="true">&middot;</span><em class="hw-rr-bar__chapter" data-hw-rr-bar-chapter><?php echo esc_html(sprintf(/* translators: %d: chapter ordinal */ __('Chapter %d', 'default'), $chapter_ord)); ?></em></span>
+<?php endif; ?>
                     <span class="hw-chapter-progress-chrome__status">
                         <span class="hw-chapter-progress-chrome__label"><?php echo esc_html__('READING PROGRESS', 'default'); ?></span>
                         <span class="hw-chapter-progress-chrome__pct-wrap">
@@ -403,9 +412,21 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                         <span><?php echo esc_html(sprintf(__('%d min total', 'default'), max(1, $story_total_read_min))); ?></span>
                     </p>
                     <?php if ($story_url !== ''): ?>
-                        <a class="hw-chapter-sidebar__story-link" href="<?php echo esc_url($story_url); ?>"><?php echo esc_html__('View Story Page', 'default'); ?></a>
+                        <a class="hw-chapter-sidebar__story-link" href="<?php echo esc_url($story_url); ?>"><?php echo esc_html($hw_rr ? __('View story page', 'default') : __('View Story Page', 'default')); ?><?php echo $hw_rr ? hw_room_reader_icon('chevron') : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
                     <?php endif; ?>
                     <button type="button" class="hw-reader-phone-sheet-close" data-hw-phone-sheet-dismiss aria-label="<?php echo esc_attr__('Close table of contents', 'default'); ?>">×</button>
+<?php if ($hw_rr) : ?>
+                    <h3 class="hw-chapter-sidebar__toc-head"><?php echo esc_html__('Contents', 'default'); ?></h3>
+                    <?php echo hw_room_reader_toc_html($story_id, $rows, $chapter_ord, $hw_rr_mins); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    <div class="hw-reader-book-progress hw-rr-progress" data-hw-book-progress data-hw-total-chapters="<?php echo esc_attr((string) max(1, $total_chapters)); ?>" data-hw-current-chapter-index="<?php echo esc_attr((string) max(1, $chapter_ord)); ?>">
+                        <div class="hw-reader-book-progress__head">
+                            <h3 class="hw-reader-panel__sub"><?php echo esc_html__('Your progress', 'default'); ?></h3>
+                            <span class="hw-reader-book-progress__pct" data-hw-book-progress-pct><?php echo esc_html((string) $book_progress); ?>%</span>
+                        </div>
+                        <div class="hw-reader-book-progress__track" role="presentation"><span class="hw-reader-book-progress__fill" data-hw-book-progress-fill style="width:<?php echo esc_attr((string) $book_progress); ?>%;"></span></div>
+                        <p class="hw-reader-book-progress__session"><span class="hw-reader-book-progress__title"><?php echo esc_html__('Book progress', 'default'); ?></span> <span aria-hidden="true">&middot;</span> <span data-hw-time-spent aria-live="polite"><?php echo esc_html__('Session time tracking…', 'default'); ?></span></p>
+                    </div>
+<?php else : ?>
                     <h3 class="hw-chapter-sidebar__toc-head"><?php echo esc_html__('Table of Contents', 'default'); ?></h3>
                     <ul class="hw-chapter-sidebar__toc-list">
                         <?php if (!empty($toc_slice)) : ?>
@@ -437,6 +458,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                             <li class="hw-chapter-sidebar__toc-item"><span><?php echo esc_html__('No published chapters yet.', 'default'); ?></span></li>
                         <?php endif; ?>
                     </ul>
+<?php endif; ?>
                 </div>
             </aside>
 
@@ -475,19 +497,25 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                     <div class="hw-reader-tools hw-reader-tools--hearth">
                         <h3><?php echo esc_html__('Reading tools', 'default'); ?></h3>
                         <div class="hw-reader-tools__block">
-                            <div class="hw-reader-tools__legend"><?php echo esc_html__('Typography', 'default'); ?></div>
+                            <div class="hw-reader-tools__legend"><?php echo esc_html($hw_rr ? __('Text size', 'default') : __('Typography', 'default')); ?></div>
                             <div class="hw-reader-tools__group" role="group" aria-label="<?php echo esc_attr__('Font size', 'default'); ?>">
                                 <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--text" data-reader-font="decrease" aria-pressed="false"><span class="hw-reader-tool-btn__text">A−</span></button>
                                 <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--text is-selected" data-reader-font="default" aria-pressed="true"><span class="hw-reader-tool-btn__text">A</span></button>
                                 <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--text" data-reader-font="increase" aria-pressed="false"><span class="hw-reader-tool-btn__text">A+</span></button>
                             </div>
                         </div>
+<?php if ($hw_rr) : ?>
+                        <?php echo hw_room_reader_tool_font_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+<?php endif; ?>
                         <div class="hw-reader-tools__block">
                             <div class="hw-reader-tools__legend"><?php echo esc_html__('Theme', 'default'); ?></div>
                             <div class="hw-reader-tools__group" role="group" aria-label="<?php echo esc_attr__('Theme', 'default'); ?>">
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon is-selected" data-hw-reader-theme="" aria-pressed="true" title="<?php echo esc_attr__('Dark', 'default'); ?>"><span class="hw-reader-tool-btn__glyph" aria-hidden="true">☽</span></button>
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" data-hw-reader-theme="hw-reader-theme-ember" aria-pressed="false" title="<?php echo esc_attr__('Ember', 'default'); ?>"><span class="hw-reader-tool-btn__glyph" aria-hidden="true">✦</span></button>
-                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" data-hw-reader-theme="hw-reader-theme-light" aria-pressed="false" title="<?php echo esc_attr__('Light', 'default'); ?>"><span class="hw-reader-tool-btn__glyph" aria-hidden="true">☀</span></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon is-selected" data-hw-reader-theme="" aria-pressed="true" title="<?php echo esc_attr__('Dark', 'default'); ?>"><span class="hw-reader-tool-btn__glyph" aria-hidden="true">☽</span><?php if ($hw_rr) : ?><?php echo hw_room_reader_icon('moon'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span class="hw-rr-seg-label"><?php echo esc_html__('Dark', 'default'); ?></span><?php endif; ?></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" data-hw-reader-theme="hw-reader-theme-ember" aria-pressed="false" title="<?php echo esc_attr__('Ember', 'default'); ?>"><span class="hw-reader-tool-btn__glyph" aria-hidden="true">✦</span><?php if ($hw_rr) : ?><?php echo hw_room_reader_icon('ember'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span class="hw-rr-seg-label"><?php echo esc_html__('Ember', 'default'); ?></span><?php endif; ?></button>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" data-hw-reader-theme="hw-reader-theme-light" aria-pressed="false" title="<?php echo esc_attr__('Light', 'default'); ?>"><span class="hw-reader-tool-btn__glyph" aria-hidden="true">☀</span><?php if ($hw_rr) : ?><?php echo hw_room_reader_icon('sun'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span class="hw-rr-seg-label"><?php echo esc_html__('Light', 'default'); ?></span><?php endif; ?></button>
+<?php if ($hw_rr) : ?>
+                                <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon hw-rr-paper-btn" data-hw-rr-paper="sepia" aria-pressed="false" title="<?php echo esc_attr__('Sepia', 'default'); ?>"><?php echo hw_room_reader_icon('sepia'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span class="hw-rr-seg-label"><?php echo esc_html__('Sepia', 'default'); ?></span></button>
+<?php endif; ?>
                             </div>
                         </div>
                         <div class="hw-reader-tools__block">
@@ -498,6 +526,9 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                                 <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" data-reader-line-height="increase" aria-pressed="false" title="<?php echo esc_attr__('Spacious', 'default'); ?>"><?php echo $svg_line_spacious; ?></button>
                             </div>
                         </div>
+<?php if ($hw_rr) : ?>
+                        <?php echo hw_room_reader_tool_para_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+<?php endif; ?>
                         <div class="hw-reader-tools__block">
                             <div class="hw-reader-tools__legend"><?php echo esc_html__('Reading width', 'default'); ?></div>
                             <div class="hw-reader-tools__group" role="group" aria-label="<?php echo esc_attr__('Reading width', 'default'); ?>">
@@ -506,9 +537,15 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                                 <button type="button" class="hw-reader-tool-btn hw-reader-tool-btn--icon" data-hw-reader-width-preset="wide" aria-pressed="false" title="<?php echo esc_attr__('Wide', 'default'); ?>"><?php echo $svg_col_wide; ?></button>
                             </div>
                         </div>
+<?php if ($hw_rr) : ?>
+                        <?php echo hw_room_reader_tool_align_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+<?php endif; ?>
                         <div class="hw-reader-tools__block hw-reader-tools__block--switch">
                             <div class="hw-reader-tools__legend"><?php echo esc_html__('Reading Behavior', 'default'); ?></div>
                             <p class="hw-reader-tools__hint"><?php echo esc_html__('Auto-advance', 'default'); ?></p>
+<?php if ($hw_rr) : ?>
+                            <p class="hw-rr-switch-sub"><?php echo esc_html__('Open the next chapter at the end', 'default'); ?></p>
+<?php endif; ?>
                             <button type="button" class="hw-reader-switch hw-reader-switch--off" data-hw-auto-advance-toggle aria-pressed="false">
                                 <span class="hw-reader-switch__label hw-reader-switch__label--active"><?php echo esc_html__('OFF', 'default'); ?></span>
                                 <span class="hw-reader-switch__rail" role="presentation"><span class="hw-reader-switch__thumb"></span></span>
@@ -520,7 +557,11 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                                 <?php echo esc_html__('Distraction-free reading', 'default'); ?>
                             </button>
                         </div>
+<?php if ($hw_rr) : ?>
+                        <?php echo hw_room_reader_tool_readers_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+<?php endif; ?>
                     </div>
+<?php if (!$hw_rr) : ?>
                     <div class="hw-reader-book-progress" data-hw-book-progress data-hw-total-chapters="<?php echo esc_attr((string) max(1, $total_chapters)); ?>" data-hw-current-chapter-index="<?php echo esc_attr((string) max(1, $chapter_ord)); ?>">
                         <h3 class="hw-reader-panel__sub"><?php echo esc_html__('YOUR PROGRESS', 'default'); ?></h3>
                         <div class="hw-reader-book-progress__head">
@@ -530,6 +571,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                         <div class="hw-reader-book-progress__track" role="presentation"><span class="hw-reader-book-progress__fill" data-hw-book-progress-fill style="width:<?php echo esc_attr((string) $book_progress); ?>%;"></span></div>
                         <p class="hw-reader-book-progress__session" data-hw-time-spent aria-live="polite"><?php echo esc_html__('Session time tracking…', 'default'); ?></p>
                     </div>
+<?php endif; ?>
                 </div>
             </aside>
         </div>

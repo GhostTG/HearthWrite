@@ -3244,6 +3244,24 @@
     if (topProgress) topProgress.classList.add('hw-reader-progress-sticky');
     hydrateBottomLikeBar(root, cfg);
     initDistractionMode(root, toolSettings);
+    /* Room reader custom readers set size / line height / width through here. */
+    window.HearthWriteChapterReader = Object.assign(window.HearthWriteChapterReader || {}, {
+      getToolSettings: function () {
+        return { fontScale: toolSettings.fontScale, lineHeight: toolSettings.lineHeight, width: toolSettings.width };
+      },
+      setToolSettings: function (next) {
+        next = next || {};
+        if (next.fontScale != null && isFinite(Number(next.fontScale))) {
+          toolSettings.fontScale = Math.max(READER_FONT_MIN, Math.min(READER_FONT_MAX, Number(next.fontScale)));
+        }
+        if (next.lineHeight != null) toolSettings.lineHeight = snapReaderLineHeight(next.lineHeight);
+        if (next.width != null) toolSettings.width = snapReaderWidth(next.width);
+        applyReaderWidth(root, toolSettings, widthPresetForPx(toolSettings.width));
+      },
+      placeBookmark: function () {
+        placeScrollBookmark(root, stream, storyId, cfg);
+      }
+    });
     initSessionTimeSpent(root);
     var progressStored = getReadingProgress(storyId);
     updateTocCompletedStates(root, storyId, progressStored ? String(progressStored.id || '') : '');

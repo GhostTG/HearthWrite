@@ -45,6 +45,13 @@ if (!function_exists('hw_reader_prefs_save')) {
         if (isset($prefs['distractionFree'])) {
             $allowed['distractionFree'] = !empty($prefs['distractionFree']);
         }
+        /* Room reader custom readers: a capped, sanitised list in this same meta. */
+        if (isset($prefs['presets']) && function_exists('hw_room_reader_sanitize_presets')) {
+            $allowed['presets'] = hw_room_reader_sanitize_presets($prefs['presets']);
+        }
+        if (isset($prefs['activePreset'])) {
+            $allowed['activePreset'] = substr(sanitize_key((string) $prefs['activePreset']), 0, 24);
+        }
         $existing = hw_reader_prefs_get($user_id);
         update_user_meta($user_id, hw_reader_prefs_meta_key(), array_merge($existing, $allowed));
         return true;

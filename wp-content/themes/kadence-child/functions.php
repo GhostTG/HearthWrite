@@ -234,6 +234,9 @@ if (!function_exists('hw_reader_ads_mock_allowed')) {
 if (!function_exists('hw_reader_prefs_get')) {
     kchw_hw_require_child_php('HearthWriteReaderPrefs.php');
 }
+if (!function_exists('hw_room_reader_enabled')) {
+    kchw_hw_require_child_php('HearthWriteRoomReader.php');
+}
 if (!function_exists('hw_structured_data_print')) {
     kchw_hw_require_child_php('HearthWriteStructuredData.php');
 }
