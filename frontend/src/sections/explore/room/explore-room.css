@@ -34,10 +34,12 @@ html[data-hw-room="1"] .hw-explore-app--room {
 }
 
 /* ---- page + side walls ---------------------------------------------------- */
-/* R7 "Arched niches": open plaster either side of the stacks, one lit vignette per
-   column (partials/explore-niches-l|r.svg: Home's spines, flat stack, bookend and
-   hourglass). The pieces are pinned to the column top or bottom inside the SVG;
-   the wall, window graze, crown and floor are drawn here. */
+/* R7 "Arched niches", one room: a single plaster wall runs edge to edge behind the
+   window and the stacks (.hw-ex-stacks paints it, with the light on it). The crown,
+   the picture rail at the sill line and the floor run the full width; the window and
+   the stacks are cased openings in that wall. One lit vignette per column
+   (partials/explore-niches-l|r.svg: Home's spines, flat stack, bookend, hourglass)
+   is drawn on the same wall. */
 
 html[data-hw-room="1"] .hw-explore-react-shell {
   isolation: isolate;
@@ -59,41 +61,46 @@ html[data-hw-room="1"] body.hw-global-nav-active.hw-explore-react-shell {
 }
 
 html[data-hw-room="1"] .hw-ex-stacks {
+  /* Same plaster mix the niche partials use for their recesses. */
+  --hw-ex-wall: color-mix(in srgb,
+    color-mix(in srgb, var(--hw-room-wall-b), var(--hw-room-near) 35%),
+    color-mix(in srgb, var(--hw-room-wall-b), var(--hw-room-wood) 35%) 45%);
+  --hw-ex-shade: color-mix(in srgb, var(--hw-room-near) 40%, transparent);
+  /* Moonlight off the glass: a soft pool beside the window that dies away. */
+  --hw-ex-moon: color-mix(in srgb, var(--hw-room-shaft-col) calc(7% * var(--hw-moon, 1)), transparent);
+  /* Candle light: full at night, a trace by day (--hw-lamp is 0 by day). */
+  --hw-ex-lamp: min(1, calc(var(--hw-lamp, 1) * 0.9 + 0.1));
+  --hw-ex-rail-y: calc(var(--hw-ex-hb) - 64px + var(--hw-ex-wintop));
+  --hw-ex-case: 12px;
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  background-color: var(--hw-ex-wall);
+  background-image:
+    radial-gradient(300px 380px at calc(var(--hw-ex-side) - 10px) calc(var(--hw-ex-rail-y) * 0.55), var(--hw-ex-moon), transparent 70%),
+    radial-gradient(300px 380px at calc(100% - var(--hw-ex-side) + 10px) calc(var(--hw-ex-rail-y) * 0.55), var(--hw-ex-moon), transparent 70%),
+    linear-gradient(90deg, var(--hw-ex-shade), transparent 14%, transparent 86%, var(--hw-ex-shade)),
+    linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--hw-room-near) 16%, transparent));
 }
 
+/* No z-index: the columns must not isolate, so the niche partials' plaster grain
+   (soft-light) blends with the shared wall behind them. */
 html[data-hw-room="1"] .hw-ex-stacks__col {
-  --hw-ex-wall: color-mix(in srgb,
-    color-mix(in srgb, var(--hw-room-wall-b), var(--hw-room-near) 35%),
-    color-mix(in srgb, var(--hw-room-wall-b), var(--hw-room-wood) 35%) 45%);
-  --hw-ex-shade: color-mix(in srgb, var(--hw-room-near) 40%, transparent);
-  --hw-ex-graze: color-mix(in srgb, var(--hw-room-shaft-col) 11%, transparent);
   position: absolute;
   top: 0;
   bottom: 0;
   width: var(--hw-ex-side);
   overflow: hidden;
-  background-color: var(--hw-ex-wall);
 }
 
-/* The moon window's cool light grazes the wall beside the header; the outer
-   edge falls into shadow. */
 html[data-hw-room="1"] .hw-ex-stacks__col--l {
   left: 0;
-  background-image:
-    radial-gradient(110% 420px at 100% 200px, var(--hw-ex-graze), transparent 72%),
-    linear-gradient(90deg, var(--hw-ex-shade), transparent 70%);
 }
 
 html[data-hw-room="1"] .hw-ex-stacks__col--r {
   right: 0;
-  background-image:
-    radial-gradient(110% 420px at 0 200px, var(--hw-ex-graze), transparent 72%),
-    linear-gradient(270deg, var(--hw-ex-shade), transparent 70%);
 }
 
 html[data-hw-room="1"] .hw-exn__svg {
@@ -119,26 +126,26 @@ html[data-hw-room="1"] .hw-exn__p--sm {
   }
 }
 
-/* Crown moulding just under the nav. */
-html[data-hw-room="1"] .hw-ex-stacks__col::before {
+/* Picture rail at the sill line: the same moulding as the stacks' crown, run across the
+   whole wall. The niches are drawn over it, so it stops at their surrounds. */
+html[data-hw-room="1"] .hw-ex-stacks::before {
   content: "";
   position: absolute;
-  z-index: 1;
   left: 0;
   right: 0;
-  top: 0;
-  height: 12px;
+  top: var(--hw-ex-rail-y);
+  height: 32px;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--hw-wall-hi) 35%, transparent) 0 1.5px, transparent 1.5px),
-    var(--hw-wall-2);
-  box-shadow: 0 4px 10px color-mix(in srgb, var(--hw-room-near) 40%, transparent);
+    linear-gradient(180deg, var(--hw-wall-4) 0, var(--hw-wall-2) 3px, var(--hw-wall-1) 10px, transparent 10px),
+    linear-gradient(180deg, transparent 10px, var(--hw-wall-3) 10px, var(--hw-wall-2) 18px, var(--hw-wall-1) 32px);
+  box-shadow: 0 6px 12px var(--hw-wall-shade);
 }
 
-/* The stacks' floor runs on under both walls (same boards as .hw-exr__floor). */
-html[data-hw-room="1"] .hw-ex-stacks__col::after {
+/* One floor under the whole room (same boards as .hw-exr__floor). */
+html[data-hw-room="1"] .hw-ex-stacks::after {
   content: "";
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   left: 0;
   right: 0;
   bottom: 0;
@@ -148,6 +155,50 @@ html[data-hw-room="1"] .hw-ex-stacks__col::after {
     linear-gradient(180deg, color-mix(in srgb, var(--hw-room-near) 70%, transparent), transparent) 0 14px / 100% 18px no-repeat,
     repeating-linear-gradient(90deg, transparent 0 210px, color-mix(in srgb, var(--hw-room-near) 60%, transparent) 210px 212px),
     linear-gradient(180deg, var(--hw-room-floor-a), var(--hw-room-floor-b));
+}
+
+/* The stacks are a cased opening: a walnut architrave from the picture rail to the
+   floor, with its shadow falling on the plaster beside it. */
+html[data-hw-room="1"] .hw-ex-stacks__col::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--hw-ex-rail-y) + 32px);
+  bottom: 96px;
+  width: calc(var(--hw-ex-case) + 36px);
+}
+
+html[data-hw-room="1"] .hw-ex-stacks__col--l::before {
+  right: 0;
+  background:
+    linear-gradient(90deg, var(--hw-wall-1), var(--hw-wall-3) 35%, var(--hw-wall-2) 70%, var(--hw-wall-1)) right / var(--hw-ex-case) 100% no-repeat,
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--hw-room-near) 34%, transparent)) left / 36px 100% no-repeat;
+  box-shadow: inset calc(-1 * var(--hw-ex-case)) 0 0 -11px color-mix(in srgb, var(--hw-wall-hi) 22%, transparent);
+}
+
+html[data-hw-room="1"] .hw-ex-stacks__col--r::before {
+  left: 0;
+  background:
+    linear-gradient(90deg, var(--hw-wall-1), var(--hw-wall-2) 30%, var(--hw-wall-3) 65%, var(--hw-wall-1)) left / var(--hw-ex-case) 100% no-repeat,
+    linear-gradient(270deg, transparent, color-mix(in srgb, var(--hw-room-near) 34%, transparent)) right / 36px 100% no-repeat;
+}
+
+/* Crown moulding just under the nav, across the wall and over the window head. It sits
+   above the app layer so it is unbroken. */
+@media (min-width: 1024px) {
+  html[data-hw-room="1"] .hw-explore-react-shell:not(body)::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 12px;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--hw-wall-hi) 35%, transparent) 0 1.5px, transparent 1.5px),
+      linear-gradient(180deg, var(--hw-wall-2), var(--hw-wall-1));
+    box-shadow: 0 4px 10px color-mix(in srgb, var(--hw-room-near) 40%, transparent);
+  }
 }
 
 html[data-hw-room="1"] .hw-explore-app.hw-explore-app--room {
@@ -180,29 +231,35 @@ html[data-hw-room="1"] .hw-exr__bay {
   margin: 0 auto;
 }
 
-/* The case stiles that frame the bay. */
+/* Shared light: the side candles spill over the edges of the window and the stacks with
+   the same falloff they have on the plaster (left: the niche candle near the sill line;
+   right: the wall sconce by the window). */
 html[data-hw-room="1"] .hw-exr__bay::before,
 html[data-hw-room="1"] .hw-exr__bay::after {
   content: "";
   position: absolute;
   z-index: 4;
-  top: var(--hw-ex-wintop);
-  height: calc(var(--hw-ex-hb) - 40px);
-  width: 120px;
+  top: 0;
+  width: 240px;
   pointer-events: none;
   mix-blend-mode: screen;
-  -webkit-mask-image: linear-gradient(180deg, transparent, var(--hw-room-near) 20%, var(--hw-room-near) 70%, transparent);
-  mask-image: linear-gradient(180deg, transparent, var(--hw-room-near) 20%, var(--hw-room-near) 70%, transparent);
+  opacity: min(1, calc(var(--hw-lamp, 1) * 0.9 + 0.1));
 }
 
 html[data-hw-room="1"] .hw-exr__bay::before {
-  right: 100%;
-  background: linear-gradient(270deg, color-mix(in srgb, var(--hw-room-shaft-col) 24%, transparent), transparent);
+  left: 0;
+  height: calc(var(--hw-ex-hb) + 300px);
+  background: radial-gradient(260px 240px at -110px calc(var(--hw-ex-hb) + 40px),
+    color-mix(in srgb, var(--hw-wall-lamp) 15%, transparent),
+    color-mix(in srgb, var(--hw-wall-lamp) 5%, transparent) 50%, transparent 78%);
 }
 
 html[data-hw-room="1"] .hw-exr__bay::after {
-  left: 100%;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--hw-room-shaft-col) 24%, transparent), transparent);
+  right: 0;
+  height: calc(var(--hw-ex-hb) + 100px);
+  background: radial-gradient(250px 300px at calc(100% + 150px) 150px,
+    color-mix(in srgb, var(--hw-wall-lamp) 15%, transparent),
+    color-mix(in srgb, var(--hw-wall-lamp) 5%, transparent) 50%, transparent 78%);
 }
 
 /* ---- hero: the window ----------------------------------------------------- */
@@ -227,6 +284,16 @@ html[data-hw-room="1"] .hw-exr__window > svg {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* The window fills the opening edge to edge (its viewBox is 16px taller than the hero
+   for the sill shadow; scaling it into the hero left dark bands down both sides), and its
+   sill horns run out onto the plaster. */
+@media (min-width: 1024px) {
+  html[data-hw-room="1"] .hw-exr__window > svg {
+    height: auto;
+    overflow: visible;
+  }
 }
 
 html[data-hw-room="1"] .hw-exr__hshade {
@@ -2158,6 +2225,97 @@ html[data-hw-room="1"] .hw-exr__range input[type="range"]::-moz-range-thumb {
   box-shadow: 0 0 0 3px var(--hw-pg-accent), 0 3px 8px var(--hw-room-near);
   pointer-events: auto;
   cursor: grab;
+}
+
+/* One-thumb sliders (Rating, Update frequency): the whole track takes the pointer, the
+   thumb is the warm accent ring on paper, and keyboard focus gets the glow ring. */
+html[data-hw-room="1"] .hw-exr__slider {
+  max-width: 420px;
+  margin-top: 0.7rem;
+  padding-bottom: 1.3rem;
+}
+
+html[data-hw-room="1"] .hw-exr__slab {
+  margin-top: 0.2rem;
+}
+
+html[data-hw-room="1"] .hw-exr__slab.hw-exr__mt {
+  margin-top: 0.9rem;
+}
+
+html[data-hw-room="1"] .hw-exr__range--one {
+  height: 34px;
+  touch-action: pan-y;
+}
+
+html[data-hw-room="1"] .hw-exr__range--one .hw-exr__rtr,
+html[data-hw-room="1"] .hw-exr__range--one .hw-exr__rfl {
+  top: 15px;
+}
+
+html[data-hw-room="1"] .hw-exr__range--one input[type="range"] {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr__range--one input[type="range"]::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: 7px;
+  background: var(--hw-room-paper);
+  box-shadow: 0 0 0 4px var(--hw-pg-accent), 0 3px 10px var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-exr__range--one input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  box-shadow: 0 0 0 4px var(--hw-pg-accent), 0 3px 10px var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-exr__range--one input[type="range"]:focus {
+  outline: none;
+}
+
+html[data-hw-room="1"] .hw-exr__range--one input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px var(--hw-pg-accent), 0 0 0 7px var(--hw-room-glow), 0 3px 10px var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-exr__range--one input[type="range"]:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px var(--hw-pg-accent), 0 0 0 7px var(--hw-room-glow), 0 3px 10px var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-exr__ticks {
+  position: relative;
+  height: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__ticks span {
+  position: absolute;
+  top: 0.15rem;
+  transform: translateX(-50%);
+  font: 600 0.62rem var(--hw-pg-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-exr__ticks span:first-child {
+  transform: translateX(-9px);
+}
+
+html[data-hw-room="1"] .hw-exr__ticks span:last-child {
+  transform: translateX(calc(-100% + 9px));
+}
+
+html[data-hw-room="1"] .hw-exr__ticks span.is-on {
+  color: var(--hw-room-ink);
 }
 
 html[data-hw-room="1"] .hw-exr__rval {

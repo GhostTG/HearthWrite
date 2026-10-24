@@ -17,7 +17,6 @@ import {
   LENGTH_OPTIONS,
   MATURITY_OPTIONS,
   PACE_OPTIONS,
-  RATING_OPTIONS,
   UPDATED_OPTIONS,
   compactWords,
   contentSettingsNote,
@@ -46,7 +45,7 @@ const SECTIONS: Array<{ key: SectionKey; label: string }> = [
   { key: "status", label: "Status" },
   { key: "length", label: "Length" },
   { key: "rating", label: "Rating" },
-  { key: "pace", label: "Update pace" },
+  { key: "pace", label: "Update frequency" },
   { key: "content", label: "Content & language" },
   { key: "sort", label: "Sort" },
 ];
@@ -91,16 +90,73 @@ function Seg<T extends string>({
   );
 }
 
-function Star({ on, size = 15 }: { on: boolean; size?: number }) {
+function Star({ on, half = false, size = 15 }: { on: boolean; half?: boolean; size?: number }) {
+  const d = "M6 .6l1.6 3.5 3.8.4-2.9 2.6.8 3.8L6 9 2.7 10.9l.8-3.8L.6 4.5l3.8-.4Z";
   return (
     <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true">
-      <path
-        d="M6 .6l1.6 3.5 3.8.4-2.9 2.6.8 3.8L6 9 2.7 10.9l.8-3.8L.6 4.5l3.8-.4Z"
-        fill={on ? "var(--hw-room-glow)" : "none"}
-        stroke="var(--hw-room-glow)"
-        strokeWidth=".8"
-      />
+      {half ? (
+        <path d={d} fill="var(--hw-room-glow)" style={{ clipPath: "inset(0 50% 0 0)" }} />
+      ) : null}
+      <path d={d} fill={on ? "var(--hw-room-glow)" : "none"} stroke="var(--hw-room-glow)" strokeWidth=".8" />
     </svg>
+  );
+}
+
+/** One-thumb Room slider: a native range input (arrow keys, Home/End, touch) on the
+    shared track, with an accent fill, stop labels and aria-valuetext. */
+function RoomSlider({
+  label,
+  min,
+  max,
+  step,
+  value,
+  valueText,
+  ticks,
+  tickAt,
+  activeTick,
+  onChange,
+}: {
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  valueText: string;
+  ticks: string[];
+  tickAt?: (i: number) => number;
+  activeTick: number;
+  onChange: (value: number) => void;
+}) {
+  const f = max > min ? (value - min) / (max - min) : 0;
+  const at = (x: number) => `calc(9px + (100% - 18px) * ${x.toFixed(4)})`;
+  return (
+    <div className="hw-exr__slider">
+      <div className="hw-exr__range hw-exr__range--one">
+        <span className="hw-exr__rtr" />
+        <span className="hw-exr__rfl" style={{ left: 0, width: at(f) }} />
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          aria-label={label}
+          aria-valuetext={valueText}
+          onChange={(event) => onChange(Number(event.target.value))}
+        />
+      </div>
+      <div className="hw-exr__ticks" aria-hidden="true">
+        {ticks.map((t, i) => (
+          <span
+            key={t}
+            className={i === activeTick ? "is-on" : undefined}
+            style={{ left: at(tickAt ? tickAt(i) : ticks.length > 1 ? i / (ticks.length - 1) : 0) }}
+          >
+            {t}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -729,7 +785,18 @@ export function ExploreRoomFilters({
     </>,
   );
 
-  const ratingStars = Math.round(draft.ratingMin);
+  /* Rating and update frequency are sliders (one thumb each). The values and query
+     params are unchanged: rating_min in half stars, updates_per_week_min from PACE_OPTIONS,
+     updated_within from UPDATED_OPTIONS. */
+  const ratingVal = Math.min(5, Math.max(0, Math.round((draft.ratingMin || 0) * 2) / 2));
+  const ratingText = ratingVal > 0 ? `${ratingVal.toFixed(1)} stars and up` : "Any rating";
+  const paceStops: number[] = [0, ...PACE_OPTIONS];
+  const paceIdx = paceStops.reduce((best, v, i) => (draft.updatesMin >= v ? i : best), 0);
+  const paceLabel = (i: number) => (i === 0 ? "Any" : `${paceStops[i]}+`);
+  const paceText = paceIdx === 0 ? "Any update frequency" : `${paceStops[paceIdx]} or more new chapters a week`;
+  /* Least to most recent, so the slider runs from "Any time" toward "This week". */
+  const updStops = [UPDATED_OPTIONS[0], ...UPDATED_OPTIONS.slice(1).reverse()];
+  const updIdx = Math.max(0, updStops.findIndex((o) => o.key === (draft.updatedWithin ?? "")));
   const ratingSection = (
     <section className="hw-exr__fsx" data-sec="rating">
       <div className="hw-exr__two">
@@ -742,67 +809,61 @@ export function ExploreRoomFilters({
           <div className="hw-exr__starsrow">
             <span className="hw-exr__stars5" aria-hidden="true">
               {[0, 1, 2, 3, 4].map((i) => (
-                <Star key={i} on={i < ratingStars} size={18} />
+                <Star key={i} on={i < Math.floor(ratingVal)} half={ratingVal - i === 0.5} size={18} />
               ))}
             </span>
-            <span className="hw-exr__rnum">{draft.ratingMin > 0 ? draft.ratingMin.toFixed(1) : "Any"}</span>
-            {draft.ratingMin > 0 ? <span className="hw-exr__note hw-exr__note--inline">and up</span> : null}
+            <span className="hw-exr__rnum">{ratingVal > 0 ? ratingVal.toFixed(1) : "Any"}</span>
+            {ratingVal > 0 ? <span className="hw-exr__note hw-exr__note--inline">and up</span> : null}
           </div>
-          <div className="hw-exr__cw hw-exr__mt">
-            <button type="button" className={`hw-room-chip hw-exr__fchip${draft.ratingMin === 0 ? " is-on" : ""}`} onClick={() => onChange({ ...draft, ratingMin: 0 })}>
-              Any
-            </button>
-            {RATING_OPTIONS.map((r) => (
-              <button
-                key={r}
-                type="button"
-                className={`hw-room-chip hw-exr__fchip${draft.ratingMin === r ? " is-on" : ""}`}
-                aria-pressed={draft.ratingMin === r}
-                onClick={() => onChange({ ...draft, ratingMin: draft.ratingMin === r ? 0 : r })}
-              >
-                <span className="hw-exr__st">★</span> {`${r}+`}
-              </button>
-            ))}
-          </div>
+          <RoomSlider
+            label="Minimum rating"
+            min={0}
+            max={5}
+            step={0.5}
+            value={ratingVal}
+            valueText={ratingText}
+            ticks={["Any", "1", "2", "3", "4", "5"]}
+            tickAt={(i) => i / 5}
+            activeTick={Math.floor(ratingVal)}
+            onChange={(v) => onChange({ ...draft, ratingMin: v })}
+          />
         </div>
         <div data-sec="pace">
           <div className="hw-exr__hd">
             <h3 className="hw-exr__tt">
-              Update pace<small>new chapters a week</small>
+              Update frequency<small>new chapters a week</small>
             </h3>
           </div>
-          <div className="hw-exr__cw">
-            <button type="button" className={`hw-room-chip hw-exr__fchip${draft.updatesMin === 0 ? " is-on" : ""}`} onClick={() => onChange({ ...draft, updatesMin: 0 })}>
-              Any
-            </button>
-            {PACE_OPTIONS.map((p) => (
-              <button
-                key={p}
-                type="button"
-                className={`hw-room-chip hw-exr__fchip${draft.updatesMin === p ? " is-on" : ""}`}
-                aria-pressed={draft.updatesMin === p}
-                onClick={() => onChange({ ...draft, updatesMin: draft.updatesMin === p ? 0 : p })}
-              >
-                {`${p}+`}
-              </button>
-            ))}
+          <div className="hw-exr__rlab hw-exr__slab">
+            <span>Chapters a week</span>
+            <b>{paceIdx === 0 ? "Any" : `${paceStops[paceIdx]}+ a week`}</b>
           </div>
-          <div className="hw-exr__sub">
-            <span className="hw-exr__kick">Updated within</span>
+          <RoomSlider
+            label="Update frequency"
+            min={0}
+            max={paceStops.length - 1}
+            step={1}
+            value={paceIdx}
+            valueText={paceText}
+            ticks={paceStops.map((_, i) => paceLabel(i))}
+            activeTick={paceIdx}
+            onChange={(i) => onChange({ ...draft, updatesMin: paceStops[i] ?? 0 })}
+          />
+          <div className="hw-exr__rlab hw-exr__slab hw-exr__mt">
+            <span>Updated within</span>
+            <b>{updStops[updIdx]?.label ?? "Any time"}</b>
           </div>
-          <div className="hw-exr__cw">
-            {UPDATED_OPTIONS.map((o) => (
-              <button
-                key={o.key || "any"}
-                type="button"
-                className={`hw-room-chip hw-exr__fchip${(draft.updatedWithin ?? "") === o.key ? " is-on" : ""}`}
-                aria-pressed={(draft.updatedWithin ?? "") === o.key}
-                onClick={() => onChange({ ...draft, updatedWithin: o.key })}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
+          <RoomSlider
+            label="Updated within"
+            min={0}
+            max={updStops.length - 1}
+            step={1}
+            value={updIdx}
+            valueText={updIdx === 0 ? "Updated any time" : `Updated ${updStops[updIdx].label.toLowerCase()}`}
+            ticks={updStops.map((o) => (o.key === "" ? "Any" : o.label.replace(/^This /, "")))}
+            activeTick={updIdx}
+            onChange={(i) => onChange({ ...draft, updatedWithin: updStops[i]?.key ?? "" })}
+          />
         </div>
       </div>
     </section>
