@@ -1,5 +1,5 @@
 {
- "version": "ddb0b7dfd2",
+ "version": "c546567224",
  "files": {
   "hw-defs.svg": {
    "raw": 9597,
@@ -127,9 +127,9 @@
    "gzip": 3512
   },
   "partials/collections-room-hero.svg": {
-   "raw": 135689,
+   "raw": 151702,
    "svgo": null,
-   "gzip": 16370
+   "gzip": 18269
   },
   "partials/collections-room-hero-lt.svg": {
    "raw": 8731,
@@ -137,24 +137,24 @@
    "gzip": 1261
   },
   "partials/collections-room-side-l.svg": {
-   "raw": 121847,
+   "raw": 138646,
    "svgo": null,
-   "gzip": 13360
+   "gzip": 14660
   },
   "partials/collections-room-side-l-lt.svg": {
-   "raw": 3912,
+   "raw": 3984,
    "svgo": null,
-   "gzip": 560
+   "gzip": 615
   },
   "partials/collections-room-side-r.svg": {
-   "raw": 106515,
+   "raw": 118623,
    "svgo": null,
-   "gzip": 12470
+   "gzip": 13589
   },
   "partials/collections-room-side-r-lt.svg": {
-   "raw": 8549,
+   "raw": 8639,
    "svgo": null,
-   "gzip": 975
+   "gzip": 1094
   },
   "partials/collections-room-floor.svg": {
    "raw": 9651,
@@ -167,9 +167,9 @@
    "gzip": 173
   },
   "partials/collections-room-phone.svg": {
-   "raw": 73218,
+   "raw": 81179,
    "svgo": null,
-   "gzip": 9596
+   "gzip": 10599
   },
   "covers/00-lantern-the-lantern-road.svg": {
    "raw": 4092,
@@ -445,4 +445,4 @@
    "raster": null
   }
  }
-}
+}

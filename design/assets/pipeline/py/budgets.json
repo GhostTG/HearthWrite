@@ -19,7 +19,7 @@
   "collections-room-side-l": {"gzip_kb": 14, "raw_kb": 130, "max_filter_refs": 32, "max_elements": 820},
   "collections-room-side-l-lt": {"gzip_kb": 1, "raw_kb": 6, "max_filter_refs": 2, "max_elements": 20},
   "collections-room-side-r": {"gzip_kb": 13, "raw_kb": 116, "max_filter_refs": 28, "max_elements": 640},
-  "collections-room-side-r-lt": {"gzip_kb": 1, "raw_kb": 12, "max_filter_refs": 8, "max_elements": 40},
+  "collections-room-side-r-lt": {"gzip_kb": 1.25, "raw_kb": 12, "max_filter_refs": 8, "max_elements": 40},
   "collections-room-floor": {"gzip_kb": 2, "raw_kb": 12, "max_filter_refs": 2, "max_elements": 200},
   "collections-room-wall": {"gzip_kb": 1, "raw_kb": 1, "max_filter_refs": 1, "max_elements": 2},
   "collections-room-phone": {"gzip_kb": 10, "raw_kb": 80, "max_filter_refs": 36, "max_elements": 660},

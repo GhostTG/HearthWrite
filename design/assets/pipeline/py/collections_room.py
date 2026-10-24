@@ -119,7 +119,7 @@ def hero_scene(cx, HB, big, rail_y, u, LT, x0=-4000, x1=2400):
     o += P.wingback(cx, base, s, u) + P.throw_over(cx, base, s, u)
     o += HS.open_book(cx - 34 * s, base - 112 * s, .36 * s)
     tb, ty, sy = P.tripod_table(cx - 218 * s, FY + 34 * s, s, u); o += tb
-    o += HS.flat_stack(cx - 228 * s, ty, 56 * s) + P.cup(cx - 200 * s, ty - 13 * s, s, u)
+    o += HS.contact(cx - 228 * s, ty + 1 * s, 28 * s, 3 * s) + HS.flat_stack(cx - 228 * s, ty + 1 * s, 56 * s) + P.cup(cx - 193 * s, ty + 3 * s, s, u)
     o += HS.flat_stack(cx - 272 * s, FY + 38 * s, 52 * s) + HS.flat_stack(cx - 272 * s, FY + 38 * s - 20 * s, 44 * s)
     LT.add(lx + 40 * s, ly + 20, (760 if big else 640) * s, .56, ry=440 * s)
     lt = light + HS.motes((lx - 160, lx + 200, ly - 80, FY), 22, 4)
@@ -152,15 +152,21 @@ def hero():
 
 
 # ------------------------------------------------------------------ the side walls
-# (name, SW the column width the cut is drawn for, big = the mockup's W>=1600 flag, anchored at the content edge)
-SIDE_CUTS = (('lg', 320, True, True), ('md', 160, True, False), ('sm', 120, False, False))
+# (name, SW the column width the cut is drawn for, big = the mockup's W>=1600 hero flag, anchored at the content
+#  edge, k = object scale). Columns: >=1880px ~300-640 wide, 1600-1879 160-300, 1024-1599 120-160.
+# Pieces are drawn large enough to read as objects next to the chair; in the narrow cuts each vignette keeps
+# fewer pieces and lets the outer one run off the page edge rather than shrinking it.
+SIDE_CUTS = (('lg', 320, True, True, 1.0), ('md', 200, True, True, .74), ('sm', 130, False, False, .6))
+# vertical anchors of the two mid-wall vignettes (fraction of the page height), left and right differ
+MID_L, MID_R = '44%', '61%'
 
 
-def side_left(SW, big, u):
-    """returns (top_back, top_light, floor_back, floor_light) in column coords x 0..SW (outer edge at 0)."""
+def side_left(SW, big, u, k):
+    """returns [(y_anchor, back, light)] in column coords x 0..SW (outer page edge at 0, content edge at SW)."""
     sc = SW / 320 if big else max(.5, SW / 320)
+    narrow = SW < 160
     HB = HB_BIG if big else HB_SM; FY = HB - (70 if big else 60)
-    LT, LF = Lights(), Lights()
+    LT, LM, LV, LF = Lights(), Lights(), Lights(), Lights()
     o = ''
     # hero: moonlit arched window, curtain tied back to the outer wall, cool light on the boards
     ww = 200 * sc; wx = SW - ww - (54 * sc if big else 10); wy = (110 if big else 104) - NAV
@@ -169,59 +175,90 @@ def side_left(SW, big, u):
     if big:
         o += P.rod(4 * sc, wx + ww + 16 * sc, wy - 14, u) + P.curtain(4 * sc, wx - 4 * sc, wy - 12, FY + 8, u + 'c', tie=(wy + (FY - wy) * .52, -1))
     LT.add(wx + ww / 2, (wy + FY) / 2, 360 * sc, .30, COOL, ry=300 * sc)
-    # 1: bracket shelf - Home's books and bookend, a mantel clock, a lit candle
-    a, b = HB + 760, HB + 1460; y = a + (b - a) * .45; x0 = 30 if big else 6; x1 = SW - (30 if big else 6)
-    o += P.shelf_brk(x0, x1, y, u + 's1') + HS.books_row(x0 + 8, x0 + (x1 - x0) * .52, y, 46 * sc if big else 30, 13, candle=0) + HS.bookend(x0 + (x1 - x0) * .52 + 4, y, -1, 34 * sc)
-    o += P.clock(x0 + (x1 - x0) * .72, y, 13 * sc, u + 'ck') + P.candle(x0 + (x1 - x0) * .9, y, .75 * sc, u + 'k1')
-    LT.add(x0 + (x1 - x0) * .9, y - 30 * sc, 300, .30)
-    # 2: brass wall lamp on a plate, lighting a nail-hung print
-    a, b = HB + 2140, HB + 2960; y = a + (b - a) * .40
-    o += P.wall_sconce(SW * .3, y, u + 's2', .9 * sc if big else .6, 1.3)
-    o += P.nail_frame(SW * .48, y + 40 * sc, 120 * sc, 150 * sc, u + 'nf', 'moon')
-    LT.add(SW * .3, y + 10, 480, .48)
-    # 3: on the floor (pinned to the bottom, FB = top of the floor strip): woven basket and a short stack
+    # 1 (under the first shelves): bracket shelf - Home's books and a bookend, a mantel clock, a lit candle
+    y = HB + 820
+    x0 = -24 if narrow else 22 * k; x1 = SW - 16 * k
+    L = x1 - x0
+    o += P.shelf_brk(x0, x1, y, u + 's1', s=1.5 * k)
+    bx = x0 + L * (.62 if narrow else .5)
+    o += HS.books_row(x0 + 6, bx, y, 88 * k, 13, candle=0) + HS.bookend(bx + 4, y, -1, 58 * k)
+    if not narrow:
+        o += P.clock(x0 + L * .7, y, 22 * k, u + 'ck')
+    cx_ = x0 + L * (.88 if not narrow else .86)
+    o += P.candle(cx_, y, 1.45 * k, u + 'k1')
+    LT.add(cx_, y - 52 * k, 380 * k + 60, .34)
+    # 2 (mid wall): brass wall lamp on a plate, lighting a nail-hung print below-right of it
+    m = ''
+    sx = SW * (.2 if not narrow else .2); sy = 0
+    m += P.wall_sconce(sx, sy, u + 's2', 1.7 * k, 1.3)
+    fw, fh = (170 * k, 215 * k) if not narrow else (88, 112)
+    fx = SW - 16 * k - fw if not narrow else SW - 12 - fw
+    m += P.nail_frame(fx, sy + 70 * k, fw, fh, u + 'nf', 'moon')
+    LM.add(sx, sy + 20 * k, 520 * k + 80, .5)
+    # 3 (on the floor, pinned to the bottom; FB = top of the floor strip): woven basket and a short stack
     FB = -FLOOR_H
-    f = P.basket(SW * .36, FB + 30, 1.1 * sc, u + 'bk') + HS.flat_stack(SW * .74, FB + 30, 64 * sc) + HS.flat_stack(SW * .74, FB + 30 - 24 * sc, 52 * sc)
-    return (o + LT.wall(u + 'l'), LT.over(u + 'l'), f + LF.wall(u + 'f'), LF.over(u + 'f'))
+    f = P.basket(SW * (.36 if not narrow else .3), FB + 30, 2.0 * k, u + 'bk')
+    if not narrow:
+        f += HS.flat_stack(SW * .8, FB + 30, 96 * k)
+    return [('0', o + LT.wall(u + 'l'), LT.over(u + 'l')), (MID_L, m + LM.wall(u + 'm'), LM.over(u + 'm')),
+            ('100%', f + LF.wall(u + 'f'), LF.over(u + 'f'))]
 
 
-def side_right(SW, big, u):
-    """column coords x 0..SW (content edge at 0)."""
+def side_right(SW, big, u, k):
+    """column coords x 0..SW (content edge at 0, outer page edge at SW)."""
     sc = SW / 320 if big else max(.5, SW / 320)
+    narrow = SW < 160
     HB = HB_BIG if big else HB_SM; FY = HB - (70 if big else 60)
-    LT, LF = Lights(), Lights()
+    LT, LM, LF = Lights(), Lights(), Lights()
     # hero: a big floor plant in the corner and a short stack on the boards
-    o = P.plant_pot(SW * .44, FY + 24, 2.0 * sc, u + 'pp', seed=9) + HS.flat_stack(SW * .80, FY + 28, 60 * sc)
-    # 1: a bracket arm with a chained, trailing planter
-    a, b = HB + 760, HB + 1460; py = a + (b - a) * .30
-    o += P.hanging_planter(70 * sc if big else 30, py, 1.15 * sc if big else .8, u + 'hp', 1, seed=4)
-    # 2: short shelf - Home's hourglass, a candle, three books
-    a, b = HB + 2140, HB + 2960; y = a + (b - a) * .58; xa = SW * .30; xb = SW - (26 if big else 4)
-    o += P.shelf_brk(xa, xb, y, u + 's3') + HS.hourglass_svg(xa + (xb - xa) * .24, y, .36 * sc) + P.candle(xa + (xb - xa) * .5, y, .8 * sc, u + 'k3')
-    o += HS.books_row(xa + (xb - xa) * .64, xb - 6, y, 40 * sc, 21, candle=0)
-    LT.add(xa + (xb - xa) * .5, y - 34 * sc, 320, .32)
-    # 3: on the floor: a standard lamp beside a stool with books
+    o = P.plant_pot(SW * .5, FY + 24, 2.3 * sc, u + 'pp', seed=9) + HS.flat_stack(SW * .84, FY + 28, 64 * sc)
+    # 1 (lower than the left shelf): a bracket arm with a chained, trailing planter
+    py = HB + 1180
+    hx = SW - 10 * k if narrow else SW * .82
+    o += P.hanging_planter(hx, py, 2.1 * k, u + 'hp', -1, seed=4)
+    # 2 (mid wall): short shelf - Home's hourglass, a candle, a few books
+    m = ''
+    y = 0; xa = 16 * k; xb = SW + 24 if narrow else SW - 22 * k
+    L = xb - xa
+    m += P.shelf_brk(xa, xb, y, u + 's3', s=1.5 * k)
+    m += HS.hourglass_svg(xa + L * (.22 if not narrow else .28), y, .74 * k)
+    if not narrow:
+        m += P.candle(xa + L * .47, y, 1.45 * k, u + 'k3') + HS.books_row(xa + L * .6, xb - 8, y, 82 * k, 21, candle=0)
+        LM.add(xa + L * .47, y - 52 * k, 400 * k + 60, .36)
+    else:
+        m += P.candle(xa + L * .62, y, 1.2 * k, u + 'k3')
+        LM.add(xa + L * .62, y - 44 * k, 300, .34)
+    # 3 (on the floor): a standard lamp beside a stool with books
     FB = -FLOOR_H
-    body, light = P.floor_lamp(SW * .70, FB + 34, 1.05 * sc, u + 'fl', h=330)
-    st_, ty = P.stool(SW * .32, FB + 40, 1.05 * sc, u + 'st')
-    f = body + st_ + HS.flat_stack(SW * .32, ty, 56 * sc) + HS.flat_stack(SW * .32, ty - 22 * sc, 46 * sc)
-    LF.add(SW * .70, FB + 34 - 330 * 1.05 * sc + 20, 560, .5)
-    return (o + LT.wall(u + 'l'), LT.over(u + 'l'), f + LF.wall(u + 'f'), light + LF.over(u + 'f'))
+    lh = 330
+    ls = 1.45 * k
+    lx = SW * (.66 if not narrow else .6)
+    body, light = P.floor_lamp(lx, FB + 34, ls, u + 'fl', h=lh)
+    f = body
+    if not narrow:
+        st_, ty = P.stool(SW * .26, FB + 40, 1.7 * k, u + 'st')
+        f += st_ + HS.flat_stack(SW * .26, ty, 84 * k) + HS.flat_stack(SW * .26, ty - 26 * k, 70 * k)
+    LF.add(lx, FB + 34 - lh * ls + 30 * ls, 600 * k + 80, .5)
+    return [('0', o + LT.wall(u + 'l'), LT.over(u + 'l')), (MID_R, m + LM.wall(u + 'm'), LM.over(u + 'm')),
+            ('100%', f + LF.wall(u + 'f'), light + LF.over(u + 'f'))]
 
 
 def side(which):
     backs, lights = '', ''
-    for name, SW, big, inner in SIDE_CUTS:
+    for name, SW, big, inner, k in SIDE_CUTS:
         u = f'cr{which}{name[0]}'
-        tb, tl, fb, fl = (side_left if which == 'l' else side_right)(SW, big, u)
+        groups = (side_left if which == 'l' else side_right)(SW, big, u, k)
         # left column: content edge on the right; right column: content edge on the left
         if which == 'l':
             x = '100%' if inner else '0'; dx = -SW if inner else 0
         else:
             x = '0' if inner else '100%'; dx = 0 if inner else -SW
         g = lambda s_: f'<g transform="translate({dx} 0)">{s_}</g>' if dx else s_
-        backs += cut(name, uniq(defs(u) + g(tb), u), x) + cut(name, uniq(defs(u + 'b') + g(fb), u + 'b'), x, '100%')
-        lights += cut(name, uniq(g(tl), u + 'o'), x) + cut(name, uniq(g(fl), u + 'q'), x, '100%')
+        for gi, (y, back, light) in enumerate(groups):
+            ub, ul = f'{u}{gi}b', f'{u}{gi}o'
+            backs += cut(name, uniq(defs(ub) + g(back), ub), x, y)
+            if light:   # an unlit vignette ships no empty overlay cut
+                lights += cut(name, uniq(g(light), ul), x, y)
     return doc('side-' + which, backs), doc('side-' + which + '-lt', lights)
 
 

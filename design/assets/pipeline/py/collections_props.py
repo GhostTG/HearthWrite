@@ -45,11 +45,18 @@ def vignette(w,h,u,a=.6,outer=None):
     st=[(0,"#000",a),(.7,"#000",0),(1,"#000",0)] if outer=='L' else [(0,"#000",0),(.3,"#000",0),(1,"#000",a)]
     return f'<defs>{lgr(u+"vg",st,x2=1,y2=0)}</defs><rect width="{w}" height="{h}" fill="url(#{u}vg)" pointer-events="none"/>'
 def cup(cx,base,s,u):
-    S=lambda v:v*s
-    return (f'<path d="M{cx-S(11)} {base-S(18)} h{S(22)} l{-S(2)} {S(16)} q{-S(9)} {S(4)} {-S(18)} 0Z" fill="{mx(PAPER,NEAR,.25)}"/>'
-            f'<path d="M{cx+S(10)} {base-S(14)} q{S(8)} {S(1)} {S(2)} {S(8)}" stroke="{mx(PAPER,NEAR,.25)}" stroke-width="{S(2)}" fill="none"/>'
-            f'<ellipse cx="{cx}" cy="{base-S(18)}" rx="{S(11)}" ry="{S(2.4)}" fill="{mx(R("wood"),NEAR,.4)}"/>'
-            f'<g fill="none" stroke="{PAPER}" stroke-linecap="round" opacity=".35" {blur(1)}><path d="M{cx-S(3)} {base-S(22)} c{-S(6)} {-S(10)} {S(6)} {-S(16)} 0 {-S(28)}" stroke-width="{S(1.8)}"/><path d="M{cx+S(4)} {base-S(22)} c{S(5)} {-S(9)} {-S(5)} {-S(14)} {S(1)} {-S(24)}" stroke-width="{S(1.2)}"/></g>')
+    """a mug standing on a surface: base = the surface line under it (contact shadow, elliptical foot and rim,
+    coffee inside, handle on the right, steam)."""
+    S=lambda v:v*s; top=base-S(17); body=mx(PAPER,NEAR,.25); dark=mx(PAPER,NEAR,.55)
+    return (f'<defs>{lgr(u+"cu",[(0,mx(PAPER,NEAR,.12),1),(.45,body,1),(1,dark,1)],x2=1,y2=0)}</defs>'
+            +HS.contact(cx+S(1),base,S(10.5),S(2.4))
+            +f'<path d="M{cx+S(9)} {top+S(4)} C{cx+S(17)} {top+S(3)} {cx+S(18)} {top+S(12)} {cx+S(8.4)} {top+S(13)}" stroke="{dark}" stroke-width="{S(2.4)}" fill="none" stroke-linecap="round"/>'
+            f'<path d="M{cx-S(10)} {top} L{cx-S(9)} {base-S(2)} A{S(9)} {S(2.2)} 0 0 0 {cx+S(9)} {base-S(2)} L{cx+S(10)} {top}Z" fill="url(#{u}cu)"/>'
+            f'<path d="M{cx-S(9)} {base-S(2)} A{S(9)} {S(2.2)} 0 0 0 {cx+S(9)} {base-S(2)}" stroke="#000" stroke-opacity=".25" stroke-width="{S(.8)}" fill="none"/>'
+            f'<ellipse cx="{cx}" cy="{top}" rx="{S(10)}" ry="{S(2.6)}" fill="{mx(PAPER,NEAR,.1)}"/>'
+            f'<ellipse cx="{cx}" cy="{top+S(.5)}" rx="{S(8.4)}" ry="{S(1.9)}" fill="{mx(R("wood"),NEAR,.55)}"/>'
+            f'<path d="M{cx-S(7.5)} {top+S(2)} L{cx-S(7)} {base-S(4)}" stroke="#fff" stroke-opacity=".25" stroke-width="{S(1.2)}"/>'
+            f'<g fill="none" stroke="{PAPER}" stroke-linecap="round" opacity=".35" {blur(1)}><path d="M{cx-S(3)} {top-S(4)} c{-S(6)} {-S(10)} {S(6)} {-S(16)} 0 {-S(28)}" stroke-width="{S(1.8)}"/><path d="M{cx+S(4)} {top-S(4)} c{S(5)} {-S(9)} {-S(5)} {-S(14)} {S(1)} {-S(24)}" stroke-width="{S(1.2)}"/></g>')
 def candle(cx,base,s,u,halo=1):
     S=lambda v:v*s
     return (glow(cx,base-S(40),S(90)*halo,S(80)*halo,u+'cg',.4,LAMP,.12)+f'<rect x="{cx-S(5)}" y="{base-S(30)}" width="{S(10)}" height="{S(30)}" rx="{S(1.5)}" fill="{mx(PAPER,NEAR,.12)}"/>'
@@ -210,20 +217,58 @@ def wingback(cx,base,s,u):
     o+=f'<g style="mix-blend-mode:soft-light;opacity:.32"><path d="{D(back)}" fill="#fff" filter="url(#hw-f-linen)"/><path d="{D("M -112 -96 L 42 -96 L 42 -34 L -112 -34 Z")}" fill="#fff" filter="url(#hw-f-linen)"/></g>'
     return o
 def throw_over(cx,base,s,u):
-    """knitted throw draped over the near arm roll and down its side panel, fringe at the hem"""
+    """knitted throw laid over the near arm: a cap wraps the front scroll, the body lies along the arm-roll crest,
+    wraps the back end of the roll and hangs down the outer side panel in soft vertical folds. The hem drops
+    diagonally to a point (a throw laid on the bias), with fringe; it never passes the panel's back edge (x=100),
+    and a soft shadow under the hem lies on the panel."""
     S=lambda v:v*s; D=lambda d:pth(cx,base,s,d); col=R('seat')
-    p="M 14 -168 C 18 -184 44 -184 48 -170 L 104 -194 C 108 -184 108 -176 106 -170 L 108 -96 C 100 -86 92 -96 84 -88 C 76 -80 68 -92 58 -84 C 52 -80 46 -90 44 -96 L 44 -150 C 36 -146 24 -150 16 -150 Z"
-    o=f'<defs>{lgr(u+"tw",[(0,mx(col,PAPER,.18),1),(.5,col,1),(1,mx(col,NEAR,.45),1)],x2=1,y2=0)}</defs>'
-    o+=f'<path d="{D(p)}" fill="url(#{u}tw)"/>'
-    for k in range(7):
-        t=k/6; x0=48+t*56; y0=-170-t*24
-        o+=f'<path d="{D(f"M {x0} {y0} L {x0+2} {-92+ (4 if k%2 else -2)}")}" stroke="#000" stroke-opacity=".22" stroke-width="{S(1.6)}"/>'
-        o+=f'<path d="{D(f"M {x0+3} {y0-1} L {x0+5} {-94}")}" stroke="{HI}" stroke-opacity=".12" stroke-width="{S(1)}"/>'
-    o+=f'<path d="{D("M 16 -166 C 22 -178 42 -178 46 -168")}" stroke="{HI}" stroke-opacity=".3" stroke-width="{S(1.4)}" fill="none"/>'
-    for k in range(9):
-        x=46+k*7.6; y=-92-k*.6+(3 if k%2 else 0)
-        o+=f'<path d="{D(f"M {x} {y} L {x+.6} {y+9}")}" stroke="{col}" stroke-width="{S(1.8)}" stroke-linecap="round"/>'
-    o+=f'<path d="{D(p)}" fill="#fff" filter="url(#hw-f-linen)" style="mix-blend-mode:soft-light;opacity:.55"/>'
+    lit=mx(col,PAPER,.2); mid=col; sh=mx(col,NEAR,.42); deep=mx(col,NEAR,.62)
+    # hem: back corner high, a bias point toward the front, front corner a little higher (local units)
+    hem=[(99,-128),(92,-117),(84,-104),(76,-90),(68,-76),(62,-68),(56,-74),(50,-80),(45,-84)]
+    def wave(pts,a=2.2):
+        d=''
+        for k in range(1,len(pts)):
+            (x0,y0),(x1,y1)=pts[k-1],pts[k]; mxp,myp=(x0+x1)/2,(y0+y1)/2+(a if k%2 else -a*.4)
+            d+=f' Q {mxp:.1f} {myp:.1f} {x1} {y1}'
+        return d
+    body=('M 44 -152 C 44 -166 40 -178 32 -180 C 50 -187 72 -196 90 -203 C 99 -206 105 -199 103 -189 '
+          'C 100 -178 97 -163 99 -151 C 100 -141 98 -134 99 -128'+wave(hem)+' C 44 -100 45 -130 44 -152 Z')
+    o=(f'<defs>{lgr(u+"tw",[(0,lit,1),(.3,mid,1),(1,sh,1)])}{lgr(u+"tx",[(0,"#000",0),(.7,"#000",.05),(1,"#000",.32)],x2=1,y2=0)}'
+       f'{lgr(u+"tc",[(0,lit,1),(1,mid,1)])}<clipPath id="{u}tcl"><path d="{D(body)}"/></clipPath></defs>')
+    # shadow the throw casts on the side panel, just under the hem and along the back edge
+    o+=f'<path d="{D("M 100 -126"+wave([(99,-128)]+hem[1:]))}" stroke="#000" stroke-opacity=".45" stroke-width="{S(5)}" fill="none" transform="translate(0 {S(3)})" {blur(2)}/>'
+    # cap over the front scroll top (front plane), its edge hanging a little down the scroll face
+    cap='M 14 -160 C 14 -184 46 -186 48 -170 L 46 -150 C 40 -145 35 -151 29 -146 C 23 -142 17 -147 14 -151 Z'
+    o+=f'<path d="{D(cap)}" fill="url(#{u}tc)"/><path d="{D(cap)}" fill="url(#{u}tx)"/>'
+    o+=f'<path d="{D("M 17 -168 C 22 -180 42 -181 46 -170")}" stroke="{HI}" stroke-opacity=".3" stroke-width="{S(1.4)}" fill="none"/>'
+    o+=f'<path d="{D("M 16 -150 C 22 -146 28 -148 32 -148 C 38 -150 42 -148 46 -151")}" stroke="{deep}" stroke-width="{S(1.2)}" fill="none" opacity=".8"/>'
+    # body
+    o+=f'<path d="{D(body)}" fill="url(#{u}tw)"/>'
+    g=''
+    # vertical folds: each a shaded trough with a lit ridge beside it, starting under the crest and running to the hem
+    folds=((52,-186,50,-82),(61,-190,60,-71),(69,-193,70,-83),(78,-197,79,-97),(87,-200,88,-112),(95,-201,96,-124))
+    for k,(x0,y0,x1,y1) in enumerate(folds):
+        bend=2.5 if k%2 else -2
+        g+=f'<path d="{D(f"M {x0} {y0+10} C {x0+bend} {(y0+y1)/2} {x1-bend} {(y0+y1)/2+10} {x1} {y1+2}")}" stroke="#000" stroke-opacity=".26" stroke-width="{S(3.2)}" fill="none" {blur(1)}/>'
+        g+=f'<path d="{D(f"M {x0+3.4} {y0+12} C {x0+3.4+bend} {(y0+y1)/2} {x1+3.4-bend} {(y0+y1)/2+10} {x1+3.4} {y1}")}" stroke="{lit}" stroke-opacity=".22" stroke-width="{S(1.6)}" fill="none"/>'
+    # knit ribs across the drape, a soft roll shadow below the crest, darker toward the back edge
+    for k in range(14):
+        y=-176+k*7.5
+        g+=f'<path d="{D(f"M 40 {y+8} L 106 {y-16}")}" stroke="#000" stroke-opacity=".07" stroke-width="{S(.9)}"/>'
+    g+=f'<path d="{D("M 34 -172 C 52 -178 72 -186 100 -196")}" stroke="#000" stroke-opacity=".22" stroke-width="{S(7)}" fill="none" transform="translate(0 {S(9)})" {blur(3)}/>'
+    g+=f'<path d="{D("M 92 -210 L 110 -210 L 110 -60 L 92 -60 Z")}" fill="#000" opacity=".18" {blur(3)}/>'
+    o+=f'<g clip-path="url(#{u}tcl)">{g}<path d="{D("M 40 -215 L 110 -215 L 110 -60 L 40 -60 Z")}" fill="url(#{u}tx)"/></g>'
+    # the crest where it wraps the roll: lit edge from the front cap back to the roll end
+    o+=f'<path d="{D("M 32 -180 C 50 -187 72 -196 90 -203 C 99 -206 105 -199 103 -189")}" stroke="{HI}" stroke-opacity=".32" stroke-width="{S(1.5)}" fill="none" stroke-linecap="round"/>'
+    o+=f'<path d="{D("M 44 -152 C 45 -130 44 -100 45 -84")}" stroke="{deep}" stroke-opacity=".7" stroke-width="{S(1.2)}" fill="none"/>'
+    # fringe: short twisted tassels hanging straight down from the hem
+    for k in range(1,len(hem)):
+        (x0,y0),(x1,y1)=hem[k-1],hem[k]
+        for t in (.25,.75):
+            x=x0+(x1-x0)*t; y=y0+(y1-y0)*t+1
+            ln=7+((k*3+int(t*4))%3)
+            o+=f'<path d="{D(f"M {x:.1f} {y:.1f} L {x+.5:.1f} {y+ln:.1f}")}" stroke="{sh}" stroke-width="{S(1.7)}" stroke-linecap="round"/>'
+    o+=f'<path d="{D(body)}" fill="#fff" filter="url(#hw-f-linen)" style="mix-blend-mode:soft-light;opacity:.5"/>'
     return o
 def tripod_table(cx,base,s,u):
     """round side table: top, apron, three splayed legs on the floor, a low shelf. returns (svg, top_y)"""
@@ -253,15 +298,16 @@ def nail_frame(x,y,w,h,u,kind='moon'):
     cx=x+w/2; ny=y-22
     return BRD(u)+(f'<path d="M{cx} {ny} L{x+w*.2} {y+3} M{cx} {ny} L{x+w*.8} {y+3}" stroke="{BRL}" stroke-width="1" opacity=".8"/><circle cx="{cx}" cy="{ny}" r="2.2" fill="url(#{u}br)"/>'
             f'<rect x="{x+5}" y="{y+8}" width="{w}" height="{h}" fill="#000" opacity=".45" {blur(4)}/>'+frame(x,y,w,h,u,kind))
-def shelf_brk(x0,x1,y,u,depth=12,brk=True):
-    """wall shelf: plank + two visible iron brackets with screws, cast shadow on the wall."""
-    w=x1-x0
-    o=f'<rect x="{x0+4}" y="{y+8}" width="{w}" height="{18}" fill="#000" opacity=".4" {blur(4)}/>'
+def shelf_brk(x0,x1,y,u,depth=12,brk=True,s=1):
+    """wall shelf: plank + two visible iron brackets with screws, cast shadow on the wall. s scales the plank
+    and brackets (the shelf's length is x0..x1)."""
+    w=x1-x0; S=lambda v:v*s; depth=depth*s
+    o=f'<rect x="{x0+S(4)}" y="{y+S(8)}" width="{w}" height="{S(18)}" fill="#000" opacity=".4" {blur(4)}/>'
     if brk:
         for bx in (x0+w*.16,x0+w*.84):
-            o+=(f'<path d="M{bx-2} {y+8} V{y+36} L{bx+1} {y+36} V{y+12} H{bx+22} V{y+8}Z" fill="{mx(BRL,NEAR,.35)}"/>'
-                f'<path d="M{bx} {y+30} Q{bx+3} {y+14} {bx+18} {y+10}" stroke="{mx(BRL,NEAR,.35)}" stroke-width="2" fill="none"/>'
-                f'<circle cx="{bx}" cy="{y+16}" r="1.2" fill="{HI}" opacity=".5"/><circle cx="{bx}" cy="{y+30}" r="1.2" fill="{HI}" opacity=".5"/>')
+            o+=(f'<path d="M{bx-S(2)} {y+S(8)} V{y+S(36)} L{bx+S(1)} {y+S(36)} V{y+S(12)} H{bx+S(22)} V{y+S(8)}Z" fill="{mx(BRL,NEAR,.35)}"/>'
+                f'<path d="M{bx} {y+S(30)} Q{bx+S(3)} {y+S(14)} {bx+S(18)} {y+S(10)}" stroke="{mx(BRL,NEAR,.35)}" stroke-width="{S(2)}" fill="none"/>'
+                f'<circle cx="{bx}" cy="{y+S(16)}" r="{S(1.2)}" fill="{HI}" opacity=".5"/><circle cx="{bx}" cy="{y+S(30)}" r="{S(1.2)}" fill="{HI}" opacity=".5"/>')
     o+=(f'<rect x="{x0}" y="{y}" width="{w}" height="{depth*.7}" fill="{W3}"/><rect x="{x0}" y="{y}" width="{w}" height="1.5" fill="{HI}" opacity=".5"/>'
         f'<rect x="{x0}" y="{y+depth*.7-1}" width="{w}" height="1.4" fill="#000" opacity=".5"/>'
         f'<rect x="{x0}" y="{y}" width="{w}" height="{depth*.7}" filter="url(#hw-f-wood)" style="mix-blend-mode:soft-light;opacity:.6"/>')

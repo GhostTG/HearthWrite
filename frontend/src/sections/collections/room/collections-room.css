@@ -86,10 +86,12 @@ html[data-hw-room="1"] .hw-colr-lt {
   opacity: var(--hw-colr-lamp);
 }
 
-/* Ambient falloff toward the room's edges and the floor. */
+/* Ambient falloff toward the room's edges and the floor. The side walls sit over the floor strip
+   (z-index 1), so the basket, stool and standard lamp stand on the boards instead of behind them. */
 html[data-hw-room="1"] .hw-colr-room::after {
   content: "";
   position: absolute;
+  z-index: 2;
   inset: 0;
   background:
     linear-gradient(90deg,
@@ -122,6 +124,7 @@ html[data-hw-room="1"] .hw-colr-room__hero {
 
 html[data-hw-room="1"] .hw-colr-room__side {
   position: absolute;
+  z-index: 1;
   top: 0;
   bottom: 0;
   width: var(--hw-ex-side);
@@ -275,6 +278,15 @@ html[data-hw-room="1"] .hw-colr__sec:focus-within {
 
 html[data-hw-room="1"] .hw-colr :is(.hw-exr__rail, .hw-exr__crown) {
   border-radius: 2px;
+}
+
+/* The label board is one clean plank: Explore's rail paints plank seams every 140/300px, which
+   on these shorter shelves cut straight through each title. Here only a faint lengthwise grain. */
+html[data-hw-room="1"] .hw-colr .hw-exr__rail {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 6px, color-mix(in srgb, var(--hw-room-near) 5%, transparent) 6px 7px, transparent 7px 17px),
+    repeating-linear-gradient(180deg, transparent 0 11px, color-mix(in srgb, var(--hw-wall-hi) 3%, transparent) 11px 12px, transparent 12px 23px),
+    linear-gradient(180deg, var(--hw-wall-3), var(--hw-wall-2) 40%, var(--hw-wall-1));
 }
 
 html[data-hw-room="1"] .hw-colr .hw-exr__rs {
