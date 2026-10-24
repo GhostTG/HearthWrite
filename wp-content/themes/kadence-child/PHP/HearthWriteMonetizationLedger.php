@@ -671,6 +671,28 @@ add_action('wp_ajax_hw_create_tip_checkout', static function () {
     if ($story_id <= 0) {
         wp_send_json_error(['message' => 'Invalid story'], 400);
     }
+    $tip_amount = isset($_POST['amount']) ? absint(wp_unslash($_POST['amount'])) : 0;
+    if ($tip_amount > 0 && function_exists('hw_monetization_tip_embers')) {
+        $author_id = (int) get_post_field('post_author', $story_id);
+        $note = isset($_POST['note']) ? sanitize_textarea_field(wp_unslash((string) $_POST['note'])) : '';
+        $note = function_exists('mb_substr') ? mb_substr($note, 0, 280) : substr($note, 0, 280);
+        $tip = hw_monetization_tip_embers(get_current_user_id(), $author_id, $tip_amount, '', [
+            'story_id' => $story_id,
+            'note' => $note,
+        ]);
+        if (empty($tip['ok'])) {
+            wp_send_json_error([
+                'message' => (string) ($tip['message'] ?? __('Could not send the tip.', 'default')),
+            ], 400);
+        }
+        $split = isset($tip['split']) && is_array($tip['split']) ? $tip['split'] : [];
+        wp_send_json_success([
+            'message' => __('Tip sent.', 'default'),
+            'creator' => (int) ($split['creator'] ?? 0),
+            'platform' => (int) ($split['platform'] ?? 0),
+            'balance' => (int) ($tip['balance'] ?? 0),
+        ]);
+    }
     if (!hw_monetization_stripe_configured()) {
         $url = function_exists('hw_story_support_url') ? hw_story_support_url($story_id) : '';
         if ($url !== '') {

@@ -17,6 +17,13 @@ if (!defined('ABSPATH')) {
 
 if (!function_exists('hw_story_hero_shortcode_html')) {
 function hw_story_hero_shortcode_html($atts = []) {
+    if (empty($GLOBALS['hw_room_story_passthrough']) && function_exists('hw_room_story_enabled') && hw_room_story_enabled()) {
+        $room_html = hw_room_story_render($atts);
+        if (is_string($room_html) && $room_html !== '') {
+            return $room_html;
+        }
+    }
+
     $story_id = hw_hero_get_story_id($atts);
 
     if (!$story_id) {
