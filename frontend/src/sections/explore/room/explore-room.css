@@ -5,14 +5,17 @@
 html[data-hw-room="1"] .hw-explore-react-shell,
 html[data-hw-room="1"] .hw-explore-app--room {
   --hw-ex-bay: min(1280px, calc(100vw - 240px));
-  --hw-ex-side: calc((100% - var(--hw-ex-bay)) / 2);
-  --hw-ex-hb: 380px;
   /* Distance from the top of the hero to the window. The site nav sits above <main>,
      so the window starts right under it (the mockup's 64px is the nav overlap). */
   --hw-ex-wintop: 0px;
   --hw-ex-pad: 28px;
   --hw-ex-cols: 6;
   --hw-ex-gap: 44px;
+  /* r8 "One wall": the window is a share of the page width (the backdrop draws it at the
+     same percentage), and the stacks start just under its stone sill. */
+  --hw-ex-win: 74vw;
+  --hw-ex-wx: calc((var(--hw-ex-bay) - var(--hw-ex-win)) / 2);
+  --hw-ex-hero-h: 290px;
   --hw-wall-0: color-mix(in srgb, var(--hw-room-wood) 38%, var(--hw-room-near));
   --hw-wall-1: color-mix(in srgb, color-mix(in srgb, var(--hw-room-wood) 70%, var(--hw-spine-9)) 62%, var(--hw-room-near));
   --hw-wall-2: color-mix(in srgb, var(--hw-room-wood) 74%, var(--hw-spine-9));
@@ -26,20 +29,31 @@ html[data-hw-room="1"] .hw-explore-app--room {
   --hw-wall-shade: color-mix(in srgb, var(--hw-room-near) 60%, transparent);
 }
 
-@media (min-width: 1600px) {
+@media (min-width: 1280px) {
   html[data-hw-room="1"] .hw-explore-react-shell,
   html[data-hw-room="1"] .hw-explore-app--room {
-    --hw-ex-hb: 420px;
+    --hw-ex-win: 70vw;
+    --hw-ex-hero-h: 312px;
   }
 }
 
-/* ---- page + side walls ---------------------------------------------------- */
-/* R7 "Arched niches", one room: a single plaster wall runs edge to edge behind the
-   window and the stacks (.hw-ex-stacks paints it, with the light on it). The crown,
-   the picture rail at the sill line and the floor run the full width; the window and
-   the stacks are cased openings in that wall. One lit vignette per column
-   (partials/explore-niches-l|r.svg: Home's spines, flat stack, bookend, hourglass)
-   is drawn on the same wall. */
+@media (min-width: 1600px) {
+  html[data-hw-room="1"] .hw-explore-react-shell,
+  html[data-hw-room="1"] .hw-explore-app--room {
+    --hw-ex-win: 60vw;
+    --hw-ex-hero-h: 344px;
+  }
+}
+
+/* ---- page: one painted wall (Room r8 v1 "One wall") ------------------------
+   The whole page is ONE room, drawn by the asset pipeline as a single full-width
+   backdrop per breakpoint (partials/explore-room-xl|lg|md|sm.svg, printed by the shell
+   into .hw-exroom): plaster from edge to edge, the moonlit window with incense on its
+   stone sill, two arched niches holding Home's shelf books, brass sconces whose light
+   falls across the niches, the window reveal and the wall behind the stacks, and the
+   floor. Nothing here paints a panel, a column or a frame: the hero, the rail and the
+   compartment are transparent, so the greeting, the search glass and the grid sit
+   straight on that wall. Its lights follow --hw-lamp / --hw-moon / --hw-stars. */
 
 html[data-hw-room="1"] .hw-explore-react-shell {
   isolation: isolate;
@@ -60,144 +74,45 @@ html[data-hw-room="1"] body.hw-global-nav-active.hw-explore-react-shell {
   background-color: var(--hw-room-near) !important;
 }
 
-html[data-hw-room="1"] .hw-ex-stacks {
-  /* Same plaster mix the niche partials use for their recesses. */
-  --hw-ex-wall: color-mix(in srgb,
-    color-mix(in srgb, var(--hw-room-wall-b), var(--hw-room-near) 35%),
-    color-mix(in srgb, var(--hw-room-wall-b), var(--hw-room-wood) 35%) 45%);
-  --hw-ex-shade: color-mix(in srgb, var(--hw-room-near) 40%, transparent);
-  /* Moonlight off the glass: a soft pool beside the window that dies away. */
-  --hw-ex-moon: color-mix(in srgb, var(--hw-room-shaft-col) calc(7% * var(--hw-moon, 1)), transparent);
-  /* Candle light: full at night, a trace by day (--hw-lamp is 0 by day). */
-  --hw-ex-lamp: min(1, calc(var(--hw-lamp, 1) * 0.9 + 0.1));
-  --hw-ex-rail-y: calc(var(--hw-ex-hb) - 64px + var(--hw-ex-wintop));
-  --hw-ex-case: 12px;
+html[data-hw-room="1"] .hw-exroom {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  background-color: var(--hw-ex-wall);
-  background-image:
-    radial-gradient(300px 380px at calc(var(--hw-ex-side) - 10px) calc(var(--hw-ex-rail-y) * 0.55), var(--hw-ex-moon), transparent 70%),
-    radial-gradient(300px 380px at calc(100% - var(--hw-ex-side) + 10px) calc(var(--hw-ex-rail-y) * 0.55), var(--hw-ex-moon), transparent 70%),
-    linear-gradient(90deg, var(--hw-ex-shade), transparent 14%, transparent 86%, var(--hw-ex-shade)),
-    linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--hw-room-near) 16%, transparent));
 }
 
-/* No z-index: the columns must not isolate, so the niche partials' plaster grain
-   (soft-light) blends with the shared wall behind them. */
-html[data-hw-room="1"] .hw-ex-stacks__col {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: var(--hw-ex-side);
-  overflow: hidden;
-}
-
-html[data-hw-room="1"] .hw-ex-stacks__col--l {
-  left: 0;
-}
-
-html[data-hw-room="1"] .hw-ex-stacks__col--r {
-  right: 0;
-}
-
-html[data-hw-room="1"] .hw-exn__svg {
+/* Exactly one backdrop shows: xl >= 1600, lg 1280-1599, md 1024-1279, sm below. */
+html[data-hw-room="1"] .hw-exroom__svg {
   position: absolute;
   inset: 0;
-  display: block;
+  display: none;
   width: 100%;
   height: 100%;
   overflow: hidden;
 }
 
-/* Large cut from a 240px column up; the compact cut below that. */
-html[data-hw-room="1"] .hw-exn__p--sm {
-  display: none;
-}
-
-@media (max-width: 1759px) {
-  html[data-hw-room="1"] .hw-exn__p--lg {
-    display: none;
-  }
-  html[data-hw-room="1"] .hw-exn__p--sm {
-    display: inline;
+@media (max-width: 1023px) {
+  html[data-hw-room="1"] .hw-exroom__svg--sm {
+    display: block;
   }
 }
 
-/* Picture rail at the sill line: the same moulding as the stacks' crown, run across the
-   whole wall. The niches are drawn over it, so it stops at their surrounds. */
-html[data-hw-room="1"] .hw-ex-stacks::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: var(--hw-ex-rail-y);
-  height: 32px;
-  background:
-    linear-gradient(180deg, var(--hw-wall-4) 0, var(--hw-wall-2) 3px, var(--hw-wall-1) 10px, transparent 10px),
-    linear-gradient(180deg, transparent 10px, var(--hw-wall-3) 10px, var(--hw-wall-2) 18px, var(--hw-wall-1) 32px);
-  box-shadow: 0 6px 12px var(--hw-wall-shade);
+@media (min-width: 1024px) and (max-width: 1279px) {
+  html[data-hw-room="1"] .hw-exroom__svg--md {
+    display: block;
+  }
 }
 
-/* One floor under the whole room (same boards as .hw-exr__floor). */
-html[data-hw-room="1"] .hw-ex-stacks::after {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 96px;
-  background:
-    linear-gradient(180deg, var(--hw-wall-3), var(--hw-wall-1)) top / 100% 14px no-repeat,
-    linear-gradient(180deg, color-mix(in srgb, var(--hw-room-near) 70%, transparent), transparent) 0 14px / 100% 18px no-repeat,
-    repeating-linear-gradient(90deg, transparent 0 210px, color-mix(in srgb, var(--hw-room-near) 60%, transparent) 210px 212px),
-    linear-gradient(180deg, var(--hw-room-floor-a), var(--hw-room-floor-b));
+@media (min-width: 1280px) and (max-width: 1599px) {
+  html[data-hw-room="1"] .hw-exroom__svg--lg {
+    display: block;
+  }
 }
 
-/* The stacks are a cased opening: a walnut architrave from the picture rail to the
-   floor, with its shadow falling on the plaster beside it. */
-html[data-hw-room="1"] .hw-ex-stacks__col::before {
-  content: "";
-  position: absolute;
-  top: calc(var(--hw-ex-rail-y) + 32px);
-  bottom: 96px;
-  width: calc(var(--hw-ex-case) + 36px);
-}
-
-html[data-hw-room="1"] .hw-ex-stacks__col--l::before {
-  right: 0;
-  background:
-    linear-gradient(90deg, var(--hw-wall-1), var(--hw-wall-3) 35%, var(--hw-wall-2) 70%, var(--hw-wall-1)) right / var(--hw-ex-case) 100% no-repeat,
-    linear-gradient(90deg, transparent, color-mix(in srgb, var(--hw-room-near) 34%, transparent)) left / 36px 100% no-repeat;
-  box-shadow: inset calc(-1 * var(--hw-ex-case)) 0 0 -11px color-mix(in srgb, var(--hw-wall-hi) 22%, transparent);
-}
-
-html[data-hw-room="1"] .hw-ex-stacks__col--r::before {
-  left: 0;
-  background:
-    linear-gradient(90deg, var(--hw-wall-1), var(--hw-wall-2) 30%, var(--hw-wall-3) 65%, var(--hw-wall-1)) left / var(--hw-ex-case) 100% no-repeat,
-    linear-gradient(270deg, transparent, color-mix(in srgb, var(--hw-room-near) 34%, transparent)) right / 36px 100% no-repeat;
-}
-
-/* Crown moulding just under the nav, across the wall and over the window head. It sits
-   above the app layer so it is unbroken. */
-@media (min-width: 1024px) {
-  html[data-hw-room="1"] .hw-explore-react-shell:not(body)::before {
-    content: "";
-    position: absolute;
-    z-index: 2;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 12px;
-    pointer-events: none;
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--hw-wall-hi) 35%, transparent) 0 1.5px, transparent 1.5px),
-      linear-gradient(180deg, var(--hw-wall-2), var(--hw-wall-1));
-    box-shadow: 0 4px 10px color-mix(in srgb, var(--hw-room-near) 40%, transparent);
+@media (min-width: 1600px) {
+  html[data-hw-room="1"] .hw-exroom__svg--xl {
+    display: block;
   }
 }
 
@@ -231,75 +146,21 @@ html[data-hw-room="1"] .hw-exr__bay {
   margin: 0 auto;
 }
 
-/* Shared light: the side candles spill over the edges of the window and the stacks with
-   the same falloff they have on the plaster (left: the niche candle near the sill line;
-   right: the wall sconce by the window). */
-html[data-hw-room="1"] .hw-exr__bay::before,
-html[data-hw-room="1"] .hw-exr__bay::after {
-  content: "";
-  position: absolute;
-  z-index: 4;
-  top: 0;
-  width: 240px;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  opacity: min(1, calc(var(--hw-lamp, 1) * 0.9 + 0.1));
-}
-
-html[data-hw-room="1"] .hw-exr__bay::before {
-  left: 0;
-  height: calc(var(--hw-ex-hb) + 300px);
-  background: radial-gradient(260px 240px at -110px calc(var(--hw-ex-hb) + 40px),
-    color-mix(in srgb, var(--hw-wall-lamp) 15%, transparent),
-    color-mix(in srgb, var(--hw-wall-lamp) 5%, transparent) 50%, transparent 78%);
-}
-
-html[data-hw-room="1"] .hw-exr__bay::after {
-  right: 0;
-  height: calc(var(--hw-ex-hb) + 100px);
-  background: radial-gradient(250px 300px at calc(100% + 150px) 150px,
-    color-mix(in srgb, var(--hw-wall-lamp) 15%, transparent),
-    color-mix(in srgb, var(--hw-wall-lamp) 5%, transparent) 50%, transparent 78%);
-}
-
 /* ---- hero: the window ----------------------------------------------------- */
+/* The window itself is in the backdrop; the hero is a transparent box down to its
+   sill, with the greeting and the search glass placed inside the drawn glazing. */
 
 html[data-hw-room="1"] .hw-exr__hero {
   position: relative;
   z-index: 2;
-  height: calc(var(--hw-ex-hb) - 64px + var(--hw-ex-wintop));
-  background: var(--hw-room-near);
-}
-
-html[data-hw-room="1"] .hw-exr__window {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: var(--hw-ex-wintop);
-  bottom: 0;
-  z-index: 1;
-}
-
-html[data-hw-room="1"] .hw-exr__window > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* The window fills the opening edge to edge (its viewBox is 16px taller than the hero
-   for the sill shadow; scaling it into the hero left dark bands down both sides), and its
-   sill horns run out onto the plaster. */
-@media (min-width: 1024px) {
-  html[data-hw-room="1"] .hw-exr__window > svg {
-    height: auto;
-    overflow: visible;
-  }
+  height: var(--hw-ex-hero-h);
+  background: transparent;
 }
 
 html[data-hw-room="1"] .hw-exr__hshade {
   position: absolute;
   z-index: 2;
-  left: 20px;
+  left: calc(var(--hw-ex-wx) + 8px);
   top: calc(var(--hw-ex-wintop) + 32px);
   width: 500px;
   height: 220px;
@@ -325,7 +186,7 @@ html[data-hw-room="1"] .hw-exr__hero::after {
 html[data-hw-room="1"] .hw-exr__greet {
   position: absolute;
   z-index: 3;
-  left: 60px;
+  left: calc(var(--hw-ex-wx) + 48px);
   top: calc(var(--hw-ex-wintop) + 76px);
   max-width: 520px;
 }
@@ -362,7 +223,7 @@ html[data-hw-room="1"] .hw-exr__hk {
 html[data-hw-room="1"] .hw-exr__glass {
   position: absolute;
   z-index: 3;
-  right: 60px;
+  right: calc(var(--hw-ex-wx) + 48px);
   top: calc(var(--hw-ex-wintop) + 76px);
   width: 410px;
   margin: 0;
@@ -380,7 +241,7 @@ html[data-hw-room="1"] .hw-exr__glass {
 
 @media (min-width: 1600px) {
   html[data-hw-room="1"] .hw-exr__greet {
-    left: 70px;
+    left: calc(var(--hw-ex-wx) + 56px);
     top: calc(var(--hw-ex-wintop) + 86px);
   }
   html[data-hw-room="1"] .hw-exr__gt {
@@ -390,7 +251,7 @@ html[data-hw-room="1"] .hw-exr__glass {
     font-size: 1.6rem;
   }
   html[data-hw-room="1"] .hw-exr__glass {
-    right: 70px;
+    right: calc(var(--hw-ex-wx) + 56px);
     top: calc(var(--hw-ex-wintop) + 94px);
     width: 440px;
   }
@@ -461,42 +322,25 @@ html[data-hw-room="1"] .hw-exr__trylab {
 
 /* ---- crown + rail (the r11a library wall pieces) ------------------------- */
 
+/* r8: the crown band is gone (the stone sill in the backdrop is the line); the element
+   stays as the scroll anchor under the window. */
 html[data-hw-room="1"] .hw-exr__crown {
   position: relative;
   z-index: 3;
-  height: 32px;
-  background:
-    linear-gradient(180deg, var(--hw-wall-4) 0, var(--hw-wall-2) 3px, var(--hw-wall-1) 10px, transparent 10px),
-    linear-gradient(180deg, transparent 10px, var(--hw-wall-3) 10px, var(--hw-wall-2) 18px, var(--hw-wall-1) 32px);
-  box-shadow: 0 6px 12px var(--hw-wall-shade);
+  height: 0;
   scroll-margin-top: 80px;
-}
-
-html[data-hw-room="1"] .hw-exr__crown::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 14px;
-  height: 1px;
-  background: color-mix(in srgb, var(--hw-wall-hi) 14%, transparent);
 }
 
 html[data-hw-room="1"] .hw-exr__rail {
   position: relative;
   z-index: 3;
-  min-height: clamp(54px, 3.15vw, 64px);
+  min-height: 46px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   padding: 0 var(--hw-ex-pad);
-  background:
-    repeating-linear-gradient(90deg, transparent 0 140px, color-mix(in srgb, var(--hw-room-near) 18%, transparent) 140px 141px, transparent 141px 300px),
-    linear-gradient(180deg, var(--hw-wall-3), var(--hw-wall-2) 40%, var(--hw-wall-1));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--hw-wall-hi) 16%, transparent),
-    0 8px 14px var(--hw-wall-shade);
+  background: none;
 }
 
 html[data-hw-room="1"] .hw-exr__rhead {
@@ -618,21 +462,6 @@ html[data-hw-room="1"] .hw-exr__cmp {
   z-index: 3;
   flex: 1 0 auto;
   padding: 0 var(--hw-ex-pad) 34px;
-}
-
-html[data-hw-room="1"] .hw-exr__cmp::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(60% 260px at 50% 0%, color-mix(in srgb, var(--hw-wall-lamp) 13%, transparent), transparent 70%),
-    radial-gradient(50% 220px at 50% 0%, color-mix(in srgb, var(--hw-room-shaft-col) 6%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--hw-wall-0) 88%, var(--hw-room-back)), var(--hw-wall-0));
-  box-shadow:
-    inset 0 14px 22px color-mix(in srgb, var(--hw-room-near) 70%, transparent),
-    inset 14px 0 18px -10px var(--hw-room-near),
-    inset -14px 0 18px -10px var(--hw-room-near);
 }
 
 html[data-hw-room="1"] .hw-exr__tbar {
@@ -1203,24 +1032,12 @@ html[data-hw-room="1"] .hw-exr__erow {
   margin-top: 1.2rem;
 }
 
+/* The floor is drawn by the backdrop (pinned to the bottom of <main>); this keeps
+   the last row of books off it. */
 html[data-hw-room="1"] .hw-exr__floor {
   position: relative;
   z-index: 3;
   height: 96px;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 210px, color-mix(in srgb, var(--hw-room-near) 60%, transparent) 210px 212px),
-    linear-gradient(180deg, var(--hw-room-floor-a), var(--hw-room-floor-b));
-  box-shadow: inset 0 10px 18px var(--hw-room-near);
-}
-
-html[data-hw-room="1"] .hw-exr__floor::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 14px;
-  background: linear-gradient(180deg, var(--hw-wall-3), var(--hw-wall-1));
 }
 
 /* Hover card flips inward on the last two columns. */
@@ -1255,10 +1072,10 @@ html[data-hw-room="1"] .hw-exr__floor::before {
     font-size: 1.15rem;
   }
   html[data-hw-room="1"] .hw-exr__greet {
-    left: 40px;
+    left: calc(var(--hw-ex-wx) + 40px);
   }
   html[data-hw-room="1"] .hw-exr__glass {
-    right: 36px;
+    right: calc(var(--hw-ex-wx) + 40px);
     width: 340px;
   }
   html[data-hw-room="1"] .hw-exr__hshade {
@@ -1279,16 +1096,26 @@ html[data-hw-room="1"] .hw-exr__floor::before {
     --hw-ex-cols: 4;
     --hw-ex-gap: 24px;
     --hw-ex-pad: 20px;
-    --hw-ex-hb: 360px;
+    --hw-ex-win: 76vw;
   }
   html[data-hw-room="1"] .hw-exr__item:nth-child(4n) .hw-room-popular__card.hw-exr__peek {
     left: auto;
     right: -14px;
   }
+  /* Hold the column to the viewport: the greeting's 12vw insets plus its
+     subtitle's min-content would otherwise widen it past the screen. */
+  html[data-hw-room="1"] .hw-exr,
+  html[data-hw-room="1"] .hw-exr__bay {
+    width: 100%;
+    min-width: 0;
+  }
+  /* The greeting sits in the drawn window (glass from 12vw); the search glass hangs
+     on the wall under the sill (sill at 244px + its 14px lip). */
   html[data-hw-room="1"] .hw-exr__hero {
     height: auto;
-    min-height: calc(var(--hw-ex-hb) - 64px);
-    padding: 40px 32px 70px;
+    min-height: 0;
+    padding: 64px 16px 10px;
+    text-align: left;
   }
   html[data-hw-room="1"] .hw-exr__greet,
   html[data-hw-room="1"] .hw-exr__glass {
@@ -1297,9 +1124,22 @@ html[data-hw-room="1"] .hw-exr__floor::before {
     right: auto;
     top: auto;
   }
+  html[data-hw-room="1"] .hw-exr__greet {
+    box-sizing: border-box;
+    height: 210px;
+    max-width: none;
+    padding: 0 calc(12vw + 18px) 0 calc(12vw + 12px);
+  }
+  html[data-hw-room="1"] .hw-exr__hshade {
+    left: calc(12vw + 4px);
+    top: 40px;
+    width: min(420px, 70vw);
+    height: 180px;
+    transform: none;
+  }
   html[data-hw-room="1"] .hw-exr__glass {
-    width: min(440px, 100%);
-    margin-top: 1rem;
+    width: min(560px, 100%);
+    margin: 0 auto;
   }
   html[data-hw-room="1"] .hw-exr__gt {
     font-size: 3.2rem;
@@ -1314,17 +1154,6 @@ html[data-hw-room="1"] .hw-exr__floor::before {
   }
   html[data-hw-room="1"] .hw-exr__tr {
     margin-left: auto;
-  }
-}
-
-/* Below 1024 the side walls would be slivers: the stacks take the full width. */
-@media (max-width: 1023px) {
-  html[data-hw-room="1"] .hw-ex-stacks {
-    display: none;
-  }
-  html[data-hw-room="1"] .hw-exr__bay::before,
-  html[data-hw-room="1"] .hw-exr__bay::after {
-    display: none;
   }
 }
 
@@ -1353,19 +1182,7 @@ html[data-hw-room="1"] .hw-exr__floor::before {
     --hw-ex-pad: 14px;
   }
   html[data-hw-room="1"] .hw-exr__hero {
-    min-height: 0;
-    padding: 64px 18px 74px;
-    text-align: center;
-  }
-  html[data-hw-room="1"] .hw-exr__hshade {
-    left: 50%;
-    top: 40px;
-    width: 340px;
-    height: 180px;
-    transform: translateX(-50%);
-  }
-  html[data-hw-room="1"] .hw-exr__greet {
-    max-width: none;
+    padding: 60px 16px 8px;
   }
   html[data-hw-room="1"] .hw-exr__gt {
     font-size: 2.9rem;
@@ -1375,8 +1192,6 @@ html[data-hw-room="1"] .hw-exr__floor::before {
   }
   html[data-hw-room="1"] .hw-exr__glass {
     width: 100%;
-    margin-top: 1.4rem;
-    text-align: left;
   }
   html[data-hw-room="1"] .hw-exr__try .hw-exr__trylab {
     display: none;
@@ -2512,16 +2327,17 @@ html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr__hd {
 }
 
 /* ---- Day (light) mode ------------------------------------------------------
-   Day flips the room ink (--hw-room-ink*, --hw-pg-*) to dark, but the stacks'
-   walnut rail and compartment stay dark, so titles, authors, stats, lanes,
-   sort and the pager went dark-on-dark. As on Home's wall (room-wall.css
-   P1B-14d), text on the wood takes the paper tone. Paper surfaces (the search
-   glass, sort menu, promo cards, filters modal) keep dark ink, but their pale
-   gold accents and 32-68% greys were too faint on paper, so they take the
-   room accent and Home's paper-card ink. Night/dusk and flag-off are untouched. */
+   Day flips the room ink (--hw-room-ink*, --hw-pg-*) to dark. Since r8 the rail and
+   the stacks sit straight on the plaster wall, which is light by day, so they keep
+   that dark ink (the old walnut rail/compartment needed the paper re-point; it is
+   gone with them). Paper surfaces (the search glass, sort menu, promo cards, filters
+   modal) keep dark ink, but their pale gold accents and 32-68% greys were too faint
+   on paper, so they take the room accent and Home's paper-card ink. Night/dusk and
+   flag-off are untouched. */
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr {
   /* Day ink saved before the wood re-points it, for paper cards on the wood. */
   --hw-exr-day-ink: var(--hw-room-ink);
+  --hw-exr-day-glow: var(--hw-room-glow);
   --hw-exr-day-ink2: var(--hw-room-ink2);
   --hw-exr-day-ink3: var(--hw-room-ink3);
   --hw-exr-day-text: var(--hw-pg-text);
@@ -2530,19 +2346,8 @@ html[data-hw-room="1"][data-hw-time="day"] .hw-exr {
   --hw-exr-day-line-soft: var(--hw-pg-line-soft);
 }
 
-html[data-hw-room="1"][data-hw-time="day"] .hw-exr :is(.hw-exr__rail, .hw-exr__cmp) {
-  --hw-room-ink: var(--hw-room-paper);
-  --hw-room-ink2: color-mix(in srgb, var(--hw-room-paper) 92%, transparent);
-  --hw-room-ink3: color-mix(in srgb, var(--hw-room-paper) 88%, transparent);
-  --hw-pg-text: var(--hw-room-paper);
-  --hw-pg-muted: color-mix(in srgb, var(--hw-room-paper) 90%, transparent);
-  --hw-pg-faint: color-mix(in srgb, var(--hw-room-paper) 86%, transparent);
-  --hw-pg-ghost: color-mix(in srgb, var(--hw-room-paper) 80%, transparent);
-  --hw-pg-line: color-mix(in srgb, var(--hw-room-paper) 22%, transparent);
-  --hw-pg-line-soft: color-mix(in srgb, var(--hw-room-paper) 12%, transparent);
-}
 
-/* Paper cards that sit on the wood get the Day ink back. */
+/* Paper cards in the stacks keep the Day ink. */
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp :is(.hw-promo-card, .hw-exr__pop, .hw-exr__peek) {
   --hw-room-ink: var(--hw-exr-day-ink);
   --hw-room-ink2: var(--hw-exr-day-ink2);
@@ -2551,6 +2356,27 @@ html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp :is(.hw-promo-card, .hw-
   --hw-pg-muted: var(--hw-exr-day-muted);
   --hw-pg-line: var(--hw-exr-day-line);
   --hw-pg-line-soft: var(--hw-exr-day-line-soft);
+}
+
+/* Text straight on the plaster: the Day wall is a mid tan (around 0.30 luminance under the
+   wash, darker under the vignette near the floor), where the pale gold accents and
+   32-68% greys fall far below AA. Quiet text and gold marks take a deep ink (5:1 or
+   better on the darkest wall behind the stacks); selected chips and the Filters
+   button become pale plaster pills instead of walnut ones. The rank ribbons keep
+   their gold. */
+html[data-hw-room="1"][data-hw-time="day"] :is(.hw-exr__rail, .hw-exr__cmp) {
+  --hw-exr-wall-ink: color-mix(in srgb, var(--hw-room-ink) 70%, var(--hw-room-ink2));
+  --hw-room-glow: var(--hw-exr-wall-ink);
+  --hw-pg-faint: var(--hw-exr-wall-ink);
+  --hw-pg-ghost: var(--hw-exr-wall-ink);
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-exr__rk {
+  --hw-room-glow: var(--hw-exr-day-glow);
+}
+
+html[data-hw-room="1"][data-hw-time="day"] :is(.hw-exr__wchip.is-on, .hw-exr__fbtn, .hw-exr__sortchip.is-open) {
+  background: color-mix(in srgb, var(--hw-room-wall-a) 78%, transparent);
 }
 
 /* Paper surfaces: the room accent for links and marks, Home's paper-card ink

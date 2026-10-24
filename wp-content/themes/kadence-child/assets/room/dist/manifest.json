@@ -1,5 +1,5 @@
 {
- "version": "c546567224",
+ "version": "5a8ec52a0e",
  "files": {
   "hw-defs.svg": {
    "raw": 9597,
@@ -116,15 +116,25 @@
    "svgo": null,
    "gzip": 477
   },
-  "partials/explore-niches-l.svg": {
-   "raw": 49571,
+  "partials/explore-room-xl.svg": {
+   "raw": 124094,
    "svgo": null,
-   "gzip": 4425
+   "gzip": 12476
   },
-  "partials/explore-niches-r.svg": {
-   "raw": 34538,
+  "partials/explore-room-lg.svg": {
+   "raw": 102191,
    "svgo": null,
-   "gzip": 3512
+   "gzip": 10305
+  },
+  "partials/explore-room-md.svg": {
+   "raw": 86433,
+   "svgo": null,
+   "gzip": 8888
+  },
+  "partials/explore-room-sm.svg": {
+   "raw": 72056,
+   "svgo": null,
+   "gzip": 7702
   },
   "partials/collections-room-hero.svg": {
    "raw": 151702,

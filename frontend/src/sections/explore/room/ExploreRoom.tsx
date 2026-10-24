@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { PromoCard, type PromoCardDTO } from "../../../components/PromoCard";
 import type { WpExploreBootstrap } from "../../../islands/explore/bootstrap";
 import { insertPromoSlots } from "../../../lib/insertPromoSlots";
@@ -14,7 +14,6 @@ import { RoomTitleCover } from "../../home/RoomTitleCover";
 import { countLabel, decodeTitle } from "../../home/roomFormat";
 import { ExploreRoomFilters } from "./ExploreRoomFilters";
 import { LANE_NOTES, activeChips } from "./exploreRoomLabels";
-import { roomIncenseSvg, roomWindowSvg } from "./roomWindowSvg";
 import "../../home/room-lower.css";
 import "./explore-room.css";
 
@@ -81,52 +80,6 @@ function pageWindow(page: number, total: number): Array<number | "gap"> {
   if (hi < total - 1) out.push("gap");
   out.push(total);
   return out;
-}
-
-/** Moonlit window header: the Library/Home window drawn to the bay width, incense on the ledge. */
-function ExploreWindow({ uid }: { uid: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    const measure = () => {
-      const r = el.getBoundingClientRect();
-      const w = Math.round(r.width);
-      const h = Math.round(r.height);
-      setSize((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h }));
-    };
-    measure();
-    if (typeof ResizeObserver === "undefined") return undefined;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const svg = useMemo(() => {
-    if (!size || size.w < 40 || size.h < 40) return "";
-    const { w, h } = size;
-    const big = w >= 1200;
-    const phone = w < 560;
-    const s = big ? (w >= 1260 && h >= 340 ? 1.18 : 1.06) : phone ? 0.8 : 0.92;
-    const win = roomWindowSvg({
-      uid,
-      width: w,
-      height: h,
-      lights: phone ? 3 : w < 900 ? 4 : 6,
-      moonLight: phone ? 2 : w < 900 ? 3 : 2,
-      moonR: big ? (h >= 340 ? 24 : 21) : 18,
-      moonY: 0.13,
-    });
-    const cx = phone ? Math.round(w * 0.82) : Math.round(w * 0.515);
-    const incense = roomIncenseSvg(cx, h - 24, s, uid);
-    return win.replace(/<\/svg>\s*$/, `${incense}</svg>`);
-  }, [size, uid]);
-
-  return (
-    <div ref={ref} className="hw-exr__window" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
-  );
 }
 
 function RoomCover({ item }: { item: ExploreItem }) {
@@ -317,7 +270,6 @@ export function ExploreRoom(props: ExploreRoomProps) {
     <div className="hw-exr" data-hw-explore="room">
       <div className="hw-exr__bay">
         <header className="hw-exr__hero">
-          <ExploreWindow uid={uid} />
           <span className="hw-exr__hshade" aria-hidden="true" />
           <div className="hw-exr__greet">
             <h1 className="hw-exr__gt">Explore</h1>
