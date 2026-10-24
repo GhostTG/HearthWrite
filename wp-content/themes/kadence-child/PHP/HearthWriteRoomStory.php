@@ -123,6 +123,118 @@ if (!function_exists('hw_room_story_text')) {
     }
 }
 
+if (!function_exists('hw_room_story_drop')) {
+    /**
+     * Remove matched nodes. Room composer only; flag-off HTML is never parsed here.
+     *
+     * @param DOMXPath       $xp
+     * @param string         $query
+     * @param DOMNode|null   $ctx
+     * @return void
+     */
+    function hw_room_story_drop(DOMXPath $xp, $query, $ctx = null) {
+        $nodes = $ctx ? $xp->query($query, $ctx) : $xp->query($query);
+        if (!$nodes) {
+            return;
+        }
+        foreach (iterator_to_array($nodes) as $node) {
+            if ($node instanceof DOMNode && $node->parentNode) {
+                $node->parentNode->removeChild($node);
+            }
+        }
+    }
+}
+
+if (!function_exists('hw_room_story_strip_labels')) {
+    /**
+     * Section titles stay. Nested eyebrows, kickers, taglines, and captions go.
+     *
+     * @param DOMXPath $xp
+     * @param array    $panels
+     * @return void
+     */
+    function hw_room_story_strip_labels(DOMXPath $xp, array $panels) {
+        $head = 'contains(concat(" ", normalize-space(@class), " "), " hw-section-head ")';
+        if (!empty($panels['contents'])) {
+            hw_room_story_drop($xp, './/*[' . $head . ']//p', $panels['contents']);
+        }
+        if (!empty($panels['reviews'])) {
+            $reviews = $panels['reviews'];
+            hw_room_story_drop($xp, './/*[' . $head . ']//h2', $reviews);
+            hw_room_story_drop($xp, './/*[' . $head . ']//p', $reviews);
+            hw_room_story_drop($xp, './/*[contains(concat(" ", normalize-space(@class), " "), " hw-featured-head ")]', $reviews);
+            hw_room_story_drop($xp, './/*[contains(concat(" ", normalize-space(@class), " "), " hw-featured-kicker ")]', $reviews);
+            $wraps = $xp->query('.//*[' . $head . ']/div', $reviews);
+            if ($wraps) {
+                foreach (iterator_to_array($wraps) as $wrap) {
+                    if (!$wrap instanceof DOMElement) {
+                        continue;
+                    }
+                    $inner = $xp->query('.//*', $wrap);
+                    if (hw_room_story_text($wrap) === '' && (!$inner || $inner->length === 0) && $wrap->parentNode) {
+                        $wrap->parentNode->removeChild($wrap);
+                    }
+                }
+            }
+        }
+        if (!empty($panels['art'])) {
+            $art = $panels['art'];
+            hw_room_story_drop($xp, './/*[contains(concat(" ", normalize-space(@class), " "), " hw-story-art__gallery ")]/h2', $art);
+            hw_room_story_drop($xp, './/*[contains(concat(" ", normalize-space(@class), " "), " hw-story-art__lede ")]', $art);
+            hw_room_story_drop($xp, './/*[contains(concat(" ", normalize-space(@class), " "), " hw-story-art__cta-copy ")]/p', $art);
+        }
+        if (!empty($panels['community'])) {
+            $community = $panels['community'];
+            hw_room_story_drop($xp, './/*[contains(concat(" ", normalize-space(@class), " "), " hw-community__empty-kicker ")]', $community);
+            $kickers = $xp->query('.//*[contains(concat(" ", normalize-space(@class), " "), " hw-community__kicker ")]', $community);
+            if ($kickers) {
+                foreach (iterator_to_array($kickers) as $kicker) {
+                    $copy = $kicker->parentNode;
+                    if ($copy instanceof DOMElement) {
+                        hw_room_story_drop($xp, './h2[contains(concat(" ", normalize-space(@class), " "), " hw-community__title ")]', $copy);
+                        hw_room_story_drop($xp, './p[contains(concat(" ", normalize-space(@class), " "), " hw-community__lede ") and not(contains(concat(" ", normalize-space(@class), " "), " hw-community__lede--meta "))]', $copy);
+                    }
+                    if ($kicker->parentNode) {
+                        $kicker->parentNode->removeChild($kicker);
+                    }
+                    $hero = $copy instanceof DOMElement ? $copy->parentNode : null;
+                    if (!$hero instanceof DOMElement) {
+                        continue;
+                    }
+                    $links = hw_room_story_one($xp, './/*[contains(concat(" ", normalize-space(@class), " "), " hw-community__links ")]', $hero);
+                    if ($links && $hero->parentNode) {
+                        $hero->parentNode->insertBefore($links, $hero);
+                    }
+                    if (hw_room_story_text($hero) === '' && $hero->parentNode) {
+                        $hero->parentNode->removeChild($hero);
+                    }
+                }
+            }
+        }
+    }
+}
+
+if (!function_exists('hw_room_story_notes_have_body')) {
+    /**
+     * True when author notes have text or media. An empty heading is not a section.
+     *
+     * @param DOMXPath   $xp
+     * @param DOMElement $notes
+     * @return bool
+     */
+    function hw_room_story_notes_have_body(DOMXPath $xp, DOMElement $notes) {
+        $body = hw_room_story_one($xp, './/*[contains(concat(" ", normalize-space(@class), " "), " hw-content ")]', $notes);
+        if (!$body) {
+            return false;
+        }
+        if (hw_room_story_text($body) !== '') {
+            return true;
+        }
+        $media = $xp->query('.//img|.//iframe|.//video|.//audio|.//figure', $body);
+        return $media && $media->length > 0;
+    }
+}
+
 if (!function_exists('hw_room_story_el')) {
     /**
      * @param DOMDocument $dom
@@ -427,6 +539,7 @@ if (!function_exists('hw_room_story_compose')) {
                 }
             }
         }
+        hw_room_story_strip_labels($xp, $panels);
 
         $bps = function_exists('hw_monetization_fee_bps_tips') ? (int) hw_monetization_fee_bps_tips() : 2000;
         $author_pct = (int) round((10000 - max(0, min(10000, $bps))) / 100);
@@ -638,7 +751,7 @@ if (!function_exists('hw_room_story_compose')) {
         $about->appendChild($cue);
         $main->appendChild($about);
         $note_wrap = null;
-        if ($notes) {
+        if ($notes && hw_room_story_notes_have_body($xp, $notes)) {
             $note_wrap = hw_room_story_el($dom, 'div', 'hw-rs-notes');
             $note_wrap->appendChild($notes);
         }

@@ -285,12 +285,45 @@ html[data-hw-room="1"] .hw-story-page--room .hw-hero-progress-meta {
 
 html[data-hw-room="1"] .hw-story-page--room .hw-kicker,
 html[data-hw-room="1"] .hw-story-page--room .hw-section-head p,
-html[data-hw-room="1"] .hw-story-page--room .hw-featured-head p,
+html[data-hw-room="1"] .hw-story-page--room .hw-featured-head,
+html[data-hw-room="1"] .hw-story-page--room .hw-featured-kicker,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--reviews .hw-section-head h2,
+html[data-hw-room="1"] .hw-story-page--room .hw-story-art__gallery > h2,
+html[data-hw-room="1"] .hw-story-page--room .hw-story-art__lede,
+html[data-hw-room="1"] .hw-story-page--room .hw-story-art__cta-copy p,
+html[data-hw-room="1"] .hw-story-page--room .hw-community__kicker,
+html[data-hw-room="1"] .hw-story-page--room .hw-community__empty-kicker,
+html[data-hw-room="1"] .hw-story-page--room .hw-community__kicker + .hw-community__title,
+html[data-hw-room="1"] .hw-story-page--room .hw-community__lede:not(.hw-community__lede--meta),
 html[data-hw-room="1"] .hw-story-page--room .hw-side-recommend-copy,
 html[data-hw-room="1"] .hw-story-page--room .hw-side-card-divider,
 html[data-hw-room="1"] .hw-story-page--room .hw-side-recommend-stack,
 html[data-hw-room="1"] .hw-story-page--room .hw-rs-facts [hidden] {
   display: none;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--reviews > .hw-card,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--reviews .hw-featured-reviews,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--reviews .hw-featured-reviews--in-tab,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--reviews .hw-featured-reviews-inner,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--reviews .hw-section-head,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--reviews .hw-review-controls,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--reviews .hw-review-list,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--art .hw-story-art,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--art .hw-story-art__gallery,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--community .hw-community,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--community .hw-community-host,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--community .hw-community__links {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-sec--reviews .hw-section-head {
+  justify-content: flex-start;
 }
 
 html[data-hw-room="1"] .hw-story-page--room .hw-hero-progress-track {
