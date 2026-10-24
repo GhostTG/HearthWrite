@@ -1549,3 +1549,183 @@ html[data-hw-room="1"] .hw-story-page--room select:focus-visible {
     overflow: auto;
   }
 }
+
+/* Rating card reads left to right like the mockup; the legacy hero card right-aligns it. */
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-rate {
+  align-items: stretch;
+  text-align: left;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-rate .hw-side-rating-stack {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: flex-end;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-rate .hw-side-rating-stars {
+  justify-content: flex-start;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-rate.is-empty .hw-side-rating-stack {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-rate.is-empty .hw-star-text {
+  font-size: 1.6rem;
+  letter-spacing: 2px;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-rate.is-empty .hw-rating-review-count {
+  margin-top: 2px;
+  font-family: var(--hw-pg-font-display);
+  font-size: 1.35rem;
+  font-weight: 500;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-rate .hw-rating-bars,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-rate .hw-rs-rate__ft {
+  align-self: stretch;
+  width: 100%;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-rate .hw-rating-bars {
+  margin-top: 14px;
+  gap: 6px;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-rate.is-empty .hw-side-recommend-stack,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-rate.is-empty .hw-side-card-divider {
+  display: none;
+}
+
+/* The Boost body sits straight in the one Boost | Tip card: no second frame. */
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-switch .hw-story-boost__panel {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+@media (max-width: 720px) {
+  /* Legacy phone CSS forces the recommend line on with !important; an unrated story has nothing to recommend. */
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-rate.is-empty .hw-side-recommend-stack {
+    display: none !important;
+  }
+
+  /* Ground the action bar on the tab plate: no see-through strip either side of the Studio hump. */
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-pbar {
+    background: var(--hw-pg-bg);
+  }
+
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-pbar::before,
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-pbar::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    height: 20px;
+    background: var(--hw-pg-bg);
+    pointer-events: none;
+  }
+
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-pbar::before {
+    left: 0;
+    right: calc(50% + 1.5rem);
+  }
+
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-pbar::after {
+    left: calc(50% + 1.5rem);
+    right: 0;
+  }
+}
+
+/* Achievements: compact wrapped badges (icon + name), so three or more earned badges keep the Start reading cue on screen. */
+html[data-hw-room="1"] .hw-story-page--room .hw-about-achievements .hw-achievement-slim-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-about-achievements .hw-achievement-slim-row {
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 10px 4px 6px;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-about-achievements .hw-achievement-slim-row__icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-about-achievements .hw-achievement-slim-row strong {
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-about-achievements .hw-achievement-slim-row em {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* AA text: the ember accent is 3.7-4:1 as small text, so small accent links use an ink-deepened accent from the same tokens. */
+html[data-hw-room="1"] .hw-story-page.hw-story-page--room {
+  --hw-rs-link: color-mix(in srgb, var(--hw-pg-accent) 70%, var(--hw-pg-text));
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-story-summary-more,
+html[data-hw-room="1"] .hw-story-page--room .hw-side-card-footnote,
+html[data-hw-room="1"] .hw-story-page--room .hw-story-boost__hint a,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-empty a,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-foot a,
+html[data-hw-room="1"] .hw-story-page--room .hw-story-art__by a,
+html[data-hw-room="1"] .hw-story-page--room .hw-community__cta-ghost {
+  color: var(--hw-rs-link) !important;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-community__cta-primary,
+html[data-hw-room="1"] .hw-story-page--room .hw-community__cta-primary:hover,
+html[data-hw-room="1"] .hw-story-page--room .hw-community__cta-primary:focus-visible {
+  color: var(--hw-pg-on-accent) !important;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-toc-total-line strong,
+html[data-hw-room="1"] .hw-story-page--room .hw-chapter-go,
+html[data-hw-room="1"] .hw-story-page--room .hw-community__hint {
+  color: var(--hw-pg-muted) !important;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-arc-pill {
+  color: var(--hw-pg-text) !important;
+}
+
+/* Stats and author-note stat tiles: the legacy dark gradient stayed on in Day; use the room card surface. */
+html[data-hw-room="1"] .hw-story-page--room .hw-fan-metrics {
+  background: color-mix(in srgb, var(--hw-pg-text) 3.5%, var(--hw-pg-bg)) !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line) !important;
+  border-color: transparent !important;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-fan-grid > div,
+html[data-hw-room="1"] .hw-story-page--room .hw-about-stat {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line) !important;
+  border-color: transparent !important;
+}
