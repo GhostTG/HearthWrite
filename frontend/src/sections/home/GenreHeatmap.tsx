@@ -92,11 +92,9 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
       >
         <header className="hw-room-pulse__head">
           <div>
-            <p className="hw-room-kicker">The hearth pulse</p>
             <h2 id={titleId} className="hw-room-title">
               Hearth Pulse
             </h2>
-            <p className="hw-room-sub">Sized by how many stories each genre holds</p>
           </div>
           <a className="hw-room-viewall hw-room-viewall--arrow" href={exploreUrl}>
             Explore genres
@@ -117,23 +115,24 @@ export function GenreHeatmap({ genres, stories, tags = [] }: GenreHeatmapProps) 
     >
       <div className="hw-genre-heatmap__layout">
         <aside className="hw-genre-heatmap__intro">
-          <Text variant="label" as="p" className="hw-genre-heatmap__kicker">
-            The hearth pulse
-          </Text>
+          {room ? null : (
+            <Text variant="label" as="p" className="hw-genre-heatmap__kicker">
+              The hearth pulse
+            </Text>
+          )}
           <Text variant="title" as="h2" id={titleId} className="hw-genre-heatmap__title">
             {room ? "Hearth Pulse" : "What's burning right now?"}
           </Text>
-          <Text variant="body" as="p" className="hw-genre-heatmap__body">
-            {room
-              ? "Every genre on the shelves, sized by how many stories it holds. The bigger the patch, the more stories live there."
-              : "The genres and tags drawing readers on Hearthwrite. The bigger the tile, the more the community is reading."}
-          </Text>
-          {room ? <p className="hw-room-pulse-key">1 patch = 1 genre · size = number of stories</p> : null}
+          {room ? null : (
+            <Text variant="body" as="p" className="hw-genre-heatmap__body">
+              The genres and tags drawing readers on Hearthwrite. The bigger the tile, the more the community is reading.
+            </Text>
+          )}
           <Button href={exploreUrl} variant="primary" size="small" className="hw-genre-heatmap__cta">
             Explore all genres
             <Icon name="chevron" />
           </Button>
-          <p className="hw-genre-heatmap__motto">Stories move people.</p>
+          {room ? null : <p className="hw-genre-heatmap__motto">Stories move people.</p>}
         </aside>
 
         <HeatFrame room={room}>

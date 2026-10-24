@@ -55,11 +55,9 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
     <section className="hw-room-popular" data-hw-section="home.popular" aria-labelledby={titleId}>
       <header className="hw-room-popular__head">
         <div>
-          <p className="hw-room-kicker">Heating up</p>
           <h2 id={titleId} className="hw-room-title">
             Popular this week
           </h2>
-          <p className="hw-room-sub">What the hearth is reading tonight</p>
         </div>
         <div className="hw-room-popular__tools">
           <div className="hw-room-popular__genres" role="group" aria-label="Filter popular stories by genre">

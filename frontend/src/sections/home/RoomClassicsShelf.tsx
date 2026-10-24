@@ -292,11 +292,10 @@ export function RoomClassicsShelf({ restHome, restNonce }: RoomClassicsShelfProp
     <section className="hw-room-classics" data-hw-section="home.classics" aria-labelledby={titleId}>
       <header className="hw-room-classics__head">
         <div>
-          <p className="hw-room-kicker">From the archive</p>
           <h2 id={titleId} className="hw-room-title">
             Classic stories
           </h2>
-          <p className="hw-room-sub">Public-domain novels, newly set for the hearth</p>
+          <p className="hw-room-sub">Public-domain novels</p>
         </div>
         <div className="hw-room-classics__tools">
           {genres.length ? (
@@ -335,24 +334,12 @@ export function RoomClassicsShelf({ restHome, restNonce }: RoomClassicsShelfProp
         <p className="hw-room-empty">No classics in this genre yet.</p>
       ) : (
         <div className={`hw-room-classics__case${wall ? " hw-room-classics__case--wall" : ""}`} style={{ "--hw-cl-n": String(phone ? 5 : 9) } as CSSProperties}>
-          {wall ? (
-            /* Wall: the shelf is a level of the library wall, not a case; only the plaque stays. */
-            <span className="hw-room-classics__plaque hw-room-classics__plaque--wall" aria-hidden="true">
-              <i className="hw-room-classics__pin hw-room-classics__pin--l" />
-              <span>The Classics</span>
-              <i className="hw-room-classics__pin hw-room-classics__pin--r" />
-            </span>
-          ) : (
+          {wall ? null /* Wall: the shelf is a level of the library wall, not a case. */ : (
             <>
               <div className="hw-room-classics__crown" aria-hidden="true">
                 <span className="hw-room-classics__c1" />
                 <span className="hw-room-classics__c2" />
                 <span className="hw-room-classics__c3" />
-                <span className="hw-room-classics__plaque">
-                  <i className="hw-room-classics__pin hw-room-classics__pin--l" />
-                  <span>The Classics</span>
-                  <i className="hw-room-classics__pin hw-room-classics__pin--r" />
-                </span>
               </div>
               <span className="hw-room-classics__stile hw-room-classics__stile--l" aria-hidden="true" />
               <span className="hw-room-classics__stile hw-room-classics__stile--r" aria-hidden="true" />

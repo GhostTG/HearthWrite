@@ -346,7 +346,7 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
   }
 
   const detail = open?.detail ?? null;
-  const sortNote = sort === "readers" ? "most readers first" : sort === "genre" ? "grouped by genre" : "newest on the left";
+  const sortLine = `Every published story, ${sort === "readers" ? "most readers first" : sort === "genre" ? "grouped by genre" : "newest first"}`;
   const readUrl = detail?.chapter_url || detail?.url || open?.item.url || "#";
   const visible = laidOut.rows.slice(range.start, range.end);
 
@@ -360,11 +360,10 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
         <>
           <header className="hw-story-spine-shelf__header hw-room-ledge__head">
             <div>
-              <p className="hw-room-kicker">Every published story</p>
               <h2 id={titleId} className="hw-room-title">
                 Story shelf
               </h2>
-              <p className="hw-room-sub">Spine out, newest on the left</p>
+              <p className="hw-room-sub">{sortLine}</p>
             </div>
             <div className="hw-room-ledge__tools">
               <div className="hw-room-ledge__sorts" role="group" aria-label="Sort spines">
@@ -391,7 +390,7 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
               </a>
             </div>
           </header>
-          <RoomStoryLedge items={sorted} sortNote={sortNote} onOpen={openSpine} />
+          <RoomStoryLedge items={sorted} onOpen={openSpine} />
         </>
       ) : (
       <>
@@ -402,7 +401,7 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
           </Text>
           <p className="hw-story-spine-shelf__sub">
             {room
-              ? "Every published story, spine out."
+              ? sortLine
               : "Every published story, lined as a living timeline of the hearth."}
           </p>
         </div>
@@ -460,9 +459,7 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
       {room ? (
         <div className="hw-room-spine-foot">
           <span>
-            {phone
-              ? `${sorted.length} stories · swipe the shelf`
-              : `${sorted.length} stories · ${sortNote}`}
+            {`${sorted.length} stories`}
           </span>
           {phone ? null : (
             <span className="hw-room-spine-foot__arrows">

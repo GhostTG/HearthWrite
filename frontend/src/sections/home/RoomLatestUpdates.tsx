@@ -89,11 +89,9 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
     <section ref={sectionRef} className="hw-room-latest" data-hw-section="home.latest" aria-labelledby={titleId}>
       <header className="hw-room-latest__head">
         <div>
-          <p className="hw-room-kicker">Fresh ink</p>
           <h2 id={titleId} className="hw-room-title">
             Latest updates
           </h2>
-          {wall ? null : <p className="hw-room-sub">Newest chapters first</p>}
         </div>
         <div className="hw-room-latest__tools">
           <div className="hw-room-latest__switch" role="group" aria-label="Update source">

@@ -96,12 +96,11 @@ export function PopularTags({ tags = [] }: PopularTagsProps) {
       aria-labelledby={titleId}
     >
       <header className="hw-popular-tags__header">
-        {wall ? <p className="hw-room-kicker">Find by feel</p> : null}
         <Text variant="label" as="h2" id={titleId} className="hw-popular-tags__title">
           Popular tags
         </Text>
-        <a className="hw-popular-tags__all" href={exploreUrl}>
-          {wall ? "All tags →" : room ? "All tags" : "Explore →"}
+        <a className={room ? "hw-popular-tags__all hw-room-viewall" : "hw-popular-tags__all"} href={exploreUrl}>
+          {room ? "All tags" : "Explore →"}
         </a>
       </header>
       <ul className="hw-popular-tags__list" ref={listRef}>

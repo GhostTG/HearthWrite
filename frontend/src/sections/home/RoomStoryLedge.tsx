@@ -11,7 +11,6 @@ import { decodeTitle } from "./roomFormat";
 
 type RoomStoryLedgeProps = {
   items: SpineIndexDTO[];
-  sortNote: string;
   onOpen: (item: SpineIndexDTO, button: HTMLButtonElement) => void;
 };
 
@@ -178,7 +177,7 @@ function Candle() {
   );
 }
 
-export function RoomStoryLedge({ items, sortNote, onOpen }: RoomStoryLedgeProps) {
+export function RoomStoryLedge({ items, onOpen }: RoomStoryLedgeProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
@@ -272,7 +271,7 @@ export function RoomStoryLedge({ items, sortNote, onOpen }: RoomStoryLedgeProps)
       <div className="hw-room-ledge__plank" aria-hidden="true" />
       <div className="hw-room-ledge__foot">
         <span>
-          {`${(start + shelf.count).toLocaleString()} of ${items.length.toLocaleString()} stories · ${sortNote}`}
+          {`${(start + shelf.count).toLocaleString()} of ${items.length.toLocaleString()} stories`}
         </span>
         {pages > 1 ? (
           <span className="hw-room-ledge__arrows">

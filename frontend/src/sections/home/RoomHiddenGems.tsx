@@ -173,11 +173,9 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
     <section className="hw-room-gems hw-room-gems--covers" data-hw-section="home.gems" aria-labelledby={titleId}>
       <header className="hw-room-gems__head">
         <div>
-          <p className="hw-room-kicker">Quiet quality</p>
           <h2 id={titleId} className="hw-room-title">
             Hidden Gems
           </h2>
-          <p className="hw-room-sub">{wall ? "Nine quiet ones" : `${phone ? "Eight" : "Nine"} quiet ones, one in every pane`}</p>
         </div>
         <a className="hw-room-viewall" href={exploreUrl}>
           View all
