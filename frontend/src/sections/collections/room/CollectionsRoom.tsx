@@ -56,18 +56,6 @@ const PERIODS: { id: CollectionsPeriod; label: string; title: string; note: stri
   { id: "all_time", label: "All Time", title: "All time", note: "most read of all time" },
 ];
 
-/* One line under each shelf title (the r6b copy). Unknown shelves fall back to their kicker. */
-const SHELF_NOTES: Record<string, string> = {
-  trending: "climbing fastest in tonight's snapshot",
-  bingeable: "stories readers finish in long sittings",
-  most_recommended: "what readers tell their friends to read",
-  critically_acclaimed: "the best-rated, with enough votes to trust",
-  hidden_gems: "loved by few, rated highly",
-  new_noteworthy: "new this month and already moving",
-  consistency: "new chapters, week after week",
-  strongest_fans: "the most-followed per reader",
-};
-
 function real(list: CardDTO[] | undefined): CardDTO[] {
   return (list ?? []).filter((s) => s.id > 0 && !s.is_dummy);
 }
@@ -175,15 +163,11 @@ function StoryCell({
 }
 
 function Rail({
-  kick,
   title,
-  note,
   tools,
   id,
 }: {
-  kick: string;
   title: string;
-  note?: string;
   tools?: ReactNode;
   id: string;
 }) {
@@ -192,11 +176,9 @@ function Rail({
       <div className="hw-exr__crown" aria-hidden="true" />
       <div className="hw-exr__rail">
         <div className="hw-exr__rhead">
-          <span className="hw-exr__kick">{kick}</span>
           <h2 className="hw-exr__rt" id={id}>
             {title}
           </h2>
-          {note ? <span className="hw-exr__rs">{note}</span> : null}
         </div>
         {tools ? <div className="hw-exr__rtools">{tools}</div> : null}
       </div>
@@ -314,9 +296,7 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
         <section className="hw-colr__sec hw-colr__wtr" aria-labelledby="hw-colr-wtr">
           <Rail
             id="hw-colr-wtr"
-            kick="Your shelf"
             title="Want to Read"
-            note="the ones you saved for a quiet night"
             tools={
               <>
                 {wtr.length ? (
@@ -369,9 +349,7 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
         <section className="hw-colr__sec hw-colr__boardsec" aria-labelledby="hw-colr-board">
           <Rail
             id="hw-colr-board"
-            kick="The board"
             title={per.title}
-            note="the best story and the most read, by period"
             tools={PERIODS.map((p) => (
               <button
                 key={p.id}
@@ -483,9 +461,7 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
             >
               <Rail
                 id={`hw-colr-s-${shelf.id}`}
-                kick={shelf.kicker || "Collection"}
                 title={shelf.title}
-                note={SHELF_NOTES[shelf.id] ?? ""}
                 tools={
                   <>
                     <span className="hw-exr__reads">
@@ -575,9 +551,7 @@ function GenreShelf({
     <section className="hw-colr__sec hw-colr__spotsec" aria-labelledby="hw-colr-spot">
       <Rail
         id="hw-colr-spot"
-        kick="Genre spotlight"
         title={genre.label}
-        note="one genre, a closer look"
         tools={
           <>
             {chips.map((g) => (

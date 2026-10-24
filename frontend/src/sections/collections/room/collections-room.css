@@ -289,10 +289,6 @@ html[data-hw-room="1"] .hw-colr .hw-exr__rail {
     linear-gradient(180deg, var(--hw-wall-3), var(--hw-wall-2) 40%, var(--hw-wall-1));
 }
 
-html[data-hw-room="1"] .hw-colr .hw-exr__rs {
-  max-width: 560px;
-}
-
 html[data-hw-room="1"] .hw-colr .hw-exr__rtools .hw-exr__reads {
   margin-right: 0.6rem;
 }
@@ -951,9 +947,6 @@ html[data-hw-room="1"] .hw-colr__toast-mark {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.15rem;
-  }
-  html[data-hw-room="1"] .hw-colr .hw-exr__rs {
-    display: none;
   }
   html[data-hw-room="1"] .hw-colr .hw-exr__rtools {
     flex-wrap: wrap;

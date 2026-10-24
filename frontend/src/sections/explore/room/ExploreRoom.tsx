@@ -13,7 +13,7 @@ import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { RoomTitleCover } from "../../home/RoomTitleCover";
 import { countLabel, decodeTitle } from "../../home/roomFormat";
 import { ExploreRoomFilters } from "./ExploreRoomFilters";
-import { LANE_NOTES, activeChips } from "./exploreRoomLabels";
+import { activeChips } from "./exploreRoomLabels";
 import "../../home/room-lower.css";
 import "./explore-room.css";
 
@@ -327,11 +327,9 @@ export function ExploreRoom(props: ExploreRoomProps) {
         <div className="hw-exr__crown" aria-hidden="true" />
         <div className="hw-exr__rail">
           <div className="hw-exr__rhead">
-            <span className="hw-exr__kick">The stacks</span>
             <h2 id={titleId} className="hw-exr__rt">
               {laneLabel}
             </h2>
-            {LANE_NOTES[query.lane] ? <span className="hw-exr__rs">{LANE_NOTES[query.lane]}</span> : null}
           </div>
           <div className="hw-exr__rtools">
             <div className="hw-exr__lanes" role="group" aria-label="Lists">
@@ -493,7 +491,6 @@ export function ExploreRoom(props: ExploreRoomProps) {
 
           {!loading && payload && items.length === 0 ? (
             <div className="hw-exr__empty">
-              <p className="hw-exr__kick">Nothing on this shelf</p>
               <h3 className="hw-exr__et">No stories match all of these.</h3>
               <p>{payload.empty_message || "Try loosening a filter, or widen the length."}</p>
               <div className="hw-exr__erow">

@@ -211,7 +211,6 @@ export function ExploreRoomFilters({
   schema,
   lanes,
   sortLabels,
-  countFilters,
   onChange,
   onClose,
   onApply,
@@ -427,7 +426,6 @@ export function ExploreRoomFilters({
     (draft.excludedTags[c.key] ?? []).map((slug) => ({ cat: c.key, slug, name: c.terms.find((t) => t.slug === slug)?.name || slug })),
   );
   const shownCats = tab === "all" ? browseCats : browseCats.filter((c) => c.key === tab);
-  const on = countFilters(draft);
   const countText = count === null ? "" : count.toLocaleString();
   const catalogSorts = schema?.catalog_sort_options ?? [];
   const catalogOn = draft.sortBy !== draft.lane && catalogSorts.includes(draft.sortBy);
@@ -436,12 +434,11 @@ export function ExploreRoomFilters({
   const lenMax = draft.lengthMax ?? 0;
   const showCustom = customLen || (!draft.lengths.length && (lenMin > 0 || lenMax > 0));
 
-  const sec = (key: SectionKey, title: string, small: string | null, extra: ReactNode, body: ReactNode) => (
+  const sec = (key: SectionKey, title: string, extra: ReactNode, body: ReactNode) => (
     <section className="hw-exr__fsx" data-sec={key} aria-labelledby={`${uid}-${key}`}>
       <div className="hw-exr__hd">
         <h3 className="hw-exr__tt" id={`${uid}-${key}`}>
           {title}
-          {small ? <small>{small}</small> : null}
         </h3>
         {extra}
       </div>
@@ -457,7 +454,6 @@ export function ExploreRoomFilters({
   const genreSection = sec(
     "genre",
     "Genre",
-    "tap once to include, twice to leave it out",
     <Seg
       label="Match"
       value={draft.genreMatchMode}
@@ -495,7 +491,6 @@ export function ExploreRoomFilters({
   const tagsSection = sec(
     "tags",
     "Tags",
-    phone ? `${totalTags} tags in ${tagCats.length} groups` : `${totalTags} tags in ${tagCats.length} groups · each one can be in or out`,
     <Seg
       label="Match"
       value={draft.tagMatchMode}
@@ -690,7 +685,6 @@ export function ExploreRoomFilters({
   const lengthSection = sec(
     "length",
     "Length",
-    "by words, or set your own range",
     null,
     <>
       <div className="hw-exr__cw">
@@ -803,7 +797,7 @@ export function ExploreRoomFilters({
         <div>
           <div className="hw-exr__hd">
             <h3 className="hw-exr__tt">
-              Rating<small>at least</small>
+              Rating
             </h3>
           </div>
           <div className="hw-exr__starsrow">
@@ -831,7 +825,7 @@ export function ExploreRoomFilters({
         <div data-sec="pace">
           <div className="hw-exr__hd">
             <h3 className="hw-exr__tt">
-              Update frequency<small>new chapters a week</small>
+              Update frequency
             </h3>
           </div>
           <div className="hw-exr__rlab hw-exr__slab">
@@ -872,7 +866,6 @@ export function ExploreRoomFilters({
   const contentSection = sec(
     "content",
     "Content & language",
-    null,
     null,
     <>
       <div className="hw-exr__two">
@@ -935,7 +928,6 @@ export function ExploreRoomFilters({
         <>
           <div className="hw-exr__sub">
             <span className="hw-exr__kick">Leave out</span>
-            <span className="hw-exr__note hw-exr__note--inline">content-flag tags · tap to keep them off your shelf</span>
           </div>
           <div className="hw-exr__cw">
             {leaveOut.terms.map((t) => {
@@ -958,7 +950,6 @@ export function ExploreRoomFilters({
   const sortSection = sec(
     "sort",
     "Sort",
-    "which list, then how it’s ordered",
     null,
     <>
       <div className="hw-exr__sub hw-exr__sub--top">
@@ -1051,11 +1042,9 @@ export function ExploreRoomFilters({
         {phone ? <span className="hw-exr-filters__grip" aria-hidden="true" /> : null}
         <div className="hw-exr-filters__head">
           <div>
-            <p className="hw-exr__hk">{on > 0 ? `Filters · ${on} on` : "Filters"}</p>
             <h2 className="hw-exr-filters__t" id={`${uid}-title`}>
               Narrow the stacks
             </h2>
-            {!phone ? <p className="hw-exr-filters__s">Everything in one place. Pick what you’re in the mood for.</p> : null}
           </div>
           <button type="button" className="hw-exr__wchip hw-exr-filters__close" onClick={onClose}>
             Close ✕

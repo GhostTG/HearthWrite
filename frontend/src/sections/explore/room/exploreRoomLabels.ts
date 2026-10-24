@@ -1,19 +1,5 @@
 import type { ExploreFiltersSchema, ExploreLengthPreset, ExploreQueryState } from "../../../types/explore";
 
-/** One plain line under the lane name in the rail. */
-export const LANE_NOTES: Record<string, string> = {
-  momentum: "what readers are pulling off the shelf this week",
-  popularity: "the most read on the shelves",
-  bingeability: "long runs readers can’t put down",
-  hidden_gem: "loved by the few who found them",
-  new: "fresh on the shelf and worth a look",
-  critical: "the ones reviewers rate highest",
-  acclaim: "the ones reviewers rate highest",
-  consistency: "writers who update like clockwork",
-  recently_updated: "new chapters, freshest first",
-  highest_rated: "by reader stars",
-};
-
 export const MATURITY_OPTIONS = [
   { key: "everyone", label: "Everyone" },
   { key: "teen", label: "Teen 13+" },
