@@ -375,10 +375,7 @@ if (!function_exists('hw_room_story_compose')) {
                 hw_room_story_append_class($rating, 'is-empty');
                 $score = hw_room_story_one($xp, './/*[contains(@class,"hw-side-rating-score")]', $rating);
                 if ($score) {
-                    while ($score->firstChild) {
-                        $score->removeChild($score->firstChild);
-                    }
-                    $score->appendChild($dom->createTextNode('—'));
+                    hw_room_story_append_class($score, 'is-empty');
                 }
             } else {
                 $line = $rating_count_text;
@@ -676,14 +673,11 @@ if (!function_exists('hw_room_story_compose')) {
                 $breakdown->appendChild($dom->createTextNode(__('Full breakdown', 'default')));
                 $ft->appendChild($breakdown);
             }
-            $rate_btn = hw_room_story_el($dom, 'button', 'hw-rs-rate__go', $no_ratings ? __('Write a review', 'default') : __('Rate', 'default'));
+            $rate_btn = hw_room_story_el($dom, 'button', 'hw-rs-rate__go', $no_ratings ? __('Be the first to review', 'default') : __('Rate', 'default'));
             $rate_btn->setAttribute('type', 'button');
             $rate_btn->setAttribute('data-hw-action', 'open-review-modal');
             $ft->appendChild($rate_btn);
             $rating->appendChild($ft);
-            if ($no_ratings) {
-                $rating->appendChild(hw_room_story_el($dom, 'p', 'hw-rs-empty', __('Be the first to review.', 'default')));
-            }
             $right->appendChild($rating);
         }
 

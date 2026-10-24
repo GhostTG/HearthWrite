@@ -671,9 +671,15 @@ add_action('wp_ajax_hw_create_tip_checkout', static function () {
     if ($story_id <= 0) {
         wp_send_json_error(['message' => 'Invalid story'], 400);
     }
+    if (get_post_status($story_id) !== 'publish') {
+        wp_send_json_error(['message' => __('This story is not open for tips.', 'default')], 400);
+    }
+    $author_id = (int) get_post_field('post_author', $story_id);
+    if ($author_id > 0 && $author_id === get_current_user_id()) {
+        wp_send_json_error(['message' => __('You cannot tip your own story.', 'default')], 400);
+    }
     $tip_amount = isset($_POST['amount']) ? absint(wp_unslash($_POST['amount'])) : 0;
     if ($tip_amount > 0 && function_exists('hw_monetization_tip_embers')) {
-        $author_id = (int) get_post_field('post_author', $story_id);
         $note = isset($_POST['note']) ? sanitize_textarea_field(wp_unslash((string) $_POST['note'])) : '';
         $note = function_exists('mb_substr') ? mb_substr($note, 0, 280) : substr($note, 0, 280);
         $tip = hw_monetization_tip_embers(get_current_user_id(), $author_id, $tip_amount, '', [
