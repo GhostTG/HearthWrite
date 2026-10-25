@@ -1763,3 +1763,115 @@ html[data-hw-room="1"] .hw-story-page--room .hw-about-stat {
   box-shadow: inset 0 0 0 1px var(--hw-pg-line) !important;
   border-color: transparent !important;
 }
+
+/* Progress: the track takes the full rail width; the reading label sits on its own line underneath. */
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-progress {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-progress > .hw-hero-progress-track {
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-progress > .hw-hero-progress-head {
+  flex: 0 0 auto;
+  max-width: none;
+  margin-top: 7px;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Stats: compact 2x4 card in the left rail. */
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail {
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 12px;
+  padding: 4px 14px;
+  border: 1px solid var(--hw-pg-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--hw-pg-text) 4%, transparent);
+  text-align: center;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail > div,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail > div:nth-child(4n + 1),
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail > div:nth-child(n + 5) {
+  gap: 1px;
+  padding: 6px 4px;
+  border-left: 0;
+  border-top: 0;
+  align-items: center;
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail > div:nth-child(n + 3) {
+  border-top: 1px solid var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail strong {
+  font-size: 1rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail span {
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-details-title {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-progress > .hw-hero-progress-head {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail {
+    grid-column: 1 / -1;
+    margin-top: 10px;
+    padding: 4px 16px;
+    text-align: left;
+  }
+
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail > div,
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail > div:nth-child(4n + 1),
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail > div:nth-child(n + 5) {
+    align-items: flex-start;
+    padding: 7px 0;
+  }
+
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail > div:nth-child(n + 3) {
+    border-top: 1px solid var(--hw-pg-line-soft);
+  }
+
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-details-title {
+    display: none;
+  }
+}
+
+/* Laptop: keep the rail card above the fold at 1440x900 now that the progress label has its own line. */
+@media (min-width: 721px) and (max-width: 1500px) {
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-util {
+    margin-top: 4px;
+  }
+
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail {
+    margin-top: 6px;
+  }
+
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail > div,
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail > div:nth-child(4n + 1),
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail > div:nth-child(n + 5) {
+    padding: 4px 4px;
+  }
+}

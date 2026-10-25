@@ -716,7 +716,9 @@ if (!function_exists('hw_room_story_compose')) {
             $fact_map['reviews']->setAttribute('hidden', 'hidden');
             $facts->appendChild($fact_map['reviews']);
         }
-        $details->appendChild($facts);
+        // Stats live in a compact card in the left rail, under Share / Add to list / Report.
+        hw_room_story_append_class($facts, 'hw-rs-facts--rail');
+        $left->appendChild($facts);
         $split = hw_room_story_el($dom, 'div', 'hw-rs-split');
         $fan_col = hw_room_story_el($dom, 'div', 'hw-rs-split__col');
         if ($fans) {
