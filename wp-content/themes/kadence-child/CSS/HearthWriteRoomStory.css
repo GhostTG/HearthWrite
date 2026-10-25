@@ -343,6 +343,40 @@ html[data-hw-room="1"] .hw-story-page--room .hw-hero-progress-fill {
   background: var(--hw-pg-accent);
 }
 
+/* Reading time sits on the same line as the progress track, under Follow / Want to Read. */
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-progress {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 0;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-progress > .hw-rs-pair {
+  flex: 0 0 100%;
+  order: 0;
+  margin: 0 0 12px;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-progress > .hw-hero-progress-track {
+  flex: 1 1 40px;
+  width: auto;
+  min-width: 40px;
+  margin: 0;
+  order: 1;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-progress > .hw-hero-progress-head {
+  flex: 0 1 auto;
+  order: 2;
+  margin: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 72%;
+}
+
 html[data-hw-room="1"] .hw-story-page--room .hw-rs-util {
   width: 100%;
   display: flex;

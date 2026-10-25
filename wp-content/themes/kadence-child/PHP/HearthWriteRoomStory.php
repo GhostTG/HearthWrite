@@ -610,7 +610,10 @@ if (!function_exists('hw_room_story_compose')) {
             hw_room_story_append_class($progress, 'hw-rs-progress');
             $left->appendChild($progress);
             $track = hw_room_story_one($xp, './/*[contains(@class,"hw-hero-progress-track")]', $progress);
-            if ($track) {
+            $progress_head = hw_room_story_one($xp, './/*[contains(@class,"hw-hero-progress-head")]', $progress);
+            if ($progress_head && $progress_head->parentNode === $progress) {
+                $progress->insertBefore($pair, $progress_head);
+            } elseif ($track) {
                 $progress->insertBefore($pair, $track);
             } else {
                 $progress->appendChild($pair);
