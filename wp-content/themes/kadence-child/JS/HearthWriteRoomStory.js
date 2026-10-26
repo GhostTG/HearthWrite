@@ -170,8 +170,23 @@
     rail.classList.toggle("is-fade-bottom", bottom);
   }
 
+  var railMq = window.matchMedia("(min-width: 721px)");
   [root.querySelector(".hw-rs-left"), root.querySelector(".hw-rs-right")].forEach(function (rail) {
     if (!rail) return;
+    var fitQueued = false;
+    var fit = function () {
+      fitQueued = false;
+      if (!railMq.matches) { rail.style.removeProperty("--hw-rs-rail-max"); return; }
+      var stickyTop = parseFloat(getComputedStyle(rail).top) || 0;
+      var top = Math.max(rail.getBoundingClientRect().top, stickyTop);
+      rail.style.setProperty("--hw-rs-rail-max", Math.max(160, Math.floor(window.innerHeight - top - 8)) + "px");
+      syncRail(rail);
+    };
+    var queueFit = function () { if (!fitQueued) { fitQueued = true; window.requestAnimationFrame(fit); } };
+    window.addEventListener("scroll", queueFit, { passive: true });
+    window.addEventListener("resize", queueFit, { passive: true });
+    window.addEventListener("load", queueFit);
+    fit();
     var sync = function () { syncRail(rail); };
     rail.addEventListener("scroll", sync, { passive: true });
     if ("ResizeObserver" in window) {
