@@ -96,7 +96,39 @@ html[data-hw-room="1"] .hw-story-page--room .hw-rs {
 html[data-hw-room="1"] .hw-story-page--room .hw-rs-left,
 html[data-hw-room="1"] .hw-story-page--room .hw-rs-right {
   position: sticky;
+  align-self: start;
   top: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 68px) + 8px);
+  max-height: calc(100vh - var(--hw-global-nav-top, 0px) - var(--hw-global-nav-h, 68px) - 16px);
+  max-height: calc(100dvh - var(--hw-global-nav-top, 0px) - var(--hw-global-nav-h, 68px) - 16px);
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
+  scrollbar-width: none;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-left::-webkit-scrollbar,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-right::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-left.is-fade-top.is-fade-bottom,
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-right.is-fade-top.is-fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, var(--hw-pg-text) 16px, var(--hw-pg-text) calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, var(--hw-pg-text) 16px, var(--hw-pg-text) calc(100% - 16px), transparent);
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-left.is-fade-top:not(.is-fade-bottom),
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-right.is-fade-top:not(.is-fade-bottom) {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, var(--hw-pg-text) 16px);
+  mask-image: linear-gradient(to bottom, transparent, var(--hw-pg-text) 16px);
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-left.is-fade-bottom:not(.is-fade-top),
+html[data-hw-room="1"] .hw-story-page--room .hw-rs-right.is-fade-bottom:not(.is-fade-top) {
+  -webkit-mask-image: linear-gradient(to top, transparent, var(--hw-pg-text) 16px);
+  mask-image: linear-gradient(to top, transparent, var(--hw-pg-text) 16px);
 }
 
 html[data-hw-room="1"] .hw-story-page--room .hw-rs-left {
@@ -761,7 +793,7 @@ html[data-hw-room="1"] .hw-story-page--room .hw-chapter-item {
   gap: 12px;
   align-items: center;
   min-height: 0 !important;
-  padding: 12px 0 !important;
+  padding: 12px 0 12px 16px !important;
   background: transparent !important;
   background-image: none !important;
   box-shadow: none !important;
@@ -775,6 +807,51 @@ html[data-hw-room="1"] .hw-story-page--room .hw-chapter-item {
 html[data-hw-room="1"] .hw-story-page--room .hw-chapter-main {
   display: contents;
   color: inherit;
+}
+
+/* Legacy hover bar is position:absolute; left:10px and sits on the chapter number.
+   The 16px gutter is reserved in the rest state. The accent is a 3px stripe in that gutter. */
+html[data-hw-room="1"] body.single-story .hw-story-page--room .hw-tab-panel[data-panel="chapters"] .hw-chapter-item,
+html[data-hw-room="1"] body.single-story .hw-story-page--room .hw-volume-group .hw-chapter-item,
+html[data-hw-room="1"] body.single-story .hw-story-page--room .hw-arc-group .hw-chapter-item {
+  padding-left: 16px !important;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-chapter-item::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-chapter-item:hover::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-chapter-item:focus-visible::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-chapter-item:has(:focus-visible)::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-tab-panel[data-panel="chapters"] .hw-chapter-item::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-tab-panel[data-panel="chapters"] .hw-chapter-item:hover::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-tab-panel[data-panel="chapters"] .hw-chapter-item:focus-visible::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-tab-panel[data-panel="chapters"] .hw-chapter-item:has(:focus-visible)::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-volume-group .hw-chapter-item::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-volume-group .hw-chapter-item:hover::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-volume-group .hw-chapter-item:focus-visible::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-volume-group .hw-chapter-item:has(:focus-visible)::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-arc-group .hw-chapter-item::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-arc-group .hw-chapter-item:hover::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-arc-group .hw-chapter-item:focus-visible::before,
+html[data-hw-room="1"] .hw-story-page--room .hw-arc-group .hw-chapter-item:has(:focus-visible)::before {
+  content: none !important;
+  display: none !important;
+}
+
+html[data-hw-room="1"] .hw-story-page--room .hw-chapter-item:hover,
+html[data-hw-room="1"] .hw-story-page--room .hw-chapter-item:focus-visible,
+html[data-hw-room="1"] .hw-story-page--room .hw-chapter-item:has(:focus-visible),
+html[data-hw-room="1"] .hw-story-page--room .hw-volume-group .hw-chapter-item:hover,
+html[data-hw-room="1"] .hw-story-page--room .hw-volume-group .hw-chapter-item:focus-visible,
+html[data-hw-room="1"] .hw-story-page--room .hw-volume-group .hw-chapter-item:has(:focus-visible),
+html[data-hw-room="1"] .hw-story-page--room .hw-arc-group .hw-chapter-item:hover,
+html[data-hw-room="1"] .hw-story-page--room .hw-arc-group .hw-chapter-item:focus-visible,
+html[data-hw-room="1"] .hw-story-page--room .hw-arc-group .hw-chapter-item:has(:focus-visible),
+html[data-hw-room="1"] .hw-story-page--room .hw-tab-panel[data-panel="chapters"] .hw-chapter-item:hover,
+html[data-hw-room="1"] .hw-story-page--room .hw-tab-panel[data-panel="chapters"] .hw-chapter-item:focus-visible,
+html[data-hw-room="1"] .hw-story-page--room .hw-tab-panel[data-panel="chapters"] .hw-chapter-item:has(:focus-visible) {
+  padding-left: 16px !important;
+  transform: none !important;
+  box-shadow: inset 3px 0 0 var(--hw-pg-accent) !important;
 }
 
 html[data-hw-room="1"] .hw-story-page--room .hw-chapter-number {
@@ -802,8 +879,6 @@ html[data-hw-room="1"] .hw-story-page--room .hw-toc-total-line {
 html[data-hw-room="1"] .hw-story-page--room .hw-chapter-item[data-last-read="1"] {
   background: color-mix(in srgb, var(--hw-pg-accent) 8%, transparent);
   border-radius: 10px;
-  padding-left: 8px;
-  padding-right: 8px;
 }
 
 html[data-hw-room="1"] .hw-story-page--room .hw-chapter-read-state-last_read {
@@ -1362,9 +1437,21 @@ html[data-hw-room="1"] .hw-story-page--room select:focus-visible {
   }
 
   html[data-hw-room="1"] .hw-story-page--room .hw-rs-left,
-  html[data-hw-room="1"] .hw-story-page--room .hw-rs-right {
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-right,
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-left.is-fade-top,
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-right.is-fade-top,
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-left.is-fade-bottom,
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-right.is-fade-bottom,
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-left.is-fade-top.is-fade-bottom,
+  html[data-hw-room="1"] .hw-story-page--room .hw-rs-right.is-fade-top.is-fade-bottom {
     position: static;
     width: 100%;
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
+    overscroll-behavior: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   html[data-hw-room="1"] .hw-story-page--room .hw-rs-left {
@@ -1874,4 +1961,22 @@ html[data-hw-room="1"] .hw-story-page--room .hw-rs-details-title {
   html[data-hw-room="1"] .hw-story-page--room .hw-rs-left > .hw-rs-facts--rail > div:nth-child(n + 5) {
     padding: 4px 4px;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-hw-room="1"]:has(.hw-story-page--room):not([data-hw-fx="off"])::view-transition-old(root) {
+    animation: 160ms ease both hw-rs-read-out;
+  }
+
+  html[data-hw-room="1"]:has(.hw-story-page--room):not([data-hw-fx="off"])::view-transition-new(root) {
+    animation: 160ms ease both hw-rs-read-in;
+  }
+}
+
+@keyframes hw-rs-read-out {
+  to { opacity: 0; }
+}
+
+@keyframes hw-rs-read-in {
+  from { opacity: 0; }
 }

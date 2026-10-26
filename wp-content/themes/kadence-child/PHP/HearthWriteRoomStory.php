@@ -295,6 +295,54 @@ if (!function_exists('hw_room_story_fragment')) {
     }
 }
 
+if (!function_exists('hw_room_story_same_url')) {
+    /**
+     * Compare two URLs by path and query, ignoring host and a trailing slash.
+     *
+     * @param string $a
+     * @param string $b
+     * @return bool
+     */
+    function hw_room_story_same_url($a, $b) {
+        $norm = static function ($url) {
+            $url = trim((string) $url);
+            if ($url === '' || $url === '#') {
+                return '';
+            }
+            $path = wp_parse_url($url, PHP_URL_PATH);
+            $query = wp_parse_url($url, PHP_URL_QUERY);
+            $path = is_string($path) ? untrailingslashit($path) : '';
+            if ($path === '') {
+                $path = untrailingslashit($url);
+            }
+            return $path . (is_string($query) && $query !== '' ? '?' . $query : '');
+        };
+        $left = $norm($a);
+        $right = $norm($b);
+        return $left !== '' && $left === $right;
+    }
+}
+
+if (!function_exists('hw_room_story_is_chapter_href')) {
+    /**
+     * A real chapter permalink: not empty, not an in-page hash, not the story itself.
+     *
+     * @param string $href
+     * @param string $story_href
+     * @return bool
+     */
+    function hw_room_story_is_chapter_href($href, $story_href) {
+        $href = trim((string) $href);
+        if ($href === '' || $href === '#' || strpos($href, '#') === 0) {
+            return false;
+        }
+        if ($story_href !== '' && hw_room_story_same_url($href, $story_href)) {
+            return false;
+        }
+        return true;
+    }
+}
+
 if (!function_exists('hw_room_story_fact')) {
     /**
      * @param DOMDocument $dom
@@ -418,7 +466,36 @@ if (!function_exists('hw_room_story_compose')) {
         } elseif ($pct > 0) {
             $cta = 'Continue';
         }
+        // Same resolver as the legacy hero (hw_get_continue_reading_url):
+        // the reader's last published chapter, else the earliest published
+        // chapter. Never the Contents anchor. The hero link already carries
+        // that URL; call the resolver only when it does not.
+        $story_link = $story_id > 0 ? (string) get_permalink($story_id) : '';
+        if (!is_string($story_link)) {
+            $story_link = '';
+        }
+        $read_href = $read ? trim((string) $read->getAttribute('href')) : '';
+        if (!hw_room_story_is_chapter_href($read_href, $story_link) && $story_id > 0 && function_exists('hw_get_continue_reading_url')) {
+            $read_href = (string) hw_get_continue_reading_url($story_id);
+        }
+        if (!hw_room_story_is_chapter_href($read_href, $story_link)) {
+            $toc_href = '';
+            $last_link = hw_room_story_one($xp, './/*[@data-last-read="1"]//a[contains(@class,"hw-chapter-main")]', $section);
+            if ($last_link) {
+                $toc_href = trim($last_link->getAttribute('href'));
+            }
+            if (!hw_room_story_is_chapter_href($toc_href, $story_link)) {
+                $first_link = hw_room_story_one($xp, './/a[contains(@class,"hw-chapter-main")]', $section);
+                $toc_href = $first_link ? trim($first_link->getAttribute('href')) : '';
+            }
+            if (hw_room_story_is_chapter_href($toc_href, $story_link)) {
+                $read_href = $toc_href;
+            } elseif ($story_link !== '') {
+                $read_href = $story_link;
+            }
+        }
         if ($read) {
+            $read->setAttribute('href', $read_href);
             while ($read->firstChild) {
                 $read->removeChild($read->firstChild);
             }
@@ -895,7 +972,6 @@ if (!function_exists('hw_room_story_compose')) {
         $shell->appendChild($main);
         $shell->appendChild($right);
 
-        $read_href = $read ? $read->getAttribute('href') : '#hw-rs-contents';
         $short = $pct > 0 || $chapter_no !== '' ? __('Continue', 'default') : __('Start', 'default');
         $bar = hw_room_story_fragment($dom, '<div class="hw-rs-pbar">'
             . '<a class="hw-rs-pbar__go" href="' . esc_url($read_href) . '">' . esc_html($short) . '</a>'

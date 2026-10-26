@@ -161,4 +161,32 @@
   document.addEventListener("keydown", function (ev) {
     if (ev.key === "Escape") root.classList.remove("is-sheet");
   });
+
+  function syncRail(rail) {
+    var extra = rail.scrollHeight - rail.clientHeight > 2;
+    var top = extra && rail.scrollTop > 2;
+    var bottom = extra && rail.scrollTop + rail.clientHeight < rail.scrollHeight - 2;
+    rail.classList.toggle("is-fade-top", top);
+    rail.classList.toggle("is-fade-bottom", bottom);
+  }
+
+  [root.querySelector(".hw-rs-left"), root.querySelector(".hw-rs-right")].forEach(function (rail) {
+    if (!rail) return;
+    var sync = function () { syncRail(rail); };
+    rail.addEventListener("scroll", sync, { passive: true });
+    if ("ResizeObserver" in window) {
+      var observer = new ResizeObserver(sync);
+      observer.observe(rail);
+      Array.prototype.forEach.call(rail.children, function (child) { observer.observe(child); });
+    }
+    window.addEventListener("resize", sync, { passive: true });
+    window.addEventListener("load", sync);
+    sync();
+  });
+
+  if (!reduce && document.head) {
+    var vt = document.createElement("style");
+    vt.textContent = "@view-transition{navigation:auto}";
+    document.head.appendChild(vt);
+  }
 })();
