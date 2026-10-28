@@ -2662,13 +2662,8 @@ html[data-hw-room="1"] .hw-exr-modal__dialog {
   border-radius: 14px;
   outline: 0;
   color: var(--hw-room-ink);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--hw-room-wall-a) 97%, transparent),
-    color-mix(in srgb, var(--hw-room-wall-b) 98%, transparent)
-  );
+  background: var(--hw-room-wall-a);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--hw-wall-lamp, var(--hw-room-lamp-hi)) 14%, transparent),
     0 0 0 1px var(--hw-pg-line-soft),
     0 40px 90px color-mix(in srgb, var(--hw-room-near) 70%, transparent);
 }
@@ -2679,19 +2674,8 @@ html[data-hw-room="1"] .hw-exr-modal__dialog:focus-visible {
 }
 
 html[data-hw-room="1"] .hw-exr-modal__dialog::before {
-  content: "";
-  position: absolute;
-  left: 12%;
-  right: 12%;
-  top: 0;
-  height: 80px;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  background: radial-gradient(
-    50% 100% at 50% 0%,
-    color-mix(in srgb, var(--hw-wall-lamp, var(--hw-room-lamp-mid)) 16%, transparent),
-    transparent 72%
-  );
+  content: none;
+  display: none;
 }
 
 html[data-hw-room="1"] .hw-exr-modal__x {
@@ -2783,19 +2767,38 @@ html[data-hw-room="1"] .hw-exr-modal__by a {
 html[data-hw-room="1"] .hw-exr-modal__status {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
   margin: 0;
-  font: 600 0.7rem var(--hw-pg-font-ui);
-  color: var(--hw-room-glow);
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font: 700 0.62rem/1.2 var(--hw-pg-font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hw-exr-status, var(--hw-pg-status-unknown));
+  background: color-mix(in srgb, var(--hw-exr-status, var(--hw-pg-status-unknown)) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-exr-status, var(--hw-pg-status-unknown)) 45%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__status[data-status="ongoing"] {
+  --hw-exr-status: var(--hw-pg-status-ongoing);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__status[data-status="completed"] {
+  --hw-exr-status: var(--hw-pg-status-completed);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__status[data-status="hiatus"] {
+  --hw-exr-status: var(--hw-pg-status-hiatus);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__status[data-status="dropped"] {
+  --hw-exr-status: var(--hw-pg-status-dropped);
 }
 
 html[data-hw-room="1"] .hw-exr-modal__status i {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--hw-pg-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hw-pg-accent) 25%, transparent);
+  display: none;
 }
 
 html[data-hw-room="1"] .hw-exr-modal__syn {

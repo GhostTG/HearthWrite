@@ -33,7 +33,7 @@ html[data-hw-room="1"] body.single-story .hw-story-page--room .hw-hero-bg {
 }
 
 html[data-hw-room="1"] .hw-story-page.hw-story-page--room {
-  --hw-rs-title: clamp(1.7rem, 2.15vw, 2.625rem);
+  --hw-rs-title: clamp(1.35rem, 1.55vw, 1.95rem);
   --hw-rs-score: clamp(3.15rem, 3.5vw, 4.25rem);
   --hw-rs-gap: clamp(2rem, 3vw, 4rem);
   --hw-rs-rail-l: 320px;
@@ -176,11 +176,20 @@ html[data-hw-room="1"] .hw-story-page--room .hw-rs-cover .hw-cover-wrap::after {
 
 html[data-hw-room="1"] .hw-story-page--room .hw-rs-title {
   margin-top: 22px;
+  align-self: stretch;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-inline: 4px;
   font-size: var(--hw-rs-title);
-  line-height: 1.05;
+  line-height: 1.12;
   text-wrap: balance;
   color: var(--hw-pg-text);
   text-shadow: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
 
 html[data-hw-room="1"] .hw-story-page--room .hw-rs-meta {
@@ -208,15 +217,17 @@ html[data-hw-room="1"] .hw-story-page--room .hw-story-status-pill {
 
 html[data-hw-room="1"] .hw-story-page--room .hw-rs-by {
   margin-top: 8px;
-  font-family: var(--hw-pg-font-display);
-  font-size: 1.15rem;
-  font-style: italic;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.95rem;
+  font-style: normal;
+  font-weight: 600;
   color: var(--hw-pg-muted);
 }
 
 html[data-hw-room="1"] .hw-story-page--room .hw-rs-by a {
   color: var(--hw-pg-text);
-  font-style: italic;
+  font-style: normal;
+  font-weight: 600;
 }
 
 html[data-hw-room="1"] .hw-story-page--room .hw-rs-mrate {
@@ -1394,7 +1405,7 @@ html[data-hw-room="1"] .hw-story-page--room select:focus-visible {
     --hw-rs-rail-l: 250px;
     --hw-rs-rail-r: 300px;
     --hw-rs-gap: 28px;
-    --hw-rs-title: 2rem;
+    --hw-rs-title: 1.65rem;
     --hw-rs-score: 3.4rem;
   }
 

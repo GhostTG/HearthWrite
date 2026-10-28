@@ -1169,6 +1169,24 @@ function hw_explore_room_story_preview($story_id) {
         }
     }
 
+    $status_label = '';
+    $status_slug = '';
+    if (taxonomy_exists('story_status')) {
+        $status_terms = get_the_terms($story_id, 'story_status');
+        if (is_array($status_terms)) {
+            $names = [];
+            foreach ($status_terms as $term) {
+                if ($term instanceof WP_Term && $term->name !== '') {
+                    $names[] = $term->name;
+                    if ($status_slug === '' && !empty($term->slug)) {
+                        $status_slug = sanitize_key((string) $term->slug);
+                    }
+                }
+            }
+            $status_label = implode(', ', $names);
+        }
+    }
+
     return [
         'id' => $story_id,
         'synopsis' => $synopsis,
@@ -1176,6 +1194,8 @@ function hw_explore_room_story_preview($story_id) {
         'continue_url' => $continue,
         'following' => $following ? 1 : 0,
         'chapter' => $chapter_payload,
+        'status_label' => $status_label,
+        'status_slug' => $status_slug,
     ];
 }
 
@@ -1294,6 +1314,7 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
             $item['word_count'] = max(0, (int) hw_hero_meta($sid, $word_key, 0));
             $item['rating_count'] = max(0, (int) hw_hero_meta($sid, 'rating_count', 0));
             $status_label = '';
+            $status_slug = '';
             if (taxonomy_exists('story_status')) {
                 $status_terms = get_the_terms($sid, 'story_status');
                 if (is_array($status_terms)) {
@@ -1301,12 +1322,16 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
                     foreach ($status_terms as $term) {
                         if ($term instanceof WP_Term && $term->name !== '') {
                             $names[] = $term->name;
+                            if ($status_slug === '' && !empty($term->slug)) {
+                                $status_slug = sanitize_key((string) $term->slug);
+                            }
                         }
                     }
                     $status_label = implode(', ', $names);
                 }
             }
             $item['status_label'] = $status_label;
+            $item['status_slug'] = $status_slug;
         }
         if (!$react) {
             $item['card_html'] = $card_html;

@@ -1,17 +1,32 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { WpExploreBootstrap } from "../../../islands/explore/bootstrap";
+import { storyStatusKey } from "../../../lib/storyStatus";
 import type { ExploreItem, ExplorePreview } from "../../../types/explore";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { RoomTitleCover } from "../../home/RoomTitleCover";
 import { decodeTitle, formatCompact } from "../../home/roomFormat";
 
+export type RoomStoryModalBoot = {
+  ajaxUrl: string;
+  nonce: string;
+  restUrl?: string;
+  restNonce?: string;
+  restStories?: string;
+};
+
 type ExploreRoomModalProps = {
   item: ExploreItem;
   opener: HTMLButtonElement | null;
-  boot: WpExploreBootstrap;
+  boot: WpExploreBootstrap | RoomStoryModalBoot;
   onClose: () => void;
 };
+
+function resolveStoriesUrl(boot: ExploreRoomModalProps["boot"]): string {
+  if ("restStories" in boot && boot.restStories) return String(boot.restStories);
+  const restUrl = String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/");
+  return `${restUrl}hw/v1/explore/stories`;
+}
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -45,6 +60,14 @@ function asPreview(raw: unknown): ExplorePreview | null {
     continue_url: typeof row.continue_url === "string" ? row.continue_url : "",
     following: row.following === true || row.following === 1,
     chapter,
+    status_label: typeof row.status_label === "string" ? row.status_label : "",
+    status_slug: typeof row.status_slug === "string" ? row.status_slug : "",
+    chapter_count: typeof row.chapter_count === "number" ? row.chapter_count : undefined,
+    word_count: typeof row.word_count === "number" ? row.word_count : undefined,
+    follow_count: typeof row.follow_count === "number" ? row.follow_count : undefined,
+    rating_weighted: typeof row.rating_weighted === "number" ? row.rating_weighted : undefined,
+    rating_count: typeof row.rating_count === "number" ? row.rating_count : undefined,
+    readers: typeof row.readers === "number" ? row.readers : undefined,
   };
 }
 
@@ -61,13 +84,19 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
   const title = decodeTitle(card?.title || item.title);
   const storyUrl = card?.url || item.url;
   const author = card?.author || "";
-  const rating = item.rating_weighted > 0 ? item.rating_weighted : card?.rating ?? 0;
-  const ratingCount = item.rating_count || 0;
-  const chapters = item.chapter_count || 0;
-  const words = item.word_count || 0;
-  const followers = item.follow_count || 0;
-  const reads = item.readers || card?.readers || 0;
-  const status = item.status_label || "";
+  const rating =
+    (detail?.rating_weighted && detail.rating_weighted > 0
+      ? detail.rating_weighted
+      : item.rating_weighted > 0
+        ? item.rating_weighted
+        : card?.rating) ?? 0;
+  const ratingCount = detail?.rating_count || item.rating_count || 0;
+  const chapters = detail?.chapter_count || item.chapter_count || 0;
+  const words = detail?.word_count || item.word_count || 0;
+  const followers = detail?.follow_count || item.follow_count || 0;
+  const reads = detail?.readers || item.readers || card?.readers || 0;
+  const status = detail?.status_label || item.status_label || "";
+  const statusKey = storyStatusKey(detail?.status_slug || item.status_slug || status);
   const tags = (card?.tags && card.tags.length ? card.tags : card?.genres || []).slice(0, 6);
   const synopsis = detail?.synopsis || (card?.excerpt ? decodeTitle(card.excerpt) : "");
   const authorUrl = detail?.author_url || "";
@@ -77,7 +106,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
 
   useEffect(() => {
     let cancelled = false;
-    const url = new URL(boot.restStories, window.location.href);
+    const url = new URL(resolveStoriesUrl(boot), window.location.href);
     url.searchParams.set("preview", String(item.id));
     const headers: Record<string, string> = { Accept: "application/json" };
     if (boot.restNonce) headers["X-WP-Nonce"] = boot.restNonce;
@@ -92,7 +121,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
     return () => {
       cancelled = true;
     };
-  }, [boot.restNonce, boot.restStories, item.id]);
+  }, [boot, item.id]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -230,8 +259,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
               </p>
             ) : null}
             {status ? (
-              <p className="hw-exr-modal__status">
-                <i aria-hidden="true" />
+              <p className="hw-exr-modal__status" data-status={statusKey}>
                 {status}
               </p>
             ) : null}

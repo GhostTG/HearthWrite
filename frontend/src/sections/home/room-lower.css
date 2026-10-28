@@ -1760,7 +1760,16 @@ html[data-hw-room="1"] .hw-room-hearth__body {
 html[data-hw-room="1"] .hw-room-hearth__acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+html[data-hw-room="1"] .hw-room-hearth__acts .hw-room-read {
+  padding: 0.55rem 1.15rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  line-height: 1.15;
+  min-height: 2.35rem;
 }
 
 html[data-hw-room="1"] .hw-room-titlecover {
@@ -2158,3 +2167,61 @@ html[data-hw-room="1"] .hw-room-pulse__tile--sm { --hw-room-pulse-fs: 0.9rem; --
 html[data-hw-room="1"] .hw-room-pulse__hit::after {
   content: none;
 }
+
+/* Cover overlay + View more (replaces hanging Popular card). Room flag only. */
+html[data-hw-room="1"] .hw-room-popular__item {
+  position: relative;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay.hw-exr__overlay {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  top: 0;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  text-align: left;
+  color: var(--hw-room-paper);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+    visibility 0s linear 0.32s;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay.hw-exr__overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--hw-room-near) 90%, transparent);
+  opacity: 0;
+  transition: opacity 0.34s cubic-bezier(0.19, 1, 0.22, 1);
+}
+html[data-hw-room="1"] .hw-room-popular__item:is(:hover, :focus-within) .hw-room-popular__overlay.hw-exr__overlay,
+html[data-hw-room="1"] .hw-room-popular__item:is(:hover, :focus-within) .hw-room-popular__overlay.hw-exr__overlay::before {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+    visibility 0s;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay.hw-exr__overlay * {
+  pointer-events: none;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__acts,
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__acts * {
+  pointer-events: auto;
+}
+html[data-hw-room="1"] .hw-room-popular__card {
+  display: none !important;
+}
+@media (max-width: 720px) {
+  html[data-hw-room="1"] .hw-room-popular__overlay.hw-exr__overlay {
+    display: none;
+  }
+}
+

@@ -30,6 +30,11 @@ html[data-hw-room="1"] {
   --hw-pg-z-sheet: 70;
   --hw-pg-z-toast: 80;
   --hw-pg-sticky-top: var(--hw-global-nav-h, 68px);
+  --hw-pg-status-ongoing: var(--hw-status-ongoing);
+  --hw-pg-status-completed: var(--hw-status-completed);
+  --hw-pg-status-hiatus: var(--hw-status-hiatus);
+  --hw-pg-status-dropped: var(--hw-status-dropped);
+  --hw-pg-status-unknown: var(--hw-status-unknown);
   --hw-nav-h: var(--hw-global-nav-h);
 }
 

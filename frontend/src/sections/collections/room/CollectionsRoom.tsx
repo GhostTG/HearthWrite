@@ -1,10 +1,13 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { GenreStageArt } from "../../../components/GenreStageArt";
 import { genreBucketFromSlug } from "../../../components/GenreIcon";
 import { PromoCard, type PromoCardDTO } from "../../../components/PromoCard";
 import type { WpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
+import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
 import { insertPromoSlots, type PromoInsertRules } from "../../../lib/insertPromoSlots";
 import type { CardDTO } from "../../../types/card";
+import type { ExploreItem } from "../../../types/explore";
+import { ExploreRoomModal } from "../../explore/room/ExploreRoomModal";
 import type {
   CollectionsPeriod,
   CollectionsPeriodBoard,
@@ -103,22 +106,25 @@ function StoryCell({
   shelfLabel,
   boot,
   bookmark,
+  onOpen,
 }: {
   card: CardDTO;
   rank: number;
   shelfLabel: string;
   boot: WpCollectionsBootstrap;
   bookmark?: Bookmark;
+  onOpen: (item: ExploreItem, opener: HTMLButtonElement) => void;
 }) {
   const title = decodeTitle(card.title);
-  const readUrl = card.chapter_url || card.url;
   const rating = card.rating || 0;
-  const kicker = [rank > 0 ? `No. ${rank} in ${shelfLabel}` : shelfLabel, card.genre || ""].filter(Boolean);
-  const stats = [
+  const tags = (card.tags && card.tags.length ? card.tags : card.genres || []).slice(0, 3);
+  const blurb = card.excerpt ? decodeTitle(card.excerpt) : "";
+  const statusBits = [
     rating > 0 ? `★ ${rating.toFixed(1)}` : "",
     countLabel(card.readers || 0, "read"),
     card.updated_label ? `updated ${card.updated_label}` : "",
   ].filter(Boolean);
+
   return (
     <div className="hw-exr__item" role="listitem">
       <div className="hw-exr__book">
@@ -144,20 +150,31 @@ function StoryCell({
         ) : null}
         {countLabel(card.readers || 0, "read")}
       </p>
-      <article className="hw-room-popular__card hw-exr__peek">
-        <p className="hw-exr__pk">{kicker.join(" · ")}</p>
-        <h4 className="hw-exr__pt">{title}</h4>
-        {card.author ? <p className="hw-exr__pa">by {card.author}</p> : null}
-        {card.excerpt ? <p className="hw-exr__pb">{decodeTitle(card.excerpt)}</p> : null}
-        <p className="hw-exr__pm">{stats.join(" · ")}</p>
-        <div className="hw-exr__pr hw-colr__pr">
-          <a className="hw-room-read" href={readUrl}>
-            Read<span className="hw-room-sr">{` ${title}`}</span>
-          </a>
-          <RoomFollowButton storyId={card.id} title={title} boot={boot} />
+      <div className="hw-exr__overlay">
+        {tags.length ? (
+          <div className="hw-exr__otags">
+            {tags.map((tag) => (
+              <span key={tag} className="hw-exr__otag">
+                {tag}
+              </span>
+            ))}
+          </div>
+        ) : null}
+        {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
+        <p className="hw-exr__ost">{statusBits.join(" · ") || shelfLabel}</p>
+        <div className="hw-exr__acts">
+          <button
+            type="button"
+            className="hw-room-read hw-exr__more"
+            onClick={(event) => onOpen(cardToExploreItem(card), event.currentTarget)}
+          >
+            View more
+            <span className="hw-room-sr">{` about ${title}`}</span>
+          </button>
+          <RoomFollowButton storyId={card.id} title={title} boot={boot} className="hw-exr__follow" />
           <SaveButton card={card} bookmark={bookmark} xs />
         </div>
-      </article>
+      </div>
     </div>
   );
 }
@@ -275,6 +292,21 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
   const wtrShown = wtr.length > ROW ? wtr.slice(0, ROW - 1) : wtr;
   const wtrMore = wtr.length - wtrShown.length;
   const bestTitle = best ? decodeTitle(best.title) : "";
+  const [preview, setPreview] = useState<{ item: ExploreItem; opener: HTMLButtonElement | null } | null>(null);
+  const closePreview = useCallback(() => setPreview(null), []);
+  const openPreview = useCallback((item: ExploreItem, opener: HTMLButtonElement) => {
+    setPreview({ item, opener });
+  }, []);
+  const modalBoot = useMemo(
+    () => ({
+      ajaxUrl: boot.ajaxUrl,
+      nonce: boot.nonce,
+      restUrl: boot.restUrl,
+      restNonce: boot.restNonce,
+      restStories: storiesPreviewUrl(boot.restUrl),
+    }),
+    [boot.ajaxUrl, boot.nonce, boot.restNonce, boot.restUrl],
+  );
 
   return (
     <div className="hw-exr hw-colr" data-hw-collections="room">
@@ -314,7 +346,7 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
             {wtrShown.length ? (
               <div className="hw-colr__row" role="list" style={rowN(wtrShown.length + (wtrMore > 0 ? 1 : 0))}>
                 {wtrShown.map((card) => (
-                  <StoryCell key={card.id} card={card} rank={0} shelfLabel="Want to Read" boot={boot} bookmark={bookmark} />
+                  <StoryCell key={card.id} card={card} rank={0} shelfLabel="Want to Read" boot={boot} bookmark={bookmark} onOpen={openPreview} />
                 ))}
                 {wtrMore > 0 ? (
                   <div className="hw-exr__item hw-colr__moreit" role="listitem">
@@ -488,7 +520,7 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
                     }
                     n += 1;
                     return (
-                      <StoryCell key={entry.item.id} card={entry.item} rank={n} shelfLabel={label} boot={boot} bookmark={bookmark} />
+                      <StoryCell key={entry.item.id} card={entry.item} rank={n} shelfLabel={label} boot={boot} bookmark={bookmark} onOpen={openPreview} />
                     );
                   })}
                 </div>
@@ -507,11 +539,16 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
             exploreUrl={exploreUrl}
             boot={boot}
             bookmark={bookmark}
+            onOpen={openPreview}
           />
         ) : null}
       </div>
 
       <div className="hw-colr__floor" aria-hidden="true" />
+
+      {preview ? (
+        <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={closePreview} />
+      ) : null}
 
       {toast ? (
         <div className={`hw-colr__toast hw-colr__toast--${toast.tone}`} role="status" aria-live="polite">
@@ -532,6 +569,7 @@ function GenreShelf({
   exploreUrl,
   boot,
   bookmark,
+  onOpen,
 }: {
   spotlight: GenreSpotlightDTO;
   chips: GenreSpotlightGenreDTO[];
@@ -539,6 +577,7 @@ function GenreShelf({
   exploreUrl: string;
   boot: WpCollectionsBootstrap;
   bookmark?: Bookmark;
+  onOpen: (item: ExploreItem, opener: HTMLButtonElement) => void;
 }) {
   const [slug, setSlug] = useState(initial);
   const genre = spotlight.genres.find((g) => g.slug === slug) ?? chips[0];
@@ -606,7 +645,7 @@ function GenreShelf({
           </div>
           <div className="hw-colr__row hw-colr__row--5" role="list" style={rowN(stories.length)}>
             {stories.map((card) => (
-              <StoryCell key={card.id} card={card} rank={0} shelfLabel={genre.label} boot={boot} bookmark={bookmark} />
+              <StoryCell key={card.id} card={card} rank={0} shelfLabel={genre.label} boot={boot} bookmark={bookmark} onOpen={onOpen} />
             ))}
           </div>
         </div>
