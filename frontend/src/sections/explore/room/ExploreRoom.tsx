@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { PromoCard, type PromoCardDTO } from "../../../components/PromoCard";
 import type { WpExploreBootstrap } from "../../../islands/explore/bootstrap";
 import { insertPromoSlots } from "../../../lib/insertPromoSlots";
@@ -11,8 +11,9 @@ import {
 } from "../../../types/explore";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { RoomTitleCover } from "../../home/RoomTitleCover";
-import { countLabel, decodeTitle } from "../../home/roomFormat";
+import { countLabel, decodeTitle, formatCompact } from "../../home/roomFormat";
 import { ExploreRoomFilters } from "./ExploreRoomFilters";
+import { ExploreRoomModal } from "./ExploreRoomModal";
 import { activeChips } from "./exploreRoomLabels";
 import "../../home/room-lower.css";
 import "./explore-room.css";
@@ -97,35 +98,57 @@ function RoomCover({ item }: { item: ExploreItem }) {
   );
 }
 
+function overlayBits(rating: number, chapters: number, words: number, status: string) {
+  const bits: Array<{ key: string; node: ReactNode }> = [];
+  if (rating > 0) {
+    bits.push({
+      key: "rating",
+      node: (
+        <>
+          <em>★</em> {rating.toFixed(1)}
+        </>
+      ),
+    });
+  }
+  if (chapters > 0) bits.push({ key: "ch", node: `${chapters} ch` });
+  if (words > 0) bits.push({ key: "words", node: formatCompact(words) });
+  if (status) bits.push({ key: "status", node: status });
+  return bits.map((bit, index) => (
+    <span key={bit.key}>
+      {index > 0 ? " · " : null}
+      {bit.node}
+    </span>
+  ));
+}
+
+function coverTags(item: ExploreItem): string[] {
+  const card = item.card;
+  if (card?.tags && card.tags.length) return card.tags.slice(0, 3);
+  if (card?.genres && card.genres.length) return card.genres.slice(0, 3);
+  return card?.genre ? [card.genre] : [];
+}
+
 function StoryCell({
   item,
   rank,
-  laneLabel,
   boot,
+  onOpen,
 }: {
   item: ExploreItem;
   rank: number;
-  laneLabel: string;
   boot: WpExploreBootstrap;
+  onOpen: (opener: HTMLButtonElement) => void;
 }) {
   const card = item.card;
   const title = decodeTitle(card?.title || item.title);
   const url = card?.url || item.url;
-  const readUrl = card?.chapter_url || url;
   const rating = item.rating_weighted > 0 ? item.rating_weighted : card?.rating ?? 0;
   const reads = item.readers || card?.readers || 0;
   const chapters = item.chapter_count || 0;
-  const kicker = [
-    rank > 0 ? `No. ${rank} in ${laneLabel}` : laneLabel,
-    card?.genre || "",
-    chapters > 0 ? countLabel(chapters, "chapter") : "",
-  ].filter(Boolean);
-  const stats = [
-    rating > 0 ? `★ ${rating.toFixed(1)}` : "",
-    countLabel(reads, "read"),
-    countLabel(item.follow_count || 0, "follower"),
-    card?.updated_label ? `updated ${card.updated_label}` : "",
-  ].filter(Boolean);
+  const words = item.word_count || 0;
+  const tags = coverTags(item);
+  const blurb = card?.excerpt ? decodeTitle(card.excerpt) : "";
+  const status = item.status_label || "";
 
   return (
     <div className="hw-exr__item" role="listitem">
@@ -135,7 +158,7 @@ function StoryCell({
           <span className="hw-exr__dim" aria-hidden="true" />
           {rank > 0 ? (
             <span className={`hw-exr__rk${rank <= 3 ? " is-top" : ""}`} aria-hidden="true">
-              <i>{rank}</i>
+              <i data-wide={rank >= 10 ? "" : undefined}>{rank}</i>
             </span>
           ) : null}
         </div>
@@ -152,19 +175,28 @@ function StoryCell({
         ) : null}
         {countLabel(reads, "read")}
       </p>
-      <article className="hw-room-popular__card hw-exr__peek">
-        <p className="hw-exr__pk">{kicker.join(" · ")}</p>
-        <h4 className="hw-exr__pt">{title}</h4>
-        {card?.author ? <p className="hw-exr__pa">by {card.author}</p> : null}
-        {card?.excerpt ? <p className="hw-exr__pb">{decodeTitle(card.excerpt)}</p> : null}
-        <p className="hw-exr__pm">{stats.join(" · ")}</p>
-        <div className="hw-exr__pr">
-          <a className="hw-room-read" href={readUrl}>
-            Read<span className="hw-room-sr">{` ${title}`}</span>
-          </a>
-          {item.id > 0 ? <RoomFollowButton storyId={item.id} title={title} boot={boot} /> : null}
+      <div className="hw-exr__overlay">
+        {tags.length ? (
+          <div className="hw-exr__otags">
+            {tags.map((tag) => (
+              <span key={tag} className="hw-exr__otag">
+                {tag}
+              </span>
+            ))}
+          </div>
+        ) : null}
+        {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
+        <p className="hw-exr__ost">
+          {overlayBits(rating, chapters, words, status)}
+        </p>
+        <div className="hw-exr__acts">
+          <button type="button" className="hw-room-read hw-exr__more" onClick={(event) => onOpen(event.currentTarget)}>
+            View more
+            <span className="hw-room-sr">{` about ${title}`}</span>
+          </button>
+          {item.id > 0 ? <RoomFollowButton storyId={item.id} title={title} boot={boot} className="hw-exr__follow" /> : null}
         </div>
-      </article>
+      </div>
     </div>
   );
 }
@@ -197,6 +229,8 @@ export function ExploreRoom(props: ExploreRoomProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const titleId = useId();
   const [sortOpen, setSortOpen] = useState(false);
+  const [preview, setPreview] = useState<{ item: ExploreItem; opener: HTMLButtonElement | null } | null>(null);
+  const closePreview = useCallback(() => setPreview(null), []);
   const sortRef = useRef<HTMLDivElement>(null);
 
   const lanes = useMemo(() => {
@@ -518,7 +552,15 @@ export function ExploreRoom(props: ExploreRoomProps) {
                 /* Preview filler is not a story: the room grid shows real shelves only. */
                 if (item.card?.is_dummy || item.id <= 0) return null;
                 const rank = item.rank > 0 ? item.rank : (page - 1) * perPage + (organicOrder.get(item.id) ?? 0);
-                return <StoryCell key={item.id} item={item} rank={rank} laneLabel={laneLabel} boot={boot} />;
+                return (
+                  <StoryCell
+                    key={item.id}
+                    item={item}
+                    rank={rank}
+                    boot={boot}
+                    onOpen={(opener) => setPreview({ item, opener })}
+                  />
+                );
               })}
             </div>
           ) : null}
@@ -570,6 +612,10 @@ export function ExploreRoom(props: ExploreRoomProps) {
         </section>
         <div className="hw-exr__floor" aria-hidden="true" />
       </div>
+
+      {preview ? (
+        <ExploreRoomModal item={preview.item} opener={preview.opener} boot={boot} onClose={closePreview} />
+      ) : null}
 
       <ExploreRoomFilters
         open={filtersOpen}

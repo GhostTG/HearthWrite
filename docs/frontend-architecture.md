@@ -127,7 +127,7 @@ On local/development, `GET hw/v1/home` also sets `flags.preview_fill` and pads `
 Explore:
 
 - `GET hw/v1/explore/filters` — shared taxonomy schema; 5-minute object-cache transient + `Cache-Control: public, max-age=300`.
-- `GET hw/v1/explore/stories` — guest responses advertise `Cache-Control: public, max-age=60`; logged-in responses are `private, no-store` because Want-to-Read is personalized.
+- `GET hw/v1/explore/stories` — guest responses advertise `Cache-Control: public, max-age=60`; logged-in responses are `private, no-store` because Want-to-Read is personalized. When the Room flag is on, `?preview={story_id}` returns one story (synopsis, author URL, continue URL, follow state, and the first chapter opening as ~600 characters of plain text) for the desktop preview modal. It does not change the list payload. Flag-off ignores `preview`.
 - Mutating registry actions that opted into REST (e.g. Want-to-Read) live at `POST hearthwrite/v1/ajax/{action}` via `HearthWriteAjaxRestBridge.php`; admin-ajax aliases remain. Islands use `postRegistryAction()`.
 
 ## Vite bridge

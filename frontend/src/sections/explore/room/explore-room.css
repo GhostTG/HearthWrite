@@ -845,6 +845,11 @@ html[data-hw-room="1"] .hw-exr__item:focus-within .hw-exr__body {
   transform: translateY(-0.75rem);
 }
 
+/* Explore H1 overlay stays in the cover, so the book does not lift. Collections still lifts. */
+html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__body {
+  transform: none;
+}
+
 html[data-hw-room="1"] .hw-exr__cover {
   position: relative;
   display: block;
@@ -986,6 +991,134 @@ html[data-hw-room="1"] .hw-exr__meta em {
 html[data-hw-room="1"] .hw-exr__meta b {
   font-weight: 700;
   color: var(--hw-pg-faint);
+}
+
+/* H1 cover overlay. Hidden until hover/focus so it stays out of the tab order.
+   Clicks on the scrim pass through to the cover link; only the actions catch clicks. */
+html[data-hw-room="1"] .hw-exr__overlay {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  top: 0;
+  aspect-ratio: 2 / 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  text-align: left;
+  color: var(--hw-room-paper);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+    visibility 0s linear 0.32s;
+}
+
+html[data-hw-room="1"] .hw-exr__overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--hw-room-near) 90%, transparent);
+  opacity: 0;
+  transition: opacity 0.34s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay,
+html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay::before {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+    visibility 0s;
+}
+
+html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) :is(.hw-exr__nm, .hw-exr__au, .hw-exr__meta) {
+  opacity: 0.55;
+}
+
+html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__rk {
+  opacity: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__overlay * {
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-exr__otags,
+html[data-hw-room="1"] .hw-exr__ox,
+html[data-hw-room="1"] .hw-exr__ost,
+html[data-hw-room="1"] .hw-exr__acts {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-hw-room="1"] .hw-exr__otags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html[data-hw-room="1"] .hw-exr__otag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--hw-pg-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--hw-room-near) 50%, transparent);
+  color: color-mix(in srgb, var(--hw-room-paper) 92%, var(--hw-pg-accent) 8%);
+  font: 600 0.55rem/1.2 var(--hw-pg-font-ui);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-exr__ox {
+  margin: 0;
+  flex: 1;
+  min-height: 0;
+  font: 400 0.7rem/1.35 var(--hw-pg-font-body);
+  color: var(--hw-room-paper);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+html[data-hw-room="1"] .hw-exr__ost {
+  margin: 0;
+  font: 700 0.5rem/1.35 var(--hw-pg-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--hw-room-paper) 78%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__ost em {
+  font-style: normal;
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__acts,
+html[data-hw-room="1"] .hw-exr__acts * {
+  pointer-events: auto;
+}
+
+html[data-hw-room="1"] .hw-exr__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-hw-room="1"] .hw-exr__overlay :is(.hw-room-read, .hw-room-follow) {
+  padding: 0.36rem 0.7rem;
+  font-size: 0.52rem;
+}
+
+html[data-hw-room="1"] .hw-exr__overlay .hw-room-follow,
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__follow.is-on {
+  background: transparent;
+  color: var(--hw-room-glow);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-glow) 55%, transparent);
 }
 
 /* Paper hover card (Home's Popular card, placed like the mockup's). */
@@ -1317,7 +1450,8 @@ html[data-hw-room="1"] .hw-exr__floor {
     margin-top: 10px;
   }
   /* No hover on a phone: the cover and title are the links. */
-  html[data-hw-room="1"] .hw-exr .hw-room-popular__card.hw-exr__peek {
+  html[data-hw-room="1"] .hw-exr .hw-room-popular__card.hw-exr__peek,
+  html[data-hw-room="1"] .hw-exr__overlay {
     display: none;
   }
   html[data-hw-room="1"] .hw-exr__item:hover .hw-exr__body {
@@ -2388,10 +2522,24 @@ html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr__hd {
   }
 }
 
+@media (max-width: 720px) {
+  /* Phone taps the cover or title and goes to the story. No overlay, no sheet. */
+  html[data-hw-room="1"] .hw-exr__overlay {
+    display: none;
+  }
+
+  html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) :is(.hw-exr__nm, .hw-exr__au, .hw-exr__meta),
+  html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__rk {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html[data-hw-room="1"] .hw-exr__body,
   html[data-hw-room="1"] .hw-exr__grid,
-  html[data-hw-room="1"] .hw-exr__tog i::after {
+  html[data-hw-room="1"] .hw-exr__tog i::after,
+  html[data-hw-room="1"] .hw-exr__overlay,
+  html[data-hw-room="1"] .hw-exr__overlay::before {
     transition: none;
   }
 }
@@ -2451,10 +2599,18 @@ html[data-hw-room="1"][data-hw-time="day"] :is(.hw-exr__wchip.is-on, .hw-exr__fb
 
 /* Paper surfaces: the room accent for links and marks, Home's paper-card ink
    for the quiet text. */
-html[data-hw-room="1"][data-hw-time="day"] :is(.hw-exr__glass, .hw-exr__pop, .hw-exr__peek, .hw-promo-card, .hw-exr-filters__mx) {
+html[data-hw-room="1"][data-hw-time="day"] :is(.hw-exr__glass, .hw-exr__pop, .hw-exr__peek, .hw-promo-card, .hw-exr-filters__mx, .hw-exr-modal__dialog) {
   --hw-room-glow: var(--hw-room-accent);
   --hw-pg-faint: var(--hw-room-paper-ink2);
   --hw-pg-ghost: var(--hw-room-paper-ink2);
+}
+
+/* Cover overlay is a dark scrim on every scheme, so it keeps light paper ink
+   even when Day repoints the stacks to dark wall ink. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__overlay {
+  --hw-room-glow: var(--hw-exr-day-glow);
+  --hw-pg-faint: color-mix(in srgb, var(--hw-room-paper) 82%, transparent);
+  color: var(--hw-room-paper);
 }
 
 /* Tints inside paper surfaces mix toward the walnut "near" tone, which turns
@@ -2472,4 +2628,367 @@ html[data-hw-room="1"][data-hw-time="day"] .hw-exr-filters__mx .hw-exr__tarow.is
 /* The top rank ribbon is gold; dark ink reads on it, white does not. */
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__rk.is-top i {
   color: var(--hw-room-paper-ink);
+}
+
+/* ---- story preview modal (option 1) -------------------------------------- */
+
+html[data-hw-room="1"] .hw-exr-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100010;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__scrim {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--hw-room-near) 72%, transparent);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__dialog {
+  position: relative;
+  z-index: 1;
+  width: min(980px, 100%);
+  max-height: min(860px, calc(100vh - 48px));
+  overflow: auto;
+  border-radius: 14px;
+  outline: 0;
+  color: var(--hw-room-ink);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--hw-room-wall-a) 97%, transparent),
+    color-mix(in srgb, var(--hw-room-wall-b) 98%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--hw-wall-lamp, var(--hw-room-lamp-hi)) 14%, transparent),
+    0 0 0 1px var(--hw-pg-line-soft),
+    0 40px 90px color-mix(in srgb, var(--hw-room-near) 70%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__dialog:focus-visible {
+  outline: 2px solid var(--hw-pg-accent);
+  outline-offset: 3px;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__dialog::before {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 0;
+  height: 80px;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    50% 100% at 50% 0%,
+    color-mix(in srgb, var(--hw-wall-lamp, var(--hw-room-lamp-mid)) 16%, transparent),
+    transparent 72%
+  );
+}
+
+html[data-hw-room="1"] .hw-exr-modal__x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 6;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--hw-room-ink2);
+  background: color-mix(in srgb, var(--hw-room-near) 55%, transparent);
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+  font: 600 1rem/1 var(--hw-pg-font-ui);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__frame {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 0 22px;
+  align-items: start;
+  padding: 24px 28px 20px;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__cover {
+  grid-row: 1;
+  grid-column: 1;
+  width: 220px;
+  border-radius: 3px 4px 4px 3px;
+  overflow: hidden;
+  box-shadow:
+    0 14px 28px color-mix(in srgb, var(--hw-room-near) 55%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--hw-room-near) 45%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__cover .hw-room-titlecover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__copy {
+  grid-row: 1;
+  grid-column: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 28px;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__title {
+  margin: 0;
+  font: 600 2.05rem/1.05 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__by {
+  margin: 0;
+  font: italic 400 1.05rem var(--hw-pg-font-display);
+  color: var(--hw-room-ink3);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__by a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--hw-room-glow) 50%, transparent);
+  text-underline-offset: 3px;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font: 600 0.7rem var(--hw-pg-font-ui);
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__status i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hw-pg-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hw-pg-accent) 25%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__syn {
+  margin: 0;
+  font: 400 0.92rem/1.5 var(--hw-pg-font-body);
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--hw-pg-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--hw-room-near) 45%, transparent);
+  color: color-mix(in srgb, var(--hw-room-ink) 92%, var(--hw-pg-accent) 8%);
+  font: 600 0.68rem/1.2 var(--hw-pg-font-ui);
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  font: 600 0.72rem/1.35 var(--hw-pg-font-ui);
+  color: var(--hw-pg-ghost);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__si {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__si b {
+  font-weight: 700;
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__si em {
+  font-style: normal;
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__sep {
+  display: inline-block;
+  width: 1px;
+  height: 12px;
+  margin: 0 10px;
+  background: var(--hw-pg-line);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__excerpt {
+  position: relative;
+  margin-top: 6px;
+  padding-left: 16px;
+  border-left: 2px solid color-mix(in srgb, var(--hw-pg-accent) 55%, transparent);
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__ch {
+  margin: 0 0 6px;
+  font: 600 0.68rem/1 var(--hw-pg-font-ui);
+  letter-spacing: 0.05em;
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__cht {
+  margin: 0 0 12px;
+  font: 600 1.15rem/1.15 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__prose {
+  position: relative;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__prose p {
+  margin: 0;
+  font: 400 0.98rem/1.65 var(--hw-pg-font-body);
+  color: var(--hw-room-ink2);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__prose p::first-letter {
+  float: left;
+  font: 600 3.1em/0.82 var(--hw-pg-font-display);
+  color: var(--hw-pg-accent);
+  margin: 0.04em 0.1em 0 0;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__excerpt::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--hw-room-wall-b) 55%, transparent) 45%,
+    color-mix(in srgb, var(--hw-room-wall-b) 98%, transparent) 100%
+  );
+}
+
+html[data-hw-room="1"] .hw-exr-modal__foot {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__sp {
+  flex: 1;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__go,
+html[data-hw-room="1"] .hw-exr-modal__page,
+html[data-hw-room="1"] .hw-exr-modal__dialog .hw-room-follow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+  text-transform: none;
+  letter-spacing: 0;
+  font: 600 0.88rem/1 var(--hw-pg-font-ui);
+  padding: 0.7rem 1.15rem;
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-exr-modal__go {
+  color: var(--hw-pg-on-accent);
+  background: var(--hw-pg-accent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-room-lamp-hi) 28%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__page {
+  color: var(--hw-room-ink2);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+}
+
+html[data-hw-room="1"] .hw-exr-modal__dialog .hw-room-follow {
+  color: var(--hw-room-glow);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-glow) 55%, transparent);
+}
+
+@media (max-width: 860px) {
+  html[data-hw-room="1"] .hw-exr-modal__frame {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 0 16px;
+    padding: 20px 18px 16px;
+  }
+
+  html[data-hw-room="1"] .hw-exr-modal__cover {
+    width: 160px;
+  }
+
+  html[data-hw-room="1"] .hw-exr-modal__title {
+    font-size: 1.6rem;
+  }
+
+  html[data-hw-room="1"] .hw-exr-modal__copy {
+    padding-right: 24px;
+  }
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr-modal__scrim {
+  background: color-mix(in srgb, var(--hw-room-near) 48%, transparent);
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr-modal__tag {
+  background: color-mix(in srgb, var(--hw-room-paper) 55%, transparent);
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr-modal__x {
+  background: color-mix(in srgb, var(--hw-room-paper) 70%, transparent);
 }
