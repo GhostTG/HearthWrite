@@ -15,7 +15,8 @@ html[data-hw-room="1"] .hw-explore-app--room {
      same percentage), and the stacks start just under its stone sill. */
   --hw-ex-win: 74vw;
   --hw-ex-wx: calc((var(--hw-ex-bay) - var(--hw-ex-win)) / 2);
-  --hw-ex-hero-h: 290px;
+  /* Match explore-room-md.svg sill; clamp/vh keeps first row above the fold on short desktops. */
+  --hw-ex-hero-h: clamp(190px, calc(100vh - 500px), 218px);
   --hw-wall-0: color-mix(in srgb, var(--hw-room-wood) 38%, var(--hw-room-near));
   --hw-wall-1: color-mix(in srgb, color-mix(in srgb, var(--hw-room-wood) 70%, var(--hw-spine-9)) 62%, var(--hw-room-near));
   --hw-wall-2: color-mix(in srgb, var(--hw-room-wood) 74%, var(--hw-spine-9));
@@ -33,7 +34,8 @@ html[data-hw-room="1"] .hw-explore-app--room {
   html[data-hw-room="1"] .hw-explore-react-shell,
   html[data-hw-room="1"] .hw-explore-app--room {
     --hw-ex-win: 70vw;
-    --hw-ex-hero-h: 312px;
+    /* Match explore-room-lg.svg sill (y1=236). */
+    --hw-ex-hero-h: clamp(200px, calc(100vh - 490px), 236px);
   }
 }
 
@@ -41,7 +43,8 @@ html[data-hw-room="1"] .hw-explore-app--room {
   html[data-hw-room="1"] .hw-explore-react-shell,
   html[data-hw-room="1"] .hw-explore-app--room {
     --hw-ex-win: 60vw;
-    --hw-ex-hero-h: 344px;
+    /* Match explore-room-xl.svg sill (y1=262). */
+    --hw-ex-hero-h: clamp(210px, calc(100vh - 500px), 262px);
   }
 }
 
@@ -50,8 +53,8 @@ html[data-hw-room="1"] .hw-explore-app--room {
    backdrop per breakpoint (partials/explore-room-xl|lg|md|sm.svg, printed by the shell
    into .hw-exroom): plaster from edge to edge, the moonlit window with incense on its
    stone sill, two arched niches holding Home's shelf books, brass sconces whose light
-   falls across the niches, the window reveal and the wall behind the stacks, and the
-   floor. Nothing here paints a panel, a column or a frame: the hero, the rail and the
+   falls across the niches, the window reveal and the wall behind the stacks.
+   The floor is the site footer mantel (#colophon), same as Home. Nothing here paints a panel, a column or a frame: the hero, the rail and the
    compartment are transparent, so the greeting, the search glass and the grid sit
    straight on that wall. Its lights follow --hw-lamp / --hw-moon / --hw-stars. */
 
@@ -1024,12 +1027,11 @@ html[data-hw-room="1"] .hw-exr__erow {
   margin-top: 1.2rem;
 }
 
-/* The floor is drawn by the backdrop (pinned to the bottom of <main>); this keeps
-   the last row of books off it. */
+/* Clearance above the Room footer (#colophon paints the only floor / mantel). */
 html[data-hw-room="1"] .hw-exr__floor {
   position: relative;
   z-index: 3;
-  height: 96px;
+  height: 36px;
 }
 
 /* Hover card flips inward on the last two columns. */

@@ -14,7 +14,8 @@ Fluid width: the window is a percentage of the page width (p), its glass inset i
 window (the recess depth rule k * distance-to-VP is proportional to width), so the opening is drawn in
 nested svgs whose x/width are percentages; fixed-size pieces (niches, sconces, incense) are pinned to a
 percentage anchor and keep their pixel size. Heights are pixels from the top of <main> (under the site nav).
-The floor is pinned to the bottom (y=100%).
+The site footer (#colophon) is the room's only floor (same mantel as Home).
+This backdrop paints plaster edge-to-edge and does not draw a second floor band.
 
 Colour: var(--hw-room-*) / --hw-spine-* / --hw-wall-* (aliases defined in explore-room.css) only, so Night,
 Day and every pack come from the same drawing. Warm light follows var(--hw-lamp); the moon disc and stars
@@ -36,15 +37,17 @@ REVEAL = mx(WALL, NEAR, .30)       # recess faces in ambient shade
 REVEAL_D = mx(WALL, NEAR, .55)     # recess faces turned from every light
 STONE = mx(R('stone-a'), WALL, .45)
 SCR = 'mix-blend-mode:screen'
-FLOOR_H = 96                       # .hw-exr__floor spacer height
+FLOOR_H = 36                       # clearance above #colophon (no SVG floor)
 
 # Breakpoint classes. W = reference width the perspective is solved at; p = window width / page width;
 # y0/y1 = window head / sill (px from the top of <main>); hz = eye height; nw = niche width.
 CLASSES = {
-    'xl': dict(W=1920, p=.60, y0=36, y1=336, hz=194, nw=150, s=1.0, lights=6, mr=24, moon=.40, sconce=1.0, reach=1.35, tb=380),
-    'lg': dict(W=1440, p=.70, y0=32, y1=304, hz=172, nw=108, s=.8, lights=6, mr=21, moon=.44, sconce=.8, reach=1.1, tb=350),
-    'md': dict(W=1152, p=.74, y0=28, y1=282, hz=160, nw=84, s=.72, lights=5, mr=19, moon=.46, sconce=.72, reach=1.0, tb=328),
-    'sm': dict(W=390, p=.76, y0=22, y1=244, hz=144, nw=74, s=.62, lights=3, mr=16, moon=.80, sconce=0, reach=0, tb=420),
+    # Slightly shorter scene (r8 follow-up): sill ~22% lower so the first story row
+    # clears the fold at 1280x720 / 1366x768, composition unchanged.
+    'xl': dict(W=1920, p=.60, y0=28, y1=262, hz=151, nw=140, s=.92, lights=6, mr=22, moon=.40, sconce=.92, reach=1.25, tb=296),
+    'lg': dict(W=1440, p=.70, y0=25, y1=236, hz=134, nw=100, s=.74, lights=6, mr=19, moon=.44, sconce=.74, reach=1.0, tb=272),
+    'md': dict(W=1152, p=.74, y0=22, y1=218, hz=124, nw=78, s=.66, lights=5, mr=17, moon=.46, sconce=.66, reach=.9, tb=255),
+    'sm': dict(W=390, p=.76, y0=17, y1=190, hz=112, nw=68, s=.58, lights=3, mr=14, moon=.80, sconce=0, reach=0, tb=330),
 }
 K_WIN = .06                        # recess depth rule: back plane = p + k * (VP - p)
 
@@ -351,7 +354,8 @@ def backdrop(cls):
     # warm ambient behind the stacks: the same lamps reaching down (no box)
     cw = min(1280, W - 240) if not phone else W
     o += pen.pool('50%', c['tb'] + 300, cw * .7, 640, LAMP, .12, .05)
-    o += floor(pen)
+    # Floor is #colophon only (Home mantel). Do not paint a second band here.
+    # o += floor(pen)
     vg = pen.rg([(0, '#000', 0), (.6, '#000', .12), (1, '#000', .5)], cy=.22, r=.85)
     o += f'<rect width="100%" height="100%" fill="url(#{vg})" style="opacity:calc(var(--hw-vig)*1.6)"/>'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" class="hw-exroom__svg hw-exroom__svg--{cls}" width="100%" height="100%" '
