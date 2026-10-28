@@ -1,6 +1,5 @@
 import type { MouseEvent } from "react";
 import { StoryBook } from "../../../components/StoryBook";
-import { Button } from "../../../primitives/Button";
 import { hwBootUrl } from "../../../lib/siteHref";
 import { usePhone } from "../../../phone";
 import type { ContinueDTO, PromptDTO, ReadingRitualDTO } from "../../../types/home";
@@ -320,6 +319,7 @@ function StreakCard({
 }
 
 function DeskPlaque({ book }: { book: ContinueDTO }) {
+  const pct = Math.max(0, Math.min(100, book.progress));
   return (
     <div className="hw-home-room__plaque hw-home-room__glass" data-hw-reserved="plaque">
       <div className="hw-home-room__plaque-copy">
@@ -327,21 +327,22 @@ function DeskPlaque({ book }: { book: ContinueDTO }) {
         <h2 className="hw-home-room__plaque-title">{book.title}</h2>
         {book.last_chapter ? <p className="hw-home-room__plaque-chapter">{book.last_chapter}</p> : null}
       </div>
-      <div className="hw-home-room__plaque-actions">
-        <Button href={book.url || "#"} size="small">
-          Continue
-        </Button>
+      <div className="hw-home-room__plaque-progress">
         <span
           className="hw-home-room__prog"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={Math.max(0, Math.min(100, book.progress))}
+          aria-valuenow={pct}
           aria-label="Reading progress"
         >
-          <span style={{ width: `${Math.max(0, Math.min(100, book.progress))}%` }} />
+          <span style={{ width: `${pct}%` }} />
         </span>
+        <p className="hw-home-room__prog-label">{pct}% read</p>
       </div>
+      <a className="hw-home-room__plaque-cta hw-room-read" href={book.url || "#"}>
+        Continue reading
+      </a>
     </div>
   );
 }
@@ -382,7 +383,6 @@ export function HomeRoomHero({
           {phone ? null : <RoomBleed />}
           <RoomScene scene={phone ? "home-phone" : "home"} />
         </div>
-        <div className="hw-home-room__fade" aria-hidden="true" />
         <div className="hw-home-room__layer">
             {greetBlock}
             {bookBlock}
