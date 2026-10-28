@@ -287,7 +287,7 @@ def window(pen, c, y0, y1, hz):
     lip = mx(STONE, NEAR, .25)
     o += (f'<rect x="-18" y="{y1}" width="18" height="14" fill="{lip}"/><rect x="0" y="{y1}" width="100%" height="14" fill="{lip}"/><rect x="100%" y="{y1}" width="18" height="14" fill="{lip}"/>'
           f'<rect x="-18" y="{y1}" width="18" height="1.3" fill="{PAPER}" opacity=".22"/><rect x="0" y="{y1}" width="100%" height="1.3" fill="{PAPER}" opacity=".22"/><rect x="100%" y="{y1}" width="18" height="1.3" fill="{PAPER}" opacity=".22"/>'
-          f'<rect x="-14" y="{y1 + 14}" width="100%" height="16" fill="#000" opacity=".35" {blur(4)}/><rect x="14" y="{y1 + 14}" width="100%" height="16" fill="#000" opacity=".35" {blur(4)}/>')
+          f'')
     # incense on the sill, a little right of centre
     o += pin(53, 0, incense(pen, 0, (by1 + y1) / 2 + 4, 1.15 if c['s'] >= 1 else (.85 if W < 600 else 1)))
     o += '</svg>'
@@ -297,7 +297,7 @@ def window(pen, c, y0, y1, hz):
 # ------------------------------------------------------------------------------------------- scene
 def cornice(pen, y, hh=18):
     u = pen.lg([(0, W4, 1), (.18, W2, 1), (.5, W1, 1), (.62, W3, 1), (1, W1, 1)])
-    return (f'<rect x="0" y="{y}" width="100%" height="{hh}" fill="url(#{u})"/><rect x="0" y="{y + hh}" width="100%" height="14" fill="#000" opacity=".35" {blur(4)}/>'
+    return (f'<rect x="0" y="{y}" width="100%" height="{hh}" fill="url(#{u})"/><rect x="0" y="{y + hh}" width="100%" height="10" fill="#000" opacity=".14" {blur(5)}/>'
             f'<rect x="0" y="{f1(y + hh * .55)}" width="100%" height="1" fill="{HI}" opacity=".18"/>')
 
 
@@ -339,7 +339,7 @@ def backdrop(cls):
         nm = arch_niche(pen, W / 2, hz, nx0, ny0, nx1, ny1, K_WIN, inner, light=lt)
         nm += (f'<rect x="{f1(nx0 - 14)}" y="{ny1}" width="{nw + 28}" height="12" fill="{mx(STONE, NEAR, .25)}"/>'
                f'<rect x="{f1(nx0 - 14)}" y="{ny1}" width="{nw + 28}" height="1.3" fill="{PAPER}" opacity=".18"/>'
-               f'<rect x="{f1(nx0 - 10)}" y="{ny1 + 12}" width="{nw + 20}" height="12" fill="#000" opacity=".35" {blur(4)}/>')
+               f'')
         o += pin(cxp, cx, nm)
     if c['sconce']:
         # one sconce between each niche and the window: its pool lands on the niche, the wall, the window

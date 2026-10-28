@@ -59,10 +59,21 @@ html[data-hw-room="1"] .hw-explore-app--room {
    compartment are transparent, so the greeting, the search glass and the grid sit
    straight on that wall. Its lights follow --hw-lamp / --hw-moon / --hw-stars. */
 
+/* Same plaster as explore-room-*.svg WALL so soft-light grain blends with Room,
+   not the Night chrome-canvas radials / 52% linear stop. */
+html[data-hw-room="1"] .hw-explore-react-shell,
+html[data-hw-room="1"] .hw-explore-app--room {
+  --hw-ex-wall: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--hw-room-wall-b) 65%, var(--hw-room-near)) 55%,
+    color-mix(in srgb, var(--hw-room-wall-b) 65%, var(--hw-room-wood))
+  );
+}
+
 html[data-hw-room="1"] .hw-explore-react-shell {
   isolation: isolate;
   overflow-x: clip;
-  background: var(--hw-room-near);
+  background: var(--hw-ex-wall);
 }
 
 /* The shell class is on both <body> and <main>; only <main> anchors the stacks.
@@ -70,12 +81,39 @@ html[data-hw-room="1"] .hw-explore-react-shell {
    the body (already 32px down), so logged-in users saw the nav 32px below Home's. */
 html[data-hw-room="1"] .hw-explore-react-shell:not(body) {
   position: relative;
+  /* ExploreReactShell zeros main to transparent; keep the wall continuous. */
+  background: var(--hw-ex-wall);
 }
 
-/* HearthWriteLegal paints this body its light page colour with !important; under the
-   Room the body is the room's dark base, so nothing light shows past the floor. */
+/* Legal/GlobalNav paint body with !important --hw-chrome-canvas (Night radials +
+   a fixed 52% linear stop). Replace the whole shorthand so Room is the only layer
+   from the hero to the mantel, not a wash sitting on the old palette. */
 html[data-hw-room="1"] body.hw-global-nav-active.hw-explore-react-shell {
-  background-color: var(--hw-room-near) !important;
+  --hw-chrome-canvas: var(--hw-ex-wall);
+  --hw-fe-canvas: var(--hw-ex-wall);
+  --hw-canvas-bg: var(--hw-ex-wall);
+  background: var(--hw-ex-wall) !important;
+  background-color: var(--hw-ex-wall) !important;
+  background-image: none !important;
+  background-attachment: scroll !important;
+}
+
+html[data-hw-room="1"] body.hw-global-nav-active.hw-explore-react-shell::before {
+  opacity: 0 !important;
+}
+
+html[data-hw-room="1"]:has(body.hw-explore-react-shell) {
+  background: var(--hw-ex-wall, var(--hw-room-near));
+  background-color: var(--hw-ex-wall, var(--hw-room-near));
+}
+
+html[data-hw-room="1"] body.hw-explore-react-shell #page,
+html[data-hw-room="1"] body.hw-explore-react-shell #wrapper,
+html[data-hw-room="1"] body.hw-explore-react-shell #inner-wrap,
+html[data-hw-room="1"] body.hw-explore-react-shell #primary,
+html[data-hw-room="1"] body.hw-explore-react-shell .site-main {
+  background: transparent !important;
+  background-image: none !important;
 }
 
 html[data-hw-room="1"] .hw-exroom {
@@ -360,9 +398,14 @@ html[data-hw-room="1"] .hw-exr__rail {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.45rem;
   padding: 0 var(--hw-ex-pad);
+  /* No box: sit on the wall. Sill shadow softened in the SVG pipeline. */
   background: none;
+  background-image: none;
+  box-shadow: none;
+  border: 0;
+  outline: 0;
   min-width: 0;
 }
 
@@ -391,38 +434,52 @@ html[data-hw-room="1"] .hw-exr__rt {
 html[data-hw-room="1"] .hw-exr__rtools {
   display: flex;
   align-items: center;
-  gap: 0.15rem;
+  gap: 0.08rem;
   flex: 0 1 auto;
   min-width: 0;
+  /* Fallback: rare overflow scrolls with no bar; no fade mask (would tint PAGE). */
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html[data-hw-room="1"] .hw-exr__rtools::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 html[data-hw-room="1"] .hw-exr__lanes {
   display: flex;
   align-items: center;
-  gap: 0.2rem;
+  gap: 0.08rem;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 html[data-hw-room="1"] .hw-exr__sep {
   width: 1px;
   height: 16px;
-  margin: 0 0.5rem;
+  margin: 0 0.28rem;
+  flex: none;
   background: var(--hw-pg-line);
 }
 
 html[data-hw-room="1"] .hw-exr__wchip {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.32rem 0.55rem;
+  gap: 0.22rem;
+  padding: 0.32rem 0.4rem;
   border: 0;
   border-radius: 999px;
   background: transparent;
-  font: 600 0.58rem var(--hw-pg-font-ui);
-  letter-spacing: 0.12em;
+  font: 600 0.56rem var(--hw-pg-font-ui);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--hw-pg-faint);
   white-space: nowrap;
   cursor: pointer;
+  flex: none;
 }
 
 html[data-hw-room="1"] .hw-exr__wchip:hover {
@@ -453,12 +510,15 @@ html[data-hw-room="1"] .hw-exr__perpage {
   flex: none;
   padding: 0;
   white-space: nowrap;
+  /* Keep the control from shrinking inside the tightened rail. */
+  min-width: max-content;
 }
 
 html[data-hw-room="1"] .hw-exr__perpage select {
   appearance: none;
   -webkit-appearance: none;
-  padding: 0.32rem 0.55rem;
+  /* Padding + min-width sized for "24 PER PAGE" with letter-spacing. */
+  padding: 0.32rem 0.35rem;
   border: 0;
   background: transparent;
   font: inherit;
@@ -466,6 +526,11 @@ html[data-hw-room="1"] .hw-exr__perpage select {
   text-transform: inherit;
   color: inherit;
   cursor: pointer;
+  box-sizing: content-box;
+  min-width: 9.6em;
+  width: max-content;
+  max-width: none;
+  overflow: visible;
 }
 
 html[data-hw-room="1"] .hw-exr__perpage option {
