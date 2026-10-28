@@ -2729,6 +2729,7 @@ html[data-hw-room="1"] .hw-exr-modal__cover {
   grid-row: 1;
   grid-column: 1;
   width: 220px;
+  aspect-ratio: 2 / 3;
   border-radius: 3px 4px 4px 3px;
   overflow: hidden;
   box-shadow:
@@ -2739,7 +2740,9 @@ html[data-hw-room="1"] .hw-exr-modal__cover {
 html[data-hw-room="1"] .hw-exr-modal__cover img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
 }
 
 html[data-hw-room="1"] .hw-exr-modal__cover .hw-room-titlecover {
