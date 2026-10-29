@@ -146,12 +146,12 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
                       <span className="hw-room-latest__copy">
                         <span className="hw-room-latest__story">{decodeTitle(story.title)}</span>
                         {(() => {
-                          const chapter = chapterDisplayName(decodeTitle(story.last_chapter || ""));
+                          const chapter = chapterDisplayName(decodeTitle(story.last_chapter || ""), null, { ifNumericOnly: "arabic" });
                           return chapter ? <span className="hw-room-latest__chapter">{chapter}</span> : null;
                         })()}
                         <span className="hw-room-latest__meta">
                           {story.author ? <span>{story.author}</span> : null}
-                          {story.author && story.updated_label ? <b aria-hidden="true">·</b> : null}
+                          {story.author && story.updated_label ? <b aria-hidden="true">Â·</b> : null}
                           {story.updated_label ? <span>{story.updated_label}</span> : null}
                         </span>
                       </span>

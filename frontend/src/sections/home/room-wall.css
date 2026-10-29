@@ -1891,3 +1891,19 @@ html[data-hw-room="1"] .hw-home-app--room .hw-room-wall :is(.hw-room-classics__h
 html[data-hw-room="1"] .hw-home-room__shelves {
   display: none !important;
 }
+
+/* fix1028c: tighter crown so Popular divider sits under hero */
+html[data-hw-room="1"] .hw-room-wall__crown {
+  height: 36px;
+}
+html[data-hw-room="1"] .hw-room-wall__crown-a {
+  height: 6px;
+}
+html[data-hw-room="1"] .hw-room-wall__crown-b {
+  top: 6px;
+  height: 14px;
+}
+html[data-hw-room="1"] .hw-room-wall__crown-c {
+  top: 20px;
+  height: 16px;
+}

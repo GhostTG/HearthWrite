@@ -2333,3 +2333,99 @@ html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room,
 html[data-hw-room="1"] body.hw-homepage-react-shell {
   background: var(--hw-room-back);
 }
+
+/* fix1028c: popular tiny overlay; explore clamp; crown/hero gap; hearth palette */
+html[data-hw-room="1"] .hw-room-popular__overlay {
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 5px;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__ox,
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__otags {
+  display: none !important;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__ost {
+  margin: 0;
+  font-size: 0.52rem;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__acts {
+  gap: 4px;
+  margin-top: 2px;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__more {
+  min-height: 22px;
+  height: 22px;
+  padding: 0 0.48rem;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-room-follow--icon,
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__follow.hw-room-follow--icon {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+}
+html[data-hw-room="1"] .hw-home-app--room .hw-room-hearth {
+  margin-top: 0;
+  margin-bottom: 0;
+  padding: 1.25rem 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--hw-pg-line-soft) 80%, transparent);
+  background:
+    radial-gradient(42% 90% at 20% 100%, color-mix(in srgb, var(--hw-room-lamp-mid) 18%, transparent), transparent 72%),
+    var(--hw-room-wall-b, var(--hw-room-back));
+}
+html[data-hw-room="1"] .hw-room-hearth__copy {
+  background: transparent;
+}
+html[data-hw-room="1"] body.hw-homepage-react-shell,
+html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room,
+html[data-hw-room="1"] .hw-home-app--room {
+  background: var(--hw-room-wall-b, var(--hw-room-back));
+}
+html[data-hw-room="1"] .hw-home-app--room .hw-home-app__stage.hw-room-lower--wall {
+  background: var(--hw-room-wall-b, var(--hw-room-back));
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+/* fix1028c-2: continuous hearth floor; no cool near strip; tighter crown; shelf crop parent */
+html[data-hw-room="1"] .hw-home-app--room .hw-room-hearth {
+  background: var(--hw-room-wall-b, var(--hw-room-back));
+  padding-bottom: 0;
+}
+html[data-hw-room="1"] .hw-room-hearth__copy {
+  padding-bottom: 0.55rem;
+}
+html[data-hw-room="1"] .hw-room-hearth__fire {
+  margin-bottom: 0;
+}
+html[data-hw-room="1"] .hw-room-wall__crown {
+  height: 22px;
+}
+html[data-hw-room="1"] .hw-room-wall__crown-a {
+  height: 4px;
+}
+html[data-hw-room="1"] .hw-room-wall__crown-b {
+  top: 4px;
+  height: 8px;
+}
+html[data-hw-room="1"] .hw-room-wall__crown-c {
+  top: 12px;
+  height: 10px;
+}
+html[data-hw-room="1"] body.hw-homepage-react-shell,
+html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room {
+  background-color: var(--hw-room-wall-b, var(--hw-room-back));
+  background-image: none;
+}

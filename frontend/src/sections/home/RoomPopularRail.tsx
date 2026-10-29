@@ -136,27 +136,7 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
                       />
                       <span className="hw-room-popular__dim" aria-hidden="true" />
                       <div className="hw-exr__overlay hw-room-popular__overlay">
-                      {(story.tags && story.tags.length ? story.tags : story.genres || []).length ? (
-                        <div className="hw-exr__otags">
-                          {(story.tags && story.tags.length ? story.tags : story.genres || [])
-                            .slice(0, 3)
-                            .map((tag) => (
-                              <span key={tag} className="hw-exr__otag">
-                                {tag}
-                              </span>
-                            ))}
-                        </div>
-                      ) : null}
-                      {story.excerpt ? (
-                        <p className="hw-exr__ox">{decodeTitle(story.excerpt)}</p>
-                      ) : (
-                        <span className="hw-exr__ox" />
-                      )}
-                      <p className="hw-exr__ost">
-                        {[story.genre || "", story.rating > 0 ? story.rating.toFixed(1) : ""]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
+                      {story.genre ? <p className="hw-exr__ost">{story.genre}</p> : <span className="hw-exr__ost" />}
                       <div className="hw-exr__acts">
                         <button
                           type="button"

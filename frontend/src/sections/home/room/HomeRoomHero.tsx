@@ -85,7 +85,7 @@ const COAL_CORE = "M28 20C36 18 43 24 41 31C39 36 32 38 26 34C20 30 21 22 28 20Z
 const COAL_CLIP = "translate(33 31) scale(0.88) translate(-33 -31)";
 
 /**
- * Wall, wallpaper, wainscot, floor, and light in the scene's own 1440×900
+ * Wall, wallpaper, wainscot, floor, and light in the scene's own 1440Ã—900
  * space, drawn past the viewBox so the sides match the built art. The frame
  * scales uniformly; this layer does not stretch the props.
  */
@@ -320,7 +320,7 @@ function DeskPlaque({ book }: { book: ContinueDTO }) {
       <div className="hw-home-room__plaque-copy">
         <p className="hw-home-room__kicker">On the desk</p>
         <h2 className="hw-home-room__plaque-title">{book.title}</h2>
-        {(() => { const chapter = chapterDisplayName(book.last_chapter); return chapter ? <p className="hw-home-room__plaque-chapter">{chapter}</p> : null; })()}
+        {(() => { const chapter = chapterDisplayName(book.last_chapter, null, { ifNumericOnly: "arabic" }); return chapter ? <p className="hw-home-room__plaque-chapter">{chapter}</p> : null; })()}
       </div>
       <div className="hw-home-room__plaque-progress">
         <span

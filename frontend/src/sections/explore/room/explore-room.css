@@ -3095,3 +3095,23 @@ html[data-hw-room="1"] .hw-exr__body > .hw-exr__overlay {
 html[data-hw-room="1"] .hw-exr__cover {
   border-radius: 2px 3px 3px 2px;
 }
+
+/* fix1028c: explore/collections blurb clamp + ellipsis; overlay fills cover */
+html[data-hw-room="1"] .hw-exr__body > .hw-exr__overlay .hw-exr__ox {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.62rem;
+  line-height: 1.3;
+}
+html[data-hw-room="1"] .hw-exr-modal__stats {
+  gap: 0;
+}
+html[data-hw-room="1"] .hw-exr-modal__si {
+  gap: 0.25em;
+}
+html[data-hw-room="1"] .hw-exr-modal__unit {
+  margin-left: 0;
+}

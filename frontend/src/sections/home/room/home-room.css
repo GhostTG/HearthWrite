@@ -823,3 +823,19 @@ html[data-hw-room="1"] .hw-home-room__shelves {
 html[data-hw-room="1"] .hw-home-app--room .hw-home-admin-footer-slot {
   display: none !important;
 }
+
+/* fix1028c: trim hero empty floor; no leftover shelves height; flush to divider */
+@media (min-width: 721px) {
+  html[data-hw-room="1"] .hw-home-room__stage {
+    height: calc(100svh - 3.25rem);
+  }
+}
+html[data-hw-room="1"] .hw-home-room__shelves {
+  display: none !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-hw-room="1"] .hw-home-app--room .hw-room-wall {
+  margin-top: 0;
+}

@@ -73,7 +73,7 @@ function asPreview(raw: unknown): ExplorePreview | null {
 
 /**
  * Desktop story preview (option 1). Chapter opening is fetched when this opens.
- * Phone does not mount it: the cover overlay is hidden at ≤720px.
+ * Phone does not mount it: the cover overlay is hidden at â‰¤720px.
  */
 export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomModalProps) {
   const titleId = useId();
@@ -187,7 +187,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
       key: "rating",
       node: (
         <>
-          <em>★</em> <b>{rating.toFixed(1)}</b>
+          <em>â˜…</em> <b>{rating.toFixed(1)}</b>
           {ratingCount > 0 ? ` (${formatCompact(ratingCount)})` : ""}
         </>
       ),
@@ -199,7 +199,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
       node: (
         <>
           <b>{formatCompact(chapters)}</b>
-          <span className="hw-exr-modal__unit">{chapters === 1 ? "chapter" : "chapters"}</span>
+          <span className="hw-exr-modal__unit"> {chapters === 1 ? "chapter" : "chapters"}</span>
         </>
       ),
     });
@@ -210,7 +210,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
       node: (
         <>
           <b>{formatCompact(words)}</b>
-          <span className="hw-exr-modal__unit">words</span>
+          <span className="hw-exr-modal__unit"> words</span>
         </>
       ),
     });
@@ -221,7 +221,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
       node: (
         <>
           <b>{formatCompact(followers)}</b>
-          <span className="hw-exr-modal__unit">{followers === 1 ? "follower" : "followers"}</span>
+          <span className="hw-exr-modal__unit"> {followers === 1 ? "follower" : "followers"}</span>
         </>
       ),
     });
@@ -232,7 +232,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
       node: (
         <>
           <b>{formatCompact(reads)}</b>
-          <span className="hw-exr-modal__unit">{reads === 1 ? "read" : "reads"}</span>
+          <span className="hw-exr-modal__unit"> {reads === 1 ? "read" : "reads"}</span>
         </>
       ),
     });
@@ -243,7 +243,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
       node: (
         <>
           <b>{readLabel}</b>
-          <span className="hw-exr-modal__unit">read</span>
+          <span className="hw-exr-modal__unit"> read</span>
         </>
       ),
     });
@@ -262,7 +262,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
         tabIndex={-1}
       >
         <button type="button" className="hw-exr-modal__x" onClick={onClose} aria-label="Close preview">
-          ×
+          Ã—
         </button>
         <div className="hw-exr-modal__frame">
           <div className="hw-exr-modal__cover">
@@ -311,7 +311,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
               </p>
             ) : null}
             {chapter ? (() => {
-              const chapterName = chapterDisplayName(chapter.title || chapter.label);
+              const chapterName = chapterDisplayName(chapter.title || chapter.label, null, { ifNumericOnly: "hide" });
               const prose = stripLeadingNumeralLine(chapter.text);
               return (
                 <div className="hw-exr-modal__excerpt">

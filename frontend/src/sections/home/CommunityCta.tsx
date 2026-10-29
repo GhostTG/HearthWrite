@@ -108,7 +108,8 @@ function RoomHearth({ cta }: CommunityCtaProps) {
             </linearGradient>
           </defs>
           {/* Chimney breast: mortar behind, warm-stone bricks, firelight on the face. */}
-          <rect x="52" y="74" width="336" height="266" fill="var(--hw-room-near)" />
+          <rect x="52" y="74" width="336" height="250" fill="color-mix(in srgb, var(--hw-room-stone-a) 40%, var(--hw-room-wall-b, var(--hw-room-back)))" />
+          <rect x="28" y="324" width="384" height="18" fill="var(--hw-room-wall-b, var(--hw-room-back))" />
           {Array.from({ length: 10 }, (_, row) => {
             const y = 76 + row * 26.4;
             const off = row % 2 ? 0 : 24;

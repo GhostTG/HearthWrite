@@ -14,7 +14,7 @@ type ContinueCardProps = {
 
 export function ContinueCard({ item, lastReadLabel = "" }: ContinueCardProps) {
   const pct = Math.max(0, Math.min(100, item.progress));
-  const chapter = chapterDisplayName(item.last_chapter) || item.last_chapter || "Continue";
+  const chapter = chapterDisplayName(item.last_chapter, null, { ifNumericOnly: "arabic" }) || "Continue";
   const className = `hw-continue-card${item.is_dummy ? " hw-continue-card--dummy" : ""}`;
   const body = (
     <>
@@ -36,7 +36,7 @@ export function ContinueCard({ item, lastReadLabel = "" }: ContinueCardProps) {
         {item.title}
       </Text>
       <Text variant="meta" as="p" className="hw-continue-card__progress-line">
-        {chapter} · {pct}%
+        {chapter} Â· {pct}%
       </Text>
       <span className="hw-continue-card__bar" aria-hidden="true">
         <span style={{ width: `${pct}%` }} />

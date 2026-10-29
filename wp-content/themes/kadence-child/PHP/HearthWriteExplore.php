@@ -1187,6 +1187,23 @@ function hw_explore_room_story_preview($story_id) {
         }
     }
 
+    $card = function_exists('hw_home_get_story_card_data') ? hw_home_get_story_card_data($story_id) : null;
+    $chapter_count = function_exists('hw_explore_count_published_chapters')
+        ? max(0, (int) hw_explore_count_published_chapters($story_id))
+        : 0;
+    $word_key = 'hw_story_word_count_cached';
+    $word_count = function_exists('hw_hero_meta')
+        ? max(0, (int) hw_hero_meta($story_id, $word_key, 0))
+        : 0;
+    $readers = is_array($card) ? max(0, (int) ($card['readers'] ?? 0)) : 0;
+    $follow_count = function_exists('hw_get_int_meta')
+        ? max(0, (int) hw_get_int_meta($story_id, 'follow_count'))
+        : 0;
+    $rating_weighted = is_array($card) ? (float) ($card['rating'] ?? 0) : 0.0;
+    $rating_count = function_exists('hw_get_int_meta')
+        ? max(0, (int) hw_get_int_meta($story_id, 'rating_count'))
+        : 0;
+
     return [
         'id' => $story_id,
         'synopsis' => $synopsis,
@@ -1196,6 +1213,12 @@ function hw_explore_room_story_preview($story_id) {
         'chapter' => $chapter_payload,
         'status_label' => $status_label,
         'status_slug' => $status_slug,
+        'chapter_count' => $chapter_count,
+        'word_count' => $word_count,
+        'readers' => $readers,
+        'follow_count' => $follow_count,
+        'rating_weighted' => $rating_weighted,
+        'rating_count' => $rating_count,
     ];
 }
 
