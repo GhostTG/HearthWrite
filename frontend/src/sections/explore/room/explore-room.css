@@ -2620,7 +2620,7 @@ html[data-hw-room="1"][data-hw-time="day"] .hw-exr__promo {
 
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card {
   /* Flatland parchment-tan: wall-b aged with near (not cream paper / page). */
-  --hw-exr-promo-face: color-mix(in srgb, var(--hw-room-wall-b) 80%, var(--hw-room-near));
+  --hw-exr-promo-face: color-mix(in srgb, var(--hw-room-wall-b) 70%, var(--hw-room-near));
   --hw-elevated: var(--hw-exr-promo-face);
   --hw-card: var(--hw-exr-promo-face);
   --hw-card-face: var(--hw-exr-promo-face);
