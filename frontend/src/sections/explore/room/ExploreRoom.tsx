@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { PromoCard, type PromoCardDTO } from "../../../components/PromoCard";
 import type { WpExploreBootstrap } from "../../../islands/explore/bootstrap";
 import { insertPromoSlots } from "../../../lib/insertPromoSlots";
@@ -11,7 +11,7 @@ import {
 } from "../../../types/explore";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { RoomTitleCover } from "../../home/RoomTitleCover";
-import { countLabel, decodeTitle, formatCompact } from "../../home/roomFormat";
+import { countLabel, decodeTitle } from "../../home/roomFormat";
 import { ExploreRoomFilters } from "./ExploreRoomFilters";
 import { ExploreRoomModal } from "./ExploreRoomModal";
 import { activeChips } from "./exploreRoomLabels";
@@ -98,29 +98,6 @@ function RoomCover({ item }: { item: ExploreItem }) {
   );
 }
 
-function overlayBits(rating: number, chapters: number, words: number, status: string) {
-  const bits: Array<{ key: string; node: ReactNode }> = [];
-  if (rating > 0) {
-    bits.push({
-      key: "rating",
-      node: (
-        <>
-          <em>★</em> {rating.toFixed(1)}
-        </>
-      ),
-    });
-  }
-  if (chapters > 0) bits.push({ key: "ch", node: `${chapters} ch` });
-  if (words > 0) bits.push({ key: "words", node: formatCompact(words) });
-  if (status) bits.push({ key: "status", node: status });
-  return bits.map((bit, index) => (
-    <span key={bit.key}>
-      {index > 0 ? " · " : null}
-      {bit.node}
-    </span>
-  ));
-}
-
 function coverTags(item: ExploreItem): string[] {
   const card = item.card;
   if (card?.tags && card.tags.length) return card.tags.slice(0, 3);
@@ -144,8 +121,6 @@ function StoryCell({
   const url = card?.url || item.url;
   const rating = item.rating_weighted > 0 ? item.rating_weighted : card?.rating ?? 0;
   const reads = item.readers || card?.readers || 0;
-  const chapters = item.chapter_count || 0;
-  const words = item.word_count || 0;
   const tags = coverTags(item);
   const blurb = card?.excerpt ? decodeTitle(card.excerpt) : "";
   const status = item.status_label || "";
@@ -162,19 +137,8 @@ function StoryCell({
             </span>
           ) : null}
           <div className="hw-exr__overlay">
-            {tags.length ? (
-              <div className="hw-exr__otags">
-                {tags.map((tag) => (
-                  <span key={tag} className="hw-exr__otag">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            ) : null}
+            <p className="hw-exr__ost">{status || tags[0] || ""}</p>
             {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
-            <p className="hw-exr__ost">
-              {overlayBits(rating, chapters, words, status)}
-            </p>
             <div className="hw-exr__acts">
               <button type="button" className="hw-room-read hw-exr__more" onClick={(event) => onOpen(event.currentTarget)}>
                 View more

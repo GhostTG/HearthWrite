@@ -2282,8 +2282,9 @@ html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__shelf {
 
 html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__shelf-row {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: flex-end;
+  gap: clamp(16px, 1.4vw, 24px);
   position: relative;
   z-index: 2;
   padding: 0 6px 38px;
@@ -2693,4 +2694,193 @@ html[data-hw-room="1"][data-hw-time="day"] .hw-room-gems--spotlight .hw-room-gem
   html[data-hw-room="1"] .hw-room-wall .hw-room-gems--spotlight .hw-room-gems__sex {
     -webkit-line-clamp: 4;
   }
+}
+
+/* =====================================================================
+   fix1028d: pager chevron centre, slim Room footer, gems ledge gap,
+   cover hover details (Popular/Explore/Gems/Collections).
+   ===================================================================== */
+
+html[data-hw-room="1"] .hw-room-ledge__arrows button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  min-width: 1.7rem;
+  min-height: 1.7rem;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  line-height: 0;
+  font-size: 0;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+html[data-hw-room="1"] .hw-room-ledge__arrows button svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  margin: 0;
+  overflow: visible;
+}
+
+html[data-hw-room="1"] body.hw-homepage-react-shell #colophon.site-footer,
+html[data-hw-room="1"] body.hw-homepage-react-shell .site-footer-wrap,
+html[data-hw-room="1"] body.hw-homepage-react-shell .site-footer-section {
+  display: block !important;
+  visibility: visible !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-hw-room="1"] body.hw-homepage-react-shell #colophon .site-footer-row-container,
+html[data-hw-room="1"] body.hw-homepage-react-shell #colophon .site-footer-row-container-inner {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay.hw-exr__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  padding: 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: inherit;
+  color: var(--hw-room-paper);
+  background: color-mix(in srgb, var(--hw-room-near) 88%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-book:hover .hw-room-gems__sg-overlay,
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-book:focus-within .hw-room-gems__sg-overlay,
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg:is(:hover, :focus-within) .hw-room-gems__sg-overlay {
+  opacity: 1;
+  pointer-events: auto;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-exr__ost {
+  margin: 0;
+  font-size: 0.48rem;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-exr__ox {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--hw-room-paper) 86%, transparent);
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-exr__acts {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: nowrap;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-exr__more {
+  min-height: 18px;
+  height: 18px;
+  padding: 0 0.4rem;
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-exr__more::after {
+  content: none;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-room-follow--icon,
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-exr__follow.hw-room-follow--icon {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0;
+}
+
+html[data-hw-room="1"] .hw-room-popular__cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay.hw-exr__overlay {
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 6px;
+  overflow: hidden;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__more::after {
+  content: none;
+}
+html[data-hw-room="1"] .hw-room-popular__item:is(:hover, :focus-within) .hw-room-popular__overlay.hw-exr__overlay {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 12;
+}
+
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__more::after {
+  content: none;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__more {
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  min-height: 24px;
+  height: 24px;
+  line-height: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__ox {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  word-break: break-word;
+}
+html[data-hw-room="1"] .hw-exr__body {
+  overflow: hidden;
+}
+html[data-hw-room="1"] .hw-exr__body > .hw-exr__overlay {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+html[data-hw-room="1"] .hw-exr__acts {
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-colr__save.hw-room-follow--icon {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  flex: 0 0 auto;
 }

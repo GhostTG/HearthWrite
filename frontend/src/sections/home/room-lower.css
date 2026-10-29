@@ -2312,13 +2312,18 @@ html[data-hw-room="1"] body.hw-homepage-react-shell .hw-home-admin-footer-slot {
   display: none !important;
 }
 
-html[data-hw-room="1"] body.hw-homepage-react-shell .site-footer,
-html[data-hw-room="1"] body.hw-homepage-react-shell #colophon,
-html[data-hw-room="1"] body.hw-homepage-react-shell .site-footer-wrap,
-html[data-hw-room="1"] body.hw-homepage-react-shell .site-footer-section,
+/* fix1028d: restore real site footer (legal + support); keep admin rebuild + old hearth bands hidden */
 html[data-hw-room="1"] .hw-home-app--room .hw-home-footer,
 html[data-hw-room="1"] .hw-home-app--room .hw-home-cta.hw-surface--hearth {
   display: none !important;
+}
+
+html[data-hw-room="1"] body.hw-homepage-react-shell .site-footer,
+html[data-hw-room="1"] body.hw-homepage-react-shell #colophon,
+html[data-hw-room="1"] body.hw-homepage-react-shell .site-footer-wrap,
+html[data-hw-room="1"] body.hw-homepage-react-shell .site-footer-section {
+  display: block !important;
+  visibility: visible !important;
 }
 
 html[data-hw-room="1"] .hw-home-app--room .hw-room-hearth {
@@ -2340,9 +2345,19 @@ html[data-hw-room="1"] .hw-room-popular__overlay {
   gap: 4px;
   padding: 5px;
 }
-html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__ox,
 html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__otags {
   display: none !important;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__ox {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--hw-room-paper) 88%, transparent);
 }
 html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__ost {
   margin: 0;
@@ -2428,4 +2443,31 @@ html[data-hw-room="1"] body.hw-homepage-react-shell,
 html[data-hw-room="1"] body.hw-homepage-react-shell.hw-room {
   background-color: var(--hw-room-wall-b, var(--hw-room-back));
   background-image: none;
+}
+/* fix1028d-popular-fullbleed */
+html[data-hw-room="1"] .hw-room-popular__cover {
+  position: relative;
+  overflow: hidden;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay.hw-exr__overlay {
+  inset: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  max-width: none !important;
+  box-sizing: border-box;
+  overflow: hidden;
+  justify-content: flex-end;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__ox {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  word-break: break-word;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__more::after {
+  content: none !important;
 }

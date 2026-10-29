@@ -137,6 +137,11 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
                       <span className="hw-room-popular__dim" aria-hidden="true" />
                       <div className="hw-exr__overlay hw-room-popular__overlay">
                       {story.genre ? <p className="hw-exr__ost">{story.genre}</p> : <span className="hw-exr__ost" />}
+                      {story.excerpt ? (
+                        <p className="hw-exr__ox">{decodeTitle(story.excerpt)}</p>
+                      ) : (
+                        <span className="hw-exr__ox" />
+                      )}
                       <div className="hw-exr__acts">
                         <button
                           type="button"

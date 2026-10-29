@@ -3115,3 +3115,48 @@ html[data-hw-room="1"] .hw-exr-modal__si {
 html[data-hw-room="1"] .hw-exr-modal__unit {
   margin-left: 0;
 }
+/* fix1028d-explore-hover: compact shared overlay details */
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__more::after,
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__next::after {
+  content: none !important;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__more {
+  text-transform: none !important;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  min-height: 24px;
+  height: 24px;
+  line-height: 1;
+  font-size: 11px;
+  padding: 0 0.55rem;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__ox {
+  -webkit-line-clamp: 3 !important;
+  line-clamp: 3 !important;
+  font-size: 0.7rem;
+  line-height: 1.25;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__ost {
+  margin: 0;
+  font-size: 0.56rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__otags {
+  display: none !important;
+}
+html[data-hw-room="1"] .hw-exr__body {
+  overflow: hidden;
+}
+html[data-hw-room="1"] .hw-exr__body > .hw-exr__overlay {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  aspect-ratio: auto !important;
+  box-sizing: border-box;
+  overflow: hidden;
+}

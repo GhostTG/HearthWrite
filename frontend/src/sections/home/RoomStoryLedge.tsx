@@ -207,12 +207,16 @@ export function RoomStoryLedge({ items, onOpen }: RoomStoryLedgeProps) {
     <div className="hw-room-ledge" style={{ "--ledge-s": s.toFixed(3), "--ledge-h": `${sh.toFixed(1)}px` } as CSSProperties}>
       <div className="hw-room-ledge__glow" aria-hidden="true" />
       <div className="hw-room-ledge__pager" aria-label="Story shelf pages">
-        <span className="hw-room-ledge__arrows">
+                <span className="hw-room-ledge__arrows">
           <button type="button" aria-label="Previous shelf of stories" disabled={current === 0 || pages <= 1} onClick={() => setPage(current - 1)}>
-            ‹
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+              <path d="M9.75 3.5 5.75 8l4 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
           <button type="button" aria-label="Next shelf of stories" disabled={current >= pages - 1 || pages <= 1} onClick={() => setPage(current + 1)}>
-            ›
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+              <path d="M6.25 3.5 10.25 8l-4 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
         </span>
         <span className="hw-room-ledge__count">

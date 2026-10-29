@@ -81,21 +81,65 @@ function Cover({ card }: { card: CardDTO }) {
   );
 }
 
-function SaveButton({ card, bookmark, xs = false }: { card: CardDTO; bookmark?: Bookmark; xs?: boolean }) {
+function BookmarkIcon({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+      {on ? (
+        <path
+          fill="currentColor"
+          d="M6 3.5h9.2c.7 0 1.3.6 1.3 1.3V21l-5.9-3.2L4.7 21V4.8c0-.7.6-1.3 1.3-1.3Z"
+        />
+      ) : (
+        <path
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+          d="M6.2 4h8.6c.7 0 1.2.5 1.2 1.2V20l-5.5-3-5.5 3V5.2C5 4.5 5.5 4 6.2 4Z"
+        />
+      )}
+    </svg>
+  );
+}
+
+function SaveButton({
+  card,
+  bookmark,
+  variant = "icon",
+}: {
+  card: CardDTO;
+  bookmark?: Bookmark;
+  variant?: "icon" | "text";
+}) {
   /* Guests never see the Want to Read control (same as the flag-off page). */
   if (!bookmark || card.id <= 0) return null;
   const on = bookmark.isWantToRead(card.id);
   const title = decodeTitle(card.title);
+  if (variant === "text") {
+    return (
+      <button
+        type="button"
+        className={`hw-room-read hw-room-read--ol${on ? " is-on" : ""}`}
+        aria-pressed={on}
+        disabled={bookmark.isBookmarkBusy(card.id)}
+        onClick={() => bookmark.onToggleWantToRead(card)}
+      >
+        {on ? "Saved" : "Want to Read"}
+        <span className="hw-room-sr">{on ? ` Remove ${title} from Want to Read` : ` Add ${title} to Want to Read`}</span>
+      </button>
+    );
+  }
   return (
     <button
       type="button"
-      className={`hw-room-read hw-room-read--ol${xs ? " hw-room-read--xs" : ""}${on ? " is-on" : ""}`}
+      className={`hw-room-follow hw-room-follow--icon hw-exr__follow hw-colr__save${on ? " is-on" : ""}`}
       aria-pressed={on}
+      aria-label={on ? `Remove ${title} from Want to Read` : `Add ${title} to Want to Read`}
+      title={on ? "Saved" : "Want to Read"}
       disabled={bookmark.isBookmarkBusy(card.id)}
       onClick={() => bookmark.onToggleWantToRead(card)}
     >
-      {on ? "✓ Saved" : "+ Want to Read"}
-      <span className="hw-room-sr">{on ? ` Remove ${title} from Want to Read` : ` Add ${title} to Want to Read`}</span>
+      <BookmarkIcon on={on} />
     </button>
   );
 }
@@ -104,7 +148,7 @@ function StoryCell({
   card,
   rank,
   shelfLabel,
-  boot,
+  boot: _boot,
   bookmark,
   onOpen,
 }: {
@@ -119,10 +163,7 @@ function StoryCell({
   const rating = card.rating || 0;
   const tags = (card.tags && card.tags.length ? card.tags : card.genres || []).slice(0, 3);
   const blurb = card.excerpt ? decodeTitle(card.excerpt) : "";
-  const statusBits = [
-    rating > 0 ? `★ ${rating.toFixed(1)}` : "",
-    card.updated_label ? `updated ${card.updated_label}` : "",
-  ].filter(Boolean);
+  const statusLine = (card.genre || tags[0] || shelfLabel || "").trim();
 
   return (
     <div className="hw-exr__item" role="listitem">
@@ -136,17 +177,8 @@ function StoryCell({
             </span>
           ) : null}
           <div className="hw-exr__overlay">
-            {tags.length ? (
-              <div className="hw-exr__otags">
-                {tags.map((tag) => (
-                  <span key={tag} className="hw-exr__otag">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            ) : null}
+            {statusLine ? <p className="hw-exr__ost">{statusLine}</p> : <span className="hw-exr__ost" />}
             {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
-            <p className="hw-exr__ost">{statusBits.join(" · ") || shelfLabel}</p>
             <div className="hw-exr__acts">
               <button
                 type="button"
@@ -156,8 +188,7 @@ function StoryCell({
                 View more
                 <span className="hw-room-sr">{` about ${title}`}</span>
               </button>
-              <RoomFollowButton storyId={card.id} title={title} boot={boot} className="hw-exr__follow" variant="icon" />
-              <SaveButton card={card} bookmark={bookmark} xs />
+              <SaveButton card={card} bookmark={bookmark} />
             </div>
           </div>
         </div>
@@ -438,7 +469,7 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
                           Read<span className="hw-room-sr">{` ${bestTitle}`}</span>
                         </a>
                         <RoomFollowButton storyId={best.id} title={bestTitle} boot={boot} />
-                        <SaveButton card={best} bookmark={bookmark} />
+                        <SaveButton card={best} bookmark={bookmark} variant="text" />
                       </div>
                     </div>
                   </>

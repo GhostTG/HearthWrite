@@ -275,6 +275,12 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
                   <span className="hw-room-gems__sg-book">
                     <GemCover story={story} width={64} height={96} />
                     <span className="hw-exr__overlay hw-room-gems__sg-overlay">
+                      {story.genre ? <p className="hw-exr__ost">{story.genre}</p> : <span className="hw-exr__ost" />}
+                      {story.excerpt ? (
+                        <p className="hw-exr__ox">{decodeTitle(story.excerpt)}</p>
+                      ) : (
+                        <span className="hw-exr__ox" />
+                      )}
                       <span className="hw-exr__acts">
                         <span
                           className="hw-room-read hw-exr__more"
@@ -288,6 +294,12 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
                         >
                           View more
                         </span>
+                        <RoomFollowButton
+                          storyId={story.id}
+                          title={story.title}
+                          className="hw-exr__follow"
+                          variant="icon"
+                        />
                       </span>
                     </span>
                   </span>
