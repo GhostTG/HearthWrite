@@ -31,10 +31,10 @@ function byRatingThenReaders(a: CardDTO, b: CardDTO): number {
   return (b.rating || 0) - (a.rating || 0) || (b.readers || 0) - (a.readers || 0) || a.id - b.id;
 }
 
-/** Room window: nine panes on the desk (3x3), eight on the phone. Real hidden gems first, then other real home stories. */
+/** Room Spotlight S3: four shelf covers (featured + pager). Real hidden gems first, then other real home stories. */
 function fillRoomGems(view: HomePayload): CardDTO[] {
-  const primary = uniqueStories([view.hidden_gems]).slice(0, 9);
-  if (primary.length >= 9) return primary;
+  const primary = uniqueStories([view.hidden_gems]).slice(0, 4);
+  if (primary.length >= 4) return primary;
   const seen = new Set(primary.map((story) => story.id));
   const fill = uniqueStories([
     view.popular,
@@ -44,7 +44,7 @@ function fillRoomGems(view: HomePayload): CardDTO[] {
   ])
     .filter((story) => !seen.has(story.id))
     .sort(byRatingThenReaders);
-  return [...primary, ...fill].slice(0, 9);
+  return [...primary, ...fill].slice(0, 4);
 }
 
 function uniqueStories(lists: Array<CardDTO[] | undefined>): CardDTO[] {
@@ -175,7 +175,7 @@ export function HomeApp({ payload }: HomeAppProps) {
             </RoomWallLevel>
             <RoomWallLevel name="latest">
               <div className="hw-room-wall__pair hw-room-wall__pair--latest">
-                <RoomWallCompartment light="pendant" className="hw-home-slot hw-home-slot--latest">
+                <RoomWallCompartment light="bar" className="hw-home-slot hw-home-slot--latest">
                   <LatestUpdates latest={view.latest} followed={view.followed_updates} />
                 </RoomWallCompartment>
                 <RoomWallCompartment light="none" className="hw-home-slot hw-home-slot--gems">

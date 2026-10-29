@@ -261,8 +261,16 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
         aria-describedby={synopsis ? synopsisId : undefined}
         tabIndex={-1}
       >
-        <button type="button" className="hw-exr-modal__x" onClick={onClose} aria-label="Close preview">
-          Ã—
+        <button type="button" className="hw-exr-modal__x" onClick={onClose} aria-label="Close">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+            <path
+              d="M3.2 3.2 L12.8 12.8 M12.8 3.2 L3.2 12.8"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            />
+          </svg>
         </button>
         <div className="hw-exr-modal__frame">
           <div className="hw-exr-modal__cover">

@@ -6,8 +6,8 @@ import { RoomTitleCover } from "./RoomTitleCover";
 import { chapterDisplayName, decodeTitle, updateDayBucket } from "./roomFormat";
 import { useRoomWall } from "./roomWallContext";
 
-/* Wall: two columns of six paper slips beside the Gems window. */
-const WALL_ROWS = 12;
+/** Wall mid-row (r5-A / r7 lock): eight denser rows beside Hidden gems. */
+const WALL_ROWS = 8;
 
 type RoomLatestUpdatesProps = {
   latest: CardDTO[];
@@ -24,7 +24,7 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
   const phone = usePhone();
   const wall = useRoomWall();
   const exploreUrl = hwBootUrl("exploreUrl", "/explore/");
-  /* Desk: as many rows as fit beside Gems + Popular tags, so both columns end together. */
+  /* Desk (non-wall): as many rows as fit beside Gems so both columns end together. */
   const [fit, setFit] = useState(6);
   const ceiling = useRef(99);
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -69,7 +69,7 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
   }, [mode, latest, followed, phone, wall, fit]);
 
   const groups = useMemo(() => {
-    /* Wall: one run of slips, newest first; the slip carries its own date line. */
+    /* Wall: one dense run, newest first; each row carries its own date. */
     if (wall) return rows.length ? [{ day: "", rows }] : [];
     const buckets: Record<(typeof DAY_ORDER)[number], CardDTO[]> = {
       Today: [],
@@ -86,7 +86,12 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
       : "New chapters will land here when they publish.";
 
   return (
-    <section ref={sectionRef} className="hw-room-latest" data-hw-section="home.latest" aria-labelledby={titleId}>
+    <section
+      ref={sectionRef}
+      className={`hw-room-latest${wall ? " hw-room-latest--dense" : ""}`}
+      data-hw-section="home.latest"
+      aria-labelledby={titleId}
+    >
       <header className="hw-room-latest__head">
         <div>
           <h2 id={titleId} className="hw-room-title">
@@ -116,10 +121,6 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
             <a className="hw-room-viewall" href={exploreUrl}>
               All
             </a>
-          ) : wall ? (
-            <a className="hw-room-viewall hw-room-viewall--arrow" href={exploreUrl}>
-              All updates
-            </a>
           ) : null}
         </div>
       </header>
@@ -134,28 +135,28 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
               <ul>
                 {group.rows.map((story) => {
                   const href = story.chapter_url || story.url;
+                  const chapter = chapterDisplayName(decodeTitle(story.last_chapter || ""), null, {
+                    ifNumericOnly: "arabic",
+                  });
                   return (
                     <li key={`${mode}-${story.id}`} className="hw-room-latest__item">
                       <span className="hw-room-latest__thumb" aria-hidden="true">
                         {story.cover ? (
-                          <img src={story.cover} alt="" width={40} height={60} />
+                          <img src={story.cover} alt="" width={45} height={68} />
                         ) : (
                           <RoomTitleCover title={story.title} genre={story.genre} />
                         )}
                       </span>
                       <span className="hw-room-latest__copy">
                         <span className="hw-room-latest__story">{decodeTitle(story.title)}</span>
-                        {(() => {
-                          const chapter = chapterDisplayName(decodeTitle(story.last_chapter || ""), null, { ifNumericOnly: "arabic" });
-                          return chapter ? <span className="hw-room-latest__chapter">{chapter}</span> : null;
-                        })()}
+                        {chapter ? <span className="hw-room-latest__chapter">{chapter}</span> : null}
                         <span className="hw-room-latest__meta">
                           {story.author ? <span>{story.author}</span> : null}
-                          {story.author && story.updated_label ? <b aria-hidden="true">Â·</b> : null}
+                          {story.author && story.updated_label ? <b aria-hidden="true">{"\u00b7"}</b> : null}
                           {story.updated_label ? <span>{story.updated_label}</span> : null}
                         </span>
                       </span>
-                      <a className="hw-room-read hw-room-read--xs hw-room-read--ol" href={href}>
+                      <a className="hw-room-read hw-room-read--xs" href={href}>
                         Read
                         <span className="hw-room-sr">{` ${decodeTitle(story.title)}`}</span>
                       </a>
@@ -167,9 +168,6 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
           ))}
         </div>
       )}
-      {wall && rows.length > 0 && rows.length < WALL_ROWS ? (
-        <p className="hw-room-latest__end">That&rsquo;s everything new for now.</p>
-      ) : null}
       {phone || wall ? null : (
         <a className="hw-room-viewall hw-room-latest__all" href={exploreUrl}>
           View all
