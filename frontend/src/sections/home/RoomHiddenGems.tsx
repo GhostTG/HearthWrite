@@ -11,7 +11,7 @@ import { ExploreRoomModal } from "../explore/room/ExploreRoomModal";
 import "../explore/room/explore-room.css";
 import { RoomFollowButton } from "./RoomFollowButton";
 import { RoomTitleCover } from "./RoomTitleCover";
-import { decodeTitle, formatCompact, isRealCover, overlayBlurb } from "./roomFormat";
+import { decodeTitle, formatCompact, isRealCover } from "./roomFormat";
 import { useRoomWall } from "./roomWallContext";
 
 type RoomHiddenGemsProps = {
@@ -276,11 +276,6 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
                     <GemCover story={story} width={64} height={96} />
                     <span className="hw-exr__overlay hw-room-gems__sg-overlay">
                       {story.genre ? <p className="hw-exr__ost">{story.genre}</p> : <span className="hw-exr__ost" />}
-                      {overlayBlurb(story.excerpt) ? (
-                        <p className="hw-exr__ox">{overlayBlurb(story.excerpt)}</p>
-                      ) : (
-                        <span className="hw-exr__ox" />
-                      )}
                       <span className="hw-exr__acts">
                         <span
                           className="hw-room-read hw-exr__more"

@@ -3181,3 +3181,30 @@ html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__
     opacity 0.18s ease,
     visibility 0s;
 }
+
+/* fix1028f-explore-clamp: 5 lines above the button row, no mid-line clip */
+html[data-hw-room="1"] .hw-exr__overlay {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__ost {
+  flex: 0 0 auto;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__ox,
+html[data-hw-room="1"] .hw-exr__body > .hw-exr__overlay .hw-exr__ox {
+  flex: 0 0 auto !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 5 !important;
+  line-clamp: 5 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis;
+  max-height: 6.25em; /* 5 * 1.25 */
+  margin: 0;
+  line-height: 1.25;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__acts {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+}

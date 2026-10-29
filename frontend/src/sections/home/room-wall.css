@@ -2897,3 +2897,150 @@ html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay.hw-exr
   z-index: 6 !important;
   background: color-mix(in srgb, var(--hw-room-near) 94%, transparent) !important;
 }
+
+/* fix1028f-overlay-clamp: line-clamp fits above acts; gems visibility + featured hover */
+html[data-hw-room="1"] .hw-room-popular__overlay.hw-exr__overlay {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__ost {
+  flex: 0 0 auto;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__ox {
+  flex: 0 0 auto !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 3 !important;
+  line-clamp: 3 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis;
+  max-height: calc(1.25em * 3);
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.25;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__acts {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+}
+
+/* Gems ledge: show overlay (explore CSS sets visibility:hidden on .hw-exr__overlay) */
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-book {
+  position: relative;
+  isolation: isolate;
+  /* keep drop-shadow off the overlay stacking context */
+  filter: none;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-book > img,
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-book > .hw-room-titlecover {
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--hw-room-near) 55%, transparent));
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay.hw-exr__overlay {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 8 !important;
+  background: color-mix(in srgb, var(--hw-room-near) 92%, transparent) !important;
+  transition: opacity 0.18s ease, visibility 0s linear 0.18s;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-book:hover .hw-room-gems__sg-overlay.hw-exr__overlay,
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-book:focus-within .hw-room-gems__sg-overlay.hw-exr__overlay,
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg:is(:hover, :focus-within) .hw-room-gems__sg-overlay.hw-exr__overlay {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transition: opacity 0.18s ease, visibility 0s;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-exr__ox {
+  display: none !important; /* 64px: genre + acts only */
+}
+
+/* Featured gem cover hover */
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__feat-cover {
+  position: relative;
+  overflow: hidden;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__overlay.hw-exr__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 8px;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: var(--hw-room-paper);
+  background: color-mix(in srgb, var(--hw-room-near) 90%, transparent);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease, visibility 0s linear 0.18s;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__feat-cover:is(:hover, :focus-within) .hw-room-gems__overlay.hw-exr__overlay {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto;
+  transition: opacity 0.18s ease, visibility 0s;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__overlay .hw-exr__ox {
+  display: none !important;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__overlay .hw-exr__more {
+  min-height: 22px;
+  height: 22px;
+  white-space: nowrap;
+  text-transform: none;
+}
+
+/* fix1028f-gems-ison-filter: keep filter on art, not overlay parent */
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg.is-on .hw-room-gems__sg-book {
+  filter: none;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg.is-on .hw-room-gems__sg-book > img,
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg.is-on .hw-room-gems__sg-book > .hw-room-titlecover {
+  filter:
+    drop-shadow(0 8px 12px color-mix(in srgb, var(--hw-room-near) 60%, transparent))
+    drop-shadow(0 0 16px color-mix(in srgb, var(--hw-room-lamp-mid) 38%, transparent));
+}
+
+/* fix1028f-gems-acts-fit: View more + Follow must fit inside 64px cover */
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay.hw-exr__overlay {
+  padding: 3px !important;
+  gap: 2px !important;
+  justify-content: flex-end;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-exr__ost {
+  font-size: 0.42rem !important;
+  line-height: 1.1 !important;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-exr__acts {
+  gap: 2px !important;
+  max-width: 100%;
+  overflow: hidden;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-exr__more {
+  min-height: 14px !important;
+  height: 14px !important;
+  max-width: 42px;
+  padding: 0 0.28rem !important;
+  font-size: 7px !important;
+  line-height: 1 !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-room-follow--icon,
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-exr__follow.hw-room-follow--icon {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px !important;
+  min-height: 14px !important;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-room-follow--icon svg,
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay .hw-exr__follow svg {
+  width: 9px;
+  height: 9px;
+}

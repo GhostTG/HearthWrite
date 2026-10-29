@@ -1140,3 +1140,20 @@ html[data-hw-room="1"] .hw-colr .hw-exr__overlay .hw-room-read--ol,
 html[data-hw-room="1"] .hw-colr .hw-exr__overlay .hw-room-read--xs {
   display: none !important;
 }
+
+/* fix1028f-col-clamp: 5-line blurb above acts */
+html[data-hw-room="1"] .hw-colr .hw-exr__overlay .hw-exr__ox {
+  flex: 0 0 auto !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 5 !important;
+  line-clamp: 5 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis;
+  max-height: calc(1.25em * 5);
+  line-height: 1.25;
+}
+html[data-hw-room="1"] .hw-colr .hw-exr__overlay .hw-exr__acts {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+}

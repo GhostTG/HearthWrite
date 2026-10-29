@@ -55,16 +55,13 @@ export function decodeTitle(title: string): string {
   return el.value;
 }
 
-/** Decode + strip literal ellipses/trailing punct so overlays do not read ",...". */
+/** Decode; strip only trailing ellipses/punct at the END of the source (never touch mid-text). */
 export function overlayBlurb(raw: string | null | undefined): string {
   let text = decodeTitle((raw || "").trim());
   if (!text) return "";
-  text = text
-    .replace(/\u2026/g, " ")
-    .replace(/\.{2,}/g, " ")
-    .replace(/\s+/g, " ")
-    .replace(/[\s.,;:!?]+$/u, "")
-    .trim();
+  text = text.replace(/\s+/g, " ").trim();
+  // Trailing only: ..., …, and leftover comma/punct before them
+  text = text.replace(/(?:[,;:\s]*\u2026|[,;:\s]*\.{2,}|[,;:\s]+)$/u, "").trim();
   return text;
 }
 
