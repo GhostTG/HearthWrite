@@ -17,6 +17,7 @@ import { RoomWallBase, RoomWallCompartment, RoomWallCrown, RoomWallLevel } from 
 import { getWpBootstrap } from "../../islands/home/bootstrap";
 import { usePhone } from "../../phone";
 import type { CardDTO } from "../../types/card";
+import { isRealCover } from "./roomFormat";
 import type { HomePayload } from "../../types/home";
 import paperGrain from "../../assets/textures/paper-grain.webp";
 import "./home-app.css";
@@ -31,20 +32,24 @@ function byRatingThenReaders(a: CardDTO, b: CardDTO): number {
   return (b.rating || 0) - (a.rating || 0) || (b.readers || 0) - (a.readers || 0) || a.id - b.id;
 }
 
-/** Room Spotlight S3: four shelf covers (featured + pager). Real hidden gems first, then other real home stories. */
+/** Room Spotlight S3: four shelf covers (featured + pager). Prefer real covers; hidden gems first. */
 function fillRoomGems(view: HomePayload): CardDTO[] {
-  const primary = uniqueStories([view.hidden_gems]).slice(0, 4);
-  if (primary.length >= 4) return primary;
-  const seen = new Set(primary.map((story) => story.id));
-  const fill = uniqueStories([
+  const pool = uniqueStories([
+    view.hidden_gems,
     view.popular,
     view.trending,
     view.featured_stories,
     view.latest,
-  ])
-    .filter((story) => !seen.has(story.id))
-    .sort(byRatingThenReaders);
-  return [...primary, ...fill].slice(0, 4);
+  ]);
+  const covered = pool.filter((story) => isRealCover(story.cover)).sort(byRatingThenReaders);
+  const uncovered = pool.filter((story) => !isRealCover(story.cover)).sort(byRatingThenReaders);
+  /* Keep true hidden_gems first when they have covers, then other covered stories, then uncovered. */
+  const gemIds = new Set((view.hidden_gems ?? []).map((s) => s.id));
+  const gemCovered = covered.filter((s) => gemIds.has(s.id));
+  const otherCovered = covered.filter((s) => !gemIds.has(s.id));
+  const gemUncovered = uncovered.filter((s) => gemIds.has(s.id));
+  const otherUncovered = uncovered.filter((s) => !gemIds.has(s.id));
+  return [...gemCovered, ...otherCovered, ...gemUncovered, ...otherUncovered].slice(0, 4);
 }
 
 function uniqueStories(lists: Array<CardDTO[] | undefined>): CardDTO[] {
@@ -175,7 +180,7 @@ export function HomeApp({ payload }: HomeAppProps) {
             </RoomWallLevel>
             <RoomWallLevel name="latest">
               <div className="hw-room-wall__pair hw-room-wall__pair--latest">
-                <RoomWallCompartment light="bar" className="hw-home-slot hw-home-slot--latest">
+                <RoomWallCompartment light="none" className="hw-home-slot hw-home-slot--latest">
                   <LatestUpdates latest={view.latest} followed={view.followed_updates} />
                 </RoomWallCompartment>
                 <RoomWallCompartment light="none" className="hw-home-slot hw-home-slot--gems">

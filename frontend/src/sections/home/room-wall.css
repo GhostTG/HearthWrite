@@ -2452,18 +2452,126 @@ html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__glass {
   }
 }
 
+/* home-middle-s3b: plight soft-wash + gems fill + latest even rows */
+
+/* Latest: no brass plight bar — soft wash only (matches mockup lamp-strip). */
+html[data-hw-room="1"] .hw-home-slot--latest.hw-room-wall__cmp--none::before {
+  background:
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--hw-wall-lamp) 35%, transparent) 30%, color-mix(in srgb, var(--hw-wall-lamp) 18%, transparent) 70%, transparent),
+    radial-gradient(46% 62% at 50% 0%, color-mix(in srgb, var(--hw-wall-lamp) 13%, transparent), color-mix(in srgb, var(--hw-wall-lamp) 4%, transparent) 50%, transparent 78%),
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-wall-0) 88%, var(--hw-room-back)), var(--hw-wall-0));
+}
+html[data-hw-room="1"] .hw-home-slot--latest .hw-room-wall__plight {
+  display: none !important;
+}
+
+/* Dense Latest: 8 even rows flex-fill the column to gems baseline. */
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__list {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: 6px;
+}
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__list > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__list ul {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  gap: 0;
+}
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__item,
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__item:nth-child(n) {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 56px;
+  max-height: none;
+}
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__thumb {
+  width: 42px;
+  height: 100%;
+  max-height: 64px;
+  aspect-ratio: 45 / 68;
+  align-self: center;
+}
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__thumb img,
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__thumb .hw-room-titlecover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Spotlight S3: featured fills main; ledge flush below — no dead band. */
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__s3 {
+  justify-content: flex-start;
+  gap: 0;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__main {
+  flex: 1 1 auto;
+  grid-template-columns: minmax(175px, 210px) minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 0;
+  padding: 4px 0 0;
+  gap: 18px;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__feat-cover {
+  width: auto;
+  height: 100%;
+  max-height: 100%;
+  aspect-ratio: 2 / 3;
+  min-height: 280px;
+  max-width: 220px;
+  align-self: stretch;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__scopy {
+  gap: 10px;
+  justify-content: flex-start;
+  padding-top: 0;
+  width: 100%;
+  min-width: 0;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sex {
+  -webkit-line-clamp: 5;
+  flex: 0 1 auto;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sstats {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 18px;
+  align-items: flex-start;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__shelf {
+  flex: none;
+  margin-top: 0;
+  height: 132px;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__face--empty .hw-room-titlecover {
+  width: 100%;
+  height: 100%;
+}
+
 @media (min-width: 721px) and (max-width: 1400px) {
   html[data-hw-room="1"] .hw-room-wall .hw-room-gems--spotlight .hw-room-gems__main {
-    grid-template-columns: 150px minmax(0, 1fr);
+    grid-template-columns: minmax(150px, 180px) minmax(0, 1fr);
   }
   html[data-hw-room="1"] .hw-room-wall .hw-room-gems--spotlight .hw-room-gems__feat-cover {
-    width: 150px;
-    height: 225px;
-  }
-  html[data-hw-room="1"] .hw-room-wall .hw-room-gems--spotlight .hw-room-gems__stitle {
-    font-size: clamp(1.2rem, 1.4vw, 1.45rem);
+    min-height: 240px;
+    max-width: 180px;
   }
   html[data-hw-room="1"] .hw-room-wall .hw-room-gems--spotlight .hw-room-gems__sex {
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 4;
   }
 }

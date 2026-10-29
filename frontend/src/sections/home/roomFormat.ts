@@ -14,6 +14,23 @@ export function countLabel(n: number, one: string, many = `${one}s`): string {
 }
 
 /** Group a homepage updated_label into the Room latest day bands. */
+
+/** True when the URL looks like a real uploaded cover (not stock red-book / placeholder). */
+export function isRealCover(url: string | null | undefined): boolean {
+  const u = (url || "").trim().toLowerCase();
+  if (!u) return false;
+  const needles = [
+    "generic-book-placeholder",
+    "generic-book",
+    "book-placeholder",
+    "via.placeholder.com",
+    "placehold.co",
+    "placekitten.com",
+    "picsum.photos",
+  ];
+  return !needles.some((n) => u.includes(n));
+}
+
 export function updateDayBucket(label: string | undefined): "Today" | "Yesterday" | "Earlier" {
   const text = (label || "").trim().toLowerCase();
   if (!text) return "Earlier";

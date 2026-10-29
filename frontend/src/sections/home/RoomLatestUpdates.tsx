@@ -3,7 +3,7 @@ import { hwBootUrl } from "../../lib/siteHref";
 import type { CardDTO } from "../../types/card";
 import { usePhone } from "../../phone";
 import { RoomTitleCover } from "./RoomTitleCover";
-import { chapterDisplayName, decodeTitle, updateDayBucket } from "./roomFormat";
+import { chapterDisplayName, decodeTitle, isRealCover, updateDayBucket } from "./roomFormat";
 import { useRoomWall } from "./roomWallContext";
 
 /** Wall mid-row (r5-A / r7 lock): eight denser rows beside Hidden gems. */
@@ -141,7 +141,7 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
                   return (
                     <li key={`${mode}-${story.id}`} className="hw-room-latest__item">
                       <span className="hw-room-latest__thumb" aria-hidden="true">
-                        {story.cover ? (
+                        {isRealCover(story.cover) ? (
                           <img src={story.cover} alt="" width={45} height={68} />
                         ) : (
                           <RoomTitleCover title={story.title} genre={story.genre} />

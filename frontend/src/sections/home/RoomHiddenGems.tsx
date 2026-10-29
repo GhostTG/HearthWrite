@@ -11,7 +11,7 @@ import { ExploreRoomModal } from "../explore/room/ExploreRoomModal";
 import "../explore/room/explore-room.css";
 import { RoomFollowButton } from "./RoomFollowButton";
 import { RoomTitleCover } from "./RoomTitleCover";
-import { decodeTitle, formatCompact } from "./roomFormat";
+import { decodeTitle, formatCompact, isRealCover } from "./roomFormat";
 import { useRoomWall } from "./roomWallContext";
 
 type RoomHiddenGemsProps = {
@@ -35,9 +35,16 @@ function shortCap(title: string, max = 14): string {
   return `${t.slice(0, Math.max(1, max - 1))}\u2026`;
 }
 
-function ratingLabel(n: number | undefined): string {
-  if (!Number.isFinite(n) || (n ?? 0) <= 0) return "\u2014";
+function ratingLabel(n: number | undefined): string | null {
+  if (!Number.isFinite(n) || (n ?? 0) <= 0) return null;
   return (n as number).toFixed(1).replace(/\.0$/, "");
+}
+
+function GemCover({ story, width, height }: { story: CardDTO; width: number; height: number }) {
+  if (isRealCover(story.cover)) {
+    return <img src={story.cover} alt="" width={width} height={height} />;
+  }
+  return <RoomTitleCover title={story.title} genre={story.genre} />;
 }
 
 export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
@@ -169,7 +176,7 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
       <div className="hw-room-gems__s3">
         <div className="hw-room-gems__main" data-qa="featured">
           <div className="hw-room-gems__feat-cover">
-            {active?.cover ? (
+            {active && isRealCover(active.cover) ? (
               <StoryBook
                 className="hw-room-face hw-room-gems__face"
                 title={active.title}
@@ -227,10 +234,12 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
                 <b>{words != null && words > 0 ? formatCompact(words) : "\u2014"}</b>
                 <i>Words</i>
               </span>
-              <span>
-                <b>{ratingLabel(rating)}</b>
-                <i>Rating</i>
-              </span>
+              {ratingLabel(rating) ? (
+                <span>
+                  <b>{ratingLabel(rating)}</b>
+                  <i>Rating</i>
+                </span>
+              ) : null}
             </div>
             <div className="hw-room-gems__sacts">
               <a className="hw-room-read" href={readHref}>
@@ -264,11 +273,7 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
                   onClick={() => setActiveIndex(index)}
                 >
                   <span className="hw-room-gems__sg-book">
-                    {story.cover ? (
-                      <img src={story.cover} alt="" width={64} height={96} />
-                    ) : (
-                      <RoomTitleCover title={story.title} genre={story.genre} />
-                    )}
+                    <GemCover story={story} width={64} height={96} />
                     <span className="hw-exr__overlay hw-room-gems__sg-overlay">
                       <span className="hw-exr__acts">
                         <span
