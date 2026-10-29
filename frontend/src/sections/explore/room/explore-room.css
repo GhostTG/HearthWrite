@@ -2619,8 +2619,8 @@ html[data-hw-room="1"][data-hw-time="day"] .hw-exr__promo {
 }
 
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card {
-  /* Pure Day wall-b / page parchment — matches tan wall + Flatland paper value. */
-  --hw-exr-promo-face: var(--hw-room-page, var(--hw-room-wall-b));
+  /* Flatland parchment-tan: wall-b aged with near (not cream paper / page). */
+  --hw-exr-promo-face: color-mix(in srgb, var(--hw-room-wall-b) 80%, var(--hw-room-near));
   --hw-elevated: var(--hw-exr-promo-face);
   --hw-card: var(--hw-exr-promo-face);
   --hw-card-face: var(--hw-exr-promo-face);
@@ -2630,6 +2630,7 @@ html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
   filter: none;
   transform: none;
+  overflow: hidden;
 }
 
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card:hover,
@@ -2641,11 +2642,30 @@ html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card:focus-vis
 
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cover,
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cover--text {
+  position: relative;
   background-color: var(--hw-exr-promo-face);
   background-image: none;
   border-radius: inherit;
-  /* Soft age wash so the face isn't a flat sticky note */
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 14%, transparent);
+}
+
+/* Same left hinge shade as .hw-exr__cover so promos read as shelf covers. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cover::before,
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cover--text::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: clamp(0.45rem, 8%, 0.7rem);
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--hw-room-wood) 85%, transparent) 0%,
+    color-mix(in srgb, var(--hw-room-wood-hi) 45%, transparent) 42%,
+    color-mix(in srgb, var(--hw-room-wood-hi) 12%, transparent) 78%,
+    transparent 100%);
+  box-shadow: 2px 0 6px color-mix(in srgb, var(--hw-room-near) 12%, transparent);
 }
 
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__badge {
