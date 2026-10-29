@@ -2611,12 +2611,16 @@ html[data-hw-room="1"][data-hw-time="day"] :is(.hw-exr__glass, .hw-exr__pop, .hw
   --hw-pg-ghost: var(--hw-room-paper-ink2);
 }
 
-/* Day promo tiles: parchment-tan face (wall value, Flatland-adjacent), not cream
-   paper. Same drop-shadow / radius language as .hw-exr__book covers so they sit
-   in the row. Dark/dusk untouched. */
+/* Day promo tiles: Flatland-adjacent parchment-tan (wall-b / page), not cream
+   paper. Drop-shadow on the promo slot (same as .hw-exr__book) so depth is not
+   clipped by .hw-promo-card overflow. Dark/dusk untouched. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__promo {
+  filter: drop-shadow(0 10px 10px color-mix(in srgb, var(--hw-room-near) 60%, transparent));
+}
+
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card {
-  /* Wall parchment: bias to wall-b (page/tan) over bright --hw-room-paper. */
-  --hw-exr-promo-face: color-mix(in srgb, var(--hw-room-wall-b) 68%, var(--hw-room-wall-a));
+  /* Pure Day wall-b / page parchment — matches tan wall + Flatland paper value. */
+  --hw-exr-promo-face: var(--hw-room-page, var(--hw-room-wall-b));
   --hw-elevated: var(--hw-exr-promo-face);
   --hw-card: var(--hw-exr-promo-face);
   --hw-card-face: var(--hw-exr-promo-face);
@@ -2624,16 +2628,15 @@ html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card {
   border: 0;
   border-radius: 2px 3px 3px 2px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
-  filter: drop-shadow(0 10px 10px color-mix(in srgb, var(--hw-room-near) 60%, transparent));
+  filter: none;
   transform: none;
 }
 
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card:hover,
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card:focus-visible {
-  /* Match cover hover: no sticky-note lift; keep cover depth. */
   transform: none;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
-  filter: drop-shadow(0 10px 10px color-mix(in srgb, var(--hw-room-near) 60%, transparent));
+  filter: none;
 }
 
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cover,
@@ -2641,10 +2644,12 @@ html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cover--t
   background-color: var(--hw-exr-promo-face);
   background-image: none;
   border-radius: inherit;
+  /* Soft age wash so the face isn't a flat sticky note */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 12%, transparent);
 }
 
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__badge {
-  background: color-mix(in srgb, var(--hw-exr-promo-face) 88%, transparent);
+  background: color-mix(in srgb, var(--hw-exr-promo-face) 82%, var(--hw-room-near));
   border-color: color-mix(in srgb, var(--hw-room-near) 28%, transparent);
   color: var(--hw-room-paper-ink2);
 }
