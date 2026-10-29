@@ -59,7 +59,7 @@ function Looks() {
                 style={{ overflow: "hidden", minHeight: "16rem", padding: "var(--hw-space-md)" }}
               >
                 <div className="hw-pg-glow" aria-hidden="true" />
-                <Text variant="kicker">
+                <Text variant="label">
                   {collapsed ? `${pack} ${scheme} uses the dark scheme` : `${pack} ${scheme}`}
                 </Text>
                 <Text variant="display">{pack}</Text>
@@ -101,7 +101,7 @@ function OverrideProbe() {
       </h1>
       <div style={{ overflow: "hidden" }}>
         <Stage variant="room" glow palette={{ accent }}>
-          <Text variant="kicker">Override</Text>
+          <Text variant="label">Override</Text>
           <Text variant="display">Cover accent</Text>
           <SectionHead kicker="Section" title="Still one glow" meta="Inline channel" />
         </Stage>

@@ -68,7 +68,7 @@ html[data-hw-room="1"] .hw-pg-swatch[data-hw-theme="ember"][data-hw-scheme="ligh
   --hw-pg-line: rgba(var(--hw-pg-text-rgb), 0.16);
   --hw-pg-line-soft: rgba(var(--hw-pg-text-rgb), 0.09);
   --hw-pg-surf: rgba(var(--hw-pg-text-rgb), 0.035);
-  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.27), rgba(var(--hw-pg-tint-rgb), 0.09) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.09), transparent);
+  --hw-pg-glow: none;
   --hw-pg-focus: var(--hw-pg-accent);
 }
 
@@ -87,7 +87,7 @@ html[data-hw-room="1"] .hw-pg-swatch[data-hw-theme="ember"][data-hw-scheme="dark
   --hw-pg-line: rgba(var(--hw-pg-text-rgb), 0.12);
   --hw-pg-line-soft: rgba(var(--hw-pg-text-rgb), 0.07);
   --hw-pg-surf: rgba(var(--hw-pg-text-rgb), 0.035);
-  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.42), rgba(var(--hw-pg-tint-rgb), 0.14) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.2), transparent);
+  --hw-pg-glow: none;
   --hw-pg-focus: var(--hw-pg-accent);
 }
 
@@ -104,7 +104,7 @@ html[data-hw-room="1"] .hw-pg-swatch[data-hw-theme="cinder"][data-hw-scheme="dar
   --hw-pg-line: rgba(var(--hw-pg-text-rgb), 0.12);
   --hw-pg-line-soft: rgba(var(--hw-pg-text-rgb), 0.07);
   --hw-pg-surf: rgba(var(--hw-pg-text-rgb), 0.035);
-  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.32), rgba(var(--hw-pg-tint-rgb), 0.1) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.1), transparent);
+  --hw-pg-glow: none;
   --hw-pg-focus: var(--hw-pg-accent);
 }
 
@@ -121,7 +121,7 @@ html[data-hw-room="1"] .hw-pg-swatch[data-hw-theme="midnight"][data-hw-scheme="d
   --hw-pg-line: rgba(var(--hw-pg-text-rgb), 0.12);
   --hw-pg-line-soft: rgba(var(--hw-pg-text-rgb), 0.07);
   --hw-pg-surf: rgba(var(--hw-pg-text-rgb), 0.035);
-  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.32), rgba(var(--hw-pg-tint-rgb), 0.1) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.1), transparent);
+  --hw-pg-glow: none;
   --hw-pg-focus: var(--hw-pg-accent);
 }
 
@@ -138,6 +138,6 @@ html[data-hw-room="1"] .hw-pg-swatch[data-hw-theme="parchment"][data-hw-scheme="
   --hw-pg-line: rgba(var(--hw-pg-text-rgb), 0.12);
   --hw-pg-line-soft: rgba(var(--hw-pg-text-rgb), 0.07);
   --hw-pg-surf: rgba(var(--hw-pg-text-rgb), 0.035);
-  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.32), rgba(var(--hw-pg-tint-rgb), 0.1) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.1), transparent);
+  --hw-pg-glow: none;
   --hw-pg-focus: var(--hw-pg-accent);
 }

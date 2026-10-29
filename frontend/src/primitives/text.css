@@ -60,11 +60,9 @@ html[data-hw-room="1"] .hw-text--subtitle {
   color: var(--hw-pg-text);
 }
 
+/* Retired: Text variant=kicker removed (Slice 1 AI-feel). */
 html[data-hw-room="1"] .hw-text--kicker {
-  font-family: var(--hw-pg-font-ui);
-  font-size: var(--hw-pg-type-kicker);
-  font-weight: 600;
-  letter-spacing: var(--hw-pg-tracking-kicker);
-  text-transform: uppercase;
-  color: var(--hw-pg-faint);
+  /* no-op: do not style eyebrows */
+  all: unset;
+  display: none !important;
 }

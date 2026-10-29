@@ -3,12 +3,11 @@ import type { TypeVariant } from "../tokens/tokens";
 import "../../../wp-content/themes/kadence-child/CSS/HearthWriteRoom.css";
 import "./text.css";
 
-export type RoomTypeVariant = "display" | "subtitle" | "kicker";
+export type RoomTypeVariant = "display" | "subtitle";
 
 const ROOM_TYPE_CLASS: Record<RoomTypeVariant, string> = {
   display: "hw-pg-type-display",
   subtitle: "hw-pg-type-title",
-  kicker: "hw-pg-type-label",
 };
 
 type TextProps = {
@@ -20,7 +19,7 @@ type TextProps = {
 };
 
 function isRoomVariant(variant: string): variant is RoomTypeVariant {
-  return variant === "display" || variant === "subtitle" || variant === "kicker";
+  return variant === "display" || variant === "subtitle";
 }
 
 export function Text({ variant = "body", as, className = "", id, children }: TextProps) {

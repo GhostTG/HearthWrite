@@ -285,6 +285,25 @@ function parseDiff(diffText) {
   return files.filter((file) => file.path && file.path !== "/dev/null");
 }
 
+
+/** Slice 1: Text variant="kicker" is retired — titles only. */
+function kickerFindings(files) {
+  const findings = [];
+  const re = /variant\s*=\s*\{\s*["']kicker["']\s*\}|variant\s*=\s*["']kicker["']/;
+  for (const file of files) {
+    if (file.binary) continue;
+    const path = file.path.replaceAll("\\", "/");
+    if (!path.startsWith("frontend/src/")) continue;
+    if (path.includes(".stories.")) continue; // stories may still mention for docs
+    for (const line of file.added) {
+      if (re.test(line)) {
+        findings.push({ path: file.path, line: line.trim().slice(0, 180) });
+      }
+    }
+  }
+  return findings;
+}
+
 function looksBinary(buf) {
   const sample = buf.subarray(0, 8000);
   return sample.includes(0);
@@ -526,6 +545,9 @@ async function main() {
 
   if (modes.guards) {
     const flagged = guardFindings(diff.files, readRepoFile);
+    const kickers = kickerFindings(diff.files);
+    if (kickers.length === 0) console.log("kicker: PASS");
+    else if (printFindings("kicker", kickers, (item) => `${item.path}: ${item.line}`)) failed = true;
     if (flagged.length === 0) console.log("guards: PASS (report only, nothing flagged)");
     else {
       console.log(`guards: REPORT ${flagged.length} legacy CSS file(s) changed without ${GUARD_MARKER}`);

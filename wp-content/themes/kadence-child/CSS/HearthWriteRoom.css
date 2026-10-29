@@ -52,31 +52,31 @@ html[data-hw-room="1"] .hw-pg-root[data-hw-scheme="dark"] {
 }
 
 html[data-hw-room="1"][data-hw-theme="ember"][data-hw-scheme="light"] .hw-pg-root {
-  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.27), rgba(var(--hw-pg-tint-rgb), 0.09) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.09), transparent);
+  --hw-pg-glow: none;
 }
 
 html[data-hw-room="1"][data-hw-theme="ember"][data-hw-scheme="dark"] .hw-pg-root {
-  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.42), rgba(var(--hw-pg-tint-rgb), 0.14) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.2), transparent);
+  --hw-pg-glow: none;
 }
 
 html[data-hw-room="1"][data-hw-theme="cinder"] .hw-pg-root,
 html[data-hw-room="1"][data-hw-theme="midnight"] .hw-pg-root,
 html[data-hw-room="1"][data-hw-theme="parchment"] .hw-pg-root {
-  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.32), rgba(var(--hw-pg-tint-rgb), 0.1) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.1), transparent);
+  --hw-pg-glow: none;
 }
 
 html[data-hw-room="1"] .hw-pg-root[data-hw-theme="ember"][data-hw-scheme="light"] {
-  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.27), rgba(var(--hw-pg-tint-rgb), 0.09) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.09), transparent);
+  --hw-pg-glow: none;
 }
 
 html[data-hw-room="1"] .hw-pg-root[data-hw-theme="ember"][data-hw-scheme="dark"] {
-  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.42), rgba(var(--hw-pg-tint-rgb), 0.14) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.2), transparent);
+  --hw-pg-glow: none;
 }
 
 html[data-hw-room="1"] .hw-pg-root[data-hw-theme="cinder"][data-hw-scheme],
 html[data-hw-room="1"] .hw-pg-root[data-hw-theme="midnight"][data-hw-scheme],
 html[data-hw-room="1"] .hw-pg-root[data-hw-theme="parchment"][data-hw-scheme] {
-  --hw-pg-glow: radial-gradient(48% 52% at 24% 30%, rgba(var(--hw-pg-tint-rgb), 0.32), rgba(var(--hw-pg-tint-rgb), 0.1) 55%, transparent), radial-gradient(40% 40% at 86% 4%, rgba(var(--hw-pg-tint-rgb), 0.1), transparent);
+  --hw-pg-glow: none;
 }
 
 html[data-hw-room="1"] .hw-pg-glow {

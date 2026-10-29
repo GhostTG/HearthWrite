@@ -255,12 +255,6 @@ export function ExploreRoom(props: ExploreRoomProps) {
     };
   }, [sortOpen]);
 
-  const surprise = () => {
-    const real = items.filter((row) => row.id > 0 && !row.card?.is_dummy && (row.card?.url || row.url));
-    if (!real.length) return;
-    const pick = real[Math.floor(Math.random() * real.length)];
-    window.location.href = pick.card?.url || pick.url;
-  };
 
   const sortValueLabel = catalogOn
     ? `${sortLabels[query.sortBy] || query.sortBy} ${query.sortDir === "asc" ? "↑" : "↓"}`
@@ -273,9 +267,6 @@ export function ExploreRoom(props: ExploreRoomProps) {
           <span className="hw-exr__hshade" aria-hidden="true" />
           <div className="hw-exr__greet">
             <h1 className="hw-exr__gt">Explore</h1>
-            <p className="hw-exr__gs">
-              Wander the shelves for your next <b>story</b>.
-            </p>
           </div>
           <form
             className="hw-exr__glass"
@@ -294,7 +285,7 @@ export function ExploreRoom(props: ExploreRoomProps) {
                 id={`${uid}-q`}
                 type="search"
                 value={searchValue}
-                placeholder="A title, an author, a feeling…"
+                placeholder="Search by title, tag or mood"
                 autoComplete="off"
                 onChange={(event) => onSearchChange(event.target.value)}
               />
@@ -317,9 +308,6 @@ export function ExploreRoom(props: ExploreRoomProps) {
                   {term}
                 </button>
               ))}
-              <button type="button" className="hw-room-chip" onClick={surprise}>
-                Surprise me
-              </button>
             </div>
           </form>
         </header>

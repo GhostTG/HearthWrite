@@ -343,9 +343,6 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
       <header className="hw-colr__hero">
         <div className="hw-colr__greet">
           <h1 className="hw-exr__gt">Collections</h1>
-          <p className="hw-exr__gs">
-            A few strong shelves, chosen from the <b>nightly</b> snapshot.
-          </p>
           <p className="hw-colr__gnote">
             <b>{countLabel(shelves.length, "shelf", "shelves")}</b> tonight
             <span aria-hidden="true"> · </span>refreshed every night

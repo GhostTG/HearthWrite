@@ -162,13 +162,13 @@ function RoomHearth({ cta }: CommunityCtaProps) {
         <span className="hw-room-hearth__ember hw-room-hearth__ember--c" />
       </div>
       <div className="hw-room-hearth__copy">
-        <h2 className="hw-room-hearth__title">{cta.title}</h2>
+        <h2 className="hw-room-hearth__title">Communities</h2>
         <div className="hw-room-hearth__acts">
-          <a className="hw-room-read" href={cta.action_url}>
-            {cta.action_label}
+          <a className="hw-room-read" href={cta.action_url || communities}>
+            Join a community
           </a>
           <a className="hw-room-read hw-room-read--ol" href={communities}>
-            Communities
+            Browse communities
           </a>
         </div>
       </div>

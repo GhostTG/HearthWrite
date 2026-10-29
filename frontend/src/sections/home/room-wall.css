@@ -166,7 +166,7 @@ html[data-hw-room="1"] .hw-room-wall__side::after {
   width: 10px;
   z-index: 4;
   background: linear-gradient(90deg, var(--hw-wall-0), var(--hw-wall-2) 45%, var(--hw-wall-1));
-  box-shadow: 0 0 18px color-mix(in srgb, var(--hw-room-near) 70%, transparent);
+  box-shadow: none; /* Slice1: scene lamp owns light */
 }
 
 html[data-hw-room="1"] .hw-room-wall__side--l::after { right: 0; }
