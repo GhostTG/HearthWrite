@@ -1413,8 +1413,14 @@ html[data-hw-room="1"] .hw-room-wall .hw-room-latest__end {
    so screen-blended pools don't wash the lighter wood out. Night/dusk unchanged. */
 html[data-hw-room="1"][data-hw-time="day"] .hw-room-wall {
   --hw-room-ink: var(--hw-room-paper);
+  --hw-room-ink2: color-mix(in srgb, var(--hw-room-paper) 86%, transparent);
+  --hw-room-ink3: color-mix(in srgb, var(--hw-room-paper) 72%, transparent);
+  --hw-pg-text: var(--hw-room-paper);
+  --hw-pg-muted: color-mix(in srgb, var(--hw-room-paper) 82%, transparent);
   --hw-pg-faint: color-mix(in srgb, var(--hw-room-paper) 74%, transparent);
   --hw-pg-ghost: color-mix(in srgb, var(--hw-room-paper) 52%, transparent);
+  --hw-pg-line: color-mix(in srgb, var(--hw-room-paper) 22%, transparent);
+  --hw-pg-line-soft: color-mix(in srgb, var(--hw-room-paper) 14%, transparent);
 }
 
 html[data-hw-room="1"] .hw-room-wall__pool,
@@ -2452,7 +2458,7 @@ html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__glass {
   }
 }
 
-/* home-middle-s3b: plight soft-wash + gems fill + latest even rows */
+/* home-middle-s3c: cozy Latest rows + Day-readable gems + soft wash */
 
 /* Latest: no brass plight bar — soft wash only (matches mockup lamp-strip). */
 html[data-hw-room="1"] .hw-home-slot--latest.hw-room-wall__cmp--none::before {
@@ -2465,7 +2471,12 @@ html[data-hw-room="1"] .hw-home-slot--latest .hw-room-wall__plight {
   display: none !important;
 }
 
-/* Dense Latest: 8 even rows flex-fill the column to gems baseline. */
+/*
+ * Dense Latest: 8 BIGGER cozy rows (not flex-crushed).
+ * Thumb ~34x50 with vertical gap; title / chapter / author on three lines;
+ * divider between rows; Read pill vertically centred. Row ~64px at 1920.
+ * If 8x64 grows past gems, the pair grows and gems main flex-fills.
+ */
 html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense {
   display: flex;
   flex-direction: column;
@@ -2473,55 +2484,125 @@ html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense {
   min-height: 0;
 }
 html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__list {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
+  display: block;
+  flex: 0 0 auto;
   min-height: 0;
-  padding-top: 6px;
+  padding-top: 8px;
+  margin: 0;
 }
 html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__list > div {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
+  display: block;
+  flex: none;
   min-height: 0;
 }
 html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__list ul {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-  height: 100%;
-  min-height: 0;
+  flex: none;
+  grid-template-columns: none;
   gap: 0;
+  margin: 0;
+  padding: 0 0 0 10px;
+  list-style: none;
+  height: auto;
+  min-height: calc(8 * 64px);
 }
 html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__item,
 html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__item:nth-child(n) {
-  flex: 1 1 0;
-  height: auto;
-  min-height: 56px;
-  max-height: none;
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+  height: 64px;
+  min-height: 64px;
+  max-height: 64px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--hw-pg-line-soft);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  align-content: center;
+}
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__item:last-child {
+  border-bottom: 0;
 }
 html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__thumb {
-  width: 42px;
-  height: 100%;
-  max-height: 64px;
-  aspect-ratio: 45 / 68;
+  width: 34px;
+  height: 50px;
+  max-height: 50px;
+  aspect-ratio: 34 / 50;
   align-self: center;
+  overflow: hidden;
+  border-radius: 2px;
+  box-shadow: 0 3px 5px color-mix(in srgb, var(--hw-room-near) 55%, transparent);
 }
 html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__thumb img,
 html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__thumb .hw-room-titlecover {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__copy {
+  min-width: 0;
+  padding-right: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__story {
+  font-family: var(--hw-pg-font-display);
+  font-size: clamp(0.95rem, 0.85vw, 1.06rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--hw-room-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__chapter {
+  font-family: var(--hw-pg-font-display);
+  font-style: italic;
+  font-size: clamp(0.82rem, 0.72vw, 0.92rem);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--hw-room-glow);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__meta {
+  margin-top: 1px;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hw-pg-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__item .hw-room-read {
+  position: static;
+  justify-self: end;
+  align-self: center;
+}
 
-/* Spotlight S3: featured fills main; ledge flush below — no dead band. */
+/* Spotlight S3: featured fills remaining height so ledge shares Latest baseline. */
 html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__s3 {
   justify-content: flex-start;
   gap: 0;
 }
 html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__main {
   flex: 1 1 auto;
-  grid-template-columns: minmax(175px, 210px) minmax(0, 1fr);
+  grid-template-columns: minmax(175px, 220px) minmax(0, 1fr);
   align-items: stretch;
   min-height: 0;
   padding: 4px 0 0;
@@ -2532,8 +2613,8 @@ html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__feat-cover {
   height: 100%;
   max-height: 100%;
   aspect-ratio: 2 / 3;
-  min-height: 280px;
-  max-width: 220px;
+  min-height: 300px;
+  max-width: 230px;
   align-self: stretch;
 }
 html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__scopy {
@@ -2546,12 +2627,22 @@ html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__scopy {
 html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sex {
   -webkit-line-clamp: 5;
   flex: 0 1 auto;
+  color: var(--hw-pg-muted, var(--hw-room-ink2));
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__smeta {
+  color: var(--hw-pg-muted, var(--hw-room-ink2));
 }
 html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sstats {
   display: flex;
   flex-wrap: nowrap;
   gap: 18px;
   align-items: flex-start;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sstats b {
+  color: var(--hw-room-ink);
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sstats i {
+  color: var(--hw-pg-faint);
 }
 html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__shelf {
   flex: none;
@@ -2563,12 +2654,40 @@ html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__face--empty .hw-r
   height: 100%;
 }
 
+/* Day: status pill + follow stay readable on walnut. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-room-gems--spotlight .hw-room-gems__status {
+  color: var(--hw-room-paper);
+  background: color-mix(in srgb, var(--hw-exr-status, var(--hw-room-glow)) 28%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-exr-status, var(--hw-room-glow)) 55%, transparent);
+}
+html[data-hw-room="1"][data-hw-time="day"] .hw-room-gems--spotlight .hw-room-gems__follow {
+  color: var(--hw-room-ink);
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+}
+
 @media (min-width: 721px) and (max-width: 1400px) {
+  html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__list ul {
+    min-height: calc(8 * 60px);
+  }
+  html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__item,
+  html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__item:nth-child(n) {
+    height: 60px;
+    min-height: 60px;
+    max-height: 60px;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  html[data-hw-room="1"] .hw-room-wall .hw-room-latest--dense .hw-room-latest__thumb {
+    width: 32px;
+    height: 46px;
+    max-height: 46px;
+    aspect-ratio: 32 / 46;
+  }
   html[data-hw-room="1"] .hw-room-wall .hw-room-gems--spotlight .hw-room-gems__main {
     grid-template-columns: minmax(150px, 180px) minmax(0, 1fr);
   }
   html[data-hw-room="1"] .hw-room-wall .hw-room-gems--spotlight .hw-room-gems__feat-cover {
-    min-height: 240px;
+    min-height: 260px;
     max-width: 180px;
   }
   html[data-hw-room="1"] .hw-room-wall .hw-room-gems--spotlight .hw-room-gems__sex {
