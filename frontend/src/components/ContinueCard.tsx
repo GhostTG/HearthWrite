@@ -2,6 +2,7 @@ import { Icon } from "../primitives/Icon";
 import { Text } from "../primitives/Text";
 import type { ContinueDTO } from "../types/home";
 import { roomUiEnabled } from "../lib/roomUi";
+import { chapterDisplayName } from "../sections/home/roomFormat";
 import { Vessel } from "../visual";
 import "./continue-card.css";
 import "./room-cards.css";
@@ -13,7 +14,7 @@ type ContinueCardProps = {
 
 export function ContinueCard({ item, lastReadLabel = "" }: ContinueCardProps) {
   const pct = Math.max(0, Math.min(100, item.progress));
-  const chapter = item.last_chapter || "Continue";
+  const chapter = chapterDisplayName(item.last_chapter) || item.last_chapter || "Continue";
   const className = `hw-continue-card${item.is_dummy ? " hw-continue-card--dummy" : ""}`;
   const body = (
     <>

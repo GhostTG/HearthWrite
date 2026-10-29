@@ -3,7 +3,7 @@ import { hwBootUrl } from "../../lib/siteHref";
 import type { CardDTO } from "../../types/card";
 import { usePhone } from "../../phone";
 import { RoomTitleCover } from "./RoomTitleCover";
-import { decodeTitle, updateDayBucket } from "./roomFormat";
+import { chapterDisplayName, decodeTitle, updateDayBucket } from "./roomFormat";
 import { useRoomWall } from "./roomWallContext";
 
 /* Wall: two columns of six paper slips beside the Gems window. */
@@ -145,9 +145,10 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
                       </span>
                       <span className="hw-room-latest__copy">
                         <span className="hw-room-latest__story">{decodeTitle(story.title)}</span>
-                        {story.last_chapter ? (
-                          <span className="hw-room-latest__chapter">{decodeTitle(story.last_chapter)}</span>
-                        ) : null}
+                        {(() => {
+                          const chapter = chapterDisplayName(decodeTitle(story.last_chapter || ""));
+                          return chapter ? <span className="hw-room-latest__chapter">{chapter}</span> : null;
+                        })()}
                         <span className="hw-room-latest__meta">
                           {story.author ? <span>{story.author}</span> : null}
                           {story.author && story.updated_label ? <b aria-hidden="true">·</b> : null}

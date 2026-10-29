@@ -121,7 +121,6 @@ function StoryCell({
   const blurb = card.excerpt ? decodeTitle(card.excerpt) : "";
   const statusBits = [
     rating > 0 ? `★ ${rating.toFixed(1)}` : "",
-    countLabel(card.readers || 0, "read"),
     card.updated_label ? `updated ${card.updated_label}` : "",
   ].filter(Boolean);
 
@@ -136,6 +135,31 @@ function StoryCell({
               <i>{rank}</i>
             </span>
           ) : null}
+          <div className="hw-exr__overlay">
+            {tags.length ? (
+              <div className="hw-exr__otags">
+                {tags.map((tag) => (
+                  <span key={tag} className="hw-exr__otag">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
+            <p className="hw-exr__ost">{statusBits.join(" · ") || shelfLabel}</p>
+            <div className="hw-exr__acts">
+              <button
+                type="button"
+                className="hw-room-read hw-exr__more"
+                onClick={(event) => onOpen(cardToExploreItem(card), event.currentTarget)}
+              >
+                View more
+                <span className="hw-room-sr">{` about ${title}`}</span>
+              </button>
+              <RoomFollowButton storyId={card.id} title={title} boot={boot} className="hw-exr__follow" variant="icon" />
+              <SaveButton card={card} bookmark={bookmark} xs />
+            </div>
+          </div>
         </div>
       </div>
       <h3 className="hw-exr__nm">
@@ -150,31 +174,6 @@ function StoryCell({
         ) : null}
         {countLabel(card.readers || 0, "read")}
       </p>
-      <div className="hw-exr__overlay">
-        {tags.length ? (
-          <div className="hw-exr__otags">
-            {tags.map((tag) => (
-              <span key={tag} className="hw-exr__otag">
-                {tag}
-              </span>
-            ))}
-          </div>
-        ) : null}
-        {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
-        <p className="hw-exr__ost">{statusBits.join(" · ") || shelfLabel}</p>
-        <div className="hw-exr__acts">
-          <button
-            type="button"
-            className="hw-room-read hw-exr__more"
-            onClick={(event) => onOpen(cardToExploreItem(card), event.currentTarget)}
-          >
-            View more
-            <span className="hw-room-sr">{` about ${title}`}</span>
-          </button>
-          <RoomFollowButton storyId={card.id} title={title} boot={boot} className="hw-exr__follow" />
-          <SaveButton card={card} bookmark={bookmark} xs />
-        </div>
-      </div>
     </div>
   );
 }

@@ -9,6 +9,8 @@ type RoomFollowButtonProps = {
   /** Where to post. Defaults to the Home boot (Explore passes its own). */
   boot?: { ajaxUrl: string; nonce: string; restUrl?: string; restNonce?: string };
   className?: string;
+  /** Compact SVG icon for small cover overlays. Keeps Follow wording in aria/title. */
+  variant?: "text" | "icon";
 };
 
 type ToggleBody = {
@@ -16,18 +18,48 @@ type ToggleBody = {
   data?: { active?: boolean };
 };
 
+function FollowIcon({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+      {on ? (
+        <path
+          fill="currentColor"
+          d="M6 3.5h9.2c.7 0 1.3.6 1.3 1.3V21l-5.9-3.2L4.7 21V4.8c0-.7.6-1.3 1.3-1.3Z"
+        />
+      ) : (
+        <path
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+          d="M6.2 4h8.6c.7 0 1.2.5 1.2 1.2V20l-5.5-3-5.5 3V5.2C5 4.5 5.5 4 6.2 4Z"
+        />
+      )}
+    </svg>
+  );
+}
+
 /** Existing follow toggle. Starts unpressed unless the caller already knows. */
-export function RoomFollowButton({ storyId, title, initial = false, boot, className = "" }: RoomFollowButtonProps) {
+export function RoomFollowButton({
+  storyId,
+  title,
+  initial = false,
+  boot,
+  className = "",
+  variant = "text",
+}: RoomFollowButtonProps) {
   const [on, setOn] = useState(initial);
   const [busy, setBusy] = useState(false);
   const label = on ? "Following" : "Follow";
+  const icon = variant === "icon";
 
   return (
     <button
       type="button"
-      className={`hw-room-follow${on ? " is-on" : ""}${className ? ` ${className}` : ""}`}
+      className={`hw-room-follow${on ? " is-on" : ""}${icon ? " hw-room-follow--icon" : ""}${className ? ` ${className}` : ""}`}
       aria-pressed={on}
       aria-label={`${label} ${title}`}
+      title={label}
       disabled={busy || storyId <= 0}
       onClick={() => {
         if (busy || storyId <= 0) return;
@@ -47,7 +79,7 @@ export function RoomFollowButton({ storyId, title, initial = false, boot, classN
           .finally(() => setBusy(false));
       }}
     >
-      {label}
+      {icon ? <FollowIcon on={on} /> : label}
     </button>
   );
 }

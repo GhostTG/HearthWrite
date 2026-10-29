@@ -126,15 +126,16 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
                       ["--hw-pop-dk" as string]: (0.08 + 0.34 * far).toFixed(3),
                     }}
                   >
-                    <StoryBook
-                      className="hw-room-face"
-                      title={story.title}
-                      url={story.url}
-                      cover={story.cover}
-                      ctaLabel="Open"
-                    />
-                    <span className="hw-room-popular__dim" aria-hidden="true" />
-                    <div className="hw-exr__overlay hw-room-popular__overlay">
+                    <div className="hw-room-popular__cover">
+                      <StoryBook
+                        className="hw-room-face"
+                        title={story.title}
+                        url={story.url}
+                        cover={story.cover}
+                        ctaLabel="Open"
+                      />
+                      <span className="hw-room-popular__dim" aria-hidden="true" />
+                      <div className="hw-exr__overlay hw-room-popular__overlay">
                       {(story.tags && story.tags.length ? story.tags : story.genres || []).length ? (
                         <div className="hw-exr__otags">
                           {(story.tags && story.tags.length ? story.tags : story.genres || [])
@@ -152,11 +153,7 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
                         <span className="hw-exr__ox" />
                       )}
                       <p className="hw-exr__ost">
-                        {[
-                          story.genre || "",
-                          story.rating > 0 ? `${story.rating.toFixed(1)}` : "",
-                          countLabel(story.readers, "read"),
-                        ]
+                        {[story.genre || "", story.rating > 0 ? story.rating.toFixed(1) : ""]
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
@@ -171,7 +168,13 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
                           View more
                           <span className="hw-room-sr">{` about ${decodeTitle(story.title)}`}</span>
                         </button>
-                        <RoomFollowButton storyId={story.id} title={story.title} className="hw-exr__follow" />
+                        <RoomFollowButton
+                          storyId={story.id}
+                          title={story.title}
+                          className="hw-exr__follow"
+                          variant="icon"
+                        />
+                        </div>
                       </div>
                     </div>
                   </div>

@@ -1,6 +1,7 @@
 import type { ContinueDTO } from "../types/home";
 import type { CardDTO } from "../types/card";
 import { roomUiEnabled } from "../lib/roomUi";
+import { chapterDisplayName } from "../sections/home/roomFormat";
 import { Vessel } from "../visual";
 import "./story-book.css";
 import "./room-cards.css";
@@ -121,7 +122,7 @@ export function StoryBookFromContinue({
   lastReadLabel?: string;
 }) {
   const pct = Math.max(0, Math.min(100, item.progress));
-  const chapter = item.last_chapter || "Continue";
+  const chapter = chapterDisplayName(item.last_chapter) || item.last_chapter || "Continue";
   const subtitle = [chapter, `${pct}%`, lastReadLabel].filter(Boolean).join(" · ");
   return (
     <StoryBook

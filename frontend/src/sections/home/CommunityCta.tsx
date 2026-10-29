@@ -78,7 +78,7 @@ function RoomHearth({ cta }: CommunityCtaProps) {
   return (
     <section data-hw-section="home.cta" className="hw-room-hearth">
       <div className="hw-room-hearth__fire" aria-hidden="true">
-        <svg viewBox="0 0 440 340">
+        <svg viewBox="0 -22 440 362" overflow="visible">
           <defs>
             <linearGradient id={stone} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="color-mix(in srgb, var(--hw-room-stone-edge) 62%, var(--hw-room-wood))" />

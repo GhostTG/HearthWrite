@@ -1,9 +1,9 @@
-import type { MouseEvent } from "react";
 import { StoryBook } from "../../../components/StoryBook";
 import { hwBootUrl } from "../../../lib/siteHref";
 import { usePhone } from "../../../phone";
 import type { ContinueDTO, PromptDTO, ReadingRitualDTO } from "../../../types/home";
 import { bindHomeRoomHero, type HomeRoomHeroProps } from "./homeRoomRegistry";
+import { chapterDisplayName } from "../roomFormat";
 import "./home-room.css";
 
 const { RoomScene } = await import("../../../visual/room/RoomScene");
@@ -226,11 +226,6 @@ function DeskBook({ book }: { book: ContinueDTO }) {
     </div>
   );
 }
-function scrollToShelves(event: MouseEvent<HTMLButtonElement>) {
-  event.preventDefault();
-  const shelves = document.querySelector(".hw-home-popular");
-  if (shelves instanceof HTMLElement) shelves.scrollIntoView({ behavior: "smooth", block: "start" });
-}
 
 function PromptNote({
   prompt,
@@ -325,7 +320,7 @@ function DeskPlaque({ book }: { book: ContinueDTO }) {
       <div className="hw-home-room__plaque-copy">
         <p className="hw-home-room__kicker">On the desk</p>
         <h2 className="hw-home-room__plaque-title">{book.title}</h2>
-        {book.last_chapter ? <p className="hw-home-room__plaque-chapter">{book.last_chapter}</p> : null}
+        {(() => { const chapter = chapterDisplayName(book.last_chapter); return chapter ? <p className="hw-home-room__plaque-chapter">{chapter}</p> : null; })()}
       </div>
       <div className="hw-home-room__plaque-progress">
         <span
@@ -389,12 +384,6 @@ export function HomeRoomHero({
             {phone ? null : <PromptNote prompt={prompt} />}
             <StreakCard days={days} marks={marks} label={streakLabel} />
             {phone || !book ? null : <DeskPlaque book={book} />}
-            {phone ? null : (
-              <button type="button" className="hw-home-room__shelves" onClick={scrollToShelves}>
-                <span className="hw-home-room__shelves-mark" aria-hidden="true" />
-                The shelves
-              </button>
-            )}
         </div>
       </div>
       {phone && book ? <DeskPlaque book={book} /> : null}

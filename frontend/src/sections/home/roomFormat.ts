@@ -37,3 +37,41 @@ export function decodeTitle(title: string): string {
   el.innerHTML = title;
   return el.value;
 }
+
+/** Strip official chapter numbering; keep the chapter name only. */
+export function chapterDisplayName(
+  raw: string | undefined | null,
+  fallbackNumber?: number | string | null,
+): string {
+  const decoded = (raw || "").replace(/ /g, " ").trim();
+  if (!decoded) {
+    if (fallbackNumber == null || fallbackNumber === "") return "";
+    const n = String(fallbackNumber).trim();
+    return n ? "Chapter " + n : "";
+  }
+
+  const inferredMatch = decoded.match(/^(?:(?:chapter|ch\.?)\s*)?([0-9]+|[ivxlcdm]+)\b/i);
+  const inferred =
+    fallbackNumber != null && fallbackNumber !== ""
+      ? String(fallbackNumber).trim()
+      : inferredMatch
+        ? inferredMatch[1]
+        : "";
+
+  let name = decoded
+    .replace(/^(?:chapter|ch\.?)\s*(?:[0-9]+|[ivxlcdm]+)\s*(?:[:.\-–—]\s*)?/i, "")
+    .replace(/^(?:[ivxlcdm]+|[0-9]+)\s*(?:[:.\-–—]\s*)+/i, "")
+    .replace(/^(?:[ivxlcdm]+|[0-9]+)$/i, "")
+    .replace(/^[\s:.\-–—]+/, "")
+    .trim();
+
+  if (!name) return inferred ? "Chapter " + inferred : "";
+  return name;
+}
+
+/** Drop a leading lone Roman-numeral / number line from chapter prose. */
+export function stripLeadingNumeralLine(text: string): string {
+  if (!text) return text;
+  return text.replace(/^(?:[ivxlcdm]+|[0-9]+)\s*(?:\r?\n)+/i, "").trimStart();
+}
+

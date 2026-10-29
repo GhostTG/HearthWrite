@@ -5,7 +5,7 @@ import { storyStatusKey } from "../../../lib/storyStatus";
 import type { ExploreItem, ExplorePreview } from "../../../types/explore";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { RoomTitleCover } from "../../home/RoomTitleCover";
-import { decodeTitle, formatCompact } from "../../home/roomFormat";
+import { chapterDisplayName, decodeTitle, formatCompact, stripLeadingNumeralLine } from "../../home/roomFormat";
 
 export type RoomStoryModalBoot = {
   ajaxUrl: string;
@@ -198,18 +198,30 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
       key: "ch",
       node: (
         <>
-          <b>{formatCompact(chapters)}</b> {chapters === 1 ? "chapter" : "chapters"}
+          <b>{formatCompact(chapters)}</b>
+          <span className="hw-exr-modal__unit">{chapters === 1 ? "chapter" : "chapters"}</span>
         </>
       ),
     });
   }
-  if (words > 0) stats.push({ key: "words", node: <><b>{formatCompact(words)}</b> words</> });
+  if (words > 0) {
+    stats.push({
+      key: "words",
+      node: (
+        <>
+          <b>{formatCompact(words)}</b>
+          <span className="hw-exr-modal__unit">words</span>
+        </>
+      ),
+    });
+  }
   if (followers > 0) {
     stats.push({
       key: "followers",
       node: (
         <>
-          <b>{formatCompact(followers)}</b> {followers === 1 ? "follower" : "followers"}
+          <b>{formatCompact(followers)}</b>
+          <span className="hw-exr-modal__unit">{followers === 1 ? "follower" : "followers"}</span>
         </>
       ),
     });
@@ -219,12 +231,23 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
       key: "reads",
       node: (
         <>
-          <b>{formatCompact(reads)}</b> {reads === 1 ? "read" : "reads"}
+          <b>{formatCompact(reads)}</b>
+          <span className="hw-exr-modal__unit">{reads === 1 ? "read" : "reads"}</span>
         </>
       ),
     });
   }
-  if (readLabel) stats.push({ key: "time", node: <><b>{readLabel}</b> read</> });
+  if (readLabel) {
+    stats.push({
+      key: "time",
+      node: (
+        <>
+          <b>{readLabel}</b>
+          <span className="hw-exr-modal__unit">read</span>
+        </>
+      ),
+    });
+  }
 
   return createPortal(
     <div className="hw-exr-modal">
@@ -287,15 +310,18 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
                 ))}
               </p>
             ) : null}
-            {chapter ? (
-              <div className="hw-exr-modal__excerpt">
-                <p className="hw-exr-modal__ch">{chapter.label}</p>
-                {chapter.title ? <p className="hw-exr-modal__cht">{decodeTitle(chapter.title)}</p> : null}
-                <div className="hw-exr-modal__prose">
-                  <p>{chapter.text}</p>
+            {chapter ? (() => {
+              const chapterName = chapterDisplayName(chapter.title || chapter.label);
+              const prose = stripLeadingNumeralLine(chapter.text);
+              return (
+                <div className="hw-exr-modal__excerpt">
+                  {chapterName ? <p className="hw-exr-modal__ch">{chapterName}</p> : null}
+                  <div className="hw-exr-modal__prose">
+                    <p>{prose}</p>
+                  </div>
                 </div>
-              </div>
-            ) : null}
+              );
+            })() : null}
           </div>
           <div className="hw-exr-modal__foot">
             <a className="hw-exr-modal__go" href={continueUrl}>

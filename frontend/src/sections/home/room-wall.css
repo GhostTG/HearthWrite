@@ -1821,3 +1821,73 @@ html[data-hw-room="1"] .hw-room-ledge__count {
 html[data-hw-room="1"] .hw-room-ledge__foot {
   display: none;
 }
+
+/* fix1028b: Story shelf pager above books; soft cast light (no hard box) */
+html[data-hw-room="1"] .hw-room-wall .hw-room-ledge {
+  padding-top: 10px;
+  overflow: visible;
+}
+
+html[data-hw-room="1"] .hw-room-ledge__pager {
+  position: relative;
+  top: auto;
+  right: auto;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 0 2px;
+  box-sizing: border-box;
+}
+
+html[data-hw-room="1"] .hw-room-ledge__head .hw-room-ledge__tools {
+  margin-right: 0;
+}
+
+html[data-hw-room="1"] .hw-room-ledge__arrows {
+  display: inline-flex;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+}
+
+html[data-hw-room="1"] .hw-room-ledge__count {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+html[data-hw-room="1"] .hw-room-ledge__glow {
+  left: 8%;
+  right: 8%;
+  bottom: 48px;
+  height: 110px;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 70% 80% at 50% 100%, color-mix(in srgb, var(--hw-wall-lamp) 28%, transparent), color-mix(in srgb, var(--hw-wall-lamp) 10%, transparent) 42%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 85% at 50% 100%, #000 0%, #000 55%, transparent 78%);
+  mask-image: radial-gradient(ellipse 70% 85% at 50% 100%, #000 0%, #000 55%, transparent 78%);
+  mix-blend-mode: screen;
+}
+
+html[data-hw-room="1"] .hw-room-wall__plight::after {
+  clip-path: none;
+  left: -8%;
+  right: -8%;
+  width: auto;
+  height: 240px;
+  border-radius: 0 0 50% 50%;
+  background:
+    radial-gradient(ellipse 55% 90% at 50% 0%, color-mix(in srgb, var(--hw-wall-lamp) 26%, transparent), color-mix(in srgb, var(--hw-wall-lamp) 8%, transparent) 48%, transparent 76%);
+  -webkit-mask-image: radial-gradient(ellipse 60% 95% at 50% 0%, #000 0%, #000 50%, transparent 78%);
+  mask-image: radial-gradient(ellipse 60% 95% at 50% 0%, #000 0%, #000 50%, transparent 78%);
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-room-wall :is(.hw-room-classics__head, .hw-room-ledge__head) .hw-room-sub {
+  display: none;
+}
+
+html[data-hw-room="1"] .hw-home-room__shelves {
+  display: none !important;
+}

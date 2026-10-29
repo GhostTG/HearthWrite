@@ -363,7 +363,6 @@ function StorySpineShelfDesk({ restSpine, restNonce }: StorySpineShelfProps) {
               <h2 id={titleId} className="hw-room-title">
                 Story shelf
               </h2>
-              <p className="hw-room-sub">{sortLine}</p>
             </div>
             <div className="hw-room-ledge__tools">
               <div className="hw-room-ledge__sorts" role="group" aria-label="Sort spines">

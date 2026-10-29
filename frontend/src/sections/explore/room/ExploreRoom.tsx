@@ -161,6 +161,30 @@ function StoryCell({
               <i data-wide={rank >= 10 ? "" : undefined}>{rank}</i>
             </span>
           ) : null}
+          <div className="hw-exr__overlay">
+            {tags.length ? (
+              <div className="hw-exr__otags">
+                {tags.map((tag) => (
+                  <span key={tag} className="hw-exr__otag">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
+            <p className="hw-exr__ost">
+              {overlayBits(rating, chapters, words, status)}
+            </p>
+            <div className="hw-exr__acts">
+              <button type="button" className="hw-room-read hw-exr__more" onClick={(event) => onOpen(event.currentTarget)}>
+                View more
+                <span className="hw-room-sr">{` about ${title}`}</span>
+              </button>
+              {item.id > 0 ? (
+                <RoomFollowButton storyId={item.id} title={title} boot={boot} className="hw-exr__follow" variant="icon" />
+              ) : null}
+            </div>
+          </div>
         </div>
       </div>
       <h3 className="hw-exr__nm">
@@ -175,28 +199,6 @@ function StoryCell({
         ) : null}
         {countLabel(reads, "read")}
       </p>
-      <div className="hw-exr__overlay">
-        {tags.length ? (
-          <div className="hw-exr__otags">
-            {tags.map((tag) => (
-              <span key={tag} className="hw-exr__otag">
-                {tag}
-              </span>
-            ))}
-          </div>
-        ) : null}
-        {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
-        <p className="hw-exr__ost">
-          {overlayBits(rating, chapters, words, status)}
-        </p>
-        <div className="hw-exr__acts">
-          <button type="button" className="hw-room-read hw-exr__more" onClick={(event) => onOpen(event.currentTarget)}>
-            View more
-            <span className="hw-room-sr">{` about ${title}`}</span>
-          </button>
-          {item.id > 0 ? <RoomFollowButton storyId={item.id} title={title} boot={boot} className="hw-exr__follow" /> : null}
-        </div>
-      </div>
     </div>
   );
 }

@@ -205,22 +205,20 @@ export function RoomStoryLedge({ items, onOpen }: RoomStoryLedgeProps) {
 
   return (
     <div className="hw-room-ledge" style={{ "--ledge-s": s.toFixed(3), "--ledge-h": `${sh.toFixed(1)}px` } as CSSProperties}>
-      <div className="hw-room-ledge__pager">
+      <div className="hw-room-ledge__glow" aria-hidden="true" />
+      <div className="hw-room-ledge__pager" aria-label="Story shelf pages">
+        <span className="hw-room-ledge__arrows">
+          <button type="button" aria-label="Previous shelf of stories" disabled={current === 0 || pages <= 1} onClick={() => setPage(current - 1)}>
+            ‹
+          </button>
+          <button type="button" aria-label="Next shelf of stories" disabled={current >= pages - 1 || pages <= 1} onClick={() => setPage(current + 1)}>
+            ›
+          </button>
+        </span>
         <span className="hw-room-ledge__count">
           {`${(start + shelf.count).toLocaleString()} of ${items.length.toLocaleString()}`}
         </span>
-        {pages > 1 ? (
-          <span className="hw-room-ledge__arrows">
-            <button type="button" aria-label="Previous shelf of stories" disabled={current === 0} onClick={() => setPage(current - 1)}>
-              ‹
-            </button>
-            <button type="button" aria-label="Next shelf of stories" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>
-              ›
-            </button>
-          </span>
-        ) : null}
       </div>
-      <div className="hw-room-ledge__glow" aria-hidden="true" />
       <div className="hw-room-ledge__host" ref={hostRef}>
         <div className="hw-room-ledge__row" role="list" aria-label="Published stories" style={{ left: offset, width: shelf.used }}>
           {shelf.placed.map((p) => {

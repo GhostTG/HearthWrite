@@ -814,3 +814,12 @@ html[data-hw-room="1"] .hw-home-room__prompt-excerpt {
   max-width: none;
   margin-top: 0.45rem;
 }
+
+/* fix1028b: no shelves scroll cue; Room footer replaces legacy layers */
+html[data-hw-room="1"] .hw-home-room__shelves {
+  display: none !important;
+}
+
+html[data-hw-room="1"] .hw-home-app--room .hw-home-admin-footer-slot {
+  display: none !important;
+}
