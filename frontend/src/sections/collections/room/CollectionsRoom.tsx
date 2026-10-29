@@ -53,10 +53,10 @@ export type CollectionsRoomProps = {
 
 const ROW = 8;
 
-const PERIODS: { id: CollectionsPeriod; label: string; title: string; note: string }[] = [
-  { id: "daily", label: "Daily", title: "Today", note: "most read today" },
-  { id: "weekly", label: "Weekly", title: "This week", note: "most read this week" },
-  { id: "all_time", label: "All Time", title: "All time", note: "most read of all time" },
+const PERIODS: { id: CollectionsPeriod; label: string; title: string }[] = [
+  { id: "daily", label: "Daily", title: "Today" },
+  { id: "weekly", label: "Weekly", title: "This week" },
+  { id: "all_time", label: "All Time", title: "All time" },
 ];
 
 function real(list: CardDTO[] | undefined): CardDTO[] {
@@ -343,10 +343,6 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
       <header className="hw-colr__hero">
         <div className="hw-colr__greet">
           <h1 className="hw-exr__gt">Collections</h1>
-          <p className="hw-colr__gnote">
-            <b>{countLabel(shelves.length, "shelf", "shelves")}</b> tonight
-            <span aria-hidden="true"> · </span>refreshed every night
-          </p>
         </div>
       </header>
 
@@ -437,7 +433,6 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
                       <Lectern />
                     </div>
                     <div className="hw-colr__bs">
-                      <p className="hw-exr__hk">Best story · {per.title.toLowerCase()}</p>
                       <h3 className="hw-colr__bt">
                         <a href={best.url}>{bestTitle}</a>
                       </h3>
@@ -477,7 +472,7 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
               <div className="hw-colr__ledger">
                 <div className="hw-colr__lhd">
                   <h3 className="hw-colr__lt">
-                    Popular<span className="hw-colr__ls">{per.note}</span>
+                    Popular
                   </h3>
                   <a className="hw-exr__viewall hw-exr__more" href={popularUrl}>
                     View all

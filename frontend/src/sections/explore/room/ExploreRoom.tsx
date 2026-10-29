@@ -276,9 +276,6 @@ export function ExploreRoom(props: ExploreRoomProps) {
               onSearchSubmit();
             }}
           >
-            <label className="hw-exr__hk" htmlFor={`${uid}-q`}>
-              Find a story
-            </label>
             <div className="hw-exr__sf">
               <SearchIcon />
               <input
@@ -286,6 +283,7 @@ export function ExploreRoom(props: ExploreRoomProps) {
                 type="search"
                 value={searchValue}
                 placeholder="Search by title, tag or mood"
+                aria-label="Search by title, tag or mood"
                 autoComplete="off"
                 onChange={(event) => onSearchChange(event.target.value)}
               />
@@ -294,7 +292,6 @@ export function ExploreRoom(props: ExploreRoomProps) {
               </button>
             </div>
             <div className="hw-exr__try">
-              <span className="hw-exr__trylab">Try</span>
               {TRY_TERMS.map((term) => (
                 <button
                   key={term}
@@ -403,8 +400,7 @@ export function ExploreRoom(props: ExploreRoomProps) {
                   <Caret />
                 </button>
                 {sortOpen ? (
-                  <div className="hw-exr__pop" role="listbox" aria-label="Sort the stacks">
-                    <p className="hw-exr__hk hw-exr__pophk">Sort the stacks</p>
+                  <div className="hw-exr__pop" role="listbox" aria-label="Sort">
                     <ul className="hw-exr__sl">
                       <li>
                         <button
