@@ -55,13 +55,13 @@ export function decodeTitle(title: string): string {
   return el.value;
 }
 
-/** Decode; strip only trailing ellipses/punct at the END of the source (never touch mid-text). */
+/** Decode; strip trailing ellipses/punct at END only so CSS clamp does not read "Buchanan.…". */
 export function overlayBlurb(raw: string | null | undefined): string {
   let text = decodeTitle((raw || "").trim());
   if (!text) return "";
   text = text.replace(/\s+/g, " ").trim();
-  // Trailing only: ..., …, and leftover comma/punct before them
-  text = text.replace(/(?:[,;:\s]*\u2026|[,;:\s]*\.{2,}|[,;:\s]+)$/u, "").trim();
+  // Trailing only (incl. single period / !?): never touch mid-text.
+  text = text.replace(/(?:[,;:!\s]*\u2026|[,;:!\s]*\.{2,}|[,;:!?.\s]+)$/u, "").trim();
   return text;
 }
 
