@@ -11,7 +11,7 @@ import {
 } from "../../../types/explore";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { RoomTitleCover } from "../../home/RoomTitleCover";
-import { countLabel, decodeTitle } from "../../home/roomFormat";
+import { countLabel, decodeTitle, overlayBlurb } from "../../home/roomFormat";
 import { ExploreRoomFilters } from "./ExploreRoomFilters";
 import { ExploreRoomModal } from "./ExploreRoomModal";
 import { activeChips } from "./exploreRoomLabels";
@@ -122,7 +122,7 @@ function StoryCell({
   const rating = item.rating_weighted > 0 ? item.rating_weighted : card?.rating ?? 0;
   const reads = item.readers || card?.readers || 0;
   const tags = coverTags(item);
-  const blurb = card?.excerpt ? decodeTitle(card.excerpt) : "";
+  const blurb = card?.excerpt ? overlayBlurb(card.excerpt) : "";
   const status = item.status_label || "";
 
   return (

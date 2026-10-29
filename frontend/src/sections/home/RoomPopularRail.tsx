@@ -9,7 +9,7 @@ import type { ExploreItem } from "../../types/explore";
 import { ExploreRoomModal } from "../explore/room/ExploreRoomModal";
 import { RoomFollowButton } from "./RoomFollowButton";
 import { RoomLamp, RoomSconce } from "./RoomLamp";
-import { countLabel, decodeTitle } from "./roomFormat";
+import { countLabel, decodeTitle, overlayBlurb } from "./roomFormat";
 import { useRoomWall } from "./roomWallContext";
 import "../explore/room/explore-room.css";
 
@@ -137,8 +137,8 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
                       <span className="hw-room-popular__dim" aria-hidden="true" />
                       <div className="hw-exr__overlay hw-room-popular__overlay">
                       {story.genre ? <p className="hw-exr__ost">{story.genre}</p> : <span className="hw-exr__ost" />}
-                      {story.excerpt ? (
-                        <p className="hw-exr__ox">{decodeTitle(story.excerpt)}</p>
+                      {overlayBlurb(story.excerpt) ? (
+                        <p className="hw-exr__ox">{overlayBlurb(story.excerpt)}</p>
                       ) : (
                         <span className="hw-exr__ox" />
                       )}

@@ -55,6 +55,19 @@ export function decodeTitle(title: string): string {
   return el.value;
 }
 
+/** Decode + strip literal ellipses/trailing punct so overlays do not read ",...". */
+export function overlayBlurb(raw: string | null | undefined): string {
+  let text = decodeTitle((raw || "").trim());
+  if (!text) return "";
+  text = text
+    .replace(/\u2026/g, " ")
+    .replace(/\.{2,}/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/[\s.,;:!?]+$/u, "")
+    .trim();
+  return text;
+}
+
 /** Parse a Roman numeral string to an integer, or null if not Roman. */
 function romanToInt(raw: string): number | null {
   const s = raw.trim().toLowerCase();

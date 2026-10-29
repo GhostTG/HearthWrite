@@ -2884,3 +2884,16 @@ html[data-hw-room="1"] .hw-exr__overlay .hw-colr__save.hw-room-follow--icon {
   padding: 0;
   flex: 0 0 auto;
 }
+
+/* fix1028e-gems-scrim: darker full-cover overlay above the cover image */
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-book {
+  isolation: isolate;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-book > :not(.hw-room-gems__sg-overlay) {
+  position: relative;
+  z-index: 0;
+}
+html[data-hw-room="1"] .hw-room-gems--spotlight .hw-room-gems__sg-overlay.hw-exr__overlay {
+  z-index: 6 !important;
+  background: color-mix(in srgb, var(--hw-room-near) 94%, transparent) !important;
+}

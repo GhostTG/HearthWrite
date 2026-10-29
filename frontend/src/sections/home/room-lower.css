@@ -2471,3 +2471,49 @@ html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__ox {
 html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__more::after {
   content: none !important;
 }
+
+/* fix1028e-popular-scrim: solid full-cover scrim + reliable hover (cover or item) */
+html[data-hw-room="1"] .hw-room-popular__overlay.hw-exr__overlay {
+  background: color-mix(in srgb, var(--hw-room-near) 88%, transparent) !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 12;
+  transition:
+    opacity 0.18s ease,
+    visibility 0s linear 0.18s;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay.hw-exr__overlay::before {
+  background: color-mix(in srgb, var(--hw-room-near) 92%, transparent) !important;
+  opacity: 1 !important; /* scrim rides parent opacity */
+  z-index: 0;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay.hw-exr__overlay > * {
+  position: relative;
+  z-index: 1;
+}
+html[data-hw-room="1"] .hw-room-popular__item:is(:hover, :focus-within) .hw-room-popular__overlay.hw-exr__overlay,
+html[data-hw-room="1"] .hw-room-popular__cover:is(:hover, :focus-within) .hw-room-popular__overlay.hw-exr__overlay,
+html[data-hw-room="1"] .hw-room-popular__item:is(:hover, :focus-within) .hw-room-popular__overlay.hw-exr__overlay::before,
+html[data-hw-room="1"] .hw-room-popular__cover:is(:hover, :focus-within) .hw-room-popular__overlay.hw-exr__overlay::before {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto;
+  transition:
+    opacity 0.18s ease,
+    visibility 0s;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__ox {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.25;
+}
+html[data-hw-room="1"] .hw-room-popular__overlay .hw-exr__more {
+  min-height: 22px;
+  height: 22px;
+  white-space: nowrap;
+}

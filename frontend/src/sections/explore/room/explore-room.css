@@ -3160,3 +3160,24 @@ html[data-hw-room="1"] .hw-exr__body > .hw-exr__overlay {
   box-sizing: border-box;
   overflow: hidden;
 }
+
+/* fix1028e-explore-scrim: solid full-cover background + faster reveal */
+html[data-hw-room="1"] .hw-exr__overlay {
+  background: color-mix(in srgb, var(--hw-room-near) 88%, transparent);
+  transition:
+    opacity 0.18s ease,
+    visibility 0s linear 0.18s;
+}
+html[data-hw-room="1"] .hw-exr__overlay::before {
+  background: color-mix(in srgb, var(--hw-room-near) 92%, transparent);
+  opacity: 1; /* rides parent opacity */
+  transition: none;
+}
+html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay,
+html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay::before {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.18s ease,
+    visibility 0s;
+}

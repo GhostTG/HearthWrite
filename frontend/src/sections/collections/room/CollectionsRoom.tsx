@@ -19,7 +19,7 @@ import type {
 import { GENRE_EXPLORER_COPY } from "../../home/genreExplorerCopy";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { RoomTitleCover } from "../../home/RoomTitleCover";
-import { countLabel, decodeTitle, formatCompact } from "../../home/roomFormat";
+import { countLabel, decodeTitle, overlayBlurb, formatCompact } from "../../home/roomFormat";
 import "../../home/room-lower.css";
 import "../../explore/room/explore-room.css";
 import "./collections-room.css";
@@ -162,7 +162,7 @@ function StoryCell({
   const title = decodeTitle(card.title);
   const rating = card.rating || 0;
   const tags = (card.tags && card.tags.length ? card.tags : card.genres || []).slice(0, 3);
-  const blurb = card.excerpt ? decodeTitle(card.excerpt) : "";
+  const blurb = overlayBlurb(card.excerpt);
   const statusLine = (card.genre || tags[0] || shelfLabel || "").trim();
 
   return (
