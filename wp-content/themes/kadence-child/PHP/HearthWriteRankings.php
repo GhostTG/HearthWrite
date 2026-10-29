@@ -334,6 +334,9 @@ if (!function_exists('hw_rankings_build_rows')) {
             if ($cover === '') {
                 $thumb = get_the_post_thumbnail_url($sid, 'large');
                 $cover = is_string($thumb) ? trim($thumb) : '';
+                if ($cover !== '' && function_exists('hw_story_uploaded_cover_is_pg_auto') && hw_story_uploaded_cover_is_pg_auto($sid)) {
+                    $cover = '';
+                }
             }
             $card['cover'] = $cover;
             $card['has_cover'] = ($cover !== '');

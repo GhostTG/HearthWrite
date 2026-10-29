@@ -194,6 +194,11 @@ function hw_home_get_story_card_data($story_id) {
     $terms = get_the_terms($story_id, 'genre');
     $genre = (!empty($terms) && !is_wp_error($terms) && !empty($terms[0]->name)) ? (string) $terms[0]->name : 'Fantasy';
     $cover = get_the_post_thumbnail_url($story_id, 'large');
+    // Gutenberg auto geometric covers (white band + cyan/magenta triangles) look
+    // like platform noise on Room shelves - omit and use the cloth fallback.
+    if ($cover && function_exists('hw_story_uploaded_cover_is_pg_auto') && hw_story_uploaded_cover_is_pg_auto($story_id)) {
+        $cover = false;
+    }
     if (!$cover) {
         $legacy = 'https://via.placeholder.com/480x720?text=Hearthwrite';
         $cover = function_exists('hw_room_nocover_url')

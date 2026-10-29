@@ -1022,6 +1022,200 @@ function hw_cp_cli_palette_backfill(array $assoc): void {
 /**
  * Register cover hooks. No-op when WordPress hooks are absent (unit tests).
  */
+/**
+ * Project Gutenberg auto-generated geometric covers.
+ *
+ * Gutenberg ships many books with an illustrated cover named pg{N}-cover.jpg
+ * and a smaller set with an auto-generated white title band over a cyan /
+ * magenta / blue / green triangle field plus a "Project Gutenberg" label.
+ * Filename alone is too broad; we gate on the name, then confirm the colour
+ * signature. The boolean is cached on the attachment as `_hw_pg_auto_cover`
+ * (`1` / `0`) so Room card builders never re-sample on every request.
+ *
+ * Room surfaces (Explore, Collections, Home, Rankings, ...) omit these uploads
+ * and fall through to the muted typographic cloth cover. Deleting the meta
+ * re-enables the uploaded image. No thumbnail is cleared.
+ *
+ * @param string $basename Attachment file basename.
+ */
+function hw_attachment_pg_auto_cover_filename_gate(string $basename): bool {
+    return (bool) preg_match('/^pg\d+-cover\.(jpe?g|png|webp)$/i', $basename);
+}
+
+/**
+ * Colour-classify a local image file as a Gutenberg auto geometric cover.
+ *
+ * @return bool|null True / false when classifiable; null when the file cannot be read.
+ */
+function hw_attachment_classify_pg_auto_cover_file(string $file): ?bool {
+    if ($file === '' || !is_file($file) || !is_readable($file)) {
+        return null;
+    }
+    if (!function_exists('imagecreatefromstring')) {
+        return null;
+    }
+    $raw = @file_get_contents($file);
+    if ($raw === false || $raw === '') {
+        return null;
+    }
+    $img = @imagecreatefromstring($raw);
+    if (!$img) {
+        return null;
+    }
+    $w = imagesx($img);
+    $h = imagesy($img);
+    if ($w < 8 || $h < 8) {
+        imagedestroy($img);
+        return false;
+    }
+    $n = 0;
+    $geom = 0;
+    $top_n = 0;
+    $top_white = 0;
+    $bottom_n = 0;
+    $bottom_geom = 0;
+    $step_x = max(1, (int) ($w / 40));
+    $step_y = max(1, (int) ($h / 60));
+    for ($y = 0; $y < $h; $y += $step_y) {
+        for ($x = 0; $x < $w; $x += $step_x) {
+            $rgb = imagecolorat($img, $x, $y);
+            $r = ($rgb >> 16) & 255;
+            $g = ($rgb >> 8) & 255;
+            $b = $rgb & 255;
+            $n++;
+            $mx = max($r, $g, $b);
+            $mn = min($r, $g, $b);
+            $sat = $mx > 0 ? ($mx - $mn) / $mx : 0.0;
+            $is_white = ($r > 220 && $g > 220 && $b > 220);
+            // Gutenberg auto palette: cyan, vivid blue, magenta, or saturated green field.
+            $is_cyan = ($b > 140 && $g > 90 && $r < 130 && ($b + $g) > 2.0 * $r && $sat > 0.30);
+            $is_blue = ($b > 150 && $b > $r + 40 && $b > $g + 30 && $sat > 0.35 && $r < 120);
+            $is_magenta = ($r > 140 && $b > 90 && $g < 130 && ($r + $b) > 2.0 * $g && $sat > 0.30);
+            $is_green = ($g > 140 && $g > $r + 30 && $g > $b + 20 && $sat > 0.35 && $r < 140);
+            $is_geom = ($is_cyan || $is_blue || $is_magenta || $is_green);
+            if ($is_geom) {
+                $geom++;
+            }
+            if ($y < $h * 0.30) {
+                $top_n++;
+                if ($is_white) {
+                    $top_white++;
+                }
+            } else {
+                $bottom_n++;
+                if ($is_geom) {
+                    $bottom_geom++;
+                }
+            }
+        }
+    }
+    imagedestroy($img);
+    $top_white_r = $top_white / max(1, $top_n);
+    $bottom_geom_r = $bottom_geom / max(1, $bottom_n);
+    $geom_r = $geom / max(1, $n);
+    return ($top_white_r >= 0.40 && $bottom_geom_r >= 0.10 && $geom_r >= 0.08);
+}
+
+/**
+ * Whether an attachment is a Gutenberg auto-generated geometric cover.
+ */
+function hw_attachment_is_pg_auto_cover(int $attachment_id): bool {
+    $attachment_id = absint($attachment_id);
+    if ($attachment_id <= 0) {
+        return false;
+    }
+    if (function_exists('get_post_type') && get_post_type($attachment_id) !== 'attachment') {
+        return false;
+    }
+    $cached = function_exists('get_post_meta') ? get_post_meta($attachment_id, '_hw_pg_auto_cover', true) : '';
+    if ($cached === '1' || $cached === 1 || $cached === true) {
+        return true;
+    }
+    if ($cached === '0' || $cached === 0) {
+        return false;
+    }
+    $file = function_exists('get_attached_file') ? (string) get_attached_file($attachment_id) : '';
+    $url = function_exists('wp_get_attachment_url') ? (string) wp_get_attachment_url($attachment_id) : '';
+    $base = basename($file !== '' ? $file : $url);
+    if ($base === '' || !hw_attachment_pg_auto_cover_filename_gate($base)) {
+        if (function_exists('update_post_meta')) {
+            update_post_meta($attachment_id, '_hw_pg_auto_cover', '0');
+        }
+        return false;
+    }
+    $verdict = hw_attachment_classify_pg_auto_cover_file($file);
+    if ($verdict === null) {
+        // Undecidable (missing GD / unreadable): do not cache; treat as not-auto.
+        return false;
+    }
+    if (function_exists('update_post_meta')) {
+        update_post_meta($attachment_id, '_hw_pg_auto_cover', $verdict ? '1' : '0');
+    }
+    return $verdict;
+}
+
+/**
+ * Whether a story's featured image is a Gutenberg auto geometric cover.
+ */
+function hw_story_uploaded_cover_is_pg_auto(int $story_id): bool {
+    $story_id = absint($story_id);
+    if ($story_id <= 0 || !function_exists('get_post_thumbnail_id')) {
+        return false;
+    }
+    $thumb = (int) get_post_thumbnail_id($story_id);
+    return $thumb > 0 && hw_attachment_is_pg_auto_cover($thumb);
+}
+
+/**
+ * Stamp `_hw_pg_auto_cover` on every published story's featured image that
+ * matches the pg*-cover filename gate. Local/dev backfill; reversible by
+ * deleting the meta.
+ *
+ * @return array{scanned:int,auto:int,kept:int,ids:list<int>,titles:list<string>}
+ */
+function hw_pg_auto_cover_backfill(bool $execute = true): array {
+    $out = ['scanned' => 0, 'auto' => 0, 'kept' => 0, 'ids' => [], 'titles' => []];
+    if (!function_exists('get_posts')) {
+        return $out;
+    }
+    $stories = get_posts([
+        'post_type' => 'story',
+        'post_status' => 'publish',
+        'numberposts' => -1,
+        'orderby' => 'title',
+        'order' => 'ASC',
+        'fields' => 'ids',
+    ]);
+    foreach ($stories as $story_id) {
+        $story_id = (int) $story_id;
+        $thumb = (int) get_post_thumbnail_id($story_id);
+        if ($thumb <= 0) {
+            continue;
+        }
+        $file = (string) get_attached_file($thumb);
+        $url = (string) wp_get_attachment_url($thumb);
+        $base = basename($file !== '' ? $file : $url);
+        if (!hw_attachment_pg_auto_cover_filename_gate($base)) {
+            continue;
+        }
+        $out['scanned']++;
+        // Drop stale cache so classification re-runs.
+        if ($execute) {
+            delete_post_meta($thumb, '_hw_pg_auto_cover');
+        }
+        $is_auto = hw_attachment_is_pg_auto_cover($thumb);
+        if ($is_auto) {
+            $out['auto']++;
+            $out['ids'][] = $story_id;
+            $out['titles'][] = html_entity_decode(get_the_title($story_id), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        } else {
+            $out['kept']++;
+        }
+    }
+    return $out;
+}
+
+
 function hw_cover_palette_register_hooks(): void {
     if (function_exists('add_action')) {
         add_action('added_post_meta', 'hw_cp_on_cover_meta_changed', 10, 4);

@@ -1076,6 +1076,10 @@ function hw_pd_attach_cover($story_id, $gutenberg_id, $title) {
         return 0;
     }
     set_post_thumbnail((int) $story_id, (int) $attach_id);
+    // Stamp _hw_pg_auto_cover so Room shelves can omit Gutenberg geometric autos.
+    if (function_exists('hw_attachment_is_pg_auto_cover')) {
+        hw_attachment_is_pg_auto_cover((int) $attach_id);
+    }
     return (int) $attach_id;
 }
 
