@@ -52,7 +52,7 @@ export function PromoCard({ promo, className = "" }: PromoCardProps) {
       <Text variant="title" as="span" className="hw-promo-card__title">
         {promo.title}
       </Text>
-      {promo.excerpt ? (
+      {!isTextPromo && promo.excerpt ? (
         <Text variant="meta" as="span" className="hw-promo-card__excerpt">
           {promo.excerpt}
         </Text>
@@ -90,10 +90,7 @@ export function PromoCard({ promo, className = "" }: PromoCardProps) {
           />
         ) : null}
         {isTextPromo ? (
-          <>
-            {badge}
-            <span className="hw-promo-card__body hw-promo-card__body--stage">{body}</span>
-          </>
+          <span className="hw-promo-card__body hw-promo-card__body--stage">{body}</span>
         ) : null}
       </span>
       {!isTextPromo ? <span className="hw-promo-card__body">{body}</span> : null}

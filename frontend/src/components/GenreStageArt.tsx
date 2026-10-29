@@ -86,10 +86,12 @@ function Finish({ p, ink = "#070404", lift = 1, grain = true }: { p: string; ink
 
 /** Soft radial glow stop pair (centre colour fading to nothing). */
 function Glow({ id, c, o = 1, cx = "50%", cy = "50%" }: { id: string; c: string; o?: number; cx?: string; cy?: string }) {
+  /* Slice 2: Pulse tiles read flatter — halve glow strength. */
+  const soft = Math.round(o * 48) / 100;
   return (
     <radialGradient id={id} cx={cx} cy={cy} r="50%">
-      <stop offset="0" stopColor={c} stopOpacity={o} />
-      <stop offset="0.35" stopColor={c} stopOpacity={Math.round(o * 35) / 100} />
+      <stop offset="0" stopColor={c} stopOpacity={soft} />
+      <stop offset="0.35" stopColor={c} stopOpacity={Math.round(soft * 28) / 100} />
       <stop offset="1" stopColor={c} stopOpacity="0" />
     </radialGradient>
   );

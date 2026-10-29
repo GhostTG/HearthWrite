@@ -501,7 +501,8 @@ export function ExploreRoom(props: ExploreRoomProps) {
                 const item = entry.item;
                 /* Preview filler is not a story: the room grid shows real shelves only. */
                 if (item.card?.is_dummy || item.id <= 0) return null;
-                const rank = item.rank > 0 ? item.rank : (page - 1) * perPage + (organicOrder.get(item.id) ?? 0);
+                /* Slice 2: ribbons only for meaningful API rank (Trending top 10). */
+                const rank = item.rank > 0 && item.rank <= 10 ? item.rank : 0;
                 return (
                   <StoryCell
                     key={item.id}

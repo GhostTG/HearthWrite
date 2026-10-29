@@ -101,7 +101,7 @@ def block(time,pack):
     V['ember_dot']=V['flame'][4]; V['paper_ink']='#2a1608'; V['paper_ink2']='#5a3a22'; V['paper_acc']='#9a4220'; V['paper_cta']='#8a3416'
     # page-level
     if time=='day':
-        V.update(ink='#2a1608',ink2='#4a2e18',ink3='#412a14',accent='#74390b',accent_ink='#fff6e8',cta='#8f5410',page=V['wall_b'])
+        V.update(ink='#2a1608',ink2='#4a2e18',ink3='#412a14',accent='#74390b',accent_ink='#fff6e8',cta='#8f4027',page=V['wall_b'])
         if pack!='ember': pass   # packs are always dark scheme; day is only requested with ember
     else:
         if pack=='ember':

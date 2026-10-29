@@ -8,6 +8,7 @@
  */
 
 html[data-hw-room="1"] {
+  --hw-pg-accent-fill: var(--hw-pg-accent);
   --hw-pg-font-display: var(--hw-font-heading-room);
   --hw-pg-font-body: var(--hw-font-body);
   --hw-pg-font-ui: var(--hw-font-ui);
@@ -54,12 +55,14 @@ html[data-hw-room="1"][data-hw-fx="off"] {
   }
 }
 
-/* Ember Day fill is origin/main --hw-accent. Ink is white, matching the nav Write rule. */
+/* Ember Day: accent-ink #8f4027 for text/links/small UI; accent-fill #b85c3a for
+   large fills/buttons. Dropped legacy #8f5410. --hw-pg-accent is the ink role. */
 html[data-hw-room="1"][data-hw-theme="ember"][data-hw-scheme="light"],
 html[data-hw-room="1"] .hw-pg-swatch[data-hw-theme="ember"][data-hw-scheme="light"] {
   --hw-pg-bg: #f6f0e2; --hw-pg-bg-rgb: 246, 240, 226;
   --hw-pg-tint: #ffcf7a; --hw-pg-tint-rgb: 255, 207, 122;
-  --hw-pg-accent: #b85c3a; --hw-pg-accent-rgb: 184, 92, 58;
+  --hw-pg-accent: #8f4027; --hw-pg-accent-rgb: 143, 64, 39;
+  --hw-pg-accent-fill: #b85c3a;
   --hw-pg-on-accent: #ffffff; --hw-pg-on-accent-rgb: 255, 255, 255;
   --hw-pg-text: #1a2a2b; --hw-pg-text-rgb: 26, 42, 43;
   --hw-pg-muted: rgba(var(--hw-pg-text-rgb), 0.8);
@@ -108,6 +111,8 @@ html[data-hw-room="1"] .hw-pg-swatch[data-hw-theme="cinder"][data-hw-scheme="dar
   --hw-pg-focus: var(--hw-pg-accent);
 }
 
+/* NOTE (Slice 2): Midnight --hw-pg-accent #6b9fef reads as SaaS blue on chrome;
+   keep for now, retune in a Midnight pack pass if Tre wants a cooler slate. */
 html[data-hw-room="1"][data-hw-theme="midnight"][data-hw-scheme="dark"],
 html[data-hw-room="1"] .hw-pg-swatch[data-hw-theme="midnight"][data-hw-scheme="dark"] {
   --hw-pg-bg: #0c111f; --hw-pg-bg-rgb: 12, 17, 31;

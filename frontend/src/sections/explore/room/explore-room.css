@@ -471,7 +471,7 @@ html[data-hw-room="1"] .hw-exr__wchip {
   gap: 0.22rem;
   padding: 0.32rem 0.4rem;
   border: 0;
-  border-radius: 999px;
+  border-radius:  0.35rem;
   background: transparent;
   font: 600 0.56rem var(--hw-pg-font-ui);
   letter-spacing: 0.1em;
@@ -612,7 +612,7 @@ html[data-hw-room="1"] .hw-exr__n {
   height: 18px;
   padding: 0 4px;
   border-radius: 9px;
-  background: var(--hw-pg-accent);
+  background: var(--hw-pg-accent-fill, var(--hw-pg-accent));
   color: var(--hw-pg-on-accent);
   font: 700 0.6rem var(--hw-pg-font-ui);
   letter-spacing: 0;
@@ -840,6 +840,7 @@ html[data-hw-room="1"] .hw-exr__body {
   transition: transform var(--hw-pg-dur-hover, 0.2s) var(--hw-pg-ease, ease);
 }
 
+/* Slice 2: one hover treatment — body lift only; no extra glow filter. */
 html[data-hw-room="1"] .hw-exr__item:hover .hw-exr__body,
 html[data-hw-room="1"] .hw-exr__item:focus-within .hw-exr__body {
   transform: translateY(-0.75rem);
@@ -948,10 +949,15 @@ html[data-hw-room="1"] .hw-exr__rk i:is([data-wide]) {
 
 html[data-hw-room="1"] .hw-exr__nm {
   margin: 14px 0 0;
-  font: 600 clamp(0.98rem, 0.86vw, 1.08rem)/1.15 var(--hw-pg-font-display);
-  white-space: nowrap;
+  font: 600 clamp(0.98rem, 0.86vw, 1.08rem)/1.2 var(--hw-pg-font-display);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: normal;
+  max-height: 2.4em;
 }
 
 html[data-hw-room="1"] .hw-exr__nm a {
@@ -1558,7 +1564,7 @@ html[data-hw-room="1"] .hw-exr-filters__index button.is-on {
 
 html[data-hw-room="1"] .hw-exr-filters__index .hw-exr__n {
   font-size: 0.58rem;
-  background: color-mix(in srgb, var(--hw-pg-accent) 85%, transparent);
+  background: color-mix(in srgb, var(--hw-pg-accent-fill, var(--hw-pg-accent)) 85%, transparent);
 }
 
 html[data-hw-room="1"] .hw-exr-filters__sep {
@@ -1845,7 +1851,7 @@ html[data-hw-room="1"] .hw-exr__ck {
   border-radius: 50%;
   font: 700 0.66rem var(--hw-pg-font-ui);
   color: var(--hw-pg-on-accent);
-  background: var(--hw-pg-accent);
+  background: var(--hw-pg-accent-fill, var(--hw-pg-accent));
 }
 
 html[data-hw-room="1"] .hw-exr__gt2.is-out .hw-exr__art {
@@ -1993,7 +1999,7 @@ html[data-hw-room="1"] .hw-exr__taacts button + button {
 
 html[data-hw-room="1"] .hw-exr__tarow.is-kb .hw-exr__taacts button:first-child,
 html[data-hw-room="1"] .hw-exr__taacts button.is-on {
-  background: var(--hw-pg-accent);
+  background: var(--hw-pg-accent-fill, var(--hw-pg-accent));
   color: var(--hw-pg-on-accent);
   box-shadow: none;
 }
@@ -2152,7 +2158,7 @@ html[data-hw-room="1"] .hw-exr__tog i::after {
 }
 
 html[data-hw-room="1"] .hw-exr__tog.is-on i {
-  background: var(--hw-pg-accent);
+  background: var(--hw-pg-accent-fill, var(--hw-pg-accent));
 }
 
 html[data-hw-room="1"] .hw-exr__tog.is-on i::after {
@@ -2201,7 +2207,7 @@ html[data-hw-room="1"] .hw-exr__rtr {
 }
 
 html[data-hw-room="1"] .hw-exr__rfl {
-  background: var(--hw-pg-accent);
+  background: var(--hw-pg-accent-fill, var(--hw-pg-accent));
 }
 
 html[data-hw-room="1"] .hw-exr__range input[type="range"] {
@@ -2951,7 +2957,7 @@ html[data-hw-room="1"] .hw-exr-modal__dialog .hw-room-follow {
 
 html[data-hw-room="1"] .hw-exr-modal__go {
   color: var(--hw-pg-on-accent);
-  background: var(--hw-pg-accent);
+  background: var(--hw-pg-accent-fill, var(--hw-pg-accent));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-room-lamp-hi) 28%, transparent);
 }
 
@@ -3053,7 +3059,7 @@ html[data-hw-room="1"] .hw-exr__overlay .hw-exr__follow.hw-room-follow--icon {
 html[data-hw-room="1"] .hw-exr__overlay .hw-room-follow--icon.is-on,
 html[data-hw-room="1"] .hw-exr__overlay .hw-exr__follow.hw-room-follow--icon.is-on {
   color: var(--hw-pg-on-accent);
-  background: var(--hw-pg-accent);
+  background: var(--hw-pg-accent-fill, var(--hw-pg-accent));
   box-shadow: none;
 }
 

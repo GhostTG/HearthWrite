@@ -484,7 +484,7 @@ html[data-hw-room="1"] .hw-home-room__coal.is-on .hw-home-room__coal-core {
 }
 
 html[data-hw-room="1"] .hw-home-room__coal.is-on {
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--hw-room-flame-2) 62%, transparent));
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--hw-room-flame-2) 32%, transparent));
 }
 
 html[data-hw-room="1"] .hw-home-room__prompt {

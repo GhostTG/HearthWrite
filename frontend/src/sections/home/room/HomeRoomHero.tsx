@@ -124,8 +124,8 @@ function RoomBleed() {
             <stop offset="1" stopColor="var(--hw-room-fg1)" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="hw-home-bleed-lamp" cx="50%" cy="50%" r="50%">
-            <stop offset="0" stopColor="var(--hw-room-glow)" stopOpacity="0.34" />
-            <stop offset="0.5" stopColor="var(--hw-room-glow)" stopOpacity="0.1" />
+            <stop offset="0" stopColor="var(--hw-room-glow)" stopOpacity="0.16" />
+            <stop offset="0.5" stopColor="var(--hw-room-glow)" stopOpacity="0.05" />
             <stop offset="1" stopColor="var(--hw-room-glow)" stopOpacity="0" />
           </radialGradient>
           <radialGradient
@@ -186,9 +186,9 @@ function RoomBleed() {
         ))}
         <g aria-hidden="true">
           <ellipse cx="262" cy="842" rx="330" ry="66" fill="color-mix(in srgb, var(--hw-room-floor-a), var(--hw-room-fg1) 40%)" />
-          <ellipse cx="262" cy="842" rx="304" ry="61" fill="none" stroke="var(--hw-room-glow)" strokeWidth="2.2" opacity="0.45" />
+          <ellipse cx="262" cy="842" rx="304" ry="61" fill="none" stroke="var(--hw-room-glow)" strokeWidth="1.6" opacity="0.22" />
           <ellipse cx="262" cy="842" rx="264" ry="53" fill="none" stroke="var(--hw-room-fg1)" strokeWidth="1.2" opacity="0.45" />
-          <ellipse cx="262" cy="842" rx="205" ry="41" fill="none" stroke="var(--hw-room-glow)" strokeWidth="2.2" opacity="0.4" />
+          <ellipse cx="262" cy="842" rx="205" ry="41" fill="none" stroke="var(--hw-room-glow)" strokeWidth="1.6" opacity="0.18" />
           <ellipse cx="262" cy="842" rx="132" ry="26" fill="none" stroke="var(--hw-room-fg1)" strokeWidth="1.2" opacity="0.4" />
         </g>
         <path d={FLOORBOARDS} fill="none" stroke="var(--hw-room-near)" strokeWidth="1.4" opacity="0.5" />

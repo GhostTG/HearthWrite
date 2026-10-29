@@ -263,9 +263,13 @@ function PopularRow({ card }: { card: RankedCardDTO }) {
   const rating = card.rating || 0;
   return (
     <li className="hw-colr__prb">
-      <span className={`hw-colr__pn${card.rank <= 3 ? " is-top" : ""}`} aria-label={`Rank ${card.rank}`}>
-        {card.rank}
-      </span>
+      {card.rank > 0 && card.rank <= 10 ? (
+        <span className={`hw-colr__pn${card.rank <= 3 ? " is-top" : ""}`} aria-label={`Rank ${card.rank}`}>
+          {card.rank}
+        </span>
+      ) : (
+        <span className="hw-colr__pn hw-colr__pn--quiet" aria-hidden="true" />
+      )}
       <span className="hw-colr__pth hw-exr__book" aria-hidden="true">
         <span className="hw-exr__body">
           <Cover card={card} />
@@ -542,7 +546,7 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
                     }
                     n += 1;
                     return (
-                      <StoryCell key={entry.item.id} card={entry.item} rank={n} shelfLabel={label} boot={boot} bookmark={bookmark} onOpen={openPreview} />
+                      <StoryCell key={entry.item.id} card={entry.item} rank={0} shelfLabel={label} boot={boot} bookmark={bookmark} onOpen={openPreview} />
                     );
                   })}
                 </div>

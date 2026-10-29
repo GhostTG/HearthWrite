@@ -1784,8 +1784,18 @@ html[data-hw-room="1"] .hw-room-titlecover {
   box-sizing: border-box;
   overflow: hidden;
   border-radius: 2px;
+  /* Slice 2: muted cloth/board dye, linen grain — tokens only, no loud triangles. */
   background:
-    linear-gradient(160deg, color-mix(in srgb, var(--hw-room-titlecover-dye, var(--hw-room-cta)) 78%, var(--hw-room-near)), color-mix(in srgb, var(--hw-room-titlecover-dye, var(--hw-room-cta)) 45%, var(--hw-room-near)));
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 3px,
+      color-mix(in srgb, var(--hw-room-near) 6%, transparent) 3px 4px
+    ),
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--hw-room-titlecover-dye, var(--hw-room-cta)) 48%, var(--hw-room-near)),
+      color-mix(in srgb, var(--hw-room-titlecover-dye, var(--hw-room-cta)) 28%, var(--hw-room-near))
+    );
   color: var(--hw-room-paper);
   text-align: center;
 }

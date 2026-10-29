@@ -265,6 +265,11 @@ html[data-hw-room="1"] .hw-colr__floor {
   height: var(--hw-colr-floor);
 }
 
+/* Slice 2: vary shelf rhythm so rails do not march in lockstep. */
+html[data-hw-room="1"] .hw-colr__sec:nth-of-type(3n + 1) { --hw-colr-pt: 26px; }
+html[data-hw-room="1"] .hw-colr__sec:nth-of-type(3n + 2) { --hw-colr-pt: 16px; }
+html[data-hw-room="1"] .hw-colr__sec:nth-of-type(3n) { --hw-colr-pt: 30px; }
+
 html[data-hw-room="1"] .hw-colr__sec {
   position: relative;
   z-index: 1;
@@ -698,13 +703,17 @@ html[data-hw-room="1"] .hw-colr__ptx {
 }
 
 html[data-hw-room="1"] .hw-colr__pq1 {
-  display: block;
-  font: 600 1.1rem/1.12 var(--hw-pg-font-display);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font: 600 1.1rem/1.2 var(--hw-pg-font-display);
   color: var(--hw-room-ink);
   text-decoration: none;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: normal;
+  max-height: 2.4em;
 }
 
 html[data-hw-room="1"] .hw-colr__pq1:hover {

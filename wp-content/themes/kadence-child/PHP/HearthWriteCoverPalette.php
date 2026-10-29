@@ -55,7 +55,7 @@ function hw_cp_pack_fallback(string $pack): array {
             'bg' => '#f6f0e2',
             'text' => '#1a2a2b',
             'tint' => '#ffcf7a',
-            'accent' => '#8f5410',
+            'accent' => '#8f4027',
             'on_accent' => '#fff6e8',
             'light' => true,
         ],
