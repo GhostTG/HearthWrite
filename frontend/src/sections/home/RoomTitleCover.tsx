@@ -5,6 +5,7 @@ import { decodeTitle } from "./roomFormat";
 
 type RoomTitleCoverProps = {
   title: string;
+  author?: string;
   /** Genre label, slug, or bucket. Picks the cloth dye from the genre tokens. */
   genre?: string;
   className?: string;
@@ -12,12 +13,13 @@ type RoomTitleCoverProps = {
 
 /**
  * Typeset title cover for stories with no cover art (or while art is loading).
- * Same idea as the visual/StoryCover imprint: genre-dyed cloth, a rule, the title.
+ * Cloth/board dye, a rule, the title and author in the cover serif.
  * CSS only, colours from tokens.
  */
-export function RoomTitleCover({ title, genre = "", className = "" }: RoomTitleCoverProps) {
+export function RoomTitleCover({ title, author = "", genre = "", className = "" }: RoomTitleCoverProps) {
   const key = genre.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const dye = genreColorToken(genreBucketFromSlug(key, key || undefined));
+  const who = decodeTitle(author).trim();
   return (
     <span
       className={`hw-room-titlecover ${className}`.trim()}
@@ -27,6 +29,7 @@ export function RoomTitleCover({ title, genre = "", className = "" }: RoomTitleC
       <span className="hw-room-titlecover__rule" />
       <span className="hw-room-titlecover__title">{decodeTitle(title)}</span>
       <span className="hw-room-titlecover__rule" />
+      {who ? <span className="hw-room-titlecover__author">{who}</span> : null}
     </span>
   );
 }

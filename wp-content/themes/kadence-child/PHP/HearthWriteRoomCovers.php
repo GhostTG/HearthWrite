@@ -320,26 +320,9 @@ if (!function_exists('hw_room_cover_kind_pool')) {
      * @return array<int,string>
      */
     function hw_room_cover_kind_pool(string $genre): array {
-        $pools = [
-            'fantasy' => ['sunburst', 'arch', 'lantern', 'moonwave'],
-            'science-fiction' => ['constellation', 'skyline', 'bauhaus'],
-            'romance' => ['leaf', 'monogram', 'split'],
-            'mystery' => ['deco', 'skyline', 'tri'],
-            'thriller' => ['deco', 'skyline', 'tri'],
-            'horror' => ['tri', 'moonwave', 'deco'],
-            'contemporary' => ['split', 'bauhaus', 'monogram'],
-            'literary' => ['split', 'bauhaus', 'monogram'],
-            'historical' => ['deco', 'monogram', 'lantern'],
-            'comedy' => ['bauhaus', 'sunburst', 'tri'],
-            'adventure' => ['bauhaus', 'sunburst', 'tri'],
-            'action' => ['bauhaus', 'sunburst', 'tri'],
-            'drama' => ['split', 'monogram', 'deco'],
-        ];
-        $key = hw_room_cover_genre_key($genre);
-        if (isset($pools[$key])) {
-            return $pools[$key];
-        }
-        return ['lantern', 'sunburst', 'deco', 'monogram', 'constellation', 'split', 'bauhaus', 'moonwave', 'skyline', 'leaf', 'arch', 'tri'];
+        // Slice 2b: every no-cover / PG-auto fallback is typographic cloth or board.
+        unset($genre);
+        return ['cloth', 'board'];
     }
 }
 
@@ -446,30 +429,37 @@ if (!function_exists('hw_room_cover_wrap')) {
         $words = explode(' ', $text);
         $lines = [];
         $cur = '';
+        $max = 16;
+        $max_lines = 4;
         foreach ($words as $word) {
-            $piece = hw_room_cover_clip($word, 14);
+            $piece = hw_room_cover_clip($word, $max);
             if ($cur === '') {
                 $cur = $piece;
                 continue;
             }
-            if (count($lines) >= 2) {
-                if (hw_room_cover_len($cur) + 1 + hw_room_cover_len($piece) <= 14) {
+            if (count($lines) >= ($max_lines - 1)) {
+                if (hw_room_cover_len($cur) + 1 + hw_room_cover_len($piece) <= $max) {
                     $cur .= ' ' . $piece;
                     continue;
                 }
+                if (hw_room_cover_len($cur) + 2 <= $max) {
+                    $cur = hw_room_cover_clip($cur . ' ' . $piece, $max - 1) . '…';
+                } else {
+                    $cur = hw_room_cover_clip($cur, $max - 1) . '…';
+                }
                 break;
             }
-            if (hw_room_cover_len($cur) + 1 + hw_room_cover_len($piece) <= 14) {
+            if (hw_room_cover_len($cur) + 1 + hw_room_cover_len($piece) <= $max) {
                 $cur .= ' ' . $piece;
             } else {
                 $lines[] = $cur;
                 $cur = $piece;
             }
         }
-        if ($cur !== '' && count($lines) < 3) {
+        if ($cur !== '' && count($lines) < $max_lines) {
             $lines[] = $cur;
         }
-        return array_slice($lines, 0, 3);
+        return array_slice($lines, 0, $max_lines);
     }
 }
 
@@ -930,6 +920,95 @@ if (!function_exists('hw_room_cover_art_tri')) {
     }
 }
 
+
+if (!function_exists('hw_room_cover_art_cloth')) {
+    /**
+     * Muted cloth dye: solid board, inset rule, title + author in cover serif.
+     *
+     * @param array<int,string> $slots
+     * @param array<int,string> $lines
+     * @param array{x:int}      $rng
+     * @return array{0:string,1:string,2:string}
+     */
+    function hw_room_cover_art_cloth(string $cid, array $slots, array $lines, string $author, string $raw, array &$rng): array {
+        unset($cid, $raw, $rng);
+        $c0 = hw_room_cover_cv($slots, 0);
+        $c1 = hw_room_cover_cv($slots, 1);
+        $c2 = hw_room_cover_cv($slots, 2);
+        $c3 = hw_room_cover_cv($slots, 3);
+        $c4 = hw_room_cover_cv($slots, 4);
+        $dye = hw_room_cover_lum($c0) > 0.45 ? $c4 : $c0;
+        $ink = hw_room_cover_lum($dye) > 0.45 ? $c4 : $c3;
+        $rule = hw_room_cover_lum($dye) > 0.45 ? $c1 : $c2;
+        if (hw_room_cover_lum($rule) < 0.2 && hw_room_cover_lum($dye) < 0.3) {
+            $rule = $c3;
+        }
+        $art = '<rect width="200" height="300" fill="' . $dye . '"/>'
+            . '<rect x="14" y="14" width="172" height="272" fill="none" stroke="' . $rule . '" stroke-width="1.2" opacity="0.55"/>'
+            . '<rect x="18" y="18" width="164" height="264" fill="none" stroke="' . $rule . '" stroke-width="0.6" opacity="0.35"/>'
+            . '<line x1="36" y1="118" x2="164" y2="118" stroke="' . $rule . '" stroke-width="1" opacity="0.70"/>'
+            . '<line x1="52" y1="122" x2="148" y2="122" stroke="' . $rule . '" stroke-width="0.6" opacity="0.40"/>';
+        $n = max(1, count($lines));
+        $size = $n >= 4 ? 15.5 : ($n === 3 ? 17.5 : ($n === 2 ? 19.5 : 22.0));
+        $fam = "font-family:Georgia,'Times New Roman',Times,serif";
+        $txt = hw_room_cover_texts($lines, 148.0, $size, $ink, 600, 0.04, 1.18, 'normal', 'middle', 100, 100, $fam);
+        $txt .= '<line x1="48" y1="236" x2="152" y2="236" stroke="' . $rule . '" stroke-width="0.9" opacity="0.65"/>';
+        if (trim($author) !== '') {
+            $txt .= hw_room_cover_texts([hw_room_cover_upper($author)], 258, 7.5, $ink, 600, 0.28, 1.0, 'normal', 'middle', 100, 78, $fam);
+        }
+        return ['', $art, $txt];
+    }
+}
+
+if (!function_exists('hw_room_cover_art_board')) {
+    /**
+     * Board dye: panel field, corner ornaments, title block + author.
+     *
+     * @param array<int,string> $slots
+     * @param array<int,string> $lines
+     * @param array{x:int}      $rng
+     * @return array{0:string,1:string,2:string}
+     */
+    function hw_room_cover_art_board(string $cid, array $slots, array $lines, string $author, string $raw, array &$rng): array {
+        unset($cid, $raw, $rng);
+        $c0 = hw_room_cover_cv($slots, 0);
+        $c1 = hw_room_cover_cv($slots, 1);
+        $c2 = hw_room_cover_cv($slots, 2);
+        $c3 = hw_room_cover_cv($slots, 3);
+        $c4 = hw_room_cover_cv($slots, 4);
+        $dye = hw_room_cover_lum($c0) > 0.45 ? $c4 : $c0;
+        $panel = hw_room_cover_lum($c1) > 0.55 ? $c4 : $c1;
+        if (hw_room_cover_lum($panel) > 0.4) {
+            $panel = $c4;
+        }
+        $ink = hw_room_cover_lum($panel) > 0.45 ? $c4 : $c3;
+        $rule = $c2;
+        if (hw_room_cover_lum($rule) < 0.18) {
+            $rule = $c3;
+        }
+        $corner = static function (float $x, float $y, int $sx, int $sy) use ($rule): string {
+            return '<path d="M' . $x . ' ' . ($y + 14 * $sy) . ' V' . $y . ' H' . ($x + 14 * $sx) . '" fill="none" stroke="' . $rule . '" stroke-width="1.1" opacity="0.70"/>'
+                . '<path d="M' . $x . ' ' . ($y + 8 * $sy) . ' V' . $y . ' H' . ($x + 8 * $sx) . '" fill="none" stroke="' . $rule . '" stroke-width="0.55" opacity="0.40"/>';
+        };
+        $art = '<rect width="200" height="300" fill="' . $dye . '"/>'
+            . '<rect x="22" y="36" width="156" height="228" fill="' . $panel . '" opacity="0.92"/>'
+            . '<rect x="22" y="36" width="156" height="228" fill="none" stroke="' . $rule . '" stroke-width="1" opacity="0.50"/>'
+            . $corner(28, 42, 1, 1) . $corner(172, 42, -1, 1)
+            . $corner(28, 258, 1, -1) . $corner(172, 258, -1, -1)
+            . '<line x1="44" y1="78" x2="156" y2="78" stroke="' . $rule . '" stroke-width="0.8" opacity="0.55"/>';
+        $n = max(1, count($lines));
+        $size = $n >= 4 ? 15.0 : ($n === 3 ? 16.5 : ($n === 2 ? 18.5 : 21.0));
+        $fam = "font-family:Georgia,'Times New Roman',Times,serif";
+        $txt = hw_room_cover_texts($lines, 128, $size, $ink, 600, 0.03, 1.16, 'normal', 'middle', 100, 100, $fam);
+        $txt .= '<line x1="54" y1="220" x2="146" y2="220" stroke="' . $rule . '" stroke-width="0.8" opacity="0.60"/>';
+        if (trim($author) !== '') {
+            $txt .= hw_room_cover_texts([hw_room_cover_upper($author)], 246, 7.5, $ink, 600, 0.28, 1.0, 'normal', 'middle', 100, 78, $fam);
+        }
+        return ['', $art, $txt];
+    }
+}
+
+
 if (!function_exists('hw_room_cover_dispatch')) {
     /**
      * @param array<int,string> $slots
@@ -939,30 +1018,11 @@ if (!function_exists('hw_room_cover_dispatch')) {
      */
     function hw_room_cover_dispatch(string $kind, string $cid, array $slots, array $lines, string $author, string $raw, array &$rng): array {
         switch ($kind) {
-            case 'lantern':
-                return hw_room_cover_art_lantern($cid, $slots, $lines, $author, $raw, $rng);
-            case 'sunburst':
-                return hw_room_cover_art_sunburst($cid, $slots, $lines, $author, $raw, $rng);
-            case 'deco':
-                return hw_room_cover_art_deco($cid, $slots, $lines, $author, $raw, $rng);
-            case 'monogram':
-                return hw_room_cover_art_monogram($cid, $slots, $lines, $author, $raw, $rng);
-            case 'constellation':
-                return hw_room_cover_art_constellation($cid, $slots, $lines, $author, $raw, $rng);
-            case 'split':
-                return hw_room_cover_art_split($cid, $slots, $lines, $author, $raw, $rng);
-            case 'bauhaus':
-                return hw_room_cover_art_bauhaus($cid, $slots, $lines, $author, $raw, $rng);
-            case 'moonwave':
-                return hw_room_cover_art_moonwave($cid, $slots, $lines, $author, $raw, $rng);
-            case 'skyline':
-                return hw_room_cover_art_skyline($cid, $slots, $lines, $author, $raw, $rng);
-            case 'leaf':
-                return hw_room_cover_art_leaf($cid, $slots, $lines, $author, $raw, $rng);
-            case 'arch':
-                return hw_room_cover_art_arch($cid, $slots, $lines, $author, $raw, $rng);
+            case 'board':
+                return hw_room_cover_art_board($cid, $slots, $lines, $author, $raw, $rng);
+            case 'cloth':
             default:
-                return hw_room_cover_art_tri($cid, $slots, $lines, $author, $raw, $rng);
+                return hw_room_cover_art_cloth($cid, $slots, $lines, $author, $raw, $rng);
         }
     }
 }
@@ -991,7 +1051,9 @@ if (!function_exists('hw_room_cover_enhanced')) {
      * @param array<int,string> $slots
      */
     function hw_room_cover_enhanced(string $kind, string $cid, string $title, string $author, array $slots, string $tier, int $seed): string {
-        $svg = hw_room_cover_foilify(hw_room_cover_inner($kind, $cid, $title, $author, $slots, $seed));
+        // Cloth/board are typographic — keep solid paper ink (no foil wash).
+        $inner = hw_room_cover_inner($kind, $cid, $title, $author, $slots, $seed);
+        $svg = in_array($kind, ['cloth', 'board'], true) ? $inner : hw_room_cover_foilify($inner);
         if (!preg_match('/<svg[^>]*>/', $svg, $open, PREG_OFFSET_CAPTURE)) {
             return $svg;
         }
@@ -1160,7 +1222,7 @@ if (!function_exists('hw_room_cover_cache_ver')) {
         $genre = (string) ($opts['genre'] ?? '');
         $pack = hw_room_cover_pack_key((string) ($opts['pack'] ?? 'ember'));
         $stamp = hw_room_cover_palette_stamp(hw_room_cover_palette_input($story_id, $opts));
-        return substr(hash('sha256', $title . "\n" . $author . "\n" . $genre . "\n" . $pack . "\n" . $stamp), 0, 12);
+        return substr(hash('sha256', $title . "\n" . $author . "\n" . $genre . "\n" . $pack . "\n" . $stamp . "\ncloth-v3"), 0, 12);
     }
 }
 

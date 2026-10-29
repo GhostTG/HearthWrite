@@ -44,7 +44,7 @@ function GemCover({ story, width, height }: { story: CardDTO; width: number; hei
   if (isRealCover(story.cover)) {
     return <img src={story.cover} alt="" width={width} height={height} />;
   }
-  return <RoomTitleCover title={story.title} genre={story.genre} />;
+  return <RoomTitleCover title={story.title} author={story.author} genre={story.genre} />;
 }
 
 export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
@@ -186,7 +186,7 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
               />
             ) : (
               <div className="hw-room-gems__face hw-room-gems__face--empty" aria-hidden="true">
-                <RoomTitleCover title={active?.title || ""} genre={active?.genre || ""} />
+                <RoomTitleCover title={active?.title || ""} author={active?.author || ""} genre={active?.genre || ""} />
               </div>
             )}
             {active ? (

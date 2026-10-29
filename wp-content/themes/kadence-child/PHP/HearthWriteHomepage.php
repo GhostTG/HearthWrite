@@ -199,6 +199,14 @@ function hw_home_get_story_card_data($story_id) {
     if ($cover && function_exists('hw_story_uploaded_cover_is_pg_auto') && hw_story_uploaded_cover_is_pg_auto($story_id)) {
         $cover = false;
     }
+    // Stock generic-book placeholder uploads are not real covers either.
+    if ($cover && is_string($cover) && (
+        stripos($cover, 'generic-book-placeholder') !== false
+        || stripos($cover, 'generic-book') !== false
+        || stripos($cover, 'via.placeholder.com') !== false
+    )) {
+        $cover = false;
+    }
     if (!$cover) {
         $legacy = 'https://via.placeholder.com/480x720?text=Hearthwrite';
         $cover = function_exists('hw_room_nocover_url')

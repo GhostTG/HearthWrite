@@ -5,7 +5,7 @@ import { storyStatusKey } from "../../../lib/storyStatus";
 import type { ExploreItem, ExplorePreview } from "../../../types/explore";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { RoomTitleCover } from "../../home/RoomTitleCover";
-import { chapterDisplayName, decodeTitle, formatCompact, stripLeadingNumeralLine } from "../../home/roomFormat";
+import { chapterDisplayName, decodeTitle, formatCompact, isRealCover, stripLeadingNumeralLine } from "../../home/roomFormat";
 
 export type RoomStoryModalBoot = {
   ajaxUrl: string;
@@ -274,11 +274,11 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
         </button>
         <div className="hw-exr-modal__frame">
           <div className="hw-exr-modal__cover">
-            {card?.cover ? (
-              <img src={card.cover} alt="" width={440} height={660} />
-            ) : (
-              <RoomTitleCover title={title} genre={card?.genre || ""} />
-            )}
+            {isRealCover(card?.cover) ? (
+          <img src={card!.cover} alt="" width={440} height={660} />
+        ) : (
+          <RoomTitleCover title={title} author={card?.author || ""} genre={card?.genre || ""} />
+        )}
           </div>
           <div className="hw-exr-modal__copy">
             <h2 className="hw-exr-modal__title" id={titleId}>

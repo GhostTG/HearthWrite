@@ -144,7 +144,7 @@ export function RoomLatestUpdates({ latest, followed }: RoomLatestUpdatesProps) 
                         {isRealCover(story.cover) ? (
                           <img src={story.cover} alt="" width={45} height={68} />
                         ) : (
-                          <RoomTitleCover title={story.title} genre={story.genre} />
+                          <RoomTitleCover title={story.title} author={story.author} genre={story.genre} />
                         )}
                       </span>
                       <span className="hw-room-latest__copy">

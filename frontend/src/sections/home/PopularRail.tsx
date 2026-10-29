@@ -1,3 +1,4 @@
+import { isRealCover } from "./roomFormat";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { roomUiEnabled } from "../../lib/roomUi";
@@ -270,7 +271,7 @@ function PopularRailDesk({ stories }: PopularRailProps) {
               </button>
               <div className="hw-home-popular-modal__body">
                 <div className="hw-home-popular-modal__cover-wrap" aria-hidden="true">
-                  {openStory.cover ? (
+                  {isRealCover(openStory.cover) ? (
                     <img
                       className="hw-home-popular-modal__cover-img"
                       src={openStory.cover}

@@ -1216,7 +1216,56 @@ function hw_pg_auto_cover_backfill(bool $execute = true): array {
 }
 
 
+
+/**
+ * Site-wide: never hand a Gutenberg auto-cover URL to any img/srcset/REST consumer.
+ *
+ * @param array|false  $image
+ * @param int          $attachment_id
+ * @param string|int[] $size
+ * @param bool         $icon
+ * @return array|false
+ */
+function hw_pg_auto_suppress_image_src($image, $attachment_id, $size = 'thumbnail', $icon = false) {
+    unset($size);
+    if ($icon || !$image || !is_array($image)) {
+        return $image;
+    }
+    $attachment_id = (int) $attachment_id;
+    if ($attachment_id <= 0 || !function_exists('hw_attachment_is_pg_auto_cover')) {
+        return $image;
+    }
+    if (hw_attachment_is_pg_auto_cover($attachment_id)) {
+        return false;
+    }
+    return $image;
+}
+
+/**
+ * @param array|false $sources
+ * @param array       $size_array
+ * @param string      $image_src
+ * @param array       $image_meta
+ * @param int         $attachment_id
+ * @return array|false
+ */
+function hw_pg_auto_suppress_srcset($sources, $size_array, $image_src, $image_meta, $attachment_id) {
+    unset($size_array, $image_src, $image_meta);
+    if (!$sources) {
+        return $sources;
+    }
+    $attachment_id = (int) $attachment_id;
+    if ($attachment_id > 0 && function_exists('hw_attachment_is_pg_auto_cover') && hw_attachment_is_pg_auto_cover($attachment_id)) {
+        return false;
+    }
+    return $sources;
+}
+
 function hw_cover_palette_register_hooks(): void {
+    if (function_exists('add_filter')) {
+        add_filter('wp_get_attachment_image_src', 'hw_pg_auto_suppress_image_src', 10, 4);
+        add_filter('wp_calculate_image_srcset', 'hw_pg_auto_suppress_srcset', 10, 5);
+    }
     if (function_exists('add_action')) {
         add_action('added_post_meta', 'hw_cp_on_cover_meta_changed', 10, 4);
         add_action('updated_post_meta', 'hw_cp_on_cover_meta_changed', 10, 4);

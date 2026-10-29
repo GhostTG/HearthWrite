@@ -19,6 +19,7 @@ import type {
 import { GENRE_EXPLORER_COPY } from "../../home/genreExplorerCopy";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { RoomTitleCover } from "../../home/RoomTitleCover";
+import { isRealCover } from "../../home/roomFormat";
 import { countLabel, decodeTitle, overlayBlurb, formatCompact } from "../../home/roomFormat";
 import "../../home/room-lower.css";
 import "../../explore/room/explore-room.css";
@@ -72,10 +73,10 @@ function Cover({ card }: { card: CardDTO }) {
   const title = decodeTitle(card.title);
   return (
     <a className="hw-exr__cover" href={card.url} tabIndex={-1} aria-hidden="true">
-      {card.cover ? (
+      {isRealCover(card.cover) ? (
         <img src={card.cover} alt="" loading="lazy" width={400} height={600} />
       ) : (
-        <RoomTitleCover title={title} genre={card.genre || ""} />
+        <RoomTitleCover title={title} author={card.author || ""} genre={card.genre || ""} />
       )}
     </a>
   );

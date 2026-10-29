@@ -11,6 +11,7 @@ import {
 } from "../../../types/explore";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { RoomTitleCover } from "../../home/RoomTitleCover";
+import { isRealCover } from "../../home/roomFormat";
 import { countLabel, decodeTitle, overlayBlurb } from "../../home/roomFormat";
 import { ExploreRoomFilters } from "./ExploreRoomFilters";
 import { ExploreRoomModal } from "./ExploreRoomModal";
@@ -89,10 +90,10 @@ function RoomCover({ item }: { item: ExploreItem }) {
   const url = card?.url || item.url;
   return (
     <a className="hw-exr__cover" href={url} tabIndex={-1} aria-hidden="true">
-      {card?.cover ? (
-        <img src={card.cover} alt="" loading="lazy" width={400} height={600} />
+      {isRealCover(card?.cover) ? (
+        <img src={card!.cover} alt="" loading="lazy" width={400} height={600} />
       ) : (
-        <RoomTitleCover title={title} genre={card?.genre || ""} />
+        <RoomTitleCover title={title} author={card?.author || ""} genre={card?.genre || ""} />
       )}
     </a>
   );
