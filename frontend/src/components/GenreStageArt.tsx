@@ -196,32 +196,28 @@ function DramaArt({ p }: { p: string }) {
 }
 
 function ComedyArt({ p }: { p: string }) {
-  // Twin comedy / tragedy masks: flat geometric silhouettes (no emoji face).
+  // Curtain + spotlight: flat stage silhouette (no faces / emoji).
   void p;
   return (
     <svg {...svgProps}>
-      <rect width="640" height="480" fill="#7a2e18" />
-      <rect x="0" y="390" width="640" height="90" fill="#2a1810" />
-      {/* comedy mask (left) */}
-      <path
-        d="M280 95 C210 95 175 165 175 230 C175 310 220 365 280 365 C340 365 385 310 385 230 C385 165 350 95 280 95 Z"
-        fill="#ffd27a"
-      />
-      <ellipse cx="245" cy="205" rx="22" ry="28" fill="#1a0b06" />
-      <ellipse cx="315" cy="205" rx="22" ry="28" fill="#1a0b06" />
-      <path d="M235 275 C255 310 305 310 325 275 C305 295 255 295 235 275 Z" fill="#1a0b06" />
-      <rect x="272" y="70" width="16" height="36" fill="#8a6a2a" />
-      {/* tragedy mask (right, slightly behind) */}
-      <path
-        d="M455 110 C390 110 360 175 360 235 C360 310 400 360 455 360 C510 360 550 310 550 235 C550 175 520 110 455 110 Z"
-        fill="#fff4dc"
-      />
-      <ellipse cx="422" cy="215" rx="20" ry="26" fill="#1a0b06" />
-      <ellipse cx="488" cy="215" rx="20" ry="26" fill="#1a0b06" />
-      <path d="M415 295 C435 265 475 265 495 295 C475 280 435 280 415 295 Z" fill="#1a0b06" />
-      <path d="M400 175 C420 160 440 160 445 175" fill="none" stroke="#1a0b06" strokeWidth="8" strokeLinecap="round" />
-      <path d="M465 175 C470 160 490 160 510 175" fill="none" stroke="#1a0b06" strokeWidth="8" strokeLinecap="round" />
-      <rect x="447" y="82" width="16" height="36" fill="#8a6a2a" />
+      <rect width="640" height="480" fill="#1a0b06" />
+      <rect x="0" y="0" width="640" height="70" fill="#2a1810" />
+      {/* left curtain */}
+      <path d="M0 70 H160 Q130 210 160 340 Q120 400 0 420 Z" fill="#7a2e18" />
+      <path d="M0 70 H100 Q80 230 100 360 Q70 410 0 420 Z" fill="#8f4027" />
+      {/* right curtain */}
+      <path d="M640 70 H480 Q510 210 480 340 Q520 400 640 420 Z" fill="#7a2e18" />
+      <path d="M640 70 H540 Q560 230 540 360 Q570 410 640 420 Z" fill="#8f4027" />
+      {/* valance */}
+      <path d="M0 70 Q320 125 640 70 L640 42 Q320 88 0 42 Z" fill="#8f4027" />
+      {/* spotlight wash (solid, budget hex) */}
+      <path d="M320 55 L200 400 L440 400 Z" fill="#5c4a32" />
+      <path d="M320 55 L240 400 L400 400 Z" fill="#8a6a2a" />
+      <circle cx="320" cy="50" r="24" fill="#fff4dc" />
+      <circle cx="320" cy="50" r="12" fill="#ffd27a" />
+      {/* stage */}
+      <rect x="0" y="400" width="640" height="80" fill="#2a1810" />
+      <ellipse cx="320" cy="408" rx="150" ry="16" fill="#ffd27a" />
       <FlatShade />
     </svg>
   );
