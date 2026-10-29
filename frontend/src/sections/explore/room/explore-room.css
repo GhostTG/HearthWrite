@@ -2611,33 +2611,52 @@ html[data-hw-room="1"][data-hw-time="day"] :is(.hw-exr__glass, .hw-exr__pop, .hw
   --hw-pg-ghost: var(--hw-room-paper-ink2);
 }
 
-/* Day promo tiles: tint to the room paper token so Weekly Prompt / Quest Board
-   sit at the same value as covers on the tan wall (base PromoCard uses
-   --hw-elevated, which reads near-white by Day). Dark/dusk untouched. */
+/* Day promo tiles: parchment-tan face (wall value, Flatland-adjacent), not cream
+   paper. Same drop-shadow / radius language as .hw-exr__book covers so they sit
+   in the row. Dark/dusk untouched. */
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card {
-  /* Paper mixed toward the Day wall so promo faces share value with covers. */
-  --hw-exr-promo-paper: color-mix(in srgb, var(--hw-room-paper) 62%, var(--hw-room-wall-b));
-  --hw-elevated: var(--hw-exr-promo-paper);
-  --hw-card: var(--hw-exr-promo-paper);
-  --hw-card-face: var(--hw-exr-promo-paper);
-  background: var(--hw-exr-promo-paper);
-  border-color: color-mix(in srgb, var(--hw-room-accent) 28%, var(--hw-exr-day-line));
+  /* Wall parchment: bias to wall-b (page/tan) over bright --hw-room-paper. */
+  --hw-exr-promo-face: color-mix(in srgb, var(--hw-room-wall-b) 68%, var(--hw-room-wall-a));
+  --hw-elevated: var(--hw-exr-promo-face);
+  --hw-card: var(--hw-exr-promo-face);
+  --hw-card-face: var(--hw-exr-promo-face);
+  background: var(--hw-exr-promo-face);
+  border: 0;
+  border-radius: 2px 3px 3px 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+  filter: drop-shadow(0 10px 10px color-mix(in srgb, var(--hw-room-near) 60%, transparent));
+  transform: none;
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card:hover,
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card:focus-visible {
+  /* Match cover hover: no sticky-note lift; keep cover depth. */
+  transform: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+  filter: drop-shadow(0 10px 10px color-mix(in srgb, var(--hw-room-near) 60%, transparent));
 }
 
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cover,
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cover--text {
-  background-color: var(--hw-exr-promo-paper);
-  background-image: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--hw-room-accent) 12%, transparent),
-    transparent 55%
-  );
+  background-color: var(--hw-exr-promo-face);
+  background-image: none;
+  border-radius: inherit;
 }
 
 html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__badge {
-  background: color-mix(in srgb, var(--hw-exr-promo-paper, var(--hw-room-paper)) 88%, transparent);
-  border-color: color-mix(in srgb, var(--hw-room-accent) 32%, var(--hw-exr-day-line));
+  background: color-mix(in srgb, var(--hw-exr-promo-face) 88%, transparent);
+  border-color: color-mix(in srgb, var(--hw-room-near) 28%, transparent);
   color: var(--hw-room-paper-ink2);
+}
+
+/* Keep Slice 2 Day CTA #8f4027 with readable contrast on parchment. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cta,
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-text--label.hw-promo-card__cta {
+  color: #8f4027;
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__title {
+  color: var(--hw-room-paper-ink);
 }
 
 /* Cover overlay is a dark scrim on every scheme, so it keeps light paper ink
