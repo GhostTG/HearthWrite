@@ -570,9 +570,7 @@ function Footer({ cta }: { cta: HomePayload["cta"] }) {
   return (
     <footer className="foot">
       <span>{cta.footer_title || "HearthWrite"}</span>
-      <small>{cta.footer_tagline || ""}</small>
       <a href="/guidebook/">Guidebook</a>
-      <a href={cta.action_url || "#"}>{cta.action_label || "Come sit"}</a>
     </footer>
   );
 }
