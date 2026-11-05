@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import type { CardDTO } from "../../../types/card";
 import type { ContinueDTO, GenreTileDTO, HomePayload, PopularTagDTO, PromptDTO } from "../../../types/home";
@@ -293,35 +293,68 @@ function chapterCount(story: SpotlightItem["story"]): number {
 }
 
 function Spotlight({ items }: { items: SpotlightItem[] }) {
-  const stories = items.filter((it) => it?.story?.id);
+  const stories = items.filter((it) => it?.story?.id).slice(0, 5);
   const [active, setActive] = useState(0);
+  const paused = useRef(false);
   const n = stories.length;
-  if (!n) return null;
-  const safe = ((active % n) + n) % n;
-  const cur = stories[safe];
-  const deck = [];
-  for (let slot = n - 1; slot >= 0; slot -= 1) {
-    const idx = (safe + slot) % n;
-    const st = stories[idx];
-    const cls = slot === 0 ? "sp-card is-front" : `sp-card is-back is-d${slot}`;
-    deck.push(
-      <button key={`${st.story.id}-${slot}`} type="button" className={cls} style={{ ["--slot" as string]: slot }} aria-pressed={slot === 0} aria-label={`${st.cat}: ${st.story.title}`} onClick={() => setActive(idx)}>
-        <span className="sp-frame">
-          <Cover story={st.story} w={slot === 0 ? 250 : Math.round(250 * (1 - 0.06 * slot))} className="sp-cover" />
-          <span className="sp-shade" aria-hidden="true" />
-        </span>
-      </button>,
-    );
-  }
+  const safe = n ? ((active % n) + n) % n : 0;
+  const cur = n ? stories[safe] : null;
+
+  useEffect(() => {
+    if (n < 2) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => {
+      if (paused.current) return;
+      setActive((a) => (a + 1) % n);
+    }, 5500);
+    return () => window.clearInterval(id);
+  }, [n]);
+
+  if (!n || !cur) return null;
+
+  const go = (idx: number) => setActive(((idx % n) + n) % n);
   const syn = decodeEntities(cur.story.synopsis || cur.story.excerpt || "");
   const chapters = chapterCount(cur.story);
+
   return (
-    <section className="spotlight" data-active={safe}>
+    <section
+      className="spotlight"
+      data-active={safe}
+      onMouseEnter={() => { paused.current = true; }}
+      onMouseLeave={() => { paused.current = false; }}
+      onFocusCapture={() => { paused.current = true; }}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) paused.current = false;
+      }}
+    >
       <SectionHead title="Spotlight" href={collectionsUrl()} />
       <div className="sp-in">
-        <div className="sp-left"><div className="sp-stack" data-active={safe}>{deck}</div></div>
+        <div className="sp-left">
+          <div className="sp-stack" data-active={safe}>
+            {stories.map((st, i) => {
+              const slot = (i - safe + n) % n;
+              const cls = slot === 0 ? "sp-card is-front" : `sp-card is-back is-d${Math.min(slot, 4)}`;
+              return (
+                <button
+                  key={st.story.id}
+                  type="button"
+                  className={cls}
+                  style={{ ["--slot" as string]: slot }}
+                  aria-pressed={slot === 0}
+                  aria-label={`${st.cat}: ${st.story.title}`}
+                  onClick={() => go(i)}
+                >
+                  <span className="sp-frame">
+                    <Cover story={st.story} w={250} className="sp-cover" />
+                    <span className="sp-shade" aria-hidden="true" />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div className="sp-right">
-          <div className="sp-detail">
+          <div key={cur.story.id} className="sp-detail is-reveal">
             <p className="sp-cat"><span className="sp-cat-name">{cur.cat}</span>{cur.figure ? <span className="sp-fig">{cur.figure}</span> : null}</p>
             <h3 className="sp-title">{cur.story.title}</h3>
             <p className="sp-by">{cur.story.author}</p>
@@ -338,15 +371,15 @@ function Spotlight({ items }: { items: SpotlightItem[] }) {
             </div>
           </div>
           <div className="sp-pager" role="tablist" aria-label="Spotlight stories">
-            <button type="button" className="sp-nav" aria-label="Previous" onClick={() => setActive((safe - 1 + n) % n)}>
+            <button type="button" className="sp-nav" aria-label="Previous" onClick={() => go(safe - 1)}>
               <svg className="sp-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="square" strokeLinejoin="miter" d="M10.5 3.5L5.5 8l5 4.5" /></svg>
             </button>
             <div className="sp-segs">
               {stories.map((s, i) => (
-                <button key={s.cat} type="button" className={i === safe ? "sp-seg on" : "sp-seg"} aria-label={s.cat} aria-current={i === safe} onClick={() => setActive(i)} />
+                <button key={s.story.id} type="button" className={i === safe ? "sp-seg on" : "sp-seg"} aria-label={s.cat} aria-current={i === safe} onClick={() => go(i)} />
               ))}
             </div>
-            <button type="button" className="sp-nav" aria-label="Next" onClick={() => setActive((safe + 1) % n)}>
+            <button type="button" className="sp-nav" aria-label="Next" onClick={() => go(safe + 1)}>
               <svg className="sp-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="square" strokeLinejoin="miter" d="M5.5 3.5L10.5 8l-5 4.5" /></svg>
             </button>
           </div>
@@ -538,7 +571,7 @@ function GenresBottom({ genres, pool }: { genres: GenreTileDTO[]; pool: CardDTO[
             </a>
           ))}
         </nav>
-        <div className="gpane">
+        <div key={cur.slug || cur.name} className="gpane is-reveal">
           <div className="gp-l">
             <GenreSymbol genre={cur.name} className="gsym gp-gsym" />
             <h3><a href={cur.url || exploreUrl()}>{cur.name}</a></h3>
