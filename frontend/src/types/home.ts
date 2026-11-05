@@ -83,6 +83,18 @@ export type HomeCta = {
   footer_tagline: string;
 };
 
+export type SpotlightItemDTO = {
+  cat: string;
+  figure: string;
+  story: import("./card").CardDTO & { chapters?: number; chapter_count?: number; synopsis?: string };
+};
+
+export type MostBoostedItemDTO = {
+  story: import("./card").CardDTO;
+  embers: number;
+  supporters: number;
+};
+
 export type HomePayload = {
   hero_slides: HeroSlideDTO[];
   prompt: PromptDTO;
@@ -99,4 +111,6 @@ export type HomePayload = {
   hidden_gems: CardDTO[];
   flags: HomeFlags;
   cta: HomeCta;
+  spotlight?: SpotlightItemDTO[];
+  most_boosted?: MostBoostedItemDTO[];
 };

@@ -1,0 +1,32 @@
+/* Genre line symbols from r14d / GenreStageArt-derived icons */
+const SVG: Record<string, string> = {
+  "Drama": "<svg aria-hidden=\"true\" class=\"gsym\" viewBox=\"0 0 32 32\"><g class=\"sf\" fill=\"currentColor\" stroke=\"none\"><path d=\"M12 27l4-14 4 14z\" opacity=\".35\"></path></g><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 27V9q0-4 4-4h16q4 0 4 4v18\"></path><path d=\"M4 9q6 1 8 7M28 9q-6 1-8 7\"></path><path d=\"M2 27h28\"></path><path d=\"M14 27l2-9 2 9\"></path><circle cx=\"16\" cy=\"15.5\" r=\"1.6\"></circle><path d=\"M7 30h18\" stroke-dasharray=\"1.5 2\"></path></g></svg>",
+  "Adventure": "<svg aria-hidden=\"true\" class=\"gsym\" viewBox=\"0 0 32 32\"><g class=\"sf\" fill=\"currentColor\" stroke=\"none\"><path d=\"M16 6.5l2.6 9.5h-5.2z\"></path></g><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"16\" cy=\"16\" r=\"12\"></circle><circle cx=\"16\" cy=\"16\" r=\"9.5\" stroke-dasharray=\"1 2.2\"></circle><path d=\"M16 6.5l2.6 9.5L16 25.5l-2.6-9.5z\"></path><path d=\"M16 2v2.5M16 27.5V30M2 16h2.5M27.5 16H30\"></path></g></svg>",
+  "Horror": "<svg aria-hidden=\"true\" class=\"gsym\" viewBox=\"0 0 32 32\"><g class=\"sf\" fill=\"currentColor\" stroke=\"none\"><circle cx=\"22\" cy=\"9\" r=\"2.4\"></circle></g><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 29V8q0-5 5-5h10q5 0 5 5v21z\"></path><path d=\"M16 3v26M6 15h20\"></path><path d=\"M19 3l-2 6 3 3-4 5\"></path><circle cx=\"22\" cy=\"9\" r=\"2.4\"></circle><path d=\"M8 29c1-5 0-8-2-10M10 21l-3 1\"></path></g></svg>",
+  "Fantasy": "<svg aria-hidden=\"true\" class=\"gsym\" viewBox=\"0 0 32 32\"><g class=\"sf\" fill=\"currentColor\" stroke=\"none\"><path d=\"M14.5 22v-3a1.5 1.5 0 013 0v3z\"></path></g><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 28q7-7 13-7t13 7\"></path><path d=\"M12 22V11h8v11\"></path><path d=\"M11 11V8h2v1.5h2V8h2v1.5h2V8h2v3\"></path><path d=\"M16 22v-4q0-2 0 0\"></path><path d=\"M14.5 22v-3a1.5 1.5 0 013 0v3\"></path><path d=\"M16 4V1.5l3 1-3 1\"></path><path d=\"M5 9l.6 1.4L7 11l-1.4.6L5 13l-.6-1.4L3 11l1.4-.6zM26 5l.5 1 1 .5-1 .5-.5 1-.5-1-1-.5 1-.5z\"></path></g></svg>",
+  "Science Fiction": "<svg aria-hidden=\"true\" class=\"gsym\" viewBox=\"0 0 32 32\"><g class=\"sf\" fill=\"currentColor\" stroke=\"none\"><path d=\"M8.5 16a7.5 7.5 0 0115 0q-7.5-3-15 0z\" opacity=\".5\"></path></g><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"16\" cy=\"16\" r=\"7.5\"></circle><path d=\"M8.6 18.6C3.5 21 1.5 23.5 2.6 25c1.6 2.2 9-.4 16.6-5.8S30.9 8.6 29.4 6.5c-1-1.4-4-.9-7.6.8\"></path><path d=\"M10.5 12.5q5-2 11 0\" stroke-dasharray=\"1 2\"></path><circle cx=\"26\" cy=\"25\" r=\"1.2\"></circle><path d=\"M5 5v3M3.5 6.5h3\"></path></g></svg>",
+  "Mystery": "<svg aria-hidden=\"true\" class=\"gsym\" viewBox=\"0 0 32 32\"><g class=\"sf\" fill=\"currentColor\" stroke=\"none\"><path d=\"M12.2 13l-1 4h3.6l-1-4z\"></path><circle cx=\"13\" cy=\"11.5\" r=\"1.8\"></circle></g><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"13\" cy=\"13\" r=\"8.5\"></circle><circle cx=\"13\" cy=\"13\" r=\"6.2\" stroke-dasharray=\"1 2\"></circle><path d=\"M19.2 19.2l8.5 8.5\" stroke-width=\"3\"></path><circle cx=\"13\" cy=\"11.5\" r=\"1.8\"></circle><path d=\"M12.2 13l-1 4h3.6l-1-4\"></path></g></svg>",
+  "Comedy": "<svg aria-hidden=\"true\" class=\"gsym\" viewBox=\"0 0 32 32\"><g class=\"sf\" fill=\"currentColor\" stroke=\"none\"><path d=\"M9.5 18q6.5 6 13 0q-6.5 2.5-13 0z\"></path></g><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 6q11-4 22 0v9q0 11-11 13Q5 26 5 15z\"></path><path d=\"M9 12.5q2.2-2.6 4.4 0M18.6 12.5q2.2-2.6 4.4 0\"></path><path d=\"M9.5 18q6.5 6 13 0q-6.5 2.5-13 0z\"></path><path d=\"M5 9L1.5 13M27 9l3.5 4\"></path></g></svg>",
+  "Action": "<svg aria-hidden=\"true\" class=\"gsym\" viewBox=\"0 0 32 32\"><g class=\"sf\" fill=\"currentColor\" stroke=\"none\"><path d=\"M17 2L7 18h7l-3 12L25 12h-8l4-10z\" opacity=\".35\"></path></g><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17 2L7 18h7l-3 12L25 12h-8l4-10z\"></path><path d=\"M2 9h4M1 14h4M26 21h4M27 26h3\"></path></g></svg>",
+  "Thriller": "<svg aria-hidden=\"true\" class=\"gsym\" viewBox=\"0 0 32 32\"><g class=\"sf\" fill=\"currentColor\" stroke=\"none\"><path d=\"M21 4l6 3v25l-6-3z\" opacity=\".35\"></path></g><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 29V4h14v25\"></path><path d=\"M21 4l6 3v25l-6-3\"></path><path d=\"M3 29h26\"></path><path d=\"M24.5 17v2\"></path><path d=\"M10 29l-7 2.5M14 29l-4 3\" stroke-dasharray=\"1.2 1.8\"></path><path d=\"M12 15a2 2 0 114 0q0 1.5-1 2v4h-2v-4q-1-.5-1-2z\"></path></g></svg>",
+  "Romance": "<svg aria-hidden=\"true\" class=\"gsym\" viewBox=\"0 0 32 32\"><g class=\"sf\" fill=\"currentColor\" stroke=\"none\"><path d=\"M16 17q-6 0-6-6 0-3 3-4 1-3 3-3t3 3q3 1 3 4 0 6-6 6z\" opacity=\".35\"></path></g><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 30V17\"></path><path d=\"M16 22q-5-1-6-5 4 0 6 5M16 25q4-.5 5.5-4-3.5 0-5.5 4\"></path><path d=\"M16 17q-6 0-6-6 0-3 3-4 1-3 3-3t3 3q3 1 3 4 0 6-6 6z\"></path><path d=\"M13 7q3 3 3 10M19 7q-3 3-3 10M10.5 11q3 .5 5.5 6\"></path></g></svg>",
+};
+
+export function genreSymbolSvg(genre: string): string {
+  const aliases: Record<string, string> = {
+    'Sci-Fi': 'Science Fiction',
+    'Sci Fi': 'Science Fiction',
+    Scifi: 'Science Fiction',
+    'sci_fi': 'Science Fiction',
+  };
+  const mapped = aliases[genre] || aliases[genre.replace(/-/g, ' ')] || genre;
+  genre = mapped;
+  if (SVG[genre]) return SVG[genre];
+  const key = Object.keys(SVG).find((k) => k.toLowerCase() === genre.toLowerCase());
+  return (key && SVG[key]) || SVG["Drama"] || Object.values(SVG)[0] || "";
+}
+
+export function GenreSymbol({ genre, className = "gsym" }: { genre: string; className?: string }) {
+  const html = genreSymbolSvg(genre).replace('class="gsym"', `class="${className}"`);
+  return <span className="hw-r14-gsym" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
+}

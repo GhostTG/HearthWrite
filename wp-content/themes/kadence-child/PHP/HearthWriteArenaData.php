@@ -518,16 +518,19 @@ function hw_arena_user_vote_count_for_prompt($prompt_id, $user_id) {
 function hw_arena_get_homepage_card() {
     $cfg = hw_arena_config();
     $ttl = max(60, (int) ($cfg['homepage_card_ttl'] ?? 180));
-    $cached = get_transient('hw_arena_home_card');
+    $cached = get_transient('hw_arena_home_card_v2');
     if (is_array($cached)) {
         return $cached;
     }
     $prompt = hw_arena_get_active_prompt();
     if (!$prompt) {
+        $past = function_exists('hw_arena_list_archive_prompts') ? hw_arena_list_archive_prompts(1) : [];
+        $recent = (!empty($past) && isset($past[0]) && $past[0] instanceof WP_Post) ? $past[0] : null;
+        $recent_title = $recent ? get_the_title($recent) : '';
         $card = [
             'has_active' => false,
-            'title' => __('This week’s invitation', 'default'),
-            'excerpt' => __('A new Weekly Prompt will appear here soon.', 'default'),
+            'title' => $recent_title !== '' ? $recent_title : __('Weekly Prompt', 'default'),
+            'excerpt' => '',
             'participants' => 0,
             'url' => hw_arena_url(),
             'past_url' => add_query_arg(
@@ -539,8 +542,9 @@ function hw_arena_get_homepage_card() {
             ),
             'ends_at' => '',
             'time_remaining' => '',
+            'prompt_id' => $recent ? (int) $recent->ID : 0,
         ];
-        set_transient('hw_arena_home_card', $card, $ttl);
+        set_transient('hw_arena_home_card_v2', $card, $ttl);
         return $card;
     }
     $meta = hw_arena_get_prompt_meta((int) $prompt->ID);
@@ -577,7 +581,7 @@ function hw_arena_get_homepage_card() {
         'ends_at' => $meta['ends_at'],
         'time_remaining' => $remain,
     ];
-    set_transient('hw_arena_home_card', $card, $ttl);
+    set_transient('hw_arena_home_card_v2', $card, $ttl);
     return $card;
 }
 

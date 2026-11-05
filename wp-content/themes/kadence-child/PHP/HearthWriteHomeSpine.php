@@ -250,7 +250,15 @@ add_action('rest_api_init', static function () {
             if (!function_exists('hw_home_get_classics')) {
                 return new WP_Error('hw_classics_missing', __('Classics unavailable', 'default'), ['status' => 500]);
             }
-            return rest_ensure_response(hw_home_get_classics());
+            $items = hw_home_get_classics();
+            if (function_exists('hw_home_r14_filter_cards') && is_array($items)) {
+                if (isset($items['items']) && is_array($items['items'])) {
+                    $items['items'] = hw_home_r14_filter_cards($items['items']);
+                } elseif (array_is_list($items)) {
+                    $items = hw_home_r14_filter_cards($items);
+                }
+            }
+            return rest_ensure_response($items);
         },
         'permission_callback' => '__return_true',
     ]);

@@ -6,13 +6,9 @@ import { getWpBootstrap } from "./bootstrap";
 import { fetchHomePayload } from "./fetchHome";
 
 function prepareRoomHero(): Promise<unknown> {
-  if (document.documentElement.getAttribute("data-hw-room") !== "1") {
-    return Promise.resolve();
-  }
-  return Promise.all([
-    import("../../sections/home/room/home-room.css"),
-    import("../../sections/home/room/HomeRoomHero"),
-  ]);
+  // ContentHome (r14) owns the hero. Skip Room hero CSS/JS so the old
+  // bookcase scene and nav bleed cannot leak onto the canvas.
+  return Promise.resolve();
 }
 
 const rootEl = document.getElementById("hw-home-root");

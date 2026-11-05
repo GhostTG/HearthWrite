@@ -163,7 +163,7 @@ if (!function_exists('hw_home_build_public_payload')) {
             'followed_updates' => $followed_updates,
             'trending' => $trending,
             'popular' => $popular,
-            'hidden_gems' => $show_gems ? array_slice($hidden_gems, 0, 6) : [],
+            'hidden_gems' => $show_gems ? array_slice($hidden_gems, 0, 12) : [],
             'flags' => [
                 'trending_low_data' => !empty($snapshot['trending_low_data']),
                 'generated_at' => (string) ($snapshot['generated_at'] ?? ''),
@@ -172,8 +172,19 @@ if (!function_exists('hw_home_build_public_payload')) {
             ],
             'cta' => hw_home_default_cta(),
         ];
+        
+        if (function_exists('hw_home_r14_spotlight_items')) {
+            // Spotlight owns its own category picks; do not starve slots by excluding other home rails.
+            $payload['spotlight'] = hw_home_r14_spotlight_items([]);
+        }
+        if (function_exists('hw_home_r14_most_boosted')) {
+            $payload['most_boosted'] = hw_home_r14_most_boosted(6);
+        }
         if (function_exists('hw_ad_campaigns_mix_home_hero')) {
             $payload = hw_ad_campaigns_mix_home_hero($payload);
+        }
+        if (function_exists('hw_home_r14_apply_homepage_exclusions')) {
+            $payload = hw_home_r14_apply_homepage_exclusions($payload);
         }
         return $payload;
     }
