@@ -257,10 +257,7 @@ if (!function_exists('hw_homepage_render_react_island_markup')) {
         if (!$enqueued && current_user_can('manage_options')) {
             $html .= '<p class="hw-home-app__status">Hearthwrite React island assets missing. Run <code>npm run build</code> in <code>frontend/</code>.</p>';
         }
-        if (current_user_can('manage_options')) {
-            $rebuild_url = wp_nonce_url(admin_url('admin-post.php?action=hw_home_rebuild_snapshot'), 'hw_home_rebuild_snapshot');
-            $html .= '<div class="hw-home-admin-footer-slot"><a class="hw-home-btn hw-home-btn-small" href="' . esc_url($rebuild_url) . '">Rebuild Homepage Snapshot</a></div>';
-        }
+        // r14d ContentHome owns the surface — do not paint legacy snapshot rebuild chrome under it.
         return $html;
     }
 }

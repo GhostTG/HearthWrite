@@ -145,7 +145,7 @@ function ShelfBoard() {
   );
 }
 
-function CoverShelf({ title, href, stories, width = 118 }: { title: string; href: string; stories: CardDTO[]; width?: number }) {
+function CoverShelf({ title, href, stories, width = 128 }: { title: string; href: string; stories: CardDTO[]; width?: number }) {
   if (!stories.length) return null;
   return (
     <section className="full">
@@ -336,19 +336,19 @@ function Spotlight({ items }: { items: SpotlightItem[] }) {
               <a className="btn" href={cur.story.chapter_url || cur.story.url}>Start reading</a>
               <a className="sp-sec" href={cur.story.url}>Add to shelf</a>
             </div>
-            <div className="sp-pager" role="tablist" aria-label="Spotlight stories">
-              <button type="button" className="sp-nav" aria-label="Previous" onClick={() => setActive((safe - 1 + n) % n)}>
-                <svg className="sp-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="square" strokeLinejoin="miter" d="M10.5 3.5L5.5 8l5 4.5" /></svg>
-              </button>
-              <div className="sp-segs">
-                {stories.map((s, i) => (
-                  <button key={s.cat} type="button" className={i === safe ? "sp-seg on" : "sp-seg"} aria-label={s.cat} aria-current={i === safe} onClick={() => setActive(i)} />
-                ))}
-              </div>
-              <button type="button" className="sp-nav" aria-label="Next" onClick={() => setActive((safe + 1) % n)}>
-                <svg className="sp-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="square" strokeLinejoin="miter" d="M5.5 3.5L10.5 8l-5 4.5" /></svg>
-              </button>
+          </div>
+          <div className="sp-pager" role="tablist" aria-label="Spotlight stories">
+            <button type="button" className="sp-nav" aria-label="Previous" onClick={() => setActive((safe - 1 + n) % n)}>
+              <svg className="sp-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="square" strokeLinejoin="miter" d="M10.5 3.5L5.5 8l5 4.5" /></svg>
+            </button>
+            <div className="sp-segs">
+              {stories.map((s, i) => (
+                <button key={s.cat} type="button" className={i === safe ? "sp-seg on" : "sp-seg"} aria-label={s.cat} aria-current={i === safe} onClick={() => setActive(i)} />
+              ))}
             </div>
+            <button type="button" className="sp-nav" aria-label="Next" onClick={() => setActive((safe + 1) % n)}>
+              <svg className="sp-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="square" strokeLinejoin="miter" d="M5.5 3.5L10.5 8l-5 4.5" /></svg>
+            </button>
           </div>
         </div>
       </div>
@@ -385,28 +385,40 @@ function MostBoosted({ items }: { items: BoostedItem[] }) {
   );
 }
 
-function LatestUpdates({ latest }: { latest: CardDTO[] }) {
-  const rows = latest.filter((s) => s && !s.is_dummy).slice(0, 5);
-  if (!rows.length) return null;
+function LatestUpdates({ latest, following }: { latest: CardDTO[]; following: CardDTO[] }) {
+  const [mode, setMode] = useState<"all" | "following">("all");
+  const source = mode === "following" ? following : latest;
+  const rows = source.filter((s) => s && !s.is_dummy).slice(0, 5);
   return (
     <section className="half half-r">
-      <SectionHead title="Latest updates" href={exploreUrl()} />
-      <ol className="u12list">
-        {rows.map((s) => {
-          const chapter = (s.last_chapter || "").trim() || "Update";
-          const chapterTitle = decodeEntities((s as CardDTO & { chapter_title?: string }).chapter_title || "");
-          return (
-            <li key={s.id}>
-              <a className="u12" href={s.chapter_url || s.url}>
-                <Cover story={s} w={44} h={66} />
-                <span className="u12-t"><b>{decodeEntities(s.title || "")}</b><i>{decodeEntities(s.author || "")}</i></span>
-                <span className="u12-c"><em>{chapter}</em>{chapterTitle}</span>
-                <span className="u12-m">{s.updated_label || ""}</span>
-              </a>
-            </li>
-          );
-        })}
-      </ol>
+      <header className="sh sh-with-switch">
+        <h2>Latest updates</h2>
+        <span className="rule" />
+        <div className="seg" role="tablist" aria-label="Latest updates scope">
+          <button type="button" role="tab" className={mode === "all" ? "on" : undefined} aria-selected={mode === "all"} onClick={() => setMode("all")}>All</button>
+          <button type="button" role="tab" className={mode === "following" ? "on" : undefined} aria-selected={mode === "following"} onClick={() => setMode("following")}>Following</button>
+        </div>
+      </header>
+      {rows.length ? (
+        <ol className="u12list">
+          {rows.map((s) => {
+            const chapter = (s.last_chapter || "").trim() || "Update";
+            const chapterTitle = decodeEntities((s as CardDTO & { chapter_title?: string }).chapter_title || "");
+            return (
+              <li key={s.id}>
+                <a className="u12" href={s.chapter_url || s.url}>
+                  <Cover story={s} w={44} h={66} />
+                  <span className="u12-t"><b>{decodeEntities(s.title || "")}</b><i>{decodeEntities(s.author || "")}</i></span>
+                  <span className="u12-c"><em>{chapter}</em>{chapterTitle}</span>
+                  <span className="u12-m">{s.updated_label || ""}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <p className="lu-empty">{mode === "following" ? "Nothing from followed authors yet." : "No updates yet."}</p>
+      )}
     </section>
   );
 }
@@ -432,7 +444,7 @@ function Classics({ restHome, restNonce }: { restHome: string; restNonce?: strin
       .catch(() => undefined);
     return () => { cancelled = true; };
   }, [restHome, restNonce]);
-  return <CoverShelf title="Classic stories" href={collectionsUrl("classics")} stories={stories.slice(0, 12)} width={118} />;
+  return <CoverShelf title="Classic stories" href={collectionsUrl("classics")} stories={stories.slice(0, 12)} width={128} />;
 }
 
 const SPINE_COLORS = ["#61321c","#293c35","#5a3a5e","#333333","#ab6c3e","#9b4a1f","#896c38","#555e4a","#b53f34","#384d2b","#a27a48","#b59134","#a96d40","#234d6b","#4f1620","#627688","#2f6470","#3f5b3a","#3c4339","#4e4831","#464525","#822726","#3d615e","#174251","#3d415f","#1a2f4b","#a17d49","#816a53","#696a52","#4b5634","#5d5f49","#56532c","#686542","#66733d","#8e765b","#303237","#b47b35","#b0753a","#6e532c"];
@@ -579,7 +591,7 @@ export function ContentHome({ payload }: Props) {
     const sync = () => setTheme(schemeTheme());
     sync();
     const obs = new MutationObserver(sync);
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-hw-scheme", "data-hw-theme"] });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-hw-scheme", "data-hw-theme", "data-theme", "data-scheme", "data-hw-time"] });
     return () => obs.disconnect();
   }, []);
 
@@ -656,7 +668,7 @@ export function ContentHome({ payload }: Props) {
         <Spotlight items={spotlight} />
         <div className="b-split">
           <MostBoosted items={boosted} />
-          <LatestUpdates latest={payload.latest ?? []} />
+          <LatestUpdates latest={payload.latest ?? []} following={payload.followed_updates ?? []} />
         </div>
         <Classics restHome={String(boot.restHome || "")} restNonce={boot.restNonce} />
         <StoryShelf restSpine={spineUrl} restNonce={boot.restNonce} />

@@ -1837,3 +1837,266 @@
 }
 .hw-r14 .half-l{align-self:start !important; height:fit-content !important; max-height:none;}
 .hw-r14 .half-r{align-self:start !important; height:fit-content !important;}
+
+/* ========== t516u-fix 2026-11-05 ========== */
+/* 1) Widen content column: leave ad gutters, kill zoomed-out 1220 feel */
+.hw-r14{
+  font:400 15px/1.45 var(--fb);
+}
+.hw-r14 .wrap{
+  max-width:1520px !important;
+  width:100%;
+  margin-left:auto !important;
+  margin-right:auto !important;
+  padding:0 36px 56px;
+  box-sizing:border-box;
+}
+@media (min-width:1680px){
+  .hw-r14 .wrap{padding:0 44px 64px}
+}
+@media (max-width:700px){
+  .hw-r14 .wrap{padding:0 16px 28px}
+  .hw-r14{font-size:14px}
+}
+
+/* denser shelf covers at the wider column */
+.hw-r14 .sh10 .books,
+.hw-r14 .sh10 .caps{
+  gap:16px !important;
+}
+
+/* 2) Spotlight pager locked to the detail column foot — independent of synopsis length */
+.hw-r14 .sp-in{
+  align-items:stretch !important;
+  min-height:420px;
+}
+.hw-r14 .sp-right{
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:flex-start !important;
+  min-height:400px;
+  height:100%;
+  padding:4px 0 0 !important;
+}
+.hw-r14 .sp-detail{
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+}
+.hw-r14 .sp-syn{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:5;
+  overflow:hidden;
+  max-height:none;
+}
+.hw-r14 .sp-pager{
+  flex:0 0 auto !important;
+  margin-top:auto !important;
+  padding-top:18px;
+  position:relative;
+  z-index:2;
+}
+
+/* 3) Following / All segmented control */
+.hw-r14 .sh-with-switch{gap:14px}
+.hw-r14 .seg{
+  display:inline-flex;
+  align-items:stretch;
+  border:1px solid var(--rule);
+  background:var(--well);
+  border-radius:0;
+  overflow:hidden;
+  flex:none;
+}
+.hw-r14 .seg button{
+  appearance:none;
+  margin:0;
+  border:0;
+  background:transparent;
+  color:var(--ink2);
+  font:600 12px/1 var(--fb);
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  padding:7px 12px;
+  cursor:pointer;
+  transition:color .14s ease, background .14s ease;
+}
+.hw-r14 .seg button + button{border-left:1px solid var(--rule)}
+.hw-r14 .seg button:hover{color:var(--ink); background:color-mix(in srgb, var(--paper) 70%, transparent)}
+.hw-r14 .seg button.on{
+  color:var(--ink);
+  background:var(--paper);
+  box-shadow:inset 0 -2px 0 var(--claytext);
+}
+.hw-r14 .seg button:focus-visible{
+  outline:2px solid var(--claytext);
+  outline-offset:-2px;
+  z-index:1;
+}
+.hw-r14 .lu-empty{
+  margin:8px 0 0;
+  padding:14px 2px;
+  color:var(--ink2);
+  font:500 13.5px/1.4 var(--fr);
+  border-top:1px solid var(--rule2);
+}
+
+/* 4) Restore subtle product motion — shelves, list rows, genres, spotlight */
+.hw-r14 .bk5,
+.hw-r14 a.bk,
+.hw-r14 .f1 > a,
+.hw-r14 .f2 > a,
+.hw-r14 a.mb1,
+.hw-r14 a.mb-row,
+.hw-r14 a.u12,
+.hw-r14 .sp,
+.hw-r14 .gtabs a,
+.hw-r14 .gtab2 nav a,
+.hw-r14 .tg,
+.hw-r14 .cap{
+  transition: transform .16s ease, color .16s ease, background .16s ease, box-shadow .16s ease, filter .16s ease, border-color .16s ease;
+}
+.hw-r14 .bk5 .cv,
+.hw-r14 .bk .cv,
+.hw-r14 .f1 .cv,
+.hw-r14 .f2 .cv,
+.hw-r14 a.mb1 .cv,
+.hw-r14 a.mb-row .cv,
+.hw-r14 a.u12 .cv,
+.hw-r14 .gp-row .cv{
+  transition: transform .16s ease, filter .16s ease, box-shadow .16s ease !important;
+  transform: translate3d(0,0,0);
+  will-change: transform;
+}
+@media (hover:hover){
+  .hw-r14 .bk5:hover .cv,
+  .hw-r14 .bk:hover .cv,
+  .hw-r14 .f1 > a:hover .cv,
+  .hw-r14 .f2:hover .cv,
+  .hw-r14 a.mb1:hover .cv,
+  .hw-r14 a.mb-row:hover .cv,
+  .hw-r14 a.u12:hover .cv,
+  .hw-r14 .gp-row .bk:hover .cv{
+    transform: translate3d(0,-4px,0) !important;
+    filter: brightness(1.05);
+    box-shadow: 0 10px 18px -12px rgba(30,15,5,.5);
+  }
+  .hw-r14 .bk5:hover{z-index:6}
+  .hw-r14 .cap:hover b{color:var(--claytext)}
+  .hw-r14 a.u12:hover{background:color-mix(in srgb, var(--well) 55%, transparent)}
+  .hw-r14 a.mb1:hover,
+  .hw-r14 a.mb-row:hover{background:color-mix(in srgb, var(--well) 45%, transparent)}
+  .hw-r14 .gtabs a:hover,
+  .hw-r14 .gtab2 nav a:hover{
+    color:var(--claytext);
+  }
+  .hw-r14 .tg:hover{border-color:color-mix(in srgb, var(--claytext) 35%, var(--rule)); color:var(--ink)}
+  .hw-r14 .sp:hover{
+    filter:brightness(1.08);
+    transform: translate3d(0,-3px,0);
+    z-index:2;
+  }
+  .hw-r14 .sp-card.is-front:hover .sp-frame{
+    filter:brightness(1.04);
+    box-shadow:
+      inset 0 0 0 1.25px color-mix(in srgb, var(--brown) 40%, #d4b896),
+      3px 12px 22px -8px rgba(30,15,5,.48);
+  }
+  .hw-r14 .sp-nav:hover{transform:translateY(-1px)}
+}
+.hw-r14 .sh10 .books,
+.hw-r14 .sh10 .unit,
+.hw-r14 .crow .books{overflow:visible !important}
+.hw-r14 .sp-card{
+  transition:
+    left .55s cubic-bezier(.22,.61,.36,1),
+    width .55s cubic-bezier(.22,.61,.36,1),
+    height .55s cubic-bezier(.22,.61,.36,1),
+    opacity .55s ease !important;
+}
+
+/* 5) Non-Day typography — beat theme global h2/h3 ink */
+.hw-r14[data-theme="dark"]{
+  color:var(--ink) !important;
+  background:var(--canvas) !important;
+}
+.hw-r14[data-theme="dark"] h1,
+.hw-r14[data-theme="dark"] h2,
+.hw-r14[data-theme="dark"] h3,
+.hw-r14[data-theme="dark"] .sh h2,
+.hw-r14[data-theme="dark"] .pt,
+.hw-r14[data-theme="dark"] .f1 .h1,
+.hw-r14[data-theme="dark"] .f1 .h1 a,
+.hw-r14[data-theme="dark"] .f2 h3,
+.hw-r14[data-theme="dark"] .f2 h3 a,
+.hw-r14[data-theme="dark"] .sp-title,
+.hw-r14[data-theme="dark"] .cap b,
+.hw-r14[data-theme="dark"] .bt,
+.hw-r14[data-theme="dark"] .u12-t b,
+.hw-r14[data-theme="dark"] .mb-t b,
+.hw-r14[data-theme="dark"] .colh,
+.hw-r14[data-theme="dark"] .gp-l h3,
+.hw-r14[data-theme="dark"] .gp-l h3 a,
+.hw-r14[data-theme="dark"] .foot span{
+  color:var(--ink) !important;
+}
+.hw-r14[data-theme="dark"] .by,
+.hw-r14[data-theme="dark"] .ex,
+.hw-r14[data-theme="dark"] .ex2,
+.hw-r14[data-theme="dark"] .cap i,
+.hw-r14[data-theme="dark"] .ba,
+.hw-r14[data-theme="dark"] .u12-t i,
+.hw-r14[data-theme="dark"] .u12-c,
+.hw-r14[data-theme="dark"] .u12-m,
+.hw-r14[data-theme="dark"] .mb-sup,
+.hw-r14[data-theme="dark"] .sp-by,
+.hw-r14[data-theme="dark"] .sp-meta,
+.hw-r14[data-theme="dark"] .sp-fig,
+.hw-r14[data-theme="dark"] .ink2,
+.hw-r14[data-theme="dark"] .lu-empty,
+.hw-r14[data-theme="dark"] .foot,
+.hw-r14[data-theme="dark"] .foot small,
+.hw-r14[data-theme="dark"] .gtabs a,
+.hw-r14[data-theme="dark"] .gtab2 nav a,
+.hw-r14[data-theme="dark"] .seg button{
+  color:var(--ink2) !important;
+}
+.hw-r14[data-theme="dark"] .sp-syn,
+.hw-r14[data-theme="dark"] .u12-c,
+.hw-r14[data-theme="dark"] a{
+  color:inherit;
+}
+.hw-r14[data-theme="dark"] .seg button.on{color:var(--ink) !important}
+.hw-r14[data-theme="dark"] .seg{border-color:var(--rule); background:var(--well)}
+.hw-r14[data-theme="dark"] .seg button + button{border-left-color:var(--rule)}
+.hw-r14[data-theme="dark"] .seg button.on{background:var(--paper); box-shadow:inset 0 -2px 0 var(--claytext)}
+
+@media (prefers-reduced-motion:reduce){
+  .hw-r14 .bk5,
+  .hw-r14 a.bk,
+  .hw-r14 .bk5 .cv,
+  .hw-r14 .bk .cv,
+  .hw-r14 .f1 .cv,
+  .hw-r14 .f2 .cv,
+  .hw-r14 a.mb1 .cv,
+  .hw-r14 a.mb-row .cv,
+  .hw-r14 a.u12 .cv,
+  .hw-r14 .sp,
+  .hw-r14 .sp-card,
+  .hw-r14 .seg button,
+  .hw-r14 .sp-nav{
+    transition:none !important;
+  }
+  .hw-r14 .bk5:hover .cv,
+  .hw-r14 .bk:hover .cv,
+  .hw-r14 .f1 > a:hover .cv,
+  .hw-r14 .f2:hover .cv,
+  .hw-r14 a.mb1:hover .cv,
+  .hw-r14 a.mb-row:hover .cv,
+  .hw-r14 a.u12:hover .cv,
+  .hw-r14 .sp:hover{
+    transform:none !important;
+  }
+}
