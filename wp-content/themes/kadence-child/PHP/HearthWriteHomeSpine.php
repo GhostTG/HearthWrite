@@ -44,6 +44,23 @@ if (!function_exists('hw_home_spine_genre_bucket')) {
     }
 }
 
+if (!function_exists('hw_home_spine_cover_url')) {
+    /** Real uploaded cover only (no generated/no-cover art), for spine artwork. */
+    function hw_home_spine_cover_url($story_id) {
+        $url = get_the_post_thumbnail_url($story_id, 'medium');
+        if (!$url || !is_string($url)) {
+            return '';
+        }
+        if (function_exists('hw_story_uploaded_cover_is_pg_auto') && hw_story_uploaded_cover_is_pg_auto($story_id)) {
+            return '';
+        }
+        if (stripos($url, 'generic-book') !== false || stripos($url, 'placeholder') !== false) {
+            return '';
+        }
+        return $url;
+    }
+}
+
 if (!function_exists('hw_home_build_spine_index')) {
     /**
      * Build a compact published-story index for the homepage spine shelf.
@@ -53,7 +70,8 @@ if (!function_exists('hw_home_build_spine_index')) {
     function hw_home_build_spine_index($force = false) {
         if (!$force) {
             $cached = get_option(HW_HOME_SPINE_OPTION, null);
-            if (is_array($cached) && !empty($cached['items']) && is_array($cached['items'])) {
+            // v2 items carry a cover for the O3 spine art; rebuild older caches once.
+            if (is_array($cached) && !empty($cached['items']) && is_array($cached['items']) && array_key_exists('cover', (array) $cached['items'][0])) {
                 return $cached;
             }
         }
@@ -86,6 +104,7 @@ if (!function_exists('hw_home_build_spine_index')) {
                 'published_at' => (string) get_post_time('c', true, $story_id),
                 'published_ts' => (int) get_post_time('U', true, $story_id),
                 'readers' => (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true),
+                'cover' => hw_home_spine_cover_url($story_id),
             ];
         }
 

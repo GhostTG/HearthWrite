@@ -80,7 +80,7 @@ if (!function_exists('hw_home_build_public_payload')) {
         $catalog_count = function_exists('hw_homepage_catalog_story_count') ? hw_homepage_catalog_story_count() : 0;
         $hidden_gem_low_data = !empty($snapshot['hidden_gem_low_data']);
         $preview_fill = hw_home_preview_fill_allowed($snapshot);
-        $featured_stories = hw_home_build_featured_stories_cards(5);
+        $featured_stories = hw_home_build_featured_stories_cards(8);
         // Room Home: the Latest column runs beside Gems + Popular tags, so it can use more
         // recent rows (same card shape; only the count changes). Flag off keeps 6/9.
         $latest_source = $recent;
@@ -173,12 +173,12 @@ if (!function_exists('hw_home_build_public_payload')) {
             'cta' => hw_home_default_cta(),
         ];
         
-        if (function_exists('hw_home_r14_spotlight_items')) {
-            // Spotlight owns its own category picks; do not starve slots by excluding other home rails.
-            $payload['spotlight'] = hw_home_r14_spotlight_items([]);
-        }
+        // O3 home (t583u): Spotlight, Classics and Hidden gems are off Home, so no spotlight query.
         if (function_exists('hw_home_r14_most_boosted')) {
-            $payload['most_boosted'] = hw_home_r14_most_boosted(6);
+            $payload['most_boosted'] = hw_home_r14_most_boosted(7);
+        }
+        if (function_exists('hw_home_o3_extend_payload')) {
+            $payload = hw_home_o3_extend_payload($payload);
         }
         if (function_exists('hw_ad_campaigns_mix_home_hero')) {
             $payload = hw_ad_campaigns_mix_home_hero($payload);

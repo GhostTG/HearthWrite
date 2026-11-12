@@ -95,6 +95,34 @@ export type MostBoostedItemDTO = {
   supporters: number;
 };
 
+export type PromptEntryDTO = {
+  id: number;
+  title: string;
+  author: string;
+  initials: string;
+  opening: string;
+  votes: number;
+  words: number;
+  url: string;
+};
+
+export type PromptEntriesDTO = {
+  prompt_id?: number;
+  prompt_title?: string;
+  items: PromptEntryDTO[];
+};
+
+export type RisingWriterDTO = {
+  id: number;
+  name: string;
+  initials: string;
+  followers: number;
+  readers: number;
+  gain_7d: number;
+  url: string;
+  story: CardDTO;
+};
+
 export type HomePayload = {
   hero_slides: HeroSlideDTO[];
   prompt: PromptDTO;
@@ -113,4 +141,12 @@ export type HomePayload = {
   cta: HomeCta;
   spotlight?: SpotlightItemDTO[];
   most_boosted?: MostBoostedItemDTO[];
+  /** O3: true only when the reader has real chapter progress. */
+  has_current_book?: boolean;
+  new_this_week?: CardDTO[];
+  quick_reads?: Array<CardDTO & { words?: number }>;
+  prompt_entries?: PromptEntriesDTO;
+  rising_writers?: RisingWriterDTO[];
+  /** Opening line of the lead Featured story (empty-state Continue card). */
+  featured_opening?: string;
 };

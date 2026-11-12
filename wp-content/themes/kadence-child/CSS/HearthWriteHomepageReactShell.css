@@ -141,3 +141,45 @@ body.hw-homepage-react-shell .hw-home-react-shell.hw-room-root,
 body.hw-homepage-react-shell main.hw-room-root {
   background: transparent !important;
 }
+
+/* ---- O3 / identity (S1 Deep Flame + D1 Espresso) ---- */
+@font-face{font-family:"IBM Plex Sans";src:url("./fonts/IBMPlexSans-var.woff2") format("woff2");font-weight:100 700;font-stretch:85% 100%;font-display:swap}
+@font-face{font-family:"IBM Plex Serif";src:url("./fonts/IBMPlexSerif-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Serif";src:url("./fonts/IBMPlexSerif-Medium.woff2") format("woff2");font-weight:500 700;font-display:swap}
+
+body.hw-homepage-react-shell {
+  --hw-global-nav-h: 72px;
+  background: #ffffff;
+  background-color: #ffffff;
+  color: #1f1712;
+}
+html[data-hw-scheme="dark"] body.hw-homepage-react-shell,
+html[data-hw-theme="cinder"] body.hw-homepage-react-shell,
+html[data-hw-theme="midnight"] body.hw-homepage-react-shell {
+  background: #2a1710;
+  background-color: #2a1710;
+  color: #f6ede4;
+}
+
+body.hw-homepage-react-shell .hw-site-header,
+body.hw-homepage-react-shell .hw-site-header.hw-global-nav {
+  --hw-global-nav-h: 72px;
+  height: 72px;
+  min-height: 72px;
+  background: #ffffff;
+  border-bottom: 1px solid rgba(40, 28, 20, 0.10);
+  font-family: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  box-shadow: none;
+}
+html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-site-header,
+html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-site-header.hw-global-nav,
+html[data-hw-theme="cinder"] body.hw-homepage-react-shell .hw-site-header,
+html[data-hw-theme="midnight"] body.hw-homepage-react-shell .hw-site-header {
+  background: #2a1710;
+  border-bottom-color: rgba(244, 220, 190, 0.16);
+}
+
+body.hw-homepage-react-shell {
+  padding-top: 72px !important;
+  scroll-padding-top: 72px;
+}
