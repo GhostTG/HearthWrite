@@ -727,24 +727,126 @@ html[data-hw-theme="midnight"] body.hw-homepage-react .hw-exr-modal__page{
   .o3-k3 .o3-kt.big{grid-column:1 / -1;height:172px !important}
 }
 
-/* ===== O3 r3: heatmap tiles are the art; small solid label (S1 white / D1 espresso), no slab, no gradient ===== */
+/* ===== O3 r4 (Tre 1920 feedback) ===== */
+
+/* 1) Heatmap: name + counts sit straight on the art. No box, no gradient; one light solid tint. */
 .hw-o3 .o3-kt{padding:0;gap:0;border-radius:10px;background:var(--bg)}
 .hw-o3 .o3-kt-art{border-radius:10px}
-.hw-o3 .o3-kl{position:absolute;left:8px;bottom:8px;z-index:2;display:flex;flex-direction:column;gap:1px;max-width:calc(100% - 16px);padding:6px 9px 7px;border-radius:10px;background:#ffffff;color:#1f1712;box-shadow:0 0 0 1px #e8e4df}
+.hw-o3 .o3-kt-tint{position:absolute;inset:0;z-index:1;border-radius:10px;background:rgba(20,10,6,.18);pointer-events:none}
+.hw-o3 .o3-kt[data-genre-art="comedy"] .o3-kt-tint,
+.hw-o3 .o3-kt[data-genre-art="romance"] .o3-kt-tint,
+.hw-o3 .o3-kt[data-genre-art="mystery"] .o3-kt-tint,
+.hw-o3 .o3-kt[data-genre-art="drama"] .o3-kt-tint{background:rgba(20,10,6,.3)}
+.hw-o3 .o3-kl{position:absolute;left:12px;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:0;max-width:calc(100% - 24px);padding:0;border-radius:0;background:none;box-shadow:none;color:#ffffff;text-shadow:0 1px 2px rgba(12,6,3,.75),0 0 10px rgba(12,6,3,.5)}
 .hw-o3 .o3-kl-h{display:flex;align-items:center;gap:6px;min-width:0}
-.hw-o3 .o3-kl-n{display:block;min-width:0;font:600 14px/18px "IBM Plex Sans","Helvetica Neue",Arial,sans-serif;color:#1f1712;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hw-o3 .o3-kt.big .o3-kl-n{font-size:20px;line-height:24px}
-.hw-o3 .o3-kl .gsym{width:18px;height:18px;flex:none;color:#cc4c18}
-.hw-o3 .o3-kl-c{display:block;font-size:12px;line-height:16px;color:#6b5a50;white-space:nowrap}
-.hw-o3 .o3-kl-t{display:block;font-size:12px;line-height:16px;color:#b83c14;white-space:nowrap}
-.hw-o3 .o3-kt.big .o3-kl{left:10px;bottom:10px;padding:8px 11px 9px}
+.hw-o3 .o3-kl-n{display:block;min-width:0;font:600 15px/19px "IBM Plex Sans","Helvetica Neue",Arial,sans-serif;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hw-o3 .o3-kt.big .o3-kl-n{font-size:22px;line-height:27px}
+.hw-o3 .o3-kl .gsym{width:18px;height:18px;flex:none;color:#ffffff;filter:drop-shadow(0 1px 2px rgba(12,6,3,.7))}
+.hw-o3 .o3-kl-c{display:block;font-size:12px;line-height:16px;font-weight:500;color:#ffffff;white-space:nowrap}
+.hw-o3 .o3-kl-t{display:block;font-size:12px;line-height:16px;font-weight:500;color:#fbece4;white-space:nowrap}
+.hw-o3 .o3-kt.big .o3-kl{left:14px;bottom:12px;max-width:calc(100% - 28px)}
 .hw-o3 .o3-kt.big .o3-kl-c,.hw-o3 .o3-kt.big .o3-kl-t{font-size:13px;line-height:18px}
-.hw-o3[data-theme="dark"] .o3-kl{background:#2a1710;color:#f6ede4;box-shadow:0 0 0 1px rgba(246,237,228,.16)}
-.hw-o3[data-theme="dark"] .o3-kl-n{color:#f6ede4}
-.hw-o3[data-theme="dark"] .o3-kl-c{color:#d2b8a4}
-.hw-o3[data-theme="dark"] .o3-kl-t{color:#f08040}
-.hw-o3[data-theme="dark"] .o3-kl .gsym{color:#f08040}
-.hw-o3 .o3-kt.is-narrow .o3-kl{left:6px;bottom:6px;max-width:calc(100% - 12px);padding:5px 6px 6px}
-@media (max-width:720px){.hw-o3 .o3-kt.is-narrow .o3-kl{left:8px;bottom:8px;max-width:calc(100% - 16px);padding:6px 9px 7px}}
-.hw-o3 .o3-kt.big.is-slim .o3-kl{left:8px;bottom:8px;padding:6px 9px 7px}
+.hw-o3[data-theme="dark"] .o3-kl-n,.hw-o3[data-theme="dark"] .o3-kl-c{color:#ffffff}
+.hw-o3[data-theme="dark"] .o3-kl-t{color:#fbece4}
+.hw-o3[data-theme="dark"] .o3-kl .gsym{color:#ffffff}
+.hw-o3 .o3-kt.is-narrow .o3-kl{left:8px;bottom:8px;max-width:calc(100% - 16px)}
+@media (max-width:720px){.hw-o3 .o3-kt.is-narrow .o3-kl{left:10px;bottom:8px;max-width:calc(100% - 20px)}}
+.hw-o3 .o3-kt.big.is-slim .o3-kl{left:10px;bottom:10px;max-width:calc(100% - 20px)}
 .hw-o3 .o3-kt.big.is-slim .o3-kl-c,.hw-o3 .o3-kt.big.is-slim .o3-kl-t{font-size:12px;line-height:16px}
+
+/* 2) + 3) Scale Home up on wide screens and shrink the side gutters (layout width stays ~1520). */
+@media (min-width:1600px){
+  .hw-o3 .o3-wrap{max-width:none;margin:0 56px;zoom:1.14}
+}
+@media (min-width:1400px) and (max-width:1599px){
+  .hw-o3 .o3-wrap{max-width:none;margin:0 28px;zoom:1.06}
+}
+@media (min-width:1181px) and (max-width:1399px){
+  .hw-o3 .o3-wrap{margin:0 24px}
+}
+/* Ad mockup (?hw_ads=1): much narrower rails. */
+.hw-o3[data-ads="1"]{grid-template-columns:120px minmax(0,1fr) 120px;column-gap:20px;padding:0 16px}
+.o3-ad-slot{width:120px}
+.o3-ad-size::before{content:"IAB 120×600"}
+@media (min-width:1800px){
+  .hw-o3[data-ads="1"]{grid-template-columns:160px minmax(0,1fr) 160px;column-gap:24px;padding:0 20px}
+  .o3-ad-slot{width:160px}
+  .o3-ad-size::before{content:"IAB 160×600"}
+}
+.hw-o3[data-ads="1"] .o3-wrap{margin:0}
+
+/* 4) No margin decor on Home (vine / window / candle scenes, footer side panels). */
+.hw-o3 .o3-scene,.hw-o3 .o3-pnl.side{display:none !important}
+
+/* 2) Trim vertical gaps (don't shrink) so first-row titles clear the fold at 1366x768 / 1440x900. */
+@media (min-width:1181px) and (max-height:900px){
+  .o3-wrap{padding-top:8px}
+  .o3-cap{margin-top:18px}
+  .o3-covers{padding-top:8px;margin-top:-8px}
+}
+@media (min-width:1181px) and (max-height:800px){
+  .o3-wrap{padding-top:4px;gap:16px}
+  .o3-main,.o3-rail{gap:16px}
+  .o3-cap{margin-top:16px}
+}
+
+/* 5) + 6) Cover hover: overlay moves with the lifted cover, centred synopsis, O3 pill. */
+@media (hover:hover) and (pointer:fine){
+  .o3-cv.o3-peek .o3-peek-ui,
+  .o3-cc-hero.o3-peek .o3-peek-ui{transition:transform .2s ease,opacity .15s ease}
+  .o3-cv.o3-peek:hover .o3-peek-ui,
+  .o3-cv.o3-peek:focus-within .o3-peek-ui,
+  .o3-cc-hero.o3-peek:hover .o3-peek-ui,
+  .o3-cc-hero.o3-peek:focus-within .o3-peek-ui{transform:translateY(-8px)}
+}
+.o3-peek-dim{border-radius:3px}
+.o3-peek-panel{
+  left:0;right:0;top:0;bottom:0;
+  padding:12px 10px;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  text-align:center;
+}
+.o3-peek-desc{
+  display:-webkit-box;
+  -webkit-line-clamp:6;
+  line-clamp:6;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  max-width:100%;
+  font-family:"IBM Plex Serif",Georgia,serif;
+  font-size:13px;
+  line-height:18px;
+  color:#f6ede4;
+  overflow-wrap:break-word;
+}
+.o3-cc-hero .o3-peek-desc{-webkit-line-clamp:10;line-clamp:10;font-size:14px;line-height:20px}
+.o3-peek-panel .o3-peek-stats{white-space:normal;font-size:12px;line-height:16px;color:#eadccf}
+.o3-peek-btn{
+  flex:none;
+  margin-top:0;
+  justify-content:center;
+  height:44px;
+  min-width:104px;
+  padding:0 18px;
+  border:0;
+  border-radius:22px;
+  font:500 14px/44px "IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+  cursor:pointer;
+  transition:background-color .15s ease;
+}
+/* .hw-o3 button resets background; restate the fill at matching specificity. */
+.hw-o3 .o3-peek-btn{background:#cc4c18;color:#ffffff}
+.hw-o3 .o3-peek-btn:hover,.hw-o3 .o3-peek-btn:focus-visible{background:#b83c14;border-radius:22px}
+
+/* 7) Lists have no hover card; just a colour change on the title. */
+.o3-pr,.o3-mbr,.o3-wc-th,.o3-mb-cover{text-decoration:none}
+.o3-mb-cover{display:block;flex:none}
+
+/* 8) Most boosted: even row rhythm, no stretched rows. */
+.o3-mb-in{min-height:0;align-items:start}
+.o3-mbr-list{justify-content:flex-start}
+.o3-mbr-list li{flex:none}
+.o3-mbr{height:64px}
+.o3-mbr-list li:first-child .o3-mbr{border-top:1px solid var(--line)}

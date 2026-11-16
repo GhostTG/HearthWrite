@@ -316,12 +316,17 @@ if (!function_exists('hw_home_r14_most_boosted')) {
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $pools)) !== $pools) {
             return [];
         }
-        // Prefer budget (total committed Embers). Prefer the larger of budget vs spent.
+        // Boost total per story = sum over all of its pools of max(budget, spent).
+        // Rank on that same total (the old query ordered by budget only, displayed
+        // max(budget, spent) and kept just the first pool per story).
         $rows = $wpdb->get_results(
-            "SELECT story_id, budget_embers, spent_embers, meta_json
+            "SELECT story_id,
+                    SUM(GREATEST(budget_embers, spent_embers)) AS total_embers,
+                    GROUP_CONCAT(meta_json SEPARATOR '\\n') AS metas
              FROM {$pools}
              WHERE story_id > 0 AND (budget_embers > 0 OR spent_embers > 0)
-             ORDER BY budget_embers DESC, spent_embers DESC
+             GROUP BY story_id
+             ORDER BY total_embers DESC, story_id ASC
              LIMIT " . (int) ($limit * 3),
             ARRAY_A
         );
@@ -329,33 +334,33 @@ if (!function_exists('hw_home_r14_most_boosted')) {
             return [];
         }
         $out = [];
-        $seen = [];
         foreach ($rows as $row) {
             $sid = absint($row['story_id'] ?? 0);
-            if ($sid <= 0 || isset($seen[$sid])) {
+            $embers = (int) ($row['total_embers'] ?? 0);
+            if ($sid <= 0 || $embers <= 0) {
                 continue;
             }
             $card = hw_home_get_story_card_data($sid);
             if (!$card) {
                 continue;
             }
-            $meta = function_exists('hw_ad_campaign_decode_meta')
-                ? hw_ad_campaign_decode_meta($row['meta_json'] ?? '')
-                : [];
-            $embers = max((int) ($row['budget_embers'] ?? 0), (int) ($row['spent_embers'] ?? 0));
-            if ($embers <= 0) {
-                continue;
+            $supporters = 0;
+            if (function_exists('hw_ad_campaign_decode_meta')) {
+                foreach (explode("\n", (string) ($row['metas'] ?? '')) as $meta_json) {
+                    $meta = hw_ad_campaign_decode_meta($meta_json);
+                    $supporters += (int) ($meta['contributors'] ?? 0);
+                }
             }
-            $seen[$sid] = true;
             $out[] = [
                 'story' => $card,
                 'embers' => $embers,
-                'supporters' => (int) ($meta['contributors'] ?? 0),
+                'supporters' => $supporters,
             ];
-            if (count($out) >= $limit) {
-                break;
-            }
         }
-        return $out;
+        // Stable sort by total, highest first, then keep the top N.
+        usort($out, static function ($a, $b) {
+            return $b['embers'] <=> $a['embers'];
+        });
+        return array_slice($out, 0, $limit);
     }
 }

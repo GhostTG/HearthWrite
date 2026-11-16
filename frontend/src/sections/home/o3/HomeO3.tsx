@@ -27,8 +27,6 @@ import { GenreSymbol } from "../content-r14/genreSymbols";
 import windowSvg from "./assets/window-wood.svg?raw";
 import doorSvg from "./assets/prompt-door.svg?raw";
 import booksSvg from "./assets/streak-books.svg?raw";
-import sceneLeftSvg from "./assets/scene-left.svg?raw";
-import sceneRightSvg from "./assets/scene-right.svg?raw";
 import "./home-o3.css";
 
 type Props = { payload: HomePayload };
@@ -246,7 +244,7 @@ function continueAsCard(current: ContinueDTO | null, lead: CardDTO | null): Card
   return lead;
 }
 
-/** Established Home hover: lift + dim, details (title, author, genre, stats), View more opens ExploreRoomModal. */
+/** Cover-shelf hover only: lift + solid dim + synopsis, View more opens ExploreRoomModal. Not used on lists. */
 function StoryPeek({
   story,
   className = "",
@@ -271,10 +269,12 @@ function StoryPeek({
     <span className="o3-peek-ui">
       <span className="o3-peek-dim" aria-hidden="true" />
       <span className="o3-peek-panel">
-        <b className="o3-peek-title">{decode(card.title)}</b>
-        {card.author ? <i className="o3-peek-author">{decode(card.author)}</i> : null}
-        {card.genre ? <em className="o3-peek-genre">{decode(card.genre)}</em> : null}
-        {storyStats(card) ? <span className="o3-peek-stats">{storyStats(card)}</span> : null}
+        {/* Title already shows under the cover; the hover reveals the synopsis. */}
+        {card.excerpt ? (
+          <span className="o3-peek-desc">{decode(card.excerpt)}</span>
+        ) : (
+          <span className="o3-peek-stats">{[decode(card.genre || ""), storyStats(card)].filter(Boolean).join(" · ") || "No description yet"}</span>
+        )}
         <button
           type="button"
           className="o3-peek-btn"
@@ -542,13 +542,13 @@ function LatestUpdates({ latest, following }: { latest: CardDTO[]; following: Ca
       </div>
       {rows.length ? (
         rows.map((s) => (
-          <StoryPeek key={s.id} className="o3-pr" story={s} href={s.chapter_url || s.url}>
+          <a key={s.id} className="o3-pr" href={s.chapter_url || s.url}>
             <Book story={s} className="t" />
             <span>
               <b>{decode(s.title)}</b>
               <i>{[decode(s.last_chapter || ""), s.updated_label || ""].filter(Boolean).join(" · ")}</i>
             </span>
-          </StoryPeek>
+          </a>
         ))
       ) : (
         <p className="o3-none">Nothing from writers you follow yet.</p>
@@ -560,7 +560,13 @@ function LatestUpdates({ latest, following }: { latest: CardDTO[]; following: Ca
 /* ---------------- Most boosted ---------------- */
 
 function MostBoosted({ items }: { items: MostBoostedItemDTO[] }) {
-  const rows = items.filter((r) => r?.story?.id).slice(0, 7);
+  // Rank by boost total, highest first (server sorts too; this keeps the ranks honest).
+  const rows = items
+    .filter((r) => r?.story?.id)
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => (Number(b.r.embers) || 0) - (Number(a.r.embers) || 0) || a.i - b.i)
+    .map(({ r }) => r)
+    .slice(0, 7);
   if (!rows.length) return null;
   const [lead, ...rest] = rows;
   const max = Math.max(1, ...rows.map((r) => Number(r.embers) || 0));
@@ -570,7 +576,7 @@ function MostBoosted({ items }: { items: MostBoostedItemDTO[] }) {
       <div className={`o3-mb-in${rest.length ? "" : " is-solo"}`}>
         <div className="o3-mbl">
           <div className="o3-mbl-top">
-            <StoryPeek story={lead.story} href={lead.story.url}><Book story={lead.story} className="lg" /></StoryPeek>
+            <a className="o3-mb-cover" href={lead.story.url} aria-label={decode(lead.story.title)}><Book story={lead.story} className="lg" /></a>
             <div className="o3-mbt">
               <span className="rk">1</span>
               <h3><a href={lead.story.url}>{decode(lead.story.title)}</a></h3>
@@ -589,12 +595,12 @@ function MostBoosted({ items }: { items: MostBoostedItemDTO[] }) {
         <ol className="o3-mbr-list">
           {rest.map((r, i) => (
             <li key={r.story.id}>
-              <StoryPeek className="o3-mbr" story={r.story} href={r.story.url}>
+              <a className="o3-mbr" href={r.story.url}>
                 <span className="rk">{i + 2}</span>
                 <Book story={r.story} className="t" />
                 <span className="mx"><b>{decode(r.story.title)}</b><span className="o3-bar"><i style={{ width: `${Math.round(((Number(r.embers) || 0) / max) * 100)}%` }} /></span></span>
                 <span className="ct2">{compact(r.embers)}</span>
-              </StoryPeek>
+              </a>
             </li>
           ))}
         </ol>
@@ -726,6 +732,7 @@ function GenresK3({ genres, wide, dark }: { genres: GenreTileDTO[]; wide: boolea
                   <GenreStageArt bucket={bucket} frame={{ w: fw, h: fh }} />
                 </span>
               ) : null}
+              <span className="o3-kt-tint" aria-hidden="true" />
               <span className="o3-kl" aria-hidden="true">
                 <span className="o3-kl-h">
                   <b className="o3-kl-n">{label.name}</b>
@@ -752,14 +759,14 @@ function PopularTop5({ stories }: { stories: CardDTO[] }) {
       <ol>
         {stories.slice(0, 5).map((s, i) => (
           <li key={s.id}>
-            <StoryPeek className="o3-pr" story={s} href={s.url}>
+            <a className="o3-pr" href={s.url}>
               <span className="n">{i + 1}</span>
               <Book story={s} className="t" />
               <span>
                 <b>{decode(s.title)}</b>
                 <i>{[decode(s.author), s.genre].filter(Boolean).join(" · ")}</i>
               </span>
-            </StoryPeek>
+            </a>
           </li>
         ))}
       </ol>
@@ -846,9 +853,9 @@ function RisingWriters({ writers }: { writers: RisingWriterDTO[] }) {
                 ) : null}
               </span>
             </a>
-            <StoryPeek className="o3-wc-th" story={w.story} href={w.story.url}>
+            <a className="o3-wc-th" href={w.story.url} aria-label={decode(w.story.title)}>
               <Book story={w.story} className="th" />
-            </StoryPeek>
+            </a>
           </div>
         ))}
       </div>
@@ -1034,7 +1041,8 @@ export function HomeO3({ payload }: Props) {
         if (boosted.length >= 7) break;
         if (!story.id || seen.has(story.id) || used.has(story.id)) continue;
         seen.add(story.id);
-        boosted.push({ story, embers: Number(story.readers || story.views || 0), supporters: 0 });
+        // Top-up rows have no boosts yet: show their real total (0), never readers/views as "boosts".
+        boosted.push({ story, embers: 0, supporters: 0 });
       }
     }
     boosted.slice(0, 7).forEach((r) => used.add(r.story.id));
@@ -1060,7 +1068,7 @@ export function HomeO3({ payload }: Props) {
     <PreviewRoot>
     <div className="hw-o3" data-theme={theme} data-hw-homepage="react-o3" data-home-state={view.hasBook ? "reading" : "empty"} data-ads={showAds ? "1" : undefined}>
       <span className="o3-prail" aria-hidden="true" />
-      {showAds ? <AdRail side="l" /> : <Raw svg={sceneLeftSvg} className="o3-scene o3-scene-l" />}
+      {showAds ? <AdRail side="l" /> : null}
       <div className="o3-wrap">
         <div className="o3-grid o3-top">
           <div className="o3-main">
@@ -1112,7 +1120,7 @@ export function HomeO3({ payload }: Props) {
         <RisingWriters writers={payload.rising_writers ?? []} />
         <StoryShelf restSpine={spineUrl} restNonce={boot.restNonce} />
       </div>
-      {showAds ? <AdRail side="r" /> : <Raw svg={sceneRightSvg} className="o3-scene o3-scene-r" />}
+      {showAds ? <AdRail side="r" /> : null}
       <Wainscot />
     </div>
     </PreviewRoot>
