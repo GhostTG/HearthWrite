@@ -9,7 +9,7 @@
   --accent-fill:#cc4c18;--accent-on:#ffffff;--link:#b83c14;
   --panel:#c04016;--panel-on:#ffffff;--bar:#e0601a;--track:#fbece4;--streak:#e86a20;
   --wood-light:#c9a57e;--wood:#bd9d76;--wood-mid:#917253;--wood-dark:#785c44;
-  --genre-1:#f6e0d7;--genre-2:#faede7;--genre-3:#fdf7f4;
+  --genre-1:#a8451c;--genre-2:#9a3f1a;--genre-3:#8a3816;
   --shadow-card:inset 0 0 0 1px var(--hairline),0 1px 0 rgba(31,23,18,.04),0 18px 36px -28px rgba(31,23,18,.22);
   --wall:var(--surface);--frieze:var(--surface);--wain:var(--surface);--card2:var(--genre-3);
   --ink:var(--text);--ink2:var(--body);--muted:var(--secondary);--accent:var(--link);
@@ -34,7 +34,7 @@
   --accent-fill:#cc4c18;--accent-on:#ffffff;--link:#f08040;
   --panel:#c04016;--panel-on:#ffffff;--bar:#e0601a;--track:#3a241c;--streak:#e86a20;
   --wood-light:#c9a57e;--wood:#bd9d76;--wood-mid:#917253;--wood-dark:#785c44;
-  --genre-1:#5f2e1b;--genre-2:#542a1b;--genre-3:#4b281c;
+  --genre-1:#6e3218;--genre-2:#5c2a16;--genre-3:#4e2414;
   --shadow-card:inset 0 0 0 1px var(--hairline),0 1px 0 rgba(0,0,0,.2),0 18px 36px -18px rgba(0,0,0,.5);
   --cover-sh:0 1px 2px rgba(0,0,0,.45),-4px 12px 18px -12px rgba(0,0,0,.7);
 }
@@ -110,8 +110,8 @@
 .o3-covers{display:grid;grid-template-columns:repeat(auto-fill,136px);column-gap:32px;justify-content:space-between;grid-template-rows:auto;grid-auto-rows:0;row-gap:0;overflow:clip;overflow-clip-margin:28px;padding-bottom:4px}
 .o3-cv{display:flex;flex-direction:column;width:136px}
 .o3-cv:hover .o3-bo{transform:translateY(-4px)}
-.o3-cap{display:block;margin-top:28px;width:calc(100% + 24px);min-height:42px}
-.o3-cap b{display:block;font-size:15px;line-height:20px;font-weight:500;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.o3-cap{display:block;margin-top:28px;width:100%;max-width:100%;min-height:42px;overflow:hidden}
+.o3-cap b{display:-webkit-box;font-size:15px;line-height:20px;font-weight:500;color:var(--ink);-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;overflow-wrap:break-word;word-break:break-word;max-width:100%}
 .o3-cap i{display:block;margin-top:2px;font-size:13px;line-height:18px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .o3-shelf-plank{left:-14px;right:-14px;top:198px}
 @media (max-width:720px){
@@ -253,7 +253,7 @@
 .o3-kt .kc{margin-top:-8px;font-size:13px;line-height:18px;color:var(--muted)}
 .o3-kt.big .kc{font-size:var(--fs-meta)}
 .o3-kt .kts{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
-.o3-kt .kts span{font-size:var(--fs-meta);line-height:20px;color:var(--body);white-space:nowrap}
+.o3-kt .kts span{font-size:var(--fs-meta);line-height:20px;color:var(--body);white-space:normal;overflow:hidden;max-width:100%;display:-webkit-box;-webkit-line-clamp:1;line-clamp:1;-webkit-box-orient:vertical;overflow-wrap:break-word}
 .hw-o3[data-theme="dark"] .o3-kt .kts span{color:var(--ink2)}
 
 /* ---------- Weekly Prompt entries (N2) ---------- */
@@ -324,3 +324,422 @@
 @media (max-width:900px){.o3-foot{height:auto;padding:28px 0 18px}.o3-foot-panels{position:relative;top:0;height:auto}.o3-pnl.mid{position:relative;left:auto;transform:none;margin:0 16px;width:auto;height:auto;flex-direction:column;align-items:flex-start;padding:18px 20px}}
 
 @media (prefers-reduced-motion:reduce){.hw-o3 *{transition:none!important}}
+
+/* ========== O3 r2: captions, fold, peek, heatmap art, ads, phone clearance ========== */
+
+/* Captions stay inside the cover width; clamp and ellipsis so titles never run into the next book. */
+.o3-cap{
+  display:block;
+  margin-top:28px;
+  width:100%;
+  max-width:100%;
+  min-height:42px;
+  overflow:hidden;
+  box-sizing:border-box;
+}
+.o3-cap b{
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  overflow-wrap:break-word;
+  word-break:break-word;
+  max-width:100%;
+  font-size:15px;
+  line-height:20px;
+  font-weight:500;
+  color:var(--ink);
+}
+.o3-cap i{
+  display:block;
+  margin-top:2px;
+  font-size:13px;
+  line-height:18px;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:100%;
+}
+.o3-cv{overflow:visible;max-width:100%}
+@media (max-width:720px){
+  .o3-cap{margin-top:20px;min-height:38px}
+  .o3-cap b{font-size:13px;line-height:17px}
+  .o3-cap i{font-size:12px;line-height:16px}
+}
+
+/* Genre labels wrap (up to 2 lines) so Romance / Adventure are not clipped. */
+.o3-kt .kn{
+  min-width:0;
+  flex:1 1 auto;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  overflow-wrap:break-word;
+  word-break:break-word;
+  hyphens:manual;
+}
+.o3-kt .kts span{
+  white-space:normal;
+  overflow:hidden;
+  display:-webkit-box;
+  -webkit-line-clamp:1;
+  line-clamp:1;
+  -webkit-box-orient:vertical;
+  max-width:100%;
+  overflow-wrap:break-word;
+}
+.o3-kt .kh{min-width:0}
+
+/* Deeper heatmap fills (not washed peach). Art sits behind copy. */
+.o3-kt{--bg:#a8451c;isolation:isolate}
+/* Copy on the deep band and over the art is light in Day too (white on #a8451c = 5.9:1). */
+.hw-o3 .o3-kt .kn{color:#ffffff}
+.hw-o3 .o3-kt .kc{color:#fbece4}
+.hw-o3 .o3-kt .gsym{color:#ffffff}
+.hw-o3 .o3-kt .kts span{color:#ffffff;text-shadow:0 1px 2px rgba(10,5,3,.85)}
+.hw-o3[data-theme="dark"] .o3-kt{--bg:#6e3218}
+.o3-kt-art{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  overflow:hidden;
+  border-radius:inherit;
+}
+.o3-kt-art .hw-genre-stage-art__svg,
+.o3-kt-art svg{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.o3-kt-scrim{
+  position:absolute;
+  left:0;right:0;top:0;
+  z-index:1;
+  pointer-events:none;
+  /* Solid band — not a gradient — so title/stats stay readable on the art. */
+  height:42%;
+  min-height:3.1rem;
+  max-height:58%;
+  background:var(--bg);
+}
+.o3-kt.big .o3-kt-scrim{height:38%;min-height:5.25rem;max-height:7.5rem}
+.o3-kt .kh,
+.o3-kt .kc,
+.o3-kt .kts{position:relative;z-index:2}
+.o3-kt.is-plain .o3-kt-scrim{display:none}
+
+/* Phone: clear the fixed tab bar (height + collar rise + safe area). */
+@media (max-width:720px){
+  .hw-o3{
+    padding-bottom:calc(var(--hw-phone-tab-h, 4rem) + var(--hw-phone-collar-rise, 2rem) + env(safe-area-inset-bottom, 0px));
+  }
+  .o3-pm,.o3-sk,.o3-wrap > *{
+    scroll-margin-bottom:calc(var(--hw-phone-tab-h, 4rem) + var(--hw-phone-collar-rise, 2rem) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Shrink at 1366x768 and 1440x900 so New-this-week titles clear the fold. Hero stays clear. */
+@media (min-width:1181px) and (max-height:900px){
+  .o3-wrap{padding-top:10px;padding-bottom:28px;gap:20px}
+  .o3-main,.o3-rail{gap:20px}
+  .o3-grid{column-gap:24px}
+  .o3-head{margin-bottom:4px;min-height:22px}
+  .o3-cc{height:328px}
+  .o3-cc-hero .o3-bo{width:196px;height:294px}
+  .o3-cc-plank{top:300px;width:368px}
+  .o3-ct{left:360px;height:288px;top:18px}
+  .o3-ulab{left:220px;top:20px}
+  .o3-cc-hero{left:12px;top:12px}
+  .o3-cc .o3-sp{translate:-8px -14px}
+  /* spines stay in their slots; slight left shift is unnecessary — keep hero clear */
+}
+
+/* Story peek: lift + solid dim + details + View more (reuses ExploreRoomModal). */
+/* :where() keeps specificity 0 so .o3-cv/.o3-pr flex and .o3-cc-hero absolute still win. */
+:where(.o3-peek){position:relative}
+.o3-peek-ui{
+  position:absolute;
+  inset:0;
+  z-index:6;
+  pointer-events:none;
+  opacity:0;
+}
+.o3-cv.o3-peek .o3-peek-ui{
+  left:0;top:0;right:auto;bottom:auto;
+  width:100%;
+  height:204px;
+}
+@media (max-width:720px){
+  .o3-cv.o3-peek .o3-peek-ui{height:156px}
+}
+.o3-cc-hero.o3-peek .o3-peek-ui{
+  width:204px;height:306px;
+}
+@media (min-width:1181px) and (max-height:900px){
+  .o3-cc-hero.o3-peek .o3-peek-ui{width:196px;height:294px}
+}
+@media (max-width:720px){
+  .o3-cc-hero.o3-peek .o3-peek-ui{width:112px;height:168px}
+}
+.o3-peek-dim{
+  position:absolute;
+  inset:0;
+  background:rgba(31,23,18,.66);
+  border-radius:2px 3px 3px 2px;
+}
+.hw-o3[data-theme="dark"] .o3-peek-dim{background:rgba(20,10,6,.72)}
+.o3-peek-panel{
+  position:absolute;
+  left:8px;right:8px;bottom:8px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:2px;
+  color:#f6ede4;
+  pointer-events:none;
+}
+.o3-peek-title{
+  font-size:14px;
+  line-height:18px;
+  font-weight:600;
+  color:#f6ede4;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  max-width:100%;
+}
+.o3-peek-author{
+  font-size:12px;
+  line-height:16px;
+  color:#eadccf;
+  font-style:italic;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:100%;
+}
+.o3-peek-genre,
+.o3-peek-stats{
+  font-size:11px;
+  line-height:15px;
+  color:#d2b8a4;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:100%;
+}
+.o3-peek-btn{
+  pointer-events:auto;
+  margin-top:6px;
+  display:inline-flex;
+  align-items:center;
+  height:28px;
+  padding:0 12px;
+  border-radius:14px;
+  background:#cc4c18;
+  color:#ffffff !important;
+  font-size:12px;
+  font-weight:500;
+  letter-spacing:0;
+  box-shadow:none;
+}
+.o3-peek-btn:hover{background:#b83c14}
+@media (hover:hover) and (pointer:fine){
+  .o3-peek:hover{z-index:8}
+  .o3-peek:hover .o3-bo,
+  .o3-peek:focus-within .o3-bo{transform:translateY(-8px)}
+  .o3-peek:hover .o3-peek-ui,
+  .o3-peek:focus-within .o3-peek-ui{opacity:1}
+  /* Row thumbs: hanging details card to the right, solid fill, no gradient. */
+  .o3-pr.o3-peek .o3-peek-ui,
+  .o3-mbr.o3-peek .o3-peek-ui,
+  .o3-wc-th.o3-peek .o3-peek-ui{
+    left:44px;top:50%;right:auto;bottom:auto;
+    width:240px;height:auto;
+    transform:translateY(-50%);
+    inset:auto;
+  }
+  .o3-pr.o3-peek .o3-peek-dim,
+  .o3-mbr.o3-peek .o3-peek-dim,
+  .o3-wc-th.o3-peek .o3-peek-dim{display:none}
+  .o3-pr.o3-peek .o3-peek-panel,
+  .o3-mbr.o3-peek .o3-peek-panel,
+  .o3-wc-th.o3-peek .o3-peek-panel{
+    position:relative;
+    left:auto;right:auto;bottom:auto;
+    padding:12px 14px;
+    background:var(--card);
+    color:var(--text);
+    box-shadow:var(--card-sh),0 12px 28px -16px rgba(31,23,18,.4);
+    border-radius:8px;
+    pointer-events:auto;
+  }
+  .o3-pr.o3-peek .o3-peek-title,
+  .o3-mbr.o3-peek .o3-peek-title,
+  .o3-wc-th.o3-peek .o3-peek-title{color:var(--text)}
+  .o3-pr.o3-peek .o3-peek-author,
+  .o3-mbr.o3-peek .o3-peek-author,
+  .o3-wc-th.o3-peek .o3-peek-author{color:var(--body);font-style:italic}
+  .o3-pr.o3-peek .o3-peek-genre,
+  .o3-pr.o3-peek .o3-peek-stats,
+  .o3-mbr.o3-peek .o3-peek-genre,
+  .o3-mbr.o3-peek .o3-peek-stats,
+  .o3-wc-th.o3-peek .o3-peek-genre,
+  .o3-wc-th.o3-peek .o3-peek-stats{color:var(--secondary)}
+  /* Keep the base .o3-covers clip (hides wrapped auto-rows); its 28px clip margin covers the 8px lift. */
+}
+@media (hover:none),(pointer:coarse){
+  /* Phone: no hover panel; tap opens the preview modal. */
+  .o3-peek-ui{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .o3-peek:hover .o3-bo,
+  .o3-peek:focus-within .o3-bo{transform:none}
+}
+
+/* Give lifted covers room; don't let the page frame clip them. */
+.hw-o3{overflow-x:hidden;overflow-y:visible}
+
+/* Ad-rail mockup only (?hw_ads=1). Default Home is unchanged. */
+.o3-ad{display:none}
+.hw-o3[data-ads="1"]{
+  display:grid;
+  grid-template-columns:160px minmax(0,1fr) 160px;
+  grid-template-rows:auto auto auto;
+  column-gap:24px;
+  padding:0 20px;
+  align-items:start;
+}
+.hw-o3[data-ads="1"] .o3-prail{grid-column:1 / -1;grid-row:1;position:relative}
+.hw-o3[data-ads="1"] .o3-ad{display:block;grid-row:2;position:sticky;top:88px;justify-self:center}
+.hw-o3[data-ads="1"] .o3-ad-l{grid-column:1}
+.hw-o3[data-ads="1"] .o3-ad-r{grid-column:3}
+.hw-o3[data-ads="1"] .o3-wrap{grid-column:2;grid-row:2;margin:0;max-width:none;width:100%}
+.hw-o3[data-ads="1"] .o3-scene{display:none !important}
+.hw-o3[data-ads="1"] .o3-foot{grid-column:1 / -1;grid-row:3}
+/* Ad mode only: 360px rail keeps .o3-main above the 700px hero container query at 1920. */
+.hw-o3[data-ads="1"] .o3-grid{grid-template-columns:minmax(0,1fr) 360px;column-gap:24px}
+.o3-ad-slot{
+  width:160px;
+  height:600px;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  background:#f3ebe4;
+  border:2px dashed #6b5a50;
+  color:#6b5a50;
+  text-align:center;
+  padding:16px 8px;
+}
+.hw-o3[data-theme="dark"] .o3-ad-slot{
+  background:#3a241c;
+  border-color:#d2b8a4;
+  color:#d2b8a4;
+}
+.o3-ad-mark{
+  font-size:22px;
+  font-weight:700;
+  letter-spacing:.22em;
+  color:#1f1712;
+}
+.hw-o3[data-theme="dark"] .o3-ad-mark{color:#f6ede4}
+.o3-ad-size{font-size:12px;letter-spacing:.06em;font-weight:500}
+.o3-ad-size{font-size:0;line-height:0}
+.o3-ad-size::before{content:"IAB 160×600";font-size:12px;line-height:16px;letter-spacing:.06em;font-weight:500}
+.o3-ad-note{font-size:11px;letter-spacing:.04em;max-width:9em}
+@media (min-width:1800px){
+  .hw-o3[data-ads="1"]{grid-template-columns:300px minmax(0,1fr) 300px;column-gap:28px;padding:0 24px}
+  .o3-ad-slot{width:300px;height:600px}
+  .o3-ad-size::before{content:"IAB 300×600"}
+}
+@media (max-width:1180px){
+  .hw-o3[data-ads="1"]{display:block;padding:0}
+  .hw-o3[data-ads="1"] .o3-ad{display:none}
+  .hw-o3[data-ads="1"] .o3-wrap{margin:0 16px}
+}
+
+/* S1/D1 story preview modal (ExploreRoomModal), no navy, IBM Plex, solid fills. */
+body.hw-homepage-react .hw-exr-modal,
+body.hw-homepage-react-shell .hw-exr-modal{
+  position:fixed;
+  inset:0;
+  z-index:100010;
+  display:grid;
+  place-items:center;
+  padding:24px;
+  font-family:"IBM Plex Sans","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+body.hw-homepage-react .hw-exr-modal__scrim{
+  position:absolute;inset:0;margin:0;border:0;padding:0;cursor:pointer;
+  background:rgba(31,23,18,.62);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+body.hw-homepage-react .hw-exr-modal__dialog{
+  position:relative;
+  z-index:1;
+  width:min(980px,100%);
+  max-height:min(860px,calc(100vh - 48px));
+  overflow:auto;
+  border-radius:14px;
+  outline:0;
+  color:#1f1712;
+  background:#ffffff;
+  box-shadow:inset 0 0 0 1px #e8e4df,0 24px 64px -20px rgba(31,23,18,.45);
+  font-family:"IBM Plex Sans","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+html[data-hw-scheme="dark"] body.hw-homepage-react .hw-exr-modal__dialog,
+html[data-hw-theme="midnight"] body.hw-homepage-react .hw-exr-modal__dialog,
+html[data-hw-theme="dark"] body.hw-homepage-react .hw-exr-modal__dialog{
+  color:#f6ede4;
+  background:#40251c;
+  box-shadow:inset 0 0 0 1px rgba(246,237,228,.16),0 24px 64px -16px rgba(0,0,0,.55);
+}
+html[data-hw-scheme="dark"] body.hw-homepage-react .hw-exr-modal__scrim,
+html[data-hw-theme="midnight"] body.hw-homepage-react .hw-exr-modal__scrim,
+html[data-hw-theme="dark"] body.hw-homepage-react .hw-exr-modal__scrim{
+  background:rgba(20,10,6,.72);
+}
+body.hw-homepage-react .hw-exr-modal__title{font-family:"IBM Plex Serif",Georgia,serif;color:inherit}
+body.hw-homepage-react .hw-exr-modal__go,
+body.hw-homepage-react .hw-exr-modal__dialog .hw-room-follow{
+  background:#cc4c18 !important;
+  background-image:none !important;
+  color:#ffffff !important;
+  box-shadow:none !important;
+  border:0 !important;
+}
+body.hw-homepage-react .hw-exr-modal__page{
+  background:transparent !important;
+  color:#b83c14 !important;
+  box-shadow:inset 0 0 0 1.5px #cc4c18 !important;
+}
+html[data-hw-scheme="dark"] body.hw-homepage-react .hw-exr-modal__page,
+html[data-hw-theme="midnight"] body.hw-homepage-react .hw-exr-modal__page{
+  color:#f08040 !important;
+}
+
+/* ===== O3 r2 review: covers clip, heatmap names, phone heatmap grid ===== */
+.o3-covers{overflow-clip-margin:0px;padding-top:10px;margin-top:-10px}
+.o3-kt .kn{word-break:normal;overflow-wrap:normal}
+@media (max-width:720px){
+  .o3-k3{height:auto !important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:12px}
+  .o3-k3 .o3-kt{position:relative;left:auto !important;top:auto !important;width:auto !important;height:116px !important}
+  .o3-k3 .o3-kt.big{grid-column:1 / -1;height:172px !important}
+  .o3-k3 .o3-kt .kn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .o3-k3 .o3-kt .kts{gap:0}
+  .o3-k3 .o3-kt .kts span:nth-child(n+2){display:none}
+  .o3-k3 .o3-kt.big .kts span:nth-child(-n+3){display:-webkit-box}
+}

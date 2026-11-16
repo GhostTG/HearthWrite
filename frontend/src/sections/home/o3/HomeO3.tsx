@@ -4,9 +4,15 @@
  * empty state), rail, and the non-personalised lists below it.
  * Flat colours only: no gradients anywhere (CSS/SVG, no raster art).
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { GenreStageArt } from "../../../components/GenreStageArt";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
+import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
 import type { CardDTO } from "../../../types/card";
+import type { ExploreItem } from "../../../types/explore";
+import type { GenreBucket } from "../../../types/genre";
+import { ExploreRoomModal } from "../../explore/room/ExploreRoomModal";
+import "../../explore/room/explore-room.css";
 import type {
   ContinueDTO,
   GenreTileDTO,
@@ -143,19 +149,221 @@ function Raw({ svg, className }: { svg: string; className: string }) {
   return <span className={className} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
+/* ---------------- preview (reuses ExploreRoomModal + RoomPopularRail boot) ---------------- */
+
+type PreviewApi = {
+  openPreview: (story: CardDTO, opener: HTMLButtonElement | null) => void;
+};
+const PreviewCtx = createContext<PreviewApi | null>(null);
+
+function usePreview(): PreviewApi {
+  return useContext(PreviewCtx) || { openPreview: () => {} };
+}
+
+function PreviewRoot({ children }: { children: ReactNode }) {
+  const [preview, setPreview] = useState<{ item: ExploreItem; opener: HTMLButtonElement | null } | null>(null);
+  const homeBoot = useMemo(() => getWpBootstrap(), []);
+  const modalBoot = useMemo(
+    () => ({
+      ajaxUrl: homeBoot.ajaxUrl,
+      nonce: homeBoot.nonce,
+      restUrl: homeBoot.restUrl,
+      restNonce: homeBoot.restNonce,
+      restStories: storiesPreviewUrl(homeBoot.restUrl),
+    }),
+    [homeBoot],
+  );
+  const openPreview = useCallback((story: CardDTO, opener: HTMLButtonElement | null) => {
+    if (!story?.id) return;
+    setPreview({ item: cardToExploreItem(story), opener });
+  }, []);
+  const closePreview = useCallback(() => setPreview(null), []);
+  // ExploreRoomModal CSS is scoped to html[data-hw-room="1"]; set it only while the preview is open.
+  const open = Boolean(preview);
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const prev = root.getAttribute("data-hw-room");
+    root.setAttribute("data-hw-room", "1");
+    return () => {
+      if (prev === null) root.removeAttribute("data-hw-room");
+      else root.setAttribute("data-hw-room", prev);
+    };
+  }, [open]);
+  return (
+    <PreviewCtx.Provider value={{ openPreview }}>
+      {children}
+      {preview ? <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={closePreview} /> : null}
+    </PreviewCtx.Provider>
+  );
+}
+
+function asCard(story: Partial<CardDTO> & { title: string; url?: string; id?: number }): CardDTO | null {
+  if (!story.id) return null;
+  return {
+    id: story.id,
+    title: story.title,
+    url: story.url || "#",
+    cover: story.cover || "",
+    author: story.author || "",
+    genre: story.genre || "",
+    rating: story.rating || 0,
+    readers: story.readers || 0,
+    views: story.views || 0,
+    excerpt: story.excerpt || "",
+    last_chapter: story.last_chapter,
+    chapter_url: story.chapter_url,
+    genres: story.genres,
+    tags: story.tags,
+    is_dummy: story.is_dummy,
+  };
+}
+
+function storyStats(s: CardDTO): string {
+  const bits: string[] = [];
+  if (s.readers > 0) bits.push(`${compact(s.readers)} ${s.readers === 1 ? "reader" : "readers"}`);
+  if (s.views > 0) bits.push(`${compact(s.views)} views`);
+  if (s.last_chapter) bits.push(decode(s.last_chapter));
+  return bits.join(" · ");
+}
+
+function continueAsCard(current: ContinueDTO | null, lead: CardDTO | null): CardDTO | null {
+  if (current?.id) {
+    return {
+      id: current.id,
+      title: current.title,
+      url: current.url,
+      cover: current.cover || "",
+      author: current.author || "",
+      genre: "",
+      rating: 0,
+      readers: 0,
+      views: 0,
+      excerpt: current.chapter_preview || "",
+      last_chapter: current.last_chapter,
+    };
+  }
+  return lead;
+}
+
+/** Established Home hover: lift + dim, details (title, author, genre, stats), View more opens ExploreRoomModal. */
+function StoryPeek({
+  story,
+  className = "",
+  href,
+  children,
+}: {
+  story: CardDTO | (Partial<CardDTO> & { title: string; url?: string; id?: number });
+  className?: string;
+  href?: string;
+  children: ReactNode;
+}) {
+  const { openPreview } = usePreview();
+  const card = asCard(story);
+  const link = href || card?.url || "#";
+  const onOpen = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!card) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    openPreview(card, null);
+  };
+  const panel = card ? (
+    <span className="o3-peek-ui">
+      <span className="o3-peek-dim" aria-hidden="true" />
+      <span className="o3-peek-panel">
+        <b className="o3-peek-title">{decode(card.title)}</b>
+        {card.author ? <i className="o3-peek-author">{decode(card.author)}</i> : null}
+        {card.genre ? <em className="o3-peek-genre">{decode(card.genre)}</em> : null}
+        {storyStats(card) ? <span className="o3-peek-stats">{storyStats(card)}</span> : null}
+        <button
+          type="button"
+          className="o3-peek-btn"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            openPreview(card, event.currentTarget);
+          }}
+        >
+          View more
+        </button>
+      </span>
+    </span>
+  ) : null;
+  return (
+    <a className={`o3-peek ${className}`.trim()} href={link} onClick={onOpen}>
+      {children}
+      {panel}
+    </a>
+  );
+}
+
+/* ---------------- genre bucket (no Fantasy fallback for unknown) ---------------- */
+
+const BUCKET_ALIASES: Record<string, GenreBucket> = {
+  action: "action",
+  adventure: "adventure",
+  fantasy: "fantasy",
+  "science fiction": "sci_fi",
+  "sci fi": "sci_fi",
+  "sci-fi": "sci_fi",
+  scifi: "sci_fi",
+  sci_fi: "sci_fi",
+  romance: "romance",
+  mystery: "mystery",
+  thriller: "thriller",
+  horror: "horror",
+  drama: "drama",
+  comedy: "comedy",
+};
+
+function safeGenreBucket(g: { name?: string; slug?: string; bucket?: string }): GenreBucket | null {
+  for (const raw of [g.bucket, g.slug, g.name]) {
+    const n = String(raw || "")
+      .toLowerCase()
+      .replace(/[_]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!n) continue;
+    if (BUCKET_ALIASES[n]) return BUCKET_ALIASES[n];
+    const dashed = n.replace(/-/g, " ");
+    if (BUCKET_ALIASES[dashed]) return BUCKET_ALIASES[dashed];
+    const compact = n.replace(/[-\s]/g, "");
+    if (BUCKET_ALIASES[compact]) return BUCKET_ALIASES[compact];
+  }
+  return null;
+}
+
+function adsOn(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("hw_ads") === "1";
+}
+
+function AdRail({ side }: { side: "l" | "r" }) {
+  return (
+    <aside className={`o3-ad o3-ad-${side}`} aria-label="Advertisement">
+      <div className="o3-ad-slot">
+        <span className="o3-ad-mark">AD</span>
+        <span className="o3-ad-size">IAB 160×600</span>
+        <span className="o3-ad-note">Placeholder · mockup only</span>
+      </div>
+    </aside>
+  );
+}
+
+
 /** Cover shelf: as many 136px covers as fit on one row, sitting on a plank. */
 function CoverShelf({ stories, className = "" }: { stories: CardDTO[]; className?: string }) {
   return (
     <div className={`o3-shelf ${className}`}>
       <div className="o3-covers">
         {stories.map((s) => (
-          <a key={s.id} className="o3-cv" href={s.url}>
+          <StoryPeek key={s.id} className="o3-cv" story={s} href={s.url}>
             <Book story={s} />
             <span className="o3-cap">
               <b>{decode(s.title)}</b>
               <i>{decode(s.author)}</i>
             </span>
-          </a>
+          </StoryPeek>
         ))}
       </div>
       <Plank className="o3-shelf-plank" />
@@ -252,9 +460,9 @@ function ContinueCard({
 
   return (
     <section className={`o3-cc${empty ? " is-empty" : ""}`} aria-label={empty ? "Featured story" : "Continue reading"}>
-      <a className="o3-cc-hero" href={storyHref} aria-label={title}>
+      <StoryPeek className="o3-cc-hero" story={continueAsCard(current, lead) || { title, url: storyHref }} href={storyHref}>
         <Book story={{ id: current?.id || lead?.id, title, cover: current ? current.cover : lead?.cover, author: current ? current.author : lead?.author }} />
-      </a>
+      </StoryPeek>
       {spineItems.map(({ item, tag }, i) => (
         <Spine key={item.id || i} item={item} slot={UP_NEXT_SLOTS[i]} tag={tag} />
       ))}
@@ -334,13 +542,13 @@ function LatestUpdates({ latest, following }: { latest: CardDTO[]; following: Ca
       </div>
       {rows.length ? (
         rows.map((s) => (
-          <a key={s.id} className="o3-pr" href={s.chapter_url || s.url}>
+          <StoryPeek key={s.id} className="o3-pr" story={s} href={s.chapter_url || s.url}>
             <Book story={s} className="t" />
             <span>
               <b>{decode(s.title)}</b>
               <i>{[decode(s.last_chapter || ""), s.updated_label || ""].filter(Boolean).join(" · ")}</i>
             </span>
-          </a>
+          </StoryPeek>
         ))
       ) : (
         <p className="o3-none">Nothing from writers you follow yet.</p>
@@ -362,7 +570,7 @@ function MostBoosted({ items }: { items: MostBoostedItemDTO[] }) {
       <div className={`o3-mb-in${rest.length ? "" : " is-solo"}`}>
         <div className="o3-mbl">
           <div className="o3-mbl-top">
-            <a href={lead.story.url}><Book story={lead.story} className="lg" /></a>
+            <StoryPeek story={lead.story} href={lead.story.url}><Book story={lead.story} className="lg" /></StoryPeek>
             <div className="o3-mbt">
               <span className="rk">1</span>
               <h3><a href={lead.story.url}>{decode(lead.story.title)}</a></h3>
@@ -381,12 +589,12 @@ function MostBoosted({ items }: { items: MostBoostedItemDTO[] }) {
         <ol className="o3-mbr-list">
           {rest.map((r, i) => (
             <li key={r.story.id}>
-              <a className="o3-mbr" href={r.story.url}>
+              <StoryPeek className="o3-mbr" story={r.story} href={r.story.url}>
                 <span className="rk">{i + 2}</span>
                 <Book story={r.story} className="t" />
                 <span className="mx"><b>{decode(r.story.title)}</b><span className="o3-bar"><i style={{ width: `${Math.round(((Number(r.embers) || 0) / max) * 100)}%` }} /></span></span>
                 <span className="ct2">{compact(r.embers)}</span>
-              </a>
+              </StoryPeek>
             </li>
           ))}
         </ol>
@@ -420,8 +628,8 @@ function k3Layout(innerW: number, innerH: number) {
 }
 
 function tint(rank: number, dark: boolean): string {
-  const light = ["#f6e0d7", "#faede7", "#fdf7f4"];
-  const darks = ["#5f2e1b", "#542a1b", "#4b281c"];
+  const light = ["#a8451c", "#9a3f1a", "#8a3816"];
+  const darks = ["#6e3218", "#5c2a16", "#4e2414"];
   const arr = dark ? darks : light;
   return arr[rank < 2 ? 0 : rank < 5 ? 1 : 2];
 }
@@ -447,8 +655,9 @@ function GenresK3({ genres, wide, dark }: { genres: GenreTileDTO[]; wide: boolea
   const p = 16;
   const gap = 4;
   const slots = k3Layout(Math.max(200, w - 2 * p), H - 2 * p);
+  const missingArt = list.filter((g) => !safeGenreBucket(g)).map((g) => g.name);
   return (
-    <section className={`o3-gn${wide ? " is-wide" : ""}`} aria-label="What’s burning right now?">
+    <section className={`o3-gn${wide ? " is-wide" : ""}`} aria-label="What’s burning right now?" data-genres-without-art={missingArt.join(",") || undefined}>
       <Head title="What’s burning right now?" href={exploreUrl()} />
       <div className="o3-k3" ref={ref} style={{ height: H }}>
         {list.map((g, i) => {
@@ -459,16 +668,32 @@ function GenresK3({ genres, wide, dark }: { genres: GenreTileDTO[]; wide: boolea
           const head = (big ? 30 : 20) + (twoLine ? 36 : 18) + 10;
           const rows = Math.max(0, Math.floor((th - gap - 22 - head) / 20));
           const tags = (g.tags || []).slice(0, rows);
+          // Symbol only when the longest word of the name still fits beside it (no clipped "Romanc").
+          const longest = Math.max(...String(g.name).split(/\s+/).map((w) => w.length));
+          // Phone (<=720px) lays tiles out as a 2-col CSS grid (164px; names on one line), not the treemap.
+          const phoneGrid = typeof window !== "undefined" && window.matchMedia("(max-width: 720px)").matches;
+          const avail = phoneGrid ? 140 : textW;
+          const need = (phoneGrid ? String(g.name).length : longest) * 9 + 22;
+          const showSym = big || avail >= need;
+          const bucket = safeGenreBucket(g);
           return (
             <a
               key={g.slug}
-              className={`o3-kt${big ? " big" : ""}`}
+              className={`o3-kt${big ? " big" : ""}${bucket ? "" : " is-plain"}`}
               href={g.url || exploreUrl()}
+              data-genre={g.name}
+              data-genre-art={bucket || "none"}
               style={{ left: x + p + gap / 2, top: y + p + gap / 2, width: tw - gap, height: th - gap, ["--bg" as string]: tint(i, dark) }}
             >
+              {bucket ? (
+                <span className="o3-kt-art" aria-hidden="true">
+                  <GenreStageArt bucket={bucket} />
+                </span>
+              ) : null}
+              <span className="o3-kt-scrim" aria-hidden="true" />
               <span className="kh">
                 <b className="kn">{g.name}</b>
-                {tw >= 120 ? <GenreSymbol genre={g.name} className="gsym" /> : null}
+                {showSym ? <GenreSymbol genre={g.name} className="gsym" /> : null}
               </span>
               <span className="kc">
                 {compact(g.views)} views{twoLine ? <br /> : " · "}{g.count} {g.count === 1 ? "story" : "stories"}
@@ -494,14 +719,14 @@ function PopularTop5({ stories }: { stories: CardDTO[] }) {
       <ol>
         {stories.slice(0, 5).map((s, i) => (
           <li key={s.id}>
-            <a className="o3-pr" href={s.url}>
+            <StoryPeek className="o3-pr" story={s} href={s.url}>
               <span className="n">{i + 1}</span>
               <Book story={s} className="t" />
               <span>
                 <b>{decode(s.title)}</b>
                 <i>{[decode(s.author), s.genre].filter(Boolean).join(" · ")}</i>
               </span>
-            </a>
+            </StoryPeek>
           </li>
         ))}
       </ol>
@@ -588,9 +813,9 @@ function RisingWriters({ writers }: { writers: RisingWriterDTO[] }) {
                 ) : null}
               </span>
             </a>
-            <a className="o3-wc-th" href={w.story.url} title={decode(w.story.title)}>
+            <StoryPeek className="o3-wc-th" story={w.story} href={w.story.url}>
               <Book story={w.story} className="th" />
-            </a>
+            </StoryPeek>
           </div>
         ))}
       </div>
@@ -790,11 +1015,19 @@ export function HomeO3({ payload }: Props) {
   const spineUrl = String(boot.restSpine || `${String(boot.restHome || "").replace(/\/?$/, "")}/spine`);
   const arenaUrl = String(boot.arenaUrl || homeUrl("writing-arena/"));
   const entries = payload.prompt_entries?.items ?? [];
+  const showAds = adsOn();
+
+  useEffect(() => {
+    const cls = "hw-o3-ads";
+    if (showAds) document.body.classList.add(cls);
+    return () => document.body.classList.remove(cls);
+  }, [showAds]);
 
   return (
-    <div className="hw-o3" data-theme={theme} data-hw-homepage="react-o3" data-home-state={view.hasBook ? "reading" : "empty"}>
+    <PreviewRoot>
+    <div className="hw-o3" data-theme={theme} data-hw-homepage="react-o3" data-home-state={view.hasBook ? "reading" : "empty"} data-ads={showAds ? "1" : undefined}>
       <span className="o3-prail" aria-hidden="true" />
-      <Raw svg={sceneLeftSvg} className="o3-scene o3-scene-l" />
+      {showAds ? <AdRail side="l" /> : <Raw svg={sceneLeftSvg} className="o3-scene o3-scene-l" />}
       <div className="o3-wrap">
         <div className="o3-grid o3-top">
           <div className="o3-main">
@@ -846,9 +1079,10 @@ export function HomeO3({ payload }: Props) {
         <RisingWriters writers={payload.rising_writers ?? []} />
         <StoryShelf restSpine={spineUrl} restNonce={boot.restNonce} />
       </div>
-      <Raw svg={sceneRightSvg} className="o3-scene o3-scene-r" />
+      {showAds ? <AdRail side="r" /> : <Raw svg={sceneRightSvg} className="o3-scene o3-scene-r" />}
       <Wainscot />
     </div>
+    </PreviewRoot>
   );
 }
 
