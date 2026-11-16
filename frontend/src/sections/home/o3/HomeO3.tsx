@@ -634,6 +634,48 @@ function tint(rank: number, dark: boolean): string {
   return arr[rank < 2 ? 0 : rank < 5 ? 1 : 2];
 }
 
+/** Short names for narrow heatmap tiles. */
+const K3_SHORT: Record<string, string> = { "science fiction": "Sci-Fi", "historical fiction": "Historical", "slice of life": "Slice of Life" };
+
+let k3Ctx: CanvasRenderingContext2D | null | undefined;
+/** Text width in px (canvas measureText; falls back to a per-char estimate). */
+function k3Measure(text: string, font: string, perChar: number): number {
+  if (k3Ctx === undefined) {
+    k3Ctx = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
+  }
+  if (!k3Ctx) return text.length * perChar;
+  k3Ctx.font = font;
+  return Math.ceil(k3Ctx.measureText(text).width);
+}
+
+/** Compact label for a heatmap tile: name, one counts line, and only the tags that fit whole. */
+function k3Label(g: GenreTileDTO & { views: number }, big: boolean, w: number, h: number) {
+  const narrow = !big && w < 120;
+  // Big tile in the narrow desktop rail column (<200px) uses the small-tile label metrics.
+  const slim = big && w < 200;
+  // Label inset + horizontal padding, matching .o3-kl / .o3-kt.big .o3-kl / .o3-kt.is-narrow .o3-kl.
+  const inner = Math.max(40, w - (big && !slim ? 20 + 22 : narrow ? 12 + 12 : 16 + 18) - 2);
+  const fam = '"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif';
+  const nameFont = `600 ${big ? 20 : 14}px ${fam}`;
+  const metaFont = `${big && !slim ? 13 : 12}px ${fam}`;
+  const metaCh = big && !slim ? 6.6 : 6.1;
+  const short = K3_SHORT[String(g.name).toLowerCase()];
+  const nameRoom = inner - (big ? 24 : 0);
+  const name = short && k3Measure(String(g.name), nameFont, big ? 12 : 8.4) > nameRoom ? short : String(g.name);
+  const stories = `${g.count} ${g.count === 1 ? "story" : "stories"}`;
+  const full = `${compact(g.views)} views · ${stories}`;
+  const counts = k3Measure(full, metaFont, metaCh) <= inner ? full : `${compact(g.views)} views`;
+  const max = big ? 3 : w >= 140 && h >= 120 ? 1 : 0;
+  const picked: string[] = [];
+  for (const tg of g.tags || []) {
+    if (picked.length >= max) break;
+    const next = [...picked, String(tg)].join(" · ");
+    if (k3Measure(next, metaFont, metaCh) > inner) continue;
+    picked.push(String(tg));
+  }
+  return { name, counts, tags: picked.join(" · "), narrow, slim };
+}
+
 function GenresK3({ genres, wide, dark }: { genres: GenreTileDTO[]; wide: boolean; dark: boolean }) {
   const [w, setW] = useState(486);
   const ref = useRef<HTMLDivElement | null>(null);
@@ -663,44 +705,35 @@ function GenresK3({ genres, wide, dark }: { genres: GenreTileDTO[]; wide: boolea
         {list.map((g, i) => {
           const [x, y, tw, th] = slots[i];
           const big = i === 0;
-          const textW = tw - gap - 24;
-          const twoLine = textW < 128;
-          const head = (big ? 30 : 20) + (twoLine ? 36 : 18) + 10;
-          const rows = Math.max(0, Math.floor((th - gap - 22 - head) / 20));
-          const tags = (g.tags || []).slice(0, rows);
-          // Symbol only when the longest word of the name still fits beside it (no clipped "Romanc").
-          const longest = Math.max(...String(g.name).split(/\s+/).map((w) => w.length));
-          // Phone (<=720px) lays tiles out as a 2-col CSS grid (164px; names on one line), not the treemap.
+          // Phone (<=720px) lays tiles out as a 2-col CSS grid (big tile spans both), not the treemap.
           const phoneGrid = typeof window !== "undefined" && window.matchMedia("(max-width: 720px)").matches;
-          const avail = phoneGrid ? 140 : textW;
-          const need = (phoneGrid ? String(g.name).length : longest) * 9 + 22;
-          const showSym = big || avail >= need;
+          const fw = phoneGrid ? (big ? w - 24 : (w - 30) / 2) : tw - gap;
+          const fh = phoneGrid ? (big ? 172 : 116) : th - gap;
+          const label = k3Label(g, big, fw, fh);
           const bucket = safeGenreBucket(g);
           return (
             <a
               key={g.slug}
-              className={`o3-kt${big ? " big" : ""}${bucket ? "" : " is-plain"}`}
+              className={`o3-kt${big ? " big" : ""}${label.narrow ? " is-narrow" : ""}${label.slim ? " is-slim" : ""}${bucket ? "" : " is-plain"}`}
               href={g.url || exploreUrl()}
               data-genre={g.name}
               data-genre-art={bucket || "none"}
+              aria-label={`${g.name}: ${g.views} views, ${g.count} ${g.count === 1 ? "story" : "stories"}`}
               style={{ left: x + p + gap / 2, top: y + p + gap / 2, width: tw - gap, height: th - gap, ["--bg" as string]: tint(i, dark) }}
             >
               {bucket ? (
                 <span className="o3-kt-art" aria-hidden="true">
-                  <GenreStageArt bucket={bucket} />
+                  <GenreStageArt bucket={bucket} frame={{ w: fw, h: fh }} />
                 </span>
               ) : null}
-              <span className="o3-kt-scrim" aria-hidden="true" />
-              <span className="kh">
-                <b className="kn">{g.name}</b>
-                {showSym ? <GenreSymbol genre={g.name} className="gsym" /> : null}
+              <span className="o3-kl" aria-hidden="true">
+                <span className="o3-kl-h">
+                  <b className="o3-kl-n">{label.name}</b>
+                  {big ? <GenreSymbol genre={g.name} className="gsym" /> : null}
+                </span>
+                <span className="o3-kl-c">{label.counts}</span>
+                {label.tags ? <span className="o3-kl-t">{label.tags}</span> : null}
               </span>
-              <span className="kc">
-                {compact(g.views)} views{twoLine ? <br /> : " · "}{g.count} {g.count === 1 ? "story" : "stories"}
-              </span>
-              {tags.length ? (
-                <span className="kts">{tags.map((tg) => <span key={tg}>{tg}</span>)}</span>
-              ) : null}
             </a>
           );
         })}

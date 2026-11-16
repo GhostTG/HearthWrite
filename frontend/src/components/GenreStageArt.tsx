@@ -1,7 +1,56 @@
-import { useId } from "react";
+import { createContext, useContext, useId, type ReactNode } from "react";
 import type { GenreBucket } from "../types/genre";
 
-type ArtProps = { bucket: GenreBucket };
+/** Optional tile frame in CSS px. When set, the scene is cropped to that aspect around its subject. */
+export type ArtFrame = { w: number; h: number; labelBottom?: boolean };
+type ArtProps = { bucket: GenreBucket; frame?: ArtFrame };
+
+/** Subject box per scene in the 640x480 space (the part that reads as the genre). */
+const SUBJECT: Record<string, [number, number, number, number]> = {
+  fantasy: [290, 20, 620, 400],
+  sci_fi: [180, 30, 630, 330],
+  romance: [220, 30, 640, 380],
+  mystery: [240, 40, 630, 400],
+  thriller: [140, 40, 580, 380],
+  horror: [260, 20, 630, 380],
+  adventure: [320, 30, 610, 380],
+  action: [280, 110, 630, 300],
+  drama: [150, 20, 500, 400],
+  comedy: [280, 20, 620, 390],
+};
+
+/** Crop rect (viewBox) with the tile's aspect that keeps the subject whole and lifts it above a bottom label. */
+export function genreArtViewBox(bucket: string, frame: ArtFrame): string {
+  const [x0, y0, x1, y1] = SUBJECT[bucket] || SUBJECT.fantasy;
+  const a = Math.max(0.3, frame.w / Math.max(1, frame.h));
+  const bw0 = x1 - x0;
+  const bh0 = y1 - y0;
+  const padX = bw0 * 0.06;
+  const padTop = bh0 * 0.06;
+  const padBottom = bh0 * (frame.labelBottom === false ? 0.06 : 0.3);
+  const bx = x0 - padX;
+  const by = y0 - padTop;
+  const bw = bw0 + 2 * padX;
+  const bh = bh0 + padTop + padBottom;
+  let cw: number;
+  let ch: number;
+  if (bw / bh < a) { ch = bh; cw = bh * a; } else { cw = bw; ch = bw / a; }
+  const s = Math.min(1, 640 / cw, 480 / ch);
+  cw *= s; ch *= s;
+  const cx = bx + bw / 2;
+  const cy = by + bh / 2;
+  const vx = Math.min(Math.max(0, cx - cw / 2), 640 - cw);
+  let vy = Math.min(Math.max(0, cy - ch / 2), 480 - ch);
+  if (s < 1) { vy = Math.min(Math.max(0, by), 480 - ch); }
+  return `${Math.round(vx)} ${Math.round(vy)} ${Math.round(cw)} ${Math.round(ch)}`;
+}
+
+const FrameCtx = createContext<string | null>(null);
+
+function Svg({ children }: { children: ReactNode }) {
+  const vb = useContext(FrameCtx);
+  return <svg {...svgProps} viewBox={vb || svgProps.viewBox}>{children}</svg>;
+}
 
 /**
  * Genre posters v2: layered mini-scenes (back / mid / fore) in one 640x480 space.
@@ -13,7 +62,16 @@ type ArtProps = { bucket: GenreBucket };
  * fold textures are repeating solid-band patterns. Grain is a speck pattern.
  * Silhouettes are unchanged; art is meant to stay readable at heatmap tile size.
  */
-export function GenreStageArt({ bucket }: ArtProps) {
+export function GenreStageArt({ bucket, frame }: ArtProps) {
+  const vb = frame ? genreArtViewBox(bucket, frame) : null;
+  return (
+    <FrameCtx.Provider value={vb}>
+      <Scene bucket={bucket} />
+    </FrameCtx.Provider>
+  );
+}
+
+function Scene({ bucket }: { bucket: GenreBucket }) {
   // Per-instance suffix so pattern/clip ids never collide when the same genre
   // renders twice on one page. useId output is stripped to id-safe characters.
   const s = useId().replace(/[^A-Za-z0-9_-]/g, "");
@@ -94,7 +152,7 @@ function Finish({ p, ink = "#070404", lift = 1, grain = true }: { p: string; ink
 function FantasyArt({ p }: { p: string }) {
   // Back: stars, moon halo, far range. Mid: keep on the hill in mist. Fore: ledge + mage.
   return (
-    <svg {...svgProps}>
+    <Svg>
       <defs>
 
         <clipPath id={`${p}-flc1`}><rect x="0" y="0" width="640" height="480" /></clipPath>
@@ -208,7 +266,7 @@ function FantasyArt({ p }: { p: string }) {
       </g>
       <ellipse cx="372" cy="398" rx="40" ry="5" fill="#fce6c0" opacity="0.14" />
       <Finish p={p} ink="#080806" />
-    </svg>
+    </Svg>
   );
 }
 
@@ -216,7 +274,7 @@ function SciFiArt({ p }: { p: string }) {
   // Back: stars + nebula. Mid: ringed planet (ring passes behind then in front). Fore: moon ridge + dome.
   const ring = "rotate(-14 470 232)";
   return (
-    <svg {...svgProps}>
+    <Svg>
       <defs>
 
         <clipPath id={`${p}-body`}>
@@ -298,7 +356,7 @@ function SciFiArt({ p }: { p: string }) {
       <path d="M546 378 V362 M546 362 l8 -6" stroke="#3a5870" strokeWidth="2" />
       <rect x="538" y="390" width="10" height="5" fill="#fce6c0" />
       <Finish p={p} ink="#06080c" />
-    </svg>
+    </Svg>
   );
 }
 
@@ -307,7 +365,7 @@ function RomanceArt({ p }: { p: string }) {
   const glass = (x: number, y: number, k: number) => <use href={`#${p}-gl`} transform={`translate(${x} ${y}) scale(${k})`} />;
   const rose = (x: number, y: number, k: number) => <use href={`#${p}-ro`} transform={`translate(${x} ${y}) scale(${k})`} />;
   return (
-    <svg {...svgProps}>
+    <Svg>
       <defs>
 
         <g id={`${p}-gl`}>
@@ -421,14 +479,14 @@ function RomanceArt({ p }: { p: string }) {
       <path d="M508 168 C514 178 514 188 508 192 C502 188 502 178 508 168 Z" fill="#fce6c0" />
       <path d="M508 178 C510 184 510 188 508 190 C506 188 506 184 508 178 Z" fill="#c45a22" />
       <Finish p={p} ink="#0c0606" grain={false} />
-    </svg>
+    </Svg>
   );
 }
 
 function MysteryArt({ p }: { p: string }) {
   // Back: panelled hall. Mid: door ajar, light spilling out. Fore: a stranger's long shadow in the spill.
   return (
-    <svg {...svgProps}>
+    <Svg>
       <defs>
 
         <clipPath id={`${p}-flc24`}><rect x="0" y="0" width="640" height="480" /></clipPath>
@@ -500,14 +558,14 @@ function MysteryArt({ p }: { p: string }) {
       <path d="M311 186 Q318 164 325 186 Z" fill="#fce6c0" />
       <path d="M326 178 L326 196" stroke="#c4a078" strokeWidth="1.2" opacity="0.6" />
       <Finish p={p} ink="#07070a" lift={0.6} />
-    </svg>
+    </Svg>
   );
 }
 
 function ThrillerArt({ p }: { p: string }) {
   // VP 336,190. Back: lit door. Mid: ceiling lights recede, figure backlit. Fore: long shadow, skewed clock.
   return (
-    <svg {...svgProps}>
+    <Svg>
       <defs>
 
         <clipPath id={`${p}-flc28`}><path d="M0 0 L292 132 L292 248 L0 480 Z" /></clipPath>
@@ -590,14 +648,14 @@ function ThrillerArt({ p }: { p: string }) {
       <circle cx="531" cy="108" r="3" fill="#fcfaf7" />
       <path d="M572 40 V142" stroke="#fcfaf7" strokeWidth="1.4" opacity="0.5" />
       <Finish p={p} ink="#0a0406" />
-    </svg>
+    </Svg>
   );
 }
 
 function HorrorArt({ p }: { p: string }) {
   // Back: moon + dead tree outside. Mid: cracked window, torn curtain. Fore: moonlit pane cast on the floor.
   return (
-    <svg {...svgProps}>
+    <Svg>
       <defs>
 
         <clipPath id={`${p}-gl`}>
@@ -669,14 +727,14 @@ function HorrorArt({ p }: { p: string }) {
       </g>
       <path d="M450 400 L276 480 M190 440 H535" stroke="#0a0404" strokeWidth="8" opacity="0.8" />
       <Finish p={p} ink="#070404" lift={0.6} />
-    </svg>
+    </Svg>
   );
 }
 
 function AdventureArt({ p }: { p: string }) {
   // Back: sun + far ranges in haze. Mid: snow peak lit from the right, switchback trail. Fore: ledge + compass.
   return (
-    <svg {...svgProps}>
+    <Svg>
       <defs>
 
         <clipPath id={`${p}-flc37`}><rect x="0" y="0" width="640" height="480" /></clipPath>
@@ -742,14 +800,14 @@ function AdventureArt({ p }: { p: string }) {
         <path d="M-6 -50 a6 6 0 0 1 12 0" fill="none" stroke="#c4a078" strokeWidth="4" />
       </g>
       <Finish p={p} ink="#100c08" />
-    </svg>
+    </Svg>
   );
 }
 
 function ActionArt({ p }: { p: string }) {
   // Back: dark alley glow. Mid: brick wall lit by the impact. Fore: fist mid-punch, debris, speed lines.
   return (
-    <svg {...svgProps}>
+    <Svg>
       <defs>
 
         <pattern id={`${p}-brk`} width="64" height="40" patternUnits="userSpaceOnUse" x="478" y="4">
@@ -831,14 +889,14 @@ function ActionArt({ p }: { p: string }) {
         <path d="M528 186 L560 140 M534 214 L600 196 M530 254 L590 290 M520 170 L524 120" />
       </g>
       <Finish p={p} ink="#080302" />
-    </svg>
+    </Svg>
   );
 }
 
 function DramaArt({ p }: { p: string }) {
   // Back: proscenium + rear drape. Mid: spotlight cone from upper right, lone actor. Fore: boards + footlights.
   return (
-    <svg {...svgProps}>
+    <Svg>
       <defs>
 
         <pattern id={`${p}-fold`} patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="0.14" height="1" x="0" y="0">
@@ -939,7 +997,7 @@ function DramaArt({ p }: { p: string }) {
       </g>
       <path d="M190 440 a10 6 0 0 1 20 0 Z M330 440 a10 6 0 0 1 20 0 Z M470 440 a10 6 0 0 1 20 0 Z" fill="#fce6c0" />
       <Finish p={p} ink="#080504" />
-    </svg>
+    </Svg>
   );
 }
 
@@ -952,7 +1010,7 @@ function ComedyArt({ p }: { p: string }) {
     return `M420 210 L${Math.round(420 + r * Math.cos(a))} ${Math.round(210 + r * Math.sin(a))} L${Math.round(420 + r * Math.cos(b))} ${Math.round(210 + r * Math.sin(b))} Z`;
   }).join("");
   return (
-    <svg {...svgProps}>
+    <Svg>
       <defs>
 
         <clipPath id={`${p}-flc54`}><rect x="0" y="0" width="640" height="480" /></clipPath>
@@ -1004,6 +1062,6 @@ function ComedyArt({ p }: { p: string }) {
       <path d="M418 196 C414 216 412 228 426 232" fill="none" stroke="#8a6840" strokeWidth="3" strokeLinecap="round" />
       <path d="M530 70 l4 12 l12 4 l-12 4 l-4 12 l-4 -12 l-12 -4 l12 -4 Z M590 130 l2 7 l7 2 l-7 2 l-2 7 l-2 -7 l-7 -2 l7 -2 Z" fill="#fff6e4" />
       <Finish p={p} ink="#0c0804" />
-    </svg>
+    </Svg>
   );
 }
