@@ -641,3 +641,35 @@ body.hw-explore-page .hw-explore-tags-nav-item.is-active {
     inset 0 1px 0 rgba(var(--hw-text-rgb),  0.06),
     0 8px 24px rgba(0, 0, 0, 0.28);
 }
+
+/* Story page Band A (r8). S1 Deep Flame (Day) and D1 Espresso (Dark) literals,
+   read only by HearthWriteRoomStoryBand.css on .hw-story-page--band pages.
+   Kept here (not HearthWriteRoomTokens.css, which mirrors frontend room.css
+   and holds --hw-pg-* only). */
+html[data-hw-room="1"] {
+  --hw-sb-day-bg: #ffffff;
+  --hw-sb-day-card: #ffffff;
+  --hw-sb-day-line: #e8e4df;
+  --hw-sb-day-line-soft: #f1eeea;
+  --hw-sb-day-text: #1f1712;
+  --hw-sb-day-body: #3c2c23;
+  --hw-sb-day-2nd: #6b5a50;
+  --hw-sb-day-link: #b83c14;
+  --hw-sb-day-bar-bg: #fbece4;
+  --hw-sb-day-wash: #faf7f4;
+  --hw-sb-dark-bg: #2a1710;
+  --hw-sb-dark-card: #40251c;
+  --hw-sb-dark-text: #f6ede4;
+  --hw-sb-dark-body: #eadccf;
+  --hw-sb-dark-2nd: #d2b8a4;
+  --hw-sb-dark-link: #f08040;
+  --hw-sb-dark-wash: #351e16;
+  --hw-sb-btn: #cc4c18;
+  --hw-sb-btn-hover: #b8410f;
+  --hw-sb-btn-ink: #ffffff;
+  --hw-sb-bar: #e0601a;
+  --hw-sb-tint: #3a1e14;
+  --hw-sb-ink: #f6ede4;
+  --hw-sb-ink-2: #d2b8a4;
+  --hw-sb-ink-link: #f08040;
+}

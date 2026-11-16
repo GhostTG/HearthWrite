@@ -29,6 +29,28 @@
   /** Short chapters: brief dwell then append (was 15s — felt like a stall). */
   var SHORT_CHAPTER_DWELL_MS = 2800;
 
+  /**
+   * Reader root. The chapter page uses .hw-chapter-reader; the Room story page
+   * (Band A) embeds the continue chapter under the story with
+   * data-hw-reader-embed="story" on its own wrapper.
+   */
+  var READER_ROOT_SEL = '.hw-chapter-reader[data-hw-chapter-layout-v1], [data-hw-reader-embed][data-hw-chapter-layout-v1]';
+
+  /**
+   * Embedded on the story page and the reader has not reached the chapter yet.
+   * While idle the stream does not touch the URL or title, does not prefetch,
+   * append or run the short-chapter dwell. HearthWriteRoomStoryBand.js flips
+   * data-hw-reading to "1" when the chapter reaches eye level and back to "0"
+   * when the reader scrolls up to the story.
+   */
+  function embedIdle(root) {
+    return !!root && root.hasAttribute('data-hw-reader-embed') && root.getAttribute('data-hw-reading') !== '1';
+  }
+
+  function isEmbedded(root) {
+    return !!root && root.hasAttribute('data-hw-reader-embed');
+  }
+
   var state = {
     activeChapterId: 0,
     loadedChapters: {},
@@ -334,7 +356,7 @@
   }
 
   function applyReaderTheme(root, themeClass, opts) {
-    if (!root) root = document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
+    if (!root) root = document.querySelector(READER_ROOT_SEL);
     if (!root) return;
     opts = opts || {};
     READER_THEMES.forEach(function (cls) {
@@ -355,8 +377,8 @@
   }
 
   function setThemeFromSiteScheme(scheme) {
-    var root = document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
-    if (!root) return;
+    var root = document.querySelector(READER_ROOT_SEL);
+    if (!root || isEmbedded(root)) return;
     var next = scheme === 'light' ? 'hw-reader-theme-light' : '';
     applyReaderTheme(root, next, { fromSite: true });
   }
@@ -967,6 +989,8 @@
    */
   function updateReaderProgressUI(root, activeChapter, chapterProgressFraction) {
     if (!root || !activeChapter) return;
+    /* Story page embed: until reading starts the bar shows the band's book %. */
+    if (embedIdle(root)) return;
     var stream = root.querySelector('[data-hw-reader-stream]');
     if (!stream) return;
     var total = getReaderTotalChapters(root, stream);
@@ -1099,7 +1123,8 @@
     syncLikeUIForChapter(root, chapterSection);
 
     var permalink = chapterSection.getAttribute('data-chapter-url') || chapterSection.getAttribute('data-permalink') || '';
-    if (permalink) {
+    var embedQuiet = embedIdle(root);
+    if (permalink && !embedQuiet) {
       try {
         var next = new URL(permalink, window.location.origin);
         var curPath = window.location.pathname + window.location.search + window.location.hash;
@@ -1114,7 +1139,7 @@
     root.setAttribute('data-hw-active-chapter-id', String(chapterId));
     window.HearthWriteChapterReader.activeChapterId = chapterId;
     var titleEl = chapterSection.querySelector('.hw-chapter-main__title');
-    if (titleEl && titleEl.textContent) document.title = titleEl.textContent + ' | Hearthwrite';
+    if (titleEl && titleEl.textContent && !embedQuiet) document.title = titleEl.textContent + ' | Hearthwrite';
     flashChrome(root);
   }
 
@@ -1125,7 +1150,7 @@
     if (!chapterId) return false;
     var idNum = Number(chapterId) || 0;
     if (!idNum) return false;
-    if (chapterUrl) {
+    if (chapterUrl && !embedIdle(root)) {
       try {
         var nextUrl = new URL(chapterUrl, window.location.origin);
         if (window.location.href !== nextUrl.href) {
@@ -1134,7 +1159,7 @@
       } catch (_err) {
         console.log('[HW Reader] replaceState skipped invalid URL', chapterUrl);
       }
-    } else {
+    } else if (!chapterUrl) {
       console.log('[HW Reader] replaceState skipped missing chapterUrl', chapterId);
     }
     updateActiveChapter(chapter, root);
@@ -1381,14 +1406,23 @@
   function fetchChapterPayload(chapterId, restBase, storyId) {
     if (!chapterId || chapterId <= 0) return Promise.resolve(null);
     if (state.prefetchedPayloads[chapterId]) return Promise.resolve(state.prefetchedPayloads[chapterId]);
-    return fetch(restBase + String(chapterId), { credentials: 'same-origin' })
+    /* One request per chapter: progress ticks past 42% used to refetch until the first reply landed. */
+    if (!state.inflightPayloads) state.inflightPayloads = {};
+    if (state.inflightPayloads[chapterId]) return state.inflightPayloads[chapterId];
+    var req = fetch(restBase + String(chapterId), { credentials: 'same-origin' })
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (payload) {
         if (!payload || Number(payload.story_id || 0) !== storyId) return null;
         state.prefetchedPayloads[chapterId] = payload;
         return payload;
       })
-      .catch(function () { return null; });
+      .catch(function () { return null; })
+      .then(function (payload) {
+        delete state.inflightPayloads[chapterId];
+        return payload;
+      });
+    state.inflightPayloads[chapterId] = req;
+    return req;
   }
 
   function appendChapter(payload, stream, cfg, observer) {
@@ -1405,7 +1439,7 @@
     observer.observe(section);
     state.loadedChapters[chapterId] = section;
     debugLog('HW stream appended chapter', payload);
-    var rootReader = stream.closest('.hw-chapter-reader[data-hw-chapter-layout-v1]');
+    var rootReader = stream.closest(READER_ROOT_SEL);
     if (rootReader && typeof rootReader._hwRequestProgressTick === 'function') {
       rootReader._hwRequestProgressTick();
     }
@@ -1463,6 +1497,7 @@
   }
 
   function updateProgress(root, stream, restBase, storyId, cfg, observer) {
+    if (embedIdle(root)) return;
     var activeSection = resolveActiveChapterSection(stream);
     if (!activeSection) return;
     var chapterId = Number(activeSection.getAttribute('data-chapter-id') || 0) || 0;
@@ -1733,7 +1768,7 @@
     var current = getReadingProgress(storyId);
     if (current && Number(current.index) > index) return;
     window.localStorage.setItem(readingProgressKey(storyId), JSON.stringify({ id: id, index: index }));
-    var root = document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
+    var root = document.querySelector(READER_ROOT_SEL);
     if (root) updateTocCompletedStates(root, storyId, id);
   }
 
@@ -2810,8 +2845,8 @@
     event.preventDefault();
     console.log('[HW Like] click detected');
     var root =
-      btn.closest('.hw-chapter-reader[data-hw-chapter-layout-v1]') ||
-      document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
+      btn.closest(READER_ROOT_SEL) ||
+      document.querySelector(READER_ROOT_SEL);
     if (!root) return;
     var stream = root.querySelector('[data-hw-reader-stream]');
     if (!stream) return;
@@ -3227,7 +3262,7 @@
   });
 
   function init() {
-    var root = document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
+    var root = document.querySelector(READER_ROOT_SEL);
     if (!root) return;
     var cfg = window.HearthWriteChapterReader || {};
     var stream = root.querySelector('[data-hw-reader-stream]');
@@ -3243,7 +3278,8 @@
     initTopProgressChrome(root, topProgress);
     if (topProgress) topProgress.classList.add('hw-reader-progress-sticky');
     hydrateBottomLikeBar(root, cfg);
-    initDistractionMode(root, toolSettings);
+    /* Story page embed: never apply distraction-free or the stored reader theme to the story page. */
+    if (!isEmbedded(root)) initDistractionMode(root, toolSettings);
     /* Room reader custom readers set size / line height / width through here. */
     window.HearthWriteChapterReader = Object.assign(window.HearthWriteChapterReader || {}, {
       getToolSettings: function () {

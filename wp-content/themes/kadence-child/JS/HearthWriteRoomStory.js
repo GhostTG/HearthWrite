@@ -50,24 +50,46 @@
   var hash = (window.location.hash || "").replace(/^#/, "");
   if (hashMap[hash]) scrollToId("hw-rs-" + hashMap[hash]);
 
-  function showPane(name) {
-    root.querySelectorAll("[data-hw-rs-seg]").forEach(function (btn) {
+  /*
+   * Segmented panes (data-hw-rs-seg / data-hw-rs-pane). Each set lives in its
+   * own data-hw-rs-group (story tabs, Boost / Tip support) so one never
+   * toggles the other. Pages without groups fall back to the whole root.
+   */
+  function groupOf(el) {
+    return (el && el.closest("[data-hw-rs-group]")) || root;
+  }
+
+  function inGroup(el, group) {
+    return group === root ? !el.closest("[data-hw-rs-group]") || !root.querySelector("[data-hw-rs-group]") : groupOf(el) === group;
+  }
+
+  function showPane(name, group) {
+    group = group || root;
+    group.querySelectorAll("[data-hw-rs-seg]").forEach(function (btn) {
+      if (!inGroup(btn, group)) return;
       var on = btn.getAttribute("data-hw-rs-seg") === name;
       btn.classList.toggle("is-on", on);
       btn.setAttribute("aria-selected", on ? "true" : "false");
     });
-    root.querySelectorAll("[data-hw-rs-pane]").forEach(function (pane) {
+    group.querySelectorAll("[data-hw-rs-pane]").forEach(function (pane) {
+      if (!inGroup(pane, group)) return;
       var on = pane.getAttribute("data-hw-rs-pane") === name;
       pane.classList.toggle("is-on", on);
       if (on) pane.removeAttribute("hidden");
       else pane.setAttribute("hidden", "hidden");
     });
+    if (group.getAttribute && group.getAttribute("data-hw-rs-group") === "story") {
+      var shell = group.closest(".hw-rs");
+      if (shell) shell.setAttribute("data-hw-rs-tab", name);
+      root.dispatchEvent(new CustomEvent("hw-rs-tab", { detail: { name: name } }));
+    }
   }
+  window.HWRoomStory = Object.assign(window.HWRoomStory || {}, { showPane: showPane });
 
   root.addEventListener("click", function (ev) {
     var seg = ev.target.closest("[data-hw-rs-seg]");
     if (seg && root.contains(seg)) {
-      showPane(seg.getAttribute("data-hw-rs-seg"));
+      showPane(seg.getAttribute("data-hw-rs-seg"), groupOf(seg));
       return;
     }
     var amt = ev.target.closest("[data-hw-rs-amt]");
@@ -95,7 +117,7 @@
     }
     var open = ev.target.closest("[data-hw-rs-open]");
     if (open && root.contains(open)) {
-      showPane(open.getAttribute("data-hw-rs-open"));
+      showPane(open.getAttribute("data-hw-rs-open"), root.querySelector("[data-hw-rs-switch]") || root);
       root.classList.add("is-sheet");
       return;
     }

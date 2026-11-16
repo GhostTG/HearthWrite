@@ -88,6 +88,9 @@ if (!function_exists('hw_room_story_enqueue')) {
             kchw_hw_child_asset_ver('JS/HearthWriteRoomStory.js'),
             true
         );
+        if (function_exists('hw_room_story_band_enqueue')) {
+            hw_room_story_band_enqueue();
+        }
     }
 }
 add_action('wp_enqueue_scripts', 'hw_room_story_enqueue', 102);
@@ -634,6 +637,19 @@ if (!function_exists('hw_room_story_compose')) {
         $section->setAttribute('data-hw-rs-login', $login_url);
         $section->setAttribute('data-hw-rs-wallet', $wallet);
 
+        // Everything the layouts need, collected once.
+        $ctx = compact(
+            'story_id', 'cover', 'title', 'meta', 'author', 'tax', 'summary', 'read', 'follow', 'status',
+            'progress', 'lists', 'report', 'support', 'boost', 'rating', 'bars', 'meter', 'ledger', 'tags',
+            'tag_empty', 'fans', 'ach', 'notes', 'panels', 'pct', 'read_time', 'time_left', 'chapter_no',
+            'cta', 'read_href', 'chapter_total', 'written', 'freq_label', 'author_name', 'author_href',
+            'no_ratings', 'author_pct', 'logged_in', 'login_url', 'wallet'
+        );
+        if (function_exists('hw_room_story_band_enabled') && hw_room_story_band_enabled() && function_exists('hw_room_story_compose_band')) {
+            $band_html = hw_room_story_compose_band($dom, $xp, $section, $ctx);
+            return $band_html !== '' ? $band_html . $script : '';
+        }
+
         $shell = hw_room_story_el($dom, 'div', 'hw-rs');
         $left = hw_room_story_el($dom, 'aside', 'hw-rs-left');
         $left->setAttribute('aria-label', __('Story', 'default'));
@@ -876,6 +892,83 @@ if (!function_exists('hw_room_story_compose')) {
             $right->appendChild($rating);
         }
 
+        $switch_el = hw_room_story_support_switch($dom, $xp, $ctx);
+        if ($switch_el) {
+            $right->appendChild($switch_el);
+        }
+        $right->appendChild(hw_room_story_author_card($dom, $ctx));
+
+        $shell->appendChild($left);
+        $shell->appendChild($main);
+        $shell->appendChild($right);
+
+        $short = $pct > 0 || $chapter_no !== '' ? __('Continue', 'default') : __('Start', 'default');
+        $bar = hw_room_story_fragment($dom, '<div class="hw-rs-pbar">'
+            . '<a class="hw-rs-pbar__go" href="' . esc_url($read_href) . '">' . esc_html($short) . '</a>'
+            . '<button type="button" data-hw-rs-open="boost">' . esc_html__('Boost', 'default') . '</button>'
+            . '<button type="button" data-hw-rs-open="tip">' . esc_html__('Tip', 'default') . '</button>'
+            . '</div><div class="hw-rs-sheet-back" data-hw-rs-sheet-back></div>');
+
+        $modals = hw_room_story_el($dom, 'div', 'hw-rs-modals');
+        $modal_nodes = $xp->query('.//*[@data-hw-cover-modal or @data-hw-description-modal or @data-hw-rating-modal]', $section);
+        if ($modal_nodes) {
+            foreach (iterator_to_array($modal_nodes) as $modal) {
+                if ($modal instanceof DOMElement) {
+                    $modals->appendChild($modal);
+                }
+            }
+        }
+
+        $section->appendChild($shell);
+        $section->appendChild($bar);
+        $section->appendChild($modals);
+        $keep = [];
+        foreach ($section->childNodes as $child) {
+            if ($child instanceof DOMElement) {
+                $cls = ' ' . $child->getAttribute('class') . ' ';
+                if (strpos($cls, ' hw-rs ') !== false || strpos($cls, ' hw-rs-pbar ') !== false || strpos($cls, ' hw-rs-sheet-back ') !== false || strpos($cls, ' hw-rs-modals ') !== false) {
+                    $keep[] = $child;
+                }
+            }
+        }
+        foreach (iterator_to_array($section->childNodes) as $child) {
+            $is_keep = false;
+            foreach ($keep as $kept) {
+                if ($child === $kept) {
+                    $is_keep = true;
+                }
+            }
+            if (!$is_keep) {
+                $section->removeChild($child);
+            }
+        }
+
+        $out = $dom->saveHTML($section);
+        if (!is_string($out) || $out === '') {
+            return '';
+        }
+        return $out . $script;
+    }
+}
+
+if (!function_exists('hw_room_story_support_switch')) {
+    /**
+     * Boost / Tip support card (segmented). Shared by the r5 and Band A layouts.
+     *
+     * @param DOMDocument $dom
+     * @param DOMXPath    $xp
+     * @param array       $c   Context from hw_room_story_compose().
+     * @return DOMElement|null
+     */
+    function hw_room_story_support_switch(DOMDocument $dom, DOMXPath $xp, array $c) {
+        $boost = $c['boost'];
+        $support = $c['support'];
+        $author_name = (string) $c['author_name'];
+        $author_pct = (int) $c['author_pct'];
+        $logged_in = (bool) $c['logged_in'];
+        $login_url = (string) $c['login_url'];
+        $wallet = (string) $c['wallet'];
+        $holder = hw_room_story_el($dom, 'div');
         $switch = hw_room_story_fragment($dom, '<div class="hw-rs-card hw-rs-switch" data-hw-rs-switch>'
             . '<div class="hw-rs-seg" role="tablist">'
             . '<button type="button" class="is-on" data-hw-rs-seg="boost" role="tab" aria-selected="true">' . esc_html__('Boost', 'default') . '</button>'
@@ -884,8 +977,8 @@ if (!function_exists('hw_room_story_compose')) {
             . '<div class="hw-rs-pane is-on" data-hw-rs-pane="boost"></div>'
             . '<div class="hw-rs-pane" data-hw-rs-pane="tip" hidden></div>'
             . '</div>');
-        $right->appendChild($switch);
-        $switch_el = hw_room_story_one($xp, './/*[@data-hw-rs-switch]', $right);
+        $holder->appendChild($switch);
+        $switch_el = hw_room_story_one($xp, './/*[@data-hw-rs-switch]', $holder);
         $boost_pane = $switch_el ? hw_room_story_one($xp, './/*[@data-hw-rs-pane="boost"]', $switch_el) : null;
         $tip_pane = $switch_el ? hw_room_story_one($xp, './/*[@data-hw-rs-pane="tip"]', $switch_el) : null;
         if ($boost_pane) {
@@ -947,6 +1040,27 @@ if (!function_exists('hw_room_story_compose')) {
             }
         }
 
+        if ($switch_el) {
+            // Group the Boost / Tip panes so the story tabs never toggle them.
+            $switch_el->setAttribute('data-hw-rs-group', 'support');
+            $holder->removeChild($switch_el);
+        }
+        return $switch_el;
+    }
+}
+
+if (!function_exists('hw_room_story_author_card')) {
+    /**
+     * Author card: avatar initial, name, View profile, support link.
+     *
+     * @param DOMDocument $dom
+     * @param array       $c
+     * @return DOMElement
+     */
+    function hw_room_story_author_card(DOMDocument $dom, array $c) {
+        $author_name = (string) $c['author_name'];
+        $author_href = (string) $c['author_href'];
+        $support = $c['support'];
         $author_card = hw_room_story_el($dom, 'div', 'hw-rs-card hw-rs-author');
         $author_card->appendChild(hw_room_story_el($dom, 'h3', '', __('Author', 'default')));
         $au = hw_room_story_el($dom, 'div', 'hw-rs-au');
@@ -966,57 +1080,9 @@ if (!function_exists('hw_room_story_compose')) {
         if ($support) {
             $author_card->appendChild($support);
         }
-        $right->appendChild($author_card);
+        return $author_card;
 
-        $shell->appendChild($left);
-        $shell->appendChild($main);
-        $shell->appendChild($right);
-
-        $short = $pct > 0 || $chapter_no !== '' ? __('Continue', 'default') : __('Start', 'default');
-        $bar = hw_room_story_fragment($dom, '<div class="hw-rs-pbar">'
-            . '<a class="hw-rs-pbar__go" href="' . esc_url($read_href) . '">' . esc_html($short) . '</a>'
-            . '<button type="button" data-hw-rs-open="boost">' . esc_html__('Boost', 'default') . '</button>'
-            . '<button type="button" data-hw-rs-open="tip">' . esc_html__('Tip', 'default') . '</button>'
-            . '</div><div class="hw-rs-sheet-back" data-hw-rs-sheet-back></div>');
-
-        $modals = hw_room_story_el($dom, 'div', 'hw-rs-modals');
-        $modal_nodes = $xp->query('.//*[@data-hw-cover-modal or @data-hw-description-modal or @data-hw-rating-modal]', $section);
-        if ($modal_nodes) {
-            foreach (iterator_to_array($modal_nodes) as $modal) {
-                if ($modal instanceof DOMElement) {
-                    $modals->appendChild($modal);
-                }
-            }
-        }
-
-        $section->appendChild($shell);
-        $section->appendChild($bar);
-        $section->appendChild($modals);
-        $keep = [];
-        foreach ($section->childNodes as $child) {
-            if ($child instanceof DOMElement) {
-                $cls = ' ' . $child->getAttribute('class') . ' ';
-                if (strpos($cls, ' hw-rs ') !== false || strpos($cls, ' hw-rs-pbar ') !== false || strpos($cls, ' hw-rs-sheet-back ') !== false || strpos($cls, ' hw-rs-modals ') !== false) {
-                    $keep[] = $child;
-                }
-            }
-        }
-        foreach (iterator_to_array($section->childNodes) as $child) {
-            $is_keep = false;
-            foreach ($keep as $kept) {
-                if ($child === $kept) {
-                    $is_keep = true;
-                }
-            }
-            if (!$is_keep) {
-                $section->removeChild($child);
-            }
-        }
-
-        $out = $dom->saveHTML($section);
-        if (!is_string($out) || $out === '') {
-            return '';
-        }
-        return $out . $script;
     }
 }
+
+require_once __DIR__ . '/HearthWriteRoomStoryBand.php';
