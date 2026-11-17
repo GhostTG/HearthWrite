@@ -9,10 +9,7 @@ import {
   type ExploreQueryState,
   type ExploreStoriesPayload,
 } from "../../../types/explore";
-import { RoomFollowButton } from "../../home/RoomFollowButton";
-import { RoomTitleCover } from "../../home/RoomTitleCover";
-import { isRealCover } from "../../home/roomFormat";
-import { countLabel, decodeTitle, overlayBlurb } from "../../home/roomFormat";
+import { ExploreStoryCard } from "./ExploreStoryCard";
 import { ExploreRoomFilters } from "./ExploreRoomFilters";
 import { ExploreRoomModal } from "./ExploreRoomModal";
 import { activeChips } from "./exploreRoomLabels";
@@ -82,90 +79,6 @@ function pageWindow(page: number, total: number): Array<number | "gap"> {
   if (hi < total - 1) out.push("gap");
   out.push(total);
   return out;
-}
-
-function RoomCover({ item }: { item: ExploreItem }) {
-  const card = item.card;
-  const title = decodeTitle(card?.title || item.title);
-  const url = card?.url || item.url;
-  return (
-    <a className="hw-exr__cover" href={url} tabIndex={-1} aria-hidden="true">
-      {isRealCover(card?.cover) ? (
-        <img src={card!.cover} alt="" loading="lazy" width={400} height={600} />
-      ) : (
-        <RoomTitleCover title={title} author={card?.author || ""} genre={card?.genre || ""} />
-      )}
-    </a>
-  );
-}
-
-function coverTags(item: ExploreItem): string[] {
-  const card = item.card;
-  if (card?.tags && card.tags.length) return card.tags.slice(0, 3);
-  if (card?.genres && card.genres.length) return card.genres.slice(0, 3);
-  return card?.genre ? [card.genre] : [];
-}
-
-function StoryCell({
-  item,
-  rank,
-  boot,
-  onOpen,
-}: {
-  item: ExploreItem;
-  rank: number;
-  boot: WpExploreBootstrap;
-  onOpen: (opener: HTMLButtonElement) => void;
-}) {
-  const card = item.card;
-  const title = decodeTitle(card?.title || item.title);
-  const url = card?.url || item.url;
-  const rating = item.rating_weighted > 0 ? item.rating_weighted : card?.rating ?? 0;
-  const reads = item.readers || card?.readers || 0;
-  const tags = coverTags(item);
-  const blurb = card?.excerpt ? overlayBlurb(card.excerpt) : "";
-  const status = item.status_label || "";
-
-  return (
-    <div className="hw-exr__item" role="listitem">
-      <div className="hw-exr__book">
-        <div className="hw-exr__body">
-          <RoomCover item={item} />
-          <span className="hw-exr__dim" aria-hidden="true" />
-          {rank > 0 ? (
-            <span className={`hw-exr__rk${rank <= 3 ? " is-top" : ""}`} aria-hidden="true">
-              <i data-wide={rank >= 10 ? "" : undefined}>{rank}</i>
-            </span>
-          ) : null}
-          <div className="hw-exr__overlay">
-            <p className="hw-exr__ost">{status || tags[0] || ""}</p>
-            {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
-            <div className="hw-exr__acts">
-              <button type="button" className="hw-room-read hw-exr__more" onClick={(event) => onOpen(event.currentTarget)}>
-                View more
-                <span className="hw-room-sr">{` about ${title}`}</span>
-              </button>
-              {item.id > 0 ? (
-                <RoomFollowButton storyId={item.id} title={title} boot={boot} className="hw-exr__follow" variant="icon" />
-              ) : null}
-            </div>
-          </div>
-        </div>
-      </div>
-      <h3 className="hw-exr__nm">
-        <a href={url}>{title}</a>
-      </h3>
-      {card?.author ? <p className="hw-exr__au">{card.author}</p> : null}
-      <p className="hw-exr__meta">
-        {rating > 0 ? (
-          <>
-            <em>★</em> <b>{rating.toFixed(1)}</b> ·{" "}
-          </>
-        ) : null}
-        {countLabel(reads, "read")}
-      </p>
-    </div>
-  );
 }
 
 export function ExploreRoom(props: ExploreRoomProps) {
@@ -505,7 +418,7 @@ export function ExploreRoom(props: ExploreRoomProps) {
                 /* Slice 2: ribbons only for meaningful API rank (Trending top 10). */
                 const rank = item.rank > 0 && item.rank <= 10 ? item.rank : 0;
                 return (
-                  <StoryCell
+                  <ExploreStoryCard
                     key={item.id}
                     item={item}
                     rank={rank}

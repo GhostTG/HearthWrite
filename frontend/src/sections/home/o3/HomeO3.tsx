@@ -4,7 +4,7 @@
  * empty state), rail, and the non-personalised lists below it.
  * Flat colours only: no gradients anywhere (CSS/SVG, no raster art).
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { GenreStageArt } from "../../../components/GenreStageArt";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
@@ -12,6 +12,10 @@ import type { CardDTO } from "../../../types/card";
 import type { ExploreItem } from "../../../types/explore";
 import type { GenreBucket } from "../../../types/genre";
 import { ExploreRoomModal } from "../../explore/room/ExploreRoomModal";
+import { ExploreStoryCard } from "../../explore/room/ExploreStoryCard";
+import { StoryCard } from "../../../components/StoryCard";
+import { roomUiEnabled } from "../../../lib/roomUi";
+import "../room-buttons.css";
 import "../../explore/room/explore-room.css";
 import type {
   ContinueDTO,
@@ -151,11 +155,15 @@ function Raw({ svg, className }: { svg: string; className: string }) {
 
 type PreviewApi = {
   openPreview: (story: CardDTO, opener: HTMLButtonElement | null) => void;
+  /** Follow/preview boot for the shared Explore card. */
+  boot?: { ajaxUrl: string; nonce: string; restUrl?: string; restNonce?: string };
+  /** Room flag at mount (the preview effect toggles the html attribute while open). */
+  room: boolean;
 };
 const PreviewCtx = createContext<PreviewApi | null>(null);
 
 function usePreview(): PreviewApi {
-  return useContext(PreviewCtx) || { openPreview: () => {} };
+  return useContext(PreviewCtx) || { openPreview: () => {}, room: false };
 }
 
 function PreviewRoot({ children }: { children: ReactNode }) {
@@ -176,6 +184,8 @@ function PreviewRoot({ children }: { children: ReactNode }) {
     setPreview({ item: cardToExploreItem(story), opener });
   }, []);
   const closePreview = useCallback(() => setPreview(null), []);
+  const room = useMemo(() => roomUiEnabled(), []);
+  const api = useMemo(() => ({ openPreview, boot: modalBoot, room }), [openPreview, modalBoot, room]);
   // ExploreRoomModal CSS is scoped to html[data-hw-room="1"]; set it only while the preview is open.
   const open = Boolean(preview);
   useEffect(() => {
@@ -189,111 +199,10 @@ function PreviewRoot({ children }: { children: ReactNode }) {
     };
   }, [open]);
   return (
-    <PreviewCtx.Provider value={{ openPreview }}>
+    <PreviewCtx.Provider value={api}>
       {children}
       {preview ? <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={closePreview} /> : null}
     </PreviewCtx.Provider>
-  );
-}
-
-function asCard(story: Partial<CardDTO> & { title: string; url?: string; id?: number }): CardDTO | null {
-  if (!story.id) return null;
-  return {
-    id: story.id,
-    title: story.title,
-    url: story.url || "#",
-    cover: story.cover || "",
-    author: story.author || "",
-    genre: story.genre || "",
-    rating: story.rating || 0,
-    readers: story.readers || 0,
-    views: story.views || 0,
-    excerpt: story.excerpt || "",
-    last_chapter: story.last_chapter,
-    chapter_url: story.chapter_url,
-    genres: story.genres,
-    tags: story.tags,
-    is_dummy: story.is_dummy,
-  };
-}
-
-function storyStats(s: CardDTO): string {
-  const bits: string[] = [];
-  if (s.readers > 0) bits.push(`${compact(s.readers)} ${s.readers === 1 ? "reader" : "readers"}`);
-  if (s.views > 0) bits.push(`${compact(s.views)} views`);
-  if (s.last_chapter) bits.push(decode(s.last_chapter));
-  return bits.join(" · ");
-}
-
-function continueAsCard(current: ContinueDTO | null, lead: CardDTO | null): CardDTO | null {
-  if (current?.id) {
-    return {
-      id: current.id,
-      title: current.title,
-      url: current.url,
-      cover: current.cover || "",
-      author: current.author || "",
-      genre: "",
-      rating: 0,
-      readers: 0,
-      views: 0,
-      excerpt: current.chapter_preview || "",
-      last_chapter: current.last_chapter,
-    };
-  }
-  return lead;
-}
-
-/** Cover-shelf hover only: lift + solid dim + synopsis, View more opens ExploreRoomModal. Not used on lists. */
-function StoryPeek({
-  story,
-  className = "",
-  href,
-  children,
-}: {
-  story: CardDTO | (Partial<CardDTO> & { title: string; url?: string; id?: number });
-  className?: string;
-  href?: string;
-  children: ReactNode;
-}) {
-  const { openPreview } = usePreview();
-  const card = asCard(story);
-  const link = href || card?.url || "#";
-  const onOpen = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!card) return;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    event.preventDefault();
-    openPreview(card, null);
-  };
-  const panel = card ? (
-    <span className="o3-peek-ui">
-      <span className="o3-peek-dim" aria-hidden="true" />
-      <span className="o3-peek-panel">
-        {/* Title already shows under the cover; the hover reveals the synopsis. */}
-        {card.excerpt ? (
-          <span className="o3-peek-desc">{decode(card.excerpt)}</span>
-        ) : (
-          <span className="o3-peek-stats">{[decode(card.genre || ""), storyStats(card)].filter(Boolean).join(" · ") || "No description yet"}</span>
-        )}
-        <button
-          type="button"
-          className="o3-peek-btn"
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            openPreview(card, event.currentTarget);
-          }}
-        >
-          View more
-        </button>
-      </span>
-    </span>
-  ) : null;
-  return (
-    <a className={`o3-peek ${className}`.trim()} href={link} onClick={onOpen}>
-      {children}
-      {panel}
-    </a>
   );
 }
 
@@ -352,19 +261,28 @@ function AdRail({ side }: { side: "l" | "r" }) {
 
 
 /** Cover shelf: as many 136px covers as fit on one row, sitting on a plank. */
+/** Cover shelves reuse Explore's live story card (markup, classes, hover) — no Home fork. */
 function CoverShelf({ stories, className = "" }: { stories: CardDTO[]; className?: string }) {
+  const { openPreview, boot, room } = usePreview();
   return (
     <div className={`o3-shelf ${className}`}>
-      <div className="o3-covers">
-        {stories.map((s) => (
-          <StoryPeek key={s.id} className="o3-cv" story={s} href={s.url}>
-            <Book story={s} />
-            <span className="o3-cap">
-              <b>{decode(s.title)}</b>
-              <i>{decode(s.author)}</i>
-            </span>
-          </StoryPeek>
-        ))}
+      <div className={`o3-covers${room ? " hw-exr-cards" : " is-flat"}`} role="list">
+        {stories.map((s) =>
+          room ? (
+            <ExploreStoryCard
+              key={s.id}
+              className="o3-cv"
+              item={cardToExploreItem(s)}
+              boot={boot}
+              onOpen={(opener) => openPreview(s, opener)}
+            />
+          ) : (
+            // Flag off: Explore shows the flat StoryCard grid, so Home does too.
+            <div key={s.id} className="o3-cv" role="listitem">
+              <StoryCard story={s} layout="grid" />
+            </div>
+          ),
+        )}
       </div>
       <Plank className="o3-shelf-plank" />
     </div>
@@ -460,9 +378,10 @@ function ContinueCard({
 
   return (
     <section className={`o3-cc${empty ? " is-empty" : ""}`} aria-label={empty ? "Featured story" : "Continue reading"}>
-      <StoryPeek className="o3-cc-hero" story={continueAsCard(current, lead) || { title, url: storyHref }} href={storyHref}>
+      {/* Hero book: plain link, no hover effect (Tre). */}
+      <a className="o3-cc-hero" href={storyHref} aria-label={title}>
         <Book story={{ id: current?.id || lead?.id, title, cover: current ? current.cover : lead?.cover, author: current ? current.author : lead?.author }} />
-      </StoryPeek>
+      </a>
       {spineItems.map(({ item, tag }, i) => (
         <Spine key={item.id || i} item={item} slot={UP_NEXT_SLOTS[i]} tag={tag} />
       ))}
@@ -1033,18 +952,8 @@ export function HomeO3({ payload }: Props) {
       leadSpines = take(popularAll, used, 3, false);
     }
     const newThisWeek = take(payload.new_this_week, used, 6);
-    const boosted = (payload.most_boosted ?? []).filter((r) => r?.story?.id && !r.story.is_dummy);
-    if (boosted.length > 0 && boosted.length < 3) {
-      const seen = new Set(boosted.map((r) => r.story.id));
-      const pool = [...popularAll].sort((a, b) => (Number(b.readers || 0) - Number(a.readers || 0)) || (Number(b.views || 0) - Number(a.views || 0)));
-      for (const story of pool) {
-        if (boosted.length >= 7) break;
-        if (!story.id || seen.has(story.id) || used.has(story.id)) continue;
-        seen.add(story.id);
-        // Top-up rows have no boosts yet: show their real total (0), never readers/views as "boosts".
-        boosted.push({ story, embers: 0, supporters: 0 });
-      }
-    }
+    // Real boosts only: no top-up rows, nothing with a zero total. Zero rows hides the section.
+    const boosted = (payload.most_boosted ?? []).filter((r) => r?.story?.id && !r.story.is_dummy && Number(r.embers) > 0);
     boosted.slice(0, 7).forEach((r) => used.add(r.story.id));
     // Featured shelf: editors' picks first; top up from Popular so the plank is never half empty.
     const featured = take([...featuredAll, ...popularAll], used, 6);

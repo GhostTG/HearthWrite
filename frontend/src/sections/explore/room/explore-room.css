@@ -846,8 +846,9 @@ html[data-hw-room="1"] .hw-exr__item:focus-within .hw-exr__body {
   transform: translateY(-0.75rem);
 }
 
+/* `.hw-exr-cards` opts another host (Home shelves) into the same Explore card hover; same specificity as `.hw-exr`. */
 /* Explore H1 overlay stays in the cover, so the book does not lift. Collections still lifts. */
-html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__body {
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__body {
   transform: none;
 }
 
@@ -1031,8 +1032,8 @@ html[data-hw-room="1"] .hw-exr__overlay::before {
   transition: opacity 0.34s cubic-bezier(0.19, 1, 0.22, 1);
 }
 
-html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay,
-html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay::before {
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay,
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay::before {
   opacity: 1;
   visibility: visible;
   transition:
@@ -1040,11 +1041,11 @@ html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__
     visibility 0s;
 }
 
-html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) :is(.hw-exr__nm, .hw-exr__au, .hw-exr__meta) {
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) :is(.hw-exr__nm, .hw-exr__au, .hw-exr__meta) {
   opacity: 0.55;
 }
 
-html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__rk {
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__rk {
   opacity: 0;
 }
 
@@ -2534,8 +2535,8 @@ html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr__hd {
     display: none;
   }
 
-  html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) :is(.hw-exr__nm, .hw-exr__au, .hw-exr__meta),
-  html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__rk {
+  html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) :is(.hw-exr__nm, .hw-exr__au, .hw-exr__meta),
+  html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__rk {
     opacity: 1;
   }
 }
@@ -3252,8 +3253,8 @@ html[data-hw-room="1"] .hw-exr__overlay::before {
   opacity: 1; /* rides parent opacity */
   transition: none;
 }
-html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay,
-html[data-hw-room="1"] .hw-exr .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay::before {
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay,
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay::before {
   opacity: 1;
   visibility: visible;
   transition:
