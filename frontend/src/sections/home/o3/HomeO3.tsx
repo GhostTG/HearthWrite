@@ -432,14 +432,21 @@ function Streak({ ritual }: { ritual?: ReadingRitualDTO }) {
 
 function PromptCard({ prompt }: { prompt: PromptDTO }) {
   const title = decode(prompt.title?.trim() || "Weekly Prompt");
-  const quote = decode(prompt.excerpt?.trim() || "");
+  /* r7: real body of the same prompt post (excerpt, else content; tags stripped server-side). */
+  const body = decode((prompt.excerpt || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
+  const showBody = body !== "" && !/will appear here soon/i.test(body);
+  const entries = Number(prompt.participants) || 0;
+  const meta = prompt.has_active
+    ? [entries > 0 ? `${entries} ${entries === 1 ? "entry" : "entries"}` : "", prompt.time_remaining || ""].filter(Boolean).join(" · ")
+    : "";
   const url = prompt.url || String(getWpBootstrap().arenaUrl || homeUrl("writing-arena/"));
   return (
     <section className="o3-pm" aria-label="Weekly prompt">
       <Raw svg={doorSvg} className="o3-door" />
       <h2>Weekly prompt</h2>
       <h3>{title}</h3>
-      {quote && !/will appear here soon/i.test(quote) ? <p>“{quote.replace(/^[“"]|[”"]$/g, "")}”</p> : null}
+      {showBody ? <p className="o3-pm-body">{body}</p> : null}
+      {meta ? <span className="o3-pm-meta">{meta}</span> : null}
       <a href={url}>Submit to the arena →</a>
     </section>
   );

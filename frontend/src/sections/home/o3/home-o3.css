@@ -657,5 +657,6 @@ html[data-hw-room="1"] .o3-covers.hw-exr-cards .hw-exr__body > .hw-exr__overlay{
 /* Weekly prompt grows to balance the right column against the main column. */
 .o3-grid.o3-top{align-items:stretch}
 .o3-grid.o3-top > .o3-rail > .o3-pm{flex:1 1 auto;height:auto;min-height:156px;display:flex;flex-direction:column;padding-bottom:52px}
-.o3-grid.o3-top > .o3-rail > .o3-pm p{-webkit-line-clamp:6;max-width:360px}
+.o3-grid.o3-top > .o3-rail > .o3-pm p{-webkit-line-clamp:4;max-width:360px}
+.o3-pm .o3-pm-meta{position:relative;z-index:1;display:block;margin-top:8px;font-size:13px;line-height:18px;font-weight:500;color:rgba(252,250,247,.72)}
 @media (max-width:1180px){.o3-grid.o3-top > .o3-rail > .o3-pm{flex:none;min-height:156px}}

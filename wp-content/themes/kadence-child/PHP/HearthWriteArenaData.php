@@ -515,10 +515,24 @@ function hw_arena_user_vote_count_for_prompt($prompt_id, $user_id) {
  *
  * @return array<string,mixed>
  */
+/**
+ * Plain-text body for the Home prompt card: the prompt post's excerpt, else its content.
+ * Tags and shortcodes stripped, whitespace collapsed; the card clamps it to 4 lines.
+ */
+function hw_arena_card_body($post) {
+    if (!$post instanceof WP_Post) {
+        return '';
+    }
+    $raw = trim((string) $post->post_excerpt) !== '' ? (string) $post->post_excerpt : (string) $post->post_content;
+    $text = wp_strip_all_tags(strip_shortcodes($raw), true);
+    $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+    return $text !== '' ? wp_trim_words($text, 60, '…') : '';
+}
+
 function hw_arena_get_homepage_card() {
     $cfg = hw_arena_config();
     $ttl = max(60, (int) ($cfg['homepage_card_ttl'] ?? 180));
-    $cached = get_transient('hw_arena_home_card_v2');
+    $cached = get_transient('hw_arena_home_card_v3');
     if (is_array($cached)) {
         return $cached;
     }
@@ -530,7 +544,7 @@ function hw_arena_get_homepage_card() {
         $card = [
             'has_active' => false,
             'title' => $recent_title !== '' ? $recent_title : __('Weekly Prompt', 'default'),
-            'excerpt' => '',
+            'excerpt' => $recent ? hw_arena_card_body($recent) : '',
             'participants' => 0,
             'url' => hw_arena_url(),
             'past_url' => add_query_arg(
@@ -544,7 +558,7 @@ function hw_arena_get_homepage_card() {
             'time_remaining' => '',
             'prompt_id' => $recent ? (int) $recent->ID : 0,
         ];
-        set_transient('hw_arena_home_card_v2', $card, $ttl);
+        set_transient('hw_arena_home_card_v3', $card, $ttl);
         return $card;
     }
     $meta = hw_arena_get_prompt_meta((int) $prompt->ID);
@@ -562,7 +576,7 @@ function hw_arena_get_homepage_card() {
             $remain = __('Closing…', 'default');
         }
     }
-    $excerpt = $prompt->post_excerpt !== '' ? $prompt->post_excerpt : wp_trim_words(wp_strip_all_tags($prompt->post_content), 28);
+    $excerpt = hw_arena_card_body($prompt);
     $card = [
         'has_active' => true,
         'prompt_id' => (int) $prompt->ID,
@@ -581,7 +595,7 @@ function hw_arena_get_homepage_card() {
         'ends_at' => $meta['ends_at'],
         'time_remaining' => $remain,
     ];
-    set_transient('hw_arena_home_card_v2', $card, $ttl);
+    set_transient('hw_arena_home_card_v3', $card, $ttl);
     return $card;
 }
 

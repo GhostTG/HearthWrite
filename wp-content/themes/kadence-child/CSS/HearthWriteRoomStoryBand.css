@@ -2367,3 +2367,17 @@ body.admin-bar .hw-story-page--room.hw-story-page--band {
 html[data-hw-room="1"] body.admin-bar .hw-story-page--room.hw-story-page--band .hw-rs-rbar {
   top: max(var(--hw-b-admin, 0px), var(--hw-b-nav));
 }
+
+/* r7: discussion chevron points down when closed, up when open. */
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-chevron {
+  display: inline-flex;
+  transform: rotate(0deg);
+  transition: transform 180ms ease;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-reader-discussion.is-open .hw-discussion-chevron,
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch [data-discussion-toggle][aria-expanded="true"] .hw-discussion-chevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-chevron { transition: none; }
+}

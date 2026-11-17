@@ -3596,3 +3596,17 @@ html body.single-chapter.hw-global-nav-active:has(.hw-chapter-reader.hw-reader-t
   background: var(--hw-reader-void-light) !important;
   background-color: var(--hw-reader-void-light) !important;
 }
+
+/* r7: discussion chevron points down when closed, up when open. */
+.hw-reader-discussion .hw-discussion-chevron {
+  display: inline-flex;
+  transform: rotate(0deg);
+  transition: transform 180ms ease;
+}
+.hw-reader-discussion.is-open .hw-discussion-chevron,
+.hw-reader-discussion [data-discussion-toggle][aria-expanded="true"] .hw-discussion-chevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hw-reader-discussion .hw-discussion-chevron { transition: none; }
+}

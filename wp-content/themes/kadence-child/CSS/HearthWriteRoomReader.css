@@ -1471,3 +1471,17 @@ html[data-hw-room="1"] body.admin-bar .hw-chapter-reader.hw-chapter-reader--room
     top: var(--hw-rr-admin, 0px) !important;
   }
 }
+
+/* r7: discussion chevron points down when closed, up when open. */
+html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-chevron {
+  display: inline-flex;
+  transform: rotate(0deg);
+  transition: transform 180ms ease;
+}
+html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-reader-discussion.is-open .hw-discussion-chevron,
+html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room [data-discussion-toggle][aria-expanded="true"] .hw-discussion-chevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-chevron { transition: none; }
+}

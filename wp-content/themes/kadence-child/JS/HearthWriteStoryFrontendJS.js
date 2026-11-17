@@ -359,7 +359,12 @@ document.addEventListener("DOMContentLoaded", function () {
       activeDropdown = null;
     }
 
-    root.querySelectorAll(".is-open").forEach(el => el.classList.remove("is-open"));
+    // Only this file's dropdowns. The inline reader (discussion panel, comment menus) owns its
+    // own is-open state; stripping it here collapsed the discussion on every scroll.
+    root.querySelectorAll(".is-open").forEach(el => {
+      if (el.closest("[data-reader-discussion], [data-hw-reader-embed], .hw-chapter-reader")) return;
+      el.classList.remove("is-open");
+    });
   }
 
   function openDropdown(btn, wrap, menu, homeSelector, minWidth) {
