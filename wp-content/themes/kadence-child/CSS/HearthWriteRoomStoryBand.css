@@ -1863,3 +1863,436 @@ html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band.is-bar .hw-rs-ba
     animation: none;
   }
 }
+
+/* =====================================================================
+   r6 (Tre, 16 Nov 10:18-10:23 PM)
+   ===================================================================== */
+
+/* ---- 1. Constant page colours in the band and reader bar (no per-story tint).
+   S1 Day: white page, #e8e4df hairline, S1 text and accent. D1 Dark: #2a1710 page. */
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band {
+  --hw-rs-tint: var(--hw-pg-bg);
+  --hw-b-ink: var(--hw-pg-text);
+  --hw-b-ink-2: var(--hw-b-2nd);
+  --hw-b-ink-line: var(--hw-b-line-strong);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band:not(.is-band-js) .hw-rs-band {
+  box-shadow: inset 0 -1px 0 var(--hw-b-line);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-bandbg {
+  background: var(--hw-pg-bg);
+  box-shadow: inset 0 -1px 0 var(--hw-b-line);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-rbar__pct {
+  color: var(--hw-b-link);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts > .hw-action-btn.is-active,
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts > .hw-action-btn[aria-pressed="true"] {
+  background: var(--hw-b-wash) !important;
+}
+/* Active tab and author avatar used the tint; they now use the page ink. */
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-tabs .hw-rs-tab.is-on {
+  background: var(--hw-pg-text) !important;
+  color: var(--hw-pg-bg) !important;
+  box-shadow: none !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-tabs .hw-rs-tab.is-on .hw-rs-tab__n {
+  color: var(--hw-pg-bg) !important;
+  opacity: 0.72;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band .hw-rs-av {
+  background: var(--hw-b-wash);
+  box-shadow: inset 0 0 0 1px var(--hw-b-line);
+  color: var(--hw-pg-text);
+}
+
+/* ---- 2. No stat chips: the band is cover | copy. */
+@media (min-width: 721px) {
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__in {
+    grid-template-columns: var(--hw-b-left) minmax(0, 1fr);
+  }
+}
+
+/* ---- 3. Status chip: same chip as the genre chips, sentence case, on the by-line baseline. */
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band .hw-rs-by .hw-story-status-pill.hw-rs-by__fact {
+  display: inline-flex !important;
+  align-items: center !important;
+  vertical-align: baseline !important;
+  box-sizing: border-box !important;
+  height: 30px !important;
+  margin: 0 !important;
+  padding: 0 11px !important;
+  border: 0 !important;
+  border-radius: 15px !important;
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--hw-b-ink-line) !important;
+  color: var(--hw-b-ink) !important;
+  font: 500 13px/1 var(--hw-b-sans) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+}
+
+/* ---- 4. Actions: Continue, Follow, Want to Read, Add to list, Share, Report on one row
+   of O3 pills (44px, 22px radius) on desktop; Continue stays the filled primary. */
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts .hw-rs-util {
+  display: contents !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts .hw-rs-util .hw-action-btn,
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts .hw-rs-util__btn {
+  padding: 0 18px !important;
+  box-shadow: inset 0 0 0 1.5px var(--hw-b-ink-line) !important;
+  color: var(--hw-b-ink) !important;
+  font-size: 15px !important;
+  white-space: nowrap !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts .hw-rs-util .hw-action-btn:hover,
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts .hw-rs-util__btn:hover {
+  box-shadow: inset 0 0 0 1.5px var(--hw-b-ink) !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts .hw-status-btn {
+  white-space: nowrap !important;
+}
+/* The primary pill carried an 18px top margin from the legacy hero; one row means one top. */
+@media (min-width: 721px) {
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts > .hw-rs-read {
+    margin: 0 !important;
+  }
+}
+@media (min-width: 1181px) {
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts {
+    flex-wrap: nowrap !important;
+  }
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts > * {
+    flex: none !important;
+  }
+}
+@media (max-width: 720px) {
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts .hw-rs-util .hw-action-btn,
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts .hw-rs-util__btn {
+    padding: 0 14px !important;
+  }
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts > :is(.hw-list-dropdown, .hw-rs-util__btn, .hw-trust-report) {
+    flex: 1 1 0 !important;
+  }
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__acts > :is(.hw-list-dropdown, .hw-trust-report) > :is(.hw-action-btn, summary) {
+    width: 100% !important;
+  }
+}
+
+/* ---- 5. Quick stats: one rhythm. Title, one divider with 16px above and below,
+   16px between stat rows, 2px label-to-number, two aligned columns, no bottom divider. */
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band .hw-rs-figs h3 {
+  margin: 0 0 16px !important;
+  padding: 0 0 16px !important;
+  border-bottom: 1px solid var(--hw-b-line) !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band .hw-rs-figs .hw-rs-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 16px 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band .hw-rs-figs .hw-rs-facts > * {
+  display: flex !important;
+  flex-direction: column-reverse !important;
+  justify-content: flex-end !important;
+  gap: 2px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band .hw-rs-figs .hw-rs-facts > *::before,
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band .hw-rs-figs .hw-rs-facts > *::after {
+  content: none !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band .hw-rs-figs .hw-rs-facts > * > span {
+  display: block !important;
+  margin: 0 !important;
+  font: 400 13px/18px var(--hw-b-sans) !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band .hw-rs-figs .hw-rs-facts :is(b, strong) {
+  margin: 0 !important;
+}
+
+/* ---- 6. Inline one-chapter reader: a single centred column under the collapsed bar.
+   The story columns no longer span the reading row and nothing hands off to the sides. */
+@media (min-width: 961px) {
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs.hw-rs--band {
+    grid-template-areas:
+      "left main right"
+      "read read read";
+    grid-template-rows: auto auto;
+  }
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band > .hw-rs-left,
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band > .hw-rs-right {
+    grid-row: 1;
+  }
+}
+@media (max-width: 960px) and (min-width: 721px) {
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs.hw-rs--band {
+    grid-template-areas:
+      "left main"
+      "right right"
+      "read read";
+  }
+  html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band > .hw-rs-left {
+    grid-row: auto;
+  }
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band .hw-rs-side--story {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band[data-hw-reading="1"] .hw-rs-side--story {
+  pointer-events: auto;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs--band > .hw-rs-ch {
+  justify-self: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 70ch;
+  margin-inline: auto;
+  font: 400 18px/31px var(--hw-b-serif);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch :is(.hw-chapter-body, .hw-chapter-end-actions, .hw-reader-discussion) {
+  max-width: none !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-chapter-main__title {
+  max-width: 24ch !important;
+  margin-inline: auto !important;
+  text-align: center !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-chapter-main__meta {
+  justify-content: center !important;
+  text-align: center !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-chapter-body :is(p, li, blockquote) {
+  text-align: left !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-chapter-body :is(hr, .wp-block-separator, .hw-scene-break, [class*="scene-break"], [class*="divider"], .has-text-align-center, [style*="text-align:center"], [style*="text-align: center"]) {
+  margin-inline: auto !important;
+  text-align: center !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch [data-hw-chapter-end-actions] [data-hw-stream-continue] {
+  display: none !important;
+}
+
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch section[data-hw-stream-chapter] {
+  margin-bottom: 0;
+}
+
+/* Chapter-end handoff: one "Next chapter" pill into the custom reader, or the end state. */
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-handoff {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 40px 0 160px;
+  padding-top: 32px;
+  border-top: 1px solid var(--hw-b-line);
+  text-align: center;
+  font: 400 15px/22px var(--hw-b-sans);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-handoff .hw-rs-handoff__next {
+  margin: 0 !important;
+  background: #cc4c18 !important;
+  color: #ffffff !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-handoff .hw-rs-handoff__next:hover {
+  background: var(--hw-sb-btn-hover, #b8410f) !important;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-handoff__end {
+  margin: 0;
+  font: 600 18px/24px var(--hw-b-sans);
+  color: var(--hw-pg-text);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-handoff__story {
+  font: 500 14px/20px var(--hw-b-sans);
+}
+
+/* ---- 7. Discussion on the O3 scale (the story page does not load the reader sheet, so the
+   browser select leaked through). One caret, pill controls, S1/D1 colours. */
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-reader-discussion {
+  font: 400 15px/22px var(--hw-b-sans);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--hw-b-line-strong);
+  border-radius: 16px;
+  background: var(--hw-pg-bg);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-composer:focus-within {
+  border-color: var(--hw-b-link);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-panel .hw-discussion-composer textarea {
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  resize: none;
+  font: 400 15px/22px var(--hw-b-sans);
+  color: var(--hw-pg-text);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-composer textarea::placeholder {
+  color: var(--hw-b-2nd);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-composer__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-composer__sp {
+  flex: 1 1 auto;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-panel .hw-discussion-composer__ibtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--hw-b-2nd);
+  cursor: pointer;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-composer__ibtn:hover:not(:disabled) {
+  background: var(--hw-b-wash);
+  color: var(--hw-pg-text);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-composer__ibtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-composer :is(.hw-discussion-composer__ibtn, .hw-discussion-composer__send) :is(.hw-icon, svg) {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-composer__count {
+  font: 400 13px/18px var(--hw-b-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--hw-b-2nd);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-panel button.hw-discussion-composer__send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 22px;
+  background: #cc4c18;
+  color: #ffffff;
+  font: 600 15px/1 var(--hw-b-sans);
+  cursor: pointer;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-composer__send::before {
+  content: "Post";
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-composer__send .hw-icon {
+  display: none;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-composer__send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 0 0;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--hw-b-line);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-toolbar__hint {
+  margin: 0;
+  font: 600 13px/18px var(--hw-b-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hw-b-2nd);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 500 13px/18px var(--hw-b-sans);
+  color: var(--hw-b-2nd);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-sort-shell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-sort-shell select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  height: 36px;
+  min-width: 112px;
+  margin: 0;
+  padding: 0 34px 0 14px;
+  border: 1px solid var(--hw-b-line-strong);
+  border-radius: 999px;
+  background: var(--hw-b-card);
+  background-image: none;
+  color: var(--hw-pg-text);
+  font: 500 14px/1 var(--hw-b-sans);
+  cursor: pointer;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-sort-shell select::-ms-expand {
+  display: none;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-sort-shell select option {
+  background: var(--hw-b-card);
+  color: var(--hw-pg-text);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-sort-shell select:focus-visible {
+  outline: 2px solid var(--hw-pg-focus);
+  outline-offset: 2px;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-sort-arrow {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--hw-b-2nd);
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-sort-arrow :is(.hw-icon, svg) {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+html[data-hw-room="1"][data-hw-scheme="dark"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-sort-shell select,
+html[data-hw-room="1"][data-hw-scheme="dark"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-sort-shell select option {
+  background: #40251c;
+  color: #f6ede4;
+  border-color: rgba(246, 237, 228, 0.24);
+}

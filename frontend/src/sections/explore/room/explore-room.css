@@ -3288,3 +3288,81 @@ html[data-hw-room="1"] .hw-exr__overlay .hw-exr__acts {
   flex: 0 0 auto;
   flex-shrink: 0;
 }
+
+/* ===== Story card r5 (Home + Explore): no gradients; IBM Plex Sans text, left-aligned. =====
+   Overrides the card rules above (same selectors, later in the file). */
+@font-face{font-family:"IBM Plex Sans";src:url("../../home/o3/fonts/IBMPlexSans-var.woff2") format("woff2");font-weight:100 700;font-stretch:85% 100%;font-display:swap}
+
+html[data-hw-room="1"] .hw-exr__item {
+  text-align: left;
+  /* Hosts may repoint these (Home: S1/D1). Explore keeps its room tokens. */
+  --hw-exr-card-ink: var(--hw-room-ink);
+  --hw-exr-card-secondary: var(--hw-room-ink3);
+}
+
+/* Soft drop-shadow -> solid offset shadow (0 blur). */
+html[data-hw-room="1"] .hw-exr__book {
+  filter: none;
+  border-radius: 2px 3px 3px 2px;
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--hw-room-near) 28%, transparent);
+}
+
+/* Hinge shading -> one solid darker spine band. */
+html[data-hw-room="1"] .hw-exr__cover::before {
+  width: 6px;
+  background: rgba(20, 10, 5, 0.26);
+  box-shadow: 1px 0 0 rgba(255, 240, 220, 0.14);
+}
+
+/* Lamp/shade wash -> none (the hover scrim is already solid). */
+html[data-hw-room="1"] .hw-exr__dim {
+  background: none;
+}
+
+/* Rank ribbons: solid fills. */
+html[data-hw-room="1"] .hw-exr__rk {
+  filter: none;
+}
+html[data-hw-room="1"] .hw-exr__rk i {
+  background: var(--hw-pg-accent);
+}
+html[data-hw-room="1"] .hw-exr__rk.is-top i {
+  background: var(--hw-room-glow);
+}
+
+/* No-cover title cover inside the card: solid dye, no cloth stripes. */
+html[data-hw-room="1"] .hw-exr__cover .hw-room-titlecover {
+  background: color-mix(in srgb, var(--hw-room-titlecover-dye, var(--hw-room-cta)) 38%, var(--hw-room-near));
+}
+
+/* Text under the cover: IBM Plex Sans, left. */
+html[data-hw-room="1"] .hw-exr__nm {
+  margin-top: 14px;
+  font: 500 15px/20px "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: 0;
+  max-height: 40px;
+  text-align: left;
+}
+html[data-hw-room="1"] .hw-exr__nm a {
+  color: var(--hw-exr-card-ink);
+}
+html[data-hw-room="1"] .hw-exr__au {
+  margin-top: 2px;
+  font: 400 13px/18px "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  font-style: normal;
+  color: var(--hw-exr-card-secondary);
+  text-align: left;
+}
+html[data-hw-room="1"] .hw-exr__meta {
+  margin-top: 2px;
+  font: 400 12px/16px "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hw-exr-card-secondary);
+  text-align: left;
+}
+html[data-hw-room="1"] .hw-exr__meta em,
+html[data-hw-room="1"] .hw-exr__meta b {
+  color: var(--hw-exr-card-secondary);
+  font-weight: 500;
+}

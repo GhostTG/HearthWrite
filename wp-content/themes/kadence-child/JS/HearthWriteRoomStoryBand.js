@@ -12,8 +12,9 @@
  *    otherwise this script sets the same values. Fully reversible.
  * 2. Reading state. When the embedded chapter reaches eye level the reader
  *    root gets data-hw-reading="1": the chapter stream may then update the URL
- *    and title, prefetch at 42% and append at 58%. Scrolling back up restores
- *    the story URL and title.
+ *    and title. The story page renders ONE chapter (no prefetch or append);
+ *    its end hands off to the custom reader with a "Next chapter" pill.
+ *    Scrolling back up restores the story URL and title.
  * 3. Reading milestones for streamed chapters: open, 25/50/75/90, complete and
  *    time, per chapter section, through the same AJAX actions and session key
  *    as the chapter page tracker.
@@ -243,7 +244,9 @@
     var k = clamp((vh * 0.8 - rt) / (vh * 0.55));
     if (snap) k = k >= 0.5 ? 1 : 0;
     var ke = snap ? k : ease(k);
-    if (!supportsTimeline || snap) {
+    // r6: the inline chapter is one column below the story columns; with no reader sides
+    // there is nothing to hand over to, so the story sides simply scroll away.
+    if ((!supportsTimeline || snap) && readerSides.length) {
       storySides.forEach(function (el) {
         var dir = el.closest('.hw-rs-left') ? -1 : 1;
         el.style.opacity = String(1 - ke);

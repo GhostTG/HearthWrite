@@ -621,3 +621,41 @@ html[data-hw-theme="midnight"] body.hw-homepage-react .hw-exr-modal__page{
 @media (min-width:1181px) and (max-height:800px){.o3-covers.hw-exr-cards .hw-exr__nm{margin-top:18px}}
 /* Wrapped cards sit in 0px auto-rows and are clipped; no bottom padding, or their tops show. */
 .o3-covers.hw-exr-cards{padding-bottom:0;margin-bottom:4px}
+/* Shared Explore card on Home: S1/D1 text tokens. */
+.hw-o3 .o3-covers.hw-exr-cards .hw-exr__item{--hw-exr-card-ink:#1f1712;--hw-exr-card-secondary:#6b5a50}
+.hw-o3[data-theme="dark"] .o3-covers.hw-exr-cards .hw-exr__item{--hw-exr-card-ink:#f6ede4;--hw-exr-card-secondary:#d2b8a4}
+
+/* ===== r6 (Tre 10:18 PM) ===== */
+/* Most boosted: compact ranked rows whatever the count; never the hero card. */
+.o3-mbr-list.is-compact li{flex:none}
+.o3-mbr-list.is-compact .o3-mbr{height:64px}
+.o3-mbr-list.is-compact li:first-child .o3-mbr{border-top:1px solid var(--line)}
+.o3-mbr-list.is-compact .o3-mbr .ct2{width:auto;min-width:72px;white-space:nowrap;color:var(--text)}
+.o3-mbr-list.is-compact .o3-mbr .ct2 i{font-style:normal;font-weight:400;font-size:13px;color:var(--muted)}
+.o3-mb-acts{display:flex;justify-content:flex-end;margin-top:12px}
+.o3-mb-acts .o3-tl{font-size:14px}
+
+/* Shelf hover: the overlay stops at the plank's top edge (the plank overlaps the cover's
+   bottom 6px), and the plank paints over a hovered card, so the open overlay never covers
+   the shelf. Home container only; Explore has no plank and keeps its own overlay. */
+.o3-shelf:has(.hw-exr-cards) .o3-shelf-plank{z-index:25}
+.o3-shelf{--o3-plank-top:198px;--o3-cv-pad:10px}
+@media (max-width:720px){.o3-shelf{--o3-plank-top:150px}}
+@media (min-width:1181px) and (max-height:900px){.o3-shelf{--o3-cv-pad:8px}}
+html[data-hw-room="1"] .o3-covers.hw-exr-cards .hw-exr__body > .hw-exr__overlay{inset:0 0 auto 0 !important;height:min(100%, calc(var(--o3-plank-top) - var(--o3-cv-pad))) !important}
+
+/* Rising writers: smaller, denser cards. */
+.o3-rw-row{gap:16px}
+.o3-wc{height:76px;padding:12px 14px;gap:10px;align-items:center}
+.o3-wc-who{gap:10px;padding-top:0;align-items:center}
+.o3-wc-who .tx{margin-top:0}
+.o3-wc .nm{font-size:15px;line-height:20px}
+.o3-wc .fo{margin-top:0;font-size:13px;line-height:18px}
+.o3-wc .gr{margin-top:0;font-size:12px;line-height:16px}
+.o3-wc .o3-bo.th{width:34px;height:51px}
+
+/* Weekly prompt grows to balance the right column against the main column. */
+.o3-grid.o3-top{align-items:stretch}
+.o3-grid.o3-top > .o3-rail > .o3-pm{flex:1 1 auto;height:auto;min-height:156px;display:flex;flex-direction:column;padding-bottom:52px}
+.o3-grid.o3-top > .o3-rail > .o3-pm p{-webkit-line-clamp:6;max-width:360px}
+@media (max-width:1180px){.o3-grid.o3-top > .o3-rail > .o3-pm{flex:none;min-height:156px}}

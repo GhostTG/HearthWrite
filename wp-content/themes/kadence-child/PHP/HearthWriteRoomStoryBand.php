@@ -260,6 +260,28 @@ if (!function_exists('hw_room_story_band_stream')) {
     }
 }
 
+if (!function_exists('hw_room_story_band_handoff_html')) {
+    /**
+     * Chapter-end handoff for the one-chapter inline reader: a single "Next chapter"
+     * O3 pill into the custom reader at the next chapter, or the story's end state on
+     * the last chapter. The inline stream never appends further chapters.
+     *
+     * @param array $stream hw_room_story_band_stream() result.
+     * @return string
+     */
+    function hw_room_story_band_handoff_html($stream) {
+        $next = (string) ($stream['next_url'] ?? '');
+        $html = '<div class="hw-rs-handoff" data-hw-rs-handoff>';
+        if ($next !== '') {
+            $html .= '<a class="hw-rs-ch__next hw-rs-handoff__next" data-hw-footer-next href="' . esc_url($next) . '">' . esc_html__('Next chapter', 'default') . '</a>';
+        } else {
+            $html .= '<p class="hw-rs-handoff__end">' . esc_html__('The end', 'default') . '</p>'
+                . '<a class="hw-rs-handoff__story" href="#hw-rs-top" data-hw-rs-top>' . esc_html__('Back to the story', 'default') . '</a>';
+        }
+        return $html . '</div>';
+    }
+}
+
 if (!function_exists('hw_room_story_compose_band')) {
     /**
      * Build Band A from the collected legacy nodes.
@@ -285,11 +307,8 @@ if (!function_exists('hw_room_story_compose_band')) {
         $band->setAttribute('role', 'region');
         $band->setAttribute('aria-label', __('Story', 'default'));
         $band->setAttribute('data-hw-rs-band', '');
-        $tint = hw_room_story_band_tint($story_id);
-        $band->setAttribute('style', '--hw-rs-tint:' . $tint);
-        // Tabs, avatar and the fixed band layer read the same tint.
-        $section_style = trim((string) $section->getAttribute('style'));
-        $section->setAttribute('style', ($section_style !== '' ? rtrim($section_style, ';') . ';' : '') . '--hw-rs-tint:' . $tint);
+        // r6: no per-story tint. The band, the fixed band layer and the reader bar use the
+        // constant page colours (S1 Day / D1 Dark) from HearthWriteRoomStoryBand.css.
         $band_in = $el($dom, 'div', 'hw-rs-band__in');
         $cover_cell = $el($dom, 'div', 'hw-rs-band__cover');
         if ($c['cover']) {
@@ -400,43 +419,7 @@ if (!function_exists('hw_room_story_compose_band')) {
         $copy->appendChild($prog);
         $band_in->appendChild($copy);
 
-        // Stat chips on the band's right: rating (only once rated), views, followers.
-        // Values come from the same ledger and rating card the side columns show.
-        $stats = $el($dom, 'div', 'hw-rs-band__stats');
-        $stats->setAttribute('aria-label', __('Story stats', 'default'));
-        if (!$c['no_ratings'] && $c['rating']) {
-            $score_node = hw_room_story_one($xp, './/*[contains(@class,"hw-side-rating-score")]', $c['rating']);
-            $score = trim(hw_room_story_text($score_node));
-            if ($score !== '' && $score !== '0') {
-                $chip = $el($dom, 'span', 'hw-rs-stat');
-                $chip->appendChild($el($dom, 'b', '', '★ ' . $score));
-                $stats->appendChild($chip);
-            }
-        }
-        if ($c['ledger']) {
-            foreach (['views' => __('views', 'default'), 'followers' => __('followers', 'default')] as $stat_key => $stat_label) {
-                foreach (iterator_to_array($c['ledger']->childNodes) as $cell) {
-                    if (!($cell instanceof DOMElement)) {
-                        continue;
-                    }
-                    $cell_label = strtolower(trim(hw_room_story_text(hw_room_story_one($xp, './/span', $cell))));
-                    if ($cell_label !== $stat_key) {
-                        continue;
-                    }
-                    $value = trim(hw_room_story_text(hw_room_story_one($xp, './/strong|.//b', $cell)));
-                    if ($value !== '') {
-                        $chip = $el($dom, 'span', 'hw-rs-stat');
-                        $chip->appendChild($el($dom, 'b', '', $value));
-                        $chip->appendChild($el($dom, 'span', '', ' ' . $stat_label));
-                        $stats->appendChild($chip);
-                    }
-                    break;
-                }
-            }
-        }
-        if ($stats->hasChildNodes()) {
-            $band_in->appendChild($stats);
-        }
+        // r6: no stat chips in the band; views and followers live in Quick stats.
         $band->appendChild($band_in);
 
         /* ---------- three columns ---------- */
@@ -450,9 +433,9 @@ if (!function_exists('hw_room_story_compose_band')) {
         $left_story = $el($dom, 'div', 'hw-rs-side hw-rs-side--story');
         $right_story = $el($dom, 'div', 'hw-rs-side hw-rs-side--story');
 
-        // Figures (ledger)
+        // Quick stats (ledger)
         $figs = $el($dom, 'div', 'hw-rs-card hw-rs-figs');
-        $figs->appendChild($el($dom, 'h3', '', __('Figures', 'default')));
+        $figs->appendChild($el($dom, 'h3', '', __('Quick stats', 'default')));
         $facts = $el($dom, 'div', 'hw-rs-facts');
         $fact_map = [];
         if ($c['ledger']) {
@@ -648,33 +631,14 @@ if (!function_exists('hw_room_story_compose_band')) {
             $shell->setAttribute('data-hw-story-url', (string) get_permalink($story_id));
             $shell->setAttribute('data-hw-story-title', (string) get_the_title($story_id));
 
-            // Left: reader Contents. Right: Your progress. Shown once reading starts.
-            $left_reader = hw_room_story_fragment($dom, '<div class="hw-rs-side hw-rs-side--reader" data-hw-rs-reader-side>'
-                . '<a class="hw-rs-side__back" href="#hw-rs-top" data-hw-rs-top>' . esc_html__('View story page', 'default') . '</a>'
-                . '<h3 class="hw-rs-side__title">' . esc_html__('Contents', 'default') . '</h3>'
-                . '<div class="hw-rs-rtoc">' . $stream['toc'] . '</div>'
-                . '</div>');
-            $left->appendChild($left_reader);
-            // Book % shown before reading starts: the band's own value (reading progress
-            // from tracking) so the carried track does not jump. A new reader starts at 0.
-            // Once reading, the stream script takes over with ((ord - 1) + chapter fraction) / total.
+            // r6: no reader Contents / Your progress columns on the story page. The inline
+            // chapter reads as one centred column under the collapsed bar; the custom reader
+            // keeps its own TOC and progress.
             $book = $is_new ? 0 : max(0, min(100, $pct));
-            $right_reader = hw_room_story_fragment($dom, '<div class="hw-rs-side hw-rs-side--reader" data-hw-rs-reader-side>'
-                . '<div class="hw-rs-card hw-rs-yp" data-hw-book-progress data-hw-total-chapters="' . esc_attr((string) $stream['total']) . '" data-hw-current-chapter-index="' . esc_attr((string) $stream['ord']) . '">'
-                . '<h3>' . esc_html__('Your progress', 'default') . '</h3>'
-                . '<p class="hw-rs-yp__line"><span data-hw-rs-yp-ch>' . esc_html(sprintf(__('Chapter %1$d of %2$d', 'default'), $stream['ord'], $stream['total'])) . '</span><b data-hw-book-progress-pct>' . esc_html((string) $book) . '%</b></p>'
-                . '<div class="hw-rs-yp__track"><i data-hw-book-progress-fill style="width:' . esc_attr((string) $book) . '%"></i></div>'
-                . '<p class="hw-rs-yp__line hw-rs-yp__line--meta"><span data-hw-time-spent aria-live="polite"></span>' . ($c['time_left'] !== '' ? '<span>' . esc_html(sprintf(__('%s left', 'default'), $c['time_left'])) . '</span>' : '') . '</p>'
-                . '</div></div>');
-            $right->appendChild($right_reader);
-
             $read_wrap = hw_room_story_fragment($dom, '<div class="hw-rs-ch" id="hw-rs-read" data-hw-rs-read>'
                 . '<div class="hw-reader-stream" data-hw-reader-stream>' . $stream['section'] . '</div>'
-                . '<nav class="hw-rs-ch__nav" aria-label="' . esc_attr__('Chapter navigation', 'default') . '">'
-                . '<a data-hw-footer-prev href="' . esc_url($stream['prev_url'] !== '' ? $stream['prev_url'] : '#') . '"' . ($stream['prev_url'] === '' ? ' aria-disabled="true"' : '') . '>' . esc_html__('Prev', 'default') . '</a>'
-                . '<a href="#hw-rs-top" data-hw-rs-top>' . esc_html__('Story', 'default') . '</a>'
-                . '<a class="hw-rs-ch__next" data-hw-footer-next href="' . esc_url($stream['next_url'] !== '' ? $stream['next_url'] : '#') . '"' . ($stream['next_url'] === '' ? ' aria-disabled="true"' : '') . '>' . esc_html__('Continue', 'default') . '</a>'
-                . '</nav></div>');
+                . hw_room_story_band_handoff_html($stream)
+                . '</div>');
 
             // Fixed reader bar: the band collapses into it. Book % mirrors the reader's live value.
             $cover_src = '';
@@ -693,7 +657,7 @@ if (!function_exists('hw_room_story_compose_band')) {
                 . '<div class="hw-rs-rbar__track" aria-hidden="true"><i data-hw-book-progress-fill style="width:' . esc_attr((string) $book) . '%"></i></div>'
                 . '</div>'
                 . '<div class="hw-rs-dock" data-hw-rs-dock aria-hidden="true">' . ($cover_src !== '' ? '<img src="' . esc_url($cover_src) . '" alt="" decoding="async">' : '') . '</div>'
-                . '<div class="hw-rs-bandbg" data-hw-rs-bandbg aria-hidden="true" style="--hw-rs-tint:' . esc_attr($tint) . '"></div>');
+                . '<div class="hw-rs-bandbg" data-hw-rs-bandbg aria-hidden="true"></div>');
         }
 
         $shell->appendChild($left);

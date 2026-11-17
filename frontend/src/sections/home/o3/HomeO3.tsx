@@ -479,51 +479,39 @@ function LatestUpdates({ latest, following }: { latest: CardDTO[]; following: Ca
 /* ---------------- Most boosted ---------------- */
 
 function MostBoosted({ items }: { items: MostBoostedItemDTO[] }) {
-  // Rank by boost total, highest first (server sorts too; this keeps the ranks honest).
+  // Compact ranked rows whatever the count (never the hero card). Real boost totals first,
+  // highest first; the zero-boost rows after them come from the caller and say "0 boosts".
   const rows = items
     .filter((r) => r?.story?.id)
     .map((r, i) => ({ r, i }))
     .sort((a, b) => (Number(b.r.embers) || 0) - (Number(a.r.embers) || 0) || a.i - b.i)
     .map(({ r }) => r)
-    .slice(0, 7);
+    .slice(0, 5);
   if (!rows.length) return null;
-  const [lead, ...rest] = rows;
   const max = Math.max(1, ...rows.map((r) => Number(r.embers) || 0));
   return (
     <section className="o3-mb" aria-label="Most boosted">
       <Head title="Most boosted" href={collectionsUrl()} />
-      <div className={`o3-mb-in${rest.length ? "" : " is-solo"}`}>
-        <div className="o3-mbl">
-          <div className="o3-mbl-top">
-            <a className="o3-mb-cover" href={lead.story.url} aria-label={decode(lead.story.title)}><Book story={lead.story} className="lg" /></a>
-            <div className="o3-mbt">
-              <span className="rk">1</span>
-              <h3><a href={lead.story.url}>{decode(lead.story.title)}</a></h3>
-              <div className="m">{decode(lead.story.author)}</div>
-              <div className="bt"><b>{compact(lead.embers)}</b><i>boosts</i></div>
-              <div className="o3-bar"><i style={{ width: "100%" }} /></div>
-            </div>
-          </div>
-          {lead.story.excerpt ? <p className="syn">{decode(lead.story.excerpt)}</p> : null}
-          <div className="acts">
-            <a className="o3-btn3" href={lead.story.url}>Boost a story</a>
-            <a className="o3-tl" href={homeUrl("guidebook/")}>How boosting works</a>
-          </div>
-        </div>
-        {rest.length ? (
-        <ol className="o3-mbr-list">
-          {rest.map((r, i) => (
+      <ol className="o3-mbr-list is-compact">
+        {rows.map((r, i) => {
+          const n = Number(r.embers) || 0;
+          return (
             <li key={r.story.id}>
               <a className="o3-mbr" href={r.story.url}>
-                <span className="rk">{i + 2}</span>
+                <span className="rk">{i + 1}</span>
                 <Book story={r.story} className="t" />
-                <span className="mx"><b>{decode(r.story.title)}</b><span className="o3-bar"><i style={{ width: `${Math.round(((Number(r.embers) || 0) / max) * 100)}%` }} /></span></span>
-                <span className="ct2">{compact(r.embers)}</span>
+                <span className="mx">
+                  <b>{decode(r.story.title)}</b>
+                  <span className="o3-bar"><i style={{ width: `${Math.round((n / max) * 100)}%` }} /></span>
+                </span>
+                <span className="ct2">{compact(n)}<i>{n === 1 ? " boost" : " boosts"}</i></span>
               </a>
             </li>
-          ))}
-        </ol>
-        ) : null}
+          );
+        })}
+      </ol>
+      <div className="o3-mb-acts">
+        <a className="o3-tl" href={homeUrl("guidebook/")}>How boosting works</a>
       </div>
     </section>
   );
@@ -758,7 +746,7 @@ function RisingWriters({ writers }: { writers: RisingWriterDTO[] }) {
         {list.map((w, i) => (
           <div key={w.id} className="o3-wc">
             <a className="o3-wc-who" href={w.url}>
-              <Avatar initials={w.initials} i={i + 1} size={56} />
+              <Avatar initials={w.initials} i={i + 1} size={36} />
               <span className="tx">
                 <b className="nm">{decode(w.name)}</b>
                 <span className="fo">
@@ -952,9 +940,22 @@ export function HomeO3({ payload }: Props) {
       leadSpines = take(popularAll, used, 3, false);
     }
     const newThisWeek = take(payload.new_this_week, used, 6);
-    // Real boosts only: no top-up rows, nothing with a zero total. Zero rows hides the section.
-    const boosted = (payload.most_boosted ?? []).filter((r) => r?.story?.id && !r.story.is_dummy && Number(r.embers) > 0);
-    boosted.slice(0, 7).forEach((r) => used.add(r.story.id));
+    // Top 5: real summed boosts first (server order), then zero-boost stories as honest
+    // "0 boosts" rows. The server returns every boosted story up to its limit (7), so when it
+    // sends fewer than 5 the rest of the catalogue really has 0. Views never count as boosts.
+    const realBoosted = (payload.most_boosted ?? []).filter((r) => r?.story?.id && !r.story.is_dummy && Number(r.embers) > 0).slice(0, 5);
+    const boostedIds = new Set(realBoosted.map((r) => r.story.id));
+    const zeroPool: CardDTO[] = [];
+    for (const s of [...real(payload.new_this_week), ...featuredAll, ...popularAll, ...real(payload.quick_reads)]) {
+      if (s?.id && !boostedIds.has(s.id) && !zeroPool.some((z) => z.id === s.id)) zeroPool.push(s);
+    }
+    // Prefer stories not already on a shelf above, so the list does not repeat them.
+    zeroPool.sort((a, b) => Number(used.has(a.id)) - Number(used.has(b.id)));
+    const boosted: MostBoostedItemDTO[] = [
+      ...realBoosted,
+      ...zeroPool.slice(0, Math.max(0, 5 - realBoosted.length)).map((story) => ({ story, embers: 0, supporters: 0 })),
+    ];
+    realBoosted.forEach((r) => used.add(r.story.id));
     // Featured shelf: editors' picks first; top up from Popular so the plank is never half empty.
     const featured = take([...featuredAll, ...popularAll], used, 6);
     const popular5 = real(popularAll).slice(0, 5);

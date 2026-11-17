@@ -1404,6 +1404,8 @@
   }
 
   function fetchChapterPayload(chapterId, restBase, storyId) {
+    /* Story page embed: one chapter only, no prefetch (the handoff opens the custom reader). */
+    if (state.singleChapter) return Promise.resolve(null);
     if (!chapterId || chapterId <= 0) return Promise.resolve(null);
     if (state.prefetchedPayloads[chapterId]) return Promise.resolve(state.prefetchedPayloads[chapterId]);
     /* One request per chapter: progress ticks past 42% used to refetch until the first reply landed. */
@@ -1426,6 +1428,7 @@
   }
 
   function appendChapter(payload, stream, cfg, observer) {
+    if (state.singleChapter) return null;
     if (!payload) return null;
     var chapterId = Number(payload.chapter_id || 0) || 0;
     if (!chapterId || state.loadedChapters[chapterId]) return null;
@@ -1453,6 +1456,7 @@
   }
 
   function goToStreamChapter(chapterId, stream, cfg, observer, restBase, storyId) {
+    if (state.singleChapter) return false;
     chapterId = Number(chapterId || 0) || 0;
     if (!chapterId) return false;
     var existing = state.loadedChapters[chapterId];
@@ -3269,6 +3273,12 @@
     if (!stream) return;
     var storyId = Number(root.getAttribute('data-hw-story-id') || 0) || 0;
     var restBase = String(cfg.restBase || '');
+    /*
+     * Story page (Band A) embed renders ONE chapter: the continue chapter. No 42% prefetch,
+     * no 58% append, no short-chapter dwell append; a "Next chapter" pill hands off to the
+     * custom reader. The custom reader (.hw-chapter-reader) keeps streaming as before.
+     */
+    state.singleChapter = isEmbedded(root);
     /* Progress / TOC must still run even if REST base is missing (streaming disabled). */
     var topProgress = root.querySelector('[data-reader-top-progress], .hw-reader-top-progress') || root.querySelector('.hw-chapter-progress-chrome');
     state.autoAdvanceEnabled = readAutoAdvance();
