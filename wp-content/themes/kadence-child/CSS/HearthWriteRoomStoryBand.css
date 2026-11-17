@@ -2296,3 +2296,74 @@ html[data-hw-room="1"][data-hw-scheme="dark"] .hw-story-page--room.hw-story-page
   color: #f6ede4;
   border-color: rgba(246, 237, 228, 0.24);
 }
+
+/* ---------- r6b: discussion header — title only + O3 count chip ---------- */
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-header {
+  justify-content: space-between;
+  text-align: left;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-toggle {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  text-align: left;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-icon,
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-cta {
+  display: none;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-title-wrap strong {
+  font: 600 18px/24px var(--hw-b-sans);
+  color: var(--hw-b-ink);
+  letter-spacing: 0;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--hw-b-wash);
+  color: var(--hw-b-2nd);
+  font: 500 12px/1 var(--hw-b-sans);
+  font-variant-numeric: tabular-nums;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-chapter-discussion-empty {
+  margin: 0;
+  padding: 16px 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--hw-b-2nd);
+  font: 400 15px/22px var(--hw-b-sans);
+  font-style: normal;
+  text-align: left;
+}
+
+/* ---------- r6b: collapsed reader bar clears the WP admin bar ---------- */
+/* JS sets the live top (navBottom floors at the admin bar); this is the no-JS / first-paint fallback. */
+body.admin-bar .hw-story-page--room.hw-story-page--band {
+  --hw-b-admin: var(--wp-admin--admin-bar--height, 32px);
+}
+@media screen and (max-width: 782px) {
+  body.admin-bar .hw-story-page--room.hw-story-page--band {
+    --hw-b-admin: var(--wp-admin--admin-bar--height, 46px);
+  }
+}
+@media screen and (max-width: 600px) {
+  /* Admin bar is position:absolute here and scrolls away with the page. */
+  body.admin-bar .hw-story-page--room.hw-story-page--band {
+    --hw-b-admin: 0px;
+  }
+}
+html[data-hw-room="1"] body.admin-bar .hw-story-page--room.hw-story-page--band .hw-rs-rbar {
+  top: max(var(--hw-b-admin, 0px), var(--hw-b-nav));
+}

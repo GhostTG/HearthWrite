@@ -672,7 +672,7 @@
       var txt = done + '/' + n;
       if (c && c.textContent !== txt) c.textContent = txt;
       var f = g.querySelector('[data-hw-rr-group-fill]');
-      var w = (n ? Math.round(done * 100 / n) : 0) + '%';
+      var w = (n ? window.HWProgress.pct(done * 100 / n) : 0) + '%';
       if (f && f.style.width !== w) f.style.width = w;
       if (g.classList.contains('is-current') !== has) g.classList.toggle('is-current', has);
     });

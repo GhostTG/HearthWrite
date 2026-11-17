@@ -447,7 +447,8 @@ function PromptCard({ prompt }: { prompt: PromptDTO }) {
 
 function LatestUpdates({ latest, following }: { latest: CardDTO[]; following: CardDTO[] }) {
   const [mode, setMode] = useState<"all" | "following">("all");
-  const rows = real(mode === "following" ? following : latest).slice(0, 5);
+  /* r6b: four rows; the freed height goes to the Weekly prompt beside it. */
+  const rows = real(mode === "following" ? following : latest).slice(0, 4);
   if (!real(latest).length && !real(following).length) return null;
   return (
     <section className="o3-lu" aria-label="Latest updates">

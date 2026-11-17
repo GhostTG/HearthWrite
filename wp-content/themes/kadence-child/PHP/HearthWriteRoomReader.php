@@ -232,7 +232,7 @@ if (!function_exists('hw_room_reader_toc_group_html')) {
                 $done++;
             }
         }
-        $pct = $total > 0 ? (int) round(($done / $total) * 100) : 0;
+        $pct = $total > 0 ? hw_progress_pct(($done / $total) * 100) : 0; // shared rule: PHP/HearthWriteProgress.php
         $html = '<details class="hw-rr-group hw-rr-group--' . esc_attr($kind) . ($has_current ? ' is-current' : '') . '" data-hw-rr-group' . ($has_current ? ' open' : '') . '>';
         $html .= '<summary class="hw-rr-group__head">';
         $html .= '<span class="hw-rr-group__chev" aria-hidden="true">' . hw_room_reader_icon('chevron') . '</span>';
@@ -520,7 +520,10 @@ if (!function_exists('hw_room_reader_enqueue')) {
         wp_enqueue_script(
             'kchw-hw-room-reader',
             kchw_hw_child_asset_uri('JS/HearthWriteRoomReader.js'),
-            wp_script_is('kchw-hw-chapter-reader', 'registered') ? ['kchw-hw-chapter-reader'] : [],
+            array_merge(
+                function_exists('hw_progress_register_script') ? [hw_progress_register_script()] : [],
+                wp_script_is('kchw-hw-chapter-reader', 'registered') ? ['kchw-hw-chapter-reader'] : []
+            ),
             kchw_hw_child_asset_ver('JS/HearthWriteRoomReader.js'),
             true
         );

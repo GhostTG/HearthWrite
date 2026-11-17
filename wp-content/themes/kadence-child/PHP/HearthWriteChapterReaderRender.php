@@ -150,7 +150,6 @@ if (!function_exists('hw_chapter_reader_render_discussion_section')) {
     function hw_chapter_reader_render_discussion_section($chapter_id, $comment_count = 0) {
         $chapter_id = absint($chapter_id);
         $comment_count = max(0, (int) $comment_count);
-        $discussion_cta = __('Join the conversation', 'default');
         ob_start();
         ?>
         <section class="hw-reader-discussion hw-reader-discussion--hearth" data-reader-discussion data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>">
@@ -161,7 +160,6 @@ if (!function_exists('hw_chapter_reader_render_discussion_section')) {
                         <strong><?php echo esc_html__('Discussion', 'default'); ?></strong>
                         <span class="hw-discussion-count" data-discussion-count><?php echo esc_html(number_format_i18n($comment_count)); ?></span>
                     </span>
-                    <span class="hw-discussion-cta"><?php echo esc_html($discussion_cta); ?></span>
                 </button>
                 <button type="button" class="hw-discussion-chevron-toggle" data-discussion-toggle aria-expanded="false" aria-label="<?php echo esc_attr__('Show or hide discussion', 'default'); ?>">
                     <span class="hw-discussion-chevron" aria-hidden="true"><?php echo function_exists('hw_icon') ? hw_icon('chevron-down', 'hw-discussion-chevron__icon') : '⌄'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
@@ -207,7 +205,7 @@ if (!function_exists('hw_chapter_reader_render_discussion_section')) {
                     </label>
                 </div>
                 <div class="hw-discussion-comments" data-discussion-comments>
-                    <div class="hw-chapter-discussion-empty"><?php echo esc_html__('No comments yet. Be the first spark in this chapter.', 'default'); ?></div>
+                    <div class="hw-chapter-discussion-empty"><?php echo esc_html__('No comments yet.', 'default'); ?></div>
                 </div>
             </div>
         </section>
@@ -278,7 +276,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
         if ($structure_label === '') {
             $structure_label = sprintf(/* translators: %s: chapter number */ __('Chapter %s', 'default'), $chapter_number);
         }
-        $book_progress = $total_chapters > 0 ? (int) round((max(0, $chapter_ord - 1) / $total_chapters) * 100) : 0;
+        $book_progress = hw_progress_book_pct(max(1, $chapter_ord), $total_chapters); // shared rule: PHP/HearthWriteProgress.php
         $book_progress = max(0, min(100, $book_progress));
 
         $story_chapter_count = $total_chapters;

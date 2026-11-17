@@ -101,7 +101,7 @@ function hw_story_hero_shortcode_html($atts = []) {
     $story_status_label = !empty($status_names) ? implode(', ', $status_names) : '';
 
     $completed_for_progress = hw_hero_reader_completed_chapters_for_story($story_id);
-    $progress_percent = $chapter_count > 0 ? (int) round(($completed_for_progress / $chapter_count) * 100) : 0;
+    $progress_percent = $chapter_count > 0 ? (function_exists('hw_progress_pct') ? hw_progress_pct(($completed_for_progress / $chapter_count) * 100) : (int) floor(($completed_for_progress / $chapter_count) * 100)) : 0; // shared rule: PHP/HearthWriteProgress.php
     $progress_percent = max(0, min(100, $progress_percent));
     if (function_exists('hw_tracking_debug_log')) {
         hw_tracking_debug_log(sprintf(

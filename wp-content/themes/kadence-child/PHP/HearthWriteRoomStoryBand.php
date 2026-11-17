@@ -254,7 +254,7 @@ if (!function_exists('hw_room_story_band_stream')) {
             'next_id' => (int) $section->getAttribute('data-next-chapter-id'),
             'prev_url' => (string) $section->getAttribute('data-prev-permalink'),
             'next_url' => (string) $section->getAttribute('data-next-permalink'),
-            'book' => (int) round((($ord - 1) / $total) * 100),
+            'book' => hw_progress_book_pct($ord, $total), // shared rule: PHP/HearthWriteProgress.php
             'title' => (string) get_the_title($chapter_id),
         ];
     }
@@ -727,7 +727,6 @@ if (!function_exists('hw_room_story_band_reader_config')) {
             'restBase' => esc_url_raw(rest_url('hearthwrite/v1/chapter-reader/')),
             'nextLabel' => __('Continue to Next Chapter', 'default'),
             'discussionLabel' => __('Discussion', 'default'),
-            'discussionCta' => __('Join the conversation', 'default'),
             'discussionActions' => [
                 'getComments' => 'hw_get_chapter_comments',
                 'submitComment' => 'hw_submit_chapter_comment',
@@ -781,7 +780,7 @@ if (!function_exists('hw_room_story_band_enqueue')) {
         wp_enqueue_script(
             'kchw-hw-chapter-reader',
             kchw_hw_child_asset_uri('JS/HearthWriteChapterReader.js'),
-            [],
+            [hw_progress_register_script()],
             kchw_hw_child_asset_ver('JS/HearthWriteChapterReader.js'),
             true
         );

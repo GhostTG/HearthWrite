@@ -26,6 +26,33 @@
       window.addEventListener("resize", onScroll, { passive: true });
     })();
 
+    /* WP admin bar: publish its live fixed height as --hw-admin-bar-live on <html>.
+       It is fixed at 32px (46px at <=782px) but core makes it position:absolute
+       below 600px, where it scrolls away; then the value drops to 0 as it leaves.
+       Fixed reader bars use this so they never sit underneath it. */
+    (function syncAdminBar() {
+      var bar = document.getElementById("wpadminbar");
+      if (!bar || !document.body.classList.contains("admin-bar")) return;
+      var docEl = document.documentElement;
+      var raf = 0;
+      var last = "";
+      function paint() {
+        raf = 0;
+        var cs = window.getComputedStyle(bar);
+        var h = 0;
+        if (cs.display !== "none") {
+          var r = bar.getBoundingClientRect();
+          h = cs.position === "fixed" ? r.bottom : Math.max(0, r.bottom);
+        }
+        var v = Math.max(0, Math.round(h)) + "px";
+        if (v !== last) { last = v; docEl.style.setProperty("--hw-admin-bar-live", v); }
+      }
+      function onScroll() { if (!raf) raf = window.requestAnimationFrame(paint); }
+      paint();
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
+    })();
+
     /* Hide the bar while scrolling down; bring it back on any scroll up.
        Uses `top`, not transform, so the fixed phone dock is never re-parented. */
     (function setupNavAutoHide() {

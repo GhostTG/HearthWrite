@@ -719,11 +719,10 @@ html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discu
   cursor: pointer;
   text-align: left;
 }
-html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-title-wrap { display: inline-flex; align-items: baseline; gap: 10px; }
+html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-title-wrap { display: inline-flex; align-items: center; gap: 10px; }
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-icon { display: none; }
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-title-wrap strong { font: 600 32px/1.1 var(--hw-rr-display); color: var(--hw-rr-text); letter-spacing: 0; text-transform: none; }
-html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-count { padding: 0; border: 0; background: none; font: 600 13px/1 var(--hw-rr-ui); color: var(--hw-rr-faint); }
-html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-cta { font: 600 12px/1 var(--hw-rr-ui); color: var(--hw-rr-muted); letter-spacing: 0; text-transform: none; }
+html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-count { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 24px; height: 24px; padding: 0 8px; border: 0; border-radius: 12px; background: var(--hw-rr-surf-2); font: 500 12px/1 var(--hw-rr-ui); color: var(--hw-rr-muted); font-variant-numeric: tabular-nums; align-self: center; }
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-chevron-toggle { padding: 4px; border: 0; background: none; color: var(--hw-rr-faint); box-shadow: none; }
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-panel { padding: 0; border: 0; background: none; }
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-composer {
@@ -756,7 +755,7 @@ html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discu
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-comment { padding: 18px 0; margin: 0; border: 0; border-bottom: 1px solid var(--hw-rr-line-soft); border-radius: 0; background: none; box-shadow: none; }
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-author { font: 600 13.5px var(--hw-rr-ui); color: var(--hw-rr-text); }
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-discussion-comment-body { font: 400 15.5px/1.6 var(--hw-rr-serif); color: var(--hw-rr-muted); }
-html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-chapter-discussion-empty { padding: 22px 0; font: italic 500 17px/1.4 var(--hw-rr-display); color: var(--hw-rr-faint); text-align: left; background: none; border: 0; }
+html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-chapter-discussion-empty { margin: 0; padding: 22px 0; border: 0; border-radius: 0; background: none; font: 400 15px/1.5 var(--hw-rr-ui); font-style: normal; color: var(--hw-rr-muted); text-align: left; }
 
 /* ---------- Dock (prev / top / home | reaction / continue) ---------- */
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-reader-bottom-nav {
@@ -1453,3 +1452,22 @@ html[data-hw-room="1"] body.hw-distraction-free .hw-chapter-reader.hw-chapter-re
 }
 html[data-hw-room="1"][data-hw-fx="off"] body .hw-chapter-reader.hw-chapter-reader--room *,
 html[data-hw-room="1"][data-hw-fx="off"] body .hw-chapter-reader.hw-chapter-reader--room *::before { animation: none !important; transition: none !important; }
+
+/* ---------- r6b: reader sub-bar clears the WP admin bar ---------- */
+/* --hw-admin-bar-live comes from HearthWriteGlobalNav.js; the media-query values are the fallback. */
+body.admin-bar { --hw-rr-admin: var(--hw-admin-bar-live, var(--wp-admin--admin-bar--height, 32px)); }
+@media screen and (max-width: 782px) {
+  body.admin-bar { --hw-rr-admin: var(--hw-admin-bar-live, var(--wp-admin--admin-bar--height, 46px)); }
+}
+@media screen and (max-width: 600px) {
+  body.admin-bar { --hw-rr-admin: var(--hw-admin-bar-live, 0px); }
+}
+html[data-hw-room="1"] body.admin-bar .hw-chapter-reader.hw-chapter-reader--room .hw-chapter-progress-chrome {
+  top: calc(var(--hw-rr-admin, 0px) + var(--hw-pg-sticky-top, 68px));
+}
+@media (max-width: 720px) {
+  /* Phone: the bar is fixed at top:0 !important (HearthWritePhone.css); the nav is hidden while reading. */
+  html[data-hw-room="1"] body.admin-bar.single-chapter .hw-chapter-reader.hw-chapter-reader--room .hw-chapter-progress-chrome {
+    top: var(--hw-rr-admin, 0px) !important;
+  }
+}

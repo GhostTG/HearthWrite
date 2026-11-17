@@ -286,7 +286,7 @@
   function labelText(pct) {
     var cfg = window.HearthWriteChapterReader || {};
     var tail = typeof cfg.afterNumber === 'string' ? cfg.afterNumber : 'through chapter';
-    return String(Math.round(pct)) + '% ' + tail;
+    return window.HWProgress.text(pct) + ' ' + tail;
   }
 
   function readAutoAdvance() {
@@ -998,15 +998,16 @@
     var safeFraction = Math.max(0, Math.min(1, Number(chapterProgressFraction) || 0));
     var bookProgress = (((ord - 1) + safeFraction) / total) * 100;
     var chapterPercent = safeFraction * 100;
-    var bookText = String(Math.round(bookProgress)) + '%';
-    var chapterText = String(Math.round(chapterPercent)) + '%';
+    // Displayed numbers use the shared rule (JS/HearthWriteProgress.js, floor); fills keep the exact width.
+    var bookText = window.HWProgress.text(bookProgress);
+    var chapterText = window.HWProgress.text(chapterPercent);
 
     root.querySelectorAll(
       '[data-reader-book-progress-fill], .hw-reader-book-progress-fill, .hw-reader-sidebar-progress-fill, [data-hw-book-progress-fill]'
     ).forEach(function (el) {
       el.style.width = String(bookProgress) + '%';
       if (el.getAttribute('role') === 'progressbar' || el.hasAttribute('aria-valuenow')) {
-        el.setAttribute('aria-valuenow', String(Math.round(bookProgress)));
+        el.setAttribute('aria-valuenow', String(window.HWProgress.pct(bookProgress)));
       }
     });
     root.querySelectorAll(
@@ -1249,7 +1250,6 @@
   function makeDiscussionHtml(payload, cfg) {
     var commentCount = String(payload.comment_count || 0);
     var discussionLabel = String(cfg.discussionLabel || 'Discussion');
-    var discussionCta = String(cfg.discussionCta || 'Talk about this chapter');
     var icons = (cfg && cfg.icons) || {};
     var iconComment = String(icons.comment || '💬');
     var chapterId = String(payload.chapter_id || 0);
@@ -1263,7 +1263,6 @@
       '        <strong>' + discussionLabel + '</strong>' +
       '        <span class="hw-discussion-count" data-discussion-count>' + commentCount + '</span>' +
       '      </span>' +
-      '      <span class="hw-discussion-cta">' + discussionCta + '</span>' +
       '    </button>' +
       '    <button type="button" class="hw-discussion-chevron-toggle" data-discussion-toggle aria-expanded="false" aria-label="Show or hide discussion">' +
       '      <span class="hw-discussion-chevron" aria-hidden="true">' + CHEVRON_DOWN + '</span>' +
@@ -1296,7 +1295,7 @@
       '      </label>' +
       '    </div>' +
       '    <div class="hw-discussion-comments" data-discussion-comments>' +
-      '      <div class="hw-chapter-discussion-empty">No comments yet. Be the first spark in this chapter.</div>' +
+      '      <div class="hw-chapter-discussion-empty">No comments yet.</div>' +
       '    </div>' +
       '  </div>' +
       '</section>'
@@ -1329,7 +1328,6 @@
     var likedOn = !!payload.liked;
     var commentCount = String(payload.comment_count || 0);
     var discussionLabel = String(cfg.discussionLabel || 'Discussion');
-    var discussionCta = String(cfg.discussionCta || 'Talk about this chapter');
     var nextLabel = String(cfg.nextLabel || 'Continue to Next Chapter');
     var icons = (cfg && cfg.icons) || {};
     var iconClock = String(icons.clock || '◷');
@@ -2541,7 +2539,7 @@
       if (!list.querySelector('.hw-chapter-discussion-empty')) {
         var empty = document.createElement('div');
         empty.className = 'hw-chapter-discussion-empty';
-        empty.textContent = 'No comments yet. Be the first spark in this chapter.';
+        empty.textContent = 'No comments yet.';
         list.appendChild(empty);
       }
       return;
@@ -3185,7 +3183,7 @@
         updateDiscussionCommentCount(sectionDel);
         var listDel = sectionDel.querySelector('[data-discussion-comments]');
         if (listDel && !listDel.querySelector('.hw-discussion-comment')) {
-          listDel.innerHTML = '<div class="hw-chapter-discussion-empty">No comments yet. Be the first spark in this chapter.</div>';
+          listDel.innerHTML = '<div class="hw-chapter-discussion-empty">No comments yet.</div>';
         }
       }
 

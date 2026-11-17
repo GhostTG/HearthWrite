@@ -231,6 +231,9 @@ if (!function_exists('hw_story_ads_mock_allowed')) {
 if (!function_exists('hw_reader_ads_mock_allowed')) {
     kchw_hw_require_child_php('HearthWriteReaderAdsMock.php');
 }
+if (!function_exists('hw_progress_pct')) {
+    kchw_hw_require_child_php('HearthWriteProgress.php');
+}
 if (!function_exists('hw_reader_prefs_get')) {
     kchw_hw_require_child_php('HearthWriteReaderPrefs.php');
 }
@@ -1499,7 +1502,7 @@ add_action('wp_enqueue_scripts', static function () {
         wp_enqueue_script(
             'kchw-hw-chapter-reader',
             kchw_hw_child_asset_uri('JS/HearthWriteChapterReader.js'),
-            [],
+            [hw_progress_register_script()],
             kchw_hw_child_asset_ver('JS/HearthWriteChapterReader.js'),
             true
         );
@@ -1521,7 +1524,6 @@ add_action('wp_enqueue_scripts', static function () {
                 'restBase' => esc_url_raw(rest_url('hearthwrite/v1/chapter-reader/')),
                 'nextLabel' => __('Continue to Next Chapter', 'default'),
                 'discussionLabel' => __('Discussion', 'default'),
-                'discussionCta' => __('Join the conversation', 'default'),
                 'discussionActions' => [
                     'getComments' => 'hw_get_chapter_comments',
                     'submitComment' => 'hw_submit_chapter_comment',

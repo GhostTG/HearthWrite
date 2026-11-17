@@ -69,11 +69,23 @@
   var phone = false;
   var header = document.querySelector('.hw-site-header, .hw-global-nav');
 
+  var adminBar = document.getElementById('wpadminbar');
+
+  // WP admin bar: fixed at 32px (46px at <=782px) but static below 600px, where it
+  // scrolls away. Read its live box so the bar never tucks underneath it.
+  function adminBottom() {
+    if (!adminBar || !document.body.classList.contains('admin-bar')) return 0;
+    var cs = window.getComputedStyle(adminBar);
+    if (cs.display === 'none' || cs.position !== 'fixed') return 0;
+    return Math.max(0, adminBar.getBoundingClientRect().bottom);
+  }
+
   function navBottom() {
-    if (!header) return NAV;
+    var ab = adminBottom();
+    if (!header) return Math.max(NAV, ab);
     var r = header.getBoundingClientRect();
-    if (r.height <= 0) return 0;
-    return Math.max(0, r.bottom);
+    if (r.height <= 0) return ab;
+    return Math.max(ab, r.bottom);
   }
 
   function measure() {
@@ -154,7 +166,7 @@
     var bandPct = bandFill ? parseFloat(bandFill.style.width) : NaN;
     if (!isFinite(bandPct)) return;
     page.querySelectorAll('[data-hw-book-progress-fill]').forEach(function (el) { el.style.width = bandPct + '%'; });
-    page.querySelectorAll('[data-hw-book-progress-pct]').forEach(function (el) { el.textContent = Math.round(bandPct) + '%'; });
+    page.querySelectorAll('[data-hw-book-progress-pct]').forEach(function (el) { el.textContent = window.HWProgress.text(bandPct); });
   }
 
   /* ---------------- frame ---------------- */
