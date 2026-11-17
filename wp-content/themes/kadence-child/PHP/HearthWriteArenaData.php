@@ -532,7 +532,7 @@ function hw_arena_card_body($post) {
 function hw_arena_get_homepage_card() {
     $cfg = hw_arena_config();
     $ttl = max(60, (int) ($cfg['homepage_card_ttl'] ?? 180));
-    $cached = get_transient('hw_arena_home_card_v3');
+    $cached = get_transient('hw_arena_home_card_v4');
     if (is_array($cached)) {
         return $cached;
     }
@@ -557,8 +557,10 @@ function hw_arena_get_homepage_card() {
             'ends_at' => '',
             'time_remaining' => '',
             'prompt_id' => $recent ? (int) $recent->ID : 0,
+            // The prompt's own page (the CPT is not public, so this is its Arena archive view).
+            'prompt_url' => $recent ? hw_arena_prompt_archive_url((int) $recent->ID) : '',
         ];
-        set_transient('hw_arena_home_card_v3', $card, $ttl);
+        set_transient('hw_arena_home_card_v4', $card, $ttl);
         return $card;
     }
     $meta = hw_arena_get_prompt_meta((int) $prompt->ID);
@@ -595,7 +597,7 @@ function hw_arena_get_homepage_card() {
         'ends_at' => $meta['ends_at'],
         'time_remaining' => $remain,
     ];
-    set_transient('hw_arena_home_card_v3', $card, $ttl);
+    set_transient('hw_arena_home_card_v4', $card, $ttl);
     return $card;
 }
 

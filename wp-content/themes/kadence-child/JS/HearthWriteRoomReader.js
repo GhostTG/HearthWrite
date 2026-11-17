@@ -578,10 +578,25 @@
     }
     scrubLike(section);
 
-    /* Discussion open by default (matches the mockup). */
+    /* Discussion starts collapsed (same as the story page); reopen only if the reader
+       left it open earlier in this tab's session. */
     var tg = section.querySelector('.hw-discussion-toggle[aria-expanded="false"]');
-    if (tg) window.setTimeout(function () { if (tg.getAttribute('aria-expanded') === 'false') tg.click(); }, 0);
+    if (tg && discussionRemembered()) window.setTimeout(function () { if (tg.getAttribute('aria-expanded') === 'false') tg.click(); }, 0);
     syncBookmarks();
+  }
+
+  /* Session memory for the discussion's open state: one global key per tab session. */
+  var DISC_OPEN_KEY = 'hw:readerDiscussionOpen';
+  function discussionRemembered() {
+    try { return window.sessionStorage.getItem(DISC_OPEN_KEY) === '1'; } catch (e) { return false; }
+  }
+  function rememberDiscussion(e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-discussion-toggle]') : null;
+    if (!t) return;
+    // Read after the shared toggle handler has flipped aria-expanded.
+    window.setTimeout(function () {
+      try { window.sessionStorage.setItem(DISC_OPEN_KEY, t.getAttribute('aria-expanded') === 'true' ? '1' : '0'); } catch (err) {}
+    }, 0);
   }
 
   function scrubLike(scope) {
@@ -795,6 +810,7 @@
     sync();
 
     root.addEventListener('click', onClick);
+    root.addEventListener('click', rememberDiscussion);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && root.getAttribute('data-hw-phone-chrome') !== '1') {
         root.classList.remove('is-phone-tools', 'is-phone-toc');

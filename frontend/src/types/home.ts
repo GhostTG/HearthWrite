@@ -17,6 +17,8 @@ export type PromptDTO = {
   time_remaining?: string;
   past_url?: string;
   prompt_id?: number;
+  /** Closed prompt: its own page in the Arena archive. */
+  prompt_url?: string;
   theme?: string;
   ends_at?: string;
 };

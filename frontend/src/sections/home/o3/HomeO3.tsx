@@ -439,7 +439,12 @@ function PromptCard({ prompt }: { prompt: PromptDTO }) {
   const meta = prompt.has_active
     ? [entries > 0 ? `${entries} ${entries === 1 ? "entry" : "entries"}` : "", prompt.time_remaining || ""].filter(Boolean).join(" · ")
     : "";
-  const url = prompt.url || String(getWpBootstrap().arenaUrl || homeUrl("writing-arena/"));
+  /* r8: "Submit" only while a prompt is active; a closed prompt links to its own page. */
+  const link = prompt.has_active
+    ? { href: prompt.url || String(getWpBootstrap().arenaUrl || homeUrl("writing-arena/")), label: "Submit to the arena →" }
+    : prompt.prompt_url
+      ? { href: prompt.prompt_url, label: "View prompt →" }
+      : null;
   return (
     <section className="o3-pm" aria-label="Weekly prompt">
       <Raw svg={doorSvg} className="o3-door" />
@@ -447,7 +452,7 @@ function PromptCard({ prompt }: { prompt: PromptDTO }) {
       <h3>{title}</h3>
       {showBody ? <p className="o3-pm-body">{body}</p> : null}
       {meta ? <span className="o3-pm-meta">{meta}</span> : null}
-      <a href={url}>Submit to the arena →</a>
+      {link ? <a href={link.href}>{link.label}</a> : null}
     </section>
   );
 }
