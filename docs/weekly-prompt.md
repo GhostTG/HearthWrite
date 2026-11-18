@@ -14,7 +14,7 @@ First-class weekly writing contest on HearthWrite. Submissions are **prompt-nati
 | Entry reader | `/writing-arena/?hw_arena_view=entry&hw_arena_entry={id}` |
 | Archive week | `/writing-arena/?hw_arena_view=archive&hw_arena_prompt={id}` |
 | Nav | Global nav **Weekly Prompts** (slug key still `contests`) |
-| Homepage | Live band from `hw_arena_get_homepage_card()` (title, excerpt, countdown, real participant count; `0` hides the joined line) |
+| Homepage | Card from `hw_arena_get_homepage_card()` (transient `hw_arena_home_card_v4`). Body is the prompt post’s excerpt, or its content if the excerpt is empty: tags and shortcodes stripped, whitespace collapsed, trimmed to 60 words (`hw_arena_card_body`). H3 shows that text on the Weekly Prompt card and links **View prompt** to the arena hub while a prompt is active (`has_active` → `url`), and to that prompt’s arena archive (`prompt_url`) when the latest one is closed. The H3 card does not render a Submit button. Submit stays on the arena write view, and only while a prompt is active. |
 | Profile | Weekly Prompt strip (streak / responses / votes / best streak) when the user has activity |
 | Guidebook | Article slug `weekly-prompt` (Commons) — refreshed with guidebook seed v13 |
 | Admin | CPT **Weekly Prompts** (`hw_weekly_prompt`) · **Submissions** queue · **Settings** |

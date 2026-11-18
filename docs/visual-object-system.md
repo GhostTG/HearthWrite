@@ -139,9 +139,20 @@ No back-panel “container” — the shelf sits on the page canvas. Scroll owne
 - Honor `prefers-reduced-motion` (disable lift transforms)
 - Avoid deep trees and expensive filters on every spine
 
+## Where Home and Explore paint
+
+H3 (`frontend/src/sections/home/h3/`) and the Explore shelf wall (`frontend/src/sections/explore/shelf/`) do **not** mount `BookSpine` / `ShelfScene`. They draw their own spine and cover DOM.
+
+- A story with a cover uses `hw_spine_public` on Home and the cover image on Explore.
+- A story without a cover uses a cloth face (CSS colour from the slug on Home; title on a cloth block on Explore). That cloth is a fallback for a real story, not a fake book.
+- H3 drops `is_dummy` cards. Empty sections render nothing.
+- Genre stacks on Home are covers and cloth flats. They are not the genre-seal component and they are not drawers.
+
+`BookSpine`, `StoryCover`, `ShelfScene`, `Vessel`, and `EmberCore` stay the shared kit for the other islands and for Storybook. Room-on recolour rules in the catalog still apply when those components mount under `html[data-hw-room="1"]`.
+
 ## Roadmap
 
-Live on Home: `book-spine`, `book-cover`, `shelf`, `vessel`, `ember`, `genre-seal`.
+The shared kit above is what Storybook and the other islands mount. Home’s live shelf is the H3 paint in the previous section, not `ShelfScene`.
 
 | Kind        | Intent                                      |
 |-------------|---------------------------------------------|

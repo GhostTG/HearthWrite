@@ -53,12 +53,15 @@ Read relevant files before implementing or debugging.
 | [docs/account-settings.md](docs/account-settings.md) | Settings hub: account, privacy, pause/delete |
 | [docs/moderation-system.md](docs/moderation-system.md) | Phase 1 moderation: screening, queue, reports |
 | [docs/security.md](docs/security.md) | Secrets, rate limits, sanitization, Supabase lockout |
+| [docs/design/room/README.md](docs/design/room/README.md) | Room redesign, flag off by default |
 
 Also: root `PROJECT_STATE.md`, `ARCHITECTURE.md`, `ACTIVE_SNIPPETS.md`, `KNOWN_ISSUES.md`, `MIGRATION_STATUS.md`.
 
+Room redesign (flag off unless `HW_ROOM_UI` / `?hw_room=1` / `hw_room_beta`): [docs/design/room/README.md](docs/design/room/README.md), [IMPLEMENTATION-PLAN.md](docs/design/room/IMPLEMENTATION-PLAN.md), [STORY-PAGE-SPEC.md](docs/design/room/STORY-PAGE-SPEC.md). The story page on that flag is Band A; see [docs/story-page-system.md](docs/story-page-system.md).
+
 ## Rules (`.cursor/rules/`)
 
-All 14 rule files. **Always on:**
+All 15 rule files. **Always on:**
 
 - [Hearthwrite-Core-Engineering-Standards.mdc](.cursor/rules/Hearthwrite-Core-Engineering-Standards.mdc) — scale, stability, incremental edits
 - [WordPress-Architecture-Standards.mdc](.cursor/rules/WordPress-Architecture-Standards.mdc) — shortcodes, AJAX, tables, Pods, helpers
@@ -68,8 +71,9 @@ All 14 rule files. **Always on:**
 - [Hearthwrite-Visual-Verification.mdc](.cursor/rules/Hearthwrite-Visual-Verification.mdc) — verify UI without pixel-sampling workarounds
 - [Hearthwrite-Context-Economy.mdc](.cursor/rules/Hearthwrite-Context-Economy.mdc) — ranged reads, no self-destructive revert loops
 - [Hearthwrite-Engineering-Docs.mdc](.cursor/rules/Hearthwrite-Engineering-Docs.mdc) — master index (docs + skills + subagents)
-- [graphify.mdc](.cursor/rules/graphify.mdc) — use graphify only if `graphify-out/` is fresh (< 7 days); otherwise `rg`, and say so
-- [context-routing.mdc](.cursor/rules/context-routing.mdc) — graph (if fresh) for *where*, Obsidian vault (if connected) for *why*; else `rg` + `docs/`
+- [Hearthwrite-Docs-Freshness.mdc](.cursor/rules/Hearthwrite-Docs-Freshness.mdc) — update `docs/`, the local graph, and vault decisions in the same change
+- [graphify.mdc](.cursor/rules/graphify.mdc) — use the graph; if it is missing or older than 7 days and the CLI is installed, run `graphify update .` first
+- [context-routing.mdc](.cursor/rules/context-routing.mdc) — graph (refresh with `graphify update .` when the CLI exists and the graph is stale) for *where*, Obsidian vault (if connected) for *why*; else `rg` + `docs/`
 
 **Room (attach by file glob or @-mention):**
 

@@ -1,5 +1,5 @@
 ---
-description: graphify knowledge graph context — use only when a fresh graph exists
+description: graphify knowledge graph — use it, and refresh it with graphify update when it is stale
 alwaysApply: true
 ---
 
@@ -8,7 +8,7 @@ gitignored and built per machine, so it is often **missing or stale**.
 
 ## 1. Check the graph first (one quick command)
 
-Use graphify only if `graphify-out/graph.json` exists **and** was modified in the
+Use graphify when `graphify-out/graph.json` exists **and** was modified in the
 last 7 days **and** the `graphify` CLI is installed.
 
 ```bash
@@ -32,11 +32,17 @@ test -n "$(find graphify-out/graph.json -mtime -7 2>/dev/null)" && command -v gr
 
 ## 3. If the graph is missing, older than 7 days, or the CLI isn't installed
 
-- **Say so in one line** (e.g. "graphify output missing/stale — using rg") and
-  fall back to normal search: `rg` for content, `rg --files` for paths, then
-  ranged reads of the lines you need.
-- Don't try to install or rebuild graphify unless the user asked.
-- Start from the docs index in `AGENTS.md` and the topic doc under `docs/`.
+- If the **CLI is installed**, refresh before searching. From the repo root run
+  `graphify update .` (AST-only, no API cost). That re-extracts code and
+  rewrites `graph.json` and `GRAPH_REPORT.md`. Then use the graph as in
+  section 2. Do not run `graphify label` or `graphify extract` for this refresh;
+  those can call a paid API. Use them only when the user asked.
+- If the update fails, or the **CLI is not installed**, say so in one line
+  (e.g. "graphify CLI missing — using rg" or "graphify update failed — using rg")
+  and fall back to `rg` for content, `rg --files` for paths, then ranged reads.
+- Don't try to install graphify unless the user asked.
+- Start from the docs index in `AGENTS.md` and the topic doc under `docs/`
+  when the graph is unavailable.
 
-Pass this rule (check first, fall back to `rg`) to every subagent you spawn for
-code exploration.
+Pass this rule (check first, refresh with `graphify update .` when the CLI
+exists, otherwise `rg`) to every subagent you spawn for code exploration.

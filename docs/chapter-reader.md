@@ -96,7 +96,8 @@ Loaded from **`hw_enqueue_chapter_tracking_script()`** in `HearthWriteTracking1.
 ### Split responsibilities
 
 - **Rich drawer (stream):** `HearthWriteChapterDiscussionReader.js` injects **`[data-chapter-discussion]`** into `[data-hw-discussion-drawer]` when a section is appended or opened; uses **`discussionActions`** map from `HearthWriteChapterReader` localized config (`hw_get_chapter_comments`, `hw_submit_chapter_comment`, `hw_vote_chapter_comment`). Emoji actions are stubbed server-side — do not treat as live product.
-- **Inline discussion in reader markup:** PHP `hw_chapter_reader_render_discussion_section()` is the default paint path; `HearthWriteChapterReader.js` mirrors it for stream injects (forms, replies, votes, optimistic local comments when AJAX fails, `pendingCommentVotes` dedupe). Same nonce/ajax surface. Visual owner: `.hw-reader-discussion--hearth` with `--hw-disc-*` tokens remapped under dark / ember / light (filled Post Comment, toolbar + sort, horizontal vote rail, composer label). Do not alias ivory hub `hw-seg` / `hw-btn` onto reader tools or discussion. Failures surface via `hwToast` when available.
+- **Inline discussion in reader markup:** PHP `hw_chapter_reader_render_discussion_section()` is the default paint path; `HearthWriteChapterReader.js` mirrors it for stream injects (forms, replies, votes, optimistic local comments when AJAX fails, `pendingCommentVotes` dedupe). Same nonce/ajax surface. The panel **starts collapsed** (`aria-expanded="false"`, panel `hidden`). Visual owner: `.hw-reader-discussion--hearth` with `--hw-disc-*` tokens remapped under dark / ember / light (filled Post Comment, toolbar + sort, horizontal vote rail, composer label). Do not alias ivory hub `hw-seg` / `hw-btn` onto reader tools or discussion. Failures surface via `hwToast` when available.
+- **Room reader:** when `html[data-hw-room="1"]`, `HearthWriteRoomReader.js` reopens Discussion if this tab left it open (`sessionStorage` key `hw:readerDiscussionOpen`). Distraction-free mode keeps `.hw-reader-discussion` visible (`display: block` in `HearthWriteRoomReader.css`) so the header toggle still opens and closes the panel. The chapter-end block (`.hw-rr-end`) stays hidden in that mode.
 
 ### Backend
 
@@ -114,6 +115,8 @@ Loaded from **`hw_enqueue_chapter_tracking_script()`** in `HearthWriteTracking1.
 - **Passive listener:** `window.addEventListener('scroll', requestProgressTick, { passive: true })` batches work in `requestAnimationFrame`.
 - **IntersectionObserver** on each `[data-hw-stream-chapter]` with thresholds `[0.1, 0.25, 0.4, 0.6, 0.8]` maintains `state.visibleRatios` for dominant chapter resolution.
 - **Chrome flash:** `flashChrome` briefly shows top progress when chapter changes.
+- **Desktop bars (min-width 721px), including on a chapter page:** `HearthWriteGlobalNav.js` tucks the site header on scroll down and brings it back on scroll up (`body.hw-nav-tucked`). The reader progress bar (`.hw-chapter-progress-chrome.hw-reader-progress-sticky`) is docked under the nav and translates off with it. It does not tuck while distraction-free is on (that mode uses the focus toolbar, which has its own hide-on-scroll). Reduced motion drops the transition.
+- **Phone chapter page (max-width 720px):** the site nav auto-hide does not run. Phone reader chrome uses `body.hw-phone-reader-chrome-off` and collapses the progress bar on scroll down, and restores both on scroll up. Distraction-free on a phone hides the focus toolbar at the top and while scrolling down, and shows it on an upward scroll.
 
 ---
 
@@ -123,6 +126,7 @@ Loaded from **`hw_enqueue_chapter_tracking_script()`** in `HearthWriteTracking1.
 |-----|---------|
 | `hw_reader_auto_advance` | `'1'` / absent — auto-append next chapter when section completes. |
 | `hw:readerDistractionFree` | Distraction-free toggle. |
+| `hw:readerDiscussionOpen` | Room reader only (`HearthWriteRoomReader.js`). `'1'` / `'0'` in **sessionStorage** — whether Discussion was left open in this tab. |
 | `hw:readerTheme` | Theme class string. |
 | `hw:readerFontScale` | Typography. |
 | `hw:readerLineHeight` | Typography. |
