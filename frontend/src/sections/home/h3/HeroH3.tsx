@@ -184,8 +184,11 @@ export function HeroH3({ stories, meta, ritual }: Props) {
       const from = (sp.classList.contains("hid") ? vis[vis.length - 2] || vis[0] || sp : sp).getBoundingClientRect();
       const to = oldCov.getBoundingClientRect();
       const before = rects();
+      // Home may be zoomed ("moved closer"): rects are visual px, styles inside the zoom are not.
+      const Z = hero.getBoundingClientRect().width / (hero.offsetWidth || 1) || 1;
+      const px = (v: number) => `${(v / Z).toFixed(2)}px`;
       // 1) flyer: the spine lifts out, turns face-out and travels to the display
-      const fl = el(`<div class="hw-h3-flyer" style="position:fixed;left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;z-index:50;pointer-events:none;perspective:900px"></div>`);
+      const fl = el(`<div class="hw-h3-flyer" style="position:fixed;zoom:${Z};left:${px(from.left)};top:${px(from.top)};width:${px(from.width)};height:${px(from.height)};z-index:50;pointer-events:none;perspective:900px"></div>`);
       const spc = (sp.querySelector(".cs") as HTMLElement).cloneNode(true) as HTMLElement;
       spc.style.cssText += ";position:absolute;inset:0;width:100%;height:100%;translate:none;transform:none";
       const cv = el(data[k].cov);
@@ -199,9 +202,9 @@ export function HeroH3({ stories, meta, ritual }: Props) {
       const T = reduce ? 1 : 620;
       fl.animate(
         [
-          { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` },
-          { left: `${from.left}px`, top: `${from.top - 44}px`, width: `${from.width}px`, height: `${from.height}px`, offset: 0.22 },
-          { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px` },
+          { left: px(from.left), top: px(from.top), width: px(from.width), height: px(from.height) },
+          { left: px(from.left), top: px(from.top - 44 * Z), width: px(from.width), height: px(from.height), offset: 0.22 },
+          { left: px(to.left), top: px(to.top), width: px(to.width), height: px(to.height) },
         ],
         { duration: T, easing: EASE, fill: "forwards" },
       );
@@ -220,7 +223,7 @@ export function HeroH3({ stories, meta, ritual }: Props) {
           if (s.dataset.k === prev) {
             s.animate([{ opacity: 0, transform: "translateY(-40px)" }, { opacity: 1, transform: "none" }], { duration: reduce ? 1 : 420, delay: reduce ? 0 : 120, easing: EASE, fill: "backwards" });
           } else if (b && b.width) {
-            s.animate([{ transform: `translate(${b.left - a.left}px,${b.bottom - a.bottom}px)` }, { transform: "none" }], { duration: reduce ? 1 : 380, easing: EASE });
+            s.animate([{ transform: `translate(${px(b.left - a.left)},${px(b.bottom - a.bottom)})` }, { transform: "none" }], { duration: reduce ? 1 : 380, easing: EASE });
           }
         });
       }, reduce ? 0 : 140);
