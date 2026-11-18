@@ -470,3 +470,11 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 /* the shelf clip reaches up for tall open covers; only the books take the pointer */
 .hw-h3 .ssclip { pointer-events: none; }
 .hw-h3 .ssclip .ssi { pointer-events: auto; }
+@media (max-width: 767px) {
+  .hw-h3 .ssclip { pointer-events: auto; } /* touch scrolling */
+  .hw-h3 .sec > .sh { position: relative; z-index: 4; }
+  .hw-h3 .info .strk { flex-wrap: wrap; row-gap: 8px; }
+  .hw-h3-themes { gap: 0; padding: 2px; }
+  .hw-h3-themes button { width: 20px; height: 20px; }
+  .hw-h3-themes button b { width: 10px; height: 10px; }
+}
