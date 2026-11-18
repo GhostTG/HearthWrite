@@ -200,3 +200,37 @@ add_action('wp_enqueue_scripts', static function () {
     }
     hw_explore_prepare_react_island_assets();
 }, 40);
+
+/* Reader palette on Explore (same tokens Home uses: HearthWriteReaderPalettes.css,
+   built from HearthWriteRoomTokens.css and the reader color-mix). */
+add_action('wp_enqueue_scripts', static function () {
+    if (!function_exists('hw_explore_react_shell_active') || !hw_explore_react_shell_active()) {
+        return;
+    }
+    $rel = 'CSS/HearthWriteReaderPalettes.css';
+    $path = trailingslashit(get_stylesheet_directory()) . $rel;
+    if (!is_readable($path)) {
+        return;
+    }
+    wp_enqueue_style(
+        'hw-reader-palettes',
+        trailingslashit(get_stylesheet_directory_uri()) . $rel,
+        [],
+        (string) filemtime($path)
+    );
+}, 60);
+
+add_action('wp_head', static function () {
+    if (!function_exists('hw_explore_react_shell_active') || !hw_explore_react_shell_active()) {
+        return;
+    }
+    $logged_in = is_user_logged_in() ? 'true' : 'false';
+    $js = '(function(){var h=document.documentElement,t="",k=null,p="",q="";'
+        . 'try{q=new URLSearchParams(location.search).get("theme")||"";}catch(e){}'
+        . 'if(q==="dark"||q==="ember"||q==="light"||q==="sepia"){t=q;}'
+        . 'else{try{k=localStorage.getItem("hw:readerTheme");var r=JSON.parse(localStorage.getItem("hw:roomReader:v1")||"null");p=r&&r.paper==="sepia"?"sepia":"";}catch(e){}'
+        . 'if(k!==null){t=k==="hw-reader-theme-ember"?"ember":(k==="hw-reader-theme-light"?(p||"light"):"dark");}'
+        . 'else{t=' . $logged_in . '&&h.getAttribute("data-hw-scheme")==="light"?"light":"dark";}}'
+        . 'h.classList.add("hw-e7-explore");h.setAttribute("data-hw-palette",t);h.setAttribute("data-hw-scheme",(t==="light"||t==="sepia")?"light":"dark");})();';
+    echo '<script id="hw-explore-palette">' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+}, 1);
