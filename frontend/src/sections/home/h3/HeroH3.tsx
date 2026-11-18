@@ -145,6 +145,9 @@ export function HeroH3({ stories, meta, ritual }: Props) {
       if (!busy) fit();
     };
     window.addEventListener("resize", onResize);
+    // Styles load with the island chunk and fonts settle late; refit when the hero's box changes.
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(onResize) : null;
+    ro?.observe(hero);
     const rects = () => {
       const m: Record<string, DOMRect> = {};
       row.querySelectorAll<HTMLElement>(".sw").forEach((s) => {
@@ -256,6 +259,7 @@ export function HeroH3({ stories, meta, ritual }: Props) {
       hero.removeEventListener("click", onClick);
       hero.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);
+      ro?.disconnect();
       timers.forEach((t) => window.clearTimeout(t));
       hero.closest(".hw-h3")?.querySelectorAll(".hw-h3-flyer").forEach((n) => n.remove());
     };
