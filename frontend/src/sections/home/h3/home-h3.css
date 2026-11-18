@@ -61,14 +61,16 @@ html.hw-h3-home[data-hw-palette] body.hw-homepage-react-shell {
 }
 html.hw-h3-home[data-hw-palette] body.hw-homepage-react-shell.hw-global-nav-active .hw-global-nav {
   position: fixed;
-  border-bottom: 1px solid transparent;
+  background: transparent !important;
+  border-bottom: 1px solid transparent !important;
+  box-shadow: none !important;
   transition: background-color .2s ease, border-color .2s ease;
 }
 html.hw-h3-home.hw-h3-scrolled[data-hw-palette] body.hw-homepage-react-shell.hw-global-nav-active .hw-global-nav {
-  background: color-mix(in srgb, var(--h3-head) 88%, transparent);
+  background: color-mix(in srgb, var(--h3-head) 88%, transparent) !important;
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
-  border-bottom-color: color-mix(in srgb, var(--h3-text) 9%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--h3-text) 9%, transparent) !important;
 }
 html.hw-h3-home .hw-global-nav [data-hw-theme-mode] { display: none !important; }
 .hw-h3-themes-host { display: flex; align-items: center; }
@@ -468,10 +470,10 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 /* site heading colours must not leak into Home */
 .hw-h3 :is(h1, h2, h3) { color: var(--h3-text); margin: 0; padding: 0; text-transform: none; }
 /* the shelf clip reaches up for tall open covers; only the books take the pointer */
-.hw-h3 .ssclip { pointer-events: none; }
+.hw-h3 .ssh, .hw-h3 .ssclip { pointer-events: none; }
 .hw-h3 .ssclip .ssi { pointer-events: auto; }
 @media (max-width: 767px) {
-  .hw-h3 .ssclip { pointer-events: auto; } /* touch scrolling */
+  .hw-h3 .ssh, .hw-h3 .ssclip { pointer-events: auto; } /* touch scrolling */
   .hw-h3 .sec > .sh { position: relative; z-index: 4; }
   .hw-h3 .info .strk { flex-wrap: wrap; row-gap: 8px; }
   .hw-h3-themes { gap: 0; padding: 2px; }
