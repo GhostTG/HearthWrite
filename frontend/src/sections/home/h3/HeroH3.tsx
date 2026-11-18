@@ -137,7 +137,8 @@ export function HeroH3({ stories, meta, ritual }: Props) {
       const stage = hero.querySelector<HTMLElement>(".hstage");
       if (!stage) return;
       const lim = stage.getBoundingClientRect().right - 24;
-      for (let i = sws.length - 2; i >= 0 && row.getBoundingClientRect().right > lim; i -= 1) sws[i].classList.add("hid");
+      const right = () => Math.max(...sws.filter((x) => !x.classList.contains("hid")).map((x) => x.getBoundingClientRect().right));
+      for (let i = sws.length - 2; i >= 0 && right() > lim; i -= 1) sws[i].classList.add("hid");
     };
     fit();
     const onResize = () => {

@@ -440,6 +440,7 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
   .hw-h3 .foot { margin-left: 40px; margin-right: 40px; }
   .hw-h3 .trio { gap: 32px; }
   .hw-h3 .info { flex: 0 0 360px; margin-left: 32px; }
+  .hw-h3 .info .htl { font-size: 44px !important; white-space: normal; line-height: 1.04; }
 }
 
 /* ---------- phone (< 768): brief §5 proposal ---------- */
