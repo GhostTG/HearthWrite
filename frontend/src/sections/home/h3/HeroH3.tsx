@@ -1,0 +1,252 @@
+/**
+ * H3 hero: one plank holding the displayed cover, the info block + reading streak,
+ * and a row of spines for the rest of the set. Port of the approved mockup's h3.js:
+ * the per-story info / cover / spine markup is prepared up front (as window.H3 was)
+ * and swapped imperatively with the spine→cover flyer morph and a FLIP row reflow.
+ */
+import { useEffect, useMemo, useRef } from "react";
+import type { ReadingRitualDTO } from "../../../types/home";
+import { decode, esc, isRealCover, randInt, rng, spineHtml, type H3HeroMeta, type H3Story } from "./h3data";
+import { ICON, plankHtml } from "./markup";
+
+type Props = {
+  stories: H3Story[];
+  meta: Record<string, H3HeroMeta>;
+  ritual?: ReadingRitualDTO;
+};
+
+type Entry = { info: string; cov: string; sp: string; img: string; label: string };
+
+const EASE = "cubic-bezier(.2,.7,.2,1)";
+
+function coverInner(s: H3Story, w: number): string {
+  if (isRealCover(s.cover)) return `<img src="${esc(s.cover)}" alt="" decoding="async">`;
+  const [bg, fg] = s.cloth;
+  return `<div class="ccov${w < 70 ? " tiny" : ""}" style="font-size:${Math.max(8, w * 0.125).toFixed(1)}px;background:radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,#fff 8%),${bg});color:${fg}"><b>${esc(decode(s.title))}</b><em>${esc(decode(s.author))}</em></div>`;
+}
+
+function titleSize(t: string): number {
+  // 60px as designed; long titles step down so they stay on one line in the 430px column.
+  const n = t.length;
+  if (n <= 15) return 60;
+  return Math.max(34, Math.floor(60 * (15 / n) ** 0.72));
+}
+
+function infoHtml(s: H3Story, m: H3HeroMeta | undefined): string {
+  const title = decode(s.title);
+  let pr = "";
+  if (m?.opened) {
+    const pct = Math.max(0, Math.min(100, Math.round(m.pct || 0)));
+    pr =
+      (m.chapter ? `<div class="chap">${esc(decode(m.chapter))}</div>` : "") +
+      `<div class="prog"><div class="bar"><i style="width:${pct}%"></i></div><b>${pct}%</b>${m.left ? `<span class="meta">${esc(m.left)}</span>` : ""}</div>`;
+  }
+  const btn = m?.opened ? "Continue reading" : "Start reading";
+  const read = m?.read_url || s.url;
+  return (
+    `<h1 class="htl" style="font-size:${titleSize(title)}px">${esc(title)}</h1>` +
+    (s.author ? `<div class="hau">${esc(decode(s.author))}</div>` : "") +
+    pr +
+    `<div class="acts"><a class="btn pri" href="${esc(read)}">${ICON.book}${btn}</a><a class="btn" href="${esc(s.url)}">View story page</a></div>`
+  );
+}
+
+function streakHtml(r?: ReadingRitualDTO): string {
+  const marks = Array.isArray(r?.week_marks) && r!.week_marks!.length === 7 ? r!.week_marks! : [0, 0, 0, 0, 0, 0, 0];
+  const today = (new Date().getDay() + 6) % 7;
+  const ems = "MTWTFSS"
+    .split("")
+    .map((d, i) => `<span class="em${marks[i] ? " on" : ""}${i === today ? " today" : ""}"><i></i>${d}</span>`)
+    .join("");
+  const n = Math.max(0, Math.round(Number(r?.streak_days) || 0));
+  return `<div class="strk" aria-label="Reading streak: ${n} ${n === 1 ? "night" : "nights"}"><span class="lab">Reading streak</span><div class="erow" aria-hidden="true">${ems}</div><span class="n"><b>${n}</b>${n === 1 ? "night" : "nights"}</span></div>`;
+}
+
+export function HeroH3({ stories, meta, ritual }: Props) {
+  const ref = useRef<HTMLElement | null>(null);
+
+  const model = useMemo(() => {
+    const order = stories.map((s) => String(s.id));
+    const data: Record<string, Entry> = {};
+    for (const s of stories) {
+      const k = String(s.id);
+      const m = meta[k];
+      const r = rng(s.id * 31 + 7);
+      const w = [36, 38, 40, 42, 44, 46][randInt(r, 0, 5)];
+      const h = randInt(r, 250, 290);
+      const opened = Boolean(m?.opened);
+      data[k] = {
+        info: infoHtml(s, m),
+        cov: `<div class="bk dcv" data-k="${k}"><div class="cov">${coverInner(s, 206)}</div>${opened ? '<span class="drib"></span>' : ""}</div>`,
+        sp: `<div class="sw" data-k="${k}" role="button" tabindex="0" aria-label="${esc(decode(s.title))}">${spineHtml(s, w, h, opened)}</div>`,
+        img: isRealCover(s.cover) ? s.cover : "",
+        label: decode(s.title),
+      };
+    }
+    return { order, data };
+  }, [stories, meta]);
+
+  const initial = useMemo(() => {
+    const { order, data } = model;
+    const cur = order[0];
+    if (!cur) return "";
+    const row = order.filter((k) => k !== cur).map((k) => data[k].sp).join("");
+    const dots = order.map((k) => `<i class="${k === cur ? "on" : ""}"></i>`).join("");
+    const nav =
+      order.length > 1
+        ? `<div class="hnav"><button type="button" class="arw l" aria-label="Previous story">${ICON.arrow}</button><div class="dots" aria-hidden="true">${dots}</div><button type="button" class="arw r" aria-label="Next story">${ICON.arrow}</button></div>`
+        : "";
+    return (
+      `<img class="hbd" alt=""${data[cur].img ? ` src="${esc(data[cur].img)}"` : ' style="opacity:0"'}>` +
+      `<div class="hstage"><div class="hrow"><div class="disp">${data[cur].cov}</div>` +
+      `<div class="info"><div class="ibx" aria-live="polite">${data[cur].info}</div>${streakHtml(ritual)}</div>` +
+      `<div class="dsp"><div class="srow">${row}</div></div></div>${plankHtml(1.25, "18%")}${nav}</div>`
+    );
+  }, [model, ritual]);
+
+  useEffect(() => {
+    const hero = ref.current;
+    if (!hero) return;
+    const { order, data } = model;
+    if (!order.length) return;
+    const row = hero.querySelector<HTMLElement>(".srow");
+    const disp = hero.querySelector<HTMLElement>(".disp");
+    const ib = hero.querySelector<HTMLElement>(".ibx");
+    const bd = hero.querySelector<HTMLImageElement>(".hbd");
+    const dots = Array.from(hero.querySelectorAll<HTMLElement>(".dots i"));
+    if (!row || !disp || !ib || !bd) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let cur = order[0];
+    let busy = false;
+    const timers: number[] = [];
+    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
+    const el = (html: string) => {
+      const t = document.createElement("template");
+      t.innerHTML = html.trim();
+      return t.content.firstElementChild as HTMLElement;
+    };
+    const rowKeys = (k: string) => order.filter((x) => x !== k);
+    const rects = () => {
+      const m: Record<string, DOMRect> = {};
+      row.querySelectorAll<HTMLElement>(".sw").forEach((s) => {
+        m[s.dataset.k || ""] = s.getBoundingClientRect();
+      });
+      return m;
+    };
+    const setInfo = (k: string) => {
+      const out = ib.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }], { duration: reduce ? 1 : 180, fill: "forwards" });
+      out.onfinish = () => {
+        ib.innerHTML = data[k].info;
+        ib.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: reduce ? 1 : 260, easing: EASE, fill: "forwards" });
+      };
+      dots.forEach((d, i) => d.classList.toggle("on", order[i] === k));
+      bd.style.opacity = "0";
+      later(() => {
+        if (data[k].img) {
+          bd.src = data[k].img;
+          bd.style.opacity = "";
+        }
+      }, reduce ? 0 : 260);
+    };
+    const go = (k: string) => {
+      if (busy || k === cur || !data[k]) return;
+      const sp = row.querySelector<HTMLElement>(`.sw[data-k="${k}"]`);
+      const oldCov = disp.firstElementChild as HTMLElement | null;
+      if (!sp || !oldCov) return;
+      busy = true;
+      const prev = cur;
+      cur = k;
+      const from = sp.getBoundingClientRect();
+      const to = oldCov.getBoundingClientRect();
+      const before = rects();
+      // 1) flyer: the spine lifts out, turns face-out and travels to the display
+      const fl = el(`<div class="hw-h3-flyer" style="position:fixed;left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;z-index:50;pointer-events:none;perspective:900px"></div>`);
+      const spc = (sp.querySelector(".cs") as HTMLElement).cloneNode(true) as HTMLElement;
+      spc.style.cssText += ";position:absolute;inset:0;width:100%;height:100%;translate:none;transform:none";
+      const cv = el(data[k].cov);
+      cv.style.cssText = "position:absolute;inset:0;width:100%;opacity:0";
+      const cvc = cv.querySelector<HTMLElement>(".cov");
+      if (cvc) cvc.style.height = "100%";
+      fl.append(spc, cv);
+      // The flyer lives inside .hw-h3 so the scoped styles still apply.
+      (hero.closest(".hw-h3") || document.body).append(fl);
+      sp.style.visibility = "hidden";
+      const T = reduce ? 1 : 620;
+      fl.animate(
+        [
+          { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` },
+          { left: `${from.left}px`, top: `${from.top - 44}px`, width: `${from.width}px`, height: `${from.height}px`, offset: 0.22 },
+          { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px` },
+        ],
+        { duration: T, easing: EASE, fill: "forwards" },
+      );
+      spc.animate([{ opacity: 1, transform: "rotateY(0)" }, { opacity: 1, transform: "rotateY(0)", offset: 0.3 }, { opacity: 0, transform: "rotateY(80deg)" }], { duration: T, fill: "forwards" });
+      cv.animate([{ opacity: 0, transform: "rotateY(-80deg)" }, { opacity: 0, transform: "rotateY(-80deg)", offset: 0.35 }, { opacity: 1, transform: "rotateY(0)" }], { duration: T, easing: EASE, fill: "forwards" });
+      // 2) the displayed cover settles down and is returned to the row as a spine
+      oldCov.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(10px) scale(.97)" }], { duration: reduce ? 1 : 240, fill: "forwards" });
+      setInfo(k);
+      // 3) rebuild the row in canonical order and FLIP the spines into place
+      later(() => {
+        row.innerHTML = rowKeys(k).map((x) => data[x].sp).join("");
+        row.querySelectorAll<HTMLElement>(".sw").forEach((s) => {
+          const b = before[s.dataset.k || ""];
+          const a = s.getBoundingClientRect();
+          if (s.dataset.k === prev) {
+            s.animate([{ opacity: 0, transform: "translateY(-40px)" }, { opacity: 1, transform: "none" }], { duration: reduce ? 1 : 420, delay: reduce ? 0 : 120, easing: EASE, fill: "backwards" });
+          } else if (b) {
+            s.animate([{ transform: `translate(${b.left - a.left}px,${b.bottom - a.bottom}px)` }, { transform: "none" }], { duration: reduce ? 1 : 380, easing: EASE });
+          }
+        });
+      }, reduce ? 0 : 140);
+      later(() => {
+        disp.innerHTML = data[k].cov;
+        fl.remove();
+        busy = false;
+      }, T + 10);
+    };
+    const step = (d: number) => {
+      const i = order.indexOf(cur);
+      go(order[(i + d + order.length) % order.length]);
+    };
+    const onClick = (e: MouseEvent) => {
+      const t = e.target as HTMLElement;
+      const sw = t.closest<HTMLElement>(".sw");
+      if (sw && row.contains(sw)) {
+        go(sw.dataset.k || "");
+        return;
+      }
+      if (t.closest(".arw.l")) step(-1);
+      else if (t.closest(".arw.r")) step(1);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      const sw = t.closest<HTMLElement>(".sw");
+      if (sw && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        go(sw.dataset.k || "");
+        return;
+      }
+      if (e.key === "ArrowLeft") step(-1);
+      if (e.key === "ArrowRight") step(1);
+    };
+    hero.addEventListener("click", onClick);
+    hero.addEventListener("keydown", onKey);
+    return () => {
+      hero.removeEventListener("click", onClick);
+      hero.removeEventListener("keydown", onKey);
+      timers.forEach((t) => window.clearTimeout(t));
+      hero.closest(".hw-h3")?.querySelectorAll(".hw-h3-flyer").forEach((n) => n.remove());
+    };
+  }, [model, initial]);
+
+  if (!initial) return null;
+  return (
+    <section
+      ref={ref}
+      className="hero hx h3"
+      aria-label="Continue reading"
+      aria-roledescription="carousel"
+      dangerouslySetInnerHTML={{ __html: initial }}
+    />
+  );
+}

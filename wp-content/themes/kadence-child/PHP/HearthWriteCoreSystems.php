@@ -56,6 +56,8 @@ foreach ([
     'HearthWriteHomepageReact.php',
     'HearthWriteHomeContentR14.php',
     'HearthWriteHomeO3.php',
+    'HearthWriteSpines.php',
+    'HearthWriteHomeH3.php',
     'HearthWriteHomeSpine.php',
     'HearthWriteStoryArt.php',
 ] as $basename) {

@@ -186,6 +186,10 @@ if (!function_exists('hw_home_build_public_payload')) {
         if (function_exists('hw_home_r14_apply_homepage_exclusions')) {
             $payload = hw_home_r14_apply_homepage_exclusions($payload);
         }
+        // H3 home (2026-11-18): hero set, genre stacks, Author Collections, spines.
+        if (function_exists('hw_home_h3_extend_payload')) {
+            $payload = hw_home_h3_extend_payload($payload);
+        }
         return $payload;
     }
 }
