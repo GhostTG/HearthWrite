@@ -185,13 +185,16 @@ function Book({ card, w, cls = "", img = false, h }: { card: CardDTO & { cloth?:
         <CoverFace s={card} w={w} />
       </a>
       <div className="ov">
-        {genre ? <span className="g">{decode(genre)}</span> : null}
-        {blurb ? <p>{blurb}</p> : null}
-        <div className="bt">
-          <button type="button" className="vm" onClick={(e) => openPreview(card, e.currentTarget)}>
-            View more<span className="hw-h3-sr">{` about ${title}`}</span>
-          </button>
-          {card.id > 0 ? <RoomFollowButton storyId={card.id} title={title} boot={boot} className="fo" variant="icon" /> : null}
+        {/* .ov is a size container: small covers get a smaller layout instead of clipping */}
+        <div className="ovi">
+          {genre ? <span className="g">{decode(genre)}</span> : null}
+          {blurb ? <p>{blurb}</p> : null}
+          <div className="bt">
+            <button type="button" className="vm" onClick={(e) => openPreview(card, e.currentTarget)}>
+              <span className="vw">View </span>more<span className="hw-h3-sr">{` about ${title}`}</span>
+            </button>
+            {card.id > 0 ? <RoomFollowButton storyId={card.id} title={title} boot={boot} className="fo" variant="icon" /> : null}
+          </div>
         </div>
       </div>
     </>
@@ -404,16 +407,22 @@ function MostBoosted({ items }: { items: MostBoostedItemDTO[] }) {
         <div className="mb">
           {rows.map((r, i) => {
             const v = Math.max(0, Number(r.embers) || 0);
-            const w = 80 + (max > 0 ? (20 * v) / max : 0);
-            const sp = i === 0 ? h3.stories[String(r.story.id)]?.spine : null;
+            // Bar length is proportional to real boosts (boosts / max); 0 boosts is a thin stub.
+            const pct = max > 0 ? (100 * v) / max : 0;
+            const inBar = pct >= 60;
+            const sp = i === 0 && v > 0 ? h3.stories[String(r.story.id)]?.spine : null;
             const [bg, fg] = FLATC[i % FLATC.length];
-            const style: CSSProperties = { width: `${w.toFixed(0)}%`, backgroundColor: bg, color: fg };
+            const style: CSSProperties = { width: v > 0 ? `max(${pct.toFixed(1)}%, 18px)` : "6px", backgroundColor: bg, color: fg };
             if (sp) Object.assign(style, { backgroundImage: `url("${sp.flat}")`, backgroundSize: "100% 100%" });
+            const tStyle: CSSProperties = inBar ? { left: "24px", color: fg } : { left: v > 0 ? `calc(max(${pct.toFixed(1)}%, 18px) + 12px)` : "18px" };
             return (
               <a className="mbr" key={r.story.id} href={r.story.url}>
                 <span className={`mbn${i === 0 ? " top" : ""}`}>{i + 1}</span>
-                <div className={`flat${i === 0 ? " top" : ""}${sp ? " cvf" : ""}`} style={style}>
-                  <span className="t">{decode(r.story.title)}</span>
+                <div className="mbt">
+                  <div className={`flat${i === 0 && v > 0 ? " top" : ""}${sp ? " cvf" : ""}${v > 0 ? "" : " stub"}`} style={style} aria-hidden="true" />
+                  <span className={`mtl${inBar ? " in" : ""}${inBar && sp ? " cvf" : ""}`} style={tStyle}>
+                    {decode(r.story.title)}
+                  </span>
                 </div>
                 <span className={`mbv${i === 0 ? " top" : ""}`}>
                   <b>{v.toLocaleString("en-US")}</b>
@@ -560,28 +569,119 @@ function QuickReads({ items }: { items: CardDTO[] }) {
   );
 }
 
+/* ---------------- shelf spines (Story shelf + Author Collections share this) ---------------- */
+
+const SHELF_OPEN = "hw-h3-shelf-open";
+
+/** One open book per shelf; opening a book on another shelf closes this one. Escape / outside click close. */
+function useShelfOpen(key: string) {
+  const [openId, setRaw] = useState(0);
+  const setOpenId = useCallback(
+    (id: number) => {
+      setRaw(id);
+      if (id) window.dispatchEvent(new CustomEvent(SHELF_OPEN, { detail: key }));
+    },
+    [key],
+  );
+  useEffect(() => {
+    const other = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== key) setRaw(0);
+    };
+    window.addEventListener(SHELF_OPEN, other);
+    return () => window.removeEventListener(SHELF_OPEN, other);
+  }, [key]);
+  useEffect(() => {
+    if (!openId) return;
+    const onDoc = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest(".ssi.open")) setRaw(0);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setRaw(0);
+    };
+    document.addEventListener("click", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [openId]);
+  return [openId, setOpenId] as const;
+}
+
+/** Spine that turns to its real cover on the first click; the second click (on the cover) opens the story. */
+function ShelfSpine({ s, w, h, cw, isOpen, rib, onOpen, onClose }: { s: H3Story; w: number; h: number; cw: number; isOpen: boolean; rib: boolean; onOpen: () => void; onClose: () => void }) {
+  const title = decode(s.title);
+  return (
+    <div
+      className={`ssi${isOpen ? " open" : ""}`}
+      style={{ ["--w" as string]: `${w}px`, ["--h" as string]: `${h}px`, ["--cw" as string]: `${cw}px` }}
+      role="button"
+      tabIndex={0}
+      aria-expanded={isOpen}
+      aria-label={title}
+      onClick={(e) => {
+        if (isOpen && (e.target as HTMLElement).closest(".cvf")) return; // second click follows the link
+        e.preventDefault();
+        e.stopPropagation();
+        onOpen();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          onClose();
+          (e.currentTarget as HTMLElement).focus();
+          return;
+        }
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          if (isOpen) window.location.href = s.url;
+          else onOpen();
+        }
+      }}
+    >
+      <div className="turn">
+        <div className="spf">
+          <Spine s={s} w={w} h={h} rib={rib} />
+        </div>
+        <a className="cvf" href={s.url} tabIndex={isOpen ? 0 : -1} aria-label={`Open ${title}`}>
+          {isRealCover(s.cover) ? (
+            <img src={s.cover} alt="" loading="lazy" decoding="async" />
+          ) : (
+            <div className="cov" style={{ height: "100%" }}>
+              <CoverFace s={s} w={cw} />
+            </div>
+          )}
+          {rib ? <span className="drib" /> : null}
+        </a>
+      </div>
+    </div>
+  );
+}
+
 /* ---------------- Author Collections ---------------- */
 
 function AuthorCollections() {
-  const { h3, width, narrow } = useH3();
+  const { h3, width, narrow, opened } = useH3();
+  const [openId, setOpenId] = useShelfOpen("authors");
+  const rowRef = useRef<HTMLDivElement | null>(null);
   const sets = h3.authors
     .map((a) => ({ a, stories: a.ids.map((id) => h3.stories[String(id)]).filter(Boolean) as H3Story[] }))
     .filter((x) => x.stories.length >= 2);
-  // Fit whole sets (face 138 + up to 4 spines) with at least 32px between them.
+  // Fit whole sets (face 138 + up to 4 spines) with at least 24px (or 16px with 38px spines) between them.
   const laid = sets.map(({ a, stories }) => {
     const r = rng(a.author_id * 13 + 8);
     const rest = stories.slice(1, 5).map((s) => ({ s, w: [38, 40, 42, 44][randInt(r, 0, 3)], h: randInt(r, 196, 214) }));
-    const w = 143 + rest.reduce((t, x) => t + x.w + 3, 0);
-    return { a, face: stories[0], rest, w: Math.max(w, 200) };
+    return { a, face: stories[0], rest };
   });
+  const setW = (x: { rest: { w: number }[] }) => 143 + x.rest.reduce((t, y) => t + y.w + 3, 0);
+  const avail = Math.max(0, width - 44);
   let n = laid.length;
   let tight = false;
   if (!narrow) {
     n = Math.min(5, laid.length);
-    const need = (k: number, gap: number, wOf: (x: (typeof laid)[number]) => number) => 44 + laid.slice(0, k).reduce((t, x) => t + wOf(x), 0) + (k - 1) * gap;
-    const tightW = (x: (typeof laid)[number]) => Math.max(200, 143 + x.rest.length * 41);
-    while (n > 1 && need(n, 24, (x) => x.w) > width) {
-      if (!tight && need(n, 16, tightW) <= width) {
+    const need = (k: number, gap: number, wOf: (x: (typeof laid)[number]) => number) => laid.slice(0, k).reduce((t, x) => t + wOf(x), 0) + (k - 1) * gap;
+    const tightW = (x: (typeof laid)[number]) => 143 + x.rest.length * 41;
+    while (n > 1 && need(n, 24, setW) > avail) {
+      if (!tight && need(n, 16, tightW) <= avail) {
         tight = true;
         break;
       }
@@ -589,37 +689,79 @@ function AuthorCollections() {
     }
   }
   const shown = laid.slice(0, n).map((x) => (tight ? { ...x, rest: x.rest.map((r) => ({ ...r, w: 38 })) } : x));
+
+  // Same open behaviour as the Story shelf. The opened cover widens its set; the gaps give way first
+  // (down to 12px), then the whole row shifts left so nothing runs past the right edge.
+  let gap = 0;
+  let shift = 0;
+  if (!narrow && shown.length) {
+    const total = shown.reduce((t, x) => t + setW(x), 0);
+    const k = Math.max(1, shown.length - 1);
+    gap = shown.length > 1 ? Math.max(16, (avail - total) / k) : 0;
+    if (openId) {
+      let left = 0;
+      let extra = 0;
+      let openLeft = 0;
+      shown.forEach((x) => {
+        let inner = 143;
+        for (const y of x.rest) {
+          if (y.s.id === openId) {
+            extra = Math.round(y.h / 1.5) - y.w;
+            openLeft = left + inner;
+          }
+          inner += y.w + 3;
+        }
+        left += setW(x);
+      });
+      if (extra > 0) {
+        gap = shown.length > 1 ? Math.max(12, Math.min(gap, (avail - total - extra) / k)) : 0;
+        const totalOpen = total + extra + gap * (shown.length - 1);
+        if (totalOpen > avail) {
+          // openLeft counted without gaps; add the gaps before the open set.
+          const before = shown.findIndex((x) => x.rest.some((y) => y.s.id === openId));
+          shift = Math.max(avail - totalOpen, -(openLeft + before * gap));
+        }
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (!openId || !narrow) return;
+    rowRef.current?.querySelector<HTMLElement>(".ssi.open")?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [openId, narrow]);
+
   if (!shown.length) return null;
+  const rowStyle: CSSProperties | undefined = narrow ? undefined : { gap: `${gap.toFixed(1)}px`, transform: shift ? `translateX(${shift.toFixed(1)}px)` : undefined };
   return (
     <section className="sec d2" aria-label="Author Collections">
       <Sh title="Author Collections">
         <Lnk href={exploreUrl()} />
       </Sh>
       <div className="shelf">
-        <div className="arow">
-          {shown.map(({ a, face, rest }) => (
-            <div className="aset" key={a.author_id}>
-              <div className="abooks">
-                <Book card={{ ...cardFromStory(face), cloth: face.cloth }} w={138} h={207} img />
-                {rest.map(({ s, w, h }) => (
-                  <a className="asw" key={s.id} href={s.url} aria-label={decode(s.title)}>
-                    <Spine s={s} w={w} h={h} rib={false} />
-                  </a>
-                ))}
-              </div>
-              <div className="acap">
-                <div className="nm">
-                  <a href={a.url}>{decode(a.name)}</a>
+        <div className="aclip">
+          <div className="arow" ref={rowRef} style={rowStyle}>
+            {shown.map(({ a, face, rest }) => (
+              <div className="aset" key={a.author_id}>
+                <div className="abooks">
+                  <Book card={{ ...cardFromStory(face), cloth: face.cloth }} w={138} h={207} img />
+                  {rest.map(({ s, w, h }) => (
+                    <ShelfSpine key={s.id} s={s} w={w} h={h} cw={Math.round(h / 1.5)} isOpen={openId === s.id} rib={opened.has(s.id)} onOpen={() => setOpenId(s.id)} onClose={() => setOpenId(0)} />
+                  ))}
                 </div>
-                <div className="rw2">
-                  <span className="r">
-                    {countLine(a.stories, "story", "stories")} · {countLine(a.reads, "read")}
-                  </span>
-                  <FollowPill uid={a.author_id} name={decode(a.name)} />
+                <div className="acap">
+                  <div className="nm">
+                    <a href={a.url}>{decode(a.name)}</a>
+                  </div>
+                  <div className="rw2">
+                    <span className="r">
+                      {countLine(a.stories, "story", "stories")} · {countLine(a.reads, "read")}
+                    </span>
+                    <FollowPill uid={a.author_id} name={decode(a.name)} />
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
         <Plank l={0.6} lx="30%" />
       </div>
@@ -634,7 +776,7 @@ type SortMode = "date" | "readers" | "genre";
 function StoryShelf() {
   const { h3, opened, narrow } = useH3();
   const [sort, setSort] = useState<SortMode>("date");
-  const [openId, setOpenId] = useState(0);
+  const [openId, setOpenId] = useShelfOpen("story");
   const clipRef = useRef<HTMLDivElement | null>(null);
   const [clipW, setClipW] = useState(0);
 
@@ -697,22 +839,6 @@ function StoryShelf() {
   }
 
   useEffect(() => {
-    if (!openId) return;
-    const onDoc = (e: MouseEvent) => {
-      if (!(e.target as HTMLElement).closest(".ssi.open")) setOpenId(0);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenId(0);
-    };
-    document.addEventListener("click", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("click", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [openId]);
-
-  useEffect(() => {
     if (!openId || !narrow) return;
     clipRef.current?.querySelector<HTMLElement>(".ssi.open")?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
   }, [openId, narrow]);
@@ -750,56 +876,9 @@ function StoryShelf() {
       <div className="shelf ssh">
         <div className="ssclip" ref={clipRef}>
           <div className="ssrow" style={{ transform: shift ? `translateX(${shift}px)` : undefined }}>
-            {items.map(({ s, w, h, cw }) => {
-              const isOpen = openId === s.id;
-              const title = decode(s.title);
-              const rib = opened.has(s.id);
-              return (
-                <div
-                  key={s.id}
-                  className={`ssi${isOpen ? " open" : ""}`}
-                  style={{ ["--w" as string]: `${w}px`, ["--h" as string]: `${h}px`, ["--cw" as string]: `${cw}px` }}
-                  role="button"
-                  tabIndex={0}
-                  aria-expanded={isOpen}
-                  aria-label={title}
-                  onClick={(e) => {
-                    if (isOpen && (e.target as HTMLElement).closest(".cvf")) return; // second click follows the link
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setOpenId(s.id);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      setOpenId(0);
-                      (e.currentTarget as HTMLElement).focus();
-                      return;
-                    }
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      if (isOpen) window.location.href = s.url;
-                      else setOpenId(s.id);
-                    }
-                  }}
-                >
-                  <div className="turn">
-                    <div className="spf">
-                      <Spine s={s} w={w} h={h} rib={rib} />
-                    </div>
-                    <a className="cvf" href={s.url} tabIndex={isOpen ? 0 : -1} aria-label={`Open ${title}`}>
-                      {isRealCover(s.cover) ? (
-                        <img src={s.cover} alt="" loading="lazy" decoding="async" />
-                      ) : (
-                        <div className="cov" style={{ height: "100%" }}>
-                          <CoverFace s={s} w={cw} />
-                        </div>
-                      )}
-                      {rib ? <span className="drib" /> : null}
-                    </a>
-                  </div>
-                </div>
-              );
-            })}
+            {items.map(({ s, w, h, cw }) => (
+              <ShelfSpine key={s.id} s={s} w={w} h={h} cw={cw} isOpen={openId === s.id} rib={opened.has(s.id)} onOpen={() => setOpenId(s.id)} onClose={() => setOpenId(0)} />
+            ))}
           </div>
         </div>
         <Plank l={0.42} lx="50%" />
@@ -833,10 +912,14 @@ function Footer() {
 
 /* ---------------- page ---------------- */
 
+/** Space left under the New this week captions at the fold, in screen px. */
+const FOLD_GAP = 20;
+
 export function HomeH3({ payload }: Props) {
   const h3 = payload.h3;
   const boot = useMemo(() => getWpBootstrap(), []);
   const wRef = useRef<HTMLDivElement | null>(null);
+  const pageRef = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(1296);
   const [narrow, setNarrow] = useState(() => window.matchMedia("(max-width: 767px)").matches);
   const [preview, setPreview] = useState<{ item: ExploreItem; opener: HTMLButtonElement | null } | null>(null);
@@ -853,6 +936,48 @@ export function HomeH3({ payload }: Props) {
     const ro = new ResizeObserver(read);
     ro.observe(el);
     return () => ro.disconnect();
+  }, []);
+
+  // "Moved closer": on desktop the page is zoomed so the hero + New this week fill the first screen
+  // (the New this week captions end just above the fold; the trio starts below it). Never below 1,
+  // never so far that the layout width drops under 1240px.
+  useLayoutEffect(() => {
+    const page = pageRef.current;
+    if (!page) return;
+    let raf = 0;
+    const fit = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (vw < 1181) {
+        page.style.removeProperty("zoom");
+        return;
+      }
+      const nw = page.querySelector<HTMLElement>('section[aria-label="New this week"]');
+      if (!nw) return;
+      const box = page.getBoundingClientRect();
+      const cur = box.width / (page.offsetWidth || 1) || 1;
+      const top = box.top + window.scrollY;
+      const bottom = (nw.getBoundingClientRect().bottom - box.top) / cur;
+      if (bottom <= 0) return;
+      const z = Math.max(1, Math.min((vh - top - FOLD_GAP) / bottom, vw / 1240, 1.8));
+      const next = z.toFixed(3);
+      if (page.style.zoom !== next) {
+        page.style.zoom = next;
+        // The new layout width can re-wrap captions; settle once more on the next frame.
+        raf = requestAnimationFrame(fit);
+      }
+    };
+    const onResize = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(fit);
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+    window.addEventListener("resize", onResize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", onResize);
+    };
   }, []);
 
   // Sticky header: transparent over the hero, --head 88% + blur + hairline once scrolled.
@@ -926,7 +1051,7 @@ export function HomeH3({ payload }: Props) {
         <div className="wallglow" aria-hidden="true" />
         <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
         <ThemeDots />
-        <div className="page">
+        <div className="page" ref={pageRef}>
           <HeroH3 stories={heroStories} meta={h3.hero_meta} ritual={payload.reading_ritual} />
           <div className="W" ref={wRef}>
             <NewThisWeek items={cloth(payload.new_this_week)} prompt={payload.prompt} />
