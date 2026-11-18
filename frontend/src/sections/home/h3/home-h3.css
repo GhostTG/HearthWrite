@@ -411,7 +411,7 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .shc { display: flex; gap: 14px; align-items: center; }
 .hw-h3 .trio .shc { gap: 12px; }
 .hw-h3 .seg button { all: unset; box-sizing: border-box; cursor: pointer; height: 28px; padding: 0 13px; border-radius: 999px; display: flex; align-items: center; font: 600 12px/1 var(--h3-ui); color: var(--h3-muted); }
-.hw-h3 .seg button.on { color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--h3-accent) 88%, #fff), var(--h3-accent)); box-shadow: 0 4px 10px -6px var(--h3-shade); }
+.hw-h3 .seg button.on { color: var(--h3-text); background: color-mix(in srgb, var(--h3-text) 10%, transparent); }
 .hw-h3 .none { font: italic 400 14px/1.4 var(--h3-acc); color: var(--h3-muted); padding: 8px 0; }
 .hw-h3 a.mbr, .hw-h3 a.lr { color: inherit; }
 .hw-h3 .rw a.nm { display: block; }
