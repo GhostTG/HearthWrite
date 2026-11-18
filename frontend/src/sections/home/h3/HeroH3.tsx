@@ -4,7 +4,7 @@
  * the per-story info / cover / spine markup is prepared up front (as window.H3 was)
  * and swapped imperatively with the spine→cover flyer morph and a FLIP row reflow.
  */
-import { useEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import type { ReadingRitualDTO } from "../../../types/home";
 import { decode, esc, isRealCover, randInt, rng, spineHtml, tidyCaps, type H3HeroMeta, type H3Story } from "./h3data";
 import { ICON, plankHtml } from "./markup";
@@ -106,11 +106,13 @@ export function HeroH3({ stories, meta, ritual }: Props) {
     );
   }, [model, ritual]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const hero = ref.current;
     if (!hero) return;
     const { order, data } = model;
     if (!order.length) return;
+    // The hero DOM is owned here, not by React, so the animation code never holds stale nodes.
+    hero.innerHTML = initial;
     const row = hero.querySelector<HTMLElement>(".srow");
     const disp = hero.querySelector<HTMLElement>(".disp");
     const ib = hero.querySelector<HTMLElement>(".ibx");
@@ -272,7 +274,6 @@ export function HeroH3({ stories, meta, ritual }: Props) {
       className="hero hx h3"
       aria-label="Continue reading"
       aria-roledescription="carousel"
-      dangerouslySetInnerHTML={{ __html: initial }}
     />
   );
 }
