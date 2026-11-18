@@ -3610,3 +3610,23 @@ html body.single-chapter.hw-global-nav-active:has(.hw-chapter-reader.hw-reader-t
 @media (prefers-reduced-motion: reduce) {
   .hw-reader-discussion .hw-discussion-chevron { transition: none; }
 }
+/* Reader bars hide while scrolling down and return on scroll up (desktop).
+   HearthWriteGlobalNav.js toggles body.hw-nav-tucked with the site nav, so the
+   nav and the reader's progress bar always move together. The bar docks under
+   the nav (not behind it) and slides out with it. Phone keeps its own chrome. */
+@media (min-width: 721px) {
+  body.single-chapter .hw-chapter-progress-chrome.hw-reader-progress-sticky {
+    transition: transform 220ms ease, opacity 220ms ease;
+  }
+  html:not([data-hw-room="1"]) body.single-chapter .hw-chapter-progress-chrome.hw-reader-progress-sticky {
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 68px));
+  }
+  body.single-chapter.hw-nav-tucked:not(.hw-distraction-free) .hw-chapter-progress-chrome.hw-reader-progress-sticky {
+    transform: translateY(calc(-100% - var(--hw-global-nav-top, 0px) - var(--hw-global-nav-h, 68px) - 16px));
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (min-width: 721px) and (prefers-reduced-motion: reduce) {
+  body.single-chapter .hw-chapter-progress-chrome.hw-reader-progress-sticky { transition: none; }
+}

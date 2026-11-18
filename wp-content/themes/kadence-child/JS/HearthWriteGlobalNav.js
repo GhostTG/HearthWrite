@@ -58,7 +58,7 @@
     (function setupNavAutoHide() {
       var header = root.closest(".hw-site-header") || root;
       var body = document.body;
-      if (!header || !body || body.classList.contains("single-chapter")) return;
+      if (!header || !body) return;
       var OPEN = /\bhw-nav-(menu|search|account|notif)-open\b/;
       var STEP = 6;
       var lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
@@ -67,12 +67,22 @@
         var active = document.activeElement;
         return OPEN.test(body.className) || (active && active !== body && header.contains(active) && active.matches(":focus-visible"));
       }
+      /* The phone reader keeps its own fixed chrome (#121); the desktop reader hides this bar with its own. */
+      function phoneReader() {
+        return body.classList.contains("single-chapter") && !!window.matchMedia && window.matchMedia("(max-width: 720px)").matches;
+      }
       function update() {
         raf = 0;
         var y = Math.max(0, window.scrollY || window.pageYOffset || 0);
         var delta = y - lastY;
         var h = header.offsetHeight || 64;
         header.style.setProperty("--hw-nav-tuck", h + 12 + "px");
+        if (phoneReader()) {
+          header.classList.remove("is-nav-floating", "is-nav-tucked", "is-nav-armed");
+          lastY = y;
+          syncBody();
+          return;
+        }
         if (y <= h) {
           header.classList.remove("is-nav-floating", "is-nav-tucked", "is-nav-armed");
           lastY = y;
