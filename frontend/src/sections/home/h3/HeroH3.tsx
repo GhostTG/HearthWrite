@@ -128,6 +128,22 @@ export function HeroH3({ stories, meta, ritual }: Props) {
       return t.content.firstElementChild as HTMLElement;
     };
     const rowKeys = (k: string) => order.filter((x) => x !== k);
+    // Tablet widths: drop spines (never the leaning last one) until the row fits, so no book is cut.
+    const phone = window.matchMedia("(max-width: 767px)");
+    const fit = () => {
+      const sws = Array.from(row.querySelectorAll<HTMLElement>(".sw"));
+      sws.forEach((x) => x.classList.remove("hid"));
+      if (phone.matches) return;
+      const stage = hero.querySelector<HTMLElement>(".hstage");
+      if (!stage) return;
+      const lim = stage.getBoundingClientRect().right - 24;
+      for (let i = sws.length - 2; i >= 0 && row.getBoundingClientRect().right > lim; i -= 1) sws[i].classList.add("hid");
+    };
+    fit();
+    const onResize = () => {
+      if (!busy) fit();
+    };
+    window.addEventListener("resize", onResize);
     const rects = () => {
       const m: Record<string, DOMRect> = {};
       row.querySelectorAll<HTMLElement>(".sw").forEach((s) => {
@@ -158,7 +174,8 @@ export function HeroH3({ stories, meta, ritual }: Props) {
       busy = true;
       const prev = cur;
       cur = k;
-      const from = sp.getBoundingClientRect();
+      const vis = Array.from(row.querySelectorAll<HTMLElement>(".sw:not(.hid)"));
+      const from = (sp.classList.contains("hid") ? vis[vis.length - 2] || vis[0] || sp : sp).getBoundingClientRect();
       const to = oldCov.getBoundingClientRect();
       const before = rects();
       // 1) flyer: the spine lifts out, turns face-out and travels to the display
@@ -190,12 +207,13 @@ export function HeroH3({ stories, meta, ritual }: Props) {
       // 3) rebuild the row in canonical order and FLIP the spines into place
       later(() => {
         row.innerHTML = rowKeys(k).map((x) => data[x].sp).join("");
-        row.querySelectorAll<HTMLElement>(".sw").forEach((s) => {
+        fit();
+        row.querySelectorAll<HTMLElement>(".sw:not(.hid)").forEach((s) => {
           const b = before[s.dataset.k || ""];
           const a = s.getBoundingClientRect();
           if (s.dataset.k === prev) {
             s.animate([{ opacity: 0, transform: "translateY(-40px)" }, { opacity: 1, transform: "none" }], { duration: reduce ? 1 : 420, delay: reduce ? 0 : 120, easing: EASE, fill: "backwards" });
-          } else if (b) {
+          } else if (b && b.width) {
             s.animate([{ transform: `translate(${b.left - a.left}px,${b.bottom - a.bottom}px)` }, { transform: "none" }], { duration: reduce ? 1 : 380, easing: EASE });
           }
         });
@@ -236,6 +254,7 @@ export function HeroH3({ stories, meta, ritual }: Props) {
     return () => {
       hero.removeEventListener("click", onClick);
       hero.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
       timers.forEach((t) => window.clearTimeout(t));
       hero.closest(".hw-h3")?.querySelectorAll(".hw-h3-flyer").forEach((n) => n.remove());
     };

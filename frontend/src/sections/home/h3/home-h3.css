@@ -480,3 +480,7 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
   .hw-h3-themes button { width: 20px; height: 20px; }
   .hw-h3-themes button b { width: 10px; height: 10px; }
 }
+.hw-h3 .srow .sw.hid { display: none; }
+@media (max-width: 767px) {
+  .hw-h3 .foot nav { display: flex; flex-direction: row; flex-wrap: wrap; }
+}
