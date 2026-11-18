@@ -1,0 +1,110 @@
+/* ============================================================
+   Reader palettes as page tokens (--hw-rp-*)  ·  H3 home, 2026-11-18
+   ------------------------------------------------------------
+   The four themes of the custom chapter reader (Dark, Ember, Light /
+   Ember Day, Sepia), as one reusable token set. Values are the reader's
+   own: the base pack colours from HearthWriteRoomTokens.css and the same
+   color-mix formulas as HearthWriteRoomReader.css (ember / sepia mixes,
+   muted / faint / ghost / acct / shade / sheet), so if the reader changes,
+   change it here too. The non-reader roles at the bottom (cards, header,
+   shelf wood) come from the approved H3 brief §2.
+
+   Activated by html[data-hw-palette="dark|ember|light|sepia"]. Only the
+   homepage sets that attribute in this pass (sitewide P1–P4 waits for
+   Tre's go-ahead), so nothing else on the site changes.
+============================================================ */
+
+/* Base pack (reader "ember" pack: night + day). */
+html[data-hw-palette] {
+  --hw-rp-pg-bg: #1f140f;
+  --hw-rp-pg-text: #fff4e8;
+  --hw-rp-pg-accent: #b85c3a;
+  --hw-rp-pg-tint: #c9724f;
+  color-scheme: dark;
+}
+html[data-hw-palette="light"],
+html[data-hw-palette="sepia"] {
+  --hw-rp-pg-bg: #f6f0e2;
+  --hw-rp-pg-text: #1a2a2b;
+  --hw-rp-pg-accent: #8f4027;
+  --hw-rp-pg-tint: #ffcf7a;
+  color-scheme: light;
+}
+
+/* Reader roles: the same formulas as --hw-rr-* in HearthWriteRoomReader.css. */
+html[data-hw-palette] {
+  --hw-rp-bg: var(--hw-rp-pg-bg);
+  --hw-rp-text: var(--hw-rp-pg-text);
+  --hw-rp-accent: var(--hw-rp-pg-accent);
+  --hw-rp-glow-c: var(--hw-rp-pg-tint);
+  --hw-rp-glow-a: 30%;
+}
+html[data-hw-palette="ember"] {
+  --hw-rp-bg: color-mix(in srgb, var(--hw-rp-pg-bg) 84%, var(--hw-rp-pg-accent));
+  --hw-rp-text: color-mix(in srgb, var(--hw-rp-pg-text) 90%, var(--hw-rp-pg-tint));
+  --hw-rp-glow-c: var(--hw-rp-pg-accent);
+  --hw-rp-glow-a: 34%;
+}
+html[data-hw-palette="light"] {
+  /* Reader day top glow uses 16% of the tint. */
+  --hw-rp-glow-a: 16%;
+}
+html[data-hw-palette="sepia"] {
+  --hw-rp-bg: color-mix(in srgb, var(--hw-rp-pg-bg) 80%, var(--hw-rp-pg-tint));
+  --hw-rp-text: color-mix(in srgb, var(--hw-rp-pg-text) 68%, var(--hw-rp-pg-accent));
+  --hw-rp-accent: color-mix(in srgb, var(--hw-rp-pg-accent) 86%, var(--hw-rp-pg-text));
+  --hw-rp-glow-c: var(--hw-rp-pg-tint);
+  --hw-rp-glow-a: 22%;
+}
+html[data-hw-palette] {
+  --hw-rp-muted: color-mix(in srgb, var(--hw-rp-text) 74%, var(--hw-rp-bg));
+  --hw-rp-faint: color-mix(in srgb, var(--hw-rp-text) 62%, var(--hw-rp-bg));
+  --hw-rp-ghost: color-mix(in srgb, var(--hw-rp-text) 30%, var(--hw-rp-bg));
+  --hw-rp-acct: color-mix(in srgb, var(--hw-rp-accent) 70%, var(--hw-rp-text));
+  --hw-rp-shade: color-mix(in srgb, var(--hw-rp-bg) 40%, black);
+  --hw-rp-sheet: color-mix(in srgb, var(--hw-rp-bg) 94%, var(--hw-rp-text));
+  /* Primary button: the reader's accent fill, lifted 12% toward white at the top. */
+  --hw-rp-b1: color-mix(in srgb, var(--hw-rp-accent) 88%, #fff);
+  --hw-rp-b2: var(--hw-rp-accent);
+  --hw-rp-on-accent: #fff;
+  --hw-rp-ui: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  --hw-rp-display: "Cormorant Garamond", Lora, Georgia, serif;
+  --hw-rp-serif: Lora, Georgia, serif;
+  --hw-rp-ease: cubic-bezier(.2, .7, .2, 1);
+}
+html[data-hw-palette="light"],
+html[data-hw-palette="sepia"] {
+  /* Day: small labels need 4.5:1 on paper (reader rule). */
+  --hw-rp-faint: color-mix(in srgb, var(--hw-rp-text) 70%, var(--hw-rp-bg));
+  --hw-rp-shade: color-mix(in srgb, var(--hw-rp-text) 30%, transparent);
+}
+html[data-hw-palette="sepia"] {
+  --hw-rp-muted: color-mix(in srgb, var(--hw-rp-text) 86%, var(--hw-rp-bg));
+  --hw-rp-faint: color-mix(in srgb, var(--hw-rp-text) 82%, var(--hw-rp-bg));
+}
+
+/* Non-reader roles (H3 brief §2): cards, sticky header, shelf wood, contact shadow. */
+html[data-hw-palette="dark"] {
+  --hw-rp-card1: #2a1e18; --hw-rp-card2: #241913; --hw-rp-head: #1a110d;
+  --hw-rp-w1: #5c3824; --hw-rp-w2: #3a2216; --hw-rp-w3: #24140c; --hw-rp-wtop: #5e3c28;
+  --hw-rp-wlit: 255, 176, 110; --hw-rp-wall-sh: 0, 0, 0; --hw-rp-lipA: .55;
+  --hw-rp-wsh: 0, 0, 0; --hw-rp-wshA: .55;
+}
+html[data-hw-palette="ember"] {
+  --hw-rp-card1: #43291e; --hw-rp-card2: #3c241a; --hw-rp-head: #2c190f;
+  --hw-rp-w1: #6a3e26; --hw-rp-w2: #4a2a19; --hw-rp-w3: #2c180e; --hw-rp-wtop: #7a4e35;
+  --hw-rp-wlit: 255, 170, 105; --hw-rp-wall-sh: 10, 4, 2; --hw-rp-lipA: .55;
+  --hw-rp-wsh: 10, 4, 2; --hw-rp-wshA: .55;
+}
+html[data-hw-palette="light"] {
+  --hw-rp-card1: #fbf8f0; --hw-rp-card2: #f8f3e8; --hw-rp-head: #efe6d3;
+  --hw-rp-w1: #c9a377; --hw-rp-w2: #a77d55; --hw-rp-w3: #80593a; --hw-rp-wtop: #d6b38a;
+  --hw-rp-wlit: 255, 214, 150; --hw-rp-wall-sh: 60, 40, 25; --hw-rp-lipA: .35;
+  --hw-rp-wsh: 70, 45, 20; --hw-rp-wshA: .30;
+}
+html[data-hw-palette="sepia"] {
+  --hw-rp-card1: #fcf3e0; --hw-rp-card2: #f9ecd4; --hw-rp-head: #f0dcba;
+  --hw-rp-w1: #c49b6c; --hw-rp-w2: #a2774c; --hw-rp-w3: #7a5434; --hw-rp-wtop: #d1ab7d;
+  --hw-rp-wlit: 255, 206, 140; --hw-rp-wall-sh: 70, 45, 25; --hw-rp-lipA: .35;
+  --hw-rp-wsh: 90, 55, 25; --hw-rp-wshA: .30;
+}
