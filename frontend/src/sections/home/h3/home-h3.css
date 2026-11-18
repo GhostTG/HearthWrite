@@ -51,6 +51,7 @@ html.hw-h3-home[data-hw-palette] body.hw-homepage-react-shell {
   color: var(--h3-text);
 }
 html.hw-h3-home[data-hw-palette] body.hw-homepage-react-shell {
+  padding-top: 0 !important; /* the hero sits under the transparent nav, as designed */
   --hw-chrome-canvas: var(--h3-bg);
   --hw-nav-text: var(--h3-text);
   --hw-nav-text-soft: var(--h3-muted);
