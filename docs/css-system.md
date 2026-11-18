@@ -172,7 +172,22 @@ Do **not** wash cards/panels/text into the accent hue. Accents light CTAs, selec
 
 - Near-black **`#050201`** base; header blends with **linear-gradient** into transparent; progress bars use **multi-stop linear** gold/orange fills.
 
-**Principle:** Gradients are **stacked, low-contrast steps**—never one harsh band from `#000` to `#fff`.
+**Principle:** Gradients are **stacked, low-contrast steps**—never one harsh band from `#000` to `#fff`. On the chapter reader, the H3 homepage, and the Explore shelf wall, gradients and glows are part of the paint (reader glow tokens, H3 `.wallglow` / `.grain`, Explore `.hw-e7-glow`). Do not strip them from those surfaces.
+
+---
+
+## Reader palettes (Home and Explore)
+
+[`CSS/HearthWriteReaderPalettes.css`](../wp-content/themes/kadence-child/CSS/HearthWriteReaderPalettes.css) defines `--hw-rp-*` for four themes, activated by `html[data-hw-palette]`:
+
+| Palette | Scheme | Notes |
+|---------|--------|--------|
+| `dark` | dark | Default when the reader has no saved theme |
+| `ember` | dark | Reader class `hw-reader-theme-ember` |
+| `light` | light | Reader class `hw-reader-theme-light` |
+| `sepia` | light | Light theme plus `hw:roomReader:v1` paper `sepia` |
+
+UI type is **DM Sans**. Display type is **Cormorant Garamond**, then Lora, then Georgia. Body serif is **Lora**. Home (`html.hw-h3-home`) and Explore (`html.hw-e7-explore`) enqueue this file and set the attribute before first paint from the reader’s saved theme, so the two pages stay in step with the chapter reader. Theme dots in the global nav write the same `localStorage` keys the reader reads. Other pages do not set `data-hw-palette`. The file header still says “homepage only”; Explore has used the same tokens since the shelf wall shipped.
 
 ---
 
@@ -415,7 +430,7 @@ Quick matrix for `ember` / `cinder` / `midnight` / `parchment` (logged-in + meta
 |---------|-------------|
 | Global nav | Canvas, CTA Write pill, search field borders follow pack (`--hw-fe-*`). Flag off stays on those tokens. Flag on, the desktop bar uses `--hw-pg-*`. |
 | Weekly Prompt | Hub + entry chrome follow pack via `--hw-fe-*` |
-| Homepage | Body canvas + primary CTAs follow pack |
+| Homepage | H3 follows the reader palette (`data-hw-palette`), not the ivory/cinder pack, while that attribute is set. PHP fallback still follows the pack. |
 | Explore / Collections / Rankings / **Library** | Shell bg + primary buttons follow pack (`--hw-flame` / React `--hw-*`) |
 | Profile / Settings / Studio / Guidebook | Ivory editorial sheets follow pack via `--hw-fe-*` |
 | Story hero / Chapter reader | Partial — many local hex; reader light mode stays separate |

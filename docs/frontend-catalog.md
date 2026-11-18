@@ -64,24 +64,22 @@ Reader-only `--hw-reader-*` wait until Wave 5; they belong on the reader root, n
 
 ## Section ids (homepage)
 
+Current paint is **H3** (`HomeApp` → `HomeH3`, `data-hw-homepage="react-h3"`). Section components are functions in `frontend/src/sections/home/h3/HomeH3.tsx` and `HeroH3.tsx`, not the older Evening Desk / r14 / O3 sections. Those files may still be in the tree; they are not mounted.
+
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `home.evening-desk` | `continue_items` + `reading_ritual` + `prompt` | `EveningDesk` — hearth-table desk (no brand intro): Open on the table, Coals, Invitation, Also on the table as story cards |
-| `home.popular` | `popular` (falls back to `trending`) | `PopularRail` — centered collections-style horizontal popular rail on the first viewport |
-| `home.gems` | `hidden_gems` | `HiddenGems` — large selected cover + thumb row + details/CTA; cycles selection |
-| `home.trending` | `trending` | Legacy `TrendingRail` (not mounted when PopularRail is used) |
-| `home.genre-heatmap` | `genres` | `GenreHeatmap` — treemap; cell fill is Collections `GenreStageArt` |
-| `home.popular-tags` | `popular_tags` | `PopularTags` — multi-row chips with story counts from `story_tag` |
-| `home.spine_shelf` | `GET hw/v1/home/spine` | `StorySpineShelf` (below mid-row) |
-| `home.latest` | `latest` / `followed_updates` | `LatestUpdates` (All / Following; preview dummy rows allowed) |
-| `home.cta` | `cta` | `CommunityCta` |
-| `home.hero` | `hero_slides` | Legacy `CoverflowHero` (not mounted on Evening Desk home) |
-| `home.continue` | `continue` / `continue_items` | Legacy `ContinueSection` (folded into Evening Desk) |
-| `home.prompt` | `prompt` | Legacy `WeeklyPromptPanel` (folded into Evening Desk weekly prompt) |
-| `home.discovery` | `genres` | Legacy `GenreExplorer` (replaced by GenreDrawers on home) |
-| `home.streak` | `reading_ritual` | Legacy `ReadingStreakSection` (folded into Evening Desk daily streak) |
+| `home.h3.hero` | `h3.hero`, `h3.hero_meta`, `reading_ritual` | `HeroH3` — spine carousel; streak on the hero |
+| `home.h3.new` | `new_this_week`, `prompt` | `NewThisWeek` — cover row + Weekly Prompt card (`View prompt`) |
+| `home.h3.latest` | `latest` / `followed_updates` | `LatestUpdates` — All / Following, four real rows |
+| `home.h3.boosted` | `most_boosted` | `MostBoosted` — real ember totals, then real 0-boost rows, five total |
+| `home.h3.writers` | `rising_writers`, `h3.follow` | `RisingWriters` — member Follow via `hw_social_follow_toggle` |
+| `home.h3.genres` | `h3.genres` | `GenreStacks` — cover + cloth stack, view and story counts |
+| `home.h3.quick` | `quick_reads` | `QuickReads` |
+| `home.h3.authors` | `h3.authors` | `AuthorCollections` — spines open like the Story shelf |
+| `home.h3.shelf` | `h3.stories`, `h3.order` | `StoryShelf` — sort date / readers / genre |
+| `home.h3.footer` | `h3.footer` | `Footer` |
 
-React shell stage matches Collections cinematic width (`~2360px` via `--hw-home-stage`).
+`h3` is added by `hw_home_h3_extend_payload()`. Palette tokens are `--hw-rp-*` (`dark`, `ember`, `light`, `sepia`). Desktop zoom fits the hero and New this week into the first screen above 1180px. See [`homepage-architecture.md`](homepage-architecture.md).
 
 ## Section ids (collections)
 
@@ -95,12 +93,15 @@ React shell stage matches Collections cinematic width (`~2360px` via `--hw-home-
 
 ## Section ids (explore)
 
+Default Explore (Room flag off, and on phones even if the flag is on) is the **shelf wall** in `frontend/src/sections/explore/shelf/ExploreShelf.tsx` (`data-hw-explore="react"`, class `hw-e7`). It is a search and filter tool: a cover wall, not a discovery essay. Same reader palettes as Home (`html.hw-e7-explore`, `CSS/HearthWriteReaderPalettes.css`).
+
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `explore.filters` | `filters` | `ExploreToolbar` |
-| `explore.results` | `items` | `ExploreResults` |
+| `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — search field, lane chips (extra lanes in a More list), sort direction, per-page, pager, cover wall |
+| `explore.filters` | `hw/v1/explore/filters` | `ExploreFiltersModal` — dialog opened from Filters. Rows are an accordion (one summary line per group; the open row shows the controls). Apply, reset, live match count |
+| `explore.room` | same queries | `ExploreRoom` — only when `hw_room_ui_enabled()` and the viewport is wider than a phone |
 
-Phone (≤720, P-DISCOVER): one vertical stream. Title, subtitle, search with Filters on the same row, lane chips, Sort plus result count, then cover-left cards. ⋮ adds the story to an existing reader list. A tap opens a preview modal with the description and an Open story CTA. Not a shelf rail.
+Cover hover stays inside the cover (excerpt, View more, Follow via `hw_toggle_interaction` `type=follow`). A story with no cover paints the title on a cloth face. Phone (≤720) uses the same shelf component with the phone layout (`forcePhone`), not the older cover-left stream.
 
 ## Section ids (library)
 

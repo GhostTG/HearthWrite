@@ -105,7 +105,7 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | **Nonce** | `hw_story_nonce` |
 | **Auth** | Guest + logged-in; keyed by `hw_current_user_or_guest_key()` |
 | **Success `data`** | `active` (bool), `type`, `follow_count`, `favorite_count` |
-| **Frontend** | [`HearthWriteStoryFrontendJS.js`](../wp-content/themes/kadence-child/JS/HearthWriteStoryFrontendJS.js) — `post("hw_toggle_interaction", { type })`; auto-includes `story_id` from `[data-hw-story-root]` |
+| **Frontend** | Story hero: [`HearthWriteStoryFrontendJS.js`](../wp-content/themes/kadence-child/JS/HearthWriteStoryFrontendJS.js) — `post("hw_toggle_interaction", { type })`; auto-includes `story_id` from `[data-hw-story-root]`. Home H3 and the Explore shelf call the same action from React via `postRegistryAction` with `type=follow` (Follow, not a like). Author Follow on the H3 homepage is the separate member action `hw_social_follow_toggle`. |
 | **Helpers** | `hw_find_interaction`, `hw_create_interaction`, `hw_db_count_interactions`, `hw_get_story_id_from_request` |
 | **Writes** | **`hw_reader_interactions`** upsert/delete via CPT lifecycle; **`story_interaction`** CPT; story meta **`follow_count`** / **`favorite_count`**; on create → `do_action('hw_interaction_event', …, 'added', …)` → tracking may insert **`hw_tracking_events`** for `follow` |
 | **Scaling** | O(1) per request; `hw_db_count_interactions` COUNT on toggle — acceptable at story scale; avoid hammering without debounce on UI |
