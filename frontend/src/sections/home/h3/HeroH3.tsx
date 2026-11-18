@@ -25,11 +25,13 @@ function coverInner(s: H3Story, w: number): string {
   return `<div class="ccov${w < 70 ? " tiny" : ""}" style="font-size:${Math.max(8, w * 0.125).toFixed(1)}px;background:radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,#fff 8%),${bg});color:${fg}"><b>${esc(decode(s.title))}</b><em>${esc(decode(s.author))}</em></div>`;
 }
 
-function titleSize(t: string): number {
-  // 60px as designed; long titles step down so they stay on one line in the 430px column.
+function titleStyle(t: string): string {
+  // 60px as designed; longer titles step down to stay on one line in the 430px column,
+  // and very long ones (over 24 characters) wrap to two lines at 40px.
   const n = t.length;
-  if (n <= 15) return 60;
-  return Math.max(34, Math.floor(60 * (15 / n) ** 0.72));
+  if (n <= 18) return "font-size:60px";
+  if (n <= 24) return `font-size:${Math.floor((60 * 18) / n)}px`;
+  return "font-size:40px;line-height:1.02;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden";
 }
 
 function infoHtml(s: H3Story, m: H3HeroMeta | undefined): string {
@@ -44,7 +46,7 @@ function infoHtml(s: H3Story, m: H3HeroMeta | undefined): string {
   const btn = m?.opened ? "Continue reading" : "Start reading";
   const read = m?.read_url || s.url;
   return (
-    `<h1 class="htl" style="font-size:${titleSize(title)}px">${esc(title)}</h1>` +
+    `<h1 class="htl" style="${titleStyle(title)}">${esc(title)}</h1>` +
     (s.author ? `<div class="hau">${esc(decode(s.author))}</div>` : "") +
     pr +
     `<div class="acts"><a class="btn pri" href="${esc(read)}">${ICON.book}${btn}</a><a class="btn" href="${esc(s.url)}">View story page</a></div>`

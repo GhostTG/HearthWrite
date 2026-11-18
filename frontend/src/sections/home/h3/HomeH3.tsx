@@ -574,11 +574,20 @@ function AuthorCollections() {
     return { a, face: stories[0], rest, w: Math.max(w, 200) };
   });
   let n = laid.length;
+  let tight = false;
   if (!narrow) {
     n = Math.min(5, laid.length);
-    while (n > 1 && 44 + laid.slice(0, n).reduce((t, x) => t + x.w, 0) + (n - 1) * 32 > width) n -= 1;
+    const need = (k: number, gap: number, wOf: (x: (typeof laid)[number]) => number) => 44 + laid.slice(0, k).reduce((t, x) => t + wOf(x), 0) + (k - 1) * gap;
+    const tightW = (x: (typeof laid)[number]) => Math.max(200, 143 + x.rest.length * 41);
+    while (n > 1 && need(n, 24, (x) => x.w) > width) {
+      if (!tight && need(n, 16, tightW) <= width) {
+        tight = true;
+        break;
+      }
+      n -= 1;
+    }
   }
-  const shown = laid.slice(0, n);
+  const shown = laid.slice(0, n).map((x) => (tight ? { ...x, rest: x.rest.map((r) => ({ ...r, w: 38 })) } : x));
   if (!shown.length) return null;
   return (
     <section className="sec d2" aria-label="Author Collections">
@@ -893,6 +902,20 @@ export function HomeH3({ payload }: Props) {
     [h3],
   );
 
+  // Top 5: real boost totals first, then real stories with 0 boosts as honest "0 boosts" rows
+  // (the server sends every boosted story, so the rest of the catalogue really has 0).
+  const boosted = useMemo<MostBoostedItemDTO[]>(() => {
+    const realRows = (payload.most_boosted ?? []).filter((r) => r?.story?.id && !r.story.is_dummy && Number(r.embers) > 0).slice(0, 5);
+    const ids = new Set(realRows.map((r) => r.story.id));
+    const onShelf = new Set(real(payload.new_this_week).slice(0, 6).map((s) => s.id));
+    const pool: CardDTO[] = [];
+    for (const s of [...real(payload.popular), ...real(payload.trending), ...real(payload.featured_stories), ...real(payload.latest)]) {
+      if (!ids.has(s.id) && !pool.some((p) => p.id === s.id)) pool.push(s);
+    }
+    pool.sort((a, b) => Number(onShelf.has(a.id)) - Number(onShelf.has(b.id)));
+    return [...realRows, ...pool.slice(0, Math.max(0, 5 - realRows.length)).map((story) => ({ story, embers: 0, supporters: 0 }))];
+  }, [payload]);
+
   if (!h3 || !ctx) {
     return <div className="hw-h3" />;
   }
@@ -909,7 +932,7 @@ export function HomeH3({ payload }: Props) {
             <div className="sec">
               <div className="trio">
                 <LatestUpdates latest={real(payload.latest)} following={real(payload.followed_updates)} />
-                <MostBoosted items={payload.most_boosted || []} />
+                <MostBoosted items={boosted} />
                 <RisingWriters writers={payload.rising_writers || []} />
               </div>
               <Plank l={0.85} lx="35%" />

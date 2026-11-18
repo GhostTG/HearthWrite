@@ -464,3 +464,5 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
   .hw-h3 .foot { margin: 48px 16px 0; flex-wrap: wrap; gap: 16px; }
   .hw-h3 .foot nav { flex-wrap: wrap; gap: 14px; }
 }
+/* site heading colours must not leak into Home */
+.hw-h3 :is(h1, h2, h3) { color: var(--h3-text); margin: 0; padding: 0; text-transform: none; }
