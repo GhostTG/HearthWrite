@@ -467,3 +467,6 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 }
 /* site heading colours must not leak into Home */
 .hw-h3 :is(h1, h2, h3) { color: var(--h3-text); margin: 0; padding: 0; text-transform: none; }
+/* the shelf clip reaches up for tall open covers; only the books take the pointer */
+.hw-h3 .ssclip { pointer-events: none; }
+.hw-h3 .ssclip .ssi { pointer-events: auto; }
