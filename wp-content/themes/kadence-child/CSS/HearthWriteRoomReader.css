@@ -1213,8 +1213,9 @@ html[data-hw-room="1"] body.hw-distraction-free .hw-chapter-reader.hw-chapter-re
   justify-content: center;
 }
 html[data-hw-room="1"] body.hw-distraction-free .hw-chapter-reader.hw-chapter-reader--room .hw-chapter-main { grid-column: 1; }
-html[data-hw-room="1"] body.hw-distraction-free .hw-chapter-reader.hw-chapter-reader--room .hw-rr-end,
-html[data-hw-room="1"] body.hw-distraction-free .hw-chapter-reader.hw-chapter-reader--room .hw-reader-discussion { display: none; }
+html[data-hw-room="1"] body.hw-distraction-free .hw-chapter-reader.hw-chapter-reader--room .hw-rr-end { display: none; }
+/* The Discussion header and panel stay in distraction-free reading so its toggle still opens and closes the panel. */
+html[data-hw-room="1"] body.hw-distraction-free .hw-chapter-reader.hw-chapter-reader--room .hw-reader-discussion { display: block; position: relative; z-index: 2; }
 
 /* ---------- Tablet + phone: one column, Contents / Type sheets ---------- */
 @media (max-width: 1180px) {
