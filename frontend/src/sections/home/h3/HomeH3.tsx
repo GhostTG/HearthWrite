@@ -33,6 +33,7 @@ import {
   shortTitle,
   spineSpec,
   stackH,
+  tidyCaps,
   type H3Payload,
   type H3Story,
 } from "./h3data";
@@ -372,7 +373,7 @@ function LatestUpdates({ latest, following }: { latest: CardDTO[]; following: Ca
               </div>
               <div style={{ minWidth: 0 }}>
                 <div className="t ell">{decode(s.title)}</div>
-                {s.last_chapter ? <div className="c ell">{decode(s.last_chapter)}</div> : null}
+                {s.last_chapter ? <div className="c ell">{tidyCaps(decode(s.last_chapter))}</div> : null}
               </div>
             </a>
           ))

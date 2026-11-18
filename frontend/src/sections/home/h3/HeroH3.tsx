@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 import type { ReadingRitualDTO } from "../../../types/home";
-import { decode, esc, isRealCover, randInt, rng, spineHtml, type H3HeroMeta, type H3Story } from "./h3data";
+import { decode, esc, isRealCover, randInt, rng, spineHtml, tidyCaps, type H3HeroMeta, type H3Story } from "./h3data";
 import { ICON, plankHtml } from "./markup";
 
 type Props = {
@@ -40,7 +40,7 @@ function infoHtml(s: H3Story, m: H3HeroMeta | undefined): string {
   if (m?.opened) {
     const pct = Math.max(0, Math.min(100, Math.round(m.pct || 0)));
     pr =
-      (m.chapter ? `<div class="chap">${esc(decode(m.chapter))}</div>` : "") +
+      (m.chapter ? `<div class="chap">${esc(tidyCaps(decode(m.chapter)))}</div>` : "") +
       `<div class="prog"><div class="bar"><i style="width:${pct}%"></i></div><b>${pct}%</b>${m.left ? `<span class="meta">${esc(m.left)}</span>` : ""}</div>`;
   }
   const btn = m?.opened ? "Continue reading" : "Start reading";

@@ -219,3 +219,20 @@ export function fitCount(avail: number, itemW: number, gap: number, total: numbe
   while (n > 1 && reserved + n * itemW + (n - 1) * gap > avail) n -= 1;
   return n;
 }
+
+const SMALL = new Set(["a", "an", "and", "as", "at", "but", "by", "for", "in", "of", "on", "or", "the", "to", "with"]);
+/** Shouting chapter names from imported texts ("XXII. — THE MAN ALONE.") read in title case; roman numerals stay. */
+export function tidyCaps(s: string): string {
+  const letters = s.replace(/[^A-Za-z]/g, "");
+  if (letters.length < 4 || letters !== letters.toUpperCase()) {
+    // Mixed strings: only fix all-caps runs after a dash ("Parade Song — ELEPHANTS OF THE GUN TEAMS").
+    return s.replace(/([—–-]\s*)([A-Z][A-Z'’ ,.!?]{3,})$/u, (_m, d: string, run: string) => d + tidyCaps(run));
+  }
+  return s.replace(/[A-Za-z'’]+/g, (w: string, at: number) => {
+    const before = s.slice(0, at).trimEnd();
+    const first = before === "" || /[—–\-:.]$/.test(before);
+    if (/^[IVXLCDM]+$/.test(w) && w.length <= 6 && w !== "I") return w;
+    const l = w.toLowerCase();
+    return !first && SMALL.has(l) ? l : l.charAt(0).toUpperCase() + l.slice(1);
+  });
+}
