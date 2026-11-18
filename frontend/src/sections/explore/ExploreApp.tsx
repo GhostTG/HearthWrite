@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { EmberField } from "../../components/EmberField";
-import { Stage } from "../../primitives/Stage";
 import type { WpExploreBootstrap } from "../../islands/explore/bootstrap";
 import {
   defaultExploreSortDir,
@@ -15,17 +13,14 @@ import {
 import {
   DEFAULT_EXPLORE_QUERY,
   type ExploreFiltersSchema,
-  type ExploreItem,
   type ExploreQueryState,
   type ExploreStoriesPayload,
 } from "../../types/explore";
 import { ExploreFiltersModal } from "./ExploreFiltersModal";
-import { ExploreResults } from "./ExploreResults";
-import { ExploreToolbar } from "./ExploreToolbar";
 import type { ReaderListRow } from "./ExplorePhoneCard";
-import { postRegistryAction } from "../../lib/registryAjax";
 import { roomUiEnabled } from "../../lib/roomUi";
 import { ExploreRoom } from "./room/ExploreRoom";
+import { ExploreShelf } from "./shelf/ExploreShelf";
 import "./explore-app.css";
 
 export type ExploreFixture = {
@@ -68,8 +63,6 @@ function countActiveFilters(query: ExploreQueryState): number {
 export function ExploreApp({
   boot,
   fixture,
-  initialPreviewId,
-  initialMenuId,
   forcePhone = false,
 }: ExploreAppProps) {
   const initial = useMemo(
@@ -94,17 +87,8 @@ export function ExploreApp({
   const [loading, setLoading] = useState(!fixture);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [error, setError] = useState("");
-  const [toast, setToast] = useState<{ id: number; message: string; tone: "ok" | "err" } | null>(
-    null,
-  );
-
-  const showToast = useCallback((message: string, tone: "ok" | "err" = "ok") => {
-    const id = Date.now();
-    setToast({ id, message, tone });
-    window.setTimeout(() => {
-      setToast((prev) => (prev?.id === id ? null : prev));
-    }, 2600);
-  }, []);
+  const [matchCount, setMatchCount] = useState<number | null>(null);
+  const [matchPending, setMatchPending] = useState(false);
 
   useEffect(() => {
     if (fixture) return undefined;
@@ -192,82 +176,50 @@ export function ExploreApp({
     setFiltersOpen(false);
   }, [applyQuery, boot.defaultSort]);
 
-  const toggleWantToRead = useCallback(
-    async (item: ExploreItem) => {
-      if (item.id <= 0 || item.card?.is_dummy) return;
+  const resetDraftFilters = useCallback(() => {
+    const next = {
+      ...DEFAULT_EXPLORE_QUERY,
+      sortBy: query.sortBy,
+      lane: query.lane,
+      sortDir: query.sortDir,
+      perPage: query.perPage,
+      search: draft.search,
+    };
+    setDraft(next);
+    applyQuery(next);
+  }, [applyQuery, draft.search, query.lane, query.perPage, query.sortBy, query.sortDir]);
+
+  useEffect(() => {
+    if (!filtersOpen) return undefined;
     if (fixture) {
-      const nextStatus = item.is_want_to_read ? "none" : "want_to_read";
-      const title = item.card?.title || item.title || "Story";
-      setPayload((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          items: prev.items.map((row) =>
-            row.id === item.id
-              ? {
-                  ...row,
-                  reader_status: nextStatus,
-                  is_want_to_read: nextStatus === "want_to_read" ? 1 : 0,
-                }
-              : row,
-          ),
-        };
-      });
-      showToast(
-        nextStatus === "want_to_read"
-          ? `Added “${title}” to Want to Read`
-          : `Removed “${title}” from Want to Read`,
-      );
-      return;
+      setMatchCount(fixture.payload.pagination?.total ?? 0);
+      setMatchPending(false);
+      return undefined;
     }
-    if (!boot.nonce) return;
-      const nextStatus = item.is_want_to_read ? "none" : "want_to_read";
-      const title = item.card?.title || item.title || "Story";
-      try {
-        const { ok, data } = await postRegistryAction<{
-          success?: boolean;
-          code?: string;
-        }>("hw_set_reader_status", {
-          story_id: item.id,
-          status: nextStatus,
-        }, boot);
-        const succeeded =
-          ok &&
-          (data == null ||
-            (data.success === undefined && data.code === undefined) ||
-            data.success === true);
-        if (!succeeded) {
-          showToast("Couldn’t update Want to Read. Try again.", "err");
-          return;
-        }
-        setPayload((prev) => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            items: prev.items.map((row) =>
-              row.id === item.id
-                ? {
-                    ...row,
-                    reader_status: nextStatus,
-                    is_want_to_read: nextStatus === "want_to_read" ? 1 : 0,
-                  }
-                : row,
-            ),
-          };
+    let cancelled = false;
+    const handle = window.setTimeout(() => {
+      setMatchPending(true);
+      void fetchExploreStories(
+        boot.restStories,
+        { ...draft, page: 1, perPage: 1 },
+        boot.restNonce,
+        { pad: false },
+      )
+        .then((data) => {
+          if (!cancelled) setMatchCount(data.pagination?.total ?? 0);
+        })
+        .catch(() => {
+          if (!cancelled) setMatchCount(null);
+        })
+        .finally(() => {
+          if (!cancelled) setMatchPending(false);
         });
-        showToast(
-          nextStatus === "want_to_read"
-            ? `Added “${title}” to Want to Read`
-            : `Removed “${title}” from Want to Read`,
-          "ok",
-        );
-      } catch (err) {
-        console.error(err);
-        showToast("Couldn’t update Want to Read. Try again.", "err");
-      }
-    },
-    [boot, fixture, showToast],
-  );
+    }, 280);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
+  }, [boot.restNonce, boot.restStories, draft, filtersOpen, fixture]);
 
   const onLaneChange = (lane: string) => {
     const catalogOn = isExploreCatalogSort(query.sortBy);
@@ -287,20 +239,7 @@ export function ExploreApp({
     /* Catalog sort keeps the active ranking list selected. */
     applyQuery({ ...query, sortBy: sort, sortDir: defaultExploreSortDir(sort) });
   };
-  const toastNode = toast ? (
-    <div
-      className={`hw-explore-app__toast hw-explore-app__toast--${toast.tone}`}
-      role="status"
-      aria-live="polite"
-    >
-      <span className="hw-explore-app__toast-mark" aria-hidden="true">
-        {toast.tone === "ok" ? "✓" : "!"}
-      </span>
-      <span>{toast.message}</span>
-    </div>
-  ) : null;
-
-  /* Room Phase 2 (R6): the stacks. Flag off keeps the original Explore below untouched. */
+  /* Room flag on keeps the room stacks. The shelf wall is the default Explore page. */
   if (roomUiEnabled() && !forcePhone) {
     return (
       <div className="hw-explore-app hw-explore-app--room" data-hw-explore="react">
@@ -337,103 +276,54 @@ export function ExploreApp({
           }}
           onReset={resetFilters}
         />
-        {toastNode}
       </div>
     );
   }
 
   return (
-    <div className="hw-explore-app hw-atmosphere-canvas hw-stage--ad-aware" data-hw-explore="react">
-      <Stage density="wide" adAware pad={false} className="hw-explore-app__stage">
-        <ExploreToolbar
-          query={query}
-          searchValue={searchValue}
-          schema={schema}
-          filterCount={countActiveFilters(query)}
-          filtersOpen={filtersOpen}
-          onSearchChange={setSearchValue}
-          onSearchSubmit={() => applyQuery({ ...query, search: searchValue })}
-          onLaneChange={(lane) => {
-            const catalogOn = isExploreCatalogSort(query.sortBy);
-            applyQuery({
-              ...query,
-              lane,
-              /* Keep catalog Sort by when set; otherwise order by the new list. */
-              sortBy: catalogOn ? query.sortBy : lane,
-              sortDir: catalogOn ? query.sortDir : "desc",
-            });
-          }}
-          onCatalogSortChange={(sort) => {
-            if (!sort) {
-              applyQuery({
-                ...query,
-                sortBy: query.lane || query.sortBy,
-                sortDir: "desc",
-              });
-              return;
-            }
-            applyQuery({
-              ...query,
-              /* Catalog sort keeps the active ranking list selected. */
-              sortBy: sort,
-              sortDir: defaultExploreSortDir(sort),
-            });
-          }}
-          onSortDirChange={(sortDir) => applyQuery({ ...query, sortDir })}
-          onPerPageChange={(perPage) => applyQuery({ ...query, perPage })}
-          onOpenFilters={() => {
-            setDraft({ ...query, search: searchValue });
-            setFiltersOpen(true);
-          }}
-          onClearAll={resetFilters}
-          resultCount={payload?.pagination.total ?? 0}
-          forcePhone={forcePhone}
-        />
-
-        {error ? <p className="hw-explore-app__status">{error}</p> : null}
-
-        <ExploreResults
-          payload={payload}
-          loading={loading}
-          onPageChange={(page) => setQuery((q) => ({ ...q, page }))}
-          onReset={resetFilters}
-          onToggleWantToRead={boot.loggedIn || fixture ? toggleWantToRead : undefined}
-          boot={boot}
-          seedLists={fixture ? fixture.lists ?? [] : undefined}
-          initialPreviewId={initialPreviewId}
-          initialMenuId={initialMenuId}
-          onToast={showToast}
-          forcePhone={forcePhone}
-        />
-      </Stage>
-
+    <div className="hw-explore-app hw-e7" data-hw-explore="react">
+      <ExploreShelf
+        boot={boot}
+        query={query}
+        schema={schema}
+        payload={payload}
+        loading={loading}
+        error={error}
+        searchValue={searchValue}
+        filterCount={countActiveFilters(query)}
+        filtersOpen={filtersOpen}
+        forcePhone={forcePhone}
+        onSearchChange={setSearchValue}
+        onSearchSubmit={() => applyQuery({ ...query, search: searchValue })}
+        onLaneChange={onLaneChange}
+        onCatalogSortChange={onCatalogSortChange}
+        onSortDirChange={(sortDir) => applyQuery({ ...query, sortDir })}
+        onPerPageChange={(perPage) => applyQuery({ ...query, perPage })}
+        onPageChange={(page) => {
+          setQuery((q) => ({ ...q, page }));
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        onOpenFilters={() => {
+          setDraft({ ...query, search: searchValue });
+          setFiltersOpen(true);
+        }}
+        onClearAll={resetFilters}
+        onRemoveChip={applyQuery}
+      />
       <ExploreFiltersModal
         open={filtersOpen}
         draft={draft}
         schema={schema}
+        matchCount={matchCount}
+        matchPending={matchPending}
         onClose={() => setFiltersOpen(false)}
         onChange={setDraft}
         onApply={() => {
           applyQuery(draft);
           setFiltersOpen(false);
         }}
-        onReset={resetFilters}
+        onReset={resetDraftFilters}
       />
-
-      <EmberField density="sparse" className="hw-explore-app__embers" />
-
-      {toast ? (
-        <div
-          className={`hw-explore-app__toast hw-explore-app__toast--${toast.tone}`}
-          role="status"
-          aria-live="polite"
-        >
-          <span className="hw-explore-app__toast-mark" aria-hidden="true">
-            {toast.tone === "ok" ? "✓" : "!"}
-          </span>
-          <span>{toast.message}</span>
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -161,6 +161,8 @@ export function fillExploreCardSlots(
     return applyRoomExploreSlots(payload);
   }
 
+  const catalogTotal = payload.pagination?.total ?? 0;
+  const catalogPages = payload.pagination?.total_pages ?? 1;
   const items = [...(payload.items ?? [])];
   let rank = items.length;
   let cursor = 0;
@@ -194,6 +196,8 @@ export function fillExploreCardSlots(
     flags: {
       ...(payload.flags ?? {}),
       preview_fill: true,
+      catalog_total: catalogTotal,
+      catalog_pages: catalogPages,
     },
   });
 }

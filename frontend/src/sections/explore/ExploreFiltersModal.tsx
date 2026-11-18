@@ -1,32 +1,32 @@
-import { useEffect, useId, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Button } from "../../primitives/Button";
-import { Text } from "../../primitives/Text";
 import type {
   ExploreFiltersSchema,
   ExploreLengthPreset,
   ExploreQueryState,
   ExploreTerm,
 } from "../../types/explore";
-import "./explore-filters-modal.css";
-
-type FilterTab = "basics" | "genres" | "tags" | "quality";
+import {
+  LANGUAGE_OPTIONS,
+  LENGTH_OPTIONS,
+  MATURITY_OPTIONS,
+  UPDATED_OPTIONS,
+  compactWords,
+  termName,
+} from "./room/exploreRoomLabels";
+import "./shelf/explore-shelf.css";
 
 type ExploreFiltersModalProps = {
   open: boolean;
   draft: ExploreQueryState;
   schema: ExploreFiltersSchema | null;
+  matchCount: number | null;
+  matchPending: boolean;
   onClose: () => void;
   onChange: (next: ExploreQueryState) => void;
   onApply: () => void;
   onReset: () => void;
 };
-
-const LENGTH_OPTIONS: { value: ExploreLengthPreset; label: string; hint: string }[] = [
-  { value: "short", label: "Short", hint: "<50k" },
-  { value: "medium", label: "Medium", hint: "50k–200k" },
-  { value: "long", label: "Long", hint: "200k+" },
-];
 
 const TAG_CATEGORY_ORDER = [
   "trope",
@@ -39,206 +39,115 @@ const TAG_CATEGORY_ORDER = [
   "mechanic",
 ] as const;
 
-function toggleInList(list: string[], value: string): string[] {
-  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+function toggleInList(list: string[] | undefined, value: string): string[] {
+  const current = list ?? [];
+  return current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
 }
 
-/** Legacy explore cycle: neutral → include → exclude → neutral */
-type TriChipState = "neutral" | "include" | "exclude";
-
-function getTriState(included: string[], excluded: string[], slug: string): TriChipState {
-  if (included.includes(slug)) return "include";
-  if (excluded.includes(slug)) return "exclude";
-  return "neutral";
-}
-
-function cycleTriLists(
-  included: string[],
-  excluded: string[],
-  slug: string,
-): { included: string[]; excluded: string[] } {
-  const inInc = included.includes(slug);
-  const inExc = excluded.includes(slug);
-  if (inInc) {
-    return {
-      included: included.filter((v) => v !== slug),
-      excluded: inExc ? excluded : [...excluded, slug],
-    };
+function cycleTri(included: string[], excluded: string[], slug: string): { included: string[]; excluded: string[] } {
+  if (included.includes(slug)) {
+    return { included: included.filter((v) => v !== slug), excluded: [...excluded.filter((v) => v !== slug), slug] };
   }
-  if (inExc) {
-    return {
-      included,
-      excluded: excluded.filter((v) => v !== slug),
-    };
+  if (excluded.includes(slug)) {
+    return { included, excluded: excluded.filter((v) => v !== slug) };
   }
-  return {
-    included: [...included, slug],
-    excluded: excluded.filter((v) => v !== slug),
-  };
+  return { included: [...included, slug], excluded: excluded.filter((v) => v !== slug) };
 }
 
-/** Keep keyboard focus; skip sticky mouse :focus so theme btn-bg cannot flash */
-function suppressMouseFocus(e: MouseEvent) {
-  if (e.button === 0) e.preventDefault();
+function joinSummary(parts: string[]): string {
+  if (!parts.length) return "Any";
+  if (parts.length <= 2) return parts.join(", ");
+  return `${parts[0]} +${parts.length - 1}`;
 }
 
-function MatchToggle({
-  value,
-  onChange,
+function Caret() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+      <path d="M7 10l5 5 5-5" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
+function Check() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+      <path d="M5 12.5l4.2 4.2L19 7" />
+    </svg>
+  );
+}
+
+function Row({
+  id,
   label,
+  summary,
+  active,
+  open,
+  onToggle,
+  children,
 }: {
-  value: "any" | "all";
-  onChange: (next: "any" | "all") => void;
+  id: string;
   label: string;
+  summary: string;
+  active: boolean;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
 }) {
   return (
-    <div className="hw-explore-filters-modal__match" role="group" aria-label={label} title="OR = any selected. AND = all selected.">
+    <div className={`hw-e7-ar${open ? " is-open" : ""}${active ? " is-act" : ""}`}>
       <button
         type="button"
-        className={value === "any" ? "is-active" : ""}
-        aria-pressed={value === "any"}
-        onClick={() => onChange("any")}
+        className="hw-e7-ah hw-e7-hit"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onToggle}
       >
-        OR
+        <i className="hw-e7-dot" hidden={!active} />
+        <span>{label}</span>
+        <span className="hw-e7-sv">{summary}</span>
+        <Caret />
       </button>
-      <button
-        type="button"
-        className={value === "all" ? "is-active" : ""}
-        aria-pressed={value === "all"}
-        onClick={() => onChange("all")}
-      >
-        AND
-      </button>
+      <div className="hw-e7-ab" id={id}>
+        {children}
+      </div>
     </div>
   );
 }
 
-function FilterSearchField({
-  value,
-  onChange,
-  placeholder,
-}: {
-  value: string;
-  onChange: (next: string) => void;
-  placeholder: string;
-}) {
-  return (
-    <label className="hw-explore-filters-modal__search-wrap">
-      <span className="hw-explore-filters-modal__search-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="16" height="16">
-          <circle cx="10.5" cy="10.5" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.8" />
-          <path d="M15.4 15.4 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-      </span>
-      <input
-        type="search"
-        className="hw-explore-filters-modal__search"
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      {value ? (
-        <button
-          type="button"
-          className="hw-explore-filters-modal__search-clear"
-          aria-label="Clear search"
-          onClick={() => onChange("")}
-        >
-          ×
-        </button>
-      ) : null}
-    </label>
-  );
-}
-
-function StarRating({ value }: { value: number }) {
-  const pct = Math.max(0, Math.min(100, (value / 5) * 100));
-  return (
-    <div className="hw-explore-filters-modal__stars" aria-hidden="true">
-      <span className="hw-explore-filters-modal__stars-track">★★★★★</span>
-      <span className="hw-explore-filters-modal__stars-fill" style={{ width: `${pct}%` }}>
-        ★★★★★
-      </span>
-    </div>
-  );
-}
-
-function ChipGrid({
+function TriChips({
   terms,
   included,
-  excluded = [],
+  excluded,
   onCycle,
-  allowExclude = false,
-  emptyLabel = "No matches",
 }: {
   terms: ExploreTerm[];
   included: string[];
-  excluded?: string[];
+  excluded: string[];
   onCycle: (slug: string) => void;
-  allowExclude?: boolean;
-  emptyLabel?: string;
 }) {
-  if (!terms.length) {
-    return (
-      <Text variant="meta" as="p" className="hw-explore-filters-modal__empty-chips">
-        {emptyLabel}
-      </Text>
-    );
-  }
+  if (!terms.length) return <p className="hw-e7-hint">Nothing matches.</p>;
   return (
-    <div className="hw-explore-filters-modal__chips">
+    <div className="hw-e7-opts">
       {terms.map((term) => {
-        const state = allowExclude
-          ? getTriState(included, excluded, term.slug)
-          : included.includes(term.slug)
-            ? "include"
-            : "neutral";
-        const className = [
-          "hw-explore-filters-modal__chip",
-          state === "include" ? "is-included" : "",
-          state === "exclude" ? "is-excluded" : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
-        const ariaLabel =
-          state === "include"
-            ? `${term.name}, included. Click to exclude.`
-            : state === "exclude"
-              ? `${term.name}, excluded. Click to clear.`
-              : allowExclude
-                ? `${term.name}. Click to include.`
-                : term.name;
+        const on = included.includes(term.slug);
+        const out = excluded.includes(term.slug);
         return (
           <button
             key={term.slug}
             type="button"
-            className={className}
-            data-state={state}
-            aria-pressed={state !== "neutral"}
-            aria-label={allowExclude ? ariaLabel : undefined}
-            title={
-              allowExclude
-                ? state === "include"
-                  ? "Included — click to exclude"
-                  : state === "exclude"
-                    ? "Excluded — click to clear"
-                    : "Click to include"
-                : undefined
-            }
+            className={`hw-e7-opt hw-e7-hit${on ? " is-on" : ""}${out ? " is-out" : ""}`}
+            aria-pressed={on || out}
             onClick={() => onCycle(term.slug)}
-            onMouseDown={suppressMouseFocus}
           >
-            {state === "include" ? (
-              <span className="hw-explore-filters-modal__chip-check" aria-hidden="true">
-                ✓
-              </span>
-            ) : null}
-            {state === "exclude" ? (
-              <span className="hw-explore-filters-modal__chip-exclude" aria-hidden="true">
-                ✕
-              </span>
-            ) : null}
-            {term.name}
+            <span>{term.name}</span>
           </button>
         );
       })}
@@ -250,441 +159,401 @@ export function ExploreFiltersModal({
   open,
   draft,
   schema,
+  matchCount,
+  matchPending,
   onClose,
   onChange,
   onApply,
   onReset,
 }: ExploreFiltersModalProps) {
   const titleId = useId();
-  const [tab, setTab] = useState<FilterTab>("basics");
-  const [genreSearch, setGenreSearch] = useState("");
-  const [tagSearch, setTagSearch] = useState("");
-  const [tagCat, setTagCat] = useState<string>("all");
+  const dialogId = useId();
+  const [openRows, setOpenRows] = useState<Record<string, boolean>>({});
+  const [genreQ, setGenreQ] = useState("");
+  const [tagQ, setTagQ] = useState("");
+  const [tagCat, setTagCat] = useState("");
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    document.getElementById(dialogId)?.focus();
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [dialogId, open, onClose]);
 
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.classList.add("hw-explore-filters-open");
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      document.documentElement.classList.remove("hw-explore-filters-open");
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open, onClose]);
-
-  useEffect(() => {
-    if (open) {
-      setTab("basics");
-      setGenreSearch("");
-      setTagSearch("");
-      setTagCat("all");
-    }
+    setGenreQ("");
+    setTagQ("");
+    setOpenRows({
+      genre: draft.genres.length + draft.excludedGenres.length > 0,
+      status: draft.status.length > 0,
+      tags: Object.values(draft.tags).some((l) => l.length) || Object.values(draft.excludedTags).some((l) => l.length),
+      length: draft.lengths.length > 0 || (draft.lengthMin ?? 0) > 0 || (draft.lengthMax ?? 0) > 0,
+      rating: draft.ratingMin > 0,
+      pace: draft.updatesMin > 0,
+      updated: Boolean(draft.updatedWithin),
+      maturity: (draft.contentRatings?.length ?? 0) > 0,
+      type: draft.storyCategories.length > 0 || draft.shortStory,
+      language: (draft.languages?.length ?? 0) > 0,
+    });
+    // Open the rows that already have a value. Later edits keep the user's open/closed choice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const genres = schema?.genre_terms ?? [];
-  const statuses = schema?.status_terms ?? [];
-  const categories = schema?.story_category_terms ?? [];
   const tagCategories = schema?.tag_categories ?? {};
   const tagLabels = schema?.tag_category_labels ?? {};
-
   const tagNav = useMemo(() => {
-    const keys = TAG_CATEGORY_ORDER.filter((k) => (tagCategories[k]?.length ?? 0) > 0);
-    const extras = Object.keys(tagCategories).filter((k) => !keys.includes(k as (typeof TAG_CATEGORY_ORDER)[number]));
+    const keys = TAG_CATEGORY_ORDER.filter((key) => (tagCategories[key]?.length ?? 0) > 0);
+    const extras = Object.keys(tagCategories).filter(
+      (key) => !keys.includes(key as (typeof TAG_CATEGORY_ORDER)[number]) && (tagCategories[key]?.length ?? 0) > 0,
+    );
     return [...keys, ...extras];
   }, [tagCategories]);
 
-  const filteredGenres = useMemo(() => {
-    const q = genreSearch.trim().toLowerCase();
-    if (!q) return genres;
-    return genres.filter((t) => t.name.toLowerCase().includes(q) || t.slug.includes(q));
-  }, [genreSearch, genres]);
-
-  const selectedTagCount = useMemo(() => {
-    const included = Object.values(draft.tags).reduce((n, list) => n + list.length, 0);
-    const excluded = Object.values(draft.excludedTags).reduce((n, list) => n + list.length, 0);
-    return included + excluded;
-  }, [draft.excludedTags, draft.tags]);
-
-  const selectedGenreCount = draft.genres.length + draft.excludedGenres.length;
-
-  const visibleTagSections = useMemo(() => {
-    const q = tagSearch.trim().toLowerCase();
-    const keys = tagCat === "all" ? tagNav : tagNav.filter((k) => k === tagCat);
-    return keys
-      .map((key) => {
-        const terms = (tagCategories[key] ?? []).filter((t) => {
-          if (!q) return true;
-          return t.name.toLowerCase().includes(q) || t.slug.includes(q);
-        });
-        return { key, terms, label: tagLabels[key] || key.replace(/_/g, " ") };
-      })
-      .filter((s) => s.terms.length > 0);
-  }, [tagCat, tagCategories, tagLabels, tagNav, tagSearch]);
+  useEffect(() => {
+    if (!tagCat && tagNav.length) setTagCat(tagNav[0]);
+  }, [tagCat, tagNav]);
 
   if (!open || typeof document === "undefined") return null;
 
-  const cycleTagsForCat = (cat: string, slug: string) => {
-    const next = cycleTriLists(draft.tags[cat] ?? [], draft.excludedTags[cat] ?? [], slug);
-    onChange({
-      ...draft,
-      tags: { ...draft.tags, [cat]: next.included },
-      excludedTags: { ...draft.excludedTags, [cat]: next.excluded },
-    });
-  };
+  const genres = (schema?.genre_terms ?? []).filter((term) => {
+    const q = genreQ.trim().toLowerCase();
+    if (!q) return true;
+    return term.name.toLowerCase().includes(q) || term.slug.includes(q);
+  });
+  const tagTerms = (tagCategories[tagCat] ?? []).filter((term) => {
+    const q = tagQ.trim().toLowerCase();
+    if (!q) return true;
+    return term.name.toLowerCase().includes(q) || term.slug.includes(q);
+  });
 
-  const clearTags = () => {
-    onChange({ ...draft, tags: {}, excludedTags: {}, tagMatchMode: "any" });
-  };
+  const genreSummary = joinSummary([
+    ...draft.genres.map((slug) => termName(schema?.genre_terms, slug)),
+    ...draft.excludedGenres.map((slug) => `${termName(schema?.genre_terms, slug)} out`),
+  ]);
+  const tagNames = [
+    ...Object.entries(draft.tags).flatMap(([cat, slugs]) => slugs.map((slug) => termName(tagCategories[cat], slug))),
+    ...Object.entries(draft.excludedTags).flatMap(([cat, slugs]) =>
+      slugs.map((slug) => `${termName(tagCategories[cat], slug)} out`),
+    ),
+  ];
+  const lengthSummary = draft.lengths.length
+    ? draft.lengths.map((key) => LENGTH_OPTIONS.find((opt) => opt.key === key)?.chip || key).join(", ")
+    : (draft.lengthMin ?? 0) > 0 || (draft.lengthMax ?? 0) > 0
+      ? `${draft.lengthMin ? compactWords(draft.lengthMin) : "0"}–${draft.lengthMax ? compactWords(draft.lengthMax) : "any"}`
+      : "Any";
+  const typeSummary = joinSummary([
+    ...draft.storyCategories.map((slug) => termName(schema?.story_category_terms, slug)),
+    ...(draft.shortStory ? ["Short stories"] : []),
+  ]);
+  const countLabel = matchCount == null ? (matchPending ? "Counting…" : "Stories") : `${matchCount.toLocaleString()} ${matchCount === 1 ? "story matches" : "stories match"}`;
+  const showLabel = matchCount == null ? "Show stories" : `Show ${matchCount.toLocaleString()} ${matchCount === 1 ? "story" : "stories"}`;
+  const activeCount =
+    draft.genres.length +
+    draft.excludedGenres.length +
+    draft.status.length +
+    draft.storyCategories.length +
+    draft.lengths.length +
+    (draft.ratingMin > 0 ? 1 : 0) +
+    (draft.updatesMin > 0 ? 1 : 0) +
+    (draft.shortStory ? 1 : 0) +
+    tagNames.length +
+    (draft.contentRatings?.length ?? 0) +
+    (draft.languages?.length ?? 0) +
+    (draft.updatedWithin ? 1 : 0) +
+    (!draft.lengths.length && ((draft.lengthMin ?? 0) > 0 || (draft.lengthMax ?? 0) > 0) ? 1 : 0);
 
-  const clearGenres = () => {
-    onChange({ ...draft, genres: [], excludedGenres: [], genreMatchMode: "any" });
-  };
-
-  const tagNavCount = (key: string) =>
-    (draft.tags[key]?.length ?? 0) + (draft.excludedTags[key]?.length ?? 0);
+  const toggleRow = (key: string) => setOpenRows((rows) => ({ ...rows, [key]: !rows[key] }));
 
   return createPortal(
-    <div className="hw-explore-filters-modal" role="presentation">
-      <button
-        type="button"
-        className="hw-explore-filters-modal__backdrop"
-        aria-label="Close filters"
-        onClick={onClose}
-      />
+    <div
+      className="hw-e7-scrim"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <div
-        className="hw-explore-filters-modal__panel"
+        id={dialogId}
+        className="hw-e7-dlg"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
       >
-        <header className="hw-explore-filters-modal__head">
-          <div>
-            <Text variant="title" as="h2" id={titleId}>
-              Refine search
-            </Text>
-            <Text variant="meta" as="p">
-              Narrow by genre, tags, length, rating, and update pace.
-            </Text>
-          </div>
-          <div className="hw-explore-filters-modal__head-actions">
-            <Button variant="link" size="small" onClick={onReset}>
-              Reset all
-            </Button>
-            <button
-              type="button"
-              className="hw-explore-filters-modal__close"
-              onClick={onClose}
-              aria-label="Close filters"
-            >
-              ×
-            </button>
-          </div>
-        </header>
-
-        <nav className="hw-explore-filters-modal__tabs" aria-label="Filter sections">
-          {(
-            [
-              ["basics", "Basics"],
-              ["genres", "Genres"],
-              ["tags", "Tags"],
-              ["quality", "Quality"],
-            ] as [FilterTab, string][]
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={`hw-explore-filters-modal__tab${tab === id ? " is-active" : ""}`}
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-            >
-              {label}
-              {id === "genres" && selectedGenreCount > 0 ? (
-                <span className="hw-explore-filters-modal__tab-count">{selectedGenreCount}</span>
-              ) : null}
-              {id === "tags" && selectedTagCount > 0 ? (
-                <span className="hw-explore-filters-modal__tab-count">{selectedTagCount}</span>
-              ) : null}
-            </button>
-          ))}
-        </nav>
-
-        <div className="hw-explore-filters-modal__body">
-          {tab === "basics" ? (
-            <>
-              {categories.length ? (
-                <section className="hw-explore-filters-modal__block">
-                  <Text variant="label" as="h3">
-                    Story type
-                  </Text>
-                  <Text variant="meta" as="p" className="hw-explore-filters-modal__hint">
-                    Match stories of any selected type.
-                  </Text>
-                  <div className="hw-explore-filters-modal__chips">
-                    {categories.map((term) => (
-                      <button
-                        key={term.slug}
-                        type="button"
-                        className={`hw-explore-filters-modal__chip${draft.storyCategories.includes(term.slug) ? " is-active" : ""}`}
-                        aria-pressed={draft.storyCategories.includes(term.slug)}
-                        onMouseDown={suppressMouseFocus}
-                        onClick={() =>
-                          onChange({
-                            ...draft,
-                            storyCategories: toggleInList(draft.storyCategories, term.slug),
-                          })
-                        }
-                      >
-                        {term.name}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-
-              {statuses.length ? (
-                <section className="hw-explore-filters-modal__block">
-                  <Text variant="label" as="h3">
-                    Status
-                  </Text>
-                  <div className="hw-explore-filters-modal__chips">
-                    {statuses.map((term) => (
-                      <button
-                        key={term.slug}
-                        type="button"
-                        className={`hw-explore-filters-modal__chip${draft.status.includes(term.slug) ? " is-active" : ""}`}
-                        aria-pressed={draft.status.includes(term.slug)}
-                        onMouseDown={suppressMouseFocus}
-                        onClick={() =>
-                          onChange({ ...draft, status: toggleInList(draft.status, term.slug) })
-                        }
-                      >
-                        {term.name}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-
-              <section className="hw-explore-filters-modal__block">
-                <Text variant="label" as="h3">
-                  Length
-                </Text>
-                <Text variant="meta" as="p" className="hw-explore-filters-modal__hint">
-                  Pick any combination — stories matching any selected length are included.
-                </Text>
-                <div className="hw-explore-filters-modal__chips">
-                  {LENGTH_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      className={`hw-explore-filters-modal__chip hw-explore-filters-modal__chip--length${draft.lengths.includes(opt.value) ? " is-active" : ""}`}
-                      aria-pressed={draft.lengths.includes(opt.value)}
-                      onMouseDown={suppressMouseFocus}
-                      onClick={() =>
-                        onChange({
-                          ...draft,
-                          lengths: toggleInList(draft.lengths, opt.value) as ExploreLengthPreset[],
-                        })
-                      }
-                    >
-                      <span className="hw-explore-filters-modal__len-t">{opt.label}</span>
-                      <span className="hw-explore-filters-modal__len-s">{opt.hint}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-
-              <section className="hw-explore-filters-modal__block">
-                <label className="hw-explore-filters-modal__check">
-                  <input
-                    type="checkbox"
-                    checked={draft.shortStory}
-                    onChange={(e) => onChange({ ...draft, shortStory: e.target.checked })}
-                  />
-                  Short stories only
-                </label>
-              </section>
-            </>
-          ) : null}
-
-          {tab === "genres" ? (
-            <section className="hw-explore-filters-modal__block hw-explore-filters-modal__block--stretch">
-              <div className="hw-explore-filters-modal__toolbar">
-                <MatchToggle
-                  value={draft.genreMatchMode}
-                  label="Genre match mode"
-                  onChange={(genreMatchMode) => onChange({ ...draft, genreMatchMode })}
-                />
-                <FilterSearchField
-                  value={genreSearch}
-                  placeholder="Search genres…"
-                  onChange={setGenreSearch}
-                />
-                {selectedGenreCount ? (
-                  <Button variant="link" size="small" onClick={clearGenres}>
-                    Clear
-                  </Button>
-                ) : null}
-              </div>
-              <Text variant="meta" as="p" className="hw-explore-filters-modal__hint">
-                Click once to include, again to exclude, again to clear.
-              </Text>
-              <ChipGrid
-                terms={filteredGenres}
-                included={draft.genres}
-                excluded={draft.excludedGenres}
-                allowExclude
-                onCycle={(slug) => {
-                  const next = cycleTriLists(draft.genres, draft.excludedGenres, slug);
-                  onChange({
-                    ...draft,
-                    genres: next.included,
-                    excludedGenres: next.excluded,
-                  });
-                }}
-                emptyLabel="No genres match your search"
-              />
-            </section>
-          ) : null}
-
-          {tab === "tags" ? (
-            <div className="hw-explore-filters-modal__tags-layout">
-              <aside className="hw-explore-filters-modal__tags-nav">
-                <div className="hw-explore-filters-modal__tags-nav-head">
-                  <strong>{selectedTagCount}</strong>
-                  <span>Tag filters</span>
-                </div>
+        <div className="hw-e7-mh">
+          <h2 id={titleId}>Filters</h2>
+          <span className="sub">{activeCount ? `${activeCount} active` : "None active"}</span>
+          <button type="button" className="hw-e7-link hw-e7-hit" onClick={onReset}>
+            Reset all
+          </button>
+          <button type="button" className="hw-e7-x hw-e7-hit" aria-label="Close filters" onClick={onClose}>
+            <CloseIcon />
+          </button>
+        </div>
+        <div className="hw-e7-acc">
+          <Row id="e7-genre" label="Genre" summary={genreSummary} active={genreSummary !== "Any"} open={!!openRows.genre} onToggle={() => toggleRow("genre")}>
+            <div className="hw-e7-seg" role="group" aria-label="Genre match">
+              <button type="button" className={`hw-e7-hit${draft.genreMatchMode !== "all" ? " is-on" : ""}`} onClick={() => onChange({ ...draft, genreMatchMode: "any" })}>Any</button>
+              <button type="button" className={`hw-e7-hit${draft.genreMatchMode === "all" ? " is-on" : ""}`} onClick={() => onChange({ ...draft, genreMatchMode: "all" })}>All</button>
+            </div>
+            <p className="hw-e7-hint">Tap once to include, twice to exclude.</p>
+            <label className="hw-e7-find">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+              <input value={genreQ} placeholder="Search genres" onChange={(event) => setGenreQ(event.target.value)} />
+            </label>
+            <TriChips
+              terms={genres}
+              included={draft.genres}
+              excluded={draft.excludedGenres}
+              onCycle={(slug) => {
+                const next = cycleTri(draft.genres, draft.excludedGenres, slug);
+                onChange({ ...draft, genres: next.included, excludedGenres: next.excluded });
+              }}
+            />
+          </Row>
+          <Row
+            id="e7-status"
+            label="Status"
+            summary={joinSummary(draft.status.map((slug) => termName(schema?.status_terms, slug)))}
+            active={draft.status.length > 0}
+            open={!!openRows.status}
+            onToggle={() => toggleRow("status")}
+          >
+            {(schema?.status_terms ?? []).map((term) => {
+              const on = draft.status.includes(term.slug);
+              return (
                 <button
+                  key={term.slug}
                   type="button"
-                  className={`hw-explore-filters-modal__tags-nav-item${tagCat === "all" ? " is-active" : ""}`}
-                  onClick={() => setTagCat("all")}
+                  className={`hw-e7-cbx hw-e7-hit${on ? " is-on" : ""}`}
+                  aria-pressed={on}
+                  onClick={() => onChange({ ...draft, status: toggleInList(draft.status, term.slug) })}
                 >
-                  All tags
+                  <i><Check /></i>
+                  {term.name}
                 </button>
+              );
+            })}
+          </Row>
+          <Row id="e7-tags" label="Tags" summary={joinSummary(tagNames)} active={tagNames.length > 0} open={!!openRows.tags} onToggle={() => toggleRow("tags")}>
+            {tagNav.length ? (
+              <div className="hw-e7-seg" role="group" aria-label="Tag category">
                 {tagNav.map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={`hw-explore-filters-modal__tags-nav-item${tagCat === key ? " is-active" : ""}`}
-                    onClick={() => setTagCat(key)}
-                  >
+                  <button key={key} type="button" className={`hw-e7-hit${tagCat === key ? " is-on" : ""}`} onClick={() => setTagCat(key)}>
                     {tagLabels[key] || key.replace(/_/g, " ")}
-                    {tagNavCount(key) > 0 ? <span>{tagNavCount(key)}</span> : null}
                   </button>
                 ))}
-              </aside>
-              <div className="hw-explore-filters-modal__tags-main">
-                <div className="hw-explore-filters-modal__toolbar">
-                  <MatchToggle
-                    value={draft.tagMatchMode}
-                    label="Tag match mode"
-                    onChange={(tagMatchMode) => onChange({ ...draft, tagMatchMode })}
-                  />
-                  <FilterSearchField
-                    value={tagSearch}
-                    placeholder="Search tags…"
-                    onChange={setTagSearch}
-                  />
-                  {selectedTagCount ? (
-                    <Button variant="link" size="small" onClick={clearTags}>
-                      Clear
-                    </Button>
-                  ) : null}
-                </div>
-                <Text variant="meta" as="p" className="hw-explore-filters-modal__hint">
-                  Click once to include, again to exclude, again to clear.
-                </Text>
-                {visibleTagSections.length === 0 ? (
-                  <Text variant="meta" as="p" className="hw-explore-filters-modal__empty-chips">
-                    No tags available yet
-                  </Text>
-                ) : (
-                  visibleTagSections.map((section) => (
-                    <section key={section.key} className="hw-explore-filters-modal__tag-section">
-                      <Text variant="label" as="h3">
-                        {section.label}
-                      </Text>
-                      <ChipGrid
-                        terms={section.terms}
-                        included={draft.tags[section.key] ?? []}
-                        excluded={draft.excludedTags[section.key] ?? []}
-                        allowExclude
-                        onCycle={(slug) => cycleTagsForCat(section.key, slug)}
-                      />
-                    </section>
-                  ))
-                )}
               </div>
+            ) : null}
+            <div className="hw-e7-seg" role="group" aria-label="Tag match">
+              <button type="button" className={`hw-e7-hit${draft.tagMatchMode !== "all" ? " is-on" : ""}`} onClick={() => onChange({ ...draft, tagMatchMode: "any" })}>Any</button>
+              <button type="button" className={`hw-e7-hit${draft.tagMatchMode === "all" ? " is-on" : ""}`} onClick={() => onChange({ ...draft, tagMatchMode: "all" })}>All</button>
             </div>
-          ) : null}
-
-          {tab === "quality" ? (
-            <>
-              <section className="hw-explore-filters-modal__block">
-                <div className="hw-explore-filters-modal__slider-head">
-                  <Text variant="label" as="h3">
-                    Minimum rating
-                  </Text>
-                  <strong>
-                    {draft.ratingMin > 0 ? draft.ratingMin.toFixed(1) : "Any"}
-                  </strong>
-                </div>
-                <div className="hw-explore-filters-modal__rating-row">
-                  <StarRating value={draft.ratingMin} />
-                  <input
-                    type="range"
-                    className="hw-explore-filters-modal__range"
-                    min={0}
-                    max={5}
-                    step={0.1}
-                    value={draft.ratingMin}
-                    aria-label="Minimum rating"
-                    onChange={(e) =>
-                      onChange({ ...draft, ratingMin: Number(e.target.value) })
-                    }
-                  />
-                </div>
-              </section>
-
-              <section className="hw-explore-filters-modal__block">
-                <div className="hw-explore-filters-modal__slider-head">
-                  <Text variant="label" as="h3">
-                    Updates / week
-                  </Text>
-                  <strong>{draft.updatesMin > 0 ? draft.updatesMin : "Any"}</strong>
-                </div>
-                <input
-                  type="range"
-                  className="hw-explore-filters-modal__range"
-                  min={0}
-                  max={14}
-                  step={1}
-                  value={draft.updatesMin}
-                  aria-label="Minimum updates per week"
-                  onChange={(e) =>
-                    onChange({ ...draft, updatesMin: Number(e.target.value) })
-                  }
-                />
-              </section>
-            </>
-          ) : null}
-        </div>
-
-        <footer className="hw-explore-filters-modal__foot">
-          <Button
-            variant="primary"
-            size="lg"
-            className="hw-explore-filters-modal__apply"
-            onClick={onApply}
+            <label className="hw-e7-find">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+              <input value={tagQ} placeholder="Search tags" onChange={(event) => setTagQ(event.target.value)} />
+            </label>
+            <TriChips
+              terms={tagTerms}
+              included={draft.tags[tagCat] ?? []}
+              excluded={draft.excludedTags[tagCat] ?? []}
+              onCycle={(slug) => {
+                const next = cycleTri(draft.tags[tagCat] ?? [], draft.excludedTags[tagCat] ?? [], slug);
+                onChange({
+                  ...draft,
+                  tags: { ...draft.tags, [tagCat]: next.included },
+                  excludedTags: { ...draft.excludedTags, [tagCat]: next.excluded },
+                });
+              }}
+            />
+          </Row>
+          <Row id="e7-length" label="Length" summary={lengthSummary} active={lengthSummary !== "Any"} open={!!openRows.length} onToggle={() => toggleRow("length")}>
+            <p className="hw-e7-hint">Word count, from each story’s saved total.</p>
+            <div className="hw-e7-opts">
+              {LENGTH_OPTIONS.map((opt) => {
+                const on = draft.lengths.includes(opt.key);
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    className={`hw-e7-opt hw-e7-hit${on ? " is-on" : ""}`}
+                    aria-pressed={on}
+                    onClick={() => {
+                      const lengths = toggleInList(draft.lengths, opt.key) as ExploreLengthPreset[];
+                      onChange({ ...draft, lengths, lengthMin: 0, lengthMax: 0 });
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            {(draft.lengthMin ?? 0) > 0 || (draft.lengthMax ?? 0) > 0 ? (
+              <p className="hw-e7-hint">
+                Custom range {lengthSummary}.{" "}
+                <button type="button" className="hw-e7-link hw-e7-hit" onClick={() => onChange({ ...draft, lengthMin: 0, lengthMax: 0 })}>
+                  Clear range
+                </button>
+              </p>
+            ) : null}
+          </Row>
+          <Row
+            id="e7-rating"
+            label="Rating"
+            summary={draft.ratingMin > 0 ? `${draft.ratingMin.toFixed(1)}+` : "Any"}
+            active={draft.ratingMin > 0}
+            open={!!openRows.rating}
+            onToggle={() => toggleRow("rating")}
           >
-            Apply filters
-          </Button>
-        </footer>
+            <div className="hw-e7-slider">
+              <div className="row"><span>Minimum rating</span><b>{draft.ratingMin > 0 ? draft.ratingMin.toFixed(1) : "Any"}</b></div>
+              <input
+                type="range"
+                min={0}
+                max={5}
+                step={0.1}
+                value={draft.ratingMin}
+                aria-label="Minimum rating"
+                onChange={(event) => onChange({ ...draft, ratingMin: Number(event.target.value) })}
+              />
+            </div>
+          </Row>
+          <Row
+            id="e7-pace"
+            label="Update frequency"
+            summary={draft.updatesMin > 0 ? `${draft.updatesMin}+ a week` : "Any"}
+            active={draft.updatesMin > 0}
+            open={!!openRows.pace}
+            onToggle={() => toggleRow("pace")}
+          >
+            <div className="hw-e7-slider">
+              <div className="row"><span>Updates per week</span><b>{draft.updatesMin > 0 ? draft.updatesMin : "Any"}</b></div>
+              <input
+                type="range"
+                min={0}
+                max={14}
+                step={1}
+                value={draft.updatesMin}
+                aria-label="Minimum updates per week"
+                onChange={(event) => onChange({ ...draft, updatesMin: Number(event.target.value) })}
+              />
+            </div>
+          </Row>
+          <Row
+            id="e7-updated"
+            label="Updated within"
+            summary={UPDATED_OPTIONS.find((opt) => opt.key === (draft.updatedWithin || ""))?.label || "Any time"}
+            active={Boolean(draft.updatedWithin)}
+            open={!!openRows.updated}
+            onToggle={() => toggleRow("updated")}
+          >
+            <div className="hw-e7-seg" role="group" aria-label="Updated within">
+              {UPDATED_OPTIONS.map((opt) => (
+                <button
+                  key={opt.key || "any"}
+                  type="button"
+                  className={`hw-e7-hit${(draft.updatedWithin || "") === opt.key ? " is-on" : ""}`}
+                  onClick={() => onChange({ ...draft, updatedWithin: opt.key })}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </Row>
+          <Row
+            id="e7-maturity"
+            label="Maturity"
+            summary={joinSummary((draft.contentRatings ?? []).map((key) => MATURITY_OPTIONS.find((opt) => opt.key === key)?.label || key))}
+            active={(draft.contentRatings?.length ?? 0) > 0}
+            open={!!openRows.maturity}
+            onToggle={() => toggleRow("maturity")}
+          >
+            <div className="hw-e7-opts">
+              {MATURITY_OPTIONS.map((opt) => {
+                const on = (draft.contentRatings ?? []).includes(opt.key);
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    className={`hw-e7-opt hw-e7-hit${on ? " is-on" : ""}`}
+                    aria-pressed={on}
+                    onClick={() => onChange({ ...draft, contentRatings: toggleInList(draft.contentRatings, opt.key) })}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </Row>
+          <Row id="e7-type" label="Story type" summary={typeSummary} active={typeSummary !== "Any"} open={!!openRows.type} onToggle={() => toggleRow("type")}>
+            <div className="hw-e7-opts">
+              {(schema?.story_category_terms ?? []).map((term) => {
+                const on = draft.storyCategories.includes(term.slug);
+                return (
+                  <button
+                    key={term.slug}
+                    type="button"
+                    className={`hw-e7-opt hw-e7-hit${on ? " is-on" : ""}`}
+                    aria-pressed={on}
+                    onClick={() => onChange({ ...draft, storyCategories: toggleInList(draft.storyCategories, term.slug) })}
+                  >
+                    {term.name}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className={`hw-e7-cbx hw-e7-hit${draft.shortStory ? " is-on" : ""}`}
+              aria-pressed={draft.shortStory}
+              onClick={() => onChange({ ...draft, shortStory: !draft.shortStory })}
+            >
+              <i><Check /></i>
+              Short stories only
+            </button>
+          </Row>
+          <Row
+            id="e7-language"
+            label="Language"
+            summary={joinSummary((draft.languages ?? []).map((key) => LANGUAGE_OPTIONS.find((opt) => opt.key === key)?.label || key))}
+            active={(draft.languages?.length ?? 0) > 0}
+            open={!!openRows.language}
+            onToggle={() => toggleRow("language")}
+          >
+            <div className="hw-e7-opts">
+              {LANGUAGE_OPTIONS.map((opt) => {
+                const on = (draft.languages ?? []).includes(opt.key);
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    className={`hw-e7-opt hw-e7-hit${on ? " is-on" : ""}`}
+                    aria-pressed={on}
+                    onClick={() => onChange({ ...draft, languages: toggleInList(draft.languages, opt.key) })}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </Row>
+        </div>
+        <div className="hw-e7-mf">
+          <span className="meta" aria-live="polite">
+            {matchPending && matchCount != null ? `${countLabel}…` : countLabel}
+          </span>
+          <button type="button" className="hw-e7-btn hw-e7-btn--pri hw-e7-hit" onClick={onApply}>
+            {showLabel}
+          </button>
+        </div>
       </div>
     </div>,
     document.body,

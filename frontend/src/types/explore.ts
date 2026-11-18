@@ -79,6 +79,9 @@ export type ExploreStoriesPayload = {
   flags?: {
     react_enabled?: boolean;
     preview_fill?: boolean;
+    /** API total before local dummy padding. The shelf uses this so counts stay real. */
+    catalog_total?: number;
+    catalog_pages?: number;
   };
 };
 
