@@ -3,7 +3,7 @@
 use Brain\Monkey\Functions;
 
 /**
- * P1A-12: PHP procedural covers match the Python golden files.
+ * P1A-12: procedural covers match the cloth and board fixtures.
  */
 final class RoomCoversTest extends HearthwriteUnitTestCase {
 
