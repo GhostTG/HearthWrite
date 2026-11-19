@@ -2,10 +2,10 @@
 /**
  * Procedural Room covers (P1A-12).
  *
- * Port of design/assets/pipeline/py/covers.py and hw_covers.py. The same story
- * id, tier, title, author, genre, pack and palette produce the same SVG as the
- * Python reference (tests/fixtures/room-covers). Colour is var(--cv-0..4) with
- * allow-listed fallbacks. Geometry is seeded xorshift32 from the story id.
+ * Port of design/assets/pipeline/py/covers.py and hw_covers.py. Missing covers
+ * are typographic cloth or board. The fixtures in tests/fixtures/room-covers
+ * lock that output. Colour is var(--cv-0..4) with allow-listed fallbacks.
+ * Geometry is seeded xorshift32 from the story id.
  *
  * hw_room_cover_svg() returns an empty string when the Room flag function
  * exists and is off, so a caller cannot paint with the flag off.
@@ -469,10 +469,12 @@ if (!function_exists('hw_room_cover_lum')) {
         if (strlen($c) === 3) {
             $c = $c[0] . $c[0] . $c[1] . $c[1] . $c[2] . $c[2];
         }
+        // Slots are often var(--cv-N, #hex). hexdec() warns on the letters
+        // and then ignores them; the @ keeps that same value without the warning.
         $channels = [
-            hexdec(substr($c, 0, 2)) / 255,
-            hexdec(substr($c, 2, 2)) / 255,
-            hexdec(substr($c, 4, 2)) / 255,
+            @hexdec(substr($c, 0, 2)) / 255,
+            @hexdec(substr($c, 2, 2)) / 255,
+            @hexdec(substr($c, 4, 2)) / 255,
         ];
         $lin = static function (float $v): float {
             if ($v <= 0.04045) {

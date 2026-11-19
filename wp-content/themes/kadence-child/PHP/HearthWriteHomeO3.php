@@ -181,7 +181,8 @@ if (!function_exists('hw_home_o3_genre_stats')) {
         $tr = $wpdb->term_relationships;
         $p = $wpdb->posts;
         $pm = $wpdb->postmeta;
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // The IN list is built at runtime, so the sniff cannot see the %s placeholders.
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
         $counts = $wpdb->get_results($wpdb->prepare(
             "SELECT g.slug, COUNT(DISTINCT po.ID) AS stories, COALESCE(SUM(CAST(v.meta_value AS UNSIGNED)),0) AS views
              FROM {$t} g

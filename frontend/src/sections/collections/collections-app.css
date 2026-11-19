@@ -386,3 +386,65 @@ html[data-hw-theme="parchment"] .hw-genre-spotlight__grain {
   opacity: 0.035;
   mix-blend-mode: soft-light;
 }
+
+/* Reader palette: the same page as Home and Explore, including when Room is on. */
+html.hw-col-hub[data-hw-palette],
+html.hw-col-hub[data-hw-palette] body.hw-collections-react-shell {
+  background: var(--hw-rp-bg) !important;
+  background-color: var(--hw-rp-bg) !important;
+  background-image: none !important;
+  color: var(--hw-rp-text);
+}
+html.hw-col-hub[data-hw-palette] body.hw-collections-react-shell {
+  --hw-chrome-canvas: var(--hw-rp-bg);
+  --hw-nav-text: var(--hw-rp-text);
+  --hw-nav-text-soft: var(--hw-rp-muted);
+  --hw-nav-muted: var(--hw-rp-faint);
+  --hw-nav-flame: var(--hw-rp-accent);
+  --hw-nav-gold: var(--hw-rp-acct);
+}
+html.hw-col-hub[data-hw-palette] body.hw-collections-react-shell.hw-global-nav-active .hw-global-nav {
+  position: fixed !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border-bottom: 1px solid transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.hw-col-hub[data-hw-palette] body.hw-collections-react-shell.hw-global-nav-active .hw-global-nav::before {
+  opacity: 0 !important;
+}
+html.hw-col-hub[data-hw-palette] body.hw-collections-react-shell.hw-global-nav-active.hw-nav-scrolled .hw-global-nav {
+  background: color-mix(in srgb, var(--hw-rp-bg) 88%, transparent) !important;
+  background-color: color-mix(in srgb, var(--hw-rp-bg) 88%, transparent) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+  border-bottom-color: color-mix(in srgb, var(--hw-rp-text) 9%, transparent) !important;
+}
+html.hw-col-hub .hw-global-nav [data-hw-theme-mode] { display: none !important; }
+
+html.hw-col-hub[data-hw-palette] .hw-collections-app {
+  --hw-bg: var(--hw-rp-bg);
+  --hw-fe-bg: var(--hw-rp-bg);
+  --hw-elevated: var(--hw-rp-card1);
+  --hw-surface: var(--hw-rp-card2);
+  --hw-text: var(--hw-rp-text);
+  --hw-text-soft: var(--hw-rp-muted);
+  --hw-text-muted: var(--hw-rp-faint);
+  --hw-border: color-mix(in srgb, var(--hw-rp-text) 16%, transparent);
+  --hw-accent: var(--hw-rp-accent);
+  --hw-font-ui: var(--hw-rp-ui);
+  --hw-font-display: var(--hw-rp-display);
+  --hw-collections-panel: linear-gradient(180deg, var(--hw-rp-card1), var(--hw-rp-card2));
+  --hw-collections-panel-border: color-mix(in srgb, var(--hw-rp-text) 14%, transparent);
+  --hw-collections-panel-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--hw-rp-text) 8%, transparent),
+    0 8px 18px color-mix(in srgb, var(--hw-rp-shade) 55%, transparent);
+  background: transparent;
+  color: var(--hw-rp-text);
+}
+html.hw-col-hub[data-hw-palette="dark"] .hw-collections-app.hw-atmosphere-canvas::before,
+html.hw-col-hub[data-hw-palette="ember"] .hw-collections-app.hw-atmosphere-canvas::before {
+  opacity: 0;
+}

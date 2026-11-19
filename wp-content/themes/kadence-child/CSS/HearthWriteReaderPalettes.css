@@ -9,9 +9,8 @@
    change it here too. The non-reader roles at the bottom (cards, header,
    shelf wood) come from the approved H3 brief §2.
 
-   Activated by html[data-hw-palette="dark|ember|light|sepia"]. Only the
-   homepage sets that attribute in this pass (sitewide P1–P4 waits for
-   Tre's go-ahead), so nothing else on the site changes.
+   Activated by html[data-hw-palette="dark|ember|light|sepia"]. Home, Explore,
+   and Collections set that attribute. Other pages wait on a sitewide pass.
 ============================================================ */
 
 /* Base pack (reader "ember" pack: night + day). */

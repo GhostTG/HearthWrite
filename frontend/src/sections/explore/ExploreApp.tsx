@@ -18,8 +18,6 @@ import {
 } from "../../types/explore";
 import { ExploreFiltersModal } from "./ExploreFiltersModal";
 import type { ReaderListRow } from "./ExplorePhoneCard";
-import { roomUiEnabled } from "../../lib/roomUi";
-import { ExploreRoom } from "./room/ExploreRoom";
 import { ExploreShelf } from "./shelf/ExploreShelf";
 import "./explore-app.css";
 
@@ -239,47 +237,8 @@ export function ExploreApp({
     /* Catalog sort keeps the active ranking list selected. */
     applyQuery({ ...query, sortBy: sort, sortDir: defaultExploreSortDir(sort) });
   };
-  /* Room flag on keeps the room stacks. The shelf wall is the default Explore page. */
-  if (roomUiEnabled() && !forcePhone) {
-    return (
-      <div className="hw-explore-app hw-explore-app--room" data-hw-explore="react">
-        <ExploreRoom
-          boot={boot}
-          query={query}
-          draft={draft}
-          schema={schema}
-          payload={payload}
-          loading={loading}
-          error={error}
-          searchValue={searchValue}
-          filterCount={countActiveFilters(query)}
-          filtersOpen={filtersOpen}
-          countFilters={countActiveFilters}
-          onSearchChange={setSearchValue}
-          onSearchSubmit={() => applyQuery({ ...query, search: searchValue })}
-          applyQuery={applyQuery}
-          onLaneChange={onLaneChange}
-          onCatalogSortChange={onCatalogSortChange}
-          onPageChange={(page) => {
-            setQuery((q) => ({ ...q, page }));
-            document.querySelector(".hw-exr__crown")?.scrollIntoView({ behavior: "smooth", block: "start" });
-          }}
-          onOpenFilters={() => {
-            setDraft({ ...query, search: searchValue });
-            setFiltersOpen(true);
-          }}
-          onCloseFilters={() => setFiltersOpen(false)}
-          onDraftChange={setDraft}
-          onApplyDraft={() => {
-            applyQuery(draft);
-            setFiltersOpen(false);
-          }}
-          onReset={resetFilters}
-        />
-      </div>
-    );
-  }
-
+  /* The shelf wall is Explore, including when the Room flag is on.
+     Its planks are the homepage planks. */
   return (
     <div className="hw-explore-app hw-e7" data-hw-explore="react">
       <ExploreShelf

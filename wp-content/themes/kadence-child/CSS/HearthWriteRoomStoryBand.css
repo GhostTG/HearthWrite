@@ -3,8 +3,9 @@
  * Loads after HearthWriteRoomStory.css, only on story pages that render the band
  * (.hw-story-page--band). Every rule is scoped to the room flag and the band page.
  *
- * Locks: S1 Deep Flame (Day) / D1 Espresso (Dark), IBM Plex Sans / Serif,
- * O3 pills 44px tall with 22px radius, 16px cards, solid fills only.
+ * Locks: S1 Deep Flame (Day) / D1 Espresso (Dark). Titles are Cormorant
+ * Garamond, controls are DM Sans, body type is Lora. The primary action is
+ * the homepage pill. Other controls stay 44px with a 22px radius.
  *
  * Scroll morph: HearthWriteRoomStoryBand.js measures the band and moves the
  * band background, the docked cover, the progress track and the bar fade
@@ -74,11 +75,11 @@ html[data-hw-room="1"] body.single-story:has(.hw-story-page--band) .entry-conten
 }
 
 html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band {
-  --hw-pg-font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --hw-pg-font-display: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --hw-pg-font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --hw-b-serif: "IBM Plex Serif", Georgia, "Times New Roman", serif;
-  --hw-b-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --hw-pg-font-ui: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  --hw-pg-font-display: "Cormorant Garamond", Lora, Georgia, serif;
+  --hw-pg-font-body: Lora, Georgia, serif;
+  --hw-b-serif: Lora, Georgia, serif;
+  --hw-b-sans: "DM Sans", "Segoe UI", system-ui, sans-serif;
   --hw-b-nav: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 68px));
   --hw-b-bh: 58px;
   --hw-b-cover-w: 260px;
@@ -98,7 +99,12 @@ html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band {
   z-index: 1;
 }
 
-html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band :is(h1, h2, h3, h4) {
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band :is(h1, h2, h3, .hw-story-title) {
+  font-family: var(--hw-pg-font-display);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band h4 {
   font-family: var(--hw-b-sans);
   letter-spacing: 0;
 }
@@ -291,7 +297,7 @@ html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band__cop
 html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band .hw-rs-title {
   margin: 0;
   max-width: 22ch;
-  font: 600 44px/50px var(--hw-b-sans);
+  font: 600 44px/50px var(--hw-pg-font-display);
   letter-spacing: -0.4px;
   color: var(--hw-b-ink);
   text-wrap: balance;
@@ -2380,4 +2386,13 @@ html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch [data-
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-ch .hw-discussion-chevron { transition: none; }
+}
+
+html[data-hw-room="1"] .hw-story-page--room.hw-story-page--band .hw-rs-band .hw-rs-read {
+  height: 48px !important;
+  min-height: 48px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, var(--hw-rp-b1, #c17052), var(--hw-rp-b2, #b85c3a)) !important;
+  color: #fff !important;
+  font: 700 13px/1 var(--hw-b-sans) !important;
 }

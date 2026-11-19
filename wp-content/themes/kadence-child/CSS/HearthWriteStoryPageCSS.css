@@ -394,7 +394,7 @@ body.single-story #colophon a:hover {
 .hw-card h3 {
   margin: 0 0 16px;
   color: var(--hw-text-strong);
-  font-family: var(--hw-font-display, "Playfair Display", Georgia, serif);
+  font-family: var(--hw-font-display, "Cormorant Garamond", Georgia, serif);
   line-height: 1.15;
   letter-spacing: -0.015em;
 }
@@ -721,7 +721,8 @@ button.hw-cover-wrap:hover .hw-cover {
   margin: 0;
   max-width: 760px;
   color: var(--hw-text-strong);
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", Lora, Georgia, serif;
+  font-weight: 600;
   font-size: clamp(2.8rem, 4.4vw, 5.15rem);
   line-height: 0.96;
   letter-spacing: -0.055em;
@@ -1241,7 +1242,7 @@ button.hw-cover-wrap:hover .hw-cover {
 
 .hw-side-rating-score {
   color: var(--hw-text, #fff4e8);
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 3.85rem;
   line-height: 0.92;
   font-weight: 950;
@@ -1734,7 +1735,7 @@ body.hw-modal-open {
 .hw-featured-head h2 {
   margin: 0;
   color: var(--hw-text-strong);
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 1.42rem;
   line-height: 1.1;
 }
@@ -3095,7 +3096,7 @@ body.hw-modal-open {
 .hw-review-modal-head h2 {
   margin: 0;
   color: var(--hw-text-strong);
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", Georgia, serif;
 }
 
 .hw-review-modal-head button {
@@ -3350,7 +3351,7 @@ body.hw-modal-open {
 .hw-story-page .hw-story-art__bans h3 {
   margin: 0 0 0.45rem;
   color: var(--hw-text-strong);
-  font-family: "Playfair Display", Lora, Georgia, serif;
+  font-family: "Cormorant Garamond", Lora, Georgia, serif;
   font-weight: 700;
   letter-spacing: 0.01em;
 }
@@ -5286,7 +5287,7 @@ body.single-story .hw-featured-reviews {
   color: var(--hw-text-strong) !important;
   font-size: clamp(1.22rem, 1.9vw, 1.85rem) !important;
   line-height: 1.24 !important;
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Cormorant Garamond", Georgia, serif !important;
 }
 
 .hw-featured-reviews .hw-featured-detail {
@@ -5549,7 +5550,7 @@ body.single-story .hw-featured-reviews {
 
 .hw-volume-head strong {
   color: var(--hw-text-strong);
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 1.05rem;
 }
 
@@ -5869,7 +5870,7 @@ body.single-story .hw-featured-reviews {
   grid-column: 1 / -1;
   font-size: 1.24rem !important;
   line-height: 1.15 !important;
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Cormorant Garamond", Georgia, serif !important;
 }
 
 .hw-tab-panel[data-panel="chapters"] .hw-chapter-main small {
