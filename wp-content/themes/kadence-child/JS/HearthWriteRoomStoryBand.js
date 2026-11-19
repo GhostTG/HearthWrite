@@ -192,7 +192,9 @@
     var e = snap ? p : ease(p);
 
     // Band colour: follows the band until it reaches bar height, then holds as the bar.
-    var t = Math.max(NAV, br.top);
+    /* At rest the tint runs up behind the clear nav. Once the band reaches the bar, it follows the bar. */
+    var navTop = Math.max(0, NAV - ((header && header.offsetHeight) || 68));
+    var t = br.top > NAV ? navTop : Math.max(NAV, br.top);
     var b = Math.max(NAV + BH, br.bottom);
     bg.style.top = t + 'px';
     bg.style.height = Math.max(0, b - t) + 'px';

@@ -41,9 +41,12 @@ html[data-hw-room="1"] .hw-collections-react-shell {
    room's dark base, so nothing light shows past the floor. */
 html[data-hw-room="1"] body.hw-global-nav-active.hw-collections-react-shell {
   background-color: var(--hw-room-near) !important;
-  /* GlobalNav exempts .hw-collections-page from its body padding (the flag-off hero runs
-     under the nav); the room starts under the nav, as Explore's does. */
-  padding-top: var(--hw-global-nav-h);
+  /* The wall runs under the clear nav, the same way Home's hero does. */
+  padding-top: 0;
+}
+
+html[data-hw-room="1"] body.hw-collections-page.hw-global-nav-active .hw-global-nav {
+  position: fixed;
 }
 
 html[data-hw-room="1"] body.hw-collections-react-shell main.site-main.hw-collections-react-shell {
@@ -212,7 +215,7 @@ html[data-hw-room="1"] .hw-colr__hero {
 html[data-hw-room="1"] .hw-colr__greet {
   position: absolute;
   left: calc(var(--hw-ex-side) + 54px);
-  top: 56px;
+  top: calc(var(--hw-global-nav-h, 68px) + 16px);
   max-width: 400px;
 }
 
