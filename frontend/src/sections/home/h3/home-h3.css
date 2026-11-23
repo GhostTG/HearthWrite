@@ -172,13 +172,11 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .cov .ov p{-webkit-line-clamp:5}
 .hw-h3 .cov .ov{background:linear-gradient(180deg,rgba(20,12,8,.95),rgba(20,12,8,.98) 50%)}
 .hw-h3 .sh{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px}
-.hw-h3 .wallglow{position:absolute;inset:0 0 auto;height:2200px;pointer-events:none;z-index:0;
- background:radial-gradient(1100px 760px at 22% 120px,color-mix(in srgb,var(--h3-glow) calc(var(--h3-glow-a)*1.05),transparent),transparent 70%),radial-gradient(1600px 1500px at 30% 0,color-mix(in srgb,var(--h3-glow) calc(var(--h3-glow-a)*.35),transparent),transparent 75%);
- -webkit-mask-image:linear-gradient(180deg,#000 0 640px,transparent 980px);mask-image:linear-gradient(180deg,#000 0 640px,transparent 980px)}
+/* Featured-cover glow lives in .disp (see the later rule) so it tracks the cover, not the page. */
 .hw-h3 .page{position:relative;z-index:1}
 .hw-h3 .W{padding:0 72px}
 .hw-h3 .hero{position:relative;height:548px;overflow:visible}
-.hw-h3 .hbd{position:absolute;left:90px;top:62px;width:250px;height:370px;object-fit:cover;filter:blur(22px) saturate(1.45);opacity:.66;pointer-events:none;z-index:0;border-radius:50%}
+.hw-h3 .hbd{object-fit:cover;filter:blur(22px) saturate(1.45);opacity:.66;pointer-events:none;border-radius:50%}
 html[data-hw-palette=light] .hw-h3 .hbd,html[data-hw-palette=sepia] .hw-h3 .hbd{opacity:.42;filter:blur(22px) saturate(1.05)}
 .hw-h3 .htl{font:600 66px/.98 var(--h3-disp);letter-spacing:-.01em;white-space:nowrap;margin-top:6px}
 .hw-h3 .hau{font:italic 400 19px/1.3 var(--h3-acc);color:var(--h3-muted);margin-top:10px}
@@ -249,11 +247,13 @@ html[data-hw-palette=light] .hw-h3 .prompt,html[data-hw-palette=sepia] .hw-h3 .p
 .hw-h3 .info .acts{margin-top:22px}
 .hw-h3 .info .strk{margin-top:auto;margin-bottom:20px;padding-top:16px}
 .hw-h3 .dsp{margin-left:auto;align-self:flex-end;position:relative}
-/* Cover bloom wash: radii are from the cover centre (215, 247). The glow ends just outside the cover. */
-.hw-h3 .wallglow{--hx:max(295px,calc(50% - 505px));
- background:radial-gradient(190px 210px at var(--hx) 247px,color-mix(in srgb,var(--h3-glow) calc(var(--h3-glow-a)*1.7),transparent),color-mix(in srgb,var(--h3-glow) calc(var(--h3-glow-a)*.55),transparent) 34%,transparent 60%),radial-gradient(260px 240px at var(--hx) 247px,color-mix(in srgb,var(--h3-glow) calc(var(--h3-glow-a)*.1),transparent),transparent 56%)}
-/* Cover bloom: 250×370 oval centred on the displayed cover (hero-relative 215, 247). */
-.hw-h3 .hbd{width:250px;height:370px}
+/* Cover wash and bloom are sized from the cover (206px wide on desktop) and centred on .disp.
+   The wash box is the 520×480 ellipse; 50% radii land on its edges, and the stops match the previous 190×210 / 260×240 falloff. */
+.hw-h3 .hrow .disp{isolation:isolate}
+.hw-h3 .hrow .disp>.wallglow{position:absolute;left:50%;top:50%;width:252.43%;aspect-ratio:520/480;height:auto;transform:translate(-50%,-50%);z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse 36.54% 43.75% at 50% 50%,color-mix(in srgb,var(--h3-glow) calc(var(--h3-glow-a)*1.7),transparent),color-mix(in srgb,var(--h3-glow) calc(var(--h3-glow-a)*.55),transparent) 34%,transparent 60%),radial-gradient(ellipse 50% 50% at 50% 50%,color-mix(in srgb,var(--h3-glow) calc(var(--h3-glow-a)*.1),transparent),transparent 56%)}
+.hw-h3 .hrow .disp>.hbd{position:absolute;left:50%;top:50%;width:121.36%;max-width:none;aspect-ratio:250/370;height:auto;transform:translate(-50%,-50%);z-index:-1}
+.hw-h3 .hrow .disp>.bk{position:relative;z-index:1}
 .hw-h3 .sec.first{margin-top:0}
 .hw-h3 .info{flex:0 0 430px}
 .hw-h3 .info .strk{max-width:392px}
@@ -468,7 +468,6 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 @media (max-width: 767px) {
   .hw-h3 .W { padding: 0 16px; }
   .hw-h3 .hero.hx { height: auto; }
-  .hw-h3 .hbd { width: 100%; left: 0; }
   .hw-h3 .hstage { position: relative; left: auto; right: auto; top: auto; padding: 88px 16px 0; }
   .hw-h3 .hrow { flex-wrap: wrap; padding: 0; gap: 18px; }
   .hw-h3 .hrow .disp, .hw-h3 .dcv { flex: 0 0 150px; width: 150px; }

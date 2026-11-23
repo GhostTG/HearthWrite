@@ -1035,7 +1035,6 @@ export function HomeH3({ payload }: Props) {
   return (
     <H3Ctx.Provider value={ctx}>
       <div className="hw-h3" data-hw-homepage="react-h3">
-        <div className="wallglow" aria-hidden="true" />
         <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
         <ThemeDots />
         <div className="page">

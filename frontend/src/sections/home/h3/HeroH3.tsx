@@ -99,8 +99,10 @@ export function HeroH3({ stories, meta, ritual }: Props) {
         ? `<div class="hnav"><button type="button" class="arw l" aria-label="Previous story">${ICON.arrow}</button><div class="dots" aria-hidden="true">${dots}</div><button type="button" class="arw r" aria-label="Next story">${ICON.arrow}</button></div>`
         : "";
     return (
+      `<div class="hstage"><div class="hrow"><div class="disp">` +
+      `<div class="wallglow" aria-hidden="true"></div>` +
       `<img class="hbd" alt=""${data[cur].img ? ` src="${esc(data[cur].img)}"` : ' style="opacity:0"'}>` +
-      `<div class="hstage"><div class="hrow"><div class="disp">${data[cur].cov}</div>` +
+      `${data[cur].cov}</div>` +
       `<div class="info"><div class="ibx" aria-live="polite">${data[cur].info}</div>${streakHtml(ritual)}</div>` +
       `<div class="dsp"><div class="srow">${row}</div></div></div>${plankHtml(1.25, "18%")}${nav}</div>`
     );
@@ -172,10 +174,11 @@ export function HeroH3({ stories, meta, ritual }: Props) {
         }
       }, reduce ? 0 : 260);
     };
+    const coverOf = () => disp.querySelector<HTMLElement>(":scope > .bk");
     const go = (k: string) => {
       if (busy || k === cur || !data[k]) return;
       const sp = row.querySelector<HTMLElement>(`.sw[data-k="${k}"]`);
-      const oldCov = disp.firstElementChild as HTMLElement | null;
+      const oldCov = coverOf();
       if (!sp || !oldCov) return;
       busy = true;
       const prev = cur;
@@ -228,7 +231,10 @@ export function HeroH3({ stories, meta, ritual }: Props) {
         });
       }, reduce ? 0 : 140);
       later(() => {
-        disp.innerHTML = data[k].cov;
+        const book = coverOf();
+        const next = el(data[k].cov);
+        if (book) book.replaceWith(next);
+        else disp.append(next);
         fl.remove();
         busy = false;
       }, T + 10);
