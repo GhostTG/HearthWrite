@@ -978,7 +978,7 @@ export function HomeH3({ payload }: Props) {
   const boot = useMemo(() => getWpBootstrap(), []);
   const [preview, setPreview] = useState<{ item: ExploreItem; opener: HTMLButtonElement | null } | null>(null);
 
-  // Sticky header: transparent over the hero, --head 88% + blur + hairline once scrolled.
+  // At scroll 0 the bar is clear (no fill, blur, or hairline). Past 8px the scroll vignette fades in.
   useEffect(() => {
     const html = document.documentElement;
     html.classList.add("hw-h3-home");
