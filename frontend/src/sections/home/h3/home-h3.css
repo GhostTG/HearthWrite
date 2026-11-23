@@ -64,6 +64,10 @@ html.hw-h3-home[data-hw-palette] body.hw-homepage-react-shell.hw-global-nav-acti
   background: transparent !important;
   border-bottom: 1px solid transparent !important;
   box-shadow: none !important;
+  /* Room scene frost (blur 16px + saturate 1.2) still matched this bar after the fill was cleared.
+     At scroll 0 that filter is the only thing separating the nav from .wallglow and .grain. */
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   transition: background-color .2s ease, border-color .2s ease;
 }
 html.hw-h3-home.hw-h3-scrolled[data-hw-palette] body.hw-homepage-react-shell.hw-global-nav-active .hw-global-nav {
@@ -174,8 +178,8 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .page{position:relative;z-index:1}
 .hw-h3 .W{padding:0 72px}
 .hw-h3 .hero{position:relative;height:548px;overflow:visible}
-.hw-h3 .hbd{position:absolute;left:-65px;top:-13px;width:560px;height:520px;object-fit:cover;filter:blur(72px) saturate(1.4);opacity:.58;pointer-events:none;z-index:0;border-radius:50%}
-html[data-hw-palette=light] .hw-h3 .hbd,html[data-hw-palette=sepia] .hw-h3 .hbd{opacity:.38;filter:blur(72px) saturate(1.05)}
+.hw-h3 .hbd{position:absolute;left:90px;top:62px;width:250px;height:370px;object-fit:cover;filter:blur(22px) saturate(1.45);opacity:.66;pointer-events:none;z-index:0;border-radius:50%}
+html[data-hw-palette=light] .hw-h3 .hbd,html[data-hw-palette=sepia] .hw-h3 .hbd{opacity:.42;filter:blur(22px) saturate(1.05)}
 .hw-h3 .htl{font:600 66px/.98 var(--h3-disp);letter-spacing:-.01em;white-space:nowrap;margin-top:6px}
 .hw-h3 .hau{font:italic 400 19px/1.3 var(--h3-acc);color:var(--h3-muted);margin-top:10px}
 .hw-h3 .chap{font:600 18px/1.25 var(--h3-disp)}
@@ -238,16 +242,18 @@ html[data-hw-palette=light] .hw-h3 .prompt,html[data-hw-palette=sepia] .hw-h3 .p
 .hw-h3 .hstage{position:absolute;left:72px;right:72px;top:96px;z-index:2}
 .hw-h3 .hrow{display:flex;align-items:flex-end;padding:0 40px;position:relative;z-index:3;transform:translateY(5px)}
 .hw-h3 .hrow .disp{flex:0 0 206px;width:206px}
-.hw-h3 .hrow .disp .cov{box-shadow:0 0 0 1px rgba(0,0,0,.2),10px -4px 30px -12px rgba(var(--h3-wsh),.6),0 0 90px -20px color-mix(in srgb,var(--h3-glow) 75%,transparent)}
+.hw-h3 .hrow .disp .cov{box-shadow:0 0 0 1px rgba(0,0,0,.2),10px -4px 30px -12px rgba(var(--h3-wsh),.6),0 0 28px -8px color-mix(in srgb,var(--h3-glow) 75%,transparent)}
 .hw-h3 .info{flex:0 0 470px;margin-left:48px;align-self:stretch;display:flex;flex-direction:column;padding-top:4px}
 .hw-h3 .info .htl{font:600 60px/.98 var(--h3-disp);letter-spacing:-.01em;white-space:nowrap;margin:0}
 .hw-h3 .info .chap{margin-top:22px}
 .hw-h3 .info .acts{margin-top:22px}
 .hw-h3 .info .strk{margin-top:auto;margin-bottom:20px;padding-top:16px}
 .hw-h3 .dsp{margin-left:auto;align-self:flex-end;position:relative}
-.hw-h3 .wallglow{background:radial-gradient(1000px 640px at 18% 160px,color-mix(in srgb,var(--h3-glow) calc(var(--h3-glow-a)*1.05),transparent),transparent 70%),radial-gradient(1600px 1400px at 30% 0,color-mix(in srgb,var(--h3-glow) calc(var(--h3-glow-a)*.32),transparent),transparent 75%)}
-/* Cover bloom: centred on the displayed cover (hero-relative 215,247), tighter spread, more body. */
-.hw-h3 .hbd{width:560px;height:520px}
+/* Cover bloom wash: radii are from the cover centre (215, 247). The glow ends just outside the cover. */
+.hw-h3 .wallglow{--hx:max(295px,calc(50% - 505px));
+ background:radial-gradient(190px 210px at var(--hx) 247px,color-mix(in srgb,var(--h3-glow) calc(var(--h3-glow-a)*1.7),transparent),color-mix(in srgb,var(--h3-glow) calc(var(--h3-glow-a)*.55),transparent) 34%,transparent 60%),radial-gradient(260px 240px at var(--hx) 247px,color-mix(in srgb,var(--h3-glow) calc(var(--h3-glow-a)*.1),transparent),transparent 56%)}
+/* Cover bloom: 250×370 oval centred on the displayed cover (hero-relative 215, 247). */
+.hw-h3 .hbd{width:250px;height:370px}
 .hw-h3 .sec.first{margin-top:0}
 .hw-h3 .info{flex:0 0 430px}
 .hw-h3 .info .strk{max-width:392px}
