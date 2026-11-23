@@ -70,6 +70,17 @@ export function ExploreStoryCard({ item, rank = 0, boot, onOpen, className = "" 
           ) : null}
           <div className="hw-exr__overlay">
             <p className="hw-exr__ost">{status || tags[0] || ""}</p>
+            {rating > 0 || reads > 0 ? (
+              <p className="hw-exr__ometa">
+                {rating > 0 ? (
+                  <>
+                    <em>★</em> <b>{rating.toFixed(1)}</b>
+                  </>
+                ) : null}
+                {rating > 0 && reads > 0 ? " · " : null}
+                {reads > 0 ? countLabel(reads, "read") : null}
+              </p>
+            ) : null}
             {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
             <div className="hw-exr__acts">
               <button type="button" className="hw-room-read hw-exr__more" onClick={(event) => onOpen(event.currentTarget)}>
@@ -87,14 +98,6 @@ export function ExploreStoryCard({ item, rank = 0, boot, onOpen, className = "" 
         <a href={url}>{title}</a>
       </h3>
       {card?.author ? <p className="hw-exr__au">{card.author}</p> : null}
-      <p className="hw-exr__meta">
-        {rating > 0 ? (
-          <>
-            <em>★</em> <b>{rating.toFixed(1)}</b> ·{" "}
-          </>
-        ) : null}
-        {countLabel(reads, "read")}
-      </p>
     </div>
   );
 }

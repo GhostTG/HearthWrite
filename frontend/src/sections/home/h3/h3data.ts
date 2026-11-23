@@ -188,7 +188,7 @@ export function heat(v: number, max: number): string {
 }
 
 export function stackH(v: number, max: number): number {
-  return Math.round(44 + 100 * Math.sqrt(max > 0 ? Math.max(0, v) / max : 0));
+  return Math.round(50 + 112 * Math.sqrt(max > 0 ? Math.max(0, v) / max : 0));
 }
 
 export function countLine(n: number, one: string, many = `${one}s`): string {

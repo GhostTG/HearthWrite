@@ -46,7 +46,7 @@ if (!function_exists('hw_home_build_public_payload')) {
             $snapshot = [];
         }
         $featured = hw_home_get_story_card_data(hw_home_get_featured_story_id());
-        $trending = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('trending_ids'), 8);
+        $trending = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('trending_ids'), 24);
         $popular = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('popular_ids'), 8);
         $recent = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('recent_ids'), 6);
         $hidden_gems = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('hidden_gem_ids'), 8);
@@ -83,14 +83,10 @@ if (!function_exists('hw_home_build_public_payload')) {
         $featured_stories = hw_home_build_featured_stories_cards(8);
         // Room Home: the Latest column runs beside Gems + Popular tags, so it can use more
         // recent rows (same card shape; only the count changes). Flag off keeps 6/9.
-        $latest_source = $recent;
-        $latest_limit = 9;
-        if (function_exists('hw_room_ui_enabled') && hw_room_ui_enabled()) {
-            $latest_source = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('recent_ids'), 14);
-            $latest_limit = 14;
-        }
+        $latest_source = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('recent_ids'), 24);
+        $latest_limit = 24;
         $latest = hw_home_enrich_update_cards($latest_source, $latest_limit);
-        $followed_updates = hw_home_enrich_update_cards(is_array($followed) ? $followed : [], 9);
+        $followed_updates = hw_home_enrich_update_cards(is_array($followed) ? $followed : [], 24);
 
         // Always pad featured to 5 for even carousel density (presentation-only dummies).
         $dummies = function_exists('hw_home_dummy_story_catalog') ? hw_home_dummy_story_catalog() : [];
@@ -281,6 +277,23 @@ add_action('wp_enqueue_scripts', static function () {
         hw_homepage_prepare_react_island_assets();
     }
 }, 50);
+
+/**
+ * Kick the home REST payload during <head> so it overlaps CSS/JS instead of
+ * waiting for the island bundle to call fetch().
+ */
+add_action('wp_head', static function () {
+    if (!function_exists('hw_homepage_react_shell_active') || !hw_homepage_react_shell_active()) {
+        return;
+    }
+    $url = rest_url('hw/v1/home');
+    $nonce = wp_create_nonce('wp_rest');
+    echo '<link rel="preload" href="' . esc_url($url) . '" as="fetch" crossorigin="use-credentials">' . "\n";
+    $js = 'window.__hwHomePayloadPromise=fetch(' . wp_json_encode($url)
+        . ',{credentials:"include",headers:{Accept:"application/json","X-WP-Nonce":'
+        . wp_json_encode($nonce) . '}}).then(function(r){if(!r.ok)throw new Error("home payload "+r.status);return r.json();});';
+    echo '<script id="hw-home-payload-prefetch">' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+}, 2);
 
 add_filter('body_class', static function ($classes) {
     if (!function_exists('hw_homepage_react_shell_active') || !hw_homepage_react_shell_active()) {

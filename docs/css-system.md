@@ -38,6 +38,8 @@ Room design handoff (not current product CSS): [The Room](design/room/README.md)
 
 **Room boot (only while the Room flag is on).** `HearthWriteRoom.php` stamps these on `<html>` after the UI-theme attributes, and adds class `hw-room` on `<body>`. Scene-token selectors read the attributes on `<html>` (`:root`). They do not use the body class. Flag off leaves the page source without the boot script and without these changes.
 
+On pages other than the homepage, the Kadence copyright line stays. Under `html[data-hw-room="1"]`, `HearthWriteRoom.css` drops the floorboard scene (the brick-course planks), the skirting, the brass mark, and the repeated wordmark, so `#colophon` is a flat band with the copyright and the legal links. The homepage keeps its own `.hw-h3` footer and collapses `#colophon`.
+
 | Attribute | Rule |
 |-----------|------|
 | `data-hw-scheme` | Replaced from pack + resolved time. **Ember** is `light` at Day and `dark` at Dusk and Night. **Cinder, Midnight and Parchment** are always `dark`. Their light twins remain only with the flag off. |

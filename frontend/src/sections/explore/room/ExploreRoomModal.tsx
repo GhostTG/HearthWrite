@@ -30,6 +30,16 @@ function resolveStoriesUrl(boot: ExploreRoomModalProps["boot"]): string {
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+type ModalSkin = "hearth" | "ledger";
+
+function readModalSkin(): ModalSkin {
+  try {
+    return window.sessionStorage.getItem("hw-modal-skin") === "ledger" ? "ledger" : "hearth";
+  } catch {
+    return "hearth";
+  }
+}
+
 function readMinutes(words: number): string {
   if (words <= 0) return "";
   const minutes = Math.max(1, Math.ceil(words / 225));
@@ -80,6 +90,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
   const synopsisId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const [detail, setDetail] = useState<ExplorePreview | null>(null);
+  const [skin, setSkin] = useState<ModalSkin>(readModalSkin);
   const card = item.card;
   const title = decodeTitle(card?.title || item.title);
   const storyUrl = card?.url || item.url;
@@ -187,7 +198,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
       key: "rating",
       node: (
         <>
-          <em>â˜…</em> <b>{rating.toFixed(1)}</b>
+          <em>★</em> <b>{rating.toFixed(1)}</b>
           {ratingCount > 0 ? ` (${formatCompact(ratingCount)})` : ""}
         </>
       ),
@@ -254,7 +265,7 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
       <button type="button" className="hw-exr-modal__scrim" tabIndex={-1} aria-label="Close preview" onClick={onClose} />
       <div
         ref={dialogRef}
-        className="hw-exr-modal__dialog"
+        className={`hw-exr-modal__dialog hw-exr-modal__dialog--${skin}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -281,6 +292,32 @@ export function ExploreRoomModal({ item, opener, boot, onClose }: ExploreRoomMod
         )}
           </div>
           <div className="hw-exr-modal__copy">
+            <div className="hw-exr-modal__skins" role="radiogroup" aria-label="Preview layout">
+              {(
+                [
+                  ["hearth", "Hearth"],
+                  ["ledger", "Ledger"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={skin === id}
+                  className={skin === id ? "on" : undefined}
+                  onClick={() => {
+                    setSkin(id);
+                    try {
+                      window.sessionStorage.setItem("hw-modal-skin", id);
+                    } catch {
+                      /* storage blocked */
+                    }
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <h2 className="hw-exr-modal__title" id={titleId}>
               {title}
             </h2>

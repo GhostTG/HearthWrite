@@ -179,6 +179,17 @@ function StoryCell({
           ) : null}
           <div className="hw-exr__overlay">
             {statusLine ? <p className="hw-exr__ost">{statusLine}</p> : <span className="hw-exr__ost" />}
+            {rating > 0 || (card.readers || 0) > 0 ? (
+              <p className="hw-exr__ometa">
+                {rating > 0 ? (
+                  <>
+                    <em>★</em> <b>{rating.toFixed(1)}</b>
+                  </>
+                ) : null}
+                {rating > 0 && (card.readers || 0) > 0 ? " · " : null}
+                {(card.readers || 0) > 0 ? countLabel(card.readers || 0, "read") : null}
+              </p>
+            ) : null}
             {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
             <div className="hw-exr__acts">
               <button
@@ -198,14 +209,6 @@ function StoryCell({
         <a href={card.url}>{title}</a>
       </h3>
       {card.author ? <p className="hw-exr__au">{card.author}</p> : null}
-      <p className="hw-exr__meta">
-        {rating > 0 ? (
-          <>
-            <em>★</em> <b>{rating.toFixed(1)}</b> ·{" "}
-          </>
-        ) : null}
-        {countLabel(card.readers || 0, "read")}
-      </p>
     </div>
   );
 }

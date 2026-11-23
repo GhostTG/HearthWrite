@@ -431,6 +431,17 @@ html[data-hw-palette="sepia"] .hw-e7-bk::after {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.hw-e7-g {
+  font: 700 10px/1.2 var(--e7-ui, var(--h3-ui, sans-serif));
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 244, 232, 0.78);
+}
+.hw-e7-stt {
+  font: 600 10.5px/1.2 var(--e7-ui, var(--h3-ui, sans-serif));
+  letter-spacing: 0.04em;
+  color: rgba(255, 244, 232, 0.9);
+}
 .hw-e7-ovbt { margin-top: auto; display: flex; gap: 6px; align-items: center; min-width: 0; }
 .hw-e7-vm {
   display: inline-flex;

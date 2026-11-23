@@ -258,3 +258,9 @@ body.hw-legal-page .entry-title {
     font-size: 1.12rem;
   }
 }
+
+/* Pages other than the homepage keep the copyright line. The homepage paints its own. */
+body.hw-global-nav-active:not(:has(.hw-h3)) #colophon .site-bottom-footer-inner-wrap {
+  padding-top: 14px !important;
+  padding-bottom: 16px !important;
+}

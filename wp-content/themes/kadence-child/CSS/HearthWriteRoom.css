@@ -2311,3 +2311,50 @@ html[data-hw-room="1"] body.hw-room .hw-theme-mode__badge {
     }
   }
 }
+
+/* Quiet the old floorboard footer. Legal links stay; the plank scene, brass mark,
+   and repeated wordmark do not. Story-page void rules use !important, so these do too. */
+html[data-hw-room="1"] #colophon,
+html[data-hw-room="1"] #colophon .site-footer,
+html[data-hw-room="1"] body.single-story #colophon,
+html[data-hw-room="1"] body.single-story .site-footer,
+html[data-hw-room="1"] body.single-story footer {
+  background: var(--hw-pg-bg) !important;
+  background-color: var(--hw-pg-bg) !important;
+  background-image: none !important;
+  color: var(--hw-pg-text) !important;
+  border-top: 1px solid var(--hw-pg-line) !important;
+  box-shadow: none !important;
+}
+
+html[data-hw-room="1"] #colophon::before,
+html[data-hw-room="1"] #colophon::after,
+html[data-hw-room="1"] #colophon .footer-widget-area-inner::before,
+html[data-hw-room="1"] #colophon .footer-widget-area-inner::after {
+  content: none !important;
+  display: none !important;
+  height: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+html[data-hw-room="1"] #colophon .footer-html {
+  position: static;
+  right: auto;
+  top: auto;
+  transform: none;
+}
+
+html[data-hw-room="1"] #colophon .hw-footer {
+  padding: 1.15rem 0 1.35rem;
+}
+
+html[data-hw-room="1"] #colophon .hw-footer__wordmark {
+  display: none;
+}
+
+html[data-hw-room="1"] #colophon .hw-footer .hw-legal-footer__link,
+html[data-hw-room="1"] #colophon .hw-footer .hw-legal-footer__sep,
+html[data-hw-room="1"] body.single-story #colophon a {
+  color: var(--hw-pg-text) !important;
+}

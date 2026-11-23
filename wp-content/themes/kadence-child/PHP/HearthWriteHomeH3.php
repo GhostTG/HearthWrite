@@ -183,7 +183,7 @@ if (!function_exists('hw_home_h3_author_sets')) {
      * @param array<int,array<string,mixed>> $rows
      * @return list<array<string,mixed>>
      */
-    function hw_home_h3_author_sets(array $rows, $limit = 8) {
+    function hw_home_h3_author_sets(array $rows, $limit = 16) {
         $by = [];
         foreach ($rows as $row) {
             $aid = (int) $row['author_id'];

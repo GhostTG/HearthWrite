@@ -304,6 +304,17 @@
   margin-top: 0.35rem;
 }
 
+.hw-story-card__blurb .hw-story-card__stats {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 0 0.7rem;
+}
+
+.hw-story-card__blurb .hw-story-card__stat {
+  color: #fff4e8;
+}
+
 .hw-story-card__stat {
   color: var(--hw-text-soft);
   font-size: var(--hw-type-xs);

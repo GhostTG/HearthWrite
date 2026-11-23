@@ -451,8 +451,8 @@ if (!function_exists('hw_home_o3_lists')) {
             }
         }
         $lists = [
-            'new_this_week' => hw_home_o3_new_this_week(12),
-            'quick_reads' => hw_home_o3_quick_reads(9),
+            'new_this_week' => hw_home_o3_new_this_week(24),
+            'quick_reads' => hw_home_o3_quick_reads(24),
             'quick_read_max_words' => (int) HW_HOME_O3_QUICK_READ_MAX_WORDS,
             'prompt_entries' => hw_home_o3_prompt_entries(9),
             'rising_writers' => hw_home_o3_rising_writers(4),

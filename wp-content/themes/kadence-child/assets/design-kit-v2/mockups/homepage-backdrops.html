@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Homepage backdrop trials</title>
+  <style>
+    :root {
+      --bg: #241810;
+      --bg-2: #1a120e;
+      --ink: #fff4e8;
+      --muted: #cbb8a4;
+      --ember: #e7b08a;
+      --card: #3a241c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #140e0b;
+      color: var(--ink);
+      font: 16px/1.45 "Segoe UI", sans-serif;
+    }
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 24px 8px;
+    }
+    h1 { font-weight: 560; font-size: 28px; margin: 0 0 8px; }
+    header p { margin: 0; color: var(--muted); max-width: 62ch; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 22px 24px 48px;
+    }
+    figure { margin: 0; }
+    figcaption { margin: 0 0 8px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--ember); }
+    figcaption b { color: var(--ink); letter-spacing: 0; text-transform: none; font-size: 16px; display: block; margin-bottom: 2px; }
+    .stage {
+      position: relative;
+      height: 280px;
+      overflow: hidden;
+      border-radius: 12px;
+      background: var(--bg);
+      isolation: isolate;
+    }
+    .stage .wash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .hero {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      gap: 16px;
+      align-items: flex-end;
+      padding: 36px 22px 0;
+    }
+    .book {
+      width: 72px;
+      height: 108px;
+      border-radius: 2px 4px 4px 2px;
+      background:
+        linear-gradient(90deg, rgba(0,0,0,.35), transparent 12%),
+        linear-gradient(180deg, #6a3a28, #2a1812);
+      box-shadow: 0 0 40px -12px rgba(231, 176, 138, .75);
+    }
+    .copy { padding-bottom: 8px; }
+    .copy strong { display: block; font-size: 26px; font-weight: 560; }
+    .copy span { color: var(--muted); font-size: 13px; }
+    .shelf {
+      position: absolute;
+      left: 0; right: 0; bottom: 54px;
+      height: 10px;
+      background: linear-gradient(180deg, #5a3a28, #2a1a12);
+    }
+    .row {
+      position: absolute;
+      left: 18px; right: 18px; bottom: 64px;
+      display: flex;
+      gap: 10px;
+    }
+    .row i {
+      width: 36px;
+      height: 54px;
+      border-radius: 1px 2px 2px 1px;
+      background: linear-gradient(180deg, #8d5a3c, #3a2418);
+    }
+    .note {
+      position: absolute;
+      left: 16px; right: 16px; bottom: 12px;
+      z-index: 1;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* 1. Plain — the live page */
+    .plain .wash { display: none; }
+
+    /* 2. Ash — large, barely-there grain */
+    .ash .wash {
+      opacity: .22;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+      mix-blend-mode: soft-light;
+    }
+
+    /* 3. Hearth — one warm pool behind the hero card, gone by the shelf */
+    .hearth .wash {
+      background: radial-gradient(420px 260px at 18% 42%, rgba(184, 92, 58, .28), transparent 70%);
+    }
+
+    /* 4. Veil — a quiet horizontal shade, no stripes across the hero */
+    .veil .wash {
+      background: linear-gradient(180deg, rgba(255, 244, 232, .05), transparent 42%, rgba(0, 0, 0, .18));
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Homepage backdrop trials</h1>
+    <p>None of these are on the live homepage. They are quiet geometric options. The card glow stays as it is.</p>
+  </header>
+  <div class="grid">
+    <figure>
+      <figcaption><b>Plain</b>What is live now. No added pattern.</figcaption>
+      <div class="stage plain">
+        <div class="wash"></div>
+        <div class="hero"><div class="book"></div><div class="copy"><strong>Anna Karenina</strong><span>Leo Tolstoy</span></div></div>
+        <div class="row"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="shelf"></div>
+        <p class="note">Empty wall. The glow does the work.</p>
+      </div>
+    </figure>
+    <figure>
+      <figcaption><b>Ash</b>A soft grain, closer to paper than a print.</figcaption>
+      <div class="stage ash">
+        <div class="wash"></div>
+        <div class="hero"><div class="book"></div><div class="copy"><strong>Anna Karenina</strong><span>Leo Tolstoy</span></div></div>
+        <div class="row"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="shelf"></div>
+        <p class="note">Visible only if you look for it.</p>
+      </div>
+    </figure>
+    <figure>
+      <figcaption><b>Hearth</b>One warm pool behind the hero card.</figcaption>
+      <div class="stage hearth">
+        <div class="wash"></div>
+        <div class="hero"><div class="book"></div><div class="copy"><strong>Anna Karenina</strong><span>Leo Tolstoy</span></div></div>
+        <div class="row"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="shelf"></div>
+        <p class="note">Stops before the first shelf. No repeat.</p>
+      </div>
+    </figure>
+    <figure>
+      <figcaption><b>Veil</b>A shade from the top of the page into the floor.</figcaption>
+      <div class="stage veil">
+        <div class="wash"></div>
+        <div class="hero"><div class="book"></div><div class="copy"><strong>Anna Karenina</strong><span>Leo Tolstoy</span></div></div>
+        <div class="row"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="shelf"></div>
+        <p class="note">No lines, no dots. Just depth.</p>
+      </div>
+    </figure>
+  </div>
+</body>
+</html>

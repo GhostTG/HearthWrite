@@ -228,15 +228,18 @@ function plain(text: string): string {
     .replace(/&#039;|&apos;/g, "'");
 }
 
-function statLine(item: ExploreItem): string {
-  const genre = plain(item.card?.genre?.trim() || "");
-  const reads = item.card?.readers;
-  const bits: string[] = [];
-  if (genre) bits.push(genre);
-  if (typeof reads === "number" && reads >= 0) {
-    bits.push(`${reads.toLocaleString()} ${reads === 1 ? "read" : "reads"}`);
-  }
-  return bits.join(" · ");
+function hoverStat(item: ExploreItem): { genre: string; stat: string } {
+  const card = item.card;
+  const genre = plain(card?.genre?.trim() || "");
+  const reads = card?.readers || 0;
+  const rating = card?.rating || 0;
+  const stat = [
+    rating > 0 ? `★ ${rating.toFixed(1)}` : "",
+    reads > 0 ? `${reads.toLocaleString()} ${reads === 1 ? "read" : "reads"}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return { genre, stat };
 }
 
 function FollowButton({
@@ -293,6 +296,7 @@ function Cover({ item, boot }: { item: ExploreItem; boot: WpExploreBootstrap }) 
   const title = plain(card?.title || item.title || "Story");
   const url = card?.url || item.url || "#";
   const excerpt = plain(card?.excerpt?.trim() || "");
+  const { genre, stat } = hoverStat(item);
   return (
     <div className="hw-e7-cov">
       <a className="hw-e7-coverlink" href={url}>
@@ -306,6 +310,8 @@ function Cover({ item, boot }: { item: ExploreItem; boot: WpExploreBootstrap }) 
         )}
       </a>
       <div className="hw-e7-ov">
+        {genre ? <span className="hw-e7-g">{genre}</span> : null}
+        {stat ? <span className="hw-e7-stt">{stat}</span> : null}
         {excerpt ? <p>{excerpt}</p> : null}
         <div className="hw-e7-ovbt">
           <a className="hw-e7-vm" href={url}>
@@ -607,7 +613,6 @@ export function ExploreShelf(props: ExploreShelfProps) {
                 <div className="hw-e7-caps">
                   {row.books.map((item) => {
                     const title = plain(item.card?.title || item.title);
-                    const line = statLine(item);
                     const rank = item.rank > 0 && item.rank <= 10 ? item.rank : 0;
                     return (
                       <div key={item.id} className="hw-e7-cap">
@@ -616,7 +621,6 @@ export function ExploreShelf(props: ExploreShelfProps) {
                           {title}
                         </div>
                         {item.card?.author ? <div className="a">{plain(item.card.author)}</div> : null}
-                        {line ? <div className="r">{line}</div> : null}
                       </div>
                     );
                   })}

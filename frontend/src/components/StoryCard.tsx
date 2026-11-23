@@ -72,7 +72,8 @@ export function StoryCard({
   const tags = (story.tags ?? []).map((t) => t.trim()).filter(Boolean).slice(0, 4);
   // Explicit hoverReveal wins so Popular LARGE can keep blurbs while always using onActivate (click→modal).
   const allowHoverBlurb = hoverReveal !== undefined ? hoverReveal : !onActivate;
-  const showBlurb = Boolean(excerpt || tags.length) && allowHoverBlurb;
+  const hasStats = Boolean(ratingLabel) || (story.recommend_percent ?? 0) > 0 || (story.readers ?? 0) > 0;
+  const showBlurb = (Boolean(excerpt || tags.length) || hasStats) && allowHoverBlurb;
   const pct =
     typeof progress === "number" && Number.isFinite(progress)
       ? Math.max(0, Math.min(100, progress))
@@ -144,6 +145,25 @@ export function StoryCard({
               </div>
             ) : null}
             {excerpt ? <p className="hw-story-card__excerpt">{excerpt}</p> : null}
+            {ratingLabel || (story.recommend_percent ?? 0) > 0 || (story.readers ?? 0) > 0 ? (
+              <div className="hw-story-card__stats">
+                {ratingLabel ? (
+                  <Text variant="meta" as="span" className="hw-story-card__stat">
+                    ★ {ratingLabel}
+                  </Text>
+                ) : null}
+                {(story.readers ?? 0) > 0 ? (
+                  <Text variant="meta" as="span" className="hw-story-card__stat">
+                    {story.readers} {story.readers === 1 ? "read" : "reads"}
+                  </Text>
+                ) : null}
+                {(story.recommend_percent ?? 0) > 0 ? (
+                  <Text variant="meta" as="span" className="hw-story-card__stat">
+                    {Math.round(story.recommend_percent!)}% recommend
+                  </Text>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -156,23 +176,10 @@ export function StoryCard({
         <Text variant="title" as="h3" className="hw-story-card__title">
           {story.title}
         </Text>
-        <Text variant="meta" as="p" className="hw-story-card__meta">
-          {story.author}
-          {story.genre ? ` · ${story.genre}` : ""}
-        </Text>
-        {ratingLabel || (story.recommend_percent ?? 0) > 0 ? (
-          <div className="hw-story-card__stats">
-            {ratingLabel ? (
-              <Text variant="meta" as="span" className="hw-story-card__stat">
-                ★ {ratingLabel}
-              </Text>
-            ) : null}
-            {(story.recommend_percent ?? 0) > 0 ? (
-              <Text variant="meta" as="span" className="hw-story-card__stat">
-                {Math.round(story.recommend_percent!)}% recommend
-              </Text>
-            ) : null}
-          </div>
+        {story.author ? (
+          <Text variant="meta" as="p" className="hw-story-card__meta">
+            {story.author}
+          </Text>
         ) : null}
       </div>
     </a>
