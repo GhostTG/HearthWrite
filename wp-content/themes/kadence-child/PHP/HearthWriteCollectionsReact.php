@@ -505,51 +505,27 @@ if (!function_exists('hw_collections_build_public_payload')) {
             $snapshot = [];
         }
 
-        $want = hw_collections_react_want_to_read_cards(24);
-
         $preview_fill = function_exists('hw_home_preview_fill_allowed')
             ? hw_home_preview_fill_allowed($snapshot)
             : false;
-
-        if ($preview_fill) {
-            $want = hw_collections_react_pad_cards($want, 20, 0);
-        }
-
-        $period_boards = [];
-        foreach (['daily', 'weekly', 'all_time'] as $period) {
-            $ids = hw_collections_react_popular_ids(21, $period);
-            $period_boards[$period] = hw_collections_react_board_from_ids($ids, $preview_fill);
-        }
-
-        $weekly = $period_boards['weekly'];
-        $shelves = hw_collections_react_build_shelves($snapshot, 20, $preview_fill);
-        $genre_spotlight = hw_collections_react_build_genre_spotlight($snapshot, 20, $preview_fill);
 
         $generated_at = isset($snapshot['generated_at']) ? (string) $snapshot['generated_at'] : '';
         if ($generated_at === '' && !empty($snapshot['built_at'])) {
             $generated_at = (string) $snapshot['built_at'];
         }
 
+        $h3 = function_exists('hw_collections_build_h3_payload')
+            ? hw_collections_build_h3_payload($snapshot, $preview_fill)
+            : ['layout' => '9c', 'trending' => [], 'sections' => [], 'genre_spotlight' => null];
+
         return [
-            'want_to_read' => array_values($want),
-            'best_story' => $weekly['best_story'],
-            'popular' => array_values($weekly['popular']),
-            'period_boards' => $period_boards,
-            'shelves' => $shelves,
-            'genre_spotlight' => $genre_spotlight,
-            'promos' => function_exists('hw_discovery_grid_promos')
-                ? array_values(hw_discovery_grid_promos('collections'))
-                : [],
-            'promo_rules' => [
-                'every' => 8,
-                'offset' => 3,
-                'max' => 2,
-                'section' => 'collections',
-            ],
+            'h3' => $h3,
+            'genre_spotlight' => $h3['genre_spotlight'] ?? null,
             'flags' => [
                 'react_enabled' => hw_collections_react_enabled(),
                 'generated_at' => $generated_at,
                 'preview_fill' => (bool) $preview_fill,
+                'layout' => 'h3_9c',
             ],
         ];
     }
@@ -580,12 +556,12 @@ if (!function_exists('hw_collections_prepare_react_island_assets')) {
         wp_dequeue_script('hw-collections');
 
         if (function_exists('hw_collections_react_shell_active') && hw_collections_react_shell_active()) {
-            $shell_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteCollectionsReactShell.css';
+            $shell_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteHomepageReactShell.css';
             if (is_readable($shell_css)) {
                 wp_enqueue_style(
-                    'kchw-hw-collections-react-shell',
-                    trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteCollectionsReactShell.css',
-                    [],
+                    'hw-homepage-react-shell',
+                    trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteHomepageReactShell.css',
+                    ['kchw-hw-global-nav'],
                     (string) filemtime($shell_css)
                 );
             }
@@ -642,6 +618,7 @@ add_filter('body_class', static function ($classes) {
     }
     $classes[] = 'hw-collections-react';
     $classes[] = 'hw-collections-react-shell';
+    $classes[] = 'hw-homepage-react-shell';
     $classes[] = 'hw-hide-entry-title';
     $classes[] = 'content-style-unboxed';
     $classes = array_values(array_diff($classes, ['content-style-boxed']));

@@ -5,7 +5,7 @@
  * never Like, cover overlays stay inside the cover, CSS/SVG art + real covers only.
  * Colours come from the reader palette tokens (CSS/HearthWriteReaderPalettes.css).
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
@@ -14,8 +14,6 @@ import type { CardDTO } from "../../../types/card";
 import type { ExploreItem } from "../../../types/explore";
 import type { HomePayload, PromptDTO } from "../../../types/home";
 import { ExploreRoomModal } from "../../explore/room/ExploreRoomModal";
-import { RoomFollowButton } from "../RoomFollowButton";
-import { overlayBlurb } from "../roomFormat";
 import "../../explore/room/explore-room.css";
 import { HeroH3 } from "./HeroH3";
 import {
@@ -34,12 +32,12 @@ import {
   type H3Payload,
   type H3Story,
 } from "./h3data";
-import { Arrow, Flame, FollowGlyph, FollowingGlyph, Plank } from "./icons";
+import { Flame, FollowGlyph, FollowingGlyph, Plank } from "./icons";
+import { Book, Caps, H3ShelfProvider, Lnk, Sh, ShelfRail, SHELF_COVER_W, SHELF_VARS } from "./h3ShelfPrimitives";
 import "./home-h3.css";
 
 /** One cover size for every face-out list (Trending, Recently updated, Quick reads); spines and stacks scale from it. */
-const COVER_W = 144;
-const SHELF_VARS = { ["--cw" as string]: `${COVER_W}px`, ["--sg" as string]: "30px", ["--pin" as string]: "26px" } as CSSProperties;
+const COVER_W = SHELF_COVER_W;
 
 type Props = { payload: HomePayload & { h3?: H3Payload } };
 
@@ -138,26 +136,6 @@ function ThemeDots() {
   );
 }
 
-/* ---------------- primitives ---------------- */
-
-function Sh({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <div className="sh">
-      <h2 className="st">{title}</h2>
-      {children}
-    </div>
-  );
-}
-
-function Lnk({ href, label = "See all" }: { href: string; label?: string }) {
-  return (
-    <a className="lnk" href={href}>
-      {label}
-      <Arrow />
-    </a>
-  );
-}
-
 type Coverable = { id: number; title: string; url: string; cover?: string; author?: string; genre?: string; excerpt?: string; cloth?: [string, string] };
 
 function CoverFace({ s, w }: { s: Coverable; w: number }) {
@@ -170,50 +148,6 @@ function CoverFace({ s, w }: { s: Coverable; w: number }) {
     >
       <b>{decode(s.title)}</b>
       {s.author ? <em>{decode(s.author)}</em> : null}
-    </div>
-  );
-}
-
-/** Face-out cover with the existing description overlay (genre, blurb, View more, Follow) inside it. */
-function Book({ card, w, cls = "", img = false, h }: { card: CardDTO & { cloth?: [string, string] }; w: number; cls?: string; img?: boolean; h?: number }) {
-  const { openPreview, boot } = useH3();
-  const title = decode(card.title);
-  const blurb = overlayBlurb(card.excerpt);
-  const genre = card.genre || card.genres?.[0] || "";
-  const stat = [card.rating > 0 ? `★ ${card.rating.toFixed(1)}` : "", card.readers > 0 ? countLine(card.readers, "read") : ""].filter(Boolean).join(" · ");
-  const inner = (
-    <>
-      <a className="cvl" href={card.url} aria-label={title}>
-        <CoverFace s={card} w={w} />
-      </a>
-      <div className="ov">
-        {/* .ov is a size container: small covers get a smaller layout instead of clipping */}
-        <div className="ovi">
-          {genre ? <span className="g">{decode(genre)}</span> : null}
-          {stat ? <span className="stt">{stat}</span> : null}
-          {blurb ? <p>{blurb}</p> : null}
-          <div className="bt">
-            <button type="button" className="vm" onClick={(e) => openPreview(card, e.currentTarget)}>
-              <span className="vw">View </span>more<span className="hw-h3-sr">{` about ${title}`}</span>
-            </button>
-            {card.id > 0 ? <RoomFollowButton storyId={card.id} title={title} boot={boot} className="fo" variant="icon" /> : null}
-          </div>
-        </div>
-      </div>
-    </>
-  );
-  if (img) {
-    return (
-      <div className={`bk ${cls}`}>
-        <div className="cimg" style={{ width: w, height: h }}>
-          {inner}
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className={`bk ${cls}`}>
-      <div className="cov">{inner}</div>
     </div>
   );
 }
@@ -234,21 +168,6 @@ function Spine({ s, w, h, rib = false }: { s: H3Story; w: number; h: number; rib
       )}
       <b style={{ fontSize: `${sp.fs.toFixed(1)}px` }}>{sp.title}</b>
       {rib ? <span className="rib" /> : null}
-    </div>
-  );
-}
-
-function Caps({ items, cw, sg }: { items: CardDTO[]; cw?: number; sg?: number }) {
-  return (
-    <div className="caps" style={{ ...(cw ? { ["--cw" as string]: `${cw}px` } : {}), ...(sg ? { ["--sg" as string]: `${sg}px` } : {}) }}>
-      {items.map((s) => (
-        <div className="cap" key={s.id}>
-          <div className="t">
-            <a href={s.url}>{decode(s.title)}</a>
-          </div>
-          {s.author ? <div className="a">{decode(s.author)}</div> : null}
-        </div>
-      ))}
     </div>
   );
 }
@@ -292,215 +211,6 @@ function FollowPill({ uid, name }: { uid: number; name: string }) {
       {on ? <FollowingGlyph /> : <FollowGlyph />}
       {label}
     </button>
-  );
-}
-
-/**
- * Full-width shelf rail. Side buttons turn a whole "page" of cards; mouse click-and-drag is the
- * secondary navigator; touch / trackpad swipe scroll natively. The wheel is left to the page.
- * No width shrinking, no ResizeObserver, no React state in the scroll path.
- */
-function ShelfRail({
-  label,
-  className = "rail",
-  children,
-  aside = null,
-}: {
-  label: string;
-  className?: string;
-  children: ReactNode;
-  aside?: ReactNode;
-}) {
-  const railRef = useRef<HTMLDivElement>(null);
-  const prevRef = useRef<HTMLButtonElement>(null);
-  const nextRef = useRef<HTMLButtonElement>(null);
-  const lock = useRef(false);
-
-  useEffect(() => {
-    const rail = railRef.current;
-    const prev = prevRef.current;
-    const next = nextRef.current;
-    if (!rail || !prev || !next) return;
-
-    const cards = () => {
-      const host = rail.querySelector<HTMLElement>(":scope .books, :scope .ggrow, :scope .ssrow, :scope .arow");
-      if (!host) return [] as HTMLElement[];
-      return [...host.children].filter((node): node is HTMLElement => {
-        if (!(node instanceof HTMLElement)) return false;
-        return node.classList.contains("bk") || node.classList.contains("gg") || node.classList.contains("aset") || node.classList.contains("ssi");
-      });
-    };
-
-    const syncButtons = () => {
-      const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
-      prev.disabled = rail.scrollLeft <= 2;
-      next.disabled = rail.scrollLeft >= max - 2;
-    };
-
-    const maxScroll = () => Math.max(0, rail.scrollWidth - rail.clientWidth);
-
-    /** Scroll position that puts a card at the rail's snap edge (CSS scroll-padding-left). */
-    const pad = () => parseFloat(getComputedStyle(rail).scrollPaddingLeft) || 0;
-    const edge = (c: HTMLElement) => c.offsetLeft - pad();
-
-    /** Index of the card whose snap position is nearest to x. */
-    const nearest = (list: HTMLElement[], x: number) => {
-      let i = 0;
-      let best = Infinity;
-      for (let n = 0; n < list.length; n++) {
-        const d = Math.abs(edge(list[n]) - x);
-        if (d < best) {
-          best = d;
-          i = n;
-        }
-      }
-      return i;
-    };
-
-    const goTo = (left: number) => {
-      lock.current = true;
-      rail.scrollTo({ left: Math.max(0, Math.min(maxScroll(), left)), behavior: "smooth" });
-      window.setTimeout(() => {
-        lock.current = false;
-        syncButtons();
-      }, 420);
-    };
-
-    /** Turn a page: the first clipped card becomes the left edge (or the last hidden one the right edge). */
-    const step = (dir: -1 | 1) => {
-      if (lock.current) return;
-      const list = cards();
-      if (!list.length) return;
-      const x = rail.scrollLeft;
-      const view = rail.clientWidth;
-      const cur = nearest(list, x);
-      if (dir > 0) {
-        let j = list.findIndex((c) => c.offsetLeft + c.offsetWidth > x + view + 2);
-        if (j <= cur) j = Math.min(list.length - 1, cur + 1);
-        if (j < 0) j = list.length - 1;
-        goTo(edge(list[j]));
-      } else {
-        const prev = list[Math.max(0, cur - 1)];
-        const want = prev.offsetLeft + prev.offsetWidth - view;
-        let k = list.findIndex((c) => edge(c) >= want - 2);
-        if (k < 0 || k >= cur) k = Math.max(0, cur - 1);
-        goTo(edge(list[k]));
-      }
-    };
-
-    // Click-and-drag (mouse only). Window-level move/up, no pointer capture, so plain clicks still reach links.
-    let startX = 0;
-    let startScroll = 0;
-    let lastX = 0;
-    let lastT = 0;
-    let vel = 0;
-    let down = false;
-    let dragged = false;
-    const onDown = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || event.button !== 0 || maxScroll() < 4) return;
-      if ((event.target as HTMLElement).closest("input, select, textarea")) return;
-      down = true;
-      dragged = false;
-      startX = lastX = event.clientX;
-      startScroll = rail.scrollLeft;
-      lastT = performance.now();
-      vel = 0;
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onUp);
-    };
-    const onMove = (event: PointerEvent) => {
-      if (!down) return;
-      const dx = event.clientX - startX;
-      if (!dragged) {
-        if (Math.abs(dx) < 6) return;
-        dragged = true;
-        rail.classList.add("is-dragging");
-        window.getSelection()?.removeAllRanges();
-      }
-      const now = performance.now();
-      if (now > lastT) vel = (event.clientX - lastX) / (now - lastT);
-      lastX = event.clientX;
-      lastT = now;
-      rail.scrollLeft = startScroll - dx;
-    };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-      if (!down) return;
-      down = false;
-      if (!dragged) return;
-      // Settle on a card; a quick flick carries about 150ms further.
-      const list = cards();
-      const target = rail.scrollLeft - vel * 150;
-      rail.classList.remove("is-dragging");
-      if (list.length) goTo(edge(list[nearest(list, target)]));
-      window.setTimeout(() => {
-        dragged = false;
-      }, 60);
-    };
-    const onClickCapture = (event: MouseEvent) => {
-      if (dragged) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    };
-    const onDragStart = (event: Event) => event.preventDefault();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        step(1);
-      } else if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        step(-1);
-      }
-    };
-    const onScroll = () => syncButtons();
-    const onPrev = () => step(-1);
-    const onNext = () => step(1);
-
-    syncButtons();
-    // Styles / fonts / images can land after mount: re-read once the rail or its track changes size.
-    // Writes only the buttons' disabled flag (no React state), so it stays cheap.
-    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(syncButtons) : null;
-    ro?.observe(rail);
-    if (rail.firstElementChild) ro?.observe(rail.firstElementChild);
-    prev.addEventListener("click", onPrev);
-    next.addEventListener("click", onNext);
-    rail.addEventListener("pointerdown", onDown);
-    rail.addEventListener("click", onClickCapture, true);
-    rail.addEventListener("dragstart", onDragStart);
-    rail.addEventListener("keydown", onKey);
-    rail.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      ro?.disconnect();
-      prev.removeEventListener("click", onPrev);
-      next.removeEventListener("click", onNext);
-      rail.removeEventListener("pointerdown", onDown);
-      rail.removeEventListener("click", onClickCapture, true);
-      rail.removeEventListener("dragstart", onDragStart);
-      rail.removeEventListener("keydown", onKey);
-      rail.removeEventListener("scroll", onScroll);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-    };
-  }, []);
-
-  return (
-    <div className="shelf-band">
-      <button ref={prevRef} type="button" className="snav snav--prev" aria-label={`Previous ${label}`} disabled>
-        <Arrow />
-      </button>
-      <div ref={railRef} className={className} tabIndex={0} aria-label={label}>
-        {children}
-      </div>
-      {aside ? <div className="shelf-aside">{aside}</div> : null}
-      <button ref={nextRef} type="button" className="snav snav--next" aria-label={`Next ${label}`} disabled>
-        <Arrow />
-      </button>
-    </div>
   );
 }
 
@@ -1028,12 +738,18 @@ export function HomeH3({ payload }: Props) {
 
   const trending = cloth(payload.trending);
   const trendingItems = trending.length ? trending : cloth(payload.new_this_week);
+  const shelfBoot = useMemo(
+    () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
+    [boot],
+  );
 
   if (!h3 || !ctx) {
     return <div className="hw-h3" />;
   }
+
   return (
     <H3Ctx.Provider value={ctx}>
+      <H3ShelfProvider value={{ openPreview, boot: shelfBoot }}>
       <div className="hw-h3" data-hw-homepage="react-h3">
         <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
         <ThemeDots />
@@ -1051,6 +767,7 @@ export function HomeH3({ payload }: Props) {
         </div>
       </div>
       {preview ? <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={() => setPreview(null)} /> : null}
+      </H3ShelfProvider>
     </H3Ctx.Provider>
   );
 }

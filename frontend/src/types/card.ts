@@ -22,4 +22,11 @@ export type CardDTO = {
   updated_label?: string;
   /** Presentation-only filler; never a ranked catalog row. */
   is_dummy?: boolean;
+  chapters?: number;
+  words?: number;
+  cloth?: [string, string];
+  stat?: number;
+  stat_kind?: string;
+  follow_count?: number;
+  supporters?: number;
 };

@@ -1,0 +1,277 @@
+/* Collections v9. Three treatments of the Trending #1 feature on the 8a chart.
+   The rank figure is Lora (Cormorant's 1 reads as a capital I). Tokens only. */
+
+.hw-h3 .tra-lead .tra-copy .tra-t {
+  margin-top: 0;
+}
+
+.hw-h3 .l9-n {
+  display: block;
+  font-family: var(--h3-acc);
+  font-variant-numeric: lining-nums;
+  user-select: none;
+}
+
+/* ---------- 9a: the rank stands on the plank beside the cover ---------- */
+
+.hw-h3 .tra-lead.l9a {
+  grid-template-columns: auto 300px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  grid-template-areas: "n cov copy" "pl pl pl";
+  column-gap: 0;
+  align-items: end;
+}
+
+.hw-h3 .l9a .l9-n {
+  grid-area: n;
+  position: relative;
+  z-index: 3;
+  margin: 0 26px -6px 18px;
+  font-weight: 600;
+  font-size: 300px;
+  line-height: 0.74;
+  letter-spacing: -0.04em;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--h3-acct) 62%, var(--h3-text)) 0%, var(--h3-acct) 58%, color-mix(in srgb, var(--h3-acct) 82%, #000) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(8px -2px 12px rgba(var(--h3-wsh), 0.45)) drop-shadow(0 0 24px color-mix(in srgb, var(--h3-glow) 30%, transparent));
+  animation: hw8-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s backwards;
+}
+
+.hw-h3 .l9a .tra-cov {
+  grid-area: cov;
+  z-index: 3;
+  padding: 26px 0 0;
+  margin-bottom: -6px;
+}
+
+.hw-h3 .l9a .tra-copy {
+  grid-area: copy;
+  position: relative;
+  z-index: 3;
+  padding: 0 0 26px 48px;
+}
+
+.hw-h3 .l9a > .plank {
+  grid-area: pl;
+}
+
+/* ---------- 9b: the rank is set inline with the title, list style, larger ---------- */
+
+.hw-h3 .l9b .tra-copy {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 26px;
+  align-items: baseline;
+}
+
+.hw-h3 .l9b .tra-copy > * {
+  grid-column: 2;
+}
+
+.hw-h3 .l9b .tra-copy > .l9-n {
+  grid-column: 1;
+  grid-row: 1;
+  font-weight: 500;
+  font-size: 112px;
+  line-height: 0.8;
+  color: var(--h3-acct);
+}
+
+.hw-h3 .l9b .tra-copy > .tra-t {
+  grid-row: 1;
+  display: block;
+}
+
+.hw-h3 .l9b .tra-t a {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------- 9c: #1 is row one of the chart ---------- */
+
+.hw-h3 .tra.tra9c {
+  align-items: stretch;
+}
+
+.hw-h3 .tra-lead.l9c {
+  grid-template-columns: 112px 268px minmax(0, 1fr);
+  column-gap: 0;
+  align-items: center;
+  align-content: center;
+  padding: 26px 0;
+  border-top: 1px solid color-mix(in srgb, var(--h3-acct) 60%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--h3-text) 11%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--h3-text) 3.5%, transparent), transparent 70%);
+}
+
+.hw-h3 .l9c .l9-n {
+  font-weight: 500;
+  font-size: 128px;
+  line-height: 0.8;
+  text-align: center;
+  color: var(--h3-acct);
+}
+
+.hw-h3 .l9c .tra-cov {
+  padding: 0;
+}
+
+.hw-h3 .l9c .tra-copy {
+  padding: 0 12px 0 44px;
+}
+
+/* ---------- Narrower desktops ---------- */
+
+@media (width <= 1560px) {
+  .hw-h3 .tra-lead.l9a {
+    grid-template-columns: auto 236px minmax(0, 1fr);
+  }
+
+  .hw-h3 .l9a .l9-n {
+    font-size: 200px;
+    margin: 0 16px -5px 6px;
+  }
+
+  .hw-h3 .l9a .tra-copy {
+    padding-left: 30px;
+  }
+
+  .hw-h3 .l9a .tra-copy .syn {
+    -webkit-line-clamp: 3;
+  }
+
+  .hw-h3 .l9b .tra-copy > .l9-n {
+    font-size: 92px;
+  }
+
+  .hw-h3 .l9b .tra-copy {
+    column-gap: 20px;
+  }
+
+  .hw-h3 .tra-lead.l9c {
+    grid-template-columns: 92px 224px minmax(0, 1fr);
+  }
+
+  .hw-h3 .l9c .l9-n {
+    font-size: 104px;
+  }
+
+  .hw-h3 .l9c .tra-copy {
+    padding-left: 34px;
+  }
+}
+
+/* ---------- Phones ---------- */
+
+@media (width <= 767px) {
+  .hw-h3 .tra-lead.l9a {
+    grid-template-columns: auto 124px minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto auto auto auto;
+    grid-template-areas: "n cov t" "n cov who" "pl pl pl" "syn syn syn" "strk strk strk" "act act act";
+  }
+
+  .hw-h3 .l9a .l9-n {
+    grid-row: 1 / 3;
+    font-size: 132px;
+    margin: 0 10px -4px 4px;
+  }
+
+  .hw-h3 .l9a .tra-cov {
+    grid-row: 1 / 3;
+    padding-top: 6px;
+  }
+
+  .hw-h3 .l9a .tra-copy .tra-t {
+    padding-left: 16px;
+  }
+
+  .hw-h3 .l9a .tra-copy .who {
+    padding: 0 0 14px 16px;
+  }
+
+  .hw-h3 .l9a .tra-copy .syn {
+    margin-top: 20px;
+  }
+
+  .hw-h3 .tra-lead.l9b {
+    grid-template-columns: 124px auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto auto;
+    grid-template-areas: "cov n t" "cov . who" "syn syn syn" "strk strk strk" "act act act";
+    column-gap: 0;
+    align-items: baseline;
+  }
+
+  .hw-h3 .l9b .tra-cov {
+    align-self: end;
+    margin-right: 16px;
+  }
+
+  .hw-h3 .l9b .tra-copy {
+    display: contents;
+  }
+
+  .hw-h3 .l9b .tra-copy > .l9-n {
+    grid-area: n;
+    font-size: 54px;
+    margin-right: 10px;
+  }
+
+  .hw-h3 .l9b .tra-copy > .tra-t {
+    grid-area: t;
+  }
+
+  .hw-h3 .l9b .tra-copy > .who {
+    grid-area: who;
+    align-self: start;
+  }
+
+  .hw-h3 .l9b .tra-copy > .syn {
+    grid-area: syn;
+  }
+
+  .hw-h3 .l9b .tra-copy > .strk {
+    grid-area: strk;
+  }
+
+  .hw-h3 .l9b .tra-copy > .gact {
+    grid-area: act;
+  }
+
+  .hw-h3 .tra-lead.l9c {
+    grid-template-columns: 40px 112px minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto auto auto;
+    grid-template-areas: "n cov t" "n cov who" "syn syn syn" "strk strk strk" "act act act";
+    column-gap: 0;
+    align-items: end;
+    padding: 18px 0;
+  }
+
+  .hw-h3 .l9c .l9-n {
+    grid-area: n;
+    grid-row: 1 / 3;
+    align-self: center;
+    font-size: 48px;
+    text-align: left;
+  }
+
+  .hw-h3 .l9c .tra-cov {
+    grid-row: 1 / 3;
+  }
+
+  .hw-h3 .l9c .tra-copy {
+    padding: 0;
+  }
+
+  .hw-h3 .l9c .tra-copy .tra-t,
+  .hw-h3 .l9c .tra-copy .who {
+    padding-left: 16px;
+  }
+
+  .hw-h3 .l9c .tra-copy .syn {
+    margin-top: 18px;
+  }
+}

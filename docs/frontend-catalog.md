@@ -83,13 +83,17 @@ Current paint is **H3** (`HomeApp` → `HomeH3`, `data-hw-homepage="react-h3"`).
 
 ## Section ids (collections)
 
+Default hub (Room flag off): **H3 9c** in `frontend/src/sections/collections/h3/CollectionsH3.tsx` (`data-hw-collections="h3-9c"`). Reuses Home H3 shelf primitives (`h3ShelfPrimitives.tsx`) and reader palettes (`HearthWriteReaderPalettes.css`). CSS: `collections-h3-*.css` (mockup v8/v9 layout).
+
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `collections.want_to_read` | `want_to_read` | `WantToReadCarousel` |
-| `collections.best_story` | `best_story` / `period_boards.*.best_story` | `BestStoryPanel` |
-| `collections.popular` | `popular` / `period_boards.*.popular` | `PopularRankList` |
-| `collections.shelves` | `shelves` | `CollectionsShelves` (4 category rails) |
-| `collections.phone` | shelves + period boards | Phone only (`max-width: 720px`): Want to Read hero stays (swipe, no arrows). Lists below become a two-column directory; a list opens vertical story cards; a card opens a detail modal. Genres are not part of this page. |
+| `collections.h3.trending` | `h3.trending` | `TrendingChart9c` — #1 chart row + ranks 2–5 |
+| `collections.h3.rails` | `h3.sections[]` type `rail` | `RailSection` — H3 shelf band per stat category |
+| `collections.h3.leaders` | `h3.sections[]` type `leaders` | `LeadersRow` — one story per thin stat shelf |
+| `collections.h3.genre` | `h3.genre_spotlight` | `GenreSpotlightH3` — serif tabs, hero plank + genre rail |
+| `collections.room` | legacy payload slices | `CollectionsRoom` — only when `hw_room_ui_enabled()` |
+
+Legacy Want to Read / period board components are removed from the default mount path.
 
 ## Section ids (explore)
 

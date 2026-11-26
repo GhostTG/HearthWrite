@@ -69,9 +69,14 @@ Dedication: `hw_chapter_discussion_reader_fan_profile`, `hw_reader_dedication_ti
 | Item | Detail |
 |------|--------|
 | Route | `/collections/` (legacy `/rankings/` → 301 redirect) |
-| Code | Shelves via Collections snapshot + React hub; scoring helpers in `PHP/HearthWriteRankings.php` |
-| Switcher | Momentum, Popular, Consistency, Hidden Gem, Bingeable, Critically Acclaimed (on Collections / Explore) |
-| Data | Prefer collections/home snapshot ID lists; cached meta `ORDER BY` fallback — no per-request full-catalog recompute |
+| Shell | `templates/collections-react-shell.php` + `frontend` island `CollectionsH3` (`flags.layout: h3_9c`) |
+| Payload | `GET /wp-json/hw/v1/collections` → `h3` (trending chart, stat sections, genre spotlight) via `hw_collections_build_h3_payload()` in `PHP/HearthWriteCollectionsH3.php` |
+| Trending chart | Top story = row #1 (`trending_ids` snapshot); ranks 2–5 in sidebar list with real stats |
+| H3 rails | Popular, Most Readers, Most Views, Bingeable, Critically Acclaimed, Hidden Gems, Consistently Updated — homepage H3 shelf/card DTOs |
+| Stat leaders row | Highest Rated, Most Recommended, Most Followed, Most Boosted — **one** story card each when ranked IDs exist |
+| Genre spotlight | Serif tab row per genre; featured plank + genre rail (`explore` genre sorts); empty sections omitted |
+| Scoring | `PHP/HearthWriteRankings.php` + snapshot ID lists; cached meta `ORDER BY` fallback — no per-request full-catalog recompute |
+| Explore parity | Same L1/L2 stat keys as Explore sort chips; zero stats hidden in UI |
 
 ## Author surfaces
 
