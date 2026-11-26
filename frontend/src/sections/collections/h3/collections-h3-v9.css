@@ -97,9 +97,10 @@
   align-items: stretch;
 }
 
+/* Rank + cover use fixed max; copy column gets ~58% of the lead row (9c mockup ratio). */
 .hw-h3 .tra-lead.l9c {
-  grid-template-columns: 112px 268px minmax(0, 1fr);
-  column-gap: 0;
+  grid-template-columns: minmax(72px, 92px) minmax(164px, 204px) minmax(0, 1.9fr);
+  column-gap: clamp(12px, 1.6vw, 28px);
   align-items: center;
   align-content: center;
   padding: 26px 0;
@@ -118,10 +119,19 @@
 
 .hw-h3 .l9c .tra-cov {
   padding: 0;
+  justify-self: center;
+  width: 100%;
+  max-width: 204px;
+}
+
+.hw-h3 .l9c .tra-cov .bk {
+  width: 100%;
+  max-width: 204px;
 }
 
 .hw-h3 .l9c .tra-copy {
-  padding: 0 12px 0 44px;
+  min-width: 0;
+  padding: 0 clamp(12px, 1.2vw, 20px) 0 clamp(20px, 2.4vw, 40px);
 }
 
 /* 9c #1 title: whole words only, up to three lines (overrides chart default 2-line clamp). */
@@ -140,8 +150,15 @@
   overflow: hidden;
   overflow-wrap: normal;
   word-break: normal;
+  word-wrap: normal;
   hyphens: none;
   text-wrap: pretty;
+  font-family: var(--h3-disp);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 0.72rem + 2.05vw, 3rem);
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+  color: var(--h3-text);
 }
 
 /* ---------- Narrower desktops ---------- */
@@ -173,15 +190,16 @@
   }
 
   .hw-h3 .tra-lead.l9c {
-    grid-template-columns: 92px 224px minmax(0, 1fr);
+    grid-template-columns: minmax(64px, 84px) minmax(148px, 188px) minmax(0, 1.9fr);
+  }
+
+  .hw-h3 .l9c .tra-cov,
+  .hw-h3 .l9c .tra-cov .bk {
+    max-width: 188px;
   }
 
   .hw-h3 .l9c .l9-n {
     font-size: 104px;
-  }
-
-  .hw-h3 .l9c .tra-copy {
-    padding-left: 34px;
   }
 }
 
@@ -289,6 +307,10 @@
   .hw-h3 .l9c .tra-copy .tra-t,
   .hw-h3 .l9c .tra-copy .who {
     padding-left: 16px;
+  }
+
+  .hw-h3 .l9c .tra-copy .tra-t a {
+    font-size: clamp(1.35rem, 5.2vw, 1.85rem);
   }
 
   .hw-h3 .l9c .tra-copy .syn {

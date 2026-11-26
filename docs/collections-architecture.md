@@ -30,7 +30,7 @@ The shell renders global nav only; Kadence entry titles are suppressed. Collecti
 
 | Section | Component / markup | Data |
 |---------|-------------------|------|
-| Trending chart | `TrendingChart9c` — lead row `l9c` + ranks 2–5 | `h3.trending`, `h3.trending_href` |
+| Trending chart | `TrendingChart9c` — lead row `l9c` (204px cover, fluid title `clamp()`, 3-line whole-word clamp) + ranks 2–5 | `h3.trending`, `h3.trending_href` |
 | Shelf rails | `RailSection` + `ShelfRail` | `h3.sections[]` where `type === 'rail'` |
 | Stat leaders | `LeadersRow` | `sections[]` where `type === 'leaders'` (single-card leader segments) |
 | Genre spotlight | `GenreSpotlightH3` | `h3.genre_spotlight` |
