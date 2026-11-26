@@ -32,7 +32,8 @@ import {
   type H3Story,
 } from "./h3data";
 import { ThemeDots, currentTheme } from "../../../shared/h3/theme-dots";
-import { Flame, FollowGlyph, FollowingGlyph, Plank } from "../../../shared/h3/icons";
+import { SiteFooterH3 } from "../../../shared/h3/footer";
+import { FollowGlyph, FollowingGlyph, Plank } from "../../../shared/h3/icons";
 import { Book, Caps, H3ShelfProvider, Lnk, Sh, ShelfRail, SHELF_COVER_W, SHELF_VARS } from "../../../shared/h3/shelf";
 import "./home-h3.css";
 
@@ -590,23 +591,7 @@ function StoryShelf() {
 
 function Footer() {
   const { h3 } = useH3();
-  const year = new Date().getFullYear();
-  return (
-    <footer className="foot">
-      <a className="flogo" href={homeUrl()}>
-        <Flame />
-        Hearthwrite
-      </a>
-      <nav aria-label="Footer">
-        {(h3.footer || []).map((l) => (
-          <a key={l.label} href={l.url}>
-            {l.label}
-          </a>
-        ))}
-      </nav>
-      <span className="meta">© {year} Hearthwrite</span>
-    </footer>
-  );
+  return <SiteFooterH3 homeHref={homeUrl()} links={h3.footer || []} />;
 }
 
 /* ---------------- page ---------------- */

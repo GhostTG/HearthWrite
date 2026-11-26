@@ -4,6 +4,8 @@ globs: docs/design/room/assets/**,design/assets/**,wp-content/themes/kadence-chi
 alwaysApply: false
 ---
 
+**Superseded 26 Nov 2026** — Room UI retired. Use `CSS/tokens/` and the H3 shared kit.
+
 # Room assets
 
 Sources: `docs/design/room/ASSET-PIPELINE.md`, the pipeline's `budgets.json`, and the plan's Phase 1A sets and §9 (`docs/design/room/IMPLEMENTATION-PLAN.md`).

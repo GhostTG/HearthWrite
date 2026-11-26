@@ -53,7 +53,7 @@ Engineering reference for the **snapshot-driven homepage**, how it stays decoupl
 
 React island (`frontend/src/sections/home/HomeApp.tsx` → `HomeH3`, flag `HW_HOMEPAGE_REACT`). Approved and on `develop` as of 2026-11-18 (PRs #165 and #166). `HomeApp` mounts only H3. Earlier Evening Desk, r14, and O3 layouts are not mounted.
 
-Paint lives in `frontend/src/sections/home/h3/` (`HomeH3.tsx`, `HeroH3.tsx`, `home-h3.css`). Colours come from the reader palettes (`CSS/HearthWriteReaderPalettes.css`, `html[data-hw-palette]` = `dark` | `ember` | `light` | `sepia`). Type is DM Sans (UI), Cormorant Garamond (display), and Lora (serif). The same four themes are the nav dots on Home, stored the same way as the chapter reader (`hw:readerTheme`, plus Sepia paper on `hw:roomReader:v1`). Gradients and glows on this page are intentional (wall glow, grain, palette glow tokens).
+Paint: `HomeH3.tsx` / `HeroH3.tsx` plus layout in `sections/home/h3/home-h3.css`. Shared shelf, controls, and captions live in `frontend/src/shared/h3/` (`h3-tokens.css`, `h3-components.css`). Colours and buttons come from `CSS/tokens/` (`--hw-rp-*`, `--hw-btn-*`, `--hw-r-*`) via `HearthWriteReaderPalettes.css`; `html[data-hw-palette]` = `dark` | `ember` | `light` | `sepia`. Type is DM Sans (UI), Cormorant Garamond (display), and Lora (serif). The same four themes are the nav dots on Home, stored the same way as the chapter reader (`hw:readerTheme`, plus Sepia paper on `hw:roomReader:v1`). Gradients and glows on this page are intentional (wall glow, grain, palette glow tokens).
 
 | Order | Section | Data | What it paints |
 |-------|---------|------|----------------|
@@ -302,6 +302,6 @@ flowchart TB
 
 `[hearthwrite_homepage]` mounts `#hw-home-root` when `hw_homepage_react_enabled()` is true (default). Kill switch: `define('HW_HOMEPAGE_REACT', false)`. QA: `?hw_ui=php` (PHP fallback) or `?hw_ui=react`. Data comes from `GET /wp-json/hw/v1/home` (`hw_home_build_public_payload()`), which reuses snapshot hydrate helpers — **no live ranking queries** — then `hw_home_h3_extend_payload()`.
 
-**Assembled stack:** the H3 order in the sections table above. The homepage shell enqueues `CSS/HearthWriteReaderPalettes.css` and sets `data-hw-palette` before first paint. See [`frontend-catalog.md`](frontend-catalog.md), [`frontend-architecture.md`](frontend-architecture.md), [`css-system.md`](css-system.md). PHP markup remains the fallback in `HearthWriteHomepageRender.php` (lazy); do not delete it until after a soak.
+**Assembled stack:** the H3 order in the sections table above. The homepage shell calls `hw_enqueue_design_tokens()` and `hw_reader_palette_boot('hw-h3-home', …)` before first paint (`HearthWriteDesignTokens.php`). See [`frontend-catalog.md`](frontend-catalog.md), [`frontend-architecture.md`](frontend-architecture.md), [`css-system.md`](css-system.md). PHP markup remains the fallback in `HearthWriteHomepageRender.php` (lazy); do not delete it until after a soak.
 
 On local/dev (`flags.preview_fill`), the JSON may still pad featured, continue, latest, and followed with named dummy serials. Dummy IDs are negative and are never written to `hw_home_snapshot_v1`. H3 filters them out before paint. Production does not pad.

@@ -55,6 +55,16 @@ html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-colle
   opacity: 1 !important;
   height: calc(var(--hw-global-nav-h, 64px) + 28px) !important;
 }
+/* Hero button token overrides (scoped experiments — same computed values as pre-P0). */
+.hw-h3 .hero.hx {
+  --hw-btn-h: 44px;
+  --hw-btn-h-pri: 44px;
+  --hw-btn-pad-x-pri: 22px;
+}
+.hw-h3 .d2 {
+  --hw-btn-h-fol: 26px;
+}
+
 /* ---------- iter2: hero polish (2026-11) — title/actions/streak block, spine shadow, quieter bloom ---------- */
 .hw-h3 .hero.hx .info {
   align-self: flex-end;

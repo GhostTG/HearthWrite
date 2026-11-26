@@ -4,6 +4,8 @@ globs: docs/design/room/**,design/assets/pipeline/**,design/assets/sets/**,front
 alwaysApply: false
 ---
 
+**Superseded 26 Nov 2026** — Room UI retired. Renovated pages use `frontend/src/shared/h3/` and `CSS/tokens/` (`Hearthwrite-Design-Precedence.mdc`).
+
 # Room rollout — working a slice
 
 Plan: `docs/design/room/IMPLEMENTATION-PLAN.md` (slice blocks in §3, prompts in §5). Tracker: `docs/design/room/PROGRESS.md`.
