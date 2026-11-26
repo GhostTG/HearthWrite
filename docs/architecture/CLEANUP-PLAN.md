@@ -130,6 +130,8 @@ Superseded by audit PR #179: `docs/architecture/CODE-ORGANIZATION-AUDIT.md`, `CL
 
 ## Phase 1 — Catalog and doc drift (no runtime)
 
+**Status:** PR branch `cursor/cleanup-phase1-catalog-44c1` (stacked on audit docs #179).
+
 **Intent:** Remove false registry entries; fix docs still pointing at `h3ShelfPrimitives` in home.
 
 | Action | Files |
