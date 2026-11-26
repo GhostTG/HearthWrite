@@ -14,7 +14,7 @@ const HW_COLLECTIONS_H3_TRENDING_MAX = 5;
 /**
  * Same probe / LOCAL TEST exclusions as Home O3 lists (no data deletion).
  */
-function hw_collections_h3_skip_card($card = null, $post_id = null): bool {
+function hw_collections_h3_skip_card(mixed $card = null, ?int $post_id = null): bool {
     if (function_exists('hw_home_o3_skip_story')) {
         if (!is_array($card)) {
             $card = $post_id ? ['id' => absint($post_id)] : null;

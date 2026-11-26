@@ -136,7 +136,7 @@ See `docs/audit-dead-code-2026-08.md`: WPCode draft duplicates, `hearthwrite_pro
 | Pattern | Evidence |
 |---------|----------|
 | **Shelf / book chrome** | `shared/h3/h3-components.css`, `sections/home/h3/home-h3.css`, `collections-h3-*.css`, `explore-shelf.css`, legacy `HearthWriteHomepage.css` card rules |
-| **Hex literals** | 48+ files still contain `#f97316`, `#F7F3ED`, etc. (theme CSS + some TS-adjacent CSS) despite token files |
+| **Hex literals** | 48+ files still contain raw hex (e.g. orange ember and ivory fills in theme CSS + some TS-adjacent CSS) despite token files |
 | **min.css pairs** | 60 minified siblings — safe for production, but doubles grep/review surface |
 | **Global nav** | `HearthWriteGlobalNav.css` 3,111 lines + React shell overrides in `home-h3.css` / `explore-shelf.css` |
 
