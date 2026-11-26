@@ -10,6 +10,8 @@ Room page palette (flag on only): the token group below. Design handoff: [The Ro
 
 New CSS variables must join a group or they do not ship. Hex lives only in token/theme files.
 
+**H3 renovated pages (Home, Collections 9c, future Explore handoff):** paint and controls come from PHP `CSS/tokens/` (`--hw-rp-*`, `--hw-btn-*`, `--hw-r-*` via `hw_enqueue_design_tokens()`), with `--h3-*` aliases in `frontend/src/shared/h3/h3-tokens.css` and component rules in `h3-components.css`. Page CSS is layout-only (`home-h3.css`, collections layout skins). No literals in the shared kit — multi-stop gradients live on `--hw-rp-grad-*` in `hw-theme-base.css`.
+
 | Group | File | Examples |
 |-------|------|----------|
 | Color / canvas | `frontend/src/tokens/color.css` | `--hw-bg`, `--hw-surface`, `--hw-elevated`, `--hw-surface-1/2/3`, `--hw-hairline`, `--hw-text`, `--hw-accent`, `--hw-accent-hover/press/ink/tint/ring`, `--hw-control-*`, `--hw-ambient-ember`, `--hw-ambient-cream`, `--hw-texture-opacity`, `--hw-border-soft`, `--hw-success`, `--hw-warning`, `--hw-error`, `--hw-genre-*` |

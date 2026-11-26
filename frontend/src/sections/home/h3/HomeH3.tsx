@@ -28,7 +28,8 @@ import {
   type H3Payload,
   type H3Story,
 } from "./h3data";
-import { ThemeDots, currentTheme } from "../../../shared/h3/theme-dots";
+import { ThemeDots } from "../../../shared/h3/theme-dots";
+import { currentTheme } from "../../../shared/h3/reader-theme";
 import { SiteFooterH3 } from "../../../shared/h3/footer";
 import { Plank } from "../../../shared/h3/icons";
 import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";

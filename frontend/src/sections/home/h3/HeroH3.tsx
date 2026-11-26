@@ -22,7 +22,7 @@ const EASE = "cubic-bezier(.2,.7,.2,1)";
 function coverInner(s: H3Story, w: number): string {
   if (isRealCover(s.cover)) return `<img src="${esc(s.cover)}" alt="" decoding="async">`;
   const [bg, fg] = s.cloth;
-  return `<div class="ccov${w < 70 ? " tiny" : ""}" style="font-size:${Math.max(8, w * 0.125).toFixed(1)}px;background:radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,#fff 8%),${bg});color:${fg}"><b>${esc(decode(s.title))}</b><em>${esc(decode(s.author))}</em></div>`;
+  return `<div class="ccov${w < 70 ? " tiny" : ""}" style="font-size:${Math.max(8, w * 0.125).toFixed(1)}px;background:radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,var(--hw-rp-paper-mix) 8%),${bg});color:${fg}"><b>${esc(decode(s.title))}</b><em>${esc(decode(s.author))}</em></div>`;
 }
 
 function titleStyle(t: string): string {
