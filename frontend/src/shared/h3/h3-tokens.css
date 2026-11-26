@@ -1,0 +1,50 @@
+/* H3 kit: --h3-* aliases of reader palette (--hw-rp-*). */
+/* ---------- tokens: reader palette -> mockup roles ---------- */
+html[data-hw-palette] {
+  --h3-bg: var(--hw-rp-bg);
+  --h3-wall: var(--hw-rp-bg);
+  --h3-text: var(--hw-rp-text);
+  --h3-accent: var(--hw-rp-accent);
+  --h3-acct: var(--hw-rp-acct);
+  --h3-muted: var(--hw-rp-muted);
+  --h3-faint: var(--hw-rp-faint);
+  --h3-ghost: var(--hw-rp-ghost);
+  --h3-shade: var(--hw-rp-shade);
+  --h3-sheet: var(--hw-rp-sheet);
+  --h3-glow: var(--hw-rp-glow-c);
+  --h3-glow-a: var(--hw-rp-glow-a);
+  --h3-b1: var(--hw-rp-b1);
+  --h3-b2: var(--hw-rp-b2);
+  --h3-card1: var(--hw-rp-card1);
+  --h3-card2: var(--hw-rp-card2);
+  --h3-head: var(--hw-rp-head);
+  --h3-w1: var(--hw-rp-w1);
+  --h3-w2: var(--hw-rp-w2);
+  --h3-w3: var(--hw-rp-w3);
+  --h3-wtop: var(--hw-rp-wtop);
+  --h3-wlit: var(--hw-rp-wlit);
+  --h3-wall-sh: var(--hw-rp-wall-sh);
+  --h3-lipA: var(--hw-rp-lipA);
+  --h3-wsh: var(--hw-rp-wsh);
+  --h3-wshA: var(--hw-rp-wshA);
+  --h3-lit: 1;
+  --h3-shade-rgb: 12, 8, 6;
+  --h3-ui: var(--hw-rp-ui);
+  --h3-disp: var(--hw-rp-display);
+  --h3-acc: var(--hw-rp-serif);
+}
+/* Hero plank width = min(viewport, 1440px) − horizontal insets; shelves match this rail. */
+html.hw-h3-home,
+.hw-h3 {
+  --h3-hero-cap: 1440px;
+  --h3-edge: 72px;
+  --h3-plank-w: calc(min(100vw, var(--h3-hero-cap)) - 2 * var(--h3-edge));
+}
+
+html[data-hw-palette="ember"],
+html[data-hw-palette="light"],
+html[data-hw-palette="sepia"],
+html[data-hw-palette="dark"] {
+  --h3-shade-rgb: var(--hw-rp-shade-rgb);
+  --h3-lit: var(--hw-rp-lit);
+}

@@ -416,29 +416,17 @@ if (!function_exists('hw_home_h3_extend_payload')) {
 add_action('wp_enqueue_scripts', static function () {
     $h3_shell = (function_exists('hw_homepage_react_shell_active') && hw_homepage_react_shell_active())
         || (function_exists('hw_collections_react_shell_active') && hw_collections_react_shell_active());
-    if (!$h3_shell) {
+    if (!$h3_shell || !function_exists('hw_enqueue_design_tokens')) {
         return;
     }
-    $rel = 'CSS/HearthWriteReaderPalettes.css';
-    $path = trailingslashit(get_stylesheet_directory()) . $rel;
-    if (is_readable($path)) {
-        wp_enqueue_style('hw-reader-palettes', trailingslashit(get_stylesheet_directory_uri()) . $rel, [], (string) filemtime($path));
-    }
+    hw_enqueue_design_tokens();
 }, 60);
 
 add_action('wp_head', static function () {
     $h3_shell = (function_exists('hw_homepage_react_shell_active') && hw_homepage_react_shell_active())
         || (function_exists('hw_collections_react_shell_active') && hw_collections_react_shell_active());
-    if (!$h3_shell) {
+    if (!$h3_shell || !function_exists('hw_reader_palette_boot')) {
         return;
     }
-    // Before first paint: the reader's saved theme (hw:readerTheme + Sepia paper), else
-    // Dark for visitors and the site scheme for members. Mirrors the reader's chrome sync.
-    $logged_in = is_user_logged_in() ? 'true' : 'false';
-    $js = '(function(){var h=document.documentElement,t="",k=null,p="";'
-        . 'try{k=localStorage.getItem("hw:readerTheme");var r=JSON.parse(localStorage.getItem("hw:roomReader:v1")||"null");p=r&&r.paper==="sepia"?"sepia":"";}catch(e){}'
-        . 'if(k!==null){t=k==="hw-reader-theme-ember"?"ember":(k==="hw-reader-theme-light"?(p||"light"):"dark");}'
-        . 'else{t=' . $logged_in . '&&h.getAttribute("data-hw-scheme")==="light"?"light":"dark";}'
-        . 'h.classList.add("hw-h3-home");h.setAttribute("data-hw-palette",t);h.setAttribute("data-hw-scheme",(t==="light"||t==="sepia")?"light":"dark");})();';
-    echo '<script id="hw-home-palette">' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+    hw_reader_palette_boot('hw-h3-home', 'hw-home-palette', false);
 }, 1);

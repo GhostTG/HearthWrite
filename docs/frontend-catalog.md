@@ -83,7 +83,7 @@ Current paint is **H3** (`HomeApp` → `HomeH3`, `data-hw-homepage="react-h3"`).
 
 ## Section ids (collections)
 
-Default hub (Room flag off): **H3 9c** in `frontend/src/sections/collections/h3/CollectionsH3.tsx` (`data-hw-collections="h3-9c"`). Reuses Home H3 shelf primitives (`h3ShelfPrimitives.tsx`) and reader palettes (`HearthWriteReaderPalettes.css`). CSS: `collections-h3-*.css` (mockup v8/v9 layout).
+Default hub (Room flag off): **H3 9c** in `frontend/src/sections/collections/h3/CollectionsH3.tsx` (`data-hw-collections="h3-9c"`). Imports the shared kit from `frontend/src/shared/h3/` (shelf, icons, theme dots) and reader palettes (`CSS/tokens/` via `HearthWriteReaderPalettes.css`). CSS: `collections-h3-*.css` (layout only — no restyles of shared shelf parts).
 
 | Id | JSON key | Component |
 |----|----------|-----------|

@@ -6,7 +6,6 @@
  * Colours come from the reader palette tokens (CSS/HearthWriteReaderPalettes.css).
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
 import { postRegistryAction } from "../../../lib/registryAjax";
@@ -32,8 +31,10 @@ import {
   type H3Payload,
   type H3Story,
 } from "./h3data";
-import { Flame, FollowGlyph, FollowingGlyph, Plank } from "./icons";
-import { Book, Caps, H3ShelfProvider, Lnk, Sh, ShelfRail, SHELF_COVER_W, SHELF_VARS } from "./h3ShelfPrimitives";
+import { ThemeDots, currentTheme } from "../../../shared/h3/theme-dots";
+import { SiteFooterH3 } from "../../../shared/h3/footer";
+import { FollowGlyph, FollowingGlyph, Plank } from "../../../shared/h3/icons";
+import { Book, Caps, H3ShelfProvider, Lnk, Sh, ShelfRail, SHELF_COVER_W, SHELF_VARS } from "../../../shared/h3/shelf";
 import "./home-h3.css";
 
 /** One cover size for every face-out list (Trending, Recently updated, Quick reads); spines and stacks scale from it. */
@@ -64,78 +65,6 @@ function exploreUrl(): string {
   return String(getWpBootstrap().exploreUrl || homeUrl("explore/"));
 }
 
-/* ---------------- theme dots (header, same four as the reader) ---------------- */
-
-type Theme = "dark" | "ember" | "light" | "sepia";
-const THEMES: { id: Theme; label: string; swatch: string }[] = [
-  { id: "dark", label: "Dark", swatch: "#1f140f" },
-  { id: "ember", label: "Ember", swatch: "#372016" },
-  { id: "light", label: "Light", swatch: "#f6f0e2" },
-  { id: "sepia", label: "Sepia", swatch: "#f8e9cd" },
-];
-
-function currentTheme(): Theme {
-  const t = document.documentElement.getAttribute("data-hw-palette");
-  return t === "ember" || t === "light" || t === "sepia" ? t : "dark";
-}
-
-function applyTheme(t: Theme) {
-  const html = document.documentElement;
-  html.setAttribute("data-hw-palette", t);
-  html.setAttribute("data-hw-scheme", t === "light" || t === "sepia" ? "light" : "dark");
-  // Persist exactly as the chapter reader does, so Home and the reader stay in step.
-  try {
-    window.localStorage.setItem("hw:readerTheme", t === "ember" ? "hw-reader-theme-ember" : t === "light" || t === "sepia" ? "hw-reader-theme-light" : "");
-    const raw = window.localStorage.getItem("hw:roomReader:v1");
-    const st = (raw ? JSON.parse(raw) : {}) || {};
-    st.paper = t === "sepia" ? "sepia" : "";
-    window.localStorage.setItem("hw:roomReader:v1", JSON.stringify(st));
-  } catch {
-    /* storage blocked: the choice lasts for this page view */
-  }
-}
-
-function ThemeDots() {
-  const [host] = useState<HTMLElement | null>(() => {
-    if (!document.querySelector(".hw-global-nav__actions")) return null;
-    const el = document.createElement("div");
-    el.className = "hw-h3-themes-host";
-    return el;
-  });
-  const [theme, setTheme] = useState<Theme>(currentTheme);
-  useEffect(() => {
-    const actions = document.querySelector<HTMLElement>(".hw-global-nav__actions");
-    if (!actions || !host) return;
-    actions.insertBefore(host, actions.firstChild);
-    return () => host.remove();
-  }, [host]);
-  if (!host) return null;
-  return createPortal(
-    <>
-      <div className="hw-h3-themes" role="radiogroup" aria-label="Reading theme">
-        {THEMES.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="radio"
-            aria-checked={theme === t.id}
-            aria-label={t.label}
-            title={t.label}
-            className={theme === t.id ? "on" : undefined}
-            onClick={() => {
-              applyTheme(t.id);
-              setTheme(t.id);
-            }}
-          >
-            <b style={{ background: t.swatch }} />
-          </button>
-        ))}
-      </div>
-    </>,
-    host,
-  );
-}
-
 type Coverable = { id: number; title: string; url: string; cover?: string; author?: string; genre?: string; excerpt?: string; cloth?: [string, string] };
 
 function CoverFace({ s, w }: { s: Coverable; w: number }) {
@@ -144,7 +73,7 @@ function CoverFace({ s, w }: { s: Coverable; w: number }) {
   return (
     <div
       className={`ccov${w < 70 ? " tiny" : ""}`}
-      style={{ fontSize: `${Math.max(8, w * 0.125).toFixed(1)}px`, background: `radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,#fff 8%),${bg})`, color: fg }}
+      style={{ fontSize: `${Math.max(8, w * 0.125).toFixed(1)}px`, background: `radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,var(--hw-rp-cloth-hi) 8%),${bg})`, color: fg }}
     >
       <b>{decode(s.title)}</b>
       {s.author ? <em>{decode(s.author)}</em> : null}
@@ -662,23 +591,7 @@ function StoryShelf() {
 
 function Footer() {
   const { h3 } = useH3();
-  const year = new Date().getFullYear();
-  return (
-    <footer className="foot">
-      <a className="flogo" href={homeUrl()}>
-        <Flame />
-        Hearthwrite
-      </a>
-      <nav aria-label="Footer">
-        {(h3.footer || []).map((l) => (
-          <a key={l.label} href={l.url}>
-            {l.label}
-          </a>
-        ))}
-      </nav>
-      <span className="meta">© {year} Hearthwrite</span>
-    </footer>
-  );
+  return <SiteFooterH3 homeHref={homeUrl()} links={h3.footer || []} />;
 }
 
 /* ---------------- page ---------------- */

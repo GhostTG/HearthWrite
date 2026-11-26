@@ -16,56 +16,44 @@ Those skills are for craft quality (hierarchy, a11y, polish, anti-slop). They mu
 
 ## Source of truth (read before changing UI)
 
-1. `.cursor/rules/Hearthwrite-CSS-Standards.mdc`
-2. `.cursor/rules/Hearthwrite-Recraft-Visuals.mdc`
-3. `docs/css-system.md` / `docs/frontend-catalog.md`
-4. Existing surface markup/CSS in `kadence-child` and `frontend/`
+1. HearthWrite Visual Guidelines Page (locked vs flexible split) — [canvas](https://cursor.com/canvas/store-603ded68-6a0b-44f6-bde3-9449eebfdebe/f17edb89-da0c-4853-ac36-b415fbbffecb)
+2. `frontend/src/shared/h3/` — shared shelf, cover, caption, button, section header, Follow, theme dots
+3. `wp-content/themes/kadence-child/CSS/tokens/` — **`--hw-rp-*`** (theme) and **`--hw-btn-*`** / **`--hw-r-*`** (buttons and radii); colour and button experiments edit token files only
+4. `.cursor/rules/Hearthwrite-CSS-Standards.mdc` and `.cursor/rules/Hearthwrite-Recraft-Visuals.mdc`
+5. `docs/css-system.md` / `docs/frontend-catalog.md`
 
-**Retired:** Hearth Wash watercolor illustration direction (do not treat as a palette or style lock).
+**Retired:** Hearth Wash watercolor illustration direction; **Room** redesign surfaces (26 Nov 2026 — see superseded Room `*.mdc` files).
 
 ## Non-negotiable brand locks
 
-- **Mockups / design revisions**: no AI-generated illustrations unless the user explicitly asks; default to geometric CSS (tokens, gradients, shapes, type) — see `Hearthwrite-Recraft-Visuals.mdc`
-- **Palette**: charcoal void, cream highlights, ember amber for atmosphere/dark packs (**Cinder** theme); **not** purple, neon, or bright white fills
-- **Default hub / React chrome**: warm ivory editorial (`#F7F3ED` / `--hw-fe-*`) — **Ember** default, the current product look — do not force charcoal void onto Home/Explore/Collections/nav unless the user selected **Cinder** (or another dark pack)
+- **Mockups / design revisions**: no AI-generated illustrations unless the user explicitly asks; default to geometric CSS — see `Hearthwrite-Recraft-Visuals.mdc`
+- **Palette (renovated pages)**: four reader themes via `html[data-hw-palette]` and `--hw-rp-*` (aliased as `--h3-*` on `.hw-h3`); not purple/neon; not bright white fills on dark scenes
+- **Default renovated hub chrome**: reader palette + shared H3 kit — **not** legacy warm ivory `--hw-fe-*` as the default paint target for Home, Explore, or Collections H3
 - **UI chrome**: modern glass/matte product UI — not torn parchment, wax seals, or watercolor washes as chrome
-- **Identity**: preserve ember warmth + immersion; incremental polish unless an explicit redesign was requested
-- **React**: tokens → primitives → components → sections; no one-off skins in `islands/`
-- **Recraft assets** (only when explicitly requested): save under theme `assets/`; compose via the **paint owner** for that surface (React hubs → `frontend/`; PHP shells → theme CSS)
-- **Occupancy**: filled story/genre/ritual slots are layered visual objects; empty pads, missing rails, and leftover canvas are geometric vessels (type + CSS/SVG). Do **not** fill empty space with fake books or dummy catalog titles. See `docs/visual-object-system.md`.
-- **Do not** create a parallel `DESIGN_SYSTEM.md` — docs above already are the system
+- **Identity**: ember warmth + immersion; incremental polish unless an explicit redesign was requested
+- **React**: tokens → shared `frontend/src/shared/h3/*` → page layout CSS only (no page-scoped restyle of `.cov`, `.btn`, `.plank`, etc.)
+- **Recraft assets** (only when explicitly requested): save under theme `assets/`; compose via the paint owner
+- **Occupancy**: real content is objects; empty slots are geometric vessels — see `docs/visual-object-system.md`
+- **Uniformity**: one import path for renovated pages; new variants are modifier classes on the shared kit, approved by Tre
 
 ## When skills conflict
 
 | Generic skill urge | Do instead |
 |--------------------|------------|
-| Pick a bold new aesthetic / fonts | Stay on Hearthwrite tokens, type, and motifs |
-| Ban cream + terracotta / warm “AI” looks | Hearthwrite *is* charcoal + cream + ember — keep it |
-| “No cards” / strip product chrome | Keep established cards/rails where the surface already uses them |
+| Pick a bold new aesthetic / fonts | Stay on reader palettes, DM Sans / Cormorant / Lora |
+| Ban cream + terracotta / warm “AI” looks | Ember/cream live in `--hw-rp-*`; tune tokens, not page CSS |
+| “No cards” / strip product chrome | Keep shared rails/captions on renovated pages |
 | Full marketing-hero rewrite | Only if user asked for redesign; otherwise polish in place |
-| Unexpected layouts for novelty | Follow existing section structure and catalog patterns |
-| Revive Hearth Wash / watercolor atmosphere as default | Geometric CSS + ivory hubs; follow the user’s explicit brief if they ask for new art |
+| Unexpected layouts for novelty | Follow H3 section structure and Guidelines locked layout |
+| Default ivory hub (`--hw-fe-*`) on renovated pages | Use `--hw-rp-*` and the shared kit |
 
 Use the skills to raise craft *within* these locks. If a recommendation would make the page look like another brand, discard it.
 
-## Room surfaces (only when the Room flag is on)
+## Colour and buttons (flexible layer)
 
-When `html[data-hw-room="1"]` / `body.hw-room` is present (docs/design/room/IMPLEMENTATION-PLAN.md), the
-lines below replace the matching locks above for that surface. Flag-off surfaces keep every lock above.
+- Theme roles: `CSS/tokens/hw-theme-{base,dark,ember,light,sepia}.css`
+- Buttons: `CSS/tokens/hw-buttons.css`
+- Scale / radii: `CSS/tokens/hw-scale.css`
+- Enqueued via `hw_enqueue_design_tokens()` (aggregated through `HearthWriteReaderPalettes.css` `@import`)
 
-- Default look: Ember by Day stays warm ivory. Ember at Dusk/Night uses the evening dark scheme chosen by
-  local time; the Lamp control (Auto / Day / Dusk / Night) overrides. Non-scene pages use only Day or Dark.
-- Packs: ember, cinder, midnight and parchment all recolour Room surfaces; scene pages also vary by time.
-- Atmosphere is per page — none / tint-only / scene (ROLLOUT §1a). Content is the hero. The story page is
-  "none": one background, one glow.
-- Paper objects (notes, name plates, catalog cards, tickets) are allowed as flat scene objects on scene pages
-  only. Torn parchment, wax seals and watercolor remain banned as UI chrome.
-- Type: Cormorant Garamond headings (500/600, Italic 400) with Lora Italic fallback; body type unchanged.
-- Art: CSS/SVG/geometric only; no AI or painted art, no Recraft for the Room. One approved Blender raster
-  prop (book stack, ≤ 40 KB, ≤ 640 px, SVG fallback); any other raster prop needs Tre's approval.
-- Cover-derived colour (`hw_cover_palette`) is content colour, clamped for contrast. Hues 280–330° are
-  chroma-capped (OKLCH C ≤ 0.04) so the page never reads purple, including the moon glow, which uses
-  the cool-neutral token.
-- Colour only through tokens: `--hw-pg-*` (page), `--hw-room-*` (scene), existing `--hw-*` / `--hw-fe-*`.
-- Shelf interaction: hover-light plus a click preview modal (bottom sheet on phones); Follow, not Like.
-- The occupancy lock above is unchanged.
+Legacy `--hw-fe-*` ivory packs remain for older PHP/React hubs until those pages migrate (P1–P3).

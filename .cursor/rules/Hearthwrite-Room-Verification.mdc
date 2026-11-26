@@ -4,6 +4,8 @@ globs: infra/browser/**,docs/design/room/PROGRESS.md,design/assets/pipeline/**,f
 alwaysApply: false
 ---
 
+**Superseded 26 Nov 2026** — Room UI retired.
+
 # Room verification
 
 Full protocol: plan §6 in `docs/design/room/IMPLEMENTATION-PLAN.md`. Verifier prompt: plan §5.3.

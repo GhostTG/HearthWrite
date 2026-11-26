@@ -313,43 +313,45 @@ html[data-hw-theme="dark"] body.hw-homepage-react .hw-global-nav__link:hover {
 }
 
 /* Write pill: S1 orange, white text, no blue, no navy, no gradient — Day and Dark. */
-body.hw-homepage-react .hw-global-nav__link--write,
-body.hw-homepage-react-shell .hw-global-nav__link--write,
-body.hw-homepage-react a.hw-global-nav__link--write,
-body.hw-homepage-react-shell a.hw-global-nav__link--write,
-html[data-hw-scheme="dark"] body.hw-homepage-react .hw-global-nav__link--write,
-html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-global-nav__link--write,
-html[data-hw-theme="midnight"] body.hw-homepage-react .hw-global-nav__link--write,
-html[data-hw-theme="midnight"] body.hw-homepage-react-shell .hw-global-nav__link--write,
-html[data-hw-theme="dark"] body.hw-homepage-react .hw-global-nav__link--write,
-html[data-hw-theme="dark"] body.hw-homepage-react-shell .hw-global-nav__link--write {
-  background: #cc4c18 !important;
-  background-color: #cc4c18 !important;
+html[data-hw-palette] body.hw-homepage-react .hw-global-nav__link--write,
+html[data-hw-palette] body.hw-homepage-react-shell .hw-global-nav__link--write,
+html[data-hw-palette] body.hw-homepage-react a.hw-global-nav__link--write,
+html[data-hw-palette] body.hw-homepage-react-shell a.hw-global-nav__link--write,
+html[data-hw-palette] body.hw-collections-react-shell .hw-global-nav__link--write,
+html[data-hw-palette] body.hw-collections-react-shell a.hw-global-nav__link--write {
+  background: var(--hw-rp-chrome-write-bg) !important;
+  background-color: var(--hw-rp-chrome-write-bg) !important;
   background-image: none !important;
-  color: #ffffff !important;
+  color: var(--hw-rp-chrome-write-ink) !important;
   border: 0 !important;
   box-shadow: none !important;
   text-shadow: none !important;
 }
-body.hw-homepage-react .hw-global-nav__link--write:hover,
-body.hw-homepage-react-shell .hw-global-nav__link--write:hover,
-html[data-hw-scheme="dark"] body.hw-homepage-react .hw-global-nav__link--write:hover,
-html[data-hw-theme="midnight"] body.hw-homepage-react .hw-global-nav__link--write:hover,
-html[data-hw-theme="dark"] body.hw-homepage-react .hw-global-nav__link--write:hover {
-  background: #b83c14 !important;
+html[data-hw-palette] body.hw-homepage-react .hw-global-nav__link--write:hover,
+html[data-hw-palette] body.hw-homepage-react-shell .hw-global-nav__link--write:hover,
+html[data-hw-palette] body.hw-collections-react-shell .hw-global-nav__link--write:hover {
+  background: var(--hw-rp-chrome-write-bg-hover) !important;
   background-image: none !important;
-  color: #ffffff !important;
+  color: var(--hw-rp-chrome-write-ink) !important;
 }
 
 /* Phone tab bar: white Day plate, espresso Dark plate, no black dome, solid orange Studio orb. */
 @media (max-width: 720px) {
-  body.hw-homepage-react .hw-phone-tabbar,
-  body.hw-homepage-react-shell .hw-phone-tabbar {
-    color: var(--hw-phone-dock-fill, #ffffff) !important;
+  html[data-hw-palette] body.hw-homepage-react .hw-phone-tabbar,
+  html[data-hw-palette] body.hw-homepage-react-shell .hw-phone-tabbar,
+  html[data-hw-palette] body.hw-collections-react-shell .hw-phone-tabbar {
+    color: var(--hw-rp-chrome-phone-dock-fill) !important;
     background: transparent !important;
     font-family: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
   }
 
+  html[data-hw-palette] body.hw-homepage-react .hw-phone-tabbar::before,
+  html[data-hw-palette] body.hw-homepage-react-shell .hw-phone-tabbar::before,
+  html[data-hw-palette] body.hw-collections-react-shell .hw-phone-tabbar::before {
+    background: var(--hw-rp-chrome-phone-dock-fill) !important;
+    background-image: none !important;
+    box-shadow: 0 -1px 0 var(--hw-rp-chrome-phone-dock-shadow-day), 0 -8px 20px -16px rgba(31, 23, 18, 0.25) !important;
+  }
   body.hw-homepage-react .hw-phone-tabbar::before,
   body.hw-homepage-react-shell .hw-phone-tabbar::before {
     background: var(--hw-phone-dock-fill, #ffffff) !important;
@@ -390,6 +392,16 @@ html[data-hw-theme="dark"] body.hw-homepage-react .hw-global-nav__link--write:ho
     color: var(--hw-phone-dock-ink-muted, #6b5a50) !important;
     fill: currentColor;
   }
+  html[data-hw-palette] body.hw-homepage-react .hw-phone-tab.is-active,
+  html[data-hw-palette] body.hw-homepage-react-shell .hw-phone-tab.is-active,
+  html[data-hw-palette] body.hw-collections-react-shell .hw-phone-tab.is-active,
+  html[data-hw-palette] body.hw-homepage-react .hw-phone-tab[aria-current="page"],
+  html[data-hw-palette] body.hw-homepage-react-shell .hw-phone-tab[aria-current="page"],
+  html[data-hw-palette] body.hw-collections-react-shell .hw-phone-tab[aria-current="page"],
+  html[data-hw-palette] body.hw-homepage-react .hw-phone-tab.is-active span,
+  html[data-hw-palette] body.hw-homepage-react .hw-phone-tab[aria-current="page"] span {
+    color: var(--hw-rp-chrome-phone-tab-active) !important;
+  }
   body.hw-homepage-react .hw-phone-tab.is-active,
   body.hw-homepage-react .hw-phone-tab[aria-current="page"],
   body.hw-homepage-react .hw-phone-tab.is-active span,
@@ -403,6 +415,13 @@ html[data-hw-theme="dark"] body.hw-homepage-react .hw-global-nav__link--write:ho
   html[data-hw-theme="midnight"] body.hw-homepage-react .hw-phone-tab span {
     color: var(--hw-phone-dock-ink-muted, #d2b8a4) !important;
   }
+  html[data-hw-palette][data-hw-scheme="dark"] body.hw-homepage-react .hw-phone-tab.is-active,
+  html[data-hw-palette][data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-phone-tab.is-active,
+  html[data-hw-palette][data-hw-scheme="dark"] body.hw-collections-react-shell .hw-phone-tab.is-active,
+  html[data-hw-palette][data-hw-scheme="dark"] body.hw-homepage-react .hw-phone-tab.is-active span,
+  html[data-hw-palette][data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-phone-tab.is-active span {
+    color: var(--hw-rp-chrome-phone-tab-active-dark) !important;
+  }
   html[data-hw-scheme="dark"] body.hw-homepage-react .hw-phone-tab.is-active,
   html[data-hw-theme="midnight"] body.hw-homepage-react .hw-phone-tab.is-active,
   html[data-hw-theme="dark"] body.hw-homepage-react .hw-phone-tab.is-active,
@@ -411,7 +430,16 @@ html[data-hw-theme="dark"] body.hw-homepage-react .hw-global-nav__link--write:ho
     color: #f08040 !important;
   }
 
-  /* Studio orb: solid #cc4c18, never a radial-gradient, never blue, never black. */
+  html[data-hw-palette] body.hw-homepage-react .hw-phone-tab__studio-orb,
+  html[data-hw-palette] body.hw-homepage-react-shell .hw-phone-tab__studio-orb,
+  html[data-hw-palette] body.hw-collections-react-shell .hw-phone-tab__studio-orb,
+  html[data-hw-palette] body.hw-homepage-react .hw-phone-tab--studio.is-active .hw-phone-tab__studio-orb,
+  html[data-hw-palette] body.hw-homepage-react .hw-phone-tab--studio[aria-current="page"] .hw-phone-tab__studio-orb {
+    background: var(--hw-rp-chrome-studio-orb) !important;
+    background-color: var(--hw-rp-chrome-studio-orb) !important;
+    color: var(--hw-rp-chrome-write-ink) !important;
+  }
+  /* Studio orb: solid accent, never a radial-gradient, never blue, never black. */
   body.hw-homepage-react .hw-phone-tab__studio-orb,
   body.hw-homepage-react-shell .hw-phone-tab__studio-orb,
   body.hw-homepage-react .hw-phone-tab--studio .hw-phone-tab__studio-orb,
