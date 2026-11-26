@@ -2025,7 +2025,7 @@ function hw_explore_enqueue_assets() {
     if (function_exists('hw_explore_react_shell_active') && hw_explore_react_shell_active()) {
         return;
     }
-    if (wp_style_is('kchw-hw-explore', 'enqueued') || wp_script_is('kchw-hw-explore', 'enqueued')) {
+    if (wp_style_is('kchw-hw-explore', 'enqueued') || wp_script_is('kchw-hw-explore', 'enqueued') || wp_style_is('kchw-hw-explore', 'registered') || wp_script_is('kchw-hw-explore', 'registered')) {
         return;
     }
     hw_homepage_enqueue_assets();
