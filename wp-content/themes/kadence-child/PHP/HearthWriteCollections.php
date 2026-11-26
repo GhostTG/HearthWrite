@@ -176,10 +176,10 @@ function hw_explore_base_url() {
 }
 
 function hw_collections_enqueue_assets() {
-    if (function_exists('hw_collections_react_enabled') && hw_collections_react_enabled()) {
+    if ((function_exists('hw_collections_react_shell_active') && hw_collections_react_shell_active()) || (function_exists('hw_collections_react_enabled') && hw_collections_react_enabled())) {
         return;
     }
-    if (wp_style_is('kchw-hw-collections', 'enqueued') || wp_script_is('kchw-hw-collections', 'enqueued')) {
+    if (wp_style_is('kchw-hw-collections', 'enqueued') || wp_script_is('kchw-hw-collections', 'enqueued') || wp_style_is('kchw-hw-collections', 'registered') || wp_script_is('kchw-hw-collections', 'registered')) {
         return;
     }
     hw_homepage_enqueue_assets();

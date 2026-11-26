@@ -91,6 +91,7 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 
 - `hw_chapter_reader_enqueue_frontend_script` in `HearthWriteStoryHeroShortcode.php` (priority 19) for alternate reader bootstrap.
 - Inline **chapter tracking** script on empty handle `hw-chapter-tracking` (`HearthWriteTracking1.php`).
+- **Legacy shortcode inline CSS** (`hw-homepage-style`, `hw-explore-style`) still exists for WPCode-only boots. When `functions.php` registers **`kchw-hw-*`** handles or a React hub shell is active, module enqueue bails so the theme does not `file_get_contents` the same sheets twice.
 
 ---
 
