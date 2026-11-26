@@ -105,6 +105,7 @@ function hexPathAllowed(file) {
   if (path.endsWith(".min.css") || path.endsWith(".min.js")) return true;
   if (path.startsWith("frontend/src/tokens/")) return true;
   if (path === "frontend/src/theme/packs.css") return true;
+  if (path.startsWith(themeRoot + "CSS/tokens/")) return true;
   if (path === themeRoot + "CSS/HearthWriteDesignTokens.css") return true;
   if (path === themeRoot + "CSS/HearthWriteThemePacks.css") return true;
   if (path === themeRoot + "CSS/HearthWriteRoomTokens.css") return true;
