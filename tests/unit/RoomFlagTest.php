@@ -211,6 +211,25 @@ final class RoomFlagTest extends HearthwriteUnitTestCase {
         $this->assertFalse(hw_room_surface_enabled('home'));
     }
 
+    public function test_beta_does_not_enable_room_paint_on_shipped_hubs(): void {
+        $this->boot(['logged_in' => true, 'user_id' => 1, 'beta' => '1']);
+        Monkey\Functions\when('hw_collections_react_shell_active')->justReturn(true);
+        Monkey\Functions\when('hw_explore_react_shell_active')->justReturn(false);
+        $this->assertSame('beta', hw_room_ui_enablement_source());
+        $this->assertTrue(hw_room_ui_enabled());
+        $this->assertFalse(hw_room_surface_enabled('collections'));
+        $this->assertFalse(hw_room_surface_enabled('explore'));
+        $this->assertFalse(hw_room_request_paint_enabled());
+
+        hw_room_reset_request_cache();
+        $this->boot(['manage_options' => true, 'hw_room' => '1']);
+        Monkey\Functions\when('hw_explore_react_shell_active')->justReturn(true);
+        Monkey\Functions\when('hw_collections_react_shell_active')->justReturn(false);
+        $this->assertSame('query', hw_room_ui_enablement_source());
+        $this->assertTrue(hw_room_surface_enabled('explore'));
+        $this->assertTrue(hw_room_request_paint_enabled());
+    }
+
     public function test_hooks_register_after_ui_theme_and_enqueue_late(): void {
         $seen = [];
         Monkey\Functions\when('add_filter')->alias(static function ($hook, $callback, $priority = 10) use (&$seen) {

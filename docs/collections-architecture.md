@@ -48,7 +48,7 @@ Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trend
 
 ## Room flag
 
-When `HW_ROOM_UI` / `hw_room_beta` is on, `CollectionsRoom` can replace the H3 hub (`docs/design/room/README.md`). This document describes the default **H3 9c** hub.
+**H3 9c is the shipped hub** for all visitors and logged-in readers. Per-user `hw_room_beta` still ramps Room on other surfaces (home, library, …) but does **not** switch Collections to `CollectionsRoom`. QA or global rollout uses `?hw_room=1` (when allowed) or `define('HW_ROOM_UI', true)` to paint the legacy Room reading-chair hub (`docs/design/room/README.md`).
 
 ## Docs and ops
 
