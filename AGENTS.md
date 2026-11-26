@@ -40,6 +40,8 @@ Read relevant files before implementing or debugging.
 | [docs/future-roadmap.md](docs/future-roadmap.md) | Roadmap (planned only) |
 | [docs/backend-platform.md](docs/backend-platform.md) | Loader contract, infra CLI, performance rules |
 | [docs/engineering-infrastructure-audit.md](docs/engineering-infrastructure-audit.md) | Infra inventory, gaps, unsafe automation |
+| [docs/architecture/CODE-ORGANIZATION-AUDIT.md](docs/architecture/CODE-ORGANIZATION-AUDIT.md) | Repo layout, dead code evidence, duplication, giants (read-only audit) |
+| [docs/architecture/CLEANUP-PLAN.md](docs/architecture/CLEANUP-PLAN.md) | Phased cleanup PRs, pixel verification, uniformity P1–P4 deps |
 | [docs/discovery-event-catalog.md](docs/discovery-event-catalog.md) | Existing analytics/discovery signal map |
 | [docs/stats-taxonomy.md](docs/stats-taxonomy.md) | L0/L1/L2 stats; public score family |
 | [docs/ops-runbook.md](docs/ops-runbook.md) | How to run health, drift, backups, smoke |
@@ -62,7 +64,7 @@ Room redesign (flag off unless `HW_ROOM_UI` / `?hw_room=1` / `hw_room_beta`): [d
 
 ## Rules (`.cursor/rules/`)
 
-All 15 rule files. **Always on:**
+All 16 rule files. **Always on:**
 
 - [Hearthwrite-Core-Engineering-Standards.mdc](.cursor/rules/Hearthwrite-Core-Engineering-Standards.mdc) — scale, stability, incremental edits
 - [WordPress-Architecture-Standards.mdc](.cursor/rules/WordPress-Architecture-Standards.mdc) — shortcodes, AJAX, tables, Pods, helpers
@@ -75,6 +77,7 @@ All 15 rule files. **Always on:**
 - [Hearthwrite-Docs-Freshness.mdc](.cursor/rules/Hearthwrite-Docs-Freshness.mdc) — update `docs/`, the local graph, and vault decisions in the same change
 - [graphify.mdc](.cursor/rules/graphify.mdc) — use the graph; if it is missing or older than 7 days and the CLI is installed, run `graphify update .` first
 - [context-routing.mdc](.cursor/rules/context-routing.mdc) — graph (refresh with `graphify update .` when the CLI exists and the graph is stale) for *where*, Obsidian vault (if connected) for *why*; else `rg` + `docs/`
+- [no-buildup.mdc](.cursor/rules/no-buildup.mdc) — replace don’t layer; CI ratchets; PR **Replaces / deleted** section
 
 **Room (attach by file glob or @-mention):**
 

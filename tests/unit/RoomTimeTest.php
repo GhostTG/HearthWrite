@@ -287,6 +287,12 @@ final class RoomTimeTest extends HearthwriteUnitTestCase {
         Monkey\Functions\when('hw_library_is_page')->justReturn(false);
         Monkey\Functions\when('is_page')->justReturn(false);
         Monkey\Functions\when('hw_arena_request_is_hub')->justReturn(false);
+        Monkey\Functions\when('hw_collections_react_shell_active')->justReturn(
+            !empty($state['collections_react_shell'])
+        );
+        Monkey\Functions\when('hw_explore_react_shell_active')->justReturn(
+            !empty($state['explore_react_shell'])
+        );
         Monkey\Functions\when('is_user_logged_in')->justReturn(!empty($state['logged_in']));
         Monkey\Functions\when('current_user_can')->alias(static function ($cap) use ($state) {
             return $cap === 'manage_options' && !empty($state['manage_options']);
