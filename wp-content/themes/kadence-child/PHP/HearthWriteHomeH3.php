@@ -30,6 +30,43 @@ if (!defined('HW_HOME_H3_GENRE_7D_MIN')) {
     define('HW_HOME_H3_GENRE_7D_MIN', 50);
 }
 
+if (!function_exists('hw_home_require_o3_module')) {
+    /** Lazy-load O3 list helpers (probe skip, quick reads, etc.). */
+    function hw_home_require_o3_module(): void {
+        static $loaded = false;
+        if ($loaded) {
+            return;
+        }
+        $path = __DIR__ . '/HearthWriteHomeO3.php';
+        if (is_readable($path)) {
+            require_once $path;
+        }
+        $loaded = true;
+    }
+}
+
+if (!function_exists('hw_home_h3_attach_legacy_list_keys')) {
+    /**
+     * H3 home still reads a few top-level list keys; skip full O3 payload (genre_stats, prompt, openings).
+     *
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    function hw_home_h3_attach_legacy_list_keys(array $payload) {
+        hw_home_require_o3_module();
+        if (function_exists('hw_home_o3_new_this_week')) {
+            $payload['new_this_week'] = hw_home_o3_new_this_week(12);
+        }
+        if (function_exists('hw_home_o3_quick_reads')) {
+            $payload['quick_reads'] = hw_home_o3_quick_reads(9);
+        }
+        if (function_exists('hw_home_o3_rising_writers')) {
+            $payload['rising_writers'] = hw_home_o3_rising_writers(4);
+        }
+        return $payload;
+    }
+}
+
 if (!function_exists('hw_home_h3_clear_cache')) {
     function hw_home_h3_clear_cache() {
         delete_transient(HW_HOME_H3_TRANSIENT);
@@ -69,6 +106,7 @@ if (!function_exists('hw_home_h3_story_rows')) {
      * @return array<int,array<string,mixed>>
      */
     function hw_home_h3_story_rows() {
+        hw_home_require_o3_module();
         $ids = get_posts([
             'post_type' => 'story',
             'post_status' => 'publish',
