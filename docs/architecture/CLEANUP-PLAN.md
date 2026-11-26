@@ -91,7 +91,7 @@ Update the smallest doc slice proving contracts unchanged (`frontend-architectur
 
 | Phase | Risk | Payoff | Blocks |
 |------:|------|--------|--------|
-| 0 | None | Index + hygiene | — |
+| 0 | Low | CI green + buildup ratchets | Before **4 / 6 / 7 / 10** |
 | 1 | Low | Docs truth, catalog honesty | — |
 | 2 | Low | Asset weight | — |
 | 3 | Low | Dead TS (post-P1) | **Uniformity P1** |
@@ -105,11 +105,26 @@ Update the smallest doc slice proving contracts unchanged (`frontend-architectur
 
 ---
 
-## Phase 0 — Docs only (this PR)
+## Phase 0 — Guardrails + CI green (**before phases 4 / 6 / 7 / 10**)
 
-**Files:** `docs/architecture/CODE-ORGANIZATION-AUDIT.md`, `docs/architecture/CLEANUP-PLAN.md`, `AGENTS.md` index row.
+**Branch:** `cursor/cleanup-phase0-guardrails-44c1`.
 
-**Verify:** N/A (no runtime).
+| Area | Deliverable |
+|------|-------------|
+| **CI fix — phpunit** | `RoomFlagTest` / `RoomTimeTest` mock `hw_collections_react_shell_active` + `hw_explore_react_shell_active` (Room hub surface probe). **Root cause:** `hw_room_shipped_hub_request_surface()` added without unit stubs → Brain Monkey `MissingFunctionExpectations`. |
+| **CI fix — PHPStan** | Return types on `hw_collections_h3_skip_card()` / `hw_collections_h3_enrich_card()` in `HearthWriteCollectionsH3.php`. |
+| **CI fix — ESLint ratchet** | Baseline `70` (includes `shared/h3/theme-dots.tsx`); **do not** duplicate lint fix on `feat/shared-h3-kit-p0b`. |
+| **Buildup ratchets** | `infra/scripts/buildup/*` + `infra/baselines/buildup-baselines.json` (108 line caps, 7 frozen large assets, hex + ts-prune growth). |
+| **PR hygiene** | `.github/pull_request_template.md` + workflow check for **Replaces / deleted** section. |
+| **Agent rule** | `.cursor/rules/no-buildup.mdc` |
+
+**Verify:** `node infra/scripts/buildup/check-buildup.mjs`, `vendor/bin/phpunit`, `php infra/bin/hw-infra.php drift --ci`, `frontend` lint ratchet + build.
+
+---
+
+## Phase 0 (original) — Audit docs only
+
+Superseded by audit PR #179: `docs/architecture/CODE-ORGANIZATION-AUDIT.md`, `CLEANUP-PLAN.md`, `AGENTS.md`.
 
 ---
 
