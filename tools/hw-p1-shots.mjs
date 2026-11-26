@@ -10,7 +10,8 @@ const require = createRequire("C:/xampp/htdocs/WordPressWebsite/infra/browser/pa
 const { chromium } = require("playwright");
 
 const mode = process.argv[2] || "guest";
-const OUT = path.join("C:/Users/Tre/hw-p1", mode);
+const shotPass = process.argv[3] || "guest2";
+const OUT = path.join("C:/Users/Tre/hw-p1", shotPass);
 fs.mkdirSync(OUT, { recursive: true });
 
 const PAGES = [

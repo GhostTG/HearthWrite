@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { PromoCard, type PromoCardDTO } from "../../../components/PromoCard";
 import type { WpExploreBootstrap } from "../../../islands/explore/bootstrap";
 import {
@@ -20,6 +20,7 @@ import {
   type ExploreStoriesPayload,
 } from "../../../types/explore";
 import { activeChips } from "../room/exploreRoomLabels";
+import { EXPLORE_GRID_COV, exploreMaxCols, exploreRailWidth } from "./exploreGrid";
 import "./explore-shelf.css";
 
 const FALLBACK_LANES: ExploreLane[] = [
@@ -42,7 +43,7 @@ const FALLBACK_SORTS = [
 ];
 
 const LIGHTS = ["18%", "72%", "38%"];
-const GRID_COV = 144;
+const GRID_COV = EXPLORE_GRID_COV;
 
 export type ExploreShelfProps = {
   boot: WpExploreBootstrap;
@@ -102,21 +103,27 @@ function CloseIcon() {
   );
 }
 
-function useCols(forcePhone: boolean, phone: boolean): number {
-  const [cols, setCols] = useState(forcePhone || phone ? 2 : 8);
+function useShelfCols(measureRef: React.RefObject<HTMLElement | null>): number {
+  const [cols, setCols] = useState(2);
   useEffect(() => {
+    const el = measureRef.current;
+    if (!el) return;
     const sync = () => {
-      if (forcePhone || window.matchMedia("(max-width: 720px)").matches) {
-        setCols(2);
-        return;
-      }
-      const w = window.innerWidth;
-      setCols(w < 800 ? 3 : w < 1100 ? 4 : w < 1400 ? 6 : 8);
+      setCols(exploreMaxCols(el.clientWidth));
     };
     sync();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", sync);
+      return () => window.removeEventListener("resize", sync);
+    }
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
     window.addEventListener("resize", sync);
-    return () => window.removeEventListener("resize", sync);
-  }, [forcePhone, phone]);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", sync);
+    };
+  }, [measureRef]);
   return cols;
 }
 
@@ -234,7 +241,9 @@ export function ExploreShelf(props: ExploreShelfProps) {
     onRemoveChip,
   } = props;
   const phone = usePhone() || forcePhone;
-  const cols = useCols(forcePhone, phone);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const cols = useShelfCols(measureRef);
+  const railW = exploreRailWidth(cols);
   const moreRef = useRef<HTMLDivElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
@@ -307,7 +316,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
         <div className="hw-e7-head">
           <h1 className="hw-e7-h1">Explore</h1>
           <form
-            className="hw-e7-qbar"
+            className={`hw-e7-qbar${phone ? " is-stacked" : ""}`}
             role="search"
             onSubmit={(event) => {
               event.preventDefault();
@@ -322,7 +331,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
               id="hw-explore-search"
               type="search"
               value={searchValue}
-              placeholder="A title, an author, a feeling…"
+              placeholder={phone ? "Search stories…" : "A title, an author, a feeling…"}
               autoComplete="off"
               onChange={(event) => onSearchChange(event.target.value)}
             />
@@ -471,7 +480,8 @@ export function ExploreShelf(props: ExploreShelfProps) {
 
         {error ? <p className="hw-e7-status">{error}</p> : null}
 
-        <div className={`hw-e7-grid${loading ? " hw-e7-loading" : ""}`} style={{ ["--cols" as string]: cols }}>
+        <div ref={measureRef} className="hw-e7-measure" aria-hidden="true" />
+        <div className={`hw-e7-grid${loading ? " hw-e7-loading" : ""}`}>
           {!loading && payload && realItems.length === 0 ? (
             <div className="hw-e7-empty">
               <h2>No stories match</h2>
@@ -482,7 +492,12 @@ export function ExploreShelf(props: ExploreShelfProps) {
             </div>
           ) : null}
           {rows.map((row) => (
-              <div key={row.key} className="hw-e7-shelf" style={{ ["--cols" as string]: cols }}>
+              <div
+                key={row.key}
+                className="hw-e7-shelf"
+                style={{ ["--cols" as string]: cols, ["--rail-w" as string]: `${railW}px` } as CSSProperties}
+              >
+                <div className="hw-e7-shelf-rail">
                 <div className="hw-e7-books" role="list">
                   {row.books.map((item) => (
                     <div key={item.id} role="listitem">
@@ -505,6 +520,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
                       </div>
                     );
                   })}
+                </div>
                 </div>
               </div>
           ))}
