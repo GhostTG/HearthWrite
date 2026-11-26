@@ -10,3 +10,6 @@ export const READER_THEME_SWATCHES: { id: ReaderThemeId; label: string; swatch: 
 
 /** Default procedural cloth colours when a story has no cover palette. */
 export const H3_CLOTH_FALLBACK: readonly [string, string] = ["#4a3428", "#f1d2a0"];
+
+/** Cloth radial highlight mix target (matches --hw-rp-cloth-hi in token files). */
+export const H3_CLOTH_BLEND = "#ffffff";

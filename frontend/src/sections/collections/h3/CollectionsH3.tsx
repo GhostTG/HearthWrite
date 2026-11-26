@@ -18,8 +18,8 @@ import {
   SHELF_COVER_W,
   SHELF_VARS,
   ShelfRail,
-} from "../../home/h3/h3ShelfPrimitives";
-import { Plank } from "../../home/h3/icons";
+} from "../../../shared/h3/shelf";
+import { Plank } from "../../../shared/h3/icons";
 import { overlayBlurb } from "../../home/roomFormat";
 import "../../home/h3/home-h3.css";
 import "../../explore/room/explore-room.css";

@@ -1,0 +1,16 @@
+html[data-hw-palette="light"] {
+  --hw-rp-card1: #fbf8f0;
+  --hw-rp-card2: #f8f3e8;
+  --hw-rp-head: #efe6d3;
+  --hw-rp-w1: #c9a377;
+  --hw-rp-w2: #a77d55;
+  --hw-rp-w3: #80593a;
+  --hw-rp-wtop: #d6b38a;
+  --hw-rp-wlit: 255, 214, 150;
+  --hw-rp-wall-sh: 60, 40, 25;
+  --hw-rp-lipA: 0.35;
+  --hw-rp-wsh: 70, 45, 20;
+  --hw-rp-wshA: 0.3;
+  --hw-rp-shade-rgb: 26, 42, 43;
+  --hw-rp-lit: 0.8;
+}
