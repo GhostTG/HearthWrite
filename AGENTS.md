@@ -40,6 +40,8 @@ Read relevant files before implementing or debugging.
 | [docs/future-roadmap.md](docs/future-roadmap.md) | Roadmap (planned only) |
 | [docs/backend-platform.md](docs/backend-platform.md) | Loader contract, infra CLI, performance rules |
 | [docs/engineering-infrastructure-audit.md](docs/engineering-infrastructure-audit.md) | Infra inventory, gaps, unsafe automation |
+| [docs/architecture/CODE-ORGANIZATION-AUDIT.md](docs/architecture/CODE-ORGANIZATION-AUDIT.md) | Repo layout, dead code evidence, duplication, giants (read-only audit) |
+| [docs/architecture/CLEANUP-PLAN.md](docs/architecture/CLEANUP-PLAN.md) | Phased cleanup PRs, pixel verification, uniformity P1–P4 deps |
 | [docs/discovery-event-catalog.md](docs/discovery-event-catalog.md) | Existing analytics/discovery signal map |
 | [docs/stats-taxonomy.md](docs/stats-taxonomy.md) | L0/L1/L2 stats; public score family |
 | [docs/ops-runbook.md](docs/ops-runbook.md) | How to run health, drift, backups, smoke |
