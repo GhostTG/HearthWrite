@@ -53,12 +53,12 @@ html.hw-h3-home,
 
 /* ---------- page canvas + site chrome on Home ---------- */
 html.hw-h3-home[data-hw-palette],
-html.hw-h3-home[data-hw-palette] body.hw-homepage-react-shell {
+html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) {
   background: var(--h3-bg) !important;
   background-image: none !important;
   color: var(--h3-text);
 }
-html.hw-h3-home[data-hw-palette] body.hw-homepage-react-shell {
+html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) {
   padding-top: 0 !important; /* the hero sits under the transparent nav, as designed */
   --hw-chrome-canvas: var(--h3-bg);
   --hw-nav-text: var(--h3-text);
@@ -67,7 +67,17 @@ html.hw-h3-home[data-hw-palette] body.hw-homepage-react-shell {
   --hw-nav-flame: var(--h3-accent);
   --hw-nav-gold: var(--h3-acct);
 }
-html.hw-h3-home[data-hw-palette] body.hw-homepage-react-shell.hw-global-nav-active .hw-global-nav {
+/* Collections keeps legacy body.hw-collections-page; Kadence button defaults can beat .hw-global-nav__link--menu. */
+html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav :is(a, button).hw-global-nav__link--menu {
+  color: var(--hw-nav-text-soft);
+}
+html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav .hw-global-nav__link.is-active,
+html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav .hw-global-nav__item--menu.is-open > :is(a, button).hw-global-nav__link--menu,
+html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav .hw-global-nav__item--menu:hover > :is(a, button).hw-global-nav__link--menu,
+html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav :is(a, button).hw-global-nav__link--menu:hover {
+  color: var(--hw-nav-text);
+}
+html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell).hw-global-nav-active .hw-global-nav {
   position: fixed;
   background: transparent !important;
   border-bottom: 1px solid transparent !important;
@@ -78,7 +88,7 @@ html.hw-h3-home[data-hw-palette] body.hw-homepage-react-shell.hw-global-nav-acti
   backdrop-filter: none !important;
   transition: background-color .2s ease, border-color .2s ease;
 }
-html.hw-h3-home.hw-h3-scrolled[data-hw-palette] body.hw-homepage-react-shell.hw-global-nav-active .hw-global-nav {
+html.hw-h3-home.hw-h3-scrolled[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell).hw-global-nav-active .hw-global-nav {
   /* No boxed fill, blur or hairline: a solid bar read as a second colour against the page. The nav's own
      scroll vignette (::before, recoloured below to the page canvas) shades the bar and fades out under it. */
   background: transparent !important;
@@ -87,11 +97,11 @@ html.hw-h3-home.hw-h3-scrolled[data-hw-palette] body.hw-homepage-react-shell.hw-
   border-bottom-color: transparent !important;
 }
 /* The nav's scroll vignette is tinted from the ivory token pack; on Home it must be the page canvas. */
-html.hw-h3-home[data-hw-palette] body.hw-homepage-react-shell .hw-site-header.hw-global-nav::before {
+html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) .hw-site-header.hw-global-nav::before {
   background: linear-gradient(180deg, color-mix(in srgb, var(--h3-bg) 97%, transparent) 0%, color-mix(in srgb, var(--h3-bg) 92%, transparent) 64%, transparent 100%);
 }
 /* Once the bar floats (past its own height) it sits over list content: full canvas shade, soft fade below. */
-html.hw-h3-home[data-hw-palette] body.hw-homepage-react-shell .hw-site-header.hw-global-nav.is-nav-floating::before {
+html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) .hw-site-header.hw-global-nav.is-nav-floating::before {
   opacity: 1 !important;
   height: calc(var(--hw-global-nav-h, 64px) + 28px) !important;
 }

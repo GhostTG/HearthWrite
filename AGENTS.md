@@ -27,6 +27,7 @@ Read relevant files before implementing or debugging.
 | [docs/tracking-system.md](docs/tracking-system.md) | Tracking |
 | [docs/discovery-ranking.md](docs/discovery-ranking.md) | Discovery |
 | [docs/homepage-architecture.md](docs/homepage-architecture.md) | Homepage |
+| [docs/collections-architecture.md](docs/collections-architecture.md) | Collections H3 hub (9c), payload, ShelfRail |
 | [docs/story-page-system.md](docs/story-page-system.md) | Story page |
 | [docs/chapter-reader.md](docs/chapter-reader.md) | Chapter reader |
 | [docs/css-system.md](docs/css-system.md) | CSS |

@@ -410,6 +410,7 @@ function ThemeDots() {
         <button
           key={t.id}
           type="button"
+          data-theme={t.id}
           role="radio"
           aria-checked={theme === t.id}
           aria-label={t.label}

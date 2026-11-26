@@ -1,0 +1,57 @@
+# Collections hub architecture (React H3)
+
+Related: [homepage-architecture.md](homepage-architecture.md), [discovery-ranking.md](discovery-ranking.md), [frontend-architecture.md](frontend-architecture.md), [stats-taxonomy.md](stats-taxonomy.md).
+
+## Route and shell
+
+| Piece | Location |
+|-------|----------|
+| WP page | `/collections/` (`[hearthwrite_collections]` shortcode when React flag on) |
+| Template | `wp-content/themes/kadence-child/PHP/templates/collections-react-shell.php` |
+| Body classes | `hw-collections-react`, `hw-collections-react-shell`, `hw-homepage-react-shell`, `hw-collections-page` |
+| Island mount | `#hw-collections-root` via `HearthWriteCollectionsReact.php` |
+| Default layout | **H3 9c** — `CollectionsH3.tsx` (`data-layout="v9c"`) |
+
+The shell renders global nav only; Kadence entry titles are suppressed. Collections sets `html.hw-h3-home` and reader `data-hw-palette` (same ThemeDots as Home H3) so nav chrome tokens match the page canvas.
+
+## Payload
+
+| Source | Details |
+|--------|---------|
+| REST | `GET /wp-json/hw/v1/collections` → `h3` object |
+| Builder | `hw_collections_build_h3_payload()` in `PHP/HearthWriteCollectionsH3.php` |
+| Snapshot | `hw_collections_get_snapshot()` (trending/popular/genre ids, same tables as homepage snapshot) |
+| Explore sorts | Rails such as Most Readers / Most Views call `hw_collections_h3_ids_explore_sort()` → `hw_explore_query_stories()` + `hw_rankings_board_filter_ids()` |
+| Genre spotlight | `hw_collections_react_build_genre_spotlight()` in `HearthWriteCollectionsReact.php` |
+
+**Probe / local test exclusion** (no DB deletes): hydrated cards skip stories when `hw_home_o3_skip_story()` is true — delegates to `hw_home_r14_is_probe_story()` (title contains “probe”, etc.) and titles matching `/[LOCAL TEST]|delete me/i`. Genre spotlight story lists also pass through `hw_home_r14_filter_cards()` when that helper exists. Trending uses `hw_collections_h3_hydrate_trending()` to backfill from Explore trending sort when snapshot rows are skipped.
+
+## H3 9c sections (frontend)
+
+| Section | Component / markup | Data |
+|---------|-------------------|------|
+| Trending chart | `TrendingChart9c` — lead row `l9c` + ranks 2–5 | `h3.trending`, `h3.trending_href` |
+| Shelf rails | `RailSection` + `ShelfRail` | `h3.sections[]` where `type === 'rail'` |
+| Stat leaders | `LeadersRow` | `sections[]` where `type === 'leaders'` (single-card leader segments) |
+| Genre spotlight | `GenreSpotlightH3` | `h3.genre_spotlight` |
+
+Rails require at least `HW_COLLECTIONS_H3_RAIL_MIN` (4) real stories unless the section is a one-card leader.
+
+## Shared shelf primitives
+
+Home and Collections share shelf chrome and interaction from `frontend/src/sections/home/h3/h3ShelfPrimitives.tsx`:
+
+- **`ShelfRail`** — horizontal track, arrow paging, pointer drag, keyboard nav (card host is `.books`, not `.rail-track`).
+- **`Book`**, **`Caps`**, **`Sh` / `Sh3`**, **`Lnk`**, **`H3ShelfProvider`** — cover sizing, preview modal hook, follow boot.
+
+Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trending skins live in `collections-h3-layout.css`, `collections-h3-v8.css`, `collections-h3-v9.css`.
+
+## Room flag
+
+When `HW_ROOM_UI` / `hw_room_beta` is on, `CollectionsRoom` can replace the H3 hub (`docs/design/room/README.md`). This document describes the default **H3 9c** hub.
+
+## Docs and ops
+
+- Stat labels on cards: [stats-taxonomy.md](stats-taxonomy.md) § Collections H3.
+- Build island assets: `npm run build` in `frontend/`.
+- Local smoke: `infra/browser/tests/h3-shelf-nav.spec.js`, screenshot script `infra/browser/shoot-coll9c-fix.mjs`.

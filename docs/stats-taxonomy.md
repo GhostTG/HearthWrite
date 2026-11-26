@@ -71,6 +71,7 @@ Dedication: `hw_chapter_discussion_reader_fan_profile`, `hw_reader_dedication_ti
 | Route | `/collections/` (legacy `/rankings/` → 301 redirect) |
 | Shell | `templates/collections-react-shell.php` + `frontend` island `CollectionsH3` (`flags.layout: h3_9c`) |
 | Payload | `GET /wp-json/hw/v1/collections` → `h3` (trending chart, stat sections, genre spotlight) via `hw_collections_build_h3_payload()` in `PHP/HearthWriteCollectionsH3.php` |
+| Test content | Hydration skips probe / `[LOCAL TEST]` stories via `hw_home_o3_skip_story()` (same as Home O3); see [collections-architecture.md](collections-architecture.md) |
 | Trending chart | Top story = row #1 (`trending_ids` snapshot); ranks 2–5 in sidebar list with real stats |
 | H3 rails | Popular, Most Readers, Most Views, Bingeable, Critically Acclaimed, Hidden Gems, Consistently Updated — homepage H3 shelf/card DTOs |
 | Stat leaders row | Highest Rated, Most Recommended, Most Followed, Most Boosted — **one** story card each when ranked IDs exist |
