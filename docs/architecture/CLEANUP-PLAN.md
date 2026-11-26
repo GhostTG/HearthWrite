@@ -146,6 +146,8 @@ Superseded by audit PR #179: `docs/architecture/CODE-ORGANIZATION-AUDIT.md`, `CL
 
 ## Phase 2 — Asset hygiene (no visual on hubs)
 
+**Status:** branch `cursor/cleanup-phase2-assets-44c1`.
+
 **Intent:** Stop shipping design explorations as production assets.
 
 | Action | Files |

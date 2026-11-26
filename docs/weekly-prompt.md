@@ -118,7 +118,7 @@ Front CSS/JS: `CSS/HearthWriteArena.css`, `JS/HearthWriteArena.js` (enqueued by 
 
 **Desktop (≥721):** Cinematic right-anchored hourglass on `.hw-arena__hero` (invite art hidden); 2-column main + aside unchanged in spirit (sheet chrome collapses to static panels). Sand phase: mid-week while more than a day remains, last-day sand otherwise (`hw_arena_render_header_hourglass()`).
 
-Draft SVG art comps are not live. The design-kit mockup notes that used to live beside the theme were removed from the tree; recover them from git history if needed ([`assets/design-kit-v2/mockups/README.md`](../wp-content/themes/kadence-child/assets/design-kit-v2/mockups/README.md)).
+Draft SVG art comps are not live. Design-kit HTML mockups are archived in [`tools/archive/design-kit-mockups/README.md`](../tools/archive/design-kit-mockups/README.md).
 
 ## Smoke / seed
 

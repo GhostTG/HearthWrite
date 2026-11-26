@@ -105,4 +105,4 @@ Emitters write authoritative stores first, then fire hooks. **Consumers must not
 
 Studio sidebar: Emberwright seal + circular medal milestone wall (same motifs/metals as profile Progress). Data from `hw_author_milestones_panel_rows()` / `hw_progression_badge_wall_rows()`.
 
-Profile mockup boards left the theme tree with the design-kit archive (`assets/design-kit-v2/mockups/README.md`). Badge seal drafts stay in `assets/progression/mockups/` (`preview.html`, `BADGE_MOCKUPS.md`, `effects-demo.html`).
+Profile mockup boards live in `tools/archive/design-kit-mockups/`. Badge seal drafts live in `tools/archive/progression-mockups/` (`preview.html`, `BADGE_MOCKUPS.md`, `effects-demo.html`).
