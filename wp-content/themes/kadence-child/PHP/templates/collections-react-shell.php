@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) {
 
 get_header();
 
-echo '<main id="primary" class="site-main hw-collections-react-shell" role="main">';
+echo '<main id="primary" class="site-main hw-homepage-react-shell hw-collections-react-shell" role="main">';
 
 /* Room only (R7 r6b "Reading Chair"): one plaster wall edge to edge, the reading corner
    in the hero, a vignette on each side wall, the floor under the last shelf, and the

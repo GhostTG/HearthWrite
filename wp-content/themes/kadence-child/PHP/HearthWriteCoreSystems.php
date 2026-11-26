@@ -51,6 +51,7 @@ foreach ([
     'HearthWriteCollectionsSnapshot.php',
     'HearthWriteCollections.php',
     'HearthWriteCollectionsReact.php',
+    'HearthWriteCollectionsH3.php',
     'HearthWriteHomepage.php',
     'HearthWriteHomepagePlaceholders.php',
     'HearthWriteHomepageReact.php',

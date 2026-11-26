@@ -408,7 +408,9 @@ if (!function_exists('hw_home_h3_extend_payload')) {
 /* ---------- Reader palette on Home only (shared tokens, applied nowhere else yet) ---------- */
 
 add_action('wp_enqueue_scripts', static function () {
-    if (!function_exists('hw_homepage_react_shell_active') || !hw_homepage_react_shell_active()) {
+    $h3_shell = (function_exists('hw_homepage_react_shell_active') && hw_homepage_react_shell_active())
+        || (function_exists('hw_collections_react_shell_active') && hw_collections_react_shell_active());
+    if (!$h3_shell) {
         return;
     }
     $rel = 'CSS/HearthWriteReaderPalettes.css';
@@ -419,7 +421,9 @@ add_action('wp_enqueue_scripts', static function () {
 }, 60);
 
 add_action('wp_head', static function () {
-    if (!function_exists('hw_homepage_react_shell_active') || !hw_homepage_react_shell_active()) {
+    $h3_shell = (function_exists('hw_homepage_react_shell_active') && hw_homepage_react_shell_active())
+        || (function_exists('hw_collections_react_shell_active') && hw_collections_react_shell_active());
+    if (!$h3_shell) {
         return;
     }
     // Before first paint: the reader's saved theme (hw:readerTheme + Sepia paper), else

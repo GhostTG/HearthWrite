@@ -336,8 +336,8 @@ export function fillCollectionsCardSlots(payload: CollectionsPayload): Collectio
 
   const weekly = fillBoard(
     payload.period_boards?.weekly ?? {
-      best_story: payload.best_story,
-      popular: payload.popular,
+      best_story: payload.best_story ?? null,
+      popular: payload.popular ?? [],
     },
     1,
     0,

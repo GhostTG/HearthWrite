@@ -49,13 +49,34 @@ export type CollectionsFlags = {
   react_enabled: boolean;
   generated_at: string;
   preview_fill?: boolean;
+  layout?: string;
+};
+
+export type CollectionsH3Section = {
+  type: "rail" | "leaders" | "leader";
+  id: string;
+  title: string;
+  href?: string;
+  stat_kind?: string;
+  stories?: CardDTO[];
+  segments?: CollectionsH3Section[];
+};
+
+export type CollectionsH3Payload = {
+  layout: string;
+  trending: CardDTO[];
+  trending_href?: string;
+  sections: CollectionsH3Section[];
+  genre_spotlight?: GenreSpotlightDTO | null;
+  genres_url?: string;
 };
 
 export type CollectionsPayload = {
-  want_to_read: CardDTO[];
+  h3?: CollectionsH3Payload;
+  want_to_read?: CardDTO[];
   /** Default board (weekly) for backward-compatible consumers. */
-  best_story: CardDTO | null;
-  popular: RankedCardDTO[];
+  best_story?: CardDTO | null;
+  popular?: RankedCardDTO[];
   period_boards?: Partial<Record<CollectionsPeriod, CollectionsPeriodBoard>>;
   shelves?: CollectionsShelfDTO[];
   genre_spotlight?: GenreSpotlightDTO;
