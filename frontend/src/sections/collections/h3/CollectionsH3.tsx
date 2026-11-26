@@ -260,6 +260,19 @@ function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
   );
 }
 
+/** Prefer snapshot active genre when it has enough stories for a full rail; else richest genre. */
+function pickSpotlightGenreSlug(
+  genres: { slug: string; stories?: RichCard[] }[],
+  preferred?: string,
+  minStories = 6,
+): string {
+  const count = (g: { stories?: RichCard[] }) => g.stories?.length ?? 0;
+  const preferredHit = genres.find((g) => g.slug === preferred && count(g) >= minStories);
+  if (preferredHit) return preferredHit.slug;
+  const ranked = [...genres].sort((a, b) => count(b) - count(a));
+  return ranked[0]?.slug || preferred || genres[0]?.slug || "";
+}
+
 function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
   const spot = payload.genre_spotlight;
   const genres = useMemo(() => {
@@ -270,9 +283,17 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
       }))
       .filter((g) => (g.stories?.length ?? 0) > 0);
   }, [spot]);
-  const [active, setActive] = useState(() => spot?.active_genre || genres[0]?.slug || "");
+  const [active, setActive] = useState(() => pickSpotlightGenreSlug(genres, spot?.active_genre || ""));
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!genres.length) return;
+    const stillValid = genres.some((g) => g.slug === active && (g.stories?.length ?? 0) >= 6);
+    if (stillValid) return;
+    const next = pickSpotlightGenreSlug(genres, spot?.active_genre || "");
+    if (next && next !== active) setActive(next);
+  }, [genres, active, spot?.active_genre]);
 
   const featuredByGenre = useMemo(() => {
     const used = new Set<number>();
@@ -388,7 +409,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
                       ))}
                     </div>
                     <Plank l={1} lx="30%" />
-                    <Caps items={railStories} cw={110} sg={22} />
+                    <Caps items={railStories} />
                   </div>
                 </ShelfRail>
               </div>

@@ -431,6 +431,31 @@ if (!function_exists('hw_collections_react_build_genre_spotlight')) {
             ];
         }
 
+        // Prefer an active genre with enough stories for a full desktop rail
+        // (featured + ≥5 secondary). Snapshot active wins when it qualifies.
+        $min_stories = 6;
+        $active_count = 0;
+        foreach ($genres as $g_row) {
+            if (($g_row['slug'] ?? '') === $active) {
+                $active_count = is_array($g_row['stories'] ?? null) ? count($g_row['stories']) : 0;
+                break;
+            }
+        }
+        if ($active_count < $min_stories) {
+            $best_slug = $active;
+            $best_count = $active_count;
+            foreach ($genres as $g_row) {
+                $n = is_array($g_row['stories'] ?? null) ? count($g_row['stories']) : 0;
+                if ($n > $best_count) {
+                    $best_count = $n;
+                    $best_slug = (string) ($g_row['slug'] ?? $best_slug);
+                }
+            }
+            if ($best_count >= $min_stories) {
+                $active = sanitize_key($best_slug);
+            }
+        }
+
         return [
             'active_genre' => $active,
             'genres' => $genres,
