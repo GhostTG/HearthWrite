@@ -87,7 +87,6 @@ function hw_homepage_hearth_flanks_urls() {
     $uri = trailingslashit(get_stylesheet_directory_uri());
     $candidates = [
         'assets/backgrounds/hw-hearth-quiet-atmosphere.png',
-        'assets/backgrounds/hw-hearth-quiet-atmosphere-alt.png',
     ];
     foreach ($candidates as $rel) {
         if (!is_readable($dir . $rel)) {

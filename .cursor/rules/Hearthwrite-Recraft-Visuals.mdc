@@ -25,7 +25,7 @@ Only when the user **explicitly** requests AI illustration / Recraft / custom ar
 Then use the Recraft MCP (`user-recraft`):
 
 1. **Draft with Recraft** — generate assets (transparent PNGs via `remove_background` when overlays are needed).
-2. **Save into the theme** — typically `wp-content/themes/kadence-child/assets/` (e.g. `assets/rankings/`, `assets/design-kit-v2/mockups/`).
+2. **Save into the theme** — typically `wp-content/themes/kadence-child/assets/` (e.g. `assets/rankings/`). HTML mockups go to `tools/archive/design-kit-mockups/`, not under `assets/`.
 3. **Compose via paint owner** — React hubs → `frontend/` catalog/sections; PHP shells → theme CSS / `<img>`. Do not add hub card skins to PHP CSS when React owns that surface.
 4. **Do not** ship emoji medals or crude CSS fakes **when Recraft assets were requested** for that surface.
 5. Follow the **user’s stated brief** for medium/style. Do not default to Hearth Wash watercolor.
