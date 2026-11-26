@@ -180,7 +180,7 @@ Do **not** wash cards/panels/text into the accent hue. Accents light CTAs, selec
 
 ## Reader palettes (Home and Explore)
 
-[`CSS/HearthWriteReaderPalettes.css`](../wp-content/themes/kadence-child/CSS/HearthWriteReaderPalettes.css) imports the split token pack under [`CSS/tokens/`](../wp-content/themes/kadence-child/CSS/tokens/) (`hw-theme-*.css`, `hw-buttons.css`, `hw-scale.css`) and defines `--hw-rp-*` for four themes, activated by `html[data-hw-palette]`. Shared H3 paint lives in `frontend/src/shared/h3/` (`h3-tokens.css`, `h3-components.css`); renovated pages add layout-only CSS. Enqueue via `hw_enqueue_design_tokens()` in `HearthWriteDesignTokens.php`.
+[`CSS/tokens/`](../wp-content/themes/kadence-child/CSS/tokens/) holds `hw-theme-base.css` (shared derived roles + material tokens) and one palette file per theme (`hw-theme-dark|ember|light|sepia.css`), plus `hw-buttons.css` and `hw-scale.css`. `hw_enqueue_design_tokens()` enqueues each file separately with its own `filemtime` version (P0b). `HearthWriteReaderPalettes.css` remains a legacy `@import` shim for tooling only. Shared H3 paint lives in `frontend/src/shared/h3/` (`h3-tokens.css`, `h3-components.css`); renovated pages add layout-only CSS.
 
 | Palette | Scheme | Notes |
 |---------|--------|--------|

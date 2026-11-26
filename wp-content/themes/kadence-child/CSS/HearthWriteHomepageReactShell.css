@@ -143,10 +143,6 @@ body.hw-homepage-react-shell main.hw-room-root {
 }
 
 /* ---- O3 / identity (S1 Deep Flame + D1 Espresso) ---- */
-@font-face{font-family:"IBM Plex Sans";src:url("./fonts/IBMPlexSans-var.woff2") format("woff2");font-weight:100 700;font-stretch:85% 100%;font-display:swap}
-@font-face{font-family:"IBM Plex Serif";src:url("./fonts/IBMPlexSerif-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"IBM Plex Serif";src:url("./fonts/IBMPlexSerif-Medium.woff2") format("woff2");font-weight:500 700;font-display:swap}
-
 body.hw-homepage-react-shell {
   --hw-global-nav-h: 72px;
   background: #ffffff;
@@ -168,7 +164,7 @@ body.hw-homepage-react-shell .hw-site-header.hw-global-nav {
   min-height: 72px;
   background: #ffffff;
   border-bottom: 1px solid rgba(40, 28, 20, 0.10);
-  font-family: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
   box-shadow: none;
 }
 html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-site-header,
@@ -202,7 +198,7 @@ body.hw-homepage-react-shell {
   --hw-phone-dock-fill: #ffffff;
   --hw-phone-dock-ink: #1f1712;
   --hw-phone-dock-ink-muted: #6b5a50;
-  font-family: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
 }
 
 html[data-hw-scheme="dark"] body.hw-homepage-react,
@@ -246,7 +242,7 @@ html[data-hw-theme="day"] body.hw-homepage-react .hw-phone-header {
   background-image: none !important;
   border-bottom: 1px solid #e8e4df !important;
   color: #1f1712 !important;
-  font-family: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+  font-family: "DM Sans", "Segoe UI", system-ui, sans-serif !important;
   box-shadow: none !important;
 }
 
@@ -282,7 +278,7 @@ body.hw-homepage-react .hw-phone-header button,
 body.hw-homepage-react-shell .hw-phone-header a,
 body.hw-homepage-react-shell .hw-phone-header button {
   color: #1f1712 !important;
-  font-family: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+  font-family: "DM Sans", "Segoe UI", system-ui, sans-serif !important;
 }
 body.hw-homepage-react .hw-global-nav__link:hover,
 body.hw-homepage-react-shell .hw-global-nav__link:hover {
@@ -342,7 +338,7 @@ html[data-hw-palette] body.hw-collections-react-shell .hw-global-nav__link--writ
   html[data-hw-palette] body.hw-collections-react-shell .hw-phone-tabbar {
     color: var(--hw-rp-chrome-phone-dock-fill) !important;
     background: transparent !important;
-    font-family: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+    font-family: "DM Sans", "Segoe UI", system-ui, sans-serif !important;
   }
 
   html[data-hw-palette] body.hw-homepage-react .hw-phone-tabbar::before,

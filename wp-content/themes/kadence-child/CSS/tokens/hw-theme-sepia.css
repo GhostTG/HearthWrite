@@ -1,4 +1,17 @@
 html[data-hw-palette="sepia"] {
+  --hw-rp-pg-bg: #f6f0e2;
+  --hw-rp-pg-text: #1a2a2b;
+  --hw-rp-pg-accent: #8f4027;
+  --hw-rp-pg-tint: #ffcf7a;
+  color-scheme: light;
+  --hw-rp-bg: color-mix(in srgb, var(--hw-rp-pg-bg) 80%, var(--hw-rp-pg-tint));
+  --hw-rp-text: color-mix(in srgb, var(--hw-rp-pg-text) 68%, var(--hw-rp-pg-accent));
+  --hw-rp-accent: color-mix(in srgb, var(--hw-rp-pg-accent) 86%, var(--hw-rp-pg-text));
+  --hw-rp-glow-c: var(--hw-rp-pg-tint);
+  --hw-rp-glow-a: 22%;
+  --hw-rp-muted: color-mix(in srgb, var(--hw-rp-text) 86%, var(--hw-rp-bg));
+  --hw-rp-faint: color-mix(in srgb, var(--hw-rp-text) 82%, var(--hw-rp-bg));
+  --hw-rp-shade: color-mix(in srgb, var(--hw-rp-text) 30%, transparent);
   --hw-rp-card1: #fcf3e0;
   --hw-rp-card2: #f9ecd4;
   --hw-rp-head: #f0dcba;

@@ -1,4 +1,12 @@
 html[data-hw-palette="light"] {
+  --hw-rp-pg-bg: #f6f0e2;
+  --hw-rp-pg-text: #1a2a2b;
+  --hw-rp-pg-accent: #8f4027;
+  --hw-rp-pg-tint: #ffcf7a;
+  color-scheme: light;
+  --hw-rp-glow-a: 16%;
+  --hw-rp-faint: color-mix(in srgb, var(--hw-rp-text) 70%, var(--hw-rp-bg));
+  --hw-rp-shade: color-mix(in srgb, var(--hw-rp-text) 30%, transparent);
   --hw-rp-card1: #fbf8f0;
   --hw-rp-card2: #f8f3e8;
   --hw-rp-head: #efe6d3;

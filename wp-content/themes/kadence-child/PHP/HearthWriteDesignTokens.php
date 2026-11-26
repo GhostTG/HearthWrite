@@ -1,6 +1,6 @@
 <?php
 /**
- * Design token enqueue + reader palette boot (H3 uniformity P0).
+ * Design token enqueue + reader palette boot (H3 uniformity P0 / P0b).
  */
 
 if (!defined('ABSPATH')) {
@@ -9,20 +9,35 @@ if (!defined('ABSPATH')) {
 
 if (!function_exists('hw_enqueue_design_tokens')) {
     /**
-     * Enqueue reader palette + button + scale tokens before page CSS.
+     * Enqueue reader palette token sheets separately (filemtime per file — palette experiments bust cache).
      */
     function hw_enqueue_design_tokens(): void {
-        $rel = 'CSS/HearthWriteReaderPalettes.css';
-        $path = trailingslashit(get_stylesheet_directory()) . $rel;
-        if (!is_readable($path)) {
-            return;
+        $rel_dir = 'CSS/tokens/';
+        $dir     = trailingslashit(get_stylesheet_directory()) . $rel_dir;
+        $uri     = trailingslashit(get_stylesheet_directory_uri()) . $rel_dir;
+        $files   = [
+            'hw-rp-theme-base'  => 'hw-theme-base.css',
+            'hw-rp-theme-dark'  => 'hw-theme-dark.css',
+            'hw-rp-theme-ember' => 'hw-theme-ember.css',
+            'hw-rp-theme-light' => 'hw-theme-light.css',
+            'hw-rp-theme-sepia' => 'hw-theme-sepia.css',
+            'hw-rp-buttons'     => 'hw-buttons.css',
+            'hw-rp-scale'       => 'hw-scale.css',
+        ];
+        $deps = [];
+        foreach ($files as $handle => $file) {
+            $path = $dir . $file;
+            if (!is_readable($path)) {
+                continue;
+            }
+            wp_enqueue_style(
+                $handle,
+                $uri . $file,
+                $deps,
+                (string) filemtime($path)
+            );
+            $deps[] = $handle;
         }
-        wp_enqueue_style(
-            'hw-reader-palettes',
-            trailingslashit(get_stylesheet_directory_uri()) . $rel,
-            [],
-            (string) filemtime($path)
-        );
     }
 }
 
@@ -36,8 +51,8 @@ if (!function_exists('hw_reader_palette_boot')) {
      */
     function hw_reader_palette_boot(string $html_class, string $script_id, bool $allow_query_theme = false): void {
         $logged_in = is_user_logged_in() ? 'true' : 'false';
-        $class_js = $html_class !== '' ? 'h.classList.add("' . esc_js($html_class) . '");' : '';
-        $query_js = '';
+        $class_js  = $html_class !== '' ? 'h.classList.add("' . esc_js($html_class) . '");' : '';
+        $query_js  = '';
         if ($allow_query_theme) {
             $query_js = 'var q="";try{q=new URLSearchParams(location.search).get("theme")||"";}catch(e){}'
                 . 'if(q==="dark"||q==="ember"||q==="light"||q==="sepia"){t=q;}else{';

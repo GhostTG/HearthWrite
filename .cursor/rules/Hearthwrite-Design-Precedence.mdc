@@ -54,6 +54,14 @@ Use the skills to raise craft *within* these locks. If a recommendation would ma
 - Theme roles: `CSS/tokens/hw-theme-{base,dark,ember,light,sepia}.css`
 - Buttons: `CSS/tokens/hw-buttons.css`
 - Scale / radii: `CSS/tokens/hw-scale.css`
-- Enqueued via `hw_enqueue_design_tokens()` (aggregated through `HearthWriteReaderPalettes.css` `@import`)
+- Enqueued via `hw_enqueue_design_tokens()` — one `wp_enqueue_style` per token file with `filemtime` (P0b). `HearthWriteReaderPalettes.css` is a legacy `@import` shim only.
+
+## Retired (do not revive on H3 kit pages)
+
+- `--e7-*` Explore palette fork (Explore shelf uses shared `--h3-*` / `--hw-rp-*`; see PR #180)
+- Per-page IBM Plex on `HearthWriteHomepageReactShell.css` nav chrome (DM Sans + reader palette UI stack)
+- Inline `Spine` / `ShelfSpine` / `FollowPill` in `HomeH3.tsx` (use `frontend/src/shared/h3/{spine,follow-pill}.tsx`)
+- Home-only duplicate theme boot in `theme-dots.tsx` (`reader-theme.ts` owns `currentTheme` / `applyTheme`)
+- Single-bundle reader palette enqueue (pre–P0b `@import` chain only)
 
 Legacy `--hw-fe-*` ivory packs remain for older PHP/React hubs until those pages migrate (P1–P3).

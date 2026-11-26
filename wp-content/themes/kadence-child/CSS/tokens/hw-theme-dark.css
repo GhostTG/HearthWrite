@@ -1,4 +1,9 @@
 html[data-hw-palette="dark"] {
+  --hw-rp-pg-bg: #1f140f;
+  --hw-rp-pg-text: #fff4e8;
+  --hw-rp-pg-accent: #b85c3a;
+  --hw-rp-pg-tint: #c9724f;
+  color-scheme: dark;
   --hw-rp-card1: #2a1e18;
   --hw-rp-card2: #241913;
   --hw-rp-head: #1a110d;

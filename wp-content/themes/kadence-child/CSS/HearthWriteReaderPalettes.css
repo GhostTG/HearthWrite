@@ -1,4 +1,4 @@
-/* Reader palettes (--hw-rp-*) — split token files for H3 uniformity (P0). */
+/* Legacy shim — tokens are enqueued individually via hw_enqueue_design_tokens() (P0b). */
 @import url("tokens/hw-theme-base.css");
 @import url("tokens/hw-theme-dark.css");
 @import url("tokens/hw-theme-ember.css");
