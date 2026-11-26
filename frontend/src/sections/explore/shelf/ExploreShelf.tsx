@@ -1,12 +1,15 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { PromoCard, type PromoCardDTO } from "../../../components/PromoCard";
 import type { WpExploreBootstrap } from "../../../islands/explore/bootstrap";
 import {
   defaultExploreSortDir,
   isExploreCatalogSort,
 } from "../../../islands/explore/fetchExplore";
-import { postRegistryAction } from "../../../lib/registryAjax";
+import { isRealCover } from "../../home/h3/h3data";
+import { RoomFollowButton } from "../../home/RoomFollowButton";
+import { Plank } from "../../../shared/h3/icons";
+import { ThemeDots } from "../../../shared/h3/theme-dots";
+import { H3_CLOTH_BLEND, H3_CLOTH_FALLBACK } from "../../../tokens/readerThemeSwatches";
 import { usePhone } from "../../../phone";
 import {
   EXPLORE_PER_PAGE_OPTIONS,
@@ -38,16 +41,8 @@ const FALLBACK_SORTS = [
   "most_views",
 ];
 
-const THEMES = [
-  { id: "dark", label: "Dark", swatch: "#1f140f" },
-  { id: "ember", label: "Ember", swatch: "#372016" },
-  { id: "light", label: "Light", swatch: "#f6f0e2" },
-  { id: "sepia", label: "Sepia", swatch: "#f8e9cd" },
-] as const;
-
-type ThemeId = (typeof THEMES)[number]["id"];
-
 const LIGHTS = ["18%", "72%", "38%"];
+const GRID_COV = 144;
 
 export type ExploreShelfProps = {
   boot: WpExploreBootstrap;
@@ -104,83 +99,6 @@ function CloseIcon() {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
       <path d="M6 6l12 12M18 6L6 18" />
     </svg>
-  );
-}
-
-function FollowGlyph({ on }: { on: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="10" cy="8" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M3.5 19.5c.8-3.4 3.4-5.2 6.5-5.2s5.7 1.8 6.5 5.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      {on ? (
-        <path d="M16.2 12.2 18 14l3.4-3.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      ) : (
-        <path d="M19 8v6M16 11h6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      )}
-    </svg>
-  );
-}
-
-function currentTheme(): ThemeId {
-  const t = document.documentElement.getAttribute("data-hw-palette");
-  return t === "ember" || t === "light" || t === "sepia" ? t : "dark";
-}
-
-function applyTheme(t: ThemeId) {
-  const html = document.documentElement;
-  html.setAttribute("data-hw-palette", t);
-  html.setAttribute("data-hw-scheme", t === "light" || t === "sepia" ? "light" : "dark");
-  try {
-    window.localStorage.setItem(
-      "hw:readerTheme",
-      t === "ember" ? "hw-reader-theme-ember" : t === "light" || t === "sepia" ? "hw-reader-theme-light" : "",
-    );
-    const raw = window.localStorage.getItem("hw:roomReader:v1");
-    const st = (raw ? JSON.parse(raw) : {}) || {};
-    st.paper = t === "sepia" ? "sepia" : "";
-    window.localStorage.setItem("hw:roomReader:v1", JSON.stringify(st));
-  } catch {
-    /* this view keeps the choice */
-  }
-}
-
-function ThemeDots() {
-  const [host] = useState<HTMLElement | null>(() => {
-    if (typeof document === "undefined") return null;
-    if (!document.querySelector(".hw-global-nav__actions")) return null;
-    const el = document.createElement("div");
-    el.className = "hw-e7-themes-host";
-    return el;
-  });
-  const [theme, setTheme] = useState<ThemeId>(() => (typeof document === "undefined" ? "dark" : currentTheme()));
-  useEffect(() => {
-    const actions = document.querySelector<HTMLElement>(".hw-global-nav__actions");
-    if (!actions || !host) return undefined;
-    actions.insertBefore(host, actions.firstChild);
-    return () => host.remove();
-  }, [host]);
-  if (!host) return null;
-  return createPortal(
-    <div className="hw-e7-themes" role="radiogroup" aria-label="Reading theme">
-      {THEMES.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          role="radio"
-          aria-checked={theme === t.id}
-          aria-label={t.label}
-          title={t.label}
-          className={theme === t.id ? "on" : undefined}
-          onClick={() => {
-            applyTheme(t.id);
-            setTheme(t.id);
-          }}
-        >
-          <b style={{ background: t.swatch }} />
-        </button>
-      ))}
-    </div>,
-    host,
   );
 }
 
@@ -242,86 +160,52 @@ function hoverStat(item: ExploreItem): { genre: string; stat: string } {
   return { genre, stat };
 }
 
-function FollowButton({
-  storyId,
-  title,
-  boot,
-  className,
-}: {
-  storyId: number;
-  title: string;
-  boot: WpExploreBootstrap;
-  className: string;
-}) {
-  const [on, setOn] = useState(false);
-  const [busy, setBusy] = useState(false);
-  return (
-    <button
-      type="button"
-      className={`hw-e7-fo hw-e7-hit${on ? " is-on" : ""} ${className}`}
-      aria-pressed={on}
-      aria-label={`${on ? "Following" : "Follow"} ${title}`}
-      title={on ? "Following" : "Follow"}
-      disabled={busy || storyId <= 0}
-      onClick={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (busy || storyId <= 0) return;
-        if (!boot.loggedIn) {
-          const home = (boot.homeUrl || "/").replace(/\/?$/, "/");
-          window.location.href = `${home}wp-login.php`;
-          return;
-        }
-        setBusy(true);
-        void postRegistryAction<{ success?: boolean; data?: { active?: boolean } }>(
-          "hw_toggle_interaction",
-          { story_id: storyId, type: "follow" },
-          boot,
-        )
-          .then(({ ok, data }) => {
-            if (!ok || !data || data.success === false) return;
-            if (typeof data.data?.active === "boolean") setOn(data.data.active);
-          })
-          .catch((err) => console.error(err))
-          .finally(() => setBusy(false));
-      }}
-    >
-      <FollowGlyph on={on} />
-    </button>
-  );
-}
-
-function Cover({ item, boot }: { item: ExploreItem; boot: WpExploreBootstrap }) {
+function Cover({ item, boot, phone }: { item: ExploreItem; boot: WpExploreBootstrap; phone: boolean }) {
   const card = item.card;
   const title = plain(card?.title || item.title || "Story");
   const url = card?.url || item.url || "#";
   const excerpt = plain(card?.excerpt?.trim() || "");
   const { genre, stat } = hoverStat(item);
+  const cloth = (card as { cloth?: [string, string] } | undefined)?.cloth || [...H3_CLOTH_FALLBACK];
+  const [bg, fg] = cloth;
   return (
-    <div className="hw-e7-cov">
-      <a className="hw-e7-coverlink" href={url}>
-        {card?.cover ? (
-          <img src={card.cover} alt="" />
+    <div className="bk">
+      <div className="cov" style={{ width: GRID_COV }}>
+        <a className="cvl" href={url} aria-label={title}>
+          {isRealCover(card?.cover) ? (
+            <img src={card!.cover} alt="" loading="lazy" decoding="async" />
+          ) : (
+            <div
+              className="ccov"
+              style={{
+                fontSize: `${Math.max(8, GRID_COV * 0.125).toFixed(1)}px`,
+                background: `radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,${H3_CLOTH_BLEND} 8%),${bg})`,
+                color: fg,
+              }}
+            >
+              <b>{title}</b>
+              {card?.author ? <em>{plain(card.author)}</em> : null}
+            </div>
+          )}
+        </a>
+        {!phone ? (
+          <div className="ov">
+            <div className="ovi">
+              {genre ? <span className="g">{genre}</span> : null}
+              {stat ? <span className="stt">{stat}</span> : null}
+              {excerpt ? <p>{excerpt}</p> : null}
+              <div className="bt">
+                <a className="vm" href={url}>
+                  <span className="vw">View </span>more
+                </a>
+                <RoomFollowButton storyId={item.id} title={title} boot={boot} className="fo" variant="icon" />
+              </div>
+            </div>
+          </div>
         ) : (
-          <span className="hw-e7-ccov">
-            <b>{title}</b>
-            {card?.author ? <em>{plain(card.author)}</em> : null}
-          </span>
+          <RoomFollowButton storyId={item.id} title={title} boot={boot} className="fo pin" variant="icon" />
         )}
-      </a>
-      <div className="hw-e7-ov">
-        {genre ? <span className="hw-e7-g">{genre}</span> : null}
-        {stat ? <span className="hw-e7-stt">{stat}</span> : null}
-        {excerpt ? <p>{excerpt}</p> : null}
-        <div className="hw-e7-ovbt">
-          <a className="hw-e7-vm" href={url}>
-            <b>View</b>
-            <i> more</i>
-          </a>
-          <FollowButton storyId={item.id} title={title} boot={boot} className="" />
-        </div>
       </div>
-      <FollowButton storyId={item.id} title={title} boot={boot} className="hw-e7-pin" />
     </div>
   );
 }
@@ -415,9 +299,9 @@ export function ExploreShelf(props: ExploreShelfProps) {
   const storyWord = total === 1 ? "story" : "stories";
 
   return (
-    <div className={`hw-e7-page${phone ? " is-phone" : ""}`}>
-      <div className="hw-e7-glow" aria-hidden="true" />
-      <div className="hw-e7-grain" aria-hidden="true" />
+    <div className={`hw-h3 hw-e7-page${phone ? " is-phone" : ""}`}>
+      <div className="glow" aria-hidden="true" />
+      <div className="grain" aria-hidden="true" />
       <ThemeDots />
       <div className="hw-e7-w">
         <div className="hw-e7-head">
@@ -601,15 +485,12 @@ export function ExploreShelf(props: ExploreShelfProps) {
               <div key={row.key} className="hw-e7-shelf" style={{ ["--cols" as string]: cols }}>
                 <div className="hw-e7-books" role="list">
                   {row.books.map((item) => (
-                    <div key={item.id} className="hw-e7-bk" role="listitem">
-                      <Cover item={item} boot={boot} />
+                    <div key={item.id} role="listitem">
+                      <Cover item={item} boot={boot} phone={phone} />
                     </div>
                   ))}
                 </div>
-                <div className="hw-e7-plank" style={{ ["--lx" as string]: row.light }} aria-hidden="true">
-                  <div className="top" />
-                  <div className="lip" />
-                </div>
+                <Plank l={1} lx={row.light} />
                 <div className="hw-e7-caps">
                   {row.books.map((item) => {
                     const title = plain(item.card?.title || item.title);

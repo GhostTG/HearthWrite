@@ -281,7 +281,7 @@ export function ExploreApp({
   }
 
   return (
-    <div className="hw-explore-app hw-e7" data-hw-explore="react">
+    <div className="hw-explore-app" data-hw-explore="react">
       <ExploreShelf
         boot={boot}
         query={query}

@@ -82,7 +82,6 @@ function FollowPill({ uid, name }: { uid: number; name: string }) {
     />
   );
 }
-
 /* ---------------- Trending + Weekly prompt ---------------- */
 
 function promptLink(p: PromptDTO): string {
@@ -335,7 +334,7 @@ function useShelfOpen(key: string) {
 /* ---------------- Author Collections ---------------- */
 
 function AuthorCollections() {
-  const { h3, opened } = useH3();
+  const { h3, opened, boot } = useH3();
   const [openId, setOpenId] = useShelfOpen("authors");
   const sets = h3.authors
     .map((a) => ({ a, stories: a.ids.map((id) => h3.stories[String(id)]).filter(Boolean) as H3Story[] }))
@@ -386,7 +385,19 @@ function AuthorCollections() {
                         <span className="r">
                           {countLine(a.stories, "story", "stories")} · {countLine(a.reads, "read")}
                         </span>
-                        <FollowPill uid={a.author_id} name={decode(a.name)} />
+                        <FollowPill
+                          uid={a.author_id}
+                          name={decode(a.name)}
+                          followable={Boolean(h3.follow[String(a.author_id)]?.followable)}
+                          following={Boolean(h3.follow[String(a.author_id)]?.following)}
+                          loggedIn={h3.logged_in}
+                          loginUrl={h3.login_url}
+                          boot={boot}
+                          onFollowingChange={(_, following) => {
+                            const st = h3.follow[String(a.author_id)];
+                            if (st) st.following = following;
+                          }}
+                        />
                       </div>
                     </div>
                   </div>
