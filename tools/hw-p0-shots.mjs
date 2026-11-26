@@ -6,7 +6,9 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 
-const require = createRequire(import.meta.url);
+const infraPkg =
+  process.env.HW_BROWSER_PKG || "C:/xampp/htdocs/WordPressWebsite/infra/browser/package.json";
+const require = createRequire(infraPkg);
 const { chromium } = require("playwright");
 
 const phase = process.argv[2] || "before";
