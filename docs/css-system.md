@@ -17,7 +17,7 @@ Room design handoff (not current product CSS): [The Room](design/room/README.md)
 | Homepage / discovery chrome | [`HearthWriteHomepage.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css) | `.hw-homepage-shell` (often inlined from PHP) |
 | React homepage shell | [`HearthWriteHomepageReactShell.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css) | `body.hw-homepage-react-shell` — cinematic ivory shell (Collections-parity stage) |
 | React Library shell | [`HearthWriteLibraryReactShell.css`](../wp-content/themes/kadence-child/CSS/HearthWriteLibraryReactShell.css) | `body.hw-library-react-shell` — `#hw-library-root` only |
-| RPG Profile | [`HearthWriteProfile.css`](../wp-content/themes/kadence-child/CSS/HearthWriteProfile.css) | `body.hw-profile-page`, `.hw-profile-shell` — ivory via `--hw-fe-*` (reader + author modes) |
+| RPG Profile | [`HearthWriteProfile.css`](../wp-content/themes/kadence-child/CSS/HearthWriteProfile.css) (`@import` [`HearthWriteProfile-page-shell.css`](../wp-content/themes/kadence-child/CSS/HearthWriteProfile-page-shell.css)) | `body.hw-profile-page`, `.hw-profile-shell` — ivory via `--hw-fe-*` (reader + author modes) |
 | Notifications inbox | [`HearthWriteNotifications.css`](../wp-content/themes/kadence-child/CSS/HearthWriteNotifications.css) | `body.hw-notifications-page`, `/notifications/` |
 | Settings hub | [`HearthWriteSettings.css`](../wp-content/themes/kadence-child/CSS/HearthWriteSettings.css) | `.hw-settings`, `/settings/` |
 | Auth gate | [`HearthWriteAuth.css`](../wp-content/themes/kadence-child/CSS/HearthWriteAuth.css) | `body.hw-auth-page`, `/login/` + `/register/` — ivory via `--hw-fe-*`. Also enqueued for the `.hw-auth-welcome` flash when `?hw_welcome=1` |
