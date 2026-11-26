@@ -173,8 +173,15 @@ if (!function_exists('hw_home_build_public_payload')) {
         if (function_exists('hw_home_r14_most_boosted')) {
             $payload['most_boosted'] = hw_home_r14_most_boosted(7);
         }
-        if (function_exists('hw_home_o3_extend_payload')) {
-            $payload = hw_home_o3_extend_payload($payload);
+        if (apply_filters('hw_home_extend_o3_payload', false)) {
+            if (function_exists('hw_home_require_o3_module')) {
+                hw_home_require_o3_module();
+            }
+            if (function_exists('hw_home_o3_extend_payload')) {
+                $payload = hw_home_o3_extend_payload($payload);
+            }
+        } elseif (function_exists('hw_home_h3_attach_legacy_list_keys')) {
+            $payload = hw_home_h3_attach_legacy_list_keys($payload);
         }
         if (function_exists('hw_ad_campaigns_mix_home_hero')) {
             $payload = hw_ad_campaigns_mix_home_hero($payload);

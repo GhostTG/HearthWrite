@@ -56,7 +56,6 @@ foreach ([
     'HearthWriteHomepagePlaceholders.php',
     'HearthWriteHomepageReact.php',
     'HearthWriteHomeContentR14.php',
-    'HearthWriteHomeO3.php',
     'HearthWriteSpines.php',
     'HearthWriteDesignTokens.php',
     'HearthWriteHomeH3.php',
