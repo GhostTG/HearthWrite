@@ -465,9 +465,15 @@ if (!function_exists('hw_room_cover_wrap')) {
 
 if (!function_exists('hw_room_cover_lum')) {
     function hw_room_cover_lum(string $hex): float {
+        if (preg_match('/var\(--cv-\d+,\s*(#[0-9a-fA-F]{3,8})\)/', $hex, $var) === 1) {
+            $hex = $var[1];
+        }
         $c = ltrim($hex, '#');
         if (strlen($c) === 3) {
             $c = $c[0] . $c[0] . $c[1] . $c[1] . $c[2] . $c[2];
+        }
+        if (strlen($c) !== 6 || !ctype_xdigit($c)) {
+            return 0.0;
         }
         $channels = [
             hexdec(substr($c, 0, 2)) / 255,
