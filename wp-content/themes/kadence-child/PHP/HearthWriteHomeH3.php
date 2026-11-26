@@ -39,6 +39,12 @@ add_action('hw_home_snapshot_built', 'hw_home_h3_clear_cache');
 add_action('save_post_story', 'hw_home_h3_clear_cache');
 add_action('hw_spine_generated', 'hw_home_h3_clear_cache');
 
+if (!function_exists('hw_home_h3_story_words')) {
+    function hw_home_h3_story_words(int $story_id): int {
+        return max(0, (int) get_post_meta($story_id, 'hw_story_word_count_cached', true));
+    }
+}
+
 if (!function_exists('hw_home_h3_cloth')) {
     /**
      * Coverless fallback colours: a deterministic hash of the slug into the cloth range.
@@ -112,7 +118,7 @@ if (!function_exists('hw_home_h3_story_rows')) {
                 'readers' => max(0, (int) ($card['readers'] ?? 0)),
                 'views' => max(0, (int) ($card['views'] ?? 0)),
                 'views_7d' => max(0, (int) get_post_meta($id, 'hw_recent_open_count_7d', true)),
-                'words' => max(0, (int) get_post_meta($id, 'hw_story_word_count_cached', true)),
+                'words' => hw_home_h3_story_words($id),
                 'published_ts' => (int) get_post_time('U', true, $id),
                 'slug' => $slug,
                 'spine' => function_exists('hw_spine_public') && $cover !== '' ? hw_spine_public($id) : null,

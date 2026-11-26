@@ -28,7 +28,7 @@ function hw_collections_h3_enrich_card(int $story_id) {
     } else {
         $card['chapters'] = 0;
     }
-    $card['words'] = max(0, (int) get_post_meta($story_id, 'hw_story_word_count_cached', true));
+    $card['words'] = function_exists('hw_home_h3_story_words') ? hw_home_h3_story_words($story_id) : 0;
     $slug = (string) get_post_field('post_name', $story_id);
     if ($slug !== '' && function_exists('hw_home_h3_cloth')) {
         $card['cloth'] = hw_home_h3_cloth($slug);

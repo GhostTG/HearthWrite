@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, type CSSProperties, type 
 import { RoomFollowButton } from "../RoomFollowButton";
 import { overlayBlurb } from "../roomFormat";
 import { countLine, decode, isRealCover } from "./h3data";
+import { H3_CLOTH_FALLBACK } from "../../../tokens/readerThemeSwatches";
 import { Arrow } from "./icons";
 import type { CardDTO } from "../../../types/card";
 import type { WpHomeBootstrap } from "../../../islands/home/bootstrap";
@@ -58,7 +59,7 @@ type Coverable = { title: string; cover?: string; author?: string; cloth?: [stri
 
 function CoverFace({ s, w }: { s: Coverable; w: number }) {
   if (isRealCover(s.cover)) return <img src={s.cover} alt="" loading="lazy" decoding="async" />;
-  const [bg, fg] = s.cloth || ["#4a3428", "#f1d2a0"];
+  const [bg, fg] = s.cloth || [...H3_CLOTH_FALLBACK];
   return (
     <div
       className={`ccov${w < 70 ? " tiny" : ""}`}

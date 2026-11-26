@@ -24,6 +24,7 @@ import { overlayBlurb } from "../../home/roomFormat";
 import "../../home/h3/home-h3.css";
 import "../../explore/room/explore-room.css";
 import "./collections-h3.css";
+import { READER_THEME_SWATCHES } from "../../../tokens/readerThemeSwatches";
 
 type RichCard = CardDTO & {
   chapters?: number;
@@ -368,13 +369,6 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
   );
 }
 
-const THEMES = [
-  { id: "dark", label: "Dark", swatch: "#1f140f" },
-  { id: "ember", label: "Ember", swatch: "#372016" },
-  { id: "light", label: "Light", swatch: "#f6f0e2" },
-  { id: "sepia", label: "Sepia", swatch: "#f8e9cd" },
-] as const;
-
 function currentTheme() {
   const t = document.documentElement.getAttribute("data-hw-palette");
   return t === "ember" || t === "light" || t === "sepia" ? t : "dark";
@@ -412,7 +406,7 @@ function ThemeDots() {
   if (!host) return null;
   return createPortal(
     <div className="hw-h3-themes" role="radiogroup" aria-label="Reading theme">
-      {THEMES.map((t) => (
+      {READER_THEME_SWATCHES.map((t) => (
         <button
           key={t.id}
           type="button"
