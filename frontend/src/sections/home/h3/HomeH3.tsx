@@ -738,14 +738,14 @@ export function HomeH3({ payload }: Props) {
 
   const trending = cloth(payload.trending);
   const trendingItems = trending.length ? trending : cloth(payload.new_this_week);
-
-  if (!h3 || !ctx) {
-    return <div className="hw-h3" />;
-  }
   const shelfBoot = useMemo(
     () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
     [boot],
   );
+
+  if (!h3 || !ctx) {
+    return <div className="hw-h3" />;
+  }
 
   return (
     <H3Ctx.Provider value={ctx}>

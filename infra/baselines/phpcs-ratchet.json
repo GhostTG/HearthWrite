@@ -1,18 +1,17 @@
 {
-    "generated": "2026-09-06T06:49:18+00:00",
+    "generated": "2026-11-26T21:52:41+00:00",
     "note": "Per-sniff PHPCS counts. These may shrink, never grow. Update with --update after a genuine cleanup.",
-    "total": 1124,
+    "total": 912,
     "counts": {
-        "Internal.LineEndings.Mixed": 1,
-        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 446,
-        "WordPress.DB.PreparedSQL.NotPrepared": 56,
+        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 311,
+        "WordPress.DB.PreparedSQL.NotPrepared": 43,
         "WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber": 4,
         "WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare": 3,
-        "WordPress.Security.EscapeOutput.OutputNotEscaped": 144,
+        "WordPress.Security.EscapeOutput.OutputNotEscaped": 89,
         "WordPress.Security.NonceVerification.Missing": 39,
-        "WordPress.Security.NonceVerification.Recommended": 229,
-        "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized": 156,
+        "WordPress.Security.NonceVerification.Recommended": 224,
+        "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized": 155,
         "WordPress.Security.ValidatedSanitizedInput.InputNotValidated": 1,
-        "WordPress.Security.ValidatedSanitizedInput.MissingUnslash": 45
+        "WordPress.Security.ValidatedSanitizedInput.MissingUnslash": 43
     }
 }

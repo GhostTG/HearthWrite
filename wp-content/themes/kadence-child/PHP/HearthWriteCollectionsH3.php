@@ -14,7 +14,7 @@ const HW_COLLECTIONS_H3_TRENDING_MAX = 5;
 /**
  * @return array<string,mixed>|null
  */
-function hw_collections_h3_enrich_card($story_id) {
+function hw_collections_h3_enrich_card(int $story_id) {
     $story_id = absint($story_id);
     if ($story_id <= 0 || !function_exists('hw_home_get_story_card_data')) {
         return null;
@@ -44,7 +44,7 @@ function hw_collections_h3_enrich_card($story_id) {
  * @param list<int> $ids
  * @return list<array<string,mixed>>
  */
-function hw_collections_h3_hydrate(array $ids, $limit = 20) {
+function hw_collections_h3_hydrate(array $ids, int $limit = 20) {
     $limit = max(0, (int) $limit);
     $ids = array_values(array_filter(array_map('absint', $ids)));
     if ($limit > 0) {
@@ -67,7 +67,7 @@ function hw_collections_h3_hydrate(array $ids, $limit = 20) {
 /**
  * @return list<int>
  */
-function hw_collections_h3_ids_explore_sort($sort, $limit) {
+function hw_collections_h3_ids_explore_sort(string $sort, int $limit) {
     $sort = sanitize_key((string) $sort);
     $limit = max(1, min(40, (int) $limit));
     if (!function_exists('hw_explore_query_stories')) {
@@ -90,7 +90,7 @@ function hw_collections_h3_ids_explore_sort($sort, $limit) {
  *
  * @return list<array<string,mixed>>
  */
-function hw_collections_h3_recommend_leaders($limit) {
+function hw_collections_h3_recommend_leaders(int $limit) {
     $args = [
         'post_type' => 'story',
         'post_status' => 'publish',
@@ -188,7 +188,7 @@ function hw_collections_build_h3_payload(array $snapshot, $preview_fill = false)
             if ($field === 'follow_count') {
                 return ((float) ($row['follow_count'] ?? 0)) > 0;
             }
-            return ((float) ($row['stat'] ?? 0)) > 0;
+            return ((float) $row['stat']) > 0;
         }));
     };
 
@@ -242,7 +242,7 @@ function hw_collections_build_h3_payload(array $snapshot, $preview_fill = false)
     $sections = [];
     $leader_buffer = [];
     foreach ($raw_sections as $sec) {
-        $stories = isset($sec['stories']) && is_array($sec['stories']) ? $sec['stories'] : [];
+        $stories = $sec['stories'];
         $stories = array_values(array_filter($stories, static function ($row) {
             return (int) ($row['id'] ?? 0) > 0 && empty($row['is_dummy']);
         }));

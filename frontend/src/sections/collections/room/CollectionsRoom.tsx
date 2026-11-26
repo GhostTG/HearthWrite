@@ -149,7 +149,6 @@ function StoryCell({
   card,
   rank,
   shelfLabel,
-  boot: _boot,
   bookmark,
   onOpen,
 }: {
@@ -513,7 +512,6 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
         {shelves.map((shelf, i) => {
           const promoRules = props.promoRules ?? { every: 8, offset: 3, max: 2, section: "collections" };
           const mixed = insertPromoSlots(shelf.stories, i === 0 ? props.promos : [], promoRules).slice(0, ROW);
-          let n = 0;
           const label = shelf.title;
           return (
             <section
@@ -548,7 +546,6 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
                         </div>
                       );
                     }
-                    n += 1;
                     return (
                       <StoryCell key={entry.item.id} card={entry.item} rank={0} shelfLabel={label} boot={boot} bookmark={bookmark} onOpen={openPreview} />
                     );

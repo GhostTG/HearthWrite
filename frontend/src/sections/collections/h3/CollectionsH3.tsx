@@ -234,10 +234,11 @@ function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
 
 function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
   const spot = payload.genre_spotlight;
-  if (!spot?.genres?.length) return null;
-  const genres = spot.genres.filter((g) => g.stories?.length);
-  if (!genres.length) return null;
-  const [active, setActive] = useState(spot.active_genre || genres[0].slug);
+  const genres = useMemo(
+    () => (spot?.genres || []).filter((g) => (g.stories?.length ?? 0) > 0),
+    [spot],
+  );
+  const [active, setActive] = useState(() => spot?.active_genre || genres[0]?.slug || "");
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -255,14 +256,16 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
     return map;
   }, [genres]);
 
+  if (!spot?.genres?.length || !genres.length) return null;
+
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, _slug: string, index: number) => {
     const vertical = false;
-    let next = index;
+    let next: number | null = null;
     if (event.key === "Home") next = 0;
     else if (event.key === "End") next = genres.length - 1;
     else if (event.key === "ArrowRight" || (!vertical && event.key === "ArrowDown")) next = Math.min(genres.length - 1, index + 1);
     else if (event.key === "ArrowLeft" || (!vertical && event.key === "ArrowUp")) next = Math.max(0, index - 1);
-    else return;
+    if (next === null) return;
     event.preventDefault();
     const g = genres[next];
     setActive(g.slug);

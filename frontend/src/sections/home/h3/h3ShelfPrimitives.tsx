@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- shared H3 shelf primitives for Home + Collections */
 import { createContext, useContext, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { RoomFollowButton } from "../RoomFollowButton";
 import { overlayBlurb } from "../roomFormat";
@@ -183,11 +184,11 @@ export function ShelfRail({
     if (!rail || !prev || !next) return;
 
     const cards = () => {
-      const host = rail.querySelector<HTMLElement>(":scope .books, :scope .ggrow, :scope .ssrow, :scope .arow, :scope .rail-track");
+      const host = rail.querySelector<HTMLElement>(":scope .books, :scope .ggrow, :scope .ssrow, :scope .arow");
       if (!host) return [] as HTMLElement[];
       return [...host.children].filter((node): node is HTMLElement => {
         if (!(node instanceof HTMLElement)) return false;
-        return node.classList.contains("bk") || node.classList.contains("gg") || node.classList.contains("aset") || node.classList.contains("ssi") || node.classList.contains("caps") || node.classList.contains("plank");
+        return node.classList.contains("bk") || node.classList.contains("gg") || node.classList.contains("aset") || node.classList.contains("ssi");
       });
     };
 
@@ -199,8 +200,10 @@ export function ShelfRail({
     };
 
     const maxScroll = () => Math.max(0, rail.scrollWidth - rail.clientWidth);
+
     const pad = () => parseFloat(getComputedStyle(rail).scrollPaddingLeft) || 0;
     const edge = (c: HTMLElement) => c.offsetLeft - pad();
+
     const nearest = (list: HTMLElement[], x: number) => {
       let i = 0;
       let best = Infinity;
@@ -244,21 +247,99 @@ export function ShelfRail({
       }
     };
 
+    let startX = 0;
+    let startScroll = 0;
+    let lastX = 0;
+    let lastT = 0;
+    let vel = 0;
+    let down = false;
+    let dragged = false;
+    const onDown = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || event.button !== 0 || maxScroll() < 4) return;
+      if ((event.target as HTMLElement).closest("input, select, textarea")) return;
+      down = true;
+      dragged = false;
+      startX = lastX = event.clientX;
+      startScroll = rail.scrollLeft;
+      lastT = performance.now();
+      vel = 0;
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    };
+    const onMove = (event: PointerEvent) => {
+      if (!down) return;
+      const dx = event.clientX - startX;
+      if (!dragged) {
+        if (Math.abs(dx) < 6) return;
+        dragged = true;
+        rail.classList.add("is-dragging");
+        window.getSelection()?.removeAllRanges();
+      }
+      const now = performance.now();
+      if (now > lastT) vel = (event.clientX - lastX) / (now - lastT);
+      lastX = event.clientX;
+      lastT = now;
+      rail.scrollLeft = startScroll - dx;
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      if (!down) return;
+      down = false;
+      if (!dragged) return;
+      const list = cards();
+      const target = rail.scrollLeft - vel * 150;
+      rail.classList.remove("is-dragging");
+      if (list.length) goTo(edge(list[nearest(list, target)]));
+      window.setTimeout(() => {
+        dragged = false;
+      }, 60);
+    };
+    const onClickCapture = (event: MouseEvent) => {
+      if (dragged) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    const onDragStart = (event: Event) => event.preventDefault();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        step(1);
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        step(-1);
+      }
+    };
+    const onScroll = () => syncButtons();
+    const onPrev = () => step(-1);
+    const onNext = () => step(1);
+
     syncButtons();
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(syncButtons) : null;
     ro?.observe(rail);
     if (rail.firstElementChild) ro?.observe(rail.firstElementChild);
-    const onPrev = () => step(-1);
-    const onNext = () => step(1);
-    const onScroll = () => syncButtons();
     prev.addEventListener("click", onPrev);
     next.addEventListener("click", onNext);
+    rail.addEventListener("pointerdown", onDown);
+    rail.addEventListener("click", onClickCapture, true);
+    rail.addEventListener("dragstart", onDragStart);
+    rail.addEventListener("keydown", onKey);
     rail.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       ro?.disconnect();
       prev.removeEventListener("click", onPrev);
       next.removeEventListener("click", onNext);
+      rail.removeEventListener("pointerdown", onDown);
+      rail.removeEventListener("click", onClickCapture, true);
+      rail.removeEventListener("dragstart", onDragStart);
+      rail.removeEventListener("keydown", onKey);
       rail.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
   }, []);
 
