@@ -324,7 +324,7 @@ Order inside a phase is the recommended build order. **Phase 1B** starts after 1
 
 #### R7 Collections hub
 - **Phase / order / effort:** 2 / 2 / L
-- **Route / files:** `/collections/` · island `collections` (`WantToReadCarousel`, `BestStoryPanel`, `PopularRankList`, `CollectionsShelves`), `CSS/HearthWriteCollectionsReactShell.css`
+- **Route / files:** `/collections/` · island `collections` (default **H3 9c** `CollectionsH3`; legacy Room hub `CollectionsRoom` when flag allows), `CSS/HearthWriteCollectionsReactShell.css`
 - **Depends on:** S1.4
 - **Mockup status:** LOCKED - r6b "Reading Chair" (`room-mockups/out/collections-r6b-*`), Tre approved 23 Oct 2026
 - **Atmosphere:** tint-only ✔ — curated shelves are covers and type.
