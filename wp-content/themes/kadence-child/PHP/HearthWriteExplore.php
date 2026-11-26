@@ -1222,9 +1222,35 @@ function hw_explore_room_story_preview($story_id) {
     ];
 }
 
+if (!function_exists('hw_explore_skip_story')) {
+    /**
+     * Probe / LOCAL TEST exclusions — same rules as Home O3 (filter only, no deletes).
+     *
+     * @param int $story_id
+     * @return bool
+     */
+    function hw_explore_skip_story($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return true;
+        }
+        if (!function_exists('hw_home_o3_skip_story')) {
+            return false;
+        }
+        $card = function_exists('hw_home_get_story_card_data') ? hw_home_get_story_card_data($story_id) : null;
+        if (!is_array($card)) {
+            $card = [
+                'id' => $story_id,
+                'title' => (string) get_the_title($story_id),
+            ];
+        }
+        return hw_home_o3_skip_story($card);
+    }
+}
+
 function hw_explore_rest_get_stories(WP_REST_Request $request) {
     $preview_id = absint($request->get_param('preview'));
-    if ($preview_id > 0 && function_exists('hw_room_ui_enabled') && hw_room_ui_enabled()) {
+    if ($preview_id > 0 && function_exists('hw_room_surface_enabled') && hw_room_surface_enabled('explore')) {
         $preview = hw_explore_room_story_preview($preview_id);
         if (is_wp_error($preview)) {
             return $preview;
@@ -1260,6 +1286,9 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
     foreach ((array) $q->posts as $post_obj) {
         if (!$post_obj instanceof WP_Post) continue;
         $sid = (int) $post_obj->ID;
+        if (function_exists('hw_explore_skip_story') && hw_explore_skip_story($sid)) {
+            continue;
+        }
         $rank++;
         $reader_status = sanitize_key((string) ($status_map[$sid] ?? 'none'));
         if ($reader_status === '') {

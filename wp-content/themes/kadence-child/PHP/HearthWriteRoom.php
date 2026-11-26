@@ -20,6 +20,9 @@
  *   3. current user's hw_room_beta meta, when set
  *   4. apply_filters('hw_room_ui_enabled', false)
  *
+ * Shipped hubs: Collections H3 9c and Explore shelf stay canonical when the flag is on
+ * only via hw_room_beta. Room paint on those surfaces requires ?hw_room=1 (QA) or HW_ROOM_UI.
+ *
  * @package Hearthwrite
  */
 
@@ -38,10 +41,90 @@ if (!function_exists('hw_room_reset_request_cache')) {
     function hw_room_reset_request_cache() {
         unset(
             $GLOBALS['hw_room_ui_enabled_cache'],
+            $GLOBALS['hw_room_ui_enablement_source_cache'],
             $GLOBALS['hw_room_cormorant_600_latin_relative'],
             $GLOBALS['hw_room_defs_printed'],
             $GLOBALS['hw_room_dist_file_cache']
         );
+    }
+}
+
+if (!function_exists('hw_room_ui_enablement_source')) {
+    /**
+     * Why the Room flag is on for this request (after hw_room_ui_enabled() runs).
+     *
+     * @return string query|constant|beta|filter|none
+     */
+    function hw_room_ui_enablement_source() {
+        hw_room_ui_enabled();
+        $src = $GLOBALS['hw_room_ui_enablement_source_cache'] ?? 'none';
+        return is_string($src) ? $src : 'none';
+    }
+}
+
+if (!function_exists('hw_room_shipped_hub_surfaces')) {
+    /**
+     * Hub surfaces that ship H3 9c / Explore shelf as canonical paint.
+     *
+     * @return string[]
+     */
+    function hw_room_shipped_hub_surfaces() {
+        return ['collections', 'explore'];
+    }
+}
+
+if (!function_exists('hw_room_shipped_hub_request_surface')) {
+    /**
+     * collections or explore when this request is a shipped React hub page.
+     *
+     * @return string
+     */
+    function hw_room_shipped_hub_request_surface() {
+        if (function_exists('hw_collections_react_shell_active') && hw_collections_react_shell_active()) {
+            return 'collections';
+        }
+        if (function_exists('hw_explore_react_shell_active') && hw_explore_react_shell_active()) {
+            return 'explore';
+        }
+        return '';
+    }
+}
+
+if (!function_exists('hw_room_hub_room_paint_allowed')) {
+    /**
+     * Whether the legacy Room hub may paint on a shipped surface for this enablement.
+     *
+     * User meta hw_room_beta still ramps other surfaces (home, library, …). Collections
+     * H3 9c and Explore shelf stay default until Room is forced via QA query or HW_ROOM_UI.
+     *
+     * @param string $surface
+     * @return bool
+     */
+    function hw_room_hub_room_paint_allowed($surface) {
+        $key = hw_room_surface_key($surface);
+        if ($key === '' || !in_array($key, hw_room_shipped_hub_surfaces(), true)) {
+            return true;
+        }
+        $src = hw_room_ui_enablement_source();
+        return in_array($src, ['query', 'constant'], true);
+    }
+}
+
+if (!function_exists('hw_room_request_paint_enabled')) {
+    /**
+     * Room tokens, html stamp, and body class for this request.
+     *
+     * @return bool
+     */
+    function hw_room_request_paint_enabled() {
+        if (!hw_room_ui_enabled()) {
+            return false;
+        }
+        $hub = hw_room_shipped_hub_request_surface();
+        if ($hub === '') {
+            return true;
+        }
+        return hw_room_hub_room_paint_allowed($hub);
     }
 }
 
@@ -193,6 +276,7 @@ if (!function_exists('hw_room_ui_enabled')) {
         }
 
         $enabled = false;
+        $source = 'none';
         $in_admin = function_exists('is_admin') && is_admin();
         $doing_ajax = function_exists('wp_doing_ajax') && wp_doing_ajax();
         if ($in_admin && !$doing_ajax) {
@@ -201,22 +285,27 @@ if (!function_exists('hw_room_ui_enabled')) {
             $query = hw_room_query_override();
             if ($query !== null) {
                 $enabled = $query;
+                $source = 'query';
             } else {
                 $constant = hw_room_constant_flag('HW_ROOM_UI');
                 if ($constant !== null) {
                     $enabled = $constant;
+                    $source = 'constant';
                 } else {
                     $meta = hw_room_beta_choice();
                     if ($meta !== null) {
                         $enabled = $meta;
+                        $source = 'beta';
                     } else {
                         $enabled = (bool) apply_filters('hw_room_ui_enabled', false);
+                        $source = $enabled ? 'filter' : 'none';
                     }
                 }
             }
         }
 
         $GLOBALS['hw_room_ui_enabled_cache'] = $enabled;
+        $GLOBALS['hw_room_ui_enablement_source_cache'] = $enabled ? $source : 'none';
         return $enabled;
     }
 }
@@ -280,6 +369,10 @@ if (!function_exists('hw_room_surface_enabled')) {
             return false;
         }
         $surface = (string) $surface;
+        $key = hw_room_surface_key($surface);
+        if ($key !== '' && in_array($key, hw_room_shipped_hub_surfaces(), true) && !hw_room_hub_room_paint_allowed($key)) {
+            return false;
+        }
         return (bool) apply_filters('hw_room_surface_enabled', hw_room_surface_default($surface), $surface);
     }
 }
@@ -755,7 +848,7 @@ if (!function_exists('hw_room_language_attributes')) {
      * @return mixed
      */
     function hw_room_language_attributes($output) {
-        if (!hw_room_ui_enabled()) {
+        if (!hw_room_request_paint_enabled()) {
             return $output;
         }
         if (!is_string($output)) {
@@ -792,7 +885,7 @@ if (!function_exists('hw_room_body_class')) {
         if (!is_array($classes)) {
             return $classes;
         }
-        if (!hw_room_ui_enabled() || in_array('hw-room', $classes, true)) {
+        if (!hw_room_request_paint_enabled() || in_array('hw-room', $classes, true)) {
             return $classes;
         }
         $classes[] = 'hw-room';
@@ -807,7 +900,7 @@ if (!function_exists('hw_room_enqueue_tokens')) {
      * @return void
      */
     function hw_room_enqueue_tokens() {
-        if (!hw_room_ui_enabled()) {
+        if (!hw_room_request_paint_enabled()) {
             return;
         }
         if (!function_exists('wp_enqueue_style') || !function_exists('kchw_hw_child_asset_uri') || !function_exists('kchw_hw_child_asset_ver')) {
@@ -832,7 +925,7 @@ if (!function_exists('hw_room_enqueue_kit')) {
      * @return void
      */
     function hw_room_enqueue_kit() {
-        if (!hw_room_ui_enabled()) {
+        if (!hw_room_request_paint_enabled()) {
             return;
         }
         if (!function_exists('wp_enqueue_style') || !function_exists('kchw_hw_child_asset_uri') || !function_exists('kchw_hw_child_asset_ver')) {
@@ -1105,7 +1198,7 @@ if (!function_exists('hw_room_boot_script')) {
      * @return string
      */
     function hw_room_boot_script() {
-        if (!hw_room_ui_enabled()) {
+        if (!hw_room_request_paint_enabled()) {
             return '';
         }
         $json = hw_room_json(hw_room_boot_payload());
