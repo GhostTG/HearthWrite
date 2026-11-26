@@ -100,7 +100,7 @@ function TrendingChart9c({ items, href }: { items: RichCard[]; href: string }) {
           </span>
           <div className="tra-cov">
             <i className="pglow" aria-hidden="true" />
-            <Book card={lead} w={268} lead />
+            <Book card={lead} w={204} lead />
           </div>
           <div className="tra-copy">
             <h3 className="tra-t">
