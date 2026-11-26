@@ -26,6 +26,14 @@ import "../../explore/room/explore-room.css";
 import "./collections-h3.css";
 import { READER_THEME_SWATCHES } from "../../../tokens/readerThemeSwatches";
 
+function collectionsStoryVisible(card: RichCard): boolean {
+  const t = decode(card.title);
+  if (/\[LOCAL TEST\]/i.test(t) || /\bdelete me\b/i.test(t)) {
+    return false;
+  }
+  return true;
+}
+
 type RichCard = CardDTO & {
   chapters?: number;
   words?: number;
@@ -76,6 +84,23 @@ function leaderStat(s: RichCard) {
     const sup = s.supporters ?? 0;
     return { v: fmt(s.stat!), l: sup > 0 ? `Embers from ${countLine(sup, "supporter")}` : "Embers" };
   }
+  if (kind === "readers" && (s.readers ?? s.stat ?? 0) > 0) {
+    const n = s.readers ?? s.stat ?? 0;
+    return { v: fmt(n), l: n === 1 ? "read" : "reads" };
+  }
+  if (kind === "views" && (s.views ?? s.stat ?? 0) > 0) {
+    const n = s.views ?? s.stat ?? 0;
+    return { v: fmt(n), l: n === 1 ? "view" : "views" };
+  }
+  if (kind === "fandom_score" && (s.stat ?? 0) > 0) {
+    return { v: fmt(Math.round(s.stat!)), l: "fan score" };
+  }
+  if (kind === "momentum" && (s.stat ?? 0) > 0) {
+    return { v: fmt(Math.round(s.stat!)), l: "momentum" };
+  }
+  if (kind === "popularity" && (s.stat ?? 0) > 0) {
+    return { v: fmt(Math.round(s.stat!)), l: "popularity" };
+  }
   return null;
 }
 
@@ -86,8 +111,9 @@ function FollowText({ card }: { card: CardDTO }) {
 }
 
 function TrendingChart9c({ items, href }: { items: RichCard[]; href: string }) {
-  if (items.length < 1) return null;
-  const [lead, ...rest] = items.slice(0, 5);
+  const visible = items.filter(collectionsStoryVisible);
+  if (visible.length < 1) return null;
+  const [lead, ...rest] = visible.slice(0, 5);
   const title = decode(lead.title);
   const facts = statFacts(lead);
   return (
@@ -166,7 +192,7 @@ function TrendingChart9c({ items, href }: { items: RichCard[]; href: string }) {
 }
 
 function RailSection({ sec }: { sec: CollectionsH3Section }) {
-  const stories = (sec.stories ?? []) as RichCard[];
+  const stories = ((sec.stories ?? []) as RichCard[]).filter(collectionsStoryVisible);
   if (!stories.length) return null;
   const kind = sec.stat_kind || "";
   const line = kind ? (s: RichCard) => statLine(s, kind) : undefined;
@@ -192,9 +218,10 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
 
 function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
   if (!segments.length) return null;
+  const colCount = Math.max(4, segments.length);
   return (
     <section className="block leaders" aria-label={segments.map((s) => s.title).join(", ")}>
-      <div className="lgrid" style={{ ["--segs" as string]: segments.length }}>
+      <div className="lgrid" style={{ ["--segs" as string]: colCount }}>
         {segments.map((seg) => {
           const s = (seg.stories?.[0] ?? null) as RichCard | null;
           if (!s) return null;
@@ -235,10 +262,14 @@ function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
 
 function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
   const spot = payload.genre_spotlight;
-  const genres = useMemo(
-    () => (spot?.genres || []).filter((g) => (g.stories?.length ?? 0) > 0),
-    [spot],
-  );
+  const genres = useMemo(() => {
+    return (spot?.genres || [])
+      .map((g) => ({
+        ...g,
+        stories: ((g.stories || []) as RichCard[]).filter(collectionsStoryVisible),
+      }))
+      .filter((g) => (g.stories?.length ?? 0) > 0);
+  }, [spot]);
   const [active, setActive] = useState(() => spot?.active_genre || genres[0]?.slug || "");
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const listRef = useRef<HTMLDivElement>(null);
@@ -314,7 +345,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
           <div className="gfeat">
             <div className="gstage">
               <div className="books">
-                <Book card={feat} w={248} lead />
+                <Book card={feat} w={172} lead />
               </div>
               <div className="gcopy-wrap">
                 <div className="gcopy">
@@ -353,11 +384,11 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
                   <div className="rail-track">
                     <div className="books">
                       {railStories.map((s) => (
-                        <Book key={s.id} card={s} w={120} />
+                        <Book key={s.id} card={s} w={110} />
                       ))}
                     </div>
                     <Plank l={1} lx="30%" />
-                    <Caps items={railStories} cw={120} sg={24} />
+                    <Caps items={railStories} cw={110} sg={22} />
                   </div>
                 </ShelfRail>
               </div>

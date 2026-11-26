@@ -10,6 +10,7 @@ if (!defined('ABSPATH')) {
 const HW_COLLECTIONS_H3_RAIL_MIN = 4;
 const HW_COLLECTIONS_H3_RAIL_MAX = 20;
 const HW_COLLECTIONS_H3_TRENDING_MAX = 5;
+const HW_COLLECTIONS_H3_LEADERS_TARGET = 4;
 
 /**
  * Same probe / LOCAL TEST exclusions as Home O3 lists (no data deletion).
@@ -22,6 +23,14 @@ function hw_collections_h3_skip_card(mixed $card = null, ?int $post_id = null): 
         return hw_home_o3_skip_story($card);
     }
     return false;
+}
+
+function hw_collections_h3_leader_metric(int $story_id, string $meta_key): float {
+    if (!function_exists('hw_hero_meta')) {
+        return 0.0;
+    }
+
+    return max(0.0, (float) hw_hero_meta($story_id, $meta_key, 0));
 }
 
 /**
@@ -50,7 +59,340 @@ function hw_collections_h3_enrich_card(int $story_id): ?array {
     $card['follow_count'] = function_exists('hw_story_public_follow_count')
         ? max(0, (int) hw_story_public_follow_count($story_id))
         : max(0, (int) get_post_meta($story_id, 'follow_count', true));
+    $rating_weighted = (float) get_post_meta($story_id, 'rating_weighted', true);
+    if ($rating_weighted > 0) {
+        $card['rating'] = max((float) ($card['rating'] ?? 0), $rating_weighted);
+    }
     return $card;
+}
+
+/**
+ * Walk ranked story IDs until one eligible card has a positive stat (probe-aware).
+ *
+ * @param list<int> $used_ids
+ * @return array<string,mixed>|null
+ */
+function hw_collections_h3_pick_leader_explore(string $sort, string $field, array &$used_ids, int $walk = 32) {
+    $sort = sanitize_key($sort);
+    $field = sanitize_key($field);
+    $walk = max(4, min(40, $walk));
+    $ids = hw_collections_h3_ids_explore_sort($sort, $walk);
+    foreach ($ids as $id) {
+        $id = absint($id);
+        if ($id <= 0 || in_array($id, $used_ids, true)) {
+            continue;
+        }
+        $card = hw_collections_h3_enrich_card($id);
+        if (!$card || hw_collections_h3_skip_card($card, $id)) {
+            continue;
+        }
+        if ($field === 'rating') {
+            $val = (float) ($card['rating'] ?? 0);
+            if ($val <= 0) {
+                continue;
+            }
+            $card['stat'] = $val;
+            $card['stat_kind'] = 'rating';
+        } elseif ($field === 'follow_count') {
+            $val = (float) ($card['follow_count'] ?? 0);
+            if ($val <= 0) {
+                continue;
+            }
+            $card['stat'] = $val;
+            $card['stat_kind'] = 'follow_count';
+        } elseif ($field === 'readers') {
+            $val = (float) ($card['readers'] ?? 0);
+            if ($val <= 0) {
+                continue;
+            }
+            $card['stat'] = $val;
+            $card['stat_kind'] = 'readers';
+        } elseif ($field === 'views') {
+            $val = (float) ($card['views'] ?? 0);
+            if ($val <= 0) {
+                continue;
+            }
+            $card['stat'] = $val;
+            $card['stat_kind'] = 'views';
+        } elseif ($field === 'fandom_score') {
+            $val = hw_collections_h3_leader_metric($id, 'hw_fandom_score');
+            if ($val <= 0) {
+                continue;
+            }
+            $card['stat'] = $val;
+            $card['stat_kind'] = 'fandom_score';
+        } elseif ($field === 'momentum') {
+            $val = hw_collections_h3_leader_metric($id, 'hw_momentum_score');
+            if ($val <= 0) {
+                continue;
+            }
+            $card['stat'] = $val;
+            $card['stat_kind'] = 'momentum';
+        } elseif ($field === 'popularity') {
+            $val = hw_collections_h3_leader_metric($id, 'hw_popularity_score');
+            if ($val <= 0) {
+                continue;
+            }
+            $card['stat'] = $val;
+            $card['stat_kind'] = 'popularity';
+        } else {
+            $val = (float) ($card[$field] ?? 0);
+            if ($val <= 0) {
+                continue;
+            }
+            $card['stat'] = $val;
+            $card['stat_kind'] = $field;
+        }
+        $used_ids[] = $id;
+        return $card;
+    }
+
+    return null;
+}
+
+/**
+ * @param list<int> $used_ids
+ * @return array<string,mixed>|null
+ */
+function hw_collections_h3_pick_leader_recommend(array &$used_ids) {
+    foreach (hw_collections_h3_recommend_leaders(HW_COLLECTIONS_H3_LEADERS_TARGET * 3) as $card) {
+        $id = (int) ($card['id'] ?? 0);
+        if ($id <= 0 || in_array($id, $used_ids, true)) {
+            continue;
+        }
+        if ((float) ($card['recommend_percent'] ?? 0) <= 0) {
+            continue;
+        }
+        $card['stat'] = (float) $card['recommend_percent'];
+        $card['stat_kind'] = 'recommend_percent';
+        $used_ids[] = $id;
+        return $card;
+    }
+
+    return null;
+}
+
+/**
+ * @param list<int> $used_ids
+ * @return array<string,mixed>|null
+ */
+function hw_collections_h3_pick_leader_boosted(array &$used_ids) {
+    if (!function_exists('hw_home_r14_most_boosted')) {
+        return null;
+    }
+    foreach (hw_home_r14_most_boosted(8) as $row) {
+        $story = is_array($row['story'] ?? null) ? $row['story'] : null;
+        if (!$story || (int) ($story['id'] ?? 0) <= 0) {
+            continue;
+        }
+        $id = (int) $story['id'];
+        if (in_array($id, $used_ids, true)) {
+            continue;
+        }
+        $card = hw_collections_h3_enrich_card($id);
+        if (!$card || hw_collections_h3_skip_card($card, $id)) {
+            continue;
+        }
+        $embers = max(0, (int) ($row['embers'] ?? 0));
+        if ($embers <= 0) {
+            continue;
+        }
+        $card['stat'] = $embers;
+        $card['stat_kind'] = 'embers';
+        $card['supporters'] = max(0, (int) ($row['supporters'] ?? 0));
+        $used_ids[] = $id;
+        return $card;
+    }
+
+    return null;
+}
+
+/**
+ * @param list<int> $ids
+ * @param list<int> $used_ids
+ * @return array<string,mixed>|null
+ */
+function hw_collections_h3_pick_leader_snapshot_ids(array $ids, string $field, array &$used_ids) {
+    foreach ($ids as $id) {
+        $id = absint($id);
+        if ($id <= 0 || in_array($id, $used_ids, true)) {
+            continue;
+        }
+        $card = hw_collections_h3_enrich_card($id);
+        if (!$card || hw_collections_h3_skip_card($card, $id)) {
+            continue;
+        }
+        if ($field === 'fandom_score') {
+            $val = hw_collections_h3_leader_metric($id, 'hw_fandom_score');
+            if ($val <= 0) {
+                continue;
+            }
+            $card['stat'] = $val;
+            $card['stat_kind'] = 'fandom_score';
+        } else {
+            continue;
+        }
+        $used_ids[] = $id;
+        return $card;
+    }
+
+    return null;
+}
+
+/**
+ * Build four single-card leader segments with primary categories and real-data fallbacks.
+ *
+ * @param array<string,mixed> $snapshot
+ * @return array{type:string,segments:list<array<string,mixed>>}|null
+ */
+function hw_collections_h3_build_leaders_row(array $snapshot, string $explore_base) {
+    $explore_base = esc_url_raw($explore_base);
+    $used = [];
+    $segments = [];
+
+    $try = static function (array $spec) use (&$used, &$segments, $snapshot) {
+        $card = null;
+        $id = (string) ($spec['id'] ?? '');
+        $title = (string) ($spec['title'] ?? '');
+        $href = (string) ($spec['href'] ?? '');
+        $kind = (string) ($spec['kind'] ?? 'explore');
+
+        if ($kind === 'recommend') {
+            $card = hw_collections_h3_pick_leader_recommend($used);
+        } elseif ($kind === 'boosted') {
+            $card = hw_collections_h3_pick_leader_boosted($used);
+        } elseif ($kind === 'snapshot') {
+            $key = (string) ($spec['snapshot_key'] ?? '');
+            $field = (string) ($spec['field'] ?? '');
+            $ids = [];
+            if ($key !== '' && !empty($snapshot[$key]) && is_array($snapshot[$key])) {
+                $ids = array_values(array_filter(array_map('absint', $snapshot[$key])));
+            }
+            $card = hw_collections_h3_pick_leader_snapshot_ids($ids, $field, $used);
+        } else {
+            $sort = (string) ($spec['sort'] ?? '');
+            $field = (string) ($spec['field'] ?? '');
+            if ($sort !== '' && $field !== '') {
+                $card = hw_collections_h3_pick_leader_explore($sort, $field, $used);
+            }
+        }
+
+        if (!$card) {
+            return false;
+        }
+
+        $segments[] = [
+            'type' => 'leader',
+            'id' => $id,
+            'title' => $title,
+            'href' => $href,
+            'stories' => [$card],
+            'stat_kind' => (string) ($card['stat_kind'] ?? ''),
+        ];
+
+        return true;
+    };
+
+    $primary = [
+        [
+            'id' => 'most_boosted',
+            'title' => __('Most Boosted', 'default'),
+            'kind' => 'boosted',
+            'href' => '',
+        ],
+        [
+            'id' => 'most_followed',
+            'title' => __('Most Followed', 'default'),
+            'kind' => 'explore',
+            'sort' => 'most_followed',
+            'field' => 'follow_count',
+            'href' => add_query_arg('sort_by', 'most_followed', $explore_base),
+        ],
+        [
+            'id' => 'highest_rated',
+            'title' => __('Highest Rated', 'default'),
+            'kind' => 'explore',
+            'sort' => 'highest_rated',
+            'field' => 'rating',
+            'href' => add_query_arg('sort_by', 'highest_rated', $explore_base),
+        ],
+        [
+            'id' => 'most_recommended',
+            'title' => __('Most Recommended', 'default'),
+            'kind' => 'recommend',
+            'href' => home_url('/collections/most-recommended/'),
+        ],
+    ];
+
+    $fallbacks = [
+        [
+            'id' => 'most_readers',
+            'title' => __('Most Read', 'default'),
+            'kind' => 'explore',
+            'sort' => 'most_readers',
+            'field' => 'readers',
+            'href' => add_query_arg('sort_by', 'most_readers', $explore_base),
+        ],
+        [
+            'id' => 'most_views',
+            'title' => __('Most Views', 'default'),
+            'kind' => 'explore',
+            'sort' => 'most_views',
+            'field' => 'views',
+            'href' => add_query_arg('sort_by', 'most_views', $explore_base),
+        ],
+        [
+            'id' => 'strongest_fandom',
+            'title' => __('Strongest Fans', 'default'),
+            'kind' => 'snapshot',
+            'snapshot_key' => 'strongest_fandom_ids',
+            'field' => 'fandom_score',
+            'href' => home_url('/collections/strongest-fans/'),
+        ],
+        [
+            'id' => 'momentum',
+            'title' => __('Trending', 'default'),
+            'kind' => 'explore',
+            'sort' => 'momentum',
+            'field' => 'momentum',
+            'href' => add_query_arg('sort_by', 'momentum', $explore_base),
+        ],
+        [
+            'id' => 'popularity',
+            'title' => __('Popular', 'default'),
+            'kind' => 'explore',
+            'sort' => 'popularity',
+            'field' => 'popularity',
+            'href' => add_query_arg('sort_by', 'popularity', $explore_base),
+        ],
+    ];
+
+    $fallback_i = 0;
+    foreach ($primary as $slot) {
+        if ($try($slot)) {
+            continue;
+        }
+        while ($fallback_i < count($fallbacks)) {
+            $fb = $fallbacks[$fallback_i++];
+            if ($try($fb)) {
+                break;
+            }
+        }
+    }
+
+  while (count($segments) < HW_COLLECTIONS_H3_LEADERS_TARGET && $fallback_i < count($fallbacks)) {
+        $fb = $fallbacks[$fallback_i++];
+        $try($fb);
+    }
+
+    if (!$segments) {
+        return null;
+    }
+
+    return [
+        'type' => 'leaders',
+        'segments' => array_slice($segments, 0, HW_COLLECTIONS_H3_LEADERS_TARGET),
+    ];
 }
 
 /**
@@ -265,42 +607,15 @@ function hw_collections_build_h3_payload(array $snapshot, $preview_fill = false)
         $def('most_views', __('Most Views', 'default'), $stat_line_stories('most_views', 'views'), add_query_arg('sort_by', 'most_views', $explore_base), 'views'),
         $def('bingeable', __('Bingeable', 'default'), hw_collections_h3_hydrate($snapshot_ids('bingeable_ids')), home_url('/collections/bingeable/')),
         $def('critically_acclaimed', __('Critically Acclaimed', 'default'), hw_collections_h3_hydrate($snapshot_ids('critically_acclaimed_ids')), home_url('/collections/critically-acclaimed/')),
-        $def('highest_rated', __('Highest Rated', 'default'), $stat_line_stories('highest_rated', 'rating', 1), add_query_arg('sort_by', 'highest_rated', $explore_base), 'rating'),
-        $def('most_recommended', __('Most Recommended', 'default'), hw_collections_h3_recommend_leaders(1), home_url('/collections/most-recommended/'), 'recommend_percent'),
-        $def('most_followed', __('Most Followed', 'default'), $stat_line_stories('most_followed', 'follow_count', 1), add_query_arg('sort_by', 'most_followed', $explore_base), 'follow_count'),
     ];
 
-    $boosted = [];
-    if (function_exists('hw_home_r14_most_boosted')) {
-        foreach (hw_home_r14_most_boosted(3) as $row) {
-            $story = is_array($row['story'] ?? null) ? $row['story'] : null;
-            if (!$story || (int) ($story['id'] ?? 0) <= 0) {
-                continue;
-            }
-            $card = hw_collections_h3_enrich_card((int) $story['id']);
-            if (!$card) {
-                continue;
-            }
-            $embers = max(0, (int) ($row['embers'] ?? 0));
-            if ($embers <= 0) {
-                continue;
-            }
-            $card['stat'] = $embers;
-            $card['stat_kind'] = 'embers';
-            $card['supporters'] = max(0, (int) ($row['supporters'] ?? 0));
-            $boosted[] = $card;
-            break;
-        }
-    }
-    if ($boosted) {
-        $raw_sections[] = $def('most_boosted', __('Most Boosted', 'default'), $boosted, '', 'embers');
-    }
+    $leaders_row = hw_collections_h3_build_leaders_row($snapshot, $explore_base);
 
     $raw_sections[] = $def('hidden_gems', __('Hidden Gems', 'default'), hw_collections_h3_hydrate($snapshot_ids('hidden_gem_ids')), home_url('/collections/hidden-gems/'));
     $raw_sections[] = $def('consistency', __('Consistently Updated', 'default'), hw_collections_h3_hydrate($snapshot_ids('consistently_updated_ids')), home_url('/collections/consistently-updated/'));
 
     $sections = [];
-    $leader_buffer = [];
+    $leaders_inserted = false;
     foreach ($raw_sections as $sec) {
         $stories = $sec['stories'];
         $stories = array_values(array_filter($stories, static function ($row) {
@@ -310,21 +625,28 @@ function hw_collections_build_h3_payload(array $snapshot, $preview_fill = false)
             continue;
         }
         $sec['stories'] = $stories;
-        if (count($stories) >= HW_COLLECTIONS_H3_RAIL_MIN && $sec['id'] !== 'highest_rated' && $sec['id'] !== 'most_recommended' && $sec['id'] !== 'most_followed' && $sec['id'] !== 'most_boosted') {
-            if ($leader_buffer) {
-                $sections[] = ['type' => 'leaders', 'segments' => $leader_buffer];
-                $leader_buffer = [];
-            }
-            $sections[] = array_merge(['type' => 'rail'], $sec);
-        } else {
-            if (count($stories) < 1) {
-                continue;
-            }
-            $leader_buffer[] = array_merge(['type' => 'leader'], $sec);
+        if (count($stories) < HW_COLLECTIONS_H3_RAIL_MIN) {
+            continue;
+        }
+        $sections[] = array_merge(['type' => 'rail'], $sec);
+        if (!$leaders_inserted && $sec['id'] === 'critically_acclaimed' && $leaders_row) {
+            $sections[] = $leaders_row;
+            $leaders_inserted = true;
         }
     }
-    if ($leader_buffer) {
-        $sections[] = ['type' => 'leaders', 'segments' => $leader_buffer];
+    if ($leaders_row && !$leaders_inserted) {
+        $insert_at = null;
+        foreach ($sections as $idx => $row) {
+            if (($row['type'] ?? '') === 'rail' && ($row['id'] ?? '') === 'hidden_gems') {
+                $insert_at = $idx;
+                break;
+            }
+        }
+        if ($insert_at !== null) {
+            array_splice($sections, $insert_at, 0, [$leaders_row]);
+        } else {
+            $sections[] = $leaders_row;
+        }
     }
 
     if ($preview_fill && function_exists('hw_collections_react_pad_cards')) {
