@@ -124,6 +124,26 @@
   padding: 0 12px 0 44px;
 }
 
+/* 9c #1 title: whole words only, up to three lines (overrides chart default 2-line clamp). */
+.hw-h3 .l9c .tra-copy .tra-t {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+.hw-h3 .l9c .tra-copy .tra-t a {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  text-wrap: pretty;
+}
+
 /* ---------- Narrower desktops ---------- */
 
 @media (width <= 1560px) {

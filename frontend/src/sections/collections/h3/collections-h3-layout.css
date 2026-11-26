@@ -2,6 +2,26 @@
    buttons and the segmented control are the homepage H3 rules; this sheet
    only places them. */
 
+/* Vite ships this island without the separate home-h3.css chunk — mirror H3 nav chrome here. */
+html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) {
+  --hw-chrome-canvas: var(--h3-bg);
+  --hw-nav-text: var(--h3-text);
+  --hw-nav-text-soft: var(--h3-muted);
+  --hw-nav-muted: var(--h3-faint);
+  --hw-nav-flame: var(--h3-accent);
+  --hw-nav-gold: var(--h3-acct);
+}
+/* body.hw-collections-page + Kadence button defaults hide menu <button> labels on dark canvas */
+html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav button.hw-global-nav__link--menu {
+  color: var(--hw-nav-text-soft) !important;
+}
+html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav .hw-global-nav__link.is-active,
+html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav .hw-global-nav__item--menu.is-open > button.hw-global-nav__link--menu,
+html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav .hw-global-nav__item--menu:hover > button.hw-global-nav__link--menu,
+html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav button.hw-global-nav__link--menu:hover {
+  color: var(--hw-nav-text) !important;
+}
+
 .hw-h3 .W {
   padding-top: 88px;
 }

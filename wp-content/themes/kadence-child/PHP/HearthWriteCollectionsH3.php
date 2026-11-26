@@ -14,6 +14,19 @@ const HW_COLLECTIONS_H3_TRENDING_MAX = 5;
 /**
  * @return array<string,mixed>|null
  */
+/**
+ * Same probe / LOCAL TEST exclusions as Home O3 lists (no data deletion).
+ */
+function hw_collections_h3_skip_card($card = null, $post_id = null) {
+    if (function_exists('hw_home_o3_skip_story')) {
+        if (!is_array($card)) {
+            $card = $post_id ? ['id' => absint($post_id)] : null;
+        }
+        return hw_home_o3_skip_story($card);
+    }
+    return false;
+}
+
 function hw_collections_h3_enrich_card(int $story_id) {
     $story_id = absint($story_id);
     if ($story_id <= 0 || !function_exists('hw_home_get_story_card_data')) {
@@ -57,7 +70,54 @@ function hw_collections_h3_hydrate(array $ids, int $limit = 20) {
     $rows = [];
     foreach ($ids as $id) {
         $row = hw_collections_h3_enrich_card($id);
-        if ($row) {
+        if (!$row || hw_collections_h3_skip_card($row, $id)) {
+            continue;
+        }
+        $rows[] = $row;
+        if ($limit > 0 && count($rows) >= $limit) {
+            break;
+        }
+    }
+    return $rows;
+}
+
+/**
+ * Trending chart needs $limit stories after probe/test skips — walk a longer id list.
+ *
+ * @param list<int> $ids
+ * @return list<array<string,mixed>>
+ */
+function hw_collections_h3_hydrate_trending(array $ids, int $limit = HW_COLLECTIONS_H3_TRENDING_MAX) {
+    $limit = max(1, (int) $limit);
+    $ids = array_values(array_filter(array_map('absint', $ids)));
+    if ($ids) {
+        update_postmeta_cache($ids);
+        update_object_term_cache($ids, 'story');
+    }
+    $rows = [];
+    foreach ($ids as $id) {
+        if (count($rows) >= $limit) {
+            break;
+        }
+        $row = hw_collections_h3_enrich_card($id);
+        if (!$row || hw_collections_h3_skip_card($row, $id)) {
+            continue;
+        }
+        $rows[] = $row;
+    }
+    if (count($rows) < $limit && function_exists('hw_collections_h3_ids_explore_sort')) {
+        $more = hw_collections_h3_ids_explore_sort('trending', $limit * 4);
+        foreach ($more as $id) {
+            if (count($rows) >= $limit) {
+                break;
+            }
+            if (in_array($id, $ids, true)) {
+                continue;
+            }
+            $row = hw_collections_h3_enrich_card($id);
+            if (!$row || hw_collections_h3_skip_card($row, $id)) {
+                continue;
+            }
             $rows[] = $row;
         }
     }
@@ -113,7 +173,7 @@ function hw_collections_h3_recommend_leaders(int $limit) {
     $out = [];
     foreach ((array) $q->posts as $sid) {
         $card = hw_collections_h3_enrich_card((int) $sid);
-        if (!$card || (float) ($card['recommend_percent'] ?? 0) <= 0) {
+        if (!$card || hw_collections_h3_skip_card($card, (int) $sid) || (float) ($card['recommend_percent'] ?? 0) <= 0) {
             continue;
         }
         $card['stat'] = (float) $card['recommend_percent'];
@@ -148,7 +208,7 @@ function hw_collections_build_h3_payload(array $snapshot, $preview_fill = false)
     if (!$trending_ids && function_exists('hw_home_get_snapshot_section_ids')) {
         $trending_ids = hw_home_get_snapshot_section_ids('trending_ids');
     }
-    $trending = hw_collections_h3_hydrate($trending_ids, HW_COLLECTIONS_H3_TRENDING_MAX);
+    $trending = hw_collections_h3_hydrate_trending($trending_ids, HW_COLLECTIONS_H3_TRENDING_MAX);
 
     $popular_ids = isset($snapshot['popular_ids']) && is_array($snapshot['popular_ids'])
         ? array_values(array_filter(array_map('absint', $snapshot['popular_ids'])))

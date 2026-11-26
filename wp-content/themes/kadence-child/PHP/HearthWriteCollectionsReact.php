@@ -367,6 +367,9 @@ if (!function_exists('hw_collections_react_build_genre_spotlight')) {
             if ($preview_fill) {
                 $stories = hw_collections_react_pad_cards($stories, $limit, abs(crc32((string) $slug)) % 9);
             }
+            if (function_exists('hw_home_r14_filter_cards') && $stories) {
+                $stories = hw_home_r14_filter_cards($stories);
+            }
 
             $stats = function_exists('hw_collections_genre_shelf_stats')
                 ? hw_collections_genre_shelf_stats($ids)
