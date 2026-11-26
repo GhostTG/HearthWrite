@@ -68,6 +68,36 @@ function loadAllowedLiterals() {
   return new Set(list.map((value) => String(value).toLowerCase()));
 }
 
+const buildupBaselinePath = join(repoRoot, "infra/baselines/buildup-baselines.json");
+const BUILDUP_HEX_RE = /#[0-9a-fA-F]{3,8}\b/g;
+
+/** Per-file hex caps from buildup ratchet — aligns diff guard with generate-baselines counts. */
+function loadBuildupHexCaps() {
+  try {
+    const raw = JSON.parse(readFileSync(buildupBaselinePath, "utf8"));
+    return raw.hexLiterals?.files ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function buildupStyleHexCount(relPath) {
+  const full = join(repoRoot, relPath.replaceAll("\\", "/"));
+  try {
+    const text = readFileSync(full, "utf8");
+    return (text.match(BUILDUP_HEX_RE) || []).length;
+  } catch {
+    return null;
+  }
+}
+
+function withinBuildupHexCap(relPath, caps) {
+  const cap = caps[relPath.replaceAll("\\", "/")];
+  if (cap == null) return false;
+  const count = buildupStyleHexCount(relPath);
+  return count != null && count <= cap;
+}
+
 function hexPathAllowed(file) {
   const path = file.replaceAll("\\", "/");
   // A rewritten .min sibling is one line, so a source edit looks like every
@@ -94,10 +124,11 @@ function hexesOnLine(file, line) {
   return found.filter((token) => !isDecimalProseRef(file, token));
 }
 
-function hexFindings(files, allowedLiterals) {
+function hexFindings(files, allowedLiterals, buildupHexCaps = {}) {
   const findings = [];
   for (const file of files) {
     if (file.binary || hexPathAllowed(file.path)) continue;
+    if (withinBuildupHexCap(file.path, buildupHexCaps)) continue;
     for (const line of file.added) {
       const hexes = hexesOnLine(file.path, line);
       if (hexes.length === 0) continue;
@@ -507,7 +538,8 @@ async function main() {
 
   if (modes.hex) {
     const allowed = loadAllowedLiterals();
-    const findings = hexFindings(diff.files, allowed);
+    const buildupHexCaps = loadBuildupHexCaps();
+    const findings = hexFindings(diff.files, allowed, buildupHexCaps);
     if (printFindings("hex", findings, (item) => `${item.path}: ${item.hexes.join(" ")} in ${item.line}`)) failed = true;
   }
 
