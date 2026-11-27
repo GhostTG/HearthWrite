@@ -329,6 +329,7 @@ html[data-hw-palette] .hw-h3 .grain {
   color: var(--h3-text);
 }
 
+
 .hw-h3 .gpanel {
   display: flex;
   align-items: flex-end;

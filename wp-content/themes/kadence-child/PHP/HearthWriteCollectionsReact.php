@@ -361,9 +361,25 @@ if (!function_exists('hw_collections_react_build_genre_spotlight')) {
             $ids = isset($genres_raw[$slug]) && is_array($genres_raw[$slug])
                 ? array_values(array_filter(array_map('absint', $genres_raw[$slug])))
                 : [];
-            $stories = function_exists('hw_home_hydrate_snapshot_ids')
-                ? hw_home_hydrate_snapshot_ids($ids, $limit)
-                : [];
+            $stories = [];
+            if ($ids && function_exists('hw_home_get_story_card_data')) {
+                update_postmeta_cache($ids);
+                update_object_term_cache($ids, 'story');
+                foreach ($ids as $id) {
+                    if (count($stories) >= $limit) {
+                        break;
+                    }
+                    $id = absint($id);
+                    if ($id <= 0) {
+                        continue;
+                    }
+                    $card = hw_home_get_story_card_data($id);
+                    if (!$card || (function_exists('hw_home_o3_skip_story') && hw_home_o3_skip_story($card))) {
+                        continue;
+                    }
+                    $stories[] = $card;
+                }
+            }
             if ($preview_fill) {
                 $stories = hw_collections_react_pad_cards($stories, $limit, abs(crc32((string) $slug)) % 9);
             }
@@ -413,6 +429,31 @@ if (!function_exists('hw_collections_react_build_genre_spotlight')) {
                     'chapters_7d' => (int) ($stats['chapters_7d'] ?? 0),
                 ],
             ];
+        }
+
+        // Prefer an active genre with enough stories for a full desktop rail
+        // (featured + ≥5 secondary). Snapshot active wins when it qualifies.
+        $min_stories = 6;
+        $active_count = 0;
+        foreach ($genres as $g_row) {
+            if ($g_row['slug'] === $active) {
+                $active_count = count($g_row['stories']);
+                break;
+            }
+        }
+        if ($active_count < $min_stories) {
+            $best_slug = $active;
+            $best_count = $active_count;
+            foreach ($genres as $g_row) {
+                $n = count($g_row['stories']);
+                if ($n > $best_count) {
+                    $best_count = $n;
+                    $best_slug = $g_row['slug'];
+                }
+            }
+            if ($best_count >= $min_stories) {
+                $active = sanitize_key($best_slug);
+            }
         }
 
         return [
