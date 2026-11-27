@@ -6,7 +6,6 @@
 if (!defined('ABSPATH')) {
     exit;
 }
-
 /* ============================================================
    CREATOR / ROLE HELPERS
 ============================================================ */
@@ -23,7 +22,6 @@ if (!function_exists('hw_user_is_creator')) {
         return user_can($user_id, 'edit_posts') || user_can($user_id, 'publish_posts');
     }
 }
-
 if (!function_exists('hw_get_page_url_by_path')) {
     /**
      * Resolve a WordPress page permalink by path (supports nested paths).
@@ -36,12 +34,10 @@ if (!function_exists('hw_get_page_url_by_path')) {
         if ($path === '') {
             return home_url('/');
         }
-
         $legacy_paths = [];
         if ($path === 'collections') {
             $legacy_paths = apply_filters('hw_get_page_url_legacy_paths', ['forums'], $path);
         }
-
         $candidates = array_merge([$path], array_map('strval', (array) $legacy_paths));
         foreach ($candidates as $candidate) {
             $candidate = trim($candidate, '/');
@@ -53,12 +49,10 @@ if (!function_exists('hw_get_page_url_by_path')) {
                 return get_permalink($page);
             }
         }
-
         $fallback_path = '/' . trim((string) $fallback, '/') . '/';
         return home_url($fallback_path);
     }
 }
-
 if (!function_exists('hw_global_nav_urls')) {
     /**
      * @return array<string, string> slug => absolute URL
@@ -94,7 +88,6 @@ if (!function_exists('hw_global_nav_urls')) {
         foreach ($page_map as $slug => $cfg) {
             $urls[$slug] = hw_get_page_url_by_path($cfg['path'], $cfg['fallback']);
         }
-
         // Prefer Job Board; fall back to legacy Quest Board slug if not migrated yet.
         if (empty($urls['job_board']) || strpos((string) $urls['job_board'], '/job-board') === false) {
             $legacy = hw_get_page_url_by_path('quest-board', '/job-board/');
@@ -105,15 +98,12 @@ if (!function_exists('hw_global_nav_urls')) {
         if (function_exists('hw_quest_board_url')) {
             $urls['job_board'] = hw_quest_board_url();
         }
-
         $settings_base = isset($urls['settings']) ? (string) $urls['settings'] : home_url('/settings/');
         $urls['appearance'] = trailingslashit($settings_base) . '#appearance';
 
         return apply_filters('hw_global_nav_urls', $urls);
     }
 }
-
-
 if (!function_exists('hw_global_nav_studio_url')) {
     /**
      * Studio entry for nav: creators → /studio/, logged-in non-creators → onboarding.
@@ -129,7 +119,6 @@ if (!function_exists('hw_global_nav_studio_url')) {
         return $urls['creator_onboarding'];
     }
 }
-
 if (!function_exists('hw_global_nav_write_url')) {
     function hw_global_nav_write_url() {
         $urls = hw_global_nav_urls();
@@ -145,7 +134,6 @@ if (!function_exists('hw_global_nav_write_url')) {
         return $urls['creator_onboarding'];
     }
 }
-
 if (!function_exists('hw_global_nav_notification_count')) {
     /**
      * Unread notifications — filterable placeholder for V2 inbox.
@@ -158,7 +146,6 @@ if (!function_exists('hw_global_nav_notification_count')) {
         return max(0, (int) apply_filters('hw_global_nav_notification_count', 0, $user_id));
     }
 }
-
 if (!function_exists('hw_global_nav_user_role_label')) {
     function hw_global_nav_user_role_label($user_id = 0) {
         $user_id = $user_id > 0 ? (int) $user_id : get_current_user_id();
@@ -175,7 +162,6 @@ if (!function_exists('hw_global_nav_user_role_label')) {
         return __('Creator', 'default');
     }
 }
-
 if (!function_exists('hw_global_nav_is_active')) {
     /**
      * @param string $path      URL path prefix for matching, e.g. "/collections/".
@@ -187,12 +173,10 @@ if (!function_exists('hw_global_nav_is_active')) {
         if ($page_slug !== '' && function_exists('is_page') && is_page($page_slug)) {
             return true;
         }
-
         // Job Board also matches legacy quest-board slug.
         if ($page_slug === 'job-board' && function_exists('is_page') && is_page('quest-board')) {
             return true;
         }
-
         if ($page_slug === 'collections') {
             if (function_exists('hw_collections_is_bleed_page') && hw_collections_is_bleed_page()) {
                 return true;
@@ -201,18 +185,15 @@ if (!function_exists('hw_global_nav_is_active')) {
                 return true;
             }
         }
-
         $path = '/' . trim((string) $path, '/') . '/';
         if ($path === '//' || $path === '/') {
             return is_front_page() || is_home();
         }
-
         $request = isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '';
         $current = wp_parse_url($request, PHP_URL_PATH);
         if (!is_string($current) || $current === '') {
             return false;
         }
-
         $home_path = (string) wp_parse_url(home_url('/'), PHP_URL_PATH);
         $home_path = trim($home_path, '/');
         $current_trim = trim($current, '/');
@@ -237,7 +218,6 @@ if (!function_exists('hw_global_nav_is_active')) {
         return false;
     }
 }
-
 if (!function_exists('hw_global_nav_should_render')) {
     function hw_global_nav_should_render() {
         if (is_admin() || wp_doing_ajax() || wp_doing_cron()) {
@@ -250,7 +230,6 @@ if (!function_exists('hw_global_nav_should_render')) {
         return (bool) apply_filters('hw_global_nav_should_render', true);
     }
 }
-
 if (!function_exists('hw_global_nav_icon')) {
     function hw_global_nav_icon($name, $class = '') {
         if (function_exists('hw_icon')) {
@@ -259,7 +238,6 @@ if (!function_exists('hw_global_nav_icon')) {
         return '';
     }
 }
-
 if (!function_exists('hw_global_nav_any_active')) {
     /**
      * @param list<array{path?:string,slug?:string}> $items
@@ -275,7 +253,6 @@ if (!function_exists('hw_global_nav_any_active')) {
         return false;
     }
 }
-
 if (!function_exists('hw_global_nav_render_flyout_link')) {
     /**
      * @param array{label:string,path:string,slug:string,url?:string} $item
@@ -293,7 +270,6 @@ if (!function_exists('hw_global_nav_render_flyout_link')) {
         <?php
     }
 }
-
 if (!function_exists('hw_global_nav_render_search_shell')) {
     /**
      * Unified navbar search pill (icon + input + clear).
@@ -354,8 +330,6 @@ if (!function_exists('hw_global_nav_render_search_shell')) {
         return ob_get_clean();
     }
 }
-
-
 if (!function_exists('hw_global_nav_monogram')) {
     /**
      * Two-letter monogram from a display name.
@@ -376,7 +350,6 @@ if (!function_exists('hw_global_nav_monogram')) {
         return strtoupper(function_exists('mb_substr') ? mb_substr($name, 0, 2) : substr($name, 0, 2));
     }
 }
-
 /* ============================================================
    ASSETS
 ============================================================ */
@@ -385,14 +358,12 @@ function hw_global_nav_enqueue_assets() {
     if (!hw_global_nav_should_render()) {
         return;
     }
-
     if (!function_exists('hw_icon')) {
         $icons = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteIconsPack.php';
         if (is_readable($icons)) {
             require_once $icons;
         }
     }
-
     $tokens_uri = function_exists('kchw_hw_child_asset_uri')
         ? kchw_hw_child_asset_uri('CSS/HearthWriteDesignTokens.css')
         : get_stylesheet_directory_uri() . '/CSS/HearthWriteDesignTokens.css';
@@ -415,7 +386,6 @@ function hw_global_nav_enqueue_assets() {
     if (function_exists('hw_enqueue_design_tokens')) {
         hw_enqueue_design_tokens();
     }
-
     wp_enqueue_style('kchw-hw-design-tokens', $tokens_uri, [], $tokens_ver);
 
     $fe_tokens_uri = function_exists('kchw_hw_child_asset_uri')
@@ -521,7 +491,6 @@ add_action('wp_enqueue_scripts', static function () {
         wp_deregister_style($handle);
     }
 }, 100);
-
 /* ============================================================
    NAV SEARCH PREVIEW (AJAX)
 ============================================================ */
@@ -531,7 +500,6 @@ function hw_nav_search_full_url($query) {
     $base = hw_global_nav_urls()['search'] ?? home_url('/search/');
     return add_query_arg('q', $query, $base);
 }
-
 /**
  * @return int[] story IDs
  */
@@ -541,7 +509,6 @@ function hw_nav_search_story_ids($query, $limit = 7) {
     if (strlen($query) < 2) {
         return [];
     }
-
     $ids = [];
     $text_q = new WP_Query([
         'post_type' => 'story',
@@ -555,7 +522,6 @@ function hw_nav_search_story_ids($query, $limit = 7) {
     foreach ((array) ($text_q->posts ?? []) as $id) {
         $ids[] = (int) $id;
     }
-
     $authors = get_users([
         'search' => '*' . $query . '*',
         'search_columns' => ['display_name', 'user_nicename'],
@@ -577,10 +543,8 @@ function hw_nav_search_story_ids($query, $limit = 7) {
             $ids[] = (int) $id;
         }
     }
-
     return array_slice(array_values(array_unique(array_filter($ids))), 0, $limit);
 }
-
 /**
  * @return array<string, mixed>|null
  */
@@ -589,7 +553,6 @@ function hw_nav_search_format_story($story_id) {
     if ($story_id <= 0 || get_post_type($story_id) !== 'story' || get_post_status($story_id) !== 'publish') {
         return null;
     }
-
     if (function_exists('hw_home_get_story_card_data')) {
         $card = hw_home_get_story_card_data($story_id);
         if (is_array($card)) {
@@ -618,7 +581,6 @@ function hw_nav_search_format_story($story_id) {
             ];
         }
     }
-
     $author_id = (int) get_post_field('post_author', $story_id);
     return [
         'id' => $story_id,
@@ -634,7 +596,6 @@ function hw_nav_search_format_story($story_id) {
         'chapters' => 0,
     ];
 }
-
 function hw_ajax_nav_search_preview() {
     check_ajax_referer('hw_story_nonce', 'nonce');
 
@@ -646,7 +607,6 @@ function hw_ajax_nav_search_preview() {
             'view_all_url' => hw_nav_search_full_url($query),
         ]);
     }
-
     $items = [];
     foreach (hw_nav_search_story_ids($query, 7) as $story_id) {
         $row = hw_nav_search_format_story($story_id);
@@ -654,7 +614,6 @@ function hw_ajax_nav_search_preview() {
             $items[] = $row;
         }
     }
-
     wp_send_json_success([
         'items' => $items,
         'query' => $query,
@@ -680,7 +639,6 @@ function hw_render_global_nav() {
     if (!hw_global_nav_should_render()) {
         return;
     }
-
     $urls = hw_global_nav_urls();
     $user_id = get_current_user_id();
     $logged_in = $user_id > 0;
