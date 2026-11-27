@@ -111,6 +111,10 @@ if (!function_exists('hw_ui_scheme_sanitize')) {
 }
 
 if (!function_exists('hw_ui_scheme_get')) {
+        /**
+     * Sitewide chrome is dark|light only (nav wnav switch). Theme packs
+     * midnight/cinder → dark; parchment/ember-light → light for scheme defaults.
+     */
     function hw_ui_scheme_get($user_id = 0, $theme = '') {
         $user_id = absint($user_id);
         $theme = $theme !== '' ? hw_ui_theme_sanitize($theme) : hw_ui_theme_default();
@@ -120,6 +124,12 @@ if (!function_exists('hw_ui_scheme_get')) {
         // Legacy: cinder meant ember dark.
         $stored_theme = sanitize_key((string) get_user_meta($user_id, 'hw_ui_theme', true));
         $stored = sanitize_key((string) get_user_meta($user_id, 'hw_ui_scheme', true));
+        if ($stored === '' && $stored_theme === 'midnight') {
+            return 'dark';
+        }
+        if ($stored === '' && in_array($stored_theme, ['parchment', 'ember-light'], true)) {
+            return 'light';
+        }
         if ($stored === '' && $stored_theme === 'cinder') {
             return 'dark';
         }

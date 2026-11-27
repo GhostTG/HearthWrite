@@ -4,30 +4,29 @@ const { test, expect } = require("@playwright/test");
 const base = process.env.HW_BASE_URL || "http://localhost/WordPressWebsite";
 
 /**
- * Phone chrome: theme-switcher dots must be reachable and must never intersect
- * the Hearthwrite wordmark. On ≤720 they live in an in-page row, not the brand bar.
+ * Phone chrome: day/night switch must stay reachable and must never intersect
+ * the Hearthwrite wordmark. Theme dots were removed — sitewide is dark/light only.
  * @param {import('@playwright/test').Page} page
  * @param {number} width
  */
-async function assertNoBrandThemeOverlap(page, width) {
+async function assertNoBrandSwitchOverlap(page, width) {
   await page.setViewportSize({ width, height: 844 });
   await page.goto(`${base}/explore/`, { waitUntil: "networkidle" });
-  await page.waitForSelector(".hw-global-nav__brand, .hw-global-nav__brand-text", { timeout: 20000 });
-  await page.waitForSelector(".hw-h3-themes", { timeout: 20000 });
+  await page.waitForSelector(".wnav-logo, .hw-global-nav__brand-text", { timeout: 20000 });
+  await page.waitForSelector("[data-hw-wnav-switch]", { timeout: 20000 });
 
   const result = await page.evaluate(() => {
     const brand =
+      document.querySelector(".wnav-logo") ||
       document.querySelector(".hw-global-nav__brand-text") ||
       document.querySelector(".hw-global-nav__brand");
-    const host = document.querySelector(".hw-h3-themes-host");
-    const dots = document.querySelector(".hw-h3-themes");
+    const sw = document.querySelector("[data-hw-wnav-switch]");
     if (!brand) return { ok: false, reason: "missing brand" };
-    if (!dots) return { ok: false, reason: "missing theme dots" };
+    if (!sw) return { ok: false, reason: "missing day/night switch" };
 
     const br = brand.getBoundingClientRect();
-    const dr = dots.getBoundingClientRect();
-    const hostDisplay = host ? getComputedStyle(host).display : "absent";
-    const dotsDisplay = getComputedStyle(dots).display;
+    const sr = sw.getBoundingClientRect();
+    const swDisplay = getComputedStyle(sw).display;
 
     /** @param {DOMRect} a @param {DOMRect} b */
     const intersects = (a, b) =>
@@ -37,34 +36,32 @@ async function assertNoBrandThemeOverlap(page, width) {
       b.height > 0 &&
       !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
 
-    const overlap = intersects(br, dr);
-    const visible = dotsDisplay !== "none" && dr.width > 0 && dr.height > 0;
-    const inNavActions = Boolean(dots.closest(".hw-global-nav__actions, .hw-site-header__right"));
+    const overlap = intersects(br, sr);
+    const visible = swDisplay !== "none" && sr.width > 0 && sr.height > 0;
+    const dotsGone = !document.querySelector(".hw-h3-themes, .hw-h3-themes-host");
 
     return {
-      ok: visible && !overlap && !inNavActions,
+      ok: visible && !overlap && dotsGone,
       overlap,
       visible,
-      inNavActions,
-      hostDisplay,
-      dotsDisplay,
+      dotsGone,
       brand: { x: br.x, y: br.y, w: br.width, h: br.height },
-      dots: { x: dr.x, y: dr.y, w: dr.width, h: dr.height },
+      switch: { x: sr.x, y: sr.y, w: sr.width, h: sr.height },
     };
   });
 
-  expect(result, `brand/theme check at ${width}px: ${JSON.stringify(result)}`).toMatchObject({
+  expect(result, `brand/switch check at ${width}px: ${JSON.stringify(result)}`).toMatchObject({
     ok: true,
     overlap: false,
     visible: true,
-    inNavActions: false,
+    dotsGone: true,
   });
 }
 
-test.describe("Phone nav brand vs theme dots", () => {
+test.describe("Phone nav brand vs day/night switch", () => {
   for (const width of [360, 390, 430]) {
-    test(`theme dots visible, no wordmark intersection @${width}`, async ({ page }) => {
-      await assertNoBrandThemeOverlap(page, width);
+    test(`day/night switch visible, no wordmark intersection @${width}`, async ({ page }) => {
+      await assertNoBrandSwitchOverlap(page, width);
     });
   }
 });
@@ -78,17 +75,12 @@ test.describe("Phone nav brand vs theme dots", () => {
 async function assertDesktopTabbarHidden(page, theme, width) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(`${base}/explore/`, { waitUntil: "networkidle" });
-  await page.waitForSelector(".hw-explore-app, #hw-explore-root, .hw-h3, .hw-global-nav", { timeout: 20000 });
+  await page.waitForSelector(".hw-explore-app, #hw-explore-root, .hw-h3, [data-hw-global-nav]", { timeout: 20000 });
   await page.evaluate((t) => {
-    document.documentElement.setAttribute("data-hw-palette", t);
-    document.documentElement.setAttribute(
-      "data-hw-scheme",
-      t === "light" || t === "sepia" ? "light" : "dark",
-    );
-    document.querySelectorAll(".hw-h3-themes button, .hw-e7-themes button").forEach((btn) => {
-      const label = (btn.getAttribute("aria-label") || "").toLowerCase();
-      if (label === t) btn.click();
-    });
+    const scheme = t === "light" || t === "sepia" ? "light" : "dark";
+    document.documentElement.setAttribute("data-hw-palette", scheme);
+    document.documentElement.setAttribute("data-hw-scheme", scheme);
+    document.documentElement.setAttribute("data-theme", scheme);
   }, theme);
   await page.waitForTimeout(600);
 
@@ -136,7 +128,7 @@ async function assertDesktopTabbarHidden(page, theme, width) {
 }
 
 test.describe("Desktop phone tabbar hidden", () => {
-  for (const theme of ["dark", "ember", "light", "sepia"]) {
+  for (const theme of ["dark", "light"]) {
     for (const width of [1440, 1920]) {
       test(`no tabbar/FAB paint @${width} ${theme}`, async ({ page }) => {
         await assertDesktopTabbarHidden(page, theme, width);
@@ -181,26 +173,21 @@ async function assertExploreCanvasContinuous(page, theme, width) {
     timeout: 20000,
   });
   await page.evaluate((t) => {
-    document.documentElement.setAttribute("data-hw-palette", t);
-    document.documentElement.setAttribute(
-      "data-hw-scheme",
-      t === "light" || t === "sepia" ? "light" : "dark",
-    );
-    document.querySelectorAll(".hw-h3-themes button, .hw-e7-themes button").forEach((btn) => {
-      const label = (btn.getAttribute("aria-label") || "").toLowerCase();
-      if (label === t) btn.click();
-    });
+    const scheme = t === "light" || t === "sepia" ? "light" : "dark";
+    document.documentElement.setAttribute("data-hw-palette", scheme);
+    document.documentElement.setAttribute("data-hw-scheme", scheme);
+    document.documentElement.setAttribute("data-theme", scheme);
   }, theme);
   await page.waitForTimeout(500);
 
   const meta = await page.evaluate(() => {
     const app = document.querySelector(".hw-explore-app");
     const cs = app ? getComputedStyle(app) : null;
-    const nav = document.querySelector(".hw-global-nav__link, .hw-global-nav a");
+    const nav = document.querySelector(".wnav-nav a, .hw-global-nav a");
     const lane = document.querySelector(".hw-e7-lanes button:not(.is-on)");
     const filter = document.querySelector(".hw-e7-fbtn");
-    const header = document.querySelector(".hw-site-header, .hw-global-nav");
-    const hr = header ? header.getBoundingClientRect() : { bottom: 68 };
+    const header = document.querySelector(".wnav, .hw-site-header, .hw-global-nav");
+    const hr = header ? header.getBoundingClientRect() : { bottom: 72 };
     const glow = document.querySelector(".hw-e7-glow, .hw-e7-grain, .hw-e7-page > .grain, .hw-h3 > .grain");
     let glowPaint = false;
     if (glow) {
@@ -251,8 +238,8 @@ async function assertExploreCanvasContinuous(page, theme, width) {
     `pixel below-header gutter vs centre @${width} ${theme}: ${JSON.stringify({ gutterTop, belowHeader })}`,
   ).toBeLessThanOrEqual(2);
 
-  // Dark / ember: nav + inactive chips must not be near-black on dark canvas.
-  if (theme === "dark" || theme === "ember") {
+  // Dark: nav + inactive chips must not be near-black on dark canvas.
+  if (theme === "dark") {
     const parseRgb = (c) => {
       const m = String(c || "").match(/(\d+)[,\s]+(\d+)[,\s]+(\d+)/);
       return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
@@ -268,7 +255,7 @@ async function assertExploreCanvasContinuous(page, theme, width) {
 }
 
 test.describe("Explore continuous page canvas", () => {
-  for (const theme of ["dark", "ember", "light", "sepia"]) {
+  for (const theme of ["dark", "light"]) {
     for (const width of [1440, 1920]) {
       test(`screenshot pixels continuous @${width} ${theme}`, async ({ page }) => {
         await assertExploreCanvasContinuous(page, theme, width);

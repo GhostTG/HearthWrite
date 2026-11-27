@@ -1,39 +1,189 @@
-﻿/* Continues phone chrome from part4 — must re-open the ≤720 media query
-   because @import loads each partial as its own stylesheet (#187 split). */
+/* Production glue for wood plank wnav — Kadence hide, offsets, notif, phone tabbar */
+:root {
+  --hw-global-nav-h: 72px;
+}
+body.hw-global-nav-active #masthead,
+body.hw-global-nav-active .mobile-header,
+body.hw-global-nav-active #mobile-header,
+body.hw-global-nav-active .kadence-header-nav,
+body.hw-global-nav-active .site-header:not(.hw-site-header) {
+  display: none !important;
+}
+/* Spec C: plank is in-flow sticky (not fixed/absolute) so hero gaps match the mockup. */
+body.hw-distraction-free .hw-site-header,
+body.hw-distraction-free .wnav {
+  display: none !important;
+}
+body.is-phone-menu {
+  overflow: hidden;
+}
+body.hw-global-nav-active.hw-nav-account-open,
+body.hw-global-nav-active.hw-nav-notif-open,
+body.hw-global-nav-active.hw-nav-menu-open {
+  overflow: hidden;
+}
+.wnav.wnav--c.hw-site-header {
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 12000;
+  width: 100%;
+}
+body.admin-bar .wnav.wnav--c.hw-site-header {
+  top: var(--hw-admin-bar-live, 32px);
+}
+@media screen and (max-width: 782px) {
+  body.admin-bar .wnav.wnav--c.hw-site-header {
+    top: var(--hw-admin-bar-live, 46px);
+  }
+}
+/* Notifications: hanging card using wnav flyout shell */
+.wnav-notif {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.wnav-notif.is-open > .wnav-ib.bell {
+  color: var(--hw-rp-text, var(--text));
+}
+.wnav-notif .wnav-flyout--notif {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: min(24rem, calc(100vw - 1.5rem));
+  z-index: 12020;
+}
+.wnav-notif .wnav-flyout--notif[hidden] {
+  display: none !important;
+}
+.wnav-notif .wnav-flyout-body {
+  padding: 8px;
+}
+.hw-global-nav__notif-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--hw-rp-text) 10%, transparent);
+}
+.hw-global-nav__notif-title {
+  margin: 0;
+  font: 700 15px/1 var(--hw-rp-ui, var(--ui));
+  color: var(--hw-rp-text);
+}
+.hw-global-nav__notif-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  max-height: min(22rem, 55vh);
+  overflow-y: auto;
+}
+.hw-global-nav__notif-link {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.hw-global-nav__notif-link:hover {
+  background: color-mix(in srgb, var(--hw-rp-text) 5%, transparent);
+}
+.hw-global-nav__notif-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--hw-rp-text) 10%, transparent);
+}
+/* Phone tabbar + bottom more sheet (ported from legacy part5) */
+.wnav-sheet[hidden] {
+  display: none !important;
+}
+body.is-phone-menu .wnav-sheet {
+  display: block;
+}
+.wnav-item.is-open > .wnav-flyout,
+.wnav-account.is-open > .wnav-flyout,
+.wnav-q.is-open > .wnav-flyout {
+  display: block;
+}
+.wnav-account .wnav-av,
+button.wnav-av {
+  cursor: pointer;
+  border: 0;
+  /* Keep monogram sizing from tokens — do not inherit Kadence button 17px. */
+  font: 700 11px/1 var(--hw-rp-ui, var(--ui));
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.wnav-ib.bell {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+.wnav-ib.bell i {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hw-rp-accent, #c4623a);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hw-rp-card1) 80%, transparent);
+}
+.wnav-ib.bell:not(.has-unread) i {
+  display: none;
+}
+/* Desktop kill-switch: phone tabbar/more stay out of the layout above 720. */
+.hw-phone-tabbar,
+.hw-phone-tabbar__hump,
+.hw-phone-tab,
+.hw-phone-tab__studio-orb,
+.hw-phone-more {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
 @media (max-width: 720px) {
   body.single-story.hw-global-nav-active {
     --hw-phone-dock-fill: var(--hw-story-void, #070303);
     --hw-phone-dock-ink: var(--hw-nav-text, #fff4e8);
     --hw-phone-dock-ink-muted: var(--hw-nav-text-soft, #ead6c2);
   }
-
   .hw-global-nav__inner,
   .hw-site-header__inner {
     max-width: none !important;
     width: 100% !important;
     margin: 0 !important;
   }
-
   body.hw-global-nav-active:not(.single-chapter) {
     padding-bottom: var(--hw-phone-tab-h);
   }
-
   .hw-global-nav__menu-toggle,
   .hw-global-nav__wallet {
     display: none;
   }
-
   /* Bell stays reachable on phone; avatar opens the account menu, not this panel. */
   .hw-global-nav__notif {
     display: inline-flex;
   }
-
   .hw-global-nav__inner {
     min-height: var(--hw-phone-top-h);
     gap: 8px;
     padding-inline: max(0.75rem, env(safe-area-inset-left, 0px)) max(0.75rem, env(safe-area-inset-right, 0px));
   }
-
   .hw-global-nav__brand-text {
     overflow: visible;
     text-overflow: unset;
@@ -41,13 +191,11 @@
     max-width: none;
     font-size: 1.2rem;
   }
-
   .hw-global-nav__account {
     display: flex;
     align-items: center;
     align-self: center;
   }
-
   .hw-global-nav__avatar-btn {
     position: relative;
     overflow: visible;
@@ -56,7 +204,6 @@
     justify-content: center;
     flex: 0 0 42px;
   }
-
   .hw-global-nav__avatar-img {
     display: block;
     width: 42px;
@@ -65,12 +212,10 @@
     object-position: center;
     border-radius: 999px;
   }
-
   /* Iterate E: avatar must stay clean — count lives on bell only */
   .hw-phone-account-badge {
     display: none !important;
   }
-
   .hw-phone-tabbar {
     /*
       Tight well: SVG R=26 @ cy=30/38, plate y=34.
@@ -111,7 +256,6 @@
     font-family: var(--hw-fe-font-ui, "DM Sans", system-ui, sans-serif);
     color: var(--hw-phone-dock-ink, var(--hw-fe-text, #211b16));
   }
-
   /* Soft-filleted circular hump (inline SVG) — same fill as plate */
   .hw-phone-tabbar__hump {
     position: absolute;
@@ -128,18 +272,15 @@
     visibility: visible !important;
     opacity: 1 !important;
   }
-
   /* Pseudo circle retired — hump SVG owns the collar silhouette */
   .hw-phone-tabbar::after {
     display: none;
     content: none;
   }
-
   body.hw-global-nav-active .site-footer,
   body.hw-global-nav-active #colophon {
     display: none;
   }
-
   .hw-phone-tab {
     position: relative;
     flex: 1 1 0;
@@ -162,36 +303,30 @@
     text-decoration: none;
     cursor: pointer;
   }
-
   .hw-phone-tab__icon,
   .hw-phone-tab .hw-icon {
     width: 1.18rem;
     height: 1.18rem;
     stroke-width: 1.45;
   }
-
   /* Iterate I: More (vertical dots) reads tiny vs home/compass/users — enlarge + weight */
   .hw-phone-tab .hw-icon-more,
   .hw-phone-tab .hw-phone-tab__icon.hw-icon-more {
     width: 1.38rem;
     height: 1.38rem;
   }
-
   .hw-phone-tab .hw-icon-more svg {
     stroke-width: 2.85;
   }
-
   .hw-phone-tab.is-active,
   .hw-phone-tab[aria-current="page"] {
     color: var(--hw-nav-flame);
   }
-
   .hw-phone-tab:focus-visible {
     outline: 2px solid var(--hw-nav-flame);
     outline-offset: 2px;
     border-radius: 0.6rem;
   }
-
   .hw-phone-tab__badge {
     position: absolute;
     top: 0.15rem;
@@ -206,22 +341,18 @@
     line-height: 1rem;
     text-align: center;
   }
-
   .hw-phone-more {
     display: block;
   }
-
   .hw-phone-more[hidden] {
     display: none;
   }
-
   .hw-phone-more__backdrop {
     position: fixed;
     inset: 0;
     z-index: 12030;
     background: color-mix(in srgb, var(--hw-fe-text, #211b16) 36%, transparent);
   }
-
   .hw-phone-more__sheet {
     position: fixed;
     z-index: 12040;
@@ -237,7 +368,6 @@
     box-shadow: 0 -16px 40px rgba(36, 33, 29, 0.16);
     overflow: auto;
   }
-
   .hw-phone-more__head {
     display: flex;
     align-items: center;
@@ -246,7 +376,6 @@
     font-family: var(--hw-font-display, "Playfair Display", Georgia, serif);
     font-size: 1.25rem;
   }
-
   .hw-phone-more__close {
     width: 44px;
     height: 44px;
@@ -255,13 +384,11 @@
     background: transparent;
     color: inherit;
   }
-
   .hw-phone-more__list {
     list-style: none;
     margin: 0;
     padding: 0;
   }
-
   .hw-phone-more__link,
   .hw-phone-more__logout {
     display: flex;
@@ -273,11 +400,9 @@
     text-decoration: none;
     border-bottom: 1px solid var(--hw-nav-border);
   }
-
   .hw-phone-more__link.is-active {
     color: var(--hw-nav-flame);
   }
-
   .hw-phone-more__icon,
   .hw-phone-more__link .hw-icon,
   .hw-phone-more__logout .hw-icon {
@@ -285,23 +410,19 @@
     height: 1.15rem;
     flex: 0 0 auto;
   }
-
   .hw-phone-more__foot {
     padding-top: 0.35rem;
   }
-
   .hw-phone-more__logout {
     border-bottom: 0;
     font-weight: 600;
   }
-
   body.single-chapter .hw-phone-tabbar,
   body.single-chapter .hw-phone-more,
   body.hw-distraction-free .hw-phone-tabbar,
   body.hw-distraction-free .hw-phone-more {
     display: none;
   }
-
   body.single-chapter.hw-global-nav-active,
   body.hw-distraction-free.hw-global-nav-active {
     padding-bottom: 0;
@@ -319,12 +440,10 @@
   position: relative;
   z-index: 2;
 }
-
 .hw-site-header.hw-global-nav .hw-global-nav__brand-text,
 .hw-global-nav .hw-global-nav__brand-text {
   color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
 }
-
 @media (max-width: 720px) {
   /* Transparent phone header on profile; preserve theme-aware ink over the wash.
      Room (P1A-05): :not(.hw-room), matching the desktop guard. Position rules stay. */
@@ -339,7 +458,6 @@
     -webkit-backdrop-filter: none !important;
     color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
   }
-
   body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__brand,
   body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__brand-text,
   body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__icon-btn,
@@ -347,7 +465,6 @@
     color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
   }
 }
-
 /* Account menu on phone — same sheet treatment as the notifications panel */
 @media (max-width: 720px) {
   /* Dim page only — header stacking raised so the panel stays opaque above the scrim. */
@@ -362,13 +479,11 @@
     background: rgba(18, 10, 6, 0.52);
     pointer-events: auto;
   }
-
   body.hw-nav-account-open .hw-site-header,
   body.hw-nav-account-open .hw-global-nav {
     overflow: visible;
     z-index: 12030;
   }
-
   .hw-global-nav__account .hw-global-nav__dropdown:not(.hw-global-nav__dropdown--notif) {
     position: fixed;
     top: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 56px) + 0.4rem);
@@ -398,23 +513,19 @@
     opacity: 1;
     filter: none;
   }
-
   .hw-global-nav__account .hw-global-nav__dropdown:not(.hw-global-nav__dropdown--notif)[hidden] {
     display: none !important;
   }
-
   .hw-global-nav__account .hw-global-nav__dropdown-header,
   .hw-global-nav__account .hw-global-nav__mode-switch {
     flex: 0 0 auto;
   }
-
   .hw-global-nav__account .hw-global-nav__dropdown-list {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
-
   .hw-global-nav__account .hw-global-nav__dropdown-footer {
     flex: 0 0 auto;
     position: sticky;
@@ -427,11 +538,9 @@
       var(--hw-fe-elevated, #fcfaf7) 28%
     );
   }
-
   .hw-global-nav__dropdown-item--desktop-studio {
     display: none;
   }
-
   /* Reader / Author — HW track + sliding thumb (not OS toggle) */
   .hw-global-nav__mode-switch {
     position: relative;
@@ -445,14 +554,12 @@
     background: color-mix(in srgb, var(--hw-fe-surface, #efe8dc) 82%, var(--hw-fe-elevated, #fcfaf7));
     box-shadow: inset 0 1px 2px rgba(33, 27, 22, 0.06);
   }
-
   .hw-global-nav__mode-track {
     position: absolute;
     inset: 0.2rem;
     pointer-events: none;
     z-index: 0;
   }
-
   .hw-global-nav__mode-thumb {
     display: block;
     width: calc(50% - 0.05rem);
@@ -470,11 +577,9 @@
     transform: translateX(0);
     transition: transform 0.22s ease;
   }
-
   .hw-global-nav__mode-switch[data-mode="author"] .hw-global-nav__mode-thumb {
     transform: translateX(calc(100% + 0.1rem));
   }
-
   .hw-global-nav__mode-btn {
     position: relative;
     z-index: 1;
@@ -490,12 +595,10 @@
     cursor: pointer;
     transition: color 0.18s ease;
   }
-
   .hw-global-nav__mode-btn.is-active {
     background: transparent;
     color: #fff;
   }
-
   /* Opaque edge-flush plate — overlaps hump join so fill is continuous */
   .hw-phone-tabbar::before {
     content: "";
@@ -515,12 +618,10 @@
     -webkit-mask-image: none;
     mask-image: none;
   }
-
   .hw-phone-tab {
     position: relative;
     z-index: 1;
   }
-
   .hw-phone-tab--studio {
     position: relative;
     overflow: visible;
@@ -533,11 +634,9 @@
     padding-bottom: 0.28rem;
     z-index: 2;
   }
-
   .hw-phone-tab__studio-well {
     display: none !important;
   }
-
   .hw-phone-tab__studio-orb {
     position: absolute;
     left: 50%;
@@ -563,7 +662,6 @@
       0 3px 10px rgba(143, 64, 39, 0.32),
       inset 0 1px 0 rgba(255, 255, 255, 0.28);
   }
-
   .hw-phone-tab--studio.is-active .hw-phone-tab__studio-orb,
   .hw-phone-tab--studio[aria-current="page"] .hw-phone-tab__studio-orb {
     background: radial-gradient(
@@ -576,7 +674,6 @@
       0 4px 16px rgba(143, 64, 39, 0.4),
       inset 0 1px 0 rgba(255, 255, 255, 0.3);
   }
-
   .hw-phone-tab__icon--studio,
   .hw-phone-tab--studio .hw-icon {
     width: 1.55rem;
@@ -584,7 +681,6 @@
     color: #fff;
     stroke-width: 1.45;
   }
-
   .hw-phone-tab--studio > span:last-child {
     margin-top: 0;
     /* Clear only the orb's dock overhang (most of the orb lives in the hump),
@@ -598,128 +694,8 @@
     z-index: 2;
     color: var(--hw-phone-dock-ink-muted, var(--hw-phone-dock-ink, var(--hw-fe-text-soft, #5c564e)));
   }
-
   .hw-phone-tab--studio.is-active > span:last-child,
   .hw-phone-tab--studio[aria-current="page"] > span:last-child {
     color: var(--hw-nav-flame, var(--hw-fe-accent, #b85c3a));
-  }
-
-}
-
-@media (min-width: 721px) {
-  .hw-global-nav__mode-switch {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0;
-    margin: 0.1rem 0 0.75rem;
-    padding: 0.18rem;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 20%, var(--hw-fe-border, #e4ded4));
-    background: color-mix(in srgb, var(--hw-fe-surface, #efe8dc) 78%, transparent);
-    box-shadow: inset 0 1px 2px rgba(33, 27, 22, 0.05);
-  }
-
-  .hw-global-nav__mode-track {
-    position: absolute;
-    inset: 0.18rem;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .hw-global-nav__mode-thumb {
-    display: block;
-    width: calc(50% - 0.04rem);
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(
-      165deg,
-      var(--hw-fe-accent-light, #c9724f) 0%,
-      var(--hw-fe-accent, #b85c3a) 55%,
-      var(--hw-fe-accent-strong, #8f4027) 100%
-    );
-    box-shadow:
-      0 2px 5px rgba(143, 64, 39, 0.24),
-      inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    transform: translateX(0);
-    transition: transform 0.22s ease;
-  }
-
-  .hw-global-nav__mode-switch[data-mode="author"] .hw-global-nav__mode-thumb {
-    transform: translateX(calc(100% + 0.08rem));
-  }
-
-  .hw-global-nav__mode-btn {
-    position: relative;
-    z-index: 1;
-    flex: 1 1 0;
-    min-height: 2.1rem;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--hw-nav-text-soft, #5c564e);
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 650;
-    letter-spacing: 0.01em;
-    cursor: pointer;
-    transition: color 0.18s ease;
-  }
-
-  .hw-global-nav__mode-btn.is-active {
-    background: transparent;
-    color: #fff;
-  }
-}
-
-/* Auto-hide: past the bar's own height the header floats (fixed) and tucks
-   above the viewport while scrolling down; any scroll up brings it back.
-   `top` moves it so the fixed phone dock inside is not re-parented. */
-body.hw-global-nav-active .hw-site-header.hw-global-nav.is-nav-floating {
-  position: fixed !important;
-}
-
-/* Animate only after the first floating frame, so entering float never flashes. */
-body.hw-global-nav-active .hw-site-header.hw-global-nav.is-nav-floating.is-nav-armed {
-  transition: top 0.22s ease;
-}
-
-/* Desktop kill-switch: phone dock / Studio FAB must be fully absent ≥721 (all palettes). */
-@media (min-width: 721px) {
-  .hw-phone-tabbar,
-  .hw-phone-tabbar__hump,
-  .hw-phone-more,
-  .hw-phone-account-badge,
-  .hw-phone-tab,
-  .hw-phone-tab__studio-orb,
-  .hw-phone-tabbar *,
-  .hw-phone-tabbar *::before,
-  .hw-phone-tabbar *::after {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-    width: 0 !important;
-    height: 0 !important;
-    max-width: 0 !important;
-    max-height: 0 !important;
-    overflow: hidden !important;
-    position: static !important;
-    clip: rect(0, 0, 0, 0) !important;
-    clip-path: inset(50%) !important;
-  }
-
-  .hw-phone-tabbar::before,
-  .hw-phone-tabbar::after,
-  .hw-phone-tabbar__hump::before,
-  .hw-phone-tabbar__hump::after {
-    content: none !important;
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-  }
-
-  body.hw-global-nav-active {
-    padding-bottom: 0 !important;
   }
 }

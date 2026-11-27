@@ -1,8 +1,3 @@
-﻿@import url('HearthWriteGlobalNav-vars.css');
-@import url('HearthWriteGlobalNav-part1.css');
-@import url('HearthWriteGlobalNav-part2.css');
-@import url('HearthWriteGlobalNav-part3.css');
-@import url('HearthWriteGlobalNav-part4.css');
-@import url('HearthWriteGlobalNav-part5.css');
-@import url('HearthWriteGlobalNav-part6.css');
-
+@import url('tokens/hw-nav-wood.css');
+@import url('tokens/hw-nav-wood-dd.css');
+@import url('HearthWriteGlobalNav-glue.css');
