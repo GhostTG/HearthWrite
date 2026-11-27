@@ -109,9 +109,14 @@
 .hw-h3 .hw-coll-trending__lead > .hw-coll-trending__rn {
   grid-area: rn;
   align-self: center;
-  font-size: 34px;
-  font-weight: 600;
-  line-height: 1;
+  justify-self: end;
+  /* Keep 28px gutter; digit may spill vertically — must not widen the column. */
+  width: 28px;
+  overflow: visible;
+  font: 600 50px/1 var(--h3-acc);
+  font-variant-numeric: lining-nums;
+  text-align: right;
+  color: var(--h3-acct);
 }
 
 .hw-h3 .hw-coll-trending__cov {
@@ -333,6 +338,12 @@
       "rn cov copy"
       "rn cov foot";
     height: auto;
+  }
+
+  .hw-h3 .hw-coll-trending__lead > .hw-coll-trending__rn {
+    font: 600 44px/1 var(--h3-acc);
+    font-variant-numeric: lining-nums;
+    color: var(--h3-acct);
   }
 
   .hw-h3 .hw-coll-trending__cov {

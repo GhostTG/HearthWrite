@@ -88,7 +88,11 @@ test.describe("Collections trending equal halves", () => {
           expect(r.fontSize).toBe(base.fontSize);
           expect(r.color).toBe(base.color);
         }
-        expect(parseFloat(leadRn.fontSize)).toBeGreaterThan(parseFloat(base.fontSize));
+        const leadPx = parseFloat(leadRn.fontSize);
+        const listPx = parseFloat(base.fontSize);
+        expect(leadPx).toBeGreaterThanOrEqual(listPx * 2);
+        expect(leadPx).toBeLessThanOrEqual(listPx * 2.6);
+        expect(leadRn.color).not.toBe(base.color);
       }
 
       // List thumbs 2:3 (32×48)
