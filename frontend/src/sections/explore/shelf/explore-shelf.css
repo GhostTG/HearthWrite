@@ -356,10 +356,12 @@ html.hw-e7-explore .hw-e7-vm {
 .hw-e7-shelf-rail .plank { width: 100%; }
 .hw-e7-books, .hw-e7-caps {
   --grid-cov: 144px;
+  --grid-gap: 26px;
 
   display: grid;
   grid-template-columns: repeat(var(--cols, 8), var(--grid-cov, 144px));
-  gap: 26px;
+  /* Distributed by JS so a full row spans plank edge-to-edge (covers not shrunk). */
+  gap: var(--grid-gap, 26px);
   padding: 0;
   justify-content: start;
   width: 100%;
@@ -643,7 +645,7 @@ html[data-hw-palette="sepia"] .hw-e7-scrim { background: rgba(40, 28, 20, 0.38);
 @media (max-width: 1100px) {
   .hw-e7-head { gap: 24px; }
   .hw-e7-h1 { font-size: 44px; }
-  .hw-e7-books, .hw-e7-caps { gap: 18px; padding-left: 12px; padding-right: 12px; }
+  .hw-e7-books, .hw-e7-caps { padding-left: 12px; padding-right: 12px; }
 }
 /* Phone: rounded panel (not a 999px pill) so the Search button sits fully inside. */
 .hw-e7-qbar.is-stacked {
@@ -683,7 +685,7 @@ html[data-hw-palette="sepia"] .hw-e7-scrim { background: rgba(40, 28, 20, 0.38);
   .hw-e7-lanes { overflow-x: auto; flex-wrap: nowrap; max-width: 100%; }
   .hw-e7-lanes button { flex: none; }
   .hw-e7-tools { justify-content: space-between; flex-wrap: wrap; }
-  .hw-e7-books, .hw-e7-caps { gap: 14px; padding-left: 4px; padding-right: 4px; }
+  .hw-e7-books, .hw-e7-caps { padding-left: 4px; padding-right: 4px; }
   .hw-e7-cap .t { font-size: 15px; }
   .hw-e7-mh { padding: 16px 16px 10px; gap: 8px; }
   .hw-e7-mh h2 { font-size: 26px; }

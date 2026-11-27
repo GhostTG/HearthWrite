@@ -133,7 +133,8 @@ async function waitPage(page, id) {
   } else {
     await page.waitForSelector(".hw-library-app__stage, .hw-library-app", { timeout: 90_000 });
   }
-  await page.waitForTimeout(400);
+  // Let ShelfRail / Explore ResizeObserver distribute --sg / --grid-gap.
+  await page.waitForTimeout(700);
 }
 
 async function measurePage(page, id) {
@@ -149,6 +150,28 @@ async function measurePage(page, id) {
         bottom: Math.round(r.bottom * 100) / 100,
       };
     };
+    const partiallyClipped = (cover, track) => {
+      const c = cover.getBoundingClientRect();
+      const t = track.getBoundingClientRect();
+      const overlaps = c.right > t.left + 1 && c.left < t.right - 1 && c.bottom > t.top + 1 && c.top < t.bottom - 1;
+      if (!overlaps) return false;
+      const fullyInside = c.left >= t.left - 0.75 && c.right <= t.right + 0.75;
+      return !fullyInside;
+    };
+    const coverProbe = (track, coverSel) => {
+      if (!track) return { firstCover: null, lastCover: null, clipped: null };
+      const covers = [...track.querySelectorAll(coverSel)];
+      const visible = covers.filter((el) => {
+        const c = el.getBoundingClientRect();
+        const t = track.getBoundingClientRect();
+        return c.right > t.left + 1 && c.left < t.right - 1;
+      });
+      const clipped = covers.some((el) => partiallyClipped(el, track));
+      const first = visible[0] || null;
+      const last = visible.length ? visible[visible.length - 1] : null;
+      return { firstCover: rect(first), lastCover: rect(last), clipped, visibleCount: visible.length };
+    };
+
     const contentSel =
       pageId === "explore"
         ? ".hw-e7-w"
@@ -165,17 +188,50 @@ async function measurePage(page, id) {
       out.exploreShelf = rect(shelf);
       out.explorePlank = rect(plank);
       out.exploreBooks = rect(books);
+      // Row 1 covers (listitems wrapping .bk)
+      const row1 = books ? [...books.querySelectorAll(":scope > [role='listitem'], :scope > .bk")].slice(0, 12) : [];
+      const cols = parseInt(getComputedStyle(books || document.documentElement).getPropertyValue("--cols") || "0", 10) || row1.length;
+      const firstRow = row1.slice(0, cols);
+      const track = books;
+      out.exploreRow1 = {
+        cols,
+        firstCover: rect(firstRow[0]?.querySelector?.(".bk, .cov") || firstRow[0]),
+        lastCover: rect(
+          firstRow[firstRow.length - 1]?.querySelector?.(".bk, .cov") || firstRow[firstRow.length - 1]
+        ),
+        clipped: firstRow.some((el) => {
+          const face = el.querySelector?.(".bk, .cov") || el;
+          return track ? partiallyClipped(face, track) : false;
+        }),
+      };
     }
     if (pageId === "home" || pageId === "collections") {
+      const sections = [...document.querySelectorAll(".rail-sec, .sec, .hw-h3 .shelf")].filter((el) =>
+        el.querySelector(".rail-track > .plank, .rail .books .bk")
+      );
+      out.carousels = sections.map((sec) => {
+        const title = sec.querySelector(".st, h2, h3")?.textContent?.trim() || sec.getAttribute("aria-label") || null;
+        const rail = sec.querySelector(".rail, .ssclip, .aclip");
+        const plank = sec.querySelector(".rail-track > .plank, .plank");
+        const probe = coverProbe(rail, ".books > .bk, .ggrow > .gg, .arow > .aset, .ssrow > .ssi");
+        return {
+          title,
+          rail: rect(rail),
+          plank: rect(plank),
+          ...probe,
+        };
+      });
       const popular =
-        [...document.querySelectorAll(".rail-sec, .sec")].find((el) =>
-          /popular|recently updated|critically acclaimed/i.test(el.querySelector(".st, h2, h3")?.textContent || "")
-        ) || document.querySelector(".rail-sec, .sec .shelf");
-      const rail = popular?.querySelector(".rail, .ssclip, .aclip");
-      const plank = popular?.querySelector(".rail-track > .plank, .plank");
-      out.carouselSection = popular?.querySelector(".st, h2, h3")?.textContent?.trim() || null;
-      out.carouselRail = rect(rail);
-      out.carouselPlank = rect(plank);
+        out.carousels.find((c) => /popular|recently updated|trending|critically/i.test(c.title || "")) ||
+        out.carousels[0];
+      if (popular) {
+        out.carouselSection = popular.title;
+        out.carouselRail = popular.rail;
+        out.carouselPlank = popular.plank;
+        out.firstCover = popular.firstCover;
+        out.lastCover = popular.lastCover;
+        out.clipped = popular.clipped;
+      }
     }
     return out;
   }, id);
@@ -286,6 +342,20 @@ async function main() {
     }
     fs.writeFileSync(path.join(OUT, "widths.json"), JSON.stringify(widths, null, 2) + "\n");
     console.log("wrote widths.json");
+    const clipFails = [];
+    for (const [w, pages] of Object.entries(widths)) {
+      for (const [pid, m] of Object.entries(pages)) {
+        if (m?.clipped === true) clipFails.push(`${w}/${pid}`);
+        if (m?.exploreRow1?.clipped === true) clipFails.push(`${w}/${pid}:exploreRow1`);
+        for (const c of m?.carousels || []) {
+          if (c.clipped === true) clipFails.push(`${w}/${pid}:${c.title || "?"}`);
+        }
+      }
+    }
+    if (clipFails.length) {
+      throw new Error(`Cover clip detected (must be false): ${clipFails.join(", ")}`);
+    }
+
 
     for (const width of [1440, 1920]) {
       for (const palette of ["light", "dark"]) {
@@ -334,8 +404,16 @@ async function main() {
     await ctx.close();
   } finally {
     await browser.close();
-    const auth = path.join(OUT, ".shot-auth.json");
-    if (fs.existsSync(auth)) fs.unlinkSync(auth);
+    for (const name of [".shot-auth.json", "mint-auth.php", "admin.json", "probe-plank.mjs"]) {
+      const p = path.join(OUT, name);
+      if (fs.existsSync(p)) {
+        try {
+          fs.unlinkSync(p);
+        } catch {
+          /* ignore */
+        }
+      }
+    }
   }
 }
 

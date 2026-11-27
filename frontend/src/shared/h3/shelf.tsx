@@ -5,6 +5,7 @@ import { overlayBlurb } from "../../sections/home/roomFormat";
 import { countLine, decode, isRealCover } from "../../sections/home/h3/h3data";
 import { H3_CLOTH_FALLBACK, H3_CLOTH_BLEND } from "../../tokens/readerThemeSwatches";
 import { Arrow } from "./icons";
+import { fitShelfGap } from "./shelfFit";
 import type { CardDTO } from "../../types/card";
 import type { WpHomeBootstrap } from "../../islands/home/bootstrap";
 
@@ -201,12 +202,42 @@ export function ShelfRail({
     };
 
     const syncButtons = () => {
+      // Visible plank width = rail viewport (sticky plank ends match content edges).
+      rail.style.setProperty("--h3-rail-visible", `${Math.max(0, Math.round(rail.clientWidth))}px`);
+
+      // Whole covers only: distribute leftover width into --sg so page 0 ends on a cover edge.
+      const host = rail.querySelector<HTMLElement>(":scope .books, :scope .ggrow, :scope .ssrow, :scope .arow");
+      const list = cards();
+      if (host && list.length) {
+        const hs = getComputedStyle(host);
+        const rs = getComputedStyle(rail);
+        const pinVar = parseFloat(rs.getPropertyValue("--pin")) || 48;
+        const padL = parseFloat(hs.paddingLeft) || parseFloat(rs.paddingLeft) || pinVar;
+        const padR = parseFloat(hs.paddingRight) || parseFloat(rs.paddingRight) || pinVar;
+        const coverW =
+          parseFloat(getComputedStyle(list[0]).width) ||
+          list[0].offsetWidth ||
+          SHELF_COVER_W;
+        const minGap = parseFloat(rs.getPropertyValue("--sg-min")) || 24;
+        const { gap } = fitShelfGap({
+          trackWidth: rail.clientWidth,
+          coverW,
+          padL,
+          padR,
+          minGap,
+        });
+        const gapPx = `${Math.round(gap * 100) / 100}px`;
+        rail.style.setProperty("--sg", gapPx);
+        host.style.setProperty("--sg", gapPx);
+        // Caps sit beside books in the track — keep the same gap.
+        const caps = rail.querySelector<HTMLElement>(":scope .caps");
+        if (caps) caps.style.setProperty("--sg", gapPx);
+      }
+
       const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
       prev.disabled = rail.scrollLeft <= 2;
       next.disabled = rail.scrollLeft >= max - 2;
       prev.hidden = next.hidden = max <= 2;
-      // Visible plank width = rail viewport (sticky plank ends match content edges).
-      rail.style.setProperty("--h3-rail-visible", `${Math.max(0, Math.round(rail.clientWidth))}px`);
     };
 
     const maxScroll = () => Math.max(0, rail.scrollWidth - rail.clientWidth);
@@ -373,6 +404,7 @@ export const SHELF_COVER_W = 144;
 export const SHELF_VARS = {
   ["--cw" as string]: `${SHELF_COVER_W}px`,
   ["--sg" as string]: "30px",
+  ["--sg-min" as string]: "24px",
   /* Clear overlay snavs (36px) so covers never sit under the arrows. */
   ["--pin" as string]: "48px",
 } as CSSProperties;
