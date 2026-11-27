@@ -215,21 +215,29 @@ async function measurePage(page, id) {
       };
     }
     if (pageId === "home" || pageId === "collections") {
+      // Book-cover carousels only (not Author Collections stacks or Story-shelf spines).
       const sections = [...document.querySelectorAll(".rail-sec, .sec, .hw-h3 .shelf")].filter((el) =>
-        el.querySelector(".rail-track > .plank, .rail .books .bk")
+        el.querySelector(".rail .books > .bk, .rail-sec .books > .bk")
       );
-      out.carousels = sections.map((sec) => {
-        const title = sec.querySelector(".st, h2, h3")?.textContent?.trim() || sec.getAttribute("aria-label") || null;
-        const rail = sec.querySelector(".rail, .ssclip, .aclip");
-        const plank = sec.querySelector(".rail-track > .plank, .plank");
-        const probe = coverProbe(rail, ".books > .bk, .ggrow > .gg, .arow > .aset, .ssrow > .ssi");
-        return {
-          title,
-          rail: rect(rail),
-          plank: rect(plank),
-          ...probe,
-        };
-      });
+      const seen = new Set();
+      out.carousels = sections
+        .map((sec) => {
+          const title = sec.querySelector(".st, h2, h3")?.textContent?.trim() || sec.getAttribute("aria-label") || null;
+          const rail = sec.querySelector(".rail");
+          if (!rail || !rail.querySelector(".books > .bk")) return null;
+          const key = `${title || ""}:${Math.round(rail.getBoundingClientRect().top)}`;
+          if (seen.has(key)) return null;
+          seen.add(key);
+          const plank = sec.querySelector(".rail-track > .plank, .plank");
+          const probe = coverProbe(rail, ".books > .bk");
+          return {
+            title,
+            rail: rect(rail),
+            plank: rect(plank),
+            ...probe,
+          };
+        })
+        .filter(Boolean);
       const popular =
         out.carousels.find((c) => /popular|recently updated|trending|critically/i.test(c.title || "")) ||
         out.carousels[0];

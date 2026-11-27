@@ -517,7 +517,7 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .d2 .aclip .aset { pointer-events: auto; flex: none; }
 .hw-h3 .d2 .abooks .ssi { margin: 0; }
 @media (max-width: 767px) {
-  .hw-h3 .d2 .aclip .arow { gap: 28px; }
+  .hw-h3 .d2 .aclip .arow { gap: var(--sg, 28px); }
 }
 /* section headers stay clickable above shelves that reach up for lifted / opened books */
 .hw-h3 .sec > .sh, .hw-h3 section > .sh { position: relative; z-index: 4; }
