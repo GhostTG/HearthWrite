@@ -112,7 +112,18 @@ html.hw-e7-explore .hw-e7-vm {
   background-image: linear-gradient(180deg, var(--h3-b1), var(--h3-b2)) !important;
 }
 
-.hw-e7-w { position: relative; z-index: 1; padding: 0 72px; }
+/* Same content column as Home (.W / --hw-layout-content); no extra pad. */
+.hw-e7-w {
+  position: relative;
+  z-index: 1;
+  width: var(--hw-layout-content, var(--h3-plank-w));
+  max-width: var(--hw-layout-content, var(--h3-plank-w));
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 0;
+  padding-right: 0;
+  box-sizing: border-box;
+}
 
 .hw-e7-head {
   display: grid;
@@ -627,7 +638,6 @@ html[data-hw-palette="sepia"] .hw-e7-scrim { background: rgba(40, 28, 20, 0.38);
 .hw-e7-mf .meta { font: 500 13px/1 var(--h3-ui); color: var(--h3-faint); }
 
 @media (max-width: 1100px) {
-  .hw-e7-w { padding: 0 32px; }
   .hw-e7-head { gap: 24px; }
   .hw-e7-h1 { font-size: 44px; }
   .hw-e7-books, .hw-e7-caps { gap: 18px; padding-left: 12px; padding-right: 12px; }
@@ -661,7 +671,6 @@ html[data-hw-palette="sepia"] .hw-e7-scrim { background: rgba(40, 28, 20, 0.38);
 @media (max-width: 720px) {
   .hw-e7-page { overflow-x: clip; }
   .hw-explore-app .hw-h3.hw-e7-page { padding-bottom: 40px; }
-  .hw-e7-w { padding: 0 16px; }
   .hw-e7-head { grid-template-columns: 1fr; gap: 14px; margin-top: 12px; }
   .hw-e7-h1 { font-size: 40px; }
   .hw-e7-qbar:not(.is-stacked) { height: 56px; padding-left: 14px; }
@@ -678,7 +687,6 @@ html[data-hw-palette="sepia"] .hw-e7-scrim { background: rgba(40, 28, 20, 0.38);
   .hw-e7-mf { padding: 12px 16px; }
   .hw-e7-dlg { max-height: calc(100dvh - 20px); }
 }
-.hw-e7-page.is-phone .hw-e7-w { padding: 0 16px; }
 .hw-e7-page.is-phone .hw-e7-head { grid-template-columns: 1fr; gap: 14px; }
 .hw-e7-page.is-phone .hw-e7-ctl { flex-direction: column; align-items: stretch; }
 .hw-e7-page.is-phone .cov .ov { display: none !important; }

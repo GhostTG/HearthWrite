@@ -3632,7 +3632,7 @@ html.hw-profile-genre-onboard-open {
 ============================================================ */
 
 .hw-profile-shell--v3.hw-profile-shell--hearth {
-  --hw-hearth-width: min(var(--hw-stage-cozy, 1480px), calc(100vw - 2 * var(--hw-stage-pad-sm, 1rem)));
+  --hw-hearth-width: var(--hw-layout-content);
   /*
    * Desktop fold: keep Overview rows 1–2 in the first viewport at all heights.
    * Chrome ≈ nav + identity band + tabs + gaps (not width-driven row mins).

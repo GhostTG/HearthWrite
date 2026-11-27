@@ -1,7 +1,5 @@
 .hw-collections-app {
-  --hw-collections-stage: 1920px;
-  --hw-stage-wide: var(--hw-collections-stage);
-  --hw-stage-usable: min(var(--hw-collections-stage), 100%);
+  --hw-stage-usable: var(--hw-layout-content);
   --hw-collections-section-gap: clamp(0.75rem, 1.1vw, 1.15rem);
   --hw-section-gap: var(--hw-collections-section-gap);
 

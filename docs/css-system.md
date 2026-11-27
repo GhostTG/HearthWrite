@@ -86,7 +86,7 @@ The boot script does not read or write the chapter reader's theme class or `loca
 | **Borders** | `--hw-border`, `--hw-border-strong` | Hairline vs emphasized edge. |
 | **Shadows** | `--hw-shadow-sm/md/lg`, `--hw-shadow-fire` | Elevation + **ember underglow** on key actions. |
 | **Radius** | `--hw-radius-sm` … `--hw-radius-2xl` | Consistent rounding (10–30px). |
-| **Layout** | `--hw-content-width`, `--hw-page-pad`, **`--hw-stage-*`** | Content width + gutters; **desktop stage ladder** for cinematic hubs (see Responsive → Desktop stage). |
+| **Layout** | **`--hw-layout-cap` / `--hw-layout-edge` / `--hw-layout-content`**, `--hw-content-width`, `--hw-page-pad`, **`--hw-stage-*`** | Canonical page content width (= Home H3 plank); stage densities alias `--hw-layout-content` (see Responsive → Desktop stage). |
 
 **Chapter reader** adds **reader-specific variables** on `.hw-chapter-reader`:
 
@@ -236,16 +236,17 @@ UI type is **DM Sans**. Display type is **Cormorant Garamond**, then Lora, then 
 
 Browsers size layouts by **CSS viewport**, not physical monitor inches. Dual-monitor QA should compare similar **window widths** at the same browser zoom and OS display scaling.
 
-Hearthwrite uses a shared **desktop stage ladder** in [`HearthWriteDesignTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteDesignTokens.css) so cinematic hubs share one composition plateau instead of drifting per file:
+Hearthwrite uses one **page content width** shared by every hub (Home optic) in [`HearthWriteDesignTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteDesignTokens.css) and mirrored in [`frontend/src/tokens/layout.css`](../frontend/src/tokens/layout.css):
 
 | Token | Default | Use |
 |-------|---------|-----|
-| `--hw-stage-max` | `1920px` | Full cinematic plateau (e.g. Communities commons) |
-| `--hw-stage-wide` | `1680px` | Discovery shells (Explore, legacy community stage) |
-| `--hw-stage-content` | `1600px` | Primary hub columns (Home, Rankings, Library, Quest Board) |
-| `--hw-stage-cozy` | `1480px` | Denser product / profile hearth |
-| `--hw-stage-rail` | `1280px` | Narrower editorial rails (Collections hero) |
-| `--hw-stage-pad` / `--hw-stage-pad-sm` | fluid `clamp` | Shared horizontal gutters that grow with viewport |
+| `--hw-layout-cap` | `1440px` | Outer hero/shell cap (same as Home H3 `--h3-hero-cap`) |
+| `--hw-layout-edge` | `72px` (40 ≤1180, 16 ≤767) | Horizontal gutter outside the content column |
+| `--hw-layout-content` | `calc(min(100vw, cap) − 2×edge)` | **Canonical page content width** — **1296px** at ≥1440 |
+| `--hw-content-width` / `--hw-page-pad` | aliases of layout content / edge | Legacy names kept for PHP shells |
+| `--hw-stage-wide` / `--content` / `--cozy` / `--rail` | `var(--hw-layout-content)` | Stage densities all resolve to the Home plank |
+| `--hw-stage-max` | `1920px` | Rare full-bleed plateau (e.g. Communities commons ad-aware cap math) |
+| `--hw-stage-pad` / `--hw-stage-pad-sm` | fluid `clamp` | Optional inner pad when a surface needs it (most hubs use edge-baked content) |
 | `--hw-ad-rail` | `200px` | Reserved side flank for ads when viewport ≥ ~1680px |
 | `--hw-bp-sm` … `--hw-bp-xxl` | `720` / `900` / `1180` / `1440` / `1680` | Breakpoint reference tokens (docs + JS); `@media` uses the same px literals |
 | `--hw-section-gap` | fluid `clamp` | Vertical rhythm between homepage / hub sections |
@@ -255,7 +256,7 @@ Hearthwrite uses a shared **desktop stage ladder** in [`HearthWriteDesignTokens.
 | `--hw-card-aspect` | `2 / 3` | Cover aspect ratio |
 | `--hw-measure` / `--hw-measure-wide` | `42ch` / `56ch` | Cap text-heavy columns on ultrawide |
 
-**Behavior:** From ~1280→1920, pad and usable width grow via `clamp` / `min(…stage…, 100%)`. Past a surface’s stage tier, the **column stops growing** and side gutters absorb ultrawide space—same directed composition, not stretched cards.
+**Behavior:** H3 shelves (`.W`, Explore `.hw-e7-w`) and Stage hubs share `--hw-layout-content`. Past the 1440 cap the **column stops at 1296** and side gutters absorb ultrawide space—same directed composition as Home, not stretched cards. Do **not** remount per-page `*-stage: 2360px` overrides.
 
 **Discovery grids:** Prefer `repeat(auto-fill, minmax(min(100%, var(--hw-card-min)), 1fr))` so column count grows with viewport while cards keep an intentional minimum width. Do **not** hard-code `repeat(6)` / `repeat(4)` ladders for story discovery. Horizontal rails (`Rail`) keep `--hw-card-rail-min` + scroll-snap.
 

@@ -2,20 +2,7 @@
    Feature = cover | text grid (never stacked/overlapping).
    Rail covers stay kit-sized; wider viewports show MORE covers, not smaller ones. */
 
-/* Collections-only: let the plank grow past 1440 so kit-size rails can add covers. */
-@media (min-width: 1600px) {
-  html.hw-h3-home body.hw-collections-react-shell .hw-h3,
-  body.hw-collections-page .hw-h3 {
-    --h3-hero-cap: 1600px;
-  }
-}
-
-@media (min-width: 1920px) {
-  html.hw-h3-home body.hw-collections-react-shell .hw-h3,
-  body.hw-collections-page .hw-h3 {
-    --h3-hero-cap: 1760px;
-  }
-}
+/* Plank width is sitewide --hw-layout-content (Home optic); no Collections-only cap bumps. */
 
 @media (min-width: 1101px) {
   .hw-h3 .spot8a .gpanel {

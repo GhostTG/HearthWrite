@@ -10,7 +10,7 @@
   --cs-parchment: var(--hw-fe-text, #211b16);
   --cs-muted: var(--hw-fe-text-soft, var(--hw-ad-muted, #5c564e));
   color: var(--cs-text);
-  max-width: 1180px;
+  max-width: var(--hw-layout-content);
   margin: 0 auto;
   padding: 0.25rem 0 2.5rem;
 }

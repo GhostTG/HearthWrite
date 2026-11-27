@@ -37,7 +37,7 @@
 
 /* Legacy explore only — commons/v3 unlock full cinematic width below */
 .hw-communities-hub.hw-communities-explore:not(.hw-communities-explore--v3):not(.hw-communities-explore--commons) {
-  max-width: min(1120px, 100%) !important;
+  max-width: min(var(--hw-layout-content), 100%) !important;
   width: 100%;
   margin-left: auto;
   margin-right: auto;
@@ -1691,9 +1691,9 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 .hw-communities-hub.hw-communities-explore--v3 .hw-cex__stage {
   position: relative;
   z-index: 3;
-  max-width: min(var(--hw-stage-wide, 1680px), 100%);
+  max-width: min(var(--hw-layout-content), 100%);
   margin: 2rem auto 0;
-  padding: 0 var(--hw-stage-pad, clamp(1.5rem, 4vw, 3rem)) 2rem;
+  padding: 0 0 2rem;
 }
 
 .hw-cex__joined--rings {
@@ -2477,9 +2477,9 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 .hw-community--space .hw-community__body {
   position: relative;
   z-index: 3;
-  max-width: min(1180px, 100%);
+  max-width: min(var(--hw-layout-content), 100%);
   margin: -3.25rem auto 0;
-  padding: 0 clamp(1rem, 3vw, 1.35rem) 1.25rem;
+  padding: 0 0 1.25rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(240px, 288px);
   gap: 1.15rem 1.5rem;
@@ -4068,10 +4068,10 @@ body.hw-community-story-space .entry-content {
   background: transparent !important;
   color: var(--hw-story-ink) !important;
   padding: 0 0 3.25rem;
-  max-width: min(1180px, 100%);
+  max-width: min(var(--hw-layout-content), 100%);
   margin: 0 auto;
-  padding-left: clamp(1rem, 3vw, 1.5rem);
-  padding-right: clamp(1rem, 3vw, 1.5rem);
+  padding-left: 0;
+  padding-right: 0;
 }
 
 /* Editorial hero (replaces dark full-bleed cinema banner) */

@@ -1,7 +1,5 @@
 .hw-explore-app {
-  --hw-explore-stage: 2360px;
-  --hw-stage-wide: var(--hw-explore-stage);
-  --hw-stage-usable: min(var(--hw-explore-stage), 100%);
+  --hw-stage-usable: var(--hw-layout-content);
   --hw-explore-section-gap: clamp(1.35rem, 2vw, 2.25rem);
   --hw-section-gap: var(--hw-explore-section-gap);
   position: relative;
@@ -14,7 +12,7 @@
   margin-inline: auto;
   padding:
     calc(var(--hw-global-nav-h, 4.5rem) + var(--hw-space-sm))
-    var(--hw-stage-pad-sm)
+    0
     var(--hw-space-3xl);
   background: transparent;
   color: var(--hw-text);

@@ -113,7 +113,7 @@ body.hw-profile-page article.page > header.entry-header {
   --hw-pf-text-rgb: var(--hw-fe-text-rgb, 33, 27, 22);
   color: var(--hw-pf-ink);
   font-family: var(--hw-pf-ui);
-  max-width: min(var(--hw-stage-cozy, 1480px), 100%);
+  max-width: min(var(--hw-layout-content), 100%);
   margin: 0 auto;
   padding: clamp(1.15rem, 2.8vw, 2.15rem) var(--hw-stage-pad, clamp(1rem, 3.5vw, 3.5rem)) 3.25rem;
   background: transparent;
