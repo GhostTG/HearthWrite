@@ -513,7 +513,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
                     const rank = item.rank > 0 && item.rank <= 10 ? item.rank : 0;
                     return (
                       <div key={item.id} className="hw-e7-cap">
-                        <div className="t">
+                        <div className="t" title={title}>
                           {rank ? <span className="rank">{rank}</span> : null}
                           {title}
                         </div>

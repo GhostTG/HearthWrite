@@ -304,25 +304,38 @@ html[data-theme="sepia"] .wnav--c .wnav-q {
 }
 .wnav--c .wnav-q input {
   all: unset;
+  display: block;
   width: 100%;
+  min-width: 0;
   font: 500 13px/1 var(--hw-rp-ui, var(--ui));
   color: var(--hw-rp-text, var(--text));
   caret-color: var(--hw-rp-accent, var(--accent));
-  outline: none;
-  box-shadow: none;
+  /* Kill UA / Kadence / WP focus chrome on the inner field (box-inside-pill). */
+  outline: 0 !important;
+  outline-offset: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  -webkit-appearance: none;
+  appearance: none;
 }
 .wnav--c .wnav-q input:focus,
-.wnav--c .wnav-q input:focus-visible {
-  outline: none;
-  box-shadow: none;
+.wnav--c .wnav-q input:focus-visible,
+.wnav--c .wnav-q input:focus-within {
+  outline: 0 !important;
+  outline-offset: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
 }
+/* Focus cue lives on the pill only — soft accent ring, no inner rectangle. */
 .wnav--c .wnav-q:focus-within {
   outline: none;
   box-shadow:
     inset 0 2px 3px rgba(0,0,0,.38),
     inset 0 -1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 28%, transparent),
     0 1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 35%, transparent),
-    0 0 0 2px color-mix(in srgb, var(--hw-rp-accent, var(--hw-accent, var(--accent))) 42%, transparent);
+    0 0 0 1.5px color-mix(in srgb, var(--hw-rp-accent, var(--hw-accent, var(--accent))) 38%, transparent);
 }
 .wnav--c .wnav-q input::placeholder {
   color: var(--hw-rp-muted, var(--muted));
@@ -574,5 +587,23 @@ html[data-theme="light"] .wnav--c .wnav-q {
     inset 0 2px 3px rgba(60,40,25,.18),
     inset 0 -1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 55%, transparent),
     0 1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 40%, transparent);
+}
+html[data-hw-palette="light"] .wnav--c .wnav-q:focus-within,
+html[data-theme="light"] .wnav--c .wnav-q:focus-within,
+html[data-hw-palette="sepia"] .wnav--c .wnav-q:focus-within,
+html[data-theme="sepia"] .wnav--c .wnav-q:focus-within {
+  box-shadow:
+    inset 0 2px 3px rgba(60,40,25,.18),
+    inset 0 -1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 55%, transparent),
+    0 1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 40%, transparent),
+    0 0 0 1.5px color-mix(in srgb, var(--hw-rp-accent, var(--hw-accent, var(--accent))) 40%, transparent);
+}
+html[data-hw-palette="light"] .wnav--c .wnav-q input:focus,
+html[data-theme="light"] .wnav--c .wnav-q input:focus,
+html[data-hw-palette="light"] .wnav--c .wnav-q input:focus-visible,
+html[data-theme="light"] .wnav--c .wnav-q input:focus-visible {
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
 }
 

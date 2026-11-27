@@ -117,13 +117,18 @@ function Trending({ items, prompt }: { items: CardDTO[]; prompt?: PromptDTO }) {
         <h2 className="st">Trending</h2>
         <Lnk href={exploreUrl()} />
       </div>
-      {/*
-        Prompt sits under the rail (not in shelf-band aside) so Trending uses the
-        same full-width fitShelfGap as Recently updated — side-by-side stole ~300px
-        and inflated --sg past the shared kit spacing.
-      */}
-      <div className="shelf" style={SHELF_VARS}>
-        <ShelfRail label="Trending stories">
+      <div className={`shelf${hasPrompt ? " shelf--prompt" : ""}`} style={SHELF_VARS}>
+        <ShelfRail
+          label="Trending stories"
+          aside={
+            hasPrompt ? (
+              <div className="prompt-stack">
+                <PromptCard prompt={prompt} />
+                <Plank l={1} lx="70%" />
+              </div>
+            ) : null
+          }
+        >
           <div className="rail-track">
             <div className="books">
               {items.map((s) => (
@@ -135,11 +140,6 @@ function Trending({ items, prompt }: { items: CardDTO[]; prompt?: PromptDTO }) {
           </div>
         </ShelfRail>
       </div>
-      {hasPrompt ? (
-        <div className="prompt-under">
-          <PromptCard prompt={prompt} />
-        </div>
-      ) : null}
     </section>
   );
 }

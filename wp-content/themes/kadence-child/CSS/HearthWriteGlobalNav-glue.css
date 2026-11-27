@@ -2,6 +2,16 @@
 :root {
   --hw-global-nav-h: 64px;
 }
+/* Belt-and-suspenders: kill global/Kadence input focus chrome inside the search pill. */
+body.hw-global-nav-active .wnav--c .wnav-q input,
+body.hw-global-nav-active .wnav--c .wnav-q input:focus,
+body.hw-global-nav-active .wnav--c .wnav-q input:focus-visible {
+  outline: 0 !important;
+  outline-offset: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
 body.hw-global-nav-active #masthead,
 body.hw-global-nav-active .mobile-header,
 body.hw-global-nav-active #mobile-header,
