@@ -212,10 +212,10 @@ async function assertExploreCanvasContinuous(page, theme, width) {
     };
   });
 
-  // Hide chrome + shelves + phone toolbars so centre pixel is page canvas.
+  // Hide shelves/toolbars and mute legal body::before noise so samples are the solid canvas.
   await page.addStyleTag({
     content:
-      "#wpadminbar,.hw-e7-ctl,.hw-e7-tools,.hw-e7-sel,.hw-e7-head,.hw-e7-qbar,.hw-e7-lanes,.hw-e7-meta,.hw-e7-grid,.hw-e7-shelf,.hw-e7-books,.hw-e7-promos,.hw-e7-pager,.hw-h3-themes,.hw-e7-themes,.hw-phone-tabbar,.hw-site-header,.hw-global-nav,.bk,.plank,.cap,select,input,button,label{visibility:hidden!important}",
+      "body::before,html::before{opacity:0!important;background:none!important}.hw-e7-ctl,.hw-e7-tools,.hw-e7-sel,.hw-e7-grid,.hw-e7-shelf,.hw-e7-books,.hw-e7-promos,.hw-e7-pager,.bk,.plank,.cap,select,input,label{visibility:hidden!important}",
   });
   await page.waitForTimeout(100);
 
@@ -235,15 +235,15 @@ async function assertExploreCanvasContinuous(page, theme, width) {
   expect(meta.padR).toBe("0px");
   expect(meta.grain, "page grain band must be removed").toBe(false);
 
-  // Allow 1-level dither from body::before texture; not a 5+ RGB inset band.
+  // Solid canvas: gutter == centre (body::before muted above). Inset bands were 15–18 ΔRGB.
   expect(
     rgbDist(gutter, center),
     `pixel gutter vs centre @${width} ${theme}: ${JSON.stringify({ gutter, center })}`,
-  ).toBeLessThanOrEqual(3);
+  ).toBeLessThanOrEqual(2);
   expect(
     rgbDist(gutterTop, belowHeader),
     `pixel below-header gutter vs centre @${width} ${theme}: ${JSON.stringify({ gutterTop, belowHeader })}`,
-  ).toBeLessThanOrEqual(3);
+  ).toBeLessThanOrEqual(2);
 
   // Dark / ember: nav + inactive chips must not be near-black on dark canvas.
   if (theme === "dark" || theme === "ember") {
