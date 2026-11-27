@@ -82,11 +82,28 @@ if (!function_exists('hw_explore_card_dto_from_data')) {
         $recommend = $sid > 0
             ? max(0, min(100, (float) get_post_meta($sid, 'recommend_percent', true)))
             : 0.0;
-        return [
+        // Match Home H3: no real upload → empty cover so client paints typeset cloth (not grey placeholder).
+        $has_cover = $sid > 0 && (
+            function_exists('hw_spine_cover_attachment')
+                ? hw_spine_cover_attachment($sid) > 0
+                : has_post_thumbnail($sid)
+        );
+        $cover = $has_cover ? (string) ($card_data['cover'] ?? '') : '';
+        $cloth = null;
+        if (!$has_cover && $sid > 0 && function_exists('hw_home_h3_cloth')) {
+            $slug = (string) get_post_field('post_name', $sid);
+            if ($slug !== '') {
+                $pair = hw_home_h3_cloth($slug);
+                if (is_array($pair) && count($pair) >= 2) {
+                    $cloth = [(string) $pair[0], (string) $pair[1]];
+                }
+            }
+        }
+        $dto = [
             'id' => $sid,
             'title' => (string) ($card_data['title'] ?? ''),
             'url' => (string) ($card_data['url'] ?? ''),
-            'cover' => (string) ($card_data['cover'] ?? ''),
+            'cover' => $cover,
             'author' => (string) ($card_data['author'] ?? ''),
             'genre' => (string) ($card_data['genre'] ?? ''),
             'rating' => (float) ($card_data['rating'] ?? 0),
@@ -97,6 +114,10 @@ if (!function_exists('hw_explore_card_dto_from_data')) {
             'tags' => $tags,
             'recommend_percent' => $recommend,
         ];
+        if (is_array($cloth)) {
+            $dto['cloth'] = $cloth;
+        }
+        return $dto;
     }
 }
 

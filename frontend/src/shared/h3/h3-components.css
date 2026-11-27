@@ -419,7 +419,13 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
   .hw-h3-themes button b { width: 10px; height: 10px; }
 }
 @media (max-width: 720px) {
-  .hw-site-header.hw-global-nav .hw-h3-themes-host { display: none; }
+  /* Phone header: never park theme dots next to the wordmark (any shell class combo). */
+  .hw-h3-themes-host,
+  .hw-site-header .hw-h3-themes-host,
+  .hw-global-nav .hw-h3-themes-host,
+  .hw-site-header.hw-global-nav .hw-h3-themes-host {
+    display: none !important;
+  }
 }
 .hw-h3 .srow .sw.hid { display: none; }
 @media (max-width: 767px) {
