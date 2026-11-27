@@ -24,7 +24,7 @@ The shell renders global nav only; Kadence entry titles are suppressed. Collecti
 | Explore sorts | Rails such as Most Readers / Most Views call `hw_collections_h3_ids_explore_sort()` → `hw_explore_query_stories()` + `hw_rankings_board_filter_ids()` |
 | Genre spotlight | `hw_collections_react_build_genre_spotlight()` in `HearthWriteCollectionsReact.php` |
 
-**Probe / local test exclusion** (no DB deletes): hydrated cards skip stories when `hw_home_o3_skip_story()` is true — delegates to `hw_home_r14_is_probe_story()` (title contains “probe”, etc.) and titles matching `/[LOCAL TEST]|delete me/i`. Genre spotlight story lists also pass through `hw_home_r14_filter_cards()` when that helper exists. Trending uses `hw_collections_h3_hydrate_trending()` to backfill from Explore trending sort when snapshot rows are skipped.
+**Probe / local test exclusion** (no DB deletes): hydrated cards skip via `hw_collections_h3_skip_card()` — uses `hw_home_o3_skip_story()` / `hw_home_r14_is_probe_story()` when those helpers are loaded, plus a self-contained title match for `/[LOCAL TEST]|delete me|probe/i`. Genre spotlight story lists also pass through `hw_home_r14_filter_cards()` when that helper exists. Trending uses `hw_collections_h3_hydrate_trending()` to backfill from Explore trending sort when snapshot rows are skipped.
 
 ## H3 9c sections (frontend)
 
