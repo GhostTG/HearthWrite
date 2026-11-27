@@ -133,7 +133,7 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
           <div className="rail-track">
             <div className="books">
               {stories.map((s) => (
-                <Book key={s.id} card={s} w={SHELF_COVER_W} />
+                <Book key={s.id} card={{ ...s, cloth: undefined }} w={SHELF_COVER_W} />
               ))}
             </div>
             <Plank l={1} lx="30%" />
@@ -148,20 +148,26 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
 function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
   if (!segments.length) return null;
   const colCount = Math.max(4, segments.length);
+  const visible = segments
+    .map((seg) => {
+      const s = ((seg.stories ?? []) as RichCard[]).find(collectionsStoryVisible) ?? null;
+      return s ? { seg, s } : null;
+    })
+    .filter((row): row is { seg: CollectionsH3Section; s: RichCard } => row !== null);
+  if (!visible.length) return null;
   return (
     <section className="block leaders" aria-label={segments.map((s) => s.title).join(", ")}>
       <div className="lgrid" style={{ ["--segs" as string]: colCount }}>
-        {segments.map((seg) => {
-          const s = ((seg.stories ?? []) as RichCard[]).find(collectionsStoryVisible) ?? null;
-          if (!s) return null;
+        {visible.map(({ seg, s }) => {
           const stat = leaderStat(s);
+          const kitCard = { ...s, cloth: undefined };
           return (
             <div className="lseg n1" role="group" aria-label={seg.title} key={seg.id}>
               <Sh3 title={seg.title}>{seg.href ? <Lnk href={seg.href} /> : null}</Sh3>
               <div className="lstage">
                 <div className="lwrap">
                   <div className="books">
-                    <Book card={s} w={112} />
+                    <Book card={kitCard} w={112} />
                   </div>
                   <div className="lcopy">
                     <div className="lrow">
@@ -179,12 +185,13 @@ function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
                     </div>
                   </div>
                 </div>
-                <Plank l={1} lx="24%" />
               </div>
             </div>
           );
         })}
       </div>
+      {/* One shared kit plank under the whole row (same asset as Critically Acclaimed). */}
+      <Plank l={1} lx="30%" />
     </section>
   );
 }
@@ -341,7 +348,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
           <div className="gfeat">
             <div className="gstage">
               <div className="books">
-                <Book card={feat} w={172} lead />
+                <Book card={{ ...feat, cloth: undefined }} w={172} lead />
               </div>
               <div className="gcopy-wrap">
                 <div className="gcopy">
@@ -371,7 +378,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
                 </div>
               </div>
             </div>
-            <Plank l={1} lx="22%" />
+            <Plank l={1} lx="30%" />
           </div>
           {railStories.length ? (
             <div
@@ -394,7 +401,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
                   <div className="rail-track">
                     <div className="books">
                       {railStories.map((s) => (
-                        <Book key={s.id} card={s} w={110} />
+                        <Book key={s.id} card={{ ...s, cloth: undefined }} w={110} />
                       ))}
                     </div>
                     <Plank l={1} lx="30%" />

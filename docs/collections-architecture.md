@@ -32,7 +32,7 @@ The shell renders global nav only; Kadence entry titles are suppressed. Collecti
 |---------|-------------------|------|
 | Trending | `CollectionsTrending` (`.hw-coll-trending`) — equal 50/50 halves: #1 lead (280px 2:3 cover, title/author/synopsis/genre/stats, Start reading + Follow) + ranks 2–8 list (32×48 thumbs); shared rank numerals | `h3.trending` (up to `HW_COLLECTIONS_H3_TRENDING_MAX` = **8**), `h3.trending_href` |
 | Shelf rails | `RailSection` + `ShelfRail` | `h3.sections[]` where `type === 'rail'` |
-| Stat leaders | `LeadersRow` | `sections[]` where `type === 'leaders'` — exactly **four** single-card segments built by `hw_collections_h3_build_leaders_row()` (primary: Highest Rated, Most Recommended, Most Followed, Most Boosted; real-data fallbacks when a primary sort has no eligible story after probe skips) |
+| Stat leaders | `LeadersRow` | `sections[]` where `type === 'leaders'` — exactly **four** single-card segments built by `hw_collections_h3_build_leaders_row()` (primary: Highest Rated, Most Recommended, Most Followed, Most Boosted; real-data fallbacks when a primary sort has no eligible story after probe skips). One shared kit `Plank` under the whole row; no-image covers use `H3_CLOTH_FALLBACK` (not Home hash cloth). |
 | Genre spotlight | `GenreSpotlightH3` | `h3.genre_spotlight` |
 
 Rails require at least `HW_COLLECTIONS_H3_RAIL_MIN` (4) real stories. The stat leaders row is inserted after **Critically Acclaimed** (or before Hidden Gems if that rail is empty).

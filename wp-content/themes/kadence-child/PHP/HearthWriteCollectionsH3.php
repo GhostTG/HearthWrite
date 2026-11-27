@@ -64,10 +64,9 @@ function hw_collections_h3_enrich_card(int $story_id): ?array {
         $card['chapters'] = 0;
     }
     $card['words'] = function_exists('hw_home_h3_story_words') ? hw_home_h3_story_words($story_id) : 0;
-    $slug = (string) get_post_field('post_name', $story_id);
-    if ($slug !== '' && function_exists('hw_home_h3_cloth')) {
-        $card['cloth'] = hw_home_h3_cloth($slug);
-    }
+    // Collections uses the shared kit gilt cloth fallback in React (H3_CLOTH_FALLBACK),
+    // not the Home hash palette — omit cloth so covers stay on the kit asset.
+    unset($card['cloth']);
     $card['recommend_percent'] = max(0, (float) get_post_meta($story_id, 'recommend_percent', true));
     $card['follow_count'] = function_exists('hw_story_public_follow_count')
         ? max(0, (int) hw_story_public_follow_count($story_id))

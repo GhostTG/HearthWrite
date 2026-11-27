@@ -4,6 +4,7 @@ import type { CardDTO } from "../../../types/card";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { decode, isRealCover } from "../../home/h3/h3data";
 import { Book, Lnk, Sh } from "../../../shared/h3/shelf";
+import { H3_CLOTH_BLEND, H3_CLOTH_FALLBACK } from "../../../tokens/readerThemeSwatches";
 import { overlayBlurb } from "../../home/roomFormat";
 
 type RichCard = CardDTO & {
@@ -59,13 +60,22 @@ function FollowIcon({ card }: { card: CardDTO }) {
 
 function Thumb({ card }: { card: RichCard }) {
   const title = decode(card.title);
+  const [bg, fg] = H3_CLOTH_FALLBACK;
   return (
     <div className="bk">
       <a className="cov" href={card.url} tabIndex={-1} aria-hidden="true" aria-label={title}>
         {isRealCover(card.cover) ? (
           <img src={card.cover} alt="" loading="lazy" decoding="async" />
         ) : (
-          <span className="ccov tiny">{title}</span>
+          <span
+            className="ccov tiny"
+            style={{
+              background: `radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,${H3_CLOTH_BLEND} 8%),${bg})`,
+              color: fg,
+            }}
+          >
+            {title}
+          </span>
         )}
       </a>
     </div>
@@ -130,7 +140,7 @@ export function CollectionsTrending({ items, href }: { items: RichCard[]; href: 
               1
             </span>
             <div className="hw-coll-trending__cov" ref={covRef}>
-              <Book card={lead} w={LEAD_COVER_W} lead />
+              <Book card={{ ...lead, cloth: undefined }} w={LEAD_COVER_W} lead />
             </div>
             <div className="hw-coll-trending__copy">
               <div className="hw-coll-trending__head">
