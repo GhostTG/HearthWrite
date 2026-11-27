@@ -644,8 +644,7 @@
   margin-top: auto;
 }
 
-/* JS syncs width/margin to Critically Acclaimed visible plank (rail clip). */
-.hw-h3 .leaders-track{width:100%;max-width:100%;margin-inline:0;box-sizing:border-box}
+.hw-h3 .leaders-track{width:100%;max-width:100%;margin-inline:0;box-sizing:border-box} /* JS → visible Crit plank */
 .hw-h3 .leaders-track > .plank{width:100%;margin-top:0}
 .hw-h3 .lwrap {
   position: relative;
