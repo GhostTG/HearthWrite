@@ -85,7 +85,7 @@ test.describe("Collections kit plank", () => {
 
     // Kit gilt cloth fallback: brown radial + cream text (no near-black / hash dyes).
     for (const c of report.covers) {
-      expect(c.bg, `cover "${c.text}"`).toMatch(/4a3428|#4a3428|rgb\(74,\s*52,\s*40\)/i);
+      expect(c.bg, `cover "${c.text}"`).toMatch(/4a3428|rgb\(\s*74,\s*52,\s*40\s*\)/i);
     }
   });
 });
