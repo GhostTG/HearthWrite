@@ -146,8 +146,6 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
 }
 
 function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
-  if (!segments.length) return null;
-  const colCount = Math.max(4, segments.length);
   const visible = segments
     .map((seg) => {
       const s = ((seg.stories ?? []) as RichCard[]).find(collectionsStoryVisible) ?? null;
@@ -155,43 +153,124 @@ function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
     })
     .filter((row): row is { seg: CollectionsH3Section; s: RichCard } => row !== null);
   if (!visible.length) return null;
+  return <LeadersRowInner segments={segments} visible={visible} />;
+}
+
+/**
+ * Visible Critically Acclaimed plank (painted shelf inside the rail clip).
+ * `.rail-track > .plank` is max-content-wide; getBoundingClientRect on it alone
+ * returns the unclipped track and must not drive leaders width.
+ */
+function visibleCritPlankBounds(): { left: number; right: number; width: number; rail: HTMLElement; band: HTMLElement | null } | null {
+  const crit =
+    [...document.querySelectorAll<HTMLElement>(".rail-sec")].find((el) =>
+      /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
+    ) || document.querySelector<HTMLElement>(".rail-sec");
+  const plank = crit?.querySelector<HTMLElement>(".rail-track > .plank");
+  const rail = plank?.closest<HTMLElement>(".rail, .ssclip, .aclip") ?? null;
+  if (!plank || !rail) return null;
+  const pr = plank.getBoundingClientRect();
+  const rr = rail.getBoundingClientRect();
+  const left = Math.max(pr.left, rr.left);
+  const right = Math.min(pr.right, rr.right);
+  return {
+    left,
+    right,
+    width: Math.max(0, right - left),
+    rail,
+    band: rail.closest<HTMLElement>(".shelf-band"),
+  };
+}
+
+/** Match Critically Acclaimed’s visible plank edges (snavs `hidden` widen the rail). */
+function LeadersRowInner({
+  segments,
+  visible,
+}: {
+  segments: CollectionsH3Section[];
+  visible: { seg: CollectionsH3Section; s: RichCard }[];
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const colCount = Math.max(4, segments.length);
+
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const sync = () => {
+      const kit = visibleCritPlankBounds();
+      const parent = track.parentElement;
+      if (!kit || !parent || kit.width < 8) {
+        track.style.width = "";
+        track.style.marginLeft = "";
+        track.style.marginRight = "";
+        return;
+      }
+      const pr = parent.getBoundingClientRect();
+      // Cap to parent so a bad measure can never reintroduce a horizontal strip.
+      const width = Math.min(kit.width, Math.max(0, pr.width));
+      track.style.width = `${width}px`;
+      track.style.marginLeft = `${Math.max(0, kit.left - pr.left)}px`;
+      track.style.marginRight = "auto";
+    };
+
+    sync();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(sync) : null;
+    const kit = visibleCritPlankBounds();
+    if (kit?.rail) ro?.observe(kit.rail);
+    if (kit?.band) ro?.observe(kit.band);
+    ro?.observe(track);
+    window.addEventListener("resize", sync);
+    const mo =
+      typeof MutationObserver === "function"
+        ? new MutationObserver(sync)
+        : null;
+    kit?.band?.querySelectorAll(".snav").forEach((el) => mo?.observe(el, { attributes: true, attributeFilter: ["hidden"] }));
+    return () => {
+      ro?.disconnect();
+      mo?.disconnect();
+      window.removeEventListener("resize", sync);
+    };
+  }, []);
+
   return (
     <section className="block leaders" aria-label={segments.map((s) => s.title).join(", ")}>
-      <div className="lgrid" style={{ ["--segs" as string]: colCount }}>
-        {visible.map(({ seg, s }) => {
-          const stat = leaderStat(s);
-          const kitCard = { ...s, cloth: undefined };
-          return (
-            <div className="lseg n1" role="group" aria-label={seg.title} key={seg.id}>
-              <Sh3 title={seg.title}>{seg.href ? <Lnk href={seg.href} /> : null}</Sh3>
-              <div className="lstage">
-                <div className="lwrap">
-                  <div className="books">
-                    <Book card={kitCard} w={112} />
-                  </div>
-                  <div className="lcopy">
-                    <div className="lrow">
-                      {stat ? (
-                        <div className="lv">
-                          <b>{stat.v}</b>
-                          <span>{stat.l}</span>
+      <div className="leaders-track" ref={trackRef}>
+        <div className="lgrid" style={{ ["--segs" as string]: colCount }}>
+          {visible.map(({ seg, s }) => {
+            const stat = leaderStat(s);
+            const kitCard = { ...s, cloth: undefined };
+            return (
+              <div className="lseg n1" role="group" aria-label={seg.title} key={seg.id}>
+                <Sh3 title={seg.title}>{seg.href ? <Lnk href={seg.href} /> : null}</Sh3>
+                <div className="lstage">
+                  <div className="lwrap">
+                    <div className="books">
+                      <Book card={kitCard} w={112} />
+                    </div>
+                    <div className="lcopy">
+                      <div className="lrow">
+                        {stat ? (
+                          <div className="lv">
+                            <b>{stat.v}</b>
+                            <span>{stat.l}</span>
+                          </div>
+                        ) : null}
+                        <div className="t">
+                          <a href={s.url}>{decode(s.title)}</a>
                         </div>
-                      ) : null}
-                      <div className="t">
-                        <a href={s.url}>{decode(s.title)}</a>
+                        {s.author ? <div className="a">{decode(s.author)}</div> : null}
+                        <FollowText card={s} />
                       </div>
-                      {s.author ? <div className="a">{decode(s.author)}</div> : null}
-                      <FollowText card={s} />
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+        <Plank l={1} lx="30%" />
       </div>
-      {/* One shared kit plank under the whole row (same asset as Critically Acclaimed). */}
-      <Plank l={1} lx="30%" />
     </section>
   );
 }
@@ -348,7 +427,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
           <div className="gfeat">
             <div className="gstage">
               <div className="books">
-                <Book card={{ ...feat, cloth: undefined }} w={172} lead />
+                <Book card={{ ...feat, cloth: undefined }} w={172} lead overlay={false} />
               </div>
               <div className="gcopy-wrap">
                 <div className="gcopy">

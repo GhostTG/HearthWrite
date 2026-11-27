@@ -12,7 +12,7 @@ test.describe("Collections kit plank", () => {
   test("all planks match kit background and height", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(COLLECTIONS, { waitUntil: "domcontentloaded", timeout: 120_000 });
-    await page.waitForSelector(".rail-sec .plank, .leaders > .plank", { timeout: 60_000 });
+    await page.waitForSelector(".rail-sec .plank, .leaders-track > .plank", { timeout: 60_000 });
     await page.evaluate(() => {
       document.documentElement.setAttribute("data-hw-palette", "dark");
       document.documentElement.setAttribute("data-hw-scheme", "dark");
@@ -88,4 +88,56 @@ test.describe("Collections kit plank", () => {
       expect(c.bg, `cover "${c.text}"`).toMatch(/4a3428|rgb\(\s*74,\s*52,\s*40\s*\)/i);
     }
   });
+
+  for (const width of [1920, 1600, 1440, 1366, 390]) {
+    test(`leaders plank edges match Critically Acclaimed at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
+      await page.goto(COLLECTIONS, { waitUntil: "domcontentloaded", timeout: 120_000 });
+      await page.waitForSelector(".rail-sec .rail-track > .plank, .leaders-track > .plank", { timeout: 60_000 });
+      await page.waitForTimeout(350);
+
+      const edges = await page.evaluate(() => {
+        const crit =
+          [...document.querySelectorAll(".rail-sec")].find((el) =>
+            /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
+          ) || document.querySelector(".rail-sec");
+        const kit = crit?.querySelector(".rail-track > .plank");
+        const rail = kit?.closest(".rail, .ssclip, .aclip");
+        const leaders = document.querySelector(".leaders-track > .plank");
+        const snavs = crit ? [...crit.querySelectorAll(".snav")] : [];
+        if (!kit || !rail || !leaders) return { error: "missing plank" };
+        // Painted Critically Acclaimed shelf = plank ∩ rail clip (not max-content track).
+        const pr = kit.getBoundingClientRect();
+        const rr = rail.getBoundingClientRect();
+        const kitL = Math.max(pr.left, rr.left);
+        const kitR = Math.min(pr.right, rr.right);
+        const lr = leaders.getBoundingClientRect();
+        const segs = [...document.querySelectorAll(".leaders .lseg")].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, right: r.right, label: el.getAttribute("aria-label") || "" };
+        });
+        return {
+          viewport: window.innerWidth,
+          kitL,
+          kitR,
+          leadL: lr.left,
+          leadR: lr.right,
+          snavsHidden: snavs.every((el) => el.hidden),
+          segs,
+        };
+      });
+
+      expect(edges.error, edges.error || "").toBeUndefined();
+      expect(edges.kitR, `kit right within viewport @${width}`).toBeLessThanOrEqual(edges.viewport + 1);
+      expect(edges.leadR, `leaders right within viewport @${width}`).toBeLessThanOrEqual(edges.viewport + 1);
+      expect(Math.abs(edges.leadL - edges.kitL), `left @${width} snavsHidden=${edges.snavsHidden}`).toBeLessThanOrEqual(2);
+      expect(Math.abs(edges.leadR - edges.kitR), `right @${width} snavsHidden=${edges.snavsHidden}`).toBeLessThanOrEqual(2);
+      if (width >= 1180 && edges.segs.length >= 4) {
+        for (const seg of edges.segs) {
+          expect(seg.left, `${seg.label} left in view @${width}`).toBeGreaterThanOrEqual(-1);
+          expect(seg.right, `${seg.label} right in view @${width}`).toBeLessThanOrEqual(edges.viewport + 1);
+        }
+      }
+    });
+  }
 });

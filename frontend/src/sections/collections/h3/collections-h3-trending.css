@@ -78,7 +78,7 @@
   padding: 0;
 }
 
-/* Rank numerals — identical for #1 and 2–8 */
+/* Rank numerals — shared face for 2–8; #1 scales up in place */
 .hw-h3 .hw-coll-trending__rn {
   font: 500 22px/1 var(--h3-acc);
   font-variant-numeric: lining-nums;
@@ -109,6 +109,14 @@
 .hw-h3 .hw-coll-trending__lead > .hw-coll-trending__rn {
   grid-area: rn;
   align-self: center;
+  justify-self: end;
+  /* Keep 28px gutter; digit may spill vertically — must not widen the column. */
+  width: 28px;
+  overflow: visible;
+  font: 600 50px/1 var(--h3-acc);
+  font-variant-numeric: lining-nums;
+  text-align: right;
+  color: var(--h3-acct);
 }
 
 .hw-h3 .hw-coll-trending__cov {
@@ -141,15 +149,6 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
-}
-
-.hw-h3 .hw-coll-trending__cov .ovi {
-  gap: 4px;
-  padding: 8px 7px 7px;
-}
-
-.hw-h3 .hw-coll-trending__cov .ov p {
-  -webkit-line-clamp: 5;
 }
 
 .hw-h3 .hw-coll-trending__copy {
@@ -339,6 +338,12 @@
       "rn cov copy"
       "rn cov foot";
     height: auto;
+  }
+
+  .hw-h3 .hw-coll-trending__lead > .hw-coll-trending__rn {
+    font: 600 44px/1 var(--h3-acc);
+    font-variant-numeric: lining-nums;
+    color: var(--h3-acct);
   }
 
   .hw-h3 .hw-coll-trending__cov {
