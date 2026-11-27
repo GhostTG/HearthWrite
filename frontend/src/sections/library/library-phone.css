@@ -234,15 +234,15 @@
 
 .hw-library-progress-card__title {
   font-family: var(--hw-font-display, Georgia, serif);
-  font-size: 1.05rem;
+  font-size: var(--hw-story-card-title, 0.9375rem);
   font-weight: 650;
   line-height: 1.2;
   letter-spacing: -0.01em;
   color: var(--hw-text);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hw-library-progress-card__author {

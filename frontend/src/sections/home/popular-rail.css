@@ -188,10 +188,14 @@
 }
 
 .hw-home-popular__item .hw-story-card__title {
-  font-size: clamp(0.78rem, 0.72rem + 0.18vw, 0.92rem);
+  font-size: var(--hw-story-card-title);
   line-height: 1.25;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
 }
 
 /* Keep meta/rank visible — do not hide story details. */

@@ -89,7 +89,8 @@ html[data-hw-room="1"] .hw-story-page--room .hw-rs {
   align-items: start;
   position: relative;
   z-index: 1;
-  padding-top: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 68px));
+  /* Sticky wood nav is in-flow — do not double-count nav height. */
+  padding-top: 0;
   padding-bottom: 96px;
 }
 

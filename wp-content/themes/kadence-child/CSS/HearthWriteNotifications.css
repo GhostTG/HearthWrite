@@ -14,26 +14,7 @@ body.hw-notifications-page.hw-global-nav-active {
   padding-top: 0 !important;
 }
 
-body.hw-notifications-page.hw-global-nav-active .hw-site-header,
-body.hw-notifications-page.hw-global-nav-active .hw-global-nav {
-  position: fixed !important;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 12000 !important;
-}
-
-body.hw-notifications-page.admin-bar.hw-global-nav-active .hw-site-header,
-body.hw-notifications-page.admin-bar.hw-global-nav-active .hw-global-nav {
-  top: 32px !important;
-}
-
-@media screen and (max-width: 782px) {
-  body.hw-notifications-page.admin-bar.hw-global-nav-active .hw-site-header,
-  body.hw-notifications-page.admin-bar.hw-global-nav-active .hw-global-nav {
-    top: 46px !important;
-  }
-}
+/* Wood nav is sticky sitewide — do not re-fix it on Notifications. */
 
 body.hw-notifications-page #inner-wrap,
 body.hw-notifications-page .content-wrap,
@@ -118,17 +99,13 @@ body.hw-notifications-page #wrapper {
   max-width: min(var(--hw-layout-content), 100%);
   margin: 0 auto;
   padding:
-    calc(var(--hw-global-nav-h, 68px) + clamp(1.5rem, 4vw, 2.5rem))
+    clamp(1.5rem, 4vw, 2.5rem)
     clamp(1.1rem, 3.5vw, 2rem)
     3.5rem;
   color: var(--hw-notif-ink);
   font-family: var(--hw-notif-ui);
   background: transparent;
   min-height: 70vh;
-}
-
-body.admin-bar.hw-notifications-page .hw-notifications {
-  padding-top: calc(var(--hw-global-nav-h, 68px) + 32px + clamp(1.5rem, 4vw, 2.5rem));
 }
 
 .hw-notifications__bloom {

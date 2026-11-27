@@ -161,8 +161,9 @@ html[data-hw-theme="midnight"] body.hw-homepage-react-shell {
   color: #f6ede4;
 }
 
-body.hw-homepage-react-shell .hw-site-header,
-body.hw-homepage-react-shell .hw-site-header.hw-global-nav {
+/* Legacy flat header only — wood .wnav owns height/paint via GlobalNav-glue. */
+body.hw-homepage-react-shell .hw-site-header:not(.wnav),
+body.hw-homepage-react-shell .hw-site-header.hw-global-nav:not(.wnav) {
   --hw-global-nav-h: 72px;
   height: 72px;
   min-height: 72px;
@@ -171,10 +172,10 @@ body.hw-homepage-react-shell .hw-site-header.hw-global-nav {
   font-family: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   box-shadow: none;
 }
-html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-site-header,
-html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-site-header.hw-global-nav,
-html[data-hw-theme="cinder"] body.hw-homepage-react-shell .hw-site-header,
-html[data-hw-theme="midnight"] body.hw-homepage-react-shell .hw-site-header {
+html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-site-header:not(.wnav),
+html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-site-header.hw-global-nav:not(.wnav),
+html[data-hw-theme="cinder"] body.hw-homepage-react-shell .hw-site-header:not(.wnav),
+html[data-hw-theme="midnight"] body.hw-homepage-react-shell .hw-site-header:not(.wnav) {
   background: #2a1710;
   border-bottom-color: rgba(244, 220, 190, 0.16);
 }
@@ -228,17 +229,17 @@ html[data-hw-theme="midnight"] body.hw-homepage-react.hw-homepage-react-shell {
   --hw-fe-text-soft: #d2b8a4;
 }
 
-body.hw-homepage-react .hw-global-nav,
-body.hw-homepage-react-shell .hw-global-nav,
-body.hw-homepage-react .hw-site-header,
-body.hw-homepage-react-shell .hw-site-header,
+body.hw-homepage-react .hw-global-nav:not(.wnav),
+body.hw-homepage-react-shell .hw-global-nav:not(.wnav),
+body.hw-homepage-react .hw-site-header:not(.wnav),
+body.hw-homepage-react-shell .hw-site-header:not(.wnav),
 body.hw-homepage-react .hw-phone-header,
 body.hw-homepage-react-shell .hw-phone-header,
-body.hw-homepage-react header.hw-global-nav,
-body.hw-homepage-react-shell header.hw-global-nav,
-html[data-hw-scheme="day"] body.hw-homepage-react .hw-global-nav,
-html[data-hw-theme="day"] body.hw-homepage-react .hw-global-nav,
-html[data-hw-time="day"] body.hw-homepage-react .hw-global-nav,
+body.hw-homepage-react header.hw-global-nav:not(.wnav),
+body.hw-homepage-react-shell header.hw-global-nav:not(.wnav),
+html[data-hw-scheme="day"] body.hw-homepage-react .hw-global-nav:not(.wnav),
+html[data-hw-theme="day"] body.hw-homepage-react .hw-global-nav:not(.wnav),
+html[data-hw-time="day"] body.hw-homepage-react .hw-global-nav:not(.wnav),
 html[data-hw-scheme="day"] body.hw-homepage-react .hw-phone-header,
 html[data-hw-theme="day"] body.hw-homepage-react .hw-phone-header {
   background: #ffffff !important;
@@ -250,15 +251,15 @@ html[data-hw-theme="day"] body.hw-homepage-react .hw-phone-header {
   box-shadow: none !important;
 }
 
-html[data-hw-scheme="dark"] body.hw-homepage-react .hw-global-nav,
-html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-global-nav,
-html[data-hw-theme="midnight"] body.hw-homepage-react .hw-global-nav,
-html[data-hw-theme="midnight"] body.hw-homepage-react-shell .hw-global-nav,
-html[data-hw-theme="dark"] body.hw-homepage-react .hw-global-nav,
-html[data-hw-theme="dark"] body.hw-homepage-react-shell .hw-global-nav,
-html[data-hw-scheme="dark"] body.hw-homepage-react .hw-site-header,
-html[data-hw-theme="midnight"] body.hw-homepage-react .hw-site-header,
-html[data-hw-theme="dark"] body.hw-homepage-react .hw-site-header,
+html[data-hw-scheme="dark"] body.hw-homepage-react .hw-global-nav:not(.wnav),
+html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-global-nav:not(.wnav),
+html[data-hw-theme="midnight"] body.hw-homepage-react .hw-global-nav:not(.wnav),
+html[data-hw-theme="midnight"] body.hw-homepage-react-shell .hw-global-nav:not(.wnav),
+html[data-hw-theme="dark"] body.hw-homepage-react .hw-global-nav:not(.wnav),
+html[data-hw-theme="dark"] body.hw-homepage-react-shell .hw-global-nav:not(.wnav),
+html[data-hw-scheme="dark"] body.hw-homepage-react .hw-site-header:not(.wnav),
+html[data-hw-theme="midnight"] body.hw-homepage-react .hw-site-header:not(.wnav),
+html[data-hw-theme="dark"] body.hw-homepage-react .hw-site-header:not(.wnav),
 html[data-hw-scheme="dark"] body.hw-homepage-react .hw-phone-header,
 html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-phone-header,
 html[data-hw-theme="midnight"] body.hw-homepage-react .hw-phone-header,

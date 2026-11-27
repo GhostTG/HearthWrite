@@ -623,7 +623,8 @@
     padding-top: 0;
   }
 
-  body.single-chapter .hw-site-header.hw-global-nav {
+  body.single-chapter .hw-site-header.hw-global-nav,
+  body.single-chapter .wnav.hw-site-header {
     display: none;
   }
 
@@ -1244,7 +1245,8 @@
     padding-top: 0.55rem;
   }
 
-  body.single-chapter.hw-phone-reader-chrome-off .hw-global-nav {
+  body.single-chapter.hw-phone-reader-chrome-off .hw-global-nav,
+  body.single-chapter.hw-phone-reader-chrome-off .wnav.hw-site-header {
     transform: translateY(-120%);
   }
 

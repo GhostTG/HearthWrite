@@ -54,7 +54,7 @@
     })();
 
     /* Hide the bar while scrolling down; bring it back on any scroll up.
-       Uses `top`, not transform, so the fixed phone dock is never re-parented. */
+       Classes drive a transform tuck in glue CSS (respects prefers-reduced-motion). */
     (function setupNavAutoHide() {
       var header = root.closest(".hw-site-header") || root;
       var body = document.body;
@@ -529,8 +529,9 @@
     function navigateFullSearch() {
       var query = queryValue();
       if (!query) return;
-      var base = String(cfg.searchUrl || cfg.exploreUrl || "/").replace(/\/?$/, "/");
-      window.location.href = base + "?q=" + encodeURIComponent(query);
+      var base = String(cfg.exploreUrl || cfg.searchUrl || "/explore/").replace(/\/?$/, "/");
+      var param = String(cfg.searchParam || "search");
+      window.location.href = base + "?" + encodeURIComponent(param) + "=" + encodeURIComponent(query);
     }
 
     function dismissSearch(clearQuery) {

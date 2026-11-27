@@ -282,7 +282,8 @@ if (!function_exists('hw_global_nav_render_search_shell')) {
      * }
      */
         function hw_global_nav_render_search_shell(array $args) {
-        $search_url = isset($args['search_url']) ? (string) $args['search_url'] : home_url('/search/');
+        $urls = hw_global_nav_urls();
+        $search_url = isset($args['search_url']) ? (string) $args['search_url'] : ($urls['explore'] ?? home_url('/explore/'));
         $input_id   = isset($args['input_id']) ? (string) $args['input_id'] : 'hw-global-nav-search-input';
         $preview_id = isset($args['preview_id']) ? (string) $args['preview_id'] : 'hw-global-nav-search-preview';
         ob_start();
@@ -300,13 +301,15 @@ if (!function_exists('hw_global_nav_render_search_shell')) {
                 <span class="screen-reader-text" for="<?php echo esc_attr($input_id); ?>"><?php esc_html_e('Search stories and authors', 'default'); ?></span>
                 <input
                     id="<?php echo esc_attr($input_id); ?>"
-                    type="search"
-                    name="q"
+                    type="text"
+                    role="searchbox"
+                    name="search"
                     data-hw-nav-search-input
                     placeholder="<?php esc_attr_e('Search', 'default'); ?>"
                     autocomplete="off"
                     autocapitalize="off"
                     spellcheck="false"
+                    enterkeyhint="search"
                     aria-autocomplete="list"
                     aria-controls="<?php echo esc_attr($preview_id); ?>"
                     aria-expanded="false"
@@ -434,8 +437,9 @@ function hw_global_nav_enqueue_assets() {
     wp_localize_script('kchw-hw-global-nav', 'HearthwriteGlobalNav', [
         'ajaxUrl' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('hw_story_nonce'),
-        'searchUrl' => $urls['search'],
+        'searchUrl' => $urls['explore'],
         'exploreUrl' => $urls['explore'],
+        'searchParam' => 'search',
         'minQueryLength' => 2,
         'debounceMs' => 260,
         'maxPreview' => 7,
@@ -496,9 +500,9 @@ add_action('wp_enqueue_scripts', static function () {
 ============================================================ */
 
 function hw_nav_search_full_url($query) {
-    $query = rawurlencode(sanitize_text_field((string) $query));
-    $base = hw_global_nav_urls()['search'] ?? home_url('/search/');
-    return add_query_arg('q', $query, $base);
+    $query = sanitize_text_field((string) $query);
+    $base = hw_global_nav_urls()['explore'] ?? home_url('/explore/');
+    return add_query_arg('search', $query, $base);
 }
 /**
  * @return int[] story IDs
@@ -651,7 +655,6 @@ function hw_render_global_nav() {
         : 'reader';
 
     $more_items = [
-        ['label' => __('Communities', 'default'), 'path' => '/communities/', 'slug' => 'communities', 'url' => $urls['communities']],
         ['label' => __('Job Board', 'default'), 'path' => '/job-board/', 'slug' => 'job-board', 'url' => $urls['job_board']],
         ['label' => __('Weekly Prompts', 'default'), 'path' => '/writing-arena/', 'slug' => 'contests', 'url' => $urls['contests']],
         ['label' => __('Guidebook', 'default'), 'path' => '/guidebook/', 'slug' => 'guidebook', 'url' => $urls['guidebook']],
@@ -672,6 +675,7 @@ function hw_render_global_nav() {
     $explore_on = hw_global_nav_is_active('/explore/', 'explore');
     $collections_on = hw_global_nav_is_active('/collections/', 'collections');
     $library_on = hw_global_nav_is_active('/library/', 'library');
+    $communities_on = hw_global_nav_is_active('/communities/', 'communities');
 
     $room_nav_owned = (function_exists('hw_room_ui_enabled') && hw_room_ui_enabled())
         ? ' data-hw-room-owned="nav"'
@@ -697,10 +701,10 @@ function hw_render_global_nav() {
                     Hearthwrite
                 </a>
                 <nav class="wnav-nav" aria-label="<?php esc_attr_e('Primary', 'default'); ?>">
-                    <a href="<?php echo esc_url($urls['home']); ?>" class="<?php echo $home_on ? 'on' : ''; ?>" <?php echo $home_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Home', 'default'); ?></a>
                     <a href="<?php echo esc_url($urls['explore']); ?>" class="<?php echo $explore_on ? 'on' : ''; ?>" <?php echo $explore_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Explore', 'default'); ?></a>
                     <a href="<?php echo esc_url($urls['collections']); ?>" class="<?php echo $collections_on ? 'on' : ''; ?>" <?php echo $collections_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Collections', 'default'); ?></a>
                     <a href="<?php echo esc_url($urls['library']); ?>" class="<?php echo $library_on ? 'on' : ''; ?>" <?php echo $library_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Library', 'default'); ?></a>
+                    <a href="<?php echo esc_url($urls['communities']); ?>" class="<?php echo $communities_on ? 'on' : ''; ?>" <?php echo $communities_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Communities', 'default'); ?></a>
                     <div class="wnav-item" data-hw-nav-menu data-hw-nav-menu-mode="toggle">
                         <a
                             href="#more"
@@ -731,7 +735,7 @@ function hw_render_global_nav() {
                 <div class="wnav-tools">
                     <?php
                     echo hw_global_nav_render_search_shell([
-                        'search_url' => $urls['search'],
+                        'search_url' => $urls['explore'],
                         'input_id'   => 'hw-global-nav-search-input',
                         'preview_id' => 'hw-global-nav-search-preview',
                     ]); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -883,10 +887,10 @@ function hw_render_global_nav() {
                             </button>
                         </div>
                         <nav class="wnav-sheet-nav" aria-label="<?php esc_attr_e('Site menu', 'default'); ?>">
-                            <a href="<?php echo esc_url($urls['home']); ?>" class="<?php echo $home_on ? 'on' : ''; ?>"><?php esc_html_e('Home', 'default'); ?></a>
                             <a href="<?php echo esc_url($urls['explore']); ?>" class="<?php echo $explore_on ? 'on' : ''; ?>"><?php esc_html_e('Explore', 'default'); ?></a>
                             <a href="<?php echo esc_url($urls['collections']); ?>" class="<?php echo $collections_on ? 'on' : ''; ?>"><?php esc_html_e('Collections', 'default'); ?></a>
                             <a href="<?php echo esc_url($urls['library']); ?>" class="<?php echo $library_on ? 'on' : ''; ?>"><?php esc_html_e('Library', 'default'); ?></a>
+                            <a href="<?php echo esc_url($urls['communities']); ?>" class="<?php echo $communities_on ? 'on' : ''; ?>"><?php esc_html_e('Communities', 'default'); ?></a>
                             <a href="<?php echo esc_url($write_url); ?>"><?php esc_html_e('Write', 'default'); ?></a>
                             <div class="wnav-flyout-rule"></div>
                             <?php foreach ($more_items as $item) :

@@ -160,11 +160,11 @@
     min-width: 100%;
   }
 
-  /* Titles wrap on word boundaries (2 lines); authors wrap, no mid-word ellipsis */
+  /* Titles stay one-line ellipsis (shared kit); authors may wrap */
   .hw-h3 .spot8a .cap .t {
-    overflow-wrap: break-word;
-    word-break: normal;
-    hyphens: manual;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .hw-h3 .spot8a .cap .a {

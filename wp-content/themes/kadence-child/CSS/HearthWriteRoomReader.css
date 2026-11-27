@@ -17,16 +17,22 @@ html[data-hw-room="1"] {
 }
 html[data-hw-room="1"][data-hw-reader-scheme="ember"] {
   --hw-rr-bg: color-mix(in srgb, var(--hw-pg-bg) 84%, var(--hw-pg-accent));
-  --hw-rr-text: color-mix(in srgb, var(--hw-pg-text) 90%, var(--hw-pg-tint));
+  /* Body prose keeps full page text for WCAG AA; chrome may still tint. */
+  --hw-rr-text: var(--hw-pg-text);
+  --hw-rr-prose-ink: var(--hw-pg-text);
   --hw-rr-glow-c: var(--hw-pg-accent);
   --hw-rr-glow-a: 34%;
 }
 html[data-hw-room="1"][data-hw-rr-paper="sepia"] {
   --hw-rr-bg: color-mix(in srgb, var(--hw-pg-bg) 80%, var(--hw-pg-tint));
-  --hw-rr-text: color-mix(in srgb, var(--hw-pg-text) 68%, var(--hw-pg-accent));
+  --hw-rr-text: color-mix(in srgb, var(--hw-pg-text) 86%, var(--hw-pg-accent));
+  --hw-rr-prose-ink: color-mix(in srgb, var(--hw-pg-text) 92%, var(--hw-pg-accent));
   --hw-rr-accent: color-mix(in srgb, var(--hw-pg-accent) 86%, var(--hw-pg-text));
   --hw-rr-glow-c: var(--hw-pg-tint);
   --hw-rr-glow-a: 22%;
+}
+html[data-hw-room="1"] {
+  --hw-rr-prose-ink: var(--hw-rr-text, var(--hw-pg-text));
 }
 html[data-hw-room="1"]:has(.hw-chapter-reader--room) {
   --hw-rr-muted: color-mix(in srgb, var(--hw-rr-text) 74%, var(--hw-rr-bg));
@@ -560,7 +566,7 @@ html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-chapt
   font-weight: var(--hw-rr-prose-weight);
   line-height: var(--hw-reader-line-height, 1.75);
   letter-spacing: var(--hw-rr-prose-track);
-  color: var(--hw-rr-text);
+  color: var(--hw-rr-prose-ink, var(--hw-rr-text));
   text-align: left;
   hyphens: manual;
   font-kerning: normal;
@@ -568,7 +574,7 @@ html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-chapt
 }
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-chapter-body p,
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-chapter-body li,
-html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-chapter-body blockquote { color: var(--hw-rr-text); font: inherit; letter-spacing: inherit; }
+html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-chapter-body blockquote { color: var(--hw-rr-prose-ink, var(--hw-rr-text)); font: inherit; letter-spacing: inherit; }
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-chapter-body > p { margin: 0 0 var(--hw-rr-para); text-indent: 0; }
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-chapter-body a { color: var(--hw-rr-acct); text-decoration-color: color-mix(in srgb, var(--hw-rr-acct) 50%, transparent); text-underline-offset: 3px; }
 html[data-hw-room="1"] body .hw-chapter-reader.hw-chapter-reader--room .hw-chapter-body h2,

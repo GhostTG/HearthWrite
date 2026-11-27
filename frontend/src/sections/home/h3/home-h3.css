@@ -17,44 +17,7 @@ html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-colle
   --hw-nav-flame: var(--h3-accent);
   --hw-nav-gold: var(--h3-acct);
 }
-/* Collections keeps legacy body.hw-collections-page; Kadence button defaults can beat .hw-global-nav__link--menu. */
-html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav :is(a, button).hw-global-nav__link--menu {
-  color: var(--hw-nav-text-soft);
-}
-html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav .hw-global-nav__link.is-active,
-html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav .hw-global-nav__item--menu.is-open > :is(a, button).hw-global-nav__link--menu,
-html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav .hw-global-nav__item--menu:hover > :is(a, button).hw-global-nav__link--menu,
-html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-global-nav :is(a, button).hw-global-nav__link--menu:hover {
-  color: var(--hw-nav-text);
-}
-html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell).hw-global-nav-active .hw-global-nav {
-  position: fixed;
-  background: transparent !important;
-  border-bottom: 1px solid transparent !important;
-  box-shadow: none !important;
-  /* Room scene frost (blur 16px + saturate 1.2) still matched this bar after the fill was cleared.
-     At scroll 0 that filter is the only thing separating the nav from .wallglow and .grain. */
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  transition: background-color .2s ease, border-color .2s ease;
-}
-html.hw-h3-home.hw-h3-scrolled[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell).hw-global-nav-active .hw-global-nav {
-  /* No boxed fill, blur or hairline: a solid bar read as a second colour against the page. The nav's own
-     scroll vignette (::before, recoloured below to the page canvas) shades the bar and fades out under it. */
-  background: transparent !important;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  border-bottom-color: transparent !important;
-}
-/* The nav's scroll vignette is tinted from the ivory token pack; on Home it must be the page canvas. */
-html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) .hw-site-header.hw-global-nav::before {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--h3-bg) 97%, transparent) 0%, color-mix(in srgb, var(--h3-bg) 92%, transparent) 64%, transparent 100%);
-}
-/* Once the bar floats (past its own height) it sits over list content: full canvas shade, soft fade below. */
-html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) .hw-site-header.hw-global-nav.is-nav-floating::before {
-  opacity: 1 !important;
-  height: calc(var(--hw-global-nav-h, 64px) + 28px) !important;
-}
+/* Pre-wood `.hw-global-nav` Home chrome removed — shared sticky `.wnav` owns the bar. */
 /* Hero button token overrides (scoped experiments — same computed values as pre-P0). */
 .hw-h3 .hero.hx {
   --hw-btn-h: 44px;

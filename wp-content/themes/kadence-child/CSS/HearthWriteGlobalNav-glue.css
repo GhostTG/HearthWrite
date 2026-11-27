@@ -1,6 +1,24 @@
 /* Production glue for wood plank wnav — Kadence hide, offsets, notif, phone tabbar */
 :root {
-  --hw-global-nav-h: 72px;
+  --hw-global-nav-h: 64px;
+}
+/* Belt-and-suspenders: kill global/Kadence focus chrome on the search field + pill. */
+body.hw-global-nav-active .wnav--c .wnav-q,
+body.hw-global-nav-active .wnav--c .wnav-q:focus,
+body.hw-global-nav-active .wnav--c .wnav-q:focus-within {
+  outline: 0 !important;
+  outline-width: 0 !important;
+}
+body.hw-global-nav-active .wnav--c .wnav-q input,
+body.hw-global-nav-active .wnav--c .wnav-q input:focus,
+body.hw-global-nav-active .wnav--c .wnav-q input:focus-visible {
+  outline: 0 !important;
+  outline-offset: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
 }
 body.hw-global-nav-active #masthead,
 body.hw-global-nav-active .mobile-header,
@@ -29,6 +47,22 @@ body.hw-global-nav-active.hw-nav-menu-open {
   right: 0;
   z-index: 12000;
   width: 100%;
+  margin: 0;
+  transform: translateY(0);
+  /*
+   * Kill HomepageReactShell’s 72px header chrome under the 64px wood face.
+   * That 8px leftover (bg + border-bottom) read as a grey band on Collections
+   * (shell without hw-homepage-react, so dark overrides never won).
+   */
+  --hw-global-nav-h: 64px;
+  height: auto !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
 }
 body.admin-bar .wnav.wnav--c.hw-site-header {
   top: var(--hw-admin-bar-live, 32px);
@@ -37,6 +71,24 @@ body.admin-bar .wnav.wnav--c.hw-site-header {
   body.admin-bar .wnav.wnav--c.hw-site-header {
     top: var(--hw-admin-bar-live, 46px);
   }
+}
+/* Hide-on-scroll-down / show-on-scroll-up — sticky + transform (JS is-nav-*). */
+.wnav.wnav--c.hw-site-header.is-nav-floating.is-nav-armed {
+  transition: transform 220ms ease, opacity 220ms ease;
+}
+.wnav.wnav--c.hw-site-header.is-nav-floating.is-nav-armed.is-nav-tucked {
+  transform: translateY(calc(-1 * var(--hw-nav-tuck, 84px)));
+  opacity: 0.98;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wnav.wnav--c.hw-site-header.is-nav-floating.is-nav-armed {
+    transition: none;
+  }
+}
+/* Sticky in-flow: never reserve a fixed-nav body pad (gap above plank). */
+body.hw-global-nav-active {
+  padding-top: 0 !important;
 }
 /* Notifications: hanging card using wnav flyout shell */
 .wnav-notif {

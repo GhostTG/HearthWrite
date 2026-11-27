@@ -124,34 +124,17 @@ body.single-chapter .site-container {
   transform: none !important;
 }
 
-/* Header: blend into reader, no divider */
-body.single-chapter .site-header,
-body.single-chapter #masthead {
-  position: static !important;
-  top: auto !important;
-  z-index: 2;
-  background: linear-gradient(180deg, rgba(8, 5, 4, 0.92), rgba(5, 2, 1, 0.35)) !important;
-  border-bottom: none !important;
-  box-shadow: none !important;
-}
-
-body.single-chapter .site-header a,
-body.single-chapter #masthead a,
-body.single-chapter .site-header .navigation-link,
-body.single-chapter .site-header .menu-link {
-  color: #f4dec0 !important;
+/* Kadence masthead only — never restyle the shared wood `.wnav` plank. */
+body.single-chapter #masthead,
+body.single-chapter .site-header:not(.hw-site-header):not(.wnav) {
+  display: none !important;
 }
 
 body.single-chapter .kadence-sticky-header,
 body.single-chapter .item-is-fixed,
-body.single-chapter .site-header-row-container,
-body.single-chapter .site-main-header-wrap {
-  position: static !important;
-  top: auto !important;
-  transform: none !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
+body.single-chapter .site-header-row-container:not(:has(.wnav)),
+body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
+  display: none !important;
 }
 
 /* --- Reader: viewport-safe width (no 100vw — avoids scrollbar / centered-parent shift) --- */
@@ -1221,7 +1204,8 @@ body.admin-bar .hw-chapter-sidebar--right {
   font-size: calc(1.2rem * var(--hw-reader-font-scale, 1));
   line-height: var(--hw-reader-line-height, 1.82);
   letter-spacing: 0.015em;
-  color: #f4dec0;
+  font-weight: 500;
+  color: var(--hw-text, #fff4e8);
 }
 
 .hw-chapter-body > p {
@@ -3025,7 +3009,8 @@ body.hw-distraction-free .hw-chapter-reader {
 }
 
 .hw-reader-theme-ember .hw-chapter-body {
-  color: #ffe8c4;
+  color: var(--hw-text-strong, #fff8ef);
+  font-weight: 500;
 }
 
 .hw-reader-theme-ember .hw-reader-panel {
@@ -3056,7 +3041,7 @@ body.single-chapter:has(.hw-chapter-reader.hw-reader-theme-light) {
 .hw-reader-theme-light .hw-chapter-body,
 .hw-reader-theme-light .hw-reader-content,
 .hw-reader-theme-light .hw-chapter-main [data-hw-reader-article] {
-  color: #2c241c;
+  color: var(--hw-fe-text, #211b16);
   font-weight: 500;
   letter-spacing: 0.012em;
 }
@@ -3583,18 +3568,11 @@ body.hw-distraction-free.hw-focus-pill-off .hw-reader-focus-foot {
   display: none !important;
 }
 
-/* Reader page only: the site nav bar takes the reading surface, not the
-   page brown the Room bar paints elsewhere. Every reader theme, Room on or off. */
-html body.single-chapter.hw-global-nav-active .hw-site-header.hw-global-nav {
-  background: var(--hw-reader-void) !important;
-  background-color: var(--hw-reader-void) !important;
+/* Reader page only: do not paint over the wood plank faces. Keep void under
+   the sticky header so nothing peeks above the plank. */
+html body.single-chapter.hw-global-nav-active .wnav.hw-site-header {
+  background: transparent !important;
   background-image: none !important;
-}
-
-html body.single-chapter.hw-global-nav-active.hw-reader-page-light .hw-site-header.hw-global-nav,
-html body.single-chapter.hw-global-nav-active:has(.hw-chapter-reader.hw-reader-theme-light) .hw-site-header.hw-global-nav {
-  background: var(--hw-reader-void-light) !important;
-  background-color: var(--hw-reader-void-light) !important;
 }
 
 /* r7: discussion chevron points down when closed, up when open. */

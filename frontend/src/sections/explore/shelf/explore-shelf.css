@@ -400,12 +400,8 @@ html[data-hw-palette="sepia"] .hw-e7-bk::after {
 }
 
 .hw-e7-cap { min-width: 0; }
+/* Title clamp is shared in h3-components.css (.hw-e7-cap .t → one line + ellipsis). */
 .hw-e7-cap .t {
-  font: 600 16.5px/1.12 var(--h3-disp);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   color: var(--h3-text);
 }
 .hw-e7-cap .t .rank {

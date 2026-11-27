@@ -173,7 +173,7 @@ export function StoryCard({
             {rank}
           </Text>
         ) : null}
-        <Text variant="title" as="h3" className="hw-story-card__title">
+        <Text variant="title" as="h3" className="hw-story-card__title" title={story.title}>
           {story.title}
         </Text>
         {story.author ? (
