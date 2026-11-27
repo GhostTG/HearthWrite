@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-26T23:15:06.785Z",
+  "generated": "2026-11-27T00:10:50.066Z",
   "lineCaps": {
     "defaultCap": 800,
     "files": {
@@ -65,7 +65,7 @@
       "wp-content/themes/kadence-child/PHP/HearthWriteGuidebookRender.php": 918,
       "wp-content/themes/kadence-child/PHP/HearthWriteGuidebookSeed.php": 1343,
       "wp-content/themes/kadence-child/PHP/HearthWriteHearthCoin.php": 811,
-      "wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php": 1733,
+      "wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php": 1732,
       "wp-content/themes/kadence-child/PHP/HearthWriteHomepageRender.php": 804,
       "wp-content/themes/kadence-child/PHP/HearthWriteImportParsers.php": 1188,
       "wp-content/themes/kadence-child/PHP/HearthWriteLibraryRender.php": 853,
@@ -116,7 +116,6 @@
     "maxBytes": 512000,
     "files": {
       "wp-content/themes/kadence-child/assets/almanac/hw-almanac-hero-atmosphere.webp": 2171338,
-      "wp-content/themes/kadence-child/assets/backgrounds/hw-hearth-quiet-atmosphere-alt.png": 5657334,
       "wp-content/themes/kadence-child/assets/backgrounds/hw-hearth-quiet-atmosphere.png": 6413924,
       "wp-content/themes/kadence-child/assets/design-kit-v2/atmosphere-ember-firelight.webp": 4132086,
       "wp-content/themes/kadence-child/assets/profile/cosmetics/first-flame/frame.png": 666129,
@@ -245,8 +244,6 @@
       "frontend/src/sections/home/genre-poster-row.css": 4,
       "frontend/src/sections/home/genre-spine-showcase.css": 3,
       "frontend/src/sections/home/h3/h3data.ts": 12,
-      "frontend/src/sections/home/h3/HeroH3.tsx": 1,
-      "frontend/src/sections/home/h3/HomeH3.tsx": 2,
       "frontend/src/sections/home/hidden-gems.css": 17,
       "frontend/src/sections/home/home-app.css": 5,
       "frontend/src/sections/home/latest-updates.css": 2,
@@ -258,7 +255,6 @@
       "frontend/src/sections/messages/messages-app.css": 8,
       "frontend/src/sections/story-manager/story-manager.css": 102,
       "frontend/src/shared/h3/h3-components.css": 43,
-      "frontend/src/shared/h3/icons.tsx": 2,
       "frontend/src/theme/packs.css": 95,
       "frontend/src/visual/book-spine.css": 7,
       "frontend/src/visual/ember-core.css": 8,
@@ -270,15 +266,15 @@
     }
   },
   "unusedExports": {
-    "unusedExportLines": 296,
+    "unusedExportLines": 294,
     "sample": [
-      "\\src\\catalog\\index.ts:114 - LATER_SECTIONS",
-      "\\src\\catalog\\index.ts:119 - DTOS",
-      "\\src\\catalog\\index.ts:145 - HomeSectionId",
-      "\\src\\catalog\\index.ts:146 - CollectionsSectionId",
-      "\\src\\catalog\\index.ts:147 - ExploreSectionId",
-      "\\src\\catalog\\index.ts:148 - SocialSectionId",
-      "\\src\\catalog\\index.ts:149 - LibrarySectionId",
+      "\\src\\catalog\\index.ts:115 - LATER_SECTIONS",
+      "\\src\\catalog\\index.ts:120 - DTOS",
+      "\\src\\catalog\\index.ts:146 - HomeSectionId",
+      "\\src\\catalog\\index.ts:147 - CollectionsSectionId",
+      "\\src\\catalog\\index.ts:148 - ExploreSectionId",
+      "\\src\\catalog\\index.ts:149 - SocialSectionId",
+      "\\src\\catalog\\index.ts:150 - LibrarySectionId",
       "\\src\\components\\GenreIcon.stories.tsx:16 - default",
       "\\src\\components\\GenreIcon.stories.tsx:33 - AllGenres",
       "\\src\\components\\GenreIcon.stories.tsx:95 - DiscoveryChips",
