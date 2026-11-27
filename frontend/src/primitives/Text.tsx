@@ -15,6 +15,8 @@ type TextProps = {
   as?: ElementType;
   className?: string;
   id?: string;
+  /** Native title tooltip — used by StoryCard for the full name when the label is ellipsized. */
+  title?: string;
   children: ReactNode;
 };
 
@@ -22,12 +24,12 @@ function isRoomVariant(variant: string): variant is RoomTypeVariant {
   return variant === "display" || variant === "subtitle";
 }
 
-export function Text({ variant = "body", as, className = "", id, children }: TextProps) {
+export function Text({ variant = "body", as, className = "", id, title, children }: TextProps) {
   const room = isRoomVariant(variant);
   const Tag = as ?? (variant === "hero" || variant === "title" || variant === "display" || variant === "subtitle" ? "h2" : "p");
   const roomClass = room ? ROOM_TYPE_CLASS[variant] : "";
   return (
-    <Tag id={id} className={`hw-text hw-text--${variant} ${roomClass} ${className}`.trim()}>
+    <Tag id={id} title={title} className={`hw-text hw-text--${variant} ${roomClass} ${className}`.trim()}>
       {children}
     </Tag>
   );

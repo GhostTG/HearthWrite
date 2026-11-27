@@ -66,7 +66,7 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .bk::after{bottom:-3px;height:8px;left:2%;right:-4%}
 .hw-h3 .caps{display:flex;gap:var(--sg);padding:14px var(--pin,48px) 0}
 .hw-h3 .cap{flex:0 0 var(--cw);min-width:0}
-.hw-h3 .cap .t{font:600 17px/1.12 var(--h3-disp);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hw-h3 .cap .t{font:600 15px/1.2 var(--h3-disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hw-h3 .cap .a{font:italic 13px/1.3 var(--h3-acc);color:var(--h3-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hw-h3 .cap .r{font:700 10.5px/1 var(--h3-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--h3-faint);margin-top:6px}
 .hw-h3 .cov .ov{inset:0;overflow:hidden;border-radius:0}
