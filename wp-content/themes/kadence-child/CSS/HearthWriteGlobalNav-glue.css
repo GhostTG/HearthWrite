@@ -2,7 +2,13 @@
 :root {
   --hw-global-nav-h: 64px;
 }
-/* Belt-and-suspenders: kill global/Kadence input focus chrome inside the search pill. */
+/* Belt-and-suspenders: kill global/Kadence focus chrome on the search field + pill. */
+body.hw-global-nav-active .wnav--c .wnav-q,
+body.hw-global-nav-active .wnav--c .wnav-q:focus,
+body.hw-global-nav-active .wnav--c .wnav-q:focus-within {
+  outline: 0 !important;
+  outline-width: 0 !important;
+}
 body.hw-global-nav-active .wnav--c .wnav-q input,
 body.hw-global-nav-active .wnav--c .wnav-q input:focus,
 body.hw-global-nav-active .wnav--c .wnav-q input:focus-visible {
@@ -11,6 +17,8 @@ body.hw-global-nav-active .wnav--c .wnav-q input:focus-visible {
   border: 0 !important;
   box-shadow: none !important;
   background: transparent !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
 }
 body.hw-global-nav-active #masthead,
 body.hw-global-nav-active .mobile-header,
