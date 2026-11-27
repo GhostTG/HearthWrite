@@ -170,13 +170,13 @@ for (const job of shots) {
     const sidePage = await sideCtx.newPage();
     const mockB64 = fs.readFileSync(mockPath).toString("base64");
     const buildB64 = fs.readFileSync(buildPath).toString("base64");
-    await sidePage.setContent(`<!doctype html><html><body style="margin:0;display:flex;background:#111">
-      <div style="width:50%;box-sizing:border-box;border-right:2px solid #444">
-        <div style="color:#ccc;font:12px/1.2 system-ui;padding:6px 10px">12b mockup</div>
+    await sidePage.setContent(`<!doctype html><html><body style="margin:0;display:flex;background:rgb(17,17,17)">
+      <div style="width:50%;box-sizing:border-box;border-right:2px solid rgb(68,68,68)">
+        <div style="color:rgb(204,204,204);font:12px/1.2 system-ui;padding:6px 10px">12b mockup</div>
         <img src="data:image/png;base64,${mockB64}" style="width:100%;display:block"/>
       </div>
       <div style="width:50%;box-sizing:border-box">
-        <div style="color:#ccc;font:12px/1.2 system-ui;padding:6px 10px">build</div>
+        <div style="color:rgb(204,204,204);font:12px/1.2 system-ui;padding:6px 10px">build</div>
         <img src="data:image/png;base64,${buildB64}" style="width:100%;display:block"/>
       </div>
     </body></html>`);
