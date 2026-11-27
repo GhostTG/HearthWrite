@@ -10,7 +10,7 @@ Room page palette (flag on only): the token group below. Design handoff: [The Ro
 
 New CSS variables must join a group or they do not ship. Hex lives only in token/theme files.
 
-**H3 renovated pages (Home, Collections 9c, future Explore handoff):** paint and controls come from PHP `CSS/tokens/` (`--hw-rp-*`, `--hw-btn-*`, `--hw-r-*` via `hw_enqueue_design_tokens()`), with `--h3-*` aliases in `frontend/src/shared/h3/h3-tokens.css` and component rules in `h3-components.css`. Page CSS is layout-only (`home-h3.css`, collections layout skins). No literals in the shared kit — multi-stop gradients live on `--hw-rp-grad-*` in `hw-theme-base.css`.
+**H3 renovated pages (Home, Collections 9c, Explore shelf — shipped #178 / #189 / #180):** paint and controls come from PHP `CSS/tokens/` (`--hw-rp-*`, `--hw-btn-*`, `--hw-r-*` via `hw_enqueue_design_tokens()`), with `--h3-*` aliases in `frontend/src/shared/h3/h3-tokens.css` and component rules in `h3-components.css` (shelf, spine, follow-pill, ThemeDots). Page CSS is layout-only (`home-h3.css`, collections layout skins, `explore-shelf.css`). No literals in the shared kit — multi-stop gradients live on `--hw-rp-grad-*` in `hw-theme-base.css`.
 
 | Group | File | Examples |
 |-------|------|----------|
@@ -99,7 +99,7 @@ Legacy Want to Read / period board components are removed from the default mount
 
 ## Section ids (explore)
 
-Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/explore/shelf/ExploreShelf.tsx` (`data-hw-explore="react"`). It is a search and filter tool: a cover wall, not a discovery essay. Shelf paint (covers, plank, bookmark Follow, primary buttons) comes from `frontend/src/shared/h3/` and `CSS/tokens/`; layout-only rules live in `explore-shelf.css`. Palette boot: `html.hw-e7-explore` via `hw_reader_palette_boot`. Page canvas is continuous `--h3-bg` edge to edge (legacy `.hw-explore-app` stage pad zeroed; no page grain band). Nav/chip ink follows `--h3-text` / `--h3-muted` — do not remap `--hw-fe-bg`.
+Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/explore/shelf/ExploreShelf.tsx` (`data-hw-explore="react"`). It is a search and filter tool: a cover wall, not a discovery essay. Shelf paint (covers, plank, bookmark Follow, primary buttons) comes from `frontend/src/shared/h3/` and `CSS/tokens/` — the e7 token fork is gone (#180). Layout-only rules live in `explore-shelf.css`. Palette boot: `html.hw-e7-explore` via `hw_reader_palette_boot`. Page canvas is one continuous `--h3-bg` surface (`.hw-explore-app` stage pad zeroed; legacy `.hw-e7-glow` / `.hw-e7-grain` hard-hidden). Nav/chip ink follows `--h3-text` / `--h3-muted` — do not remap `--hw-fe-bg`. Playwright: `infra/browser/tests/nav-brand-theme-dots.spec.js` (PNG pixel continuous-canvas + desktop tabbar hide).
 
 | Id | JSON key | Component |
 |----|----------|-----------|
