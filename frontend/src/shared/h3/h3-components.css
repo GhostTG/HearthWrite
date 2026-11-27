@@ -556,7 +556,8 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .shelf-aside { flex: none; z-index: 3; }
 .hw-h3 .shelf--prompt .shelf-band { align-items: flex-start; }
 /* Narrower prompt keeps Trending rail wide enough for kit --sg (~Recently updated). */
-.hw-h3 .prompt-stack { display: flex; flex-direction: column; width: 180px; flex: 0 0 180px; }
+.hw-h3 .shelf--prompt { --prompt-aside: 180px; }
+.hw-h3 .prompt-stack { display: flex; flex-direction: column; width: var(--prompt-aside, 180px); flex: 0 0 var(--prompt-aside, 180px); }
 .hw-h3 .prompt-stack .prompt {
   width: 100%;
   height: calc(var(--cw, 144px) * 1.5);
@@ -569,6 +570,10 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .prompt-stack .prompt p { flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .hw-h3 .prompt-stack .plank { margin: 0; }
 .hw-h3 .shelf--prompt .snav { top: calc(var(--cw, 144px) * 0.5 - 18px); }
+/* Next arrow at the cover-rail edge — never over the Weekly prompt aside. */
+.hw-h3 .shelf--prompt .snav--next {
+  right: calc(var(--prompt-aside, 180px) + 10px + 4px);
+}
 /* Tall stacks / open spines need room above the clip */
 .hw-h3 .rail--genres { padding-top: 24px; padding-bottom: 48px; margin-bottom: -24px; overflow-y: hidden; }
 .hw-h3 .ssclip { padding-top: 60px; margin-top: -60px; pointer-events: auto; }

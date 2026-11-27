@@ -49,6 +49,20 @@ body.hw-global-nav-active.hw-nav-menu-open {
   width: 100%;
   margin: 0;
   transform: translateY(0);
+  /*
+   * Kill HomepageReactShell’s 72px header chrome under the 64px wood face.
+   * That 8px leftover (bg + border-bottom) read as a grey band on Collections
+   * (shell without hw-homepage-react, so dark overrides never won).
+   */
+  --hw-global-nav-h: 64px;
+  height: auto !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
 }
 body.admin-bar .wnav.wnav--c.hw-site-header {
   top: var(--hw-admin-bar-live, 32px);
