@@ -40,16 +40,20 @@ if (!function_exists('hw_reader_palette_boot')) {
         $query_js = '';
         if ($allow_query_theme) {
             $query_js = 'var q="";try{q=new URLSearchParams(location.search).get("theme")||"";}catch(e){}'
-                . 'if(q==="dark"||q==="ember"||q==="light"||q==="sepia"){t=q;}else{';
+                . 'if(q==="dark"||q==="light"){t=q;}else if(q==="ember"||q==="sepia"||q==="light"){t="light";}else if(q==="dark"){t="dark";}else{';
         }
-        $js = '(function(){var h=document.documentElement,t="",k=null,p="";'
+        $js = '(function(){var h=document.documentElement,t="dark",s="dark",k=null;'
             . $query_js
-            . 'try{k=localStorage.getItem("hw:readerTheme");var r=JSON.parse(localStorage.getItem("hw:roomReader:v1")||"null");p=r&&r.paper==="sepia"?"sepia":"";}catch(e){}'
-            . 'if(k!==null){t=k==="hw-reader-theme-ember"?"ember":(k==="hw-reader-theme-light"?(p||"light"):"dark");}'
-            . 'else{t=' . $logged_in . '&&h.getAttribute("data-hw-scheme")==="light"?"light":"dark";}'
+            . 'try{k=localStorage.getItem("hw:readerTheme");}catch(e){}'
+            . 'if(k!==null){if(k==="hw-reader-theme-light"||k==="hw-reader-theme-ember"||k==="hw-reader-theme-sepia"){t="light";s="light";}'
+            . 'else if(k==="hw-reader-theme-dark"){t="dark";s="dark";}}'
+            . 'else{try{s=h.getAttribute("data-hw-scheme")||"";}catch(e2){}'
+            . 'if(s==="light"||s==="dark"){t=s;}else{t=' . $logged_in . '?("light"):"dark";}}}'
             . ($allow_query_theme ? '}' : '')
             . $class_js
-            . 'h.setAttribute("data-hw-palette",t);h.setAttribute("data-hw-scheme",(t==="light"||t==="sepia")?"light":"dark");})();';
-        echo '<script id="' . esc_attr($script_id) . '">' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            . 'h.setAttribute("data-hw-palette",t);h.setAttribute("data-hw-scheme",s);'
+            . 'h.setAttribute("data-theme",t==="light"?"light":"dark");})();';
+        echo '<script id="' . esc_attr($script_id) . '">' . $js . "</script>
+"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
     }
 }

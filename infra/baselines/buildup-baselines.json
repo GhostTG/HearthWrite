@@ -61,7 +61,8 @@
       "wp-content/themes/kadence-child/PHP/HearthWriteCoverPalette.php": 1287,
       "wp-content/themes/kadence-child/PHP/HearthWriteEmbers.php": 960,
       "wp-content/themes/kadence-child/PHP/HearthWriteExplore.php": 2104,
-      "wp-content/themes/kadence-child/PHP/HearthWriteGlobalNav.php": 1513,
+      "wp-content/themes/kadence-child/PHP/HearthWriteGlobalNav.php": 1022,
+      "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-glue.css": 791,
       "wp-content/themes/kadence-child/PHP/HearthWriteGuidebookRender.php": 918,
       "wp-content/themes/kadence-child/PHP/HearthWriteGuidebookSeed.php": 1343,
       "wp-content/themes/kadence-child/PHP/HearthWriteHearthCoin.php": 811,
@@ -162,12 +163,7 @@
       "wp-content/themes/kadence-child/CSS/HearthWriteExploreReactShell.css": 16,
       "wp-content/themes/kadence-child/CSS/HearthWriteFeaturePromo.css": 44,
       "wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css": 12,
-      "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-part1.css": 29,
-      "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-part2.css": 50,
-      "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-part3.css": 77,
-      "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-part4.css": 50,
-      "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-part5.css": 49,
-      "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-vars.css": 35,
+      "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-glue.css": 41,
       "wp-content/themes/kadence-child/CSS/HearthWriteGuidebook.css": 28,
       "wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css": 119,
       "wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css": 77,
@@ -265,7 +261,7 @@
     }
   },
   "unusedExports": {
-    "unusedExportLines": 293,
+    "unusedExportLines": 294,
     "sample": [
       "\\src\\catalog\\index.ts:115 - LATER_SECTIONS",
       "\\src\\catalog\\index.ts:120 - DTOS",

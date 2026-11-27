@@ -153,3 +153,6 @@ html[data-hw-palette="light"] .hw-h3 .hero.hx .hrow .disp > .hbd,
 html[data-hw-palette="sepia"] .hw-h3 .hero.hx .hrow .disp > .hbd {
   opacity: 0.32;
 }
+
+.hw-h3 .hero.hx { height: 465px; }
+.hw-h3 .hnav { margin-top: 12px; }

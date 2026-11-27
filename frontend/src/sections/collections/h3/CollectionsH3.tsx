@@ -29,7 +29,7 @@ import {
 } from "../../../shared/h3/shelf";
 import { Plank } from "../../../shared/h3/icons";
 import { fitShelfGap } from "../../../shared/h3/shelfFit";
-import { ThemeDots } from "../../../shared/h3/theme-dots";
+
 import { currentTheme } from "../../../shared/h3/reader-theme";
 import { overlayBlurb } from "../../home/roomFormat";
 import "../../home/h3/home-h3.css";
@@ -544,8 +544,7 @@ export function CollectionsH3({ h3 }: Props) {
       <div className="hw-h3" data-hw-collections="h3-9c" data-layout="v9c">
         <div className="wallglow" aria-hidden="true" />
         <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
-        <ThemeDots />
-        <div className="page">
+<div className="page">
           <div className="W">
             <CollectionsTrending items={h3.trending as RichCard[]} href={h3.trending_href || ""} />
             {(h3.sections || []).map((sec) => {

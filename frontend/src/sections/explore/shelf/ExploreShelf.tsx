@@ -8,7 +8,7 @@ import {
 import { isRealCover } from "../../home/h3/h3data";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { Plank } from "../../../shared/h3/icons";
-import { ThemeDots } from "../../../shared/h3/theme-dots";
+
 import { H3_CLOTH_BLEND, H3_CLOTH_FALLBACK } from "../../../tokens/readerThemeSwatches";
 import { usePhone } from "../../../phone";
 import {
@@ -308,8 +308,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
 
   return (
     <div className={`hw-h3 hw-e7-page${phone ? " is-phone" : ""}`}>
-      <ThemeDots />
-      <div className="hw-e7-w">
+<div className="hw-e7-w">
         <div className="hw-e7-head">
           <h1 className="hw-e7-h1">Explore</h1>
           <form

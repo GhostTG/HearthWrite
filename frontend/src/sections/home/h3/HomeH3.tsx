@@ -28,7 +28,7 @@ import {
   type H3Payload,
   type H3Story,
 } from "./h3data";
-import { ThemeDots } from "../../../shared/h3/theme-dots";
+
 import { currentTheme } from "../../../shared/h3/reader-theme";
 import { SiteFooterH3 } from "../../../shared/h3/footer";
 import { Plank } from "../../../shared/h3/icons";
@@ -554,8 +554,7 @@ export function HomeH3({ payload }: Props) {
       <H3ShelfProvider value={{ openPreview, boot: shelfBoot }}>
       <div className="hw-h3" data-hw-homepage="react-h3">
         <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
-        <ThemeDots />
-        <div className="page">
+<div className="page">
           <HeroH3 stories={heroStories} meta={h3.hero_meta} ritual={payload.reading_ritual} />
           <div className="W">
             <Trending items={trendingItems} prompt={payload.prompt} />

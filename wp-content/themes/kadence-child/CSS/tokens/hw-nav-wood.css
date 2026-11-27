@@ -1,0 +1,452 @@
+/* Wood plank nav — same material as H3 shelf planks (--hw-rp-w* / --w*). */
+
+.wnav {
+  --lx: 14%;
+  --l: 1;
+  --wnav-face: 64px;
+  --wnav-top: 0px;
+  --w1: var(--hw-rp-w1, var(--w1));
+  --w2: var(--hw-rp-w2, var(--w2));
+  --w3: var(--hw-rp-w3, var(--w3));
+  --wtop: var(--hw-rp-wtop, var(--wtop));
+  --wlit: var(--hw-rp-wlit, var(--wlit));
+  --wall-sh: var(--hw-rp-wall-sh, var(--wall-sh));
+  --lipA: var(--hw-rp-lipA, var(--lipA));
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  color: var(--hw-rp-text, var(--text));
+  font-family: var(--hw-rp-ui, var(--ui));
+}
+.wnav-bar {
+  position: relative;
+  height: calc(var(--wnav-top) + var(--wnav-face));
+}
+
+/* Top face — same recipe as .plank .top */
+.wnav-top {
+  position: absolute; left: 0; right: 0; top: 0;
+  height: var(--wnav-top);
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,.62), rgba(0,0,0,.22) 40%, rgba(0,0,0,.05)),
+    radial-gradient(55% 300% at var(--lx) 100%, rgba(var(--wlit), calc(.26 * var(--hw-rp-lit, var(--h3-lit, 1)) * var(--l))), rgba(var(--wlit), 0) 72%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='40'><filter id='f' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.006 0.7' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .86  0 0 0 0 .7  .6 0 0 0 -.24'/></filter><rect width='600' height='40' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='60'><filter id='g' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.0022 0.30' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .10  0 0 0 0 .05  0 0 0 0 .02  1.5 0 0 0 -.55'/></filter><rect width='900' height='60' filter='url(%23g)'/></svg>"),
+    linear-gradient(180deg, var(--hw-rp-w2, var(--w2)), var(--hw-rp-wtop, var(--wtop)));
+  background-size: auto, auto, 600px 9px, 900px 18px, auto;
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 100%, 0 100%);
+}
+html[data-hw-palette="light"] .wnav-top,
+html[data-theme="light"] .wnav-top,
+html[data-hw-palette="sepia"] .wnav-top,
+html[data-theme="sepia"] .wnav-top {
+  background:
+    linear-gradient(180deg, rgba(60,40,25,.28), rgba(60,40,25,.10) 40%, rgba(60,40,25,.02)),
+    radial-gradient(55% 300% at var(--lx) 100%, rgba(var(--wlit), calc(.26 * var(--hw-rp-lit, .8) * var(--l))), rgba(var(--wlit), 0) 72%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='40'><filter id='f' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.006 0.7' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .86  0 0 0 0 .7  .6 0 0 0 -.24'/></filter><rect width='600' height='40' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='60'><filter id='g' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.0022 0.30' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .10  0 0 0 0 .05  0 0 0 0 .02  1.5 0 0 0 -.55'/></filter><rect width='900' height='60' filter='url(%23g)'/></svg>"),
+    linear-gradient(180deg, var(--hw-rp-w2, var(--w2)), var(--hw-rp-wtop, var(--wtop)));
+  background-size: auto, auto, 600px 9px, 900px 18px, auto;
+}
+
+/* Front face — same recipe as .plank .lip, taller */
+.wnav-face {
+  position: absolute; left: 0; right: 0;
+  top: var(--wnav-top);
+  height: var(--wnav-face);
+  background:
+    linear-gradient(180deg, rgba(255,232,200,.30) 0, rgba(255,232,200,.10) 2px, rgba(255,232,200,.04) 7px, rgba(0,0,0,.10) 18px, rgba(0,0,0,.22) 100%),
+    radial-gradient(55% 180% at var(--lx) 0, rgba(var(--wlit), calc(.18 * var(--hw-rp-lit, var(--h3-lit, 1)) * var(--l))), rgba(var(--wlit), 0) 70%),
+    linear-gradient(90deg, rgba(0,0,0,.35), rgba(0,0,0,0) 2.5%, rgba(0,0,0,0) 97.5%, rgba(0,0,0,.4)),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='40'><filter id='f' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.006 0.7' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .86  0 0 0 0 .7  .6 0 0 0 -.24'/></filter><rect width='600' height='40' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='60'><filter id='g' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.0022 0.30' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .10  0 0 0 0 .05  0 0 0 0 .02  1.5 0 0 0 -.55'/></filter><rect width='900' height='60' filter='url(%23g)'/></svg>"),
+    linear-gradient(180deg, var(--hw-rp-w1, var(--w1)), var(--hw-rp-w2, var(--w2)));
+  background-size: auto, auto, auto, 600px 17px, 900px 34px, auto;
+  box-shadow: inset 0 -1px 0 rgba(0,0,0,.5);
+}
+html[data-hw-palette="light"] .wnav-face,
+html[data-theme="light"] .wnav-face,
+html[data-hw-palette="sepia"] .wnav-face,
+html[data-theme="sepia"] .wnav-face {
+  background:
+    linear-gradient(180deg, rgba(255,248,230,.45) 0, rgba(255,236,200,.16) 2px, rgba(255,236,200,.05) 7px, rgba(60,40,25,.08) 18px, rgba(60,40,25,.20) 100%),
+    radial-gradient(55% 180% at var(--lx) 0, rgba(var(--wlit), calc(.18 * var(--hw-rp-lit, .8) * var(--l))), rgba(var(--wlit), 0) 70%),
+    linear-gradient(90deg, rgba(80,50,25,.28), rgba(80,50,25,0) 2.5%, rgba(80,50,25,0) 97.5%, rgba(80,50,25,.32)),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='40'><filter id='f' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.006 0.7' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .86  0 0 0 0 .7  .6 0 0 0 -.24'/></filter><rect width='600' height='40' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='60'><filter id='g' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.0022 0.30' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .10  0 0 0 0 .05  0 0 0 0 .02  1.5 0 0 0 -.55'/></filter><rect width='900' height='60' filter='url(%23g)'/></svg>"),
+    linear-gradient(180deg, var(--hw-rp-w1, var(--w1)), var(--hw-rp-w2, var(--w2)));
+  background-size: auto, auto, auto, 600px 17px, 900px 34px, auto;
+  box-shadow: inset 0 -1px 0 rgba(80,50,25,.35);
+}
+
+/* Cast shadow onto the page — same idea as .plank::after */
+.wnav-bar::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  top: 100%;
+  height: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+
+/* Face grain is a single 64px-tall tile (no vertical repeat) so it doesn't band like a tiled 17px lip. */
+.wnav-face {
+  background-image:
+    linear-gradient(180deg, rgba(255,232,200,.30) 0, rgba(255,232,200,.10) 2px, rgba(255,232,200,.04) 7px, rgba(0,0,0,.10) 18px, rgba(0,0,0,.22) 100%),
+    radial-gradient(55% 180% at var(--lx) 0, rgba(var(--wlit), calc(.18 * var(--hw-rp-lit, var(--h3-lit, 1)) * var(--l))), rgba(var(--wlit), 0) 70%),
+    linear-gradient(90deg, rgba(0,0,0,.35), rgba(0,0,0,0) 2.5%, rgba(0,0,0,0) 97.5%, rgba(0,0,0,.4)),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='64'><filter id='f' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.005 1.25' numOctaves='3' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .86  0 0 0 0 .7  .55 0 0 0 -.22'/></filter><rect width='1200' height='64' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1800' height='64'><filter id='g' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.002 0.55' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .10  0 0 0 0 .05  0 0 0 0 .02  1.4 0 0 0 -.5'/></filter><rect width='1800' height='64' filter='url(%23g)'/></svg>"),
+    linear-gradient(180deg, var(--hw-rp-w1, var(--w1)), var(--hw-rp-w2, var(--w2)));
+  background-size: auto, auto, auto, 1200px 64px, 1800px 64px, auto;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat-x, repeat-x, no-repeat;
+}
+html[data-hw-palette="light"] .wnav-face,
+html[data-theme="light"] .wnav-face,
+html[data-hw-palette="sepia"] .wnav-face,
+html[data-theme="sepia"] .wnav-face {
+  background-image:
+    linear-gradient(180deg, rgba(255,248,230,.45) 0, rgba(255,236,200,.16) 2px, rgba(255,236,200,.05) 7px, rgba(60,40,25,.08) 18px, rgba(60,40,25,.20) 100%),
+    radial-gradient(55% 180% at var(--lx) 0, rgba(var(--wlit), calc(.18 * var(--hw-rp-lit, .8) * var(--l))), rgba(var(--wlit), 0) 70%),
+    linear-gradient(90deg, rgba(80,50,25,.28), rgba(80,50,25,0) 2.5%, rgba(80,50,25,0) 97.5%, rgba(80,50,25,.32)),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='64'><filter id='f' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.005 1.25' numOctaves='3' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .86  0 0 0 0 .7  .55 0 0 0 -.22'/></filter><rect width='1200' height='64' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1800' height='64'><filter id='g' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.002 0.55' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .10  0 0 0 0 .05  0 0 0 0 .02  1.4 0 0 0 -.5'/></filter><rect width='1800' height='64' filter='url(%23g)'/></svg>"),
+    linear-gradient(180deg, var(--hw-rp-w1, var(--w1)), var(--hw-rp-w2, var(--w2)));
+  background-size: auto, auto, auto, 1200px 64px, 1800px 64px, auto;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat-x, repeat-x, no-repeat;
+}
+
+/* Variant C */
+.wnav--c { --wnav-top: 8px; }
+
+.wnav--c .wnav-bar::after {
+  height: 44px;
+  background: radial-gradient(50% 100% at 50% 0, rgba(var(--hw-rp-wall-sh, var(--wall-sh)), var(--hw-rp-lipA, var(--lipA))), rgba(var(--hw-rp-wall-sh, var(--wall-sh)), 0));
+}
+
+.wnav-inner {
+  position: relative;
+  z-index: 2;
+  height: var(--wnav-face);
+  margin-top: var(--wnav-top);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 72px;
+  box-sizing: border-box;
+}
+
+/* Wordmark */
+.wnav-logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--hw-rp-display, var(--disp));
+  font-weight: 600;
+  font-size: 25px;
+  letter-spacing: .005em;
+  line-height: 1;
+  color: var(--hw-rp-text, var(--text));
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.wnav-logo svg { width: 22px; height: 22px; flex: none; }
+
+/* Links */
+.wnav-nav {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 22px;
+  font: 600 13.5px/1 var(--hw-rp-ui, var(--ui));
+  min-width: 0;
+}
+.wnav-nav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--hw-rp-text, var(--text));
+  white-space: nowrap;
+  border-radius: 8px;
+  padding: 7px 4px;
+  transition: color var(--hw-btn-dur, 200ms) ease, background var(--hw-btn-dur, 200ms) ease, box-shadow var(--hw-btn-dur, 200ms) ease;
+}
+.wnav-nav a svg.caret { width: 13px; height: 13px; opacity: .7; }
+.wnav-item { position: relative; display: inline-flex; align-items: center; }
+.wnav-item > a.has-menu { gap: 5px; }
+
+.wnav-nav a.soon { color: var(--hw-rp-muted, var(--muted)); font-weight: 600; }
+.wnav-nav a:hover,
+.wnav-nav a.is-hover {
+  color: var(--hw-rp-text, var(--text));
+  background: color-mix(in srgb, var(--hw-rp-text, var(--text)) 12%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 35%, transparent);
+}
+/* C: no underline, groove, gradient or glow on hover or the active link */
+.wnav--c .wnav-nav a {
+  color: color-mix(in srgb, var(--hw-rp-text, var(--text)) 62%, var(--hw-rp-muted, var(--muted)));
+}
+.wnav--c .wnav-nav a:hover,
+.wnav--c .wnav-nav a.is-hover {
+  color: var(--hw-rp-text, var(--text));
+}
+.wnav--c .wnav-nav a:hover::after,
+.wnav--c .wnav-nav a.is-hover::after,
+.wnav--c .wnav-nav a.on::after {
+  content: none;
+  display: none;
+  background: none;
+  box-shadow: none;
+}
+.wnav--c .wnav-nav a.on {
+  position: relative;
+  color: var(--hw-rp-text, var(--text));
+}
+
+/* B: carved / inset links */
+
+/* A keeps the lit ember groove; C uses typography only (rules above). */
+.wnav-nav a.on {
+  position: relative;
+}
+.wnav--a .wnav-nav a.on::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, var(--hw-rp-ember-1), var(--hw-rp-ember-2) 50%, var(--hw-rp-ember-3));
+  box-shadow: 0 0 8px 1px rgba(var(--hw-rp-ember-glow), .55);
+}
+
+/* Tools */
+.wnav-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* Inset search — C is a field; A/B are a carved icon well */
+.wnav-q {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  flex: 0 0 auto;
+}
+.wnav-q svg {
+  width: 15px; height: 15px;
+  color: var(--hw-rp-muted, var(--muted));
+  pointer-events: none;
+}
+.wnav--a .wnav-q,
+
+.wnav--c .wnav-q {
+  width: 210px;
+  padding: 0 12px 0 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--hw-rp-w3, var(--w3)) 62%, var(--hw-rp-w2, var(--w2)));
+  box-shadow:
+    inset 0 2px 3px rgba(0,0,0,.38),
+    inset 0 -1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 28%, transparent),
+    0 1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 35%, transparent);
+}
+html[data-hw-palette="light"] .wnav--c .wnav-q,
+html[data-theme="light"] .wnav--c .wnav-q,
+html[data-hw-palette="sepia"] .wnav--c .wnav-q,
+html[data-theme="sepia"] .wnav--c .wnav-q {
+  background: color-mix(in srgb, var(--hw-rp-w3, var(--w3)) 28%, var(--hw-rp-w2, var(--w2)));
+  box-shadow:
+    inset 0 2px 3px rgba(60,40,25,.28),
+    inset 0 -1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 55%, transparent),
+    0 1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 40%, transparent);
+}
+.wnav--c .wnav-q svg {
+  position: absolute;
+  left: 11px;
+}
+.wnav--c .wnav-q input {
+  all: unset;
+  width: 100%;
+  font: 500 13px/1 var(--hw-rp-ui, var(--ui));
+  color: var(--hw-rp-text, var(--text));
+  caret-color: var(--hw-rp-accent, var(--accent));
+}
+.wnav--c .wnav-q input::placeholder {
+  color: var(--hw-rp-muted, var(--muted));
+  opacity: 1;
+}
+.wnav--a .wnav-q:hover,
+
+.wnav--c .wnav-q:hover,
+.wnav--c .wnav-q.is-hover {
+  box-shadow:
+    inset 0 2px 3px rgba(0,0,0,.42),
+    inset 0 -1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 40%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--hw-rp-acct, var(--acct)) 40%, transparent);
+}
+
+/* Write CTA — button tokens */
+.wnav .btn.write {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hw-btn-gap, 8px);
+  height: 38px;
+  padding: 0 16px;
+  border-radius: var(--hw-btn-radius, 999px);
+  font: 700 13px/1 var(--hw-rp-ui, var(--ui));
+  color: var(--hw-btn-pri-ink, var(--hw-rp-on-accent, #fff));
+  background: var(--hw-btn-pri-fill, linear-gradient(180deg, var(--hw-rp-b1, var(--b1)), var(--hw-rp-b2, var(--b2))));
+  box-shadow: var(--hw-btn-pri-shadow, 0 8px 20px -10px color-mix(in srgb, var(--hw-rp-accent, var(--accent)) 80%, transparent), inset 0 1px 0 rgba(255,255,255,.18));
+  white-space: nowrap;
+  border: 0;
+  cursor: pointer;
+}
+.wnav .btn.write svg { width: 15px; height: 15px; }
+.wnav .btn.write:hover,
+.wnav .btn.write.is-hover {
+  filter: brightness(1.06);
+}
+
+/* Day/night switch — Dark and Light only. Carved into the plank like the search field. */
+.wnav-switch {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 62px;
+  height: 32px;
+  padding: 0 7px;
+  border-radius: 999px;
+  flex: none;
+  color: var(--hw-rp-text, var(--text));
+  background: color-mix(in srgb, var(--hw-rp-w3, var(--w3)) 62%, var(--hw-rp-w2, var(--w2)));
+  box-shadow:
+    inset 0 2px 3px rgba(0,0,0,.38),
+    inset 0 -1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 28%, transparent),
+    0 1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 35%, transparent);
+  cursor: default;
+}
+html[data-hw-palette="light"] .wnav-switch,
+html[data-theme="light"] .wnav-switch {
+  background: color-mix(in srgb, var(--hw-rp-w2, var(--w2)) 40%, #e8d3b4);
+  box-shadow:
+    inset 0 2px 3px rgba(60,40,25,.18),
+    inset 0 -1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 55%, transparent),
+    0 1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 40%, transparent);
+  color: var(--wnav-ink, #140e0a);
+}
+.wnav-switch-ico {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.wnav-switch-ico svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+.wnav-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 55%, #f0e2cc), var(--hw-rp-w1, var(--w1)));
+  box-shadow:
+    0 1px 2px rgba(0,0,0,.28),
+    inset 0 1px 0 rgba(255,244,220,.45);
+  pointer-events: none;
+  z-index: 0;
+}
+html[data-hw-palette="light"] .wnav-switch-knob,
+html[data-theme="light"] .wnav-switch-knob {
+  background: linear-gradient(180deg, #f7efe0, #ead9bf);
+  box-shadow:
+    0 1px 2px rgba(60,40,25,.22),
+    inset 0 1px 0 rgba(255,255,255,.7);
+}
+/* Knob on the moon (right) in dark / night */
+.wnav-switch.is-night .wnav-switch-knob,
+.wnav-switch[aria-checked="true"] .wnav-switch-knob {
+  left: auto;
+  right: 3px;
+}
+
+.wnav-ib {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--hw-rp-text, var(--text));
+  box-shadow:
+    inset 0 1px 2px color-mix(in srgb, var(--hw-rp-w3, var(--w3)) 50%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 28%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--hw-rp-w3, var(--w3)) 35%, transparent);
+  position: relative;
+}
+.wnav-ib svg { width: 16px; height: 16px; opacity: .95; }
+.wnav-ib.bell { color: var(--hw-rp-text, var(--text)); }
+.wnav-ib.bell i {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hw-rp-ember-2, var(--b1));
+  box-shadow: 0 0 8px rgba(var(--hw-rp-ember-glow, 255,140,70), .9);
+}
+.wnav-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #e9d6c3, #b98d72);
+  display: grid;
+  place-items: center;
+  font: 700 12px/1 var(--hw-rp-ui, var(--ui));
+  color: #3a2318;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hw-rp-w2, var(--w2)) 80%, transparent), 0 0 0 3px color-mix(in srgb, var(--hw-rp-text, var(--text)) 18%, transparent);
+}
+
+/* Phone: collapse section links + Write; keep wordmark, day/night switch, search, bell, avatar */
+@media (max-width: 767px) {
+  .wnav-inner { padding: 0 16px; gap: 10px; }
+  .wnav-logo { font-size: 20px; }
+  .wnav-logo svg { width: 18px; height: 18px; }
+  .wnav-nav,
+  .wnav .btn.write { display: none; }
+  .wnav--c .wnav-q {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 999px;
+  }
+  .wnav--c .wnav-q input { display: none; }
+  .wnav--c .wnav-q svg { position: static; color: var(--hw-rp-text, var(--text)); }
+  .wnav-switch { width: 54px; height: 28px; padding: 0 5px; }
+  .wnav-switch-knob { width: 22px; height: 22px; top: 3px; left: 3px; }
+  .wnav-switch-ico, .wnav-switch-ico svg { width: 13px; height: 13px; }
+  .wnav-ib, .wnav-av { width: 32px; height: 32px; }
+}
+
+

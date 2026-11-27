@@ -119,148 +119,31 @@
     })();
 
     var cfg = window.HearthwriteGlobalNav || {};
-    var themeMode = root.querySelector("[data-hw-theme-mode]");
+    
 
-    function cycleRoomLamp() {
-      var html = document.documentElement;
-      var order = ["auto", "day", "dusk", "night"];
-      var names = { auto: "Auto", day: "Day", dusk: "Dusk", night: "Night" };
-      var nextName = { auto: "Day", day: "Dusk", dusk: "Night", night: "Auto" };
-      var current = themeMode.getAttribute("data-hw-room-time") || "auto";
-      var idx = order.indexOf(current);
-      if (idx < 0) idx = 0;
-      var next = order[(idx + 1) % order.length];
-      var previous = current;
-      var pack = html.getAttribute("data-hw-theme") || "ember";
+    var paletteSwitch = root.querySelector("[data-hw-wnav-switch]");
 
-      function hourAttr(name, fallback) {
-        var n = parseInt(themeMode.getAttribute(name), 10);
-        return n === n ? n : fallback;
-      }
-
-      function resolve(pref) {
-        if (pref === "day" || pref === "dusk" || pref === "night") return pref;
-        var day = hourAttr("data-hw-day", 6);
-        var dusk = hourAttr("data-hw-dusk", 17);
-        var night = hourAttr("data-hw-night", 21);
-        var hr = (new Date()).getHours();
-        if (hr >= day && hr < dusk) return "day";
-        if ((hr >= dusk && hr < night) || (day > 0 && hr === day - 1)) return "dusk";
-        return "night";
-      }
-
-      function paint(pref) {
-        var time = resolve(pref);
-        var scheme = pack === "ember" && time === "day" ? "light" : "dark";
-        var scene = themeMode.getAttribute("data-hw-scene") === "1";
-        html.setAttribute("data-hw-theme", pack);
-        html.setAttribute("data-hw-scheme", scheme);
-        if (scene) html.setAttribute("data-hw-time", time);
-        else html.removeAttribute("data-hw-time");
-        if (scheme === "dark") {
-          var ivory = document.getElementById("hw-ivory-hub-canvas");
-          if (ivory && ivory.parentNode) ivory.parentNode.removeChild(ivory);
-        }
-        var name = names[pref] || "Auto";
-        var label = "Lamp: " + name + ". Next is " + (nextName[pref] || "Day") + ".";
-        themeMode.setAttribute("data-hw-room-time", pref);
-        themeMode.setAttribute("data-hw-lamp-dark", scheme === "dark" ? "1" : "0");
-        themeMode.setAttribute("aria-label", label);
-        var sr = themeMode.querySelector("[data-hw-lamp-name]");
-        if (sr) sr.textContent = name;
-        var badge = themeMode.querySelector("[data-hw-lamp-badge]");
-        if (badge) badge.hidden = pref !== "auto";
-        var live = themeMode.parentElement ? themeMode.parentElement.querySelector("[data-hw-lamp-live]") : null;
-        if (live) live.textContent = label;
-        var radios = document.querySelectorAll("[data-hw-settings-appearance] [name='room_time']");
-        radios.forEach(function (radio) {
-          radio.checked = radio.value === pref;
-        });
-        if (
-          window.HearthWriteChapterReader &&
-          typeof window.HearthWriteChapterReader.setThemeFromSiteScheme === "function" &&
-          document.querySelector(".hw-chapter-reader[data-hw-chapter-layout-v1]")
-        ) {
-          window.HearthWriteChapterReader.setThemeFromSiteScheme(scheme);
-        }
-      }
-
-      function writeCookie(pref) {
-        var path = themeMode.getAttribute("data-cookie-path") || "/";
-        var secure = window.location.protocol === "https:" ? "; Secure" : "";
-        document.cookie = "hw_room_time=" + pref + "; Path=" + path + "; Max-Age=31536000; SameSite=Lax" + secure;
-      }
-
-      function dropTimeQuery() {
-        if (!window.history || !window.history.replaceState || !window.URL) return;
-        var url = new URL(window.location.href);
-        if (!url.searchParams.has("hw_room_time")) return;
-        url.searchParams.delete("hw_room_time");
-        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-      }
-
-      paint(next);
-      dropTimeQuery();
-      if (themeMode.getAttribute("data-auth") !== "user") {
-        writeCookie(next);
-        return;
-      }
-      themeMode.disabled = true;
-      var fd = new FormData();
-      fd.append("action", "hw_ui_theme_save");
-      fd.append("nonce", cfg.nonce || "");
-      fd.append("room_time", next);
-      var ajaxUrl = cfg.ajaxUrl || "/wp-admin/admin-ajax.php";
-      ajaxUrl += (ajaxUrl.indexOf("?") === -1 ? "?" : "&") + "hw_room=1";
-      fetch(ajaxUrl, {
-        method: "POST",
-        credentials: "same-origin",
-        body: fd
-      })
-        .then(function (r) { return r.json(); })
-        .then(function (json) {
-          themeMode.disabled = false;
-          if (json && json.success && json.data && json.data.room_time) {
-            if (json.data.theme && json.data.theme !== pack) {
-              pack = json.data.theme;
-              paint(json.data.room_time);
-            } else if (json.data.room_time !== next) {
-              paint(json.data.room_time);
-            }
-            return;
-          }
-          paint(previous);
-        })
-        .catch(function () {
-          themeMode.disabled = false;
-          paint(previous);
-        });
-    }
-
-    if (themeMode) {
-      themeMode.addEventListener("click", function () {
-        if (themeMode.disabled) return;
-        if (document.documentElement.getAttribute("data-hw-room") === "1") {
-          cycleRoomLamp();
-          return;
-        }
+    if (paletteSwitch) {
+      paletteSwitch.addEventListener("click", function () {
+        if (paletteSwitch.disabled) return;
         var html = document.documentElement;
-        var pack = html.getAttribute("data-hw-theme") || "ember";
-        if (pack === "cinder") pack = "ember";
-        var currentScheme = html.getAttribute("data-hw-scheme") || (pack === "ember" ? "light" : "dark");
-        var nextScheme = currentScheme === "dark" ? "light" : "dark";
-        var previousScheme = currentScheme;
+        var current = html.getAttribute("data-hw-palette") || html.getAttribute("data-hw-scheme") || "dark";
+        var next = current === "dark" ? "light" : "dark";
+        var previous = current;
+
         function paint(scheme) {
-          html.setAttribute("data-hw-theme", pack);
-          html.setAttribute("data-hw-scheme", scheme);
           var dark = scheme === "dark";
-          themeMode.setAttribute("aria-checked", dark ? "true" : "false");
-          themeMode.setAttribute(
+          html.setAttribute("data-hw-palette", scheme);
+          html.setAttribute("data-hw-scheme", scheme);
+          html.setAttribute("data-theme", scheme);
+          paletteSwitch.classList.toggle("is-night", dark);
+          paletteSwitch.classList.toggle("is-day", !dark);
+          paletteSwitch.setAttribute("aria-checked", dark ? "true" : "false");
+          paletteSwitch.setAttribute(
             "aria-label",
-            dark ? "Dark mode on. Switch to light." : "Light mode on. Switch to dark."
+            dark ? "Dark mode" : "Light mode"
           );
-          var sr = themeMode.querySelector(".screen-reader-text");
-          if (sr) sr.textContent = dark ? "Dark" : "Light";
+          paletteSwitch.setAttribute("title", dark ? "Dark mode" : "Light mode");
           if (
             window.HearthWriteChapterReader &&
             typeof window.HearthWriteChapterReader.setThemeFromSiteScheme === "function" &&
@@ -269,37 +152,23 @@
             window.HearthWriteChapterReader.setThemeFromSiteScheme(scheme);
           }
         }
-        function guestCookie(scheme, clear) {
-          var path = themeMode.getAttribute("data-cookie-path") || "/";
+
+        function guestCookie(scheme) {
+          var path = paletteSwitch.getAttribute("data-cookie-path") || "/";
           var secure = window.location.protocol === "https:" ? "; Secure" : "";
-          if (clear) {
-            document.cookie = "hw_ui_theme_guest=; Path=" + path + "; Max-Age=0; SameSite=Lax" + secure;
-            document.cookie = "hw_ui_scheme_guest=; Path=" + path + "; Max-Age=0; SameSite=Lax" + secure;
-            return;
-          }
-          document.cookie = "hw_ui_theme_guest=" + pack + "; Path=" + path + "; Max-Age=31536000; SameSite=Lax" + secure;
           document.cookie = "hw_ui_scheme_guest=" + scheme + "; Path=" + path + "; Max-Age=31536000; SameSite=Lax" + secure;
         }
-        function dropThemeQuery() {
-          if (!window.history || !window.history.replaceState || !window.URL) return;
-          var url = new URL(window.location.href);
-          if (!url.searchParams.has("hw_theme")) return;
-          url.searchParams.delete("hw_theme");
-          window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-        }
-        paint(nextScheme);
-        dropThemeQuery();
-        if (themeMode.getAttribute("data-auth") !== "user") {
-          guestCookie(nextScheme, false);
+
+        paint(next);
+        if (paletteSwitch.getAttribute("data-auth") !== "user") {
+          guestCookie(next);
           return;
         }
-        guestCookie("", true);
-        themeMode.disabled = true;
+        paletteSwitch.disabled = true;
         var fd = new FormData();
         fd.append("action", "hw_ui_theme_save");
         fd.append("nonce", cfg.nonce || "");
-        fd.append("theme", pack);
-        fd.append("scheme", nextScheme);
+        fd.append("scheme", next);
         fetch(cfg.ajaxUrl || "/wp-admin/admin-ajax.php", {
           method: "POST",
           credentials: "same-origin",
@@ -307,31 +176,28 @@
         })
           .then(function (r) { return r.json(); })
           .then(function (json) {
-            themeMode.disabled = false;
-            if (json && json.success && json.data) {
-              if (json.data.theme) {
-                pack = json.data.theme === "cinder" ? "ember" : json.data.theme;
-              }
-              paint(json.data.scheme || nextScheme);
+            paletteSwitch.disabled = false;
+            if (json && json.success && json.data && json.data.scheme) {
+              paint(json.data.scheme);
               return;
             }
-            paint(previousScheme);
+            paint(previous);
           })
           .catch(function () {
-            themeMode.disabled = false;
-            paint(previousScheme);
+            paletteSwitch.disabled = false;
+            paint(previous);
           });
       });
     }
-    var accountWrap = root.querySelector(".hw-global-nav__account");
-    var accountBtn = root.querySelector("[data-hw-nav-account-toggle]");
-    var accountMenu = root.querySelector("[data-hw-nav-account-menu]");
-    var notifWrap = root.querySelector(".hw-global-nav__notif-wrap");
-    var notifBtn = root.querySelector("[data-hw-nav-notif-toggle]");
-    var notifMenu = root.querySelector("[data-hw-nav-notif-menu]");
+    var accountWrap = root.querySelector(".wnav-account");
+    var accountBtn = root.querySelector(".wnav-account [data-hw-nav-account-toggle]");
+    var accountMenu = root.querySelector(".wnav-account [data-hw-nav-account-menu]");
+    var notifWrap = root.querySelector(".wnav-notif");
+    var notifBtn = root.querySelector(".wnav-notif [data-hw-nav-notif-toggle]");
+    var notifMenu = root.querySelector(".wnav-notif [data-hw-nav-notif-menu]");
     var searchWrap = root.querySelector("[data-hw-nav-search-wrap]");
-    var searchRight = root.querySelector(".hw-site-header__right");
-    var searchMobileRow = root.querySelector("[data-hw-nav-search-mobile]");
+    var searchRight = root.querySelector(".wnav-tools");
+    var searchMobileRow = null;
 
     function desktopSearchForm() {
       if (searchWrap && searchWrap.matches("[data-hw-nav-search-inline]")) {
@@ -343,8 +209,8 @@
     function searchToggles() {
       return root.querySelectorAll("[data-hw-nav-search-toggle]");
     }
-    var mobilePanel = root.querySelector("[data-hw-nav-mobile]");
-    var menuToggle = root.querySelector("[data-hw-nav-menu-toggle]");
+    var mobilePanel = root.querySelector(".wnav-sheet");
+    var menuToggle = root.querySelector(".wnav-menu-btn");
     var phoneMore = root.querySelector("[data-hw-phone-more]");
     var phoneMoreToggle = root.querySelector("[data-hw-phone-more-toggle]");
 
@@ -428,7 +294,7 @@
       root.querySelectorAll("[data-hw-nav-menu]").forEach(function (item) {
         if (except && item === except) return;
         var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
-        var panel = item.querySelector("[data-hw-nav-menu-panel]");
+        var panel = item.querySelector("[data-hw-nav-menu-panel], .wnav-flyout");
         item.classList.remove("is-open");
         if (panel) panel.hidden = true;
         if (trigger) {
@@ -457,7 +323,7 @@
         navMenuCloseTimer = null;
         if (root.querySelector("[data-hw-nav-menu]:hover")) return;
         root.querySelectorAll("[data-hw-nav-menu]").forEach(function (item) {
-          var panel = item.querySelector("[data-hw-nav-menu-panel]");
+          var panel = item.querySelector("[data-hw-nav-menu-panel], .wnav-flyout");
           var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
           if (!panel || !trigger) return;
           if (panel.contains(document.activeElement)) return;
@@ -474,7 +340,7 @@
       closeSearch(true);
       closeNavMenus(item);
       var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
-      var panel = item.querySelector("[data-hw-nav-menu-panel]");
+      var panel = item.querySelector("[data-hw-nav-menu-panel], .wnav-flyout");
       item.classList.add("is-open");
       if (panel) panel.hidden = false;
       if (trigger) trigger.setAttribute("aria-expanded", "true");
@@ -521,8 +387,11 @@
 
     function hidePreview(preview) {
       if (!preview) return;
-      preview.hidden = true;
       preview.innerHTML = "";
+      var flyout = preview.closest(".wnav-flyout");
+      if (flyout) flyout.hidden = true;
+      var qLabel = preview.closest(".wnav-q");
+      if (qLabel) qLabel.classList.remove("is-open");
       var input = activeInput();
       if (input) input.setAttribute("aria-expanded", "false");
       previewIndex = -1;
@@ -553,19 +422,19 @@
         return;
       }
 
-      var html = '<ul class="hw-global-nav__search-results" role="presentation">';
+      var html = '<ul class="wnav-search-list" role="presentation">';
       items.forEach(function (item, idx) {
         html += '<li role="presentation">';
-        html += '<a class="hw-global-nav__search-result" href="' + escapeAttr(item.url) + '" role="option" data-hw-search-result data-index="' + idx + '">';
-        html += '<span class="hw-global-nav__search-result-cover">';
+        html += '<a class="wnav-search-row" href="' + escapeAttr(item.url) + '" role="option" data-hw-search-result data-index="' + idx + '">';
+        html += '<span class="wnav-search-cover">';
         if (item.cover) {
           html += '<img src="' + escapeAttr(item.cover) + '" alt="" loading="lazy" />';
         }
         html += "</span>";
         html += '<span class="hw-global-nav__search-result-body">';
-        html += '<span class="hw-global-nav__search-result-title">' + escapeHtml(item.title) + "</span>";
+        html += '<span class="wnav-search-title">' + escapeHtml(item.title) + "</span>";
         html += '<span class="hw-global-nav__search-result-meta">';
-        if (item.author) html += '<span class="hw-global-nav__search-result-author">' + escapeHtml(item.author) + "</span>";
+        if (item.author) html += '<span class="wnav-search-author">' + escapeHtml(item.author) + "</span>";
         if (item.rating > 0) html += '<span class="hw-global-nav__search-result-rating">★ ' + escapeHtml(String(Number(item.rating).toFixed(1))) + "</span>";
         if (item.chapters > 0) html += '<span class="hw-global-nav__search-result-chapters">' + escapeHtml(String(item.chapters)) + " ch</span>";
         html += "</span>";
@@ -587,11 +456,14 @@
 
       if (viewAllUrl) {
         var viewAllLabel = (cfg.i18n && cfg.i18n.viewAll ? cfg.i18n.viewAll : 'View all results for "%s"').replace("%s", query);
-        html += '<a class="hw-global-nav__search-view-all" href="' + escapeAttr(viewAllUrl) + '">' + escapeHtml(viewAllLabel) + "</a>";
+        html += '<a class="wnav-search-all" href="' + escapeAttr(viewAllUrl) + '">' + escapeHtml(viewAllLabel) + "</a>";
       }
 
       preview.innerHTML = html;
-      preview.hidden = false;
+      var flyout = preview.closest(".wnav-flyout");
+      if (flyout) flyout.hidden = false;
+      var qLabel = preview.closest(".wnav-q");
+      if (qLabel) qLabel.classList.add("is-open");
       var input = activeInput();
       if (input) input.setAttribute("aria-expanded", "true");
     }
@@ -756,6 +628,7 @@
       if (!mobilePanel || !menuToggle) return;
       mobilePanel.hidden = true;
       menuToggle.setAttribute("aria-expanded", "false");
+      document.body.classList.remove("is-phone-menu");
       setBodyState("hw-nav-menu-open", false);
     }
 
@@ -768,8 +641,9 @@
       closePhoneMore();
       mobilePanel.hidden = false;
       menuToggle.setAttribute("aria-expanded", "true");
+      document.body.classList.add("is-phone-menu");
       setBodyState("hw-nav-menu-open", true);
-      var closeBtn = mobilePanel.querySelector(".hw-global-nav__mobile-close");
+      var closeBtn = mobilePanel.querySelector(".wnav-sheet-close");
       if (closeBtn) closeBtn.focus();
     }
 
@@ -786,7 +660,7 @@
       if (!preview) return;
       var links = preview.querySelectorAll("[data-hw-search-result]");
       links.forEach(function (el, i) {
-        el.classList.toggle("is-highlighted", i === index);
+        el.classList.toggle("is-hover", i === index);
       });
     }
 
@@ -863,10 +737,10 @@
             if (wrap) wrap.setAttribute("data-mode", mode);
             root.querySelectorAll("[data-hw-nav-mode]").forEach(function (b) {
               var on = b.getAttribute("data-hw-nav-mode") === mode;
-              b.classList.toggle("is-active", on);
+              b.classList.toggle("is-on", on);
               b.setAttribute("aria-pressed", on ? "true" : "false");
             });
-            var role = root.querySelector(".hw-global-nav__dropdown-role");
+            var role = root.querySelector(".wnav-acc-role");
             if (role) role.textContent = mode === "author" ? "Author" : "Reader";
             if (document.querySelector("[data-hw-profile]")) {
               window.location.reload();
@@ -946,7 +820,7 @@
 
     root.querySelectorAll("[data-hw-nav-menu]").forEach(function (item) {
       var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
-      var panel = item.querySelector("[data-hw-nav-menu-panel]");
+      var panel = item.querySelector("[data-hw-nav-menu-panel], .wnav-flyout");
       var mode = item.getAttribute("data-hw-nav-menu-mode") || "link";
 
       if (!trigger || !panel) return;
@@ -1084,7 +958,7 @@
       });
     });
 
-    root.querySelectorAll("[data-hw-nav-mobile-close]").forEach(function (el) {
+    root.querySelectorAll(".wnav-sheet-close, .wnav-sheet-backdrop").forEach(function (el) {
       el.addEventListener("click", function (e) {
         e.preventDefault();
         closeMobile();

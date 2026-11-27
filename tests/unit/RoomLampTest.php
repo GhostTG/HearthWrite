@@ -28,14 +28,10 @@ final class RoomLampTest extends HearthwriteUnitTestCase {
         $this->assertStringContainsString("check_ajax_referer('hw_story_nonce', 'nonce')", $theme);
         $this->assertStringContainsString("'hw_ui_theme_save' => ['limit' => 30]", $registry);
         $this->assertStringContainsString('fd.append("action", "hw_ui_theme_save");', $nav);
-        $this->assertStringContainsString('fd.append("theme", pack);', $nav);
-        $this->assertStringContainsString('fd.append("scheme", nextScheme);', $nav);
-        $this->assertStringContainsString('fd.append("room_time", next);', $nav);
-        $room_gate = strpos($nav, 'getAttribute("data-hw-room") === "1"');
-        $legacy_theme = strpos($nav, 'fd.append("theme", pack);');
-        $this->assertIsInt($room_gate);
-        $this->assertIsInt($legacy_theme);
-        $this->assertLessThan($legacy_theme, $room_gate);
+        $this->assertStringContainsString('data-hw-wnav-switch', $nav);
+        $this->assertStringContainsString('fd.append("scheme", next);', $nav);
+        $this->assertStringNotContainsString('fd.append("room_time", next);', $nav);
+        $this->assertStringNotContainsString('data-hw-theme-mode', $nav);
     }
 
     public function test_flag_off_cinder_folds_and_ignores_room_time(): void {
