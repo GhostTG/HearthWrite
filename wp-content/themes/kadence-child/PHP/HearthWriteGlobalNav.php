@@ -357,8 +357,13 @@ if (!function_exists('hw_global_nav_render_search_shell')) {
 
 
 if (!function_exists('hw_global_nav_monogram')) {
-    function hw_global_nav_monogram($name) {
-        $name = trim((string) $name);
+    /**
+     * Two-letter monogram from a display name.
+     *
+     * @param string $name Display name.
+     */
+    function hw_global_nav_monogram(string $name): string {
+        $name = trim($name);
         if ($name === '') {
             return '??';
         }
