@@ -144,3 +144,100 @@ test.describe("Desktop phone tabbar hidden", () => {
     }
   }
 });
+
+/**
+ * Explore page canvas must be one continuous surface (no inset band / glow wash).
+ * Samples the opaque page background at gutter vs centre; equal in all 4 themes.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} theme
+ * @param {number} width
+ */
+async function assertExploreCanvasContinuous(page, theme, width) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`${base}/explore/`, { waitUntil: "networkidle" });
+  await page.waitForSelector(".hw-explore-app, #hw-explore-root, .hw-e7-page, .hw-h3", {
+    timeout: 20000,
+  });
+  await page.evaluate((t) => {
+    document.documentElement.setAttribute("data-hw-palette", t);
+    document.documentElement.setAttribute(
+      "data-hw-scheme",
+      t === "light" || t === "sepia" ? "light" : "dark",
+    );
+    document.querySelectorAll(".hw-h3-themes button, .hw-e7-themes button").forEach((btn) => {
+      const label = (btn.getAttribute("aria-label") || "").toLowerCase();
+      if (label === t) btn.click();
+    });
+  }, theme);
+  await page.waitForTimeout(500);
+
+  const report = await page.evaluate(() => {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    /** @param {number} x @param {number} y */
+    const opaqueBg = (x, y) => {
+      const stack = document.elementsFromPoint(x, y);
+      for (const el of stack) {
+        const cs = getComputedStyle(el);
+        const bg = cs.backgroundColor;
+        if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") {
+          return { bg, tag: el.tagName, cls: String(el.className || "").slice(0, 60) };
+        }
+      }
+      const body = getComputedStyle(document.body).backgroundColor;
+      return { bg: body, tag: "BODY", cls: "fallback" };
+    };
+    const glow = document.querySelector(".hw-e7-page > .glow, .glow, .hw-e7-glow");
+    let glowPaint = false;
+    if (glow) {
+      const cs = getComputedStyle(glow);
+      const r = glow.getBoundingClientRect();
+      glowPaint =
+        cs.display !== "none" &&
+        cs.visibility !== "hidden" &&
+        parseFloat(cs.opacity || "1") > 0.01 &&
+        (cs.backgroundImage || "") !== "none" &&
+        (r.width > 0.5 || r.height > 0.5);
+    }
+    const gutter = opaqueBg(16, Math.floor(H * 0.42));
+    const center = opaqueBg(Math.floor(W / 2), Math.floor(H * 0.42));
+    const html = getComputedStyle(document.documentElement);
+    const body = getComputedStyle(document.body);
+    const h3 = html.getPropertyValue("--h3-bg").trim();
+    const chrome = html.getPropertyValue("--hw-chrome-canvas").trim();
+    const feBg = html.getPropertyValue("--hw-fe-bg").trim();
+    const feCanvas = html.getPropertyValue("--hw-fe-canvas").trim();
+    return {
+      gutter,
+      center,
+      equal: gutter.bg === center.bg,
+      glowPaint,
+      bodyBg: body.backgroundColor,
+      htmlBg: html.backgroundColor,
+      tokensAligned:
+        Boolean(h3) &&
+        chrome === h3 &&
+        feBg === h3 &&
+        // fe-canvas must be solid page token (no radial gradient wash)
+        feCanvas === h3,
+    };
+  });
+
+  expect(report, `explore canvas @${width} ${theme}: ${JSON.stringify(report)}`).toMatchObject({
+    equal: true,
+    glowPaint: false,
+    tokensAligned: true,
+  });
+  expect(report.gutter.bg).toBe(report.center.bg);
+  expect(report.bodyBg).toBe(report.htmlBg);
+}
+
+test.describe("Explore continuous page canvas", () => {
+  for (const theme of ["dark", "ember", "light", "sepia"]) {
+    for (const width of [1440, 1920]) {
+      test(`gutter == centre bg @${width} ${theme}`, async ({ page }) => {
+        await assertExploreCanvasContinuous(page, theme, width);
+      });
+    }
+  }
+});

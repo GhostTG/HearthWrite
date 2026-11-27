@@ -309,7 +309,6 @@ export function ExploreShelf(props: ExploreShelfProps) {
 
   return (
     <div className={`hw-h3 hw-e7-page${phone ? " is-phone" : ""}`}>
-      <div className="glow" aria-hidden="true" />
       <div className="grain" aria-hidden="true" />
       <ThemeDots />
       <div className="hw-e7-w">

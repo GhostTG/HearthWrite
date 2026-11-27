@@ -2,15 +2,20 @@
 @import "../../../shared/h3/h3-tokens.css";
 @import "../../../shared/h3/h3-components.css";
 
+/* Same continuous page canvas as Home/Collections: one --h3-bg surface,
+   no --hw-fe-canvas radial wash and no content-band glow inset. */
 html.hw-e7-explore[data-hw-palette],
 html.hw-e7-explore[data-hw-palette] body.hw-explore-react-shell {
   background: var(--h3-bg) !important;
+  background-color: var(--h3-bg) !important;
   background-image: none !important;
   color: var(--h3-text);
+  --hw-chrome-canvas: var(--h3-bg);
+  --hw-fe-canvas: var(--h3-bg);
+  --hw-fe-bg: var(--h3-bg);
 }
 html.hw-e7-explore[data-hw-palette] body.hw-explore-react-shell {
   padding-top: 0 !important; /* GlobalNav reserves nav height; page padding clears the bar once */
-  --hw-chrome-canvas: var(--h3-bg);
   --hw-nav-text: var(--h3-text);
   --hw-nav-text-soft: var(--h3-muted);
   --hw-nav-muted: var(--h3-faint);
@@ -79,27 +84,19 @@ html.hw-e7-explore .hw-e7-vm {
   background-image: linear-gradient(180deg, var(--h3-b1), var(--h3-b2)) !important;
 }
 
-.hw-e7-page > .glow {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 920px;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(1000px 640px at 18% 80px, color-mix(in srgb, var(--h3-glow) var(--h3-glow-a), transparent), transparent 70%),
-    radial-gradient(1400px 900px at 40% 0, color-mix(in srgb, var(--h3-glow) 12%, transparent), transparent 72%);
-}
+/* Grain only — no page-level glow wash (that read as a lighter inset band). */
 .hw-e7-page > .grain {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 0;
   opacity: 0.07;
-  mix-blend-mode: overlay;
+  /* Match Collections: keep noise, drop blend so gutters and centre stay one colour. */
+  mix-blend-mode: normal;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
-html[data-hw-palette="light"] .hw-e7-grain,
-html[data-hw-palette="sepia"] .hw-e7-page > .grain { opacity: 0.1; mix-blend-mode: multiply; }
+html[data-hw-palette="light"] .hw-e7-page > .grain,
+html[data-hw-palette="sepia"] .hw-e7-page > .grain { opacity: 0.08; }
 
 .hw-e7-w { position: relative; z-index: 1; padding: 0 72px; }
 
