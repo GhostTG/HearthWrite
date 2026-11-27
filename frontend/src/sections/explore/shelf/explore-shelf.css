@@ -43,10 +43,15 @@ html.hw-e7-explore .hw-explore-app {
   padding-bottom: 0;
   align-items: stretch;
 }
-/* Legal body::before grain is full-viewport; keep it. Kill the inset page grain. */
+/* Legal body::before grain is full-viewport; keep it. Kill Explore page glow/grain
+   bands (legacy .hw-e7-glow / .hw-e7-grain / .grain) — they painted the inset panel. */
+html.hw-e7-explore .hw-e7-glow,
+html.hw-e7-explore .hw-e7-grain,
 html.hw-e7-explore .hw-e7-page > .grain,
 html.hw-e7-explore .hw-h3 > .grain {
   display: none !important;
+  background: none !important;
+  opacity: 0 !important;
 }
 
 .hw-explore-app .hw-h3.hw-e7-page {
