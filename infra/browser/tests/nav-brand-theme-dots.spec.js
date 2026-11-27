@@ -174,10 +174,41 @@ async function assertExploreCanvasContinuous(page, theme, width) {
   const report = await page.evaluate(() => {
     const W = window.innerWidth;
     const H = window.innerHeight;
+    /** Content paint (covers, planks, chrome widgets) is not the page canvas. */
+    const isContent = (el) => {
+      if (!(el instanceof Element)) return true;
+      return Boolean(
+        el.closest(
+          [
+            ".bk",
+            ".plank",
+            ".cap",
+            ".hw-e7-shelf",
+            ".hw-e7-books",
+            ".hw-e7-grid",
+            ".hw-e7-head",
+            ".hw-e7-qbar",
+            ".hw-e7-lanes",
+            ".hw-e7-meta",
+            ".hw-h3-themes",
+            ".hw-global-nav",
+            ".hw-site-header",
+            ".hw-phone-tabbar",
+            "#wpadminbar",
+            "img",
+            "button",
+            "a",
+            "input",
+            "select",
+          ].join(","),
+        ),
+      );
+    };
     /** @param {number} x @param {number} y */
-    const opaqueBg = (x, y) => {
+    const pageCanvasBg = (x, y) => {
       const stack = document.elementsFromPoint(x, y);
       for (const el of stack) {
+        if (isContent(el)) continue;
         const cs = getComputedStyle(el);
         const bg = cs.backgroundColor;
         if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") {
@@ -199,8 +230,8 @@ async function assertExploreCanvasContinuous(page, theme, width) {
         (cs.backgroundImage || "") !== "none" &&
         (r.width > 0.5 || r.height > 0.5);
     }
-    const gutter = opaqueBg(16, Math.floor(H * 0.42));
-    const center = opaqueBg(Math.floor(W / 2), Math.floor(H * 0.42));
+    const gutter = pageCanvasBg(16, Math.floor(H * 0.42));
+    const center = pageCanvasBg(Math.floor(W / 2), Math.floor(H * 0.42));
     const html = getComputedStyle(document.documentElement);
     const body = getComputedStyle(document.body);
     const h3 = html.getPropertyValue("--h3-bg").trim();
