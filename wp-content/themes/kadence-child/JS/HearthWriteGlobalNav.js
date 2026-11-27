@@ -640,8 +640,13 @@
       menuToggle.setAttribute("aria-expanded", "true");
       document.body.classList.add("is-phone-menu");
       setBodyState("hw-nav-menu-open", true);
-      var closeBtn = mobilePanel.querySelector(".wnav-sheet-close");
-      if (closeBtn) closeBtn.focus();
+      // Focus the dialog panel, not the close control — close:focus was painting a
+      // Kadence outline + box-shadow double ring that reads as a stray chrome bug.
+      var sheetDialog = mobilePanel.querySelector(".wnav-sheet-panel");
+      if (sheetDialog) {
+        if (!sheetDialog.hasAttribute("tabindex")) sheetDialog.setAttribute("tabindex", "-1");
+        sheetDialog.focus({ preventScroll: true });
+      }
     }
 
     function closeAll() {

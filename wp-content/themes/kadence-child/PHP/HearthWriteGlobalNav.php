@@ -873,7 +873,7 @@ function hw_render_global_nav() {
             </div>
             <div class="wnav-sheet" data-hw-nav-mobile hidden>
                 <div class="wnav-sheet-backdrop" data-hw-nav-mobile-close tabindex="-1" aria-hidden="true"></div>
-                <div class="wnav-sheet-panel" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e('Site menu', 'default'); ?>">
+                <div class="wnav-sheet-panel" role="dialog" aria-modal="true" tabindex="-1" aria-label="<?php esc_attr_e('Site menu', 'default'); ?>">
                     <div class="wnav-flyout-lip" aria-hidden="true"></div>
                     <div class="wnav-sheet-body">
                         <div class="wnav-sheet-head">

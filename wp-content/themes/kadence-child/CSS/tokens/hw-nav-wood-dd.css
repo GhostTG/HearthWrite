@@ -184,14 +184,18 @@ html[data-theme="light"] .wnav-flyout-body {
 }
 .wnav-acc-ava {
   flex: none;
+  box-sizing: border-box;
   width: 44px;
   height: 44px;
   border-radius: 50%;
   background: linear-gradient(160deg, #e9d6c3, #b98d72);
   display: grid;
   place-items: center;
-  font: 700 14px/1 var(--hw-rp-ui, var(--ui));
+  overflow: hidden;
+  font: 700 13px/1 var(--hw-rp-ui, var(--ui));
+  letter-spacing: -0.02em;
   color: #3a2318;
+  text-decoration: none;
 }
 .wnav-acc-name {
   display: block;
@@ -320,7 +324,11 @@ html[data-theme="light"] .wnav-flyout-body {
     padding: 8px 8px 12px;
     font: 600 20px/1 var(--hw-rp-display, var(--disp));
   }
-  .wnav-sheet-close {
+  .wnav-sheet-close,
+  .wnav-sheet-close:hover,
+  .wnav-sheet-close:focus,
+  .wnav-sheet-close:focus-visible,
+  .wnav-sheet-close:active {
     all: unset;
     box-sizing: border-box;
     width: 32px;
@@ -335,11 +343,11 @@ html[data-theme="light"] .wnav-flyout-body {
     -webkit-appearance: none;
     box-shadow: none;
     outline: none;
+    outline-offset: 0;
+    border: 0;
   }
-  .wnav-sheet-close:focus,
   .wnav-sheet-close:focus-visible {
-    outline: none;
-    box-shadow: none;
+    background: color-mix(in srgb, var(--hw-rp-text, var(--text)) 14%, transparent);
   }
   .wnav-sheet-close svg { width: 16px; height: 16px; display: block; }
   .wnav-sheet-body {
