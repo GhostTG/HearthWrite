@@ -574,4 +574,3 @@ export function HomeH3({ payload }: Props) {
   );
 }
 
-export default HomeH3;
