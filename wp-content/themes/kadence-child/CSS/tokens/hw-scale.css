@@ -9,15 +9,10 @@ html.hw-h3-home,
 :root {
   --hw-r-cover: 2px 4px 4px 2px;
   --hw-r-spine: 2px 2px 1px 1px;
-  --hw-r-spine-face: 1px 3px 3px 1px;
   --hw-r-flat: 2px 5px 5px 2px;
   --hw-r-card: 4px 4px 2px 2px;
   --hw-r-bar: 9px;
   --hw-r-pop: 14px;
-  --hw-r-circle: 50%;
-  --hw-r-dot-sm: 6px;
-  --hw-r-dot: 6px;
-  --hw-r-none: 0;
   --sg: 30px;
   --pin: 26px;
 }

@@ -1,13 +1,4 @@
 html[data-hw-palette="ember"] {
-  --hw-rp-pg-bg: #1f140f;
-  --hw-rp-pg-text: #fff4e8;
-  --hw-rp-pg-accent: #b85c3a;
-  --hw-rp-pg-tint: #c9724f;
-  color-scheme: dark;
-  --hw-rp-bg: color-mix(in srgb, var(--hw-rp-pg-bg) 84%, var(--hw-rp-pg-accent));
-  --hw-rp-text: color-mix(in srgb, var(--hw-rp-pg-text) 90%, var(--hw-rp-pg-tint));
-  --hw-rp-glow-c: var(--hw-rp-pg-accent);
-  --hw-rp-glow-a: 34%;
   --hw-rp-card1: #43291e;
   --hw-rp-card2: #3c241a;
   --hw-rp-head: #2c190f;

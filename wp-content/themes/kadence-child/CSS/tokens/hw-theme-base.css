@@ -1,4 +1,21 @@
-/* Reader palette base — shared derived roles + material tokens (per-theme palettes in hw-theme-*.css). */
+/* Reader palette base roles + material tokens (H3 shared kit). */
+
+html[data-hw-palette] {
+  --hw-rp-pg-bg: #1f140f;
+  --hw-rp-pg-text: #fff4e8;
+  --hw-rp-pg-accent: #b85c3a;
+  --hw-rp-pg-tint: #c9724f;
+  color-scheme: dark;
+}
+
+html[data-hw-palette="light"],
+html[data-hw-palette="sepia"] {
+  --hw-rp-pg-bg: #f6f0e2;
+  --hw-rp-pg-text: #1a2a2b;
+  --hw-rp-pg-accent: #8f4027;
+  --hw-rp-pg-tint: #ffcf7a;
+  color-scheme: light;
+}
 
 html[data-hw-palette] {
   --hw-rp-bg: var(--hw-rp-pg-bg);
@@ -6,6 +23,28 @@ html[data-hw-palette] {
   --hw-rp-accent: var(--hw-rp-pg-accent);
   --hw-rp-glow-c: var(--hw-rp-pg-tint);
   --hw-rp-glow-a: 30%;
+}
+
+html[data-hw-palette="ember"] {
+  --hw-rp-bg: color-mix(in srgb, var(--hw-rp-pg-bg) 84%, var(--hw-rp-pg-accent));
+  --hw-rp-text: color-mix(in srgb, var(--hw-rp-pg-text) 90%, var(--hw-rp-pg-tint));
+  --hw-rp-glow-c: var(--hw-rp-pg-accent);
+  --hw-rp-glow-a: 34%;
+}
+
+html[data-hw-palette="light"] {
+  --hw-rp-glow-a: 16%;
+}
+
+html[data-hw-palette="sepia"] {
+  --hw-rp-bg: color-mix(in srgb, var(--hw-rp-pg-bg) 80%, var(--hw-rp-pg-tint));
+  --hw-rp-text: color-mix(in srgb, var(--hw-rp-pg-text) 68%, var(--hw-rp-pg-accent));
+  --hw-rp-accent: color-mix(in srgb, var(--hw-rp-pg-accent) 86%, var(--hw-rp-pg-text));
+  --hw-rp-glow-c: var(--hw-rp-pg-tint);
+  --hw-rp-glow-a: 22%;
+}
+
+html[data-hw-palette] {
   --hw-rp-muted: color-mix(in srgb, var(--hw-rp-text) 74%, var(--hw-rp-bg));
   --hw-rp-faint: color-mix(in srgb, var(--hw-rp-text) 62%, var(--hw-rp-bg));
   --hw-rp-ghost: color-mix(in srgb, var(--hw-rp-text) 30%, var(--hw-rp-bg));
@@ -45,7 +84,7 @@ html[data-hw-palette] {
   --hw-rp-prompt-day-2: #f3ead8;
   --hw-rp-theme-dot-ring: #fff;
 
-  /* H3 chrome on reader-palette pages */
+  /* H3 chrome on reader-palette pages (Write pill, phone dock — values match current Home shell) */
   --hw-rp-chrome-write-bg: #cc4c18;
   --hw-rp-chrome-write-bg-hover: #b83c14;
   --hw-rp-chrome-write-ink: var(--hw-rp-on-accent);
@@ -56,109 +95,15 @@ html[data-hw-palette] {
   --hw-rp-chrome-phone-dock-ink-muted-dark: #d2b8a4;
   --hw-rp-chrome-phone-dock-shadow-day: #e8e4df;
   --hw-rp-chrome-studio-orb: #cc4c18;
+}
 
-  /* Kit compositing (gradients in h3-components reference these — not raw hex in components). */
-  --hw-rp-ink-mix: var(--hw-rp-cloth-lo);
-  --hw-rp-paper-mix: var(--hw-rp-cloth-hi);
-  --hw-rp-shadow-rgb: 0, 0, 0;
-  --hw-rp-plank-hot-rgb: 255, 214, 160;
-  --hw-rp-plank-warm-rgb: 255, 206, 150;
-  --hw-rp-lip-warm-rgb: 255, 232, 200;
-  --hw-rp-parchment-wash-rgb: 255, 246, 228;
-  --hw-rp-ov-parchment-rgb: 255, 244, 232;
-  --hw-rp-spine-gold-rgb: 214, 169, 92;
-  --hw-rp-spine-ink-rgb: 40, 24, 14;
-  --hw-rp-flat-rule-rgb: 255, 240, 220;
-  --hw-rp-flat-warm-rgb: 255, 200, 150;
-  --hw-rp-ink-glow-rgb: 255, 248, 230;
-  --hw-rp-hero-rule-rgb: 240, 200, 140;
-  --hw-rp-gilt-rule-1: #b8873f;
-  --hw-rp-gilt-rule-2: #f1d394;
-  --hw-rp-flame-top: #f0a070;
-  --hw-rp-ov-grade-top: 0.8;
-  --hw-rp-ov-grade-bottom: 0.96;
-  --hw-rp-ov-muted-a: 0.78;
-  --hw-rp-ov-muted-b: 0.9;
-  --hw-rp-grad-ov-panel: linear-gradient(
-    180deg,
-    rgb(var(--hw-rp-ov-ink) / var(--hw-rp-ov-grade-top)),
-    rgb(var(--hw-rp-ov-ink) / var(--hw-rp-ov-grade-bottom)) 55%
-  );
-  --hw-rp-grad-ov-cover: linear-gradient(
-    180deg,
-    rgb(var(--hw-rp-ov-ink) / 0.95),
-    rgb(var(--hw-rp-ov-ink) / 0.98) 50%
-  );
-  --hw-rp-grad-cov-spine: linear-gradient(
-    90deg,
-    rgb(var(--hw-rp-shadow-rgb) / 0.32) 0,
-    rgb(var(--hw-rp-paper-mix) / 0.1) 3%,
-    rgb(var(--hw-rp-shadow-rgb) / 0.08) 6%,
-    transparent 12%
-  );
-  --hw-rp-grad-gilt-text: linear-gradient(
-    90deg,
-    var(--hw-rp-gilt-1),
-    var(--hw-rp-gilt-2) 45%,
-    var(--hw-rp-gilt-3) 70%,
-    var(--hw-rp-gilt-4)
-  );
-  --hw-rp-grad-gilt-text-short: linear-gradient(
-    90deg,
-    var(--hw-rp-gilt-1),
-    var(--hw-rp-gilt-2) 50%,
-    var(--hw-rp-gilt-3)
-  );
-  --hw-rp-grad-rib: linear-gradient(180deg, var(--hw-rp-rib-1), var(--hw-rp-rib-2) 60%, var(--hw-rp-rib-3));
-  --hw-rp-grad-gilt-rule: linear-gradient(90deg, var(--hw-rp-gilt-rule-1), var(--hw-rp-gilt-rule-2), var(--hw-rp-gilt-rule-1));
-  --hw-rp-grad-prompt-night: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--hw-rp-bg) 82%, var(--hw-rp-paper-mix) 6%),
-    color-mix(in srgb, var(--hw-rp-bg) 92%, var(--hw-rp-ink-mix) 8%)
-  );
-  --hw-rp-grad-ember-dot: radial-gradient(
-    circle at 50% 60%,
-    var(--hw-rp-ember-1),
-    var(--hw-rp-ember-2) 45%,
-    var(--hw-rp-ember-3) 85%
-  );
-  --hw-rp-paper-rgb: 255, 255, 255;
-  --hw-rp-warm-edge-rgb: 255, 220, 180;
-  --hw-rp-grad-ov-hero: linear-gradient(
-    180deg,
-    rgb(var(--hw-rp-ov-ink) / var(--hw-rp-ov-grade-top)),
-    rgb(var(--hw-rp-ov-ink) / var(--hw-rp-ov-grade-bottom)) 55%
-  );
-  --hw-rp-grad-flat-gloss: linear-gradient(
-    180deg,
-    rgb(var(--hw-rp-paper-rgb) / 0.14),
-    transparent 30%,
-    rgb(var(--hw-rp-shadow-rgb) / 0.08) 70%,
-    rgb(var(--hw-rp-shadow-rgb) / 0.32)
-  );
-  --hw-rp-grad-spine-face: linear-gradient(
-    90deg,
-    rgb(var(--hw-rp-shadow-rgb) / 0.5) 0,
-    rgb(var(--hw-rp-shadow-rgb) / 0.16) 8%,
-    rgb(var(--hw-rp-parchment-wash-rgb) / 0.16) 22%,
-    rgb(var(--hw-rp-parchment-wash-rgb) / 0.05) 40%,
-    transparent 60%,
-    rgb(var(--hw-rp-shadow-rgb) / 0.18) 84%,
-    rgb(var(--hw-rp-shadow-rgb) / 0.5) 100%
-  ),
-  linear-gradient(
-    180deg,
-    rgb(var(--hw-rp-paper-rgb) / 0.12),
-    transparent 4%,
-    transparent 92%,
-    rgb(var(--hw-rp-shadow-rgb) / 0.28)
-  );
-  --hw-rp-grad-rib-drop: linear-gradient(180deg, var(--hw-rp-rib-1), var(--hw-rp-rib-2) 60%, var(--hw-rp-rib-3));
-  --hw-rp-grad-cloth-vol: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--hc) 70%, var(--hw-rp-paper-mix) 18%) 0,
-    var(--hc) 18%,
-    var(--hc) 62%,
-    color-mix(in srgb, var(--hc) 60%, var(--hw-rp-ink-mix) 40%) 100%
-  );
+html[data-hw-palette="light"],
+html[data-hw-palette="sepia"] {
+  --hw-rp-faint: color-mix(in srgb, var(--hw-rp-text) 70%, var(--hw-rp-bg));
+  --hw-rp-shade: color-mix(in srgb, var(--hw-rp-text) 30%, transparent);
+}
+
+html[data-hw-palette="sepia"] {
+  --hw-rp-muted: color-mix(in srgb, var(--hw-rp-text) 86%, var(--hw-rp-bg));
+  --hw-rp-faint: color-mix(in srgb, var(--hw-rp-text) 82%, var(--hw-rp-bg));
 }
