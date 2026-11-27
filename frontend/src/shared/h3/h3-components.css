@@ -66,7 +66,8 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .bk::after{bottom:-3px;height:8px;left:2%;right:-4%}
 .hw-h3 .caps{display:flex;gap:var(--sg);padding:14px var(--pin,48px) 0}
 .hw-h3 .cap{flex:0 0 var(--cw);min-width:0}
-.hw-h3 .cap .t{font:600 15px/1.2 var(--h3-disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hw-h3 .cap .t,
+.hw-h3 .cap .t a{font:600 15px/1.2 var(--h3-disp);display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hw-h3 .cap .a{font:italic 13px/1.3 var(--h3-acc);color:var(--h3-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hw-h3 .cap .r{font:700 10.5px/1 var(--h3-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--h3-faint);margin-top:6px}
 .hw-h3 .cov .ov{inset:0;overflow:hidden;border-radius:0}
@@ -557,6 +558,17 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .prompt-stack .prompt p { flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .hw-h3 .prompt-stack .plank { margin: 0; }
 .hw-h3 .shelf--prompt .snav { top: calc(var(--cw, 144px) * 0.5 - 18px); }
+/* Trending: weekly prompt under the full-width rail (same --sg as other shelves). */
+.hw-h3 .prompt-under {
+  margin-top: 18px;
+  max-width: 420px;
+}
+.hw-h3 .prompt-under .prompt {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+}
 /* Tall stacks / open spines need room above the clip */
 .hw-h3 .rail--genres { padding-top: 24px; padding-bottom: 48px; margin-bottom: -24px; overflow-y: hidden; }
 .hw-h3 .ssclip { padding-top: 60px; margin-top: -60px; pointer-events: auto; }
