@@ -156,3 +156,6 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.hx .hrow .disp > .hbd {
 
 .hw-h3 .hero.hx { height: 465px; }
 .hw-h3 .hnav { margin-top: 12px; }
+/* Nav is in-flow (wnav--c), so recover the approved hero offset.
+   Leftover under .hnav inside the 465px hero is the 64px section gap. */
+.hw-h3 .hstage { top: 24px; }
