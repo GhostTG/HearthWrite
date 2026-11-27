@@ -17,13 +17,14 @@ const HW_COLLECTIONS_H3_LEADERS_TARGET = 4;
  * Self-contained so trending still filters when Home O3 helpers are not loaded.
  */
 function hw_collections_h3_skip_card(mixed $card = null, ?int $post_id = null): bool {
-    if (!is_array($card)) {
-        $card = $post_id ? ['id' => absint($post_id)] : null;
+    if (!function_exists('hw_home_o3_skip_story') && function_exists('hw_home_require_o3_module')) {
+        hw_home_require_o3_module();
     }
-    if (function_exists('hw_home_o3_skip_story') && is_array($card) && !empty($card['id'])) {
-        if (hw_home_o3_skip_story($card)) {
-            return true;
-        }
+    if (!is_array($card)) {
+        $card = $post_id ? ['id' => absint($post_id), 'title' => (string) get_the_title(absint($post_id))] : null;
+    }
+    if (function_exists('hw_home_o3_skip_story') && is_array($card)) {
+        return hw_home_o3_skip_story($card);
     }
     if (function_exists('hw_home_r14_is_probe_story') && hw_home_r14_is_probe_story($card, $post_id)) {
         return true;
@@ -32,10 +33,7 @@ function hw_collections_h3_skip_card(mixed $card = null, ?int $post_id = null): 
     if ($title === '' && $post_id) {
         $title = (string) get_the_title(absint($post_id));
     }
-    if ($title !== '' && preg_match('/\[LOCAL TEST\]|\bdelete me\b|\bprobe\b/i', $title)) {
-        return true;
-    }
-    return false;
+    return $title !== '' && (bool) preg_match('/\[LOCAL TEST\]|\bdelete me\b|\bProbe\b|Vivaria/i', $title);
 }
 
 function hw_collections_h3_leader_metric(int $story_id, string $meta_key): float {
@@ -514,6 +512,7 @@ function hw_collections_h3_recommend_leaders(int $limit) {
         'meta_key' => 'recommend_percent',
         'orderby' => 'meta_value_num',
         'order' => 'DESC',
+        'hw_explore_exclude_probes' => 1,
         'meta_query' => [
             [
                 'key' => 'recommend_percent',

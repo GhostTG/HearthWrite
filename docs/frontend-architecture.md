@@ -130,6 +130,10 @@ Explore:
 - `GET hw/v1/explore/stories` — guest responses advertise `Cache-Control: public, max-age=60`; logged-in responses are `private, no-store` because Want-to-Read is personalized. When the Room flag is on, `?preview={story_id}` returns one story (synopsis, author URL, continue URL, follow state, and the first chapter opening as ~600 characters of plain text) for the desktop preview modal. It does not change the list payload. Flag-off ignores `preview`.
 - Mutating registry actions that opted into REST (e.g. Want-to-Read) live at `POST hearthwrite/v1/ajax/{action}` via `HearthWriteAjaxRestBridge.php`; admin-ajax aliases remain. Islands use `postRegistryAction()`.
 
+## H3 shared kit (P0 / P0b)
+
+Renovated discovery hubs share `frontend/src/shared/h3/` (`h3-tokens.css`, `h3-components.css`, `shelf.tsx`, `icons.tsx`, `spine.tsx`, `follow-pill.tsx`, theme dots). Reader palettes enqueue from `CSS/tokens/` through `HearthWriteDesignTokens.php` (`hw_enqueue_design_tokens()` — one stylesheet per token file, `filemtime` versions). Islands import layout CSS only; shelf plank/cover/spine paint is never page-scoped. Hero plank rules live on `.hw-h3 .hero.hx`; shelf planks on `.hw-h3 .shelf .plank`.
+
 ## Vite bridge
 
 - Dev: `cd frontend && npm run dev` (mock homepage) or `npm run storybook`.

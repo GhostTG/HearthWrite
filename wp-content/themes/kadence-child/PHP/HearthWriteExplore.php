@@ -461,6 +461,13 @@ function hw_explore_meta_sort_clauses($clauses, $query) {
 }
 add_filter('posts_clauses', 'hw_explore_meta_sort_clauses', 20, 2);
 
+function hw_explore_probe_where(string $where, WP_Query $query): string {
+    if (!(int) $query->get('hw_explore_exclude_probes')) return $where;
+    global $wpdb;
+    return $where . " AND {$wpdb->posts}.post_title NOT LIKE '%Probe%' AND {$wpdb->posts}.post_title NOT LIKE '%[LOCAL TEST]%' AND {$wpdb->posts}.post_title NOT LIKE '%delete me%' AND {$wpdb->posts}.post_title NOT LIKE '%Vivaria%'";
+}
+add_filter('posts_where', 'hw_explore_probe_where', 20, 2);
+
 function hw_explore_query_stories($filters = []) {
     $filters = is_array($filters) ? $filters : [];
     $post_type = hw_explore_get_story_post_type();
@@ -480,6 +487,7 @@ function hw_explore_query_stories($filters = []) {
         'no_found_rows' => false,
         'orderby' => 'modified',
         'order' => 'DESC',
+        'hw_explore_exclude_probes' => 1,
     ];
     if (!empty($filters['tax_query']) && is_array($filters['tax_query'])) {
         $args['tax_query'] = $filters['tax_query'];
@@ -1223,28 +1231,16 @@ function hw_explore_room_story_preview($story_id) {
 }
 
 if (!function_exists('hw_explore_skip_story')) {
-    /**
-     * Probe / LOCAL TEST exclusions — same rules as Home O3 (filter only, no deletes).
-     *
-     * @param int $story_id
-     * @return bool
-     */
-    function hw_explore_skip_story($story_id) {
+    function hw_explore_skip_story(int $story_id): bool {
         $story_id = absint($story_id);
-        if ($story_id <= 0) {
-            return true;
-        }
+        if ($story_id <= 0) return true;
+        if (!function_exists('hw_home_o3_skip_story') && function_exists('hw_home_require_o3_module')) hw_home_require_o3_module();
         if (!function_exists('hw_home_o3_skip_story')) {
-            return false;
+            $t = (string) get_the_title($story_id);
+            return $t !== '' && (bool) preg_match('/\[LOCAL TEST\]|\bdelete me\b|\bProbe\b|Vivaria/i', $t);
         }
         $card = function_exists('hw_home_get_story_card_data') ? hw_home_get_story_card_data($story_id) : null;
-        if (!is_array($card)) {
-            $card = [
-                'id' => $story_id,
-                'title' => (string) get_the_title($story_id),
-            ];
-        }
-        return hw_home_o3_skip_story($card);
+        return hw_home_o3_skip_story(is_array($card) ? $card : ['id' => $story_id, 'title' => (string) get_the_title($story_id)]);
     }
 }
 

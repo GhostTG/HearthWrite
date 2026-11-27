@@ -5,10 +5,9 @@
  * never Like, cover overlays stay inside the cover, CSS/SVG art + real covers only.
  * Colours come from the reader palette tokens (CSS/HearthWriteReaderPalettes.css).
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
-import { postRegistryAction } from "../../../lib/registryAjax";
 import type { CardDTO } from "../../../types/card";
 import type { ExploreItem } from "../../../types/explore";
 import type { HomePayload, PromptDTO } from "../../../types/home";
@@ -21,19 +20,20 @@ import {
   decode,
   hashStr,
   heat,
-  isRealCover,
   randInt,
   real,
   rng,
   shortTitle,
-  spineSpec,
   stackH,
   type H3Payload,
   type H3Story,
 } from "./h3data";
-import { ThemeDots, currentTheme } from "../../../shared/h3/theme-dots";
+import { ThemeDots } from "../../../shared/h3/theme-dots";
+import { currentTheme } from "../../../shared/h3/reader-theme";
 import { SiteFooterH3 } from "../../../shared/h3/footer";
-import { FollowGlyph, FollowingGlyph, Plank } from "../../../shared/h3/icons";
+import { Plank } from "../../../shared/h3/icons";
+import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";
+import { ShelfSpine } from "../../../shared/h3/spine";
 import { Book, Caps, H3ShelfProvider, Lnk, Sh, ShelfRail, SHELF_COVER_W, SHELF_VARS } from "../../../shared/h3/shelf";
 import "./home-h3.css";
 
@@ -65,81 +65,21 @@ function exploreUrl(): string {
   return String(getWpBootstrap().exploreUrl || homeUrl("explore/"));
 }
 
-type Coverable = { id: number; title: string; url: string; cover?: string; author?: string; genre?: string; excerpt?: string; cloth?: [string, string] };
-
-function CoverFace({ s, w }: { s: Coverable; w: number }) {
-  if (isRealCover(s.cover)) return <img src={s.cover} alt="" loading="lazy" decoding="async" />;
-  const [bg, fg] = s.cloth || ["#4a3428", "#f1d2a0"];
-  return (
-    <div
-      className={`ccov${w < 70 ? " tiny" : ""}`}
-      style={{ fontSize: `${Math.max(8, w * 0.125).toFixed(1)}px`, background: `radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,var(--hw-rp-cloth-hi) 8%),${bg})`, color: fg }}
-    >
-      <b>{decode(s.title)}</b>
-      {s.author ? <em>{decode(s.author)}</em> : null}
-    </div>
-  );
-}
-
-function Spine({ s, w, h, rib = false }: { s: H3Story; w: number; h: number; rib?: boolean }) {
-  const sp = spineSpec(s, w, h);
-  return (
-    <div className={sp.cls} style={sp.style as CSSProperties}>
-      <i className="face" />
-      {sp.coverless ? (
-        <>
-          <i className="bd" style={{ top: 14 }} />
-          <i className="bd" style={{ top: 19 }} />
-          <i className="bd" style={{ bottom: 16 }} />
-        </>
-      ) : (
-        <i className="lab" />
-      )}
-      <b style={{ fontSize: `${sp.fs.toFixed(1)}px` }}>{sp.title}</b>
-      {rib ? <span className="rib" /> : null}
-    </div>
-  );
-}
-
 /** Real member follow (hw_social_follow_toggle). Imported authors have no pill. */
 function FollowPill({ uid, name }: { uid: number; name: string }) {
   const { h3, boot } = useH3();
   const st = h3.follow[String(uid)];
-  const [on, setOn] = useState(Boolean(st?.following));
-  const [busy, setBusy] = useState(false);
   if (!st?.followable) return null;
-  const label = on ? "Following" : "Follow";
-  if (!h3.logged_in) {
-    return (
-      <a className="fol" href={h3.login_url} aria-label={`Follow ${name}`}>
-        <FollowGlyph />
-        Follow
-      </a>
-    );
-  }
   return (
-    <button
-      type="button"
-      className={`fol${on ? " on" : ""}`}
-      aria-pressed={on}
-      aria-label={`${label} ${name}`}
-      disabled={busy}
-      onClick={() => {
-        setBusy(true);
-        void postRegistryAction<{ success?: boolean; data?: { following?: boolean } }>("hw_social_follow_toggle", { user_id: uid }, boot)
-          .then(({ data }) => {
-            if (data?.success && typeof data.data?.following === "boolean") {
-              setOn(data.data.following);
-              st.following = data.data.following;
-            }
-          })
-          .catch((err) => console.error(err))
-          .finally(() => setBusy(false));
-      }}
-    >
-      {on ? <FollowingGlyph /> : <FollowGlyph />}
-      {label}
-    </button>
+    <FollowPillKit
+      uid={uid}
+      name={name}
+      followable
+      following={Boolean(st.following)}
+      loggedIn={h3.logged_in}
+      loginUrl={h3.login_url}
+      boot={boot}
+    />
   );
 }
 
@@ -390,56 +330,6 @@ function useShelfOpen(key: string) {
     };
   }, [openId]);
   return [openId, setOpenId] as const;
-}
-
-/** Spine that turns to its real cover on the first click; the second click (on the cover) opens the story. */
-function ShelfSpine({ s, w, h, cw, isOpen, picked = false, rib, onOpen, onClose }: { s: H3Story; w: number; h: number; cw: number; isOpen: boolean; picked?: boolean; rib: boolean; onOpen: () => void; onClose: () => void }) {
-  const title = decode(s.title);
-  return (
-    <div
-      className={`ssi${isOpen ? " open" : ""}`}
-      data-picked={picked ? "" : undefined}
-      style={{ ["--w" as string]: `${w}px`, ["--h" as string]: `${h}px`, ["--cw" as string]: `${cw}px` }}
-      role="button"
-      tabIndex={0}
-      aria-expanded={isOpen}
-      aria-label={title}
-      onClick={(e) => {
-        if (isOpen && (e.target as HTMLElement).closest(".cvf")) return; // second click follows the link
-        e.preventDefault();
-        e.stopPropagation();
-        onOpen();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          onClose();
-          (e.currentTarget as HTMLElement).focus();
-          return;
-        }
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          if (isOpen) window.location.href = s.url;
-          else onOpen();
-        }
-      }}
-    >
-      <div className="turn">
-        <div className="spf">
-          <Spine s={s} w={w} h={h} rib={rib} />
-        </div>
-        <a className="cvf" href={s.url} tabIndex={isOpen ? 0 : -1} aria-label={`Open ${title}`}>
-          {isRealCover(s.cover) ? (
-            <img src={s.cover} alt="" loading="lazy" decoding="async" />
-          ) : (
-            <div className="cov" style={{ height: "100%" }}>
-              <CoverFace s={s} w={cw} />
-            </div>
-          )}
-          {rib ? <span className="drib" /> : null}
-        </a>
-      </div>
-    </div>
-  );
 }
 
 /* ---------------- Author Collections ---------------- */

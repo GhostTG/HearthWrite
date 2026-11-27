@@ -65,7 +65,22 @@ export function real<T extends { id?: number; is_dummy?: boolean }>(list?: T[] |
 }
 
 export function isRealCover(url?: string | null): boolean {
-  return Boolean(url) && !/placeholder|nocover|no-cover|generic-book/i.test(String(url));
+  const u = (url || "").trim().toLowerCase();
+  if (!u) return false;
+  // Keep in sync with roomFormat.isRealCover + Room procedural shelf SVGs.
+  const needles = [
+    "placeholder",
+    "nocover",
+    "no-cover",
+    "generic-book",
+    "via.placeholder.com",
+    "placehold.co",
+    "placekitten.com",
+    "picsum.photos",
+    "hw-room-covers",
+    "hw_room_cover",
+  ];
+  return !needles.some((n) => u.includes(n));
 }
 
 /** Deterministic PRNG (mulberry32) so layouts are stable between renders and visits. */

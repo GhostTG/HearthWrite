@@ -629,7 +629,10 @@ body.single-story.hw-global-nav-active #colophon a:hover {
 .hw-phone-tabbar,
 .hw-phone-more,
 .hw-phone-account-badge {
-  display: none;
+  /* !important: palette / Room / shell paint must not resurrect desktop chrome */
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 @media (max-width: 720px) {
@@ -678,3 +681,6 @@ body.single-story.hw-global-nav-active #colophon a:hover {
     width: 100% !important;
     background: var(--hw-story-void, #070303) !important;
     background-color: var(--hw-story-void, #070303) !important;
+    color: var(--hw-nav-text);
+  }
+}
