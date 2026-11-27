@@ -89,10 +89,10 @@ Default hub (Room flag off): **H3 9c** in `frontend/src/sections/collections/h3/
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `collections.h3.trending` | `h3.trending` | `CollectionsTrending` — equal halves, #1 lead + ranks 2–8 |
+| `collections.h3.trending` | `h3.trending` | `CollectionsTrending` — equal halves; #1 lead (`overlay={false}`, larger ember numeral) + ranks 2–8 |
 | `collections.h3.rails` | `h3.sections[]` type `rail` | `RailSection` — H3 shelf band per stat category |
-| `collections.h3.leaders` | `h3.sections[]` type `leaders` | `LeadersRow` — one story per thin stat shelf |
-| `collections.h3.genre` | `h3.genre_spotlight` | `GenreSpotlightH3` — serif tabs, hero plank + genre rail |
+| `collections.h3.leaders` | `h3.sections[]` type `leaders` | `LeadersRow` — up to four desktop columns; plank syncs to Critically Acclaimed visible kit edges |
+| `collections.h3.genre` | `h3.genre_spotlight` | `GenreSpotlightH3` — serif tabs; feature `overlay={false}`; kit-sized genre rail |
 | `collections.room` | legacy payload slices | `CollectionsRoom` — only when `hw_room_ui_enabled()` |
 
 Legacy Want to Read / period board components are removed from the default mount path.

@@ -72,10 +72,10 @@ Dedication: `hw_chapter_discussion_reader_fan_profile`, `hw_reader_dedication_ti
 | Shell | `templates/collections-react-shell.php` + `frontend` island `CollectionsH3` (`flags.layout: h3_9c`) |
 | Payload | `GET /wp-json/hw/v1/collections` → `h3` (trending equal halves, stat sections, genre spotlight) via `hw_collections_build_h3_payload()` in `PHP/HearthWriteCollectionsH3.php` |
 | Test content | Hydration skips probe / `[LOCAL TEST]` stories via `hw_collections_h3_skip_card()` (delegates to Home O3 helpers when loaded; self-contained title regex otherwise); see [collections-architecture.md](collections-architecture.md) |
-| Trending | `CollectionsTrending` — #1 lead + ranks 2–8 (`HW_COLLECTIONS_H3_TRENDING_MAX` = 8); snapshot `trending_ids` + Explore hydrate backfill; real stats only |
+| Trending | `CollectionsTrending` — #1 lead (`Book overlay={false}`; larger ember `--h3-acct` numeral) + ranks 2–8 (`HW_COLLECTIONS_H3_TRENDING_MAX` = 8); snapshot `trending_ids` + Explore hydrate backfill; real stats only |
 | H3 rails | Popular, Most Readers, Most Views, Bingeable, Critically Acclaimed, Hidden Gems, Consistently Updated — homepage H3 shelf/card DTOs |
-| Stat leaders row | Up to **four** distinct single-card segments (target `HW_COLLECTIONS_H3_LEADERS_TARGET` = 4: Most Boosted, Most Followed, Highest Rated, Most Recommended + fallbacks) via `hw_collections_h3_build_leaders_row()`; omitted when empty; one shared kit `Plank`; covers use `H3_CLOTH_FALLBACK` when no image |
-| Genre spotlight | Serif tab row per genre (`spot8a`); featured plank + kit-sized genre rail (`explore` genre sorts); empty sections omitted |
+| Stat leaders row | Up to **four** distinct single-card segments (target `HW_COLLECTIONS_H3_LEADERS_TARGET` = 4: Most Boosted, Most Followed, Highest Rated, Most Recommended + fallbacks) via `hw_collections_h3_build_leaders_row()`; omitted when empty; one shared kit `Plank` whose **visible** left/right match Critically Acclaimed; desktop keeps all four columns in view; covers use `H3_CLOTH_FALLBACK` when no image |
+| Genre spotlight | Serif tab row per genre (`spot8a`); featured cover `overlay={false}` + kit-sized genre rail (`explore` genre sorts); empty sections omitted |
 | Scoring | `PHP/HearthWriteRankings.php` + snapshot ID lists; cached meta `ORDER BY` fallback — no per-request full-catalog recompute |
 | Explore parity | Same L1/L2 stat keys as Explore sort chips; zero stats hidden in UI |
 

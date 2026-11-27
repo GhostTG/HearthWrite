@@ -30,16 +30,26 @@ The shell renders global nav only; Kadence entry titles are suppressed. Collecti
 
 | Section | Component / markup | Data |
 |---------|-------------------|------|
-| Trending | `CollectionsTrending` (`.hw-coll-trending`) — equal 50/50 halves: #1 lead (280px 2:3 cover, title/author/synopsis/genre/stats, Start reading + Follow; **no** cover hover overlay/lift; #1 rank ~2–2.5× list size in ember `--h3-acct`, same 28px gutter) + ranks 2–8 list (32×48 thumbs; list hover + overlays unchanged) | `h3.trending` (up to `HW_COLLECTIONS_H3_TRENDING_MAX` = **8**), `h3.trending_href` |
+| Trending | `CollectionsTrending` (`.hw-coll-trending`) — equal 50/50 halves: #1 lead (280px 2:3 cover, title/author/synopsis/genre/stats, Start reading + Follow; see interaction locks below) + ranks 2–8 list (32×48 thumbs; list hover + overlays unchanged) | `h3.trending` (up to `HW_COLLECTIONS_H3_TRENDING_MAX` = **8**), `h3.trending_href` |
 | Shelf rails | `RailSection` + `ShelfRail` | `h3.sections[]` where `type === 'rail'` |
-| Stat leaders | `LeadersRow` | `sections[]` where `type === 'leaders'` — up to **four** distinct single-card segments from `hw_collections_h3_build_leaders_row()` (`HW_COLLECTIONS_H3_LEADERS_TARGET` = 4). Primary slots: Most Boosted, Most Followed, Highest Rated, Most Recommended; real-data fallbacks fill gaps when a primary has no eligible story after probe skips and ID de-dupe. Fewer than four eligible stories → fewer segments (or the row is omitted if none). One shared kit `Plank` inside `.leaders-track`; width/margins sync to Critically Acclaimed’s **visible** plank (`.rail-track > .plank` ∩ `.rail` clip — not the unclipped max-content track). Accounts for `.snav[hidden]` when the rail fits. Desktop keeps all leader columns side-by-side with no horizontal clip. No-image covers use `H3_CLOTH_FALLBACK` (not Home hash cloth). |
-| Genre spotlight | `GenreSpotlightH3` | `h3.genre_spotlight` — featured cover uses `Book overlay={false}` (no hover detail reveal); side-rail cards keep overlays |
+| Stat leaders | `LeadersRow` | `sections[]` where `type === 'leaders'` — up to **four** distinct single-card segments from `hw_collections_h3_build_leaders_row()` (`HW_COLLECTIONS_H3_LEADERS_TARGET` = 4). Primary slots: Most Boosted, Most Followed, Highest Rated, Most Recommended; real-data fallbacks fill gaps when a primary has no eligible story after probe skips and ID de-dupe. Fewer than four eligible stories → fewer segments (or the row is omitted if none). One shared kit `Plank` inside `.leaders-track` (see leaders plank lock below). No-image covers use `H3_CLOTH_FALLBACK` (not Home hash cloth). |
+| Genre spotlight | `GenreSpotlightH3` | `h3.genre_spotlight` — featured cover uses `Book overlay={false}` (see interaction locks); side-rail cards keep overlays |
 
 Rails require at least `HW_COLLECTIONS_H3_RAIL_MIN` (4) real stories. The stat leaders row is inserted after **Critically Acclaimed** (or before Hidden Gems if that rail is empty).
 
+### Interaction + layout locks (shipped #194)
+
+| Lock | Rule |
+|------|------|
+| Trending #1 hover | Lead cover uses `Book overlay={false}` — **no** hover lift, overlay, or detail reveal. Ranks 2–8 keep list hover + overlays. |
+| Trending #1 numeral | Larger ember rank only: `font: 600 50px/1` desktop / `44px` phone (`~2.3×` the list’s `22px`), color `var(--h3-acct)`, same 28px left-gutter / right-aligned column as 2–8. No gradient or glow. |
+| Leaders columns | At desktop widths, all four leader categories stay visible **side by side** (one card each) with no horizontal clip or scroll. |
+| Leaders plank | `.leaders-track` width/left margin sync to Critically Acclaimed’s **visible** plank (`.rail-track > .plank` ∩ `.rail` / `.ssclip` / `.aclip` — not the unclipped max-content track). ResizeObserver + MutationObserver on `.snav[hidden]`. Left/right bounds must match the Critically Acclaimed painted shelf. |
+| Genre spotlight feature | Featured cover uses `Book overlay={false}` (no hover detail reveal). Side-rail cards keep overlays. |
+
 **Genre spotlight (9c, `spot8a`):** Desktop (~1101px+) uses a **~40% feature / ~60% rail** row. Feature is a **cover | text CSS grid** (no overlap). Rail covers stay **kit-sized** (`--kit: 110px`) and the rail viewport width is locked to `N` whole covers where `N = floor(avail / (kit + gap))` (ResizeObserver sets `--spot-vis`; never crop a cover). Arrow paging snaps by whole covers. Collections plank `--h3-hero-cap` grows to 1600 / 1760 so more kit-size covers can fit. Active genre prefers snapshot choice when it has ≥6 stories after probe/`[LOCAL TEST]` filters; otherwise the richest genre. Phone: compact cover+copy row; sticky header uses `scroll-margin-top`.
 
-**Trending:** Semantic `.hw-coll-trending` replaces the old 9c chart (`tra9c` / `collections-h3-v9.css` / dead podium `.pslot` CSS removed). Desktop uses equal-width/height halves with no chrome or divider; list rows flex to fill the right half; ResizeObserver matches half heights to the #1 cover. PHP returns up to **8** real trending stories (same ranking / hydrate backfill; probe/`[LOCAL TEST]` skips; no Most Views padding). Fewer than 8 is OK — show what qualifies and keep halves balanced. Styles live in `collections-h3-trending.css`.
+**Trending:** Semantic `.hw-coll-trending` replaces the old 9c chart (`tra9c` / `collections-h3-v9.css` / dead podium `.pslot` CSS removed). Desktop uses equal-width/height halves with no chrome or divider; list rows flex to fill the right half; ResizeObserver matches half heights to the #1 cover. PHP returns up to **8** real trending stories (same ranking / hydrate backfill; probe/`[LOCAL TEST]` skips; no Most Views padding). Fewer than 8 is OK — show what qualifies and keep halves balanced. Styles live in `collections-h3-trending.css` (`Book.overlay` prop on shared `shelf.tsx`).
 
 ## Shared shelf primitives
 
@@ -59,4 +69,4 @@ Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trend
 
 - Stat labels on cards: [stats-taxonomy.md](stats-taxonomy.md) § Collections H3.
 - Build island assets: `npm run build` in `frontend/`.
-- Local smoke: `infra/browser/tests/h3-shelf-nav.spec.js`, `infra/browser/tests/collections-9c-spotlight-leaders.spec.js` (spotlight + leaders), `infra/browser/tests/collections-trending-halves.spec.js` (equal halves at 1440/1600/1920), screenshot script `infra/browser/shoot-collections-trending.mjs` → `C:\Users\Tre\hw-trending-12b`.
+- Local smoke: `infra/browser/tests/h3-shelf-nav.spec.js`, `infra/browser/tests/collections-9c-spotlight-leaders.spec.js` (spotlight + leaders), `infra/browser/tests/collections-trending-halves.spec.js` (equal halves at 1440/1600/1920; #1 numeral size), `infra/browser/tests/collections-no-hero-hover.spec.js` (#1 + spotlight feature no overlay), `infra/browser/tests/collections-kit-plank.spec.js` (leaders visible plank edges match Critically Acclaimed at 1920/1600/1440/1366/390; four desktop segments in view). Shot scripts: `infra/browser/shoot-collections-trending.mjs` → `C:\Users\Tre\hw-trending-12b`; `infra/browser/shoot-collections-hover-v3.mjs` → `C:\Users\Tre\hw-collections-hover` (`*-v3.png`, `plank-measures-v3.json`).
