@@ -212,10 +212,10 @@ async function assertExploreCanvasContinuous(page, theme, width) {
     };
   });
 
-  // Hide shelves so centre pixel is page canvas, not a cover.
+  // Hide chrome + shelves + phone toolbars so centre pixel is page canvas.
   await page.addStyleTag({
     content:
-      ".hw-e7-grid,.hw-e7-shelf,.hw-e7-books,.hw-e7-promos,.hw-e7-pager,.hw-phone-tabbar{visibility:hidden!important}",
+      "#wpadminbar,.hw-e7-ctl,.hw-e7-tools,.hw-e7-sel,.hw-e7-head,.hw-e7-qbar,.hw-e7-lanes,.hw-e7-meta,.hw-e7-grid,.hw-e7-shelf,.hw-e7-books,.hw-e7-promos,.hw-e7-pager,.hw-h3-themes,.hw-e7-themes,.hw-phone-tabbar,.hw-site-header,.hw-global-nav,.bk,.plank,.cap,select,input,button,label{visibility:hidden!important}",
   });
   await page.waitForTimeout(100);
 
