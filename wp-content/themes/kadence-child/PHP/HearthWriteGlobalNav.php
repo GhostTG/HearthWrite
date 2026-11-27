@@ -301,13 +301,15 @@ if (!function_exists('hw_global_nav_render_search_shell')) {
                 <span class="screen-reader-text" for="<?php echo esc_attr($input_id); ?>"><?php esc_html_e('Search stories and authors', 'default'); ?></span>
                 <input
                     id="<?php echo esc_attr($input_id); ?>"
-                    type="search"
+                    type="text"
+                    role="searchbox"
                     name="search"
                     data-hw-nav-search-input
                     placeholder="<?php esc_attr_e('Search', 'default'); ?>"
                     autocomplete="off"
                     autocapitalize="off"
                     spellcheck="false"
+                    enterkeyhint="search"
                     aria-autocomplete="list"
                     aria-controls="<?php echo esc_attr($preview_id); ?>"
                     aria-expanded="false"

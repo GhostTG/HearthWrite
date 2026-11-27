@@ -307,10 +307,11 @@ html[data-theme="sepia"] .wnav--c .wnav-q {
   display: block;
   width: 100%;
   min-width: 0;
+  border-radius: 6px;
   font: 500 13px/1 var(--hw-rp-ui, var(--ui));
   color: var(--hw-rp-text, var(--text));
   caret-color: var(--hw-rp-accent, var(--accent));
-  /* Kill UA / Kadence / WP focus chrome on the inner field (box-inside-pill). */
+  /* Kill UA / Kadence / type=search chrome on the inner field (box-inside-pill). */
   outline: 0 !important;
   outline-offset: 0 !important;
   border: 0 !important;
@@ -318,6 +319,14 @@ html[data-theme="sepia"] .wnav--c .wnav-q {
   background: transparent !important;
   -webkit-appearance: none;
   appearance: none;
+}
+.wnav--c .wnav-q input::-webkit-search-decoration,
+.wnav--c .wnav-q input::-webkit-search-cancel-button,
+.wnav--c .wnav-q input::-webkit-search-results-button,
+.wnav--c .wnav-q input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
 }
 .wnav--c .wnav-q input:focus,
 .wnav--c .wnav-q input:focus-visible,
@@ -330,7 +339,8 @@ html[data-theme="sepia"] .wnav--c .wnav-q {
 }
 /* Focus cue lives on the pill only — soft accent ring, no inner rectangle. */
 .wnav--c .wnav-q:focus-within {
-  outline: none;
+  outline: 0 !important;
+  outline-width: 0 !important;
   box-shadow:
     inset 0 2px 3px rgba(0,0,0,.38),
     inset 0 -1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 28%, transparent),
