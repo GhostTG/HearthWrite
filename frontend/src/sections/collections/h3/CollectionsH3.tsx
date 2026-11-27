@@ -146,8 +146,6 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
 }
 
 function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
-  if (!segments.length) return null;
-  const colCount = Math.max(4, segments.length);
   const visible = segments
     .map((seg) => {
       const s = ((seg.stories ?? []) as RichCard[]).find(collectionsStoryVisible) ?? null;
@@ -155,10 +153,71 @@ function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
     })
     .filter((row): row is { seg: CollectionsH3Section; s: RichCard } => row !== null);
   if (!visible.length) return null;
+  return <LeadersRowInner segments={segments} visible={visible} />;
+}
+
+/** Match Critically Acclaimed plank edges — snavs use `hidden` when the rail fits, so a fixed inset is wrong. */
+function LeadersRowInner({
+  segments,
+  visible,
+}: {
+  segments: CollectionsH3Section[];
+  visible: { seg: CollectionsH3Section; s: RichCard }[];
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const colCount = Math.max(4, segments.length);
+
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const kitPlank = () => {
+      const crit =
+        [...document.querySelectorAll<HTMLElement>(".rail-sec")].find((el) =>
+          /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
+        ) || document.querySelector<HTMLElement>(".rail-sec");
+      return crit?.querySelector<HTMLElement>(".rail-track > .plank") ?? null;
+    };
+
+    const sync = () => {
+      const kit = kitPlank();
+      const parent = track.parentElement;
+      if (!kit || !parent) {
+        track.style.width = "";
+        track.style.marginLeft = "";
+        track.style.marginRight = "";
+        return;
+      }
+      const kr = kit.getBoundingClientRect();
+      const pr = parent.getBoundingClientRect();
+      track.style.width = `${Math.max(0, kr.width)}px`;
+      track.style.marginLeft = `${Math.max(0, kr.left - pr.left)}px`;
+      track.style.marginRight = "auto";
+    };
+
+    sync();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(sync) : null;
+    const kit = kitPlank();
+    const band = kit?.closest(".shelf-band");
+    if (kit) ro?.observe(kit);
+    if (band) ro?.observe(band);
+    ro?.observe(track);
+    window.addEventListener("resize", sync);
+    const mo =
+      typeof MutationObserver === "function"
+        ? new MutationObserver(sync)
+        : null;
+    band?.querySelectorAll(".snav").forEach((el) => mo?.observe(el, { attributes: true, attributeFilter: ["hidden"] }));
+    return () => {
+      ro?.disconnect();
+      mo?.disconnect();
+      window.removeEventListener("resize", sync);
+    };
+  }, []);
+
   return (
     <section className="block leaders" aria-label={segments.map((s) => s.title).join(", ")}>
-      {/* Inset to match Critically Acclaimed .shelf-band rail (snavs 36px + gaps 10px each side). */}
-      <div className="leaders-track">
+      <div className="leaders-track" ref={trackRef}>
         <div className="lgrid" style={{ ["--segs" as string]: colCount }}>
           {visible.map(({ seg, s }) => {
             const stat = leaderStat(s);

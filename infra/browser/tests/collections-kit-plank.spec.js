@@ -94,7 +94,7 @@ test.describe("Collections kit plank", () => {
       await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
       await page.goto(COLLECTIONS, { waitUntil: "domcontentloaded", timeout: 120_000 });
       await page.waitForSelector(".rail-sec .rail-track > .plank, .leaders-track > .plank", { timeout: 60_000 });
-      await page.waitForTimeout(200);
+      await page.waitForTimeout(350);
 
       const edges = await page.evaluate(() => {
         const crit =
@@ -103,15 +103,22 @@ test.describe("Collections kit plank", () => {
           ) || document.querySelector(".rail-sec");
         const kit = crit?.querySelector(".rail-track > .plank");
         const leaders = document.querySelector(".leaders-track > .plank");
+        const snavs = crit ? [...crit.querySelectorAll(".snav")] : [];
         if (!kit || !leaders) return { error: "missing plank" };
         const kr = kit.getBoundingClientRect();
         const lr = leaders.getBoundingClientRect();
-        return { kitL: kr.left, kitR: kr.right, leadL: lr.left, leadR: lr.right };
+        return {
+          kitL: kr.left,
+          kitR: kr.right,
+          leadL: lr.left,
+          leadR: lr.right,
+          snavsHidden: snavs.every((el) => el.hidden),
+        };
       });
 
       expect(edges.error, edges.error || "").toBeUndefined();
-      expect(Math.abs(edges.leadL - edges.kitL)).toBeLessThanOrEqual(2);
-      expect(Math.abs(edges.leadR - edges.kitR)).toBeLessThanOrEqual(2);
+      expect(Math.abs(edges.leadL - edges.kitL), `left @${width} snavsHidden=${edges.snavsHidden}`).toBeLessThanOrEqual(2);
+      expect(Math.abs(edges.leadR - edges.kitR), `right @${width} snavsHidden=${edges.snavsHidden}`).toBeLessThanOrEqual(2);
     });
   }
 });

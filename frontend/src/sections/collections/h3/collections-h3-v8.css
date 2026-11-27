@@ -644,7 +644,7 @@
   margin-top: auto;
 }
 
-.hw-h3 .leaders-track{width:calc(100% - 2 * 36px - 2 * 10px);margin-inline:auto} /* = shelf-band snavs+gaps */
+.hw-h3 .leaders-track{width:100%;margin-inline:0} /* width/margin synced to Critically Acclaimed plank */
 .hw-h3 .leaders-track > .plank{width:100%;margin-top:0}
 .hw-h3 .lwrap {
   position: relative;
