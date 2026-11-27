@@ -297,7 +297,7 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .srow .sw:last-child{margin-left:36px}
 .hw-h3 .srow .sw:last-child .cs{transform:rotate(-8deg);transform-origin:0 100%}
 .hw-h3 .srow .sw:last-child::after{left:-30%}
-.hw-h3 .hnav{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-top:24px;padding-right:40px}
+.hw-h3 .hnav{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-top:12px;padding-right:40px}
 .hw-h3 .arw{all:unset;cursor:pointer;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--h3-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--h3-text) 16%,transparent);transition:box-shadow .2s,background .2s}
 .hw-h3 .arw:hover{background:color-mix(in srgb,var(--h3-text) 6%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--h3-text) 30%,transparent)}
 .hw-h3 .arw svg{width:14px;height:14px}

@@ -189,7 +189,7 @@ Do **not** wash cards/panels/text into the accent hue. Accents light CTAs, selec
 | `light` | light | Reader class `hw-reader-theme-light` |
 | `sepia` | light | Light theme plus `hw:roomReader:v1` paper `sepia` |
 
-UI type is **DM Sans**. Display type is **Cormorant Garamond**, then Lora, then Georgia. Body serif is **Lora**. Home (`html.hw-h3-home`) and Explore (`html.hw-e7-explore`) enqueue this file and set the attribute before first paint from the reader’s saved theme, so the two pages stay in step with the chapter reader. Theme dots in the global nav write the same `localStorage` keys the reader reads. Other pages do not set `data-hw-palette`. The file header still says “homepage only”; Explore has used the same tokens since the shelf wall shipped.
+UI type is **DM Sans**. Display type is **Cormorant Garamond**, then Lora, then Georgia. Body serif is **Lora**. **Sitewide** chrome (including Home / Explore walls) uses `data-hw-palette` / `data-theme` = **dark | light** only, driven by the wood nav day/night switch (`hw:sitePalette` / `hw_ui_scheme`). Ember and Sepia stay available only in the **chapter reader** settings (`hw:readerTheme`). A one-time boot migrates a former sitewide ember/sepia preference to Light without clearing the reader key. Reader palettes enqueue with the global nav so `--hw-rp-w*` wood tokens exist sitewide.
 
 ---
 

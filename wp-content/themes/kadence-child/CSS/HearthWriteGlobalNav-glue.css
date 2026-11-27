@@ -12,10 +12,7 @@ body.hw-global-nav-active .site-header:not(.hw-site-header) {
   display: none !important;
 }
 
-body.hw-global-nav-active:not(.hw-homepage-bleed):not(.hw-homepage-react):not(.hw-homepage-react-shell):not(.hw-collections-page):not(.hw-communities-page):not(.hw-profile-page):not(.single-story) {
-  padding-top: var(--hw-global-nav-h);
-}
-
+/* Spec C: plank is in-flow sticky (not fixed/absolute) so hero gaps match the mockup. */
 body.hw-distraction-free .hw-site-header,
 body.hw-distraction-free .wnav {
   display: none !important;
@@ -32,7 +29,7 @@ body.hw-global-nav-active.hw-nav-menu-open {
 }
 
 .wnav.wnav--c.hw-site-header {
-  position: fixed;
+  position: sticky;
   top: 0;
   left: 0;
   right: 0;
@@ -41,20 +38,13 @@ body.hw-global-nav-active.hw-nav-menu-open {
 }
 
 body.admin-bar .wnav.wnav--c.hw-site-header {
-  top: 32px;
+  top: var(--hw-admin-bar-live, 32px);
 }
 
 @media screen and (max-width: 782px) {
   body.admin-bar .wnav.wnav--c.hw-site-header {
-    top: 46px;
+    top: var(--hw-admin-bar-live, 46px);
   }
-}
-
-body.hw-homepage-bleed.hw-global-nav-active .wnav.wnav--c,
-body.hw-homepage-react-shell.hw-global-nav-active .wnav.wnav--c,
-body.hw-collections-page.hw-global-nav-active .wnav.wnav--c,
-body.hw-explore-page.hw-global-nav-active .wnav.wnav--c {
-  position: absolute;
 }
 
 /* Notifications: hanging card using wnav flyout shell */

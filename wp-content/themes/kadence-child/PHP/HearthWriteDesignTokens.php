@@ -39,21 +39,27 @@ if (!function_exists('hw_reader_palette_boot')) {
         $class_js = $html_class !== '' ? 'h.classList.add("' . esc_js($html_class) . '");' : '';
         $query_js = '';
         if ($allow_query_theme) {
+            /* Sitewide query override: dark|light only. Legacy ember/sepia map to light. */
             $query_js = 'var q="";try{q=new URLSearchParams(location.search).get("theme")||"";}catch(e){}'
-                . 'if(q==="dark"||q==="light"){t=q;}else if(q==="ember"||q==="sepia"||q==="light"){t="light";}else if(q==="dark"){t="dark";}else{';
+                . 'if(q==="dark"){t="dark";}else if(q==="light"||q==="ember"||q==="sepia"){t="light";}else{';
         }
-        $js = '(function(){var h=document.documentElement,t="dark",s="dark",k=null;'
+        /*
+         * Sitewide chrome is dark|light only. Prefer stamped scheme / hw:sitePalette.
+         * One-time migrate legacy hw:readerTheme sitewide use → light (ember/sepia/light)
+         * or dark; never clear hw:readerTheme (chapter reader keeps Ember/Sepia).
+         */
+        $js = '(function(){var h=document.documentElement,t="dark",site=null,k=null,s="";'
             . $query_js
-            . 'try{k=localStorage.getItem("hw:readerTheme");}catch(e){}'
-            . 'if(k!==null){if(k==="hw-reader-theme-light"||k==="hw-reader-theme-ember"||k==="hw-reader-theme-sepia"){t="light";s="light";}'
-            . 'else if(k==="hw-reader-theme-dark"){t="dark";s="dark";}}'
-            . 'else{try{s=h.getAttribute("data-hw-scheme")||"";}catch(e2){}'
-            . 'if(s==="light"||s==="dark"){t=s;}else{t=' . $logged_in . '?("light"):"dark";}}}'
+            . 'try{site=localStorage.getItem("hw:sitePalette");k=localStorage.getItem("hw:readerTheme");}catch(e){}'
+            . 'if(site==="light"||site==="dark"){t=site;}'
+            . 'else if(k!==null){t=(k==="hw-reader-theme-dark")?"dark":"light";try{localStorage.setItem("hw:sitePalette",t);}catch(e2){}}'
+            . 'else{try{s=h.getAttribute("data-hw-scheme")||"";}catch(e3){}'
+            . 'if(s==="light"||s==="dark"){t=s;}else{t=' . $logged_in . '?"light":"dark";}'
+            . 'try{localStorage.setItem("hw:sitePalette",t);}catch(e4){}}'
             . ($allow_query_theme ? '}' : '')
             . $class_js
-            . 'h.setAttribute("data-hw-palette",t);h.setAttribute("data-hw-scheme",s);'
-            . 'h.setAttribute("data-theme",t==="light"?"light":"dark");})();';
-        echo '<script id="' . esc_attr($script_id) . '">' . $js . "</script>
-"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            . 'h.setAttribute("data-hw-palette",t);h.setAttribute("data-hw-scheme",t);'
+            . 'h.setAttribute("data-theme",t);})();';
+        echo '<script id="' . esc_attr($script_id) . '">' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
     }
 }

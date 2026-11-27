@@ -136,6 +136,9 @@
           html.setAttribute("data-hw-palette", scheme);
           html.setAttribute("data-hw-scheme", scheme);
           html.setAttribute("data-theme", scheme);
+          try {
+            window.localStorage.setItem("hw:sitePalette", scheme);
+          } catch (e) {}
           paletteSwitch.classList.toggle("is-night", dark);
           paletteSwitch.classList.toggle("is-day", !dark);
           paletteSwitch.setAttribute("aria-checked", dark ? "true" : "false");
@@ -144,13 +147,7 @@
             dark ? "Dark mode" : "Light mode"
           );
           paletteSwitch.setAttribute("title", dark ? "Dark mode" : "Light mode");
-          if (
-            window.HearthWriteChapterReader &&
-            typeof window.HearthWriteChapterReader.setThemeFromSiteScheme === "function" &&
-            document.querySelector(".hw-chapter-reader[data-hw-chapter-layout-v1]")
-          ) {
-            window.HearthWriteChapterReader.setThemeFromSiteScheme(scheme);
-          }
+          /* Do not rewrite chapter-reader Ember/Sepia from the site switch. */
         }
 
         function guestCookie(scheme) {
