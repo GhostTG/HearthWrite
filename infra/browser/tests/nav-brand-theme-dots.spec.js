@@ -201,6 +201,12 @@ async function assertExploreCanvasContinuous(page, theme, width) {
     const filter = document.querySelector(".hw-e7-fbtn");
     const header = document.querySelector(".hw-site-header, .hw-global-nav");
     const hr = header ? header.getBoundingClientRect() : { bottom: 68 };
+    const glow = document.querySelector(".hw-e7-glow, .hw-e7-grain, .hw-e7-page > .grain, .hw-h3 > .grain");
+    let glowPaint = false;
+    if (glow) {
+      const gcs = getComputedStyle(glow);
+      glowPaint = gcs.display !== "none" && parseFloat(gcs.opacity || "1") > 0.01;
+    }
     return {
       padL: cs ? cs.paddingLeft : null,
       padR: cs ? cs.paddingRight : null,
@@ -208,7 +214,7 @@ async function assertExploreCanvasContinuous(page, theme, width) {
       laneColor: lane ? getComputedStyle(lane).color : null,
       filterColor: filter ? getComputedStyle(filter).color : null,
       headerBottom: Math.round(hr.bottom),
-      grain: Boolean(document.querySelector(".hw-e7-page > .grain, .hw-h3 > .grain")),
+      grain: glowPaint,
     };
   });
 
