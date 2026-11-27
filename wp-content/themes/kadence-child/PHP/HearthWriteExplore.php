@@ -1224,7 +1224,7 @@ function hw_explore_room_story_preview($story_id) {
 
 if (!function_exists('hw_explore_skip_story')) {
     /** Probe / LOCAL TEST exclusions — same as Home O3 (filter only). */
-    function hw_explore_skip_story($story_id) {
+    function hw_explore_skip_story(int $story_id): bool {
         $story_id = absint($story_id);
         if ($story_id <= 0) {
             return true;
