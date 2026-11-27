@@ -174,7 +174,7 @@ Do **not** wash cards/panels/text into the accent hue. Accents light CTAs, selec
 
 - Near-black **`#050201`** base; header blends with **linear-gradient** into transparent; progress bars use **multi-stop linear** gold/orange fills.
 
-**Principle:** Gradients are **stacked, low-contrast steps**—never one harsh band from `#000` to `#fff`. On the chapter reader and the H3 homepage, gradients and glows are part of the paint (reader glow tokens, H3 `.wallglow` / `.grain`). Explore uses the same `--h3-bg` page canvas as Home/Collections edge to edge — no page-level glow wash or inset content band.
+**Principle:** Gradients are **stacked, low-contrast steps**—never one harsh band from `#000` to `#fff`. On the chapter reader and the H3 homepage, gradients and glows are part of the paint (reader glow tokens, H3 `.wallglow` / `.grain`). Explore uses the same `--h3-bg` page canvas as Home/Collections edge to edge — no stage-pad gutters, no page grain band, and no `--hw-fe-bg` remap that would break dark text tokens.
 
 ---
 

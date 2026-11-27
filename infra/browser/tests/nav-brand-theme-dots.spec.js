@@ -146,8 +146,30 @@ test.describe("Desktop phone tabbar hidden", () => {
 });
 
 /**
- * Explore page canvas must be one continuous surface (no inset band / glow wash).
- * Samples the opaque page background at gutter vs centre; equal in all 4 themes.
+ * Sample RGB from a PNG screenshot buffer (pngjs).
+ * @param {Buffer} buf
+ * @param {number} x
+ * @param {number} y
+ */
+function samplePngRgb(buf, x, y) {
+  // Lazy require so missing pngjs fails only these tests.
+  // eslint-disable-next-line global-require
+  const { PNG } = require("pngjs");
+  const png = PNG.sync.read(buf);
+  const sx = Math.max(0, Math.min(png.width - 1, Math.round(x)));
+  const sy = Math.max(0, Math.min(png.height - 1, Math.round(y)));
+  const i = (png.width * sy + sx) << 2;
+  return { r: png.data[i], g: png.data[i + 1], b: png.data[i + 2], x: sx, y: sy };
+}
+
+/** @param {{r:number,g:number,b:number}} a @param {{r:number,g:number,b:number}} b */
+function rgbDist(a, b) {
+  return Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
+}
+
+/**
+ * Explore page canvas must be one continuous surface (no inset band).
+ * Samples real screenshot pixels at gutter, centre, and just below the header.
  * @param {import('@playwright/test').Page} page
  * @param {string} theme
  * @param {number} width
@@ -171,102 +193,78 @@ async function assertExploreCanvasContinuous(page, theme, width) {
   }, theme);
   await page.waitForTimeout(500);
 
-  const report = await page.evaluate(() => {
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    /** Content paint (covers, planks, chrome widgets) is not the page canvas. */
-    const isContent = (el) => {
-      if (!(el instanceof Element)) return true;
-      return Boolean(
-        el.closest(
-          [
-            ".bk",
-            ".plank",
-            ".cap",
-            ".hw-e7-shelf",
-            ".hw-e7-books",
-            ".hw-e7-grid",
-            ".hw-e7-head",
-            ".hw-e7-qbar",
-            ".hw-e7-lanes",
-            ".hw-e7-meta",
-            ".hw-h3-themes",
-            ".hw-global-nav",
-            ".hw-site-header",
-            ".hw-phone-tabbar",
-            "#wpadminbar",
-            "img",
-            "button",
-            "a",
-            "input",
-            "select",
-          ].join(","),
-        ),
-      );
-    };
-    /** @param {number} x @param {number} y */
-    const pageCanvasBg = (x, y) => {
-      const stack = document.elementsFromPoint(x, y);
-      for (const el of stack) {
-        if (isContent(el)) continue;
-        const cs = getComputedStyle(el);
-        const bg = cs.backgroundColor;
-        if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") {
-          return { bg, tag: el.tagName, cls: String(el.className || "").slice(0, 60) };
-        }
-      }
-      const body = getComputedStyle(document.body).backgroundColor;
-      return { bg: body, tag: "BODY", cls: "fallback" };
-    };
-    const glow = document.querySelector(".hw-e7-page > .glow, .glow, .hw-e7-glow");
-    let glowPaint = false;
-    if (glow) {
-      const cs = getComputedStyle(glow);
-      const r = glow.getBoundingClientRect();
-      glowPaint =
-        cs.display !== "none" &&
-        cs.visibility !== "hidden" &&
-        parseFloat(cs.opacity || "1") > 0.01 &&
-        (cs.backgroundImage || "") !== "none" &&
-        (r.width > 0.5 || r.height > 0.5);
-    }
-    const gutter = pageCanvasBg(16, Math.floor(H * 0.42));
-    const center = pageCanvasBg(Math.floor(W / 2), Math.floor(H * 0.42));
-    const html = getComputedStyle(document.documentElement);
-    const body = getComputedStyle(document.body);
-    const h3 = html.getPropertyValue("--h3-bg").trim();
-    const chrome = html.getPropertyValue("--hw-chrome-canvas").trim();
-    const feBg = html.getPropertyValue("--hw-fe-bg").trim();
-    const feCanvas = html.getPropertyValue("--hw-fe-canvas").trim();
+  const meta = await page.evaluate(() => {
+    const app = document.querySelector(".hw-explore-app");
+    const cs = app ? getComputedStyle(app) : null;
+    const nav = document.querySelector(".hw-global-nav__link, .hw-global-nav a");
+    const lane = document.querySelector(".hw-e7-lanes button:not(.is-on)");
+    const filter = document.querySelector(".hw-e7-fbtn");
+    const header = document.querySelector(".hw-site-header, .hw-global-nav");
+    const hr = header ? header.getBoundingClientRect() : { bottom: 68 };
     return {
-      gutter,
-      center,
-      equal: gutter.bg === center.bg,
-      glowPaint,
-      bodyBg: body.backgroundColor,
-      htmlBg: html.backgroundColor,
-      tokensAligned:
-        Boolean(h3) &&
-        chrome === h3 &&
-        feBg === h3 &&
-        // fe-canvas must be solid page token (no radial gradient wash)
-        feCanvas === h3,
+      padL: cs ? cs.paddingLeft : null,
+      padR: cs ? cs.paddingRight : null,
+      navColor: nav ? getComputedStyle(nav).color : null,
+      laneColor: lane ? getComputedStyle(lane).color : null,
+      filterColor: filter ? getComputedStyle(filter).color : null,
+      headerBottom: Math.round(hr.bottom),
+      grain: Boolean(document.querySelector(".hw-e7-page > .grain, .hw-h3 > .grain")),
     };
   });
 
-  expect(report, `explore canvas @${width} ${theme}: ${JSON.stringify(report)}`).toMatchObject({
-    equal: true,
-    glowPaint: false,
-    tokensAligned: true,
+  // Hide shelves so centre pixel is page canvas, not a cover.
+  await page.addStyleTag({
+    content:
+      ".hw-e7-grid,.hw-e7-shelf,.hw-e7-books,.hw-e7-promos,.hw-e7-pager,.hw-phone-tabbar{visibility:hidden!important}",
   });
-  expect(report.gutter.bg).toBe(report.center.bg);
-  expect(report.bodyBg).toBe(report.htmlBg);
+  await page.waitForTimeout(100);
+
+  const shot = await page.screenshot({ type: "png" });
+  const H = 900;
+  const belowHeaderY = Math.min(H - 2, Math.max(meta.headerBottom + 24, 100));
+  const midY = Math.floor(H / 2);
+  const gutter = samplePngRgb(shot, 10, midY);
+  const center = samplePngRgb(shot, Math.floor(width / 2), midY);
+  const belowHeader = samplePngRgb(shot, Math.floor(width / 2), belowHeaderY);
+  const gutterTop = samplePngRgb(shot, 10, belowHeaderY);
+
+  expect(
+    meta.padL,
+    `explore-app pad-left must be 0 (was stage-pad inset): ${JSON.stringify(meta)}`,
+  ).toBe("0px");
+  expect(meta.padR).toBe("0px");
+  expect(meta.grain, "page grain band must be removed").toBe(false);
+
+  // Allow 1-level dither from body::before texture; not a 5+ RGB inset band.
+  expect(
+    rgbDist(gutter, center),
+    `pixel gutter vs centre @${width} ${theme}: ${JSON.stringify({ gutter, center })}`,
+  ).toBeLessThanOrEqual(3);
+  expect(
+    rgbDist(gutterTop, belowHeader),
+    `pixel below-header gutter vs centre @${width} ${theme}: ${JSON.stringify({ gutterTop, belowHeader })}`,
+  ).toBeLessThanOrEqual(3);
+
+  // Dark / ember: nav + inactive chips must not be near-black on dark canvas.
+  if (theme === "dark" || theme === "ember") {
+    const parseRgb = (c) => {
+      const m = String(c || "").match(/(\d+)[,\s]+(\d+)[,\s]+(\d+)/);
+      return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+    };
+    const lum = (c) => {
+      const [r, g, b] = parseRgb(c);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    expect(lum(meta.navColor), `nav ink too dark @${theme}: ${meta.navColor}`).toBeGreaterThan(140);
+    expect(lum(meta.laneColor), `lane ink too dark @${theme}: ${meta.laneColor}`).toBeGreaterThan(100);
+    expect(lum(meta.filterColor), `filter ink too dark @${theme}: ${meta.filterColor}`).toBeGreaterThan(140);
+  }
 }
 
 test.describe("Explore continuous page canvas", () => {
   for (const theme of ["dark", "ember", "light", "sepia"]) {
     for (const width of [1440, 1920]) {
-      test(`gutter == centre bg @${width} ${theme}`, async ({ page }) => {
+      test(`screenshot pixels continuous @${width} ${theme}`, async ({ page }) => {
         await assertExploreCanvasContinuous(page, theme, width);
       });
     }
