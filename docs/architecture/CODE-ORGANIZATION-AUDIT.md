@@ -1,11 +1,11 @@
 # Code organization audit (read-only)
 
-**Date:** 2026-11-26  
-**Base:** `origin/develop` @ `b95917fe` (post–shared H3 kit merge #178)  
-**Worktree:** `C:\hw-work\audit` (not the live XAMPP checkout)  
-**Graph:** `graphify update .` run locally (10,761 nodes; graphify-out gitignored)
+**Date:** 2026-11-26 (post-merge refresh 2026-11-26 after #189 / #180)  
+**Base:** `origin/develop` @ `87d96ef1` (Explore shared shelf #180 on shared H3 kit P0b #189)  
+**Worktree:** docs pass under `C:\hw-work\docs-180` (not the live XAMPP checkout)  
+**Graph:** `graphify update .` run on DESKTOP (graphify-out gitignored)
 
-**In-flight branches (do not touch):** `feat/explore-shared-shelf` (uniformity P1 — Explore → `frontend/src/shared/h3` + `CSS/tokens/`), logged-in Collections/Explore fix branch.
+**Uniformity status:** P0 / P0b / P1 **shipped** (Home + Collections + Explore on `frontend/src/shared/h3` + `CSS/tokens/`). Remaining: optional `hw-e7-explore` class rename and legacy section deletion (P2–P4).
 
 ---
 
@@ -50,10 +50,10 @@ Hearthwrite is organized as **WordPress child theme (PHP/CSS/JS/assets)** plus a
 | Issue | Evidence |
 |-------|----------|
 | **Three “room” trees** | `visual/room/` (primitives), `sections/{home,explore,collections}/room/` (hub paint), `tokens/room.css` + `CSS/HearthWriteRoomTokens.css` |
-| **`shared/h3` vs `sections/home/h3`** | `collections-architecture.md` still documents `h3ShelfPrimitives.tsx` under home; PR #178 adds `shared/h3/shelf.tsx` — migration incomplete until P1 lands on Explore |
-| **`shared/h3` vs `tokens/`** | Reader colours: `kadence-child/CSS/tokens/*.css` + `HearthWriteReaderPalettes.css`; layout chrome: `shared/h3/h3-*.css`; React global: `frontend/src/tokens/color.css` (`--hw-fe-*`) |
+| **`shared/h3` vs `sections/home/h3`** | Kit lives in `shared/h3/`; `h3ShelfPrimitives.tsx` is a thin re-export. Explore P1 (#180) consumes the kit; home section still holds page layout |
+| **`shared/h3` vs `tokens/`** | Reader colours: `kadence-child/CSS/tokens/*.css` + enqueue via `hw_enqueue_design_tokens()`; layout chrome: `shared/h3/h3-*.css`; React global: `frontend/src/tokens/color.css` (`--hw-fe-*`) |
 | **Home variant sprawl** | `sections/home/`: 80+ files at section root plus `h3/`, `room/`, `content-r14/`, `o3/`; `HomeApp.tsx` only mounts `HomeH3` |
-| **Explore fork** | Default `ExploreShelf` (`hw-e7`); `ExploreRoom` when `data-hw-room="1"` (`explore-room.css` 3,093 lines) |
+| **Explore fork** | Default `ExploreShelf` on shared H3 kit (layout class `hw-e7-*` remains); `ExploreRoom` when `data-hw-room="1"` (`explore-room.css` still large) |
 | **Collections fork** | Default `CollectionsH3`; `CollectionsRoom` when Room allowed (`collections-room.css`, PHP partials in react shell) |
 
 ### PHP loader hotspot
@@ -129,7 +129,7 @@ See `docs/audit-dead-code-2026-08.md`: WPCode draft duplicates, `hearthwrite_pro
 | **Reader swatches in TS** | `frontend/src/tokens/readerThemeSwatches.ts` | Cloth fallback colours for H3 shelf (must stay in sync with `--hw-rp-cloth-*`) |
 | **Room** | `HearthWriteRoomTokens.css` ≈ `frontend/src/tokens/room.css` | `html[data-hw-room="1"]` only |
 
-**Drift risk:** `explore-shelf.css` defines parallel `--e7-*` locals (214 `e7` class hooks in Explore shelf) while H3 uses `--hw-rp-*` — uniformity P1 targets convergence on `shared/h3`.
+**Drift risk (reduced):** Explore shelf paint now comes from `shared/h3` + `--hw-rp-*` / `--h3-*` (#180). Remaining `hw-e7-*` / `--e7-*` names are layout hooks and optional rename targets (Uniformity P2).
 
 ### CSS duplication patterns
 

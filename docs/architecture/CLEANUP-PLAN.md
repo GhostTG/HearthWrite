@@ -9,8 +9,9 @@
 | Uniformity phase | Owner / branch | This plan |
 |------------------|----------------|-----------|
 | **P0** | Shipped — `HearthWriteReaderPalettes.css`, `CSS/tokens/`, `HearthWriteDesignTokens.php` | Do not regress |
-| **P1** | `feat/explore-shared-shelf` — Explore → `shared/h3`, token alignment | **Defer** Explore shelf deletion until P1 merges |
-| **P2** | Planned — collapse `e7` CSS into shared kit; single theme dots | Phases 3–4 below depend on P2 |
+| **P0b** | Shipped #189 — tokens-only kit enqueue, lint ratchet 68, cascade dedupe, spine/follow extract | Do not regress |
+| **P1** | Shipped #180 — Explore → `shared/h3`, continuous canvas, desktop tabbar hide, probe query filter | Explore shelf paint fork retired; class rename `hw-e7-explore` → `hw-h3-explore` still optional |
+| **P2** | Planned — collapse remaining `e7` class names into shared kit; single theme dots | Phases 3–4 below depend on P2 |
 | **P3** | Planned — retire redundant `--hw-fe-*` overrides on H3 hubs where `--hw-rp-*` suffices | Phase 5 |
 | **P4** | Planned — delete legacy section components + PHP payload extensions | Phases 6–8 |
 
@@ -113,7 +114,7 @@ Update the smallest doc slice proving contracts unchanged (`frontend-architectur
 |------|-------------|
 | **CI fix — phpunit** | `RoomFlagTest` / `RoomTimeTest` mock `hw_collections_react_shell_active` + `hw_explore_react_shell_active` (Room hub surface probe). **Root cause:** `hw_room_shipped_hub_request_surface()` added without unit stubs → Brain Monkey `MissingFunctionExpectations`. |
 | **CI fix — PHPStan** | Return types on `hw_collections_h3_skip_card()` / `hw_collections_h3_enrich_card()` in `HearthWriteCollectionsH3.php`. |
-| **CI fix — ESLint ratchet** | Baseline `70` (includes `shared/h3/theme-dots.tsx`); **do not** duplicate lint fix on `feat/shared-h3-kit-p0b`. |
+| **CI fix — ESLint ratchet** | Baseline was `70` at Phase 0; P0b (#189) brought the ratchet back to **68**. |
 | **Buildup ratchets** | `infra/scripts/buildup/*` + `infra/baselines/buildup-baselines.json` (108 line caps, 7 frozen large assets, hex + ts-prune growth). |
 | **PR hygiene** | `.github/pull_request_template.md` + workflow check for **Replaces / deleted** section. |
 | **Agent rule** | `.cursor/rules/no-buildup.mdc` |
@@ -202,9 +203,9 @@ Superseded by audit PR #179: `docs/architecture/CODE-ORGANIZATION-AUDIT.md`, `CL
 
 | Action | Files |
 |--------|-------|
-| Explore shelf imports `shared/h3` CSS only | `explore-shelf.css`, `ExploreShelf.tsx` — **after P1** |
+| Explore shelf imports `shared/h3` CSS only | **Done in #180** — `explore-shelf.css` / `ExploreShelf.tsx` |
 | Replace hardcoded cloth hex in TS with `var(--hw-rp-*)` | `readerThemeSwatches.ts`, `shared/h3/shelf.tsx` |
-| Narrow `html.hw-e7-explore` → `html.hw-h3-explore` (**visual: class rename only if pixel-identical**) | Explore shell PHP boot class |
+| Narrow `html.hw-e7-explore` → `html.hw-h3-explore` (**visual: class rename only if pixel-identical**) | Explore shell PHP boot class — still open |
 
 **Verify:** Pixel matrix all four themes × 2 viewports × 2 auth states on **Explore + Collections + Home**.
 

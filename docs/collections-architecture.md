@@ -43,13 +43,13 @@ Rails require at least `HW_COLLECTIONS_H3_RAIL_MIN` (4) real stories. The stat l
 
 ## Shared shelf primitives
 
-Home and Collections share shelf chrome and interaction from `frontend/src/shared/h3/shelf.tsx` (re-exported for legacy imports at `sections/home/h3/h3ShelfPrimitives.tsx`):
+Home, Collections, and Explore share shelf chrome and interaction from `frontend/src/shared/h3/` (P0b / P1 — #189 / #180). `shelf.tsx` is also re-exported for legacy imports at `sections/home/h3/h3ShelfPrimitives.tsx`:
 
 - **`ShelfRail`** — horizontal track, arrow paging, pointer drag, keyboard nav (card host is `.books`, not `.rail-track`).
 - **`Book`**, **`Caps`**, **`Sh` / `Sh3`**, **`Lnk`**, **`H3ShelfProvider`** — cover sizing, preview modal hook, follow boot.
-- **`Plank`**, theme dots, and shared CSS — `frontend/src/shared/h3/` (`h3-tokens.css`, `h3-components.css`).
+- **`Plank`**, ThemeDots, FollowPill, spine, and shared CSS — `frontend/src/shared/h3/` (`h3-tokens.css`, `h3-components.css`).
 
-Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trending skins live in `collections-h3-layout.css`, `collections-h3-v8.css`, `collections-h3-trending.css`.
+Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trending skins live in `collections-h3-layout.css`, `collections-h3-v8.css`, `collections-h3-trending.css`. Explore keeps layout-only rules in `explore-shelf.css` (continuous `--h3-bg` canvas; no e7 paint fork).
 
 ## Room flag
 
