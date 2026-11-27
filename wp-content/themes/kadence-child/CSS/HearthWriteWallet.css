@@ -33,7 +33,7 @@ body.hw-wallet-page article.page {
   --hw-wallet-ember-deep: #6e2f1c;
   --hw-wallet-wisp: #5a7a8c;
   box-sizing: border-box;
-  width: min(1120px, calc(100% - 2rem));
+  width: min(var(--hw-layout-content), calc(100% - 2 * var(--hw-layout-edge)));
   max-width: 100%;
   min-width: 0;
   margin: 0 auto;

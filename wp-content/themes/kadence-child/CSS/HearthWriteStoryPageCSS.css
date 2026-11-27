@@ -18,8 +18,8 @@
 
 .hw-story-page {
   /* Quiet Stage plateau — pad grows so standard widths keep ultrawide-like gutters */
-  --hw-content-width: 1500px;
-  --hw-page-pad: clamp(1.1rem, 5.5vw, 8rem);
+  --hw-content-width: var(--hw-layout-content);
+  --hw-page-pad: var(--hw-layout-edge);
 }
 
 /* ============================================================
@@ -6499,7 +6499,7 @@ body.single-story .hw-featured-reviews {
 ============================================================ */
 
 .hw-story-page--quiet-stage {
-  --hw-quiet-stage-max: min(1500px, 62.5vw);
+  --hw-quiet-stage-max: var(--hw-layout-content);
   /*
    * Large/ultrawide (~2400+) keeps the full Quiet Stage plate.
    * Standard 1920 and below were holding that same plate and felt zoomed-in;

@@ -81,18 +81,21 @@
    * Reading surfaces (chapter body) stay on their own reader tokens — do not
    * stretch forever with --hw-stage-max.
    */
+  --hw-layout-cap: 1440px;
+  --hw-layout-edge: 72px;
+  --hw-layout-content: calc(min(100vw, var(--hw-layout-cap)) - 2 * var(--hw-layout-edge));
   --hw-stage-max: 1920px;
-  --hw-stage-wide: 1680px;
-  --hw-stage-content: 1600px;
-  --hw-stage-cozy: 1480px;
-  --hw-stage-rail: 1280px;
+  --hw-stage-wide: var(--hw-layout-content);
+  --hw-stage-content: var(--hw-layout-content);
+  --hw-stage-cozy: var(--hw-layout-content);
+  --hw-stage-rail: var(--hw-layout-content);
   /* Phone-first floor: never edge-flush; grows on tablet/desktop */
   --hw-stage-pad: clamp(0.85rem, 3.5vw, 3.5rem);
   --hw-stage-pad-sm: clamp(0.7rem, 2.5vw, 2rem);
   /* Side flanks reserved for ads when the viewport is wide enough */
   --hw-ad-rail: 200px;
-  --hw-content-width: var(--hw-stage-content);
-  --hw-page-pad: clamp(16px, 5vw, 72px);
+  --hw-content-width: var(--hw-layout-content);
+  --hw-page-pad: var(--hw-layout-edge);
   --hw-global-nav-h: 68px;
   --hw-phone-top-h: 0px;
   --hw-phone-tab-h: 0px;
@@ -170,6 +173,18 @@
  * Content caps so it does not expand into --hw-ad-rail gutters.
  * Below 1680px, hubs use their normal stage max + page pad (ads typically hidden).
  */
+@media (max-width: 1180px) {
+  :root {
+    --hw-layout-edge: 40px;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --hw-layout-edge: 16px;
+  }
+}
+
 @media (min-width: 1680px) {
   body:not(.hw-homepage-react-shell) .hw-homepage-shell,
   .hw-rk,
@@ -180,14 +195,14 @@
   .hw-suggestions.hw-suggestions--page,
   .hw-home-app.hw-stage--ad-aware {
     max-width: min(
-      var(--hw-stage-content, 1600px),
+      var(--hw-layout-content, var(--hw-stage-content, 1296px)),
       calc(100vw - 2 * var(--hw-ad-rail, 200px))
     ) !important;
   }
 
   .hw-home-app.hw-stage--ad-aware {
     max-width: min(
-      var(--hw-stage-wide, 1680px),
+      var(--hw-layout-content),
       calc(100vw - 2 * var(--hw-ad-rail, 200px))
     ) !important;
     margin-inline: auto;
@@ -204,7 +219,7 @@
 
   body.hw-explore-page .hw-explore-shell {
     max-width: min(
-      var(--hw-stage-wide, 1680px),
+      var(--hw-layout-content),
       calc(100vw - 2 * var(--hw-ad-rail, 200px))
     );
   }

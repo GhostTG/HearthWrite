@@ -2,20 +2,7 @@
    Feature = cover | text grid (never stacked/overlapping).
    Rail covers stay kit-sized; wider viewports show MORE covers, not smaller ones. */
 
-/* Collections-only: let the plank grow past 1440 so kit-size rails can add covers. */
-@media (min-width: 1600px) {
-  html.hw-h3-home body.hw-collections-react-shell .hw-h3,
-  body.hw-collections-page .hw-h3 {
-    --h3-hero-cap: 1600px;
-  }
-}
-
-@media (min-width: 1920px) {
-  html.hw-h3-home body.hw-collections-react-shell .hw-h3,
-  body.hw-collections-page .hw-h3 {
-    --h3-hero-cap: 1760px;
-  }
-}
+/* Plank width is sitewide --hw-layout-content (Home optic); no Collections-only cap bumps. */
 
 @media (min-width: 1101px) {
   .hw-h3 .spot8a .gpanel {
@@ -138,15 +125,12 @@
 
   /*
    * Hard lock: never crop a cover.
-   * Viewport = left pin + N kits + (N-1) gaps — NOT 2*pin. With pin > sg the
-   * (N+1)th cover's left edge would sit inside a trailing pin and peek.
-   * --spot-vis is floored from available band width in JS.
+   * Rail spans the content band; JS distributes --sg so page 0 ends on a cover edge.
+   * --spot-vis = cols that fit (for paging).
    */
   .hw-h3 .spot8a .shelf-band > .rail {
-    flex: 0 0 auto;
-    width: calc(
-      var(--pin) + var(--spot-vis) * var(--kit) + (var(--spot-vis) - 1) * var(--sg)
-    );
+    flex: 1 1 auto;
+    width: 100%;
     max-width: 100%;
     min-width: 0;
     container-type: inline-size;
@@ -167,6 +151,7 @@
   .hw-h3 .spot8a .gshelf .rail .caps {
     --cw: var(--kit, 110px);
     --sg: 18px;
+    --sg-min: 18px;
     --pin: 28px;
   }
 

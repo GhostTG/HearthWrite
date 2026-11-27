@@ -20,7 +20,7 @@ import {
   type ExploreStoriesPayload,
 } from "../../../types/explore";
 import { activeChips } from "../room/exploreRoomLabels";
-import { EXPLORE_GRID_COV, exploreMaxCols, exploreRailWidth } from "./exploreGrid";
+import { EXPLORE_GRID_COV, exploreFitRow } from "./exploreGrid";
 import "./explore-shelf.css";
 
 const FALLBACK_LANES: ExploreLane[] = [
@@ -103,13 +103,13 @@ function CloseIcon() {
   );
 }
 
-function useShelfCols(measureRef: React.RefObject<HTMLElement | null>): number {
-  const [cols, setCols] = useState(2);
+function useShelfCols(measureRef: React.RefObject<HTMLElement | null>): { cols: number; gap: number } {
+  const [fit, setFit] = useState({ cols: 2, gap: 26 });
   useEffect(() => {
     const el = measureRef.current;
     if (!el) return;
     const sync = () => {
-      setCols(exploreMaxCols(el.clientWidth));
+      setFit(exploreFitRow(el.clientWidth));
     };
     sync();
     if (typeof ResizeObserver === "undefined") {
@@ -124,7 +124,7 @@ function useShelfCols(measureRef: React.RefObject<HTMLElement | null>): number {
       window.removeEventListener("resize", sync);
     };
   }, [measureRef]);
-  return cols;
+  return fit;
 }
 
 function pageWindow(page: number, total: number): Array<number | "gap"> {
@@ -242,8 +242,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
   } = props;
   const phone = usePhone() || forcePhone;
   const measureRef = useRef<HTMLDivElement>(null);
-  const cols = useShelfCols(measureRef);
-  const railW = exploreRailWidth(cols);
+  const { cols, gap: gridGap } = useShelfCols(measureRef);
   const moreRef = useRef<HTMLDivElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
@@ -493,7 +492,12 @@ export function ExploreShelf(props: ExploreShelfProps) {
               <div
                 key={row.key}
                 className="hw-e7-shelf"
-                style={{ ["--cols" as string]: cols, ["--rail-w" as string]: `${railW}px` } as CSSProperties}
+                style={
+                  {
+                    ["--cols" as string]: cols,
+                    ["--grid-gap" as string]: `${Math.round(gridGap * 100) / 100}px`,
+                  } as CSSProperties
+                }
               >
                 <div className="hw-e7-shelf-rail">
                 <div className="hw-e7-books" role="list">

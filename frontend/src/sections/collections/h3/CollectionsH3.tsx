@@ -28,6 +28,7 @@ import {
   ShelfRail,
 } from "../../../shared/h3/shelf";
 import { Plank } from "../../../shared/h3/icons";
+import { fitShelfGap } from "../../../shared/h3/shelfFit";
 import { ThemeDots } from "../../../shared/h3/theme-dots";
 import { currentTheme } from "../../../shared/h3/reader-theme";
 import { overlayBlurb } from "../../home/roomFormat";
@@ -137,7 +138,7 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
               ))}
             </div>
             <Plank l={1} lx="30%" />
-            <Caps items={stories} line={line} cw={SHELF_COVER_W} sg={30} />
+            <Caps items={stories} line={line} cw={SHELF_COVER_W} />
           </div>
         </ShelfRail>
       </div>
@@ -157,9 +158,8 @@ function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
 }
 
 /**
- * Visible Critically Acclaimed plank (painted shelf inside the rail clip).
- * `.rail-track > .plank` is max-content-wide; getBoundingClientRect on it alone
- * returns the unclipped track and must not drive leaders width.
+ * Visible Critically Acclaimed plank (sticky to rail clientWidth).
+ * Prefer `.rail-track > .plank` bounds — they match the content column.
  */
 function visibleCritPlankBounds(): { left: number; right: number; width: number; rail: HTMLElement; band: HTMLElement | null } | null {
   const crit =
@@ -317,7 +317,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
     return map;
   }, [genres]);
 
-  // Never crop covers: --spot-vis = floor(avail / (kit+gap)); rail width locks to that many whole covers.
+  // Never crop covers: full-width rail + distributed --sg so page 0 ends on a cover edge.
   useLayoutEffect(() => {
     const shelf = shelfRef.current;
     if (!shelf) return;
@@ -327,22 +327,20 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
     const fit = () => {
       const cs = getComputedStyle(shelf);
       const kit = parseFloat(cs.getPropertyValue("--kit")) || 110;
-      const sg = parseFloat(cs.getPropertyValue("--sg")) || 18;
       const pin = parseFloat(cs.getPropertyValue("--pin")) || 28;
-      const snavs = [...band.querySelectorAll<HTMLElement>(":scope > .snav")].filter(
-        (el) => !el.hidden && getComputedStyle(el).display !== "none",
-      );
-      const snavW = snavs.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0);
-      const bandGap = parseFloat(getComputedStyle(band).columnGap || getComputedStyle(band).gap) || 10;
-      // Each visible snav sits beside the rail with one flex gap.
-      const gaps = bandGap * snavs.length;
-      const avail = Math.max(0, band.clientWidth - snavW - gaps);
-      // Viewport is left-pin + N*(kit+sg) - sg (no trailing pin — avoids peek when pin > sg).
-      const n = Math.max(1, Math.floor((avail - pin + sg) / (kit + sg)));
-      shelf.style.setProperty("--spot-vis", String(n));
+      const minGap = Math.max(parseFloat(cs.getPropertyValue("--sg-min")) || 18, pin);
       const rail = band.querySelector<HTMLElement>(":scope > .rail");
+      const trackW = rail?.clientWidth || band.clientWidth;
+      const { cols, gap } = fitShelfGap({
+        trackWidth: trackW,
+        coverW: kit,
+        padL: pin,
+        padR: pin,
+        minGap,
+      });
+      shelf.style.setProperty("--spot-vis", String(cols));
+      shelf.style.setProperty("--sg", `${Math.round(gap * 100) / 100}px`);
       if (rail && rail.scrollLeft > 0) {
-        // Keep scroll on a cover edge after resize so we never rest mid-cover.
         const books = [...rail.querySelectorAll<HTMLElement>(".rail-track .books > .bk")];
         if (books.length) {
           const pad = parseFloat(getComputedStyle(rail).scrollPaddingLeft) || pin;

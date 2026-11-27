@@ -95,7 +95,7 @@ body.hw-explore-page .hw-explore-outer{
 }
 
 body.hw-explore-page .hw-explore-shell{
-  max-width: min(var(--hw-stage-wide, 1680px), 100%);
+  max-width: min(var(--hw-layout-content), 100%);
   margin: 0 auto;
   padding: clamp(72px, 7vw, 100px) var(--hw-stage-pad, clamp(16px, 3.6vw, 40px)) 40px;
   color: var(--hw-text, #fff4e8);

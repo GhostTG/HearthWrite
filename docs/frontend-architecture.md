@@ -106,7 +106,7 @@ The shell renders:
 
 Body classes: `hw-homepage-react`, `hw-homepage-react-shell`, `hw-hide-entry-title`, `content-style-unboxed`.
 
-Assets enqueue on `wp_enqueue_scripts` through `hw_homepage_prepare_react_island_assets()` (boot inline script + Vite island). Shell layout CSS: [`HearthWriteHomepageReactShell.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css). Homepage stage matches Collections cinematic width (`--hw-home-stage` / `--hw-stage-usable`).
+Assets enqueue on `wp_enqueue_scripts` through `hw_homepage_prepare_react_island_assets()` (boot inline script + Vite island). Shell layout CSS: [`HearthWriteHomepageReactShell.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css). Live H3 Home (and every other hub) uses sitewide `--hw-layout-content` / `--h3-plank-w` (1296px at ≥1440).
 
 The shortcode path (island inside Kadence content column) remains as a fallback when the shell is off; `frontend/src/index.css` keeps legacy `100vw` breakout rules scoped to `body.hw-homepage-react:not(.hw-homepage-react-shell)`.
 
@@ -132,7 +132,7 @@ Explore:
 
 ## H3 shared kit (P0 / P0b / P1)
 
-Renovated discovery hubs — **Home, Collections, and Explore** — share `frontend/src/shared/h3/` (`h3-tokens.css`, `h3-components.css`, `shelf.tsx`, `icons.tsx`, `spine.tsx`, `follow-pill.tsx`, ThemeDots). Reader palettes enqueue from `CSS/tokens/` through `HearthWriteDesignTokens.php` (`hw_enqueue_design_tokens()` — one stylesheet per token file, `filemtime` versions; P0b). Islands import layout CSS only; shelf plank/cover/spine paint is never page-scoped. Hero plank rules live on `.hw-h3 .hero.hx`; shelf planks on `.hw-h3 .shelf .plank`. Explore no longer forks e7 paint tokens (#180); `explore-shelf.css` is layout + continuous `--h3-bg` canvas only.
+Renovated discovery hubs — **Home, Collections, and Explore** — share `frontend/src/shared/h3/` (`h3-tokens.css`, `h3-components.css`, `shelf.tsx`, `icons.tsx`, `spine.tsx`, `follow-pill.tsx`, ThemeDots). Reader palettes enqueue from `CSS/tokens/` through `HearthWriteDesignTokens.php` (`hw_enqueue_design_tokens()` — one stylesheet per token file, `filemtime` versions; P0b). Islands import layout CSS only; shelf plank/cover/spine paint is never page-scoped. Hero plank rules live on `.hw-h3 .hero.hx`; shelf planks on `.hw-h3 .shelf .plank`. Under-plank cast is `.plank::after` (vertical wash + ~56px L/R mask). Shelf planks are `position: sticky` sized to `--h3-rail-visible` (rail `clientWidth`) so ends are the visible content edges — not an overflow clip mid-track. Side arrows (`.snav`) overlay the rail so the plank spans the same L/R as `.W`. Carousel `--sg` is distributed via `fitShelfGap` so page 0 shows a whole number of covers (never crop a cover under the track edge). Explore rows use the same fit for `--grid-gap` so a full row spans plank L/R; partial last rows stay left-aligned on the column grid. Explore no longer forks e7 paint tokens (#180); `explore-shelf.css` is layout + continuous `--h3-bg` canvas only; `.hw-e7-shelf-rail` is full `--hw-layout-content` width.
 
 ## Vite bridge
 

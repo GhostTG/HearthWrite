@@ -55,7 +55,7 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .flogo{display:flex;align-items:center;gap:8px;font:700 22px/1 var(--h3-disp);color:var(--h3-text)}
 .hw-h3 .flogo svg{width:20px;height:20px}
 .hw-h3 .shelf{position:relative;--cw:128px;--sg:28px}
-.hw-h3 .books{display:flex;gap:var(--sg);align-items:flex-end;position:relative;z-index:3;padding:0 var(--pin,26px)}
+.hw-h3 .books{display:flex;gap:var(--sg);align-items:flex-end;position:relative;z-index:3;padding:0 var(--pin,48px)}
 .hw-h3 .bk{flex:0 0 var(--cw);position:relative}
 .hw-h3 .bk .cov{width:100%;z-index:2;box-shadow:0 0 0 1px rgba(0,0,0,.18),6px -2px 14px -8px rgba(var(--h3-wsh),.5)}
 .hw-h3 .bk::after{content:"";position:absolute;left:-4%;right:-10%;bottom:-5px;height:12px;z-index:1;border-radius:50%;
@@ -71,12 +71,9 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='40'><filter id='g' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='.0035 .42' numOctaves='4' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1 0 0 0 0 .06 0 0 0 0 .03 0 0 0 2.2 -.55'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");background-size:900px 40px}
 .hw-h3 .plank .lip::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(48% 200% at var(--lx,50%) 0,rgba(255,206,150,calc(.30*var(--h3-lit)*var(--l,1))),transparent)}
 .hw-h3 .plank .top+.lip{border-top:1px solid color-mix(in srgb,var(--h3-w1) 60%,#fff 30%)}
-.hw-h3 .plank::after{content:"";position:absolute;left:1.5%;right:1.5%;top:100%;height:var(--cs,46px);z-index:-1;pointer-events:none;
- background:linear-gradient(180deg,rgba(var(--h3-wsh),calc(var(--h3-wshA)*1.2)),rgba(var(--h3-wsh),calc(var(--h3-wshA)*.35)) 30%,transparent);
- -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 .hw-h3 .books{transform:translateY(5px)}
 .hw-h3 .bk::after{bottom:-3px;height:8px;left:2%;right:-4%}
-.hw-h3 .caps{display:flex;gap:var(--sg);padding:14px var(--pin,26px) 0}
+.hw-h3 .caps{display:flex;gap:var(--sg);padding:14px var(--pin,48px) 0}
 .hw-h3 .cap{flex:0 0 var(--cw);min-width:0}
 .hw-h3 .cap .t{font:600 17px/1.12 var(--h3-disp);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hw-h3 .cap .a{font:italic 13px/1.3 var(--h3-acc);color:var(--h3-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -193,8 +190,24 @@ html[data-hw-palette=light] .hw-h3 .prompt,html[data-hw-palette=sepia] .hw-h3 .p
  linear-gradient(180deg,var(--h3-w1),var(--h3-w2));background-size:auto,auto,auto,600px 17px,900px 34px,auto;
  box-shadow:inset 0 -1px 0 rgba(0,0,0,.5)}
 .hw-h3 .plank .top::before,.hw-h3 .plank .top::after,.hw-h3 .plank .lip::before,.hw-h3 .plank .lip::after{content:none!important}
-.hw-h3 .plank::after{content:"";position:absolute;left:1%;right:1%;top:26px;height:44px;z-index:0;-webkit-mask-image:none;mask-image:none;
- background:radial-gradient(50% 100% at 50% 0,rgba(var(--h3-wall-sh),var(--h3-lipA)),rgba(var(--h3-wall-sh),0));pointer-events:none}
+/* Under-plank cast: soft vertical wash + wide L/R feather so ends never hard-cut.
+   Plank is sticky to the visible rail width (see .rail-track > .plank) so ends are
+   real shelf ends, not an overflow clip mid-track. */
+.hw-h3 .plank::after{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  top:26px;
+  height:48px;
+  z-index:0;
+  pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(var(--h3-wall-sh),calc(var(--h3-lipA)*.95)),rgba(var(--h3-wall-sh),calc(var(--h3-lipA)*.35)) 28%,rgba(var(--h3-wall-sh),0) 78%),
+    radial-gradient(ellipse 70% 100% at 50% 0,rgba(var(--h3-wall-sh),calc(var(--h3-lipA)*.55)),rgba(var(--h3-wall-sh),0) 70%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 56px,#000 calc(100% - 56px),transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 56px,#000 calc(100% - 56px),transparent 100%);
+}
 .hw-h3 .books,.hw-h3 .hrow,.hw-h3 .tiles{transform:none!important}
 .hw-h3 .bk::after{left:-3%;right:-14%;bottom:-4px;height:12px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.7),rgba(0,0,0,0));z-index:-1}
 html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3 .bk::after{background:radial-gradient(closest-side,rgba(60,40,25,.45),rgba(0,0,0,0))}
@@ -374,9 +387,8 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 
 /* ---------- tablet (768–1180): rows show what fits (React fit counts); trio tightens ---------- */
 @media (max-width: 1180px) {
-  html.hw-h3-home,
-  .hw-h3 { --h3-edge: 40px; }
-  .hw-h3 .hstage { left: 40px; right: 40px; }
+  /* --hw-layout-edge / --h3-edge already 40px from layout tokens */
+  .hw-h3 .hstage { left: var(--h3-edge); right: var(--h3-edge); }
   .hw-h3 .trio { gap: 32px; }
   .hw-h3 .info { flex: 0 0 360px; margin-left: 32px; }
   .hw-h3 .info .htl { font-size: 44px !important; white-space: normal; line-height: 1.04; }
@@ -384,10 +396,9 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 
 /* ---------- phone (< 768): brief §5 proposal ---------- */
 @media (max-width: 767px) {
-  html.hw-h3-home,
-  .hw-h3 { --h3-edge: 16px; }
+  /* --hw-layout-edge / --h3-edge already 16px from layout tokens */
   .hw-h3 .hero.hx { height: auto; }
-  .hw-h3 .hstage { position: relative; left: auto; right: auto; top: auto; padding: 88px 16px 0; }
+  .hw-h3 .hstage { position: relative; left: auto; right: auto; top: auto; padding: 88px var(--h3-edge) 0; }
   .hw-h3 .hrow { flex-wrap: wrap; padding: 0; gap: 18px; }
   .hw-h3 .hrow .disp, .hw-h3 .dcv { flex: 0 0 150px; width: 150px; }
   .hw-h3 .info { flex: 1 1 100%; margin-left: 0; }
@@ -502,11 +513,11 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .mtl.cvf { text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 
 /* ---------- r2: Author Collections spines open like the Story shelf ---------- */
-.hw-h3 .d2 .aclip .arow { padding: 0; justify-content: flex-start; transition: gap .5s cubic-bezier(.2,.7,.2,1); }
+.hw-h3 .d2 .aclip .arow { padding: 0 var(--pin, 48px); justify-content: flex-start; gap: var(--sg, 28px); transition: gap .5s cubic-bezier(.2,.7,.2,1); }
 .hw-h3 .d2 .aclip .aset { pointer-events: auto; flex: none; }
 .hw-h3 .d2 .abooks .ssi { margin: 0; }
 @media (max-width: 767px) {
-  .hw-h3 .d2 .aclip .arow { gap: 28px; }
+  .hw-h3 .d2 .aclip .arow { gap: var(--sg, 28px); }
 }
 /* section headers stay clickable above shelves that reach up for lifted / opened books */
 .hw-h3 .sec > .sh, .hw-h3 section > .sh { position: relative; z-index: 4; }
@@ -515,19 +526,23 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .ovi .g { font: 700 10px/1.2 var(--h3-ui); letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 244, 232, .78); }
 .hw-h3 .ovi .stt { flex: none; font: 600 10.5px/1.2 var(--h3-ui); letter-spacing: .04em; color: rgba(255, 244, 232, .9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Shelf rail: covers above the plank, titles below. Side buttons + wheel, no scrollbar. */
-.hw-h3 .shelf-band { display: flex; align-items: stretch; gap: 10px; }
+/* Shelf rail: covers above the plank, titles below. Side buttons overlay so the
+   plank/rail span the full content column (same edges as .W). */
+.hw-h3 .shelf-band { position: relative; display: flex; align-items: stretch; gap: 10px; }
 .hw-h3 .shelf-band > .rail,
 .hw-h3 .shelf-band > .ssclip,
-.hw-h3 .shelf-band > .aclip { flex: 1 1 auto; min-width: 0; }
+.hw-h3 .shelf-band > .aclip { flex: 1 1 auto; min-width: 0; width: 100%; }
 .hw-h3 .snav {
-  flex: none; align-self: center; width: 36px; height: 36px; margin-top: 40px;
+  position: absolute; z-index: 5; top: calc(var(--cw, 144px) * 0.5 - 18px);
+  width: 36px; height: 36px;
   display: inline-flex; align-items: center; justify-content: center;
   border-radius: 999px; color: var(--h3-text);
-  background: color-mix(in srgb, var(--h3-text) 8%, transparent);
+  background: color-mix(in srgb, var(--h3-sheet, var(--h3-bg)) 82%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 16%, transparent);
   cursor: pointer;
 }
+.hw-h3 .snav--prev { left: 4px; }
+.hw-h3 .snav--next { right: 4px; }
 .hw-h3 .snav:hover:not(:disabled) { background: color-mix(in srgb, var(--h3-acct) 22%, transparent); }
 .hw-h3 .snav:disabled { opacity: .28; cursor: default; }
 .hw-h3 .snav svg { width: 16px; height: 16px; }
@@ -553,9 +568,20 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .ssclip::-webkit-scrollbar,
 .hw-h3 .aclip::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .hw-h3 .rail-track { display: flex; flex-direction: column; width: max-content; min-width: 100%; }
-.hw-h3 .rail-track > .plank { width: auto; align-self: stretch; margin-left: 0; margin-right: 0; }
+/* Sticky to the visible rail: plank ends = content/rail edges, not max-content clip. */
+.hw-h3 .rail-track > .plank {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: var(--h3-rail-visible, 100%);
+  max-width: none;
+  align-self: flex-start;
+  margin-left: 0;
+  margin-right: 0;
+  box-sizing: border-box;
+}
 .hw-h3 .rail .books,
-.hw-h3 .rail .caps { padding-left: var(--pin, 26px); padding-right: var(--pin, 26px); }
+.hw-h3 .rail .caps { padding-left: var(--pin, 48px); padding-right: var(--pin, 48px); }
 .hw-h3 .rail .books,
 .hw-h3 .rail .caps,
 .hw-h3 .rail .ggrow,
@@ -565,7 +591,7 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .rail .gg,
 .hw-h3 .aclip .aset,
 .hw-h3 .ssclip .ssi { scroll-snap-align: start; }
-.hw-h3 .gs .ggrow { justify-content: flex-start; gap: 40px; padding: 0 22px; }
+.hw-h3 .gs .ggrow { justify-content: flex-start; gap: var(--sg, 40px); padding: 0 var(--pin, 22px); }
 .hw-h3 .rail .gg { flex: none; width: 144px; }
 .hw-h3 .d2 .aset { flex: none; width: auto; }
 .hw-h3 .shelf-aside { flex: none; z-index: 3; }
@@ -579,7 +605,7 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 }
 .hw-h3 .prompt-stack .prompt p { flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .hw-h3 .prompt-stack .plank { margin: 0; }
-.hw-h3 .shelf--prompt .snav { margin-top: calc(var(--cw, 144px) * 0.75 - 18px); margin-bottom: 0; }
+.hw-h3 .shelf--prompt .snav { top: calc(var(--cw, 144px) * 0.5 - 18px); }
 /* Tall stacks / open spines need room above the clip */
 .hw-h3 .rail--genres { padding-top: 24px; padding-bottom: 48px; margin-bottom: -24px; overflow-y: hidden; }
 .hw-h3 .ssclip { padding-top: 60px; margin-top: -60px; pointer-events: auto; }
