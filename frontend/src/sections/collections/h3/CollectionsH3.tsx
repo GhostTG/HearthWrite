@@ -29,6 +29,8 @@ import {
   ShelfRail,
 } from "../../../shared/h3/shelf";
 import { Plank } from "../../../shared/h3/icons";
+import { ThemeDots } from "../../../shared/h3/theme-dots";
+import { currentTheme } from "../../../shared/h3/reader-theme";
 import { overlayBlurb } from "../../home/roomFormat";
 import "../../home/h3/home-h3.css";
 import "../../explore/room/explore-room.css";
@@ -414,66 +416,6 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
         </div>
       </div>
     </section>
-  );
-}
-
-function currentTheme() {
-  const t = document.documentElement.getAttribute("data-hw-palette");
-  return t === "ember" || t === "light" || t === "sepia" ? t : "dark";
-}
-
-function applyTheme(t: string) {
-  const html = document.documentElement;
-  html.setAttribute("data-hw-palette", t);
-  html.setAttribute("data-hw-scheme", t === "light" || t === "sepia" ? "light" : "dark");
-  try {
-    window.localStorage.setItem("hw:readerTheme", t === "ember" ? "hw-reader-theme-ember" : t === "light" || t === "sepia" ? "hw-reader-theme-light" : "");
-    const raw = window.localStorage.getItem("hw:roomReader:v1");
-    const st = raw ? JSON.parse(raw) : {};
-    st.paper = t === "sepia" ? "sepia" : "";
-    window.localStorage.setItem("hw:roomReader:v1", JSON.stringify(st));
-  } catch {
-    /* storage blocked */
-  }
-}
-
-function ThemeDots() {
-  const [host] = useState<HTMLElement | null>(() => {
-    if (!document.querySelector(".hw-global-nav__actions")) return null;
-    const el = document.createElement("div");
-    el.className = "hw-h3-themes-host";
-    return el;
-  });
-  const [theme, setTheme] = useState(currentTheme);
-  useEffect(() => {
-    const actions = document.querySelector<HTMLElement>(".hw-global-nav__actions");
-    if (!actions || !host) return;
-    actions.insertBefore(host, actions.firstChild);
-    return () => host.remove();
-  }, [host]);
-  if (!host) return null;
-  return createPortal(
-    <div className="hw-h3-themes" role="radiogroup" aria-label="Reading theme">
-      {READER_THEME_SWATCHES.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          data-theme={t.id}
-          role="radio"
-          aria-checked={theme === t.id}
-          aria-label={t.label}
-          title={t.label}
-          className={theme === t.id ? "on" : undefined}
-          onClick={() => {
-            applyTheme(t.id);
-            setTheme(t.id);
-          }}
-        >
-          <b style={{ background: t.swatch }} />
-        </button>
-      ))}
-    </div>,
-    host,
   );
 }
 

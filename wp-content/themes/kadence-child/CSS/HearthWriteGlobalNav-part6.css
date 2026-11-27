@@ -1,6 +1,4 @@
-﻿}
-
-body.hw-global-nav-active .hw-site-header.hw-global-nav.is-nav-floating.is-nav-tucked {
+﻿body.hw-global-nav-active .hw-site-header.hw-global-nav.is-nav-floating.is-nav-tucked {
   top: calc(-1 * var(--hw-nav-tuck, 80px)) !important;
 }
 

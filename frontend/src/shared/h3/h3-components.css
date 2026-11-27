@@ -637,3 +637,13 @@ html[data-hw-palette="light"] .hw-h3 .hero.hx .hrow .disp > .hbd,
 html[data-hw-palette="sepia"] .hw-h3 .hero.hx .hrow .disp > .hbd {
   opacity: 0.32;
 }
+
+@media (max-width: 720px) {
+  /* Phone header: never park theme dots next to the wordmark (any shell class combo). */
+  .hw-h3-themes-host,
+  .hw-site-header .hw-h3-themes-host,
+  .hw-global-nav .hw-h3-themes-host,
+  .hw-site-header.hw-global-nav .hw-h3-themes-host {
+    display: none !important;
+  }
+}

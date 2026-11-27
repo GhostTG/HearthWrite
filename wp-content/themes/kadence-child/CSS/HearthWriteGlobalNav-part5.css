@@ -1,6 +1,6 @@
-﻿    color: var(--hw-nav-text, #fff4e8);
-  }
-
+﻿/* Continues phone chrome from part4 — must re-open the ≤720 media query
+   because @import loads each partial as its own stylesheet (#187 split). */
+@media (max-width: 720px) {
   body.single-story.hw-global-nav-active {
     --hw-phone-dock-fill: var(--hw-story-void, #070303);
     --hw-phone-dock-ink: var(--hw-nav-text, #fff4e8);
@@ -678,3 +678,4 @@ body.hw-global-nav-active .hw-site-header.hw-global-nav.is-nav-floating {
 /* Animate only after the first floating frame, so entering float never flashes. */
 body.hw-global-nav-active .hw-site-header.hw-global-nav.is-nav-floating.is-nav-armed {
   transition: top 0.22s ease;
+}
