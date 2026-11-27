@@ -38,7 +38,7 @@ import { READER_THEME_SWATCHES } from "../../../tokens/readerThemeSwatches";
 
 function collectionsStoryVisible(card: RichCard): boolean {
   const t = decode(card.title);
-  if (/\[LOCAL TEST\]/i.test(t) || /\bdelete me\b/i.test(t)) {
+  if (/\[LOCAL TEST\]/i.test(t) || /\bdelete me\b/i.test(t) || /\bprobe\b/i.test(t)) {
     return false;
   }
   return true;

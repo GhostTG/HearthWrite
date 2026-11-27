@@ -150,44 +150,23 @@ for (const job of shots) {
 /* Side-by-side: 12b mockup vs build at 1440 dark */
 {
   const W = 1440;
-  const H = 900;
-  const ctx = await browser.newContext({ viewport: { width: W, height: H } });
-  await stubAjax(ctx);
-  const page = await ctx.newPage();
-
-  let mockPath = path.join(OUT, "_mock-1440-dark.png");
-  if (fs.existsSync(MOCKUP)) {
+  const mockPath = path.join(OUT, "_mock-1440-dark.png");
+  const prior = "C:\\Users\\Tre\\hwv12\\12b-dark-1440.png";
+  if (fs.existsSync(prior)) {
+    fs.copyFileSync(prior, mockPath);
+  } else if (fs.existsSync(MOCKUP)) {
+    const ctx = await browser.newContext({ viewport: { width: W, height: 900 } });
+    const page = await ctx.newPage();
     await page.goto(`file:///${MOCKUP.replace(/\\/g, "/")}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
-    await page.waitForSelector(".tr12b, .t12", { timeout: 30_000 }).catch(() => {});
-    await page.evaluate(() => {
-      document.documentElement.setAttribute("data-hw-palette", "dark");
-      document.documentElement.setAttribute("data-hw-scheme", "dark");
-    });
-    await page.waitForTimeout(400);
-    const el = page.locator(".tr12b, .hw-coll-trending, .t12").first();
-    const box = await el.boundingBox().catch(() => null);
-    if (box) {
-      const y = Math.max(0, Math.floor(box.y - 8));
-      const h = Math.min(H - y, Math.ceil(box.height + 24));
-      await page.screenshot({ path: mockPath, clip: { x: 0, y, width: W, height: Math.max(120, h) } });
-    } else {
-      await page.screenshot({ path: mockPath });
-    }
-  } else {
-    const prior = "C:\\Users\\Tre\\hwv12\\12b-1440-dark.png";
-    if (fs.existsSync(prior)) {
-      fs.copyFileSync(prior, mockPath);
-    } else {
-      mockPath = null;
-      console.warn("no mockup source for side-by-side");
-    }
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: mockPath, fullPage: false });
+    await ctx.close();
   }
-  await ctx.close();
 
   const buildPath = path.join(OUT, "trending-1440-dark.png");
   const sidePath = path.join(OUT, "side-by-side-1440-dark.png");
-  if (mockPath && fs.existsSync(mockPath) && fs.existsSync(buildPath)) {
-    const sideCtx = await browser.newContext({ viewport: { width: W * 2, height: H } });
+  if (fs.existsSync(mockPath) && fs.existsSync(buildPath)) {
+    const sideCtx = await browser.newContext({ viewport: { width: W * 2, height: 900 } });
     const sidePage = await sideCtx.newPage();
     const mockB64 = fs.readFileSync(mockPath).toString("base64");
     const buildB64 = fs.readFileSync(buildPath).toString("base64");
@@ -205,6 +184,8 @@ for (const job of shots) {
     await sidePage.screenshot({ path: sidePath, fullPage: true });
     console.log("wrote", sidePath);
     await sideCtx.close();
+  } else {
+    console.warn("side-by-side skipped — missing mock or build shot");
   }
 }
 
