@@ -287,14 +287,6 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const listRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!genres.length) return;
-    const stillValid = genres.some((g) => g.slug === active && (g.stories?.length ?? 0) >= 6);
-    if (stillValid) return;
-    const next = pickSpotlightGenreSlug(genres, spot?.active_genre || "");
-    if (next && next !== active) setActive(next);
-  }, [genres, active, spot?.active_genre]);
-
   const featuredByGenre = useMemo(() => {
     const used = new Set<number>();
     const map = new Map<string, RichCard>();
