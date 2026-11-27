@@ -730,7 +730,7 @@ function hw_render_global_nav() {
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
                 </button>
                 <a class="wnav-logo" href="<?php echo esc_url($urls['home']); ?>" aria-label="<?php esc_attr_e('Hearthwrite home', 'default'); ?>">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="hw-nav-lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0a070"/><stop offset="1" stop-color="#b85c3a"/></linearGradient></defs><path fill="url(#hw-nav-lg)" d="M12 2c.8 4 6 6.2 6 11.6A6 6 0 0 1 12 19.6a6 6 0 0 1-6-6c0-2.8 1.6-4.2 2.8-5.8.4 2 1.2 3 2.2 3.5C10.6 8 11 5 12 2z"/><path fill="none" stroke="url(#hw-nav-lg)" stroke-width="1.6" d="M4 21.5h16"/></svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="hw-nav-lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--hw-rp-b1)"/><stop offset="1" stop-color="var(--hw-rp-b2)"/></linearGradient></defs><path fill="url(#hw-nav-lg)" d="M12 2c.8 4 6 6.2 6 11.6A6 6 0 0 1 12 19.6a6 6 0 0 1-6-6c0-2.8 1.6-4.2 2.8-5.8.4 2 1.2 3 2.2 3.5C10.6 8 11 5 12 2z"/><path fill="none" stroke="url(#hw-nav-lg)" stroke-width="1.6" d="M4 21.5h16"/></svg>
                     Hearthwrite
                 </a>
                 <nav class="wnav-nav" aria-label="<?php esc_attr_e('Primary', 'default'); ?>">
