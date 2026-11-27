@@ -436,8 +436,8 @@ if (!function_exists('hw_collections_react_build_genre_spotlight')) {
         $min_stories = 6;
         $active_count = 0;
         foreach ($genres as $g_row) {
-            if (($g_row['slug'] ?? '') === $active) {
-                $active_count = is_array($g_row['stories'] ?? null) ? count($g_row['stories']) : 0;
+            if ($g_row['slug'] === $active) {
+                $active_count = count($g_row['stories']);
                 break;
             }
         }
@@ -445,10 +445,10 @@ if (!function_exists('hw_collections_react_build_genre_spotlight')) {
             $best_slug = $active;
             $best_count = $active_count;
             foreach ($genres as $g_row) {
-                $n = is_array($g_row['stories'] ?? null) ? count($g_row['stories']) : 0;
+                $n = count($g_row['stories']);
                 if ($n > $best_count) {
                     $best_count = $n;
-                    $best_slug = (string) ($g_row['slug'] ?? $best_slug);
+                    $best_slug = $g_row['slug'];
                 }
             }
             if ($best_count >= $min_stories) {
