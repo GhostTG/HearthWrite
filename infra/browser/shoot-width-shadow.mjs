@@ -94,10 +94,19 @@ async function loginShotUser(browser) {
   await stubAjax(ctx);
   const page = await ctx.newPage();
   await page.goto(`${SITE}/wp-login.php`, { waitUntil: "domcontentloaded", timeout: 120_000 });
-  await page.fill("#user_login", SHOT_USER);
-  await page.fill("#user_pass", SHOT_PASS);
-  await page.click("#wp-submit");
-  await page.waitForURL((url) => !url.pathname.includes("wp-login"), { timeout: 60_000 }).catch(() => {});
+  if (await page.locator("#user_login").count()) {
+    await page.fill("#user_login", SHOT_USER);
+    await page.fill("#user_pass", SHOT_PASS);
+    await page.click("#wp-submit");
+    await page.waitForURL((url) => !url.pathname.includes("wp-login"), { timeout: 60_000 }).catch(() => {});
+  } else {
+    await page.goto(`${SITE}/login/`, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await page.waitForSelector("#hw-auth-user", { timeout: 60_000 });
+    await page.fill("#hw-auth-user", SHOT_USER);
+    await page.fill("#hw-auth-pass", SHOT_PASS);
+    await page.click("#hw-auth-submit");
+    await page.waitForURL((url) => !/\/login\/?$/.test(url.pathname), { timeout: 60_000 }).catch(() => {});
+  }
   await assertShotUser(page);
   const cookies = await ctx.cookies();
   const logged = cookies.find((c) => c.name.startsWith("wordpress_logged_in_"));
@@ -404,7 +413,7 @@ async function main() {
     await ctx.close();
   } finally {
     await browser.close();
-    for (const name of [".shot-auth.json", "mint-auth.php", "admin.json", "probe-plank.mjs"]) {
+    for (const name of [".shot-auth.json", "mint-auth.php", "_mint_tmp.php", "admin.json", "probe-plank.mjs"]) {
       const p = path.join(OUT, name);
       if (fs.existsSync(p)) {
         try {

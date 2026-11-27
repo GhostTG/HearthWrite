@@ -356,7 +356,7 @@ html.hw-e7-explore .hw-e7-vm {
 .hw-e7-shelf-rail .plank { width: 100%; }
 .hw-e7-books, .hw-e7-caps {
   --grid-cov: 144px;
-  --grid-gap: 26px;
+  /* Do not set --grid-gap here — ExploreShelf sets it on .hw-e7-shelf for inheritance. */
 
   display: grid;
   grid-template-columns: repeat(var(--cols, 8), var(--grid-cov, 144px));

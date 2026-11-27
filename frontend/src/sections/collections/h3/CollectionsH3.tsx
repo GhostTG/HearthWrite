@@ -327,8 +327,8 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
     const fit = () => {
       const cs = getComputedStyle(shelf);
       const kit = parseFloat(cs.getPropertyValue("--kit")) || 110;
-      const minGap = parseFloat(cs.getPropertyValue("--sg-min")) || 18;
       const pin = parseFloat(cs.getPropertyValue("--pin")) || 28;
+      const minGap = Math.max(parseFloat(cs.getPropertyValue("--sg-min")) || 18, pin);
       const rail = band.querySelector<HTMLElement>(":scope > .rail");
       const trackW = rail?.clientWidth || band.clientWidth;
       const { cols, gap } = fitShelfGap({

@@ -218,7 +218,13 @@ export function ShelfRail({
           parseFloat(getComputedStyle(list[0]).width) ||
           list[0].offsetWidth ||
           SHELF_COVER_W;
-        const minGap = parseFloat(rs.getPropertyValue("--sg-min")) || 24;
+        // Gap must be >= padR so the next cover starts at/after the viewport edge
+        // (otherwise pin-sg peeks a sliver of cover n+1).
+        const minGap = Math.max(
+          parseFloat(rs.getPropertyValue("--sg-min")) || 24,
+          padR,
+          padL
+        );
         const { gap } = fitShelfGap({
           trackWidth: rail.clientWidth,
           coverW,
@@ -362,6 +368,9 @@ export function ShelfRail({
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(syncButtons) : null;
     ro?.observe(rail);
     if (rail.firstElementChild) ro?.observe(rail.firstElementChild);
+    // Books mount async; rail size may not change — re-fit when children appear.
+    const mo = typeof MutationObserver === "function" ? new MutationObserver(syncButtons) : null;
+    mo?.observe(rail, { childList: true, subtree: true });
     prev.addEventListener("click", onPrev);
     next.addEventListener("click", onNext);
     rail.addEventListener("pointerdown", onDown);
@@ -371,6 +380,7 @@ export function ShelfRail({
     rail.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       ro?.disconnect();
+      mo?.disconnect();
       prev.removeEventListener("click", onPrev);
       next.removeEventListener("click", onNext);
       rail.removeEventListener("pointerdown", onDown);
