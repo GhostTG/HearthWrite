@@ -112,13 +112,14 @@ body.is-phone-menu .wnav-sheet {
 .wnav-q.is-open > .wnav-flyout {
   display: block;
 }
-.wnav-account .wnav-av {
+.wnav-account .wnav-av,
+button.wnav-av {
   cursor: pointer;
   border: 0;
-  font: inherit;
+  /* Keep monogram sizing from tokens — do not inherit Kadence button 17px. */
+  font: 700 11px/1 var(--hw-rp-ui, var(--ui));
+  letter-spacing: -0.02em;
   text-decoration: none;
-}
-button.wnav-av {
   appearance: none;
   -webkit-appearance: none;
 }
