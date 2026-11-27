@@ -87,7 +87,7 @@ Default hub (Room flag off): **H3 9c** in `frontend/src/sections/collections/h3/
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `collections.h3.trending` | `h3.trending` | `TrendingChart9c` — #1 chart row + ranks 2–5 |
+| `collections.h3.trending` | `h3.trending` | `CollectionsTrending` — equal halves, #1 lead + ranks 2–8 |
 | `collections.h3.rails` | `h3.sections[]` type `rail` | `RailSection` — H3 shelf band per stat category |
 | `collections.h3.leaders` | `h3.sections[]` type `leaders` | `LeadersRow` — one story per thin stat shelf |
 | `collections.h3.genre` | `h3.genre_spotlight` | `GenreSpotlightH3` — serif tabs, hero plank + genre rail |

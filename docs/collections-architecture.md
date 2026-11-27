@@ -30,7 +30,7 @@ The shell renders global nav only; Kadence entry titles are suppressed. Collecti
 
 | Section | Component / markup | Data |
 |---------|-------------------|------|
-| Trending chart | `TrendingChart9c` — lead row `l9c` (204px cover, fluid title `clamp()`, 3-line whole-word clamp) + ranks 2–5 | `h3.trending`, `h3.trending_href` |
+| Trending | `CollectionsTrending` (`.hw-coll-trending`) — equal 50/50 halves: #1 lead (280px 2:3 cover, title/author/synopsis/genre/stats, Start reading + Follow) + ranks 2–8 list (32×48 thumbs); shared rank numerals | `h3.trending` (up to `HW_COLLECTIONS_H3_TRENDING_MAX` = **8**), `h3.trending_href` |
 | Shelf rails | `RailSection` + `ShelfRail` | `h3.sections[]` where `type === 'rail'` |
 | Stat leaders | `LeadersRow` | `sections[]` where `type === 'leaders'` — exactly **four** single-card segments built by `hw_collections_h3_build_leaders_row()` (primary: Highest Rated, Most Recommended, Most Followed, Most Boosted; real-data fallbacks when a primary sort has no eligible story after probe skips) |
 | Genre spotlight | `GenreSpotlightH3` | `h3.genre_spotlight` |
@@ -39,7 +39,7 @@ Rails require at least `HW_COLLECTIONS_H3_RAIL_MIN` (4) real stories. The stat l
 
 **Genre spotlight (9c, `spot8a`):** Desktop (~1101px+) uses a **~40% feature / ~60% rail** row. Feature is a **cover | text CSS grid** (no overlap). Rail covers stay **kit-sized** (`--kit: 110px`) and the rail viewport width is locked to `N` whole covers where `N = floor(avail / (kit + gap))` (ResizeObserver sets `--spot-vis`; never crop a cover). Arrow paging snaps by whole covers. Collections plank `--h3-hero-cap` grows to 1600 / 1760 so more kit-size covers can fit. Active genre prefers snapshot choice when it has ≥6 stories after probe/`[LOCAL TEST]` filters; otherwise the richest genre. Phone: compact cover+copy row; sticky header uses `scroll-margin-top`.
 
-**Trending:** Unchanged from develop — `TrendingChart9c` / `tra9c` markup and `collections-h3-v9.css` chart styles (this PR does not restyle Trending).
+**Trending:** Semantic `.hw-coll-trending` replaces the old 9c chart (`tra9c` / `collections-h3-v9.css` removed). Desktop uses equal-width/height halves with no chrome or divider; list rows flex to fill the right half; ResizeObserver matches half heights to the #1 cover. PHP returns up to **8** real trending stories (same ranking / hydrate backfill; probe/`[LOCAL TEST]` skips; no Most Views padding). Fewer than 8 is OK — show what qualifies and keep halves balanced. Styles live in `collections-h3-trending.css`.
 
 ## Shared shelf primitives
 
@@ -49,7 +49,7 @@ Home and Collections share shelf chrome and interaction from `frontend/src/share
 - **`Book`**, **`Caps`**, **`Sh` / `Sh3`**, **`Lnk`**, **`H3ShelfProvider`** — cover sizing, preview modal hook, follow boot.
 - **`Plank`**, theme dots, and shared CSS — `frontend/src/shared/h3/` (`h3-tokens.css`, `h3-components.css`).
 
-Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trending skins live in `collections-h3-layout.css`, `collections-h3-v8.css`, `collections-h3-v9.css`.
+Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trending skins live in `collections-h3-layout.css`, `collections-h3-v8.css`, `collections-h3-trending.css`.
 
 ## Room flag
 
@@ -59,4 +59,4 @@ Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trend
 
 - Stat labels on cards: [stats-taxonomy.md](stats-taxonomy.md) § Collections H3.
 - Build island assets: `npm run build` in `frontend/`.
-- Local smoke: `infra/browser/tests/h3-shelf-nav.spec.js`, `infra/browser/tests/collections-9c-spotlight-leaders.spec.js` (spotlight proportions, four stat leaders, `[LOCAL TEST]` filter; trending remains develop 9c), screenshot script `infra/browser/shoot-coll9c-spotlight-fix.mjs` → `C:\Users\Tre\hw-coll-fix`.
+- Local smoke: `infra/browser/tests/h3-shelf-nav.spec.js`, `infra/browser/tests/collections-9c-spotlight-leaders.spec.js` (spotlight + leaders), `infra/browser/tests/collections-trending-halves.spec.js` (equal halves at 1440/1600/1920), screenshot script `infra/browser/shoot-collections-trending.mjs` → `C:\Users\Tre\hw-trending-12b`.
