@@ -37,7 +37,7 @@ The shell renders global nav only; Kadence entry titles are suppressed. Collecti
 
 Rails require at least `HW_COLLECTIONS_H3_RAIL_MIN` (4) real stories. The stat leaders row is inserted after **Critically Acclaimed** (or before Hidden Gems if that rail is empty).
 
-**Genre spotlight (9c, `spot8a`):** Desktop (~1101px+) uses a **~40% feature / ~60% rail** flex row. Rail `--spot-vis` is 4 / 5 / 6 by breakpoint; cover width is `cqw`-sized so that many whole covers fill the rail (no dead band). Active genre prefers snapshot choice when it has ≥6 stories after probe/`[LOCAL TEST]` filters; otherwise the richest genre. Phone: compact cover+copy row (no desktop 40% width caps); sticky header uses `scroll-margin-top`.
+**Genre spotlight (9c, `spot8a`):** Desktop (~1101px+) uses a **~40% feature / ~60% rail** row. Feature is a **cover | text CSS grid** (no overlap). Rail covers stay **kit-sized** (`--kit: 110px`); wider viewports show more covers, not smaller ones. Collections plank `--h3-hero-cap` grows to 1600 / 1760 at those breakpoints so the rail can add kit-size covers. Active genre prefers snapshot choice when it has ≥6 stories after probe/`[LOCAL TEST]` filters; otherwise the richest genre. Phone: compact cover+copy row; sticky header uses `scroll-margin-top`.
 
 **Trending:** Unchanged from develop — `TrendingChart9c` / `tra9c` markup and `collections-h3-v9.css` chart styles (this PR does not restyle Trending).
 

@@ -8,18 +8,20 @@ const COLLECTIONS = `${SITE}/collections/`;
 
 fs.mkdirSync(OUT, { recursive: true });
 
+/** Spotlight reshoot set: 1440/1600/1920 dark + 1440 light + 390. Keep leaders/trending for folder completeness. */
 const shots = [
   { name: "spotlight-1920-dark", width: 1920, height: 1080, palette: "dark", section: ".spot8a" },
-  { name: "leaders-1920-dark", width: 1920, height: 1080, palette: "dark", section: ".leaders" },
-  { name: "trending-1920-dark", width: 1920, height: 1080, palette: "dark", section: ".tr8.tr8a" },
+  { name: "spotlight-1600-dark", width: 1600, height: 900, palette: "dark", section: ".spot8a" },
   { name: "spotlight-1440-dark", width: 1440, height: 900, palette: "dark", section: ".spot8a" },
-  { name: "leaders-1440-dark", width: 1440, height: 900, palette: "dark", section: ".leaders" },
-  { name: "trending-1440-dark", width: 1440, height: 900, palette: "dark", section: ".tr8.tr8a" },
   { name: "spotlight-1440-light", width: 1440, height: 900, palette: "light", section: ".spot8a" },
-  { name: "leaders-1440-light", width: 1440, height: 900, palette: "light", section: ".leaders" },
-  { name: "trending-1440-light", width: 1440, height: 900, palette: "light", section: ".tr8.tr8a" },
   { name: "spotlight-390-dark", width: 390, height: 844, palette: "dark", section: ".spot8a" },
+  { name: "leaders-1920-dark", width: 1920, height: 1080, palette: "dark", section: ".leaders" },
+  { name: "leaders-1440-dark", width: 1440, height: 900, palette: "dark", section: ".leaders" },
+  { name: "leaders-1440-light", width: 1440, height: 900, palette: "light", section: ".leaders" },
   { name: "leaders-390-dark", width: 390, height: 844, palette: "dark", section: ".leaders" },
+  { name: "trending-1920-dark", width: 1920, height: 1080, palette: "dark", section: ".tr8.tr8a" },
+  { name: "trending-1440-dark", width: 1440, height: 900, palette: "dark", section: ".tr8.tr8a" },
+  { name: "trending-1440-light", width: 1440, height: 900, palette: "light", section: ".tr8.tr8a" },
   { name: "trending-390-dark", width: 390, height: 844, palette: "dark", section: ".tr8.tr8a" },
 ];
 

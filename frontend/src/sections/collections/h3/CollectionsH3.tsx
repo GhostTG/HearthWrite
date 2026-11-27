@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
 import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
@@ -223,7 +231,7 @@ function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
     <section className="block leaders" aria-label={segments.map((s) => s.title).join(", ")}>
       <div className="lgrid" style={{ ["--segs" as string]: colCount }}>
         {segments.map((seg) => {
-          const s = (seg.stories?.[0] ?? null) as RichCard | null;
+          const s = ((seg.stories ?? []) as RichCard[]).find(collectionsStoryVisible) ?? null;
           if (!s) return null;
           const stat = leaderStat(s);
           return (
@@ -392,7 +400,17 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
           </div>
           {railStories.length ? (
             <div className="gshelf" style={{ ["--n" as string]: Math.max(1, railStories.length) }}>
-              <div className="shelf" style={{ ...SHELF_VARS, ["--cw" as string]: "var(--gcw, 120px)" }}>
+              <div
+                className="shelf"
+                style={
+                  {
+                    ...SHELF_VARS,
+                    ["--cw" as string]: "var(--kit, 110px)",
+                    ["--sg" as string]: "18px",
+                    ["--pin" as string]: "28px",
+                  } as CSSProperties
+                }
+              >
                 <ShelfRail label={`${panel.label} stories`} className="rail">
                   <div className="rail-track">
                     <div className="books">

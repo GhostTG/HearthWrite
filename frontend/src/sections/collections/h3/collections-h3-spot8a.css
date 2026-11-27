@@ -1,4 +1,22 @@
-/* spot8a desktop: ~40% feature / ~60% rail, covers fill the rail (no dead band) */
+/* spot8a desktop: ~40% feature / ~60% rail.
+   Feature = cover | text grid (never stacked/overlapping).
+   Rail covers stay kit-sized; wider viewports show MORE covers, not smaller ones. */
+
+/* Collections-only: let the plank grow past 1440 so kit-size rails can add covers. */
+@media (min-width: 1600px) {
+  html.hw-h3-home body.hw-collections-react-shell .hw-h3,
+  body.hw-collections-page .hw-h3 {
+    --h3-hero-cap: 1600px;
+  }
+}
+
+@media (min-width: 1920px) {
+  html.hw-h3-home body.hw-collections-react-shell .hw-h3,
+  body.hw-collections-page .hw-h3 {
+    --h3-hero-cap: 1760px;
+  }
+}
+
 @media (min-width: 1101px) {
   .hw-h3 .spot8a .gpanel {
     display: flex;
@@ -16,6 +34,78 @@
     width: 40%;
     max-width: 40%;
     min-width: 0;
+    padding-bottom: var(--capsh);
+    /* Kill the ≤1100 phone grid if it ever leaks */
+    grid-template-columns: none;
+    grid-template-areas: none;
+  }
+
+  /* Cover column + text column — side by side, zero overlap */
+  .hw-h3 .spot8a .gstage {
+    display: grid;
+    grid-template-columns: var(--feat-cw, 168px) minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: end;
+    gap: 28px;
+    padding: 0;
+    width: 100%;
+    position: relative;
+    z-index: 3;
+    isolation: isolate;
+  }
+
+  .hw-h3 .spot8a .gfeat .books {
+    grid-column: 1;
+    grid-row: 1;
+    width: var(--feat-cw, 168px);
+    max-width: var(--feat-cw, 168px);
+    padding: 0;
+    position: relative;
+    z-index: 0;
+    align-self: end;
+    display: flex;
+    overflow: visible;
+  }
+
+  .hw-h3 .spot8a .gfeat .bk {
+    flex: 0 0 var(--feat-cw, 168px);
+    width: var(--feat-cw, 168px);
+    max-width: var(--feat-cw, 168px);
+  }
+
+  /* Keep glow on the cover, but don't let it paint over the copy column */
+  .hw-h3 .spot8a .gfeat .bk .cov {
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.2),
+      0 -4px 22px -12px rgba(var(--h3-wsh), 0.55),
+      0 0 22px -10px color-mix(in srgb, var(--h3-glow) 70%, transparent);
+  }
+
+  .hw-h3 .spot8a .gfeat .bk::after {
+    right: 2%;
+  }
+
+  .hw-h3 .spot8a .gcopy-wrap {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    flex: unset;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    position: relative;
+    z-index: 2;
+    padding-bottom: 22px;
+  }
+
+  .hw-h3 .spot8a .gcopy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
   }
 
   .hw-h3 .spot8a .gfeat > .plank {
@@ -24,33 +114,16 @@
     box-sizing: border-box;
   }
 
-  .hw-h3 .spot8a .gstage {
-    gap: 18px;
-    padding: 0;
-    width: 100%;
-  }
-
-  .hw-h3 .spot8a .gfeat .bk {
-    flex: 0 0 clamp(148px, 34%, 176px);
-    width: clamp(148px, 34%, 176px);
-    max-width: 176px;
-  }
-
-  .hw-h3 .spot8a .gcopy-wrap {
-    flex: 1 1 auto;
-    width: auto;
-    max-width: none;
-    min-width: 0;
-  }
-
   .hw-h3 .spot8a .gcopy .gt {
     font-size: clamp(26px, 2.05vw, 36px);
   }
 
   .hw-h3 .spot8a .gshelf {
-    --spot-vis: 4;
+    --kit: 110px;
+    --spot-vis: 5;
     --sg: 18px;
     --pin: 28px;
+    --gcw: var(--kit);
     flex: 1 1 60%;
     width: 60%;
     max-width: 60%;
@@ -71,34 +144,51 @@
     container-name: spot-rail;
   }
 
+  /* Kit size stays fixed — never shrink with cqw / spot-vis */
+  .hw-h3 .spot8a .gshelf .shelf,
   .hw-h3 .spot8a .gshelf .rail .books,
   .hw-h3 .spot8a .gshelf .rail .caps {
-    --cw: calc(
-      (100cqw - 2 * var(--pin, 28px) - (var(--spot-vis) - 1) * var(--sg, 18px)) / var(--spot-vis)
-    );
-    --sg: inherit;
+    --cw: var(--kit, 110px);
+    --sg: 18px;
+    --pin: 28px;
   }
 
   .hw-h3 .spot8a .gshelf .rail-track > .plank {
     min-width: 100%;
   }
-}
 
-@media (min-width: 1680px) {
-  .hw-h3 .spot8a .gshelf {
-    --spot-vis: 5;
+  /* Titles wrap on word boundaries (2 lines); authors wrap, no mid-word ellipsis */
+  .hw-h3 .spot8a .cap .t {
+    overflow-wrap: break-word;
+    word-break: normal;
+    hyphens: manual;
   }
 
-  .hw-h3 .spot8a .gfeat .bk {
-    flex: 0 0 clamp(156px, 34%, 184px);
-    width: clamp(156px, 34%, 184px);
-    max-width: 184px;
+  .hw-h3 .spot8a .cap .a {
+    white-space: normal;
+    overflow: hidden;
+    text-overflow: clip;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}
+
+@media (min-width: 1600px) {
+  .hw-h3 .spot8a .gshelf {
+    --spot-vis: 6;
   }
 }
 
 @media (min-width: 1920px) {
   .hw-h3 .spot8a .gshelf {
-    --spot-vis: 6;
+    --spot-vis: 7;
+  }
+
+  .hw-h3 .spot8a .gfeat {
+    --feat-cw: 176px;
   }
 }
 
@@ -127,6 +217,7 @@
   .hw-h3 .spot8a .gshelf {
     width: 100%;
     max-width: none;
+    --kit: 108px;
     --gcw: 108px;
     --sg: 16px;
     --pin: 20px;
@@ -137,8 +228,11 @@
     max-width: none;
   }
 
+  .hw-h3 .spot8a .gshelf .shelf,
   .hw-h3 .spot8a .gshelf .rail .books,
   .hw-h3 .spot8a .gshelf .rail .caps {
-    --cw: var(--gcw, 108px);
+    --cw: var(--kit, 108px);
+    --sg: 16px;
+    --pin: 20px;
   }
 }

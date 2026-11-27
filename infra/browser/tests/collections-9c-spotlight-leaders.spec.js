@@ -10,31 +10,22 @@ const COLLECTIONS = `${SITE}/collections/`;
  * @param {number} minRail
  */
 async function selectGenreWithEnoughRailStories(page, minRail) {
-  const slug = await page.evaluate((minRail) => {
-    const root = document.querySelector(".spot8a");
-    if (!root) return "";
-    const tabs = [...root.querySelectorAll('.gtabs button[role="tab"]')];
-    let best = { slug: "", n: -1 };
-    for (const tab of tabs) {
-      tab.click();
-      const feat = root.querySelector(".gfeat .bk");
-      const featTitle = feat?.querySelector("img, .ccov b")?.getAttribute("alt")
-        || feat?.querySelector(".ccov b")?.textContent
-        || "";
-      void featTitle;
-      const books = root.querySelectorAll(".gshelf .rail-track .books > .bk");
-      const n = books.length;
-      const id = tab.getAttribute("id") || "";
-      const s = id.replace(/^gt-/, "");
-      if (n > best.n) best = { slug: s, n };
-    }
-    if (best.n < minRail) return "";
-    const win = tabs.find((t) => (t.getAttribute("id") || "").replace(/^gt-/, "") === best.slug);
-    win?.click();
-    return best.slug;
-  }, minRail);
-  expect(slug, `need a genre with ≥${minRail} rail stories`).not.toBe("");
-  await page.waitForTimeout(120);
+  const tabs = page.locator('.spot8a .gtabs button[role="tab"]');
+  const count = await tabs.count();
+  expect(count, "genre tabs").toBeGreaterThan(0);
+  let best = { index: -1, n: -1, slug: "" };
+  for (let i = 0; i < count; i++) {
+    await tabs.nth(i).click();
+    await expect(tabs.nth(i)).toHaveAttribute("aria-selected", "true");
+    const n = await page.locator(".spot8a .gshelf .rail-track .books > .bk").count();
+    const id = (await tabs.nth(i).getAttribute("id")) || "";
+    const slug = id.replace(/^gt-/, "");
+    if (n > best.n) best = { index: i, n, slug };
+  }
+  expect(best.n, `need a genre with ≥${minRail} rail stories (best=${best.n})`).toBeGreaterThanOrEqual(minRail);
+  await tabs.nth(best.index).click();
+  await expect(tabs.nth(best.index)).toHaveAttribute("aria-selected", "true");
+  await page.waitForTimeout(80);
 }
 
 /**
@@ -62,7 +53,48 @@ async function assertCoversUnclipped(page, sel) {
 }
 
 /**
+ * Feature cover must not intersect title, synopsis, stats, or Follow.
+ * @param {import('@playwright/test').Page} page
+ */
+async function assertFeatureNoOverlap(page) {
+  const hit = await page.evaluate(() => {
+    const intersects = (a, b) =>
+      !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+
+    const cover = document.querySelector(".spot8a .gfeat .bk .cov");
+    if (!cover) return { ok: false, reason: "missing cover" };
+    const cr = cover.getBoundingClientRect();
+    const checks = [
+      [".gcopy .gt", "title"],
+      [".gcopy .syn", "synopsis"],
+      [".gcopy .strk", "stats"],
+      [".gcopy .gact", "follow"],
+      [".gcopy .who", "author"],
+    ];
+    const overlaps = [];
+    for (const [sel, name] of checks) {
+      const el = document.querySelector(`.spot8a ${sel}`);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      if (intersects(cr, r)) {
+        overlaps.push({
+          name,
+          cover: { l: cr.left, r: cr.right, t: cr.top, b: cr.bottom },
+          el: { l: r.left, r: r.right, t: r.top, b: r.bottom },
+        });
+      }
+    }
+    const stage = document.querySelector(".spot8a .gstage");
+    const disp = stage ? getComputedStyle(stage).display : "";
+    return { ok: overlaps.length === 0, overlaps, stageDisplay: disp, coverW: Math.round(cr.width) };
+  });
+  expect(hit.ok, JSON.stringify(hit)).toBe(true);
+}
+
+/**
  * Fully visible rail covers vs rail viewport (getBoundingClientRect).
+ * Kit size must stay ~110px (not shrunk); empty band after last full cover ≤ one cover slot.
  * @param {import('@playwright/test').Page} page
  * @param {number} minFull hard minimum — genre must supply enough stories
  */
@@ -79,13 +111,20 @@ async function assertSpotlightWholeCovers(page, minFull) {
     const books = [...rail.querySelectorAll(".rail-track .books > .bk")];
     let full = 0;
     const partial = [];
+    let lastFullRight = rr.left;
+    const widths = [];
     for (const bk of books) {
       const br = bk.getBoundingClientRect();
+      widths.push(Math.round(br.width));
       const overlaps = br.right > rr.left + 2 && br.left < rr.right - 2;
       if (!overlaps) continue;
       const fully = br.left >= rr.left - 1.5 && br.right <= rr.right + 1.5;
-      if (fully) full += 1;
-      else partial.push({ left: br.left - rr.left, right: rr.right - br.right, w: br.width });
+      if (fully) {
+        full += 1;
+        lastFullRight = br.right;
+      } else {
+        partial.push({ left: br.left - rr.left, right: rr.right - br.right, w: br.width });
+      }
     }
     const fr = feat.getBoundingClientRect();
     const sr = shelf.getBoundingClientRect();
@@ -94,21 +133,29 @@ async function assertSpotlightWholeCovers(page, minFull) {
     const gapPx = sr.left - fr.right;
     const featPct = pr && pr.width ? (fr.width / pr.width) * 100 : 0;
     const shelfPct = pr && pr.width ? (sr.width / pr.width) * 100 : 0;
+    const trailPx = rr.right - lastFullRight;
+    const kitOk = widths.length === 0 || widths.every((w) => w >= 96 && w <= 130);
+    const avgW = widths.length ? widths.reduce((a, b) => a + b, 0) / widths.length : 0;
     return {
       ok:
         books.length >= minFull &&
-        partial.length === 0 &&
+        partial.length <= 1 &&
         full >= minFull &&
         gapPx <= 28 &&
         featPct >= 32 &&
         featPct <= 48 &&
-        shelfPct >= 50,
+        shelfPct >= 50 &&
+        kitOk &&
+        trailPx <= avgW + 48,
       full,
       books: books.length,
       partial,
       gapPx,
       featPct: Math.round(featPct * 10) / 10,
       shelfPct: Math.round(shelfPct * 10) / 10,
+      trailPx: Math.round(trailPx),
+      avgW: Math.round(avgW),
+      widths,
       minFull,
     };
   }, minFull);
@@ -127,19 +174,20 @@ async function applyPalette(page, palette) {
 }
 
 test.describe("Collections H3 spotlight and stat leaders", () => {
-  for (const width of [1920, 1440, 390]) {
+  for (const width of [1920, 1600, 1440, 390]) {
     test(`spotlight rail and leaders at ${width}px`, async ({ page }) => {
       await page.setViewportSize({
         width,
-        height: width === 1920 ? 1080 : width === 1440 ? 900 : 844,
+        height: width >= 1920 ? 1080 : width >= 1440 ? 900 : 844,
       });
       await page.goto(COLLECTIONS, { waitUntil: "domcontentloaded", timeout: 120_000 });
       await page.waitForSelector(".spot8a", { timeout: 60_000 });
       await applyPalette(page, "dark");
 
       if (width >= 1440) {
-        const minFull = width >= 1920 ? 5 : 4;
+        const minFull = width >= 1920 ? 6 : 5;
         await selectGenreWithEnoughRailStories(page, minFull);
+        await assertFeatureNoOverlap(page);
         await assertSpotlightWholeCovers(page, minFull);
       } else {
         await page.locator(".spot8a").scrollIntoViewIfNeeded();
