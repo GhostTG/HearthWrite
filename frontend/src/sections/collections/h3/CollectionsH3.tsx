@@ -35,7 +35,6 @@ import "../../home/h3/home-h3.css";
 import "../../explore/room/explore-room.css";
 import "./collections-h3.css";
 import { CollectionsTrending } from "./CollectionsTrending";
-import { READER_THEME_SWATCHES } from "../../../tokens/readerThemeSwatches";
 
 function collectionsStoryVisible(card: RichCard): boolean {
   const t = decode(card.title);
