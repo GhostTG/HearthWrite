@@ -3,8 +3,13 @@
 @import "../../../shared/h3/h3-components.css";
 
 /* Same continuous page canvas as Home/Collections: one --h3-bg surface,
-   no --hw-fe-canvas radial wash and no content-band glow inset. */
+   no --hw-fe-canvas radial wash and no content-band glow inset.
+   Include [data-hw-scheme]/[data-hw-theme] so this beats ThemePacks
+   (`html[data-hw-theme=…][data-hw-scheme=dark] { --hw-fe-canvas: … }`). */
 html.hw-e7-explore[data-hw-palette],
+html.hw-e7-explore[data-hw-palette][data-hw-scheme],
+html.hw-e7-explore[data-hw-palette][data-hw-theme],
+html.hw-e7-explore[data-hw-palette][data-hw-theme][data-hw-scheme],
 html.hw-e7-explore[data-hw-palette] body.hw-explore-react-shell {
   background: var(--h3-bg) !important;
   background-color: var(--h3-bg) !important;
