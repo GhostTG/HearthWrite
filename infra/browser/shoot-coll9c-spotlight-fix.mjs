@@ -78,17 +78,14 @@ for (const job of shots) {
   await el.scrollIntoViewIfNeeded();
   await page.waitForTimeout(200);
   const file = path.join(OUT, `${job.name}.png`);
-  if (job.width >= 1101) {
-    const box = await el.boundingBox();
-    const y = Math.max(0, Math.floor((box?.y ?? 0) - 8));
-    const h = Math.min(job.height - y, Math.ceil((box?.height ?? job.height) + 16));
-    await page.screenshot({
-      path: file,
-      clip: { x: 0, y, width: job.width, height: Math.max(120, h) },
-    });
-  } else {
-    await el.screenshot({ path: file });
-  }
+  // Always viewport-clip (not element crop) so phone gutters from --h3-edge stay visible.
+  const box = await el.boundingBox();
+  const y = Math.max(0, Math.floor((box?.y ?? 0) - 8));
+  const h = Math.min(job.height - y, Math.ceil((box?.height ?? job.height) + 16));
+  await page.screenshot({
+    path: file,
+    clip: { x: 0, y, width: job.width, height: Math.max(120, h) },
+  });
   console.log("wrote", file);
 }
 

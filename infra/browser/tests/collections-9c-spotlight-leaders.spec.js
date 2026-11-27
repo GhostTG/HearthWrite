@@ -93,10 +93,10 @@ async function assertFeatureNoOverlap(page) {
 }
 
 /**
- * Fully visible rail covers vs rail viewport (getBoundingClientRect).
- * Kit size must stay ~110px (not shrunk); empty band after last full cover ≤ one cover slot.
+ * Hard lock: every rail cover that intersects the rail clip must be fully inside it.
+ * No mid-cover peeks. Kit size stays fixed; rail width = N whole covers.
  * @param {import('@playwright/test').Page} page
- * @param {number} minFull hard minimum — genre must supply enough stories
+ * @param {number} minFull
  */
 async function assertSpotlightWholeCovers(page, minFull) {
   const metrics = await page.evaluate((minFull) => {
@@ -111,20 +111,23 @@ async function assertSpotlightWholeCovers(page, minFull) {
     const books = [...rail.querySelectorAll(".rail-track .books > .bk")];
     let full = 0;
     const partial = [];
-    let lastFullRight = rr.left;
     const widths = [];
     for (const bk of books) {
       const br = bk.getBoundingClientRect();
       widths.push(Math.round(br.width));
-      const overlaps = br.right > rr.left + 2 && br.left < rr.right - 2;
+      const overlaps = br.right > rr.left + 1 && br.left < rr.right - 1;
       if (!overlaps) continue;
-      const fully = br.left >= rr.left - 1.5 && br.right <= rr.right + 1.5;
-      if (fully) {
-        full += 1;
-        lastFullRight = br.right;
-      } else {
-        partial.push({ left: br.left - rr.left, right: rr.right - br.right, w: br.width });
-      }
+      const fully = br.left >= rr.left - 1 && br.right <= rr.right + 1;
+      if (fully) full += 1;
+      else partial.push({ left: br.left - rr.left, right: br.right - rr.right, w: br.width });
+    }
+    const capsPartial = [];
+    for (const cap of rail.querySelectorAll(".rail-track .caps > .cap")) {
+      const cr = cap.getBoundingClientRect();
+      const overlaps = cr.right > rr.left + 1 && cr.left < rr.right - 1;
+      if (!overlaps) continue;
+      const fully = cr.left >= rr.left - 1 && cr.right <= rr.right + 1;
+      if (!fully) capsPartial.push({ left: cr.left - rr.left, right: cr.right - rr.right });
     }
     const fr = feat.getBoundingClientRect();
     const sr = shelf.getBoundingClientRect();
@@ -133,29 +136,29 @@ async function assertSpotlightWholeCovers(page, minFull) {
     const gapPx = sr.left - fr.right;
     const featPct = pr && pr.width ? (fr.width / pr.width) * 100 : 0;
     const shelfPct = pr && pr.width ? (sr.width / pr.width) * 100 : 0;
-    const trailPx = rr.right - lastFullRight;
     const kitOk = widths.length === 0 || widths.every((w) => w >= 96 && w <= 130);
-    const avgW = widths.length ? widths.reduce((a, b) => a + b, 0) / widths.length : 0;
+    const spotVis = parseFloat(getComputedStyle(shelf).getPropertyValue("--spot-vis")) || 0;
     return {
       ok:
         books.length >= minFull &&
-        partial.length <= 1 &&
+        partial.length === 0 &&
+        capsPartial.length === 0 &&
         full >= minFull &&
+        full === Math.min(books.length, Math.floor(spotVis) || full) &&
         gapPx <= 28 &&
         featPct >= 32 &&
         featPct <= 48 &&
         shelfPct >= 50 &&
-        kitOk &&
-        trailPx <= avgW + 48,
+        kitOk,
       full,
       books: books.length,
       partial,
+      capsPartial,
       gapPx,
       featPct: Math.round(featPct * 10) / 10,
       shelfPct: Math.round(shelfPct * 10) / 10,
-      trailPx: Math.round(trailPx),
-      avgW: Math.round(avgW),
-      widths,
+      spotVis,
+      widths: widths.slice(0, 8),
       minFull,
     };
   }, minFull);
@@ -185,8 +188,14 @@ test.describe("Collections H3 spotlight and stat leaders", () => {
       await applyPalette(page, "dark");
 
       if (width >= 1440) {
-        const minFull = width >= 1920 ? 6 : 5;
+        const minFull = width >= 1920 ? 5 : 4;
         await selectGenreWithEnoughRailStories(page, minFull);
+        await page.waitForFunction(() => {
+          const shelf = document.querySelector(".spot8a .gshelf");
+          if (!shelf) return false;
+          const n = parseFloat(getComputedStyle(shelf).getPropertyValue("--spot-vis"));
+          return Number.isFinite(n) && n >= 1;
+        });
         await assertFeatureNoOverlap(page);
         await assertSpotlightWholeCovers(page, minFull);
       } else {

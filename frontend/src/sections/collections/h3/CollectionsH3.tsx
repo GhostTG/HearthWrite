@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -294,6 +295,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
   const [active, setActive] = useState(() => pickSpotlightGenreSlug(genres, spot?.active_genre || ""));
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const listRef = useRef<HTMLDivElement>(null);
+  const shelfRef = useRef<HTMLDivElement>(null);
 
   const featuredByGenre = useMemo(() => {
     const used = new Set<number>();
@@ -308,6 +310,59 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
     }
     return map;
   }, [genres]);
+
+  // Never crop covers: --spot-vis = floor(avail / (kit+gap)); rail width locks to that many whole covers.
+  useLayoutEffect(() => {
+    const shelf = shelfRef.current;
+    if (!shelf) return;
+    const band = shelf.querySelector<HTMLElement>(".shelf-band");
+    if (!band) return;
+
+    const fit = () => {
+      const cs = getComputedStyle(shelf);
+      const kit = parseFloat(cs.getPropertyValue("--kit")) || 110;
+      const sg = parseFloat(cs.getPropertyValue("--sg")) || 18;
+      const pin = parseFloat(cs.getPropertyValue("--pin")) || 28;
+      const snavs = [...band.querySelectorAll<HTMLElement>(":scope > .snav")].filter(
+        (el) => !el.hidden && getComputedStyle(el).display !== "none",
+      );
+      const snavW = snavs.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0);
+      const bandGap = parseFloat(getComputedStyle(band).columnGap || getComputedStyle(band).gap) || 10;
+      // Each visible snav sits beside the rail with one flex gap.
+      const gaps = bandGap * snavs.length;
+      const avail = Math.max(0, band.clientWidth - snavW - gaps);
+      // Viewport is left-pin + N*(kit+sg) - sg (no trailing pin — avoids peek when pin > sg).
+      const n = Math.max(1, Math.floor((avail - pin + sg) / (kit + sg)));
+      shelf.style.setProperty("--spot-vis", String(n));
+      const rail = band.querySelector<HTMLElement>(":scope > .rail");
+      if (rail && rail.scrollLeft > 0) {
+        // Keep scroll on a cover edge after resize so we never rest mid-cover.
+        const books = [...rail.querySelectorAll<HTMLElement>(".rail-track .books > .bk")];
+        if (books.length) {
+          const pad = parseFloat(getComputedStyle(rail).scrollPaddingLeft) || pin;
+          let best = books[0];
+          let bestD = Infinity;
+          for (const bk of books) {
+            const d = Math.abs(bk.offsetLeft - pad - rail.scrollLeft);
+            if (d < bestD) {
+              bestD = d;
+              best = bk;
+            }
+          }
+          rail.scrollLeft = Math.max(0, best.offsetLeft - pad);
+        }
+      }
+    };
+
+    fit();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
+    ro?.observe(band);
+    window.addEventListener("resize", fit);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [active, genres.length]);
 
   if (!spot?.genres?.length || !genres.length) return null;
 
@@ -399,7 +454,11 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
             <Plank l={1} lx="22%" />
           </div>
           {railStories.length ? (
-            <div className="gshelf" style={{ ["--n" as string]: Math.max(1, railStories.length) }}>
+            <div
+              className="gshelf"
+              ref={shelfRef}
+              style={{ ["--n" as string]: Math.max(1, railStories.length) }}
+            >
               <div
                 className="shelf"
                 style={
