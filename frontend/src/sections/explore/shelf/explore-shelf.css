@@ -347,10 +347,11 @@ html.hw-e7-explore .hw-e7-vm {
 .hw-e7-measure { width: 100%; height: 0; overflow: hidden; pointer-events: none; }
 .hw-e7-shelf { margin-top: 28px; }
 .hw-e7-shelf:first-child { margin-top: 18px; }
+/* Full content column (same L/R as .hw-e7-w / Home .W); no inset --rail-w. */
 .hw-e7-shelf-rail {
-  width: var(--rail-w, auto);
+  width: 100%;
   max-width: 100%;
-  margin: 0 auto;
+  margin: 0;
 }
 .hw-e7-shelf-rail .plank { width: 100%; }
 .hw-e7-books, .hw-e7-caps {
@@ -361,6 +362,8 @@ html.hw-e7-explore .hw-e7-vm {
   gap: 26px;
   padding: 0;
   justify-content: start;
+  width: 100%;
+  box-sizing: border-box;
 }
 .hw-e7-shelf-rail .hw-e7-books,
 .hw-e7-shelf-rail .hw-e7-caps {

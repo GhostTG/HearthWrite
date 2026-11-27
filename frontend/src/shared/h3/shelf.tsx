@@ -205,6 +205,8 @@ export function ShelfRail({
       prev.disabled = rail.scrollLeft <= 2;
       next.disabled = rail.scrollLeft >= max - 2;
       prev.hidden = next.hidden = max <= 2;
+      // Visible plank width = rail viewport (sticky plank ends match content edges).
+      rail.style.setProperty("--h3-rail-visible", `${Math.max(0, Math.round(rail.clientWidth))}px`);
     };
 
     const maxScroll = () => Math.max(0, rail.scrollWidth - rail.clientWidth);
@@ -371,5 +373,6 @@ export const SHELF_COVER_W = 144;
 export const SHELF_VARS = {
   ["--cw" as string]: `${SHELF_COVER_W}px`,
   ["--sg" as string]: "30px",
-  ["--pin" as string]: "26px",
+  /* Clear overlay snavs (36px) so covers never sit under the arrows. */
+  ["--pin" as string]: "48px",
 } as CSSProperties;

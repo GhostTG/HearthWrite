@@ -20,7 +20,7 @@ import {
   type ExploreStoriesPayload,
 } from "../../../types/explore";
 import { activeChips } from "../room/exploreRoomLabels";
-import { EXPLORE_GRID_COV, exploreMaxCols, exploreRailWidth } from "./exploreGrid";
+import { EXPLORE_GRID_COV, exploreMaxCols } from "./exploreGrid";
 import "./explore-shelf.css";
 
 const FALLBACK_LANES: ExploreLane[] = [
@@ -243,7 +243,6 @@ export function ExploreShelf(props: ExploreShelfProps) {
   const phone = usePhone() || forcePhone;
   const measureRef = useRef<HTMLDivElement>(null);
   const cols = useShelfCols(measureRef);
-  const railW = exploreRailWidth(cols);
   const moreRef = useRef<HTMLDivElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
@@ -493,7 +492,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
               <div
                 key={row.key}
                 className="hw-e7-shelf"
-                style={{ ["--cols" as string]: cols, ["--rail-w" as string]: `${railW}px` } as CSSProperties}
+                style={{ ["--cols" as string]: cols } as CSSProperties}
               >
                 <div className="hw-e7-shelf-rail">
                 <div className="hw-e7-books" role="list">

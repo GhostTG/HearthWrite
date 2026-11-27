@@ -329,9 +329,11 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
       const kit = parseFloat(cs.getPropertyValue("--kit")) || 110;
       const sg = parseFloat(cs.getPropertyValue("--sg")) || 18;
       const pin = parseFloat(cs.getPropertyValue("--pin")) || 28;
-      const snavs = [...band.querySelectorAll<HTMLElement>(":scope > .snav")].filter(
-        (el) => !el.hidden && getComputedStyle(el).display !== "none",
-      );
+      // Overlay snavs (position:absolute) do not consume band width — only in-flow ones do.
+      const snavs = [...band.querySelectorAll<HTMLElement>(":scope > .snav")].filter((el) => {
+        if (el.hidden || getComputedStyle(el).display === "none") return false;
+        return getComputedStyle(el).position !== "absolute";
+      });
       const snavW = snavs.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0);
       const bandGap = parseFloat(getComputedStyle(band).columnGap || getComputedStyle(band).gap) || 10;
       // Each visible snav sits beside the rail with one flex gap.
