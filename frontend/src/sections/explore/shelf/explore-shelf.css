@@ -615,12 +615,16 @@ html[data-hw-palette="sepia"] .hw-e7-scrim { background: rgba(40, 28, 20, 0.38);
   .hw-e7-h1 { font-size: 44px; }
   .hw-e7-books, .hw-e7-caps { gap: 18px; padding-left: 12px; padding-right: 12px; }
 }
+/* Phone: rounded panel (not a 999px pill) so the Search button sits fully inside. */
 .hw-e7-qbar.is-stacked {
   height: auto;
   min-height: 56px;
   flex-wrap: wrap;
-  padding: 10px 12px;
+  align-content: flex-start;
+  padding: 10px 12px 14px;
   gap: 10px;
+  border-radius: 22px;
+  overflow: hidden;
 }
 .hw-e7-qbar.is-stacked > svg { align-self: center; }
 .hw-e7-qbar.is-stacked input {
@@ -631,7 +635,10 @@ html[data-hw-palette="sepia"] .hw-e7-scrim { background: rgba(40, 28, 20, 0.38);
 .hw-e7-qbar.is-stacked .hw-e7-vr { display: none; }
 .hw-e7-qbar.is-stacked .hw-e7-btn--pri {
   flex: 1 1 100%;
+  height: 42px;
   justify-content: center;
+  margin: 0;
+  box-shadow: none;
 }
 
 @media (max-width: 720px) {
