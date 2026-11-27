@@ -156,7 +156,33 @@ function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
   return <LeadersRowInner segments={segments} visible={visible} />;
 }
 
-/** Match Critically Acclaimed plank edges — snavs use `hidden` when the rail fits, so a fixed inset is wrong. */
+/**
+ * Visible Critically Acclaimed plank (painted shelf inside the rail clip).
+ * `.rail-track > .plank` is max-content-wide; getBoundingClientRect on it alone
+ * returns the unclipped track and must not drive leaders width.
+ */
+function visibleCritPlankBounds(): { left: number; right: number; width: number; rail: HTMLElement; band: HTMLElement | null } | null {
+  const crit =
+    [...document.querySelectorAll<HTMLElement>(".rail-sec")].find((el) =>
+      /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
+    ) || document.querySelector<HTMLElement>(".rail-sec");
+  const plank = crit?.querySelector<HTMLElement>(".rail-track > .plank");
+  const rail = plank?.closest<HTMLElement>(".rail, .ssclip, .aclip") ?? null;
+  if (!plank || !rail) return null;
+  const pr = plank.getBoundingClientRect();
+  const rr = rail.getBoundingClientRect();
+  const left = Math.max(pr.left, rr.left);
+  const right = Math.min(pr.right, rr.right);
+  return {
+    left,
+    right,
+    width: Math.max(0, right - left),
+    rail,
+    band: rail.closest<HTMLElement>(".shelf-band"),
+  };
+}
+
+/** Match Critically Acclaimed’s visible plank edges (snavs `hidden` widen the rail). */
 function LeadersRowInner({
   segments,
   visible,
@@ -171,43 +197,35 @@ function LeadersRowInner({
     const track = trackRef.current;
     if (!track) return;
 
-    const kitPlank = () => {
-      const crit =
-        [...document.querySelectorAll<HTMLElement>(".rail-sec")].find((el) =>
-          /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
-        ) || document.querySelector<HTMLElement>(".rail-sec");
-      return crit?.querySelector<HTMLElement>(".rail-track > .plank") ?? null;
-    };
-
     const sync = () => {
-      const kit = kitPlank();
+      const kit = visibleCritPlankBounds();
       const parent = track.parentElement;
-      if (!kit || !parent) {
+      if (!kit || !parent || kit.width < 8) {
         track.style.width = "";
         track.style.marginLeft = "";
         track.style.marginRight = "";
         return;
       }
-      const kr = kit.getBoundingClientRect();
       const pr = parent.getBoundingClientRect();
-      track.style.width = `${Math.max(0, kr.width)}px`;
-      track.style.marginLeft = `${Math.max(0, kr.left - pr.left)}px`;
+      // Cap to parent so a bad measure can never reintroduce a horizontal strip.
+      const width = Math.min(kit.width, Math.max(0, pr.width));
+      track.style.width = `${width}px`;
+      track.style.marginLeft = `${Math.max(0, kit.left - pr.left)}px`;
       track.style.marginRight = "auto";
     };
 
     sync();
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(sync) : null;
-    const kit = kitPlank();
-    const band = kit?.closest(".shelf-band");
-    if (kit) ro?.observe(kit);
-    if (band) ro?.observe(band);
+    const kit = visibleCritPlankBounds();
+    if (kit?.rail) ro?.observe(kit.rail);
+    if (kit?.band) ro?.observe(kit.band);
     ro?.observe(track);
     window.addEventListener("resize", sync);
     const mo =
       typeof MutationObserver === "function"
         ? new MutationObserver(sync)
         : null;
-    band?.querySelectorAll(".snav").forEach((el) => mo?.observe(el, { attributes: true, attributeFilter: ["hidden"] }));
+    kit?.band?.querySelectorAll(".snav").forEach((el) => mo?.observe(el, { attributes: true, attributeFilter: ["hidden"] }));
     return () => {
       ro?.disconnect();
       mo?.disconnect();

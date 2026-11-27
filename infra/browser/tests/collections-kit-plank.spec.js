@@ -102,23 +102,42 @@ test.describe("Collections kit plank", () => {
             /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
           ) || document.querySelector(".rail-sec");
         const kit = crit?.querySelector(".rail-track > .plank");
+        const rail = kit?.closest(".rail, .ssclip, .aclip");
         const leaders = document.querySelector(".leaders-track > .plank");
         const snavs = crit ? [...crit.querySelectorAll(".snav")] : [];
-        if (!kit || !leaders) return { error: "missing plank" };
-        const kr = kit.getBoundingClientRect();
+        if (!kit || !rail || !leaders) return { error: "missing plank" };
+        // Painted Critically Acclaimed shelf = plank ∩ rail clip (not max-content track).
+        const pr = kit.getBoundingClientRect();
+        const rr = rail.getBoundingClientRect();
+        const kitL = Math.max(pr.left, rr.left);
+        const kitR = Math.min(pr.right, rr.right);
         const lr = leaders.getBoundingClientRect();
+        const segs = [...document.querySelectorAll(".leaders .lseg")].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, right: r.right, label: el.getAttribute("aria-label") || "" };
+        });
         return {
-          kitL: kr.left,
-          kitR: kr.right,
+          viewport: window.innerWidth,
+          kitL,
+          kitR,
           leadL: lr.left,
           leadR: lr.right,
           snavsHidden: snavs.every((el) => el.hidden),
+          segs,
         };
       });
 
       expect(edges.error, edges.error || "").toBeUndefined();
+      expect(edges.kitR, `kit right within viewport @${width}`).toBeLessThanOrEqual(edges.viewport + 1);
+      expect(edges.leadR, `leaders right within viewport @${width}`).toBeLessThanOrEqual(edges.viewport + 1);
       expect(Math.abs(edges.leadL - edges.kitL), `left @${width} snavsHidden=${edges.snavsHidden}`).toBeLessThanOrEqual(2);
       expect(Math.abs(edges.leadR - edges.kitR), `right @${width} snavsHidden=${edges.snavsHidden}`).toBeLessThanOrEqual(2);
+      if (width >= 1180 && edges.segs.length >= 4) {
+        for (const seg of edges.segs) {
+          expect(seg.left, `${seg.label} left in view @${width}`).toBeGreaterThanOrEqual(-1);
+          expect(seg.right, `${seg.label} right in view @${width}`).toBeLessThanOrEqual(edges.viewport + 1);
+        }
+      }
     });
   }
 });
