@@ -1,6 +1,5 @@
 /* Collections v8. Places homepage H3 pieces for the three Trending concepts,
    the stat leaders row and the three genre pickers. Tokens only (--h3-*). */
-
 /* ---------- shared ---------- */
 
 .hw-h3 .tr8 > .sh {
@@ -151,8 +150,7 @@
   }
 }
 
-/* ---------- Trending A: chart ---------- */
-
+/* ---------- Trending A: chart (legacy; unused after hw-coll-trending) ---------- */
 .hw-h3 .tra {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
@@ -645,6 +643,8 @@
 .hw-h3 .lstage {
   margin-top: auto;
 }
+
+.hw-h3 .leaders > .plank { width: 100%; margin-top: 0; }
 
 .hw-h3 .lwrap {
   position: relative;

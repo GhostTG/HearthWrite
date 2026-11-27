@@ -127,7 +127,6 @@
   "versionSuffix": {
     "frozenPaths": [
       "frontend/src/sections/collections/h3/collections-h3-v8.css",
-      "frontend/src/sections/collections/h3/collections-h3-v9.css",
       "frontend/src/sections/home/content-r14/ContentHome.tsx",
       "frontend/src/sections/home/content-r14/content-home.css",
       "frontend/src/sections/home/content-r14/genreSymbols.tsx",
@@ -224,7 +223,6 @@
       "frontend/src/sections/collections/CollectionsPhoneArt.tsx": 167,
       "frontend/src/sections/collections/genre-spotlight.css": 4,
       "frontend/src/sections/collections/h3/collections-h3-v8.css": 2,
-      "frontend/src/sections/collections/h3/collections-h3-v9.css": 1,
       "frontend/src/sections/communities/communities-app.css": 5,
       "frontend/src/sections/explore/explore-app.css": 4,
       "frontend/src/sections/explore/explore-filters-modal.css": 30,

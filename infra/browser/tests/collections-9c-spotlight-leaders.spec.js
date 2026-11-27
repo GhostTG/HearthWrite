@@ -223,15 +223,20 @@ test.describe("Collections H3 spotlight and stat leaders", () => {
     });
   }
 
-  test("trending unchanged (develop 9c chart markup present)", async ({ page }) => {
+  test("trending uses semantic halves (no legacy 9c/10c chart)", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(COLLECTIONS, { waitUntil: "domcontentloaded", timeout: 120_000 });
-    await page.waitForSelector(".tra9c .l9c", { timeout: 60_000 });
-    const legacy = await page.evaluate(() => ({
-      has9c: !!document.querySelector(".tra9c .l9c"),
+    await page.waitForSelector(".hw-coll-trending__split", { timeout: 60_000 });
+    const state = await page.evaluate(() => ({
+      hasSemantic: !!document.querySelector(".hw-coll-trending__split .hw-coll-trending__lead"),
+      has9c: !!document.querySelector(".tra9c .l9c, .tr8.tr8a"),
       has10c: !!document.querySelector(".tr10c, .c10-lead"),
+      ranks: document.querySelectorAll(".hw-coll-trending__rn").length,
     }));
-    expect(legacy.has9c).toBe(true);
-    expect(legacy.has10c).toBe(false);
+    expect(state.hasSemantic).toBe(true);
+    expect(state.has9c).toBe(false);
+    expect(state.has10c).toBe(false);
+    expect(state.ranks).toBeGreaterThanOrEqual(1);
+    expect(state.ranks).toBeLessThanOrEqual(8);
   });
 });

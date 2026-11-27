@@ -15,7 +15,7 @@ const WIDTHS = [1920, 1440, 1366, 390];
 /** @param {import('@playwright/test').Page} page @param {string} title */
 async function setTrendingTitle(page, title) {
   await page.evaluate((t) => {
-    const a = document.querySelector(".l9c .tra-copy .tra-t a");
+    const a = document.querySelector(".hw-coll-trending__title a");
     if (!a) return;
     const sr = a.querySelector(".hw-h3-sr");
     a.textContent = "";
@@ -27,7 +27,7 @@ async function setTrendingTitle(page, title) {
 /** @param {import('@playwright/test').Page} page */
 async function assertTitleFits(page) {
   const metrics = await page.evaluate(() => {
-    const a = document.querySelector(".l9c .tra-copy .tra-t a");
+    const a = document.querySelector(".hw-coll-trending__title a");
     if (!a) return null;
     const r = a.getBoundingClientRect();
     return {
@@ -40,10 +40,10 @@ async function assertTitleFits(page) {
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
 }
 
-test.describe("Collections 9c trending #1 title", () => {
+test.describe("Collections trending #1 title", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(COLLECTIONS, { waitUntil: "networkidle", timeout: 120_000 });
-    await page.waitForSelector(".l9c .tra-copy .tra-t a", { timeout: 60_000 });
+    await page.waitForSelector(".hw-coll-trending__title a", { timeout: 60_000 });
     await page.evaluate(() => {
       document.documentElement.setAttribute("data-hw-palette", "dark");
       document.documentElement.setAttribute("data-hw-scheme", "dark");

@@ -85,7 +85,7 @@ export const HOME_SECTIONS = [
 
 /** Shipped hub: H3 9c (`CollectionsH3.tsx`). Legacy carousel sections removed from registry (Phase 1). */
 export const COLLECTIONS_SECTIONS = [
-  { id: "collections.h3.trending", jsonKey: "h3.trending", component: "TrendingChart9c" },
+  { id: "collections.h3.trending", jsonKey: "h3.trending", component: "CollectionsTrending" },
   { id: "collections.h3.rails", jsonKey: "h3.sections", component: "RailSection" },
   { id: "collections.h3.leaders", jsonKey: "h3.sections", component: "LeadersRow" },
   { id: "collections.h3.genre", jsonKey: "h3.genre_spotlight", component: "GenreSpotlightH3" },

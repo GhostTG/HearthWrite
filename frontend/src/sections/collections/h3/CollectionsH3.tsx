@@ -33,11 +33,12 @@ import { overlayBlurb } from "../../home/roomFormat";
 import "../../home/h3/home-h3.css";
 import "../../explore/room/explore-room.css";
 import "./collections-h3.css";
+import { CollectionsTrending } from "./CollectionsTrending";
 import { READER_THEME_SWATCHES } from "../../../tokens/readerThemeSwatches";
 
 function collectionsStoryVisible(card: RichCard): boolean {
   const t = decode(card.title);
-  if (/\[LOCAL TEST\]/i.test(t) || /\bdelete me\b/i.test(t)) {
+  if (/\[LOCAL TEST\]/i.test(t) || /\bdelete me\b/i.test(t) || /\bprobe\b/i.test(t)) {
     return false;
   }
   return true;
@@ -119,87 +120,6 @@ function FollowText({ card }: { card: CardDTO }) {
   return <RoomFollowButton storyId={card.id} title={title} boot={boot} className="fol" variant="text" />;
 }
 
-function TrendingChart9c({ items, href }: { items: RichCard[]; href: string }) {
-  const visible = items.filter(collectionsStoryVisible);
-  if (visible.length < 1) return null;
-  const [lead, ...rest] = visible.slice(0, 5);
-  const title = decode(lead.title);
-  const facts = statFacts(lead);
-  return (
-    <section className="block tr8 tr8a" aria-label="Trending">
-      <Sh title="Trending">{href ? <Lnk href={href} /> : null}</Sh>
-      <div className="tra tra9c">
-        <article className="tra-lead l9c">
-          <span className="l9-n" aria-hidden="true">
-            1
-          </span>
-          <div className="tra-cov">
-            <i className="pglow" aria-hidden="true" />
-            <Book card={lead} w={204} lead />
-          </div>
-          <div className="tra-copy">
-            <h3 className="tra-t">
-              <a href={lead.url}>
-                <span className="hw-h3-sr">Number 1: </span>
-                {title}
-              </a>
-            </h3>
-            {lead.author ? <div className="who">{decode(lead.author)}</div> : null}
-            {lead.excerpt ? <p className="syn">{synopsis(overlayBlurb(lead.excerpt))}</p> : null}
-            {facts.length ? (
-              <div className="strk">
-                {facts.map((f) => (
-                  <span className="n" key={f.l}>
-                    <b>{f.v}</b>
-                    {f.l}
-                  </span>
-                ))}
-              </div>
-            ) : null}
-            <div className="gact">
-              <a className="btn pri" href={lead.url}>
-                Start reading<span className="hw-h3-sr">{` ${title}`}</span>
-              </a>
-              <FollowText card={lead} />
-            </div>
-          </div>
-        </article>
-        <ol className="tra-list">
-          {rest.map((s, i) => {
-            const rank = i + 2;
-            const bits = [s.genre, (s.chapters ?? 0) > 0 ? countLine(s.chapters!, "chapter") : "", (s.words ?? 0) > 0 ? countLine(s.words!, "word") : ""].filter(Boolean);
-            return (
-              <li className="tra-row" style={{ ["--d" as string]: i }} key={s.id}>
-                <span className="tra-rn" aria-hidden="true">
-                  {rank}
-                </span>
-                <a className="cov tra-th" href={s.url} tabIndex={-1} aria-hidden="true">
-                  {isRealCover(s.cover) ? (
-                    <img src={s.cover} alt="" loading="lazy" decoding="async" />
-                  ) : (
-                    <span className="ccov tiny">{decode(s.title)}</span>
-                  )}
-                </a>
-                <div className="tra-rt">
-                  <div className="t">
-                    <a href={s.url}>
-                      <span className="hw-h3-sr">{`Number ${rank}: `}</span>
-                      {decode(s.title)}
-                    </a>
-                  </div>
-                  {s.author ? <div className="a">{decode(s.author)}</div> : null}
-                  {bits.length ? <div className="m">{bits.join(" · ")}</div> : null}
-                </div>
-                <FollowText card={s} />
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    </section>
-  );
-}
-
 function RailSection({ sec }: { sec: CollectionsH3Section }) {
   const stories = ((sec.stories ?? []) as RichCard[]).filter(collectionsStoryVisible);
   if (!stories.length) return null;
@@ -213,7 +133,7 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
           <div className="rail-track">
             <div className="books">
               {stories.map((s) => (
-                <Book key={s.id} card={s} w={SHELF_COVER_W} />
+                <Book key={s.id} card={{ ...s, cloth: undefined }} w={SHELF_COVER_W} />
               ))}
             </div>
             <Plank l={1} lx="30%" />
@@ -228,20 +148,26 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
 function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
   if (!segments.length) return null;
   const colCount = Math.max(4, segments.length);
+  const visible = segments
+    .map((seg) => {
+      const s = ((seg.stories ?? []) as RichCard[]).find(collectionsStoryVisible) ?? null;
+      return s ? { seg, s } : null;
+    })
+    .filter((row): row is { seg: CollectionsH3Section; s: RichCard } => row !== null);
+  if (!visible.length) return null;
   return (
     <section className="block leaders" aria-label={segments.map((s) => s.title).join(", ")}>
       <div className="lgrid" style={{ ["--segs" as string]: colCount }}>
-        {segments.map((seg) => {
-          const s = ((seg.stories ?? []) as RichCard[]).find(collectionsStoryVisible) ?? null;
-          if (!s) return null;
+        {visible.map(({ seg, s }) => {
           const stat = leaderStat(s);
+          const kitCard = { ...s, cloth: undefined };
           return (
             <div className="lseg n1" role="group" aria-label={seg.title} key={seg.id}>
               <Sh3 title={seg.title}>{seg.href ? <Lnk href={seg.href} /> : null}</Sh3>
               <div className="lstage">
                 <div className="lwrap">
                   <div className="books">
-                    <Book card={s} w={112} />
+                    <Book card={kitCard} w={112} />
                   </div>
                   <div className="lcopy">
                     <div className="lrow">
@@ -259,12 +185,13 @@ function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
                     </div>
                   </div>
                 </div>
-                <Plank l={1} lx="24%" />
               </div>
             </div>
           );
         })}
       </div>
+      {/* One shared kit plank under the whole row (same asset as Critically Acclaimed). */}
+      <Plank l={1} lx="30%" />
     </section>
   );
 }
@@ -421,7 +348,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
           <div className="gfeat">
             <div className="gstage">
               <div className="books">
-                <Book card={feat} w={172} lead />
+                <Book card={{ ...feat, cloth: undefined }} w={172} lead />
               </div>
               <div className="gcopy-wrap">
                 <div className="gcopy">
@@ -451,7 +378,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
                 </div>
               </div>
             </div>
-            <Plank l={1} lx="22%" />
+            <Plank l={1} lx="30%" />
           </div>
           {railStories.length ? (
             <div
@@ -474,7 +401,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
                   <div className="rail-track">
                     <div className="books">
                       {railStories.map((s) => (
-                        <Book key={s.id} card={s} w={110} />
+                        <Book key={s.id} card={{ ...s, cloth: undefined }} w={110} />
                       ))}
                     </div>
                     <Plank l={1} lx="30%" />
@@ -603,7 +530,7 @@ export function CollectionsH3({ h3 }: Props) {
         <ThemeDots />
         <div className="page">
           <div className="W">
-            <TrendingChart9c items={h3.trending as RichCard[]} href={h3.trending_href || ""} />
+            <CollectionsTrending items={h3.trending as RichCard[]} href={h3.trending_href || ""} />
             {(h3.sections || []).map((sec) => {
               if (sec.type === "leaders" && sec.segments) {
                 return <LeadersRow key="leaders" segments={sec.segments} />;
