@@ -3,50 +3,26 @@ import { createPortal } from "react-dom";
 import { READER_THEME_SWATCHES, type ReaderThemeId } from "../../tokens/readerThemeSwatches";
 import { applyTheme, currentTheme } from "./reader-theme";
 
-/** Phone top bar has no room for theme dots beside the wordmark (≤720). */
+/** Phone top bar: keep dots off the wordmark row (≤720). */
 function phoneChrome(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(max-width: 720px)").matches;
 }
 
-export function ThemeDots() {
-  const [host, setHost] = useState<HTMLElement | null>(null);
-  const [theme, setTheme] = useState<ReaderThemeId>(currentTheme);
-  useEffect(() => {
-    const place = () => {
-      if (phoneChrome()) {
-        setHost((prev) => {
-          prev?.remove();
-          return null;
-        });
-        return;
-      }
-      const actions = document.querySelector<HTMLElement>(".hw-global-nav__actions");
-      if (!actions) {
-        setHost(null);
-        return;
-      }
-      setHost((prev) => {
-        const el = prev ?? Object.assign(document.createElement("div"), { className: "hw-h3-themes-host" });
-        const user = actions.querySelector(".hw-global-nav__user, .hw-global-nav__account, [data-hw-nav-user]");
-        if (user) actions.insertBefore(el, user);
-        else actions.appendChild(el);
-        return el;
-      });
-    };
-    place();
-    const mq = window.matchMedia("(max-width: 720px)");
-    mq.addEventListener("change", place);
-    return () => {
-      mq.removeEventListener("change", place);
-      setHost((prev) => {
-        prev?.remove();
-        return null;
-      });
-    };
-  }, []);
-  if (!host) return null;
-  return createPortal(
-    <div className="hw-h3-themes" role="radiogroup" aria-label="Reading theme">
+function ThemesRadiogroup({
+  theme,
+  setTheme,
+  phone,
+}: {
+  theme: ReaderThemeId;
+  setTheme: (t: ReaderThemeId) => void;
+  phone: boolean;
+}) {
+  return (
+    <div
+      className={`hw-h3-themes${phone ? " hw-h3-themes--phone-row" : ""}`}
+      role="radiogroup"
+      aria-label="Reading theme"
+    >
       {READER_THEME_SWATCHES.map((t) => (
         <button
           key={t.id}
@@ -64,7 +40,70 @@ export function ThemeDots() {
           <b style={{ background: t.swatch }} />
         </button>
       ))}
-    </div>,
-    host,
+    </div>
   );
+}
+
+export function ThemeDots() {
+  const [phone, setPhone] = useState(phoneChrome);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const [theme, setTheme] = useState<ReaderThemeId>(currentTheme);
+
+  useEffect(() => {
+    const syncPhone = () => setPhone(phoneChrome());
+    syncPhone();
+    const mq = window.matchMedia("(max-width: 720px)");
+    mq.addEventListener("change", syncPhone);
+    return () => mq.removeEventListener("change", syncPhone);
+  }, []);
+
+  useEffect(() => {
+    if (phone) {
+      setHost((prev) => {
+        prev?.remove();
+        return null;
+      });
+      return;
+    }
+    const place = () => {
+      const actions = document.querySelector<HTMLElement>(".hw-global-nav__actions");
+      if (!actions) {
+        setHost(null);
+        return;
+      }
+      setHost((prev) => {
+        const el =
+          prev ??
+          Object.assign(document.createElement("div"), {
+            className: "hw-h3-themes-host",
+          });
+        el.classList.remove("hw-h3-themes-host--phone-row");
+        const user = actions.querySelector(
+          ".hw-global-nav__user, .hw-global-nav__account, [data-hw-nav-user]",
+        );
+        if (user) actions.insertBefore(el, user);
+        else actions.appendChild(el);
+        return el;
+      });
+    };
+    place();
+    return () => {
+      setHost((prev) => {
+        prev?.remove();
+        return null;
+      });
+    };
+  }, [phone]);
+
+  /* Phone: render in page flow (own row under sticky header) — never beside the wordmark. */
+  if (phone) {
+    return (
+      <div className="hw-h3-themes-host hw-h3-themes-host--phone-row">
+        <ThemesRadiogroup theme={theme} setTheme={setTheme} phone />
+      </div>
+    );
+  }
+
+  if (!host) return null;
+  return createPortal(<ThemesRadiogroup theme={theme} setTheme={setTheme} phone={false} />, host);
 }
