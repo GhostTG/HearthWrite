@@ -80,6 +80,7 @@ export function Book({
   w,
   cls = "",
   lead = false,
+  overlay = true,
   img = false,
   h,
 }: {
@@ -87,34 +88,40 @@ export function Book({
   w: number;
   cls?: string;
   lead?: boolean;
+  /** When false, skip the hover/focus detail reveal (Collections #1 + spotlight feature). */
+  overlay?: boolean;
   img?: boolean;
   h?: number;
 }) {
   const { openPreview, boot } = useShelfCtx();
   const title = decode(card.title);
-  const blurb = overlayBlurb(card.excerpt);
-  const genre = card.genre || card.genres?.[0] || "";
-  const stat = [card.rating > 0 ? `★ ${card.rating.toFixed(1)}` : "", card.readers > 0 ? countLine(card.readers, "read") : ""]
-    .filter(Boolean)
-    .join(" · ");
+  const blurb = overlay ? overlayBlurb(card.excerpt) : "";
+  const genre = overlay ? card.genre || card.genres?.[0] || "" : "";
+  const stat = overlay
+    ? [card.rating > 0 ? `★ ${card.rating.toFixed(1)}` : "", card.readers > 0 ? countLine(card.readers, "read") : ""]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
   const inner = (
     <>
       <a className="cvl" href={card.url} aria-label={title}>
         <CoverFace s={card} w={w} />
       </a>
-      <div className="ov">
-        <div className="ovi">
-          {genre ? <span className="g">{decode(genre)}</span> : null}
-          {stat ? <span className="stt">{stat}</span> : null}
-          {blurb ? <p>{blurb}</p> : null}
-          <div className="bt">
-            <button type="button" className="vm" onClick={(e) => openPreview(card, e.currentTarget)}>
-              <span className="vw">View </span>more<span className="hw-h3-sr">{` about ${title}`}</span>
-            </button>
-            {card.id > 0 ? <RoomFollowButton storyId={card.id} title={title} boot={boot} className="fo" variant="icon" /> : null}
+      {overlay ? (
+        <div className="ov">
+          <div className="ovi">
+            {genre ? <span className="g">{decode(genre)}</span> : null}
+            {stat ? <span className="stt">{stat}</span> : null}
+            {blurb ? <p>{blurb}</p> : null}
+            <div className="bt">
+              <button type="button" className="vm" onClick={(e) => openPreview(card, e.currentTarget)}>
+                <span className="vw">View </span>more<span className="hw-h3-sr">{` about ${title}`}</span>
+              </button>
+              {card.id > 0 ? <RoomFollowButton storyId={card.id} title={title} boot={boot} className="fo" variant="icon" /> : null}
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
     </>
   );
   if (img) {

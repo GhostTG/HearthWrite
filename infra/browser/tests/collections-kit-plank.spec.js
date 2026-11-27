@@ -12,7 +12,7 @@ test.describe("Collections kit plank", () => {
   test("all planks match kit background and height", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(COLLECTIONS, { waitUntil: "domcontentloaded", timeout: 120_000 });
-    await page.waitForSelector(".rail-sec .plank, .leaders > .plank", { timeout: 60_000 });
+    await page.waitForSelector(".rail-sec .plank, .leaders-track > .plank", { timeout: 60_000 });
     await page.evaluate(() => {
       document.documentElement.setAttribute("data-hw-palette", "dark");
       document.documentElement.setAttribute("data-hw-scheme", "dark");
@@ -88,4 +88,30 @@ test.describe("Collections kit plank", () => {
       expect(c.bg, `cover "${c.text}"`).toMatch(/4a3428|rgb\(\s*74,\s*52,\s*40\s*\)/i);
     }
   });
+
+  for (const width of [1920, 1600, 1440, 1366, 390]) {
+    test(`leaders plank edges match Critically Acclaimed at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
+      await page.goto(COLLECTIONS, { waitUntil: "domcontentloaded", timeout: 120_000 });
+      await page.waitForSelector(".rail-sec .rail-track > .plank, .leaders-track > .plank", { timeout: 60_000 });
+      await page.waitForTimeout(200);
+
+      const edges = await page.evaluate(() => {
+        const crit =
+          [...document.querySelectorAll(".rail-sec")].find((el) =>
+            /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
+          ) || document.querySelector(".rail-sec");
+        const kit = crit?.querySelector(".rail-track > .plank");
+        const leaders = document.querySelector(".leaders-track > .plank");
+        if (!kit || !leaders) return { error: "missing plank" };
+        const kr = kit.getBoundingClientRect();
+        const lr = leaders.getBoundingClientRect();
+        return { kitL: kr.left, kitR: kr.right, leadL: lr.left, leadR: lr.right };
+      });
+
+      expect(edges.error, edges.error || "").toBeUndefined();
+      expect(Math.abs(edges.leadL - edges.kitL)).toBeLessThanOrEqual(2);
+      expect(Math.abs(edges.leadR - edges.kitR)).toBeLessThanOrEqual(2);
+    });
+  }
 });

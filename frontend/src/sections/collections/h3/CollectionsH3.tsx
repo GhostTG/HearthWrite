@@ -157,41 +157,43 @@ function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
   if (!visible.length) return null;
   return (
     <section className="block leaders" aria-label={segments.map((s) => s.title).join(", ")}>
-      <div className="lgrid" style={{ ["--segs" as string]: colCount }}>
-        {visible.map(({ seg, s }) => {
-          const stat = leaderStat(s);
-          const kitCard = { ...s, cloth: undefined };
-          return (
-            <div className="lseg n1" role="group" aria-label={seg.title} key={seg.id}>
-              <Sh3 title={seg.title}>{seg.href ? <Lnk href={seg.href} /> : null}</Sh3>
-              <div className="lstage">
-                <div className="lwrap">
-                  <div className="books">
-                    <Book card={kitCard} w={112} />
-                  </div>
-                  <div className="lcopy">
-                    <div className="lrow">
-                      {stat ? (
-                        <div className="lv">
-                          <b>{stat.v}</b>
-                          <span>{stat.l}</span>
+      {/* Inset to match Critically Acclaimed .shelf-band rail (snavs 36px + gaps 10px each side). */}
+      <div className="leaders-track">
+        <div className="lgrid" style={{ ["--segs" as string]: colCount }}>
+          {visible.map(({ seg, s }) => {
+            const stat = leaderStat(s);
+            const kitCard = { ...s, cloth: undefined };
+            return (
+              <div className="lseg n1" role="group" aria-label={seg.title} key={seg.id}>
+                <Sh3 title={seg.title}>{seg.href ? <Lnk href={seg.href} /> : null}</Sh3>
+                <div className="lstage">
+                  <div className="lwrap">
+                    <div className="books">
+                      <Book card={kitCard} w={112} />
+                    </div>
+                    <div className="lcopy">
+                      <div className="lrow">
+                        {stat ? (
+                          <div className="lv">
+                            <b>{stat.v}</b>
+                            <span>{stat.l}</span>
+                          </div>
+                        ) : null}
+                        <div className="t">
+                          <a href={s.url}>{decode(s.title)}</a>
                         </div>
-                      ) : null}
-                      <div className="t">
-                        <a href={s.url}>{decode(s.title)}</a>
+                        {s.author ? <div className="a">{decode(s.author)}</div> : null}
+                        <FollowText card={s} />
                       </div>
-                      {s.author ? <div className="a">{decode(s.author)}</div> : null}
-                      <FollowText card={s} />
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+        <Plank l={1} lx="30%" />
       </div>
-      {/* One shared kit plank under the whole row (same asset as Critically Acclaimed). */}
-      <Plank l={1} lx="30%" />
     </section>
   );
 }
@@ -348,7 +350,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
           <div className="gfeat">
             <div className="gstage">
               <div className="books">
-                <Book card={{ ...feat, cloth: undefined }} w={172} lead />
+                <Book card={{ ...feat, cloth: undefined }} w={172} lead overlay={false} />
               </div>
               <div className="gcopy-wrap">
                 <div className="gcopy">

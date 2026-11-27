@@ -77,15 +77,18 @@ test.describe("Collections trending equal halves", () => {
         expect(metrics.nextTop).toBeGreaterThanOrEqual(metrics.sectionBottom - TOL);
       }
 
-      // Rank numerals: up to 8, matching computed font-size and colour
+      // Rank numerals: up to 8; #1 larger; ranks 2–8 share size/colour
       expect(metrics.ranks.length).toBeGreaterThanOrEqual(1);
       expect(metrics.ranks.length).toBeLessThanOrEqual(8);
-      if (metrics.ranks.length >= 2) {
-        const base = metrics.ranks[0];
-        for (const r of metrics.ranks) {
+      const leadRn = metrics.ranks[0];
+      const listRns = metrics.ranks.slice(1);
+      if (listRns.length) {
+        const base = listRns[0];
+        for (const r of listRns) {
           expect(r.fontSize).toBe(base.fontSize);
           expect(r.color).toBe(base.color);
         }
+        expect(parseFloat(leadRn.fontSize)).toBeGreaterThan(parseFloat(base.fontSize));
       }
 
       // List thumbs 2:3 (32×48)
