@@ -461,8 +461,8 @@ function hw_explore_meta_sort_clauses($clauses, $query) {
 }
 add_filter('posts_clauses', 'hw_explore_meta_sort_clauses', 20, 2);
 
-function hw_explore_probe_where($where, $query) {
-    if (!($query instanceof WP_Query) || !(int) $query->get('hw_explore_exclude_probes')) return $where;
+function hw_explore_probe_where(string $where, WP_Query $query): string {
+    if (!(int) $query->get('hw_explore_exclude_probes')) return $where;
     global $wpdb;
     return $where . " AND {$wpdb->posts}.post_title NOT LIKE '%Probe%' AND {$wpdb->posts}.post_title NOT LIKE '%[LOCAL TEST]%' AND {$wpdb->posts}.post_title NOT LIKE '%delete me%' AND {$wpdb->posts}.post_title NOT LIKE '%Vivaria%'";
 }
