@@ -35,32 +35,34 @@ async function setPalette(page, palette) {
   }, palette);
 }
 
-function critSec(page) {
+function findCrit(page) {
   return page.evaluateHandle(() => {
     return (
       [...document.querySelectorAll(".rail-sec")].find((el) =>
         /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
-      ) || document.querySelector(".rail-sec")
+      ) || null
     );
   });
 }
 
 async function measurePlanks(page) {
   return page.evaluate(() => {
-    const crit =
-      [...document.querySelectorAll(".rail-sec")].find((el) =>
-        /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
-      ) || document.querySelector(".rail-sec");
+    const crit = [...document.querySelectorAll(".rail-sec")].find((el) =>
+      /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
+    );
     const kit = crit?.querySelector(".rail-track > .plank");
     const leaders = document.querySelector(".leaders-track > .plank");
     const leadRn = document.querySelector(".hw-coll-trending__lead > .hw-coll-trending__rn");
     const listRn = document.querySelector(".hw-coll-trending__row .hw-coll-trending__rn");
-    if (!kit || !leaders) return { error: "missing plank" };
+    if (!kit || !leaders) return { error: "missing plank", critFound: !!crit };
+    // Scroll crit into view so layout settles; measure in viewport CSS px.
+    crit.scrollIntoView({ block: "center" });
     const kr = kit.getBoundingClientRect();
     const lr = leaders.getBoundingClientRect();
     const leadCs = leadRn ? getComputedStyle(leadRn) : null;
     const listCs = listRn ? getComputedStyle(listRn) : null;
     return {
+      viewport: window.innerWidth,
       kit: { left: kr.left, right: kr.right, width: kr.width, top: kr.top, bottom: kr.bottom },
       leaders: { left: lr.left, right: lr.right, width: lr.width, top: lr.top, bottom: lr.bottom },
       deltaL: Math.abs(lr.left - kr.left),
@@ -72,65 +74,113 @@ async function measurePlanks(page) {
   });
 }
 
-async function shotPairFull(page, outPath) {
-  await page.evaluate(() => {
+/** Scroll so Critically Acclaimed + Leaders are both in the viewport; expand height if needed. */
+async function frameLeadersAndCrit(page) {
+  const metrics = await page.evaluate(() => {
     const leaders = document.querySelector(".leaders");
     const crit = [...document.querySelectorAll(".rail-sec")].find((el) =>
       /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
     );
-    leaders?.scrollIntoView({ block: "start" });
-    void crit;
+    if (!leaders || !crit) return null;
+    const docTop = (el) => el.getBoundingClientRect().top + window.scrollY;
+    const docBottom = (el) => el.getBoundingClientRect().bottom + window.scrollY;
+    const kit = crit.querySelector(".rail-track > .plank");
+    const leadP = leaders.querySelector(".leaders-track > .plank");
+    const top = Math.min(docTop(crit), docTop(leaders), kit ? docTop(kit) : Infinity, leadP ? docTop(leadP) : Infinity);
+    const bottom = Math.max(
+      docBottom(crit),
+      docBottom(leaders),
+      kit ? docBottom(kit) : 0,
+      leadP ? docBottom(leadP) : 0,
+    );
+    return {
+      scrollY: Math.max(0, top - 24),
+      height: Math.ceil(bottom - top + 48),
+      labels: { leaders: leaders.getAttribute("aria-label"), crit: crit.getAttribute("aria-label") },
+    };
   });
+  if (!metrics) throw new Error("missing leaders/crit for pair shot");
+  const vp = page.viewportSize();
+  const width = vp?.width ?? 1440;
+  const needH = Math.max(vp?.height ?? 900, metrics.height + 40);
+  if (needH > (vp?.height ?? 0)) {
+    await page.setViewportSize({ width, height: needH });
+    await page.waitForTimeout(200);
+  }
+  await page.evaluate((y) => window.scrollTo(0, y), metrics.scrollY);
   await page.waitForTimeout(250);
   const box = await page.evaluate(() => {
     const leaders = document.querySelector(".leaders");
     const crit = [...document.querySelectorAll(".rail-sec")].find((el) =>
       /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
     );
-    if (!leaders || !crit) return null;
     const a = leaders.getBoundingClientRect();
     const b = crit.getBoundingClientRect();
     const kit = crit.querySelector(".rail-track > .plank")?.getBoundingClientRect();
     const leadP = leaders.querySelector(".leaders-track > .plank")?.getBoundingClientRect();
     const top = Math.min(a.top, b.top, kit?.top ?? a.top, leadP?.top ?? a.top);
     const bottom = Math.max(a.bottom, b.bottom, kit?.bottom ?? a.bottom, leadP?.bottom ?? a.bottom);
-    return { y: Math.max(0, top - 24), h: bottom - top + 48 };
+    return {
+      y: Math.max(0, top - 16),
+      h: Math.ceil(bottom - top + 32),
+      labels: { leaders: leaders.getAttribute("aria-label"), crit: crit.getAttribute("aria-label") },
+      planks: {
+        kit: kit ? { l: kit.left, r: kit.right, b: kit.bottom } : null,
+        leaders: leadP ? { l: leadP.left, r: leadP.right, b: leadP.bottom } : null,
+      },
+    };
   });
-  if (!box) throw new Error("missing leaders/crit for pair shot");
+  return { width, box, labels: metrics.labels };
+}
+
+async function shotPairFull(page, outPath) {
+  const { width, box } = await frameLeadersAndCrit(page);
   const vp = page.viewportSize();
   const y = Math.floor(box.y);
-  const height = Math.min((vp?.height ?? 1080) - y, Math.ceil(box.h));
-  // If the pair is taller than the viewport, expand viewport height for this shot.
-  if (box.h + 48 > (vp?.height ?? 0)) {
-    await page.setViewportSize({ width: vp.width, height: Math.ceil(box.h + 120) });
-    await page.waitForTimeout(200);
-    const again = await page.evaluate(() => {
-      const leaders = document.querySelector(".leaders");
-      const crit = [...document.querySelectorAll(".rail-sec")].find((el) =>
-        /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
-      );
-      const a = leaders.getBoundingClientRect();
-      const b = crit.getBoundingClientRect();
-      const kit = crit.querySelector(".rail-track > .plank")?.getBoundingClientRect();
-      const leadP = leaders.querySelector(".leaders-track > .plank")?.getBoundingClientRect();
-      const top = Math.min(a.top, b.top, kit?.top ?? a.top, leadP?.top ?? a.top);
-      const bottom = Math.max(a.bottom, b.bottom, kit?.bottom ?? a.bottom, leadP?.bottom ?? a.bottom);
-      return { y: Math.max(0, top - 24), h: bottom - top + 48 };
-    });
-    await page.screenshot({
-      path: outPath,
-      clip: { x: 0, y: Math.floor(again.y), width: vp.width, height: Math.ceil(again.h) },
-    });
-  } else {
-    await page.screenshot({
-      path: outPath,
-      clip: { x: 0, y, width: vp.width, height: Math.max(120, height) },
-    });
-  }
-  console.log("wrote", outPath);
+  const height = Math.min((vp?.height ?? 1080) - y, Math.max(120, Math.ceil(box.h)));
+  await page.screenshot({
+    path: outPath,
+    clip: { x: 0, y, width, height },
+  });
+  console.log("wrote", outPath, "labels", JSON.stringify(box.labels), "planks", JSON.stringify(box.planks));
 }
 
 async function shotPlankEnds(page, outPath) {
+  // Expand width if plank overflows so both ends are on-screen, then crop.
+  const prep = await page.evaluate(() => {
+    const crit = [...document.querySelectorAll(".rail-sec")].find((el) =>
+      /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
+    );
+    const kit = crit?.querySelector(".rail-track > .plank");
+    const leaders = document.querySelector(".leaders-track > .plank");
+    if (!kit || !leaders || !crit) return null;
+    const leadersSec = document.querySelector(".leaders");
+    const docTop = (el) => el.getBoundingClientRect().top + window.scrollY;
+    const docBottom = (el) => el.getBoundingClientRect().bottom + window.scrollY;
+    const top = Math.min(docTop(kit), docTop(leaders));
+    const bottom = Math.max(docBottom(kit), docBottom(leaders));
+    const kr = kit.getBoundingClientRect();
+    const lr = leaders.getBoundingClientRect();
+    const left = Math.min(kr.left, lr.left) + window.scrollX;
+    const right = Math.max(kr.right, lr.right) + window.scrollX;
+    return {
+      scrollY: Math.max(0, top - 40),
+      stripH: Math.ceil(bottom - top + 80),
+      left,
+      right,
+      widthNeeded: Math.ceil(right + 24),
+    };
+  });
+  if (!prep) throw new Error("missing planks for ends shot");
+
+  const vp = page.viewportSize();
+  const width = Math.max(vp?.width ?? 1440, prep.widthNeeded);
+  const height = Math.max(vp?.height ?? 900, prep.stripH + 80);
+  await page.setViewportSize({ width, height });
+  await page.waitForTimeout(250);
+  await page.evaluate((y) => window.scrollTo(0, y), prep.scrollY);
+  await page.waitForTimeout(250);
+
   const clip = await page.evaluate(() => {
     const crit = [...document.querySelectorAll(".rail-sec")].find((el) =>
       /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
@@ -138,40 +188,36 @@ async function shotPlankEnds(page, outPath) {
     const kit = crit?.querySelector(".rail-track > .plank");
     const leaders = document.querySelector(".leaders-track > .plank");
     if (!kit || !leaders) return null;
-    leaders.scrollIntoView({ block: "center" });
-    kit.scrollIntoView({ block: "center" });
     const kr = kit.getBoundingClientRect();
     const lr = leaders.getBoundingClientRect();
     const top = Math.min(kr.top, lr.top) - 12;
     const bottom = Math.max(kr.bottom, lr.bottom) + 12;
-    // Crop to left 220px and right 220px stacked? User asked "cropped to just the left and right ends of both planks stacked"
-    // One image showing both ends: take full plank strip height, full width is ok but emphasize ends —
-    // We'll capture the full plank strip (both planks stacked) which shows both ends clearly.
+    const left = Math.min(kr.left, lr.left);
+    const right = Math.max(kr.right, lr.right);
+    const endW = 240;
     return {
-      x: Math.max(0, Math.min(kr.left, lr.left) - 8),
-      y: Math.max(0, top),
-      w: Math.max(kr.right, lr.right) - Math.min(kr.left, lr.left) + 16,
-      h: bottom - top,
       leftEnds: {
-        x: Math.max(0, Math.min(kr.left, lr.left) - 8),
+        x: Math.max(0, left - 8),
         y: Math.max(0, top),
-        w: 240,
+        w: endW,
         h: bottom - top,
       },
       rightEnds: {
-        x: Math.max(0, Math.max(kr.right, lr.right) - 240),
+        x: Math.max(0, right - endW),
         y: Math.max(0, top),
-        w: 240,
+        w: endW,
         h: bottom - top,
       },
+      vp: { w: window.innerWidth, h: window.innerHeight },
+      kit: { l: kr.left, r: kr.right },
+      leaders: { l: lr.left, r: lr.right },
     };
   });
-  if (!clip) throw new Error("missing planks for ends shot");
-  // Composite: write left-ends and right-ends as one stacked pair via two clips + note,
-  // plus a full strip. User asked one shot of left and right ends stacked — write both
-  // into a taller canvas using Playwright screenshot of a temporary overlay is heavy;
-  // instead write `...-plank-ends-v2.png` as the full strip (shows both ends) AND
-  // separate left/right crops with -v2 in the name for clarity.
+  if (!clip) throw new Error("missing planks after expand");
+  if (clip.rightEnds.x + clip.rightEnds.w > clip.vp.w + 1) {
+    throw new Error(`right ends still outside viewport: ${JSON.stringify(clip)}`);
+  }
+
   const leftBuf = await page.screenshot({
     clip: {
       x: Math.floor(clip.leftEnds.x),
@@ -191,7 +237,6 @@ async function shotPlankEnds(page, outPath) {
   fs.writeFileSync(outPath.replace("-plank-ends-v2.png", "-plank-left-v2.png"), leftBuf);
   fs.writeFileSync(outPath.replace("-plank-ends-v2.png", "-plank-right-v2.png"), rightBuf);
 
-  // Stack left ends above right ends in one image.
   const stack = await page.evaluate(
     async ({ leftB64, rightB64 }) => {
       const load = (b64) =>
@@ -218,7 +263,7 @@ async function shotPlankEnds(page, outPath) {
     { leftB64: leftBuf.toString("base64"), rightB64: rightBuf.toString("base64") },
   );
   fs.writeFileSync(outPath, Buffer.from(stack, "base64"));
-  console.log("wrote", outPath);
+  console.log("wrote", outPath, "kit", clip.kit, "leaders", clip.leaders);
 }
 
 async function shotClip(page, selector, outPath, pad = 12) {
@@ -241,7 +286,6 @@ const page = await browser.newPage();
 const measures = {};
 
 try {
-  // Visual shots at 1440/390 dark+light + hover + pair
   for (const width of [1440, 390]) {
     const height = width === 390 ? 844 : 900;
     for (const palette of ["dark", "light"]) {
@@ -267,12 +311,10 @@ try {
       }
 
       await shotPairFull(page, path.join(OUT, `${base}-leaders-vs-critically-v2.png`));
-      // restore viewport after possible expand
       await page.setViewportSize({ width, height });
     }
   }
 
-  // Plank ends + measurements at requested widths (dark)
   for (const width of [1920, 1600, 1440, 1366, 390]) {
     const height = width <= 390 ? 844 : 1100;
     await page.setViewportSize({ width, height });
@@ -291,6 +333,7 @@ try {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(200);
       await shotPlankEnds(page, path.join(OUT, `guest-${width}-dark-plank-ends-v2.png`));
+      await page.setViewportSize({ width, height });
     }
   }
 
