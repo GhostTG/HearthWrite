@@ -157,7 +157,7 @@ html[data-theme="sepia"] .wnav-face {
   gap: 9px;
   font-family: var(--hw-rp-display, var(--disp));
   font-weight: 600;
-  font-size: 25px;
+  font-size: 30px;
   letter-spacing: .005em;
   line-height: 1;
   color: var(--hw-rp-text, var(--text));
@@ -165,7 +165,7 @@ html[data-theme="sepia"] .wnav-face {
   white-space: nowrap;
   text-decoration: none;
 }
-.wnav-logo svg { width: 22px; height: 22px; flex: none; }
+.wnav-logo svg { width: 26px; height: 26px; flex: none; }
 
 /* Links — More is an <a class="has-menu"> matching the approved mockup */
 .wnav-nav {
@@ -173,8 +173,8 @@ html[data-theme="sepia"] .wnav-face {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 4px 22px;
-  font: 600 13.5px/1 var(--hw-rp-ui, var(--ui));
+  gap: 4px 20px;
+  font: 600 15.5px/1 var(--hw-rp-ui, var(--ui));
   min-width: 0;
 }
 .wnav-nav a {
@@ -206,7 +206,8 @@ html[data-theme="sepia"] .wnav-face {
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 35%, transparent);
   text-decoration: none;
 }
-/* C: full-strength text only — no underline, groove, fill, or glow */
+/* C: full-strength text only — no underline, groove, fill, or glow.
+   Hover = accent colour only (site token). */
 .wnav--c .wnav-nav a {
   color: color-mix(in srgb, var(--hw-rp-text, var(--text)) 62%, var(--hw-rp-muted, var(--muted)));
   background: transparent;
@@ -214,9 +215,10 @@ html[data-theme="sepia"] .wnav-face {
 }
 .wnav--c .wnav-nav a:hover,
 .wnav--c .wnav-nav a.is-hover {
-  color: var(--hw-rp-text, var(--text));
+  color: var(--hw-rp-accent, var(--hw-accent, var(--accent)));
   background: transparent;
   box-shadow: none;
+  text-decoration: none;
 }
 .wnav--c .wnav-nav a:hover::after,
 .wnav--c .wnav-nav a.is-hover::after,
@@ -305,6 +307,21 @@ html[data-theme="sepia"] .wnav--c .wnav-q {
   font: 500 13px/1 var(--hw-rp-ui, var(--ui));
   color: var(--hw-rp-text, var(--text));
   caret-color: var(--hw-rp-accent, var(--accent));
+  outline: none;
+  box-shadow: none;
+}
+.wnav--c .wnav-q input:focus,
+.wnav--c .wnav-q input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.wnav--c .wnav-q:focus-within {
+  outline: none;
+  box-shadow:
+    inset 0 2px 3px rgba(0,0,0,.38),
+    inset 0 -1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 28%, transparent),
+    0 1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 35%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--hw-rp-accent, var(--hw-accent, var(--accent))) 42%, transparent);
 }
 .wnav--c .wnav-q input::placeholder {
   color: var(--hw-rp-muted, var(--muted));
@@ -533,12 +550,14 @@ html[data-theme="light"] .wnav--c .wnav-nav a.soon {
   color: color-mix(in srgb, var(--wnav-ink) 62%, transparent);
 }
 html[data-hw-palette="light"] .wnav--c .wnav-nav a.on,
-html[data-theme="light"] .wnav--c .wnav-nav a.on,
+html[data-theme="light"] .wnav--c .wnav-nav a.on {
+  color: var(--wnav-ink, #140e0a);
+}
 html[data-hw-palette="light"] .wnav--c .wnav-nav a:hover,
 html[data-theme="light"] .wnav--c .wnav-nav a:hover,
 html[data-hw-palette="light"] .wnav--c .wnav-nav a.is-hover,
 html[data-theme="light"] .wnav--c .wnav-nav a.is-hover {
-  color: var(--wnav-ink);
+  color: var(--hw-rp-accent, var(--hw-accent, var(--accent)));
 }
 html[data-hw-palette="light"] .wnav--c .wnav-q svg,
 html[data-theme="light"] .wnav--c .wnav-q svg,

@@ -139,9 +139,17 @@
   background: color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 88%, var(--hw-fe-accent, #b85c3a) 12%);
 }
 
-/* Reserve space below fixed nav when strip is visible */
-body.hw-feature-promo-active:not(.hw-homepage-bleed):not(.hw-collections-page):not(.hw-communities-page):not(.hw-homepage-react-shell):not(.hw-explore-react-shell):not(.hw-library-react-shell):not(.hw-profile-page):not(.hw-settings-page):not(.hw-author-dashboard-page):not(.hw-job-board-page):not(.hw-quest-board-page) {
-  padding-top: calc(var(--hw-global-nav-h, 68px) + var(--hw-feature-promo-h));
+/* Sticky wood nav is in-flow — only reserve the promo strip height (never nav-h,
+   or the plank hangs below a blank gap). Skip the chapter reader entirely. */
+body.hw-feature-promo-active:not(.single-chapter):not(.hw-homepage-bleed):not(.hw-collections-page):not(.hw-communities-page):not(.hw-homepage-react-shell):not(.hw-explore-react-shell):not(.hw-library-react-shell):not(.hw-profile-page):not(.hw-settings-page):not(.hw-author-dashboard-page):not(.hw-job-board-page):not(.hw-quest-board-page) {
+  padding-top: var(--hw-feature-promo-h);
+}
+body.single-chapter .hw-feature-promo-strip,
+body.single-chapter.hw-feature-promo-active .hw-feature-promo-strip {
+  display: none !important;
+}
+body.single-chapter.hw-feature-promo-active {
+  padding-top: 0 !important;
 }
 
 body.admin-bar.hw-feature-promo-active .hw-feature-promo-strip {

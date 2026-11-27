@@ -29,6 +29,8 @@ body.hw-global-nav-active.hw-nav-menu-open {
   right: 0;
   z-index: 12000;
   width: 100%;
+  margin: 0;
+  transform: translateY(0);
 }
 body.admin-bar .wnav.wnav--c.hw-site-header {
   top: var(--hw-admin-bar-live, 32px);
@@ -37,6 +39,24 @@ body.admin-bar .wnav.wnav--c.hw-site-header {
   body.admin-bar .wnav.wnav--c.hw-site-header {
     top: var(--hw-admin-bar-live, 46px);
   }
+}
+/* Hide-on-scroll-down / show-on-scroll-up — sticky + transform (JS is-nav-*). */
+.wnav.wnav--c.hw-site-header.is-nav-floating.is-nav-armed {
+  transition: transform 220ms ease, opacity 220ms ease;
+}
+.wnav.wnav--c.hw-site-header.is-nav-floating.is-nav-armed.is-nav-tucked {
+  transform: translateY(calc(-1 * var(--hw-nav-tuck, 84px)));
+  opacity: 0.98;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wnav.wnav--c.hw-site-header.is-nav-floating.is-nav-armed {
+    transition: none;
+  }
+}
+/* Sticky in-flow: never reserve a fixed-nav body pad (gap above plank). */
+body.hw-global-nav-active {
+  padding-top: 0 !important;
 }
 /* Notifications: hanging card using wnav flyout shell */
 .wnav-notif {
