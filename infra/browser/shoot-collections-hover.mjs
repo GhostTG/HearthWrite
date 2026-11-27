@@ -55,11 +55,12 @@ async function loginShotUser(browser) {
   const ctx = await browser.newContext();
   await stubAjax(ctx);
   const page = await ctx.newPage();
-  await page.goto(`${SITE}/wp-login.php`, { waitUntil: "domcontentloaded", timeout: 120_000 });
-  await page.fill("#user_login", SHOT_USER);
-  await page.fill("#user_pass", SHOT_PASS);
-  await page.click("#wp-submit");
-  await page.waitForURL((url) => !url.pathname.includes("wp-login"), { timeout: 60_000 }).catch(() => {});
+  await page.goto(`${SITE}/login/`, { waitUntil: "domcontentloaded", timeout: 120_000 });
+  await page.waitForSelector("#hw-auth-user", { timeout: 60_000 });
+  await page.fill("#hw-auth-user", SHOT_USER);
+  await page.fill("#hw-auth-pass", SHOT_PASS);
+  await page.click("#hw-auth-submit");
+  await page.waitForURL((url) => !/\/login\/?$/.test(url.pathname), { timeout: 60_000 }).catch(() => {});
   const uid = await page.evaluate(async () => {
     try {
       const r = await fetch("/WordPressWebsite/wp-json/wp/v2/users/me", { credentials: "include" });
