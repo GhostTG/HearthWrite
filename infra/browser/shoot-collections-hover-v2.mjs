@@ -146,96 +146,27 @@ async function shotPairFull(page, outPath) {
 }
 
 async function shotPlankEnds(page, outPath) {
-  // Expand width if plank overflows so both ends are on-screen, then crop.
-  const prep = await page.evaluate(() => {
-    const crit = [...document.querySelectorAll(".rail-sec")].find((el) =>
-      /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
-    );
-    const kit = crit?.querySelector(".rail-track > .plank");
-    const leaders = document.querySelector(".leaders-track > .plank");
-    if (!kit || !leaders || !crit) return null;
-    const leadersSec = document.querySelector(".leaders");
-    const docTop = (el) => el.getBoundingClientRect().top + window.scrollY;
-    const docBottom = (el) => el.getBoundingClientRect().bottom + window.scrollY;
-    const top = Math.min(docTop(kit), docTop(leaders));
-    const bottom = Math.max(docBottom(kit), docBottom(leaders));
-    const kr = kit.getBoundingClientRect();
-    const lr = leaders.getBoundingClientRect();
-    const left = Math.min(kr.left, lr.left) + window.scrollX;
-    const right = Math.max(kr.right, lr.right) + window.scrollX;
-    return {
-      scrollY: Math.max(0, top - 40),
-      stripH: Math.ceil(bottom - top + 80),
-      left,
-      right,
-      widthNeeded: Math.ceil(right + 24),
-    };
-  });
-  if (!prep) throw new Error("missing planks for ends shot");
-
+  // Crop left/right ends from the same framed pair view (both planks fully visible).
+  // Avoid widening the viewport — that reflows the max-content rail track.
+  const { width, box } = await frameLeadersAndCrit(page);
   const vp = page.viewportSize();
-  const width = Math.max(vp?.width ?? 1440, prep.widthNeeded);
-  const height = Math.max(vp?.height ?? 900, prep.stripH + 80);
-  await page.setViewportSize({ width, height });
-  await page.waitForTimeout(250);
-  await page.evaluate((y) => window.scrollTo(0, y), prep.scrollY);
-  await page.waitForTimeout(250);
-
-  const clip = await page.evaluate(() => {
-    const crit = [...document.querySelectorAll(".rail-sec")].find((el) =>
-      /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
-    );
-    const kit = crit?.querySelector(".rail-track > .plank");
-    const leaders = document.querySelector(".leaders-track > .plank");
-    if (!kit || !leaders) return null;
-    const kr = kit.getBoundingClientRect();
-    const lr = leaders.getBoundingClientRect();
-    const top = Math.min(kr.top, lr.top) - 12;
-    const bottom = Math.max(kr.bottom, lr.bottom) + 12;
-    const left = Math.min(kr.left, lr.left);
-    const right = Math.max(kr.right, lr.right);
-    const endW = 240;
-    return {
-      leftEnds: {
-        x: Math.max(0, left - 8),
-        y: Math.max(0, top),
-        w: endW,
-        h: bottom - top,
-      },
-      rightEnds: {
-        x: Math.max(0, right - endW),
-        y: Math.max(0, top),
-        w: endW,
-        h: bottom - top,
-      },
-      vp: { w: window.innerWidth, h: window.innerHeight },
-      kit: { l: kr.left, r: kr.right },
-      leaders: { l: lr.left, r: lr.right },
-    };
+  const y = Math.floor(box.y);
+  const height = Math.min((vp?.height ?? 1080) - y, Math.max(120, Math.ceil(box.h)));
+  const endW = 240;
+  const pairBuf = await page.screenshot({
+    clip: { x: 0, y, width, height },
   });
-  if (!clip) throw new Error("missing planks after expand");
-  if (clip.rightEnds.x + clip.rightEnds.w > clip.vp.w + 1) {
-    throw new Error(`right ends still outside viewport: ${JSON.stringify(clip)}`);
-  }
 
   const leftBuf = await page.screenshot({
-    clip: {
-      x: Math.floor(clip.leftEnds.x),
-      y: Math.floor(clip.leftEnds.y),
-      width: Math.ceil(clip.leftEnds.w),
-      height: Math.ceil(clip.leftEnds.h),
-    },
+    clip: { x: 0, y, width: endW, height },
   });
   const rightBuf = await page.screenshot({
-    clip: {
-      x: Math.floor(clip.rightEnds.x),
-      y: Math.floor(clip.rightEnds.y),
-      width: Math.ceil(clip.rightEnds.w),
-      height: Math.ceil(clip.rightEnds.h),
-    },
+    clip: { x: Math.max(0, width - endW), y, width: endW, height },
   });
   fs.writeFileSync(outPath.replace("-plank-ends-v2.png", "-plank-left-v2.png"), leftBuf);
   fs.writeFileSync(outPath.replace("-plank-ends-v2.png", "-plank-right-v2.png"), rightBuf);
+  // Keep a full pair reference next to ends (optional breadcrumb; pair already written by caller).
+  void pairBuf;
 
   const stack = await page.evaluate(
     async ({ leftB64, rightB64 }) => {
@@ -246,24 +177,24 @@ async function shotPlankEnds(page, outPath) {
           img.onerror = reject;
           img.src = `data:image/png;base64,${b64}`;
         });
-      const left = await load(leftB64);
-      const right = await load(rightB64);
-      const w = Math.max(left.width, right.width);
-      const h = left.height + right.height + 8;
+      const L = await load(leftB64);
+      const R = await load(rightB64);
+      const w = Math.max(L.width, R.width);
+      const h = L.height + R.height + 8;
       const c = document.createElement("canvas");
       c.width = w;
       c.height = h;
       const ctx = c.getContext("2d");
       ctx.fillStyle = "rgb(20,16,14)";
       ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(left, 0, 0);
-      ctx.drawImage(right, 0, left.height + 8);
+      ctx.drawImage(L, 0, 0);
+      ctx.drawImage(R, 0, L.height + 8);
       return c.toDataURL("image/png").split(",")[1];
     },
     { leftB64: leftBuf.toString("base64"), rightB64: rightBuf.toString("base64") },
   );
   fs.writeFileSync(outPath, Buffer.from(stack, "base64"));
-  console.log("wrote", outPath, "kit", clip.kit, "leaders", clip.leaders);
+  console.log("wrote", outPath, "planks", JSON.stringify(box.planks));
 }
 
 async function shotClip(page, selector, outPath, pad = 12) {
