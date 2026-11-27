@@ -119,8 +119,9 @@ html[data-theme="sepia"] .wnav-face {
   background-repeat: no-repeat, no-repeat, no-repeat, repeat-x, repeat-x, no-repeat;
 }
 
-/* Variant C */
-.wnav--c { --wnav-top: 8px; }
+/* Variant C — face flush to the viewport top (admin-bar aware via sticky top).
+   The old 8px bevel read as a gap with page content peeking above the plank. */
+.wnav--c { --wnav-top: 0px; }
 
 .wnav--c .wnav-bar::after {
   height: 44px;

@@ -1,6 +1,6 @@
 /* Production glue for wood plank wnav — Kadence hide, offsets, notif, phone tabbar */
 :root {
-  --hw-global-nav-h: 72px;
+  --hw-global-nav-h: 64px;
 }
 body.hw-global-nav-active #masthead,
 body.hw-global-nav-active .mobile-header,
