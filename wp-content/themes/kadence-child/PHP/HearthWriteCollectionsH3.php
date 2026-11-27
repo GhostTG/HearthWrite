@@ -33,7 +33,7 @@ function hw_collections_h3_skip_card(mixed $card = null, ?int $post_id = null): 
     if ($title === '' && $post_id) {
         $title = (string) get_the_title(absint($post_id));
     }
-    return $title !== '' && (bool) preg_match('/\[LOCAL TEST\]|\bdelete me\b|\bProbe\b|Vivaria First Fiction!/i', $title);
+    return $title !== '' && (bool) preg_match('/\[LOCAL TEST\]|\bdelete me\b|\bProbe\b|Vivaria/i', $title);
 }
 
 function hw_collections_h3_leader_metric(int $story_id, string $meta_key): float {
@@ -512,6 +512,7 @@ function hw_collections_h3_recommend_leaders(int $limit) {
         'meta_key' => 'recommend_percent',
         'orderby' => 'meta_value_num',
         'order' => 'DESC',
+        'hw_explore_exclude_probes' => 1,
         'meta_query' => [
             [
                 'key' => 'recommend_percent',

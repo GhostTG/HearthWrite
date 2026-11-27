@@ -684,29 +684,42 @@ body.hw-global-nav-active .hw-site-header.hw-global-nav.is-nav-floating.is-nav-a
   transition: top 0.22s ease;
 }
 
-/* Desktop kill-switch: cream light dock / Studio hump must never paint ≥721. */
+/* Desktop kill-switch: phone dock / Studio FAB must be fully absent ≥721 (all palettes). */
 @media (min-width: 721px) {
   .hw-phone-tabbar,
   .hw-phone-tabbar__hump,
   .hw-phone-more,
   .hw-phone-account-badge,
   .hw-phone-tab,
-  .hw-phone-tab__studio-orb {
+  .hw-phone-tab__studio-orb,
+  .hw-phone-tabbar *,
+  .hw-phone-tabbar *::before,
+  .hw-phone-tabbar *::after {
     display: none !important;
     visibility: hidden !important;
     opacity: 0 !important;
     pointer-events: none !important;
     width: 0 !important;
     height: 0 !important;
+    max-width: 0 !important;
+    max-height: 0 !important;
     overflow: hidden !important;
     position: static !important;
+    clip: rect(0, 0, 0, 0) !important;
+    clip-path: inset(50%) !important;
   }
 
   .hw-phone-tabbar::before,
-  .hw-phone-tabbar::after {
+  .hw-phone-tabbar::after,
+  .hw-phone-tabbar__hump::before,
+  .hw-phone-tabbar__hump::after {
     content: none !important;
     display: none !important;
     width: 0 !important;
     height: 0 !important;
+  }
+
+  body.hw-global-nav-active {
+    padding-bottom: 0 !important;
   }
 }

@@ -70,12 +70,13 @@ test.describe("Phone nav brand vs theme dots", () => {
 });
 
 /**
- * Desktop: phone tabbar / Studio FAB / pseudos must not paint at 1440 in any palette.
+ * Desktop: phone tabbar / Studio FAB / pseudos must not paint (display:none, zero box).
  * @param {import('@playwright/test').Page} page
  * @param {string} theme
+ * @param {number} width
  */
-async function assertDesktopTabbarHidden(page, theme) {
-  await page.setViewportSize({ width: 1440, height: 900 });
+async function assertDesktopTabbarHidden(page, theme, width) {
+  await page.setViewportSize({ width, height: 900 });
   await page.goto(`${base}/explore/`, { waitUntil: "networkidle" });
   await page.waitForSelector(".hw-explore-app, #hw-explore-root, .hw-h3, .hw-global-nav", { timeout: 20000 });
   await page.evaluate((t) => {
@@ -101,25 +102,16 @@ async function assertDesktopTabbarHidden(page, theme) {
         const r = el.getBoundingClientRect();
         const before = getComputedStyle(el, "::before");
         const after = getComputedStyle(el, "::after");
-        const painted =
-          cs.display !== "none" &&
-          cs.visibility !== "hidden" &&
-          Number(cs.opacity) > 0 &&
-          (r.width > 0 || r.height > 0);
+        const box = r.width > 0.5 || r.height > 0.5;
+        const painted = cs.display !== "none" || box;
         const beforePaint =
           before.content !== "none" &&
           before.display !== "none" &&
-          before.visibility !== "hidden" &&
-          Number(before.opacity || "1") > 0 &&
-          before.width !== "0px" &&
-          before.height !== "0px";
+          (parseFloat(before.width) > 0.5 || parseFloat(before.height) > 0.5);
         const afterPaint =
           after.content !== "none" &&
           after.display !== "none" &&
-          after.visibility !== "hidden" &&
-          Number(after.opacity || "1") > 0 &&
-          after.width !== "0px" &&
-          after.height !== "0px";
+          (parseFloat(after.width) > 0.5 || parseFloat(after.height) > 0.5);
         if (painted || beforePaint || afterPaint) {
           offenders.push({
             sel,
@@ -137,7 +129,7 @@ async function assertDesktopTabbarHidden(page, theme) {
     return { ok: offenders.length === 0, offenders };
   });
 
-  expect(report, `desktop tabbar paint @1440 ${theme}: ${JSON.stringify(report)}`).toMatchObject({
+  expect(report, `desktop tabbar paint @${width} ${theme}: ${JSON.stringify(report)}`).toMatchObject({
     ok: true,
     offenders: [],
   });
@@ -145,8 +137,10 @@ async function assertDesktopTabbarHidden(page, theme) {
 
 test.describe("Desktop phone tabbar hidden", () => {
   for (const theme of ["dark", "ember", "light", "sepia"]) {
-    test(`no tabbar/FAB paint @1440 ${theme}`, async ({ page }) => {
-      await assertDesktopTabbarHidden(page, theme);
-    });
+    for (const width of [1440, 1920]) {
+      test(`no tabbar/FAB paint @${width} ${theme}`, async ({ page }) => {
+        await assertDesktopTabbarHidden(page, theme, width);
+      });
+    }
   }
 });
