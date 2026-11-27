@@ -644,17 +644,9 @@
   margin-top: auto;
 }
 
-/* Width/margin synced in JS to Critically Acclaimed’s *visible* rail-clipped plank. */
-.hw-h3 .leaders-track {
-  width: 100%;
-  max-width: 100%;
-  margin-inline: 0;
-  box-sizing: border-box;
-}
-.hw-h3 .leaders-track > .plank {
-  width: 100%;
-  margin-top: 0;
-}
+/* JS syncs width/margin to Critically Acclaimed visible plank (rail clip). */
+.hw-h3 .leaders-track{width:100%;max-width:100%;margin-inline:0;box-sizing:border-box}
+.hw-h3 .leaders-track > .plank{width:100%;margin-top:0}
 .hw-h3 .lwrap {
   position: relative;
   z-index: 3;
