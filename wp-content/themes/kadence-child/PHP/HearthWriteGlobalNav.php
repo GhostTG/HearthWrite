@@ -702,16 +702,13 @@ function hw_render_global_nav() {
                     <a href="<?php echo esc_url($urls['collections']); ?>" class="<?php echo $collections_on ? 'on' : ''; ?>" <?php echo $collections_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Collections', 'default'); ?></a>
                     <a href="<?php echo esc_url($urls['library']); ?>" class="<?php echo $library_on ? 'on' : ''; ?>" <?php echo $library_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Library', 'default'); ?></a>
                     <div class="wnav-item" data-hw-nav-menu data-hw-nav-menu-mode="toggle">
-                        <button
-                            type="button"
+                        <a
+                            href="#more"
                             class="has-menu<?php echo $more_active ? ' on' : ''; ?>"
                             data-hw-nav-menu-trigger
                             aria-expanded="false"
                             aria-haspopup="true"
-                        >
-                            <?php esc_html_e('More', 'default'); ?>
-                            <svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M5.6 7l2.4 2.4L10.4 7"/></svg>
-                        </button>
+                        ><?php esc_html_e('More', 'default'); ?><svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M5.6 7l2.4 2.4L10.4 7"/></svg></a>
                         <div class="wnav-flyout" data-hw-nav-menu-panel role="menu" aria-label="<?php esc_attr_e('More', 'default'); ?>" hidden>
                             <div class="wnav-flyout-lip" aria-hidden="true"></div>
                             <div class="wnav-flyout-body">
@@ -725,7 +722,7 @@ function hw_render_global_nav() {
                                 <?php if (function_exists('hw_premium_nav_enabled') && hw_premium_nav_enabled()) : ?>
                                     <a href="<?php echo esc_url($urls['premium']); ?>" role="menuitem"><?php esc_html_e('Premium', 'default'); ?></a>
                                 <?php else : ?>
-                                    <a href="<?php echo esc_url($urls['premium']); ?>" role="menuitem" class="soon"><?php esc_html_e('Premium Soon', 'default'); ?></a>
+                                    <a href="<?php echo esc_url($urls['premium']); ?>" role="menuitem" class="soon"><?php esc_html_e('Premium (Soon)', 'default'); ?></a>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -897,7 +894,7 @@ function hw_render_global_nav() {
                                 ?>
                                 <a href="<?php echo esc_url($item_url); ?>"><?php echo esc_html($item['label']); ?></a>
                             <?php endforeach; ?>
-                            <a href="<?php echo esc_url($urls['premium']); ?>" class="soon"><?php esc_html_e('Premium Soon', 'default'); ?></a>
+                            <a href="<?php echo esc_url($urls['premium']); ?>" class="soon"><?php esc_html_e('Premium (Soon)', 'default'); ?></a>
                         </nav>
                         <?php if ($logged_in) : ?>
                             <a class="wnav-sheet-account" href="<?php echo esc_url($profile_url); ?>">

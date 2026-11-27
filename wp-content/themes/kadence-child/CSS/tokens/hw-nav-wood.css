@@ -139,6 +139,17 @@ html[data-theme="sepia"] .wnav-face {
   box-sizing: border-box;
 }
 
+/* Kill theme/Kadence underlines on every chrome control. */
+.wnav a,
+.wnav a:link,
+.wnav a:visited,
+.wnav a:hover,
+.wnav a:focus,
+.wnav a:active,
+.wnav button {
+  text-decoration: none;
+}
+
 /* Wordmark */
 .wnav-logo {
   display: flex;
@@ -152,10 +163,11 @@ html[data-theme="sepia"] .wnav-face {
   color: var(--hw-rp-text, var(--text));
   flex: 0 0 auto;
   white-space: nowrap;
+  text-decoration: none;
 }
 .wnav-logo svg { width: 22px; height: 22px; flex: none; }
 
-/* Links */
+/* Links — More is an <a class="has-menu"> matching the approved mockup */
 .wnav-nav {
   flex: 1 1 auto;
   display: flex;
@@ -174,9 +186,15 @@ html[data-theme="sepia"] .wnav-face {
   white-space: nowrap;
   border-radius: 8px;
   padding: 7px 4px;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+  font: inherit;
   transition: color var(--hw-btn-dur, 200ms) ease, background var(--hw-btn-dur, 200ms) ease, box-shadow var(--hw-btn-dur, 200ms) ease;
 }
-.wnav-nav a svg.caret { width: 13px; height: 13px; opacity: .7; }
+.wnav-nav a svg.caret { width: 13px; height: 13px; opacity: .7; flex: none; }
 .wnav-item { position: relative; display: inline-flex; align-items: center; }
 .wnav-item > a.has-menu { gap: 5px; }
 
@@ -186,14 +204,19 @@ html[data-theme="sepia"] .wnav-face {
   color: var(--hw-rp-text, var(--text));
   background: color-mix(in srgb, var(--hw-rp-text, var(--text)) 12%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 35%, transparent);
+  text-decoration: none;
 }
-/* C: no underline, groove, gradient or glow on hover or the active link */
+/* C: full-strength text only — no underline, groove, fill, or glow */
 .wnav--c .wnav-nav a {
   color: color-mix(in srgb, var(--hw-rp-text, var(--text)) 62%, var(--hw-rp-muted, var(--muted)));
+  background: transparent;
+  box-shadow: none;
 }
 .wnav--c .wnav-nav a:hover,
 .wnav--c .wnav-nav a.is-hover {
   color: var(--hw-rp-text, var(--text));
+  background: transparent;
+  box-shadow: none;
 }
 .wnav--c .wnav-nav a:hover::after,
 .wnav--c .wnav-nav a.is-hover::after,
@@ -206,6 +229,8 @@ html[data-theme="sepia"] .wnav-face {
 .wnav--c .wnav-nav a.on {
   position: relative;
   color: var(--hw-rp-text, var(--text));
+  background: transparent;
+  box-shadow: none;
 }
 
 /* B: carved / inset links */
@@ -311,6 +336,7 @@ html[data-theme="sepia"] .wnav--c .wnav-q {
   white-space: nowrap;
   border: 0;
   cursor: pointer;
+  text-decoration: none;
 }
 .wnav .btn.write svg { width: 15px; height: 15px; }
 .wnav .btn.write:hover,
@@ -417,15 +443,24 @@ html[data-theme="light"] .wnav-switch-knob {
   box-shadow: 0 0 8px rgba(var(--hw-rp-ember-glow, 255,140,70), .9);
 }
 .wnav-av {
+  box-sizing: border-box;
   width: 36px;
   height: 36px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   background: linear-gradient(160deg, #e9d6c3, #b98d72);
   display: grid;
   place-items: center;
-  font: 700 12px/1 var(--hw-rp-ui, var(--ui));
+  overflow: hidden;
+  font: 700 11px/1 var(--hw-rp-ui, var(--ui));
+  letter-spacing: -0.02em;
   color: #3a2318;
+  text-decoration: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--hw-rp-w2, var(--w2)) 80%, transparent), 0 0 0 3px color-mix(in srgb, var(--hw-rp-text, var(--text)) 18%, transparent);
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 /* Phone: collapse section links + Write; keep wordmark, day/night switch, search, bell, avatar */
@@ -447,6 +482,77 @@ html[data-theme="light"] .wnav-switch-knob {
   .wnav-switch-knob { width: 22px; height: 22px; top: 3px; left: 3px; }
   .wnav-switch-ico, .wnav-switch-ico svg { width: 13px; height: 13px; }
   .wnav-ib, .wnav-av { width: 32px; height: 32px; }
+  .wnav-av { font-size: 10px; }
 }
 
+/* C Light: darker warm ink + paler wood for AA contrast on the search field. */
+html[data-hw-palette="light"] .wnav--c,
+html[data-theme="light"] .wnav--c {
+  --wnav-ink: #140e0a;
+  color: var(--wnav-ink);
+}
+html[data-hw-palette="light"] .wnav--c .wnav-face,
+html[data-theme="light"] .wnav--c .wnav-face {
+  background-image:
+    linear-gradient(180deg, rgba(255,248,230,.62) 0, rgba(255,244,220,.34) 8px, rgba(255,244,220,.18) 46%, rgba(60,40,25,.03) 82%, rgba(60,40,25,.07) 100%),
+    radial-gradient(55% 180% at var(--lx) 0, rgba(var(--wlit), calc(.16 * var(--hw-rp-lit, .8) * var(--l))), rgba(var(--wlit), 0) 70%),
+    linear-gradient(90deg, rgba(80,50,25,.18), rgba(80,50,25,0) 2.5%, rgba(80,50,25,0) 97.5%, rgba(80,50,25,.22)),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='64'><filter id='f' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.005 1.25' numOctaves='3' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .86  0 0 0 0 .7  .55 0 0 0 -.22'/></filter><rect width='1200' height='64' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1800' height='64'><filter id='g' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.002 0.55' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .10  0 0 0 0 .05  0 0 0 0 .02  1.4 0 0 0 -.5'/></filter><rect width='1800' height='64' filter='url(%23g)'/></svg>"),
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-rp-w1, var(--w1)) 58%, #f3e2c8), color-mix(in srgb, var(--hw-rp-w2, var(--w2)) 62%, #ead6b8));
+  background-size: auto, auto, auto, 1200px 64px, 1800px 64px, auto;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat-x, repeat-x, no-repeat;
+  box-shadow: inset 0 -1px 0 rgba(80,50,25,.22);
+}
+html[data-hw-palette="light"] .wnav--c .wnav-top,
+html[data-theme="light"] .wnav--c .wnav-top {
+  background:
+    linear-gradient(180deg, rgba(60,40,25,.16), rgba(60,40,25,.06) 40%, rgba(60,40,25,.02)),
+    radial-gradient(55% 300% at var(--lx) 100%, rgba(var(--wlit), calc(.2 * var(--hw-rp-lit, .8) * var(--l))), rgba(var(--wlit), 0) 72%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='40'><filter id='f' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.006 0.7' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .86  0 0 0 0 .7  .6 0 0 0 -.24'/></filter><rect width='600' height='40' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='60'><filter id='g' x='0' y='0' width='1' height='1'><feTurbulence type='fractalNoise' baseFrequency='0.0022 0.30' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .10  0 0 0 0 .05  0 0 0 0 .02  1.5 0 0 0 -.55'/></filter><rect width='900' height='60' filter='url(%23g)'/></svg>"),
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-rp-w2, var(--w2)) 62%, #ead6b8), color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 55%, #f3e2c8));
+  background-size: auto, auto, 600px 9px, 900px 18px, auto;
+}
+html[data-hw-palette="light"] .wnav--c .wnav-logo,
+html[data-theme="light"] .wnav--c .wnav-logo,
+html[data-hw-palette="light"] .wnav--c .wnav-ib,
+html[data-theme="light"] .wnav--c .wnav-ib,
+html[data-hw-palette="light"] .wnav--c .wnav-ib.bell,
+html[data-theme="light"] .wnav--c .wnav-ib.bell,
+html[data-hw-palette="light"] .wnav--c .wnav-menu-btn,
+html[data-theme="light"] .wnav--c .wnav-menu-btn,
+html[data-hw-palette="light"] .wnav--c .wnav-q input,
+html[data-theme="light"] .wnav--c .wnav-q input {
+  color: var(--wnav-ink);
+}
+html[data-hw-palette="light"] .wnav--c .wnav-nav a,
+html[data-theme="light"] .wnav--c .wnav-nav a,
+html[data-hw-palette="light"] .wnav--c .wnav-nav a.soon,
+html[data-theme="light"] .wnav--c .wnav-nav a.soon {
+  color: color-mix(in srgb, var(--wnav-ink) 62%, transparent);
+}
+html[data-hw-palette="light"] .wnav--c .wnav-nav a.on,
+html[data-theme="light"] .wnav--c .wnav-nav a.on,
+html[data-hw-palette="light"] .wnav--c .wnav-nav a:hover,
+html[data-theme="light"] .wnav--c .wnav-nav a:hover,
+html[data-hw-palette="light"] .wnav--c .wnav-nav a.is-hover,
+html[data-theme="light"] .wnav--c .wnav-nav a.is-hover {
+  color: var(--wnav-ink);
+}
+html[data-hw-palette="light"] .wnav--c .wnav-q svg,
+html[data-theme="light"] .wnav--c .wnav-q svg,
+html[data-hw-palette="light"] .wnav--c .wnav-q input::placeholder,
+html[data-theme="light"] .wnav--c .wnav-q input::placeholder {
+  color: color-mix(in srgb, var(--wnav-ink) 86%, transparent);
+  opacity: 1;
+}
+html[data-hw-palette="light"] .wnav--c .wnav-q,
+html[data-theme="light"] .wnav--c .wnav-q {
+  background: color-mix(in srgb, var(--hw-rp-w2, var(--w2)) 40%, #e8d3b4);
+  box-shadow:
+    inset 0 2px 3px rgba(60,40,25,.18),
+    inset 0 -1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 55%, transparent),
+    0 1px 0 color-mix(in srgb, var(--hw-rp-wtop, var(--wtop)) 40%, transparent);
+}
 
