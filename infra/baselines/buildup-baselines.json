@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-27T00:10:50.066Z",
+  "generated": "2026-11-27T00:11:34.046Z",
   "lineCaps": {
     "defaultCap": 800,
     "files": {
@@ -101,7 +101,6 @@
       "frontend/src/sections/communities/CommunitiesApp.tsx": 1538,
       "frontend/src/sections/explore/room/explore-room.css": 3538,
       "frontend/src/sections/explore/room/ExploreRoomFilters.tsx": 1103,
-      "frontend/src/sections/explore/shelf/explore-shelf.css": 808,
       "frontend/src/sections/home/content-r14/content-home.css": 2145,
       "frontend/src/sections/home/evening-desk.css": 1988,
       "frontend/src/sections/home/room/home-room.css": 841,
@@ -230,8 +229,8 @@
       "frontend/src/sections/explore/explore-toolbar.css": 1,
       "frontend/src/sections/explore/ExploreApp.stories.tsx": 11,
       "frontend/src/sections/explore/room/explore-room.css": 15,
-      "frontend/src/sections/explore/shelf/explore-shelf.css": 32,
-      "frontend/src/sections/explore/shelf/ExploreShelf.tsx": 12,
+      "frontend/src/sections/explore/shelf/explore-shelf.css": 7,
+      "frontend/src/sections/explore/shelf/ExploreShelf.tsx": 8,
       "frontend/src/sections/home/content-r14/content-home.css": 535,
       "frontend/src/sections/home/content-r14/ContentHome.tsx": 43,
       "frontend/src/sections/home/ContinueNightWindow.tsx": 19,
@@ -266,7 +265,7 @@
     }
   },
   "unusedExports": {
-    "unusedExportLines": 294,
+    "unusedExportLines": 293,
     "sample": [
       "\\src\\catalog\\index.ts:115 - LATER_SECTIONS",
       "\\src\\catalog\\index.ts:120 - DTOS",

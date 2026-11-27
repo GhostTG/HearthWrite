@@ -99,7 +99,7 @@ Legacy Want to Read / period board components are removed from the default mount
 
 ## Section ids (explore)
 
-Default Explore (Room flag off, and on phones even if the flag is on) is the **shelf wall** in `frontend/src/sections/explore/shelf/ExploreShelf.tsx` (`data-hw-explore="react"`, class `hw-e7`). It is a search and filter tool: a cover wall, not a discovery essay. Same reader palettes as Home (`html.hw-e7-explore`, `CSS/HearthWriteReaderPalettes.css`).
+Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/explore/shelf/ExploreShelf.tsx` (`data-hw-explore="react"`). It is a search and filter tool: a cover wall, not a discovery essay. Shelf paint (covers, plank, bookmark Follow, primary buttons) comes from `frontend/src/shared/h3/` and `CSS/tokens/`; layout-only rules live in `explore-shelf.css`. Palette boot: `html.hw-e7-explore` via `hw_reader_palette_boot`. Page canvas is continuous `--h3-bg` edge to edge (legacy `.hw-explore-app` stage pad zeroed; no page grain band). Nav/chip ink follows `--h3-text` / `--h3-muted` — do not remap `--hw-fe-bg`.
 
 | Id | JSON key | Component |
 |----|----------|-----------|

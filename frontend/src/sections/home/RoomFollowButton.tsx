@@ -63,6 +63,12 @@ export function RoomFollowButton({
       disabled={busy || storyId <= 0}
       onClick={() => {
         if (busy || storyId <= 0) return;
+        const wp = boot ?? getWpBootstrap();
+        if ("loggedIn" in wp && !wp.loggedIn) {
+          const home = String(("homeUrl" in wp && wp.homeUrl) || "/").replace(/\/?$/, "/");
+          window.location.href = `${home}wp-login.php`;
+          return;
+        }
         setBusy(true);
         void postRegistryAction<ToggleBody>(
           "hw_toggle_interaction",

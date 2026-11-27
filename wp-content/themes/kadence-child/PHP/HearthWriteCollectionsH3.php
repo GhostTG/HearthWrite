@@ -56,6 +56,13 @@ function hw_collections_h3_enrich_card(int $story_id): ?array {
     if (!is_array($card)) {
         return null;
     }
+    // Match Home H3: strip synthetic placeholder covers so shelves paint typeset cloth.
+    $has_cover = function_exists('hw_spine_cover_attachment')
+        ? hw_spine_cover_attachment($story_id) > 0
+        : has_post_thumbnail($story_id);
+    if (!$has_cover) {
+        $card['cover'] = '';
+    }
     if (function_exists('hw_home_get_story_chapter_count')) {
         $card['chapters'] = hw_home_get_story_chapter_count($story_id);
     } else {

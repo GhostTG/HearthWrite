@@ -418,6 +418,44 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
   .hw-h3-themes button { width: 20px; height: 20px; }
   .hw-h3-themes button b { width: 10px; height: 10px; }
 }
+/* Phone: theme dots live in-page (own row), never inside the sticky brand bar. */
+.hw-h3-themes-host--phone-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 2px 16px 0;
+  margin: 0;
+  position: relative;
+  z-index: 2;
+}
+.hw-h3-themes--phone-row {
+  gap: 0;
+  padding: 2px;
+}
+.hw-h3-themes--phone-row button {
+  width: 22px;
+  height: 22px;
+}
+.hw-h3-themes--phone-row button b {
+  width: 10px;
+  height: 10px;
+}
+@media (min-width: 721px) {
+  .hw-h3-themes-host--phone-row {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  /* Sticky nav actions must not host theme dots beside the wordmark. */
+  .hw-site-header .hw-h3-themes-host:not(.hw-h3-themes-host--phone-row),
+  .hw-global-nav .hw-h3-themes-host:not(.hw-h3-themes-host--phone-row),
+  .hw-site-header.hw-global-nav .hw-h3-themes-host:not(.hw-h3-themes-host--phone-row) {
+    display: none !important;
+  }
+}
 .hw-h3 .srow .sw.hid { display: none; }
 @media (max-width: 767px) {
   .hw-h3 .foot nav { display: flex; flex-direction: row; flex-wrap: wrap; }

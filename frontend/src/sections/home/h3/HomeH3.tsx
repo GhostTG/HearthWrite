@@ -82,7 +82,6 @@ function FollowPill({ uid, name }: { uid: number; name: string }) {
     />
   );
 }
-
 /* ---------------- Trending + Weekly prompt ---------------- */
 
 function promptLink(p: PromptDTO): string {
@@ -575,4 +574,3 @@ export function HomeH3({ payload }: Props) {
   );
 }
 
-export default HomeH3;
