@@ -27,16 +27,6 @@ const PAGES = [
 
 fs.mkdirSync(OUT, { recursive: true });
 
-function siteRestMe() {
-  try {
-    const u = new URL(SITE);
-    const base = u.pathname.replace(/\/$/, "");
-    return `${u.origin}${base}/wp-json/wp/v2/users/me`;
-  } catch {
-    return `${SITE.replace(/\/$/, "")}/wp-json/wp/v2/users/me`;
-  }
-}
-
 async function stubAjax(ctx) {
   await ctx.route("**/wp-admin/admin-ajax.php*", (route) => {
     const req = route.request();
@@ -61,34 +51,63 @@ async function setPalette(page, palette) {
   }, palette);
 }
 
+async function assertShotUser(page) {
+  await page.goto(`${SITE}/`, { waitUntil: "domcontentloaded", timeout: 120_000 });
+  const info = await page.evaluate(() => {
+    const logged = document.body.classList.contains("logged-in");
+    const cookies = document.cookie || "";
+    // LOGGED_IN_COOKIE is httpOnly — not readable from JS. Prefer body class + nav cue.
+    const nav = document.querySelector(".hw-global-nav, #wpadminbar");
+    return { logged, hasNav: !!nav, bodyClass: document.body.className.slice(0, 120) };
+  });
+  if (!info.logged) {
+    throw new Error(`Refusing to shoot: not logged in as ${SHOT_USER}. ${JSON.stringify(info)}`);
+  }
+  // Confirm cookie username from storageState after save (Playwright can read httpOnly).
+  return info;
+}
+
 async function loginShotUser(browser) {
+  const statePath = path.join(OUT, ".shot-auth.json");
+  // Prefer CLI-minted cookie (infra/bin style) when present and still valid.
+  if (fs.existsSync(statePath)) {
+    try {
+      const ctx = await browser.newContext({ storageState: statePath });
+      await stubAjax(ctx);
+      const page = await ctx.newPage();
+      await assertShotUser(page);
+      const cookies = await ctx.cookies();
+      const logged = cookies.find((c) => c.name.startsWith("wordpress_logged_in_"));
+      const uname = logged?.value ? decodeURIComponent(logged.value.split("|")[0]) : "";
+      if (uname && uname !== SHOT_USER) {
+        throw new Error(`storageState user is ${uname}, expected ${SHOT_USER}`);
+      }
+      await ctx.close();
+      console.log("auth reuse", uname || SHOT_USER, "→", statePath);
+      return statePath;
+    } catch (err) {
+      console.warn("auth reuse failed, logging in via wp-login.php:", err.message);
+    }
+  }
+
   const ctx = await browser.newContext();
   await stubAjax(ctx);
   const page = await ctx.newPage();
-  await page.goto(`${SITE}/login/`, { waitUntil: "domcontentloaded", timeout: 120_000 });
-  await page.waitForSelector("#hw-auth-user", { timeout: 60_000 });
-  await page.fill("#hw-auth-user", SHOT_USER);
-  await page.fill("#hw-auth-pass", SHOT_PASS);
-  await page.click("#hw-auth-submit");
-  await page.waitForURL((url) => !/\/login\/?$/.test(url.pathname), { timeout: 60_000 }).catch(() => {});
-  const meUrl = siteRestMe();
-  const uid = await page.evaluate(async (url) => {
-    try {
-      const r = await fetch(url, { credentials: "include" });
-      if (!r.ok) return null;
-      const j = await r.json();
-      return j?.id ?? null;
-    } catch {
-      return null;
-    }
-  }, meUrl);
-  if (uid !== 43) {
-    throw new Error(`Refusing to shoot: expected hw_shot_test id 43, got ${uid}. me=${meUrl}`);
+  await page.goto(`${SITE}/wp-login.php`, { waitUntil: "domcontentloaded", timeout: 120_000 });
+  await page.fill("#user_login", SHOT_USER);
+  await page.fill("#user_pass", SHOT_PASS);
+  await page.click("#wp-submit");
+  await page.waitForURL((url) => !url.pathname.includes("wp-login"), { timeout: 60_000 }).catch(() => {});
+  await assertShotUser(page);
+  const cookies = await ctx.cookies();
+  const logged = cookies.find((c) => c.name.startsWith("wordpress_logged_in_"));
+  const uname = logged?.value ? decodeURIComponent(logged.value.split("|")[0]) : "";
+  if (uname !== SHOT_USER) {
+    throw new Error(`Refusing to shoot: logged in as ${uname || "unknown"}, expected ${SHOT_USER}`);
   }
-  const statePath = path.join(OUT, ".shot-auth.json");
   await ctx.storageState({ path: statePath });
   await ctx.close();
-  console.log("auth uid", uid, "→", statePath);
+  console.log("auth login", uname, "→", statePath);
   return statePath;
 }
 
@@ -300,7 +319,15 @@ async function main() {
         path.join(OUT, `plank-end-after-1440-${palette}.png`),
         path.join(OUT, `plank-shadow-samples-${palette}.json`)
       );
-      shadowSamples[palette] = falloff.steps;
+      shadowSamples[palette] = {
+        steps: falloff.steps,
+        // Clean probe rows (dy6/dy12). dy20 often intersects caption ink.
+        falloff: {
+          dy6: falloff.samples.dy6.map((p) => ({ dx: p.dx, luma: p.luma })),
+          dy12: falloff.samples.dy12.map((p) => ({ dx: p.dx, luma: p.luma })),
+          dy20: falloff.samples.dy20.map((p) => ({ dx: p.dx, luma: p.luma })),
+        },
+      };
     }
     fs.writeFileSync(path.join(OUT, "plank-shadow-samples.json"), JSON.stringify(shadowSamples, null, 2) + "\n");
 

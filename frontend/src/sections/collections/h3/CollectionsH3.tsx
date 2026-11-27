@@ -157,9 +157,8 @@ function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
 }
 
 /**
- * Visible Critically Acclaimed plank (painted shelf inside the rail clip).
- * `.rail-track > .plank` is max-content-wide; getBoundingClientRect on it alone
- * returns the unclipped track and must not drive leaders width.
+ * Visible Critically Acclaimed plank (sticky to rail clientWidth).
+ * Prefer `.rail-track > .plank` bounds — they match the content column.
  */
 function visibleCritPlankBounds(): { left: number; right: number; width: number; rail: HTMLElement; band: HTMLElement | null } | null {
   const crit =
