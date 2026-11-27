@@ -8,7 +8,6 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
-import { createPortal } from "react-dom";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
 import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
 import type { CardDTO } from "../../../types/card";
