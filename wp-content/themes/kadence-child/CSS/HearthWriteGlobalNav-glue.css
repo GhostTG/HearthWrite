@@ -173,6 +173,18 @@ button.wnav-av {
 .wnav-ib.bell:not(.has-unread) i {
   display: none;
 }
+
+/* Desktop kill-switch: phone tabbar/more stay out of the layout above 720. */
+.hw-phone-tabbar,
+.hw-phone-tabbar__hump,
+.hw-phone-tab,
+.hw-phone-tab__studio-orb,
+.hw-phone-more {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 @media (max-width: 720px) {
   body.single-story.hw-global-nav-active {
     --hw-phone-dock-fill: var(--hw-story-void, #070303);
