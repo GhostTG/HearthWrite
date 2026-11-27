@@ -32,7 +32,8 @@ if (!function_exists('hw_home_o3_skip_story')) {
             return true;
         }
         $title = (string) ($card['title'] ?? '');
-        if ($title !== '' && preg_match('/\[LOCAL TEST\]|\bdelete me\b/i', $title)) {
+        // Keep Probe / Vivaria fixtures out even when R14 helper is cold.
+        if ($title !== '' && preg_match('/\[LOCAL TEST\]|\bdelete me\b|\bProbe\b|Vivaria First Fiction!/i', $title)) {
             return true;
         }
         return false;

@@ -68,3 +68,85 @@ test.describe("Phone nav brand vs theme dots", () => {
     });
   }
 });
+
+/**
+ * Desktop: phone tabbar / Studio FAB / pseudos must not paint at 1440 in any palette.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} theme
+ */
+async function assertDesktopTabbarHidden(page, theme) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${base}/explore/`, { waitUntil: "networkidle" });
+  await page.waitForSelector(".hw-explore-app, #hw-explore-root, .hw-h3, .hw-global-nav", { timeout: 20000 });
+  await page.evaluate((t) => {
+    document.documentElement.setAttribute("data-hw-palette", t);
+    document.documentElement.setAttribute(
+      "data-hw-scheme",
+      t === "light" || t === "sepia" ? "light" : "dark",
+    );
+    document.querySelectorAll(".hw-h3-themes button, .hw-e7-themes button").forEach((btn) => {
+      const label = (btn.getAttribute("aria-label") || "").toLowerCase();
+      if (label === t) btn.click();
+    });
+  }, theme);
+  await page.waitForTimeout(600);
+
+  const report = await page.evaluate(() => {
+    const sels = [".hw-phone-tabbar", ".hw-phone-tabbar__hump", ".hw-phone-tab", ".hw-phone-tab__studio-orb"];
+    /** @type {Array<Record<string, unknown>>} */
+    const offenders = [];
+    for (const sel of sels) {
+      document.querySelectorAll(sel).forEach((el, idx) => {
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        const before = getComputedStyle(el, "::before");
+        const after = getComputedStyle(el, "::after");
+        const painted =
+          cs.display !== "none" &&
+          cs.visibility !== "hidden" &&
+          Number(cs.opacity) > 0 &&
+          (r.width > 0 || r.height > 0);
+        const beforePaint =
+          before.content !== "none" &&
+          before.display !== "none" &&
+          before.visibility !== "hidden" &&
+          Number(before.opacity || "1") > 0 &&
+          before.width !== "0px" &&
+          before.height !== "0px";
+        const afterPaint =
+          after.content !== "none" &&
+          after.display !== "none" &&
+          after.visibility !== "hidden" &&
+          Number(after.opacity || "1") > 0 &&
+          after.width !== "0px" &&
+          after.height !== "0px";
+        if (painted || beforePaint || afterPaint) {
+          offenders.push({
+            sel,
+            idx,
+            painted,
+            beforePaint,
+            afterPaint,
+            display: cs.display,
+            w: r.width,
+            h: r.height,
+          });
+        }
+      });
+    }
+    return { ok: offenders.length === 0, offenders };
+  });
+
+  expect(report, `desktop tabbar paint @1440 ${theme}: ${JSON.stringify(report)}`).toMatchObject({
+    ok: true,
+    offenders: [],
+  });
+}
+
+test.describe("Desktop phone tabbar hidden", () => {
+  for (const theme of ["dark", "ember", "light", "sepia"]) {
+    test(`no tabbar/FAB paint @1440 ${theme}`, async ({ page }) => {
+      await assertDesktopTabbarHidden(page, theme);
+    });
+  }
+});

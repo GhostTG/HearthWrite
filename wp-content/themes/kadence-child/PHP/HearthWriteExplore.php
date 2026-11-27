@@ -1223,26 +1223,23 @@ function hw_explore_room_story_preview($story_id) {
 }
 
 if (!function_exists('hw_explore_skip_story')) {
-    /**
-     * Probe / LOCAL TEST exclusions — same rules as Home O3 (filter only, no deletes).
-     *
-     * @param int $story_id
-     * @return bool
-     */
+    /** Probe / LOCAL TEST exclusions — same as Home O3 (filter only). */
     function hw_explore_skip_story($story_id) {
         $story_id = absint($story_id);
         if ($story_id <= 0) {
             return true;
         }
+        // Home O3 is lazy-loaded; pull it in or probe titles leak.
+        if (!function_exists('hw_home_o3_skip_story') && function_exists('hw_home_require_o3_module')) {
+            hw_home_require_o3_module();
+        }
         if (!function_exists('hw_home_o3_skip_story')) {
-            return false;
+            $title = (string) get_the_title($story_id);
+            return $title !== '' && (bool) preg_match('/\[LOCAL TEST\]|\bdelete me\b|\bProbe\b|Vivaria First Fiction!/i', $title);
         }
         $card = function_exists('hw_home_get_story_card_data') ? hw_home_get_story_card_data($story_id) : null;
         if (!is_array($card)) {
-            $card = [
-                'id' => $story_id,
-                'title' => (string) get_the_title($story_id),
-            ];
+            $card = ['id' => $story_id, 'title' => (string) get_the_title($story_id)];
         }
         return hw_home_o3_skip_story($card);
     }
