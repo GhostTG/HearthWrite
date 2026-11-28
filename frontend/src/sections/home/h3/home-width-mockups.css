@@ -12,9 +12,9 @@ html[data-hw-width] {
 }
 
 html[data-hw-width="w1"] {
-  --hw-layout-cap: 1760px;
-  --hw-layout-edge: 40px;
-  --hw-width-sec-gap: 52px;
+  --hw-layout-cap: 1840px;
+  --hw-layout-edge: 36px;
+  --hw-width-sec-gap: 44px;
 }
 
 html[data-hw-width="w2"] {
