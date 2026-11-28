@@ -658,12 +658,12 @@ export function HomeH3({ payload }: Props) {
 
   let body = defaultBody;
   if (widthMode === "w3") {
+    // Full-width face-out rails stay full (half-width planks read as half-empty).
+    // Density comes from a shorter hero, tighter section gaps, and pairing genres + quick.
     body = (
       <>
-        <div className="hw-width-pair">
-          <Trending items={trendingItems} prompt={payload.prompt} cw={railCw} vars={railVars} first />
-          <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} first />
-        </div>
+        <Trending items={trendingItems} prompt={payload.prompt} cw={railCw} vars={railVars} />
+        <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} />
         <div className="hw-width-pair">
           <GenreStacks />
           <QuickReads items={quick} cw={railCw} vars={railVars} first />

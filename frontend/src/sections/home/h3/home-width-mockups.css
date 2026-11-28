@@ -143,12 +143,16 @@ html[data-hw-width] .hw-h3 .hw-width-pair > .sec.first {
   margin-top: 0;
 }
 
+html[data-hw-width="w3"] {
+  --hw-width-sec-gap: 28px;
+}
+
 html[data-hw-width="w3"] .hw-h3 .hero.hx {
-  height: 400px;
+  height: 380px;
 }
 
 html[data-hw-width="w3"] .hw-h3 .hrow {
-  padding: 0 24px;
+  padding: 0 20px;
 }
 
 html[data-hw-width="w3"] .hw-h3 .hrow .disp {
@@ -161,8 +165,14 @@ html[data-hw-width="w3"] .hw-h3 .info {
   margin-left: 28px;
 }
 
-html[data-hw-width="w3"] .hw-h3 .shelf--prompt {
-  /* prompt rides beside trending inside the pair cell */
+html[data-hw-width="w3"] .hw-h3 .hstage {
+  left: var(--hw-layout-edge, 48px);
+  right: var(--hw-layout-edge, 48px);
+  top: 12px;
+}
+
+html[data-hw-width="w3"] .hw-h3 .sh {
+  margin-bottom: 12px;
 }
 
 html[data-hw-width="w3"] .hw-h3 .prompt {
