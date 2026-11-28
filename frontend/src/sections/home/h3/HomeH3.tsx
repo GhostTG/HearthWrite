@@ -871,24 +871,25 @@ export function HomeH3({ payload }: Props) {
       </>
     );
   } else if (widthMode === "w4") {
-    // Main height tracks rail: pair fills main; rail stays compact (prompt + one grid).
+    // Main carries pair + Author Collections so height matches a compact rail.
+    const pairCw = Math.min(railCw, 118);
+    const pairVars = { ...railVars, ["--cw"]: `${pairCw}px`, ["--sg"]: "16px", ["--sg-min"]: "14px", ["--pin"]: "14px" };
     body = (
       <>
         <div className="hw-width-main">
           <Trending items={trendingItems} cw={railCw} vars={railVars} />
           <RecentlyUpdated latest={latestPad} following={following} cw={railCw} vars={railVars} />
           <div className="hw-width-pair">
-            <QuickReads items={quickHalf} cw={railCw} vars={railVars} first />
-            <GenreFaceOut cw={railCw} vars={railVars} first min={fillHalf} pools={[...latest, ...trendingItems]} />
+            <QuickReads items={quickHalf} cw={pairCw} vars={pairVars} first />
+            <GenreFaceOut cw={pairCw} vars={pairVars} first min={fillHalf} pools={[...latest, ...trendingItems]} />
           </div>
+          <AuthorCollections />
         </div>
         <aside className="hw-width-rail" aria-label="Sidebar">
           <PromptCard prompt={payload.prompt} />
-          <RailCoverGrid title="Quick reads" items={quickFull} cw={140} min={6} max={6} />
-          <RailCoverGrid title="Top genres" items={genrePad} cw={140} min={6} max={6} />
+          <RailCoverGrid title="Quick reads" items={quickFull} cw={136} min={6} max={8} />
         </aside>
         <div className="hw-width-below">
-          <AuthorCollections />
           <StoryShelf />
         </div>
       </>

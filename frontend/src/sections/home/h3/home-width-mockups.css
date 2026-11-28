@@ -302,6 +302,16 @@ html[data-hw-width="w4"] .hw-h3 .hw-width-rail {
   flex-direction: column;
   gap: 18px;
   padding-top: 2px;
+  align-self: start;
+}
+html[data-hw-width="w4"] .hw-h3 .hw-width-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+html[data-hw-width="w4"] .hw-h3 .hw-width-main .hw-width-pair {
+  margin-top: var(--hw-width-sec-gap);
 }
 html[data-hw-width="w4"] .hw-h3 .hw-width-rail .prompt {
   width: 100%;
