@@ -89,6 +89,19 @@ html[data-hw-width="w6"] .hw-h3 .hero.hx {
   max-width: var(--hw-layout-cap, 1840px);
 }
 
+/* Hero synopsis (w1/w4/w5) — fills the mid band; not a caption under covers */
+html[data-hw-width] .hw-h3 .hero.hx .hsyn {
+  margin: 10px 0 0;
+  max-width: 34em;
+  font-size: 15px;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--h3-text) 72%, var(--h3-muted));
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
 /* ---------- W1 WIDE ---------- */
 html[data-hw-width="w1"] {
   --hw-layout-cap: 1840px;
@@ -100,15 +113,27 @@ html[data-hw-width="w1"] .hw-h3 .hstage {
   right: var(--hw-layout-edge, 36px);
 }
 html[data-hw-width="w1"] .hw-h3 .hero.hx {
-  height: 430px;
+  height: 460px;
 }
 html[data-hw-width="w1"] .hw-h3 .hrow .disp {
-  flex: 0 0 190px;
-  width: 190px;
+  flex: 0 0 236px;
+  width: 236px;
 }
 html[data-hw-width="w1"] .hw-h3 .info {
-  flex: 0 0 400px;
+  flex: 1 1 auto;
+  max-width: 560px;
+  min-width: 0;
   margin-left: 36px;
+  margin-right: 20px;
+}
+html[data-hw-width="w1"] .hw-h3 .hero.hx .hsyn {
+  display: -webkit-box;
+}
+html[data-hw-width="w1"] .hw-h3 .dsp {
+  flex: 0 1 auto;
+  margin-left: auto;
+  transform: scale(1.06);
+  transform-origin: bottom right;
 }
 
 /* ---------- W2 CLOSER: scale the whole page, no dead band ---------- */
@@ -131,6 +156,7 @@ html[data-hw-width="w2"] .hw-h3 .hero.hx {
 html[data-hw-width="w2"] .hw-h3 .hrow {
   padding: 0 28px;
   transform: translateY(0);
+  gap: 0;
 }
 html[data-hw-width="w2"] .hw-h3 .hrow .disp {
   flex: 0 0 252px !important;
@@ -141,23 +167,35 @@ html[data-hw-width="w2"] .hw-h3 .hrow .disp .bk,
 html[data-hw-width="w2"] .hw-h3 .hrow .disp .cimg {
   width: 100% !important;
 }
+/* Title column owns its width — wraps before spines; nothing may touch */
 html[data-hw-width="w2"] .hw-h3 .info {
-  flex: 0 0 500px;
-  margin-left: 36px;
+  flex: 1 1 auto;
+  max-width: 420px;
+  min-width: 0;
+  margin-left: 32px;
+  margin-right: 28px;
 }
 html[data-hw-width="w2"] .hw-h3 .hero.hx .info .htl,
 html[data-hw-width="w2"] .hw-h3 .info .htl,
 html[data-hw-width="w2"] .hw-h3 .htl {
-  font-size: 62px !important;
-  line-height: 0.94 !important;
+  font-size: 52px !important;
+  line-height: 0.96 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  overflow: visible !important;
 }
 html[data-hw-width="w2"] .hw-h3 .hero.hx .hau {
   font-size: 20px !important;
 }
 html[data-hw-width="w2"] .hw-h3 .dsp {
-  transform: scale(1.18);
+  flex: 0 0 auto;
+  margin-left: auto;
+  transform: scale(1.14);
   transform-origin: bottom right;
-  margin-left: 12px;
+  max-width: calc(100% - 252px - 420px - 90px);
 }
 html[data-hw-width="w2"] .hw-h3 .hnav {
   margin-top: 6px;
@@ -221,20 +259,26 @@ html[data-hw-width="w4"] {
   --hw-layout-cap: 1840px;
   --hw-layout-edge: 36px;
   --hw-width-sec-gap: 18px;
-  --hw-width-rail-w: 380px;
+  --hw-width-rail-w: 400px;
 }
 html[data-hw-width="w4"] .hw-h3 .hstage {
   left: var(--hw-layout-edge, 36px);
   right: var(--hw-layout-edge, 36px);
 }
 html[data-hw-width="w4"] .hw-h3 .hero.hx {
-  height: 420px;
+  height: 450px;
 }
 html[data-hw-width="w4"] .hw-h3 .W.hw-width-asymm {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--hw-width-rail-w);
   gap: 36px;
   align-items: start;
+}
+html[data-hw-width="w4"] .hw-h3 .hw-width-below {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }
 html[data-hw-width="w4"] .hw-h3 .hw-width-main > .sec.first {
   margin-top: 0;
@@ -244,7 +288,7 @@ html[data-hw-width="w4"] .hw-h3 .hw-width-rail {
   top: calc(var(--hw-global-nav-h, 68px) + 10px);
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 18px;
   padding-top: 2px;
 }
 html[data-hw-width="w4"] .hw-h3 .hw-width-rail .prompt {
@@ -259,18 +303,29 @@ html[data-hw-width="w4"] .hw-h3 .hw-width-rail .sec {
 html[data-hw-width="w4"] .hw-h3 .hrow .info {
   order: -1;
   margin-left: 0;
-  margin-right: 32px;
-  flex: 0 0 420px;
+  margin-right: 24px;
+  flex: 1 1 auto;
+  max-width: 520px;
+  min-width: 0;
 }
 html[data-hw-width="w4"] .hw-h3 .hrow .disp {
-  flex: 0 0 200px;
-  width: 200px;
+  flex: 0 0 232px;
+  width: 232px;
+}
+html[data-hw-width="w4"] .hw-h3 .hero.hx .hsyn {
+  display: -webkit-box;
+}
+html[data-hw-width="w4"] .hw-h3 .dsp {
+  flex: 0 1 auto;
+  margin-left: auto;
+  transform: scale(1.05);
+  transform-origin: bottom right;
 }
 /* Rail grid of real covers — fills the column, no half-empty plank */
 html[data-hw-width="w4"] .hw-h3 .hw-width-rail-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 16px;
+  gap: 12px 14px;
   align-items: end;
 }
 html[data-hw-width="w4"] .hw-h3 .hw-width-rail-cell {
@@ -292,14 +347,6 @@ html[data-hw-width="w4"] .hw-h3 .hw-width-rail-grid .cap {
 html[data-hw-width="w4"] .hw-h3 .hw-width-rail-unit .plank {
   margin-top: 2px;
 }
-html[data-hw-width="w4"] .hw-h3 .hw-width-rail .gs .ggrow {
-  gap: 16px;
-  padding: 0 6px;
-  flex-wrap: wrap;
-}
-html[data-hw-width="w4"] .hw-h3 .hw-width-rail .gs .gstk .bk {
-  width: 100px;
-}
 
 /* ---------- W5 BOLD: mixed-tier wall on one plank system ---------- */
 html[data-hw-width="w5"] {
@@ -313,11 +360,27 @@ html[data-hw-width="w5"] .hw-h3 .hstage {
   top: 10px;
 }
 html[data-hw-width="w5"] .hw-h3 .hero.hx {
-  height: 400px;
+  height: 450px;
 }
 html[data-hw-width="w5"] .hw-h3 .hrow .disp {
-  flex: 0 0 200px;
-  width: 200px;
+  flex: 0 0 232px;
+  width: 232px;
+}
+html[data-hw-width="w5"] .hw-h3 .info {
+  flex: 1 1 auto;
+  max-width: 540px;
+  min-width: 0;
+  margin-left: 32px;
+  margin-right: 18px;
+}
+html[data-hw-width="w5"] .hw-h3 .hero.hx .hsyn {
+  display: -webkit-box;
+}
+html[data-hw-width="w5"] .hw-h3 .dsp {
+  flex: 0 1 auto;
+  margin-left: auto;
+  transform: scale(1.05);
+  transform-origin: bottom right;
 }
 html[data-hw-width="w5"] .hw-h3 .sec.first {
   margin-top: 4px;
@@ -346,7 +409,7 @@ html[data-hw-width="w5"] .hw-h3 .hw-width-mixed .caps .cap.cap--md {
 html[data-hw-width="w6"] {
   --hw-layout-cap: 1840px;
   --hw-layout-edge: 36px;
-  --hw-width-sec-gap: 26px;
+  --hw-width-sec-gap: 22px;
 }
 html[data-hw-width="w6"] .hw-h3 .hstage {
   left: var(--hw-layout-edge, 36px);
@@ -370,7 +433,16 @@ html[data-hw-width="w6"] .hw-h3 .hw-width-split {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 36px;
-  align-items: end;
+  align-items: stretch;
+  margin-top: 0;
+}
+html[data-hw-width="w6"] .hw-h3 .hw-width-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-width-sec-gap);
+  min-width: 0;
+}
+html[data-hw-width="w6"] .hw-h3 .hw-width-col > .sec {
   margin-top: 0;
 }
 html[data-hw-width="w6"] .hw-h3 .hw-width-split > .sec {
@@ -396,5 +468,8 @@ html[data-hw-width="w6"] .hw-h3 .sec.first {
   }
   html[data-hw-width="w4"] .hw-h3 .hw-width-rail {
     position: static;
+  }
+  html[data-hw-width="w4"] .hw-h3 .hw-width-below {
+    grid-column: auto;
   }
 }

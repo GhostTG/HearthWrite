@@ -8,11 +8,14 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import type { ReadingRitualDTO } from "../../../types/home";
 import { decode, esc, isRealCover, randInt, rng, spineHtml, tidyCaps, type H3HeroMeta, type H3Story } from "./h3data";
 import { ICON, plankHtml } from "./markup";
+import type { WidthMode } from "./widthLayout";
 
 type Props = {
   stories: H3Story[];
   meta: Record<string, H3HeroMeta>;
   ritual?: ReadingRitualDTO;
+  /** Width mockup mode — drives title wrap + synopsis fill without captions. */
+  widthMode?: WidthMode | "";
 };
 
 type Entry = { info: string; cov: string; sp: string; img: string; label: string };
@@ -25,16 +28,26 @@ function coverInner(s: H3Story, w: number): string {
   return `<div class="ccov${w < 70 ? " tiny" : ""}" style="font-size:${Math.max(8, w * 0.125).toFixed(1)}px;background:radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,var(--hw-rp-paper-mix) 8%),${bg});color:${fg}"><b>${esc(decode(s.title))}</b><em>${esc(decode(s.author))}</em></div>`;
 }
 
-function titleStyle(t: string): string {
+function titleStyle(t: string, forceWrap = false): string {
   // 54px (iter2); longer titles step down to stay on one line in the 430px column,
   // and very long ones (over 24 characters) wrap to two lines at 38px.
+  // Width mockups (closer) force wrap so the title never runs into the spine stack.
+  if (forceWrap) {
+    return "font-size:inherit;line-height:0.94;white-space:normal;overflow-wrap:anywhere;max-width:100%";
+  }
   const n = t.length;
   if (n <= 18) return "font-size:54px";
   if (n <= 24) return `font-size:${Math.floor((54 * 18) / n)}px`;
   return "font-size:38px;line-height:1.02;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden";
 }
 
-function infoHtml(s: H3Story, m: H3HeroMeta | undefined): string {
+function synopsisHtml(s: H3Story): string {
+  const raw = decode((s.excerpt || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
+  if (!raw || raw.length < 24) return "";
+  return `<p class="hsyn">${esc(raw)}</p>`;
+}
+
+function infoHtml(s: H3Story, m: H3HeroMeta | undefined, opts?: { wrapTitle?: boolean; synopsis?: boolean }): string {
   const title = decode(s.title);
   let pr = "";
   if (m?.opened) {
@@ -45,9 +58,11 @@ function infoHtml(s: H3Story, m: H3HeroMeta | undefined): string {
   }
   const btn = m?.opened ? "Continue reading" : "Start reading";
   const read = m?.read_url || s.url;
+  const syn = opts?.synopsis ? synopsisHtml(s) : "";
   return (
-    `<h1 class="htl" style="${titleStyle(title)}">${esc(title)}</h1>` +
+    `<h1 class="htl" style="${titleStyle(title, Boolean(opts?.wrapTitle))}">${esc(title)}</h1>` +
     (s.author ? `<div class="hau">${esc(decode(s.author))}</div>` : "") +
+    syn +
     pr +
     `<div class="acts"><a class="btn pri" href="${esc(read)}">${ICON.book}${btn}</a><a class="btn" href="${esc(s.url)}">View story page</a></div>`
   );
@@ -64,8 +79,10 @@ function streakHtml(r?: ReadingRitualDTO): string {
   return `<div class="strk" aria-label="Reading streak: ${n} ${n === 1 ? "night" : "nights"}"><span class="lab">Reading streak</span><div class="erow" aria-hidden="true">${ems}</div><span class="n"><b>${n}</b>${n === 1 ? "night" : "nights"}</span></div>`;
 }
 
-export function HeroH3({ stories, meta, ritual }: Props) {
+export function HeroH3({ stories, meta, ritual, widthMode = "" }: Props) {
   const ref = useRef<HTMLElement | null>(null);
+  const wrapTitle = widthMode === "w2";
+  const synopsis = widthMode === "w1" || widthMode === "w4" || widthMode === "w5";
 
   const model = useMemo(() => {
     const order = stories.map((s) => String(s.id));
@@ -78,7 +95,7 @@ export function HeroH3({ stories, meta, ritual }: Props) {
       const h = randInt(r, 250, 290);
       const opened = Boolean(m?.opened);
       data[k] = {
-        info: infoHtml(s, m),
+        info: infoHtml(s, m, { wrapTitle, synopsis }),
         cov: `<div class="bk dcv" data-k="${k}"><div class="cov">${coverInner(s, 206)}</div>${opened ? '<span class="drib"></span>' : ""}</div>`,
         sp: `<div class="sw" data-k="${k}" role="button" tabindex="0" aria-label="${esc(decode(s.title))}">${spineHtml(s, w, h, opened)}</div>`,
         img: isRealCover(s.cover) ? s.cover : "",
@@ -86,7 +103,7 @@ export function HeroH3({ stories, meta, ritual }: Props) {
       };
     }
     return { order, data };
-  }, [stories, meta]);
+  }, [stories, meta, wrapTitle, synopsis]);
 
   const initial = useMemo(() => {
     const { order, data } = model;

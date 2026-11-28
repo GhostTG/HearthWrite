@@ -295,27 +295,54 @@ function GenreStacks() {
   );
 }
 
-/* ---------------- Quick reads ---------------- */
+/* ---------------- Quick reads / face-out fillers ---------------- */
 
-function QuickReads({
+/** Dedupe and pad a face-out list so the plank fills edge-to-edge with real covers. */
+function padCards(primary: CardDTO[], pools: CardDTO[][], min: number): CardDTO[] {
+  const out: CardDTO[] = [];
+  const seen = new Set<number>();
+  const push = (s?: CardDTO | null) => {
+    if (!s?.id || seen.has(s.id)) return;
+    seen.add(s.id);
+    out.push(s);
+  };
+  primary.forEach(push);
+  for (const pool of pools) {
+    for (const s of pool) {
+      if (out.length >= min) return out;
+      push(s);
+    }
+  }
+  return out;
+}
+
+function FaceOutShelf({
+  title,
+  label,
   items,
   cw = COVER_W,
   vars = SHELF_VARS as ShelfStyle,
   first = false,
+  seeAllHref,
+  seeAllLabel = "See all",
 }: {
+  title: string;
+  label?: string;
   items: CardDTO[];
   cw?: number;
   vars?: ShelfStyle;
   first?: boolean;
+  seeAllHref?: string;
+  seeAllLabel?: string;
 }) {
   if (!items.length) return null;
   return (
-    <section className={`sec${first ? " first" : ""}`} aria-label="Quick reads">
-      <Sh title="Quick reads">
-        <Lnk href={exploreUrl()} />
+    <section className={`sec${first ? " first" : ""}`} aria-label={title}>
+      <Sh title={title}>
+        <Lnk href={seeAllHref || exploreUrl()} label={seeAllLabel} />
       </Sh>
       <div className="shelf" style={vars}>
-        <ShelfRail label="Quick reads">
+        <ShelfRail label={label || title}>
           <div className="rail-track">
             <div className="books">
               {items.map((s) => (
@@ -328,6 +355,64 @@ function QuickReads({
         </ShelfRail>
       </div>
     </section>
+  );
+}
+
+function QuickReads({
+  items,
+  cw = COVER_W,
+  vars = SHELF_VARS as ShelfStyle,
+  first = false,
+}: {
+  items: CardDTO[];
+  cw?: number;
+  vars?: ShelfStyle;
+  first?: boolean;
+}) {
+  return <FaceOutShelf title="Quick reads" items={items} cw={cw} vars={vars} first={first} />;
+}
+
+/** Genre tops as face-out covers on the shared plank (no floating stacks). */
+function GenreFaceOut({
+  cw = COVER_W,
+  vars = SHELF_VARS as ShelfStyle,
+  first = false,
+  min = 6,
+  pools = [] as CardDTO[],
+}: {
+  cw?: number;
+  vars?: ShelfStyle;
+  first?: boolean;
+  min?: number;
+  pools?: CardDTO[];
+}) {
+  const { h3 } = useH3();
+  const tops = h3.genres.items
+    .filter((g) => g.stories > 0 && g.top)
+    .map((g) => {
+      const s = h3.stories[String(g.top)];
+      return s ? cardFromStory(s) : null;
+    })
+    .filter(Boolean) as CardDTO[];
+  const flats = h3.genres.items.flatMap((g) =>
+    g.flats.map((id) => {
+      const s = h3.stories[String(id)];
+      return s ? cardFromStory(s) : null;
+    }),
+  );
+  const items = padCards(tops, [flats.filter(Boolean) as CardDTO[], pools], min);
+  if (!items.length) return null;
+  return (
+    <FaceOutShelf
+      title="Top genres"
+      label="Top genre covers"
+      items={items}
+      cw={cw}
+      vars={vars}
+      first={first}
+      seeAllHref={h3.genres_url || exploreUrl()}
+      seeAllLabel="Explore genres"
+    />
   );
 }
 
@@ -345,7 +430,7 @@ function RailCoverGrid({
 }) {
   const list = items.filter((s) => s?.id);
   if (list.length < min) return null;
-  const shown = list.slice(0, Math.max(min, Math.min(8, list.length)));
+  const shown = list.slice(0, Math.max(min, Math.min(12, list.length)));
   return (
     <section className="sec hw-width-rail-unit" aria-label={title}>
       <Sh title={title}>
@@ -696,10 +781,17 @@ export function HomeH3({ payload }: Props) {
   const trendingItems = trending.length ? trending : cloth(payload.new_this_week);
   const latest = real(payload.latest);
   const following = real(payload.followed_updates);
-  const quick = cloth(payload.quick_reads);
+  const quickRaw = cloth(payload.quick_reads);
+  const newWeek = cloth(payload.new_this_week);
   const railCw = coverWFor(widthMode, "rail");
   const railVars = widthMode ? shelfVarsFor(widthMode, "rail") : (SHELF_VARS as ShelfStyle);
   const wallItems = [...trendingItems, ...latest.filter((s) => !trendingItems.some((t) => t.id === s.id))];
+  // Pad face-out modules so planks fill edge-to-edge (wide stage needs ~12–14; half-width ~7).
+  const fillFull = widthMode === "w2" ? 10 : widthMode === "w3" ? 10 : 14;
+  const fillHalf = widthMode === "w2" ? 6 : 8;
+  const quickFull = padCards(quickRaw, [latest, trendingItems, newWeek], fillFull);
+  const quickHalf = padCards(quickRaw, [latest, trendingItems, newWeek], fillHalf);
+  const latestPad = padCards(latest, [trendingItems, newWeek, quickRaw], fillFull);
   const shelfBoot = useMemo(
     () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
     [boot],
@@ -709,77 +801,104 @@ export function HomeH3({ payload }: Props) {
     return <div className="hw-h3" />;
   }
 
-  const defaultBody = (
+  // Zero-diff develop layout when no ?hw_width= mode is active.
+  const developBody = (
     <>
       <Trending items={trendingItems} prompt={payload.prompt} cw={railCw} vars={railVars} />
       <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} />
       <GenreStacks />
-      <QuickReads items={quick} cw={railCw} vars={railVars} />
+      <QuickReads items={quickRaw} cw={railCw} vars={railVars} />
       <AuthorCollections />
       <StoryShelf />
     </>
   );
 
-  let body = defaultBody;
-  if (widthMode === "w3") {
+  let body = developBody;
+  if (widthMode === "w1") {
     body = (
       <>
         <Trending items={trendingItems} prompt={payload.prompt} cw={railCw} vars={railVars} />
-        <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} />
+        <RecentlyUpdated latest={latestPad} following={following} cw={railCw} vars={railVars} />
         <div className="hw-width-pair">
-          <GenreStacks />
-          <QuickReads items={quick} cw={railCw} vars={railVars} first />
+          <GenreFaceOut cw={railCw} vars={railVars} first min={fillHalf} pools={[...latest, ...trendingItems]} />
+          <QuickReads items={quickHalf} cw={railCw} vars={railVars} first />
+        </div>
+        <AuthorCollections />
+        <StoryShelf />
+      </>
+    );
+  } else if (widthMode === "w2") {
+    body = (
+      <>
+        <Trending items={trendingItems} prompt={payload.prompt} cw={railCw} vars={railVars} />
+        <RecentlyUpdated latest={latestPad} following={following} cw={railCw} vars={railVars} />
+        <div className="hw-width-pair">
+          <GenreFaceOut cw={railCw} vars={railVars} first min={fillHalf} pools={[...latest, ...trendingItems]} />
+          <QuickReads items={quickHalf} cw={railCw} vars={railVars} first />
+        </div>
+        <AuthorCollections />
+        <StoryShelf />
+      </>
+    );
+  } else if (widthMode === "w3") {
+    body = (
+      <>
+        <Trending items={trendingItems} prompt={payload.prompt} cw={railCw} vars={railVars} />
+        <RecentlyUpdated latest={latestPad} following={following} cw={railCw} vars={railVars} />
+        <div className="hw-width-pair">
+          <GenreFaceOut cw={railCw} vars={railVars} first min={fillHalf} pools={[...latest, ...trendingItems]} />
+          <QuickReads items={quickHalf} cw={railCw} vars={railVars} first />
         </div>
         <AuthorCollections />
         <StoryShelf />
       </>
     );
   } else if (widthMode === "w4") {
-    // Main rails stay dense; rail uses prompt + cover grids from modules with enough rows.
+    // Main rails match rail height; tall modules (Author / Story shelf) sit full-width below.
     body = (
       <>
         <div className="hw-width-main">
           <Trending items={trendingItems} cw={railCw} vars={railVars} />
-          <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} />
-          <AuthorCollections />
-          <StoryShelf />
+          <RecentlyUpdated latest={latestPad} following={following} cw={railCw} vars={railVars} />
         </div>
         <aside className="hw-width-rail" aria-label="Sidebar">
           <PromptCard prompt={payload.prompt} />
-          <RailCoverGrid
-            title={quick.length >= 4 ? "Quick reads" : "Recently updated"}
-            items={quick.length >= 4 ? quick : latest}
-            cw={152}
-            min={4}
-          />
-          <GenreStacks />
+          <RailCoverGrid title="Quick reads" items={quickFull} cw={148} min={6} />
+          <RailCoverGrid title="Recently updated" items={latestPad} cw={148} min={6} />
+          <GenreFaceOut cw={112} vars={railVars} min={6} pools={[...latest, ...trendingItems]} />
         </aside>
+        <div className="hw-width-below">
+          <AuthorCollections />
+          <StoryShelf />
+        </div>
       </>
     );
   } else if (widthMode === "w5") {
     body = (
       <>
         <MixedWall items={wallItems.slice(0, 16)} prompt={payload.prompt} />
-        <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} />
+        <RecentlyUpdated latest={latestPad} following={following} cw={railCw} vars={railVars} />
         <div className="hw-width-pair">
-          <QuickReads items={quick} cw={railCw} vars={railVars} first />
-          <GenreStacks />
+          <QuickReads items={quickHalf} cw={railCw} vars={railVars} first />
+          <GenreFaceOut cw={railCw} vars={railVars} first min={fillHalf} pools={[...latest, ...trendingItems]} />
         </div>
         <AuthorCollections />
         <StoryShelf />
       </>
     );
   } else if (widthMode === "w6") {
-    // Equal split of two dense face-out shelves — never a one-row module.
+    // Balanced columns: left Recent+Quick, right Trending+Genres — both end together.
     body = (
       <>
         <div className="hw-width-split">
-          <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} first />
-          <Trending items={trendingItems} prompt={payload.prompt} cw={railCw} vars={railVars} first />
-        </div>
-        <div className="hw-width-pair">
-          <QuickReads items={quick} cw={railCw} vars={railVars} first />
-          <GenreStacks />
+          <div className="hw-width-col">
+            <RecentlyUpdated latest={latestPad} following={following} cw={railCw} vars={railVars} first />
+            <QuickReads items={quickHalf} cw={railCw} vars={railVars} />
+          </div>
+          <div className="hw-width-col">
+            <Trending items={trendingItems} prompt={payload.prompt} cw={railCw} vars={railVars} first />
+            <GenreFaceOut cw={railCw} vars={railVars} min={fillHalf} pools={[...latest, ...trendingItems]} />
+          </div>
         </div>
         <AuthorCollections />
         <StoryShelf />
@@ -800,7 +919,7 @@ export function HomeH3({ payload }: Props) {
       <div className="hw-h3" data-hw-homepage="react-h3" data-hw-width-mode={widthMode || undefined}>
         <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
         <div className="page">
-          <HeroH3 stories={heroStories} meta={h3.hero_meta} ritual={payload.reading_ritual} />
+          <HeroH3 stories={heroStories} meta={h3.hero_meta} ritual={payload.reading_ritual} widthMode={widthMode} />
           <div className={wrapClass}>{body}</div>
           <Footer />
         </div>
