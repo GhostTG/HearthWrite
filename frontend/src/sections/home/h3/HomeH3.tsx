@@ -746,7 +746,12 @@ export function HomeH3({ payload }: Props) {
         </div>
         <aside className="hw-width-rail" aria-label="Sidebar">
           <PromptCard prompt={payload.prompt} />
-          <RailCoverGrid title="Quick reads" items={quick} cw={152} min={6} />
+          <RailCoverGrid
+            title={quick.length >= 4 ? "Quick reads" : "Recently updated"}
+            items={quick.length >= 4 ? quick : latest}
+            cw={152}
+            min={4}
+          />
           <GenreStacks />
         </aside>
       </>

@@ -115,7 +115,7 @@ html[data-hw-width="w1"] .hw-h3 .info {
 html[data-hw-width="w2"] {
   --hw-layout-cap: 1840px;
   --hw-layout-edge: 36px;
-  --hw-width-sec-gap: 14px;
+  --hw-width-sec-gap: 8px;
 }
 html[data-hw-width="w2"] .hw-h3 .hstage {
   left: var(--hw-layout-edge, 36px);
@@ -126,6 +126,7 @@ html[data-hw-width="w2"] .hw-h3 .hstage {
 html[data-hw-width="w2"] .hw-h3 .hero.hx {
   /* Sized to the scaled 252px cover — avoid empty band under the plank */
   height: 478px;
+  margin-bottom: 0;
 }
 html[data-hw-width="w2"] .hw-h3 .hrow {
   padding: 0 28px;
@@ -174,7 +175,7 @@ html[data-hw-width="w2"] .hw-h3 .page > .W {
   margin-top: 0;
 }
 html[data-hw-width="w2"] .hw-h3 .sec.first {
-  margin-top: 4px;
+  margin-top: 0;
 }
 
 /* ---------- W3 EFFICIENT: same-ish width, denser ---------- */
@@ -219,7 +220,7 @@ html[data-hw-width="w3"] .hw-h3 .sec.first {
 html[data-hw-width="w4"] {
   --hw-layout-cap: 1840px;
   --hw-layout-edge: 36px;
-  --hw-width-sec-gap: 28px;
+  --hw-width-sec-gap: 18px;
   --hw-width-rail-w: 380px;
 }
 html[data-hw-width="w4"] .hw-h3 .hstage {
@@ -304,7 +305,7 @@ html[data-hw-width="w4"] .hw-h3 .hw-width-rail .gs .gstk .bk {
 html[data-hw-width="w5"] {
   --hw-layout-cap: 1840px;
   --hw-layout-edge: 36px;
-  --hw-width-sec-gap: 18px;
+  --hw-width-sec-gap: 10px;
 }
 html[data-hw-width="w5"] .hw-h3 .hstage {
   left: var(--hw-layout-edge, 36px);
@@ -378,6 +379,13 @@ html[data-hw-width="w6"] .hw-h3 .hw-width-split > .sec {
 }
 html[data-hw-width="w6"] .hw-h3 .sec.first {
   margin-top: 6px;
+}
+
+/* Split/asymm need room — stack before columns go sparse */
+@media (max-width: 1500px) {
+  html[data-hw-width="w6"] .hw-h3 .hw-width-split {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 1180px) {
