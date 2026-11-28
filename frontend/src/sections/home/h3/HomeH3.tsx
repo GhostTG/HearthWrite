@@ -422,15 +422,17 @@ function RailCoverGrid({
   items,
   cw = 148,
   min = 6,
+  max = 12,
 }: {
   title: string;
   items: CardDTO[];
   cw?: number;
   min?: number;
+  max?: number;
 }) {
   const list = items.filter((s) => s?.id);
   if (list.length < min) return null;
-  const shown = list.slice(0, Math.max(min, Math.min(12, list.length)));
+  const shown = list.slice(0, Math.max(min, Math.min(max, list.length)));
   return (
     <section className="sec hw-width-rail-unit" aria-label={title}>
       <Sh title={title}>
@@ -787,11 +789,25 @@ export function HomeH3({ payload }: Props) {
   const railVars = widthMode ? shelfVarsFor(widthMode, "rail") : (SHELF_VARS as ShelfStyle);
   const wallItems = [...trendingItems, ...latest.filter((s) => !trendingItems.some((t) => t.id === s.id))];
   // Pad face-out modules so planks fill edge-to-edge (wide stage needs ~12–14; half-width ~7).
-  const fillFull = widthMode === "w2" ? 10 : widthMode === "w3" ? 10 : 14;
-  const fillHalf = widthMode === "w2" ? 6 : 8;
+  const fillFull = widthMode === "w2" ? 12 : widthMode === "w3" ? 12 : 16;
+  const fillHalf = widthMode === "w2" ? 8 : 10;
   const quickFull = padCards(quickRaw, [latest, trendingItems, newWeek], fillFull);
   const quickHalf = padCards(quickRaw, [latest, trendingItems, newWeek], fillHalf);
   const latestPad = padCards(latest, [trendingItems, newWeek, quickRaw], fillFull);
+  const genreTops = h3.genres.items
+    .filter((g) => g.top)
+    .map((g) => {
+      const s = h3.stories[String(g.top)];
+      return s ? cardFromStory(s) : null;
+    })
+    .filter(Boolean) as CardDTO[];
+  const genreFlats = h3.genres.items.flatMap((g) =>
+    g.flats.map((id) => {
+      const s = h3.stories[String(id)];
+      return s ? cardFromStory(s) : null;
+    }),
+  );
+  const genrePad = padCards(genreTops, [genreFlats.filter(Boolean) as CardDTO[], latest, trendingItems], fillFull);
   const shelfBoot = useMemo(
     () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
     [boot],
@@ -854,18 +870,21 @@ export function HomeH3({ payload }: Props) {
       </>
     );
   } else if (widthMode === "w4") {
-    // Main rails match rail height; tall modules (Author / Story shelf) sit full-width below.
+    // Main height tracks rail: pair fills main; rail stays compact (prompt + one grid).
     body = (
       <>
         <div className="hw-width-main">
           <Trending items={trendingItems} cw={railCw} vars={railVars} />
           <RecentlyUpdated latest={latestPad} following={following} cw={railCw} vars={railVars} />
+          <div className="hw-width-pair">
+            <QuickReads items={quickHalf} cw={railCw} vars={railVars} first />
+            <GenreFaceOut cw={railCw} vars={railVars} first min={fillHalf} pools={[...latest, ...trendingItems]} />
+          </div>
         </div>
         <aside className="hw-width-rail" aria-label="Sidebar">
           <PromptCard prompt={payload.prompt} />
-          <RailCoverGrid title="Quick reads" items={quickFull} cw={148} min={6} />
-          <RailCoverGrid title="Recently updated" items={latestPad} cw={148} min={6} />
-          <GenreFaceOut cw={112} vars={railVars} min={6} pools={[...latest, ...trendingItems]} />
+          <RailCoverGrid title="Quick reads" items={quickFull} cw={140} min={6} max={6} />
+          <RailCoverGrid title="Top genres" items={genrePad} cw={140} min={6} max={6} />
         </aside>
         <div className="hw-width-below">
           <AuthorCollections />

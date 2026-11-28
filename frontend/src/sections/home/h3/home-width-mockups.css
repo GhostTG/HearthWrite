@@ -119,21 +119,33 @@ html[data-hw-width="w1"] .hw-h3 .hrow .disp {
   flex: 0 0 236px;
   width: 236px;
 }
+html[data-hw-width="w1"] .hw-h3 .hrow {
+  gap: 28px;
+}
 html[data-hw-width="w1"] .hw-h3 .info {
   flex: 1 1 auto;
-  max-width: 560px;
+  max-width: 520px;
   min-width: 0;
-  margin-left: 36px;
-  margin-right: 20px;
+  margin-left: 28px;
+  margin-right: 0;
 }
 html[data-hw-width="w1"] .hw-h3 .hero.hx .hsyn {
   display: -webkit-box;
+  -webkit-line-clamp: 4;
+  max-width: 36em;
 }
 html[data-hw-width="w1"] .hw-h3 .dsp {
-  flex: 0 1 auto;
-  margin-left: auto;
-  transform: scale(1.06);
-  transform-origin: bottom right;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 0;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-end;
+}
+html[data-hw-width="w1"] .hw-h3 .dsp .srow {
+  transform: scale(1.12);
+  transform-origin: bottom left;
+  gap: 3px;
 }
 
 /* ---------- W2 CLOSER: scale the whole page, no dead band ---------- */
@@ -300,12 +312,15 @@ html[data-hw-width="w4"] .hw-h3 .hw-width-rail .prompt {
 html[data-hw-width="w4"] .hw-h3 .hw-width-rail .sec {
   margin-top: 0;
 }
+html[data-hw-width="w4"] .hw-h3 .hrow {
+  gap: 24px;
+}
 html[data-hw-width="w4"] .hw-h3 .hrow .info {
   order: -1;
   margin-left: 0;
-  margin-right: 24px;
+  margin-right: 0;
   flex: 1 1 auto;
-  max-width: 520px;
+  max-width: 480px;
   min-width: 0;
 }
 html[data-hw-width="w4"] .hw-h3 .hrow .disp {
@@ -314,12 +329,29 @@ html[data-hw-width="w4"] .hw-h3 .hrow .disp {
 }
 html[data-hw-width="w4"] .hw-h3 .hero.hx .hsyn {
   display: -webkit-box;
+  -webkit-line-clamp: 4;
 }
 html[data-hw-width="w4"] .hw-h3 .dsp {
-  flex: 0 1 auto;
-  margin-left: auto;
-  transform: scale(1.05);
-  transform-origin: bottom right;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 0;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-end;
+}
+html[data-hw-width="w4"] .hw-h3 .dsp .srow {
+  transform: scale(1.1);
+  transform-origin: bottom left;
+}
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail .prompt {
+  max-height: none;
+  overflow: visible;
+}
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail .prompt p {
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  display: block;
 }
 /* Rail grid of real covers — fills the column, no half-empty plank */
 html[data-hw-width="w4"] .hw-h3 .hw-width-rail-grid {
@@ -362,25 +394,35 @@ html[data-hw-width="w5"] .hw-h3 .hstage {
 html[data-hw-width="w5"] .hw-h3 .hero.hx {
   height: 450px;
 }
+html[data-hw-width="w5"] .hw-h3 .hrow {
+  gap: 24px;
+}
 html[data-hw-width="w5"] .hw-h3 .hrow .disp {
   flex: 0 0 232px;
   width: 232px;
 }
 html[data-hw-width="w5"] .hw-h3 .info {
   flex: 1 1 auto;
-  max-width: 540px;
+  max-width: 500px;
   min-width: 0;
-  margin-left: 32px;
-  margin-right: 18px;
+  margin-left: 28px;
+  margin-right: 0;
 }
 html[data-hw-width="w5"] .hw-h3 .hero.hx .hsyn {
   display: -webkit-box;
+  -webkit-line-clamp: 4;
 }
 html[data-hw-width="w5"] .hw-h3 .dsp {
-  flex: 0 1 auto;
-  margin-left: auto;
-  transform: scale(1.05);
-  transform-origin: bottom right;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 0;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-end;
+}
+html[data-hw-width="w5"] .hw-h3 .dsp .srow {
+  transform: scale(1.1);
+  transform-origin: bottom left;
 }
 html[data-hw-width="w5"] .hw-h3 .sec.first {
   margin-top: 4px;
