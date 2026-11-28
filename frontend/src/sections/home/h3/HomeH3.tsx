@@ -10,7 +10,7 @@ import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
 import type { CardDTO } from "../../../types/card";
 import type { ExploreItem } from "../../../types/explore";
-import type { HomePayload, MostBoostedItemDTO, PromptDTO } from "../../../types/home";
+import type { HomePayload, PromptDTO } from "../../../types/home";
 import { ExploreRoomModal } from "../../explore/room/ExploreRoomModal";
 import "../../explore/room/explore-room.css";
 import { HeroH3 } from "./HeroH3";
@@ -18,7 +18,6 @@ import {
   cardFromStory,
   countLine,
   decode,
-  FLATC,
   hashStr,
   heat,
   randInt,
@@ -29,7 +28,7 @@ import {
   type H3Payload,
   type H3Story,
 } from "./h3data";
-import { coverWFor, parseWidthMode, shelfVarsFor, type WidthMode } from "./widthLayout";
+import { coverWFor, mixedTier, parseWidthMode, shelfVarsFor, WIDTH_COVER, type WidthMode } from "./widthLayout";
 
 import { currentTheme } from "../../../shared/h3/reader-theme";
 import { SiteFooterH3 } from "../../../shared/h3/footer";
@@ -332,43 +331,110 @@ function QuickReads({
   );
 }
 
-/** H3 flat ranked list — real most_boosted rows only (no invented stats). */
-function BoostedFlats({ items, first = false }: { items: MostBoostedItemDTO[]; first?: boolean }) {
-  const rows = items.filter((it) => it?.story?.id && (Number(it.embers) || 0) > 0);
-  if (!rows.length) return null;
-  const max = Math.max(...rows.map((r) => Number(r.embers) || 0), 1);
+/** Dense 2-col cover grid for the asymmetric rail — only when there are enough real stories. */
+function RailCoverGrid({
+  title,
+  items,
+  cw = 148,
+  min = 6,
+}: {
+  title: string;
+  items: CardDTO[];
+  cw?: number;
+  min?: number;
+}) {
+  const list = items.filter((s) => s?.id);
+  if (list.length < min) return null;
+  const shown = list.slice(0, Math.max(min, Math.min(8, list.length)));
   return (
-    <section className={`sec hw-width-boost${first ? " first" : ""}`} aria-label="Most boosted">
-      <Sh title="Most boosted">
+    <section className="sec hw-width-rail-unit" aria-label={title}>
+      <Sh title={title}>
         <Lnk href={exploreUrl()} />
       </Sh>
-      <div className="mb">
-        {rows.slice(0, 8).map((row, i) => {
-          const embers = Math.max(0, Math.round(Number(row.embers) || 0));
-          const pct = Math.max(28, Math.round((embers / max) * 100));
-          const [bg, fg] = FLATC[i % FLATC.length];
-          return (
-            <div className="mbr" key={row.story.id}>
-              <span className={`mbn${i === 0 ? " top" : ""}`}>{i + 1}</span>
-              <a
-                className={`flat${i === 0 ? " top" : ""}`}
-                href={row.story.url}
-                style={{
-                  background: bg,
-                  color: fg,
-                  width: `${pct}%`,
-                  maxWidth: "100%",
-                }}
-                title={decode(row.story.title)}
-              >
-                <span className="t">{decode(row.story.title)}</span>
-              </a>
-              <span className={`mbv${i === 0 ? " top" : ""}`}>
-                <b>{embers.toLocaleString("en-US")}</b>
-              </span>
+      <div className="hw-width-rail-grid" style={{ ["--cw" as string]: `${cw}px` }}>
+        {shown.map((s) => (
+          <div key={s.id} className="hw-width-rail-cell">
+            <Book card={s} w={cw} />
+            <div className="cap">
+              <div className="t">
+                <a href={s.url} title={decode(s.title)}>
+                  {decode(s.title)}
+                </a>
+              </div>
+              {s.author ? <div className="a">{decode(s.author)}</div> : null}
             </div>
-          );
-        })}
+          </div>
+        ))}
+      </div>
+      <Plank l={0.7} lx="40%" />
+    </section>
+  );
+}
+
+/** Mixed-tier face-out wall on one plank (large + medium only — third tier stays on genre stacks). */
+function MixedWall({
+  items,
+  prompt,
+  first = true,
+}: {
+  items: CardDTO[];
+  prompt?: PromptDTO;
+  first?: boolean;
+}) {
+  const hasPrompt = Boolean(prompt && (prompt.title || "").trim());
+  const list = items.filter((s) => s?.id);
+  if (!list.length && !hasPrompt) return null;
+  const tiers = mixedTier(list.length);
+  const vars = {
+    ["--cw"]: `${WIDTH_COVER.w5}px`,
+    ["--sg"]: "18px",
+    ["--sg-min"]: "16px",
+    ["--pin"]: "16px",
+  } as ShelfStyle;
+  return (
+    <section className={`sec${first ? " first" : ""} hw-width-mixed`} aria-label="On the wall">
+      <div className="sh">
+        <h2 className="st">On the wall</h2>
+        <Lnk href={exploreUrl()} />
+      </div>
+      <div className={`shelf hw-width-mixed${hasPrompt ? " shelf--prompt" : ""}`} style={vars}>
+        <ShelfRail
+          label="Mixed shelf wall"
+          aside={
+            hasPrompt ? (
+              <div className="prompt-stack">
+                <PromptCard prompt={prompt} />
+                <Plank l={1} lx="70%" />
+              </div>
+            ) : null
+          }
+        >
+          <div className="rail-track">
+            <div className="books">
+              {list.map((s, i) => {
+                const large = tiers[i] === "large";
+                const w = large ? WIDTH_COVER.w5Large : WIDTH_COVER.w5;
+                return <Book key={s.id} card={s} w={w} cls={large ? "bk--lg" : "bk--md"} />;
+              })}
+            </div>
+            <Plank l={1} lx="28%" />
+            <div className="caps">
+              {list.map((s, i) => {
+                const large = tiers[i] === "large";
+                return (
+                  <div className={`cap${large ? " cap--lg" : " cap--md"}`} key={s.id}>
+                    <div className="t">
+                      <a href={s.url} title={decode(s.title)}>
+                        {decode(s.title)}
+                      </a>
+                    </div>
+                    {s.author ? <div className="a">{decode(s.author)}</div> : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </ShelfRail>
       </div>
     </section>
   );
@@ -631,11 +697,9 @@ export function HomeH3({ payload }: Props) {
   const latest = real(payload.latest);
   const following = real(payload.followed_updates);
   const quick = cloth(payload.quick_reads);
-  const boosted = (payload.most_boosted || []).filter((r) => r?.story?.id);
   const railCw = coverWFor(widthMode, "rail");
-  const largeCw = coverWFor(widthMode, "large");
   const railVars = widthMode ? shelfVarsFor(widthMode, "rail") : (SHELF_VARS as ShelfStyle);
-  const largeVars = widthMode ? shelfVarsFor(widthMode, "large") : railVars;
+  const wallItems = [...trendingItems, ...latest.filter((s) => !trendingItems.some((t) => t.id === s.id))];
   const shelfBoot = useMemo(
     () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
     [boot],
@@ -658,8 +722,6 @@ export function HomeH3({ payload }: Props) {
 
   let body = defaultBody;
   if (widthMode === "w3") {
-    // Full-width face-out rails stay full (half-width planks read as half-empty).
-    // Density comes from a shorter hero, tighter section gaps, and pairing genres + quick.
     body = (
       <>
         <Trending items={trendingItems} prompt={payload.prompt} cw={railCw} vars={railVars} />
@@ -673,18 +735,18 @@ export function HomeH3({ payload }: Props) {
       </>
     );
   } else if (widthMode === "w4") {
+    // Main rails stay dense; rail uses prompt + cover grids from modules with enough rows.
     body = (
       <>
         <div className="hw-width-main">
           <Trending items={trendingItems} cw={railCw} vars={railVars} />
           <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} />
-          <QuickReads items={quick} cw={railCw} vars={railVars} />
           <AuthorCollections />
           <StoryShelf />
         </div>
         <aside className="hw-width-rail" aria-label="Sidebar">
           <PromptCard prompt={payload.prompt} />
-          <BoostedFlats items={boosted} first />
+          <RailCoverGrid title="Quick reads" items={quick} cw={152} min={6} />
           <GenreStacks />
         </aside>
       </>
@@ -692,30 +754,24 @@ export function HomeH3({ payload }: Props) {
   } else if (widthMode === "w5") {
     body = (
       <>
-        <Trending
-          items={trendingItems.slice(0, 8)}
-          prompt={payload.prompt}
-          cw={largeCw}
-          vars={largeVars}
-          className="hw-width-feature"
-        />
-        <div className="hw-width-wall">
-          <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} first />
+        <MixedWall items={wallItems.slice(0, 16)} prompt={payload.prompt} />
+        <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} />
+        <div className="hw-width-pair">
           <QuickReads items={quick} cw={railCw} vars={railVars} first />
+          <GenreStacks />
         </div>
-        <GenreStacks />
         <AuthorCollections />
         <StoryShelf />
       </>
     );
   } else if (widthMode === "w6") {
+    // Equal split of two dense face-out shelves — never a one-row module.
     body = (
       <>
         <div className="hw-width-split">
-          <BoostedFlats items={boosted} first />
-          <Trending items={trendingItems} cw={railCw} vars={railVars} first />
+          <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} first />
+          <Trending items={trendingItems} prompt={payload.prompt} cw={railCw} vars={railVars} first />
         </div>
-        <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} />
         <div className="hw-width-pair">
           <QuickReads items={quick} cw={railCw} vars={railVars} first />
           <GenreStacks />

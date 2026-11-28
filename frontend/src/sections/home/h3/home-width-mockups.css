@@ -4,51 +4,20 @@
  * Tokens only — no hex in this file.
  */
 
-/* ---------- shared width tokens ---------- */
+/* ---------- shared ---------- */
 html[data-hw-width] {
-  --hw-width-sec-gap: 48px;
-  --hw-width-pair-gap: 36px;
-  --hw-width-rail-w: 320px;
-}
-
-html[data-hw-width="w1"] {
-  --hw-layout-cap: 1840px;
-  --hw-layout-edge: 36px;
-  --hw-width-sec-gap: 44px;
-}
-
-html[data-hw-width="w2"] {
-  --hw-layout-cap: 1440px;
-  --hw-layout-edge: 56px;
-  --hw-width-sec-gap: 40px;
-}
-
-html[data-hw-width="w3"],
-html[data-hw-width="w4"],
-html[data-hw-width="w5"],
-html[data-hw-width="w6"] {
-  --hw-layout-cap: 1440px;
-  --hw-layout-edge: 48px;
   --hw-width-sec-gap: 36px;
-}
-
-html[data-hw-width="w1"] .hw-h3 .hero.hx,
-html[data-hw-width="w3"] .hw-h3 .hero.hx,
-html[data-hw-width="w4"] .hw-h3 .hero.hx,
-html[data-hw-width="w5"] .hw-h3 .hero.hx,
-html[data-hw-width="w6"] .hw-h3 .hero.hx {
-  max-width: var(--hw-layout-cap, 1440px);
+  --hw-width-pair-gap: 32px;
+  --hw-width-rail-w: 360px;
 }
 
 html[data-hw-width] .hw-h3 .sec {
   margin-top: var(--hw-width-sec-gap);
 }
-
 html[data-hw-width] .hw-h3 .sec.first {
   margin-top: 0;
 }
 
-/* Card titles: one line + ellipsis (all mockups) */
 html[data-hw-width] .hw-h3 .cap .t,
 html[data-hw-width] .hw-h3 .cap .t a {
   white-space: nowrap;
@@ -57,7 +26,6 @@ html[data-hw-width] .hw-h3 .cap .t a {
   display: block;
 }
 
-/* Neutral titles — never accent */
 html[data-hw-width] .hw-h3 .st,
 html[data-hw-width] .hw-h3 .sh > .st,
 html[data-hw-width] .hw-h3 .htl,
@@ -67,63 +35,37 @@ html[data-hw-width] .hw-h3 .cap .t a {
   -webkit-text-fill-color: var(--h3-text);
 }
 
-/* ---------- W1 WIDE: fuller plank, more covers ---------- */
-html[data-hw-width="w1"] .hw-h3 .hstage {
-  left: var(--hw-layout-edge, 40px);
-  right: var(--hw-layout-edge, 40px);
+/* Prompt card: never clip body copy — grow to content / shelf */
+html[data-hw-width] .hw-h3 .shelf--prompt {
+  --prompt-aside: 220px;
 }
-
-html[data-hw-width="w1"] .hw-h3 .hero.hx {
-  height: 430px;
-}
-
-html[data-hw-width="w1"] .hw-h3 .hrow .disp {
-  flex: 0 0 190px;
-  width: 190px;
-}
-
-html[data-hw-width="w1"] .hw-h3 .info {
-  flex: 0 0 400px;
-  margin-left: 36px;
-}
-
-/* ---------- W2 CLOSER: scale up, fill the viewport ---------- */
-html[data-hw-width="w2"] .hw-h3 .hero.hx {
-  height: 520px;
-}
-
-html[data-hw-width="w2"] .hw-h3 .hrow .disp {
-  flex: 0 0 236px;
-  width: 236px;
-}
-
-html[data-hw-width="w2"] .hw-h3 .info {
-  flex: 0 0 460px;
-  margin-left: 40px;
-}
-
-html[data-hw-width="w2"] .hw-h3 .hero.hx .info .htl {
-  font-size: 58px;
-  line-height: 0.94;
-}
-
-html[data-hw-width="w2"] .hw-h3 .st {
-  font-size: 30px;
-}
-
-html[data-hw-width="w2"] .hw-h3 .cap .t {
-  font-size: 16px;
-}
-
-html[data-hw-width="w2"] .hw-h3 .sh {
-  margin-bottom: 14px;
-}
-
-/* ---------- W3 EFFICIENT: paired shelves, less dead air ---------- */
-html[data-hw-width="w3"] .hw-h3 .W.hw-width-eff {
+html[data-hw-width] .hw-h3 .prompt-stack .prompt {
+  width: 100%;
+  height: auto;
+  min-height: calc(var(--cw, 144px) * 1.5);
+  max-height: none;
+  overflow: visible;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  padding: 12px 14px 14px;
+  box-sizing: border-box;
+}
+html[data-hw-width] .hw-h3 .prompt-stack .prompt p {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: visible;
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+html[data-hw-width] .hw-h3 .prompt-stack .prompt .pt {
+  font-size: 17px;
+  line-height: 1.15;
+}
+html[data-hw-width] .hw-h3 .prompt {
+  height: auto;
+  max-height: none;
+  overflow: visible;
 }
 
 html[data-hw-width] .hw-h3 .hw-width-pair {
@@ -133,202 +75,317 @@ html[data-hw-width] .hw-h3 .hw-width-pair {
   align-items: end;
   margin-top: var(--hw-width-sec-gap);
 }
-
 html[data-hw-width] .hw-h3 .hw-width-pair > .sec {
   margin-top: 0;
   min-width: 0;
 }
 
-html[data-hw-width] .hw-h3 .hw-width-pair > .sec.first {
+/* Hero plank follows layout edge on wide modes */
+html[data-hw-width="w1"] .hw-h3 .hero.hx,
+html[data-hw-width="w2"] .hw-h3 .hero.hx,
+html[data-hw-width="w4"] .hw-h3 .hero.hx,
+html[data-hw-width="w5"] .hw-h3 .hero.hx,
+html[data-hw-width="w6"] .hw-h3 .hero.hx {
+  max-width: var(--hw-layout-cap, 1840px);
+}
+
+/* ---------- W1 WIDE ---------- */
+html[data-hw-width="w1"] {
+  --hw-layout-cap: 1840px;
+  --hw-layout-edge: 36px;
+  --hw-width-sec-gap: 40px;
+}
+html[data-hw-width="w1"] .hw-h3 .hstage {
+  left: var(--hw-layout-edge, 36px);
+  right: var(--hw-layout-edge, 36px);
+}
+html[data-hw-width="w1"] .hw-h3 .hero.hx {
+  height: 430px;
+}
+html[data-hw-width="w1"] .hw-h3 .hrow .disp {
+  flex: 0 0 190px;
+  width: 190px;
+}
+html[data-hw-width="w1"] .hw-h3 .info {
+  flex: 0 0 400px;
+  margin-left: 36px;
+}
+
+/* ---------- W2 CLOSER: scale the whole page, no dead band ---------- */
+html[data-hw-width="w2"] {
+  --hw-layout-cap: 1840px;
+  --hw-layout-edge: 36px;
+  --hw-width-sec-gap: 14px;
+}
+html[data-hw-width="w2"] .hw-h3 .hstage {
+  left: var(--hw-layout-edge, 36px);
+  right: var(--hw-layout-edge, 36px);
+  top: 12px;
+}
+/* Height tracks the scaled cover — no empty band under the plank */
+html[data-hw-width="w2"] .hw-h3 .hero.hx {
+  /* Sized to the scaled 252px cover — avoid empty band under the plank */
+  height: 478px;
+}
+html[data-hw-width="w2"] .hw-h3 .hrow {
+  padding: 0 28px;
+  transform: translateY(0);
+}
+html[data-hw-width="w2"] .hw-h3 .hrow .disp {
+  flex: 0 0 252px !important;
+  width: 252px !important;
+}
+html[data-hw-width="w2"] .hw-h3 .hrow .disp .cov,
+html[data-hw-width="w2"] .hw-h3 .hrow .disp .bk,
+html[data-hw-width="w2"] .hw-h3 .hrow .disp .cimg {
+  width: 100% !important;
+}
+html[data-hw-width="w2"] .hw-h3 .info {
+  flex: 0 0 500px;
+  margin-left: 36px;
+}
+html[data-hw-width="w2"] .hw-h3 .hero.hx .info .htl,
+html[data-hw-width="w2"] .hw-h3 .info .htl,
+html[data-hw-width="w2"] .hw-h3 .htl {
+  font-size: 62px !important;
+  line-height: 0.94 !important;
+}
+html[data-hw-width="w2"] .hw-h3 .hero.hx .hau {
+  font-size: 20px !important;
+}
+html[data-hw-width="w2"] .hw-h3 .dsp {
+  transform: scale(1.18);
+  transform-origin: bottom right;
+  margin-left: 12px;
+}
+html[data-hw-width="w2"] .hw-h3 .hnav {
+  margin-top: 6px;
+}
+html[data-hw-width="w2"] .hw-h3 .st {
+  font-size: 30px;
+}
+html[data-hw-width="w2"] .hw-h3 .cap .t {
+  font-size: 16px;
+}
+html[data-hw-width="w2"] .hw-h3 .sh {
+  margin-bottom: 10px;
+}
+html[data-hw-width="w2"] .hw-h3 .page > .W {
   margin-top: 0;
 }
+html[data-hw-width="w2"] .hw-h3 .sec.first {
+  margin-top: 4px;
+}
 
+/* ---------- W3 EFFICIENT: same-ish width, denser ---------- */
 html[data-hw-width="w3"] {
-  --hw-width-sec-gap: 28px;
+  --hw-layout-cap: 1480px;
+  --hw-layout-edge: 40px;
+  --hw-width-sec-gap: 22px;
 }
-
+html[data-hw-width="w3"] .hw-h3 .W.hw-width-eff {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
 html[data-hw-width="w3"] .hw-h3 .hero.hx {
-  height: 380px;
+  max-width: var(--hw-layout-cap, 1480px);
+  height: 390px;
 }
-
+html[data-hw-width="w3"] .hw-h3 .hstage {
+  left: var(--hw-layout-edge, 40px);
+  right: var(--hw-layout-edge, 40px);
+  top: 10px;
+}
 html[data-hw-width="w3"] .hw-h3 .hrow {
-  padding: 0 20px;
+  padding: 0 18px;
 }
-
 html[data-hw-width="w3"] .hw-h3 .hrow .disp {
   flex: 0 0 180px;
   width: 180px;
 }
-
 html[data-hw-width="w3"] .hw-h3 .info {
   flex: 0 0 360px;
   margin-left: 28px;
 }
-
-html[data-hw-width="w3"] .hw-h3 .hstage {
-  left: var(--hw-layout-edge, 48px);
-  right: var(--hw-layout-edge, 48px);
-  top: 12px;
-}
-
 html[data-hw-width="w3"] .hw-h3 .sh {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+}
+html[data-hw-width="w3"] .hw-h3 .sec.first {
+  margin-top: 6px;
 }
 
-html[data-hw-width="w3"] .hw-h3 .prompt {
-  width: 160px;
-  height: 186px;
-  padding: 12px;
+/* ---------- W4 BOLD: wide + main / sticky rail of dense modules ---------- */
+html[data-hw-width="w4"] {
+  --hw-layout-cap: 1840px;
+  --hw-layout-edge: 36px;
+  --hw-width-sec-gap: 28px;
+  --hw-width-rail-w: 380px;
 }
-
-/* ---------- W4 BOLD: main column + sticky rail ---------- */
+html[data-hw-width="w4"] .hw-h3 .hstage {
+  left: var(--hw-layout-edge, 36px);
+  right: var(--hw-layout-edge, 36px);
+}
+html[data-hw-width="w4"] .hw-h3 .hero.hx {
+  height: 420px;
+}
 html[data-hw-width="w4"] .hw-h3 .W.hw-width-asymm {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--hw-width-rail-w);
-  gap: 40px;
+  gap: 36px;
   align-items: start;
 }
-
 html[data-hw-width="w4"] .hw-h3 .hw-width-main > .sec.first {
   margin-top: 0;
 }
-
 html[data-hw-width="w4"] .hw-h3 .hw-width-rail {
   position: sticky;
-  top: calc(var(--hw-global-nav-h, 68px) + 12px);
+  top: calc(var(--hw-global-nav-h, 68px) + 10px);
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding-top: 4px;
+  gap: 22px;
+  padding-top: 2px;
 }
-
 html[data-hw-width="w4"] .hw-h3 .hw-width-rail .prompt {
   width: 100%;
   height: auto;
-  min-height: 168px;
+  min-height: 0;
+  overflow: visible;
 }
-
 html[data-hw-width="w4"] .hw-h3 .hw-width-rail .sec {
   margin-top: 0;
 }
-
-html[data-hw-width="w4"] .hw-h3 .hero.hx .hrow {
-  /* Asymmetric hero: info leads, display + spines trail */
-}
-
 html[data-hw-width="w4"] .hw-h3 .hrow .info {
   order: -1;
   margin-left: 0;
-  margin-right: 36px;
+  margin-right: 32px;
   flex: 0 0 420px;
 }
-
 html[data-hw-width="w4"] .hw-h3 .hrow .disp {
   flex: 0 0 200px;
   width: 200px;
 }
-
-/* ---------- W5 BOLD: mixed-scale shelf wall ---------- */
-html[data-hw-width="w5"] .hw-h3 .sec.hw-width-feature {
-  margin-top: 0;
-}
-
-html[data-hw-width="w5"] .hw-h3 .hw-width-wall {
+/* Rail grid of real covers — fills the column, no half-empty plank */
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail-grid {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 32px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
   align-items: end;
-  margin-top: var(--hw-width-sec-gap);
 }
-
-html[data-hw-width="w5"] .hw-h3 .hw-width-wall > .sec {
-  margin-top: 0;
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail-cell {
   min-width: 0;
 }
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail-grid .bk {
+  flex: none;
+  width: 100%;
+}
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail-grid .bk .cov {
+  width: 100%;
+}
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail-grid .cap {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+}
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail-unit .plank {
+  margin-top: 2px;
+}
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail .gs .ggrow {
+  gap: 16px;
+  padding: 0 6px;
+  flex-wrap: wrap;
+}
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail .gs .gstk .bk {
+  width: 100px;
+}
 
+/* ---------- W5 BOLD: mixed-tier wall on one plank system ---------- */
+html[data-hw-width="w5"] {
+  --hw-layout-cap: 1840px;
+  --hw-layout-edge: 36px;
+  --hw-width-sec-gap: 18px;
+}
+html[data-hw-width="w5"] .hw-h3 .hstage {
+  left: var(--hw-layout-edge, 36px);
+  right: var(--hw-layout-edge, 36px);
+  top: 10px;
+}
 html[data-hw-width="w5"] .hw-h3 .hero.hx {
-  height: 440px;
+  height: 400px;
 }
-
 html[data-hw-width="w5"] .hw-h3 .hrow .disp {
-  flex: 0 0 220px;
-  width: 220px;
+  flex: 0 0 200px;
+  width: 200px;
+}
+html[data-hw-width="w5"] .hw-h3 .sec.first {
+  margin-top: 4px;
+}
+html[data-hw-width="w5"] .hw-h3 .hw-width-mixed .books {
+  align-items: flex-end;
+}
+html[data-hw-width="w5"] .hw-h3 .hw-width-mixed .bk.bk--lg {
+  flex: 0 0 168px;
+  width: 168px;
+}
+html[data-hw-width="w5"] .hw-h3 .hw-width-mixed .bk.bk--md {
+  flex: 0 0 118px;
+  width: 118px;
+}
+html[data-hw-width="w5"] .hw-h3 .hw-width-mixed .caps .cap.cap--lg {
+  flex: 0 0 168px;
+  width: 168px;
+}
+html[data-hw-width="w5"] .hw-h3 .hw-width-mixed .caps .cap.cap--md {
+  flex: 0 0 118px;
+  width: 118px;
 }
 
-/* ---------- W6 BOLD: ranked list beside display shelf ---------- */
-html[data-hw-width="w6"] .hw-h3 .hw-width-split {
-  display: grid;
-  grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.4fr);
-  gap: 40px;
-  align-items: end;
-  margin-top: 0;
+/* ---------- W6 BOLD: dual full shelves, both columns dense ---------- */
+html[data-hw-width="w6"] {
+  --hw-layout-cap: 1840px;
+  --hw-layout-edge: 36px;
+  --hw-width-sec-gap: 26px;
 }
-
-html[data-hw-width="w6"] .hw-h3 .hw-width-split > .sec {
-  margin-top: 0;
-  min-width: 0;
+html[data-hw-width="w6"] .hw-h3 .hstage {
+  left: var(--hw-layout-edge, 36px);
+  right: var(--hw-layout-edge, 36px);
 }
-
-html[data-hw-width="w6"] .hw-h3 .hrow {
-  flex-wrap: nowrap;
+html[data-hw-width="w6"] .hw-h3 .hero.hx {
+  height: 410px;
 }
-
 html[data-hw-width="w6"] .hw-h3 .hrow .info {
   order: -1;
   margin-left: 0;
   margin-right: 28px;
   flex: 1 1 auto;
-  max-width: 480px;
+  max-width: 460px;
 }
-
 html[data-hw-width="w6"] .hw-h3 .hrow .disp {
-  flex: 0 0 210px;
-  width: 210px;
+  flex: 0 0 200px;
+  width: 200px;
 }
-
-html[data-hw-width="w6"] .hw-h3 .hero.hx {
-  height: 450px;
+html[data-hw-width="w6"] .hw-h3 .hw-width-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px;
+  align-items: end;
+  margin-top: 0;
 }
-
-/* Ranked flats (kit .mb) — denser on the split pane */
-html[data-hw-width] .hw-h3 .hw-width-boost .mb {
-  gap: 10px;
+html[data-hw-width="w6"] .hw-h3 .hw-width-split > .sec {
+  margin-top: 0;
+  min-width: 0;
 }
-
-html[data-hw-width] .hw-h3 .hw-width-boost .mbr {
-  grid-template-columns: 22px minmax(0, 1fr) 56px;
-  gap: 10px;
-  min-height: 44px;
-}
-
-html[data-hw-width] .hw-h3 .hw-width-boost .flat {
-  height: 40px;
-  width: 100%;
-  max-width: 100%;
-}
-
-html[data-hw-width] .hw-h3 .hw-width-boost .mbv b {
-  font-size: 18px;
-}
-
-/* Genre stacks in a rail: keep compact */
-html[data-hw-width="w4"] .hw-h3 .hw-width-rail .gs .ggrow {
-  gap: 18px;
-  padding: 0 8px;
-}
-
-html[data-hw-width="w4"] .hw-h3 .hw-width-rail .gs .gstk .bk {
-  width: 96px;
+html[data-hw-width="w6"] .hw-h3 .sec.first {
+  margin-top: 6px;
 }
 
 @media (max-width: 1180px) {
-  html[data-hw-width="w3"] .hw-h3 .hw-width-pair,
+  html[data-hw-width] .hw-h3 .hw-width-pair,
   html[data-hw-width="w4"] .hw-h3 .W.hw-width-asymm,
-  html[data-hw-width="w5"] .hw-h3 .hw-width-wall,
   html[data-hw-width="w6"] .hw-h3 .hw-width-split {
     grid-template-columns: 1fr;
   }
-
   html[data-hw-width="w4"] .hw-h3 .hw-width-rail {
     position: static;
   }
