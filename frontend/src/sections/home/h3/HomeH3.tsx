@@ -10,7 +10,7 @@ import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
 import type { CardDTO } from "../../../types/card";
 import type { ExploreItem } from "../../../types/explore";
-import type { HomePayload, PromptDTO } from "../../../types/home";
+import type { HomePayload, MostBoostedItemDTO, PromptDTO } from "../../../types/home";
 import { ExploreRoomModal } from "../../explore/room/ExploreRoomModal";
 import "../../explore/room/explore-room.css";
 import { HeroH3 } from "./HeroH3";
@@ -18,6 +18,7 @@ import {
   cardFromStory,
   countLine,
   decode,
+  FLATC,
   hashStr,
   heat,
   randInt,
@@ -28,6 +29,7 @@ import {
   type H3Payload,
   type H3Story,
 } from "./h3data";
+import { coverWFor, parseWidthMode, shelfVarsFor, type WidthMode } from "./widthLayout";
 
 import { currentTheme } from "../../../shared/h3/reader-theme";
 import { SiteFooterH3 } from "../../../shared/h3/footer";
@@ -36,11 +38,13 @@ import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";
 import { ShelfSpine } from "../../../shared/h3/spine";
 import { Book, Caps, H3ShelfProvider, Lnk, Sh, ShelfRail, SHELF_COVER_W, SHELF_VARS } from "../../../shared/h3/shelf";
 import "./home-h3.css";
+import "./home-width-mockups.css";
 
 /** One cover size for every face-out list (Trending, Recently updated, Quick reads); spines and stacks scale from it. */
 const COVER_W = SHELF_COVER_W;
 
 type Props = { payload: HomePayload & { h3?: H3Payload } };
+type ShelfStyle = Record<string, string>;
 
 /* ---------------- shared context ---------------- */
 
@@ -108,16 +112,30 @@ function PromptCard({ prompt }: { prompt?: PromptDTO }) {
   );
 }
 
-function Trending({ items, prompt }: { items: CardDTO[]; prompt?: PromptDTO }) {
+function Trending({
+  items,
+  prompt,
+  cw = COVER_W,
+  vars = SHELF_VARS as ShelfStyle,
+  first = true,
+  className = "",
+}: {
+  items: CardDTO[];
+  prompt?: PromptDTO;
+  cw?: number;
+  vars?: ShelfStyle;
+  first?: boolean;
+  className?: string;
+}) {
   const hasPrompt = Boolean(prompt && (prompt.title || "").trim());
   if (!items.length && !hasPrompt) return null;
   return (
-    <section className="sec first" aria-label="Trending">
+    <section className={`sec${first ? " first" : ""}${className ? ` ${className}` : ""}`} aria-label="Trending">
       <div className="sh">
         <h2 className="st">Trending</h2>
         <Lnk href={exploreUrl()} />
       </div>
-      <div className={`shelf${hasPrompt ? " shelf--prompt" : ""}`} style={SHELF_VARS}>
+      <div className={`shelf${hasPrompt ? " shelf--prompt" : ""}`} style={vars}>
         <ShelfRail
           label="Trending stories"
           aside={
@@ -132,11 +150,11 @@ function Trending({ items, prompt }: { items: CardDTO[]; prompt?: PromptDTO }) {
           <div className="rail-track">
             <div className="books">
               {items.map((s) => (
-                <Book key={s.id} card={s} w={COVER_W} />
+                <Book key={s.id} card={s} w={cw} />
               ))}
             </div>
             <Plank l={1} lx="30%" />
-            <Caps items={items} />
+            <Caps items={items} cw={cw} />
           </div>
         </ShelfRail>
       </div>
@@ -146,11 +164,23 @@ function Trending({ items, prompt }: { items: CardDTO[]; prompt?: PromptDTO }) {
 
 /* ---------------- Recently updated ---------------- */
 
-function RecentlyUpdated({ latest, following }: { latest: CardDTO[]; following: CardDTO[] }) {
+function RecentlyUpdated({
+  latest,
+  following,
+  cw = COVER_W,
+  vars = SHELF_VARS as ShelfStyle,
+  first = false,
+}: {
+  latest: CardDTO[];
+  following: CardDTO[];
+  cw?: number;
+  vars?: ShelfStyle;
+  first?: boolean;
+}) {
   const [mode, setMode] = useState<"all" | "following">("all");
   const items = mode === "following" ? following : latest;
   return (
-    <section className="sec" aria-label="Recently updated">
+    <section className={`sec${first ? " first" : ""}`} aria-label="Recently updated">
       <div className="sh">
         <h2 className="st">Recently updated</h2>
         <div className="shc">
@@ -165,16 +195,16 @@ function RecentlyUpdated({ latest, following }: { latest: CardDTO[]; following: 
         </div>
       </div>
       {items.length ? (
-        <div className="shelf" style={SHELF_VARS}>
+        <div className="shelf" style={vars}>
           <ShelfRail label="Recently updated stories">
             <div className="rail-track">
               <div className="books">
                 {items.map((s) => (
-                  <Book key={s.id} card={s} w={COVER_W} />
+                  <Book key={s.id} card={s} w={cw} />
                 ))}
               </div>
               <Plank l={0.85} lx="35%" />
-              <Caps items={items} />
+              <Caps items={items} cw={cw} />
             </div>
           </ShelfRail>
         </div>
@@ -268,25 +298,77 @@ function GenreStacks() {
 
 /* ---------------- Quick reads ---------------- */
 
-function QuickReads({ items }: { items: CardDTO[] }) {
+function QuickReads({
+  items,
+  cw = COVER_W,
+  vars = SHELF_VARS as ShelfStyle,
+  first = false,
+}: {
+  items: CardDTO[];
+  cw?: number;
+  vars?: ShelfStyle;
+  first?: boolean;
+}) {
   if (!items.length) return null;
   return (
-    <section className="sec" aria-label="Quick reads">
+    <section className={`sec${first ? " first" : ""}`} aria-label="Quick reads">
       <Sh title="Quick reads">
         <Lnk href={exploreUrl()} />
       </Sh>
-      <div className="shelf" style={SHELF_VARS}>
+      <div className="shelf" style={vars}>
         <ShelfRail label="Quick reads">
           <div className="rail-track">
             <div className="books">
               {items.map((s) => (
-                <Book key={s.id} card={s} w={COVER_W} />
+                <Book key={s.id} card={s} w={cw} />
               ))}
             </div>
             <Plank l={0.6} lx="30%" />
-            <Caps items={items} />
+            <Caps items={items} cw={cw} />
           </div>
         </ShelfRail>
+      </div>
+    </section>
+  );
+}
+
+/** H3 flat ranked list — real most_boosted rows only (no invented stats). */
+function BoostedFlats({ items, first = false }: { items: MostBoostedItemDTO[]; first?: boolean }) {
+  const rows = items.filter((it) => it?.story?.id && (Number(it.embers) || 0) > 0);
+  if (!rows.length) return null;
+  const max = Math.max(...rows.map((r) => Number(r.embers) || 0), 1);
+  return (
+    <section className={`sec hw-width-boost${first ? " first" : ""}`} aria-label="Most boosted">
+      <Sh title="Most boosted">
+        <Lnk href={exploreUrl()} />
+      </Sh>
+      <div className="mb">
+        {rows.slice(0, 8).map((row, i) => {
+          const embers = Math.max(0, Math.round(Number(row.embers) || 0));
+          const pct = Math.max(28, Math.round((embers / max) * 100));
+          const [bg, fg] = FLATC[i % FLATC.length];
+          return (
+            <div className="mbr" key={row.story.id}>
+              <span className={`mbn${i === 0 ? " top" : ""}`}>{i + 1}</span>
+              <a
+                className={`flat${i === 0 ? " top" : ""}`}
+                href={row.story.url}
+                style={{
+                  background: bg,
+                  color: fg,
+                  width: `${pct}%`,
+                  maxWidth: "100%",
+                }}
+                title={decode(row.story.title)}
+              >
+                <span className="t">{decode(row.story.title)}</span>
+              </a>
+              <span className={`mbv${i === 0 ? " top" : ""}`}>
+                <b>{embers.toLocaleString("en-US")}</b>
+              </span>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -489,11 +571,16 @@ export function HomeH3({ payload }: Props) {
   const h3 = payload.h3;
   const boot = useMemo(() => getWpBootstrap(), []);
   const [preview, setPreview] = useState<{ item: ExploreItem; opener: HTMLButtonElement | null } | null>(null);
+  const [widthMode, setWidthMode] = useState<WidthMode | "">(() => parseWidthMode());
 
   // At scroll 0 the bar is clear (no fill, blur, or hairline). Past 8px the scroll vignette fades in.
   useEffect(() => {
     const html = document.documentElement;
     html.classList.add("hw-h3-home");
+    const mode = parseWidthMode();
+    setWidthMode(mode);
+    if (mode) html.setAttribute("data-hw-width", mode);
+    else html.removeAttribute("data-hw-width");
     const on = () => html.classList.toggle("hw-h3-scrolled", window.scrollY > 8);
     on();
     window.addEventListener("scroll", on, { passive: true });
@@ -504,6 +591,7 @@ export function HomeH3({ payload }: Props) {
     return () => {
       window.removeEventListener("scroll", on);
       html.classList.remove("hw-h3-home", "hw-h3-scrolled");
+      html.removeAttribute("data-hw-width");
     };
   }, []);
 
@@ -540,6 +628,14 @@ export function HomeH3({ payload }: Props) {
 
   const trending = cloth(payload.trending);
   const trendingItems = trending.length ? trending : cloth(payload.new_this_week);
+  const latest = real(payload.latest);
+  const following = real(payload.followed_updates);
+  const quick = cloth(payload.quick_reads);
+  const boosted = (payload.most_boosted || []).filter((r) => r?.story?.id);
+  const railCw = coverWFor(widthMode, "rail");
+  const largeCw = coverWFor(widthMode, "large");
+  const railVars = widthMode ? shelfVarsFor(widthMode, "rail") : (SHELF_VARS as ShelfStyle);
+  const largeVars = widthMode ? shelfVarsFor(widthMode, "large") : railVars;
   const shelfBoot = useMemo(
     () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
     [boot],
@@ -549,21 +645,102 @@ export function HomeH3({ payload }: Props) {
     return <div className="hw-h3" />;
   }
 
+  const defaultBody = (
+    <>
+      <Trending items={trendingItems} prompt={payload.prompt} cw={railCw} vars={railVars} />
+      <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} />
+      <GenreStacks />
+      <QuickReads items={quick} cw={railCw} vars={railVars} />
+      <AuthorCollections />
+      <StoryShelf />
+    </>
+  );
+
+  let body = defaultBody;
+  if (widthMode === "w3") {
+    body = (
+      <>
+        <div className="hw-width-pair">
+          <Trending items={trendingItems} prompt={payload.prompt} cw={railCw} vars={railVars} first />
+          <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} first />
+        </div>
+        <div className="hw-width-pair">
+          <GenreStacks />
+          <QuickReads items={quick} cw={railCw} vars={railVars} first />
+        </div>
+        <AuthorCollections />
+        <StoryShelf />
+      </>
+    );
+  } else if (widthMode === "w4") {
+    body = (
+      <>
+        <div className="hw-width-main">
+          <Trending items={trendingItems} cw={railCw} vars={railVars} />
+          <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} />
+          <QuickReads items={quick} cw={railCw} vars={railVars} />
+          <AuthorCollections />
+          <StoryShelf />
+        </div>
+        <aside className="hw-width-rail" aria-label="Sidebar">
+          <PromptCard prompt={payload.prompt} />
+          <BoostedFlats items={boosted} first />
+          <GenreStacks />
+        </aside>
+      </>
+    );
+  } else if (widthMode === "w5") {
+    body = (
+      <>
+        <Trending
+          items={trendingItems.slice(0, 8)}
+          prompt={payload.prompt}
+          cw={largeCw}
+          vars={largeVars}
+          className="hw-width-feature"
+        />
+        <div className="hw-width-wall">
+          <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} first />
+          <QuickReads items={quick} cw={railCw} vars={railVars} first />
+        </div>
+        <GenreStacks />
+        <AuthorCollections />
+        <StoryShelf />
+      </>
+    );
+  } else if (widthMode === "w6") {
+    body = (
+      <>
+        <div className="hw-width-split">
+          <BoostedFlats items={boosted} first />
+          <Trending items={trendingItems} cw={railCw} vars={railVars} first />
+        </div>
+        <RecentlyUpdated latest={latest} following={following} cw={railCw} vars={railVars} />
+        <div className="hw-width-pair">
+          <QuickReads items={quick} cw={railCw} vars={railVars} first />
+          <GenreStacks />
+        </div>
+        <AuthorCollections />
+        <StoryShelf />
+      </>
+    );
+  }
+
+  const wrapClass =
+    widthMode === "w3"
+      ? "W hw-width-eff"
+      : widthMode === "w4"
+        ? "W hw-width-asymm"
+        : "W";
+
   return (
     <H3Ctx.Provider value={ctx}>
       <H3ShelfProvider value={{ openPreview, boot: shelfBoot }}>
-      <div className="hw-h3" data-hw-homepage="react-h3">
+      <div className="hw-h3" data-hw-homepage="react-h3" data-hw-width-mode={widthMode || undefined}>
         <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
-<div className="page">
+        <div className="page">
           <HeroH3 stories={heroStories} meta={h3.hero_meta} ritual={payload.reading_ritual} />
-          <div className="W">
-            <Trending items={trendingItems} prompt={payload.prompt} />
-            <RecentlyUpdated latest={real(payload.latest)} following={real(payload.followed_updates)} />
-            <GenreStacks />
-            <QuickReads items={cloth(payload.quick_reads)} />
-            <AuthorCollections />
-            <StoryShelf />
-          </div>
+          <div className={wrapClass}>{body}</div>
           <Footer />
         </div>
       </div>

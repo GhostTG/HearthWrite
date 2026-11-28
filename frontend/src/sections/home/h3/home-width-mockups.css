@@ -1,0 +1,325 @@
+/**
+ * Homepage width / density mockups (?hw_width=w1…w6).
+ * Default (no data-hw-width) is zero-diff vs develop.
+ * Tokens only — no hex in this file.
+ */
+
+/* ---------- shared width tokens ---------- */
+html[data-hw-width] {
+  --hw-width-sec-gap: 48px;
+  --hw-width-pair-gap: 36px;
+  --hw-width-rail-w: 320px;
+}
+
+html[data-hw-width="w1"] {
+  --hw-layout-cap: 1760px;
+  --hw-layout-edge: 40px;
+  --hw-width-sec-gap: 52px;
+}
+
+html[data-hw-width="w2"] {
+  --hw-layout-cap: 1440px;
+  --hw-layout-edge: 56px;
+  --hw-width-sec-gap: 40px;
+}
+
+html[data-hw-width="w3"],
+html[data-hw-width="w4"],
+html[data-hw-width="w5"],
+html[data-hw-width="w6"] {
+  --hw-layout-cap: 1440px;
+  --hw-layout-edge: 48px;
+  --hw-width-sec-gap: 36px;
+}
+
+html[data-hw-width="w1"] .hw-h3 .hero.hx,
+html[data-hw-width="w3"] .hw-h3 .hero.hx,
+html[data-hw-width="w4"] .hw-h3 .hero.hx,
+html[data-hw-width="w5"] .hw-h3 .hero.hx,
+html[data-hw-width="w6"] .hw-h3 .hero.hx {
+  max-width: var(--hw-layout-cap, 1440px);
+}
+
+html[data-hw-width] .hw-h3 .sec {
+  margin-top: var(--hw-width-sec-gap);
+}
+
+html[data-hw-width] .hw-h3 .sec.first {
+  margin-top: 0;
+}
+
+/* Card titles: one line + ellipsis (all mockups) */
+html[data-hw-width] .hw-h3 .cap .t,
+html[data-hw-width] .hw-h3 .cap .t a {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+/* Neutral titles — never accent */
+html[data-hw-width] .hw-h3 .st,
+html[data-hw-width] .hw-h3 .sh > .st,
+html[data-hw-width] .hw-h3 .htl,
+html[data-hw-width] .hw-h3 .cap .t,
+html[data-hw-width] .hw-h3 .cap .t a {
+  color: var(--h3-text);
+  -webkit-text-fill-color: var(--h3-text);
+}
+
+/* ---------- W1 WIDE: fuller plank, more covers ---------- */
+html[data-hw-width="w1"] .hw-h3 .hstage {
+  left: var(--hw-layout-edge, 40px);
+  right: var(--hw-layout-edge, 40px);
+}
+
+html[data-hw-width="w1"] .hw-h3 .hero.hx {
+  height: 430px;
+}
+
+html[data-hw-width="w1"] .hw-h3 .hrow .disp {
+  flex: 0 0 190px;
+  width: 190px;
+}
+
+html[data-hw-width="w1"] .hw-h3 .info {
+  flex: 0 0 400px;
+  margin-left: 36px;
+}
+
+/* ---------- W2 CLOSER: scale up, fill the viewport ---------- */
+html[data-hw-width="w2"] .hw-h3 .hero.hx {
+  height: 520px;
+}
+
+html[data-hw-width="w2"] .hw-h3 .hrow .disp {
+  flex: 0 0 236px;
+  width: 236px;
+}
+
+html[data-hw-width="w2"] .hw-h3 .info {
+  flex: 0 0 460px;
+  margin-left: 40px;
+}
+
+html[data-hw-width="w2"] .hw-h3 .hero.hx .info .htl {
+  font-size: 58px;
+  line-height: 0.94;
+}
+
+html[data-hw-width="w2"] .hw-h3 .st {
+  font-size: 30px;
+}
+
+html[data-hw-width="w2"] .hw-h3 .cap .t {
+  font-size: 16px;
+}
+
+html[data-hw-width="w2"] .hw-h3 .sh {
+  margin-bottom: 14px;
+}
+
+/* ---------- W3 EFFICIENT: paired shelves, less dead air ---------- */
+html[data-hw-width="w3"] .hw-h3 .W.hw-width-eff {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+html[data-hw-width] .hw-h3 .hw-width-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--hw-width-pair-gap);
+  align-items: end;
+  margin-top: var(--hw-width-sec-gap);
+}
+
+html[data-hw-width] .hw-h3 .hw-width-pair > .sec {
+  margin-top: 0;
+  min-width: 0;
+}
+
+html[data-hw-width] .hw-h3 .hw-width-pair > .sec.first {
+  margin-top: 0;
+}
+
+html[data-hw-width="w3"] .hw-h3 .hero.hx {
+  height: 400px;
+}
+
+html[data-hw-width="w3"] .hw-h3 .hrow {
+  padding: 0 24px;
+}
+
+html[data-hw-width="w3"] .hw-h3 .hrow .disp {
+  flex: 0 0 180px;
+  width: 180px;
+}
+
+html[data-hw-width="w3"] .hw-h3 .info {
+  flex: 0 0 360px;
+  margin-left: 28px;
+}
+
+html[data-hw-width="w3"] .hw-h3 .shelf--prompt {
+  /* prompt rides beside trending inside the pair cell */
+}
+
+html[data-hw-width="w3"] .hw-h3 .prompt {
+  width: 160px;
+  height: 186px;
+  padding: 12px;
+}
+
+/* ---------- W4 BOLD: main column + sticky rail ---------- */
+html[data-hw-width="w4"] .hw-h3 .W.hw-width-asymm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--hw-width-rail-w);
+  gap: 40px;
+  align-items: start;
+}
+
+html[data-hw-width="w4"] .hw-h3 .hw-width-main > .sec.first {
+  margin-top: 0;
+}
+
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail {
+  position: sticky;
+  top: calc(var(--hw-global-nav-h, 68px) + 12px);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-top: 4px;
+}
+
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail .prompt {
+  width: 100%;
+  height: auto;
+  min-height: 168px;
+}
+
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail .sec {
+  margin-top: 0;
+}
+
+html[data-hw-width="w4"] .hw-h3 .hero.hx .hrow {
+  /* Asymmetric hero: info leads, display + spines trail */
+}
+
+html[data-hw-width="w4"] .hw-h3 .hrow .info {
+  order: -1;
+  margin-left: 0;
+  margin-right: 36px;
+  flex: 0 0 420px;
+}
+
+html[data-hw-width="w4"] .hw-h3 .hrow .disp {
+  flex: 0 0 200px;
+  width: 200px;
+}
+
+/* ---------- W5 BOLD: mixed-scale shelf wall ---------- */
+html[data-hw-width="w5"] .hw-h3 .sec.hw-width-feature {
+  margin-top: 0;
+}
+
+html[data-hw-width="w5"] .hw-h3 .hw-width-wall {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 32px;
+  align-items: end;
+  margin-top: var(--hw-width-sec-gap);
+}
+
+html[data-hw-width="w5"] .hw-h3 .hw-width-wall > .sec {
+  margin-top: 0;
+  min-width: 0;
+}
+
+html[data-hw-width="w5"] .hw-h3 .hero.hx {
+  height: 440px;
+}
+
+html[data-hw-width="w5"] .hw-h3 .hrow .disp {
+  flex: 0 0 220px;
+  width: 220px;
+}
+
+/* ---------- W6 BOLD: ranked list beside display shelf ---------- */
+html[data-hw-width="w6"] .hw-h3 .hw-width-split {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.4fr);
+  gap: 40px;
+  align-items: end;
+  margin-top: 0;
+}
+
+html[data-hw-width="w6"] .hw-h3 .hw-width-split > .sec {
+  margin-top: 0;
+  min-width: 0;
+}
+
+html[data-hw-width="w6"] .hw-h3 .hrow {
+  flex-wrap: nowrap;
+}
+
+html[data-hw-width="w6"] .hw-h3 .hrow .info {
+  order: -1;
+  margin-left: 0;
+  margin-right: 28px;
+  flex: 1 1 auto;
+  max-width: 480px;
+}
+
+html[data-hw-width="w6"] .hw-h3 .hrow .disp {
+  flex: 0 0 210px;
+  width: 210px;
+}
+
+html[data-hw-width="w6"] .hw-h3 .hero.hx {
+  height: 450px;
+}
+
+/* Ranked flats (kit .mb) — denser on the split pane */
+html[data-hw-width] .hw-h3 .hw-width-boost .mb {
+  gap: 10px;
+}
+
+html[data-hw-width] .hw-h3 .hw-width-boost .mbr {
+  grid-template-columns: 22px minmax(0, 1fr) 56px;
+  gap: 10px;
+  min-height: 44px;
+}
+
+html[data-hw-width] .hw-h3 .hw-width-boost .flat {
+  height: 40px;
+  width: 100%;
+  max-width: 100%;
+}
+
+html[data-hw-width] .hw-h3 .hw-width-boost .mbv b {
+  font-size: 18px;
+}
+
+/* Genre stacks in a rail: keep compact */
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail .gs .ggrow {
+  gap: 18px;
+  padding: 0 8px;
+}
+
+html[data-hw-width="w4"] .hw-h3 .hw-width-rail .gs .gstk .bk {
+  width: 96px;
+}
+
+@media (max-width: 1180px) {
+  html[data-hw-width="w3"] .hw-h3 .hw-width-pair,
+  html[data-hw-width="w4"] .hw-h3 .W.hw-width-asymm,
+  html[data-hw-width="w5"] .hw-h3 .hw-width-wall,
+  html[data-hw-width="w6"] .hw-h3 .hw-width-split {
+    grid-template-columns: 1fr;
+  }
+
+  html[data-hw-width="w4"] .hw-h3 .hw-width-rail {
+    position: static;
+  }
+}
