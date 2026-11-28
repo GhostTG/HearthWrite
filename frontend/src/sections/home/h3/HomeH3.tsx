@@ -794,6 +794,15 @@ export function HomeH3({ payload }: Props) {
   const quickFull = padCards(quickRaw, [latest, trendingItems, newWeek], fillFull);
   const quickHalf = padCards(quickRaw, [latest, trendingItems, newWeek], fillHalf);
   const latestPad = padCards(latest, [trendingItems, newWeek, quickRaw], fillFull);
+  const shelfBoot = useMemo(
+    () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
+    [boot],
+  );
+
+  if (!h3 || !ctx) {
+    return <div className="hw-h3" />;
+  }
+
   const genreTops = h3.genres.items
     .filter((g) => g.top)
     .map((g) => {
@@ -808,14 +817,6 @@ export function HomeH3({ payload }: Props) {
     }),
   );
   const genrePad = padCards(genreTops, [genreFlats.filter(Boolean) as CardDTO[], latest, trendingItems], fillFull);
-  const shelfBoot = useMemo(
-    () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
-    [boot],
-  );
-
-  if (!h3 || !ctx) {
-    return <div className="hw-h3" />;
-  }
 
   // Zero-diff develop layout when no ?hw_width= mode is active.
   const developBody = (
