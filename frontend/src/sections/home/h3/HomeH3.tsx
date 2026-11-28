@@ -803,21 +803,6 @@ export function HomeH3({ payload }: Props) {
     return <div className="hw-h3" />;
   }
 
-  const genreTops = h3.genres.items
-    .filter((g) => g.top)
-    .map((g) => {
-      const s = h3.stories[String(g.top)];
-      return s ? cardFromStory(s) : null;
-    })
-    .filter(Boolean) as CardDTO[];
-  const genreFlats = h3.genres.items.flatMap((g) =>
-    g.flats.map((id) => {
-      const s = h3.stories[String(id)];
-      return s ? cardFromStory(s) : null;
-    }),
-  );
-  const genrePad = padCards(genreTops, [genreFlats.filter(Boolean) as CardDTO[], latest, trendingItems], fillFull);
-
   // Zero-diff develop layout when no ?hw_width= mode is active.
   const developBody = (
     <>
