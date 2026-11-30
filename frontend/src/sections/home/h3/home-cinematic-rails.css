@@ -143,19 +143,39 @@
 /* Synopsis: ellipsis clamp; never slice into the button row */
 .hw-h3 .books--cin .ovi {
   min-height: 0;
+  overflow: hidden;
 }
 .hw-h3 .books--cin .ovi p {
+  /* autoprefixer can drop box-orient — keep the pair + line-clamp */
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow: hidden;
   text-overflow: ellipsis;
   flex: 1 1 0;
   min-height: 0;
+  max-height: calc(1.42em * 3);
 }
 .hw-h3 .books--cin .ovi .bt {
   margin-top: auto;
   flex: none;
+  position: relative;
+  z-index: 1;
+}
+@container (max-height: 215px) {
+  .hw-h3 .books--cin .ovi p {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    max-height: calc(1.36em * 3);
+  }
+}
+@container (max-height: 175px) {
+  .hw-h3 .books--cin .ovi p {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    max-height: calc(1.36em * 2);
+  }
 }
 
 /* Solid overlay via theme token (no raw hex — room-guards / buildup). */
