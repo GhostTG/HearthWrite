@@ -232,6 +232,7 @@ const EXPLORE_URL_RESERVED = new Set([
   "count_only",
   "preview_n",
   "hw_room",
+  "nocache",
 ]);
 
 function csvParam(params: URLSearchParams, key: string): string[] {
