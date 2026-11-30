@@ -96,7 +96,7 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   right: 14px;
   width: 10px;
   height: 42px;
-  background: var(--h3-btn-solid);
+  background: var(--h3-accent);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
   z-index: 3;
 }
@@ -270,9 +270,10 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   flex: none;
 }
 .hw-h3 .hero.cin .cbtn.pri {
-  background: var(--h3-btn-solid);
-  color: var(--h3-prompt-btn);
-  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.6);
+  /* Nav Write button recipe (Tre exception to solid-accent rule). */
+  background: var(--hw-btn-pri-fill);
+  color: var(--hw-btn-pri-ink);
+  box-shadow: var(--hw-btn-pri-shadow);
 }
 .hw-h3 .hero.cin .cbtn:focus-visible {
   outline: 2px solid var(--h3-acct);
@@ -387,7 +388,7 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   bottom: -10px;
   height: 3px;
   border-radius: 2px;
-  background: var(--h3-btn-solid);
+  background: var(--h3-accent);
 }
 .hw-h3 .hero.cin .s7:focus-visible {
   outline: 2px solid var(--h3-acct);
