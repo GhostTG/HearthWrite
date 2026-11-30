@@ -90,10 +90,10 @@
   opacity: 0.92;
 }
 
-/* Hover marks: contain (no crop/distort). Numbered ≥32px art; others ≥28px. */
+/* Hover marks: one row; height-sized (num ~40 / other ~32), width:auto from viewBox. */
 .hw-h3 .ov-marks {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
   align-items: center;
   flex: none;
@@ -104,38 +104,58 @@
 .hw-h3 .bk .ov .ov-marks .hw-pack-icon {
   flex: none;
   display: block;
+  width: auto;
   object-fit: contain;
   object-position: center;
-  max-width: none;
-  max-height: none;
 }
-/* Tall streak SVGs need 60px so flame width stays ≥32 with contain (56→~31) */
 .hw-h3 .cov .ov .ov-marks .hw-pack-icon--num,
 .hw-h3 .bk .ov .ov-marks .hw-pack-icon--num {
-  width: 60px;
-  height: 60px;
-  min-width: 60px;
-  min-height: 60px;
-  max-width: 60px;
-  max-height: 60px;
+  height: 40px;
+  max-height: 40px;
+  width: auto;
   object-fit: contain;
 }
 .hw-h3 .cov .ov .ov-marks .hw-pack-icon--badge,
-.hw-h3 .bk .ov .ov-marks .hw-pack-icon--badge {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
-  object-fit: contain;
-}
-/* Genre mark (no --badge class) — same floor as other non-numbered badges */
+.hw-h3 .bk .ov .ov-marks .hw-pack-icon--badge,
 .hw-h3 .cov .ov .ov-marks > .hw-pack-icon:not(.hw-pack-icon--num):not(.hw-pack-icon--badge),
 .hw-h3 .bk .ov .ov-marks > .hw-pack-icon:not(.hw-pack-icon--num):not(.hw-pack-icon--badge) {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
+  height: 32px;
+  max-height: 32px;
+  width: auto;
   object-fit: contain;
+}
+.hw-h3 .ov-marks-more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font: 700 10px/1 var(--h3-ui, system-ui, sans-serif);
+  letter-spacing: 0.02em;
+  color: rgba(255, 244, 232, 0.92);
+  background: color-mix(in srgb, var(--h3-glow, var(--h3-acct)) 28%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, rgba(255, 244, 232, 0.55) 40%, transparent);
+}
+
+/* Synopsis: ellipsis clamp; never slice into the button row */
+.hw-h3 .books--cin .ovi {
+  min-height: 0;
+}
+.hw-h3 .books--cin .ovi p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.hw-h3 .books--cin .ovi .bt {
+  margin-top: auto;
+  flex: none;
 }
 
 /* Solid overlay via theme token (no raw hex — room-guards / buildup). */

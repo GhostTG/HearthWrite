@@ -5,7 +5,14 @@ import { overlayBlurb } from "../../sections/home/roomFormat";
 import { decode, isRealCover } from "../../sections/home/h3/h3data";
 import { H3_CLOTH_FALLBACK, H3_CLOTH_BLEND } from "../../tokens/readerThemeSwatches";
 import { HwPackIcon } from "../hw-icons/HwPackIcon";
-import { genrePackIcon, hwPackBadgeMinPx, type HwPackIconName } from "../hw-icons/packNames";
+import {
+  genrePackIcon,
+  hwPackBadgeMinPx,
+  hwPackBadgeWidthForHeight,
+  HW_PACK_BADGE_NUM_H,
+  HW_PACK_BADGE_OTHER_H,
+  type HwPackIconName,
+} from "../hw-icons/packNames";
 import { Arrow } from "./icons";
 import { fitShelfGap } from "./shelfFit";
 import type { CardDTO } from "../../types/card";
@@ -138,6 +145,45 @@ export function Book({
   const badges = overlay
     ? (card.badges || []).filter((b): b is HwPackIconName => typeof b === "string" && b.startsWith("badge-"))
     : [];
+  type MarkItem = { key: string; name: HwPackIconName; numbered: boolean; title?: string };
+  const markItems: MarkItem[] = [];
+  if (genreIcon) markItems.push({ key: `genre:${genreIcon}`, name: genreIcon, numbered: false, title: genre || undefined });
+  for (const b of badges) {
+    const numbered = b.startsWith("badge-streak-") || b.startsWith("badge-chapter-");
+    markItems.push({
+      key: b,
+      name: b,
+      numbered,
+      title: numbered ? b.replace(/^badge-/, "") : undefined,
+    });
+  }
+  const markGap = 6;
+  const chipW = 28;
+  const marksPad = 22;
+  const marksAvail = Math.max(0, w - marksPad);
+  const markWidth = (it: MarkItem) => {
+    const h = it.numbered ? HW_PACK_BADGE_NUM_H : HW_PACK_BADGE_OTHER_H;
+    return hwPackBadgeWidthForHeight(it.name, h);
+  };
+  let shownMarks = markItems;
+  let hiddenMarks = 0;
+  if (markItems.length > 0) {
+    const rowW = (items: MarkItem[], withChip: boolean) => {
+      let sum = 0;
+      for (let i = 0; i < items.length; i++) {
+        sum += markWidth(items[i]) + (i > 0 ? markGap : 0);
+      }
+      if (withChip) sum += (items.length > 0 ? markGap : 0) + chipW;
+      return sum;
+    };
+    if (rowW(markItems, false) > marksAvail) {
+      let n = markItems.length - 1;
+      while (n > 0 && rowW(markItems.slice(0, n), true) > marksAvail) n -= 1;
+      if (n < 1) n = 1;
+      shownMarks = markItems.slice(0, n);
+      hiddenMarks = markItems.length - n;
+    }
+  }
   const inner = (
     <>
       <a className="cvl" href={card.url} aria-label={title}>
@@ -147,22 +193,23 @@ export function Book({
       {overlay ? (
         <div className="ov">
           <div className="ovi">
-            {(genreIcon || badges.length > 0) ? (
+            {shownMarks.length > 0 ? (
               <div className="ov-marks">
-                {genreIcon ? <HwPackIcon name={genreIcon} size={36} title={genre || undefined} /> : null}
-                {badges.map((b) => {
-                  const px = hwPackBadgeMinPx(b);
-                  const numbered = b.startsWith("badge-streak-") || b.startsWith("badge-chapter-");
-                  return (
-                    <HwPackIcon
-                      key={b}
-                      name={b}
-                      size={px}
-                      className={numbered ? "hw-pack-icon--num" : "hw-pack-icon--badge"}
-                      title={numbered ? b.replace(/^badge-/, "") : undefined}
-                    />
-                  );
-                })}
+                {shownMarks.map((it) => (
+                  <HwPackIcon
+                    key={it.key}
+                    name={it.name}
+                    size={hwPackBadgeMinPx(it.name)}
+                    width="auto"
+                    className={it.numbered ? "hw-pack-icon--num" : "hw-pack-icon--badge"}
+                    title={it.title}
+                  />
+                ))}
+                {hiddenMarks > 0 ? (
+                  <span className="ov-marks-more" aria-label={`${hiddenMarks} more badges`}>
+                    +{hiddenMarks}
+                  </span>
+                ) : null}
               </div>
             ) : null}
             {genre ? <span className="g">{decode(genre)}</span> : null}

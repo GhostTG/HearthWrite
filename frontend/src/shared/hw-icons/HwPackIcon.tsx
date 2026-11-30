@@ -18,25 +18,30 @@ function urlFor(name: string): string {
 export function HwPackIcon({
   name,
   size,
+  width = "square",
   className = "",
   title,
 }: {
   name: HwPackIconName;
+  /** Box size (square) or height when width is `"auto"`. */
   size?: number;
+  /** `"square"` (default, CapStats) or `"auto"` (hover marks — width from viewBox aspect). */
+  width?: "square" | "auto";
   className?: string;
   title?: string;
 }) {
   const src = urlFor(name);
   if (!src) return null;
   const px = size ?? hwPackBadgeMinPx(name);
-  const style: CSSProperties = { width: px, height: px };
+  const natural = width === "auto";
+  const style: CSSProperties = natural ? { height: px, width: "auto" } : { width: px, height: px };
   return (
     <img
       className={`hw-pack-icon ${className}`.trim()}
       src={src}
       alt={title ?? ""}
       aria-hidden={title ? undefined : true}
-      width={px}
+      width={natural ? undefined : px}
       height={px}
       style={style}
       draggable={false}

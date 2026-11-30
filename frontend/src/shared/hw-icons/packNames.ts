@@ -45,15 +45,28 @@ const GENRE_MAP: Record<string, HwPackIconName> = {
   thriller: "genre-thriller",
 };
 
+/** Hover mark height (px). Width comes from the cropped viewBox aspect via width:auto. */
+export const HW_PACK_BADGE_NUM_H = 40;
+export const HW_PACK_BADGE_OTHER_H = 32;
+
 /**
- * Numbered badges: content-cropped viewBox + contain.
- * Streak art is tall (~30.5×54.5), so the box is 60px for flame width ≥32px
- * under object-fit:contain (56px only yields ~31px).
- * Other badges: ≥28px.
+ * Height for hover pack marks (not CapStats). Numbered ≈40px tall; others ≈32px.
+ * Pair with width:auto + object-fit:contain so tall streak art stays one row.
  */
 export function hwPackBadgeMinPx(name: HwPackIconName): number {
-  if (name.startsWith("badge-streak-") || name.startsWith("badge-chapter-")) return 60;
-  return 36;
+  if (name.startsWith("badge-streak-") || name.startsWith("badge-chapter-")) return HW_PACK_BADGE_NUM_H;
+  return HW_PACK_BADGE_OTHER_H;
+}
+
+/** Content width/height from cropped SVG viewBoxes (r15c). Square fallback = 1. */
+export function hwPackBadgeAspect(name: HwPackIconName): number {
+  if (name.startsWith("badge-streak-")) return 30.5 / 54.5;
+  if (name.startsWith("badge-chapter-")) return 48.5 / 54.5;
+  return 1;
+}
+
+export function hwPackBadgeWidthForHeight(name: HwPackIconName, height: number): number {
+  return Math.ceil(height * hwPackBadgeAspect(name));
 }
 
 export function genrePackIcon(slugOrName?: string | null): HwPackIconName | null {
