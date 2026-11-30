@@ -90,7 +90,7 @@
   opacity: 0.92;
 }
 
-/* Hover marks — opaque panel + numbered glyphs ≥32px of visible art */
+/* Hover marks — beat `.cov .hw-pack-icon { object-fit: contain }` so cropped art fills */
 .hw-h3 .ov-marks {
   display: flex;
   flex-wrap: wrap;
@@ -100,7 +100,8 @@
   max-width: 100%;
   overflow: hidden;
 }
-.hw-h3 .ov-marks .hw-pack-icon {
+.hw-h3 .cov .ov .ov-marks .hw-pack-icon,
+.hw-h3 .bk .ov .ov-marks .hw-pack-icon {
   flex: none;
   display: block;
   object-fit: cover;
@@ -108,15 +109,18 @@
   max-width: none;
   max-height: none;
 }
-.hw-h3 .ov-marks .hw-pack-icon--num {
+.hw-h3 .cov .ov .ov-marks .hw-pack-icon--num,
+.hw-h3 .bk .ov .ov-marks .hw-pack-icon--num {
   width: 40px;
   height: 40px;
   min-width: 40px;
   min-height: 40px;
   max-width: 40px;
   max-height: 40px;
+  object-fit: cover;
 }
-.hw-h3 .ov-marks .hw-pack-icon--badge {
+.hw-h3 .cov .ov .ov-marks .hw-pack-icon--badge,
+.hw-h3 .bk .ov .ov-marks .hw-pack-icon--badge {
   width: 24px;
   height: 24px;
   min-width: 24px;
@@ -124,10 +128,12 @@
   object-fit: contain;
 }
 
-/* Cover hover panel: solid token ink so cover title/art never shows through */
-.hw-h3 .bk .ov,
-.hw-h3 .cov .ov {
-  background: rgb(var(--hw-rp-ov-ink));
+/* Solid overlay ink (token + hex fallback). Invalid var() must not wipe to transparent. */
+html.hw-h3-home .hw-h3 .cov .ov,
+html.hw-h3-home .hw-h3 .bk .ov {
+  background-color: #140c08;
+  background-image: none;
+  background-color: rgb(var(--hw-rp-ov-ink, 20, 12, 8));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-glow, var(--h3-acct)) 35%, transparent);
 }
 
