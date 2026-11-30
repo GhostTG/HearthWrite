@@ -85,16 +85,18 @@ function formatCompact(n: number): string {
   return String(v);
 }
 
-/** Caption stats under covers: Rating / Views / Chapters — same row on every shelf; hide empty bits. */
+/**
+ * Caption stats under covers — same row on every shelf:
+ * Rating (only when real data > 0), then always Views + Chapters (incl. 0).
+ */
 export function CapStats({ card }: { card: CardDTO }) {
   const bits: { name: HwPackIconName; label: string; value: string }[] = [];
   const rating = Number(card.rating) || 0;
   if (rating > 0) bits.push({ name: "stat-rating", label: "Rating", value: rating.toFixed(1) });
   const views = Math.max(0, Math.round(Number(card.views) || 0));
-  if (views > 0) bits.push({ name: "stat-readers", label: "Views", value: formatCompact(views) });
+  bits.push({ name: "stat-readers", label: "Views", value: formatCompact(views) });
   const chapters = Math.max(0, Math.round(Number(card.chapters) || 0));
-  if (chapters > 0) bits.push({ name: "stat-chapters", label: "Chapters", value: String(chapters) });
-  if (!bits.length) return null;
+  bits.push({ name: "stat-chapters", label: "Chapters", value: String(chapters) });
   return (
     <div className="cap-stats" aria-label="Story stats">
       {bits.map((b) => (
