@@ -13,9 +13,9 @@ Related: [`frontend-architecture.md`](frontend-architecture.md), [`frontend-cata
 | Real story, genre, or reader ritual | Object-first: layered book, shelf plank, seal, ember |
 | Dummy pad, missing Continue/Latest, leftover canvas, panel chrome | Geometric vessel: ivory frame, type, CSS/SVG shapes |
 
-Do **not** invent fake books, dummy catalog titles, or Recraft art to occupy empty space. Home ([`HomeApp.tsx`](../frontend/src/sections/home/HomeApp.tsx) / Evening Desk) is the first consumer of this rule. Explore / Collections / Library copy it later. Under the Room (`html[data-hw-room="1"]`), dummy rows from `fillHomeCardSlots`, `fillExploreCardSlots`, and `insertPromoSlots` render as `Vessel` slots (`Open slot`). While the flag is off, those helpers keep the existing preview books.
+Do **not** invent fake books, dummy catalog titles, or Recraft art to occupy empty space. Home ([`HomeApp.tsx`](../frontend/src/sections/home/HomeApp.tsx) → cinematic `HomeH3` / `HeroCinematic`, #200/#201) is the first consumer of this rule. Explore / Collections / Library copy it later. Under the Room (`html[data-hw-room="1"]`), dummy rows from `fillHomeCardSlots`, `fillExploreCardSlots`, and `insertPromoSlots` render as `Vessel` slots (`Open slot`). While the flag is off, those helpers keep the existing preview books.
 
-**Evening Desk** maps objects as: continue covers are flat catalog art (no 2.5D book model on this surface); continue copy leftover hosts an additive geometric night-window vignette with incense (`ContinueNightWindow` — quarter-oval arch clipped by the card edge); streak heat → `EmberCore` plus a seven-day rail; empty continue → `Vessel`; spine row → `BookSpine` via `StorySpineShelf`. Genre drawers use color-masked glyphs. Weekly prompt uses CSS/SVG door geometry, not a filled illustration.
+**Cinematic Home** maps objects as: face-out covers + shared H3 plank; Up-next / Story shelf spines via the shared kit; reading ritual uses **flat** streak dots (no glow); weekly prompt is a CSS/token band (not a filled illustration); genre / CapStats / hover badges use the r15c `HwPackIcon` pack. Legacy **Evening Desk** (continue night-window, `EmberCore` rail, genre drawers) is not mounted.
 
 Containers that are already geometric stay geometric: Weekly Prompt door SVG, Community CTA lattice.
 
