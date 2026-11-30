@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Cinematic home pack badges — real story/author meta only (r15c icon keys).
  */
