@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WpExploreBootstrap } from "../../islands/explore/bootstrap";
 import {
   defaultExploreSortDir,
+  fetchExploreCount,
   fetchExploreFilters,
   fetchExploreStories,
   isExploreCatalogSort,
@@ -12,11 +13,11 @@ import {
 } from "../../islands/explore/fetchExplore";
 import {
   DEFAULT_EXPLORE_QUERY,
+  type ExploreCountPreview,
   type ExploreFiltersSchema,
   type ExploreQueryState,
   type ExploreStoriesPayload,
 } from "../../types/explore";
-import { ExploreFiltersModal } from "./ExploreFiltersModal";
 import type { ReaderListRow } from "./ExplorePhoneCard";
 import { roomUiEnabled } from "../../lib/roomUi";
 import { ExploreRoom } from "./room/ExploreRoom";
@@ -60,6 +61,19 @@ function countActiveFilters(query: ExploreQueryState): number {
   return n;
 }
 
+function previewFromPayload(payload: ExploreStoriesPayload | null): ExploreCountPreview[] {
+  if (!payload?.items?.length) return [];
+  return payload.items
+    .filter((item) => item.id > 0 && !item.card?.is_dummy)
+    .slice(0, 12)
+    .map((item) => ({
+      id: item.id,
+      title: item.card?.title || item.title || "",
+      cover: item.card?.cover || "",
+      cloth: (item.card as { cloth?: [string, string] } | undefined)?.cloth,
+    }));
+}
+
 export function ExploreApp({
   boot,
   fixture,
@@ -89,6 +103,9 @@ export function ExploreApp({
   const [error, setError] = useState("");
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [matchPending, setMatchPending] = useState(false);
+  const [matchFailed, setMatchFailed] = useState(false);
+  const [matchPreview, setMatchPreview] = useState<ExploreCountPreview[]>([]);
+  const seedKeyRef = useRef("");
   /** Apply / chip filter changes push; lane/sort/page replace. */
   const urlHistoryRef = useRef<"push" | "replace">("replace");
   /** Skip rewriting the URL when restoring from popstate. */
@@ -210,47 +227,74 @@ export function ExploreApp({
     setFiltersOpen(false);
   }, [applyQuery, boot.defaultSort]);
 
+  /** Panel "Reset all": draft only, keep search (brief §3.2). */
   const resetDraftFilters = useCallback(() => {
-    const next = {
+    setDraft({
       ...DEFAULT_EXPLORE_QUERY,
       sortBy: query.sortBy,
       lane: query.lane,
       sortDir: query.sortDir,
       perPage: query.perPage,
       search: draft.search,
-    };
-    setDraft(next);
-    applyQuery(next);
-  }, [applyQuery, draft.search, query.lane, query.perPage, query.sortBy, query.sortDir]);
+    });
+  }, [draft.search, query.lane, query.perPage, query.sortBy, query.sortDir]);
 
+  const openFilters = useCallback(() => {
+    const seeded = { ...query, search: searchValue };
+    setDraft(seeded);
+    setMatchFailed(false);
+    setMatchPending(false);
+    const total = payload?.flags?.catalog_total ?? payload?.pagination?.total ?? null;
+    setMatchCount(total);
+    setMatchPreview(previewFromPayload(payload));
+    seedKeyRef.current = JSON.stringify(seeded);
+    setFiltersOpen(true);
+  }, [payload, query, searchValue]);
+
+  const closeFilters = useCallback(() => {
+    setFiltersOpen(false);
+    setDraft({ ...query, search: searchValue });
+    setMatchFailed(false);
+  }, [query, searchValue]);
+
+  /* Debounced count_only while the panel is open. First open is seeded — skip until draft changes. */
   useEffect(() => {
     if (!filtersOpen) return undefined;
     if (fixture) {
       setMatchCount(fixture.payload.pagination?.total ?? 0);
+      setMatchPreview(previewFromPayload(fixture.payload));
       setMatchPending(false);
+      setMatchFailed(false);
       return undefined;
     }
+    const draftKey = JSON.stringify(draft);
+    if (draftKey === seedKeyRef.current) return undefined;
+
     let cancelled = false;
+    const controller = new AbortController();
     const handle = window.setTimeout(() => {
       setMatchPending(true);
-      void fetchExploreStories(
-        boot.restStories,
-        { ...draft, page: 1, perPage: 1 },
-        boot.restNonce,
-        { pad: false },
-      )
+      setMatchFailed(false);
+      void fetchExploreCount(boot.restStories, draft, boot.restNonce, controller.signal)
         .then((data) => {
-          if (!cancelled) setMatchCount(data.pagination?.total ?? 0);
+          if (cancelled) return;
+          setMatchCount(data.total);
+          setMatchPreview(data.preview ?? []);
         })
-        .catch(() => {
-          if (!cancelled) setMatchCount(null);
+        .catch((err) => {
+          if (cancelled || (err instanceof DOMException && err.name === "AbortError")) return;
+          setMatchFailed(true);
+          setMatchCount(null);
+          setMatchPreview([]);
         })
         .finally(() => {
           if (!cancelled) setMatchPending(false);
         });
-    }, 280);
+    }, 250);
+
     return () => {
       cancelled = true;
+      controller.abort();
       window.clearTimeout(handle);
     };
   }, [boot.restNonce, boot.restStories, draft, filtersOpen, fixture]);
@@ -277,6 +321,7 @@ export function ExploreApp({
     /* Catalog sort keeps the active ranking list selected. */
     applyQuery({ ...query, sortBy: sort, sortDir: defaultExploreSortDir(sort), page: 1 }, "replace");
   };
+
   /* Room flag on keeps the room stacks. The shelf wall is the default Explore page. */
   if (roomUiEnabled() && !forcePhone) {
     return (
@@ -318,17 +363,21 @@ export function ExploreApp({
     );
   }
 
+  const tokenQuery = filtersOpen ? draft : query;
+  const badgeCount = countActiveFilters(tokenQuery);
+
   return (
     <div className="hw-explore-app" data-hw-explore="react">
       <ExploreShelf
         boot={boot}
         query={query}
+        tokenQuery={tokenQuery}
         schema={schema}
         payload={payload}
         loading={loading}
         error={error}
         searchValue={searchValue}
-        filterCount={countActiveFilters(query)}
+        filterCount={badgeCount}
         filtersOpen={filtersOpen}
         forcePhone={forcePhone}
         onSearchChange={setSearchValue}
@@ -341,26 +390,31 @@ export function ExploreApp({
           applyQuery({ ...query, page }, "replace");
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
-        onOpenFilters={() => {
-          setDraft({ ...query, search: searchValue });
-          setFiltersOpen(true);
-        }}
+        onOpenFilters={openFilters}
+        onCloseFilters={closeFilters}
         onClearAll={resetFilters}
-        onRemoveChip={(next) => applyQuery({ ...next, page: 1 }, "push")}
-      />
-      <ExploreFiltersModal
-        open={filtersOpen}
-        draft={draft}
-        schema={schema}
-        matchCount={matchCount}
-        matchPending={matchPending}
-        onClose={() => setFiltersOpen(false)}
-        onChange={setDraft}
-        onApply={() => {
-          applyQuery({ ...draft, page: 1 }, "push");
-          setFiltersOpen(false);
+        onRemoveChip={(next) => {
+          if (filtersOpen) {
+            setDraft({ ...next, page: 1 });
+            return;
+          }
+          applyQuery({ ...next, page: 1 }, "push");
         }}
-        onReset={resetDraftFilters}
+        filterPanel={{
+          draft,
+          schema,
+          matchCount,
+          matchPending,
+          matchFailed,
+          preview: matchPreview,
+          onClose: closeFilters,
+          onChange: setDraft,
+          onApply: () => {
+            applyQuery({ ...draft, page: 1 }, "push");
+            setFiltersOpen(false);
+          },
+          onReset: resetDraftFilters,
+        }}
       />
     </div>
   );
