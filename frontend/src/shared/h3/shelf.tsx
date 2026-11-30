@@ -97,7 +97,7 @@ export function CapStats({ card }: { card: CardDTO }) {
     <div className="cap-stats" aria-label="Story stats">
       {bits.map((b) => (
         <span className="cap-stat" key={b.name} title={b.label}>
-          <HwPackIcon name={b.name} size={14} />
+          <HwPackIcon name={b.name} size={16} />
           <span>{b.value}</span>
         </span>
       ))}

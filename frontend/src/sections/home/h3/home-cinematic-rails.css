@@ -47,14 +47,16 @@
 .hw-h3 .cap-stat {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font: 700 11px/1 var(--h3-ui);
+  gap: 5px;
+  font: 700 13px/1 var(--h3-ui);
   letter-spacing: 0.02em;
   color: var(--h3-faint);
 }
 .hw-h3 .cap-stat .hw-pack-icon {
   flex: none;
   display: block;
+  width: 16px;
+  height: 16px;
   opacity: 0.92;
 }
 
@@ -206,6 +208,19 @@ html.hw-h3-home[data-hw-palette="sepia"] .hw-h3 .cin-ad .adtag {
   font: 700 13px/1 var(--h3-ui);
   white-space: nowrap;
   text-decoration: none;
+}
+.hw-h3 .pband .plk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 15px/1 var(--h3-ui);
+  color: var(--h3-rank-fg);
+  white-space: nowrap;
+  text-decoration: none;
+  opacity: 0.95;
+}
+.hw-h3 .pband .plk:hover {
+  text-decoration: underline;
 }
 .hw-h3 .ublk {
   margin-top: 40px;

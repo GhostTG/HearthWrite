@@ -85,9 +85,23 @@ function FollowPill({ uid, name }: { uid: number; name: string }) {
 }
 /* ---------------- New this week / Trending / Prompt / Latest updates ---------------- */
 
-function promptLink(p: PromptDTO): string {
-  if (p.has_active) return p.url || p.prompt_url || String(getWpBootstrap().arenaUrl || homeUrl("writing-arena/"));
-  return p.prompt_url || p.past_url || p.url || "";
+function promptViewLink(p: PromptDTO): string {
+  if (p.has_active) return p.url || String(getWpBootstrap().arenaUrl || homeUrl("writing-arena/"));
+  return p.prompt_url || p.past_url || p.url || String(getWpBootstrap().arenaUrl || homeUrl("writing-arena/"));
+}
+
+/** Arena write view (`?hw_arena_view=write`) with active prompt id when known. */
+function promptWriteLink(p: PromptDTO): string {
+  if (!p.has_active) return "";
+  const base = String(getWpBootstrap().arenaUrl || homeUrl("writing-arena/"));
+  try {
+    const u = new URL(base, typeof window !== "undefined" ? window.location.origin : "https://hearthwrite.local");
+    u.searchParams.set("hw_arena_view", "write");
+    if (p.prompt_id && p.prompt_id > 0) u.searchParams.set("hw_arena_prompt", String(p.prompt_id));
+    return `${u.pathname}${u.search}${u.hash}`;
+  } catch {
+    return `${base}${base.includes("?") ? "&" : "?"}hw_arena_view=write`;
+  }
 }
 
 function FaceRail({
@@ -131,7 +145,8 @@ function FaceRail({
 
 function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO[] }) {
   if (items.length < 4) return null;
-  const mixed = insertPromoSlots(items, promos, { offset: 5, every: 99, max: 1 });
+  // Slot 6 (after 5 organics): Sponsored PromoCard when ads placement returns a home unit.
+  const mixed = insertPromoSlots(items, promos, { offset: 5, every: 1, max: 1 });
   return (
     <section className="sec first" aria-label="New this week">
       <div className="sh">
@@ -194,10 +209,10 @@ function PromptBand({ prompt }: { prompt?: PromptDTO }) {
   if (!prompt || !(prompt.title || "").trim()) return null;
   const body = decode((prompt.excerpt || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
   const showBody = body !== "" && !/will appear here soon/i.test(body);
-  const href = promptLink(prompt);
+  const viewHref = promptViewLink(prompt);
+  const writeHref = promptWriteLink(prompt);
   const tag = decode(prompt.theme || "");
   const remaining = decode(prompt.time_remaining || "");
-  const cta = prompt.has_active ? "Write an entry" : "View prompt";
   return (
     <div className="pband">
       <div className="pb1">
@@ -209,11 +224,18 @@ function PromptBand({ prompt }: { prompt?: PromptDTO }) {
         <h3 className="ptitle">{decode(prompt.title)}</h3>
         {showBody ? <p className="pexcerpt">{body}</p> : null}
       </div>
-      {href ? (
+      {writeHref || viewHref ? (
         <div className="pb3">
-          <a className="pbtn" href={href}>
-            {cta}
-          </a>
+          {writeHref ? (
+            <a className="pbtn" href={writeHref}>
+              Write to this prompt
+            </a>
+          ) : null}
+          {viewHref ? (
+            <a className="plk" href={viewHref}>
+              View prompt
+            </a>
+          ) : null}
         </div>
       ) : null}
     </div>
