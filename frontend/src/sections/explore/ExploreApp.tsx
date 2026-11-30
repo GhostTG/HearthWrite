@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WpExploreBootstrap } from "../../islands/explore/bootstrap";
 import {
   defaultExploreSortDir,
@@ -89,6 +89,8 @@ export function ExploreApp({
   const [error, setError] = useState("");
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [matchPending, setMatchPending] = useState(false);
+  /** Apply / chip filter changes push; lane/sort/page replace. */
+  const urlHistoryRef = useRef<"push" | "replace">("replace");
 
   useEffect(() => {
     if (fixture) return undefined;
@@ -114,21 +116,10 @@ export function ExploreApp({
       }
       return { ...q, tags: nextTags, page: 1 };
     };
+    urlHistoryRef.current = "replace";
     setQuery(apply);
     setDraft(apply);
   }, [schema]);
-
-  /* Live search: debounce typing into the applied query */
-  useEffect(() => {
-    const handle = window.setTimeout(() => {
-      setQuery((q) => {
-        if (q.search === searchValue) return q;
-        return { ...q, search: searchValue, page: 1 };
-      });
-      setDraft((d) => ({ ...d, search: searchValue }));
-    }, 320);
-    return () => window.clearTimeout(handle);
-  }, [searchValue]);
 
   useEffect(() => {
     const pendingUrlTags = readExploreUrlTagSlugs();
@@ -138,7 +129,9 @@ export function ExploreApp({
     let cancelled = false;
     setLoading(true);
     setError("");
-    syncExploreQueryToUrl(query);
+    const mode = urlHistoryRef.current;
+    urlHistoryRef.current = "replace";
+    syncExploreQueryToUrl(query, mode);
     void fetchExploreStories(boot.restStories, query, boot.restNonce)
       .then((data) => {
         if (!cancelled) setPayload(data);
@@ -157,8 +150,9 @@ export function ExploreApp({
     };
   }, [boot.restNonce, boot.restStories, fixture, query, schema]);
 
-  const applyQuery = useCallback((next: ExploreQueryState) => {
-    const normalized = { ...next, page: 1 };
+  const applyQuery = useCallback((next: ExploreQueryState, history: "push" | "replace" = "push") => {
+    const normalized = { ...next, page: next.page > 0 ? next.page : 1 };
+    urlHistoryRef.current = history;
     setQuery(normalized);
     setDraft(normalized);
     setSearchValue(normalized.search);
@@ -223,21 +217,25 @@ export function ExploreApp({
 
   const onLaneChange = (lane: string) => {
     const catalogOn = isExploreCatalogSort(query.sortBy);
-    applyQuery({
-      ...query,
-      lane,
-      /* Keep catalog Sort by when set; otherwise order by the new list. */
-      sortBy: catalogOn ? query.sortBy : lane,
-      sortDir: catalogOn ? query.sortDir : "desc",
-    });
+    applyQuery(
+      {
+        ...query,
+        lane,
+        page: 1,
+        /* Keep catalog Sort by when set; otherwise order by the new list. */
+        sortBy: catalogOn ? query.sortBy : lane,
+        sortDir: catalogOn ? query.sortDir : "desc",
+      },
+      "replace",
+    );
   };
   const onCatalogSortChange = (sort: string) => {
     if (!sort) {
-      applyQuery({ ...query, sortBy: query.lane || query.sortBy, sortDir: "desc" });
+      applyQuery({ ...query, sortBy: query.lane || query.sortBy, sortDir: "desc", page: 1 }, "replace");
       return;
     }
     /* Catalog sort keeps the active ranking list selected. */
-    applyQuery({ ...query, sortBy: sort, sortDir: defaultExploreSortDir(sort) });
+    applyQuery({ ...query, sortBy: sort, sortDir: defaultExploreSortDir(sort), page: 1 }, "replace");
   };
   /* Room flag on keeps the room stacks. The shelf wall is the default Explore page. */
   if (roomUiEnabled() && !forcePhone) {
@@ -256,12 +254,12 @@ export function ExploreApp({
           filtersOpen={filtersOpen}
           countFilters={countActiveFilters}
           onSearchChange={setSearchValue}
-          onSearchSubmit={() => applyQuery({ ...query, search: searchValue })}
+          onSearchSubmit={() => applyQuery({ ...query, search: searchValue, page: 1 }, "push")}
           applyQuery={applyQuery}
           onLaneChange={onLaneChange}
           onCatalogSortChange={onCatalogSortChange}
           onPageChange={(page) => {
-            setQuery((q) => ({ ...q, page }));
+            applyQuery({ ...query, page }, "replace");
             document.querySelector(".hw-exr__crown")?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
           onOpenFilters={() => {
@@ -271,7 +269,7 @@ export function ExploreApp({
           onCloseFilters={() => setFiltersOpen(false)}
           onDraftChange={setDraft}
           onApplyDraft={() => {
-            applyQuery(draft);
+            applyQuery({ ...draft, page: 1 }, "push");
             setFiltersOpen(false);
           }}
           onReset={resetFilters}
@@ -294,13 +292,13 @@ export function ExploreApp({
         filtersOpen={filtersOpen}
         forcePhone={forcePhone}
         onSearchChange={setSearchValue}
-        onSearchSubmit={() => applyQuery({ ...query, search: searchValue })}
+        onSearchSubmit={() => applyQuery({ ...query, search: searchValue, page: 1 }, "push")}
         onLaneChange={onLaneChange}
         onCatalogSortChange={onCatalogSortChange}
-        onSortDirChange={(sortDir) => applyQuery({ ...query, sortDir })}
-        onPerPageChange={(perPage) => applyQuery({ ...query, perPage })}
+        onSortDirChange={(sortDir) => applyQuery({ ...query, sortDir, page: 1 }, "replace")}
+        onPerPageChange={(perPage) => applyQuery({ ...query, perPage, page: 1 }, "replace")}
         onPageChange={(page) => {
-          setQuery((q) => ({ ...q, page }));
+          applyQuery({ ...query, page }, "replace");
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
         onOpenFilters={() => {
@@ -308,7 +306,7 @@ export function ExploreApp({
           setFiltersOpen(true);
         }}
         onClearAll={resetFilters}
-        onRemoveChip={applyQuery}
+        onRemoveChip={(next) => applyQuery({ ...next, page: 1 }, "push")}
       />
       <ExploreFiltersModal
         open={filtersOpen}
@@ -319,7 +317,7 @@ export function ExploreApp({
         onClose={() => setFiltersOpen(false)}
         onChange={setDraft}
         onApply={() => {
-          applyQuery(draft);
+          applyQuery({ ...draft, page: 1 }, "push");
           setFiltersOpen(false);
         }}
         onReset={resetDraftFilters}
