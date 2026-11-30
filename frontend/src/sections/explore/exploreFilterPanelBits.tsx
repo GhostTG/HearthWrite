@@ -21,13 +21,13 @@ export function Group({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="hw-e7-panel__g">
-      <legend>
-        <span>{title}</span>
+    <section className="hw-e7-panel__g" aria-label={title}>
+      <div className="hw-e7-panel__gh">
+        <span className="hw-e7-panel__gt">{title}</span>
         <span className="hw-e7-panel__sum">{summary || "Any"}</span>
-      </legend>
+      </div>
       {children}
-    </fieldset>
+    </section>
   );
 }
 

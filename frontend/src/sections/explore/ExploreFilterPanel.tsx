@@ -572,15 +572,18 @@ export function ExploreFilterPanel({
               })}
             </div>
             {catalogOn ? (
-              <Seg
-                label="Sort direction"
-                value={draft.sortDir === "asc" ? "asc" : "desc"}
-                options={[
-                  { key: "desc", label: "Descending" },
-                  { key: "asc", label: "Ascending" },
-                ]}
-                onChange={(sortDir) => onChange({ ...draft, sortDir: sortDir === "asc" ? "asc" : "desc" })}
-              />
+              <div className="hw-e7-panel__chips hw-e7-panel__chips--dir" role="group" aria-label="Sort direction">
+                <Chip
+                  label="Descending"
+                  on={draft.sortDir !== "asc"}
+                  onClick={() => onChange({ ...draft, sortDir: "desc" })}
+                />
+                <Chip
+                  label="Ascending"
+                  on={draft.sortDir === "asc"}
+                  onClick={() => onChange({ ...draft, sortDir: "asc" })}
+                />
+              </div>
             ) : null}
           </Group>
           <Group
@@ -635,12 +638,12 @@ export function ExploreFilterPanel({
           {failed ? (
             <span className="hw-e7-panel__fail">Could not count</span>
           ) : (
-            <>
+            <div className="hw-e7-panel__count">
               <b className={matchPending && countNum != null ? "is-pending" : undefined}>
                 {countNum != null ? countNum.toLocaleString() : "—"}
               </b>
               <span>stories match</span>
-            </>
+            </div>
           )}
           <button
             type="button"
