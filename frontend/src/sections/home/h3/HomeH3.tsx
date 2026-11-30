@@ -90,17 +90,22 @@ function promptViewLink(p: PromptDTO): string {
   return p.prompt_url || p.past_url || p.url || String(getWpBootstrap().arenaUrl || homeUrl("writing-arena/"));
 }
 
-/** Arena write view (`?hw_arena_view=write`) with active prompt id when known. */
+/**
+ * Arena write view (`?hw_arena_view=write`) with prompt preselected when known.
+ * Show whenever the band has a prompt id (active or latest archive) — mockup dual CTAs.
+ */
 function promptWriteLink(p: PromptDTO): string {
-  if (!p.has_active) return "";
+  const id = Number(p.prompt_id) || 0;
+  if (!p.has_active && id <= 0) return "";
   const base = String(getWpBootstrap().arenaUrl || homeUrl("writing-arena/"));
   try {
     const u = new URL(base, typeof window !== "undefined" ? window.location.origin : "https://hearthwrite.local");
     u.searchParams.set("hw_arena_view", "write");
-    if (p.prompt_id && p.prompt_id > 0) u.searchParams.set("hw_arena_prompt", String(p.prompt_id));
+    if (id > 0) u.searchParams.set("hw_arena_prompt", String(id));
     return `${u.pathname}${u.search}${u.hash}`;
   } catch {
-    return `${base}${base.includes("?") ? "&" : "?"}hw_arena_view=write`;
+    const q = id > 0 ? `hw_arena_view=write&hw_arena_prompt=${id}` : "hw_arena_view=write";
+    return `${base}${base.includes("?") ? "&" : "?"}${q}`;
   }
 }
 
