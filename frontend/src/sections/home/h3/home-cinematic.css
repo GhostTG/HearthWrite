@@ -1,6 +1,15 @@
 /* Cinematic S hero + Home D1 Espresso / S1 Deep Flame token overrides.
    Scoped to html.hw-h3-home / .hw-h3 — sitewide token clean-up is a later PR. */
 
+/* Cinematic Home uses 48px gutters (mockup --gx), not the 72px hub edge. */
+html.hw-h3-home,
+html.hw-h3-home .hw-h3,
+.hw-h3 {
+  --h3-edge: 48px;
+  --h3-hero-cap: 1440px;
+  --h3-plank-w: calc(min(100vw, var(--h3-hero-cap)) - 2 * var(--h3-edge));
+}
+
 /* ---------- D1 / S1 home palette (Tre lock) ---------- */
 html.hw-h3-home[data-hw-palette="dark"],
 html.hw-h3-home[data-hw-palette="ember"] {
@@ -20,8 +29,6 @@ html.hw-h3-home[data-hw-palette="ember"] {
   --h3-shade-rgb: 42, 23, 16;
   --h3-text-rgb: 246, 237, 228;
   --h3-edge: 48px;
-  --h3-hero-cap: 1440px;
-  --h3-plank-w: calc(min(100vw, var(--h3-hero-cap)) - 2 * var(--h3-edge));
   --hw-chrome-canvas: var(--h3-bg);
 }
 
@@ -43,8 +50,6 @@ html.hw-h3-home[data-hw-palette="sepia"] {
   --h3-shade-rgb: 31, 23, 18;
   --h3-text-rgb: 31, 23, 18;
   --h3-edge: 48px;
-  --h3-hero-cap: 1440px;
-  --h3-plank-w: calc(min(100vw, var(--h3-hero-cap)) - 2 * var(--h3-edge));
   --hw-chrome-canvas: var(--h3-bg);
 }
 
