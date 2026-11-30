@@ -150,7 +150,7 @@ export function Book({
                 {genreIcon ? <HwPackIcon name={genreIcon} size={28} title={genre || undefined} /> : null}
                 {badges.map((b) => {
                   const px = hwPackBadgeMinPx(b);
-                  const numbered = px >= 32;
+                  const numbered = b.startsWith("badge-streak-") || b.startsWith("badge-chapter-");
                   return (
                     <HwPackIcon
                       key={b}

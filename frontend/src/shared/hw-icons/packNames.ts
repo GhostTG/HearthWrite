@@ -45,9 +45,12 @@ const GENRE_MAP: Record<string, HwPackIconName> = {
   thriller: "genre-thriller",
 };
 
-/** Numbered badges must render at ≥32px (Tre lock). */
+/**
+ * Numbered badges must read ≥32px (Tre lock).
+ * SVGs include canvas padding, so the box is 40px so the artwork clears 32.
+ */
 export function hwPackBadgeMinPx(name: HwPackIconName): number {
-  if (name.startsWith("badge-streak-") || name.startsWith("badge-chapter-")) return 32;
+  if (name.startsWith("badge-streak-") || name.startsWith("badge-chapter-")) return 40;
   return 24;
 }
 

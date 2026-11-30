@@ -106,12 +106,12 @@
   max-height: none;
 }
 .hw-h3 .ov-marks .hw-pack-icon--num {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  min-height: 32px;
-  max-width: 32px;
-  max-height: 32px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  max-width: 40px;
+  max-height: 40px;
 }
 .hw-h3 .ov-marks .hw-pack-icon--badge {
   width: 24px;
