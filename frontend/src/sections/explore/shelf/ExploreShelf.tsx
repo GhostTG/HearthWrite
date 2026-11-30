@@ -121,6 +121,7 @@ function Caret() {
   );
 }
 
+
 function CloseIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
@@ -285,8 +286,22 @@ export function ExploreShelf(props: ExploreShelfProps) {
   const measureRef = useRef<HTMLDivElement>(null);
   const { cols, gap: gridGap, coverW } = useShelfCols(measureRef);
   const moreRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
+  const [tokenCap, setTokenCap] = useState(4);
+
+  useEffect(() => {
+    const syncCap = () => {
+      const w = window.innerWidth;
+      if (w <= 720) setTokenCap(0);
+      else if (w <= 1180) setTokenCap(2);
+      else setTokenCap(4);
+    };
+    syncCap();
+    window.addEventListener("resize", syncCap);
+    return () => window.removeEventListener("resize", syncCap);
+  }, []);
 
   const lanes = schema?.suggested_lanes?.length
     ? schema.suggested_lanes
@@ -341,11 +356,19 @@ export function ExploreShelf(props: ExploreShelfProps) {
   }, [cols, realItems]);
 
   const chips = useMemo(() => activeChips(query, schema), [query, schema]);
+  const fieldTokenCap = phone ? 0 : tokenCap;
+  const visibleTokens = fieldTokenCap > 0 ? chips.slice(0, fieldTokenCap) : [];
+  const hiddenTokenCount = fieldTokenCap > 0 ? Math.max(0, chips.length - fieldTokenCap) : 0;
   const total = payload?.flags?.catalog_total ?? payload?.pagination.total ?? realItems.length;
   const page = payload?.pagination.page ?? query.page;
   const perPage = payload?.pagination.per_page ?? query.perPage;
   const totalPages = Math.max(1, payload?.flags?.catalog_pages ?? payload?.pagination.total_pages ?? 1);
   const storyWord = total === 1 ? "story" : "stories";
+  const searchPlaceholder = chips.length
+    ? "Add a title, an author, a feeling…"
+    : phone
+      ? "Search stories…"
+      : "A title, an author, a feeling…";
 
   return (
     <div className={`hw-h3 hw-e7-page${phone ? " is-phone" : ""}`}>
@@ -353,7 +376,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
         <div className="hw-e7-head">
           <h1 className="hw-e7-h1">Explore</h1>
           <form
-            className={`hw-e7-qbar${phone ? " is-stacked" : ""}`}
+            className={`hw-e7-qbar${phone ? " is-stacked" : ""}${filtersOpen ? " is-open" : ""}`}
             role="search"
             onSubmit={(event) => {
               event.preventDefault();
@@ -361,29 +384,71 @@ export function ExploreShelf(props: ExploreShelfProps) {
             }}
           >
             <SearchIcon />
+            {visibleTokens.length ? (
+              <div className="hw-e7-toks" aria-label="Active filters">
+                {visibleTokens.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    className={`hw-e7-tok${chip.out ? " is-out" : ""}`}
+                    aria-label={`Remove filter: ${chip.out ? `NOT ${chip.label}` : chip.label}`}
+                    onClick={() => onRemoveChip(chip.remove(query))}
+                  >
+                    {chip.out ? <span className="hw-e7-tok__not">NOT</span> : null}
+                    <span className="hw-e7-tok__label">{chip.label}</span>
+                    <span className="hw-e7-tok__x" aria-hidden="true">
+                      <CloseIcon />
+                    </span>
+                  </button>
+                ))}
+                {hiddenTokenCount > 0 ? (
+                  <button
+                    type="button"
+                    className="hw-e7-tok hw-e7-tok--more"
+                    onClick={onOpenFilters}
+                  >
+                    +{hiddenTokenCount} more
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
             <label className="screen-reader-text" htmlFor="hw-explore-search">
               Search stories
             </label>
             <input
+              ref={searchInputRef}
               id="hw-explore-search"
               type="search"
               value={searchValue}
-              placeholder={phone ? "Search stories…" : "A title, an author, a feeling…"}
+              placeholder={searchPlaceholder}
               autoComplete="off"
               onChange={(event) => onSearchChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Backspace" || searchValue || !chips.length) return;
+                event.preventDefault();
+                const last = chips[chips.length - 1];
+                if (last) onRemoveChip(last.remove(query));
+              }}
             />
             <button
               type="button"
               className={`hw-e7-btn hw-e7-fbtn hw-e7-hit${filtersOpen ? " is-open" : ""}`}
               aria-expanded={filtersOpen}
               aria-haspopup="dialog"
+              aria-label={filterCount > 0 ? `Filters, ${filterCount} active` : "Filters"}
               onClick={onOpenFilters}
             >
               <FilterIcon />
-              <span className={phone ? "hw-e7-flabel" : undefined}>Filters</span>
-              {filterCount > 0 ? <span className="hw-e7-nb">{filterCount}</span> : null}
+              <span className={phone ? "hw-e7-flabel" : undefined}>
+                {phone && filterCount > 0 ? `Filters · ${filterCount}` : "Filters"}
+              </span>
+              {filterCount > 0 && !phone ? <span className="hw-e7-nb">{filterCount}</span> : null}
+              {!filtersOpen ? (
+                <span className="hw-e7-fchev" aria-hidden="true">
+                  <Caret />
+                </span>
+              ) : null}
             </button>
-            <span className="hw-e7-vr" aria-hidden="true" />
             <button type="submit" className="hw-e7-btn hw-e7-btn--pri hw-e7-hit">
               Search
             </button>
@@ -495,17 +560,17 @@ export function ExploreShelf(props: ExploreShelfProps) {
           </div>
         </div>
 
-        {chips.length || query.search ? (
-          <div className="hw-e7-chips">
+        {phone && chips.length ? (
+          <div className="hw-e7-chips hw-e7-chips--swipe" aria-label="Active filters">
             {chips.map((chip) => (
               <button
                 key={chip.key}
                 type="button"
                 className={`hw-e7-chip hw-e7-hit${chip.out ? " is-out" : " is-on"}`}
-                aria-label={`Remove ${chip.out ? "excluded " : ""}${chip.label}`}
+                aria-label={`Remove filter: ${chip.out ? `NOT ${chip.label}` : chip.label}`}
                 onClick={() => onRemoveChip(chip.remove(query))}
               >
-                <span>{chip.out ? `${chip.label} out` : chip.label}</span>
+                <span>{chip.out ? `NOT ${chip.label}` : chip.label}</span>
                 <CloseIcon />
               </button>
             ))}
