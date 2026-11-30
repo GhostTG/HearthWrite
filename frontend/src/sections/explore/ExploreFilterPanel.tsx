@@ -642,7 +642,7 @@ export function ExploreFilterPanel({
               <b className={matchPending && countNum != null ? "is-pending" : undefined}>
                 {countNum != null ? countNum.toLocaleString() : "—"}
               </b>
-              <span>stories match</span>
+              <span> stories match</span>
             </div>
           )}
           <button
