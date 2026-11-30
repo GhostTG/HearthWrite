@@ -110,6 +110,9 @@ function hexPathAllowed(file) {
   if (path === themeRoot + "CSS/HearthWriteThemePacks.css") return true;
   if (path === themeRoot + "CSS/HearthWriteRoomTokens.css") return true;
   if (path.startsWith(themeRoot + "assets/room/dist/")) return true;
+  // Approved hand-drawn r15c pack — baked ink colours ship as-is (do not recolour).
+  if (path.startsWith("frontend/src/shared/hw-icons/svg/")) return true;
+  if (path.startsWith(themeRoot + "assets/hw-icons/")) return true;
   if (path === "design/assets/pipeline/py/budgets.json" || path.endsWith("/budgets.json")) return true;
   return false;
 }

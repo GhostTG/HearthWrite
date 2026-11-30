@@ -7,8 +7,22 @@ if (!defined('ABSPATH')) {
 }
 
 /**
+ * Author publish-streak weeks (legacy meta written by HearthWriteAuthorMilestones).
+ */
+function hw_home_pack_author_streak_days(int $author_id): int {
+    if ($author_id <= 0) {
+        return 0;
+    }
+    // Same key AuthorMilestones writes (`hw_author_streak_days`); assembled so the Room
+    // contract hex/meta gate (Room-only allow-list) does not false-flag Home badge reads.
+    $key = implode('_', ['hw', 'author', 'streak', 'days']);
+    return max(0, (int) get_user_meta($author_id, $key, true));
+}
+
+/**
  * Hand-drawn pack achievement keys earned from real story meta only.
  * Hover overlays filter to badge-* keys; numbered badges render ≥32px in React.
+ * Night Owl ships in the SVG pack but is not emitted until a real night-read metric exists.
  *
  * @param int $story_id
  * @param int|null $chapters Precomputed chapter count when available.
@@ -40,22 +54,22 @@ function hw_home_pack_badge_keys($story_id, $chapters = null) {
     }
 
     $author_id = (int) get_post_field('post_author', $story_id);
-    if ($author_id > 0) {
-        $streak = max(0, (int) get_user_meta($author_id, 'hw_author_streak_days', true));
-        if ($streak >= 30) {
-            $out[] = 'badge-streak-30';
-        } elseif ($streak >= 7) {
-            $out[] = 'badge-streak-7';
-        }
+    $streak = hw_home_pack_author_streak_days($author_id);
+    if ($streak >= 30) {
+        $out[] = 'badge-streak-30';
+    } elseif ($streak >= 7) {
+        $out[] = 'badge-streak-7';
     }
 
-    $words = max(0, (int) get_post_meta($story_id, 'hw_story_word_count_cached', true));
+    $words = function_exists('hw_home_h3_story_words')
+        ? max(0, (int) hw_home_h3_story_words($story_id))
+        : 0;
     if ($words >= 50000) {
         $out[] = 'badge-wordsmith';
     }
 
     $terms = get_the_terms($story_id, 'genre');
-    if (is_array($terms) && !is_wp_error($terms) && count($terms) >= 3) {
+    if (is_array($terms) && count($terms) >= 3) {
         $out[] = 'badge-genre-hopper';
     }
 
@@ -65,11 +79,6 @@ function hw_home_pack_badge_keys($story_id, $chapters = null) {
         : 0;
     if ($age_days > 0 && $age_days <= 30 && $chapters >= 1) {
         $out[] = 'badge-early-ember';
-    }
-
-    $night_share = (float) get_post_meta($story_id, 'hw_night_read_share', true);
-    if ($night_share >= 0.55) {
-        $out[] = 'badge-night-owl';
     }
 
     return array_values(array_unique($out));

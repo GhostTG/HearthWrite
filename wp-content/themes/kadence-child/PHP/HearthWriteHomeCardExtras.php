@@ -1,6 +1,12 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
-function hw_home_format_relative_ago($timestamp) {
+
+/**
+ * Relative "… ago" label for home update rows (real timestamps only).
+ *
+ * @param int|string $timestamp Unix timestamp.
+ */
+function hw_home_format_relative_ago($timestamp): string {
     $ts = (int) $timestamp;
     if ($ts <= 0) {
         return '';

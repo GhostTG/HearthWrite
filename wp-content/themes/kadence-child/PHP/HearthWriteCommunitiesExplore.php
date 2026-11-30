@@ -188,7 +188,8 @@ if (!function_exists('hw_communities_user_joined_spaces')) {
                 if ($icon_key === 'science-fiction' || $icon_key === 'sci-fi') {
                     $icon_key = 'sci_fi';
                 }
-                $pack_key = ($icon_key === 'sci_fi' || $icon_key === 'science-fiction' || $icon_key === 'sci-fi')
+                // After the normalize above, sci-fi aliases are already `sci_fi`.
+                $pack_key = ($icon_key === 'sci_fi')
                     ? 'sci-fi'
                     : str_replace('_', '-', $icon_key);
                 $icon_rel = 'assets/hw-icons/genre-' . $pack_key . '.svg';

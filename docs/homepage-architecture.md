@@ -64,7 +64,7 @@ Paint: `HomeH3.tsx` / `HeroCinematic.tsx` plus `sections/home/h3/home-h3.css` an
 | 5 | Story shelf | `h3.stories` / `h3.order` | Spine row. Sorts: date, readers, genre. Click opens the cover in the row. |
 | 6 | Footer | `h3.footer` | About, Guidelines, Help, Privacy, Terms. |
 
-**Removed from Home** (not mounted): Top genres, Quick reads, Author Collections. Cover hover shows genre + earned pack badges (`CardDTO.badges` from `hw_home_pack_badge_keys`) inside the cover only. Cards expose `author_id`, `chapters`, and `badges` from `hw_home_get_story_card_data()`.
+**Removed from Home** (not mounted): Top genres, Quick reads, Author Collections. Cover hover shows genre + earned pack badges (`CardDTO.badges` from `hw_home_pack_badge_keys`) inside the cover only. Cards expose `author_id`, `chapters`, and `badges` from `hw_home_get_story_card_data()`. Badge keys come from real chapter / follow / streak / word / genre / age signals only; **Night Owl** ships in the r15c SVG pack but is not emitted until a real night-read metric exists (no invented meta).
 
 On desktop wider than 1180px the page sets CSS `zoom` so the hero and the New this week captions end just above the fold (zoom stays between 1 and 1.8, and the layout width stays at least 1240px). Below that width there is no zoom. At scroll 0 the global nav has no fill, border, shadow, or backdrop blur, so `.wallglow` and `.grain` show through it (`html.hw-h3-home`). Past 8px (`html.hw-h3-scrolled`) the existing scroll vignette fades in and hide-on-scroll still tucks the bar. The Room scene frost (`blur(16px) saturate(1.2)`) stays on other Room pages.
 
