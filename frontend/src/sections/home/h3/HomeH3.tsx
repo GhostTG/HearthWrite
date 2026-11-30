@@ -134,7 +134,7 @@ function FaceRail({
       <div className="shelf" style={CIN_SHELF_VARS}>
         <ShelfRail label={label}>
           <div className="rail-track">
-            <div className="books">
+            <div className="books books--cin">
               {items.map((s, i) => (
                 <Book key={s.id} card={s} w={COVER_W} rank={ranks ? i + 1 : undefined} />
               ))}
@@ -151,6 +151,7 @@ function FaceRail({
 function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO[] }) {
   if (items.length < 4) return null;
   // Slot 6 (after 5 organics): Sponsored tile when ads placement returns a home unit.
+  // Covers → plank → captions (same as FaceRail) so CapStats never sit under the plank.
   const mixed = insertPromoSlots(items, promos, { offset: 5, every: 1, max: 1 });
   return (
     <section className="sec first" aria-label="New this week">
@@ -166,6 +167,26 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
                 if (slot.kind === "promo") {
                   const p = slot.item;
                   const title = decode(p.title || "Sponsored");
+                  return (
+                    <div className="bk cin-ad" key={`promo-${p.id}-${i}`} style={{ width: COVER_W, flex: `0 0 ${COVER_W}px` }}>
+                      <a className="cov adcv" href={p.url || exploreUrl()} aria-label={title}>
+                        <span className="adtag">Ad</span>
+                        {p.cover ? (
+                          <img className="ad-cover-img" src={p.cover} alt="" loading="lazy" decoding="async" />
+                        ) : null}
+                      </a>
+                    </div>
+                  );
+                }
+                return <Book key={slot.item.id} card={slot.item} w={COVER_W} />;
+              })}
+            </div>
+            <Plank l={1} lx="30%" />
+            <div className="caps caps--cin" style={{ ["--cw" as string]: `${COVER_W}px` }}>
+              {mixed.map((slot, i) => {
+                if (slot.kind === "promo") {
+                  const p = slot.item;
+                  const title = decode(p.title || "Sponsored");
                   const host = (() => {
                     try {
                       return p.url ? new URL(p.url, "https://hearthwrite.local").hostname.replace(/^www\./, "") : "";
@@ -173,48 +194,32 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
                       return "";
                     }
                   })();
-                  const face = decode((p.excerpt || p.ctaLabel || "").trim());
                   return (
-                    <div className="ccard cin-ad" key={`promo-${p.id}-${i}`} style={{ width: COVER_W }}>
-                      <a className="cov adcv" href={p.url || exploreUrl()} aria-label={title}>
-                        <span className="adtag">Ad</span>
-                        {p.cover ? (
-                          <img className="ad-cover-img" src={p.cover} alt="" loading="lazy" decoding="async" />
-                        ) : (
-                          <span className="ad-face">
-                            {face ? <span className="ad-face__line">{face}</span> : null}
-                          </span>
-                        )}
-                      </a>
-                      <div className="cap ad-cap">
-                        <div className="t">
-                          <a href={p.url || exploreUrl()} title={title}>
-                            {title}
-                          </a>
-                        </div>
-                        {host ? <div className="a">{host}</div> : null}
-                        <div className="r sp">{p.sponsorLabel || "Sponsored"}</div>
+                    <div className="cap ad-cap" key={`promo-cap-${p.id}-${i}`}>
+                      <div className="t">
+                        <a href={p.url || exploreUrl()} title={title}>
+                          {title}
+                        </a>
                       </div>
+                      {host ? <div className="a">{host}</div> : null}
+                      <div className="r sp">{p.sponsorLabel || "Sponsored"}</div>
                     </div>
                   );
                 }
+                const s = slot.item;
                 return (
-                  <div className="ccard" key={slot.item.id} style={{ width: COVER_W }}>
-                    <Book card={slot.item} w={COVER_W} />
-                    <div className="cap">
-                      <div className="t">
-                        <a href={slot.item.url} title={decode(slot.item.title)}>
-                          {decode(slot.item.title)}
-                        </a>
-                      </div>
-                      {slot.item.author ? <div className="a">{decode(slot.item.author)}</div> : null}
-                      <CapStats card={slot.item} />
+                  <div className="cap" key={s.id}>
+                    <div className="t">
+                      <a href={s.url} title={decode(s.title)}>
+                        {decode(s.title)}
+                      </a>
                     </div>
+                    {s.author ? <div className="a">{decode(s.author)}</div> : null}
+                    <CapStats card={s} />
                   </div>
                 );
               })}
             </div>
-            <Plank l={1} lx="30%" />
           </div>
         </ShelfRail>
       </div>

@@ -4,27 +4,28 @@
 .hw-h3 .sec { margin-top: 64px; }
 .hw-h3 .st { font-size: 30px; }
 
-/* Face-out cinematic rails: 156 covers, 24px gap */
+/* Face-out cinematic rails: 156 covers on plank, captions BELOW plank */
 .hw-h3 .books--cin {
   display: flex;
   gap: var(--sg, 24px);
   align-items: flex-end;
   transform: translateY(5px);
 }
-.hw-h3 .books--cin .ccard {
-  flex: none;
+.hw-h3 .books--cin .bk {
+  flex: 0 0 var(--cw, 156px);
   width: var(--cw, 156px);
-  min-width: 0;
 }
-.hw-h3 .books--cin .ccard .bk {
-  width: 100%;
+.hw-h3 .caps.caps--cin,
+.hw-h3 .rail .caps.caps--cin {
+  gap: var(--sg, 24px);
 }
-.hw-h3 .books--cin .ccard .cap {
-  margin-top: 14px;
-  padding: 0;
+.hw-h3 .caps.caps--cin .cap,
+.hw-h3 .rail .caps .cap {
+  flex: 0 0 var(--cw, 156px);
+  width: var(--cw, 156px);
 }
-.hw-h3 .books--cin .ad-cap .t,
-.hw-h3 .books--cin .ad-cap .t a {
+.hw-h3 .ad-cap .t,
+.hw-h3 .ad-cap .t a {
   font: 600 14.5px/1.2 var(--h3-ui);
   white-space: nowrap;
   overflow: hidden;
@@ -32,7 +33,7 @@
   color: var(--h3-text);
   text-decoration: none;
 }
-.hw-h3 .books--cin .ad-cap .a {
+.hw-h3 .ad-cap .a {
   font: 500 12.5px/1.3 var(--h3-ui);
   font-style: normal;
   color: var(--h3-muted);
@@ -41,13 +42,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.hw-h3 .books--cin .ad-cap .r.sp {
+.hw-h3 .ad-cap .r.sp {
   margin-top: 6px;
 }
 
 /* CapStats under titles (Rating / Views / Chapters) — same row on every shelf */
 .hw-h3 .cap-stats,
-.hw-h3 .books--cin .cap-stats,
 .hw-h3 .caps .cap-stats {
   display: flex;
   flex-wrap: wrap;
@@ -56,7 +56,6 @@
   align-items: center;
 }
 .hw-h3 .cap-stat,
-.hw-h3 .books--cin .cap-stat,
 .hw-h3 .caps .cap-stat {
   display: inline-flex;
   align-items: center;
@@ -69,10 +68,12 @@
   color: var(--h3-faint);
 }
 .hw-h3 .cap-stat .cap-stat__val {
+  font-family: var(--h3-ui);
   font-size: 13px;
   line-height: 1;
   font-weight: 700;
 }
+/* Cropped pack viewBoxes + cover so the drawn glyph fills the 16px box */
 .hw-h3 .cap-stat .hw-pack-icon,
 .hw-h3 .cap-stat .cap-stat__icon {
   flex: none;
@@ -84,11 +85,12 @@
   min-height: 16px;
   max-width: 16px;
   max-height: 16px;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
   opacity: 0.92;
 }
 
-/* Hover marks inside cover (genre + badges) — stay in cover; numbered ≥32px */
+/* Hover marks — opaque panel + numbered glyphs ≥32px of visible art */
 .hw-h3 .ov-marks {
   display: flex;
   flex-wrap: wrap;
@@ -101,7 +103,8 @@
 .hw-h3 .ov-marks .hw-pack-icon {
   flex: none;
   display: block;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
   max-width: none;
   max-height: none;
 }
@@ -118,6 +121,14 @@
   height: 24px;
   min-width: 24px;
   min-height: 24px;
+  object-fit: contain;
+}
+
+/* Cover hover panel: solid token ink so cover title/art never shows through */
+.hw-h3 .bk .ov,
+.hw-h3 .cov .ov {
+  background: rgb(var(--hw-rp-ov-ink));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-glow, var(--h3-acct)) 35%, transparent);
 }
 
 /* Trending rank tab inside cover top-left */
@@ -190,27 +201,7 @@ html.hw-h3-home[data-hw-palette="sepia"] .hw-h3 .cin-ad .adtag {
   object-fit: cover;
   display: block;
 }
-.hw-h3 .cin-ad .ad-face {
-  position: absolute;
-  inset: 0;
-  box-sizing: border-box;
-  padding: 36px 12px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-.hw-h3 .cin-ad .ad-face__line {
-  font: 600 13px/1.3 var(--h3-ui);
-  color: var(--h3-ad-fg);
-  display: -webkit-box;
-  -webkit-line-clamp: 5;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-wrap: balance;
-  max-width: 100%;
-  word-break: break-word;
-}
+/* No mockup/dev face copy — token cover + AD chip only when creative is missing */
 
 /* Weekly prompt band + Latest updates */
 .hw-h3 .cin-updates {
