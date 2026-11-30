@@ -22,7 +22,9 @@
 
 .hw-h3 .wtr-cell {
   position: relative;
-  flex: none;
+  /* .books flexes .wtr-cell (not .bk) — size the cell to cover width. */
+  flex: 0 0 var(--cw, 156px);
+  width: var(--cw, 156px);
 }
 
 .hw-h3 .wtr-x {

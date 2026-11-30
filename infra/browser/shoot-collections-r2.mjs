@@ -83,11 +83,11 @@ async function injectSimulatedWtr(ctx) {
       };
       return {
         ...base,
-        id: base.id > 0 ? base.id : 9000 + i,
+        id: 9100 + i,
         title,
         author,
-        // Force cloth imprint when no reliable cover — shared-kit fallback, never blank.
-        cover: i % 2 === 0 ? "" : base.cover || "",
+        // Shared-kit cloth imprint — title matches caption; never blank brown.
+        cover: "",
         cloth: undefined,
         rank: undefined,
         is_dummy: false,
@@ -108,13 +108,30 @@ async function injectSimulatedWtr(ctx) {
 }
 
 async function hideFixedChrome(page) {
+  // Drop admin-bar first so sticky `top: var(--hw-admin-bar-live)` rules release.
+  await page.evaluate(() => {
+    document.documentElement.classList.remove("admin-bar");
+    document.body.classList.remove("admin-bar");
+    document.documentElement.style.setProperty("--hw-admin-bar-live", "0px");
+    document.documentElement.style.marginTop = "0px";
+  });
   await page.addStyleTag({
     content: `
       .hw-phone-tabbar,
       .hw-phone-more,
       #wpadminbar {
+        display: none !important;
         visibility: hidden !important;
         pointer-events: none !important;
+      }
+      /* WP core paints html { margin-top: 32px !important } for the admin bar. */
+      html {
+        margin-top: 0 !important;
+      }
+      .wnav.wnav--c.hw-site-header,
+      .hw-site-header.hw-global-nav,
+      .wnav {
+        top: 0 !important;
       }
     `,
   });
