@@ -109,15 +109,15 @@
   max-width: none;
   max-height: none;
 }
-/* Tall streak SVGs need ~56px so the flame width stays ≥32 with contain */
+/* Tall streak SVGs need 60px so flame width stays ≥32 with contain (56→~31) */
 .hw-h3 .cov .ov .ov-marks .hw-pack-icon--num,
 .hw-h3 .bk .ov .ov-marks .hw-pack-icon--num {
-  width: 56px;
-  height: 56px;
-  min-width: 56px;
-  min-height: 56px;
-  max-width: 56px;
-  max-height: 56px;
+  width: 60px;
+  height: 60px;
+  min-width: 60px;
+  min-height: 60px;
+  max-width: 60px;
+  max-height: 60px;
   object-fit: contain;
 }
 .hw-h3 .cov .ov .ov-marks .hw-pack-icon--badge,

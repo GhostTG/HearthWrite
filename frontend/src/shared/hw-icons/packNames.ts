@@ -47,11 +47,12 @@ const GENRE_MAP: Record<string, HwPackIconName> = {
 
 /**
  * Numbered badges: content-cropped viewBox + contain.
- * Streak art is tall (~30×54), so the box is 56px for flame width ≥32px.
+ * Streak art is tall (~30.5×54.5), so the box is 60px for flame width ≥32px
+ * under object-fit:contain (56px only yields ~31px).
  * Other badges: ≥28px.
  */
 export function hwPackBadgeMinPx(name: HwPackIconName): number {
-  if (name.startsWith("badge-streak-") || name.startsWith("badge-chapter-")) return 56;
+  if (name.startsWith("badge-streak-") || name.startsWith("badge-chapter-")) return 60;
   return 36;
 }
 
