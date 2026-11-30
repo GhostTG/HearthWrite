@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- shared H3 shelf primitives for Home + Collections */
-import { createContext, useContext, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { RoomFollowButton } from "../../sections/home/RoomFollowButton";
 import { overlayBlurb } from "../../sections/home/roomFormat";
 import { decode, isRealCover } from "../../sections/home/h3/h3data";
@@ -68,8 +68,7 @@ export function Lnk({ href, label = "See all" }: { href: string; label?: string 
 
 type Coverable = { title: string; cover?: string; author?: string; cloth?: [string, string] };
 
-function CoverFace({ s, w }: { s: Coverable; w: number }) {
-  if (isRealCover(s.cover)) return <img src={s.cover} alt="" loading="lazy" decoding="async" />;
+function ClothFace({ s, w }: { s: Coverable; w: number }) {
   const [bg, fg] = s.cloth || [...H3_CLOTH_FALLBACK];
   return (
     <div
@@ -83,6 +82,20 @@ function CoverFace({ s, w }: { s: Coverable; w: number }) {
       <b>{decode(s.title)}</b>
       {s.author ? <em>{decode(s.author)}</em> : null}
     </div>
+  );
+}
+
+function CoverFace({ s, w }: { s: Coverable; w: number }) {
+  const [broken, setBroken] = useState(false);
+  if (!isRealCover(s.cover) || broken) return <ClothFace s={s} w={w} />;
+  return (
+    <img
+      src={s.cover}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onError={() => setBroken(true)}
+    />
   );
 }
 

@@ -159,7 +159,7 @@ export function CollectionsTrending({ items, href }: { items: RichCard[]; href: 
                   style={{ ["--d" as string]: i } as CSSProperties}
                   key={s.id}
                 >
-                  <Book card={{ ...s, cloth: undefined }} w={LIST_THUMB_W} overlay={false} rank={rank} wtrPin />
+                  <Book card={{ ...s, cloth: undefined }} w={LIST_THUMB_W} overlay={false} rank={rank} />
                   <div className="hw-coll-trending__rt">
                     <div className="t">
                       <a href={s.url}>

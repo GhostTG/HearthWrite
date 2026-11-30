@@ -218,20 +218,6 @@
   flex: none;
 }
 
-/* Shrink rank so 32px Want to Read pin fits top-right without colliding (56px thumb). */
-.hw-h3 .hw-coll-trending__row .rk {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 4px;
-  font-size: 12px;
-  border-radius: 0 0 4px 0;
-}
-
-.hw-h3 .hw-coll-trending__row .wtr-pin {
-  right: 2px;
-  top: 2px;
-}
-
 .hw-h3 .hw-coll-trending__row .cov img {
   width: 100%;
   height: 100%;

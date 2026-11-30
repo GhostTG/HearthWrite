@@ -17,8 +17,8 @@ const CIN_SHELF_VARS = {
 type WtrItem = CardDTO & { cloth?: [string, string] };
 
 /**
- * Cover cell with × remove. Want to Read +/check lives on rails / Trending via
- * shared-kit `Book wtrPin` — not stacked here. Follow stays overlay `.fo`.
+ * Cover cell with × remove (top-left). Shared-kit check pin (top-right) — already
+ * saved. No rank tabs. Follow stays overlay `.fo`.
  */
 function WantToReadCover({
   card,
@@ -45,7 +45,7 @@ function WantToReadCover({
       >
         <span aria-hidden="true">×</span>
       </button>
-      <Book card={{ ...card, cloth: undefined }} w={COVER_W} />
+      <Book card={{ ...card, cloth: undefined }} w={COVER_W} wtrPin />
     </div>
   );
 }
