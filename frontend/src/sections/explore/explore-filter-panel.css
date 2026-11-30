@@ -623,7 +623,8 @@ html[data-hw-palette="sepia"] .hw-e7-panel__cov {
   html.hw-e7-sheet-open .wnav,
   html.hw-e7-sheet-open .hw-site-header,
   html.hw-e7-sheet-open .hw-phone-tabbar,
-  html.hw-e7-sheet-open .hw-phone-more {
+  html.hw-e7-sheet-open .hw-phone-more,
+  html.hw-e7-sheet-open #wpadminbar {
     visibility: hidden !important;
     pointer-events: none !important;
   }
@@ -646,10 +647,7 @@ html[data-hw-palette="sepia"] .hw-e7-panel__cov {
   }
   .hw-e7-panel {
     position: fixed;
-    top: var(--wp-admin--admin-bar--height, 0px);
-    right: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0;
     margin: 0;
     border-radius: 0;
     max-height: none;
