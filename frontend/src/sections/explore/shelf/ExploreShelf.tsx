@@ -100,7 +100,7 @@ export type ExploreShelfProps = {
   onClearAll: () => void;
   onRemoveChip: (next: ExploreQueryState) => void;
   /** Live filter panel (shelf path). */
-  filterPanel?: Omit<ExploreFilterPanelProps, "open" | "trapRoot">;
+  filterPanel?: Omit<ExploreFilterPanelProps, "open" | "trapRootRef">;
 };
 
 function SearchIcon() {
@@ -489,7 +489,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
               <ExploreFilterPanel
                 {...filterPanel}
                 open={filtersOpen}
-                trapRoot={qwrapRef.current}
+                trapRootRef={qwrapRef}
               />
             ) : null}
           </div>

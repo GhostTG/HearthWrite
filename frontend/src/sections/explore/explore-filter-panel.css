@@ -97,7 +97,7 @@ html[data-hw-palette="sepia"] .hw-e7-panel-scrim {
   display: flex;
   padding: 3px;
   border-radius: 999px;
-  background: var(--h3-field, #22130d);
+  background: color-mix(in srgb, var(--h3-text) 6%, var(--h3-card2));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 12%, transparent);
   width: max-content;
   max-width: 100%;
@@ -105,7 +105,7 @@ html[data-hw-palette="sepia"] .hw-e7-panel-scrim {
 }
 html[data-hw-palette="light"] .hw-e7-panel__seg,
 html[data-hw-palette="sepia"] .hw-e7-panel__seg {
-  background: #fff;
+  background: var(--h3-card1);
 }
 .hw-e7-panel__seg button {
   height: 26px;
@@ -159,8 +159,8 @@ html[data-hw-palette="sepia"] .hw-e7-panel__seg {
   text-transform: uppercase;
 }
 .hw-e7-panel__gen.is-on {
-  background: var(--h3-accent, var(--hw-rp-accent, #b85c3a));
-  color: #fff;
+  background: var(--h3-accent);
+  color: var(--hw-rp-on-accent);
   box-shadow: none;
 }
 .hw-e7-panel__gen.is-out {
@@ -204,9 +204,9 @@ html[data-hw-palette="sepia"] .hw-e7-panel__seg {
   flex: none;
 }
 .hw-e7-panel__cb.is-on i {
-  background: var(--h3-accent, var(--hw-rp-accent, #b85c3a));
+  background: var(--h3-accent);
   box-shadow: none;
-  color: #fff;
+  color: var(--hw-rp-on-accent);
 }
 .hw-e7-panel__cb i svg { width: 13px; height: 13px; }
 
@@ -255,13 +255,13 @@ html[data-hw-palette="sepia"] .hw-e7-panel__seg {
   height: 32px;
   padding: 0 12px;
   border-radius: 999px;
-  background: var(--h3-field, #22130d);
+  background: color-mix(in srgb, var(--h3-text) 6%, var(--h3-card2));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 12%, transparent);
   color: var(--h3-muted);
 }
 html[data-hw-palette="light"] .hw-e7-panel__find,
 html[data-hw-palette="sepia"] .hw-e7-panel__find {
-  background: #fff;
+  background: var(--h3-card1);
 }
 .hw-e7-panel__find svg { width: 16px; height: 16px; flex: none; }
 .hw-e7-panel__find input {
@@ -307,8 +307,8 @@ html[data-hw-palette="sepia"] .hw-e7-panel__find {
   text-transform: uppercase;
 }
 .hw-e7-panel__xo.is-on {
-  background: var(--h3-accent, var(--hw-rp-accent, #b85c3a));
-  color: #fff;
+  background: var(--h3-accent);
+  color: var(--hw-rp-on-accent);
   box-shadow: none;
 }
 .hw-e7-panel__xo.is-on em { color: rgba(255, 255, 255, 0.8); }
@@ -351,14 +351,14 @@ html[data-hw-palette="sepia"] .hw-e7-panel__find {
   padding: 0 10px;
   border: 0;
   border-radius: 8px;
-  background: var(--h3-field, #22130d);
+  background: color-mix(in srgb, var(--h3-text) 6%, var(--h3-card2));
   color: var(--h3-text);
   font: 600 13px/1 var(--h3-ui);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 12%, transparent);
 }
 html[data-hw-palette="light"] .hw-e7-panel__range input,
 html[data-hw-palette="sepia"] .hw-e7-panel__range input {
-  background: #fff;
+  background: var(--h3-card1);
 }
 .hw-e7-panel__range input:disabled { opacity: 0.45; }
 .hw-e7-panel__range > span { color: var(--h3-faint); }
@@ -413,7 +413,7 @@ html[data-hw-palette="sepia"] .hw-e7-panel__range input {
   aspect-ratio: 2 / 3;
   border-radius: 2px 4px 4px 2px;
   overflow: hidden;
-  background: #3a2a20;
+  background: var(--h3-shade);
   box-shadow:
     inset 3px 0 0 rgba(0, 0, 0, 0.22),
     0 1px 0 rgba(0, 0, 0, 0.4);

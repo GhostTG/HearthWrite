@@ -46,6 +46,7 @@ foreach ([
     'HearthWriteDiscoveryHelpers.php',
     'HearthWriteDiscoveryTaxonomy.php',
     'HearthWriteExplore.php',
+    'HearthWriteExploreCount.php',
     'HearthWriteExploreReact.php',
     'HearthWriteHomeSnapshot.php',
     'HearthWriteCollectionsSnapshot.php',
