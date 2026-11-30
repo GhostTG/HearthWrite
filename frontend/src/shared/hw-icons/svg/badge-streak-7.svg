@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16.75 2.75 30.50 54.50" width="30.5" height="54.5" fill="none">
+  <defs>
+    <clipPath id="c245"><path d="M32 4 C27.1 12 18 22 18 28 C18 38 26.4 52 32 56 C37.6 52 46 38 46 28 C46 22 36.9 12 32 4 Z"/></clipPath>
+    <radialGradient id="sh246" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c247"><path d="M32 14 C29.2 22 24 24 24 30 C24 40 28.8 46 32 50 C35.2 46 40 40 40 30 C40 24 34.8 22 32 14 Z"/></clipPath>
+    <radialGradient id="sh248" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c249"><path d="M25 26 H39 Q42 26 42 29 V41 Q42 44 39 44 H25 Q22 44 22 41 V29 Q22 26 25 26 Z"/></clipPath>
+    <radialGradient id="sh250" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+<g transform="translate(0.00 1.50)">
+  <path d="M32 4 C27.1 12 18 22 18 28 C18 38 26.4 52 32 56 C37.6 52 46 38 46 28 C46 22 36.9 12 32 4 Z" fill="#ff6a30"/>
+  <path d="M32 4 C27.1 12 18 22 18 28 C18 38 26.4 52 32 56 C37.6 52 46 38 46 28 C46 22 36.9 12 32 4 Z" fill="url(#sh246)"/>
+  <g clip-path="url(#c245)"><path d="M26 8 A5 8 0 1 1 26 24 A5 8 0 1 1 26 8 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M32 4 C27.1 12 18 22 18 28 C18 38 26.4 52 32 56 C37.6 52 46 38 46 28 C46 22 36.9 12 32 4 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M32 14 C29.2 22 24 24 24 30 C24 40 28.8 46 32 50 C35.2 46 40 40 40 30 C40 24 34.8 22 32 14 Z" fill="#ffd060"/>
+  <path d="M32 14 C29.2 22 24 24 24 30 C24 40 28.8 46 32 50 C35.2 46 40 40 40 30 C40 24 34.8 22 32 14 Z" fill="url(#sh248)"/>
+  <g clip-path="url(#c247)"><path d="M28 15 A3.5 5 0 1 1 28 25 A3.5 5 0 1 1 28 15 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M32 14 C29.2 22 24 24 24 30 C24 40 28.8 46 32 50 C35.2 46 40 40 40 30 C40 24 34.8 22 32 14 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(32 33.50) scale(0.78) translate(-32 -35)">
+  <path d="M25 26 H39 Q42 26 42 29 V41 Q42 44 39 44 H25 Q22 44 22 41 V29 Q22 26 25 26 Z" fill="#fff8f0"/>
+  <path d="M25 26 H39 Q42 26 42 29 V41 Q42 44 39 44 H25 Q22 44 22 41 V29 Q22 26 25 26 Z" fill="url(#sh250)"/>
+  <g clip-path="url(#c249)"><path d="M28 28 A5 2 0 1 1 28 32 A5 2 0 1 1 28 28 Z" fill="#fff" opacity="0.78"/></g>
+  <text x="32" y="40" text-anchor="middle" font-size="14" font-weight="800" fill="#1a120c" font-family="Arial Black, Arial, sans-serif">7</text>
+  <path d="M25 26 H39 Q42 26 42 29 V41 Q42 44 39 44 H25 Q22 44 22 41 V29 Q22 26 25 26 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+</svg>

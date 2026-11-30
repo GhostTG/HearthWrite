@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8.75 10.75 46.50 46.50" width="64" height="64" fill="none">
+  <defs>
+    <clipPath id="c64"><path d="M32 12 A22 22 0 1 1 32 56 A22 22 0 1 1 32 12 Z"/></clipPath>
+    <radialGradient id="sh65" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c66"><path d="M32 19 A15 15 0 1 1 32 49 A15 15 0 1 1 32 19 Z"/></clipPath>
+    <radialGradient id="sh67" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c68"><path d="M32 34 L44 22 L38 34 Z"/></clipPath>
+    <radialGradient id="sh69" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c70"><path d="M32 34 L20 46 L26 34 Z"/></clipPath>
+    <radialGradient id="sh71" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c72"><path d="M32 29.5 A4.5 4.5 0 1 1 32 38.5 A4.5 4.5 0 1 1 32 29.5 Z"/></clipPath>
+    <radialGradient id="sh73" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M32 12 A22 22 0 1 1 32 56 A22 22 0 1 1 32 12 Z" fill="#2d9a6a"/>
+  <path d="M32 12 A22 22 0 1 1 32 56 A22 22 0 1 1 32 12 Z" fill="url(#sh65)"/>
+  <g clip-path="url(#c64)"><path d="M22 19 A8 5 0 1 1 22 29 A8 5 0 1 1 22 19 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M32 12 A22 22 0 1 1 32 56 A22 22 0 1 1 32 12 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M32 19 A15 15 0 1 1 32 49 A15 15 0 1 1 32 19 Z" fill="#e8f8f0"/>
+  <path d="M32 19 A15 15 0 1 1 32 49 A15 15 0 1 1 32 19 Z" fill="url(#sh67)"/>
+  <g clip-path="url(#c66)"><path d="M24 22 A5 4 0 1 1 24 30 A5 4 0 1 1 24 22 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M32 19 A15 15 0 1 1 32 49 A15 15 0 1 1 32 19 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M32 20 V48" fill="none" stroke="#1a120c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 34 H46" fill="none" stroke="#1a120c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 34 L44 22 L38 34 Z" fill="#ff4d4d"/>
+  <path d="M32 34 L44 22 L38 34 Z" fill="url(#sh69)"/>
+  <g clip-path="url(#c68)"><path d="M36 25 A3 3 0 1 1 36 31 A3 3 0 1 1 36 25 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M32 34 L44 22 L38 34 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M32 34 L20 46 L26 34 Z" fill="#4a6a8a"/>
+  <path d="M32 34 L20 46 L26 34 Z" fill="url(#sh71)"/>
+  <g clip-path="url(#c70)"><path d="M26 35 A3 3 0 1 1 26 41 A3 3 0 1 1 26 35 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M32 34 L20 46 L26 34 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M32 29.5 A4.5 4.5 0 1 1 32 38.5 A4.5 4.5 0 1 1 32 29.5 Z" fill="#ffd24a"/>
+  <path d="M32 29.5 A4.5 4.5 0 1 1 32 38.5 A4.5 4.5 0 1 1 32 29.5 Z" fill="url(#sh73)"/>
+  <g clip-path="url(#c72)"><path d="M30 30.5 A2 1.5 0 1 1 30 33.5 A2 1.5 0 1 1 30 30.5 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M32 29.5 A4.5 4.5 0 1 1 32 38.5 A4.5 4.5 0 1 1 32 29.5 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -212,18 +212,22 @@ function hw_home_get_story_card_data($story_id) {
             ? hw_room_nocover_url($story_id, 'shelf', 'home', $legacy)
             : $legacy;
     }
-    return [
+    $row = [
         'id' => $story_id,
         'title' => (string) get_the_title($story_id),
         'url' => (string) get_permalink($story_id),
         'cover' => (string) $cover,
         'author' => $author_id > 0 ? (string) get_the_author_meta('display_name', $author_id) : 'Hearthwrite Author',
+        'author_id' => $author_id,
         'genre' => $genre,
         'rating' => (float) get_post_meta($story_id, 'rating_weighted', true),
         'readers' => (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true),
         'views' => function_exists('hw_get_int_meta') ? (int) hw_get_int_meta($story_id, 'total_views') : max(0, (int) get_post_meta($story_id, 'total_views', true)),
         'excerpt' => hw_story_card_excerpt($story_id, 28),
     ];
+    return function_exists('hw_home_attach_pack_card_fields')
+        ? hw_home_attach_pack_card_fields($row, $story_id)
+        : $row;
 }
 
 function hw_home_hydrate_snapshot_ids($ids, $limit = 6) {
@@ -239,26 +243,6 @@ function hw_home_hydrate_snapshot_ids($ids, $limit = 6) {
         if ($row) $rows[] = $row;
     }
     return $rows;
-}
-
-function hw_home_format_relative_ago($timestamp) {
-    $ts = (int) $timestamp;
-    if ($ts <= 0) {
-        return '';
-    }
-    $now = (int) current_time('timestamp');
-    if ($now < $ts) {
-        $now = $ts;
-    }
-    $delta = $now - $ts;
-    if ($delta < 60) {
-        return __('just now', 'default');
-    }
-    return sprintf(
-        /* translators: %s: human time difference, e.g. "3 hours" */
-        __('%s ago', 'default'),
-        human_time_diff($ts, $now)
-    );
 }
 
 function hw_home_explore_url($sort = '', $genre = '') {
@@ -1064,6 +1048,9 @@ function hw_home_enrich_update_cards($stories, $limit = 6) {
         $story['updated_label'] = function_exists('hw_home_format_relative_ago')
             ? hw_home_format_relative_ago($ts)
             : '';
+        $story = function_exists('hw_home_attach_pack_card_fields')
+            ? hw_home_attach_pack_card_fields($story, $sid)
+            : $story;
         $out[] = $story;
         if (count($out) >= $limit) {
             break;
@@ -1099,7 +1086,6 @@ function hw_home_format_continue_last_read_label($hours) {
     $years = max(1, (int) floor($days / 365));
     return sprintf(__('LAST READ %dY AGO', 'default'), $years);
 }
-
 
 /** Inline SVG for Latest Updates metrics (stroke icons, currentColor). */
 
@@ -1357,7 +1343,6 @@ function hw_home_get_story_chapter_count($story_id) {
     ]);
     return count($q2->posts ?: []);
 }
-
 
 function hw_home_build_hero_slides($snapshot, $featured_story, $trending, $popular, $hidden_gems = [], $recent = [], $random_story = null, $limit = 5) {
     $slides = [];

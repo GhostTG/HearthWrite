@@ -1,13 +1,14 @@
 /**
- * H3 homepage (approved by Tre 2026-11-18; brief hw-home-r10/h3/final/BUILD-BRIEF.md).
- * Order: hero · Trending (+ Weekly prompt) · Recently updated · Top genres · Quick reads ·
- * Author Collections · Story shelf · footer. Titles and authors under cards; stats on hover. Follow
- * never Like, cover overlays stay inside the cover, CSS/SVG art + real covers only.
- * Colours come from the reader palette tokens (CSS/HearthWriteReaderPalettes.css).
+ * H3 homepage — cinematic layout.
+ * Order: S hero · New this week (+ Sponsored) · Trending · Weekly prompt band + Latest updates ·
+ * Story shelf · footer. Top genres / Quick reads / Author Collections removed from Home.
+ * Follow never Like; overlays stay inside the cover.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { PromoCardDTO } from "../../../components/PromoCard";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
+import { insertPromoSlots } from "../../../lib/insertPromoSlots";
 import type { CardDTO } from "../../../types/card";
 import type { ExploreItem } from "../../../types/explore";
 import type { HomePayload, PromptDTO } from "../../../types/home";
@@ -15,16 +16,12 @@ import { ExploreRoomModal } from "../../explore/room/ExploreRoomModal";
 import "../../explore/room/explore-room.css";
 import { HeroCinematic } from "./HeroCinematic";
 import {
-  cardFromStory,
-  countLine,
   decode,
-  hashStr,
-  heat,
+  isRealCover,
   randInt,
   real,
   rng,
-  shortTitle,
-  stackH,
+  tidyCaps,
   type H3Payload,
   type H3Story,
 } from "./h3data";
@@ -34,13 +31,15 @@ import { SiteFooterH3 } from "../../../shared/h3/footer";
 import { Plank } from "../../../shared/h3/icons";
 import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";
 import { ShelfSpine } from "../../../shared/h3/spine";
-import { Book, Caps, H3ShelfProvider, Lnk, Sh, ShelfRail, SHELF_COVER_W, SHELF_VARS } from "../../../shared/h3/shelf";
+import { Book, CapStats, Caps, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
 import "../../../tokens/h3-home.css";
 import "./home-h3.css";
 import "./home-cinematic.css";
+import "./home-cinematic-rails.css";
 
-/** One cover size for every face-out list (Trending, Recently updated, Quick reads); spines and stacks scale from it. */
-const COVER_W = SHELF_COVER_W;
+/** Cinematic face-out covers are 156×234 (brief); shared kit default remains 144 for Collections. */
+const COVER_W = 156;
+const CIN_SHELF_VARS = { ...SHELF_VARS, ["--cw" as string]: `${COVER_W}px`, ["--sg" as string]: "24px" } as typeof SHELF_VARS;
 
 type Props = { payload: HomePayload & { h3?: H3Payload } };
 
@@ -84,61 +83,64 @@ function FollowPill({ uid, name }: { uid: number; name: string }) {
     />
   );
 }
-/* ---------------- Trending + Weekly prompt ---------------- */
+/* ---------------- New this week / Trending / Prompt / Latest updates ---------------- */
 
-function promptLink(p: PromptDTO): string {
-  if (p.has_active) return p.url || p.prompt_url || String(getWpBootstrap().arenaUrl || homeUrl("writing-arena/"));
-  return p.prompt_url || p.past_url || p.url || "";
+function promptViewLink(p: PromptDTO): string {
+  if (p.has_active) return p.url || String(getWpBootstrap().arenaUrl || homeUrl("writing-arena/"));
+  return p.prompt_url || p.past_url || p.url || String(getWpBootstrap().arenaUrl || homeUrl("writing-arena/"));
 }
 
-function PromptCard({ prompt }: { prompt?: PromptDTO }) {
-  if (!prompt || !(prompt.title || "").trim()) return null;
-  const body = decode((prompt.excerpt || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
-  const showBody = body !== "" && !/will appear here soon/i.test(body);
-  const href = promptLink(prompt);
-  const tag = decode(prompt.theme || "");
-  return (
-    <section className="prompt" aria-label="Weekly prompt">
-      <div className="h">
-        <h2 className="st">Weekly prompt</h2>
-        {tag ? <span className="meta">{tag}</span> : null}
-      </div>
-      <div className="pt">{decode(prompt.title)}</div>
-      {showBody ? <p>{body}</p> : null}
-      {href ? <Lnk href={href} label="View prompt" /> : null}
-    </section>
-  );
+/**
+ * Arena write view (`?hw_arena_view=write`) with prompt preselected when known.
+ * Show whenever the band has a prompt id (active or latest archive) — mockup dual CTAs.
+ */
+function promptWriteLink(p: PromptDTO): string {
+  const id = Number(p.prompt_id) || 0;
+  if (!p.has_active && id <= 0) return "";
+  const base = String(getWpBootstrap().arenaUrl || homeUrl("writing-arena/"));
+  try {
+    const u = new URL(base, typeof window !== "undefined" ? window.location.origin : "https://hearthwrite.local");
+    u.searchParams.set("hw_arena_view", "write");
+    if (id > 0) u.searchParams.set("hw_arena_prompt", String(id));
+    return `${u.pathname}${u.search}${u.hash}`;
+  } catch {
+    const q = id > 0 ? `hw_arena_view=write&hw_arena_prompt=${id}` : "hw_arena_view=write";
+    return `${base}${base.includes("?") ? "&" : "?"}${q}`;
+  }
 }
 
-function Trending({ items, prompt }: { items: CardDTO[]; prompt?: PromptDTO }) {
-  const hasPrompt = Boolean(prompt && (prompt.title || "").trim());
-  if (!items.length && !hasPrompt) return null;
+function FaceRail({
+  label,
+  title,
+  href,
+  items,
+  ranks = false,
+  first = false,
+}: {
+  label: string;
+  title: string;
+  href: string;
+  items: CardDTO[];
+  ranks?: boolean;
+  first?: boolean;
+}) {
+  if (items.length < 4) return null;
   return (
-    <section className="sec first" aria-label="Trending">
+    <section className={`sec${first ? " first" : ""}`} aria-label={title}>
       <div className="sh">
-        <h2 className="st">Trending</h2>
-        <Lnk href={exploreUrl()} />
+        <h2 className="st">{title}</h2>
+        <Lnk href={href} />
       </div>
-      <div className={`shelf${hasPrompt ? " shelf--prompt" : ""}`} style={SHELF_VARS}>
-        <ShelfRail
-          label="Trending stories"
-          aside={
-            hasPrompt ? (
-              <div className="prompt-stack">
-                <PromptCard prompt={prompt} />
-                <Plank l={1} lx="70%" />
-              </div>
-            ) : null
-          }
-        >
+      <div className="shelf" style={CIN_SHELF_VARS}>
+        <ShelfRail label={label}>
           <div className="rail-track">
-            <div className="books">
-              {items.map((s) => (
-                <Book key={s.id} card={s} w={COVER_W} />
+            <div className="books books--cin">
+              {items.map((s, i) => (
+                <Book key={s.id} card={s} w={COVER_W} rank={ranks ? i + 1 : undefined} />
               ))}
             </div>
             <Plank l={1} lx="30%" />
-            <Caps items={items} />
+            <Caps items={items} cw={COVER_W} stats />
           </div>
         </ShelfRail>
       </div>
@@ -146,121 +148,78 @@ function Trending({ items, prompt }: { items: CardDTO[]; prompt?: PromptDTO }) {
   );
 }
 
-/* ---------------- Recently updated ---------------- */
-
-function RecentlyUpdated({ latest, following }: { latest: CardDTO[]; following: CardDTO[] }) {
-  const [mode, setMode] = useState<"all" | "following">("all");
-  const items = mode === "following" ? following : latest;
+function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO[] }) {
+  if (items.length < 4) return null;
+  // Slot 6 (after 5 organics): Sponsored tile when ads placement returns a home unit.
+  // Covers → plank → captions (same as FaceRail) so CapStats never sit under the plank.
+  const mixed = insertPromoSlots(items, promos, { offset: 5, every: 1, max: 1 });
   return (
-    <section className="sec" aria-label="Recently updated">
+    <section className="sec first" aria-label="New this week">
       <div className="sh">
-        <h2 className="st">Recently updated</h2>
-        <div className="shc">
-          <div className="seg" role="tablist" aria-label="Recently updated">
-            {(["all", "following"] as const).map((m) => (
-              <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? "on" : undefined} onClick={() => setMode(m)}>
-                {m === "all" ? "All" : "Following"}
-              </button>
-            ))}
-          </div>
-          <Lnk href={exploreUrl()} />
-        </div>
+        <h2 className="st">New this week</h2>
+        <Lnk href={exploreUrl()} label="See all" />
       </div>
-      {items.length ? (
-        <div className="shelf" style={SHELF_VARS}>
-          <ShelfRail label="Recently updated stories">
-            <div className="rail-track">
-              <div className="books">
-                {items.map((s) => (
-                  <Book key={s.id} card={s} w={COVER_W} />
-                ))}
-              </div>
-              <Plank l={0.85} lx="35%" />
-              <Caps items={items} />
-            </div>
-          </ShelfRail>
-        </div>
-      ) : (
-        <p className="none">{mode === "following" ? "Nothing new from stories you follow yet." : "No new chapters yet."}</p>
-      )}
-    </section>
-  );
-}
-
-/* ---------------- Genre stacks ---------------- */
-
-function GenreStacks() {
-  const { h3 } = useH3();
-  const items = h3.genres.items.filter((g) => g.stories > 0);
-  if (!items.length) return null;
-  const max = Math.max(0, ...items.map((g) => g.views));
-  return (
-    <section className="sec gs" aria-label="Top genres">
-      <Sh title="Top genres">
-        <Lnk href={h3.genres_url || exploreUrl()} label="Explore genres" />
-      </Sh>
-      <div className="shelf">
-        <ShelfRail label="Top genre stacks" className="rail rail--genres">
+      <div className="shelf" style={CIN_SHELF_VARS}>
+        <ShelfRail label="New this week">
           <div className="rail-track">
-            <div className="ggrow">
-              {items.map((g) => {
-                const r = rng(hashStr(g.slug) + 3);
-                const H = stackH(g.views, max);
-                const T = 20;
-                const top = g.top ? h3.stories[String(g.top)] : undefined;
-                const flats = g.flats.map((id) => h3.stories[String(id)]).filter(Boolean) as H3Story[];
-                let fill = H - T * flats.length;
-                if (fill < 16) fill = 16;
-                const nv = Math.max(1, Math.round(fill / 24));
-                const th = Array.from({ length: nv }, (_, i) => Math.floor(fill / nv) + (i < fill % nv ? 1 : 0));
-                const hc = heat(g.views, max);
+            <div className="books books--cin">
+              {mixed.map((slot, i) => {
+                if (slot.kind === "promo") {
+                  const p = slot.item;
+                  const title = decode(p.title || "Sponsored");
+                  return (
+                    <div className="bk cin-ad" key={`promo-${p.id}-${i}`} style={{ width: COVER_W, flex: `0 0 ${COVER_W}px` }}>
+                      <a className="cov adcv" href={p.url || exploreUrl()} aria-label={title}>
+                        <span className="adtag">Ad</span>
+                        {p.cover ? (
+                          <img className="ad-cover-img" src={p.cover} alt="" loading="lazy" decoding="async" />
+                        ) : null}
+                      </a>
+                    </div>
+                  );
+                }
+                return <Book key={slot.item.id} card={slot.item} w={COVER_W} />;
+              })}
+            </div>
+            <Plank l={1} lx="30%" />
+            <div className="caps caps--cin" style={{ ["--cw" as string]: `${COVER_W}px` }}>
+              {mixed.map((slot, i) => {
+                if (slot.kind === "promo") {
+                  const p = slot.item;
+                  const title = decode(p.title || "Sponsored");
+                  const host = (() => {
+                    try {
+                      return p.url ? new URL(p.url, "https://hearthwrite.local").hostname.replace(/^www\./, "") : "";
+                    } catch {
+                      return "";
+                    }
+                  })();
+                  return (
+                    <div className="cap ad-cap" key={`promo-cap-${p.id}-${i}`}>
+                      <div className="t">
+                        <a href={p.url || exploreUrl()} title={title}>
+                          {title}
+                        </a>
+                      </div>
+                      {host ? <div className="a">{host}</div> : null}
+                      <div className="r sp">{p.sponsorLabel || "Sponsored"}</div>
+                    </div>
+                  );
+                }
+                const s = slot.item;
                 return (
-                  <div className="gg" key={g.slug} data-g={g.name}>
-                    <div className="gstk">
-                      {top ? <Book card={cardFromStory(top)} w={112} h={168} img /> : null}
-                      <div className="gfl">
-                        {flats.map((s) => {
-                          const L = randInt(r, 128, 140);
-                          const dx = randInt(r, -5, 5);
-                          const bg = s.spine ? `url("${s.spine.flat}") center/100% 100% no-repeat,${s.spine.dom}` : s.cloth[0];
-                          const pc = s.spine ? s.spine.panel : s.cloth[0];
-                          const tc = s.spine ? s.spine.tc : "gilt";
-                          return (
-                            <a className="gf" key={s.id} href={s.url} title={decode(s.title)} style={{ width: L, height: T, marginLeft: dx, background: bg }}>
-                              <span className={`gl ${tc}`} style={{ ["--pc" as string]: pc }}>
-                                <b>{shortTitle(decode(s.title))}</b>
-                              </span>
-                            </a>
-                          );
-                        })}
-                        {th.map((t, i) => {
-                          const last = i === nv - 1;
-                          return (
-                            <div
-                              key={i}
-                              className={`gv${last ? " lab" : ""}`}
-                              style={{ height: t, width: randInt(r, 135, 144), marginLeft: randInt(r, -4, 4), ["--hc" as string]: hc }}
-                            >
-                              {last ? (
-                                <b>
-                                  <a href={g.url || h3.genres_url}>{decode(g.name)}</a>
-                                </b>
-                              ) : null}
-                            </div>
-                          );
-                        })}
-                      </div>
+                  <div className="cap" key={s.id}>
+                    <div className="t">
+                      <a href={s.url} title={decode(s.title)}>
+                        {decode(s.title)}
+                      </a>
                     </div>
-                    <div className="gcap">
-                      <div className="r">
-                        {countLine(g.views, "view")} · {countLine(g.stories, "story", "stories")}
-                      </div>
-                    </div>
+                    {s.author ? <div className="a">{decode(s.author)}</div> : null}
+                    <CapStats card={s} />
                   </div>
                 );
               })}
             </div>
-            <Plank l={0.7} lx="12%" />
           </div>
         </ShelfRail>
       </div>
@@ -268,37 +227,96 @@ function GenreStacks() {
   );
 }
 
-/* ---------------- Quick reads ---------------- */
-
-function QuickReads({ items }: { items: CardDTO[] }) {
-  if (!items.length) return null;
+function PromptBand({ prompt }: { prompt?: PromptDTO }) {
+  if (!prompt || !(prompt.title || "").trim()) return null;
+  const body = decode((prompt.excerpt || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
+  const showBody = body !== "" && !/will appear here soon/i.test(body);
+  const viewHref = promptViewLink(prompt);
+  const writeHref = promptWriteLink(prompt);
+  const tag = decode(prompt.theme || "");
+  const remaining = decode(prompt.time_remaining || "");
   return (
-    <section className="sec" aria-label="Quick reads">
-      <Sh title="Quick reads">
-        <Lnk href={exploreUrl()} />
-      </Sh>
-      <div className="shelf" style={SHELF_VARS}>
-        <ShelfRail label="Quick reads">
-          <div className="rail-track">
-            <div className="books">
-              {items.map((s) => (
-                <Book key={s.id} card={s} w={COVER_W} />
-              ))}
-            </div>
-            <Plank l={0.6} lx="30%" />
-            <Caps items={items} />
-          </div>
-        </ShelfRail>
+    <div className="pband">
+      <div className="pb1">
+        <span className="ptag">Weekly prompt</span>
+        {remaining ? <span className="ptime">{remaining}</span> : null}
+        {tag ? <span className="ptime">{tag}</span> : null}
       </div>
+      <div className="pb2">
+        <h3 className="ptitle">{decode(prompt.title)}</h3>
+        {showBody ? <p className="pexcerpt">{body}</p> : null}
+      </div>
+      {writeHref || viewHref ? (
+        <div className="pb3">
+          {writeHref ? (
+            <a className="pbtn" href={writeHref}>
+              Write to this prompt
+            </a>
+          ) : null}
+          {viewHref ? (
+            <a className="plk" href={viewHref}>
+              View prompt
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function LatestUpdates({ items }: { items: CardDTO[] }) {
+  if (!items.length) return null;
+  const rows = items.length >= 8 ? items.slice(0, 8) : items.slice(0, Math.min(4, items.length));
+  return (
+    <div className="ublk">
+      <div className="sh">
+        <h2 className="st">Latest updates</h2>
+        <Lnk href={exploreUrl()} label="See all" />
+      </div>
+      <div className="ugrid4">
+        {rows.map((s) => {
+          const thumb = isRealCover(s.cover) ? s.cover : "";
+          return (
+            <div className="u8" key={s.id}>
+              <a className="uth" href={s.chapter_url || s.url} aria-label={decode(s.title)}>
+                {thumb ? <img src={thumb} alt="" loading="lazy" decoding="async" /> : <span className="uth-empty" />}
+              </a>
+              <div className="um">
+                <a className="ut" href={s.url}>
+                  {decode(s.title)}
+                </a>
+                {s.author ? <div className="ua">{decode(s.author)}</div> : null}
+                {s.last_chapter ? (
+                  <a className="uc" href={s.chapter_url || s.url}>
+                    {tidyCaps(decode(s.last_chapter))}
+                  </a>
+                ) : null}
+                {s.updated_label ? <div className="uw">{decode(s.updated_label)}</div> : null}
+              </div>
+              {s.author_id ? <FollowPill uid={s.author_id} name={s.author || ""} /> : null}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function UpdatesSection({ prompt, items }: { prompt?: PromptDTO; items: CardDTO[] }) {
+  if (!prompt?.title?.trim() && !items.length) return null;
+  return (
+    <section className="sec cin-updates" aria-label="Weekly prompt and latest updates">
+      <PromptBand prompt={prompt} />
+      <LatestUpdates items={items} />
     </section>
   );
 }
 
-/* ---------------- shelf spines (Story shelf + Author Collections share this) ---------------- */
+/* ---------------- Story shelf ---------------- */
 
 const SHELF_OPEN = "hw-h3-shelf-open";
 
-/** One open book per shelf; opening a book on another shelf closes this one. Escape / outside click close. */
+/** One open book per shelf; Escape / outside click close. */
 function useShelfOpen(key: string) {
   const [openId, setRaw] = useState(0);
   const setOpenId = useCallback(
@@ -332,77 +350,6 @@ function useShelfOpen(key: string) {
   }, [openId]);
   return [openId, setOpenId] as const;
 }
-
-/* ---------------- Author Collections ---------------- */
-
-function AuthorCollections() {
-  const { h3, opened } = useH3();
-  const [openId, setOpenId] = useShelfOpen("authors");
-  const sets = h3.authors
-    .map((a) => ({ a, stories: a.ids.map((id) => h3.stories[String(id)]).filter(Boolean) as H3Story[] }))
-    .filter((x) => x.stories.length >= 2);
-  // One cover plus up to 4 spines. Opening a spine collapses that set's cover back to a spine.
-  const shown = sets.map(({ a, stories }) => {
-    const r = rng(a.author_id * 13 + 8);
-    const face = stories[0];
-    const faceSpine = { w: [43, 45, 47, 50][randInt(r, 0, 3)], h: randInt(r, 220, 240) };
-    const rest = stories.slice(1, 5).map((s) => ({ s, w: [43, 45, 47, 50][randInt(r, 0, 3)], h: randInt(r, 220, 240) }));
-    return { a, face, faceSpine, rest };
-  });
-
-  if (!shown.length) return null;
-  return (
-    <section className="sec d2" aria-label="Author Collections">
-      <Sh title="Author Collections">
-        <Lnk href={exploreUrl()} />
-      </Sh>
-      <div className="shelf">
-        <ShelfRail label="Author collections" className="rail aclip">
-          <div className="rail-track">
-            <div className="arow" style={{ gap: "30px" }}>
-              {shown.map(({ a, face, faceSpine, rest }) => {
-                const faceOpen = !rest.some((y) => y.s.id === openId);
-                return (
-                  <div className="aset" key={a.author_id}>
-                    <div className="abooks">
-                      <ShelfSpine
-                        s={face}
-                        w={faceOpen ? 155 : faceSpine.w}
-                        h={faceOpen ? 232 : faceSpine.h}
-                        cw={155}
-                        isOpen={faceOpen}
-                        rib={opened.has(face.id)}
-                        onOpen={() => setOpenId(0)}
-                        onClose={() => setOpenId(0)}
-                      />
-                      {rest.map(({ s, w, h }) => (
-                        <ShelfSpine key={s.id} s={s} w={w} h={h} cw={Math.round(h / 1.5)} isOpen={openId === s.id} picked={openId === s.id} rib={opened.has(s.id)} onOpen={() => setOpenId(s.id)} onClose={() => setOpenId(0)} />
-                      ))}
-                    </div>
-                    <div className="acap">
-                      <div className="nm">
-                        <a href={a.url}>{decode(a.name)}</a>
-                      </div>
-                      <div className="rw2">
-                        <span className="r">
-                          {countLine(a.stories, "story", "stories")} · {countLine(a.reads, "read")}
-                        </span>
-                        <FollowPill uid={a.author_id} name={decode(a.name)} />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <Plank l={0.6} lx="30%" />
-          </div>
-        </ShelfRail>
-      </div>
-    </section>
-  );
-}
-
-/* ---------------- Story shelf ---------------- */
 
 type SortMode = "date" | "readers" | "genre";
 
@@ -540,8 +487,40 @@ export function HomeH3({ payload }: Props) {
     [h3],
   );
 
-  const trending = cloth(payload.trending);
-  const trendingItems = trending.length ? trending : cloth(payload.new_this_week);
+  const newWeek = cloth(payload.new_this_week);
+  const newIds = useMemo(() => new Set(newWeek.map((s) => s.id)), [newWeek]);
+  const trendingRaw = cloth(payload.trending).filter((s) => !newIds.has(s.id));
+  const trendingRanked = trendingRaw.length >= 4;
+  const trendingFallback = useMemo(() => {
+    if (trendingRanked) return [] as CardDTO[];
+    const pool = [...cloth(payload.popular), ...cloth(payload.featured_stories), ...cloth(payload.trending)];
+    const seen = new Set<number>();
+    const out: CardDTO[] = [];
+    for (const s of pool) {
+      if (newIds.has(s.id) || seen.has(s.id)) continue;
+      seen.add(s.id);
+      out.push(s);
+      if (out.length >= 10) break;
+    }
+    return out;
+  }, [trendingRanked, cloth, payload.popular, payload.featured_stories, payload.trending, newIds]);
+  const trendingItems = trendingRanked ? trendingRaw.slice(0, 10) : trendingFallback;
+  const promos = useMemo(() => {
+    const raw = payload.promos;
+    return Array.isArray(raw) ? raw.filter((p) => p && p.variant === "external") : [];
+  }, [payload.promos]);
+  const latestMerged = useMemo(() => {
+    const followed = real(payload.followed_updates);
+    const all = real(payload.latest);
+    const seen = new Set<number>();
+    const out: CardDTO[] = [];
+    for (const s of [...followed, ...all]) {
+      if (seen.has(s.id)) continue;
+      seen.add(s.id);
+      out.push(s);
+    }
+    return out;
+  }, [payload.followed_updates, payload.latest]);
   const shelfBoot = useMemo(
     () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
     [boot],
@@ -554,29 +533,34 @@ export function HomeH3({ payload }: Props) {
   return (
     <H3Ctx.Provider value={ctx}>
       <H3ShelfProvider value={{ openPreview, boot: shelfBoot }}>
-      <div className="hw-h3" data-hw-homepage="react-h3">
-        <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
-<div className="page">
-          <HeroCinematic
-            key={heroStories.map((s) => s.id).join("-") || "empty"}
-            stories={heroStories}
-            meta={h3.hero_meta}
-            ritual={payload.reading_ritual}
-            loggedIn={Boolean(h3.logged_in)}
-            loginUrl={h3.login_url || ""}
-          />
-          <div className="W">
-            <Trending items={trendingItems} prompt={payload.prompt} />
-            <RecentlyUpdated latest={real(payload.latest)} following={real(payload.followed_updates)} />
-            <GenreStacks />
-            <QuickReads items={cloth(payload.quick_reads)} />
-            <AuthorCollections />
-            <StoryShelf />
+        <div className="hw-h3" data-hw-homepage="react-h3">
+          <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
+          <div className="page">
+            <HeroCinematic
+              key={heroStories.map((s) => s.id).join("-") || "empty"}
+              stories={heroStories}
+              meta={h3.hero_meta}
+              ritual={payload.reading_ritual}
+              loggedIn={Boolean(h3.logged_in)}
+              loginUrl={h3.login_url || ""}
+            />
+            <div className="W">
+              <NewThisWeek items={newWeek} promos={promos} />
+              <FaceRail
+                first={!newWeek.length || newWeek.length < 4}
+                title={trendingRanked ? "Trending" : "Popular"}
+                label={trendingRanked ? "Trending stories" : "Popular stories"}
+                href={exploreUrl()}
+                items={trendingItems}
+                ranks={trendingRanked}
+              />
+              <UpdatesSection prompt={payload.prompt} items={latestMerged} />
+              <StoryShelf />
+            </div>
+            <Footer />
           </div>
-          <Footer />
         </div>
-      </div>
-      {preview ? <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={() => setPreview(null)} /> : null}
+        {preview ? <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={() => setPreview(null)} /> : null}
       </H3ShelfProvider>
     </H3Ctx.Provider>
   );

@@ -5,6 +5,8 @@ export type CardDTO = {
   url: string;
   cover: string;
   author: string;
+  /** Author user id when known (Latest updates Follow). */
+  author_id?: number;
   genre: string;
   rating: number;
   readers: number;
@@ -29,4 +31,6 @@ export type CardDTO = {
   stat_kind?: string;
   follow_count?: number;
   supporters?: number;
+  /** Hand-drawn pack badge keys earned from real story data (e.g. badge-chapter-10). */
+  badges?: string[];
 };

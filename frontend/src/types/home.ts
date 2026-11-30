@@ -1,4 +1,5 @@
 import type { CardDTO } from "./card";
+import type { PromoCardDTO } from "../components/PromoCard";
 
 export type HeroSlideDTO = {
   story: CardDTO;
@@ -151,4 +152,6 @@ export type HomePayload = {
   rising_writers?: RisingWriterDTO[];
   /** Opening line of the lead Featured story (empty-state Continue card). */
   featured_opening?: string;
+  /** External Sponsored tiles for New this week (PromoCard variant=external). */
+  promos?: PromoCardDTO[];
 };

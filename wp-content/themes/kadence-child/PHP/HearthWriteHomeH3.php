@@ -447,6 +447,20 @@ if (!function_exists('hw_home_h3_extend_payload')) {
         foreach ((array) ($lists['authors'] ?? []) as $set) {
             $uids[] = (int) $set['author_id'];
         }
+        foreach (['latest', 'followed_updates', 'new_this_week', 'trending', 'popular'] as $list_key) {
+            foreach ((array) ($payload[$list_key] ?? []) as $card) {
+                if (!is_array($card)) {
+                    continue;
+                }
+                $aid = (int) ($card['author_id'] ?? 0);
+                if ($aid <= 0 && !empty($card['id'])) {
+                    $aid = (int) get_post_field('post_author', (int) $card['id']);
+                }
+                if ($aid > 0) {
+                    $uids[] = $aid;
+                }
+            }
+        }
 
         // Spine faces for stories that come from the other payload lists.
         $story_ids = array_keys($rows);

@@ -193,6 +193,10 @@ if (!function_exists('hw_home_build_public_payload')) {
         if (function_exists('hw_home_h3_extend_payload')) {
             $payload = hw_home_h3_extend_payload($payload);
         }
+        // Cinematic Home: Sponsored tile in New this week (external PromoCard only).
+        if (function_exists('hw_discovery_grid_promos')) {
+            $payload['promos'] = hw_discovery_grid_promos('home');
+        }
         return $payload;
     }
 }

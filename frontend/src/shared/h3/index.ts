@@ -1,4 +1,16 @@
-export * from "./shelf";
+export {
+  Book,
+  Caps,
+  H3ShelfProvider,
+  Lnk,
+  Sh,
+  Sh3,
+  ShelfRail,
+  SHELF_COVER_W,
+  SHELF_VARS,
+  type H3ShelfBoot,
+} from "./shelf";
 export * from "./icons";
 export * from "./footer";
-/* spine / follow-pill / reader-theme: import from their modules (barrel re-export bumps unused-export baseline). */
+/* CapStats / HwPackIcon: import from ./shelf or shared/hw-icons (barrel re-export bumps unused-export baseline). */
+/* spine / follow-pill / reader-theme: import from their modules. */

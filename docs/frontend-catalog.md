@@ -71,15 +71,12 @@ Current paint is **H3** (`HomeApp` → `HomeH3`, `data-hw-homepage="react-h3"`).
 | Id | JSON key | Component |
 |----|----------|-----------|
 | `home.h3.hero` | `h3.hero`, `h3.hero_meta` (`chapter_count`, `status`), `reading_ritual` | `HeroCinematic` — S hero; flat streak; solid primary CTA |
-| `home.h3.new` | `new_this_week`, `prompt` | `NewThisWeek` — cover row + Weekly Prompt card (`View prompt`) |
-| `home.h3.latest` | `latest` / `followed_updates` | `LatestUpdates` — All / Following, four real rows |
-| `home.h3.boosted` | `most_boosted` | `MostBoosted` — real ember totals, then real 0-boost rows, five total |
-| `home.h3.writers` | `rising_writers`, `h3.follow` | `RisingWriters` — member Follow via `hw_social_follow_toggle` |
-| `home.h3.genres` | `h3.genres` | `GenreStacks` — cover + cloth stack, view and story counts |
-| `home.h3.quick` | `quick_reads` | `QuickReads` |
-| `home.h3.authors` | `h3.authors` | `AuthorCollections` — spines open like the Story shelf |
+| `home.h3.new` | `new_this_week`, `promos` | `NewThisWeek` — 156px rail + CapStats + optional Sponsored slot |
+| `home.h3.trending` | `trending` / `popular` fallback | `FaceRail` — ranks when trending is dense; else unranked Popular |
+| `home.h3.updates` | `prompt`, `followed_updates` + `latest` | `UpdatesSection` — prompt band + 4-col Latest updates (Follow) |
 | `home.h3.shelf` | `h3.stories`, `h3.order` | `StoryShelf` — sort date / readers / genre |
 | `home.h3.footer` | `h3.footer` | `Footer` |
+| `shared.hw-icons` | SVG pack under `shared/hw-icons/svg` | `HwPackIcon` — genre / stat / achievement marks (as-is) |
 
 `h3` is added by `hw_home_h3_extend_payload()`. Palette tokens are `--hw-rp-*` (`dark`, `ember`, `light`, `sepia`). Desktop zoom fits the hero and New this week into the first screen above 1180px. See [`homepage-architecture.md`](homepage-architecture.md).
 
