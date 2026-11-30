@@ -320,6 +320,17 @@ export function ExploreShelf(props: ExploreShelfProps) {
     };
   }, [filtersOpen]);
 
+  /* Phone sheet must sit above wood nav + phone tabbar (z ~12000). */
+  useEffect(() => {
+    if (!filtersOpen || !phone) return undefined;
+    document.documentElement.classList.add("hw-e7-sheet-open");
+    document.body.classList.add("hw-e7-sheet-open");
+    return () => {
+      document.documentElement.classList.remove("hw-e7-sheet-open");
+      document.body.classList.remove("hw-e7-sheet-open");
+    };
+  }, [filtersOpen, phone]);
+
   useEffect(() => {
     const syncCap = () => {
       const w = window.innerWidth;
