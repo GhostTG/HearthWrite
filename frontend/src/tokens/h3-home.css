@@ -1,16 +1,22 @@
-/* Home-only D1 Espresso / S1 Deep Flame page surfaces (Tre lock).
+/* D1 Espresso / S1 Deep Flame page surfaces (Tre lock) — Home + Explore.
  * Accents reuse live nav Write / --hw-rp-* (Tre colour correction 2026-11-30).
  * Do not invent accent hex here — reference existing tokens only. */
 html.hw-h3-home,
 html.hw-h3-home .hw-h3,
+html.hw-e7-explore,
+html.hw-e7-explore .hw-h3,
 .hw-h3 {
   --h3-edge: 48px;
   --h3-hero-cap: 1440px;
   --h3-plank-w: calc(min(100vw, var(--h3-hero-cap)) - 2 * var(--h3-edge));
+  --hw-layout-edge: 48px;
+  --hw-layout-content: var(--h3-plank-w);
 }
 
 html.hw-h3-home[data-hw-palette="dark"],
-html.hw-h3-home[data-hw-palette="ember"] {
+html.hw-h3-home[data-hw-palette="ember"],
+html.hw-e7-explore[data-hw-palette="dark"],
+html.hw-e7-explore[data-hw-palette="ember"] {
   --h3-bg: #2a1710;
   --h3-wall: #2a1710;
   --h3-text: #f6ede4;
@@ -38,7 +44,9 @@ html.hw-h3-home[data-hw-palette="ember"] {
 }
 
 html.hw-h3-home[data-hw-palette="light"],
-html.hw-h3-home[data-hw-palette="sepia"] {
+html.hw-h3-home[data-hw-palette="sepia"],
+html.hw-e7-explore[data-hw-palette="light"],
+html.hw-e7-explore[data-hw-palette="sepia"] {
   --h3-bg: #ffffff;
   --h3-wall: #ffffff;
   --h3-text: #1f1712;
@@ -65,7 +73,8 @@ html.hw-h3-home[data-hw-palette="sepia"] {
   --h3-ad-fg: #2c3236;
 }
 
-html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell) {
+html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell),
+html.hw-e7-explore[data-hw-palette] :is(body.hw-explore-react-shell) {
   background: var(--h3-bg) !important;
   background-image: none !important;
   color: var(--h3-text);

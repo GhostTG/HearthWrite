@@ -8,6 +8,8 @@ import {
 import { isRealCover } from "../../home/h3/h3data";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { Plank } from "../../../shared/h3/icons";
+import { CapStats } from "../../../shared/h3/shelf";
+import type { CardDTO } from "../../../types/card";
 
 import { H3_CLOTH_BLEND, H3_CLOTH_FALLBACK } from "../../../tokens/readerThemeSwatches";
 import { usePhone } from "../../../phone";
@@ -20,7 +22,7 @@ import {
   type ExploreStoriesPayload,
 } from "../../../types/explore";
 import { activeChips } from "../room/exploreRoomLabels";
-import { EXPLORE_GRID_COV, exploreFitRow } from "./exploreGrid";
+import { EXPLORE_GRID_COV, exploreFitRow, type ExploreGridFit } from "./exploreGrid";
 import "./explore-shelf.css";
 
 const FALLBACK_LANES: ExploreLane[] = [
@@ -43,7 +45,31 @@ const FALLBACK_SORTS = [
 ];
 
 const LIGHTS = ["18%", "72%", "38%"];
-const GRID_COV = EXPLORE_GRID_COV;
+
+/** CapStats card: real rating/views/chapters only — never invent sample stats. */
+function capCardFromItem(item: ExploreItem): CardDTO {
+  const card = item.card;
+  const base: CardDTO = card || {
+    id: item.id,
+    title: item.title,
+    url: item.url,
+    cover: "",
+    author: "",
+    genre: "",
+    rating: 0,
+    readers: 0,
+    views: 0,
+    excerpt: "",
+  };
+  return {
+    ...base,
+    id: item.id,
+    rating: Number(base.rating) || Number(item.rating_weighted) || 0,
+    views: Math.max(0, Math.round(Number(base.views) || Number(item.views) || 0)),
+    chapters: Math.max(0, Math.round(Number(base.chapters) || Number(item.chapter_count) || 0)),
+    readers: Math.max(0, Math.round(Number(base.readers) || Number(item.readers) || 0)),
+  };
+}
 
 export type ExploreShelfProps = {
   boot: WpExploreBootstrap;
@@ -103,8 +129,8 @@ function CloseIcon() {
   );
 }
 
-function useShelfCols(measureRef: React.RefObject<HTMLElement | null>): { cols: number; gap: number } {
-  const [fit, setFit] = useState({ cols: 2, gap: 26 });
+function useShelfCols(measureRef: React.RefObject<HTMLElement | null>): ExploreGridFit {
+  const [fit, setFit] = useState<ExploreGridFit>({ cols: 2, gap: 24, coverW: EXPLORE_GRID_COV });
   useEffect(() => {
     const el = measureRef.current;
     if (!el) return;
@@ -167,7 +193,20 @@ function hoverStat(item: ExploreItem): { genre: string; stat: string } {
   return { genre, stat };
 }
 
-function Cover({ item, boot, phone }: { item: ExploreItem; boot: WpExploreBootstrap; phone: boolean }) {
+function Cover({
+  item,
+  boot,
+  phone,
+  coverW,
+  rank,
+}: {
+  item: ExploreItem;
+  boot: WpExploreBootstrap;
+  phone: boolean;
+  coverW: number;
+  /** Global lane rank tab (Home `.rk`). Omit for catalog sorts. */
+  rank?: number;
+}) {
   const card = item.card;
   const title = plain(card?.title || item.title || "Story");
   const url = card?.url || item.url || "#";
@@ -175,9 +214,10 @@ function Cover({ item, boot, phone }: { item: ExploreItem; boot: WpExploreBootst
   const { genre, stat } = hoverStat(item);
   const cloth = (card as { cloth?: [string, string] } | undefined)?.cloth || [...H3_CLOTH_FALLBACK];
   const [bg, fg] = cloth;
+  const showRank = typeof rank === "number" && rank > 0;
   return (
-    <div className="bk">
-      <div className="cov" style={{ width: GRID_COV }}>
+    <div className={`bk${showRank ? " trk" : ""}`}>
+      <div className="cov" style={{ width: coverW }}>
         <a className="cvl" href={url} aria-label={title}>
           {isRealCover(card?.cover) ? (
             <img src={card!.cover} alt="" loading="lazy" decoding="async" />
@@ -185,7 +225,7 @@ function Cover({ item, boot, phone }: { item: ExploreItem; boot: WpExploreBootst
             <div
               className="ccov"
               style={{
-                fontSize: `${Math.max(8, GRID_COV * 0.125).toFixed(1)}px`,
+                fontSize: `${Math.max(8, coverW * 0.125).toFixed(1)}px`,
                 background: `radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,${H3_CLOTH_BLEND} 8%),${bg})`,
                 color: fg,
               }}
@@ -195,6 +235,7 @@ function Cover({ item, boot, phone }: { item: ExploreItem; boot: WpExploreBootst
             </div>
           )}
         </a>
+        {showRank ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
         {!phone ? (
           <div className="ov">
             <div className="ovi">
@@ -242,7 +283,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
   } = props;
   const phone = usePhone() || forcePhone;
   const measureRef = useRef<HTMLDivElement>(null);
-  const { cols, gap: gridGap } = useShelfCols(measureRef);
+  const { cols, gap: gridGap, coverW } = useShelfCols(measureRef);
   const moreRef = useRef<HTMLDivElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
@@ -495,29 +536,33 @@ export function ExploreShelf(props: ExploreShelfProps) {
                   {
                     ["--cols" as string]: cols,
                     ["--grid-gap" as string]: `${Math.round(gridGap * 100) / 100}px`,
+                    ["--grid-cov" as string]: `${Math.round(coverW * 100) / 100}px`,
                   } as CSSProperties
                 }
               >
                 <div className="hw-e7-shelf-rail">
                 <div className="hw-e7-books" role="list">
-                  {row.books.map((item) => (
-                    <div key={item.id} role="listitem">
-                      <Cover item={item} boot={boot} phone={phone} />
-                    </div>
-                  ))}
+                  {row.books.map((item) => {
+                    /* Rank tabs only in ranking/lane order — catalog sorts hide them. */
+                    const rank = !catalogOn && item.rank > 0 ? item.rank : undefined;
+                    return (
+                      <div key={item.id} role="listitem">
+                        <Cover item={item} boot={boot} phone={phone} coverW={coverW} rank={rank} />
+                      </div>
+                    );
+                  })}
                 </div>
                 <Plank l={1} lx={row.light} />
                 <div className="hw-e7-caps">
                   {row.books.map((item) => {
                     const title = plain(item.card?.title || item.title);
-                    const rank = item.rank > 0 && item.rank <= 10 ? item.rank : 0;
                     return (
                       <div key={item.id} className="hw-e7-cap">
                         <div className="t" title={title}>
-                          {rank ? <span className="rank">{rank}</span> : null}
                           {title}
                         </div>
                         {item.card?.author ? <div className="a">{plain(item.card.author)}</div> : null}
+                        <CapStats card={capCardFromItem(item)} />
                       </div>
                     );
                   })}

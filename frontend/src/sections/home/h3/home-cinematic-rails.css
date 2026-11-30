@@ -46,49 +46,8 @@
   margin-top: 6px;
 }
 
-/* CapStats under titles (Rating / Views / Chapters) — same row on every shelf */
-.hw-h3 .cap-stats,
-.hw-h3 .caps .cap-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-  margin-top: 8px;
-  align-items: center;
-}
-.hw-h3 .cap-stat,
-.hw-h3 .caps .cap-stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--h3-ui);
-  font-weight: 700;
-  font-size: 13px;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  color: var(--h3-faint);
-}
-.hw-h3 .cap-stat .cap-stat__val {
-  font-family: var(--h3-ui);
-  font-size: 13px;
-  line-height: 1;
-  font-weight: 700;
-}
-/* Cropped pack viewBoxes + contain — whole glyph, never cropped */
-.hw-h3 .cap-stat .hw-pack-icon,
-.hw-h3 .cap-stat .cap-stat__icon {
-  flex: none;
-  display: block;
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  min-width: 16px;
-  min-height: 16px;
-  max-width: 16px;
-  max-height: 16px;
-  object-fit: contain;
-  object-position: center;
-  opacity: 0.92;
-}
+/* CapStats + rank tabs + solid hover ink live in shared/h3/h3-components.css
+   (Home + Explore share CapStats / .rk — do not re-declare here). */
 
 /* Hover marks: one row; height-sized (num ~40 / other ~32), width:auto from viewBox. */
 .hw-h3 .ov-marks {
@@ -176,41 +135,6 @@
     line-clamp: 2;
     max-height: calc(1.36em * 2);
   }
-}
-
-/* Solid overlay via theme token (no raw hex — room-guards / buildup). */
-html.hw-h3-home .hw-h3 .cov .ov,
-html.hw-h3-home .hw-h3 .bk .ov {
-  background-image: none;
-  background-color: rgb(var(--hw-rp-ov-ink));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-glow, var(--h3-acct)) 35%, transparent);
-}
-
-/* Trending rank tab inside cover top-left */
-.hw-h3 .bk.trk .cov,
-.hw-h3 .bk.trk .cimg {
-  position: relative;
-}
-.hw-h3 .bk .rk {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 3;
-  min-width: 36px;
-  height: 36px;
-  padding: 0 8px;
-  display: grid;
-  place-items: center;
-  background: var(--h3-rank-bg);
-  color: var(--h3-rank-fg);
-  font: 600 24px/1 var(--h3-disp);
-  border-radius: 0 0 6px 0;
-  box-shadow: 1px 1px 0 rgba(246, 237, 228, 0.14);
-  pointer-events: none;
-}
-.hw-h3 .bk .rk.top {
-  background: var(--h3-rank-top);
-  color: var(--h3-rank-fg); /* 24px/600 from .rk — AA on --hw-rp-accent */
 }
 
 /* Sponsored tile in New this week — cover-shaped box + caption (title + Sponsored) */

@@ -79,9 +79,60 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 }
 .hw-h3 .cap .a{font:italic 13px/1.3 var(--h3-acc);color:var(--h3-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hw-h3 .cap .r{font:700 10.5px/1 var(--h3-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--h3-faint);margin-top:6px}
+
+/* CapStats (Rating / Views / Chapters) — Home + Explore share one row. */
+.hw-h3 .cap-stats,
+.hw-h3 .caps .cap-stats,
+.hw-e7-cap .cap-stats{
+  display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:8px;align-items:center;
+}
+.hw-h3 .cap-stat,
+.hw-h3 .caps .cap-stat,
+.hw-e7-cap .cap-stat{
+  display:inline-flex;align-items:center;gap:5px;
+  font-family:var(--h3-ui);font-weight:700;font-size:13px;line-height:1;letter-spacing:.02em;color:var(--h3-faint);
+}
+.hw-h3 .cap-stat .cap-stat__val,
+.hw-e7-cap .cap-stat .cap-stat__val{
+  font-family:var(--h3-ui);font-size:13px;line-height:1;font-weight:700;
+}
+/* Cropped pack viewBoxes + contain — whole glyph, never cropped */
+.hw-h3 .cap-stat .hw-pack-icon,
+.hw-h3 .cap-stat .cap-stat__icon,
+.hw-e7-cap .cap-stat .hw-pack-icon,
+.hw-e7-cap .cap-stat .cap-stat__icon{
+  flex:none;display:block;box-sizing:border-box;
+  width:16px;height:16px;min-width:16px;min-height:16px;max-width:16px;max-height:16px;
+  object-fit:contain;object-position:center;opacity:.92;
+}
+
+/* Rank tab inside cover top-left (Home Trending + Explore lane order). */
+.hw-h3 .bk.trk .cov,
+.hw-h3 .bk.trk .cimg{position:relative}
+.hw-h3 .bk .rk{
+  position:absolute;left:0;top:0;z-index:3;
+  min-width:36px;height:36px;padding:0 8px;display:grid;place-items:center;
+  background:var(--h3-rank-bg,#1a110d);color:var(--h3-rank-fg,#f6ede4);
+  font:600 24px/1 var(--h3-disp);border-radius:0 0 6px 0;
+  box-shadow:1px 1px 0 rgba(246,237,228,.14);pointer-events:none;
+}
+.hw-h3 .bk .rk.top{
+  background:var(--h3-rank-top,var(--hw-rp-accent,#b85c3a));
+  color:var(--h3-rank-fg,#f6ede4);
+}
+@media (max-width:720px){
+  .hw-h3 .bk .rk{min-width:30px;height:30px;font-size:18px}
+}
+
 .hw-h3 .cov .ov{inset:0;overflow:hidden;border-radius:0}
 .hw-h3 .cov .ov p{-webkit-line-clamp:5}
-.hw-h3 .cov .ov{background:linear-gradient(180deg,rgba(20,12,8,.95),rgba(20,12,8,.98) 50%)}
+/* Solid overlay via theme token (Home + Explore; no raw hex — room-guards). */
+.hw-h3 .cov .ov,
+.hw-h3 .bk .ov{
+  background-image:none;
+  background-color:rgb(var(--hw-rp-ov-ink));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--h3-glow,var(--h3-acct)) 35%,transparent);
+}
 .hw-h3 .sh{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px}
 /* Featured-cover glow lives in .disp (see the later rule) so it tracks the cover, not the page. */
 .hw-h3 .page{position:relative;z-index:1}
