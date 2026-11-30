@@ -36,7 +36,7 @@ html[data-hw-palette] .hw-h3 .grain {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  margin-top: 40px;
+  margin-top: 48px;
 }
 
 .hw-h3 .W > .block:first-child {
@@ -254,7 +254,7 @@ html[data-hw-palette] .hw-h3 .grain {
   }
 
   .hw-h3 .block {
-    margin-top: 36px;
+    margin-top: 48px;
   }
 
   /* Rails: swipe, 128px covers, no arrows (brief §7). */
