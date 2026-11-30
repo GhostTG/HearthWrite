@@ -91,6 +91,8 @@ export function ExploreApp({
   const [matchPending, setMatchPending] = useState(false);
   /** Apply / chip filter changes push; lane/sort/page replace. */
   const urlHistoryRef = useRef<"push" | "replace">("replace");
+  /** Skip rewriting the URL when restoring from popstate. */
+  const skipUrlSyncRef = useRef(false);
 
   useEffect(() => {
     if (fixture) return undefined;
@@ -121,6 +123,40 @@ export function ExploreApp({
     setDraft(apply);
   }, [schema]);
 
+  /* Back/forward: restore applied query from the URL (brief §4.5 / §10.7). */
+  useEffect(() => {
+    if (fixture) return undefined;
+    const onPopState = () => {
+      const defaultSort = boot.defaultSort || DEFAULT_EXPLORE_QUERY.sortBy;
+      const fromUrl = readExploreQueryFromUrl(defaultSort);
+      let next: ExploreQueryState = {
+        ...DEFAULT_EXPLORE_QUERY,
+        sortBy: defaultSort,
+        lane: defaultSort,
+        ...fromUrl,
+      };
+      if (schema) {
+        const urlTags = readExploreUrlTagSlugs();
+        if (urlTags.length) {
+          const placed = placeTagSlugsInCategories(urlTags, schema);
+          const nextTags = { ...next.tags };
+          for (const [cat, slugs] of Object.entries(placed)) {
+            nextTags[cat] = [...new Set([...(nextTags[cat] ?? []), ...slugs])];
+          }
+          next = { ...next, tags: nextTags };
+        }
+      }
+      skipUrlSyncRef.current = true;
+      urlHistoryRef.current = "replace";
+      setQuery(next);
+      setDraft(next);
+      setSearchValue(next.search);
+      setFiltersOpen(false);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [boot.defaultSort, fixture, schema]);
+
   useEffect(() => {
     const pendingUrlTags = readExploreUrlTagSlugs();
     if (pendingUrlTags.length && !schema) return;
@@ -131,7 +167,11 @@ export function ExploreApp({
     setError("");
     const mode = urlHistoryRef.current;
     urlHistoryRef.current = "replace";
-    syncExploreQueryToUrl(query, mode);
+    if (skipUrlSyncRef.current) {
+      skipUrlSyncRef.current = false;
+    } else {
+      syncExploreQueryToUrl(query, mode);
+    }
     void fetchExploreStories(boot.restStories, query, boot.restNonce)
       .then((data) => {
         if (!cancelled) setPayload(data);
