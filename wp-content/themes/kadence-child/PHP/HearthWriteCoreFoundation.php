@@ -1145,7 +1145,15 @@ function hw_ajax_set_reader_status() {
         || hw_discovery_ingest_current_allowed($story_id, 'reader_status');
 
     if ($status === 'none') {
+        // hw_remove_interaction normally decrements via apply_removal_effects.
+        // Legacy CPT rows can omit interaction_reader_status meta, so the count
+        // never moves — patch that miss when $old_status was known and scored.
+        $old_key = ($old_status !== '' && $scored) ? ($old_status . '_count') : '';
+        $count_before = $old_key !== '' ? hw_get_int_meta($story_id, $old_key) : null;
         hw_remove_interaction($story_id, 'reader_status', $reader_key);
+        if ($old_key !== '' && $count_before !== null && hw_get_int_meta($story_id, $old_key) === $count_before) {
+            hw_set_int_meta($story_id, $old_key, $count_before - 1);
+        }
     } else {
         $existing_row = hw_db_get_interaction($story_id, 'reader_status', $reader_key);
         $interaction_id = (int) ($existing_row['interaction_post_id'] ?? 0);

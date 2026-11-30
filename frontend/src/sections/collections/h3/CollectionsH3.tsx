@@ -12,7 +12,11 @@ import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstra
 import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
 import type { CardDTO } from "../../../types/card";
 import type { ExploreItem } from "../../../types/explore";
-import type { CollectionsH3Payload, CollectionsH3Section } from "../../../types/collections";
+import type {
+  CollectionsH3Payload,
+  CollectionsH3Section,
+  CollectionsWantToRead,
+} from "../../../types/collections";
 import { ExploreRoomModal } from "../../explore/room/ExploreRoomModal";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { countLine, decode, isRealCover } from "../../home/h3/h3data";
@@ -36,6 +40,7 @@ import "../../home/h3/home-h3.css";
 import "../../explore/room/explore-room.css";
 import "./collections-h3.css";
 import { CollectionsTrending } from "./CollectionsTrending";
+import { WantToReadShelf } from "./WantToReadShelf";
 
 /** Same face-out size as cinematic Home rails (brief D2). */
 const COVER_W = 156;
@@ -62,7 +67,7 @@ type RichCard = CardDTO & {
   supporters?: number;
 };
 
-type Props = { h3: CollectionsH3Payload };
+type Props = { h3: CollectionsH3Payload; wantToRead?: CollectionsWantToRead | null };
 
 function fmt(n: number): string {
   return new Intl.NumberFormat("en-US").format(n);
@@ -500,7 +505,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
   );
 }
 
-export function CollectionsH3({ h3 }: Props) {
+export function CollectionsH3({ h3, wantToRead = null }: Props) {
   const boot = getWpCollectionsBootstrap();
   const [preview, setPreview] = useState<{ item: ExploreItem; opener: HTMLButtonElement | null } | null>(null);
 
@@ -553,6 +558,7 @@ export function CollectionsH3({ h3 }: Props) {
 <div className="page">
           <div className="W">
             <CollectionsTrending items={h3.trending as RichCard[]} href={h3.trending_href || ""} />
+            <WantToReadShelf data={wantToRead} />
             {(h3.sections || []).map((sec) => {
               if (sec.type === "leaders" && sec.segments) {
                 return <LeadersRow key="leaders" segments={sec.segments} />;

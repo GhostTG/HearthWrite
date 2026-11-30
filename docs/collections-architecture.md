@@ -18,9 +18,10 @@ The shell renders global nav only; Kadence entry titles are suppressed. Collecti
 
 | Source | Details |
 |--------|---------|
-| REST | `GET /wp-json/hw/v1/collections` → `h3` object |
-| Builder | `hw_collections_build_h3_payload()` in `PHP/HearthWriteCollectionsH3.php` |
+| REST | `GET /wp-json/hw/v1/collections` → `h3` + per-reader `want_to_read` (null when logged out) |
+| Builder | `hw_collections_build_h3_payload()` in `PHP/HearthWriteCollectionsH3.php`; Want to Read via `hw_collections_react_want_to_read_cards()` in `HearthWriteCollectionsReact.php` (not snapshot-cached) |
 | Snapshot | `hw_collections_get_snapshot()` (trending/popular/genre ids, same tables as homepage snapshot) |
+| Boot | `loginUrl` / `registerUrl` / `libraryUrl` / `loggedIn` on `window.HearthwriteCollections` |
 | Explore sorts | Rails such as Most Readers / Most Views call `hw_collections_h3_ids_explore_sort()` → `hw_explore_query_stories()` + `hw_rankings_board_filter_ids()` |
 | Genre spotlight | `hw_collections_react_build_genre_spotlight()` in `HearthWriteCollectionsReact.php` |
 
@@ -50,7 +51,7 @@ Rails require at least `HW_COLLECTIONS_H3_RAIL_MIN` (4) real stories. The stat l
 | Leaders columns | Desktop: four side by side. **≤1180 and ≤720: 2-up**. Phone covers **70px**; title + See all stack. |
 | Leaders plank | `.leaders-track` width/left margin sync to Critically Acclaimed’s **visible** plank (`.rail-track > .plank` ∩ `.rail` / `.ssclip` / `.aclip`). |
 | Genre spotlight feature | Featured cover uses `Book overlay={false}`. Side-rail cards keep overlays. Internals otherwise unchanged. |
-| Want to Read | **PR 2** — not in the layout/kit PR. |
+| Want to Read | `WantToReadShelf` after Trending. Payload `want_to_read: { count, items, view_all_url }` is **per-reader and uncached** (null when logged out). Logged-out → login prompt; logged-in empty → section hidden. Remove via `hw_set_reader_status` `none`. View all → Library `?shelf=want_to_read`. |
 
 **Genre spotlight (9c, `spot8a`):** Desktop (**≥1181px**) uses a **~40% feature / ~60% rail** row. Feature is a **cover | text CSS grid** (no overlap). Rail covers stay **kit-sized** (`--kit: 110px`) and the rail viewport width is locked to `N` whole covers where `N = floor(avail / (kit + gap))` (ResizeObserver sets `--spot-vis`; never crop a cover). Arrow paging snaps by whole covers. Plank width is sitewide `--hw-layout-content` (Home optic). Active genre prefers snapshot choice when it has ≥6 stories after probe/`[LOCAL TEST]` filters; otherwise the richest genre. ≤1180: compact cover+copy row; sticky header uses `scroll-margin-top`.
 

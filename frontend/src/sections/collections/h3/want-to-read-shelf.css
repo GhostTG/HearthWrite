@@ -1,0 +1,133 @@
+/* Want to Read shelf — Collections cinematic (brief §3.2). Tokens only. */
+
+.hw-h3 .wtr-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hw-h3 .wct {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font: 700 12px/1 var(--h3-ui);
+  color: var(--h3-text);
+  background: var(--h3-card2);
+  box-shadow: inset 0 0 0 1px var(--h3-line);
+}
+
+.hw-h3 .wtr-cell {
+  position: relative;
+  flex: none;
+}
+
+.hw-h3 .wtr-x {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  z-index: 4;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--h3-rank-fg);
+  background: color-mix(in srgb, var(--h3-rank-bg) 82%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-rank-fg) 28%, transparent);
+  font: 600 18px/1 var(--h3-ui);
+}
+
+.hw-h3 .wtr-x:hover {
+  background: var(--h3-rank-bg);
+}
+
+.hw-h3 .wtr-x:focus-visible {
+  outline: 2px solid var(--h3-acct);
+  outline-offset: 2px;
+}
+
+/* Reserved mount for a future Save-to-Want-to-Read control (Q1). */
+.hw-h3 .wtr-save {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.hw-h3 .wtr-prompt {
+  position: relative;
+}
+
+.hw-h3 .wtr-prompt__panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 28px;
+  background: var(--h3-card2);
+  box-shadow: inset 0 0 0 1px var(--h3-line);
+  border-radius: 10px 10px 0 0;
+  position: relative;
+  z-index: 2;
+}
+
+.hw-h3 .wtr-prompt__panel p {
+  margin: 0;
+  font: 400 17px/1.4 var(--h3-acc);
+  color: var(--h3-text);
+}
+
+.hw-h3 .wtr-prompt__acts {
+  display: flex;
+  gap: 12px;
+  flex: none;
+}
+
+.hw-h3 .wtr-prompt .plank {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-h3 .wtr-cell {
+    transition: none;
+  }
+}
+
+@media (width <= 720px) {
+  .hw-h3 .wtr-sec .snav {
+    display: none;
+  }
+
+  .hw-h3 .wtr-sec .shelf,
+  .hw-h3 .wtr-sec .shelf .books,
+  .hw-h3 .wtr-sec .shelf .caps {
+    --cw: 128px;
+    --sg: 16px;
+  }
+
+  .hw-h3 .wtr-sec .books {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .hw-h3 .wtr-sec .books::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hw-h3 .wtr-prompt__panel {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px;
+  }
+}

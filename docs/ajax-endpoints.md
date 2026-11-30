@@ -124,9 +124,9 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | **Nonce** | `hw_story_nonce` |
 | **Auth** | Guest + logged-in |
 | **Success `data`** | `status`, `want_to_read_count`, `currently_reading_count`, `on_hold_count`, `dropped_count`, `completed_count` |
-| **Frontend** | Story frontend — `data-hw-action="set-reader-status"` → `post("hw_set_reader_status", { status })` |
-| **Helpers** | `hw_find_interaction`, `hw_create_interaction`, `hw_db_upsert_interaction` |
-| **Writes** | CPT `interaction_reader_status`; table row with **`interaction_value`** = status slug; incremental story meta `*_count`; delete path uses `wp_delete_post` → `hw_emit_interaction_removed_event` |
+| **Frontend** | Story frontend — `data-hw-action="set-reader-status"` → `post("hw_set_reader_status", { status })`; Collections Want to Read × remove uses `status: "none"` via `postRegistryAction` |
+| **Helpers** | `hw_find_interaction`, `hw_create_interaction`, `hw_db_upsert_interaction`, `hw_remove_interaction` |
+| **Writes** | CPT `interaction_reader_status`; table row with **`interaction_value`** = status slug; incremental story meta `*_count`; delete path uses `wp_delete_post` → `hw_emit_interaction_removed_event`. Clearing with `none` relies on `hw_remove_interaction` / removal effects; if a legacy CPT omits `interaction_reader_status` meta so the count does not move, the AJAX arm patches `{old_status}_count` when scored. |
 | **Scaling** | O(1); status histogram is denormalized — use `hw_recalculate_reader_status_counts` for repair, not per page view |
 
 ---
