@@ -188,7 +188,10 @@ if (!function_exists('hw_communities_user_joined_spaces')) {
                 if ($icon_key === 'science-fiction' || $icon_key === 'sci-fi') {
                     $icon_key = 'sci_fi';
                 }
-                $icon_rel = 'assets/genres/icons/' . $icon_key . '.webp';
+                $pack_key = ($icon_key === 'sci_fi' || $icon_key === 'science-fiction' || $icon_key === 'sci-fi')
+                    ? 'sci-fi'
+                    : str_replace('_', '-', $icon_key);
+                $icon_rel = 'assets/hw-icons/genre-' . $pack_key . '.svg';
                 $icon_path = trailingslashit(get_stylesheet_directory()) . $icon_rel;
                 if (is_readable($icon_path)) {
                     $icon = trailingslashit(get_stylesheet_directory_uri()) . $icon_rel;

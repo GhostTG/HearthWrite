@@ -314,7 +314,8 @@ External ads should be visually integrated into Hearthwrite’s UI system (theme
 | Allowed | Disallowed |
 |---------|------------|
 | Explore results grid (`PromoCard` via `insertPromoSlots`) | Chapter reader body / mid-paragraph |
-| Collections shelf rails (first shelf mix) | Homepage hero, story page chrome |
+| Collections shelf rails (first shelf mix) | Homepage **hero**, story page chrome |
+| Home → New this week (Sponsored tile at slot 6 via `insertPromoSlots` + `hw_discovery_grid_promos('home')`; external units include `surfaces: ['home']`) | Empty/consent-denied frames; house ads pretending to be stories |
 | | Sidebar / skyscraper / interstitial banners |
 
 Config: `hw_external_ad_units()` / option `hw_external_ad_units` / filter same name ([`HearthWriteExternalAds.php`](../wp-content/themes/kadence-child/PHP/HearthWriteExternalAds.php)). Reader Premium suppresses `variant: external` via `hw_external_ads_suppressed_for_user()`.

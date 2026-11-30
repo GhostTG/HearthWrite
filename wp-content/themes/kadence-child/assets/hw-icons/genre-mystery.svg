@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <clipPath id="c39"><path d="M26 9 A17 17 0 1 1 26 43 A17 17 0 1 1 26 9 Z"/></clipPath>
+    <radialGradient id="sh40" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c41"><path d="M26 16 A10 10 0 1 1 26 36 A10 10 0 1 1 26 16 Z"/></clipPath>
+    <radialGradient id="sh42" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M26 9 A17 17 0 1 1 26 43 A17 17 0 1 1 26 9 Z" fill="#5a8cff"/>
+  <path d="M26 9 A17 17 0 1 1 26 43 A17 17 0 1 1 26 9 Z" fill="url(#sh40)"/>
+  <g clip-path="url(#c39)"><path d="M18 14 A7 4 0 1 1 18 22 A7 4 0 1 1 18 14 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M26 16 A10 10 0 1 1 26 36 A10 10 0 1 1 26 16 Z" fill="#c8e0ff"/>
+  <path d="M26 16 A10 10 0 1 1 26 36 A10 10 0 1 1 26 16 Z" fill="url(#sh42)"/>
+  <g clip-path="url(#c41)"><path d="M20 17 A4 3 0 1 1 20 23 A4 3 0 1 1 20 17 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M38 38 L54 54" stroke="#e0b060" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path d="M42 42 L48 48" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.85"/>
+  <path d="M26 9 A17 17 0 1 1 26 43 A17 17 0 1 1 26 9 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M26 16 A10 10 0 1 1 26 36 A10 10 0 1 1 26 16 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M38 38 L54 54" stroke="#1a120c" stroke-width="10" stroke-linecap="round" fill="none"/>
+</svg>

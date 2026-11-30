@@ -2,8 +2,10 @@
 import { createContext, useContext, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { RoomFollowButton } from "../../sections/home/RoomFollowButton";
 import { overlayBlurb } from "../../sections/home/roomFormat";
-import { countLine, decode, isRealCover } from "../../sections/home/h3/h3data";
+import { decode, isRealCover } from "../../sections/home/h3/h3data";
 import { H3_CLOTH_FALLBACK, H3_CLOTH_BLEND } from "../../tokens/readerThemeSwatches";
+import { HwPackIcon } from "../hw-icons/HwPackIcon";
+import { genrePackIcon, hwPackBadgeMinPx, type HwPackIconName } from "../hw-icons/packNames";
 import { Arrow } from "./icons";
 import { fitShelfGap } from "./shelfFit";
 import type { CardDTO } from "../../types/card";
@@ -76,6 +78,33 @@ function CoverFace({ s, w }: { s: Coverable; w: number }) {
   );
 }
 
+function formatCompact(n: number): string {
+  const v = Math.max(0, Math.round(n));
+  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(v >= 10_000_000 ? 0 : 1).replace(/\.0$/, "")}M`;
+  if (v >= 1_000) return `${(v / 1_000).toFixed(v >= 10_000 ? 0 : 1).replace(/\.0$/, "")}k`;
+  return String(v);
+}
+
+/** Caption stats under covers: Rating / Views / Chapters — hide any with no real data. */
+export function CapStats({ card }: { card: CardDTO }) {
+  const bits: { name: HwPackIconName; label: string; value: string }[] = [];
+  if (card.rating > 0) bits.push({ name: "stat-rating", label: "Rating", value: card.rating.toFixed(1) });
+  if (card.views > 0) bits.push({ name: "stat-readers", label: "Views", value: formatCompact(card.views) });
+  const chapters = Math.max(0, Math.round(Number(card.chapters) || 0));
+  if (chapters > 0) bits.push({ name: "stat-chapters", label: "Chapters", value: String(chapters) });
+  if (!bits.length) return null;
+  return (
+    <div className="cap-stats" aria-label="Story stats">
+      {bits.map((b) => (
+        <span className="cap-stat" key={b.name} title={b.label}>
+          <HwPackIcon name={b.name} size={14} />
+          <span>{b.value}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function Book({
   card,
   w,
@@ -84,6 +113,7 @@ export function Book({
   overlay = true,
   img = false,
   h,
+  rank,
 }: {
   card: CardDTO & { cloth?: [string, string] };
   w: number;
@@ -93,26 +123,35 @@ export function Book({
   overlay?: boolean;
   img?: boolean;
   h?: number;
+  /** Trending rank tab (1-based). Omit on fallback / unranked rails. */
+  rank?: number;
 }) {
   const { openPreview, boot } = useShelfCtx();
   const title = decode(card.title);
   const blurb = overlay ? overlayBlurb(card.excerpt) : "";
   const genre = overlay ? card.genre || card.genres?.[0] || "" : "";
-  const stat = overlay
-    ? [card.rating > 0 ? `★ ${card.rating.toFixed(1)}` : "", card.readers > 0 ? countLine(card.readers, "read") : ""]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
+  const genreIcon = overlay ? genrePackIcon(card.genres?.[0] || card.genre) : null;
+  const badges = overlay
+    ? (card.badges || []).filter((b): b is HwPackIconName => typeof b === "string" && b.startsWith("badge-"))
+    : [];
   const inner = (
     <>
       <a className="cvl" href={card.url} aria-label={title}>
         <CoverFace s={card} w={w} />
       </a>
+      {rank && rank > 0 ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
       {overlay ? (
         <div className="ov">
           <div className="ovi">
+            {(genreIcon || badges.length > 0) ? (
+              <div className="ov-marks">
+                {genreIcon ? <HwPackIcon name={genreIcon} size={28} title={genre || undefined} /> : null}
+                {badges.map((b) => (
+                  <HwPackIcon key={b} name={b} size={hwPackBadgeMinPx(b)} />
+                ))}
+              </div>
+            ) : null}
             {genre ? <span className="g">{decode(genre)}</span> : null}
-            {stat ? <span className="stt">{stat}</span> : null}
             {blurb ? <p>{blurb}</p> : null}
             <div className="bt">
               <button type="button" className="vm" onClick={(e) => openPreview(card, e.currentTarget)}>
@@ -135,7 +174,7 @@ export function Book({
     );
   }
   return (
-    <div className={`bk${lead ? " lead" : ""} ${cls}`.trim()}>
+    <div className={`bk${lead ? " lead" : ""}${rank ? " trk" : ""} ${cls}`.trim()}>
       <div className="cov">{inner}</div>
     </div>
   );
@@ -146,11 +185,14 @@ export function Caps({
   line,
   cw,
   sg,
+  stats = false,
 }: {
   items: (CardDTO & { stat?: number; stat_kind?: string })[];
   line?: (s: CardDTO & { stat?: number }) => string;
   cw?: number;
   sg?: number;
+  /** Show Rating / Views / Chapters under each title (cinematic home). */
+  stats?: boolean;
 }) {
   return (
     <div
@@ -165,6 +207,7 @@ export function Caps({
             </a>
           </div>
           {s.author ? <div className="a">{decode(s.author)}</div> : null}
+          {stats ? <CapStats card={s} /> : null}
           {line && s.stat != null && s.stat > 0 ? <div className="s">{line(s)}</div> : null}
         </div>
       ))}

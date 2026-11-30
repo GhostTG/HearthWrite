@@ -53,6 +53,7 @@ foreach ([
     'HearthWriteCollectionsReact.php',
     'HearthWriteCollectionsH3.php',
     'HearthWriteHomepage.php',
+    'HearthWriteHomePackBadges.php',\n    'HearthWriteHomeCardExtras.php',
     'HearthWriteHomepagePlaceholders.php',
     'HearthWriteHomepageReact.php',
     'HearthWriteHomeContentR14.php',

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <clipPath id="c157"><path d="M32 6 L38.47 23.1 L56.73 23.97 L42.46 35.4 L47.28 53.03 L32 43 L16.72 53.03 L21.54 35.4 L7.27 23.97 L25.53 23.1 Z"/></clipPath>
+    <radialGradient id="sh158" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c159"><path d="M32 16 L36.11 26.34 L47.22 27.06 L38.66 34.16 L41.4 44.94 L32 39 L22.6 44.94 L25.34 34.16 L16.78 27.06 L27.89 26.34 Z"/></clipPath>
+    <radialGradient id="sh160" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M32 6 L38.47 23.1 L56.73 23.97 L42.46 35.4 L47.28 53.03 L32 43 L16.72 53.03 L21.54 35.4 L7.27 23.97 L25.53 23.1 Z" fill="#ffc93c"/>
+  <path d="M32 6 L38.47 23.1 L56.73 23.97 L42.46 35.4 L47.28 53.03 L32 43 L16.72 53.03 L21.54 35.4 L7.27 23.97 L25.53 23.1 Z" fill="url(#sh158)"/>
+  <g clip-path="url(#c157)"><path d="M26 11 A6 5 0 1 1 26 21 A6 5 0 1 1 26 11 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M32 16 L36.11 26.34 L47.22 27.06 L38.66 34.16 L41.4 44.94 L32 39 L22.6 44.94 L25.34 34.16 L16.78 27.06 L27.89 26.34 Z" fill="#ffe9a0"/>
+  <path d="M32 16 L36.11 26.34 L47.22 27.06 L38.66 34.16 L41.4 44.94 L32 39 L22.6 44.94 L25.34 34.16 L16.78 27.06 L27.89 26.34 Z" fill="url(#sh160)"/>
+  <g clip-path="url(#c159)"><path d="M28 19 A4 3 0 1 1 28 25 A4 3 0 1 1 28 19 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M32 6 L38.47 23.1 L56.73 23.97 L42.46 35.4 L47.28 53.03 L32 43 L16.72 53.03 L21.54 35.4 L7.27 23.97 L25.53 23.1 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M32 16 L36.11 26.34 L47.22 27.06 L38.66 34.16 L41.4 44.94 L32 39 L22.6 44.94 L25.34 34.16 L16.78 27.06 L27.89 26.34 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

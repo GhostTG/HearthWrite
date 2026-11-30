@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <clipPath id="c173"><path d="M14 6 H38 Q42 6 42 10 V54 Q42 58 38 58 H14 Q10 58 10 54 V10 Q10 6 14 6 Z"/></clipPath>
+    <radialGradient id="sh174" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c175"><path d="M41 28 H53 Q56 28 56 31 V41 Q56 44 53 44 H41 Q38 44 38 41 V31 Q38 28 41 28 Z"/></clipPath>
+    <radialGradient id="sh176" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M14 6 H38 Q42 6 42 10 V54 Q42 58 38 58 H14 Q10 58 10 54 V10 Q10 6 14 6 Z" fill="#5a3a22"/>
+  <path d="M14 6 H38 Q42 6 42 10 V54 Q42 58 38 58 H14 Q10 58 10 54 V10 Q10 6 14 6 Z" fill="url(#sh174)"/>
+  <g clip-path="url(#c173)"><path d="M18 10 A6 4 0 1 1 18 18 A6 4 0 1 1 18 10 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M26 8 V56" stroke="#d4a060" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M14 6 H38 Q42 6 42 10 V54 Q42 58 38 58 H14 Q10 58 10 54 V10 Q10 6 14 6 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M16 18 H34" fill="none" stroke="#fff8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 28 H32" fill="none" stroke="#fff8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 38 H34" fill="none" stroke="#fff8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(0 8)">
+  <path d="M41 28 H53 Q56 28 56 31 V41 Q56 44 53 44 H41 Q38 44 38 41 V31 Q38 28 41 28 Z" fill="#fff8f0"/>
+  <path d="M41 28 H53 Q56 28 56 31 V41 Q56 44 53 44 H41 Q38 44 38 41 V31 Q38 28 41 28 Z" fill="url(#sh176)"/>
+  <g clip-path="url(#c175)"><path d="M44 30 A5 2 0 1 1 44 34 A5 2 0 1 1 44 30 Z" fill="#fff" opacity="0.78"/></g>
+  <text x="47" y="41" text-anchor="middle" font-size="12" font-weight="800" fill="#1a120c" font-family="Arial Black, Arial, sans-serif">10</text>
+  <path d="M41 28 H53 Q56 28 56 31 V41 Q56 44 53 44 H41 Q38 44 38 41 V31 Q38 28 41 28 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

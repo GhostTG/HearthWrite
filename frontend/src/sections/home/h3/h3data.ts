@@ -2,8 +2,6 @@
  * H3 home: payload types and pure helpers (spine sizing, short titles, seeded layout).
  * Mirrors PHP hw_home_h3_extend_payload() and the mockup generator (cspine.py / r10.py).
  */
-import type { CardDTO } from "../../../types/card";
-
 export type H3Spine = { img: string; flat: string; dom: string; panel: string; tc: "gilt" | "ink"; busy: number };
 
 export type H3Story = {
@@ -105,15 +103,6 @@ export function randInt(r: () => number, lo: number, hi: number): number {
   return lo + Math.floor(r() * (hi - lo + 1));
 }
 
-export function hashStr(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i += 1) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
 /** SHORT table from cspine.py (+ "Doctor Moreau" from r10.py). */
 const SHORT: Record<string, string> = {
   "The Thirty-Nine Steps": "The 39 Steps",
@@ -188,37 +177,9 @@ export const FLATC: [string, string][] = [
   ["#7d2419", "#f3d39a"],
 ];
 
-/** Genre pedestal cloth: #3b2a22 (cool) → #9a4624 (warm) by sqrt(views/max). */
-export function heat(v: number, max: number): string {
-  const t = max > 0 ? Math.sqrt(Math.max(0, v) / max) : 0;
-  const a = [0x9a, 0x46, 0x24];
-  const b = [0x3b, 0x2a, 0x22];
-  return `#${b.map((x, i) => Math.round(x + (a[i] - x) * t).toString(16).padStart(2, "0")).join("")}`;
-}
-
-export function stackH(v: number, max: number): number {
-  return Math.round(50 + 112 * Math.sqrt(max > 0 ? Math.max(0, v) / max : 0));
-}
-
 export function countLine(n: number, one: string, many = `${one}s`): string {
   const v = Math.max(0, Math.round(Number(n) || 0));
   return `${v.toLocaleString("en-US")} ${v === 1 ? one : many}`;
-}
-
-export function cardFromStory(s: H3Story): CardDTO {
-  return {
-    id: s.id,
-    title: s.title,
-    url: s.url,
-    cover: s.cover,
-    author: s.author,
-    genre: s.genre,
-    rating: 0,
-    readers: s.readers,
-    views: s.views,
-    excerpt: s.excerpt,
-    genres: s.genres.map((g) => g.name),
-  };
 }
 
 /** How many fixed-width items fit in `avail` px (no clipping mid-book). */

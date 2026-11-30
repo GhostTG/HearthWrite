@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <clipPath id="c147"><path d="M10 10 H50 C54 10 56 12 56 16 V34 C56 38 54 40 50 40 H28 L16 54 V40 H10 C6 40 4 38 4 34 V16 C4 12 6 10 10 10 Z"/></clipPath>
+    <radialGradient id="sh148" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c149"><path d="M20 20.8 A3.2 3.2 0 1 1 20 27.2 A3.2 3.2 0 1 1 20 20.8 Z"/></clipPath>
+    <radialGradient id="sh150" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c151"><path d="M32 20.8 A3.2 3.2 0 1 1 32 27.2 A3.2 3.2 0 1 1 32 20.8 Z"/></clipPath>
+    <radialGradient id="sh152" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c153"><path d="M44 20.8 A3.2 3.2 0 1 1 44 27.2 A3.2 3.2 0 1 1 44 20.8 Z"/></clipPath>
+    <radialGradient id="sh154" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+<g transform="translate(1.50 0.00)">
+  <path d="M10 10 H50 C54 10 56 12 56 16 V34 C56 38 54 40 50 40 H28 L16 54 V40 H10 C6 40 4 38 4 34 V16 C4 12 6 10 10 10 Z" fill="#2f9a7a"/>
+  <path d="M10 10 H50 C54 10 56 12 56 16 V34 C56 38 54 40 50 40 H28 L16 54 V40 H10 C6 40 4 38 4 34 V16 C4 12 6 10 10 10 Z" fill="url(#sh148)"/>
+  <g clip-path="url(#c147)"><path d="M22 12 A10 4 0 1 1 22 20 A10 4 0 1 1 22 12 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M20 20.8 A3.2 3.2 0 1 1 20 27.2 A3.2 3.2 0 1 1 20 20.8 Z" fill="#e8fff4"/>
+  <g clip-path="url(#c149)"><path d="M19 22 A1.2 1 0 1 1 19 24 A1.2 1 0 1 1 19 22 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M32 20.8 A3.2 3.2 0 1 1 32 27.2 A3.2 3.2 0 1 1 32 20.8 Z" fill="#e8fff4"/>
+  <g clip-path="url(#c151)"><path d="M31 22 A1.2 1 0 1 1 31 24 A1.2 1 0 1 1 31 22 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M44 20.8 A3.2 3.2 0 1 1 44 27.2 A3.2 3.2 0 1 1 44 20.8 Z" fill="#e8fff4"/>
+  <g clip-path="url(#c153)"><path d="M43 22 A1.2 1 0 1 1 43 24 A1.2 1 0 1 1 43 22 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M10 10 H50 C54 10 56 12 56 16 V34 C56 38 54 40 50 40 H28 L16 54 V40 H10 C6 40 4 38 4 34 V16 C4 12 6 10 10 10 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M20 20.8 A3.2 3.2 0 1 1 20 27.2 A3.2 3.2 0 1 1 20 20.8 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M32 20.8 A3.2 3.2 0 1 1 32 27.2 A3.2 3.2 0 1 1 32 20.8 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M44 20.8 A3.2 3.2 0 1 1 44 27.2 A3.2 3.2 0 1 1 44 20.8 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

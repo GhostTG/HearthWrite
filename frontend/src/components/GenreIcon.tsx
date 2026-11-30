@@ -1,5 +1,6 @@
 import type { GenreBucket } from "../types/genre";
-import { GENRE_ICON_ART } from "./genreIconAssets";
+import { HwPackIcon } from "../shared/hw-icons/HwPackIcon";
+import { genrePackIcon } from "../shared/hw-icons/packNames";
 import "./genre-icon.css";
 
 type GenreIconProps = {
@@ -40,23 +41,27 @@ export function genreBucketFromSlug(slug: string, bucket?: string): GenreBucket 
   return resolveBucket(slug);
 }
 
+const SIZE_PX: Record<NonNullable<GenreIconProps["size"]>, number> = {
+  sm: 16,
+  md: 22,
+  lg: 28,
+};
+
 /**
- * Compact genre mark — v3 mono filled glyphs (`assets/genres/icons/*.webp`).
+ * Compact genre mark — hand-drawn r15c pack (shared HwPackIcon).
  * For large atmospheric cutouts use GenreShowcaseIcon.
  */
 export function GenreIcon({ bucket, className = "", title, size = "md" }: GenreIconProps) {
   const key = resolveBucket(bucket);
-  const src = GENRE_ICON_ART[key];
+  const name = genrePackIcon(key === "sci_fi" ? "sci-fi" : key);
+  if (!name) return null;
 
   return (
-    <img
+    <HwPackIcon
+      name={name}
+      size={SIZE_PX[size]}
+      title={title}
       className={`hw-genre-icon hw-genre-icon--${key} hw-genre-icon--${size} ${className}`.trim()}
-      src={src}
-      alt={title ?? ""}
-      aria-hidden={title ? undefined : true}
-      data-genre-bucket={key}
-      draggable={false}
-      decoding="async"
     />
   );
 }
