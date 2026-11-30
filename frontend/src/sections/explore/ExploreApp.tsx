@@ -39,22 +39,40 @@ type ExploreAppProps = {
   forcePhone?: boolean;
 };
 
+/** Default / empty filter tokens must never count toward the Filters badge. */
+function isDefaultFilterToken(value: string): boolean {
+  const v = value.trim().toLowerCase();
+  return !v || v === "any" || v === "all" || v === "none";
+}
+
+function countNonDefault(list: string[] | undefined): number {
+  return (list ?? []).filter((slug) => !isDefaultFilterToken(slug)).length;
+}
+
 function countActiveFilters(query: ExploreQueryState): number {
   let n = 0;
-  n += query.genres.length;
-  n += query.excludedGenres.length;
-  n += query.status.length;
-  n += query.storyCategories.length;
+  const genreCount = countNonDefault(query.genres);
+  n += genreCount;
+  n += countNonDefault(query.excludedGenres);
+  n += countNonDefault(query.status);
+  n += countNonDefault(query.storyCategories);
   n += query.lengths.length;
   if (query.ratingMin > 0) n += 1;
   if (query.updatesMin > 0) n += 1;
   if (query.shortStory) n += 1;
-  n += Object.values(query.tags).reduce((sum, list) => sum + list.length, 0);
-  n += Object.values(query.excludedTags).reduce((sum, list) => sum + list.length, 0);
-  if (query.genreMatchMode === "all" && query.genres.length > 1) n += 1;
-  if (query.tagMatchMode === "all" && Object.values(query.tags).some((l) => l.length)) n += 1;
-  n += query.contentRatings?.length ?? 0;
-  n += query.languages?.length ?? 0;
+  const tagCount = Object.values(query.tags).reduce(
+    (sum, list) => sum + countNonDefault(list),
+    0,
+  );
+  n += tagCount;
+  n += Object.values(query.excludedTags).reduce(
+    (sum, list) => sum + countNonDefault(list),
+    0,
+  );
+  if (query.genreMatchMode === "all" && genreCount > 1) n += 1;
+  if (query.tagMatchMode === "all" && tagCount > 0) n += 1;
+  n += countNonDefault(query.contentRatings);
+  n += countNonDefault(query.languages);
   if (query.updatedWithin) n += 1;
   if (!query.lengths.length && ((query.lengthMin ?? 0) > 0 || (query.lengthMax ?? 0) > 0)) n += 1;
   return n;

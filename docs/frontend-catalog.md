@@ -100,7 +100,7 @@ Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — 76px A-style search with `activeChips` tokens (+N more), Filters badge, Enter-only search, full URL sync, lane chips, sort/per-page/pager, 8-col cover wall + CapStats + rank tabs |
+| `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — 76px A-style search with `activeChips` tokens (+N more; skips default any/all/none), Filters badge (same skip), Enter-only search, full URL sync, lane chips, sort/per-page/pager, 8-col cover wall + CapStats + rank tabs |
 | `explore.filters` | `hw/v1/explore/filters` | `ExploreFiltersModal` — dialog opened from Filters. Rows are an accordion (one summary line per group; the open row shows the controls). Apply, reset, live match count |
 | `explore.room` | same queries | `ExploreRoom` — only when `hw_room_ui_enabled()` and the viewport is wider than a phone |
 
