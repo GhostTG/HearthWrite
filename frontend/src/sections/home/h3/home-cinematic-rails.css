@@ -97,7 +97,7 @@
 }
 .hw-h3 .bk .rk.top {
   background: var(--h3-rank-top);
-  color: var(--h3-rank-fg);
+  color: var(--h3-rank-fg); /* 24px/600 from .rk — AA on --hw-rp-accent */
 }
 
 /* Sponsored tile in New this week */
@@ -160,7 +160,7 @@ html.hw-h3-home[data-hw-palette="sepia"] .hw-h3 .cin-ad .adtag {
   gap: 10px;
 }
 .hw-h3 .pband .ptag {
-  font: 700 11px/1 var(--h3-ui);
+  font: 600 15px/1 var(--h3-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--h3-rank-fg);
@@ -169,7 +169,7 @@ html.hw-h3-home[data-hw-palette="sepia"] .hw-h3 .cin-ad .adtag {
   border-radius: 3px;
 }
 .hw-h3 .pband .ptime {
-  font: 700 11px/1 var(--h3-ui);
+  font: 600 15px/1 var(--h3-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.88);
@@ -180,7 +180,7 @@ html.hw-h3-home[data-hw-palette="sepia"] .hw-h3 .cin-ad .adtag {
   color: var(--h3-rank-fg);
 }
 .hw-h3 .pband .pexcerpt {
-  font: 400 15.5px/1.5 var(--h3-acc);
+  font: 600 15.5px/1.5 var(--h3-acc);
   margin: 6px 0 0;
   color: var(--h3-rank-fg);
   opacity: 0.92;
