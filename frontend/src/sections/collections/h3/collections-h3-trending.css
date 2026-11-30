@@ -121,7 +121,7 @@
 }
 
 .hw-h3 .hw-coll-trending__copy .who {
-  font: italic 400 17px/1.3 var(--h3-acc);
+  font: italic 400 13px/1.3 var(--h3-acc);
   color: var(--h3-muted);
   margin-top: 6px;
   white-space: nowrap;
@@ -174,10 +174,7 @@
   flex-wrap: wrap;
 }
 
-.hw-h3 .hw-coll-trending__copy .btn.pri {
-  height: 38px;
-  padding: 0 18px;
-}
+/* Primary CTA keeps kit --hw-btn-h-pri / --hw-btn-pad-x-pri (no 38px override). */
 
 .hw-h3 .hw-coll-trending__lead > .plank {
   margin: 0 -4px;
@@ -300,7 +297,7 @@
   }
 
   .hw-h3 .hw-coll-trending__copy .who {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .hw-h3 .hw-coll-trending__copy .syn {
@@ -319,11 +316,6 @@
   .hw-h3 .hw-coll-trending__copy .gact {
     flex-wrap: wrap;
     gap: 8px;
-  }
-
-  .hw-h3 .hw-coll-trending__copy .btn.pri {
-    height: 38px;
-    padding: 0 14px;
   }
 
   .hw-h3 .hw-coll-trending__list {

@@ -44,7 +44,7 @@ Rails require at least `HW_COLLECTIONS_H3_RAIL_MIN` (4) real stories. The stat l
 |------|------|
 | Content width | Same as Home/Explore: `--h3-hero-cap: 1440px`, `--h3-edge: 48px` → **1344px** plank (`html.hw-h3-home` + `tokens/h3-home.css`). Phone ≤720 uses `--h3-edge: 16px`. |
 | Breakpoints | **1180 / 720** only (replaces 1560 / 1100 / 767). |
-| Surfaces | D1 Espresso / S1 Deep Flame via `h3-home.css` (same as Home/Explore). |
+| Surfaces | D1 Espresso / S1 Deep Flame via `h3-home.css` (same as Home/Explore). Section gap **48px**. No solid boxed card fills (`--h3-card2` / mockup `#36201a` etc.) — trending rows use `--h3-line` (text@10%); logged-out Want to Read prompt uses kit prompt wall-gradient + 10% ring; WTR count chip uses CapStats faint ink + 10% fill/ring. BUILD-SPEC mockup hex is not authoritative. |
 | Trending #1 hover | Lead cover uses `Book overlay={false}` — **no** hover lift, overlay, or detail reveal. |
 | Trending ranks | Shared corner tab `.bk .rk` / `.rk.top` (kit from Explore #203). Big numerals `.hw-coll-trending__rn` removed. Frontend list is ranks **2–5**. |
 | Shared kit | Rank tab, CapStats, plank, rails, button shine — reuse `shared/h3/` exactly; no page copies. |
