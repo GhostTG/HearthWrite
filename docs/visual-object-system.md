@@ -141,7 +141,7 @@ No back-panel “container” — the shelf sits on the page canvas. Scroll owne
 
 ## Where Home and Explore paint
 
-H3 (`frontend/src/sections/home/h3/` plus `frontend/src/shared/h3/`) and the Explore shelf wall (`frontend/src/sections/explore/shelf/`) do **not** mount `BookSpine` / `ShelfScene`. They draw procedural spine/cover DOM backed by `hw_spine_public` and reader token compositing (`--hw-rp-grad-*`, `--hw-r-*` radii). Shelf vs hero plank CSS is split: `.hw-h3 .shelf .plank` for rails, `.hw-h3 .hero.hx .plank` for the featured row.
+H3 (`frontend/src/sections/home/h3/` plus `frontend/src/shared/h3/`) and the Explore shelf wall (`frontend/src/sections/explore/shelf/`) do **not** mount `BookSpine` / `ShelfScene`. They draw procedural spine/cover DOM backed by `hw_spine_public` and reader token compositing (`--hw-rp-grad-*`, `--hw-r-*` radii). Shelf vs hero plank CSS is split: `.hw-h3 .shelf .plank` for rails, `.hw-h3 .hero.cin .xfront .plank` for the cinematic featured row.
 
 - A story with a cover uses `hw_spine_public` on Home and the cover image on Explore.
 - A story without a cover uses a cloth face (CSS colour from the slug on Home; title on a cloth block on Explore). That cloth is a fallback for a real story, not a fake book.

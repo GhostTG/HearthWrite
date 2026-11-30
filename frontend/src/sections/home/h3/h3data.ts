@@ -26,7 +26,17 @@ export type H3Story = {
   cloth: [string, string];
 };
 
-export type H3HeroMeta = { opened: boolean; chapter: string; pct: number; left: string; read_url: string };
+export type H3HeroMeta = {
+  opened: boolean;
+  chapter: string;
+  pct: number;
+  left: string;
+  read_url: string;
+  /** Published chapter count for the details strip (0 = hide Length). */
+  chapter_count?: number;
+  /** Reader library status (`want_to_read` | `currently_reading` | … | `none`). */
+  status?: string;
+};
 
 export type H3Genre = { slug: string; name: string; views: number; stories: number; url: string; top: number; flats: number[] };
 
@@ -54,10 +64,6 @@ export function decode(raw?: string | null): string {
   const el = document.createElement("textarea");
   el.innerHTML = s;
   return el.value;
-}
-
-export function esc(s: string | number): string {
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 }
 
 export function real<T extends { id?: number; is_dummy?: boolean }>(list?: T[] | null): T[] {
@@ -171,18 +177,6 @@ export function spineSpec(s: H3Story, w: number, h: number): SpineSpec {
     coverless: true,
     fg,
   };
-}
-
-/** Same spine as an HTML string (the hero carousel swaps markup like the mockup's h3.js). */
-export function spineHtml(s: H3Story, w: number, h: number, rib: boolean): string {
-  const sp = spineSpec(s, w, h);
-  const style = Object.entries(sp.style)
-    .map(([k, v]) => `${k}:${v}`)
-    .join(";");
-  const bands = sp.coverless
-    ? '<i class="bd" style="top:14px"></i><i class="bd" style="top:19px"></i><i class="bd" style="bottom:16px"></i>'
-    : '<i class="lab"></i>';
-  return `<div class="${sp.cls}" style="${esc(style)}"><i class="face"></i>${bands}<b style="font-size:${sp.fs.toFixed(1)}px">${esc(sp.title)}</b>${rib ? '<span class="rib"></span>' : ""}</div>`;
 }
 
 /** Most boosted flat colours (nb.py FLATC). */

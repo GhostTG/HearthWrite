@@ -13,7 +13,7 @@ import type { ExploreItem } from "../../../types/explore";
 import type { HomePayload, PromptDTO } from "../../../types/home";
 import { ExploreRoomModal } from "../../explore/room/ExploreRoomModal";
 import "../../explore/room/explore-room.css";
-import { HeroH3 } from "./HeroH3";
+import { HeroCinematic } from "./HeroCinematic";
 import {
   cardFromStory,
   countLine,
@@ -35,7 +35,9 @@ import { Plank } from "../../../shared/h3/icons";
 import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";
 import { ShelfSpine } from "../../../shared/h3/spine";
 import { Book, Caps, H3ShelfProvider, Lnk, Sh, ShelfRail, SHELF_COVER_W, SHELF_VARS } from "../../../shared/h3/shelf";
+import "../../../tokens/h3-home.css";
 import "./home-h3.css";
+import "./home-cinematic.css";
 
 /** One cover size for every face-out list (Trending, Recently updated, Quick reads); spines and stacks scale from it. */
 const COVER_W = SHELF_COVER_W;
@@ -555,7 +557,14 @@ export function HomeH3({ payload }: Props) {
       <div className="hw-h3" data-hw-homepage="react-h3">
         <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
 <div className="page">
-          <HeroH3 stories={heroStories} meta={h3.hero_meta} ritual={payload.reading_ritual} />
+          <HeroCinematic
+            key={heroStories.map((s) => s.id).join("-") || "empty"}
+            stories={heroStories}
+            meta={h3.hero_meta}
+            ritual={payload.reading_ritual}
+            loggedIn={Boolean(h3.logged_in)}
+            loginUrl={h3.login_url || ""}
+          />
           <div className="W">
             <Trending items={trendingItems} prompt={payload.prompt} />
             <RecentlyUpdated latest={real(payload.latest)} following={real(payload.followed_updates)} />

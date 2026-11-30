@@ -1,0 +1,72 @@
+/* Home-only D1 Espresso / S1 Deep Flame page surfaces (Tre lock).
+ * Accents reuse live nav Write / --hw-rp-* (Tre colour correction 2026-11-30).
+ * Do not invent accent hex here — reference existing tokens only. */
+html.hw-h3-home,
+html.hw-h3-home .hw-h3,
+.hw-h3 {
+  --h3-edge: 48px;
+  --h3-hero-cap: 1440px;
+  --h3-plank-w: calc(min(100vw, var(--h3-hero-cap)) - 2 * var(--h3-edge));
+}
+
+html.hw-h3-home[data-hw-palette="dark"],
+html.hw-h3-home[data-hw-palette="ember"] {
+  --h3-bg: #2a1710;
+  --h3-wall: #2a1710;
+  --h3-text: #f6ede4;
+  --h3-muted: #eadccf;
+  --h3-faint: #d2b8a4;
+  --h3-acct: var(--hw-rp-acct);
+  --h3-accent: var(--hw-rp-accent);
+  --h3-link: var(--hw-rp-acct);
+  --h3-line: color-mix(in srgb, var(--h3-text) 10%, transparent);
+  --h3-bar: var(--hw-rp-accent);
+  --h3-bar-track: #3a241c;
+  --h3-streak: var(--hw-rp-accent);
+  --h3-shade-rgb: 42, 23, 16;
+  --h3-text-rgb: 246, 237, 228;
+  --h3-edge: 48px;
+  --hw-chrome-canvas: var(--h3-bg);
+  --h3-rank-top: var(--hw-rp-accent);
+  --h3-rank-bg: #1a110d;
+  --h3-rank-fg: #f6ede4;
+  --h3-prompt-band: var(--hw-rp-accent);
+  --h3-prompt-btn: #f6ede4;
+  --h3-prompt-btn-ink: #2a1710;
+  --h3-ad-bg: #2f3437;
+  --h3-ad-fg: #d9dde0;
+}
+
+html.hw-h3-home[data-hw-palette="light"],
+html.hw-h3-home[data-hw-palette="sepia"] {
+  --h3-bg: #ffffff;
+  --h3-wall: #ffffff;
+  --h3-text: #1f1712;
+  --h3-muted: #3c2c23;
+  --h3-faint: #6b5a50;
+  --h3-acct: var(--hw-rp-acct);
+  --h3-accent: var(--hw-rp-accent);
+  --h3-link: var(--hw-rp-acct);
+  --h3-line: #e8e4df;
+  --h3-bar: var(--hw-rp-accent);
+  --h3-bar-track: #fbece4;
+  --h3-streak: var(--hw-rp-accent);
+  --h3-shade-rgb: 31, 23, 18;
+  --h3-text-rgb: 31, 23, 18;
+  --h3-edge: 48px;
+  --hw-chrome-canvas: var(--h3-bg);
+  --h3-rank-top: var(--hw-rp-accent);
+  --h3-rank-bg: #1a110d;
+  --h3-rank-fg: #f6ede4;
+  --h3-prompt-band: var(--hw-rp-accent);
+  --h3-prompt-btn: #f6ede4;
+  --h3-prompt-btn-ink: #2a1710;
+  --h3-ad-bg: #e4e7ea;
+  --h3-ad-fg: #2c3236;
+}
+
+html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell) {
+  background: var(--h3-bg) !important;
+  background-image: none !important;
+  color: var(--h3-text);
+}

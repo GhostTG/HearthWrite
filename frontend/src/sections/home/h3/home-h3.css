@@ -1,7 +1,7 @@
-/* H3 Home + Collections shell: nav chrome and hero layout overrides. */
+/* H3 Home shell: page canvas + kit imports. Hero paint lives in home-cinematic.css. */
 @import "../../../shared/h3/h3-tokens.css";
 @import "../../../shared/h3/h3-components.css";
-/* ---------- page canvas + site chrome on Home ---------- */
+
 html.hw-h3-home[data-hw-palette],
 html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) {
   background: var(--h3-bg) !important;
@@ -9,7 +9,7 @@ html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-colle
   color: var(--h3-text);
 }
 html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) {
-  padding-top: 0 !important; /* the hero sits under the transparent nav, as designed */
+  padding-top: 0 !important;
   --hw-chrome-canvas: var(--h3-bg);
   --hw-nav-text: var(--h3-text);
   --hw-nav-text-soft: var(--h3-muted);
@@ -17,108 +17,12 @@ html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-colle
   --hw-nav-flame: var(--h3-accent);
   --hw-nav-gold: var(--h3-acct);
 }
-/* Pre-wood `.hw-global-nav` Home chrome removed — shared sticky `.wnav` owns the bar. */
-/* Hero button token overrides (scoped experiments — same computed values as pre-P0). */
-.hw-h3 .hero.hx {
-  --hw-btn-h: 44px;
-  --hw-btn-h-pri: 44px;
-  --hw-btn-pad-x-pri: 22px;
-}
+
 .hw-h3 .d2 {
   --hw-btn-h-fol: 26px;
 }
 
-/* ---------- iter2: hero polish (2026-11) — title/actions/streak block, spine shadow, quieter bloom ---------- */
-.hw-h3 .hero.hx .info {
-  align-self: flex-end;
-  padding-top: 0;
-  padding-bottom: 6px;
+/* First below-fold section sits under the cinematic hero plank. */
+.hw-h3 .sec.first {
+  margin-top: 48px;
 }
-.hw-h3 .hero.hx .info .ibx {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-.hw-h3 .hero.hx .info .htl {
-  font-size: 54px;
-  line-height: 0.94;
-  letter-spacing: -0.022em;
-}
-.hw-h3 .hero.hx .hau {
-  margin-top: 8px;
-  font-size: 18px;
-  color: color-mix(in srgb, var(--h3-text) 78%, var(--h3-muted));
-}
-.hw-h3 .hero.hx .info .acts,
-.hw-h3 .hero.hx .acts {
-  margin-top: 16px;
-  gap: 8px;
-}
-.hw-h3 .hero.hx .btn {
-  height: 44px;
-}
-.hw-h3 .hero.hx .btn.pri {
-  height: 44px;
-  padding: 0 22px;
-  box-shadow:
-    0 10px 18px -12px color-mix(in srgb, var(--h3-accent) 85%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
-}
-.hw-h3 .hero.hx .btn:not(.pri) {
-  background: color-mix(in srgb, var(--h3-text) 7%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 22%, transparent);
-}
-.hw-h3 .hero.hx .info .strk {
-  margin-top: 18px;
-  margin-bottom: 10px;
-  padding-top: 12px;
-  gap: 12px;
-  max-width: 430px;
-}
-.hw-h3 .hero.hx .strk .lab {
-  font-size: 20px;
-}
-.hw-h3 .hero.hx .info .em {
-  width: 26px;
-}
-.hw-h3 .hero.hx .em i {
-  width: 16px;
-  height: 16px;
-}
-.hw-h3 .hero.hx .strk .n b {
-  font-size: 28px;
-  font-weight: 600;
-}
-.hw-h3 .hero.hx .srow {
-  gap: 2px;
-}
-.hw-h3 .hero.hx .sw::after {
-  height: 14px;
-  bottom: -5px;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.72), transparent);
-}
-.hw-h3 .hero.hx .cs .face {
-  box-shadow:
-    inset 0 0 0 0.5px rgba(0, 0, 0, 0.45),
-    1px 0 0 rgba(0, 0, 0, 0.35),
-    4px 6px 10px -6px rgba(0, 0, 0, 0.65);
-}
-.hw-h3 .hero.hx .hnav {
-  margin-top: 12px;
-}
-.hw-h3 .hero.hx .dots i.on {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--h3-accent) 40%, transparent);
-}
-.hw-h3 .hero.hx .hrow .disp > .hbd {
-  opacity: 0.48;
-}
-html[data-hw-palette="light"] .hw-h3 .hero.hx .hrow .disp > .hbd,
-html[data-hw-palette="sepia"] .hw-h3 .hero.hx .hrow .disp > .hbd {
-  opacity: 0.32;
-}
-
-.hw-h3 .hero.hx { height: 465px; }
-.hw-h3 .hnav { margin-top: 12px; }
-/* Nav is in-flow (wnav--c), so recover the approved hero offset.
-   Leftover under .hnav inside the 465px hero is the 64px section gap. */
-.hw-h3 .hstage { top: 24px; }
