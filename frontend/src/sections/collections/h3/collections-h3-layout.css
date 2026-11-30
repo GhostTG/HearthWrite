@@ -36,7 +36,7 @@ html[data-hw-palette] .hw-h3 .grain {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  margin-top: 44px;
+  margin-top: 40px;
 }
 
 .hw-h3 .W > .block:first-child {
@@ -216,7 +216,7 @@ html[data-hw-palette] .hw-h3 .grain {
 
 /* ---------- Narrower desktops: the genre shelf moves under the featured story ---------- */
 
-@media (width <= 1560px) {
+@media (width <= 1180px) {
   .hw-h3 .gpanel {
     flex-direction: column;
     align-items: stretch;
@@ -242,15 +242,41 @@ html[data-hw-palette] .hw-h3 .grain {
   }
 }
 
-/* ---------- Tablets and phones ---------- */
+/* ---------- Phones (≤720) ---------- */
 
-@media (width <= 767px) {
+@media (width <= 720px) {
+  html.hw-h3-home {
+    --h3-edge: 16px;
+  }
+
   .hw-h3 .W {
     padding-top: 76px;
   }
 
   .hw-h3 .block {
     margin-top: 36px;
+  }
+
+  /* Rails: swipe, 128px covers, no arrows (brief §7). */
+  .hw-h3 .rail-sec .snav {
+    display: none;
+  }
+
+  .hw-h3 .rail-sec .shelf,
+  .hw-h3 .rail-sec .shelf .books,
+  .hw-h3 .rail-sec .shelf .caps {
+    --cw: 128px;
+    --sg: 16px;
+  }
+
+  .hw-h3 .rail-sec .books {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .hw-h3 .rail-sec .books::-webkit-scrollbar {
+    display: none;
   }
 
   /* nowrap: in a wrapping column the tab strip would stretch to its own width instead of scrolling. */

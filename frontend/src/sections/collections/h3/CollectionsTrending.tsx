@@ -2,9 +2,9 @@ import { useLayoutEffect, useRef, type CSSProperties, type RefObject } from "rea
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
 import type { CardDTO } from "../../../types/card";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
-import { decode, isRealCover } from "../../home/h3/h3data";
-import { Book, Lnk, Sh } from "../../../shared/h3/shelf";
-import { H3_CLOTH_BLEND, H3_CLOTH_FALLBACK } from "../../../tokens/readerThemeSwatches";
+import { decode } from "../../home/h3/h3data";
+import { Book, CapStats, Lnk, Sh } from "../../../shared/h3/shelf";
+import { Plank } from "../../../shared/h3/icons";
 import { overlayBlurb } from "../../home/roomFormat";
 
 type RichCard = CardDTO & {
@@ -16,8 +16,10 @@ type RichCard = CardDTO & {
   supporters?: number;
 };
 
-const TRENDING_DISPLAY_MAX = 8;
+/** D1: ranks 2–5 on the list (lead is #1) — mockup A / brief §12. */
+const TRENDING_DISPLAY_MAX = 5;
 const LEAD_COVER_W = 280;
+const LIST_THUMB_W = 56;
 
 function collectionsStoryVisible(card: RichCard): boolean {
   const t = decode(card.title);
@@ -36,50 +38,23 @@ function synopsis(text: string): string {
   return /[.!?"\u201d']$/u.test(t) ? t : `${t}…`;
 }
 
-function statFacts(s: RichCard) {
-  const f: { v: string; l: string }[] = [];
-  if (s.readers > 0) f.push({ v: fmt(s.readers), l: s.readers === 1 ? "read" : "reads" });
-  if (s.views > 0) f.push({ v: fmt(s.views), l: s.views === 1 ? "view" : "views" });
-  if (s.rating > 0) f.push({ v: s.rating.toFixed(1), l: "rating" });
-  if ((s.chapters ?? 0) > 0) f.push({ v: fmt(s.chapters!), l: (s.chapters ?? 0) === 1 ? "chapter" : "chapters" });
-  if ((s.words ?? 0) > 0) f.push({ v: fmt(s.words!), l: "words" });
-  return f;
+/** Genre / Length / Readers — only when each value is present and > 0. */
+function leadFacts(s: RichCard): { label: string; value: string }[] {
+  const out: { label: string; value: string }[] = [];
+  const genre = s.genre || s.genres?.[0] || "";
+  if (genre) out.push({ label: "Genre", value: decode(genre) });
+  const chapters = s.chapters ?? 0;
+  if (chapters > 0) {
+    out.push({ label: "Length", value: `${fmt(chapters)} ${chapters === 1 ? "chapter" : "chapters"}` });
+  }
+  if (s.readers > 0) out.push({ label: "Readers", value: fmt(s.readers) });
+  return out;
 }
 
 function FollowText({ card }: { card: CardDTO }) {
   const boot = getWpCollectionsBootstrap();
   const title = decode(card.title);
   return <RoomFollowButton storyId={card.id} title={title} boot={boot} className="fol" variant="text" />;
-}
-
-function FollowIcon({ card }: { card: CardDTO }) {
-  const boot = getWpCollectionsBootstrap();
-  const title = decode(card.title);
-  return <RoomFollowButton storyId={card.id} title={title} boot={boot} className="fo" variant="icon" />;
-}
-
-function Thumb({ card }: { card: RichCard }) {
-  const title = decode(card.title);
-  const [bg, fg] = H3_CLOTH_FALLBACK;
-  return (
-    <div className="bk">
-      <a className="cov" href={card.url} tabIndex={-1} aria-hidden="true" aria-label={title}>
-        {isRealCover(card.cover) ? (
-          <img src={card.cover} alt="" loading="lazy" decoding="async" />
-        ) : (
-          <span
-            className="ccov tiny"
-            style={{
-              background: `radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,${H3_CLOTH_BLEND} 8%),${bg})`,
-              color: fg,
-            }}
-          >
-            {title}
-          </span>
-        )}
-      </a>
-    </div>
-  );
 }
 
 function useEqualHalves(
@@ -94,7 +69,7 @@ function useEqualHalves(
     const list = split.querySelector<HTMLElement>(".hw-coll-trending__list");
 
     const apply = () => {
-      if (window.matchMedia("(max-width:767px)").matches) {
+      if (window.matchMedia("(max-width:720px)").matches) {
         if (lead) lead.style.height = "";
         if (list) list.style.height = "";
         return;
@@ -127,8 +102,7 @@ export function CollectionsTrending({ items, href }: { items: RichCard[]; href: 
 
   const [lead, ...rest] = visible;
   const title = decode(lead.title);
-  const facts = statFacts(lead);
-  const genre = lead.genre || lead.genres?.[0] || "";
+  const facts = leadFacts(lead);
 
   return (
     <section className="block hw-coll-trending" aria-label="Trending">
@@ -136,59 +110,56 @@ export function CollectionsTrending({ items, href }: { items: RichCard[]; href: 
       <div className="hw-coll-trending__split" ref={splitRef}>
         <div className="hw-coll-trending__lead-wrap">
           <article className="hw-coll-trending__lead">
-            <span className="hw-coll-trending__rn" aria-hidden="true">
-              1
-            </span>
-            <div className="hw-coll-trending__cov" ref={covRef}>
-              <Book card={{ ...lead, cloth: undefined }} w={LEAD_COVER_W} lead overlay={false} />
-            </div>
-            <div className="hw-coll-trending__copy">
-              <div className="hw-coll-trending__head">
-                <h3 className="hw-coll-trending__title">
-                  <a href={lead.url}>
-                    <span className="hw-h3-sr">Number 1: </span>
-                    {title}
-                  </a>
-                </h3>
-                {lead.author ? <div className="who">{decode(lead.author)}</div> : null}
+            <div className="hw-coll-trending__stage">
+              <div className="hw-coll-trending__cov" ref={covRef}>
+                <Book card={{ ...lead, cloth: undefined }} w={LEAD_COVER_W} lead overlay={false} rank={1} />
               </div>
-              {lead.excerpt ? <p className="syn">{synopsis(overlayBlurb(lead.excerpt))}</p> : null}
-              {genre ? <div className="hw-coll-trending__genre">{decode(genre)}</div> : null}
-            </div>
-            <div className="hw-coll-trending__foot">
-              {facts.length ? (
-                <div className="strk">
-                  {facts.map((f) => (
-                    <span className="n" key={f.l}>
-                      <b>{f.v}</b>
-                      {f.l}
-                    </span>
-                  ))}
+              <div className="hw-coll-trending__copy">
+                <div className="hw-coll-trending__head">
+                  <h3 className="hw-coll-trending__title">
+                    <a href={lead.url}>
+                      <span className="hw-h3-sr">Number 1: </span>
+                      {title}
+                    </a>
+                  </h3>
+                  {lead.author ? <div className="who">{decode(lead.author)}</div> : null}
                 </div>
-              ) : null}
-              <div className="gact">
-                <a className="btn pri" href={lead.url}>
-                  Start reading<span className="hw-h3-sr">{` ${title}`}</span>
-                </a>
-                <FollowText card={lead} />
+                {lead.excerpt ? <p className="syn">{synopsis(overlayBlurb(lead.excerpt))}</p> : null}
+                {facts.length ? (
+                  <div className="hw-coll-trending__facts">
+                    {facts.map((f) => (
+                      <span key={f.label}>
+                        <i>{f.label}</i>
+                        {f.value}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+                <CapStats card={lead} />
+                <div className="gact">
+                  <a className="btn pri" href={lead.url}>
+                    Start reading<span className="hw-h3-sr">{` ${title}`}</span>
+                  </a>
+                  <FollowText card={lead} />
+                </div>
               </div>
             </div>
+            <Plank l={1} lx="22%" />
           </article>
         </div>
         {rest.length ? (
           <ol className="hw-coll-trending__list">
             {rest.map((s, i) => {
               const rank = i + 2;
+              const genre = s.genre || s.genres?.[0] || "";
+              const meta = [s.author ? decode(s.author) : "", genre ? decode(genre) : ""].filter(Boolean).join(" · ");
               return (
                 <li
                   className="hw-coll-trending__row"
                   style={{ ["--d" as string]: i } as CSSProperties}
                   key={s.id}
                 >
-                  <span className="hw-coll-trending__rn" aria-hidden="true">
-                    {rank}
-                  </span>
-                  <Thumb card={s} />
+                  <Book card={{ ...s, cloth: undefined }} w={LIST_THUMB_W} overlay={false} rank={rank} />
                   <div className="hw-coll-trending__rt">
                     <div className="t">
                       <a href={s.url}>
@@ -196,9 +167,10 @@ export function CollectionsTrending({ items, href }: { items: RichCard[]; href: 
                         {decode(s.title)}
                       </a>
                     </div>
-                    {s.author ? <div className="a">{decode(s.author)}</div> : null}
+                    {meta ? <div className="a">{meta}</div> : null}
+                    <CapStats card={s} />
                   </div>
-                  <FollowIcon card={s} />
+                  <FollowText card={s} />
                 </li>
               );
             })}

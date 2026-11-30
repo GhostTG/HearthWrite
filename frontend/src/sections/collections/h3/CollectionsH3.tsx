@@ -23,7 +23,6 @@ import {
   Lnk,
   Sh,
   Sh3,
-  SHELF_COVER_W,
   SHELF_VARS,
   ShelfRail,
 } from "../../../shared/h3/shelf";
@@ -32,10 +31,19 @@ import { fitShelfGap } from "../../../shared/h3/shelfFit";
 
 import { currentTheme } from "../../../shared/h3/reader-theme";
 import { overlayBlurb } from "../../home/roomFormat";
+import "../../../tokens/h3-home.css";
 import "../../home/h3/home-h3.css";
 import "../../explore/room/explore-room.css";
 import "./collections-h3.css";
 import { CollectionsTrending } from "./CollectionsTrending";
+
+/** Same face-out size as cinematic Home rails (brief D2). */
+const COVER_W = 156;
+const CIN_SHELF_VARS = {
+  ...SHELF_VARS,
+  ["--cw" as string]: `${COVER_W}px`,
+  ["--sg" as string]: "24px",
+} as typeof SHELF_VARS;
 
 function collectionsStoryVisible(card: RichCard): boolean {
   const t = decode(card.title);
@@ -73,12 +81,6 @@ function statFacts(s: RichCard) {
   if ((s.chapters ?? 0) > 0) f.push({ v: fmt(s.chapters!), l: (s.chapters ?? 0) === 1 ? "chapter" : "chapters" });
   if ((s.words ?? 0) > 0) f.push({ v: fmt(s.words!), l: "words" });
   return f;
-}
-
-function statLine(s: RichCard, kind: string): string {
-  if (kind === "readers" && s.readers > 0) return countLine(s.readers, "read");
-  if (kind === "views" && s.views > 0) return countLine(s.views, "view");
-  return "";
 }
 
 function leaderStat(s: RichCard) {
@@ -124,21 +126,25 @@ function FollowText({ card }: { card: CardDTO }) {
 function RailSection({ sec }: { sec: CollectionsH3Section }) {
   const stories = ((sec.stories ?? []) as RichCard[]).filter(collectionsStoryVisible);
   if (!stories.length) return null;
-  const kind = sec.stat_kind || "";
-  const line = kind ? (s: RichCard) => statLine(s, kind) : undefined;
+  const ranked = sec.id === "popular" || /^popular$/i.test(sec.title);
   return (
     <section className="block rail-sec" aria-label={sec.title}>
       <Sh title={sec.title}>{sec.href ? <Lnk href={sec.href} /> : null}</Sh>
-      <div className="shelf" style={SHELF_VARS}>
+      <div className="shelf" style={CIN_SHELF_VARS}>
         <ShelfRail label={sec.title}>
           <div className="rail-track">
-            <div className="books">
-              {stories.map((s) => (
-                <Book key={s.id} card={{ ...s, cloth: undefined }} w={SHELF_COVER_W} />
+            <div className="books books--cin">
+              {stories.map((s, i) => (
+                <Book
+                  key={s.id}
+                  card={{ ...s, cloth: undefined }}
+                  w={COVER_W}
+                  rank={ranked ? i + 1 : undefined}
+                />
               ))}
             </div>
             <Plank l={1} lx="30%" />
-            <Caps items={stories} line={line} cw={SHELF_COVER_W} />
+            <Caps items={stories} cw={COVER_W} stats />
           </div>
         </ShelfRail>
       </div>

@@ -30,26 +30,31 @@ The shell renders global nav only; Kadence entry titles are suppressed. Collecti
 
 | Section | Component / markup | Data |
 |---------|-------------------|------|
-| Trending | `CollectionsTrending` (`.hw-coll-trending`) — equal 50/50 halves: #1 lead (280px 2:3 cover, title/author/synopsis/genre/stats, Start reading + Follow; see interaction locks below) + ranks 2–8 list (32×48 thumbs; list hover + overlays unchanged) | `h3.trending` (up to `HW_COLLECTIONS_H3_TRENDING_MAX` = **8**), `h3.trending_href` |
-| Shelf rails | `RailSection` + `ShelfRail` | `h3.sections[]` where `type === 'rail'` |
+| Trending | `CollectionsTrending` (`.hw-coll-trending`) — cinematic **7fr / 5fr** split: #1 lead (280px 2:3 cover with corner rank tab `.rk.top`, title/author/synopsis, Genre/Length/Readers facts, CapStats, Start reading + Follow; no big numeral) + ranks **2–5** list (56px thumbs with rank tabs, CapStats, Follow text) | Frontend displays up to **5** from `h3.trending` (PHP still hydrates up to `HW_COLLECTIONS_H3_TRENDING_MAX` = **8**), `h3.trending_href` |
+| Shelf rails | `RailSection` + `ShelfRail` — Home rail vars (156px / 24px gap), `Caps stats` (CapStats); Popular uses `Book rank` | `h3.sections[]` where `type === 'rail'` |
 | Stat leaders | `LeadersRow` | `sections[]` where `type === 'leaders'` — up to **four** distinct single-card segments from `hw_collections_h3_build_leaders_row()` (`HW_COLLECTIONS_H3_LEADERS_TARGET` = 4). Primary slots: Most Boosted, Most Followed, Highest Rated, Most Recommended; real-data fallbacks fill gaps when a primary has no eligible story after probe skips and ID de-dupe. Fewer than four eligible stories → fewer segments (or the row is omitted if none). One shared kit `Plank` inside `.leaders-track` (see leaders plank lock below). No-image covers use `H3_CLOTH_FALLBACK` (not Home hash cloth). |
 | Genre spotlight | `GenreSpotlightH3` | `h3.genre_spotlight` — featured cover uses `Book overlay={false}` (see interaction locks); side-rail cards keep overlays |
 
 Rails require at least `HW_COLLECTIONS_H3_RAIL_MIN` (4) real stories. The stat leaders row is inserted after **Critically Acclaimed** (or before Hidden Gems if that rail is empty).
 
-### Interaction + layout locks (shipped #194)
+### Interaction + layout locks (cinematic Collections, stacked after Explore)
 
 | Lock | Rule |
 |------|------|
-| Trending #1 hover | Lead cover uses `Book overlay={false}` — **no** hover lift, overlay, or detail reveal. Ranks 2–8 keep list hover + overlays. |
-| Trending #1 numeral | Larger ember rank only: `font: 600 50px/1` desktop / `44px` phone (`~2.3×` the list’s `22px`), color `var(--h3-acct)`, same 28px left-gutter / right-aligned column as 2–8. No gradient or glow. |
-| Leaders columns | At desktop widths, all four leader categories stay visible **side by side** (one card each) with no horizontal clip or scroll. |
-| Leaders plank | `.leaders-track` width/left margin sync to Critically Acclaimed’s **visible** plank (`.rail-track > .plank` ∩ `.rail` / `.ssclip` / `.aclip` — not the unclipped max-content track). ResizeObserver + MutationObserver on `.snav[hidden]`. Left/right bounds must match the Critically Acclaimed painted shelf. |
-| Genre spotlight feature | Featured cover uses `Book overlay={false}` (no hover detail reveal). Side-rail cards keep overlays. |
+| Content width | Same as Home/Explore: `--h3-hero-cap: 1440px`, `--h3-edge: 48px` → **1344px** plank (`html.hw-h3-home` + `tokens/h3-home.css`). Phone ≤720 uses `--h3-edge: 16px`. |
+| Breakpoints | **1180 / 720** only (replaces 1560 / 1100 / 767). |
+| Surfaces | D1 Espresso / S1 Deep Flame via `h3-home.css` (same as Home/Explore). |
+| Trending #1 hover | Lead cover uses `Book overlay={false}` — **no** hover lift, overlay, or detail reveal. |
+| Trending ranks | Shared corner tab `.bk .rk` / `.rk.top` (kit from Explore #203). Big numerals `.hw-coll-trending__rn` removed. Frontend list is ranks **2–5**. |
+| Shared kit | Rank tab, CapStats, plank, rails, button shine — reuse `shared/h3/` exactly; no page copies. |
+| Leaders columns | Desktop: four side by side. **≤1180 and ≤720: 2-up**. Phone covers **70px**; title + See all stack. |
+| Leaders plank | `.leaders-track` width/left margin sync to Critically Acclaimed’s **visible** plank (`.rail-track > .plank` ∩ `.rail` / `.ssclip` / `.aclip`). |
+| Genre spotlight feature | Featured cover uses `Book overlay={false}`. Side-rail cards keep overlays. Internals otherwise unchanged. |
+| Want to Read | **PR 2** — not in the layout/kit PR. |
 
-**Genre spotlight (9c, `spot8a`):** Desktop (~1101px+) uses a **~40% feature / ~60% rail** row. Feature is a **cover | text CSS grid** (no overlap). Rail covers stay **kit-sized** (`--kit: 110px`) and the rail viewport width is locked to `N` whole covers where `N = floor(avail / (kit + gap))` (ResizeObserver sets `--spot-vis`; never crop a cover). Arrow paging snaps by whole covers. Plank width is sitewide `--hw-layout-content` (Home optic) — no Collections-only `--h3-hero-cap` bumps. Active genre prefers snapshot choice when it has ≥6 stories after probe/`[LOCAL TEST]` filters; otherwise the richest genre. Phone: compact cover+copy row; sticky header uses `scroll-margin-top`.
+**Genre spotlight (9c, `spot8a`):** Desktop (**≥1181px**) uses a **~40% feature / ~60% rail** row. Feature is a **cover | text CSS grid** (no overlap). Rail covers stay **kit-sized** (`--kit: 110px`) and the rail viewport width is locked to `N` whole covers where `N = floor(avail / (kit + gap))` (ResizeObserver sets `--spot-vis`; never crop a cover). Arrow paging snaps by whole covers. Plank width is sitewide `--hw-layout-content` (Home optic). Active genre prefers snapshot choice when it has ≥6 stories after probe/`[LOCAL TEST]` filters; otherwise the richest genre. ≤1180: compact cover+copy row; sticky header uses `scroll-margin-top`.
 
-**Trending:** Semantic `.hw-coll-trending` replaces the old 9c chart (`tra9c` / `collections-h3-v9.css` / dead podium `.pslot` CSS removed). Desktop uses equal-width/height halves with no chrome or divider; list rows flex to fill the right half; ResizeObserver matches half heights to the #1 cover. PHP returns up to **8** real trending stories (same ranking / hydrate backfill; probe/`[LOCAL TEST]` skips; no Most Views padding). Fewer than 8 is OK — show what qualifies and keep halves balanced. Styles live in `collections-h3-trending.css` (`Book.overlay` prop on shared `shelf.tsx`).
+**Trending:** Semantic `.hw-coll-trending`. Desktop **7fr / 5fr** with 48px gap; ResizeObserver matches list height to the #1 cover (disabled ≤720). PHP still returns up to **8**; the island shows **5**. Styles in `collections-h3-trending.css`. Dead tra/trb/trc / unused picker B–C CSS removed from `collections-h3-v8.css`.
 
 ## Shared shelf primitives
 
