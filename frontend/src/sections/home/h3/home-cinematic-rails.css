@@ -73,7 +73,7 @@
   line-height: 1;
   font-weight: 700;
 }
-/* Cropped pack viewBoxes + cover so the drawn glyph fills the 16px box */
+/* Cropped pack viewBoxes + contain — whole glyph, never cropped */
 .hw-h3 .cap-stat .hw-pack-icon,
 .hw-h3 .cap-stat .cap-stat__icon {
   flex: none;
@@ -85,12 +85,12 @@
   min-height: 16px;
   max-width: 16px;
   max-height: 16px;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   opacity: 0.92;
 }
 
-/* Hover marks — beat `.cov .hw-pack-icon { object-fit: contain }` so cropped art fills */
+/* Hover marks: contain (no crop/distort). Numbered ≥32px art; others ≥28px. */
 .hw-h3 .ov-marks {
   display: flex;
   flex-wrap: wrap;
@@ -104,36 +104,45 @@
 .hw-h3 .bk .ov .ov-marks .hw-pack-icon {
   flex: none;
   display: block;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   max-width: none;
   max-height: none;
 }
+/* Tall streak SVGs need ~56px so the flame width stays ≥32 with contain */
 .hw-h3 .cov .ov .ov-marks .hw-pack-icon--num,
 .hw-h3 .bk .ov .ov-marks .hw-pack-icon--num {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
-  max-width: 40px;
-  max-height: 40px;
-  object-fit: cover;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  max-width: 56px;
+  max-height: 56px;
+  object-fit: contain;
 }
 .hw-h3 .cov .ov .ov-marks .hw-pack-icon--badge,
 .hw-h3 .bk .ov .ov-marks .hw-pack-icon--badge {
-  width: 24px;
-  height: 24px;
-  min-width: 24px;
-  min-height: 24px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  object-fit: contain;
+}
+/* Genre mark (no --badge class) — same floor as other non-numbered badges */
+.hw-h3 .cov .ov .ov-marks > .hw-pack-icon:not(.hw-pack-icon--num):not(.hw-pack-icon--badge),
+.hw-h3 .bk .ov .ov-marks > .hw-pack-icon:not(.hw-pack-icon--num):not(.hw-pack-icon--badge) {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
   object-fit: contain;
 }
 
-/* Solid overlay ink (token + hex fallback). Invalid var() must not wipe to transparent. */
+/* Solid overlay via theme token (no raw hex — room-guards / buildup). */
 html.hw-h3-home .hw-h3 .cov .ov,
 html.hw-h3-home .hw-h3 .bk .ov {
-  background-color: #140c08;
   background-image: none;
-  background-color: rgb(var(--hw-rp-ov-ink, 20, 12, 8));
+  background-color: rgb(var(--hw-rp-ov-ink));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-glow, var(--h3-acct)) 35%, transparent);
 }
 

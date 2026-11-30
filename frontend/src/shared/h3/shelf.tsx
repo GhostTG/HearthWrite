@@ -149,7 +149,7 @@ export function Book({
           <div className="ovi">
             {(genreIcon || badges.length > 0) ? (
               <div className="ov-marks">
-                {genreIcon ? <HwPackIcon name={genreIcon} size={28} title={genre || undefined} /> : null}
+                {genreIcon ? <HwPackIcon name={genreIcon} size={36} title={genre || undefined} /> : null}
                 {badges.map((b) => {
                   const px = hwPackBadgeMinPx(b);
                   const numbered = b.startsWith("badge-streak-") || b.startsWith("badge-chapter-");
@@ -159,6 +159,7 @@ export function Book({
                       name={b}
                       size={px}
                       className={numbered ? "hw-pack-icon--num" : "hw-pack-icon--badge"}
+                      title={numbered ? b.replace(/^badge-/, "") : undefined}
                     />
                   );
                 })}

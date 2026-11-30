@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="7.25 12.35 49.50 48.90" width="64" height="64" fill="none">
 <defs>
 <radialGradient id="sh" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#000" stop-opacity="0.26"/><stop offset="0.55" stop-color="#000" stop-opacity="0.091"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
 <clipPath id="c1"><path d="M18 37 A14 14 0 1 1 46 37 Z"/></clipPath>

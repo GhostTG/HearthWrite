@@ -46,12 +46,13 @@ const GENRE_MAP: Record<string, HwPackIconName> = {
 };
 
 /**
- * Numbered badges must read ≥32px (Tre lock).
- * SVGs include canvas padding, so the box is 40px so the artwork clears 32.
+ * Numbered badges: content-cropped viewBox + contain.
+ * Streak art is tall (~30×54), so the box is 56px for flame width ≥32px.
+ * Other badges: ≥28px.
  */
 export function hwPackBadgeMinPx(name: HwPackIconName): number {
-  if (name.startsWith("badge-streak-") || name.startsWith("badge-chapter-")) return 40;
-  return 24;
+  if (name.startsWith("badge-streak-") || name.startsWith("badge-chapter-")) return 56;
+  return 36;
 }
 
 export function genrePackIcon(slugOrName?: string | null): HwPackIconName | null {
