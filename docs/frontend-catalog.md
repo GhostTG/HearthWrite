@@ -100,8 +100,8 @@ Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — 76px A-style search with `activeChips` tokens (+N more; skips default any/all/none), Filters badge (same skip), Enter-only search, full URL sync, lane chips, sort/per-page/pager, 8-col cover wall + CapStats + rank tabs |
-| `explore.filters` | `hw/v1/explore/filters` | `ExploreFiltersModal` — dialog opened from Filters. Rows are an accordion (one summary line per group; the open row shows the controls). Apply, reset, live match count |
+| `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — 76px A-style search with `activeChips` tokens (+N more; draft while panel open; skips default any/all/none), Filters badge (same skip), Enter-only search, full URL sync, lane chips, sort/per-page/pager, 8-col cover wall + CapStats + rank tabs |
+| `explore.filters` | `hw/v1/explore/filters` + `stories?count_only=1` | `ExploreFilterPanel` — full-width 4-col panel under the search field (tablet 2-col / phone sheet are proposals). Draft until Apply; Esc discards; bottom strip with `count_only` total + ≤12 cover previews. `ExploreFiltersModal` kept for Room/legacy |
 | `explore.room` | same queries | `ExploreRoom` — only when `hw_room_ui_enabled()` and the viewport is wider than a phone |
 
 Cover hover stays inside the cover (excerpt, View more, Follow via `hw_toggle_interaction` `type=follow`). A story with no cover paints the title on a cloth face. Phone (≤720) uses the same shelf component with the phone layout (`forcePhone`), not the older cover-left stream.

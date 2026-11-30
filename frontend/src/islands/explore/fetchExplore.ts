@@ -1,9 +1,13 @@
 import type {
+  ExploreCountPayload,
   ExploreFiltersSchema,
   ExploreQueryState,
   ExploreStoriesPayload,
 } from "../../types/explore";
 import { fillExploreCardSlots } from "../../lib/fillExploreCardSlots";
+
+/** Session memo for `count_only` responses (keyed by serialized params). */
+const exploreCountMemo = new Map<string, ExploreCountPayload>();
 
 function authHeaders(restNonce?: string): HeadersInit {
   const headers: Record<string, string> = {
@@ -101,6 +105,35 @@ export async function fetchExploreStories(
   }));
   if (options?.pad === false) return data;
   return fillExploreCardSlots(data, Math.max(24, query.perPage));
+}
+
+/** Live match count + ≤12 cover previews for the filter panel (`count_only=1`). */
+export async function fetchExploreCount(
+  endpoint: string,
+  query: ExploreQueryState,
+  restNonce?: string,
+  signal?: AbortSignal,
+): Promise<ExploreCountPayload> {
+  const params = buildExploreStoriesParams({ ...query, page: 1, perPage: 12 });
+  params.set("count_only", "1");
+  params.set("preview_n", "12");
+  const key = params.toString();
+  const hit = exploreCountMemo.get(key);
+  if (hit) return hit;
+
+  const res = await fetch(`${endpoint}?${key}`, {
+    credentials: "include",
+    headers: authHeaders(restNonce),
+    signal,
+  });
+  if (!res.ok) throw new Error(`Explore count failed: ${res.status}`);
+  const data = (await res.json()) as ExploreCountPayload;
+  const normalized: ExploreCountPayload = {
+    total: Math.max(0, Number(data.total) || 0),
+    preview: Array.isArray(data.preview) ? data.preview : [],
+  };
+  exploreCountMemo.set(key, normalized);
+  return normalized;
 }
 
 /** Shareable URL params: genre, sort_by, search, tag. */

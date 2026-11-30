@@ -21,6 +21,10 @@ import {
   type ExploreQueryState,
   type ExploreStoriesPayload,
 } from "../../../types/explore";
+import {
+  ExploreFilterPanel,
+  type ExploreFilterPanelProps,
+} from "../ExploreFilterPanel";
 import { activeChips } from "../room/exploreRoomLabels";
 import { EXPLORE_GRID_COV, exploreFitRow, type ExploreGridFit } from "./exploreGrid";
 import "./explore-shelf.css";
@@ -74,6 +78,8 @@ function capCardFromItem(item: ExploreItem): CardDTO {
 export type ExploreShelfProps = {
   boot: WpExploreBootstrap;
   query: ExploreQueryState;
+  /** When the panel is open, tokens mirror the draft (brief §3.2). */
+  tokenQuery?: ExploreQueryState;
   schema: ExploreFiltersSchema | null;
   payload: ExploreStoriesPayload | null;
   loading: boolean;
@@ -90,8 +96,11 @@ export type ExploreShelfProps = {
   onPerPageChange: (perPage: number) => void;
   onPageChange: (page: number) => void;
   onOpenFilters: () => void;
+  onCloseFilters: () => void;
   onClearAll: () => void;
   onRemoveChip: (next: ExploreQueryState) => void;
+  /** Live filter panel (shelf path). */
+  filterPanel?: Omit<ExploreFilterPanelProps, "open" | "trapRoot">;
 };
 
 function SearchIcon() {
@@ -263,6 +272,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
   const {
     boot,
     query,
+    tokenQuery,
     schema,
     payload,
     loading,
@@ -279,17 +289,36 @@ export function ExploreShelf(props: ExploreShelfProps) {
     onPerPageChange,
     onPageChange,
     onOpenFilters,
+    onCloseFilters,
     onClearAll,
     onRemoveChip,
+    filterPanel,
   } = props;
   const phone = usePhone() || forcePhone;
   const measureRef = useRef<HTMLDivElement>(null);
   const { cols, gap: gridGap, coverW } = useShelfCols(measureRef);
   const moreRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const qwrapRef = useRef<HTMLDivElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
   const [tokenCap, setTokenCap] = useState(4);
+  const [scrimTop, setScrimTop] = useState(168);
+
+  useEffect(() => {
+    if (!filtersOpen || !qwrapRef.current) return undefined;
+    const sync = () => {
+      const rect = qwrapRef.current?.getBoundingClientRect();
+      if (rect) setScrimTop(Math.max(0, Math.round(rect.bottom)));
+    };
+    sync();
+    window.addEventListener("resize", sync);
+    window.addEventListener("scroll", sync, true);
+    return () => {
+      window.removeEventListener("resize", sync);
+      window.removeEventListener("scroll", sync, true);
+    };
+  }, [filtersOpen]);
 
   useEffect(() => {
     const syncCap = () => {
@@ -355,7 +384,8 @@ export function ExploreShelf(props: ExploreShelfProps) {
     return out;
   }, [cols, realItems]);
 
-  const chips = useMemo(() => activeChips(query, schema), [query, schema]);
+  const chipQuery = tokenQuery ?? query;
+  const chips = useMemo(() => activeChips(chipQuery, schema), [chipQuery, schema]);
   const fieldTokenCap = phone ? 0 : tokenCap;
   const visibleTokens = fieldTokenCap > 0 ? chips.slice(0, fieldTokenCap) : [];
   const hiddenTokenCount = fieldTokenCap > 0 ? Math.max(0, chips.length - fieldTokenCap) : 0;
@@ -375,84 +405,102 @@ export function ExploreShelf(props: ExploreShelfProps) {
 <div className="hw-e7-w">
         <div className="hw-e7-head">
           <h1 className="hw-e7-h1">Explore</h1>
-          <form
-            className={`hw-e7-qbar${phone ? " is-stacked" : ""}${filtersOpen ? " is-open" : ""}`}
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onSearchSubmit();
-            }}
-          >
-            <SearchIcon />
-            {visibleTokens.length ? (
-              <div className="hw-e7-toks" aria-label="Active filters">
-                {visibleTokens.map((chip) => (
-                  <button
-                    key={chip.key}
-                    type="button"
-                    className={`hw-e7-tok${chip.out ? " is-out" : ""}`}
-                    aria-label={`Remove filter: ${chip.out ? `NOT ${chip.label}` : chip.label}`}
-                    onClick={() => onRemoveChip(chip.remove(query))}
-                  >
-                    {chip.out ? <span className="hw-e7-tok__not">NOT</span> : null}
-                    <span className="hw-e7-tok__label">{chip.label}</span>
-                    <span className="hw-e7-tok__x" aria-hidden="true">
-                      <CloseIcon />
-                    </span>
-                  </button>
-                ))}
-                {hiddenTokenCount > 0 ? (
-                  <button
-                    type="button"
-                    className="hw-e7-tok hw-e7-tok--more"
-                    onClick={onOpenFilters}
-                  >
-                    +{hiddenTokenCount} more
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-            <label className="screen-reader-text" htmlFor="hw-explore-search">
-              Search stories
-            </label>
-            <input
-              ref={searchInputRef}
-              id="hw-explore-search"
-              type="search"
-              value={searchValue}
-              placeholder={searchPlaceholder}
-              autoComplete="off"
-              onChange={(event) => onSearchChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== "Backspace" || searchValue || !chips.length) return;
+          <div ref={qwrapRef} className={`hw-e7-qwrap${filtersOpen ? " is-open" : ""}`}>
+            <form
+              className={`hw-e7-qbar${phone ? " is-stacked" : ""}${filtersOpen ? " is-open" : ""}`}
+              role="search"
+              onSubmit={(event) => {
                 event.preventDefault();
-                const last = chips[chips.length - 1];
-                if (last) onRemoveChip(last.remove(query));
+                onSearchSubmit();
               }}
-            />
-            <button
-              type="button"
-              className={`hw-e7-btn hw-e7-fbtn hw-e7-hit${filtersOpen ? " is-open" : ""}`}
-              aria-expanded={filtersOpen}
-              aria-haspopup="dialog"
-              aria-label={filterCount > 0 ? `Filters, ${filterCount} active` : "Filters"}
-              onClick={onOpenFilters}
             >
-              <FilterIcon />
-              <span className={phone ? "hw-e7-flabel" : undefined}>
-                {phone && filterCount > 0 ? `Filters · ${filterCount}` : "Filters"}
-              </span>
-              {filterCount > 0 && !phone ? <span className="hw-e7-nb">{filterCount}</span> : null}
-              {!filtersOpen ? (
-                <span className="hw-e7-fchev" aria-hidden="true">
-                  <Caret />
-                </span>
+              <SearchIcon />
+              {visibleTokens.length ? (
+                <div className="hw-e7-toks" aria-label="Active filters">
+                  {visibleTokens.map((chip) => (
+                    <button
+                      key={chip.key}
+                      type="button"
+                      className={`hw-e7-tok${chip.out ? " is-out" : ""}`}
+                      aria-label={`Remove filter: ${chip.out ? `NOT ${chip.label}` : chip.label}`}
+                      onClick={() => onRemoveChip(chip.remove(chipQuery))}
+                    >
+                      {chip.out ? <span className="hw-e7-tok__not">NOT</span> : null}
+                      <span className="hw-e7-tok__label">{chip.label}</span>
+                      <span className="hw-e7-tok__x" aria-hidden="true">
+                        <CloseIcon />
+                      </span>
+                    </button>
+                  ))}
+                  {hiddenTokenCount > 0 ? (
+                    <button
+                      type="button"
+                      className="hw-e7-tok hw-e7-tok--more"
+                      onClick={onOpenFilters}
+                    >
+                      +{hiddenTokenCount} more
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
-            </button>
-            <button type="submit" className="hw-e7-btn hw-e7-btn--pri hw-e7-hit">
-              Search
-            </button>
-          </form>
+              <label className="screen-reader-text" htmlFor="hw-explore-search">
+                Search stories
+              </label>
+              <input
+                ref={searchInputRef}
+                id="hw-explore-search"
+                type="search"
+                value={searchValue}
+                placeholder={searchPlaceholder}
+                autoComplete="off"
+                onChange={(event) => onSearchChange(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Backspace" || searchValue || !chips.length) return;
+                  event.preventDefault();
+                  const last = chips[chips.length - 1];
+                  if (last) onRemoveChip(last.remove(chipQuery));
+                }}
+              />
+              <button
+                type="button"
+                className={`hw-e7-btn hw-e7-fbtn hw-e7-hit${filtersOpen ? " is-open" : ""}`}
+                aria-expanded={filtersOpen}
+                aria-haspopup="dialog"
+                aria-controls="hw-explore-panel"
+                aria-label={filterCount > 0 ? `Filters, ${filterCount} active` : "Filters"}
+                onClick={() => (filtersOpen ? onCloseFilters() : onOpenFilters())}
+              >
+                <FilterIcon />
+                <span className={phone ? "hw-e7-flabel" : undefined}>
+                  {phone && filterCount > 0 ? `Filters · ${filterCount}` : "Filters"}
+                </span>
+                {filterCount > 0 && !phone ? <span className="hw-e7-nb">{filterCount}</span> : null}
+                {!filtersOpen ? (
+                  <span className="hw-e7-fchev" aria-hidden="true">
+                    <Caret />
+                  </span>
+                ) : null}
+              </button>
+              <button type="submit" className="hw-e7-btn hw-e7-btn--pri hw-e7-hit">
+                Search
+              </button>
+            </form>
+            {filterPanel ? (
+              <ExploreFilterPanel
+                {...filterPanel}
+                open={filtersOpen}
+                trapRoot={qwrapRef.current}
+              />
+            ) : null}
+          </div>
+          {filtersOpen ? (
+            <div
+              className="hw-e7-panel-scrim"
+              style={{ "--hw-e7-scrim-top": `${scrimTop}px` } as CSSProperties}
+              onClick={onCloseFilters}
+              aria-hidden="true"
+            />
+          ) : null}
         </div>
 
         <div className="hw-e7-ctl">
@@ -568,7 +616,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
                 type="button"
                 className={`hw-e7-chip hw-e7-hit${chip.out ? " is-out" : " is-on"}`}
                 aria-label={`Remove filter: ${chip.out ? `NOT ${chip.label}` : chip.label}`}
-                onClick={() => onRemoveChip(chip.remove(query))}
+                onClick={() => onRemoveChip(chip.remove(chipQuery))}
               >
                 <span>{chip.out ? `NOT ${chip.label}` : chip.label}</span>
                 <CloseIcon />
