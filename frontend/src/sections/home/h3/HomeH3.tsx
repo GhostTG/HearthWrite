@@ -5,7 +5,7 @@
  * Follow never Like; overlays stay inside the cover.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { PromoCard, type PromoCardDTO } from "../../../components/PromoCard";
+import type { PromoCardDTO } from "../../../components/PromoCard";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
 import { insertPromoSlots } from "../../../lib/insertPromoSlots";
@@ -150,7 +150,7 @@ function FaceRail({
 
 function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO[] }) {
   if (items.length < 4) return null;
-  // Slot 6 (after 5 organics): Sponsored PromoCard when ads placement returns a home unit.
+  // Slot 6 (after 5 organics): Sponsored tile when ads placement returns a home unit.
   const mixed = insertPromoSlots(items, promos, { offset: 5, every: 1, max: 1 });
   return (
     <section className="sec first" aria-label="New this week">
@@ -165,6 +165,7 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
               {mixed.map((slot, i) => {
                 if (slot.kind === "promo") {
                   const p = slot.item;
+                  const title = decode(p.title || "Sponsored");
                   const host = (() => {
                     try {
                       return p.url ? new URL(p.url, "https://hearthwrite.local").hostname.replace(/^www\./, "") : "";
@@ -172,14 +173,25 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
                       return "";
                     }
                   })();
+                  const face = decode((p.excerpt || p.ctaLabel || "").trim());
                   return (
                     <div className="ccard cin-ad" key={`promo-${p.id}-${i}`} style={{ width: COVER_W }}>
-                      <div className="cov adcv">
+                      <a className="cov adcv" href={p.url || exploreUrl()} aria-label={title}>
                         <span className="adtag">Ad</span>
-                        <PromoCard promo={p} className="cin-promo" />
-                      </div>
+                        {p.cover ? (
+                          <img className="ad-cover-img" src={p.cover} alt="" loading="lazy" decoding="async" />
+                        ) : (
+                          <span className="ad-face">
+                            {face ? <span className="ad-face__line">{face}</span> : null}
+                          </span>
+                        )}
+                      </a>
                       <div className="cap ad-cap">
-                        <div className="t">{decode(p.title || "Sponsored")}</div>
+                        <div className="t">
+                          <a href={p.url || exploreUrl()} title={title}>
+                            {title}
+                          </a>
+                        </div>
                         {host ? <div className="a">{host}</div> : null}
                         <div className="r sp">{p.sponsorLabel || "Sponsored"}</div>
                       </div>

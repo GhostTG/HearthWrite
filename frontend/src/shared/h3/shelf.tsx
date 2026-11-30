@@ -85,11 +85,13 @@ function formatCompact(n: number): string {
   return String(v);
 }
 
-/** Caption stats under covers: Rating / Views / Chapters — hide any with no real data. */
+/** Caption stats under covers: Rating / Views / Chapters — same row on every shelf; hide empty bits. */
 export function CapStats({ card }: { card: CardDTO }) {
   const bits: { name: HwPackIconName; label: string; value: string }[] = [];
-  if (card.rating > 0) bits.push({ name: "stat-rating", label: "Rating", value: card.rating.toFixed(1) });
-  if (card.views > 0) bits.push({ name: "stat-readers", label: "Views", value: formatCompact(card.views) });
+  const rating = Number(card.rating) || 0;
+  if (rating > 0) bits.push({ name: "stat-rating", label: "Rating", value: rating.toFixed(1) });
+  const views = Math.max(0, Math.round(Number(card.views) || 0));
+  if (views > 0) bits.push({ name: "stat-readers", label: "Views", value: formatCompact(views) });
   const chapters = Math.max(0, Math.round(Number(card.chapters) || 0));
   if (chapters > 0) bits.push({ name: "stat-chapters", label: "Chapters", value: String(chapters) });
   if (!bits.length) return null;
@@ -97,8 +99,8 @@ export function CapStats({ card }: { card: CardDTO }) {
     <div className="cap-stats" aria-label="Story stats">
       {bits.map((b) => (
         <span className="cap-stat" key={b.name} title={b.label}>
-          <HwPackIcon name={b.name} size={16} />
-          <span>{b.value}</span>
+          <HwPackIcon name={b.name} size={16} className="cap-stat__icon" />
+          <span className="cap-stat__val">{b.value}</span>
         </span>
       ))}
     </div>
@@ -146,9 +148,18 @@ export function Book({
             {(genreIcon || badges.length > 0) ? (
               <div className="ov-marks">
                 {genreIcon ? <HwPackIcon name={genreIcon} size={28} title={genre || undefined} /> : null}
-                {badges.map((b) => (
-                  <HwPackIcon key={b} name={b} size={hwPackBadgeMinPx(b)} />
-                ))}
+                {badges.map((b) => {
+                  const px = hwPackBadgeMinPx(b);
+                  const numbered = px >= 32;
+                  return (
+                    <HwPackIcon
+                      key={b}
+                      name={b}
+                      size={px}
+                      className={numbered ? "hw-pack-icon--num" : "hw-pack-icon--badge"}
+                    />
+                  );
+                })}
               </div>
             ) : null}
             {genre ? <span className="g">{decode(genre)}</span> : null}
