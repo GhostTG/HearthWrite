@@ -61,6 +61,7 @@ export function hwPackBadgeMinPx(name: HwPackIconName): number {
 /** Content width/height from cropped SVG viewBoxes (r15c). Square fallback = 1. */
 export function hwPackBadgeAspect(name: HwPackIconName): number {
   if (name.startsWith("badge-streak-")) return 30.5 / 54.5;
+  if (name === "badge-chapter-100") return 58.5 / 54.5;
   if (name.startsWith("badge-chapter-")) return 48.5 / 54.5;
   return 1;
 }

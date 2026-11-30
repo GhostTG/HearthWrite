@@ -3,7 +3,7 @@
  * Shared so Home, Explore, and Collections can reuse the same marks.
  */
 import type { CSSProperties } from "react";
-import { hwPackBadgeMinPx, type HwPackIconName } from "./packNames";
+import { hwPackBadgeMinPx, hwPackBadgeWidthForHeight, type HwPackIconName } from "./packNames";
 
 const modules = import.meta.glob("./svg/*.svg", { eager: true, query: "?url", import: "default" }) as Record<
   string,
@@ -34,14 +34,16 @@ export function HwPackIcon({
   if (!src) return null;
   const px = size ?? hwPackBadgeMinPx(name);
   const natural = width === "auto";
-  const style: CSSProperties = natural ? { height: px, width: "auto" } : { width: px, height: px };
+  // Explicit width from cropped viewBox aspect — SVG root width/height are often square.
+  const boxW = natural ? hwPackBadgeWidthForHeight(name, px) : px;
+  const style: CSSProperties = { width: boxW, height: px };
   return (
     <img
       className={`hw-pack-icon ${className}`.trim()}
       src={src}
       alt={title ?? ""}
       aria-hidden={title ? undefined : true}
-      width={natural ? undefined : px}
+      width={boxW}
       height={px}
       style={style}
       draggable={false}
