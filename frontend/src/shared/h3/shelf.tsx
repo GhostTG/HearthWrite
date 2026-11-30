@@ -15,6 +15,7 @@ import {
 } from "../hw-icons/packNames";
 import { Arrow } from "./icons";
 import { fitShelfGap } from "./shelfFit";
+import { WantToReadPin } from "./wantToReadKit";
 import type { CardDTO } from "../../types/card";
 import type { WpHomeBootstrap } from "../../islands/home/bootstrap";
 
@@ -125,6 +126,7 @@ export function Book({
   img = false,
   h,
   rank,
+  wtrPin = false,
 }: {
   card: CardDTO & { cloth?: [string, string] };
   w: number;
@@ -136,6 +138,11 @@ export function Book({
   h?: number;
   /** Trending rank tab (1-based). Omit on fallback / unranked rails. */
   rank?: number;
+  /**
+   * Mount shared-kit Want to Read +/check (top-right). Requires WantToReadKitProvider.
+   * Follow stays the overlay `.fo` bookmark — never stacked here.
+   */
+  wtrPin?: boolean;
 }) {
   const { openPreview, boot } = useShelfCtx();
   const title = decode(card.title);
@@ -190,6 +197,7 @@ export function Book({
         <CoverFace s={card} w={w} />
       </a>
       {rank && rank > 0 ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
+      {wtrPin ? <WantToReadPin card={card} /> : null}
       {overlay ? (
         <div className="ov">
           <div className="ovi">

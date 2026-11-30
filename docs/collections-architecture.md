@@ -51,7 +51,7 @@ Rails require at least `HW_COLLECTIONS_H3_RAIL_MIN` (4) real stories. The stat l
 | Leaders columns | Desktop: four side by side. **≤1180 and ≤720: 2-up**. Phone covers **70px**; title + See all stack. |
 | Leaders plank | `.leaders-track` width/left margin sync to Critically Acclaimed’s **visible** plank (`.rail-track > .plank` ∩ `.rail` / `.ssclip` / `.aclip`). |
 | Genre spotlight feature | Featured cover uses `Book overlay={false}`. Side-rail cards keep overlays. Internals otherwise unchanged. |
-| Want to Read | `WantToReadShelf` after Trending. Payload `want_to_read: { count, items, view_all_url }` is **per-reader and uncached** (null when logged out). Logged-out → login prompt; logged-in empty → section hidden. Remove via `hw_set_reader_status` `none`. View all → Library `?shelf=want_to_read`. |
+| Want to Read | `WantToReadShelf` after Trending. Payload `want_to_read: { count, items, ids, view_all_url }` is **per-reader and uncached** (null when logged out). Logged-out → login prompt; logged-in empty → section hidden. Shelf × remove via `hw_set_reader_status` `none`. View all → Library `?shelf=want_to_read`. Cover **+/check** is shared-kit `Book wtrPin` / `WantToReadPin` (top-right on rails + Trending lead/thumbs) — **not** a Follow bookmark; Follow stays overlay `.fo` (bottom). Logged-out + → `loginUrl`. |
 
 **Genre spotlight (9c, `spot8a`):** Desktop (**≥1181px**) uses a **~40% feature / ~60% rail** row. Feature is a **cover | text CSS grid** (no overlap). Rail covers stay **kit-sized** (`--kit: 110px`) and the rail viewport width is locked to `N` whole covers where `N = floor(avail / (kit + gap))` (ResizeObserver sets `--spot-vis`; never crop a cover). Arrow paging snaps by whole covers. Plank width is sitewide `--hw-layout-content` (Home optic). Active genre prefers snapshot choice when it has ≥6 stories after probe/`[LOCAL TEST]` filters; otherwise the richest genre. ≤1180: compact cover+copy row; sticky header uses `scroll-margin-top`.
 
@@ -62,7 +62,8 @@ Rails require at least `HW_COLLECTIONS_H3_RAIL_MIN` (4) real stories. The stat l
 Home, Collections, and Explore share shelf chrome and interaction from `frontend/src/shared/h3/` (P0b / P1 — #189 / #180). `shelf.tsx` is also re-exported for legacy imports at `sections/home/h3/h3ShelfPrimitives.tsx`:
 
 - **`ShelfRail`** — horizontal track, arrow paging, pointer drag, keyboard nav (card host is `.books`, not `.rail-track`).
-- **`Book`**, **`Caps`**, **`Sh` / `Sh3`**, **`Lnk`**, **`H3ShelfProvider`** — cover sizing, preview modal hook, follow boot.
+- **`Book`**, **`Caps`**, **`Sh` / `Sh3`**, **`Lnk`**, **`H3ShelfProvider`** — cover sizing, preview modal hook, follow boot. Optional `Book wtrPin` mounts shared **`WantToReadPin`** (+/check, top-right) via `WantToReadKitProvider`.
+- **`WantToReadPin` / `WantToReadKitProvider`** — Collections membership toggle (`hw_set_reader_status`); not used as a second Follow.
 - **`Plank`**, ThemeDots, FollowPill, spine, and shared CSS — `frontend/src/shared/h3/` (`h3-tokens.css`, `h3-components.css`).
 
 Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trending skins live in `collections-h3-layout.css`, `collections-h3-v8.css`, `collections-h3-trending.css`. Explore keeps layout-only rules in `explore-shelf.css` (continuous `--h3-bg` canvas; no e7 paint fork).

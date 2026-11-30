@@ -124,6 +124,27 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
   .hw-h3 .bk .rk{min-width:30px;height:30px;font-size:18px}
 }
 
+/* Want to Read pin — top-right inside cover (Collections rails / Trending). Not Follow. */
+.hw-h3 .bk .wtr-pin{
+  all:unset;box-sizing:border-box;position:absolute;right:4px;top:4px;z-index:4;
+  width:32px;height:32px;min-width:32px;min-height:32px;border-radius:999px;
+  display:grid;place-items:center;cursor:pointer;
+  color:var(--h3-rank-fg);
+  background:color-mix(in srgb,var(--h3-rank-bg) 82%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--h3-rank-fg) 28%,transparent);
+}
+.hw-h3 .bk .wtr-pin:hover{
+  background:var(--h3-rank-bg);
+}
+.hw-h3 .bk .wtr-pin:focus-visible{
+  outline:2px solid var(--h3-acct);outline-offset:2px;background:var(--h3-rank-bg);
+}
+.hw-h3 .bk .wtr-pin.is-on{
+  background:var(--h3-rank-bg);
+}
+.hw-h3 .bk .wtr-pin:disabled{opacity:.72;cursor:wait}
+.hw-h3 .bk .wtr-pin svg{width:14px;height:14px;display:block}
+
 .hw-h3 .cov .ov{inset:0;overflow:hidden;border-radius:0}
 .hw-h3 .cov .ov p{-webkit-line-clamp:5}
 /* Solid overlay via theme token (Home + Explore; no raw hex — room-guards). */

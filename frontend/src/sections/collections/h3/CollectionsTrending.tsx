@@ -112,7 +112,7 @@ export function CollectionsTrending({ items, href }: { items: RichCard[]; href: 
           <article className="hw-coll-trending__lead">
             <div className="hw-coll-trending__stage">
               <div className="hw-coll-trending__cov" ref={covRef}>
-                <Book card={{ ...lead, cloth: undefined }} w={LEAD_COVER_W} lead overlay={false} rank={1} />
+                <Book card={{ ...lead, cloth: undefined }} w={LEAD_COVER_W} lead overlay={false} rank={1} wtrPin />
               </div>
               <div className="hw-coll-trending__copy">
                 <div className="hw-coll-trending__head">
@@ -159,7 +159,7 @@ export function CollectionsTrending({ items, href }: { items: RichCard[]; href: 
                   style={{ ["--d" as string]: i } as CSSProperties}
                   key={s.id}
                 >
-                  <Book card={{ ...s, cloth: undefined }} w={LIST_THUMB_W} overlay={false} rank={rank} />
+                  <Book card={{ ...s, cloth: undefined }} w={LIST_THUMB_W} overlay={false} rank={rank} wtrPin />
                   <div className="hw-coll-trending__rt">
                     <div className="t">
                       <a href={s.url}>

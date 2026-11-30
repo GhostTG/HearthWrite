@@ -569,11 +569,19 @@ if (!function_exists('hw_collections_build_public_payload')) {
                 ? sanitize_text_field((string) hw_current_user_or_guest_key())
                 : '';
             $count = 0;
+            $ids_all = [];
             if ($reader_key !== '' && function_exists('hw_library_shelf_groups')) {
                 $groups = hw_library_shelf_groups($reader_key);
-                $count = isset($groups['want_to_read']) && is_array($groups['want_to_read'])
-                    ? count($groups['want_to_read'])
-                    : 0;
+                $books_all = isset($groups['want_to_read']) && is_array($groups['want_to_read'])
+                    ? $groups['want_to_read']
+                    : [];
+                $count = count($books_all);
+                foreach ($books_all as $book) {
+                    $sid = is_array($book) ? absint($book['story_id'] ?? 0) : absint($book);
+                    if ($sid > 0) {
+                        $ids_all[] = $sid;
+                    }
+                }
             }
             $library_url = function_exists('hw_global_nav_urls')
                 ? (string) ((hw_global_nav_urls()['library'] ?? '') ?: '')
@@ -587,6 +595,7 @@ if (!function_exists('hw_collections_build_public_payload')) {
             $want_to_read = [
                 'count' => $count,
                 'items' => hw_collections_react_want_to_read_cards(24),
+                'ids' => $ids_all,
                 'view_all_url' => $view_all,
             ];
         }

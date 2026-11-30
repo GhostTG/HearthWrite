@@ -40,6 +40,7 @@ import "../../home/h3/home-h3.css";
 import "../../explore/room/explore-room.css";
 import "./collections-h3.css";
 import { CollectionsTrending } from "./CollectionsTrending";
+import { CollectionsWantToReadProvider } from "./WantToReadProvider";
 import { WantToReadShelf } from "./WantToReadShelf";
 
 /** Same face-out size as cinematic Home rails (brief D2). */
@@ -145,6 +146,7 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
                   card={{ ...s, cloth: undefined }}
                   w={COVER_W}
                   rank={ranked ? i + 1 : undefined}
+                  wtrPin
                 />
               ))}
             </div>
@@ -552,27 +554,31 @@ export function CollectionsH3({ h3, wantToRead = null }: Props) {
 
   return (
     <H3ShelfProvider value={{ openPreview, boot: shelfBoot }}>
-      <div className="hw-h3" data-hw-collections="h3-9c" data-layout="v9c">
-        <div className="wallglow" aria-hidden="true" />
-        <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
-<div className="page">
-          <div className="W">
-            <CollectionsTrending items={h3.trending as RichCard[]} href={h3.trending_href || ""} />
-            <WantToReadShelf data={wantToRead} />
-            {(h3.sections || []).map((sec) => {
-              if (sec.type === "leaders" && sec.segments) {
-                return <LeadersRow key="leaders" segments={sec.segments} />;
-              }
-              if (sec.type === "rail") {
-                return <RailSection key={sec.id} sec={sec} />;
-              }
-              return null;
-            })}
-            <GenreSpotlightH3 payload={h3} />
+      <CollectionsWantToReadProvider initial={wantToRead}>
+        <div className="hw-h3" data-hw-collections="h3-9c" data-layout="v9c">
+          <div className="wallglow" aria-hidden="true" />
+          <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
+          <div className="page">
+            <div className="W">
+              <CollectionsTrending items={h3.trending as RichCard[]} href={h3.trending_href || ""} />
+              <WantToReadShelf />
+              {(h3.sections || []).map((sec) => {
+                if (sec.type === "leaders" && sec.segments) {
+                  return <LeadersRow key="leaders" segments={sec.segments} />;
+                }
+                if (sec.type === "rail") {
+                  return <RailSection key={sec.id} sec={sec} />;
+                }
+                return null;
+              })}
+              <GenreSpotlightH3 payload={h3} />
+            </div>
           </div>
         </div>
-      </div>
-      {preview ? <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={() => setPreview(null)} /> : null}
+        {preview ? (
+          <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={() => setPreview(null)} />
+        ) : null}
+      </CollectionsWantToReadProvider>
     </H3ShelfProvider>
   );
 }

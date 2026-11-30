@@ -18,6 +18,7 @@ function normalizeWantToRead(
     return {
       count: wtr.length,
       items: wtr,
+      ids: wtr.map((c) => c.id).filter((id) => id > 0),
       view_all_url: `${libraryUrl.replace(/\?.*$/, "").replace(/\/?$/, "/")}?shelf=want_to_read`,
     };
   }

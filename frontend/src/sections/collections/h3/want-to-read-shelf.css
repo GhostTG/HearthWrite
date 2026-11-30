@@ -53,17 +53,6 @@
   outline-offset: 2px;
 }
 
-/* Reserved mount for a future Save-to-Want-to-Read control (Q1). */
-.hw-h3 .wtr-save {
-  position: absolute;
-  right: 6px;
-  top: 6px;
-  z-index: 3;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
 .hw-h3 .wtr-prompt {
   position: relative;
 }

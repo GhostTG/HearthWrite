@@ -75,6 +75,8 @@ export type CollectionsH3Payload = {
 export type CollectionsWantToRead = {
   count: number;
   items: CardDTO[];
+  /** Full membership ids for cover +/check state (may exceed items length). */
+  ids?: number[];
   view_all_url: string;
 };
 
