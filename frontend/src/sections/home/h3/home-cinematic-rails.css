@@ -363,11 +363,6 @@ html.hw-h3-home[data-hw-palette="sepia"] .hw-h3 .cin-ad .adtag {
     overscroll-behavior-x: contain;
     padding-bottom: 4px;
   }
-  .hw-h3 .bk .rk {
-    min-width: 30px;
-    height: 30px;
-    font-size: 18px;
-  }
   .hw-h3 .pband {
     grid-template-columns: 1fr;
     gap: 14px;

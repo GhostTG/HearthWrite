@@ -112,13 +112,13 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .bk .rk{
   position:absolute;left:0;top:0;z-index:3;
   min-width:36px;height:36px;padding:0 8px;display:grid;place-items:center;
-  background:var(--h3-rank-bg,#1a110d);color:var(--h3-rank-fg,#f6ede4);
+  background:var(--h3-rank-bg);color:var(--h3-rank-fg);
   font:600 24px/1 var(--h3-disp);border-radius:0 0 6px 0;
-  box-shadow:1px 1px 0 rgba(246,237,228,.14);pointer-events:none;
+  box-shadow:1px 1px 0 color-mix(in srgb,var(--h3-rank-fg) 14%,transparent);pointer-events:none;
 }
 .hw-h3 .bk .rk.top{
-  background:var(--h3-rank-top,var(--hw-rp-accent,#b85c3a));
-  color:var(--h3-rank-fg,#f6ede4);
+  background:var(--h3-rank-top,var(--hw-rp-accent));
+  color:var(--h3-rank-fg);
 }
 @media (max-width:720px){
   .hw-h3 .bk .rk{min-width:30px;height:30px;font-size:18px}
