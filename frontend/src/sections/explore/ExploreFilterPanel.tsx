@@ -169,8 +169,25 @@ export function ExploreFilterPanel({
   const catalogOn = isExploreCatalogSort(draft.sortBy);
   const sortLabels = schema?.sort_labels ?? {};
   const laneKeys = schema?.simple_sort_options ?? [];
-  const catalogKeys = schema?.catalog_sort_options ?? [];
+  /* Catalog list must not repeat keys already shown as lanes (e.g. recently_updated). */
+  const catalogKeys = (schema?.catalog_sort_options ?? []).filter((key) => !laneKeys.includes(key));
   const sortSummary = sortLabels[draft.sortBy] || draft.sortBy || "Any";
+
+  const activeCount =
+    draft.genres.length +
+    draft.excludedGenres.length +
+    draft.status.length +
+    draft.storyCategories.length +
+    draft.lengths.length +
+    (draft.ratingMin > 0 ? 1 : 0) +
+    (draft.updatesMin > 0 ? 1 : 0) +
+    (draft.shortStory ? 1 : 0) +
+    Object.values(draft.tags).reduce((sum, list) => sum + list.length, 0) +
+    Object.values(draft.excludedTags).reduce((sum, list) => sum + list.length, 0) +
+    (draft.contentRatings?.length ?? 0) +
+    (draft.languages?.length ?? 0) +
+    (draft.updatedWithin ? 1 : 0) +
+    (!draft.lengths.length && ((draft.lengthMin ?? 0) > 0 || (draft.lengthMax ?? 0) > 0) ? 1 : 0);
 
   const failed = matchFailed && matchCount == null;
   const countNum = matchCount;
@@ -196,9 +213,26 @@ export function ExploreFilterPanel({
       aria-modal="true"
       aria-labelledby={titleId}
     >
-      <h2 id={titleId} className="screen-reader-text">
-        Filters
-      </h2>
+      <div className="hw-e7-panel__head">
+        <h2 id={titleId} className="hw-e7-panel__title">
+          Filters
+        </h2>
+        {activeCount > 0 ? (
+          <span className="hw-e7-panel__badge" aria-label={`${activeCount} active`}>
+            {activeCount} active
+          </span>
+        ) : null}
+        <button
+          type="button"
+          className="hw-e7-panel__close hw-e7-hit"
+          aria-label="Close filters"
+          onClick={onClose}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
       <div className="hw-e7-panel__cols">
         <div className="hw-e7-panel__col">
           <Group title="Genre" summary={genreSummary}>
