@@ -47,7 +47,7 @@ html[data-hw-palette="sepia"] .hw-e7-panel-scrim {
 html[data-hw-palette="light"] .hw-e7-panel,
 html[data-hw-palette="sepia"] .hw-e7-panel {
   /* S1 card surface: page white + hairline token, not cream card2.
-     Panel actives use the solid ember CTA (#b85c3a), not the darkened light --hw-rp-accent. */
+     Panel actives use the solid ember CTA token, not the darkened light --hw-rp-accent. */
   --h3-accent: var(--hw-rp-ov-cta-2);
   background: var(--h3-bg);
   box-shadow:
