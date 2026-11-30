@@ -21,8 +21,8 @@
 }
 html[data-hw-palette="light"] .hw-e7-panel-scrim,
 html[data-hw-palette="sepia"] .hw-e7-panel-scrim {
-  /* Soft warm dim — not a flat cool grey wash. */
-  background: rgba(var(--h3-shade-rgb), 0.16);
+  /* Soft warm ember wash (tokenised). Shade-rgb at low alpha reads as flat grey. */
+  background: color-mix(in srgb, var(--hw-rp-ov-cta-2, var(--h3-accent)) 12%, transparent);
 }
 
 .hw-e7-panel {
@@ -620,11 +620,18 @@ html[data-hw-palette="sepia"] .hw-e7-panel__cov {
 
 /* Phone proposal ≤720: opaque full-screen sheet, single column, sticky chrome. */
 @media (max-width: 720px) {
+  /*
+    Hide chrome while the sheet is open. Use display:none — children like
+    .hw-phone-tabbar__hump force visibility:visible !important and would otherwise
+    repaint the cream dock hump over the sheet header (Match all / Filters).
+  */
   html.hw-e7-sheet-open .wnav,
   html.hw-e7-sheet-open .hw-site-header,
   html.hw-e7-sheet-open .hw-phone-tabbar,
+  html.hw-e7-sheet-open .hw-phone-tabbar__hump,
   html.hw-e7-sheet-open .hw-phone-more,
   html.hw-e7-sheet-open #wpadminbar {
+    display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;
   }
@@ -660,16 +667,17 @@ html[data-hw-palette="sepia"] .hw-e7-panel__cov {
   html[data-hw-palette="sepia"] .hw-e7-panel {
     background: var(--h3-bg);
   }
-  .hw-e7-panel__head {
+  /* Beat .hw-h3 * { padding:0 } — 20px matches section column inset. */
+  .hw-e7-panel .hw-e7-panel__head {
     display: flex;
     position: sticky;
     top: 0;
     z-index: 3;
-    padding: 12px 16px;
+    padding: 12px 20px;
     background: var(--h3-card2);
   }
-  html[data-hw-palette="light"] .hw-e7-panel__head,
-  html[data-hw-palette="sepia"] .hw-e7-panel__head {
+  html[data-hw-palette="light"] .hw-e7-panel .hw-e7-panel__head,
+  html[data-hw-palette="sepia"] .hw-e7-panel .hw-e7-panel__head {
     background: var(--h3-bg);
   }
   .hw-e7-panel .hw-e7-panel__cols {
