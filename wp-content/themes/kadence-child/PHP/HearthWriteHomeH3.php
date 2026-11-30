@@ -395,9 +395,31 @@ if (!function_exists('hw_home_h3_extend_payload')) {
             }
         }
         $hero_meta = [];
+        $status_map = [];
+        if ($reader_key !== '' && $hero && function_exists('hw_db_get_reader_statuses_for_stories')) {
+            $status_map = hw_db_get_reader_statuses_for_stories($hero, $reader_key, 'reader_status');
+        }
         foreach ($hero as $sid) {
             $is_open = in_array($sid, $opened, true);
-            $meta = ['opened' => $is_open, 'chapter' => '', 'pct' => 0, 'left' => '', 'read_url' => ''];
+            $chapter_count = function_exists('hw_home_get_story_chapter_count')
+                ? max(0, (int) hw_home_get_story_chapter_count($sid))
+                : 0;
+            $status = isset($status_map[$sid]) ? (string) $status_map[$sid] : 'none';
+            if ($status === '' && function_exists('hw_reader_status_value') && $reader_key !== '') {
+                $status = (string) hw_reader_status_value($sid, $reader_key);
+            }
+            if ($status === '') {
+                $status = 'none';
+            }
+            $meta = [
+                'opened' => $is_open,
+                'chapter' => '',
+                'pct' => 0,
+                'left' => '',
+                'read_url' => '',
+                'chapter_count' => $chapter_count,
+                'status' => $status,
+            ];
             if ($is_open && function_exists('hw_home_build_continue_card')) {
                 $c = hw_home_build_continue_card($sid);
                 if (is_array($c)) {

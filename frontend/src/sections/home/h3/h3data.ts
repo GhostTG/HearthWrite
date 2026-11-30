@@ -26,7 +26,17 @@ export type H3Story = {
   cloth: [string, string];
 };
 
-export type H3HeroMeta = { opened: boolean; chapter: string; pct: number; left: string; read_url: string };
+export type H3HeroMeta = {
+  opened: boolean;
+  chapter: string;
+  pct: number;
+  left: string;
+  read_url: string;
+  /** Published chapter count for the details strip (0 = hide Length). */
+  chapter_count?: number;
+  /** Reader library status (`want_to_read` | `currently_reading` | … | `none`). */
+  status?: string;
+};
 
 export type H3Genre = { slug: string; name: string; views: number; stories: number; url: string; top: number; flats: number[] };
 

@@ -66,11 +66,11 @@ Reader-only `--hw-reader-*` wait until Wave 5; they belong on the reader root, n
 
 ## Section ids (homepage)
 
-Current paint is **H3** (`HomeApp` → `HomeH3`, `data-hw-homepage="react-h3"`). Section components are functions in `frontend/src/sections/home/h3/HomeH3.tsx` and `HeroH3.tsx`, not the older Evening Desk / r14 / O3 sections. Those files may still be in the tree; they are not mounted.
+Current paint is **H3** (`HomeApp` → `HomeH3`, `data-hw-homepage="react-h3"`). Section components are functions in `frontend/src/sections/home/h3/HomeH3.tsx` and `HeroCinematic.tsx`, not the older Evening Desk / r14 / O3 sections. Those files may still be in the tree; they are not mounted.
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `home.h3.hero` | `h3.hero`, `h3.hero_meta`, `reading_ritual` | `HeroH3` — spine carousel; streak on the hero |
+| `home.h3.hero` | `h3.hero`, `h3.hero_meta` (`chapter_count`, `status`), `reading_ritual` | `HeroCinematic` — S hero; flat streak; solid primary CTA |
 | `home.h3.new` | `new_this_week`, `prompt` | `NewThisWeek` — cover row + Weekly Prompt card (`View prompt`) |
 | `home.h3.latest` | `latest` / `followed_updates` | `LatestUpdates` — All / Following, four real rows |
 | `home.h3.boosted` | `most_boosted` | `MostBoosted` — real ember totals, then real 0-boost rows, five total |
