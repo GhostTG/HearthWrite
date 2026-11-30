@@ -1,10 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import {
   isExploreCatalogSort,
 } from "../../islands/explore/fetchExplore";
 import { HwPackIcon } from "../../shared/hw-icons/HwPackIcon";
 import { genrePackIcon } from "../../shared/hw-icons/packNames";
-import { H3_CLOTH_BLEND, H3_CLOTH_FALLBACK } from "../../tokens/readerThemeSwatches";
 import type {
   ExploreCountPreview,
   ExploreFiltersSchema,
@@ -12,7 +11,6 @@ import type {
   ExploreQueryState,
   ExploreTerm,
 } from "../../types/explore";
-import { isRealCover } from "../home/h3/h3data";
 import {
   LANGUAGE_OPTIONS,
   LENGTH_OPTIONS,
@@ -23,6 +21,20 @@ import {
   compactWords,
   termName,
 } from "./room/exploreRoomLabels";
+import {
+  Check,
+  Chip,
+  Group,
+  PreviewCover,
+  Seg,
+} from "./exploreFilterPanelBits";
+import {
+  CONTENT_FLAG,
+  cycleTri,
+  TAG_CATEGORY_ORDER,
+  TAG_CHIP_CAP,
+  toggleInList,
+} from "./exploreFilterPanelHelpers";
 import "./explore-filter-panel.css";
 
 export type ExploreFilterPanelProps = {
@@ -38,148 +50,8 @@ export type ExploreFilterPanelProps = {
   onApply: () => void;
   onReset: () => void;
   /** Optional: trap focus within field+panel (qwrap element). */
-  trapRoot?: HTMLElement | null;
+  trapRootRef?: RefObject<HTMLElement | null>;
 };
-
-const TAG_CATEGORY_ORDER = [
-  "trope",
-  "setting",
-  "protagonist",
-  "theme",
-  "tone",
-  "narrative_style",
-  "content_flag",
-  "mechanic",
-] as const;
-
-const CONTENT_FLAG = "content_flag";
-const TAG_CHIP_CAP = 14;
-
-function toggleInList(list: string[] | undefined, value: string): string[] {
-  const current = list ?? [];
-  return current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
-}
-
-function cycleTri(included: string[], excluded: string[], slug: string): { included: string[]; excluded: string[] } {
-  if (included.includes(slug)) {
-    return { included: included.filter((v) => v !== slug), excluded: [...excluded.filter((v) => v !== slug), slug] };
-  }
-  if (excluded.includes(slug)) {
-    return { included, excluded: excluded.filter((v) => v !== slug) };
-  }
-  return { included: [...included, slug], excluded: excluded.filter((v) => v !== slug) };
-}
-
-function Check() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-      <path d="M5 12.5l4.2 4.2L19 7" />
-    </svg>
-  );
-}
-
-function Group({
-  title,
-  summary,
-  children,
-}: {
-  title: string;
-  summary: string;
-  children: ReactNode;
-}) {
-  return (
-    <fieldset className="hw-e7-panel__g">
-      <legend>
-        <span>{title}</span>
-        <span className="hw-e7-panel__sum">{summary || "Any"}</span>
-      </legend>
-      {children}
-    </fieldset>
-  );
-}
-
-function Seg({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: Array<{ key: string; label: string }>;
-  onChange: (key: string) => void;
-}) {
-  return (
-    <div className="hw-e7-panel__seg" role="radiogroup" aria-label={label}>
-      {options.map((opt) => (
-        <button
-          key={opt.key}
-          type="button"
-          role="radio"
-          aria-checked={value === opt.key}
-          className={value === opt.key ? "is-on" : undefined}
-          onClick={() => onChange(opt.key)}
-        >
-          {opt.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Chip({
-  label,
-  on,
-  out,
-  ariaLabel,
-  onClick,
-  hint,
-}: {
-  label: string;
-  on?: boolean;
-  out?: boolean;
-  ariaLabel?: string;
-  onClick: () => void;
-  hint?: string;
-}) {
-  return (
-    <button
-      type="button"
-      className={`hw-e7-panel__xo${on ? " is-on" : ""}${out ? " is-out" : ""}`}
-      aria-pressed={on || out ? true : false}
-      aria-label={ariaLabel || (out ? `${label}, excluded` : label)}
-      onClick={onClick}
-    >
-      {out ? <s>Not</s> : null}
-      {label}
-      {hint ? <em>{hint}</em> : null}
-    </button>
-  );
-}
-
-function PreviewCover({ item }: { item: ExploreCountPreview }) {
-  const cloth = item.cloth || [...H3_CLOTH_FALLBACK];
-  const [bg, fg] = cloth;
-  if (isRealCover(item.cover)) {
-    return (
-      <div className="hw-e7-panel__cov" aria-hidden="true">
-        <img src={item.cover} alt="" loading="lazy" decoding="async" />
-      </div>
-    );
-  }
-  return (
-    <div
-      className="hw-e7-panel__cov hw-e7-panel__cov--cloth"
-      aria-hidden="true"
-      style={{
-        background: `radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,${H3_CLOTH_BLEND} 8%),${bg})`,
-        color: fg,
-      }}
-    >
-      <b>{item.title || "Story"}</b>
-    </div>
-  );
-}
 
 export function ExploreFilterPanel({
   open,
@@ -193,15 +65,14 @@ export function ExploreFilterPanel({
   onChange,
   onApply,
   onReset,
-  trapRoot,
+  trapRootRef,
 }: ExploreFilterPanelProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const [tagQ, setTagQ] = useState("");
-  const [tagCat, setTagCat] = useState("");
   const [tagsExpanded, setTagsExpanded] = useState(false);
 
-  const tagCategories = schema?.tag_categories ?? {};
+  const tagCategories = useMemo(() => schema?.tag_categories ?? {}, [schema?.tag_categories]);
   const tagLabels = schema?.tag_category_labels ?? {};
   const tagNav = useMemo(() => {
     const keys = TAG_CATEGORY_ORDER.filter((key) => (tagCategories[key]?.length ?? 0) > 0);
@@ -210,15 +81,10 @@ export function ExploreFilterPanel({
     );
     return [...keys, ...extras].filter((key) => key !== CONTENT_FLAG);
   }, [tagCategories]);
+  const [tagCat, setTagCat] = useState(() => tagNav[0] ?? "");
+  const activeTagCat = tagCat && tagNav.includes(tagCat) ? tagCat : (tagNav[0] ?? "");
 
   const flagTerms = tagCategories[CONTENT_FLAG] ?? [];
-
-  useEffect(() => {
-    if (!open) return;
-    setTagQ("");
-    setTagsExpanded(false);
-    if (!tagCat && tagNav.length) setTagCat(tagNav[0]);
-  }, [open, tagCat, tagNav]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -235,7 +101,7 @@ export function ExploreFilterPanel({
   /* Focus trap: field wrapper + panel. */
   useEffect(() => {
     if (!open) return undefined;
-    const root = trapRoot || panelRef.current;
+    const root = trapRootRef?.current || panelRef.current;
     if (!root) return undefined;
     const selector =
       'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -262,12 +128,12 @@ export function ExploreFilterPanel({
     };
     root.addEventListener("keydown", onTab);
     return () => root.removeEventListener("keydown", onTab);
-  }, [open, trapRoot]);
+  }, [open, trapRootRef]);
 
   if (!open) return null;
 
   const genres = schema?.genre_terms ?? [];
-  const tagTerms = (tagCategories[tagCat] ?? []).filter((term) => {
+  const tagTerms = (tagCategories[activeTagCat] ?? []).filter((term) => {
     const q = tagQ.trim().toLowerCase();
     if (!q) return true;
     return term.name.toLowerCase().includes(q) || term.slug.includes(q);
@@ -317,8 +183,8 @@ export function ExploreFilterPanel({
         : `Show ${countNum.toLocaleString()} ${countNum === 1 ? "story" : "stories"}`;
 
   const findPlaceholder =
-    tagCat && tagLabels[tagCat]
-      ? `Find a ${(tagLabels[tagCat] || "tag").replace(/s$/i, "").toLowerCase()}`
+    activeTagCat && tagLabels[activeTagCat]
+      ? `Find a ${(tagLabels[activeTagCat] || "tag").replace(/s$/i, "").toLowerCase()}`
       : "Find a tag";
 
   return (
@@ -409,7 +275,7 @@ export function ExploreFilterPanel({
               <div className="hw-e7-panel__tabs" role="tablist" aria-label="Tag category">
                 {tagNav.map((key) => {
                   const count = tagCategories[key]?.length ?? 0;
-                  const selected = tagCat === key;
+                  const selected = activeTagCat === key;
                   return (
                     <button
                       key={key}
@@ -456,8 +322,8 @@ export function ExploreFilterPanel({
             </div>
             <div className="hw-e7-panel__chips">
               {visibleTags.map((term) => {
-                const on = (draft.tags[tagCat] ?? []).includes(term.slug);
-                const out = (draft.excludedTags[tagCat] ?? []).includes(term.slug);
+                const on = (draft.tags[activeTagCat] ?? []).includes(term.slug);
+                const out = (draft.excludedTags[activeTagCat] ?? []).includes(term.slug);
                 return (
                   <Chip
                     key={term.slug}
@@ -465,11 +331,15 @@ export function ExploreFilterPanel({
                     on={on}
                     out={out}
                     onClick={() => {
-                      const next = cycleTri(draft.tags[tagCat] ?? [], draft.excludedTags[tagCat] ?? [], term.slug);
+                      const next = cycleTri(
+                        draft.tags[activeTagCat] ?? [],
+                        draft.excludedTags[activeTagCat] ?? [],
+                        term.slug,
+                      );
                       onChange({
                         ...draft,
-                        tags: { ...draft.tags, [tagCat]: next.included },
-                        excludedTags: { ...draft.excludedTags, [tagCat]: next.excluded },
+                        tags: { ...draft.tags, [activeTagCat]: next.included },
+                        excludedTags: { ...draft.excludedTags, [activeTagCat]: next.excluded },
                       });
                     }}
                   />

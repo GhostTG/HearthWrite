@@ -159,6 +159,7 @@ kadence-child/
     HearthWriteDiscoveryHelpers.php
     HearthWriteDiscoveryTaxonomy.php
     HearthWriteExplore.php           # Explore REST + React shortcode (PHP grid is HearthWriteExploreRender.php)
+    HearthWriteExploreCount.php      # count_only + cover preview helper for the filter panel
     HearthWriteHomeSnapshot.php
     HearthWriteCollectionsSnapshot.php
     HearthWriteCollections.php       # Archive + genre helpers; hub HTML is HearthWriteCollectionsRender.php
