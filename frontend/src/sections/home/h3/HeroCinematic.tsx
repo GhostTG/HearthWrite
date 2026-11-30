@@ -115,18 +115,27 @@ function StreakRow({ ritual }: { ritual?: ReadingRitualDTO }) {
   );
 }
 
+function initialSpineCap(): number {
+  if (typeof window === "undefined") return 9;
+  const w = window.innerWidth;
+  if (w > 1180 && w < 1440) return 7;
+  return 9;
+}
+
 export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUrl = "" }: Props) {
   const [index, setIndex] = useState(0);
-  const [statusMap, setStatusMap] = useState<Record<string, string>>(() => {
+  const baseStatus = useMemo(() => {
     const out: Record<string, string> = {};
     for (const s of stories) {
       const k = String(s.id);
       out[k] = meta[k]?.status || "none";
     }
     return out;
-  });
+  }, [stories, meta]);
+  const [statusOverride, setStatusOverride] = useState<Record<string, string>>({});
+  const statusMap = useMemo(() => ({ ...baseStatus, ...statusOverride }), [baseStatus, statusOverride]);
   const [saving, setSaving] = useState(false);
-  const [spineCap, setSpineCap] = useState(9);
+  const [spineCap, setSpineCap] = useState(initialSpineCap);
   const rootRef = useRef<HTMLElement | null>(null);
   const reduce = useMemo(
     () => (typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false),
@@ -134,24 +143,10 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   );
 
   useEffect(() => {
-    setIndex(0);
-    const out: Record<string, string> = {};
-    for (const s of stories) {
-      const k = String(s.id);
-      out[k] = meta[k]?.status || "none";
-    }
-    setStatusMap(out);
-  }, [stories, meta]);
-
-  useEffect(() => {
     const fit = () => {
       const w = window.innerWidth;
-      if (w <= 720) setSpineCap(9);
-      else if (w <= 1180) setSpineCap(9);
-      else if (w < 1440) setSpineCap(7);
-      else setSpineCap(9);
+      setSpineCap(w > 1180 && w < 1440 ? 7 : 9);
     };
-    fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
@@ -221,7 +216,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
     if (saving || inLibrary) return;
     setSaving(true);
     const { ok } = await postRegistryAction("hw_set_reader_status", { story_id: story.id, status: "want_to_read" }, boot);
-    if (ok) setStatusMap((prev) => ({ ...prev, [String(story.id)]: "want_to_read" }));
+    if (ok) setStatusOverride((prev) => ({ ...prev, [String(story.id)]: "want_to_read" }));
     setSaving(false);
   }, [story, loggedIn, loginUrl, saving, inLibrary, boot]);
 

@@ -557,6 +557,7 @@ export function HomeH3({ payload }: Props) {
         <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
 <div className="page">
           <HeroCinematic
+            key={heroStories.map((s) => s.id).join("-") || "empty"}
             stories={heroStories}
             meta={h3.hero_meta}
             ritual={payload.reading_ritual}

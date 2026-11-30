@@ -1,63 +1,4 @@
-/* Cinematic S hero + Home D1 Espresso / S1 Deep Flame token overrides.
-   Scoped to html.hw-h3-home / .hw-h3 — sitewide token clean-up is a later PR. */
-
-/* Cinematic Home uses 48px gutters (mockup --gx), not the 72px hub edge. */
-html.hw-h3-home,
-html.hw-h3-home .hw-h3,
-.hw-h3 {
-  --h3-edge: 48px;
-  --h3-hero-cap: 1440px;
-  --h3-plank-w: calc(min(100vw, var(--h3-hero-cap)) - 2 * var(--h3-edge));
-}
-
-/* ---------- D1 / S1 home palette (Tre lock) ---------- */
-html.hw-h3-home[data-hw-palette="dark"],
-html.hw-h3-home[data-hw-palette="ember"] {
-  --h3-bg: #2a1710;
-  --h3-wall: #2a1710;
-  --h3-text: #f6ede4;
-  --h3-muted: #eadccf;
-  --h3-faint: #d2b8a4;
-  --h3-acct: #f08040;
-  --h3-accent: #cc4c18;
-  --h3-btn-solid: #cc4c18;
-  --h3-link: #f08040;
-  --h3-line: color-mix(in srgb, var(--h3-text) 10%, transparent);
-  --h3-bar: #e0601a;
-  --h3-bar-track: #3a241c;
-  --h3-streak: #e86a20;
-  --h3-shade-rgb: 42, 23, 16;
-  --h3-text-rgb: 246, 237, 228;
-  --h3-edge: 48px;
-  --hw-chrome-canvas: var(--h3-bg);
-}
-
-html.hw-h3-home[data-hw-palette="light"],
-html.hw-h3-home[data-hw-palette="sepia"] {
-  --h3-bg: #ffffff;
-  --h3-wall: #ffffff;
-  --h3-text: #1f1712;
-  --h3-muted: #3c2c23;
-  --h3-faint: #6b5a50;
-  --h3-acct: #b83c14;
-  --h3-accent: #cc4c18;
-  --h3-btn-solid: #cc4c18;
-  --h3-link: #b83c14;
-  --h3-line: #e8e4df;
-  --h3-bar: #e0601a;
-  --h3-bar-track: #fbece4;
-  --h3-streak: #e86a20;
-  --h3-shade-rgb: 31, 23, 18;
-  --h3-text-rgb: 31, 23, 18;
-  --h3-edge: 48px;
-  --hw-chrome-canvas: var(--h3-bg);
-}
-
-html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell) {
-  background: var(--h3-bg) !important;
-  background-image: none !important;
-  color: var(--h3-text);
-}
+/* Cinematic S hero layout. D1/S1 Home tokens live in shared/h3/h3-tokens.css. */
 
 /* Flat streak dots (no gradient / glow) — Home only */
 .hw-h3 .hero.cin .em i {
@@ -330,7 +271,7 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
 }
 .hw-h3 .hero.cin .cbtn.pri {
   background: var(--h3-btn-solid);
-  color: #fff;
+  color: var(--h3-prompt-btn);
   box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.6);
 }
 .hw-h3 .hero.cin .cbtn:focus-visible {

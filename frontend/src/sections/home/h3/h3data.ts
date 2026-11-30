@@ -66,10 +66,6 @@ export function decode(raw?: string | null): string {
   return el.value;
 }
 
-export function esc(s: string | number): string {
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
-}
-
 export function real<T extends { id?: number; is_dummy?: boolean }>(list?: T[] | null): T[] {
   return (list ?? []).filter((s) => s && !s.is_dummy && Number(s.id) > 0);
 }
@@ -181,18 +177,6 @@ export function spineSpec(s: H3Story, w: number, h: number): SpineSpec {
     coverless: true,
     fg,
   };
-}
-
-/** Same spine as an HTML string (the hero carousel swaps markup like the mockup's h3.js). */
-export function spineHtml(s: H3Story, w: number, h: number, rib: boolean): string {
-  const sp = spineSpec(s, w, h);
-  const style = Object.entries(sp.style)
-    .map(([k, v]) => `${k}:${v}`)
-    .join(";");
-  const bands = sp.coverless
-    ? '<i class="bd" style="top:14px"></i><i class="bd" style="top:19px"></i><i class="bd" style="bottom:16px"></i>'
-    : '<i class="lab"></i>';
-  return `<div class="${sp.cls}" style="${esc(style)}"><i class="face"></i>${bands}<b style="font-size:${sp.fs.toFixed(1)}px">${esc(sp.title)}</b>${rib ? '<span class="rib"></span>' : ""}</div>`;
 }
 
 /** Most boosted flat colours (nb.py FLATC). */
