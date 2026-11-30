@@ -21,8 +21,9 @@
 }
 html[data-hw-palette="light"] .hw-e7-panel-scrim,
 html[data-hw-palette="sepia"] .hw-e7-panel-scrim {
-  /* Soft warm ember wash (tokenised). Shade-rgb at low alpha reads as flat grey. */
-  background: color-mix(in srgb, var(--hw-rp-ov-cta-2, var(--h3-accent)) 12%, transparent);
+  /* Light: no page wash — shade/ember mixes read as flat grey over ivory.
+     Panel chrome + shadow separate the sheet; dark keeps its dim scrim. */
+  background: transparent;
 }
 
 .hw-e7-panel {
