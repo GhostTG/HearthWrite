@@ -57,7 +57,7 @@ Paint: `HomeH3.tsx` / `HeroCinematic.tsx` plus `sections/home/h3/home-h3.css` an
 
 | Order | Section | Data | What it paints |
 |-------|---------|------|----------------|
-| 1 | Cinematic S hero | `h3.hero` + `h3.hero_meta` (`chapter_count`, `status`) + `reading_ritual` | Up to 10 stories: recent opens first (max 5), then featured / popular / trending / most-read. Unread: description + Genre / Length / Published strip + Start reading / Add to Library. Resume: chapter, progress, flat streak, Continue / View story page. Up next spines with `N / spines` counter. |
+| 1 | Cinematic S hero | `h3.hero` + `h3.hero_meta` (`chapter_count`, `status`) + `reading_ritual` | Up to 10 stories: recent opens first (max 5), then featured / popular / trending / most-read. Unread: description + Genre / Length / **Published Mon YYYY** (from `published_ts`, including pre-1970 classics; hide only when missing/zero) + Start reading / Add to Library. Resume: chapter, progress, flat streak, Continue / View story page. Up next spines with `N / spines` counter. |
 | 2 | New this week | `new_this_week` + `prompt` | Cover row (up to 6 on desktop) and the Weekly Prompt card. Captions are title, author, and reader count. |
 | 3 | Trio | `latest` / `followed_updates`, `most_boosted`, `rising_writers` | Latest updates (All / Following, 4 rows), Most boosted (5 rows), Rising writers. |
 | 4 | Genre stacks | `h3.genres` | “What’s burning right now?” — a cover on a stack of cloth flats. Caption is real view and story counts. Links to Explore. Not drawers or cabinets. |

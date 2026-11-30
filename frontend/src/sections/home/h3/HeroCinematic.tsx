@@ -53,11 +53,12 @@ function stripExcerpt(raw?: string | null): string {
 }
 
 function publishedLabel(ts?: number): string {
-  const n = Number(ts) || 0;
-  if (n <= 0) return "";
+  // Classics use pre-1970 post_date → negative Unix times. Only treat missing/zero as absent.
+  const n = Number(ts);
+  if (!Number.isFinite(n) || n === 0) return "";
   const d = new Date(n * 1000);
   if (Number.isNaN(d.getTime())) return "";
-  return `Published ${d.toLocaleString("en-US", { month: "short", year: "numeric" })}`;
+  return `Published ${d.toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })}`;
 }
 
 function BookIcon() {
