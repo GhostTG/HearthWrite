@@ -209,10 +209,26 @@ function isMarkId(id: LibraryTabId): id is LibraryMarkId {
   );
 }
 
+const TAB_IDS = new Set(TAB_META.map((t) => t.id));
+
+/** Deep link from Collections View all: `?shelf=want_to_read`. */
+function tabFromQuery(phone: boolean): LibraryTabId {
+  if (typeof window === "undefined") return phone ? "currently_reading" : "all";
+  try {
+    const shelf = new URLSearchParams(window.location.search).get("shelf");
+    if (shelf && TAB_IDS.has(shelf as LibraryTabId)) {
+      return shelf as LibraryTabId;
+    }
+  } catch {
+    /* ignore */
+  }
+  return phone ? "currently_reading" : "all";
+}
+
 export function LibraryApp({ payload, boot = null, forcePhone = false }: LibraryAppProps) {
   const phoneHook = usePhone();
   const phone = forcePhone || phoneHook;
-  const [tab, setTab] = useState<LibraryTabId>(() => (phone ? "currently_reading" : "all"));
+  const [tab, setTab] = useState<LibraryTabId>(() => tabFromQuery(phone));
   const [panelPhase, setPanelPhase] = useState<"in" | "out">("in");
   const panelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [lists, setLists] = useState<LibraryListDTO[]>(() => payload.lists ?? []);

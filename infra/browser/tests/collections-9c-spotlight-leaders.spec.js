@@ -212,13 +212,20 @@ test.describe("Collections H3 spotlight and stat leaders", () => {
       await expect(leaders).toHaveCount(4);
       await assertCoversUnclipped(page, ".leaders");
 
-      if (width >= 1101) {
+      if (width >= 1181) {
         const cols = await page.evaluate(() => {
           const grid = document.querySelector(".leaders .lgrid");
           if (!grid) return 0;
           return getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length;
         });
         expect(cols).toBe(4);
+      } else if (width <= 1180) {
+        const cols = await page.evaluate(() => {
+          const grid = document.querySelector(".leaders .lgrid");
+          if (!grid) return 0;
+          return getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length;
+        });
+        expect(cols).toBe(2);
       }
     });
   }
@@ -231,12 +238,14 @@ test.describe("Collections H3 spotlight and stat leaders", () => {
       hasSemantic: !!document.querySelector(".hw-coll-trending__split .hw-coll-trending__lead"),
       has9c: !!document.querySelector(".tra9c .l9c, .tr8.tr8a"),
       has10c: !!document.querySelector(".tr10c, .c10-lead"),
-      ranks: document.querySelectorAll(".hw-coll-trending__rn").length,
+      ranks: document.querySelectorAll(".hw-coll-trending .bk .rk").length,
+      bigNums: document.querySelectorAll(".hw-coll-trending__rn").length,
     }));
     expect(state.hasSemantic).toBe(true);
     expect(state.has9c).toBe(false);
     expect(state.has10c).toBe(false);
+    expect(state.bigNums).toBe(0);
     expect(state.ranks).toBeGreaterThanOrEqual(1);
-    expect(state.ranks).toBeLessThanOrEqual(8);
+    expect(state.ranks).toBeLessThanOrEqual(5);
   });
 });
