@@ -10,7 +10,7 @@ Room page palette (flag on only): the token group below. Design handoff: [The Ro
 
 New CSS variables must join a group or they do not ship. Hex lives only in token/theme files.
 
-**H3 renovated pages (Home, Collections 9c, Explore shelf — shipped #178 / #189 / #180):** paint and controls come from PHP `CSS/tokens/` (`--hw-rp-*`, `--hw-btn-*`, `--hw-r-*` via `hw_enqueue_design_tokens()`), with `--h3-*` aliases in `frontend/src/shared/h3/h3-tokens.css` and component rules in `h3-components.css` (shelf, spine, follow-pill, ThemeDots). Page CSS is layout-only (`home-h3.css`, collections layout skins, `explore-shelf.css`). No literals in the shared kit — multi-stop gradients live on `--hw-rp-grad-*` in `hw-theme-base.css`.
+**H3 renovated pages (Home cinematic #200/#201, Collections 9c, Explore shelf — also #178 / #189 / #180):** paint and controls come from PHP `CSS/tokens/` (`--hw-rp-*`, `--hw-btn-*`, `--hw-r-*` via `hw_enqueue_design_tokens()`), with `--h3-*` aliases in `frontend/src/shared/h3/h3-tokens.css` and component rules in `h3-components.css` (shelf, CapStats, spine, follow-pill, ThemeDots). Page CSS is layout-only (`home-h3.css`, `home-cinematic.css`, `home-cinematic-rails.css`, collections layout skins, `explore-shelf.css`). Home page surfaces override to D1/S1 via `frontend/src/tokens/h3-home.css` on `html.hw-h3-home`. No literals in the shared kit — multi-stop gradients live on `--hw-rp-grad-*` in `hw-theme-base.css`. Hand-drawn **r15c** marks: `frontend/src/shared/hw-icons/` (`HwPackIcon`).
 
 | Group | File | Examples |
 |-------|------|----------|
@@ -70,13 +70,16 @@ Current paint is **H3** (`HomeApp` → `HomeH3`, `data-hw-homepage="react-h3"`).
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `home.h3.hero` | `h3.hero`, `h3.hero_meta` (`chapter_count`, `status`), `reading_ritual` | `HeroCinematic` — S hero; flat streak; solid primary CTA |
-| `home.h3.new` | `new_this_week`, `promos` | `NewThisWeek` — 156px rail + CapStats + optional Sponsored slot |
+| `home.h3.hero` | `h3.hero`, `h3.hero_meta` (`chapter_count`, `status`), `reading_ritual` | `HeroCinematic` — S hero; **flat streak**; Write-sheen primary CTA; phone ≤720; **7** Up-next spines at 1181–1439; counter `N / spines` |
+| `home.h3.new` | `new_this_week`, `promos` | `NewThisWeek` — 156px rail + CapStats + optional Sponsored slot 6 |
 | `home.h3.trending` | `trending` / `popular` fallback | `FaceRail` — ranks when trending is dense; else unranked Popular |
-| `home.h3.updates` | `prompt`, `followed_updates` + `latest` | `UpdatesSection` — prompt band + 4-col Latest updates (Follow) |
+| `home.h3.updates` | `prompt`, `followed_updates` + `latest` | `UpdatesSection` — prompt band + 4-col Latest updates (Follow; no All/Following toggle) |
 | `home.h3.shelf` | `h3.stories`, `h3.order` | `StoryShelf` — sort date / readers / genre |
 | `home.h3.footer` | `h3.footer` | `Footer` |
-| `shared.hw-icons` | SVG pack under `shared/hw-icons/svg` | `HwPackIcon` — genre / stat / achievement marks (as-is) |
+| `shared.h3` | — | `frontend/src/shared/h3/` — shelf, CapStats, hover overlay, spine, follow-pill |
+| `shared.hw-icons` | SVG pack under `shared/hw-icons/svg` | `HwPackIcon` — r15c genre / CapStats / hover badges (as-is; no recolour) |
+
+**CapStats** (`shared/h3/shelf.tsx`): Rating only when real rating &gt; 0; Views + Chapters always (incl. 0). Icons 16px `contain`; values 13px. **Hover badges:** one row; numbered ~40px tall / others ~32px tall; width from cropped viewBox aspect; overflow `+N`.
 
 `h3` is added by `hw_home_h3_extend_payload()`. Palette tokens are `--hw-rp-*` (`dark`, `ember`, `light`, `sepia`). Desktop zoom fits the hero and New this week into the first screen above 1180px. See [`homepage-architecture.md`](homepage-architecture.md).
 
@@ -101,7 +104,7 @@ Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — 76px A-style search with `activeChips` tokens (+N more; draft while panel open), Filters badge, Enter-only search, full URL sync, lane chips, sort/per-page/pager, 8-col cover wall + CapStats + rank tabs |
+| `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — 76px A-style search with `activeChips` tokens (+N more; draft while panel open; skips default any/all/none), Filters badge (same skip), Enter-only search, full URL sync, lane chips, sort/per-page/pager, 8-col cover wall + CapStats + rank tabs |
 | `explore.filters` | `hw/v1/explore/filters` + `stories?count_only=1` | `ExploreFilterPanel` — full-width 4-col panel under the search field (tablet 2-col / phone sheet are proposals). Draft until Apply; Esc discards; bottom strip with `count_only` total + ≤12 cover previews. `ExploreFiltersModal` kept for Room/legacy |
 | `explore.room` | same queries | `ExploreRoom` — only when `hw_room_ui_enabled()` and the viewport is wider than a phone |
 
