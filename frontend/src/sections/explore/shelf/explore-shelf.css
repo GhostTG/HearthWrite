@@ -450,13 +450,28 @@ html.hw-e7-explore .hw-e7-vm {
   /* Do not set --grid-gap / --cols here — ExploreShelf sets them on .hw-e7-shelf. */
 
   display: grid;
-  grid-template-columns: repeat(var(--cols, 8), var(--grid-cov, 147px));
-  /* Desktop (≥1181): 8 cols + 24px gap; covers sized so a full row spans the plank. */
+  grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr));
+  /* Desktop (≥1181): cols from exploreFitRow; 1fr tracks + gap fill the content edge.
+   * Cover paint size stays in the 147–160 band via --grid-cov / Book width. */
   gap: var(--grid-gap, 24px);
   padding: 0;
-  justify-content: start;
+  justify-content: stretch;
   width: 100%;
   box-sizing: border-box;
+}
+.hw-e7-books > [role="listitem"],
+.hw-e7-caps > .hw-e7-cap {
+  width: 100%;
+  min-width: 0;
+}
+/* Fill the 1fr track (overrides shared .bk flex-basis: var(--cw)). */
+.hw-h3 .hw-e7-books .bk {
+  width: 100%;
+  max-width: 100%;
+  flex: none;
+}
+.hw-h3 .hw-e7-books .bk .cov {
+  width: 100%;
 }
 .hw-e7-shelf-rail .hw-e7-books,
 .hw-e7-shelf-rail .hw-e7-caps {
@@ -494,10 +509,29 @@ html[data-hw-palette="sepia"] .hw-e7-bk::after {
 
 }
 
-.hw-e7-promos { display: flex; flex-wrap: wrap; gap: 26px; margin-top: 36px; padding: 0 24px; }
-.hw-e7-promo { width: 220px; margin: 0; flex: none; }
+/* Same column track as the cover wall so promos span the rail (not a 220px cluster). */
+.hw-e7-promos {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr));
+  gap: var(--grid-gap, 24px);
+  margin-top: 36px;
+  padding: 0;
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: stretch;
+}
+.hw-e7-promo {
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  grid-column: span 1;
+}
 .hw-e7-promo .hw-promo-card,
-.hw-e7-promo .hw-promo-card__cover { height: auto; max-height: 360px; }
+.hw-e7-promo .hw-promo-card__cover {
+  width: 100%;
+  height: auto;
+  max-height: none;
+}
 
 .hw-e7-pager {
   display: flex;

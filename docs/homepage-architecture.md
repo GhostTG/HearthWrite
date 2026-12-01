@@ -61,7 +61,15 @@ Paint: `HomeH3.tsx` / `HeroCinematic.tsx` plus `sections/home/h3/home-h3.css`, `
 
 **Cap / CapStats** (under every face-out caption): title (one-line ellipsis) then CapStats — no author byline. Rating only when real `rating` / `rating_weighted` &gt; 0; **Views + Chapters always** (including 0). Glyphs 16px with cropped viewBox + `object-fit: contain`; values 13px.
 
-**Breakpoints (locked):** phone ≤**720px**; at **1181–1439px** the spine rail shows **7** spines (not 9 shrunk); counter is `N / spines` for the visible set. Rotation (arrows, keys, spine clicks) cycles only that capped set, wrapping last → first, so the counter can never exceed its total (fixes the 10 / 7 pager bug, 2026-11-30); stories beyond the cap are not rotated in.
+**Breakpoints (locked):** phone ≤**720px**; at **1181–1439px** the spine rail shows **6** spines; at **1440** it shows **7**. Above 1440, `spineCap` is derived from the measured `.row7` width (spine widths + gaps, pager reserved) so as many of the up-to-10 hero stories as fit are shown — recomputed on resize with the index clamped. Counter is always `cur+1 / n` with `n = min(stories, spineCap)` — rotation cycles only that set (fixes the 10 / 7 pager bug, 2026-11-30); the pager total never exceeds the spines shown.
+
+| Viewport | Content width | Hero spineCap (shown / pager total) | Explore cols · per-page |
+|----------|---------------|--------------------------------------|-------------------------|
+| 1440 | 1344 | **7** (locked) | 8 · 24 |
+| 1920 | 1824 | **9** (rail-fit, packed gaps) | 10 · 30 |
+| 2560 | 2464 | **10** (rail-fit, packed gaps) | 14 · 28 |
+
+Above 1440 the hero cover and spines scale with content, the hero frame grows so the cover keeps the same **50px** top breathing room as at 1440 (never cropped), the text column takes leftover width, and spines stay flush (no `space-between` stretch). Hero plank matches shelf planks at `--h3-plank-w`. Explore fills the content edge with covers in the 147–160px band and a stretching gap; `per_page` fills whole rows (`ceil(24/cols)*cols`).
 
 | Order | Section | Data | What it paints |
 |-------|---------|------|----------------|
@@ -82,7 +90,7 @@ On desktop wider than 1180px the page sets CSS `zoom` so the hero and the New th
 
 > Snapshot still builds trending, popular, and hidden-gem ID lists for Explore, Collections, and the hero pool. Reading streak (`reading_ritual`) counts consecutive **active days** (homepage visit, login, or chapter complete) via `hw_reader_streak_touch`, with Mon–Sun `week_marks` from the day log. `flags.preview_fill` may still pad list arrays on local/dev; H3 does not paint those dummies.
 
-The live homepage is the H3 island (`frontend/src/sections/home/h3/HomeH3.tsx`). **#200** shipped the cinematic S hero (`HeroCinematic.tsx`); **#201** shipped below-the-fold rails, CapStats + r15c `HwPackIcon` pack, and Home Sponsored promos. Cinematic content width is `--hw-layout-content` (cap 1440 − 2×`--h3-edge` 48 → 1344 at ≥1440; layout tokens are the source of truth so `--h3-plank-w` is not circular). Add to Library posts `hw_set_reader_status` (`want_to_read`) using `h3.hero_meta[id].status` for the initial In Library state. Homepage backdrop trials live in [`tools/archive/design-kit-mockups/homepage-backdrops.html`](../tools/archive/design-kit-mockups/homepage-backdrops.html) and are not on the live page.
+The live homepage is the H3 island (`frontend/src/sections/home/h3/HomeH3.tsx`). **#200** shipped the cinematic S hero (`HeroCinematic.tsx`); **#201** shipped below-the-fold rails, CapStats + r15c `HwPackIcon` pack, and Home Sponsored promos. Cinematic content width is `--hw-layout-content` (viewport − 2×48, safety max 2464; **1344 at 1440** — the approved edge-to-edge mockup fill). Above 1440 the hero cover/text/spine rail grow via `home-cinematic.css` so the bay stays filled; spine cap rises with width. Layout tokens are the source of truth (`--h3-plank-w` aliases content). Add to Library posts `hw_set_reader_status` (`want_to_read`) using `h3.hero_meta[id].status` for the initial In Library state. Homepage backdrop trials live in [`tools/archive/design-kit-mockups/homepage-backdrops.html`](../tools/archive/design-kit-mockups/homepage-backdrops.html) and are not on the live page.
 
 ---
 

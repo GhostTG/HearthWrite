@@ -11,20 +11,25 @@ import { Book, Cap, H3ShelfProvider } from "../../../shared/h3/shelf";
 import type { CardDTO } from "../../../types/card";
 
 import { usePhone } from "../../../phone";
-import {
-  EXPLORE_PER_PAGE_OPTIONS,
-  type ExploreFiltersSchema,
-  type ExploreItem,
-  type ExploreLane,
-  type ExploreQueryState,
-  type ExploreStoriesPayload,
+import type {
+  ExploreFiltersSchema,
+  ExploreItem,
+  ExploreLane,
+  ExploreQueryState,
+  ExploreStoriesPayload,
 } from "../../../types/explore";
 import {
   ExploreFilterPanel,
   type ExploreFilterPanelProps,
 } from "../ExploreFilterPanel";
 import { activeChips } from "../room/exploreRoomLabels";
-import { EXPLORE_GRID_COV, exploreFitRow, type ExploreGridFit } from "./exploreGrid";
+import {
+  EXPLORE_GRID_COV,
+  exploreFitRow,
+  explorePerPageForCols,
+  explorePerPageOptions,
+  type ExploreGridFit,
+} from "./exploreGrid";
 import "./explore-shelf.css";
 
 const FALLBACK_LANES: ExploreLane[] = [
@@ -222,6 +227,13 @@ export function ExploreShelf(props: ExploreShelfProps) {
   const phone = usePhone() || forcePhone;
   const measureRef = useRef<HTMLDivElement>(null);
   const { cols, gap: gridGap, coverW } = useShelfCols(measureRef);
+  const perPageOptions = useMemo(() => explorePerPageOptions(cols), [cols]);
+  const fittedPerPage = useMemo(() => explorePerPageForCols(cols), [cols]);
+  // Snap to a whole-row page size when cols change (24@8 → 28@14). Keep valid dropdown picks.
+  useEffect(() => {
+    if (perPageOptions.includes(query.perPage)) return;
+    onPerPageChange(fittedPerPage);
+  }, [fittedPerPage, onPerPageChange, perPageOptions, query.perPage]);
   const moreRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -464,10 +476,10 @@ export function ExploreShelf(props: ExploreShelfProps) {
                 <span className="k">Per page</span>
                 <select
                   aria-label="Per page"
-                  value={query.perPage}
+                  value={perPageOptions.includes(query.perPage) ? query.perPage : fittedPerPage}
                   onChange={(event) => onPerPageChange(Number(event.target.value))}
                 >
-                  {EXPLORE_PER_PAGE_OPTIONS.map((n) => (
+                  {perPageOptions.map((n) => (
                     <option key={n} value={n}>
                       {n}
                     </option>
@@ -589,7 +601,16 @@ export function ExploreShelf(props: ExploreShelfProps) {
           ))}
         </div>
         {promos.length ? (
-          <div className="hw-e7-promos">
+          <div
+            className="hw-e7-promos"
+            style={
+              {
+                ["--cols" as string]: cols,
+                ["--grid-gap" as string]: `${Math.round(gridGap * 100) / 100}px`,
+                ["--grid-cov" as string]: `${Math.round(coverW * 100) / 100}px`,
+              } as CSSProperties
+            }
+          >
             {promos.map((promo) => (
               <div key={promo.id} className="hw-e7-promo">
                 <PromoCard promo={promo} />

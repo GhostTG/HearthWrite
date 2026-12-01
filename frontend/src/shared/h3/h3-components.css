@@ -381,7 +381,7 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 
 /* ---------- React build additions ---------- */
 .hw-h3 .page { position: relative; z-index: 1; }
-/* > 1440: hero cap 1440px → 1344px plank (48px edge); shelves share --h3-plank-w; wall glow stays full-bleed. */
+/* Fluid desktop: plank tracks --hw-layout-content (1344 at 1440; grows above); wall glow stays full-bleed. */
 .hw-h3 .foot nav a:hover, .hw-h3 .lnk:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* cover link + the existing description overlay, inside the cover, on hover/focus only */
 .hw-h3 .cov > .cvl, .hw-h3 .cimg > .cvl { position: absolute; inset: 0; display: block; }

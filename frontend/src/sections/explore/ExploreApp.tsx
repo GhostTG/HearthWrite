@@ -21,7 +21,15 @@ import {
 import { roomUiEnabled } from "../../lib/roomUi";
 import { ExploreRoom } from "./room/ExploreRoom";
 import { ExploreShelf } from "./shelf/ExploreShelf";
+import { exploreFitRow, explorePerPageForCols } from "./shelf/exploreGrid";
 import "./explore-app.css";
+
+/** Prefer a whole-row page size for the current content width before the first fetch. */
+function fittedExplorePerPage(): number {
+  if (typeof window === "undefined") return DEFAULT_EXPLORE_QUERY.perPage;
+  const inner = Math.min(Math.max(0, window.innerWidth - 96), 2464);
+  return explorePerPageForCols(exploreFitRow(inner).cols);
+}
 
 export type ExploreFixture = {
   schema: ExploreFiltersSchema;
@@ -99,11 +107,16 @@ export function ExploreApp({
     () => {
       const defaultSort = boot.defaultSort || DEFAULT_EXPLORE_QUERY.sortBy;
       const fromUrl = readExploreQueryFromUrl(defaultSort);
+      // When the URL omits per_page, start on a whole-row size for this viewport so the
+      // shelf ResizeObserver does not cancel the first fetch (was flashing "0 stories").
+      const perPage =
+        fromUrl.perPage != null && fromUrl.perPage > 0 ? fromUrl.perPage : fittedExplorePerPage();
       return {
         ...DEFAULT_EXPLORE_QUERY,
         sortBy: defaultSort,
         lane: defaultSort,
         ...fromUrl,
+        perPage,
       };
     },
     [boot.defaultSort],

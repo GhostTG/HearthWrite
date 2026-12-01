@@ -106,7 +106,7 @@ The shell renders:
 
 Body classes: `hw-homepage-react`, `hw-homepage-react-shell`, `hw-hide-entry-title`, `content-style-unboxed`.
 
-Assets enqueue on `wp_enqueue_scripts` through `hw_homepage_prepare_react_island_assets()` (boot inline script + Vite island). Shell layout CSS: [`HearthWriteHomepageReactShell.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css). Live H3 Home (and every other hub) uses sitewide `--hw-layout-content` / `--h3-plank-w` (1344px at ≥1440 with 48px edge).
+Assets enqueue on `wp_enqueue_scripts` through `hw_homepage_prepare_react_island_assets()` (boot inline script + Vite island). Shell layout CSS: [`HearthWriteHomepageReactShell.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css). Live H3 Home (and every other hub) uses sitewide `--hw-layout-content` / `--h3-plank-w` (viewport − 2×48, max 2464; 1344 at 1440).
 
 The shortcode path (island inside Kadence content column) remains as a fallback when the shell is off; `frontend/src/index.css` keeps legacy `100vw` breakout rules scoped to `body.hw-homepage-react:not(.hw-homepage-react-shell)`.
 
