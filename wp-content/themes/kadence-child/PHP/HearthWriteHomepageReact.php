@@ -299,8 +299,12 @@ add_action('wp_head', static function () {
     }
     $url = rest_url('hw/v1/home');
     $nonce = wp_create_nonce('wp_rest');
-    echo '<link rel="preload" href="' . esc_url($url) . '" as="fetch" crossorigin="use-credentials">' . "\n";
-    $js = 'window.__hwHomePayloadPromise=fetch(' . wp_json_encode($url)
+    // Preload must carry the REST nonce. A credentials preload without it is answered as a
+    // guest; Chromium then reuses that body for the scripted fetch (headers are ignored on
+    // preload cache hit), so h3.logged_in / followed_updates stay wrong for signed-in readers.
+    $url_authed = add_query_arg('_wpnonce', $nonce, $url);
+    echo '<link rel="preload" href="' . esc_url($url_authed) . '" as="fetch" crossorigin="use-credentials">' . "\n";
+    $js = 'window.__hwHomePayloadPromise=fetch(' . wp_json_encode($url_authed)
         . ',{credentials:"include",headers:{Accept:"application/json","X-WP-Nonce":'
         . wp_json_encode($nonce) . '}}).then(function(r){if(!r.ok)throw new Error("home payload "+r.status);return r.json();});';
     echo '<script id="hw-home-payload-prefetch">' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

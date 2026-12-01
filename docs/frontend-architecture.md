@@ -112,7 +112,7 @@ The shortcode path (island inside Kadence content column) remains as a fallback 
 
 ## REST
 
-`GET /wp-json/hw/v1/home` — public, cookie-aware (continue-reading uses the current guest/user). Built by `hw_home_build_public_payload()` in [`HearthWriteHomepage.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php). **No** `card_html`. **No** ranking SQL.
+`GET /wp-json/hw/v1/home` — public, cookie-aware (continue-reading uses the current guest/user). Built by `hw_home_build_public_payload()` in [`HearthWriteHomepage.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php). **No** `card_html`. **No** ranking SQL. Home `wp_head` prefetches this URL with `credentials` **and** `_wpnonce` / `X-WP-Nonce` (preload href includes `_wpnonce` so Chromium cannot reuse a guest body for the signed-in fetch).
 
 JSON keys include `hero_slides`, `prompt`, `genres`, `continue`, `continue_items`, `latest`, `followed_updates`, `trending`, `popular`, `hidden_gems`, `most_boosted`, `new_this_week`, `quick_reads`, `rising_writers`, `reading_ritual`, `flags`, `cta`, and `h3` (hero ids, per-story rows, genre stacks, author sets, follow map, footer). H3 is the mounted homepage. See [`homepage-architecture.md`](homepage-architecture.md).
 

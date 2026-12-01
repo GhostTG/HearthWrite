@@ -1053,9 +1053,11 @@ function hw_home_enrich_update_cards($stories, $limit = 6) {
         $chapter = hw_home_get_latest_published_chapter_row($sid);
         $story['last_chapter'] = $chapter ? (string) ($chapter['display'] ?? $chapter['title'] ?? '') : '';
         $story['chapter_url'] = $chapter ? (string) ($chapter['url'] ?? '') : '';
-        $ts = hw_home_story_update_ts($sid);
-        $story['updated_label'] = function_exists('hw_home_format_relative_ago')
-            ? hw_home_format_relative_ago($ts)
+        // Relative time from the latest chapter's GMT post date only (never invent).
+        // Pre-1970 classics have negative Unix timestamps — still valid.
+        $ch_ts = $chapter ? (int) ($chapter['ts'] ?? 0) : 0;
+        $story['updated_label'] = ($chapter && $ch_ts !== 0 && function_exists('hw_home_format_relative_ago'))
+            ? hw_home_format_relative_ago($ch_ts, true)
             : '';
         $story = function_exists('hw_home_attach_pack_card_fields')
             ? hw_home_attach_pack_card_fields($story, $sid)
