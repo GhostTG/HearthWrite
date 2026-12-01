@@ -41,8 +41,8 @@ html[data-hw-palette="sepia"] .hw-e7-panel-scrim {
   /* Kit prompt-card surface — wall gradient + 10% ring (not solid card fills). */
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--h3-wall) 82%, #fff 6%),
-    color-mix(in srgb, var(--h3-wall) 92%, #000 8%)
+    color-mix(in srgb, var(--h3-wall) 82%, white 6%),
+    color-mix(in srgb, var(--h3-wall) 92%, black 8%)
   );
   color: var(--h3-text);
   box-shadow:
@@ -56,7 +56,7 @@ html[data-hw-palette="sepia"] .hw-e7-panel {
   --h3-accent: var(--hw-rp-ov-cta-2);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--h3-wall) 96%, #fff 4%),
+    color-mix(in srgb, var(--h3-wall) 96%, white 4%),
     color-mix(in srgb, var(--h3-wall) 92%, var(--h3-text) 4%)
   );
   box-shadow:
