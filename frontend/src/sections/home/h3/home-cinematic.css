@@ -296,7 +296,7 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   position: relative;
   min-width: 0;
 }
-/* Reserve room so spines never sit under the pager. */
+/* Bottom-right of the spine shelf, just above the plank — clear of spines. */
 .hw-h3 .hero.cin .hero-pager {
   position: absolute;
   right: 0;
@@ -307,6 +307,8 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   gap: 8px;
   margin: 0;
   transform: none;
+  width: var(--hw-hero-pager-w);
+  justify-content: flex-end;
 }
 .hw-h3 .hero.cin .hero-pager .pn,
 .hw-h3 .hero.cin .pn {
@@ -353,7 +355,9 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   min-height: 0;
   height: 100%;
   box-sizing: border-box;
-  padding-right: calc(var(--hw-hero-pager-w, 110px) + 10px);
+  width: calc(100% - var(--hw-hero-pager-w, 110px) - 10px);
+  max-width: calc(100% - var(--hw-hero-pager-w, 110px) - 10px);
+  overflow: hidden;
 }
 .hw-h3 .hero.cin .s7 {
   display: block;

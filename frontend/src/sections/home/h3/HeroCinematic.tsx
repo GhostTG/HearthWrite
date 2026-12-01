@@ -146,8 +146,10 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   useEffect(() => {
     const fit = () => {
       const w = window.innerWidth;
-      setSpineCap(w > 1180 && w < 1440 ? 7 : 9);
+      // Leave room for the bottom-right pager (~120px) beside the spine row.
+      setSpineCap(w > 1180 && w < 1440 ? 6 : w >= 1440 ? 7 : 9);
     };
+    fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
