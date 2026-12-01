@@ -423,6 +423,8 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .snav:disabled { opacity: .28; cursor: default; }
 .hw-h3 .snav svg { width: 16px; height: 16px; }
 .hw-h3 .snav--prev svg { transform: scaleX(-1); }
+/* Clip cards to the shelf/plank bounds while scrolling; plank stays sticky (below). */
+.hw-h3 .shelf { overflow: hidden; }
 .hw-h3 .rail,
 .hw-h3 .ssclip,
 .hw-h3 .aclip {

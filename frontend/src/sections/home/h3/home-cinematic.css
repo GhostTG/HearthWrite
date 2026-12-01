@@ -280,7 +280,7 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   outline-offset: 2px;
 }
 
-/* Up next */
+/* Spine rail (no Up next label) */
 .hw-h3 .hero.cin .s5 {
   position: absolute;
   left: calc(var(--h3-edge) + 912px);
@@ -294,29 +294,22 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   display: flex;
   flex-direction: column;
 }
-.hw-h3 .hero.cin .shd {
+/* Pager sits at the bottom of the hero section. */
+.hw-h3 .hero.cin .hero-pager {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 6;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 32px;
-  margin-bottom: 12px;
+  gap: 10px;
 }
-.hw-h3 .hero.cin .shd .cst {
-  font: 600 24px/1.05 var(--h3-disp);
-  color: var(--h3-text);
-  margin: 0;
-  letter-spacing: 0.003em;
-}
-.hw-h3 .hero.cin .pg {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+.hw-h3 .hero.cin .hero-pager .pn,
 .hw-h3 .hero.cin .pn {
   font: 700 11px/1 var(--h3-ui);
   letter-spacing: 0.08em;
   color: var(--h3-faint);
-  margin-right: 4px;
 }
 .hw-h3 .hero.cin .ib {
   width: 32px;

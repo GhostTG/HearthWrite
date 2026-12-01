@@ -33,8 +33,9 @@ html[data-hw-palette] {
   --h3-disp: var(--hw-rp-display);
   --h3-acc: var(--hw-rp-serif);
 }
-/* Hero plank width aliases the sitewide layout content token (Home optic). */
+/* Alias layout tokens onto H3 names. Concrete cinematic overrides live in tokens/h3-home.css. */
 html.hw-h3-home,
+html.hw-e7-explore,
 .hw-h3 {
   --h3-hero-cap: var(--hw-layout-cap, 1440px);
   --h3-edge: var(--hw-layout-edge, 72px);

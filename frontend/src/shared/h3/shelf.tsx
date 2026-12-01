@@ -433,7 +433,8 @@ export function ShelfRail({
       if (now > lastT) vel = (event.clientX - lastX) / (now - lastT);
       lastX = event.clientX;
       lastT = now;
-      rail.scrollLeft = startScroll - dx;
+      const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+      rail.scrollLeft = Math.max(0, Math.min(max, startScroll - dx));
     };
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
