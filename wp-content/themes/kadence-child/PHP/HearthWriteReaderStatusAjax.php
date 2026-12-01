@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_ajax_set_reader_status')) {
-    function hw_ajax_set_reader_status() {
+    function hw_ajax_set_reader_status(): void {
         check_ajax_referer('hw_story_nonce', 'nonce');
 
         $story_id = hw_get_story_id_from_request();

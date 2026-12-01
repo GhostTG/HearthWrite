@@ -11,6 +11,13 @@ html.hw-e7-explore .hw-h3,
   --h3-plank-w: calc(min(100vw, var(--h3-hero-cap)) - 2 * var(--h3-edge));
   --hw-layout-edge: 48px;
   --hw-layout-content: var(--h3-plank-w);
+  /* Prompt-card fills (Home .prompt / Explore panel / Collections WTR). */
+  --h3-prompt-fill: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--h3-wall) 82%, white 6%),
+    color-mix(in srgb, var(--h3-wall) 92%, black 8%)
+  );
+  --h3-prompt-paper: linear-gradient(180deg, #fffaf0, #f3ead8);
 }
 
 html.hw-h3-home[data-hw-palette="dark"],

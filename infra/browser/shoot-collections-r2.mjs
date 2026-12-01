@@ -146,7 +146,7 @@ async function labelPage(page, text) {
       el.setAttribute(
         "style",
         "position:fixed;left:12px;bottom:12px;z-index:99999;padding:8px 12px;border-radius:8px;" +
-          "font:700 13px/1.2 system-ui,sans-serif;background:#1a120c;color:#f5ebe0;" +
+          "font:700 13px/1.2 system-ui,sans-serif;background:rgb(26,18,12);color:rgb(245,235,224);" +
           "box-shadow:0 0 0 1px rgba(255,244,232,.35);pointer-events:none;",
       );
       document.body.appendChild(el);
