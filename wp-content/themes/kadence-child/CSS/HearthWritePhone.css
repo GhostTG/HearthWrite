@@ -1460,13 +1460,6 @@
     gap: 1rem;
   }
 
-  .hw-arena-hourglass,
-  .hw-arena-hourglass__svg {
-    width: min(70vw, 16rem);
-    height: auto;
-    margin-inline: auto;
-  }
-
   .hw-arena__title {
     font-size: clamp(1.9rem, 8vw, 2.5rem);
   }

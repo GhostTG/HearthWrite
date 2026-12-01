@@ -87,7 +87,7 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 /* Under-cover captions: title + CapStats only (no author byline). */
 .hw-h3 .cap .r{font:700 10.5px/1 var(--h3-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--h3-faint);margin-top:6px}
 
-/* CapStats (Rating / Views / Chapters) — Home + Explore share one row. */
+/* CapStats (Votes? / Rating? / Views / Chapters) — Home + Explore share one row. */
 .hw-h3 .cap-stats,
 .hw-h3 .caps .cap-stats,
 .hw-e7-cap .cap-stats{

@@ -12,6 +12,7 @@ export type HwPackIconName =
   | "genre-sci-fi"
   | "genre-thriller"
   | "stat-rating"
+  | "stat-votes"
   | "stat-readers"
   | "stat-chapters"
   | "stat-comments"

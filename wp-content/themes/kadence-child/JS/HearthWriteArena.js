@@ -197,7 +197,15 @@
     if (typeof used === 'undefined' || typeof budget === 'undefined' || budget <= 0) return;
     var el = root.querySelector('[data-hw-arena-vote-budget]');
     if (el) {
-      el.textContent = 'Votes used: ' + used + ' / ' + budget;
+      el.textContent = used + ' / ' + budget;
+    }
+    var pips = root.querySelector('[data-hw-arena-vote-pips]');
+    if (pips) {
+      var nodes = pips.querySelectorAll('i');
+      for (var i = 0; i < nodes.length; i++) {
+        if (i < used) nodes[i].classList.add('on');
+        else nodes[i].classList.remove('on');
+      }
     }
     var layout = root.querySelector('[data-hw-arena-votes-budget]');
     if (layout) {
@@ -206,7 +214,7 @@
   }
 
   function lbLimit(card) {
-    return card && card.classList.contains('hw-arena-lb-page') ? 25 : 5;
+    return card && card.classList.contains('hw-arena-lb-page') ? 25 : 8;
   }
 
   function renderWeekLeaderboard(rows) {
@@ -214,39 +222,47 @@
     if (!card) return;
     var pane = card.querySelector('[data-hw-arena-lb-pane="week"]');
     var body = pane && pane.querySelector('[data-hw-arena-lb-body]');
-    if (!body) return;
+    if (!body) {
+      if (!pane) return;
+      body = document.createElement('div');
+      body.className = 'wp2-list';
+      body.setAttribute('data-hw-arena-lb-body', '');
+      pane.innerHTML = '';
+      pane.appendChild(body);
+    }
     if (!rows || !rows.length) {
-      body.innerHTML =
-        '<div class="hw-arena-empty-state hw-arena-empty-state--compact"><p>The leaderboard fills in as votes arrive this week.</p></div>';
+      body.innerHTML = '<p class="meta">Votes will fill this board.</p>';
       return;
     }
-    var html = '<ol class="hw-arena-lb">';
+    var html = '';
     rows.slice(0, lbLimit(card)).forEach(function (row) {
       var sid = row.submission_id || 0;
       var title = row.title || 'Untitled';
       var name = row.display_name || '';
       var votes = row.vote_count || 0;
-      var rank = row.rank || '';
+      var rank = parseInt(row.rank || 0, 10) || 0;
+      var rk = 'wp2-rk sm' + (rank > 0 && rank <= 3 ? ' top' : '');
       html +=
-        '<li>' +
-        '<span class="hw-arena-lb__rank">#' +
+        '<div class="rw">' +
+        '<span class="' +
+        rk +
+        '">' +
         String(rank) +
         '</span>' +
-        '<a class="hw-arena-lb__title" href="' +
+        '<div><a class="nm" href="' +
         entryUrl(sid) +
         '">' +
         escapeHtml(title) +
-        '</a>' +
-        '<span class="hw-arena-lb__by">' +
+        '</a><div class="rd">' +
         escapeHtml(name) +
-        '</span>' +
-        '<span class="hw-arena-lb__votes">' +
+        '</div></div>' +
+        '<span class="wp2-lv">' +
         String(votes) +
-        '</span>' +
-        '</li>';
+        '<small>votes</small></span>' +
+        '</div>';
     });
-    html += '</ol>';
     body.innerHTML = html;
+    body.classList.add('wp2-list');
   }
 
   function renderAlltimeLeaderboard(rows) {
@@ -371,14 +387,31 @@
           }
           var active = !!(json.data && json.data.active);
           btn.classList.toggle('is-active', active);
-          btn.textContent = active ? 'Voted' : 'Vote';
-          var card = btn.closest('.hw-arena-card, .hw-arena-entry');
+          btn.classList.toggle('pri', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          var label = active ? 'Voted' : 'Vote';
+          var svg = btn.querySelector('svg');
+          btn.textContent = '';
+          if (svg) btn.appendChild(svg);
+          btn.appendChild(document.createTextNode(label));
+          var card = btn.closest('.wp2-row, .hw-arena-card, .hw-arena-entry');
           var meta =
             (card && card.querySelector('[data-hw-arena-vote-count]')) ||
             (card && card.querySelector('.hw-arena-card__meta, .hw-arena-entry__meta'));
           if (meta && json.data && typeof json.data.vote_count !== 'undefined') {
             var c = json.data.vote_count;
-            if (meta.classList.contains('hw-arena-entry__meta')) {
+            if (meta.classList.contains('cap-stat__val') || meta.hasAttribute('data-hw-arena-vote-count')) {
+              meta.textContent = String(c);
+              var unit = meta.parentElement;
+              if (unit && unit.classList.contains('cap-stat')) {
+                var nodes = unit.childNodes;
+                for (var ni = 0; ni < nodes.length; ni++) {
+                  if (nodes[ni].nodeType === 3) {
+                    nodes[ni].textContent = ' ' + (c === 1 ? 'vote' : 'votes');
+                  }
+                }
+              }
+            } else if (meta.classList.contains('hw-arena-entry__meta')) {
               var wordsMatch = meta.textContent.match(/·\s*.+$/);
               meta.textContent =
                 c +
@@ -503,6 +536,7 @@
     root.querySelectorAll('.hw-arena__tab').forEach(function (tab) {
       var on = (tab.getAttribute('data-hw-arena-view') || '') === tabView;
       tab.classList.toggle('is-active', on);
+      tab.classList.toggle('on', on);
       if (on) {
         tab.setAttribute('aria-current', 'page');
       } else {
@@ -602,7 +636,7 @@
             setTimeout(restore, 0);
           }
         } else if (opts.scrollTop !== false) {
-          var hero = root.querySelector('.hw-arena__hero');
+          var hero = root.querySelector('.wp2-head, .hw-arena__hero');
           if (hero && typeof hero.scrollIntoView === 'function') {
             hero.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
