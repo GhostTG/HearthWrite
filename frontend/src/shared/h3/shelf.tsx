@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- shared H3 shelf primitives for Home + Collections */
-import { createContext, useContext, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { RoomFollowButton } from "../../sections/home/RoomFollowButton";
 import { overlayBlurb } from "../../sections/home/roomFormat";
 import { decode, isRealCover } from "../../sections/home/h3/h3data";
@@ -15,6 +15,7 @@ import {
 } from "../hw-icons/packNames";
 import { Arrow } from "./icons";
 import { fitShelfGap } from "./shelfFit";
+import { WantToReadPin } from "./wantToReadKit";
 import type { CardDTO } from "../../types/card";
 import type { WpHomeBootstrap } from "../../islands/home/bootstrap";
 
@@ -67,8 +68,7 @@ export function Lnk({ href, label = "See all" }: { href: string; label?: string 
 
 type Coverable = { title: string; cover?: string; author?: string; cloth?: [string, string] };
 
-function CoverFace({ s, w }: { s: Coverable; w: number }) {
-  if (isRealCover(s.cover)) return <img src={s.cover} alt="" loading="lazy" decoding="async" />;
+function ClothFace({ s, w }: { s: Coverable; w: number }) {
   const [bg, fg] = s.cloth || [...H3_CLOTH_FALLBACK];
   return (
     <div
@@ -82,6 +82,20 @@ function CoverFace({ s, w }: { s: Coverable; w: number }) {
       <b>{decode(s.title)}</b>
       {s.author ? <em>{decode(s.author)}</em> : null}
     </div>
+  );
+}
+
+function CoverFace({ s, w }: { s: Coverable; w: number }) {
+  const [broken, setBroken] = useState(false);
+  if (!isRealCover(s.cover) || broken) return <ClothFace s={s} w={w} />;
+  return (
+    <img
+      src={s.cover}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onError={() => setBroken(true)}
+    />
   );
 }
 
@@ -125,6 +139,7 @@ export function Book({
   img = false,
   h,
   rank,
+  wtrPin = false,
 }: {
   card: CardDTO & { cloth?: [string, string] };
   w: number;
@@ -136,6 +151,11 @@ export function Book({
   h?: number;
   /** Trending rank tab (1-based). Omit on fallback / unranked rails. */
   rank?: number;
+  /**
+   * Mount shared-kit Want to Read +/check (top-right). Requires WantToReadKitProvider.
+   * Follow stays the overlay `.fo` bookmark — never stacked here.
+   */
+  wtrPin?: boolean;
 }) {
   const { openPreview, boot } = useShelfCtx();
   const title = decode(card.title);
@@ -190,6 +210,7 @@ export function Book({
         <CoverFace s={card} w={w} />
       </a>
       {rank && rank > 0 ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
+      {wtrPin ? <WantToReadPin card={card} /> : null}
       {overlay ? (
         <div className="ov">
           <div className="ovi">

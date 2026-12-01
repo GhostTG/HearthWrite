@@ -12,5 +12,6 @@ export {
 } from "./shelf";
 export * from "./icons";
 export * from "./footer";
-/* CapStats / HwPackIcon: import from ./shelf or shared/hw-icons (barrel re-export bumps unused-export baseline). */
+/* CapStats / HwPackIcon / WantToRead*: import from ./shelf, ./wantToReadKit, or shared/hw-icons
+   (barrel re-export bumps unused-export baseline). */
 /* spine / follow-pill / reader-theme: import from their modules. */

@@ -71,9 +71,19 @@ export type CollectionsH3Payload = {
   genres_url?: string;
 };
 
+/** Per-reader Want to Read shelf (uncached; null when logged out). */
+export type CollectionsWantToRead = {
+  count: number;
+  items: CardDTO[];
+  /** Full membership ids for cover +/check state (may exceed items length). */
+  ids?: number[];
+  view_all_url: string;
+};
+
 export type CollectionsPayload = {
   h3?: CollectionsH3Payload;
-  want_to_read?: CardDTO[];
+  /** H3 path: structured shelf. Legacy carousel used CardDTO[]. */
+  want_to_read?: CollectionsWantToRead | CardDTO[] | null;
   /** Default board (weekly) for backward-compatible consumers. */
   best_story?: CardDTO | null;
   popular?: RankedCardDTO[];

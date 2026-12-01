@@ -90,7 +90,8 @@ Default hub (Room flag off): **H3 9c** in `frontend/src/sections/collections/h3/
 | Id | JSON key | Component |
 |----|----------|-----------|
 | `collections.h3.trending` | `h3.trending` | `CollectionsTrending` — equal halves; #1 lead (`overlay={false}`, larger ember numeral) + ranks 2–8 |
-| `collections.h3.rails` | `h3.sections[]` type `rail` | `RailSection` — H3 shelf band per stat category |
+| `collections.h3.rails` | `h3.sections[]` type `rail` | `RailSection` — H3 shelf band + shared `Book wtrPin` (+/check) |
+| `collections.want_to_read` | `want_to_read` | `WantToReadShelf` — × remove; pins on rails/Trending via kit |
 | `collections.h3.leaders` | `h3.sections[]` type `leaders` | `LeadersRow` — up to four desktop columns; plank syncs to Critically Acclaimed visible kit edges |
 | `collections.h3.genre` | `h3.genre_spotlight` | `GenreSpotlightH3` — serif tabs; feature `overlay={false}`; kit-sized genre rail |
 | `collections.room` | legacy payload slices | `CollectionsRoom` — only when `hw_room_ui_enabled()` |
@@ -99,12 +100,12 @@ Legacy Want to Read / period board components are removed from the default mount
 
 ## Section ids (explore)
 
-Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/explore/shelf/ExploreShelf.tsx` (`data-hw-explore="react"`). It is a search and filter tool: a cover wall, not a discovery essay. Shelf paint (covers, plank, bookmark Follow, primary buttons) comes from `frontend/src/shared/h3/` and `CSS/tokens/` — the e7 token fork is gone (#180). Layout-only rules live in `explore-shelf.css`; `.hw-e7-w` uses `--hw-layout-content` (same column as Home `.W`). Palette boot: `html.hw-e7-explore` via `hw_reader_palette_boot`. Page canvas is one continuous `--h3-bg` surface (`.hw-explore-app` stage pad zeroed; legacy `.hw-e7-glow` / `.hw-e7-grain` hard-hidden). Nav/chip ink follows `--h3-text` / `--h3-muted` — do not remap `--hw-fe-bg`. Playwright: `infra/browser/tests/nav-brand-theme-dots.spec.js` (PNG pixel continuous-canvas + desktop tabbar hide).
+Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/explore/shelf/ExploreShelf.tsx` (`data-hw-explore="react"`). It is a search and filter tool: a cover wall, not a discovery essay. Shelf paint (covers, plank, bookmark Follow, primary buttons) comes from `frontend/src/shared/h3/` and `CSS/tokens/` — the e7 token fork is gone (#180). Layout-only rules live in `explore-shelf.css`; `.hw-e7-w` uses `--h3-plank-w` (1440 cap, **48px** edge → **1344px** content, same as cinematic Home). At ≥1181px the grid locks to **8 columns** with a 24px gap (covers ≈147px); narrower widths use `exploreFitRow()`. Lane-ordered results show the shared Home rank tab (`.rk` / `.rk.top` on the cover; no caption rank; uncapped). Every caption mounts shared `CapStats` (Rating only when real data &gt; 0, then Views + Chapters). D1/S1 page surfaces and rank tokens come from `frontend/src/tokens/h3-home.css` (also scoped to `html.hw-e7-explore`). Palette boot: `html.hw-e7-explore` via `hw_reader_palette_boot`. Page canvas is one continuous `--h3-bg` surface (`.hw-explore-app` stage pad zeroed; legacy `.hw-e7-glow` / `.hw-e7-grain` hard-hidden). Nav/chip ink follows `--h3-text` / `--h3-muted` — do not remap `--hw-fe-bg`. Playwright: `infra/browser/tests/nav-brand-theme-dots.spec.js` (PNG pixel continuous-canvas + desktop tabbar hide).
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — search field, lane chips (extra lanes in a More list), sort direction, per-page, pager, cover wall |
-| `explore.filters` | `hw/v1/explore/filters` | `ExploreFiltersModal` — dialog opened from Filters. Rows are an accordion (one summary line per group; the open row shows the controls). Apply, reset, live match count |
+| `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — 76px A-style search with `activeChips` tokens (+N more; draft while panel open; skips default any/all/none), Filters badge (same skip), Enter-only search, full URL sync, lane chips, sort/per-page/pager, 8-col cover wall + CapStats + rank tabs |
+| `explore.filters` | `hw/v1/explore/filters` + `stories?count_only=1` | `ExploreFilterPanel` — full-width 4-col panel under the search field (tablet 2-col / phone sheet are proposals). Draft until Apply; Esc discards; bottom strip with `count_only` total + ≤12 cover previews. `ExploreFiltersModal` kept for Room/legacy |
 | `explore.room` | same queries | `ExploreRoom` — only when `hw_room_ui_enabled()` and the viewport is wider than a phone |
 
 Cover hover stays inside the cover (excerpt, View more, Follow via `hw_toggle_interaction` `type=follow`). A story with no cover paints the title on a cloth face. Phone (≤720) uses the same shelf component with the phone layout (`forcePhone`), not the older cover-left stream.
