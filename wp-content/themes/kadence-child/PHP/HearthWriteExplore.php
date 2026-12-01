@@ -64,7 +64,12 @@ function hw_explore_sort_map() {
         'highest_rated' => ['orderby' => 'meta_value_num', 'meta_key' => 'rating_weighted', 'order' => 'DESC'],
         'most_followed' => ['orderby' => 'meta_value_num', 'meta_key' => 'follow_count', 'order' => 'DESC'],
         'recently_updated' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_last_updated_ts', 'order' => 'DESC'],
-        'new' => ['orderby' => 'date', 'order' => 'DESC'],
+        'new' => [
+            'orderby' => 'meta_value_num',
+            'meta_key' => 'hw_new_noteworthy_score',
+            'order' => 'DESC',
+            'max_age_days' => 0, // resolved via hw_new_noteworthy_shelf_max_age_days()
+        ],
         'published' => ['orderby' => 'date', 'order' => 'DESC'],
         'oldest' => ['orderby' => 'date', 'order' => 'ASC'],
         'title' => ['orderby' => 'title', 'order' => 'ASC'],
@@ -377,6 +382,22 @@ function hw_explore_apply_sort_to_args(array &$args, $sort_by, $sort_dir, $lane 
     $primary_is_meta = !empty($sort_config['meta_key'])
         && !empty($sort_config['orderby'])
         && $sort_config['orderby'] === 'meta_value_num';
+
+    // New & Noteworthy: same publish-age gate Collections uses for its primary shelf.
+    if ($sort_by === 'new' || $lane === 'new') {
+        $max_age = function_exists('hw_new_noteworthy_shelf_max_age_days')
+            ? (int) hw_new_noteworthy_shelf_max_age_days()
+            : 120;
+        if ($max_age > 0) {
+            $args['date_query'] = [
+                [
+                    'after' => gmdate('Y-m-d H:i:s', time() - ($max_age * DAY_IN_SECONDS)),
+                    'inclusive' => true,
+                    'column' => 'post_date',
+                ],
+            ];
+        }
+    }
 
     /* Score sorts (Trending, Readers, ...) must not drop stories that have no score yet.
        Ordering a WP_Query by meta_key / an EXISTS clause turns into an INNER JOIN and

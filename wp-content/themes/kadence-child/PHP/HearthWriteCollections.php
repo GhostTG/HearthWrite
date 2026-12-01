@@ -385,8 +385,8 @@ function hw_collection_archive_config_map() {
         'rising-stories' => [
             'snapshot_key' => 'consistently_updated_ids',
             'title' => __('Consistency', 'default'),
-            'description' => __('Stories with reliable update cadence and publishing rhythm.', 'default'),
-            'explanation' => __('Public score family: Consistency (hw_consistency_score).', 'default'),
+            'description' => __('Stories with recent updates and ongoing reader activity relative to audience size.', 'default'),
+            'explanation' => __('Public score family: Consistency (hw_consistency_score) — last-update recency + recent opens/completions, not publish cadence.', 'default'),
         ],
         'hidden-gems' => [
             'snapshot_key' => 'hidden_gem_ids',
@@ -419,14 +419,14 @@ function hw_collection_archive_config_map() {
         'consistently-updated' => [
             'snapshot_key' => 'consistently_updated_ids',
             'title' => __('Consistently Updated', 'default'),
-            'description' => __('Reliable cadence and fresh chapter updates.', 'default'),
-            'explanation' => __('Great picks when you want stories that keep updating.', 'default'),
+            'description' => __('Recently updated stories that also see opens and finishes relative to their audience.', 'default'),
+            'explanation' => __('Ordered by hw_consistency_score (update recency half-life + recent activity / audience), not publish schedule.', 'default'),
         ],
         'new-noteworthy' => [
             'snapshot_key' => 'new_noteworthy_ids',
             'title' => __('New & Noteworthy', 'default'),
-            'description' => __('Fresh entries earning early momentum.', 'default'),
-            'explanation' => __('New releases that are already catching reader attention.', 'default'),
+            'description' => __('Newer stories with early readers and Momentum (publish-age fade).', 'default'),
+            'explanation' => __('Ordered by hw_new_noteworthy_score; Collections primary shelf skips titles older than the shared max-age gate.', 'default'),
         ],
         'trending' => [
             'snapshot_key' => 'trending_ids',

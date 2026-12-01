@@ -36,7 +36,7 @@ Companion to `HEARTHWRITE-DESIGN-ARCHITECTURE.md` (the build brief). Written 202
 | **Shop / cosmetics** | `/cosmetics/` (PHP `HearthWriteCosmeticsRender.php`) | The Curio Cabinet | 3 | M | Mantel preview component; Wisps balance read API (`HearthWriteWisps.php`) |
 | **Settings / Account** | `/settings/` (PHP `HearthWriteSettings.php`) | The Study Drawers | 4 | M | Light system provider |
 | **Login / Register / onboarding** | `/login/`, `/register/` (PHP `HearthWriteAuth.php`) | The Threshold | 1 | M | Door scene part; Inputs room skin |
-| **Support / Guidebook** | `/guidebook/`, `/help/`, `/suggestions/`, launch pages (migrate-from-royal-road, originality, how-rankings-work) | The Reference Room | 3 | M | Paper sheet; Contents |
+| **Support / Guidebook** | `/guidebook/`, `/help/`, `/suggestions/`, launch page (`originality`); retired migrate/rankings slugs 301 → Guidebook | The Reference Room | 3 | M | Paper sheet; Contents |
 | **Error / empty / 404 pages** | 404 template, empty states across islands, offline/“could not load” states | The Dim Room | 1 | S | Phase 0 |
 | **Footer / global nav** | PHP `HearthWriteGlobalNav.php` + CSS/JS; footer in Kadence `get_footer()` | Frosted chrome + The Mantel | 1 | M | Phase 0 tokens |
 
@@ -257,7 +257,7 @@ Companion to `HEARTHWRITE-DESIGN-ARCHITECTURE.md` (the build brief). Written 202
   - [ ] Autofill styling legible in all modes.
 
 #### Support / Guidebook
-- **Route / files:** `/guidebook/`, `/help/`, `/suggestions/`, launch pages (migrate-from-royal-road, originality, how-rankings-work)
+- **Route / files:** `/guidebook/`, `/help/`, `/suggestions/`, launch page (`originality`); migrate/rankings → Guidebook 301s
 - **Room / metaphor:** **The Reference Room** — card catalogue drawers and a reading lamp.
 - **Layout concept:** Guidebook: topics as catalogue drawers (grid of labeled drawer fronts), article as paper page with ribbon TOC. Suggestions: pinned notes with vote ticks. Launch pages: single paper sheet with ornament.
 - **Shared components:** Drawer panel, PaperNote, Ribbon, Contents, Buttons

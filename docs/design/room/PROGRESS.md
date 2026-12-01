@@ -114,7 +114,7 @@ Still tracked, and not reopening this gate: server `drift --ci` warns because li
 
 **Differences, XAMPP vs live (2026-10-12).** PHP is 8.2.12 on XAMPP and 8.3.6 CLI on live. Imagick is absent in both places. Live also has `gd` and `intl`. XAMPP drift is PASS. Live drift is a warning only because `docs/ajax-endpoints.md` on the server is older than #129.
 
-**Still open for P0-03.** The OPcache reset procedure. Launch pages `/creators/`, `/migrate-from-royal-road/`, `/originality/` and `/how-rankings-work/` were not checked. XAMPP `wp-config.php` flags (`KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP`, `SCRIPT_DEBUG`, `WP_DEBUG`) were not in the P0-16 report. HTTP reachability (R-30) is PASS: the five paths above return 403. No active snippet overlaps a Room file, so nothing is filed against P1B-02 or P1B-09.
+**Still open for P0-03.** The OPcache reset procedure. Launch page `/originality/` and Guidebook topics for import/discovery (retired migrate/rankings 301s) were not checked in that pass. XAMPP `wp-config.php` flags (`KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP`, `SCRIPT_DEBUG`, `WP_DEBUG`) were not in the P0-16 report. HTTP reachability (R-30) is PASS: the five paths above return 403. No active snippet overlaps a Room file, so nothing is filed against P1B-02 or P1B-09.
 
 ### Legacy probe findings (not a Phase 0 gate)
 

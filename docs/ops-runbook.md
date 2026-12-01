@@ -258,7 +258,7 @@ C:\xampp\php\php.exe infra\bin\hw-staging-checklist.php
 
 ## Uptime / 5xx probe
 
-Critical smoke paths (see `infra/config/urls.local.json.example`): home, explore, collections, communities, guidebook, suggestions, studio, premium, migrate-from-royal-road, originality. Legacy `/rankings/` redirects to Collections.
+Critical smoke paths (see `infra/config/urls.local.json.example`): home, explore, collections, communities, guidebook, suggestions, studio, premium, originality, Guidebook import + discovery topics. Legacy `/rankings/` redirects to Collections. Legacy `/how-rankings-work/` → `/guidebook/topic/how-discovery-decides/`; `/migrate-from-royal-road/` → `/guidebook/topic/importing-a-story/`.
 
 ```bash
 C:\xampp\php\php.exe infra\bin\hw-uptime-check.php

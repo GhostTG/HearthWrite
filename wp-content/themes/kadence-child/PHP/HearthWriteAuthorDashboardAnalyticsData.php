@@ -1029,7 +1029,7 @@ if (!function_exists('hw_ad_analytics_rankings_snapshot')) {
                 'id' => 'consistency',
                 'name' => __('Consistency', 'default'),
                 'value' => round((float) get_post_meta($story_id, 'hw_consistency_score', true), 1),
-                'blurb' => __('Reliable update cadence and publishing rhythm.', 'default'),
+                'blurb' => __('Last-update recency plus recent opens/completions relative to audience size.', 'default'),
                 'on_shelf' => false,
             ];
         }

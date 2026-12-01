@@ -38,7 +38,7 @@ if (!function_exists('hw_rankings_category_defs')) {
                 'meta' => 'hw_consistency_score',
                 'meta_all_time' => 'hw_consistency_score',
                 'snapshot_keys' => ['consistently_updated_ids'],
-                'blurb' => __('Reliable update cadence and publishing rhythm.', 'default'),
+                'blurb' => __('How recently the story was updated, plus recent opens and finishes relative to audience size — not publish cadence.', 'default'),
             ],
             [
                 'id' => 'hidden_gem',
@@ -65,6 +65,16 @@ if (!function_exists('hw_rankings_category_defs')) {
                 'blurb' => __('Ratings strength and recommendations.', 'default'),
             ],
         ];
+    }
+}
+
+if (!function_exists('hw_new_noteworthy_shelf_max_age_days')) {
+    /**
+     * Max publish age (days) for New & Noteworthy shelves / Explore lane.
+     * Matches the Collections primary snapshot gate in hw_collections_build_snapshot_v1().
+     */
+    function hw_new_noteworthy_shelf_max_age_days() {
+        return (int) apply_filters('hw_new_noteworthy_shelf_max_age_days', 120);
     }
 }
 

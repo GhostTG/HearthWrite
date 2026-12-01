@@ -22,11 +22,11 @@ Related: [discovery-ranking.md](discovery-ranking.md), [tracking-system.md](trac
 | bingeable | Bingeable | `hw_bingeability_score` | Tracking |
 | acclaim | Critically Acclaimed | `hw_critical_score` | Tracking |
 
-**Consistency** (`hw_consistency_score`) = publishing cadence — surfaced on rankings, collections, and Explore (public replacement for Rising). Exposed via `hw_stats_public_summary()` → `rising_alias` and Studio Analytics placement tiles.
+**Consistency / Consistently Updated** (`hw_consistency_score`) = last-update recency (~55-day half-life, 55%) plus recent opens/completions relative to audience size (45%) — **not** publish cadence. Surfaced on Collections / Explore / rankings category defs (public replacement for Rising). Exposed via `hw_stats_public_summary()` → `rising_alias` and Studio Analytics placement tiles.
 
-**Rising** (`hw_rising_score`) remains computed internally (Momentum × newness) for benchmarks but is **not** shown on public discovery surfaces.
+**Rising** (`hw_rising_score`) remains computed internally as **Momentum × 150-day publish-age fade** for benchmarks but is **not** shown on public discovery surfaces.
 
-**Fandom / Strongest Fans** (`hw_fandom_score`) may still be written as an **internal** signal. It is **not** a public L2 shelf, Explore sort, or rankings board category. Legacy Strongest Fans URLs redirect to Trending.
+**Fandom / Strongest Fans** (`hw_fandom_score`) is still written and snapshotted (`strongest_fandom_ids`). Archive slug `/collections/strongest-fans/` and React hub shelf exist, but may lack `snapshot_key` wiring — verify before treating as a live rail. Not an Explore lane key. Reader criteria: Guidebook `strongest-fans` / `how-discovery-decides`.
 
 **Chapter locals:** likes, comments — not discovery ranks. Chapter emoji reactions are retired.
 
@@ -62,7 +62,7 @@ Dedication: `hw_chapter_discussion_reader_fan_profile`, `hw_reader_dedication_ti
 | Critically Acclaimed | Critically Acclaimed |
 | New & Noteworthy | `hw_new_noteworthy_score` |
 | Consistently Updated | Consistency |
-| *(legacy Strongest Fans)* | → redirect Trending |
+| Strongest Fans | `hw_fandom_score` (verify archive/hub wiring) |
 
 ## Public ranked shelves (Collections)
 
