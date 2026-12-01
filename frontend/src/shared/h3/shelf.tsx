@@ -1,10 +1,10 @@
 /* eslint-disable react-refresh/only-export-components -- shared H3 shelf primitives for Home + Collections */
 import { createContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { overlayBlurb } from "../../sections/home/roomFormat";
 import { decode, isRealCover } from "../../sections/home/h3/h3data";
 import { H3_CLOTH_FALLBACK, H3_CLOTH_BLEND } from "../../tokens/readerThemeSwatches";
 import { HwPackIcon } from "../hw-icons/HwPackIcon";
 import { type HwPackIconName } from "../hw-icons/packNames";
+import { openStoryPreview, useStoryModal } from "../story-modal";
 import { Arrow } from "./icons";
 import { fitShelfGap } from "./shelfFit";
 import { WantToReadPin } from "./wantToReadKit";
@@ -13,7 +13,7 @@ import type { WpHomeBootstrap } from "../../islands/home/bootstrap";
 
 export type H3ShelfBoot = Pick<WpHomeBootstrap, "ajaxUrl" | "nonce" | "restUrl" | "restNonce">;
 
-/** Boot reserved for shelf Follow pills elsewhere — card click navigates (no modal). */
+/** Boot reserved for shelf Follow pills elsewhere — small-card click opens M1c when provider is mounted. */
 type ShelfCtx = {
   boot: H3ShelfBoot;
 };
@@ -125,7 +125,7 @@ export function Book({
   w,
   cls = "",
   lead = false,
-  overlay = true,
+  overlay = false,
   img = false,
   h,
   rank,
@@ -136,8 +136,8 @@ export function Book({
   cls?: string;
   lead?: boolean;
   /**
-   * When false, skip the hover scrim/blurb (Collections #1 list thumbs, etc.).
-   * Large covers (≥~200px) show ink scrim + blurb; smaller covers lift + WTR only.
+   * Deprecated: Hearth scrim hover-reveal was removed; M1c opens on click.
+   * Kept for call-site compatibility (ignored).
    */
   overlay?: boolean;
   img?: boolean;
@@ -146,29 +146,29 @@ export function Book({
   rank?: number;
   /**
    * Mount shared-kit Want to Read +/check (top-right). Requires WantToReadKitProvider.
-   * Unsaved + appears on hover; saved check stays visible. No Follow in the hover.
+   * Unsaved + appears on hover; saved check stays visible.
    */
   wtrPin?: boolean;
 }) {
+  void overlay;
   const title = decode(card.title);
-  const blurb = overlay ? overlayBlurb(card.excerpt) : "";
   const showWtr = Boolean(wtrPin);
-  /* Scrim/blurb only on large covers (≥~200px); smaller covers lift + WTR only. */
-  const showScrim = Boolean(overlay && blurb && w >= 200);
+  const modal = useStoryModal();
   const inner = (
     <>
-      <a className="cvl" href={card.url || "#"} aria-label={title}>
+      <a
+        className="cvl"
+        href={card.url || "#"}
+        aria-label={title}
+        onClick={(e) => {
+          if (!openStoryPreview(modal, card, e.currentTarget)) return;
+          e.preventDefault();
+        }}
+      >
         <CoverFace s={card} w={w} />
       </a>
       {rank && rank > 0 ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
       {showWtr ? <WantToReadPin card={card} /> : null}
-      {showScrim ? (
-        <div className="ov" aria-hidden="true">
-          <div className="ovi">
-            <p>{blurb}</p>
-          </div>
-        </div>
-      ) : null}
     </>
   );
   if (img) {
@@ -209,11 +209,19 @@ export function Cap({
   children?: ReactNode;
 }) {
   const title = titlePlain ?? decode(card.title);
+  const modal = useStoryModal();
   return (
     <div className={className}>
       <div className="t" title={title}>
         {link && card.url ? (
-          <a href={card.url} title={title}>
+          <a
+            href={card.url}
+            title={title}
+            onClick={(e) => {
+              if (!openStoryPreview(modal, card, e.currentTarget)) return;
+              e.preventDefault();
+            }}
+          >
             {title}
           </a>
         ) : (
