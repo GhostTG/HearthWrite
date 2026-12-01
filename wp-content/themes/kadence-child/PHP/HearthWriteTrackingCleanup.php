@@ -45,7 +45,7 @@ if (!function_exists('hw_tracking_reader_is_story_owner')) {
      * @param int    $story_id
      * @param string $reader_key
      */
-    function hw_tracking_reader_is_story_owner($story_id, $reader_key) {
+    function hw_tracking_reader_is_story_owner($story_id, $reader_key): bool {
         $reader_key = sanitize_text_field((string) $reader_key);
         if ($reader_key === '') {
             return false;
@@ -63,7 +63,7 @@ if (!function_exists('hw_tracking_count_unique_mark_keys')) {
      * @param string               $mark_type
      * @param list<string>         $exclude_keys
      */
-    function hw_tracking_count_unique_mark_keys($column, $id, $mark_type, array $exclude_keys = []) {
+    function hw_tracking_count_unique_mark_keys($column, $id, $mark_type, array $exclude_keys = []): int {
         global $wpdb;
         $id = absint($id);
         $mark_type = sanitize_key((string) $mark_type);
@@ -179,7 +179,7 @@ if (!function_exists('hw_tracking_count_owner_marks')) {
      * @param string       $mark_type
      * @param list<string> $owners
      */
-    function hw_tracking_count_owner_marks($column, $id, $mark_type, array $owners) {
+    function hw_tracking_count_owner_marks($column, $id, $mark_type, array $owners): int {
         global $wpdb;
         $id = absint($id);
         $mark_type = sanitize_key((string) $mark_type);
@@ -222,7 +222,7 @@ if (!function_exists('hw_tracking_delete_owner_marks')) {
      * @param string       $mark_type
      * @param list<string> $owners
      */
-    function hw_tracking_delete_owner_marks($column, $id, $mark_type, array $owners) {
+    function hw_tracking_delete_owner_marks($column, $id, $mark_type, array $owners): int {
         global $wpdb;
         $id = absint($id);
         $column = ($column === 'chapter_id') ? 'chapter_id' : 'story_id';

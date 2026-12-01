@@ -26,7 +26,7 @@ final class TrackingSelfReadTest extends HearthwriteTestCase {
         }
     }
 
-    public function test_author_open_does_not_add_unique_reader_marks_or_counts() {
+    public function test_author_open_does_not_add_unique_reader_marks_or_counts(): void {
         $rk = $this->become_user($this->author_id);
         $this->assertTrue(function_exists('hw_tracking_record_chapter_open'));
 
@@ -53,7 +53,7 @@ final class TrackingSelfReadTest extends HearthwriteTestCase {
         $this->assertSame(0, $this->meta_int($this->chapter_id, 'hw_chapter_unique_reader_count'));
     }
 
-    public function test_other_reader_still_counts() {
+    public function test_other_reader_still_counts(): void {
         $reader_id = (int) self::factory()->user->create();
         $rk = $this->become_user($reader_id);
 
@@ -63,7 +63,7 @@ final class TrackingSelfReadTest extends HearthwriteTestCase {
         $this->assertSame(1, $this->meta_int($this->chapter_id, 'hw_chapter_unique_reader_count'));
     }
 
-    public function test_recount_excludes_author_self_marks() {
+    public function test_recount_excludes_author_self_marks(): void {
         global $wpdb;
         $marks = hw_tracking_table('hw_tracking_marks');
         $rk = 'user_' . $this->author_id;
@@ -90,7 +90,7 @@ final class TrackingSelfReadTest extends HearthwriteTestCase {
         $this->assertSame(1, $this->meta_int($this->story_id, 'hw_story_unique_reader_count'));
     }
 
-    public function test_cleanup_is_idempotent_and_removes_self_marks() {
+    public function test_cleanup_is_idempotent_and_removes_self_marks(): void {
         global $wpdb;
         $marks = hw_tracking_table('hw_tracking_marks');
         $rk = 'user_' . $this->author_id;

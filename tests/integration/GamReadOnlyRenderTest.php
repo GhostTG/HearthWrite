@@ -21,12 +21,12 @@ final class GamReadOnlyRenderTest extends HearthwriteTestCase {
         $this->writes = 0;
     }
 
-    private function start_write_counter() {
+    private function start_write_counter(): void {
         $this->writes = 0;
         add_filter('query', [$this, 'count_write_query']);
     }
 
-    private function stop_write_counter() {
+    private function stop_write_counter(): void {
         remove_filter('query', [$this, 'count_write_query']);
     }
 
@@ -41,7 +41,7 @@ final class GamReadOnlyRenderTest extends HearthwriteTestCase {
         return $sql;
     }
 
-    public function test_reader_tier_card_is_read_only() {
+    public function test_reader_tier_card_is_read_only(): void {
         $this->assertTrue(function_exists('hw_reader_milestones_tier_card'));
         $xp_before = (int) get_user_meta($this->user_id, 'hw_reader_xp', true);
         $this->start_write_counter();
@@ -53,7 +53,7 @@ final class GamReadOnlyRenderTest extends HearthwriteTestCase {
         $this->assertSame(0, $this->writes);
     }
 
-    public function test_author_tier_card_is_read_only() {
+    public function test_author_tier_card_is_read_only(): void {
         $this->assertTrue(function_exists('hw_author_milestones_tier_card'));
         $xp_before = (int) get_user_meta($this->user_id, 'hw_author_xp', true);
         $this->start_write_counter();
@@ -65,7 +65,7 @@ final class GamReadOnlyRenderTest extends HearthwriteTestCase {
         $this->assertSame(0, $this->writes);
     }
 
-    public function test_nav_progression_title_is_read_only() {
+    public function test_nav_progression_title_is_read_only(): void {
         $this->assertTrue(function_exists('hw_profile_progression_title_data'));
         update_user_meta($this->user_id, 'hw_profile_show_progression_title', '1');
         $this->start_write_counter();
@@ -76,7 +76,7 @@ final class GamReadOnlyRenderTest extends HearthwriteTestCase {
         $this->assertSame(0, $this->writes);
     }
 
-    public function test_calling_xp_dampener_is_gone() {
+    public function test_calling_xp_dampener_is_gone(): void {
         $this->assertFalse(function_exists('hw_progression_calling_xp_amount'));
         $this->assertFalse(function_exists('hw_progression_calling_verb_map'));
     }

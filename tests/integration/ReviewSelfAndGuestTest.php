@@ -60,7 +60,7 @@ final class ReviewSelfAndGuestTest extends HearthwriteTestCase {
         }
     }
 
-    public function test_guest_review_is_rejected() {
+    public function test_guest_review_is_rejected(): void {
         $this->become_guest('reviewer');
         $result = $this->run_submit_review();
         $this->assertFalse(!empty($result['success']));
@@ -68,7 +68,7 @@ final class ReviewSelfAndGuestTest extends HearthwriteTestCase {
         $this->assertStringContainsStringIgnoringCase('log in', $message);
     }
 
-    public function test_author_self_review_is_rejected() {
+    public function test_author_self_review_is_rejected(): void {
         $this->become_user($this->author_id);
         $result = $this->run_submit_review();
         $this->assertFalse(!empty($result['success']));
@@ -76,7 +76,7 @@ final class ReviewSelfAndGuestTest extends HearthwriteTestCase {
         $this->assertStringContainsStringIgnoringCase("can't review your own story", $message);
     }
 
-    public function test_other_user_review_is_accepted() {
+    public function test_other_user_review_is_accepted(): void {
         $reader = (int) self::factory()->user->create();
         $this->become_user($reader);
         $result = $this->run_submit_review();
