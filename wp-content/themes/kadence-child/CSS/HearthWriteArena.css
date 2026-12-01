@@ -4,6 +4,11 @@
  * Tokens only — no hex literals.
  */
 
+/* Room flag-off: arena chrome stays H3; do not bleed into Room story/hub paint. */
+body.hw-arena-page:not(.hw-room) .wp2 {
+  color: var(--h3-text);
+}
+
 .wp2 .hw-arena-write,
 .wp2 .hw-arena-entry,
 .wp2 .hw-arena-archive,

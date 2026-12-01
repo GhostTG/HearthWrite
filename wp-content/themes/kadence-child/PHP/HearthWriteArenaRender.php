@@ -116,6 +116,8 @@ function hw_arena_render_view_body($view, $args = []) {
 
 /**
  * @param array<string,mixed> $sub
+ * @param array<string,mixed> $prompt_meta
+ * @param int                 $rank
  */
 function hw_arena_render_submission_card($sub, $prompt_meta = [], $rank = 0) {
     $uid = (int) ($sub['user_id'] ?? 0);
@@ -247,6 +249,9 @@ function hw_arena_shortcode($atts = []) {
 add_shortcode('hearthwrite_writing_arena', 'hw_arena_shortcode');
 add_shortcode('hearthwrite_weekly_prompt', 'hw_arena_shortcode');
 
+/**
+ * @param string $ends_at MySQL datetime or empty.
+ */
 function hw_arena_ends_in_label($ends_at) {
     $ends_at = (string) $ends_at;
     if ($ends_at === '') {
@@ -297,6 +302,9 @@ function hw_arena_icon($name) {
  * Compact logged-in progress strip for hub sidebar (not a full panel).
  *
  * @param array<string,mixed>|null $progress
+ * @param string                   $write_url
+ * @param int                      $votes_used
+ * @param int                      $votes_budget
  */
 function hw_arena_render_you_strip($progress, $write_url = '', $votes_used = 0, $votes_budget = 0) {
     if (!is_user_logged_in() || !is_array($progress)) {
@@ -356,6 +364,10 @@ function hw_arena_render_you_strip($progress, $write_url = '', $votes_used = 0, 
     return (string) ob_get_clean();
 }
 
+/**
+ * @param list<array<string,mixed>> $rows
+ * @param string                    $mode week|alltime
+ */
 function hw_arena_render_leaderboard_list($rows, $mode = 'week') {
     $mode = $mode === 'alltime' ? 'alltime' : 'week';
     if (!$rows) {
@@ -393,6 +405,14 @@ function hw_arena_render_leaderboard_list($rows, $mode = 'week') {
     return (string) ob_get_clean();
 }
 
+/**
+ * Compact hub sidebar preview (top 8 + link to full Leaderboard tab).
+ *
+ * @param WP_Post|null              $prompt
+ * @param array<string,mixed>       $meta
+ * @param list<array<string,mixed>> $rows_week
+ * @param list<array<string,mixed>> $rows_alltime
+ */
 function hw_arena_render_leaderboard_panel($prompt, $meta, $rows_week, $rows_alltime) {
     unset($rows_alltime);
     $prompt_id = $prompt ? (int) $prompt->ID : 0;
@@ -422,6 +442,13 @@ function hw_arena_render_leaderboard_panel($prompt, $meta, $rows_week, $rows_all
     return (string) ob_get_clean();
 }
 
+/**
+ * Full Leaderboard tab — This week + All time.
+ *
+ * @param WP_Post|null             $prompt
+ * @param array<string,mixed>      $meta
+ * @param array<string,mixed>|null $progress
+ */
 function hw_arena_render_leaderboard_view($prompt, $meta, $progress = null) {
     $prompt_id = $prompt ? (int) $prompt->ID : 0;
     $week_enabled = $prompt && !empty($meta['leaderboard_enabled']);
@@ -782,6 +809,11 @@ function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = [])
     return (string) ob_get_clean();
 }
 
+/**
+ * @param WP_Post|null             $prompt
+ * @param array<string,mixed>      $meta
+ * @param array<string,mixed>|null $mine
+ */
 function hw_arena_render_write_panel($prompt, $meta, $mine) {
     ob_start();
     if (!$prompt || ($meta['status'] ?? '') !== 'active') {
