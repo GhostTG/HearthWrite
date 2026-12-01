@@ -1,23 +1,29 @@
 /* Cinematic S hero layout. D1/S1 Home tokens live in shared/h3/h3-tokens.css. */
 
-/* Flat streak dots (no gradient / glow) — Home only */
-.hw-h3 .hero.cin .em i {
+/* Flat streak dots — Home hero only. Beat kit `.hw-h3 .em.on i` gradient/glow. */
+.hw-h3 .hero.cin .cstreak .em i {
+  display: block;
+  flex: none;
   width: 14px;
   height: 14px;
   border-radius: 50%;
   background: transparent;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 22%, transparent);
 }
-.hw-h3 .hero.cin .em.on i {
-  background: var(--h3-streak);
+.hw-h3 .hero.cin .cstreak .em.on i {
+  background: var(--h3-streak); /* #e86a20 flat — no gradient */
   box-shadow: none;
 }
-.hw-h3 .hero.cin .em.today i {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 40%, transparent);
+.hw-h3 .hero.cin .cstreak .em.on {
+  color: var(--h3-text);
 }
-.hw-h3 .hero.cin .em.on.today i {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--h3-text) 35%, transparent);
+/* Today marker: flat ember ring (not kit outer glow) */
+.hw-h3 .hero.cin .cstreak .em.today i {
+  box-shadow: inset 0 0 0 2px var(--h3-streak);
+}
+.hw-h3 .hero.cin .cstreak .em.on.today i {
   background: var(--h3-streak);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--h3-text) 42%, transparent);
 }
 
 /* ---------- Hero frame ---------- */

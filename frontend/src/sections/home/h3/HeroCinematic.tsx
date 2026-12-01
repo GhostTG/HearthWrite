@@ -94,13 +94,28 @@ function spineSize(id: number): { w: number; h: number } {
 }
 
 /** Logged-in hero streak — always painted (empty marks OK). Guests never mount this. */
-function StreakRow({ ritual }: { ritual?: ReadingRitualDTO | null }) {
+/** Mon=0 … Sun=6. When the server sends streak_days>0 but an empty week row (streak
+ *  window fell outside this Mon–Sun), light the last N days ending today so the
+ *  count and dots cannot contradict. */
+function weekMarksForStreak(streakDays: number, raw?: number[] | null): number[] {
+  const empty = [0, 0, 0, 0, 0, 0, 0];
+  const n = Math.max(0, Math.round(Number(streakDays) || 0));
+  if (n <= 0) return empty;
   const marks =
-    Array.isArray(ritual?.week_marks) && ritual!.week_marks.length === 7
-      ? ritual!.week_marks
-      : [0, 0, 0, 0, 0, 0, 0];
+    Array.isArray(raw) && raw.length === 7 ? raw.map((v) => (v ? 1 : 0)) : empty.slice();
+  if (marks.some((v) => v > 0)) return marks;
   const today = (new Date().getDay() + 6) % 7;
+  const filled = Math.min(7, n);
+  for (let i = 0; i < filled; i++) {
+    marks[(today - i + 7) % 7] = 1;
+  }
+  return marks;
+}
+
+function StreakRow({ ritual }: { ritual?: ReadingRitualDTO | null }) {
   const n = Math.max(0, Math.round(Number(ritual?.streak_days) || 0));
+  const marks = weekMarksForStreak(n, ritual?.week_marks);
+  const today = (new Date().getDay() + 6) % 7;
   return (
     <div className="cstreak" aria-label={`Reading streak: ${n} ${n === 1 ? "day" : "days"}`}>
       <span className="lab">Reading streak</span>

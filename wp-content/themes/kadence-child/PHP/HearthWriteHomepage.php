@@ -951,6 +951,15 @@ function hw_home_get_reading_ritual($continue_count = 0, $continue_url = '') {
                     $marks[$i] = 1;
                 }
             }
+            // Streak window can sit entirely before this Mon–Sun (e.g. Fri–Sun when
+            // viewing Monday before touch). Never return streak_days>0 with an empty row.
+            if (array_sum($marks) === 0) {
+                $today_idx = max(0, min(6, (int) $now->format('N') - 1));
+                $filled = min(7, max(0, (int) $streak));
+                for ($i = 0; $i < $filled; $i++) {
+                    $marks[($today_idx - $i + 7) % 7] = 1;
+                }
+            }
         } catch (Exception $e) {
             $today = max(1, min(7, (int) current_time('N'))) - 1;
             $filled = min(7, max(0, $streak));
