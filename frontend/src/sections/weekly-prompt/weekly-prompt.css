@@ -259,20 +259,33 @@ body.hw-arena-page .wp-block-post-title {
   padding: 5px 7px;
   border-radius: 3px;
 }
-.wp2-op {
+/* Excerpt: clamp on the text node only — no pad/min-height/max-height that leaks a 5th line. */
+.wp2-op-wrap {
   margin: 0;
   padding: 40px 0 12px;
-  font: italic 400 15px/1.55 var(--h3-acc);
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.wp2-op {
+  margin: 0;
+  padding: 0;
+  /* Integer 24px lh → 4 lines = 96px exactly (1.55em was fractional and leaked). */
+  font: italic 400 15px/24px var(--h3-acc);
   color: var(--h3-text);
   display: -webkit-box;
-  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
   overflow: hidden;
-  flex: 1 1 auto;
-  min-height: 6.2em;
+  text-overflow: ellipsis;
+}
+.wp2-op a {
+  color: inherit;
 }
 .wp2-op--empty {
   visibility: hidden;
+  max-height: none;
 }
 .wp2-meta {
   border-top: 1px solid var(--wp2-line);

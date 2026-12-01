@@ -115,6 +115,54 @@ function hw_arena_render_view_body($view, $args = []) {
 }
 
 /**
+ * Shared H3 CapStats markup (icon 16px + value 13px) for prompt responses.
+ * Votes → pack `stat-rating` (score glyph); words → `stat-chapters` (chapters/words glyph).
+ * Omits any stat that is zero. No parallel CapStats skin.
+ *
+ * @param int $votes
+ * @param int $words
+ */
+function hw_arena_render_cap_stats($votes, $words) {
+    $votes = max(0, (int) $votes);
+    $words = max(0, (int) $words);
+    $bits = [];
+    if ($votes > 0) {
+        $bits[] = [
+            'name' => 'stat-rating',
+            'label' => __('Votes', 'default'),
+            'value' => (string) $votes,
+            'vote' => true,
+        ];
+    }
+    if ($words > 0) {
+        $bits[] = [
+            'name' => 'stat-chapters',
+            'label' => __('Words', 'default'),
+            'value' => number_format_i18n($words),
+            'vote' => false,
+        ];
+    }
+    if (!$bits) {
+        return '';
+    }
+    $base = trailingslashit(get_stylesheet_directory_uri()) . 'assets/hw-icons/';
+    ob_start();
+    ?>
+    <div class="cap-stats" aria-label="<?php esc_attr_e('Response stats', 'default'); ?>">
+        <?php foreach ($bits as $b):
+            $src = $base . $b['name'] . '.svg';
+            ?>
+            <span class="cap-stat" title="<?php echo esc_attr($b['label']); ?>">
+                <img class="hw-pack-icon cap-stat__icon" src="<?php echo esc_url($src); ?>" alt="" width="16" height="16" decoding="async" aria-hidden="true" />
+                <span class="cap-stat__val"<?php echo !empty($b['vote']) ? ' data-hw-arena-vote-count' : ''; ?>><?php echo esc_html($b['value']); ?></span>
+            </span>
+        <?php endforeach; ?>
+    </div>
+    <?php
+    return (string) ob_get_clean();
+}
+
+/**
  * @param array<string,mixed> $sub
  * @param array<string,mixed> $prompt_meta
  * @param int                 $rank
@@ -150,11 +198,13 @@ function hw_arena_render_submission_card($sub, $prompt_meta = [], $rank = 0) {
         <?php if (!empty($sub['featured'])): ?>
             <span class="wp2-feat"><?php esc_html_e('Featured', 'default'); ?></span>
         <?php endif; ?>
-        <?php if ($opening !== ''): ?>
-            <p class="wp2-op"><a href="<?php echo esc_url($entry_url); ?>">“<?php echo esc_html($opening); ?>”</a></p>
-        <?php else: ?>
-            <p class="wp2-op wp2-op--empty" aria-hidden="true">&nbsp;</p>
-        <?php endif; ?>
+        <div class="wp2-op-wrap">
+            <?php if ($opening !== ''): ?>
+                <p class="wp2-op"><a href="<?php echo esc_url($entry_url); ?>">“<?php echo esc_html($opening); ?>”</a></p>
+            <?php else: ?>
+                <p class="wp2-op wp2-op--empty" aria-hidden="true">&nbsp;</p>
+            <?php endif; ?>
+        </div>
         <div class="wp2-meta">
             <a class="ut" href="<?php echo esc_url($entry_url); ?>">
                 <?php if ($rank > 0): ?><span class="hw-h3-sr"><?php echo esc_html(sprintf(__('Number %d: ', 'default'), $rank)); ?></span><?php endif; ?>
@@ -163,10 +213,7 @@ function hw_arena_render_submission_card($sub, $prompt_meta = [], $rank = 0) {
             <div class="ua"><?php echo esc_html(sprintf(__('by %s', 'default'), $name)); ?></div>
         </div>
         <div class="wp2-foot">
-            <div class="cap-stats">
-                <span class="cap-stat"><span class="cap-stat__val" data-hw-arena-vote-count><?php echo esc_html((string) $votes); ?></span> <?php echo esc_html(_n('vote', 'votes', $votes, 'default')); ?></span>
-                <span class="cap-stat"><span class="cap-stat__val"><?php echo esc_html(number_format_i18n($words)); ?></span> <?php esc_html_e('words', 'default'); ?></span>
-            </div>
+            <?php echo hw_arena_render_cap_stats($votes, $words); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             <div class="wp2-ra">
                 <?php if ($can_vote): ?>
                     <button type="button" class="btn wp2-vote<?php echo $voted ? ' pri is-active' : ''; ?>"

@@ -28,13 +28,30 @@ while ((m = re.exec(mock))) {
   entries.push({ rank, top, featured, title, by, quote, votes, words, voted });
 }
 
+function capStats(votes, words) {
+  const bits = [];
+  const v = parseInt(String(votes).replace(/,/g, ""), 10) || 0;
+  const w = parseInt(String(words).replace(/,/g, ""), 10) || 0;
+  if (v > 0) {
+    bits.push(
+      `<span class="cap-stat" title="Votes"><img class="hw-pack-icon cap-stat__icon" src="/theme/assets/hw-icons/stat-rating.svg" alt="" width="16" height="16" decoding="async" aria-hidden="true" /><span class="cap-stat__val" data-hw-arena-vote-count>${v}</span></span>`
+    );
+  }
+  if (w > 0) {
+    bits.push(
+      `<span class="cap-stat" title="Words"><img class="hw-pack-icon cap-stat__icon" src="/theme/assets/hw-icons/stat-chapters.svg" alt="" width="16" height="16" decoding="async" aria-hidden="true" /><span class="cap-stat__val">${words}</span></span>`
+    );
+  }
+  return bits.length ? `<div class="cap-stats" aria-label="Response stats">${bits.join("")}</div>` : "";
+}
+
 function card(e) {
   const rk = `wp2-rk${e.top ? " top" : ""}`;
   const feat = e.featured ? `<span class="wp2-feat">Featured</span>` : "";
   const voteBtn = e.voted
     ? `<button type="button" class="btn pri wp2-vote" aria-pressed="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 13 8.5H10v5H6v-5H3z"/></svg>Voted</button>`
     : `<button type="button" class="btn wp2-vote" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 13 8.5H10v5H6v-5H3z"/></svg>Vote</button>`;
-  return `<article class="wp2-row"><span class="${rk}" aria-hidden="true">${e.rank}</span>${feat}<p class="wp2-op"><a href="#">“${e.quote}”</a></p><div class="wp2-meta"><a class="ut" href="#"><span class="hw-h3-sr">Number ${e.rank}: </span>${e.title}</a><div class="ua">${e.by}</div></div><div class="wp2-foot"><div class="cap-stats"><span class="cap-stat"><span class="cap-stat__val">${e.votes}</span> votes</span><span class="cap-stat"><span class="cap-stat__val">${e.words}</span> words</span></div><div class="wp2-ra">${voteBtn}<a class="lnk" href="#">Read<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a></div></div></article>`;
+  return `<article class="wp2-row"><span class="${rk}" aria-hidden="true">${e.rank}</span>${feat}<div class="wp2-op-wrap"><p class="wp2-op"><a href="#">“${e.quote}”</a></p></div><div class="wp2-meta"><a class="ut" href="#"><span class="hw-h3-sr">Number ${e.rank}: </span>${e.title}</a><div class="ua">${e.by}</div></div><div class="wp2-foot">${capStats(e.votes, e.words)}<div class="wp2-ra">${voteBtn}<a class="lnk" href="#">Read<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a></div></div></article>`;
 }
 
 const rows = entries.map(card).join("");
