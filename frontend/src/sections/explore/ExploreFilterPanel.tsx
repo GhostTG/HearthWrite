@@ -407,7 +407,7 @@ export function ExploreFilterPanel({
               </button>
             ) : null}
           </Group>
-          <Group title="Exclude content" summary={flagOut ? `${flagOut} hidden` : "Any"}>
+          <Group title="Mature Content" summary={flagOut ? `${flagOut} hidden` : "Any"}>
             <div className="hw-e7-panel__chips">
               {flagTerms.map((term: ExploreTerm) => {
                 const out = (draft.excludedTags[CONTENT_FLAG] ?? []).includes(term.slug);
