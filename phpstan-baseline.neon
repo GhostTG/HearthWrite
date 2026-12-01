@@ -20401,24 +20401,6 @@ parameters:
 			path: wp-content/themes/kadence-child/PHP/HearthWriteSettings.php
 
 		-
-			message: '#^Function hw_social_ajax_require_login\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteSocialApi.php
-
-		-
-			message: '#^Function hw_social_register_rest_routes\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteSocialApi.php
-
-		-
-			message: '#^Offset ''type'' on array\{id\: int, type\: string, story_id\: int, chapter_id\: int, payload\: array\<mixed\>, read_at\: mixed, created_at\: string\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteSocialApi.php
-
-		-
 			message: '#^Function hw_social_community_assert_can_speak\(\) has parameter \$community_id with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
