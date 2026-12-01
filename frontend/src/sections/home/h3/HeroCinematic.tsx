@@ -125,21 +125,49 @@ function legacySpineCap(viewportW: number): number | null {
 }
 
 const HERO_SPINE_MAX = 10;
-const HERO_SPINE_GAP = 4; // pack estimate; row uses space-between once capped
+/** Mockup packs spines flush (0 gap at 1440); never stretch with space-between above 1440. */
+const HERO_SPINE_GAP = 0;
+const HERO_PAGER_RESERVE = 120;
+const HERO_COVER_BASE = 280;
+const HERO_TEXT_MIN_BASE = 584;
+const HERO_CONTENT_MOCKUP = 1344;
+const HERO_SCALE_MAX = 1.35;
 
-/** How many spines fit in the measured rail (pager already excluded by .row7 width). */
-function fitSpineCapFromRail(railInner: number, ids: number[]): number {
+/** Content-relative scale for cover + spines above 1440 (≤1440 stays 1). */
+function heroFluidScale(viewportW: number): number {
+  if (viewportW <= 1440) return 1;
+  const content = Math.min(Math.max(0, viewportW - 96), 2464);
+  return Math.min(HERO_SCALE_MAX, content / HERO_CONTENT_MOCKUP);
+}
+
+function scaledSpineSize(id: number, scale: number): { w: number; h: number } {
+  const base = spineSize(id);
+  if (scale <= 1) return base;
+  return { w: Math.round(base.w * scale), h: Math.round(base.h * scale) };
+}
+
+/** How many flush spines fit in the rail budget (pager already excluded). */
+function fitSpineCapFromRail(railInner: number, ids: number[], scale: number): number {
   const limit = Math.min(HERO_SPINE_MAX, Math.max(ids.length, 1));
   let used = 0;
   let count = 0;
   for (let i = 0; i < limit; i++) {
-    const { w } = spineSize(ids[i] ?? i + 1);
+    const { w } = scaledSpineSize(ids[i] ?? i + 1, scale);
     const next = count === 0 ? w : used + HERO_SPINE_GAP + w;
     if (next > railInner + 0.5) break;
     used = next;
     count += 1;
   }
   return Math.max(1, count);
+}
+
+function packedSpineWidth(ids: number[], count: number, scale: number): number {
+  let used = 0;
+  for (let i = 0; i < count; i++) {
+    const { w } = scaledSpineSize(ids[i] ?? i + 1, scale);
+    used = i === 0 ? w : used + HERO_SPINE_GAP + w;
+  }
+  return used;
 }
 
 function initialSpineCap(): number {
@@ -161,13 +189,14 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   const statusMap = useMemo(() => ({ ...baseStatus, ...statusOverride }), [baseStatus, statusOverride]);
   const [saving, setSaving] = useState(false);
   const [spineCap, setSpineCap] = useState(initialSpineCap);
+  const [spineScale, setSpineScale] = useState(1);
   const rootRef = useRef<HTMLElement | null>(null);
   const reduce = useMemo(
     () => (typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false),
     [],
   );
 
-  // ≤1440: locked mockup caps. >1440: pack as many of the up-to-10 hero stories as fit in .row7.
+  // ≤1440: locked mockup caps. >1440: scale cover/spines, pack flush, give leftover to text.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -175,21 +204,31 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
     const apply = () => {
       const vw = window.innerWidth;
       const locked = legacySpineCap(vw);
+      const scale = heroFluidScale(vw);
       let next: number;
       if (locked != null) {
         next = locked;
+        root.style.removeProperty("--hw-hero-cover-w");
+        root.style.removeProperty("--hw-hero-s5-w");
       } else {
-        const row = root.querySelector<HTMLElement>(".row7");
-        const rail = root.querySelector<HTMLElement>(".s5");
-        const inner =
-          row?.clientWidth ||
-          Math.max(
-            0,
-            (rail?.clientWidth || 0) - 120, // pager (~110) + gap — matches .row7 CSS
-          );
+        const edge = 48;
+        const content = Math.min(Math.max(0, vw - edge * 2), 2464);
+        const coverW = Math.round(Math.min(400, HERO_COVER_BASE * scale));
+        const textMin = Math.round(HERO_TEXT_MIN_BASE * Math.min(scale, 1.2));
         const ids = stories.map((s) => s.id);
-        next = inner > 0 ? fitSpineCapFromRail(inner, ids) : 7;
+        // Budget for packed spines after cover + min text + gutters (pager reserved separately).
+        const spineBudget = Math.max(
+          0,
+          content - coverW - 24 - textMin - 28 - HERO_PAGER_RESERVE,
+        );
+        next = spineBudget > 0 ? fitSpineCapFromRail(spineBudget, ids, scale) : 7;
+        const nCap = Math.min(ids.length, next);
+        const spinesW = packedSpineWidth(ids, nCap, scale);
+        const s5w = Math.max(HERO_PAGER_RESERVE + 10, spinesW + HERO_PAGER_RESERVE + 10);
+        root.style.setProperty("--hw-hero-cover-w", `${coverW}px`);
+        root.style.setProperty("--hw-hero-s5-w", `${s5w}px`);
       }
+      setSpineScale((prev) => (prev === scale ? prev : scale));
       setSpineCap((prev) => (prev === next ? prev : next));
       setIndex((i) => {
         const nCap = Math.min(stories.length, next);
@@ -200,8 +239,6 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
     apply();
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : null;
     ro?.observe(root);
-    const s5 = root.querySelector(".s5");
-    if (s5) ro?.observe(s5);
     window.addEventListener("resize", apply);
     return () => {
       ro?.disconnect();
@@ -229,8 +266,8 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   // Featured is also the active Up-next spine (locked mockup).
   const spineStories = useMemo(() => {
     if (n <= 1) return [] as { s: H3Story; i: number; w: number; h: number }[];
-    return stories.slice(0, n).map((s, i) => ({ s, i, ...spineSize(s.id) }));
-  }, [stories, n]);
+    return stories.slice(0, n).map((s, i) => ({ s, i, ...scaledSpineSize(s.id, spineScale) }));
+  }, [stories, n, spineScale]);
 
   const counterLabel = `${cur + 1} / ${n}`;
 

@@ -63,11 +63,13 @@ Paint: `HomeH3.tsx` / `HeroCinematic.tsx` plus `sections/home/h3/home-h3.css`, `
 
 **Breakpoints (locked):** phone ≤**720px**; at **1181–1439px** the spine rail shows **6** spines; at **1440** it shows **7**. Above 1440, `spineCap` is derived from the measured `.row7` width (spine widths + gaps, pager reserved) so as many of the up-to-10 hero stories as fit are shown — recomputed on resize with the index clamped. Counter is always `cur+1 / n` with `n = min(stories, spineCap)` — rotation cycles only that set (fixes the 10 / 7 pager bug, 2026-11-30); the pager total never exceeds the spines shown.
 
-| Viewport | Content width | Hero spineCap (shown / pager total) | Explore cols (≈147–160px covers) |
-|----------|---------------|--------------------------------------|----------------------------------|
-| 1440 | 1344 | **7** (locked) | 8 |
-| 1920 | 1824 | **10** (rail-fit, capped at hero set) | 10 |
-| 2560 | 2464 | **10** (rail-fit, capped at hero set) | 14 |
+| Viewport | Content width | Hero spineCap (shown / pager total) | Explore cols · per-page |
+|----------|---------------|--------------------------------------|-------------------------|
+| 1440 | 1344 | **7** (locked) | 8 · 24 |
+| 1920 | 1824 | **9** (rail-fit, packed gaps) | 10 · 30 |
+| 2560 | 2464 | **10** (rail-fit, packed gaps) | 14 · 28 |
+
+Above 1440 the hero cover and spines scale with content, the text column takes leftover width, and spines stay flush (no `space-between` stretch). Hero plank matches shelf planks at `--h3-plank-w`. Explore `per_page` fills whole rows (`ceil(24/cols)*cols`).
 
 | Order | Section | Data | What it paints |
 |-------|---------|------|----------------|

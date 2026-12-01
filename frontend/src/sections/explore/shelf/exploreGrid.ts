@@ -60,3 +60,23 @@ export function exploreFitRow(railInnerWidth: number): ExploreGridFit {
   }
   return { cols, gap, coverW };
 }
+
+/** Mockup page size at 8 cols (3 rows). Wider grids round up to whole rows. */
+export const EXPLORE_PER_PAGE_BASE = 24;
+
+/** Per-page that fills whole rows at `cols` (24@8 → 24; 28@14; 30@10). */
+export function explorePerPageForCols(cols: number, base = EXPLORE_PER_PAGE_BASE): number {
+  const c = Math.max(1, Math.floor(cols) || 1);
+  if (c <= EXPLORE_GRID_COLS_DESKTOP) return base;
+  return Math.ceil(base / c) * c;
+}
+
+/** Dropdown choices: whole-row multiples of `cols` around the fitted default. */
+export function explorePerPageOptions(cols: number): number[] {
+  const c = Math.max(1, Math.floor(cols) || 1);
+  if (c <= EXPLORE_GRID_COLS_DESKTOP) return [24, 48, 72, 96];
+  const fitted = explorePerPageForCols(c);
+  const rows = fitted / c;
+  const out = [rows, rows + 1, rows + 2, rows + 3].map((r) => r * c);
+  return Array.from(new Set(out)).sort((a, b) => a - b);
+}

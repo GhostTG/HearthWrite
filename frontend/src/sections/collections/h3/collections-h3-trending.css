@@ -42,6 +42,7 @@
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   column-gap: 48px;
   align-items: end;
+  width: 100%;
 }
 
 .hw-h3 .hw-coll-trending__lead-wrap,
@@ -69,6 +70,7 @@
   position: relative;
   z-index: 2;
   padding: 0 0 0 4px;
+  width: 100%;
 }
 
 .hw-h3 .hw-coll-trending__cov {
@@ -76,6 +78,13 @@
   flex: none;
   height: auto;
   aspect-ratio: 2 / 3;
+}
+
+/* Ultrawide: keep the ~37% lead ratio from 1440 (280/756) instead of a fixed 280 block. */
+@media (min-width: 1441px) {
+  .hw-h3 .hw-coll-trending__cov {
+    width: clamp(280px, 37%, 480px);
+  }
 }
 
 .hw-h3 .hw-coll-trending__cov .bk {
@@ -102,6 +111,7 @@
 }
 
 .hw-h3 .hw-coll-trending__copy {
+  flex: 1 1 auto;
   min-width: 0;
   padding-bottom: 22px;
   display: flex;

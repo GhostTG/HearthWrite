@@ -404,22 +404,32 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   transition: none;
 }
 
-/* Fluid desktop (>1440): grow cover / text / spine rail — no dead mid gap.
- * ≤1440 keeps the locked absolute mockup geometry above. */
+/* Fluid desktop (>1440): scale cover + spines, widen text; pack spines (no gap stretch).
+ * Plank matches shelf content edges. ≤1440 keeps locked mockup geometry above. */
 @media (min-width: 1441px) {
+  .hw-h3 .hero.cin .xfront {
+    left: var(--h3-edge);
+    right: auto;
+    width: var(--h3-plank-w);
+  }
   .hw-h3 .hero.cin .fcv {
-    width: clamp(280px, 12vw, 340px);
+    width: var(--hw-hero-cover-w, clamp(280px, calc(280px * (100vw - 96px) / 1344px), 400px));
   }
   .hw-h3 .hero.cin .fcol {
-    left: calc(var(--h3-edge) + clamp(280px, 12vw, 340px) + 24px);
-    width: clamp(584px, 30vw, 720px);
+    left: calc(var(--h3-edge) + var(--hw-hero-cover-w, 280px) + 24px);
+    width: auto;
+    right: calc(var(--h3-edge) + var(--hw-hero-s5-w, 480px) + 28px);
   }
   .hw-h3 .hero.cin .s5 {
-    left: calc(
-      var(--h3-edge) + clamp(280px, 12vw, 340px) + 24px + clamp(584px, 30vw, 720px) + 28px
-    );
+    left: auto;
     right: var(--h3-edge);
-    width: auto;
+    width: var(--hw-hero-s5-w, max-content);
+  }
+  .hw-h3 .hero.cin .row7 {
+    justify-content: flex-start;
+    gap: 0;
+    width: max-content;
+    max-width: none;
   }
 }
 
