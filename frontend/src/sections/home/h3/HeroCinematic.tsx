@@ -154,7 +154,9 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
     return () => window.removeEventListener("resize", fit);
   }, []);
 
-  const n = stories.length;
+  // Rotation, spines and counter all run over the same capped spine set (Tre: "1 / 9" spines, not whole-set
+  // "1 / 10"), so the index can never pass the total shown (bug 2026-11-30: pager read 10 / 7).
+  const n = Math.min(stories.length, spineCap);
   const cur = n ? ((index % n) + n) % n : 0;
   const story = stories[cur];
   const m = story ? meta[String(story.id)] : undefined;
@@ -169,20 +171,13 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   const inLibrary = LIBRARY_STATUSES.has(status);
   const boot = useMemo(() => getWpBootstrap(), []);
 
-  // Featured is also the active Up-next spine (locked mockup). Cap visible spines; keep active in view.
+  // Featured is also the active Up-next spine (locked mockup).
   const spineStories = useMemo(() => {
     if (n <= 1) return [] as { s: H3Story; i: number; w: number; h: number }[];
-    const order = stories.map((s, i) => ({ s, i, ...spineSize(s.id) }));
-    if (order.length <= spineCap) return order;
-    const half = Math.floor(spineCap / 2);
-    let start = cur - half;
-    if (start < 0) start = 0;
-    if (start + spineCap > order.length) start = Math.max(0, order.length - spineCap);
-    return order.slice(start, start + spineCap);
-  }, [stories, n, spineCap, cur]);
+    return stories.slice(0, n).map((s, i) => ({ s, i, ...spineSize(s.id) }));
+  }, [stories, n]);
 
-  // Counter is over the spine set (Tre: "1 / 9" spines, not whole-set "1 / 10" for a 9-spine mockup).
-  const counterLabel = `${cur + 1} / ${Math.min(n, spineCap)}`;
+  const counterLabel = `${cur + 1} / ${n}`;
 
   const go = useCallback(
     (next: number) => {

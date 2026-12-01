@@ -61,7 +61,7 @@ Paint: `HomeH3.tsx` / `HeroCinematic.tsx` plus `sections/home/h3/home-h3.css`, `
 
 **Cap / CapStats** (under every face-out caption): title (one-line ellipsis) then CapStats — no author byline. Rating only when real `rating` / `rating_weighted` &gt; 0; **Views + Chapters always** (including 0). Glyphs 16px with cropped viewBox + `object-fit: contain`; values 13px.
 
-**Breakpoints (locked):** phone ≤**720px**; at **1181–1439px** the spine rail shows **7** spines (not 9 shrunk); counter is `N / spines` for the visible set.
+**Breakpoints (locked):** phone ≤**720px**; at **1181–1439px** the spine rail shows **7** spines (not 9 shrunk); counter is `N / spines` for the visible set. Rotation (arrows, keys, spine clicks) cycles only that capped set, wrapping last → first, so the counter can never exceed its total (fixes the 10 / 7 pager bug, 2026-11-30); stories beyond the cap are not rotated in.
 
 | Order | Section | Data | What it paints |
 |-------|---------|------|----------------|
