@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_social_ajax_require_login')) {
-    function hw_social_ajax_require_login() {
+    function hw_social_ajax_require_login(): void {
         if (!is_user_logged_in()) {
             wp_send_json_error(['message' => 'Login required.'], 401);
         }
@@ -523,7 +523,12 @@ add_action('wp_ajax_hw_social_community_prompt_respond', static function () {
 });
 
 if (!function_exists('hw_social_register_rest_routes')) {
-    function hw_social_register_rest_routes() {
+    /**
+     * Register the hw/v1 social REST routes for discovery, feeds, messages, and notifications.
+     */
+    function hw_social_register_rest_routes(): void {
+    // GET /hw/v1/social/communities (public; no parameters).
+    // Returns hero, categories, featured, communities, my_communities, pending_invites, popular_topics, recommended, and flags.
     register_rest_route('hw/v1', '/social/communities', [
         'methods' => 'GET',
         'permission_callback' => '__return_true',
@@ -531,6 +536,8 @@ if (!function_exists('hw_social_register_rest_routes')) {
             return rest_ensure_response(hw_social_communities_discovery_payload(get_current_user_id()));
         },
     ]);
+    // GET /hw/v1/social/communities/{id} (public; path id is a community ID or slug).
+    // Returns community, tabs, discussion, members, rules, about, permissions, moderator_caps, prompts, and events, or WP_Error 404.
     register_rest_route('hw/v1', '/social/communities/(?P<id>[\\w\\-]+)', [
         'methods' => 'GET',
         'permission_callback' => '__return_true',
@@ -542,6 +549,8 @@ if (!function_exists('hw_social_register_rest_routes')) {
             return rest_ensure_response($payload);
         },
     ]);
+    // GET /hw/v1/social/posts/{id} (public; path id is a numeric post ID).
+    // Returns {post} for a visible post, or WP_Error 404.
     register_rest_route('hw/v1', '/social/posts/(?P<id>\\d+)', [
         'methods' => 'GET',
         'permission_callback' => '__return_true',
@@ -555,6 +564,8 @@ if (!function_exists('hw_social_register_rest_routes')) {
             return rest_ensure_response($payload);
         },
     ]);
+    // GET /hw/v1/social/feed (public; optional tab, page, per_page; defaults: for_you, 1, 20).
+    // Tabs: for_you, following, communities. Returns {items, tab, page}.
     register_rest_route('hw/v1', '/social/feed', [
         'methods' => 'GET',
         'permission_callback' => '__return_true',
@@ -567,6 +578,8 @@ if (!function_exists('hw_social_register_rest_routes')) {
             ));
         },
     ]);
+    // GET /hw/v1/social/messages (logged-in; optional c for conversation ID, or u for user ID when c is absent or zero).
+    // Returns {threads, messages, conversation_id, unread}; messages are listed only for a conversation the caller can participate in.
     register_rest_route('hw/v1', '/social/messages', [
         'methods' => 'GET',
         'permission_callback' => static function () {
@@ -604,6 +617,8 @@ if (!function_exists('hw_social_register_rest_routes')) {
             ]);
         },
     ]);
+    // POST /hw/v1/social/messages (logged-in; body and conversation_id or user_id, with c and u as ID aliases).
+    // Returns {ok, message, conversation_id, threads, messages}, or WP_Error 400 on send failure or 503 if messaging is unavailable.
     register_rest_route('hw/v1', '/social/messages', [
         'methods' => 'POST',
         'permission_callback' => static function () {
@@ -634,6 +649,8 @@ if (!function_exists('hw_social_register_rest_routes')) {
             ]);
         },
     ]);
+    // GET /hw/v1/social/notifications (logged-in; optional limit defaults to 40 and is clamped to 1-60).
+    // Returns {categories, items}, with items grouped by category as well as in a flat list.
     register_rest_route('hw/v1', '/social/notifications', [
         'methods' => 'GET',
         'permission_callback' => static function () {
@@ -692,7 +709,7 @@ if (!function_exists('hw_social_register_rest_routes')) {
                 'community_report' => 'system',
             ];
             foreach ($items as $item) {
-                $type = (string) ($item['type'] ?? '');
+                $type = $item['type'];
                 $cat = $map[$type] ?? 'activity';
                 $categories[$cat][] = $item;
             }
