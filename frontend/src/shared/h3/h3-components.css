@@ -427,7 +427,8 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
   .hw-h3 .sec { margin-top: 44px; }
   .hw-h3 .sec.first { margin-top: 24px; }
   .hw-h3 .sh { width: auto !important; flex-wrap: wrap; }
-  .hw-h3 .shelf { overflow: visible; }
+  /* .shelf overflow:visible removed — replaced by .shelf.ssh clip-path (L/R plank
+     ends) + shared .shelf overflow/clip below so mid-scroll spines stay inside. */
   .hw-h3 .books .bk { scroll-snap-align: start; }
   .hw-h3 .trio { grid-template-columns: 1fr; gap: 36px; padding: 0 4px; }
   .hw-h3 .ssclip { overflow-x: auto; }
@@ -488,6 +489,32 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
  * clip-path on .shelf (not the scrollport) so 3D spine transforms cannot paint past
  * the plank edges without breaking position:sticky on .rail-track > .plank. */
 .hw-h3 .shelf { overflow: hidden; clip-path: inset(0); }
+/*
+ * Story shelf (.ssh): mid-scroll spines must stay inside the plank ends.
+ * - overflow:visible + clip-path with expanded top/bottom so the -60px open-spine
+ *   pad, hover lift (-8px), and focus rings are not sheared vertically.
+ * - L/R inset(0) keeps the clip flush with the plank/frame ends.
+ * - Soft edge mask = solid shade curtains only (no glow / gradient blob).
+ * Replaces the phone-only .shelf{overflow:visible} override and the all-sides
+ * inset(0) clip that cut vertical headroom on this shelf.
+ */
+.hw-h3 .shelf.ssh {
+  overflow: visible;
+  clip-path: inset(-72px 0 -24px 0);
+}
+.hw-h3 .shelf.ssh > .shelf-band::before,
+.hw-h3 .shelf.ssh > .shelf-band::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  z-index: 4; /* under .snav (5), over spines in .ssclip (3) */
+  pointer-events: none;
+  background: rgba(var(--h3-shade-rgb), 0.62);
+}
+.hw-h3 .shelf.ssh > .shelf-band::before { left: 0; }
+.hw-h3 .shelf.ssh > .shelf-band::after { right: 0; }
 .hw-h3 .rail,
 .hw-h3 .ssclip,
 .hw-h3 .aclip {
