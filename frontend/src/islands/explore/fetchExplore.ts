@@ -1,9 +1,13 @@
 import type {
+  ExploreCountPayload,
   ExploreFiltersSchema,
   ExploreQueryState,
   ExploreStoriesPayload,
 } from "../../types/explore";
 import { fillExploreCardSlots } from "../../lib/fillExploreCardSlots";
+
+/** Session memo for `count_only` responses (keyed by serialized params). */
+const exploreCountMemo = new Map<string, ExploreCountPayload>();
 
 function authHeaders(restNonce?: string): HeadersInit {
   const headers: Record<string, string> = {
@@ -101,6 +105,35 @@ export async function fetchExploreStories(
   }));
   if (options?.pad === false) return data;
   return fillExploreCardSlots(data, Math.max(24, query.perPage));
+}
+
+/** Live match count + ≤12 cover previews for the filter panel (`count_only=1`). */
+export async function fetchExploreCount(
+  endpoint: string,
+  query: ExploreQueryState,
+  restNonce?: string,
+  signal?: AbortSignal,
+): Promise<ExploreCountPayload> {
+  const params = buildExploreStoriesParams({ ...query, page: 1, perPage: 12 });
+  params.set("count_only", "1");
+  params.set("preview_n", "12");
+  const key = params.toString();
+  const hit = exploreCountMemo.get(key);
+  if (hit) return hit;
+
+  const res = await fetch(`${endpoint}?${key}`, {
+    credentials: "include",
+    headers: authHeaders(restNonce),
+    signal,
+  });
+  if (!res.ok) throw new Error(`Explore count failed: ${res.status}`);
+  const data = (await res.json()) as ExploreCountPayload;
+  const normalized: ExploreCountPayload = {
+    total: Math.max(0, Number(data.total) || 0),
+    preview: Array.isArray(data.preview) ? data.preview : [],
+  };
+  exploreCountMemo.set(key, normalized);
+  return normalized;
 }
 
 /** Shareable URL params: genre, sort_by, search, tag. */
@@ -204,6 +237,56 @@ export function normalizeExploreSort(
   return { sortBy: canonical, sortDir: defaultExploreSortDir(canonical) };
 }
 
+/** Query-string keys owned by Explore (not dynamic tag category slugs). */
+const EXPLORE_URL_RESERVED = new Set([
+  "page",
+  "per_page",
+  "sort_by",
+  "sort_dir",
+  "lane",
+  "search",
+  "genre",
+  "genres",
+  "exclude_genre",
+  "exclude_genres",
+  "genre_match_mode",
+  "match",
+  "status",
+  "story_category",
+  "length",
+  "length_words_min",
+  "length_words_max",
+  "short_story",
+  "rating_min",
+  "updates_per_week_min",
+  "tag_match_mode",
+  "content_rating",
+  "language",
+  "updated_within",
+  "tag",
+  "preview",
+  "count_only",
+  "preview_n",
+  "hw_room",
+  "nocache",
+  "theme",
+]);
+
+/** Default / empty filter tokens must never hydrate into chips or badge counts. */
+function isDefaultFilterToken(value: string): boolean {
+  const v = value.trim().toLowerCase();
+  return !v || v === "any" || v === "all" || v === "none";
+}
+
+function csvParam(params: URLSearchParams, key: string): string[] {
+  const raw = params.get(key);
+  if (!raw) return [];
+  return raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 export function readExploreQueryFromUrl(defaultSort: string): Partial<ExploreQueryState> {
   const params = new URLSearchParams(window.location.search);
   const out: Partial<ExploreQueryState> = {};
@@ -222,39 +305,89 @@ export function readExploreQueryFromUrl(defaultSort: string): Partial<ExploreQue
   } else {
     out.lane = defaultSort;
   }
-  const genre = params.get("genre");
-  if (genre) {
-    out.genres = genre.split(",").map((g) => g.trim()).filter(Boolean);
+  const genres = [
+    ...csvParam(params, "genre"),
+    ...csvParam(params, "genres"),
+  ].filter((slug) => !isDefaultFilterToken(slug));
+  if (genres.length) out.genres = [...new Set(genres)];
+  const excludedGenres = [
+    ...csvParam(params, "exclude_genre"),
+    ...csvParam(params, "exclude_genres"),
+  ].filter((slug) => !isDefaultFilterToken(slug));
+  if (excludedGenres.length) out.excludedGenres = [...new Set(excludedGenres)];
+  const matchMode = (params.get("genre_match_mode") || params.get("match") || "").toLowerCase();
+  if (matchMode === "all") out.genreMatchMode = "all";
+  const status = csvParam(params, "status");
+  if (status.length) out.status = status;
+  const storyCategories = csvParam(params, "story_category");
+  if (storyCategories.length) out.storyCategories = storyCategories;
+  const lengths = csvParam(params, "length").filter(
+    (v): v is ExploreQueryState["lengths"][number] => v === "short" || v === "medium" || v === "long",
+  );
+  if (lengths.length) out.lengths = lengths;
+  const lengthMin = Number(params.get("length_words_min") || 0);
+  const lengthMax = Number(params.get("length_words_max") || 0);
+  if (lengthMin > 0) out.lengthMin = lengthMin;
+  if (lengthMax > 0) out.lengthMax = lengthMax;
+  if (params.get("short_story") === "1") out.shortStory = true;
+  const ratingMin = Number(params.get("rating_min") || 0);
+  if (ratingMin > 0) out.ratingMin = ratingMin;
+  const updatesMin = Number(params.get("updates_per_week_min") || 0);
+  if (updatesMin > 0) out.updatesMin = updatesMin;
+  if (params.get("tag_match_mode") === "all") out.tagMatchMode = "all";
+  const contentRatings = csvParam(params, "content_rating");
+  if (contentRatings.length) out.contentRatings = contentRatings;
+  const languages = csvParam(params, "language");
+  if (languages.length) out.languages = languages;
+  const updatedWithin = params.get("updated_within");
+  if (updatedWithin) out.updatedWithin = updatedWithin;
+  const page = Number(params.get("page") || 0);
+  if (page > 0) out.page = page;
+  const perPage = Number(params.get("per_page") || 0);
+  if (perPage > 0) out.perPage = perPage;
+
+  const tags: Record<string, string[]> = {};
+  const excludedTags: Record<string, string[]> = {};
+  for (const [key, value] of params.entries()) {
+    if (!value.trim()) continue;
+    if (key.startsWith("exclude_")) {
+      const cat = key.slice("exclude_".length);
+      if (!cat || cat === "genre" || cat === "genres" || EXPLORE_URL_RESERVED.has(key)) continue;
+      const slugs = value
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => !isDefaultFilterToken(s));
+      if (slugs.length) excludedTags[cat] = slugs;
+      continue;
+    }
+    if (EXPLORE_URL_RESERVED.has(key)) continue;
+    const slugs = value
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => !isDefaultFilterToken(s));
+    if (slugs.length) tags[key] = slugs;
   }
-  const rating = params.get("content_rating");
-  if (rating) {
-    out.contentRatings = rating.split(",").map((r) => r.trim()).filter(Boolean);
-  }
+  if (Object.keys(tags).length) out.tags = tags;
+  if (Object.keys(excludedTags).length) out.excludedTags = excludedTags;
   return out;
 }
 
-export function syncExploreQueryToUrl(query: ExploreQueryState): void {
+export function syncExploreQueryToUrl(
+  query: ExploreQueryState,
+  mode: "push" | "replace" = "replace",
+): void {
   const url = new URL(window.location.href);
   const params = url.searchParams;
-  if (query.search.trim()) params.set("search", query.search.trim());
-  else params.delete("search");
-  if (query.sortBy) params.set("sort_by", query.sortBy);
-  else params.delete("sort_by");
-  /* Always persist lane when set so list + catalog sort survive refresh. */
-  if (query.lane) params.set("lane", query.lane);
-  else params.delete("lane");
-  if (isExploreCatalogSort(query.sortBy)) {
-    params.set("sort_dir", query.sortDir || defaultExploreSortDir(query.sortBy));
-  } else {
-    params.delete("sort_dir");
+  /* Drop prior Explore keys (including dynamic tag cats); keep QA/passthrough. */
+  for (const key of [...params.keys()]) {
+    if (key === "hw_room" || key === "nocache" || key.startsWith("utm_")) continue;
+    params.delete(key);
   }
-  if (query.genres.length) params.set("genre", query.genres.join(","));
-  else params.delete("genre");
-  if (query.contentRatings?.length) params.set("content_rating", query.contentRatings.join(","));
-  else params.delete("content_rating");
-  const tagSlugs = Object.values(query.tags).flat().filter(Boolean);
-  if (tagSlugs.length) params.set("tag", tagSlugs.join(","));
-  else params.delete("tag");
-  const next = `${url.pathname}${params.toString() ? `?${params}` : ""}${url.hash}`;
-  window.history.replaceState({}, "", next);
+  const next = buildExploreStoriesParams(query);
+  next.forEach((value, key) => {
+    params.set(key, value);
+  });
+  const href = `${url.pathname}${params.toString() ? `?${params}` : ""}${url.hash}`;
+  if (mode === "push") window.history.pushState({}, "", href);
+  else window.history.replaceState({}, "", href);
 }

@@ -8,6 +8,8 @@ import {
 import { isRealCover } from "../../home/h3/h3data";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { Plank } from "../../../shared/h3/icons";
+import { CapStats } from "../../../shared/h3/shelf";
+import type { CardDTO } from "../../../types/card";
 
 import { H3_CLOTH_BLEND, H3_CLOTH_FALLBACK } from "../../../tokens/readerThemeSwatches";
 import { usePhone } from "../../../phone";
@@ -19,8 +21,12 @@ import {
   type ExploreQueryState,
   type ExploreStoriesPayload,
 } from "../../../types/explore";
+import {
+  ExploreFilterPanel,
+  type ExploreFilterPanelProps,
+} from "../ExploreFilterPanel";
 import { activeChips } from "../room/exploreRoomLabels";
-import { EXPLORE_GRID_COV, exploreFitRow } from "./exploreGrid";
+import { EXPLORE_GRID_COV, exploreFitRow, type ExploreGridFit } from "./exploreGrid";
 import "./explore-shelf.css";
 
 const FALLBACK_LANES: ExploreLane[] = [
@@ -43,11 +49,37 @@ const FALLBACK_SORTS = [
 ];
 
 const LIGHTS = ["18%", "72%", "38%"];
-const GRID_COV = EXPLORE_GRID_COV;
+
+/** CapStats card: real rating/views/chapters only — never invent sample stats. */
+function capCardFromItem(item: ExploreItem): CardDTO {
+  const card = item.card;
+  const base: CardDTO = card || {
+    id: item.id,
+    title: item.title,
+    url: item.url,
+    cover: "",
+    author: "",
+    genre: "",
+    rating: 0,
+    readers: 0,
+    views: 0,
+    excerpt: "",
+  };
+  return {
+    ...base,
+    id: item.id,
+    rating: Number(base.rating) || Number(item.rating_weighted) || 0,
+    views: Math.max(0, Math.round(Number(base.views) || Number(item.views) || 0)),
+    chapters: Math.max(0, Math.round(Number(base.chapters) || Number(item.chapter_count) || 0)),
+    readers: Math.max(0, Math.round(Number(base.readers) || Number(item.readers) || 0)),
+  };
+}
 
 export type ExploreShelfProps = {
   boot: WpExploreBootstrap;
   query: ExploreQueryState;
+  /** When the panel is open, tokens mirror the draft (brief §3.2). */
+  tokenQuery?: ExploreQueryState;
   schema: ExploreFiltersSchema | null;
   payload: ExploreStoriesPayload | null;
   loading: boolean;
@@ -64,8 +96,11 @@ export type ExploreShelfProps = {
   onPerPageChange: (perPage: number) => void;
   onPageChange: (page: number) => void;
   onOpenFilters: () => void;
+  onCloseFilters: () => void;
   onClearAll: () => void;
   onRemoveChip: (next: ExploreQueryState) => void;
+  /** Live filter panel (shelf path). */
+  filterPanel?: Omit<ExploreFilterPanelProps, "open" | "trapRootRef">;
 };
 
 function SearchIcon() {
@@ -95,6 +130,7 @@ function Caret() {
   );
 }
 
+
 function CloseIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
@@ -103,8 +139,8 @@ function CloseIcon() {
   );
 }
 
-function useShelfCols(measureRef: React.RefObject<HTMLElement | null>): { cols: number; gap: number } {
-  const [fit, setFit] = useState({ cols: 2, gap: 26 });
+function useShelfCols(measureRef: React.RefObject<HTMLElement | null>): ExploreGridFit {
+  const [fit, setFit] = useState<ExploreGridFit>({ cols: 2, gap: 24, coverW: EXPLORE_GRID_COV });
   useEffect(() => {
     const el = measureRef.current;
     if (!el) return;
@@ -167,7 +203,20 @@ function hoverStat(item: ExploreItem): { genre: string; stat: string } {
   return { genre, stat };
 }
 
-function Cover({ item, boot, phone }: { item: ExploreItem; boot: WpExploreBootstrap; phone: boolean }) {
+function Cover({
+  item,
+  boot,
+  phone,
+  coverW,
+  rank,
+}: {
+  item: ExploreItem;
+  boot: WpExploreBootstrap;
+  phone: boolean;
+  coverW: number;
+  /** Global lane rank tab (Home `.rk`). Omit for catalog sorts. */
+  rank?: number;
+}) {
   const card = item.card;
   const title = plain(card?.title || item.title || "Story");
   const url = card?.url || item.url || "#";
@@ -175,9 +224,10 @@ function Cover({ item, boot, phone }: { item: ExploreItem; boot: WpExploreBootst
   const { genre, stat } = hoverStat(item);
   const cloth = (card as { cloth?: [string, string] } | undefined)?.cloth || [...H3_CLOTH_FALLBACK];
   const [bg, fg] = cloth;
+  const showRank = typeof rank === "number" && rank > 0;
   return (
-    <div className="bk">
-      <div className="cov" style={{ width: GRID_COV }}>
+    <div className={`bk${showRank ? " trk" : ""}`}>
+      <div className="cov" style={{ width: coverW }}>
         <a className="cvl" href={url} aria-label={title}>
           {isRealCover(card?.cover) ? (
             <img src={card!.cover} alt="" loading="lazy" decoding="async" />
@@ -185,7 +235,7 @@ function Cover({ item, boot, phone }: { item: ExploreItem; boot: WpExploreBootst
             <div
               className="ccov"
               style={{
-                fontSize: `${Math.max(8, GRID_COV * 0.125).toFixed(1)}px`,
+                fontSize: `${Math.max(8, coverW * 0.125).toFixed(1)}px`,
                 background: `radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,${H3_CLOTH_BLEND} 8%),${bg})`,
                 color: fg,
               }}
@@ -195,6 +245,7 @@ function Cover({ item, boot, phone }: { item: ExploreItem; boot: WpExploreBootst
             </div>
           )}
         </a>
+        {showRank ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
         {!phone ? (
           <div className="ov">
             <div className="ovi">
@@ -221,6 +272,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
   const {
     boot,
     query,
+    tokenQuery,
     schema,
     payload,
     loading,
@@ -237,15 +289,59 @@ export function ExploreShelf(props: ExploreShelfProps) {
     onPerPageChange,
     onPageChange,
     onOpenFilters,
+    onCloseFilters,
     onClearAll,
     onRemoveChip,
+    filterPanel,
   } = props;
   const phone = usePhone() || forcePhone;
   const measureRef = useRef<HTMLDivElement>(null);
-  const { cols, gap: gridGap } = useShelfCols(measureRef);
+  const { cols, gap: gridGap, coverW } = useShelfCols(measureRef);
   const moreRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const qwrapRef = useRef<HTMLDivElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
+  const [tokenCap, setTokenCap] = useState(4);
+  const [scrimTop, setScrimTop] = useState(168);
+
+  useEffect(() => {
+    if (!filtersOpen || !qwrapRef.current) return undefined;
+    const sync = () => {
+      const rect = qwrapRef.current?.getBoundingClientRect();
+      if (rect) setScrimTop(Math.max(0, Math.round(rect.bottom)));
+    };
+    sync();
+    window.addEventListener("resize", sync);
+    window.addEventListener("scroll", sync, true);
+    return () => {
+      window.removeEventListener("resize", sync);
+      window.removeEventListener("scroll", sync, true);
+    };
+  }, [filtersOpen]);
+
+  /* Phone sheet must sit above wood nav + phone tabbar (z ~12000). */
+  useEffect(() => {
+    if (!filtersOpen || !phone) return undefined;
+    document.documentElement.classList.add("hw-e7-sheet-open");
+    document.body.classList.add("hw-e7-sheet-open");
+    return () => {
+      document.documentElement.classList.remove("hw-e7-sheet-open");
+      document.body.classList.remove("hw-e7-sheet-open");
+    };
+  }, [filtersOpen, phone]);
+
+  useEffect(() => {
+    const syncCap = () => {
+      const w = window.innerWidth;
+      if (w <= 720) setTokenCap(0);
+      else if (w <= 1180) setTokenCap(2);
+      else setTokenCap(4);
+    };
+    syncCap();
+    window.addEventListener("resize", syncCap);
+    return () => window.removeEventListener("resize", syncCap);
+  }, []);
 
   const lanes = schema?.suggested_lanes?.length
     ? schema.suggested_lanes
@@ -299,54 +395,123 @@ export function ExploreShelf(props: ExploreShelfProps) {
     return out;
   }, [cols, realItems]);
 
-  const chips = useMemo(() => activeChips(query, schema), [query, schema]);
+  const chipQuery = tokenQuery ?? query;
+  const chips = useMemo(() => activeChips(chipQuery, schema), [chipQuery, schema]);
+  const fieldTokenCap = phone ? 0 : tokenCap;
+  const visibleTokens = fieldTokenCap > 0 ? chips.slice(0, fieldTokenCap) : [];
+  const hiddenTokenCount = fieldTokenCap > 0 ? Math.max(0, chips.length - fieldTokenCap) : 0;
   const total = payload?.flags?.catalog_total ?? payload?.pagination.total ?? realItems.length;
   const page = payload?.pagination.page ?? query.page;
   const perPage = payload?.pagination.per_page ?? query.perPage;
   const totalPages = Math.max(1, payload?.flags?.catalog_pages ?? payload?.pagination.total_pages ?? 1);
   const storyWord = total === 1 ? "story" : "stories";
+  const searchPlaceholder = chips.length
+    ? "Add a title, an author, a feeling…"
+    : phone
+      ? "Search stories…"
+      : "A title, an author, a feeling…";
 
   return (
     <div className={`hw-h3 hw-e7-page${phone ? " is-phone" : ""}`}>
 <div className="hw-e7-w">
         <div className="hw-e7-head">
           <h1 className="hw-e7-h1">Explore</h1>
-          <form
-            className={`hw-e7-qbar${phone ? " is-stacked" : ""}`}
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onSearchSubmit();
-            }}
-          >
-            <SearchIcon />
-            <label className="screen-reader-text" htmlFor="hw-explore-search">
-              Search stories
-            </label>
-            <input
-              id="hw-explore-search"
-              type="search"
-              value={searchValue}
-              placeholder={phone ? "Search stories…" : "A title, an author, a feeling…"}
-              autoComplete="off"
-              onChange={(event) => onSearchChange(event.target.value)}
-            />
-            <button
-              type="button"
-              className={`hw-e7-btn hw-e7-fbtn hw-e7-hit${filtersOpen ? " is-open" : ""}`}
-              aria-expanded={filtersOpen}
-              aria-haspopup="dialog"
-              onClick={onOpenFilters}
+          <div ref={qwrapRef} className={`hw-e7-qwrap${filtersOpen ? " is-open" : ""}`}>
+            <form
+              className={`hw-e7-qbar${phone ? " is-stacked" : ""}${filtersOpen ? " is-open" : ""}`}
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                onSearchSubmit();
+              }}
             >
-              <FilterIcon />
-              <span className={phone ? "hw-e7-flabel" : undefined}>Filters</span>
-              {filterCount > 0 ? <span className="hw-e7-nb">{filterCount}</span> : null}
-            </button>
-            <span className="hw-e7-vr" aria-hidden="true" />
-            <button type="submit" className="hw-e7-btn hw-e7-btn--pri hw-e7-hit">
-              Search
-            </button>
-          </form>
+              <SearchIcon />
+              {visibleTokens.length ? (
+                <div className="hw-e7-toks" aria-label="Active filters">
+                  {visibleTokens.map((chip) => (
+                    <button
+                      key={chip.key}
+                      type="button"
+                      className={`hw-e7-tok${chip.out ? " is-out" : ""}`}
+                      aria-label={`Remove filter: ${chip.out ? `NOT ${chip.label}` : chip.label}`}
+                      onClick={() => onRemoveChip(chip.remove(chipQuery))}
+                    >
+                      {chip.out ? <span className="hw-e7-tok__not">NOT</span> : null}
+                      <span className="hw-e7-tok__label">{chip.label}</span>
+                      <span className="hw-e7-tok__x" aria-hidden="true">
+                        <CloseIcon />
+                      </span>
+                    </button>
+                  ))}
+                  {hiddenTokenCount > 0 ? (
+                    <button
+                      type="button"
+                      className="hw-e7-tok hw-e7-tok--more"
+                      onClick={onOpenFilters}
+                    >
+                      +{hiddenTokenCount} more
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+              <label className="screen-reader-text" htmlFor="hw-explore-search">
+                Search stories
+              </label>
+              <input
+                ref={searchInputRef}
+                id="hw-explore-search"
+                type="search"
+                value={searchValue}
+                placeholder={searchPlaceholder}
+                autoComplete="off"
+                onChange={(event) => onSearchChange(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Backspace" || searchValue || !chips.length) return;
+                  event.preventDefault();
+                  const last = chips[chips.length - 1];
+                  if (last) onRemoveChip(last.remove(chipQuery));
+                }}
+              />
+              <button
+                type="button"
+                className={`hw-e7-btn hw-e7-fbtn hw-e7-hit${filtersOpen ? " is-open" : ""}`}
+                aria-expanded={filtersOpen}
+                aria-haspopup="dialog"
+                aria-controls="hw-explore-panel"
+                aria-label={filterCount > 0 ? `Filters, ${filterCount} active` : "Filters"}
+                onClick={() => (filtersOpen ? onCloseFilters() : onOpenFilters())}
+              >
+                <FilterIcon />
+                <span className={phone ? "hw-e7-flabel" : undefined}>
+                  {phone && filterCount > 0 ? `Filters · ${filterCount}` : "Filters"}
+                </span>
+                {filterCount > 0 && !phone ? <span className="hw-e7-nb">{filterCount}</span> : null}
+                {!filtersOpen ? (
+                  <span className="hw-e7-fchev" aria-hidden="true">
+                    <Caret />
+                  </span>
+                ) : null}
+              </button>
+              <button type="submit" className="hw-e7-btn hw-e7-btn--pri hw-e7-hit">
+                Search
+              </button>
+            </form>
+            {filterPanel ? (
+              <ExploreFilterPanel
+                {...filterPanel}
+                open={filtersOpen}
+                trapRootRef={qwrapRef}
+              />
+            ) : null}
+          </div>
+          {filtersOpen ? (
+            <div
+              className="hw-e7-panel-scrim"
+              style={{ "--hw-e7-scrim-top": `${scrimTop}px` } as CSSProperties}
+              onClick={onCloseFilters}
+              aria-hidden="true"
+            />
+          ) : null}
         </div>
 
         <div className="hw-e7-ctl">
@@ -454,17 +619,17 @@ export function ExploreShelf(props: ExploreShelfProps) {
           </div>
         </div>
 
-        {chips.length || query.search ? (
-          <div className="hw-e7-chips">
+        {phone && chips.length ? (
+          <div className="hw-e7-chips hw-e7-chips--swipe" aria-label="Active filters">
             {chips.map((chip) => (
               <button
                 key={chip.key}
                 type="button"
                 className={`hw-e7-chip hw-e7-hit${chip.out ? " is-out" : " is-on"}`}
-                aria-label={`Remove ${chip.out ? "excluded " : ""}${chip.label}`}
-                onClick={() => onRemoveChip(chip.remove(query))}
+                aria-label={`Remove filter: ${chip.out ? `NOT ${chip.label}` : chip.label}`}
+                onClick={() => onRemoveChip(chip.remove(chipQuery))}
               >
-                <span>{chip.out ? `${chip.label} out` : chip.label}</span>
+                <span>{chip.out ? `NOT ${chip.label}` : chip.label}</span>
                 <CloseIcon />
               </button>
             ))}
@@ -495,29 +660,33 @@ export function ExploreShelf(props: ExploreShelfProps) {
                   {
                     ["--cols" as string]: cols,
                     ["--grid-gap" as string]: `${Math.round(gridGap * 100) / 100}px`,
+                    ["--grid-cov" as string]: `${Math.round(coverW * 100) / 100}px`,
                   } as CSSProperties
                 }
               >
                 <div className="hw-e7-shelf-rail">
                 <div className="hw-e7-books" role="list">
-                  {row.books.map((item) => (
-                    <div key={item.id} role="listitem">
-                      <Cover item={item} boot={boot} phone={phone} />
-                    </div>
-                  ))}
+                  {row.books.map((item) => {
+                    /* Rank tabs only in ranking/lane order — catalog sorts hide them. */
+                    const rank = !catalogOn && item.rank > 0 ? item.rank : undefined;
+                    return (
+                      <div key={item.id} role="listitem">
+                        <Cover item={item} boot={boot} phone={phone} coverW={coverW} rank={rank} />
+                      </div>
+                    );
+                  })}
                 </div>
                 <Plank l={1} lx={row.light} />
                 <div className="hw-e7-caps">
                   {row.books.map((item) => {
                     const title = plain(item.card?.title || item.title);
-                    const rank = item.rank > 0 && item.rank <= 10 ? item.rank : 0;
                     return (
                       <div key={item.id} className="hw-e7-cap">
                         <div className="t" title={title}>
-                          {rank ? <span className="rank">{rank}</span> : null}
                           {title}
                         </div>
                         {item.card?.author ? <div className="a">{plain(item.card.author)}</div> : null}
+                        <CapStats card={capCardFromItem(item)} />
                       </div>
                     );
                   })}
