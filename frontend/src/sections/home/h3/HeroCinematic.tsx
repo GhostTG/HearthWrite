@@ -348,6 +348,21 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
                   );
                 })}
               </div>
+              <div className="hero-pager" aria-label="Featured stories">
+                <button type="button" className="ib" aria-label="Previous story" onClick={() => step(-1)}>
+                  <span className="chev flip">
+                    <Arrow />
+                  </span>
+                </button>
+                <span className="pn" aria-live="polite">
+                  {counterLabel}
+                </span>
+                <button type="button" className="ib" aria-label="Next story" onClick={() => step(1)}>
+                  <span className="chev">
+                    <Arrow />
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         ) : null}
@@ -355,24 +370,6 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
         <div className="xfront">
           <Plank l={1} lx="30%" />
         </div>
-
-        {n > 1 ? (
-          <div className="hero-pager" aria-label="Featured stories">
-            <button type="button" className="ib" aria-label="Previous story" onClick={() => step(-1)}>
-              <span className="chev flip">
-                <Arrow />
-              </span>
-            </button>
-            <span className="pn" aria-live="polite">
-              {counterLabel}
-            </span>
-            <button type="button" className="ib" aria-label="Next story" onClick={() => step(1)}>
-              <span className="chev">
-                <Arrow />
-              </span>
-            </button>
-          </div>
-        ) : null}
       </div>
     </section>
   );
