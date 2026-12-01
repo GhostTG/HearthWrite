@@ -33,6 +33,9 @@ final class MonetizationFeesTest extends HearthwriteUnitTestCase {
         $this->assertSame($split['gross'], $split['creator'] + $split['platform']);
     }
 
+    /**
+     * @return array<string, array{int, int, int, int, int, int}>
+     */
     public static function split_cases(): array {
         return [
             'zero gross' => [0, 2000, 0, 2000, 0, 0],
@@ -59,6 +62,9 @@ final class MonetizationFeesTest extends HearthwriteUnitTestCase {
         $this->assertSame(10000, $helper(), 'Above-maximum override');
     }
 
+    /**
+     * @return array<string, array{string, int}>
+     */
     public static function fee_defaults(): array {
         return [
             'ads' => ['hw_monetization_fee_bps_ads', 3000],
