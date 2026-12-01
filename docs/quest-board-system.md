@@ -288,7 +288,7 @@ Organic-only inputs feed `hw_tracking_recalc_discovery()` and homepage snapshot 
 ## Anti-farm / fairness
 
 - Daily claim caps; concurrent claim limits; claim rate limits; Turnstile on high-stake claims.
-- Cooldown after reject / expire; diminishing XP for same `template_key` same day.
+- Cooldown after reject / expire. Official job Wisps capped per user per week (see [`gamification.md`](gamification.md) §2.4). Jobs never grant XP. Matching Progress goals still complete through their own base action.
 - Story-scoped callings require ownership or community mod role.
 - Reciprocal graph damping (A↔B mutual settles).
 - Min account age / activity to post or claim above dust stake.

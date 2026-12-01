@@ -79,6 +79,8 @@ if (!function_exists('hw_tests_module_list')) {
             'HearthWriteCallingStanding.php',
             'HearthWriteCallingStore.php',
             'HearthWriteProgression.php',
+            'HearthWriteReaderMilestones.php',
+            'HearthWriteAuthorMilestones.php',
             'HearthWriteCommunity.php',
             'HearthWriteMessages.php',
             'HearthWriteArena.php',

@@ -86,11 +86,23 @@ Prefix via `hw_table_name()`:
 
 ## Progression
 
-Reader-track XP via `hw_progression_grant_xp` (reasons `arena_submit`, `arena_vote_cast`, `arena_votes_received`, `arena_placement`, `arena_streak`) when the prompt has **points enabled**.
+Amounts, gates and caps live in [`gamification.md`](gamification.md) §2.2. Awards go through `hw_gam_award()` when the prompt has **points enabled**:
 
-Badge families: `reader_prompts`, `reader_prompt_votes`, `reader_prompt_streak`, `reader_prompt_place`.
+| Reason | Track | When |
+|---|---|---|
+| `prompt_submit` | Emberwright (moved from Wanderer, decided D4) | Entry published (≥ `min_words`) |
+| `prompt_vote` | Wanderer | At close, for each vote still active (≤ vote budget); voter must be eligible |
+| `prompt_votes_received` | Emberwright | At close, per 5 **eligible** votes |
+| `prompt_placement` | Emberwright | At close; prompt needs ≥ 5 published entries and ≥ 5 eligible voters |
+| `prompt_streak` | Emberwright | Streak 3 / 10 / 25 |
 
-User meta streaks: `hw_prompt_streak_current`, `hw_prompt_streak_longest`, `hw_prompt_streak_last_week_key`.
+**Eligible voter:** account ≥ 7 days, verified email, ≥ 1 qualified read, not the entry author, no block either way. Toggling a vote never pays XP; only votes active at close count.
+
+**Streak:** consecutive **scheduled prompts** (ordered by `hw_prompt_starts_at`), not ISO weeks. A week with no prompt never breaks a streak. Stored in `hw_streaks` (`kind=prompt`); the old meta `hw_prompt_streak_*` is seeded at migration and then retired.
+
+Badge families: `author_prompts`, `author_prompt_votes`, `author_prompt_streak`, `author_prompt_place` (renamed from `reader_prompt*` with the track move). Existing rows are migrated, not duplicated.
+
+Reversal: a disqualified or hidden entry reverses `prompt_submit` and removes it from close-time awards.
 
 Config option: `hw_arena_config` (JSON merge over defaults in `hw_arena_default_config()`), editable under Weekly Prompts → Settings.
 

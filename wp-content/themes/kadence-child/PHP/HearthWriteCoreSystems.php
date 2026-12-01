@@ -12,7 +12,7 @@ if (!defined('HW_CORE_VERSION')) {
 }
 
 if (!defined('HW_SCALABLE_STORAGE_VERSION')) {
-    define('HW_SCALABLE_STORAGE_VERSION', '1.0.0');
+    define('HW_SCALABLE_STORAGE_VERSION', '1.1.0');
 }
 
 foreach ([

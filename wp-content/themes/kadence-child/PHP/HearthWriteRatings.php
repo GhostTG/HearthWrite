@@ -578,8 +578,15 @@ function hw_recalculate_story_ratings($story_id) {
     $written_review_count = 0;
     $rating_count = 0;
 
+    $story_author_id = (int) get_post_field('post_author', $story_id);
+
     foreach (hw_ratings_story_review_ids($story_id) as $review_id) {
         if (hw_ratings_review_is_quarantined($review_id, $story_id)) {
+            continue;
+        }
+        // Hide existing self-reviews from aggregates (gamification §5.3).
+        $review_user_id = hw_ratings_review_user_id($review_id);
+        if ($story_author_id > 0 && $review_user_id > 0 && $review_user_id === $story_author_id) {
             continue;
         }
         $map = hw_ratings_category_meta_map();
@@ -604,7 +611,7 @@ function hw_recalculate_story_ratings($story_id) {
         }
 
         $rating_count++;
-        $user_id = hw_ratings_review_user_id($review_id);
+        $user_id = $review_user_id;
         $weight_data = hw_calculate_review_weight($review_id, $story_id, $user_id);
         $w = (float) $weight_data['final_weight'];
 
