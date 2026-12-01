@@ -205,6 +205,14 @@ html.hw-h3-home[data-hw-palette="sepia"] .hw-h3 .cin-ad .adtag {
   margin-bottom: 12px;
   display: flex;
   align-items: flex-end;
+  gap: 12px;
+  justify-content: space-between;
+}
+.hw-h3 .cin-split__updates-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
 }
 .hw-h3 .cin-split__prompt .pband,
 .hw-h3 .cin-split__updates .ublk {
@@ -307,11 +315,19 @@ html.hw-h3-home[data-hw-palette="sepia"] .hw-h3 .cin-ad .adtag {
   align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: 8px 0;
+  padding: 8px 8px;
+  margin: 0 -8px;
   border-top: 1px solid var(--h3-line);
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
 }
 .hw-h3 .u8:nth-last-child(-n + 2) {
   border-bottom: 1px solid var(--h3-line);
+}
+/* Subtle row emphasis only — no scrim, overlay, or expanding content */
+.hw-h3 .u8:hover,
+.hw-h3 .u8:focus-within {
+  background: color-mix(in srgb, var(--h3-text) 6%, transparent);
 }
 .hw-h3 .uth {
   flex: none;
@@ -321,6 +337,11 @@ html.hw-h3-home[data-hw-palette="sepia"] .hw-h3 .cin-ad .adtag {
   overflow: hidden;
   background: color-mix(in srgb, var(--h3-text) 8%, transparent);
   display: block;
+  transition: transform 0.15s ease;
+}
+.hw-h3 .u8:hover .uth,
+.hw-h3 .u8:focus-within .uth {
+  transform: translateY(-2px);
 }
 .hw-h3 .uth img,
 .hw-h3 .uth .ccov {
@@ -357,8 +378,15 @@ html.hw-h3-home[data-hw-palette="sepia"] .hw-h3 .cin-ad .adtag {
   text-overflow: ellipsis;
   text-decoration: none;
 }
-.hw-h3 .u8 .cap-stats {
+.hw-h3 .u-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
   margin-top: 4px;
+}
+.hw-h3 .u8 .cap-stats {
+  margin-top: 0;
   gap: 6px 8px;
 }
 .hw-h3 .u8 .cap-stat,
@@ -373,6 +401,52 @@ html.hw-h3-home[data-hw-palette="sepia"] .hw-h3 .cin-ad .adtag {
   min-height: 14px;
   max-width: 14px;
   max-height: 14px;
+}
+.hw-h3 .uw {
+  font: 700 11px/1 var(--h3-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--h3-faint);
+  white-space: nowrap;
+}
+.hw-h3 .u-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex: none;
+}
+/* Same WantToReadPin component as Collections; always visible in list rows (not cover hover). */
+.hw-h3 .u8 .wtr-pin,
+.hw-h3 .u8 .wtr-pin.u-wtr {
+  position: static;
+  opacity: 1;
+  transform: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--h3-text) 8%, transparent);
+  color: var(--h3-text);
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.hw-h3 .u8 .wtr-pin svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+.hw-h3 .u8 .wtr-pin.is-on,
+.hw-h3 .u8 .wtr-pin:hover {
+  background: var(--h3-rank-bg);
+  color: var(--h3-rank-fg);
+}
+.hw-h3 .u-empty {
+  margin: 12px 0 0;
+  font: 600 14px/1.4 var(--h3-ui);
+  color: var(--h3-muted);
 }
 
 @media (max-width: 1180px) {

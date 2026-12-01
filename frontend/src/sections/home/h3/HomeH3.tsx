@@ -28,6 +28,7 @@ import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";
 import { ShelfSpine } from "../../../shared/h3/spine";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
 import { Book, Cap, Caps, CapStats, CoverFace, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
+import { WantToReadPin } from "../../../shared/h3/wantToReadKit";
 import "../../../tokens/h3-home.css";
 import "./home-h3.css";
 import "./home-cinematic.css";
@@ -259,9 +260,17 @@ function PromptBand({ prompt }: { prompt?: PromptDTO }) {
 }
 
 type UpdateCard = CardDTO & { cloth?: [string, string] };
+type UpdatesTab = "all" | "following";
 
-/** Dense Latest updates rows — kit CoverFace (cloth on missing/broken), CapStats, Follow never Like. */
-function LatestUpdatesList({ items }: { items: UpdateCard[] }) {
+/** Dense Latest updates rows — CoverFace, CapStats, relative time, Follow + WantToReadPin. */
+function LatestUpdatesList({ items, emptyMessage }: { items: UpdateCard[]; emptyMessage?: string }) {
+  if (!items.length) {
+    return (
+      <div className="ublk">
+        <p className="u-empty">{emptyMessage || "No updates yet."}</p>
+      </div>
+    );
+  }
   const rows = items.slice(0, 8);
   return (
     <div className="ublk">
@@ -280,9 +289,15 @@ function LatestUpdatesList({ items }: { items: UpdateCard[] }) {
                   {tidyCaps(decode(s.last_chapter))}
                 </a>
               ) : null}
-              <CapStats card={s} />
+              <div className="u-meta">
+                <CapStats card={s} />
+                {s.updated_label ? <span className="uw">{decode(s.updated_label)}</span> : null}
+              </div>
             </div>
-            {s.author_id ? <FollowPill uid={s.author_id} name={s.author || ""} /> : null}
+            <div className="u-actions">
+              <WantToReadPin card={s} className="u-wtr" />
+              {s.author_id ? <FollowPill uid={s.author_id} name={s.author || ""} /> : null}
+            </div>
           </div>
         ))}
       </div>
@@ -290,11 +305,28 @@ function LatestUpdatesList({ items }: { items: UpdateCard[] }) {
   );
 }
 
-/** Equal-height split (~1/3 prompt · 2/3 updates). Shared title row; stacks Prompt→Updates ≤1180. */
-function PromptUpdatesSplit({ prompt, items }: { prompt?: PromptDTO; items: UpdateCard[] }) {
+/** Equal-height split (~1/3 prompt · 2/3 updates). Shared titles; Following/All seg. */
+function PromptUpdatesSplit({
+  prompt,
+  all,
+  followed,
+}: {
+  prompt?: PromptDTO;
+  all: UpdateCard[];
+  followed: UpdateCard[];
+}) {
+  const { h3 } = useH3();
+  const loggedIn = Boolean(h3.logged_in);
+  const loginUrl = h3.login_url || "/wp-login.php";
+  const [tab, setTab] = useState<UpdatesTab>("all");
   const hasPrompt = Boolean(prompt?.title?.trim());
-  const hasItems = items.length > 0;
-  if (!hasPrompt && !hasItems) return null;
+  const hasAny = all.length > 0 || followed.length > 0 || hasPrompt;
+  if (!hasAny) return null;
+
+  const items = tab === "following" ? followed : all;
+  const emptyMessage =
+    tab === "following" ? "No updates from followed stories." : "No updates yet.";
+
   return (
     <section className="sec cin-split" aria-label="Weekly prompt and latest updates">
       {hasPrompt ? (
@@ -305,15 +337,39 @@ function PromptUpdatesSplit({ prompt, items }: { prompt?: PromptDTO; items: Upda
           <PromptBand prompt={prompt} />
         </div>
       ) : null}
-      {hasItems ? (
-        <div className="cin-split__updates">
-          <div className="sh">
-            <h2 className="st">Latest updates</h2>
+      <div className="cin-split__updates">
+        <div className="sh">
+          <h2 className="st">Latest updates</h2>
+          <div className="cin-split__updates-tools">
+            <div className="seg" role="group" aria-label="Filter latest updates">
+              <button
+                type="button"
+                className={tab === "all" ? "on" : undefined}
+                aria-pressed={tab === "all"}
+                onClick={() => setTab("all")}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                className={tab === "following" ? "on" : undefined}
+                aria-pressed={tab === "following"}
+                onClick={() => {
+                  if (!loggedIn) {
+                    window.location.href = loginUrl;
+                    return;
+                  }
+                  setTab("following");
+                }}
+              >
+                Following
+              </button>
+            </div>
             <Lnk href={exploreUrl()} label="See all" />
           </div>
-          <LatestUpdatesList items={items} />
         </div>
-      ) : null}
+        <LatestUpdatesList items={items} emptyMessage={emptyMessage} />
+      </div>
     </section>
   );
 }
@@ -492,18 +548,16 @@ export function HomeH3({ payload }: Props) {
     const raw = payload.promos;
     return Array.isArray(raw) ? raw.filter((p) => p && p.variant === "external") : [];
   }, [payload.promos]);
-  const latestMerged = useMemo(() => {
-    const followed = real(payload.followed_updates);
-    const all = real(payload.latest);
-    const seen = new Set<number>();
-    const out: UpdateCard[] = [];
-    for (const s of [...followed, ...all]) {
-      if (seen.has(s.id)) continue;
-      seen.add(s.id);
-      out.push({ ...s, cloth: h3?.stories[String(s.id)]?.cloth });
-    }
-    return out;
-  }, [payload.followed_updates, payload.latest, h3?.stories]);
+  const withCloth = useCallback(
+    (list?: CardDTO[]) =>
+      real(list).map((s) => ({ ...s, cloth: h3?.stories[String(s.id)]?.cloth }) as UpdateCard),
+    [h3?.stories],
+  );
+  const latestAll = useMemo(() => withCloth(payload.latest), [withCloth, payload.latest]);
+  const latestFollowed = useMemo(
+    () => withCloth(payload.followed_updates),
+    [withCloth, payload.followed_updates],
+  );
   const shelfBoot = useMemo(
     () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
     [boot],
@@ -550,7 +604,7 @@ export function HomeH3({ payload }: Props) {
                 items={trendingItems}
                 ranks={trendingRanked}
               />
-              <PromptUpdatesSplit prompt={payload.prompt} items={latestMerged} />
+              <PromptUpdatesSplit prompt={payload.prompt} all={latestAll} followed={latestFollowed} />
               <StoryShelf />
             </div>
             <Footer />
