@@ -606,6 +606,13 @@ add_filter('body_class', static function ($classes) {
     return $classes;
 });
 
+add_action('wp_head', static function () {
+    if (!hw_arena_is_page() || !function_exists('hw_reader_palette_boot')) {
+        return;
+    }
+    hw_reader_palette_boot('hw-h3-home', 'hw-arena-palette', false);
+}, 1);
+
 add_action('wp_enqueue_scripts', static function () {
     if (!hw_arena_is_page()) {
         return;

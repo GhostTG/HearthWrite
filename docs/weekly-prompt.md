@@ -108,17 +108,15 @@ Lazy-loaded:
 | `HearthWriteArenaAjax.php` | Hub page + `hw_arena_*` admin-ajax |
 | `HearthWriteArenaAdmin.php` | wp-admin screens (not `admin-ajax.php`) |
 
-Front CSS/JS: `CSS/HearthWriteArena.css`, `JS/HearthWriteArena.js` (enqueued by the shortcode).
+Front CSS/JS: Vite island `weekly-prompt` (shared H3 kit + `frontend/src/sections/weekly-prompt/weekly-prompt.css`), plus slim `CSS/HearthWriteArena.css` for write/entry/archive/leaderboard-tab chrome, and `JS/HearthWriteArena.js` (enqueued by the shortcode). Palette boot: `hw_reader_palette_boot('hw-h3-home', …)` so D1/S1 tokens resolve via `hw:sitePalette`.
 
-**Visual:** Hub uses warm ivory editorial via `--hw-fe-*` ([`HearthWriteFrontendTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css)), same pack as global nav / React discovery. Layout uses the cinematic stage ladder (`--hw-stage-content`, `--hw-stage-pad`).
+**Visual (mockup B, no hourglass):** Hub is an H3 page (`.hw-h3.wp2`) — title + Hub/Write/Leaderboard/Archive seg, tall `.pband` invitation, one response per row (rank · title/featured · byline · opening · CapStats votes/words · Vote/Read), sidebar cards (Your week with vote pips, Leaderboard top 8, What counts, Past prompts). No hourglass prop, no drawers, no lede under the page title. Soft-nav + vote AJAX unchanged (`hw_arena_fragment`, `hw_arena_vote`).
 
-**Phone (≤720, P-PROMPT-HUB):** Compact “Weekly Prompt” chrome + sticky Hub/Write/Leaderboard/Archive pills (≥44px). The **invitation card is the first-screen composition** (theme/week, prompt title H2, body, meta chips, primary CTA ≥48px) with the constructed hourglass as in-card object art. **Your week** streak strip sits under the invite; Rules / Leaderboard / Past become collapsible sheets. Responses stay a dense vertical letter stack with Vote thumb-first and Top votes/Newest on one row. Write collapses the duplicate prompt hero into a sticky chip and docks Save/Submit above `--hw-phone-tab-h`. Empty active week keeps the invite shell plus a soft archive teaser.
+**Phone (≤720):** Same composition reordered (invite → Your week → Responses → Leaderboard → rules → past). Seg tabs stretch full width. Response rows collapse actions under the copy. Write still collapses the duplicate prompt into a sticky chip and docks Save/Submit above `--hw-phone-tab-h`.
 
-**Batch J (2026-10):** Write no longer repeats the prompt title — the hero shows the plain “Weekly Prompt” title band on every tab, and the phone sticky chip carries the prompt **body** only (kicker + body + deadline). The phone hourglass is a small top-right background prop (absolute, z 0, behind the title/lede, which clear it). Desktop Write keeps the prompt title once, in the panel prompt block.
+**Desktop (≥721):** Two columns (main + sticky 380px aside). Shared H3 tokens only (`--h3-*` / `--hw-*`); no page-local hex.
 
-**Desktop (≥721):** Cinematic right-anchored hourglass on `.hw-arena__hero` (invite art hidden); 2-column main + aside unchanged in spirit (sheet chrome collapses to static panels). Sand phase: mid-week while more than a day remains, last-day sand otherwise (`hw_arena_render_header_hourglass()`).
-
-Draft SVG art comps are not live. Design-kit HTML mockups are archived in [`tools/archive/design-kit-mockups/README.md`](../tools/archive/design-kit-mockups/README.md).
+Approved reference: Tre mockup B (`wp2b-nohg`) — one post per row, hourglass removed.
 
 ## Smoke / seed
 
