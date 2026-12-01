@@ -1,12 +1,8 @@
-import { useCallback, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { StoryBook } from "../../components/StoryBook";
-import { getWpBootstrap } from "../../islands/home/bootstrap";
-import { cardToExploreItem, storiesPreviewUrl } from "../../lib/cardToExploreItem";
 import { hwBootUrl } from "../../lib/siteHref";
 import { usePhone } from "../../phone";
 import type { CardDTO } from "../../types/card";
-import type { ExploreItem } from "../../types/explore";
-import { ExploreRoomModal } from "../explore/room/ExploreRoomModal";
 import { RoomFollowButton } from "./RoomFollowButton";
 import { RoomLamp, RoomSconce } from "./RoomLamp";
 import { countLabel, decodeTitle, overlayBlurb } from "./roomFormat";
@@ -55,20 +51,6 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
       : real.filter((story) => (story.genre || "").trim().toLowerCase() === genreFilter);
     return phone ? next.slice(0, 6) : next;
   }, [real, genreFilter, phone]);
-  const [preview, setPreview] = useState<{ item: ExploreItem; opener: HTMLButtonElement | null } | null>(null);
-  const closePreview = useCallback(() => setPreview(null), []);
-  const homeBoot = useMemo(() => getWpBootstrap(), []);
-  const modalBoot = useMemo(
-    () => ({
-      ajaxUrl: homeBoot.ajaxUrl,
-      nonce: homeBoot.nonce,
-      restUrl: homeBoot.restUrl,
-      restNonce: homeBoot.restNonce,
-      restStories: storiesPreviewUrl(homeBoot.restUrl),
-    }),
-    [homeBoot],
-  );
-
   return (
     <section className="hw-room-popular" data-hw-section="home.popular" aria-labelledby={titleId}>
       <header className="hw-room-popular__head">
@@ -143,23 +125,13 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
                         <span className="hw-exr__ox" />
                       )}
                       <div className="hw-exr__acts">
-                        <button
-                          type="button"
-                          className="hw-room-read hw-exr__more"
-                          onClick={(event) =>
-                            setPreview({ item: cardToExploreItem(story), opener: event.currentTarget })
-                          }
-                        >
-                          View more
-                          <span className="hw-room-sr">{` about ${decodeTitle(story.title)}`}</span>
-                        </button>
                         <RoomFollowButton
                           storyId={story.id}
                           title={story.title}
                           className="hw-exr__follow"
                           variant="icon"
                         />
-                        </div>
+                      </div>
                       </div>
                     </div>
                   </div>
@@ -210,9 +182,6 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
       ) : (
         <p className="hw-room-empty">No popular stories in this genre yet.</p>
       )}
-      {preview ? (
-        <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={closePreview} />
-      ) : null}
     </section>
   );
 }

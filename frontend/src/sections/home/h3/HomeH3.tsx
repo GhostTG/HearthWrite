@@ -7,13 +7,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { PromoCardDTO } from "../../../components/PromoCard";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
-import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
 import { insertPromoSlots } from "../../../lib/insertPromoSlots";
 import type { CardDTO } from "../../../types/card";
-import type { ExploreItem } from "../../../types/explore";
 import type { HomePayload, PromptDTO } from "../../../types/home";
-import { ExploreRoomModal } from "../../explore/room/ExploreRoomModal";
-import "../../explore/room/explore-room.css";
 import { HeroCinematic } from "./HeroCinematic";
 import {
   decode,
@@ -31,7 +27,8 @@ import { SiteFooterH3 } from "../../../shared/h3/footer";
 import { Plank } from "../../../shared/h3/icons";
 import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";
 import { ShelfSpine } from "../../../shared/h3/spine";
-import { Book, CapStats, Caps, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
+import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
+import { Book, Cap, Caps, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
 import "../../../tokens/h3-home.css";
 import "./home-h3.css";
 import "./home-cinematic.css";
@@ -48,7 +45,6 @@ type Props = { payload: HomePayload & { h3?: H3Payload } };
 type Ctx = {
   h3: H3Payload;
   opened: Set<number>;
-  openPreview: (card: CardDTO, opener: HTMLButtonElement | null) => void;
   boot: ReturnType<typeof getWpBootstrap>;
 };
 const H3Ctx = createContext<Ctx | null>(null);
@@ -207,17 +203,7 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
                   );
                 }
                 const s = slot.item;
-                return (
-                  <div className="cap" key={s.id}>
-                    <div className="t">
-                      <a href={s.url} title={decode(s.title)}>
-                        {decode(s.title)}
-                      </a>
-                    </div>
-                    {s.author ? <div className="a">{decode(s.author)}</div> : null}
-                    <CapStats card={s} />
-                  </div>
-                );
+                return <Cap key={s.id} card={s} />;
               })}
             </div>
           </div>
@@ -437,7 +423,6 @@ function Footer() {
 export function HomeH3({ payload }: Props) {
   const h3 = payload.h3;
   const boot = useMemo(() => getWpBootstrap(), []);
-  const [preview, setPreview] = useState<{ item: ExploreItem; opener: HTMLButtonElement | null } | null>(null);
 
   // At scroll 0 the bar is clear (no fill, blur, or hairline). Past 8px the scroll vignette fades in.
   useEffect(() => {
@@ -456,30 +441,8 @@ export function HomeH3({ payload }: Props) {
     };
   }, []);
 
-  // ExploreRoomModal CSS is scoped to html[data-hw-room="1"]; set it only while the preview is open.
-  const open = Boolean(preview);
-  useEffect(() => {
-    if (!open) return;
-    const root = document.documentElement;
-    const prev = root.getAttribute("data-hw-room");
-    root.setAttribute("data-hw-room", "1");
-    return () => {
-      if (prev === null) root.removeAttribute("data-hw-room");
-      else root.setAttribute("data-hw-room", prev);
-    };
-  }, [open]);
-
-  const openPreview = useCallback((card: CardDTO, opener: HTMLButtonElement | null) => {
-    if (!card?.id) return;
-    setPreview({ item: cardToExploreItem(card), opener });
-  }, []);
-  const modalBoot = useMemo(
-    () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce, restStories: storiesPreviewUrl(boot.restUrl) }),
-    [boot],
-  );
-
   const opened = useMemo(() => new Set((h3?.opened || []).map(Number)), [h3]);
-  const ctx = useMemo<Ctx | null>(() => (h3 ? { h3, opened, openPreview, boot } : null), [h3, opened, openPreview, boot]);
+  const ctx = useMemo<Ctx | null>(() => (h3 ? { h3, opened, boot } : null), [h3, opened, boot]);
 
   const heroStories = useMemo(() => (h3 ? (h3.hero.map((id) => h3.stories[String(id)]).filter(Boolean) as H3Story[]) : []), [h3]);
   const cloth = useCallback(
@@ -525,6 +488,13 @@ export function HomeH3({ payload }: Props) {
     () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
     [boot],
   );
+  const wtrIds = useMemo(() => {
+    const meta = h3?.hero_meta || {};
+    return Object.entries(meta)
+      .filter(([, m]) => m?.status === "want_to_read")
+      .map(([id]) => Number(id))
+      .filter((id) => id > 0);
+  }, [h3?.hero_meta]);
 
   if (!h3 || !ctx) {
     return <div className="hw-h3" />;
@@ -532,7 +502,13 @@ export function HomeH3({ payload }: Props) {
 
   return (
     <H3Ctx.Provider value={ctx}>
-      <H3ShelfProvider value={{ openPreview, boot: shelfBoot }}>
+      <H3ShelfProvider value={{ boot: shelfBoot }}>
+        <HubWantToReadProvider
+          loggedIn={Boolean(h3.logged_in)}
+          loginUrl={h3.login_url || "/wp-login.php"}
+          boot={shelfBoot}
+          initialIds={wtrIds}
+        >
         <div className="hw-h3" data-hw-homepage="react-h3">
           <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
           <div className="page">
@@ -560,7 +536,7 @@ export function HomeH3({ payload }: Props) {
             <Footer />
           </div>
         </div>
-        {preview ? <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={() => setPreview(null)} /> : null}
+        </HubWantToReadProvider>
       </H3ShelfProvider>
     </H3Ctx.Provider>
   );

@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -9,15 +8,12 @@ import {
   type KeyboardEvent,
 } from "react";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
-import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
 import type { CardDTO } from "../../../types/card";
-import type { ExploreItem } from "../../../types/explore";
 import type {
   CollectionsH3Payload,
   CollectionsH3Section,
   CollectionsWantToRead,
 } from "../../../types/collections";
-import { ExploreRoomModal } from "../../explore/room/ExploreRoomModal";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { countLine, decode, isRealCover } from "../../home/h3/h3data";
 import {
@@ -37,7 +33,6 @@ import { currentTheme } from "../../../shared/h3/reader-theme";
 import { overlayBlurb } from "../../home/roomFormat";
 import "../../../tokens/h3-home.css";
 import "../../home/h3/home-h3.css";
-import "../../explore/room/explore-room.css";
 import "./collections-h3.css";
 import { CollectionsTrending } from "./CollectionsTrending";
 import { CollectionsWantToReadProvider } from "./WantToReadProvider";
@@ -509,7 +504,6 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
 
 export function CollectionsH3({ h3, wantToRead = null }: Props) {
   const boot = getWpCollectionsBootstrap();
-  const [preview, setPreview] = useState<{ item: ExploreItem; opener: HTMLButtonElement | null } | null>(null);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -526,34 +520,13 @@ export function CollectionsH3({ h3, wantToRead = null }: Props) {
     };
   }, []);
 
-  const openPreview = useCallback((card: CardDTO, opener: HTMLButtonElement | null) => {
-    if (!card?.id) return;
-    setPreview({ item: cardToExploreItem(card), opener });
-  }, []);
-
   const shelfBoot = useMemo(
     () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
     [boot],
   );
-  const modalBoot = useMemo(
-    () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce, restStories: storiesPreviewUrl(boot.restUrl) }),
-    [boot],
-  );
-
-  const open = Boolean(preview);
-  useEffect(() => {
-    if (!open) return;
-    const root = document.documentElement;
-    const prev = root.getAttribute("data-hw-room");
-    root.setAttribute("data-hw-room", "1");
-    return () => {
-      if (prev === null) root.removeAttribute("data-hw-room");
-      else root.setAttribute("data-hw-room", prev);
-    };
-  }, [open]);
 
   return (
-    <H3ShelfProvider value={{ openPreview, boot: shelfBoot }}>
+    <H3ShelfProvider value={{ boot: shelfBoot }}>
       <CollectionsWantToReadProvider initial={wantToRead}>
         <div className="hw-h3" data-hw-collections="h3-9c" data-layout="v9c">
           <div className="wallglow" aria-hidden="true" />
@@ -575,9 +548,6 @@ export function CollectionsH3({ h3, wantToRead = null }: Props) {
             </div>
           </div>
         </div>
-        {preview ? (
-          <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={() => setPreview(null)} />
-        ) : null}
       </CollectionsWantToReadProvider>
     </H3ShelfProvider>
   );

@@ -1,5 +1,5 @@
 /**
- * Cinematic S hero: featured cover + text column on the left, Up next spines on the right,
+ * Cinematic S hero: featured cover + text column on the left, spine rail on the right,
  * one shared plank. Replaces HeroH3 (deleted in the same PR).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -146,8 +146,10 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   useEffect(() => {
     const fit = () => {
       const w = window.innerWidth;
-      setSpineCap(w > 1180 && w < 1440 ? 7 : 9);
+      // Leave room for the bottom-right pager (~120px) beside the spine row.
+      setSpineCap(w > 1180 && w < 1440 ? 6 : w >= 1440 ? 7 : 9);
     };
+    fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
@@ -328,24 +330,6 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
         {n > 1 ? (
           <div className="s5">
             <div className="u7">
-              <div className="shd">
-                <h2 className="cst">Up next</h2>
-                <div className="pg">
-                  <span className="pn" aria-live="polite">
-                    {counterLabel}
-                  </span>
-                  <button type="button" className="ib" aria-label="Previous story" onClick={() => step(-1)}>
-                    <span className="chev flip">
-                      <Arrow />
-                    </span>
-                  </button>
-                  <button type="button" className="ib" aria-label="Next story" onClick={() => step(1)}>
-                    <span className="chev">
-                      <Arrow />
-                    </span>
-                  </button>
-                </div>
-              </div>
               <div className="row7" role="list">
                 {spineStories.map(({ s, i, w, h }) => {
                   const active = i === cur;
@@ -365,6 +349,21 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
                     </button>
                   );
                 })}
+              </div>
+              <div className="hero-pager" aria-label="Featured stories">
+                <button type="button" className="ib" aria-label="Previous story" onClick={() => step(-1)}>
+                  <span className="chev flip">
+                    <Arrow />
+                  </span>
+                </button>
+                <span className="pn" aria-live="polite">
+                  {counterLabel}
+                </span>
+                <button type="button" className="ib" aria-label="Next story" onClick={() => step(1)}>
+                  <span className="chev">
+                    <Arrow />
+                  </span>
+                </button>
               </div>
             </div>
           </div>

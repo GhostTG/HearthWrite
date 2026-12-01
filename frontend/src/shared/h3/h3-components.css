@@ -24,13 +24,20 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .ccov b{font:600 1.15em/1.05 var(--h3-disp);position:relative}
 .hw-h3 .ccov em{font:italic .62em/1.1 var(--h3-acc);opacity:.8;position:relative}
 .hw-h3 .ccov.tiny::before,.hw-h3 .ccov.tiny em{display:none}
-.hw-h3 .ov{position:absolute;inset:0;z-index:2;border-radius:var(--hw-r-cover);padding:12px 11px 11px;display:flex;flex-direction:column;gap:7px;color:var(--hw-rp-ov-text);
- background:linear-gradient(180deg,rgba(20,12,8,.80),rgba(20,12,8,.96) 55%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--h3-glow) 45%,transparent),0 0 26px -6px color-mix(in srgb,var(--h3-glow) 55%,transparent)}
-.hw-h3 .ov p{font:italic 400 12.5px/1.42 var(--h3-acc);display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
-.hw-h3 .ov .bt{margin-top:auto;display:flex;gap:6px;align-items:center}
-.hw-h3 .ov .vm{height:28px;padding:0 11px;border-radius:999px;font:700 11px/28px var(--h3-ui);color:var(--hw-rp-on-accent);background:linear-gradient(180deg,var(--hw-rp-ov-cta-1),var(--hw-rp-ov-cta-2));white-space:nowrap}
-.hw-h3 .ov .fo{height:28px;width:28px;display:grid;place-items:center;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,244,232,.4)}
-.hw-h3 .ov .fo svg{width:14px;height:14px}
+/* Cover hover — Option A Hearth scrim (tokens: --hw-hv-*). No Follow / View more. */
+.hw-h3 .ov{position:absolute;inset:0;z-index:5;display:none;pointer-events:none;border-radius:0;box-shadow:none;
+ background:linear-gradient(0deg,rgba(var(--hw-hv-ink),.95) 0,rgba(var(--hw-hv-ink),.86) 34%,rgba(var(--hw-hv-ink),.5) 56%,rgba(var(--hw-hv-ink),0) 78%);
+ color:var(--hw-hv-ink-text)}
+.hw-h3 .ovi{box-sizing:border-box;height:100%;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;
+ gap:clamp(6px,5cqw,10px);padding:clamp(8px,7cqw,14px)}
+.hw-h3 .ov p{margin:0;font:italic 400 clamp(10.5px,6.1cqw,14px)/1.38 var(--h3-acc);color:var(--hw-hv-ink-text);
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;flex:none;
+ transform:translateY(6px);opacity:0;
+ transition:transform var(--hw-hv-txt) var(--hw-hv-ease) var(--hw-hv-delay),opacity var(--hw-hv-ov) ease var(--hw-hv-delay)}
+@container hwbk (min-width: 200px){
+  .hw-h3 .bk .ov{display:block}
+  .hw-h3 .ov p{-webkit-line-clamp:4;line-clamp:4}
+}
 .hw-h3 .au{font:italic 400 14px/1.3 var(--h3-acc);color:var(--h3-muted)}
 .hw-h3 .meta{font:500 12.5px/1.3 var(--h3-ui);color:var(--h3-faint)}
 .hw-h3 .st{font:600 28px/1.05 var(--h3-disp);letter-spacing:.005em}
@@ -49,7 +56,7 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .flogo svg{width:20px;height:20px}
 .hw-h3 .shelf{position:relative;--cw:128px;--sg:28px}
 .hw-h3 .books{display:flex;gap:var(--sg);align-items:flex-end;position:relative;z-index:3;padding:0 var(--pin,48px)}
-.hw-h3 .bk{flex:0 0 var(--cw);position:relative}
+.hw-h3 .bk{flex:0 0 var(--cw);position:relative;container:hwbk / inline-size}
 .hw-h3 .bk .cov{width:100%;z-index:2;box-shadow:0 0 0 1px rgba(0,0,0,.18),6px -2px 14px -8px rgba(var(--h3-wsh),.5)}
 .hw-h3 .bk::after{content:"";position:absolute;left:-4%;right:-10%;bottom:-5px;height:12px;z-index:1;border-radius:50%;
  background:radial-gradient(closest-side,rgba(var(--h3-wsh),calc(var(--h3-wshA)*1.5)),transparent)}
@@ -77,14 +84,14 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
   display:block;min-width:0;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.hw-h3 .cap .a{font:italic 13px/1.3 var(--h3-acc);color:var(--h3-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Under-cover captions: title + CapStats only (no author byline). */
 .hw-h3 .cap .r{font:700 10.5px/1 var(--h3-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--h3-faint);margin-top:6px}
 
 /* CapStats (Rating / Views / Chapters) — Home + Explore share one row. */
 .hw-h3 .cap-stats,
 .hw-h3 .caps .cap-stats,
 .hw-e7-cap .cap-stats{
-  display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:8px;align-items:center;
+  display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:6px;align-items:center;
 }
 .hw-h3 .cap-stat,
 .hw-h3 .caps .cap-stat,
@@ -106,54 +113,67 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
   object-fit:contain;object-position:center;opacity:.92;
 }
 
-/* Rank tab inside cover top-left (Home Trending + Explore lane order). */
+/* Rank tab — ~20/27/36 at 112/156/240 via cqw; fades back on hover. */
 .hw-h3 .bk.trk .cov,
-.hw-h3 .bk.trk .cimg{position:relative}
+.hw-h3 .bk.trk .cimg,
+.hw-h3 .cov{position:relative}
 .hw-h3 .bk .rk{
-  position:absolute;left:0;top:0;z-index:3;
-  min-width:36px;height:36px;padding:0 8px;display:grid;place-items:center;
+  position:absolute;left:0;top:0;z-index:1;
+  min-width:clamp(20px,17.5cqw,36px);height:clamp(20px,17.5cqw,36px);
+  padding:0 clamp(4px,3.4cqw,8px);display:grid;place-items:center;
   background:var(--h3-rank-bg);color:var(--h3-rank-fg);
-  font:600 24px/1 var(--h3-disp);border-radius:0 0 6px 0;
+  font:600 clamp(12.5px,10.6cqw,24px)/1 var(--h3-disp);border-radius:var(--hw-hv-rk-r);
   box-shadow:1px 1px 0 color-mix(in srgb,var(--h3-rank-fg) 14%,transparent);pointer-events:none;
+  transform-origin:0 0;
+  transition:opacity var(--hw-hv-ov) ease,transform var(--hw-hv-ov) ease;
 }
 .hw-h3 .bk .rk.top{
   background:var(--h3-rank-top,var(--hw-rp-accent));
   color:var(--h3-rank-fg);
 }
-@media (max-width:720px){
-  .hw-h3 .bk .rk{min-width:30px;height:30px;font-size:18px}
-}
+.hw-h3 .bk:is(:hover,:focus-within) .rk{opacity:.32;transform:scale(.86)}
 
-/* Want to Read pin — top-right inside cover (Collections rails / Trending). Not Follow. */
+/* Cover lift + warm cast (Option A). */
+.hw-h3 .bk .cov,
+.hw-h3 .bk .cimg{
+  transition:transform var(--hw-hv-out) var(--hw-hv-ease-out),box-shadow var(--hw-hv-out) var(--hw-hv-ease-out);
+  will-change:transform;
+}
+.hw-h3 .bk::after{transition:opacity var(--hw-hv-out) ease,transform var(--hw-hv-out) ease}
+.hw-h3 .bk:is(:hover,:focus-within) .cov,
+.hw-h3 .bk:is(:hover,:focus-within) .cimg{
+  transform:translateY(calc(-1 * clamp(3px,3.4cqw,8px)));
+  box-shadow:
+    0 0 0 1px rgba(var(--h3-shade-rgb),.25),
+    0 clamp(12px,9cqw,24px) clamp(18px,13cqw,34px) calc(-1 * clamp(8px,6cqw,16px)) rgba(var(--hw-hv-warm),var(--hw-hv-warm-a)),
+    0 clamp(8px,6cqw,16px) clamp(12px,9cqw,22px) calc(-1 * clamp(6px,5cqw,12px)) rgba(var(--h3-shade-rgb),.9);
+  transition:transform var(--hw-hv-in) var(--hw-hv-ease),box-shadow var(--hw-hv-in) var(--hw-hv-ease);
+}
+.hw-h3 .bk:is(:hover,:focus-within)::after{opacity:.55;transform:scaleX(.9)}
+.hw-h3 .bk:is(:hover,:focus-within) .ovi p{transform:none;opacity:1}
+
+/* Want to Read pin — unsaved + only on hover; saved check always on. */
 .hw-h3 .bk .wtr-pin{
-  all:unset;box-sizing:border-box;position:absolute;right:4px;top:4px;z-index:4;
-  width:32px;height:32px;min-width:32px;min-height:32px;border-radius:999px;
+  all:unset;box-sizing:border-box;position:absolute;z-index:6;
+  right:clamp(3px,2.6cqw,6px);top:clamp(3px,2.6cqw,6px);
+  width:clamp(22px,18cqw,32px);height:clamp(22px,18cqw,32px);min-width:0;min-height:0;border-radius:999px;
   display:grid;place-items:center;cursor:pointer;
   color:var(--h3-rank-fg);
   background:color-mix(in srgb,var(--h3-rank-bg) 82%,transparent);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--h3-rank-fg) 28%,transparent);
+  transition:opacity var(--hw-hv-ov) ease var(--hw-hv-delay),transform var(--hw-hv-ov) var(--hw-hv-ease) var(--hw-hv-delay),background-color 160ms ease;
 }
-.hw-h3 .bk .wtr-pin:hover{
-  background:var(--h3-rank-bg);
-}
+.hw-h3 .bk .wtr-pin:not(.is-on){opacity:0;transform:scale(.86)}
+.hw-h3 .bk:is(:hover,:focus-within) .wtr-pin{opacity:1;transform:none}
+.hw-h3 .bk .wtr-pin:hover,
+.hw-h3 .bk .wtr-pin.is-on{background:var(--h3-rank-bg)}
 .hw-h3 .bk .wtr-pin:focus-visible{
-  outline:2px solid var(--h3-acct);outline-offset:2px;background:var(--h3-rank-bg);
-}
-.hw-h3 .bk .wtr-pin.is-on{
-  background:var(--h3-rank-bg);
+  outline:2px solid var(--h3-acct);outline-offset:2px;background:var(--h3-rank-bg);opacity:1;transform:none;
 }
 .hw-h3 .bk .wtr-pin:disabled{opacity:.72;cursor:wait}
-.hw-h3 .bk .wtr-pin svg{width:14px;height:14px;display:block}
+.hw-h3 .bk .wtr-pin svg{width:clamp(11px,9cqw,14px);height:clamp(11px,9cqw,14px);display:block}
 
 .hw-h3 .cov .ov{inset:0;overflow:hidden;border-radius:0}
-.hw-h3 .cov .ov p{-webkit-line-clamp:5}
-/* Solid overlay via theme token (Home + Explore; no raw hex — room-guards). */
-.hw-h3 .cov .ov,
-.hw-h3 .bk .ov{
-  background-image:none;
-  background-color:rgb(var(--hw-rp-ov-ink));
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--h3-glow,var(--h3-acct)) 35%,transparent);
-}
 .hw-h3 .sh{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px}
 /* Featured-cover glow lives in .disp (see the later rule) so it tracks the cover, not the page. */
 .hw-h3 .page{position:relative;z-index:1}
@@ -361,18 +381,13 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 /* cover link + the existing description overlay, inside the cover, on hover/focus only */
 .hw-h3 .cov > .cvl, .hw-h3 .cimg > .cvl { position: absolute; inset: 0; display: block; }
 .hw-h3 .cimg > .cvl img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.hw-h3 .bk .ov { opacity: 0; pointer-events: none; transition: opacity .18s ease; }
-.hw-h3 .bk:hover .ov, .hw-h3 .bk:focus-within .ov { opacity: 1; }
-.hw-h3 .bk:hover .ov .bt, .hw-h3 .bk:focus-within .ov .bt { pointer-events: auto; }
-.hw-h3 .cimg .ov { border-radius: 1px 3px 3px 1px; }
-.hw-h3 .cimg .ov p { -webkit-line-clamp: 5; }
-.hw-h3 .gs .cimg .ov { padding: 9px 8px 8px; gap: 5px; }
-.hw-h3 .gs .cimg .ov p { font-size: 11px; -webkit-line-clamp: 4; }
-.hw-h3 .ov .vm { border: 0; cursor: pointer; }
-.hw-h3 .ov .fo { all: unset; box-sizing: border-box; cursor: pointer; height: 28px; width: 28px; display: grid; place-items: center; border-radius: 999px; color: var(--hw-rp-ov-text); box-shadow: inset 0 0 0 1px rgba(255, 244, 232, .4); }
-.hw-h3 .ov .fo.is-on { background: rgba(255, 244, 232, .14); }
-.hw-h3 .ov .fo svg { width: 14px; height: 14px; }
-.hw-h3 .ov .fo .hw-room-sr, .hw-h3 .hw-h3-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hw-h3 .cimg .ov { border-radius: 0; }
+.hw-h3 .hw-h3-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Touch: no hover layer; + always visible; tap opens the story. */
+@media (hover: none) {
+  .hw-h3 .bk .ov { display: none !important; }
+  .hw-h3 .bk .wtr-pin:not(.is-on) { opacity: 1; transform: none; }
+}
 /* section header controls (segmented sorts as real buttons) */
 .hw-h3 .shc { display: flex; gap: 14px; align-items: center; }
 .hw-h3 .trio .shc { gap: 12px; }
@@ -420,36 +435,6 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 /* Open covers lift above the clip; the rail itself still takes the wheel. */
 .hw-h3 .ssclip .ssi { pointer-events: auto; }
 
-/* ---------- r2: cover overlays fit every cover size (size container, never overflow) ---------- */
-.hw-h3 .ov { padding: 0 !important; display: block !important; gap: 0 !important; container-type: size; }
-.hw-h3 .ovi { box-sizing: border-box; height: 100%; padding: 12px 11px 11px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-.hw-h3 .ovi .g { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hw-h3 .ovi p { flex: 0 1 auto; min-height: 0; overflow: hidden; }
-.hw-h3 .ovi .bt { flex: none; min-width: 0; }
-.hw-h3 .ovi .vm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.hw-h3 .ovi .vm::first-letter { text-transform: uppercase; }
-.hw-h3 .ovi .fo { flex: none; }
-@container (max-width: 132px) {
-  .hw-h3 .ovi { padding: 10px 9px 9px; gap: 5px; }
-  .hw-h3 .ovi .g { font-size: 10px; }
-  .hw-h3 .ovi p { font-size: 11.5px; line-height: 1.36; }
-  .hw-h3 .ovi .bt { gap: 5px; }
-  .hw-h3 .ovi .vm { height: 26px; line-height: 26px; padding: 0 9px; font-size: 10.5px; }
-  .hw-h3 .ovi .fo { width: 26px; height: 26px; }
-  .hw-h3 .ovi .fo svg { width: 13px; height: 13px; }
-}
-@container (max-width: 116px) {
-  .hw-h3 .ovi { padding: 8px 7px 7px; gap: 4px; }
-  .hw-h3 .ovi p { font-size: 11px; line-height: 1.32; }
-  .hw-h3 .ovi .bt { gap: 4px; }
-  .hw-h3 .ovi .vm { height: 24px; line-height: 24px; padding: 0 8px; font-size: 10px; }
-  .hw-h3 .ovi .fo { width: 24px; height: 24px; }
-  .hw-h3 .ovi .fo svg { width: 12px; height: 12px; }
-}
-@container (max-width: 104px) { .hw-h3 .ovi .vw { display: none; } }
-@container (max-height: 215px) { .hw-h3 .ovi p { -webkit-line-clamp: 5; } }
-@container (max-height: 175px) { .hw-h3 .ovi p { -webkit-line-clamp: 4; } }
-@container (max-height: 156px) { .hw-h3 .ovi p { -webkit-line-clamp: 3; } }
 
 /* ---------- r2: Most boosted bars are proportional to real boosts ---------- */
 .hw-h3 .mbt { position: relative; height: 48px; min-width: 0; }
@@ -472,7 +457,6 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .mbr { grid-template-columns: 16px minmax(0, 1fr) 78px; }
 
 .hw-h3 .ovi .g { font: 700 10px/1.2 var(--h3-ui); letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 244, 232, .78); }
-.hw-h3 .ovi .stt { flex: none; font: 600 10.5px/1.2 var(--h3-ui); letter-spacing: .04em; color: rgba(255, 244, 232, .9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Shelf rail: covers above the plank, titles below. Side buttons overlay so the
    plank/rail span the full content column (same edges as .W). */
@@ -495,6 +479,8 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .snav:disabled { opacity: .28; cursor: default; }
 .hw-h3 .snav svg { width: 16px; height: 16px; }
 .hw-h3 .snav--prev svg { transform: scaleX(-1); }
+/* Clip cards to the shelf/plank bounds while scrolling; plank stays sticky (below). */
+.hw-h3 .shelf { overflow: hidden; }
 .hw-h3 .rail,
 .hw-h3 .ssclip,
 .hw-h3 .aclip {
@@ -516,17 +502,20 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .ssclip::-webkit-scrollbar,
 .hw-h3 .aclip::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .hw-h3 .rail-track { display: flex; flex-direction: column; width: max-content; min-width: 100%; }
-/* Sticky to the visible rail: plank ends = content/rail edges, not max-content clip. */
+/* Plank fixed to the visible rail viewport — does not drag with books. */
 .hw-h3 .rail-track > .plank {
   position: sticky;
   left: 0;
-  z-index: 1;
+  right: auto;
+  z-index: 2;
   width: var(--h3-rail-visible, 100%);
-  max-width: none;
+  max-width: var(--h3-rail-visible, 100%);
+  min-width: 0;
   align-self: flex-start;
   margin-left: 0;
   margin-right: 0;
   box-sizing: border-box;
+  pointer-events: none;
 }
 .hw-h3 .rail .books,
 .hw-h3 .rail .caps { padding-left: var(--pin, 48px); padding-right: var(--pin, 48px); }
