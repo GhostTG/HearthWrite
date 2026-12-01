@@ -348,8 +348,13 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .d2 .fol{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;font:700 11px/1 var(--h3-ui);color:var(--h3-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--h3-text) 18%,transparent)}
 .hw-h3 .d2 .fol svg{width:12px;height:12px}
 .hw-h3 .flat.cvf{text-shadow:0 1px 2px rgba(0,0,0,.6)}
-.hw-h3 .ssclip{position:relative;z-index:3;overflow:hidden;padding:60px 26px 0;margin-top:-60px}
-.hw-h3 .ssrow{display:flex;align-items:flex-end;gap:3px;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+/*
+ * Story-shelf scrollport: top pad only (open-spine clearance). Horizontal inset
+ * lives on .ssrow — pad on the overflow box sat spines in a gutter left of the
+ * sticky plank and made the plank overhang the rail by the same amount.
+ */
+.hw-h3 .ssclip{position:relative;z-index:3;overflow-x:auto;overflow-y:hidden;padding:60px 0 0;margin-top:-60px}
+.hw-h3 .ssrow{display:flex;align-items:flex-end;gap:3px;padding:0 var(--pin,26px);box-sizing:border-box;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
 .hw-h3 .ssi{position:relative;flex:none;display:flex;align-items:flex-end;width:var(--w);height:var(--h);cursor:pointer;outline:none;
  transition:width .5s cubic-bezier(.2,.7,.2,1)}
 .hw-h3 .ssi::after{content:"";position:absolute;left:-6%;width:calc(var(--w) * 1.3);bottom:-4px;height:10px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);z-index:-1;transition:width .5s,opacity .2s}
@@ -376,7 +381,7 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 
 /* ---------- React build additions ---------- */
 .hw-h3 .page { position: relative; z-index: 1; }
-/* > 1440: hero cap 1440px → 1296px plank; shelves share --h3-plank-w; wall glow stays full-bleed. */
+/* > 1440: hero cap 1440px → 1344px plank (48px edge); shelves share --h3-plank-w; wall glow stays full-bleed. */
 .hw-h3 .foot nav a:hover, .hw-h3 .lnk:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* cover link + the existing description overlay, inside the cover, on hover/focus only */
 .hw-h3 .cov > .cvl, .hw-h3 .cimg > .cvl { position: absolute; inset: 0; display: block; }
@@ -479,8 +484,10 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .snav:disabled { opacity: .28; cursor: default; }
 .hw-h3 .snav svg { width: 16px; height: 16px; }
 .hw-h3 .snav--prev svg { transform: scaleX(-1); }
-/* Clip cards to the shelf/plank bounds while scrolling; plank stays sticky (below). */
-.hw-h3 .shelf { overflow: hidden; }
+/* Clip cards to the shelf/plank bounds while scrolling; plank stays sticky (below).
+ * clip-path on .shelf (not the scrollport) so 3D spine transforms cannot paint past
+ * the plank edges without breaking position:sticky on .rail-track > .plank. */
+.hw-h3 .shelf { overflow: hidden; clip-path: inset(0); }
 .hw-h3 .rail,
 .hw-h3 .ssclip,
 .hw-h3 .aclip {
@@ -554,7 +561,7 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 }
 /* Tall stacks / open spines need room above the clip */
 .hw-h3 .rail--genres { padding-top: 24px; padding-bottom: 48px; margin-bottom: -24px; overflow-y: hidden; }
-.hw-h3 .ssclip { padding-top: 60px; margin-top: -60px; pointer-events: auto; }
+.hw-h3 .ssclip { padding-top: 60px; padding-left: 0; padding-right: 0; margin-top: -60px; pointer-events: auto; }
 .hw-h3 .aclip { padding: 60px 0 84px; margin-top: -60px; margin-bottom: -84px; pointer-events: auto; }
 .hw-h3 .d2 .acap { position: absolute; top: calc(100% + 34px); left: 0; width: max-content; min-width: 100%; }
 .hw-h3 .gs .gcap { position: absolute; top: calc(100% + 36px); left: -8px; right: -8px; text-align: center; }

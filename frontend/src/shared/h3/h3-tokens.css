@@ -38,7 +38,7 @@ html.hw-h3-home,
 html.hw-e7-explore,
 .hw-h3 {
   --h3-hero-cap: var(--hw-layout-cap, 1440px);
-  --h3-edge: var(--hw-layout-edge, 72px);
+  --h3-edge: var(--hw-layout-edge, 48px);
   --h3-plank-w: var(--hw-layout-content, calc(min(100vw, var(--h3-hero-cap)) - 2 * var(--h3-edge)));
 }
 
