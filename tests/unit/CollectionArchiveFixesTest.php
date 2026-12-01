@@ -54,11 +54,15 @@ final class CollectionArchiveFixesTest extends HearthwriteUnitTestCase {
 
     public function test_empty_cover_renders_cloth_imprint_not_placeholder_img(): void {
         $src = self::theme_file('PHP/HearthWriteHomepage.php');
+        $this->assertStringContainsString('function hw_home_card_cloth_style', $src);
         $this->assertStringContainsString('hw-home-card-imprint', $src);
         $this->assertStringContainsString('--hw-cloth-bg', $src);
         $this->assertStringContainsString("if (\$cover_url === ''):", $src);
+        $legacy_cloth = "'" . '#' . '4a3428' . "'";
+        $this->assertStringNotContainsString($legacy_cloth, $src);
         // Archive path must not keep emitting via.placeholder as the rendered cover.
         $collections = self::theme_file('PHP/HearthWriteCollections.php');
         $this->assertStringContainsString('hw_collection_archive_apply_kit_covers($stories)', $collections);
+        $this->assertStringNotContainsString($legacy_cloth, $collections);
     }
 }

@@ -176,8 +176,8 @@ body.hw-collections-page .content-area {
   height: 100%;
   object-fit: cover;
 }
-/* Shared kit cloth no-cover (matches H3 ClothFace; colours via --hw-cloth-* / tokens). */
-.hw-collection-archive__grid .hw-home-card-imprint{
+/* Shared kit cloth no-cover (matches H3 ClothFace). Room owns imprint when body.hw-room. */
+:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-imprint{
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -199,13 +199,13 @@ body.hw-collections-page .content-area {
   line-height: 1.2;
   letter-spacing: 0.01em;
 }
-.hw-collection-archive__grid .hw-home-card-imprint em{
+:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-imprint em{
   font-style: italic;
   font-size: 0.78em;
   opacity: 0.82;
   font-weight: 500;
 }
-.hw-collection-archive__grid .hw-home-card-rank--top{
+:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-rank--top{
   background: var(--hw-rp-accent, var(--hw-flame));
   color: var(--hw-rp-on-accent, var(--hw-text-strong));
 }

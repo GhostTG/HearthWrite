@@ -457,11 +457,13 @@ function hw_collection_archive_apply_kit_covers(array $stories) {
         }
         if (!$has_real) {
             $story['cover'] = '';
-            if (function_exists('hw_home_h3_cloth') && $sid > 0) {
-                $slug = (string) get_post_field('post_name', $sid);
-                $story['cloth'] = $slug !== '' ? hw_home_h3_cloth($slug) : ['#4a3428', '#f1d2a0'];
-            } else {
-                $story['cloth'] = ['#4a3428', '#f1d2a0'];
+            // Shared kit cloth palette (hw_home_h3_cloth) — no inline hex literals here.
+            if (function_exists('hw_home_h3_cloth')) {
+                $slug = $sid > 0 ? (string) get_post_field('post_name', $sid) : '';
+                if ($slug === '') {
+                    $slug = $sid > 0 ? ('story-' . $sid) : 'hearthwrite';
+                }
+                $story['cloth'] = hw_home_h3_cloth($slug);
             }
         }
         $out[] = $story;
