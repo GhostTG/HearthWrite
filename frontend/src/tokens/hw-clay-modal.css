@@ -433,4 +433,9 @@ html[data-theme="light"] .hw-sm-root,
 html.hw-sm-open,
 html.hw-sm-open body {
   overflow: hidden;
+  max-width: 100vw;
+}
+
+html.hw-sm-open body {
+  position: relative;
 }

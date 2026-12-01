@@ -10,8 +10,8 @@ import {
 import { useWantToReadKit } from "../h3/wantToReadKit";
 import { decode } from "../../sections/home/h3/h3data";
 import type { CardDTO } from "../../types/card";
-import type { H3HeroMeta } from "../../sections/home/h3/h3data";
-import "./story-modal-m1c.css";
+import { resolveStoryModalProgress, type StoryModalProgress } from "./storyModalProgress";
+import "../../tokens/hw-clay-modal.css";
 
 const TAB_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -52,30 +52,7 @@ function packBadges(card: CardDTO): HwPackIconName[] {
   return out;
 }
 
-export type StoryModalProgress = {
-  /** When true, primary CTA is Continue reading. */
-  hasProgress: boolean;
-  readUrl: string;
-};
-
-export function resolveStoryModalProgress(
-  card: CardDTO,
-  heroMeta?: H3HeroMeta | null,
-): StoryModalProgress {
-  const meta = heroMeta || null;
-  if (meta?.opened) {
-    return { hasProgress: true, readUrl: meta.read_url || card.chapter_url || card.url || "#" };
-  }
-  if (meta?.status === "currently_reading" || meta?.status === "on_hold") {
-    return { hasProgress: true, readUrl: meta.read_url || card.chapter_url || card.url || "#" };
-  }
-  if (card.chapter_url && card.chapter_url !== card.url) {
-    // chapter_url alone is not enough proof of reader progress — only Start unless meta says so.
-  }
-  return { hasProgress: false, readUrl: card.chapter_url || card.url || "#" };
-}
-
-export type StoryModalM1cProps = {
+type StoryModalM1cProps = {
   card: CardDTO;
   open: boolean;
   onClose: () => void;
@@ -155,7 +132,7 @@ export function StoryModalM1c({ card, open, onClose, progress, theme }: StoryMod
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onCloseEvent]);
+  }, [open]);
 
   if (!open || typeof document === "undefined") return null;
 

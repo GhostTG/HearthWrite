@@ -10,9 +10,10 @@ import {
 } from "react";
 import type { CardDTO } from "../../types/card";
 import type { H3HeroMeta } from "../../sections/home/h3/h3data";
-import { resolveStoryModalProgress, StoryModalM1c } from "./StoryModalM1c";
+import { StoryModalM1c } from "./StoryModalM1c";
+import { resolveStoryModalProgress } from "./storyModalProgress";
 
-export type StoryModalOpenOptions = {
+type StoryModalOpenOptions = {
   /** Prefer hero_meta progress when present. */
   heroMeta?: H3HeroMeta | null;
   /** Element to restore focus to (defaults to the click target). */
