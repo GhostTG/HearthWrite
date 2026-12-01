@@ -1128,7 +1128,7 @@ function hw_home_card_rank_markup($rank) {
     $top = $rank <= 3 ? ' hw-home-card-rank--top' : '';
     return '<span class="hw-home-card-rank' . $top . '" aria-hidden="true">' . esc_html((string) $rank) . '</span>';
 }
-/** Inline --hw-cloth-* from story['cloth'] (hw_home_h3_cloth / archive kit covers). */
+/** @param array<string,mixed> $story Inline --hw-cloth-* from story cloth pair. */
 function hw_home_card_cloth_style(array $story): string {
     $c = (isset($story['cloth']) && is_array($story['cloth'])) ? $story['cloth'] : null;
     return (is_array($c) && !empty($c[0]) && !empty($c[1]) && is_string($c[0]) && is_string($c[1]))
