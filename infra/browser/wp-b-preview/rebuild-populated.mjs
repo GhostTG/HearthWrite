@@ -1,6 +1,6 @@
 /**
  * Rebuild populated-SIMULATED*.html from mockup B response data
- * into the 3-column card markup + Your-week tiles.
+ * into one-post-per-row list markup + Your-week tiles.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -51,7 +51,7 @@ function card(e) {
   const voteBtn = e.voted
     ? `<button type="button" class="btn pri wp2-vote" aria-pressed="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 13 8.5H10v5H6v-5H3z"/></svg>Voted</button>`
     : `<button type="button" class="btn wp2-vote" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 13 8.5H10v5H6v-5H3z"/></svg>Vote</button>`;
-  return `<article class="wp2-row"><span class="${rk}" aria-hidden="true">${e.rank}</span>${feat}<div class="wp2-op-wrap"><p class="wp2-op"><a href="#">“${e.quote}”</a></p></div><div class="wp2-meta"><a class="ut" href="#"><span class="hw-h3-sr">Number ${e.rank}: </span>${e.title}</a><div class="ua">${e.by}</div></div><div class="wp2-foot">${capStats(e.votes, e.words)}<div class="wp2-ra">${voteBtn}<a class="lnk" href="#">Read<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a></div></div></article>`;
+  return `<article class="wp2-row"><span class="${rk}" aria-hidden="true">${e.rank}</span><div class="wp2-rm"><div class="wp2-rt"><a class="ut" href="#"><span class="hw-h3-sr">Number ${e.rank}: </span>${e.title}</a>${feat}</div><div class="ua">${e.by}</div><p class="wp2-op"><a href="#">“${e.quote}”</a></p>${capStats(e.votes, e.words)}</div><div class="wp2-ra">${voteBtn}<a class="lnk" href="#">Read<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a></div></article>`;
 }
 
 const rows = entries.map(card).join("");
@@ -95,4 +95,4 @@ empty = empty.replace(
 );
 fs.writeFileSync(path.join(__dirname, "empty-dark.html"), empty);
 
-console.log("rebuilt", entries.length, "cards");
+console.log("rebuilt", entries.length, "rows");

@@ -115,17 +115,42 @@ function hw_arena_render_view_body($view, $args = []) {
 }
 
 /**
+ * Existing entry-discussion reply count (no topic create). 0 when none.
+ *
+ * @param int $submission_id
+ */
+function hw_arena_entry_reply_count($submission_id): int {
+    $submission_id = (int) $submission_id;
+    if ($submission_id <= 0 || !function_exists('hw_community_table')) {
+        return 0;
+    }
+    global $wpdb;
+    $t = (string) hw_community_table('hw_community_topics');
+    if ($t === '') {
+        return 0;
+    }
+    $n = $wpdb->get_var($wpdb->prepare(
+        "SELECT reply_count FROM {$t} WHERE scope_type = %s AND scope_id = %d ORDER BY id ASC LIMIT 1",
+        'prompt_entry',
+        $submission_id
+    ));
+    return max(0, (int) $n);
+}
+
+/**
  * Shared H3 CapStats markup (icon 16px + value 13px) for prompt responses.
- * Votes → pack `stat-votes` (Vote-pill up-arrow); words → `stat-chapters`.
- * Never uses `stat-rating` (would invent a rating). Omits zeros. No parallel CapStats skin.
+ * Votes → `stat-votes`; words → `stat-chapters`; comments → `stat-comments` only when > 0.
+ * Never uses `stat-rating`. Omits zeros. No parallel CapStats skin.
  *
  * @param int $votes
  * @param int $words
- * @return string CapStats HTML, or empty string when both stats are zero.
+ * @param int $comments
+ * @return string CapStats HTML, or empty string when all stats are zero.
  */
-function hw_arena_render_cap_stats($votes, $words): string {
+function hw_arena_render_cap_stats($votes, $words, $comments = 0): string {
     $votes = max(0, (int) $votes);
     $words = max(0, (int) $words);
+    $comments = max(0, (int) $comments);
     $bits = [];
     if ($votes > 0) {
         $bits[] = [
@@ -140,6 +165,14 @@ function hw_arena_render_cap_stats($votes, $words): string {
             'name' => 'stat-chapters',
             'label' => __('Words', 'default'),
             'value' => number_format_i18n($words),
+            'vote' => false,
+        ];
+    }
+    if ($comments > 0) {
+        $bits[] = [
+            'name' => 'stat-comments',
+            'label' => __('Comments', 'default'),
+            'value' => number_format_i18n($comments),
             'vote' => false,
         ];
     }
@@ -164,6 +197,8 @@ function hw_arena_render_cap_stats($votes, $words): string {
 }
 
 /**
+ * Mockup-B response row: rank | title/byline/excerpt/CapStats | Vote+Read.
+ *
  * @param array<string,mixed> $sub
  * @param array<string,mixed> $prompt_meta
  * @param int                 $rank
@@ -186,6 +221,9 @@ function hw_arena_render_submission_card($sub, $prompt_meta = [], $rank = 0) {
     $entry_url = hw_arena_entry_url($sid);
     $votes = (int) ($sub['vote_count'] ?? 0);
     $words = (int) ($sub['word_count'] ?? 0);
+    $comments = isset($sub['comment_count']) || isset($sub['reply_count'])
+        ? max(0, (int) ($sub['comment_count'] ?? $sub['reply_count'] ?? 0))
+        : hw_arena_entry_reply_count($sid);
     $rank = max(0, (int) $rank);
     $rk_class = 'wp2-rk' . ($rank > 0 && $rank <= 3 ? ' top' : '');
     ob_start();
@@ -196,38 +234,34 @@ function hw_arena_render_submission_card($sub, $prompt_meta = [], $rank = 0) {
         <?php else: ?>
             <span class="wp2-rk" aria-hidden="true">·</span>
         <?php endif; ?>
-        <?php if (!empty($sub['featured'])): ?>
-            <span class="wp2-feat"><?php esc_html_e('Featured', 'default'); ?></span>
-        <?php endif; ?>
-        <div class="wp2-op-wrap">
+        <div class="wp2-rm">
+            <div class="wp2-rt">
+                <a class="ut" href="<?php echo esc_url($entry_url); ?>">
+                    <?php if ($rank > 0): ?><span class="hw-h3-sr"><?php echo esc_html(sprintf(__('Number %d: ', 'default'), $rank)); ?></span><?php endif; ?>
+                    <?php echo esc_html($title); ?>
+                </a>
+                <?php if (!empty($sub['featured'])): ?>
+                    <span class="wp2-feat"><?php esc_html_e('Featured', 'default'); ?></span>
+                <?php endif; ?>
+            </div>
+            <div class="ua"><?php echo esc_html(sprintf(__('by %s', 'default'), $name)); ?></div>
             <?php if ($opening !== ''): ?>
                 <p class="wp2-op"><a href="<?php echo esc_url($entry_url); ?>">“<?php echo esc_html($opening); ?>”</a></p>
-            <?php else: ?>
-                <p class="wp2-op wp2-op--empty" aria-hidden="true">&nbsp;</p>
             <?php endif; ?>
+            <?php echo hw_arena_render_cap_stats($votes, $words, $comments); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         </div>
-        <div class="wp2-meta">
-            <a class="ut" href="<?php echo esc_url($entry_url); ?>">
-                <?php if ($rank > 0): ?><span class="hw-h3-sr"><?php echo esc_html(sprintf(__('Number %d: ', 'default'), $rank)); ?></span><?php endif; ?>
-                <?php echo esc_html($title); ?>
-            </a>
-            <div class="ua"><?php echo esc_html(sprintf(__('by %s', 'default'), $name)); ?></div>
-        </div>
-        <div class="wp2-foot">
-            <?php echo hw_arena_render_cap_stats($votes, $words); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-            <div class="wp2-ra">
-                <?php if ($can_vote): ?>
-                    <button type="button" class="btn wp2-vote<?php echo $voted ? ' pri is-active' : ''; ?>"
-                            data-hw-arena-vote="<?php echo esc_attr((string) $sid); ?>"
-                            aria-pressed="<?php echo $voted ? 'true' : 'false'; ?>">
-                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 13 8.5H10v5H6v-5H3z"/></svg>
-                        <?php echo $voted ? esc_html__('Voted', 'default') : esc_html__('Vote', 'default'); ?>
-                    </button>
-                <?php elseif (!$me): ?>
-                    <a class="btn wp2-vote" href="<?php echo esc_url(wp_login_url(hw_arena_url())); ?>"><?php esc_html_e('Log in to vote', 'default'); ?></a>
-                <?php endif; ?>
-                <a class="lnk" href="<?php echo esc_url($entry_url); ?>"><?php esc_html_e('Read', 'default'); ?><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a>
-            </div>
+        <div class="wp2-ra">
+            <?php if ($can_vote): ?>
+                <button type="button" class="btn wp2-vote<?php echo $voted ? ' pri is-active' : ''; ?>"
+                        data-hw-arena-vote="<?php echo esc_attr((string) $sid); ?>"
+                        aria-pressed="<?php echo $voted ? 'true' : 'false'; ?>">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 13 8.5H10v5H6v-5H3z"/></svg>
+                    <?php echo $voted ? esc_html__('Voted', 'default') : esc_html__('Vote', 'default'); ?>
+                </button>
+            <?php elseif (!$me): ?>
+                <a class="btn wp2-vote" href="<?php echo esc_url(wp_login_url(hw_arena_url())); ?>"><?php esc_html_e('Log in to vote', 'default'); ?></a>
+            <?php endif; ?>
+            <a class="lnk" href="<?php echo esc_url($entry_url); ?>"><?php esc_html_e('Read', 'default'); ?><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a>
         </div>
     </article>
     <?php
