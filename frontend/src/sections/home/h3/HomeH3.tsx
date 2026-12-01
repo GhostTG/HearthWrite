@@ -13,7 +13,6 @@ import type { HomePayload, PromptDTO } from "../../../types/home";
 import { HeroCinematic } from "./HeroCinematic";
 import {
   decode,
-  isRealCover,
   randInt,
   real,
   rng,
@@ -28,7 +27,7 @@ import { Plank } from "../../../shared/h3/icons";
 import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";
 import { ShelfSpine } from "../../../shared/h3/spine";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
-import { Book, Cap, Caps, CapStats, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
+import { Book, Cap, Caps, CapStats, CoverFace, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
 import "../../../tokens/h3-home.css";
 import "./home-h3.css";
 import "./home-cinematic.css";
@@ -213,15 +212,32 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
   );
 }
 
-/** Compact Weekly Prompt card — title, body, CTA. Solid prompt panel; no hourglass/meta chips. */
+/**
+ * Compact Weekly Prompt card — solid panel; real meta only (theme, time left, response count).
+ * No hourglass. Section title sits above the card so it lines up with Latest updates.
+ */
 function PromptBand({ prompt }: { prompt?: PromptDTO }) {
   if (!prompt || !(prompt.title || "").trim()) return null;
   const body = decode((prompt.excerpt || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
   const showBody = body !== "" && !/will appear here soon/i.test(body);
   const viewHref = promptViewLink(prompt);
   const writeHref = promptWriteLink(prompt);
+  const tag = decode(prompt.theme || "");
+  const remaining = decode(prompt.time_remaining || "");
+  const responses = Math.max(0, Math.round(Number(prompt.participants) || 0));
   return (
     <div className="pband">
+      {tag || remaining || responses > 0 ? (
+        <div className="pb-meta" aria-label="Prompt details">
+          {tag ? <span className="ptime">{tag}</span> : null}
+          {remaining ? <span className="ptime">{remaining}</span> : null}
+          {responses > 0 ? (
+            <span className="ptime">
+              {responses === 1 ? "1 response" : `${responses.toLocaleString()} responses`}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       <h3 className="ptitle">{decode(prompt.title)}</h3>
       {showBody ? <p className="pexcerpt">{body}</p> : null}
       {writeHref || viewHref ? (
@@ -242,46 +258,40 @@ function PromptBand({ prompt }: { prompt?: PromptDTO }) {
   );
 }
 
-/** Dense Latest updates list — whole covers, one-line titles, CapStats, Follow never Like. */
-function LatestUpdates({ items }: { items: CardDTO[] }) {
-  if (!items.length) return null;
+type UpdateCard = CardDTO & { cloth?: [string, string] };
+
+/** Dense Latest updates rows — kit CoverFace (cloth on missing/broken), CapStats, Follow never Like. */
+function LatestUpdatesList({ items }: { items: UpdateCard[] }) {
   const rows = items.slice(0, 8);
   return (
     <div className="ublk">
-      <div className="sh">
-        <h2 className="st">Latest updates</h2>
-        <Lnk href={exploreUrl()} label="See all" />
-      </div>
       <div className="ulist">
-        {rows.map((s) => {
-          const thumb = isRealCover(s.cover) ? s.cover : "";
-          return (
-            <div className="u8" key={s.id}>
-              <a className="uth" href={s.chapter_url || s.url} aria-label={decode(s.title)}>
-                {thumb ? <img src={thumb} alt="" loading="lazy" decoding="async" /> : <span className="uth-empty" />}
+        {rows.map((s) => (
+          <div className="u8" key={s.id}>
+            <a className="uth" href={s.chapter_url || s.url} aria-label={decode(s.title)}>
+              <CoverFace s={s} w={44} />
+            </a>
+            <div className="um">
+              <a className="ut" href={s.url}>
+                {decode(s.title)}
               </a>
-              <div className="um">
-                <a className="ut" href={s.url}>
-                  {decode(s.title)}
+              {s.last_chapter ? (
+                <a className="uc" href={s.chapter_url || s.url}>
+                  {tidyCaps(decode(s.last_chapter))}
                 </a>
-                {s.last_chapter ? (
-                  <a className="uc" href={s.chapter_url || s.url}>
-                    {tidyCaps(decode(s.last_chapter))}
-                  </a>
-                ) : null}
-                <CapStats card={s} />
-              </div>
-              {s.author_id ? <FollowPill uid={s.author_id} name={s.author || ""} /> : null}
+              ) : null}
+              <CapStats card={s} />
             </div>
-          );
-        })}
+            {s.author_id ? <FollowPill uid={s.author_id} name={s.author || ""} /> : null}
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
-/** Equal-height split: compact Weekly Prompt (left) + dense Latest updates (right). Stacks ≤1180. */
-function PromptUpdatesSplit({ prompt, items }: { prompt?: PromptDTO; items: CardDTO[] }) {
+/** Equal-height split (~1/3 prompt · 2/3 updates). Shared title row; stacks Prompt→Updates ≤1180. */
+function PromptUpdatesSplit({ prompt, items }: { prompt?: PromptDTO; items: UpdateCard[] }) {
   const hasPrompt = Boolean(prompt?.title?.trim());
   const hasItems = items.length > 0;
   if (!hasPrompt && !hasItems) return null;
@@ -289,12 +299,19 @@ function PromptUpdatesSplit({ prompt, items }: { prompt?: PromptDTO; items: Card
     <section className="sec cin-split" aria-label="Weekly prompt and latest updates">
       {hasPrompt ? (
         <div className="cin-split__prompt">
+          <div className="sh">
+            <h2 className="st">Weekly prompt</h2>
+          </div>
           <PromptBand prompt={prompt} />
         </div>
       ) : null}
       {hasItems ? (
         <div className="cin-split__updates">
-          <LatestUpdates items={items} />
+          <div className="sh">
+            <h2 className="st">Latest updates</h2>
+            <Lnk href={exploreUrl()} label="See all" />
+          </div>
+          <LatestUpdatesList items={items} />
         </div>
       ) : null}
     </section>
@@ -479,14 +496,14 @@ export function HomeH3({ payload }: Props) {
     const followed = real(payload.followed_updates);
     const all = real(payload.latest);
     const seen = new Set<number>();
-    const out: CardDTO[] = [];
+    const out: UpdateCard[] = [];
     for (const s of [...followed, ...all]) {
       if (seen.has(s.id)) continue;
       seen.add(s.id);
-      out.push(s);
+      out.push({ ...s, cloth: h3?.stories[String(s.id)]?.cloth });
     }
     return out;
-  }, [payload.followed_updates, payload.latest]);
+  }, [payload.followed_updates, payload.latest, h3?.stories]);
   const shelfBoot = useMemo(
     () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
     [boot],

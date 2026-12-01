@@ -71,7 +71,8 @@ function ClothFace({ s, w }: { s: Coverable; w: number }) {
   );
 }
 
-function CoverFace({ s, w }: { s: Coverable; w: number }) {
+/** Shared kit cover: real image, or cloth fallback when missing/broken (never a broken-image icon). */
+export function CoverFace({ s, w }: { s: Coverable; w: number }) {
   const [broken, setBroken] = useState(false);
   if (!isRealCover(s.cover) || broken) return <ClothFace s={s} w={w} />;
   return (

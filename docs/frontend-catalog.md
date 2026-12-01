@@ -73,7 +73,7 @@ Current paint is **H3** (`HomeApp` → `HomeH3`, `data-hw-homepage="react-h3"`).
 | `home.h3.hero` | `h3.hero`, `h3.hero_meta` (`chapter_count`, `status`), `reading_ritual` | `HeroCinematic` — S hero; **flat streak**; Write-sheen primary CTA; phone ≤720; **6** spines at 1181–1439 / **7** at 1440; above 1440 rail-fit packed (9@1920 / 10@2560), cover+spines scale, text takes leftover; counter `cur+1 / n` with `n = min(stories, spineCap)` |
 | `home.h3.new` | `new_this_week`, `promos` | `NewThisWeek` — 156px rail + CapStats + optional Sponsored slot 6 |
 | `home.h3.trending` | `trending` / `popular` fallback | `FaceRail` — ranks when trending is dense; else unranked Popular |
-| `home.h3.updates` | `prompt`, `followed_updates` + `latest` | `PromptUpdatesSplit` — equal-height `.cin-split` (~5/7): compact solid prompt card + dense Latest updates list (CapStats, Follow; stacks ≤1180) |
+| `home.h3.updates` | `prompt`, `followed_updates` + `latest` | `PromptUpdatesSplit` — equal-height `.cin-split` (~1/3·2/3): shared titles; solid prompt card (theme/time/responses) + dense updates (`CoverFace`, CapStats, Follow; stacks ≤1180) |
 | `home.h3.shelf` | `h3.stories`, `h3.order` | `StoryShelf` — sort date / readers / genre |
 | `home.h3.footer` | `h3.footer` | `Footer` |
 | `shared.h3` | — | `frontend/src/shared/h3/` — shelf, CapStats, hover overlay, spine, follow-pill |
