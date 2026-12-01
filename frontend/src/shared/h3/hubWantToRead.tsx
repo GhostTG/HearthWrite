@@ -2,7 +2,7 @@
  * Lightweight Want to Read kit for Home / Explore covers.
  * Collections keeps CollectionsWantToReadProvider (shelf + pin).
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { postRegistryAction } from "../../lib/registryAjax";
 import type { CardDTO } from "../../types/card";
 import { WantToReadKitProvider, type WantToReadKitValue } from "./wantToReadKit";
@@ -33,23 +33,19 @@ export function HubWantToReadProvider({
   initialIds?: number[];
   children: ReactNode;
 }) {
-  const [ids, setIds] = useState(() => new Set(initialIds.filter((id) => id > 0)));
+  const seed = useMemo(() => new Set(initialIds.filter((id) => id > 0)), [initialIds]);
+  /** Optimistic adds / removes on top of seed — no setState-in-effect. */
+  const [added, setAdded] = useState(() => new Set<number>());
+  const [removed, setRemoved] = useState(() => new Set<number>());
   const [busy, setBusy] = useState(() => new Set<number>());
 
-  useEffect(() => {
-    if (!initialIds.length) return;
-    setIds((prev) => {
-      let changed = false;
-      const next = new Set(prev);
-      for (const id of initialIds) {
-        if (id > 0 && !next.has(id)) {
-          next.add(id);
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [initialIds]);
+  const isSaved = useCallback(
+    (id: number) => {
+      if (removed.has(id)) return false;
+      return seed.has(id) || added.has(id);
+    },
+    [seed, added, removed],
+  );
 
   const setBusyId = useCallback((id: number, on: boolean) => {
     setBusy((prev) => {
@@ -59,6 +55,36 @@ export function HubWantToReadProvider({
       return next;
     });
   }, []);
+
+  const applyLocal = useCallback((id: number, nextSaved: boolean) => {
+    if (nextSaved) {
+      setRemoved((prev) => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      setAdded((prev) => {
+        if (seed.has(id) || prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.add(id);
+        return next;
+      });
+    } else {
+      setAdded((prev) => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      setRemoved((prev) => {
+        if (prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.add(id);
+        return next;
+      });
+    }
+  }, [seed]);
 
   const persist = useCallback(
     async (card: CardDTO, nextSaved: boolean) => {
@@ -74,16 +100,9 @@ export function HubWantToReadProvider({
         },
       );
       setBusyId(card.id, false);
-      if (!ok) {
-        setIds((prev) => {
-          const next = new Set(prev);
-          if (nextSaved) next.delete(card.id);
-          else next.add(card.id);
-          return next;
-        });
-      }
+      if (!ok) applyLocal(card.id, !nextSaved);
     },
-    [boot, setBusyId],
+    [boot, setBusyId, applyLocal],
   );
 
   const toggle = useCallback(
@@ -94,26 +113,21 @@ export function HubWantToReadProvider({
         return;
       }
       if (busy.has(card.id)) return;
-      const nextSaved = !ids.has(card.id);
-      setIds((prev) => {
-        const next = new Set(prev);
-        if (nextSaved) next.add(card.id);
-        else next.delete(card.id);
-        return next;
-      });
+      const nextSaved = !isSaved(card.id);
+      applyLocal(card.id, nextSaved);
       void persist(card, nextSaved);
     },
-    [loggedIn, loginUrl, busy, ids, persist],
+    [loggedIn, loginUrl, busy, isSaved, applyLocal, persist],
   );
 
   const kit = useMemo<WantToReadKitValue>(
     () => ({
       active: true,
-      isSaved: (id) => ids.has(id),
+      isSaved,
       isBusy: (id) => busy.has(id),
       toggle,
     }),
-    [ids, busy, toggle],
+    [isSaved, busy, toggle],
   );
 
   return <WantToReadKitProvider value={kit}>{children}</WantToReadKitProvider>;
