@@ -165,7 +165,7 @@ body.hw-arena-page .wp-block-post-title {
   height: 13px;
 }
 
-/* Responses: 3-column card grid at ≥721; one column on phone. */
+/* Responses: one full-width post per row (mockup B list — not a 3-col card grid). */
 .wp2-sec {
   margin-top: 48px;
 }
@@ -205,27 +205,16 @@ body.hw-arena-page .wp-block-post-title {
   background: color-mix(in srgb, var(--h3-text) 10%, transparent);
 }
 .wp2-rows {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px 18px;
-  border: 0;
+  border-bottom: 1px solid var(--wp2-line);
 }
 .wp2-row {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: start;
+  padding: 20px 0;
+  border-top: 1px solid var(--wp2-line);
   min-width: 0;
-  min-height: 100%;
-  padding: 16px 16px 14px;
-  border-radius: 4px;
-  background: var(--h3-prompt-fill);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 10%, transparent);
-}
-.wp2-row > .wp2-rk {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 1;
 }
 .wp2-rk {
   width: 36px;
@@ -246,11 +235,25 @@ body.hw-arena-page .wp-block-post-title {
   height: 30px;
   font-size: 20px;
 }
+.wp2-rm {
+  min-width: 0;
+}
+.wp2-rt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.wp2 .wp2-rt .ut {
+  font: 600 22px/1.15 var(--h3-disp);
+  color: var(--h3-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
 .wp2-feat {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 1;
+  flex: none;
   font: 700 10.5px/1 var(--h3-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -259,75 +262,36 @@ body.hw-arena-page .wp-block-post-title {
   padding: 5px 7px;
   border-radius: 3px;
 }
-/* Excerpt: clamp on the text node only — no pad/min-height/max-height that leaks a 5th line. */
-.wp2-op-wrap {
-  margin: 0;
-  padding: 40px 0 12px;
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
+.wp2 .wp2-rm .ua {
+  font: italic 400 13.5px/1.3 var(--h3-acc);
+  color: var(--h3-muted);
+  margin-top: 3px;
 }
+/* 3-line excerpt — integer 25px lh; no pad/max-height that leaks a half line. */
 .wp2-op {
-  margin: 0;
+  margin: 10px 0 0;
   padding: 0;
-  /* Integer 24px lh → 4 lines = 96px exactly (1.55em was fractional and leaked). */
-  font: italic 400 15px/24px var(--h3-acc);
+  font: italic 400 15.5px/25px var(--h3-acc);
   color: var(--h3-text);
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow: hidden;
   text-overflow: ellipsis;
-  /* Clip italic glyph overhang that can read as a 5th-line fringe under the ellipsis. */
-  clip-path: inset(0 0 0.5px 0);
 }
 .wp2-op a {
   color: inherit;
 }
-.wp2-op--empty {
-  visibility: hidden;
-  max-height: none;
-}
-.wp2-meta {
-  border-top: 1px solid var(--wp2-line);
-  padding-top: 12px;
-  min-width: 0;
-}
-.wp2 .wp2-meta .ut {
-  display: block;
-  font: 600 18px/1.2 var(--h3-disp);
-  color: var(--h3-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.wp2 .wp2-meta .ua {
-  font: italic 400 13.5px/1.3 var(--h3-acc);
-  color: var(--h3-muted);
-  margin-top: 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.wp2-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 12px;
-  padding-top: 2px;
-}
-.wp2 .wp2-foot .cap-stats {
-  margin: 0;
+.wp2 .wp2-rm .cap-stats {
+  margin-top: 10px;
 }
 .wp2-ra {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  flex: none;
+  gap: 16px;
+  padding-top: 2px;
 }
 .wp2 .btn.wp2-vote {
   height: var(--hw-btn-h-fol, 30px);
@@ -549,9 +513,6 @@ body.hw-arena-page .wp-block-post-title {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     position: static;
   }
-  .wp2-rows {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 720px) {
@@ -654,17 +615,30 @@ body.hw-arena-page .wp-block-post-title {
     width: 100%;
     justify-content: space-between;
   }
-  .wp2-rows {
-    grid-template-columns: 1fr;
+  .wp2-row {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px 0;
   }
-  .wp2-row > .wp2-rk {
+  .wp2-row .wp2-rk {
     width: 30px;
     height: 30px;
     font-size: 20px;
   }
-  .wp2 .wp2-meta .ut {
+  .wp2-ra {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 0;
+  }
+  .wp2-rt {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  .wp2 .wp2-rt .ut {
     white-space: normal;
-    font-size: 17px;
+    font-size: 20px;
   }
   .wp2-op {
     font-size: 14.5px;
