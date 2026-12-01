@@ -4,17 +4,48 @@
 @import "../../shared/h3/h3-components.css";
 @import "../home/h3/home-cinematic-rails.css";
 
+/*
+ * D1 / S1 page canvas — same contract as Home/Explore H3.
+ * Root cause of white “dark” page: h3 tokens painted .wp2-card, but Kadence
+ * #wrapper / .content-bg stayed white and covered --h3-bg on body.
+ */
+html.hw-h3-home[data-hw-palette]:has(body.hw-arena-page),
 html.hw-h3-home[data-hw-palette] body.hw-arena-page {
   background: var(--h3-bg) !important;
+  background-color: var(--h3-bg) !important;
   background-image: none !important;
   color: var(--h3-text);
-  padding-top: 0 !important;
   --hw-chrome-canvas: var(--h3-bg);
   --hw-nav-text: var(--h3-text);
   --hw-nav-text-soft: var(--h3-muted);
   --hw-nav-muted: var(--h3-faint);
   --hw-nav-flame: var(--h3-accent);
   --hw-nav-gold: var(--h3-acct);
+}
+
+html.hw-h3-home[data-hw-palette] body.hw-arena-page #wrapper,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page #inner-wrap,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page .site,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page .site-content,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page #content,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page #primary,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page .content-area,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page .content-container,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page .site-container,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page .content-bg,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page .content-wrap,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page .entry-content-wrap,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page .entry-content,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page .inside-article,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page article.page,
+html.hw-h3-home[data-hw-palette] body.hw-arena-page .site-main {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none;
+  border: 0;
+  max-width: none;
+  width: 100%;
 }
 
 body.hw-arena-page .entry-header,
@@ -147,8 +178,11 @@ body.hw-arena-page .wp-block-post-title {
   font: 600 12.5px/1 var(--h3-ui);
   color: var(--h3-faint);
 }
+/* Seg active = shared H3 kit pill (.seg button.on), including soft-nav <a> tabs. */
 .wp2 .seg a,
-.wp2 .seg button {
+.wp2 .seg button,
+.wp2 .seg a.hw-arena__tab,
+.wp2 .seg a.hw-arena__sort {
   height: 28px;
   padding: 0 13px;
   border: 0;
@@ -160,12 +194,15 @@ body.hw-arena-page .wp-block-post-title {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+  box-shadow: none;
 }
 .wp2 .seg a.on,
 .wp2 .seg a.is-active,
-.wp2 .seg button.on {
-  background: var(--hw-btn-on-fill);
-  color: var(--hw-btn-on-ink, var(--h3-text));
+.wp2 .seg a[aria-current="page"],
+.wp2 .seg button.on,
+.wp2 .seg button[aria-pressed="true"] {
+  color: var(--h3-text);
+  background: color-mix(in srgb, var(--h3-text) 10%, transparent);
 }
 .wp2-rows {
   border-bottom: 1px solid var(--wp2-line);

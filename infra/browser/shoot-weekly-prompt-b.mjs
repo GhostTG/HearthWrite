@@ -1,177 +1,168 @@
 /**
  * Weekly Prompt B shots → C:\Users\Tre\hw-ui-packs\weekly-prompt-b\shots\
- * Login as hw_shot_test (43) only; stub non-read admin-ajax POSTs.
- * Fresh browser context. Palette via hw:sitePalette.
+ *
+ * Serves worktree static previews (infra/browser/wp-b-preview) — does NOT touch
+ * C:\xampp\htdocs\WordPressWebsite. Populated hub is DOM/HTML SIMULATED (no DB).
+ * Empty-state uses the real empty markup shape in correct dark mode.
  *
  *   node infra/browser/shoot-weekly-prompt-b.mjs
  */
 import { createRequire } from "node:module";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const require = createRequire(new URL("./package.json", import.meta.url));
-const { chromium } = require("playwright");
+const { chromium } = require("@playwright/test");
 
-const SITE = process.env.HW_SHOT_SITE || "http://localhost/WordPressWebsite";
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT = process.env.HW_WP_B_OUT || "C:\\Users\\Tre\\hw-ui-packs\\weekly-prompt-b\\shots";
-const SHOT_USER = process.env.HW_SHOT_USER || "hw_shot_test";
-const SHOT_PASS = process.env.HW_SHOT_PASS || "hw_shot_test";
+const PORT = Number(process.env.HW_WP_B_PORT || 8765);
+const BASE = `http://127.0.0.1:${PORT}/preview`;
 
 fs.mkdirSync(OUT, { recursive: true });
 
-async function stubAjax(ctx) {
-  await ctx.route("**/wp-admin/admin-ajax.php*", (route) => {
-    const req = route.request();
-    if (req.method() === "POST" && !/action=(hw_)?(get|fetch|load|read|list)_/i.test(req.postData() || "")) {
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: '{"success":true,"data":{}}',
-      });
-    }
-    return route.continue();
+function startServer() {
+  const script = path.join(__dirname, "wp-b-preview", "serve.mjs");
+  const child = spawn(process.execPath, [script], {
+    cwd: path.resolve(__dirname, "../.."),
+    env: { ...process.env, HW_WP_B_PORT: String(PORT) },
+    stdio: ["ignore", "pipe", "pipe"],
   });
-}
-
-async function assertShotUser(page) {
-  await page.goto(`${SITE}/`, { waitUntil: "domcontentloaded", timeout: 120_000 });
-  const info = await page.evaluate(() => ({
-    logged: document.body.classList.contains("logged-in"),
-    bodyClass: document.body.className.slice(0, 160),
-  }));
-  if (!info.logged) {
-    throw new Error(`Refusing to shoot: not logged in as ${SHOT_USER}. ${JSON.stringify(info)}`);
-  }
-  return info;
-}
-
-async function loginShotUser(browser) {
-  const statePath = path.join(OUT, ".shot-auth.json");
-  if (fs.existsSync(statePath)) {
-    try {
-      const ctx = await browser.newContext({ storageState: statePath });
-      await stubAjax(ctx);
-      const page = await ctx.newPage();
-      await assertShotUser(page);
-      const cookies = await ctx.cookies();
-      const logged = cookies.find((c) => c.name.startsWith("wordpress_logged_in_"));
-      const uname = logged?.value ? decodeURIComponent(logged.value.split("|")[0]) : "";
-      if (uname && uname !== SHOT_USER) {
-        throw new Error(`storageState user is ${uname}, expected ${SHOT_USER}`);
+  return new Promise((resolve, reject) => {
+    let buf = "";
+    const onData = (chunk) => {
+      buf += String(chunk);
+      if (buf.includes("wp-b-preview")) {
+        child.stdout.off("data", onData);
+        resolve(child);
       }
-      await ctx.close();
-      console.log("auth reuse", uname || SHOT_USER);
-      return statePath;
-    } catch (err) {
-      console.warn("auth reuse failed:", err.message);
-    }
-  }
-
-  const ctx = await browser.newContext();
-  await stubAjax(ctx);
-  const page = await ctx.newPage();
-  await page.goto(`${SITE}/wp-login.php`, { waitUntil: "domcontentloaded", timeout: 120_000 });
-  if (await page.locator("#user_login").count()) {
-    await page.fill("#user_login", SHOT_USER);
-    await page.fill("#user_pass", SHOT_PASS);
-    await page.click("#wp-submit");
-    await page.waitForURL((url) => !url.pathname.includes("wp-login"), { timeout: 60_000 }).catch(() => {});
-  }
-  await assertShotUser(page);
-  const cookies = await ctx.cookies();
-  const logged = cookies.find((c) => c.name.startsWith("wordpress_logged_in_"));
-  const uname = logged?.value ? decodeURIComponent(logged.value.split("|")[0]) : "";
-  if (uname !== SHOT_USER) {
-    throw new Error(`Refusing to shoot: logged in as ${uname || "unknown"}, expected ${SHOT_USER}`);
-  }
-  await ctx.storageState({ path: statePath });
-  await ctx.close();
-  console.log("auth login", uname);
-  return statePath;
-}
-
-async function setPalette(page, palette) {
-  await page.addInitScript((p) => {
-    try {
-      localStorage.setItem("hw:sitePalette", p);
-    } catch (_) {}
-  }, palette);
-  await page.evaluate((p) => {
-    try {
-      localStorage.setItem("hw:sitePalette", p);
-    } catch (_) {}
-    const h = document.documentElement;
-    h.setAttribute("data-hw-palette", p);
-    h.setAttribute("data-hw-scheme", p);
-    h.setAttribute("data-theme", p);
-  }, palette);
-}
-
-async function waitHub(page) {
-  await page.waitForSelector(".hw-h3.wp2 .wp2-h1, .hw-h3.wp2 .pband", { timeout: 90_000 });
-  await page.waitForTimeout(600);
-}
-
-async function shot(page, name) {
-  const file = path.join(OUT, name);
-  await page.screenshot({ path: file, fullPage: false });
-  console.log("shot", name);
-}
-
-async function shotFull(page, name) {
-  const file = path.join(OUT, name);
-  await page.screenshot({ path: file, fullPage: true });
-  console.log("shot", name);
-}
-
-async function runPalette(browser, statePath, palette, width) {
-  const ctx = await browser.newContext({
-    storageState: statePath,
-    viewport: { width, height: width <= 400 ? 844 : 900 },
-    deviceScaleFactor: 1,
+    };
+    child.stdout.on("data", onData);
+    child.stderr.on("data", (c) => process.stderr.write(c));
+    child.on("exit", (code) => reject(new Error(`preview server exited ${code}`)));
+    setTimeout(() => reject(new Error("preview server timeout")), 15_000);
   });
-  await stubAjax(ctx);
-  const page = await ctx.newPage();
-  await setPalette(page, palette);
-  await page.goto(`${SITE}/writing-arena/`, { waitUntil: "networkidle", timeout: 120_000 });
-  await setPalette(page, palette);
-  await waitHub(page);
+}
 
-  const tag = palette === "dark" ? "dark" : "light";
-  const w = String(width);
-  await shot(page, `wp-b-${tag}-${w}.png`);
-  await shotFull(page, `wp-b-${tag}-${w}-full.png`);
-
-  if (palette === "dark" && width === 1440) {
-    const row = page.locator(".wp2-row").first();
-    if (await row.count()) {
-      await row.hover();
-      await page.waitForTimeout(350);
-      await shot(page, `wp-b-dark-1440-hover-row.png`);
-      // Label: simulated hover affordance on response row (no Book/--hw-hv-* on develop yet).
-    }
+async function shot(page, name, { full = false } = {}) {
+  const dest = path.join(OUT, name);
+  if (full) {
+    await page.screenshot({ path: dest, fullPage: true });
+  } else {
+    await page.screenshot({ path: dest });
   }
+  console.log("shot", name);
+}
 
-  await ctx.close();
+async function probeCanvas(page) {
+  return page.evaluate(() => {
+    const body = getComputedStyle(document.body);
+    const html = getComputedStyle(document.documentElement);
+    const h1 = document.querySelector(".wp2-h1");
+    const tab = document.querySelector(".seg .on, .seg [aria-current='page']");
+    const row = document.querySelector(".wp2-row");
+    return {
+      bodyBg: body.backgroundColor,
+      htmlBg: html.backgroundColor,
+      h3Text: html.getPropertyValue("--h3-text").trim(),
+      h3Bg: html.getPropertyValue("--h3-bg").trim(),
+      h1Color: h1 ? getComputedStyle(h1).color : null,
+      tabBg: tab ? getComputedStyle(tab).backgroundColor : null,
+      rows: document.querySelectorAll(".wp2-row").length,
+      facts: document.querySelectorAll(".wp2-facts > div").length,
+      lbRows: document.querySelectorAll(".wp2-list .rw").length,
+      hasHourglass: !!document.querySelector(".wp2-hg, .hw-arena-hourglass"),
+      firstRowHasByline: !!(row && row.querySelector(".ua")),
+    };
+  });
 }
 
 async function main() {
+  const server = await startServer();
   const browser = await chromium.launch({ headless: true });
-  let statePath;
   try {
-    statePath = await loginShotUser(browser);
-    await runPalette(browser, statePath, "dark", 1440);
-    await runPalette(browser, statePath, "dark", 390);
-    await runPalette(browser, statePath, "light", 1440);
+    // Fresh profile — no WP auth (static preview). Labels SIMULATED where applicable.
+    const ctx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    });
+    const page = await ctx.newPage();
+
+    // --- Dark populated SIMULATED ---
+    await page.goto(`${BASE}/populated-SIMULATED.html`, { waitUntil: "networkidle", timeout: 60_000 });
+    await page.evaluate(() => {
+      try {
+        localStorage.setItem("hw:sitePalette", "dark");
+      } catch (_) {}
+    });
+    let probe = await probeCanvas(page);
+    console.log("probe dark populated", probe);
+    if (!probe.h3Bg || probe.h3Bg === "#ffffff" || probe.bodyBg === "rgb(255, 255, 255)") {
+      throw new Error(`Dark canvas failed: ${JSON.stringify(probe)}`);
+    }
+    await shot(page, "wp-b-SIMULATED-dark-1440.png");
+    await shot(page, "wp-b-SIMULATED-dark-1440-full.png", { full: true });
+
+    // Hover first response row (SIMULATED — no shared Book hover on this surface)
+    const firstRow = page.locator(".wp2-row").first();
+    await firstRow.hover();
+    await shot(page, "wp-b-SIMULATED-dark-1440-hover-row.png");
+
+    // --- Dark empty (real empty markup, correct dark) ---
+    await page.goto(`${BASE}/empty-dark.html`, { waitUntil: "networkidle", timeout: 60_000 });
+    probe = await probeCanvas(page);
+    console.log("probe dark empty", probe);
+    if (probe.bodyBg === "rgb(255, 255, 255)") {
+      throw new Error(`Empty dark canvas still white: ${JSON.stringify(probe)}`);
+    }
+    await shot(page, "wp-b-empty-dark-1440.png");
+    await shot(page, "wp-b-empty-dark-1440-full.png", { full: true });
+
+    // --- Light populated SIMULATED ---
+    await page.goto(`${BASE}/populated-SIMULATED-light.html`, { waitUntil: "networkidle", timeout: 60_000 });
+    await page.evaluate(() => {
+      try {
+        localStorage.setItem("hw:sitePalette", "light");
+      } catch (_) {}
+    });
+    probe = await probeCanvas(page);
+    console.log("probe light populated", probe);
+    await shot(page, "wp-b-SIMULATED-light-1440.png");
+    await shot(page, "wp-b-SIMULATED-light-1440-full.png", { full: true });
+    await ctx.close();
+
+    // --- Mobile 390 dark SIMULATED ---
+    const phone = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 1,
+      isMobile: true,
+      hasTouch: true,
+    });
+    const pp = await phone.newPage();
+    await pp.goto(`${BASE}/populated-SIMULATED.html`, { waitUntil: "networkidle", timeout: 60_000 });
+    await shot(pp, "wp-b-SIMULATED-dark-390.png");
+    await shot(pp, "wp-b-SIMULATED-dark-390-full.png", { full: true });
+    await pp.goto(`${BASE}/empty-dark.html`, { waitUntil: "networkidle", timeout: 60_000 });
+    await shot(pp, "wp-b-empty-dark-390.png");
+    await shot(pp, "wp-b-empty-dark-390-full.png", { full: true });
+    await phone.close();
+
+    // Caption index
+    const caption = [
+      "SIMULATED: populated hub (12 responses, Your week, leaderboard) via worktree static preview — no DB writes.",
+      "empty-*: real empty-state markup (No active prompt) in correct dark mode.",
+      "Served from C:\\hw-work\\weekly-prompt-b (not XAMPP).",
+      "",
+      ...fs.readdirSync(OUT).filter((f) => f.endsWith(".png")).sort(),
+    ].join("\n");
+    fs.writeFileSync(path.join(OUT, "SHOTS-SIMULATED.txt"), caption, "utf8");
+    console.log("done", OUT);
   } finally {
     await browser.close();
-    const auth = path.join(OUT, ".shot-auth.json");
-    if (fs.existsSync(auth)) {
-      fs.unlinkSync(auth);
-      console.log("deleted", auth);
-    }
+    server.kill("SIGTERM");
   }
-  console.log("done →", OUT);
 }
 
 main().catch((err) => {
