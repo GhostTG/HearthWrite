@@ -450,13 +450,28 @@ html.hw-e7-explore .hw-e7-vm {
   /* Do not set --grid-gap / --cols here — ExploreShelf sets them on .hw-e7-shelf. */
 
   display: grid;
-  grid-template-columns: repeat(var(--cols, 8), var(--grid-cov, 147px));
-  /* Desktop (≥1181): cols from exploreFitRow (8 at ≤1344 content; more on ultrawide). */
+  grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr));
+  /* Desktop (≥1181): cols from exploreFitRow; 1fr tracks + gap fill the content edge.
+   * Cover paint size stays in the 147–160 band via --grid-cov / Book width. */
   gap: var(--grid-gap, 24px);
   padding: 0;
-  justify-content: start;
+  justify-content: stretch;
   width: 100%;
   box-sizing: border-box;
+}
+.hw-e7-books > [role="listitem"],
+.hw-e7-caps > .hw-e7-cap {
+  width: 100%;
+  min-width: 0;
+}
+/* Fill the 1fr track (overrides shared .bk flex-basis: var(--cw)). */
+.hw-h3 .hw-e7-books .bk {
+  width: 100%;
+  max-width: 100%;
+  flex: none;
+}
+.hw-h3 .hw-e7-books .bk .cov {
+  width: 100%;
 }
 .hw-e7-shelf-rail .hw-e7-books,
 .hw-e7-shelf-rail .hw-e7-caps {
@@ -497,13 +512,13 @@ html[data-hw-palette="sepia"] .hw-e7-bk::after {
 /* Same column track as the cover wall so promos span the rail (not a 220px cluster). */
 .hw-e7-promos {
   display: grid;
-  grid-template-columns: repeat(var(--cols, 8), var(--grid-cov, 147px));
+  grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr));
   gap: var(--grid-gap, 24px);
   margin-top: 36px;
   padding: 0;
   width: 100%;
   box-sizing: border-box;
-  justify-content: start;
+  justify-content: stretch;
 }
 .hw-e7-promo {
   width: auto;

@@ -132,6 +132,9 @@ const HERO_COVER_BASE = 280;
 const HERO_TEXT_MIN_BASE = 584;
 const HERO_CONTENT_MOCKUP = 1344;
 const HERO_SCALE_MAX = 1.35;
+/** Locked 1440 breathing: cover top sits 50px below hero top (500 − 420 − 30 plank). */
+const HERO_TOP_PAD = 50;
+const HERO_PLANK_H = 30;
 
 /** Content-relative scale for cover + spines above 1440 (≤1440 stays 1). */
 function heroFluidScale(viewportW: number): number {
@@ -210,10 +213,15 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
         next = locked;
         root.style.removeProperty("--hw-hero-cover-w");
         root.style.removeProperty("--hw-hero-s5-w");
+        root.style.removeProperty("--hw-hero-h");
+        root.style.removeProperty("--hw-hero-plank-top");
+        root.style.removeProperty("--hw-hero-col-h");
       } else {
         const edge = 48;
         const content = Math.min(Math.max(0, vw - edge * 2), 2464);
         const coverW = Math.round(Math.min(400, HERO_COVER_BASE * scale));
+        const coverH = Math.round((coverW * 3) / 2);
+        const heroH = HERO_TOP_PAD + coverH + HERO_PLANK_H;
         const textMin = Math.round(HERO_TEXT_MIN_BASE * Math.min(scale, 1.2));
         const ids = stories.map((s) => s.id);
         // Budget for packed spines after cover + min text + gutters (pager reserved separately).
@@ -227,6 +235,9 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
         const s5w = Math.max(HERO_PAGER_RESERVE + 10, spinesW + HERO_PAGER_RESERVE + 10);
         root.style.setProperty("--hw-hero-cover-w", `${coverW}px`);
         root.style.setProperty("--hw-hero-s5-w", `${s5w}px`);
+        root.style.setProperty("--hw-hero-h", `${heroH}px`);
+        root.style.setProperty("--hw-hero-plank-top", `${HERO_TOP_PAD + coverH}px`);
+        root.style.setProperty("--hw-hero-col-h", `${coverH}px`);
       }
       setSpineScale((prev) => (prev === scale ? prev : scale));
       setSpineCap((prev) => (prev === next ? prev : next));

@@ -80,10 +80,18 @@
   aspect-ratio: 2 / 3;
 }
 
-/* Ultrawide: keep the ~37% lead ratio from 1440 (280/756) instead of a fixed 280 block. */
+/* Ultrawide: scale the lead cover a bit, but cap ~360 so the rank list stays dense. */
 @media (min-width: 1441px) {
   .hw-h3 .hw-coll-trending__cov {
-    width: clamp(280px, 37%, 480px);
+    width: clamp(280px, 37%, 360px);
+  }
+  .hw-h3 .hw-coll-trending__list {
+    justify-content: flex-start;
+    height: auto;
+    gap: 0;
+  }
+  .hw-h3 .hw-coll-trending__row {
+    flex: 0 0 auto;
   }
 }
 

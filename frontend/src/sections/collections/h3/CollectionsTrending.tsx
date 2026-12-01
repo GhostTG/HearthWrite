@@ -74,6 +74,12 @@ function useEqualHalves(
         if (list) list.style.height = "";
         return;
       }
+      // Above 1440 the list stays dense (flex-start); don't stretch rows to a tall lead.
+      if (window.matchMedia("(min-width:1441px)").matches) {
+        if (lead) lead.style.height = "";
+        if (list) list.style.height = "";
+        return;
+      }
       const h = Math.ceil(cov.getBoundingClientRect().height);
       if (h < 120) return;
       if (lead) lead.style.height = `${h}px`;

@@ -69,7 +69,7 @@ Paint: `HomeH3.tsx` / `HeroCinematic.tsx` plus `sections/home/h3/home-h3.css`, `
 | 1920 | 1824 | **9** (rail-fit, packed gaps) | 10 · 30 |
 | 2560 | 2464 | **10** (rail-fit, packed gaps) | 14 · 28 |
 
-Above 1440 the hero cover and spines scale with content, the text column takes leftover width, and spines stay flush (no `space-between` stretch). Hero plank matches shelf planks at `--h3-plank-w`. Explore `per_page` fills whole rows (`ceil(24/cols)*cols`).
+Above 1440 the hero cover and spines scale with content, the hero frame grows so the cover keeps the same **50px** top breathing room as at 1440 (never cropped), the text column takes leftover width, and spines stay flush (no `space-between` stretch). Hero plank matches shelf planks at `--h3-plank-w`. Explore fills the content edge with covers in the 147–160px band and a stretching gap; `per_page` fills whole rows (`ceil(24/cols)*cols`).
 
 | Order | Section | Data | What it paints |
 |-------|---------|------|----------------|

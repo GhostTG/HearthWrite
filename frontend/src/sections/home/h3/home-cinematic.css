@@ -405,12 +405,17 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
 }
 
 /* Fluid desktop (>1440): scale cover + spines, widen text; pack spines (no gap stretch).
- * Plank matches shelf content edges. ≤1440 keeps locked mockup geometry above. */
+ * Hero height grows with the scaled cover so the top 50px breathing room matches 1440
+ * (never crop the cover). Plank matches shelf content edges. */
 @media (min-width: 1441px) {
+  .hw-h3 .hero.cin {
+    height: var(--hw-hero-h, 500px);
+  }
   .hw-h3 .hero.cin .xfront {
     left: var(--h3-edge);
     right: auto;
     width: var(--h3-plank-w);
+    top: var(--hw-hero-plank-top, 470px);
   }
   .hw-h3 .hero.cin .fcv {
     width: var(--hw-hero-cover-w, clamp(280px, calc(280px * (100vw - 96px) / 1344px), 400px));
@@ -419,11 +424,15 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
     left: calc(var(--h3-edge) + var(--hw-hero-cover-w, 280px) + 24px);
     width: auto;
     right: calc(var(--h3-edge) + var(--hw-hero-s5-w, 480px) + 28px);
+    top: 50px;
+    height: var(--hw-hero-col-h, 420px);
   }
   .hw-h3 .hero.cin .s5 {
     left: auto;
     right: var(--h3-edge);
     width: var(--hw-hero-s5-w, max-content);
+    top: 50px;
+    height: var(--hw-hero-col-h, 420px);
   }
   .hw-h3 .hero.cin .row7 {
     justify-content: flex-start;
