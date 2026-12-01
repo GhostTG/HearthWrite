@@ -42,7 +42,7 @@ html.hw-e7-explore[data-hw-palette="ember"] {
   --h3-line: color-mix(in srgb, var(--h3-text) 10%, transparent);
   --h3-bar: var(--hw-rp-accent);
   --h3-bar-track: #3a241c;
-  --h3-streak: var(--hw-rp-accent);
+  --h3-streak: #e86a20; /* flat hero ember (locked mockup); not the Write-button sheen */
   --h3-shade-rgb: 42, 23, 16;
   --h3-text-rgb: 246, 237, 228;
   --h3-edge: 48px;
@@ -73,7 +73,7 @@ html.hw-e7-explore[data-hw-palette="sepia"] {
   --h3-line: #e8e4df;
   --h3-bar: var(--hw-rp-accent);
   --h3-bar-track: #fbece4;
-  --h3-streak: var(--hw-rp-accent);
+  --h3-streak: #e86a20; /* flat hero ember (locked mockup); not the Write-button sheen */
   --h3-shade-rgb: 31, 23, 18;
   --h3-text-rgb: 31, 23, 18;
   --h3-edge: 48px;
