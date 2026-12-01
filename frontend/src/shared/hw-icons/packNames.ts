@@ -71,8 +71,16 @@ export function hwPackBadgeWidthForHeight(name: HwPackIconName, height: number):
   return Math.ceil(height * hwPackBadgeAspect(name));
 }
 
+/** Generic mark when a genre string has no dedicated genre-* asset. */
+export const HW_PACK_GENRE_FALLBACK: HwPackIconName = "genre-adventure";
+
 export function genrePackIcon(slugOrName?: string | null): HwPackIconName | null {
   if (!slugOrName) return null;
   const key = slugOrName.trim().toLowerCase().replace(/\s+/g, "-");
   return GENRE_MAP[key] || GENRE_MAP[key.replace(/_/g, "-")] || null;
+}
+
+/** Always returns a real genre-* pack mark (closest map hit or adventure fallback). */
+export function genrePackIconOrFallback(slugOrName?: string | null): HwPackIconName {
+  return genrePackIcon(slugOrName) || HW_PACK_GENRE_FALLBACK;
 }

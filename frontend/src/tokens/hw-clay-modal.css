@@ -26,6 +26,11 @@
   --hw-clay-pri-ink: #fff;
   --hw-clay-radius: 22px;
   --hw-clay-jacket: 10px;
+  /* Above global nav (~12000) so the page (and nav) actually dim behind the modal. */
+  position: fixed;
+  inset: 0;
+  z-index: 12100;
+  pointer-events: none;
 }
 
 html[data-hw-palette="light"] .hw-sm-root,
@@ -50,19 +55,32 @@ html[data-theme="light"] .hw-sm-root,
 }
 
 .hw-sm-scrim {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 900;
-  background: var(--hw-clay-scrim);
+  z-index: 0;
+  box-sizing: border-box;
+  display: block;
   border: 0;
   padding: 0;
   margin: 0;
   cursor: pointer;
+  pointer-events: auto;
+  /* background-color (not shorthand) — survives theme button resets if a <button> is ever reused */
+  background-color: var(--hw-clay-scrim);
+  background-image: none;
+}
+
+.hw-sm-root > .hw-sm-scrim:hover,
+.hw-sm-root > .hw-sm-scrim:focus,
+.hw-sm-root > .hw-sm-scrim:active {
+  background-color: var(--hw-clay-scrim);
+  background-image: none;
 }
 
 .hw-sm {
-  position: fixed;
-  z-index: 910;
+  position: absolute;
+  z-index: 1;
+  pointer-events: auto;
   box-sizing: border-box;
   display: grid;
   top: 50%;

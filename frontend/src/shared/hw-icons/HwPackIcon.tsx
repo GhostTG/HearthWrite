@@ -4,16 +4,7 @@
  */
 import type { CSSProperties } from "react";
 import { hwPackBadgeMinPx, hwPackBadgeWidthForHeight, type HwPackIconName } from "./packNames";
-
-const modules = import.meta.glob("./svg/*.svg", { eager: true, query: "?url", import: "default" }) as Record<
-  string,
-  string
->;
-
-function urlFor(name: string): string {
-  const key = `./svg/${name}.svg`;
-  return modules[key] || "";
-}
+import { hwPackIconUrl } from "./packAssets";
 
 export function HwPackIcon({
   name,
@@ -30,7 +21,7 @@ export function HwPackIcon({
   className?: string;
   title?: string;
 }) {
-  const src = urlFor(name);
+  const src = hwPackIconUrl(name);
   if (!src) return null;
   const px = size ?? hwPackBadgeMinPx(name);
   const natural = width === "auto";

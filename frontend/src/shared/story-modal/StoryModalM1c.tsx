@@ -2,8 +2,9 @@ import { useEffect, useEffectEvent, useId, useMemo, useRef, type ReactNode } fro
 import { createPortal } from "react-dom";
 import { CoverFace } from "../h3/shelf";
 import { HwPackIcon } from "../hw-icons/HwPackIcon";
+import { hwPackIconUrl } from "../hw-icons/packAssets";
 import {
-  genrePackIcon,
+  genrePackIconOrFallback,
   hwPackBadgeMinPx,
   type HwPackIconName,
 } from "../hw-icons/packNames";
@@ -40,14 +41,25 @@ function tabbables(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(TAB_SELECTOR)].filter((el) => el.tabIndex >= 0);
 }
 
-function packBadges(card: CardDTO): HwPackIconName[] {
+/** Earned badge-* keys from the card (may include keys with no pack SVG). */
+function earnedBadges(card: CardDTO): string[] {
   const raw = Array.isArray(card.badges) ? card.badges : [];
-  const out: HwPackIconName[] = [];
+  const out: string[] = [];
   for (const key of raw) {
-    const name = String(key || "").trim() as HwPackIconName;
+    const name = String(key || "").trim();
     if (!name.startsWith("badge-")) continue;
     if (out.includes(name)) continue;
     out.push(name);
+  }
+  return out;
+}
+
+/** Only keys that resolve to a real pack SVG — unknown keys must not take a strip slot. */
+function packBadgesWithIcons(earned: string[]): HwPackIconName[] {
+  const out: HwPackIconName[] = [];
+  for (const name of earned) {
+    if (!hwPackIconUrl(name)) continue;
+    out.push(name as HwPackIconName);
   }
   return out;
 }
@@ -80,11 +92,15 @@ export function StoryModalM1c({ card, open, onClose, progress, theme }: StoryMod
   const author = decode(card.author);
   const blurb = decode(card.excerpt || "");
   const genre = decode(card.genre || "");
-  const genreIcon = genrePackIcon(card.genre) || genrePackIcon(card.genres?.[0]);
+  const genreIcon = genrePackIconOrFallback(card.genre || card.genres?.[0]);
   const prog = progress || resolveStoryModalProgress(card);
-  const badges = useMemo(() => packBadges(card), [card]);
-  const shown = badges.slice(0, 4);
-  const extra = Math.max(0, badges.length - shown.length);
+  const { shown, extra } = useMemo(() => {
+    const earned = earnedBadges(card);
+    const withIcons = packBadgesWithIcons(earned);
+    const visible = withIcons.slice(0, 4);
+    // +N counts earned badges not shown (including earned keys with no icon).
+    return { shown: visible, extra: Math.max(0, earned.length - visible.length) };
+  }, [card]);
   const rating = Number(card.rating) || 0;
   const views = Math.max(0, Math.round(Number(card.views) || 0));
   const chapters = Math.max(0, Math.round(Number(card.chapters) || 0));
@@ -145,7 +161,20 @@ export function StoryModalM1c({ card, open, onClose, progress, theme }: StoryMod
 
   const node: ReactNode = (
     <div className="hw-sm-root" data-hw-theme={palette}>
-      <button type="button" className="hw-sm-scrim" aria-label="Close story preview" onClick={onClose} />
+      {/* div (not button): Kadence/DesignTokens `body button:hover` would clear the scrim tint */}
+      <div
+        className="hw-sm-scrim"
+        role="button"
+        tabIndex={-1}
+        aria-label="Close story preview"
+        onClick={onClose}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onClose();
+          }
+        }}
+      />
       <div
         ref={dialogRef}
         className="hw-sm"
