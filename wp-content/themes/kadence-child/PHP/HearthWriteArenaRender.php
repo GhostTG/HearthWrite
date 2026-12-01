@@ -147,37 +147,39 @@ function hw_arena_render_submission_card($sub, $prompt_meta = [], $rank = 0) {
         <?php else: ?>
             <span class="wp2-rk" aria-hidden="true">·</span>
         <?php endif; ?>
-        <div class="wp2-rm">
-            <div class="wp2-rt">
-                <a class="ut" href="<?php echo esc_url($entry_url); ?>">
-                    <?php if ($rank > 0): ?><span class="hw-h3-sr"><?php echo esc_html(sprintf(__('Number %d: ', 'default'), $rank)); ?></span><?php endif; ?>
-                    <?php echo esc_html($title); ?>
-                </a>
-                <?php if (!empty($sub['featured'])): ?>
-                    <span class="wp2-feat"><?php esc_html_e('Featured', 'default'); ?></span>
-                <?php endif; ?>
-            </div>
+        <?php if (!empty($sub['featured'])): ?>
+            <span class="wp2-feat"><?php esc_html_e('Featured', 'default'); ?></span>
+        <?php endif; ?>
+        <?php if ($opening !== ''): ?>
+            <p class="wp2-op"><a href="<?php echo esc_url($entry_url); ?>">“<?php echo esc_html($opening); ?>”</a></p>
+        <?php else: ?>
+            <p class="wp2-op wp2-op--empty" aria-hidden="true">&nbsp;</p>
+        <?php endif; ?>
+        <div class="wp2-meta">
+            <a class="ut" href="<?php echo esc_url($entry_url); ?>">
+                <?php if ($rank > 0): ?><span class="hw-h3-sr"><?php echo esc_html(sprintf(__('Number %d: ', 'default'), $rank)); ?></span><?php endif; ?>
+                <?php echo esc_html($title); ?>
+            </a>
             <div class="ua"><?php echo esc_html(sprintf(__('by %s', 'default'), $name)); ?></div>
-            <?php if ($opening !== ''): ?>
-                <p class="wp2-op"><a href="<?php echo esc_url($entry_url); ?>">“<?php echo esc_html($opening); ?>”</a></p>
-            <?php endif; ?>
+        </div>
+        <div class="wp2-foot">
             <div class="cap-stats">
                 <span class="cap-stat"><span class="cap-stat__val" data-hw-arena-vote-count><?php echo esc_html((string) $votes); ?></span> <?php echo esc_html(_n('vote', 'votes', $votes, 'default')); ?></span>
                 <span class="cap-stat"><span class="cap-stat__val"><?php echo esc_html(number_format_i18n($words)); ?></span> <?php esc_html_e('words', 'default'); ?></span>
             </div>
-        </div>
-        <div class="wp2-ra">
-            <?php if ($can_vote): ?>
-                <button type="button" class="btn wp2-vote<?php echo $voted ? ' pri is-active' : ''; ?>"
-                        data-hw-arena-vote="<?php echo esc_attr((string) $sid); ?>"
-                        aria-pressed="<?php echo $voted ? 'true' : 'false'; ?>">
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 13 8.5H10v5H6v-5H3z"/></svg>
-                    <?php echo $voted ? esc_html__('Voted', 'default') : esc_html__('Vote', 'default'); ?>
-                </button>
-            <?php elseif (!$me): ?>
-                <a class="btn wp2-vote" href="<?php echo esc_url(wp_login_url(hw_arena_url())); ?>"><?php esc_html_e('Log in to vote', 'default'); ?></a>
-            <?php endif; ?>
-            <a class="lnk" href="<?php echo esc_url($entry_url); ?>"><?php esc_html_e('Read', 'default'); ?><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a>
+            <div class="wp2-ra">
+                <?php if ($can_vote): ?>
+                    <button type="button" class="btn wp2-vote<?php echo $voted ? ' pri is-active' : ''; ?>"
+                            data-hw-arena-vote="<?php echo esc_attr((string) $sid); ?>"
+                            aria-pressed="<?php echo $voted ? 'true' : 'false'; ?>">
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 13 8.5H10v5H6v-5H3z"/></svg>
+                        <?php echo $voted ? esc_html__('Voted', 'default') : esc_html__('Vote', 'default'); ?>
+                    </button>
+                <?php elseif (!$me): ?>
+                    <a class="btn wp2-vote" href="<?php echo esc_url(wp_login_url(hw_arena_url())); ?>"><?php esc_html_e('Log in to vote', 'default'); ?></a>
+                <?php endif; ?>
+                <a class="lnk" href="<?php echo esc_url($entry_url); ?>"><?php esc_html_e('Read', 'default'); ?><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a>
+            </div>
         </div>
     </article>
     <?php
@@ -331,21 +333,21 @@ function hw_arena_render_you_strip($progress, $write_url = '', $votes_used = 0, 
         </div>
         <div class="wp2-facts">
             <div>
-                <span class="k"><?php esc_html_e('Streak', 'default'); ?></span>
                 <span class="v">
                     <?php if ($streak > 0): ?>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--h3-accent)" d="M12 2c.8 4 6 6.2 6 11.6A6 6 0 0 1 12 19.6a6 6 0 0 1-6-6c0-2.8 1.6-4.2 2.8-5.8.4 2 1.2 3 2.2 3.5C10.6 8 11 5 12 2z"/></svg>
                     <?php endif; ?>
-                    <?php echo esc_html(sprintf(_n('%d week', '%d weeks', $streak, 'default'), $streak)); ?>
+                    <?php echo esc_html((string) $streak); ?>
                 </span>
+                <span class="k"><?php esc_html_e('Streak', 'default'); ?></span>
             </div>
             <div>
-                <span class="k"><?php esc_html_e('Responses', 'default'); ?></span>
                 <span class="v"><?php echo esc_html((string) $published); ?></span>
+                <span class="k"><?php esc_html_e('Responses', 'default'); ?></span>
             </div>
             <div>
-                <span class="k"><?php esc_html_e('Votes received', 'default'); ?></span>
                 <span class="v"><?php echo esc_html((string) $votes_recv); ?></span>
+                <span class="k"><?php esc_html_e('Votes received', 'default'); ?></span>
             </div>
         </div>
         <?php if ($votes_budget > 0): ?>
