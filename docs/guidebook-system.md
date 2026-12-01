@@ -57,7 +57,7 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 |------|------|
 | `PHP/HearthWriteGuidebook.php` | CPT/tax/meta, `/help/` redirect, topic URLs, Almanac body formatter, `hw_guidebook_load_seed()` / `hw_guidebook_load_render()` |
 | `PHP/HearthWriteGuidebookRender.php` | Hub shortcode, search, article/section HTML, enqueue — loaded on `/guidebook/` |
-| `PHP/HearthWriteGuidebookSeed.php` | Idempotent seed/refresh (`hw_guidebook_seeded_v14`) — loaded on admin seed bootstrap and CLI, not every front request |
+| `PHP/HearthWriteGuidebookSeed.php` | Idempotent seed/refresh (`hw_guidebook_seeded_v15`) — loaded on admin seed bootstrap and CLI, not every front request |
 | `PHP/HearthWriteGuidebookSeedDiscovery.php` | Discovery Lexicon/Almanac article bodies merged into the seed defs |
 | `PHP/HearthWriteStudioAlmanac.php` | Studio Almanac panel, pillars, term registry |
 | `CSS/HearthWriteStudioAlmanac.css` | Almanac hero / chips / folios + dotted term tooltips |
@@ -75,7 +75,7 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 - Document **shipped** behavior only. Keep naming current (Weekly Prompts, not Writing Arena; Embers vs Wisps; Social feed vs Communities).
 - Draft guides stay private; only `publish` appears in hub/search.
 - Engineering docs stay in `docs/` — Guidebook is the product-facing layer.
-- Force-refresh: visit wp-admin as admin (bumps `hw_guidebook_seeded_v14`, rewrites seeded article bodies with `$force_update=true`) or run `php infra/bin/hw-guidebook-seed.php`. Seeded Guidebook posts are product copy — the force path overwrites those slugs; it does not invent a separate user-edit lock.
+- Force-refresh: visit wp-admin as admin (bumps `hw_guidebook_seeded_v15`, rewrites seeded article bodies with `$force_update=true`) or run `php infra/bin/hw-guidebook-seed.php`. Seeded Guidebook posts are product copy — the force path overwrites those slugs; it does not invent a separate user-edit lock.
 
 ## Voice anti-patterns (do not ship)
 

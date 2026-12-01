@@ -631,6 +631,7 @@ function hw_collections_build_h3_payload(array $snapshot, $preview_fill = false)
 
     $raw_sections[] = $def('hidden_gems', __('Hidden Gems', 'default'), hw_collections_h3_hydrate($snapshot_ids('hidden_gem_ids')), home_url('/collections/hidden-gems/'));
     $raw_sections[] = $def('consistency', __('Consistently Updated', 'default'), hw_collections_h3_hydrate($snapshot_ids('consistently_updated_ids')), home_url('/collections/consistently-updated/'));
+    $raw_sections[] = $def('strongest_fans', __('Strongest Fans', 'default'), hw_collections_h3_hydrate($snapshot_ids('strongest_fandom_ids')), home_url('/collections/strongest-fans/'));
 
     $sections = [];
     $leaders_inserted = false;
