@@ -183,8 +183,10 @@ export function ExploreFilterPanel({
   const catalogKeys = (schema?.catalog_sort_options ?? []).filter((key) => !laneKeys.includes(key));
   const sortSummary = sortLabels[draft.sortBy] || draft.sortBy || "Any";
 
+  const genreInCount = draft.genres.length;
+  const tagInCount = Object.values(draft.tags).reduce((sum, list) => sum + list.length, 0);
   const activeCount =
-    draft.genres.length +
+    genreInCount +
     draft.excludedGenres.length +
     draft.status.length +
     draft.storyCategories.length +
@@ -192,8 +194,10 @@ export function ExploreFilterPanel({
     (draft.ratingMin > 0 ? 1 : 0) +
     (draft.updatesMin > 0 ? 1 : 0) +
     (draft.shortStory ? 1 : 0) +
-    Object.values(draft.tags).reduce((sum, list) => sum + list.length, 0) +
+    tagInCount +
     Object.values(draft.excludedTags).reduce((sum, list) => sum + list.length, 0) +
+    (draft.genreMatchMode === "all" && genreInCount > 1 ? 1 : 0) +
+    (draft.tagMatchMode === "all" && tagInCount > 0 ? 1 : 0) +
     (draft.contentRatings?.length ?? 0) +
     (draft.languages?.length ?? 0) +
     (draft.updatedWithin ? 1 : 0) +

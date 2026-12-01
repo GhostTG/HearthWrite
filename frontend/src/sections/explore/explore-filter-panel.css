@@ -96,7 +96,8 @@ html[data-hw-palette="sepia"] .hw-e7-panel {
 /* Beat `.hw-h3 * { padding:0; margin:0 }` (0,1,1) — need ≥2 classes on spaced nodes. */
 .hw-e7-panel .hw-e7-panel__cols {
   display: grid;
-  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.32fr) minmax(0, 0.98fr) minmax(0, 1.08fr);
+  /* Genre col needs ~320px so "Science Fiction" fits in the 2-col chip grid at 1440. */
+  grid-template-columns: minmax(320px, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.95fr) minmax(0, 1.05fr);
   min-height: 0;
   flex: 1 1 auto;
   overflow: auto;
@@ -111,6 +112,9 @@ html[data-hw-palette="sepia"] .hw-e7-panel {
   overflow: visible;
   border-inline-end: 1px solid color-mix(in srgb, var(--h3-text) 10%, transparent);
   box-sizing: border-box;
+}
+.hw-e7-panel .hw-e7-panel__col:first-child {
+  min-width: 320px;
 }
 .hw-e7-panel .hw-e7-panel__col:last-child {
   border-inline-end: 0;
@@ -166,7 +170,7 @@ html[data-hw-palette="sepia"] .hw-e7-panel {
 
 .hw-e7-panel__gens {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 .hw-e7-panel .hw-e7-panel__gen {
@@ -188,9 +192,8 @@ html[data-hw-palette="sepia"] .hw-e7-panel {
   min-width: 0;
 }
 .hw-e7-panel__gen > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: none;
+  overflow: visible;
   white-space: nowrap;
 }
 .hw-e7-panel__gen s {
