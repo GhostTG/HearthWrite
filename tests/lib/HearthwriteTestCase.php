@@ -53,9 +53,21 @@ abstract class HearthwriteTestCase extends WP_UnitTestCase {
      */
     protected function become_guest($suffix = 'test') {
         wp_set_current_user(0);
-        $key = 'guest_' . $suffix;
+        $key = $this->guest_key($suffix);
         $_COOKIE['hw_guest_key'] = $key;
         return $key;
+    }
+
+    /**
+     * Return a stable UUID-shaped guest key for a test fixture.
+     *
+     * @param string $suffix
+     * @return string
+     */
+    protected function guest_key($suffix) {
+        $hex = md5((string) $suffix);
+        return 'guest_' . substr($hex, 0, 8) . '-' . substr($hex, 8, 4) . '-' . substr($hex, 12, 4)
+            . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20, 12);
     }
 
     /**

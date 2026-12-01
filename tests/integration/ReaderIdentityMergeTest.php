@@ -18,7 +18,7 @@
 final class ReaderIdentityMergeTest extends HearthwriteTestCase {
 
     /** @var string */
-    private $guest = 'guest_merge_src';
+    private $guest = '';
 
     /** @var string */
     private $user_key;
@@ -31,6 +31,7 @@ final class ReaderIdentityMergeTest extends HearthwriteTestCase {
 
     public function set_up() {
         parent::set_up();
+        $this->guest = $this->guest_key('merge_src');
         $this->user_id = (int) self::factory()->user->create();
         $this->user_key = 'user_' . $this->user_id;
         $this->story_id = $this->make_story();

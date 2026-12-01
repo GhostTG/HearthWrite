@@ -153,18 +153,25 @@ function hw_get_story_id_from_request() {
     return hw_is_story($story_id) ? $story_id : 0;
 }
 
-function hw_current_user_or_guest_key() {
-    if (is_user_logged_in()) {
-        return 'user_' . get_current_user_id();
-    }
-
-    if (empty($_COOKIE['hw_guest_key'])) {
+function hw_guest_reader_key(): string {
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized and restricted to generated guest keys below.
+    $cookie = $_COOKIE['hw_guest_key'] ?? '';
+    $key = is_string($cookie) ? sanitize_text_field(wp_unslash($cookie)) : '';
+    if (!preg_match('/\Aguest_[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\z/i', $key)) {
         $key = 'guest_' . wp_generate_uuid4();
         setcookie('hw_guest_key', $key, time() + YEAR_IN_SECONDS, COOKIEPATH, COOKIE_DOMAIN);
         $_COOKIE['hw_guest_key'] = $key;
     }
 
-    return sanitize_text_field($_COOKIE['hw_guest_key']);
+    return $key;
+}
+
+function hw_current_user_or_guest_key() {
+    if (is_user_logged_in()) {
+        return 'user_' . get_current_user_id();
+    }
+
+    return hw_guest_reader_key();
 }
 
 function hw_json_fail($message = 'Something went wrong.') {
@@ -697,8 +704,10 @@ function hw_merge_reader_identity($guest_key, $user_key) {
 
 function hw_merge_guest_identity_on_login($user_login, $user) {
     if (!($user instanceof WP_User)) return;
-    $guest_key = !empty($_COOKIE['hw_guest_key']) ? sanitize_text_field((string) $_COOKIE['hw_guest_key']) : '';
-    if ($guest_key === '' || strpos($guest_key, 'guest_') !== 0) return;
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized and restricted to generated guest keys below.
+    $cookie = $_COOKIE['hw_guest_key'] ?? '';
+    $guest_key = is_string($cookie) ? sanitize_text_field(wp_unslash($cookie)) : '';
+    if (!preg_match('/\Aguest_[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\z/i', $guest_key)) return;
     $user_key = 'user_' . (int) $user->ID;
     $result = hw_merge_reader_identity($guest_key, $user_key);
     hw_integrity_log('identity-merge', ['guest' => $guest_key, 'user' => $user_key, 'result' => $result]);
@@ -1534,13 +1543,7 @@ function hw_lists_reader_key() {
         return 'user_' . get_current_user_id();
     }
 
-    if (empty($_COOKIE['hw_guest_key'])) {
-        $key = 'guest_' . wp_generate_uuid4();
-        setcookie('hw_guest_key', $key, time() + YEAR_IN_SECONDS, COOKIEPATH, COOKIE_DOMAIN);
-        $_COOKIE['hw_guest_key'] = $key;
-    }
-
-    return sanitize_text_field($_COOKIE['hw_guest_key']);
+    return hw_guest_reader_key();
 }
 
 /* ============================================================

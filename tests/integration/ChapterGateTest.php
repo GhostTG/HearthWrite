@@ -225,4 +225,48 @@ final class ChapterGateTest extends HearthwriteTestCase {
         $this->assertSame(200, $response->get_status());
         $this->assertStringContainsString('paid words', (string) wp_json_encode($response->get_data()));
     }
+
+    public function test_explore_preview_omits_a_password_protected_chapter() {
+        wp_update_post([
+            'ID' => $this->chapter_id,
+            'post_password' => 'preview-secret',
+        ]);
+
+        $preview = hw_explore_room_story_preview($this->story_id);
+
+        $this->assertIsArray($preview);
+        $this->assertNull($preview['chapter']);
+    }
+
+    public function test_explore_preview_rejects_a_password_protected_story() {
+        wp_update_post([
+            'ID' => $this->story_id,
+            'post_password' => 'preview-secret',
+        ]);
+
+        $preview = hw_explore_room_story_preview($this->story_id);
+
+        $this->assertWPError($preview);
+    }
+
+    public function test_explore_preview_omits_a_paid_chapter_without_entitlement() {
+        $this->enable_paid_chapters();
+        $this->gate_the_chapter();
+        $this->become_guest('gate');
+
+        $preview = hw_explore_room_story_preview($this->story_id);
+
+        $this->assertIsArray($preview);
+        $this->assertNull($preview['chapter']);
+    }
+
+    public function test_explore_stories_are_never_shared_cacheable() {
+        wp_set_current_user(0);
+        $request = new WP_REST_Request('GET', '/hw/v1/explore/stories');
+        $response = new WP_REST_Response([]);
+
+        $response = apply_filters('rest_post_dispatch', $response, rest_get_server(), $request);
+
+        $this->assertSame('private, no-store', $response->get_headers()['Cache-Control'] ?? null);
+    }
 }

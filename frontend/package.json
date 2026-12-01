@@ -11,6 +11,7 @@
     "minify:theme": "node scripts/minify-theme.mjs",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "test:unit": "vitest --config vitest.unit.config.ts --run",
     "test:storybook": "vitest --project=storybook --run",
     "test:storybook:a11y": "vitest --project=storybook --run src/primitives/Primitives.stories.tsx src/components/StoryCard.stories.tsx"
   },

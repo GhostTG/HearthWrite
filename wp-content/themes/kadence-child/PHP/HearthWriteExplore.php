@@ -1115,7 +1115,12 @@ function hw_explore_room_story_preview($story_id) {
     $story_id = absint($story_id);
     $type = function_exists('hw_explore_get_story_post_type') ? hw_explore_get_story_post_type() : 'story';
     $post = get_post($story_id);
-    if (!$post instanceof WP_Post || $post->post_type !== $type || $post->post_status !== 'publish') {
+    if (
+        !$post instanceof WP_Post
+        || $post->post_type !== $type
+        || $post->post_status !== 'publish'
+        || post_password_required($post)
+    ) {
         return new WP_Error('hw_explore_preview_unavailable', __('Story not found.', 'default'), ['status' => 404]);
     }
     $content_key = 'hw_story_content_rating';
@@ -1158,7 +1163,12 @@ function hw_explore_room_story_preview($story_id) {
 
     $chapter_payload = null;
     $chapter = hw_explore_room_first_chapter($story_id);
-    if ($chapter instanceof WP_Post) {
+    if (
+        $chapter instanceof WP_Post
+        && !post_password_required($chapter)
+        && function_exists('hw_can_read_chapter')
+        && hw_can_read_chapter($chapter->ID)
+    ) {
         $text = hw_explore_room_plain_text($chapter->post_content, 600);
         if ($text !== '') {
             $number = trim((string) get_post_meta($chapter->ID, 'chapter_number', true));
@@ -1539,8 +1549,8 @@ add_action('rest_api_init', static function () {
 /**
  * HTTP cache hints for Explore REST.
  *
- * Filters are shared and already transient-backed. Stories are personalized for
- * logged-in readers (Want-to-Read), so only guests get a short public cache.
+ * Filters are shared and already transient-backed. Story responses include
+ * reader-specific state for guests as well as logged-in readers.
  */
 add_filter('rest_post_dispatch', static function ($response, $server, $request) {
     if (!($response instanceof WP_REST_Response) || !($request instanceof WP_REST_Request)) {
@@ -1552,11 +1562,7 @@ add_filter('rest_post_dispatch', static function ($response, $server, $request) 
         return $response;
     }
     if ($route === '/hw/v1/explore/stories') {
-        if (is_user_logged_in()) {
-            $response->header('Cache-Control', 'private, no-store');
-        } else {
-            $response->header('Cache-Control', 'public, max-age=60');
-        }
+        $response->header('Cache-Control', 'private, no-store');
     }
     return $response;
 }, 10, 3);

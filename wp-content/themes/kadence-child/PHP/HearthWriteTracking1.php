@@ -472,7 +472,29 @@ function hw_get_last_read_chapter_id($story_id){
 }
 function hw_get_continue_reading_url($story_id){ $cid=hw_get_last_read_chapter_id($story_id); if($cid&&get_post_status($cid)==='publish') return get_permalink($cid); $q=new WP_Query(['post_type'=>'chapter','post_status'=>'publish','posts_per_page'=>1,'orderby'=>'date','order'=>'ASC','meta_query'=>[['key'=>'story','value'=>$story_id,'compare'=>'=']]]); if(!empty($q->posts)) return get_permalink($q->posts[0]); return get_permalink($story_id); }
 
-if(!function_exists('hw_tracking_reader_key')){ function hw_tracking_reader_key(){ if(function_exists('hw_current_user_or_guest_key')) return sanitize_text_field((string)hw_current_user_or_guest_key()); if(is_user_logged_in()) return 'user_'.get_current_user_id(); if(empty($_COOKIE['hw_guest_key'])){ $k='guest_'.wp_generate_uuid4(); setcookie('hw_guest_key',$k,time()+YEAR_IN_SECONDS,COOKIEPATH,COOKIE_DOMAIN); $_COOKIE['hw_guest_key']=$k; } return sanitize_text_field((string)$_COOKIE['hw_guest_key']); } }
+if (!function_exists('hw_tracking_reader_key')) {
+    function hw_tracking_reader_key() {
+        if (function_exists('hw_current_user_or_guest_key')) {
+            return sanitize_text_field((string) hw_current_user_or_guest_key());
+        }
+        if (is_user_logged_in()) {
+            return 'user_' . get_current_user_id();
+        }
+        if (function_exists('hw_guest_reader_key')) {
+            return hw_guest_reader_key();
+        }
+
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized and restricted to generated guest keys below.
+        $cookie = $_COOKIE['hw_guest_key'] ?? '';
+        $key = is_string($cookie) ? sanitize_text_field(wp_unslash($cookie)) : '';
+        if (!preg_match('/\Aguest_[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\z/i', $key)) {
+            $key = 'guest_' . wp_generate_uuid4();
+            setcookie('hw_guest_key', $key, time() + YEAR_IN_SECONDS, COOKIEPATH, COOKIE_DOMAIN);
+            $_COOKIE['hw_guest_key'] = $key;
+        }
+        return $key;
+    }
+}
 
 if (!function_exists('hw_tracking_recount_story_unique_readers')) {
     /**
