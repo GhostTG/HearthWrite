@@ -279,6 +279,8 @@ body.hw-arena-page .wp-block-post-title {
   line-clamp: 4;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* Clip italic glyph overhang that can read as a 5th-line fringe under the ellipsis. */
+  clip-path: inset(0 0 0.5px 0);
 }
 .wp2-op a {
   color: inherit;
