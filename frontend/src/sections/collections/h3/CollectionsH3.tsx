@@ -12,7 +12,11 @@ import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstra
 import { cardToExploreItem, storiesPreviewUrl } from "../../../lib/cardToExploreItem";
 import type { CardDTO } from "../../../types/card";
 import type { ExploreItem } from "../../../types/explore";
-import type { CollectionsH3Payload, CollectionsH3Section } from "../../../types/collections";
+import type {
+  CollectionsH3Payload,
+  CollectionsH3Section,
+  CollectionsWantToRead,
+} from "../../../types/collections";
 import { ExploreRoomModal } from "../../explore/room/ExploreRoomModal";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { countLine, decode, isRealCover } from "../../home/h3/h3data";
@@ -23,7 +27,6 @@ import {
   Lnk,
   Sh,
   Sh3,
-  SHELF_COVER_W,
   SHELF_VARS,
   ShelfRail,
 } from "../../../shared/h3/shelf";
@@ -32,10 +35,21 @@ import { fitShelfGap } from "../../../shared/h3/shelfFit";
 
 import { currentTheme } from "../../../shared/h3/reader-theme";
 import { overlayBlurb } from "../../home/roomFormat";
+import "../../../tokens/h3-home.css";
 import "../../home/h3/home-h3.css";
 import "../../explore/room/explore-room.css";
 import "./collections-h3.css";
 import { CollectionsTrending } from "./CollectionsTrending";
+import { CollectionsWantToReadProvider } from "./WantToReadProvider";
+import { WantToReadShelf } from "./WantToReadShelf";
+
+/** Same face-out size as cinematic Home rails (brief D2). */
+const COVER_W = 156;
+const CIN_SHELF_VARS = {
+  ...SHELF_VARS,
+  ["--cw" as string]: `${COVER_W}px`,
+  ["--sg" as string]: "24px",
+} as typeof SHELF_VARS;
 
 function collectionsStoryVisible(card: RichCard): boolean {
   const t = decode(card.title);
@@ -54,7 +68,7 @@ type RichCard = CardDTO & {
   supporters?: number;
 };
 
-type Props = { h3: CollectionsH3Payload };
+type Props = { h3: CollectionsH3Payload; wantToRead?: CollectionsWantToRead | null };
 
 function fmt(n: number): string {
   return new Intl.NumberFormat("en-US").format(n);
@@ -73,12 +87,6 @@ function statFacts(s: RichCard) {
   if ((s.chapters ?? 0) > 0) f.push({ v: fmt(s.chapters!), l: (s.chapters ?? 0) === 1 ? "chapter" : "chapters" });
   if ((s.words ?? 0) > 0) f.push({ v: fmt(s.words!), l: "words" });
   return f;
-}
-
-function statLine(s: RichCard, kind: string): string {
-  if (kind === "readers" && s.readers > 0) return countLine(s.readers, "read");
-  if (kind === "views" && s.views > 0) return countLine(s.views, "view");
-  return "";
 }
 
 function leaderStat(s: RichCard) {
@@ -124,21 +132,26 @@ function FollowText({ card }: { card: CardDTO }) {
 function RailSection({ sec }: { sec: CollectionsH3Section }) {
   const stories = ((sec.stories ?? []) as RichCard[]).filter(collectionsStoryVisible);
   if (!stories.length) return null;
-  const kind = sec.stat_kind || "";
-  const line = kind ? (s: RichCard) => statLine(s, kind) : undefined;
+  const ranked = sec.id === "popular" || /^popular$/i.test(sec.title);
   return (
     <section className="block rail-sec" aria-label={sec.title}>
       <Sh title={sec.title}>{sec.href ? <Lnk href={sec.href} /> : null}</Sh>
-      <div className="shelf" style={SHELF_VARS}>
+      <div className="shelf" style={CIN_SHELF_VARS}>
         <ShelfRail label={sec.title}>
           <div className="rail-track">
-            <div className="books">
-              {stories.map((s) => (
-                <Book key={s.id} card={{ ...s, cloth: undefined }} w={SHELF_COVER_W} />
+            <div className="books books--cin">
+              {stories.map((s, i) => (
+                <Book
+                  key={s.id}
+                  card={{ ...s, cloth: undefined }}
+                  w={COVER_W}
+                  rank={ranked ? i + 1 : undefined}
+                  wtrPin
+                />
               ))}
             </div>
             <Plank l={1} lx="30%" />
-            <Caps items={stories} line={line} cw={SHELF_COVER_W} />
+            <Caps items={stories} cw={COVER_W} stats />
           </div>
         </ShelfRail>
       </div>
@@ -494,7 +507,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
   );
 }
 
-export function CollectionsH3({ h3 }: Props) {
+export function CollectionsH3({ h3, wantToRead = null }: Props) {
   const boot = getWpCollectionsBootstrap();
   const [preview, setPreview] = useState<{ item: ExploreItem; opener: HTMLButtonElement | null } | null>(null);
 
@@ -541,26 +554,31 @@ export function CollectionsH3({ h3 }: Props) {
 
   return (
     <H3ShelfProvider value={{ openPreview, boot: shelfBoot }}>
-      <div className="hw-h3" data-hw-collections="h3-9c" data-layout="v9c">
-        <div className="wallglow" aria-hidden="true" />
-        <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
-<div className="page">
-          <div className="W">
-            <CollectionsTrending items={h3.trending as RichCard[]} href={h3.trending_href || ""} />
-            {(h3.sections || []).map((sec) => {
-              if (sec.type === "leaders" && sec.segments) {
-                return <LeadersRow key="leaders" segments={sec.segments} />;
-              }
-              if (sec.type === "rail") {
-                return <RailSection key={sec.id} sec={sec} />;
-              }
-              return null;
-            })}
-            <GenreSpotlightH3 payload={h3} />
+      <CollectionsWantToReadProvider initial={wantToRead}>
+        <div className="hw-h3" data-hw-collections="h3-9c" data-layout="v9c">
+          <div className="wallglow" aria-hidden="true" />
+          <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
+          <div className="page">
+            <div className="W">
+              <CollectionsTrending items={h3.trending as RichCard[]} href={h3.trending_href || ""} />
+              <WantToReadShelf />
+              {(h3.sections || []).map((sec) => {
+                if (sec.type === "leaders" && sec.segments) {
+                  return <LeadersRow key="leaders" segments={sec.segments} />;
+                }
+                if (sec.type === "rail") {
+                  return <RailSection key={sec.id} sec={sec} />;
+                }
+                return null;
+              })}
+              <GenreSpotlightH3 payload={h3} />
+            </div>
           </div>
         </div>
-      </div>
-      {preview ? <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={() => setPreview(null)} /> : null}
+        {preview ? (
+          <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={() => setPreview(null)} />
+        ) : null}
+      </CollectionsWantToReadProvider>
     </H3ShelfProvider>
   );
 }

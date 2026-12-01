@@ -85,6 +85,19 @@ export type ExploreStoriesPayload = {
   };
 };
 
+/** `GET hw/v1/explore/stories?count_only=1` — cheap total + cover previews for the filter panel. */
+export type ExploreCountPreview = {
+  id: number;
+  title: string;
+  cover: string;
+  cloth?: [string, string];
+};
+
+export type ExploreCountPayload = {
+  total: number;
+  preview: ExploreCountPreview[];
+};
+
 export type ExploreFiltersSchema = {
   core_filters: string[];
   discovery_filters: string[];

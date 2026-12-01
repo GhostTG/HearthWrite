@@ -143,7 +143,9 @@ if (!function_exists('hw_library_shelf_groups')) {
         }
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT story_id, interaction_value FROM {$tbl}
-             WHERE reader_key=%s AND interaction_type='reader_status' LIMIT 500",
+             WHERE reader_key=%s AND interaction_type='reader_status'
+             ORDER BY updated_at DESC
+             LIMIT 500",
             $reader_key
         ), ARRAY_A);
         foreach ($rows ?: [] as $row) {
