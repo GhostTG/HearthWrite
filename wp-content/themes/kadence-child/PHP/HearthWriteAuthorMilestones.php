@@ -393,17 +393,16 @@ if (!function_exists('hw_author_milestones_recalc')) {
 if (!function_exists('hw_author_milestones_panel_rows')) {
     /**
      * Rows for overview / milestones UI (tiered families when progression is loaded).
+     * Read-only: does not recalc or award badges.
      *
      * @return list<array{key:string,title:string,date:string,locked:bool,blurb:string,icon:string}>
      */
     function hw_author_milestones_panel_rows($user_id) {
         $user_id = absint($user_id);
-        $state = hw_author_milestones_recalc($user_id);
         if (function_exists('hw_progression_badge_wall_rows')) {
-            $signals = (array) ($state['signals'] ?? []);
-            if (!$signals && function_exists('hw_author_milestones_gather_signals')) {
-                $signals = hw_author_milestones_gather_signals($user_id);
-            }
+            $signals = function_exists('hw_author_milestones_gather_signals')
+                ? hw_author_milestones_gather_signals($user_id)
+                : [];
             $wall = hw_progression_badge_wall_rows($user_id, 'author', $signals);
             $rows = [];
             foreach ($wall as $w) {
@@ -439,7 +438,7 @@ if (!function_exists('hw_author_milestones_panel_rows')) {
             }
             return $rows;
         }
-        $unlocked = (array) ($state['milestones'] ?? []);
+        $unlocked = function_exists('hw_author_milestones_load') ? hw_author_milestones_load($user_id) : [];
         $defs = hw_author_milestone_definitions();
         $rows = [];
         foreach ($defs as $key => $def) {
@@ -464,10 +463,17 @@ if (!function_exists('hw_author_milestones_panel_rows')) {
 }
 
 if (!function_exists('hw_author_milestones_tier_card')) {
-    /** @return array{name:string,xp:int,xp_max:int,xp_min:int,next:string,slug:string,blurb:string,progress_pct:float} */
+    /**
+     * Read-only tier card for Studio / profile / nav. Never evaluates badges or grants XP.
+     *
+     * @return array{name:string,xp:int,xp_max:int,xp_min:int,next:string,slug:string,blurb:string,progress_pct:float}
+     */
     function hw_author_milestones_tier_card($user_id) {
-        $state = hw_author_milestones_recalc($user_id);
-        $tier = (array) ($state['tier'] ?? hw_author_tier_from_xp(0));
+        $user_id = absint($user_id);
+        $xp = function_exists('hw_progression_get_xp')
+            ? hw_progression_get_xp($user_id, 'author')
+            : max(0, (int) get_user_meta($user_id, 'hw_author_xp', true));
+        $tier = hw_author_tier_from_xp($xp);
         return [
             'name' => (string) ($tier['name'] ?? __('Ember Spark', 'default')),
             'xp' => (int) ($tier['xp'] ?? 0),

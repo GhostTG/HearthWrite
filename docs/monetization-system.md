@@ -72,7 +72,9 @@ Product decisions for the dual-currency economy and revenue streams. Philosophy 
 
 **Migration:** Pre-dual-wallet earned balances (`embers`/`EMB`, legacy `hearthcoin`/`HCN`) are soft-earned history → counted as **Wisps**. New Embers credits are hard only.
 
-**Identity firewall:** Neither currency may buy Commons Trust, dual-track XP/tiers, Arena votes/placement, review stars/helpfulness, or organic Rankings / discovery scores.
+**Identity firewall:** Neither currency may buy Commons Trust, dual-track XP/tiers, badges, Arena votes/placement, review stars/helpfulness, or organic Rankings / discovery scores.
+
+**One exception: streak freezes** (D2/D6, 2026-12-01). Wisps **or** Embers may buy a streak freeze, the only paid progression touchpoint. Rules: bank max 2 (earned + bought), 2 purchases per month shared across currencies, escalating price 100/200 Wisps or 50/100 Embers (decided 2026-12-01; approved exception to the Wisps÷10 ratio). A freeze only bridges one missed day and never adds a streak day, XP, badge or tier. Spend reason `streak_freeze_purchase`. Full rules: [`gamification.md`](gamification.md) §4.4. Guarded in CI by DriftCheck `gam_paid_touchpoint`.
 
 **Cosmetic purchases:** Catalog prices only (`hw_cosmetics_purchase`). If the ledger debit succeeds and inventory insert fails, `hw_cosmetics_refund_spend()` credits the same currency (`reason` `cosmetic_refund`) so the spend cannot vanish. Paid chapters and live Stripe keys are out of scope for this path — Embers stay pack-funded.
 
@@ -123,14 +125,15 @@ Purchased with real money. Required for cash-backed marketplaces and tips so aut
 
 ### Wisps (soft)
 
-Earned through ecosystem participation (reading, streaks, milestones, capped daily grants). Restricted so soft currency cannot fund cash-backed marketplaces.
+Earned from **milestones**, not from raw activity volume. Restricted so soft currency cannot fund cash-backed marketplaces. The exact table is in [`gamification.md`](gamification.md) §2.4 (decided D5, 2026-12-01):
 
-Potential earn sources:
-- reading / completing stories
-- reviews and healthy engagement
-- events and streaks
-- community participation
-- official Jobs Board completions (`hw_wisps_grant`, reason `calling_complete`)
+- first qualified read or writing goal of the day (replaces the daily visit grant)
+- all daily goals done / all weekly goals done
+- badge tier unlocks (Bronze → Ember)
+- Weekly Prompt placements
+- official Jobs Board completions (`hw_wisps_grant`, reason `calling_complete`), capped per week
+
+**Removed:** the +1–3 Wisps drip on every XP grant. **Gates:** earning needs an account ≥ 72 h old with a verified email. Peer sends need an account ≥ 14 days old, with daily send/receive caps, and Wisps earned in the last 72 h can't be sent.
 
 ---
 
@@ -375,6 +378,7 @@ Long-term success depends more on retention and ecosystem quality than aggressiv
 
 | May consume Embers (hard) | May consume Wisps (soft) | Must never be purchasable |
 |---------------------------|--------------------------|---------------------------|
+| Streak freezes (only paid progression item; limits in gamification.md §4.4) | Streak freezes (same shared limits) | Badges / streak days |
 | Jobs Board stakes / tips / listing fees | Overlay visibility boosts | Commons Trust |
 | Ad marketplace bids / community hearth pools | Platform cosmetics shop (Wisps) | Dual-track XP / tiers |
 | Cosmetics shop (Embers / `real_money` price) | | Arena votes / placement |
@@ -399,7 +403,7 @@ Build keys with `hw_ledger_key($parts)`, anchored on something that only moves f
 
 | Path | Anchor | Why |
 |------|--------|-----|
-| Wisps on XP grant | lifetime XP total | Same XP total cannot be reached twice |
+| Wisps milestone grant | `{source}:{source_ref}` (badge `family_tier`, `goals_{period_key}`, `place_{prompt}`) | One grant per milestone |
 | Gift / tip | pre-spend balance | Racing submits collide |
 | Webhook credits | provider event id | Provider dedupe handle |
 

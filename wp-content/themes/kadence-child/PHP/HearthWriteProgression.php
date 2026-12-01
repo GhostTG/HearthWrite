@@ -160,30 +160,6 @@ if (!function_exists('hw_progression_quest_xp_catalog')) {
     }
 }
 
-if (!function_exists('hw_progression_calling_verb_map')) {
-    /**
-     * Map platform calling keys / templates → personal quest verb (for same-day XP dampening).
-     *
-     * @return array<string,string>
-     */
-    function hw_progression_calling_verb_map() {
-        return [
-            'platform_read_chapter' => 'read_chapter',
-            'platform_community_react' => 'community_react',
-            'platform_chapter_comment' => 'chapter_comment',
-            'platform_community_post' => 'community_post',
-            'platform_follow_story' => 'follow_story',
-            'platform_arena_response' => 'arena_response',
-            'platform_publish_chapter' => 'publish_chapter',
-            'beta_read' => 'read_chapter',
-            'chapter_feedback' => 'chapter_comment',
-            'welcome_member' => 'community_post',
-            'shelf_share' => 'follow_story',
-            'prompt_adjacent' => 'arena_response',
-        ];
-    }
-}
-
 if (!function_exists('hw_progression_quest_done_today_or_week')) {
     /**
      * Whether a personal Progress quest is already marked complete for its period.
@@ -203,25 +179,6 @@ if (!function_exists('hw_progression_quest_done_today_or_week')) {
             return false;
         }
         return !empty($meta[$period][$key][$quest_id]);
-    }
-}
-
-if (!function_exists('hw_progression_calling_xp_amount')) {
-    /**
-     * Reduce Calling XP when the matching personal Progress quest already paid for the same verb.
-     */
-    function hw_progression_calling_xp_amount($user_id, $calling_key, $requested_xp) {
-        $requested_xp = max(0, (int) $requested_xp);
-        $map = hw_progression_calling_verb_map();
-        $key = sanitize_key((string) $calling_key);
-        $verb = $map[$key] ?? '';
-        if ($verb === '' || $requested_xp <= 0) {
-            return $requested_xp;
-        }
-        if (hw_progression_quest_done_today_or_week($user_id, $verb)) {
-            return (int) apply_filters('hw_progression_calling_xp_when_quest_done', min(5, $requested_xp), $user_id, $key, $requested_xp);
-        }
-        return $requested_xp;
     }
 }
 

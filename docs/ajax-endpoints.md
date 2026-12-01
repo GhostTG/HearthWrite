@@ -71,7 +71,7 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | `hw_toggle_interaction` | Core | Yes | Story hero — follow / favorite |
 | `hw_set_reader_status` | Core | Yes | Story hero — shelf status |
 | `hw_track_story_view` | Core | Yes | Story page load |
-| `hw_submit_review` | Core | Yes | Story hero — review modal |
+| `hw_submit_review` | Core | No (login) | Story hero — review modal |
 | `hw_get_custom_lists` | Core | Yes | Story hero — “Add to list” |
 | `hw_create_custom_list` | Core | Yes | Story hero — new list |
 | `hw_toggle_custom_list_story` | Core | Yes | Story hero — list membership |
@@ -161,7 +161,7 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | **Request flow** | Nonce → story → `hw_review_upsert()` / table row for `reader_key` → update rating aggregates → JSON. |
 | **POST fields** | `action`, `nonce`, **`story_id`**, optional: **`interaction_rating_overall`**, **`interaction_rating_story`**, **`interaction_rating_characters`**, **`interaction_rating_worldbuilding`**, **`interaction_rating_writing`**, **`interaction_rating_pacing`** (0–5), **`interaction_recommend`** (`1` / other), **`interaction_review`** (HTML, kses’d) |
 | **Nonce** | `hw_story_nonce` |
-| **Auth** | Guest + logged-in (one review row per `reader_key`) |
+| **Auth** | **Login only.** Guests are rejected. Story authors (and filterable co-authors) cannot review their own story. |
 | **Success `data`** | `rating_count`, `rating_weighted`, `rating_subcategory_composite`, `recommend_count`, `not_recommend_count`, `recommend_percent` |
 | **Frontend** | Story frontend — review form sets `action=hw_submit_review` on submit |
 | **Writes** | **`hw_story_reviews`** (SoT); story meta `rating_*` / recommend aggregates; first create may fire `hw_interaction_event` → tracking event type **`review`**. CPT is not the write path. |
@@ -638,7 +638,7 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_story_trust_report` | guest | write | 10/300s | yes | yes | `hw_story_trust_ajax_report` |
 | `hw_story_trust_staff_lookup` | `cap:edit_others_posts` | read | 60/60s | — | yes | `hw_story_trust_ajax_staff_lookup` |
 | `hw_submit_chapter_comment` | guest | write | 10/300s | yes | yes | `hw_ajax_submit_chapter_comment` |
-| `hw_submit_review` | guest | write | 10/300s | yes | yes | `hw_ajax_submit_review` |
+| `hw_submit_review` | login | write | 10/300s | yes | yes | `hw_ajax_submit_review` |
 | `hw_suggestions_set_roadmap_status` | `cap:edit_others_posts` | write | 30/60s | — | yes | `(closure)` |
 | `hw_toggle_chapter_like` | guest | write | 60/60s | yes | yes | `hw_ajax_toggle_chapter_like` |
 | `hw_toggle_custom_list_story` | guest | write | 60/60s | — | yes | `hw_ajax_toggle_custom_list_story` |

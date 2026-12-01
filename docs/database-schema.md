@@ -223,7 +223,7 @@ Stores **deduplicated boolean facts** per reader: first chapter open, retention 
 ### Unique keys / indexes
 
 - **UNIQUE** `uniq_state` **`(story_id, chapter_id, reader_key)`**
-- Keys on story/reader/chapter/updated_at (see install SQL).
+- Keys on story/reader/chapter/updated_at plus **`idx_reader_completed` `(reader_key, completed)`** (HW_SCHEMA_VERSION 8).
 
 ### Write patterns
 
@@ -355,7 +355,7 @@ Tracks **logical reading sessions** (`session_id` from client storage or server-
 ### Unique keys / indexes
 
 - **UNIQUE** `uniq_story_reader_type` **`(story_id, reader_key, interaction_type)`**
-- **KEY** `idx_story_type`, `idx_story_reader`, `idx_created`
+- **KEY** `idx_story_type`, `idx_story_reader`, **`idx_reader_type` `(reader_key, interaction_type)`**, `idx_created` (schema gen 8 / scalable storage v1.1.0)
 
 ### Write patterns
 

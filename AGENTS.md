@@ -49,7 +49,8 @@ Read relevant files before implementing or debugging.
 | [docs/release-quality-checklist.md](docs/release-quality-checklist.md) | Launch QA: reader polish, author journey, release gate |
 | [docs/guidebook-system.md](docs/guidebook-system.md) | User Guidebook CPT, hub, seed |
 | [docs/weekly-prompt.md](docs/weekly-prompt.md) | Weekly Prompt |
-| [docs/progression-system.md](docs/progression-system.md) | Dual-track RPG profile (Wanderer / Emberwright) |
+| [docs/gamification.md](docs/gamification.md) | Gamification v3 rules (awards, streaks, badges, abuse, migration) |
+| [docs/progression-system.md](docs/progression-system.md) | Dual-track RPG profile wiring (points to gamification.md for rules) |
 | [docs/quest-board-system.md](docs/quest-board-system.md) | Quest Board / Callings |
 | [docs/social-messaging-system.md](docs/social-messaging-system.md) | Friends, blocks, DMs |
 | [docs/social-system.md](docs/social-system.md) | First-class communities, posts, feeds, social React islands |

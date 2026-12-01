@@ -35,7 +35,7 @@ Related: [discovery-ranking.md](discovery-ranking.md), [tracking-system.md](trac
 | Concept | Scope | Surface | Notes |
 |---------|-------|---------|--------|
 | **Fan Score** | Story | Studio Analytics (Overview + Reception breakdown) | Composite: ~35% loyalty / 30% strength / 20% community / **15% strong-fan share**. Share = strong fans ÷ unique readers (null until ≥ ~10 readers). |
-| **Dedication** | Reader × story | Story community + chapter discussion badges | Tiers: New Reader → Kindling → Ember → Hearthbound → Chronicle. Never labeled “Fan Score.” |
+| **Dedication** | Reader × story | Story community + chapter discussion badges | Tiers (decided D7, 2026-12-01): **New Reader → Regular → Devoted → Hearthsworn → Chronicler**. Current code still uses New Reader → Kindling → Ember → Hearthbound → Chronicle until the rename ships; the old names clashed with the Wanderer/Emberwright tiers. Never labeled “Fan Score.” Dedication is **not** gamification and never reads XP. |
 | Strong-fan share | Story input | Feeds Fan Score | `hw_story_strong_fan_share()` / meta `hw_strong_fan_share` |
 
 ## PHP helpers

@@ -905,12 +905,8 @@ function hw_home_get_continue_reading_cards($limit = 4) {
  */
 function hw_home_get_reading_ritual($continue_count = 0, $continue_url = '') {
     $uid = get_current_user_id();
-    // Count consecutive active days (homepage visit / login / chapter) for logged-in readers.
-    if ($uid > 0 && function_exists('hw_reader_streak_touch')) {
-        $streak = (int) hw_reader_streak_touch($uid);
-    } else {
-        $streak = $uid > 0 ? max(0, (int) get_user_meta($uid, 'hw_reader_streak_days', true)) : 0;
-    }
+    // Read-only: streak ticks only from real reading (chapter completion), not Home visits.
+    $streak = $uid > 0 ? max(0, (int) get_user_meta($uid, 'hw_reader_streak_days', true)) : 0;
     $library = function_exists('hw_get_page_url_by_path')
         ? hw_get_page_url_by_path('library', '/library/')
         : home_url('/library/');

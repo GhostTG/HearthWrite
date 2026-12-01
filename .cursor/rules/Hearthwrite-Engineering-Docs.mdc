@@ -32,7 +32,8 @@ Source of truth for behavior. **Read relevant files** (Read tool) before changin
 | `docs/design/room/README.md` | Room redesign (flag off by default); plan, story spec, rollout |
 | `docs/guidebook-system.md` | User Guidebook CPT / hub |
 | `docs/weekly-prompt.md` | Weekly Prompt |
-| `docs/progression-system.md` | Dual-track RPG profile (Wanderer / Emberwright) |
+| `docs/gamification.md` | Gamification v3 rules (awards, streaks, badges, abuse, migration) |
+| `docs/progression-system.md` | Dual-track RPG profile wiring (points to gamification.md for rules) |
 | `docs/quest-board-system.md` | Quest Board / Callings (planned architecture) |
 | `docs/social-messaging-system.md` | Friends, blocks, direct messages |
 | `docs/social-system.md` | First-class communities, posts, feeds, social React islands |
