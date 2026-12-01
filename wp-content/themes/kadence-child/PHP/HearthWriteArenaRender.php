@@ -121,8 +121,9 @@ function hw_arena_render_view_body($view, $args = []) {
  *
  * @param int $votes
  * @param int $words
+ * @return string CapStats HTML, or empty string when both stats are zero.
  */
-function hw_arena_render_cap_stats($votes, $words) {
+function hw_arena_render_cap_stats($votes, $words): string {
     $votes = max(0, (int) $votes);
     $words = max(0, (int) $words);
     $bits = [];
