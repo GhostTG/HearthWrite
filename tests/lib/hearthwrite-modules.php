@@ -48,6 +48,7 @@ if (!function_exists('hw_tests_module_list')) {
             'HearthWriteChapterDiscussion.php',
             'HearthWriteStoryStructure.php',
             'HearthWriteTracking1.php',
+            'HearthWriteTrackingCleanup.php',
             'HearthWriteMetricsEngine.php',
             'HearthWriteStatsTaxonomy.php',
 
