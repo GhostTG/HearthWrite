@@ -1933,8 +1933,12 @@ function hw_explore_sort_labels() {
     ];
 }
 
-/** Suggested ranking lanes under Explore search (`sort` must exist in hw_explore_sort_map()). */
-function hw_explore_suggested_lanes() {
+/**
+ * Suggested ranking lanes under Explore search (`sort` must exist in hw_explore_sort_map()).
+ *
+ * @return list<array{sort:string,label:string}>
+ */
+function hw_explore_suggested_lanes(): array {
     return [
         ['sort' => 'momentum', 'label' => __('Trending', 'default')],
         ['sort' => 'popularity', 'label' => __('Popular', 'default')],

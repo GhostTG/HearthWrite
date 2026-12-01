@@ -15,7 +15,7 @@ if (!function_exists('hw_guidebook_seed_discovery_articles')) {
      * @param callable(string):string $section
      * @return list<array<string,mixed>>
      */
-    function hw_guidebook_seed_discovery_articles($topic, $section, $collections, $explore) {
+    function hw_guidebook_seed_discovery_articles($topic, $section, string $collections, string $explore): array {
         unset($section, $explore);
         return [
             [

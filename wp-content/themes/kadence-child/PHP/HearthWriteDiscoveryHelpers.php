@@ -138,7 +138,7 @@ if (!function_exists('hw_new_noteworthy_shelf_max_age_days')) {
      * Max publish age (days) for New & Noteworthy shelves / Explore lane.
      * Matches Collections primary snapshot gate in hw_collections_build_snapshot_v1().
      */
-    function hw_new_noteworthy_shelf_max_age_days() {
+    function hw_new_noteworthy_shelf_max_age_days(): int {
         return (int) apply_filters('hw_new_noteworthy_shelf_max_age_days', 120);
     }
 }
@@ -149,7 +149,7 @@ if (!function_exists('hw_explore_apply_new_noteworthy_age_gate')) {
      *
      * @param array<string,mixed> $args
      */
-    function hw_explore_apply_new_noteworthy_age_gate(array &$args) {
+    function hw_explore_apply_new_noteworthy_age_gate(array &$args): void {
         $max_age = (int) hw_new_noteworthy_shelf_max_age_days();
         if ($max_age <= 0) {
             return;

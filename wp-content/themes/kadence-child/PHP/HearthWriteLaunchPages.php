@@ -76,7 +76,7 @@ if (!function_exists('hw_launch_retired_slug_redirect')) {
      * Permanently send retired launch slugs to Guidebook topics.
      * Uses is_page() so the redirect wins over an existing published page.
      */
-    function hw_launch_retired_slug_redirect() {
+    function hw_launch_retired_slug_redirect(): void {
         if (is_admin() || wp_doing_ajax() || wp_doing_cron()) {
             return;
         }
