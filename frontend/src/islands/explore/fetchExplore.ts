@@ -246,8 +246,11 @@ const EXPLORE_URL_RESERVED = new Set([
   "lane",
   "search",
   "genre",
+  "genres",
   "exclude_genre",
+  "exclude_genres",
   "genre_match_mode",
+  "match",
   "status",
   "story_category",
   "length",
@@ -266,7 +269,14 @@ const EXPLORE_URL_RESERVED = new Set([
   "preview_n",
   "hw_room",
   "nocache",
+  "theme",
 ]);
+
+/** Default / empty filter tokens must never hydrate into chips or badge counts. */
+function isDefaultFilterToken(value: string): boolean {
+  const v = value.trim().toLowerCase();
+  return !v || v === "any" || v === "all" || v === "none";
+}
 
 function csvParam(params: URLSearchParams, key: string): string[] {
   const raw = params.get(key);
@@ -295,11 +305,18 @@ export function readExploreQueryFromUrl(defaultSort: string): Partial<ExploreQue
   } else {
     out.lane = defaultSort;
   }
-  const genres = csvParam(params, "genre");
-  if (genres.length) out.genres = genres;
-  const excludedGenres = csvParam(params, "exclude_genre");
-  if (excludedGenres.length) out.excludedGenres = excludedGenres;
-  if (params.get("genre_match_mode") === "all") out.genreMatchMode = "all";
+  const genres = [
+    ...csvParam(params, "genre"),
+    ...csvParam(params, "genres"),
+  ].filter((slug) => !isDefaultFilterToken(slug));
+  if (genres.length) out.genres = [...new Set(genres)];
+  const excludedGenres = [
+    ...csvParam(params, "exclude_genre"),
+    ...csvParam(params, "exclude_genres"),
+  ].filter((slug) => !isDefaultFilterToken(slug));
+  if (excludedGenres.length) out.excludedGenres = [...new Set(excludedGenres)];
+  const matchMode = (params.get("genre_match_mode") || params.get("match") || "").toLowerCase();
+  if (matchMode === "all") out.genreMatchMode = "all";
   const status = csvParam(params, "status");
   if (status.length) out.status = status;
   const storyCategories = csvParam(params, "story_category");
@@ -335,11 +352,11 @@ export function readExploreQueryFromUrl(defaultSort: string): Partial<ExploreQue
     if (!value.trim()) continue;
     if (key.startsWith("exclude_")) {
       const cat = key.slice("exclude_".length);
-      if (!cat || cat === "genre" || EXPLORE_URL_RESERVED.has(key)) continue;
+      if (!cat || cat === "genre" || cat === "genres" || EXPLORE_URL_RESERVED.has(key)) continue;
       const slugs = value
         .split(",")
         .map((s) => s.trim())
-        .filter(Boolean);
+        .filter((s) => !isDefaultFilterToken(s));
       if (slugs.length) excludedTags[cat] = slugs;
       continue;
     }
@@ -347,7 +364,7 @@ export function readExploreQueryFromUrl(defaultSort: string): Partial<ExploreQue
     const slugs = value
       .split(",")
       .map((s) => s.trim())
-      .filter(Boolean);
+      .filter((s) => !isDefaultFilterToken(s));
     if (slugs.length) tags[key] = slugs;
   }
   if (Object.keys(tags).length) out.tags = tags;
