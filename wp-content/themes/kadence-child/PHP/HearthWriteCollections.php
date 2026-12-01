@@ -128,7 +128,7 @@ function hw_collections_route_slug_map() {
         'popular' => 'most-popular',
         'most-popular' => 'most-popular',
         'bingeable' => 'bingeable',
-        'fandom' => 'trending',
+        'fandom' => 'strongest-fans',
         'strongest-fandoms' => 'strongest-fans',
         'strongest-fans' => 'strongest-fans',
         'consistent' => 'consistently-updated',
@@ -407,14 +407,16 @@ function hw_collection_archive_config_map() {
             'explanation' => __('Public score family: Bingeable.', 'default'),
         ],
         'strongest-fans' => [
+            'snapshot_key' => 'strongest_fandom_ids',
             'title' => __('Strongest Fans', 'default'),
             'description' => __('Stories with the most devoted readership.', 'default'),
-            'explanation' => __('Fan devotion strength. Empty until rankings supply story ids.', 'default'),
+            'explanation' => __('Public score family: Strongest Fans (hw_fandom_score).', 'default'),
         ],
         'strongest-fandoms' => [
+            'snapshot_key' => 'strongest_fandom_ids',
             'title' => __('Strongest Fans', 'default'),
             'description' => __('Stories with the most devoted readership.', 'default'),
-            'explanation' => __('Legacy slug alias for Strongest Fans.', 'default'),
+            'explanation' => __('Legacy slug alias for Strongest Fans (same snapshot_key).', 'default'),
         ],
         'consistently-updated' => [
             'snapshot_key' => 'consistently_updated_ids',

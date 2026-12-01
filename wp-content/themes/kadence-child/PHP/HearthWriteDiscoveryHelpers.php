@@ -139,7 +139,7 @@ if (!function_exists('hw_new_noteworthy_shelf_max_age_days')) {
      * Matches Collections primary snapshot gate in hw_collections_build_snapshot_v1().
      */
     function hw_new_noteworthy_shelf_max_age_days(): int {
-        return (int) apply_filters('hw_new_noteworthy_shelf_max_age_days', 120);
+        return (int) apply_filters('hw_new_noteworthy_shelf_max_age_days', 90);
     }
 }
 

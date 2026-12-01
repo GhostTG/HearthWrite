@@ -26,7 +26,7 @@ Related: [discovery-ranking.md](discovery-ranking.md), [tracking-system.md](trac
 
 **Rising** (`hw_rising_score`) remains computed internally as **Momentum × 150-day publish-age fade** for benchmarks but is **not** shown on public discovery surfaces.
 
-**Fandom / Strongest Fans** (`hw_fandom_score`) is still written and snapshotted (`strongest_fandom_ids`). Archive slug `/collections/strongest-fans/` and React hub shelf exist, but may lack `snapshot_key` wiring — verify before treating as a live rail. Not an Explore lane key. Reader criteria: Guidebook `strongest-fans` / `how-discovery-decides`.
+**Fandom / Strongest Fans** (`hw_fandom_score`) is live on Collections: snapshot `strongest_fandom_ids`, H3 rail, React hub shelf, and archive `/collections/strongest-fans/` (legacy `strongest-fandoms` / `fandom` slugs resolve to the same archive). Not an Explore lane key. Reader criteria: Guidebook `strongest-fans` / `how-discovery-decides`.
 
 **Chapter locals:** likes, comments — not discovery ranks. Chapter emoji reactions are retired.
 
@@ -62,7 +62,7 @@ Dedication: `hw_chapter_discussion_reader_fan_profile`, `hw_reader_dedication_ti
 | Critically Acclaimed | Critically Acclaimed |
 | New & Noteworthy | `hw_new_noteworthy_score` |
 | Consistently Updated | Consistency |
-| Strongest Fans | `hw_fandom_score` (verify archive/hub wiring) |
+| Strongest Fans | `hw_fandom_score` (`strongest_fandom_ids`) |
 
 ## Public ranked shelves (Collections)
 

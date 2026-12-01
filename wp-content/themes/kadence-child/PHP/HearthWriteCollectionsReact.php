@@ -264,7 +264,8 @@ if (!function_exists('hw_collections_react_shelf_defs')) {
             [
                 'id' => 'strongest_fans',
                 'title' => __('Strongest Fans', 'default'),
-                'kicker' => __('Devoted readers', 'default'),
+                'kicker' => '',
+                'snapshot_key' => 'strongest_fandom_ids',
                 'archive' => 'strongest-fans',
             ],
         ];
@@ -302,6 +303,7 @@ if (!function_exists('hw_collections_react_build_shelves')) {
                     'bingeable_ids' => 'bingeable',
                     'trending_ids' => 'momentum',
                     'consistently_updated_ids' => 'consistency',
+                    'strongest_fandom_ids' => 'fandom',
                 ];
                 $cat = $map[$snap_key] ?? '';
                 if ($cat !== '') {

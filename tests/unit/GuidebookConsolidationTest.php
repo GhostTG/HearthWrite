@@ -1,8 +1,7 @@
 <?php
 
 /**
- * Guidebook consolidation: retired launch redirects, Explore N&N score sort,
- * and seed copy no longer pointing at removed public pages/shortcodes.
+ * Guidebook consolidation + Strongest Fans wiring + N&N 90-day gate.
  */
 final class GuidebookConsolidationTest extends HearthwriteUnitTestCase {
 
@@ -54,14 +53,54 @@ final class GuidebookConsolidationTest extends HearthwriteUnitTestCase {
         $this->assertStringContainsString("'slug' => 'strongest-fans'", $discovery);
         $this->assertStringContainsString('~55-day half-life', $discovery);
         $this->assertStringContainsString('paid Embers', $discovery);
+        $this->assertStringContainsString('90 days', $discovery);
+        $this->assertStringNotContainsString('365 days', $discovery);
+        $this->assertStringNotContainsString('120 days', $discovery);
     }
 
-    public function test_shared_new_noteworthy_age_helper_exists(): void {
+    public function test_shared_new_noteworthy_age_helper_is_ninety_days(): void {
         $src = self::theme_php('HearthWriteDiscoveryHelpers.php');
         $this->assertStringContainsString('function hw_new_noteworthy_shelf_max_age_days()', $src);
+        $this->assertStringContainsString("apply_filters('hw_new_noteworthy_shelf_max_age_days', 90)", $src);
+        $this->assertStringNotContainsString("apply_filters('hw_new_noteworthy_shelf_max_age_days', 120)", $src);
         $this->assertStringContainsString('function hw_explore_apply_new_noteworthy_age_gate', $src);
         $rankings = self::theme_php('HearthWriteRankings.php');
         $this->assertStringContainsString('not publish cadence', $rankings);
+    }
+
+    public function test_new_noteworthy_fallback_uses_shared_max_age_not_365(): void {
+        $src = self::theme_php('HearthWriteCollectionsSnapshot.php');
+        $this->assertStringContainsString('hw_new_noteworthy_shelf_max_age_days', $src);
+        $this->assertStringNotContainsString('if ($age > 365)', $src);
+        $this->assertStringNotContainsString('(365 - $age) / 365', $src);
+    }
+
+    public function test_strongest_fans_snapshot_key_wired_on_archive_and_hub(): void {
+        $archive = self::theme_php('HearthWriteCollections.php');
+        $this->assertStringContainsString("'strongest-fans' => [", $archive);
+        $this->assertStringContainsString("'snapshot_key' => 'strongest_fandom_ids'", $archive);
+        $this->assertStringContainsString("'fandom' => 'strongest-fans'", $archive);
+        $this->assertStringNotContainsString("'fandom' => 'trending'", $archive);
+
+        $react = self::theme_php('HearthWriteCollectionsReact.php');
+        $this->assertStringContainsString("'id' => 'strongest_fans'", $react);
+        $this->assertMatchesRegularExpression(
+            "/'id'\\s*=>\\s*'strongest_fans'[\\s\\S]{0,400}'snapshot_key'\\s*=>\\s*'strongest_fandom_ids'/",
+            $react
+        );
+
+        $h3 = self::theme_php('HearthWriteCollectionsH3.php');
+        $this->assertStringContainsString("\$def('strongest_fans'", $h3);
+        $this->assertStringContainsString("snapshot_ids('strongest_fandom_ids')", $h3);
+
+        $rankings = self::theme_php('HearthWriteRankings.php');
+        $this->assertStringContainsString("'id' => 'fandom'", $rankings);
+        $this->assertStringContainsString("'snapshot_keys' => ['strongest_fandom_ids']", $rankings);
+    }
+
+    public function test_guidebook_seed_bump_v15(): void {
+        $src = self::theme_php('HearthWriteGuidebook.php');
+        $this->assertStringContainsString("hw_guidebook_seeded_v15", $src);
     }
 
     public function test_retired_redirect_avoids_raw_server_input(): void {

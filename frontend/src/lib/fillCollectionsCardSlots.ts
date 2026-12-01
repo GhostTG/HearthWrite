@@ -102,6 +102,12 @@ const SHELF_DEFS: Array<{ id: string; title: string; kicker: string; href: strin
     kicker: "Steady cadence",
     href: "/collections/consistently-updated/",
   },
+  {
+    id: "strongest_fans",
+    title: "Strongest Fans",
+    kicker: "",
+    href: "/collections/strongest-fans/",
+  },
 ];
 
 const GENRE_SPOTLIGHT_DEFS: Array<{ slug: string; label: string; blurb: string }> = [

@@ -44,7 +44,7 @@ if (!function_exists('hw_guidebook_seed_discovery_articles')) {
 <li><a href="' . $topic('bingeable') . '">Bingeable</a> — average chapters per sitting, story completion rate, and early retention (past the opening chapters). Damped until unique readership is real.</li>
 <li><a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a> — weighted public rating (with a sample-size check) plus the share of raters who marked “I’d recommend this.”</li>
 <li><a href="' . $topic('consistency') . '">Consistently Updated</a> — <em>not</em> publish cadence. About 55% is how recently the story was last updated (recency fades with a ~55-day half-life). About 45% is recent opens and completions relative to audience size.</li>
-<li><a href="' . $topic('new-noteworthy') . '">New &amp; Noteworthy</a> — publish-age fade over about 150 days, multiplied by recent unique readers, Momentum, and a small ratings term. Collections’ primary shelf skips titles older than the shared age gate (120 days); a thin-list fallback may look back as far as 365 days.</li>
+<li><a href="' . $topic('new-noteworthy') . '">New &amp; Noteworthy</a> — publish-age fade over about 150 days, multiplied by recent unique readers, Momentum, and a small ratings term. Collections and Explore skip titles older than the shared age gate (90 days); thin-list fallback uses the same 90-day limit.</li>
 <li><a href="' . $topic('strongest-fans') . '">Strongest Fans</a> — devoted-readership strength: fan strength, fan loyalty, community activity, strong-fan count, follows/favorites relative to audience, recommend rate, 7-day return rate, and completion rate.</li>
 </ul>
 <p><strong>Leader / counter shelves</strong> (plain tallies or paid boosts — not the organic score family above)</p>
@@ -93,7 +93,7 @@ if (!function_exists('hw_guidebook_seed_discovery_articles')) {
 <li>Current Momentum.</li>
 <li>A smaller ratings-count term.</li>
 </ul>
-<p>Collections’ primary New &amp; Noteworthy shelf skips titles older than the shared age gate (120 days). If that list is thin, a fallback fill may look as far as 365 days. Explore’s New &amp; Noteworthy lane uses the same score and the same shared age gate. Full pipeline: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
+<p>Collections’ New &amp; Noteworthy shelf and Explore’s New &amp; Noteworthy lane both skip titles older than the shared age gate (90 days). If the primary list is thin, fallback fill still stays inside that same 90-day window. The score’s publish-age fade still reaches zero around 150 days, but shelves never show titles past 90 days. Full pipeline: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
             ],
             [
                 'slug' => 'strongest-fans',

@@ -15,7 +15,6 @@ function hw_collections_get_snapshot() {
     $snapshot = get_option(HW_COLLECTIONS_SNAPSHOT_OPTION, []);
     return is_array($snapshot) ? $snapshot : [];
 }
-
 function hw_collections_default_limits() {
     return [
         'tier1' => 20,
@@ -23,7 +22,6 @@ function hw_collections_default_limits() {
         'genre' => 20,
     ];
 }
-
 /**
  * @param string $message
  * @param array<string,mixed>|mixed $data
@@ -248,15 +246,16 @@ function hw_collections_apply_low_data_list_fallbacks(array &$lists, array $rows
     }
 
     if (empty($lists['new_noteworthy_ids'])) {
+        $max_age = max(1, function_exists('hw_new_noteworthy_shelf_max_age_days') ? (int) hw_new_noteworthy_shelf_max_age_days() : 90);
         $n = [];
         foreach ($rows as $sid => $m) {
             $age = (float) ($m['_age_days'] ?? 9999);
-            if ($age > 365) {
+            if ($age > $max_age) {
                 continue;
             }
             $nw = (float) ($m['hw_new_noteworthy_score'] ?? 0);
             $mom = (float) ($m['hw_momentum_score'] ?? 0);
-            $n[] = ['id' => (int) $sid, 'score' => max($nw, 0.5 * $mom) + max(0, (365 - $age) / 365) * 0.01];
+            $n[] = ['id' => (int) $sid, 'score' => max($nw, 0.5 * $mom) + max(0, ($max_age - $age) / $max_age) * 0.01];
         }
         $lists['new_noteworthy_ids'] = $pickn($n, $tier1);
         if (!empty($lists['new_noteworthy_ids'])) {
@@ -586,7 +585,7 @@ function hw_collections_build_snapshot_v1($force = false) {
 
         $newnw = [];
         foreach ($rows as $sid => $m) {
-            if ((float) ($m['_age_days'] ?? 9999) > (function_exists('hw_new_noteworthy_shelf_max_age_days') ? hw_new_noteworthy_shelf_max_age_days() : 120) || (float) ($m['hw_new_noteworthy_score'] ?? 0) <= 0) {
+            if ((float) ($m['_age_days'] ?? 9999) > (function_exists('hw_new_noteworthy_shelf_max_age_days') ? hw_new_noteworthy_shelf_max_age_days() : 90) || (float) ($m['hw_new_noteworthy_score'] ?? 0) <= 0) {
                 continue;
             }
             $newnw[] = ['id' => (int) $sid, 'score' => $sort_c('new_noteworthy', $m, $sorted_for_rank)];

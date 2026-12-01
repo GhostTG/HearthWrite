@@ -64,6 +64,14 @@ if (!function_exists('hw_rankings_category_defs')) {
                 'snapshot_keys' => ['critically_acclaimed_ids'],
                 'blurb' => __('Ratings strength and recommendations.', 'default'),
             ],
+            [
+                'id' => 'fandom',
+                'label' => __('Strongest Fans', 'default'),
+                'meta' => 'hw_fandom_score',
+                'meta_all_time' => 'hw_fandom_score',
+                'snapshot_keys' => ['strongest_fandom_ids'],
+                'blurb' => __('Devoted-readership strength, not raw traffic.', 'default'),
+            ],
         ];
     }
 }
