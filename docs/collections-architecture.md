@@ -68,6 +68,18 @@ Home, Collections, and Explore share shelf chrome and interaction from `frontend
 
 Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trending skins live in `collections-h3-layout.css`, `collections-h3-v8.css`, `collections-h3-trending.css`. Explore keeps layout-only rules in `explore-shelf.css` (continuous `--h3-bg` canvas; no e7 paint fork).
 
+## Collection archive pages (`/collections/{slug}/`)
+
+Shared PHP template: `hw_collection_archive_render()` in `PHP/HearthWriteCollections.php` (all shelves — Trending, Strongest Fans, Critically Acclaimed, etc.).
+
+| Rule | Behavior |
+|------|----------|
+| Header | Title only (`hw-collection-archive__head` → `<h2>`). No on-page caption/`description` from the config map. Meta description for SEO still comes from `HearthWriteSeoTitles.php` (title-based sentence). |
+| Covers | `hw_collection_archive_apply_kit_covers()` strips `via.placeholder.com` / generic-book URLs and empty uploads; cards use the shared cloth imprint (`hw_home_h3_cloth` / same colours as hub `H3_CLOTH_FALLBACK`). Never crop a cover (`object-fit: cover` on real images only). |
+| Ranks 1–3 | File medals (`rank-gold/silver/bronze.svg`) only when the asset is readable. Those SVGs were removed from `assets/icons/recraft-genres-ranks/`; `hw_icon_asset_url()` returns empty → `hw_home_card_rank_markup()` falls back to the numeric kit badge (`.hw-home-card-rank--top`). |
+
+Config keys are `snapshot_key`, `title`, `explanation` (ops/docs only). Source guard: `tests/unit/CollectionArchiveFixesTest.php`.
+
 ## Room flag
 
 **H3 9c is the shipped hub** for all visitors and logged-in readers. Per-user `hw_room_beta` still ramps Room on other surfaces (home, library, …) but does **not** switch Collections to `CollectionsRoom`. QA or global rollout uses `?hw_room=1` (when allowed) or `define('HW_ROOM_UI', true)` to paint the legacy Room reading-chair hub (`docs/design/room/README.md`).

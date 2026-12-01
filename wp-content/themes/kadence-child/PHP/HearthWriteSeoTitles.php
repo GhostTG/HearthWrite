@@ -394,8 +394,12 @@ if (!function_exists('hw_seo_resolve_description')) {
             $slug = sanitize_title((string) get_query_var('hw_collection_slug'));
             if (function_exists('hw_collection_archive_config_map')) {
                 $cfg = hw_collection_archive_config_map();
-                if (!empty($cfg[$slug]['description'])) {
-                    return (string) $cfg[$slug]['description'];
+                if (!empty($cfg[$slug]['title'])) {
+                    return sprintf(
+                        /* translators: %s: collection shelf title */
+                        __('Browse %s web serials on Hearthwrite.', 'default'),
+                        (string) $cfg[$slug]['title']
+                    );
                 }
             }
             return __('Curated web serial shelves on Hearthwrite.', 'default');
