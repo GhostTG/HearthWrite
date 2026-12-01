@@ -1118,13 +1118,21 @@ function hw_home_card_rank_markup($rank) {
     if ($rank <= 0) {
         return '';
     }
+    // File medals when present; else shared numeric kit badge (H3 .rk).
     if ($rank <= 3 && function_exists('hw_rank_icon_name') && function_exists('hw_icon')) {
-        $icon_name = hw_rank_icon_name($rank);
-        if ($icon_name !== '') {
-            return '<span class="hw-home-card-rank hw-home-card-rank--medal" aria-hidden="true">' . hw_icon($icon_name, 'hw-home-card-rank__medal') . '</span>';
+        $medal = (($n = hw_rank_icon_name($rank)) !== '') ? hw_icon($n, 'hw-home-card-rank__medal') : '';
+        if (is_string($medal) && $medal !== '') {
+            return '<span class="hw-home-card-rank hw-home-card-rank--medal" aria-hidden="true">' . $medal . '</span>';
         }
     }
-    return '<span class="hw-home-card-rank" aria-hidden="true">' . esc_html((string) $rank) . '</span>';
+    $top = $rank <= 3 ? ' hw-home-card-rank--top' : '';
+    return '<span class="hw-home-card-rank' . $top . '" aria-hidden="true">' . esc_html((string) $rank) . '</span>';
+}
+/** @param array<string,mixed> $story Inline --hw-cloth-* from story cloth pair. */
+function hw_home_card_cloth_style(array $story): string {
+    $c = (isset($story['cloth']) && is_array($story['cloth'])) ? $story['cloth'] : null;
+    return (is_array($c) && !empty($c[0]) && !empty($c[1]) && is_string($c[0]) && is_string($c[1]))
+        ? ('--hw-cloth-bg:' . $c[0] . ';--hw-cloth-fg:' . $c[1] . ';') : '';
 }
 
 function hw_home_render_card($story, $for_rail = false, $variant = '', $rank = 0) {
@@ -1152,8 +1160,8 @@ function hw_home_render_card($story, $for_rail = false, $variant = '', $rank = 0
     <article class="hw-home-card<?php echo $rail . ($rising_card ? ' hw-home-card--rising' : '') . ($extra_class !== '' ? esc_attr($extra_class) : ''); ?><?php echo $rank > 0 ? ' hw-home-card--ranked' : ''; ?>">
         <a class="hw-home-card-cover" href="<?php echo esc_url($story['url']); ?>"<?php echo $cover_tint !== '' ? ' style="' . esc_attr('--hw-card-tint:' . $cover_tint) . '"' : ''; ?>>
             <?php if ($rank > 0): ?><?php echo hw_home_card_rank_markup($rank); ?><?php endif; ?>
-            <?php if ($room_on && $cover_url === ''): ?>
-                <span class="hw-home-card-imprint"><?php echo esc_html((string) ($story['title'] ?? '')); ?></span>
+            <?php if ($cover_url === ''): $cloth_style = hw_home_card_cloth_style($story); ?>
+                <span class="hw-home-card-imprint"<?php echo $cloth_style !== '' ? ' style="' . esc_attr($cloth_style) . '"' : ''; ?>><b><?php echo esc_html((string) ($story['title'] ?? '')); ?></b><?php if (!empty($story['author'])): ?><em><?php echo esc_html((string) $story['author']); ?></em><?php endif; ?></span>
             <?php else: ?>
                 <img src="<?php echo esc_url($cover_url); ?>" alt="<?php echo esc_attr($cover_alt); ?>" loading="<?php echo $rank === 1 ? 'eager' : 'lazy'; ?>" decoding="async">
             <?php endif; ?>

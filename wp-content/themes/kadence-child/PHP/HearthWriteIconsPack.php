@@ -48,7 +48,14 @@ if (!function_exists('hw_icon_asset_url')) {
         if (!isset($assets[$name])) {
             return '';
         }
-        $rel = $assets[$name];
+        $rel = (string) $assets[$name];
+        // Rank medals were removed from assets/; never emit a 404 <img> (naturalWidth 0).
+        if (function_exists('get_stylesheet_directory')) {
+            $path = trailingslashit((string) get_stylesheet_directory()) . ltrim(str_replace('\\', '/', $rel), '/');
+            if ($path === '' || !is_readable($path)) {
+                return '';
+            }
+        }
         if (function_exists('kchw_hw_child_asset_uri') && function_exists('kchw_hw_child_asset_ver')) {
             return kchw_hw_child_asset_uri($rel) . '?ver=' . rawurlencode(kchw_hw_child_asset_ver($rel));
         }

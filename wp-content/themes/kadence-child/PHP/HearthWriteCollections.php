@@ -379,64 +379,96 @@ function hw_collection_archive_config_map() {
         'critically-acclaimed' => [
             'snapshot_key' => 'critically_acclaimed_ids',
             'title' => __('Critically Acclaimed', 'default'),
-            'description' => __('Stories with strong ratings and recommend rates (public Critically Acclaimed score).', 'default'),
             'explanation' => __('Public score family: Critically Acclaimed (critical).', 'default'),
         ],
         'rising-stories' => [
             'snapshot_key' => 'consistently_updated_ids',
             'title' => __('Consistency', 'default'),
-            'description' => __('Stories with recent updates and ongoing reader activity relative to audience size.', 'default'),
             'explanation' => __('Public score family: Consistency (hw_consistency_score) — last-update recency + recent opens/completions, not publish cadence.', 'default'),
         ],
         'hidden-gems' => [
             'snapshot_key' => 'hidden_gem_ids',
             'title' => __('Hidden Gems', 'default'),
-            'description' => __('High-quality stories with room to be discovered.', 'default'),
             'explanation' => __('Public score family: Hidden Gem.', 'default'),
         ],
         'most-popular' => [
             'snapshot_key' => 'popular_ids',
             'title' => __('Popular', 'default'),
-            'description' => __('Crowd favorites with strong reach and engagement.', 'default'),
             'explanation' => __('Public score family: Popular.', 'default'),
         ],
         'bingeable' => [
             'snapshot_key' => 'bingeable_ids',
             'title' => __('Bingeable', 'default'),
-            'description' => __('Stories readers consume in deep sessions.', 'default'),
             'explanation' => __('Public score family: Bingeable.', 'default'),
         ],
         'strongest-fans' => [
             'snapshot_key' => 'strongest_fandom_ids',
             'title' => __('Strongest Fans', 'default'),
-            'description' => __('Stories with the most devoted readership.', 'default'),
             'explanation' => __('Public score family: Strongest Fans (hw_fandom_score).', 'default'),
         ],
         'strongest-fandoms' => [
             'snapshot_key' => 'strongest_fandom_ids',
             'title' => __('Strongest Fans', 'default'),
-            'description' => __('Stories with the most devoted readership.', 'default'),
             'explanation' => __('Legacy slug alias for Strongest Fans (same snapshot_key).', 'default'),
         ],
         'consistently-updated' => [
             'snapshot_key' => 'consistently_updated_ids',
             'title' => __('Consistently Updated', 'default'),
-            'description' => __('Recently updated stories that also see opens and finishes relative to their audience.', 'default'),
             'explanation' => __('Ordered by hw_consistency_score (update recency half-life + recent activity / audience), not publish schedule.', 'default'),
         ],
         'new-noteworthy' => [
             'snapshot_key' => 'new_noteworthy_ids',
             'title' => __('New & Noteworthy', 'default'),
-            'description' => __('Newer stories with early readers and Momentum (publish-age fade).', 'default'),
             'explanation' => __('Ordered by hw_new_noteworthy_score; Collections primary shelf skips titles older than the shared max-age gate.', 'default'),
         ],
         'trending' => [
             'snapshot_key' => 'trending_ids',
             'title' => __('Trending', 'default'),
-            'description' => __('Stories heating up right now.', 'default'),
             'explanation' => __('What readers are jumping into right now.', 'default'),
         ],
     ];
+}
+
+/**
+ * Match Collections hub shelves: no real upload → empty cover + shared cloth colours
+ * (never via.placeholder.com). ClothFace / H3_CLOTH_FALLBACK on the React hub.
+ *
+ * @param list<array<string,mixed>> $stories
+ * @return list<array<string,mixed>>
+ */
+function hw_collection_archive_apply_kit_covers(array $stories) {
+    $out = [];
+    foreach ($stories as $story) {
+        if (!is_array($story)) {
+            continue;
+        }
+        $sid = absint($story['id'] ?? 0);
+        $cover = (string) ($story['cover'] ?? '');
+        $has_real = $sid > 0 && (
+            function_exists('hw_spine_cover_attachment')
+                ? hw_spine_cover_attachment($sid) > 0
+                : has_post_thumbnail($sid)
+        );
+        if ($has_real && $cover !== '' && (
+            stripos($cover, 'via.placeholder.com') !== false
+            || stripos($cover, 'generic-book') !== false
+        )) {
+            $has_real = false;
+        }
+        if (!$has_real) {
+            $story['cover'] = '';
+            // Shared kit cloth palette (hw_home_h3_cloth) — no inline hex literals here.
+            if (function_exists('hw_home_h3_cloth')) {
+                $slug = $sid > 0 ? (string) get_post_field('post_name', $sid) : '';
+                if ($slug === '') {
+                    $slug = $sid > 0 ? ('story-' . $sid) : 'hearthwrite';
+                }
+                $story['cloth'] = hw_home_h3_cloth($slug);
+            }
+        }
+        $out[] = $story;
+    }
+    return $out;
 }
 
 function hw_collection_archive_is_request() {
@@ -466,8 +498,22 @@ function hw_collection_archive_normalize_sort($raw) {
 function hw_collection_archive_enqueue_assets() {
     /* Homepage card CSS + archive sheet/JS come from functions.php on
      * collection routes / [hearthwrite_collection_archive]. Do not pull the
-     * Collections hub sheet or genre-tab JS. */
+     * Collections hub sheet or genre-tab JS. Reader palette tokens are needed
+     * so cloth imprint / --hw-rp-* resolve like hub shelves. */
+    if (function_exists('hw_enqueue_design_tokens')) {
+        hw_enqueue_design_tokens();
+    }
 }
+
+add_action('wp_head', static function () {
+    if (!function_exists('hw_collection_archive_is_request') || !hw_collection_archive_is_request()) {
+        return;
+    }
+    if (!function_exists('hw_reader_palette_boot')) {
+        return;
+    }
+    hw_reader_palette_boot('hw-h3-home', 'hw-collection-archive-palette', false);
+}, 1);
 
 function hw_collection_archive_render($slug, array $args = []) {
     $cfg_map = hw_collection_archive_config_map();
@@ -561,6 +607,7 @@ function hw_collection_archive_render($slug, array $args = []) {
             $total = (int) $query->found_posts;
             $total_pages = max(1, (int) $query->max_num_pages);
         }
+        $stories = hw_collection_archive_apply_kit_covers($stories);
     }
 
     $base_url = isset($args['base_url']) ? (string) $args['base_url'] : get_permalink(get_the_ID() ?: 0);
@@ -573,7 +620,6 @@ function hw_collection_archive_render($slug, array $args = []) {
     <section class="hw-collection-archive" data-hw-collection-archive>
         <header class="hw-collection-archive__head">
             <h2><?php echo esc_html((string) $cfg['title']); ?></h2>
-            <p><?php echo esc_html((string) $cfg['description']); ?></p>
         </header>
 
         <form class="hw-collection-archive__toolbar" method="get" action="<?php echo esc_url($base_url); ?>">
