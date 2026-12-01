@@ -929,57 +929,64 @@ function hw_render_global_nav() {
         ];
         $phone_more_on = hw_global_nav_any_active($phone_more_items);
         ?>
-        <nav class="hw-phone-tabbar" data-hw-phone-tabbar aria-label="<?php esc_attr_e('Primary', 'default'); ?>">
-            <svg class="hw-phone-tabbar__hump" viewBox="0 0 72 38" aria-hidden="true" focusable="false">
-                <path fill="currentColor" d="M0 38V34H3C9.4 34 10.8 27 11.3 22A26 26 0 0 1 60.7 22C61.2 27 62.6 34 69 34H72V38H0Z"/>
-            </svg>
-            <a class="hw-phone-tab<?php echo $phone_home_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['home']); ?>" <?php echo $phone_home_on ? 'aria-current="page"' : ''; ?>>
-                <?php echo hw_global_nav_icon('home', 'hw-phone-tab__icon'); ?>
-                <span><?php esc_html_e('Home', 'default'); ?></span>
-            </a>
-            <a class="hw-phone-tab<?php echo $phone_explore_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['explore']); ?>" <?php echo $phone_explore_on ? 'aria-current="page"' : ''; ?>>
-                <?php echo hw_global_nav_icon('compass', 'hw-phone-tab__icon'); ?>
-                <span><?php esc_html_e('Explore', 'default'); ?></span>
-            </a>
-            <a class="hw-phone-tab hw-phone-tab--studio<?php echo $phone_studio_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_studio_url); ?>" <?php echo $phone_studio_on ? 'aria-current="page"' : ''; ?> aria-label="<?php esc_attr_e('Studio', 'default'); ?>">
-                <span class="hw-phone-tab__studio-well" aria-hidden="true"></span>
-                <span class="hw-phone-tab__studio-orb" aria-hidden="true"><?php echo hw_global_nav_icon('quill', 'hw-phone-tab__icon hw-phone-tab__icon--studio'); ?></span>
-                <span><?php esc_html_e('Studio', 'default'); ?></span>
-            </a>
-            <a class="hw-phone-tab<?php echo $phone_social_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_social_url); ?>" <?php echo $phone_social_on ? 'aria-current="page"' : ''; ?>>
-                <?php echo hw_global_nav_icon('users', 'hw-phone-tab__icon'); ?>
-                <span><?php esc_html_e('Social', 'default'); ?></span>
-                <?php if ($dm_count > 0) : ?>
-                    <span class="hw-phone-tab__badge"><?php echo esc_html($dm_count > 9 ? '9+' : (string) $dm_count); ?></span>
-                <?php endif; ?>
-            </a>
-            <button type="button" class="hw-phone-tab<?php echo $phone_more_on ? ' is-active' : ''; ?>" data-hw-phone-more-toggle aria-expanded="false" aria-controls="hw-phone-more">
-                <?php echo hw_global_nav_icon('more', 'hw-phone-tab__icon'); ?>
-                <span><?php esc_html_e('More', 'default'); ?></span>
-            </button>
-        </nav>
-        <div id="hw-phone-more" class="hw-phone-more" data-hw-phone-more hidden>
-            <div class="hw-phone-more__backdrop" data-hw-phone-more-close tabindex="-1" aria-hidden="true"></div>
-            <div class="hw-phone-more__sheet" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e('More', 'default'); ?>">
-                <div class="hw-phone-more__head">
-                    <strong><?php esc_html_e('More', 'default'); ?></strong>
-                    <button type="button" class="hw-phone-more__close" data-hw-phone-more-close aria-label="<?php esc_attr_e('Close', 'default'); ?>"><?php echo hw_global_nav_icon('close', 'hw-global-nav__icon'); ?></button>
-                </div>
-                <ul class="hw-phone-more__list">
-                    <?php foreach ($phone_more_items as $phone_more_item) :
-                        $phone_item_on = hw_global_nav_is_active($phone_more_item['path'], $phone_more_item['slug']);
-                        ?>
-                        <li>
-                            <a class="hw-phone-more__link<?php echo $phone_item_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_more_item['url']); ?>">
-                                <?php echo hw_global_nav_icon($phone_more_item['icon'], 'hw-phone-more__icon'); ?>
-                                <span><?php echo esc_html($phone_more_item['label']); ?></span>
-                            </a>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-        </div>
     </header>
+    <?php
+        /*
+         * Phone tabbar must sit outside `.wnav`. The wood header uses transform
+         * (tuck / translateY), which makes position:fixed descendants pin to the
+         * header box — the center collar hump then paints over the wordmark.
+         */
+    ?>
+    <nav class="hw-phone-tabbar" data-hw-phone-tabbar aria-label="<?php esc_attr_e('Primary', 'default'); ?>">
+        <svg class="hw-phone-tabbar__hump" viewBox="0 0 72 38" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M0 38V34H3C9.4 34 10.8 27 11.3 22A26 26 0 0 1 60.7 22C61.2 27 62.6 34 69 34H72V38H0Z"/>
+        </svg>
+        <a class="hw-phone-tab<?php echo $phone_home_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['home']); ?>" <?php echo $phone_home_on ? 'aria-current="page"' : ''; ?>>
+            <?php echo hw_global_nav_icon('home', 'hw-phone-tab__icon'); ?>
+            <span><?php esc_html_e('Home', 'default'); ?></span>
+        </a>
+        <a class="hw-phone-tab<?php echo $phone_explore_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['explore']); ?>" <?php echo $phone_explore_on ? 'aria-current="page"' : ''; ?>>
+            <?php echo hw_global_nav_icon('compass', 'hw-phone-tab__icon'); ?>
+            <span><?php esc_html_e('Explore', 'default'); ?></span>
+        </a>
+        <a class="hw-phone-tab hw-phone-tab--studio<?php echo $phone_studio_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_studio_url); ?>" <?php echo $phone_studio_on ? 'aria-current="page"' : ''; ?> aria-label="<?php esc_attr_e('Studio', 'default'); ?>">
+            <span class="hw-phone-tab__studio-well" aria-hidden="true"></span>
+            <span class="hw-phone-tab__studio-orb" aria-hidden="true"><?php echo hw_global_nav_icon('quill', 'hw-phone-tab__icon hw-phone-tab__icon--studio'); ?></span>
+            <span><?php esc_html_e('Studio', 'default'); ?></span>
+        </a>
+        <a class="hw-phone-tab<?php echo $phone_social_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_social_url); ?>" <?php echo $phone_social_on ? 'aria-current="page"' : ''; ?>>
+            <?php echo hw_global_nav_icon('users', 'hw-phone-tab__icon'); ?>
+            <span><?php esc_html_e('Social', 'default'); ?></span>
+            <?php if ($dm_count > 0) : ?>
+                <span class="hw-phone-tab__badge"><?php echo esc_html($dm_count > 9 ? '9+' : (string) $dm_count); ?></span>
+            <?php endif; ?>
+        </a>
+        <button type="button" class="hw-phone-tab<?php echo $phone_more_on ? ' is-active' : ''; ?>" data-hw-phone-more-toggle aria-expanded="false" aria-controls="hw-phone-more">
+            <?php echo hw_global_nav_icon('more', 'hw-phone-tab__icon'); ?>
+            <span><?php esc_html_e('More', 'default'); ?></span>
+        </button>
+    </nav>
+    <div id="hw-phone-more" class="hw-phone-more" data-hw-phone-more hidden>
+        <div class="hw-phone-more__backdrop" data-hw-phone-more-close tabindex="-1" aria-hidden="true"></div>
+        <div class="hw-phone-more__sheet" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e('More', 'default'); ?>">
+            <div class="hw-phone-more__head">
+                <strong><?php esc_html_e('More', 'default'); ?></strong>
+                <button type="button" class="hw-phone-more__close" data-hw-phone-more-close aria-label="<?php esc_attr_e('Close', 'default'); ?>"><?php echo hw_global_nav_icon('close', 'hw-global-nav__icon'); ?></button>
+            </div>
+            <ul class="hw-phone-more__list">
+                <?php foreach ($phone_more_items as $phone_more_item) :
+                    $phone_item_on = hw_global_nav_is_active($phone_more_item['path'], $phone_more_item['slug']);
+                    ?>
+                    <li>
+                        <a class="hw-phone-more__link<?php echo $phone_item_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_more_item['url']); ?>">
+                            <?php echo hw_global_nav_icon($phone_more_item['icon'], 'hw-phone-more__icon'); ?>
+                            <span><?php echo esc_html($phone_more_item['label']); ?></span>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    </div>
     <?php
 }
 add_action('kadence_before_header', 'hw_render_global_nav', 5);

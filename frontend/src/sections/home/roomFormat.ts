@@ -136,8 +136,3 @@ export function chapterDisplayName(
   return name;
 }
 
-/** Drop a leading lone Roman-numeral / number line from chapter prose. */
-export function stripLeadingNumeralLine(text: string): string {
-  if (!text) return text;
-  return text.replace(/^(?:[ivxlcdm]+|[0-9]+)\s*(?:\r?\n)+/i, "").trimStart();
-}

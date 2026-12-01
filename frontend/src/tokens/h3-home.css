@@ -6,11 +6,14 @@ html.hw-h3-home .hw-h3,
 html.hw-e7-explore,
 html.hw-e7-explore .hw-h3,
 .hw-h3 {
+  /* Cinematic bay: edge 48 → content 1344 at 1440 cap. Layout tokens are the source of truth
+     (avoid --h3-plank-w ↔ --hw-layout-content circular aliases). */
   --h3-edge: 48px;
   --h3-hero-cap: 1440px;
-  --h3-plank-w: calc(min(100vw, var(--h3-hero-cap)) - 2 * var(--h3-edge));
   --hw-layout-edge: 48px;
-  --hw-layout-content: var(--h3-plank-w);
+  --hw-layout-cap: 1440px;
+  --hw-layout-content: calc(min(100vw, var(--hw-layout-cap)) - 2 * var(--hw-layout-edge));
+  --h3-plank-w: var(--hw-layout-content);
   /* Prompt-card fills (Home .prompt / Explore panel / Collections WTR). */
   --h3-prompt-fill: linear-gradient(
     180deg,

@@ -79,7 +79,7 @@ Current paint is **H3** (`HomeApp` → `HomeH3`, `data-hw-homepage="react-h3"`).
 | `shared.h3` | — | `frontend/src/shared/h3/` — shelf, CapStats, hover overlay, spine, follow-pill |
 | `shared.hw-icons` | SVG pack under `shared/hw-icons/svg` | `HwPackIcon` — r15c genre / CapStats / hover badges (as-is; no recolour) |
 
-**CapStats** (`shared/h3/shelf.tsx`): Rating only when real rating &gt; 0; Views + Chapters always (incl. 0). Icons 16px `contain`; values 13px. **Hover badges:** one row; numbered ~40px tall / others ~32px tall; width from cropped viewBox aspect; overflow `+N`.
+**Cap** / **Caps** (`shared/h3/shelf.tsx`): under-cover caption is title (one-line ellipsis) + **CapStats** only — no author byline. Keep bylines on lead/hero detail blocks and Trending list rows. **CapStats**: Rating only when real rating &gt; 0; Views + Chapters always (incl. 0). Icons 16px `contain`; values 13px. **Hover badges:** one row; numbered ~40px tall / others ~32px tall; width from cropped viewBox aspect; overflow `+N`.
 
 `h3` is added by `hw_home_h3_extend_payload()`. Palette tokens are `--hw-rp-*` (`dark`, `ember`, `light`, `sepia`). Desktop zoom fits the hero and New this week into the first screen above 1180px. See [`homepage-architecture.md`](homepage-architecture.md).
 
@@ -108,7 +108,7 @@ Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/
 | `explore.filters` | `hw/v1/explore/filters` + `stories?count_only=1` | `ExploreFilterPanel` — full-width 4-col panel under the search field (tablet 2-col / phone sheet are proposals). Draft until Apply; Esc discards; bottom strip with `count_only` total + ≤12 cover previews. `ExploreFiltersModal` kept for Room/legacy |
 | `explore.room` | same queries | `ExploreRoom` — only when `hw_room_ui_enabled()` and the viewport is wider than a phone |
 
-Cover hover stays inside the cover (excerpt, View more, Follow via `hw_toggle_interaction` `type=follow`). A story with no cover paints the title on a cloth face. Phone (≤720) uses the same shelf component with the phone layout (`forcePhone`), not the older cover-left stream.
+Cover hover is shared `Book` Option A Hearth scrim (`--hw-hv-*`): lift + warm cast; WTR pin; large covers (≥~200px) get ink scrim + blurb. No Follow in the hover. Cover click/tap navigates to the story permalink — no card preview modal. Phone / `hover:none`: overlay off, + visible, tap opens the story.
 
 ## Section ids (library)
 
