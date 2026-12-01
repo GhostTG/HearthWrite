@@ -115,29 +115,6 @@ function hw_arena_render_view_body($view, $args = []) {
 }
 
 /**
- * Existing entry-discussion reply count (no topic create). 0 when none.
- *
- * @param int $submission_id
- */
-function hw_arena_entry_reply_count($submission_id): int {
-    $submission_id = (int) $submission_id;
-    if ($submission_id <= 0 || !function_exists('hw_community_table')) {
-        return 0;
-    }
-    global $wpdb;
-    $t = (string) hw_community_table('hw_community_topics');
-    if ($t === '') {
-        return 0;
-    }
-    $n = $wpdb->get_var($wpdb->prepare(
-        "SELECT reply_count FROM {$t} WHERE scope_type = %s AND scope_id = %d ORDER BY id ASC LIMIT 1",
-        'prompt_entry',
-        $submission_id
-    ));
-    return max(0, (int) $n);
-}
-
-/**
  * Shared H3 CapStats markup (icon 16px + value 13px) for prompt responses.
  * Votes → `stat-votes`; words → `stat-chapters`; comments → `stat-comments` only when > 0.
  * Never uses `stat-rating`. Omits zeros. No parallel CapStats skin.
@@ -221,9 +198,8 @@ function hw_arena_render_submission_card($sub, $prompt_meta = [], $rank = 0) {
     $entry_url = hw_arena_entry_url($sid);
     $votes = (int) ($sub['vote_count'] ?? 0);
     $words = (int) ($sub['word_count'] ?? 0);
-    $comments = isset($sub['comment_count']) || isset($sub['reply_count'])
-        ? max(0, (int) ($sub['comment_count'] ?? $sub['reply_count'] ?? 0))
-        : hw_arena_entry_reply_count($sid);
+    /* Comments glyph only when a real count is already on the row (no invented / N+1 lookup). */
+    $comments = max(0, (int) ($sub['comment_count'] ?? $sub['reply_count'] ?? 0));
     $rank = max(0, (int) $rank);
     $rk_class = 'wp2-rk' . ($rank > 0 && $rank <= 3 ? ' top' : '');
     ob_start();
