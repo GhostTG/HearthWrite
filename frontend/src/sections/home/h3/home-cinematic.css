@@ -1,23 +1,29 @@
 /* Cinematic S hero layout. D1/S1 Home tokens live in shared/h3/h3-tokens.css. */
 
-/* Flat streak dots (no gradient / glow) — Home only */
-.hw-h3 .hero.cin .em i {
+/* Flat streak dots — Home hero only. Beat kit `.hw-h3 .em.on i` gradient/glow. */
+.hw-h3 .hero.cin .cstreak .em i {
+  display: block;
+  flex: none;
   width: 14px;
   height: 14px;
   border-radius: 50%;
   background: transparent;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 22%, transparent);
 }
-.hw-h3 .hero.cin .em.on i {
-  background: var(--h3-streak);
+.hw-h3 .hero.cin .cstreak .em.on i {
+  background: var(--h3-streak); /* flat ember token — no gradient */
   box-shadow: none;
 }
-.hw-h3 .hero.cin .em.today i {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 40%, transparent);
+.hw-h3 .hero.cin .cstreak .em.on {
+  color: var(--h3-text);
 }
-.hw-h3 .hero.cin .em.on.today i {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--h3-text) 35%, transparent);
+/* Today marker: flat ember ring (not kit outer glow) */
+.hw-h3 .hero.cin .cstreak .em.today i {
+  box-shadow: inset 0 0 0 2px var(--h3-streak);
+}
+.hw-h3 .hero.cin .cstreak .em.on.today i {
   background: var(--h3-streak);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--h3-text) 42%, transparent);
 }
 
 /* ---------- Hero frame ---------- */
@@ -112,12 +118,15 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   z-index: 5;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   padding-bottom: 4px;
   min-width: 0;
 }
 .hw-h3 .hero.cin .ftop {
+  flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .hw-h3 .hero.cin .chtl {
   font: 600 64px/1 var(--h3-disp);
@@ -136,10 +145,14 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   color: var(--h3-muted);
   margin: 18px 0 0;
   text-wrap: pretty;
+  flex: 1 1 0;
+  min-height: 0;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* Line count set from measured height in HeroCinematic (whole lines only). */
+  -webkit-line-clamp: var(--h3-hdesc-lines, 3);
+  line-clamp: var(--h3-hdesc-lines, 3);
 }
 .hw-h3 .hero.cin .chap {
   font: 500 17px/1.3 var(--h3-acc);
@@ -175,6 +188,7 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
 }
 
 .hw-h3 .hero.cin .fbot {
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -212,6 +226,11 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   padding-top: 16px;
   border-top: 1px solid var(--h3-line);
   width: 100%;
+}
+/* Unread: facts already drew the hairline — streak sits under facts without a second rule */
+.hw-h3 .hero.cin .facts + .cstreak {
+  border-top: 0;
+  padding-top: 0;
 }
 .hw-h3 .hero.cin .cstreak .lab {
   font: 600 19px/1 var(--h3-disp);

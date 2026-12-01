@@ -93,11 +93,29 @@ function spineSize(id: number): { w: number; h: number } {
   return { w, h };
 }
 
-function StreakRow({ ritual }: { ritual?: ReadingRitualDTO }) {
-  if (!ritual) return null;
-  const marks = Array.isArray(ritual.week_marks) && ritual.week_marks.length === 7 ? ritual.week_marks : [0, 0, 0, 0, 0, 0, 0];
+/** Logged-in hero streak — always painted (empty marks OK). Guests never mount this. */
+/** Mon=0 … Sun=6. When the server sends streak_days>0 but an empty week row (streak
+ *  window fell outside this Mon–Sun), light the last N days ending today so the
+ *  count and dots cannot contradict. */
+function weekMarksForStreak(streakDays: number, raw?: number[] | null): number[] {
+  const empty = [0, 0, 0, 0, 0, 0, 0];
+  const n = Math.max(0, Math.round(Number(streakDays) || 0));
+  if (n <= 0) return empty;
+  const marks =
+    Array.isArray(raw) && raw.length === 7 ? raw.map((v) => (v ? 1 : 0)) : empty.slice();
+  if (marks.some((v) => v > 0)) return marks;
   const today = (new Date().getDay() + 6) % 7;
-  const n = Math.max(0, Math.round(Number(ritual.streak_days) || 0));
+  const filled = Math.min(7, n);
+  for (let i = 0; i < filled; i++) {
+    marks[(today - i + 7) % 7] = 1;
+  }
+  return marks;
+}
+
+function StreakRow({ ritual }: { ritual?: ReadingRitualDTO | null }) {
+  const n = Math.max(0, Math.round(Number(ritual?.streak_days) || 0));
+  const marks = weekMarksForStreak(n, ritual?.week_marks);
+  const today = (new Date().getDay() + 6) % 7;
   return (
     <div className="cstreak" aria-label={`Reading streak: ${n} ${n === 1 ? "day" : "days"}`}>
       <span className="lab">Reading streak</span>
@@ -194,6 +212,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   const [spineCap, setSpineCap] = useState(initialSpineCap);
   const [spineScale, setSpineScale] = useState(1);
   const rootRef = useRef<HTMLElement | null>(null);
+  const hdescRef = useRef<HTMLParagraphElement | null>(null);
   const reduce = useMemo(
     () => (typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false),
     [],
@@ -274,6 +293,53 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   const inLibrary = LIBRARY_STATUSES.has(status);
   const boot = useMemo(() => getWpBootstrap(), []);
 
+  // Fill leftover ftop height with whole lines only; write clamp onto the node (no setState).
+  useEffect(() => {
+    const el = hdescRef.current;
+    if (opened || !excerpt || !el) {
+      if (el) {
+        el.style.removeProperty("--h3-hdesc-lines");
+        el.style.removeProperty("height");
+        el.style.removeProperty("max-height");
+        el.style.removeProperty("flex");
+      }
+      return;
+    }
+    const ftop = el.parentElement;
+    if (!ftop) return;
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      const lhRaw = parseFloat(cs.lineHeight);
+      const fs = parseFloat(cs.fontSize) || 18;
+      const lh = Number.isFinite(lhRaw) && lhRaw > 0 ? lhRaw : fs * 1.6;
+      // .ftop is flex:1 above .fbot — its clientHeight is the true leftover column.
+      // Fixed height on .hdesc avoids a measure feedback loop.
+      let headed = 0;
+      for (const child of Array.from(ftop.children)) {
+        if (child === el) continue;
+        headed += (child as HTMLElement).getBoundingClientRect().height;
+      }
+      const marginTop = parseFloat(cs.marginTop) || 0;
+      const available = ftop.clientHeight - headed - marginTop;
+      if (available <= 0) return;
+      const lines = Math.max(2, Math.floor(available / lh));
+      const px = `${Math.round(lines * lh)}px`;
+      el.style.setProperty("--h3-hdesc-lines", String(lines));
+      el.style.height = px;
+      el.style.maxHeight = px;
+      el.style.flex = "0 0 auto";
+    };
+    const schedule = () => requestAnimationFrame(measure);
+    schedule();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(schedule) : null;
+    ro?.observe(ftop);
+    window.addEventListener("resize", schedule);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", schedule);
+    };
+  }, [opened, excerpt, cur, spineScale, loggedIn, title]);
+
   // Featured is also the active Up-next spine (locked mockup).
   const spineStories = useMemo(() => {
     if (n <= 1) return [] as { s: H3Story; i: number; w: number; h: number }[];
@@ -352,7 +418,11 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
             </h1>
             {story.author ? <div className="chau">{decode(story.author)}</div> : null}
 
-            {!opened && excerpt ? <p className="hdesc">{excerpt}</p> : null}
+            {!opened && excerpt ? (
+              <p ref={hdescRef} className="hdesc">
+                {excerpt}
+              </p>
+            ) : null}
 
             {opened ? (
               <>
@@ -373,9 +443,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
           </div>
 
           <div className="fbot">
-            {opened ? (
-              <StreakRow ritual={ritual} />
-            ) : (
+            {!opened ? (
               <div className="facts">
                 {genre ? (
                   <div>
@@ -398,7 +466,9 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
                   </div>
                 ) : null}
               </div>
-            )}
+            ) : null}
+            {/* Streak is reader-scoped, not story-scoped — always show when logged in. */}
+            {loggedIn ? <StreakRow ritual={ritual} /> : null}
 
             <div className="cacts">
               <a className="cbtn pri" href={readUrl}>
