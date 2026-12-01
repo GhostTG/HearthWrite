@@ -42,6 +42,27 @@ html.hw-e7-explore,
   --h3-plank-w: var(--hw-layout-content, calc(min(100vw, var(--h3-hero-cap)) - 2 * var(--h3-edge)));
 }
 
+/* Cover hover (Option A · Hearth scrim) — swap timings/colours via these tokens. */
+html[data-hw-palette] {
+  --hw-hv-in: 220ms;
+  --hw-hv-out: 180ms;
+  --hw-hv-ov: 180ms;
+  --hw-hv-txt: 260ms;
+  --hw-hv-delay: 40ms;
+  --hw-hv-ease: var(--hw-rp-ease);
+  --hw-hv-ease-out: ease;
+  --hw-hv-warm: var(--hw-rp-ember-glow);
+  --hw-hv-warm-a: 0.3;
+  --hw-hv-ink: var(--hw-rp-ov-ink);
+  --hw-hv-ink-text: var(--hw-rp-ov-text);
+  --hw-hv-rk-r: 0 0 6px 0;
+  --hw-hv-plate-r: 6px;
+}
+html[data-hw-palette="light"],
+html[data-hw-palette="sepia"] {
+  --hw-hv-warm-a: 0.24;
+}
+
 html[data-hw-palette="ember"],
 html[data-hw-palette="light"],
 html[data-hw-palette="sepia"],

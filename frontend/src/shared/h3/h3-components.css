@@ -24,21 +24,21 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .ccov b{font:600 1.15em/1.05 var(--h3-disp);position:relative}
 .hw-h3 .ccov em{font:italic .62em/1.1 var(--h3-acc);opacity:.8;position:relative}
 .hw-h3 .ccov.tiny::before,.hw-h3 .ccov.tiny em{display:none}
-/* Cover hover — tokens swap for mockup batches. Blurb + Follow only; WTR is .wtr-pin. */
-.hw-h3 .bk{
-  --hw-cov-lift: 6px;
-  --hw-cov-lift-shadow: 0 14px 28px -10px rgba(var(--h3-wsh), .55), 0 0 18px -8px color-mix(in srgb, var(--h3-glow, var(--h3-acct)) 40%, transparent);
-  --hw-ov-bg: rgb(var(--hw-rp-ov-ink));
-  --hw-ov-blurb-clamp: 4;
-  --hw-ov-action: clamp(22px, 18cqw, 28px);
-  --hw-ov-action-gap: clamp(4px, 4cqw, 8px);
+/* Cover hover — Option A Hearth scrim (tokens: --hw-hv-*). No Follow / View more. */
+.hw-h3 .bk{container:hwbk / inline-size}
+.hw-h3 .ov{position:absolute;inset:0;z-index:5;display:none;pointer-events:none;border-radius:0;box-shadow:none;
+ background:linear-gradient(0deg,rgba(var(--hw-hv-ink),.95) 0,rgba(var(--hw-hv-ink),.86) 34%,rgba(var(--hw-hv-ink),.5) 56%,rgba(var(--hw-hv-ink),0) 78%);
+ color:var(--hw-hv-ink-text)}
+.hw-h3 .ovi{box-sizing:border-box;height:100%;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;
+ gap:clamp(6px,5cqw,10px);padding:clamp(8px,7cqw,14px)}
+.hw-h3 .ov p{margin:0;font:italic 400 clamp(10.5px,6.1cqw,14px)/1.38 var(--h3-acc);color:var(--hw-hv-ink-text);
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;flex:none;
+ transform:translateY(6px);opacity:0;
+ transition:transform var(--hw-hv-txt) var(--hw-hv-ease) var(--hw-hv-delay),opacity var(--hw-hv-ov) ease var(--hw-hv-delay)}
+@container hwbk (min-width: 200px){
+  .hw-h3 .bk .ov{display:block}
+  .hw-h3 .ov p{-webkit-line-clamp:4;line-clamp:4}
 }
-.hw-h3 .ov{position:absolute;inset:0;z-index:5;border-radius:var(--hw-r-cover);padding:12px 11px 11px;display:flex;flex-direction:column;gap:7px;color:var(--hw-rp-ov-text);
- background:var(--hw-ov-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--h3-glow) 45%,transparent);pointer-events:none}
-.hw-h3 .ov p{font:italic 400 12.5px/1.42 var(--h3-acc);display:-webkit-box;-webkit-line-clamp:var(--hw-ov-blurb-clamp);-webkit-box-orient:vertical;overflow:hidden}
-.hw-h3 .ov .bt{margin-top:auto;display:flex;flex-wrap:nowrap;gap:var(--hw-ov-action-gap);align-items:center;min-width:0;pointer-events:auto}
-.hw-h3 .ov .fo{--ov-h:var(--hw-ov-action);height:var(--ov-h);width:var(--ov-h);display:grid;place-items:center;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,244,232,.4);flex:none}
-.hw-h3 .ov .fo svg{width:clamp(11px, 9cqw, 14px);height:clamp(11px, 9cqw, 14px)}
 .hw-h3 .au{font:italic 400 14px/1.3 var(--h3-acc);color:var(--h3-muted)}
 .hw-h3 .meta{font:500 12.5px/1.3 var(--h3-ui);color:var(--h3-faint)}
 .hw-h3 .st{font:600 28px/1.05 var(--h3-disp);letter-spacing:.005em}
@@ -57,7 +57,7 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .flogo svg{width:20px;height:20px}
 .hw-h3 .shelf{position:relative;--cw:128px;--sg:28px}
 .hw-h3 .books{display:flex;gap:var(--sg);align-items:flex-end;position:relative;z-index:3;padding:0 var(--pin,48px)}
-.hw-h3 .bk{flex:0 0 var(--cw);position:relative}
+.hw-h3 .bk{flex:0 0 var(--cw);position:relative;container:hwbk / inline-size}
 .hw-h3 .bk .cov{width:100%;z-index:2;box-shadow:0 0 0 1px rgba(0,0,0,.18),6px -2px 14px -8px rgba(var(--h3-wsh),.5)}
 .hw-h3 .bk::after{content:"";position:absolute;left:-4%;right:-10%;bottom:-5px;height:12px;z-index:1;border-radius:50%;
  background:radial-gradient(closest-side,rgba(var(--h3-wsh),calc(var(--h3-wshA)*1.5)),transparent)}
@@ -114,69 +114,67 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
   object-fit:contain;object-position:center;opacity:.92;
 }
 
-/* Rank tab — scales with cover (container query); under hover layer (z-index). */
+/* Rank tab — ~20/27/36 at 112/156/240 via cqw; fades back on hover. */
 .hw-h3 .bk.trk .cov,
 .hw-h3 .bk.trk .cimg,
-.hw-h3 .cov{position:relative;container-type:size}
+.hw-h3 .cov{position:relative}
 .hw-h3 .bk .rk{
-  --rk: clamp(16px, 22cqw, 36px);
   position:absolute;left:0;top:0;z-index:1;
-  min-width:var(--rk);height:var(--rk);padding:0 calc(var(--rk) * 0.2);display:grid;place-items:center;
+  min-width:clamp(20px,17.5cqw,36px);height:clamp(20px,17.5cqw,36px);
+  padding:0 clamp(4px,3.4cqw,8px);display:grid;place-items:center;
   background:var(--h3-rank-bg);color:var(--h3-rank-fg);
-  font:600 calc(var(--rk) * 0.68)/1 var(--h3-disp);border-radius:0 0 6px 0;
+  font:600 clamp(12.5px,10.6cqw,24px)/1 var(--h3-disp);border-radius:var(--hw-hv-rk-r);
   box-shadow:1px 1px 0 color-mix(in srgb,var(--h3-rank-fg) 14%,transparent);pointer-events:none;
-  transition:opacity .18s ease,filter .18s ease;
+  transform-origin:0 0;
+  transition:opacity var(--hw-hv-ov) ease,transform var(--hw-hv-ov) ease;
 }
 .hw-h3 .bk .rk.top{
   background:var(--h3-rank-top,var(--hw-rp-accent));
   color:var(--h3-rank-fg);
 }
-/* Dim / recede under the hover detail layer so Follow + blurb stay clear. */
-.hw-h3 .bk:hover .rk,
-.hw-h3 .bk:focus-within .rk{opacity:.28;filter:brightness(.7)}
+.hw-h3 .bk:is(:hover,:focus-within) .rk{opacity:.32;transform:scale(.86)}
 
-/* Cover lift on hover (tokenized). */
+/* Cover lift + warm cast (Option A). */
 .hw-h3 .bk .cov,
 .hw-h3 .bk .cimg{
-  transition:transform .18s ease,box-shadow .18s ease;
+  transition:transform var(--hw-hv-out) var(--hw-hv-ease-out),box-shadow var(--hw-hv-out) var(--hw-hv-ease-out);
+  will-change:transform;
 }
-.hw-h3 .bk:hover .cov,
-.hw-h3 .bk:focus-within .cov,
-.hw-h3 .bk:hover .cimg,
-.hw-h3 .bk:focus-within .cimg{
-  transform:translateY(calc(-1 * var(--hw-cov-lift, 6px)));
-  box-shadow:var(--hw-cov-lift-shadow);
+.hw-h3 .bk::after{transition:opacity var(--hw-hv-out) ease,transform var(--hw-hv-out) ease}
+.hw-h3 .bk:is(:hover,:focus-within) .cov,
+.hw-h3 .bk:is(:hover,:focus-within) .cimg{
+  transform:translateY(calc(-1 * clamp(3px,3.4cqw,8px)));
+  box-shadow:
+    0 0 0 1px rgba(var(--h3-shade-rgb),.25),
+    0 clamp(12px,9cqw,24px) clamp(18px,13cqw,34px) calc(-1 * clamp(8px,6cqw,16px)) rgba(var(--hw-hv-warm),var(--hw-hv-warm-a)),
+    0 clamp(8px,6cqw,16px) clamp(12px,9cqw,22px) calc(-1 * clamp(6px,5cqw,12px)) rgba(var(--h3-shade-rgb),.9);
+  transition:transform var(--hw-hv-in) var(--hw-hv-ease),box-shadow var(--hw-hv-in) var(--hw-hv-ease);
 }
+.hw-h3 .bk:is(:hover,:focus-within)::after{opacity:.55;transform:scaleX(.9)}
+.hw-h3 .bk:is(:hover,:focus-within) .ovi p{transform:none;opacity:1}
 
-/* Want to Read pin — top-right inside cover. Not Follow; not a second + in .ov .bt. */
+/* Want to Read pin — unsaved + only on hover; saved check always on. */
 .hw-h3 .bk .wtr-pin{
-  all:unset;box-sizing:border-box;position:absolute;right:4px;top:4px;z-index:6;
-  width:clamp(24px, 20cqw, 32px);height:clamp(24px, 20cqw, 32px);min-width:0;min-height:0;border-radius:999px;
+  all:unset;box-sizing:border-box;position:absolute;z-index:6;
+  right:clamp(3px,2.6cqw,6px);top:clamp(3px,2.6cqw,6px);
+  width:clamp(22px,18cqw,32px);height:clamp(22px,18cqw,32px);min-width:0;min-height:0;border-radius:999px;
   display:grid;place-items:center;cursor:pointer;
   color:var(--h3-rank-fg);
   background:color-mix(in srgb,var(--h3-rank-bg) 82%,transparent);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--h3-rank-fg) 28%,transparent);
+  transition:opacity var(--hw-hv-ov) ease var(--hw-hv-delay),transform var(--hw-hv-ov) var(--hw-hv-ease) var(--hw-hv-delay),background-color 160ms ease;
 }
-.hw-h3 .bk .wtr-pin:hover{
-  background:var(--h3-rank-bg);
-}
+.hw-h3 .bk .wtr-pin:not(.is-on){opacity:0;transform:scale(.86)}
+.hw-h3 .bk:is(:hover,:focus-within) .wtr-pin{opacity:1;transform:none}
+.hw-h3 .bk .wtr-pin:hover,
+.hw-h3 .bk .wtr-pin.is-on{background:var(--h3-rank-bg)}
 .hw-h3 .bk .wtr-pin:focus-visible{
-  outline:2px solid var(--h3-acct);outline-offset:2px;background:var(--h3-rank-bg);
-}
-.hw-h3 .bk .wtr-pin.is-on{
-  background:var(--h3-rank-bg);
+  outline:2px solid var(--h3-acct);outline-offset:2px;background:var(--h3-rank-bg);opacity:1;transform:none;
 }
 .hw-h3 .bk .wtr-pin:disabled{opacity:.72;cursor:wait}
-.hw-h3 .bk .wtr-pin svg{width:14px;height:14px;display:block}
+.hw-h3 .bk .wtr-pin svg{width:clamp(11px,9cqw,14px);height:clamp(11px,9cqw,14px);display:block}
 
 .hw-h3 .cov .ov{inset:0;overflow:hidden;border-radius:0}
-/* Solid overlay via --hw-ov-bg (Home + Explore + Collections). */
-.hw-h3 .cov .ov,
-.hw-h3 .bk .ov{
-  background-image:none;
-  background-color:var(--hw-ov-bg);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--h3-glow,var(--h3-acct)) 35%,transparent);
-}
 .hw-h3 .sh{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px}
 /* Featured-cover glow lives in .disp (see the later rule) so it tracks the cover, not the page. */
 .hw-h3 .page{position:relative;z-index:1}
@@ -384,14 +382,13 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 /* cover link + the existing description overlay, inside the cover, on hover/focus only */
 .hw-h3 .cov > .cvl, .hw-h3 .cimg > .cvl { position: absolute; inset: 0; display: block; }
 .hw-h3 .cimg > .cvl img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.hw-h3 .bk .ov { opacity: 0; pointer-events: none; transition: opacity .18s ease; }
-.hw-h3 .bk:hover .ov, .hw-h3 .bk:focus-within .ov { opacity: 1; }
-.hw-h3 .bk:hover .ov .bt, .hw-h3 .bk:focus-within .ov .bt { pointer-events: auto; }
-.hw-h3 .cimg .ov { border-radius: 1px 3px 3px 1px; }
-.hw-h3 .ov .fo { all: unset; box-sizing: border-box; cursor: pointer; --ov-h: var(--hw-ov-action); height: var(--ov-h); width: var(--ov-h); display: grid; place-items: center; border-radius: 999px; color: var(--hw-rp-ov-text); box-shadow: inset 0 0 0 1px rgba(255, 244, 232, .4); flex: none; }
-.hw-h3 .ov .fo.is-on { background: rgba(255, 244, 232, .14); }
-.hw-h3 .ov .fo svg { width: clamp(11px, 9cqw, 14px); height: clamp(11px, 9cqw, 14px); }
-.hw-h3 .ov .fo .hw-room-sr, .hw-h3 .hw-h3-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hw-h3 .cimg .ov { border-radius: 0; }
+.hw-h3 .hw-h3-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Touch: no hover layer; + always visible; tap opens the story. */
+@media (hover: none) {
+  .hw-h3 .bk .ov { display: none !important; }
+  .hw-h3 .bk .wtr-pin:not(.is-on) { opacity: 1; transform: none; }
+}
 /* section header controls (segmented sorts as real buttons) */
 .hw-h3 .shc { display: flex; gap: 14px; align-items: center; }
 .hw-h3 .trio .shc { gap: 12px; }
@@ -439,14 +436,6 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 /* Open covers lift above the clip; the rail itself still takes the wheel. */
 .hw-h3 .ssclip .ssi { pointer-events: auto; }
 
-/* Cover overlays — size container; Follow row; blurb clamps (never clips). */
-.hw-h3 .ov { padding: 0 !important; display: block !important; gap: 0 !important; container-type: size; z-index: 5; }
-.hw-h3 .ovi { box-sizing: border-box; height: 100%; padding: clamp(7px, 7cqw, 12px) clamp(7px, 6.5cqw, 11px) clamp(7px, 6cqw, 11px); display: flex; flex-direction: column; gap: clamp(4px, 4cqw, 7px); min-width: 0; }
-.hw-h3 .ovi p { flex: 1 1 auto; min-height: 0; overflow: hidden; font-size: clamp(11px, 9cqw, 12.5px); line-height: 1.36; -webkit-line-clamp: var(--hw-ov-blurb-clamp); }
-.hw-h3 .ovi .bt { flex: none; flex-wrap: nowrap; min-width: 0; }
-.hw-h3 .ovi .fo { flex: none; }
-@container (max-height: 175px) { .hw-h3 .ovi p { --hw-ov-blurb-clamp: 3; } }
-@container (max-height: 140px) { .hw-h3 .ovi p { --hw-ov-blurb-clamp: 2; } }
 
 /* ---------- r2: Most boosted bars are proportional to real boosts ---------- */
 .hw-h3 .mbt { position: relative; height: 48px; min-width: 0; }

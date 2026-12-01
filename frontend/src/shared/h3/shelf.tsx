@@ -1,6 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- shared H3 shelf primitives for Home + Collections */
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { RoomFollowButton } from "../../sections/home/RoomFollowButton";
+import { createContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { overlayBlurb } from "../../sections/home/roomFormat";
 import { decode, isRealCover } from "../../sections/home/h3/h3data";
 import { H3_CLOTH_FALLBACK, H3_CLOTH_BLEND } from "../../tokens/readerThemeSwatches";
@@ -14,7 +13,7 @@ import type { WpHomeBootstrap } from "../../islands/home/bootstrap";
 
 export type H3ShelfBoot = Pick<WpHomeBootstrap, "ajaxUrl" | "nonce" | "restUrl" | "restNonce">;
 
-/** Boot only — card click navigates to the story permalink (no preview modal). */
+/** Boot reserved for shelf Follow pills elsewhere — card click navigates (no modal). */
 type ShelfCtx = {
   boot: H3ShelfBoot;
 };
@@ -23,12 +22,6 @@ const ShelfCtx = createContext<ShelfCtx | null>(null);
 
 export function H3ShelfProvider({ value, children }: { value: ShelfCtx; children: ReactNode }) {
   return <ShelfCtx.Provider value={value}>{children}</ShelfCtx.Provider>;
-}
-
-function useShelfCtx(): ShelfCtx {
-  const c = useContext(ShelfCtx);
-  if (!c) throw new Error("H3ShelfProvider missing");
-  return c;
 }
 
 export function Sh({ title, children }: { title: string; children?: ReactNode }) {
@@ -138,7 +131,10 @@ export function Book({
   w: number;
   cls?: string;
   lead?: boolean;
-  /** When false, skip the hover/focus detail reveal (Collections #1 + spotlight feature). */
+  /**
+   * When false, skip the hover scrim/blurb (Collections #1 list thumbs, etc.).
+   * Large covers (≥~200px) show ink scrim + blurb; smaller covers lift + WTR only.
+   */
   overlay?: boolean;
   img?: boolean;
   h?: number;
@@ -146,14 +142,13 @@ export function Book({
   rank?: number;
   /**
    * Mount shared-kit Want to Read +/check (top-right). Requires WantToReadKitProvider.
-   * Default on with overlay — pin no-ops when the kit is absent. Never duplicate + in the hover row.
+   * Unsaved + appears on hover; saved check stays visible. No Follow in the hover.
    */
   wtrPin?: boolean;
 }) {
-  const { boot } = useShelfCtx();
   const title = decode(card.title);
   const blurb = overlay ? overlayBlurb(card.excerpt) : "";
-  const showWtr = Boolean(overlay && wtrPin);
+  const showWtr = Boolean(wtrPin);
   const inner = (
     <>
       <a className="cvl" href={card.url || "#"} aria-label={title}>
@@ -161,13 +156,10 @@ export function Book({
       </a>
       {rank && rank > 0 ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
       {showWtr ? <WantToReadPin card={card} /> : null}
-      {overlay ? (
+      {overlay && blurb ? (
         <div className="ov" aria-hidden="true">
           <div className="ovi">
-            {blurb ? <p>{blurb}</p> : null}
-            <div className="bt">
-              {card.id > 0 ? <RoomFollowButton storyId={card.id} title={title} boot={boot} className="fo" variant="icon" /> : null}
-            </div>
+            <p>{blurb}</p>
           </div>
         </div>
       ) : null}

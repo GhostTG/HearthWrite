@@ -108,7 +108,7 @@ Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/
 | `explore.filters` | `hw/v1/explore/filters` + `stories?count_only=1` | `ExploreFilterPanel` — full-width 4-col panel under the search field (tablet 2-col / phone sheet are proposals). Draft until Apply; Esc discards; bottom strip with `count_only` total + ≤12 cover previews. `ExploreFiltersModal` kept for Room/legacy |
 | `explore.room` | same queries | `ExploreRoom` — only when `hw_room_ui_enabled()` and the viewport is wider than a phone |
 
-Cover hover is the shared `Book` layer in `shared/h3` (short blurb + Follow; Want to Read pin when kit-backed). Cover click/tap navigates to the story permalink — no card preview modal. A story with no cover paints the title on a cloth face. Phone (≤720) uses the same shelf component with the phone layout (`forcePhone`); without hover, a tap opens the story.
+Cover hover is shared `Book` Option A Hearth scrim (`--hw-hv-*`): lift + warm cast; WTR pin; large covers (≥~200px) get ink scrim + blurb. No Follow in the hover. Cover click/tap navigates to the story permalink — no card preview modal. Phone / `hover:none`: overlay off, + visible, tap opens the story.
 
 ## Section ids (library)
 
