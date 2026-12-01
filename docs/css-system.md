@@ -241,8 +241,8 @@ Hearthwrite uses one **page content width** shared by every hub (Home optic) in 
 | Token | Default | Use |
 |-------|---------|-----|
 | `--hw-layout-cap` | `1440px` | Outer hero/shell cap (same as Home H3 `--h3-hero-cap`) |
-| `--hw-layout-edge` | `72px` (40 ≤1180, 16 ≤767) | Horizontal gutter outside the content column |
-| `--hw-layout-content` | `calc(min(100vw, cap) − 2×edge)` | **Canonical page content width** — **1296px** at ≥1440 |
+| `--hw-layout-edge` | `48px` (40 ≤1180, 16 ≤767) | Horizontal gutter outside the content column |
+| `--hw-layout-content` | `calc(min(100vw, cap) − 2×edge)` | **Canonical page content width** — **1344px** at ≥1440 |
 | `--hw-content-width` / `--hw-page-pad` | aliases of layout content / edge | Legacy names kept for PHP shells |
 | `--hw-stage-wide` / `--content` / `--cozy` / `--rail` | `var(--hw-layout-content)` | Stage densities all resolve to the Home plank |
 | `--hw-stage-max` | `1920px` | Rare full-bleed plateau (e.g. Communities commons ad-aware cap math) |
@@ -256,7 +256,7 @@ Hearthwrite uses one **page content width** shared by every hub (Home optic) in 
 | `--hw-card-aspect` | `2 / 3` | Cover aspect ratio |
 | `--hw-measure` / `--hw-measure-wide` | `42ch` / `56ch` | Cap text-heavy columns on ultrawide |
 
-**Behavior:** H3 shelves (`.W`, Explore `.hw-e7-w`) and Stage hubs share `--hw-layout-content`. Past the 1440 cap the **column stops at 1296** and side gutters absorb ultrawide space—same directed composition as Home, not stretched cards. Do **not** remount per-page `*-stage: 2360px` overrides. Carousel shelves: sticky visible plank + overlay `.snav` so plank/rail L/R match the content column; under-plank shadow feathers ~56px at each end; `--sg` is fit-distributed so covers are never mid-cropped at the track edge; `--pin` stays at `30px` so it does not force gaps wider than the shared kit `--sg`. Explore `--grid-gap` likewise spans a full row edge-to-edge.
+**Behavior:** H3 shelves (`.W`, Explore `.hw-e7-w`) and Stage hubs share `--hw-layout-content`. Past the 1440 cap the **column stops at 1344** and side gutters absorb ultrawide space—same directed composition as Home, not stretched cards. Do **not** remount per-page `*-stage: 2360px` overrides. Carousel shelves: sticky visible plank + overlay `.snav` so plank/rail L/R match the content column; Story shelf keeps horizontal inset on `.ssrow` (not the `.ssclip` scrollport) so the plank does not sit 26px inside a pad gutter; `.shelf` clips with `overflow` + `clip-path: inset(0)` so 3D spine transforms cannot paint past the plank. Under-plank shadow feathers ~56px at each end; `--sg` is fit-distributed so covers are never mid-cropped at the track edge; `--pin` stays at `30px` so it does not force gaps wider than the shared kit `--sg`. Explore `--grid-gap` likewise spans a full row edge-to-edge.
 
 **Discovery grids:** Prefer `repeat(auto-fill, minmax(min(100%, var(--hw-card-min)), 1fr))` so column count grows with viewport while cards keep an intentional minimum width. Do **not** hard-code `repeat(6)` / `repeat(4)` ladders for story discovery. Horizontal rails (`Rail`) keep `--hw-card-rail-min` + scroll-snap.
 

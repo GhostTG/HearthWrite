@@ -282,8 +282,15 @@ export function ShelfRail({
     };
 
     const syncButtons = () => {
-      // Visible plank width = rail viewport (sticky plank ends match content edges).
-      rail.style.setProperty("--h3-rail-visible", `${Math.max(0, Math.round(rail.clientWidth))}px`);
+      // Visible plank width = scrollport content box (exclude pad so sticky plank
+      // lines up with .W / face-out rails when a rail still has horizontal pad).
+      const rsPad = getComputedStyle(rail);
+      const padX =
+        (parseFloat(rsPad.paddingLeft) || 0) + (parseFloat(rsPad.paddingRight) || 0);
+      rail.style.setProperty(
+        "--h3-rail-visible",
+        `${Math.max(0, Math.round(rail.clientWidth - padX))}px`,
+      );
 
       // Whole covers only: distribute leftover width into --sg so page 0 ends on a cover edge.
       const host = rail.querySelector<HTMLElement>(":scope .books, :scope .ggrow, :scope .ssrow, :scope .arow");
@@ -390,6 +397,8 @@ export function ShelfRail({
       startScroll = rail.scrollLeft;
       lastT = performance.now();
       vel = 0;
+      // Clear any selection before the 6px drag threshold (CSS user-select alone can lag a frame).
+      window.getSelection()?.removeAllRanges();
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
       window.addEventListener("pointercancel", onUp);
