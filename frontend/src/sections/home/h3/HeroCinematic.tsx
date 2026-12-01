@@ -116,11 +116,35 @@ function StreakRow({ ritual }: { ritual?: ReadingRitualDTO }) {
   );
 }
 
+/** ≤1440 mockup locks — do not change. Above 1440, measure the rail instead. */
+function legacySpineCap(viewportW: number): number | null {
+  if (viewportW < 1181) return 9;
+  if (viewportW < 1440) return 6;
+  if (viewportW <= 1440) return 7;
+  return null;
+}
+
+const HERO_SPINE_MAX = 10;
+const HERO_SPINE_GAP = 4; // pack estimate; row uses space-between once capped
+
+/** How many spines fit in the measured rail (pager already excluded by .row7 width). */
+function fitSpineCapFromRail(railInner: number, ids: number[]): number {
+  const limit = Math.min(HERO_SPINE_MAX, Math.max(ids.length, 1));
+  let used = 0;
+  let count = 0;
+  for (let i = 0; i < limit; i++) {
+    const { w } = spineSize(ids[i] ?? i + 1);
+    const next = count === 0 ? w : used + HERO_SPINE_GAP + w;
+    if (next > railInner + 0.5) break;
+    used = next;
+    count += 1;
+  }
+  return Math.max(1, count);
+}
+
 function initialSpineCap(): number {
   if (typeof window === "undefined") return 9;
-  const w = window.innerWidth;
-  if (w > 1180 && w < 1440) return 7;
-  return 9;
+  return legacySpineCap(window.innerWidth) ?? 7;
 }
 
 export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUrl = "" }: Props) {
@@ -143,16 +167,47 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
     [],
   );
 
+  // ≤1440: locked mockup caps. >1440: pack as many of the up-to-10 hero stories as fit in .row7.
   useEffect(() => {
-    const fit = () => {
-      const w = window.innerWidth;
-      // Leave room for the bottom-right pager (~120px) beside the spine row.
-      setSpineCap(w > 1180 && w < 1440 ? 6 : w >= 1440 ? 7 : 9);
+    const root = rootRef.current;
+    if (!root) return;
+
+    const apply = () => {
+      const vw = window.innerWidth;
+      const locked = legacySpineCap(vw);
+      let next: number;
+      if (locked != null) {
+        next = locked;
+      } else {
+        const row = root.querySelector<HTMLElement>(".row7");
+        const rail = root.querySelector<HTMLElement>(".s5");
+        const inner =
+          row?.clientWidth ||
+          Math.max(
+            0,
+            (rail?.clientWidth || 0) - 120, // pager (~110) + gap — matches .row7 CSS
+          );
+        const ids = stories.map((s) => s.id);
+        next = inner > 0 ? fitSpineCapFromRail(inner, ids) : 7;
+      }
+      setSpineCap((prev) => (prev === next ? prev : next));
+      setIndex((i) => {
+        const nCap = Math.min(stories.length, next);
+        return nCap ? ((i % nCap) + nCap) % nCap : 0;
+      });
     };
-    fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, []);
+
+    apply();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : null;
+    ro?.observe(root);
+    const s5 = root.querySelector(".s5");
+    if (s5) ro?.observe(s5);
+    window.addEventListener("resize", apply);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", apply);
+    };
+  }, [stories]);
 
   // Rotation, spines and counter all run over the same capped spine set (Tre: "1 / 9" spines, not whole-set
   // "1 / 10"), so the index can never pass the total shown (bug 2026-11-30: pager read 10 / 7).

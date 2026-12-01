@@ -451,7 +451,7 @@ html.hw-e7-explore .hw-e7-vm {
 
   display: grid;
   grid-template-columns: repeat(var(--cols, 8), var(--grid-cov, 147px));
-  /* Desktop (≥1181): 8 cols + 24px gap; covers sized so a full row spans the plank. */
+  /* Desktop (≥1181): cols from exploreFitRow (8 at ≤1344 content; more on ultrawide). */
   gap: var(--grid-gap, 24px);
   padding: 0;
   justify-content: start;

@@ -24,6 +24,7 @@
 .hw-h3 .hero.cin {
   position: relative;
   height: 500px;
+  width: 100%;
   max-width: var(--h3-hero-cap);
   margin: 0 auto;
   overflow: hidden;
@@ -401,6 +402,25 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
 .hw-h3 .hero.cin.reduce .s7.on,
 .hw-h3 .hero.cin.reduce .s7:hover {
   transition: none;
+}
+
+/* Fluid desktop (>1440): grow cover / text / spine rail — no dead mid gap.
+ * ≤1440 keeps the locked absolute mockup geometry above. */
+@media (min-width: 1441px) {
+  .hw-h3 .hero.cin .fcv {
+    width: clamp(280px, 12vw, 340px);
+  }
+  .hw-h3 .hero.cin .fcol {
+    left: calc(var(--h3-edge) + clamp(280px, 12vw, 340px) + 24px);
+    width: clamp(584px, 30vw, 720px);
+  }
+  .hw-h3 .hero.cin .s5 {
+    left: calc(
+      var(--h3-edge) + clamp(280px, 12vw, 340px) + 24px + clamp(584px, 30vw, 720px) + 28px
+    );
+    right: var(--h3-edge);
+    width: auto;
+  }
 }
 
 /* ---------- Responsive ---------- */
