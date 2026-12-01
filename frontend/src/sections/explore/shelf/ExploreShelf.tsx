@@ -6,6 +6,7 @@ import {
   isExploreCatalogSort,
 } from "../../../islands/explore/fetchExplore";
 import { Plank } from "../../../shared/h3/icons";
+import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
 import { Book, Cap, H3ShelfProvider } from "../../../shared/h3/shelf";
 import type { CardDTO } from "../../../types/card";
 
@@ -339,9 +340,18 @@ export function ExploreShelf(props: ExploreShelfProps) {
     () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
     [boot],
   );
+  const wtrIds = useMemo(
+    () => realItems.filter((item) => Number(item.is_want_to_read) > 0).map((item) => item.id),
+    [realItems],
+  );
 
   return (
     <H3ShelfProvider value={{ boot: shelfBoot }}>
+    <HubWantToReadProvider
+      loggedIn={Boolean(boot.loggedIn)}
+      boot={shelfBoot}
+      initialIds={wtrIds}
+    >
     <div className={`hw-h3 hw-e7-page${phone ? " is-phone" : ""}`}>
 <div className="hw-e7-w">
         <div className="hw-e7-head">
@@ -601,7 +611,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
                     const rank = !catalogOn && item.rank > 0 ? item.rank : undefined;
                     return (
                       <div key={item.id} role="listitem">
-                        <Book card={bookCardFromItem(item)} w={coverW} rank={rank} wtrPin={false} />
+                        <Book card={bookCardFromItem(item)} w={coverW} rank={rank} />
                       </div>
                     );
                   })}
@@ -673,6 +683,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
         ) : null}
       </div>
     </div>
+    </HubWantToReadProvider>
     </H3ShelfProvider>
   );
 }

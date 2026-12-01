@@ -27,6 +27,7 @@ import { SiteFooterH3 } from "../../../shared/h3/footer";
 import { Plank } from "../../../shared/h3/icons";
 import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";
 import { ShelfSpine } from "../../../shared/h3/spine";
+import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
 import { Book, Cap, Caps, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
 import "../../../tokens/h3-home.css";
 import "./home-h3.css";
@@ -487,6 +488,13 @@ export function HomeH3({ payload }: Props) {
     () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
     [boot],
   );
+  const wtrIds = useMemo(() => {
+    const meta = h3?.hero_meta || {};
+    return Object.entries(meta)
+      .filter(([, m]) => m?.status === "want_to_read")
+      .map(([id]) => Number(id))
+      .filter((id) => id > 0);
+  }, [h3?.hero_meta]);
 
   if (!h3 || !ctx) {
     return <div className="hw-h3" />;
@@ -495,6 +503,12 @@ export function HomeH3({ payload }: Props) {
   return (
     <H3Ctx.Provider value={ctx}>
       <H3ShelfProvider value={{ boot: shelfBoot }}>
+        <HubWantToReadProvider
+          loggedIn={Boolean(h3.logged_in)}
+          loginUrl={h3.login_url || "/wp-login.php"}
+          boot={shelfBoot}
+          initialIds={wtrIds}
+        >
         <div className="hw-h3" data-hw-homepage="react-h3">
           <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
           <div className="page">
@@ -522,6 +536,7 @@ export function HomeH3({ payload }: Props) {
             <Footer />
           </div>
         </div>
+        </HubWantToReadProvider>
       </H3ShelfProvider>
     </H3Ctx.Provider>
   );

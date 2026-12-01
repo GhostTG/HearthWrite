@@ -149,6 +149,8 @@ export function Book({
   const title = decode(card.title);
   const blurb = overlay ? overlayBlurb(card.excerpt) : "";
   const showWtr = Boolean(wtrPin);
+  /* Scrim/blurb only on large covers (≥~200px); smaller covers lift + WTR only. */
+  const showScrim = Boolean(overlay && blurb && w >= 200);
   const inner = (
     <>
       <a className="cvl" href={card.url || "#"} aria-label={title}>
@@ -156,7 +158,7 @@ export function Book({
       </a>
       {rank && rank > 0 ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
       {showWtr ? <WantToReadPin card={card} /> : null}
-      {overlay && blurb ? (
+      {showScrim ? (
         <div className="ov" aria-hidden="true">
           <div className="ovi">
             <p>{blurb}</p>
