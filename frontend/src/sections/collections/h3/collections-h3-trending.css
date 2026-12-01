@@ -80,11 +80,15 @@
   aspect-ratio: 2 / 3;
 }
 
-/* Ultrawide: scale the lead cover a bit, but cap ~360 so the rank list stays dense. */
+/* Ultrawide lead cover: scale a bit, cap ~360. */
 @media (min-width: 1441px) {
   .hw-h3 .hw-coll-trending__cov {
     width: clamp(280px, 37%, 360px);
   }
+}
+
+/* 1441–1920: dense list (pixel-lock vs 1440 rhythm). No row stretch. */
+@media (min-width: 1441px) and (max-width: 1920px) {
   .hw-h3 .hw-coll-trending__list {
     justify-content: flex-start;
     height: auto;
@@ -101,14 +105,12 @@
   aspect-ratio: 2 / 3;
 }
 
-.hw-h3 .hw-coll-trending__cov .cov {
+/* Rest: ring only (Hover A). Cast + ember shadow appear on hover via shared .bk:hover .cov. */
+.hw-h3 .hw-coll-trending__cov .bk .cov {
   width: 100%;
   height: auto;
   aspect-ratio: 2 / 3;
-  box-shadow:
-    inset 4px 0 0 color-mix(in srgb, var(--h3-text) 0%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--h3-text) 12%, transparent),
-    16px 18px 34px -12px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--h3-text) 12%, transparent);
 }
 
 .hw-h3 .hw-coll-trending__cov .cov img {
@@ -271,6 +273,80 @@
 
 .hw-h3 .hw-coll-trending.block {
   margin-bottom: 0;
+}
+
+/*
+ * Above 1920: scale ranks 2–5 with the fluid content width.
+ * Must follow the base 56px/19px rules so these win on cascade.
+ * Thumbs stay whole-cover (2/3); type + Follow grow; four rows fill lead height.
+ */
+@media (min-width: 1921px) {
+  .hw-h3 .hw-coll-trending {
+    --coll-tr-thumb: clamp(64px, calc(56px + (100vw - 1920px) * 0.05), 88px);
+    --coll-tr-title: clamp(20px, calc(19px + (100vw - 1920px) * 0.01), 26px);
+    --coll-tr-meta: clamp(13px, calc(13px + (100vw - 1920px) * 0.006), 17px);
+    --coll-tr-stats: clamp(13px, calc(13px + (100vw - 1920px) * 0.005), 16px);
+    --coll-tr-stats-icon: clamp(16px, calc(16px + (100vw - 1920px) * 0.005), 20px);
+    --coll-tr-fol-h: clamp(34px, calc(30px + (100vw - 1920px) * 0.02), 44px);
+    --coll-tr-fol-pad: clamp(14px, calc(12px + (100vw - 1920px) * 0.008), 18px);
+    --coll-tr-fol-fs: clamp(12px, calc(11.5px + (100vw - 1920px) * 0.004), 14px);
+    --coll-tr-gap: clamp(16px, calc(16px + (100vw - 1920px) * 0.01), 22px);
+  }
+
+  .hw-h3 .hw-coll-trending__list {
+    justify-content: space-between;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  .hw-h3 .hw-coll-trending__row {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-columns: var(--coll-tr-thumb) minmax(0, 1fr) auto;
+    column-gap: var(--coll-tr-gap);
+    padding: 0;
+  }
+
+  .hw-h3 .hw-coll-trending__row .bk,
+  .hw-h3 .hw-coll-trending__row .cov {
+    width: var(--coll-tr-thumb);
+    height: auto;
+    aspect-ratio: 2 / 3;
+    flex: none;
+  }
+
+  .hw-h3 .hw-coll-trending__row .cov img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .hw-h3 .hw-coll-trending__rt .t {
+    font: 600 var(--coll-tr-title) / 1.15 var(--h3-disp);
+  }
+
+  .hw-h3 .hw-coll-trending__rt .a {
+    font: italic 400 var(--coll-tr-meta) / 1.3 var(--h3-acc);
+  }
+
+  .hw-h3 .hw-coll-trending__rt .cap-stats,
+  .hw-h3 .hw-coll-trending__rt .cap-stats .cap-stat__val {
+    font-size: var(--coll-tr-stats);
+  }
+
+  .hw-h3 .hw-coll-trending__rt .cap-stats .cap-stat__icon,
+  .hw-h3 .hw-coll-trending__rt .cap-stats .hw-pack-icon {
+    width: var(--coll-tr-stats-icon);
+    height: var(--coll-tr-stats-icon);
+  }
+
+  .hw-h3 .hw-coll-trending__row button.fol,
+  .hw-h3 .hw-coll-trending__row .fol {
+    height: var(--coll-tr-fol-h);
+    padding: 0 var(--coll-tr-fol-pad);
+    font-size: var(--coll-tr-fol-fs);
+  }
 }
 
 /* Tablet: stack lead then list */

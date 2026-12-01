@@ -5,7 +5,8 @@ const SITE = process.env.HW_SHOT_SITE || "http://localhost/WordPressWebsite";
 const COLLECTIONS = `${SITE}/collections/`;
 
 /**
- * Trending #1 and Genre spotlight feature covers must not reveal hover overlays.
+ * Trending #1 and Genre spotlight feature covers must not mount hover detail reveals.
+ * Trending #1 keeps Hover A lift + ember shadow (details already sit beside the cover).
  * Side-rail / list cards keep overlays.
  */
 test.describe("Collections hero covers have no hover reveal", () => {
@@ -39,10 +40,13 @@ test.describe("Collections hero covers have no hover reveal", () => {
       return {
         hasOv: !!ov,
         transform: cs.transform,
+        shadow: cs.boxShadow,
       };
     });
     expect(leadAfter?.hasOv).toBe(false);
-    expect(leadAfter?.transform === "none" || leadAfter?.transform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
+    // Hover A: lift + ember cast (not a frozen identity transform).
+    expect(leadAfter?.transform === "none" || leadAfter?.transform === "matrix(1, 0, 0, 1, 0, 0)").toBe(false);
+    expect(String(leadAfter?.shadow || "")).toMatch(/rgba?\(/i);
 
     await page.hover(".gfeat .bk");
     await page.waitForTimeout(120);
