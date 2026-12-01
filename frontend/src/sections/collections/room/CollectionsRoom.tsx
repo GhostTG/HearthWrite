@@ -13,11 +13,12 @@ import type {
   GenreSpotlightGenreDTO,
   RankedCardDTO,
 } from "../../../types/collections";
+import { openStoryPreview, StoryModalProvider, useStoryModal } from "../../../shared/story-modal";
 import { GENRE_EXPLORER_COPY } from "../../home/genreExplorerCopy";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { RoomTitleCover } from "../../home/RoomTitleCover";
 import { isRealCover } from "../../home/roomFormat";
-import { countLabel, decodeTitle, overlayBlurb, formatCompact } from "../../home/roomFormat";
+import { countLabel, decodeTitle, formatCompact } from "../../home/roomFormat";
 import "../../home/room-lower.css";
 import "../../explore/room/explore-room.css";
 import "./collections-room.css";
@@ -67,9 +68,19 @@ function rowN(n: number): CSSProperties {
 }
 
 function Cover({ card }: { card: CardDTO }) {
+  const modal = useStoryModal();
   const title = decodeTitle(card.title);
   return (
-    <a className="hw-exr__cover" href={card.url} tabIndex={-1} aria-hidden="true">
+    <a
+      className="hw-exr__cover"
+      href={card.url}
+      tabIndex={-1}
+      aria-hidden="true"
+      onClick={(e) => {
+        e.preventDefault();
+        if (!openStoryPreview(modal, card, e.currentTarget) && card.url) window.location.href = card.url;
+      }}
+    >
       {isRealCover(card.cover) ? (
         <img src={card.cover} alt="" loading="lazy" width={400} height={600} />
       ) : (
@@ -145,8 +156,6 @@ function SaveButton({
 function StoryCell({
   card,
   rank,
-  shelfLabel,
-  bookmark,
 }: {
   card: CardDTO;
   rank: number;
@@ -155,11 +164,6 @@ function StoryCell({
   bookmark?: Bookmark;
 }) {
   const title = decodeTitle(card.title);
-  const rating = card.rating || 0;
-  const tags = (card.tags && card.tags.length ? card.tags : card.genres || []).slice(0, 3);
-  const blurb = overlayBlurb(card.excerpt);
-  const statusLine = (card.genre || tags[0] || shelfLabel || "").trim();
-
   return (
     <div className="hw-exr__item" role="listitem">
       <div className="hw-exr__book">
@@ -171,24 +175,6 @@ function StoryCell({
               <i>{rank}</i>
             </span>
           ) : null}
-          <div className="hw-exr__overlay">
-            {statusLine ? <p className="hw-exr__ost">{statusLine}</p> : <span className="hw-exr__ost" />}
-            {rating > 0 || (card.readers || 0) > 0 ? (
-              <p className="hw-exr__ometa">
-                {rating > 0 ? (
-                  <>
-                    <em>★</em> <b>{rating.toFixed(1)}</b>
-                  </>
-                ) : null}
-                {rating > 0 && (card.readers || 0) > 0 ? " · " : null}
-                {(card.readers || 0) > 0 ? countLabel(card.readers || 0, "read") : null}
-              </p>
-            ) : null}
-            {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
-            <div className="hw-exr__acts">
-              <SaveButton card={card} bookmark={bookmark} />
-            </div>
-          </div>
         </div>
       </div>
       <h3 className="hw-exr__nm">
@@ -317,6 +303,7 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
   const wtrMore = wtr.length - wtrShown.length;
   const bestTitle = best ? decodeTitle(best.title) : "";
   return (
+    <StoryModalProvider>
     <div className="hw-exr hw-colr" data-hw-collections="room">
       <header className="hw-colr__hero">
         <div className="hw-colr__greet">
@@ -552,6 +539,7 @@ export function CollectionsRoom(props: CollectionsRoomProps) {
         </div>
       ) : null}
     </div>
+    </StoryModalProvider>
   );
 }
 

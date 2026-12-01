@@ -5,6 +5,7 @@ import { storiesPreviewUrl } from "../../lib/cardToExploreItem";
 import { hwBootUrl } from "../../lib/siteHref";
 import { storyStatusKey } from "../../lib/storyStatus";
 import { usePhone } from "../../phone";
+import { openStoryPreview, StoryModalProvider, useStoryModal } from "../../shared/story-modal";
 import type { CardDTO } from "../../types/card";
 import type { ExplorePreview } from "../../types/explore";
 import "../explore/room/explore-room.css";
@@ -47,6 +48,15 @@ function GemCover({ story, width, height }: { story: CardDTO; width: number; hei
 }
 
 export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
+  return (
+    <StoryModalProvider>
+      <RoomHiddenGemsBody stories={stories} />
+    </StoryModalProvider>
+  );
+}
+
+function RoomHiddenGemsBody({ stories }: RoomHiddenGemsProps) {
+  const modal = useStoryModal();
   const titleId = useId();
   const phone = usePhone();
   const wall = useRoomWall();
@@ -112,6 +122,10 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
   const statusKey = storyStatusKey(detail?.status_slug || statusLabel);
   const readHref = active?.chapter_url || active?.url || exploreUrl;
 
+  const openCardFrom = (card: CardDTO, el: HTMLElement) => {
+    if (!openStoryPreview(modal, card, el) && card.url) window.location.href = card.url;
+  };
+
   if (!picks.length) {
     return (
       <section className="hw-room-gems hw-room-gems--spotlight" data-hw-section="home.gems" aria-labelledby={titleId}>
@@ -149,7 +163,25 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
 
       <div className="hw-room-gems__s3">
         <div className="hw-room-gems__main" data-qa="featured">
-          <div className="hw-room-gems__feat-cover">
+          <div
+            className="hw-room-gems__feat-cover"
+            onClickCapture={(e) => {
+              if (!active) return;
+              const link = (e.target as HTMLElement).closest(".hw-story-book__cover");
+              if (link instanceof HTMLElement) {
+                e.preventDefault();
+                e.stopPropagation();
+                openCardFrom(active, link);
+                return;
+              }
+              const empty = (e.target as HTMLElement).closest(".hw-room-gems__face--empty");
+              if (empty instanceof HTMLElement) {
+                e.preventDefault();
+                e.stopPropagation();
+                openCardFrom(active, empty);
+              }
+            }}
+          >
             {active && isRealCover(active.cover) ? (
               <StoryBook
                 className="hw-room-face hw-room-gems__face"
@@ -163,19 +195,6 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
                 <RoomTitleCover title={active?.title || ""} author={active?.author || ""} genre={active?.genre || ""} />
               </div>
             )}
-            {active ? (
-              <div className="hw-exr__overlay hw-room-gems__overlay">
-                {active.genre ? <p className="hw-exr__ost">{active.genre}</p> : <span className="hw-exr__ost" />}
-                <div className="hw-exr__acts">
-                  <RoomFollowButton
-                    storyId={active.id}
-                    title={active.title}
-                    className="hw-exr__follow"
-                    variant="icon"
-                  />
-                </div>
-              </div>
-            ) : null}
           </div>
 
           <div className="hw-room-gems__scopy">
@@ -238,19 +257,14 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
                   className={`hw-room-gems__sg${on ? " is-on" : ""}`}
                   onClick={() => setActiveIndex(index)}
                 >
-                  <span className="hw-room-gems__sg-book">
+                  <span
+                    className="hw-room-gems__sg-book"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openCardFrom(story, e.currentTarget);
+                    }}
+                  >
                     <GemCover story={story} width={64} height={96} />
-                    <span className="hw-exr__overlay hw-room-gems__sg-overlay">
-                      {story.genre ? <p className="hw-exr__ost">{story.genre}</p> : <span className="hw-exr__ost" />}
-                      <span className="hw-exr__acts">
-                        <RoomFollowButton
-                          storyId={story.id}
-                          title={story.title}
-                          className="hw-exr__follow"
-                          variant="icon"
-                        />
-                      </span>
-                    </span>
                   </span>
                   <span className="hw-room-gems__sg-cap">{shortCap(story.title)}</span>
                 </button>

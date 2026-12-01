@@ -7,6 +7,7 @@ import {
 } from "../../../islands/explore/fetchExplore";
 import { Plank } from "../../../shared/h3/icons";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
+import { StoryModalProvider } from "../../../shared/story-modal";
 import { Book, Cap, H3ShelfProvider } from "../../../shared/h3/shelf";
 import type { CardDTO } from "../../../types/card";
 
@@ -336,6 +337,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
       boot={shelfBoot}
       initialIds={wtrIds}
     >
+    <StoryModalProvider>
     <div className={`hw-h3 hw-e7-page${phone ? " is-phone" : ""}`}>
 <div className="hw-e7-w">
         <div className="hw-e7-head">
@@ -660,6 +662,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
         ) : null}
       </div>
     </div>
+    </StoryModalProvider>
     </HubWantToReadProvider>
     </H3ShelfProvider>
   );

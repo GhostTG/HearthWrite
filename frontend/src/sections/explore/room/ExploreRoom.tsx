@@ -8,6 +8,7 @@ import {
   type ExploreQueryState,
   type ExploreStoriesPayload,
 } from "../../../types/explore";
+import { StoryModalProvider } from "../../../shared/story-modal";
 import { ExploreStoryCard } from "./ExploreStoryCard";
 import { ExploreRoomFilters } from "./ExploreRoomFilters";
 import { activeChips } from "./exploreRoomLabels";
@@ -171,6 +172,7 @@ export function ExploreRoom(props: ExploreRoomProps) {
     : "List order";
 
   return (
+    <StoryModalProvider>
     <div className="hw-exr" data-hw-explore="room">
       <div className="hw-exr__bay">
         <header className="hw-exr__hero">
@@ -482,5 +484,6 @@ export function ExploreRoom(props: ExploreRoomProps) {
         onReset={onReset}
       />
     </div>
+    </StoryModalProvider>
   );
 }
