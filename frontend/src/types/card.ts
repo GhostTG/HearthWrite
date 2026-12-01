@@ -25,6 +25,8 @@ export type CardDTO = {
   /** Presentation-only filler; never a ranked catalog row. */
   is_dummy?: boolean;
   chapters?: number;
+  /** Prompt / arena vote count when CapStats shows a votes slot (not a rating). */
+  votes?: number;
   words?: number;
   cloth?: [string, string];
   stat?: number;

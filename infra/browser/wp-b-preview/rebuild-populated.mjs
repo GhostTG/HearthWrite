@@ -34,7 +34,7 @@ function capStats(votes, words) {
   const w = parseInt(String(words).replace(/,/g, ""), 10) || 0;
   if (v > 0) {
     bits.push(
-      `<span class="cap-stat" title="Votes"><img class="hw-pack-icon cap-stat__icon" src="/theme/assets/hw-icons/stat-rating.svg" alt="" width="16" height="16" decoding="async" aria-hidden="true" /><span class="cap-stat__val" data-hw-arena-vote-count>${v}</span></span>`
+      `<span class="cap-stat" title="Votes"><img class="hw-pack-icon cap-stat__icon" src="/theme/assets/hw-icons/stat-votes.svg" alt="" width="16" height="16" decoding="async" aria-hidden="true" /><span class="cap-stat__val" data-hw-arena-vote-count>${v}</span></span>`
     );
   }
   if (w > 0) {

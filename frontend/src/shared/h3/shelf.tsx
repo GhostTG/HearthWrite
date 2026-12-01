@@ -94,10 +94,13 @@ function formatCompact(n: number): string {
 
 /**
  * Caption stats under covers — same row on every shelf:
+ * Votes (only when real votes > 0; vote glyph, never rating),
  * Rating (only when real data > 0), then always Views + Chapters (incl. 0).
  */
 export function CapStats({ card }: { card: CardDTO }) {
   const bits: { name: HwPackIconName; label: string; value: string }[] = [];
+  const votes = Math.max(0, Math.round(Number(card.votes) || 0));
+  if (votes > 0) bits.push({ name: "stat-votes", label: "Votes", value: formatCompact(votes) });
   const rating = Number(card.rating) || 0;
   if (rating > 0) bits.push({ name: "stat-rating", label: "Rating", value: rating.toFixed(1) });
   const views = Math.max(0, Math.round(Number(card.views) || 0));

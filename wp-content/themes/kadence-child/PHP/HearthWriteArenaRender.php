@@ -116,8 +116,8 @@ function hw_arena_render_view_body($view, $args = []) {
 
 /**
  * Shared H3 CapStats markup (icon 16px + value 13px) for prompt responses.
- * Votes → pack `stat-rating` (score glyph); words → `stat-chapters` (chapters/words glyph).
- * Omits any stat that is zero. No parallel CapStats skin.
+ * Votes → pack `stat-votes` (Vote-pill up-arrow); words → `stat-chapters`.
+ * Never uses `stat-rating` (would invent a rating). Omits zeros. No parallel CapStats skin.
  *
  * @param int $votes
  * @param int $words
@@ -129,7 +129,7 @@ function hw_arena_render_cap_stats($votes, $words): string {
     $bits = [];
     if ($votes > 0) {
         $bits[] = [
-            'name' => 'stat-rating',
+            'name' => 'stat-votes',
             'label' => __('Votes', 'default'),
             'value' => (string) $votes,
             'vote' => true,
