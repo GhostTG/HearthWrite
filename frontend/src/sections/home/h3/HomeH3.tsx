@@ -1,6 +1,6 @@
 /**
  * H3 homepage — cinematic layout.
- * Order: S hero · New this week (+ Sponsored) · Trending · Weekly prompt band + Latest updates ·
+ * Order: S hero · New this week (+ Sponsored) · Trending · Weekly prompt + Latest updates split row ·
  * Story shelf · footer. Top genres / Quick reads / Author Collections removed from Home.
  * Follow never Like; overlays stay inside the cover.
  */
@@ -28,7 +28,7 @@ import { Plank } from "../../../shared/h3/icons";
 import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";
 import { ShelfSpine } from "../../../shared/h3/spine";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
-import { Book, Cap, Caps, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
+import { Book, Cap, Caps, CapStats, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
 import "../../../tokens/h3-home.css";
 import "./home-h3.css";
 import "./home-cinematic.css";
@@ -213,25 +213,17 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
   );
 }
 
+/** Compact Weekly Prompt card — title, body, CTA. Solid prompt panel; no hourglass/meta chips. */
 function PromptBand({ prompt }: { prompt?: PromptDTO }) {
   if (!prompt || !(prompt.title || "").trim()) return null;
   const body = decode((prompt.excerpt || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
   const showBody = body !== "" && !/will appear here soon/i.test(body);
   const viewHref = promptViewLink(prompt);
   const writeHref = promptWriteLink(prompt);
-  const tag = decode(prompt.theme || "");
-  const remaining = decode(prompt.time_remaining || "");
   return (
     <div className="pband">
-      <div className="pb1">
-        <span className="ptag">Weekly prompt</span>
-        {remaining ? <span className="ptime">{remaining}</span> : null}
-        {tag ? <span className="ptime">{tag}</span> : null}
-      </div>
-      <div className="pb2">
-        <h3 className="ptitle">{decode(prompt.title)}</h3>
-        {showBody ? <p className="pexcerpt">{body}</p> : null}
-      </div>
+      <h3 className="ptitle">{decode(prompt.title)}</h3>
+      {showBody ? <p className="pexcerpt">{body}</p> : null}
       {writeHref || viewHref ? (
         <div className="pb3">
           {writeHref ? (
@@ -250,16 +242,17 @@ function PromptBand({ prompt }: { prompt?: PromptDTO }) {
   );
 }
 
+/** Dense Latest updates list — whole covers, one-line titles, CapStats, Follow never Like. */
 function LatestUpdates({ items }: { items: CardDTO[] }) {
   if (!items.length) return null;
-  const rows = items.length >= 8 ? items.slice(0, 8) : items.slice(0, Math.min(4, items.length));
+  const rows = items.slice(0, 8);
   return (
     <div className="ublk">
       <div className="sh">
         <h2 className="st">Latest updates</h2>
         <Lnk href={exploreUrl()} label="See all" />
       </div>
-      <div className="ugrid4">
+      <div className="ulist">
         {rows.map((s) => {
           const thumb = isRealCover(s.cover) ? s.cover : "";
           return (
@@ -271,13 +264,12 @@ function LatestUpdates({ items }: { items: CardDTO[] }) {
                 <a className="ut" href={s.url}>
                   {decode(s.title)}
                 </a>
-                {s.author ? <div className="ua">{decode(s.author)}</div> : null}
                 {s.last_chapter ? (
                   <a className="uc" href={s.chapter_url || s.url}>
                     {tidyCaps(decode(s.last_chapter))}
                   </a>
                 ) : null}
-                {s.updated_label ? <div className="uw">{decode(s.updated_label)}</div> : null}
+                <CapStats card={s} />
               </div>
               {s.author_id ? <FollowPill uid={s.author_id} name={s.author || ""} /> : null}
             </div>
@@ -288,12 +280,23 @@ function LatestUpdates({ items }: { items: CardDTO[] }) {
   );
 }
 
-function UpdatesSection({ prompt, items }: { prompt?: PromptDTO; items: CardDTO[] }) {
-  if (!prompt?.title?.trim() && !items.length) return null;
+/** Equal-height split: compact Weekly Prompt (left) + dense Latest updates (right). Stacks ≤1180. */
+function PromptUpdatesSplit({ prompt, items }: { prompt?: PromptDTO; items: CardDTO[] }) {
+  const hasPrompt = Boolean(prompt?.title?.trim());
+  const hasItems = items.length > 0;
+  if (!hasPrompt && !hasItems) return null;
   return (
-    <section className="sec cin-updates" aria-label="Weekly prompt and latest updates">
-      <PromptBand prompt={prompt} />
-      <LatestUpdates items={items} />
+    <section className="sec cin-split" aria-label="Weekly prompt and latest updates">
+      {hasPrompt ? (
+        <div className="cin-split__prompt">
+          <PromptBand prompt={prompt} />
+        </div>
+      ) : null}
+      {hasItems ? (
+        <div className="cin-split__updates">
+          <LatestUpdates items={items} />
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -530,7 +533,7 @@ export function HomeH3({ payload }: Props) {
                 items={trendingItems}
                 ranks={trendingRanked}
               />
-              <UpdatesSection prompt={payload.prompt} items={latestMerged} />
+              <PromptUpdatesSplit prompt={payload.prompt} items={latestMerged} />
               <StoryShelf />
             </div>
             <Footer />

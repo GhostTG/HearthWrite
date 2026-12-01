@@ -50,7 +50,8 @@ html.hw-e7-explore[data-hw-palette="ember"] {
   --h3-rank-top: var(--hw-rp-accent);
   --h3-rank-bg: #1a110d;
   --h3-rank-fg: #f6ede4;
-  --h3-prompt-band: var(--hw-rp-accent);
+  /* Solid prompt panel (~#c04016 design ref) via Write chrome token — no gradient. */
+  --h3-prompt-band: var(--hw-rp-chrome-write-bg);
   --h3-prompt-btn: #f6ede4;
   --h3-prompt-btn-ink: #2a1710;
   --h3-ad-bg: #2f3437;
@@ -80,7 +81,7 @@ html.hw-e7-explore[data-hw-palette="sepia"] {
   --h3-rank-top: var(--hw-rp-accent);
   --h3-rank-bg: #1a110d;
   --h3-rank-fg: #f6ede4;
-  --h3-prompt-band: var(--hw-rp-accent);
+  --h3-prompt-band: var(--hw-rp-chrome-write-bg);
   --h3-prompt-btn: #f6ede4;
   --h3-prompt-btn-ink: #2a1710;
   --h3-ad-bg: #e4e7ea;
