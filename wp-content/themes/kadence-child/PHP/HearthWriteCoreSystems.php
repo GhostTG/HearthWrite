@@ -42,6 +42,8 @@ foreach ([
     'HearthWriteReviewStore.php',
     'HearthWriteInteractionModel.php',
     'HearthWriteCoreFoundation.php',
+    // Reader-status AJAX extracted from CoreFoundation (Want to Read count patch).
+    'HearthWriteReaderStatusAjax.php',
     'HearthWriteDiscoveryConstants.php',
     'HearthWriteDiscoveryHelpers.php',
     'HearthWriteDiscoveryTaxonomy.php',

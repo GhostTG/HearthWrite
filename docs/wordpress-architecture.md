@@ -66,7 +66,7 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 
 | Domain | File | Examples |
 |--------|------|----------|
-| **Interactions & library** | `HearthWriteCoreFoundation.php` | `hw_toggle_interaction`, `hw_set_reader_status`, `hw_submit_review`, `hw_vote_review`, `hw_toggle_chapter_like`, custom lists |
+| **Interactions & library** | `HearthWriteCoreFoundation.php` (+ `HearthWriteReaderStatusAjax.php` for `hw_set_reader_status`) | `hw_toggle_interaction`, `hw_set_reader_status`, `hw_submit_review`, `hw_vote_review`, `hw_toggle_chapter_like`, custom lists |
 | **Story art** | `HearthWriteStoryArt.php` | `hw_story_art_submit`, `hw_story_art_review`, `hw_story_art_remove`, `hw_story_art_notify_pref` |
 | **Moderation** | `HearthWriteModeration.php`, `HearthWriteMediaScreening.php`, `HearthWriteModerationAdmin.php` | `hw_moderation_report`, `hw_moderation_resolve`, `hw_moderation_resolve_bulk` |
 | **Chapter read tracking** | `HearthWriteTracking1.php` | `hw_track_chapter_open`, `hw_track_scroll_milestone`, `hw_complete_chapter`, `hw_track_chapter_time` |

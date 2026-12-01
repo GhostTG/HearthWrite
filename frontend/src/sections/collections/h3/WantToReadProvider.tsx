@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
 import { postRegistryAction } from "../../../lib/registryAjax";
 import type { CardDTO } from "../../../types/card";
@@ -14,31 +7,15 @@ import {
   WantToReadKitProvider,
   type WantToReadKitValue,
 } from "../../../shared/h3/wantToReadKit";
+import {
+  WantToReadHostCtx,
+  type WantToReadShelfState,
+} from "./wantToReadShelfContext";
 
 type StatusBody = {
   success?: boolean;
   data?: { status?: string; want_to_read_count?: number };
 };
-
-export type WantToReadShelfState = {
-  loggedIn: boolean;
-  items: CardDTO[];
-  count: number;
-  viewAllUrl: string;
-  liveMsg: string;
-  remove: (card: CardDTO) => void;
-};
-
-type HostValue = {
-  kit: WantToReadKitValue;
-  shelf: WantToReadShelfState;
-};
-
-const HostCtx = createContext<HostValue | null>(null);
-
-export function useWantToReadShelfState(): WantToReadShelfState | null {
-  return useContext(HostCtx)?.shelf ?? null;
-}
 
 function seedIds(initial: CollectionsWantToRead | null | undefined): Set<number> {
   if (!initial) return new Set();
@@ -170,8 +147,8 @@ export function CollectionsWantToReadProvider({
   const host = useMemo(() => ({ kit, shelf }), [kit, shelf]);
 
   return (
-    <HostCtx.Provider value={host}>
+    <WantToReadHostCtx.Provider value={host}>
       <WantToReadKitProvider value={kit}>{children}</WantToReadKitProvider>
-    </HostCtx.Provider>
+    </WantToReadHostCtx.Provider>
   );
 }

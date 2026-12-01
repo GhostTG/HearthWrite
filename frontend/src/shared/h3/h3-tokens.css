@@ -32,6 +32,13 @@ html[data-hw-palette] {
   --h3-ui: var(--hw-rp-ui);
   --h3-disp: var(--hw-rp-display);
   --h3-acc: var(--hw-rp-serif);
+  /* Prompt-card fills (shared by Home .prompt, Explore panel, Collections WTR). */
+  --h3-prompt-fill: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--h3-wall) 82%, white 6%),
+    color-mix(in srgb, var(--h3-wall) 92%, black 8%)
+  );
+  --h3-prompt-paper: linear-gradient(180deg, #fffaf0, #f3ead8);
 }
 /* Hero plank width aliases the sitewide layout content token (Home optic). */
 html.hw-h3-home,

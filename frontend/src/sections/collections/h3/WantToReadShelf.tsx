@@ -4,7 +4,7 @@ import { Book, Caps, Lnk, Sh, SHELF_VARS, ShelfRail } from "../../../shared/h3/s
 import { Plank } from "../../../shared/h3/icons";
 import { decode } from "../../home/h3/h3data";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
-import { useWantToReadShelfState } from "./WantToReadProvider";
+import { useWantToReadShelfState } from "./wantToReadShelfContext";
 
 /** Same face-out size as Collections rails / Home (brief D2). */
 const COVER_W = 156;
