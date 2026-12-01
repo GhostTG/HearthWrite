@@ -83,12 +83,6 @@
     "src/sections/home/StorySpineShelf.tsx": {
       "react-hooks/set-state-in-effect": 2
     },
-    "src/sections/home/content-r14/ContentHome.tsx": {
-      "no-useless-assignment": 1
-    },
-    "src/sections/home/content-r14/genreSymbols.tsx": {
-      "react-refresh/only-export-components": 1
-    },
     "src/sections/home/roomFormat.ts": {
       "prefer-const": 1
     },
