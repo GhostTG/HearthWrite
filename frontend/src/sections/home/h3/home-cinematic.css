@@ -280,7 +280,7 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   outline-offset: 2px;
 }
 
-/* Up next */
+/* Spine rail (no Up next label) — pager sits bottom-right of the spine row, above the plank. */
 .hw-h3 .hero.cin .s5 {
   position: absolute;
   left: calc(var(--h3-edge) + 912px);
@@ -290,33 +290,31 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   z-index: 5;
 }
 .hw-h3 .hero.cin .u7 {
+  --hw-hero-pager-w: 110px;
   height: 100%;
-  display: flex;
-  flex-direction: column;
+  display: block;
+  position: relative;
+  min-width: 0;
 }
-.hw-h3 .hero.cin .shd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 32px;
-  margin-bottom: 12px;
-}
-.hw-h3 .hero.cin .shd .cst {
-  font: 600 24px/1.05 var(--h3-disp);
-  color: var(--h3-text);
-  margin: 0;
-  letter-spacing: 0.003em;
-}
-.hw-h3 .hero.cin .pg {
+/* Bottom-right of the spine shelf, just above the plank — clear of spines. */
+.hw-h3 .hero.cin .hero-pager {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0;
+  transform: none;
+  width: var(--hw-hero-pager-w);
+  justify-content: flex-end;
 }
+.hw-h3 .hero.cin .hero-pager .pn,
 .hw-h3 .hero.cin .pn {
   font: 700 11px/1 var(--h3-ui);
   letter-spacing: 0.08em;
   color: var(--h3-faint);
-  margin-right: 4px;
 }
 .hw-h3 .hero.cin .ib {
   width: 32px;
@@ -350,11 +348,16 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
   transform: scaleX(-1);
 }
 .hw-h3 .hero.cin .row7 {
-  flex: 1;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
+  min-width: 0;
   min-height: 0;
+  height: 100%;
+  box-sizing: border-box;
+  width: calc(100% - var(--hw-hero-pager-w, 110px) - 10px);
+  max-width: calc(100% - var(--hw-hero-pager-w, 110px) - 10px);
+  overflow: hidden;
 }
 .hw-h3 .hero.cin .s7 {
   display: block;
@@ -460,6 +463,10 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
     grid-row: 2;
     min-height: 320px;
   }
+  .hw-h3 .hero.cin .u7 {
+    width: 100%;
+    min-height: 320px;
+  }
   .hw-h3 .hero.cin .xfront {
     position: relative;
     top: auto;
@@ -472,6 +479,11 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     padding-bottom: 12px;
+    height: auto;
+    min-height: 280px;
+  }
+  .hw-h3 .hero.cin .hero-pager {
+    bottom: 12px;
   }
 }
 
@@ -535,8 +547,9 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
     width: auto;
     height: auto;
   }
-  .hw-h3 .hero.cin .pg .ib {
-    display: none;
+  .hw-h3 .hero.cin .u7 {
+    width: 100%;
+    min-height: 200px;
   }
   .hw-h3 .hero.cin .row7 {
     justify-content: flex-start;
@@ -544,6 +557,11 @@ html[data-hw-palette="sepia"] .hw-h3 .hero.cin .fcv .cov {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     padding-bottom: 14px;
+    height: auto;
+    min-height: 160px;
+  }
+  .hw-h3 .hero.cin .hero-pager {
+    bottom: 14px;
   }
   .hw-h3 .hero.cin .s7 .cs {
     width: 44px !important;
