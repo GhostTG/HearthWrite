@@ -34,7 +34,7 @@ const ROLLOUT_ROUTES = [
   { id: 'guidebook', rollout: 'R31', path: '/guidebook/', atmosphere: 'none', tier: 'T3' },
   { id: 'help', rollout: 'R31', path: '/help/', atmosphere: 'none', tier: 'T3' },
   { id: 'suggestions', rollout: 'R32', path: '/suggestions/', atmosphere: 'none', tier: 'T3' },
-  { id: 'migrate', rollout: 'R33', path: '/migrate-from-royal-road/', atmosphere: 'tint-only', tier: 'T3' },
+  { id: 'migrate', rollout: 'R33', path: '/guidebook/topic/importing-a-story/', atmosphere: 'tint-only', tier: 'T3' },
   { id: 'originality', rollout: 'R33', path: '/originality/', atmosphere: 'tint-only', tier: 'T3' },
   { id: 'privacy', rollout: 'R34', path: '/privacy/', atmosphere: 'none', tier: 'T3' },
   { id: 'terms', rollout: 'R34', path: '/terms/', atmosphere: 'none', tier: 'T3' },

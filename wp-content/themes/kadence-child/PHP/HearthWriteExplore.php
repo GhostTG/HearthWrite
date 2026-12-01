@@ -64,7 +64,7 @@ function hw_explore_sort_map() {
         'highest_rated' => ['orderby' => 'meta_value_num', 'meta_key' => 'rating_weighted', 'order' => 'DESC'],
         'most_followed' => ['orderby' => 'meta_value_num', 'meta_key' => 'follow_count', 'order' => 'DESC'],
         'recently_updated' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_last_updated_ts', 'order' => 'DESC'],
-        'new' => ['orderby' => 'date', 'order' => 'DESC'],
+        'new' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_new_noteworthy_score', 'order' => 'DESC'],
         'published' => ['orderby' => 'date', 'order' => 'DESC'],
         'oldest' => ['orderby' => 'date', 'order' => 'ASC'],
         'title' => ['orderby' => 'title', 'order' => 'ASC'],
@@ -378,10 +378,11 @@ function hw_explore_apply_sort_to_args(array &$args, $sort_by, $sort_dir, $lane 
         && !empty($sort_config['orderby'])
         && $sort_config['orderby'] === 'meta_value_num';
 
-    /* Score sorts (Trending, Readers, ...) must not drop stories that have no score yet.
-       Ordering a WP_Query by meta_key / an EXISTS clause turns into an INNER JOIN and
-       silently hides them, so these sorts go through hw_explore_meta_sort_clauses():
-       one indexed lookup per story, scored stories first, unscored ones at the end. */
+    if (($sort_by === 'new' || $lane === 'new') && function_exists('hw_explore_apply_new_noteworthy_age_gate')) {
+        hw_explore_apply_new_noteworthy_age_gate($args);
+    }
+    /* Score sorts must not drop unscored stories (meta EXISTS becomes INNER JOIN).
+       hw_explore_meta_sort_clauses() ranks scored first, unscored last. */
     $order = [];
     if ($primary_is_meta) {
         $order[] = ['meta', sanitize_key((string) $sort_config['meta_key']), $sort_dir];
@@ -1933,12 +1934,11 @@ function hw_explore_sort_labels() {
 }
 
 /**
- * Suggested ranking lanes under Explore search (absorb Collections â€œMore Ways to Discoverâ€).
- * Each `sort` key must exist in hw_explore_sort_map().
+ * Suggested ranking lanes under Explore search (`sort` must exist in hw_explore_sort_map()).
  *
  * @return list<array{sort:string,label:string}>
  */
-function hw_explore_suggested_lanes() {
+function hw_explore_suggested_lanes(): array {
     return [
         ['sort' => 'momentum', 'label' => __('Trending', 'default')],
         ['sort' => 'popularity', 'label' => __('Popular', 'default')],

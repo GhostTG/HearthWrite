@@ -615,7 +615,7 @@ Order inside a phase is the recommended build order. **Phase 1B** starts after 1
 
 #### R33 Launch / marketing pages
 - **Phase / order / effort:** 4 / 13 / S
-- **Route / files:** `PHP/HearthWriteLaunchPages.php` (migrate-from-royal-road, originality, how-rankings-work) [VERIFY routes], `HearthWriteFeaturePromo.css`
+- **Route / files:** `PHP/HearthWriteLaunchPages.php` (`originality` + 301s for retired migrate/rankings slugs → Guidebook) [VERIFY routes], `HearthWriteFeaturePromo.css`
 - **Depends on:** R31
 - **Mockup status:** PATTERN-DERIVED
 - **Atmosphere:** tint-only ✔

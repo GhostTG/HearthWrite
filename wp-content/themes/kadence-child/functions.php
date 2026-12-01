@@ -969,7 +969,7 @@ add_filter('body_class', static function ($classes) {
         'studio', 'explore', 'collections', 'library', 'notifications',
         'communities', 'profile', 'guidebook', 'rankings', 'contests', 'writing-arena', 'quest-board', 'job-board',
         'creators', 'premium', 'wallet', 'creator-onboarding', 'settings', 'suggestions',
-        'migrate-from-royal-road', 'originality', 'how-rankings-work',
+        'originality',
     ];
 
     if (is_singular('page')) {

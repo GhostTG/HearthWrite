@@ -507,7 +507,7 @@ Do this before editing PHP that has, or once had, a WPCode twin: story hero, sho
   3. `php -v`, then `php -m | grep -Ei "gd|imagick|intl"`.
   4. Check for a page cache or CDN: `curl -sI https://hearthwrite.com/` and look for `cache`, `cf-`, `x-cache` and `age`. This decides whether time stamps rendered on the server are safe.
   5. Check that `curl -sI https://hearthwrite.com/docs/design/room/README.md` returns 403 or 404. Do the same for `/infra/bin/hw-infra.php`.
-  6. Confirm the launch pages exist: `/creators/`, `/migrate-from-royal-road/`, `/originality/`, `/how-rankings-work/`.
+  6. Confirm `/originality/` exists; `/migrate-from-royal-road/` and `/how-rankings-work/` 301 to Guidebook topics.
   7. On XAMPP:
      - `git -C C:\xampp\htdocs\WordPressWebsite remote -v` and `git -C … status -sb`: confirm the site is a working copy of GhostTG/HearthWrite.
      - Record its `wp-config.php` flags.
@@ -2231,7 +2231,7 @@ Each block lists Maps, Depends on, Size and Runner on its first line. Goal, File
 
 #### P4-19 · Launch / marketing pages
 **Maps** R33, A4b · **Depends on** P4-17 · **Size** S · **Runner** C→B cloud / B review
-- **Goal:** The pages seeded by `PHP/HearthWriteLaunchPages.php` (`/creators/`, `/migrate-from-royal-road/`, `/originality/`, `/how-rankings-work/`), tint-only, with marks.
+- **Goal:** Launch/trust surfaces: `/originality/` plus Guidebook topics for import + discovery (retired migrate/rankings slugs 301), tint-only, with marks.
 - **Files:** guards in `CSS/HearthWriteFeaturePromo.css` and a Room CSS block.
 - **Inputs:** ROLLOUT R33; the P0-03 route check.
 - **Acceptance:** Copy and links are unchanged.
@@ -3196,7 +3196,7 @@ The plan cites these items by number. "Fix in" names the slice that corrects it;
 | The site's follow control | `hw_toggle_interaction` with `type=follow` | `HearthWriteStoryHeroRender.php:210–241`; `docs/ajax-endpoints.md` |
 | Rankings | Retired, with a 301 to Collections | theme PHP |
 | Story Manager focus | `HW_STORY_MANAGER_FOCUS` and `CSS/HearthWriteStoryFocus.css` both exist | theme |
-| Launch page slugs | `creators`, `migrate-from-royal-road`, `originality`, `how-rankings-work` | theme PHP |
+| Launch page slugs | `originality` (+ 301 map for retired `migrate-from-royal-road`, `how-rankings-work`) | theme PHP |
 | Email format | Plain text; no HTML content type is set | theme PHP |
 | Built-asset path | `wp-content/themes/kadence-child/assets/room/dist/` (planned; `assets/` exists) | tree |
 | Deploy target | `main` only, to production `/var/www/hearthwrite` | `.github/workflows/deploy-droplet.yml` |

@@ -1,26 +1,49 @@
 <?php
 /**
- * Launch marketing / trust pages (auto-created WP pages).
+ * Launch marketing / trust pages (auto-created WP pages) + retired-slug 301s.
+ *
+ * Retired public pages (redirect to Guidebook; pages are not deleted):
+ * - /how-rankings-work/ → /guidebook/topic/how-discovery-decides/
+ * - /migrate-from-royal-road/ → /guidebook/topic/importing-a-story/
  */
 if (!defined('ABSPATH')) {
     exit;
 }
 
 if (!function_exists('hw_launch_pages_catalog')) {
+    /**
+     * Auto-created launch pages. Rankings methodology + RR migrate slugs are retired
+     * (Guidebook is the only educational center) — do not recreate them.
+     *
+     * @return array<string,array{title:string,content:string}>
+     */
     function hw_launch_pages_catalog() {
         return [
-            'migrate-from-royal-road' => [
-                'title' => __('Migrate from Royal Road', 'default'),
-                'content' => '[hearthwrite_migrate_rr]',
-            ],
             'originality' => [
                 'title' => __('Originality & Import', 'default'),
                 'content' => '[hearthwrite_originality]',
             ],
-            'how-rankings-work' => [
-                'title' => __('How Rankings Work', 'default'),
-                'content' => '[hearthwrite_rankings_methodology]',
-            ],
+        ];
+    }
+}
+
+if (!function_exists('hw_launch_retired_slug_redirects')) {
+    /**
+     * Path → destination for retired launch marketing pages.
+     *
+     * @return array<string,string> slug => absolute URL
+     */
+    function hw_launch_retired_slug_redirects() {
+        $discovery = function_exists('hw_guidebook_topic_url')
+            ? hw_guidebook_topic_url('how-discovery-decides')
+            : home_url('/guidebook/topic/how-discovery-decides/');
+        $import = function_exists('hw_guidebook_topic_url')
+            ? hw_guidebook_topic_url('importing-a-story')
+            : home_url('/guidebook/topic/importing-a-story/');
+
+        return [
+            'how-rankings-work' => $discovery,
+            'migrate-from-royal-road' => $import,
         ];
     }
 }
@@ -48,28 +71,31 @@ if (!function_exists('hw_launch_pages_ensure')) {
 }
 add_action('init', 'hw_launch_pages_ensure', 30);
 
-if (!function_exists('hw_launch_pages_shortcode_migrate')) {
-    function hw_launch_pages_shortcode_migrate() {
-        $studio = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('studio', '/studio/') : home_url('/studio/');
-        $create = add_query_arg(['hw_dashboard' => 'create-story'], $studio);
-        $guide = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('guidebook', '/guidebook/') : home_url('/guidebook/');
-        ob_start(); ?>
-        <section class="hw-launch-page hw-launch-page--migrate">
-            <h1><?php esc_html_e('Migrate from Royal Road', 'default'); ?></h1>
-            <p><?php esc_html_e('Hearthwrite offers certified import with ownership verification — your readers get fair discovery without duplicate-content risk.', 'default'); ?></p>
-            <ol>
-                <li><?php esc_html_e('Open Studio → Create Story → Import from URL (Royal Road, Scribble Hub, AO3, Wattpad, and other certified adapters).', 'default'); ?></li>
-                <li><?php esc_html_e('Verify ownership when prompted (this protects discovery for everyone).', 'default'); ?></li>
-                <li><?php esc_html_e('Review chapters, add cover + synopsis, publish when the launch checklist is green.', 'default'); ?></li>
-            </ol>
-            <p><a class="hw-home-btn" href="<?php echo esc_url($create); ?>"><?php esc_html_e('Start certified import', 'default'); ?></a></p>
-            <p><a href="<?php echo esc_url($guide); ?>"><?php esc_html_e('Read the Guidebook import article', 'default'); ?></a></p>
-        </section>
-        <?php
-        return (string) ob_get_clean();
+if (!function_exists('hw_launch_retired_slug_redirect')) {
+    /**
+     * Permanently send retired launch slugs to Guidebook topics.
+     * Uses is_page() so the redirect wins over an existing published page.
+     */
+    function hw_launch_retired_slug_redirect(): void {
+        if (is_admin() || wp_doing_ajax() || wp_doing_cron()) {
+            return;
+        }
+        if (defined('REST_REQUEST') && REST_REQUEST) {
+            return;
+        }
+
+        foreach (hw_launch_retired_slug_redirects() as $slug => $target) {
+            $slug = sanitize_title((string) $slug);
+            $target = esc_url_raw((string) $target);
+            if ($slug === '' || $target === '' || !is_page($slug)) {
+                continue;
+            }
+            wp_safe_redirect($target, 301);
+            exit;
+        }
     }
 }
-add_shortcode('hearthwrite_migrate_rr', 'hw_launch_pages_shortcode_migrate');
+add_action('template_redirect', 'hw_launch_retired_slug_redirect', 0);
 
 if (!function_exists('hw_launch_pages_shortcode_originality')) {
     function hw_launch_pages_shortcode_originality() {
@@ -82,25 +108,10 @@ if (!function_exists('hw_launch_pages_shortcode_originality')) {
                 <li><?php esc_html_e('Content fingerprints and stolen-work reports.', 'default'); ?></li>
                 <li><?php esc_html_e('Young-account rate limits and publish gates.', 'default'); ?></li>
             </ul>
+            <p><a href="<?php echo esc_url(function_exists('hw_guidebook_topic_url') ? hw_guidebook_topic_url('importing-a-story') : home_url('/guidebook/topic/importing-a-story/')); ?>"><?php esc_html_e('Read Importing a Story in the Guidebook', 'default'); ?></a></p>
         </section>
         <?php
         return (string) ob_get_clean();
     }
 }
 add_shortcode('hearthwrite_originality', 'hw_launch_pages_shortcode_originality');
-
-if (!function_exists('hw_launch_pages_shortcode_rankings')) {
-    function hw_launch_pages_shortcode_rankings() {
-        $rankings = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('collections', '/collections/') : home_url('/collections/');
-        ob_start(); ?>
-        <section class="hw-launch-page hw-launch-page--methodology">
-            <h1><?php esc_html_e('How Rankings Work', 'default'); ?></h1>
-            <p><?php esc_html_e('Public boards use snapshot-backed scores rebuilt on a schedule — not live aggregate queries that favor the biggest catalog.', 'default'); ?></p>
-            <p><?php esc_html_e('Reader-facing shelves stay simple: Trending, Hidden Gem, and Consistent. Authors see full analytics in Studio.', 'default'); ?></p>
-            <p><a href="<?php echo esc_url($rankings); ?>"><?php esc_html_e('Browse collections', 'default'); ?></a></p>
-        </section>
-        <?php
-        return (string) ob_get_clean();
-    }
-}
-add_shortcode('hearthwrite_rankings_methodology', 'hw_launch_pages_shortcode_rankings');

@@ -38,7 +38,7 @@ if (!function_exists('hw_rankings_category_defs')) {
                 'meta' => 'hw_consistency_score',
                 'meta_all_time' => 'hw_consistency_score',
                 'snapshot_keys' => ['consistently_updated_ids'],
-                'blurb' => __('Reliable update cadence and publishing rhythm.', 'default'),
+                'blurb' => __('How recently the story was updated, plus recent opens and finishes relative to audience size — not publish cadence.', 'default'),
             ],
             [
                 'id' => 'hidden_gem',
