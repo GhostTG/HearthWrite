@@ -54,30 +54,41 @@ export type ActiveChip = {
 
 const without = (list: string[] | undefined, value: string) => (list ?? []).filter((v) => v !== value);
 
+function isDefaultChipToken(value: string): boolean {
+  const v = value.trim().toLowerCase();
+  return !v || v === "any" || v === "all" || v === "none";
+}
+
 /** Every filter the reader has on, as removable chips (toolbar order = modal order). */
 export function activeChips(query: ExploreQueryState, schema: ExploreFiltersSchema | null): ActiveChip[] {
   const out: ActiveChip[] = [];
   for (const slug of query.genres) {
+    if (isDefaultChipToken(slug)) continue;
     out.push({ key: `g-${slug}`, label: termName(schema?.genre_terms, slug), remove: (q) => ({ ...q, genres: without(q.genres, slug) }) });
   }
   for (const slug of query.excludedGenres) {
+    if (isDefaultChipToken(slug)) continue;
     out.push({ key: `xg-${slug}`, label: termName(schema?.genre_terms, slug), out: true, remove: (q) => ({ ...q, excludedGenres: without(q.excludedGenres, slug) }) });
   }
   for (const [cat, slugs] of Object.entries(query.tags)) {
     for (const slug of slugs) {
+      if (isDefaultChipToken(slug)) continue;
       out.push({ key: `t-${cat}-${slug}`, label: tagName(schema, cat, slug), remove: (q) => ({ ...q, tags: { ...q.tags, [cat]: without(q.tags[cat], slug) } }) });
     }
   }
   for (const [cat, slugs] of Object.entries(query.excludedTags)) {
     for (const slug of slugs) {
+      if (isDefaultChipToken(slug)) continue;
       out.push({ key: `xt-${cat}-${slug}`, label: tagName(schema, cat, slug), out: true, remove: (q) => ({ ...q, excludedTags: { ...q.excludedTags, [cat]: without(q.excludedTags[cat], slug) } }) });
     }
   }
   for (const slug of query.storyCategories) {
+    if (isDefaultChipToken(slug)) continue;
     out.push({ key: `c-${slug}`, label: termName(schema?.story_category_terms, slug), remove: (q) => ({ ...q, storyCategories: without(q.storyCategories, slug) }) });
   }
   if (query.shortStory) out.push({ key: "short", label: "Short stories", remove: (q) => ({ ...q, shortStory: false }) });
   for (const slug of query.status) {
+    if (isDefaultChipToken(slug)) continue;
     out.push({ key: `s-${slug}`, label: termName(schema?.status_terms, slug), remove: (q) => ({ ...q, status: without(q.status, slug) }) });
   }
   for (const preset of query.lengths) {

@@ -10,7 +10,7 @@ Engineering reference for **all `admin-ajax.php` actions** registered by the Hea
 | Explore REST + React shortcode | [`HearthWriteExplore.php`](../wp-content/themes/kadence-child/PHP/HearthWriteExplore.php) (PHP grid: `HearthWriteExploreRender.php`) |
 | Homepage / collections snapshots | [`HearthWriteHomeSnapshot.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomeSnapshot.php), [`HearthWriteCollectionsSnapshot.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCollectionsSnapshot.php) |
 
-**REST (related):** `GET hw/v1/home` — hydrated homepage payload for the React island (`hw_home_build_public_payload()` in [`HearthWriteHomepage.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php)). See [`frontend-architecture.md`](frontend-architecture.md). Explore listing: `GET hw/v1/explore/stories`. Room flag on, same route with `?preview={story_id}`: one-story preview for the Explore desktop modal (plain-text chapter opening, no list query). Library: `GET hw/v1/library`. Chapter stream: `GET hearthwrite/v1/chapter-reader/{id}`.
+**REST (related):** `GET hw/v1/home` — hydrated homepage payload for the React island (`hw_home_build_public_payload()` in [`HearthWriteHomepage.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php)). See [`frontend-architecture.md`](frontend-architecture.md). Explore listing: `GET hw/v1/explore/stories`. Same route with `?count_only=1&preview_n=12`: cheap `{ total, preview:[{id,title,cover,cloth}] }` for the filter panel (5-minute `count:` transient; no cards/promos). Room flag on, same route with `?preview={story_id}`: one-story preview for the Explore desktop modal (plain-text chapter opening, no list query) — do not reuse `preview` for count. Library: `GET hw/v1/library`. Chapter stream: `GET hearthwrite/v1/chapter-reader/{id}`.
 | Chapter read tracking | [`HearthWriteTracking1.php`](../wp-content/themes/kadence-child/PHP/HearthWriteTracking1.php) |
 | Chapter discussion (emoji stubbed) | [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) |
 | Fan/community metrics recalc | [`HearthWriteMetricsEngine.php`](../wp-content/themes/kadence-child/PHP/HearthWriteMetricsEngine.php) |
@@ -124,9 +124,10 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | **Nonce** | `hw_story_nonce` |
 | **Auth** | Guest + logged-in |
 | **Success `data`** | `status`, `want_to_read_count`, `currently_reading_count`, `on_hold_count`, `dropped_count`, `completed_count` |
-| **Frontend** | Story frontend — `data-hw-action="set-reader-status"` → `post("hw_set_reader_status", { status })` |
-| **Helpers** | `hw_find_interaction`, `hw_create_interaction`, `hw_db_upsert_interaction` |
-| **Writes** | CPT `interaction_reader_status`; table row with **`interaction_value`** = status slug; incremental story meta `*_count`; delete path uses `wp_delete_post` → `hw_emit_interaction_removed_event` |
+| **Frontend** | Story frontend — `data-hw-action="set-reader-status"` → `post("hw_set_reader_status", { status })`; Collections Want to Read × remove uses `status: "none"` via `postRegistryAction` |
+| **Helpers** | `hw_find_interaction`, `hw_create_interaction`, `hw_db_upsert_interaction`, `hw_remove_interaction` |
+| **Handler file** | `HearthWriteReaderStatusAjax.php` (loaded after CoreFoundation) |
+| **Writes** | CPT `interaction_reader_status`; table row with **`interaction_value`** = status slug; incremental story meta `*_count`; delete path uses `wp_delete_post` → `hw_emit_interaction_removed_event`. Clearing with `none` relies on `hw_remove_interaction` / removal effects; if a legacy CPT omits `interaction_reader_status` meta so the count does not move, the AJAX arm patches `{old_status}_count` when scored. |
 | **Scaling** | O(1); status histogram is denormalized — use `hw_recalculate_reader_status_counts` for repair, not per page view |
 
 ---

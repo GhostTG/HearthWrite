@@ -1253,6 +1253,10 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
         }
         return rest_ensure_response($preview);
     }
+
+    if ((int) $request->get_param('count_only') === 1 && function_exists('hw_explore_rest_count_only_response')) {
+        return hw_explore_rest_count_only_response($request);
+    }
     $args = hw_explore_build_story_query_args($request);
     if (is_wp_error($args)) {
         return $args;

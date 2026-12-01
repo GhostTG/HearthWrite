@@ -1,20 +1,32 @@
-/* Home-only D1 Espresso / S1 Deep Flame page surfaces (Tre lock).
+/* D1 Espresso / S1 Deep Flame page surfaces (Tre lock) — Home + Explore.
  * Accents reuse live nav Write / --hw-rp-* (Tre colour correction 2026-11-30).
  * Do not invent accent hex here — reference existing tokens only. */
 html.hw-h3-home,
 html.hw-h3-home .hw-h3,
+html.hw-e7-explore,
+html.hw-e7-explore .hw-h3,
 .hw-h3 {
-  /* Cinematic bay: edge 48 → content 1344 at 1440 cap. Layout tokens are the source of truth. */
+  /* Cinematic bay: edge 48 → content 1344 at 1440 cap. Layout tokens are the source of truth
+     (avoid --h3-plank-w ↔ --hw-layout-content circular aliases). */
   --h3-edge: 48px;
   --h3-hero-cap: 1440px;
   --hw-layout-edge: 48px;
   --hw-layout-cap: 1440px;
   --hw-layout-content: calc(min(100vw, var(--hw-layout-cap)) - 2 * var(--hw-layout-edge));
   --h3-plank-w: var(--hw-layout-content);
+  /* Prompt-card fills (Home .prompt / Explore panel / Collections WTR). */
+  --h3-prompt-fill: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--h3-wall) 82%, white 6%),
+    color-mix(in srgb, var(--h3-wall) 92%, black 8%)
+  );
+  --h3-prompt-paper: linear-gradient(180deg, #fffaf0, #f3ead8);
 }
 
 html.hw-h3-home[data-hw-palette="dark"],
-html.hw-h3-home[data-hw-palette="ember"] {
+html.hw-h3-home[data-hw-palette="ember"],
+html.hw-e7-explore[data-hw-palette="dark"],
+html.hw-e7-explore[data-hw-palette="ember"] {
   --h3-bg: #2a1710;
   --h3-wall: #2a1710;
   --h3-text: #f6ede4;
@@ -42,7 +54,9 @@ html.hw-h3-home[data-hw-palette="ember"] {
 }
 
 html.hw-h3-home[data-hw-palette="light"],
-html.hw-h3-home[data-hw-palette="sepia"] {
+html.hw-h3-home[data-hw-palette="sepia"],
+html.hw-e7-explore[data-hw-palette="light"],
+html.hw-e7-explore[data-hw-palette="sepia"] {
   --h3-bg: #ffffff;
   --h3-wall: #ffffff;
   --h3-text: #1f1712;
@@ -69,7 +83,8 @@ html.hw-h3-home[data-hw-palette="sepia"] {
   --h3-ad-fg: #2c3236;
 }
 
-html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell) {
+html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell),
+html.hw-e7-explore[data-hw-palette] :is(body.hw-explore-react-shell) {
   background: var(--h3-bg) !important;
   background-image: none !important;
   color: var(--h3-text);

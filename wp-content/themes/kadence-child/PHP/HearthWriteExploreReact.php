@@ -99,6 +99,13 @@ if (!function_exists('hw_explore_card_dto_from_data')) {
                 }
             }
         }
+        $chapters = isset($card_data['chapters'])
+            ? max(0, (int) $card_data['chapters'])
+            : (isset($card_data['chapter_count'])
+                ? max(0, (int) $card_data['chapter_count'])
+                : ($sid > 0 && function_exists('hw_explore_count_published_chapters')
+                    ? max(0, (int) hw_explore_count_published_chapters($sid))
+                    : 0));
         $dto = [
             'id' => $sid,
             'title' => (string) ($card_data['title'] ?? ''),
@@ -109,6 +116,7 @@ if (!function_exists('hw_explore_card_dto_from_data')) {
             'rating' => (float) ($card_data['rating'] ?? 0),
             'readers' => (int) ($card_data['readers'] ?? 0),
             'views' => (int) ($card_data['views'] ?? 0),
+            'chapters' => $chapters,
             'excerpt' => (string) ($card_data['excerpt'] ?? ''),
             'genres' => $genres,
             'tags' => $tags,

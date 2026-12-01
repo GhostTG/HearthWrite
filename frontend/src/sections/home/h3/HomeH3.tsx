@@ -37,7 +37,7 @@ import "./home-h3.css";
 import "./home-cinematic.css";
 import "./home-cinematic-rails.css";
 
-/** Cinematic face-out covers are 156×234 (brief); shared kit default remains 144 for Collections. */
+/** Cinematic face-out covers are 156×234 (Home + Collections rails). Shared kit default remains 144. */
 const COVER_W = 156;
 const CIN_SHELF_VARS = { ...SHELF_VARS, ["--cw" as string]: `${COVER_W}px`, ["--sg" as string]: "24px" } as typeof SHELF_VARS;
 

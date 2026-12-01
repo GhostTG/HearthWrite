@@ -562,8 +562,47 @@ if (!function_exists('hw_collections_build_public_payload')) {
             ? hw_collections_build_h3_payload($snapshot, $preview_fill)
             : ['layout' => '9c', 'trending' => [], 'sections' => [], 'genre_spotlight' => null];
 
+        // Per-reader Want to Read — never cached in the collections snapshot.
+        $want_to_read = null;
+        if (is_user_logged_in() && function_exists('hw_collections_react_want_to_read_cards')) {
+            $reader_key = function_exists('hw_current_user_or_guest_key')
+                ? sanitize_text_field((string) hw_current_user_or_guest_key())
+                : '';
+            $count = 0;
+            $ids_all = [];
+            if ($reader_key !== '' && function_exists('hw_library_shelf_groups')) {
+                $groups = hw_library_shelf_groups($reader_key);
+                $books_all = isset($groups['want_to_read']) && is_array($groups['want_to_read'])
+                    ? $groups['want_to_read']
+                    : [];
+                $count = count($books_all);
+                foreach ($books_all as $book) {
+                    $sid = is_array($book) ? absint($book['story_id'] ?? 0) : absint($book);
+                    if ($sid > 0) {
+                        $ids_all[] = $sid;
+                    }
+                }
+            }
+            $library_url = function_exists('hw_global_nav_urls')
+                ? (string) ((hw_global_nav_urls()['library'] ?? '') ?: '')
+                : '';
+            if ($library_url === '') {
+                $library_url = function_exists('hw_get_page_url_by_path')
+                    ? (string) hw_get_page_url_by_path('library', '/library/')
+                    : home_url('/library/');
+            }
+            $view_all = add_query_arg('shelf', 'want_to_read', $library_url);
+            $want_to_read = [
+                'count' => $count,
+                'items' => hw_collections_react_want_to_read_cards(24),
+                'ids' => $ids_all,
+                'view_all_url' => $view_all,
+            ];
+        }
+
         return [
             'h3' => $h3,
+            'want_to_read' => $want_to_read,
             'genre_spotlight' => $h3['genre_spotlight'] ?? null,
             'flags' => [
                 'react_enabled' => hw_collections_react_enabled(),
@@ -615,6 +654,9 @@ if (!function_exists('hw_collections_prepare_react_island_assets')) {
         wp_enqueue_script('hw-collections-boot');
 
         $nav_urls = function_exists('hw_global_nav_urls') ? hw_global_nav_urls() : [];
+        $collections_url = function_exists('hw_get_page_url_by_path')
+            ? (string) hw_get_page_url_by_path('collections', '/collections/')
+            : home_url('/collections/');
         $boot = [
             'restCollections' => rest_url('hw/v1/collections'),
             'restUrl' => rest_url(),
@@ -630,6 +672,8 @@ if (!function_exists('hw_collections_prepare_react_island_assets')) {
             ),
             'popularUrl' => home_url('/collections/most-popular/'),
             'homeUrl' => home_url('/'),
+            'loginUrl' => wp_login_url($collections_url),
+            'registerUrl' => wp_registration_url(),
             'loggedIn' => is_user_logged_in() ? 1 : 0,
         ];
         wp_add_inline_script('hw-collections-boot', 'window.HearthwriteCollections=' . wp_json_encode($boot) . ';', 'before');
