@@ -35,19 +35,17 @@ export type ExploreStoryCardProps = {
   rank?: number;
   /** Where Follow posts. Explore passes its boot; Home passes its own (or none). */
   boot?: WpExploreBootstrap | RoomFollowBoot;
-  /** View more: opens ExploreRoomModal in the host. */
-  onOpen: (opener: HTMLButtonElement) => void;
   /** Extra class on the item, for the host grid/shelf to size it. Hover stays the shared one. */
   className?: string;
 };
 
 /**
- * The live Explore story card (Room): cover, H1 overlay with status, blurb, View more and
+ * The live Explore story card (Room): cover, H1 overlay with status, blurb, and
  * Follow on hover/focus, then title, author and meta. Shared by Explore and Home shelves.
  * Styles: the host imports ../../home/room-buttons.css then ./explore-room.css (.hw-exr__item…);
  * the hover reveal needs a `.hw-exr` or `.hw-exr-cards` ancestor.
  */
-export function ExploreStoryCard({ item, rank = 0, boot, onOpen, className = "" }: ExploreStoryCardProps) {
+export function ExploreStoryCard({ item, rank = 0, boot, className = "" }: ExploreStoryCardProps) {
   const card = item.card;
   const title = decodeTitle(card?.title || item.title);
   const url = card?.url || item.url;
@@ -83,10 +81,6 @@ export function ExploreStoryCard({ item, rank = 0, boot, onOpen, className = "" 
             ) : null}
             {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
             <div className="hw-exr__acts">
-              <button type="button" className="hw-room-read hw-exr__more" onClick={(event) => onOpen(event.currentTarget)}>
-                View more
-                <span className="hw-room-sr">{` about ${title}`}</span>
-              </button>
               {item.id > 0 ? (
                 <RoomFollowButton storyId={item.id} title={title} boot={boot} className="hw-exr__follow" variant="icon" />
               ) : null}

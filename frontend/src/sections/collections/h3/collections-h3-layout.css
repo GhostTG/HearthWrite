@@ -139,8 +139,10 @@ html[data-hw-palette] .hw-h3 .grain {
 }
 
 .hw-h3 .gcopy-wrap {
-  flex: 0 0 440px;
-  width: 440px;
+  flex: 1 1 520px;
+  width: auto;
+  min-width: min(520px, 100%);
+  max-width: 640px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
