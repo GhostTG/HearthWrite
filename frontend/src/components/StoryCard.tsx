@@ -19,11 +19,10 @@ type StoryCardProps = {
   onToggleWantToRead?: (story: CardDTO) => void;
   bookmarkBusy?: boolean;
   /**
-   * When set, click opens a detail surface instead of navigating.
-   * Explore uses this on mobile only (≤720px); desktop keeps href + hover blurbs.
+   * When set, click opens a detail surface instead of navigating (e.g. M1c story preview).
    */
   onActivate?: (story: CardDTO, origin: DOMRect) => void;
-  /** When set, force hover blurb on/off. Default: true if no onActivate, false if onActivate (Explore). Explicit true keeps LARGE Popular blurbs with click-modal. */
+  /** Hover blurb overlay; default off (lift-only). Set true only where hover copy is still intentional. */
   hoverReveal?: boolean;
   /** 0–100. When set, a read-progress bar sits on the cover (Continue). */
   progress?: number;
@@ -70,8 +69,7 @@ export function StoryCard({
   const ratingLabel = formatRating(story.rating);
   const excerpt = (story.excerpt || "").trim();
   const tags = (story.tags ?? []).map((t) => t.trim()).filter(Boolean).slice(0, 4);
-  // Explicit hoverReveal wins so Popular LARGE can keep blurbs while always using onActivate (click→modal).
-  const allowHoverBlurb = hoverReveal !== undefined ? hoverReveal : !onActivate;
+  const allowHoverBlurb = hoverReveal === true;
   const hasStats = Boolean(ratingLabel) || (story.recommend_percent ?? 0) > 0 || (story.readers ?? 0) > 0;
   const showBlurb = (Boolean(excerpt || tags.length) || hasStats) && allowHoverBlurb;
   const pct =

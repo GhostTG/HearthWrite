@@ -4,6 +4,8 @@
 > Live Home / Explore / Collections H3 covers use the shared `Book` hover (blurb + Follow + optional WTR pin), cover lift + rank fade, and **click/tap → story permalink**. The card preview modal is removed. Room design docs below remain the Oct 11 decision record until Room redesign revisits them.
 
 > ## DECISION LOCKED (Tre, Oct 11, 2026) — historical
+> **SUPERSEDED (Tre, Dec 2026 — M1c):** Small-card preview is the molded-clay **M1c** modal (`frontend/src/shared/story-modal/`). Hover = plain lift only (no text overlay / `hw-exr__overlay`). Click opens M1c (Start/Continue + Want to Read; no Follow). Phone = fitted modal, not the bottom-sheet Dialog. Historical Room MODAL-SPEC below is archive.
+>
 > **Shelf story details = hover/focus state from option C (book lifts 12 px, rest of the row dims to ~50 %, brass picture-light on the book, no text and no plaque) + a click-to-open story preview modal.** Details:
 > 1. **Phone:** the modal becomes a **bottom sheet** and **replaces** today's "navigate to the story page" on ≤ 720 px (modal stays on ≥ 721 px, as Hidden Gems does today). Applies to every shelf.
 > 2. **No "First lines" strip** in the modal or the sheet (removed from the mockups).

@@ -3,16 +3,32 @@ import type { WpExploreBootstrap } from "../../../islands/explore/bootstrap";
 import type { ExploreItem } from "../../../types/explore";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { RoomTitleCover } from "../../home/RoomTitleCover";
-import { countLabel, decodeTitle, isRealCover, overlayBlurb } from "../../home/roomFormat";
+import { decodeTitle, isRealCover } from "../../home/roomFormat";
+import { openStoryPreview, useStoryModal } from "../../../shared/story-modal";
 
 type RoomFollowBoot = NonNullable<ComponentProps<typeof RoomFollowButton>["boot"]>;
 
-function RoomCover({ item }: { item: ExploreItem }) {
+function RoomCover({
+  item,
+  onOpen,
+}: {
+  item: ExploreItem;
+  onOpen: (el: HTMLElement) => void;
+}) {
   const card = item.card;
   const title = decodeTitle(card?.title || item.title);
   const url = card?.url || item.url;
   return (
-    <a className="hw-exr__cover" href={url} tabIndex={-1} aria-hidden="true">
+    <a
+      className="hw-exr__cover"
+      href={url}
+      tabIndex={-1}
+      aria-hidden="true"
+      onClick={(e) => {
+        e.preventDefault();
+        onOpen(e.currentTarget);
+      }}
+    >
       {isRealCover(card?.cover) ? (
         <img src={card!.cover} alt="" loading="lazy" width={400} height={600} />
       ) : (
@@ -20,13 +36,6 @@ function RoomCover({ item }: { item: ExploreItem }) {
       )}
     </a>
   );
-}
-
-function coverTags(item: ExploreItem): string[] {
-  const card = item.card;
-  if (card?.tags && card.tags.length) return card.tags.slice(0, 3);
-  if (card?.genres && card.genres.length) return card.genres.slice(0, 3);
-  return card?.genre ? [card.genre] : [];
 }
 
 export type ExploreStoryCardProps = {
@@ -40,56 +49,44 @@ export type ExploreStoryCardProps = {
 };
 
 /**
- * The live Explore story card (Room): cover, H1 overlay with status, blurb, and
- * Follow on hover/focus, then title, author and meta. Shared by Explore and Home shelves.
- * Styles: the host imports ../../home/room-buttons.css then ./explore-room.css (.hw-exr__item…);
- * the hover reveal needs a `.hw-exr` or `.hw-exr-cards` ancestor.
+ * Explore/Room story card: cover + lift hover, title/author meta.
+ * Click opens the shared M1c story preview (hover-reveal overlay removed).
  */
 export function ExploreStoryCard({ item, rank = 0, boot, className = "" }: ExploreStoryCardProps) {
+  void boot;
   const card = item.card;
   const title = decodeTitle(card?.title || item.title);
   const url = card?.url || item.url;
-  const rating = item.rating_weighted > 0 ? item.rating_weighted : card?.rating ?? 0;
-  const reads = item.readers || card?.readers || 0;
-  const tags = coverTags(item);
-  const blurb = card?.excerpt ? overlayBlurb(card.excerpt) : "";
-  const status = item.status_label || "";
+  const modal = useStoryModal();
+
+  const openFrom = (el: HTMLElement) => {
+    if (card && openStoryPreview(modal, card, el)) return;
+    if (url) window.location.href = url;
+  };
 
   return (
     <div className={`hw-exr__item${className ? ` ${className}` : ""}`} role="listitem">
       <div className="hw-exr__book">
         <div className="hw-exr__body">
-          <RoomCover item={item} />
+          <RoomCover item={item} onOpen={openFrom} />
           <span className="hw-exr__dim" aria-hidden="true" />
           {rank > 0 ? (
             <span className={`hw-exr__rk${rank <= 3 ? " is-top" : ""}`} aria-hidden="true">
               <i data-wide={rank >= 10 ? "" : undefined}>{rank}</i>
             </span>
           ) : null}
-          <div className="hw-exr__overlay">
-            <p className="hw-exr__ost">{status || tags[0] || ""}</p>
-            {rating > 0 || reads > 0 ? (
-              <p className="hw-exr__ometa">
-                {rating > 0 ? (
-                  <>
-                    <em>★</em> <b>{rating.toFixed(1)}</b>
-                  </>
-                ) : null}
-                {rating > 0 && reads > 0 ? " · " : null}
-                {reads > 0 ? countLabel(reads, "read") : null}
-              </p>
-            ) : null}
-            {blurb ? <p className="hw-exr__ox">{blurb}</p> : <span className="hw-exr__ox" />}
-            <div className="hw-exr__acts">
-              {item.id > 0 ? (
-                <RoomFollowButton storyId={item.id} title={title} boot={boot} className="hw-exr__follow" variant="icon" />
-              ) : null}
-            </div>
-          </div>
         </div>
       </div>
       <h3 className="hw-exr__nm">
-        <a href={url}>{title}</a>
+        <a
+          href={url}
+          onClick={(e) => {
+            e.preventDefault();
+            openFrom(e.currentTarget);
+          }}
+        >
+          {title}
+        </a>
       </h3>
       {card?.author ? <p className="hw-exr__au">{card.author}</p> : null}
     </div>

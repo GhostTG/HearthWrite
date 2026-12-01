@@ -35,6 +35,7 @@ import "../../../tokens/h3-home.css";
 import "../../home/h3/home-h3.css";
 import "./collections-h3.css";
 import { CollectionsTrending } from "./CollectionsTrending";
+import { StoryModalProvider } from "../../../shared/story-modal";
 import { CollectionsWantToReadProvider } from "./WantToReadProvider";
 import { WantToReadShelf } from "./WantToReadShelf";
 
@@ -528,6 +529,7 @@ export function CollectionsH3({ h3, wantToRead = null }: Props) {
   return (
     <H3ShelfProvider value={{ boot: shelfBoot }}>
       <CollectionsWantToReadProvider initial={wantToRead}>
+        <StoryModalProvider>
         <div className="hw-h3" data-hw-collections="h3-9c" data-layout="v9c">
           <div className="wallglow" aria-hidden="true" />
           <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
@@ -548,6 +550,7 @@ export function CollectionsH3({ h3, wantToRead = null }: Props) {
             </div>
           </div>
         </div>
+        </StoryModalProvider>
       </CollectionsWantToReadProvider>
     </H3ShelfProvider>
   );

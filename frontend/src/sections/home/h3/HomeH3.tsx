@@ -29,6 +29,7 @@ import { ShelfSpine } from "../../../shared/h3/spine";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
 import { Book, Cap, Caps, CapStats, CoverFace, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
 import { WantToReadPin } from "../../../shared/h3/wantToReadKit";
+import { StoryModalProvider } from "../../../shared/story-modal";
 import "../../../tokens/h3-home.css";
 import "./home-h3.css";
 import "./home-cinematic.css";
@@ -583,6 +584,7 @@ export function HomeH3({ payload }: Props) {
           boot={shelfBoot}
           initialIds={wtrIds}
         >
+        <StoryModalProvider heroMeta={h3.hero_meta}>
         <div className="hw-h3" data-hw-homepage="react-h3">
           <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
           <div className="page">
@@ -610,6 +612,7 @@ export function HomeH3({ payload }: Props) {
             <Footer />
           </div>
         </div>
+        </StoryModalProvider>
         </HubWantToReadProvider>
       </H3ShelfProvider>
     </H3Ctx.Provider>

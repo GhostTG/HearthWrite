@@ -2,10 +2,10 @@ import { useId, useMemo, useState } from "react";
 import { StoryBook } from "../../components/StoryBook";
 import { hwBootUrl } from "../../lib/siteHref";
 import { usePhone } from "../../phone";
+import { openStoryPreview, StoryModalProvider, useStoryModal } from "../../shared/story-modal";
 import type { CardDTO } from "../../types/card";
-import { RoomFollowButton } from "./RoomFollowButton";
 import { RoomLamp, RoomSconce } from "./RoomLamp";
-import { countLabel, decodeTitle, overlayBlurb } from "./roomFormat";
+import { countLabel, decodeTitle } from "./roomFormat";
 import { useRoomWall } from "./roomWallContext";
 import "../explore/room/explore-room.css";
 
@@ -24,6 +24,15 @@ function Bracket({ className }: { className: string }) {
 }
 
 export function RoomPopularRail({ stories }: RoomPopularRailProps) {
+  return (
+    <StoryModalProvider>
+      <RoomPopularRailBody stories={stories} />
+    </StoryModalProvider>
+  );
+}
+
+function RoomPopularRailBody({ stories }: RoomPopularRailProps) {
+  const modal = useStoryModal();
   const titleId = useId();
   const [genreFilter, setGenreFilter] = useState("all");
   const phone = usePhone();
@@ -108,7 +117,18 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
                       ["--hw-pop-dk" as string]: (0.08 + 0.34 * far).toFixed(3),
                     }}
                   >
-                    <div className="hw-room-popular__cover">
+                    <div
+                      className="hw-room-popular__cover"
+                      onClickCapture={(e) => {
+                        const link = (e.target as HTMLElement).closest(".hw-story-book__cover");
+                        if (!link || !(link instanceof HTMLElement)) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (!openStoryPreview(modal, story, link) && story.url) {
+                          window.location.href = story.url;
+                        }
+                      }}
+                    >
                       <StoryBook
                         className="hw-room-face"
                         title={story.title}
@@ -117,22 +137,6 @@ export function RoomPopularRail({ stories }: RoomPopularRailProps) {
                         ctaLabel="Open"
                       />
                       <span className="hw-room-popular__dim" aria-hidden="true" />
-                      <div className="hw-exr__overlay hw-room-popular__overlay">
-                      {story.genre ? <p className="hw-exr__ost">{story.genre}</p> : <span className="hw-exr__ost" />}
-                      {overlayBlurb(story.excerpt) ? (
-                        <p className="hw-exr__ox">{overlayBlurb(story.excerpt)}</p>
-                      ) : (
-                        <span className="hw-exr__ox" />
-                      )}
-                      <div className="hw-exr__acts">
-                        <RoomFollowButton
-                          storyId={story.id}
-                          title={story.title}
-                          className="hw-exr__follow"
-                          variant="icon"
-                        />
-                      </div>
-                      </div>
                     </div>
                   </div>
                 );
