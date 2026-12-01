@@ -74,8 +74,8 @@ function useEqualHalves(
         if (list) list.style.height = "";
         return;
       }
-      // Above 1440 the list stays dense (flex-start); don't stretch rows to a tall lead.
-      if (window.matchMedia("(min-width:1441px)").matches) {
+      // 1441–1920: keep the dense list (no stretch). Above 1920: match list to lead cover.
+      if (window.matchMedia("(min-width:1441px) and (max-width:1920px)").matches) {
         if (lead) lead.style.height = "";
         if (list) list.style.height = "";
         return;
@@ -118,7 +118,7 @@ export function CollectionsTrending({ items, href }: { items: RichCard[]; href: 
           <article className="hw-coll-trending__lead">
             <div className="hw-coll-trending__stage">
               <div className="hw-coll-trending__cov" ref={covRef}>
-                <Book card={{ ...lead, cloth: undefined }} w={LEAD_COVER_W} lead rank={1} wtrPin />
+                <Book card={{ ...lead, cloth: undefined }} w={LEAD_COVER_W} lead overlay={false} rank={1} wtrPin />
               </div>
               <div className="hw-coll-trending__copy">
                 <div className="hw-coll-trending__head">

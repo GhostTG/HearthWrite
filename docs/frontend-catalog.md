@@ -89,7 +89,7 @@ Default hub (Room flag off): **H3 9c** in `frontend/src/sections/collections/h3/
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `collections.h3.trending` | `h3.trending` | `CollectionsTrending` — equal halves; #1 lead (`overlay={false}`, larger ember numeral) + ranks 2–8 |
+| `collections.h3.trending` | `h3.trending` | `CollectionsTrending` — 7fr/5fr; #1 lead (`overlay={false}`, Hover A lift/ember only, ring at rest) + ranks 2–5 (scales above 1920) |
 | `collections.h3.rails` | `h3.sections[]` type `rail` | `RailSection` — H3 shelf band + shared `Book wtrPin` (+/check) |
 | `collections.want_to_read` | `want_to_read` | `WantToReadShelf` — × remove; pins on rails/Trending via kit |
 | `collections.h3.leaders` | `h3.sections[]` type `leaders` | `LeadersRow` — up to four desktop columns; plank syncs to Critically Acclaimed visible kit edges |
