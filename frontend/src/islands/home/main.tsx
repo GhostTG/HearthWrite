@@ -6,8 +6,7 @@ import { getWpBootstrap } from "./bootstrap";
 import { fetchHomePayload } from "./fetchHome";
 
 function prepareRoomHero(): Promise<unknown> {
-  // ContentHome (r14) owns the hero. Skip Room hero CSS/JS so the old
-  // bookcase scene and nav bleed cannot leak onto the canvas.
+  // HomeH3 owns the hero; do not load the legacy Room hero CSS/JS.
   return Promise.resolve();
 }
 
