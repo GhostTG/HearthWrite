@@ -354,7 +354,7 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
  * sticky plank and made the plank overhang the rail by the same amount.
  */
 .hw-h3 .ssclip{position:relative;z-index:3;overflow-x:auto;overflow-y:hidden;padding:60px 0 0;margin-top:-60px}
-.hw-h3 .ssrow{display:flex;align-items:flex-end;gap:3px;padding:0 var(--pin,26px);box-sizing:border-box;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.hw-h3 .ssrow{display:flex;align-items:flex-end;gap:3px;padding:0 var(--pin,26px);box-sizing:border-box;user-select:none;-webkit-user-select:none;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
 .hw-h3 .ssi{position:relative;flex:none;display:flex;align-items:flex-end;width:var(--w);height:var(--h);cursor:pointer;outline:none;
  transition:width .5s cubic-bezier(.2,.7,.2,1)}
 .hw-h3 .ssi::after{content:"";position:absolute;left:-6%;width:calc(var(--w) * 1.3);bottom:-4px;height:10px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);z-index:-1;transition:width .5s,opacity .2s}
@@ -495,16 +495,22 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
   overflow-x: auto; overflow-y: hidden;
   scroll-snap-type: x mandatory; scroll-padding-left: var(--pin, 0px);
   scrollbar-width: none; overscroll-behavior-x: contain; box-sizing: border-box;
+  /* Always — selection starts before .is-dragging (6px threshold). Clicks/links still work. */
+  user-select: none; -webkit-user-select: none;
 }
 /* Click-and-drag (mouse) is a secondary navigator; touch and trackpad swipe scroll natively. */
 @media (hover: hover) and (pointer: fine) {
   .hw-h3 .rail, .hw-h3 .ssclip, .hw-h3 .aclip { cursor: grab; }
 }
 .hw-h3 .rail.is-dragging, .hw-h3 .ssclip.is-dragging, .hw-h3 .aclip.is-dragging {
-  cursor: grabbing; scroll-snap-type: none; user-select: none; -webkit-user-select: none;
+  cursor: grabbing; scroll-snap-type: none;
 }
 .hw-h3 .is-dragging a, .hw-h3 .is-dragging button, .hw-h3 .is-dragging img { pointer-events: none; }
-.hw-h3 .rail img, .hw-h3 .ssclip img, .hw-h3 .aclip img { -webkit-user-drag: none; }
+.hw-h3 .rail img,
+.hw-h3 .ssclip img,
+.hw-h3 .aclip img,
+.hw-h3 .cov img,
+.hw-h3 .cimg img { -webkit-user-drag: none; }
 .hw-h3 .rail::-webkit-scrollbar,
 .hw-h3 .ssclip::-webkit-scrollbar,
 .hw-h3 .aclip::-webkit-scrollbar { display: none; width: 0; height: 0; }

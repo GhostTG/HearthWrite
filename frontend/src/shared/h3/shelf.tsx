@@ -397,6 +397,8 @@ export function ShelfRail({
       startScroll = rail.scrollLeft;
       lastT = performance.now();
       vel = 0;
+      // Clear any selection before the 6px drag threshold (CSS user-select alone can lag a frame).
+      window.getSelection()?.removeAllRanges();
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
       window.addEventListener("pointercancel", onUp);
