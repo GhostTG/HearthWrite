@@ -5,13 +5,10 @@ import {
   defaultExploreSortDir,
   isExploreCatalogSort,
 } from "../../../islands/explore/fetchExplore";
-import { isRealCover } from "../../home/h3/h3data";
-import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { Plank } from "../../../shared/h3/icons";
-import { CapStats } from "../../../shared/h3/shelf";
+import { Book, CapStats, H3ShelfProvider } from "../../../shared/h3/shelf";
 import type { CardDTO } from "../../../types/card";
 
-import { H3_CLOTH_BLEND, H3_CLOTH_FALLBACK } from "../../../tokens/readerThemeSwatches";
 import { usePhone } from "../../../phone";
 import {
   EXPLORE_PER_PAGE_OPTIONS,
@@ -189,83 +186,10 @@ function plain(text: string): string {
     .replace(/&#039;|&apos;/g, "'");
 }
 
-function hoverStat(item: ExploreItem): { genre: string; stat: string } {
-  const card = item.card;
-  const genre = plain(card?.genre?.trim() || "");
-  const reads = card?.readers || 0;
-  const rating = card?.rating || 0;
-  const stat = [
-    rating > 0 ? `★ ${rating.toFixed(1)}` : "",
-    reads > 0 ? `${reads.toLocaleString()} ${reads === 1 ? "read" : "reads"}` : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  return { genre, stat };
-}
-
-function Cover({
-  item,
-  boot,
-  phone,
-  coverW,
-  rank,
-}: {
-  item: ExploreItem;
-  boot: WpExploreBootstrap;
-  phone: boolean;
-  coverW: number;
-  /** Global lane rank tab (Home `.rk`). Omit for catalog sorts. */
-  rank?: number;
-}) {
-  const card = item.card;
-  const title = plain(card?.title || item.title || "Story");
-  const url = card?.url || item.url || "#";
-  const excerpt = plain(card?.excerpt?.trim() || "");
-  const { genre, stat } = hoverStat(item);
-  const cloth = (card as { cloth?: [string, string] } | undefined)?.cloth || [...H3_CLOTH_FALLBACK];
-  const [bg, fg] = cloth;
-  const showRank = typeof rank === "number" && rank > 0;
-  return (
-    <div className={`bk${showRank ? " trk" : ""}`}>
-      <div className="cov" style={{ width: coverW }}>
-        <a className="cvl" href={url} aria-label={title}>
-          {isRealCover(card?.cover) ? (
-            <img src={card!.cover} alt="" loading="lazy" decoding="async" />
-          ) : (
-            <div
-              className="ccov"
-              style={{
-                fontSize: `${Math.max(8, coverW * 0.125).toFixed(1)}px`,
-                background: `radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,${H3_CLOTH_BLEND} 8%),${bg})`,
-                color: fg,
-              }}
-            >
-              <b>{title}</b>
-              {card?.author ? <em>{plain(card.author)}</em> : null}
-            </div>
-          )}
-        </a>
-        {showRank ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
-        {!phone ? (
-          <div className="ov">
-            <div className="ovi">
-              {genre ? <span className="g">{genre}</span> : null}
-              {stat ? <span className="stt">{stat}</span> : null}
-              {excerpt ? <p>{excerpt}</p> : null}
-              <div className="bt">
-                <a className="vm" href={url}>
-                  <span className="vw">View </span>more
-                </a>
-                <RoomFollowButton storyId={item.id} title={title} boot={boot} className="fo" variant="icon" />
-              </div>
-            </div>
-          </div>
-        ) : (
-          <RoomFollowButton storyId={item.id} title={title} boot={boot} className="fo pin" variant="icon" />
-        )}
-      </div>
-    </div>
-  );
+function bookCardFromItem(item: ExploreItem): CardDTO & { cloth?: [string, string] } {
+  const base = capCardFromItem(item);
+  const cloth = (item.card as { cloth?: [string, string] } | undefined)?.cloth;
+  return cloth ? { ...base, cloth } : base;
 }
 
 export function ExploreShelf(props: ExploreShelfProps) {
@@ -411,7 +335,13 @@ export function ExploreShelf(props: ExploreShelfProps) {
       ? "Search stories…"
       : "A title, an author, a feeling…";
 
+  const shelfBoot = useMemo(
+    () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
+    [boot],
+  );
+
   return (
+    <H3ShelfProvider value={{ boot: shelfBoot }}>
     <div className={`hw-h3 hw-e7-page${phone ? " is-phone" : ""}`}>
 <div className="hw-e7-w">
         <div className="hw-e7-head">
@@ -671,7 +601,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
                     const rank = !catalogOn && item.rank > 0 ? item.rank : undefined;
                     return (
                       <div key={item.id} role="listitem">
-                        <Cover item={item} boot={boot} phone={phone} coverW={coverW} rank={rank} />
+                        <Book card={bookCardFromItem(item)} w={coverW} rank={rank} wtrPin={false} />
                       </div>
                     );
                   })}
@@ -746,5 +676,6 @@ export function ExploreShelf(props: ExploreShelfProps) {
         ) : null}
       </div>
     </div>
+    </H3ShelfProvider>
   );
 }

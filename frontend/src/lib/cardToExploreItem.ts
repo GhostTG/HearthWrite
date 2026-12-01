@@ -1,7 +1,7 @@
 import type { CardDTO } from "../types/card";
 import type { ExploreItem } from "../types/explore";
 
-/** Build a minimal ExploreItem so Room shelves can open ExploreRoomModal. */
+/** Build a minimal ExploreItem from shelf CardDTO fields. */
 export function cardToExploreItem(card: CardDTO, extras: Partial<ExploreItem> = {}): ExploreItem {
   return {
     id: card.id,

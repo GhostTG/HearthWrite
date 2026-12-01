@@ -452,13 +452,6 @@ html[data-hw-palette="sepia"] .hw-e7-bk::after {
 }
 
 .hw-e7-books .bk { width: var(--grid-cov, 144px); margin: 0 auto; }
-.hw-e7-books .cov > .fo.pin {
-  display: none;
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  z-index: 3;
-}
 
 .hw-e7-cap { min-width: 0; }
 /* Title: one line + ellipsis (shared clamp in h3-components); Explore size 17px. */
@@ -723,12 +716,11 @@ html[data-hw-palette="sepia"] .hw-e7-scrim {
 }
 .hw-e7-page.is-phone .hw-e7-head { gap: 0; }
 .hw-e7-page.is-phone .hw-e7-ctl { flex-direction: column; align-items: stretch; }
+/* Phone / no-hover: no hover layer — tap the cover to open the story page. */
 .hw-e7-page.is-phone .cov .ov { display: none !important; }
-.hw-e7-page.is-phone .cov > .fo.pin { display: grid !important; }
 
 @media (hover: none) {
   .hw-e7-page .cov .ov { display: none !important; }
-  .hw-e7-page .cov > .fo.pin { display: grid !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hw-e7-page .cov .ov, .hw-e7-ah svg { transition: none; }

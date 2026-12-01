@@ -1,17 +1,15 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { PromoCard, type PromoCardDTO } from "../../../components/PromoCard";
 import type { WpExploreBootstrap } from "../../../islands/explore/bootstrap";
 import { insertPromoSlots } from "../../../lib/insertPromoSlots";
 import {
   EXPLORE_PER_PAGE_OPTIONS,
   type ExploreFiltersSchema,
-  type ExploreItem,
   type ExploreQueryState,
   type ExploreStoriesPayload,
 } from "../../../types/explore";
 import { ExploreStoryCard } from "./ExploreStoryCard";
 import { ExploreRoomFilters } from "./ExploreRoomFilters";
-import { ExploreRoomModal } from "./ExploreRoomModal";
 import { activeChips } from "./exploreRoomLabels";
 import "../../home/room-lower.css";
 import "./explore-room.css";
@@ -109,8 +107,6 @@ export function ExploreRoom(props: ExploreRoomProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const titleId = useId();
   const [sortOpen, setSortOpen] = useState(false);
-  const [preview, setPreview] = useState<{ item: ExploreItem; opener: HTMLButtonElement | null } | null>(null);
-  const closePreview = useCallback(() => setPreview(null), []);
   const sortRef = useRef<HTMLDivElement>(null);
 
   const lanes = useMemo(() => {
@@ -418,13 +414,7 @@ export function ExploreRoom(props: ExploreRoomProps) {
                 /* Slice 2: ribbons only for meaningful API rank (Trending top 10). */
                 const rank = item.rank > 0 && item.rank <= 10 ? item.rank : 0;
                 return (
-                  <ExploreStoryCard
-                    key={item.id}
-                    item={item}
-                    rank={rank}
-                    boot={boot}
-                    onOpen={(opener) => setPreview({ item, opener })}
-                  />
+                  <ExploreStoryCard key={item.id} item={item} rank={rank} boot={boot} />
                 );
               })}
             </div>
@@ -477,10 +467,6 @@ export function ExploreRoom(props: ExploreRoomProps) {
         </section>
         <div className="hw-exr__floor" aria-hidden="true" />
       </div>
-
-      {preview ? (
-        <ExploreRoomModal item={preview.item} opener={preview.opener} boot={boot} onClose={closePreview} />
-      ) : null}
 
       <ExploreRoomFilters
         open={filtersOpen}

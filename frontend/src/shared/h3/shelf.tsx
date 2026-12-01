@@ -5,14 +5,7 @@ import { overlayBlurb } from "../../sections/home/roomFormat";
 import { decode, isRealCover } from "../../sections/home/h3/h3data";
 import { H3_CLOTH_FALLBACK, H3_CLOTH_BLEND } from "../../tokens/readerThemeSwatches";
 import { HwPackIcon } from "../hw-icons/HwPackIcon";
-import {
-  genrePackIcon,
-  hwPackBadgeMinPx,
-  hwPackBadgeWidthForHeight,
-  HW_PACK_BADGE_NUM_H,
-  HW_PACK_BADGE_OTHER_H,
-  type HwPackIconName,
-} from "../hw-icons/packNames";
+import { type HwPackIconName } from "../hw-icons/packNames";
 import { Arrow } from "./icons";
 import { fitShelfGap } from "./shelfFit";
 import { WantToReadPin } from "./wantToReadKit";
@@ -21,8 +14,8 @@ import type { WpHomeBootstrap } from "../../islands/home/bootstrap";
 
 export type H3ShelfBoot = Pick<WpHomeBootstrap, "ajaxUrl" | "nonce" | "restUrl" | "restNonce">;
 
+/** Boot only — card click navigates to the story permalink (no preview modal). */
 type ShelfCtx = {
-  openPreview: (card: CardDTO, opener: HTMLButtonElement | null) => void;
   boot: H3ShelfBoot;
 };
 
@@ -139,7 +132,7 @@ export function Book({
   img = false,
   h,
   rank,
-  wtrPin = false,
+  wtrPin = true,
 }: {
   card: CardDTO & { cloth?: [string, string] };
   w: number;
@@ -153,92 +146,26 @@ export function Book({
   rank?: number;
   /**
    * Mount shared-kit Want to Read +/check (top-right). Requires WantToReadKitProvider.
-   * Follow stays the overlay `.fo` bookmark — never stacked here.
+   * Default on with overlay — pin no-ops when the kit is absent. Never duplicate + in the hover row.
    */
   wtrPin?: boolean;
 }) {
-  const { openPreview, boot } = useShelfCtx();
+  const { boot } = useShelfCtx();
   const title = decode(card.title);
   const blurb = overlay ? overlayBlurb(card.excerpt) : "";
-  const genre = overlay ? card.genre || card.genres?.[0] || "" : "";
-  const genreIcon = overlay ? genrePackIcon(card.genres?.[0] || card.genre) : null;
-  const badges = overlay
-    ? (card.badges || []).filter((b): b is HwPackIconName => typeof b === "string" && b.startsWith("badge-"))
-    : [];
-  type MarkItem = { key: string; name: HwPackIconName; numbered: boolean; title?: string };
-  const markItems: MarkItem[] = [];
-  if (genreIcon) markItems.push({ key: `genre:${genreIcon}`, name: genreIcon, numbered: false, title: genre || undefined });
-  for (const b of badges) {
-    const numbered = b.startsWith("badge-streak-") || b.startsWith("badge-chapter-");
-    markItems.push({
-      key: b,
-      name: b,
-      numbered,
-      title: numbered ? b.replace(/^badge-/, "") : undefined,
-    });
-  }
-  const markGap = 6;
-  const chipW = 28;
-  const marksPad = 22;
-  const marksAvail = Math.max(0, w - marksPad);
-  const markWidth = (it: MarkItem) => {
-    const h = it.numbered ? HW_PACK_BADGE_NUM_H : HW_PACK_BADGE_OTHER_H;
-    return hwPackBadgeWidthForHeight(it.name, h);
-  };
-  let shownMarks = markItems;
-  let hiddenMarks = 0;
-  if (markItems.length > 0) {
-    const rowW = (items: MarkItem[], withChip: boolean) => {
-      let sum = 0;
-      for (let i = 0; i < items.length; i++) {
-        sum += markWidth(items[i]) + (i > 0 ? markGap : 0);
-      }
-      if (withChip) sum += (items.length > 0 ? markGap : 0) + chipW;
-      return sum;
-    };
-    if (rowW(markItems, false) > marksAvail) {
-      let n = markItems.length - 1;
-      while (n > 0 && rowW(markItems.slice(0, n), true) > marksAvail) n -= 1;
-      if (n < 1) n = 1;
-      shownMarks = markItems.slice(0, n);
-      hiddenMarks = markItems.length - n;
-    }
-  }
+  const showWtr = Boolean(overlay && wtrPin);
   const inner = (
     <>
-      <a className="cvl" href={card.url} aria-label={title}>
+      <a className="cvl" href={card.url || "#"} aria-label={title}>
         <CoverFace s={card} w={w} />
       </a>
       {rank && rank > 0 ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
-      {wtrPin ? <WantToReadPin card={card} /> : null}
+      {showWtr ? <WantToReadPin card={card} /> : null}
       {overlay ? (
-        <div className="ov">
+        <div className="ov" aria-hidden="true">
           <div className="ovi">
-            {shownMarks.length > 0 ? (
-              <div className="ov-marks">
-                {shownMarks.map((it) => (
-                  <HwPackIcon
-                    key={it.key}
-                    name={it.name}
-                    size={hwPackBadgeMinPx(it.name)}
-                    width="auto"
-                    className={it.numbered ? "hw-pack-icon--num" : "hw-pack-icon--badge"}
-                    title={it.title}
-                  />
-                ))}
-                {hiddenMarks > 0 ? (
-                  <span className="ov-marks-more" aria-label={`${hiddenMarks} more badges`}>
-                    +{hiddenMarks}
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
-            {genre ? <span className="g">{decode(genre)}</span> : null}
             {blurb ? <p>{blurb}</p> : null}
             <div className="bt">
-              <button type="button" className="vm" onClick={(e) => openPreview(card, e.currentTarget)}>
-                <span className="vw">View </span>more<span className="hw-h3-sr">{` about ${title}`}</span>
-              </button>
               {card.id > 0 ? <RoomFollowButton storyId={card.id} title={title} boot={boot} className="fo" variant="icon" /> : null}
             </div>
           </div>
@@ -454,7 +381,8 @@ export function ShelfRail({
       if (now > lastT) vel = (event.clientX - lastX) / (now - lastT);
       lastX = event.clientX;
       lastT = now;
-      rail.scrollLeft = startScroll - dx;
+      const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+      rail.scrollLeft = Math.max(0, Math.min(max, startScroll - dx));
     };
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);

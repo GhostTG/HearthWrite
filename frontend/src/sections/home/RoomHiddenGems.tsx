@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { StoryBook } from "../../components/StoryBook";
 import { getWpBootstrap } from "../../islands/home/bootstrap";
-import { cardToExploreItem, storiesPreviewUrl } from "../../lib/cardToExploreItem";
+import { storiesPreviewUrl } from "../../lib/cardToExploreItem";
 import { hwBootUrl } from "../../lib/siteHref";
 import { storyStatusKey } from "../../lib/storyStatus";
 import { usePhone } from "../../phone";
 import type { CardDTO } from "../../types/card";
-import type { ExploreItem, ExplorePreview } from "../../types/explore";
-import { ExploreRoomModal } from "../explore/room/ExploreRoomModal";
+import type { ExplorePreview } from "../../types/explore";
 import "../explore/room/explore-room.css";
 import { RoomFollowButton } from "./RoomFollowButton";
 import { RoomTitleCover } from "./RoomTitleCover";
@@ -58,9 +57,6 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
   );
   const [activeIndex, setActiveIndex] = useState(0);
   const [extras, setExtras] = useState<Record<number, GemExtras>>({});
-  const [preview, setPreview] = useState<{ item: ExploreItem; opener: HTMLButtonElement | null } | null>(null);
-  const closePreview = useCallback(() => setPreview(null), []);
-
   useEffect(() => {
     setActiveIndex((i) => (picks.length ? Math.min(i, picks.length - 1) : 0));
   }, [picks.length]);
@@ -68,16 +64,6 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
   const active = picks[activeIndex] ?? null;
 
   const homeBoot = useMemo(() => getWpBootstrap(), []);
-  const modalBoot = useMemo(
-    () => ({
-      ajaxUrl: homeBoot.ajaxUrl,
-      nonce: homeBoot.nonce,
-      restUrl: homeBoot.restUrl,
-      restNonce: homeBoot.restNonce,
-      restStories: storiesPreviewUrl(homeBoot.restUrl),
-    }),
-    [homeBoot],
-  );
 
   const fetchedRef = useRef<Set<number>>(new Set());
 
@@ -125,18 +111,6 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
   const statusLabel = detail?.status_label || "";
   const statusKey = storyStatusKey(detail?.status_slug || statusLabel);
   const readHref = active?.chapter_url || active?.url || exploreUrl;
-
-  const openModal = (story: CardDTO, opener: HTMLButtonElement | null) => {
-    setPreview({
-      item: cardToExploreItem(story, {
-        status_label: extras[story.id]?.status_label || "",
-        status_slug: extras[story.id]?.status_slug || "",
-        word_count: extras[story.id]?.word_count,
-        chapter_count: extras[story.id]?.chapter_count ?? 0,
-      }),
-      opener,
-    });
-  };
 
   if (!picks.length) {
     return (
@@ -193,14 +167,6 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
               <div className="hw-exr__overlay hw-room-gems__overlay">
                 {active.genre ? <p className="hw-exr__ost">{active.genre}</p> : <span className="hw-exr__ost" />}
                 <div className="hw-exr__acts">
-                  <button
-                    type="button"
-                    className="hw-room-read hw-exr__more"
-                    onClick={(event) => openModal(active, event.currentTarget)}
-                  >
-                    View more
-                    <span className="hw-room-sr">{` about ${decodeTitle(active.title)}`}</span>
-                  </button>
                   <RoomFollowButton
                     storyId={active.id}
                     title={active.title}
@@ -277,18 +243,6 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
                     <span className="hw-exr__overlay hw-room-gems__sg-overlay">
                       {story.genre ? <p className="hw-exr__ost">{story.genre}</p> : <span className="hw-exr__ost" />}
                       <span className="hw-exr__acts">
-                        <span
-                          className="hw-room-read hw-exr__more"
-                          role="button"
-                          tabIndex={-1}
-                          onClick={(event) => {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            openModal(story, event.currentTarget as unknown as HTMLButtonElement);
-                          }}
-                        >
-                          View more
-                        </span>
                         <RoomFollowButton
                           storyId={story.id}
                           title={story.title}
@@ -308,10 +262,6 @@ export function RoomHiddenGems({ stories }: RoomHiddenGemsProps) {
           </div>
         </div>
       </div>
-
-      {preview ? (
-        <ExploreRoomModal item={preview.item} opener={preview.opener} boot={modalBoot} onClose={closePreview} />
-      ) : null}
     </section>
   );
 }
