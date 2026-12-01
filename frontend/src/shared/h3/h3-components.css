@@ -25,7 +25,6 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .ccov em{font:italic .62em/1.1 var(--h3-acc);opacity:.8;position:relative}
 .hw-h3 .ccov.tiny::before,.hw-h3 .ccov.tiny em{display:none}
 /* Cover hover — Option A Hearth scrim (tokens: --hw-hv-*). No Follow / View more. */
-.hw-h3 .bk{container:hwbk / inline-size}
 .hw-h3 .ov{position:absolute;inset:0;z-index:5;display:none;pointer-events:none;border-radius:0;box-shadow:none;
  background:linear-gradient(0deg,rgba(var(--hw-hv-ink),.95) 0,rgba(var(--hw-hv-ink),.86) 34%,rgba(var(--hw-hv-ink),.5) 56%,rgba(var(--hw-hv-ink),0) 78%);
  color:var(--hw-hv-ink-text)}
