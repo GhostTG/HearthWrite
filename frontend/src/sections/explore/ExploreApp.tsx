@@ -18,7 +18,6 @@ import {
   type ExploreQueryState,
   type ExploreStoriesPayload,
 } from "../../types/explore";
-import type { ReaderListRow } from "./ExplorePhoneCard";
 import { roomUiEnabled } from "../../lib/roomUi";
 import { ExploreRoom } from "./room/ExploreRoom";
 import { ExploreShelf } from "./shelf/ExploreShelf";
@@ -27,7 +26,6 @@ import "./explore-app.css";
 export type ExploreFixture = {
   schema: ExploreFiltersSchema;
   payload: ExploreStoriesPayload;
-  lists?: ReaderListRow[];
 };
 
 type ExploreAppProps = {

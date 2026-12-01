@@ -97,7 +97,7 @@ export type ExploreShelfProps = {
   onCloseFilters: () => void;
   onClearAll: () => void;
   onRemoveChip: (next: ExploreQueryState) => void;
-  /** Live filter panel (shelf path). */
+  /** Live filter modal (shelf path). */
   filterPanel?: Omit<ExploreFilterPanelProps, "open" | "trapRootRef">;
 };
 
@@ -224,44 +224,16 @@ export function ExploreShelf(props: ExploreShelfProps) {
   const { cols, gap: gridGap, coverW } = useShelfCols(measureRef);
   const moreRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const qwrapRef = useRef<HTMLDivElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
-  const [tokenCap, setTokenCap] = useState(4);
-  const [scrimTop, setScrimTop] = useState(168);
-
-  useEffect(() => {
-    if (!filtersOpen || !qwrapRef.current) return undefined;
-    const sync = () => {
-      const rect = qwrapRef.current?.getBoundingClientRect();
-      if (rect) setScrimTop(Math.max(0, Math.round(rect.bottom)));
-    };
-    sync();
-    window.addEventListener("resize", sync);
-    window.addEventListener("scroll", sync, true);
-    return () => {
-      window.removeEventListener("resize", sync);
-      window.removeEventListener("scroll", sync, true);
-    };
-  }, [filtersOpen]);
-
-  /* Phone sheet must sit above wood nav + phone tabbar (z ~12000). */
-  useEffect(() => {
-    if (!filtersOpen || !phone) return undefined;
-    document.documentElement.classList.add("hw-e7-sheet-open");
-    document.body.classList.add("hw-e7-sheet-open");
-    return () => {
-      document.documentElement.classList.remove("hw-e7-sheet-open");
-      document.body.classList.remove("hw-e7-sheet-open");
-    };
-  }, [filtersOpen, phone]);
+  const [tokenCap, setTokenCap] = useState(3);
 
   useEffect(() => {
     const syncCap = () => {
       const w = window.innerWidth;
       if (w <= 720) setTokenCap(0);
-      else if (w <= 1180) setTokenCap(2);
-      else setTokenCap(4);
+      else if (w <= 1180) setTokenCap(1);
+      else setTokenCap(3);
     };
     syncCap();
     window.addEventListener("resize", syncCap);
@@ -355,63 +327,66 @@ export function ExploreShelf(props: ExploreShelfProps) {
     <div className={`hw-h3 hw-e7-page${phone ? " is-phone" : ""}`}>
 <div className="hw-e7-w">
         <div className="hw-e7-head">
-          <h1 className="hw-e7-h1">Explore</h1>
-          <div ref={qwrapRef} className={`hw-e7-qwrap${filtersOpen ? " is-open" : ""}`}>
+          <div className="hw-e7-hero-row">
+            <h1 className="hw-e7-h1">Explore</h1>
             <form
-              className={`hw-e7-qbar${phone ? " is-stacked" : ""}${filtersOpen ? " is-open" : ""}`}
+              className={`hw-e7-qbar${phone ? " is-stacked" : ""}`}
               role="search"
+              aria-label="Explore stories"
               onSubmit={(event) => {
                 event.preventDefault();
                 onSearchSubmit();
               }}
             >
-              <SearchIcon />
-              {visibleTokens.length ? (
-                <div className="hw-e7-toks" aria-label="Active filters">
-                  {visibleTokens.map((chip) => (
-                    <button
-                      key={chip.key}
-                      type="button"
-                      className={`hw-e7-tok${chip.out ? " is-out" : ""}`}
-                      aria-label={`Remove filter: ${chip.out ? `NOT ${chip.label}` : chip.label}`}
-                      onClick={() => onRemoveChip(chip.remove(chipQuery))}
-                    >
-                      {chip.out ? <span className="hw-e7-tok__not">NOT</span> : null}
-                      <span className="hw-e7-tok__label">{chip.label}</span>
-                      <span className="hw-e7-tok__x" aria-hidden="true">
-                        <CloseIcon />
-                      </span>
-                    </button>
-                  ))}
-                  {hiddenTokenCount > 0 ? (
-                    <button
-                      type="button"
-                      className="hw-e7-tok hw-e7-tok--more"
-                      onClick={onOpenFilters}
-                    >
-                      +{hiddenTokenCount} more
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-              <label className="screen-reader-text" htmlFor="hw-explore-search">
-                Search stories
-              </label>
-              <input
-                ref={searchInputRef}
-                id="hw-explore-search"
-                type="search"
-                value={searchValue}
-                placeholder={searchPlaceholder}
-                autoComplete="off"
-                onChange={(event) => onSearchChange(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key !== "Backspace" || searchValue || !chips.length) return;
-                  event.preventDefault();
-                  const last = chips[chips.length - 1];
-                  if (last) onRemoveChip(last.remove(chipQuery));
-                }}
-              />
+              <div className="hw-e7-field">
+                <SearchIcon />
+                {visibleTokens.length ? (
+                  <div className="hw-e7-toks" aria-label="Active filters">
+                    {visibleTokens.map((chip) => (
+                      <button
+                        key={chip.key}
+                        type="button"
+                        className={`hw-e7-tok${chip.out ? " is-out" : ""}`}
+                        aria-label={`Remove filter: ${chip.out ? `NOT ${chip.label}` : chip.label}`}
+                        onClick={() => onRemoveChip(chip.remove(chipQuery))}
+                      >
+                        {chip.out ? <span className="hw-e7-tok__not">NOT</span> : null}
+                        <span className="hw-e7-tok__label">{chip.label}</span>
+                        <span className="hw-e7-tok__x" aria-hidden="true">
+                          <CloseIcon />
+                        </span>
+                      </button>
+                    ))}
+                    {hiddenTokenCount > 0 ? (
+                      <button
+                        type="button"
+                        className="hw-e7-tok hw-e7-tok--more"
+                        onClick={onOpenFilters}
+                      >
+                        +{hiddenTokenCount} more
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+                <label className="screen-reader-text" htmlFor="hw-explore-search">
+                  Search stories
+                </label>
+                <input
+                  ref={searchInputRef}
+                  id="hw-explore-search"
+                  type="search"
+                  value={searchValue}
+                  placeholder={searchPlaceholder}
+                  autoComplete="off"
+                  onChange={(event) => onSearchChange(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Backspace" || searchValue || !chips.length) return;
+                    event.preventDefault();
+                    const last = chips[chips.length - 1];
+                    if (last) onRemoveChip(last.remove(chipQuery));
+                  }}
+                />
+              </div>
               <button
                 type="button"
                 className={`hw-e7-btn hw-e7-fbtn hw-e7-hit${filtersOpen ? " is-open" : ""}`}
@@ -422,140 +397,121 @@ export function ExploreShelf(props: ExploreShelfProps) {
                 onClick={() => (filtersOpen ? onCloseFilters() : onOpenFilters())}
               >
                 <FilterIcon />
-                <span className={phone ? "hw-e7-flabel" : undefined}>
-                  {phone && filterCount > 0 ? `Filters · ${filterCount}` : "Filters"}
-                </span>
-                {filterCount > 0 && !phone ? <span className="hw-e7-nb">{filterCount}</span> : null}
-                {!filtersOpen ? (
-                  <span className="hw-e7-fchev" aria-hidden="true">
-                    <Caret />
-                  </span>
-                ) : null}
+                <span>Filters</span>
+                {filterCount > 0 ? <span className="hw-e7-nb">{filterCount}</span> : null}
               </button>
               <button type="submit" className="hw-e7-btn hw-e7-btn--pri hw-e7-hit">
                 Search
               </button>
             </form>
-            {filterPanel ? (
-              <ExploreFilterPanel
-                {...filterPanel}
-                open={filtersOpen}
-                trapRootRef={qwrapRef}
-              />
-            ) : null}
           </div>
-          {filtersOpen ? (
-            <div
-              className="hw-e7-panel-scrim"
-              style={{ "--hw-e7-scrim-top": `${scrimTop}px` } as CSSProperties}
-              onClick={onCloseFilters}
-              aria-hidden="true"
-            />
+          {filterPanel ? (
+            <ExploreFilterPanel {...filterPanel} open={filtersOpen} />
           ) : null}
-        </div>
 
-        <div className="hw-e7-ctl">
-          <div className="hw-e7-seg hw-e7-lanes" role="group" aria-label="Lists">
-            {shown.map((lane) => (
-              <button
-                key={lane.sort}
-                type="button"
-                className={`hw-e7-hit${query.lane === lane.sort ? " is-on" : ""}`}
-                aria-pressed={query.lane === lane.sort}
-                onClick={() => onLaneChange(lane.sort)}
-              >
-                {lane.label}
-              </button>
-            ))}
-            {more.length ? (
-              <div className="hw-e7-more" ref={moreRef}>
+          <div className="hw-e7-ctl">
+            <div className="hw-e7-seg hw-e7-lanes" role="group" aria-label="Lists">
+              {shown.map((lane) => (
                 <button
+                  key={lane.sort}
                   type="button"
-                  className={`hw-e7-hit${more.some((lane) => lane.sort === query.lane) ? " is-on" : ""}`}
-                  aria-expanded={moreOpen}
-                  aria-controls={moreId}
-                  onClick={() => setMoreOpen((open) => !open)}
+                  className={`hw-e7-hit${query.lane === lane.sort ? " is-on" : ""}`}
+                  aria-pressed={query.lane === lane.sort}
+                  onClick={() => onLaneChange(lane.sort)}
                 >
-                  More
-                  <Caret />
+                  {lane.label}
                 </button>
-                {moreOpen ? (
-                  <div id={moreId} className="hw-e7-more-pop" role="listbox" aria-label="More lists">
-                    {more.map((lane) => (
-                      <button
-                        key={lane.sort}
-                        type="button"
-                        role="option"
-                        aria-selected={query.lane === lane.sort}
-                        className={`hw-e7-hit${query.lane === lane.sort ? " is-on" : ""}`}
-                        onClick={() => {
-                          onLaneChange(lane.sort);
-                          setMoreOpen(false);
-                        }}
-                      >
-                        {lane.label}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-          <div className="hw-e7-tools">
-            <span className="hw-e7-count">
-              {total.toLocaleString()} {storyWord}
-            </span>
-            <label className="hw-e7-sel">
-              <span className="k">Per page</span>
-              <select
-                aria-label="Per page"
-                value={query.perPage}
-                onChange={(event) => onPerPageChange(Number(event.target.value))}
-              >
-                {EXPLORE_PER_PAGE_OPTIONS.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-              <Caret />
-            </label>
-            <label className="hw-e7-sel">
-              <span className="k">Sort</span>
-              <select
-                aria-label="Sort"
-                value={catalogOn ? query.sortBy : ""}
-                onChange={(event) => onCatalogSortChange(event.target.value)}
-              >
-                <option value="">List order</option>
-                {sorts.map((key) => (
-                  <option key={key} value={key}>
-                    {schema?.sort_labels?.[key] || key.replace(/_/g, " ")}
-                  </option>
-                ))}
-              </select>
-              <Caret />
-            </label>
-            {catalogOn ? (
-              <div className="hw-e7-dir" role="group" aria-label="Sort direction">
-                <button
-                  type="button"
-                  className={`hw-e7-hit${sortDir === "asc" ? " is-on" : ""}`}
-                  aria-pressed={sortDir === "asc"}
-                  onClick={() => onSortDirChange("asc")}
+              ))}
+              {more.length ? (
+                <div className="hw-e7-more" ref={moreRef}>
+                  <button
+                    type="button"
+                    className={`hw-e7-hit${more.some((lane) => lane.sort === query.lane) ? " is-on" : ""}`}
+                    aria-expanded={moreOpen}
+                    aria-controls={moreId}
+                    onClick={() => setMoreOpen((open) => !open)}
+                  >
+                    More
+                    <Caret />
+                  </button>
+                  {moreOpen ? (
+                    <div id={moreId} className="hw-e7-more-pop" role="listbox" aria-label="More lists">
+                      {more.map((lane) => (
+                        <button
+                          key={lane.sort}
+                          type="button"
+                          role="option"
+                          aria-selected={query.lane === lane.sort}
+                          className={`hw-e7-hit${query.lane === lane.sort ? " is-on" : ""}`}
+                          onClick={() => {
+                            onLaneChange(lane.sort);
+                            setMoreOpen(false);
+                          }}
+                        >
+                          {lane.label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+            <div className="hw-e7-tools">
+              <span className="hw-e7-count">
+                {total.toLocaleString()} {storyWord}
+              </span>
+              <label className="hw-e7-sel">
+                <span className="k">Per page</span>
+                <select
+                  aria-label="Per page"
+                  value={query.perPage}
+                  onChange={(event) => onPerPageChange(Number(event.target.value))}
                 >
-                  Asc
-                </button>
-                <button
-                  type="button"
-                  className={`hw-e7-hit${sortDir === "desc" ? " is-on" : ""}`}
-                  aria-pressed={sortDir === "desc"}
-                  onClick={() => onSortDirChange("desc")}
+                  {EXPLORE_PER_PAGE_OPTIONS.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+                <Caret />
+              </label>
+              <label className="hw-e7-sel">
+                <span className="k">Sort</span>
+                <select
+                  aria-label="Sort"
+                  value={catalogOn ? query.sortBy : ""}
+                  onChange={(event) => onCatalogSortChange(event.target.value)}
                 >
-                  Desc
-                </button>
-              </div>
-            ) : null}
+                  <option value="">List order</option>
+                  {sorts.map((key) => (
+                    <option key={key} value={key}>
+                      {schema?.sort_labels?.[key] || key.replace(/_/g, " ")}
+                    </option>
+                  ))}
+                </select>
+                <Caret />
+              </label>
+              {catalogOn ? (
+                <div className="hw-e7-dir" role="group" aria-label="Sort direction">
+                  <button
+                    type="button"
+                    className={`hw-e7-hit${sortDir === "asc" ? " is-on" : ""}`}
+                    aria-pressed={sortDir === "asc"}
+                    onClick={() => onSortDirChange("asc")}
+                  >
+                    Asc
+                  </button>
+                  <button
+                    type="button"
+                    className={`hw-e7-hit${sortDir === "desc" ? " is-on" : ""}`}
+                    aria-pressed={sortDir === "desc"}
+                    onClick={() => onSortDirChange("desc")}
+                  >
+                    Desc
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </div>
         </div>
 

@@ -104,11 +104,11 @@ Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — 76px A-style search with `activeChips` tokens (+N more; draft while panel open; skips default any/all/none), Filters badge (same skip), Enter-only search, full URL sync, lane chips, sort/per-page/pager, 8-col cover wall + CapStats + rank tabs |
-| `explore.filters` | `hw/v1/explore/filters` + `stories?count_only=1` | `ExploreFilterPanel` — full-width 4-col panel under the search field (tablet 2-col / phone sheet are proposals). Draft until Apply; Esc discards; bottom strip with `count_only` total + ≤12 cover previews. `ExploreFiltersModal` kept for Room/legacy |
+| `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — Option A title-inline hero: compact 42px (`--hw-btn-h`) search field + Filters + Search on one row with the Explore title; lanes + story count directly under; `activeChips` tokens (+N more; draft while modal open; skips default any/all/none), Filters badge (same skip), Enter-only search, full URL sync, sort/per-page/pager, 8-col cover wall + shared Cap (title + CapStats; no author; Rating omitted when 0) + rank tabs. Shared Book hover A (Hearth scrim) |
+| `explore.filters` | `hw/v1/explore/filters` + `stories?count_only=1` | `ExploreFilterPanel` — centered modal over a full-page dimmed backdrop (covers nav; z-index above wood nav). Panel D groups; `N active` badge; live `count_only` “N stories match”; Reset all / Show N stories footer. Focus trap, Esc, backdrop click, body scroll lock. At ≤720 the modal stacks/scrolls with a pinned footer (not a dropdown or full-screen sheet) |
 | `explore.room` | same queries | `ExploreRoom` — only when `hw_room_ui_enabled()` and the viewport is wider than a phone |
 
-Cover hover is shared `Book` Option A Hearth scrim (`--hw-hv-*`): lift + warm cast; WTR pin; large covers (≥~200px) get ink scrim + blurb. No Follow in the hover. Cover click/tap navigates to the story permalink — no card preview modal. Phone / `hover:none`: overlay off, + visible, tap opens the story.
+Cover hover is shared `Book` Option A Hearth scrim (`--hw-hv-*`): lift + warm cast; WTR pin; large covers (≥~200px) get ink scrim + blurb. No Follow in the hover. Cover click/tap navigates to the story permalink — no card preview modal. Phone / `hover:none`: overlay off, + visible, tap opens the story. Explore captions use shared `Cap` (title + CapStats only; no author; Rating omitted when 0). A story with no cover paints the title on a cloth face. Phone (≤720) uses the same shelf component with the phone layout (`forcePhone`), not the older cover-left stream. Explore stays a search-and-filter tool — no curated lists in the hero.
 
 ## Section ids (library)
 

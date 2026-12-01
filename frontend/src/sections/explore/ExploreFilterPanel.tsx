@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import {
   isExploreCatalogSort,
 } from "../../islands/explore/fetchExplore";
@@ -25,7 +26,6 @@ import {
   Check,
   Chip,
   Group,
-  PreviewCover,
   Seg,
 } from "./exploreFilterPanelBits";
 import {
@@ -49,7 +49,7 @@ export type ExploreFilterPanelProps = {
   onChange: (next: ExploreQueryState) => void;
   onApply: () => void;
   onReset: () => void;
-  /** Optional: trap focus within field+panel (qwrap element). */
+  /** @deprecated Focus trap is owned by the centered modal; kept for call-site compat. */
   trapRootRef?: RefObject<HTMLElement | null>;
 };
 
@@ -60,17 +60,17 @@ export function ExploreFilterPanel({
   matchCount,
   matchPending,
   matchFailed = false,
-  preview,
+  preview: _preview,
   onClose,
   onChange,
   onApply,
   onReset,
-  trapRootRef,
 }: ExploreFilterPanelProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const [tagQ, setTagQ] = useState("");
   const [tagsExpanded, setTagsExpanded] = useState(false);
+  void _preview;
 
   const tagCategories = useMemo(() => schema?.tag_categories ?? {}, [schema?.tag_categories]);
   const tagLabels = schema?.tag_category_labels ?? {};
@@ -86,8 +86,13 @@ export function ExploreFilterPanel({
 
   const flagTerms = tagCategories[CONTENT_FLAG] ?? [];
 
+  /* Esc closes; body scroll locked while the centered modal is open. */
   useEffect(() => {
     if (!open) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -95,19 +100,24 @@ export function ExploreFilterPanel({
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.documentElement.style.overflow = prevHtml;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open, onClose]);
 
-  /* Focus trap: field wrapper + panel. */
+  /* Focus trap within the dialog only (not the hero search field). */
   useEffect(() => {
     if (!open) return undefined;
-    const root = trapRootRef?.current || panelRef.current;
+    const root = panelRef.current;
     if (!root) return undefined;
     const selector =
       'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
     const focusFirst = () => {
-      const genreBtn = panelRef.current?.querySelector<HTMLElement>(".hw-e7-panel__gens button");
-      (genreBtn || panelRef.current)?.focus();
+      const closeBtn = root.querySelector<HTMLElement>(".hw-e7-panel__close");
+      const genreBtn = root.querySelector<HTMLElement>(".hw-e7-panel__gens button");
+      (closeBtn || genreBtn || root).focus();
     };
     focusFirst();
     const onTab = (event: KeyboardEvent) => {
@@ -128,9 +138,9 @@ export function ExploreFilterPanel({
     };
     root.addEventListener("keydown", onTab);
     return () => root.removeEventListener("keydown", onTab);
-  }, [open, trapRootRef]);
+  }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
   const genres = schema?.genre_terms ?? [];
   const tagTerms = (tagCategories[activeTagCat] ?? []).filter((term) => {
@@ -173,8 +183,10 @@ export function ExploreFilterPanel({
   const catalogKeys = (schema?.catalog_sort_options ?? []).filter((key) => !laneKeys.includes(key));
   const sortSummary = sortLabels[draft.sortBy] || draft.sortBy || "Any";
 
+  const genreInCount = draft.genres.length;
+  const tagInCount = Object.values(draft.tags).reduce((sum, list) => sum + list.length, 0);
   const activeCount =
-    draft.genres.length +
+    genreInCount +
     draft.excludedGenres.length +
     draft.status.length +
     draft.storyCategories.length +
@@ -182,8 +194,10 @@ export function ExploreFilterPanel({
     (draft.ratingMin > 0 ? 1 : 0) +
     (draft.updatesMin > 0 ? 1 : 0) +
     (draft.shortStory ? 1 : 0) +
-    Object.values(draft.tags).reduce((sum, list) => sum + list.length, 0) +
+    tagInCount +
     Object.values(draft.excludedTags).reduce((sum, list) => sum + list.length, 0) +
+    (draft.genreMatchMode === "all" && genreInCount > 1 ? 1 : 0) +
+    (draft.tagMatchMode === "all" && tagInCount > 0 ? 1 : 0) +
     (draft.contentRatings?.length ?? 0) +
     (draft.languages?.length ?? 0) +
     (draft.updatedWithin ? 1 : 0) +
@@ -204,15 +218,18 @@ export function ExploreFilterPanel({
       ? `Find a ${(tagLabels[activeTagCat] || "tag").replace(/s$/i, "").toLowerCase()}`
       : "Find a tag";
 
-  return (
-    <div
-      ref={panelRef}
-      id="hw-explore-panel"
-      className="hw-e7-panel"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-    >
+  return createPortal(
+    <div className="hw-e7-modal-root" data-hw-explore-filters="modal">
+      <div className="hw-e7-panel-scrim" onClick={onClose} aria-hidden="true" />
+      <div
+        ref={panelRef}
+        id="hw-explore-panel"
+        className="hw-e7-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+      >
       <div className="hw-e7-panel__head">
         <h2 id={titleId} className="hw-e7-panel__title">
           Filters
@@ -668,6 +685,13 @@ export function ExploreFilterPanel({
       </div>
 
       <div className="hw-e7-panel__foot">
+        <button
+          type="button"
+          className={`hw-e7-panel__reset${countNum === 0 ? " is-emph" : ""}`}
+          onClick={onReset}
+        >
+          Reset all
+        </button>
         <div className="hw-e7-panel__pl" aria-live="polite">
           {failed ? (
             <span className="hw-e7-panel__fail">Could not count</span>
@@ -679,23 +703,7 @@ export function ExploreFilterPanel({
               <span> stories match</span>
             </div>
           )}
-          <button
-            type="button"
-            className={`hw-e7-panel__reset${countNum === 0 ? " is-emph" : ""}`}
-            onClick={onReset}
-          >
-            Reset all
-          </button>
         </div>
-        {!failed && preview.length ? (
-          <div className="hw-e7-panel__covs" aria-hidden="true">
-            {preview.slice(0, 12).map((item) => (
-              <PreviewCover key={item.id} item={item} />
-            ))}
-          </div>
-        ) : (
-          <div className="hw-e7-panel__covs hw-e7-panel__covs--empty" aria-hidden="true" />
-        )}
         <button
           type="button"
           className="hw-e7-btn hw-e7-btn--pri hw-e7-hit hw-e7-panel__apply"
@@ -705,6 +713,8 @@ export function ExploreFilterPanel({
           {showLabel}
         </button>
       </div>
-    </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
