@@ -27,7 +27,7 @@ import { SiteFooterH3 } from "../../../shared/h3/footer";
 import { Plank } from "../../../shared/h3/icons";
 import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";
 import { ShelfSpine } from "../../../shared/h3/spine";
-import { Book, CapStats, Caps, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
+import { Book, Cap, Caps, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
 import "../../../tokens/h3-home.css";
 import "./home-h3.css";
 import "./home-cinematic.css";
@@ -202,17 +202,7 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
                   );
                 }
                 const s = slot.item;
-                return (
-                  <div className="cap" key={s.id}>
-                    <div className="t">
-                      <a href={s.url} title={decode(s.title)}>
-                        {decode(s.title)}
-                      </a>
-                    </div>
-                    {s.author ? <div className="a">{decode(s.author)}</div> : null}
-                    <CapStats card={s} />
-                  </div>
-                );
+                return <Cap key={s.id} card={s} />;
               })}
             </div>
           </div>

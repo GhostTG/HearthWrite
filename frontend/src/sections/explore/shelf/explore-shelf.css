@@ -460,14 +460,6 @@ html[data-hw-palette="sepia"] .hw-e7-bk::after {
   color: var(--h3-text);
   font: 600 17px/1.15 var(--h3-disp);
 }
-.hw-e7-cap .a {
-  margin-top: 3px;
-  font: italic 13px/1.3 var(--h3-acc);
-  color: var(--h3-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 .hw-e7-promos { display: flex; flex-wrap: wrap; gap: 26px; margin-top: 36px; padding: 0 24px; }
 .hw-e7-promo { width: 220px; margin: 0; flex: none; }

@@ -181,6 +181,45 @@ export function Book({
   );
 }
 
+/**
+ * Under-cover caption: title (one-line ellipsis) + CapStats only.
+ * No author/byline — keep bylines on lead/hero detail blocks and list rows.
+ */
+export function Cap({
+  card,
+  stats = true,
+  className = "cap",
+  link = true,
+  titlePlain,
+  children,
+}: {
+  card: CardDTO;
+  stats?: boolean;
+  className?: string;
+  /** When false, render title as text (Explore grid). Default: linked title. */
+  link?: boolean;
+  /** Optional pre-decoded title (Explore plain()). */
+  titlePlain?: string;
+  children?: ReactNode;
+}) {
+  const title = titlePlain ?? decode(card.title);
+  return (
+    <div className={className}>
+      <div className="t" title={title}>
+        {link && card.url ? (
+          <a href={card.url} title={title}>
+            {title}
+          </a>
+        ) : (
+          title
+        )}
+      </div>
+      {stats ? <CapStats card={card} /> : null}
+      {children}
+    </div>
+  );
+}
+
 export function Caps({
   items,
   line,
@@ -201,16 +240,9 @@ export function Caps({
       style={{ ...(cw ? { ["--cw" as string]: `${cw}px` } : {}), ...(sg ? { ["--sg" as string]: `${sg}px` } : {}) }}
     >
       {items.map((s) => (
-        <div className="cap" key={s.id}>
-          <div className="t">
-            <a href={s.url} title={decode(s.title)}>
-              {decode(s.title)}
-            </a>
-          </div>
-          {s.author ? <div className="a">{decode(s.author)}</div> : null}
-          {stats ? <CapStats card={s} /> : null}
+        <Cap key={s.id} card={s} stats={stats}>
           {line && s.stat != null && s.stat > 0 ? <div className="s">{line(s)}</div> : null}
-        </div>
+        </Cap>
       ))}
     </div>
   );

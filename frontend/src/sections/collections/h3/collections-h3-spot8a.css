@@ -160,22 +160,11 @@
     min-width: 100%;
   }
 
-  /* Titles stay one-line ellipsis (shared kit); authors may wrap */
+  /* Titles stay one-line ellipsis (shared kit); no under-cover byline */
   .hw-h3 .spot8a .cap .t {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .hw-h3 .spot8a .cap .a {
-    white-space: normal;
-    overflow: hidden;
-    text-overflow: clip;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow-wrap: break-word;
-    word-break: normal;
   }
 }
 

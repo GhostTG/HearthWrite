@@ -6,7 +6,7 @@ import {
   isExploreCatalogSort,
 } from "../../../islands/explore/fetchExplore";
 import { Plank } from "../../../shared/h3/icons";
-import { Book, CapStats, H3ShelfProvider } from "../../../shared/h3/shelf";
+import { Book, Cap, H3ShelfProvider } from "../../../shared/h3/shelf";
 import type { CardDTO } from "../../../types/card";
 
 import { usePhone } from "../../../phone";
@@ -608,18 +608,15 @@ export function ExploreShelf(props: ExploreShelfProps) {
                 </div>
                 <Plank l={1} lx={row.light} />
                 <div className="hw-e7-caps">
-                  {row.books.map((item) => {
-                    const title = plain(item.card?.title || item.title);
-                    return (
-                      <div key={item.id} className="hw-e7-cap">
-                        <div className="t" title={title}>
-                          {title}
-                        </div>
-                        {item.card?.author ? <div className="a">{plain(item.card.author)}</div> : null}
-                        <CapStats card={capCardFromItem(item)} />
-                      </div>
-                    );
-                  })}
+                  {row.books.map((item) => (
+                    <Cap
+                      key={item.id}
+                      className="hw-e7-cap"
+                      card={capCardFromItem(item)}
+                      link={false}
+                      titlePlain={plain(item.card?.title || item.title)}
+                    />
+                  ))}
                 </div>
                 </div>
               </div>
