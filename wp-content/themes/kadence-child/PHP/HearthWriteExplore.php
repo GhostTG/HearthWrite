@@ -64,12 +64,7 @@ function hw_explore_sort_map() {
         'highest_rated' => ['orderby' => 'meta_value_num', 'meta_key' => 'rating_weighted', 'order' => 'DESC'],
         'most_followed' => ['orderby' => 'meta_value_num', 'meta_key' => 'follow_count', 'order' => 'DESC'],
         'recently_updated' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_last_updated_ts', 'order' => 'DESC'],
-        'new' => [
-            'orderby' => 'meta_value_num',
-            'meta_key' => 'hw_new_noteworthy_score',
-            'order' => 'DESC',
-            'max_age_days' => 0, // resolved via hw_new_noteworthy_shelf_max_age_days()
-        ],
+        'new' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_new_noteworthy_score', 'order' => 'DESC'],
         'published' => ['orderby' => 'date', 'order' => 'DESC'],
         'oldest' => ['orderby' => 'date', 'order' => 'ASC'],
         'title' => ['orderby' => 'title', 'order' => 'ASC'],
@@ -383,26 +378,11 @@ function hw_explore_apply_sort_to_args(array &$args, $sort_by, $sort_dir, $lane 
         && !empty($sort_config['orderby'])
         && $sort_config['orderby'] === 'meta_value_num';
 
-    // New & Noteworthy: same publish-age gate Collections uses for its primary shelf.
-    if ($sort_by === 'new' || $lane === 'new') {
-        $max_age = function_exists('hw_new_noteworthy_shelf_max_age_days')
-            ? (int) hw_new_noteworthy_shelf_max_age_days()
-            : 120;
-        if ($max_age > 0) {
-            $args['date_query'] = [
-                [
-                    'after' => gmdate('Y-m-d H:i:s', time() - ($max_age * DAY_IN_SECONDS)),
-                    'inclusive' => true,
-                    'column' => 'post_date',
-                ],
-            ];
-        }
+    if (($sort_by === 'new' || $lane === 'new') && function_exists('hw_explore_apply_new_noteworthy_age_gate')) {
+        hw_explore_apply_new_noteworthy_age_gate($args);
     }
-
-    /* Score sorts (Trending, Readers, ...) must not drop stories that have no score yet.
-       Ordering a WP_Query by meta_key / an EXISTS clause turns into an INNER JOIN and
-       silently hides them, so these sorts go through hw_explore_meta_sort_clauses():
-       one indexed lookup per story, scored stories first, unscored ones at the end. */
+    /* Score sorts must not drop unscored stories (meta EXISTS becomes INNER JOIN).
+       hw_explore_meta_sort_clauses() ranks scored first, unscored last. */
     $order = [];
     if ($primary_is_meta) {
         $order[] = ['meta', sanitize_key((string) $sort_config['meta_key']), $sort_dir];
@@ -1953,12 +1933,7 @@ function hw_explore_sort_labels() {
     ];
 }
 
-/**
- * Suggested ranking lanes under Explore search (absorb Collections â€œMore Ways to Discoverâ€).
- * Each `sort` key must exist in hw_explore_sort_map().
- *
- * @return list<array{sort:string,label:string}>
- */
+/** Suggested ranking lanes under Explore search (`sort` must exist in hw_explore_sort_map()). */
 function hw_explore_suggested_lanes() {
     return [
         ['sort' => 'momentum', 'label' => __('Trending', 'default')],

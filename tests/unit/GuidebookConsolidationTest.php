@@ -36,29 +36,38 @@ final class GuidebookConsolidationTest extends HearthwriteUnitTestCase {
 
     public function test_explore_new_noteworthy_uses_score_meta() {
         $src = self::theme_php('HearthWriteExplore.php');
-        $this->assertMatchesRegularExpression(
-            "/'new'\\s*=>\\s*\\[[^\\]]*meta_key'\\s*=>\\s*'hw_new_noteworthy_score'/s",
-            $src
-        );
-        $this->assertStringContainsString('hw_new_noteworthy_shelf_max_age_days', $src);
+        $this->assertStringContainsString("'meta_key' => 'hw_new_noteworthy_score'", $src);
+        $this->assertStringContainsString('hw_explore_apply_new_noteworthy_age_gate', $src);
         $this->assertStringNotContainsString("'new' => ['orderby' => 'date', 'order' => 'DESC']", $src);
     }
 
     public function test_guidebook_seed_drops_retired_public_page_links() {
         $src = self::theme_php('HearthWriteGuidebookSeed.php');
+        $discovery = self::theme_php('HearthWriteGuidebookSeedDiscovery.php');
         $this->assertStringNotContainsString('/how-rankings-work/', $src);
-        $this->assertStringNotContainsString('Short public page', $src);
-        $this->assertStringNotContainsString('Public summary page', $src);
-        $this->assertStringContainsString("'slug' => 'how-discovery-decides'", $src);
-        $this->assertStringContainsString("'slug' => 'new-noteworthy'", $src);
-        $this->assertStringContainsString("'slug' => 'strongest-fans'", $src);
-        $this->assertStringContainsString('~55-day half-life', $src);
-        $this->assertStringContainsString('paid Embers', $src);
+        $this->assertStringNotContainsString('/how-rankings-work/', $discovery);
+        $this->assertStringNotContainsString('Short public page', $src . $discovery);
+        $this->assertStringNotContainsString('Public summary page', $src . $discovery);
+        $this->assertStringContainsString('HearthWriteGuidebookSeedDiscovery.php', $src);
+        $this->assertStringContainsString("'slug' => 'how-discovery-decides'", $discovery);
+        $this->assertStringContainsString("'slug' => 'new-noteworthy'", $discovery);
+        $this->assertStringContainsString("'slug' => 'strongest-fans'", $discovery);
+        $this->assertStringContainsString('~55-day half-life', $discovery);
+        $this->assertStringContainsString('paid Embers', $discovery);
     }
 
     public function test_shared_new_noteworthy_age_helper_exists() {
-        $src = self::theme_php('HearthWriteRankings.php');
+        $src = self::theme_php('HearthWriteDiscoveryHelpers.php');
         $this->assertStringContainsString('function hw_new_noteworthy_shelf_max_age_days()', $src);
-        $this->assertStringContainsString('not publish cadence', $src);
+        $this->assertStringContainsString('function hw_explore_apply_new_noteworthy_age_gate', $src);
+        $rankings = self::theme_php('HearthWriteRankings.php');
+        $this->assertStringContainsString('not publish cadence', $rankings);
+    }
+
+    public function test_retired_redirect_avoids_raw_server_input() {
+        $src = self::theme_php('HearthWriteLaunchPages.php');
+        $this->assertStringContainsString('is_page($slug)', $src);
+        $this->assertStringNotContainsString('REQUEST_URI', $src);
+        $this->assertStringNotContainsString("\$_SERVER[", $src);
     }
 }

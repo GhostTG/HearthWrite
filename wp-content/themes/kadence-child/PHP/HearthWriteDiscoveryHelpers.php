@@ -132,3 +132,34 @@ function hw_home_get_first_published_chapter_row($story_id) {
     update_post_meta($story_id, 'hw_first_chapter_id', (int) $row['id']);
     return $row;
 }
+
+if (!function_exists('hw_new_noteworthy_shelf_max_age_days')) {
+    /**
+     * Max publish age (days) for New & Noteworthy shelves / Explore lane.
+     * Matches Collections primary snapshot gate in hw_collections_build_snapshot_v1().
+     */
+    function hw_new_noteworthy_shelf_max_age_days() {
+        return (int) apply_filters('hw_new_noteworthy_shelf_max_age_days', 120);
+    }
+}
+
+if (!function_exists('hw_explore_apply_new_noteworthy_age_gate')) {
+    /**
+     * Apply the shared New & Noteworthy publish-age date_query to Explore WP_Query args.
+     *
+     * @param array<string,mixed> $args
+     */
+    function hw_explore_apply_new_noteworthy_age_gate(array &$args) {
+        $max_age = (int) hw_new_noteworthy_shelf_max_age_days();
+        if ($max_age <= 0) {
+            return;
+        }
+        $args['date_query'] = [
+            [
+                'after' => gmdate('Y-m-d H:i:s', time() - ($max_age * DAY_IN_SECONDS)),
+                'inclusive' => true,
+                'column' => 'post_date',
+            ],
+        ];
+    }
+}

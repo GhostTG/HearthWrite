@@ -74,7 +74,7 @@ add_action('init', 'hw_launch_pages_ensure', 30);
 if (!function_exists('hw_launch_retired_slug_redirect')) {
     /**
      * Permanently send retired launch slugs to Guidebook topics.
-     * Runs early so the redirect wins over an existing published page.
+     * Uses is_page() so the redirect wins over an existing published page.
      */
     function hw_launch_retired_slug_redirect() {
         if (is_admin() || wp_doing_ajax() || wp_doing_cron()) {
@@ -84,37 +84,15 @@ if (!function_exists('hw_launch_retired_slug_redirect')) {
             return;
         }
 
-        $map = hw_launch_retired_slug_redirects();
-        if (!$map) {
-            return;
-        }
-
-        $slug = '';
-        if (is_singular('page')) {
-            $post = get_queried_object();
-            if ($post instanceof WP_Post) {
-                $slug = sanitize_title((string) $post->post_name);
+        foreach (hw_launch_retired_slug_redirects() as $slug => $target) {
+            $slug = sanitize_title((string) $slug);
+            $target = esc_url_raw((string) $target);
+            if ($slug === '' || $target === '' || !is_page($slug)) {
+                continue;
             }
+            wp_safe_redirect($target, 301);
+            exit;
         }
-        if ($slug === '' || !isset($map[$slug])) {
-            $path = isset($_SERVER['REQUEST_URI']) ? (string) wp_parse_url(wp_unslash($_SERVER['REQUEST_URI']), PHP_URL_PATH) : '';
-            $path = trim($path, '/');
-            if ($path === '') {
-                return;
-            }
-            $parts = explode('/', $path);
-            $slug = sanitize_title((string) end($parts));
-        }
-        if ($slug === '' || !isset($map[$slug])) {
-            return;
-        }
-
-        $target = (string) $map[$slug];
-        if ($target === '') {
-            return;
-        }
-        wp_safe_redirect($target, 301);
-        exit;
     }
 }
 add_action('template_redirect', 'hw_launch_retired_slug_redirect', 0);

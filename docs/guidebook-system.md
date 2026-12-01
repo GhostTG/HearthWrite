@@ -58,6 +58,7 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 | `PHP/HearthWriteGuidebook.php` | CPT/tax/meta, `/help/` redirect, topic URLs, Almanac body formatter, `hw_guidebook_load_seed()` / `hw_guidebook_load_render()` |
 | `PHP/HearthWriteGuidebookRender.php` | Hub shortcode, search, article/section HTML, enqueue — loaded on `/guidebook/` |
 | `PHP/HearthWriteGuidebookSeed.php` | Idempotent seed/refresh (`hw_guidebook_seeded_v14`) — loaded on admin seed bootstrap and CLI, not every front request |
+| `PHP/HearthWriteGuidebookSeedDiscovery.php` | Discovery Lexicon/Almanac article bodies merged into the seed defs |
 | `PHP/HearthWriteStudioAlmanac.php` | Studio Almanac panel, pillars, term registry |
 | `CSS/HearthWriteStudioAlmanac.css` | Almanac hero / chips / folios + dotted term tooltips |
 | `PHP/templates/guidebook-shell.php` | Singular + section template |

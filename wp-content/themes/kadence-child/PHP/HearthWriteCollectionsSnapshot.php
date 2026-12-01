@@ -586,10 +586,7 @@ function hw_collections_build_snapshot_v1($force = false) {
 
         $newnw = [];
         foreach ($rows as $sid => $m) {
-            $nn_max_age = function_exists('hw_new_noteworthy_shelf_max_age_days')
-                ? (int) hw_new_noteworthy_shelf_max_age_days()
-                : 120;
-            if ((float) ($m['_age_days'] ?? 9999) > $nn_max_age || (float) ($m['hw_new_noteworthy_score'] ?? 0) <= 0) {
+            if ((float) ($m['_age_days'] ?? 9999) > (function_exists('hw_new_noteworthy_shelf_max_age_days') ? hw_new_noteworthy_shelf_max_age_days() : 120) || (float) ($m['hw_new_noteworthy_score'] ?? 0) <= 0) {
                 continue;
             }
             $newnw[] = ['id' => (int) $sid, 'score' => $sort_c('new_noteworthy', $m, $sorted_for_rank)];

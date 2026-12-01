@@ -68,16 +68,6 @@ if (!function_exists('hw_rankings_category_defs')) {
     }
 }
 
-if (!function_exists('hw_new_noteworthy_shelf_max_age_days')) {
-    /**
-     * Max publish age (days) for New & Noteworthy shelves / Explore lane.
-     * Matches the Collections primary snapshot gate in hw_collections_build_snapshot_v1().
-     */
-    function hw_new_noteworthy_shelf_max_age_days() {
-        return (int) apply_filters('hw_new_noteworthy_shelf_max_age_days', 120);
-    }
-}
-
 if (!function_exists('hw_rankings_period_defs')) {
     /**
      * Current (rolling / snapshot-led) vs All Time (lifetime meta order).
