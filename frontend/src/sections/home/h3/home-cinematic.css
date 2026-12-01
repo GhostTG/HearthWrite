@@ -11,7 +11,7 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 22%, transparent);
 }
 .hw-h3 .hero.cin .cstreak .em.on i {
-  background: var(--h3-streak); /* #e86a20 flat — no gradient */
+  background: var(--h3-streak); /* flat ember token — no gradient */
   box-shadow: none;
 }
 .hw-h3 .hero.cin .cstreak .em.on {

@@ -211,8 +211,6 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   const [saving, setSaving] = useState(false);
   const [spineCap, setSpineCap] = useState(initialSpineCap);
   const [spineScale, setSpineScale] = useState(1);
-  const [descLines, setDescLines] = useState(3);
-  const [descMaxPx, setDescMaxPx] = useState<number | undefined>(undefined);
   const rootRef = useRef<HTMLElement | null>(null);
   const hdescRef = useRef<HTMLParagraphElement | null>(null);
   const reduce = useMemo(
@@ -295,23 +293,27 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   const inLibrary = LIBRARY_STATUSES.has(status);
   const boot = useMemo(() => getWpBootstrap(), []);
 
-  // Fill leftover ftop height with whole lines only; fbot (streak + CTAs) stays flexed none.
+  // Fill leftover ftop height with whole lines only; write clamp onto the node (no setState).
   useEffect(() => {
-    if (opened || !excerpt) {
-      setDescLines(3);
-      setDescMaxPx(undefined);
+    const el = hdescRef.current;
+    if (opened || !excerpt || !el) {
+      if (el) {
+        el.style.removeProperty("--h3-hdesc-lines");
+        el.style.removeProperty("height");
+        el.style.removeProperty("max-height");
+        el.style.removeProperty("flex");
+      }
       return;
     }
-    const el = hdescRef.current;
-    const ftop = el?.parentElement;
-    if (!el || !ftop) return;
+    const ftop = el.parentElement;
+    if (!ftop) return;
     const measure = () => {
       const cs = getComputedStyle(el);
       const lhRaw = parseFloat(cs.lineHeight);
       const fs = parseFloat(cs.fontSize) || 18;
       const lh = Number.isFinite(lhRaw) && lhRaw > 0 ? lhRaw : fs * 1.6;
       // .ftop is flex:1 above .fbot — its clientHeight is the true leftover column.
-      // hdesc uses flex:0 0 auto + fixed height, so this does not feedback-shrink.
+      // Fixed height on .hdesc avoids a measure feedback loop.
       let headed = 0;
       for (const child of Array.from(ftop.children)) {
         if (child === el) continue;
@@ -321,11 +323,11 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
       const available = ftop.clientHeight - headed - marginTop;
       if (available <= 0) return;
       const lines = Math.max(2, Math.floor(available / lh));
-      setDescLines((prev) => (prev === lines ? prev : lines));
-      setDescMaxPx((prev) => {
-        const next = Math.round(lines * lh);
-        return prev === next ? prev : next;
-      });
+      const px = `${Math.round(lines * lh)}px`;
+      el.style.setProperty("--h3-hdesc-lines", String(lines));
+      el.style.height = px;
+      el.style.maxHeight = px;
+      el.style.flex = "0 0 auto";
     };
     const schedule = () => requestAnimationFrame(measure);
     schedule();
@@ -417,18 +419,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
             {story.author ? <div className="chau">{decode(story.author)}</div> : null}
 
             {!opened && excerpt ? (
-              <p
-                ref={hdescRef}
-                className="hdesc"
-                style={
-                  {
-                    ["--h3-hdesc-lines" as string]: String(descLines),
-                    ...(descMaxPx
-                      ? { height: descMaxPx, flex: "0 0 auto", maxHeight: descMaxPx }
-                      : null),
-                  } as CSSProperties
-                }
-              >
+              <p ref={hdescRef} className="hdesc">
                 {excerpt}
               </p>
             ) : null}
