@@ -104,11 +104,11 @@ Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — 76px A-style search with `activeChips` tokens (+N more; draft while panel open; skips default any/all/none), Filters badge (same skip), Enter-only search, full URL sync, lane chips, sort/per-page/pager, 8-col cover wall + CapStats + rank tabs |
-| `explore.filters` | `hw/v1/explore/filters` + `stories?count_only=1` | `ExploreFilterPanel` — full-width 4-col panel under the search field (tablet 2-col / phone sheet are proposals). Draft until Apply; Esc discards; bottom strip with `count_only` total + ≤12 cover previews. `ExploreFiltersModal` kept for Room/legacy |
+| `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — Option A title-inline hero: compact 42px (`--hw-btn-h`) search field + Filters + Search on one row with the Explore title; lanes + story count directly under; `activeChips` tokens (+N more; draft while modal open; skips default any/all/none), Filters badge (same skip), Enter-only search, full URL sync, sort/per-page/pager, 8-col cover wall + CapStats (title + stats only; no author) + rank tabs. Shared hover A arrives with #217 |
+| `explore.filters` | `hw/v1/explore/filters` + `stories?count_only=1` | `ExploreFilterPanel` — centered modal over a full-page dimmed backdrop (covers nav; z-index above wood nav). Panel D groups; `N active` badge; live `count_only` “N stories match”; Reset all / Show N stories footer. Focus trap, Esc, backdrop click, body scroll lock. At ≤720 the modal stacks/scrolls with a pinned footer (not a dropdown or full-screen sheet) |
 | `explore.room` | same queries | `ExploreRoom` — only when `hw_room_ui_enabled()` and the viewport is wider than a phone |
 
-Cover hover stays inside the cover (excerpt, View more, Follow via `hw_toggle_interaction` `type=follow`). A story with no cover paints the title on a cloth face. Phone (≤720) uses the same shelf component with the phone layout (`forcePhone`), not the older cover-left stream.
+Cover hover uses the shared Book kit (Option A Hearth scrim lands with #217). Explore captions are title + CapStats only (no author). A story with no cover paints the title on a cloth face. Phone (≤720) uses the same shelf component with the phone layout (`forcePhone`), not the older cover-left stream. Explore stays a search-and-filter tool — no curated lists in the hero.
 
 ## Section ids (library)
 
