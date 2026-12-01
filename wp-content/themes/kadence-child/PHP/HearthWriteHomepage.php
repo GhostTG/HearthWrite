@@ -1161,7 +1161,7 @@ function hw_home_render_card($story, $for_rail = false, $variant = '', $rank = 0
         <a class="hw-home-card-cover" href="<?php echo esc_url($story['url']); ?>"<?php echo $cover_tint !== '' ? ' style="' . esc_attr('--hw-card-tint:' . $cover_tint) . '"' : ''; ?>>
             <?php if ($rank > 0): ?><?php echo hw_home_card_rank_markup($rank); ?><?php endif; ?>
             <?php if ($cover_url === ''): $cloth_style = hw_home_card_cloth_style($story); ?>
-                <span class="hw-home-card-imprint"<?php echo $cloth_style !== '' ? ' style="' . esc_attr($cloth_style) . '"' : ''; ?>><?php echo esc_html((string) ($story['title'] ?? '')); ?><?php if (!empty($story['author'])): ?><em><?php echo esc_html((string) $story['author']); ?></em><?php endif; ?></span>
+                <span class="hw-home-card-imprint"<?php echo $cloth_style !== '' ? ' style="' . esc_attr($cloth_style) . '"' : ''; ?>><b><?php echo esc_html((string) ($story['title'] ?? '')); ?></b><?php if (!empty($story['author'])): ?><em><?php echo esc_html((string) $story['author']); ?></em><?php endif; ?></span>
             <?php else: ?>
                 <img src="<?php echo esc_url($cover_url); ?>" alt="<?php echo esc_attr($cover_alt); ?>" loading="<?php echo $rank === 1 ? 'eager' : 'lazy'; ?>" decoding="async">
             <?php endif; ?>

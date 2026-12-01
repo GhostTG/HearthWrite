@@ -24,6 +24,8 @@ final class CollectionArchiveFixesTest extends HearthwriteUnitTestCase {
         $this->assertStringContainsString('via.placeholder.com', $src);
         $this->assertStringContainsString("\$story['cover'] = ''", $src);
         $this->assertStringContainsString('hw_home_h3_cloth', $src);
+        $this->assertStringContainsString('hw_enqueue_design_tokens', $src);
+        $this->assertStringContainsString('hw_reader_palette_boot', $src);
     }
 
     public function test_archive_template_is_title_only(): void {

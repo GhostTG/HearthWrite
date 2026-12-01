@@ -176,34 +176,63 @@ body.hw-collections-page .content-area {
   height: 100%;
   object-fit: cover;
 }
-/* Shared kit cloth no-cover (matches H3 ClothFace). Room owns imprint when body.hw-room. */
+/* Cover link must not underline cloth title/author (kit ClothFace is not a bare link). */
+:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-cover{
+  text-decoration: none;
+  color: inherit;
+}
+/* Shared kit cloth no-cover (matches H3 .ccov / ClothFace). Room owns imprint when body.hw-room.
+ * Background uses --hw-cloth-* (inline from hw_home_h3_cloth) + white blend — same recipe as
+ * H3_CLOTH_BLEND, without depending on html[data-hw-palette] for the fill. */
 :where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-imprint{
   box-sizing: border-box;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: 6px;
-  width: 100%;
-  height: 100%;
-  padding: 14px 12px 16px;
+  align-items: center;
+  justify-content: center;
+  gap: 6%;
+  padding: 12% 10%;
+  text-align: center;
   background:
     radial-gradient(
       120% 80% at 50% 30%,
-      color-mix(in srgb, var(--hw-cloth-bg, var(--hw-rp-pg-void)) 80%, var(--hw-rp-cloth-hi) 8%),
-      var(--hw-cloth-bg, var(--hw-rp-pg-void))
+      color-mix(in srgb, var(--hw-cloth-bg) 80%, white 8%),
+      var(--hw-cloth-bg)
     );
-  color: var(--hw-cloth-fg, var(--hw-rp-text));
+  color: var(--hw-cloth-fg, var(--hw-rp-text, var(--hw-text)));
   font-family: "Cormorant Garamond", "Times New Roman", serif;
-  font-size: clamp(0.95rem, 2.4vw, 1.15rem);
-  font-weight: 650;
-  line-height: 1.2;
+  font-size: clamp(0.85rem, 2.2vw, 1.1rem);
+  line-height: 1.15;
   letter-spacing: 0.01em;
+  text-decoration: none;
+}
+:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-imprint::before{
+  content: "";
+  position: absolute;
+  inset: 6%;
+  border: 1px solid currentColor;
+  opacity: 0.5;
+  pointer-events: none;
+}
+:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-imprint b{
+  position: relative;
+  font-weight: 600;
+  font-size: 1.15em;
+  line-height: 1.05;
 }
 :where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-imprint em{
+  position: relative;
   font-style: italic;
-  font-size: 0.78em;
-  opacity: 0.82;
+  font-size: 0.62em;
+  line-height: 1.1;
+  opacity: 0.8;
   font-weight: 500;
+}
+:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-rank{
+  z-index: 2;
 }
 :where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-rank--top{
   background: var(--hw-rp-accent, var(--hw-flame));
