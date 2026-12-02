@@ -16,7 +16,9 @@
 }
 .wnav-bar {
   position: relative;
-  height: calc(var(--wnav-top) + var(--wnav-face));
+  /* Grow with .wnav-inner (two-row phone layout); desktop stays ≥ face height. */
+  height: auto;
+  min-height: calc(var(--wnav-top) + var(--wnav-face));
 }
 
 /* Wood bevels retired — keep nodes for markup compatibility, hide paint. */
@@ -340,6 +342,10 @@
 }
 
 @media (max-width: 767px) {
+  .wnav {
+    --wnav-face: 86px;
+    --hw-global-nav-h: 86px;
+  }
   .wnav-inner {
     display: grid;
     grid-template-columns: auto 1fr;
