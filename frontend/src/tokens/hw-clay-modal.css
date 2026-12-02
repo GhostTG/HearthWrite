@@ -1,57 +1,36 @@
 /**
- * M1c story preview — self-contained W1 molded-clay tokens (slot into homepage W1 later).
- * Scoped under .hw-sm-root so they do not leak into the page shell.
+ * M1c story preview — uses shared clay tokens (frontend/src/tokens/clay.css).
+ * Modal-only roles (scrim / title / blurb) map onto clay surfaces; no parallel theme hex.
  */
 .hw-sm-root {
-  --hw-clay-surface: #3c261e;
-  --hw-clay-control: #4a3025;
-  --hw-clay-well: #332018;
-  --hw-clay-ledge: #513427;
-  --hw-clay-ledge-edge: #805843;
-  --hw-clay-lit: #9c6a4e52;
-  --hw-clay-shade: #190d09b3;
-  --hw-clay-raised: -5px -5px 13px var(--hw-clay-lit), 7px 8px 15px var(--hw-clay-shade);
-  --hw-clay-recess: inset 6px 6px 13px var(--hw-clay-shade), inset -5px -5px 13px var(--hw-clay-lit);
-  --hw-clay-press: inset 1px 2px 3px #ffe4c342, inset -1px -2px 3px #290f0955, var(--hw-clay-raised);
-  --hw-clay-scrim: rgba(24, 12, 8, 0.64);
-  --hw-clay-title: #f8ecda;
-  --hw-clay-author: #dcbfa4;
-  --hw-clay-blurb: #e8d8c3;
-  --hw-clay-stat: #e3cfb8;
-  --hw-clay-link: #cd8a6e;
-  --hw-clay-ink: #f8ecda;
-  --hw-clay-chip: #4a3025;
-  --hw-clay-pri-top: #c17052;
-  --hw-clay-pri-bot: #b85c3a;
-  --hw-clay-pri-ink: #fff;
-  --hw-clay-radius: 22px;
-  --hw-clay-jacket: 10px;
+  --hw-clay-surface: var(--surface);
+  --hw-clay-control: var(--control);
+  --hw-clay-well: var(--well);
+  --hw-clay-ledge: var(--ledge);
+  --hw-clay-ledge-edge: var(--ledge-edge);
+  --hw-clay-lit: var(--lit-clay);
+  --hw-clay-shade: var(--shade-clay);
+  --hw-clay-raised: var(--raised);
+  --hw-clay-recess: var(--recess);
+  --hw-clay-press: var(--clay-press);
+  --hw-clay-scrim: color-mix(in srgb, var(--shade-clay) 72%, transparent);
+  --hw-clay-title: var(--text);
+  --hw-clay-author: var(--muted);
+  --hw-clay-blurb: var(--muted);
+  --hw-clay-stat: var(--faint);
+  --hw-clay-link: var(--clink);
+  --hw-clay-ink: var(--text);
+  --hw-clay-chip: var(--control);
+  --hw-clay-pri-top: var(--pri-top);
+  --hw-clay-pri-bot: var(--pri-bot);
+  --hw-clay-pri-ink: var(--pri-ink);
+  --hw-clay-radius: var(--radius);
+  --hw-clay-jacket: var(--jacket);
   /* Above global nav (~12000) so the page (and nav) actually dim behind the modal. */
   position: fixed;
   inset: 0;
   z-index: 12100;
   pointer-events: none;
-}
-
-html[data-hw-palette="light"] .hw-sm-root,
-html[data-theme="light"] .hw-sm-root,
-.hw-sm-root[data-hw-theme="light"] {
-  --hw-clay-surface: #efdbc5;
-  --hw-clay-control: #f3dfc9;
-  --hw-clay-well: #e9d2b9;
-  --hw-clay-ledge: #ddbd9c;
-  --hw-clay-ledge-edge: #fff0dc;
-  --hw-clay-lit: #fff9ebd9;
-  --hw-clay-shade: #83583c42;
-  --hw-clay-press: inset 1px 2px 3px #ffffff80, inset -1px -2px 3px #83583c33, var(--hw-clay-raised);
-  --hw-clay-scrim: rgba(92, 58, 38, 0.64);
-  --hw-clay-title: #2a1710;
-  --hw-clay-author: #6a4838;
-  --hw-clay-blurb: #432e24;
-  --hw-clay-stat: #4f372b;
-  --hw-clay-link: #9a4a2c;
-  --hw-clay-ink: #2a1710;
-  --hw-clay-chip: #f3dfc9;
 }
 
 .hw-sm-scrim {

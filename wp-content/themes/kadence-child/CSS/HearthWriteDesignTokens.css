@@ -126,7 +126,7 @@
   --hw-measure-wide: 56ch;
 
   /* Typography */
-  --hw-font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --hw-font-display: "Cormorant Garamond", Lora, Georgia, "Times New Roman", serif;
   --hw-font-body: Lora, Georgia, "Times New Roman", serif;
   --hw-font-ui: "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
 
@@ -486,7 +486,7 @@ body a.hw-btn--primary:active {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  font-family: var(--hw-font-display, "Playfair Display", Georgia, serif);
+  font-family: var(--hw-font-display, "Cormorant Garamond", Lora, Georgia, serif);
   font-size: 0.52em;
   font-weight: 650;
   letter-spacing: 0.05em;

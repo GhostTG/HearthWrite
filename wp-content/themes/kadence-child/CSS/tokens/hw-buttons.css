@@ -12,8 +12,9 @@
   --hw-btn-border-w: 1px;
   --hw-btn-border: color-mix(in srgb, var(--hw-rp-text) 13%, transparent);
   --hw-btn-fill: transparent;
-  --hw-btn-pri-fill: linear-gradient(180deg, var(--hw-rp-b1), var(--hw-rp-b2));
-  --hw-btn-pri-ink: var(--hw-rp-on-accent);
+  /* Clay primary shine (#c17052 → #b85c3a) with white ink — only allowed gradient. */
+  --hw-btn-pri-fill: var(--pri-shine, linear-gradient(180deg, var(--hw-rp-b1), var(--hw-rp-b2)));
+  --hw-btn-pri-ink: var(--pri-ink, var(--hw-rp-on-accent));
   --hw-btn-pri-shadow: 0 8px 20px -10px color-mix(in srgb, var(--hw-rp-accent) 80%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   --hw-btn-on-fill: color-mix(in srgb, var(--hw-rp-text) 10%, transparent);
   --hw-btn-on-ink: var(--hw-rp-text);

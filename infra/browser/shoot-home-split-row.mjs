@@ -105,7 +105,7 @@ async function assertRealNav(page) {
       navDisplay: styles?.display || null,
       navH: nav ? Math.round(nav.getBoundingClientRect().height) : 0,
       cssNav: [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) =>
-        /GlobalNav|hw-nav-wood/i.test(l.href)
+        /GlobalNav|hw-nav-clay/i.test(l.href)
       ),
     };
   });

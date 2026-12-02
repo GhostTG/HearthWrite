@@ -26,7 +26,7 @@ if (!function_exists('hw_ui_theme_catalog')) {
         return [
             'ember' => [
                 'label' => __('Ember', 'default'),
-                'blurb' => __('Warm ivory hubs with clay ember accents. Dark mode folds in the former Cinder hearth.', 'default'),
+                'blurb' => __('Molded walnut clay hubs (Cormorant / Lora / DM Sans) with ember accents. Dark and light are clay token sets; packs remap the same keys.', 'default'),
                 'swatch' => [
                     'bg' => '#f7f3ed',
                     'accent' => '#b85c3a',

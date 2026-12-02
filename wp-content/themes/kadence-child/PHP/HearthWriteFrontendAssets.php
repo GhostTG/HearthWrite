@@ -1,6 +1,10 @@
 <?php
 /**
  * Vite island asset bridge — enqueue hashed JS/CSS from kadence-child/app.
+ *
+ * Island CSS depends on kchw-hw-design-tokens. Clay Batch 1 tokens also ship in
+ * frontend/src/tokens/clay.css (bundled with islands) and in theme
+ * CSS/tokens/hw-clay.css via ReaderPalettes / GlobalNav — same dark|light keys.
  */
 if (!defined('ABSPATH')) {
     exit;

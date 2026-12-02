@@ -932,7 +932,7 @@ function hw_render_global_nav() {
     </header>
     <?php
         /*
-         * Phone tabbar must sit outside `.wnav`. The wood header uses transform
+         * Phone tabbar must sit outside `.wnav`. The clay header uses transform
          * (tuck / translateY), which makes position:fixed descendants pin to the
          * header box — the center collar hump then paints over the wordmark.
          */

@@ -1,6 +1,10 @@
 <?php
 /**
  * Design token enqueue + reader palette boot (H3 uniformity P0).
+ *
+ * Clay Batch 1: ReaderPalettes also pulls CSS/tokens/hw-clay.css (+ components,
+ * Studio shell). Sitewide chrome is dark|light via data-theme / data-hw-palette /
+ * data-hw-scheme — same selection path a future true-dark set would use.
  */
 
 if (!defined('ABSPATH')) {
