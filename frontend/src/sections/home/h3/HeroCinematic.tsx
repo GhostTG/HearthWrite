@@ -394,13 +394,14 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   return (
     <section
       ref={rootRef}
-      className={`hero cin${reduce ? " reduce" : ""}`}
+      className={`hero cin h3x o5 o6 v7${reduce ? " reduce" : ""}`}
       aria-label="Featured stories"
       aria-roledescription="carousel"
       tabIndex={0}
     >
-      <div className="cin-stage">
-        <div className="fcv" aria-hidden={false}>
+      <div className="xscene" aria-hidden="true" />
+      <div className="cin-stage reading">
+        <div className="fcv chcv" aria-hidden={false}>
           <div className="cov">
             {isRealCover(story.cover) ? (
               <img src={story.cover} alt="" decoding="async" />
@@ -518,15 +519,15 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
                   );
                 })}
               </div>
-              <div className="hero-pager" aria-label="Featured stories">
+              <div className="hero-pager home-pager pg" role="group" aria-label="Featured stories">
+                <span className="pn" aria-live="polite">
+                  {counterLabel}
+                </span>
                 <button type="button" className="ib" aria-label="Previous story" onClick={() => step(-1)}>
                   <span className="chev flip">
                     <Arrow />
                   </span>
                 </button>
-                <span className="pn" aria-live="polite">
-                  {counterLabel}
-                </span>
                 <button type="button" className="ib" aria-label="Next story" onClick={() => step(1)}>
                   <span className="chev">
                     <Arrow />
@@ -538,7 +539,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
         ) : null}
 
         <div className="xfront">
-          <Plank l={1} lx="30%" />
+          <Plank l={1} lx="30%" className="cplank full tall" />
         </div>
       </div>
     </section>

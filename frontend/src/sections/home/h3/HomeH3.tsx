@@ -27,8 +27,7 @@ import { Plank } from "../../../shared/h3/icons";
 import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";
 import { ShelfSpine } from "../../../shared/h3/spine";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
-import { Book, Cap, Caps, CapStats, CoverFace, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
-import { WantToReadPin } from "../../../shared/h3/wantToReadKit";
+import { Book, Cap, Caps, CoverFace, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
 import { StoryModalProvider } from "../../../shared/story-modal";
 import "../../../tokens/h3-home.css";
 import "./home-h3.css";
@@ -215,8 +214,8 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
 }
 
 /**
- * Compact Weekly Prompt card — solid panel; real meta only (theme, time left, response count).
- * No hourglass. Section title sits above the card so it lines up with Latest updates.
+ * Compact Weekly Prompt clay slab (W1c): title + theme chip inside the ember card.
+ * Cream "Write to this prompt" with dark ink; cream "View prompt" link. Real meta only.
  */
 function PromptBand({ prompt }: { prompt?: PromptDTO }) {
   if (!prompt || !(prompt.title || "").trim()) return null;
@@ -225,21 +224,12 @@ function PromptBand({ prompt }: { prompt?: PromptDTO }) {
   const viewHref = promptViewLink(prompt);
   const writeHref = promptWriteLink(prompt);
   const tag = decode(prompt.theme || "");
-  const remaining = decode(prompt.time_remaining || "");
-  const responses = Math.max(0, Math.round(Number(prompt.participants) || 0));
   return (
-    <div className="pband">
-      {tag || remaining || responses > 0 ? (
-        <div className="pb-meta" aria-label="Prompt details">
-          {tag ? <span className="ptime">{tag}</span> : null}
-          {remaining ? <span className="ptime">{remaining}</span> : null}
-          {responses > 0 ? (
-            <span className="ptime">
-              {responses === 1 ? "1 response" : `${responses.toLocaleString()} responses`}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
+    <div className="pcol">
+      <div className="pc1">
+        <h2 className="cst">Weekly prompt</h2>
+        {tag ? <span className="ptag">{tag}</span> : null}
+      </div>
       <h3 className="ptitle">{decode(prompt.title)}</h3>
       {showBody ? <p className="pexcerpt">{body}</p> : null}
       {writeHref || viewHref ? (
@@ -252,6 +242,9 @@ function PromptBand({ prompt }: { prompt?: PromptDTO }) {
           {viewHref ? (
             <a className="plk" href={viewHref}>
               View prompt
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" />
+              </svg>
             </a>
           ) : null}
         </div>
@@ -263,7 +256,7 @@ function PromptBand({ prompt }: { prompt?: PromptDTO }) {
 type UpdateCard = CardDTO & { cloth?: [string, string] };
 type UpdatesTab = "all" | "following";
 
-/** Dense Latest updates rows — CoverFace, CapStats, relative time, Follow + WantToReadPin. */
+/** Dense Latest updates rows (W1c): cover · title · chapter · Follow. No CapStats / WTR pins. */
 function LatestUpdatesList({ items, emptyMessage }: { items: UpdateCard[]; emptyMessage?: string }) {
   if (!items.length) {
     return (
@@ -275,30 +268,23 @@ function LatestUpdatesList({ items, emptyMessage }: { items: UpdateCard[]; empty
   const rows = items.slice(0, 8);
   return (
     <div className="ublk">
-      <div className="ulist">
+      <div className="ulist ugrid2">
         {rows.map((s) => (
           <div className="u8" key={s.id}>
-            <a className="uth" href={s.chapter_url || s.url} aria-label={decode(s.title)}>
+            <a className="uth ccv th" href={s.chapter_url || s.url} aria-label={decode(s.title)}>
               <CoverFace s={s} w={44} />
             </a>
-            <div className="um">
-              <a className="ut" href={s.url}>
+            <div className="um m">
+              <a className="ut t" href={s.url}>
                 {decode(s.title)}
               </a>
               {s.last_chapter ? (
-                <a className="uc" href={s.chapter_url || s.url}>
+                <a className="uc c" href={s.chapter_url || s.url}>
                   {tidyCaps(decode(s.last_chapter))}
                 </a>
               ) : null}
-              <div className="u-meta">
-                <CapStats card={s} />
-                {s.updated_label ? <span className="uw">{decode(s.updated_label)}</span> : null}
-              </div>
             </div>
-            <div className="u-actions">
-              <WantToReadPin card={s} className="u-wtr" />
-              {s.author_id ? <FollowPill uid={s.author_id} name={s.author || ""} /> : null}
-            </div>
+            {s.author_id ? <FollowPill uid={s.author_id} name={s.author || ""} /> : null}
           </div>
         ))}
       </div>
@@ -329,20 +315,12 @@ function PromptUpdatesSplit({
     tab === "following" ? "No updates from followed stories." : "No updates yet.";
 
   return (
-    <section className="sec cin-split" aria-label="Weekly prompt and latest updates">
-      {hasPrompt ? (
-        <div className="cin-split__prompt">
-          <div className="sh">
-            <h2 className="st">Weekly prompt</h2>
-          </div>
-          <PromptBand prompt={prompt} />
-        </div>
-      ) : null}
-      <div className="cin-split__updates">
-        <div className="sh">
-          <h2 className="st">Latest updates</h2>
-          <div className="cin-split__updates-tools">
-            <div className="seg" role="group" aria-label="Filter latest updates">
+    <section className="sec cin-split" id="upd" aria-label="Latest updates and weekly prompt">
+      <div className="cin-split__updates ul">
+        <div className="sh csh">
+          <h2 className="st cst">Latest updates</h2>
+          <div className="cin-split__updates-tools cshr">
+            <div className="seg clay" role="group" aria-label="Filter latest updates">
               <button
                 type="button"
                 className={tab === "all" ? "on" : undefined}
@@ -371,6 +349,11 @@ function PromptUpdatesSplit({
         </div>
         <LatestUpdatesList items={items} emptyMessage={emptyMessage} />
       </div>
+      {hasPrompt ? (
+        <div className="cin-split__prompt">
+          <PromptBand prompt={prompt} />
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -586,7 +569,6 @@ export function HomeH3({ payload }: Props) {
         >
         <StoryModalProvider heroMeta={h3.hero_meta}>
         <div className="hw-h3" data-hw-homepage="react-h3">
-          <div className="grain" aria-hidden="true" style={{ position: "fixed" }} />
           <div className="page">
             <HeroCinematic
               key={heroStories.map((s) => s.id).join("-") || "empty"}

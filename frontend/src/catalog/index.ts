@@ -89,7 +89,6 @@ export const COLLECTIONS_SECTIONS = [
   { id: "collections.h3.rails", jsonKey: "h3.sections", component: "RailSection" },
   { id: "collections.h3.leaders", jsonKey: "h3.sections", component: "LeadersRow" },
   { id: "collections.h3.genre", jsonKey: "h3.genre_spotlight", component: "GenreSpotlightH3" },
-  { id: "collections.room", jsonKey: "(Room flag)", component: "CollectionsRoom" },
 ] as const;
 
 export const EXPLORE_SECTIONS = [

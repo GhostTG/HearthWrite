@@ -101,7 +101,7 @@
 }
 
 .hw-explore-app__toast--err {
-  border-color: color-mix(in srgb, var(--bad, #b42318) 45%, var(--hw-border));
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--hw-border));
 }
 
 .hw-explore-app__toast-mark {
@@ -111,14 +111,14 @@
   height: 1.35rem;
   border-radius: 999px;
   background: var(--hw-accent);
-  color: #fff;
+  color: var(--pri-ink);
   font-size: 0.75rem;
   font-weight: 800;
   flex-shrink: 0;
 }
 
 .hw-explore-app__toast--err .hw-explore-app__toast-mark {
-  background: var(--bad, #b42318);
+  background: var(--bad);
 }
 
 @keyframes hw-explore-toast-in {

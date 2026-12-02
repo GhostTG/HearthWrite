@@ -117,10 +117,3 @@ export function activeChips(query: ExploreQueryState, schema: ExploreFiltersSche
   return out;
 }
 
-/** Plain sentence about the reader's content settings, for the Maturity section. */
-export function contentSettingsNote(blocked: string[], loggedIn: boolean): string {
-  const mature = blocked.includes("mature") ? "hidden" : "shown";
-  const explicit = blocked.includes("explicit") ? "hidden" : "shown";
-  if (!loggedIn) return `mature ${mature}, explicit ${explicit} for guests`;
-  return `mature ${mature}, explicit ${explicit}`;
-}

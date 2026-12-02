@@ -76,13 +76,6 @@
   box-shadow: var(--raised);
 }
 
-.hw-h3 .wtr-sec .bk .wtr-pin:not(.is-on),
-.hw-h3 .wtr-sec .bk:is(:hover, :focus-within) .wtr-pin {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
-
 .hw-h3 .wtr-prompt__panel p {
   margin: 0;
   font: 400 17px/1.4 var(--h3-acc);

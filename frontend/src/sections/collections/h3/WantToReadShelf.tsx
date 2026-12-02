@@ -17,8 +17,8 @@ const CIN_SHELF_VARS = {
 type WtrItem = CardDTO & { cloth?: [string, string] };
 
 /**
- * Cover cell with × remove (top-left). Shared-kit check pin (top-right) — already
- * saved. No rank tabs. Follow stays overlay `.fo`.
+ * Cover cell with 26px × remove (top-left, visible at rest). No second Want to Read
+ * pin/toggle on this shelf (Batch 2: × is the sole remove control).
  */
 function WantToReadCover({
   card,
@@ -45,7 +45,7 @@ function WantToReadCover({
       >
         <span aria-hidden="true">×</span>
       </button>
-      <Book card={{ ...card, cloth: undefined }} w={COVER_W} wtrPin />
+      <Book card={{ ...card, cloth: undefined }} w={COVER_W} wtrPin={false} />
     </div>
   );
 }

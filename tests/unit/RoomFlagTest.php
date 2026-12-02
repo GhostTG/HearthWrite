@@ -221,13 +221,15 @@ final class RoomFlagTest extends HearthwriteUnitTestCase {
         $this->assertFalse(hw_room_surface_enabled('explore'));
         $this->assertFalse(hw_room_request_paint_enabled());
 
+        // Batch 2: even QA query / HW_ROOM_UI cannot remount Room on Explore/Collections hubs.
         hw_room_reset_request_cache();
         $this->boot(['manage_options' => true, 'hw_room' => '1']);
         Monkey\Functions\when('hw_explore_react_shell_active')->justReturn(true);
         Monkey\Functions\when('hw_collections_react_shell_active')->justReturn(false);
         $this->assertSame('query', hw_room_ui_enablement_source());
-        $this->assertTrue(hw_room_surface_enabled('explore'));
-        $this->assertTrue(hw_room_request_paint_enabled());
+        $this->assertFalse(hw_room_surface_enabled('explore'));
+        $this->assertFalse(hw_room_surface_enabled('collections'));
+        $this->assertFalse(hw_room_request_paint_enabled());
     }
 
     public function test_hooks_register_after_ui_theme_and_enqueue_late(): void {
