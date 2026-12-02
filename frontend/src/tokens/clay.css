@@ -1,0 +1,95 @@
+/**
+ * Clay token mirror for React islands (Batch 1).
+ * Hex lives here only (token file). Components use var(--surface) / --hw-clay-*.
+ * Theme sets selected via html[data-theme] the same way as theme CSS/tokens/hw-clay.css.
+ * Future packs (e.g. true-dark) add another block with the same keys.
+ */
+
+:root,
+html[data-theme="dark"],
+html[data-hw-palette="dark"],
+html[data-hw-scheme="dark"] {
+  --ui: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  --disp: "Cormorant Garamond", Lora, Georgia, serif;
+  --acc: Lora, Georgia, serif;
+  --cbtn: #b85c3a;
+  --pri-top: #c17052;
+  --pri-bot: #b85c3a;
+  --pri-shine: linear-gradient(180deg, var(--pri-top), var(--pri-bot));
+  --pri-ink: #fff;
+  --ok: #7dbf8e;
+  --bad: #e2786b;
+  --info: #6db6c8;
+  --gold: #d8b25a;
+  --ember: #e39672;
+  --flame: #ef8a55;
+  --radius: 22px;
+  --jacket: 10px;
+  --room: #3c261e;
+  --text: #fff1e0;
+  --muted: #dbc0ac;
+  --faint: #c4a691;
+  --clink: #cd8a6e;
+  --cline: #e6b89440;
+  --surface: #3c261e;
+  --well: #332018;
+  --control: #4a3025;
+  --ledge: #513427;
+  --ledge-edge: #a5775b;
+  --lit-clay: #9c6a4e52;
+  --shade-clay: #190d09b3;
+  --raised: -5px -5px 13px var(--lit-clay), 7px 8px 15px var(--shade-clay);
+  --recess: inset 6px 6px 13px var(--shade-clay), inset -5px -5px 13px var(--lit-clay);
+  --clay-press: inset 1px 2px 3px #ffe4c342, inset -1px -2px 3px #290f0955, var(--raised);
+  --lib-shine: var(--pri-shine);
+
+  --hw-clay-surface: var(--surface);
+  --hw-clay-control: var(--control);
+  --hw-clay-well: var(--well);
+  --hw-clay-ledge: var(--ledge);
+  --hw-clay-ledge-edge: var(--ledge-edge);
+  --hw-clay-lit: var(--lit-clay);
+  --hw-clay-shade: var(--shade-clay);
+  --hw-clay-raised: var(--raised);
+  --hw-clay-recess: var(--recess);
+  --hw-clay-press: var(--clay-press);
+  --hw-clay-link: var(--clink);
+  --hw-clay-pri-top: var(--pri-top);
+  --hw-clay-pri-bot: var(--pri-bot);
+  --hw-clay-pri-ink: var(--pri-ink);
+  --hw-clay-radius: var(--radius);
+  --hw-clay-jacket: var(--jacket);
+}
+
+html[data-theme="light"],
+html[data-hw-palette="light"],
+html[data-hw-scheme="light"] {
+  --room: #efdbc5;
+  --text: #352018;
+  --muted: #644635;
+  --faint: #775645;
+  --clink: #9a4a2c;
+  --cline: #693e2a41;
+  --surface: #efdbc5;
+  --well: #e9d2b9;
+  --control: #f3dfc9;
+  --ledge: #ddbd9c;
+  --ledge-edge: #fff0dc;
+  --lit-clay: #fff9ebd9;
+  --shade-clay: #83583c42;
+  --raised: -5px -5px 13px var(--lit-clay), 7px 8px 15px var(--shade-clay);
+  --recess: inset 6px 6px 13px var(--shade-clay), inset -5px -5px 13px var(--lit-clay);
+  --clay-press: inset 1px 2px 3px #ffffff80, inset -1px -2px 3px #83583c33, var(--raised);
+
+  --hw-clay-surface: var(--surface);
+  --hw-clay-control: var(--control);
+  --hw-clay-well: var(--well);
+  --hw-clay-ledge: var(--ledge);
+  --hw-clay-ledge-edge: var(--ledge-edge);
+  --hw-clay-lit: var(--lit-clay);
+  --hw-clay-shade: var(--shade-clay);
+  --hw-clay-raised: var(--raised);
+  --hw-clay-recess: var(--recess);
+  --hw-clay-press: var(--clay-press);
+  --hw-clay-link: var(--clink);
+}

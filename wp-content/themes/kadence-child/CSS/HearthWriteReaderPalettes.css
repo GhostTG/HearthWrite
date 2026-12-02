@@ -6,3 +6,7 @@
 @import url("tokens/hw-theme-sepia.css");
 @import url("tokens/hw-buttons.css");
 @import url("tokens/hw-scale.css");
+/* Clay system (Batch 1) — dark/light token sets + shared components + Studio shell. */
+@import url("tokens/hw-clay.css");
+@import url("tokens/hw-clay-components.css");
+@import url("tokens/hw-studio-shell.css");

@@ -1,3 +1,5 @@
-@import url('tokens/hw-nav-wood.css');
-@import url('tokens/hw-nav-wood-dd.css');
+@import url('tokens/hw-clay.css');
+@import url('tokens/hw-clay-components.css');
+@import url('tokens/hw-nav-clay.css');
+@import url('tokens/hw-nav-clay-dd.css');
 @import url('HearthWriteGlobalNav-glue.css');

@@ -1,0 +1,310 @@
+/**
+ * Shared clay components — raised slabs, recessed wells, pills, primary shine buttons, footer.
+ * Consume clay tokens only (see hw-clay.css). No theme-hardcoded paint.
+ */
+
+/* Raised slab / recessed well */
+.lib-slab,
+.md-slab {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--raised);
+  color: var(--text);
+}
+.md-well,
+.lib-well {
+  background: var(--well);
+  border-radius: calc(var(--radius) - 6px);
+  box-shadow: var(--recess);
+  color: var(--text);
+}
+
+/* Title row + tab slabs (Library / Studio header chrome) */
+.lib-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 0 14px;
+}
+.lib-top-r {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lib-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 22px;
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+.lib-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: var(--ui);
+}
+.lib-tab .lt {
+  font: 600 22px/1 var(--disp);
+}
+.lib-tab .ln {
+  min-width: 24px;
+  padding: 4px 7px;
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 700 12px/1 var(--ui);
+  text-align: center;
+}
+.lib-tab.on,
+.lib-tab[aria-selected="true"],
+.lib-tab.is-active {
+  background: var(--control);
+  color: var(--text);
+  box-shadow: var(--raised);
+}
+.lib-tab.on .ln,
+.lib-tab[aria-selected="true"] .ln,
+.lib-tab.is-active .ln {
+  background: var(--cbtn);
+  color: var(--pri-ink);
+}
+
+/* Segmented pills (28–32px) */
+.lib-seg,
+.seg.clay {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+.lib-seg button,
+.lib-seg a,
+.lib-seg [role="tab"],
+.seg.clay > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font: 700 12px/1 var(--ui);
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+}
+.lib-seg button.on,
+.lib-seg a.on,
+.lib-seg [aria-selected="true"],
+.lib-seg .is-active,
+.seg.clay > *.on {
+  background: var(--control);
+  color: var(--text);
+  box-shadow: var(--clay-press);
+}
+
+/* Status / filter chips */
+.md-chip,
+.lib-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 99px;
+  font: 700 12px/1 var(--ui);
+  background: var(--well);
+  color: var(--muted);
+  box-shadow: var(--recess);
+  white-space: nowrap;
+}
+.md-chip.ember,
+.lib-chip.ember {
+  background: color-mix(in srgb, var(--cbtn) 22%, var(--well));
+  color: var(--ember);
+  box-shadow: none;
+}
+.md-chip.t-strong {
+  background: color-mix(in srgb, var(--ok) 18%, var(--well));
+  color: var(--ok);
+  box-shadow: none;
+}
+.md-chip.t-rising {
+  background: color-mix(in srgb, var(--info) 16%, var(--well));
+  color: var(--info);
+  box-shadow: none;
+}
+.md-chip.t-watch {
+  background: color-mix(in srgb, var(--gold) 16%, var(--well));
+  color: var(--gold);
+  box-shadow: none;
+}
+.md-chip.t-bad {
+  background: color-mix(in srgb, var(--bad) 16%, var(--well));
+  color: var(--bad);
+  box-shadow: none;
+}
+.md-chip.t-quiet {
+  background: var(--well);
+  color: var(--faint);
+}
+
+/* Clay buttons + Follow pill */
+.cbtn,
+.cfol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--control);
+  color: var(--text);
+  font: 700 13px/1.2 var(--ui);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: var(--clay-press);
+  transition: filter 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+.cbtn svg,
+.cfol svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+}
+.cbtn.pri,
+.btn.write {
+  border: 0;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  box-shadow: var(--clay-press);
+}
+.cbtn.pri *,
+.btn.write * {
+  color: var(--pri-ink);
+}
+.cbtn:hover,
+.cfol:hover,
+.btn.write:hover {
+  filter: brightness(1.13);
+}
+.cbtn:active,
+.cfol:active,
+.btn.write:active {
+  transform: translateY(1px);
+  box-shadow: var(--recess);
+}
+.cbtn[disabled],
+.cfol[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: none;
+}
+
+/* Follow = bookmark control (never heart / Like) */
+.cfol {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+/* Text / see-all links */
+.lnk,
+a.clink {
+  color: var(--clink);
+  font: 700 12px/1 var(--ui);
+  text-decoration: none;
+}
+.lnk:hover,
+a.clink:hover {
+  filter: brightness(1.08);
+}
+
+/* Public footer (W1c) */
+.foot,
+.cfoot,
+.foot.cfoot {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  margin: 26px var(--gx, 48px) 0;
+  padding: 18px 12px 23px;
+  width: auto;
+  max-width: none;
+  border-top: 1px solid var(--cline);
+  color: var(--muted);
+  font: 600 13px/1 var(--ui);
+  box-shadow: inset 0 8px 12px -10px var(--shade-clay);
+  box-sizing: border-box;
+}
+.foot .flogo,
+.cfoot .flogo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 22px/1 var(--disp);
+  color: var(--text);
+  text-decoration: none;
+}
+.foot .flogo svg,
+.cfoot .flogo svg {
+  width: 20px;
+  height: 20px;
+}
+.foot nav,
+.cfoot nav {
+  display: flex;
+  gap: 24px;
+  flex: 1;
+}
+.foot nav a,
+.cfoot nav a {
+  color: var(--clink);
+  text-decoration: none;
+  font: 600 13px/1 var(--ui);
+}
+.foot .meta,
+.cfoot .meta {
+  font-family: var(--ui);
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .foot,
+  .cfoot {
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-inline: 16px;
+  }
+  .foot nav,
+  .cfoot nav {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .lib-top {
+    margin: 14px 0 10px;
+  }
+}

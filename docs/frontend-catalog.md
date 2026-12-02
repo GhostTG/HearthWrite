@@ -16,7 +16,8 @@ New CSS variables must join a group or they do not ship. Hex lives only in token
 |-------|------|----------|
 | Color / canvas | `frontend/src/tokens/color.css` | `--hw-bg`, `--hw-surface`, `--hw-elevated`, `--hw-surface-1/2/3`, `--hw-hairline`, `--hw-text`, `--hw-accent`, `--hw-accent-hover/press/ink/tint/ring`, `--hw-control-*`, `--hw-ambient-ember`, `--hw-ambient-cream`, `--hw-texture-opacity`, `--hw-border-soft`, `--hw-success`, `--hw-warning`, `--hw-error`, `--hw-genre-*` |
 | Atmosphere | `frontend/src/tokens/atmosphere.css` | `.hw-atmosphere-canvas`, `.hw-atmosphere-zone--*`, `.hw-motif-ring`, `.hw-motif-flow`, `.hw-motif-ghost` |
-| Typography | `frontend/src/tokens/typography.css` | `--hw-font-display` (Playfair), `--hw-font-body` (Lora), `--hw-font-ui` (DM Sans), `--hw-font-heading-room` (Cormorant Garamond, Lora Italic fallback; only while `html[data-hw-room="1"]`), `--hw-type-xs` … `--hw-type-hero`, `--hw-story-card-title` (StoryCard one-line title). Faces ship from PHP `HearthWriteFonts.css` (self-hosted); islands must not `@import` Google Fonts. |
+| Typography | `frontend/src/tokens/typography.css` | `--hw-font-display` (Cormorant Garamond), `--hw-font-body` (Lora), `--hw-font-ui` (DM Sans), `--hw-font-heading-room` (Cormorant; Room flag), `--hw-type-xs` … `--hw-type-hero`, `--hw-story-card-title`. Faces ship from PHP `HearthWriteFonts.css` (self-hosted); islands must not `@import` Google Fonts. |
+| Clay | `frontend/src/tokens/clay.css` | Sitewide clay dark/light sets mirrored for islands (`--surface`, `--well`, `--cbtn`, `--pri-shine`, `--ok`…`--flame`, `--raised`/`--recess`). Selected via `html[data-theme]`. Components: `.lib-slab`, `.md-well`, `.lib-seg`, `.lib-tabs`, `.cbtn.pri`, `.cfol` (bookmark Follow), `.foot.cfoot`. |
 | Space | `frontend/src/tokens/space.css` | `--hw-space-2xs` … `--hw-space-3xl` |
 | Radius | `frontend/src/tokens/radius.css` | `--hw-radius-sm` … `--hw-radius-2xl`, `--hw-radius-pill`, `--hw-radius-control` (10px actions) |
 | Shadow | `frontend/src/tokens/shadow.css` | `--hw-shadow-sm/md/lg`, `--hw-shadow-fire` |
@@ -87,7 +88,7 @@ Current paint is **H3** (`HomeApp` → `HomeH3`, `data-hw-homepage="react-h3"`).
 
 ## Section ids (collections)
 
-Default hub (Room flag off): **H3 9c** in `frontend/src/sections/collections/h3/CollectionsH3.tsx` (`data-hw-collections="h3-9c"`). Imports the shared kit from `frontend/src/shared/h3/` (shelf, icons) and reader palettes (`CSS/tokens/` via `HearthWriteReaderPalettes.css`). Sitewide theme is dark/light via the wood nav switch; Ember/Sepia stay reader-only. CSS: `collections-h3-*.css` (layout only — no restyles of shared shelf parts).
+Default hub (Room flag off): **H3 9c** in `frontend/src/sections/collections/h3/CollectionsH3.tsx` (`data-hw-collections="h3-9c"`). Imports the shared kit from `frontend/src/shared/h3/` (shelf, icons) and reader palettes (`CSS/tokens/` via `HearthWriteReaderPalettes.css`). Sitewide theme is dark/light via the clay nav switch; Ember/Sepia stay reader-only. CSS: `collections-h3-*.css` (layout only — no restyles of shared shelf parts).
 
 | Id | JSON key | Component |
 |----|----------|-----------|
@@ -107,7 +108,7 @@ Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/
 | Id | JSON key | Component |
 |----|----------|-----------|
 | `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — Option A title-inline hero: compact 42px (`--hw-btn-h`) search field + Filters + Search on one row with the Explore title; lanes + story count directly under; `activeChips` tokens (+N more; draft while modal open; skips default any/all/none), Filters badge (same skip), Enter-only search, full URL sync, sort/per-page/pager, 8-col cover wall + shared Cap (title + CapStats; no author; Rating omitted when 0) + rank tabs. Cover click opens M1c |
-| `explore.filters` | `hw/v1/explore/filters` + `stories?count_only=1` | `ExploreFilterPanel` — centered modal over a full-page dimmed backdrop (covers nav; z-index above wood nav). Panel D groups; `N active` badge; live `count_only` “N stories match”; Reset all / Show N stories footer. Focus trap, Esc, backdrop click, body scroll lock. At ≤720 the modal stacks/scrolls with a pinned footer (not a dropdown or full-screen sheet) |
+| `explore.filters` | `hw/v1/explore/filters` + `stories?count_only=1` | `ExploreFilterPanel` — centered modal over a full-page dimmed backdrop (covers nav; z-index above clay nav). Panel D groups; `N active` badge; live `count_only` “N stories match”; Reset all / Show N stories footer. Focus trap, Esc, backdrop click, body scroll lock. At ≤720 the modal stacks/scrolls with a pinned footer (not a dropdown or full-screen sheet) |
 | `explore.room` | same queries | `ExploreRoom` — only when `hw_room_ui_enabled()` and the viewport is wider than a phone |
 
 Small-card cover hover is plain lift + WTR pin. Cover/title click opens **M1c** (shared story preview). Explore captions use shared `Cap` (title + CapStats only; no author; Rating omitted when 0). A story with no cover paints the title on a cloth face. Phone (≤720) uses the same shelf component with the phone layout (`forcePhone`), not the older cover-left stream. Explore stays a search-and-filter tool — no curated lists in the hero.

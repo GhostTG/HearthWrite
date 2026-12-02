@@ -139,7 +139,7 @@
   background: color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 88%, var(--hw-fe-accent, #b85c3a) 12%);
 }
 
-/* Sticky wood nav is in-flow — only reserve the promo strip height (never nav-h,
+/* Sticky clay nav is in-flow — only reserve the promo strip height (never nav-h,
    or the plank hangs below a blank gap). Skip the chapter reader entirely. */
 body.hw-feature-promo-active:not(.single-chapter):not(.hw-homepage-bleed):not(.hw-collections-page):not(.hw-communities-page):not(.hw-homepage-react-shell):not(.hw-explore-react-shell):not(.hw-library-react-shell):not(.hw-profile-page):not(.hw-settings-page):not(.hw-author-dashboard-page):not(.hw-job-board-page):not(.hw-quest-board-page) {
   padding-top: var(--hw-feature-promo-h);

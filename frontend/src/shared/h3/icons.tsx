@@ -7,22 +7,19 @@ export function Arrow() {
   );
 }
 
+/** Follow = bookmark (never heart / Like). */
 export function FollowGlyph() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-      <circle cx="10" cy="8" r="3.6" />
-      <path d="M3.5 19.5c.8-3.4 3.4-5.2 6.5-5.2s5.7 1.8 6.5 5.2" />
-      <path d="M19 8v6M16 11h6" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7 4.5h10v15l-5-3.2-5 3.2z" />
     </svg>
   );
 }
 
 export function FollowingGlyph() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="10" cy="8" r="3.6" />
-      <path d="M3.5 19.5c.8-3.4 3.4-5.2 6.5-5.2s5.7 1.8 6.5 5.2" />
-      <path d="M15.5 11.2l2 2 3.5-3.8" />
+    <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7 4.5h10v15l-5-3.2-5 3.2z" />
     </svg>
   );
 }

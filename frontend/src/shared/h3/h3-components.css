@@ -50,9 +50,10 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hw-h3 .clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .hw-h3 .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hw-h3 .foot{display:flex;align-items:center;gap:32px;font:600 13px/1 var(--h3-ui);color:var(--h3-muted)}
-.hw-h3 .foot nav{display:flex;gap:24px;flex:1}
-.hw-h3 .flogo{display:flex;align-items:center;gap:8px;font:700 22px/1 var(--h3-disp);color:var(--h3-text)}
+.hw-h3 .foot,.hw-h3 .cfoot{display:flex;align-items:center;gap:32px;font:600 13px/1 var(--ui,var(--h3-ui));color:var(--muted,var(--h3-muted));box-shadow:inset 0 8px 12px -10px var(--shade-clay,transparent)}
+.hw-h3 .foot nav,.hw-h3 .cfoot nav{display:flex;gap:24px;flex:1}
+.hw-h3 .foot nav a,.hw-h3 .cfoot nav a{color:var(--clink,var(--h3-acct,var(--h3-text)))}
+.hw-h3 .flogo{display:flex;align-items:center;gap:8px;font:700 22px/1 var(--disp,var(--h3-disp));color:var(--text,var(--h3-text))}
 .hw-h3 .flogo svg{width:20px;height:20px}
 .hw-h3 .shelf{position:relative;--cw:128px;--sg:28px}
 .hw-h3 .books{display:flex;gap:var(--sg);align-items:flex-end;position:relative;z-index:3;padding:0 var(--pin,48px)}

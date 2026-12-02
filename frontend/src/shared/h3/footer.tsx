@@ -13,7 +13,7 @@ export function SiteFooterH3({
   year?: number;
 }) {
   return (
-    <footer className="foot">
+    <footer className="foot cfoot">
       <a className="flogo" href={homeHref}>
         <Flame />
         Hearthwrite
@@ -31,5 +31,5 @@ export function SiteFooterH3({
 }
 
 export function SiteFooterH3Slot({ children }: { children: ReactNode }) {
-  return <footer className="foot">{children}</footer>;
+  return <footer className="foot cfoot">{children}</footer>;
 }

@@ -1,0 +1,416 @@
+/**
+ * Clay global nav (replaces wood plank). Visual contract: W1c locked shots.
+ * Layout/IA unchanged (.wnav wnav--c). Paint via clay tokens only.
+ */
+
+.wnav {
+  --wnav-face: 64px;
+  --wnav-top: 0px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  color: var(--text);
+  font-family: var(--ui);
+  background: var(--surface);
+  box-shadow: 0 7px 18px var(--shade-clay);
+}
+.wnav-bar {
+  position: relative;
+  height: calc(var(--wnav-top) + var(--wnav-face));
+}
+
+/* Wood bevels retired — keep nodes for markup compatibility, hide paint. */
+.wnav-top,
+.wnav-face,
+.wnav-bar::after {
+  display: none;
+}
+
+.wnav--c {
+  --wnav-top: 0px;
+}
+
+.wnav-inner {
+  position: relative;
+  z-index: 2;
+  height: auto;
+  min-height: var(--wnav-face);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 var(--gx, 48px);
+  box-sizing: border-box;
+}
+
+.wnav a,
+.wnav a:link,
+.wnav a:visited,
+.wnav a:hover,
+.wnav a:focus,
+.wnav a:active,
+.wnav button {
+  text-decoration: none;
+}
+
+.wnav-logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--disp);
+  font-weight: 600;
+  font-size: 30px;
+  letter-spacing: 0.005em;
+  line-height: 1;
+  color: var(--text);
+  flex: 0 0 auto;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.wnav-logo svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+.wnav-nav {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  margin-inline: auto;
+  font: 600 15.5px/1 var(--ui);
+  min-width: 0;
+}
+.wnav-nav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  white-space: nowrap;
+  border-radius: var(--radius);
+  padding: 9px 12px;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+  font: inherit;
+  transition: color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+.wnav-nav a svg.caret {
+  width: 13px;
+  height: 13px;
+  opacity: 0.7;
+  flex: none;
+}
+.wnav-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.wnav-nav a.soon {
+  color: var(--faint);
+}
+.wnav--c .wnav-nav a:is(.on, :hover, .is-hover) {
+  color: var(--text);
+  background: transparent;
+  box-shadow: none;
+}
+.wnav--c .wnav-nav a.on {
+  background: var(--control);
+  box-shadow: var(--raised);
+}
+.wnav--c .wnav-nav a::after {
+  content: none;
+}
+
+.wnav-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.wnav-q {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  flex: 0 0 auto;
+}
+.wnav-q svg {
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.wnav--c .wnav-q {
+  display: flex;
+  width: clamp(110px, 13vw, 188px);
+  height: 36px;
+  padding: 0 12px 0 34px;
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--well);
+  border: 1px solid transparent;
+  box-shadow: var(--recess);
+}
+.wnav--c .wnav-q svg {
+  position: absolute;
+  left: 11px;
+}
+.wnav--c .wnav-q input {
+  all: unset;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font: 500 13px/1 var(--ui);
+  color: var(--text);
+  caret-color: var(--cbtn);
+  outline: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.wnav--c .wnav-q input::-webkit-search-decoration,
+.wnav--c .wnav-q input::-webkit-search-cancel-button,
+.wnav--c .wnav-q input::-webkit-search-results-button,
+.wnav--c .wnav-q input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+.wnav--c .wnav-q input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.wnav--c .wnav-q:focus-within {
+  box-shadow: var(--recess), 0 0 0 1.5px color-mix(in srgb, var(--cbtn) 45%, transparent);
+}
+
+.wnav .btn.write {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius);
+  font: 700 13px/1 var(--ui);
+  color: var(--pri-ink);
+  background: var(--pri-shine);
+  box-shadow: var(--clay-press);
+  white-space: nowrap;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+.wnav .btn.write svg {
+  width: 15px;
+  height: 15px;
+  color: var(--pri-ink);
+}
+.wnav .btn.write:hover {
+  filter: brightness(1.13);
+}
+.wnav .btn.write:active {
+  box-shadow: var(--recess);
+}
+
+.wnav-switch {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 62px;
+  height: 32px;
+  padding: 0 7px;
+  border-radius: var(--radius);
+  flex: none;
+  color: var(--text);
+  background: var(--control);
+  border: 1px solid var(--cline);
+  box-shadow: var(--clay-press);
+  cursor: pointer;
+}
+.wnav-switch-ico {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.wnav-switch-ico svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+.wnav-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--raised);
+  pointer-events: none;
+  z-index: 0;
+}
+.wnav-switch.is-night .wnav-switch-knob,
+.wnav-switch[aria-checked="true"] .wnav-switch-knob {
+  left: auto;
+  right: 3px;
+}
+
+.wnav-ib,
+.wnav-av {
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  position: relative;
+  cursor: pointer;
+  font: 700 12px/1 var(--ui);
+  text-decoration: none;
+}
+.wnav-av {
+  border-radius: 50%;
+}
+.wnav-ib svg {
+  width: 16px;
+  height: 16px;
+  opacity: 0.95;
+}
+.wnav-ib.bell i {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cbtn);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ember) 70%, transparent);
+}
+
+.wnav-menu-btn {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  background: var(--control);
+  color: var(--text);
+  box-shadow: var(--clay-press);
+  cursor: pointer;
+  place-items: center;
+}
+.wnav-menu-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (min-width: 1251px) {
+  .wnav-inner {
+    min-height: 60px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .wnav-inner {
+    padding-inline: 24px;
+  }
+}
+
+@media (max-width: 767px) {
+  .wnav-inner {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    min-height: 86px;
+    gap: 0 6px;
+    padding: 4px 16px 0;
+  }
+  .wnav-logo {
+    font-size: 21px;
+    gap: 4px;
+  }
+  .wnav-logo svg {
+    width: 20px;
+  }
+  .wnav-nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 12px;
+    gap: 1px;
+  }
+  .wnav--c .wnav-nav a {
+    padding: 8px 6px;
+  }
+  .wnav-tools {
+    gap: 5px;
+  }
+  .wnav .btn.write {
+    height: 32px;
+    padding-inline: 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .wnav .btn.write svg {
+    width: 13px;
+    height: 13px;
+  }
+  .wnav .wnav-switch {
+    width: 44px;
+  }
+  .wnav .wnav-ib.bell {
+    display: none;
+  }
+  .wnav--c .wnav-q {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+  }
+  .wnav--c .wnav-q input {
+    display: block;
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .wnav--c .wnav-q:focus-within {
+    position: absolute;
+    z-index: 4;
+    left: 16px;
+    right: 16px;
+    top: 8px;
+    width: auto;
+    justify-content: start;
+    padding: 0 12px;
+  }
+  .wnav--c .wnav-q:focus-within input {
+    opacity: 1;
+    position: static;
+    margin-left: 8px;
+    min-width: 0;
+    cursor: text;
+  }
+}
