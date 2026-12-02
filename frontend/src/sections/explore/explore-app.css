@@ -15,7 +15,7 @@
     0
     var(--hw-space-3xl);
   background: transparent;
-  color: var(--hw-text);
+  color: var(--text, var(--hw-text));
   min-height: 100vh;
 }
 
@@ -86,8 +86,8 @@
   padding: 0.75rem 1.1rem;
   border: 1px solid color-mix(in srgb, var(--hw-accent) 35%, var(--hw-border));
   border-radius: var(--hw-radius-pill);
-  background: color-mix(in srgb, var(--hw-elevated) 92%, #1a120c);
-  color: var(--hw-text);
+  background: var(--control, color-mix(in srgb, var(--hw-elevated) 92%, transparent));
+  color: var(--text, var(--hw-text));
   font-family: var(--hw-font-ui);
   font-size: var(--hw-type-sm);
   font-weight: 650;
@@ -101,7 +101,7 @@
 }
 
 .hw-explore-app__toast--err {
-  border-color: color-mix(in srgb, #b42318 45%, var(--hw-border));
+  border-color: color-mix(in srgb, var(--bad, #b42318) 45%, var(--hw-border));
 }
 
 .hw-explore-app__toast-mark {
@@ -118,7 +118,7 @@
 }
 
 .hw-explore-app__toast--err .hw-explore-app__toast-mark {
-  background: #b42318;
+  background: var(--bad, #b42318);
 }
 
 @keyframes hw-explore-toast-in {

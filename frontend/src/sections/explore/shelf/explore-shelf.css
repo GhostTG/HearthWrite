@@ -4,6 +4,22 @@
 /* D1/S1 surfaces + 48px edge / 1344 content column (same as cinematic Home). */
 @import "../../../tokens/h3-home.css";
 
+/* Clay kit roles for Explore controls (Batch 2 — uses Batch 1 token keys only). */
+html.hw-e7-explore {
+  --hw-btn-radius: var(--radius);
+  --hw-btn-border: var(--cline);
+  --hw-btn-pri-fill: var(--pri-shine);
+  --hw-btn-pri-ink: var(--pri-ink);
+  --hw-btn-pri-shadow: inset 0 1px 0 color-mix(in srgb, var(--ledge-edge) 65%, transparent);
+  --hw-btn-on-fill: var(--cbtn);
+  --hw-btn-on-ink: var(--pri-ink);
+  --hw-btn-on-ring: var(--cline);
+  --hw-seg-track: var(--well);
+  --hw-seg-ring: var(--cline);
+  --hw-e7-field-bg: var(--surface);
+  --hw-e7-chip-on: var(--cbtn);
+}
+
 /* Body owns --h3-bg; do not remap --hw-fe-* (breaks dark text tokens). */
 html.hw-e7-explore[data-hw-palette],
 html.hw-e7-explore[data-hw-palette] body.hw-explore-react-shell {
@@ -155,12 +171,13 @@ html.hw-e7-explore .hw-e7-vm {
   min-width: 0;
   height: var(--hw-btn-h, 42px);
   padding: 0 5px 0 13px;
-  border-radius: var(--hw-btn-radius, 999px);
-  background: color-mix(in srgb, var(--h3-wall) 88%, black 8%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 12%, transparent);
+  border-radius: var(--radius);
+  background: var(--hw-e7-field-bg);
+  box-shadow: var(--recess);
 }
 .hw-e7-field:focus-within {
-  box-shadow: inset 0 0 0 1px var(--h3-acct);
+  outline: 2px solid var(--clink);
+  outline-offset: 0;
 }
 .hw-e7-field > svg { width: 18px; height: 18px; flex: none; color: var(--h3-muted); }
 .hw-e7-toks { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; max-width: 42%; overflow: hidden; }
@@ -235,30 +252,27 @@ html.hw-e7-explore .hw-e7-vm {
 .hw-e7-btn--pri {
   height: var(--hw-btn-h, 42px);
   padding: 0 var(--hw-btn-pad-x, 18px);
-  color: var(--hw-btn-pri-ink);
-  background: var(--hw-btn-pri-fill);
-  box-shadow: var(--hw-btn-pri-shadow);
-  border-radius: var(--hw-btn-radius);
+  color: var(--pri-ink);
+  background: var(--cbtn);
+  box-shadow: var(--clay-press);
+  border-radius: var(--radius);
   font: 700 13px/1 var(--h3-ui);
 }
 .hw-e7-fbtn {
   height: var(--hw-btn-h, 42px);
   padding: 0 var(--hw-btn-pad-x, 18px);
-  color: var(--h3-text);
-  background: color-mix(in srgb, var(--h3-wall) 88%, black 6%);
-  box-shadow: inset 0 0 0 1px var(--hw-btn-border);
+  color: var(--text);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  border-radius: var(--radius);
 }
 .hw-e7-fbtn svg { color: inherit; }
 .hw-e7-fbtn.is-open {
-  background: color-mix(in srgb, var(--h3-text) 10%, transparent);
-  box-shadow: inset 0 0 0 1px var(--hw-btn-on-ring);
+  background: var(--well);
+  box-shadow: var(--recess);
 }
 .hw-e7-fchev { display: none; }
-/* Defeat Kadence dark-on-dark button ink on inactive lane chips. */
-.hw-e7-lanes button:not(.is-on),
-.hw-e7-seg button:not(.is-on) {
-  color: var(--h3-muted);
-}
+/* Inactive lane chips keep body ink (clay control pills). */
 .hw-e7-nb {
   min-width: 22px;
   height: 22px;
@@ -298,30 +312,38 @@ html.hw-e7-explore .hw-e7-vm {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-  min-height: 34px;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--hw-seg-track);
-  box-shadow: inset 0 0 0 1px var(--hw-seg-ring);
-}
-.hw-e7-seg button {
-  height: 28px;
-  padding: 0 13px;
-  border: 0;
-  border-radius: 999px;
+  gap: 4px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
   background: transparent;
-  color: var(--h3-muted);
-  font: 600 12px/1 var(--h3-ui);
+  box-shadow: none;
+}
+.hw-e7-lanes.hw-e7-seg {
+  flex-wrap: wrap;
+  padding: 0;
+  overflow: visible;
+}
+.hw-e7-seg button,
+.hw-e7-lanes button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--text);
+  font: 700 12px/1.3 var(--h3-ui);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.hw-e7-seg button.is-on {
-  color: var(--h3-text);
-  background: color-mix(in srgb, var(--h3-text) 10%, transparent);
-  box-shadow: none;
+.hw-e7-seg button.is-on,
+.hw-e7-lanes button.is-on {
+  color: var(--pri-ink);
+  background: var(--cbtn);
+  box-shadow: var(--clay-press);
 }
 .hw-e7-seg button svg { width: 13px; height: 13px; }
 .hw-e7-more { position: relative; }
@@ -332,16 +354,12 @@ html.hw-e7-explore .hw-e7-vm {
   z-index: 5;
   min-width: 200px;
   padding: 6px;
-  border-radius: 14px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--h3-wall) 82%, #fff 6%),
-    color-mix(in srgb, var(--h3-wall) 92%, #000 8%)
-  );
+  border-radius: var(--radius);
+  background: var(--surface);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 10%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 18px 40px -24px rgba(var(--h3-shade-rgb), 0.55);
+    inset 2px 2px 0 var(--ledge-edge),
+    inset 0 -4px 0 var(--ledge),
+    0 12px 28px var(--shade-clay);
 }
 .hw-e7-more-pop button {
   width: 100%;
@@ -418,23 +436,36 @@ html.hw-e7-explore .hw-e7-vm {
   gap: 7px;
   padding: 0 8px 0 12px;
   border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--h3-text);
-  font: 600 13px/1 var(--h3-ui);
+  border-radius: var(--radius);
+  background: var(--control);
+  color: var(--text);
+  font: 600 12px/1 var(--h3-ui);
   cursor: pointer;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 10%, transparent);
+  box-shadow: inset 0 0 0 1px var(--cline);
 }
 .hw-e7-chip svg { width: 13px; height: 13px; }
 .hw-e7-chip.is-on {
-  color: var(--h3-text);
-  background: color-mix(in srgb, var(--h3-text) 10%, transparent);
-  box-shadow: none;
+  color: var(--pri-ink);
+  background: var(--cbtn);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ledge-edge) 50%, transparent);
 }
 .hw-e7-chip.is-out { color: var(--h3-acct); }
 .hw-e7-chip.is-out span { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--h3-acct) 70%, transparent); }
 
-.hw-e7-grid { margin-top: 8px; }
+.hw-e7-grid {
+  margin-top: 12px;
+  padding: 16px 0 1px;
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+  overflow: clip;
+}
+/* Result covers: contain inside the rail cell (W1 Explore). */
+html.hw-e7-explore .hw-h3 .hw-e7-books .cov img:not(.hw-pack-icon),
+html.hw-e7-explore .hw-h3 .hw-e7-books .bk .cov img:not(.hw-pack-icon) {
+  object-fit: contain;
+  object-position: center;
+}
 .hw-e7-measure { width: 100%; height: 0; overflow: hidden; pointer-events: none; }
 .hw-e7-shelf { margin-top: 48px; }
 .hw-e7-shelf:first-child { margin-top: 18px; }
@@ -581,12 +612,7 @@ html[data-hw-palette="sepia"] .hw-e7-bk::after {
   display: grid;
   place-items: center;
   padding: 28px 20px;
-  background: rgba(var(--h3-shade-rgb), 0.62);
-  backdrop-filter: blur(3px);
-}
-html[data-hw-palette="light"] .hw-e7-scrim,
-html[data-hw-palette="sepia"] .hw-e7-scrim {
-  background: rgba(var(--h3-shade-rgb), 0.38);
+  background: color-mix(in srgb, var(--shade-clay) 72%, transparent);
 }
 .hw-e7-dlg {
   width: min(580px, 100%);
