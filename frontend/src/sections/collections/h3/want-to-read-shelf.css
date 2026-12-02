@@ -6,7 +6,7 @@
   gap: 12px;
 }
 
-/* Count chip — CapStats ink + 10% text fill/ring (not solid --h3-card2). */
+/* Count chip — recessed clay pill (brief saved-count). */
 .hw-h3 .wct {
   display: inline-flex;
   align-items: center;
@@ -14,12 +14,12 @@
   min-width: 28px;
   height: 26px;
   padding: 0 9px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   font: 700 13px/1 var(--h3-ui);
   letter-spacing: 0.02em;
-  color: var(--h3-faint);
-  background: color-mix(in srgb, var(--h3-text) 10%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 10%, transparent);
+  color: var(--faint);
+  background: var(--well);
+  box-shadow: var(--recess);
 }
 
 .hw-h3 .wtr-cell {
@@ -42,9 +42,11 @@
   display: grid;
   place-items: center;
   cursor: pointer;
-  color: var(--h3-rank-fg);
-  background: color-mix(in srgb, var(--h3-rank-bg) 82%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-rank-fg) 28%, transparent);
+  opacity: 1;
+  pointer-events: auto;
+  color: var(--paper);
+  background: color-mix(in srgb, var(--well) 82%, var(--shade-clay));
+  border: 1px solid var(--cline);
   font: 600 18px/1 var(--h3-ui);
 }
 
@@ -61,26 +63,24 @@
   position: relative;
 }
 
-/* Kit prompt-card surface: wall-tone gradient + 10% ring (not solid --h3-card2). */
 .hw-h3 .wtr-prompt__panel {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
   padding: 22px 28px;
-  border-radius: 4px 4px 2px 2px;
+  border-radius: var(--radius);
   position: relative;
   z-index: 2;
-  background: var(--h3-prompt-fill);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 10%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    8px -4px 22px -10px rgba(var(--h3-wsh), 0.6);
+  background: var(--surface);
+  box-shadow: var(--raised);
 }
 
-html[data-hw-palette="light"] .hw-h3 .wtr-prompt__panel,
-html[data-hw-palette="sepia"] .hw-h3 .wtr-prompt__panel {
-  background: var(--h3-prompt-paper);
+.hw-h3 .wtr-sec .bk .wtr-pin:not(.is-on),
+.hw-h3 .wtr-sec .bk:is(:hover, :focus-within) .wtr-pin {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
 }
 
 .hw-h3 .wtr-prompt__panel p {

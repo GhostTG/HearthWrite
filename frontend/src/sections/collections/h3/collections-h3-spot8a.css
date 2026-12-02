@@ -34,11 +34,14 @@
     column-gap: 28px;
     align-items: end;
     gap: 28px;
-    padding: 0;
+    padding: 12px 16px 0;
     width: 100%;
     position: relative;
     z-index: 3;
     isolation: isolate;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--raised);
   }
 
   .hw-h3 .spot8a .gfeat .books {
@@ -60,12 +63,8 @@
     max-width: var(--feat-cw, 168px);
   }
 
-  /* Keep glow on the cover, but don't let it paint over the copy column */
   .hw-h3 .spot8a .gfeat .bk .cov {
-    box-shadow:
-      0 0 0 1px rgba(0, 0, 0, 0.2),
-      0 -4px 22px -12px rgba(var(--h3-wsh), 0.55),
-      0 0 22px -10px color-mix(in srgb, var(--h3-glow) 70%, transparent);
+    box-shadow: none;
   }
 
   .hw-h3 .spot8a .gfeat .bk::after {

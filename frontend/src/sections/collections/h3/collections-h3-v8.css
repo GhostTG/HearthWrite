@@ -33,6 +33,14 @@
 
 .hw-h3 .lstage {
   margin-top: auto;
+  padding: 0 10px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--raised);
+}
+
+.hw-h3 .lseg > .sh {
+  padding-inline: 10px;
 }
 
 .hw-h3 .leaders-track{width:100%;max-width:100%;margin-inline:0;box-sizing:border-box} /* JS → visible Crit plank */
