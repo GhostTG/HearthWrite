@@ -10,7 +10,7 @@ Room page palette (flag on only): the token group below. Design handoff: [The Ro
 
 New CSS variables must join a group or they do not ship. Hex lives only in token/theme files.
 
-**H3 renovated pages (Home cinematic #200/#201, Collections 9c, Explore shelf — also #178 / #189 / #180):** paint and controls come from PHP `CSS/tokens/` (`--hw-rp-*`, `--hw-btn-*`, `--hw-r-*` via `hw_enqueue_design_tokens()`), with `--h3-*` aliases in `frontend/src/shared/h3/h3-tokens.css` and component rules in `h3-components.css` (shelf, CapStats, spine, follow-pill, ThemeDots). Page CSS is layout-only (`home-h3.css`, `home-cinematic.css`, `home-cinematic-rails.css`, collections layout skins, `explore-shelf.css`). Home page surfaces override to D1/S1 via `frontend/src/tokens/h3-home.css` on `html.hw-h3-home`. No literals in the shared kit — multi-stop gradients live on `--hw-rp-grad-*` in `hw-theme-base.css`. Hand-drawn **r15c** marks: `frontend/src/shared/hw-icons/` (`HwPackIcon`).
+**H3 renovated pages (Home / Explore / Collections — Batch 2 clay):** page surfaces remount onto Batch 1 clay via `frontend/src/tokens/h3-home.css` (`--h3-*` → `--room` / `--surface` / `--well` / `--cbtn` / …). Shared kit: `frontend/src/shared/h3/` (`h3-components.css`, shelf, CapStats, spine, `.cfol` Follow, ThemeDots) plus clay components (`.cbtn.pri`, `.lib-slab`, `.md-well`). Layout CSS: `home-cinematic.css`, `home-cinematic-rails.css`, collections `collections-h3-*.css`, `explore-shelf.css` / `explore-filter-panel.css`. Covers use `object-fit: contain`. Hand-drawn **r15c** marks: `frontend/src/shared/hw-icons/` (`HwPackIcon`).
 
 | Group | File | Examples |
 |-------|------|----------|
@@ -88,16 +88,15 @@ Current paint is **H3** (`HomeApp` → `HomeH3`, `data-hw-homepage="react-h3"`).
 
 ## Section ids (collections)
 
-Default hub (Room flag off): **H3 9c** in `frontend/src/sections/collections/h3/CollectionsH3.tsx` (`data-hw-collections="h3-9c"`). Imports the shared kit from `frontend/src/shared/h3/` (shelf, icons) and reader palettes (`CSS/tokens/` via `HearthWriteReaderPalettes.css`). Sitewide theme is dark/light via the clay nav switch; Ember/Sepia stay reader-only. CSS: `collections-h3-*.css` (layout only — no restyles of shared shelf parts).
+Default hub: **H3 clay** in `frontend/src/sections/collections/h3/CollectionsH3.tsx` (`data-hw-collections="h3-9c"`). Room reading-chair path removed from `CollectionsApp`. Sitewide theme is dark/light via the clay nav switch; Ember/Sepia stay reader-only. CSS: `collections-h3-*.css` restained to clay raised/recessed wells.
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `collections.h3.trending` | `h3.trending` | `CollectionsTrending` — 7fr/5fr; #1 lead (`overlay={false}`, Hover A lift/ember only, ring at rest) + ranks 2–5 (scales above 1920) |
+| `collections.h3.trending` | `h3.trending` | `CollectionsTrending` — 7fr/5fr; #1 lead (`overlay={false}`, **no** hover reveal / resting drop shadow) + ranks 2–5 |
 | `collections.h3.rails` | `h3.sections[]` type `rail` | `RailSection` — H3 shelf band + shared `Book wtrPin` (+/check) |
 | `collections.want_to_read` | `want_to_read` | `WantToReadShelf` — × remove; pins on rails/Trending via kit |
 | `collections.h3.leaders` | `h3.sections[]` type `leaders` | `LeadersRow` — up to four desktop columns; plank syncs to Critically Acclaimed visible kit edges |
 | `collections.h3.genre` | `h3.genre_spotlight` | `GenreSpotlightH3` — serif tabs; feature `overlay={false}`; kit-sized genre rail |
-| `collections.room` | legacy payload slices | `CollectionsRoom` — only when `hw_room_ui_enabled()` |
 
 Legacy Want to Read / period board components are removed from the default mount path.
 
@@ -109,7 +108,7 @@ Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/
 |----|----------|-----------|
 | `explore.shelf` | `hw/v1/explore/stories` items | `ExploreShelf` — Option A title-inline hero: compact 42px (`--hw-btn-h`) search field + Filters + Search on one row with the Explore title; lanes + story count directly under; `activeChips` tokens (+N more; draft while modal open; skips default any/all/none), Filters badge (same skip), Enter-only search, full URL sync, sort/per-page/pager, 8-col cover wall + shared Cap (title + CapStats; no author; Rating omitted when 0) + rank tabs. Cover click opens M1c |
 | `explore.filters` | `hw/v1/explore/filters` + `stories?count_only=1` | `ExploreFilterPanel` — centered modal over a full-page dimmed backdrop (covers nav; z-index above clay nav). Panel D groups; `N active` badge; live `count_only` “N stories match”; Reset all / Show N stories footer. Focus trap, Esc, backdrop click, body scroll lock. At ≤720 the modal stacks/scrolls with a pinned footer (not a dropdown or full-screen sheet) |
-| `explore.room` | same queries | `ExploreRoom` — only when `hw_room_ui_enabled()` and the viewport is wider than a phone |
+| ~~`explore.room`~~ | — | Deleted in Batch 2 — Explore always mounts `ExploreShelf` |
 
 Small-card cover hover is plain lift + WTR pin. Cover/title click opens **M1c** (shared story preview). Explore captions use shared `Cap` (title + CapStats only; no author; Rating omitted when 0). A story with no cover paints the title on a cloth face. Phone (≤720) uses the same shelf component with the phone layout (`forcePhone`), not the older cover-left stream. Explore stays a search-and-filter tool — no curated lists in the hero.
 

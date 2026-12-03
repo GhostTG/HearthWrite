@@ -39,9 +39,18 @@ export function Flame() {
   );
 }
 
-export function Plank({ l = 1, lx = "50%" }: { l?: number; lx?: string }) {
+export function Plank({
+  l = 1,
+  lx = "50%",
+  className = "",
+}: {
+  l?: number;
+  lx?: string;
+  className?: string;
+}) {
+  const cls = ["plank", className].filter(Boolean).join(" ");
   return (
-    <div className="plank" aria-hidden="true" style={{ ["--l" as string]: l, ["--lx" as string]: lx }}>
+    <div className={cls} aria-hidden="true" style={{ ["--l" as string]: l, ["--lx" as string]: lx }}>
       <div className="top" />
       <div className="lip" />
     </div>

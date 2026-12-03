@@ -18,8 +18,6 @@ import {
   type ExploreQueryState,
   type ExploreStoriesPayload,
 } from "../../types/explore";
-import { roomUiEnabled } from "../../lib/roomUi";
-import { ExploreRoom } from "./room/ExploreRoom";
 import { ExploreShelf } from "./shelf/ExploreShelf";
 import { exploreFitRow, explorePerPageForCols } from "./shelf/exploreGrid";
 import "./explore-app.css";
@@ -350,47 +348,6 @@ export function ExploreApp({
     /* Catalog sort keeps the active ranking list selected. */
     applyQuery({ ...query, sortBy: sort, sortDir: defaultExploreSortDir(sort), page: 1 }, "replace");
   };
-
-  /* Room flag on keeps the room stacks. The shelf wall is the default Explore page. */
-  if (roomUiEnabled() && !forcePhone) {
-    return (
-      <div className="hw-explore-app hw-explore-app--room" data-hw-explore="react">
-        <ExploreRoom
-          boot={boot}
-          query={query}
-          draft={draft}
-          schema={schema}
-          payload={payload}
-          loading={loading}
-          error={error}
-          searchValue={searchValue}
-          filterCount={countActiveFilters(query)}
-          filtersOpen={filtersOpen}
-          countFilters={countActiveFilters}
-          onSearchChange={setSearchValue}
-          onSearchSubmit={() => applyQuery({ ...query, search: searchValue, page: 1 }, "push")}
-          applyQuery={applyQuery}
-          onLaneChange={onLaneChange}
-          onCatalogSortChange={onCatalogSortChange}
-          onPageChange={(page) => {
-            applyQuery({ ...query, page }, "replace");
-            document.querySelector(".hw-exr__crown")?.scrollIntoView({ behavior: "smooth", block: "start" });
-          }}
-          onOpenFilters={() => {
-            setDraft({ ...query, search: searchValue });
-            setFiltersOpen(true);
-          }}
-          onCloseFilters={() => setFiltersOpen(false)}
-          onDraftChange={setDraft}
-          onApplyDraft={() => {
-            applyQuery({ ...draft, page: 1 }, "push");
-            setFiltersOpen(false);
-          }}
-          onReset={resetFilters}
-        />
-      </div>
-    );
-  }
 
   const tokenQuery = filtersOpen ? draft : query;
   const badgeCount = countActiveFilters(tokenQuery);

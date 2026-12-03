@@ -46,14 +46,8 @@
 }
 
 .hw-h3 .hw-coll-trending__lead-wrap,
-.hw-h3 .hw-coll-trending__list,
-.hw-h3 .hw-coll-trending__lead {
+.hw-h3 .hw-coll-trending__list {
   min-width: 0;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  border-radius: 0;
-  padding: 0;
 }
 
 .hw-h3 .hw-coll-trending__lead {
@@ -61,15 +55,20 @@
   flex-direction: column;
   align-items: stretch;
   gap: 0;
+  min-width: 0;
+  padding: 12px 16px 0;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--raised);
 }
 
 .hw-h3 .hw-coll-trending__stage {
   display: flex;
-  gap: 32px;
+  gap: 24px;
   align-items: flex-end;
   position: relative;
   z-index: 2;
-  padding: 0 0 0 4px;
+  padding: 0;
   width: 100%;
 }
 
@@ -105,18 +104,25 @@
   aspect-ratio: 2 / 3;
 }
 
-/* Rest: ring only (Hover A). Cast + ember shadow appear on hover via shared .bk:hover .cov. */
-.hw-h3 .hw-coll-trending__cov .bk .cov {
+/* #1 lead cover: no resting drop shadow, no hover lift/reveal; contain art in jacket. */
+.hw-h3 .hw-coll-trending__cov .bk .cov,
+.hw-h3 .hw-coll-trending__cov .bk:is(:hover, :focus-within) .cov {
   width: 100%;
   height: auto;
   aspect-ratio: 2 / 3;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--h3-text) 12%, transparent);
+  transform: none;
+  box-shadow: none;
+}
+
+.hw-h3 .hw-coll-trending__cov .bk::after,
+.hw-h3 .hw-coll-trending__cov .bk:is(:hover, :focus-within)::after {
+  display: none;
 }
 
 .hw-h3 .hw-coll-trending__cov .cov img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
 }
 
@@ -202,10 +208,12 @@
 /* Primary CTA keeps kit --hw-btn-h-pri / --hw-btn-pad-x-pri (no 38px override). */
 
 .hw-h3 .hw-coll-trending__lead > .plank {
-  margin: 0 -4px;
+  margin: 0 -16px;
+  width: calc(100% + 32px);
+  max-width: none;
 }
 
-/* List 2–5 */
+/* List 2–5 — recessed clay slab */
 .hw-h3 .hw-coll-trending__list {
   display: flex;
   flex-direction: column;
@@ -213,7 +221,12 @@
   height: 100%;
   gap: 0;
   overflow: hidden;
-  padding-bottom: 26px;
+  padding: 4px 16px 26px;
+  background: var(--well);
+  border-radius: var(--radius);
+  box-shadow: var(--recess);
+  min-height: 420px;
+  align-content: stretch;
 }
 
 .hw-h3 .hw-coll-trending__row {
@@ -243,7 +256,9 @@
 .hw-h3 .hw-coll-trending__row .cov img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  background: var(--well);
 }
 
 .hw-h3 .hw-coll-trending__rt {
@@ -318,7 +333,7 @@
   .hw-h3 .hw-coll-trending__row .cov img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     object-position: center;
   }
 
@@ -361,7 +376,8 @@
     height: auto !important;
     justify-content: flex-start;
     overflow: visible;
-    padding-bottom: 0;
+    padding-bottom: 4px;
+    min-height: 0;
   }
 
   .hw-h3 .hw-coll-trending__row {

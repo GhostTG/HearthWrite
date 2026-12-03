@@ -94,8 +94,8 @@ if (!function_exists('hw_room_hub_room_paint_allowed')) {
     /**
      * Whether the legacy Room hub may paint on a shipped surface for this enablement.
      *
-     * User meta hw_room_beta still ramps other surfaces (home, library, …). Collections
-     * H3 9c and Explore shelf stay default until Room is forced via QA query or HW_ROOM_UI.
+     * Batch 2: Collections and Explore are clay H3 / ExploreShelf only — Room never
+     * paints those hubs (React Room mounts and shell SVGs removed).
      *
      * @param string $surface
      * @return bool
@@ -105,8 +105,7 @@ if (!function_exists('hw_room_hub_room_paint_allowed')) {
         if ($key === '' || !in_array($key, hw_room_shipped_hub_surfaces(), true)) {
             return true;
         }
-        $src = hw_room_ui_enablement_source();
-        return in_array($src, ['query', 'constant'], true);
+        return false;
     }
 }
 

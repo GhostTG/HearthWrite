@@ -30,7 +30,7 @@ export function FollowPill({
   const label = on ? "Following" : "Follow";
   if (!loggedIn) {
     return (
-      <a className="fol" href={loginUrl} aria-label={`Follow ${name}`}>
+      <a className="cfol fol" href={loginUrl} aria-label={`Follow ${name}`}>
         <FollowGlyph />
         Follow
       </a>
@@ -39,7 +39,7 @@ export function FollowPill({
   return (
     <button
       type="button"
-      className={`fol${on ? " on" : ""}`}
+      className={`cfol fol${on ? " on" : ""}`}
       aria-pressed={on}
       aria-label={`${label} ${name}`}
       disabled={busy}
