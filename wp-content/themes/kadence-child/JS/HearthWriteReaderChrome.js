@@ -358,6 +358,37 @@
     /* ignore */
   }
 
+  /* Discussion starts collapsed; reopen only if left open earlier in this tab. */
+  var DISC_OPEN_KEY = 'hw:readerDiscussionOpen';
+  function discussionRemembered() {
+    try {
+      return window.sessionStorage.getItem(DISC_OPEN_KEY) === '1';
+    } catch (_e) {
+      return false;
+    }
+  }
+  function rememberDiscussion(e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-discussion-toggle]') : null;
+    if (!t) return;
+    window.setTimeout(function () {
+      try {
+        window.sessionStorage.setItem(
+          DISC_OPEN_KEY,
+          t.getAttribute('aria-expanded') === 'true' ? '1' : '0'
+        );
+      } catch (_err) {
+        /* storage unavailable */
+      }
+    }, 0);
+  }
+  root.addEventListener('click', rememberDiscussion);
+  var discToggle = root.querySelector('.hw-discussion-toggle[aria-expanded="false"]');
+  if (discToggle && discussionRemembered()) {
+    window.setTimeout(function () {
+      if (discToggle.getAttribute('aria-expanded') === 'false') discToggle.click();
+    }, 0);
+  }
+
   applyDisplay();
   syncOpenState();
   adoptAccountTheme();

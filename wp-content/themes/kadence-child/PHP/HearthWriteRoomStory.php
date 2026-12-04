@@ -54,43 +54,13 @@ if (!function_exists('hw_room_story_render')) {
 
 if (!function_exists('hw_room_story_enqueue')) {
     /**
-     * Retired (Clay S5 owns the story page): no-op unless hw_room_story_assets_enabled is true.
+     * Retired: Clay S5 owns the story page. Room story CSS/JS are deleted;
+     * this hook stays registered so older call sites no-op cleanly.
      *
      * @return void
      */
     function hw_room_story_enqueue() {
-        if (!apply_filters('hw_room_story_assets_enabled', false) || !function_exists('is_singular') || !is_singular('story') || !hw_room_story_enabled()) {
-            return;
-        }
-        if (!function_exists('kchw_hw_child_asset_uri') || !function_exists('kchw_hw_child_asset_ver')) {
-            return;
-        }
-        $css_deps = [];
-        foreach (['kchw-hw-story-page', 'kchw-hw-room-tokens', 'kchw-hw-room'] as $handle) {
-            if (wp_style_is($handle, 'registered') || wp_style_is($handle, 'enqueued')) {
-                $css_deps[] = $handle;
-            }
-        }
-        wp_enqueue_style(
-            'kchw-hw-room-story',
-            kchw_hw_child_asset_uri('CSS/HearthWriteRoomStory.css'),
-            $css_deps,
-            kchw_hw_child_asset_ver('CSS/HearthWriteRoomStory.css')
-        );
-        $js_deps = [];
-        if (wp_script_is('kchw-hw-story-frontend', 'registered') || wp_script_is('kchw-hw-story-frontend', 'enqueued')) {
-            $js_deps[] = 'kchw-hw-story-frontend';
-        }
-        wp_enqueue_script(
-            'kchw-hw-room-story',
-            kchw_hw_child_asset_uri('JS/HearthWriteRoomStory.js'),
-            $js_deps,
-            kchw_hw_child_asset_ver('JS/HearthWriteRoomStory.js'),
-            true
-        );
-        if (function_exists('hw_room_story_band_enqueue')) {
-            hw_room_story_band_enqueue();
-        }
+        return;
     }
 }
 add_action('wp_enqueue_scripts', 'hw_room_story_enqueue', 102);

@@ -18,6 +18,7 @@ if (!defined('ABSPATH')) {
 
 require_once __DIR__ . '/HearthWriteStoryRelated.php';
 require_once __DIR__ . '/HearthWriteStoryClayTabs.php';
+require_once __DIR__ . '/HearthWriteStoryClayCommunity.php';
 
 /* ============================================================
    SHORTCODE START
@@ -694,11 +695,8 @@ function hw_story_hero_shortcode_html($atts = []) {
 
             <div class="hw-community-host">
                 <?php
-                if (function_exists('hw_community_load_php_render')) {
-                    hw_community_load_php_render();
-                }
-                if (function_exists('hw_community_render_topics_panel')) {
-                    echo hw_community_render_topics_panel('story', (int) $story_id, ['compact' => true]); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                if (function_exists('hw_story_clay_community_panel')) {
+                    echo hw_story_clay_community_panel((int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                 } else {
                     echo '<h2 class="hw-story-panel__title">' . esc_html__('Community', 'default') . '</h2>';
                     echo '<p class="hw-empty">' . esc_html__('Community discussion will appear here.', 'default') . '</p>';

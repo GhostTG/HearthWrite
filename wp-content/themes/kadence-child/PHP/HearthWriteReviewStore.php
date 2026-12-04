@@ -676,6 +676,54 @@ if (!function_exists('hw_review_cards')) {
     }
 }
 
+if (!function_exists('hw_review_store_star_counts')) {
+    /**
+     * Per-star (5→1) counts from live review-store overall ratings.
+     * Buckets ROUND(rating_overall); rows with overall ≤ 0 are skipped.
+     *
+     * @param int $story_id
+     * @return array<int,int> Map 5..1 => count when any ratings exist; empty array otherwise.
+     */
+    function hw_review_store_star_counts($story_id) {
+        global $wpdb;
+
+        $story_id = (int) $story_id;
+        if ($story_id <= 0 || !function_exists('hw_review_store_table')) {
+            return [];
+        }
+
+        $table = hw_review_store_table();
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+            return [];
+        }
+
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT ROUND(rating_overall) AS stars, COUNT(*) AS c
+                 FROM {$table}
+                 WHERE story_id = %d AND rating_overall > 0
+                 GROUP BY ROUND(rating_overall)",
+                $story_id
+            ),
+            ARRAY_A
+        );
+
+        $out = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
+        $any = false;
+        foreach ($rows ?: [] as $row) {
+            $stars = (int) ($row['stars'] ?? 0);
+            $count = (int) ($row['c'] ?? 0);
+            if ($stars < 1 || $stars > 5 || $count <= 0) {
+                continue;
+            }
+            $out[$stars] = $count;
+            $any = true;
+        }
+
+        return $any ? $out : [];
+    }
+}
+
 if (!function_exists('hw_review_store_count')) {
     /**
      * @param int $story_id 0 for sitewide.

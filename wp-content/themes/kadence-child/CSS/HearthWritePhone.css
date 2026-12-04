@@ -595,6 +595,16 @@
     padding-top: 0.55rem !important;
     font-size: 0.75rem !important;
   }
+  /* Chapter reader: hide site nav so the top progress strip is not under it */
+  body.single-chapter.hw-global-nav-active {
+    padding-top: 0;
+  }
+
+  body.single-chapter .hw-site-header.hw-global-nav,
+  body.single-chapter .wnav.hw-site-header {
+    display: none;
+  }
+
   /* Immersive reader: promo strip must not cover the reader top strip / sheets */
   body.single-chapter .hw-feature-promo-strip,
   body.single-chapter.hw-feature-promo-active .hw-feature-promo-strip {

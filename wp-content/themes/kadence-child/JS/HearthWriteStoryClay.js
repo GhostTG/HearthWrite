@@ -189,4 +189,31 @@
   document.addEventListener("keydown", function (ev) {
     if (ev.key === "Escape") closePopovers(null);
   });
+
+  /* Community tab: Active / New / Top reorders the existing topic rows. */
+  var community = root.querySelector("[data-hw-story-community]");
+  if (community) {
+    var list = community.querySelector("[data-hw-community-list]");
+    var sortBar = community.querySelector(".hw-story-community__sort");
+    if (list && sortBar) {
+      sortBar.addEventListener("click", function (ev) {
+        var btn = ev.target.closest("[data-hw-community-sort]");
+        if (!btn || !sortBar.contains(btn)) return;
+        var mode = btn.getAttribute("data-hw-community-sort") || "active";
+        var attr = mode === "new" ? "data-sort-new" : mode === "top" ? "data-sort-top" : "data-sort-active";
+        var rows = Array.prototype.slice.call(list.children);
+        rows.sort(function (a, b) {
+          return (Number(b.getAttribute(attr)) || 0) - (Number(a.getAttribute(attr)) || 0);
+        });
+        rows.forEach(function (row) {
+          list.appendChild(row);
+        });
+        sortBar.querySelectorAll("[data-hw-community-sort]").forEach(function (el) {
+          var on = el === btn;
+          el.classList.toggle("is-active", on);
+          el.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+      });
+    }
+  }
 })();

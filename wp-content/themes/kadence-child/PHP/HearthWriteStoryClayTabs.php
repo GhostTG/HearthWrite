@@ -539,6 +539,10 @@ if (!function_exists('hw_story_clay_reviews_panel')) {
         $cards = function_exists('hw_review_cards') ? hw_review_cards($story_id, 10, 'score') : [];
         $rating = (float) $m['rating'];
         $count = (int) $m['rating_count'];
+        $star_counts = function_exists('hw_review_store_star_counts')
+            ? hw_review_store_star_counts((int) $story_id)
+            : [];
+        $star_total = array_sum($star_counts);
         $bars = array_filter((array) ($m['bar_rows'] ?? []), static function ($score, $label) {
             return $label !== 'Overall' && (float) $score > 0;
         }, ARRAY_FILTER_USE_BOTH);
@@ -558,7 +562,23 @@ if (!function_exists('hw_story_clay_reviews_panel')) {
                             <span><?php echo esc_html(sprintf(_n('%s rating', '%s ratings', $count, 'default'), number_format_i18n($count))); ?></span>
                         </div>
                     </div>
-                    <?php if (!empty($bars)) : ?>
+                    <?php if ($star_total > 0) : ?>
+                        <div class="hw-rating-bars hw-rating-bars--stars" aria-label="<?php echo esc_attr__('Rating distribution', 'default'); ?>">
+                            <?php foreach ($star_counts as $stars => $star_n) :
+                                $pct = $star_total > 0 ? (($star_n / $star_total) * 100) : 0;
+                                ?>
+                                <div class="hw-rating-bar-row">
+                                    <span><?php echo esc_html(sprintf(
+                                        /* translators: %d: star rating 5–1 */
+                                        _n('%d star', '%d stars', (int) $stars, 'default'),
+                                        (int) $stars
+                                    )); ?></span>
+                                    <span class="hw-rating-bar"><i style="width:<?php echo esc_attr((string) max(0, min(100, $pct))); ?>%"></i></span>
+                                    <strong><?php echo esc_html(number_format_i18n($star_n)); ?></strong>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php elseif (!empty($bars)) : ?>
                         <div class="hw-rating-bars">
                             <?php foreach ($bars as $label => $score) : ?>
                                 <div class="hw-rating-bar-row">
