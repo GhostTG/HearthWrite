@@ -84,6 +84,8 @@ Create Story and Chapters share one URL core (`HearthWriteImportUrl.php` + adapt
 
 Canonical readiness / originality contract. Code: `HearthWriteRateLimit.php` (`hw_publish_gate_story` / `hw_publish_gate_chapter`), `HearthWriteStoryTrust.php` (discovery, import ownership enforce, fingerprints, reports).
 
+Create Story's draft-ready path requires a title, description (up to 2,000 characters), and primary genre. Tags remain recommended rather than blocking draft creation. Draft saving does not require the hook or content rating; those remain part of the publish-readiness checklist and are enforced by the existing Review & Launch gate.
+
 ## Every story (fresh + import)
 
 | Check | Gate | Enforcement |

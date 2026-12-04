@@ -456,15 +456,21 @@ if (!function_exists('hw_quest_board_render_board')) {
 
         $in_progress = hw_quest_board_in_progress_tickets($uid, $maps, $taxonomies);
         $hero = $in_progress[0] ?? null;
-        $hero_key = $hero ? (string) ($hero['key'] ?? '') : '';
         $more_progress = array_slice($in_progress, 1);
+        $progress_keys = [];
+        foreach ($in_progress as $progress_row) {
+            $progress_key = (string) ($progress_row['key'] ?? '');
+            if ($progress_key !== '') {
+                $progress_keys[$progress_key] = true;
+            }
+        }
         $post_url = hw_quest_board_url(['view' => 'post']);
         $mine_url = hw_quest_board_url(['view' => 'mine']);
         $can_post = hw_calling_peer_posting_enabled() && $uid > 0 && $wallet && !empty($wallet['enabled']);
         $open_count = 0;
         foreach ($catalog as $count_row) {
             $ck = (string) ($count_row['key'] ?? '');
-            if ($ck !== '' && $ck === $hero_key) {
+            if ($ck !== '' && isset($progress_keys[$ck])) {
                 continue;
             }
             $open_count++;
@@ -583,7 +589,7 @@ if (!function_exists('hw_quest_board_render_board')) {
                     </div>
                     <?php foreach ($catalog as $row) :
                         $key = (string) ($row['key'] ?? '');
-                        if ($key !== '' && $key === $hero_key) {
+                        if ($key !== '' && isset($progress_keys[$key])) {
                             continue;
                         }
                         $tax = (string) ($row['taxonomy'] ?? '');

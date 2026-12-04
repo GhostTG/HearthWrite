@@ -128,6 +128,8 @@ Reader · Author · Community · Feedback · Discovery · Competition — each m
 
 Browse also exposes a **Sort** control (default **Newest**): oldest, reward pool high/low, poster reputation high→low. See poster budgets section for fairness rules.
 
+The browse hero lists active claims separately from the open-job catalog. Every in-progress job is excluded from both the Open jobs count and rows, not only the featured Continue job.
+
 **Example allowed keys:** `beta_read`, `critique_packet`, `chapter_feedback`, `welcome_member`, `shelf_share`, `genre_tag`, `prompt_adjacent` (Arena pointer only).
 
 **Banned completion:** any requirement to leave a public story-page review / star rating.

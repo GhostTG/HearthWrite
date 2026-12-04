@@ -3,6 +3,7 @@ import type { WpSocialBootCommon } from "../communities/bootstrap";
 export type WpNotificationsBootstrap = WpSocialBootCommon & {
   restNotifications: string;
   unreadCount?: number;
+  prefs?: Record<string, boolean>;
 };
 
 declare global {
@@ -34,5 +35,6 @@ export function getWpNotificationsBootstrap(): WpNotificationsBootstrap {
     unreadCount: Number.isFinite(Number(boot.unreadCount))
       ? Math.max(0, Number(boot.unreadCount))
       : 0,
+    prefs: boot.prefs && typeof boot.prefs === "object" ? boot.prefs : {},
   };
 }

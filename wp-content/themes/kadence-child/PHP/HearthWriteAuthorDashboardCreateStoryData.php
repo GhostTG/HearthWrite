@@ -178,8 +178,8 @@ if (!function_exists('hw_cs_validate_story_payload')) {
         $description = sanitize_textarea_field((string) ($payload['description'] ?? ''));
         if ($description === '') {
             $errors['description'] = __('Short description is required.', 'default');
-        } elseif (mb_strlen($description) > 300) {
-            $errors['description'] = __('Short description must be 300 characters or fewer.', 'default');
+        } elseif (mb_strlen($description) > 2000) {
+            $errors['description'] = __('Description must be 2,000 characters or fewer.', 'default');
         }
 
         $primary_genre = absint($payload['primary_genre'] ?? 0);

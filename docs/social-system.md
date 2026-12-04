@@ -124,6 +124,10 @@ React Communities is a **hall of hearths**: compact search-first discovery (no m
 | Messages | `[hearthwrite_messages]` · `/messages/` | `HW_MESSAGES_REACT` | `messages` |
 | Notifications | `[hearthwrite_notifications]` · `/notifications/` | `HW_NOTIFICATIONS_REACT` | `notifications` |
 
+The Feed renders For You / Following / Communities tabs, an inline post composer, and a Prompts rail populated from the existing home prompt and open prompts in the reader's communities. It continues to use the existing social feed, post-create, and community-room routes.
+
+The Notifications island groups its Activity / Reading / Conversations / System inbox by day, supports All / Unread filtering, and shows friend requests and in-app preference controls in the side rail. It reads and saves the existing notification preference keys and uses the existing friend-request and mark-read AJAX actions.
+
 Global nav bell: recent-notifications dropdown (PHP) with **Mark all read** (`hw_notifications_mark_read`) and **View all notifications** → `/notifications/`. Not an island. The React hub also exposes **Mark all read** in the page header.
 
 React flags default **on** (`hw_react_flag_enabled()`). Kill switch: `define('HW_*_REACT', false)`. QA: `?hw_ui=php` or `?hw_ui=react`.

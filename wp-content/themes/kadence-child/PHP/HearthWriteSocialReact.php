@@ -353,6 +353,9 @@ if (!function_exists('hw_notifications_prepare_react_island_assets')) {
             'unreadCount' => (is_user_logged_in() && function_exists('hw_notifications_unread_count'))
                 ? (int) hw_notifications_unread_count('user_' . get_current_user_id())
                 : 0,
+            'prefs' => (is_user_logged_in() && function_exists('hw_notifications_user_prefs'))
+                ? hw_notifications_user_prefs(get_current_user_id())
+                : [],
         ]);
         wp_add_inline_script('hw-notifications-boot', 'window.HearthwriteNotifications=' . wp_json_encode($boot) . ';', 'before');
         if (function_exists('hw_frontend_enqueue_island')) {

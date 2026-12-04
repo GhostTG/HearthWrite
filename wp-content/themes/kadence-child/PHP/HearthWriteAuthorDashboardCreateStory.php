@@ -105,7 +105,7 @@ if (!function_exists('hw_author_dashboard_create_story_enqueue_assets')) {
                 ],
                 'limits' => [
                     'titleMax' => 120,
-                    'descriptionMax' => 300,
+                    'descriptionMax' => 2000,
                     'coverMaxBytes' => 5 * 1024 * 1024,
                 ],
                 'i18n' => [
