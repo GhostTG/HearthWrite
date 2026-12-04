@@ -132,17 +132,18 @@ Lock: Tre approved the direction through v3 (t802u) after rejecting v1 (clunky) 
 
 ---
 
-## Ambiguities for Tre
+## Ambiguities for Tre — answered (Batch 3)
 
-1. **Studio home version.** `LOCKED.md` freezes v3. v4 (colour pass) and v5 (story-scoped overview) were built later, and Analytics is locked at v8. Which Overview shot should ship: `hard/shots-v3/studio-dark-full.jpg`, `hard/shots-v4/`, or `hard/shots-v5/studio-v5-dark-full.jpg`?
-2. **Other Studio pages** (Stories, Studio Community, Art, Monetization, Settings) were never added to `LOCKED.md`. This plan treats `studio-pages/shots-v3/` (t791u, with v4 accents) as the lock. Confirm.
-3. **Profile P2d vs p2e.** `LOCKED.md` names P2d; `shots-v8/` also has p2e files. Confirm P2d.
-4. **Story page** has no formal `LOCKED.md`. This plan treats the latest S5 shots (REV + TABS + LIKES) as the lock, including whether `s5-guest-light-1440.jpg` is in scope.
-5. **Home** has no formal `LOCKED.md`. This plan treats W1c r6 (`shiny-home/r6/shots/w1c-*`) as the lock, not the earlier cinematic `cin-s` / `cin-t` shots.
-6. **Records extras in Story Manager v3** that are not in live code: the "Find a record…" search box and the "Open all notes" link. Implement as drawn, or cut them?
-7. **Focus Write theme.** Live is ivory; the locked mockup is dark. Implement dark to match the mockup?
-8. **Light mode scope.** Locked light shots exist for Home, Explore, Collections, and (possibly) the story guest page. Reader has Ember / Dark / Light / Sepia. Most Studio, Story Manager, and medium/easy pages were mocked dark-only. Confirm that dark-only pages should still honor existing light tokens and not regress them.
-9. **`hard/LOCKED.md` is stale** for Communities and Messages (still "not locked yet") and does not mention Analytics v8, Almanac, or Story Manager v3. The inventory above is the working list; the markdown file was not edited in this pass.
+1. **Studio home version.** **v3** (`hard/shots-v3/studio-dark-*`).
+2. **Other Studio pages.** **Lock `studio-pages/shots-v3/`**.
+3. **Profile.** **P2d** (not p2e).
+4. **Story page.** Latest S5 shots (REV + TABS + LIKES) are the lock; guest light uses shared light tokens.
+5. **Home.** W1c r6 remains the lock (unchanged).
+6. **Records extras.** **Build as drawn** (search box + "Open all notes").
+7. **Focus Write theme.** **Follow the site theme** (not live ivory).
+8. **Light mode scope.** Dark-only mockups **use shared light tokens** in light mode (no separate designs).
+9. **`hard/LOCKED.md` stale note.** Still true as documentation debt; inventory above remains the working list. Group chats stay deferred; true-dark site preview is mockup-only (out of scope for code).
+10. **Nav Home.** Primary nav first item is **Home** (label `Home`); wordmark links to Home; keep all other existing links including Communities.
 
 ---
 
