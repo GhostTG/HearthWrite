@@ -1,25 +1,34 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { BookshelfBook, BookshelfRow } from "../../components/BookshelfRow";
-import { EmberField } from "../../components/EmberField";
-import {
-  StoryBookFromCard,
-  StoryBookFromContinue,
-} from "../../components/StoryBook";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { WpLibraryBootstrap } from "../../islands/library/bootstrap";
 import { PhoneSheet, usePhone } from "../../phone";
 import { Button } from "../../primitives/Button";
-import { Stage } from "../../primitives/Stage";
 import { Text } from "../../primitives/Text";
-import { booksPerShelf, chunkShelfItems } from "../../lib/chunkShelfItems";
-import { formatContinueLastRead } from "../home/ContinueSection";
 import type { CardDTO } from "../../types/card";
-import type { ContinueDTO } from "../../types/home";
 import type { LibraryListDTO, LibraryPayload, LibraryTabId } from "../../types/library";
-import paperGrain from "../../assets/textures/paper-grain.webp";
-import heroGrain from "../../assets/textures/hero-grain.webp";
 import { LibraryListCta } from "./LibraryListCta";
-import { LibraryProgressCard, type LibraryProgressMeta } from "./LibraryProgressCard";
-import { LibraryShelfMark, type LibraryMarkId } from "./LibraryShelfMark";
+import { LibraryListsSlab } from "./LibraryListsSlab";
+import { LibraryProgressCard } from "./LibraryProgressCard";
+import { LibraryReadingSlab } from "./LibraryReadingSlab";
+import { LibraryShelfMark } from "./LibraryShelfMark";
+import { LibraryShelfSlab } from "./LibraryShelfSlab";
+import { removeStoryFromShelf } from "./libraryActions";
+import {
+  PHONE_BLURBS,
+  PHONE_LABELS,
+  PHONE_TAB_IDS,
+  SORT_OPTIONS,
+  TAB_META,
+  buildReadingEntries,
+  continueProgressMap,
+  isMarkId,
+  isRemovableTab,
+  progressForStory,
+  shelvedStoryCount,
+  sortStories,
+  storiesForTab,
+  tabFromQuery,
+  type SortId,
+} from "./libraryShelfData";
 import "./library-app.css";
 import "./library-phone.css";
 
@@ -31,235 +40,59 @@ type LibraryAppProps = {
   forcePhone?: boolean;
 };
 
-type TabDef = {
-  id: LibraryTabId;
-  label: string;
-  empty: string;
-};
-
-type SortId = "default" | "title_asc" | "title_desc" | "progress";
-
-const TAB_META: TabDef[] = [
-  { id: "all", label: "All", empty: "Nothing on your shelves yet." },
-  { id: "currently_reading", label: "Reading", empty: "Nothing on your reading shelf yet." },
-  { id: "want_to_read", label: "Want to read", empty: "Your want-to-read list is empty." },
-  { id: "completed", label: "Finished", empty: "No finished stories yet." },
-  { id: "on_hold", label: "On hold", empty: "Nothing on hold." },
-  { id: "dropped", label: "Dropped", empty: "No dropped stories." },
-  { id: "history", label: "History", empty: "No recent opens tracked yet." },
-  { id: "lists", label: "My lists", empty: "No custom lists yet." },
-];
-
-/** Phone pill tabs match the Library mockup (no All / On hold / Lists pills). */
-const PHONE_TAB_IDS: LibraryTabId[] = [
-  "currently_reading",
-  "want_to_read",
-  "completed",
-  "dropped",
-  "history",
-];
-
-const PHONE_BLURBS: Record<string, string> = {
-  currently_reading: "Stories you're currently reading. Pick up where you left off.",
-  want_to_read: "Stories saved for later. Start whenever the mood strikes.",
-  completed: "Stories you've completed. Ready for a reread anytime.",
-  dropped: "Stories you set aside. Return whenever you're ready.",
-  history: "Recently opened stories, newest first.",
-};
-
-const PHONE_LABELS: Record<string, string> = {
-  currently_reading: "Reading",
-  want_to_read: "Want to Read",
-  completed: "Finished",
-  dropped: "Dropped",
-  history: "History",
-};
-
-const SORT_OPTIONS: { id: SortId; label: string }[] = [
-  { id: "default", label: "Shelf order" },
-  { id: "title_asc", label: "Title A-Z" },
-  { id: "title_desc", label: "Title Z-A" },
-  { id: "progress", label: "Progress" },
-];
-
-function uniqueShelfStories(payload: LibraryPayload): CardDTO[] {
-  const seen = new Set<number>();
-  const out: CardDTO[] = [];
-  for (const shelf of payload.shelves ?? []) {
-    for (const story of shelf.stories ?? []) {
-      if (!story?.id || seen.has(story.id)) continue;
-      seen.add(story.id);
-      out.push(story);
-    }
-  }
-  return out;
-}
-
-function storiesForTab(payload: LibraryPayload, tab: LibraryTabId): CardDTO[] {
-  if (tab === "all") return uniqueShelfStories(payload);
-  if (tab === "history") return payload.history ?? [];
-  if (tab === "lists") return [];
-  const shelf = (payload.shelves ?? []).find((row) => row.id === tab);
-  return shelf?.stories ?? [];
-}
-
-function tabLabel(payload: LibraryPayload, def: TabDef): string {
-  if (def.id === "all" || def.id === "history" || def.id === "lists") {
-    return def.label;
-  }
-  const shelf = (payload.shelves ?? []).find((row) => row.id === def.id);
-  return shelf?.title || def.label;
-}
-
-function tabCount(payload: LibraryPayload, def: TabDef): number {
-  if (def.id === "lists") return (payload.lists ?? []).length;
-  return storiesForTab(payload, def.id).length;
-}
-
-function useShelfCapacity(size: "default" | "featured") {
-  const [perRow, setPerRow] = useState(() =>
-    typeof window === "undefined" ? 6 : booksPerShelf(window.innerWidth, size),
-  );
-
-  useEffect(() => {
-    const update = () => setPerRow(booksPerShelf(window.innerWidth, size));
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, [size]);
-
-  return perRow;
-}
-
-function continueProgressMap(items: ContinueDTO[]): Map<number, ContinueDTO> {
-  const map = new Map<number, ContinueDTO>();
-  for (const item of items) {
-    const id = Number(item.id);
-    if (id > 0 && !map.has(id)) map.set(id, item);
-  }
-  return map;
-}
-
-function progressForStory(
-  story: CardDTO,
-  tab: LibraryTabId,
-  continueById: Map<number, ContinueDTO>,
-): LibraryProgressMeta {
-  const cont = continueById.get(story.id);
-  if (tab === "completed") {
-    return {
-      progress: 100,
-      chapterLabel: story.last_chapter?.trim() || cont?.last_chapter?.trim() || "Finished",
-    };
-  }
-  if (tab === "want_to_read") {
-    if (cont && cont.progress > 0) {
-      return {
-        progress: cont.progress,
-        chapterLabel: cont.last_chapter?.trim() || story.last_chapter?.trim() || "Saved for later",
-      };
-    }
-    return {
-      progress: 0,
-      chapterLabel: "Not started yet",
-    };
-  }
-  if (cont) {
-    return {
-      progress: cont.progress,
-      chapterLabel: cont.last_chapter?.trim() || story.last_chapter?.trim() || "In progress",
-    };
-  }
-  if (story.last_chapter?.trim()) {
-    return { progress: 0, chapterLabel: story.last_chapter.trim() };
-  }
-  if (tab === "dropped") {
-    return { progress: 0, chapterLabel: "Set aside" };
-  }
-  if (tab === "history") {
-    return { progress: 0, chapterLabel: "Recently opened" };
-  }
-  return { progress: 0, chapterLabel: "In progress" };
-}
-
-function sortStories(
-  stories: CardDTO[],
-  sort: SortId,
-  progressOf: (story: CardDTO) => LibraryProgressMeta,
-): CardDTO[] {
-  if (sort === "default") return stories;
-  const copy = [...stories];
-  if (sort === "title_asc") {
-    copy.sort((a, b) => a.title.localeCompare(b.title));
-  } else if (sort === "title_desc") {
-    copy.sort((a, b) => b.title.localeCompare(a.title));
-  } else if (sort === "progress") {
-    copy.sort((a, b) => progressOf(b).progress - progressOf(a).progress);
-  }
-  return copy;
-}
-
-function isMarkId(id: LibraryTabId): id is LibraryMarkId {
-  return (
-    id === "currently_reading" ||
-    id === "want_to_read" ||
-    id === "completed" ||
-    id === "dropped" ||
-    id === "history"
-  );
-}
-
-const TAB_IDS = new Set(TAB_META.map((t) => t.id));
-
-/** Deep link from Collections View all: `?shelf=want_to_read`. */
-function tabFromQuery(phone: boolean): LibraryTabId {
-  if (typeof window === "undefined") return phone ? "currently_reading" : "all";
-  try {
-    const shelf = new URLSearchParams(window.location.search).get("shelf");
-    if (shelf && TAB_IDS.has(shelf as LibraryTabId)) {
-      return shelf as LibraryTabId;
-    }
-  } catch {
-    /* ignore */
-  }
-  return phone ? "currently_reading" : "all";
-}
-
 export function LibraryApp({ payload, boot = null, forcePhone = false }: LibraryAppProps) {
   const phoneHook = usePhone();
   const phone = forcePhone || phoneHook;
   const [tab, setTab] = useState<LibraryTabId>(() => tabFromQuery(phone));
   const [panelPhase, setPanelPhase] = useState<"in" | "out">("in");
   const panelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shelfRef = useRef<HTMLElement>(null);
   const [lists, setLists] = useState<LibraryListDTO[]>(() => payload.lists ?? []);
+  const [hidden, setHidden] = useState<ReadonlySet<number>>(() => new Set());
   const [menuStoryId, setMenuStoryId] = useState<number | null>(null);
   const [sortOpen, setSortOpen] = useState(false);
   const [sort, setSort] = useState<SortId>("default");
   const [toast, setToast] = useState<{ message: string; tone: "ok" | "err" } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const continueItems = payload.continue_items ?? [];
   const exploreUrl = payload.explore_url || "/explore/";
-  const continueById = useMemo(() => continueProgressMap(continueItems), [continueItems]);
-  const stories = useMemo(() => storiesForTab(payload, tab), [payload, tab]);
-  const continuePerRow = useShelfCapacity("default");
-  const shelfPerRow = useShelfCapacity("default");
-  const continueRows = useMemo(
-    () => chunkShelfItems(continueItems, continuePerRow),
-    [continueItems, continuePerRow],
+  const loggedIn = Boolean(payload.flags?.logged_in);
+  const continueById = useMemo(
+    () => continueProgressMap(payload.continue_items ?? []),
+    [payload.continue_items],
   );
-  const storyRows = useMemo(() => chunkShelfItems(stories, shelfPerRow), [stories, shelfPerRow]);
-  const grainStyle = {
-    "--hw-hero-grain-url": `url("${heroGrain}")`,
-    "--hw-paper-grain-url": `url("${paperGrain}")`,
-  } as CSSProperties;
+  const readingEntries = useMemo(
+    () => buildReadingEntries(payload, continueById),
+    [payload, continueById],
+  );
+  const stories = useMemo(() => {
+    const rows = storiesForTab(payload, tab);
+    return isRemovableTab(tab) ? rows.filter((s) => !hidden.has(s.id)) : rows;
+  }, [payload, tab, hidden]);
+  const progressOf = (story: CardDTO) => progressForStory(story, tab, continueById);
+  const sortedStories = useMemo(
+    () => sortStories(stories, sort, (story) => progressForStory(story, tab, continueById)),
+    [stories, sort, tab, continueById],
+  );
+  const counts = useMemo(() => {
+    const out: Partial<Record<LibraryTabId, number>> = {};
+    for (const def of TAB_META) {
+      if (def.id === "lists") out.lists = lists.length;
+      else {
+        const rows = storiesForTab(payload, def.id);
+        out[def.id] = (isRemovableTab(def.id) ? rows.filter((s) => !hidden.has(s.id)) : rows).length;
+      }
+    }
+    return out;
+  }, [payload, lists, hidden]);
+  const shelvedCount = shelvedStoryCount(payload, hidden);
   const activeMeta = TAB_META.find((row) => row.id === tab) ?? TAB_META[0];
   const phoneTabs = TAB_META.filter((def) => PHONE_TAB_IDS.includes(def.id));
 
-  const phoneStories = useMemo(() => {
-    const real = stories.filter((s) => s.id > 0 && !s.is_dummy);
-    return sortStories(real, sort, (story) => progressForStory(story, tab, continueById));
-  }, [stories, sort, tab, continueById]);
+  const phoneStories = useMemo(
+    () => sortedStories.filter((s) => s.id > 0 && !s.is_dummy),
+    [sortedStories],
+  );
 
   useEffect(() => {
     setLists(payload.lists ?? []);
@@ -302,180 +135,69 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
     }, 160);
   };
 
-  const phoneSectionTitle = PHONE_LABELS[tab] || tabLabel(payload, activeMeta);
+  const openLists = () => {
+    selectTab("lists");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    shelfRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  };
+
+  const removeStory = async (story: CardDTO) => {
+    setHidden((prev) => new Set(prev).add(story.id));
+    const ok = await removeStoryFromShelf(story.id, boot);
+    if (ok) {
+      showToast(`Removed "${story.title}" from your shelf`);
+      return;
+    }
+    setHidden((prev) => {
+      const next = new Set(prev);
+      next.delete(story.id);
+      return next;
+    });
+    showToast("Could not update that shelf. Try again.", "err");
+  };
+
+  const phoneSectionTitle = PHONE_LABELS[tab] || activeMeta.label;
   const phoneCount = phoneStories.length;
   const phoneBlurb = PHONE_BLURBS[tab] || "";
 
   return (
     <div
-      className={`hw-library-app hw-atmosphere-canvas hw-stage--ad-aware${phone ? " hw-library-app--phone" : ""}`}
+      className={`hw-library-app${phone ? " hw-library-app--phone" : ""}`}
       data-hw-library="react"
-      style={grainStyle}
     >
-      <Stage density="wide" adAware pad={false} className="hw-library-app__stage">
-        <header className="hw-library-app__hero">
-          <Text variant="hero" as="h1">
-            {phone ? "Library" : "Your library"}
-          </Text>
-          {!phone ? (
-            <Text variant="body" as="p" className="hw-library-app__lede">
-              Stories are places we carry with us.
-            </Text>
-          ) : null}
+      <div className="hw-library-app__stage">
+        <header className="hw-library-app__hero lib-top">
+          <h1 className="hw-library-app__title">Library</h1>
+          <span className="hw-library-app__pill">
+            {shelvedCount} {shelvedCount === 1 ? "story" : "stories"} shelved
+          </span>
         </header>
 
-        <section
-          className="hw-library-app__continue hw-library-app__desktop-only"
-          data-hw-section="library.continue"
-        >
-          <Text variant="title" as="h2">
-            Recent reading history
-          </Text>
-          {continueItems.length ? (
-            <div className="hw-library-app__shelf-stack">
-              {continueRows.map((row, rowIndex) => (
-                <BookshelfRow
-                  key={`continue-shelf-${rowIndex}`}
-                  aria-label={`Recent reading history shelf ${rowIndex + 1}`}
-                >
-                  {row.map((item, index) => (
-                    <BookshelfBook key={item.id ?? `${item.url}-${index}`}>
-                      <StoryBookFromContinue
-                        item={item}
-                        lastReadLabel={formatContinueLastRead(item.last_hours)}
-                      />
-                    </BookshelfBook>
-                  ))}
-                </BookshelfRow>
-              ))}
-            </div>
-          ) : (
-            <div className="hw-library-app__empty">
-              <Text variant="meta" as="p">
-                Nothing in progress yet — open a chapter to light this shelf.
-              </Text>
-              <Button href={exploreUrl} variant="primary">
-                Browse stories
-              </Button>
-            </div>
-          )}
-        </section>
-
-        <section
-          className="hw-library-app__gallery hw-library-app__desktop-only"
-          data-hw-section="library.shelves"
-        >
-          <div className="hw-library-app__tabs" role="tablist" aria-label="Shelves">
-            {TAB_META.map((def) => {
-              const selected = tab === def.id;
-              return (
-                <button
-                  key={def.id}
-                  type="button"
-                  role="tab"
-                  id={`hw-lib-tab-${def.id}`}
-                  aria-selected={selected}
-                  aria-controls={`hw-lib-panel-${def.id}`}
-                  className={`hw-library-app__tab${selected ? " is-active" : ""}`}
-                  onClick={() => selectTab(def.id)}
-                >
-                  <span>{tabLabel(payload, def)}</span>
-                  <em>{tabCount(payload, def)}</em>
-                </button>
-              );
-            })}
-          </div>
-
-          <div
-            key={`desk-${tab}`}
-            className={`hw-library-app__panel hw-library-app__panel--${panelPhase}`}
-            role="tabpanel"
-            id={`hw-lib-panel-${tab}`}
-            aria-labelledby={`hw-lib-tab-${tab}`}
-            data-hw-section={
-              tab === "lists" ? "library.lists" : tab === "history" ? "library.history" : "library.shelves"
-            }
-          >
-            <div className="hw-library-app__panel-head">
-              <Text variant="title" as="h2">
-                {tabLabel(payload, activeMeta)}
-              </Text>
-            </div>
-
-            {tab === "lists" ? (
-              lists.length ? (
-                <div className="hw-library-app__lists">
-                  {lists.map((list) => {
-                    const listStories = list.stories ?? [];
-                    const listRows = chunkShelfItems(listStories, shelfPerRow);
-                    return (
-                      <div key={list.id} className="hw-library-app__list-block">
-                        <Text variant="label" as="h3" className="hw-library-app__list-title">
-                          {list.title || "Untitled list"}
-                        </Text>
-                        {listStories.length ? (
-                          <div className="hw-library-app__shelf-stack">
-                            {listRows.map((row, rowIndex) => (
-                              <BookshelfRow
-                                key={`${list.id}-shelf-${rowIndex}`}
-                                aria-label={`${list.title || "List"} shelf ${rowIndex + 1}`}
-                              >
-                                {row.map((story) => (
-                                  <BookshelfBook key={`${list.id}-${story.id}`}>
-                                    <StoryBookFromCard story={story} ctaLabel="Open" />
-                                  </BookshelfBook>
-                                ))}
-                              </BookshelfRow>
-                            ))}
-                          </div>
-                        ) : (
-                          <Text variant="meta" as="p">
-                            This list is empty.
-                          </Text>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="hw-library-app__empty">
-                  <Text variant="meta" as="p">
-                    {payload.flags?.logged_in
-                      ? activeMeta.empty
-                      : "Custom lists stay with your account — sign in to see them here."}
-                  </Text>
-                  <Button href={exploreUrl} variant="ghost">
-                    Find stories
-                  </Button>
-                </div>
-              )
-            ) : stories.length ? (
-              <div className="hw-library-app__shelf-stack" aria-label={tabLabel(payload, activeMeta)}>
-                {storyRows.map((row, rowIndex) => (
-                  <BookshelfRow
-                    key={`${tab}-shelf-${rowIndex}`}
-                    aria-label={`${tabLabel(payload, activeMeta)} shelf ${rowIndex + 1}`}
-                  >
-                    {row.map((story) => (
-                      <BookshelfBook key={story.id}>
-                        <StoryBookFromCard story={story} ctaLabel="Open" />
-                      </BookshelfBook>
-                    ))}
-                  </BookshelfRow>
-                ))}
-              </div>
-            ) : (
-              <div className="hw-library-app__empty">
-                <Text variant="meta" as="p">
-                  {activeMeta.empty}
-                </Text>
-                <Button href={exploreUrl} variant="ghost">
-                  Browse stories
-                </Button>
-              </div>
-            )}
-          </div>
-        </section>
+        <div className="hw-library-app__desk hw-library-app__desktop-only">
+          <LibraryReadingSlab entries={readingEntries} exploreUrl={exploreUrl} />
+          <LibraryShelfSlab
+            slabRef={shelfRef}
+            tab={tab}
+            onTab={selectTab}
+            panelPhase={panelPhase}
+            counts={counts}
+            stories={sortedStories}
+            lists={lists}
+            sort={sort}
+            onSort={setSort}
+            onRemove={(story) => void removeStory(story)}
+            loggedIn={loggedIn}
+            exploreUrl={exploreUrl}
+          />
+          <LibraryListsSlab
+            lists={lists}
+            boot={boot}
+            loggedIn={loggedIn}
+            onCreated={(list) => setLists((prev) => [list, ...prev])}
+            onOpenLists={openLists}
+            onToast={showToast}
+          />
+        </div>
 
         <section
           className="hw-library-app__gallery hw-library-app__phone-only"
@@ -484,7 +206,7 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
           <div className="hw-library-app__phone-tabs" role="tablist" aria-label="Library lists">
             {phoneTabs.map((def) => {
               const selected = tab === def.id;
-              const label = PHONE_LABELS[def.id] || tabLabel(payload, def);
+              const label = PHONE_LABELS[def.id] || def.label;
               return (
                 <button
                   key={def.id}
@@ -547,7 +269,7 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
                   <li key={story.id}>
                     <LibraryProgressCard
                       story={story}
-                      progress={progressForStory(story, tab, continueById)}
+                      progress={progressOf(story)}
                       menuOpen={menuStoryId === story.id}
                       onOpenMenu={() => setMenuStoryId(story.id)}
                       onCloseMenu={() => setMenuStoryId(null)}
@@ -569,7 +291,7 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
 
           <LibraryListCta
             boot={boot}
-            loggedIn={Boolean(payload.flags?.logged_in)}
+            loggedIn={loggedIn}
             onCreated={(list) => setLists((prev) => [list, ...prev])}
             onToast={showToast}
           />
@@ -588,8 +310,7 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
             </div>
           ) : null}
         </section>
-      </Stage>
-      <EmberField density="sparse" className="hw-library-app__embers" />
+      </div>
 
       <PhoneSheet open={sortOpen} title="Sort" onClose={() => setSortOpen(false)}>
         <div className="hw-library-app__sort-options" role="listbox" aria-label="Sort stories">

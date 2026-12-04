@@ -1,17 +1,7 @@
 import { useState } from "react";
 import type { WpLibraryBootstrap } from "../../islands/library/bootstrap";
-import { postRegistryAction } from "../../lib/registryAjax";
+import { createLibraryList } from "./libraryActions";
 import type { LibraryListDTO } from "../../types/library";
-
-type WpEnvelope<T> = {
-  success?: boolean;
-  data?: T;
-};
-
-type CreateListPayload = {
-  list?: { id?: string; label?: string; stories?: number[] };
-  message?: string;
-};
 
 type LibraryListCtaProps = {
   boot?: WpLibraryBootstrap | null;
@@ -62,43 +52,16 @@ export function LibraryListCta({ boot, loggedIn, onCreated, onToast }: LibraryLi
     const trimmed = name.trim();
     if (!trimmed || busy) return;
     setBusy(true);
-    try {
-      if (!boot?.nonce) {
-        const local: LibraryListDTO = {
-          id: `local_${Date.now()}`,
-          title: trimmed,
-          stories: [],
-        };
-        onCreated?.(local);
-        onToast?.(`Created "${trimmed}"`, "ok");
-        setName("");
-        setOpen(false);
-        return;
-      }
-      const { ok, data } = await postRegistryAction<WpEnvelope<CreateListPayload>>(
-        "hw_create_custom_list",
-        { name: trimmed },
-        boot,
-      );
-      const list = data?.success ? data.data?.list : null;
-      if (!ok || !list) {
-        onToast?.(data?.data?.message || "Could not create that list.", "err");
-        return;
-      }
-      onCreated?.({
-        id: String(list.id || `list_${Date.now()}`),
-        title: String(list.label || trimmed),
-        stories: [],
-      });
-      onToast?.(`Created "${list.label || trimmed}"`, "ok");
-      setName("");
-      setOpen(false);
-    } catch (err) {
-      console.error(err);
-      onToast?.("Could not create that list. Try again.", "err");
-    } finally {
-      setBusy(false);
+    const result = await createLibraryList(trimmed, boot);
+    setBusy(false);
+    if (!result.ok) {
+      onToast?.(result.message, "err");
+      return;
     }
+    onCreated?.(result.list);
+    onToast?.(`Created "${result.list.title}"`, "ok");
+    setName("");
+    setOpen(false);
   };
 
   return (
