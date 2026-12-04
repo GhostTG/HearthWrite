@@ -167,9 +167,18 @@
       }
     }
 
-    var saveSeq = 0;
+    // One in-flight save; coalesce further changes and send only the latest
+    // after it finishes so user meta cannot land out of order.
+    var saveInFlight = false;
+    var saveQueued = false;
 
     function saveAppearance() {
+      if (saveInFlight) {
+        saveQueued = true;
+        return;
+      }
+      saveInFlight = true;
+      saveQueued = false;
       var choice = picked();
       var fields = { theme: choice.pack };
       var saveUrl = ajax;
@@ -179,14 +188,18 @@
       } else if (choice.scheme) {
         fields.scheme = choice.scheme;
       }
-      var seq = ++saveSeq;
       var navBtn = document.querySelector('[data-hw-theme-mode]');
       if (roomOn() && navBtn) navBtn.disabled = true;
       setMsg('appearance', 'Saving…', true);
       post('hw_ui_theme_save', fields, saveUrl)
         .then(function (json) {
+          saveInFlight = false;
+          if (saveQueued) {
+            if (navBtn) navBtn.disabled = false;
+            saveAppearance();
+            return;
+          }
           if (navBtn) navBtn.disabled = false;
-          if (seq !== saveSeq) return;
           if (json && json.success) {
             var saved = (json.data && json.data.theme) || choice.pack;
             if (roomOn()) {
@@ -208,8 +221,13 @@
           setMsg('appearance', (json && json.data && json.data.message) || i18n.error || 'Could not save.', false);
         })
         .catch(function () {
+          saveInFlight = false;
+          if (saveQueued) {
+            if (navBtn) navBtn.disabled = false;
+            saveAppearance();
+            return;
+          }
           if (navBtn) navBtn.disabled = false;
-          if (seq !== saveSeq) return;
           setMsg('appearance', i18n.error || 'Could not save.', false);
         });
     }

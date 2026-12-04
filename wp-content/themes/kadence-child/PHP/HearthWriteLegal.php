@@ -297,7 +297,16 @@ if (!function_exists('hw_legal_render_document')) {
             $ts = strtotime($um[1]);
             $updated = $ts ? date_i18n('M j, Y', $ts) : $um[1];
         }
-        // Title + meta block (Last updated / Site / Operator / Contact) render in the page header instead.
+        $site = '';
+        if (preg_match('/^\*\*Site:\*\*\s*(.+?)\s*$/mi', $md, $sm)) {
+            $site = trim($sm[1]);
+        }
+        $operator = '';
+        if (preg_match('/^\*\*Operator:\*\*\s*(.+?)\s*$/mi', $md, $om)) {
+            $operator = trim($om[1]);
+        }
+        // Title + Last updated / Site / Operator in the page header; Contact stays in the sidebar.
+        // Body starts at the first ## so the preamble is not duplicated in the prose.
         $first_h2 = strpos($md, "\n## ");
         $toc = [];
         $body = hw_legal_markdown_to_html($first_h2 === false ? $md : substr($md, $first_h2 + 1), $toc);
@@ -306,7 +315,25 @@ if (!function_exists('hw_legal_render_document')) {
         ?>
         <article class="hw-legal-doc" data-hw-legal="<?php echo esc_attr($which); ?>">
             <header class="hw-legal-doc__head">
-                <h1 class="hw-legal-doc__title"><?php echo esc_html($title); ?></h1>
+                <div class="hw-legal-doc__intro">
+                    <h1 class="hw-legal-doc__title"><?php echo esc_html($title); ?></h1>
+                    <?php if ($site !== '' || $operator !== '') : ?>
+                        <div class="hw-legal-doc__meta">
+                            <?php if ($site !== '') : ?>
+                                <p class="hw-legal-doc__meta-line">
+                                    <strong><?php esc_html_e('Site', 'default'); ?>:</strong>
+                                    <?php echo hw_legal_inline_format($site); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper ?>
+                                </p>
+                            <?php endif; ?>
+                            <?php if ($operator !== '') : ?>
+                                <p class="hw-legal-doc__meta-line">
+                                    <strong><?php esc_html_e('Operator', 'default'); ?>:</strong>
+                                    <?php echo hw_legal_inline_format($operator); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper ?>
+                                </p>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
                 <?php if ($updated !== '') : ?>
                     <p class="hw-legal-doc__date"><?php echo esc_html($updated); ?></p>
                 <?php endif; ?>
