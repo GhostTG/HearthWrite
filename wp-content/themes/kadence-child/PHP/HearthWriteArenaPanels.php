@@ -9,13 +9,14 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * @param WP_Post|null $prompt
- * @param array<string,mixed> $meta
+ * @param WP_Post|null             $prompt
+ * @param array<string,mixed>      $meta
  * @param array<string,mixed>|null $mine
  * @param array<string,mixed>|null $progress
- * @param array<string,mixed> $opts Optional: sort, page
+ * @param array<string,mixed>      $opts Optional: sort, page
+ * @return string
  */
-function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = []) {
+function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = []): string {
     $cfg = hw_arena_config();
     $write_url = add_query_arg('hw_arena_view', 'write', hw_arena_url());
     $archive_url = add_query_arg('hw_arena_view', 'archive', hw_arena_url());
@@ -244,8 +245,9 @@ function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = [])
  * @param WP_Post|null             $prompt
  * @param array<string,mixed>      $meta
  * @param array<string,mixed>|null $mine
+ * @return string
  */
-function hw_arena_render_write_panel($prompt, $meta, $mine) {
+function hw_arena_render_write_panel($prompt, $meta, $mine): string {
     ob_start();
     if (!$prompt || ($meta['status'] ?? '') !== 'active') {
         echo '<div class="hw-arena-empty"><p>' . esc_html__('There is no active prompt to write for right now.', 'default') . '</p></div>';
@@ -322,8 +324,11 @@ function hw_arena_render_write_panel($prompt, $meta, $mine) {
 
 /**
  * Full entry reader for a published submission.
+ *
+ * @param int $submission_id
+ * @return string
  */
-function hw_arena_render_entry_panel($submission_id) {
+function hw_arena_render_entry_panel($submission_id): string {
     $submission_id = (int) $submission_id;
     $sub = $submission_id > 0 ? hw_arena_get_submission($submission_id) : null;
     ob_start();
@@ -424,7 +429,7 @@ function hw_arena_render_entry_panel($submission_id) {
                         <?php
                         $following_opp = function_exists('hw_user_is_following') && hw_user_is_following($me, $author_id);
                         ?>
-                        <span class="hw-arena-entry__follow" data-hw-social-actions data-profile-user="<?php echo esc_attr((string) $opp_id); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>">
+                        <span class="hw-arena-entry__follow" data-hw-social-actions data-profile-user="<?php echo esc_attr((string) $author_id); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>">
                     <button type="button" class="cbtn cfol<?php echo $following_opp ? ' is-active' : ''; ?>" data-hw-social-follow>
                         <?php echo $following_opp ? esc_html__('Following', 'default') : esc_html__('Follow writer', 'default'); ?>
                     </button>
@@ -489,7 +494,11 @@ function hw_arena_render_entry_panel($submission_id) {
     return (string) ob_get_clean();
 }
 
-function hw_arena_render_archive_panel($opts = []) {
+/**
+ * @param array<string,mixed> $opts
+ * @return string
+ */
+function hw_arena_render_archive_panel($opts = []): string {
     ob_start();
     $opts = is_array($opts) ? $opts : [];
     $focus_id = isset($opts['prompt_id']) ? absint($opts['prompt_id']) : 0;
@@ -652,8 +661,11 @@ function hw_arena_render_archive_panel($opts = []) {
 
 /**
  * Closed week detail: prompt + featured / top responses.
+ *
+ * @param int $prompt_id
+ * @return string
  */
-function hw_arena_render_archive_week($prompt_id) {
+function hw_arena_render_archive_week($prompt_id): string {
     $prompt_id = (int) $prompt_id;
     $prompt = get_post($prompt_id);
     $meta = $prompt_id ? hw_arena_get_prompt_meta($prompt_id) : [];

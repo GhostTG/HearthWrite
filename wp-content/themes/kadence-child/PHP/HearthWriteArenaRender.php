@@ -123,8 +123,9 @@ function hw_arena_render_view_body($view, $args = []) {
  * @param bool $voted         Viewer has an active vote.
  * @param bool $can_vote      Viewer may vote (active prompt, not own entry).
  * @param bool $guest         Logged-out viewer (buttons send them to login).
+ * @return string
  */
-function hw_arena_render_vote_rail($submission_id, $count, $voted = false, $can_vote = false, $guest = false) {
+function hw_arena_render_vote_rail($submission_id, $count, $voted = false, $can_vote = false, $guest = false): string {
     $submission_id = (int) $submission_id;
     $count = max(0, (int) $count);
     $live = $can_vote || $guest;
@@ -390,8 +391,10 @@ function hw_arena_icon($name) {
  * @param string                   $write_url
  * @param int                      $votes_used
  * @param int                      $votes_budget
+ * @param bool                     $compact
+ * @return string
  */
-function hw_arena_render_you_strip($progress, $write_url = '', $votes_used = 0, $votes_budget = 0, $compact = false) {
+function hw_arena_render_you_strip($progress, $write_url = '', $votes_used = 0, $votes_budget = 0, $compact = false): string {
     if (!is_user_logged_in() || !is_array($progress)) {
         return '';
     }
