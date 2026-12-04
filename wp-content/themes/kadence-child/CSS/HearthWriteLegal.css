@@ -1,4 +1,6 @@
-/* P-LEGAL — Terms / Privacy prose + site-wide footer legal chrome */
+/* P-LEGAL (clay) — Terms / Privacy documents + site-wide footer legal chrome.
+   Clay tokens only (CSS/tokens/hw-clay.css). Footer band rules are global: this file
+   is enqueued on every page for the legal link row and footer paint. */
 
 /* ============================================================
    Site footer band — continuous with page chrome canvas.
@@ -19,17 +21,15 @@ body.hw-global-nav-active.hw-explore-page,
 body.hw-global-nav-active.hw-social-react:not(.hw-messages-page):not(.hw-notifications-page),
 body.hw-global-nav-active.hw-communities-page,
 body.hw-global-nav-active.hw-feed-page,
-body.hw-global-nav-active.hw-legal-page,
 body.hw-global-nav-active.hw-guidebook-page,
 body.hw-global-nav-active.hw-settings-page,
 body.hw-global-nav-active.hw-quest-board-page,
 body.hw-global-nav-active.hw-job-board-page,
 body.hw-global-nav-active.hw-wallet-page,
 body.hw-global-nav-active.hw-profile-page,
-body.hw-global-nav-active.hw-suggestions-page,
 body.hw-global-nav-active.hw-library-react-shell {
-  background: var(--hw-chrome-canvas, var(--hw-fe-canvas, var(--hw-fe-bg, #f7f3ed))) !important;
-  background-color: var(--hw-fe-bg, #f7f3ed) !important;
+  background: var(--hw-chrome-canvas, var(--hw-fe-canvas, var(--hw-fe-bg, var(--room)))) !important;
+  background-color: var(--hw-fe-bg, var(--room)) !important;
   background-attachment: fixed !important;
 }
 
@@ -121,141 +121,213 @@ body.hw-global-nav-active #colophon a:focus-visible {
   user-select: none;
 }
 
-body.hw-legal-page .content-area,
-body.hw-legal-page .entry-content-wrap {
-  max-width: none;
+/* Clay footer frame for the pages that own a clay room (matches the .foot.cfoot strip). */
+body.hw-global-nav-active:is(.hw-legal-page, .hw-auth-page, .hw-launch-page, .hw-notfound-page) #colophon {
+  box-sizing: border-box;
+  width: auto;
+  margin-inline: var(--gx, 48px);
+  border-top: 1px solid var(--cline) !important;
+  color: var(--muted) !important;
 }
 
-body.hw-legal-page .entry-hero,
-body.hw-legal-page .entry-header,
-body.hw-legal-page .entry-title {
+body.hw-global-nav-active:is(.hw-legal-page, .hw-auth-page, .hw-launch-page, .hw-notfound-page) #colophon a {
+  color: var(--clink) !important;
+}
+
+/* Legal documents: room canvas, wrappers stripped so the slab frames the prose. */
+body.hw-legal-page {
+  background: var(--room);
+  color: var(--text);
+  overflow-x: clip;
+}
+
+body.hw-legal-page :is(.site, #wrapper, #inner-wrap, .site-content, #content, .content-bg, .content-area, .entry-content-wrap, article.page) {
+  max-width: none;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+
+body.hw-legal-page :is(.content-container, .site-container) {
+  max-width: none;
+  padding-inline: 0;
+}
+
+body.hw-legal-page :is(.entry-hero, .entry-header, .entry-title) {
   display: none !important;
 }
 
 .hw-legal-doc {
+  box-sizing: border-box;
   width: 100%;
-  padding: 1.25rem 1rem 3rem;
-  color: var(--hw-fe-text, #211b16);
+  padding: 18px var(--gx, 48px) 56px;
+  color: var(--text);
   background: transparent;
+  font-family: var(--ui);
 }
 
-.hw-legal-doc__inner {
-  max-width: 44rem;
-  margin: 0 auto;
-}
-
-.hw-legal-doc__chrome {
+.hw-legal-doc__head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.5rem;
-  margin-bottom: 1.25rem;
-  font-size: 0.92rem;
-  color: var(--hw-fe-text-soft, #5c564e);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 18px;
 }
 
-.hw-legal-doc__chrome a,
-.hw-legal-doc__foot a {
-  color: var(--hw-fe-accent-strong, #8f4027);
+.hw-legal-doc__title {
+  margin: 0;
+  color: var(--text);
+  font: 500 clamp(44px, 4.3vw, 62px) / 1 var(--disp);
+  letter-spacing: 0;
+}
+
+.hw-legal-doc__date {
+  margin: 26px 0 0;
+  color: var(--muted);
+  font: 700 12px / 1 var(--ui);
+  white-space: nowrap;
+}
+
+.hw-legal-doc__layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 760px);
+  gap: 32px;
+  align-items: start;
+}
+
+.hw-legal-doc__toc {
+  position: sticky;
+  top: calc(var(--hw-global-nav-h, 64px) + 16px);
+  box-sizing: border-box;
+  padding: 18px 8px 16px 14px;
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.hw-legal-doc__toc nav {
+  display: grid;
+  gap: 2px;
+}
+
+.hw-legal-doc__toc nav a {
+  padding: 9px 10px;
+  border-radius: 12px;
+  color: var(--text);
+  font: 600 12px / 1.3 var(--ui);
   text-decoration: none;
-  border-bottom: 1px solid rgba(143, 64, 39, 0.28);
 }
 
-.hw-legal-doc__chrome a:hover,
-.hw-legal-doc__foot a:hover,
-.hw-legal-doc__chrome a:focus-visible,
-.hw-legal-doc__foot a:focus-visible {
-  color: var(--hw-fe-accent, #b85c3a);
-  border-bottom-color: rgba(184, 92, 58, 0.55);
+.hw-legal-doc__toc nav a:hover,
+.hw-legal-doc__toc nav a:focus-visible {
+  background: var(--control);
+  box-shadow: var(--clay-press);
 }
 
-.hw-legal-doc__chrome-sep {
-  color: var(--hw-fe-muted, #8a8379);
+.hw-legal-doc__ask {
+  margin: 14px 10px 0;
+  color: var(--muted);
+  font: 600 11px / 1.5 var(--ui);
+}
+
+.hw-legal-doc__ask a {
+  display: block;
+  color: var(--clink);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .hw-legal-doc__prose {
-  font-size: 1.05rem;
-  line-height: 1.7;
-}
-
-.hw-legal-doc__prose .hw-legal-doc__title {
-  margin: 0 0 0.75rem;
-  font-size: clamp(1.75rem, 4vw, 2.15rem);
-  line-height: 1.2;
-  font-weight: 700;
-  color: var(--hw-fe-text, #211b16);
-  letter-spacing: -0.02em;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 18px 24px 26px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+  font: 400 16px / 1.65 var(--acc);
 }
 
 .hw-legal-doc__prose .hw-legal-doc__heading {
-  margin: 1.85rem 0 0.65rem;
-  font-size: 1.2rem;
-  line-height: 1.35;
-  font-weight: 700;
-  color: var(--hw-fe-text, #211b16);
+  margin: 28px 0 10px;
+  scroll-margin-top: calc(var(--hw-global-nav-h, 64px) + 16px);
+  color: var(--text);
+  font: 600 28px / 1.2 var(--disp);
+}
+
+.hw-legal-doc__prose .hw-legal-doc__heading:first-child {
+  margin-top: 6px;
 }
 
 .hw-legal-doc__prose .hw-legal-doc__meta-line {
-  margin: 0.15rem 0;
-  font-size: 0.95rem;
-  color: var(--hw-fe-text-soft, #5c564e);
+  margin: 4px 0;
+  color: var(--muted);
 }
 
 .hw-legal-doc__prose p {
-  margin: 0.85rem 0;
+  margin: 10px 0;
 }
 
 .hw-legal-doc__prose .hw-legal-doc__list {
-  margin: 0.65rem 0 0.85rem;
-  padding-left: 1.25rem;
+  margin: 10px 0;
+  padding-left: 20px;
 }
 
 .hw-legal-doc__prose .hw-legal-doc__list li {
-  margin: 0.35rem 0;
+  margin: 5px 0;
 }
 
 .hw-legal-doc__prose a {
-  color: var(--hw-fe-accent-strong, #8f4027);
+  color: var(--clink);
   text-decoration: none;
-  border-bottom: 1px solid rgba(143, 64, 39, 0.28);
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .hw-legal-doc__prose a:hover,
 .hw-legal-doc__prose a:focus-visible {
-  color: var(--hw-fe-accent, #b85c3a);
-  border-bottom-color: rgba(184, 92, 58, 0.55);
+  filter: brightness(1.12);
+  text-decoration: underline;
 }
 
 .hw-legal-doc__prose strong {
+  color: var(--text);
   font-weight: 700;
-  color: var(--hw-fe-text, #211b16);
 }
 
-.hw-legal-doc__foot {
-  margin-top: 2.25rem;
-  padding-top: 1.1rem;
-  border-top: 1px solid var(--hw-fe-border-soft, rgba(33, 27, 22, 0.07));
-  font-size: 0.95rem;
-  color: var(--hw-fe-text-soft, #5c564e);
-}
+@media (max-width: 900px) {
+  .hw-legal-doc__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.hw-legal-doc__foot p {
-  margin: 0;
+  .hw-legal-doc__toc {
+    position: static;
+  }
+
+  .hw-legal-doc__toc nav {
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+  }
 }
 
 @media (max-width: 720px) {
   .hw-legal-doc {
-    padding: 0.85rem 0.85rem 2.5rem;
+    padding: 12px 16px 40px;
+  }
+
+  .hw-legal-doc__head {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .hw-legal-doc__date {
+    margin-top: 0;
   }
 
   .hw-legal-doc__prose {
-    font-size: 1.02rem;
-    line-height: 1.65;
-  }
-
-  .hw-legal-doc__prose .hw-legal-doc__heading {
-    font-size: 1.12rem;
+    padding: 14px 18px 22px;
   }
 }
 
