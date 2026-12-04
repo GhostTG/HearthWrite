@@ -505,24 +505,8 @@ if (!function_exists('hw_community_render_topics_panel')) {
                         </p>
                     <?php else : ?>
                         <?php if ($is_platform) : ?>
-                            <div class="hw-suggestions__hero-head">
-                                <div class="hw-suggestions__hero-text">
-                                <h2 class="hw-community__title"><?php echo esc_html__('Tell us what\'s not working.', 'default'); ?></h2>
-                                <p class="hw-community__lede"><?php echo esc_html__('Every suggestion here goes to the team that ships it. Upvote what you\'d want fixed first — the ranking is what we build from next.', 'default'); ?></p>
-                            </div>
-                            <span class="hw-suggestions__hero-bug" aria-hidden="true">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none" focusable="false">
-                                    <ellipse cx="48" cy="52" rx="16" ry="22" stroke="currentColor" stroke-width="2.9" fill="rgba(184,92,58,0.08)"/>
-                                    <ellipse cx="48" cy="28" rx="11" ry="10" stroke="currentColor" stroke-width="2.9" fill="rgba(184,92,58,0.12)"/>
-                                    <path d="M37 24c-6-8-14-10-18-9M59 24c6-8 14-10 18-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-                                    <circle cx="43.5" cy="26.5" r="1.85" fill="currentColor"/>
-                                    <circle cx="52.5" cy="26.5" r="1.85" fill="currentColor"/>
-                                    <path d="M32 44c-10-2-16 4-18 10M64 44c10-2 16 4 18 10M31 58c-11 1-16 8-16 14M65 58c11 1 16 8 16 14M34 72c-8 6-10 12-9 16M62 72c8 6 10 12 9 16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-                                    <path d="M48 38v28M40 46h16M39 56h18M41 66h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
-                                    <path d="M34 48c-3-8 0-16 6-20M62 48c3-8 0-16-6-20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity="0.6"/>
-                                </svg>
-                            </span>
-                        </div>
+                            <h2 class="hw-community__title"><?php echo esc_html__('Suggestions', 'default'); ?></h2>
+                            <p class="hw-community__lede"><?php echo esc_html__('Tell us what Hearthwrite should do next. The ideas you vote up are the ones we build first.', 'default'); ?></p>
 
                         <?php else : ?>
                         <p class="hw-community__kicker"><?php
@@ -723,10 +707,11 @@ if (!function_exists('hw_community_render_topics_panel')) {
                     ?>
                     <?php if ($logged_in) : ?>
                         <form class="hw-community__new-topic hw-community__composer hw-community__composer--new hw-suggestions__composer" data-hw-community-topic data-hw-suggestions-composer>
-                            <label class="hw-suggestions__sr-only" for="hw-suggestions-title"><?php echo esc_html__('Title', 'default'); ?></label>
-                            <input id="hw-suggestions-title" class="hw-suggestions__title-input" type="text" name="title" maxlength="120" placeholder="<?php echo esc_attr__('Short title (optional — we\'ll use your first line if blank)', 'default'); ?>" />
-                            <label class="hw-suggestions__sr-only" for="hw-suggestions-body"><?php echo esc_html__('Suggestion', 'default'); ?></label>
-                            <textarea id="hw-suggestions-body" name="body" rows="4" required maxlength="4000" placeholder="<?php echo esc_attr__('What should change about Hearthwrite? Be specific — “chapter reader loses my scroll position on refresh” is more useful than “reader is buggy.”', 'default'); ?>"></textarea>
+                            <h3 class="hw-suggestions__composer-title"><?php echo esc_html__('Suggest something', 'default'); ?></h3>
+                            <label class="hw-suggestions__label" for="hw-suggestions-title"><?php echo esc_html__('Title', 'default'); ?></label>
+                            <input id="hw-suggestions-title" class="hw-suggestions__title-input" type="text" name="title" maxlength="120" placeholder="<?php echo esc_attr__('A short title', 'default'); ?>" />
+                            <label class="hw-suggestions__label" for="hw-suggestions-body"><?php echo esc_html__('Details', 'default'); ?></label>
+                            <textarea id="hw-suggestions-body" name="body" rows="4" required maxlength="4000" placeholder="<?php echo esc_attr__('What would it do, and who would it help?', 'default'); ?>"></textarea>
                             <div class="hw-suggestions__composer-foot">
                                 <div class="hw-suggestions__cat-pills" role="group" aria-label="<?php echo esc_attr__('Category', 'default'); ?>">
                                     <?php foreach ($tag_catalog as $tag_slug => $tag_label) : ?>
@@ -738,6 +723,11 @@ if (!function_exists('hw_community_render_topics_panel')) {
                                 <input type="hidden" name="tag" value="<?php echo esc_attr($composer_default_tag); ?>" data-hw-suggestions-tag />
                                 <button type="submit" class="hw-suggestions__submit hw-btn hw-btn--primary"><?php echo esc_html__('Submit suggestion', 'default'); ?></button>
                             </div>
+                            <p class="hw-suggestions__composer-note"><?php echo esc_html(sprintf(
+                                /* translators: %s: current user display name */
+                                __('Posting as %s.', 'default'),
+                                wp_get_current_user()->display_name
+                            )); ?></p>
                         </form>
                     <?php else : ?>
                         <p class="hw-community__hint hw-suggestions__login-hint"><?php echo esc_html__('Log in to post a suggestion or vote.', 'default'); ?></p>
@@ -787,13 +777,10 @@ if (!function_exists('hw_community_render_topics_panel')) {
                                     </button>
                                 </div>
                             </div>
-                            <label class="hw-suggestions__sort">
-                                <span class="hw-suggestions__sr-only"><?php echo esc_html__('Sort', 'default'); ?></span>
-                                <select data-hw-suggestions-sort aria-label="<?php echo esc_attr__('Sort suggestions', 'default'); ?>">
-                                    <option value="top"<?php selected($sort, 'top'); ?>><?php echo esc_html__('Sort: Most votes', 'default'); ?></option>
-                                    <option value="new"<?php selected($sort, 'new'); ?>><?php echo esc_html__('Sort: Newest', 'default'); ?></option>
-                                </select>
-                            </label>
+                            <div class="hw-suggestions__sort" role="group" aria-label="<?php echo esc_attr__('Sort suggestions', 'default'); ?>">
+                                <button type="button" class="hw-suggestions__sort-btn<?php echo $sort === 'new' ? '' : ' is-active'; ?>" data-hw-suggestions-sort="top" aria-pressed="<?php echo $sort === 'new' ? 'false' : 'true'; ?>"><?php echo esc_html__('Top', 'default'); ?></button>
+                                <button type="button" class="hw-suggestions__sort-btn<?php echo $sort === 'new' ? ' is-active' : ''; ?>" data-hw-suggestions-sort="new" aria-pressed="<?php echo $sort === 'new' ? 'true' : 'false'; ?>"><?php echo esc_html__('Recent', 'default'); ?></button>
+                            </div>
                         </div>
 
                         <?php if (!$topics) : ?>
@@ -848,13 +835,6 @@ if (!function_exists('hw_community_render_topics_panel')) {
                                                     <span class="hw-suggestions__submitter-label"><?php echo esc_html__('Submitted by', 'default'); ?></span>
                                                     <?php echo hw_community_author_anchor((int) ($topic['author_user_id'] ?? 0), (string) ($topic['author_name'] ?? '')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                                 </span>
-                                                <?php if ($created_rel !== '') : ?>
-                                                    <span><?php echo esc_html($created_rel); ?></span>
-                                                <?php endif; ?>
-                                                <span class="hw-suggestions__comments" title="<?php echo esc_attr__('Discussion', 'default'); ?>">
-                                                    <?php echo function_exists('hw_icon') ? hw_icon('comment', 'hw-suggestions__comments-icon') : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                                    <span class="hw-suggestions__comments-count"><?php echo esc_html((string) (int) $topic['reply_count']); ?></span>
-                                                </span>
                                                 <?php if (!empty($topic['tag_label'])) : ?>
                                                     <span class="hw-suggestions__cat-label hw-suggestions__cat-label--<?php echo esc_attr(sanitize_html_class((string) ($topic['tag'] ?? ''))); ?>"><?php echo esc_html($topic['tag_label']); ?></span>
                                                 <?php endif; ?>
@@ -863,6 +843,13 @@ if (!function_exists('hw_community_render_topics_panel')) {
                                         <div class="hw-suggestions__card-aside">
                                             <?php if ($roadmap_label !== '') : ?>
                                                 <span class="hw-suggestions__status hw-suggestions__status--<?php echo esc_attr(sanitize_html_class($roadmap_status)); ?>"><?php echo esc_html($roadmap_label); ?></span>
+                                            <?php endif; ?>
+                                            <span class="hw-suggestions__comments" title="<?php echo esc_attr__('Discussion', 'default'); ?>">
+                                                <?php echo function_exists('hw_icon') ? hw_icon('comment', 'hw-suggestions__comments-icon') : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                                <span class="hw-suggestions__comments-count"><?php echo esc_html((string) (int) $topic['reply_count']); ?></span>
+                                            </span>
+                                            <?php if ($created_rel !== '') : ?>
+                                                <span><?php echo esc_html($created_rel); ?></span>
                                             <?php endif; ?>
                                         </div>
                                     </li>

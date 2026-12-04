@@ -672,26 +672,24 @@ if (!function_exists('hw_settings_shortcode')) {
             }
         }
         $catalog = function_exists('hw_ui_theme_catalog') ? hw_ui_theme_catalog() : [];
-        $theme_choices = $catalog;
+        $scheme_now = function_exists('hw_ui_scheme_get') ? hw_ui_scheme_get($uid, $current) : 'light';
+        $tile_now = $scheme_now === 'dark' ? 'dark' : ($current === 'parchment' ? 'sepia' : 'light');
+        /* Settings tiles map onto live packs: Dark = Ember dark clay set (Cinder with Room), Light = Ember light, Sepia = Parchment. */
+        $theme_tiles = [
+            'dark' => ['label' => __('Dark', 'default'), 'pack' => $room_on ? 'cinder' : 'ember', 'scheme' => 'dark'],
+            'light' => ['label' => __('Light', 'default'), 'pack' => 'ember', 'scheme' => 'light'],
+            'sepia' => ['label' => __('Sepia', 'default'), 'pack' => 'parchment', 'scheme' => 'light'],
+        ];
+        foreach ($theme_tiles as $tile_id => $tile) {
+            $base_pack = $tile['pack'] === 'cinder' ? 'ember' : $tile['pack'];
+            if ($catalog && !isset($catalog[$base_pack])) {
+                unset($theme_tiles[$tile_id]);
+            }
+        }
         $lamp_pref = 'auto';
         $lamp_bounds = ['day' => 6, 'dusk' => 17, 'night' => 21];
         $lamp_scene = false;
         if ($room_on) {
-            $theme_choices = [];
-            foreach ($catalog as $pack_id => $pack) {
-                $theme_choices[$pack_id] = $pack;
-                if ($pack_id === 'ember') {
-                    $theme_choices['cinder'] = [
-                        'label' => __('Cinder', 'default'),
-                        'blurb' => __('Deep hearth dark. Stays dark at every lamp time.', 'default'),
-                        'swatch' => [
-                            'bg' => 'var(--hw-bg)',
-                            'accent' => 'var(--hw-accent)',
-                            'text' => 'var(--hw-text)',
-                        ],
-                    ];
-                }
-            }
             if (function_exists('hw_room_time_pref')) {
                 $lamp_pref = hw_room_time_pref();
             }
@@ -774,6 +772,21 @@ if (!function_exists('hw_settings_shortcode')) {
 
             <div class="hw-settings__layout">
                 <nav class="hw-settings__rail" aria-label="<?php esc_attr_e('Settings sections', 'default'); ?>">
+                    <?php if ($user) :
+                        $who = trim((string) $user->display_name) !== '' ? (string) $user->display_name : (string) $user->user_login;
+                        $initials = '';
+                        foreach (array_slice(preg_split('/\s+/', trim($who)) ?: [], 0, 2) as $word) {
+                            $initials .= mb_strtoupper(mb_substr($word, 0, 1));
+                        }
+                        ?>
+                        <div class="hw-settings__who">
+                            <span class="hw-settings__avatar" aria-hidden="true"><?php echo esc_html($initials); ?></span>
+                            <span class="hw-settings__who-text">
+                                <strong><?php echo esc_html($who); ?></strong>
+                                <small><?php echo esc_html((string) $user->user_email); ?></small>
+                            </span>
+                        </div>
+                    <?php endif; ?>
                     <a class="hw-settings__rail-link is-active" href="#appearance" data-hw-settings-nav="appearance">
                         <strong><?php esc_html_e('Appearance', 'default'); ?></strong>
                         <small><?php echo esc_html($room_on ? __('Lamp and color theme', 'default') : __('Site color theme', 'default')); ?></small>
@@ -812,11 +825,6 @@ if (!function_exists('hw_settings_shortcode')) {
                     <section class="hw-settings__panel" id="appearance" data-hw-settings-panel="appearance">
                         <div class="hw-settings__panel-head">
                             <h2><?php esc_html_e('Site appearance', 'default'); ?></h2>
-                            <?php if ($room_on) : ?>
-                                <p><?php esc_html_e('Colors the whole site while you are logged in. The lamp sets Auto, Day, Dusk, or Night. Ember is light by Day and dark at Dusk and Night. Cinder, Midnight, and Parchment stay dark.', 'default'); ?></p>
-                            <?php else : ?>
-                                <p><?php esc_html_e('Colors the whole site while you are logged in. Each appearance has a light and dark twin — the header toggle keeps your current theme and only flips light/dark. Cinder now lives inside Ember as its dark mode.', 'default'); ?></p>
-                            <?php endif; ?>
                         </div>
 
                         <form class="hw-settings__appearance-form" data-hw-settings-appearance>
@@ -845,53 +853,34 @@ if (!function_exists('hw_settings_shortcode')) {
                                         </label>
                                     <?php endforeach; ?>
                                 </fieldset>
-                                <p class="hw-settings__hint"><?php esc_html_e('Dusk and Night change the room scenes; other pages use one dark look', 'default'); ?></p>
                             <?php endif; ?>
                             <div class="hw-settings__theme-grid" role="radiogroup" aria-label="<?php esc_attr_e('Site theme', 'default'); ?>">
-                                <?php foreach ($theme_choices as $pack_id => $pack) :
-                                    $sw = is_array($pack['swatch'] ?? null) ? $pack['swatch'] : [];
-                                    $bg = (string) ($sw['bg'] ?? '#0a0a0a');
-                                    $accent = (string) ($sw['accent'] ?? '#f97316');
-                                    $text = (string) ($sw['text'] ?? '#fff4e8');
-                                    ?>
+                                <?php foreach ($theme_tiles as $tile_id => $tile) : ?>
                                     <label class="hw-settings__theme">
                                         <input
                                             type="radio"
                                             name="theme"
-                                            value="<?php echo esc_attr($pack_id); ?>"
-                                            <?php checked($current, $pack_id); ?>
+                                            value="<?php echo esc_attr($tile_id); ?>"
+                                            data-pack="<?php echo esc_attr($tile['pack']); ?>"
+                                            data-scheme="<?php echo esc_attr($tile['scheme']); ?>"
+                                            <?php checked($tile_now, $tile_id); ?>
                                             data-hw-settings-theme
                                         />
-                                        <span
-                                            class="hw-settings__theme-card"
-                                            style="--ui-bg: <?php echo esc_attr($bg); ?>; --ui-accent: <?php echo esc_attr($accent); ?>; --ui-text: <?php echo esc_attr($text); ?>"
-                                        >
-                                            <span class="hw-settings__theme-preview" aria-hidden="true">
-                                                <span class="hw-settings__theme-preview-phone">
-                                                    <span class="hw-settings__theme-preview-notch"></span>
-                                                    <span class="hw-settings__theme-preview-screen">
-                                                        <span class="hw-settings__theme-preview-nav"></span>
-                                                        <span class="hw-settings__theme-preview-panel"></span>
-                                                        <span class="hw-settings__theme-preview-rows">
-                                                            <span></span>
-                                                            <span></span>
-                                                            <span></span>
-                                                        </span>
-                                                        <span class="hw-settings__theme-preview-cta"></span>
-                                                    </span>
-                                                </span>
+                                        <span class="hw-settings__theme-card">
+                                            <span class="hw-settings__theme-preview" data-tile="<?php echo esc_attr($tile_id); ?>" aria-hidden="true">
+                                                <i></i><i></i><i></i><i></i>
                                             </span>
                                             <span class="hw-settings__theme-meta">
-                                                <strong><?php echo esc_html((string) ($pack['label'] ?? $pack_id)); ?></strong>
-                                                <small><?php echo esc_html((string) ($pack['blurb'] ?? '')); ?></small>
+                                                <strong><?php echo esc_html($tile['label']); ?></strong>
+                                                <svg class="hw-settings__theme-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                             </span>
                                         </span>
                                     </label>
                                 <?php endforeach; ?>
                             </div>
-
+                            <p class="hw-settings__note"><?php esc_html_e('The header toggle flips between light and dark within your current theme. Changes apply immediately and follow you across devices.', 'default'); ?></p>
                             <div class="hw-settings__actions">
-                                <button type="submit" class="hw-settings__btn hw-settings__btn--primary"><?php esc_html_e('Save appearance', 'default'); ?></button>
+                                <button type="submit" class="hw-settings__btn hw-settings__btn--primary hw-settings__sr"><?php esc_html_e('Save appearance', 'default'); ?></button>
                                 <?php hw_settings_render_field_msg('appearance'); ?>
                             </div>
                         </form>

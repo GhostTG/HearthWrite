@@ -1,0 +1,228 @@
+/**
+ * Launch pages (clay): About, Guidelines, Originality & Import, and the 404 template.
+ * Clay tokens only (CSS/tokens/hw-clay.css). Scoped to body.hw-launch-page / body.hw-notfound-page.
+ * Footer frame lives in HearthWriteLegal.css (global footer band).
+ */
+
+body:is(.hw-launch-page, .hw-notfound-page) {
+  background: var(--room);
+  color: var(--text);
+  overflow-x: clip;
+}
+
+body:is(.hw-launch-page, .hw-notfound-page) :is(.site, #wrapper, #inner-wrap, .site-content, #content, .content-bg, .content-area, .entry-content-wrap, .entry-content, article.page, main) {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+
+body:is(.hw-launch-page, .hw-notfound-page) :is(.content-container, .site-container) {
+  max-width: none;
+  padding-inline: 0;
+}
+
+body.hw-launch-page :is(.entry-hero, .entry-header, .entry-title) {
+  display: none !important;
+}
+
+.hw-launch {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 18px var(--gx, 48px) 56px;
+  color: var(--text);
+  font-family: var(--ui);
+}
+
+.hw-launch__title {
+  margin: 0 0 18px;
+  color: var(--text);
+  font: 500 clamp(44px, 4.3vw, 62px) / 1 var(--disp);
+  letter-spacing: 0;
+}
+
+.hw-launch__slab,
+.hw-launch__well {
+  box-sizing: border-box;
+  min-width: 0;
+  color: var(--text);
+}
+
+.hw-launch__slab {
+  padding: 18px 24px 22px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
+
+.hw-launch__well {
+  padding: 14px 18px 16px;
+  border-radius: calc(var(--radius) - 6px);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.hw-launch :is(.hw-launch__slab, .hw-launch__well) :is(h2, h3) {
+  margin: 0 0 8px;
+  color: var(--text);
+  font: 600 28px / 1.2 var(--disp);
+  letter-spacing: 0;
+}
+
+.hw-launch .hw-launch__well h3 {
+  font-size: 22px;
+}
+
+.hw-launch :is(.hw-launch__slab, .hw-launch__well) p {
+  margin: 0 0 10px;
+  color: var(--text);
+  font: 400 16px / 1.6 var(--acc);
+}
+
+.hw-launch__well p {
+  margin-bottom: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.hw-launch__slab h2:not(:first-child) {
+  margin-top: 22px;
+}
+
+.hw-launch__slab p:last-child {
+  margin-bottom: 0;
+}
+
+.hw-launch :is(.hw-launch__slab, .hw-launch__well) a {
+  color: var(--clink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.hw-launch :is(.hw-launch__slab, .hw-launch__well) a:hover,
+.hw-launch :is(.hw-launch__slab, .hw-launch__well) a:focus-visible {
+  filter: brightness(1.12);
+  text-decoration: underline;
+}
+
+/* About: main slab + three wells */
+.hw-launch__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: start;
+}
+
+.hw-launch__rail {
+  display: grid;
+  gap: 14px;
+}
+
+/* Guidelines: stacked rows */
+.hw-launch--guidelines .hw-launch__slab--row {
+  margin-bottom: 14px;
+}
+
+.hw-launch--guidelines .hw-launch__slab--row h2 {
+  font-size: 24px;
+}
+
+/* Originality: three slabs + actions */
+.hw-launch__trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hw-launch__actions,
+.hw-notfound__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hw-launch__actions {
+  margin-top: 22px;
+}
+
+.hw-launch__actions .cbtn,
+.hw-notfound__actions .cbtn {
+  min-height: 44px;
+  padding: 0 22px;
+  font-size: 14px;
+}
+
+/* 404 */
+.hw-notfound {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: calc(100vh - 64px - 120px);
+  padding: 40px 16px calc(var(--hw-phone-tab-h, 0px) + 24px);
+}
+
+.hw-notfound__slab {
+  box-sizing: border-box;
+  width: min(520px, 100%);
+  padding: 32px 36px 40px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+  text-align: center;
+}
+
+.hw-notfound__code {
+  margin: 0;
+  color: var(--faint);
+  font: 800 80px / 1 var(--ui);
+  letter-spacing: 0;
+  opacity: 0.35;
+}
+
+.hw-notfound__title {
+  margin: 0 0 12px;
+  color: var(--text);
+  font: 500 clamp(44px, 4.3vw, 62px) / 1.05 var(--disp);
+  letter-spacing: 0;
+}
+
+.hw-notfound__lead {
+  margin: 0 auto 30px;
+  max-width: 430px;
+  color: var(--muted);
+  font: 400 17px / 1.55 var(--acc);
+}
+
+.hw-notfound__actions {
+  justify-content: center;
+}
+
+@media (max-width: 900px) {
+  .hw-launch__split,
+  .hw-launch__trio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .hw-launch {
+    padding: 12px 16px 40px;
+  }
+
+  .hw-launch__slab {
+    padding: 16px 18px 20px;
+  }
+
+  .hw-notfound {
+    min-height: 0;
+    padding-top: 24px;
+  }
+
+  .hw-notfound__slab {
+    padding: 24px 20px 28px;
+  }
+}

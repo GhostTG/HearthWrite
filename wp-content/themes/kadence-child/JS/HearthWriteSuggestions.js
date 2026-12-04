@@ -49,12 +49,12 @@
   var list = board.querySelector('[data-hw-suggestions-list]');
   var filterEmpty = board.querySelector('[data-hw-suggestions-filter-empty]');
   var searchInput = board.querySelector('[data-hw-suggestions-search]');
-  var sortSelect = board.querySelector('[data-hw-suggestions-sort]');
+  var sortBtns = board.querySelectorAll('[data-hw-suggestions-sort]');
   var filterBtns = board.querySelectorAll('[data-hw-suggestions-filter]');
   var state = {
     roadmap: '',
     query: '',
-    sort: sortSelect ? sortSelect.value || 'top' : 'top',
+    sort: 'top',
   };
 
   function readUrlState() {
@@ -93,9 +93,11 @@
       btn.classList.toggle('is-active', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    if (sortSelect && sortSelect.value !== state.sort) {
-      sortSelect.value = state.sort;
-    }
+    sortBtns.forEach(function (btn) {
+      var on = (btn.getAttribute('data-hw-suggestions-sort') || 'top') === state.sort;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     if (searchInput && searchInput.value !== state.query) {
       searchInput.value = state.query;
     }
@@ -169,12 +171,12 @@
     });
   });
 
-  if (sortSelect) {
-    sortSelect.addEventListener('change', function () {
-      state.sort = sortSelect.value === 'new' ? 'new' : 'top';
+  sortBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.sort = btn.getAttribute('data-hw-suggestions-sort') === 'new' ? 'new' : 'top';
       refresh(true);
     });
-  }
+  });
 
   if (searchInput) {
     var searchTimer = null;

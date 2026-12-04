@@ -173,8 +173,27 @@ if (!function_exists('hw_legal_inline_format')) {
     }
 }
 
+if (!function_exists('hw_legal_heading_label')) {
+    /**
+     * Section label for the TOC and h2: drop "N. " numbering and a trailing "(note)".
+     *
+     * @param string $text
+     * @return string
+     */
+    function hw_legal_heading_label($text) {
+        $label = preg_replace('/^\d+\.\s+/', '', trim((string) $text));
+        $label = preg_replace('/\s*\([^)]*\)\s*$/', '', (string) $label);
+        return trim((string) $label);
+    }
+}
+
 if (!function_exists('hw_legal_markdown_to_html')) {
-    function hw_legal_markdown_to_html($markdown) {
+    /**
+     * @param string                                  $markdown
+     * @param array<int,array<string,string>>|null    $toc Filled with h2 sections when passed.
+     * @return string
+     */
+    function hw_legal_markdown_to_html($markdown, ?array &$toc = null) {
         $markdown = str_replace(["\r\n", "\r"], "\n", (string) $markdown);
         $lines = explode("\n", $markdown);
         $html = '';
@@ -219,7 +238,17 @@ if (!function_exists('hw_legal_markdown_to_html')) {
                 $level = strlen($m[1]);
                 $tag = 'h' . $level;
                 $class = $level === 1 ? 'hw-legal-doc__title' : 'hw-legal-doc__heading';
-                $html .= '<' . $tag . ' class="' . esc_attr($class) . '">' . hw_legal_inline_format($m[2]) . '</' . $tag . '>';
+                $id_attr = '';
+                $text = $m[2];
+                if ($level === 2) {
+                    $text = hw_legal_heading_label($m[2]);
+                    $id = 'hw-legal-' . sanitize_title($text);
+                    $id_attr = ' id="' . esc_attr($id) . '"';
+                    if ($toc !== null) {
+                        $toc[] = ['id' => $id, 'label' => $text];
+                    }
+                }
+                $html .= '<' . $tag . ' class="' . esc_attr($class) . '"' . $id_attr . '>' . hw_legal_inline_format($text) . '</' . $tag . '>';
                 continue;
             }
 
@@ -253,11 +282,9 @@ if (!function_exists('hw_legal_render_document')) {
     function hw_legal_render_document($which) {
         $which = $which === 'privacy' ? 'privacy' : 'terms';
         $file = $which === 'privacy' ? 'PRIVACY.md' : 'TERMS.md';
+        $title = $which === 'privacy' ? __('Privacy Policy', 'default') : __('Terms of Service', 'default');
         $md = hw_legal_read_markdown($file);
-        $urls = hw_legal_urls();
         $email = hw_legal_contact_email();
-        $other_label = $which === 'privacy' ? __('Terms of Service', 'default') : __('Privacy Policy', 'default');
-        $other_url = $which === 'privacy' ? $urls['terms'] : $urls['privacy'];
 
         if ($md === '') {
             return '<section class="hw-legal-doc" aria-label="' . esc_attr__('Legal document', 'default') . '">'
@@ -265,27 +292,67 @@ if (!function_exists('hw_legal_render_document')) {
                 . '</section>';
         }
 
-        $body = hw_legal_markdown_to_html($md);
+        $updated = '';
+        if (preg_match('/^\*\*Last updated:\*\*\s*(.+?)\s*$/mi', $md, $um)) {
+            $ts = strtotime($um[1]);
+            $updated = $ts ? date_i18n('M j, Y', $ts) : $um[1];
+        }
+        $site = '';
+        if (preg_match('/^\*\*Site:\*\*\s*(.+?)\s*$/mi', $md, $sm)) {
+            $site = trim($sm[1]);
+        }
+        $operator = '';
+        if (preg_match('/^\*\*Operator:\*\*\s*(.+?)\s*$/mi', $md, $om)) {
+            $operator = trim($om[1]);
+        }
+        // Title + Last updated / Site / Operator in the page header; Contact stays in the sidebar.
+        // Body starts at the first ## so the preamble is not duplicated in the prose.
+        $first_h2 = strpos($md, "\n## ");
+        $toc = [];
+        $body = hw_legal_markdown_to_html($first_h2 === false ? $md : substr($md, $first_h2 + 1), $toc);
 
         ob_start();
         ?>
         <article class="hw-legal-doc" data-hw-legal="<?php echo esc_attr($which); ?>">
-            <div class="hw-legal-doc__inner">
-                <nav class="hw-legal-doc__chrome" aria-label="<?php esc_attr_e('Legal documents', 'default'); ?>">
-                    <a class="hw-legal-doc__cross" href="<?php echo esc_url($other_url); ?>"><?php echo esc_html($other_label); ?></a>
-                    <span class="hw-legal-doc__chrome-sep" aria-hidden="true">&middot;</span>
-                    <a class="hw-legal-doc__mail" href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a>
-                </nav>
+            <header class="hw-legal-doc__head">
+                <div class="hw-legal-doc__intro">
+                    <h1 class="hw-legal-doc__title"><?php echo esc_html($title); ?></h1>
+                    <?php if ($site !== '' || $operator !== '') : ?>
+                        <div class="hw-legal-doc__meta">
+                            <?php if ($site !== '') : ?>
+                                <p class="hw-legal-doc__meta-line">
+                                    <strong><?php esc_html_e('Site', 'default'); ?>:</strong>
+                                    <?php echo hw_legal_inline_format($site); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper ?>
+                                </p>
+                            <?php endif; ?>
+                            <?php if ($operator !== '') : ?>
+                                <p class="hw-legal-doc__meta-line">
+                                    <strong><?php esc_html_e('Operator', 'default'); ?>:</strong>
+                                    <?php echo hw_legal_inline_format($operator); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper ?>
+                                </p>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <?php if ($updated !== '') : ?>
+                    <p class="hw-legal-doc__date"><?php echo esc_html($updated); ?></p>
+                <?php endif; ?>
+            </header>
+            <div class="hw-legal-doc__layout">
+                <aside class="hw-legal-doc__toc">
+                    <nav aria-label="<?php esc_attr_e('Sections', 'default'); ?>">
+                        <?php foreach ($toc as $item) : ?>
+                            <a href="#<?php echo esc_attr($item['id']); ?>"><?php echo esc_html($item['label']); ?></a>
+                        <?php endforeach; ?>
+                    </nav>
+                    <p class="hw-legal-doc__ask">
+                        <?php esc_html_e('Questions:', 'default'); ?>
+                        <a class="hw-legal-doc__mail" href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a>
+                    </p>
+                </aside>
                 <div class="hw-legal-doc__prose">
                     <?php echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 </div>
-                <footer class="hw-legal-doc__foot">
-                    <p>
-                        <a href="<?php echo esc_url($other_url); ?>"><?php echo esc_html($other_label); ?></a>
-                        <span aria-hidden="true"> &middot; </span>
-                        <a href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a>
-                    </p>
-                </footer>
             </div>
         </article>
         <?php
@@ -332,7 +399,7 @@ if (!function_exists('hw_legal_enqueue_assets')) {
             $deps[] = 'kchw-hw-frontend-tokens';
         }
         // After GlobalNav (pri 99) so footer-band canvas paint wins over transparent chrome seams.
-        foreach (['kchw-hw-global-nav', 'kchw-hw-theme-packs'] as $handle) {
+        foreach (['hw-reader-palettes', 'kchw-hw-global-nav', 'kchw-hw-theme-packs'] as $handle) {
             if (wp_style_is($handle, 'enqueued') || wp_style_is($handle, 'registered')) {
                 $deps[] = $handle;
             }

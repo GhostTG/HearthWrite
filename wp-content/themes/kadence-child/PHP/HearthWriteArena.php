@@ -40,6 +40,7 @@ function hw_arena_load_render() {
         return;
     }
     require_once __DIR__ . '/HearthWriteArenaRender.php';
+    require_once __DIR__ . '/HearthWriteArenaPanels.php';
     $loaded = true;
 }
 
