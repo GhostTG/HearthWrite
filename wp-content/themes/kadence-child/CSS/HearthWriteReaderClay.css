@@ -1,0 +1,350 @@
+/**
+ * Chapter reader chrome and prose (clay). Owns: top progress strip, chapter
+ * head, prose type, next-chapter card, bottom pill, Contents + Display sheets.
+ * Tokens: CSS/tokens/hw-clay.css (sitewide clay) and CSS/tokens/hw-reader-clay.css
+ * (reader themes). No hex here. Discussion body lives in HearthWriteChapterReader.css.
+ *
+ * Markup: PHP/HearthWriteReaderChrome.php + PHP/HearthWriteChapterReaderRender.php.
+ * Behaviour: JS/HearthWriteReaderChrome.js + JS/HearthWriteChapterReader.js.
+ */
+
+html,
+body.single-chapter {
+  background: var(--room);
+}
+
+.hw-chapter-reader.hw-rd {
+  --rd-prose-font: Lora, Georgia, serif;
+  --rd-prose-size: 19px;
+  --rd-prose-weight: 400;
+  --rd-para: 1em;
+  --rd-bright: 1;
+  --rd-top-h: 36px;
+  --rd-pill-h: 60px;
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  padding: 0 0 calc(var(--rd-pill-h) + 56px);
+  background: var(--room);
+  color: var(--text);
+  font-family: var(--ui);
+}
+
+.hw-rd[data-hw-rd-font="hearth"] { --rd-prose-font: "Cormorant Garamond", Lora, Georgia, serif; --rd-prose-size: 23px; --rd-prose-weight: 500; }
+.hw-rd[data-hw-rd-font="source"] { --rd-prose-font: "Source Serif 4", "Source Serif Pro", Georgia, serif; --rd-prose-size: 19.5px; }
+.hw-rd[data-hw-rd-font="georgia"] { --rd-prose-font: Georgia, "Times New Roman", serif; --rd-prose-size: 19.5px; }
+.hw-rd[data-hw-rd-font="sans"] { --rd-prose-font: "DM Sans", "Segoe UI", system-ui, sans-serif; --rd-prose-size: 18px; }
+.hw-rd[data-hw-rd-font="clear"] { --rd-prose-font: Verdana, Tahoma, "Segoe UI", system-ui, sans-serif; --rd-prose-size: 17px; }
+.hw-rd[data-hw-rd-para="tight"] { --rd-para: 0.5em; }
+.hw-rd[data-hw-rd-para="airy"] { --rd-para: 1.75em; }
+.hw-rd[data-hw-rd-para="book"] { --rd-para: 0; }
+
+/* ---------- Top progress strip ---------- */
+.hw-rd-top {
+  position: sticky;
+  top: var(--hw-pg-sticky-top, var(--hw-global-nav-h, 68px));
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: var(--rd-top-h);
+  padding: 0 var(--gx, 48px);
+  box-sizing: border-box;
+  background: var(--room);
+  border-bottom: 1px solid var(--cline);
+  transition: top 220ms ease;
+}
+
+body.single-chapter.hw-nav-tucked .hw-rd-top,
+body.single-chapter.hw-distraction-free .hw-rd-top {
+  top: 0;
+}
+
+.hw-rd-top__ch,
+.hw-rd-top__pct {
+  font: 600 13px/1 var(--ui);
+  white-space: nowrap;
+}
+
+.hw-rd-top__ch { color: var(--muted); }
+
+.hw-rd-top__pct {
+  min-width: 34px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.hw-rd-top__track {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--well);
+  box-shadow: var(--recess);
+  overflow: hidden;
+}
+
+.hw-rd-top__fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--cbtn);
+  transition: width 0.2s ease-out;
+}
+
+/* ---------- Stream + chapter head ---------- */
+.hw-rd-main.hw-chapter-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 48px clamp(16px, 4vw, 48px) 0;
+  box-sizing: border-box;
+}
+
+.hw-rd .hw-reader-stream {
+  display: block;
+  max-width: var(--hw-reader-width, 820px);
+  margin: 0 auto;
+  padding-bottom: min(42vh, 420px);
+  filter: brightness(var(--rd-bright, 1));
+}
+
+.hw-rd .hw-reader-chapter {
+  position: relative;
+  padding-bottom: 0;
+}
+
+.hw-rd .hw-reader-chapter + .hw-reader-chapter {
+  margin-top: 56px;
+  padding-top: 48px;
+  border-top: 1px solid var(--cline);
+}
+
+.hw-rd-head { margin: 0 0 32px; }
+
+.hw-rd-kicker {
+  margin: 0 0 14px;
+  font: 600 11px/1.5 var(--ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hw-rd-title {
+  margin: 0 0 18px;
+  font: 600 52px/1.1 var(--disp);
+  letter-spacing: -0.005em;
+  color: var(--text);
+}
+
+.hw-rd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  font: 500 12px/1.4 var(--ui);
+  color: var(--muted);
+}
+
+.hw-rd-meta > span + span::before {
+  content: "\00b7";
+  margin: 0 0.8em;
+  color: var(--faint);
+}
+
+.hw-rd .hw-chapter-body {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  overflow-wrap: break-word;
+  box-sizing: border-box;
+  font-family: var(--rd-prose-font);
+  font-size: calc(var(--rd-prose-size) * var(--hw-reader-font-scale, 1));
+  font-weight: var(--rd-prose-weight);
+  line-height: var(--hw-reader-line-height, 1.75);
+  color: var(--rd-prose);
+}
+
+.hw-rd .hw-chapter-body > * {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.hw-rd .hw-chapter-body p { margin: 0 0 var(--rd-para); }
+.hw-rd[data-hw-rd-para="book"] .hw-chapter-body p + p { text-indent: 1.6em; }
+
+.hw-rd[data-hw-rd-align="justify"] .hw-chapter-body,
+.hw-rd[data-hw-rd-align="justify"] .hw-chapter-body p {
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+.hw-rd .hw-chapter-body a { color: var(--clink); }
+
+.hw-rd .hw-chapter-body hr.hw-scene-break {
+  border: 0;
+  height: auto;
+  margin: 2.2em auto;
+  text-align: center;
+  overflow: visible;
+}
+
+.hw-rd .hw-chapter-body hr.hw-scene-break::before {
+  content: "\00b7  \00b7  \00b7";
+  letter-spacing: 0.4em;
+  color: var(--faint);
+}
+
+.hw-rd .hw-chapter-body img,
+.hw-rd .hw-chapter-body video,
+.hw-rd .hw-chapter-body iframe {
+  max-width: 100%;
+  height: auto;
+}
+
+.hw-rd .hw-chapter-body .wp-block-group,
+.hw-rd .hw-chapter-body .wp-block-columns,
+.hw-rd .hw-chapter-body .wp-block-cover,
+.hw-rd .hw-chapter-body .wp-block-media-text {
+  width: 100%;
+  max-width: 100%;
+}
+
+.hw-rd .hw-reader-chapter-sentinel {
+  display: block;
+  width: 100%;
+  height: 1px;
+}
+
+/* ---------- Chapter foot: like + comment count ---------- */
+.hw-rd-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 40px 0 0;
+}
+
+.hw-rd-foot .hw-chapter-like-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--control);
+  box-shadow: var(--rd-sm);
+  color: var(--text);
+  font: 600 14px/1 var(--ui);
+  cursor: pointer;
+}
+
+.hw-rd-foot .hw-chapter-like-button:hover { background: var(--well); }
+
+.hw-rd-foot .hw-chapter-like-button.is-active {
+  color: var(--clink);
+  box-shadow: var(--recess);
+}
+
+.hw-rd-foot .hw-chapter-like-button.is-active svg { fill: currentColor; }
+
+.hw-rd-foot .hw-chapter-like-button__count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hw-rd-foot .hw-chapter-main__meta-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 14px/1 var(--ui);
+  color: var(--muted);
+}
+
+.hw-rd-foot .hw-icon,
+.hw-rd-foot svg { width: 18px; height: 18px; }
+
+/* ---------- Next chapter card (gone while Auto-advance is on) ---------- */
+.hw-rd-next {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 24px 0 0;
+  padding: 22px 24px;
+  border-radius: var(--radius);
+  background: var(--control);
+  box-shadow: var(--raised);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.hw-rd-next:hover { background: var(--well); }
+
+.hw-rd .hw-reader-chapter:has(+ .hw-reader-chapter) .hw-rd-next { display: none; }
+
+.hw-rd-next__k {
+  grid-column: 1;
+  font: 700 11px/1 var(--ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hw-rd-next__t {
+  grid-column: 1;
+  font: 600 26px/1.15 var(--disp);
+  color: var(--text);
+}
+
+.hw-rd-next__go {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--cbtn);
+  color: var(--pri-ink);
+}
+
+.hw-rd[data-autoadvance="on"] .hw-rd-next,
+html[data-hw-autoadvance="on"] .hw-rd-next { display: none; }
+
+.hw-rd[data-autoadvance="on"] .hw-reader-chapter + .hw-reader-chapter {
+  margin-top: 40px;
+  padding-top: 40px;
+}
+
+/* ---------- Discussion (body styles: HearthWriteChapterReader.css) ---------- */
+.hw-rd .hw-reader-discussion { color: var(--hw-disc-body); }
+
+/* ---------- Distraction-free ---------- */
+body.hw-distraction-free .hw-rd-main.hw-chapter-main { padding-top: 96px; }
+
+/* ---------- Phone ---------- */
+@media (max-width: 767px) {
+  .hw-rd-top {
+    --rd-top-h: 32px;
+    gap: 12px;
+    padding: 0 16px;
+  }
+
+  .hw-rd-top__ch,
+  .hw-rd-top__pct { font-size: 12px; }
+
+  .hw-rd-main.hw-chapter-main { padding: 32px 16px 0; }
+  .hw-rd-title { font-size: 36px; }
+  .hw-rd .hw-reader-chapter + .hw-reader-chapter { margin-top: 48px; padding-top: 36px; }
+  .hw-rd[data-autoadvance="on"] .hw-reader-chapter + .hw-reader-chapter { margin-top: 32px; padding-top: 28px; }
+  .hw-rd-next__t { font-size: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-rd-top,
+  .hw-rd-top__fill { transition: none; }
+}

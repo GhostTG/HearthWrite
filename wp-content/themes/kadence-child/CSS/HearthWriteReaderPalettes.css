@@ -10,3 +10,5 @@
 @import url("tokens/hw-clay.css");
 @import url("tokens/hw-clay-components.css");
 @import url("tokens/hw-studio-shell.css");
+/* Chapter reader themes (Ember default, true Dark, Light, Sepia). */
+@import url("tokens/hw-reader-clay.css");

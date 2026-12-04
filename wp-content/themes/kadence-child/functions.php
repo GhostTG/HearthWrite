@@ -237,8 +237,8 @@ if (!function_exists('hw_progress_pct')) {
 if (!function_exists('hw_reader_prefs_get')) {
     kchw_hw_require_child_php('HearthWriteReaderPrefs.php');
 }
-if (!function_exists('hw_room_reader_enabled')) {
-    kchw_hw_require_child_php('HearthWriteRoomReader.php');
+if (!function_exists('hw_reader_dock_html')) {
+    kchw_hw_require_child_php('HearthWriteReaderChrome.php');
 }
 if (!function_exists('hw_room_story_enabled')) {
     kchw_hw_require_child_php('HearthWriteRoomStory.php');
